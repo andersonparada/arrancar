@@ -31,18 +31,20 @@ export class ReglaDeCicloCerrado implements ReglaDeHecho {
       tipo: 'en_espera',
       codigo: 'cierre_pendiente_de_inventarios',
       detalle: 'El cierre del ciclo se contabiliza cuando Inventarios reparta su ajuste por salida.',
-      partida: {
-        fechaDelHecho: fecha,
-        glosa: glosaDe('Cierre de un ciclo de Cultivos'),
-        origen: { modulo: ORIGENES_DE_CULTIVOS.cierres, documentoId: cierreId },
-        lineas: [
-          debe('deterioro_de_produccion_agricola', deterioroCentavos, { localidadId }),
-          lineaDelDestino(
-            { ...datos, aBolsa: false },
-            { lado: 'haber', montoCentavos: deterioroCentavos, evento: evento.nombre },
-          ),
-        ],
-      },
+      partidas: [
+        {
+          fechaDelHecho: fecha,
+          glosa: glosaDe('Cierre de un ciclo de Cultivos'),
+          origen: { modulo: ORIGENES_DE_CULTIVOS.cierres, documentoId: cierreId },
+          lineas: [
+            debe('deterioro_de_produccion_agricola', deterioroCentavos, { localidadId }),
+            lineaDelDestino(
+              { ...datos, aBolsa: false },
+              { lado: 'haber', montoCentavos: deterioroCentavos, evento: evento.nombre },
+            ),
+          ],
+        },
+      ],
     };
   }
 }

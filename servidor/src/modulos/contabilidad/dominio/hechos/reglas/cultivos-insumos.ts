@@ -101,13 +101,15 @@ export class ReglaDeInsumosRecalculados implements ReglaDeHecho {
       tipo: 'en_espera',
       codigo: 'recalculo_pendiente_de_inventarios',
       detalle: 'El recálculo del costo de un insumo se contabiliza cuando Inventarios asiente sus recálculos.',
-      partida: {
-        fechaDelHecho: datos.fecha,
-        glosa: glosaDe('Recálculo de un insumo aplicado'),
-        origen: { modulo: ORIGENES_DE_CULTIVOS.aplicaciones, documentoId: datos.aplicacionId },
-        lineas: [contraparte, inventario],
-        accesoria: true,
-      },
+      partidas: [
+        {
+          fechaDelHecho: datos.fecha,
+          glosa: glosaDe('Recálculo de un insumo aplicado'),
+          origen: { modulo: ORIGENES_DE_CULTIVOS.aplicaciones, documentoId: datos.aplicacionId },
+          lineas: [contraparte, inventario],
+          accesoria: true,
+        },
+      ],
     };
   }
 }

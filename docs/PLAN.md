@@ -7615,6 +7615,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cuenta sin importar el orden, el cierre compara las cuentas de Inventarios aun con el auxiliar en cero y quedó probado el todo o
   nada de varias partidas. La migración de roles de Contabilidad pasó a la `0021`. Detalle en
   `docs/modulos/diseno-contabilidad.md` («CT-INV-a: respuesta del representante a la segunda revisión»).
+- **2026-12-22, CT-INV-b: diseño de datos (Contabilidad e Inventarios; sin código).** Cuánto de un flete, una rebaja o un recálculo toca
+  a cada salida ya hecha (`inventarios.repartos_por_salida`), con su partida según el destino; soporte de un faltante que llega
+  después; anular tras cambiar el tipo del artículo, con un arrastre entre tipos; puentes con saldo y el módulo apagado visibles en
+  el cierre; `recuperacion_de_costos`. Se encontró que quien ve una sola bodega se salta el rechazo de recalcular una salida a obra:
+  se corrige en este paso. Preguntas B-P1 a B-P7 al contador y al representante. Detalle en `docs/modulos/diseno-contabilidad.md`
+  («CT-INV-b: diseño de datos»).
 - **2026-12-22, CU-CT-b (Cultivos y Contabilidad, servidor), en parte.** Se contabilizan los insumos aplicados y su anulación, la
   cosecha en sus tres valuaciones, la plantación en producción y el ajuste de la renta al cerrar; el cierre y los recálculos
   quedan visibles en espera hasta CT-INV-b (paso nuevo CU-CT-c). La hoja de costo suma «Deterioro del cierre»; «Otros ingresos»
@@ -7683,3 +7689,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CT-ORI-e: C-6 respondida y programada.** Una mejora que suma no se fecha antes de una nota de crédito vigente con exceso
   contable o fiscal (`mejora_anterior_a_una_nota`); sin exceso, con la misma fecha o con la nota anulada, se acepta. Sin migración ni
   configuración. Pendiente, antes del primer cliente en producción: el paso 6 (pantalla, con la nota de ayuda de C-6).
+
+- **2026-12-22, CT-INV-b (Contabilidad e Inventarios, servidor).** Reparto por salida de fletes, rebajas y recálculos, soporte
+  posterior de un faltante, arrastre al cambiar el tipo del artículo, llave `recuperacion_de_costos` y puentes con el módulo
+  apagado. El representante respondió B-P1 a B-P7. Quedan CT-INV-bc (pantallas) y CU-CT-c, que va **antes del primer
+  cliente que use Cultivos, Inventarios y Contabilidad**. Detalle en `docs/modulos/diseno-contabilidad.md`.

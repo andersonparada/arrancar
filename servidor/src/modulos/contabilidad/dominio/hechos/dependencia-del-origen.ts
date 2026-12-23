@@ -1,5 +1,5 @@
 import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
-import type { LineaPlanificada, OrigenDePartida } from './plan-de-hecho.js';
+import type { AvisoDelHecho, LineaPlanificada, OrigenDePartida } from './plan-de-hecho.js';
 
 /**
  * Lo que cambia un lado de una partida (por omisión el Haber) según dónde quedó el documento de origen (decisión del
@@ -23,7 +23,9 @@ export interface DependenciaDelOrigen {
    */
   cambioPrevio?: { evento: string; llave: string; valor: string };
   /** En el mismo ejercicio, si el origen abonó la cuenta enlazada a este rol, estas líneas. */
-  siElOrigenAbono?: { rol: RolDeCuenta; lineas: LineaPlanificada[] };
+  siElOrigenAbono?: { rol: RolDeCuenta; llave?: string; lineas: LineaPlanificada[] };
+  /** Lo que el contador debe revisar cuando el origen resulta de un ejercicio anterior. */
+  avisoDeEjercicioAnterior?: AvisoDelHecho;
   /**
    * De un ejercicio anterior solo se reemplazan las líneas de cuentas de resultados; las de balance se quedan.
    * `ejercicioAnterior` va línea por línea con el lado de la partida.

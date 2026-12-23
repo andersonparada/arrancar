@@ -3,12 +3,14 @@ import { multiplicarFactores } from './factores.js';
 import { ordenarKardex } from './orden.js';
 import { recalcularPeps, saldoDeCapas } from './peps.js';
 import { recalcularPromedio } from './promedio.js';
+import { Trayectorias } from './trayectorias.js';
 import type {
   Capa,
   EstadoDePromedio,
   Factor,
   MetodoDeCosteo,
   MovimientoDeCosto,
+  PuntoDeTrayectoria,
   RepartoDeCosto,
   ResultadoDeMovimiento,
 } from './tipos.js';
@@ -64,6 +66,9 @@ class RecorredorPorTramos {
   private readonly factorPrevioDe = new Map<string, Factor>();
   private entradasConReparto: readonly string[] = [];
   private readonly costos = new CostosDeSalidas();
+  private readonly trayectorias = new Trayectorias();
+  /** Lo que cada entrada anterior a una apertura llevaba ya de salidas. */
+  private readonly trayectoriaPreviaDe = new Map<string, readonly PuntoDeTrayectoria[]>();
 
   recorrer(tramos: readonly TramoDeMetodo[], movimientos: readonly MovimientoDeCosto[]): RecorridoPorTramos {
     this.entradasConReparto = [...new Set(movimientos.flatMap((m) => (m.reparto ? [m.reparto.entradaId] : [])))];
@@ -130,8 +135,20 @@ class RecorredorPorTramos {
   /** Una sola vez por apertura: si se repitiera por movimiento, el factor del reparto se multiplicaría de más. */
   private registrarApertura(apertura: Capa): void {
     const anteriores = this.entradasVistas.map((e) => e.id);
+    const previas = anteriores.map((id) => this.trayectoriaAcumulada(id));
     for (const id of anteriores) this.factorPrevioDe.set(id, this.factorAcumulado(id));
+    anteriores.forEach((id, i) => this.trayectoriaPreviaDe.set(id, previas[i]!));
+    this.trayectorias.reiniciar(apertura.id);
     for (const id of anteriores) this.aperturaDe.set(id, apertura.id);
+  }
+
+  private trayectoriaAcumulada(id: string): readonly PuntoDeTrayectoria[] {
+    const factorPrevio = this.factorPrevioDe.get(id);
+    const trayectoriaPrevia = this.trayectoriaPreviaDe.get(id);
+    return this.trayectorias.completa(this.aperturaDe.get(id) ?? id, {
+      ...(factorPrevio ? { factorPrevio } : {}),
+      ...(trayectoriaPrevia ? { trayectoriaPrevia } : {}),
+    });
   }
 
   private apuntarALaApertura(m: MovimientoDeCosto): MovimientoDeCosto {
@@ -157,12 +174,17 @@ class RecorredorPorTramos {
   private repartoRedirigido(reparto: RepartoDeCosto, destino: (id: string) => string): RepartoDeCosto {
     const entradaId = destino(reparto.entradaId);
     const factorPrevio = this.factorPrevioDe.get(reparto.entradaId);
-    return { ...reparto, entradaId, ...(factorPrevio ? { factorPrevio } : {}) };
+    const trayectoriaPrevia = this.trayectoriaPreviaDe.get(reparto.entradaId);
+    const previo = factorPrevio ? { factorPrevio, trayectoriaPrevia: trayectoriaPrevia ?? [] } : {};
+    return { ...reparto, entradaId, ...previo };
   }
 
   private correrPeps(movimientos: readonly MovimientoDeCosto[]): void {
     this.huboPeps = true;
-    const { resultados, estado } = recalcularPeps(movimientos, this.vivas, this.costos);
+    const { resultados, estado } = recalcularPeps(movimientos, this.vivas, {
+      costos: this.costos,
+      trayectorias: this.trayectorias,
+    });
     this.resultados.push(...resultados);
     this.vivas = estado;
   }
@@ -171,6 +193,7 @@ class RecorredorPorTramos {
     const { resultados, estado } = recalcularPromedio(movimientos, this.promedio, {
       entradasSeguidas: this.entradasConReparto,
       costos: this.costos,
+      trayectorias: this.trayectorias,
     });
     this.resultados.push(...resultados);
     this.promedio = estado;

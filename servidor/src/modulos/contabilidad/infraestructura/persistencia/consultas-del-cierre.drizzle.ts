@@ -7,6 +7,8 @@ import type { ClaveDePeriodo } from '../../dominio/periodo.js';
 import { hechos } from './hechos.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { partidas } from './partidas.tablas.js';
+import type { AvisoDelHecho } from '../../dominio/hechos/plan-de-hecho.js';
+import { contarHechosConAviso } from './consulta-de-notas-antiguas.js';
 
 /** Las partidas contabilizadas del período. */
 const delPeriodo = ({ ejercicio, mes }: ClaveDePeriodo) =>
@@ -101,6 +103,10 @@ export class ConsultasDelCierreDrizzle implements ConsultasDelCierre {
           ),
         ),
     );
+  }
+
+  hechosConAviso(clave: ClaveDePeriodo, aviso: AvisoDelHecho): Promise<number> {
+    return contarHechosConAviso(clave, aviso);
   }
 
   reversasEnCuentas(clave: ClaveDePeriodo, cuentaIds: readonly string[]): Promise<number> {

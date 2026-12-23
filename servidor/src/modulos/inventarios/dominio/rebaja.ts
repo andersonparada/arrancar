@@ -12,6 +12,8 @@ export const BASES_DE_REBAJA = ['valor', 'cantidad'] as const satisfies readonly
 
 /** Una entrada de la factura que corrige la nota: lo que recibe una parte de la rebaja. */
 export interface EntradaParaRepartir {
+  /** La línea del libro de la que vino, si vino de una. */
+  lineaDeCompraId?: string | null;
   movimientoId: string;
   articuloId: string;
   fecha: string;

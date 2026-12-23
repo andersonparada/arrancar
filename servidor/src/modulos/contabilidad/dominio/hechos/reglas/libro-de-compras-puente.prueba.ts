@@ -8,6 +8,7 @@ const contexto: ContextoDeReglas = {
   aperturaArmadaEn: null,
   ejerciciosCerrados: new Set([2025]),
   comisionesConFactura: 'por_libro_de_compras',
+  ajusteDeLoSalido: 'segun_destino',
 };
 
 const evento = (nombre: string, version: number, datos: object): EventoParaRegla => ({
@@ -114,10 +115,22 @@ describe('compra de inventario y puente', () => {
     );
   });
 
-  it.each([false, true])('en una nota sobre una factura de un ejercicio cerrado usa otros ingresos (%s)', (hacia) => {
-    const plan = cambio(hacia, true, { emisionDeLaFacturaAfectada: '2025-05-01' });
+  it('al quitar la marca de una nota sobre una factura de un ejercicio cerrado usa otros ingresos', () => {
+    const plan = cambio(false, true, { emisionDeLaFacturaAfectada: '2025-05-01' });
 
     expect(resumen(plan).map(([rol]) => rol)).toEqual(['otros_ingresos', 'puente_compras_de_inventario']);
+  });
+
+  it('al ponerla, la nota devuelve al gasto lo que abonó, según dónde quedó', () => {
+    const plan = cambio(true, true, { emisionDeLaFacturaAfectada: '2025-05-01' });
+    const segun = plan.tipo === 'partida' ? plan.partida.segunElOrigen : undefined;
+
+    expect(resumen(plan).map(([rol]) => rol)).toEqual(['gasto_por_concepto', 'puente_compras_de_inventario']);
+    expect(segun).toMatchObject({
+      lado: 'debe',
+      siElOrigenAbono: { rol: 'otros_ingresos', llave: 'recuperacion_de_costos' },
+      avisoDeEjercicioAnterior: 'nota_de_ejercicio_anterior',
+    });
   });
 
   it('quitar la marca pasa el costo del puente al gasto, sin mirar el ejercicio', () => {

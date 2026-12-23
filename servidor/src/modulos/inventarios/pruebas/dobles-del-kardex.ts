@@ -21,6 +21,9 @@ import type { MetodoGuardado, RepositorioDeMetodos } from '../aplicacion/puertos
 import type { MetodoDeCosteo } from '../dominio/costeo/tipos.js';
 import type { ArticuloDeKardex, ConsultasDelKardex, FilaDeKardex } from '../aplicacion/puertos/consultas-del-kardex.js';
 import type { ExistenciaDto } from '../aplicacion/dto/existencia.dto.js';
+import type { DestinoDeMovimiento } from '../dominio/costeo/destino-de-movimiento.js';
+import { type CambiosPorSalida, type RepartoPorSalida } from '../dominio/costeo/repartos-por-salida.js';
+import { destinoEnMemoria, guardarPorSalidaEnMemoria } from './destino-en-memoria.js';
 import { CatalogosEnMemoria } from './dobles-de-catalogos-del-kardex.js';
 import { documentoDtoDe, renglonDeDocumento } from './renglon-de-documento.js';
 
@@ -62,8 +65,24 @@ export class KardexEnMemoria
     return this.movimientos.filter((m) => m.documentoId === documentoId).map((m) => ({ ...m }));
   }
 
-  readonly documentosDeObraDeActivo = async (ids: readonly string[]): Promise<string[]> =>
-    ids.filter((id) => this.documentosGuardados.get(id)?.destino === 'obra_de_activo_fijo');
+  readonly repartosPorSalidaGuardados: RepartoPorSalida[] = [];
+
+  readonly destinosDeMovimientos = async (ids: readonly string[]): Promise<DestinoDeMovimiento[]> =>
+    this.movimientos.filter((m) => ids.includes(m.id)).map((m) => destinoEnMemoria(m, this.documentosGuardados));
+
+  readonly documentosVisibles = async (ids: readonly string[]): Promise<string[]> => [...ids];
+
+  readonly repartosPorSalida = async (articuloId: string): Promise<RepartoPorSalida[]> =>
+    this.repartosPorSalidaGuardados.filter((r) =>
+      this.movimientos.some((m) => m.id === r.movimientoDeEntradaId && m.articuloId === articuloId),
+    );
+
+  readonly repartosPorSalidaDelDocumento = async (documentoId: string): Promise<RepartoPorSalida[]> =>
+    this.repartosPorSalidaGuardados.filter((r) => r.documentoId === documentoId);
+
+  async guardarRepartosPorSalida(cambios: CambiosPorSalida): Promise<void> {
+    guardarPorSalidaEnMemoria(this.repartosPorSalidaGuardados, cambios);
+  }
 
   async agregarMovimientos(nuevos: readonly NuevoMovimiento[]): Promise<MovimientoDelKardex[]> {
     const agregados = nuevos.map((n) => ({
@@ -103,8 +122,9 @@ export class KardexEnMemoria
     this.saldos.set(articuloId, saldo);
   }
 
-  async agregarRecalculo(recalculo: NuevoRecalculo): Promise<void> {
+  async agregarRecalculo(recalculo: NuevoRecalculo): Promise<string> {
     this.recalculos.push(recalculo);
+    return randomUUID();
   }
 
   async articulosConEntradasSinDocumento(

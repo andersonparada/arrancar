@@ -14,7 +14,7 @@ import {
 } from '../../../dominio/errores-de-cambio-de-metodo.js';
 import { MetodoDeCosteoCambiado } from '../../../dominio/eventos.js';
 import type { CambioDeMetodoDto } from '../../dto/metodo-de-costeo.dto.js';
-import { eventoDeRecalculo } from '../../kardex/eventos-del-kardex.js';
+import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
 import { RecalculadorDeArticulo } from '../../kardex/recalculador-de-articulo.js';
 import type { MetodoGuardado } from '../../puertos/repositorio-de-metodos.js';
 import type { DependenciasDeCambioDeMetodo } from './dependencias-de-metodo.js';
@@ -152,12 +152,8 @@ export class CambiarMetodoDeCosteo {
         metodoDeCosteoId: fila.id,
         movimientosNuevos: new Set(),
       });
-      const evento = eventoDeRecalculo({
-        empresaId: operador.empresaId,
-        causa: 'cambio_de_metodo',
-        documentoId: null,
-        ...cambios,
-      });
+      const pedido = { causa: 'cambio_de_metodo', documentoId: null, fecha: fila.desde, cambios };
+      const evento = await new EmisorDeCostos(this.dependencias).recalculo(operador, pedido);
       if (evento) eventos.push(evento);
     }
     return eventos;

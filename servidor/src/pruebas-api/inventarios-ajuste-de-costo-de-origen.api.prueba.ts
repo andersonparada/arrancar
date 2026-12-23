@@ -99,9 +99,9 @@ describe('inventarios.ajustar_costo_de_origen', () => {
       montoCentavos: 3_000,
     });
 
-    expect(respuesta.repartos).toEqual([
-      { movimientoDeEntradaId: expect.any(String), absorbidoCentavos: 1_800, aResultadosCentavos: 1_200 },
-    ]);
+    expect(respuesta.repartos).toMatchObject([{ absorbidoCentavos: 1_800, aResultadosCentavos: 1_200 }]);
+    expect(respuesta.repartos[0]!.porSalida).toMatchObject([{ montoCentavos: 1_200 }]);
+    expect(respuesta.repartos[0]!.sinSalidaCentavos).toBe(0);
     expect(await documentoDe(respuesta.documentoId)).toMatchObject({
       clase: 'costo_adicional',
       moduloDeOrigen: MODULO,
