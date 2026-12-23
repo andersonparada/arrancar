@@ -650,10 +650,7 @@ Decisiones al programar:
 Pendiente:
 
 - Revisión de `seguridad` del código (lista en la respuesta del representante) y suite completa, antes de unir.
-- **Regla para `CLAUDE.md`** («Base de datos»), sin escribir: el paso se programó sin autorización del usuario para cambiar ese
-  archivo. Texto propuesto: «La aplicación no crea objetos temporales. Toda función de disparador, y toda `security definer`,
-  fija `search_path` terminado en `pg_temp`; el migrador lo completa y se detiene si no puede. Una `security definer` nueva que
-  no sea de disparador se declara en `core/base-datos/ejecucion-de-funciones*.ts` y hace `revoke execute … from public`».
+- **Regla para `CLAUDE.md`** («Base de datos»): hecha el 2026-12-23, autorizada por el dueño.
 - Al unir ramas con funciones `security definer` nuevas, quien une agrega su firma en el mismo commit (el inventario la nombra).
 - R-7 y el arreglo de «el plan de R1» de Cuentas por pagar (aquí pasó, en bases recién creadas).
 
