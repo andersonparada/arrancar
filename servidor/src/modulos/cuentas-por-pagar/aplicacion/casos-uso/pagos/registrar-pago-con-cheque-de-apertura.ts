@@ -4,7 +4,7 @@ import { exigirCargosEnQuetzales } from '../../../dominio/reglas-de-moneda-del-p
 import { exigirSoloSaldosInicialesEnLaApertura } from '../../../dominio/anulacion-de-pagos.js';
 import type { PagoDto } from '../../dto/registro-de-pago.dto.js';
 import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
-import { pedidoEnCentavos, sumaDe } from './comunes-del-registro.js';
+import { exigirFechaDesdeElInicio, pedidoEnCentavos, sumaDe } from './comunes-del-registro.js';
 import type { DependenciasDeRegistrarPago, LineaRevisada } from './dependencias-de-pagos.js';
 import { GuardadorDelPago, type PagoYSusEventos } from './guardador-del-pago.js';
 import { conceptosDelPago, MODULO_DE_ORIGEN } from './orden-a-bancos.js';
@@ -29,7 +29,7 @@ export class RegistrarPagoConChequeDeApertura {
 
   /**
    * @throws SoloSaldosIniciales, FormaDePagoSoloEnQuetzales, los de cargos y montos del pago (otro proveedor, sin autorizar, fuera de la contraseña,
-   * mayor que el saldo) y los de Bancos (ChequeDeAperturaNoLigable, MontoDistintoDelCheque).
+   * mayor que el saldo), PagoAnteriorAlInicio (cheque anterior a la fecha de inicio) y los de Bancos (ChequeDeAperturaNoLigable, MontoDistintoDelCheque).
    */
   async ejecutar(operador: Operador, pedido: PeticionDeChequeDeApertura): Promise<PagoDto> {
     const pedidas = pedidoEnCentavos(pedido);
@@ -57,7 +57,7 @@ export class RegistrarPagoConChequeDeApertura {
       previas.map(({ fila }) => fila.documento.moneda),
     );
     const pagoId = crypto.randomUUID();
-    const movimiento = await this.ligarEnBancos(operador, { pedido, pagoId, previas });
+    const movimiento = await this.ligarEnBancos(operador, { pedido, pagoId, previas, fechaDeInicio });
     const bloqueado = await this.revisor.bloquearYRevisar(pedido.proveedorId, lineas, previas);
     const beneficiario = bloqueado.lineas[0]!.fila.libro.proveedorNombre;
     return this.guardador.guardar(operador, {
@@ -67,19 +67,25 @@ export class RegistrarPagoConChequeDeApertura {
   }
 
   /** Bancos bloquea el cheque, comprueba que sea el monto y se lo entrega al pago; la fecha del pago es la del cheque. */
-  private ligarEnBancos(
+  private async ligarEnBancos(
     operador: Operador,
-    { pedido, pagoId, previas }: { pedido: PeticionDeChequeDeApertura; pagoId: string; previas: LineaRevisada[] },
+    {
+      pedido,
+      pagoId,
+      previas,
+      fechaDeInicio,
+    }: { pedido: PeticionDeChequeDeApertura; pagoId: string; previas: LineaRevisada[]; fechaDeInicio: string | null },
   ): Promise<MovimientoCreado & { fecha: string }> {
-    return this.beneficiario(pedido.proveedorId, previas).then((beneficiarioEsperado) =>
-      this.dependencias.bancos.ligarChequeDeApertura(operador, {
-        origen: { modulo: MODULO_DE_ORIGEN, documentoId: pagoId },
-        movimientoId: pedido.movimientoId,
-        montoCentavos: sumaDe(previas),
-        beneficiarioEsperado,
-        conceptos: conceptosDelPago(previas.map((linea) => ({ ...linea, montoPagadoCentavos: linea.montoCentavos }))),
-      }),
-    );
+    const { bancos } = this.dependencias;
+    const movimiento = await bancos.ligarChequeDeApertura(operador, {
+      origen: { modulo: MODULO_DE_ORIGEN, documentoId: pagoId },
+      movimientoId: pedido.movimientoId,
+      montoCentavos: sumaDe(previas),
+      beneficiarioEsperado: await this.beneficiario(pedido.proveedorId, previas),
+      conceptos: conceptosDelPago(previas.map((linea) => ({ ...linea, montoPagadoCentavos: linea.montoCentavos }))),
+    });
+    exigirFechaDesdeElInicio(movimiento.fecha, previas, fechaDeInicio);
+    return movimiento;
   }
 
   /** El nombre del NIT del proveedor con que Bancos compara el beneficiario del cheque; si falta, su nombre en Terceros. */

@@ -4,7 +4,13 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { RangoDeLaPregunta } from '../../aplicacion/puertos/puertos-de-partidas-en-moneda.js';
 import type { HechoDeLiquidacion } from '../../dominio/liquidaciones-del-mes.js';
 import { diaAnteriorDe } from '../../dominio/partida-en-moneda.js';
-import { FIN_DE_MES_COBRADO, diaEnGuatemala, pagoCuentaAlCorte } from './saldos-al-corte.sql.js';
+import {
+  FIN_DE_MES_COBRADO,
+  cuentaElAjuste,
+  cuentaElPago,
+  cuentaElReintegro,
+  diaEnGuatemala,
+} from './saldos-al-corte.sql.js';
 
 /**
  * Las filas que rebajan el saldo de los documentos en moneda extranjera, vistas el día anterior al rango (`inicio`) y al
@@ -18,17 +24,6 @@ interface Cortes {
 }
 
 type Fila = Record<string, string | null>;
-
-/** El pago cuenta al corte: vigente (o anulado después), con efecto hasta el corte y ya registrado. */
-const cuentaElPago = (corte: string): SQL =>
-  sql`(${pagoCuentaAlCorte(corte)} and e.efecto <= ${corte}::date
-       and (p.fecha <= ${corte}::date or ${diaEnGuatemala('p.creado_en')} <= ${corte}::date))`;
-
-const cuentaElAjuste = (corte: string): SQL =>
-  sql`(a.fecha <= ${corte}::date and (a.estado = 'vigente' or ${diaEnGuatemala('a.anulado_en')} > ${corte}::date))`;
-
-const cuentaElReintegro = (corte: string): SQL =>
-  sql`(r.fecha <= ${corte}::date and (r.estado = 'vigente' or r.fecha_de_anulacion > ${corte}::date))`;
 
 const aHecho = (fila: Fila): HechoDeLiquidacion => ({
   documentoId: String(fila.documento_id),
