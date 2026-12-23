@@ -17,6 +17,7 @@ import { erroresDeCruce, montoDelCruce } from './edicion-de-recibo';
 import { hashDeAnulacionDeCobro, hashDeDevolucion, textoDeDevolucion } from './hashes-de-saldos';
 import { motivoDeNoAnular, sePuedeAnular } from './reglas-de-saldos';
 import { maximoPorPerdonar } from './usar-ajustes-del-documento';
+import { montoEscrito } from '../monto-escrito';
 
 // Los textos con fecha leen el formato de la sesión: hace falta la tienda antes de armar los orígenes.
 setActivePinia(createPinia());
@@ -154,6 +155,12 @@ describe('cruce', () => {
     const errores = erroresDeCruce({ cargoId: 'f', monto: '41', motivo: '' }, recibo, [factura]);
     expect(Object.keys(errores).sort()).toEqual(['monto', 'motivo']);
     expect(erroresDeCruce({ cargoId: null, monto: '', motivo: 'x' }, recibo, [factura]).cargoId).toBeDefined();
+  });
+
+  it('acepta un monto parcial escrito en el campo numérico, que entrega un número', () => {
+    const edicion = { cargoId: 'f', monto: montoEscrito(12.5), motivo: 'Cambio' };
+    expect(erroresDeCruce(edicion, recibo, [factura])).toEqual({});
+    expect(edicion.monto.trim()).toBe('12.5');
   });
 });
 
