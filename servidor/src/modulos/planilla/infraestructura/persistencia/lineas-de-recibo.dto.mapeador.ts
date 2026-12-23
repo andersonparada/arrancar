@@ -14,6 +14,14 @@ const CLASES_DE_UN_TERCERO = new Set(['prestamo_de_tercero', 'otro_voluntario'])
 const sinSaldoConocido = ({ clase, montoTotal }: FilaDeLinea): boolean =>
   clase !== null && CLASES_DE_UN_TERCERO.has(clase) && montoTotal === null;
 
+/** La semana, la fecha y el período que la línea cubre. */
+const cubreDe = ({ semanaDesde, fecha, tiempoPerdido, periodoDePrestacion }: FilaDeLinea['linea']) => ({
+  semanaDesde,
+  fecha,
+  tiempoPerdido,
+  periodoDePrestacion,
+});
+
 /** La línea guardada como la informa el recibo. */
 export function lineaDto(fila: FilaDeLinea): LineaDeReciboDto {
   const { linea, codigo } = fila;
@@ -34,8 +42,7 @@ export function lineaDto(fila: FilaDeLinea): LineaDeReciboDto {
     pendienteNoDescontado: linea.pendienteNoDescontado,
     montoAjustado: linea.montoAjustado,
     sinSaldoConocido: sinSaldoConocido(fila),
-    semanaDesde: linea.semanaDesde,
-    periodoDePrestacion: linea.periodoDePrestacion,
+    ...cubreDe(linea),
     repartoPorFuente: linea.repartoPorFuente,
   };
 }

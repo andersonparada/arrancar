@@ -715,6 +715,20 @@
       "when": 1798050955607,
       "tag": "0101_pl_dia_1_conceptos_de_ley_en_empresas",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1798053285886,
+      "tag": "0102_pl_dia_2a_complementos",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1798053295973,
+      "tag": "0103_pl_dia_2a_complementos_ya_pagados",
+      "breakpoints": true
     }
   ]
 }

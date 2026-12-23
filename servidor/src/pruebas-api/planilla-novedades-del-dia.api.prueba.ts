@@ -167,6 +167,10 @@ describe('novedades del día de la cuadrilla', () => {
 
 /** Una empresa de antes de PL-DIA: sin los conceptos nuevos y con un concepto propio que ocupa uno de sus códigos. */
 async function dejarComoEmpresaDeAntes(): Promise<void> {
+  // Lo calculado antes de borrar los conceptos ya puede llevar complementos: una empresa de antes no los tenía.
+  await comoPropietario(`delete from planilla.lineas_de_recibo where empresa_id = $1 and fecha is not null`, [
+    cuenta.empresaId,
+  ]);
   await comoPropietario(
     `delete from planilla.conceptos where empresa_id = $1
        and clave_de_sistema in ('complemento_salario_minimo', 'complemento_al_jornal')`,

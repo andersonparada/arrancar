@@ -11,6 +11,8 @@ export interface ContextoDeConceptos {
   actividad: string;
 }
 
+const SOLO_NACE_DEL_DIA = 'las horas ordinarias salen de lo que se anota cada día';
+
 const ES_PRESTACION_DE_LEY = (concepto: InformacionDeConcepto) =>
   concepto.naturaleza === 'aguinaldo' || concepto.naturaleza === 'bono_14';
 
@@ -51,11 +53,19 @@ function exigirEspecieAdmitida(
   }
 }
 
+/** Las horas ordinarias solo nacen del día de la cuadrilla: una cantidad fija las pagaría sin haberlas trabajado. */
+function exigirSinCantidadDeHorasOrdinarias(concepto: InformacionDeConcepto, cantidad: string | null): void {
+  if (concepto.claveDeSistema === 'hora_ordinaria' && cantidad !== null) {
+    throw new ConceptoDeSistema(`«${concepto.nombre}» no se asigna con cantidad fija: ${SOLO_NACE_DEL_DIA}.`);
+  }
+}
+
 function exigirReglasDelConcepto(
   concepto: InformacionDeConcepto,
   asignado: ConceptoDeCondicion,
   contexto: ContextoDeConceptos,
 ): void {
+  exigirSinCantidadDeHorasOrdinarias(concepto, asignado.cantidad);
   if (concepto.naturaleza === 'especie_alimentos_campo') exigirEspecieAdmitida(concepto, asignado, contexto);
   if (ES_ISR(concepto) && asignado.valor !== null && Number(asignado.valor) > 0 && !contexto.tieneNit) {
     throw new IsrSinNit();

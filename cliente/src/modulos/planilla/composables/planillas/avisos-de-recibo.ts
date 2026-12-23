@@ -4,6 +4,7 @@ import type { AvisoDeRecibo, LineaDeRecibo } from '../../servicios/planillas.tip
 import { textoDelAjusteReducido, textoDelSaldoAjustado } from './avisos-del-saldo-ajustado';
 import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from './avisos-de-embargos';
 import { textoDelFaltanteDeLaCuota } from './avisos-de-la-cuota-del-mes';
+import { textoDeComplemento } from './avisos-de-complementos';
 import { TEXTOS_DE_FINIQUITO, textoDelSaldoSinCubrir } from './avisos-de-finiquito';
 
 /** Lo que dice cada aviso del cálculo y qué hacer; un código que no se conoce se muestra tal cual. */
@@ -16,6 +17,15 @@ const TEXTOS: Record<string, TextoDeAviso> = {
   salario_bajo_el_minimo: {
     texto:
       'Gana menos del mínimo de ley. Corrija el salario de la persona; si es correcto, al aprobar se le pedirá el motivo solo si la empresa lo exige.',
+    gravedad: 'revisar',
+  },
+  complemento_ya_pagado: {
+    texto: 'Ese día ya se había pagado un complemento. No se descuenta.',
+    gravedad: 'informativo',
+  },
+  sin_minimo_para_la_fecha: {
+    texto:
+      'No hay salario mínimo cargado para uno de sus días, así que ese día no se completó. Avise a soporte y vuelva a calcular.',
     gravedad: 'revisar',
   },
   dias_sin_dpi_excedidos: {
@@ -109,6 +119,7 @@ function textoPropio(
     textoDeLaCuotaACargo(codigo, aviso) ??
     textoDeLaCuotaRecortada(codigo, aviso) ??
     textoDelFaltanteDeLaCuota(codigo, aviso) ??
+    textoDeComplemento(codigo, aviso) ??
     textoDeSaldo(codigo, aviso, linea)
   );
 }

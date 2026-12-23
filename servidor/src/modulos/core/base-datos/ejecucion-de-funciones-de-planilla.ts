@@ -5,6 +5,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.causa_de_lo_cerrado_despues_de(uuid)',
   'planilla.cerrado_por_finiquito(uuid)',
   'planilla.coherencia_de_saldos_iniciales(date,numeric)',
+  'planilla.complementos_ya_pagados(uuid,uuid[],date,date)',
   'planilla.condonaciones_sin_planilla(date,date)',
   'planilla.contar_documentos_repetidos(text,text,text,uuid)',
   'planilla.contar_saldos_iniciales_desde(date)',

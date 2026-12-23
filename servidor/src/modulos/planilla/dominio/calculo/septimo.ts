@@ -56,14 +56,29 @@ export function devengadoDeLaSemana(inicio: string, valuadas: readonly NovedadVa
   );
 }
 
+/** Lo devengado con lo que las novedades dicen y los complementos de cada fecha, que el séptimo y el asueto incluyen. */
+export interface Devengado {
+  valuadas: readonly NovedadValuada[];
+  complementos: ReadonlyMap<string, number>;
+}
+
+/** La suma de la semana: lo de sus novedades más los complementos de sus fechas. */
+export function baseDeLaSemana(inicio: string, { valuadas, complementos }: Devengado): number {
+  const semana = { desde: inicio, hasta: finDeLaSemana(inicio) };
+  const propios = devengadoDeLaSemana(inicio, valuadas).reduce((suma, { monto }) => suma + monto, 0);
+  return [...complementos]
+    .filter(([fecha]) => estaEnElRango(fecha, semana))
+    .reduce((suma, [, monto]) => suma + monto, propios);
+}
+
 /**
  * Séptimo = lo devengado en la semana entre el divisor de la empresa (5 o 6), con tope del promedio diario de la semana
  * y proporcional a lo laborado (D22-5, P-19). Nada si no se devengó nada.
  */
-function septimoDeLaSemana(inicio: string, valuadas: readonly NovedadValuada[], contexto: ContextoDeCalculo) {
+function septimoDeLaSemana(inicio: string, devengado: Devengado, contexto: ContextoDeCalculo) {
   const divisor = contexto.entrada.configuracion.septimoDiasDeLaSemana;
-  const delaSemana = devengadoDeLaSemana(inicio, valuadas);
-  const base = delaSemana.reduce((suma, { monto }) => suma + monto, 0);
+  const delaSemana = devengadoDeLaSemana(inicio, devengado.valuadas);
+  const base = baseDeLaSemana(inicio, devengado);
   const laborados = diasLaboradosDeJornalero(
     delaSemana.map(({ novedad }) => novedad),
     contexto.entrada.tramos,
@@ -84,7 +99,7 @@ function septimoDeLaSemana(inicio: string, valuadas: readonly NovedadValuada[], 
  * complementaria la línea es la diferencia contra lo que ya pagó la planilla aprobada de esa semana, y los días que suma
  * (para la bonificación) son los que faltaban; sin diferencia no hay línea (§24).
  */
-export function calcularSeptimo(contexto: ContextoDeCalculo, valuadas: readonly NovedadValuada[]): LineasConDias {
+export function calcularSeptimo(contexto: ContextoDeCalculo, devengado: Devengado): LineasConDias {
   const resultado = sinLineas();
   const divisor = contexto.entrada.configuracion.septimoDiasDeLaSemana;
   const pagado = contexto.entrada.yaPagado.septimo;
@@ -92,7 +107,7 @@ export function calcularSeptimo(contexto: ContextoDeCalculo, valuadas: readonly 
   for (const inicio of semanasQueTerminanEnElPeriodo(contexto)) {
     const tramo = tramoDeLaFecha(contexto.entrada.tramos, finDeLaSemana(inicio));
     if (tramo === undefined || !pagaSeptimo(tramo.condicion)) continue;
-    const septimo = septimoDeLaSemana(inicio, valuadas, contexto);
+    const septimo = septimoDeLaSemana(inicio, devengado, contexto);
     if (septimo === null) continue;
     const { base, laborados } = septimo;
     const { monto } = cuenta.diferencia(inicio, septimo.monto);

@@ -126,12 +126,11 @@ describe('el mínimo de un período que cruza el año', () => {
     expect(avisos).not.toContain('salario_bajo_el_minimo');
   });
 
-  // Comportamiento actual, pendiente de PL-DIA: el cálculo usa una sola cifra, la vigente al último día del período
-  // (`fechaDeDevengo`), así que los días de diciembre de esta semana también se comparan con la de 2027.
-  it('una semana del 28-12-2026 al 3-1-2027 compara también diciembre con la cifra de 2027', async () => {
-    const avisos = await avisosDeLaSemana(43, ['2026-12-28', '2026-12-29', '2026-12-30']);
+  // PL-DIA-2a: cada día se compara y se completa con el mínimo de SU fecha, no con el del último día del período.
+  it('una semana del 28-12-2026 al 3-1-2027 compara y completa cada día con la de su año', async () => {
+    const avisos = await avisosDeLaSemana(43, ['2026-12-28', '2026-12-29', '2027-01-02']);
 
-    expect(avisos).toContain('salario_bajo_el_minimo');
+    expect(avisos).not.toContain('salario_bajo_el_minimo');
   });
 });
 

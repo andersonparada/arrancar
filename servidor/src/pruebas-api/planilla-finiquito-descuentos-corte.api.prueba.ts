@@ -9,6 +9,7 @@ import {
   novedadDeDias,
   prepararPlanilla,
   type EscenarioDePlanilla,
+  apagarElComplemento,
 } from './planilla-planillas.soporte.js';
 import { RUTA_DE_DESCUENTOS, crearDescuento, embargoDe, recibosDe } from './planilla-descuentos.soporte.js';
 
@@ -40,6 +41,7 @@ beforeAll(async () => {
     modulos: ['terceros', 'planilla'],
   });
   escenario = await prepararPlanilla(cuenta);
+  await apagarElComplemento(entorno, cuenta);
   aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Aprobador',
     apellidos: 'Del corte',

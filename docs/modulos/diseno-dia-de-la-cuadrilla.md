@@ -1476,7 +1476,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 |---|---|---|---|---|
 | PL-MIN27 | Cifras del salario mínimo de 2027, con la fuente «por cotejar» (en curso, fuera de este diseño) | Servidor | Ninguno | Demo, bloque 1 |
 | PL-DIA-1 | **Hecho (2026-12-23), ver §19.2.** Motor: `precio`, `parte_del_dia`, `parte_garantizada` y `horas_ordinarias` en novedades; días que cuentan; concepto HORA_ORD; siembra de conceptos al calcular; `precio` oculto sin permiso. Casos 5 a 7, 13, 14, 17 y 18 | Servidor | PL-CU unido | Demo, bloque 1 |
-| PL-DIA-2a | Complementos al mínimo (tres valores) y al jornal por fecha, tiempo perdido por la empresa, complementaria. Casos 1 a 4, 9 a 11, 15, 16, 20 a 24, 26 y 35 | Servidor | PL-DIA-1, PL-MIN27 | Demo, bloque 1 |
+| PL-DIA-2a | **Hecho (2026-12-23), ver §19.3.** Complementos al mínimo (tres valores) y al jornal por fecha, tiempo perdido por la empresa, complementaria. Casos 1 a 4, 9 a 11, 15, 16, 20 a 24, 26 y 35 | Servidor | PL-DIA-1, PL-MIN27 | Demo, bloque 1 |
 | PL-DIA-2b | Piso de la hora extra para toda hora, avisos de complemento y jornal sin pagar con motivo y contingencia, y las dos variables. Casos 19 y 27 | Servidor | PL-DIA-2a | Demo, bloque 1 |
 | PL-DIA-3 | Labores, formas y precios: tablas, permisos, auditoría, funciones de «ya se usó» y reglas de rebaja; sin Excel | Servidor | PL-DIA-1 | Demo, bloque 1 |
 | PL-DIA-4 | Pantallas «Labores y precios», con «Precios que ya no alcanzan» y «hacen falta 11 cajas» | Cliente | PL-DIA-3 | Demo, bloque 1 |
@@ -1584,6 +1584,45 @@ Migraciones Planilla `0100` (columnas, reglas e índice de `novedades`) y `0101`
 - PL-DIA-5a: la llave de `asistencia_del_dia_id`, la fábrica de la novedad del día y `registrado_en_la_fecha` con las asistencias (hoy no cuenta
   `horas_ordinarias` ni la parte de las tareas; nada las crea todavía).
 - PL-DIA-11: las horas del libro de salarios deben salir de las partes **trabajadas**; `dias_laborados` incluye lo que cortó la empresa.
+
+### 19.3 PL-DIA-2a, hecho (2026-12-23)
+
+Migraciones Planilla `0102` (`lineas_de_recibo.fecha` y `tiempo_perdido` con sus reglas) y `0103` (`planilla.complementos_ya_pagados`, declarada con las demás funciones).
+
+**Decisiones**
+
+- `planilla.minimo.complemento` (`todos` por omisión, `destajo_y_horas`, `apagado`) y `planilla.minimo.piso_del_jornal` (encendida), por **cuenta y empresa** y auditadas. La segunda entra ya, aunque
+  la fila de PL-DIA-2b hablaba de «las dos variables»: los casos 26 y 35 la necesitan.
+- **Con el complemento apagado y sin labores, nada cambia**: el piso del jornal se aplica a una fecha si el complemento no está apagado **o** si algo de la fecha nació de una labor (precio, parte u horas
+  ordinarias). Queda fuera un caso que §4.4 cubriría: complemento apagado, piso encendido y un mixto que solo hizo tareas anotadas en «Novedades».
+- **Con `todos` (predeterminado) el piso del jornal también cambia lo de hoy**: un mixto que solo hizo tareas cobra al menos su jornal.
+- Solo se completan fechas con trabajo pagado como **salario ordinario** (días, horas ordinarias o tareas).
+- La comparación «bajo el mínimo» del jornalero usa el mínimo de **la fecha de cada día** (antes, el del último día del período). El de sueldo, como estaba.
+- El promedio del asueto y el séptimo suman los complementos. En la complementaria, de una fecha sin novedades nuevas cuenta **lo pagado**, no lo recalculado; en una planilla ordinaria, los días previos se recalculan.
+- La complementaria cuenta solo los días que faltaban (lo de todas las novedades menos lo ya contado), para el día, la bonificación y el mínimo.
+- El salario diario equivalente del finiquito incluye los complementos.
+- HORA_ORD no se admite con cantidad fija en un puesto ni en una condición; su precio por hora sí.
+- Avisos nuevos: `complemento_ya_pagado` (con la fecha y la cifra) y `sin_minimo_para_la_fecha`.
+
+**Correcciones de la revisión (2026-12-23)**
+
+- **Lo ya pagado se compara por el total de la fecha** (mínimo más jornal): lo que sobra de un complemento cubre al otro, también en el tiempo perdido y en lo que queda sin pagar. Así una complementaria no
+  paga dos veces cuando antes se pagó como complemento al jornal y ahora parte es del mínimo (o al revés).
+- **Lo que ya paga la condición cuenta como ganado del día** (**pendiente de validar con `contador-guatemala`**; es el criterio más simple que no paga dos veces): el sueldo de la condición (salario base por
+  concepto ordinario sin valor propio, p. ej. SUELDO en un mixto con salario mensual, quincenal o semanal) cuenta, por día, para el mínimo y para el jornal; los demás montos ordinarios de la condición
+  (fijos, mensuales o con cantidad fija) se reparten entre los días del período (los mensuales, entre los del mes) y cuentan para el mínimo, pero **no rebajan el jornal pactado**. En la complementaria, de
+  un día que ninguna planilla había contado la condición no pagó nada. No se cuentan los porcentajes ni las fórmulas sobre otras líneas.
+- **La especie de alimentos de la condición cuenta para el mínimo** (**pendiente de validar con `contador-guatemala`**; C1, Constitución art. 102 d, mismo criterio que el aviso «bajo el mínimo»):
+  `especie_alimentos_campo` se reparte por día como los demás montos, solo con actividad agrícola y hasta el 30 % del salario en dinero del día **antes de complementos**, y **no rebaja el jornal
+  pactado**. En la complementaria sigue la regla de arriba: a un día que ninguna planilla había contado no se le pagó especie.
+
+**Pendientes para los pasos que siguen**
+
+- PL-DIA-2b: el motor ya calcula lo que quedó sin pagar (`calcularComplementos(...).sinPagar`, caso 16: Q39.21; caso 26: Q13.18) pero **todavía no se guarda ni se avisa**. Faltan `complemento_no_pagado` y
+  `jornal_no_completado`, con motivo al aprobar y contingencia. Mientras tanto, con el complemento apagado solo queda el aviso «bajo el mínimo» del promedio del período.
+- PL-DIA-5a: la actividad de cada labor para el mínimo (hoy, la de la condición de la fecha y el departamento de la localidad de la condición).
+- PL-DIA-11: el recibo en pantalla y en PDF todavía no muestra la fecha de cada complemento (sale una línea por día).
+- PL-11: `lineas_de_recibo.tiempo_perdido` separa el costo.
 
 ---
 

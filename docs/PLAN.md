@@ -8017,3 +8017,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, Bancos QA-R2: textos que prometían una salida que no existe.** Cuatro casos nuevos (depósito de caja, pago
   sustituto, retiro de Planilla liquidado y revisar en Planilla) y con el módulo apagado ningún caso manda a anular desde él.
   Pasos nuevos antes del primer cliente: PL-COB, VCJ-DEP y PL-REAB. Detalle en `docs/modulos/bancos.md`.
+- **2026-12-23 — Planilla PL-DIA-2a (complementos al salario mínimo).** Planilla completa cada día de quien no cobra sueldo hasta el mínimo de su fecha y hasta su jornal pactado, con
+  `planilla.minimo.complemento` (`todos` por omisión) y `planilla.minimo.piso_del_jornal`, por cuenta y empresa y auditadas; el tiempo que corta la empresa se paga siempre y la complementaria paga solo la
+  diferencia. Falta PL-DIA-2b (piso de la hora extra y avisos de lo no pagado). Detalle en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.3.

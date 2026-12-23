@@ -1,7 +1,7 @@
 import { tramoDeLaFecha } from './contexto.js';
 import { numeroDeTexto } from './dinero.js';
 import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
-import { CERO, entre, fraccion, mayor, menor, sumaDe, sumar, type Fraccion } from './fraccion.js';
+import { CERO, entre, esMenor, fraccion, mayor, menor, restar, sumaDe, sumar, type Fraccion } from './fraccion.js';
 import { horasDeLaJornada } from './tarifas.js';
 
 /** El día de una persona en una fecha (PL-DIA §4.2). */
@@ -43,6 +43,24 @@ export function diasPorFecha(
     fechas.set(novedad.fecha, { trabajada, cuenta });
   }
   return fechas;
+}
+
+/**
+ * Los días que cuentan y que todavía no se han contado, por fecha: lo de todas las novedades menos lo que ya contaron las
+ * planillas aprobadas (una tarea olvidada en un día ya contado entero no lo vuelve a contar).
+ */
+export function diasNuevosPorFecha(
+  novedades: { pendientes: readonly NovedadDeCalculo[]; yaTomadas: readonly NovedadDeCalculo[] },
+  tramos: readonly TramoDeCalculo[],
+): Map<string, Fraccion> {
+  const antes = diasPorFecha(novedades.yaTomadas, tramos);
+  const todas = diasPorFecha([...novedades.yaTomadas, ...novedades.pendientes], tramos);
+  const nuevas = new Map<string, Fraccion>();
+  for (const [fecha, { cuenta }] of todas) {
+    const contado = antes.get(fecha)?.cuenta ?? CERO;
+    if (esMenor(contado, cuenta)) nuevas.set(fecha, restar(cuenta, contado));
+  }
+  return nuevas;
 }
 
 /** Los días que cuentan de un jornalero: la suma de sus fechas. */
