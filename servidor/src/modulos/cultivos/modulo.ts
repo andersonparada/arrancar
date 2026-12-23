@@ -4,6 +4,7 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeRubros } from './composicion/rubros.js';
 import { rutasDeTiposDeLabor } from './composicion/tipos-de-labor.js';
+import { rutasDeLaboresSugeridas } from './composicion/labores-sugeridas.js';
 import { rutasDeDestinos } from './composicion/destinos.js';
 import { rutasDeJornaleros } from './composicion/jornaleros.js';
 import { rutasDeCultivos } from './composicion/cultivos.js';
@@ -173,6 +174,7 @@ export const moduloCultivos: DefinicionModulo = {
   rutas: rutasDelModulo([
     rutasDeRubros(),
     rutasDeTiposDeLabor(),
+    rutasDeLaboresSugeridas(),
     rutasDeDestinos(),
     rutasDeJornaleros(),
     rutasDeCultivos(),

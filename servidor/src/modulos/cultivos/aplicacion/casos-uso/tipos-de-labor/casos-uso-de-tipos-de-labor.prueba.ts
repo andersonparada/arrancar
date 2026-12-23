@@ -114,4 +114,15 @@ describe('tipos de labor', () => {
     expect(await casos.obtener.ejecutar(operador, creado.id)).toEqual(creado);
     expect(auditoria.acciones()).toEqual([]);
   });
+
+  it('guarda la unidad sugerida, la conserva si no se envía y la quita en blanco', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud({ unidadSugerida: ' caja ' }));
+    const cambiar = (cambios: Partial<SolicitudDeTipoDeLabor>) =>
+      casos.actualizar.ejecutar(operador, { tipoDeLaborId: creado.id, solicitud: solicitud(cambios) });
+
+    expect(creado.unidadSugerida).toBe('caja');
+    expect((await cambiar({ nombre: 'Otro' })).unidadSugerida).toBe('caja');
+    expect((await cambiar({ unidadSugerida: '' })).unidadSugerida).toBeNull();
+    await expect(cambiar({ unidadSugerida: 'x'.repeat(31) })).rejects.toThrow(TipoDeLaborInvalido);
+  });
 });

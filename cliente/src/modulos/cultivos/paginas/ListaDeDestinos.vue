@@ -7,6 +7,7 @@ import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/Ventana
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import VentanaDeDestino from '../componentes/destinos/VentanaDeDestino.vue';
+import { hayDestinoDeSiloOForrajeInactivo } from '../composables/destinos/destinos-de-corte';
 import { detallesDeDestino } from '../composables/destinos/detalles-de-destino';
 import { usarDestinos } from '../composables/destinos/usar-destinos';
 import { VENTANAS_CULTIVOS } from '../textos';
@@ -28,7 +29,7 @@ const { registros, cargando, intercambio, edicion, enviando, errores, abrir, gua
     </EncabezadoPagina>
 
     <p
-      v-if="registros.some(({ activo }) => !activo)"
+      v-if="hayDestinoDeSiloOForrajeInactivo(registros)"
       v-permiso="'cultivos.cultivos.editar'"
       class="mb-4 text-sm text-tierra-600 dark:text-tierra-300"
     >

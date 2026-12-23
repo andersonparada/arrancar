@@ -115,6 +115,14 @@ describe('productos de un cultivo', () => {
     expect(() => validarProductosDeCultivo([producto('a')], articulos())).toThrow(ProductoDeCultivoInvalido);
   });
 
+  it('un artículo inactivo que el cultivo ya tenía no estorba para corregir los demás', () => {
+    const catalogo = articulos(articulo('a', { activo: false }), articulo('b'));
+    const lista = [producto('a'), coproducto('b')];
+
+    expect(validarProductosDeCultivo(lista, catalogo, new Set(['a']))).toHaveLength(2);
+    expect(() => validarProductosDeCultivo(lista, catalogo, new Set(['b']))).toThrow(ArticuloNoEsProducto);
+  });
+
   it('las calidades que cuentan en la producción comparten unidad base', () => {
     const catalogo = articulos(articulo('a'), articulo('b', { unidadBaseId: 'quintal' }));
     const calidades = [producto('a'), coproducto('b', { cuentaEnProduccion: true })];

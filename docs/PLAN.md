@@ -7996,6 +7996,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — MOD-VIS-2, pantallas (Cultivos, Parcelas y Potreros).** Destino solo donde aplica, campaña solo con
   plantación en producción, lo inactivo en uso con su nombre, aviso de Ganadería, filtro de Potreros y textos neutros. La
   lista de excepciones de nombres baja de 154 a 149. Falta la revisión de `agronomo-guatemala`.
+- **2026-12-23 — Cultivos CC-3 (unidad de pago sugerida y labores por cultivo), servidor y pantallas.** Tipos de parcela
+  Sección y Pante, cultivo Banano, columna `unidad_sugerida` (migración Cultivos 0070) y botones de labores de tabaco,
+  milpa y papaya en «Tipos de labor», sin precio. El recordatorio de Destinos solo sale si el silo o el forraje están
+  inactivos. Banano y plátano van en CC-6. Falta verlo en el navegador y la revisión de `agronomo-guatemala`. Detalle en
+  `diseno-centros-de-costo.md` §12.
 - **2026-12-23 — Planilla PL-DIA-1 (motor de «El día de la cuadrilla»).** Las novedades admiten precio copiado, parte del día, parte que se debe porque la cortó la
   empresa y horas ordinarias; el séptimo, la bonificación, el asueto y el mínimo usan los días que cuentan. Conceptos nuevos HORA_ORD y los dos complementos (estos aún
   sin cálculo), sembrados también al calcular. Lo que se calculaba sin labores no cambia. Decisiones y pendientes en

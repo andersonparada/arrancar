@@ -7,8 +7,12 @@ export interface TipoDeLaborDto {
   esCosecha: boolean;
   esTransformacion: boolean;
   activo: boolean;
+  unidadSugerida: string | null;
   rubroNombre: string | null;
 }
 
 /** Lo que se recibe para registrar o cambiar un tipo de labor, ya validado en su forma. */
-export type SolicitudDeTipoDeLabor = Omit<TipoDeLaborDto, 'id' | 'rubroNombre'>;
+export type SolicitudDeTipoDeLabor = Omit<TipoDeLaborDto, 'id' | 'rubroNombre' | 'unidadSugerida'> & {
+  /** Sin enviarla, se conserva la que tenía. */
+  unidadSugerida?: string | null;
+};

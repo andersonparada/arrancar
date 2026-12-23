@@ -113,6 +113,8 @@ describe('tipos de parcela', () => {
       'Parcela',
       'Tablón',
       'Cuadro',
+      'Sección',
+      'Pante',
       'Potrero',
       'Bosque',
       'Era',

@@ -1,0 +1,2 @@
+ALTER TABLE "cultivos"."tipos_de_labor" ADD COLUMN "unidad_sugerida" text;--> statement-breakpoint
+ALTER TABLE "cultivos"."tipos_de_labor" ADD CONSTRAINT "tipos_de_labor_unidad_sugerida_valida" CHECK (char_length(btrim("cultivos"."tipos_de_labor"."unidad_sugerida")) between 1 and 30);

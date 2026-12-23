@@ -4,6 +4,8 @@ export const TIPOS_DE_PARCELA_INICIALES: readonly string[] = [
   'Parcela',
   'Tablón',
   'Cuadro',
+  'Sección',
+  'Pante',
   'Potrero',
   'Bosque',
 ];

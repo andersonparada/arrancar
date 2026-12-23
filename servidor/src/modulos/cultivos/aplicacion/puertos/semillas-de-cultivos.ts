@@ -20,13 +20,22 @@ export interface SemillasDeCultivos {
   sembrarCultivos(cultivos: readonly Cultivo[]): Promise<void>;
   /**
    * Activa los rubros, tipos de labor y destinos sembrados inactivos que nadie ha editado desde la siembra (lo
-   * eliminado no se recrea y lo que la empresa cambió no se toca). Devuelve los nombres de los destinos activados.
+   * eliminado no se recrea y lo que la empresa cambió no se toca). El rubro de una labor activada se activa también.
+   * Devuelve cada registro activado, con cómo estaba.
    */
-  activarDeGanado(nombres: NombresDeGanado): Promise<string[]>;
+  activarDeGanado(nombres: NombresDeGanado): Promise<ActivadoDeGanado[]>;
   /** Deja pendiente de avisar qué destinos se activaron. */
   dejarAviso(destinos: readonly string[]): Promise<void>;
   /** Devuelve los destinos del aviso pendiente y lo da por visto: solo se entrega una vez. */
   tomarAviso(): Promise<string[]>;
+}
+
+/** Un registro que la llegada de Ganadería reactivó, para dejar su rastro en la auditoría. */
+export interface ActivadoDeGanado {
+  recurso: 'cultivos.rubros' | 'cultivos.tipos-de-labor' | 'cultivos.destinos';
+  registroId: string;
+  nombre: string;
+  anterior: unknown;
 }
 
 export interface NombresDeGanado {

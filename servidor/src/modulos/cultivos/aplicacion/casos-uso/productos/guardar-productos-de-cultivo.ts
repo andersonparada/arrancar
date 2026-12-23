@@ -41,7 +41,11 @@ export class GuardarProductosDeCultivo {
       const anteriores = await consultas.listar(cultivoId);
       const articulos = await catalogo.articulos(solicitud.productos.map((producto) => producto.articuloId));
       await catalogo.exigirDestinos(solicitud.productos.flatMap(({ destinoId }) => (destinoId ? [destinoId] : [])));
-      const productos = validarProductosDeCultivo(solicitud.productos, new Map(articulos.map((a) => [a.id, a])));
+      const productos = validarProductosDeCultivo(
+        solicitud.productos,
+        new Map(articulos.map((a) => [a.id, a])),
+        new Set(anteriores.map(({ articuloId }) => articuloId)),
+      );
       await repositorio.reemplazar(cultivoId, operador.empresaId, productos);
       const actuales = await consultas.listar(cultivoId);
       await this.auditarSiCambio(cultivoId, anteriores, actuales);

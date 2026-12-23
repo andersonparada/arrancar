@@ -491,6 +491,13 @@
       "when": 1798052662147,
       "tag": "0069_qa_r2_asignaciones_de_movimientos",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1798054219992,
+      "tag": "0070_cc3_unidad_sugerida",
+      "breakpoints": true
     }
   ]
 }

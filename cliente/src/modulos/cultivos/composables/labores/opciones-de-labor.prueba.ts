@@ -16,6 +16,7 @@ const tipo = (id: string, nombre: string, activo = true): TipoDeLabor => ({
   aplicaInsumos: false,
   esCosecha: false,
   esTransformacion: false,
+  unidadSugerida: null,
   activo,
   rubroNombre: null,
 });

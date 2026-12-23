@@ -8,4 +8,5 @@ export const detallesDeTipoDeLabor = (registro: TipoDeLabor): DetalleDeRegistro[
   { etiqueta: 'Aplica insumos', valor: formatearSiNo(registro.aplicaInsumos) },
   { etiqueta: 'Es cosecha', valor: formatearSiNo(registro.esCosecha) },
   { etiqueta: 'Es transformación (curado, secado, ensilado)', valor: formatearSiNo(registro.esTransformacion) },
+  ...(registro.unidadSugerida ? [{ etiqueta: 'Unidad de pago sugerida', valor: registro.unidadSugerida }] : []),
 ];

@@ -1,4 +1,5 @@
 import type {
+  ActivadoDeGanado,
   CatalogoSembrado,
   NombresDeGanado,
   SemillasDeCultivos,
@@ -15,6 +16,13 @@ function activado<T extends Catalogo>(registro: T): T {
   const copia = Object.create(Object.getPrototypeOf(registro)) as T;
   return Object.assign(copia, registro, { propiedades: { ...registro.instantanea(), activo: true } });
 }
+
+const rastro = (recurso: ActivadoDeGanado['recurso'], registro: Catalogo): ActivadoDeGanado => ({
+  recurso,
+  registroId: registro.id.valor,
+  nombre: registro.instantanea().nombre,
+  anterior: registro.instantanea(),
+});
 
 /** Guarda en memoria lo sembrado, para revisar qué se agregó y cuántas veces. */
 export class SemillasEnMemoria implements SemillasDeCultivos {
@@ -51,12 +59,22 @@ export class SemillasEnMemoria implements SemillasDeCultivos {
     this.cultivos = [...cultivos];
   }
 
-  async activarDeGanado(nombres: NombresDeGanado) {
-    this.rubros = this.activar(this.rubros, nombres.rubros);
-    this.tiposDeLabor = this.activar(this.tiposDeLabor, nombres.tiposDeLabor);
-    const antes = this.destinos;
-    this.destinos = this.activar(this.destinos, nombres.destinos);
-    return this.destinos.filter((d, i) => d !== antes[i]).map((d) => d.instantanea().nombre);
+  async activarDeGanado(nombres: NombresDeGanado): Promise<ActivadoDeGanado[]> {
+    const deRubros = this.activar(this.rubros, nombres.rubros);
+    const deLabores = this.activar(this.tiposDeLabor, nombres.tiposDeLabor);
+    const deDestinos = this.activar(this.destinos, nombres.destinos);
+    const susRubros = new Set(deLabores.map((tipo) => tipo.instantanea().rubroId));
+    const conLabor = this.rubros.filter(
+      (r) => susRubros.has(r.id.valor) && !r.instantanea().activo && !deRubros.includes(r),
+    );
+    this.rubros = this.rubros.map((r) => (deRubros.includes(r) || conLabor.includes(r) ? activado(r) : r));
+    this.tiposDeLabor = this.tiposDeLabor.map((t) => (deLabores.includes(t) ? activado(t) : t));
+    this.destinos = this.destinos.map((d) => (deDestinos.includes(d) ? activado(d) : d));
+    return [
+      ...[...deRubros, ...conLabor].map((r) => rastro('cultivos.rubros', r)),
+      ...deLabores.map((t) => rastro('cultivos.tipos-de-labor', t)),
+      ...deDestinos.map((d) => rastro('cultivos.destinos', d)),
+    ];
   }
 
   async dejarAviso(destinos: readonly string[]) {
@@ -67,11 +85,11 @@ export class SemillasEnMemoria implements SemillasDeCultivos {
     return this.aviso.splice(0);
   }
 
+  /** Los inactivos de esos nombres que la empresa no ha editado. */
   private activar<T extends Catalogo>(registros: T[], nombres: readonly string[]): T[] {
-    return registros.map((registro) => {
+    return registros.filter((registro) => {
       const { nombre, activo } = registro.instantanea();
-      if (activo || !nombres.includes(nombre) || this.editados.has(nombre)) return registro;
-      return activado(registro);
+      return !activo && nombres.includes(nombre) && !this.editados.has(nombre);
     });
   }
 }

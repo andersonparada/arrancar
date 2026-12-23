@@ -12,9 +12,12 @@ export interface DatosDeTipoDeLabor {
   esCosecha: boolean;
   esTransformacion: boolean;
   activo: boolean;
+  /** Cómo se suele pagar a destajo (caja, sarta…); sin definir, se conserva la que tenía. */
+  unidadSugerida?: string | null;
 }
 
 export interface PropiedadesDeTipoDeLabor extends DatosDeTipoDeLabor {
+  unidadSugerida: string | null;
   id: TipoDeLaborId;
   empresaId: Identificador<'Empresa'>;
 }
@@ -31,9 +34,20 @@ function textoObligatorio(texto: string, campo: string): string {
   return limpio;
 }
 
+const LARGO_DE_UNIDAD = 30;
+
+/** La unidad recortada; en blanco es «sin unidad». */
+function unidadValida(unidad: string | null): string | null {
+  const limpia = unidad?.trim() || null;
+  if (limpia && limpia.length > LARGO_DE_UNIDAD)
+    throw new TipoDeLaborInvalido(`"Unidad de pago sugerida" admite hasta ${LARGO_DE_UNIDAD} caracteres.`);
+  return limpia;
+}
+
 /** Los textos obligatorios no pueden quedar vacíos. */
-function datosValidos(datos: DatosDeTipoDeLabor): DatosDeTipoDeLabor {
-  return { ...datos, nombre: textoObligatorio(datos.nombre, 'Nombre') };
+function datosValidos({ unidadSugerida, ...datos }: DatosDeTipoDeLabor) {
+  const limpios = { ...datos, nombre: textoObligatorio(datos.nombre, 'Nombre') };
+  return unidadSugerida === undefined ? limpios : { ...limpios, unidadSugerida: unidadValida(unidadSugerida) };
 }
 
 /** Tipo de labor de la empresa. Sus reglas van aquí, en el dominio. */
@@ -43,7 +57,7 @@ export class TipoDeLabor extends Entidad<TipoDeLaborId> {
   }
 
   static crear(empresaId: Identificador<'Empresa'>, datos: DatosDeTipoDeLabor): TipoDeLabor {
-    return new TipoDeLabor({ ...datosValidos(datos), empresaId, id: Identificador.nuevo() });
+    return new TipoDeLabor({ unidadSugerida: null, ...datosValidos(datos), empresaId, id: Identificador.nuevo() });
   }
 
   static reconstruir(propiedades: PropiedadesDeTipoDeLabor): TipoDeLabor {
@@ -52,6 +66,13 @@ export class TipoDeLabor extends Entidad<TipoDeLaborId> {
 
   cambiarDatos(datos: DatosDeTipoDeLabor): void {
     this.propiedades = { ...this.propiedades, ...datosValidos(datos) };
+  }
+
+  /** Pone la unidad de pago sugerida a una labor que no la tiene; devuelve si cambió. */
+  sugerirUnidad(unidad: string): boolean {
+    if (this.propiedades.unidadSugerida) return false;
+    this.propiedades = { ...this.propiedades, unidadSugerida: unidadValida(unidad) };
+    return true;
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarla. */
