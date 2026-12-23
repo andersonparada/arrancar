@@ -3,6 +3,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type { NovedadDeCalculo } from '../../dominio/calculo/entrada.js';
 import { sumarDias } from '../../dominio/periodos-de-planilla.js';
+import { actividadesDeLasAsistencias, type ActividadesPorAsistencia } from './actividades-de-labor.drizzle.js';
 import { novedades } from './novedades.tablas.js';
 import { planillas } from './planillas.tablas.js';
 
@@ -23,7 +24,7 @@ export interface NovedadesDeLaPersona {
   tomadas: string[];
 }
 
-const paraElMotor = (fila: Fila): NovedadDeCalculo => ({
+const paraElMotor = (fila: Fila, actividades: ActividadesPorAsistencia): NovedadDeCalculo => ({
   id: fila.id,
   fecha: fila.fecha,
   clase: fila.clase,
@@ -35,6 +36,7 @@ const paraElMotor = (fila: Fila): NovedadDeCalculo => ({
   parteDelDia: fila.parteDelDia,
   parteGarantizada: fila.parteGarantizada,
   periodoDePrestacion: fila.periodoDePrestacion,
+  actividadesDeLabor: actividades.get(fila.asistenciaDelDiaId ?? ''),
 });
 
 /** Las novedades vigentes del grupo en el período que ninguna otra planilla tomó (o que esta ya tomó, al recalcular). */
@@ -89,13 +91,16 @@ async function yaTomadasDe(planilla: PlanillaParaLeer, trabajadorIds: string[]):
   return filas.map((f) => f.novedad);
 }
 
-/** Agrupa las novedades pendientes y las previas por persona. */
-export async function novedadesPorPersona(
-  planilla: PlanillaParaLeer,
-  trabajadorIds: string[],
-): Promise<Map<string, NovedadesDeLaPersona>> {
-  const pendientes = (await novedadesPendientes(planilla)).filter((fila) => trabajadorIds.includes(fila.trabajadorId));
-  const previas = await previasDe(planilla, trabajadorIds);
+interface FilasLeidas {
+  pendientes: Fila[];
+  previas: Fila[];
+  yaTomadas: Fila[];
+}
+
+function agrupar(
+  { pendientes, previas, yaTomadas }: FilasLeidas,
+  actividades: ActividadesPorAsistencia,
+): Map<string, NovedadesDeLaPersona> {
   const resultado = new Map<string, NovedadesDeLaPersona>();
   const de = (id: string) => {
     const actual = resultado.get(id) ?? { delPeriodo: [], previas: [], yaTomadas: [], deMonto: [], tomadas: [] };
@@ -104,12 +109,25 @@ export async function novedadesPorPersona(
   };
   for (const fila of pendientes) {
     const persona = de(fila.trabajadorId);
-    persona.delPeriodo.push(paraElMotor(fila));
+    persona.delPeriodo.push(paraElMotor(fila, actividades));
     persona.tomadas.push(fila.id);
     if (fila.clase === 'monto') persona.deMonto.push({ id: fila.id, registradaPor: fila.creadoPor });
   }
-  for (const fila of previas) de(fila.trabajadorId).previas.push(paraElMotor(fila));
-  for (const fila of await yaTomadasDe(planilla, trabajadorIds))
-    de(fila.trabajadorId).yaTomadas.push(paraElMotor(fila));
+  for (const fila of previas) de(fila.trabajadorId).previas.push(paraElMotor(fila, actividades));
+  for (const fila of yaTomadas) de(fila.trabajadorId).yaTomadas.push(paraElMotor(fila, actividades));
   return resultado;
+}
+
+/** Agrupa las novedades pendientes y las previas por persona. */
+export async function novedadesPorPersona(
+  planilla: PlanillaParaLeer,
+  trabajadorIds: string[],
+): Promise<Map<string, NovedadesDeLaPersona>> {
+  const filas: FilasLeidas = {
+    pendientes: (await novedadesPendientes(planilla)).filter((fila) => trabajadorIds.includes(fila.trabajadorId)),
+    previas: await previasDe(planilla, trabajadorIds),
+    yaTomadas: await yaTomadasDe(planilla, trabajadorIds),
+  };
+  const todas = [...filas.pendientes, ...filas.previas, ...filas.yaTomadas];
+  return agrupar(filas, await actividadesDeLasAsistencias(todas.flatMap((fila) => fila.asistenciaDelDiaId ?? [])));
 }

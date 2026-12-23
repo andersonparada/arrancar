@@ -31,6 +31,7 @@ export function motivosDe(pendientes: PendientesDeLaPersona | undefined): string
     ...(pendientes.novedades > 0 ? ['novedades_sin_aprobar'] : []),
     ...(pendientes.recibosSinAprobar > 0 ? ['recibos_sin_aprobar'] : []),
     ...(pendientes.ordinariaSinAprobar ? ['ordinaria_sin_aprobar'] : []),
+    ...(pendientes.diasSinCompletar > 0 ? ['dias_sin_completar'] : []),
   ];
 }
 

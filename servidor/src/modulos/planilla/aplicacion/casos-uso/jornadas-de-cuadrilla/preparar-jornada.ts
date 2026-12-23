@@ -12,8 +12,9 @@ import type { AvisoDeJornada } from '../../dto/jornada-de-cuadrilla.dto.js';
 import type { PlanillaDeLaFecha } from '../../puertos/puertos-de-cuadrillas.js';
 import type { DependenciasDeJornadas, Operador } from './dependencias-de-jornadas.js';
 
-async function revisarLocalidad(
-  { politicas, ubicacion }: DependenciasDeJornadas,
+/** La localidad pedida existe, está activa y, si no es la de la cuadrilla, la empresa lo permite. */
+export async function revisarLocalidad(
+  { politicas, ubicacion }: Pick<DependenciasDeJornadas, 'politicas' | 'ubicacion'>,
   operador: Operador,
   { base, pedida }: { base: string; pedida: string },
 ): Promise<void> {

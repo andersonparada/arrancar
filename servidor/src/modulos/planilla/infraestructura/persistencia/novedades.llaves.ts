@@ -2,6 +2,7 @@ import { foreignKey, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { asistentesDeJornada } from './asistentes-de-jornada.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
+import { asistenciasDelDia } from './dias-de-cuadrilla.tablas.js';
 import { gruposDePago } from './grupos-de-pago.tablas.js';
 import { planillas } from './planillas.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
@@ -14,7 +15,8 @@ type Columnas = Record<
   | 'conceptoId'
   | 'planillaId'
   | 'asistenteId'
-  | 'documentoDeOrigenId',
+  | 'documentoDeOrigenId'
+  | 'asistenciaDelDiaId',
   AnyPgColumn
 >;
 
@@ -35,6 +37,11 @@ export function llavesDeNovedad(t: Columnas) {
         asistentesDeJornada.trabajadorId,
         asistentesDeJornada.empresaId,
       ],
+    }),
+    foreignKey({
+      name: 'novedades_asistencia_del_dia_fk',
+      columns: [t.asistenciaDelDiaId, t.trabajadorId, t.empresaId],
+      foreignColumns: [asistenciasDelDia.id, asistenciasDelDia.trabajadorId, asistenciasDelDia.empresaId],
     }),
     ...llavesDeUbicacionDeNovedad(t),
   ];

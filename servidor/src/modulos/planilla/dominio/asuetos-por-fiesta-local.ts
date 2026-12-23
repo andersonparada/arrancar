@@ -72,3 +72,21 @@ export function asuetosDeLaPersona(
   const locales = asuetosDeFiestasLocales(datos.fiestas, datos.periodo).filter(({ fecha }) => !fechas.has(fecha));
   return [...enElPeriodo, ...locales].sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
+
+/**
+ * Los asuetos con que se decide si un día de cuadrilla se trabajó en asueto: los de ley y los de la localidad, como en el
+ * cálculo, más los que concede la empresa. Los de la empresa no se reemplazan entre sí (la fecha única no quita el anual)
+ * ni ceden ante los otros: si dos coinciden en la fecha se devuelven ambos y manda el de día completo.
+ */
+export function asuetosDelDiaDeLaPersona(
+  deLey: readonly AsuetoDePlanilla[],
+  datos: {
+    fiestas: readonly FiestaParaAsuetos[];
+    deLaEmpresa: readonly FiestaParaAsuetos[];
+    periodo: Periodo;
+    esMadre?: boolean;
+  },
+): AsuetoDePlanilla[] {
+  const propios = datos.deLaEmpresa.flatMap((asueto) => asuetosDeFiestasLocales([asueto], datos.periodo));
+  return [...asuetosDeLaPersona(deLey, datos), ...propios];
+}

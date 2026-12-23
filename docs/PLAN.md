@@ -8105,3 +8105,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   control de existencias no se enciende sin Inventarios; «Cobrar» solo si hay forma de cobro; el Excel omite las columnas
   de un módulo apagado; textos sin nombrar módulos ajenos. Quedó sin marcar lo de operar la caja, que todavía funciona sin
   Bancos en cuentas anteriores (detalle y decisión pendiente en `docs/modulos/estudio-modulos-apagados.md`).
+- **2026-12-23 — Planilla PL-DIA-5a (el día de la cuadrilla: tablas, preparar y guardar; servidor).** Seis tablas con RLS por empresa, finca y
+  grupo; guardar anota en una transacción la asistencia, las labores y lo que se paga a cada persona (causa del día incompleto, horas extra,
+  total del grupo repartido por el servidor), sin cruzarse con las jornadas de cuadrilla ni pasar de un día por persona. 30 personas con las
+  mismas 41 consultas que 5. Por ahora rechaza lo que falta de precio, jornal, cantidad o labor y las horas que debe revisar la oficina; se une
+  a `main` junto con PL-DIA-5b. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.6.
+- **2026-12-23 — Planilla PL-DIA-5b (el día de la cuadrilla: pendientes, revisiones, borrador y altas; servidor).** Lo que falta de precio,
+  jornal, cantidad o labor se guarda y no deja calcular; el asueto o descanso trabajado y las horas que sobran quedan por revisar y no dejan
+  aprobar. Además: la clave con otro contenido se rechaza, hay borrador por usuario, se da de alta desde el día y quien anota o pone el precio
+  no aprueba. Corregir, completar precios y atender revisiones son de PL-DIA-6a y 6b. Se une a `main` junto con PL-DIA-5a. Decisiones y
+  pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.7.

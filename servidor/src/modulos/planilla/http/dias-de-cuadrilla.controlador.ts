@@ -1,0 +1,57 @@
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
+import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type * as altas from '../aplicacion/casos-uso/dias-de-cuadrilla/altas-de-apoyo.js';
+import type * as borradores from '../aplicacion/casos-uso/dias-de-cuadrilla/borradores.js';
+import type { GuardarDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/guardar-dia.js';
+import type { PrepararDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/preparar-dia.js';
+import type * as esquemas from './dias-de-cuadrilla.esquemas-http.js';
+import { vistaDelTrabajadorDe } from './trabajadores.controlador.js';
+
+export interface CasosDeUsoDeDias {
+  preparar: PrepararDiaDeCuadrilla;
+  guardar: GuardarDiaDeCuadrilla;
+  guardarBorrador: borradores.GuardarBorradorDelDia;
+  descartarBorrador: borradores.DescartarBorradorDelDia;
+  datosParaLasAltas: altas.DatosParaLasAltasDelDia;
+  fueraDelDia: altas.BuscarFueraDelDia;
+  posiblesDuplicados: altas.RevisarDuplicadosDelDia;
+}
+
+/** Con este permiso, además de anotar el día, se da de alta a quien llegó sin ficha. */
+const PERMISO_DE_DAR_DE_ALTA = 'planilla.trabajadores.crear';
+
+type Con<Query = unknown, Body = unknown> = FastifyRequest<{ Querystring: Query; Body: Body }>;
+
+export class DiasDeCuadrillaControlador {
+  constructor(private readonly casos: CasosDeUsoDeDias) {}
+
+  pantalla = (solicitud: Con<esquemas.PantallaSolicitada>) =>
+    this.casos.preparar.ejecutar(operadorDe(solicitud), solicitud.query);
+
+  guardar = async (solicitud: Con<unknown, esquemas.DiaSolicitado>, respuesta: FastifyReply) => {
+    const permisos = {
+      puedeDarDeAlta: contextoDe(solicitud).permisos.has(PERMISO_DE_DAR_DE_ALTA),
+      vista: vistaDelTrabajadorDe(solicitud),
+    };
+    const datos = { solicitud: solicitud.body, permisos };
+    return respuesta.status(201).send(await this.casos.guardar.ejecutar(operadorDe(solicitud), datos));
+  };
+
+  guardarBorrador = (solicitud: Con<unknown, esquemas.BorradorSolicitado>) =>
+    this.casos.guardarBorrador.ejecutar(operadorDe(solicitud), solicitud.body);
+
+  descartarBorrador = async (solicitud: Con<esquemas.PantallaSolicitada>, respuesta: FastifyReply) => {
+    await this.casos.descartarBorrador.ejecutar(operadorDe(solicitud), solicitud.query);
+    return respuesta.status(204).send();
+  };
+
+  datosParaLasAltas = (solicitud: Con<esquemas.PantallaSolicitada>) =>
+    this.casos.datosParaLasAltas.ejecutar(operadorDe(solicitud), solicitud.query);
+
+  fueraDelDia = (solicitud: Con<esquemas.ConsultaDeFueraDelDia>) =>
+    this.casos.fueraDelDia.ejecutar(operadorDe(solicitud), solicitud.query);
+
+  posiblesDuplicados = (solicitud: Con<unknown, esquemas.DuplicadosDelDia>) =>
+    this.casos.posiblesDuplicados.ejecutar(operadorDe(solicitud), solicitud.body.personas);
+}

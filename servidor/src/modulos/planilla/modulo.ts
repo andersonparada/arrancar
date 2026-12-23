@@ -32,6 +32,8 @@ import { permisosDeSaldosIniciales } from './permisos-de-saldos-iniciales.js';
 import { rutasDeCuadrillas } from './composicion/cuadrillas.js';
 import { permisosDeLabores } from './permisos-de-labores.js';
 import { rutasDeLabores } from './composicion/labores.js';
+import { permisosDeDias } from './permisos-de-dias.js';
+import { rutasDeDias } from './composicion/dias-de-cuadrilla.js';
 // generador: importaciones
 
 /**
@@ -148,6 +150,7 @@ export const moduloPlanilla: DefinicionModulo = {
     ...permisosDeSaldosIniciales,
     ...permisosDeCuadrillas,
     ...permisosDeLabores,
+    ...permisosDeDias,
     // generador: permisos
   ],
   recursosConAlcance: [
@@ -185,6 +188,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDeLosReportesDePlanilla(),
     rutasDeDescuentosComponidas(),
     rutasDeLabores(),
+    rutasDeDias(),
     // generador: rutas
   ]),
 };

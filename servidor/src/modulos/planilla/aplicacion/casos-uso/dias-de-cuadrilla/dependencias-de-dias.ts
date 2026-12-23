@@ -1,0 +1,32 @@
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { LectorDeCifras } from '../../lector-de-cifras.js';
+import type * as puertos from '../../puertos/puertos-de-dias.js';
+import type { CalendarioLaboralDePlanilla } from '../../calendario-laboral-de-planilla.js';
+import type { LectorDeFiestas } from '../../puertos/puertos-de-calculo.js';
+import type { DependenciasDeLasAltas } from '../jornadas-de-cuadrilla/altas-del-reparto.js';
+import type { RepositorioDePrecios } from '../../puertos/puertos-de-labores.js';
+import type { RepositorioDeNovedades } from '../../puertos/puertos-de-novedades.js';
+import type { ConsultasDeJornadas, RepositorioDeCuadrillas } from '../../puertos/puertos-de-cuadrillas.js';
+import type { ConsultasDeUbicacion } from '../../puertos/puertos-de-la-ficha.js';
+import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
+import type { SembrarConceptosDeLey } from '../conceptos/sembrar-conceptos-de-ley.js';
+
+export interface DependenciasDeDias extends DependenciasDeLasAltas {
+  calendario: Pick<CalendarioLaboralDePlanilla, 'asuetosDelAnio'>;
+  fiestas: LectorDeFiestas;
+  borradores: puertos.RepositorioDeBorradores;
+  unidadDeTrabajo: UnidadDeTrabajo;
+  reloj: Reloj;
+  operaciones: RegistroDeOperaciones;
+  cuadrillas: RepositorioDeCuadrillas;
+  ubicacion: ConsultasDeUbicacion;
+  jornadas: Pick<ConsultasDeJornadas, 'planillasDeLaFecha'>;
+  dias: puertos.RepositorioDeDias;
+  consultas: puertos.ConsultasDeDias;
+  propuesta: puertos.ConsultasDeLaPropuesta;
+  precios: Pick<RepositorioDePrecios, 'vigentes'>;
+  novedades: Pick<RepositorioDeNovedades, 'agregarVarias' | 'bloquearPersonas'>;
+  cifras: Pick<LectorDeCifras, 'parametro'>;
+  sembrar: Pick<SembrarConceptosDeLey, 'ejecutar'>;
+}

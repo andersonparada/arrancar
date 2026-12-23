@@ -17,6 +17,8 @@ export const PAPELES_DE_INTERVINIENTE = [
   'cambio_de_salario',
   'novedad_de_monto',
   'reparto_de_cuadrilla',
+  'dia_de_cuadrilla',
+  'precio_de_labor',
 ] as const;
 
 /** Los tipos que la fase 1 sabe crear; los demás quedan reservados en la base (`docs/modulos/diseno-planilla.md` §5.13). */

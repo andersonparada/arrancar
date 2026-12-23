@@ -64,6 +64,20 @@ export interface DatosDeNovedadDeCuadrilla extends UbicacionDeNovedad {
   asistenteId: string;
 }
 
+export interface DatosDeNovedadDelDia extends UbicacionDeNovedad {
+  trabajadorId: string;
+  fecha: string;
+  clase: 'dias' | 'horas' | 'horas_ordinarias' | 'unidades';
+  conceptoId: string;
+  cantidad: string;
+  precio: string | null;
+  parteDelDia: string | null;
+  parteGarantizada: string | null;
+  asistenciaDelDiaId: string;
+  /** El renglón del que nace o, si no nace de uno, la asistencia. */
+  documentoDeOrigenId: string;
+}
+
 /** Una novedad de un trabajador en una fecha. Sus topes van en `reglas-de-novedad.ts`; aquí, su ciclo de vida. */
 export class Novedad extends Entidad<NovedadId> {
   private constructor(private propiedades: PropiedadesDeNovedad) {
@@ -136,6 +150,24 @@ export class Novedad extends Entidad<NovedadId> {
       moduloDeOrigen: 'planilla',
       documentoDeOrigenId: jornadaId,
       asistenteId,
+      planillaId: null,
+      estado: 'vigente',
+    });
+  }
+
+  /**
+   * Lo que nace de El día de la cuadrilla (PL-DIA): ya viene repartido y con el precio copiado, y solo se cambia desde el
+   * día. La localidad y el grupo son los de la condición de la persona.
+   */
+  static delDiaDeCuadrilla(empresaId: Identificador<'Empresa'>, datos: DatosDeNovedadDelDia): Novedad {
+    return new Novedad({
+      ...datos,
+      ...SIN_MONTO,
+      id: Identificador.nuevo(),
+      empresaId,
+      origen: 'dia_de_cuadrilla',
+      moduloDeOrigen: 'planilla',
+      asistenteId: null,
       planillaId: null,
       estado: 'vigente',
     });

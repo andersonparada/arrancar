@@ -12,6 +12,16 @@ export interface FueraDelFiniquito {
 const salarios = (nombre: string) =>
   `${nombre} quedó fuera de este finiquito porque tiene salarios o novedades sin aprobar: apruébelos y vuelva a calcular`;
 
+const dias = (nombre: string) =>
+  `${nombre} quedó fuera de este finiquito porque tiene días de cuadrilla sin completar o por revisar: resuélvalos, ` +
+  'apruebe la planilla que los paga y vuelva a calcular';
+
+const avisoDeSalarios = ({ trabajadorId, motivos }: MotivoDeSalariosPendientes, nombre: string) => ({
+  trabajadorId,
+  codigo: 'finiquito_con_salarios_pendientes',
+  aviso: motivos.includes('dias_sin_completar') ? dias(nombre) : salarios(nombre),
+});
+
 /** Sin monto ni clase; a quien no ve embargos se le agrega siempre la misma frase, para no revelar que lo es. */
 function reintegro(nombre: string, verEmbargos: boolean): string {
   const texto =
@@ -30,11 +40,7 @@ export async function avisosDeQuienQuedaFuera(
   const nombres = await historial.nombres(ids);
   const nombreDe = (id: string) => nombres.get(id) ?? 'Una persona';
   return [
-    ...fuera.pendientes.map(({ trabajadorId }) => ({
-      trabajadorId,
-      codigo: 'finiquito_con_salarios_pendientes',
-      aviso: salarios(nombreDe(trabajadorId)),
-    })),
+    ...fuera.pendientes.map((persona) => avisoDeSalarios(persona, nombreDe(persona.trabajadorId))),
     ...fuera.conReintegro.map((trabajadorId) => ({
       trabajadorId,
       codigo: 'finiquito_con_reintegro_por_pagar',

@@ -105,6 +105,10 @@ export interface CambioDeLaFicha {
   en: string;
   referenciaId: string | null;
   reparto?: { cuadrilla: string; fecha: string; personas: number; altas: number };
+  /** Solo en `dia_de_cuadrilla`. */
+  dia?: { cuadrilla: string; fecha: string; personas: number };
+  /** Solo en `precio_de_labor`: la labor y la última fecha que se paga con ese precio. */
+  precio?: { labor: string; fecha: string };
 }
 
 /** La ficha de aprobación: qué cambió desde la última planilla aprobada y qué pide revisar. */

@@ -48,19 +48,37 @@ export class MinimosPorFecha {
 
   /** Las novedades de la persona, también las de días previos, cada una con el mínimo diario de su fecha. */
   async paraLasNovedades(persona: PersonaParaCalcular) {
-    const con = async (novedades: readonly NovedadDeCalculo[]) => {
-      const completas: NovedadDeCalculo[] = [];
-      for (const novedad of novedades) {
-        const { actividad } = tramoDeLaFecha(persona.tramos, novedad.fecha)?.condicion ?? {};
-        const pedido = { actividad, departamento: persona.departamentoCodigo, fecha: novedad.fecha };
-        completas.push({ ...novedad, minimoDiario: (await this.de(pedido))?.diario ?? null });
-      }
-      return completas;
-    };
-    return {
-      novedades: await con(persona.novedades),
-      novedadesPrevias: await con(persona.novedadesPrevias),
-      yaTomadas: await con(persona.novedadesYaTomadas),
-    };
+    const { novedades, novedadesPrevias, novedadesYaTomadas } = persona;
+    const deLaFecha = await this.mayoresPorFecha(persona, [...novedades, ...novedadesPrevias, ...novedadesYaTomadas]);
+    const con = (lista: readonly NovedadDeCalculo[]) =>
+      lista.map((novedad) => ({ ...novedad, minimoDiario: deLaFecha.get(novedad.fecha) ?? null }));
+    return { novedades: con(novedades), novedadesPrevias: con(novedadesPrevias), yaTomadas: con(novedadesYaTomadas) };
   }
+
+  /**
+   * El mínimo de cada fecha: el de la actividad de cada labor, o el de la condición si la labor no la dice o no hay labor;
+   * con varias, el mayor (PL-DIA §4.4). Sin ninguna cifra, la fecha no entra.
+   */
+  private async mayoresPorFecha(persona: PersonaParaCalcular, todas: NovedadDeCalculo[]) {
+    const mayores = new Map<string, number>();
+    for (const pedido of todas.flatMap((novedad) => pedidosDe(novedad, persona))) {
+      const minimo = await this.de(pedido);
+      if (minimo !== null) mayores.set(pedido.fecha, Math.max(minimo.diario, mayores.get(pedido.fecha) ?? 0));
+    }
+    return mayores;
+  }
+}
+
+/** Un mínimo que mirar por cada labor de la novedad; sin labor, el de la condición. */
+function pedidosDe(
+  { fecha, actividadesDeLabor }: NovedadDeCalculo,
+  { tramos, departamentoCodigo }: PersonaParaCalcular,
+): PedidoDeMinimo[] {
+  const deLaCondicion = tramoDeLaFecha(tramos, fecha)?.condicion.actividad;
+  const labores = actividadesDeLabor?.length ? actividadesDeLabor : [null];
+  return labores.map((deLaLabor) => ({
+    actividad: deLaLabor ?? deLaCondicion,
+    departamento: departamentoCodigo,
+    fecha,
+  }));
 }

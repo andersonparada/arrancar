@@ -12,7 +12,9 @@ export type PapelDeInterviniente =
   | 'cambio_de_cuenta'
   | 'cambio_de_salario'
   | 'novedad_de_monto'
-  | 'reparto_de_cuadrilla';
+  | 'reparto_de_cuadrilla'
+  | 'dia_de_cuadrilla'
+  | 'precio_de_labor';
 
 /** Una planilla como la manda el servidor; los totales vienen en `null` sin permiso de ver montos. */
 export interface Planilla {
@@ -152,6 +154,8 @@ export interface CambioDeLaFicha {
   en: string;
   referenciaId: string | null;
   reparto?: { cuadrilla: string; fecha: string; personas: number; altas: number };
+  dia?: { cuadrilla: string; fecha: string; personas: number };
+  precio?: { labor: string; fecha: string };
 }
 
 export type { JornadaPendiente, JornadasDeLaPlanilla } from './jornadas.tipos';

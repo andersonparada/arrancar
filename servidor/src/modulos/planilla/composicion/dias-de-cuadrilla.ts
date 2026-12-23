@@ -1,0 +1,104 @@
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { AltaRapidaDeTrabajadores } from '../aplicacion/casos-uso/alta-rapida/alta-rapida-de-trabajadores.js';
+import { SembrarConceptosDeLey } from '../aplicacion/casos-uso/conceptos/sembrar-conceptos-de-ley.js';
+import * as altas from '../aplicacion/casos-uso/dias-de-cuadrilla/altas-de-apoyo.js';
+import * as borradores from '../aplicacion/casos-uso/dias-de-cuadrilla/borradores.js';
+import { GuardarDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/guardar-dia.js';
+import { PrepararDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/preparar-dia.js';
+import type { PersonaPorRevisar } from '../aplicacion/dto/datos-para-el-reparto.dto.js';
+import { DiasDeCuadrillaControlador } from '../http/dias-de-cuadrilla.controlador.js';
+import { rutasDiasDeCuadrilla } from '../http/dias-de-cuadrilla.rutas.js';
+import { ConsultasDeUbicacionDrizzle } from '../infraestructura/persistencia/adaptadores-de-la-ficha.drizzle.js';
+import { ConsultasDeDiasDrizzle } from '../infraestructura/persistencia/consultas-de-dias.drizzle.js';
+import { ConsultasDeJornadasDrizzle } from '../infraestructura/persistencia/consultas-de-jornadas.drizzle.js';
+import { ConsultasDeLaPropuestaDrizzle } from '../infraestructura/persistencia/consultas-de-la-propuesta.drizzle.js';
+import { ConsultasDeTrabajadoresDrizzle } from '../infraestructura/persistencia/consultas-de-trabajadores.drizzle.js';
+import { ConsultasDelRepartoDrizzle } from '../infraestructura/persistencia/consultas-del-reparto.drizzle.js';
+import { ConsultasPuestosDrizzle } from '../infraestructura/persistencia/consultas-puestos.drizzle.js';
+import { JornadasAlAprobarDrizzle } from '../infraestructura/persistencia/jornadas-al-aprobar.drizzle.js';
+import { LectorDeFiestasDrizzle } from '../infraestructura/persistencia/lector-de-fiestas.drizzle.js';
+import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
+import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
+import { RepositorioDeBorradoresDrizzle } from '../infraestructura/persistencia/repositorio-de-borradores.drizzle.js';
+import { RepositorioDeCuadrillasDrizzle } from '../infraestructura/persistencia/repositorio-de-cuadrillas.drizzle.js';
+import { RepositorioDeDiasDrizzle } from '../infraestructura/persistencia/repositorio-de-dias.drizzle.js';
+import { RepositorioDeNovedadesDrizzle } from '../infraestructura/persistencia/repositorio-de-novedades.drizzle.js';
+import { RepositorioDePreciosDeLaborDrizzle } from '../infraestructura/persistencia/repositorio-de-precios-de-labor.drizzle.js';
+import { PoliticaDeTrabajadoresEnConfiguracion } from '../infraestructura/politica-de-trabajadores-en-configuracion.js';
+import { PoliticasDeCuadrillasEnConfiguracion } from '../infraestructura/politicas-de-cuadrillas-en-configuracion.js';
+import { calendarioLaboralDePlanilla, lectorDeCifras } from './cifras.js';
+import { dependenciasDeTrabajadores } from './trabajadores.js';
+
+/** Lo que hace falta para dar de alta desde el día, con las piezas de PL-CU. */
+function dependenciasDeLasAltas() {
+  return {
+    delReparto: new ConsultasDelRepartoDrizzle(),
+    altaRapida: new AltaRapidaDeTrabajadores(dependenciasDeTrabajadores()),
+    puestos: new ConsultasPuestosDrizzle(),
+    visibles: new JornadasAlAprobarDrizzle(),
+  };
+}
+
+function dependenciasDeDias(): altas.DependenciasDeApoyo {
+  const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
+  const politica = new PoliticaDeTrabajadoresEnConfiguracion();
+  return {
+    ...dependenciasDeLasAltas(),
+    ...repositoriosDelDia(),
+    unidadDeTrabajo,
+    auditoria,
+    reloj,
+    politicas: new PoliticasDeCuadrillasEnConfiguracion(),
+    cifras: lectorDeCifras,
+    calendario: calendarioLaboralDePlanilla,
+    sembrar: new SembrarConceptosDeLey(new RepositorioConceptosDrizzle()),
+    modalidadTemporal: (operador: Operador) => politica.modalidadTemporalPredeterminada(operador),
+    posiblesDuplicados,
+  };
+}
+
+function posiblesDuplicados(personas: PersonaPorRevisar[]): Promise<boolean[]> {
+  return new ConsultasDeTrabajadoresDrizzle().posiblesDuplicados(
+    personas.map((persona) => ({
+      nombres: persona.nombres,
+      apellidos: persona.apellidos,
+      sexo: persona.sexo,
+      departamento: persona.vecindadDepartamentoCodigo,
+      municipio: persona.vecindadMunicipioCodigo,
+    })),
+  );
+}
+
+function repositoriosDelDia() {
+  return {
+    operaciones: new RegistroDeOperacionesDrizzle(),
+    cuadrillas: new RepositorioDeCuadrillasDrizzle(),
+    ubicacion: new ConsultasDeUbicacionDrizzle(),
+    jornadas: new ConsultasDeJornadasDrizzle(),
+    dias: new RepositorioDeDiasDrizzle(),
+    consultas: new ConsultasDeDiasDrizzle(),
+    propuesta: new ConsultasDeLaPropuestaDrizzle(),
+    precios: new RepositorioDePreciosDeLaborDrizzle(),
+    novedades: new RepositorioDeNovedadesDrizzle(),
+    borradores: new RepositorioDeBorradoresDrizzle(),
+    fiestas: new LectorDeFiestasDrizzle(),
+  };
+}
+
+function casosDeLosDias(dependencias: altas.DependenciasDeApoyo) {
+  return {
+    preparar: new PrepararDiaDeCuadrilla(dependencias),
+    guardar: new GuardarDiaDeCuadrilla(dependencias),
+    guardarBorrador: new borradores.GuardarBorradorDelDia(dependencias),
+    descartarBorrador: new borradores.DescartarBorradorDelDia(dependencias),
+    datosParaLasAltas: new altas.DatosParaLasAltasDelDia(dependencias),
+    fueraDelDia: new altas.BuscarFueraDelDia(dependencias),
+    posiblesDuplicados: new altas.RevisarDuplicadosDelDia(dependencias),
+  };
+}
+
+/** Raíz de composición de El día de la cuadrilla. */
+export function rutasDeDias() {
+  return rutasDiasDeCuadrilla(new DiasDeCuadrillaControlador(casosDeLosDias(dependenciasDeDias())));
+}

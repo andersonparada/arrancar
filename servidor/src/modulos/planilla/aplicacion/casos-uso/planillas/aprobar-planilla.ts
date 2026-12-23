@@ -19,6 +19,7 @@ import { exigirOriginalVigente, planillaParaModificar, RECURSO_DE_PLANILLAS } fr
 import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
 import { cerrarLosDescuentos, exigirDescuentosAlDia, exigirDescuentosDentroDelSaldo } from './cierre-de-descuentos.js';
 import { ArmadorDelEventoDeLaPlanilla } from './datos-del-evento.js';
+import { exigirDiasParaAprobar } from '../../../dominio/dias-de-cuadrilla/dias-al-aprobar.js';
 import { exigirJornadasRepartidas } from './jornadas-al-aprobar.js';
 
 /** Lo que los recibos piden revisar, como lo decide la aprobación. */
@@ -129,7 +130,8 @@ export class AprobarPlanilla {
   ) {
     const { motivoJornadasSinRepartir: motivo } = solicitud;
     await exigirJornadasRepartidas(this.dependencias, operador, { planilla, motivo });
-    const { politicas, aprobacion, periodos } = this.dependencias;
+    const { politicas, aprobacion, periodos, diasDeCuadrilla } = this.dependencias;
+    exigirDiasParaAprobar(await diasDeCuadrilla.pendientes(planilla.id.valor));
     const politica = await politicas.paraAprobar(operador);
     if (politica.exigirPeriodoAbierto)
       await exigirPeriodoAbierto(periodos, { operador, fecha: planilla.fechaDeDevengo });
