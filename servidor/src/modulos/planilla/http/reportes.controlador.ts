@@ -24,6 +24,7 @@ export class ReportesControlador {
     hasta: solicitud.query.hasta,
     vista: vistaDeMontosDe(solicitud),
     verPagos: contextoDe(solicitud).permisos.has('planilla.pagos.ver'),
+    verEmbargos: contextoDe(solicitud).permisos.has('planilla.embargos.ver'),
   });
 
   consultar = (clave: string) => async (solicitud: Solicitud, respuesta: FastifyReply) => {

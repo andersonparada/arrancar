@@ -6,12 +6,13 @@ import { retirosAbiertos } from './retiros-abiertos.drizzle.js';
 import { veLaEmpresaEntera } from './reportes.sql.js';
 import {
   anticiposPorPagar,
-  anuladosPorError,
-  descuentosCondonados,
   novedadesDeDescuentosSinTomar,
   registradoYPagadoPorLaMisma,
+  anticiposSinConstancia,
+  deudasDeDescuentosDeQuienSeFue,
   reintegrosPorPagar,
 } from './reportes-de-descuentos.drizzle.js';
+import { anuladosPorError, descuentosCondonados } from './reportes-de-condonados.drizzle.js';
 import { isrRetenidoPorMes } from './reporte-de-isr.drizzle.js';
 import {
   costoDeLaManoDeObra,
@@ -43,6 +44,8 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
   descuentosCondonados = descuentosCondonados;
   anuladosPorError = anuladosPorError;
   registradoYPagadoPorLaMisma = registradoYPagadoPorLaMisma;
+  anticiposSinConstancia = anticiposSinConstancia;
+  deudasDeDescuentosDeQuienSeFue = deudasDeDescuentosDeQuienSeFue;
   anticiposPorPagar = anticiposPorPagar;
   reintegrosPorPagar = reintegrosPorPagar;
   novedadesDeDescuentosSinTomar = novedadesDeDescuentosSinTomar;

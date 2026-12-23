@@ -26,6 +26,8 @@ export interface FuentesDeReporte {
 /** El período con lo que el usuario puede ver además de montos: los pagos y los retiros de efectivo. */
 export interface FiltroDeLectura extends FiltroDeReporte {
   verPagos: boolean;
+  /** `planilla.embargos.ver`: sin él, los embargos no salen ni se suman. */
+  verEmbargos: boolean;
 }
 
 /** Lo que un reporte lee cuando además de filas decide qué columnas no se muestran o qué notas lleva esta vez. */
@@ -71,6 +73,10 @@ export const columna = (clave: string, titulo: string, tipo: TipoDeColumna = 'te
   titulo,
   tipo,
 });
+
+/** Fija para quien no ve embargos, haya o no registros: decir cuándo aplica revelaría que existen (§37.23, 12). */
+export const notasDeReserva = (verEmbargos: boolean): string[] =>
+  verEmbargos ? [] : ['Este reporte no incluye descuentos reservados; el total puede ser parcial.'];
 
 /** La nota que todos los reportes llevan: se ve lo que el acceso del usuario permite ver. */
 export const NOTA_DE_ALCANCE =

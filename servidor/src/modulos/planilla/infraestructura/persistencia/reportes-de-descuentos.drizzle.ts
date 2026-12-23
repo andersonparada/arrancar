@@ -1,50 +1,10 @@
 import { sql } from 'drizzle-orm';
-import type { FilaDeReporte, FiltroDeReporte } from '../../aplicacion/dto/reporte.dto.js';
-import { leerFilas, NUMERO_DE_PLANILLA, PLANILLA_CERRADA } from './reportes.sql.js';
+import type { FilaDeReporte, FiltroDeReporte, FiltroReservado } from '../../aplicacion/dto/reporte.dto.js';
+import { leerFilas, PLANILLA_CERRADA } from './reportes.sql.js';
+import { DEL_DESCUENTO, dia, sinReservados } from './reportes-de-descuentos.sql.js';
 
-/** El trabajador de un descuento (alias `d`) y su nombre, bajo los alias `t` y `te`. */
-const DEL_DESCUENTO = sql.raw(
-  `join planilla.trabajadores t on t.id = d.trabajador_id join terceros.terceros te on te.id = t.tercero_id`,
-);
-
-export function descuentosCondonados({ desde, hasta }: FiltroDeReporte): Promise<FilaDeReporte[]> {
-  return leerFilas(sql`
-    select c.fecha::text as fecha, te.nombre_mostrar as trabajador, d.clase, c.motivo,
-      case when ${PLANILLA_CERRADA} then ${NUMERO_DE_PLANILLA} else 'sin planilla' end as planilla,
-      case when ${PLANILLA_CERRADA} then c.monto end as aplicado,
-      case when ${PLANILLA_CERRADA} then null else c.monto end as pendiente, c.monto
-    from planilla.condonaciones c
-    join planilla.descuentos_programados d on d.id = c.descuento_id ${DEL_DESCUENTO}
-    left join planilla.novedades n on n.id = c.novedad_id
-    left join planilla.planillas pl on pl.id = n.planilla_id
-    where c.estado = 'vigente' and c.fecha between ${desde}::date and ${hasta}::date
-    order by c.fecha, te.nombre_mostrar`);
-}
-
-/** El día en Guatemala de una marca de tiempo: la base guarda UTC y de noche ya sería «mañana». */
-const dia = (columna: string) => sql.raw(`(${columna} at time zone 'America/Guatemala')::date`);
-
-/** ¿La persona firmó o puso su huella al recibir lo que después se anuló? */
-const CONSTANCIA = sql.raw(`case when exists (select 1 from planilla.entregas_de_anticipos e
-  where e.descuento_id = d.id and e.entregado_en is not null) then 'tenía constancia firmada' else '' end`);
-
-export function anuladosPorError({ desde, hasta }: FiltroDeReporte): Promise<FilaDeReporte[]> {
-  return leerFilas(sql`
-    select c.fecha_de_anulacion::text as fecha, te.nombre_mostrar as trabajador, 'condonación' as que, c.monto,
-      ${CONSTANCIA} as constancia, c.motivo_de_anulacion as motivo
-    from planilla.condonaciones c
-    join planilla.descuentos_programados d on d.id = c.descuento_id ${DEL_DESCUENTO}
-    where c.estado = 'anulada' and c.fecha_de_anulacion between ${desde}::date and ${hasta}::date
-    union all
-    select ${dia('d.actualizado_en')}::text, te.nombre_mostrar, 'descuento registrado por error', d.monto_total,
-      ${CONSTANCIA}, d.motivo
-    from planilla.descuentos_programados d ${DEL_DESCUENTO}
-    where d.anulado_por_error and ${dia('d.actualizado_en')} between ${desde}::date and ${hasta}::date
-    order by fecha, trabajador`);
-}
-
-/** Anticipos, reintegros y abonos en efectivo que pasaron dos veces por las mismas manos. */
-const CASOS_DE_LA_MISMA_PERSONA = sql.raw(`
+/** Quién asignó o entregó el efectivo, además de quien lo pagó, cuenta como quien lo entregó (§37.23, punto 9). */
+const casosDeLaMismaPersona = (verEmbargos: boolean) => sql`
     with casos as (
       select d.fecha_de_pago as fecha, d.creado_por as usuario, 'Registró y pagó o entregó un anticipo' as que,
         d.trabajador_id, d.monto_total as monto
@@ -53,9 +13,10 @@ const CASOS_DE_LA_MISMA_PERSONA = sql.raw(`
         select 1 from planilla.entregas_de_anticipos e
         where e.descuento_id = d.id and e.vigente and e.entregado_por = d.creado_por))
       union all
-      select a.fecha, a.creado_por, 'Registró y pagó un reintegro', d.trabajador_id, a.monto
+      select coalesce(a.fecha_de_pago, a.fecha), a.creado_por, 'Registró y pagó un reintegro', d.trabajador_id, a.monto
       from planilla.abonos_y_reintegros a join planilla.descuentos_programados d on d.id = a.descuento_id
-      where a.tipo = 'reintegro' and a.estado = 'vigente' and a.creado_por = coalesce(a.pagado_por, a.creado_por)
+      where a.tipo = 'reintegro' and a.estado = 'vigente' and a.forma in ('transferencia', 'cheque')
+        and a.creado_por = coalesce(a.pagado_por, a.creado_por) and ${sinReservados(verEmbargos)}
       union all
       select a.fecha, a.creado_por, 'Recibió en efectivo el abono de un descuento que registró o pagó',
         d.trabajador_id, a.monto
@@ -64,17 +25,33 @@ const CASOS_DE_LA_MISMA_PERSONA = sql.raw(`
         and (a.creado_por in (d.creado_por, d.pagado_por) or exists (
           select 1 from planilla.entregas_de_anticipos e
           where e.descuento_id = d.id and e.vigente and e.entregado_por = a.creado_por))
-    )`);
+    )`;
 
-export function registradoYPagadoPorLaMisma({ desde, hasta }: FiltroDeReporte): Promise<FilaDeReporte[]> {
+export function registradoYPagadoPorLaMisma(filtro: FiltroReservado): Promise<FilaDeReporte[]> {
+  const { desde, hasta, verEmbargos } = filtro;
   return leerFilas(sql`
-    ${CASOS_DE_LA_MISMA_PERSONA}
+    ${casosDeLaMismaPersona(verEmbargos)}
     select c.fecha::text as fecha, u.nombres || ' ' || u.apellidos as usuario, c.que,
       te.nombre_mostrar as trabajador, c.monto
     from casos c join core.usuarios u on u.id = c.usuario
     join planilla.trabajadores t on t.id = c.trabajador_id join terceros.terceros te on te.id = t.tercero_id
     where c.fecha between ${desde}::date and ${hasta}::date
     order by c.fecha, usuario`);
+}
+
+/** Anticipos anteriores a las entregas o cargados por Excel: nadie firmó ni puso su huella aquí. */
+export function anticiposSinConstancia({ desde, hasta }: FiltroDeReporte): Promise<FilaDeReporte[]> {
+  const fecha = sql`coalesce(d.fecha_de_entrega_anterior, d.fecha_de_pago, ${dia('d.creado_en')})`;
+  return leerFilas(sql`
+    select ${fecha}::text as fecha, te.nombre_mostrar as trabajador, d.vale_de_entrega_anterior as vale,
+      d.monto_total as monto
+    from planilla.descuentos_programados d ${DEL_DESCUENTO}
+    where d.clase = 'anticipo' and d.estado not in ('anulado', 'por_pagar') and d.movimiento_id is null
+      and coalesce(d.forma_de_pago, '') not in ('transferencia', 'cheque')
+      and not exists (select 1 from planilla.entregas_de_anticipos e
+        where e.descuento_id = d.id and e.entregado_en is not null)
+      and ${fecha} between ${desde}::date and ${hasta}::date
+    order by 1, 2`);
 }
 
 export function anticiposPorPagar({ hasta }: FiltroDeReporte): Promise<FilaDeReporte[]> {
@@ -89,17 +66,27 @@ export function anticiposPorPagar({ hasta }: FiltroDeReporte): Promise<FilaDeRep
     order by d.creado_en`);
 }
 
-export function reintegrosPorPagar({ hasta }: FiltroDeReporte): Promise<FilaDeReporte[]> {
+export function reintegrosPorPagar({ hasta, verEmbargos }: FiltroReservado): Promise<FilaDeReporte[]> {
   return leerFilas(sql`
     select a.fecha::text as fecha, te.nombre_mostrar as trabajador, a.motivo,
       (${hasta}::date - a.fecha)::int as dias, a.monto
     from planilla.abonos_y_reintegros a
     join planilla.descuentos_programados d on d.id = a.descuento_id ${DEL_DESCUENTO}
-    where a.estado = 'por_pagar' and a.fecha <= ${hasta}::date
+    where a.estado = 'por_pagar' and a.fecha <= ${hasta}::date and ${sinReservados(verEmbargos)}
     order by a.fecha`);
 }
 
-export function novedadesDeDescuentosSinTomar({ hasta }: FiltroDeReporte): Promise<FilaDeReporte[]> {
+/** La novedad de un embargo sale de un reintegro suyo: sin ver embargos no se muestra. */
+const sinNovedadReservada = (verEmbargos: boolean) => sql`not exists (
+  select 1 from planilla.abonos_y_reintegros a join planilla.descuentos_programados d on d.id = a.descuento_id
+  where a.id = n.documento_de_origen_id and not (${sinReservados(verEmbargos)}))`;
+
+/** La persona no tiene ninguna relación abierta al corte. */
+const conRelacionTerminada = (trabajador: string, hasta: string) => sql`not exists (
+  select 1 from planilla.relaciones_laborales rl
+  where rl.trabajador_id = ${sql.raw(trabajador)} and (rl.fecha_de_fin is null or rl.fecha_de_fin >= ${hasta}::date))`;
+
+export function novedadesDeDescuentosSinTomar({ hasta, verEmbargos }: FiltroReservado): Promise<FilaDeReporte[]> {
   return leerFilas(sql`
     select n.fecha::text as fecha, te.nombre_mostrar as trabajador, co.nombre as concepto, n.monto
     from planilla.novedades n
@@ -108,7 +95,44 @@ export function novedadesDeDescuentosSinTomar({ hasta }: FiltroDeReporte): Promi
     left join planilla.planillas pl on pl.id = n.planilla_id
     where n.origen = 'descuentos' and n.estado = 'vigente' and n.fecha <= ${hasta}::date
       and (pl.id is null or not ${PLANILLA_CERRADA})
-      and not exists (select 1 from planilla.relaciones_laborales rl
-        where rl.trabajador_id = n.trabajador_id and (rl.fecha_de_fin is null or rl.fecha_de_fin >= ${hasta}::date))
+      and ${conRelacionTerminada('n.trabajador_id', hasta)} and ${sinNovedadReservada(verEmbargos)}
     order by n.fecha, te.nombre_mostrar`);
+}
+
+/** Lo que no se ha pagado ni tomado: reintegros por pagar o en planilla, y condonaciones sin planilla. */
+const pendientesDeDescuentos = (verEmbargos: boolean) => sql`
+    with pendientes as (
+      select a.trabajador_id, a.fecha, a.monto, 'reintegro_sin_pagar' as aviso
+      from (select d.trabajador_id, a.fecha, a.monto, a.estado, d.clase from planilla.abonos_y_reintegros a
+        join planilla.descuentos_programados d on d.id = a.descuento_id
+        where a.tipo = 'reintegro' and ${sinReservados(verEmbargos)}) a
+      where a.estado = 'por_pagar'
+      union all
+      select n.trabajador_id, n.fecha, r.monto, 'reintegro_sin_pagar'
+      from planilla.novedades n
+      join planilla.abonos_y_reintegros r on r.id = n.documento_de_origen_id and r.estado = 'vigente'
+      join planilla.descuentos_programados d on d.id = r.descuento_id
+      left join planilla.planillas pl on pl.id = n.planilla_id
+      where n.origen = 'descuentos' and n.estado = 'vigente' and (pl.id is null or not ${PLANILLA_CERRADA})
+        and ${sinReservados(verEmbargos)}
+      union all
+      select distinct on (c.id) n.trabajador_id, c.fecha, null::numeric, 'condonacion_sin_tomar'
+      from planilla.novedades n
+      join planilla.condonaciones c on c.id = n.documento_de_origen_id and c.estado = 'vigente'
+      left join planilla.planillas pl on pl.id = n.planilla_id
+      where n.origen = 'descuentos' and n.estado = 'vigente' and (pl.id is null or not ${PLANILLA_CERRADA})
+    )`;
+
+/**
+ * Para «Contingencia laboral» (§37.23, punto 13): a quien ya no tiene relación abierta, el reintegro por pagar o sin
+ * tomar se le debe (con su monto); la condonación sin tomar solo se avisa, porque no se le debe nada.
+ */
+export function deudasDeDescuentosDeQuienSeFue({ hasta, verEmbargos }: FiltroReservado): Promise<FilaDeReporte[]> {
+  return leerFilas(sql`
+    ${pendientesDeDescuentos(verEmbargos)}
+    select p.aviso, te.nombre_mostrar as trabajador, p.fecha::text as desde, p.monto
+    from pendientes p
+    join planilla.trabajadores t on t.id = p.trabajador_id join terceros.terceros te on te.id = t.tercero_id
+    where p.fecha <= ${hasta}::date and ${conRelacionTerminada('p.trabajador_id', hasta)}
+    order by p.fecha, te.nombre_mostrar`);
 }

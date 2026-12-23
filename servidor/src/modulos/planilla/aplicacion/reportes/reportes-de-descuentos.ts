@@ -1,5 +1,5 @@
 import type { FilaDeReporte, SeccionDeReporte } from '../dto/reporte.dto.js';
-import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
+import { columna, NOTA_DE_ALCANCE, notasDeReserva, type DefinicionDeReporte } from './definicion-de-reporte.js';
 
 const NOTA_DE_DESCUENTOS = 'Muestra solo lo de las localidades y los grupos de pago a los que usted tiene acceso.';
 
@@ -20,7 +20,7 @@ const seccionDeAnulados = (filas: FilaDeReporte[]): SeccionDeReporte => ({
   notas: ['No se suman: no se perdonó ni se entregó ese dinero.'],
 });
 
-/** Lo perdonado en el período: aplicado en planillas aprobadas más lo pendiente; lo anulado va aparte (§37.20 I). */
+/** Lo perdonado en el período, por el estado en que está; lo anulado va aparte (§37.23, punto 13). */
 export const descuentosCondonados: DefinicionDeReporte = {
   clave: 'descuentos-condonados',
   titulo: 'Descuentos condonados',
@@ -29,19 +29,36 @@ export const descuentosCondonados: DefinicionDeReporte = {
     columna('fecha', 'Fecha', 'fecha'),
     columna('trabajador', 'Trabajador'),
     columna('clase', 'Descuento'),
+    columna('subtipo', 'De qué es la deuda'),
+    columna('tratamiento', 'Tratamiento'),
+    columna('autor', 'Condonó'),
     columna('motivo', 'Motivo'),
-    columna('planilla', 'Planilla'),
+    columna('estado', 'Estado'),
     columna('aplicado', 'Aplicado', 'dinero'),
-    columna('pendiente', 'Sin planilla', 'dinero'),
+    columna('pendiente', 'Pendiente de planilla', 'dinero'),
+    columna('fuera', 'Fuera de planilla', 'dinero'),
     columna('monto', 'Total', 'dinero'),
   ],
-  sumar: ['aplicado', 'pendiente', 'monto'],
-  notas: [NOTA_DE_DESCUENTOS],
+  sumar: ['aplicado', 'pendiente', 'fuera', 'monto'],
+  notas: [NOTA_DE_DESCUENTOS, 'Fuera de planilla no significa sin efecto en IGSS o ISR.'],
   leer: async ({ consultas }, _operador, filtro) => ({
     filas: await consultas.descuentosCondonados(filtro),
     secciones: [seccionDeAnulados(await consultas.anuladosPorError(filtro))],
   }),
 };
+
+const seccionSinConstancia = (filas: FilaDeReporte[]): SeccionDeReporte => ({
+  clave: 'sin-constancia',
+  titulo: 'Anticipos sin constancia de entrega',
+  columnas: [
+    columna('fecha', 'Entregado el', 'fecha'),
+    columna('trabajador', 'Trabajador'),
+    columna('vale', 'Vale'),
+    columna('monto', 'Monto', 'dinero'),
+  ],
+  filas,
+  notas: ['No se suman: son anticipos anteriores o cargados como saldo, sin firma ni huella en el sistema.'],
+});
 
 export const registradoYPagadoPorLaMisma: DefinicionDeReporte = {
   clave: 'registrado-y-pagado-por-la-misma-persona',
@@ -55,8 +72,12 @@ export const registradoYPagadoPorLaMisma: DefinicionDeReporte = {
     columna('monto', 'Monto', 'dinero'),
   ],
   sumar: ['monto'],
-  notas: [NOTA_DE_DESCUENTOS],
-  leer: ({ consultas }, _operador, filtro) => consultas.registradoYPagadoPorLaMisma(filtro),
+  notas: [NOTA_DE_DESCUENTOS, 'Los reintegros en planilla no salen: los controla la aprobación de la planilla.'],
+  leer: async ({ consultas }, _operador, filtro) => ({
+    filas: await consultas.registradoYPagadoPorLaMisma(filtro),
+    secciones: [seccionSinConstancia(await consultas.anticiposSinConstancia(filtro))],
+    notas: notasDeReserva(filtro.verEmbargos),
+  }),
 };
 
 /** Con `planilla.anticipos.dias_por_pagar_para_avisar`, marca los que ya esperan demasiado. */
@@ -94,7 +115,10 @@ export const reintegrosPorPagar: DefinicionDeReporte = {
   ],
   sumar: ['monto'],
   notas: [NOTA_DE_DESCUENTOS, 'Es deuda del patrono con la persona.'],
-  leer: ({ consultas }, _operador, filtro) => consultas.reintegrosPorPagar(filtro),
+  leer: async ({ consultas }, _operador, filtro) => ({
+    filas: await consultas.reintegrosPorPagar(filtro),
+    notas: notasDeReserva(filtro.verEmbargos),
+  }),
 };
 
 export const novedadesDeDescuentosSinTomar: DefinicionDeReporte = {
@@ -109,5 +133,8 @@ export const novedadesDeDescuentosSinTomar: DefinicionDeReporte = {
   ],
   sumar: ['monto'],
   notas: [NOTA_DE_ALCANCE, 'Son de personas sin relación laboral abierta: ninguna planilla ordinaria las tomará.'],
-  leer: ({ consultas }, _operador, filtro) => consultas.novedadesDeDescuentosSinTomar(filtro),
+  leer: async ({ consultas }, _operador, filtro) => ({
+    filas: await consultas.novedadesDeDescuentosSinTomar(filtro),
+    notas: notasDeReserva(filtro.verEmbargos),
+  }),
 };

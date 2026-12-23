@@ -35,6 +35,8 @@ export interface SolicitudDeReporte {
   vista: VistaDeMontos;
   /** Tiene `planilla.pagos.ver`: ve los retiros de efectivo y sus avisos. */
   verPagos: boolean;
+  /** Tiene `planilla.embargos.ver`. */
+  verEmbargos: boolean;
 }
 
 function definicionDe(clave: string): DefinicionDeReporte {
@@ -81,7 +83,11 @@ async function armar(dependencias: DependenciasDeReportes, pedido: PedidoDeRepor
   return dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
     const reporte = armarReporte({
       definicion,
-      lectura: await definicion.leer(dependencias, operador, { ...filtro, verPagos: solicitud.verPagos }),
+      lectura: await definicion.leer(dependencias, operador, {
+        ...filtro,
+        verPagos: solicitud.verPagos,
+        verEmbargos: solicitud.verEmbargos,
+      }),
       empresa: await dependencias.empresa.datos(operador),
       filtro,
       verMontos: solicitud.vista.verMontos,

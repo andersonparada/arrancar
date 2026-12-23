@@ -20,6 +20,11 @@ export interface FiltroDeReporte {
   hasta: string;
 }
 
+/** El período y si quien pide ve los embargos (`planilla.embargos.ver`): sin verlos no salen ni se suman. */
+export interface FiltroReservado extends FiltroDeReporte {
+  verEmbargos: boolean;
+}
+
 /**
  * Una parte del reporte con sus propias columnas, que **no se suma** a los totales del reporte (por ejemplo, los retiros
  * de efectivo abiertos de «Sueldos pagados y por pagar»).
