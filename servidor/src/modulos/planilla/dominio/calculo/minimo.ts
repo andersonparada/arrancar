@@ -58,7 +58,8 @@ function contraElMinimo(
 /**
  * ¿El salario ordinario por jornada queda bajo el mínimo diario de la actividad y la circunscripción? (§3.11, D8). Se
  * compara el promedio por día laborado (al destajista, su devengado ordinario entre los días laborados) con el mínimo
- * (el diario o, por mes y quincena, el mensual publicado), proporcional a la jornada parcial. Avisa, no bloquea. Sin mínimo o sin días no se revisa: no se adivina.
+ * (el diario o, por mes y quincena, el mensual publicado), proporcional a la jornada parcial. Avisa, no bloquea. Sin mínimo
+ * o sin días no se revisa: no se adivina.
  */
 export const estaBajoElMinimo = (
   contexto: ContextoDeCalculo,
