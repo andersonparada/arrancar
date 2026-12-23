@@ -196,6 +196,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
       'periodo_de_aplicacion',
       'descontada_en',
       'cobro_id',
+      'baja_sin_cartera_id',
       ...ANULACION,
       ...SELLO,
     ],
