@@ -246,6 +246,13 @@
       "when": 1797967237103,
       "tag": "0034_ct_inv_destinos_de_movimientos",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798038204400,
+      "tag": "0035_inv5d_causa_del_descarte",
+      "breakpoints": true
     }
   ]
 }
