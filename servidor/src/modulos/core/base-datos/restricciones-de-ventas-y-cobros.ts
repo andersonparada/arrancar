@@ -133,6 +133,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
       'movimiento_de_rechazo_id',
       'fecha_de_anulacion',
       'deposito_de_efectivo_id',
+      'autorizacion_de_anulacion_id',
       ...ANULACION,
       ...SELLO,
     ],

@@ -23,6 +23,11 @@ class DemasiadasAutorizacionesPedidas extends DemasiadasSolicitudes {
  */
 export function rutasAutorizaciones(controlador: AutorizacionesControlador): FastifyPluginAsyncZod {
   return async (app) => {
+    app.get('/cuentas-por-cobrar/autorizaciones/caja', {
+      schema: { tags: etiquetas },
+      preHandler: proteger({ modulo: 'cuentas-por-cobrar' }),
+      handler: controlador.caja,
+    });
     app.post('/cuentas-por-cobrar/autorizaciones', {
       schema: { tags: etiquetas, body: esquemaSolicitarAutorizacion },
       preHandler: [

@@ -5,6 +5,7 @@ import { fotoDeSaldos } from '../../../dominio/cobros/clases-de-recibo.js';
 import { exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
 import { saldoAFavorDelCobro } from '../../../dominio/cobros/lineas-del-cobro.js';
 import { datosDeCobroDto, type CobroConDetalleDto } from '../../dto/cobro.dto.js';
+import { AjustesAlCobrar } from '../../apoyo/ajustes/ajustes-al-cobrar.js';
 import { armarElCobro } from '../../apoyo/cobros/armar-el-cobro.js';
 import { ControlesDelDirecto } from '../../apoyo/cobros/controles-del-directo.js';
 import type { DependenciasDeCobrar } from '../../apoyo/cobros/dependencias-de-cobros.js';
@@ -30,12 +31,14 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
   private readonly revisor: RevisorDelCobro;
   private readonly origen: OrigenDelDinero;
   private readonly directo: ControlesDelDirecto;
+  private readonly ajustes: AjustesAlCobrar;
 
   constructor(private readonly dependencias: DependenciasDeCobrar) {
     super(dependencias.guardia);
     this.revisor = new RevisorDelCobro(dependencias);
     this.origen = new OrigenDelDinero(dependencias);
     this.directo = new ControlesDelDirecto(dependencias);
+    this.ajustes = new AjustesAlCobrar(dependencias);
   }
 
   /**
@@ -47,8 +50,10 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     exigirLineasValidas(lineas);
     const { publicadorEventos, lecturas } = this.dependencias;
     const revisado = await this.revisor.revisar(operador, pedido, lineas);
+    const diferencias = await this.ajustes.revisar(operador, pedido, revisado);
     const { cobro, evento } = await this.guardar(operador, pedido, revisado);
     await publicadorEventos.publicar([evento]);
+    await this.ajustes.guardar(operador, cobro, diferencias);
     return detalleDelCobro(lecturas, cobro.id, revisado.avisos);
   }
 
