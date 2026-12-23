@@ -26,7 +26,11 @@ export function usarEntornoApi(): EntornoApi {
     entorno.app = await construirAplicacion();
     await entorno.app.ready();
     entorno.soporte = entorno.nuevoCliente();
-    await entorno.soporte.iniciarSesion(CREDENCIALES_SOPORTE.usuario, CREDENCIALES_SOPORTE.contrasena);
+    const inicio = await entorno.soporte.iniciarSesion(CREDENCIALES_SOPORTE.usuario, CREDENCIALES_SOPORTE.contrasena);
+    // Sin esto, un inicio fallido solo se ve después, como un 401 que no dice su causa.
+    if (!entorno.soporte.tieneSesion) {
+      throw new Error(`Soporte no pudo iniciar sesión: ${inicio.estado} ${JSON.stringify(inicio.cuerpo)}`);
+    }
   });
 
   afterAll(async () => {
