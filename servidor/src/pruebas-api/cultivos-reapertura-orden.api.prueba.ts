@@ -9,6 +9,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { RUTA_DE_APLICACIONES, armarDevoluciones, type CicloAplicado } from './soporte/escenario-de-devolucion.js';
+import { variacionDelAuxiliar } from './soporte/variacion-del-auxiliar.js';
 
 const entorno = usarEntornoApi();
 let e: Awaited<ReturnType<typeof armarDevoluciones>>;
@@ -42,22 +43,6 @@ const comprar = (articuloId: string, costoTotal: string, fecha = '2026-04-01') =
   e.comprar(articuloId, { fecha, costoTotal });
 
 const centavosDe = (...cicloIds: string[]) => Promise.all(cicloIds.map((id) => e.centavos(id)));
-
-/** Lo que de estos ciclos sigue en variación de producción según el auxiliar, en centavos. */
-async function variacionDelAuxiliar(cicloIds: string[]): Promise<number> {
-  const [fila] = await comoPropietario<{ total: string }>(
-    `select (coalesce((select sum(case r.tratamiento when 'a_variacion' then r.diferencia else -r.diferencia end)
-                         from cultivos.recalculos_de_insumos r
-                         join cultivos.aplicaciones a on a.id = r.aplicacion_id
-                        where r.tratamiento <> 'al_ciclo' and a.ciclo_id = any($1::uuid[])), 0)
-           + coalesce((select sum(case aj.tratamiento when 'a_variacion' then aj.monto else -aj.monto end)
-                         from cultivos.ajustes_de_division aj
-                         join cultivos.divisiones_de_ciclo d on d.id = aj.division_id
-                        where aj.tratamiento <> 'al_ciclo' and d.ciclo_de_origen_id = any($1::uuid[])), 0)) * 100 as total`,
-    [cicloIds],
-  );
-  return Math.round(Number(fila!.total));
-}
 
 const porRubro = async (cicloIds: string[]) => {
   const filas = await comoPropietario<{ ciclo_id: string; rubro_id: string; centavos: string }>(

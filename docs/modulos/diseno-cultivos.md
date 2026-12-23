@@ -7209,6 +7209,9 @@ En particular, `ciclo_reabierto` no lleva `entradas[]` ni `salidas[]` (P11) y no
 **Corregido tras la revisión (2026-12-23):** reabrir sin ver la bodega (los tres caminos), el candado de la aplicación,
 `insumos_recalculados` con `renglones[]`, los textos de P7, P8, P12 y la glosa de P3, y las pruebas con PostgreSQL del punto 5.
 
+- **Revisión de Opus (2026-12-23):** `cultivos-reapertura-cadena-cerrada.api.prueba.ts` cubre reabrir solo Z con Y cerrado y
+  el caso 6 de §17. Al reabrir Y, la división de Z anota una fila `a_variacion` que saca de Y lo que Z ya había recibido. Dividir
+  después de recibir la parte pide una fecha no anterior a la de esa reapertura (regla `division_anterior_al_costo`).
 - En el caso 14, quien registra el flete necesita ver la bodega donde entró la compra (regla de Inventarios); no ve la localidad del
   ciclo.
 - Con Cultivos apagado, lo que llega queda en variación y **no** entra solo al encenderlo: el siguiente costo trae solo lo suyo. Es
