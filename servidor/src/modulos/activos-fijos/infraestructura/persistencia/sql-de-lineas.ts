@@ -1,8 +1,11 @@
-import { sql } from 'drizzle-orm';
+import { sql, type AnyColumn } from 'drizzle-orm';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import { costos } from './costos.tablas.js';
 import { descartesDeLineas } from './descartes.tablas.js';
+
+/** El día de una marca de tiempo en la hora de Guatemala. */
+export const diaDeGuatemala = (columna: AnyColumn) => sql`(${columna} at time zone 'America/Guatemala')::date`;
 
 /** Lo que costó la línea para el activo: `total − iva + iva no acreditable` (el IVA que no se acredita va al costo). */
 export const costoDeLineaSql = sql<string>`(${lineasDeDocumento.total} - ${lineasDeDocumento.iva} + ${lineasDeDocumento.ivaNoAcreditable})`;

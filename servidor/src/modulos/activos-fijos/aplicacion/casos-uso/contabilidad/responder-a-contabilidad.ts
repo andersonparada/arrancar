@@ -6,11 +6,15 @@ import type {
   RolDeCuenta,
   SaldosDeAuxiliares,
 } from '../../../../core/contratos/contabilidad.contratos.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { CargaInicial } from '../../puertos/carga-inicial.js';
 import type { ConsultasClases } from '../../puertos/consultas-clases.js';
 import type { ConsultasDeReportes } from '../../puertos/consultas-de-reportes.js';
 import type { ConsultasParaContabilidad } from '../../puertos/consultas-para-contabilidad.js';
+import type { PuenteDeCompras } from '../../puertos/puente-de-compras.js';
 import { avisosDelMesDelInicio } from './avisos-del-mes-del-inicio.js';
 import { corteContable, ultimoDiaDelMes } from './corte-contable.js';
+import { avisosDeLaPuente, lineasDeLaPuente } from './puente-en-la-apertura.js';
 import { avisoDeCostosPosteriores, avisoDeDepreciacionSinCerrar, lineasDeApertura } from './saldos-de-apertura.js';
 import { lineasDeCuadratura } from './saldos-de-cuadratura.js';
 
@@ -20,7 +24,7 @@ const ROLES_POR_CLASE: readonly RolDeCuenta[] = ['activo_fijo', 'depreciacion_ac
 /**
  * Responde a Contabilidad lo que Activos fijos sabe de su lado: las clases que se pueden enlazar
  * (`contabilidad.llaves_de_enlace`), el auxiliar al corte para la apertura y las cuadraturas, con sus avisos
- * (`contabilidad.saldos_de_auxiliares`), y las bases contable y fiscal de cada activo en uso
+ * (`contabilidad.saldos_de_auxiliares`), la puente de las compras sin capitalizar (solo en la apertura), y las bases contable y fiscal de cada activo en uso
  * (`contabilidad.bases_fiscales_y_contables`, CT-P18). Corre en la transacción de quien pregunta.
  */
 export class ResponderAContabilidadDeActivosFijos {
@@ -29,6 +33,8 @@ export class ResponderAContabilidadDeActivosFijos {
       consultas: ConsultasParaContabilidad;
       clases: Pick<ConsultasClases, 'listar'>;
       reportes: Pick<ConsultasDeReportes, 'activos' | 'mesDeLaCargaInicial'>;
+      puente: PuenteDeCompras;
+      carga: CargaInicial;
     },
   ) {}
 
@@ -38,7 +44,10 @@ export class ResponderAContabilidadDeActivosFijos {
     return clases.map(({ id, nombre, activo }) => ({ llave: id, nombre, activo }));
   }
 
-  async saldos({ fecha, proposito }: { fecha: string; proposito: PropositoDeSaldos }): Promise<SaldosDeAuxiliares> {
+  async saldos(
+    operador: Operador,
+    { fecha, proposito }: { fecha: string; proposito: PropositoDeSaldos },
+  ): Promise<SaldosDeAuxiliares> {
     const { consultas } = this.dependencias;
     const base = {
       nombreDelModulo: 'Activos fijos',
@@ -51,9 +60,18 @@ export class ResponderAContabilidadDeActivosFijos {
       base.lineas = await this.lineasAlCorte(fecha);
       return base;
     }
-    base.lineas = lineasDeApertura(await this.lineasAlCorte(fecha), await consultas.cargaInicialAl(fecha));
-    base.pendientes = await this.avisosDeApertura(fecha);
+    const pendiente = await this.pendienteDeCapitalizar(operador, fecha);
+    base.lineas = [
+      ...lineasDeApertura(await this.lineasAlCorte(fecha), await consultas.cargaInicialAl(fecha)),
+      ...lineasDeLaPuente(pendiente),
+    ];
+    base.pendientes = [...(await this.avisosDeApertura(fecha)), ...avisosDeLaPuente(pendiente)];
     return base;
+  }
+
+  private async pendienteDeCapitalizar(operador: Operador, fecha: string) {
+    const { fechaDeInicio } = await this.dependencias.carga.obtener(operador);
+    return this.dependencias.puente.pendienteAl({ fecha, fechaDeInicio });
   }
 
   /** La depreciación sin cerrar, los costos capitalizados después del corte y lo del mes de un inicio a mitad de mes. */

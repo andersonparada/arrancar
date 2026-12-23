@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ConsultasParaContabilidad } from '../../puertos/consultas-para-contabilidad.js';
+import type { PendienteDeCapitalizar } from '../../puertos/puente-de-compras.js';
 import { ResponderAContabilidadDeActivosFijos } from './responder-a-contabilidad.js';
 
 const consultas = (cambios: Partial<ConsultasParaContabilidad> = {}): ConsultasParaContabilidad => ({
@@ -11,7 +12,21 @@ const consultas = (cambios: Partial<ConsultasParaContabilidad> = {}): ConsultasP
   ...cambios,
 });
 
-const dependencias = (cambios: Partial<ConsultasParaContabilidad> = {}, carga: string | null = null) => ({
+const SIN_PUENTE = {
+  saldoCentavos: 0,
+  compras: { cantidad: 0, montoCentavos: 0 },
+  notas: { cantidad: 0, montoCentavos: 0 },
+};
+
+const OPERADOR = { usuarioId: 'u', empresaId: 'e', cuentaId: 'c' } as never;
+
+const dependencias = (
+  cambios: Partial<ConsultasParaContabilidad> = {},
+  carga: string | null = null,
+  pendiente: PendienteDeCapitalizar = SIN_PUENTE,
+) => ({
+  puente: { pendienteAl: async () => pendiente },
+  carga: { obtener: async () => ({ fechaDeInicio: '2025-01-01', cerrada: true }) },
   consultas: consultas(cambios),
   clases: {
     listar: async () => [{ id: 'vehiculos', nombre: 'Vehículos', activo: true }] as never,
@@ -60,7 +75,7 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
       }),
     );
 
-    const respuesta = await responder.saldos({ fecha: '2026-01-31', proposito: 'apertura' });
+    const respuesta = await responder.saldos(OPERADOR, { fecha: '2026-01-31', proposito: 'apertura' });
 
     expect(respuesta.nombreDelModulo).toBe('Activos fijos');
     expect(respuesta.lineas.map((l) => [l.rol, l.llave, l.montoCentavos, l.cargaInicialCentavos])).toEqual([
@@ -72,7 +87,7 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
   });
 
   it('en la apertura omite la cuenta sin saldo ni carga', async () => {
-    const respuesta = await new ResponderAContabilidadDeActivosFijos(dependencias()).saldos({
+    const respuesta = await new ResponderAContabilidadDeActivosFijos(dependencias()).saldos(OPERADOR, {
       fecha: '2026-01-31',
       proposito: 'apertura',
     });
@@ -92,7 +107,7 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
       }),
     );
 
-    const respuesta = await responder.saldos({ fecha: '2026-03-15', proposito: 'apertura' });
+    const respuesta = await responder.saldos(OPERADOR, { fecha: '2026-03-15', proposito: 'apertura' });
 
     expect(pedidas).toEqual(['2026-02-28']);
     expect(respuesta.pendientes).toEqual([
@@ -114,7 +129,7 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
       }),
     );
 
-    const respuesta = await responder.saldos({ fecha: '2026-03-15', proposito: 'apertura' });
+    const respuesta = await responder.saldos(OPERADOR, { fecha: '2026-03-15', proposito: 'apertura' });
 
     expect(pedidas).toEqual([{ desde: '2026-03-01', hasta: '2026-03-15' }]);
     expect(respuesta.pendientes).toEqual([
@@ -133,7 +148,7 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
       }),
     );
 
-    const respuesta = await responder.saldos({ fecha: '2026-03-15', proposito: 'apertura' });
+    const respuesta = await responder.saldos(OPERADOR, { fecha: '2026-03-15', proposito: 'apertura' });
 
     expect(respuesta.pendientes).toEqual([expect.stringContaining('Hay 2 activos dados de baja en el mes')]);
   });
@@ -147,7 +162,7 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
       }),
     );
 
-    const respuesta = await responder.saldos({ fecha: '2026-02-28', proposito: 'apertura' });
+    const respuesta = await responder.saldos(OPERADOR, { fecha: '2026-02-28', proposito: 'apertura' });
 
     expect(respuesta.pendientes).toEqual([]);
   });
@@ -155,7 +170,7 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
   it('en la apertura no avisa la depreciación que ya venía en la carga inicial', async () => {
     const responder = new ResponderAContabilidadDeActivosFijos(dependencias({}, '2026-01-01'));
 
-    const respuesta = await responder.saldos({ fecha: '2026-01-31', proposito: 'apertura' });
+    const respuesta = await responder.saldos(OPERADOR, { fecha: '2026-01-31', proposito: 'apertura' });
 
     expect(respuesta.pendientes).toEqual([]);
   });
@@ -185,7 +200,7 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
       },
     });
 
-    const respuesta = await responder.saldos({ fecha: '2026-05-31', proposito: 'cuadratura' });
+    const respuesta = await responder.saldos(OPERADOR, { fecha: '2026-05-31', proposito: 'cuadratura' });
 
     expect(respuesta.lineas).toMatchObject([
       { rol: 'activo_fijo', llave: 'vehiculos', montoCentavos: 300_000 },
@@ -209,19 +224,19 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
       },
     });
 
-    await responder.saldos({ fecha: '2026-05-31', proposito: 'cuadratura' });
+    await responder.saldos(OPERADOR, { fecha: '2026-05-31', proposito: 'cuadratura' });
 
     expect(pedidos).toEqual(['del_asiento', 'del_asiento']);
   });
 
   it('en la cuadratura avisa si la depreciación del mes no está cerrada', async () => {
-    const pendiente = await new ResponderAContabilidadDeActivosFijos(dependencias()).saldos({
+    const pendiente = await new ResponderAContabilidadDeActivosFijos(dependencias()).saldos(OPERADOR, {
       fecha: '2026-05-31',
       proposito: 'cuadratura',
     });
     const alDia = await new ResponderAContabilidadDeActivosFijos(
       dependencias({ depreciacionPendienteDelMes: async () => false }),
-    ).saldos({ fecha: '2026-05-31', proposito: 'cuadratura' });
+    ).saldos(OPERADOR, { fecha: '2026-05-31', proposito: 'cuadratura' });
 
     expect(pendiente.pendientes).toEqual(['La depreciación de 2026-05 no está cerrada en Activos fijos.']);
     expect(alDia.pendientes).toEqual([]);
