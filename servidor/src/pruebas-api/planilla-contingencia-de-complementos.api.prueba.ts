@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import {
@@ -12,8 +13,9 @@ import {
 } from './planilla-planillas.soporte.js';
 
 /**
- * El reporte de contingencia cuando una complementaria vuelve a calcular una fecha que quedó sin completar (PL-DIA-2b): un
- * jornal de Q100 en actividad agrícola, con el mínimo de 2026 de Q124.64.
+ * El reporte de contingencia cuando otra planilla toma novedades de una fecha que quedó sin completar (PL-DIA-2b): la
+ * complementaria la vuelve a calcular y el finiquito no. Un jornal de Q100 en actividad agrícola, con el mínimo de 2026 de
+ * Q124.64.
  */
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -157,5 +159,40 @@ describe('la contingencia toma lo que dijo la última planilla que calculó cada
     await complementaria(ordinariaId, tareaOlvidada(2, '20'));
 
     expect(await contingenciaDe(2)).toEqual([]);
+  });
+
+  /** La persona termina en `fin` y su finiquito toma un bono de monto con esa fecha, calculado y aprobado. */
+  async function finiquitoConBono(fin: string): Promise<void> {
+    const terminada = await cuenta.propietario.post(`/api/planilla/trabajadores/${escenario.trabajadorId}/terminar`, {
+      confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
+      fechaDeFin: fin,
+      causaDeFin: 'fin_de_plazo_u_obra',
+    });
+    expect(terminada.estado, JSON.stringify(terminada.cuerpo)).toBeLessThan(300);
+    const creado = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {
+      grupoDePagoId: escenario.grupoDePagoId,
+      desde: fin,
+      hasta: fin,
+    });
+    expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+    const { trabajadorId, conceptos } = escenario;
+    const bono = { trabajadorId, fecha: fin, clase: 'monto', conceptoId: conceptos.bono, monto: '25' };
+    await registrarYCalcular(creado.cuerpo.id, [bono]);
+    await aprobarConMotivo(creado.cuerpo.id);
+    const tomadas = await comoPropietario(`select id from planilla.novedades where planilla_id = $1`, [
+      creado.cuerpo.id,
+    ]);
+    expect(tomadas).toHaveLength(1);
+  }
+
+  // Va de última: termina la relación de la persona del escenario.
+  it('si el finiquito toma un monto de la fecha, la deuda sigue: no vuelve a calcular el día', async () => {
+    await ordinariaSinCompletar(3, '1');
+    expect(await contingenciaDe(3)).toEqual([['complemento_no_pagado', '24.64']]);
+
+    await finiquitoConBono(semana(3).desde);
+
+    expect(await contingenciaDe(3)).toEqual([['complemento_no_pagado', '24.64']]);
   });
 });

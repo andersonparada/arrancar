@@ -118,14 +118,16 @@ function avisosDeRecibos(filtro: FiltroDeReporte): SQL {
 }
 
 /**
- * ¿Otra planilla aprobada después calculó esa fecha? La calcula toda la que toma alguna novedad de la persona en ella, así
- * que manda la suya aunque ya no deje aviso (subió lo ganado o pagó el complemento).
+ * ¿Otra planilla aprobada después calculó esa fecha? La calculan la ordinaria y la complementaria que toman alguna novedad
+ * de la persona en ella, así que manda la suya aunque ya no deje aviso (subió lo ganado o pagó el complemento). El finiquito
+ * también toma novedades de monto, pero no calcula días: la deuda sigue.
  */
 const CALCULADA_DESPUES = sql.raw(`exists (select 1 from planilla.novedades n
     join planilla.planillas pl on pl.id = n.planilla_id
     join planilla.recibos r on r.planilla_id = pl.id and r.trabajador_id = n.trabajador_id
     where n.trabajador_id = d.trabajador_id and n.fecha = d.fecha and n.estado = 'vigente' and r.vigente
-      and pl.estado in ('aprobada', 'pagada') and pl.aprobada_en > d.aprobada_en)`);
+      and pl.tipo in ('ordinaria', 'complementaria') and pl.estado in ('aprobada', 'pagada')
+      and pl.aprobada_en > d.aprobada_en)`);
 
 /**
  * Los días que quedaron sin completar, por persona: de cada fecha rige lo que dijo la última planilla que la calculó, que

@@ -1651,8 +1651,9 @@ Migración Planilla `0104` (`tiempo_perdido` no pasa del monto de su línea). La
   para no contar dos veces (Q36.36 y Q3.64 en el caso 9 con todo apagado).
 - Sin mínimo cargado para la fecha se avisa también con el complemento apagado: sin la cifra no se sabe lo que faltó.
 - Al aprobar, los dos avisos piden el mismo motivo que «bajo el mínimo» (`planilla.aprobacion.exigir_motivo_bajo_minimo`) y cuentan en `recibosBajoElMinimo`.
-- Contingencia: los dos son `obligacion`. Una fila por persona con los días y el importe: de cada fecha rige lo que dijo la última planilla aprobada que la calculó (la que tomó alguna novedad de la
-  persona en esa fecha), que ya descuenta lo pagado antes; si no dejó aviso, la fecha sale del reporte.
+- Contingencia: los dos son `obligacion`. Una fila por persona con los días y el importe: de cada fecha rige lo que dijo la última planilla aprobada que la calculó (la ordinaria o complementaria que
+  tomó alguna novedad de la persona en esa fecha), que ya descuenta lo pagado antes; si no dejó aviso, la fecha sale del reporte. El finiquito no cuenta:
+  toma novedades de monto, pero no calcula días, y la deuda sigue en el reporte.
 - Al ajustar a mano una línea de complemento, el tiempo perdido baja hasta el monto nuevo (también con regla en la base). Subirlo de nuevo no lo recupera: lo hace recalcular.
 
 **Pendientes**
