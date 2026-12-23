@@ -40,6 +40,7 @@ const dependencias = () => ({
   cuentas: new RepositorioCuentasDrizzle(),
   llaves: { de: async () => [] },
   modulosActivos: { de: async () => new Set<string>() },
+  nombres: { nombreDe: (clave: string) => clave },
 });
 
 const guardarEnlace = () => new GuardarEnlace(dependencias());

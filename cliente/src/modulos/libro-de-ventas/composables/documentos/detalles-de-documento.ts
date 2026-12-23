@@ -39,12 +39,15 @@ export interface EtiquetaDeTarjeta {
   tono: TonoDeInsignia;
 }
 
-/** Las marcas de la tarjeta: anulado, sin cartera y fuera de los reportes de la SAT. */
-export function etiquetasDeTarjeta(documento: DocumentoEnLista): EtiquetaDeTarjeta[] {
+/**
+ * Las marcas de la tarjeta: anulado, sin cartera y fuera de los reportes de la SAT. «Sin cartera» solo dice algo donde
+ * hay cartera (`conCartera`): sin ella lo serían todos.
+ */
+export function etiquetasDeTarjeta(documento: DocumentoEnLista, conCartera: boolean): EtiquetaDeTarjeta[] {
   const etiquetas: EtiquetaDeTarjeta[] = [
     { texto: textoDeEstado(documento.estado), tono: tonoDeEstado(documento.estado) },
   ];
-  if (documento.estado === 'vigente' && documento.destino === null)
+  if (conCartera && documento.estado === 'vigente' && documento.destino === null)
     etiquetas.push({ texto: 'Sin cartera', tono: 'trigo' });
   if (!documento.muestraEnReportesSat) etiquetas.push({ texto: 'Fuera de reportes SAT', tono: 'trigo' });
   return etiquetas;
@@ -52,14 +55,20 @@ export function etiquetasDeTarjeta(documento: DocumentoEnLista): EtiquetaDeTarje
 
 const ORIGENES = { manual: 'Escrito a mano', bandeja_sat: 'De la bandeja de la SAT', fel: 'Emitido con FEL' } as const;
 
+/** El destino guardado se ve siempre; que no lo tenga solo se dice donde hay cartera. */
+function detallesDeDestino({ destino }: FichaDeDocumento, conCartera: boolean): DetalleDeRegistro[] {
+  if (!destino && !conCartera) return [];
+  return [{ etiqueta: 'Destino', valor: destino ? DESTINOS_DE_DOCUMENTO[destino] : 'Sin cartera' }];
+}
+
 /** El encabezado de la ficha, sin los datos vacíos. */
-export function detallesDeEncabezado(ficha: FichaDeDocumento): DetalleDeRegistro[] {
+export function detallesDeEncabezado(ficha: FichaDeDocumento, conCartera: boolean): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
     { etiqueta: 'Fecha de emisión', valor: formatearFecha(ficha.fechaEmision) },
     { etiqueta: 'Período del libro', valor: etiquetaDePeriodo(ficha.periodo) },
     { etiqueta: 'Receptor', valor: ficha.nombreReceptor },
     { etiqueta: 'Identificación', valor: identificacion(ficha) },
-    { etiqueta: 'Destino', valor: ficha.destino ? DESTINOS_DE_DOCUMENTO[ficha.destino] : 'Sin cartera' },
+    ...detallesDeDestino(ficha, conCartera),
     { etiqueta: 'Origen', valor: ORIGENES[ficha.origen] },
   ];
   if (ficha.tipoDte) detalles.push({ etiqueta: 'Código SAT', valor: ficha.tipoDte });

@@ -207,7 +207,7 @@ B puede dar falsos positivos con palabras comunes («bancos», «ventas»): busc
 | **MOD-VIS-2** Cultivos y Parcelas | Semilla de forraje, asignaciones, labores, cosechas, reportes, textos. Agrónomo antes y al revisar pantallas | **Finca** (es el ejemplo del dueño) |
 | **MOD-VIS-3** Planilla | Retiros, textos de Bancos y Contabilidad, variables, reportes | **Finca y oficina** |
 | **MOD-VIS-4** Inventarios y Ventas y cobros | Caja, funciones, productos, movimientos, textos, Excel | **Comercio** |
-| **MOD-VIS-5** Contabilidad, Libros y Activos fijos | Enlaces, conceptos de gasto, filtros, avisos. Contador | **Oficina**; algo en comercio |
+| **MOD-VIS-5** Contabilidad, Libros y Activos fijos (**hecho**, 2026-12-23) | Enlaces, conceptos de gasto, filtros, avisos. Contador | **Oficina**; algo en comercio |
 | **MOD-VIS-6** Bancos, CxP, Caja chica, Liquidar, Multimoneda, Empresas | Columnas de moneda, conceptos, textos | Poco, en las tres |
 | **MOD-VIS-7** Ganadería | Suministros, compras, ventas, reportes | No, si ninguna empresa tiene ganado |
 | **MOD-VIS-8** Cierre | Pruebas B y D, pintado por perfil y recorrido en navegador | Protege las tres |
@@ -501,3 +501,23 @@ Mientras responde sobre las plantaciones, solo va el mínimo del plan: no ofrece
 - **Marcado** (solo módulos sin ramas abiertas): permisos `ganaderia.sanidad.anular`, `ganaderia.suministros.crear` y `.anular`; menús de alimento del ganado, del diferencial y «por revisar» de Multimoneda y de Correos enviados (sin marcar sus permisos, para que un correo pendiente se pueda seguir cancelando). El resto lo marca cada paso.
 - **Valores públicos:** un requisito oculta la variable en Configuración, pero su valor vigente sigue viajando en la sesión.
 - **Excepciones de las pruebas B** (`cliente/src/modulos/nombres-de-modulos.excepciones.ts`) **y C** (`servidor/.../modulos-sistema/nombres-de-modulos.prueba.ts`): solo pueden encoger; cada paso quita las suyas y baja el tope.
+
+## MOD-VIS-5: hecho (2026-12-23)
+
+Lo bloqueante (encabezados de los enlaces y el aviso del punto 6) y lo demás.
+
+**Decisiones**
+- **Enlaces contables:** el encabezado de cada rol lo da el servidor (`grupo`: el primer módulo **activo** que lo usa, con su nombre); la pantalla ya no lleva su propia lista de nombres. Un rol que ya no pide ningún módulo activo pero tiene cuentas enlazadas se sigue viendo, al final, en «Enlaces que ya estaban guardados», y no cuenta como faltante.
+- **Roles:** la cuenta bancaria ya no sale solo por Planilla; el efectivo de los retiros pide además Bancos (`exige` en la definición del rol); el puente de compras de inventario pide Inventarios.
+- **Libro de compras sin destino** (`conAlgunModulo` con los tres): no se ofrece «Registrar factura» ni, en «DTE de la SAT», cargar el archivo, registrar a mano, completar, confirmar o abrir en el formulario (tampoco «Registrar» ni «Registrar aquí» de la conciliación). La pantalla y su menú se conservan, con el aviso, para consultar, conciliar, descartar y restaurar. El formulario, por enlace directo, muestra el título y el aviso con el contacto de soporte. Lo registrado, los libros y los reportes se ven igual. El servidor no cambia: rechaza registrar y confirmar como antes. Los permisos no se marcan.
+- **Destino «Inventario» y «No asignable a producción»** (formulario, línea y tarjeta): con su módulo activo o si ya vienen marcados. «Activo fijo» se queda. «Es monetaria», igual con Multimoneda.
+- **Cartera en el Libro de ventas:** sin cartera encendida no salen la marca «Sin cartera», el filtro «Destino» ni su frase al anular; un destino ya guardado se sigue viendo en la ficha.
+- **Variables:** `contabilidad.bancos.comisiones_con_factura` (Bancos y Libro de compras), las tres de `contabilidad.inventarios.*`, `libro-de-compras.bancarizacion.umbral` (algún destino), `libro-de-ventas.destino.consumidor_final` y `.anticipos.tratamiento` (Ventas y cobros).
+- **Activos fijos:** los avisos del servidor dicen que el cobro se anota aparte, sin nombrar Bancos; la ventana de la baja da el concepto «Venta de activo» solo con Bancos.
+- **Excepciones que quedan** de este paso: nombres de libros y rubros contables («Libro de Inventarios»), rótulos de datos guardados y textos que solo se leen con ese módulo (o, en el aviso del registro, para decir cuál activar).
+
+**Pendientes**
+- Las columnas «Es inventario» y «No asignable a producción» del Excel de conceptos de gasto siguen saliendo: las columnas del motor de intercambio son fijas y hacerlas según los módulos se comparte con MOD-VIS-4.
+- El orden del texto de `puente-sin-modulo.ts` (primero reclasificar) espera a `contador-guatemala`.
+- Si una cuenta apaga Inventarios sin haber enlazado nunca el puente y le quedan compras marcadas por contabilizar, el rol no sale en la pantalla (se puede enlazar importando el Excel o encendiendo el módulo).
+- Falta verlo en el navegador (MOD-VIS-8).

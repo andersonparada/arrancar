@@ -77,6 +77,7 @@ export const configuracionDeLibroDeVentas: DefinicionConfiguracion[] = [
     clave: 'libro-de-ventas.destino.consumidor_final',
     descripcion:
       'A dónde va la venta a consumidor final: `sin_cartera` (no es cartera) o `cuentas_por_cobrar` (se controla como cualquier venta).',
+    requiereModulo: 'cuentas-por-cobrar',
     esquema: z.enum(['sin_cartera', 'cuentas_por_cobrar']),
     predeterminado: 'sin_cartera',
     niveles: ['empresa', 'instalacion'],
@@ -86,6 +87,7 @@ export const configuracionDeLibroDeVentas: DefinicionConfiguracion[] = [
     clave: 'libro-de-ventas.anticipos.tratamiento',
     descripcion:
       'Qué pasa al recibir el anticipo de un bien: `aviso` (se recuerda que la factura se emite al entregarlo) o `factura_obligatoria` (no se recibe sin factura; es política de la empresa). El de un servicio siempre lleva aviso.',
+    requiereModulo: 'cuentas-por-cobrar',
     esquema: z.enum(['aviso', 'factura_obligatoria']),
     predeterminado: 'aviso',
     niveles: ['empresa'],

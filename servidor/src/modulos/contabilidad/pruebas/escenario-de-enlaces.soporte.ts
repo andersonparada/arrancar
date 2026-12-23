@@ -64,6 +64,7 @@ export async function armarEscenarioDeEnlaces() {
     cuentas,
     llaves: new LlavesFijas({ cuenta_bancaria: [BANCO_2, BANCO_1] }),
     modulosActivos: new ModulosActivosFijos(['bancos', 'contabilidad']),
+    nombres: { nombreDe: (clave: string) => clave.toUpperCase() },
     auditoria,
   };
   const dependenciasDeCuentas = { ...dependencias, repositorio: cuentas, consultas: cuentas, inicios };

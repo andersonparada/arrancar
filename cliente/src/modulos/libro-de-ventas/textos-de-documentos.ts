@@ -128,7 +128,7 @@ export const REFLEJAR_ANULACION = {
   boton: 'Reflejar anulación de la SAT',
   titulo: 'Reflejar anulación de la SAT',
   mensaje:
-    'La SAT ya anuló este DTE y la cartera de Ventas y cobros está apagada. Se anulará el registro en el libro; el cargo en la cartera lo resolverá ella al reactivarse. Solo se acepta si la bandeja de la SAT trae el DTE como anulado.',
+    'La SAT ya anuló este DTE y la cartera donde está su cargo está apagada. Se anulará el registro en el libro; el cargo en la cartera lo resolverá ella al reactivarse. Solo se acepta si la bandeja de la SAT trae el DTE como anulado.',
   exito: 'Anulación de la SAT reflejada en el libro.',
   pendiente: 'Anulación pendiente en el destino',
 } as const;

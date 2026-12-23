@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
@@ -12,6 +13,7 @@ import ListaDeAvisosDeBaja from './ListaDeAvisosDeBaja.vue';
 /** Lo que quedó al dar de baja: el número del acta, el resultado de la venta y los avisos fiscales para leerlos. */
 const props = defineProps<{ baja: Baja | null; parcial?: boolean }>();
 const emit = defineEmits<{ cerrar: [] }>();
+const conBancos = usarSesion().moduloActivo('bancos');
 const origen = computed(() =>
   props.baja?.acto.origenDelCostoFiscal ? ORIGENES_DEL_COSTO_FISCAL[props.baja.acto.origenDelCostoFiscal] : null,
 );
@@ -47,7 +49,7 @@ const origen = computed(() =>
         <dd class="text-right">{{ formatearMonto(baja.acto.resultadoFiscal ?? '0') }}</dd>
       </dl>
       <p v-if="origen" class="text-tierra-600 dark:text-tierra-300">Costo fiscal: {{ origen }}.</p>
-      <p v-if="baja.acto.precio !== null" class="text-tierra-600 dark:text-tierra-300">
+      <p v-if="baja.acto.precio !== null && conBancos" class="text-tierra-600 dark:text-tierra-300">
         El cobro no se registra aquí: regístrelo en Bancos como depósito con el concepto «Venta de activo».
       </p>
       <ListaDeAvisosDeBaja :avisos="baja.avisos" />

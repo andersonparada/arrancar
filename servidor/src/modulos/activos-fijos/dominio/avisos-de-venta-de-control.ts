@@ -5,7 +5,7 @@ const aviso = (codigo: string, mensaje: string): AvisoDeBaja => ({ codigo, mensa
 const esPequenoContribuyente = (regimenDeIva: string | null) =>
   regimenDeIva?.startsWith('pequeno_contribuyente') ?? false;
 
-const COBRO = 'El cobro se registra en Bancos con el concepto «Venta de activo».';
+const COBRO = 'El cobro no se registra con la baja: anótelo aparte.';
 
 /** El IVA de vender un bien que se llevó a gasto: la venta es hecho generador aunque el bien no esté en libros. */
 function avisoDelIva(regimenDeIva: string | null): AvisoDeBaja {

@@ -28,6 +28,8 @@ export interface RolDeEnlace {
   rol: string;
   nombre: string;
   modulos: string[];
+  /** El encabezado bajo el que se muestra; `guardados` = ya no lo pide ningún módulo activo. */
+  grupo: { clave: string; nombre: string };
   admiteLlave: boolean;
   nombreDeLlave: string | null;
   esDeAuxiliar: boolean;

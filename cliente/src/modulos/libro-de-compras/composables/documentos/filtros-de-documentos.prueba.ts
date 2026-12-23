@@ -102,12 +102,13 @@ describe('períodos', () => {
 
 describe('opciones de las listas', () => {
   it('destino y tipo van por nombre con «todos» primero', () => {
-    expect(opcionesDeDestino().map((o) => o.texto)).toEqual([
+    expect(opcionesDeDestino(() => true).map((o) => o.texto)).toEqual([
       'Todos los destinos',
       'Caja chica',
       'Cuentas por liquidar',
       'Cuentas por pagar',
     ]);
+    expect(opcionesDeDestino((clave) => clave === 'caja-chica').map((o) => o.valor)).toEqual(['', 'caja-chica']);
     expect(opcionesDeTipo()[0]).toEqual({ valor: '', texto: 'Todos los tipos' });
     expect(opcionesDeTipo()[1]?.texto).toBe('Factura');
   });

@@ -5,6 +5,7 @@ export const rolDePrueba = (clave: string, propios: Partial<RolDeEnlace> = {}): 
   rol: clave,
   nombre: clave,
   modulos: ['bancos'],
+  grupo: { clave: 'bancos', nombre: 'Cuentas del banco' },
   admiteLlave: false,
   nombreDeLlave: null,
   esDeAuxiliar: false,

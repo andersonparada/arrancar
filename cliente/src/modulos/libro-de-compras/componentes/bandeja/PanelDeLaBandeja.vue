@@ -8,9 +8,15 @@ import { resumenDeLaBarra } from '../../composables/bandeja/resumen-de-la-barra'
 import { algunaPideLaRecepcion } from '../../composables/bandeja/datos-de-completar';
 import { usarBandeja } from '../../composables/bandeja/usar-bandeja';
 import { avisoDeLaBandeja } from '../../composables/bandeja/anteriores-a-la-fecha-de-inicio';
+import { usarSeRegistranFacturas } from '../../composables/documentos/usar-se-registran-facturas';
 import { paginasEnTotal } from '../../composables/documentos/filtros-de-documentos';
 import type { EstadoDeDte } from '../../servicios/dte-recibidos.api';
-import { PESTANAS_DE_LA_BANDEJA, VACIO_DE_LA_BANDEJA, VACIO_POR_PESTANA } from '../../textos-de-la-bandeja';
+import {
+  PESTANAS_DE_LA_BANDEJA,
+  VACIO_DE_LA_BANDEJA,
+  VACIO_POR_PESTANA,
+  VACIO_SIN_REGISTRAR,
+} from '../../textos-de-la-bandeja';
 import PaginacionDeLista from '../documentos/PaginacionDeLista.vue';
 import AvisoDeAnterioresDeLaBandeja from './AvisoDeAnterioresDeLaBandeja.vue';
 import BarraDeSeleccionDeLaBandeja from './BarraDeSeleccionDeLaBandeja.vue';
@@ -33,12 +39,16 @@ const avisoDeAnteriores = computed(() =>
     ocultos: bandeja.anterioresOcultos.value,
   }),
 );
-const explicacion = PESTANAS_DE_LA_BANDEJA.find(({ clave }) => clave === props.estado)?.explicacion;
+const seRegistra = usarSeRegistranFacturas();
+const pestana = PESTANAS_DE_LA_BANDEJA.find(({ clave }) => clave === props.estado);
+const explicacion = (!seRegistra && pestana?.explicacionSinRegistrar) || pestana?.explicacion;
 const resumen = computed(() => resumenDeLaBarra(marcadas.value));
 const sinFiltros = computed(() => cantidadDeFiltrosDeLaBandeja(filtros) === 0);
 const vacio = computed(() =>
   sinFiltros.value && props.estado === 'pendiente'
-    ? VACIO_DE_LA_BANDEJA
+    ? seRegistra
+      ? VACIO_DE_LA_BANDEJA
+      : VACIO_SIN_REGISTRAR
     : { titulo: sinFiltros.value ? VACIO_POR_PESTANA[props.estado] : 'No hay DTE con estos filtros', descripcion: '' },
 );
 </script>
@@ -103,7 +113,7 @@ const vacio = computed(() =>
     <BarraDeSeleccionDeLaBandeja
       v-if="bandeja.sePuedeMarcar && (filas.length || marcadas.length)"
       :resumen="resumen"
-      :solo-descartar="estado !== 'pendiente'"
+      :solo-descartar="!seRegistra || estado !== 'pendiente'"
       @quitar="marcas.limpiar"
       @completar="completar.abrir(marcadas)"
       @confirmar="confirmacion.abrir(marcadas)"

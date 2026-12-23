@@ -154,6 +154,7 @@ export const configuracionDelLibroDeCompras: DefinicionConfiguracion[] = [
     clave: 'libro-de-compras.bancarizacion.umbral',
     descripcion:
       'Total (en quetzales) desde el cual un pago a un proveedor debe bancarizarse (Decreto 20-2006, art. 20): lo usan Cuentas por pagar, Caja chica y Cuentas por liquidar.',
+    conAlgunModulo: ['cuentas-por-pagar', 'caja-chica', 'cuentas-por-liquidar'],
     esquema: z.number().positive().multipleOf(0.01),
     predeterminado: 30000,
     niveles: ['instalacion'],

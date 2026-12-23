@@ -75,7 +75,7 @@ const elegirProcedencia = (procedencia: ContrapartidaDeCosto | null): void => {
         etiqueta="Documento de soporte"
         requerido
         :longitud-maxima="150"
-        ayuda="Por ejemplo: «DUCA 26-0000123» o «Planilla de obra, quincena 1-15 mar»."
+        ayuda="Por ejemplo: «DUCA 26-0000123» o «Pago de la planilla de obra, quincena 1-15 mar»."
         :error="errores.documentoDeSoporte"
       />
       <CampoTexto

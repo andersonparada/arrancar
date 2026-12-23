@@ -13,7 +13,7 @@ export const VENTANAS_CONTABILIDAD = {
   },
   enlaces: {
     titulo: 'Enlaces contables',
-    descripcion: 'Qué cuenta usa la contabilidad para cada hecho de los demás módulos (compras, pagos, bancos…).',
+    descripcion: 'Qué cuenta usa la contabilidad para cada hecho que registran los demás módulos.',
   },
   partidas: {
     titulo: 'Partidas',
@@ -64,8 +64,7 @@ export const REPORTES_DE_CONTABILIDAD = {
   },
   cuadraturas: {
     titulo: 'Cuadraturas',
-    descripcion:
-      'Si los saldos de los módulos (compras, pagos, bancos…) coinciden con el Mayor, calculado ahora mismo.',
+    descripcion: 'Si los saldos de cada módulo coinciden con el Mayor, calculado ahora mismo.',
   },
 } as const;
 

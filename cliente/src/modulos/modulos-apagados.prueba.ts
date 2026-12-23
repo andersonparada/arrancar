@@ -92,10 +92,11 @@ describe('menú y rutas con módulos apagados', () => {
   });
 
   it('cada módulo solo con sus dependencias esconde exactamente esto', () => {
-    // «Correos enviados» falta en todos los que no traen Cuentas por pagar: se prueba aparte.
+    // «Correos enviados» falta en casi todos: se prueba aparte.
+    const aparte = ['/correos'];
     const porModulo = Object.fromEntries(
       modulosCliente
-        .map(({ clave }) => [clave, escondidas(activosCon(clave)).filter((ruta) => ruta !== '/correos')] as const)
+        .map(({ clave }) => [clave, escondidas(activosCon(clave)).filter((ruta) => !aparte.includes(ruta))] as const)
         .filter(([, rutas]) => rutas.length > 0),
     );
     const deInventarios = ['/inventarios/autorizaciones-del-libro', '/inventarios/por-recibir'];
@@ -111,6 +112,12 @@ describe('menú y rutas con módulos apagados', () => {
 
   it.each(Object.entries(PERFILES))('%s: ninguna opción del menú lleva a «sin permiso»', (_perfil, activos) => {
     expect(menuDe(activos).filter((entrada) => !abre(entrada.ruta, activos))).toEqual([]);
+  });
+
+  it('«DTE de la SAT» de compras sigue en el menú sin destino: se consulta, concilia y descarta', () => {
+    const rutas = menuDe(activosCon('libro-de-ventas', 'activos-fijos')).map((entrada) => entrada.ruta);
+
+    expect(rutas).toContain('/libro-de-compras/dte-recibidos');
   });
 
   it('el alimento del ganado pide Inventarios y los correos, Cuentas por pagar', () => {

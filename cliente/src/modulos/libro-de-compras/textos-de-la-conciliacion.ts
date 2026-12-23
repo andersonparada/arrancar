@@ -23,6 +23,8 @@ export interface TarjetaDeConciliacion {
   texto: string;
   /** Qué significa y qué hacer, para quien llega sin saberlo. */
   explicacion: string;
+  /** La explicación cuando no hay a dónde registrar facturas; sin ella vale la de siempre. */
+  explicacionSinRegistrar?: string;
   tono: 'campo' | 'trigo' | 'rojo' | 'tierra';
   /** Los de este grupo piden que alguien los revise. */
   porRevisar: boolean;
@@ -48,6 +50,7 @@ export const TARJETAS_DE_CONCILIACION: TarjetaDeConciliacion[] = [
     clave: 'enLaSatYNoEnArrancar',
     texto: 'En la SAT y no registradas',
     explicacion: 'La SAT dice que se recibieron y aquí no están. Regístrelas o descártelas.',
+    explicacionSinRegistrar: 'La SAT dice que se recibieron y aquí no están. Descarte las que no vayan en sus compras.',
     tono: 'rojo',
     porRevisar: true,
   },
@@ -69,7 +72,7 @@ export const TARJETAS_DE_CONCILIACION: TarjetaDeConciliacion[] = [
     clave: 'facturaEspecialDeVentaRegistradaComoCompra',
     texto: 'Factura especial de venta registrada como compra',
     explicacion:
-      'Es una venta (el comprador la emitió a nombre de su empresa). Elimínela de las compras y regístrela en Libro de ventas.',
+      'Es una venta (el comprador la emitió a nombre de su empresa). Elimínela de las compras y regístrela con las ventas.',
     tono: 'rojo',
     porRevisar: true,
   },

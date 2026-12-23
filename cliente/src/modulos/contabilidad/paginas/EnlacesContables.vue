@@ -79,7 +79,7 @@ const permisosDeExcel = { importar: 'contabilidad.enlaces.importar', exportar: '
         :descripcion="
           e.soloFaltantes.value
             ? 'Todos los roles tienen su cuenta.'
-            : 'Los roles aparecen cuando la empresa tiene activos módulos que contabilizan (Libro de compras, Bancos…).'
+            : 'Los roles aparecen cuando la empresa tiene activos módulos que contabilizan.'
         "
       />
       <section

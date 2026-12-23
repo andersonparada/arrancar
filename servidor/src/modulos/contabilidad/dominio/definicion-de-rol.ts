@@ -20,6 +20,8 @@ export interface DefinicionDeRol {
   nombre: string;
   /** Las claves de los módulos que lo usan; la pantalla de enlaces lo enseña si alguno está activo. */
   modulos: readonly string[];
+  /** Además, estos módulos tienen que estar activos (todos): el efectivo de un retiro sale de una cuenta del banco. */
+  exige: readonly string[];
   /** Si se puede enlazar por llave (cuenta bancaria, categoría, regla…); sin llave rige para todas. */
   admiteLlave: boolean;
   /** Qué elige la llave (para la pantalla): «Cuenta bancaria», «Categoría de proveedor»… */
@@ -55,6 +57,7 @@ export interface DefinicionDeRol {
 
 export interface OpcionesDeRol {
   llave?: string;
+  exige?: readonly string[];
   auxiliar?: boolean;
   opcional?: boolean;
   siFalta?: string;
@@ -75,6 +78,7 @@ const POR_OMISION = {
   soloIngresos: false,
   soloRubros: null,
   sinIngresos: false,
+  exige: [],
   llaveObligatoria: false,
   cuentasPorLlave: null,
 };
@@ -85,6 +89,7 @@ export const rol = (nombre: string, modulos: readonly string[], opciones: Opcion
   return {
     nombre,
     modulos,
+    exige: propias.exige,
     admiteLlave: propias.llave !== undefined,
     nombreDeLlave: propias.llave ?? null,
     esDeAuxiliar: propias.auxiliar,

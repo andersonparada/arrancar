@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import { detallesDeConceptoDeGasto } from '../../composables/conceptos-de-gasto/detalles-de-concepto-de-gasto';
 import type { ConceptoDeGasto } from '../../servicios/conceptos-de-gasto.api';
@@ -8,12 +9,13 @@ import CambioDeEstadoEnTarjeta from '../CambioDeEstadoEnTarjeta.vue';
 defineProps<{ registro: ConceptoDeGasto }>();
 defineEmits<{ editar: []; 'cambiar-estado': [] }>();
 const PERMISO = 'libro-de-compras.conceptos-de-gasto.editar';
+const { moduloActivo } = usarSesion();
 </script>
 
 <template>
   <TarjetaDeRegistro
     :titulo="registro.nombre"
-    :detalles="detallesDeConceptoDeGasto(registro)"
+    :detalles="detallesDeConceptoDeGasto(registro, moduloActivo)"
     :permiso="PERMISO"
     :inactivo="!registro.activo"
     @editar="$emit('editar')"

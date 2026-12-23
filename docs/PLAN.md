@@ -8088,3 +8088,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   nuevas; va después de CT-FI y antes del primer cliente. Con los ajustes del contador y de la revisión: manda el ejercicio de la partida y no la fecha
   del faltante (cambia B-P4 y CU-AR), suma H8, H9 y H11, y deja la reclasificación bancaria (H10) en un paso nuevo, **CT-ORI-n**, también antes del
   primer cliente. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-m: diseño de datos (2026-12-23)».
+- **2026-12-23 — MOD-VIS-5 (Contabilidad, los dos libros y Activos fijos).** Enlaces con el encabezado del primer módulo activo
+  (lo ya enlazado se sigue viendo); sin Cuentas por pagar, Caja chica ni Liquidar no se ofrece registrar facturas ni traer las
+  de la SAT, con aviso de quién lo activa; destinos, campos, variables y textos según los módulos. Decisiones y pendientes en
+  `docs/modulos/estudio-modulos-apagados.md`.

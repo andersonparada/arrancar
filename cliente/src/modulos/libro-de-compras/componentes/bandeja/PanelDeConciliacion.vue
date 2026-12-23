@@ -7,6 +7,7 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { numeroDelItem, rutaDeLaAccion } from '../../composables/bandeja/datos-de-la-conciliacion';
 import { usarConciliacion } from '../../composables/bandeja/usar-conciliacion';
 import { opcionesDePeriodoDelLibro } from '../../composables/libro/datos-del-libro';
+import { usarSeRegistranFacturas } from '../../composables/documentos/usar-se-registran-facturas';
 import type { ItemDeConciliacion } from '../../servicios/conciliacion.api';
 import {
   CONCILIACION as textos,
@@ -22,8 +23,12 @@ import VentanaDeDescarteDeDte from './VentanaDeDescarteDeDte.vue';
 const emit = defineEmits<{ verEnLaBandeja: [busqueda: string] }>();
 const router = useRouter();
 const { periodo, conciliacion, grupo, cargando, descarte, porRevisar, hayAlgo } = usarConciliacion();
+const seRegistra = usarSeRegistranFacturas();
 const periodos = computed(() => opcionesDePeriodoDelLibro(new Date(), periodo.value));
 const tarjeta = computed(() => TARJETAS_DE_CONCILIACION.find(({ clave }) => clave === grupo.value));
+const explicacion = computed(
+  () => (!seRegistra && tarjeta.value?.explicacionSinRegistrar) || tarjeta.value?.explicacion,
+);
 const items = computed(() => conciliacion.value?.resultados[grupo.value] ?? []);
 
 function alHacer(accion: AccionDeConciliacion, item: ItemDeConciliacion): void {
@@ -55,7 +60,7 @@ function alHacer(accion: AccionDeConciliacion, item: ItemDeConciliacion): void {
         {{ porRevisar === 0 ? textos.todoCuadra : textos.porRevisar }}
       </p>
       <TarjetasDeConciliacion v-model="grupo" :resumen="conciliacion.resumen" />
-      <p v-if="tarjeta" class="mb-3 text-sm text-tierra-600 dark:text-tierra-300">{{ tarjeta.explicacion }}</p>
+      <p v-if="explicacion" class="mb-3 text-sm text-tierra-600 dark:text-tierra-300">{{ explicacion }}</p>
       <EstadoVacio
         v-if="items.length === 0"
         :icono="grupo === 'cuadra' ? SearchX : CircleCheckBig"

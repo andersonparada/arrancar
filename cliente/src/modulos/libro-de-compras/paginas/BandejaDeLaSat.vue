@@ -8,6 +8,7 @@ import VentanaDeImportarDeLaSat from '../componentes/bandeja/VentanaDeImportarDe
 import PanelDeConciliacion from '../componentes/bandeja/PanelDeConciliacion.vue';
 import PanelDeLaBandeja from '../componentes/bandeja/PanelDeLaBandeja.vue';
 import PestanasDeLaBandeja from '../componentes/bandeja/PestanasDeLaBandeja.vue';
+import AvisoSinDestinos from '../componentes/registro/AvisoSinDestinos.vue';
 import {
   IMPORTAR_DE_LA_SAT as importar,
   PESTANA_DE_CONCILIACION,
@@ -15,10 +16,12 @@ import {
   type ClaveDePestana,
 } from '../textos-de-la-bandeja';
 import { usarImportarDeLaSat } from '../composables/bandeja/usar-importar-de-la-sat';
+import { usarSeRegistranFacturas } from '../composables/documentos/usar-se-registran-facturas';
 import { VENTANA_DE_DOCUMENTOS } from '../textos-de-documentos';
 
 /** «DTE de la SAT»: lo que la SAT dice que la empresa recibió, para registrarlo en lote, y su conciliación con el libro. */
 const router = useRouter();
+const seRegistra = usarSeRegistranFacturas();
 const pestana = ref<ClaveDePestana>('pendiente');
 const busqueda = ref('');
 // Al cargar un archivo se recargan las pestañas: lo nuevo aparece en Pendientes sin salir de la pantalla.
@@ -38,26 +41,34 @@ watch(pestana, () => (busqueda.value = ''), { flush: 'post' });
 
 <template>
   <div>
-    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" :volver="volver">
-      <BotonBase
-        v-permiso="'libro-de-compras.documentos.importar'"
-        variante="secundario"
-        :icono="Upload"
-        aria-describedby="ayuda-de-importar"
-        @click="importacion.abrir"
-      >
-        {{ importar.cargarArchivo }}
-      </BotonBase>
-      <BotonBase
-        v-permiso="'libro-de-compras.documentos.crear'"
-        variante="secundario"
-        :icono="Plus"
-        @click="router.push({ name: 'libro-de-compras.documentos.nuevo' })"
-      >
-        {{ ventana.registrarAMano }}
-      </BotonBase>
+    <EncabezadoPagina
+      :titulo="ventana.titulo"
+      :descripcion="seRegistra ? ventana.descripcion : ventana.descripcionSinRegistrar"
+      :volver="volver"
+    >
+      <template v-if="seRegistra">
+        <BotonBase
+          v-permiso="'libro-de-compras.documentos.importar'"
+          variante="secundario"
+          :icono="Upload"
+          aria-describedby="ayuda-de-importar"
+          @click="importacion.abrir"
+        >
+          {{ importar.cargarArchivo }}
+        </BotonBase>
+        <BotonBase
+          v-permiso="'libro-de-compras.documentos.crear'"
+          variante="secundario"
+          :icono="Plus"
+          @click="router.push({ name: 'libro-de-compras.documentos.nuevo' })"
+        >
+          {{ ventana.registrarAMano }}
+        </BotonBase>
+      </template>
     </EncabezadoPagina>
+    <AvisoSinDestinos v-if="!seRegistra" />
     <p
+      v-if="seRegistra"
       id="ayuda-de-importar"
       v-permiso="'libro-de-compras.documentos.importar'"
       class="-mt-3 mb-4 flex flex-wrap items-center gap-2 text-sm text-tierra-600 dark:text-tierra-300"

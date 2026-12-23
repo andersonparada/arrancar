@@ -53,8 +53,10 @@ describe('configuración del libro de compras (§8)', () => {
   });
 
   it('el módulo las registra y el registro las encuentra por clave', () => {
+    const destinos = ['cuentas-por-pagar', 'caja-chica', 'cuentas-por-liquidar'];
     const registro = new RegistroModulos([
       moduloLibroDeCompras,
+      ...destinos.map((clave) => ({ clave, nombre: clave, descripcion: '', permisos: [] })),
       { clave: 'terceros', nombre: 'T', descripcion: '', permisos: [] },
       {
         clave: 'empresas',
@@ -67,7 +69,9 @@ describe('configuración del libro de compras (§8)', () => {
         ],
       },
     ]);
-    expect(registro.configuracionesDe(['libro-de-compras'])).toHaveLength(22);
+    expect(registro.configuracionesDe(['libro-de-compras', 'caja-chica'])).toHaveLength(22);
+    // Sin un destino de pago, el umbral de bancarización no lo usa nadie.
+    expect(registro.configuracionesDe(['libro-de-compras'])).toHaveLength(21);
     expect(registro.definicionConfiguracion('libro-de-compras.iva.tasa')?.predeterminado).toBe(12);
   });
 

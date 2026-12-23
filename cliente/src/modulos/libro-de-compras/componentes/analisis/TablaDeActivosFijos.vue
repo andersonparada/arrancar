@@ -11,7 +11,7 @@ defineProps<{ datos: ResultadosDelAnalisis['activos-fijos'] }>();
 </script>
 
 <template>
-  <ContenedorDeTabla etiqueta="Activos fijos comprados">
+  <ContenedorDeTabla etiqueta="Compras de activo fijo">
     <table class="w-full min-w-max border-collapse text-sm">
       <thead class="bg-tierra-100 text-left text-xs uppercase text-tierra-700 dark:bg-tierra-800 dark:text-tierra-200">
         <tr>

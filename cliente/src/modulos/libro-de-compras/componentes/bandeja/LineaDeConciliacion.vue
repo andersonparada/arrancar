@@ -8,6 +8,7 @@ import {
   textoDeLaDiferencia,
   tituloDelItem,
 } from '../../composables/bandeja/datos-de-la-conciliacion';
+import { usarSeRegistranFacturas } from '../../composables/documentos/usar-se-registran-facturas';
 import { ANTERIORES_A_LA_FECHA_DE_INICIO as anteriores } from '../../textos-de-anteriores';
 import { MOTIVOS_DE_BLOQUEO } from '../../textos-de-la-bandeja';
 import type { ClaveDeResultado, ItemDeConciliacion } from '../../servicios/conciliacion.api';
@@ -22,7 +23,8 @@ import {
 const props = defineProps<{ clave: ClaveDeResultado; item: ItemDeConciliacion }>();
 const emit = defineEmits<{ accion: [accion: AccionDeConciliacion] }>();
 
-const acciones = computed(() => accionesDelItem(props.clave, props.item));
+const seRegistra = usarSeRegistranFacturas();
+const acciones = computed(() => accionesDelItem(props.clave, props.item, seRegistra));
 const PERMISO_DE_LA_ACCION: Record<AccionDeConciliacion, string> = {
   abrirDocumento: 'libro-de-compras.documentos.ver',
   verEnLaBandeja: 'libro-de-compras.documentos.importar',

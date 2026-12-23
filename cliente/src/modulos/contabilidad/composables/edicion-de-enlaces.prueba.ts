@@ -115,14 +115,21 @@ describe('roles con llave', () => {
 });
 
 describe('agrupar y elegir cuentas', () => {
-  it('agrupa por el primer módulo del rol en el orden conocido y por nombre', () => {
+  it('agrupa bajo el encabezado del servidor, en el orden conocido y por nombre', () => {
     const grupos = agruparPorModulo([
-      rol('b', { nombre: 'Banco', modulos: ['bancos'] }),
-      rol('a', { nombre: 'Activo', modulos: ['bancos', 'cuentas-por-pagar'] }),
-      rol('c', { nombre: 'Compras', modulos: ['libro-de-compras'] }),
+      rol('b', { nombre: 'Banco' }),
+      rol('a', { nombre: 'Activo' }),
+      rol('c', { nombre: 'Compras', grupo: { clave: 'libro-de-compras', nombre: 'Libro de compras' } }),
     ]);
-    expect(grupos.map((g) => g.nombre)).toEqual(['Libro de compras', 'Bancos']);
+    expect(grupos.map((g) => g.nombre)).toEqual(['Libro de compras', 'Cuentas del banco']);
     expect(grupos[1]?.roles.map((r) => r.nombre)).toEqual(['Activo', 'Banco']);
+  });
+
+  it('lo que solo quedó guardado va al final y no pide cuentas', () => {
+    const guardado = rol('a', { admiteLlave: true, grupo: { clave: 'guardados', nombre: 'Guardados' } });
+
+    expect(agruparPorModulo([guardado, rol('b')]).map((g) => g.clave)).toEqual(['bancos', 'guardados']);
+    expect(faltantesDelRol(guardado, [])).toBe(0);
   });
 
   it('solo ofrece cuentas de detalle y activas, por nombre', () => {

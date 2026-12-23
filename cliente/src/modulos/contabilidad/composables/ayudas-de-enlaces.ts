@@ -19,8 +19,8 @@ export const AYUDA_DE_ROL: Partial<Record<string, string | AyudaEnLista>> = {
 export const AYUDA_DE_LLAVE: Partial<Record<string, string>> = {
   'entradas_sin_compra|existencia_inicial': 'Si esta mercadería la aportó el dueño, regístrela como aporte.',
   'costos_manuales_de_activos|importacion':
-    'El proveedor del exterior o el anticipo. No incluya el IVA si le da crédito fiscal; lo que tenga factura entra ' +
-    'por el Libro de compras.',
+    'El proveedor del exterior o el anticipo. No incluya el IVA si le da crédito fiscal; lo que tenga factura se ' +
+    'registra como compra.',
   'costos_manuales_de_activos|planilla_de_obra':
     'La cuenta donde la planilla ya cargó esos sueldos, para no contarlos dos veces. Si son de un año anterior, avise ' +
     'a su contador.',

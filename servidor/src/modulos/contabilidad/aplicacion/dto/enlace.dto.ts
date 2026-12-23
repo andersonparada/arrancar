@@ -18,6 +18,11 @@ export interface RolDeEnlaceDto {
   rol: RolDeCuenta;
   nombre: string;
   modulos: readonly string[];
+  /**
+   * Bajo qué encabezado se muestra: el primer módulo activo que lo usa, o `guardados` si ya no lo pide ningún módulo
+   * activo y solo sale porque tiene cuentas enlazadas.
+   */
+  grupo: { clave: string; nombre: string };
   admiteLlave: boolean;
   nombreDeLlave: string | null;
   esDeAuxiliar: boolean;
