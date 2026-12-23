@@ -5060,6 +5060,15 @@ Las ocho que guarda «Controles de ventas y caja» ya dejan el valor anterior y 
 | **Sí, y queda marcado** | Cualquier negocio de una sola persona puede hacerlo desde el primer día, con la misma marca y la misma constancia, salvo que pida apagarlo (es lo que recomienda `seguridad`). Si esa persona es un empleado, el dueño solo se entera cuando lee el reporte |
 | **No, como hoy** | Hay que crear un usuario para alguien de confianza que lo autorice. Si no hay nadie, al negocio le queda anular el recibo de Q1,000 y hacer otro de Q800, y entonces no se ve que hubo una devolución |
 
+**Respuesta del dueño (2026-12-23), con sus palabras: «si es el dueño puede hacerlo sin problema.»**
+
+- El dueño de la empresa puede registrar él solo esa devolución, sin segunda persona. No escogió ninguna de las tres opciones: puso como condición quién es la persona, no cuántos usuarios hay.
+- Un empleado, aunque sea el único usuario, sigue necesitando a otra persona, como hoy.
+- La marca en el reporte que no se apaga y la constancia firmada venían en la pregunta y el dueño no las objetó: se conservan.
+- **Por diseñar en CXC-4f:** cómo sabe el sistema quién es el dueño (hoy no lo distingue; el rol de acceso total no basta, porque puede tenerlo un empleado), quién lo designa y con qué rastro. Lo proponen
+  `seguridad` y `arquitecto-de-datos` y lo decide `representante-del-usuario`. Mientras CXC-4f no exista, rige lo de hoy: siempre otra persona.
+- **CXC-4f** deja de esperar al dueño; se programa después de CXC-4d y VCJ-7.
+
 **Por qué se recomienda la primera:** le sirve al dueño que trabaja solo sin darle el mismo poder a un empleado que es el único usuario. Es lo mismo que él eligió para aprobar planillas (P-6).
 
 ## CXC-6: decisiones (servidor, 2026-12-22)

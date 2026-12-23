@@ -177,11 +177,9 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Anular un cobro directo de un día anterior pide `pagos.anular-turno-cerrado` a quien anula, pero no a quien autoriza; en ventas, a los dos.
   - **Decidido (representante, 2026-12-22):** con las aprobaciones de Bancos encendidas, otra persona autoriza la devolución con cheque o nota de débito.
     Puntos 11 a 16 al final de `diseno-ventas-y-caja.md`, corregidos con el visto bueno del contador y de seguridad; lo programa CXC-3b-R, sin esperar al dueño.
-  - **Pregunta para el dueño (lista, con su forma final al pie de ese diseño):** si en un negocio de una sola persona se puede devolver dinero recibido sin caja ni
-    banco sin que otra persona lo autorice. Recomendado: que cada empresa elija, empezando en «no». Mientras no responda, sigue como hoy. **Sin prisa:** si pedir
-    otra persona al depositar menos de lo cobrado debe nacer encendido.
-  - **Otra pregunta para el dueño (lista, al final de `diseno-cuentas-por-cobrar-y-ventas.md`):** con clientes privados, si la retención de IVA se propone en el mes de la
-    factura (lo que pide la ley, recomendado) o en el de la constancia (lo que él eligió el 2026-11-19). LV-9 se programa sin esperarla.
+  - **El dueño respondió (2026-12-23):** (1) devolver dinero recibido sin caja ni banco: «si es el dueño puede hacerlo sin problema»; un empleado solo, no. Falta diseñar en CXC-4f cómo se
+    sabe quién es el dueño (`diseno-ventas-y-caja.md`, punto 17). (2) Retención de IVA de clientes privados: **mes de la factura**. LV-9 se programaba con `constancia`: al unirlo, comprobar que el
+    predeterminado y sus pruebas digan `factura`.
   - Pantallas: «Perdonar» al cobrar no resta lo ya perdonado en la factura; si no se
     pueden leer los ajustes, la lista sale vacía sin decirlo; la ventana de autorización no aclara que la única persona con el permiso puede escribir sus
     credenciales; la ficha de la devolución no dice quién la registró, quién la autorizó ni cuándo se anuló, y repite la llave de dos notas «sin número»;
