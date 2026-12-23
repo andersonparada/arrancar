@@ -3,7 +3,12 @@
  * mejora cuenta, en la cuadratura, por la fecha de la mejora (la de su partida) y no por la de la factura.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { crearCuentaDeDetalle, fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
+import {
+  crearCuentaDeDetalle,
+  fijarElInicioDeLaEmpresa,
+  enlazarCostosManuales,
+  enlazarLoDelLibro,
+} from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { deMes } from './soporte/escenario-de-cierre-mensual.js';
 import {
@@ -64,6 +69,8 @@ beforeAll(async () => {
   await enlazar('construcciones_en_curso', null, construcciones);
   await enlazar('activo_fijo', e.claseVehiculosId, activo);
   await enlazar('puente_compras_de_activos', null, puente);
+  await enlazarCostosManuales(cliente);
+  await enlazarLoDelLibro(cliente);
 });
 
 describe('mejora con una línea del libro de otro mes', () => {

@@ -4,7 +4,12 @@
  * las llaves que Activos fijos ofrece.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { crearCuentaDeDetalle, fijarElInicioDeLaEmpresa, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
+import {
+  crearCuentaDeDetalle,
+  fijarElInicioDeLaEmpresa,
+  saldoDeLaCuenta,
+  enlazarCostosManuales,
+} from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { claseDe, datosDeActivo } from './soporte/escenario-de-activos.js';
 import { consultar, HOY } from './soporte/escenario-de-documentos.js';
@@ -30,6 +35,7 @@ async function activoConCosto(monto: string): Promise<string> {
   expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
   const id = creado.cuerpo.id as string;
   const costo = await cuenta.propietario.post(`${RUTA}/${id}/costos`, {
+    contrapartida: 'compra_sin_factura',
     claseDeCosto: 'adquisicion',
     fecha: HOY,
     monto,
@@ -79,6 +85,7 @@ beforeAll(async () => {
   await enlazar('construcciones_en_curso', null, cuentas.construcciones);
   await enlazar('activo_fijo', vehiculosId, cuentas.activo);
   await enlazar('puente_compras_de_activos', null, cuentas.puente);
+  cuentas.manuales = await enlazarCostosManuales(cliente);
   await enlazar('depreciacion_acumulada', vehiculosId, cuentas.acumulada);
   await enlazar('gasto_de_depreciacion', vehiculosId, cuentas.gasto);
 });
@@ -86,11 +93,12 @@ beforeAll(async () => {
 describe('costos, puesta en uso y depreciación', () => {
   let activoId: string;
 
-  it('un costo manual va de la puente a «construcciones en curso»', async () => {
+  it('un costo manual va de la cuenta de su procedencia a «construcciones en curso»', async () => {
     activoId = await activoConCosto('250000.00');
 
     expect(await saldoDeLaCuenta(cuentas.construcciones)).toBe(25_000_000);
-    expect(await saldoDeLaCuenta(cuentas.puente)).toBe(-25_000_000);
+    expect(await saldoDeLaCuenta(cuentas.manuales)).toBe(-25_000_000);
+    expect(await saldoDeLaCuenta(cuentas.puente)).toBe(0);
     expect(await saldoDeLaCuenta(cuentas.activo)).toBe(0);
   });
 

@@ -88,6 +88,7 @@ describe('dar de baja', () => {
 
     const otra = await cuenta.propietario.post(BAJAS, baja(id));
     const costo = await cuenta.propietario.post(`${ACTIVOS}/${id}/costos`, {
+      contrapartida: 'compra_sin_factura',
       claseDeCosto: 'adquisicion',
       fecha: '2026-11-21',
       monto: '10.00',

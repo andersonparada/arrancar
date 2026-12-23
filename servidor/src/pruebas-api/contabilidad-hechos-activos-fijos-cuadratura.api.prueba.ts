@@ -3,7 +3,12 @@
  * cierre cuenta los costos por el día en que se capitalizaron (el de su partida) y no por la fecha del documento.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { crearCuentaDeDetalle, fijarElInicioDeLaEmpresa, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
+import {
+  crearCuentaDeDetalle,
+  fijarElInicioDeLaEmpresa,
+  saldoDeLaCuenta,
+  enlazarCostosManuales,
+} from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { claseDe, datosDeActivo } from './soporte/escenario-de-activos.js';
 import { HOY, primerDiaDelMes } from './soporte/escenario-de-documentos.js';
@@ -29,8 +34,20 @@ async function crearActivo(cambios: Record<string, unknown>): Promise<string> {
   return creado.cuerpo.id as string;
 }
 
-const agregarCosto = async (id: string, fecha: string) => {
+/** El gasto al que va un costo de un bien de control. */
+const conceptoDeGasto = async (): Promise<string> => {
+  const creado = await cuenta.propietario.post('/api/libro-de-compras/conceptos-de-gasto', {
+    ...{ nombre: 'Herramienta menor', tipoPorOmision: 'bien', activo: true },
+    ...{ esProductoAgropecuario: false, esActivoFijo: false },
+  });
+  expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+  return creado.cuerpo.id as string;
+};
+
+const agregarCosto = async (id: string, fecha: string, conceptoDeGastoId?: string) => {
   const costo = await cuenta.propietario.post(`${RUTA}/${id}/costos`, {
+    contrapartida: 'compra_sin_factura',
+    conceptoDeGastoId,
     claseDeCosto: 'adquisicion',
     fecha,
     monto: '4000.00',
@@ -80,12 +97,13 @@ beforeAll(async () => {
   await enlazar('construcciones_en_curso', null, cuentas.construcciones);
   await enlazar('activo_fijo', herramientasId, cuentas.activo);
   await enlazar('puente_compras_de_activos', null, cuentas.puente);
+  await enlazarCostosManuales(cliente);
 });
 
 describe('bien de control y cuadratura', () => {
   it('un costo de un bien de control no se asienta como activo fijo', async () => {
     const id = await crearActivo({ tipoDeRegistro: 'bien_de_control', fechaDeAdquisicion: HOY });
-    await agregarCosto(id, HOY);
+    await agregarCosto(id, HOY, await conceptoDeGasto());
 
     expect(await saldoDeLaCuenta(cuentas.activo)).toBe(0);
     expect(await saldoDeLaCuenta(cuentas.puente)).toBe(0);
@@ -110,7 +128,14 @@ describe('bien de control y cuadratura', () => {
       fecha: MES_ANTERIOR,
       descripcion: 'Motor nuevo',
       lineas: [],
-      costosManuales: [{ claseDeCosto: 'otro', monto: '500.00', documentoDeSoporte: 'Factura 55' }],
+      costosManuales: [
+        {
+          contrapartida: 'compra_sin_factura',
+          claseDeCosto: 'otro',
+          monto: '500.00',
+          documentoDeSoporte: 'Factura 55',
+        },
+      ],
     });
     expect(mejora.estado, JSON.stringify(mejora.cuerpo)).toBe(201);
 

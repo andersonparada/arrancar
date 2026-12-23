@@ -74,7 +74,9 @@ describe('mejora o baja anulada del activo nuevo', () => {
       fecha: '2026-11-20',
       descripcion: 'Refuerzo',
       lineas: [],
-      costosManuales: [{ claseDeCosto: 'otro', monto: '50.00', documentoDeSoporte: 'Factura 55' }],
+      costosManuales: [
+        { contrapartida: 'compra_sin_factura', claseDeCosto: 'otro', monto: '50.00', documentoDeSoporte: 'Factura 55' },
+      ],
     });
     expect(mejora.estado, JSON.stringify(mejora.cuerpo)).toBe(201);
     await cuenta.propietario.post(`${MEJORAS}/${mejora.cuerpo.id}/anular`, { motivo: 'Era gasto' });
@@ -113,6 +115,7 @@ describe('costo anterior a la división', () => {
     const id = creado.cuerpo.id as string;
     const costo = (monto: string, soporte: string) =>
       cuenta.propietario.post(`${ACTIVOS}/${id}/costos`, {
+        contrapartida: 'compra_sin_factura',
         claseDeCosto: 'adquisicion',
         fecha: '2026-09-05',
         monto,

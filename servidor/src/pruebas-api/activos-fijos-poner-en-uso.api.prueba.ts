@@ -18,6 +18,7 @@ let edificiosId: string;
 let terrenosId: string;
 
 const costoManual = (monto: string, cambios: Record<string, unknown> = {}) => ({
+  contrapartida: 'compra_sin_factura',
   claseDeCosto: 'adquisicion',
   fecha: '2026-11-05',
   monto,

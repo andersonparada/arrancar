@@ -88,6 +88,7 @@ describe('anular un costo mientras otro divide el activo', () => {
     const id = creado.cuerpo.id as string;
     const costo = (monto: string, soporte: string) =>
       cuenta.propietario.post(`${ACTIVOS}/${id}/costos`, {
+        contrapartida: 'compra_sin_factura',
         claseDeCosto: 'adquisicion',
         fecha: '2026-09-05',
         monto,

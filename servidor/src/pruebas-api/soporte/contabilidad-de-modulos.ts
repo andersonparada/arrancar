@@ -81,3 +81,39 @@ export async function enlazarOtrosIngresos(cliente: ClienteApi): Promise<void> {
   const enlace = await cliente.put('/api/contabilidad/enlaces/otros_ingresos', { llave: null, cuentaId });
   expect(enlace.estado, JSON.stringify(enlace.cuerpo)).toBe(200);
 }
+
+/**
+ * La cuenta de donde salen los costos de activos sin factura en el libro (CT-ORI-g): la crea y la enlaza para la
+ * procedencia «compra o servicio sin factura». Devuelve su id.
+ */
+export async function enlazarCostosManuales(cliente: ClienteApi, codigo = '1.9'): Promise<string> {
+  const cuentaId = await crearCuentaDeDetalle(cliente, {
+    codigo,
+    nombre: 'Compras sin factura por pagar',
+    rubro: 'otros_activos',
+  });
+  const enlace = await cliente.put('/api/contabilidad/enlaces/costos_manuales_de_activos', {
+    llave: 'compra_sin_factura',
+    cuentaId,
+  });
+  expect(enlace.estado, JSON.stringify(enlace.cuerpo)).toBe(200);
+  return cuentaId;
+}
+
+/**
+ * Lo que necesita el Libro de compras para asentar sus documentos (proveedores, IVA y gasto): sin ello, la salida que
+ * depende de la partida de una compra o nota espera (CT-ORI-g). Las cuentas cuelgan de un mayor propio, el `3`.
+ */
+export async function enlazarLoDelLibro(cliente: ClienteApi): Promise<void> {
+  const mayor = { codigo: '3', nombre: 'Cuentas del libro', tipo: 'balance', esDeDetalle: false };
+  const creado = await cliente.post('/api/contabilidad/cuentas', { ...mayor, naturaleza: 'deudora' });
+  expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+  const enlazar = async (rol: string, codigo: string, nombre: string) => {
+    const cuentaId = await crearCuentaDeDetalle(cliente, { codigo, nombre });
+    const enlace = await cliente.put(`/api/contabilidad/enlaces/${rol}`, { llave: null, cuentaId });
+    expect(enlace.estado, JSON.stringify(enlace.cuerpo)).toBe(200);
+  };
+  await enlazar('proveedores', '3.1', 'Proveedores del libro');
+  await enlazar('iva_credito_fiscal', '3.2', 'IVA por acreditar');
+  await enlazar('gasto_por_concepto', '3.3', 'Gasto por concepto del libro');
+}
