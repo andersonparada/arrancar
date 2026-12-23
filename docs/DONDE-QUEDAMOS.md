@@ -129,6 +129,10 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - **Después de la s46, en integración o en su rama (2026-12-23, 12:55):** MOD-VIS-1 y 2 ya están en `union-c`, con sus pruebas en verde. **LV-9** (mes en que se resta el IVA retenido; Libro de ventas
     `0010`) también, con sus pruebas en verde. **CXC-5** (Ventas y cobros `0023` y `0024`; rama `wf_91a848cf-77d-8`) e **INV-SF** (Contabilidad `0030`, Inventarios `0038`; rama `wf_b1f4f159-003-101`) tienen integración unida a mano y un
     agente cierra en cada una las reglas acordadas al juntarlas con la anulación de ventas (`wf_3c92d817-42b` y `wf_4db9a77d-136`). **CC-3** (labores por cultivo, con lo menor de MOD-VIS-2) en curso (`wf_acec70aa-91b`).
+    También unidos en `union-c` (13:05): **PL-DIA-1** (motor del día de la cuadrilla; Planilla `0100` y `0101`), **CP-FI** (la fecha de inicio no se mueve si un saldo inicial ya se movió) y **QA-R2** (Bancos no ofrece lo que se rechazaría;
+    Cultivos `0069`). **Segunda ola de la cuadrilla en curso** (`wf_0d4e6655-a86`): PL-DIA-2a, PL-DIA-3 y CC-2. Menor: de PL-DIA-1, a PL-DIA-11 el libro de salarios (días y horas de verdad trabajados, y las horas de quien va a destajo si se conocen) y a
+    PL-DIA-5a que `registradoEn` cuente horas ordinarias y partes del día; de QA-R2, «Blanquear» se ofrece en un cheque de una solicitud aprobada o pasado a otro formulario y la base lo rechazaría (Bancos, ya era así);
+    de CP-FI, un paso de Bancos: no conciliar un mes anterior a la fecha de inicio (tampoco al autorizar), que también evita reaplicar a un saldo inicial un cheque conciliado antes.
   - **Unidos el 2026-12-23 al mediodía, van en la suite s46:** CU-CT-c (Cultivos `0065` a `0068`; medido: se queda, con CU-CT-j de mejora antes del primer cliente), PL-MIN27 (Planilla `0096`) y VCJ-8 (Ventas
     y cobros `0022`; al unirla, los avisos de recibos llevan la fecha de cada aplicación, como pide CXC-1s). Menor de VCJ-8: el texto «Ver la venta» sin la parte de
     anular para quien no puede anular, que «Reintentar» conserve lo escrito y que el aviso de existencias mire los componentes de un combo.
