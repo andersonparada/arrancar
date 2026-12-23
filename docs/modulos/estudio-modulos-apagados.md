@@ -568,6 +568,8 @@ Entero: pestaña de retiros, textos, variables, permisos, reportes y la nota del
 - **Textos:** se prefirió el texto neutro («el banco», «el libro de bancos», el nombre de la pantalla en los enlaces). Lo de
   contabilidad (fecha de anulación, partidas al anular por error, cuenta contra la que anotar un préstamo) solo sale con
   Contabilidad. Anular un pago nombra el banco solo si ese pago lo movió.
+- **Recibos para firmar:** sin Bancos no sale en el menú, porque sin Bancos no se abren retiros. La ruta sigue abierta y,
+  si quedó un retiro abierto, su ficha le muestra al custodio cuántas entregas faltan, con el enlace a la hoja.
 - **Permisos:** `planilla.declaraciones.pagar` y `planilla.descuentos.pagar_reintegros` piden Bancos (las dos operaciones ya lo
   exigían). `planilla.anticipos.pagar` no: también entrega efectivo. Un reintegro que quedó «por el banco» se resuelve
   anulándolo (`planilla.descuentos.reintegrar`) y registrándolo de nuevo, que entonces va en la planilla.

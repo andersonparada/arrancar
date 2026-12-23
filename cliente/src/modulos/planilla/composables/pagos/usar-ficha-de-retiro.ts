@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiPagos } from '../../servicios/pagos.api';
 import { apiRetiros } from '../../servicios/retiros.api';
@@ -7,6 +8,7 @@ import { apiPlanillas, type Planilla } from '../../servicios/planillas.api';
 import { usarNombresDePlanilla } from '../planillas/usar-nombres-de-planilla';
 import { accionesDelRetiro } from './acciones-de-pago';
 import { numeroDelRetiro } from './detalles-de-pago';
+import { entregasPorMarcar } from './recibos-para-firmar';
 import { usarAnticiposDelRetiro } from './usar-anticipos-del-retiro';
 import { usarAnulacionDePago } from './usar-anulacion-de-pago';
 import { usarLiquidacion } from './usar-liquidacion';
@@ -43,10 +45,22 @@ function resumenDeDatos(datos: ReturnType<typeof usarDatosDelRetiro>) {
   };
 }
 
+/** Lo que la ficha deduce del retiro para quien la mira. */
+function usarLecturasDelRetiro(datos: ReturnType<typeof usarDatosDelRetiro>) {
+  const permisos = usarPermisosDePagos();
+  const usuarioId = usarSesion().usuario?.id ?? null;
+  const retiro = datos.retiro.datos;
+  const quien = { usuarioId, pagar: permisos.pagar };
+  return {
+    numero: computed(() => (retiro.value ? numeroDelRetiro(retiro.value) : '')),
+    acciones: computed(() => (retiro.value ? accionesDelRetiro(retiro.value, permisos) : null)),
+    porFirmar: computed(() => (retiro.value ? entregasPorMarcar(retiro.value, datos.pagos.datos.value, quien) : 0)),
+  };
+}
+
 /** La ficha de un retiro: sus pagos, y abrirlo a repartir, liquidarlo o anularlo según el estado y los permisos. */
 export function usarFichaDeRetiro(retiroId: string) {
   const datos = usarDatosDelRetiro(retiroId);
-  const permisos = usarPermisosDePagos();
   const retiro = datos.retiro.datos;
   /** Los avisos de la última acción (p. ej. «el custodio liquida su propio retiro»): el servidor solo los manda ahí. */
   const avisos = ref<AvisoDePago[]>([]);
@@ -60,8 +74,7 @@ export function usarFichaDeRetiro(retiroId: string) {
     avisos,
     medios,
     anticipos: usarAnticiposDelRetiro(retiroId, () => recargar()),
-    numero: computed(() => (retiro.value ? numeroDelRetiro(retiro.value) : '')),
-    acciones: computed(() => (retiro.value ? accionesDelRetiro(retiro.value, permisos) : null)),
+    ...usarLecturasDelRetiro(datos),
     anulacion: usarAnulacionDePago({
       enviar: (cuerpo) => apiRetiros.anular(retiroId, cuerpo),
       exito: 'Retiro anulado.',

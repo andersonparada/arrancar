@@ -104,5 +104,7 @@ export const ENTRADAS_DE_OPERACION: EntradaMenu[] = [
     icono: PenLine,
     seccion: 'operacion',
     permiso: 'planilla.pagos.pagar',
+    // Sin Bancos no se abren retiros; a la hoja de uno que quedó abierto se llega desde su ficha.
+    requiereModulo: 'bancos',
   },
 ];

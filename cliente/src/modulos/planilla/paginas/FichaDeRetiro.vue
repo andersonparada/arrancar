@@ -14,6 +14,7 @@ import {
 import { NOMBRES_DE_ESTADO_DE_RETIRO, TONOS_DE_ESTADO_DE_RETIRO } from '../composables/pagos/textos-de-pagos';
 import { usarFichaDeRetiro } from '../composables/pagos/usar-ficha-de-retiro';
 import AnticiposDelRetiro from '../componentes/pagos/AnticiposDelRetiro.vue';
+import AvisoDeEntregas from '../componentes/pagos/AvisoDeEntregas.vue';
 import PlanillasParaRepartir from '../componentes/pagos/PlanillasParaRepartir.vue';
 import AvisosDelPago from '../componentes/pagos/AvisosDelPago.vue';
 import VentanaDeAnulacionDePago from '../componentes/pagos/VentanaDeAnulacionDePago.vue';
@@ -62,6 +63,7 @@ const CONSECUENCIAS = [
 
     <AvisosDelPago :avisos="ficha.avisos.value" titulo="El servidor avisa" />
     <DatosDelRegistro :detalles="detallesDeLaFichaDeRetiro(retiro)" />
+    <AvisoDeEntregas :pendientes="ficha.porFirmar.value" />
     <PlanillasParaRepartir
       v-if="acciones.repartir"
       :retiro-id="retiro.id"

@@ -3,6 +3,7 @@ import type { Pago, ReciboDelPago, Retiro } from '../../servicios/pagos.tipos';
 import {
   elegirConstancia,
   elegirParaTodos,
+  entregasPorMarcar,
   entregasPorPago,
   gruposParaFirmar,
   resumenDeEntregas,
@@ -56,6 +57,18 @@ describe('gruposParaFirmar', () => {
     expect(grupos[0]!.pendientes.map((r) => r.nombreDelTrabajador)).toEqual(['Ana', 'Zoila']);
     expect(grupos[0]!.entregados).toBe(1);
     expect(totalPendiente(grupos)).toBe(2);
+  });
+});
+
+describe('entregasPorMarcar', () => {
+  const retiro = { id: 'r1', estado: 'abierto', custodioUsuarioId: 'u' } as Retiro;
+  const pagos = [pago('p1', 'r1', [recibo('1', 'Ana'), recibo('2', 'Beto')])];
+
+  it('cuenta lo que falta solo para el custodio, con permiso y con el retiro abierto', () => {
+    expect(entregasPorMarcar(retiro, pagos, { usuarioId: 'u', pagar: true })).toBe(2);
+    expect(entregasPorMarcar(retiro, pagos, { usuarioId: 'otro', pagar: true })).toBe(0);
+    expect(entregasPorMarcar(retiro, pagos, { usuarioId: 'u', pagar: false })).toBe(0);
+    expect(entregasPorMarcar({ ...retiro, estado: 'liquidado' }, pagos, { usuarioId: 'u', pagar: true })).toBe(0);
   });
 });
 
