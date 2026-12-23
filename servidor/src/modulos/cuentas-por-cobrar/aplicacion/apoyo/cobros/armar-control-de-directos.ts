@@ -38,19 +38,17 @@ export interface DatosDelCuadre {
   rechazadoCentavos: number;
 }
 
-export function cuadreDe({ antes, alFinal, movimientos, ...datos }: DatosDelCuadre) {
-  const { cobradoCentavos, anuladoCentavos, rechazadoCentavos } = datos;
+/** Lo que debería quedar por depositar según los movimientos del período. */
+function esperadoDe({ antes, movimientos: m, cobradoCentavos, anuladoCentavos, rechazadoCentavos }: DatosDelCuadre) {
+  const entra = cobradoCentavos + m.devolucionesAnterioresAnuladasCentavos + m.depositosAnterioresAnuladosCentavos;
+  const sale = anuladoCentavos + rechazadoCentavos + m.devueltoCentavos + m.depositadoCentavos;
+  return antes.porDepositarCentavos + entra - sale;
+}
+
+export function cuadreDe(datos: DatosDelCuadre) {
+  const { antes, alFinal, movimientos, cobradoCentavos, anuladoCentavos, rechazadoCentavos } = datos;
   const { depositadoCentavos, depositosAnterioresAnuladosCentavos } = movimientos;
   const { devueltoCentavos, devolucionesAnterioresAnuladasCentavos } = movimientos;
-  const esperado =
-    antes.porDepositarCentavos +
-    cobradoCentavos -
-    anuladoCentavos -
-    rechazadoCentavos -
-    devueltoCentavos +
-    devolucionesAnterioresAnuladasCentavos -
-    depositadoCentavos +
-    depositosAnterioresAnuladosCentavos;
   return {
     saldoAnterior: deCentavos(antes.porDepositarCentavos),
     cobrado: deCentavos(cobradoCentavos),
@@ -60,7 +58,7 @@ export function cuadreDe({ antes, alFinal, movimientos, ...datos }: DatosDelCuad
     devolucionesAnterioresAnuladas: deCentavos(devolucionesAnterioresAnuladasCentavos),
     depositado: deCentavos(depositadoCentavos),
     depositosAnterioresAnulados: deCentavos(depositosAnterioresAnuladosCentavos),
-    diferenciaPorRevisar: deCentavos(alFinal.porDepositarCentavos - esperado),
+    diferenciaPorRevisar: deCentavos(alFinal.porDepositarCentavos - esperadoDe(datos)),
     valoresPorDepositar: deCentavos(alFinal.porDepositarCentavos),
   } satisfies CuadreDeValoresDto;
 }

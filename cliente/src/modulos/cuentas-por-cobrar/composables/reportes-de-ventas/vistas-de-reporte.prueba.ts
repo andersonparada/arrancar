@@ -21,9 +21,26 @@ const directos = {
       vendedores: ['Caro', 'Dani'],
       clases: ['control' as const],
       anulacion: null,
+      rechazo: null,
+      rechazadoPor: null,
     },
   ],
   anuladosDePeriodosAnteriores: [],
+  rechazadosDePeriodosAnteriores: [
+    {
+      numeroImpreso: 'R-0',
+      fecha: '2026-11-20',
+      clienteNombre: 'Ana',
+      medio: 'cheque',
+      monto: '500.00',
+      registradoPor: 'Beto',
+      vendedores: [],
+      clases: [],
+      anulacion: null,
+      rechazo: { fecha: '2026-12-05', motivo: 'Sin fondos' },
+      rechazadoPor: 'Berta',
+    },
+  ],
   totalesPorClase: {
     formal: { cobros: '0.00', contadoSinCaja: '0.00' },
     control: { cobros: '10.00', contadoSinCaja: '3.00' },
@@ -59,6 +76,7 @@ const directos = {
     saldoAnterior: '0.00',
     cobrado: '10.00',
     anuladoDeRecibosAnteriores: '0.00',
+    rechazadoDeRecibosAnteriores: '500.00',
     devueltoEnEfectivo: '5.00',
     devolucionesAnterioresAnuladas: '0.00',
     depositado: '0.00',
@@ -141,6 +159,7 @@ describe('vistas de los reportes', () => {
       'Cobrado por medio',
       'Formal y de control',
       'Cobros del período',
+      'Rechazados de períodos anteriores',
       'Devoluciones',
       'Ventas de contado sin caja',
     ]);
@@ -148,6 +167,12 @@ describe('vistas de los reportes', () => {
     expect(celdas(vista, 'Ventas de contado sin caja')[0]).toMatchObject({
       devueltoA: 'La señora Ana',
       referencia: 'D-7',
+    });
+    const [rechazado] = celdas(vista, 'Rechazados de períodos anteriores');
+    expect(rechazado!.baja).toContain('Sin fondos (lo registró Berta)');
+    expect(celdas(vista, 'Cómo se llega a los valores por depositar')).toContainEqual({
+      concepto: '− Rechazado de recibos anteriores',
+      monto: '500.00',
     });
     const [devolucion] = celdas(vista, 'Devoluciones');
     expect(devolucion!.autorizo).toBe('Beto (autoaprobada)');

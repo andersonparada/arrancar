@@ -18,14 +18,20 @@ const COLUMNAS_DE_COBRO = [
   ...dinero(['monto', 'Monto']),
   ...fecha(['anulado', 'Anulado']),
   ...texto(['motivo', 'Motivo'], ['anuladoPor', 'Anuló'], ['autorizadoPor', 'Autorizó']),
+  ...fecha(['rechazado', 'Cheque rechazado']),
+  ...texto(['motivoDelRechazo', 'Motivo del rechazo'], ['rechazadoPor', 'Registró el rechazo']),
 ];
 
 const SIN_ANULAR = { fecha: null, motivo: null, anuladoPor: null, autorizadoPor: null };
 
 const filaDeCobro = ({ anulacion, ...cobro }: ReporteDeCobrosDirectosDto['cobros'][number]) => {
   const { fecha: anulado, motivo, anuladoPor, autorizadoPor } = anulacion ?? SIN_ANULAR;
-  const vendio = cobro.vendedores.join(', ');
-  return { ...cobro, vendio, clase: nombreDeClases(cobro.clases), anulado, motivo, anuladoPor, autorizadoPor };
+  const { fecha: rechazado = null, motivo: motivoDelRechazo = null } = cobro.rechazo ?? {};
+  return {
+    ...cobro,
+    ...{ vendio: cobro.vendedores.join(', '), clase: nombreDeClases(cobro.clases) },
+    ...{ anulado, motivo, anuladoPor, autorizadoPor, rechazado, motivoDelRechazo },
+  };
 };
 
 const CLASES = { formal: 'Formal', control: 'De control' };
@@ -73,6 +79,7 @@ const NOMBRES_DEL_CUADRE: Record<keyof ReporteDeCobrosDirectosDto['cuadre'], str
   saldoAnterior: 'Saldo anterior',
   cobrado: 'Cobrado en efectivo y cheques',
   anuladoDeRecibosAnteriores: 'Anulado de recibos anteriores',
+  rechazadoDeRecibosAnteriores: 'Rechazado de recibos anteriores',
   devueltoEnEfectivo: 'Devuelto en efectivo',
   devolucionesAnterioresAnuladas: 'Devoluciones anteriores anuladas',
   depositado: 'Depositado',
@@ -109,7 +116,7 @@ function notasDeDirectos(reporte: ReporteDeCobrosDirectosDto) {
   return [`Del ${desde} al ${hasta}.`, ...avisos, ...lineas, contado, ...notasPorClase(reporte), ...revisar];
 }
 
-/** «Cobrado sin caja ni banco»: cobros, anulados de antes, devoluciones y contado sin caja; el cuadre en «Notas». */
+/** «Cobrado sin caja ni banco»: cobros, anulados y rechazados de antes, devoluciones y contado sin caja; el cuadre en «Notas». */
 export function hojaDeDirectos(reporte: ReporteDeCobrosDirectosDto): HojaDeReporte {
   return {
     columnas: COLUMNAS_DE_COBRO,
@@ -120,6 +127,11 @@ export function hojaDeDirectos(reporte: ReporteDeCobrosDirectosDto): HojaDeRepor
         nombre: 'Anulados de antes',
         columnas: COLUMNAS_DE_COBRO,
         filas: reporte.anuladosDePeriodosAnteriores.map(filaDeCobro),
+      },
+      {
+        nombre: 'Rechazados de antes',
+        columnas: COLUMNAS_DE_COBRO,
+        filas: reporte.rechazadosDePeriodosAnteriores.map(filaDeCobro),
       },
       { nombre: 'Devoluciones', columnas: COLUMNAS_DE_DEVOLUCION, filas: reporte.devoluciones.map(filaDeDevolucion) },
       {

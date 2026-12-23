@@ -185,6 +185,11 @@ function separar(filas: CobroDirectoDelRango[], desde: string) {
   };
 }
 
+const bajasDe = (anulados: CobroDirectoDelRango[], rechazados: CobroDirectoDelRango[]) => ({
+  anuladoCentavos: sumaDe(anulados.filter(bajaValores)),
+  rechazadoCentavos: sumaDe(rechazados.filter(seguiaPorDepositar)),
+});
+
 /** El reporte «Cobrado sin caja ni banco» a partir de lo leído. */
 export function armarReporteDeDirectos(
   rango: { desde: string; hasta: string },
@@ -194,12 +199,7 @@ export function armarReporteDeDirectos(
   const { delRango, anulados, rechazados } = separar(filas, rango.desde);
   const { delPeriodo, ...cobrado } = cobradoDe(delRango, datos, rango);
   const lineas = (lista: CobroDirectoDelRango[]) => lista.map((fila) => cobroDelReporte(fila, origenes));
-  const cuadre = cuadreDe({
-    ...datos,
-    cobradoCentavos: delPeriodo,
-    anuladoCentavos: sumaDe(anulados.filter(bajaValores)),
-    rechazadoCentavos: sumaDe(rechazados.filter(seguiaPorDepositar)),
-  });
+  const cuadre = cuadreDe({ ...datos, cobradoCentavos: delPeriodo, ...bajasDe(anulados, rechazados) });
   return {
     ...rango,
     cobros: lineas(delRango),

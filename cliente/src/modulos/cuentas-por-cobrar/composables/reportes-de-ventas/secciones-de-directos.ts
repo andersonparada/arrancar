@@ -26,7 +26,7 @@ const COLUMNAS_DE_COBRO = [
   texto('vendio', 'Vendió'),
   texto('clase', 'Clase'),
   dinero('monto', 'Monto'),
-  texto('anulacion', 'Anulación'),
+  texto('baja', 'Anulación o rechazo'),
 ];
 
 function anulacionDe({ anulacion }: CobroDirecto, enFecha: Fecha): string | null {
@@ -40,6 +40,12 @@ function anulacionDe({ anulacion }: CobroDirecto, enFecha: Fecha): string | null
   return `${enFecha(cuando)}: ${motivo}${quien.length ? ` (${quien.join(', ')})` : ''}`;
 }
 
+function rechazoDe({ rechazo, rechazadoPor }: CobroDirecto, enFecha: Fecha): string | null {
+  if (!rechazo) return null;
+  const quien = rechazadoPor ? ` (lo registró ${rechazadoPor})` : '';
+  return `Cheque rechazado el ${enFecha(rechazo.fecha)}: ${rechazo.motivo}${quien}`;
+}
+
 const cobros = (lista: CobroDirecto[], enFecha: Fecha) =>
   filasDe(lista, (c) => ({
     recibo: c.numeroImpreso,
@@ -50,7 +56,7 @@ const cobros = (lista: CobroDirecto[], enFecha: Fecha) =>
     vendio: c.vendedores.join(', '),
     clase: nombreDeClases(c.clases),
     monto: c.monto,
-    anulacion: anulacionDe(c, enFecha),
+    baja: anulacionDe(c, enFecha) ?? rechazoDe(c, enFecha),
   }));
 
 const COLUMNAS_DE_DEVOLUCION = [
@@ -133,6 +139,11 @@ export function seccionesDeDetalle(reporte: CobradoSinCajaNiBanco, enFecha: Fech
       'Anulados de períodos anteriores',
       COLUMNAS_DE_COBRO,
       cobros(reporte.anuladosDePeriodosAnteriores, enFecha),
+    ),
+    seccionDe(
+      'Rechazados de períodos anteriores',
+      COLUMNAS_DE_COBRO,
+      cobros(reporte.rechazadosDePeriodosAnteriores, enFecha),
     ),
     seccionDe('Devoluciones', COLUMNAS_DE_DEVOLUCION, devoluciones(reporte.devoluciones, enFecha)),
     seccionDe('Ventas de contado sin caja', COLUMNAS_DE_CONTADO, contado(reporte.contadoSinCaja.ventas)),
