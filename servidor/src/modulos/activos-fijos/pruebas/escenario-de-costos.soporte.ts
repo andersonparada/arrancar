@@ -69,7 +69,14 @@ export async function armarCostos() {
     lineas,
     publicadorEventos: publicador,
   };
-  const deBandeja = { ...dependencias, bandeja: { listar: async () => [] }, umbral: new UmbralFijo(), descartes };
+  const inicioContable = { fecha: null as string | null };
+  const deBandeja = {
+    ...dependencias,
+    bandeja: { listar: async () => [] },
+    umbral: new UmbralFijo(),
+    descartes,
+    inicioContable: { obtener: async () => inicioContable.fecha },
+  };
   return {
     dependencias,
     claseId,
@@ -77,6 +84,7 @@ export async function armarCostos() {
     activos,
     costos,
     descartes,
+    inicioContable,
     lineas,
     publicador,
     auditoria,

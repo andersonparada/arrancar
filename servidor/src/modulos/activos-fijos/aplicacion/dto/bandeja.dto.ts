@@ -42,7 +42,7 @@ export interface BandejaDto {
   lineas: LineaDeBandejaDto[];
 }
 
-/** El aviso que acompaña a un descarte (R-3): la marca del libro no se corrige. */
+/** Los avisos de descartar una línea (R-3: la marca del libro no se corrige) o de devolverla. */
 export interface DescarteDto {
   lineaId: string;
   avisos: string[];

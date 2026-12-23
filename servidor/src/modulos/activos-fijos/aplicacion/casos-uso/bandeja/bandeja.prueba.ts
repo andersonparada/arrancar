@@ -16,6 +16,7 @@ import {
 } from '../../../pruebas/escenario-de-costos.soporte.js';
 import { ListarBandeja } from './listar-bandeja.js';
 import { AVISO_DE_DESCARTE } from './descartar-linea.js';
+import { AVISO_DE_DEVOLUCION_FUERA_DE_LA_PUENTE } from '../../../dominio/descarte.js';
 import type { FilaDeBandeja } from '../../puertos/consultas-bandeja.js';
 import { UmbralFijo } from '../../../pruebas/dobles-de-costos.js';
 import { CargaInicialDePrueba } from '../../../pruebas/dobles-de-activos.js';
@@ -188,5 +189,36 @@ describe('listar la bandeja', () => {
       [false, '1.00', false],
       [false, '-1.00', false],
     ]);
+  });
+});
+
+describe('devolver una línea descartada antes del inicio contable', () => {
+  const descartarEl = async (dia: string) => {
+    const linea = lineaDePrueba({ fechaEmision: '2026-01-10' });
+    e.lineas.sembrar(linea);
+    e.descartes.hoy = dia;
+    await e.descartar.ejecutar(operador, { lineaId: linea.lineaId, motivo: 'Gasto' });
+    return linea.lineaId;
+  };
+
+  it('avisa que su costo no está en la puente y deja la auditoría', async () => {
+    e.inicioContable.fecha = '2026-06-01';
+    const lineaId = await descartarEl('2026-05-20');
+
+    const resultado = await e.devolver.ejecutar(operador, lineaId);
+
+    expect(resultado).toEqual({ lineaId, avisos: [AVISO_DE_DEVOLUCION_FUERA_DE_LA_PUENTE] });
+    expect(e.auditoria.entradas.map((entrada) => entrada.accion)).toEqual(['descartar', 'devolver']);
+  });
+
+  it.each([
+    ['sin inicio contable', null, '2026-05-20'],
+    ['con la línea descartada después del inicio', '2026-06-01', '2026-06-02'],
+    ['con un documento posterior al inicio', '2026-01-01', '2025-12-20'],
+  ])('no avisa %s', async (_, inicio, descartadaEl) => {
+    e.inicioContable.fecha = inicio;
+    const lineaId = await descartarEl(descartadaEl);
+
+    expect((await e.devolver.ejecutar(operador, lineaId)).avisos).toEqual([]);
   });
 });

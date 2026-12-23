@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   DescarteDeLinea,
@@ -6,15 +6,21 @@ import type {
   RepositorioDescartes,
 } from '../../aplicacion/puertos/repositorio-descartes.js';
 import { descartesDeLineas } from './descartes.tablas.js';
+import { diaDeGuatemala } from './sql-de-lineas.js';
 
 /** Las tablas tienen seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class RepositorioDescartesDrizzle implements RepositorioDescartes {
   async vigente(lineaId: string): Promise<DescarteDeLinea | null> {
     const [fila] = await transaccionEnCurso()
-      .select()
+      .select({
+        id: descartesDeLineas.id,
+        documentoId: descartesDeLineas.documentoDeCompraId,
+        motivo: descartesDeLineas.motivo,
+        descartadaEl: sql<string>`${diaDeGuatemala(descartesDeLineas.creadoEn)}::text`,
+      })
       .from(descartesDeLineas)
       .where(and(eq(descartesDeLineas.lineaDeDocumentoId, lineaId), eq(descartesDeLineas.vigente, true)));
-    return fila ? { id: fila.id, lineaId, documentoId: fila.documentoDeCompraId, motivo: fila.motivo } : null;
+    return fila ? { ...fila, lineaId } : null;
   }
 
   async agregar({ empresaId, lineaId, documentoId, motivo }: NuevoDescarte): Promise<void> {

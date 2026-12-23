@@ -82,7 +82,7 @@ describe('antes de armar: qué entra en la línea de la puente', () => {
       await enLaPrevia(async () => {
         lineas.devuelta = (await comprar(p)).lineaId;
         await descartar(p, lineas.devuelta, DICIEMBRE);
-        expect((await devolver(p, lineas.devuelta, DICIEMBRE)).estado).toBeLessThan(300);
+        expect((await devolver(p, lineas.devuelta, DICIEMBRE)).estado).toBe(200);
         await comoPropietario(
           'update activos_fijos.descartes_de_lineas set devuelto_en = $2 where linea_de_documento_id = $1',
           [lineas.devuelta, DICIEMBRE],
