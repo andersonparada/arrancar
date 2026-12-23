@@ -5,6 +5,7 @@ import { ReglaDeDocumentoRegistrado } from './libro-de-compras-registrado.js';
 
 const contexto: ContextoDeReglas = {
   fechaDeInicio: '2026-01-01',
+  inicioDeLaEmpresa: null,
   aperturaArmadaEn: null,
   ejerciciosCerrados: new Set([2025]),
   comisionesConFactura: 'por_libro_de_compras',
@@ -174,5 +175,50 @@ describe('el ejercicio de la factura, con la contabilidad iniciada en julio (INV
     const plan = new ReglaDeDocumentoRegistrado().planear(sobre, enJulio);
 
     expect(resumen(plan)).toContainEqual([cuenta, 0, 1_000_00]);
+  });
+});
+
+describe('la fecha del cambio de marca (CT-FI)', () => {
+  const planDe = (inicioDeLaEmpresa: string | null, extra: object = {}) =>
+    new ReglaDeMarcaDeInventarioCambiada().planear(
+      evento('libro-de-compras.marca_de_inventario_cambiada', 1, {
+        documentoId: 'd',
+        lineaId: 'l',
+        conceptoId: 'c',
+        esNotaDeCredito: false,
+        haciaElPuente: false,
+        costoCentavos: 1_000_00,
+        ivaNoAcreditableCentavos: 0,
+        fecha: '2027-01-20',
+        ...extra,
+      }),
+      { ...contexto, inicioDeLaEmpresa, fechaDeInicio: '2027-03-01', ejerciciosCerrados: new Set<number>() },
+    );
+  const fechaDe = (plan: PlanDeHecho) =>
+    plan.tipo === 'partida' ? plan.partida.fechaDelHecho : plan.tipo === 'sin_partida' ? plan.fechaDelHecho : null;
+
+  it.each([
+    ['antes del inicio de la empresa, en él y nunca en el contable', '2027-02-01', '2027-02-01'],
+    ['el mismo día', '2027-01-20', '2027-01-20'],
+    ['después, en su día', '2027-01-01', '2027-01-20'],
+    ['sin inicio, en su día', null, '2027-01-20'],
+  ])('%s', (_, inicio, esperada) => {
+    for (const esNotaDeCredito of [false, true])
+      for (const haciaElPuente of [false, true])
+        expect(fechaDe(planDe(inicio, { esNotaDeCredito, haciaElPuente }))).toBe(esperada);
+  });
+
+  it('sin costo, el hecho sin partida lleva la misma fecha', () => {
+    expect(fechaDe(planDe('2027-02-01', { costoCentavos: 0 }))).toBe('2027-02-01');
+  });
+
+  it.each([
+    ['del libro', 'factura-1', 'gasto_por_concepto'],
+    ['del sistema anterior', null, 'otros_ingresos'],
+    ['de un evento sin el dato', undefined, 'otros_ingresos'],
+  ])('al sacar del puente la nota de una factura %s usa %s', (_, documentoAfectadoId, cuenta) => {
+    const datos = { esNotaDeCredito: true, emisionDeLaFacturaAfectada: '2026-12-20', documentoAfectadoId };
+
+    expect(resumen(planDe('2027-02-01', datos)).map(([rol]) => rol)).toContain(cuenta);
   });
 });

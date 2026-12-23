@@ -5,6 +5,7 @@ import { periodoDeFecha } from '../../../dominio/periodo.js';
 import { RECURSO_DE_PARTIDAS } from '../partidas/dependencias-de-partidas.js';
 import type { RegistradaTarde } from '../../puertos/puertos-de-apertura.js';
 import type { DependenciasDeApertura } from './dependencias-de-apertura.js';
+import { exigirMesesAbiertosDesde } from './exigir-meses-abiertos.js';
 import { exigirModulosActivos } from './modulos-apagados.js';
 import { ClasificacionesDeCompras, esClasificacion } from './rearmar-clasificaciones.js';
 
@@ -25,6 +26,7 @@ export class CancelarAperturas {
 
   /**
    * @returns cuántas partidas se anularon.
+   * @throws MesesCerradosDesdeLaApertura si algún mes desde el del inicio está cerrado o es definitivo.
    * @throws PeriodoContableCerrado o PeriodoDefinitivo si el mes de alguna apertura ya no admite cambios.
    * @throws AperturaDeModuloApagado si un módulo cuyo saldo se anularía está apagado.
    */
@@ -32,6 +34,7 @@ export class CancelarAperturas {
     const { unidadDeTrabajo, hechos, apertura, inicios } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await hechos.bloquearContabilizacion();
+      await exigirMesesAbiertosDesde(this.dependencias.periodosDelCierre, datos.inicio.fecha);
       // Se lee y se revisa todo antes de anular la primera.
       const vigentes = await apertura.aperturasDeModulos();
       const tardias = await apertura.registradasTarde(datos.inicio.fecha);

@@ -8,6 +8,7 @@ import {
   type PlanDeHecho,
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
+import { fechaDeEfectoDeLaCompra } from './fecha-de-efecto-de-la-compra.js';
 import { glosaDe, numeroDeDocumento } from './glosas.js';
 import { esDeEjercicioCerrado, lineasDeCostoDeLaCompra, lineasDeCostoDeLaNota } from './libro-de-compras-lineas.js';
 
@@ -40,9 +41,16 @@ function lineasDeRetenciones(datos: DatosDeDocumentoRegistrado): LineaPlanificad
   }));
 }
 
+/** La factura que corrige una nota; su `fechaDeEfecto` en el evento trae la emisión real. */
+const facturaDe = ({ documentoAfectado }: DatosDeDocumentoRegistrado) =>
+  documentoAfectado && {
+    documentoId: documentoAfectado.documentoId,
+    fechaEmision: documentoAfectado.fechaDeEfecto,
+  };
+
 /**
  * Una factura, recibo, nota de débito o nota de crédito del proveedor registrada en el libro (§7): provisiona el gasto,
- * el IVA y las retenciones el día de su fecha de efecto. Va a Proveedores si el destino es Cuentas por pagar y a
+ * el IVA y las retenciones el día de su emisión o, si es anterior, el del inicio vigente de la empresa. Va a Proveedores si el destino es Cuentas por pagar y a
  * `documentos_por_asignar` si es Caja chica o Cuentas por liquidar.
  */
 export class ReglaDeDocumentoRegistrado implements ReglaDeHecho {
@@ -54,14 +62,14 @@ export class ReglaDeDocumentoRegistrado implements ReglaDeHecho {
     const datos = datosDelEvento<DatosDeDocumentoRegistrado>(evento);
     const costo =
       datos.tipo === 'nota_de_credito'
-        ? lineasDeCostoDeLaNota(datos.lineas, esDeEjercicioCerrado(datos.documentoAfectado?.fechaDeEfecto, contexto))
+        ? lineasDeCostoDeLaNota(datos.lineas, esDeEjercicioCerrado(facturaDe(datos), contexto))
         : lineasDeCostoDeLaCompra(datos.lineas);
     const retenciones = lineasDeRetenciones(datos);
     const retenido = datos.retenciones.reduce((suma, retencion) => suma + retencion.montoCentavos, 0);
     return {
       tipo: 'partida',
       partida: {
-        fechaDelHecho: datos.fechaDeEfecto,
+        fechaDelHecho: fechaDeEfectoDeLaCompra(datos.fechaEmision, contexto.inicioDeLaEmpresa),
         glosa: glosaDe(`${NOMBRES_DE_TIPO[datos.tipo] ?? 'Factura'} ${numeroDeDocumento(datos.serie, datos.numero)}`),
         origen: { modulo: RECURSO_DE_DOCUMENTOS_DE_COMPRA, documentoId: datos.documentoId },
         lineas: [...costo, ...retenciones, contrapartida(datos, datos.totalCentavos - retenido)],

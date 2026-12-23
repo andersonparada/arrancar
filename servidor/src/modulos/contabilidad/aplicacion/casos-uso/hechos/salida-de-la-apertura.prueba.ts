@@ -6,6 +6,7 @@ import { partidaPorLaApertura } from './salida-de-la-apertura.js';
 
 const contexto = {
   fechaDeInicio: '2026-06-01',
+  inicioDeLaEmpresa: null,
   aperturaArmadaEn: new Date('2026-07-15T18:00:00Z'),
 } as ContextoDeReglas;
 

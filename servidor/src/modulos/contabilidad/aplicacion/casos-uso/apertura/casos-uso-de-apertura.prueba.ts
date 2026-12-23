@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { datosDeFactura, eventoRegistrado } from '../../../pruebas/escenario-de-hechos.soporte.js';
 import { AperturaSinEnlace } from '../../../dominio/errores.js';
+import { MesesCerradosDesdeLaApertura } from '../../../dominio/errores-de-inicio.js';
 import { PeriodoContableCerrado } from '../../../dominio/errores-de-partida.js';
 import {
   armarEscenarioDeApertura,
@@ -130,7 +131,7 @@ describe('cancelar las aperturas de los módulos', () => {
     await e.armar.ejecutar(operador, inicio);
     e.periodos.poner(2026, 1, 'cerrado');
 
-    await expect(e.cancelar.ejecutar(operador, { inicio, motivo: 'x' })).rejects.toThrow(PeriodoContableCerrado);
+    await expect(e.cancelar.ejecutar(operador, { inicio, motivo: 'x' })).rejects.toThrow(MesesCerradosDesdeLaApertura);
   });
 
   it('se pueden volver a armar después de cancelarlas', async () => {
@@ -225,5 +226,47 @@ describe('cancelar las aperturas de los módulos', () => {
 
     expect(e.partidasAutomaticas()[0]!.instantanea().estado).toBe('contabilizada');
     expect(e.hechos.de(evento.id)?.estado).toBe('contabilizado');
+  });
+});
+
+describe('quitar la apertura con meses cerrados después del suyo (CT-FI-c)', () => {
+  async function armada() {
+    const inicio = await e.inicio();
+    await e.armar.ejecutar(operador, inicio);
+    return inicio;
+  }
+  const cancelar = async () => e.cancelar.ejecutar(operador, { inicio: await e.inicio(), motivo: 'x' });
+  const vigentes = () => e.aperturasDeModulos().map((p) => p.instantanea().estado);
+
+  it('con el mes de la apertura abierto y uno posterior cerrado, rechaza y no anula ninguna', async () => {
+    await armada();
+    e.periodos.poner(2026, 2, 'cerrado');
+
+    await expect(cancelar()).rejects.toThrow('febrero de 2026 está cerrado');
+    expect(vigentes()).toEqual(['contabilizada', 'contabilizada']);
+  });
+
+  it('con varios cerrados nombra el último y dice cuántos son', async () => {
+    await armada();
+    e.periodos.poner(2026, 2, 'cerrado');
+    e.periodos.poner(2026, 13, 'cerrado');
+
+    await expect(cancelar()).rejects.toThrow(/hay 2 meses cerrados.*empezando por el cierre del ejercicio de 2026/);
+  });
+
+  it('con un definitivo entre los cerrados, ese es el que se nombra', async () => {
+    await armada();
+    e.periodos.poner(2026, 2, 'definitivo');
+    e.periodos.poner(2026, 3, 'cerrado');
+
+    await expect(cancelar()).rejects.toThrow('febrero de 2026 ya es definitivo');
+  });
+
+  it('un mes cerrado anterior al del inicio no estorba, ni los abiertos', async () => {
+    await armada();
+    e.periodos.poner(2025, 12, 'cerrado');
+    e.periodos.poner(2026, 2, 'abierto');
+
+    await expect(cancelar()).resolves.toBe(2);
   });
 });

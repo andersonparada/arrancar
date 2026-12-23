@@ -28,10 +28,15 @@ export interface DatosDeCambioDeMarca {
   costoCentavos: number;
   /** La parte de `costoCentavos` que es IVA no acreditable (puede tener su propia cuenta). */
   ivaNoAcreditableCentavos: number;
-  /** El día del cambio. */
+  /** El día del cambio; Contabilidad lo sube a la fecha de inicio de la empresa si es anterior. */
   fecha: string;
   /** En una nota de crédito, la emisión de la factura que corrige: dice si su ejercicio ya cerró. */
   emisionDeLaFacturaAfectada?: string | null;
+  /**
+   * En una nota, la factura del libro que corrige; nulo si es del sistema anterior; ausente en los eventos de antes de
+   * CT-FI.
+   */
+  documentoAfectadoId?: string | null;
   /** La del descarte; al devolver, la del descarte que se deshace. Sin ella, la regla de siempre. */
   causaDelDescarte?: CausaDeDescarteDeCompra | null;
   /** Solo cuenta al descartar: falso si el costo de la línea había ido al gasto y no al puente. Sin dato, verdadero. */

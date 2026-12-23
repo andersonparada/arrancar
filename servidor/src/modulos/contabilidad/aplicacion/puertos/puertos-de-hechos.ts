@@ -50,10 +50,15 @@ export interface RepositorioDeHechos {
   anotar(hecho: HechoPorAnotar): Promise<void>;
   /** Cambia el estado de un hecho ya anotado en esta misma pasada (no suma intentos). */
   resolver(hecho: HechoPorAnotar): Promise<void>;
-  /** Devuelve los hechos de esos eventos a `pendiente` (sin error) para que el reproceso los vuelva a contabilizar. */
   /** Deja en el hecho lo que el contador debe revisar. */
   ponerAviso(eventoId: string, aviso: AvisoDelHecho): Promise<void>;
+  /** Devuelve los hechos de esos eventos a `pendiente` (sin error) para que el reproceso los vuelva a contabilizar. */
   volverAPendiente(eventoIds: readonly string[]): Promise<void>;
+  /**
+   * Devuelve a `pendiente` los que quedaron `anterior_al_inicio` o `sin_partida`, salvo los resueltos a mano: se llama al
+   * cambiar la fecha o el caso del inicio, que cambia lo que se contabiliza.
+   */
+  reabrirLosSinPartida(): Promise<void>;
 }
 
 export interface ConsultasDeHechos {

@@ -19,8 +19,10 @@ export class ReprocesarClasificaciones {
   }
 
   async ejecutar(operador: Operador): Promise<void> {
-    const contexto = await cargarContextoDeReglas(this.dependencias, operador);
-    if (!contexto) return;
+    const carga = await this.dependencias.cargaInicial.obtener(operador);
+    const cargado = await cargarContextoDeReglas(this.dependencias, operador, carga);
+    if (!cargado) return;
+    const { contexto } = cargado;
     let despuesDe = 0;
     for (;;) {
       const pagina = { limite: PAGINA, despuesDe };

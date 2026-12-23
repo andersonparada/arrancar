@@ -7,7 +7,7 @@ export const MOTIVO_DE_LA_REAPERTURA = 'Se reabrió la carga inicial de la empre
 /**
  * Atiende `empresas.carga_por_reabrir` (dentro de la transacción de la reapertura): cancela las aperturas armadas, que
  * salían de saldos iniciales que ahora pueden cambiar. Si el período de alguna ya está cerrado, el error deshace la
- * reapertura (veto). Sin aperturas armadas no hace nada.
+ * reapertura (veto); igual si hay un mes cerrado desde el del inicio. Sin aperturas armadas no hace nada.
  */
 export class CancelarAperturasAlReabrirLaCarga {
   constructor(
@@ -15,7 +15,10 @@ export class CancelarAperturasAlReabrirLaCarga {
     private readonly cancelar: Pick<CancelarAperturas, 'ejecutar'>,
   ) {}
 
-  /** @throws PeriodoContableCerrado o PeriodoDefinitivo si el mes de una apertura ya no admite cambios. */
+  /**
+   * @throws MesesCerradosDesdeLaApertura si algún mes desde el del inicio está cerrado o es definitivo.
+   * @throws PeriodoContableCerrado o PeriodoDefinitivo si el mes de una apertura ya no admite cambios.
+   */
   ejecutar(operador: Operador): Promise<void> {
     const { unidadDeTrabajo, inicios } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {

@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aperturaDeModulo, diaAnterior, type AperturaDeModulo } from '../../../dominio/apertura.js';
 import type { DependenciasDeHechos } from '../hechos/dependencias-de-hechos.js';
+import type { PeriodosDelCierre } from '../../puertos/puertos-de-cierre.js';
 import type { ConsultasDeApertura, ModulosApagados, SaldosDeLosModulos } from '../../puertos/puertos-de-apertura.js';
 
 /** Lo que usan los casos de uso de la apertura: lo de las partidas y los hechos, más los saldos y las lecturas propias. */
@@ -20,6 +21,7 @@ export interface DependenciasDeApertura extends Pick<
 > {
   saldos: SaldosDeLosModulos;
   apertura: ConsultasDeApertura;
+  periodosDelCierre: Pick<PeriodosDelCierre, 'listar'>;
   modulosApagados: ModulosApagados;
   /** Vuelve a contabilizar las salidas de la puente que un rearme dejó pendientes (`ReprocesarClasificaciones`). */
   clasificaciones: { ejecutar(operador: Operador): Promise<void> };

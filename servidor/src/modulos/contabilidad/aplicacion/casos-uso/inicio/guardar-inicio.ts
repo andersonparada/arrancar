@@ -8,7 +8,7 @@ import type { EstadoDeLaCarga } from '../../puertos/carga-inicial.js';
 import { exigirFechaSegunLaCarga, inicioADto, type DependenciasDeInicio } from './dependencias-de-inicio.js';
 
 /** La fecha y el caso solo se validan contra la carga al crear o cuando cambian: los firmantes se cambian siempre. */
-function cambiaLaFecha(inicio: InicioContable, solicitud: SolicitudDeInicio): boolean {
+function cambiaElInicio(inicio: InicioContable, solicitud: SolicitudDeInicio): boolean {
   const { fecha, caso } = inicio.instantanea();
   return fecha !== solicitud.fecha || caso !== solicitud.caso;
 }
@@ -27,19 +27,20 @@ export class GuardarInicio {
   /**
    * Inicia la contabilidad de la empresa o cambia sus datos (fecha, firmantes, plantilla). Con la carga inicial ya
    * cerrada arma las aperturas de los módulos (caso b, o caso a que se inicia tras cerrar); si el inicio cambia de
-   * fecha o de caso, cancela las aperturas armadas y las arma de nuevo. Cambiar la fecha deja constancia en la auditoría.
+   * fecha o de caso, cancela las aperturas armadas, vuelve a `pendiente` los hechos que habían quedado fuera y arma de
+   * nuevo. Cambiar la fecha o el caso deja constancia en la auditoría.
    * @throws InicioInvalido, MascaraInvalida o CargaInicialAbierta si no cumple las reglas.
    * @throws MascaraConCuentas si cambia la máscara y la empresa ya tiene cuentas.
-   * @throws InicioConPartidas si cambia la fecha y ya hay partidas contabilizadas (sin contar las aperturas de módulos).
+   * @throws InicioConPartidas si cambia la fecha o el caso y ya hay partidas contabilizadas (sin contar las aperturas de módulos).
    * @throws PeriodoContableCerrado y los errores de `ArmarAperturas` y `CancelarAperturas`, salvo la falta de enlaces.
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeInicio): Promise<InicioDto> {
     const { unidadDeTrabajo, repositorio } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const actual = await repositorio.obtener('exclusivo');
-      if (actual && actual.instantanea().fecha !== solicitud.fecha) await this.exigirSinPartidas();
-      const validar = !actual || cambiaLaFecha(actual, solicitud);
-      const carga = validar ? await exigirFechaSegunLaCarga(this.dependencias.cargaInicial, operador, solicitud) : null;
+      const cambia = !actual || cambiaElInicio(actual, solicitud);
+      if (actual && cambia) await this.exigirSinPartidas();
+      const carga = cambia ? await exigirFechaSegunLaCarga(this.dependencias.cargaInicial, operador, solicitud) : null;
       if (!actual) return this.iniciar(operador, { solicitud, carga });
       return this.cambiar(operador, actual, { solicitud, carga });
     });
@@ -71,7 +72,7 @@ export class GuardarInicio {
   }
 
   private async cambiar(operador: Operador, inicio: InicioContable, guardado: Guardado): Promise<InicioDto> {
-    const { repositorio, cuentas, auditoria, aperturas } = this.dependencias;
+    const { repositorio, cuentas, aperturas } = this.dependencias;
     const { solicitud, carga } = guardado;
     const anterior = inicioADto(inicio);
     if (MascaraDeCuentas.desde(solicitud.mascara).texto !== anterior.mascara && (await cuentas.hayCuentas()))
@@ -80,14 +81,26 @@ export class GuardarInicio {
       await aperturas.cancelar.ejecutar(operador, { inicio, motivo: MOTIVO_DEL_CAMBIO });
     inicio.cambiarDatos(solicitud);
     await repositorio.guardar(inicio);
-    if (carga?.cerrada) await this.armarSiSePuede(operador, inicio);
-    if (anterior.fecha !== solicitud.fecha)
-      await auditoria.registrar({
-        recurso: 'contabilidad.inicio',
-        registroId: inicio.instantanea().empresaId.valor,
-        accion: 'corregir',
-        anterior,
-      });
+    if (carga) await this.rehacerDesdeElCambio(operador, { inicio, anterior, carga });
     return inicioADto(inicio);
+  }
+
+  /** Cambió qué se contabiliza: lo que había quedado fuera se vuelve a evaluar, se arma de nuevo y queda el rastro. */
+  private async rehacerDesdeElCambio(
+    operador: Operador,
+    { inicio, anterior, carga }: { inicio: InicioContable; anterior: InicioDto; carga: EstadoDeLaCarga },
+  ): Promise<void> {
+    await this.dependencias.hechos.reabrirLosSinPartida();
+    if (carga.cerrada) await this.armarSiSePuede(operador, inicio);
+    await this.auditarElCambio(inicio, anterior);
+  }
+
+  private auditarElCambio(inicio: InicioContable, anterior: InicioDto): Promise<void> {
+    return this.dependencias.auditoria.registrar({
+      recurso: 'contabilidad.inicio',
+      registroId: inicio.instantanea().empresaId.valor,
+      accion: 'corregir',
+      anterior,
+    });
   }
 }

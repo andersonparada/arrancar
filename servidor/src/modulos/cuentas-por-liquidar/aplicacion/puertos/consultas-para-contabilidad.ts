@@ -17,4 +17,9 @@ export interface AnticiposPorLiquidarAlCorte {
 export interface ConsultasParaContabilidad {
   anticiposPorLiquidar(corte: string): Promise<AnticiposPorLiquidarAlCorte>;
   documentosSinAsignar(corte: string): Promise<DocumentosSinAsignarAlCorte>;
+  /**
+   * Los ya asignados a un anticipo con fecha hasta el corte y vigentes al corte, con el signo contrario (las facturas son
+   * deudoras) y sin atrasados: es lo que la apertura lleva con un corte anterior al inicio de la empresa.
+   */
+  documentosYaAsignados(corte: string): Promise<DocumentosSinAsignarAlCorte>;
 }

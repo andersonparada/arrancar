@@ -22,14 +22,24 @@ beforeAll(async () => {
   carga.esperar(await e.propietario.post(`${RUTA_DE_PARTIDAS}/${creada.id}/contabilizar`, {}));
 });
 
-describe('la carga cambió de fecha y ya hay partidas contabilizadas', () => {
-  it('el inicio no se cambia; con la fecha de antes la carga se cierra y la apertura se arma', async () => {
+describe('cambiar la fecha de la carga con partidas contabilizadas', () => {
+  it('se rechaza antes que lo de Bancos, que también lo rechazaría (CT-FI-b)', async () => {
     carga.esperar(await carga.reabrir(e));
+
+    const rechazo = carga.esperar(await carga.fecharLaCarga(e, '2026-02-01'), 422);
+
+    expect(rechazo.error.codigo).toBe('fecha_de_inicio_con_contabilidad_empezada');
+    expect(rechazo.error.mensaje).toContain('Deje la fecha en el 01/01/2026.');
+  });
+
+  it('si cambió con Contabilidad apagada, el inicio no se cambia; con la fecha de antes se cierra y se arma', async () => {
     carga.esperar(
       await e.propietario.delete(`/api/bancos/saldos-iniciales/${e.pagos.cuentaBancariaId}`, { motivo: 'Fecha' }),
       204,
     );
+    await carga.apagar(entorno, e, 'contabilidad');
     carga.esperar(await carga.fecharLaCarga(e, '2026-02-01'));
+    await carga.encender(entorno, e, 'contabilidad');
 
     const cierre = carga.esperar(await carga.cerrar(e), 400);
     expect(cierre.error.mensaje).toContain('devuelva a la carga inicial la fecha que tenía.');

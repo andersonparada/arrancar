@@ -39,6 +39,7 @@ async function exigirQueReabra(mes: string): Promise<void> {
 const armarApertura = (armada: boolean, fecha = '2026-12-01') =>
   comoPropietario(
     `update contabilidad.inicios set fecha = $2, iniciada_en = $3::timestamptz,
+            caso = case when $2::date > date '2026-09-01' then 'posterior' else 'desde_la_carga' end,
             iniciada_por = case when $3::timestamptz is not null then (select id from core.usuarios where usuario = $4) end
       where empresa_id = $1`,
     [e.cuenta.empresaId, fecha, armada ? new Date() : null, e.cuenta.usuario],

@@ -9,6 +9,7 @@ import {
   type PlanDeHecho,
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
+import { fechaDeEfectoDeLaCompra } from './fecha-de-efecto-de-la-compra.js';
 import { RECUPERACION_DE_COSTOS } from './recuperacion-de-costos.js';
 import { glosaDe } from './glosas.js';
 import { esDeEjercicioCerrado } from './libro-de-compras-lineas.js';
@@ -45,7 +46,9 @@ const lineaDelPuente = (lado: Lado, monto: number): LineaPlanificada => ({
 
 /** La cuenta que tocó al registrarse: en una nota sobre una factura de un ejercicio cerrado, otros ingresos. */
 function cuentaDelGasto(datos: DatosDeCambioDeMarca, contexto: ContextoDeReglas): CuentaDelGasto {
-  const cerrado = datos.esNotaDeCredito && esDeEjercicioCerrado(datos.emisionDeLaFacturaAfectada, contexto);
+  const { emisionDeLaFacturaAfectada: fechaEmision, documentoAfectadoId: documentoId } = datos;
+  const factura = fechaEmision ? { documentoId, fechaEmision } : null;
+  const cerrado = datos.esNotaDeCredito && esDeEjercicioCerrado(factura, contexto);
   return cerrado ? RECUPERACION_DE_COSTOS : { rol: 'gasto_por_concepto', llave: datos.conceptoId };
 }
 
@@ -174,12 +177,13 @@ export class ReglaDeMarcaDeInventarioCambiada implements ReglaDeHecho {
   planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
     if (evento.version > 1) throw new VersionNoSoportada(evento.nombre, evento.version);
     const datos = datosDelEvento<DatosDeCambioDeMarca>(evento);
-    if (datos.costoCentavos <= 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
+    const fechaDelHecho = fechaDeEfectoDeLaCompra(datos.fecha, contexto.inicioDeLaEmpresa);
+    if (datos.costoCentavos <= 0) return { tipo: 'sin_partida', fechaDelHecho };
     const gasto = cuentaDelGasto(datos, contexto);
     return {
       tipo: 'partida',
       partida: {
-        fechaDelHecho: datos.fecha,
+        fechaDelHecho,
         glosa: glosaDelCambio(datos),
         origen: { modulo: RECURSO_DE_DOCUMENTOS_DE_COMPRA, documentoId: datos.documentoId },
         accesoria: true,

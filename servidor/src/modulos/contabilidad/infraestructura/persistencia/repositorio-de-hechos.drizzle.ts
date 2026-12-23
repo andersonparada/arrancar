@@ -1,8 +1,9 @@
-import { and, count, desc, eq, gte, inArray, lte, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, lte, notLike, sql, type SQL } from 'drizzle-orm';
 import {
   contextoEnCurso,
   transaccionEnCurso,
 } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { RESUELTO_A_MANO } from '../../dominio/hechos/estado-de-hecho.js';
 import type { AvisoDelHecho } from '../../dominio/hechos/plan-de-hecho.js';
 import type { FiltroDeHechos, PaginaDeHechosDto } from '../../aplicacion/dto/hecho.dto.js';
 import type {
@@ -76,6 +77,18 @@ export class RepositorioDeHechosDrizzle implements RepositorioDeHechos {
       .update(hechos)
       .set({ estado: 'pendiente', errorCodigo: null, errorDetalle: null })
       .where(inArray(hechos.eventoId, [...eventoIds]));
+  }
+
+  async reabrirLosSinPartida(): Promise<void> {
+    await transaccionEnCurso()
+      .update(hechos)
+      .set({ estado: 'pendiente', errorCodigo: null, errorDetalle: null, avisoCodigo: null })
+      .where(
+        and(
+          inArray(hechos.estado, ['anterior_al_inicio', 'sin_partida']),
+          notLike(sql`coalesce(${hechos.errorDetalle}, '')`, `${RESUELTO_A_MANO}%`),
+        ),
+      );
   }
 
   private valoresDe(hecho: HechoPorAnotar) {

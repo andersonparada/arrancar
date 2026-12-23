@@ -1,5 +1,6 @@
 import { expect } from 'vitest';
 import type { ClienteApi } from './cliente-api.js';
+import { comoPropietario } from './consultas-de-propietario.js';
 import { HOY, consultar } from './escenario-de-documentos.js';
 import { deMes } from './escenario-de-cierre-mensual.js';
 import type { CuentaDePrueba } from './escenarios.js';
@@ -67,6 +68,19 @@ export async function fijarElInicioDeLaEmpresa(cuenta: CuentaDePrueba, fecha: st
     fechaDeInicio: fecha,
   });
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+}
+
+/**
+ * Deja la apertura como ya armada, sin contabilizar nada: lo que se registra después lleva su partida con la fecha de
+ * inicio («registrada tarde»). Con `false`, la vuelve a dejar sin armar.
+ */
+export async function darPorArmadaLaApertura(cuenta: CuentaDePrueba, armada = true): Promise<void> {
+  await comoPropietario(
+    `update contabilidad.inicios set iniciada_en = $2::timestamptz,
+            iniciada_por = case when $2::timestamptz is not null then (select id from core.usuarios where usuario = $3) end
+      where empresa_id = $1`,
+    [cuenta.empresaId, armada ? new Date() : null, cuenta.usuario],
+  );
 }
 
 /** Enlaza el rol «Otros ingresos» a una cuenta de ingreso nueva (con su cuenta de mayor 9): lo que pide recibir subproductos como otros ingresos. */

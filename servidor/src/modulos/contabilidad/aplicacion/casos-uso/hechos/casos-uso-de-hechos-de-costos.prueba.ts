@@ -129,6 +129,7 @@ describe('las accesorias de un origen', () => {
     });
     const contexto = {
       fechaDeInicio: '2026-01-01',
+      inicioDeLaEmpresa: null,
       aperturaArmadaEn: null,
       ejerciciosCerrados: new Set<number>(),
       comisionesConFactura: 'por_libro_de_compras' as const,

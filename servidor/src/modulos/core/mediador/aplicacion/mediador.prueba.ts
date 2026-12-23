@@ -90,6 +90,29 @@ describe('Mediador', () => {
       expect(recibidos).toEqual(['uno:hola', 'dos:hola']);
     });
 
+    it('los de `escucharPrimero` van delante aunque se registren al final, en su orden', async () => {
+      const mediador = mediadorCon(['uno', 'dos', 'tres']);
+      const anota = (quien: string) => async () => void recibidos.push(quien);
+      mediador.escuchar('uno', 'prueba.avisar', anota('uno'));
+      mediador.escucharPrimero('dos', 'prueba.avisar', anota('dos'));
+      mediador.escucharPrimero('tres', 'prueba.avisar', anota('tres'));
+
+      await mediador.avisar(operador, 'prueba.avisar', { mensaje: 'hola' });
+
+      expect(recibidos).toEqual(['dos', 'tres', 'uno']);
+    });
+
+    it('`escucharPrimero` no llama a un módulo inactivo y se retira como los demás', async () => {
+      const mediador = mediadorCon(['uno']);
+      mediador.escucharPrimero('apagado', 'prueba.avisar', async () => void recibidos.push('apagado'));
+      mediador.escucharPrimero('uno', 'prueba.avisar', async () => void recibidos.push('uno'));
+      await mediador.avisar(operador, 'prueba.avisar', { mensaje: 'hola' });
+      mediador.retirarManejadoresDe('uno');
+      await mediador.avisar(operador, 'prueba.avisar', { mensaje: 'hola' });
+
+      expect(recibidos).toEqual(['uno']);
+    });
+
     it('no llama a los manejadores de módulos inactivos', async () => {
       const mediador = mediadorCon(['uno']);
       mediador.escuchar('uno', 'prueba.avisar', async () => void recibidos.push('uno'));

@@ -55,7 +55,7 @@ describe('factura y nota emitidas antes del inicio', () => {
     expect(await h.hechosConError()).toEqual([]);
   });
 
-  it('«Es un gasto»: vuelve al gasto y a otros ingresos, y devolver las dos lo deshace', async () => {
+  it('«Es un gasto»: factura y nota vuelven al gasto, y devolver las dos lo deshace', async () => {
     const compra = await comprar();
 
     const descartadas = await cambioDe(h, async () => {
@@ -67,8 +67,9 @@ describe('factura y nota emitidas antes del inicio', () => {
       await devolver(h, compra.lineaId);
     });
 
-    expect(descartadas).toEqual([-80_000, 0, 100_000, -20_000]);
-    expect(devueltas).toEqual([80_000, 0, -100_000, 20_000]);
+    // La factura es del año anterior pero su gasto se cargó el día del inicio: la nota rebaja el gasto (CT-FI, A6).
+    expect(descartadas).toEqual([-80_000, 0, 80_000, 0]);
+    expect(devueltas).toEqual([80_000, 0, -80_000, 0]);
   });
 
   it('devolver solo la factura avisa de la nota que sigue descartada; al cambiar de causa cuenta la última', async () => {

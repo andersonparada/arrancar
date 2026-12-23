@@ -5,6 +5,7 @@ import { ReglaDeMovimientoCorregido, ReglaDeMovimientoRegistrado } from './banco
 
 const contexto = (comisionesConFactura: ContextoDeReglas['comisionesConFactura']): ContextoDeReglas => ({
   fechaDeInicio: '2026-01-01',
+  inicioDeLaEmpresa: null,
   aperturaArmadaEn: null,
   ejerciciosCerrados: new Set(),
   comisionesConFactura,

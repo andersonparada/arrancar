@@ -17,6 +17,7 @@ import { SaldosDeLosModulosEnMediador } from '../infraestructura/saldos-de-los-m
 import { ConsultasDeAperturaDrizzle } from '../infraestructura/persistencia/consultas-de-apertura.drizzle.js';
 import { ConsultasPartidasDrizzle } from '../infraestructura/persistencia/consultas-partidas.drizzle.js';
 import { CuentasParaPartidasDrizzle } from '../infraestructura/persistencia/cuentas-para-partidas.drizzle.js';
+import { PeriodosDelCierreDrizzle } from '../infraestructura/persistencia/periodos-del-cierre.drizzle.js';
 import { RepositorioDeHechosDrizzle } from '../infraestructura/persistencia/repositorio-de-hechos.drizzle.js';
 import { RepositorioIniciosDrizzle } from '../infraestructura/persistencia/repositorio-inicios.drizzle.js';
 import { RepositorioPartidasDrizzle } from '../infraestructura/persistencia/repositorio-partidas.drizzle.js';
@@ -35,6 +36,7 @@ export function dependenciasDeApertura(): DependenciasDeApertura {
     partidas,
     consultas: new ConsultasPartidasDrizzle(),
     periodos: new RepositorioPeriodosDrizzle(),
+    periodosDelCierre: new PeriodosDelCierreDrizzle(),
     cuentas: new CuentasParaPartidasDrizzle(),
     inicios: new RepositorioIniciosDrizzle(),
     hechos: new RepositorioDeHechosDrizzle(),

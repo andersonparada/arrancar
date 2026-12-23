@@ -8096,3 +8096,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   unidad de Inventarios; se eligen en el contrato, se proponen al anotar la renta y se confirman al cerrar si son otros. El cierre
   registra el mismo precio que propone, el aviso de unidad sale una sola vez y quitar un producto con cosechas abiertas avisa. Sin
   migraciones ni permisos. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-5dec hecho».
+- **2026-12-23, Contabilidad CT-FI: la fecha de inicio de la empresa y la de la contabilidad.** Las compras entran con la mayor entre su
+  emisión y el inicio vigente de la empresa; Contabilidad espera mientras las dos fechas no concuerden; con partidas ya no se mueve el inicio de
+  la empresa (responde primero Contabilidad); y con un mes posterior cerrado no se quita la apertura. Incluye CT-ORI-k (la nota de crédito
+  compara la fecha en que se cargó su factura). Sin migraciones ni pantallas. Detalle y pendientes en `docs/modulos/diseno-contabilidad.md`,
+  «CT-FI hecho».

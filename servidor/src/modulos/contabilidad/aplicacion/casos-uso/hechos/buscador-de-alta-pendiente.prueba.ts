@@ -10,6 +10,7 @@ import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
 const ORIGEN: OrigenDePartida = { modulo: 'libro-de-compras.documentos', documentoId: 'd' };
 const contexto = (aperturaArmadaEn: Date | null): ContextoDeReglas => ({
   fechaDeInicio: '2026-01-01',
+  inicioDeLaEmpresa: null,
   aperturaArmadaEn,
   ejerciciosCerrados: new Set(),
   comisionesConFactura: 'por_libro_de_compras',

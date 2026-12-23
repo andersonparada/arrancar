@@ -5,6 +5,7 @@ import { CargaInicialAbierta, InicioInvalido } from '../../../dominio/errores.js
 import type { InicioContable } from '../../../dominio/inicio.js';
 import type { InicioDto, SolicitudDeInicio } from '../../dto/inicio.dto.js';
 import type { CargaInicial, EstadoDeLaCarga } from '../../puertos/carga-inicial.js';
+import type { RepositorioDeHechos } from '../../puertos/puertos-de-hechos.js';
 import type { RepositorioCuentas } from '../../puertos/repositorio-cuentas.js';
 import type { RepositorioInicios } from '../../puertos/repositorio-inicios.js';
 import { fechaCorta } from '../impresion/formato-de-impresion.js';
@@ -29,6 +30,7 @@ export interface DependenciasDeInicio {
   auditoria: Auditoria;
   aperturas: AperturasDelInicio;
   marco: MarcoDelInicio;
+  hechos: Pick<RepositorioDeHechos, 'reabrirLosSinPartida'>;
 }
 
 /** El inicio como lo ve el usuario. */

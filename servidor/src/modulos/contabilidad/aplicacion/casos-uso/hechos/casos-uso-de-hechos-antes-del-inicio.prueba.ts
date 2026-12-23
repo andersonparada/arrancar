@@ -18,7 +18,7 @@ const registrado = (cambios: Record<string, unknown> = {}) =>
 describe('lo anterior al inicio que se registra después', () => {
   it('un documento anterior al inicio registrado con la apertura ya armada va a la fecha de inicio (§3.6)', async () => {
     (await e.inicios.obtener())!.marcarIniciada({ en: new Date('2000-01-01'), por: 'u' });
-    const evento = registrado({ fechaDeEfecto: '2025-12-31' });
+    const evento = registrado({ fechaEmision: '2025-12-31', fechaDeEfecto: '2025-12-31' });
 
     await e.avisar(evento);
 

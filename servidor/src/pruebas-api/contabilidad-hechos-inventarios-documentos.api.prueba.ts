@@ -3,13 +3,13 @@
  * residuo, saldo inicial, deterioro, salida a obra, salida que ordena Ganadería, venta en espera y los enlaces que se
  * rechazan.
  */
+import { darPorArmadaLaApertura } from './soporte/contabilidad-de-modulos.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import '../modulos/core/contratos/inventarios.contratos.js';
 import { mediador } from '../modulos/core/mediador/contexto.js';
 import { primerDiaDelMes, sumarMeses, ultimoDiaDelMes } from '../modulos/inventarios/dominio/cierre/meses.js';
 import { AVISO_DE_NOTA_SIN_MARCA } from '../modulos/inventarios/dominio/linea-de-compra.js';
 import { importarExcel, libroConFilas } from './soporte/apertura-por-api.js';
-import { fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { claseDe, datosDeActivo } from './soporte/escenario-de-activos.js';
 import { revisar } from './soporte/escenario-de-cierre-mensual.js';
@@ -65,8 +65,8 @@ describe('devolución a proveedor con nota de crédito y residuo', () => {
 
 describe('saldo inicial', () => {
   it('registrado, corregido y eliminado va contra la apertura por regularizar, nunca a resultados', async () => {
-    // Con Contabilidad en marcha antes del inicio de la empresa, la apertura no recoge el saldo: lleva partida.
-    await fijarElInicioDeLaEmpresa(h.e.cuenta, '2026-09-01');
+    // La apertura ya armada: lo que se registra después lleva su partida.
+    await darPorArmadaLaApertura(h.e.cuenta);
     const articuloId = await articuloNuevo();
     const datos = (costo: string) => datosDeSaldoInicial({ articuloId, bodegaId: h.e.bodegaId }, '10', costo);
     const cuentas = ['inventario', 'apertura', 'costo'] as const;
@@ -90,6 +90,7 @@ describe('saldo inicial', () => {
       [10_000, -10_000, 0],
       [-30_000, 30_000, 0],
     ]);
+    await darPorArmadaLaApertura(h.e.cuenta, false);
   });
 });
 

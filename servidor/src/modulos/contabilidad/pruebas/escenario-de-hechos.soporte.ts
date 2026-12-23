@@ -13,6 +13,7 @@ import {
   OrigenesEnMemoria,
   ProveedoresEnMemoria,
 } from './dobles-de-hechos.js';
+import { CargaInicialFija } from './dobles-de-inicio.js';
 import { CuentasDeLineasEnMemoria } from './dobles-de-partidas.js';
 import { armarEscenarioDePartidas, operador } from './escenario-de-partidas.soporte.js';
 
@@ -30,6 +31,8 @@ export function eventoRegistrado(nombre: string, datos: object, version = 1): Ev
 export async function armarEscenarioDeHechos() {
   const base = await armarEscenarioDePartidas();
   const hechos = new HechosEnMemoria();
+  // Sin fecha de inicio en la empresa: cada compra se fecha con su emisión; quien pruebe el inicio la pone.
+  const carga = new CargaInicialFija({ fechaDeInicio: null, cerrada: true });
   const enlaces = new EnlacesPorRolEnMemoria();
   const eventos = new EventosEnMemoria(hechos);
   const proveedores = await base.crearDetalle({ codigo: '1.3', nombre: 'Proveedores' });
@@ -74,10 +77,12 @@ export async function armarEscenarioDeHechos() {
     catalogo: catalogoDeReglasDeContabilizacion(),
     pendientes: eventos,
     repartos: { deDocumentos: async () => [] },
+    cargaInicial: carga,
   };
   return {
     ...base,
     hechos,
+    carga,
     enlaces,
     dependencias,
     pendientes: eventos,
@@ -101,7 +106,8 @@ export function datosDeFactura(cambios: Record<string, unknown> = {}) {
     tipo: 'factura',
     proveedorId: 'prov-1',
     documentoAfectadoId: null,
-    fechaEmision: '2026-03-10',
+    // Si la prueba solo mueve la fecha de efecto, la compra se emitió ese día.
+    fechaEmision: cambios.fechaDeEfecto ?? '2026-03-10',
     totalCentavos: 112_000,
     retencionesCentavos: 0,
     tieneActivoFijo: false,

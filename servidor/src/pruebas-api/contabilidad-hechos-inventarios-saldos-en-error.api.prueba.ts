@@ -2,9 +2,9 @@
  * Un saldo inicial corregido cambia de movimiento (CT-INV-a): con sus hechos en error, eliminarlo o corregirlo otra vez
  * espera a esa corrección, y al reprocesar no queda ninguna partida fantasma. Con la base real.
  */
+import { darPorArmadaLaApertura } from './soporte/contabilidad-de-modulos.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
-import { fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
   enlazar,
@@ -20,8 +20,6 @@ let h: EscenarioDeHechosDeInventarios;
 beforeAll(async () => {
   h = await prepararHechosDeInventarios(entorno, 'hechosinvsaldoerr');
   expect((await h.propietario.post(METODO, { metodo: 'promedio_ponderado' })).estado).toBe(200);
-  // Con Contabilidad en marcha antes del inicio de la empresa, la apertura no recoge el saldo: lleva partida.
-  await fijarElInicioDeLaEmpresa(h.e.cuenta, '2026-09-01');
 });
 
 const CUENTAS = ['inventario', 'apertura', 'costo'] as const;
@@ -65,6 +63,8 @@ async function saldoNuevo() {
 }
 
 describe('saldo inicial con sus hechos en error', () => {
+  beforeAll(() => darPorArmadaLaApertura(h.e.cuenta));
+
   it('registrado, corregido y eliminado sin enlace no deja saldo al reprocesar', async () => {
     const saldo = await saldoNuevo();
     await quitarEnlaceDeApertura();

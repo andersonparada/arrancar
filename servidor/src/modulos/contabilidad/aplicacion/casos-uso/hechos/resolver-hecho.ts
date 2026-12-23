@@ -3,6 +3,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { CODIGO_DE_ANTICIPO_DE_APERTURA, HechoNoSeResuelveAMano } from '../../../dominio/hechos/errores-de-hechos.js';
+import { RESUELTO_A_MANO } from '../../../dominio/hechos/estado-de-hecho.js';
 import type { HechoGuardado, RepositorioDeHechos } from '../../puertos/puertos-de-hechos.js';
 
 export const RECURSO_DE_HECHOS = 'contabilidad.hechos';
@@ -32,7 +33,7 @@ export class ResolverHecho {
       if (!previo) throw new RecursoNoEncontrado('El hecho');
       if (!seResuelveAMano(previo)) throw new HechoNoSeResuelveAMano();
       const { nombre, fechaDelHecho } = previo;
-      const errorDetalle = `Resuelto a mano: ${motivo}`.slice(0, 500);
+      const errorDetalle = `${RESUELTO_A_MANO}${motivo}`.slice(0, 500);
       await hechos.resolver({ eventoId, nombre, fechaDelHecho, estado: 'sin_partida', errorDetalle });
       await auditoria.registrar({
         recurso: RECURSO_DE_HECHOS,

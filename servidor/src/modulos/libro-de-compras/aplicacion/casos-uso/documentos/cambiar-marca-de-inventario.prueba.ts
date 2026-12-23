@@ -154,6 +154,19 @@ describe('cambiar la marca de inventario de una línea', () => {
     });
   });
 
+  it('en una nota dice qué factura del libro corrige; si es del sistema anterior o es factura, nulo', async () => {
+    const nota = { esNotaDeCredito: true, enPuenteDeInventario: true };
+    for (const documentoAfectadoId of ['factura-1', null, undefined]) {
+      marcas.lineas.set('l1', linea({ ...nota, documentoAfectadoId }));
+      await caso.ejecutar(operador, pedido(false));
+    }
+
+    const enviados = publicador.publicados.map(
+      (e) => (e.datos as { documentoAfectadoId: unknown }).documentoAfectadoId,
+    );
+    expect(enviados).toEqual(['factura-1', null, null]);
+  });
+
   it('una línea fuera del puente publica solo si ya está en los saldos iniciales', async () => {
     marcas.lineas.set('l1', linea({ esInventario: true, enPuenteDeInventario: false }));
     await caso.ejecutar(operador, { ...pedido(false), causaDelDescarte: 'gasto' });

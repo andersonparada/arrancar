@@ -4,6 +4,7 @@ import { ReglaDeMarcaDeInventarioCambiada } from './libro-de-compras-marca.js';
 
 const contexto: ContextoDeReglas = {
   fechaDeInicio: '2026-01-01',
+  inicioDeLaEmpresa: null,
   aperturaArmadaEn: null,
   ejerciciosCerrados: new Set([2025]),
   comisionesConFactura: 'por_libro_de_compras',
