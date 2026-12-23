@@ -7714,3 +7714,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CT-ORI-ec hecho (cliente).** La pestaña Mejoras de Activos fijos muestra el exceso sobre el valor en libros, avisa al
   anular una nota de crédito y trae la ayuda de C-1 a C-4 y C-6; se agregó la prueba del texto del exceso en el reporte de movimientos.
   Falta probarlo en el navegador. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-ec hecho».
+- **2026-12-22, CXC-1s (bandeja «Por cobrar sin cartera»), correcciones de la revisión.** La anulación revierte solo lo no
+  ingresado; lo ingresado cuenta desde el día en que entra; anular una factura cobrada deja el dinero a favor con su rastro;
+  la bandeja dice lo que deja fuera y lo pagado con la cartera apagada, y se publica el evento del ingreso. Pasos nuevos antes
+  del primer cliente: VYC-0Lb, CXC-1n y CXC-1d. Detalle en `diseno-ventas-y-caja.md`, «CXC-1s: Respuesta del representante».
