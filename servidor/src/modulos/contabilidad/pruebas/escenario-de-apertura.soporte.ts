@@ -1,3 +1,4 @@
+import { ReprocesarClasificaciones } from '../aplicacion/casos-uso/hechos/reprocesar-clasificaciones.js';
 import { CorrelativosEnMemoria, UnidadDeTrabajoEnMemoria } from '../../core/compartido/pruebas/dobles-compartidos.js';
 import type { SaldosDeAuxiliares } from '../../core/contratos/contabilidad.contratos.js';
 import { ArmarAperturasAlCerrarLaCarga } from '../aplicacion/casos-uso/apertura/armar-al-cerrar-la-carga.js';
@@ -60,6 +61,8 @@ export async function armarEscenarioDeApertura() {
     enlaces: base.enlaces,
     saldos,
     apertura,
+    pendientes: base.pendientes,
+    clasificaciones: new ReprocesarClasificaciones(base.dependencias),
   };
   const armar = new ArmarAperturas(dependencias);
   const cancelar = new CancelarAperturas(dependencias);

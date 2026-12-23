@@ -87,3 +87,18 @@ export function registraLaSalida(evento: EventoParaRegla, clave: string): boolea
   if (datos.descarteId) return datos.descarteId === clave;
   return !datos.esReclasificacion && (datos.costos ?? []).some((costo) => costo.clasificacionId === clave);
 }
+
+/**
+ * La compra o nota de la que sale una partida de clasificación (la accesoria de un descarte o su vuelta, o la de un costo
+ * de una línea); `null` en el lado del activo y en los costos manuales.
+ */
+export function compraDeLaClasificacion(
+  evento: EventoParaRegla,
+  origen: { modulo: string | null; documentoId: string | null },
+): Pick<CompraDelCosto, 'documentoId' | 'enPuente'> | null {
+  const datos = evento.datos as DatosDeClasificacion;
+  if (datos.descarteId) return { documentoId: datos.documentoId!, enPuente: datos.enPuente! };
+  if (origen.modulo !== RECURSO_DE_CLASIFICACION_DE_COSTOS) return null;
+  if (datos.clasificacionId === origen.documentoId) return datos.compra ?? null;
+  return datos.costos?.find((costo) => costo.clasificacionId === origen.documentoId)?.compra ?? null;
+}

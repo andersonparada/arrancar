@@ -9,6 +9,7 @@ import type {
   SaldosDeLosModulos,
   SaldosDeUnModulo,
 } from '../aplicacion/puertos/puertos-de-apertura.js';
+import { EVENTOS_DE_CLASIFICACION } from '../dominio/hechos/movimientos-de-la-linea.js';
 import type { HechosEnMemoria } from './dobles-de-hechos.js';
 import type { Partida } from '../dominio/partida.js';
 import type { CuentasEnMemoria } from './dobles-de-cuentas.js';
@@ -74,6 +75,14 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
     return this.partidas.todas().filter((partida) => {
       const { tipo, origenModulo, estado } = partida.instantanea();
       return tipo === 'apertura' && origenModulo !== null && estado === 'contabilizada';
+    });
+  }
+
+  async clasificacionesDeCompras(): Promise<Partida[]> {
+    return this.partidas.todas().filter((partida) => {
+      const { hechoEventoId, estado } = partida.instantanea();
+      const nombre = this.hechos.de(hechoEventoId ?? '')?.nombre;
+      return estado === 'contabilizada' && (EVENTOS_DE_CLASIFICACION as readonly string[]).includes(nombre ?? '');
     });
   }
 

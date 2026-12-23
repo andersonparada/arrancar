@@ -9,6 +9,7 @@ import type {
   PartidaDelContador,
   RegistradaTarde,
 } from '../../aplicacion/puertos/puertos-de-apertura.js';
+import { EVENTOS_DE_CLASIFICACION } from '../../dominio/hechos/movimientos-de-la-linea.js';
 import type { HechoPorAnotar } from '../../aplicacion/puertos/puertos-de-hechos.js';
 import type { Partida, PartidaId } from '../../dominio/partida.js';
 import { hechos } from './hechos.tablas.js';
@@ -107,12 +108,26 @@ export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
       .from(partidas)
       .where(and(eq(partidas.tipo, 'apertura'), isNotNull(partidas.origenModulo), eq(partidas.estado, 'contabilizada')))
       .orderBy(asc(partidas.numero));
+    return this.bloqueadas(filas);
+  }
+
+  private async bloqueadas(filas: readonly { id: string }[]): Promise<Partida[]> {
     const encontradas: Partida[] = [];
     for (const { id } of filas) {
       const partida = await this.repositorio.buscarParaCambiar(Identificador.desde(id) as PartidaId);
       if (partida) encontradas.push(partida);
     }
     return encontradas;
+  }
+
+  async clasificacionesDeCompras(): Promise<Partida[]> {
+    const filas = await transaccionEnCurso()
+      .select({ id: partidas.id })
+      .from(partidas)
+      .innerJoin(hechos, conSuHecho)
+      .where(and(eq(partidas.estado, 'contabilizada'), inArray(hechos.nombre, [...EVENTOS_DE_CLASIFICACION])))
+      .orderBy(asc(partidas.numero));
+    return this.bloqueadas(filas);
   }
 
   async registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]> {

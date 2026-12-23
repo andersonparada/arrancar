@@ -77,6 +77,8 @@ export async function armarEscenarioDeHechos() {
     ...base,
     hechos,
     enlaces,
+    dependencias,
+    pendientes: eventos,
     cuentasDeHechos: { proveedores, gasto, iva, reversa, rectificar },
     /** Guarda el evento en el «registro» (para el reproceso) y lo manda a procesar como el aviso. */
     avisar: async (...registrados: EventoRegistrado[]) => {

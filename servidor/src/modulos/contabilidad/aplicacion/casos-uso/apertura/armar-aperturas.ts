@@ -33,6 +33,7 @@ export class ArmarAperturas {
       for (const apertura of aperturas) await this.armar(operador, { inicio, apertura });
       inicio.marcarIniciada({ en: new Date(), por: operador.usuarioId });
       await inicios.guardar(inicio);
+      await this.dependencias.clasificaciones.ejecutar(operador);
       return aperturas.length;
     });
   }
