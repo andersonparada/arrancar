@@ -5,8 +5,11 @@ import type {
   BajasConDepreciacion,
   CargaInicialDeUnaClase,
   ConsultasParaContabilidad,
+  CostosPosteriores,
 } from '../../aplicacion/puertos/consultas-para-contabilidad.js';
 import { calcularCierre } from '../../dominio/depreciacion/cierre-del-mes.js';
+import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
+import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import { activos } from './activos.tablas.js';
 import { bajas } from './bajas.tablas.js';
 import { cierres } from './cierres.tablas.js';
@@ -85,13 +88,26 @@ export class ConsultasParaContabilidadDrizzle implements ConsultasParaContabilid
     return filas.map(aCarga);
   }
 
-  async activosConCostoPosterior(fecha: string): Promise<number> {
+  async activosConCostoPosterior({
+    fecha,
+    fechaDeInicio,
+  }: {
+    fecha: string;
+    fechaDeInicio: string | null;
+  }): Promise<CostosPosteriores> {
+    const enLaPuente = sql`coalesce(${lineasDeDocumento.esActivoFijo}
+      and greatest(${documentos.fechaEmision}, ${fechaDeInicio}::date) <= ${fecha}::date, false)`;
     const [fila] = await transaccionEnCurso()
-      .select({ total: sql<number>`count(distinct ${activos.id})::int` })
+      .select({
+        yaEnLaPuente: sql<number>`count(distinct ${activos.id}) filter (where ${enLaPuente})::int`,
+        fueraDeLaPuente: sql<number>`count(distinct ${activos.id}) filter (where not ${enLaPuente})::int`,
+      })
       .from(activos)
       .innerJoin(costos, eq(costos.activoId, activos.id))
+      .leftJoin(lineasDeDocumento, eq(lineasDeDocumento.id, costos.lineaDeDocumentoId))
+      .leftJoin(documentos, eq(documentos.id, lineasDeDocumento.documentoId))
       .where(costoQueLlegaTarde(fecha));
-    return fila?.total ?? 0;
+    return fila ?? { yaEnLaPuente: 0, fueraDeLaPuente: 0 };
   }
 
   async depreciacionPendienteDelMes(fecha: string): Promise<boolean> {

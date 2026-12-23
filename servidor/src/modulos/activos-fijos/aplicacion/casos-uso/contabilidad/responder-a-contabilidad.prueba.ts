@@ -5,7 +5,7 @@ import { ResponderAContabilidadDeActivosFijos } from './responder-a-contabilidad
 
 const consultas = (cambios: Partial<ConsultasParaContabilidad> = {}): ConsultasParaContabilidad => ({
   cargaInicialAl: async () => [],
-  activosConCostoPosterior: async () => 0,
+  activosConCostoPosterior: async () => ({ yaEnLaPuente: 0, fueraDeLaPuente: 0 }),
   depreciacionPendienteDelMes: async () => true,
   hayDepreciacionDelMes: async () => false,
   bajasConDepreciacion: async () => ({ cantidad: 0, cuotaCentavos: 0 }),
@@ -127,7 +127,7 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
           pedidas.push(fecha);
           return true;
         },
-        activosConCostoPosterior: async () => 2,
+        activosConCostoPosterior: async () => ({ yaEnLaPuente: 1, fueraDeLaPuente: 2 }),
       }),
     );
 
@@ -136,6 +136,7 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
     expect(pedidas).toEqual(['2026-02-28']);
     expect(respuesta.pendientes).toEqual([
       expect.stringContaining('La depreciación de 02/2026 no está cerrada.'),
+      expect.stringContaining('Hay 1 activo en uso o dado de baja antes del inicio'),
       expect.stringContaining('Hay 2 activos en uso o dados de baja antes del inicio'),
     ]);
   });

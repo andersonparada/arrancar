@@ -17,7 +17,7 @@ import type { PuenteDeCompras } from '../../puertos/puente-de-compras.js';
 import { avisosDelMesDelInicio } from './avisos-del-mes-del-inicio.js';
 import { corteContable, ultimoDiaDelMes } from './corte-contable.js';
 import { avisosDeLaPuente, lineasDeLaPuente } from './puente-en-la-apertura.js';
-import { avisoDeCostosPosteriores, avisoDeDepreciacionSinCerrar, lineasDeApertura } from './saldos-de-apertura.js';
+import { avisoDeDepreciacionSinCerrar, avisosDeCostosPosteriores, lineasDeApertura } from './saldos-de-apertura.js';
 import { lineasDeCuadratura } from './saldos-de-cuadratura.js';
 
 /** Los roles que llevan la clase de activo como llave del enlace. */
@@ -75,7 +75,7 @@ export class ResponderAContabilidadDeActivosFijos {
       ...lineasDeApertura(await this.lineasAlCorte(fecha), await consultas.cargaInicialAl(fecha)),
       ...lineasDeLaPuente(pendiente),
     ];
-    base.pendientes = [...(await this.avisosDeApertura(fecha)), ...avisosDeLaPuente(pendiente)];
+    base.pendientes = [...(await this.avisosDeApertura(operador, fecha)), ...avisosDeLaPuente(pendiente)];
     return base;
   }
 
@@ -86,7 +86,7 @@ export class ResponderAContabilidadDeActivosFijos {
   }
 
   /** La depreciación sin cerrar, los costos capitalizados después del corte y lo del mes de un inicio a mitad de mes. */
-  private async avisosDeApertura(fecha: string): Promise<string[]> {
+  private async avisosDeApertura(operador: Operador, fecha: string): Promise<string[]> {
     const { consultas, reportes } = this.dependencias;
     const avisos: string[] = [];
     const mes = corteContable(fecha).cuotasHasta!;
@@ -94,8 +94,8 @@ export class ResponderAContabilidadDeActivosFijos {
     const cubiertaPorLaCarga = carga !== null && carga >= mes;
     if (!cubiertaPorLaCarga && (await consultas.depreciacionPendienteDelMes(ultimoDiaDelMes(mes))))
       avisos.push(avisoDeDepreciacionSinCerrar(mes));
-    const posteriores = await consultas.activosConCostoPosterior(fecha);
-    if (posteriores > 0) avisos.push(avisoDeCostosPosteriores(posteriores));
+    const { fechaDeInicio } = await this.dependencias.carga.obtener(operador);
+    avisos.push(...avisosDeCostosPosteriores(await consultas.activosConCostoPosterior({ fecha, fechaDeInicio })));
     return [...avisos, ...(await avisosDelMesDelInicio(consultas, fecha))];
   }
 
