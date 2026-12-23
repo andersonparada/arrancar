@@ -31,6 +31,22 @@ describe('anular un error de registro cuando el soporte del faltante cambió', (
     ]);
   });
 
+  it('lee el costo del movimiento ya con el candado del artículo: cuenta un recálculo que terminó antes', async () => {
+    const { errorId } = await completadoTrasElError({ faltante: '2026-08-10', error: '2026-09-05' });
+    const lineaId = e.ajustes.guardados.get(errorId)!.lineas[0]!.id;
+    const movimiento = e.kardex.movimientos.find(({ id }) => id === e.movimientoDe(lineaId))!;
+    const bloquear = e.kardex.bloquear.bind(e.kardex);
+    // Otro recálculo tenía el candado: cuando se concede, el costo ya es el nuevo.
+    e.kardex.bloquear = async (articulos) => {
+      await bloquear(articulos);
+      Object.assign(movimiento, { costoTotal: 1_200n });
+    };
+
+    await e.anularAjuste(errorId);
+
+    expect(deSoporte()).toMatchObject([{ costoCentavos: 1200 }]);
+  });
+
   it('si el soporte no cambió no hay evento', async () => {
     const fechas = { faltante: '2026-08-10', error: '2026-09-05', completar: false };
     const { errorId } = await completadoTrasElError(fechas);

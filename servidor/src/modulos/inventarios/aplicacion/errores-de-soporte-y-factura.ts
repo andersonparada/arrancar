@@ -36,6 +36,7 @@ export class SoporteSinCambios extends DatoInvalido {
   }
 }
 
+/** El archivo del acta no existe, es de otro usuario o de otro dueño, o ya respaldó una línea. */
 export class SoporteNoValido extends DatoInvalido {
   readonly codigo = 'soporte_no_valido';
 

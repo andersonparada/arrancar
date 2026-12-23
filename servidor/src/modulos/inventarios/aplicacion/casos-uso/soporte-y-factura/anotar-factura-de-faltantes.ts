@@ -48,15 +48,14 @@ export class AnotarFacturaDeFaltantes {
     datos: { pedido: SolicitudDeFactura; fel: FelDeSalidaEspecial | null; cambiadas: LineaConFactura[] },
   ): Promise<void> {
     const { pedido, fel, cambiadas } = datos;
-    const { ajusteId, lineas } = pedido;
+    const { ajusteId } = pedido;
+    // Solo las que cambian: las que ya decían lo mismo conservan quién las respondió y cuándo.
+    const lineaIds = cambiadas.map(({ id }) => id);
     const habiaRespuesta = cambiadas.some((linea) => linea.resolucion !== null);
     const motivo = habiaRespuesta ? textoObligatorio(pedido.motivo, 'Motivo', 300) : undefined;
     const antes = await this.dependencias.consultasDeAjustes.obtener(ajusteId);
-    await this.dependencias.soporteYFactura.responderFactura(
-      { ajusteId, lineaIds: lineas },
-      this.respuesta(operador, fel),
-    );
-    const cambio = { ajusteId, antes, lineaIds: lineas, motivo };
+    await this.dependencias.soporteYFactura.responderFactura({ ajusteId, lineaIds }, this.respuesta(operador, fel));
+    const cambio = { ajusteId, antes, lineaIds, motivo };
     await auditarLineas(this.dependencias, { ...cambio, accion: 'corregir', operacion: 'factura' });
   }
 

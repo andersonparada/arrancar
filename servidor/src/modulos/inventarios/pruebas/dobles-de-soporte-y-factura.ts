@@ -70,6 +70,14 @@ export class ArchivosDeSoporteEnMemoria implements ArchivosDeSoporte {
   readonly disponibles = new Map<string, string>();
   readonly desligados: { lineaId: string; archivoId: string }[] = [];
 
+  /** `lineas`: las de todos los ajustes, para saber quién usa cada archivo. */
+  constructor(private readonly lineas: () => readonly { soporteArchivoId: string | null }[] = () => []) {}
+
+  async sigueRespaldando(archivoId: string): Promise<boolean> {
+    const usado = this.lineas().some((linea) => linea.soporteArchivoId === archivoId);
+    return usado || this.desligados.some((desligado) => desligado.archivoId === archivoId);
+  }
+
   async reclamar(archivoId: string, usuarioId: string): Promise<void> {
     if (this.disponibles.get(archivoId) !== usuarioId) throw new SoporteNoValido();
     this.disponibles.delete(archivoId);

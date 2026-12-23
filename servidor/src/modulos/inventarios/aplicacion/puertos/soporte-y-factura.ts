@@ -99,7 +99,7 @@ export interface HuellaDeArchivo {
   sha256Recibido: string | null;
 }
 
-/** Los archivos de los soportes que se ligan después de subidos y los que dejan de estar ligados. */
+/** La única pieza para ligar un archivo ya subido y para saber si el que deja una línea se puede borrar. */
 export interface ArchivosDeSoporte {
   /**
    * Bloquea el archivo y exige que sea un documento de los ajustes, subido por ese usuario, sin usar y nunca
@@ -107,6 +107,8 @@ export interface ArchivosDeSoporte {
    * @throws SoporteNoValido sin decir cuál condición falló.
    */
   reclamar(archivoId: string, usuarioId: string): Promise<void>;
+  /** Si alguna línea lo usa o se desligó de una aprobada: entonces no se borra. */
+  sigueRespaldando(archivoId: string): Promise<boolean>;
   /** Anota que el archivo respaldó una línea aprobada: ya no se borra ni se vuelve a ligar. */
   desligar(lineaId: string, archivoId: string): Promise<HuellaDeArchivo>;
 }

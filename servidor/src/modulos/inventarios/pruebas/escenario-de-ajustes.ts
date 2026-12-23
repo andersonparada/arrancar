@@ -43,7 +43,9 @@ export class EscenarioDeAjustes extends EscenarioDelKardex {
   }
 
   readonly soporteYFactura = new SoporteYFacturaEnMemoria(this.ajustes, this.kardex);
-  readonly archivos = new ArchivosDeSoporteEnMemoria();
+  readonly archivos = new ArchivosDeSoporteEnMemoria(() =>
+    [...this.ajustes.guardados.values()].flatMap((ajuste) => ajuste.lineas),
+  );
 
   get dependenciasDeSoporteYFactura(): DependenciasDeSoporteYFactura {
     return { ...this.dependenciasDeAjustes, archivos: this.archivos };
@@ -91,7 +93,7 @@ export class EscenarioDeAjustes extends EscenarioDelKardex {
   }
 
   subirSoporte(ajusteId: string, lineaId: string) {
-    const caso = new SubirSoporteDeAjuste(this.dependenciasDeAjustes);
+    const caso = new SubirSoporteDeAjuste(this.dependenciasDeSoporteYFactura);
     const contenido = Buffer.from('%PDF-1.7 acta');
     return caso.ejecutar(this.operador, { ajusteId, lineaId, contenido, nombre: 'acta.pdf' }, this.vista);
   }

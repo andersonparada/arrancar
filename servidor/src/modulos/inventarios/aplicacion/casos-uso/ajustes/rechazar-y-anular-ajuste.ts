@@ -116,10 +116,14 @@ export class AnularAjuste {
     return { eventos: [...eventos, ...soporte.eventos], avisos: [...soporte.avisos, ...facturado] };
   }
 
-  /** Lo que se necesita saber del ajuste antes de anular su documento. */
+  /**
+   * Lo que se necesita saber del ajuste antes de anular su documento. Toma antes el candado de los artículos (el mismo
+   * que toma la anulación, después del ajuste): así el costo de sus movimientos no cambia por un recálculo simultáneo.
+   */
   private async leerCorreccion({ id, fecha }: AjusteGuardado, documentoId: string) {
     const { soporteYFactura, almacen } = this.dependencias;
     const lineas = await soporteYFactura.lineas(id);
+    await almacen.bloquear(lineas.map((linea) => linea.articuloId));
     return { ajusteId: id, fecha, lineas, movimientos: await almacen.movimientosDelDocumento(documentoId) };
   }
 }

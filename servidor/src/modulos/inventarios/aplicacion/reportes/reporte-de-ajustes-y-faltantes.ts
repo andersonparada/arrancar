@@ -47,6 +47,12 @@ const ETIQUETA_DE_FACTURA: Record<EstadoDeFactura, string> = {
   no_aplica: 'No aplica',
 };
 
+/** De un ajuste anulado, el faltante que pedía factura dice por qué ya no aplica (VCJ-4j). */
+const facturaDe = ({ factura, requiereFactura, estado }: LineaDeAjusteDelReporte): string =>
+  factura === 'no_aplica' && requiereFactura && estado === 'anulado'
+    ? 'No aplica (anulado)'
+    : ETIQUETA_DE_FACTURA[factura];
+
 const filaDeLaLinea = (linea: LineaDeAjusteDelReporte): FilaDeReporte =>
   filaDe(
     {
@@ -59,7 +65,7 @@ const filaDeLaLinea = (linea: LineaDeAjusteDelReporte): FilaDeReporte =>
       cantidad: textoDeCantidad(linea.cantidad),
       soporte: siONo(linea.tieneSoporte),
       requiereFactura: siONo(linea.requiereFactura && linea.estado !== 'anulado'),
-      fel: ETIQUETA_DE_FACTURA[linea.factura],
+      fel: facturaDe(linea),
       facturaNumero: linea.facturaNumero,
       origen: etiquetaDe(ETIQUETA_DE_ORIGEN_DE_AJUSTE, linea.origen),
       autorizo: quienAutorizo(linea),

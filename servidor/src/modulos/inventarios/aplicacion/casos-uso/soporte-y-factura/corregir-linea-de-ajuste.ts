@@ -6,8 +6,8 @@ import { revisarFechaDeSoporte } from '../../../dominio/soporte-de-faltante.js';
 import type { AjusteDto, SolicitudDeCorreccionDeLinea } from '../../dto/ajuste.dto.js';
 import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { LineaConFactura } from '../../puertos/soporte-y-factura.js';
-import { RECURSO_DE_AJUSTES } from '../ajustes/dependencias-de-ajustes.js';
 import { auditarLineas, lineaDe, respuestaDelAjuste, tomarAjuste, type AjusteTomado } from './apoyo.js';
+import { borrarSiNadieLoUsa } from './borrar-reemplazado.js';
 import type { DependenciasDeSoporteYFactura } from './dependencias.js';
 
 function exigirSinSoporteEnSobrante(solicitud: SolicitudDeCorreccionDeLinea, linea: LineaConFactura): void {
@@ -54,7 +54,8 @@ export class CorregirLineaDeAjuste {
       const soporte = await this.soporteDe(operador, { solicitud, linea, numero: cambio.soporteNumero });
       const antes = await consultasDeAjustes.obtener(tomado.ajuste.id);
       await ajustes.corregirLinea({ ajusteId: tomado.ajuste.id, lineaId: linea.id }, { ...cambio, ...soporte });
-      await this.borrarElReemplazado(linea, soporte.soporteArchivoId);
+      const reemplazo = { anterior: linea.soporteArchivoId, queda: soporte.soporteArchivoId };
+      await borrarSiNadieLoUsa(this.dependencias, reemplazo);
       const auditado = { ajusteId: tomado.ajuste.id, antes, lineaIds: [linea.id] };
       await auditarLineas(this.dependencias, { ...auditado, accion: 'corregir', operacion: 'linea_de_conteo' });
       return respuestaDelAjuste(this.dependencias, { ajusteId: tomado.ajuste.id, vista });
@@ -93,12 +94,5 @@ export class CorregirLineaDeAjuste {
     if (!soporteArchivoId || soporteArchivoId === linea.soporteArchivoId) return linea.soporteArchivoId;
     await this.dependencias.archivos.reclamar(soporteArchivoId, operador.usuarioId);
     return soporteArchivoId;
-  }
-
-  /** El archivo que se reemplaza mientras espera se borra: todavía no respaldaba nada aprobado. */
-  private async borrarElReemplazado(linea: LineaConFactura, archivoQueQueda: string | null): Promise<void> {
-    if (linea.soporteArchivoId && linea.soporteArchivoId !== archivoQueQueda) {
-      await this.dependencias.soportes.eliminar(linea.soporteArchivoId, RECURSO_DE_AJUSTES);
-    }
   }
 }

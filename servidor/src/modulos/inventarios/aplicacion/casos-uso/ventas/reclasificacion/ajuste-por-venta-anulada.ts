@@ -58,14 +58,15 @@ export class AjustePorVentaAnulada {
   }
 
   /**
-   * Reclama el archivo del acta y toma los números, antes de bloquear los artículos (el orden de `RegistrarAjuste`).
+   * Reclama el archivo del acta (lo subió quien anula, no quien autoriza) y toma los números, antes de bloquear los
+   * artículos (el orden de `RegistrarAjuste`).
    * @throws SoporteSinNumero, SoporteNoValido
    */
-  async reservar(datos: DatosDeReclasificacion, hecho: Merma): Promise<number[]> {
-    const { soportesPorReclamar, correlativos } = this.dependencias;
+  async reservar(operador: Operador, datos: DatosDeReclasificacion, hecho: Merma): Promise<number[]> {
+    const { archivos, correlativos } = this.dependencias;
     if (hecho.soporteArchivoId) {
       if (!textoOpcional(hecho.soporteNumero, 'Número del soporte', 60)) throw new SoporteSinNumero();
-      await soportesPorReclamar.exigirNuevo(hecho.soporteArchivoId);
+      await archivos.reclamar(hecho.soporteArchivoId, operador.usuarioId);
     }
     const numeros: number[] = [];
     for (const _origen of datos.origenes) {

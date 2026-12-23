@@ -23,8 +23,12 @@ async function bloquear(archivoId: string, usuarioId: string): Promise<void> {
 export class ArchivosDeSoporteDrizzle implements ArchivosDeSoporte {
   async reclamar(archivoId: string, usuarioId: string): Promise<void> {
     await bloquear(archivoId, usuarioId);
-    const bd = transaccionEnCurso();
     // En consultas posteriores al candado: ven lo que confirmó quien lo tenía.
+    if (await this.sigueRespaldando(archivoId)) throw new SoporteNoValido();
+  }
+
+  async sigueRespaldando(archivoId: string): Promise<boolean> {
+    const bd = transaccionEnCurso();
     const usado = await bd
       .select({ id: lineasDeAjuste.id })
       .from(lineasDeAjuste)
@@ -35,7 +39,7 @@ export class ArchivosDeSoporteDrizzle implements ArchivosDeSoporte {
       .from(archivosDesligados)
       .where(eq(archivosDesligados.archivoId, archivoId))
       .limit(1);
-    if (usado.length > 0 || desligado.length > 0) throw new SoporteNoValido();
+    return usado.length > 0 || desligado.length > 0;
   }
 
   async desligar(lineaId: string, archivoId: string): Promise<HuellaDeArchivo> {

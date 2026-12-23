@@ -1,6 +1,7 @@
 /** Lo que la base garantiza del soporte y la factura del faltante (INV-SF), y los rellenos de su migración. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { comoAplicacion } from './soporte/consultas-de-aplicacion.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
@@ -9,6 +10,7 @@ import {
   registrarAjuste,
   type EscenarioDeAjustesApi,
 } from './soporte/escenario-de-ajustes.js';
+import { darDeAltaCuenta } from './soporte/escenarios.js';
 
 const entorno = usarEntornoApi();
 let a: EscenarioDeAjustesApi;
@@ -102,6 +104,22 @@ describe('archivos desligados', () => {
       'archivos_desligados_archivo_fk',
     );
   });
+
+  it('otra empresa no ve sus filas', async () => {
+    const otra = await darDeAltaCuenta(entorno, {
+      nombre: 'Ajena desligados',
+      usuario: 'propietarioajenadesligados',
+      modulos: ['terceros', 'inventarios'],
+    });
+    const vistas = (empresaId: string, cuentaId: string) =>
+      comoAplicacion(
+        { empresaId, cuentaId },
+        { sql: 'select 1 from inventarios.archivos_desligados where archivo_id = $1', parametros: [archivoId] },
+      );
+
+    expect(await vistas(a.e.cuenta.empresaId, a.e.cuenta.cuentaId)).toHaveLength(1);
+    expect(await vistas(otra.empresaId, otra.cuentaId)).toEqual([]);
+  });
 });
 
 /** Las sentencias de datos de la migración, para correrlas sobre filas como las de antes. */
@@ -114,6 +132,47 @@ function sentenciasDeLaMigracion(inicio: string): string {
 }
 
 describe('rellenos de la migración', () => {
+  it('dice si tenían soporte los faltantes aprobados que no lo decían, y no toca lo demás', async () => {
+    const [ajuste] = await comoPropietario<{ ajuste_id: string; articulo_id: string }>(
+      'select ajuste_id, articulo_id from inventarios.lineas_de_ajuste where id = $1',
+      [await faltanteAprobado('sin_causa_exceptuada')],
+    );
+    const esperando = await registrarAjuste(a.e.cuenta.propietario, {
+      bodegaId: a.e.bodegaId,
+      fecha: '2026-03-05',
+      lineas: [{ articuloId: a.e.articuloId, cantidad: '-1' }],
+    });
+    // Como quedaron antes de CT-INV: sin movimiento y sin decir si tienen soporte.
+    const antigua = async (orden: number, cantidad: number, conActa: boolean) => {
+      const [fila] = await comoPropietario<{ id: string }>(
+        `insert into inventarios.lineas_de_ajuste
+           (empresa_id, ajuste_id, orden, articulo_id, cantidad, causa, soporte_numero, soporte_archivo_id)
+         values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
+        [
+          a.e.cuenta.empresaId,
+          ajuste!.ajuste_id,
+          orden,
+          ajuste!.articulo_id,
+          cantidad,
+          cantidad < 0 ? 'robo_o_hurto' : 'sobrante',
+          conActa ? 'A-9' : null,
+          conActa ? archivoId : null,
+        ],
+      );
+      return fila!.id;
+    };
+    const ids = [await antigua(3, -1, false), await antigua(4, -1, true), await antigua(5, 1, false)];
+    ids.push(esperando.cuerpo.lineas[0].id as string);
+
+    await comoPropietario(sentenciasDeLaMigracion('UPDATE inventarios.lineas_de_ajuste l'), []);
+
+    const filas = await comoPropietario<{ id: string; con_soporte: boolean | null }>(
+      'select id, con_soporte from inventarios.lineas_de_ajuste where id = any($1)',
+      [ids],
+    );
+    expect(ids.map((id) => filas.find((fila) => fila.id === id)!.con_soporte)).toEqual([false, true, null, null]);
+  });
+
   it('anota el soporte del faltante que corrigió cada error de registro, y el mismo día queda en sí', async () => {
     const faltante = await faltanteAprobado('sin_causa_exceptuada');
     await cambiarLinea(

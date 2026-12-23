@@ -69,7 +69,7 @@ export class ReclasificarSalidaPorVenta {
 
   private async reemplazar(operador: Operador, datos: DatosDeReclasificacion, total: Acumulado): Promise<void> {
     const { hecho } = datos;
-    const numeros = hecho.tipo === 'merma' ? await this.ajuste.reservar(datos, hecho) : [];
+    const numeros = hecho.tipo === 'merma' ? await this.ajuste.reservar(operador, datos, hecho) : [];
     const salidas = await salidasPorReemplazar(this.dependencias, datos);
     for (const [indice, salida] of salidas.entries()) {
       // Primero se quita y después se registra: al revés, la existencia pasaría por negativo.

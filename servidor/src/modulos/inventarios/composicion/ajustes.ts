@@ -8,6 +8,7 @@ import { AbrirSoporteDeAjuste, SubirSoporteDeAjuste } from '../aplicacion/casos-
 import { AjustesControlador } from '../http/ajustes.controlador.js';
 import { rutasAjustes } from '../http/ajustes.rutas.js';
 import { PoliticaDeAjustesEnConfiguracion } from '../infraestructura/politica-de-ajustes-en-configuracion.js';
+import { ArchivosDeSoporteDrizzle } from '../infraestructura/persistencia/archivos-de-soporte.drizzle.js';
 import { ConsultasDeAjustesDrizzle } from '../infraestructura/persistencia/consultas-de-ajustes.drizzle.js';
 import { ConsultasDeCorreccionesDrizzle } from '../infraestructura/persistencia/consultas-de-correcciones.drizzle.js';
 import { DatosFiscalesParaIvaDrizzle } from '../infraestructura/persistencia/datos-fiscales-para-iva.drizzle.js';
@@ -31,7 +32,7 @@ export function dependenciasDeAjustes(): DependenciasDeAjustes {
 
 /** Raíz de composición de los ajustes de faltantes y sobrantes con su aprobación y sus soportes. */
 export function rutasDeAjustes() {
-  const dependencias = dependenciasDeAjustes();
+  const dependencias = { ...dependenciasDeAjustes(), archivos: new ArchivosDeSoporteDrizzle() };
   return rutasAjustes(
     new AjustesControlador({
       registrar: new RegistrarAjuste(dependencias),
