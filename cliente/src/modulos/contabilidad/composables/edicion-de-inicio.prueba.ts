@@ -5,6 +5,7 @@ import {
   avisoDelContador,
   cambiaElInicio,
   datosDelInicio,
+  fechaPropuesta,
   formularioDelInicio,
   inicioVacio,
 } from './edicion-de-inicio';
@@ -51,5 +52,13 @@ describe('inicio de la contabilidad', () => {
     expect(cambiaElInicio(guardado, formulario)).toBe(false);
     expect(cambiaElInicio(guardado, { ...formulario, fecha: '2026-02-01' })).toBe(true);
     expect(cambiaElInicio(guardado, { ...formulario, caso: 'posterior' })).toBe(true);
+  });
+
+  it('propone la fecha de la carga «desde la carga» y el día 1 en lo demás', () => {
+    const hoy = new Date(2026, 11, 22);
+    expect(fechaPropuesta('desde_la_carga', '2026-03-16', hoy)).toBe('2026-03-16');
+    expect(fechaPropuesta('desde_la_carga', null, hoy)).toBe('2026-12-01');
+    expect(fechaPropuesta('posterior', '2026-03-16', hoy)).toBe('2026-12-01');
+    expect(fechaPropuesta('posterior', '2026-12-05', hoy)).toBe('2027-01-01');
   });
 });

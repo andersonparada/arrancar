@@ -1,13 +1,17 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, notExists, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioDeAplicaciones } from '../../aplicacion/puertos/aplicaciones.js';
 import type { Aplicacion, AplicacionId } from '../../dominio/aplicacion.js';
 import { mapeadorDeAplicacion } from './aplicacion.mapeador.js';
+import { ajustesDeDivision } from './ajustes-de-division.tablas.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
 import { recalculosDeInsumos } from './recalculos-de-insumos.tablas.js';
 import { renglonesDeAplicacion } from './renglones-de-aplicacion.tablas.js';
+
+const compensaciones = alias(ajustesDeDivision, 'compensaciones');
 
 /** Las tablas tienen seguridad por empresa, localidad y bodega (RLS): ninguna consulta necesita filtrar por ellas. */
 export class RepositorioDeAplicacionesDrizzle implements RepositorioDeAplicaciones {
@@ -55,5 +59,28 @@ export class RepositorioDeAplicacionesDrizzle implements RepositorioDeAplicacion
     for (const { movimientoId, diferencia } of filas)
       porMovimiento.set(movimientoId, (porMovimiento.get(movimientoId) ?? 0) + aCentavos(diferencia));
     return porMovimiento;
+  }
+
+  async tieneRecalculoRepartido(aplicacionId: string): Promise<boolean> {
+    const bd = transaccionEnCurso();
+    const compensado = bd
+      .select({ id: compensaciones.id })
+      .from(compensaciones)
+      .where(eq(compensaciones.restituyeAId, ajustesDeDivision.id));
+    const [fila] = await bd
+      .select({ id: ajustesDeDivision.id })
+      .from(ajustesDeDivision)
+      .innerJoin(recalculosDeInsumos, eq(ajustesDeDivision.recalculoId, recalculosDeInsumos.id))
+      .where(
+        and(
+          eq(recalculosDeInsumos.aplicacionId, aplicacionId),
+          eq(recalculosDeInsumos.tratamiento, 'a_variacion'),
+          eq(ajustesDeDivision.tratamiento, 'desde_variacion'),
+          isNull(ajustesDeDivision.restituyeAId),
+          notExists(compensado),
+        ),
+      )
+      .limit(1);
+    return fila !== undefined;
   }
 }

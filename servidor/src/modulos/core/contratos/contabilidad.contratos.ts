@@ -130,6 +130,11 @@ export interface LineaDeSaldoDeAuxiliar {
   /** Positivo = deudor, negativo = acreedor. */
   montoCentavos: number;
   etiqueta: string;
+  /**
+   * De `montoCentavos`, lo que vino de la carga inicial (mismo signo); el resto son movimientos posteriores. Solo en la
+   * apertura y solo si el módulo lo separa: es para mostrar, nunca cambia la partida.
+   */
+  cargaInicialCentavos?: number;
 }
 
 export interface SaldosDeAuxiliares {

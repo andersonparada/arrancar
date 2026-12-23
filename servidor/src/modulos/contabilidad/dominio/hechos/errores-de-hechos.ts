@@ -122,6 +122,17 @@ export class OrigenPorContabilizar extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La renta en especie sin arrendador dejaría un pasivo sin tercero, que no se puede conciliar. */
+export class RentaSinArrendador extends ReglaDeNegocioInfringida {
+  readonly codigo = 'renta_sin_arrendador';
+
+  constructor(nombre: string) {
+    super(`El evento ${nombre} no dice quién es el arrendador: la renta por pagar no puede quedar sin tercero.`, {
+      nombre,
+    });
+  }
+}
+
 /** Salió mercadería por orden de un módulo, sin concepto de gasto y sin que ese módulo la asiente por su cuenta. */
 export class SalidaSinReglaDelModulo extends ReglaDeNegocioInfringida {
   readonly codigo = 'salida_sin_regla_del_modulo';

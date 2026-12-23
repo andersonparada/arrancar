@@ -47,9 +47,10 @@ const esFaltante = () => props.linea.cantidad.startsWith('-');
     <div class="mt-2 flex flex-wrap items-center gap-2">
       <InsigniaBase v-if="linea.requiereFactura" tono="trigo">Requiere factura</InsigniaBase>
       <span v-if="linea.soporteNumero" class="text-sm">Soporte n.º {{ linea.soporteNumero }}</span>
-      <InsigniaBase v-if="linea.soporteNumero || linea.tieneArchivo" :tono="linea.tieneArchivo ? 'campo' : 'trigo'">
-        {{ linea.tieneArchivo ? 'Archivo adjunto' : 'Falta el archivo' }}
+      <InsigniaBase v-if="linea.conSoporte !== null" :tono="linea.conSoporte ? 'campo' : 'trigo'">
+        {{ linea.conSoporte ? 'Con soporte' : 'Sin soporte' }}
       </InsigniaBase>
+      <InsigniaBase v-if="linea.soporteNumero && !linea.tieneArchivo" tono="trigo">Falta el archivo</InsigniaBase>
       <BotonBase v-if="linea.tieneArchivo" variante="secundario" :icono="FileText" @click="emit('abrir')">
         Ver soporte
       </BotonBase>

@@ -91,6 +91,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   cuentas_por_cobrar_a_empleados: rol('Cuentas por cobrar a empleados', [LIQUIDAR, PAGAR, CAJA, PLANILLA]),
   perdidas_no_deducibles: rol('Pérdidas no deducibles', [CAJA, LIQUIDAR, PAGAR, PLANILLA, INVENTARIOS]),
   otros_ingresos: rol('Otros ingresos', [CAJA, LIQUIDAR, PAGAR, PLANILLA, COMPRAS, ACTIVOS, INVENTARIOS, ...CULTIVOS], {
+    soloIngresos: true,
     // Llave opcional: sin enlace propio, lo recuperado de años anteriores usa la cuenta general (decisión 10).
     llave: 'Recuperación de costos',
     cuentasPorLlave: {

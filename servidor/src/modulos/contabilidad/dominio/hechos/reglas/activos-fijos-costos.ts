@@ -88,13 +88,17 @@ export class ReglaDeCostoAnulado implements ReglaDeHecho {
   }
 }
 
-/** Poner un activo en uso («Disponible para uso»): su costo pasa de «construcciones en curso» a la cuenta de su clase. */
+/**
+ * Poner un activo en uso («Disponible para uso»): su costo pasa de «construcciones en curso» a la cuenta de su clase. El
+ * activo que entregó otro módulo no lleva partida: la hace el módulo de origen (la plantación de Cultivos), y esta lo
+ * contaría dos veces. Se filtra por el activo, no por el origen de cada costo.
+ */
 export class ReglaDeActivoPuestoEnUso implements ReglaDeHecho {
   readonly nombres = ['activos-fijos.activo_puesto_en_uso'] as const;
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<EventosDominio['activos-fijos.activo_puesto_en_uso']>(evento);
-    if (datos.costoCentavos <= 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
+    if (datos.moduloDeOrigen || datos.costoCentavos <= 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     const monto = datos.costoCentavos;
     return {
       tipo: 'partida',

@@ -38,12 +38,15 @@ export class RecibirActivoDeOrigen {
    * que ya existe. Publica `activo_capitalizado` dentro de la transacción, con `moduloDeOrigen`.
    * @throws ActivoInvalido, SinClaseParaElInciso, FechaAnteriorAlInicio, CostoInvalido o los errores de poner en uso.
    */
-  async ejecutar(operador: Operador, pedido: ActivoDeOrigenPedido): Promise<{ activoId: string }> {
+  async ejecutar(
+    operador: Operador,
+    pedido: ActivoDeOrigenPedido,
+  ): Promise<{ activoId: string; claseDeActivoId: string }> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const { activoId, evento } = await this.recibir(operador, pedido);
+      const { activoId, claseDeActivoId, evento } = await this.recibir(operador, pedido);
       if (evento) await publicadorEventos.publicar([evento]);
-      return { activoId };
+      return { activoId, claseDeActivoId };
     });
   }
 
@@ -51,7 +54,10 @@ export class RecibirActivoDeOrigen {
     const { origen, repositorio, reloj } = this.dependencias;
     const { modulo, origenId } = pedido;
     const existente = await origen.activoDeOrigenBloqueando({ modulo, origenId });
-    if (existente) return { activoId: existente.id.valor, evento: null };
+    if (existente) {
+      const { claseId } = existente.instantanea();
+      return { activoId: existente.id.valor, claseDeActivoId: claseId, evento: null };
+    }
     const clase = await this.claseDe(pedido, operador);
     await this.comprobar(operador, pedido);
     const activo = await this.crearActivo(operador, { pedido, clase });
@@ -60,7 +66,7 @@ export class RecibirActivoDeOrigen {
     await this.ponerDisponible(operador, { activoId: activo.id.valor, fecha: pedido.fechaDisponible });
     const incisoFiscal = clase.instantanea().incisoFiscal;
     const evento = eventoDeCapitalizacion({ activo, incisoFiscal }, [costo], await reloj.hoy(operador));
-    return { activoId: activo.id.valor, evento };
+    return { activoId: activo.id.valor, claseDeActivoId: clase.id.valor, evento };
   }
 
   private async guardarCosto(

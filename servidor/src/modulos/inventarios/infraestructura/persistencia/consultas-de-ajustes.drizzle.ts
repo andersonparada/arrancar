@@ -10,6 +10,8 @@ import { documentos } from './documentos.tablas.js';
 import { lineasDeAjuste } from './lineas-de-ajuste.tablas.js';
 import { lotes } from './lotes.tablas.js';
 import { unidades } from './unidades.tablas.js';
+import { aDiezmilesimas } from '../../dominio/decimales.js';
+import { conSoporteDeLaLinea } from '../../dominio/soporte-de-faltante.js';
 
 const LIMITE_DE_LISTA = 500;
 
@@ -62,6 +64,7 @@ function aLineaDto({ linea, ...nombres }: FilaDeLinea): LineaDeAjusteDto {
     movimientoDeOrigenId: linea.movimientoDeOrigenId,
     soporteNumero: linea.soporteNumero,
     tieneArchivo: linea.soporteArchivoId !== null,
+    conSoporte: conSoporteDeLaLinea({ ...linea, cantidad: aDiezmilesimas(linea.cantidad) }),
     costoTotal: linea.costoTotal,
     requiereFactura: linea.requiereFactura,
     observacion: linea.observacion,

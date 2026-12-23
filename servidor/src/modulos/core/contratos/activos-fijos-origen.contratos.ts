@@ -12,6 +12,8 @@ declare module './mediador.contratos.js' {
      * Da de alta un activo del balance ya disponible para uso, con un solo costo (el acumulado) y sin pasar por la
      * bandeja del libro: toma la primera clase activa del inciso fiscal (`plantaciones`, por ejemplo) y sus parámetros
      * de depreciación. Es idempotente: si ese `modulo` y `origenId` ya tienen activo, responde el mismo.
+     * **El módulo que la use trae su propia partida** del traslado del costo al activo: Contabilidad no asienta ni la
+     * capitalización ni la puesta en uso de un activo con módulo de origen.
      */
     'activos-fijos.recibir_activo_de_origen': {
       datos: {
@@ -23,7 +25,7 @@ declare module './mediador.contratos.js' {
         fechaDisponible: string;
         costoCentavos: number;
       };
-      respuesta: { activoId: string };
+      respuesta: { activoId: string; claseDeActivoId: string };
     };
     /**
      * Deshace el alta: borra el activo, su costo y sus tramos, y deja la auditoría con cómo estaba. Solo si ningún cierre

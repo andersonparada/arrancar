@@ -75,6 +75,24 @@ describe('Hechos sin partida', () => {
     expect(await pedir('hechos-sin-partida')).toEqual({ elementos: [], total: 0 });
   });
 
+  it('muestra con su motivo el hecho que no lleva partida, y no el que no lo tiene', async () => {
+    await escenario.documentos.registrar();
+    const marcar = (motivo: string | null) =>
+      consultar(
+        `update contabilidad.hechos set estado = 'sin_partida', error_detalle = $2 where empresa_id = $1
+         and nombre = 'libro-de-compras.documento_registrado'`,
+        [escenario.cuenta.empresaId, motivo],
+      );
+
+    await marcar('La compra ya está anulada.');
+    const conMotivo = await pedir('hechos-sin-partida');
+    await marcar(null);
+
+    expect(conMotivo.elementos.length).toBeGreaterThan(0);
+    expect(conMotivo.elementos[0]).toMatchObject({ estado: 'sin_partida', errorDetalle: 'La compra ya está anulada.' });
+    expect((await pedir('hechos-sin-partida')).total).toBe(0);
+  });
+
   it('muestra el hecho con error y el evento que nunca llegó a hecho; el reproceso los resuelve', async () => {
     await quitarEnlaceDeProveedores();
     await escenario.documentos.registrar();

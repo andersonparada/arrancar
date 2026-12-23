@@ -16,7 +16,7 @@ const cerrada = (cambios: FilaDeReporte): FilaDeReporte => ({
 });
 
 const NOTA_DE_CERRADOS = (ciclos: string) =>
-  `Ya cerrados: su deterioro es el que midió el cierre, no una estimación. Véalo en la pestaña «Cierre» del ciclo: ${ciclos}.`;
+  `Ya cerrados: su deterioro es el que midió el cierre, no una estimación. Véalo en la columna «Deterioro del cierre» de la hoja de costo o en la pestaña «Cierre» del ciclo: ${ciclos}.`;
 
 describe('deterioro del reporte con ciclos cerrados', () => {
   it('sin presupuesto, sin precio o con pérdidas salen vacíos y solo en la nota de cerrados', () => {

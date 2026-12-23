@@ -74,6 +74,18 @@ describe('renta en especie (§9.3)', () => {
       { rol: 'renta_en_especie_por_pagar', terceroId: 'ter-arrendador', haber: 250_000 },
     ]);
   });
+
+  it('sin arrendador el devengo queda con error y no se asienta', () => {
+    const devengar = () =>
+      new ReglaDeRentaEnEspecieDevengada().planear(
+        evento('cultivos.renta_en_especie_devengada', {
+          ...{ ...base, cicloId: 'c1', cultivoId: 'maiz', claseDeCiclo: 'anual', asignacionId: 'a-1' },
+          ...{ mes: '2026-05-01', aBolsa: false, arrendadorTerceroId: null, montoCentavos: 250_000 },
+        }),
+      );
+
+    expect(devengar).toThrow(expect.objectContaining({ codigo: 'renta_sin_arrendador' }) as Error);
+  });
 });
 
 describe('pérdidas agrícolas (§9.3)', () => {

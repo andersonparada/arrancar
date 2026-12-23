@@ -1,5 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { check, date, foreignKey, index, numeric, text, unique, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import {
+  check,
+  date,
+  foreignKey,
+  index,
+  numeric,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
@@ -23,6 +34,11 @@ const columnas = {
   recalculoId: uuid(),
   /** El ajuste de la división anterior de la cadena, si lo hay. */
   ajusteAnteriorId: uuid(),
+  /**
+   * El ajuste que este compensa al reabrir un ciclo (CU-CT-b, ajuste (b)): la devolución de un `a_variacion`, o el
+   * `a_variacion` de la cadena que regulariza lo que el ciclo siguiente ya había recibido. No cuenta como trasladado.
+   */
+  restituyeAId: uuid(),
   fecha: date().notNull(),
   fechaDelHecho: date().notNull(),
   tratamiento: text().$type<'al_ciclo' | 'a_variacion' | 'desde_variacion'>().notNull(),
@@ -40,7 +56,19 @@ const reglas = (t: Columnas) => [
     sql`${t.tratamiento} in ('al_ciclo', 'a_variacion', 'desde_variacion')`,
   ),
   check('ajustes_de_division_un_solo_causante', sql`(${t.filaCausanteId} is null) <> (${t.recalculoId} is null)`),
+  check(
+    'ajustes_de_division_restitucion_por_variacion',
+    sql`${t.restituyeAId} is null or ${t.tratamiento} <> 'al_ciclo'`,
+  ),
 ];
+
+/** La llave hacia otro ajuste de la misma empresa y localidad. */
+const haciaOtroAjuste = (t: Columnas, name: string, columna: AnyPgColumn) =>
+  foreignKey({
+    name,
+    columns: [columna, t.empresaId, t.localidadId],
+    foreignColumns: [t.id, t.empresaId, t.localidadId],
+  });
 
 const llaves = (t: Columnas) => [
   foreignKey({
@@ -58,11 +86,8 @@ const llaves = (t: Columnas) => [
     columns: [t.recalculoId, t.empresaId, t.localidadId],
     foreignColumns: [recalculosDeInsumos.id, recalculosDeInsumos.empresaId, recalculosDeInsumos.localidadId],
   }),
-  foreignKey({
-    name: 'ajustes_de_division_anterior_fk',
-    columns: [t.ajusteAnteriorId, t.empresaId, t.localidadId],
-    foreignColumns: [t.id, t.empresaId, t.localidadId],
-  }),
+  haciaOtroAjuste(t, 'ajustes_de_division_anterior_fk', t.ajusteAnteriorId),
+  haciaOtroAjuste(t, 'ajustes_de_division_restituye_fk', t.restituyeAId),
 ];
 
 /**
@@ -72,8 +97,15 @@ const llaves = (t: Columnas) => [
 export const ajustesDeDivision = esquemaCultivos.table('ajustes_de_division', columnas, (t) => [
   ...llaves(t),
   ...reglas(t),
-  unique('ajustes_de_division_hecho_unico').on(t.divisionId, t.filaCausanteId),
-  unique('ajustes_de_division_recalculo_unico').on(t.divisionId, t.recalculoId),
+  uniqueIndex('ajustes_de_division_hecho_unico')
+    .on(t.divisionId, t.filaCausanteId)
+    .where(sql`${t.restituyeAId} is null`),
+  uniqueIndex('ajustes_de_division_recalculo_unico')
+    .on(t.divisionId, t.recalculoId)
+    .where(sql`${t.restituyeAId} is null`),
+  uniqueIndex('ajustes_de_division_restituye_unico')
+    .on(t.restituyeAId)
+    .where(sql`${t.restituyeAId} is not null`),
   unique('ajustes_de_division_id_empresa_localidad_unico').on(t.id, t.empresaId, t.localidadId),
   index('ajustes_de_division_causante_idx').on(t.filaCausanteId),
   index('ajustes_de_division_recalculo_idx')

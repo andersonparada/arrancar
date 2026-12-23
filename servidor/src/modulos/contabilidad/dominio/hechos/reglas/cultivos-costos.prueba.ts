@@ -164,6 +164,13 @@ describe('costo asignado a un ciclo (§9.3)', () => {
     ]);
   });
 
+  it('el Haber va sin localidad, como el cargo del Libro de compras; el Debe lleva la del ciclo', () => {
+    const [alDebe, ...alHaber] = lineasDe(asignar());
+
+    expect(alDebe).toMatchObject({ localidadId: 'loc-1' });
+    expect(alHaber.map((linea) => linea.localidadId ?? null)).toEqual([null, null]);
+  });
+
   it('un movimiento de Bancos abona el concepto bancario, y a la bolsa va a costos por distribuir', () => {
     const plan = asignar({
       origen: 'movimiento_bancario',

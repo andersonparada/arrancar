@@ -166,15 +166,29 @@
     {
       "idx": 23,
       "version": "7",
-      "when": 1797967820356,
-      "tag": "0023_ct_inv_configuracion_permanente",
+      "when": 1797966972621,
+      "tag": "0023_ct_ori_b_apertura_unica",
       "breakpoints": true
     },
     {
       "idx": 24,
       "version": "7",
-      "when": 1797970403746,
-      "tag": "0024_ct_inv_aviso_del_hecho",
+      "when": 1797966973762,
+      "tag": "0024_ct_ori_b_mes_incluido_en_la_apertura",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797985495252,
+      "tag": "0025_ct_inv_configuracion_permanente",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797985496455,
+      "tag": "0026_ct_inv_aviso_del_hecho",
       "breakpoints": true
     }
   ]

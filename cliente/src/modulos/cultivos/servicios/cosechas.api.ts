@@ -11,7 +11,8 @@ export interface AvisoDeCosecha {
     | 'subproducto_sin_saldo'
     | 'costo_sin_absorber'
     | 'sin_produccion_esperada'
-    | 'coproducto_sin_produccion_esperada';
+    | 'coproducto_sin_produccion_esperada'
+    | 'ingreso_de_formacion_antes_de_venta';
   mensaje: string;
 }
 

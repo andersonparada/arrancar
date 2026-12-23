@@ -76,6 +76,8 @@ export interface OrigenesDeCosto {
   bloquear(origen: OrigenDeCompra, id: string): Promise<void>;
   /** Lo asignado en vigente, en centavos, sin la RLS de localidades (otro operador pudo asignar a otra localidad). */
   asignadoVigente(origen: OrigenDeCompra, id: string): Promise<number>;
+  /** El IVA no acreditable de esa línea que ya llevan sus asignaciones vigentes, con la misma visión. */
+  ivaAsignadoVigente(lineaId: string): Promise<number>;
 }
 
 /** La bandeja «Por asignar»: lo que el libro y Bancos tienen y todavía no se ha cargado a la producción. */

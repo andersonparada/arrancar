@@ -140,6 +140,7 @@ describe('tipo de inventario del artículo', () => {
     const cambio = await cambiarASuministros(articulo);
 
     expect([cambio.estado, cambio.cuerpo.error.codigo]).toEqual([409, 'tipo_de_inventario_fijo']);
+    expect(cambio.cuerpo.error.detalles).toEqual({ campo: 'tipoDeInventario' });
     await fijarTransito(entorno, h.e, false);
   });
 

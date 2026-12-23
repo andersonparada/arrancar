@@ -38,31 +38,13 @@ const TODO = { verCostos: true };
 const SIN_COSTOS = { verCostos: false };
 
 function cicloNuevo(): Ciclo {
+  const parcela = { parcelaId: PARCELA, areaSembradaCentesimas: 698_737, factorDeOcupacion: '1' };
   return Ciclo.crear(Identificador.desde(operador.empresaId), {
-    codigo: 'C-1',
-    nombre: 'Maíz de primera',
-    localidadId: crypto.randomUUID(),
-    clase: 'anual',
-    cultivoId: crypto.randomUUID(),
-    variedadId: null,
-    destinoId: null,
-    plantacionId: null,
-    asociadoACicloId: null,
-    divididoDeCicloId: null,
-    fechaDeSiembraPlaneada: '2026-05-01',
-    fechaDeCosechaEsperada: null,
-    produccionEsperada: null,
-    observaciones: null,
-    parcelas: [
-      {
-        parcelaId: PARCELA,
-        areaSembradaCentesimas: 698_737,
-        cantidadOriginal: null,
-        unidadOriginal: null,
-        varasPorLadoDeCuerda: null,
-        factorDeOcupacion: '1',
-      },
-    ],
+    ...{ codigo: 'C-1', nombre: 'Maíz de primera', localidadId: crypto.randomUUID(), clase: 'anual' },
+    ...{ cultivoId: crypto.randomUUID(), variedadId: null, destinoId: null, plantacionId: null },
+    ...{ asociadoACicloId: null, divididoDeCicloId: null, fechaDeSiembraPlaneada: '2026-05-01' },
+    ...{ fechaDeCosechaEsperada: null, produccionEsperada: null, observaciones: null },
+    parcelas: [{ ...parcela, cantidadOriginal: null, unidadOriginal: null, varasPorLadoDeCuerda: null }],
   });
 }
 
@@ -256,6 +238,16 @@ describe('AnularAplicacion', () => {
     expect(auxiliar.filas[1]?.montoCentavos).toBe(-380);
     expect(avisoDeAnulacion().renglones[0]?.costoCentavos).toBe(380);
     expect(avisoDeAnulacion().renglones[0]?.variacionCentavos).toBe(120);
+  });
+
+  it('con un recálculo ya repartido a otro ciclo se rechaza antes de tocar Inventarios', async () => {
+    const aplicacion = await registrar();
+    aplicaciones.recalculoRepartido = true;
+
+    await expect(anular(aplicacion.id)).rejects.toMatchObject({ codigo: 'aplicacion_con_recalculo_repartido' });
+
+    expect(inventario.anuladas).toHaveLength(0);
+    expect(auxiliar.filas).toHaveLength(1);
   });
 
   it('no anula dos veces ni una aplicación que no existe', async () => {

@@ -30,13 +30,17 @@ const origenDelCosto = (datos: Asignado): OrigenDePartida => ({
   documentoId: datos.origenDocumentoId,
 });
 
-/** El Haber en el mismo ejercicio: la base al gasto del concepto (o al bancario) y el IVA no acreditable a su rol. */
+/**
+ * El Haber en el mismo ejercicio: la base al gasto del concepto (o al bancario) y el IVA no acreditable a su rol. Sin
+ * localidad: el Libro de compras y Bancos cargan esas cuentas sin ella, y abonarlas con la del ciclo dejaría la finca en
+ * negativo y de más al grupo sin localidad en un reporte por localidad.
+ */
 function haberDelGasto(datos: Asignado): LineaPlanificada[] {
-  const { baseCentavos, ivaNoAcreditableCentavos, localidadId } = datos;
+  const { baseCentavos, ivaNoAcreditableCentavos } = datos;
   const gasto = gastoDeLaCompra(datos);
   return [
-    haber(gasto.rol, baseCentavos, { llave: gasto.llave, localidadId }),
-    haber('iva_no_acreditable', ivaNoAcreditableCentavos, { localidadId, alternativa: gasto }),
+    haber(gasto.rol, baseCentavos, { llave: gasto.llave }),
+    haber('iva_no_acreditable', ivaNoAcreditableCentavos, { alternativa: gasto }),
   ];
 }
 

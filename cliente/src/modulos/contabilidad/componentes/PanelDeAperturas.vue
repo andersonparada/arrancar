@@ -5,8 +5,15 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { esCero, naturalezaDelSaldo, sinSaldos, type AvisoDeApertura } from '../composables/aperturas-del-inicio';
+import {
+  esCero,
+  naturalezaDelSaldo,
+  sinSaldos,
+  tieneSaldos,
+  type AvisoDeApertura,
+} from '../composables/aperturas-del-inicio';
 import type { VistaPreviaDeAperturas } from '../servicios/inicio.api';
+import DesgloseDeApertura from './DesgloseDeApertura.vue';
 
 /**
  * Lo que llevaría la apertura de cada módulo con los saldos del día anterior al inicio y cómo quedaría la cuenta puente.
@@ -67,13 +74,19 @@ const vacia = computed(() => props.vista !== null && sinSaldos(props.vista));
         </li>
       </ul>
       <section v-for="m in vista.modulos" :key="m.modulo" class="mt-4" :aria-label="m.nombreDelModulo">
-        <div v-if="m.lineas.length" class="flex flex-wrap items-baseline justify-between gap-x-3">
+        <div v-if="tieneSaldos(m)" class="flex flex-wrap items-baseline justify-between gap-x-3">
           <h3 class="font-medium">{{ m.nombreDelModulo }}</h3>
           <p class="text-sm text-tierra-600 dark:text-tierra-300">
             Saldo {{ naturalezaDelSaldo(m.saldoNeto) }}: {{ formatearMonto(m.saldoNeto.replace('-', '')) }}
           </p>
         </div>
-        <ul v-if="m.lineas.length" class="mt-1 divide-y divide-tierra-200 dark:divide-tierra-700">
+        <DesgloseDeApertura
+          v-if="m.desglose?.length"
+          :modulo="m.nombreDelModulo"
+          :cuentas="m.desglose"
+          :fecha-de-corte="vista.fechaDeCorte"
+        />
+        <ul v-else-if="m.lineas.length" class="mt-1 divide-y divide-tierra-200 dark:divide-tierra-700">
           <li
             v-for="(linea, i) in m.lineas"
             :key="`${linea.rol}-${linea.llave}-${i}`"

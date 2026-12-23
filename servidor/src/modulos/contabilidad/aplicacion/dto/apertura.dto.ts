@@ -7,6 +7,16 @@ export interface LineaDeVistaPreviaDto {
   haber: string;
 }
 
+/** Lo de la carga inicial y lo de después de una cuenta; texto con signo (positivo = deudor). */
+export interface CuentaDelDesgloseDto {
+  rol: string;
+  llave: string | null;
+  etiqueta: string;
+  cargaInicial: string;
+  movimientosPosteriores: string;
+  total: string;
+}
+
 /** Lo que armaría un módulo con sus saldos al corte. */
 export interface AperturaDeModuloDto {
   modulo: string;
@@ -15,6 +25,8 @@ export interface AperturaDeModuloDto {
   saldoNeto: string;
   lineas: LineaDeVistaPreviaDto[];
   pendientes: string[];
+  /** `null` si el módulo no separa su carga inicial o no hubo movimientos posteriores. */
+  desglose: CuentaDelDesgloseDto[] | null;
 }
 
 /** Las aperturas por módulo que se armarían con una fecha de inicio y lo que quedaría en la puente. */

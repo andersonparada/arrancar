@@ -54,6 +54,7 @@ function eventoDePuestaEnUso(datos: {
     fecha,
     periodo: `${fecha.slice(0, 7)}-01`,
     costoCentavos: costos.reduce((total, costo) => total + costo.montoCentavos, 0),
+    moduloDeOrigen: propiedades.moduloDeOrigen,
   });
 }
 

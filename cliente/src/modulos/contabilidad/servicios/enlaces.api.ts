@@ -12,6 +12,15 @@ export interface Enlace {
   cuentaNombre: string;
 }
 
+/** Las cuentas que admite una llave de un rol, cuando no son las mismas para todas. */
+export interface CuentasDeLlave {
+  /** `null` = cualquier rubro. */
+  soloRubros: string[] | null;
+  sinIngresos: boolean;
+  /** Qué pasa sin enlace propio («Sin cuenta propia, …»); sin esto, usa la general o queda con error. */
+  siFalta?: string;
+}
+
 /** Un rol de sistema de los módulos activos, con lo que ya está enlazado. */
 export interface RolDeEnlace {
   rol: string;
@@ -28,6 +37,11 @@ export interface RolDeEnlace {
   generalObligatoria: boolean;
   /** Solo aplica a ciertas empresas: no cuenta como faltante; se exige al llegar el primer hecho. */
   segunOperacion: boolean;
+  /** Los únicos rubros de cuenta que admite; `null` = cualquiera. */
+  soloRubros: string[] | null;
+  /** No admite cuenta general: cada enlace lleva su llave. */
+  llaveObligatoria: boolean;
+  cuentasPorLlave: Record<string, CuentasDeLlave> | null;
   enlaces: Enlace[];
 }
 
