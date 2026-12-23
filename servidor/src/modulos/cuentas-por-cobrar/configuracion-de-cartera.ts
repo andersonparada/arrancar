@@ -9,6 +9,7 @@ export const CONFIGURACION_DE_CARTERA: readonly DefinicionConfiguracion[] = [
     esquema: z.number().int().min(0).max(12),
     predeterminado: 1,
     niveles: ['empresa', 'instalacion'],
+    publica: true,
   }),
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.antiguedad.tramos',

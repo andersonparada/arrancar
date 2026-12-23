@@ -75,6 +75,15 @@ describe('lo de un cobro directo pide segunda persona', () => {
     await e.propietario.post(`${RUTA}/devoluciones/${aceptada.cuerpo.id}/anular`, { motivo: 'Sigue la prueba' });
   });
 
+  it('dice en qué caja se pide la autorización de lo que no pasa por una caja', async () => {
+    const caja = await e.propietario.get(`${RUTA}/autorizaciones/caja`);
+    const [directa] = await comoPropietario<{ id: string }>(
+      "select id from cuentas_por_cobrar.cajas where empresa_id = $1 and clase = 'directa'",
+      [e.escenario.cuenta.empresaId],
+    );
+    expect(caja.cuerpo).toEqual({ cajaId: directa!.id });
+  });
+
   it('anularlo exige la autorización', async () => {
     const anular = `${RUTA}/cobros/${cobroId}/anular`;
     const sola = await e.propietario.post(anular, { motivo: 'Error' });
