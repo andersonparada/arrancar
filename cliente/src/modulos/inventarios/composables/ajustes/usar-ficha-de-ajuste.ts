@@ -3,8 +3,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiAjustes, type Ajuste } from '../../servicios/ajustes.api';
 import { usarVentanaDeMotivo } from '../compartido/usar-ventana-de-motivo';
-import { tituloDeAjuste } from './detalles-de-ajuste';
-import { RESUMEN_DE_APROBACION } from './textos-de-ajuste';
+import { mensajeDeAprobacion, tituloDeAjuste } from './detalles-de-ajuste';
 import { usarSoportePosterior } from './usar-soporte-posterior';
 import { usarSoportesDeAjuste } from './usar-soportes-de-ajuste';
 
@@ -16,7 +15,8 @@ function usarAprobacion(ajusteId: string, ajuste: Ref<Ajuste | null>) {
   async function aprobar(): Promise<void> {
     if (!ajuste.value || aprobando.value) return;
     const titulo = `Aprobar ${tituloDeAjuste(ajuste.value)}`;
-    if (!(await avisos.confirmar({ titulo, mensaje: RESUMEN_DE_APROBACION, textoConfirmar: 'Aprobar' }))) return;
+    if (!(await avisos.confirmar({ titulo, mensaje: mensajeDeAprobacion(ajuste.value), textoConfirmar: 'Aprobar' })))
+      return;
     aprobando.value = true;
     try {
       ajuste.value = await apiAjustes.aprobar(ajusteId);

@@ -11,10 +11,9 @@ import VentanaDeSoportePosterior from '../componentes/ajustes/VentanaDeSoportePo
 import AvisoDeTrabajando from '../componentes/compartido/AvisoDeTrabajando.vue';
 import VentanaDeMotivo from '../componentes/compartido/VentanaDeMotivo.vue';
 import {
-  admiteSoportes,
-  detallesDeLaFichaDeAjuste,
-  lineasSinArchivo,
+  avisoDeSoporteSinArchivo,
   avisosDeLaFicha,
+  detallesDeLaFichaDeAjuste,
   tituloDeAjuste,
 } from '../composables/ajustes/detalles-de-ajuste';
 import {
@@ -63,12 +62,11 @@ const volver = {
       <li v-for="aviso in avisosDeLaFicha(ajuste)" :key="aviso">{{ aviso }}</li>
     </ul>
     <p
-      v-if="admiteSoportes(ajuste) && lineasSinArchivo(ajuste).length"
+      v-if="avisoDeSoporteSinArchivo(ajuste)"
       role="status"
       class="rounded-lg bg-trigo-300/30 px-3 py-2 text-sm dark:bg-trigo-500/20"
     >
-      Hay {{ lineasSinArchivo(ajuste).length }} línea(s) con número de soporte pero sin su archivo. Adjúntelo antes de
-      aprobar: sin el acta o la denuncia, el faltante lleva IVA.
+      {{ avisoDeSoporteSinArchivo(ajuste) }}
     </p>
     <DatosDelRegistro :detalles="detallesDeLaFichaDeAjuste(ajuste)" />
     <RouterLink

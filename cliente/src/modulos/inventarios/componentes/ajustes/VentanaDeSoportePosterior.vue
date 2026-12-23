@@ -5,7 +5,8 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
 import {
-  AVISO_DE_FACTURA_DEL_FALTANTE,
+  avisoDeLaMarca,
+  AVISO_DE_SOPORTE_DEFINITIVO,
   AVISO_DE_SOPORTE_TARDIO,
   LARGO_DEL_NUMERO,
   type EdicionDeSoporte,
@@ -40,7 +41,7 @@ function alElegir(evento: Event): void {
       </p>
       <ul role="note" class="space-y-1 rounded-lg bg-trigo-300/30 px-3 py-2 text-sm dark:bg-trigo-500/20">
         <li>{{ AVISO_DE_SOPORTE_TARDIO }}</li>
-        <li v-if="edicion.linea.requiereFactura">{{ AVISO_DE_FACTURA_DEL_FALTANTE }}</li>
+        <li v-if="avisoDeLaMarca(edicion.linea)">{{ avisoDeLaMarca(edicion.linea) }}</li>
       </ul>
       <CampoTexto
         v-model="edicion.numero"
@@ -57,7 +58,7 @@ function alElegir(evento: Event): void {
           :accept="TIPOS_DE_SOPORTE"
           required
           :aria-invalid="!!errores.archivo"
-          :aria-describedby="errores.archivo ? `${idArchivo}-error` : undefined"
+          :aria-describedby="errores.archivo ? `${idArchivo}-error ${idArchivo}-firme` : `${idArchivo}-firme`"
           class="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-tierra-100 file:px-3 file:font-medium dark:file:bg-tierra-700 dark:file:text-tierra-100"
           @change="alElegir"
         />
@@ -70,6 +71,7 @@ function alElegir(evento: Event): void {
           {{ errores.archivo }}
         </p>
       </div>
+      <p :id="`${idArchivo}-firme`" class="text-sm font-medium">{{ AVISO_DE_SOPORTE_DEFINITIVO }}</p>
       <AvisoDeTrabajando :activo="enviando" />
     </form>
     <template #pie>

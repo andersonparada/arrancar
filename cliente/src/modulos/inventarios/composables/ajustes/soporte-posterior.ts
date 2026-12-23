@@ -1,4 +1,5 @@
 import type { Ajuste, LineaDeAjuste } from '../../servicios/ajustes.api';
+import { esCausaExceptuada } from './textos-de-ajuste';
 
 /** El acta o la denuncia que llega después de aprobar un faltante; las reglas las valida el servidor. */
 export interface EdicionDeSoporte {
@@ -10,8 +11,17 @@ export interface EdicionDeSoporte {
 export const LARGO_DEL_NUMERO = 60;
 
 export const AVISO_DE_SOPORTE_TARDIO = 'Un acta hecha después puede no servir para el ISR. Consulte a su contador.';
-export const AVISO_DE_FACTURA_DEL_FALTANTE =
-  'El soporte no cambia el IVA. Si fue robo, caso fortuito o fuerza mayor, revise con su contador si aún debe facturarlo.';
+export const AVISO_DE_SOPORTE_DEFINITIVO =
+  'Revise el número y el archivo: después no se pueden cambiar. Si son varios documentos, únalos en un solo PDF.';
+const AVISO_DE_MARCA_EXCEPTUADA =
+  'Completar el soporte no quita la marca «Requiere factura». Por su causa, el faltante podría no llevar IVA: consulte a su contador si aún debe facturarlo.';
+const AVISO_DE_MARCA_POR_LA_CAUSA = 'El soporte no cambia el IVA: por su causa, este faltante se factura igual.';
+
+/** Qué pasa con la marca «Requiere factura» de la línea al completar su soporte; `null` si no está marcada. */
+export function avisoDeLaMarca({ requiereFactura, causa }: Pick<LineaDeAjuste, 'requiereFactura' | 'causa'>) {
+  if (!requiereFactura) return null;
+  return esCausaExceptuada(causa) ? AVISO_DE_MARCA_EXCEPTUADA : AVISO_DE_MARCA_POR_LA_CAUSA;
+}
 
 export const soporteVacio = (): EdicionDeSoporte => ({ linea: null, numero: '', archivo: null });
 

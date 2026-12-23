@@ -7709,3 +7709,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y los activos de Activos fijos (migración `0027`), sin tablas nuevas, que valen con Contabilidad apagada. Además, al rearmar la
   apertura se anula la reversa de una puesta en uso registrada tarde, que hoy descuadra. Falta la validación de
   `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos (2026-12-22)».
+- **2026-12-22, CT-INV-bc: correcciones de la revisión y respuesta del representante.** Los avisos del IVA del faltante tienen un
+  texto para cada momento y hablan de la marca «Requiere factura»; la ventana del soporte avisa que no se puede corregir.
+  Paso nuevo **INV-SF / INV-SFc** («Soporte y factura del faltante»), antes de la primera empresa en producción con
+  Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».

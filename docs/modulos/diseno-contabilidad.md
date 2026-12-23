@@ -1315,6 +1315,8 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-INV-ac** (**hecho** 2026-12-22; ver «CT-INV-ac: hecho» al final) | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
 | **CT-INV-b** (**hecho** 2026-12-22, servidor; ver «CT-INV-b: hecho» y «CT-INV-b: respuesta del representante» al final) | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
 | **CT-INV-bc** (**hecho** 2026-12-22; ver «CT-INV-bc: hecho» al final) | Pantallas de CT-INV-b: completar el soporte de un faltante aprobado, la clave `ajuste_de_lo_salido`, la llave `recuperacion_de_costos` y los hallazgos nuevos del cierre. De la respuesta del representante: ayuda de la clave (B-P1: «Si tiene rentas exentas o gastos no deducibles, use “Según el destino de cada salida”»); aviso y ayuda del flete de una obra en uso (B-P3, decisión 5); ayuda del soporte tardío («Un acta hecha después puede no servir para el ISR. Consulte a su contador»; «con soporte» nunca se muestra como «deducible»); aviso de la factura del faltante si la empresa genera débito fiscal y `requiere_factura` (B-P5, decisión 7); la pantalla muestra que sigue trabajando y no deja enviar dos veces (B-P6); la fila de recuperación solo ofrece cuentas de ingresos. Mejora posterior, no frena: guardar la fecha del soporte | frontend | CT-INV-b | — |
+| **INV-SF** (pendiente; ver «CT-INV-bc: respuesta del representante») | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte y lo demás de su decisión 5. **Antes de la primera empresa en producción que use Inventarios** | backend | CT-INV-b | — |
+| **INV-SFc** (pendiente) | Pantallas de INV-SF, incluida la causa y el soporte de un faltante de conteo | frontend | INV-SF | — |
 | Regla de venta | Activar `salida_por_venta` y `devolucion_de_venta`, que esperan desde CT-INV-a | backend | CT-INV-a, junto con VCJ-12 | — |
 | CT-INV-c | Sistema `periodico` y reclasificación del tipo de un artículo; diseño propio | backend y frontend | CT-INV-b; antes del primer cliente que lo pida | — |
 | CT-14 | Fase 2: impuesto diferido | backend y frontend | CT-9 | Diseño propio |
@@ -4207,7 +4209,8 @@ Las columnas, la PK, las llaves, los dos índices y la política son los de §CT
   pasar el check.
 - Disparador `lineas_de_ajuste_soporte_firme`, `before update for each row when (old.con_soporte is true)`, con
   `core.proteger_columnas('con_soporte', 'soporte_numero', 'soporte_archivo_id', 'soporte_completado_el')`: un soporte dado no se quita ni se
-  cambia. Pasar de `false` a `true` sí se puede.
+  cambia. Pasar de `false` a `true` sí se puede. *Con **INV-SF** esto cambia: el soporte se podrá corregir o quitar, con
+  motivo y conservando lo anterior («CT-INV-bc: respuesta del representante», decisión 4).*
 - Disparador `lineas_de_ajuste_movimiento_fijo`, `when (old.movimiento_id is not null)`, con `core.proteger_columnas('movimiento_id')`.
 - **Existentes:** los movimientos de un ajuste se crean en el orden de sus líneas. La migración los empareja con
   `row_number()` por `orden` y por `secuencia` dentro del documento del ajuste, y solo guarda la pareja si el artículo, el lote y la cantidad
@@ -4369,7 +4372,8 @@ revisar, guardar el archivo, confirmar con candado del ajuste.
   gasto ya cerró: el contador decide si rectifica (B-P4).
 - La parte de un flete o de una rebaja que fue a `sin_soporte` se queda ahí: es conservador con un flete, pero no con
   una rebaja. La utilidad no cambia y el contador reclasifica si el monto importa (B-P4).
-- `requiere_factura` no cambia: el IVA se prueba aparte del ISR (B-P5).
+- `requiere_factura` no cambia: el IVA se prueba aparte del ISR (B-P5). Es un límite de la v1: la marca la resolverá una
+  persona con **INV-SF** («CT-INV-bc: respuesta del representante», decisión 3).
 - El reporte de `lecturas-de-periodo` usa número **o** archivo; pasa a `coalesce(con_soporte, número y archivo)`, para decir lo mismo que la contabilidad.
 ### CT-INV-b.10 Cierre, puentes y recuperaciones
 1. **Nota de un ejercicio anterior** (decisión 1 de C-3, devolución y rebaja): el resolutor, al elegir `ejercicioAnterior`, deja
@@ -4467,7 +4471,7 @@ Van primero a `contador-guatemala` y luego a `representante-del-usuario`. El dis
 | B-P2 | Anular con el tipo cambiado: ¿se acepta el arrastre cuando hay existencia del tipo nuevo o lo ordena otro módulo? | (a) sí; (b) rechazar siempre | (a): con (b) una venta queda sin poder anularse | Paso 8 |
 | B-P3 | Parte de un flete para una obra que ya está en uso | (a) `obra_en_uso` y partida manual (decisión 6); (b) rechazar el registro del flete; (c) llevarla sola a gasto | (a) por ser lo decidido. Aviso: también detiene la parte absorbida de ese flete, no solo la de la obra | No frena |
 | B-P4 | Soporte que llega en otro ejercicio, y la parte de un flete que ya estaba en `sin_soporte` | (a) no mover y avisar; (b) reclasificar en el año en curso | (a): reclasificar bajaría el gasto no deducible de un año que no es el del faltante | Paso 9 |
-| B-P5 | ¿Completar el soporte cambia si el faltante exige factura? | (a) no, solo avisar; (b) recalcularlo | (a), hasta cotejar el art. 14 del AG 213-2013, que ya está pendiente | No frena |
+| B-P5 | ¿Completar el soporte cambia si el faltante exige factura? | (a) no, solo avisar; (b) recalcularlo | (a), como límite de la v1: la marca la resuelve una persona (INV-SF). Para el IVA rige el art. 5 del AG 5-2013; el art. 14 del AG 213-2013 es solo del ISR | No frena |
 | B-P6 | Si un recálculo grande tarda demasiado | (a) aceptarlo; (b) contabilizarlo después, visible como pendiente | Medir primero (paso 11) | No frena |
 | B-P7 | ¿`variacion_de_produccion_agricola` recibe la parte de un flete de un insumo ya aplicado? | (a) sí; (b) al costo en proceso, si el ciclo sigue abierto | (a) solo en la v1: Cultivos todavía no toma esa parte y cargar «en proceso» sin su auxiliar lo descuadraría (paso CU-CT-c) | Paso 6; coordinar con CU-CT-b |
 ### CT-INV-b: respuesta del representante (2026-12-22)
@@ -4525,7 +4529,8 @@ Van primero a `contador-guatemala` y luego a `representante-del-usuario`. El dis
    - Mejora posterior, no frena: guardar la fecha del soporte.
 7. **B-P5. Factura del faltante.**
    - Aviso solo si la empresa genera débito fiscal y `requiere_factura = true`: «El soporte no cambia el IVA. Si fue robo, caso fortuito o fuerza mayor, revise con su contador si aún debe facturarlo».
-   - Se revisa cuando se coteje el texto oficial del art. 14 del AG 213-2013.
+   - *Reemplazada por «CT-INV-bc: respuesta del representante»: la referencia del IVA es el art. 5 del AG 5-2013 (el art. 14
+     del AG 213-2013 es solo del ISR), los textos son los de su decisión 1 y la marca la resuelve una persona (INV-SF).*
 8. **B-P6. Volumen. Frena la unión.**
    - No se pasa a segundo plano. Se reduce en este orden, hasta llegar a la meta:
      1. compartir en todo el evento los enlaces, las cuentas, los períodos bloqueados y el primer día abierto;
@@ -5124,9 +5129,11 @@ La validación de `contador-guatemala` que pide la fila CT-ORI-c queda cumplida 
 **Qué quedó en pantalla.**
 
 - **Ficha del ajuste:** cada faltante aprobado «Sin soporte» ofrece «Completar soporte» (permiso `inventarios.ajustes.aprobar`).
-  La ventana pide número y archivo, avisa «Un acta hecha después puede no servir para el ISR. Consulte a su contador» y, si la
-  línea tiene `requiere_factura`, el aviso de la factura (B-P5). Los avisos del servidor (faltante de un año anterior) salen al
-  guardar y quedan en la ficha.
+  La ventana pide número y archivo, avisa «Un acta hecha después puede no servir para el ISR. Consulte a su contador», que
+  el número y el archivo no se pueden cambiar después y, si la línea tiene `requiere_factura`, qué pasa con la marca según su
+  causa. Los avisos del servidor (faltante de un año anterior) salen al guardar y quedan en la ficha.
+- **Avisos del IVA (revisión):** un texto para cada momento (al registrar, al confirmar la aprobación y al aprobar), cada uno
+  una sola vez por ajuste; ayudas de la causa y del número y avisos de la ficha con la marca «Requiere factura».
 - **Obra en uso (B-P3):** el costo adicional y la rebaja avisan al guardar «Parte de este costo es de una obra que ya está en
   uso. Se guarda, pero su contador debe hacer la partida», y sus formularios traen la ayuda desplegable de las tres cosas (solo
   con Contabilidad y Activos fijos activos).
@@ -5147,8 +5154,9 @@ La validación de `contador-guatemala` que pide la fila CT-ORI-c queda cumplida 
 3. La llave `recuperacion_de_costos` trae `siFalta` («usa la cuenta general de Otros ingresos»): la pantalla no la cuenta como
    faltante y, con solo ella enlazada, sigue pidiendo la general.
 
-**Decisiones de interfaz.** Completar el soporte no pide una segunda confirmación: la ventana ya dice qué va a pasar. «Con
-soporte» nunca se muestra como «deducible».
+**Decisiones de interfaz.** Completar el soporte no pide una segunda confirmación: la ventana ya dice qué va a pasar y que
+no se puede corregir. «Con soporte» nunca se muestra como «deducible». La pantalla no conoce el régimen de la empresa: antes
+de marcar la línea, sus textos dicen «En el régimen general del IVA».
 
 **Pendiente.**
 
@@ -5156,5 +5164,149 @@ soporte» nunca se muestra como «deducible».
 - El aviso de la obra sale al guardar y no queda en la ficha del documento. Con Activos fijos apagado dice «en uso», que es el
   texto acordado.
 - El aviso y la ayuda del flete de un insumo ya aplicado (B-P7) van con CU-CT-c: los declara Cultivos.
-- Mejora posterior, no frena: guardar la fecha del soporte.
+- **INV-SF e INV-SFc** («Soporte y factura del faltante», antes de la primera empresa en producción con Inventarios): anotar la
+  factura o «No se factura», corregir o quitar el soporte, pantalla para la causa de un faltante de conteo, número mientras
+  espera, aviso del cierre, fecha del acta y textos de IVA solo con débito fiscal. Ver la respuesta del representante, abajo.
 - Cotejar con los textos oficiales los artículos de los dictámenes antes de citarlos en pantalla.
+
+### CT-INV-bc: respuesta del representante (2026-12-22)
+
+**Respuesta del representante del usuario (2026-12-22): los dos hallazgos de la revisión de CT-INV-bc y la marca «Requiere factura» después de aprobar.** El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya: cumple INV-P7 = a (2026-11-18), que pide emitir afuera la factura del faltante y anotarla. Corrige tres cosas que eran del representante o del diseño:
+
+- la decisión 7 (B-P5) de «CT-INV-b: respuesta del representante»;
+- la decisión 4 de la lista «En VCJ-4j», en la respuesta del representante a VCJ-4i (`diseno-ventas-y-caja.md`);
+- §CT-INV-b.3, donde un soporte dado no se quita ni se cambia: eso cambia con INV-SF.
+
+Con el dictamen de `contador-guatemala` queda cumplida la consulta que pedía B-P5. **Las decisiones 1 y 2 van antes de unir CT-INV-bc. Las demás van en el paso nuevo INV-SF, que no frena la unión.**
+
+#### Resumen de los dictámenes
+
+**`contador-guatemala` (2026-12-22): correcto con ajustes.**
+
+- Los dos hallazgos son correctos. Para unir basta con corregir los textos.
+- El aviso debe hablar de la **marca** del sistema. Decir que completar el soporte «no cambia el IVA» presenta un límite del sistema como si fuera la ley, y haría facturar faltantes que pueden no causar IVA.
+- No causan IVA los perecederos ni lo perdido por caso fortuito, fuerza mayor o delito, con su documento (Ley del IVA, art. 3 num. 7). No encontró plazo para obtener ese documento.
+- El impuesto se debe al descubrir el faltante, sobre su costo, y se declara el mes siguiente (arts. 4 num. 6, 13 num. 4 y 40).
+- El art. 14 del AG 213-2013 es solo del ISR. Para el IVA rige el art. 5 del AG 5-2013. B-P5 queda como límite de la v1, no como regla fiscal.
+- Recomienda que una persona resuelva la marca, y que el soporte se pueda corregir o quitar sin perder el anterior.
+- Certeza: alta en la Ley del IVA y el AG 5-2013; media-alta en el AG 213-2013; media-baja en el plazo para anular una FEL. **Siguen sin citarse artículos en pantalla.**
+
+**`representante-del-usuario`, dictamen previo (2026-12-22).** Corregir los dos textos antes de unir, sin segunda confirmación, y dejar para INV-SF la corrección del soporte y la factura del faltante. Se conserva, salvo tres puntos en los que prevalece el contador: los textos hablan de la marca, la confirmación de aprobar también avisa, y un soporte que no servía puede quedar «sin soporte».
+
+**`arquitecto-de-datos`, pregunta J-P2 de «VCJ-4j: diseño de datos» (2026-12-22).** Encontró la misma contradicción entre B-P5 y VCJ-4i. Recomienda que rija CT-INV-b y pide un paso pequeño para anotar la factura de un faltante.
+
+#### Decisiones
+
+**1. Aviso del IVA: un texto para cada momento (hallazgo 1). Antes de unir.**
+
+Los del servidor salen solo si la empresa genera débito fiscal a la fecha del faltante, como hoy (`reglaDeIva`):
+
+| Momento | Causa | Texto |
+|---|---|---|
+| Registrar | Vencimiento, caso fortuito o robo | «Antes de aprobar, un faltante por vencimiento, caso fortuito o robo necesita el número y el archivo del acta o, en un robo, de la certificación de la denuncia ratificada. Si falta uno, quedará marcado «Requiere factura».» |
+| Aprobar | Las mismas, sin número o sin archivo | «Hay faltantes por vencimiento, caso fortuito o robo aprobados sin soporte: quedaron marcados «Requiere factura». Emita su factura; completar el soporte después no quita la marca. Si el acta o la denuncia ratificada está en trámite, consulte a su contador antes de facturar y de declarar el IVA de ese mes.» |
+| Aprobar | Sin causa que la exceptúe | «Hay faltantes que llevan IVA por su causa: quedaron marcados «Requiere factura». Emita la factura, con base no menor que su costo.» |
+
+La pantalla hoy no conoce el régimen de la empresa. Por eso sus textos dicen «En el régimen general del IVA» cuando la línea todavía no está marcada:
+
+| Dónde | Texto |
+|---|---|
+| Confirmación de aprobar (`usar-ficha-de-ajuste.ts`), solo si hay faltantes de esas tres causas sin número o sin archivo | «{n} línea(s) por vencimiento, caso fortuito o robo se aprobarán sin soporte. En el régimen general del IVA quedarán marcadas «Requiere factura», y completar el soporte después no quita la marca.» |
+| Ventana de completar, línea marcada, causa exceptuada | «Completar el soporte no quita la marca «Requiere factura». Por su causa, el faltante podría no llevar IVA: consulte a su contador si aún debe facturarlo.» |
+| Ventana de completar, línea marcada, sin causa que la exceptúe | «El soporte no cambia el IVA: por su causa, este faltante se factura igual.» |
+| Ayuda del número (`FilaDeLineaDeAjuste.vue`, línea 128) | «Con el número y el archivo, el faltante queda «con soporte»; si falta uno, «sin soporte». En el régimen general del IVA, un faltante por vencimiento, caso fortuito o robo que se aprueba sin soporte queda marcado «Requiere factura». Escriba aquí el número: mientras el ajuste espera su aprobación, solo se puede adjuntar el archivo.» |
+| Ayuda de la causa (`AYUDA_DE_CAUSA`): vencimiento y caso fortuito | «Anote el número del acta y, después de registrar, adjunte su archivo antes de la aprobación. En el régimen general del IVA, si falta uno queda marcado «Requiere factura».» |
+| Ayuda de la causa: robo o hurto | «Anote el número de la certificación de la denuncia ratificada y, después de registrar, adjunte su archivo antes de la aprobación. En el régimen general del IVA, si falta uno queda marcado «Requiere factura».» |
+| Ayuda de la causa: sin causa que la exceptúe | «En el régimen general del IVA esta pérdida se factura, aunque tenga acta: queda marcada «Requiere factura».» |
+| Ficha, mientras espera: falta el número (`avisoDeSoporteSinNumero`) | «Falta el número del acta o de la denuncia en {n} línea(s). Para aprobarlas con soporte, rechace el ajuste y regístrelo de nuevo con el número. En el régimen general del IVA, sin él quedan marcadas «Requiere factura» aunque se adjunte el archivo.» |
+| Ficha, mientras espera: falta el archivo (`FichaDeAjuste.vue`, líneas 70 y 71) | «Hay {n} línea(s) con número de soporte pero sin su archivo. Adjúntelo antes de aprobar; si no, quedan «sin soporte».» |
+
+- Cada texto sale **una sola vez por ajuste**, aunque haya varias líneas. Vale también para el de empresa sin datos fiscales y cuando se aprueba al registrar. Hoy se repiten (`aprobador-de-ajuste.ts`, línea 86; `registrar-ajuste.ts`, línea 87).
+- Se avisa y no se bloquea. El cálculo de `requiere_factura` no cambia (§6.8 de Inventarios).
+- «Un acta hecha después puede no servir para el ISR. Consulte a su contador» se queda como está.
+
+**2. La ventana avisa que el soporte no se puede corregir (hallazgo 2). Antes de unir.**
+
+- Después del campo del archivo y antes de los botones: «Revise el número y el archivo: después no se pueden cambiar. Si son varios documentos, únalos en un solo PDF.»
+- Sin segunda confirmación: la ventana ya pide dos datos y tiene su propio botón, y en el celular conviene un toque menos.
+- Con INV-SF el texto pasa a: «Si se equivoca, podrá corregirlo con un motivo; lo anterior se conserva. Si son varios documentos, únalos en un solo PDF.»
+
+**3. La marca «Requiere factura» la resuelve una persona (opción c del contador). INV-SF.**
+
+- Completar el soporte **no** la cambia, ni con el mes abierto ni con el cerrado.
+- Cada línea marcada queda «Pendiente» hasta que alguien elige, en cualquier fecha:
+  - **«Facturado»:** serie, número y autorización de la factura emitida afuera, con la misma validación de la salida especial. Se puede anotar una vez para varias líneas.
+  - **«No se factura»:** solo con causa exceptuada y soporte completo, y con motivo obligatorio. Nunca es automático: lo decide la empresa con su contador.
+- La elección se puede corregir, con auditoría `corregir`. No mueve existencias ni hace partidas, y se permite con el mes cerrado.
+- El reporte «Ajustes y faltantes» dice «Anotada», «Pendiente», «No se factura» o «No aplica».
+- Contabilidad sigue §CT-INV-b.9: al completar el soporte reclasifica también con el mes de Inventarios cerrado, y un faltante de un ejercicio anterior solo lleva aviso.
+
+**4. Corregir el soporte. INV-SF.**
+
+- **«Corregir soporte»:** reemplaza el número, el archivo o los dos, con motivo. No hace partida ni cambia la marca.
+- **«Dejar sin soporte»:** para un documento que no prueba la pérdida o que se adjuntó a otra línea. Pide motivo.
+  - Contabilidad: Debe `sin_soporte`, Haber `con_soporte`, con fecha de hoy. Si el faltante es de un ejercicio anterior, no hay partida y se avisa al contador.
+  - Una línea en «No se factura» vuelve a «Pendiente». Una que se aprobó con soporte y no estaba marcada se marca según §6.8.
+- Las dos se permiten con el mes cerrado y no en un ajuste anulado.
+- El archivo anterior no se borra: se desliga y queda con su `sha256` en la auditoría, como en Cultivos.
+- Completar el soporte deja de borrar el archivo que la línea ya tenía (`completar-soporte-de-ajuste.ts`, línea 59). Si ya lo tiene, basta anotar el número.
+- **Diferencia con Cultivos.** CU-P25 = a, del dueño, no cambia: allí el acta se reemplaza y no se quita. Aquí se agrega «Dejar sin soporte» porque un gasto «con soporte» sin documento válido se deduciría sin prueba. Ganadería ya hace algo parecido: al quitar el papel de una baja, vuelve a salir «sin soporte». Si el dueño prefiere la regla de Cultivos, se quita del paso.
+
+**5. Paso nuevo INV-SF (servidor) e INV-SFc (pantallas): «Soporte y factura del faltante».**
+
+- **Va antes de la primera empresa en producción que use Inventarios.** No frena CT-INV-bc ni VCJ-4j. El contador lo pedía antes de VCJ-4j, pero ese paso ya está en marcha y no hay clientes: si los dos van antes de producción, el resultado es el mismo.
+- Incluye las decisiones 3 y 4 y, además:
+  - **Faltantes de un inventario físico.** Nacen «sin causa que la exceptúe», y §6.10 de Inventarios dice que quien aprueba cambia la causa y adjunta el soporte. El servidor ya lo permite (`PUT /inventarios/ajustes/:ajusteId/lineas/:lineaId`), pero ninguna pantalla lo ofrece: en el régimen general, todos quedan marcados «Requiere factura». INV-SFc agrega esa pantalla.
+  - **Número mientras espera.** En un ajuste escrito a mano, el número se podrá anotar o cambiar sin rechazar el ajuste.
+  - **Cierre mensual de Inventarios.** Avisa, sin bloquear, cuántos faltantes del mes o anteriores siguen «Pendiente» de factura. Hoy el aviso de aprobar desaparece al recargar la ficha.
+  - **Fecha del acta o de la denuncia,** opcional. Era la mejora posterior de la decisión 6 de CT-INV-b.
+  - **Textos de IVA** solo para quien genera débito fiscal (decisión 8 de «CT-INV: respuesta del representante»). El diseño define cómo lo sabe la pantalla.
+- Lo planifica `arquitecto-de-datos`; lo revisan `seguridad` y `contador-guatemala`. Se recomienda guardar la resolución por línea, como la marca.
+- Permiso: `inventarios.ajustes.aprobar`, el mismo de completar. `seguridad` confirma si anotar la factura lleva uno propio, como en la salida especial, y si «No se factura» respeta `inventarios.ajustes.aprobar_lo_propio`.
+- Respeta el archivo que comparten varias líneas en VCJ-4j (J.4): corregir una línea no cambia las demás, salvo que se elija.
+- `contador-guatemala` confirma, al validar el diseño, dos puntos que agregó el representante: marcar la línea al dejarla sin soporte, y permitir «No se factura» si la marca nació sin datos fiscales y la empresa no generaba débito a esa fecha.
+- El diseño define qué se avisa al anular un ajuste con la factura ya anotada.
+
+**6. VCJ-4j (en marcha).**
+
+- Su decisión 4 queda así: número y archivo se piden, y su falta se avisa sin bloquear. El soporte se completa después con la ruta de CT-INV-b, con el mes abierto o cerrado. La marca no cambia sola: la resuelve una persona (INV-SF). Contabilidad sigue §CT-INV-b.9.
+- **J-P2 = a.** J-P1 no es de este paso y no se responde aquí.
+- La orden usa el texto de «Aprobar» de la decisión 1. Al unir, se quitan `AVISO_DE_MERMA_SIN_SOPORTE` y su sustitución en `ajuste-por-venta-anulada.ts`.
+- Ayuda al anular (J.11): «Si ya la tiene, adjúntela ahora. También puede completarla después en Inventarios. En el régimen general del IVA, el faltante queda marcado «Requiere factura» aunque la complete después.»
+
+**7. Aviso de la obra en uso.** Se acepta que salga solo al guardar y no quede en la ficha: el cierre contable lo vuelve a mostrar y pide motivo (§CT-INV-b.8).
+
+**8. Configurable y fijo.**
+
+- **Configurable por empresa:** no hace falta una clave nueva. Ya dependen de cada empresa el régimen de IVA por vigencia, la aprobación de ajustes (`inventarios.ajustes.requiere_aprobacion` y `aprobar_lo_propio`), los enlaces contables y quién tiene cada permiso. Una empresa estricta puede exigir el soporte sin otra opción: quien aprueba ve el aviso y espera.
+- **Fijo:** las causas que exceptúa la ley y sus documentos; que el sistema no decida la exención; y el motivo, el rastro y la conservación de lo anterior, porque son la prueba ante la SAT.
+
+#### Pruebas que se exigen antes de unir
+
+- **Al aprobar, con débito fiscal:**
+  - cada causa exceptuada sin soporte, con un texto que no ofrece completar en vez de facturar;
+  - con número y sin archivo;
+  - sin causa que la exceptúe;
+  - empresa sin datos fiscales.
+- **Al aprobar, sin aviso de IVA:** faltante exceptuado con soporte, y empresa en un régimen sin débito.
+- **Varias líneas:** cada texto sale una sola vez, también con la aprobación apagada.
+- **Al registrar:** el texto de espera. `ajustes.prueba.ts` (línea 35) e `inventarios-ajustes.api.prueba.ts` (línea 153) buscan hoy «genera IVA».
+- **Cliente:** el aviso de la ventana según la causa y solo si la línea está marcada; la advertencia junto al botón; la confirmación de aprobar con líneas sin soporte y sin ellas.
+
+#### Por qué
+
+- Se sigue al contador, que trae argumentos: es conservador con el impuesto sin pedir facturas que pueden no tocar.
+- INV-P7 = a ya pedía anotar la factura emitida afuera, y hoy el faltante no tiene dónde.
+- Se avisa en vez de bloquear, no se tocan meses cerrados ni registros hechos, y ningún texto supone un régimen de IVA.
+- No se escala: no hay gasto ni nada irreversible, no es un módulo nuevo, los especialistas coinciden en lo fiscal y ninguna decisión del dueño cambia.
+
+**Al anotar esto:**
+
+- `diseno-contabilidad.md`:
+  - §CT-INV-b.3 (el soporte firme cambia con INV-SF) y §CT-INV-b.9 (la marca la resuelve una persona);
+  - B-P5 en §CT-INV-b.15 y la decisión 7: la referencia del IVA es el art. 5 del AG 5-2013;
+  - en «CT-INV-bc: hecho», los avisos de la ventana, «Decisiones de interfaz» y «Pendiente».
+- `diseno-inventarios.md`: §6.8 (un aviso por momento), §6.9, §6.10 (la pantalla llega con INV-SFc), §6.11 (aviso nuevo del cierre), §13 y §16 (filas INV-SF e INV-SFc).
+- `diseno-ventas-y-caja.md`: la decisión 4 para VCJ-4j y, al unir ese paso, J.5, J.10 y J.11.
+- `docs/PLAN.md`: la bitácora. INV-SF recoge la factura del faltante, pendiente desde INV-9 e INV-9c.
+- `docs/DONDE-QUEDAMOS.md`: INV-SF e INV-SFc en «Obligatorio antes del primer cliente», con Inventarios. Al unir, `regla-de-iva.ts` choca con VCJ-4j.
