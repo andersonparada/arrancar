@@ -112,7 +112,7 @@ export class ApiBandeja {
   }
 
   devolver(lineaId: string) {
-    return this.http.crear<void>(`${RUTA}/${lineaId}/devolver`);
+    return this.http.crear<Descarte>(`${RUTA}/${lineaId}/devolver`);
   }
 }
 
