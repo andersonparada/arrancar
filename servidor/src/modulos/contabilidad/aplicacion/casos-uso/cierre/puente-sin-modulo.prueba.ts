@@ -16,14 +16,17 @@ describe('el puente que ningún módulo informó', () => {
     );
   });
 
-  it('Activos fijos encendido solo avisa; Inventarios encendido y los saldos en cero no dicen nada', () => {
-    const avisa = hallazgoDePuenteSinModulo({ puente: activos!, encendido: true, ...saldo });
+  it('encendido no dice nada (lo dice la cuadratura), ni con saldo cero', () => {
+    for (const puente of [inventario!, activos!]) {
+      expect(hallazgoDePuenteSinModulo({ puente, encendido: true, ...saldo })).toEqual([]);
+      expect(hallazgoDePuenteSinModulo({ puente, encendido: false, ...saldo, saldoCentavos: 0 })).toEqual([]);
+    }
+  });
 
-    expect(avisa).toMatchObject([{ nivel: 'aviso' }]);
-    expect(hallazgoDePuenteSinModulo({ puente: inventario!, encendido: true, ...saldo })).toEqual([]);
-    expect(hallazgoDePuenteSinModulo({ puente: inventario!, encendido: false, ...saldo, saldoCentavos: 0 })).toEqual(
-      [],
-    );
+  it('Activos fijos apagado pide primero capitalizar o descartar', () => {
+    const [hallazgo] = hallazgoDePuenteSinModulo({ puente: activos!, encendido: false, ...saldo });
+
+    expect(hallazgo!.mensaje).toContain('Enciéndalo y, en «Por capitalizar», capitalice o descarte cada compra');
   });
 
   it('las notas de años anteriores del mes se recuerdan como aviso', () => {

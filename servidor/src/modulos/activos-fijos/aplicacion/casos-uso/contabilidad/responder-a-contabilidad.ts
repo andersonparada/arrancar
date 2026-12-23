@@ -12,6 +12,7 @@ import type { CargaInicial } from '../../puertos/carga-inicial.js';
 import type { ConsultasClases } from '../../puertos/consultas-clases.js';
 import type { ConsultasDeReportes } from '../../puertos/consultas-de-reportes.js';
 import type { ConsultasParaContabilidad } from '../../puertos/consultas-para-contabilidad.js';
+import type { FechaDeInicioContable } from '../../puertos/fecha-de-inicio-contable.js';
 import type { PuenteDeCompras } from '../../puertos/puente-de-compras.js';
 import { avisosDelMesDelInicio } from './avisos-del-mes-del-inicio.js';
 import { corteContable, ultimoDiaDelMes } from './corte-contable.js';
@@ -29,7 +30,7 @@ const llavesDeProcedencia = (): LlaveDeEnlace[] =>
 /**
  * Responde a Contabilidad lo que Activos fijos sabe de su lado: las clases que se pueden enlazar
  * (`contabilidad.llaves_de_enlace`), el auxiliar al corte para la apertura y las cuadraturas, con sus avisos
- * (`contabilidad.saldos_de_auxiliares`), la puente de las compras sin capitalizar (solo en la apertura), y las bases
+ * (`contabilidad.saldos_de_auxiliares`), la puente de las compras sin capitalizar, y las bases
  * contable y fiscal de cada activo en uso (`contabilidad.bases_fiscales_y_contables`, CT-P18). Corre en la transacción
  * de quien pregunta.
  */
@@ -41,6 +42,7 @@ export class ResponderAContabilidadDeActivosFijos {
       reportes: Pick<ConsultasDeReportes, 'activos' | 'mesDeLaCargaInicial'>;
       puente: PuenteDeCompras;
       carga: CargaInicial;
+      inicioContable: FechaDeInicioContable;
     },
   ) {}
 
@@ -64,10 +66,11 @@ export class ResponderAContabilidadDeActivosFijos {
     if (proposito === 'cuadratura') {
       if (await consultas.depreciacionPendienteDelMes(fecha))
         base.pendientes.push(`La depreciación de ${fecha.slice(0, 7)} no está cerrada en Activos fijos.`);
-      base.lineas = await this.lineasAlCorte(fecha);
+      const puente = await this.pendienteDeCapitalizar(operador, { fecha, proposito });
+      base.lineas = [...(await this.lineasAlCorte(fecha)), ...lineasDeLaPuente(puente, { aunEnCero: true })];
       return base;
     }
-    const pendiente = await this.pendienteDeCapitalizar(operador, fecha);
+    const pendiente = await this.pendienteDeCapitalizar(operador, { fecha, proposito });
     base.lineas = [
       ...lineasDeApertura(await this.lineasAlCorte(fecha), await consultas.cargaInicialAl(fecha)),
       ...lineasDeLaPuente(pendiente),
@@ -76,9 +79,10 @@ export class ResponderAContabilidadDeActivosFijos {
     return base;
   }
 
-  private async pendienteDeCapitalizar(operador: Operador, fecha: string) {
-    const { fechaDeInicio } = await this.dependencias.carga.obtener(operador);
-    return this.dependencias.puente.pendienteAl({ fecha, fechaDeInicio });
+  private async pendienteDeCapitalizar(operador: Operador, corte: { fecha: string; proposito: PropositoDeSaldos }) {
+    const { carga, inicioContable, puente } = this.dependencias;
+    const { fechaDeInicio } = await carga.obtener(operador);
+    return puente.pendienteAl({ ...corte, fechaDeInicio, inicioContable: await inicioContable.obtener(operador) });
   }
 
   /** La depreciación sin cerrar, los costos capitalizados después del corte y lo del mes de un inicio a mitad de mes. */
