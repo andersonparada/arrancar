@@ -158,7 +158,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     permanente; la causa `baja_de_abono` no tiene caso de uso; la ficha del cargo sustituido muestra como anulados los ajustes trasladados.
   - Pruebas: que quien cobró no autorice la devolución que pide otra persona; «Devuelto en efectivo sin recibo por depositar» distinto de cero; devolver
     en una empresa sin Bancos; pedir la autorización por la ruta con un usuario sin cajas; `autorizadora_de_operacion` con otra empresa; dos usos a la vez.
-  - **CXC-7:** la devolución acepta una fecha anterior al día en que el saldo quedó libre, y un corte intermedio muestra un saldo a favor negativo.
+  - **CXC-7 (hecho en el paso CXC-7):** la devolución ya no acepta una fecha anterior al día en que el saldo quedó libre.
   - **VCJ-7:** «Cobrado sin caja ni banco» deja vacía la clase en devoluciones y cobros anulados: usar `cobros.clase_de_recibo` de respaldo, con prueba.
   - **VCJ-9:** al trasladar una aplicación que vino de un cruce, el cruce queda vigente sin aplicación: cerrarlo en el mismo traslado.
   - **VCJ-12:** `saldo_a_favor_desaplicado` lleva la fecha de la aplicación y no la del día en que se quitó, y `cobro_anulado` no dice lo que revierte.

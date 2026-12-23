@@ -73,7 +73,9 @@ export class RevisionDeLaDevolucion {
     const entrega = await this.medio(operador, pedido, { origenes, cobros });
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
-    exigirFechaDeSaldo(fecha, hoy, fechas);
+    // Antes de que se quitara una aplicación o se anulara otra devolución, ese dinero no estaba libre (CXC-7).
+    const liberado = await this.dependencias.liberaciones.ultima(origenes);
+    exigirFechaDeSaldo(fecha, hoy, liberado ? [...fechas, liberado] : fechas);
     return { fecha, clienteNombre, motivo, recibidoPor, origenes, cobros, ...entrega };
   }
 

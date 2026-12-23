@@ -14,6 +14,7 @@ import { MOTIVO_DEL_TRASLADO_DE_AJUSTE } from '../../dominio/traslado-de-deuda.j
 import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
 import { aplicacionesDeAbonos, aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { castigos } from './castigos.tablas.js';
+import { netoSegunElEstado, netoSegunLaCartera } from './reportes-de-cartera.soporte.js';
 import { ConsultasDeCobrosDrizzle } from './consultas-de-cobros.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from './repositorio-de-documentos.drizzle.js';
 import { cobroDeCartera, documentoDeCartera, insertarCobro, insertarDocumento } from './cartera.soporte.js';
@@ -21,6 +22,7 @@ import {
   armarEscenario,
   comoPropietario,
   contextoDe,
+  HOY,
   insertarVenta,
   limpiarEscenario,
   ventaDeControl,
@@ -193,6 +195,14 @@ describe('traslado de la deuda a la factura', () => {
     expect([await reciboDe(cobroDeDosId), await reciboDe(cobroDeUnoId)]).toEqual(recibosAntes);
     const { aplicaciones } = await reciboDe(cobroDeDosId);
     expect(aplicaciones.map(({ documento }) => documento).sort()).toEqual(['CV-000001', 'CV-000002']);
+  });
+
+  it('los reportes de cartera dan ese mismo saldo a cada corte, sin el ajuste que se trasladó', async () => {
+    const cortes = CORTES.map((corte) => corte ?? HOY);
+    for (const [indice, corte] of cortes.entries()) {
+      expect([corte, await netoSegunLaCartera(e, corte)]).toEqual([corte, netosAntes[indice]]);
+      expect([corte, await netoSegunElEstado(e, corte)]).toEqual([corte, netosAntes[indice]]);
+    }
   });
 
   it('la factura debe lo que debían los comprobantes, sin cambiar su total, y el abono no se usa dos veces', async () => {

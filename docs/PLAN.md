@@ -7714,3 +7714,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CT-ORI-ec hecho (cliente).** La pestaña Mejoras de Activos fijos muestra el exceso sobre el valor en libros, avisa al
   anular una nota de crédito y trae la ayuda de C-1 a C-4 y C-6; se agregó la prueba del texto del exceso en el reporte de movimientos.
   Falta probarlo en el navegador. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-ec hecho».
+- **2026-12-22, CXC-7 (Ventas y cobros, servidor).** Reportes de cartera a una fecha de corte, con la columna «Clase» y Excel: antigüedad,
+  saldos por cliente, estado de cuenta, documentos por vencer, cobros realizados, saldos a favor y castigos. La devolución ya no admite una
+  fecha anterior al día en que su saldo quedó libre. Faltan las pantallas (CXC-7c). Detalle en `diseno-ventas-y-caja.md`, «CXC-7».

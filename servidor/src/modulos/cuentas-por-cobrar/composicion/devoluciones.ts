@@ -16,6 +16,7 @@ import { AutorizacionesDeOperacionDrizzle } from '../infraestructura/persistenci
 import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
 import { ConsultasDeDevolucionesDrizzle } from '../infraestructura/persistencia/consultas-de-devoluciones.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
+import { LiberacionesDeSaldoDrizzle } from '../infraestructura/persistencia/liberaciones-de-saldo.drizzle.js';
 import { NumeradorDeDevolucionesDrizzle } from '../infraestructura/persistencia/numerador-de-devoluciones.drizzle.js';
 import { RepositorioDeDevolucionesDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
@@ -34,6 +35,7 @@ function dependenciasDeDevolver() {
     lecturas: new ConsultasDeDevolucionesDrizzle(),
     numerador: new NumeradorDeDevolucionesDrizzle(correlativos),
     saldos: new SaldosDeCobrosDrizzle(),
+    liberaciones: new LiberacionesDeSaldoDrizzle(),
     documentos: new RepositorioDeDocumentosDrizzle(),
     consultas: new ConsultasDeDocumentosDrizzle(),
     banco: new OrdenesDeDevolucionAlBancoEnMediador(),

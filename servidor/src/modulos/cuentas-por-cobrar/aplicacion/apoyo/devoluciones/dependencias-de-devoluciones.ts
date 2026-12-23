@@ -6,6 +6,7 @@ import type { RepositorioDeDocumentos } from '../../puertos/puertos-de-documento
 import type {
   AutorizacionesDeDevolucion,
   ConsultasDeDevoluciones,
+  LiberacionesDeSaldo,
   NumeradorDeDevoluciones,
   OrdenesDeDevolucionAlBanco,
   RepositorioDeDevoluciones,
@@ -23,6 +24,7 @@ export interface DependenciasDeDevolver {
   lecturas: ConsultasDeDevoluciones;
   numerador: NumeradorDeDevoluciones;
   saldos: SaldosDeCobros;
+  liberaciones: LiberacionesDeSaldo;
   documentos: RepositorioDeDocumentos;
   consultas: ConsultasDeDocumentos;
   banco: OrdenesDeDevolucionAlBanco;

@@ -63,11 +63,15 @@ export class EscenarioDeSaldos {
     };
   }
 
+  /** El último día en que se quitó una aplicación o se anuló una devolución de los orígenes. */
+  saldoLibreDesde: string | null = null;
+
   deDevolver() {
     return {
       ...this.comunes(),
       devoluciones: this.devoluciones,
       lecturas: this.devoluciones,
+      liberaciones: { ultima: async () => this.saldoLibreDesde },
       numerador: { siguiente: async () => ({ numero: 1, anio: 2026 }) },
       banco: this.banco,
       entorno: {

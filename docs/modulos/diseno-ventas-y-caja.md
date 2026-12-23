@@ -1929,7 +1929,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-5** / CXC-5c | Cheque rechazado; **pendiente de CXC-4:** cheque directo rechazado, depositado y sin depositar, en el cuadre de «Cobrado sin caja ni banco» | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos** | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
-| **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
+| **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b). **CXC-7 hecho** (servidor, 2026-12-22; ver «CXC-7: decisiones y pendientes» al final). **CXC-7c pendiente** (pantallas) | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
@@ -4826,3 +4826,39 @@ _Amplía los puntos 4 y 6 de la respuesta anterior y reemplaza la fórmula del c
 
 **Cómo quedó programado (2026-12-22):** el criterio al corte vive en `vigencia-al-corte.sql.ts`. El reporte entrega `anulacion` en cada cobro, la sección `anuladosDePeriodosAnteriores` y `cuadre.anuladoDeRecibosAnteriores`. Para poder decir quién autorizó la anulación hizo falta una migración, contra lo previsto por `arquitecto-de-datos`: `0016` agrega `cobros.autorizacion_de_anulacion_id` (nula, solo en anulados), igual que la devolución guarda su autorización; no cambia índices ni RLS. La prueba 4 fija las fechas de la devolución como el dueño de la base.
 
+### CXC-7: decisiones y pendientes (servidor, 2026-12-22)
+
+**Rutas.** `GET /cuentas-por-cobrar/reportes/<reporte>` (`reportes-de-cartera.ver`, 30 consultas por minuto por usuario) y
+`…/<reporte>/exportar` (`reportes-de-cartera.exportar`, 10 por minuto). Solo leen: quedan disponibles con la cartera apagada. Dinero como texto.
+
+| Reporte | Filtros | Qué entrega |
+|---|---|---|
+| `antiguedad` | `corte`, `clienteId`, `clase`, `por` (`vencimiento` o `emision`) | `tramos`, filas por cliente y clase con `porTramo`, `total`, `aFavor` y lo que podría estar prescrito; `avisoDePrescripcion` |
+| `saldos-por-cliente` | `corte`, `clienteId`, `clase` | Por cobrar, vencido, a favor, neto y posición (`deudor` o `acreedor`); totales con deudores, acreedores y lo que viene de saldos iniciales |
+| `estado-de-cuenta` | `clienteId` (obligatorio), `desde`, `hasta`, `clase`, `mostrarAnulados` | Saldo anterior, líneas con saldo corrido y saldo final |
+| `documentos-por-vencer` | `corte`, `clienteId`, `clase`, `dias` (30; hasta 365) | Cargos que vencen, con contraseña del cliente y fecha probable de pago |
+| `cobros-realizados` | `desde`, `hasta`, `clienteId`, `clase`, `forma`, `medio`, `cuentaBancariaId` | Cobros, `anulados` (anulados y rechazados en el período) y totales por forma, medio, cuenta y clase |
+| `saldos-a-favor` | `corte`, `clienteId`, `clase` | Anticipos, pagos de más y notas sin aplicar, con días; total por clase de recibo |
+| `castigos` | `desde`, `hasta`, `clienteId`, `clase` | Castigos y recuperaciones con causa y régimen de ISR |
+
+**Decisiones.**
+
+| Tema | Cómo quedó |
+|---|---|
+| Clase | `control` es lo que nace de una venta de control (y el recibo de pago); lo demás, `formal`, también los saldos iniciales, que se totalizan aparte para conciliar (§24.8-J). Todo total filtrado imprime lo excluido |
+| Al corte | Las piezas de `saldos.sql.ts` y `vigencia-al-corte.sql.ts`. Un recibo cuenta solo la aplicación del cargo que estaba vivo en el corte (§6.4). La suma del estado de cuenta hasta una fecha es el saldo a esa fecha (con prueba) |
+| Ajustes trasladados | El ajuste que se trasladó a una factura no sale en el estado de cuenta; cuenta el nuevo, con su fecha original |
+| Anulados | En el estado de cuenta, un hecho y su anulación dentro del rango se ocultan si no se pide `mostrarAnulados`. En cobros, lo anulado después del `hasta` sigue contando |
+| Prescripción | Por cargo, desde su vencimiento o su último abono de cobro, a los `prescripcion.anios_de_aviso`. Una nota de crédito no reinicia el plazo |
+| Topes | Períodos de hasta 24 meses (por omisión, el mes en curso). La pantalla admite 2,000 líneas en estado de cuenta y cobros; Excel no tiene tope |
+| Excel | Antigüedad lleva una columna por tramo de la configuración; las notas (corte, excluido, aviso) van en la hoja «Notas» |
+| Devolución (pendiente de CXC-4) | Ya no admite una fecha anterior al día en que se quitó la última aplicación, o se anuló la última devolución, de sus recibos y notas (`fecha_de_aplicacion_invalida`) |
+
+**Pendientes.**
+
+1. **CXC-7c:** las pantallas, con imprimir y «Exportar a Excel».
+2. `POST /cobros/:id/aplicar` y `/cruzar` tienen la misma falta que tenía la devolución: admiten una fecha anterior al día en que el dinero quedó libre.
+3. La conciliación contra el mayor de Clientes y contra «Clientes sin auxiliar» (§24.8-J, C11) no está: va con VCJ-7 y VCJ-9.
+4. El estado de cuenta por correo (VC-P21) queda para después; el aviso de prescripción en el estado de cuenta es de **VCJ-11**.
+5. Los reportes «Efectivo sin depositar» y «Anticipos con servicio vencido sin factura» (CXC-3) siguen sin Excel.
+6. **CXC-5, CXC-6 y CXC-8:** los reportes leen las tablas; cada paso agrega su prueba de que su hecho sale en ellos (rechazo, saldo inicial, castigo y recuperación). Un cheque rechazado ya cuenta hasta su `fecha_de_rechazo`.

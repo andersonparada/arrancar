@@ -23,6 +23,7 @@ import { rutasDeMovimientos } from './composicion/movimientos.js';
 import { impedimentoDeBancos } from './infraestructura/impedimentos-al-desactivar.js';
 import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-cajas.js';
 import { PERMISOS_DE_CUENTAS_POR_COBRAR } from './permisos.js';
+import { rutasDeReportesDeCarteraComponidas } from './composicion/reportes-de-cartera.js';
 import { rutasDeCatalogosDeVenta } from './composicion/catalogos-de-venta.js';
 // generador: importaciones
 
@@ -73,6 +74,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeDepositosDeEfectivoComponidas(),
     ...rutasDeSaldosComponidas(),
     rutasDeDevolucionesComponidas(),
+    rutasDeReportesDeCarteraComponidas(),
     // generador: rutas
   ]),
 };
