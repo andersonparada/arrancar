@@ -2247,7 +2247,7 @@ sin el alcance de las cajas).
   controles** (sin ese campo el `PUT` responde 400). Siguen las pantallas menores de VCJ-4i anotadas en DONDE-QUEDAMOS.
 - Si el módulo se desactiva, el cierre del mes ya no pregunta por sus pendientes.
 - Carrera angosta: una venta que queda toda pendiente mientras se cierra su mes puede quedar en un mes ya cerrado (el candado del kardex se suelta
-  al deshacer el punto de guardado); la bandeja la sigue mostrando y la descarga responde `mes_cerrado`.
+  al deshacer el punto de guardado); la bandeja la sigue mostrando, pero con esa fecha solo podrá descargarse si se reabre el mes.
 - **VCJ-4j** sigue pendiente.
 
 ### 24.6 Cambios exactos a código ya programado
