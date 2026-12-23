@@ -110,8 +110,9 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
 - **Suite s41 (2026-12-23, 6 workers, con los agentes trabajando): 30 minutos** (la s40 tardó 77), con las herramientas nuevas. Dos fallos, los dos del cambio
   de `vaciarTablas` (dos pruebas leían la auditoría sin orden), ya corregidos en `integracion-b`. **Nada sube a `main` hasta que la s42 salga en verde.**
 - **En marcha (2026-12-23, madrugada): cinco tandas, los diseños y las revisiones de seguridad a la vez**, copias en `herramientas/`:
-  - `arrancar-tanda-2026-12-22k.js` (flujo `wf_00747ea5-627`): VCJ-8 en su tercera y última ronda de corrección; CXC-6 en revisión final, con su unión
-    ya preparada en la rama `union-cxc-6` (worktree `ensayo`).
+  - `arrancar-tanda-2026-12-22k.js` (flujo `wf_00747ea5-627`): le queda VCJ-8, en su tercera y última ronda de corrección.
+  - **Unidos en `integracion-b`, a la espera de la suite s42:** QA-R, CT-INV-bc, las herramientas de pruebas y **CXC-6 con CXC-6c** (saldos iniciales de
+    clientes, cuenta de apertura y cierre de la carga; Ventas y cobros `0017` y `0018`).
   - `arrancar-tanda-2026-12-22l.js` (flujo `wf_91a848cf-77d`, estado en `estado-2026-12-22l.json`): PL-8g (cuarta ronda) y luego PL-10d; CT-ORI-f; CXC-5 y luego
     CXC-8; VCJ-6 y luego VCJ-7; CU-CT-c; CU-5de, luego CU-7h y luego CU-AR.
   - `arrancar-tanda-2026-12-22n.js` (flujo `wf_23a8cea0-0b0`): VCJ-4j, CXC-7, CXC-1s y PL-CU, los cuatro con sus pantallas hechas y en revisión.
@@ -159,6 +160,20 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Los pagos del turno se leen con tres consultas por recibo y la lista se corta en 200 sin avisar; el orden de los candados al numerar dos recibos no es
     el de §25.4; un medio propio que no es efectivo no se ofrece y no se explica; comentario viejo de `RegularizacionConCastigo`; prueba del servidor de
     `pideReferencia` en efectivo. Para VCJ-9: la factura no puede ser anterior a los comprobantes que sustituye (`traslado-de-deuda.ts`).
+- **Menor de CXC-6 (lo recoge CXC-6d, salvo lo que nombra a otro paso):**
+  - Retención: corregir un saldo inicial le da otro id, y la regla «una retención vigente por regla y saldo» ya no ve la que dejó un cobro anulado: se puede
+    informar otra igual (`retenciones-de-saldos-iniciales.ts`); avisar si el cliente ya tiene una sin descontar con la misma regla y referencia. Una de ISR mal
+    escrita con el mes de la factura declarado no se puede corregir ni anular sin reabrir el mes (`periodo-de-aplicacion.ts`; lo ve LV-9).
+  - Ficha: un saldo inicial de Q11,200.00 cargado con Q1,200.00 muestra cobrado Q0.00: falta «Cobrado o rebajado antes de la fecha de inicio». La de una cuenta
+    de apertura dice «Monto recibido» y «Facturas que cubrió con dinero», aunque no entra dinero.
+  - La cuenta de apertura trae los 200 cargos más recientes y de ahí escoge los de saldo inicial, que son los más viejos (`usar-apertura.ts`); con solo el permiso
+    `cobros.aplicar-a-apertura` no puede leerlos. `ListarSaldosIniciales` pagina en memoria y la exportación relee toda la lista por página.
+  - Tipos: una factura vieja de pequeño contribuyente solo se puede cargar como «Factura» y el recibo no la distingue.
+  - Pantallas y textos: la tarjeta de un saldo a favor no dice su clase de recibo; el estado vacío invita a cargar con la carga cerrada; «0 documentos de 1 cliente»
+    en el cuadre; «saldo(s) inicial(es)»; `EmpresaSinDatosFiscales` dice «antes de registrar ventas» también al informar una retención.
+  - Pruebas: aislamiento entre dos empresas de la misma cuenta; que la retención de un saldo inicial no entre en el ISR mensual; el código del error al usar el
+    documento de otro cliente.
+  - **Al unir AUD-1:** `cuentas-por-cobrar-retenciones-iniciales.api.prueba.ts` enciende el control de períodos con `{}`; desde AUD-1 lleva `{ motivo }`.
 - **Menor de CXC-4 (lo recoge CXC-3b-R, salvo lo que nombra a otro paso):**
   - Candados: `AnularDevolucion` no bloquea los recibos de origen antes de ver si ya se depositaron, y `saleDeSuRecibo` compara `creado_en` (inicio de la
     transacción); `AnularAjuste` y `AnularCobro` bloquean en distinto orden: conviene bloquear los cargos por id antes de leer los ajustes.
