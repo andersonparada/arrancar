@@ -7781,3 +7781,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, CT-ORI-g: servidor programado.** La puente de compras de activos se salda sola y entra en la cuadratura mensual; los costos
   manuales salen de ella con `costos_manuales_de_activos`. Falta el cliente. Decisiones y pendientes en `docs/modulos/diseno-contabilidad.md`,
   «CT-ORI-g: servidor programado (2026-12-23)».
+- **2026-12-23, CT-ORI-g: pantallas programadas.** Causa y concepto al descartar, concepto en bienes de control, procedencia de los costos
+  manuales, lo que falta por completar y la marca de activo fijo propuesta en la nota de crédito. Falta probarlo en el navegador.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-g: pantallas programadas (2026-12-23)».
