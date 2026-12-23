@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { LineaDeCobro, ReciboDeCobro } from '../../servicios/tipos-de-cobros';
-import { formaDeRecibirElDinero, textoDeLoQueAmpara, textoDelAnticipo, totalesDelRecibo } from './recibo-de-cobro';
+import {
+  formaDeRecibirElDinero,
+  seccionesDelRecibo,
+  textoDeLoQueAmpara,
+  textoDelAnticipo,
+  totalesDelRecibo,
+} from './recibo-de-cobro';
 
 const linea = (monto: string, cambios: Partial<LineaDeCobro> = {}): LineaDeCobro => ({
   id: monto,
@@ -18,6 +24,17 @@ describe('recibo de cobro', () => {
     expect(textoDeLoQueAmpara(linea('1'))).toBe('Factura A-123');
     expect(textoDeLoQueAmpara(linea('1', { autorizacionFel: 'ABC-1' }))).toBe('Factura A-123 · autorización ABC-1');
     expect(textoDeLoQueAmpara(linea('1', { tipo: 'XYZ' }))).toBe('XYZ A-123');
+  });
+
+  it('separa lo pagado, lo retenido y lo perdonado, y no muestra lo que no hubo', () => {
+    const pagado = linea('599.50');
+    const perdonado = linea('0.50');
+    const secciones = seccionesDelRecibo({ aplicaciones: [pagado], retenciones: [], diferencias: [perdonado] });
+    expect(secciones).toEqual([
+      { titulo: 'Ampara el pago de', lineas: [pagado] },
+      { titulo: 'Diferencias que la empresa perdonó (no es dinero recibido)', lineas: [perdonado] },
+    ]);
+    expect(seccionesDelRecibo({ aplicaciones: [], retenciones: [], diferencias: [] })).toEqual([]);
   });
 
   it('suma el dinero y las retenciones por separado y luego lo que cubre', () => {

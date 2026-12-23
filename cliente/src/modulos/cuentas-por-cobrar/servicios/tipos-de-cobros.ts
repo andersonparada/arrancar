@@ -89,8 +89,12 @@ export interface ReciboDeCobro {
   referencia: string | null;
   bancoDelCheque: string | null;
   monto: string;
+  /** Lo que el recibo abonó al entregarse; lo que hoy cubre el cobro está en su ficha. */
   aplicaciones: LineaDeCobro[];
   retenciones: RetencionDeCobro[];
+  /** Lo que se perdonó al cobrar: baja el saldo sin ser dinero recibido. */
+  diferencias: LineaDeCobro[];
+  /** Lo que quedó a favor del cliente al entregarlo. */
   saldoAFavor: string;
   anticipo: AnticipoDeCobro | null;
   estado: EstadoDeCobro;

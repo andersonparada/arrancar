@@ -11,7 +11,9 @@ type CobroParaAnular = Pick<CobroResumen, 'estado' | 'forma' | 'depositoDeEfecti
  */
 export function motivoDeNoAnular(cobro: CobroParaAnular): string | null {
   if (cobro.estado !== 'vigente') return null;
-  if (cobro.forma === 'caja') return 'Este cobro entró por la caja: se anula desde su recibo.';
+  if (cobro.forma === 'caja') {
+    return 'Este cobro entró por la caja y todavía no se puede anular. Puede quitar lo que pagó o devolver lo que sobró.';
+  }
   if (!FORMAS_QUE_SE_ANULAN.includes(cobro.forma)) return 'Este cobro es de la carga inicial y no se anula.';
   if (cobro.depositoDeEfectivoId !== null) {
     return 'Su efectivo ya se depositó: para anularlo, primero anule el depósito.';

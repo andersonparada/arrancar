@@ -1,25 +1,12 @@
-/** Una aplicación de un cobro que sabe de cuál se trasladó (al regularizar un comprobante con una factura). */
-export interface AplicacionConOrigen {
-  id: string;
-  vigente: boolean;
-  trasladadaDeId?: string | null;
-}
+/** Las líneas como estaban al entregar el recibo: vigentes, aunque después se hayan quitado, anulado o trasladado. */
+export const comoSeEntregaron = <Linea extends { vigente: boolean }>(lineas: readonly Linea[]): Linea[] =>
+  lineas.map((linea) => ({ ...linea, vigente: true }));
 
 /**
- * Las aplicaciones tal como salieron en el recibo (§24.8-I: el recibo entregado no se reescribe): de cada vigente se
- * sigue `trasladadaDeId` hasta la primera, la del comprobante que se pagó, y se devuelven en su orden original. Las
- * fichas, los saldos y los reportes usan las vigentes.
+ * Las aplicaciones tal como salieron en el recibo (§24.8-I: el recibo entregado no se reescribe): las que se registraron
+ * con el cobro. Quitarlas, trasladarlas a una factura o anular el cobro no las borra del papel, y lo que se aplica o se
+ * cruza después no le agrega renglones. Las fichas, los saldos y los reportes usan las vigentes.
  */
-export function aplicacionesComoSeEmitieron<Aplicacion extends AplicacionConOrigen>(
+export const aplicacionesComoSeEmitieron = <Aplicacion extends { vigente: boolean; nacioConElCobro: boolean }>(
   aplicaciones: readonly Aplicacion[],
-): Aplicacion[] {
-  const porId = new Map(aplicaciones.map((aplicacion) => [aplicacion.id, aplicacion]));
-  const originalDe = (aplicacion: Aplicacion): Aplicacion => {
-    const anterior = porId.get(aplicacion.trasladadaDeId ?? '');
-    return anterior ? originalDe(anterior) : aplicacion;
-  };
-  const originales = new Set(aplicaciones.filter(({ vigente }) => vigente).map(originalDe));
-  return aplicaciones
-    .filter((aplicacion) => originales.has(aplicacion))
-    .map((aplicacion) => ({ ...aplicacion, vigente: true }));
-}
+): Aplicacion[] => comoSeEntregaron(aplicaciones.filter(({ nacioConElCobro }) => nacioConElCobro));

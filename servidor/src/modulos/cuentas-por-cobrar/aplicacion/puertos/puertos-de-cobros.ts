@@ -158,7 +158,8 @@ export interface FilaDeCobro {
   saldoAFavorCentavos: number;
 }
 
-export interface AplicacionLeida {
+/** Lo que un cobro bajó de un cargo: lo pagado, lo retenido o lo perdonado. */
+export interface LineaLeida {
   id: string;
   cargoId: string;
   documento: string;
@@ -168,11 +169,14 @@ export interface AplicacionLeida {
   autorizacionFel: string | null;
   montoCentavos: number;
   vigente: boolean;
-  /** La aplicación al comprobante de la que viene, si la deuda se trasladó a una factura. */
-  trasladadaDeId?: string | null;
 }
 
-export interface RetencionLeida extends AplicacionLeida {
+export interface AplicacionLeida extends LineaLeida {
+  /** Se registró junto con el cobro y salió en su recibo; lo aplicado, cruzado o trasladado después, no. */
+  nacioConElCobro: boolean;
+}
+
+export interface RetencionLeida extends LineaLeida {
   retencionRecibidaId: string;
 }
 
@@ -206,6 +210,8 @@ export interface ConsultasDeCobros {
   retencionesDe(cobroId: string): Promise<RetencionLeida[]>;
   /** Las diferencias menores nacidas de ese cobro, también las anuladas. */
   ajustesDe(cobroId: string): Promise<AjusteDeSaldo[]>;
+  /** Lo que se perdonó al registrar el cobro, con su documento original, aunque después se anulara o trasladara. */
+  diferenciasDe(cobroId: string): Promise<LineaLeida[]>;
   /** Los cobros directos vigentes del rango (§24.8-E, reporte «Cobrado sin caja ni banco»). */
   directosDelRango(rango: { desde: string; hasta: string }): Promise<CobroDirectoDelRango[]>;
   /** Por cobro: quién vendió y la clase de las ventas que abonó. Los cobros sin ventas no aparecen. */

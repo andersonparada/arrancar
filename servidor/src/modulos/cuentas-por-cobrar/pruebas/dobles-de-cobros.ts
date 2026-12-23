@@ -9,6 +9,7 @@ import type {
   ConsultasDeCobros,
   EntornoDelCobro,
   FilaDeCobro,
+  LineaLeida,
   NuevaAplicacionDeCobro,
   OrigenDeVentaDelCobro,
   RepositorioDeCobros,
@@ -88,7 +89,12 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
   async aplicacionesDe(cobroId: string): Promise<AplicacionLeida[]> {
     return this.aplicaciones
       .filter((linea) => linea.cobroId === cobroId)
-      .map((linea) => ({ ...this.leida(linea.cargoId), id: linea.id, montoCentavos: linea.montoCentavos }));
+      .map((linea) => ({
+        ...this.leida(linea.cargoId),
+        id: linea.id,
+        montoCentavos: linea.montoCentavos,
+        nacioConElCobro: true,
+      }));
   }
 
   async retencionesDe(cobroId: string): Promise<RetencionLeida[]> {
@@ -103,6 +109,10 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
   }
 
   async ajustesDe(): Promise<never[]> {
+    return [];
+  }
+
+  async diferenciasDe(): Promise<never[]> {
     return [];
   }
 
@@ -132,7 +142,7 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
     );
   }
 
-  private leida(cargoId: string): Omit<AplicacionLeida, 'id' | 'montoCentavos'> {
+  private leida(cargoId: string): Omit<LineaLeida, 'id' | 'montoCentavos'> {
     const documento = this.documentos.lista.find(({ id }) => id === cargoId);
     return {
       cargoId,
