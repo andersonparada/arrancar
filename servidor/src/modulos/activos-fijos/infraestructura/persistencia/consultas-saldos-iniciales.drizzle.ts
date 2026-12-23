@@ -13,6 +13,7 @@ import { cierres } from './cierres.tablas.js';
 import { clases } from './clases.tablas.js';
 import { divisiones } from './divisiones.tablas.js';
 import { nombresDeUbicaciones } from './nombres-de-ubicaciones.js';
+import { notasSinMarcaAplicadasAntesDe } from './notas-sin-marca-aplicadas.drizzle.js';
 import { saldosIniciales } from './saldos-iniciales.tablas.js';
 import { UbicacionesEnEmpresas } from './ubicaciones-en-empresas.drizzle.js';
 
@@ -64,6 +65,15 @@ const cuenta = async (donde: SQL | undefined): Promise<number> => {
   return fila?.cantidad ?? 0;
 };
 
+async function hayCierres(): Promise<boolean> {
+  const [cierre] = await transaccionEnCurso()
+    .select({ periodo: cierres.periodo })
+    .from(cierres)
+    .where(eq(cierres.estado, 'cerrado'))
+    .limit(1);
+  return cierre !== undefined;
+}
+
 /** Lecturas de los saldos iniciales; los nombres de la ubicación salen de las funciones de Empresas (AF-P22 b). */
 export class ConsultasSaldosInicialesDrizzle implements ConsultasSaldosIniciales {
   private readonly ubicaciones = new UbicacionesEnEmpresas();
@@ -79,11 +89,6 @@ export class ConsultasSaldosInicialesDrizzle implements ConsultasSaldosIniciales
   }
 
   async conflictosConLaFechaDeInicio(fechaDeInicio: string): Promise<ConflictosConLaFechaDeInicio> {
-    const [cierre] = await transaccionEnCurso()
-      .select({ periodo: cierres.periodo })
-      .from(cierres)
-      .where(eq(cierres.estado, 'cerrado'))
-      .limit(1);
     return {
       saldosConFechaPosterior: await cuenta(
         and(
@@ -100,7 +105,8 @@ export class ConsultasSaldosInicialesDrizzle implements ConsultasSaldosIniciales
           sql`exists (select 1 from ${divisiones} d where d.estado = 'vigente' and d.activo_origen_id = ${activos.id})`,
         ),
       ),
-      hayCierres: cierre !== undefined,
+      notasSinMarcaAnteriores: await notasSinMarcaAplicadasAntesDe(fechaDeInicio),
+      hayCierres: await hayCierres(),
     };
   }
 
