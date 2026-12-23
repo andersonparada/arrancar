@@ -701,6 +701,20 @@
       "when": 1798049365127,
       "tag": "0099_pl_cu_funciones_de_revision",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1798050944287,
+      "tag": "0100_pl_dia_1_novedades_del_dia",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1798050955607,
+      "tag": "0101_pl_dia_1_conceptos_de_ley_en_empresas",
+      "breakpoints": true
     }
   ]
 }

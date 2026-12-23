@@ -1,7 +1,7 @@
 import { sumarDias } from '../periodos-de-planilla.js';
 import { estaEnElRango, inicioDeLaSemana } from './calendario-de-calculo.js';
 import type { ContextoDeCalculo } from './contexto.js';
-import { diasLaboradosDeJornalero } from './dias.js';
+import { diasLaboradosDeJornalero } from './dias-por-fecha.js';
 import type { TramoDeCalculo } from './entrada.js';
 import { aEntero, aTexto, entre, fraccion, por, type Fraccion } from './fraccion.js';
 import { lineaDe, sinLineas, sumarDiasAlTramo, type LineasConDias } from './lineas.js';
@@ -23,7 +23,10 @@ function promedioDiario(
   const { fecha, tramo } = asueto;
   const anterior = sumarDias(inicioDeLaSemana(fecha, contexto.entrada.fechaAncla), -7);
   const semana = devengadoDeLaSemana(anterior, valuadas);
-  const laborados = diasLaboradosDeJornalero(semana.map(({ novedad }) => novedad));
+  const laborados = diasLaboradosDeJornalero(
+    semana.map(({ novedad }) => novedad),
+    contexto.entrada.tramos,
+  );
   const base = semana.reduce((suma, { monto }) => suma + monto, 0);
   if (base > 0 && laborados.num > 0n) return entre(fraccion(base), laborados);
   return salarioDiario(tramo.condicion, contexto.convencion) ?? fraccion(0);

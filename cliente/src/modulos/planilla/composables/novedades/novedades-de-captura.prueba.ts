@@ -83,4 +83,11 @@ describe('conceptosPorForma', () => {
     ] as Concepto[];
     expect(conceptosPorForma(lista, 'por_dia').map((o) => o.texto)).toEqual(['Corte', 'Jornal']);
   });
+
+  it('no ofrece las horas ordinarias como horas extra: solo nacen de El día de la cuadrilla', () => {
+    const porHora = (id: string, claveDeSistema: string) =>
+      ({ id, nombre: id, tipo: 'ingreso', formaDeCalculo: 'por_hora', activo: true, claveDeSistema }) as Concepto;
+    const lista = [porHora('Extra', 'horas_extra'), porHora('Ordinarias', 'hora_ordinaria')];
+    expect(conceptosPorForma(lista, 'por_hora').map((o) => o.texto)).toEqual(['Extra']);
+  });
 });

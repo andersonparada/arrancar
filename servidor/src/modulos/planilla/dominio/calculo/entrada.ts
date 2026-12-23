@@ -71,6 +71,12 @@ export interface NovedadDeCalculo {
   cantidad: string | null;
   /** Monto único de la clase `monto`, en quetzales. */
   monto: string | null;
+  /** Precio copiado al guardar (El día de la cuadrilla): con valor, manda sobre el pactado. */
+  precio?: string | null;
+  /** Fracción de día que aporta una tarea o unas horas ordinarias. */
+  parteDelDia?: string | null;
+  /** Parte del día que se debe aunque no se trabajara, porque la cortó la empresa. */
+  parteGarantizada?: string | null;
   /** Con un monto de aguinaldo o Bono 14: el primer día del período que paga. */
   periodoDePrestacion?: string | null;
 }

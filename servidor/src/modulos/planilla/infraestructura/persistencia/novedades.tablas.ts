@@ -44,6 +44,13 @@ export const novedades = esquemaPlanilla.table(
     documentoDeOrigenId: uuid(),
     /** La fila del reparto de la que salió (solo las de cuadrilla, §39.6). */
     asistenteId: uuid(),
+    /** Precio copiado al guardar el día de la cuadrilla (PL-DIA); con valor, manda sobre el pactado. */
+    precio: numeric({ precision: 14, scale: 4 }),
+    parteDelDia: numeric({ precision: 5, scale: 4 }),
+    /** Parte del día que se debe aunque no se trabajara, porque la cortó la empresa. */
+    parteGarantizada: numeric({ precision: 5, scale: 4 }),
+    /** La asistencia del día de la que nació; su llave llega con las tablas del día (PL-DIA-5a). */
+    asistenciaDelDiaId: uuid(),
     /** La planilla que la tomó al calcular; nula mientras nadie la usa. */
     planillaId: uuid(),
     estado: text().$type<EstadoDeNovedad>().notNull().default('vigente'),

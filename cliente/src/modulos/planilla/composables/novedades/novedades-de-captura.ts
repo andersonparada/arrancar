@@ -50,10 +50,14 @@ export function cantidadEsValida(texto: string): boolean {
 
 /** Los conceptos activos que sirven para una forma de cálculo, por nombre. Es solo una ayuda: el servidor decide si sirve. */
 export function conceptosPorForma(conceptos: Concepto[], forma: Concepto['formaDeCalculo']) {
-  return conceptos
-    .filter((c) => c.activo && c.tipo === 'ingreso' && c.formaDeCalculo === forma)
-    .map((c) => ({ valor: c.id, texto: c.nombre }))
-    .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
+  return (
+    conceptos
+      .filter((c) => c.activo && c.tipo === 'ingreso' && c.formaDeCalculo === forma)
+      // Las horas ordinarias solo nacen de El día de la cuadrilla: aquí «horas» son las de más.
+      .filter((c) => c.claveDeSistema !== 'hora_ordinaria')
+      .map((c) => ({ valor: c.id, texto: c.nombre }))
+      .sort((a, b) => a.texto.localeCompare(b.texto, 'es'))
+  );
 }
 
 /** La persona y lo que se capturó de ella un día. */

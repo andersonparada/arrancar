@@ -69,6 +69,7 @@ export class ConsultasDeNovedadesDrizzle implements ConsultasDeNovedades {
         tipo: conceptos.tipo,
         activo: conceptos.activo,
         naturaleza: conceptos.naturaleza,
+        claveDeSistema: conceptos.claveDeSistema,
       })
       .from(conceptos)
       .where(eq(conceptos.id, conceptoId));
