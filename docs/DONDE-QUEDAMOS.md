@@ -152,7 +152,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - **Para retomar si se corta:** ver con `herramientas/avance.py <flujo>` en qué quedó cada paso, guardar lo de sus worktrees y escribir una tanda
     de continuación (`resumeFromRunId` repite pasos terminados). Las uniones se ensayan con `herramientas/ensayar.sh <rama…>`.
 - **CU-7h corregido (2026-12-23), en su rama, falta unir:** puntos 1 a 5 de la revisión (parcela a la vista, dos textos al anular, silo y grano, cuenta de la renta solo a quien ve contratos) sobre la integración; Cultivos
-  `0069` y `0070`. Falta que `arquitecto-de-datos` confirme la forma de la lectura única de lo cosechado. Sale el paso CU-8r.
+  `0069` y `0070`. Falta que `arquitecto-de-datos` confirme la forma de la lectura única de lo cosechado y el número de las migraciones: **no se une sin su dictamen** (diseño, «CU-7h: dictamen pendiente»). Sale el paso CU-8r.
 - **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
 - **Rumbo a la demo (el dueño, 2026-12-23):** «si no queda nada mas por terminar pasamos a la demo, si no terminemos los procesos por favor»; la quiere para finca, comercio y oficina
