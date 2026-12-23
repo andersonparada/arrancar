@@ -9,6 +9,8 @@ import {
   registrarAjuste,
   type EscenarioDeAjustesApi,
 } from './soporte/escenario-de-ajustes.js';
+import { prepararKardex } from './soporte/escenario-de-kardex.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { crearImagenPng } from './soporte/imagenes.js';
 
 const entorno = usarEntornoApi();
@@ -88,5 +90,43 @@ describe('mientras el ajuste espera', () => {
     ok(aprobado);
     expect(aprobado.cuerpo).toMatchObject({ faltantesConSoporte: 1, faltantesSinSoporte: 0, requiereFactura: false });
     expect(await entradasDe(ajusteId)).toContain('linea_de_conteo');
+  });
+});
+
+describe('las rutas nuevas', () => {
+  it('quien no ve la bodega y otra empresa reciben 404', async () => {
+    const { ajusteId, lineaId } = await registrado();
+    const sinBodega = await crearUsuarioConPermisos(entorno, a.e.cuenta, {
+      nombres: 'Daniela',
+      apellidos: 'Factura',
+      permisos: ['ver', 'crear', 'aprobar', 'facturar'].map((accion) => `inventarios.ajustes.${accion}`),
+    });
+    const ajeno = await prepararKardex(entorno, 'conteoajeno');
+    const ajuste = `${AJUSTES}/${ajusteId}`;
+    const linea = `${ajuste}/lineas/${lineaId}`;
+
+    for (const cliente of [sinBodega, ajeno.cuenta.propietario]) {
+      const lineas = [lineaId];
+      const respuestas = [
+        await cliente.put(`${ajuste}/factura`, {
+          lineas,
+          serieFel: null,
+          numeroFel: null,
+          autorizacionFel: null,
+          motivo: null,
+        }),
+        await cliente.put(`${ajuste}/sin-factura`, { lineas, motivo: 'Otro' }),
+        await cliente.put(`${linea}/soporte`, { soporteNumero: 'X', soporteFecha: null }),
+        await cliente.put(linea, { causa: 'robo_o_hurto', soporteNumero: null, costoTotal: null }),
+        await cliente.post(`${linea}/corregir-soporte`, {
+          soporteNumero: 'X',
+          soporteFecha: null,
+          soporteArchivoId: null,
+          motivo: 'Otro',
+        }),
+        await cliente.post(`${linea}/dejar-sin-soporte`, { motivo: 'Otro', tambienLasQueLoComparten: false }),
+      ];
+      expect(respuestas.map(({ estado }) => estado)).toEqual([404, 404, 404, 404, 404, 404]);
+    }
   });
 });
