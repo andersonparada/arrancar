@@ -142,11 +142,24 @@ describe('el pedido hasta su entrega', () => {
     const clienteId = await nuevoCliente(e, 'Se Inscribio');
     const pedido = await vender(e, deCien(e, '40.00', pedidoCon(clienteId, { motivoDeControl: undefined })));
     await inscribir('5300002');
+    await comoPropietario(
+      `insert into libro_de_compras.datos_fiscales_de_empresa (empresa_id, vigente_desde, tipo_de_persona, regimen_iva, regimen_isr)
+       values ($1, null, 'individual', 'pequeno_contribuyente', null)`,
+      [e.cuenta.empresaId],
+    );
 
     const sinMotivo = await entregar(pedido.id);
     const conMotivo = await entregar(pedido.id, { motivoDeControl: 'contingencia' });
 
+    const [venta] = await comoPropietario<{ regimen_iva: string | null }>(
+      'select regimen_iva from cuentas_por_cobrar.ventas where id = $1',
+      [pedido.id],
+    );
+    await comoPropietario('delete from libro_de_compras.datos_fiscales_de_empresa where empresa_id = $1', [
+      e.cuenta.empresaId,
+    ]);
     await inscribir(null);
+    expect(venta!.regimen_iva).toBe('pequeno_contribuyente');
     expect(sinMotivo.cuerpo.error.codigo).toBe('motivo_de_control_obligatorio');
     expect(conMotivo.cuerpo).toMatchObject({
       ...{ numeroImpreso: pedido.numeroImpreso, total: pedido.total, motivoDeControl: 'contingencia' },

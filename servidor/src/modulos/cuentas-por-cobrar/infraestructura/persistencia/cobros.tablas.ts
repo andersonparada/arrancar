@@ -73,7 +73,7 @@ export const cobros = esquemaCuentasPorCobrar.table(
     anuladoEn: timestamp({ withTimezone: true }),
     anuladoPor: uuid(),
     motivoDeAnulacion: text(),
-    /** La segunda persona que autorizó anular un cobro directo. */
+    /** La segunda persona que autorizó anular el recibo; queda en todos los del mismo pago. */
     autorizacionDeAnulacionId: uuid(),
     rechazadoEn: timestamp({ withTimezone: true }),
     rechazadoPor: uuid(),
