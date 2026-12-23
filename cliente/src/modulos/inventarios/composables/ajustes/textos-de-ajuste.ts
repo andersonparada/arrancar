@@ -45,9 +45,40 @@ export const AYUDA_DE_CAUSA: Partial<Record<CausaDeAjuste, string>> = {
     'Corrige una salida que se registró de más. Solo se corrigen salidas de un mes ya cerrado; si su mes sigue abierto, anúlela y regístrela bien.',
 };
 
+const FRASE_DE_IVA = 'En el régimen general del IVA';
+
+/** La ayuda de la causa; sin débito fiscal se calla lo que habla del IVA. */
+export function ayudaDeCausa(causa: CausaDeAjuste, conIva: boolean): string | undefined {
+  const texto = AYUDA_DE_CAUSA[causa];
+  if (conIva || !texto) return texto;
+  return texto.split(FRASE_DE_IVA)[0]!.trim() || undefined;
+}
+
 /** La ayuda del número del acta o la denuncia de un faltante. */
-export const AYUDA_DEL_NUMERO_DE_SOPORTE =
-  'Con el número y el archivo, el faltante queda «con soporte»; si falta uno, «sin soporte». En el régimen general del IVA, un faltante por vencimiento, caso fortuito o robo que se aprueba sin soporte queda marcado «Requiere factura». Escriba aquí el número: mientras el ajuste espera su aprobación, solo se puede adjuntar el archivo.';
+export function ayudaDelNumeroDeSoporte(conIva: boolean): string {
+  const iva = conIva
+    ? ` ${FRASE_DE_IVA}, un faltante por vencimiento, caso fortuito o robo que se aprueba sin soporte queda marcado «Requiere factura».`
+    : '';
+  return `Con el número y el archivo, el faltante queda «con soporte»; si falta uno, «sin soporte».${iva} Puede escribirlo ahora o después, en la ficha, mientras el ajuste espera su aprobación.`;
+}
+
+export const AVISO_SIN_DATOS_FISCALES =
+  'La empresa no tiene datos fiscales: se asumió el régimen general del IVA. Complételos para que los avisos sean exactos.';
+
+export const AYUDA_DE_MOTIVO = 'Queda registrado en la auditoría. No escriba DPI ni datos personales.';
+
+export const AYUDA_DE_OTRA_PERSONA =
+  'Lo hace otra persona, no quien registró el ajuste. Una empresa de una sola persona puede permitir aprobar lo propio en Configuración.';
+
+/** Cómo arreglar la causa de un faltante ya aprobado: en la línea aprobada no se cambia. */
+export function pasosDeCausaEquivocada(conIva: boolean): string[] {
+  return [
+    'Con el mes abierto, anule el ajuste y regístrelo de nuevo.',
+    'Con el mes cerrado haga dos registros: un «Error de registro» por toda la cantidad y un faltante nuevo igual, con su causa y su soporte, y anote en la observación a cuál reemplaza. El error de registro solo no basta.',
+    ...(conIva ? ['El IVA sigue siendo del mes en que se descubrió el faltante.'] : []),
+    'Si el faltante es de un año anterior, revíselo con su contador.',
+  ];
+}
 
 const lineas = (n: number) => (n === 1 ? '1 línea' : `${n} líneas`);
 

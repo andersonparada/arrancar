@@ -3,22 +3,23 @@ import { ref } from 'vue';
 import { FileText, Paperclip } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
-import { formatearCantidadDeInventario, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearCantidadDeInventario, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { botonesDeSoporte, type AccionDeLinea } from '../../composables/ajustes/soporte-mientras-espera';
 import { ETIQUETAS_DE_CAUSA_DE_AJUSTE, TIPOS_DE_SOPORTE } from '../../composables/ajustes/textos-de-ajuste';
-import type { LineaDeAjuste } from '../../servicios/ajustes.api';
+import type { Ajuste, LineaDeAjuste } from '../../servicios/ajustes.api';
+import FacturaDeLaLinea from './FacturaDeLaLinea.vue';
 
 /**
- * Una línea de la ficha del ajuste: lo que falta o sobra, su causa, el soporte (número y archivo), el botón para
- * adjuntarlo mientras el ajuste espera su aprobación y el de completarlo si se aprobó sin él.
+ * Una línea de la ficha del ajuste: lo que falta o sobra, su causa, su soporte y su factura, con las acciones que su
+ * estado admite.
  */
 const props = defineProps<{
+  ajuste: Ajuste;
   linea: LineaDeAjuste;
   admiteSoporte: boolean;
-  /** Faltante aprobado sin soporte: se puede completar. */
-  completable: boolean;
   ocupada: boolean;
 }>();
-const emit = defineEmits<{ subir: [archivo: File | undefined]; abrir: []; completar: [] }>();
+const emit = defineEmits<{ subir: [archivo: File | undefined]; abrir: []; accion: [accion: AccionDeLinea] }>();
 const entrada = ref<HTMLInputElement | null>(null);
 
 function alElegirArchivo(evento: Event): void {
@@ -52,7 +53,10 @@ const esFaltante = () => props.linea.cantidad.startsWith('-');
     <p v-if="linea.observacion" class="mt-0.5 text-sm text-tierra-600 dark:text-tierra-300">{{ linea.observacion }}</p>
     <div class="mt-2 flex flex-wrap items-center gap-2">
       <InsigniaBase v-if="linea.requiereFactura" tono="trigo">Requiere factura</InsigniaBase>
-      <span v-if="linea.soporteNumero" class="text-sm">Soporte n.º {{ linea.soporteNumero }}</span>
+      <span v-if="linea.soporteNumero" class="text-sm">
+        Soporte n.º {{ linea.soporteNumero
+        }}<template v-if="linea.soporteFecha"> del {{ formatearFecha(linea.soporteFecha) }}</template>
+      </span>
       <InsigniaBase v-if="linea.conSoporte !== null" :tono="linea.conSoporte ? 'campo' : 'trigo'">
         {{ linea.conSoporte ? 'Con soporte' : 'Sin soporte' }}
       </InsigniaBase>
@@ -60,15 +64,19 @@ const esFaltante = () => props.linea.cantidad.startsWith('-');
       <BotonBase v-if="linea.tieneArchivo" variante="secundario" :icono="FileText" @click="emit('abrir')">
         Ver soporte
       </BotonBase>
-      <span v-if="completable" v-permiso="'inventarios.ajustes.aprobar'" class="contents">
+      <span
+        v-for="boton in botonesDeSoporte(ajuste, linea)"
+        :key="boton.accion"
+        v-permiso="boton.permiso"
+        class="contents"
+      >
         <BotonBase
           variante="secundario"
-          :icono="Paperclip"
           class="print:hidden"
-          :aria-label="`Completar el soporte de ${linea.articuloNombre}`"
-          @click="emit('completar')"
+          :aria-label="`${boton.texto}: ${linea.articuloNombre}`"
+          @click="emit('accion', boton.accion)"
         >
-          Completar soporte
+          {{ boton.texto }}
         </BotonBase>
       </span>
       <template v-if="admiteSoporte">
@@ -93,5 +101,6 @@ const esFaltante = () => props.linea.cantidad.startsWith('-');
         </span>
       </template>
     </div>
+    <FacturaDeLaLinea :ajuste="ajuste" :linea="linea" />
   </div>
 </template>

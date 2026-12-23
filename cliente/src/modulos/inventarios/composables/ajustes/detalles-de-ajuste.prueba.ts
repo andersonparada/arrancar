@@ -11,10 +11,12 @@ import {
   avisosDeLaFicha,
   avisoDeSoporteSinArchivo,
   mensajeDeAprobacion,
+  resumenDeAnulacion,
   resumenDeLineas,
+  resumenDeSoportes,
   tituloDeAjuste,
 } from './detalles-de-ajuste';
-import { RESUMEN_DE_APROBACION, resumenDeAjuste } from './textos-de-ajuste';
+import { RESUMEN_DE_ANULACION, RESUMEN_DE_APROBACION, resumenDeAjuste } from './textos-de-ajuste';
 import { ajusteNuevo, lineaDeAjusteNueva } from './edicion-de-ajuste';
 
 const linea = (datos: Partial<LineaDeAjuste> = {}): LineaDeAjuste => ({
@@ -34,6 +36,20 @@ const linea = (datos: Partial<LineaDeAjuste> = {}): LineaDeAjuste => ({
   costoTotal: null,
   requiereFactura: false,
   observacion: null,
+  soporteFecha: null,
+  comparteArchivoCon: [],
+  admiteNoFacturarse: false,
+  costoPorFacturar: null,
+  factura: {
+    estado: 'no_aplica',
+    serieFel: null,
+    numeroFel: null,
+    autorizacionFel: null,
+    porque: null,
+    motivo: null,
+    resueltaEn: null,
+    resueltaPorNombre: null,
+  },
   ...datos,
 });
 
@@ -51,6 +67,12 @@ const ajuste = (datos: Partial<Ajuste> = {}): Ajuste => ({
   motivoDeAnulacion: null,
   documentoId: null,
   requiereFactura: false,
+  origen: 'manual',
+  generaDebitoFiscal: true,
+  sinDatosFiscales: false,
+  facturasPendientes: 0,
+  faltantesConSoporte: null,
+  faltantesSinSoporte: null,
   avisos: [],
   lineas: [linea()],
   ...datos,
@@ -70,10 +92,10 @@ describe('detalles de un ajuste', () => {
     );
   });
 
-  it('la tarjeta avisa si requiere factura y la ficha muestra el motivo del rechazo', () => {
-    expect(detallesDeLaTarjetaDeAjuste(ajuste({ requiereFactura: true }))).toContainEqual({
-      etiqueta: 'Requiere factura',
-      valor: 'Sí',
+  it('la tarjeta avisa de las facturas pendientes y la ficha muestra el motivo del rechazo', () => {
+    expect(detallesDeLaTarjetaDeAjuste(ajuste({ facturasPendientes: 2 }))).toContainEqual({
+      etiqueta: 'Facturas pendientes',
+      valor: '2',
     });
     const rechazado = ajuste({ estado: 'rechazado', motivoDeRechazo: 'No hay acta' });
     expect(detallesDeLaFichaDeAjuste(rechazado)).toContainEqual({
@@ -146,5 +168,27 @@ describe('detalles de un ajuste', () => {
     expect(texto).toContain('1 de faltante y 1 de sobrante');
     expect(texto).toContain('Principal');
     expect(texto).toContain('aprobación');
+  });
+
+  it('en un inventario físico recuerda revisar las causas y sin débito fiscal no habla del IVA', () => {
+    const lineas = [linea({ soporteNumero: 'Acta 1' })];
+    expect(mensajeDeAprobacion(ajuste({ origen: 'conteo', lineas }))).toContain('ya no se puede cambiar');
+    expect(mensajeDeAprobacion(ajuste({ generaDebitoFiscal: false, lineas }))).not.toContain('IVA');
+    expect(avisoDeSoporteSinNumero(ajuste({ generaDebitoFiscal: false }))).not.toContain('IVA');
+  });
+
+  it('dice cuántos faltantes quedaron con y sin soporte', () => {
+    expect(resumenDeSoportes(ajuste({ faltantesConSoporte: 2, faltantesSinSoporte: 1 }))).toContain('con soporte: 2');
+    expect(resumenDeSoportes(ajuste())).toBe('');
+  });
+
+  it('antes de anular avisa de la factura anotada', () => {
+    const facturada = linea({ factura: { ...linea().factura, estado: 'anotada' } });
+    expect(resumenDeAnulacion(ajuste({ lineas: [facturada] }))).toContain('tiene plazo');
+    expect(resumenDeAnulacion(ajuste())).toBe(RESUMEN_DE_ANULACION);
+  });
+
+  it('dice que se asumió el régimen general cuando no hay datos fiscales', () => {
+    expect(avisosDeLaFicha(ajuste({ estado: 'aprobado', sinDatosFiscales: true }))[0]).toContain('datos fiscales');
   });
 });

@@ -7,18 +7,20 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import DiferenciasDelAjuste from '../componentes/ajustes/DiferenciasDelAjuste.vue';
-import VentanaDeSoportePosterior from '../componentes/ajustes/VentanaDeSoportePosterior.vue';
+import AyudaDeCausaEquivocada from '../componentes/ajustes/AyudaDeCausaEquivocada.vue';
+import SeccionDeFactura from '../componentes/ajustes/SeccionDeFactura.vue';
+import VentanasDelSoporte from '../componentes/ajustes/VentanasDelSoporte.vue';
 import AvisoDeTrabajando from '../componentes/compartido/AvisoDeTrabajando.vue';
 import VentanaDeMotivo from '../componentes/compartido/VentanaDeMotivo.vue';
 import {
   avisoDeSoporteSinArchivo,
   avisosDeLaFicha,
   detallesDeLaFichaDeAjuste,
+  resumenDeAnulacion,
   tituloDeAjuste,
 } from '../composables/ajustes/detalles-de-ajuste';
 import {
   ETIQUETAS_DE_ESTADO_DE_AJUSTE,
-  RESUMEN_DE_ANULACION,
   RESUMEN_DE_RECHAZO,
   TONO_DE_ESTADO_DE_AJUSTE,
 } from '../composables/ajustes/textos-de-ajuste';
@@ -26,9 +28,8 @@ import { usarFichaDeAjuste } from '../composables/ajustes/usar-ficha-de-ajuste';
 import { VENTANAS_INVENTARIOS } from '../textos';
 
 const props = defineProps<{ ajusteId: string }>();
-const { ajuste, cargando, aprobando, aprobar, rechazo, anulacion, soportes, soportePosterior } = usarFichaDeAjuste(
-  props.ajusteId,
-);
+const ficha = usarFichaDeAjuste(props.ajusteId);
+const { ajuste, cargando, aprobando, aprobar, rechazo, anulacion, soportes, ventanas, accionDeLinea } = ficha;
 const imprimir = () => window.print();
 const volver = {
   texto: `Volver a ${VENTANAS_INVENTARIOS.ajustes.titulo}`,
@@ -53,6 +54,7 @@ const volver = {
         <BotonBase variante="secundario" class="print:hidden" @click="anulacion.abrir">Anular</BotonBase>
       </span>
     </EncabezadoPagina>
+    <AvisoDeTrabajando :activo="aprobando" />
 
     <ul
       v-if="avisosDeLaFicha(ajuste).length"
@@ -76,21 +78,16 @@ const volver = {
     >
       Ver el documento del kardex que generó este ajuste
     </RouterLink>
+    <SeccionDeFactura :ajuste="ajuste" @anotar="ventanas.factura.abrir" @sin-factura="ventanas.sinFactura.abrir" />
     <DiferenciasDelAjuste
       :ajuste="ajuste"
       :linea-ocupada="soportes.lineaOcupada.value"
       @subir="soportes.subir"
       @abrir="soportes.abrir"
-      @completar="soportePosterior.abrir"
+      @accion="accionDeLinea"
     />
-    <AvisoDeTrabajando :activo="aprobando" />
-    <VentanaDeSoportePosterior
-      v-model="soportePosterior.edicion.value"
-      :enviando="soportePosterior.enviando.value"
-      :errores="soportePosterior.errores.value"
-      @cerrar="soportePosterior.cerrar"
-      @guardar="soportePosterior.guardar()"
-    />
+    <AyudaDeCausaEquivocada :ajuste="ajuste" />
+    <VentanasDelSoporte :ajuste="ajuste" :ventanas="ventanas" />
 
     <VentanaDeMotivo
       v-model="rechazo.edicion.value"
@@ -105,7 +102,7 @@ const volver = {
     <VentanaDeMotivo
       v-model="anulacion.edicion.value"
       :titulo="`Anular ${tituloDeAjuste(ajuste)}`"
-      :resumen="RESUMEN_DE_ANULACION"
+      :resumen="resumenDeAnulacion(ajuste)"
       texto-del-boton="Anular"
       :enviando="anulacion.enviando.value"
       :errores="anulacion.errores.value"
