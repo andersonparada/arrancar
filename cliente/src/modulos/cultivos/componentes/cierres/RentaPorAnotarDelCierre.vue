@@ -26,6 +26,11 @@ const poner = (campo: 'cantidad' | 'valorUnitario' | 'motivo', valor: string | n
 const antiguo = computed(() =>
   devengoAntiguo(props.ajuste, { fechaDelCierre: props.fechaDelCierre, dias: props.diasParaDevengoAntiguo }),
 );
+const ayudaDelMotivo = computed(() => {
+  if (editado.value.motivo.trim()) return undefined;
+  const que = sinPagar(editado.value) ? 'no se paga' : 'baja la renta';
+  return `Escriba por qué ${que}: sin eso no se puede cerrar.`;
+});
 const monto = computed(() => (props.ajuste.monto === null ? '' : ` (${formatearMonto(props.ajuste.monto)})`));
 </script>
 
@@ -66,6 +71,7 @@ const monto = computed(() => (props.ajuste.monto === null ? '' : ` (${formatearM
       :model-value="editado.motivo"
       etiqueta="Por qué baja la renta"
       requerido
+      :ayuda="ayudaDelMotivo"
       :longitud-maxima="300"
       @update:model-value="poner('motivo', $event)"
     />

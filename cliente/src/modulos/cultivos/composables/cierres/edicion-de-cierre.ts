@@ -90,11 +90,14 @@ const hayPrecioMalo = (edicion: EdicionDeCierre): boolean =>
     (precio) => texto(precio) !== '' && !esNumero(texto(precio)),
   );
 
-const hayBajaSinMotivo = (edicion: EdicionDeCierre, propuesta: PropuestaDeCierre): boolean =>
-  ajustesPorRevisar(propuesta).some((ajuste) => {
+/** Las rentas que se bajaron (hasta cero) y todavía no tienen escrito el porqué. */
+export const bajasSinMotivo = (edicion: EdicionDeCierre, propuesta: PropuestaDeCierre): AjusteDeRenta[] =>
+  ajustesPorRevisar(propuesta).filter((ajuste) => {
     const editado = edicion.ajustes[ajuste.contratoId];
     return bajaLaRenta(editado, ajuste) && !texto(editado?.motivo);
   });
+
+export const FALTA_EL_MOTIVO = 'Explique en el motivo por qué baja la renta que falta anotar.';
 
 /** ¿Quien cierra dijo que no se paga esta renta? (cantidad cero). */
 export const sinPagar = (ajuste: AjusteEditado | undefined): boolean => {
@@ -118,7 +121,7 @@ export function faltaParaCerrar(edicion: EdicionDeCierre, propuesta: PropuestaDe
   if (!propuesta) return 'Espere a que se calcule el cierre.';
   if (propuesta.rechazoDeFecha) return `${propuesta.rechazoDeFecha.mensaje} Elija otra fecha.`;
   if (hayPrecioMalo(edicion)) return 'Un precio debe ser un número, por ejemplo 12.50.';
-  if (hayBajaSinMotivo(edicion, propuesta)) return 'Explique en el motivo por qué baja la renta que falta anotar.';
+  if (bajasSinMotivo(edicion, propuesta).length) return FALTA_EL_MOTIVO;
   const porResolver = ajustesPorRevisar(propuesta).map((ajuste) => faltaDelProducto(edicion, ajuste));
   return porResolver.find((falta) => falta !== null) ?? null;
 }

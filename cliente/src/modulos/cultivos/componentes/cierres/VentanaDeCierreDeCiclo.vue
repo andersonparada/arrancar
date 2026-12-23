@@ -42,6 +42,8 @@ const precios = computed(() =>
 const ajustes = computed(() => propuesta.value?.ajustesDeRenta ?? []);
 const conPropuesta = computed(() => propuesta.value !== null && !propuesta.value.rechazoDeFecha);
 const sugerida = computed(() => propuesta.value?.fechaSugerida ?? null);
+/** Lo que se muestra como resultado: tras un error, la propuesta anterior solo sirve para sus campos. */
+const calculada = computed(() => (props.cierre.falloDeLaPropuesta.value ? null : propuesta.value));
 </script>
 
 <template>
@@ -70,11 +72,11 @@ const sugerida = computed(() => propuesta.value?.fechaSugerida ?? null);
         requerido
       />
       <div
-        v-if="propuesta?.rechazoDeFecha"
+        v-if="calculada?.rechazoDeFecha"
         class="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
         role="alert"
       >
-        <p>{{ propuesta.rechazoDeFecha.mensaje }}</p>
+        <p>{{ calculada.rechazoDeFecha.mensaje }}</p>
         <BotonBase v-if="sugerida" class="mt-2" variante="secundario" pequeno @click="cierre.usarFechaSugerida">
           Usar el {{ formatearFecha(sugerida) }}
         </BotonBase>
@@ -87,11 +89,11 @@ const sugerida = computed(() => propuesta.value?.fechaSugerida ?? null);
       </div>
       <p v-if="cierre.calculando.value" class="text-sm text-tierra-500" role="status">Calculando…</p>
       <div
-        v-if="propuesta && conPropuesta"
+        v-if="calculada && conPropuesta"
         :aria-busy="cierre.calculando.value"
         :class="{ 'opacity-60': cierre.calculando.value }"
       >
-        <ResumenDeLaPropuesta :propuesta="propuesta" />
+        <ResumenDeLaPropuesta :propuesta="calculada" />
       </div>
       <template v-if="conPropuesta || pedido">
         <PreciosEnFincaDelCierre v-if="verCostos" v-model="edicion.precios" :precios="precios" />
@@ -104,7 +106,7 @@ const sugerida = computed(() => propuesta.value?.fechaSugerida ?? null);
           :dias-para-devengo-antiguo="propuesta?.diasParaDevengoAntiguo ?? 0"
         />
       </template>
-      <AvisosDelPaso v-if="propuesta && conPropuesta" :avisos="propuesta.avisos" titulo="Antes de cerrar" />
+      <AvisosDelPaso v-if="calculada && conPropuesta" :avisos="calculada.avisos" titulo="Antes de cerrar" />
       <p v-if="cierre.errores.value.general" class="text-sm text-red-700 dark:text-red-400" role="alert">
         {{ cierre.errores.value.general }}
       </p>

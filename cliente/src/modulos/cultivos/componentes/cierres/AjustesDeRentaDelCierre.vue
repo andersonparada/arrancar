@@ -30,7 +30,8 @@ const poner = (id: string, campo: 'valorUnitario', valor: string | number | null
 const faltante = computed(() => {
   const { pedido } = props;
   if (!props.verCostos || pedido?.tipo !== 'valorDeRenta') return null;
-  return props.ajustes.some((ajuste) => ajuste.contratoId === pedido.contratoId) ? null : pedido;
+  const conTarjeta = props.ajustes.some((a) => a.sentido === 'devengar' && a.contratoId === pedido.contratoId);
+  return conTarjeta ? null : pedido;
 });
 </script>
 
