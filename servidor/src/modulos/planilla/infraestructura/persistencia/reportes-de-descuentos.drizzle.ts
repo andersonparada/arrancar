@@ -21,6 +21,9 @@ export function descuentosCondonados({ desde, hasta }: FiltroDeReporte): Promise
     order by c.fecha, te.nombre_mostrar`);
 }
 
+/** El día en Guatemala de una marca de tiempo: la base guarda UTC y de noche ya sería «mañana». */
+const dia = (columna: string) => sql.raw(`(${columna} at time zone 'America/Guatemala')::date`);
+
 /** ¿La persona firmó o puso su huella al recibir lo que después se anuló? */
 const CONSTANCIA = sql.raw(`case when exists (select 1 from planilla.entregas_de_anticipos e
   where e.descuento_id = d.id and e.entregado_en is not null) then 'tenía constancia firmada' else '' end`);
@@ -33,10 +36,10 @@ export function anuladosPorError({ desde, hasta }: FiltroDeReporte): Promise<Fil
     join planilla.descuentos_programados d on d.id = c.descuento_id ${DEL_DESCUENTO}
     where c.estado = 'anulada' and c.fecha_de_anulacion between ${desde}::date and ${hasta}::date
     union all
-    select d.actualizado_en::date::text, te.nombre_mostrar, 'descuento registrado por error', d.monto_total,
+    select ${dia('d.actualizado_en')}::text, te.nombre_mostrar, 'descuento registrado por error', d.monto_total,
       ${CONSTANCIA}, d.motivo
     from planilla.descuentos_programados d ${DEL_DESCUENTO}
-    where d.anulado_por_error and d.actualizado_en::date between ${desde}::date and ${hasta}::date
+    where d.anulado_por_error and ${dia('d.actualizado_en')} between ${desde}::date and ${hasta}::date
     order by fecha, trabajador`);
 }
 
@@ -76,13 +79,13 @@ export function registradoYPagadoPorLaMisma({ desde, hasta }: FiltroDeReporte): 
 
 export function anticiposPorPagar({ hasta }: FiltroDeReporte): Promise<FilaDeReporte[]> {
   return leerFilas(sql`
-    select d.creado_en::date::text as fecha, te.nombre_mostrar as trabajador,
-      r.numero::text || '-' || r.anio::text as retiro, (${hasta}::date - d.creado_en::date)::int as dias,
+    select ${dia('d.creado_en')}::text as fecha, te.nombre_mostrar as trabajador,
+      r.numero::text || '-' || r.anio::text as retiro, (${hasta}::date - ${dia('d.creado_en')})::int as dias,
       d.monto_total as monto
     from planilla.descuentos_programados d ${DEL_DESCUENTO}
     left join planilla.entregas_de_anticipos e on e.descuento_id = d.id and e.vigente
     left join planilla.retiros_de_efectivo r on r.id = e.retiro_id
-    where d.estado = 'por_pagar' and d.creado_en::date <= ${hasta}::date
+    where d.estado = 'por_pagar' and ${dia('d.creado_en')} <= ${hasta}::date
     order by d.creado_en`);
 }
 
