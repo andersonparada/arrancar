@@ -88,13 +88,16 @@ export interface ReciboDto {
 /** Un cambio desde la última planilla aprobada del grupo que quien aprueba debe conocer (S1). Sin montos ni cuentas. */
 export interface CambioDeLaFicha {
   papel: PapelDeInterviniente;
-  trabajadorId: string;
+  /** `null` en el reparto de una cuadrilla: es de varias personas. */
+  trabajadorId: string | null;
+  /** En un reparto, el nombre de la cuadrilla. */
   nombreDelTrabajador: string;
   localidadId: string | null;
   usuarioId: string;
   nombreDelUsuario: string;
   en: string;
   referenciaId: string | null;
+  reparto?: { cuadrilla: string; fecha: string; personas: number; altas: number };
 }
 
 /** La ficha de aprobación: qué cambió desde la última planilla aprobada y qué pide revisar. */

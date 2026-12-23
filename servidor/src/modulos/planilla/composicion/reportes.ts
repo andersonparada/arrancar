@@ -11,6 +11,7 @@ import { ReportesControlador } from '../http/reportes.controlador.js';
 import { rutasDeReportes } from '../http/reportes.rutas.js';
 import { IdentidadDeLaEmpresaEnMediador } from '../infraestructura/identidad-de-la-empresa-en-mediador.js';
 import { ConsultasDeReportesDrizzle } from '../infraestructura/persistencia/consultas-de-reportes.drizzle.js';
+import { ConsultasDeReportesDeCuadrillasDrizzle } from '../infraestructura/persistencia/reportes-de-cuadrillas.drizzle.js';
 import { PoliticaDeContingenciaEnConfiguracion } from '../infraestructura/politica-de-contingencia-en-configuracion.js';
 import { PoliticaDelMesDelIsrEnConfiguracion } from '../infraestructura/politica-del-mes-del-isr-en-configuracion.js';
 
@@ -21,6 +22,7 @@ function dependenciasDeReportes(): DependenciasDeReportes {
     reloj: compartidas.reloj,
     auditoria: compartidas.auditoria,
     consultas: new ConsultasDeReportesDrizzle(),
+    cuadrillas: new ConsultasDeReportesDeCuadrillasDrizzle(),
     politicaDelIsr: new PoliticaDelMesDelIsrEnConfiguracion(),
     politicaDeContingencia: new PoliticaDeContingenciaEnConfiguracion(),
     cifras: lectorDeCifras,

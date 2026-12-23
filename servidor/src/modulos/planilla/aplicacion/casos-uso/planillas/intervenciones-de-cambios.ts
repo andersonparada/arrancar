@@ -7,7 +7,7 @@ export function intervencionesDeCambios(planillaId: string, cambios: readonly Ca
     planillaId,
     usuarioId: cambio.usuarioId,
     papel: cambio.papel,
-    referenciaId: cambio.referenciaId ?? cambio.trabajadorId,
+    referenciaId: (cambio.referenciaId ?? cambio.trabajadorId)!,
     localidadId: cambio.localidadId,
   }));
 }

@@ -8,6 +8,8 @@ export interface RepositorioDeNovedades {
   buscar(id: NovedadId): Promise<Novedad | null>;
   agregarVarias(novedades: Novedad[]): Promise<void>;
   guardar(novedad: Novedad): Promise<void>;
+  /** Dos capturas (o una y un reparto) a la vez no le dan dos días a una persona. */
+  bloquearPersonas(trabajadorIds: string[]): Promise<void>;
 }
 
 /** Lo que rige a una persona un día: su condición vigente y dónde cae su novedad. */

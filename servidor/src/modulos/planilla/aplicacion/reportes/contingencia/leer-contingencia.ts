@@ -3,6 +3,7 @@ import type { FilaDeReporte } from '../../dto/reporte.dto.js';
 import { diasMaximosDelContratoVerbal } from '../../casos-uso/trabajadores/avisos-de-la-ficha.js';
 import type { FiltroDeLectura, FuentesDeReporte } from '../definicion-de-reporte.js';
 import { hallazgosDeRetiros } from '../retiros-abiertos.js';
+import { filasDeCuadrillas } from './avisos-de-cuadrillas.js';
 import { cuotasDeLaEmpresaNoInscrita, cuotasDeQuienNoTieneIgss } from './cuotas-omitidas.js';
 import { filaConNaturaleza, filaDeHallazgo } from './filas-de-contingencia.js';
 import { hallazgosDeLasPersonas } from './avisos-de-personas.js';
@@ -64,6 +65,7 @@ export async function leerContingencia(
   const hallazgos = await hallazgosDelCorte(fuentes, filtro, politica);
   const cuotas = cuotasDeQuienNoTieneIgss(recibos);
   return [
+    ...(await filasDeCuadrillas(fuentes.cuadrillas, filtro, politica.naturalezas)),
     ...filasDeLaPlanilla(delSql, { cuotas, empresa: cuotasDeLaEmpresaNoInscrita(recibos), politica }),
     ...hallazgos.map((hallazgo) => filaDeHallazgo(hallazgo, politica.naturalezas)),
   ];

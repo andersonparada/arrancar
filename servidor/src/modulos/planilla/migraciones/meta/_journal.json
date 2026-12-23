@@ -589,6 +589,20 @@
       "when": 1797941555901,
       "tag": "0083_pl_8d_periodos_de_los_danos",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1798007773773,
+      "tag": "0084_pl_cu_cuadrillas",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1798007784006,
+      "tag": "0085_pl_cu_protecciones_de_cuadrillas",
+      "breakpoints": true
     }
   ]
 }
