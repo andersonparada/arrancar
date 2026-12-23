@@ -7,6 +7,8 @@ import {
   esquemaCorregirSoporte,
   esquemaDebitoFiscal,
   esquemaDejarSinSoporte,
+  esquemaFactura,
+  esquemaSinFactura,
   esquemaSoportePosterior,
   esquemaSoportePosteriorEnCuerpo,
 } from './soporte-y-factura.esquemas-http.js';
@@ -56,10 +58,25 @@ function rutasDeLaCorreccionDelSoporte(app: Aplicacion, controlador: SoporteYFac
   });
 }
 
+/** Anotar la factura y decidir que no se factura llevan permisos distintos: aprobar mueve existencias. */
+function rutasDeLaFactura(app: Aplicacion, controlador: SoporteYFacturaControlador) {
+  app.put('/inventarios/ajustes/:ajusteId/factura', {
+    schema: { tags, params: esquemaParamsAjuste, body: esquemaFactura },
+    preHandler: proteger({ permiso: 'inventarios.ajustes.facturar' }),
+    handler: controlador.anotarFactura,
+  });
+  app.put('/inventarios/ajustes/:ajusteId/sin-factura', {
+    schema: { tags, params: esquemaParamsAjuste, body: esquemaSinFactura },
+    preHandler: proteger({ permiso: 'inventarios.ajustes.aprobar' }),
+    handler: controlador.noSeFactura,
+  });
+}
+
 export function rutasSoporteYFactura(controlador: SoporteYFacturaControlador): FastifyPluginAsyncZod {
   return async (app) => {
     rutasDelSoportePosterior(app, controlador);
     rutasDeLaCorreccionDelSoporte(app, controlador);
+    rutasDeLaFactura(app, controlador);
     app.get('/inventarios/ajustes/debito-fiscal', {
       schema: { tags, querystring: esquemaDebitoFiscal },
       preHandler: proteger({ permiso: 'inventarios.ajustes.crear' }),

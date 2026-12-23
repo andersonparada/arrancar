@@ -173,3 +173,20 @@ export interface SolicitudDeCorregirSoporte extends SolicitudDeDejarSinSoporte {
   /** Nulo conserva el archivo actual; si no, uno que la misma persona subió antes. */
   soporteArchivoId: string | null;
 }
+
+export interface SolicitudDeSinFactura {
+  ajusteId: string;
+  lineas: string[];
+  motivo: string;
+}
+
+/** «Facturado»: con los tres datos vacíos las líneas vuelven a «Pendiente». */
+export interface SolicitudDeFactura {
+  ajusteId: string;
+  lineas: string[];
+  serieFel: string | null;
+  numeroFel: string | null;
+  autorizacionFel: string | null;
+  /** Obligatorio solo si cambia o vacía una respuesta. */
+  motivo: string | null;
+}

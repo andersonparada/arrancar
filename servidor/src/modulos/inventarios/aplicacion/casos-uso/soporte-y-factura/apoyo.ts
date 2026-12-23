@@ -1,6 +1,6 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { ajusteSegunLaVista, type AjusteDto } from '../../dto/ajuste.dto.js';
-import { SoporteNoCorregible } from '../../errores-de-soporte-y-factura.js';
+import { FacturaNoAplica, SoporteNoCorregible } from '../../errores-de-soporte-y-factura.js';
 import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { HuellaDeArchivo, LineaConFactura } from '../../puertos/soporte-y-factura.js';
 import type { AjusteGuardado } from '../../puertos/repositorio-de-ajustes.js';
@@ -84,4 +84,20 @@ export async function tomarConSoporte(
   if (tomado.ajuste.estado !== 'aprobado' || linea.conSoporte !== true) throw new SoporteNoCorregible();
   const afectadas = lineasDelMismoArchivo(tomado.lineas, linea, pedido.tambienLasQueLoComparten);
   return { ...tomado, linea, afectadas };
+}
+
+/**
+ * Toma el ajuste para responder por la factura: tiene que estar aprobado y todas las líneas, ser suyas y estar marcadas.
+ * @throws RecursoNoEncontrado, FacturaNoAplica
+ */
+export async function tomarMarcadas(
+  dependencias: DependenciasDeSoporteYFactura,
+  pedido: { ajusteId: string; lineas: readonly string[] },
+) {
+  const tomado = await tomarAjuste(dependencias, pedido.ajusteId);
+  const marcadas = pedido.lineas.map((id) => lineaDe(tomado.lineas, id));
+  if (tomado.ajuste.estado !== 'aprobado' || marcadas.some((linea) => !linea.requiereFactura)) {
+    throw new FacturaNoAplica();
+  }
+  return { ...tomado, marcadas };
 }

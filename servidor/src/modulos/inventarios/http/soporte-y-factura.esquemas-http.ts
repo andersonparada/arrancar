@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAXIMO_DE_LINEAS_DE_AJUSTE } from '../dominio/ajuste.js';
 import {
   fechaObligatoria,
   fechaOpcional,
@@ -30,6 +31,22 @@ export const esquemaCorregirSoporte = esquemaDejarSinSoporte.extend({
   soporteArchivoId: idOpcional(),
 });
 
+const lineasDeLaRespuesta = z
+  .array(z.uuid())
+  .min(1, 'Elija al menos una línea.')
+  .max(MAXIMO_DE_LINEAS_DE_AJUSTE)
+  .refine((lineas) => new Set(lineas).size === lineas.length, 'No repita líneas.');
+
+export const esquemaSinFactura = z.object({ lineas: lineasDeLaRespuesta, motivo: textoObligatorio(300) });
+
+export const esquemaFactura = z.object({
+  lineas: lineasDeLaRespuesta,
+  serieFel: textoOpcional(60),
+  numeroFel: textoOpcional(60),
+  autorizacionFel: textoOpcional(60),
+  motivo: textoOpcional(300),
+});
+
 export const esquemaDebitoFiscal = z.object({ fecha: fechaObligatoria() });
 
 export type SoportePosteriorSolicitado = z.infer<typeof esquemaSoportePosterior>;
@@ -37,3 +54,5 @@ export type SoportePosteriorEnCuerpo = z.infer<typeof esquemaSoportePosteriorEnC
 export type DebitoFiscalSolicitado = z.infer<typeof esquemaDebitoFiscal>;
 export type DejarSinSoporteSolicitado = z.infer<typeof esquemaDejarSinSoporte>;
 export type CorregirSoporteSolicitado = z.infer<typeof esquemaCorregirSoporte>;
+export type SinFacturaSolicitada = z.infer<typeof esquemaSinFactura>;
+export type FacturaSolicitada = z.infer<typeof esquemaFactura>;

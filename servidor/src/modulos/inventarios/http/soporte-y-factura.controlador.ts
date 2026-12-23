@@ -5,12 +5,16 @@ import type { CompletarSoporteDeAjuste } from '../aplicacion/casos-uso/soporte-y
 import type { CorregirSoporteDeFaltante } from '../aplicacion/casos-uso/soporte-y-factura/corregir-soporte-de-faltante.js';
 import type { DejarFaltanteSinSoporte } from '../aplicacion/casos-uso/soporte-y-factura/dejar-faltante-sin-soporte.js';
 import type { GuardarArchivoDeSoporte } from '../aplicacion/casos-uso/soporte-y-factura/guardar-archivo-de-soporte.js';
+import type { AnotarFacturaDeFaltantes } from '../aplicacion/casos-uso/soporte-y-factura/anotar-factura-de-faltantes.js';
+import type { IndicarQueNoSeFactura } from '../aplicacion/casos-uso/soporte-y-factura/indicar-que-no-se-factura.js';
 import type { ConsultarDebitoFiscal } from '../aplicacion/casos-uso/soporte-y-factura/consultar-debito-fiscal.js';
 import type { ParamsAjuste, ParamsLineaDeAjuste } from './ajustes.esquemas-http.js';
 import type {
   CorregirSoporteSolicitado,
   DebitoFiscalSolicitado,
   DejarSinSoporteSolicitado,
+  FacturaSolicitada,
+  SinFacturaSolicitada,
   SoportePosteriorEnCuerpo,
   SoportePosteriorSolicitado,
 } from './soporte-y-factura.esquemas-http.js';
@@ -22,6 +26,8 @@ export interface CasosDeUsoDeSoporteYFactura {
   guardarArchivo: GuardarArchivoDeSoporte;
   corregirSoporte: CorregirSoporteDeFaltante;
   dejarSinSoporte: DejarFaltanteSinSoporte;
+  anotarFactura: AnotarFacturaDeFaltantes;
+  noSeFactura: IndicarQueNoSeFactura;
 }
 
 type DeLaLinea<Extra> = FastifyRequest<{ Params: ParamsLineaDeAjuste } & Extra>;
@@ -65,6 +71,20 @@ export class SoporteYFacturaControlador {
 
   dejarSinSoporte = (solicitud: DeLaLinea<{ Body: DejarSinSoporteSolicitado }>) =>
     this.casosDeUso.dejarSinSoporte.ejecutar(
+      operadorDe(solicitud),
+      { ...solicitud.params, ...solicitud.body },
+      vistaDe(solicitud),
+    );
+
+  anotarFactura = (solicitud: FastifyRequest<{ Params: ParamsAjuste; Body: FacturaSolicitada }>) =>
+    this.casosDeUso.anotarFactura.ejecutar(
+      operadorDe(solicitud),
+      { ...solicitud.params, ...solicitud.body },
+      vistaDe(solicitud),
+    );
+
+  noSeFactura = (solicitud: FastifyRequest<{ Params: ParamsAjuste; Body: SinFacturaSolicitada }>) =>
+    this.casosDeUso.noSeFactura.ejecutar(
       operadorDe(solicitud),
       { ...solicitud.params, ...solicitud.body },
       vistaDe(solicitud),
