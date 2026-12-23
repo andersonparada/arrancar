@@ -7,6 +7,7 @@ import {
   nombreDeMostrarAnteriores,
   textoDeAnterioresOcultos,
 } from '../../composables/bandeja/anteriores-a-la-fecha-de-inicio';
+import { usarSeRegistranFacturas } from '../../composables/documentos/usar-se-registran-facturas';
 import { ANTERIORES_A_LA_FECHA_DE_INICIO as textos } from '../../textos-de-anteriores';
 
 /**
@@ -15,6 +16,7 @@ import { ANTERIORES_A_LA_FECHA_DE_INICIO as textos } from '../../textos-de-anter
  */
 const props = defineProps<{ fechaDeInicio: string; ocultos: number; mostrando: boolean }>();
 defineEmits<{ mostrar: []; ocultar: [] }>();
+const ayuda = usarSeRegistranFacturas() ? textos.ayuda : textos.ayudaSinRegistrar;
 const fecha = computed(() => formatearFecha(props.fechaDeInicio));
 </script>
 
@@ -26,7 +28,7 @@ const fecha = computed(() => formatearFecha(props.fechaDeInicio));
     <div class="min-w-0">
       <p v-if="mostrando" class="font-medium">{{ textos.mostrandoTodos }}</p>
       <p v-else class="font-medium">{{ textoDeAnterioresOcultos(ocultos, fecha) }}</p>
-      <p class="mt-1 text-tierra-600 dark:text-tierra-300">{{ textos.ayuda }}</p>
+      <p class="mt-1 text-tierra-600 dark:text-tierra-300">{{ ayuda }}</p>
     </div>
     <BotonBase
       v-if="mostrando"

@@ -15,7 +15,6 @@ import { VENTANA_DE_PERIODOS } from './textos-de-periodos';
 import { OPCION_DE_MENU_DE_CONSTANCIAS_PENDIENTES, RUTAS_DE_RETENCIONES } from './rutas-de-retenciones';
 import { VENTANA_DEL_ANALISIS } from './textos-del-analisis';
 import { VENTANA_DE_LA_SAT } from './textos-de-la-bandeja';
-import { CON_DESTINO_DE_COMPRA } from './composables/documentos/destinos-de-compra';
 // generador: importaciones
 
 /** Rutas y menú del módulo Libro de compras. Un grupo sin opciones no se muestra. */
@@ -134,7 +133,6 @@ export const moduloLibroDeCompras: DefinicionModuloCliente = {
           icono: FileDown,
           seccion: 'operacion',
           permiso: 'libro-de-compras.documentos.importar',
-          conAlgunModulo: CON_DESTINO_DE_COMPRA.conAlgunModulo,
         },
         {
           titulo: VENTANA_DE_PERIODOS.titulo,

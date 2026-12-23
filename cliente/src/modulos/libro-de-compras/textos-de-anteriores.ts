@@ -5,6 +5,7 @@ export const ANTERIORES_A_LA_FECHA_DE_INICIO = {
   /** La salvedad del contador: lo anterior debe estar en el libro del sistema anterior. */
   ayuda:
     'De antes de la fecha de inicio: deben estar en el libro del sistema anterior. Si alguno no lo está, regístrelo aquí (con el aviso de fecha anterior).',
+  ayudaSinRegistrar: 'De antes de la fecha de inicio: deben estar en el libro del sistema anterior.',
   enPlazo: 'Emitido en los dos meses anteriores al de la fecha de inicio: revise que esté en el sistema anterior.',
   mostrar: 'Mostrar',
   ocultar: 'Ocultar',

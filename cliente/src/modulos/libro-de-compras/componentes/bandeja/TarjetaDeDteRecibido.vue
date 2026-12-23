@@ -13,6 +13,7 @@ import {
   notaDeLaFila,
   textoDeLoQueFalta,
 } from '../../composables/bandeja/detalles-de-la-fila';
+import { usarSeRegistranFacturas } from '../../composables/documentos/usar-se-registran-facturas';
 import type { DteRecibido } from '../../servicios/dte-recibidos.api';
 import { TEXTOS_DE_LAS_ACCIONES as acciones } from '../../textos-de-la-bandeja';
 
@@ -30,13 +31,16 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ alternar: []; abrir: []; descartar: []; restaurar: [] }>();
 
+const seRegistra = usarSeRegistranFacturas();
+/** Lo que falta para registrar solo importa si se puede registrar. */
+const porRegistrar = computed(() => seRegistra && props.fila.estado === 'pendiente');
 const titulo = computed(() => tituloDeLaFila(props.fila));
 const datos = computed(() =>
-  props.fila.estado === 'pendiente' ? datosDeLaFilaPendiente(props.fila, props.conceptos, formatearFecha) : [],
+  porRegistrar.value ? datosDeLaFilaPendiente(props.fila, props.conceptos, formatearFecha) : [],
 );
-const falta = computed(() => textoDeLoQueFalta(props.fila, props.conFechaDeInicio));
+const falta = computed(() => (seRegistra ? textoDeLoQueFalta(props.fila, props.conFechaDeInicio) : ''));
+const avisoDelPeriodo = computed(() => (seRegistra ? props.fila.propuesta?.avisoDelPeriodo : null));
 const avisoDeFecha = computed(() => avisoDeAnterioridad(props.fila));
-const puedeAbrir = computed(() => props.fila.estado === 'pendiente');
 const puedeDescartar = computed(() => props.fila.estado === 'pendiente' || props.fila.estado === 'bloqueado');
 </script>
 
@@ -86,8 +90,8 @@ const puedeDescartar = computed(() => props.fila.estado === 'pendiente' || props
           {{ avisoDeFecha }}
         </p>
         <p v-if="falta" class="mt-2 text-sm text-amber-700 dark:text-amber-400">{{ falta }}</p>
-        <p v-if="fila.propuesta?.avisoDelPeriodo" class="mt-1 text-xs text-tierra-500">
-          {{ fila.propuesta.avisoDelPeriodo }}
+        <p v-if="avisoDelPeriodo" class="mt-1 text-xs text-tierra-500">
+          {{ avisoDelPeriodo }}
         </p>
         <p v-if="notaDeLaFila(fila)" class="mt-2 text-sm text-tierra-600 dark:text-tierra-300">
           {{ notaDeLaFila(fila) }}
@@ -95,11 +99,11 @@ const puedeDescartar = computed(() => props.fila.estado === 'pendiente' || props
       </div>
     </component>
     <div
-      v-if="puedeAbrir || puedeDescartar || fila.estado === 'descartado' || fila.documentoId"
+      v-if="porRegistrar || puedeDescartar || fila.estado === 'descartado' || fila.documentoId"
       class="mt-3 flex flex-wrap justify-end gap-2"
     >
       <BotonBase
-        v-if="puedeAbrir"
+        v-if="porRegistrar"
         v-permiso="'libro-de-compras.documentos.crear'"
         variante="secundario"
         pequeno

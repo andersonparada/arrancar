@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { ChevronDown, ChevronRight } from 'lucide-vue-next';
+import { usarSeRegistranFacturas } from '../../composables/documentos/usar-se-registran-facturas';
 import type { ItemDeConciliacion } from '../../servicios/conciliacion.api';
 import { ANTERIORES_A_LA_FECHA_DE_INICIO as textos } from '../../textos-de-anteriores';
 import type { AccionDeConciliacion } from '../../textos-de-la-conciliacion';
@@ -13,6 +14,7 @@ import LineaDeConciliacion from './LineaDeConciliacion.vue';
 const props = defineProps<{ items: ItemDeConciliacion[]; cargando: boolean }>();
 const emit = defineEmits<{ accion: [accion: AccionDeConciliacion, item: ItemDeConciliacion] }>();
 const abierto = ref(false);
+const ayuda = usarSeRegistranFacturas() ? textos.ayuda : textos.ayudaSinRegistrar;
 </script>
 
 <template>
@@ -31,7 +33,7 @@ const abierto = ref(false);
       </button>
     </h3>
     <div v-show="abierto" id="grupo-de-anteriores">
-      <p class="mb-3 text-sm text-tierra-600 dark:text-tierra-300">{{ textos.ayuda }}</p>
+      <p class="mb-3 text-sm text-tierra-600 dark:text-tierra-300">{{ ayuda }}</p>
       <ul
         class="grid grid-cols-1 gap-3 opacity-90 md:grid-cols-2"
         :class="{ 'opacity-60': props.cargando }"

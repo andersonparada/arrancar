@@ -96,9 +96,18 @@ const ACCIONES: Record<ClaveDeResultado, AccionesPorGrupo> = {
   anterioresALaFechaDeInicio: accionesDeLasAnteriores,
 };
 
-/** Lo que el usuario puede hacer con una línea de ese grupo; el servidor sigue validando cada acción. */
-export const accionesDelItem = (clave: ClaveDeResultado, item: ItemDeConciliacion): AccionDeConciliacion[] =>
-  ACCIONES[clave](item);
+const ACCIONES_QUE_REGISTRAN: readonly AccionDeConciliacion[] = ['verEnLaBandeja', 'registrarAqui'];
+
+/**
+ * Lo que el usuario puede hacer con una línea de ese grupo; el servidor sigue validando cada acción.
+ * Sin a dónde registrar (`seRegistra`) no se ofrece registrar.
+ */
+export const accionesDelItem = (
+  clave: ClaveDeResultado,
+  item: ItemDeConciliacion,
+  seRegistra = true,
+): AccionDeConciliacion[] =>
+  ACCIONES[clave](item).filter((accion) => seRegistra || !ACCIONES_QUE_REGISTRAN.includes(accion));
 
 /** El texto «A-123» o «123» del documento de una línea. */
 export const numeroDelItem = ({ serie, numero }: Pick<ItemDeConciliacion, 'serie' | 'numero'>): string =>

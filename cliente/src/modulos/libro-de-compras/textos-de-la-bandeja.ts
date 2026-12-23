@@ -5,6 +5,8 @@ export const VENTANA_DE_LA_SAT = {
   titulo: 'DTE de la SAT',
   descripcion:
     'Los documentos que la SAT dice que la empresa recibió, para registrarlos de una vez. Es opcional: puede seguir registrando sus facturas a mano.',
+  descripcionSinRegistrar:
+    'Los documentos que la SAT dice que la empresa recibió, para consultarlos, compararlos con lo registrado y descartar los que no van.',
   registrarAMano: 'Registrar una factura a mano',
 } as const;
 
@@ -13,6 +15,8 @@ export interface PestanaDeLaBandeja {
   texto: string;
   /** Qué se ve en esta pestaña, para el que llega sin saberlo. */
   explicacion: string;
+  /** La explicación cuando no hay a dónde registrar facturas; sin ella vale la de siempre. */
+  explicacionSinRegistrar?: string;
 }
 
 /** Las pestañas por estado de la fila, en el orden en que se trabajan. */
@@ -21,6 +25,7 @@ export const PESTANAS_DE_LA_BANDEJA: PestanaDeLaBandeja[] = [
     clave: 'pendiente',
     texto: 'Pendientes',
     explicacion: 'Faltan por registrar. Marque las que quiera, complete lo que falte y confírmelas todas a la vez.',
+    explicacionSinRegistrar: 'Todavía no están registrados. Puede descartar los que no vayan en sus compras.',
   },
   { clave: 'registrado', texto: 'Registrados', explicacion: 'Ya están en el libro de compras.' },
   {
@@ -41,6 +46,8 @@ export const VACIO_DE_LA_BANDEJA = {
   descripcion:
     'Aquí aparecerán los documentos que se carguen desde el archivo de la SAT. Si registra sus facturas a mano, no necesita esta pantalla.',
 } as const;
+
+export const VACIO_SIN_REGISTRAR = { titulo: 'No hay DTE pendientes', descripcion: '' } as const;
 
 export const VACIO_POR_PESTANA: Record<EstadoDeDte, string> = {
   pendiente: 'No hay DTE pendientes con estos filtros.',
