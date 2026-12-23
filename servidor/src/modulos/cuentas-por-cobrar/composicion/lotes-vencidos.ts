@@ -10,6 +10,7 @@ import { ControlesEnConfiguracion } from '../infraestructura/controles-en-config
 import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/autorizaciones-de-caja.drizzle.js';
 import { ConsultasDeAccesosACajasDrizzle } from '../infraestructura/persistencia/consultas-de-accesos-a-cajas.drizzle.js';
 import { ConsultasDeAutorizantesDrizzle } from '../infraestructura/persistencia/consultas-de-autorizantes.drizzle.js';
+import { ConsultasDeSolicitantesDrizzle } from '../infraestructura/persistencia/consultas-de-solicitantes.drizzle.js';
 import { ConsultasParaVenderDrizzle } from '../infraestructura/persistencia/consultas-para-vender.drizzle.js';
 import { LecturasDeInventariosDrizzle } from '../infraestructura/persistencia/lecturas-de-inventarios.drizzle.js';
 import { PendientesDeDescargaDrizzle } from '../infraestructura/persistencia/pendientes-de-descarga.drizzle.js';
@@ -38,6 +39,7 @@ export function rutasDeLotesVencidos() {
   const ver = new VerLotesVencidos({
     guardia: guardiaDeFunciones(),
     preparador: preparadorDeVencidos(),
+    solicitantes: new ConsultasDeSolicitantesDrizzle(),
     autorizantes: new Autorizantes({
       accesos: new ConsultasDeAccesosACajasDrizzle(),
       autorizantes: new ConsultasDeAutorizantesDrizzle(),

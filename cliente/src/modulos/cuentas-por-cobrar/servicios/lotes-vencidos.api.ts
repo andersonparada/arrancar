@@ -20,6 +20,7 @@ export interface VistaDeLotesVencidos {
   lotes: { producto: string; codigo: string; fechaDeVencimiento: string; cantidad: string; unidad: string }[];
   monto: string;
   cliente: string;
+  solicitante: string;
   motivo: string | null;
   hayQuienAutorice: boolean;
 }

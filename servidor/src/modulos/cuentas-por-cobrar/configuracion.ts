@@ -46,7 +46,7 @@ const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.inventario.lote_vencido',
     descripcion:
-      'Qué hacer con un lote vencido: bloquearlo, o dejarlo salir con la autorización de otra persona. Un lote vencido no se vende al público, ni con autorización: solo como alimento para animales, para reproceso o para reciclaje.',
+      'Qué hacer con un lote vencido: no dejar venderlo, o dejar venderlo con la autorización de otra persona. Un lote vencido no se vende al público, ni con autorización: solo como alimento para animales, para reproceso o para reciclaje.',
     esquema: z.enum(['bloquear', 'autorizar']),
     predeterminado: 'bloquear',
     niveles: ['empresa'],

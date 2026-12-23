@@ -7,8 +7,9 @@ export const OPCIONES_SIN_EXISTENCIA = {
 };
 
 export const OPCIONES_DE_LOTE_VENCIDO = {
-  bloquear: 'No dejar salir lotes vencidos',
-  autorizar: 'Dejar sacarlos con la autorización de otra persona (desecho, reproceso o uso interno)',
+  bloquear: 'No dejar vender lotes vencidos',
+  autorizar:
+    'Dejar venderlos con la autorización de otra persona (alimento para animales, reproceso o reciclaje; nunca al público)',
 };
 
 export const OPCIONES_AL_EXCEDER_EL_LIMITE = {

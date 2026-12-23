@@ -100,7 +100,7 @@ const edicion = defineModel<EdicionDeControles>({ required: true });
         etiqueta="Lotes vencidos"
         :opciones="opcionesDeLista(OPCIONES_DE_LOTE_VENCIDO, false)"
         requerido
-        ayuda="Un lote vencido no se vende al público, ni con autorización. Solo puede venderse como alimento para animales, para reproceso o para reciclaje."
+        ayuda="Un lote vencido no se vende al público, ni con autorización. Solo puede venderse como alimento para animales, para reproceso o para reciclaje. Si se va a botar o lo usará la empresa, regístrelo en Inventarios."
         :error="errores.loteVencido"
       />
       <CampoSelector

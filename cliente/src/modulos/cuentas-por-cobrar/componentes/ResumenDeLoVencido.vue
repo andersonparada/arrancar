@@ -2,7 +2,7 @@
 import { formatearCantidadDeInventario, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { VistaDeLotesVencidos } from '../servicios/lotes-vencidos.api';
 
-/** Los lotes vencidos que saldrían, con su cantidad, el monto y el cliente, como los calculó el servidor. */
+/** Los lotes vencidos que saldrían, con su cantidad, el monto, el cliente y quién lo pide, como los calculó el servidor. */
 defineProps<{ vista: VistaDeLotesVencidos }>();
 </script>
 
@@ -17,5 +17,6 @@ defineProps<{ vista: VistaDeLotesVencidos }>();
     <p>
       Monto: <strong class="tabular-nums">{{ formatearMonto(vista.monto) }}</strong> · Cliente: {{ vista.cliente }}
     </p>
+    <p class="break-words">Lo pide: {{ vista.solicitante }}</p>
   </div>
 </template>

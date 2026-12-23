@@ -24,6 +24,8 @@ export interface VistaDeLotesVencidosDto {
   lotes: { producto: string; codigo: string; fechaDeVencimiento: string; cantidad: string; unidad: string }[];
   monto: string;
   cliente: string;
+  /** Quien tiene la sesión abierta y pide la autorización, con su usuario; no es necesariamente quien vendió. */
+  solicitante: string;
   /** El motivo como quedará escrito; nulo si todavía no se eligió. */
   motivo: string | null;
   /** Falso: nadie más en la empresa tiene el permiso para autorizarlo. */

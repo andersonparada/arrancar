@@ -14,7 +14,10 @@ export interface ControlesDeVentas {
   topeDeGasto: string;
   minutosDeBloqueo: number;
   sinExistencia: 'bloquear' | 'descarga_pendiente';
-  /** Vender producto vencido está prohibido: `autorizar` es solo para desecho, reproceso o uso interno. */
+  /**
+   * Vender producto vencido al público está prohibido: `autorizar` es solo para venderlo como alimento para animales,
+   * para reproceso o para reciclaje. Botarlo o usarlo en la empresa va en Inventarios.
+   */
   loteVencido: 'bloquear' | 'autorizar';
   alExcederElLimiteDeCredito: 'avisar' | 'pedir_permiso' | 'bloquear';
   arqueoCiego: 'segun_usuarios' | 'siempre' | 'nunca';

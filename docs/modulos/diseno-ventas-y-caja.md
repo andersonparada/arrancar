@@ -1925,9 +1925,9 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | VCJ-4c | Mostrador, comprobante, autorización, bloqueo | frontend | VCJ-4 (lo de existencia, con VCJ-4i) | VCJ-5 | — |
 | **VCJ-5** | Movimientos, arqueos, cierre, reabrir; compra sin factura solo con `controla_existencias` | backend | VCJ-4 | VCJ-4i, CXC-3 | — |
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
-| **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend — **hecho** (2026-12-22; decisiones en las notas «VCJ-6» al final de §24.5) | VCJ-4i, INV-8 | VCJ-7 | — |
+| **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend — **hecho** (2026-12-22; decisiones en las notas «VCJ-6» al final de §24.5). **Pendiente del `contador-guatemala`** (no detiene el paso): cotejar las leyes con el Diario de Centro América antes de citarlas en pantalla, y confirmar ahí su interpretación sobre alimento para animales, reproceso y reciclaje y si alimentos, medicinas o agroquímicos tienen normas propias | VCJ-4i, INV-8 | VCJ-7 | — |
 | **VCJ-6b** (nuevo) | Vender y entregar de varios lotes en una línea, con el reparto propuesto; combos con artículos que llevan lote; «El lote no está en la lista»; `inventarios.movimientos.linea_de_origen_id` (punto 6 de la respuesta de VCJ-6). **Obligatorio antes del primer cliente que venda artículos con lotes** | backend + frontend | VCJ-6, VCJ-8 | VCJ-7 | — |
-| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte; y lo que pide el **punto 18** del visto bueno del 2026-12-22, al final: quién cobró, recibió, registró y autorizó cada devolución, y aparte lo autoaprobado, los faltantes al depositar y las devoluciones sin constancia), Auditoría (A-12). **De VCJ-8:** usa `ventas.fecha_de_entrega`; suma a «Cobrado sin caja ni banco» el contado directo desde `pagos_de_venta`; filtra también por el estado de la venta; una venta anulada después del período sigue contando y resta en la fecha de la anulación. **Obligatorio antes del primer cliente**; lo que se lee de `pagos_de_venta` siempre pide un período y, si quien lo ve no tiene `cajas.ver-todas` ni la directa asignada, la pantalla dice que el total es parcial **De VCJ-6:** los vencidos autorizados van en «Descuentos y anulaciones»; «Ventas de bienes sin descarga» incluye lo anulado que nunca salió. | backend + frontend | VCJ-5, VCJ-4j, VCJ-8 | CXC-7 | — |
+| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte; y lo que pide el **punto 18** del visto bueno del 2026-12-22, al final: quién cobró, recibió, registró y autorizó cada devolución, y aparte lo autoaprobado, los faltantes al depositar y las devoluciones sin constancia), Auditoría (A-12). **De VCJ-8:** usa `ventas.fecha_de_entrega`; suma a «Cobrado sin caja ni banco» el contado directo desde `pagos_de_venta`; filtra también por el estado de la venta; una venta anulada después del período sigue contando y resta en la fecha de la anulación. **Obligatorio antes del primer cliente**; lo que se lee de `pagos_de_venta` siempre pide un período y, si quien lo ve no tiene `cajas.ver-todas` ni la directa asignada, la pantalla dice que el total es parcial **De VCJ-6:** los vencidos autorizados van en «Descuentos y anulaciones»; «Ventas de bienes sin descarga» incluye lo anulado que nunca salió. Índice `(empresa_id, solicitada_por, creado_en)` en `cuentas_por_cobrar.autorizaciones_de_caja`, en la primera migración que toque esa tabla (las 0020 a 0022 no se rehacen). | backend + frontend | VCJ-5, VCJ-4j, VCJ-8 | CXC-7 | — |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
 | **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | VCJ-2c | — |
@@ -2464,6 +2464,72 @@ Fila nueva para la tabla de §24.5:
 | «Variables de control que hoy se cambian sin motivo» | Sumar `inventario.lote_vencido` a la primera fila |
 | `DONDE-QUEDAMOS.md`, «Obligatorio antes del primer cliente» | Sumar VCJ-6b, antes del primero que venda artículos con lotes |
 | Comentario de `impedimentosAlDesactivar` en `definicion-modulo.ts` | Dice que solo se consulta con el módulo activo; se consulta a todos los instalados |
+
+#### VCJ-6: Respuesta del representante del usuario (2026-12-23)
+
+_Responde los tres hallazgos de la segunda revisión de VCJ-6. Precisa los puntos 4 y 5 de la respuesta del 2026-12-22, sin cambiarlos. Nada espera al dueño, que puede revisar y cambiar cualquier punto. **VCJ-6 no se une hasta cumplir los puntos 1 y 2 y las pruebas del 4.**_
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | Correcto con ajustes. El texto de `autorizar` presenta como venta dos cosas que no lo son: botar un lote y usarlo en la empresa. «Quién lo pide» es control interno, no lo exige una ley, y debe salir de la sesión. No hace falta configuración nueva, y el texto no debe mencionar el IVA ni citar artículos. Que vender para animales, reproceso o reciclaje quede fuera de «venta al público» es su interpretación, no una excepción escrita en la ley. No revisó las normas sanitarias propias de alimentos, medicinas o agroquímicos |
+| `arquitecto-de-datos` | Sin tablas, columnas, migraciones ni variables nuevas. Los valores guardados (`bloquear` y `autorizar`) no cambian. La autorización ya guarda `solicitada_por` y solo la puede usar esa persona: falta mostrarlo. La huella no cambia. Aparte, propone un índice para esa columna |
+| `representante-del-usuario` (borrador) | Los tres hallazgos incumplen puntos ya decididos y se corrigen antes de unir |
+
+Con estos dictámenes quedan cumplidas las confirmaciones del contador y del arquitecto.
+
+| Hallazgo | Respuesta | Punto |
+|---|---|---|
+| 1 y 3 (son el mismo). La opción `autorizar` habla de «desecho, reproceso o uso interno» | Se corrige el texto | 1 |
+| 2. Quien autoriza no ve quién lo pide | Se agrega | 2 |
+
+**1. Textos de «Lotes vencidos» (precisa el punto 5 del 2026-12-22).** Este control solo rige las ventas. Con cualquiera de las dos opciones, el lote se da de baja o se usa desde Inventarios.
+
+| Dónde | Texto |
+|---|---|
+| Opción `bloquear` (`edicion-de-controles.ts`) | «No dejar vender lotes vencidos» |
+| Opción `autorizar` (`edicion-de-controles.ts`) | «Dejar venderlos con la autorización de otra persona (alimento para animales, reproceso o reciclaje; nunca al público)» |
+| Ayuda del campo (`CamposDeControles.vue`) | Se conserva y agrega al final: «Si se va a botar o lo usará la empresa, regístrelo en Inventarios.» |
+| Descripción de la variable (`configuracion.ts`) | «bloquearlo, o dejarlo salir con la autorización…» pasa a «no dejar venderlo, o dejar venderlo con la autorización de otra persona». Lo demás queda igual |
+| Comentario de `loteVencido` (`dominio/controles-de-ventas.ts`) | «Vender producto vencido al público está prohibido: `autorizar` es solo para venderlo como alimento para animales, para reproceso o para reciclaje. Botarlo o usarlo en la empresa va en Inventarios.» |
+
+- El permiso `ventas.autorizar-vencido`, los mensajes de `errores-de-descarga.ts` y la ventana de autorización ya están bien.
+- **Por qué:** con el texto anterior, el administrador creería que botar un lote se registra como venta autorizada. Quedaría un ingreso que no existe, y la destrucción, sin su ajuste ni su acta.
+- **Precisión del contador a «Usarlo en la empresa»:** el consumo en la operación (por ejemplo, dárselo a sus propios animales) y el retiro del dueño para uso personal o de su familia son distintos. Inventarios ya los separa, y aquí no cambia nada. La pantalla no dice que todo uso interno paga IVA.
+
+**2. «Quién lo pide» (precisa el punto 4 del 2026-12-22).** Quien autoriza lo ve antes de escribir su contraseña, al vender, al entregar y al descargar.
+
+- **Quién es:** la persona con la sesión abierta que pide la autorización en ese momento. No es quien vendió: en una entrega o una descarga puede ser otra persona y otro día. No se usa `ventas.vendida_por`.
+- **Cómo se ve:** «Lo pide: Juan Pérez (jperez)», en `ResumenDeLoVencido.vue`, junto al monto y al cliente. Es el formato que ya usa «Accesos a cajas», y distingue a dos personas con el mismo nombre. Si no hay nombres ni apellidos, se muestra solo el nombre de usuario. Al usuario de soporte también se le muestra su nombre.
+- **De dónde sale:** el servidor lo busca en `core.usuarios` con el usuario de la sesión, por un puerto y en la misma unidad de trabajo. Va como `solicitante` (texto obligatorio) en `VistaDeLotesVencidosDto` y en el tipo del cliente, sin el id interno. Si el navegador manda un solicitante, no se usa.
+- **La huella no cambia:** la autorización ya guarda `solicitada_por` y solo le sirve a esa persona.
+- **Por qué:** en una caja compartida, quien autoriza debe saber a nombre de quién queda. Si la sesión abierta es de otro cajero, lo nota ahí.
+- **«Vendió: …» no entra en esta ventana.** El contador lo sugirió como opcional. La auditoría ya lo guarda y VCJ-7 lo lista en «Descuentos y anulaciones».
+
+**3. Qué elige cada empresa y qué queda fijo.** No hay variables nuevas.
+
+| Regla | Cómo queda | Por omisión |
+|---|---|---|
+| Lote vencido | `cuentas-por-cobrar.inventario.lote_vencido`, por empresa: bloquear o autorizar | Bloquear |
+| Quién autoriza | Permiso `ventas.autorizar-vencido` | Según cada rol |
+| No vender al público, ni con autorización | Fijo: lo prohíbe la ley, según el contador | — |
+| Que autorice otra persona, y que vea quién lo pide | Fijo: si se pudiera ocultar, el control perdería valor | — |
+| Lista de motivos | Fija: «otro» cubre lo demás y pide explicarlo (punto 5 del 2026-12-22) | — |
+
+**4. Pruebas que deben pasar antes de unir** (se suman a las del punto 12 del 2026-12-22)
+
+1. La vista trae a quien tiene la sesión en los tres casos: venta, entrega y descarga. En la entrega y la descarga, con un usuario distinto de quien vendió.
+2. Un solicitante mandado en el cuerpo de la petición no cambia lo que se muestra.
+3. `ResumenDeLoVencido` muestra «Lo pide: …».
+4. Los textos de las dos opciones son los del punto 1.
+
+**5. Queda anotado para después**
+
+| Paso | Qué |
+|---|---|
+| VCJ-7 | Índice `(empresa_id, solicitada_por, creado_en)` en `cuentas_por_cobrar.autorizaciones_de_caja`, en la primera migración que toque esa tabla. No se rehacen las migraciones 0020 a 0022 |
+| `contador-guatemala` | Las leyes siguen sin citarse en pantalla hasta cotejarlas con el Diario de Centro América. En ese cotejo se confirma también su interpretación sobre alimento para animales, reproceso y reciclaje, y si alimentos, medicinas o agroquímicos tienen normas propias. No detiene VCJ-6, porque todas las empresas empiezan con `bloquear` |
 
 #### VCJ-8: servidor, decisiones y pendientes (2026-12-22)
 
