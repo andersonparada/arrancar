@@ -22,7 +22,7 @@ const INICIO = `${HOY.slice(0, 7)}-01`;
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let vehiculosId: string;
-const cuentas = {} as Record<'construcciones' | 'activo' | 'puente' | 'acumulada' | 'gasto', string>;
+const cuentas = {} as Record<'construcciones' | 'activo' | 'puente' | 'acumulada' | 'gasto' | 'manuales', string>;
 
 const enlazar = async (rol: string, llave: string | null, cuentaId: string) => {
   const respuesta = await cuenta.propietario.put(`/api/contabilidad/enlaces/${rol}`, { llave, cuentaId });

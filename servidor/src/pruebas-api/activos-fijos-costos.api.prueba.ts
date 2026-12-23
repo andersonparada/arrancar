@@ -25,9 +25,7 @@ let ajena: CuentaDePrueba;
 
 const propietario = () => e.cuenta.propietario;
 const manual = (cambios: Record<string, unknown> = {}) => ({
-  contrapartida: 'compra_sin_factura',
-  claseDeCosto: 'importacion',
-  fecha: '2026-11-05',
+  ...{ contrapartida: 'compra_sin_factura', claseDeCosto: 'importacion', fecha: '2026-11-05' },
   monto: '2500.00',
   documentoDeSoporte: 'DUCA 26-0000123',
   ...cambios,
