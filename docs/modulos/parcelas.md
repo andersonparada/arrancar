@@ -63,3 +63,6 @@ El catálogo de tipos de parcela (generado). Árbol, formulario con calculadora 
 Ninguno todavía (los de §9.2 del diseño llegan con sus pasos). Por el mediador: la orden
 `parcelas.obtener_parcela_en_fecha` y los avisos `parcelas.parcela_por_inactivar` y `parcelas.parcela_por_eliminar`
 (`core/contratos/parcelas.contratos.ts`).
+
+Con renta en especie ya devengada en Cultivos, la unidad del contrato no se cambia: otra unidad de Inventarios se rechaza, y un
+texto que no coincide pide `confirmarMismaUnidad` al editar (queda en la auditoría).

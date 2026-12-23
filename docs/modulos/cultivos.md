@@ -10,8 +10,9 @@ adenda de la finca de §22). Este documento resume lo que ya está programado.
   datos de insumos, Excel y `restricciones-de-cultivos.ts`. Migración `0000_cu1_catalogos`.
 - **CU-5de (servidor, 2026-12-22): hecho.** Cada renta en especie guarda lo pactado al devengarla (forma, periodicidad,
   porcentaje y unidad); la base exige el ciclo cuando depende de la cosecha. El artículo y la unidad se comparan con los del
-  contrato, no se cambia de una unidad de Inventarios a otra con renta devengada y, al cerrar sin devengos, el porcentaje sale
-  del artículo del contrato o del principal del destino del ciclo. Faltan las pantallas (CU-5dec).
+  contrato. Con renta vigente la unidad no se cambia (un texto que no coincide se confirma) y, al cerrar sin devengos, el porcentaje
+  sale del artículo del contrato si se cosechó; si es otro producto, no se devenga sin confirmar (con `a_la_cosecha` solo se avisa).
+  Faltan las pantallas (CU-5dec) y CU-5dp.
 - Falta, en pasos siguientes: pantallas (CU-1c), plantaciones y ciclos (CU-2), labores (CU-3), etc.
 
 ## Recursos de CU-1

@@ -7714,4 +7714,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CU-5de hecho (servidor).** Programado el diseño de datos con las opciones recomendadas: Parcelas `0007` (artículo y
   unidad del contrato) y Cultivos `0062` (lo pactado en cada renta). Faltan las pantallas (CU-5dec, en la misma tanda) y confirmar P-1 a
   P-4. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-5de hecho».
+- **2026-12-22, CU-5de: respuesta del representante a P-1 a P-4 y a la revisión.** La unidad del contrato con renta devengada no se
+  cambia (un texto que no coincide se confirma) y la renta guarda su unidad de Inventarios; al cerrar, el porcentaje sale del artículo
+  del contrato si se cosechó y, si es otro, no se devenga sin confirmar. Pasos nuevos CU-5dp y CU-5dpc. CU-5dec obligatorio antes del
+  primer cliente que use Parcelas o Cultivos. Detalle en `docs/modulos/diseno-cultivos.md`.
 
