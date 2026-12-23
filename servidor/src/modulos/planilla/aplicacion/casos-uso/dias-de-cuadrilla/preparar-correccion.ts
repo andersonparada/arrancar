@@ -52,7 +52,8 @@ export async function prepararCorreccion(
   const leido = await cambiar.diaParaCambiar(dependencias, peticion.diaId);
   if (leido.dia.version !== peticion.solicitud.version) throw errores.diaCambiado();
   const ids = peticion.solicitud.personas.flatMap(({ trabajadorId }) => trabajadorId ?? []);
-  const { pagos } = await cambiar.tomarAlDia(dependencias, leido, ids);
+  // Cuentan también las planillas de quienes se quitan, que el plan (solo lo enviado) no ve.
+  const { planillas, pagos } = await cambiar.tomarAlDia(dependencias, leido, ids);
   const abierto = await abrir(dependencias, leido, peticion);
   const plan = await planearElDia(dependencias, operador, abierto);
   const enPlanilla = cambiar.enPlanillaPorPersona(leido, pagos);
@@ -60,7 +61,7 @@ export async function prepararCorreccion(
   const comparado = { planes: plan.planes, datos, enPlanilla: new Set(enPlanilla.keys()) };
   const cambios = compararElDia(leido, comparado);
   cambiar.exigirSinPlanilla(leido, { tomadas: cambios.personas.tomadas, enPlanilla });
-  return { leido, abierto, plan, pagos, enPlanilla, cambios };
+  return { leido, abierto, plan, planillas, pagos, enPlanilla, cambios };
 }
 
 export type CorreccionPreparada = Awaited<ReturnType<typeof prepararCorreccion>>;

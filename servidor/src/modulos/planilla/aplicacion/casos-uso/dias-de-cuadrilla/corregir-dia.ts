@@ -16,12 +16,12 @@ const YA_CALCULADA = new Set(['calculada', 'aprobada', 'pagada']);
 /** El motivo solo se pide a quien corrige lo de otro, o si la planilla de esa fecha ya se calculó (§8.2). */
 function exigirMotivo(
   operador: Operador,
-  { leido, plan }: preparacion.CorreccionPreparada,
+  { leido, planillas }: preparacion.CorreccionPreparada,
   motivo: string | null,
 ): void {
   if (motivo !== null) return;
   if (leido.dia.creadoPor !== operador.usuarioId) throw errores.motivoDeCorreccionRequerido('otra_persona');
-  if (plan.planillas.some(({ estado }) => YA_CALCULADA.has(estado))) {
+  if (planillas.some(({ estado }) => YA_CALCULADA.has(estado))) {
     throw errores.motivoDeCorreccionRequerido('planilla_calculada');
   }
 }
@@ -82,13 +82,14 @@ export class CorregirDiaDeCuadrilla {
   /** Solo de quienes cambiaron: lo demás ya se avisó al anotarlo. */
   private avisos(
     operador: Operador,
-    { abierto, plan, cambios }: preparacion.CorreccionPreparada,
+    { abierto, plan, planillas, cambios }: preparacion.CorreccionPreparada,
   ): Promise<AvisoDelDia[]> {
     const cambiados = new Set(cambios.personas.agregadas.map(({ asistencia }) => asistencia.trabajadorId));
     return avisosDelDia(this.dependencias, operador, {
       planes: plan.planes.filter(({ persona }) => cambiados.has(persona.trabajadorId)),
       condiciones: plan.leido.condiciones,
-      planillas: plan.planillas,
+      planillas,
+      soloQuita: cambios.personas.agregadas.length === 0 && cambios.personas.retiradas.length > 0,
       fecha: abierto.solicitud.fecha,
       grupoDelDia: abierto.cuadrilla.grupoDePagoId,
       posiblesDuplicados: plan.fichas.posiblesDuplicados,

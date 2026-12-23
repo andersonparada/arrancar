@@ -912,6 +912,7 @@ Los que lee el caporal no usan palabras de oficina («complementaria», «borrad
 | `descanso_o_asueto` | Es día de descanso o asueto: se paga con recargo. Quedó anotado y lo revisa la oficina. |
 | `horas_por_revisar` | Las horas extra de Juan quedaron anotadas. La oficina las revisa antes de pagarlas. |
 | `se_pagara_aparte` | Esto se pagará aparte, en otra planilla: la del 15 al 20 de enero ya está cerrada. |
+| `ya_no_se_pagara` | La planilla del 15 al 20 de enero ya está cerrada: lo que quitó no estaba en ella y ya no se pagará. |
 | `planilla_por_recalcular` | La planilla del 15 al 20 de enero ya está calculada: avise a la oficina para que la calcule de nuevo. |
 | `tareas_en_novedades` | La oficina ya le anotó 14 cajas a Juan ese día. Revise que no sean las mismas. |
 | `de_otro_grupo` | Juan cobra con otro grupo de pago. |
@@ -1822,7 +1823,8 @@ Decisiones:
 - **En una planilla** es cualquiera que la haya tomado (calculada, aprobada o pagada): `persona_en_planilla`, con el período y la salida
   (devolver a borrador o complementaria). Anular el día también se rechaza.
 - **Motivo** (10 a 300): obligatorio al anular; al corregir, solo si corrige otra persona o hay una planilla calculada, aprobada o pagada de esa
-  fecha para el grupo de alguien del día.
+  fecha para el grupo del día o el de alguien que está en él, incluido a quien se quita. Con la planilla cerrada y sin
+  anotar nada nuevo, el aviso es `ya_no_se_pagara` en vez de `se_pagara_aparte`.
 - **A quién no ve:** si el día tiene más personas que las que quien corrige ve, o una novedad que no ve, `dia_fuera_de_alcance`.
 - **Finiquito aprobado:** se guarda y se avisa (`finiquito_aprobado`), tanto al anotar como al corregir; no se rechaza, porque lo trabajado se
   debe (§1.2). Lo anotado no entra en ese finiquito.
