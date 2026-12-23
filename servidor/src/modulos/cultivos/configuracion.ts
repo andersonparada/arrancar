@@ -26,7 +26,9 @@ const JORNALES: readonly DefinicionConfiguracion[] = [
     descripcion: 'De dónde salen los jornales: de Cultivos, o de Planilla cuando esté disponible.',
     esquema: z.enum(['cultivos', 'planilla']),
     predeterminado: 'cultivos',
-    niveles: ['empresa'],
+    // Sin niveles mientras no exista el enlace con Planilla (PL-11): no se lista ni se puede fijar, y un «planilla» ya
+    // guardado se ignora y rige «cultivos». PL-11 le devuelve el nivel `empresa`.
+    niveles: [],
   }),
   definirConfiguracion({
     clave: 'cultivos.jornales.factor_de_prestaciones',
