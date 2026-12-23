@@ -86,8 +86,32 @@ describe('castigar', () => {
     const factura = e.factura();
     const propuesta = await new ProponerCastigo(dependencias()).ejecutar(e.operador, { cargoId: factura.id });
     expect(propuesta).toMatchObject({ saldo: '112.00', fechaMinima: '2026-03-10' });
-    expect(propuesta.avisos).toContain('No tiene efecto en el ISR en su régimen.');
+    expect(propuesta.avisoDeIsr).toBe('No tiene efecto en el ISR en su régimen.');
     expect(propuesta.motivoDeFechaMinima).toBe('No antes del 10/03/2026: es la fecha del documento.');
+  });
+
+  it('el aviso de ISR es el de la fecha pedida, igual que al registrar, y la fecha mínima no cambia', async () => {
+    const vigencias = (fecha: string) => (fecha < '2026-03-15' ? 'utilidades' : 'opcional_simplificado');
+    const conVigencias = () => ({
+      ...dependencias(),
+      empresa: { ...dependencias().empresa, regimenIsr: async (_: string, fecha: string) => vigencias(fecha) },
+    });
+    const factura = e.factura();
+    const proponer = (fecha?: string) =>
+      new ProponerCastigo(conVigencias()).ejecutar(e.operador, { cargoId: factura.id, fecha });
+
+    const antes = await proponer('2026-03-12');
+    const hoy = await proponer();
+    const castigo = await new RegistrarCastigo(conVigencias()).ejecutar(e.operador, {
+      ...{ cargoId: factura.id, monto: '1.00', fecha: '2026-03-12' },
+      ...{ causa: 'insolvencia', motivo: 'Cerró', respaldo: 'Cartas' },
+    });
+
+    expect(antes.avisoDeIsr).toMatch(/deducible/);
+    expect(castigo.avisos).toContain(antes.avisoDeIsr);
+    expect(hoy.avisoDeIsr).toMatch(/No tiene efecto/);
+    expect(antes.fechaMinima).toBe(hoy.fechaMinima);
+    await expect(proponer('2026-03-21')).rejects.toMatchObject({ codigo: 'fecha_de_aplicacion_invalida' });
   });
 
   it('no admite fechas antes de la emisión, futuras ni antes del inicio en un saldo inicial', async () => {

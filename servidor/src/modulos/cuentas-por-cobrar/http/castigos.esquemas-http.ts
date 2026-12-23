@@ -7,7 +7,11 @@ const textoCorto = (maximo: number) => z.string().trim().min(1).max(maximo);
 
 export const esquemaParamsDeCastigo = z.object({ id: z.uuid() });
 export const esquemaMotivoDeAnulacion = z.object({ motivo: textoCorto(300) });
-export const esquemaPropuestaDeCastigo = z.object({ cargoId: z.uuid(), monto: monto.optional() });
+export const esquemaPropuestaDeCastigo = z.object({
+  cargoId: z.uuid(),
+  monto: monto.optional(),
+  fecha: fechaObligatoria().optional(),
+});
 
 export const esquemaRegistrarCastigo = z.object({
   cargoId: z.uuid(),

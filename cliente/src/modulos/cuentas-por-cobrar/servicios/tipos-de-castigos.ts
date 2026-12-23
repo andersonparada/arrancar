@@ -42,6 +42,8 @@ export interface PropuestaDeCastigo {
   /** La frase que explica la fecha mínima para el monto pedido. */
   motivoDeFechaMinima: string;
   avisos: string[];
+  /** El del régimen de ISR de la fecha pedida; `null` si el cargo no depende de él. */
+  avisoDeIsr: string | null;
 }
 
 export interface SolicitudDeCastigo {

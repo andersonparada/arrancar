@@ -10,6 +10,7 @@ import {
   esquemaRegistrarCastigo,
   esquemaRegistrarRecuperacion,
 } from './castigos.esquemas-http.js';
+import { limiteDePropuestasDeCastigo } from './limite-de-propuestas-de-castigo.js';
 
 const tags = ['Ventas y cobros'];
 const RUTA = '/cuentas-por-cobrar/castigos';
@@ -37,7 +38,7 @@ function lecturas(controlador: CastigosControlador): FastifyPluginAsyncZod {
     });
     app.get(`${RUTA}/propuesta`, {
       schema: { tags, querystring: esquemaPropuestaDeCastigo },
-      preHandler: permiso('crear'),
+      preHandler: [permiso('crear'), limiteDePropuestasDeCastigo(app)],
       handler: controlador.proponer,
     });
     app.get(`${RUTA}/:id`, {

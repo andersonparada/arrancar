@@ -40,9 +40,14 @@ export function fechaMinimaDeCastigo({ cargo, fechaDeInicio, reabiertoEl }: Limi
   return minima;
 }
 
+/** @throws FechaDeAplicacionInvalida */
+export function exigirFechaNoFutura(fecha: string, hoy: string, minima: FechaMinimaDeCastigo): void {
+  if (fecha > hoy) throw new FechaDeAplicacionInvalida(minima.fecha, null, 'La fecha del castigo no puede ser futura.');
+}
+
 /** @throws FechaDeAplicacionInvalida, CastigoAntesDelInicio */
 export function exigirFechaDesdeLaMinima(fecha: string, hoy: string, minima: FechaMinimaDeCastigo): void {
-  if (fecha > hoy) throw new FechaDeAplicacionInvalida(minima.fecha, null, 'La fecha del castigo no puede ser futura.');
+  exigirFechaNoFutura(fecha, hoy, minima);
   if (fecha >= minima.fecha) return;
   if (minima.esElInicio) throw new CastigoAntesDelInicio(minima.motivo);
   throw new FechaDeAplicacionInvalida(minima.fecha, null, minima.motivo);

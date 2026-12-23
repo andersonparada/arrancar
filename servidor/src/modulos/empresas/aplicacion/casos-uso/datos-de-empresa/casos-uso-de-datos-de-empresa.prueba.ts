@@ -261,14 +261,18 @@ describe('reabrir la carga inicial', () => {
 });
 
 describe('órdenes del mediador', () => {
-  it('la carga inicial se lee con bloqueo compartido y sin datos del cierre', async () => {
+  it.each([
+    ['con bloqueo compartido', false, 1],
+    ['sin bloqueo, para una consulta de solo lectura', true, 0],
+  ])('la carga inicial se lee %s y sin datos del cierre', async (_caso, sinBloqueo, bloqueos) => {
     await fijarFecha();
     await cerrar();
+    const ordenes = new AtenderOrdenesDeDatosDeEmpresa(dependencias);
 
-    const respuesta = await new AtenderOrdenesDeDatosDeEmpresa(dependencias).obtenerCargaInicial(operador, empresaId);
+    const respuesta = await ordenes.obtenerCargaInicial(operador, { empresaId, sinBloqueo });
 
     expect(respuesta).toEqual({ fechaDeInicio: '2026-01-01', cerrada: true });
-    expect(consultas.lecturasConBloqueo).toBe(1);
+    expect(consultas.lecturasConBloqueo).toBe(bloqueos);
   });
 
   it('los datos de la empresa traen el nombre, el NIT y los datos fiscales', async () => {

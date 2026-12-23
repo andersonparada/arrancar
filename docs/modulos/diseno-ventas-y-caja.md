@@ -1272,6 +1272,8 @@ no tiene `cajas.ver-todas` solo ve lo de sus cajas, con la marca PARCIAL.
 | `ventas-y-caja.control.tope_de_venta_menor` | instalación | `50` | Motivo `consolidar_al_cierre`: ventas menores a este monto en pequeño contribuyente (Ley del IVA art. 49) |
 | `ventas-y-caja.fel.horas_de_contingencia` | instalación | `null` | **No se programa fijo** (dictamen §2.4); se llena al confirmar la Documentación Técnica FEL. Con `null`, el sistema avisa y no calcula vencimiento |
 | `cuentas-por-cobrar.prescripcion.anios_de_aviso` | empresa, instalación | `2` | §6.5 |
+| `cuentas-por-cobrar.saldos_iniciales.anios_maximos` | empresa, instalación | `10` | Antigüedad máxima de un saldo inicial de clientes. Zod: 1–50 (CXC-FE) |
+| `libro-de-ventas.emision.anios_de_aviso` | empresa, instalación | `4` | Aviso de año improbable en un documento de venta. Zod: 1–50 (CXC-FE) |
 | `produccion.recetas.incluir_mano_de_obra` | empresa | `false` | Muestra los campos de mano de obra e indirectos |
 | `produccion.variaciones.umbral_de_materialidad` | empresa, instalación | Lo fija el contador antes de REC-4 | §8.5 |
 
@@ -1512,6 +1514,7 @@ _**La tabla vigente de VCJ-\* y CXC-\* está en §24.5.** Esta se conserva por t
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos de pago **y su anulación por grupo**, pedidos con anticipo y entrega con cambio de motivo; búsqueda de clientes de Mostrador | backend + frontend | CXC-3b, VCJ-5 | VJ-P7, VJ-P17 |
 | **VCJ-9** | Forma formal `transcrito`, `dte_de_ventas`, tope de CF, `registrar_documento`, regularización con sus reglas de agrupación y traslado de deuda; conciliación completa | backend + frontend | VCJ-8, LV-3, LV-4, CXC-4 | VJ-P2, VJ-P11 |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | — |
+| **CXC-FE** | **Pendiente.** Fechas improbables (puntos 3 y 4 de «segunda revisión de CXC-8»): tope de antigüedad de un saldo inicial de clientes (`cuentas-por-cobrar.saldos_iniciales.anios_maximos`) y aviso en Libro de ventas (`libro-de-ventas.emision.anios_de_aviso`), con pruebas de los límites justos, del Excel y de otro valor configurado. Sin migración ni permisos. Después de la demo y antes de la primera empresa en producción. **Después:** hacer configurable el tope de los saldos iniciales de Cuentas por pagar | backend + frontend | CXC-6 | — | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | — |
 | VCJ-12 | Eventos y reglas de Contabilidad, una fuente por parte (§17); servicios por definir con el contador. **De CXC-1s:** depende también de VYC-0Lb, CXC-1n y CXC-1d; el cobro anterior al ingreso entra como saldo a favor y pasa a Clientes en la fecha de la aplicación; anular lo cobrado son dos asientos de la misma fecha; un documento sin filas de anulación pero con bajas no está «Por clasificar»; la fecha si la SAT anuló antes la define con `contador-guatemala`. De la segunda revisión (2026-12-23): `contador-guatemala` define la contrapartida de la retención entre la fecha del cobro y la del ingreso; la reversa de una aplicación no queda antes que la aplicación; decidir si al cierre se avisa y se presenta neto por cliente el saldo que está a la vez en Clientes y a favor | backend | VCJ-9, CT-3 | Contador (§22) |
 | VCJ-13 | Trabajadores (autorización como documento protegido, marca) | backend + frontend | VCJ-8 | VJ-P6 |
@@ -1942,11 +1945,11 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos**. **CXC-6 hecho** (servidor, 2026-12-22; ver «CXC-6: decisiones» al final); **CXC-6c hecho** (pantallas, 2026-12-22; ver «CXC-6c: pantallas») | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
 | CXC-6d | «Otro cargo» es una deuda sin factura (recibo de control, sin retención) y, en el saldo a favor inicial, si es anticipo de un servicio y su fecha pactada («CXC-6», respuesta del representante, puntos 5, 8 y 12). **De VCJ-8:** el punto 28 (mover la fecha de inicio con ventas ya registradas) y esta ayuda en el saldo a favor inicial: «Si es el anticipo de un pedido que falta entregar, tome el pedido al crédito y sin anticipo, y al entregarlo aplíquele este saldo». **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, VCJ-8 | — | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b). **De CXC-1s:** usa el día de entrada y la `fecha` de cada aplicación, necesita el saldo libre de un cobro a una fecha y al pie dice «No incluye Q x en Clientes sin auxiliar» (S-12). **CXC-7 hecho** (servidor, 2026-12-22; ver «CXC-7: decisiones y pendientes» al final). **CXC-7c hecho** (pantallas, 2026-12-22; ver «CXC-7c: pantallas»). **Revisión corregida** (2026-12-22; ver «revisión de CXC-7 y CXC-7c»). **Cuenta de apertura y prescripción corregidas** (2026-12-23). `arquitecto-de-datos` confirmó los índices (`0019`) y el filtro por cliente (2026-12-23). **Pendiente:** probar las pantallas en el navegador | backend / frontend | CXC-4 | VCJ-7 | — |
-| **CXC-8** / CXC-8c | Castigos y recuperaciones; usan la función de fecha mínima de CXC-6 (se comprueba al unir). **De CXC-1s:** el castigo no puede ser anterior al día de entrada y repite la prueba «un castigo impide anular» con su caso de uso (hoy la fila se siembra). **CXC-8 hecho** (servidor, 2026-12-23; ver «CXC-8: decisiones» al final); **CXC-8c hecho** (pantallas, 2026-12-23; ver «CXC-8c: pantallas»). **Revisión corregida** (2026-12-23; ver «revisión de CXC-8 y CXC-8c»). Falta probar las pantallas en el navegador | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
+| **CXC-8** / CXC-8c | Castigos y recuperaciones; usan la función de fecha mínima de CXC-6 (se comprueba al unir). **De CXC-1s:** el castigo no puede ser anterior al día de entrada y repite la prueba «un castigo impide anular» con su caso de uso (hoy la fila se siembra). **CXC-8 hecho** (servidor, 2026-12-23; ver «CXC-8: decisiones» al final); **CXC-8c hecho** (pantallas, 2026-12-23; ver «CXC-8c: pantallas»). **Revisión corregida** (2026-12-23; ver «revisión de CXC-8 y CXC-8c»). **Segunda revisión corregida** (2026-12-23; ver «segunda revisión de CXC-8»: aviso de ISR según la fecha, cabida por fechas de cambio, tope de 2 s y 60 propuestas por minuto). Falta probar las pantallas en el navegador | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento`; **el superacceso no vende ni entrega** (punto 32 y sus pruebas) | backend + frontend — **hecho, salvo VCJ-8a y VCJ-8b** (2026-12-23, con la segunda revisión aplicada, el visto bueno de `seguridad` y el punto 26 y los puntos 27, 29 y 30 con sus pruebas; ver «VCJ-8: Respuesta del representante del usuario») | CXC-3b, VCJ-5 | CXC-7 | — |
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce; **pendiente de CXC-6 (punto 8):** llave compuesta hacia `libro_de_ventas.retenciones_recibidas` en `retenciones_aplicadas` y `retenciones_de_venta`, y dictamen del contador sobre cómo se factura una deuda inicial sin factura; **de VCJ-8 (seguridad, 2026-12-23), obligatorio:** quien vendió en la directa ve la regularización de su venta (leer con la venta; crear y cambiar solo con la caja: políticas `_ver`, `_crear` y `_cambiar` en `regularizaciones`); hoy `estaRegularizada` le respondería «no» y se podría anular una venta que ya tiene factura (afecta también el reporte de lotes de Cultivos); **de VCJ-8 (punto 31):** una venta formal sigue también el punto 27 (nada anterior a la fecha de inicio); las facturas del mes de inicio anteriores a esa fecha van solo al libro (LV-I); la venta formal conserva el rechazo al superacceso, con su prueba (VCJ-8, punto 32); **pendiente de CXC-7:** repetir los casos A, B y C de su revisión con el traslado real desde Libro de ventas, también cuando cierra un cruce | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
-| **VCJ-11** | Avisos de prescripción y estado de cuenta con clase. **Pendiente de CXC-7:** avisar de los documentos y cobros con fecha hasta el corte que se registraron después (como en CP5-b); cotejar con el texto oficial los arts. 1506, 1507, 1508 y 1514 del Código Civil y el art. 9 del Código de Comercio; **de la revisión de CXC-8:** cotejar el numeral de incobrables del art. 21 y preguntar a `contador-guatemala` si el archivo reemplazado de un castigo debe conservarse | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
+| **VCJ-11** | Avisos de prescripción y estado de cuenta con clase. **Pendiente de CXC-7:** avisar de los documentos y cobros con fecha hasta el corte que se registraron después (como en CP5-b); cotejar con el texto oficial los arts. 1506, 1507, 1508 y 1514 del Código Civil y el art. 9 del Código de Comercio; **de la revisión de CXC-8:** cotejar el numeral de incobrables del art. 21 (las compilaciones coinciden en el 20; falta el texto oficial y revisar la inconstitucionalidad 293-2013) y preguntar a `contador-guatemala` si el archivo reemplazado de un castigo debe conservarse | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
 | VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento; la retención sobre un saldo inicial abona Clientes por el total y carga Bancos (neto) e «IVA retenido por compensar»; su ISR va a «ISR por pagar» o a «ISR pagado en exceso» (CXC-6, punto 8); **de VCJ-8:** un pedido pendiente no asienta venta; el pago con `cobroId` lo asienta solo `cobro_registrado`; el costo, solo Inventarios; del combo, solo la línea padre; la `devolucion` de una anulación no lleva asiento propio; lo que se revierte sale de `aplicaciones` y `saldoAFavorCentavos`, nunca de `esAnticipo` (punto 29). **Condición (VCJ-4j):** `cuentas-por-cobrar` nunca entra en `MODULOS_QUE_ASIENTAN_SU_SALIDA`; la venta se activa con `REGLA_DE_VENTA_ACTIVA` | backend | VCJ-9, CT-3, VCJ-4j | — | Contador (S-e, S-f) |
 | **VCJ-8a** | Alta rápida de cliente en el mostrador (`cuentas-por-cobrar.clientes.alta-rapida`) y límite de crédito de cliente nuevo (`credito.limite_de_cliente_nuevo`, Q0.00) | backend + frontend; revisa `seguridad` | VCJ-8 | — | Antes del primer cliente |
 | **VCJ-8b** | Depositar el efectivo de las ventas directas de contado (hoy solo queda en `pagos_de_venta`); lo diseña `arquitecto-de-datos`; lo que se lee de `pagos_de_venta` siempre pide un período y, sin `cajas.ver-todas` ni la directa asignada, el total se marca PARCIAL | backend + frontend | VCJ-8 | — | Antes del primer cliente |
@@ -7259,7 +7262,7 @@ ella apagada. Funcionan sin Inventarios, Bancos, Contabilidad, caja ni Libro de 
 | Ruta | Permiso `cuentas-por-cobrar.castigos.` |
 |---|---|
 | `GET castigos?clienteId&cargoId&estado&pagina&limite`, `GET castigos/:id`, `GET castigos/:id/archivo` | `ver` |
-| `GET castigos/propuesta?cargoId&monto?` (saldo, fecha mínima y su motivo para ese monto, y avisos) | `crear` |
+| `GET castigos/propuesta?cargoId&monto?&fecha?` (saldo, fecha mínima y su motivo para ese monto, y avisos, el de ISR de esa fecha aparte; 60 por minuto por usuario) | `crear` |
 | `POST castigos` `{cargoId, monto, causa, motivo (500), respaldo (200), fecha?}` | `crear` |
 | `POST castigos/:id/archivo` (multipart, PDF o foto) | `crear` |
 | `POST castigos/:id/anular` `{motivo}` | `anular` |
@@ -7424,6 +7427,103 @@ El ejemplo del punto 1 y el cobro de Q500 se prueban en CXC-3b-R.
 #### Revisión de CXC-8 y CXC-8c: lo programado (2026-12-23)
 
 Hechos los puntos 1 (castigo, recuperación y aviso del reporte) a 6, con `union-c` incluido y sin migración. La cabida
-(`CabidaDeMovimientosDrizzle`) recorre día por día con las condiciones de `saldos.sql.ts`; CXC-3b-R la reutiliza. La
-propuesta acepta `monto`. Además se corrigió un fallo que la revisión no vio: la ficha del castigo fallaba al abrirse,
+(`CabidaDeMovimientosDrizzle`) evalúa solo las fechas en que cambia el saldo, con las condiciones de `saldos.sql.ts`
+(punto 2 de la «segunda revisión de CXC-8»); CXC-3b-R la reutiliza. La propuesta acepta `monto` y `fecha`. Además se corrigió un fallo que la revisión no vio: la ficha del castigo fallaba al abrirse,
 porque la ventana de recuperar leía el castigo antes de que llegara. No se corrió en el navegador.
+
+#### Respuesta del representante del usuario (2026-12-23): segunda revisión de CXC-8
+
+_Va después de «Revisión de CXC-8 y CXC-8c: lo programado». Nada se escala al dueño, que puede revisar y cambiar estas respuestas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | **Correcto con ajustes.** El efecto en el ISR depende del régimen del período del castigo, no del día en que se digita; el cambio de régimen rige desde el 1 de enero (LAT arts. 37 y 51). Evaluar solo las fechas de los movimientos da las mismas cifras, si se devuelve la **siguiente fecha de cambio**. No ve necesaria una fecha mínima de emisión; recomienda un aviso. Leyó los artículos en compilaciones privadas, no en el texto oficial |
+| `seguridad` | **Recorrido día por día: confirmado, gravedad media, se corrige antes de unir** (CWE-400, CWE-1284). Pide además tope de tiempo y límite de solicitudes en la propuesta. En 20,000 casos simulados fuera de la app, «último día más uno» falló en 7,125 y «siguiente fecha de cambio» en ninguno. Sin objeción a aceptar `fecha`. No exige fecha mínima de emisión |
+| `representante-del-usuario` | Conforme con ambos en los puntos 1 y 2. Cambia dos cosas de su primer dictamen: con la fecha vacía sí se muestra el aviso (el de hoy), y el punto 3 no va en CXC-3b-R |
+
+Con estos dictámenes quedan cumplidas las confirmaciones de los especialistas para los puntos 1 y 2. Salen de leer el código; no se corrieron pruebas.
+
+**1. Aviso de ISR al castigar (CXC-8, antes de unir).** Usa el régimen que rige en la **fecha escrita en la ventana**, igual que el registro, la ficha y el Excel.
+
+| Caso | Qué pasa |
+|---|---|
+| Propuesta | `GET castigos/propuesta` acepta `fecha?` (`fechaObligatoria().optional()`; hoy si falta). Solo cambia el aviso: **no entra en el cálculo de la fecha mínima** |
+| Cambia la fecha o el monto | Se pide otra vez, tras unos 400 ms sin cambios. Vale solo la última respuesta |
+| Desde el cambio hasta la respuesta | Se oculta el aviso de ISR anterior y no se puede confirmar |
+| La consulta falla | «No se pudo revisar el régimen de ISR para esta fecha». **Sí se puede castigar:** el servidor vuelve a comprobar la fecha y copia el régimen |
+| Fecha vacía | Es hoy, como al registrar: se muestra el aviso de hoy |
+| Fecha anterior a la mínima | La propuesta responde con la fecha mínima y su motivo. La ventana muestra ese error y no el aviso de ISR |
+| Fecha futura | La ventana marca el error y no pide la propuesta; el servidor la rechaza igual que al registrar |
+| Fecha sin régimen registrado | Texto `sin_datos`, aunque hoy sí haya régimen |
+| Cargo de control | Sin cambios: sus textos no dependen del régimen de ISR |
+
+- Los textos del punto 3 de la revisión anterior no cambian, tampoco al recuperar. El régimen lo calcula y lo copia siempre el servidor; nunca se acepta del cliente.
+- El aviso no impide castigar. Al cerrar no hace falta llevar a la ficha.
+- **Predeterminado:** hoy. **Configurable:** nada nuevo; el régimen ya es un dato de cada empresa, con vigencias.
+
+**2. Cabida del monto (CXC-8, antes de unir).** `CabidaDeMovimientosDrizzle` deja de recorrer todos los días. El costo no puede depender de la antigüedad del documento.
+
+- **Regla:** se evalúan solo las fechas en que cambia el saldo, entre el día inicial y hoy. La respuesta es la **siguiente fecha de cambio** después de la última en que el monto no cabe. Si no hay otra, es mañana, como ahora: hoy no cabe y se rechaza por saldo.
+- **Ejemplo:** un cargo de Q1,000 se castiga entero el 10 de enero y se reabre el 1 de marzo. La respuesta es el 1 de marzo, no el 11 de enero.
+- **Fechas de `enElCargo`:** el día de entrada (`desdeCuando`) y, de cada movimiento de los seis grupos, su alta y todas sus posibles bajas: `fecha_de_rechazo`, `fecha_de_anulacion` y el día de Guatemala de `actualizado_en` o `anulado_en`. En las retenciones, el alta es la fecha del cobro.
+- **Fechas de `enElCastigo`:** la del castigo, y la `fecha` y el día de `anulado_en` de cada recuperación.
+- Una fecha de más no cambia el resultado y una de menos sí: ante la duda, se incluye. La lista va en `saldos.sql.ts`, junto a las condiciones del saldo, para que quien agregue un tipo de movimiento cambie las dos.
+- **Tope de tiempo:** la propuesta corre como consulta de solo lectura con los 2 s que ya existen (`UnidadDeTrabajo.consultar`, `ESPERA_POR_CONSULTA_MS`). `GuardiaDeFunciones` gana esa variante. La consulta cancelada (`57014`) sale como error esperado: «La consulta tardó demasiado. Intente de nuevo». No se pone `statement_timeout` en toda la instalación.
+- **Límite de solicitudes:** 60 por minuto por usuario en `GET castigos/propuesta` (429, sin auditoría).
+- **Configurable:** nada. El cálculo es exactitud del saldo, igual en todo rubro y régimen; el tope y el límite son constantes de seguridad que protegen a las demás cuentas.
+
+**3. Antigüedad de un saldo inicial de clientes (CXC-FE).** La emisión no puede ser de más de **10 años** antes de la fecha de inicio; justo 10 años pasa.
+
+- **De dónde sale:** el dueño puso ese tope el 2026-11-12 (`docs/PLAN.md`, «Decisiones del usuario (pendientes de U8 y CP2)», punto 1) y Cuentas por pagar ya lo cumple. Extenderlo a clientes es criterio del representante, por ser el mismo caso. `contador-guatemala` y `seguridad` no lo veían necesario; la objeción del contador (hay deudas viejas reales, justo las que se castigan) se atiende con la variable.
+- **Alcance:** todos los tipos, también el saldo a favor, en el formulario y en Excel. Se revisa al cargar y al corregir; mover la fecha de inicio no invalida lo ya cargado.
+- **Error:** `emision_demasiado_antigua` en `fechaEmision`, sin citar ley: «La fecha de emisión no puede ser de más de {años} años antes de la fecha de inicio: debe ser el {fecha} o posterior. Revise el año; si la deuda es más antigua, un administrador puede ampliar los años en Configuración».
+- **Predeterminado:** 10. **Configurable:** `cuentas-por-cobrar.saldos_iniciales.anios_maximos`, entero de 1 a 50, por empresa e instalación. El máximo de 50 es fijo, para que un año mal escrito (0025 por 2025) nunca pase.
+- En Cuentas por pagar los 10 años siguen fijos en el código. Hacerlos configurables se anota en «Después».
+
+**4. Año improbable en Libro de ventas (CXC-FE).** Sin mínimo que bloquee: una empresa puede registrar su historia.
+
+- Si la emisión tiene más de 4 años respecto de hoy, avisa junto a los demás avisos del documento: «Este documento tiene más de {años} años. Revise que el año esté bien escrito; si es correcto, se registra igual».
+- **Predeterminado:** 4, los mismos del aviso de facturas anteriores en Libro de compras. **Configurable:** `libro-de-ventas.emision.anios_de_aviso`, entero de 1 a 50, por empresa e instalación.
+
+**5. Pruebas obligatorias antes de unir CXC-8, con PostgreSQL real**
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | `utilidades`, y `opcional_simplificado` desde el 1 de enero; castigo formal del 31 de diciembre | Puede ser deducible |
+| 2 | Las mismas vigencias; castigo del 1 de enero | Sin efecto en su régimen |
+| 3 | `opcional_simplificado`, y `utilidades` desde el 1 de enero; castigo del 31 de diciembre | Sin efecto en su régimen |
+| 4 | Solo `utilidades`, desde el 1 de enero; castigo del 31 de diciembre | `sin_datos` |
+| 5 | En la ventana (prueba del cliente), cambiar solo la fecha; que falle la consulta; que las respuestas lleguen en desorden | El aviso cambia sin tocar el monto; no queda el de otra fecha; vale la última |
+| 6 | Equivalencia con el recorrido diario, conservado solo en la prueba: cobro anulado (también el mismo día), cheque rechazado, nota quitada, retención, ajuste, castigo y recuperación, vigentes y anulados, parciales y totales, y varios movimientos en un día | La misma fecha por ambos caminos |
+| 7 | Castigo del 10 de enero y reapertura del 1 de marzo | 1 de marzo |
+| 8 | Emisión 0001-01-01; en `enElCastigo`, castigo muy antiguo con recuperaciones anuladas | Resultado correcto; el número de fechas evaluadas depende de los movimientos |
+| 9 | Un cargo con unos 1,000 movimientos | Termina dentro de los 2 s |
+| 10 | Consulta cancelada por tiempo, y solicitud 61 en un minuto | Error esperado sin texto de PostgreSQL, y 429 |
+
+En los casos 1 a 4, la propuesta y el registro con la misma fecha dan el mismo aviso.
+
+**6. Pasos que cambian**
+
+| Paso | Qué se agrega |
+|---|---|
+| **CXC-8 / CXC-8c** | Puntos 1, 2 y 5. No dicen «hecho» hasta cumplirlos |
+| **CXC-3b-R** | Nada nuevo. Reutiliza la cabida ya corregida |
+| **CXC-FE** (nuevo, corto, backend y frontend; sin migración ni permisos) | Puntos 3 y 4, con pruebas de los límites justos (10 años exactos y un día más; 4 años exactos y un día más), del Excel y de otro valor configurado. **Después de la demo y antes de la primera empresa en producción:** es control de captura y no entra en la lista cerrada |
+| **VCJ-11** | Ya coteja el art. 21. Dato de partida del contador: sus compilaciones coinciden en el **numeral 20**; falta el texto oficial y revisar la inconstitucionalidad 293-2013. Mientras tanto se cita sin numeral |
+| **Después** | Tope configurable en los saldos iniciales de Cuentas por pagar |
+
+**Textos por corregir**
+- «Revisión de CXC-8 y CXC-8c: lo programado»: la cabida ya no «recorre día por día»; remite al punto 2.
+- Tabla de rutas de CXC-8: `GET castigos/propuesta?cargoId&monto?&fecha?`, con su límite de 60 por minuto.
+- §24.5: fila CXC-8 y fila nueva CXC-FE.
+- Tabla de variables de configuración: las dos variables nuevas, con su paso CXC-FE.
+- `docs/DONDE-QUEDAMOS.md`: CXC-FE en «Obligatorio antes del primer cliente», fuera de la lista que se cierra antes de la demo.
+
+#### Segunda revisión de CXC-8: lo programado (2026-12-23)
+
+Hechos los puntos 1, 2 y 5, sin migración. `GET castigos/propuesta` devuelve el aviso de ISR aparte (`avisoDeIsr`, `null`
+en un cargo de control) para que la ventana lo oculte mientras pide el de otra fecha. Como la consulta de solo lectura no
+puede bloquear filas, la orden `empresas.obtener_carga_inicial` acepta `sinBloqueo`; el registro la sigue pidiendo con
+bloqueo. Los puntos 3 y 4 son de CXC-FE. No se corrió en el navegador.

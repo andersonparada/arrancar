@@ -79,14 +79,42 @@ const errorDeFecha = (fecha: string, minima: string, motivo?: string): string | 
 
 const errorDeTexto = (texto: string, falta: string): string | undefined => (texto.trim() ? undefined : falta);
 
-export function erroresDelCastigo(edicion: EdicionDeCastigo, propuesta: PropuestaDeCastigo): Errores {
+export const FECHA_FUTURA = 'La fecha del castigo no puede ser futura.';
+export const SIN_REVISAR_EL_REGIMEN = 'No se pudo revisar el régimen de ISR para esta fecha.';
+
+/** Cómo va la propuesta respecto de lo escrito: al día, pidiéndose de nuevo o sin respuesta. */
+export type Revision = 'al_dia' | 'revisando' | 'fallida';
+
+/** Lo que se ve mal en la fecha sin esperar a enviar; la mínima solo cuenta si la propuesta está al día. */
+export function errorDeLaFechaDelCastigo(
+  fecha: string,
+  propuesta: PropuestaDeCastigo,
+  { revision = 'al_dia', hoy = fechaDeHoy() }: { revision?: Revision; hoy?: string } = {},
+): string | undefined {
+  if (fecha > hoy) return FECHA_FUTURA;
+  if (revision !== 'al_dia') return undefined;
+  return errorDeFecha(fecha, propuesta.fechaMinima, propuesta.motivoDeFechaMinima);
+}
+
+/** Lo que se advierte: con la fecha mal o mientras se revisa, ningún aviso de ISR; nunca el de otra fecha. */
+export function avisosVisibles(propuesta: PropuestaDeCastigo, revision: Revision, errorDeLaFecha?: string): string[] {
+  const { avisos, avisoDeIsr } = propuesta;
+  if (avisoDeIsr === null || errorDeLaFecha || revision === 'revisando') return avisos;
+  return [...avisos, revision === 'fallida' ? SIN_REVISAR_EL_REGIMEN : avisoDeIsr];
+}
+
+export function erroresDelCastigo(
+  edicion: EdicionDeCastigo,
+  propuesta: PropuestaDeCastigo,
+  opciones: { revision?: Revision; hoy?: string } = {},
+): Errores {
   const { monto, causa, motivo, respaldo, fecha, archivo } = edicion;
   return quitarVacios({
     monto: errorDelMonto(monto, centavosDe(propuesta.saldo), 'No puede pasar de lo que se debe:'),
     causa: causa ? undefined : 'Elija por qué se da por incobrable.',
     motivo: errorDeTexto(motivo, 'Escriba qué pasó: queda registrado en la auditoría.'),
     respaldo: errorDeTexto(respaldo, 'Diga qué documento lo respalda (cartas de cobro, demanda, acta…).'),
-    fecha: errorDeFecha(fecha, propuesta.fechaMinima, propuesta.motivoDeFechaMinima),
+    fecha: errorDeLaFechaDelCastigo(fecha, propuesta, opciones),
     archivo: archivo ? (problemaDelDocumento(archivo, PDF_O_FOTO) ?? undefined) : undefined,
   });
 }

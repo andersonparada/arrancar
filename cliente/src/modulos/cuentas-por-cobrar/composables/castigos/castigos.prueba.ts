@@ -26,6 +26,7 @@ const propuesta: PropuestaDeCastigo = {
   fechaMinima: '2026-03-10',
   motivoDeFechaMinima: 'No antes del 10/03/2026: es la fecha del documento.',
   avisos: [],
+  avisoDeIsr: null,
 };
 
 const castigo: Castigo = {

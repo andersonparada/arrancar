@@ -54,10 +54,16 @@ function delRegimen(datos: DatosDelAviso, textos: typeof AL_CASTIGAR): string {
   return SIN_EFECTO;
 }
 
+/** Los avisos de castigar, con el que depende del régimen de ISR aparte (la ventana lo renueva al cambiar la fecha). */
+export function avisosDeLaPropuesta(datos: DatosDelAviso): { avisos: string[]; avisoDeIsr: string | null } {
+  if (datos.clase === 'control') return { avisos: deControl(datos), avisoDeIsr: null };
+  return { avisos: [SIN_VUELTA], avisoDeIsr: delRegimen(datos, AL_CASTIGAR) };
+}
+
 /** Los avisos del castigo según la clase del cargo (§24.8-G). Solo advierten: nunca impiden castigar. */
 export function avisosDelCastigo(datos: DatosDelAviso): string[] {
-  if (datos.clase === 'control') return deControl(datos);
-  return [SIN_VUELTA, delRegimen(datos, AL_CASTIGAR)];
+  const { avisos, avisoDeIsr } = avisosDeLaPropuesta(datos);
+  return avisoDeIsr === null ? avisos : [...avisos, avisoDeIsr];
 }
 
 /** Los avisos de una recuperación: es renta gravada solo si el castigo se pudo deducir. No genera débito de IVA. */

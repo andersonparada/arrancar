@@ -24,9 +24,9 @@ export class ApiCastigos {
     return this.http.obtener<Castigo>(`${RUTA}/castigos/${id}`);
   }
 
-  /** Sin monto, la propuesta es por todo lo que se debe. */
-  proponer(cargoId: string, monto?: string) {
-    const consulta = { cargoId, ...(monto ? { monto } : {}) };
+  /** Sin monto, la propuesta es por todo lo que se debe; sin fecha, el aviso de ISR es el de hoy. */
+  proponer(cargoId: string, { monto, fecha }: { monto?: string; fecha?: string } = {}) {
+    const consulta = { cargoId, ...(monto ? { monto } : {}), ...(fecha ? { fecha } : {}) };
     return this.http.obtener<PropuestaDeCastigo>(`${RUTA}/castigos/propuesta`, consulta);
   }
 

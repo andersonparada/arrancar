@@ -14,6 +14,7 @@ import { RegistrarCastigo } from '../aplicacion/casos-uso/castigos/registrar-cas
 import { RegistrarRecuperacion } from '../aplicacion/casos-uso/castigos/registrar-recuperacion.js';
 import { CastigosControlador } from '../http/castigos.controlador.js';
 import { rutasDeCastigos } from '../http/castigos.rutas.js';
+import { conAvisoDeConsultaLenta } from '../infraestructura/aviso-de-consulta-lenta.js';
 import { CabidaDeMovimientosDrizzle } from '../infraestructura/persistencia/cabida-de-movimientos.drizzle.js';
 import { RastrosDeArchivosDrizzle } from '../infraestructura/persistencia/rastros-de-archivos.drizzle.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
@@ -28,9 +29,10 @@ import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/
 import { guardiaDeFunciones } from './funciones.js';
 
 function dependenciasDeCastigar(): DependenciasDeCastigos {
-  const { publicadorDeEventos, auditoria, reloj, correlativos, documentos } = dependenciasCompartidas();
+  const { publicadorDeEventos, auditoria, reloj, correlativos, documentos, unidadDeTrabajo } =
+    dependenciasCompartidas();
   return {
-    guardia: guardiaDeFunciones(),
+    guardia: guardiaDeFunciones(conAvisoDeConsultaLenta(unidadDeTrabajo)),
     publicadorEventos: publicadorDeEventos,
     auditoria,
     reloj,
@@ -56,7 +58,11 @@ export function rutasDeCastigosComponidas(): FastifyPluginAsync {
     new CastigosControlador({
       listar: new ListarCastigos(dependencias),
       obtener: new ObtenerCastigo(dependencias),
-      proponer: new ProponerCastigo(dependencias),
+      // La propuesta corre como consulta de solo lectura: no puede tomar el bloqueo de la carga inicial.
+      proponer: new ProponerCastigo({
+        ...dependencias,
+        cargaInicial: new CargaInicialEnMediador({ sinBloqueo: true }),
+      }),
       registrar: new RegistrarCastigo(dependencias),
       anular: new AnularCastigo(dependencias),
       recuperar: new RegistrarRecuperacion(dependencias),

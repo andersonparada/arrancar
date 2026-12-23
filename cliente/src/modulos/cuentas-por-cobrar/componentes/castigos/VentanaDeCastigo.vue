@@ -15,6 +15,7 @@ import EnlaceDeDatosFiscales from './EnlaceDeDatosFiscales.vue';
 /** Castigar el saldo incobrable de un documento: lo que va a pasar, lo que advierte el servidor y el respaldo. */
 const props = defineProps<{ castigar: Castigar }>();
 const { abierta, edicion, errores, enviando, propuesta, guardar, cerrar } = props.castigar;
+const { avisos, errorDeLaFecha, revisando } = props.castigar;
 const idArchivo = useId();
 
 function alElegirArchivo(evento: Event): void {
@@ -26,8 +27,8 @@ function alElegirArchivo(evento: Event): void {
   <VentanaModal :abierta="abierta" :titulo="VENTANAS_DE_CASTIGOS.castigar" @cerrar="cerrar">
     <form v-if="propuesta" id="form-de-castigo" class="space-y-4" novalidate @submit.prevent="guardar">
       <p class="text-sm font-medium" role="status">{{ resumenDelCastigo(propuesta, edicion.monto) }}</p>
-      <AvisosDelCobro :avisos="propuesta.avisos" />
-      <EnlaceDeDatosFiscales :avisos="propuesta.avisos" />
+      <AvisosDelCobro :avisos="avisos" />
+      <EnlaceDeDatosFiscales :avisos="avisos" />
       <CampoTexto
         :model-value="edicion.monto"
         etiqueta="Monto que se castiga"
@@ -80,12 +81,20 @@ function alElegirArchivo(evento: Event): void {
         etiqueta="Fecha del castigo"
         tipo="date"
         :ayuda="`Vacía es hoy. ${propuesta.motivoDeFechaMinima}`"
-        :error="errores.fecha"
+        :error="errorDeLaFecha ?? errores.fecha"
       />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="cerrar">Cancelar</BotonBase>
-      <BotonBase tipo="submit" form="form-de-castigo" variante="peligro" :cargando="enviando">Castigar</BotonBase>
+      <BotonBase
+        tipo="submit"
+        form="form-de-castigo"
+        variante="peligro"
+        :cargando="enviando"
+        :deshabilitado="revisando"
+      >
+        Castigar</BotonBase
+      >
     </template>
   </VentanaModal>
 </template>

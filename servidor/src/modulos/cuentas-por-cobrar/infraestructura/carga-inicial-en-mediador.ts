@@ -5,7 +5,10 @@ import type { CargaInicial, EstadoDeLaCarga } from '../aplicacion/puertos/puerto
 
 /** La carga inicial va por el mediador: este módulo no importa nada de Empresas. */
 export class CargaInicialEnMediador implements CargaInicial {
+  constructor(private readonly opciones: { sinBloqueo?: boolean } = {}) {}
+
   obtener(operador: Operador): Promise<EstadoDeLaCarga> {
-    return mediador.enviar(operador, 'empresas.obtener_carga_inicial', { empresaId: operador.empresaId });
+    const datos = { empresaId: operador.empresaId, ...this.opciones };
+    return mediador.enviar(operador, 'empresas.obtener_carga_inicial', datos);
   }
 }
