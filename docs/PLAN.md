@@ -7716,9 +7716,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y los activos de Activos fijos (migración `0027`), sin tablas nuevas, que valen con Contabilidad apagada. Además, al rearmar la
   apertura se anula la reversa de una puesta en uso registrada tarde, que hoy descuadra. Falta la validación de
   `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos (2026-12-22)».
+- **2026-12-23, CXC-5, cierre.** `seguridad` da el visto bueno: se pregunta por el cheque siempre que el turno del recibo siga
+  abierto, la auditoría guarda la respuesta y CXC-5v sacará el cheque del turno abierto de la caja donde esté. Detalle en
+  `docs/modulos/diseno-ventas-y-caja.md`, «cierre de CXC-5».
 - **2026-12-22, CXC-5 (cheque rechazado) y su revisión.** Rechazar un cheque depositado, de la caja o directo; quitar una retención ya
-  aplicada; preguntar si el cheque de un turno abierto ya salió; los rechazados en «Cobrado sin caja ni banco». Migraciones `0017` y
-  `0018`. Pasos nuevos: **CXC-5v** (venta de contado pagada con cheque) y **CXC-5d** (rechazo con una devolución ya entregada). Detalle
+  aplicada; preguntar si el cheque de un turno abierto ya salió; los rechazados en «Cobrado sin caja ni banco». Migraciones `0019` y
+  `0020`. Pasos nuevos: **CXC-5v** (venta de contado pagada con cheque) y **CXC-5d** (rechazo con una devolución ya entregada). Detalle
   en `docs/modulos/diseno-ventas-y-caja.md`, «CXC-5, decisiones y pendientes» y la respuesta del representante.
 - **2026-12-22, CXC-4 y CXC-4c (Ventas y cobros, servidor y pantallas).** Saldo a favor (aplicar, quitar y cruzar entre clases), devolución
   con su medio y quién recibe, diferencia menor al cobrar o desde la factura, y anular un cobro de oficina. Un cobro directo se anula o se

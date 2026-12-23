@@ -6,6 +6,8 @@ export interface RechazoPorGuardar {
   fecha: string;
   motivo: string;
   movimientoDeRechazoId: string | null;
+  /** Con el turno abierto, quien rechaza declaró que el cheque ya había salido de la caja. */
+  declaroQueSalioDeLaCaja: boolean;
 }
 
 export interface RepositorioDeRechazos {
@@ -21,8 +23,8 @@ export interface RepositorioDeRechazos {
    */
   rechazar(operador: Operador, rechazo: RechazoPorGuardar): Promise<void>;
   /**
-   * El responsable del turno abierto donde siguen esperados cheques por ese monto o más; nulo si el cheque no es de la
-   * caja, su turno cerró o ya salió. No muestra montos: quien no ve esa caja también debe poder preguntar.
+   * El responsable del turno del recibo si sigue abierto; nulo si el cheque no es de la caja o el turno ya cerró. No
+   * compara montos ni los muestra: quien no ve esa caja también debe poder preguntar.
    */
   responsableDelTurnoConElCheque(cobroIds: readonly string[]): Promise<string | null>;
   /** La venta cuyo pago originó el recibo; nulo si no viene de una venta. */

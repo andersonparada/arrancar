@@ -23,6 +23,9 @@ const opciones = [
       >
     </legend>
     <p class="text-sm text-tierra-600 dark:text-tierra-300">Responde por ese turno: {{ responsable }}.</p>
+    <p class="text-sm text-tierra-600 dark:text-tierra-300">
+      Si ya registró el depósito o el traslado de este cheque, responda «Sí».
+    </p>
     <label v-for="opcion in opciones" :key="opcion.valor" class="flex min-h-11 items-center gap-2 text-sm">
       <input
         v-model="edicion.yaSalioDeLaCaja"

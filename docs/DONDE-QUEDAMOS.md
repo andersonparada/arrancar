@@ -124,7 +124,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Flujo `wf_f84e9301-b30`: diseños de datos de CXC-4d, CU-5g (se parte en CU-5g y CU-5gc) y CU-9d, validados antes de programar. Flujo `wf_26ac69ef-530`:
     revisión independiente de las herramientas de pruebas; lo del vaciado y el paquete ya se corrigió, falta lo de las colas y los fallos con muchas trazas.
   - **Revisiones de `seguridad` pedidas aparte:** la política de la venta directa (VCJ-8) y la función `turno_con_el_cheque` (CXC-5) tienen visto bueno, con
-    condiciones y código ya probado en `herramientas/al-unir/vcj-8.md` y `al-unir/cxc-5.md`: **se aplican al unir**. Falta la excepción a S-21 de VCJ-4j (anular
+    condiciones y código ya probado en `herramientas/al-unir/vcj-8.md` y `al-unir/cxc-5.md`: **se aplican al unir** (las de CXC-5, ya aplicadas el 2026-12-23). Falta la excepción a S-21 de VCJ-4j (anular
     desde Inventarios lo que dejó una venta anulada). De la de CXC-5 sale el paso **R-6** del núcleo (`diseno-rls-de-core.md`).
   - **Paso nuevo CXC-4g:** dar salida al dinero guardado sin caja ni banco (al banco, a un gasto, al dueño, a un fondo de caja, otra). Lo pidió el diseño de
     CXC-4d; necesita su propio diseño con contador y seguridad, va detrás de CXC-3e y antes o junto con CXC-4e.
@@ -202,8 +202,10 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - **Al unir VCJ-8** (git no avisará de esto): devolver «se anula desde su recibo» en `reglas-de-saldos.ts` y `saldos.prueba.ts` del cliente y en
     `errores-de-saldos.ts` del servidor, donde hoy dice «todavía no se puede anular»; y conservar `reciboDelCobro`, porque VCJ-8 corrige por su lado el
     recibo del anticipo que se aplica al entregar.
-  - **CXC-5 ya trae unido CXC-4** (migraciones `0017` y `0018` de Ventas y cobros). Lo que VCJ-8 debe hacer al unirse está en su fila de
-    §24.5; falta que `seguridad` revise la función `turno_con_el_cheque`.
+  - **Al unir CXC-5:** ya trae unidos CXC-4 y CXC-6; sus migraciones son `0019` y `0020` de Ventas y cobros (si otra rama usa esos
+    números, se regeneran detrás, con fecha posterior; la función solo se reescribe con `create or replace`). Regla 5, con VCJ-8:
+    `ventaDe` lee `cobros.venta_id`, con su prueba. `seguridad` ya revisó `turno_con_el_cheque`. Lo demás que VCJ-8 debe hacer está en
+    su fila de §24.5.
   - **CXC-3b-R, antes del primer cliente:** el recibo lee en vivo el nombre del cliente y el de quien recibió; si se editan, la reimpresión cambia. Copiar
     `nombre_del_cliente` y `recibido_por` en `cobros` al registrarlo, como ya hace la venta (lo diseña `arquitecto-de-datos`). Y una prueba de API que
     reimprima un recibo de la caja después de usar su saldo.
@@ -232,8 +234,6 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Lo que Cultivos impide está escrito en su raíz de composición (`composicion/asignaciones.ts`); va en su dominio, con prueba unitaria. El TSDoc de
     `Movimiento` quedó encima de `LigaDeMovimiento` (`movimientos.api.ts` del cliente).
   - Medir el reporte grande de movimientos: la pregunta va a todos los módulos y Cultivos consulta una vez por movimiento.
-  - **Al unir CXC-5:** en el reporte de Movimientos, la nota de un cobro rechazado diría «Respalda el cobro RC-…», como si siguiera vigente
-    (`textosDelReporte`): agregar «cuyo cheque fue rechazado», con su prueba de API.
   - Navegador: tarjeta de la nota, «Sin clasificar», lote de cheques caducos, ficha del pago con nota conciliada y quitar la marca, a 390 px y en modo oscuro.
 - **Menor de CT-ORI-d (lo recoge CT-ORI-g):**
   - `avisoDeCostosPosteriores` (`saldos-de-apertura.ts`) dice «Ese costo no está en la apertura» también cuando viene de una compra marcada y anterior al

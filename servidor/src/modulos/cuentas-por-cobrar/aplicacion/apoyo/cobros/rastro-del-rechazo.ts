@@ -30,6 +30,7 @@ export class RastroDelRechazo {
       anterior: {
         ...datosDeCobroDto(recibo),
         causa: 'rechazo',
+        ...(rechazo.declaroQueSalioDeLaCaja ? { yaSalioDeLaCaja: true } : {}),
         aplicaciones: aplicaciones.map(lineaDeCobroDto),
         retenciones: retenciones.map(retencionDeCobroDto),
       },

@@ -140,6 +140,12 @@ describe('la etiqueta, el reporte y «Sin clasificar»', () => {
     ]);
   });
 
+  it('el reporte no presenta como vigente el cobro de un cheque rechazado', () => {
+    expect(textosDelReporte([cobro('rechazada')])).toEqual([
+      'Respalda el cobro RC-000015 de Ventas y cobros, cuyo cheque fue rechazado',
+    ]);
+  });
+
   it('un pendiente con costos dice cómo clasificarlo', () => {
     expect(textoDePendienteConCostos(costos, () => true)).toBe(
       'Tiene costos asignados en Cultivos. Para clasificarlo, anule primero la asignación.',

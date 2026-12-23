@@ -60,7 +60,13 @@ export class RegistrarChequeRechazado extends CasoDeUsoConFuncion<PeticionDeRech
     const responsable = await this.dependencias.rechazos.responsableDelTurnoConElCheque(recibos.map(({ id }) => id));
     exigirSalidaDeLaCaja(responsable, pedido.yaSalioDeLaCaja);
     const movimientoDeRechazoId = await this.debitar(operador, { pedido, recibos, fecha });
-    const rechazo = { cobroIds: recibos.map(({ id }) => id), fecha, motivo, movimientoDeRechazoId };
+    const rechazo = {
+      cobroIds: recibos.map(({ id }) => id),
+      fecha,
+      motivo,
+      movimientoDeRechazoId,
+      declaroQueSalioDeLaCaja: responsable !== null,
+    };
     await this.revertir(operador, recibos, rechazo);
     const detalle = await detalleDelCobro(this.dependencias.lecturas, pedido.cobroId, []);
     return { ...detalle, avisos: avisosDelRechazo(recibos, detalle) };

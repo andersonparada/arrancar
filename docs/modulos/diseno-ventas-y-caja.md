@@ -1924,19 +1924,19 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-3** | Cobros: depósito, nota ligada, solo retenciones y **`directo` con §24.8-E**; anticipos con §24.8-F **corregida en §24.10-F** (aviso de dos ramas, régimen, fecha pactada, reporte de vencidos; **tras cotejar S-a y S-b**); recibo, anular, escucha de Bancos unida | backend | CXC-2, LV-3, VC-0b | VCJ-5 | P-L4 (VU-P2 y VU-P6 respondidas) |
 | CXC-3c | Cobrar, cobros, recibo | frontend | CXC-3 | — | — |
 | **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend y cliente — **hecho** (2026-12-22, migración `0013_cxc_3b_pago_en_caja`; ver «CXC-3b, decisiones y pendientes») | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
-| CXC-3b-R | **Pendiente.** Lo menor de la revisión de CXC-3b (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-3b»): primero, que un 401 o 403 en el reintento de un pago sin respuesta no desbloquee la pantalla; después, la marca «Reimpresión», el anticipo con recibo FEL en un recibo de control, la clase del sobrante por la API, la lista de pagos del turno y el orden de los candados. **Pendiente de CXC-4:** la devolución en efectivo desde un turno abierto (hoy se rechaza con `devolucion_en_efectivo_requiere_turno`) y lo menor de su revisión (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-4»). **Aprobaciones de Bancos en las devoluciones:** otra persona autoriza cuando la aprobación aplica, puntos 11 a 16 de la respuesta del representante, ya corregidos con el visto bueno del contador y de seguridad (al final); el servidor calcula la huella y el monto. Con él, la regla de la contraseña puesta por otro en toda autorización de Ventas y cobros, revisar de nuevo la autoaprobación al usar `anular_cobro_directo`, el motivo en «Controles de ventas y caja», la migración del check de acciones y `cuentas-por-cobrar.configuracion` en la auditoría permanente. **No espera al dueño** (punto 17) | backend + frontend | VCJ-8 (toca los mismos archivos) | — | — |
+| CXC-3b-R | **Pendiente.** Lo menor de la revisión de CXC-3b (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-3b»): primero, que un 401 o 403 en el reintento de un pago sin respuesta no desbloquee la pantalla; después, la marca «Reimpresión», el anticipo con recibo FEL en un recibo de control, la clase del sobrante por la API, la lista de pagos del turno y el orden de los candados. **Pendiente de CXC-4:** la devolución en efectivo desde un turno abierto (hoy se rechaza con `devolucion_en_efectivo_requiere_turno`) y lo menor de su revisión (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-4»). **Aprobaciones de Bancos en las devoluciones:** otra persona autoriza cuando la aprobación aplica, puntos 11 a 16 de la respuesta del representante, ya corregidos con el visto bueno del contador y de seguridad (al final); el servidor calcula la huella y el monto. Con él, la regla de la contraseña puesta por otro en toda autorización de Ventas y cobros, revisar de nuevo la autoaprobación al usar `anular_cobro_directo`, el motivo en «Controles de ventas y caja», la migración del check de acciones y `cuentas-por-cobrar.configuracion` en la auditoría permanente. **No espera al dueño** (punto 17). Antes, `arquitecto-de-datos` y `contador-guatemala` definen «Cheques que quedan en la caja al cerrar» (punto 10 del cierre de CXC-5) | backend + frontend | VCJ-8 (toca los mismos archivos) | — | — |
 | **CXC-3f** (nuevo, 2026-12-23) | Cobro directo en «Cobrar»: el servidor dice qué formas y medios admite la empresa (§24.8-E), y la pantalla pide ahí mismo a la otra persona cuando el cobro pasa del tope («CXC-6», segunda revisión, punto 11). **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, CXC-3b-R | — | — |
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro. **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c hecho** (pantallas, 2026-12-22; ver «CXC-4c: pantallas») | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
 | **CXC-4d** | **Pendiente; obligatorio antes del primer cliente.** Constancia de devolución para firmar, con foto en las autoaprobadas en efectivo; conteo mensual del efectivo y los cheques guardados; otra persona al depositar de menos, configurable y apagada (punto 19); plazo del bloqueo de VU-P8 configurable, mínimo 30 días (punto 20); y, según responda el dueño, `devoluciones.misma_persona` (punto 17). Ver el visto bueno del 2026-12-22, al final. Lo diseñan antes `arquitecto-de-datos`, `contador-guatemala` y `seguridad`, porque guarda el DPI de un tercero | backend + frontend | CXC-3b-R, VCJ-7 | — | Punto 17 (dueño) |
-| **CXC-5** / CXC-5c | Cheque rechazado. Incluye quitar una retención aplicada, la pregunta por el cheque del turno abierto, los rechazados en «Cobrado sin caja ni banco», el mensaje de la devolución vigente y el evento completo (puntos 1, 3, 4, 5 y 6 de la respuesta); usa la función de fecha mínima de CXC-6 (se comprueba al unir) | backend y cliente — **hecho** (2026-12-22; ver «CXC-5, decisiones y pendientes») | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
-| **CXC-5v** | **Pendiente.** Venta de contado pagada con cheque y salida del cheque de un turno abierto (puntos 2 y 3 de la respuesta); revisa `seguridad`. **Antes del primer cliente que reciba cheques en caja o mostrador** | backend + frontend | CXC-5, VCJ-8, VCJ-8a | — | `arquitecto-de-datos`, `seguridad` |
+| **CXC-5** / CXC-5c | Cheque rechazado. Incluye quitar una retención aplicada, la pregunta por el cheque del turno abierto, los rechazados en «Cobrado sin caja ni banco», el mensaje de la devolución vigente y el evento completo (puntos 1, 3, 4, 5 y 6 de la respuesta); usa la función de fecha mínima de CXC-6 (se comprueba al unir); y el cierre del 2026-12-23 (puntos 9, 11 y 13) | backend y cliente — **hecho** (2026-12-22; ver «CXC-5, decisiones y pendientes») | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
+| **CXC-5v** | **Pendiente.** Venta de contado pagada con cheque y salida del cheque de un turno abierto (puntos 2 y 3 de la respuesta); revisa `seguridad`. **Antes del primer cliente que reciba cheques en caja o mostrador**. Suma el punto 10 del cierre de CXC-5 (turno abierto de la caja donde está el cheque, con su candado) | backend + frontend | CXC-5, VCJ-8, VCJ-8a y la definición de «Cheques que quedan en la caja al cerrar» | — | `arquitecto-de-datos`, `seguridad` |
 | **CXC-5d** | **Pendiente.** Rechazo con una devolución ya entregada (punto 5 de la respuesta). **Antes del primer cliente** | backend + frontend | CXC-5 | — | `arquitecto-de-datos` |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos**. **CXC-6 hecho** (servidor, 2026-12-22; ver «CXC-6: decisiones» al final); **CXC-6c hecho** (pantallas, 2026-12-22; ver «CXC-6c: pantallas») | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
 | CXC-6d | «Otro cargo» es una deuda sin factura (recibo de control, sin retención) y, en el saldo a favor inicial, si es anticipo de un servicio y su fecha pactada («CXC-6», respuesta del representante, puntos 5, 8 y 12). **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, VCJ-8 | — | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones; usan la función de fecha mínima de CXC-6 (se comprueba al unir) | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
-| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento`; **pendiente de CXC-5** (al unirse con él): el mismo cheque es el del mismo pago con igual número y banco; al anular la venta, el pago con recibo rechazado no se devuelve ni pierde vigencia; el cheque de un anticipo reservado se puede rechazar y al entregar se cobra completo (prueba 11). Cheques que quedan en la caja al cerrar: anular una venta o un recibo pagado con cheque en un turno cerrado lo saca de un turno que no lo esperaba y daría un sobrante falso | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
+| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento`; **pendiente de CXC-5** (al unirse con él): el mismo cheque es el del mismo pago con igual número y banco; al anular la venta, el pago con recibo rechazado no se devuelve ni pierde vigencia; el cheque de un anticipo reservado se puede rechazar y al entregar se cobra completo (prueba 11). Cheques que quedan en la caja al cerrar: anular una venta o un recibo pagado con cheque en un turno cerrado lo saca de un turno que no lo esperaba y daría un sobrante falso. A esos cheques se suman la regla del punto 10 del cierre de CXC-5 y la caja sin turno abierto. Regla 5 de unión (punto 12): `ventaDe` lee `cobros.venta_id`, con su prueba de quien rechaza sin esa caja | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce; **pendiente de CXC-6 (punto 8):** llave compuesta hacia `libro_de_ventas.retenciones_recibidas` en `retenciones_aplicadas` y `retenciones_de_venta`, y dictamen del contador sobre cómo se factura una deuda inicial sin factura | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
@@ -2234,7 +2234,7 @@ movimientos) y evento `cuentas-por-cobrar.cobro_rechazado`.
 1. **Débito en Bancos.** Depósito o nota ligada: en la misma cuenta del movimiento, sin elegirla (`debito_del_rechazo_ya_definido`); con
    Bancos apagado se rechaza (`bancos_no_disponible`). Cheque recibido en **caja** o **directo** (sin movimiento): con Bancos activo hay que
    mandar `cuentaBancariaId` o `sinDebitoEnElBanco: true` (`debito_del_rechazo_sin_indicar`), porque el concepto está reservado y no se podría
-   poner a mano después. Por eso la `0017` relaja el check `cobros_movimiento_de_rechazo`: esos dos pueden llevar débito aunque no tengan
+   poner a mano después. Por eso la `0019` relaja el check `cobros_movimiento_de_rechazo`: esos dos pueden llevar débito aunque no tengan
    `movimiento_id`.
 2. **Un cheque, varios recibos.** Si el pago en caja salió en dos recibos (`grupo_de_pago_id`), se rechazan los dos, con un solo débito por la suma.
 3. **Lo concedido por el cobro.** Sus ajustes de diferencia menor y cruces vigentes se anulan con el mismo motivo, con su auditoría y
@@ -2258,13 +2258,18 @@ movimientos) y evento `cuentas-por-cobrar.cobro_rechazado`.
 
 - Acciones nuevas: `GET /cuentas-por-cobrar/cobros/:id/rechazo` (`cobros.rechazar`; dice si hay que preguntar por la caja y quién
   responde por el turno) y `POST /cuentas-por-cobrar/retenciones-de-cobros/:retencionAplicadaId/quitar` (`cobros.aplicar`). El rechazo
-  acepta `yaSalioDeLaCaja`. Migraciones `0017` (check y llaves hacia las retenciones recibidas) y `0018` (función
-  `turno_con_el_cheque`, que falta que revise `seguridad`, y auditoría permanente).
+  acepta `yaSalioDeLaCaja`. Migraciones `0019` (check y llaves hacia las retenciones recibidas) y `0020` (función
+  `turno_con_el_cheque` y auditoría permanente).
 - `destinoDelDinero` del rechazo no vale todavía `caja`: en CXC-5 un cheque de la caja solo se rechaza si ya salió, y sin débito queda
   `sin_identificar`. `caja` llega con CXC-5v.
 - Las reglas de unión 1 a 3 y la prueba 11 quedan para VCJ-8, que no está unido en esta rama; la 4 ya está. La prueba 10 se hizo con
   dos pagos distintos, porque el cobro en caja admite un solo medio por pago.
 - La pantalla de «Cobrado sin caja ni banco» es de VCJ-7; el servidor ya entrega la línea, la sección y el cuadre.
+- Cierre (2026-12-23): se pregunta por el cheque siempre que el turno del recibo siga abierto, la auditoría guarda
+  `yaSalioDeLaCaja` cuando se preguntó, y el reporte de Movimientos de Bancos dice «cuyo cheque fue rechazado». La regla
+  5 de unión (`ventaDe` por `cobros.venta_id`) queda para VCJ-8. Ver «cierre de CXC-5».
+
+> **Revisión de seguridad (2026-12-23).** `seguridad` revisó `cuentas_por_cobrar.turno_con_el_cheque(uuid[])` y dio el visto bueno para unir CXC-5. La empresa sale de `app.empresa_id`; sin ella no devuelve nada, un cobro ajeno responde igual que uno inexistente y las llaves compuestas impiden filas de otra empresa. La ruta exige `cobros.rechazar` y que el cobro sea de la empresa activa. Solo entrega el nombre de quien responde por el turno, que no queda en auditoría ni en eventos, y su respuesta no cambia débitos, montos ni el turno. Sus recomendaciones para este paso se aceptaron (puntos 9, 11 y 13). **Condiciones para CXC-5v:** preguntar siempre que el turno esté abierto (resuelto en el punto 9), bloquear el turno antes de sacar el cheque y la regla del turno posterior (punto 10). Lo general queda en R-6: `pg_temp` al final en las demás funciones `security definer`, quitar `temporary` a `public`, la prueba de inventario H-13 y que el dueño de esas funciones no sea `SUPERUSER`.
 
 
 #### Respuesta del representante del usuario (2026-12-22): revisión de CXC-5
@@ -2322,13 +2327,13 @@ Los textos no llevan plazos, tasas ni artículos: las cifras de ley son parámet
 
 **3. Cheque que sigue en un turno abierto.** No se supone que ya salió: se pregunta.
 
-- **Cuándo:** si el turno del recibo sigue abierto y sus cheques esperados alcanzan el monto. Si no alcanzan, el cheque ya salió y no se pregunta.
+- **Cuándo:** ver el punto 9 (cierre de CXC-5): siempre que el turno del recibo siga abierto, sin comparar montos.
 - **Pregunta, sin respuesta marcada:** «¿Este cheque ya salió de la caja con un depósito o un traslado registrado?». Sin respuesta se rechaza con código propio.
 - **«Sí»:** se registra el rechazo y el turno no cambia.
 - **«No», en CXC-5:** no se acepta, con código propio: «Si ya lo depositó, registre primero el depósito del turno. Si el banco no se lo recibió, cierre el turno contándolo y después registre el rechazo».
-- **«No», desde CXC-5v:** el cheque sale del turno en el mismo acto, con una `devolucion` de medio cheque ligada a su pago, una sola vez. Ya no se pregunta por el débito del banco ni se admite: si el banco lo debitó, faltó registrar el depósito.
+- **«No», desde CXC-5v:** el cheque sale del turno en el mismo acto, con una `devolucion` de medio cheque ligada a su pago, una sola vez. Ya no se pregunta por el débito del banco ni se admite: si el banco lo debitó, faltó registrar el depósito. Desde qué turno sale lo dice el punto 10 (cierre de CXC-5).
 - **Quién acepta esa salida:** si el turno es de otra persona, su responsable (`aceptar_devolucion`, como en VCJ-8). En el turno propio basta `cobros.rechazar`, porque no sale efectivo y el cliente vuelve a deber; `seguridad` lo confirma antes de programar CXC-5v.
-- **Turno cerrado:** no se toca.
+- **Turno cerrado:** no se toca; de dónde sale el cheque, en el punto 10 (cierre de CXC-5).
 - **Quien no ve esa caja** recibe la pregunta y el nombre de quien responde por el turno, sin ningún monto. La función `security definer` que responde sí o no la revisa `seguridad`.
 - **Ayuda:** «Guarde el cheque con la razón del banco. Entrégueselo al cliente solo cuando pague». Si el cheque nunca se llevó al banco no es un rechazo: se anula el recibo.
 - **Configurable:** nada. Es la exactitud del arqueo, igual para todo negocio.
@@ -2409,6 +2414,87 @@ CXC-5d: el ejemplo de Q12,000, con la devolución vigente y sin tocar su movimie
 | §24.5, VCJ-12 | Depende también de CXC-5v y CXC-5d. Contra Clientes, según el contador: Bancos si hubo débito; Caja si el cheque seguía en la caja; Valores por depositar si era directo; la diferencia menor, en la cuenta donde se perdonó; la retención quitada, en la cuenta que se cargó al aplicarla. La `devolucion` de un cheque rechazado no lleva partida propia. Falta preguntarle qué cuenta usa un cheque que ya salió de la caja y el banco no debitó, y confirmar su opinión de que el IVA de un servicio de control sin factura vuelve a «no exigible» |
 | VCJ-8, pendiente «Cheques que quedan en la caja al cerrar» | Suma: anular una venta o un recibo pagado con cheque en un turno cerrado lo saca hoy de un turno que no lo esperaba, y daría un sobrante falso |
 | `docs/DONDE-QUEDAMOS.md` | CXC-5v y CXC-5d entran en «Obligatorio antes del primer cliente», CXC-5v con su condición. En «Menor de CXC-4» se quita que las aplicaciones no están en la auditoría permanente: lo hace CXC-5 |
+
+#### Respuesta del representante del usuario (2026-12-23): cierre de CXC-5
+
+_Sigue la numeración de la respuesta del 2026-12-22 y manda sobre ella donde se contradigan: cambia el «Cuándo» del punto 3 y amplía los puntos 6 y 7. Nada se escala: ninguna respuesta cambia una decisión del dueño, gasta dinero ni toca datos reales. El dueño puede revisarlas y cambiarlas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `seguridad` | Visto bueno para unir CXC-5. `turno_con_el_cheque` toma la empresa de `app.empresa_id`, no entrega montos y responde igual por un cobro ajeno que por uno inexistente. Pide ajustes en la misma migración (H-1, H-2 y H-7), dejar en la auditoría que se declaró «ya salió» (H-5) y pruebas (H-6). Propone preguntar siempre que el turno esté abierto (H-3 y H-4) y pone condiciones para CXC-5v |
+| `arquitecto-de-datos` | La función está bien en datos y RLS. Ejecutó con PostgreSQL real, con datos sembrados por SQL, las consultas de los hallazgos 1 y 2, y respondieron como dice el diseño; el cheque directo con débito en Bancos solo lo revisó leyendo el código. Comprobó dos casos en que la función calla aunque el cheque siga en la caja. Encontró que, al unir con VCJ-8, el evento del rechazo saldría sin su venta si quien rechaza no ve la caja. Las migraciones se renumeran |
+| `contador-guatemala` | Nada de su materia en estos hallazgos. Sigue vigente su dictamen del 2026-12-22 |
+| `representante-del-usuario` | Conforme con ambos. Donde no coinciden (cuándo preguntar), sigue a `seguridad`. Retira su regla anterior de callar cuando los cheques esperados no alcanzan el monto |
+
+La revisión de `seguridad` que exigía el punto 3 para `turno_con_el_cheque` queda cumplida con su dictamen.
+
+**9. Cuándo se pregunta por el cheque (P-1; reemplaza el «Cuándo» del punto 3).** Siempre que el turno del recibo siga abierto, sin comparar montos.
+
+- **Predeterminado:** se pregunta, sin respuesta marcada. «Sí» registra el rechazo y no toca el turno. «No» sigue sin aceptarse hasta CXC-5v, con el mismo mensaje.
+- **No se pregunta** si el turno del recibo ya cerró, ni por un cobro directo o por banco.
+- **Por qué:** comparar montos falla. Si en ese turno se depositan o devuelven cheques de un turno anterior, la cuenta no alcanza y el sistema calla, aunque el cheque siga en la gaveta. Responder «Sí» cuesta un toque; callar descuadra la caja. Además, así nadie deduce cuánto se espera en cheques cuando el arqueo es ciego (S-18), y la ecuación del turno no queda escrita dos veces.
+- **Ayuda bajo la pregunta:** «Si ya registró el depósito o el traslado de este cheque, responda «Sí»».
+- **Configurable:** nada. Es la exactitud del arqueo, igual para todo rubro y régimen.
+
+**10. De qué turno sale el cheque (P-2; se programa en CXC-5v).** Sale del turno abierto de la caja donde está hoy el cheque. Nunca del turno cerrado que lo recibió.
+
+| Dónde está el cheque | Qué pasa al rechazarlo |
+|---|---|
+| En el turno que lo recibió, todavía abierto | Sale de ese turno (punto 3) |
+| En la misma caja, con un turno posterior abierto | Sale del turno abierto. El cerrado no cambia |
+| En otra caja que aceptó su traslado | Sale del turno abierto de esa caja |
+| En un traslado que nadie ha aceptado | Primero se acepta o se rechaza el traslado; el mensaje lo dice |
+| En una caja sin turno abierto | El rechazo se registra igual. El último cierre no cambia y el cheque no pasa a la siguiente apertura |
+| Ya depositado | No sale de ninguna caja |
+
+- **Quién acepta:** el responsable del turno de donde sale, si no es quien rechaza. En el turno propio basta `cobros.rechazar`. Sin turno abierto no se pide a nadie. `seguridad` confirma los dos últimos casos antes de programar CXC-5v.
+- **Pregunta en CXC-5v:** se hace también cuando el turno del recibo ya cerró y la caja donde puede estar el cheque tiene otro abierto. Como el depósito y el traslado guardan montos y no qué cheques llevan, el sistema propone dónde está y la persona lo confirma.
+- **Condición:** la ecuación de §5.2 todavía no pasa al turno siguiente los cheques que quedan al cerrar. Sin eso, sacar un cheque del turno posterior dejaría un esperado negativo. `arquitecto-de-datos` y `contador-guatemala` lo definen antes de CXC-3b-R («Cheques que quedan en la caja al cerrar») y CXC-5v lo usa. Esa definición también cubre la caja sin turno abierto y la revisión «caja con valores sin retirar» (§24.10-Z.1), para que un cheque ya rechazado no impida apagar la caja.
+- **Candado:** en CXC-5v se bloquea el turno antes de sacar el cheque, en el orden único del módulo.
+- **Mientras tanto, en CXC-5:** el rechazo no toca ningún turno y la deuda del cliente queda bien.
+- **Por qué:** lo cerrado no cambia, y el cheque se descuenta donde de verdad se cuenta.
+- **Configurable:** nada, por la misma razón del punto 9.
+
+**11. Ajustes de `seguridad` que entran en CXC-5.**
+
+- **Función (en su misma migración, que todavía no está en `main`):** cuerpo corto, que solo mira si el turno está abierto; `search_path = pg_catalog, pg_temp`; la empresa en cada unión, y «otra persona» cuando el responsable no tiene nombre, en vez de su nombre de usuario. Se corrige también el comentario que la encabeza.
+- **Auditoría:** cuando se preguntó y se respondió «Sí», la entrada del rechazo guarda `yaSalioDeLaCaja: true`. Si después falta un cheque en el arqueo, se sabe quién declaró que ya había salido.
+- **Fuera de este paso:** el arreglo general de los tipos temporales es R-6 (`diseno-rls-de-core.md`), que ya es obligatorio antes del primer cliente.
+
+**12. Uniones (amplía el punto 6).**
+
+- **Regla 5, con VCJ-8:** `ventaDe` lee `cobros.venta_id`, sin pasar por `pagos_de_venta`, que solo se ve con acceso a la caja. Lleva una prueba en la que rechaza un usuario sin esa caja y el evento `cobro_rechazado` sale con su venta. La aplica el paso que se una segundo.
+- **Migraciones:** las de CXC-5 toman los siguientes números libres al unir, después de las de CXC-6 (`0017` y `0018`, ya en `main`), con snapshot nuevo y fecha posterior a la última aplicada. Si se vuelve a escribir la función, se usa `create or replace`: con `drop` y `create` quedaría abierta a todos los roles.
+
+**13. Pruebas que faltan para cerrar CXC-5 (PostgreSQL real; completan el punto 7).**
+
+1. **Devolución vigente:** cobrar con cheque más de lo que debe la factura, devolver el sobrante e intentar rechazar. Se comprueba el código `cobro_con_devoluciones`, el mensaje del punto 5, que Bancos no recibe débito y que el cobro sigue vigente.
+2. **Cheque directo, las tres filas que faltan de la tabla del punto 4:**
+   - rechazado después del `hasta`;
+   - cobrado antes y rechazado dentro del período;
+   - cobrado y rechazado antes del período.
+3. **Cheque directo con Bancos activo y débito:** baja una sola vez.
+4. **Turno abierto con un depósito o un traslado registrado por ese monto:** sigue preguntando; «Sí» rechaza sin cambiar el turno y «No» no se acepta. Usa su propia caja y su propio turno. Reemplaza la prueba que esperaba que dejara de preguntar.
+5. **Depósito de un cheque de un turno anterior desde el turno abierto:** se sigue preguntando por el cheque que está en la gaveta (H-3).
+6. **Otra empresa, de la misma cuenta y de otra:** la función no devuelve nada, y con la empresa correcta sí responde. La ruta da el mismo 404 que con un id inexistente.
+7. **Privilegios de la función:** corre como el dueño con sus ajustes fijos, `public` no la ejecuta y `arrancar_app` sí.
+8. **Auditoría:** guarda `yaSalioDeLaCaja` solo cuando se preguntó.
+
+La comparación con `esperadoDelTurno` que recomendaba `arquitecto-de-datos` ya no hace falta, porque la función deja de calcular lo esperado.
+
+**14. Cambios en los documentos y los pasos**
+
+| Dónde | Cambio |
+|---|---|
+| Punto 3 de la respuesta del 2026-12-22 | El «Cuándo» remite al punto 9; «No, desde CXC-5v» y «Turno cerrado», al punto 10 |
+| «Cómo quedó programado lo de la respuesta» | Se quita «que falta que revise `seguridad`» y se agrega el párrafo de su revisión, de abajo |
+| §24.5, CXC-5v | Suma el punto 10. Depende también de la definición de «Cheques que quedan en la caja al cerrar» |
+| VCJ-8, pendiente «Cheques que quedan en la caja al cerrar» | Suma la regla del punto 10 y la caja sin turno abierto |
+| `docs/DONDE-QUEDAMOS.md` | En «Al unir CXC-5» se agregan la regla 5 y la numeración de las migraciones (punto 12) |
+
+> **Revisión de seguridad (2026-12-23).** `seguridad` revisó `cuentas_por_cobrar.turno_con_el_cheque(uuid[])` y dio el visto bueno para unir CXC-5. La empresa sale de `app.empresa_id`; sin ella no devuelve nada, un cobro ajeno responde igual que uno inexistente y las llaves compuestas impiden filas de otra empresa. La ruta exige `cobros.rechazar` y que el cobro sea de la empresa activa. Solo entrega el nombre de quien responde por el turno, que no queda en auditoría ni en eventos, y su respuesta no cambia débitos, montos ni el turno. Sus recomendaciones para este paso se aceptaron (puntos 9, 11 y 13). **Condiciones para CXC-5v:** preguntar siempre que el turno esté abierto (resuelto en el punto 9), bloquear el turno antes de sacar el cheque y la regla del turno posterior (punto 10). Lo general queda en R-6: `pg_temp` al final en las demás funciones `security definer`, quitar `temporary` a `public`, la prueba de inventario H-13 y que el dueño de esas funciones no sea `SUPERUSER`.
 
 ### 24.6 Cambios exactos a código ya programado
 

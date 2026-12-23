@@ -47,8 +47,8 @@ export function fraseDeLiga(liga: LigaDeMovimiento): string {
   return `Respalda ${sonVarios(liga) ? 'los cobros' : 'el cobro'} ${numerosDe(liga)} de ${modulo}`;
 }
 
-const rechazoDe = (liga: LigaDeMovimiento): string =>
-  `${sonVarios(liga) ? 'cuyos cheques fueron rechazados' : 'cuyo cheque fue rechazado'}: no se cambia desde Bancos.`;
+const chequeRechazadoDe = (liga: LigaDeMovimiento): string =>
+  sonVarios(liga) ? 'cuyos cheques fueron rechazados' : 'cuyo cheque fue rechazado';
 
 /** Lo que hay que anular primero. */
 function loQueSeAnula(liga: LigaDeMovimiento): string {
@@ -78,7 +78,8 @@ function cierreDeLoAnulado(liga: LigaDeMovimiento, nota: NotaLigada, acceso: Acc
 /** La explicación completa de la tarjeta de una nota: qué la liga y cómo salir. Sin montos ni nombres. */
 export function explicacionDeLiga(liga: LigaDeMovimiento, nota: NotaLigada, acceso: AccesoALigas): string {
   if (liga.situacion === 'anulada') return `${fraseDeLiga(liga)}${cierreDeLoAnulado(liga, nota, acceso)}`;
-  if (liga.situacion === 'rechazada') return `${fraseDeLiga(liga)}, ${rechazoDe(liga)}`;
+  if (liga.situacion === 'rechazada')
+    return `${fraseDeLiga(liga)}, ${chequeRechazadoDe(liga)}: no se cambia desde Bancos.`;
   return `${fraseDeLiga(liga)}${salidaDe(liga, 'cambiarla', acceso)}`;
 }
 
@@ -102,13 +103,15 @@ export function destinosDeLigas(ligas: readonly LigaDeMovimiento[], acceso: Acce
   });
 }
 
+function textoEnElReporte(liga: LigaDeMovimiento): string {
+  if (liga.clase === 'costos') return `Costos asignados en ${nombreDeModuloDeOrigen(liga.modulo)}`;
+  if (liga.situacion === 'rechazada') return `${fraseDeLiga(liga)}, ${chequeRechazadoDe(liga)}`;
+  return fraseDeLiga(liga);
+}
+
 /** Lo que el reporte de Movimientos pone donde va «Origen: …»; lo ya anulado no se menciona allí. */
 export const textosDelReporte = (ligas: readonly LigaDeMovimiento[]): string[] =>
-  ligas
-    .filter(({ situacion }) => situacion !== 'anulada')
-    .map((liga) =>
-      liga.clase === 'costos' ? `Costos asignados en ${nombreDeModuloDeOrigen(liga.modulo)}` : fraseDeLiga(liga),
-    );
+  ligas.filter(({ situacion }) => situacion !== 'anulada').map(textoEnElReporte);
 
 /** La liga de costos vigentes del movimiento, si la tiene: no deja clasificarlo. */
 export const costosAsignados = (ligas: readonly LigaDeMovimiento[]): LigaDeMovimiento | undefined =>

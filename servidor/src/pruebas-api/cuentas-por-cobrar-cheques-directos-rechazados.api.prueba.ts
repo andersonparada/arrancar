@@ -3,6 +3,7 @@
  * factura vuelve a deber y vuelve a quedar sin procesar en Libro de ventas.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import {
@@ -65,5 +66,65 @@ describe('rechazar un cheque directo sin Bancos', () => {
     expect(despues).toMatchObject({ valoresPorDepositar: '0.00' });
     expect(despues.cuadre).toMatchObject({ cobrado: '0.00', rechazadoDeRecibosAnteriores: '0.00' });
     expect(despues.cobros).toEqual([expect.objectContaining({ estado: 'rechazado' })]);
+  });
+});
+
+describe('el cuadre según cuándo se cobró y cuándo se rechazó', () => {
+  const reporteDe = async (desde: string, hasta: string) =>
+    (await propietario().get(`${RUTA}/reportes/cobrado-sin-caja-ni-banco?desde=${desde}&hasta=${hasta}`)).cuerpo;
+
+  /** Cobra un cheque directo, lo rechaza y pone las dos fechas como el dueño de la base. */
+  async function cobrarYRechazar(fecha: string, fechaDeRechazo: string): Promise<string> {
+    const cobro = await propietario().post(`${RUTA}/cobros`, {
+      clienteId: e.clienteId,
+      forma: 'directo',
+      medio: 'cheque',
+      monto: '100.00',
+      referencia: '900',
+      bancoDelCheque: 'Banrural',
+      anticipo: { naturaleza: 'bien' },
+      claseDelSaldoAFavor: 'cobro',
+    });
+    expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
+    const id = cobro.cuerpo.id as string;
+    const rechazo = await propietario().post(`${RUTA}/cobros/${id}/rechazar`, { motivo: 'Sin fondos' });
+    expect(rechazo.estado, JSON.stringify(rechazo.cuerpo)).toBe(200);
+    await comoPropietario('update cuentas_por_cobrar.cobros set fecha = $2, fecha_de_rechazo = $3 where id = $1', [
+      id,
+      fecha,
+      fechaDeRechazo,
+    ]);
+    return id;
+  }
+
+  it('rechazado después del período, dentro de él siendo anterior, y antes de él', async () => {
+    const id = await cobrarYRechazar('2026-01-20', '2026-02-10');
+    const rechazadoEnFebrero = expect.objectContaining({
+      id,
+      rechazo: expect.objectContaining({ fecha: '2026-02-10' }),
+    });
+
+    const enero = await reporteDe('2026-01-01', '2026-01-31');
+    expect(enero.cobros).toEqual([rechazadoEnFebrero]);
+    expect(enero.cuadre).toMatchObject({
+      cobrado: '100.00',
+      rechazadoDeRecibosAnteriores: '0.00',
+      valoresPorDepositar: '100.00',
+    });
+
+    const febrero = await reporteDe('2026-02-01', '2026-02-28');
+    expect(febrero.cobros).toEqual([]);
+    expect(febrero.rechazadosDePeriodosAnteriores).toEqual([rechazadoEnFebrero]);
+    expect(febrero.cuadre).toMatchObject({
+      saldoAnterior: '100.00',
+      cobrado: '0.00',
+      rechazadoDeRecibosAnteriores: '100.00',
+      depositado: '0.00',
+      valoresPorDepositar: '0.00',
+    });
+
+    const marzo = await reporteDe('2026-03-01', '2026-03-31');
+    expect(marzo).toMatchObject({ cobros: [], rechazadosDePeriodosAnteriores: [], valoresPorDepositar: '0.00' });
+    expect(marzo.cuadre).toMatchObject({ saldoAnterior: '0.00', rechazadoDeRecibosAnteriores: '0.00' });
   });
 });

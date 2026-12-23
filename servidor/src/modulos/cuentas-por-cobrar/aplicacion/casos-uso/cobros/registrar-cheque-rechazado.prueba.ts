@@ -173,5 +173,14 @@ describe('registrar un cheque rechazado', () => {
     await expect(rechazar(false)).rejects.toMatchObject({ codigo: 'cheque_sigue_en_la_caja' });
     expect(banco.debitos).toEqual([]);
     await expect(rechazar(true)).resolves.toMatchObject({ estado: 'rechazado' });
+    expect(escenario.auditoria.entradas.at(-1)).toMatchObject({ anterior: { yaSalioDeLaCaja: true } });
+  });
+
+  it('sin pregunta, la auditoría no dice que se declaró que ya salió, aunque se mande', async () => {
+    const { cobro } = await chequeDepositado();
+
+    await caso().ejecutar(operador, { cobroId: cobro.id, motivo: 'Sin fondos', yaSalioDeLaCaja: true });
+
+    expect(escenario.auditoria.entradas.at(-1)?.anterior).not.toHaveProperty('yaSalioDeLaCaja');
   });
 });

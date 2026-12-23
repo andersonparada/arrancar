@@ -71,8 +71,8 @@ function debitoQueSeElige(pedido: DebitoPedido, bancosActivo: boolean): DebitoDe
 }
 
 /**
- * Con el turno abierto y cheques suficientes en él no se supone que el cheque ya salió: se pregunta, y hoy solo se
- * acepta que sí (§24.8, respuesta del 2026-12-22). `responsable` es nulo si no hay nada que preguntar.
+ * Con el turno del recibo abierto no se supone que el cheque ya salió: se pregunta, y hoy solo se acepta que sí
+ * (respuestas del representante del 2026-12-22 y 2026-12-23). `responsable` es nulo si no hay nada que preguntar.
  * @throws ChequeEnTurnoSinRespuesta, ChequeSigueEnLaCaja
  */
 export function exigirSalidaDeLaCaja(responsable: string | null, yaSalio: boolean | undefined): void {
