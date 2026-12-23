@@ -1,3 +1,4 @@
+-- CXC-1s: origen «sin_auxiliar» y día en que el documento entró a la cartera. Va detrás de la 0018 (CXC-6).
 ALTER TABLE "cuentas_por_cobrar"."documentos" DROP CONSTRAINT "documentos_documento_unico";--> statement-breakpoint
 ALTER TABLE "cuentas_por_cobrar"."documentos" DROP CONSTRAINT "documentos_libro_segun_origen";--> statement-breakpoint
 ALTER TABLE "cuentas_por_cobrar"."documentos" ADD COLUMN "ingresado_el" date;--> statement-breakpoint

@@ -105,9 +105,13 @@ describe('registrar con liquidación', () => {
 });
 
 describe('nota que rebaja «Clientes sin auxiliar»', () => {
-  const nota = (facturaId: string | null, monto: string) =>
+  const nota = (
+    facturaId: string | null,
+    monto: string,
+    tipo: 'nota_de_credito' | 'nota_de_abono' = 'nota_de_credito',
+  ) =>
     registrar([pago({ clase: 'rebaja_por_cobrar_sin_cartera', monto })], {
-      tipo: 'nota_de_credito',
+      tipo,
       documentoAfectadoId: facturaId,
       lineas: [{ ...solicitudDeVenta().lineas[0]!, total: monto }],
     });
@@ -134,6 +138,39 @@ describe('nota que rebaja «Clientes sin auxiliar»', () => {
     const contado = await registrar([pago()]);
 
     await expect(nota(contado.documento.id, '50.00')).rejects.toMatchObject({ codigo: 'rebaja_sin_saldo_sin_cartera' });
+  });
+
+  describe('la nota de abono', () => {
+    it('no rebaja más de lo que su factura debe', async () => {
+      const { documento } = await registrar([pago({ clase: 'por_cobrar_sin_cartera' })]);
+      e.liquidaciones.componentes.set(documento.id, {
+        porCobrar: 11200,
+        bajasVigentes: 0,
+        rebajasDeNotas: 20000,
+        retencionesVigentes: 0,
+        retencionesAlRegistrar: 0,
+      });
+
+      await expect(nota(documento.id, '200.00', 'nota_de_abono')).rejects.toMatchObject({
+        codigo: 'rebaja_sin_saldo_sin_cartera',
+      });
+    });
+
+    it('no rebaja una factura que se cobró de contado', async () => {
+      const contado = await registrar([pago()]);
+
+      await expect(nota(contado.documento.id, '50.00', 'nota_de_abono')).rejects.toMatchObject({
+        codigo: 'rebaja_sin_saldo_sin_cartera',
+      });
+    });
+
+    it('rebaja cuando el saldo alcanza', async () => {
+      const { documento } = await registrar([pago({ clase: 'por_cobrar_sin_cartera' })]);
+
+      await nota(documento.id, '50.00', 'nota_de_abono');
+
+      expect(e.liquidaciones.filas.at(-1)).toMatchObject({ clase: 'rebaja_por_cobrar_sin_cartera', monto: 5000 });
+    });
   });
 
   it('rebaja y queda registrada', async () => {

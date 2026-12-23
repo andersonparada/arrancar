@@ -125,6 +125,36 @@ describe('registrar con su liquidación', () => {
   });
 });
 
+describe('nota de abono que rebaja «Clientes sin auxiliar»', () => {
+  const abonar = (documentoAfectadoId: string, monto: string) =>
+    registrar([{ clase: 'rebaja_por_cobrar_sin_cartera', monto }], {
+      tipo: 'nota_de_abono',
+      serie: 'NAB',
+      documentoAfectadoId,
+      lineas: [{ conceptoDeIngresoId: escenario.conceptoId, total: monto }],
+    });
+
+  it('no pasa de lo que la factura debe, y sí entra lo que alcanza', async () => {
+    const factura = (await registrar([{ clase: 'por_cobrar_sin_cartera', monto: '1120.00' }])).cuerpo.documento;
+
+    const excede = await abonar(factura.id, '2000.00');
+    const alcanza = await abonar(factura.id, '1000.00');
+    const yaNoAlcanza = await abonar(factura.id, '200.00');
+
+    expect(excede.cuerpo.error.codigo).toBe('rebaja_sin_saldo_sin_cartera');
+    expect(alcanza.estado).toBe(201);
+    expect(yaNoAlcanza.cuerpo.error.codigo).toBe('rebaja_sin_saldo_sin_cartera');
+  });
+
+  it('no rebaja una factura cobrada de contado', async () => {
+    const contado = (await registrar([caja()])).cuerpo.documento;
+
+    const respuesta = await abonar(contado.id, '100.00');
+
+    expect(respuesta.cuerpo.error.codigo).toBe('rebaja_sin_saldo_sin_cartera');
+  });
+});
+
 describe('anular un documento liquidado', () => {
   const anular = (id: string, cuerpo: Record<string, unknown> = {}) =>
     propietario().post(`${RUTA}/${id}/anular`, { causa: 'error_de_captura', motivo: 'Prueba', ...cuerpo });

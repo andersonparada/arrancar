@@ -112,7 +112,7 @@ export class RegistrarDocumentoDeVenta {
     const liquidaciones = await this.armarLiquidaciones(operador, { documento, solicitud, retenciones, opciones });
     const avisoDeReregistro = await this.avisoDeNuevoRegistro(claveRepetida);
     await this.guardar(documento, { retenciones, liquidaciones, confirmacion: contexto.confirmacion });
-    const avisosDeLasNotas = await this.reajustarLasRetencionesDeLaFactura(documento, liquidaciones);
+    const avisosDeLasNotas = await this.ajustarLaFacturaDeLaNota(documento, liquidaciones);
     const avisosDelDestino = await this.enviarAlDestino(operador, documento, contexto);
     const guardado = await this.dependencias.repositorio.buscar(documento.id, false);
     const avisos = [
@@ -179,19 +179,26 @@ export class RegistrarDocumentoDeVenta {
     if (documento.autorizacionFel) await this.dependencias.bandeja.enlazar(documento.autorizacionFel, documento.id);
   }
 
-  /** Una nota de crédito rebaja en proporción las retenciones de su factura que aún no tienen constancia ni descuento. */
-  private async reajustarLasRetencionesDeLaFactura(
+  /**
+   * Lo que una nota, ya guardada, cambia en su factura: la de crédito rebaja en proporción las retenciones que aún no
+   * tienen constancia ni descuento; y toda rebaja de «Clientes sin auxiliar» (de crédito o de abono) debe caber en lo
+   * que la factura debe después de ese ajuste.
+   */
+  private async ajustarLaFacturaDeLaNota(
     documento: DocumentoDeVenta,
     liquidaciones: readonly LiquidacionDeDocumento[],
   ): Promise<string[]> {
+    const avisos = await this.reajustarLasRetencionesDeLaFactura(documento);
+    await this.liquidaciones.exigirQueLaRebajaAlcance(documento, liquidaciones);
+    return avisos;
+  }
+
+  private async reajustarLasRetencionesDeLaFactura(documento: DocumentoDeVenta): Promise<string[]> {
     if (documento.tipo !== 'nota_de_credito' || !documento.documentoAfectadoId) return [];
-    const avisos = await this.dependencias.retencionesDeLasBajas.reajustarPorNotas(
+    return this.dependencias.retencionesDeLasBajas.reajustarPorNotas(
       documento.documentoAfectadoId,
       motivoDeLaNotaDeCredito(documento),
     );
-    // La rebaja se mide contra la retención ya ajustada por esta nota.
-    await this.liquidaciones.exigirQueLaRebajaAlcance(documento, liquidaciones);
-    return avisos;
   }
 
   /** El contexto, las líneas y el documento armado con todas las reglas fiscales. */
