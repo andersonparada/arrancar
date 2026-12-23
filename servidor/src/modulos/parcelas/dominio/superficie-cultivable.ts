@@ -83,7 +83,9 @@ class ArbolDeLaFinca {
     for (const nodo of nodos) {
       // Si la madre no está (inactiva o fuera de la vista), el nodo cuenta como raíz: su tierra no se pierde.
       const madre = nodo.madreId !== null && presentes.has(nodo.madreId) ? nodo.madreId : null;
-      this.hijas.set(madre, [...(this.hijas.get(madre) ?? []), nodo]);
+      const hermanas = this.hijas.get(madre);
+      if (hermanas) hermanas.push(nodo);
+      else this.hijas.set(madre, [nodo]);
     }
   }
 

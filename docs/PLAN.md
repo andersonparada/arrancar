@@ -7942,3 +7942,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   del inicio contable; antes se comparaba la fecha completa. No cambia partidas ya hechas; lo que está en el Libro de compras con fecha
   anterior sigue en CT-ORI-k. Pruebas 49 a 54 en verde; INV-5d queda hecho y se une con INV-5dc. Detalle en
   `docs/modulos/diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año».
+- **2026-12-23 — Cultivos CC-1 unido.** La superficie cultivable la calcula Parcelas (`parcelas.superficie_cultivable_de_la_finca`): cada división cuenta por sí misma y del terreno solo lo que queda sin dividir.

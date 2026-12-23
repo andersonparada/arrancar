@@ -135,6 +135,8 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     `0037`; antes del primer cliente la sigue CT-ORI-k) también van en la s46. Menor de PL-10d: en `CLAUDE.md`, «Recursos de auditoría sensibles», falta la regla `exigeVerTodo` / `vistosPorEntero` (pedir permiso al dueño).
     **CP-FI:** decidido por el representante; falta agregar una frase al mensaje y dos pruebas del cheque posfechado (hallazgos de su primera revisión), y una pregunta al dueño que no la detiene: fechar hacia atrás la anulación
     de una cuenta de apertura (`CP5-a`; el contador y el representante recomiendan que sí).
+    **CC-1** (la superficie cultivable de la finca ya no cuenta dos veces el terreno y sus divisiones; sin migración) también va en la s46. Menor, a CC-1b: tolerancia del 1 % en el aviso, código del terreno en el texto,
+    división sin medir, no avisar con la base «solo lo sembrado», y que la ayuda del uso diga que caminos y drenes van como «infraestructura».
     La próxima migración de Planilla es `0100` y la de Inventarios, `0038`; LV-9, desde Libro de ventas `0010`.
   - **Menor de CXC-7 (a CXC-6d o CXC-5):** el saldo a favor inicial sale como «Pago de más» y la cuenta de apertura como «Cobro» en el estado de cuenta; «Sin factura» debe decir «Por
     liquidar» en empresas no inscritas; el Excel de «Cobros realizados» y «Castigos» muestra claves internas; un cheque rechazado se describe como «anulado»; el filtro de cliente vuelve

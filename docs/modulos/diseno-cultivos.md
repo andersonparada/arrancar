@@ -766,8 +766,8 @@ confirma. Privilegios como `asignaciones`.
 
 `repartos`: `localidad_id`; `mes date` (día 1); `base` `in ('superficie_util_por_dias','solo_sembrado','manual')`; `de_cierre
 boolean not null default false` (el de diciembre que vacía la bolsa); `monto numeric(14,2) > 0` (lo que había en la bolsa
-de ese mes, o menos); `superficie_util_m2 numeric(14,2)` (la suma de la superficie útil de las parcelas de la localidad con
-uso `cultivo_anual` o `cultivo_permanente` en el mes, por `parcelas.obtener_parcela_en_fecha`); `monto_no_absorbido
+de ese mes, o menos); `superficie_util_m2 numeric(14,2)` (la superficie cultivable de la finca en el mes, que calcula
+Parcelas con la orden `parcelas.superficie_cultivable_de_la_finca` sin contar dos veces un terreno y sus divisiones: CC-1, `diseno-centros-de-costo.md` §4.1); `monto_no_absorbido
 numeric(14,2) not null default 0 >= 0`; anulación completa. Check: Σ líneas + `monto_no_absorbido` = `monto` (dominio).
 Único parcial `(empresa_id, localidad_id, mes) where estado = 'vigente' and not de_cierre`.
 

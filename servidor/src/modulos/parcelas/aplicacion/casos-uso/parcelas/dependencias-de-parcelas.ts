@@ -74,7 +74,8 @@ export async function fichaDeParcela(
     hijasActivas: await consultas.contarHijasActivas(parcelaId),
   };
   const porciones = await ligas.porcionesPorInmueble(parcelaId);
-  const deDivisiones = await avisosDeSusDivisiones(dependencias, operador, parcela);
+  // Sin divisiones no hay nada que comparar: importar parcelas no relee la finca entera en cada fila.
+  const deDivisiones = ficha.hijasActivas > 0 ? await avisosDeSusDivisiones(dependencias, operador, parcela) : [];
   return { ...ficha, avisos: [...parcela.avisos, ...avisosDeLaFicha(ficha, porciones), ...deDivisiones] };
 }
 

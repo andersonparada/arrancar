@@ -127,7 +127,7 @@ El segundo sale solo si el terreno ya tiene divisiones activas, su uso es de cul
 de la superficie útil, Q0.
 
 **Qué cambia:** `SuperficieUtilDeLaFincaEnMediador` pasa a enviar la orden y deja de leer `parcelas`. El puerto
-(`cultivos/aplicacion/puertos/repartos.ts:49-53`) y el cálculo del reparto no cambian. Los repartos ya guardados no se
+(`cultivos/aplicacion/puertos/repartos.ts:49-53`) solo cambia para traer los avisos, y el cálculo del reparto no cambia. Los repartos ya guardados no se
 recalculan. **Efecto:** Q100,000 de bolsa en la finca del primer caso, sembrada completa: hoy Q50,000 van a gasto; después, Q0.
 
 ### 4.2 Área sembrada: el terreno y sus divisiones comparten la superficie
