@@ -69,7 +69,8 @@ export class RegistrarChequeRechazado extends CasoDeUsoConFuncion<PeticionDeRech
     };
     await this.revertir(operador, recibos, rechazo);
     const detalle = await detalleDelCobro(this.dependencias.lecturas, pedido.cobroId, []);
-    return { ...detalle, avisos: avisosDelRechazo(recibos, detalle) };
+    const conBancos = await this.dependencias.entorno.bancosActivo(operador);
+    return { ...detalle, avisos: avisosDelRechazo({ recibos, detalle, conBancos }) };
   }
 
   /** El recibo pedido primero; los demás son del mismo pago. */

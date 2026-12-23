@@ -19,14 +19,21 @@ function avisosDeRetenciones(retenciones: readonly RetencionDeFichaDto[]): strin
   return avisos;
 }
 
+export interface RechazoPorAvisar {
+  recibos: readonly Cobro[];
+  detalle: CobroConDetalleDto;
+  /** Sin Bancos en la cuenta no se habla de un débito que no podía haber. */
+  conBancos: boolean;
+}
+
 /** Lo que conviene saber después de rechazar un cheque; nada de esto bloquea. */
-export function avisosDelRechazo(recibos: readonly Cobro[], detalle: CobroConDetalleDto): string[] {
+export function avisosDelRechazo({ recibos, detalle, conBancos }: RechazoPorAvisar): string[] {
   const avisos: string[] = [];
   if (recibos.length > 1) {
     const numeros = recibos.map(({ numeroImpreso }) => numeroImpreso).join(', ');
     avisos.push(`El cheque cubría ${recibos.length} recibos y se rechazaron todos: ${numeros}.`);
   }
   avisos.push(...avisosDeRetenciones(detalle.retenciones));
-  if (detalle.rechazo?.movimientoId === null) avisos.push('No se registró ningún débito en Bancos.');
+  if (conBancos && detalle.rechazo?.movimientoId === null) avisos.push('No se registró ningún débito en el banco.');
   return avisos;
 }
