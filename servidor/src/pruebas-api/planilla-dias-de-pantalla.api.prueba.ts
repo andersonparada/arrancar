@@ -66,6 +66,40 @@ describe('preparar y medir', () => {
   });
 });
 
+describe('lo que ayuda a armar el día', () => {
+  it('lista las cuadrillas propias abiertas y busca a quien no salió en la propuesta, sin sueldos', async () => {
+    const { cuenta, escenario, gente } = de;
+    const cuadrillaId = await dias.nuevaCuadrilla(cuenta, escenario);
+    const cuadrillas = await cuenta.propietario.get(`${dias.RUTA_DE_DIAS}/cuadrillas`);
+    expect(cuadrillas.estado, JSON.stringify(cuadrillas.cuerpo)).toBe(200);
+    expect(cuadrillas.cuerpo).toContainEqual(
+      expect.objectContaining({ id: cuadrillaId, localidadId: escenario.localidadId }),
+    );
+    const consulta = `cuadrillaId=${cuadrillaId}&localidadId=${escenario.localidadId}&fecha=2026-03-25`;
+    const pantalla = await cuenta.propietario.get(`${dias.RUTA_DE_DIAS}/pantalla?${consulta}`);
+    const [conocida] = pantalla.cuerpo.personas as Array<{ codigo: string; horasDeJornada: number }>;
+    expect(conocida!.horasDeJornada).toBe(8);
+    const buscar = `${dias.RUTA_DE_DIAS}/personas?${consulta}&buscar=`;
+    const halladas = await cuenta.propietario.get(`${buscar}${conocida!.codigo}`);
+    expect(halladas.cuerpo.map((p: { codigo: string }) => p.codigo)).toContain(conocida!.codigo);
+    expect(JSON.stringify(halladas.cuerpo)).not.toMatch(/"precio|"monto|"salario/);
+    expect((await cuenta.propietario.get(`${buscar}a`)).cuerpo).toEqual([]);
+    // Quien se agregó buscando vuelve en la lista con su borrador.
+    const otra = await dias.nuevaCuadrilla(cuenta, escenario);
+    const nueva = `cuadrillaId=${otra}&localidadId=${escenario.localidadId}&fecha=2026-03-26`;
+    const contenido = { personas: [dias.presente(gente[0]!)], tarjetas: [] };
+    const guardado = await cuenta.propietario.put(`${dias.RUTA_DE_DIAS}/borrador`, {
+      cuadrillaId: otra,
+      localidadId: escenario.localidadId,
+      fecha: '2026-03-26',
+      contenido,
+    });
+    expect(guardado.estado, JSON.stringify(guardado.cuerpo)).toBe(200);
+    const recuperada = await cuenta.propietario.get(`${dias.RUTA_DE_DIAS}/pantalla?${nueva}`);
+    expect(recuperada.cuerpo.personas.map((p: { trabajadorId: string }) => p.trabajadorId)).toContain(gente[0]);
+  });
+});
+
 describe('el cálculo de lo anotado en el día', () => {
   it('mide el mínimo con la actividad de la labor, no con la de la condición de la persona (§4.4)', async () => {
     const { cuenta, escenario } = de;

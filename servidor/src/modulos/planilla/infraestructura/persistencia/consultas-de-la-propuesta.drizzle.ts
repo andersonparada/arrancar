@@ -3,6 +3,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type * as puertos from '../../aplicacion/puertos/puertos-de-dias.js';
 import { diasDeCuadrilla } from './dias-de-cuadrilla.tablas.js';
 import { formasDeLabor, labores } from './labores.tablas.js';
+import { contratadosQueCoinciden, cuadrillasParaElDia } from './apoyo-del-dia.drizzle.js';
 import { personasPropuestas } from './personas-propuestas.sql.js';
 import { tarjetasDelUltimoDia } from './tarjetas-del-ultimo-dia.drizzle.js';
 
@@ -32,6 +33,14 @@ export class ConsultasDeLaPropuestaDrizzle implements puertos.ConsultasDeLaPropu
       .innerJoin(labores, eq(labores.id, f.laborId))
       .where(and(eq(f.activo, true), eq(labores.activo, true)))
       .orderBy(asc(labores.nombre), asc(f.creadoEn));
+  }
+
+  cuadrillas() {
+    return cuadrillasParaElDia();
+  }
+
+  contratadosQueCoinciden(buscar: string, fecha: string) {
+    return contratadosQueCoinciden(buscar, fecha);
   }
 
   async diasEntre({ cuadrillaId, localidadId, fecha }: puertos.CuadrillaDeLaPropuesta, desde: string) {

@@ -2,6 +2,7 @@ import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AltaRapidaDeTrabajadores } from '../aplicacion/casos-uso/alta-rapida/alta-rapida-de-trabajadores.js';
 import { SembrarConceptosDeLey } from '../aplicacion/casos-uso/conceptos/sembrar-conceptos-de-ley.js';
+import * as apoyo from '../aplicacion/casos-uso/dias-de-cuadrilla/apoyo-de-la-pantalla.js';
 import * as altas from '../aplicacion/casos-uso/dias-de-cuadrilla/altas-de-apoyo.js';
 import * as borradores from '../aplicacion/casos-uso/dias-de-cuadrilla/borradores.js';
 import { GuardarDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/guardar-dia.js';
@@ -90,6 +91,8 @@ function casosDeLosDias(dependencias: altas.DependenciasDeApoyo) {
   return {
     preparar: new PrepararDiaDeCuadrilla(dependencias),
     guardar: new GuardarDiaDeCuadrilla(dependencias),
+    cuadrillas: new apoyo.ListarCuadrillasDelDia(dependencias),
+    personas: new apoyo.BuscarPersonasDelDia(dependencias),
     guardarBorrador: new borradores.GuardarBorradorDelDia(dependencias),
     descartarBorrador: new borradores.DescartarBorradorDelDia(dependencias),
     datosParaLasAltas: new altas.DatosParaLasAltasDelDia(dependencias),

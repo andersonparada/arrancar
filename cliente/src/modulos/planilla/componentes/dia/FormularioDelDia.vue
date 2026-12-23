@@ -1,0 +1,63 @@
+<script setup lang="ts">
+import * as edicion from '../../composables/dia/edicion-del-dia';
+import type { usarPantallaDelDia } from '../../composables/dia/usar-pantalla-del-dia';
+import AgregarAlDia from './AgregarAlDia.vue';
+import AsistenciaDelDia from './AsistenciaDelDia.vue';
+import BarraDeGuardar from './BarraDeGuardar.vue';
+import LaboresDelDia from './LaboresDelDia.vue';
+import PersonasNuevasDelDia from './PersonasNuevasDelDia.vue';
+
+/** En celular, primero la gente y luego las labores; en escritorio, lado a lado para pasar el cuaderno. */
+const props = defineProps<{ pantalla: ReturnType<typeof usarPantallaDelDia> }>();
+const { dia, formas, altas, envio, borrador, barra, pantalla: datos, puedeVerLabores } = props.pantalla;
+</script>
+
+<template>
+  <form class="space-y-4" novalidate @submit.prevent="envio.guardar">
+    <p v-if="datos!.omitidas.length" class="text-sm text-tierra-600 dark:text-tierra-300">
+      Ya no están contratados ese día: {{ datos!.omitidas.join(', ') }}.
+    </p>
+    <div class="grid items-start gap-6 lg:grid-cols-2">
+      <div class="space-y-3">
+        <AsistenciaDelDia v-model="dia" :formas="formas" />
+        <template v-if="!dia.nadieTrabajo">
+          <PersonasNuevasDelDia
+            v-model="dia"
+            :datos="altas.datos.value"
+            :fecha="datos!.fecha"
+            :errores="envio.erroresDeAltas.value"
+            :departamentos="altas.geografia.departamentos.value"
+            :municipios-de="altas.geografia.municipiosDe"
+          />
+          <AgregarAlDia
+            v-model="altas.buscar.value"
+            :halladas="altas.halladas.value"
+            :fuera="altas.fuera.value"
+            :datos="altas.datos.value"
+            :cuadrilla-id="datos!.cuadrilla.id"
+            :puede-dar-de-alta="altas.puedeDarDeAlta"
+            @agregar="altas.agregar"
+            @alta="altas.darDeAlta"
+            @recargar="altas.recargar"
+          />
+        </template>
+      </div>
+      <LaboresDelDia
+        v-if="!dia.nadieTrabajo && edicion.presentes(dia).length"
+        v-model="dia"
+        :formas="formas"
+        :lista="datos!.formas"
+        :puede-configurar="puedeVerLabores"
+        @cerrada="borrador.guardarAhora"
+      />
+    </div>
+    <BarraDeGuardar
+      :texto="barra"
+      :fecha="datos!.fecha"
+      :impide="envio.impide.value"
+      :enviando="envio.enviando.value"
+      :sin-borrador="borrador.sinGuardar.value"
+      @guardar="envio.guardar"
+    />
+  </form>
+</template>

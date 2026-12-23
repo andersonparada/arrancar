@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { hoyEnIso } from '../../composables/labores/formatos';
+import type { CuadrillaParaElDia } from '../../servicios/dias-de-cuadrilla.tipos';
+
+/** De qué cuadrilla y qué día: casi siempre ya vienen puestos. La finca sale de la cuadrilla. */
+const props = defineProps<{ cuadrillas: CuadrillaParaElDia[] }>();
+const cuadrillaId = defineModel<string | null>('cuadrillaId', { required: true });
+const fecha = defineModel<string>('fecha', { required: true });
+const opciones = computed(() =>
+  props.cuadrillas.map((c) => ({ valor: c.id, texto: `${c.nombre} · ${c.localidadNombre}` })),
+);
+const escrita = computed({
+  get: () => fecha.value,
+  set: (v: string | number | null) => (fecha.value = String(v ?? '')),
+});
+</script>
+
+<template>
+  <div class="grid gap-3 sm:grid-cols-[2fr_1fr]">
+    <CampoSelector v-model="cuadrillaId" etiqueta="Cuadrilla" :opciones="opciones" texto-vacio="Elija la cuadrilla" />
+    <CampoTexto v-model="escrita" etiqueta="Fecha" tipo="date" :maximo="hoyEnIso()" />
+  </div>
+</template>

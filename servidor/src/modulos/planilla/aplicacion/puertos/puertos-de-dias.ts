@@ -2,7 +2,7 @@ import type { Jornada, TipoDePago } from '../../dominio/datos-de-puesto.js';
 import type { FiestaParaAsuetos } from '../../dominio/asuetos-por-fiesta-local.js';
 import type * as dia from '../../dominio/dias-de-cuadrilla/datos-del-dia.js';
 import type { FormaDelDia } from '../../dominio/dias-de-cuadrilla/persona-del-dia.js';
-import type { FormaDeLaPantalla, TarjetaDeLaPantalla } from '../dto/dia-de-cuadrilla.dto.js';
+import type { CuadrillaParaElDia, FormaDeLaPantalla, TarjetaDeLaPantalla } from '../dto/dia-de-cuadrilla.dto.js';
 
 export interface UbicacionDelDia {
   empresaId: string;
@@ -176,4 +176,8 @@ export interface ConsultasDeLaPropuesta {
   /** Las formas activas de labores activas, sin precios. */
   formas(): Promise<FormaPropuesta[]>;
   diasEntre(de: CuadrillaDeLaPropuesta, desde: string): Promise<{ fecha: string; diaId: string }[]>;
+  /** Las cuadrillas propias y abiertas que el usuario ve, por nombre. */
+  cuadrillas(): Promise<CuadrillaParaElDia[]>;
+  /** Contratados ese día cuyo nombre o código coincide, de los que el usuario ve; unos pocos, por nombre. */
+  contratadosQueCoinciden(buscar: string, fecha: string): Promise<string[]>;
 }
