@@ -1934,7 +1934,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos**. **CXC-6 hecho** (servidor, 2026-12-22; ver «CXC-6: decisiones» al final); **CXC-6c hecho** (pantallas, 2026-12-22; ver «CXC-6c: pantallas») | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
 | CXC-6d | «Otro cargo» es una deuda sin factura (recibo de control, sin retención) y, en el saldo a favor inicial, si es anticipo de un servicio y su fecha pactada («CXC-6», respuesta del representante, puntos 5, 8 y 12). **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, VCJ-8 | — | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b). **CXC-7 hecho** (servidor, 2026-12-22; ver «CXC-7: decisiones y pendientes» al final). **CXC-7c hecho** (pantallas, 2026-12-22; ver «CXC-7c: pantallas»). **Revisión corregida** (2026-12-22; ver «revisión de CXC-7 y CXC-7c»). **Cuenta de apertura y prescripción corregidas** (2026-12-23). `arquitecto-de-datos` confirmó los índices (`0019`) y el filtro por cliente (2026-12-23). **Pendiente:** probar las pantallas en el navegador | backend / frontend | CXC-4 | VCJ-7 | — |
-| **CXC-8** / CXC-8c | Castigos y recuperaciones; usan la función de fecha mínima de CXC-6 (se comprueba al unir) | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
+| **CXC-8** / CXC-8c | Castigos y recuperaciones; usan la función de fecha mínima de CXC-6 (se comprueba al unir). **CXC-8 hecho** (servidor, 2026-12-23; ver «CXC-8: decisiones» al final); **CXC-8c pendiente** (pantallas) | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce; **pendiente de CXC-6 (punto 8):** llave compuesta hacia `libro_de_ventas.retenciones_recibidas` en `retenciones_aplicadas` y `retenciones_de_venta`, y dictamen del contador sobre cómo se factura una deuda inicial sin factura; **pendiente de CXC-7:** repetir los casos A, B y C de su revisión con el traslado real desde Libro de ventas, también cuando cierra un cruce | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
@@ -6298,3 +6298,47 @@ Fila para §24.5:
   (obligatorio, con la sugerida); «Saldo pendiente» explica que no se reste la retención; en Cobrar, las retenciones
   sobre un saldo inicial se informan o se descuentan diciendo de qué documento son, y sin Libro de ventas no se ofrecen.
 
+## CXC-8: decisiones (servidor, 2026-12-23)
+
+Castigos y recuperaciones sobre las tablas y permisos de VYC-E2: sin migración. La aplicación ahora puede actualizar
+`castigos.archivo_id` (`restricciones-de-ventas-y-cobros.ts`). Requieren la cartera encendida; leer sigue permitido con
+ella apagada. Funcionan sin Inventarios, Bancos, Contabilidad, caja ni Libro de ventas, con o sin NIT.
+
+### API (todo bajo `/api/cuentas-por-cobrar`)
+
+| Ruta | Permiso `cuentas-por-cobrar.castigos.` |
+|---|---|
+| `GET castigos?clienteId&cargoId&estado&pagina&limite`, `GET castigos/:id`, `GET castigos/:id/archivo` | `ver` |
+| `GET castigos/propuesta?cargoId` (saldo, fecha mínima y avisos, para la ventana) | `crear` |
+| `POST castigos` `{cargoId, monto, causa, motivo (500), respaldo (200), fecha?}` | `crear` |
+| `POST castigos/:id/archivo` (multipart, PDF o foto) | `crear` |
+| `POST castigos/:id/anular` `{motivo}` | `anular` |
+| `POST castigos/:id/recuperaciones` `{monto, motivo (300), fecha?}` | `recuperar` |
+| `POST recuperaciones/:id/anular` `{motivo}` | `anular` |
+
+Toda respuesta de un castigo trae `numero` (`3/2026`), `monto`, `recuperado`, `clase`, `regimenIsr`, `tieneArchivo`,
+`recuperaciones` y `avisos` (vacíos si está anulado).
+
+### Decisiones
+
+| Tema | Decisión |
+|---|---|
+| Fechas | Hoy si falta; no futura. Castigo: desde la emisión y desde la última recuperación vigente del cargo. Recuperación: desde el castigo. Sobre un saldo inicial, desde la fecha de inicio (CXC-6) |
+| Anular un castigo con recuperaciones vigentes | Se rechaza (`castigo_con_recuperaciones`): no se arrastran solas |
+| Anular una recuperación ya cobrada o rebajada | Se rechaza (`recuperacion_ya_cobrada`): el saldo quedaría negativo |
+| Respaldo | El texto es obligatorio (así está la tabla); lo que solo avisa es que falte el archivo |
+| Aviso de ISR | «Deducible» solo con régimen `utilidades`; sin régimen registrado se guarda `sin_datos` y avisa que no tiene efecto. Se cita «art. 21» sin numeral, porque el numeral sigue sin cotejar (§24.8-S, c) |
+| Cargo de control | Recuperarlo muestra el mismo aviso que castigarlo (§24.8-G solo dio el del castigo) |
+| Auditoría | Anular castigo o recuperación y adjuntar, en `cuentas-por-cobrar.castigos` (permanente desde `0004`) |
+| Eventos | `castigo_registrado`/`_anulado` y `recuperacion_registrada`/`_anulada`, con clase del cargo, causa o castigo y régimen |
+| Excel de «Castigos y recuperaciones» | La causa sale en palabras, no con su clave |
+
+### Pendiente
+
+1. **CXC-8c** (pantallas): lista y ventana de castigo desde el estado de cuenta, recuperación, anulación y archivo.
+2. **Contabilidad no escucha** estos cuatro eventos (tampoco los de ajustes ni devoluciones): falta su regla (estimación o
+   gasto contra Clientes; la recuperación, ingreso).
+3. **Cobro fechado antes de la recuperación.** El cobro, la nota o el ajuste sobre un saldo reabierto exigen fecha desde
+   la emisión, no desde la recuperación: un corte intermedio puede quedar negativo (pasa igual al anular un cobro y volver
+   a cobrar con fecha anterior). Si se quiere cerrar, la fecha mínima de cada uno debe mirar cuándo se reabrió el saldo.
+4. Cotejar el numeral de incobrables del art. 21 contra el texto oficial (§24.8-S, c).

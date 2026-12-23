@@ -147,7 +147,7 @@ Los hallazgos abiertos son de la revisión de Opus y se corrigen con `programado
 - Pendiente: Falta un endpoint de cargos propuestos para aplicar (reparto sugerido). Por ahora el cliente puede usar GET documentos?clienteId&clase=cargo&conSaldo=true.
 - Pendiente: La orden admite_documentos_nuevos sigue sin quien la responda (VYC-F). La prueba de API la responde con el interruptor real, igual que la de CXC-1.
 - Pendiente: Sigue pendiente la prueba de RLS entre dos empresas de una cuenta (S8) para documentos, aplicaciones y saldos.
-- Pendiente: La recuperación de un castigo anulado cuenta como saldo mientras la recuperación esté vigente. CXC-8 debe decidir si anular un castigo anula sus recuperaciones.
+- Pendiente: La recuperación de un castigo anulado cuenta como saldo mientras la recuperación esté vigente. CXC-8 debe decidir si anular un castigo anula sus recuperaciones. **Resuelto en CXC-8 (2026-12-23):** no las arrastra; con recuperaciones vigentes el castigo no se anula.
 - Pendiente: docs/PLAN.md: solo agregué mi entrada de bitácora. El merge de CXC-1 tuvo un conflicto de texto en la bitácora, resuelto conservando ambas entradas.
 
 ### CXC-3: `worktree-wf_62f86a4e-724-43` (corregir antes)

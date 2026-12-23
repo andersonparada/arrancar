@@ -7831,3 +7831,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   admiten de 1 a 5. Sigue pendiente el dictamen de `arquitecto-de-datos` antes de unir. Detalle en `diseno-ventas-y-caja.md`.
 - **2026-12-23 — VCJ-4j, hallazgos de la revisión:** el ajuste y la salida especial de una venta anulada se anulan desde Inventarios (segunda excepción a S-21) y nadie anula solo un ajuste que registró; nacen VCJ-4k e INV-PD. Detalle en `docs/modulos/diseno-ventas-y-caja.md`.
 - **2026-12-23 — VCJ-4j, segunda revisión:** los avisos de la muestra y de la donación ya no citan la ley (en la venta anulada y en la pantalla de salidas especiales), la instrucción de Ventas pide la factura con base no menor que el costo, y quedan las pruebas de las partidas y de «con una corrección vigente no se anula». Las demás citas de la pantalla pasan a INV-SF. Detalle en `docs/modulos/diseno-ventas-y-caja.md`.
+- **2026-12-23, CXC-8 (Ventas y cobros), servidor.** Castigos y recuperaciones de cartera, con el archivo del respaldo y los avisos según la
+  clase del cargo y el régimen de ISR. Sin migración. Un castigo con recuperaciones vigentes no se anula. Falta CXC-8c (pantallas) y que
+  Contabilidad escuche sus eventos. Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «CXC-8: decisiones».
