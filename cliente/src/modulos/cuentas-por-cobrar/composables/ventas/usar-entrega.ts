@@ -11,7 +11,9 @@ import {
   lotesPedidos,
   lotesPorOmision,
   problemaDeLaEntrega,
+  propuestaDeCobro,
   seCobraAlEntregar,
+  textoDeEntregar,
   type LineaConLote,
 } from './edicion-de-entrega';
 import { usarEnvioDeLaEntrega } from './usar-envio-de-la-entrega';
@@ -64,7 +66,7 @@ function usarEleccionDeEntrega(ventaId: string) {
   const motivoTexto = ref('');
   const carga = usarDatosDeLaEntrega(ventaId, (datos) => {
     elegidos.value = lotesPorOmision(datos.lineas);
-    if (datos.venta) filas.reiniciar(seCobraAlEntregar(datos.venta) ? faltaPorCubrir(datos.venta) : 0);
+    if (datos.venta) filas.reiniciar(propuestaDeCobro(datos.venta));
   });
   const filas = usarPagosDeLaVenta(() => carga.datos.value.medios);
   return { carga, filas, elegidos, motivo, motivoTexto };
@@ -84,7 +86,8 @@ function usarCuentaDeLaEntrega({ carga, filas, elegidos }: Eleccion) {
     const cuenta = { cobrado: cobrado.value, lineas, elegidos: elegidos.value };
     return problemaDeLaEntrega(venta.value, cuenta) ?? (cobrado.value > 0 ? filas.problema() : null);
   });
-  return { venta, seCobra, falta, cobrado, problema };
+  const textoDelBoton = computed(() => (venta.value ? textoDeEntregar(venta.value, cobrado.value) : ''));
+  return { venta, seCobra, falta, cobrado, problema, textoDelBoton };
 }
 
 /** Lo que se manda al entregar. */

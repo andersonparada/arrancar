@@ -7,7 +7,7 @@ import { exigirPagosDeEntrega } from '../../../dominio/condicion-de-venta.js';
 import { lineasConDescarga } from '../../../dominio/descarga-de-venta.js';
 import { CreditoNoDisponible, PedidoNoEntregable } from '../../../dominio/errores-de-credito.js';
 import { RequiereInventarios } from '../../../dominio/errores-de-descarga.js';
-import { TurnoNoAbierto } from '../../../dominio/errores-de-ventas.js';
+import { FuncionApagada, TurnoNoAbierto } from '../../../dominio/errores-de-ventas.js';
 import { revisarCadaPago, sumaDePagos, type PagoCalculado } from '../../../dominio/pagos-de-venta.js';
 import type { SolicitudDeEntrega } from '../../dto/venta.dto.js';
 import type { PedidoPorEntregar, RepositorioDePedidos } from '../../puertos/puertos-de-pedidos.js';
@@ -70,7 +70,7 @@ export class RevisorDeEntrega {
     const pagos = await this.pagosDe(entrada, pedido);
     const porCobrar = porCobrarDe(pedido, sumaDePagos(pagos));
     const funciones = await this.funciones(entrada, { pedido, porCobrar });
-    const turnoId = await this.turnoDe({ pedido, caja, pagos });
+    const turnoId = await this.turnoDe({ pedido, caja, pagos }, funciones);
     const fiscal = await fiscalDeLaEntrega(this.dependencias.paraVender, { ...entrada, pedido });
     const credito = await this.creditoDe(entrada, { pedido, porCobrar });
     const cobroDirecto = await this.cobroDirectoDe(entrada, { pedido, caja, pagos });
@@ -124,8 +124,13 @@ export class RevisorDeEntrega {
   }
 
   /** Lo cobrado al entregar entra al turno abierto de la caja del pedido; la venta directa no tiene turno. */
-  private async turnoDe({ caja, pagos }: Cobro): Promise<string | null> {
+  private async turnoDe({ caja, pagos }: Cobro, funciones: FuncionesDeLaEmpresa | null): Promise<string | null> {
     if (caja.esDirecta || pagos.length === 0) return null;
+    if (!funciones?.caja) {
+      throw new FuncionApagada(
+        'Este pedido se tomó con turno y la caja está apagada: para cobrarlo hay que encenderla y abrir un turno.',
+      );
+    }
     const turnoId = await this.dependencias.paraVender.turnoAbierto(caja.id.valor);
     if (!turnoId) throw new TurnoNoAbierto('La caja no tiene un turno abierto: ábralo para cobrar.');
     return turnoId;

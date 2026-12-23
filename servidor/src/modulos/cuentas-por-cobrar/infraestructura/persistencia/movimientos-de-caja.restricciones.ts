@@ -67,6 +67,11 @@ export const checksDeTipo = (t: T) => [
   ),
   check('movimientos_de_caja_banco_solo_en_deposito', sql`${t.movimientoDeBancoId} is null or ${t.tipo} = 'deposito'`),
   check('movimientos_de_caja_pago_solo_en_devolucion', sql`${t.pagoDeVentaId} is null or ${t.tipo} = 'devolucion'`),
+  // La devolución de una venta o de un recibo queda firme; la de un saldo a favor no lleva ninguno de los dos enlaces.
+  check(
+    'movimientos_de_caja_devolucion_de_anulacion_firme',
+    sql`${t.tipo} <> 'devolucion' or ${t.estado} = 'vigente' or num_nonnulls(${t.pagoDeVentaId}, ${t.movimientoRelacionadoId}) = 0`,
+  ),
   check(
     'movimientos_de_caja_inventario_solo_en_compra',
     sql`${t.documentoDeInventarioId} is null or ${t.tipo} = 'compra_de_inventario'`,

@@ -1,5 +1,6 @@
 /** Entregar un pedido, sin Vue: cuánto falta, qué lotes se escogen y qué corregir antes de enviar. */
-import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
+import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ArticuloDelMostrador, LoteDelMostrador, ProductoDelMostrador } from '../../servicios/mostrador.api';
 import type { Venta } from '../../servicios/ventas.api';
 import { lotesVigentes } from '../lotes-vencidos';
@@ -47,6 +48,17 @@ export const lotesPedidos = (lineas: readonly LineaConLote[], elegidos: Record<s
 /** Si al entregar se cobra algo: nunca al crédito, ni cuando ya está todo pagado. */
 export const seCobraAlEntregar = (venta: Pick<Venta, 'condicion' | 'pagos' | 'total'>): boolean =>
   venta.condicion !== 'credito' && faltaPorCubrir(venta) > 0;
+
+/** Lo que propone cobrar la entrega: lo que falta; en mixto nada, porque se escribe solo lo que el cliente paga hoy. */
+export const propuestaDeCobro = (venta: Pick<Venta, 'condicion' | 'pagos' | 'total'>): number =>
+  seCobraAlEntregar(venta) && venta.condicion !== 'mixto' ? faltaPorCubrir(venta) : 0;
+
+/** El botón de entregar dice cuánto se cobra al tocarlo. */
+export function textoDeEntregar(venta: Pick<Venta, 'condicion' | 'pagos' | 'total'>, cobrado: number): string {
+  if (!seCobraAlEntregar(venta)) return 'Entregar el pedido';
+  const monto = venta.condicion === 'contado' ? faltaPorCubrir(venta) : cobrado;
+  return monto > 0 ? `Entregar y cobrar ${formatearMonto(centavosATexto(monto))}` : 'Entregar sin cobrar';
+}
 
 function problemaDelCobrado(venta: Venta, cobrado: number): string | null {
   const falta = faltaPorCubrir(venta);

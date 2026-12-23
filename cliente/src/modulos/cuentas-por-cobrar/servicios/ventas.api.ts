@@ -105,8 +105,18 @@ export interface PagoDeVenta {
   vuelto: string | null;
   referencia: string | null;
   vigente: boolean;
+  /** El turno donde entró; nulo en la venta directa. */
+  turno?: NumeroDeTurno | null;
   /** Devuelto desde otro turno al anular la venta. */
-  devuelto?: { fecha: string; turnoId: string } | null;
+  devuelto?: { fecha: string; turnoId: string; turno: NumeroDeTurno; referencia: string | null } | null;
+  /** Solo en la venta directa anulada. */
+  referenciaDeDevolucion?: string | null;
+  recibioLaDevolucion?: string | null;
+}
+
+export interface NumeroDeTurno {
+  numero: number;
+  anioDeNumero: number;
 }
 
 export interface Venta {

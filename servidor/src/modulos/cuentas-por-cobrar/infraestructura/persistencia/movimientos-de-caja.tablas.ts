@@ -103,6 +103,10 @@ const indicesYUnicos = (t: T) => [
   uniqueIndex('movimientos_de_caja_devolucion_de_pago_unica')
     .on(t.pagoDeVentaId)
     .where(sql`${t.pagoDeVentaId} is not null and ${t.estado} = 'vigente'`),
+  // El dinero de un recibo de un turno cerrado no se devuelve dos veces.
+  uniqueIndex('movimientos_de_caja_devolucion_de_recibo_unica')
+    .on(t.movimientoRelacionadoId)
+    .where(sql`${t.tipo} = 'devolucion' and ${t.estado} = 'vigente'`),
   index('movimientos_de_caja_turno_tipo_idx').on(t.turnoId, t.tipo),
   index('movimientos_de_caja_creado_idx').on(t.empresaId, t.creadoEn),
   index('movimientos_de_caja_en_transito_idx')

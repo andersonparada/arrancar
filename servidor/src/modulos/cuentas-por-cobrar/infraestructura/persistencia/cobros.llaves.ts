@@ -124,6 +124,9 @@ const indicesDeDeposito = (t: T) => [
 
 export const indicesDeCobro = (t: T) => [
   ...indicesDeDeposito(t),
+  index('cobros_autorizacion_de_anulacion_idx')
+    .on(t.autorizacionDeAnulacionId)
+    .where(sql`${t.autorizacionDeAnulacionId} is not null`),
   index('cobros_venta_idx')
     .on(t.ventaId)
     .where(sql`${t.ventaId} is not null`),

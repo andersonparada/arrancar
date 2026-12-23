@@ -42,7 +42,11 @@ export class RevisorAlApagar {
   private async avisosDeCaja(): Promise<string[]> {
     const pedidos = await this.consultas.pedidosPorCobrarEnTurno();
     if (pedidos === 0) return [];
-    return [`Quedan ${pedidos} pedidos de cajas con turno por cobrar: ese dinero se recibirá sin turno.`];
+    const quedan =
+      pedidos === 1
+        ? 'Queda 1 pedido por cobrar de una caja con turno. Para cobrarlo'
+        : `Quedan ${pedidos} pedidos por cobrar de cajas con turno. Para cobrarlos`;
+    return [`${quedan} tendrá que encender la caja y abrir un turno.`];
   }
 
   private async revisarCaja(): Promise<void> {

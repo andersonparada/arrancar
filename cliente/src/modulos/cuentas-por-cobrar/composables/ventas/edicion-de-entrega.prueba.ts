@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { Venta } from '../../servicios/ventas.api';
 import {
   faltaPorCubrir,
@@ -6,7 +7,9 @@ import {
   lotesPedidos,
   lotesPorOmision,
   problemaDeLaEntrega,
+  propuestaDeCobro,
   seCobraAlEntregar,
+  textoDeEntregar,
   type CatalogoDeLaEntrega,
 } from './edicion-de-entrega';
 
@@ -59,5 +62,32 @@ describe('entrega de un pedido', () => {
     const mixto = pedido({ condicion: 'mixto' });
     expect(problemaDeLaEntrega(mixto, { cobrado: 0, lineas, elegidos })).toBeNull();
     expect(problemaDeLaEntrega(mixto, { cobrado: 7000, lineas, elegidos })).toContain('pasa');
+  });
+});
+
+describe('lo que propone cobrar la entrega y lo que dice su botón', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const pagos = [{ monto: '40.00', vigente: true }] as Venta['pagos'];
+
+  it('de contado propone todo lo que falta', () => {
+    const contado = pedido({ pagos });
+    expect(propuestaDeCobro(contado)).toBe(6000);
+    expect(textoDeEntregar(contado, 6000)).toContain('Entregar y cobrar');
+    expect(textoDeEntregar(contado, 6000)).toContain('60.00');
+  });
+
+  it('en mixto empieza vacío y dice «sin cobrar» hasta que se escribe un monto', () => {
+    const mixto = pedido({ pagos, condicion: 'mixto' });
+    expect(propuestaDeCobro(mixto)).toBe(0);
+    expect(textoDeEntregar(mixto, 0)).toBe('Entregar sin cobrar');
+    expect(textoDeEntregar(mixto, 2000)).toContain('20.00');
+  });
+
+  it('al crédito o ya pagado no hay nada que cobrar', () => {
+    const credito = pedido({ pagos, condicion: 'credito' });
+    expect(propuestaDeCobro(credito)).toBe(0);
+    expect(textoDeEntregar(credito, 0)).toBe('Entregar el pedido');
+    expect(textoDeEntregar(pedido({ pagos, total: '40.00' }), 0)).toBe('Entregar el pedido');
   });
 });

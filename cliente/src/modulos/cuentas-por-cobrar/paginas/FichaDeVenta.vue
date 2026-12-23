@@ -8,6 +8,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import AvisosDeLaVenta from '../componentes/AvisosDeLaVenta.vue';
 import AccionesDeLaVenta from '../componentes/ventas/AccionesDeLaVenta.vue';
 import ComprobanteDeVenta from '../componentes/ComprobanteDeVenta.vue';
+import DineroDeLaVentaAnulada from '../componentes/ventas/DineroDeLaVentaAnulada.vue';
 import VentanaDeAnulacion from '../componentes/VentanaDeAnulacion.vue';
 import { usarFichaDeVenta } from '../composables/usar-ficha-de-venta';
 import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
@@ -57,6 +58,7 @@ const volver = { texto: `Volver a ${textos.mostrador.titulo}`, ruta: { name: 'cu
         </BotonBase>
       </template>
     </ComprobanteDeVenta>
+    <DineroDeLaVentaAnulada v-if="venta.estado === 'anulada'" :venta="venta" class="print:hidden" />
     <VentanaDeAnulacion
       :abierta="anulacion.abierta.value"
       :venta="venta"

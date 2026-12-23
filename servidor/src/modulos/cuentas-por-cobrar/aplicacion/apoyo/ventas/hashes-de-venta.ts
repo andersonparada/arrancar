@@ -66,7 +66,10 @@ export interface OperacionDeVenta {
   cajaId: string;
   /** `claveDeIdempotencia` al registrar; `ventaId` al anular o entregar; `cobroId` al anular un recibo. */
   referencia: string;
-  /** El descuento en centavos (`descuento`) o el total de la venta en centavos (`anular_venta`, `cobro_directo_sobre_tope`); nulo en la retrofecha. */
+  /**
+   * En centavos: el descuento (`descuento`), el total de la venta (`anular_venta`), lo que se va a fiar
+   * (`exceder_limite`) o lo que se recibe, sin el vuelto (`cobro_directo_sobre_tope`); nulo en la retrofecha.
+   */
   montoEnCentavos: number | null;
 }
 

@@ -25,13 +25,13 @@ describe('cobrar al crédito', () => {
     expect(enviado).not.toHaveProperty('entrega');
   });
 
-  it('manda cliente y condición, y autoriza solo lo que se fía', async () => {
+  it('manda cliente y condición; autoriza lo que se fía y, en la directa, lo que se recibe', async () => {
     const cobro = new CobroEnCurso(entorno);
     const pagos = [{ medioId: 'm', monto: '30.00' }];
     await cobro.registrar({ ...base, pagos, clienteId: 'c', condicion: 'mixto' });
     expect(registrar.mock.calls[0]![0]).toMatchObject({ clienteId: 'c', condicion: 'mixto' });
     expect(cobro.montoDe('exceder_limite')).toBe(7000);
-    expect(cobro.montoDe('cobro_directo_sobre_tope')).toBe(10000);
+    expect(cobro.montoDe('cobro_directo_sobre_tope')).toBe(3000);
   });
 
   it('pide autorización del límite solo si el servidor dice que se puede autorizar', () => {

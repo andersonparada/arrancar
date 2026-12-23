@@ -1,5 +1,5 @@
 {
-  "id": "9d98ad5f-72ad-4d64-b1e7-aefebc204729",
+  "id": "b69b282c-92d2-4113-91f7-b3aed8fed4d1",
   "prevId": "01051a0b-2518-44b4-94ad-87472c8af9b3",
   "version": "7",
   "dialect": "postgresql",
@@ -3755,6 +3755,22 @@
           ],
           "isUnique": false,
           "where": "\"cuentas_por_cobrar\".\"cobros\".\"forma\" = 'directo' and \"cuentas_por_cobrar\".\"cobros\".\"medio\" = 'efectivo' and \"cuentas_por_cobrar\".\"cobros\".\"estado\" = 'vigente' and \"cuentas_por_cobrar\".\"cobros\".\"deposito_de_efectivo_id\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cobros_autorizacion_de_anulacion_idx": {
+          "name": "cobros_autorizacion_de_anulacion_idx",
+          "columns": [
+            {
+              "expression": "autorizacion_de_anulacion_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"cuentas_por_cobrar\".\"cobros\".\"autorizacion_de_anulacion_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -8974,6 +8990,22 @@
           "method": "btree",
           "with": {}
         },
+        "movimientos_de_caja_devolucion_de_recibo_unica": {
+          "name": "movimientos_de_caja_devolucion_de_recibo_unica",
+          "columns": [
+            {
+              "expression": "movimiento_relacionado_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"cuentas_por_cobrar\".\"movimientos_de_caja\".\"tipo\" = 'devolucion' and \"cuentas_por_cobrar\".\"movimientos_de_caja\".\"estado\" = 'vigente'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "movimientos_de_caja_turno_tipo_idx": {
           "name": "movimientos_de_caja_turno_tipo_idx",
           "columns": [
@@ -9403,6 +9435,10 @@
         "movimientos_de_caja_pago_solo_en_devolucion": {
           "name": "movimientos_de_caja_pago_solo_en_devolucion",
           "value": "\"cuentas_por_cobrar\".\"movimientos_de_caja\".\"pago_de_venta_id\" is null or \"cuentas_por_cobrar\".\"movimientos_de_caja\".\"tipo\" = 'devolucion'"
+        },
+        "movimientos_de_caja_devolucion_de_anulacion_firme": {
+          "name": "movimientos_de_caja_devolucion_de_anulacion_firme",
+          "value": "\"cuentas_por_cobrar\".\"movimientos_de_caja\".\"tipo\" <> 'devolucion' or \"cuentas_por_cobrar\".\"movimientos_de_caja\".\"estado\" = 'vigente' or num_nonnulls(\"cuentas_por_cobrar\".\"movimientos_de_caja\".\"pago_de_venta_id\", \"cuentas_por_cobrar\".\"movimientos_de_caja\".\"movimiento_relacionado_id\") = 0"
         },
         "movimientos_de_caja_inventario_solo_en_compra": {
           "name": "movimientos_de_caja_inventario_solo_en_compra",
@@ -10107,6 +10143,10 @@
         "pagos_de_venta_recibio_la_devolucion_largo": {
           "name": "pagos_de_venta_recibio_la_devolucion_largo",
           "value": "\"cuentas_por_cobrar\".\"pagos_de_venta\".\"recibio_la_devolucion\" is null or char_length(btrim(\"cuentas_por_cobrar\".\"pagos_de_venta\".\"recibio_la_devolucion\")) between 1 and 100"
+        },
+        "pagos_de_venta_devolucion_solo_de_la_directa": {
+          "name": "pagos_de_venta_devolucion_solo_de_la_directa",
+          "value": "num_nonnulls(\"cuentas_por_cobrar\".\"pagos_de_venta\".\"referencia_de_devolucion\", \"cuentas_por_cobrar\".\"pagos_de_venta\".\"recibio_la_devolucion\") = 0 or (\"cuentas_por_cobrar\".\"pagos_de_venta\".\"clase_de_caja\" = 'directa' and not \"cuentas_por_cobrar\".\"pagos_de_venta\".\"vigente\")"
         }
       },
       "isRLSEnabled": false
@@ -13083,7 +13123,7 @@
         },
         "ventas_fecha_de_entrega_de_lo_entregado": {
           "name": "ventas_fecha_de_entrega_de_lo_entregado",
-          "value": "\"cuentas_por_cobrar\".\"ventas\".\"fecha_de_entrega\" is null or \"cuentas_por_cobrar\".\"ventas\".\"entrega\" = 'entregada'"
+          "value": "(\"cuentas_por_cobrar\".\"ventas\".\"entrega\" = 'entregada') = (\"cuentas_por_cobrar\".\"ventas\".\"fecha_de_entrega\" is not null)"
         },
         "ventas_fecha_de_entrega_no_antes": {
           "name": "ventas_fecha_de_entrega_no_antes",

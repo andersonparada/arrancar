@@ -6,7 +6,7 @@ import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { apiAutorizaciones } from '../../servicios/autorizaciones.api';
 import { apiVentas, type EntregaPedida, type Venta } from '../../servicios/ventas.api';
 import { hashDeLaOperacion } from '../hash-de-autorizacion';
-import { autorizacionQuePide, esMotivoDeControlPedido } from '../reglas-del-mostrador';
+import { autorizacionQuePide, autorizacionQueYaNoSirve, esMotivoDeControlPedido } from '../reglas-del-mostrador';
 import type { Credenciales } from '../usar-cobro';
 
 export interface EnvioDeEntrega {
@@ -34,9 +34,18 @@ interface Estado {
 type AutorizacionDeEntrega = 'exceder_limite' | 'cobro_directo_sobre_tope';
 type Autorizaciones = Partial<Record<AutorizacionDeEntrega, string>>;
 
+/** Descarta la autorización que ya no sirve y vuelve a abrir la ventana, sin perder lo escrito. */
+function volverAPedir(estado: Estado, concedidas: Autorizaciones, accion: AutorizacionDeEntrega, error: unknown): void {
+  delete concedidas[accion];
+  estado.autorizacionPedida.value = accion;
+  usarAvisos().error(error instanceof Error ? error.message : 'Pida la autorización de nuevo.');
+}
+
 /** Lo que el servidor respondió: pide la autorización, pide el motivo, o es un error para mostrar tal cual. */
-function reaccionar(entorno: EnvioDeEntrega, estado: Estado, error: unknown): void {
+function reaccionar(entorno: EnvioDeEntrega, estado: Estado, concedidas: Autorizaciones, error: unknown): void {
   const { codigo, detalles } = delError(error);
+  const vencida = autorizacionQueYaNoSirve(codigo, detalles);
+  if (vencida && vencida !== 'descuento') return volverAPedir(estado, concedidas, vencida, error);
   const accion = autorizacionQuePide(codigo, entorno.venta()?.turnoId === null, detalles);
   if (accion === 'exceder_limite' || accion === 'cobro_directo_sobre_tope') {
     return void (estado.autorizacionPedida.value = accion);
@@ -60,7 +69,7 @@ function crearEntrega(entorno: EnvioDeEntrega, estado: Estado, concedidas: Autor
       };
       entorno.alEntregar(await apiVentas.entregar(venta.id, pedida));
     } catch (error) {
-      reaccionar(entorno, estado, error);
+      reaccionar(entorno, estado, concedidas, error);
     } finally {
       estado.entregando.value = false;
     }

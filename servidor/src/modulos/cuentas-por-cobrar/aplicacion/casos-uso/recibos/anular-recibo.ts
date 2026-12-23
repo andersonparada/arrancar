@@ -80,10 +80,11 @@ export class AnularRecibo extends CasoDeUsoConFuncion<SolicitudDeAnulacionDeReci
     await this.anularLosRecibos(anulacion);
   }
 
-  private async anularLosRecibos({ operador, recibos, motivo, fecha }: Anulacion): Promise<void> {
+  private async anularLosRecibos({ operador, solicitud, recibos, motivo, fecha }: Anulacion): Promise<void> {
+    const { autorizacionId } = solicitud;
     const { deshacer, publicadorEventos } = this.dependencias;
     for (const { cobroId } of recibos) {
-      await publicadorEventos.publicar(await anularUnRecibo(deshacer, operador, { cobroId, motivo, fecha }));
+      await publicadorEventos.publicar(await anularUnRecibo(deshacer, operador, { cobroId, motivo, fecha, autorizacionId }));
     }
   }
 

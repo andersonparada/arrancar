@@ -68,7 +68,8 @@ export class DeshacerElCobro {
     return eventos;
   }
 
-  private async auditar({ cobro, motivo }: AnulacionDelCobro, colgado: LoQueColgaDelCobro): Promise<void> {
+  private async auditar(anulacion: AnulacionDelCobro, colgado: LoQueColgaDelCobro): Promise<void> {
+    const { cobro, motivo, autorizacionId } = anulacion;
     const { lecturas, auditoria } = this.dependencias;
     const fila = await lecturas.buscar(cobro.id);
     const lineas = (filas: readonly LineaPorAnular[]) =>
@@ -80,6 +81,7 @@ export class DeshacerElCobro {
       anterior: {
         ...datosDeCobroDto(fila!.cobro),
         causa: 'anulacion',
+        autorizacionId,
         aplicaciones: lineas(colgado.aplicaciones),
         retenciones: lineas(colgado.retenciones),
         ajustes: colgado.ajustes.map(ajusteDto),

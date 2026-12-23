@@ -63,6 +63,10 @@ const checks = (t: T) => [
   largoOpcional('pagos_de_venta_banco_del_cheque_largo', t.bancoDelCheque, 60),
   largoOpcional('pagos_de_venta_referencia_de_devolucion_larga', t.referenciaDeDevolucion, 60),
   largoOpcional('pagos_de_venta_recibio_la_devolucion_largo', t.recibioLaDevolucion, 100),
+  check(
+    'pagos_de_venta_devolucion_solo_de_la_directa',
+    sql`num_nonnulls(${t.referenciaDeDevolucion}, ${t.recibioLaDevolucion}) = 0 or (${t.claseDeCaja} = 'directa' and not ${t.vigente})`,
+  ),
 ];
 
 /**

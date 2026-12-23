@@ -91,7 +91,10 @@ export const restriccionesDeCaja = (t: T) => [
   check('ventas_turno_segun_la_caja', sql`(${t.claseDeCaja} = 'con_turno') = (${t.turnoId} is not null)`),
   check('ventas_entrega_valida', sql`${t.entrega} in (${lista(ENTREGAS)})`),
   check('ventas_entregada_con_fecha', sql`(${t.entrega} = 'entregada') = (${t.entregadaEn} is not null)`),
-  check('ventas_fecha_de_entrega_de_lo_entregado', sql`${t.fechaDeEntrega} is null or ${t.entrega} = 'entregada'`),
+  check(
+    'ventas_fecha_de_entrega_de_lo_entregado',
+    sql`(${t.entrega} = 'entregada') = (${t.fechaDeEntrega} is not null)`,
+  ),
   check('ventas_fecha_de_entrega_no_antes', sql`${t.fechaDeEntrega} is null or ${t.fechaDeEntrega} >= ${t.fecha}`),
   check('ventas_condicion_valida', sql`${t.condicion} in (${lista(CONDICIONES_DE_VENTA)})`),
   check('ventas_credito_con_cliente', sql`${t.condicion} = 'contado' or ${t.clienteId} is not null`),

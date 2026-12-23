@@ -23,6 +23,12 @@ export interface AnulacionConDinero {
   autorizadorId: string;
 }
 
+interface Devuelta {
+  motivo: string;
+  hoy: string;
+  aceptacionId: string | null;
+}
+
 const limpio = (texto: string | null | undefined) => texto?.trim() || null;
 
 /** La referencia de la devolución y quién la recibió, sin espacios sobrantes. */
@@ -61,11 +67,11 @@ export class DevolucionDeLaVenta {
    * Lo que se revisa antes de tocar nada: turno abierto, datos de la devolución y aceptación.
    * @throws TurnoDeDevolucionRequerido, DatosDeDevolucionIncompletos, AutorizacionRequerida o AutorizacionInvalida.
    */
-  async exigir(anulacion: AnulacionConDinero): Promise<void> {
+  async exigir(anulacion: AnulacionConDinero): Promise<string | null> {
     const { operador, venta, dinero, solicitud, autorizadorId } = anulacion;
     this.exigirDatos(anulacion);
-    if (dinero.salidas.length === 0) return;
-    await this.salida.exigirAceptacion({
+    if (dinero.salidas.length === 0) return null;
+    return this.salida.exigirAceptacion({
       ...{ operador, turno: this.salida.exigirTurno(dinero.turno), documentoId: venta.id, salidas: dinero.salidas },
       autorizacionId: solicitud.autorizacionDeDevolucionId ?? null,
       autorizadorDeLaAnulacion: autorizadorId,
@@ -85,14 +91,14 @@ export class DevolucionDeLaVenta {
   }
 
   /** Ya anulada la venta: el efectivo debe alcanzar y la devolución queda como movimiento de hoy. */
-  async sacar({ dinero, solicitud }: AnulacionConDinero, { motivo, hoy }: { motivo: string; hoy: string }) {
+  async sacar({ dinero, solicitud }: AnulacionConDinero, { motivo, hoy, aceptacionId }: Devuelta) {
     const { turno, salidas } = dinero;
     if (!turno) return;
     await this.salida.exigirEfectivo(turno, salidas);
     const { referencia } = datosAnotados(solicitud);
     const efectivo = new Set(dinero.pagos.filter((pago) => pago.esEfectivo).map((pago) => pago.medioId));
     await this.salida.registrar({
-      ...{ turno, motivo, fecha: hoy },
+      ...{ turno, motivo, fecha: hoy, aceptacionId },
       salidas: salidas.map((s) => ({ ...s, referencia: efectivo.has(s.medioId) ? null : referencia })),
     });
   }

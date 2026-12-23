@@ -5,7 +5,8 @@ export const TEXTOS_DE_FUNCIONES: Record<NombreDeFuncion, { titulo: string; ayud
   caja: {
     titulo: 'Caja con turnos',
     ayuda: 'Cajas con turno, arqueos, movimientos de efectivo y cierre.',
-    alApagar: 'Los turnos y arqueos quedan solo para consulta. Antes debe cerrar los turnos y retirar el efectivo.',
+    alApagar:
+      'Los turnos y arqueos quedan solo para consulta. Antes debe cerrar los turnos y retirar el efectivo. Si quedan pedidos por cobrar tomados con turno, tendrá que encenderla otra vez para cobrarlos.',
   },
   credito: {
     titulo: 'Venta a crédito',

@@ -37,11 +37,11 @@ export async function deshacerYAvisar(
 export async function anularUnRecibo(
   piezas: PiezasParaAnularUnRecibo,
   operador: Operador,
-  { cobroId, ...anulacion }: Omit<AnulacionDelCobro, 'cobro' | 'autorizacionId'> & { cobroId: string },
+  { cobroId, ...anulacion }: Omit<AnulacionDelCobro, 'cobro'> & { cobroId: string },
 ): Promise<EventoDominio[]> {
   const cobro = await piezas.saldos.bloquear(cobroId);
   if (!cobro) throw new RecursoNoEncontrado('El recibo');
-  return deshacerYAvisar(piezas, operador, { ...anulacion, cobro, autorizacionId: null });
+  return deshacerYAvisar(piezas, operador, { ...anulacion, cobro });
 }
 
 const soloElCargo = ({ cargoId, montoCentavos }: { cargoId: string; montoCentavos: number }) => ({

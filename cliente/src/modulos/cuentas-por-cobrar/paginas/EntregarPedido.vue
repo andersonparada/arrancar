@@ -49,7 +49,7 @@ const volver = { texto: textos.titulo, ruta: { name: 'cuentas-por-cobrar.pedidos
         :cargando="entrega.entregando"
         :deshabilitado="!!entrega.problema"
       >
-        Entregar el pedido
+        {{ entrega.textoDelBoton }}
       </BotonBase>
     </form>
     <VentanaDeAutorizacion
