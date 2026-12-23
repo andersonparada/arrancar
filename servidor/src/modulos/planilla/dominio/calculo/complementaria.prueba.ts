@@ -53,6 +53,7 @@ describe('motor: planilla complementaria (§3.7, solo lo que faltó)', () => {
       septimo: new Map(
         delTipo('septimo_dia').map((l) => [l.semanaDesde ?? '', { monto: l.monto, laborados: l.cantidad ?? '0' }]),
       ),
+      complementos: new Map(),
       asueto: new Map(delTipo('asueto_pagado').map((l) => [l.semanaDesde ?? '', l.monto])),
     };
   };
@@ -88,6 +89,7 @@ describe('motor: planilla complementaria (§3.7, solo lo que faltó)', () => {
         novedades: diasDeJornal(6),
         septimo: new Map([['2026-03-02', { monto: 11_000, laborados: '6.00' }]]),
         asueto: new Map(),
+        complementos: new Map(),
       },
     });
 

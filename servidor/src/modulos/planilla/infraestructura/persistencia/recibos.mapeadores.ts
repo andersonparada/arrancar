@@ -108,8 +108,17 @@ export function filaDeLinea(
   };
 }
 
+/** La fecha que un complemento completa y lo que de él es tiempo perdido. */
+const complementoDe = (linea: Pick<LineaCalculada, 'fecha' | 'tiempoPerdido'>) => ({
+  fecha: linea.fecha ?? null,
+  tiempoPerdido: linea.tiempoPerdido ? dinero(linea.tiempoPerdido) : null,
+});
+
 /** El período de prestación de la línea y, si es un embargo del finiquito, lo que tomó de cada fuente. */
-const prestacionDe = (linea: Pick<LineaCalculada, 'periodoDePrestacion' | 'repartoPorFuente' | 'montoAjustado'>) => ({
+const prestacionDe = (
+  linea: Pick<LineaCalculada, 'periodoDePrestacion' | 'repartoPorFuente' | 'montoAjustado' | 'fecha' | 'tiempoPerdido'>,
+) => ({
+  ...complementoDe(linea),
   periodoDePrestacion: linea.periodoDePrestacion ?? null,
   montoAjustado: linea.montoAjustado === undefined || linea.montoAjustado === null ? null : dinero(linea.montoAjustado),
   repartoPorFuente: repartoAColumna(linea.repartoPorFuente),
@@ -139,7 +148,11 @@ const pasaTalCual = ({
   periodoDePrestacion,
   motivoDeAjuste,
   repartoPorFuente,
+  fecha,
+  tiempoPerdido,
 }: typeof lineasDeRecibo.$inferSelect) => ({
+  fecha,
+  tiempoPerdido: tiempoPerdido === null ? null : aCentavos(tiempoPerdido),
   novedadId,
   descuentoProgramadoId,
   semanaDesde,

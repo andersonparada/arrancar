@@ -2,6 +2,7 @@ import { calcularAsuetos } from './asuetos.js';
 import { avisosDelRecibo } from './avisos.js';
 import { basesDe } from './bases.js';
 import { calcularBonificacion } from './bonificacion.js';
+import { calcularComplementos } from './complementos.js';
 import { crearContexto, type ContextoDeCalculo } from './contexto.js';
 import { calcularAportesPatronales, calcularCuotasOmitidas, calcularIgssLaboral, cotizaAlIgss } from './cuotas.js';
 import { diasDeLosTramos, type DiasDelTramo } from './dias.js';
@@ -9,13 +10,14 @@ import { lineasDependientes } from './dependientes.js';
 import type { EntradaDeCalculo, TramoDeCalculo } from './entrada.js';
 import { aTexto, sumaDe, sumar, CERO, type Fraccion } from './fraccion.js';
 import { lineasDeLaCondicion } from './lineas-de-condicion.js';
+import type { LineasConDias } from './lineas.js';
 import { lineasDeNovedades, novedadesPagables, valuarNovedades } from './lineas-de-novedades.js';
 import { asumirLaCuotaLaboral } from './cuota-asumida.js';
 import { aplicarDescuentos } from './neto.js';
 import { conPeriodoDePrestacion } from './periodo-de-prestacion.js';
 import { lineasDePermisosConGoce } from './permisos-con-goce.js';
 import { calcularProvisiones } from './provisiones.js';
-import type { LineaCalculada, ReciboCalculado, ResultadoDelCalculo } from './salida.js';
+import type { AvisoDeRecibo, LineaCalculada, ReciboCalculado, ResultadoDelCalculo } from './salida.js';
 import { calcularSeptimo } from './septimo.js';
 import { calcularSuspensionSinIgss } from './suspension.js';
 import { aplicarTopeMensual } from './tope-mensual.js';
@@ -27,6 +29,17 @@ interface Devengo {
   lineas: LineaCalculada[];
   /** Días pagados por tramo, con el séptimo y los asuetos: los que paga la bonificación. */
   diasPagados: Map<TramoDeCalculo, Fraccion>;
+  /** Lo que los complementos tienen que decirle a quien calcula. */
+  avisos: AvisoDeRecibo[];
+}
+
+/** Los días pagados de cada tramo, más los que suman el séptimo y los asuetos. */
+function diasConSeptimoYAsuetos(dias: readonly DiasDelTramo[], extras: readonly LineasConDias[]) {
+  const pagados = new Map<TramoDeCalculo, Fraccion>();
+  for (const { tramo, pagados: propios } of dias) {
+    pagados.set(tramo, sumar(propios, sumaDe(extras.map((extra) => extra.diasPorTramo.get(tramo) ?? CERO))));
+  }
+  return pagados;
 }
 
 function devengoDelPeriodo(contexto: ContextoDeCalculo, dias: readonly DiasDelTramo[]): Devengo {
@@ -35,22 +48,21 @@ function devengoDelPeriodo(contexto: ContextoDeCalculo, dias: readonly DiasDelTr
     [...entrada.novedadesPrevias, ...entrada.yaPagado.novedades, ...novedadesPagables(contexto)],
     contexto,
   );
-  const septimo = calcularSeptimo(contexto, valuadas);
-  const asuetos = calcularAsuetos(contexto, valuadas);
-  const diasPagados = new Map<TramoDeCalculo, Fraccion>();
-  for (const tramo of dias) {
-    const extra = sumar(septimo.diasPorTramo.get(tramo.tramo) ?? CERO, asuetos.diasPorTramo.get(tramo.tramo) ?? CERO);
-    diasPagados.set(tramo.tramo, sumar(tramo.pagados, extra));
-  }
+  const complementos = calcularComplementos(contexto);
+  const devengado = { valuadas, complementos: complementos.porFecha };
+  const septimo = calcularSeptimo(contexto, devengado);
+  const asuetos = calcularAsuetos(contexto, devengado);
+  const diasPagados = diasConSeptimoYAsuetos(dias, [septimo, asuetos]);
   const lineas = [
     ...(entrada.complementaria ? [] : aplicarTopeMensual(lineasDeLaCondicion(dias, contexto), contexto)),
     ...lineasDeNovedades(contexto),
     ...lineasDePermisosConGoce(contexto, dias),
+    ...complementos.lineas,
     ...septimo.lineas,
     ...asuetos.lineas,
     ...calcularSuspensionSinIgss(contexto),
   ];
-  return { lineas, diasPagados };
+  return { lineas, diasPagados, avisos: complementos.avisos };
 }
 
 /** ¿Hubo algo que pagar? Días pagados o algún ingreso con monto: un descuento o un monto en cero no bastan (art. 88). */
@@ -115,7 +127,7 @@ function armarRecibo(
     sinDocumento: trabajador.sinDocumento,
     bases: basesDe(lineas),
     lineas,
-    avisos: avisosDelRecibo(contexto, { dias, lineas, diasPagados: delRecibo.pagados }),
+    avisos: [...avisosDelRecibo(contexto, { dias, lineas, diasPagados: delRecibo.pagados }), ...devengo.avisos],
   };
 }
 

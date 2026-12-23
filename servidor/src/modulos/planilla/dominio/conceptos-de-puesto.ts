@@ -70,6 +70,12 @@ export function motivoDeNoAdmitir(concepto: InformacionDeConcepto, yaEstaba: boo
   return null;
 }
 
+/** Las horas ordinarias solo nacen del día de la cuadrilla: con cantidad fija se pagarían sin haberlas trabajado. */
+const motivoDeLaCantidad = (concepto: InformacionDeConcepto, cantidad: string | null): string | null =>
+  concepto.claveDeSistema === 'hora_ordinaria' && cantidad !== null
+    ? 'las horas ordinarias salen de lo que se anota cada día y no llevan cantidad fija'
+    : null;
+
 /**
  * Cada concepto debe ser un ingreso admitido (sin especie, ISR, descuentos ni conceptos de sistema; uno inactivo solo
  * si el puesto ya lo tenía).
@@ -80,9 +86,11 @@ export function exigirConceptosAdmitidos(
   catalogo: ReadonlyMap<string, InformacionDeConcepto>,
   previos: ReadonlySet<string>,
 ): void {
-  for (const { conceptoId } of conceptos) {
+  for (const { conceptoId, cantidad } of conceptos) {
     const concepto = catalogo.get(conceptoId);
-    const motivo = concepto ? motivoDeNoAdmitir(concepto, previos.has(conceptoId)) : 'no existe';
+    const motivo = concepto
+      ? (motivoDeLaCantidad(concepto, cantidad) ?? motivoDeNoAdmitir(concepto, previos.has(conceptoId)))
+      : 'no existe';
     if (motivo !== null) {
       throw new ConceptoNoAdmitidoEnPuesto(
         `«${concepto?.nombre ?? 'El concepto'}» no se admite en un puesto: ${motivo}.`,

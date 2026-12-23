@@ -1,7 +1,7 @@
 import { sumarDias } from '../periodos-de-planilla.js';
 import { diasDelRango, estaEnElRango } from './calendario-de-calculo.js';
 import type { ContextoDeCalculo } from './contexto.js';
-import { diasLaboradosDeJornalero } from './dias-por-fecha.js';
+import { diasNuevosPorFecha } from './dias-por-fecha.js';
 import { numeroDeTexto } from './dinero.js';
 import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
 import { CERO, fraccion, mayor, menor, restar, sumaDe, sumar, type Fraccion } from './fraccion.js';
@@ -17,6 +17,8 @@ export interface DiasDelTramo {
   bajas: Fraccion;
   conGoce: Fraccion;
   laborados: Fraccion;
+  /** Del jornalero, sus días que cuentan por fecha. */
+  porFecha: ReadonlyMap<string, Fraccion>;
   /** Días pagados antes de sumar el séptimo y los asuetos. */
   pagados: Fraccion;
 }
@@ -72,11 +74,13 @@ export function diasDelTramo(tramo: TramoDeCalculo, contexto: ContextoDeCalculo)
     ausencias.filter((novedad) => novedad.motivoDeAusencia === 'permiso_con_goce').map(cantidadDe),
   );
   const delCalendario = contexto.entrada.complementaria ? CERO : mayor(CERO, restar(fraccion(enLaRelacion), bajas));
-  const laborados = esJornalero
-    ? diasLaboradosDeJornalero(novedades, contexto.entrada.tramos)
-    : mayor(CERO, restar(delCalendario, conGoce));
+  const yaTomadas = delTramo(contexto.entrada.yaPagado.novedades, tramo);
+  const porFecha: ReadonlyMap<string, Fraccion> = esJornalero
+    ? diasNuevosPorFecha({ pendientes: novedades, yaTomadas }, contexto.entrada.tramos)
+    : new Map();
+  const laborados = esJornalero ? sumaDe([...porFecha.values()]) : mayor(CERO, restar(delCalendario, conGoce));
   const pagados = esJornalero ? sumar(laborados, conGoce) : delCalendario;
-  return { tramo, esJornalero, enLaRelacion, bajas, conGoce, laborados, pagados };
+  return { tramo, esJornalero, enLaRelacion, bajas, conGoce, laborados, porFecha, pagados };
 }
 
 /** Los tramos con sus días; el cálculo trabaja siempre sobre esta lista. */

@@ -9,6 +9,7 @@ import {
   novedadDeDias,
   prepararPlanilla,
   type EscenarioDePlanilla,
+  apagarElComplemento,
 } from './planilla-planillas.soporte.js';
 import { altaDeTrabajador, nuevaPersona, prepararEscenario } from './planilla-trabajadores.soporte.js';
 
@@ -39,6 +40,7 @@ beforeAll(async () => {
     modulos: ['terceros', 'planilla'],
   });
   escenario = await prepararPlanilla(cuenta);
+  await apagarElComplemento(entorno, cuenta);
 });
 
 afterAll(async () => {

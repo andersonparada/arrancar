@@ -1,12 +1,11 @@
 import type { ContextoDeCalculo } from './contexto.js';
 import type { DiasDelTramo } from './dias.js';
 import { deCentavosEnteros } from './dinero.js';
-import { aEntero, entre, fraccion, menor, por, sumaDe, type Fraccion } from './fraccion.js';
+import { minimoDeLaFecha } from './dia-por-completar.js';
+import { aEntero, entre, fraccion, por, sumaDe, type Fraccion } from './fraccion.js';
+import { proporcionDeLaJornada } from './jornada-parcial.js';
 import { salarioYEspecie, totalParaElMinimo, type LineaParaElMinimo } from './salario-por-jornada.js';
 import type { LineaCalculada } from './salida.js';
-
-/** Horas semanales de la jornada diurna: contra ellas se prorratea la jornada parcial. */
-const HORAS_SEMANALES_DE_REFERENCIA = 44;
 
 const paraElMinimo = (linea: LineaCalculada): LineaParaElMinimo => ({
   ...linea,
@@ -29,11 +28,38 @@ function minimoPorDia(dias: readonly DiasDelTramo[], contexto: ContextoDeCalculo
 
 /** El mínimo por día, proporcional a las horas de la jornada parcial del último tramo. */
 function minimoDeLaJornada(dias: readonly DiasDelTramo[], contexto: ContextoDeCalculo): Fraccion | null {
-  const condicion = dias[dias.length - 1]?.tramo.condicion;
   const completo = minimoPorDia(dias, contexto);
-  if (completo === null || condicion?.jornada !== 'parcial' || condicion.horasSemanales === null) return completo;
-  const horas = fraccion(Math.round(Number(condicion.horasSemanales) * 10), 10);
-  return por(completo, menor(fraccion(1), entre(horas, fraccion(HORAS_SEMANALES_DE_REFERENCIA))));
+  return completo === null ? null : por(completo, proporcionDeLaJornada(dias[dias.length - 1]?.tramo.condicion));
+}
+
+/**
+ * Lo que exige el mínimo a un jornalero, cada día con el mínimo de SU fecha (una semana que cruza el año usa los dos);
+ * `null` si algún día no lo trae y hay que comparar con el de la planilla.
+ */
+function exigidoPorFecha(contexto: ContextoDeCalculo, dias: readonly DiasDelTramo[]): number | null {
+  const { novedades, yaPagado } = contexto.entrada;
+  const todas = [...novedades, ...yaPagado.novedades];
+  if (dias.some((tramo) => !tramo.esJornalero)) return null;
+  let exigido = 0;
+  for (const { tramo, porFecha } of dias) {
+    for (const [fecha, cuenta] of porFecha) {
+      const minimo = minimoDeLaFecha(todas.filter((novedad) => novedad.fecha === fecha));
+      if (minimo === null) return null;
+      const delDia = por(deCentavosEnteros(minimo), proporcionDeLaJornada(tramo.condicion));
+      exigido += aEntero(por(delDia, cuenta));
+    }
+  }
+  return exigido;
+}
+
+/** Lo que exige el mínimo por los días laborados; `null` si no se sabe. */
+function exigidoDe(contexto: ContextoDeCalculo, dias: readonly DiasDelTramo[]): number | null {
+  const trabajados = sumaDe(dias.map((tramo) => (tramo.esJornalero ? tramo.laborados : tramo.pagados)));
+  if (trabajados.num === 0n) return null;
+  const porFecha = exigidoPorFecha(contexto, dias);
+  if (porFecha !== null) return porFecha;
+  const minimo = minimoDeLaJornada(dias, contexto);
+  return minimo === null ? null : aEntero(por(minimo, trabajados));
 }
 
 /**
@@ -45,12 +71,10 @@ function contraElMinimo(
   dias: readonly DiasDelTramo[],
   lineas: readonly LineaCalculada[],
 ): 'menor' | 'igual' | 'mayor' | null {
-  const trabajados = sumaDe(dias.map((tramo) => (tramo.esJornalero ? tramo.laborados : tramo.pagados)));
-  const minimo = minimoDeLaJornada(dias, contexto);
-  if (minimo === null || trabajados.num === 0n) return null;
+  const exigido = exigidoDe(contexto, dias);
+  if (exigido === null) return null;
   const agricola = dias.some(({ tramo }) => tramo.condicion.actividad === 'agricola');
   const total = totalParaElMinimo(salarioYEspecie(lineas.map(paraElMinimo)), agricola);
-  const exigido = aEntero(por(minimo, trabajados));
   if (total < exigido) return 'menor';
   return total > exigido ? 'mayor' : 'igual';
 }

@@ -10,11 +10,20 @@ const definicion = (clave: string) => {
 /** Política contable de cada empresa: Soporte no la cambia ni hacia atrás (§34, 2026-12-16, punto 3). */
 const SOLO_EMPRESA = new Set(['planilla.contabilidad.registrar_provisiones']);
 
+/** El complemento al mínimo y el piso del jornal se deciden por cuenta y por empresa (PL-DIA, 2026-12-23). */
+const POR_CUENTA = new Set(['planilla.minimo.complemento', 'planilla.minimo.piso_del_jornal']);
+
 const SOLO_INSTALACION = new Set([
   'planilla.antiguedad.dias_de_hueco_minimo',
   'planilla.embargos.bases_permitidas',
   'planilla.embargos.combinaciones_permitidas',
 ]);
+
+function nivelesEsperados(clave: string): string[] {
+  if (SOLO_INSTALACION.has(clave)) return ['instalacion'];
+  if (SOLO_EMPRESA.has(clave)) return ['empresa'];
+  return POR_CUENTA.has(clave) ? ['cuenta', 'empresa'] : ['empresa', 'instalacion'];
+}
 
 describe('configuración de Planilla', () => {
   it('declara los ajustes del motor de cálculo, solo con niveles empresa e instalación', () => {
@@ -57,12 +66,7 @@ describe('configuración de Planilla', () => {
     );
     for (const { clave, niveles } of configuracionDePlanilla) {
       // Los topes de la instalación (hueco de la antigüedad, bases y combinaciones de embargo permitidas) no se bajan en la empresa (§23.7).
-      const esperados = SOLO_INSTALACION.has(clave)
-        ? ['instalacion']
-        : SOLO_EMPRESA.has(clave)
-          ? ['empresa']
-          : ['empresa', 'instalacion'];
-      expect(niveles, clave).toEqual(esperados);
+      expect(niveles, clave).toEqual(nivelesEsperados(clave));
     }
   });
 

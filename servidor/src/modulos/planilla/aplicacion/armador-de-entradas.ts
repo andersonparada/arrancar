@@ -1,4 +1,3 @@
-import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import { asuetosDeLaPersona } from '../dominio/asuetos-por-fiesta-local.js';
 import type { AsuetoDePlanilla } from '../dominio/asuetos-de-planilla.js';
 import type { EscalonDeSuspension } from '../dominio/cifras.js';
@@ -14,9 +13,9 @@ import type {
 import { NADA_PAGADO } from '../dominio/calculo/ya-pagado.js';
 import { DATOS_PATRONALES_POR_OMISION } from '../dominio/datos-patronales.js';
 import type { Periodicidad } from '../dominio/datos-de-puesto.js';
-import { ParametroSinVigencia } from '../dominio/errores.js';
 import { aniosDelPeriodo } from '../dominio/periodos-de-planilla.js';
 import type { MinimoDeLey } from '../dominio/salario-minimo.js';
+import { MinimosPorFecha } from './minimos-por-fecha.js';
 import { parametrosDeCalculo } from './parametros-de-calculo.js';
 import type { CalendarioLaboralDePlanilla } from './calendario-laboral-de-planilla.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
@@ -64,7 +63,7 @@ interface DatosParaArmar {
   diasDeLaMismaSuspension: number;
 }
 
-/** Lo leído una sola vez para toda la planilla, más la memoria de los mínimos ya buscados. */
+/** Lo leído una sola vez para toda la planilla, más los mínimos que se van buscando. */
 interface ContextoDelArmado {
   planilla: PlanillaParaArmar;
   datos: DatosParaArmar;
@@ -72,12 +71,19 @@ interface ContextoDelArmado {
   acumulado: Map<string, AcumuladosDeLaPersona>;
   descuentos: Map<string, DescuentoDeCalculo[]>;
   fiestas: FiestaDeLaLocalidad[];
-  minimos: Map<string, MinimoDeLey | null>;
+  minimos: MinimosPorFecha;
 }
 
 const enLaEntrada = (minimo: MinimoDeLey | null) => ({
   minimoDiario: minimo?.diario ?? null,
   minimoMensual: minimo?.mensual ?? null,
+});
+
+/** El mínimo con que se compara el recibo entero: el de la actividad del último tramo en la fecha de devengo. */
+const minimoDelRecibo = (persona: PersonaParaCalcular, planilla: PlanillaParaArmar) => ({
+  actividad: persona.tramos[persona.tramos.length - 1]?.condicion.actividad,
+  departamento: persona.departamentoCodigo,
+  fecha: planilla.fechaDeDevengo,
 });
 
 const suspensionDe = (
@@ -118,7 +124,7 @@ export class ArmadorDeEntradas {
       }),
       descuentos: await this.dependencias.descuentos.de(planilla, trabajadorIds),
       fiestas: await fiestas.activasDe([...new Set(datos.personas.map((persona) => persona.localidadId))]),
-      minimos: new Map(),
+      minimos: new MinimosPorFecha(this.dependencias.cifras),
     };
   }
 
@@ -132,20 +138,25 @@ export class ArmadorDeEntradas {
       fechaAncla: planilla.fechaAncla,
       tramos: persona.tramos,
       conceptos: datos.conceptos,
-      novedades: persona.novedades,
-      novedadesPrevias: persona.novedadesPrevias,
-      yaPagado: { ...NADA_PAGADO, ...acumulado?.yaPagado, novedades: persona.novedadesYaTomadas },
+      ...(await this.novedadesDe(persona, contexto)),
       asuetos: this.asuetosDe(persona, contexto),
       trabajador: { ...persona.trabajador, diasSinDocumentoPrevios: acumulado?.diasSinDocumentoPrevios ?? '0' },
       empresa: comun.empresa,
       parametros: comun.parametros,
       configuracion: datos.configuracion,
       suspension: suspensionDe(comun.escala, acumulado),
-      ...enLaEntrada(await this.minimoDe(persona, contexto)),
+      ...enLaEntrada(await contexto.minimos.de(minimoDelRecibo(persona, planilla))),
       localidadSinDepartamento: persona.departamentoCodigo === null,
       aplicadoEnElMes: acumulado?.aplicadoEnElMes ?? new Map(),
       descuentos: contexto.descuentos.get(persona.trabajadorId) ?? [],
     };
+  }
+
+  /** Las novedades con el mínimo de su fecha y lo que otras planillas ya pagaron. */
+  private async novedadesDe(persona: PersonaParaCalcular, { acumulado, minimos }: ContextoDelArmado) {
+    const { novedades, novedadesPrevias, yaTomadas } = await minimos.paraLasNovedades(persona);
+    const yaPagado = { ...NADA_PAGADO, ...acumulado.get(persona.trabajadorId)?.yaPagado, novedades: yaTomadas };
+    return { novedades, novedadesPrevias, yaPagado };
   }
 
   /** Los asuetos de ley (los del 10 de mayo, solo si es madre) y los de la fiesta de su localidad. */
@@ -172,36 +183,5 @@ export class ArmadorDeEntradas {
       empresa: { estadoDeInscripcion: patronales.estadoDeInscripcion, aplicaIntecap: patronales.aplicaIntecap },
       asuetosDeLey: delAnio.flat(),
     };
-  }
-
-  /** El mínimo diario (centavos) de la actividad del último tramo y la circunscripción de la localidad; `null` si no se sabe. */
-  private async minimoDe(
-    persona: PersonaParaCalcular,
-    { planilla, minimos }: Pick<ContextoDelArmado, 'planilla' | 'minimos'>,
-  ): Promise<MinimoDeLey | null> {
-    const actividad = persona.tramos[persona.tramos.length - 1]?.condicion.actividad;
-    if (actividad === undefined || persona.departamentoCodigo === null) return null;
-    const llave = `${actividad}|${persona.departamentoCodigo}`;
-    if (!minimos.has(llave)) minimos.set(llave, await this.buscarMinimo(llave, planilla));
-    return minimos.get(llave) ?? null;
-  }
-
-  private async buscarMinimo(llave: string, planilla: PlanillaParaArmar): Promise<MinimoDeLey | null> {
-    const [actividad = '', departamento = ''] = llave.split('|');
-    const { cifras } = this.dependencias;
-    const fecha = planilla.fechaDeDevengo;
-    const circunscripcion = await cifras.circunscripcionDe(departamento, fecha);
-    if (circunscripcion === null) return null;
-    try {
-      const salario = await cifras.salarioMinimo(
-        actividad as Parameters<typeof cifras.salarioMinimo>[0],
-        circunscripcion.circunscripcion,
-        fecha,
-      );
-      return { diario: aCentavos(salario.diario), mensual: aCentavos(salario.mensual) };
-    } catch (error) {
-      if (error instanceof ParametroSinVigencia) return null;
-      throw error;
-    }
   }
 }

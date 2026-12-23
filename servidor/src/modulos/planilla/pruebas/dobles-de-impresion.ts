@@ -19,6 +19,8 @@ export const POLITICA_POR_OMISION: PoliticaDeImpresion = {
   leyendaDeConformidad: 'Recibí conforme.',
 };
 
+const SIN_FECHAS_QUE_CUBRA = { semanaDesde: null, fecha: null, tiempoPerdido: null, periodoDePrestacion: null };
+
 /** Una línea de ingreso con los datos mínimos; los demás campos se cambian al llamarla. */
 export function lineaDePrueba(cambios: Partial<LineaImprimible> = {}): LineaImprimible {
   return {
@@ -36,8 +38,7 @@ export function lineaDePrueba(cambios: Partial<LineaImprimible> = {}): LineaImpr
     descuentoProgramadoId: null,
     motivoDeAjuste: null,
     pendienteNoDescontado: '0.00',
-    semanaDesde: null,
-    periodoDePrestacion: null,
+    ...SIN_FECHAS_QUE_CUBRA,
     repartoPorFuente: null,
     nombreDelConcepto: 'Jornal',
     imprimir: true,

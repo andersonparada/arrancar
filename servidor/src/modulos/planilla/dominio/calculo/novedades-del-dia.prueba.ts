@@ -28,8 +28,14 @@ const tarea = (cambios: Partial<NovedadDeCalculo> & { fecha: string }) =>
 const LUNES = '2026-03-02';
 const DIAS = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05', '2026-03-06', '2026-03-07'];
 
+/** Estas pruebas miden lo que paga cada labor: el piso del jornal se prueba en `complementos.prueba.ts`. */
+const soloLasLabores = (cambios: Parameters<typeof entradaDeJornalero>[0]) => {
+  const entrada = entradaDeJornalero(cambios);
+  return { ...entrada, configuracion: { ...entrada.configuracion, pisoDelJornal: false } };
+};
+
 const reciboDeLaSemana = (novedades: NovedadDeCalculo[], salarioBase = 13_000) =>
-  reciboDe(entradaDeJornalero({ tramos: semanaConJornal(salarioBase), novedades }));
+  reciboDe(soloLasLabores({ tramos: semanaConJornal(salarioBase), novedades }));
 
 describe('motor: lo que nace de El día de la cuadrilla (PL-DIA-1)', () => {
   it('caso 5: 10 h a Q16 son 8 ordinarias (Q128.00) y 2 extra con recargo (Q48.00)', () => {
@@ -72,7 +78,7 @@ describe('motor: lo que nace de El día de la cuadrilla (PL-DIA-1)', () => {
     );
     // Al recalcular, el precio del concepto ya es otro: manda el copiado en cada novedad.
     const tramos = [tramoDe(SEMANA, CONDICION_DE_JORNAL, [asignadoDe('destajo', { valor: '99.00' })])];
-    const recibo = reciboDe(entradaDeJornalero({ tramos, novedades: cortes }));
+    const recibo = reciboDe(soloLasLabores({ tramos, novedades: cortes }));
 
     const lineas = recibo.lineas.filter(({ codigo }) => codigo === 'DESTAJO');
     expect(lineas.map(({ monto }) => monto)).toEqual([8_000, 8_000, 8_000, 9_600, 9_600, 9_600]);

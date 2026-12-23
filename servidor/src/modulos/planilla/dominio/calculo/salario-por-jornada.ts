@@ -2,6 +2,7 @@
 export interface LineaParaElMinimo {
   tipo: string;
   origen: string;
+  claveDeSistema: string | null;
   naturaleza: string;
   cuentaParaMinimo: boolean;
   monto: number;
@@ -10,9 +11,17 @@ export interface LineaParaElMinimo {
 /** La especie solo cuenta con actividad agrícola y hasta el 30 % del salario (Constitución art. 102 d; C1). */
 const PORCENTAJE_TOPE_DE_LA_ESPECIE = 30;
 
-/** Lo que se paga por jornada: lo de la condición y las novedades, sin el séptimo ni los asuetos, que se derivan de ello. */
-const esSalarioPorJornada = ({ tipo, origen, cuentaParaMinimo }: LineaParaElMinimo): boolean =>
-  tipo === 'ingreso' && cuentaParaMinimo && origen !== 'sistema';
+/** Los complementos los pone el sistema, pero son parte del salario del día que completan. */
+export const CLAVES_DE_COMPLEMENTOS = ['complemento_salario_minimo', 'complemento_al_jornal'] as const;
+
+const esComplemento = (clave: string | null): boolean => CLAVES_DE_COMPLEMENTOS.some((propia) => propia === clave);
+
+/**
+ * Lo que se paga por jornada: lo de la condición, las novedades y los complementos, sin el séptimo ni los asuetos, que se
+ * derivan de ello.
+ */
+const esSalarioPorJornada = ({ tipo, origen, claveDeSistema, cuentaParaMinimo }: LineaParaElMinimo): boolean =>
+  tipo === 'ingreso' && cuentaParaMinimo && (origen !== 'sistema' || esComplemento(claveDeSistema));
 
 /** El salario en dinero y la especie de alimentos de unas líneas, con el criterio único del mínimo (CT arts. 96 a, 126 y 127). */
 export function salarioYEspecie(lineas: readonly LineaParaElMinimo[]): { dinero: number; especie: number } {
