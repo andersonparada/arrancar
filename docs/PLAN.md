@@ -7778,3 +7778,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   factura» con costo Q0.00, otra persona para corregir el soporte, y la partida al anular un error de registro si el soporte cambió después. Se puede programar.
   Detalle al final de `docs/modulos/diseno-inventarios.md`, «INV-SF: diseño de datos
   (2026-12-23)».
+- **2026-12-23, Inventarios INV-SF: servidor hecho.** Factura del faltante («Facturado» y «No se factura», con permiso `inventarios.ajustes.facturar`), corregir y retirar
+  el soporte con su partida, número y fecha mientras el ajuste espera, aviso del cierre mensual, factura por línea en el reporte y textos de los avisos. Falta
+  **INV-SFc** (pantallas). Pendientes en `docs/modulos/diseno-inventarios.md`, «Hecho al programar».

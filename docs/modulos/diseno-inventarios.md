@@ -1286,7 +1286,7 @@ texto.
 | INV-8c | Cierre de inventario | frontend — **hecho** (2026-11-24; ver la bitácora de `PLAN.md`) |
 | **INV-9** | Ajustes con aprobación, soportes (archivos), regla de IVA (§6.8, **régimen con débito = solo `general`**, V-3), `error_de_registro` referido a la salida que corrige (V-6), sobrante (V-5), salidas especiales (avisos de V-7) | backend |
 | INV-9c | Ajustes y salida especial | frontend |
-| **INV-SF** | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte, número mientras espera, fecha del acta, aviso del cierre y reporte (`diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante»). **Diseñado y corregido (2026-12-23), con los dictámenes de los especialistas y la respuesta del representante: se puede programar.** Incluye la tabla `archivos_desligados`, el permiso `ajustes.facturar` y la partida al anular un error de registro. Diseño, pruebas y orden de los commits: «INV-SF: diseño de datos (2026-12-23)», al final. **Antes de la primera empresa en producción que use Inventarios** | backend — pendiente |
+| **INV-SF** | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte, número mientras espera, fecha del acta, aviso del cierre y reporte (`diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante»). **Diseñado y corregido (2026-12-23), con los dictámenes de los especialistas y la respuesta del representante: se puede programar.** Incluye la tabla `archivos_desligados`, el permiso `ajustes.facturar` y la partida al anular un error de registro. Diseño, pruebas y orden de los commits: «INV-SF: diseño de datos (2026-12-23)», al final. **Antes de la primera empresa en producción que use Inventarios** | backend — **hecho** (2026-12-23; migraciones de Inventarios `0035` y de Contabilidad `0028`; decisiones y pendientes en «Hecho al programar», al final de INV-SF) |
 | INV-SFc | Pantallas de INV-SF, con el costo por facturar y el recordatorio de las causas antes de aprobar un inventario físico, incluida la causa y el soporte de un faltante de conteo, y los textos de IVA solo con débito fiscal. Lista completa: «INV-SF: diseño de datos», apartado S | frontend — pendiente |
 | **INV-10** | Inventario físico (bloqueo de bodega, cierre con ajuste) | backend — **hecho** (2026-11-24, migraciones `0014_inv10_conteos` y `0015_inv10_bodega_en_conteo`; con la corrección de líneas del ajuste de conteo y los avisos del cierre: ver la bitácora de `PLAN.md`) |
 | INV-10c | Conteo desde el teléfono con lector (dependencia compartida con AF-12c) | frontend |
@@ -2259,3 +2259,32 @@ De lo que no frena:
 **Por qué.** Se sigue a los especialistas, se es conservador con los impuestos, no se tocan registros hechos, se avisa sin bloquear cuando el riesgo es bajo y se pide segunda persona donde se cierra una obligación.
 
 **Para que el dueño lo sepa.** «Dejar sin soporte» es distinto de Cultivos, donde el acta se reemplaza y no se quita (CU-P25 = a). Ya estaba anotado en la decisión 4 del 2026-12-22 y puede cambiarlo.
+
+### Hecho al programar (2026-12-23)
+
+El servidor quedó hecho: apartado R, pasos 1 a 9, y la constante `AYUDA_DE_CAUSA` del cliente (T-8). Las pantallas son **INV-SFc** y siguen pendientes.
+
+**Decisiones al programar**
+
+- Los permisos de ajustes pasaron de `modulo.ts` a `permisos-de-ajustes.ts`, por el límite de 200 líneas.
+- Completar el soporte y corregir una línea de un inventario físico se movieron a `aplicacion/casos-uso/soporte-y-factura/`; sus rutas están en `http/soporte-y-factura.*`.
+- `DependenciasDeAjustes` incluye el repositorio del soporte y la factura, porque anular y aprobar lo necesitan.
+- Algunos pasos del apartado R van juntos en un commit (2 con 3 y 4 con 5).
+- El reporte «Ajustes y faltantes» saca el estado de cada línea de `estadoDeLaFactura`, la misma función de la ficha, y gana la columna «Factura n.º».
+- El hallazgo `faltantes_por_facturar` cuenta líneas y nombra hasta diez ajustes; su consulta va en `faltantes-por-facturar.consulta.ts`.
+- En una línea de un inventario físico, la fecha y el archivo del soporte se conservan si no se mandan; sin número no queda fecha.
+
+**Pendiente**
+
+- **INV-SFc** (apartado S). Además: `AYUDA_DEL_NUMERO_DE_SOPORTE` (`textos-de-ajuste.ts`) todavía dice que mientras el ajuste espera solo se adjunta el archivo, y ya se puede
+  anotar el número y la fecha; y los tipos y pantallas del cliente no usan aún los campos nuevos.
+- **Cobertura parcial de las pruebas del apartado R:** los rellenos de la migración sobre datos anteriores y el cambio de régimen con ajustes de antes y de después no
+  tienen todos sus casos.
+- **Al unir con VCJ-4j:** una sola pieza para reclamar el archivo y una sola clase `soporte_no_valido`; antes de `soportes.eliminar` en una línea que espera, comprobar que
+  ninguna otra use el archivo, con su prueba; y volver a generar la migración que quede detrás.
+- **Choques de numeración:** quien se una después de AUD-1 (otra `0035` de Inventarios) o de CT-ORI-f y PL-8g (otra `0028` de Contabilidad) vuelve a generar la suya y
+  copia lo escrito a mano.
+- **Pasos sin número, antes del primer cliente:** borrar los documentos nunca ligados (M-1, core) y que aprobar reciba la versión que se vio (B-1).
+- **Después:** abrir solo para leer los documentos anteriores (P-1).
+- El contador tiene pendiente cotejar con el texto oficial de la ley, y confirmar T-3 y el costo por facturar.
+- Toda tabla nueva de Inventarios que traigan otros pasos se clasifica en `core/base-datos/restricciones-de-inventarios.ts`.
