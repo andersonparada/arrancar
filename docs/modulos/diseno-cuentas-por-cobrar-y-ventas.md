@@ -261,6 +261,7 @@ siempre es completo (dictamen §4.3).
 **Período de aplicación** (VC-P8 a, **validado 2026-11-19, V-2**): IVA de agente (exportador, especial, sector público,
 otro, tarjeta) → mes de la **constancia**; 5 % del pequeño contribuyente → mes de la constancia (se resta en el SAT-2046 de
 ese mes); ISR del opcional simplificado → mes de la **factura**. Se puede cambiar mientras ese período no esté declarado.
+En revisión desde el 2026-12-22: ver la pregunta VC-P8 en la respuesta de CXC-6 (`diseno-ventas-y-caja.md`).
 
 - Si el mes de la constancia **ya está declarado**, no se propone el «primer período abierto» (eso es del crédito del
   art. 20, no de las retenciones): con el control de declarados encendido, registrar la constancia se rechaza con
@@ -563,7 +564,7 @@ por vencer), `(empresa_id, origen)`. RLS: empresa.
 | `numero`, `anio_de_numero` | integer | no | Correlativo `cuentas-por-cobrar.cobros` = **número del recibo de cobro** (VC-P12); único `(empresa_id, anio_de_numero, numero)` |
 | `forma` | text | no | `in ('deposito', 'nota_ligada', 'solo_retenciones', 'cuenta_de_apertura', 'saldo_inicial')`; con VC-P10: `'tarjeta'` |
 | `medio` | text | sí | Informativo del depósito: `in ('efectivo', 'cheque', 'transferencia', 'tarjeta')`; obligatorio en `deposito` y `nota_ligada` |
-| `fecha` | date | no | La del movimiento de Bancos, o la de inicio en saldo inicial |
+| `fecha` | date | no | La del movimiento de Bancos; en un saldo a favor inicial, la fecha real en que se recibió, anterior al inicio |
 | `monto` | numeric(14,2) | no | Dinero recibido: `> 0` salvo en `solo_retenciones` (`= 0`) (check) |
 | `movimiento_id` | uuid | sí | FK `bancos.movimientos (id)`; índice; `(forma in ('deposito', 'nota_ligada', 'tarjeta')) = (movimiento_id is not null)`; único parcial `where forma = 'deposito'` |
 | `referencia` | text | sí | Número de boleta, de cheque del cliente y su banco, de transferencia |
@@ -868,7 +869,7 @@ DTO.
 | `libro-de-ventas.documento_por_anular` / `…_por_eliminar` | Rechaza si el cargo tiene aplicaciones vigentes; si no, anula o borra su cargo (o su abono, soltando sus aplicaciones) |
 | `libro-de-ventas.retencion_por_anular` | Rechaza si la retención está aplicada (`retencion_aplicada`, con el recibo) |
 | `bancos.movimiento_por_cambiar` (origen `cuentas-por-cobrar` o marcada) | `anular`: rechaza si el cobro tiene aplicaciones vigentes (`anular desde Cuentas por cobrar`); `desmarcar` de una nota ligada: rechaza si está ligada; `eliminar`: igual que anular; `reclasificar`: rechaza (lo fija la cartera) |
-| `empresas.fecha_de_inicio_por_cambiar` | Rechaza si algún saldo inicial tiene emisión igual o posterior a la nueva fecha |
+| `empresas.fecha_de_inicio_por_cambiar` | Rechaza si algún saldo inicial tiene emisión igual o posterior a la nueva fecha, si al nuevo corte alguno ya no vale lo que se cargó o si hay dinero a favor recibido en Arrancar (CXC-6, punto 3) |
 | `terceros.cliente_guardado` | Guarda su sección (días y límite) |
 
 ### 8.9 Saldos iniciales y la carga inicial (EM-2)
@@ -878,8 +879,8 @@ DTO.
   vencimiento reales, total, saldo al corte, moneda, referencia, contraseña del cliente. Un **saldo a favor** inicial del
   cliente es un cobro `forma = 'saldo_inicial'` sin movimiento (anticipos recibidos antes del corte).
 - Una retención que el cliente todavía va a descontar de un saldo inicial se registra en Libro de ventas con
-  `origen = 'saldo_inicial'` y la referencia del documento, al cobrar (§8.3 paso 1): su período de aplicación es el de la
-  constancia, ya dentro del sistema.
+  `origen = 'saldo_inicial'` y la referencia del documento, al cobrar (§8.3 paso 1): su período de aplicación es el de §3.5,
+  según la regla.
 - Respuesta a `empresas.revisar_cierre_de_carga` (`RevisarCierreDeCargaEnCuentasPorCobrar`):
 
 | Código | Nivel | Mensaje |
@@ -1155,6 +1156,7 @@ siguiente al programar.
 | LV-6c (hecho 2026-11-29; el libro del período queda en LV-5c) | Pantallas de reportes | frontend | LV-6 | — |
 | LV-7 | (**No se hace por ahora:** VC-P24 = No, 2026-11-29; se revisa con el primer cliente en el régimen agropecuario) ICT: cálculo con `libro-de-ventas.ict.*`, margen del intermediario de bovinos | backend y frontend | LV-5 | **Sí: VC-P24** |
 | LV-8 | (**Descartado:** VC-P25 = c, 2026-11-29; no hay foliación única) Libro único de compras y ventas del pequeño contribuyente | backend y frontend | LV-5 | **Sí: VC-P25** |
+| LV-9 | `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva` (`constancia`, por omisión hasta que el dueño responda, o `factura`; por empresa y `auditada`) y rechazo de mover la fecha de inicio si un documento del libro queda antes de ella (CXC-6, punto 8). **Pendiente; antes de la primera empresa en producción** | backend + frontend | LV-3, CXC-6 | **Sí: VC-P8, solo para el valor por omisión** |
 | **CXC-1** | Esqueleto, `0001`, condiciones (sección), `recibir_documento`, documentos, vencimiento, contraseña del cliente, avisos de anular/eliminar; pruebas | backend | LV-2 | — |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | — |
 | **CXC-2** | Abonos (NCRE y NABN), aplicación automática y manual, saldos derivados; pruebas de saldo con fechas de corte | backend | CXC-1 | — |
@@ -1225,7 +1227,7 @@ Con `contador-guatemala`:
 | # | Punto | Propuesta del diseño |
 |---|---|---|
 | V-1 | `FESP` recibida por la empresa como vendedora: ¿en qué lista de la SAT aparece (recibidos o emitidos), declara el débito y acredita el 100 % retenido? | §4.3 y §4.5: bloquearla en compras y registrarla en ventas con dos retenciones automáticas |
-| V-2 | Mes de aplicación de la retención de IVA recibida (constancia o factura) y del 5 % del pequeño contribuyente | §3.5: el de la constancia |
+| V-2 | Mes de aplicación de la retención de IVA recibida (constancia o factura) y del 5 % del pequeño contribuyente | §3.5: el de la constancia. En revisión desde el 2026-12-22: ver la pregunta VC-P8 en la respuesta de CXC-6 |
 | V-3 | Empresa que es agente de retención de IVA: ¿el sector público o la tarjeta le retienen igual? | §7.3: no se propone ninguna de IVA |
 | V-4 | Régimen agropecuario, primario y no afiliado al vender: formulario, base (margen en ganado de engorde), retenciones | §3.4: solo ingresos, sin cálculo |
 | V-5 | Nota de abono (`NABN`) en el libro y en el SAT-2237 (¿cuenta en «cantidad y monto de operaciones»?) | Fuera del débito; aparece en el libro informativa |
@@ -1292,7 +1294,7 @@ la estructura (libro fiscal aparte de la cartera, retención como medio de cobro
 | # | Dictamen | Qué cambió en el diseño | Pendiente |
 |---|---|---|---|
 | V-1 FESP recibida | Corregir | §4.3 bloqueo validado (toda `FESP` en recibidos es venta; migración `0040` de compras); §4.5 fuera del débito y de las retenciones acreditables, columna propia, aviso de empresa inscrita; §5.5 espejo `factura_especial_de_compra` en emitidos | ISR de la FESP en empresa sobre utilidades (informativo); VC-P28 |
-| V-2 Mes de aplicación | Correcto con ajustes | §3.3 solo retenciones con constancia, remanente de retenciones aparte (y saldo de constancias del 2046); §3.5 constancia de un mes declarado: rechazo o período a mano con motivo, nunca el «primer abierto» | Casilla del SAT-2237 (VC-P29) |
+| V-2 Mes de aplicación | Correcto con ajustes | §3.3 solo retenciones con constancia, remanente de retenciones aparte (y saldo de constancias del 2046); §3.5 constancia de un mes declarado: rechazo o período a mano con motivo, nunca el «primer abierto» | Casilla del SAT-2237 (VC-P29). En revisión desde el 2026-12-22: ver la pregunta VC-P8 en la respuesta de CXC-6 |
 | V-3 Agente de IVA | Pendiente | §7.3 y §5.7: regla provisional (informada sin marca de indebida, con aviso) | Texto del Decreto 20-2006 y AG 425-2006, o la liquidación de VC-P27 |
 | V-4 Regímenes | Corregir | §1, §3.4, §5.3, §7.1 paso 4: derogados solo antes de `fecha_de_derogacion` (error `regimen_derogado`); primario y pecuario con ICT (configuración `libro-de-ventas.ict.*`, cifras separadas en LV-5, cálculo en LV-7); no afiliado con RECI y FESP | VC-P24 (reformulada) |
 | V-5 NABN | Correcto con ajustes | §7.1 paso 6 aviso; anexo del libro; fuera de cantidad y monto de operaciones (§3.3, §7.6) | Confirmar con la captura (VC-P29) |

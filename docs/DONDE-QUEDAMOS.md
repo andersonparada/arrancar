@@ -115,7 +115,8 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     de continuación (`resumeFromRunId` repite pasos terminados).
 - **Después:** VCJ-9, VCJ-11, VCJ-12 y siguientes, CXC-7, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
-- **Obligatorio antes del primer cliente:** CT-ORI-d, CT-ORI-f, CT-ORI-ec, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; con Cultivos, Inventarios y Contabilidad, también CU-CT-c.
+- **Obligatorio antes del primer cliente:** CT-ORI-d, CT-ORI-f, CT-ORI-ec, PL-8g (parte A), PL-8b, PL-8f-B, PL-10d, CXC-6d, LV-9 y CP-FI (Cuentas por pagar: que mover la fecha de inicio no deje pagos, notas aplicadas o ajustes de un saldo inicial antes de la fecha nueva); con Cultivos, Inventarios y Contabilidad, también CU-CT-c.
+- **Pregunta abierta para el dueño (VC-P8, CXC-6):** ¿el IVA retenido se aplica en el mes de la factura (lo que pide el Decreto 20-2006, art. 8, según el contador; recomendada como valor por omisión) o en el de la constancia (lo que respondió el 2026-11-19 y lo que usa la SAT)? Cada empresa podrá cambiarlo (LV-9). Mientras no responda rige la constancia. Ver `diseno-ventas-y-caja.md`, «CXC-6: decisiones».
 - **Avance al 2026-12-22, 21:00: unos 413 de 516 pasos (80 %).** Lo que más falta: Ventas y cobros.
 - La memoria es común con Ubuntu-24.04 (web-laravel), que se cerró el 2026-12-22 a las 14:39 por falta de memoria. WSL tiene ahora 22 GB; `suite.sh`
   usa 4 workers por omisión y exige 8 GB disponibles; con los agentes trabajando, 6 han ido bien (`TRABAJADORES=6`).

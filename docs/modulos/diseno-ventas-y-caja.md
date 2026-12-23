@@ -1926,16 +1926,17 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend y cliente — **hecho** (2026-12-22, migración `0013_cxc_3b_pago_en_caja`; ver «CXC-3b, decisiones y pendientes»); **pendiente de CXC-4:** devolución en efectivo desde un turno abierto | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
 | CXC-3b-R | **Pendiente.** Lo menor de la revisión de CXC-3b (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-3b»): primero, que un 401 o 403 en el reintento de un pago sin respuesta no desbloquee la pantalla; después, la marca «Reimpresión», el anticipo con recibo FEL en un recibo de control, la clase del sobrante por la API, la lista de pagos del turno y el orden de los candados | backend + frontend | VCJ-8 (toca los mismos archivos) | — | — |
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro; los reportes de ajustes anulados excluyen los trasladados (pendiente de CXC-3b). **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c hecho** (pantallas, 2026-12-22; ver «CXC-4c: pantallas») | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
-| **CXC-5** / CXC-5c | Cheque rechazado; **pendiente de CXC-4:** cheque directo rechazado, depositado y sin depositar, en el cuadre de «Cobrado sin caja ni banco» | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
+| **CXC-5** / CXC-5c | Cheque rechazado; **pendiente de CXC-4:** cheque directo rechazado, depositado y sin depositar, en el cuadre de «Cobrado sin caja ni banco»; usa la función de fecha mínima de CXC-6 (se comprueba al unir) | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos**. **CXC-6 hecho** (servidor, 2026-12-22; ver «CXC-6: decisiones» al final); **CXC-6c hecho** (pantallas, 2026-12-22; ver «CXC-6c: pantallas») | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
+| CXC-6d | «Otro cargo» es una deuda sin factura (recibo de control, sin retención) y, en el saldo a favor inicial, si es anticipo de un servicio y su fecha pactada («CXC-6», respuesta del representante, puntos 5 y 8). **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, VCJ-8 | — | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
-| **CXC-8** / CXC-8c | Castigos y recuperaciones | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
+| **CXC-8** / CXC-8c | Castigos y recuperaciones; usan la función de fecha mínima de CXC-6 (se comprueba al unir) | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend | CXC-3b, VCJ-5 | CXC-7 | — |
-| **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
+| **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; llave compuesta hacia `libro_de_ventas.retenciones_recibidas` en `retenciones_aplicadas` y `retenciones_de_venta`, y dictamen del contador sobre cómo se factura una deuda inicial sin factura (CXC-6, punto 8) | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
-| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento | backend | VCJ-9, CT-3, VCJ-4j | — | Contador (S-e, S-f) |
+| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento; la retención sobre un saldo inicial abona Clientes por el total y carga Bancos (neto) e «IVA retenido por compensar»; su ISR va a «ISR por pagar» o a «ISR pagado en exceso» (CXC-6, punto 8) | backend | VCJ-9, CT-3, VCJ-4j | — | Contador (S-e, S-f) |
 | VCJ-13 | Trabajadores | backend + frontend | VCJ-8 | VCJ-14, VCJ-15 | — |
 | VCJ-14 | Devolución parcial (migración propia) | backend + frontend | VCJ-9 | VCJ-13 | — |
 | VCJ-15 | Reconocimiento de deuda; intereses | backend + frontend | VCJ-8 | VCJ-13 | — |
@@ -4835,7 +4836,7 @@ y `POST cobros/apertura` (`{ clienteId, aplicaciones: [{ cargoId, monto }], moti
 
 - Tipos: factura, factura cambiaria, nota de débito, otro cargo, nota de crédito, nota de abono (sueltas, sin ligar) y
   `saldo_a_favor`, que es un cobro de forma `saldo_inicial`: sin banco, con correlativo interno, con la **fecha en que se
-  recibió** (anterior al inicio; no la fecha de inicio) y en recibo de cobro salvo que se diga de pago.
+  recibió** (anterior al inicio; no la fecha de inicio) y con la clase de recibo que se elija, obligatoria.
 - Con la función `cartera`; crear, corregir y eliminar, solo con fecha de inicio y la carga abierta. Con la cartera apagada
   lo cargado queda de solo lectura.
 - La base no deja borrar ni cambiar documentos ni cobros: **eliminar** anula con motivo (auditoría `eliminar`) y
@@ -4845,21 +4846,151 @@ y `POST cobros/apertura` (`{ clienteId, aplicaciones: [{ cargoId, monto }], moti
 - Repetido (cliente, tipo, serie y número entre los vigentes): `saldo_inicial_repetido`, con índice único parcial
   (migración `0016_cxc_6_saldos_iniciales`).
 - Cuenta de apertura: solo cargos de saldo inicial; el monto es la suma de las líneas; sin banco ni recibo numerado
-  (correlativo interno); recibo de cobro. Con la carga abierta la fecha es la de inicio y el saldo debe tener movimientos
+  (correlativo interno); recibo de cobro; desde CXC-6d, el que corresponda a lo que cubre. Con la carga abierta la fecha es la de inicio y el saldo debe tener movimientos
   (si no, `corrija_el_saldo_inicial`); cerrada, la fecha elegida (hoy por omisión, desde el inicio). Audita `ajustar` y se
   puede anular como los demás cobros. `CobroRegistrado` sale con `destinoDelDinero: 'sin_dinero'`. El cobro de forma
   `saldo_inicial` no se anula por cobros: se quita en Saldos iniciales.
-- EM-2: **una** respuesta «Ventas y cobros», solo con avisos (`turnos_abiertos` con la caja encendida;
+- EM-2: **una** respuesta «Ventas y cobros», solo con avisos (`turnos_abiertos` con la caja encendida, que cuenta solo los
+  anteriores a la fecha de inicio, de todas las cajas;
   `sin_saldos_iniciales`, `cliente_con_saldo_a_favor` y `vencidos_hace_mucho` con la cartera) y las cifras Documentos,
   Clientes, Cargos, Saldos a favor, Saldo de clientes y Saldo a favor de clientes. Sin caja ni cartera no responde.
 - El cambio de la fecha de inicio se rechaza (`saldo_inicial_posterior_al_inicio`) si algún saldo inicial vigente queda
-  con fecha igual o posterior. Con Bancos activo y una cuenta creada, Bancos rechaza antes por lo suyo.
+  con fecha igual o posterior, y (`movimiento_anterior_al_nuevo_inicio`) si al nuevo corte algún saldo inicial ya no vale
+  lo que se cargó o hay dinero a favor recibido en Arrancar. Nada mueve un saldo inicial, ni se recibe dinero sin
+  documento, con fecha anterior al inicio (`fecha_anterior_al_inicio`). Con Bancos activo y una cuenta creada, Bancos rechaza antes por lo suyo.
 - El filtro de forma de la lista de cobros acepta `saldo_inicial` y `cuenta_de_apertura`.
 
-**Pendiente**
+### Respuesta del representante del usuario (2026-12-22): revisión de CXC-6
 
-- Retenciones sobre un cargo de saldo inicial (§8.3 y §8.9 de cartera, `referenciaDeSaldoInicial`): el cobro las sigue
-  rechazando (`CargoSinDocumentoDeLibro`).
+_Cierra el «Pendiente» de «CXC-6: decisiones» y corrige sus viñetas de tipos, cuenta de apertura, EM-2 y fecha de inicio. Ninguna pregunta de CXC-6 espera al dueño; queda una suya, de Libro de ventas, que no frena el paso (punto 9). El dueño puede revisar y cambiar estas respuestas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | Correcto con ajustes. Hacer en CXC-6 la retención sobre un saldo inicial: solo factura, factura cambiaria y nota de débito, con la base del documento completo, hasta el saldo y una vigente por regla. Nada mueve un saldo inicial antes de la fecha de inicio. El aviso de turnos no bloquea y cuenta toda la empresa. La clase del saldo a favor es obligatoria, y recomienda pedirla también en «Otro cargo». **Corrige su dictamen V-2:** el Decreto 20-2006, art. 8, pide operar el IVA retenido en el mes de la factura (certeza media-alta: no leyó el reglamento, AG 425-2006, ni pudo entrar al portal de la SAT) |
+| `arquitecto-de-datos` | La retención cabe en CXC-6 sin migración, con sus dos vías juntas. El aviso de turnos necesita una función `security definer`, porque el alcance por caja esconde los ajenos. Una sola función de dominio para la fecha mínima. El servidor exige la clase y la columna pierde su valor por omisión. «Otro cargo» es de control y se deduce del tipo. Halló dos huecos más: el anticipo con fecha vieja y mover la fecha de inicio hacia adelante |
+| `representante-del-usuario` | Conforme con los dos. Retira su propuesta de un tipo nuevo para la venta sin factura y acepta la del arquitecto (punto 5) |
+
+**1. Retención sobre un saldo inicial: se hace en este paso.** Se informa al cobrar, también en «solo retenciones», y Libro de ventas la guarda con origen `saldo_inicial` (§8.9 de cartera).
+
+- **Documentos:** factura, factura cambiaria y nota de débito. Sobre «Otro cargo» el servidor la rechaza y la pantalla no la ofrece.
+- **Nueva:** el usuario elige el documento y escribe la base y el monto. La base es la del documento completo, aunque solo quede un saldo; el monto no puede pasar de ese saldo. El sistema pone la fecha de emisión y la referencia (serie y número; si pasan de 60 caracteres, solo el número).
+- **Ya registrada en Libro de ventas:** se muestra con su referencia y el usuario dice de qué documento es; si solo uno coincide, viene propuesto. El `cargoId` es obligatorio cuando la retención no trae documento: nunca se empareja por el texto. Debe ser del mismo cliente, de origen `saldo_inicial`, vigente y sin descontar. Si la referencia no coincide, solo avisa.
+- **Sin duplicados:** una vigente por regla y documento, revisada con el cargo bloqueado y contando las que dejó un cobro anulado. Al anular el cobro, la retención queda sin descontar y se usa esa misma; no se registra otra.
+- **Período de aplicación:** el de §3.5 de cartera. En ISR, que el mes de la factura ya esté declarado no bloquea.
+- **Si no se puede:** sin Libro de ventas no se ofrece, y el servidor responde que hace falta ese módulo. Sin datos fiscales del mes, el mensaje dice qué mes falta y que se llena en Libro de compras.
+- **Avisos,** que no bloquean ni citan artículos:
+
+| Cuándo | Texto |
+|---|---|
+| El total menos el saldo cargado alcanza para la retención | «El saldo que cargó es menor que el total del documento en Q[x]. Si esa diferencia ya incluye esta retención, no la registre otra vez» |
+| IVA, o 5 % del pequeño contribuyente | «Esta retención es de un documento de [mm/aaaa], anterior a la fecha de inicio. Antes de restarla en otro mes, confirme con su contador que no se acreditó ya» |
+| ISR, con el documento de un mes anterior al de inicio | «Esta retención baja la deuda, pero no entra en ningún ISR mensual de Arrancar: el documento es de [mm/aaaa]. Si ese ISR ya se pagó completo, revise con su contador si rectifica o pide la devolución» |
+
+- **Ayuda en «Saldo pendiente»** (pantalla y Excel): «No reste la retención que el cliente todavía no le ha descontado: se registra al cobrar. En Cuentas por pagar es al revés».
+- **Predeterminado:** no se propone ninguna retención ni su monto. **Configurable:** sin variable nueva; depende de tener Libro de ventas activo y de la regla que elija el usuario.
+- **Por qué:** VC-P7 a y §8.9 de cartera ya lo acordaban. Quien le vende a un agente de retención empieza cobrando facturas viejas, así que lo necesita desde el primer mes.
+
+**2. Aviso `turnos_abiertos` al cerrar la carga.**
+
+- Cuenta los turnos abiertos con `fecha_de_operacion` anterior a la fecha de inicio, de todas las cajas de la empresa. El turno de hoy no avisa.
+- Una función `security definer` de solo lectura recibe la fecha y devuelve cuántos son. La empresa sale de `app.empresa_id`, el `search_path` va vacío y `public` no la ejecuta (modelo: `0053_cu9_resumen_de_carga.sql` de Cultivos).
+- De los que el usuario no ve se dice solo cuántos son: ni caja, ni persona, ni monto. Texto: «2 turnos de caja anteriores al 01/01/2026 siguen abiertos (1 en una caja que usted no tiene asignada). Ciérrelos antes de cerrar la carga».
+- **Predeterminado:** avisa y no bloquea. **Configurable:** nada; con la caja apagada no se pregunta.
+- **Por qué:** cerrar la carga nunca se bloquea (C-7, P-10), y el módulo cuenta lo que el operador no ve en vez de omitirlo (EM-2 §2.1).
+
+**3. Nada mueve un saldo inicial antes de la fecha de inicio.**
+
+- **Rige en:** cobro en cualquier forma, pago en caja, aplicar un saldo a favor o una nota, cruzar, diferencia menor y devolución, con la carga abierta o cerrada. La fecha mínima es la mayor entre la emisión, la del recibo o la nota y la de inicio. El propio día de inicio se acepta. Es una sola función de dominio.
+- **Anticipos y sobrantes:** tampoco se recibe dinero sin documento con fecha anterior al inicio. Va en Saldos iniciales, porque cambia el saldo a favor de apertura.
+- **Lo que sigue igual:** un cobro que solo toca documentos registrados en Arrancar se rige por la emisión de esos documentos, como en Cuentas por pagar (CP4 §5.1). Sin fecha de inicio no hay límite.
+
+| Qué se mueve | Mensaje |
+|---|---|
+| Una deuda inicial | «La fecha no puede ser anterior al [01/01/2026] (fecha de inicio). Lo cobrado antes ya debe venir rebajado en el saldo inicial: corríjalo o use la cuenta de apertura». Con la carga cerrada solo nombra la cuenta de apertura |
+| Un saldo a favor o una nota inicial | «La fecha no puede ser anterior al [01/01/2026] (fecha de inicio). Lo aplicado o devuelto antes ya debe venir rebajado en Saldos iniciales» |
+| Un anticipo o un sobrante | «El dinero recibido antes del [01/01/2026] (fecha de inicio) se carga en Saldos iniciales como saldo a favor» |
+
+En los dos últimos, con la carga cerrada se agrega: «Para cargarlo hay que reabrir la carga inicial».
+
+- **Cambiar la fecha de inicio:** además de lo que ya se rechaza, no se puede mover si al nuevo corte (el día anterior a la fecha nueva) algún saldo inicial ya no vale lo que se cargó, o si hay dinero a favor recibido en Arrancar. El mensaje dice la fecha del primer movimiento y que se puede elegir esa o una anterior.
+- **Predeterminado:** la fecha propuesta sigue siendo hoy. **Configurable:** nada, ni con permiso especial, porque protege el balance de apertura.
+- **Por qué:** es lo que el dueño ya decidió para Bancos (P-4 y P-6, 2026-11-16).
+
+**4. Clase del recibo del saldo a favor inicial: obligatoria** (punto 6 de la respuesta de CXC-3b).
+
+- Si falta, el servidor responde `clase_del_saldo_obligatoria` en su campo, y en Excel por fila y columna. Si la clase llega en otro tipo de saldo, se rechaza en vez de ignorarse.
+- La columna `cobros.clase_de_recibo` pierde su `default 'cobro'`. No hay datos que convertir; se regenera la migración del paso, que no está en `main`.
+- **Pantalla:** la misma pregunta de Cobrar, «¿Qué documento entregará por la venta?», con «Factura (recibo de cobro)» y «Comprobante de control (recibo de pago)». Ayuda: «Dice a qué ventas se podrá aplicar este dinero. No se imprime recibo: el cliente ya tiene el del sistema anterior».
+- **Excel:** la columna es obligatoria solo en las filas de saldo a favor, y la exportación escribe los mismos valores que acepta la importación.
+- **Predeterminado:** en pantalla viene marcada solo si las formas de venta activas son de una sola clase; en Excel siempre se escribe. La sugerencia llega con la respuesta de Saldos iniciales, porque quien carga puede no tener `cobros.crear`. **Configurable:** sin variable nueva; depende de las formas activas.
+
+**5. «Otro cargo» es una deuda sin factura: paso nuevo CXC-6d.**
+
+- Lleva recibo de pago (de control), no admite retención y se llama «Otro cargo (sin factura)» en pantalla, Excel y estado de cuenta. Ayuda: «Lo que el cliente debe y no tiene factura, como una venta fiada del cuaderno. Si hay factura, elija Factura».
+- Se deduce del tipo, sin pregunta extra ni migración. Una sola función dice si un cargo es de control, y la usa todo lo que hoy mira `origen = 'venta_de_control'` para eso: recibos, cruces, deuda por clase, pago en caja, cuenta de apertura y la columna «Clase» de CXC-7.
+- **No cambia:** la conciliación (§24.10-L7) lo sigue contando en «saldos iniciales», y la regularización (`sustituyeCargos`) solo acepta ventas de control. Cómo se factura después una deuda inicial sin factura lo dictamina `contador-guatemala` antes de VCJ-9.
+- **Predeterminado y configurable:** nada que configurar; el usuario elige el tipo de cada documento.
+- **Por qué:** §6.3 y la «Tienda que fía» de §24.3. Va aparte porque toca archivos que VCJ-8 y CXC-5 también cambian.
+
+**6. Apagar la cartera con una nota inicial usada en parte.** En `saldos-de-la-cartera.consulta.ts`, las notas parten de `coalesce(saldo_al_inicio, total)`, igual que los cargos. VU-P4 a no cambia: con saldos, la cartera no se apaga.
+
+**7. Pruebas para cerrar el paso**
+
+1. Factura inicial de Q11,200 (base Q10,000), cobro de Q10,520 con ISR de Q500 e IVA de Q180: queda en 0. Al anular vuelve a Q11,200, y las dos retenciones quedan sin descontar y sirven en otro cobro una sola vez.
+2. Retención rechazada: la misma regla dos veces (también si la primera quedó de un cobro anulado), sobre «Otro cargo», de otro cliente, de otro origen, anulada, ya descontada o mayor que el saldo. Con otra referencia, avisa y pasa. Se prueba también en «solo retenciones».
+3. ISR con el mes de la factura declarado: se acepta y no entra en ningún ISR mensual. Saldo cargado de Q10,520 con total de Q11,200 e ISR de Q500: sale el aviso de la doble rebaja. Serie y número que suman 61 caracteres: se guarda solo el número. Sin datos fiscales del mes y sin Libro de ventas: cada caso con su mensaje.
+4. Con inicio el 01/01/2026, el 20/12/2025 se rechaza en cada operación del punto 3 y en un anticipo, y el saldo al 31/12/2025 no cambia. El 01/01/2026 se acepta.
+5. Con un cobro del 15/01/2026 sobre un saldo inicial, mover el inicio al 01/02/2026 se rechaza y al 15/01/2026 se acepta. Igual con un anticipo sin aplicar. Un cobro ya anulado al nuevo corte no lo impide.
+6. Saldo a favor sin clase: rechazado por API, pantalla y Excel. Clase en una factura: rechazada. La base no acepta un cobro sin clase.
+7. Turnos abiertos del 31/12/2025 y del 01/01/2026, con inicio el 01/01/2026: cuenta uno. El viejo avisa aunque esté en una caja no asignada; el de otra empresa no cuenta; `public` no ejecuta la función.
+8. Nota inicial de Q1,000 con Q700 al corte, aplicada por Q700: la cartera se puede apagar.
+9. Lo que la revisión echó en falta:
+   - Otra empresa no ve, corrige, elimina ni da por cobrado un saldo inicial.
+   - Con la cartera apagada se rechaza crear, corregir, eliminar, importar y aplicar a apertura, y la lectura sigue.
+   - Cada permiso por separado: `editar`, `eliminar`, `importar`, `exportar` y `cobros.aplicar-a-apertura`.
+   - Excel: ensayo, cliente por NIT y rechazo completo por una fila mala.
+   - Cuenta de apertura con la carga cerrada, con su auditoría `ajustar`, su evento y su anulación.
+   - Vencidos hace más de 12 meses, contra la base.
+   - Saldo a un corte después de corregir o eliminar, también de un saldo a favor, y aplicar un saldo a favor inicial a un cargo.
+
+**8. Pasos que cambian**
+
+| Paso | Qué se agrega |
+|---|---|
+| **CXC-6d** (nuevo; backend + frontend; detrás de CXC-6 y VCJ-8; antes de la primera empresa en producción) | El punto 5. Además, en el saldo a favor inicial, dos datos opcionales (si es anticipo de un servicio y su fecha pactada) para que salga en «Anticipos con servicio vencido sin factura» (§24.10-F3) |
+| **LV-9** (nuevo, en §16 de cartera; antes de la primera empresa en producción; espera del usuario: VC-P8, solo para el valor por omisión) | `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva`: `constancia` (por omisión, hasta que el dueño responda) o `factura`. Por empresa, `auditada`, solo para el IVA de agente y para las constancias que se anoten después del cambio; no mueve lo ya registrado. También rechaza mover la fecha de inicio si un documento del libro queda antes de ella: hoy Libro de ventas no escucha ese aviso |
+| **CP-FI** (nuevo, Cuentas por pagar; corto; antes de la primera empresa en producción) | El hueco del punto 3 al mover la fecha de inicio: pagos, notas aplicadas o ajustes de un saldo inicial que quedan antes de la fecha nueva |
+| CXC-5 y CXC-8 | Usan la función de fecha mínima del punto 3; se comprueba al unir |
+| VCJ-9 | La llave compuesta hacia `libro_de_ventas.retenciones_recibidas` que falta en `retenciones_aplicadas` y `retenciones_de_venta`, y el dictamen que pide el punto 5 |
+| VCJ-12 | Retención sobre un saldo inicial: abona Clientes por el total y carga Bancos (neto) e «IVA retenido por compensar». El ISR va a «ISR por pagar» si venía en la apertura, o a «ISR pagado en exceso» si ya se había pagado |
+
+En `docs/DONDE-QUEDAMOS.md`: CXC-6d, LV-9 y CP-FI entran en «Obligatorio antes del primer cliente», y la pregunta del punto 9 se anota como pregunta para el dueño.
+
+**9. Pregunta para el dueño (abierta): en qué mes se aplica el IVA retenido (VC-P8).**
+
+- El 2026-11-19 respondió a) el mes de la constancia, sujeto a lo que confirmara el contador. El contador corrige ahora: la ley pide el mes en que se declara la factura, mientras que la práctica y la declaración prellenada de la SAT usan el de la constancia. Solo chocan cuando son meses distintos.
+- **a) Recomendada:** el mes de la factura por omisión, y cada empresa puede cambiarlo al de la constancia. En contra: con una constancia tardía ese mes suele estar declarado, y hay que rectificarlo o elegir otro a mano con motivo (§3.5 de cartera).
+- **b)** Seguir con el mes de la constancia, con un aviso, y cada empresa puede cambiarlo al de la factura.
+- **Mientras no responda** rige su decisión actual, y CXC-6 no espera. La opción por empresa se programa en LV-9 de todos modos; de su respuesta solo depende el valor por omisión.
+- **Fuentes:** el [Decreto 20-2006](https://docs.costa-rica.justia.com/nacionales/leyes/decreto-no-20-2006-jun-6-2006.pdf), que leyó el contador, y [Termómetro Fiscal](https://www.termometrofiscal.com/post/plazo-para-operar-retenciones-del-iva), que cita igual el art. 8 y es lo único que pudo cotejar el representante. Antes de LV-9, `contador-guatemala` coteja el texto vigente y el reglamento.
+
+**Correcciones a los textos**
+
+| Dónde | Cambio |
+|---|---|
+| «CXC-6: decisiones», tipos | «en recibo de cobro salvo que se diga de pago» pasa a «con la clase de recibo que se elija, obligatoria» |
+| «CXC-6: decisiones», cuenta de apertura | «recibo de cobro» pasa a «recibo de cobro; desde CXC-6d, el que corresponda a lo que cubre» |
+| «CXC-6: decisiones», EM-2 | `turnos_abiertos` cuenta solo los anteriores a la fecha de inicio, de todas las cajas |
+| «CXC-6: decisiones», fecha de inicio | Sumar los rechazos del punto 3 |
+| «CXC-6: decisiones», «Pendiente» | Quitarlo: lo resuelve el punto 1 |
+| Cartera §6.3, `fecha` | «o la de inicio en saldo inicial» pasa a «en un saldo a favor inicial, la fecha real en que se recibió, anterior al inicio» |
+| Cartera §8.8, cambio de la fecha de inicio | Sumar los rechazos del punto 3 |
+| Cartera §8.9 | «su período de aplicación es el de la constancia, ya dentro del sistema» pasa a «su período de aplicación es el de §3.5, según la regla» |
+| Cartera §3.5 y fila V-2 de «Validación del contador» | Nota: «En revisión desde el 2026-12-22: ver la pregunta VC-P8 en la respuesta de CXC-6» |
+
+**Cómo quedó programado (2026-12-22, corrección de la revisión):** la fecha mínima es `dominio/fecha-de-inicio.ts`; la retención sobre un saldo inicial, `retenciones-de-saldos-iniciales.ts` (con la orden `libro-de-ventas.reglas_de_retenciones`); los turnos, la función `turnos_abiertos_antes_de` de `0017_cxc_6_turnos_abiertos`; `0016_cxc_6_saldos_iniciales` se regeneró y además quita el valor por omisión de la clase. Cambiar la fecha de inicio responde `movimiento_anterior_al_nuevo_inicio`. Con la carga abierta, una cuenta de apertura fechada en el inicio anterior también impide mover la fecha hacia adelante (regla literal del punto 3).
 
 ## CXC-6c: pantallas (2026-12-22)
 
@@ -4872,3 +5003,7 @@ y `POST cobros/apertura` (`{ clienteId, aplicaciones: [{ cargoId, monto }], moti
   solo se pide con la carga cerrada.
 - En Cobros, las formas `saldo_inicial` y `cuenta_de_apertura` se filtran por nombre, no ofrecen recibo, la cuenta de
   apertura se anula desde su ficha y no deja quitar aplicaciones.
+- Corrección de la revisión (2026-12-22): el saldo a favor pregunta «¿Qué documento entregará por la venta?»
+  (obligatorio, con la sugerida); «Saldo pendiente» explica que no se reste la retención; en Cobrar, las retenciones
+  sobre un saldo inicial se informan o se descuentan diciendo de qué documento son, y sin Libro de ventas no se ofrecen.
+
