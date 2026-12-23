@@ -227,7 +227,17 @@ describe('encender y apagar el bloqueo', () => {
     expect(respuesta.cuerpo.actualizadoEn).not.toBeNull();
     const lista = await propietario().get(RUTA_PERIODOS);
     expect(lista.cuerpo.control.encendido).toBe(true);
-    expect(await auditoriaDe('corregir')).toEqual([{ motivo: null, anterior: { encendido: false } }]);
+    expect(await auditoriaDe('corregir')).toEqual([{ motivo: 'La empresa lo pidió', anterior: { encendido: false } }]);
+    const delControl = await consultar<{ motivo: string }>(
+      "select motivo from core.auditoria where recurso = 'libro-de-compras.configuracion' and accion = 'configurar'",
+      [],
+    );
+    expect(delControl).toEqual([{ motivo: 'La empresa lo pidió' }]);
+    const permanente = await consultar(
+      "select 1 from core.recursos_de_auditoria_permanente where recurso = 'libro-de-compras.configuracion'",
+      [],
+    );
+    expect(permanente).toHaveLength(1);
   });
 
   it('con el bloqueo encendido no se declara de nuevo un período declarado: primero se reabre', async () => {

@@ -34,17 +34,22 @@ describe('configuración del libro de compras (§8)', () => {
     expect(declaradas).toEqual(PREDETERMINADOS);
   });
 
-  it('son de instalación (el IDP del ISR y el bloqueo de períodos también de empresa), no públicas salvo el bloqueo, y su omisión pasa su esquema', () => {
-    const tambienDeEmpresa = [
-      'libro-de-compras.retenciones_isr.incluye_idp',
-      'libro-de-compras.periodos.control_de_declarados',
-    ];
+  it('son de instalación (el IDP del ISR también de empresa; el bloqueo de períodos solo de empresa), no públicas salvo el bloqueo, y su omisión pasa su esquema', () => {
+    const niveles: Record<string, string[]> = {
+      'libro-de-compras.retenciones_isr.incluye_idp': ['instalacion', 'empresa'],
+      'libro-de-compras.periodos.control_de_declarados': ['empresa'],
+    };
     for (const definicion of configuracionDelLibroDeCompras) {
-      const deEmpresa = tambienDeEmpresa.includes(definicion.clave);
-      expect(definicion.niveles).toEqual(deEmpresa ? ['instalacion', 'empresa'] : ['instalacion']);
+      expect(definicion.niveles).toEqual(niveles[definicion.clave] ?? ['instalacion']);
       expect(definicion.publica).toBe(definicion.clave === 'libro-de-compras.periodos.control_de_declarados');
       expect(definicion.esquema.safeParse(definicion.predeterminado).success).toBe(true);
     }
+  });
+
+  it('el bloqueo de períodos declarados es auditado (AUD-1)', () => {
+    const auditadas = configuracionDelLibroDeCompras.filter((c) => c.auditada).map((c) => c.clave);
+
+    expect(auditadas).toEqual(['libro-de-compras.periodos.control_de_declarados']);
   });
 
   it('el módulo las registra y el registro las encuentra por clave', () => {
