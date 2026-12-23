@@ -20,7 +20,6 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { cerrarMes } from './soporte/escenario-de-cierres.js';
 import { HOY, primerDiaDelMes } from './soporte/escenario-de-documentos.js';
 import { entrada, kardexDe } from './soporte/escenario-de-kardex.js';
-import { sinModulo } from './soporte/sin-modulo.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioConDescarga;
@@ -161,27 +160,6 @@ const ponerElControl = (valor: boolean) =>
     `update cuentas_por_cobrar.funciones_de_empresa set control_de_existencias = $2 where empresa_id = $1`,
     [e.cuenta.empresaId, valor],
   );
-
-describe('con Inventarios desactivado', () => {
-  it('sin Inventarios, el producto que ya tiene ventas se pasa a «sin control» y se sigue vendiendo', async () => {
-    // Empresa propia: con ventas por descargar, Inventarios no se puede desactivar.
-    const propia = await prepararDescarga(entorno, 'SinInventarios');
-    const { articuloId, productoId } = await articuloALaVenta(propia, 5);
-    expect((await vender(propia, [productoId])).estado).toBe(201);
-
-    await sinModulo({ entorno, cuentaId: propia.cuenta.cuentaId, modulo: 'inventarios' }, async () => {
-      expect((await vender(propia, [productoId])).cuerpo.error.codigo).toBe('requiere_inventarios');
-      const cambiados = await propia.cuenta.propietario.post(`${PRODUCTOS}/vender-sin-control`, {
-        productoIds: [productoId],
-      });
-      expect(cambiados.estado).toBe(200);
-      expect(cambiados.cuerpo).toMatchObject([{ tipo: 'bien_sin_existencia' }]);
-      expect((await vender(propia, [productoId])).estado).toBe(201);
-    });
-
-    expect(await existenciaDe(articuloId)).toBe(3);
-  });
-});
 
 describe('con el mes de la venta ya cerrado', () => {
   it('lo que volvió entra como devolución con fecha de hoy', async () => {

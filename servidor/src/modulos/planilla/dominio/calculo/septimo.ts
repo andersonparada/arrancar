@@ -1,25 +1,18 @@
 import { sumarDias } from '../periodos-de-planilla.js';
-import { estaEnElRango, finDeLaSemana, inicioDeLaSemana } from './calendario-de-calculo.js';
+import { finDeLaSemana, inicioDeLaSemana } from './calendario-de-calculo.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
-import { diasLaboradosDeJornalero } from './dias-por-fecha.js';
-import type { CondicionDeCalculo } from './entrada.js';
+import { baseDeLaSemana, pagaSeptimo, type Devengado } from './devengado.js';
+import { acreditadosDeLaSemana } from './dias-acreditados.js';
 import { aEntero, aTexto, entre, fraccion, menor, restar, esMenor, CERO, type Fraccion } from './fraccion.js';
 import { lineaDe, sinLineas, sumarDiasAlTramo, type LineasConDias } from './lineas.js';
 import { numeroDeTexto } from './dinero.js';
+import { devengadoDeSusSemanas } from './semanas-de-otro-grupo.js';
 import { CuentaDeLoPagado, type SeptimoYaPagado } from './ya-pagado.js';
-import type { NovedadValuada } from './valuacion.js';
-
-/** El séptimo día es del jornalero (jornal, destajo y mixto); el sueldo, sea cual sea su unidad, ya incluye el descanso (CT art. 129; D22-4). */
-export const pagaSeptimo = (condicion: CondicionDeCalculo): boolean => condicion.tipoDePago !== 'sueldo';
-
-/** El asueto se agrega al jornalero y al sueldo semanal; el de mes o quincena ya lo incluye (§3.9; D22-4, D22-6). */
-export const pagaAsueto = (condicion: CondicionDeCalculo): boolean =>
-  pagaSeptimo(condicion) || condicion.unidadDelSalario === 'semana';
 
 /**
  * Las semanas de trabajo cuyo último día cae en el período, por su primer día (D22-7). Si la relación termina dentro del
  * período (el último tramo acaba antes que él), también la semana que contiene ese fin, aunque acabe después: no habrá
- * otra planilla que la pague (CT art. 126; D22-5, proporcional a lo laborado).
+ * otra planilla que la pague (CT art. 126; D22-5, proporcional a lo acreditado).
  */
 export function semanasQueTerminanEnElPeriodo(contexto: ContextoDeCalculo): string[] {
   const { periodo, fechaAncla } = contexto.entrada;
@@ -45,52 +38,23 @@ export function haySemanaEntrePeriodos(contexto: ContextoDeCalculo): boolean {
   return primera < periodo.desde || finDeLaSemana(ultima) > periodo.hasta;
 }
 
-const ES_SALARIO = new Set(['salario_ordinario', 'salario_extraordinario']);
-
-/** Lo devengado en la semana como salario ordinario y extraordinario por días, tareas y horas (D22-5). */
-export function devengadoDeLaSemana(inicio: string, valuadas: readonly NovedadValuada[]): NovedadValuada[] {
-  const semana = { desde: inicio, hasta: finDeLaSemana(inicio) };
-  return valuadas.filter(
-    ({ novedad, concepto }) =>
-      novedad.clase !== 'monto' && ES_SALARIO.has(concepto.naturaleza) && estaEnElRango(novedad.fecha, semana),
-  );
-}
-
-/** Lo devengado con lo que las novedades dicen y los complementos de cada fecha, que el séptimo y el asueto incluyen. */
-export interface Devengado {
-  valuadas: readonly NovedadValuada[];
-  complementos: ReadonlyMap<string, number>;
-}
-
-/** La suma de la semana: lo de sus novedades más los complementos de sus fechas. */
-export function baseDeLaSemana(inicio: string, { valuadas, complementos }: Devengado): number {
-  const semana = { desde: inicio, hasta: finDeLaSemana(inicio) };
-  const propios = devengadoDeLaSemana(inicio, valuadas).reduce((suma, { monto }) => suma + monto, 0);
-  return [...complementos]
-    .filter(([fecha]) => estaEnElRango(fecha, semana))
-    .reduce((suma, [, monto]) => suma + monto, propios);
-}
-
 /**
- * Séptimo = lo devengado en la semana entre el divisor de la empresa (5 o 6), con tope del promedio diario de la semana
- * y proporcional a lo laborado (D22-5, P-19). Nada si no se devengó nada.
+ * Séptimo = lo devengado en la semana (con los asuetos y el permiso con goce) entre el divisor de la empresa (5 o 6), con
+ * tope del promedio por día acreditado (D22-5, P-19, PL-DESC-a): solo lo bajan las faltas y los permisos sin goce. Nada
+ * si no hubo trabajo ni permiso.
  */
 function septimoDeLaSemana(inicio: string, devengado: Devengado, contexto: ContextoDeCalculo) {
   const divisor = contexto.entrada.configuracion.septimoDiasDeLaSemana;
-  const delaSemana = devengadoDeLaSemana(inicio, devengado.valuadas);
-  const base = baseDeLaSemana(inicio, devengado);
-  const laborados = diasLaboradosDeJornalero(
-    delaSemana.map(({ novedad }) => novedad),
-    contexto.entrada.tramos,
-  );
-  if (base === 0 || laborados.num === 0n) return null;
+  const semana = acreditadosDeLaSemana({ inicio, devengado, contexto });
+  const base = baseDeLaSemana(inicio, devengadoDeSusSemanas(devengado, contexto)) + semana.dinero;
+  if (base === 0 || !semana.huboTrabajoOPermiso) return null;
   const porDivisor = entre(fraccion(base), fraccion(divisor));
-  const promedio = entre(fraccion(base), laborados);
+  const promedio = entre(fraccion(base), semana.dias);
   return {
     base,
-    laborados,
+    acreditados: semana.dias,
     monto: aEntero(menor(porDivisor, promedio)),
-    dias: menor(fraccion(1), entre(laborados, fraccion(divisor))),
+    dias: menor(fraccion(1), entre(semana.dias, fraccion(divisor))),
   };
 }
 
@@ -109,10 +73,10 @@ export function calcularSeptimo(contexto: ContextoDeCalculo, devengado: Devengad
     if (tramo === undefined || !pagaSeptimo(tramo.condicion)) continue;
     const septimo = septimoDeLaSemana(inicio, devengado, contexto);
     if (septimo === null) continue;
-    const { base, laborados } = septimo;
+    const { base, acreditados } = septimo;
     const { monto } = cuenta.diferencia(inicio, septimo.monto);
     if (monto <= 0) continue;
-    const datos = { monto, origen: 'sistema', base, valor: String(divisor), cantidad: aTexto(laborados) } as const;
+    const datos = { monto, origen: 'sistema', base, valor: String(divisor), cantidad: aTexto(acreditados) } as const;
     resultado.lineas.push(lineaDe(contexto.conceptoDeSistema('septimo_dia'), { ...datos, semanaDesde: inicio }));
     sumarDiasAlTramo(resultado, tramo, diasQueFaltan(septimo.dias, pagado.get(inicio), divisor));
   }

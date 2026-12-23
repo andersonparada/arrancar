@@ -2180,7 +2180,7 @@ El dueño puede revisarla y cambiarla. Sale de los dictámenes de `abogado-labor
 
 | Paso | Contiene | Cuándo |
 |---|---|---|
-| PL-DESC-a | Séptimo con asueto y permiso; asueto nunca bajo el mínimo de su fecha (viene de PL-DIA-14); dos avisos temporales | **Demo** |
+| PL-DESC-a | Séptimo con asueto y permiso; asueto nunca bajo el mínimo de su fecha (viene de PL-DIA-14); dos avisos temporales. **Hecho (2026-12-23), ver §25** | **Demo** |
 | PL-DESC-b | Montos fijos, comida, embargo y comida en labor no agrícola | Primer cliente con Planilla |
 | PL-DESC-c | Mínimo del lugar y departamento de cada tramo | Primer cliente con Planilla |
 | PL-COM-a | «Solo comisión» con su sexta parte | Primer cliente que pague comisiones |
@@ -2408,3 +2408,39 @@ Por qué: no contarla nunca paga de menos. Es opinión del abogado con certeza m
 **6. Lo que falta definir con especialistas** (Consulta previa a PL-DESC-b y a PL-ASU)
 
 Antes de PL-DESC-b, contador y abogado definen: (a) el séptimo y los montos fijos en semana con vacaciones gozadas; (b) si el sueldo por semana ya incluye el asueto, porque hoy el motor lo suma aparte y el fijo del mixto quedaría distinto. Antes de PL-ASU, el abogado define cómo entra el asueto trabajado en la base del séptimo y cuál es el descanso cuando rota. Mientras tanto, esos casos siguen como hoy. Los artículos y el Acuerdo 244-2026 se cotejan con el texto oficial y no se citan en pantalla hasta entonces.
+
+## 25. PL-DESC-a, hecho (2026-12-23)
+
+Una migración (0112, `septimo_y_asueto_ya_pagados`). Motor en `planilla/dominio/calculo`: `dias-acreditados.ts`, `valor-del-asueto.ts`, `devengado.ts` y `avisos-del-descanso-pendiente.ts`.
+Variable `planilla.septimo.permiso_con_goce_acredita` (cuenta y empresa, auditada, encendida).
+
+Decisiones:
+
+- **El permiso de varios días** se reparte en fechas seguidas desde la suya; los días de descanso posteriores al primero no gastan permiso. Tampoco gasta lo que ya cubre un asueto que la condición paga (medio día si es medio asueto). Un permiso de un día o menos se queda en su fecha.
+- **Cambio de grupo de pago a media semana:** en la ordinaria, desde el inicio del período el asueto y el permiso solo acreditan si caen en un tramo de esa planilla. La complementaria cuenta además lo que una **ordinaria aprobada o pagada** de otro grupo cubrió; lo que sigue sin aprobar lo paga esa planilla. Los días ya pagados del séptimo se suman entre las ordinarias (la línea de una complementaria ya es la cuenta acumulada).
+- **Grupos cuyas semanas empiezan otro día** (anclas en distinto día, p. ej. semanal en lunes y quincenal anclado el 1 de enero): su séptimo no se puede restar por semana. La complementaria **no cuenta**, desde el inicio de su período, lo trabajado, los complementos, los asuetos ni los permisos que una ordinaria aprobada de ese grupo cubrió, y avisa `septimo_de_grupo_con_otra_semana`. Así se compara solo con lo pagado con sus mismas semanas (jornal de Q150: Q50 + Q50 + Q25; antes pagaba Q75 en la tercera). La función de condiciones devuelve la fecha ancla del grupo (0112). Los días anteriores al período siguen contando, como en su ordinaria.
+- **La condición de otra fecha** decide si el asueto y el permiso acreditan: la función `planilla.condiciones_de_otras_fechas` (0109) da las de la persona y marca las que cubrió una ordinaria aprobada. Con sueldo por mes o quincena no acreditan, tampoco en los días anteriores al período.
+- **Lo ya pagado:** el séptimo se resta por semana, de cualquier grupo y período; el asueto, solo de las planillas del mismo grupo y período (lo paga quien tiene la fecha). La función comparaba con `planillas.desde` y `planillas.hasta` en vez de sus parámetros, así que el rango no se aplicaba: ahora van con el nombre de la función.
+- Los asuetos se leen desde los mismos 14 días previos que las novedades.
+- **El asueto trabajado** no entra en la base del séptimo (solo entra la parte acreditada): sigue como antes, hasta PL-ASU.
+- **Piso del asueto:** `destajo_y_horas` cubre al destajista y a quien tuvo tareas u horas la semana anterior. Quien cobra sueldo semanal nunca se completa; solo se le avisa.
+- **Mixto con «Sueldo ordinario»:** sin piso ni aviso de mínimo, porque el sueldo ya trae el asueto (PL-DESC-b).
+- El mínimo de la fecha del asueto usa la actividad de la condición y el departamento de su localidad.
+- Una complementaria de un período aprobado con la regla anterior paga la diferencia de séptimo y asueto de la semana que toca. Lo aprobado no se recalcula.
+- Patronal del recibo de 5 días y asueto: Q112.08, no Q112.07. El recibo redondea IGSS, IRTRA e INTECAP por separado (94.38 + 8.85 + 8.85).
+
+Pendientes:
+
+- El **detalle del séptimo** («5 días trabajados y 1 asueto…») no se muestra: el recibo guarda los días acreditados y la base, no el desglose. Guardarlo pide una columna.
+- El aviso de asueto al mínimo dice la fecha, sin las cifras del texto de la tabla (los avisos guardados no las llevan).
+- El aviso de monto fijo sale solo si el mixto tiene asignado un salario de monto fijo. Un mixto con sueldo por semana, quincena o mes **sin** ese concepto no cobra el sueldo ni ve aviso (PL-DESC-b).
+- El cálculo lee 14 días antes del período: un permiso con goce que haya empezado antes y siga en la primera semana no acredita.
+- El permiso con goce de un destajista sin tarifa por día sigue sin pagarse, así que rebaja el séptimo (PL-DIA-14).
+- `asueto_bajo_el_minimo` no cuenta como «bajo el mínimo» al aprobar ni en la contingencia: solo avisa.
+- **Límites que no se corrigen**, por raros:
+  - Recontratación en el mismo período y grupo: solo cuentan las fechas de la relación vigente.
+  - El día de otro grupo se valora con la condición del tramo propio más cercano (jornal, mínimo y promedio del asueto).
+  - La fiesta local es la de la localidad de la planilla: la de la otra localidad no se ve.
+- **Cambio a un grupo de otra periodicidad con la semana partida entre dos períodos** (según el código, sin prueba): si la ordinaria semanal ya pagó la semana y la quincena del grupo nuevo empieza en su último día, la quincena vuelve a pagar el séptimo de esa semana (hasta Q126.36 de más con jornal de Q126.36). Las ordinarias no restan lo ya pagado; revisarlo antes de aprobar.
+- **Complementaria con un grupo de otra semana, resultado aproximado:** si ese grupo aún no pagó la semana de esos días (termina después de su período) y la persona ya no está en él para la planilla siguiente, el séptimo de esos días queda sin pagar: hasta Q25 por día con jornal de Q150 (Q21.06 con Q126.36). No paga de más; revisarlo por el aviso.
+- **Fuera de este paso, por corregir:** `planilla.descontado_de_los_descuentos` y `planilla.dias_sin_documento_del_anio` tienen el mismo choque de nombres (`desde`, `hasta`): el tope del mes de un descuento suma todos los meses y los días sin DPI, todos los años.

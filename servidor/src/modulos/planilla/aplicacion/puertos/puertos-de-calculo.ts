@@ -1,3 +1,4 @@
+import type { CondicionDeOtraFecha } from '../../dominio/calculo/entrada.js';
 import type { ComplementoPagado, SeptimoYaPagado } from '../../dominio/calculo/ya-pagado.js';
 import type {
   ConceptoDeCalculo,
@@ -73,6 +74,7 @@ export interface AcumuladosDeLaPersona {
   /** Fecha de la primera novedad ya cubierta de la misma suspensión; `null` si no hay. */
   inicioDeLaSuspension: string | null;
   /** Séptimo, asueto y complementos que planillas aprobadas ya pagaron del período (solo para una complementaria). */
+  condicionesDeOtrasFechas: CondicionDeOtraFecha[];
   yaPagado: {
     septimo: Map<string, SeptimoYaPagado>;
     asueto: Map<string, number>;

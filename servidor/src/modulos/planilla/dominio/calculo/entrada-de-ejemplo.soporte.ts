@@ -18,6 +18,7 @@ import { NADA_PAGADO } from './ya-pagado.js';
 export const CATALOGO: ConceptoDeCalculo[] = CONCEPTOS_DE_LEY.map(({ claveDeSistema, datos }) => ({
   id: claveDeSistema,
   codigo: datos.codigo,
+  nombre: datos.nombre,
   claveDeSistema,
   tipo: datos.tipo,
   naturaleza: datos.naturaleza,
@@ -114,6 +115,7 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
     conceptos: CATALOGO,
     novedades: [],
     novedadesPrevias: [],
+    condicionesDeOtrasFechas: [],
     asuetos: [],
     trabajador: {
       afiliadoIgss: true,
@@ -121,6 +123,7 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
       sinDocumento: false,
       diasSinDocumentoPrevios: '0',
       inicioDeLaRelacion: '2025-01-01',
+      finDeLaRelacion: null,
       antiguedadDesde: '2025-01-01',
       esMadre: false,
       tipoDeContrato: 'indefinido',
@@ -142,6 +145,7 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
     configuracion: {
       diasPorMes: 30,
       septimoDiasDeLaSemana: 6,
+      permisoConGoceAcredita: true,
       bonificacionJornadaParcial: 'completa',
       indemnizacion: 'fiscal',
       indemnizacionEnContratosAPlazo: false,

@@ -84,6 +84,7 @@ const trabajadorDe = (relacion: RelacionPorLiquidar): PersonaParaCalcular['traba
   numeroDeAfiliacion: null,
   sinDocumento: false,
   inicioDeLaRelacion: relacion.fechaDeInicio,
+  finDeLaRelacion: relacion.fechaDeFin,
   antiguedadDesde: relacion.antiguedadDesde,
   esMadre: relacion.esMadre,
   tipoDeContrato: relacion.tipoDeContrato,

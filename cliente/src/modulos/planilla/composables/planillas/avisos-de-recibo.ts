@@ -5,15 +5,14 @@ import { textoDelAjusteReducido, textoDelSaldoAjustado } from './avisos-del-sald
 import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from './avisos-de-embargos';
 import { textoDelFaltanteDeLaCuota } from './avisos-de-la-cuota-del-mes';
 import { textoDeComplemento } from './avisos-de-complementos';
+import { TEXTOS_DE_AVISOS_DEL_DESCANSO, textoDelDescanso } from './avisos-del-descanso';
 import { TEXTOS_DE_FINIQUITO, textoDelSaldoSinCubrir } from './avisos-de-finiquito';
 
 /** Lo que dice cada aviso del cálculo y qué hacer; un código que no se conoce se muestra tal cual. */
 const TEXTOS: Record<string, TextoDeAviso> = {
   ...TEXTOS_DE_AVISOS_DE_EMBARGOS,
-  cuota_del_igss_recortada: {
-    texto: 'La cuota del IGSS bajó porque cambió el salario',
-    gravedad: 'revisar',
-  },
+  ...TEXTOS_DE_AVISOS_DEL_DESCANSO,
+  cuota_del_igss_recortada: { texto: 'La cuota del IGSS bajó porque cambió el salario', gravedad: 'revisar' },
   salario_bajo_el_minimo: {
     texto:
       'Gana menos del mínimo de ley. Corrija el salario de la persona; si es correcto, al aprobar se le pedirá el motivo solo si la empresa lo exige.',
@@ -112,7 +111,7 @@ function textoDeSaldo(
   return delAjuste ?? textoDelSaldoSinCubrir(aviso);
 }
 
-/** Con la cifra, para quien ve montos; sin ella rige el texto general. */
+/** Con la cifra, para quien ve montos; sin ella rige el general. */
 const textoDeLaCuotaACargo = (codigo: string, { monto }: Pick<AvisoDeRecibo, 'monto'>): string | null =>
   codigo === 'cuota_laboral_a_cargo_de_la_empresa' && monto !== undefined
     ? `La empresa paga la diferencia de la cuota: ${formatearMonto(monto)}`
@@ -135,6 +134,7 @@ function textoPropio(
     textoDeLaCuotaRecortada(codigo, aviso) ??
     textoDelFaltanteDeLaCuota(codigo, aviso) ??
     textoDeComplemento(codigo, aviso) ??
+    textoDelDescanso(codigo, aviso) ??
     textoDeSaldo(codigo, aviso, linea)
   );
 }

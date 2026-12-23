@@ -785,6 +785,13 @@
       "when": 1798066375882,
       "tag": "0111_pl_dia_5b_finiquito_e_intervinientes",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1798066964685,
+      "tag": "0112_pl_desc_a_dias_del_septimo_ya_pagado",
+      "breakpoints": true
     }
   ]
 }

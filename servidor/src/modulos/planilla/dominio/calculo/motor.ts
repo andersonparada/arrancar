@@ -29,7 +29,7 @@ interface Devengo {
   lineas: LineaCalculada[];
   /** Días pagados por tramo, con el séptimo y los asuetos: los que paga la bonificación. */
   diasPagados: Map<TramoDeCalculo, Fraccion>;
-  /** Lo que los complementos tienen que decirle a quien calcula. */
+  /** Lo que los complementos y los asuetos tienen que decirle a quien calcula. */
   avisos: AvisoDeRecibo[];
 }
 
@@ -62,7 +62,7 @@ function devengoDelPeriodo(contexto: ContextoDeCalculo, dias: readonly DiasDelTr
     ...asuetos.lineas,
     ...calcularSuspensionSinIgss(contexto),
   ];
-  return { lineas, diasPagados, avisos: complementos.avisos };
+  return { lineas, diasPagados, avisos: [...complementos.avisos, ...asuetos.avisos] };
 }
 
 /** ¿Hubo algo que pagar? Días pagados o algún ingreso con monto: un descuento o un monto en cero no bastan (art. 88). */

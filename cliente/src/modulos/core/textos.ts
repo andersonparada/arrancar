@@ -29,6 +29,7 @@ export const GRUPOS_DE_CONFIGURACION: Record<string, string> = {
   carga_inicial: 'Carga inicial',
   recibos_pdf: 'Recibos en PDF',
   sin_dpi: 'Sin DPI',
+  septimo: 'Séptimo día',
   vales_de_gasto: 'Vales de gasto',
   vales_provisionales: 'Vales provisionales',
   gastos_sin_documento: 'Gastos sin documento',

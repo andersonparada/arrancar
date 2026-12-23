@@ -20,6 +20,8 @@ import type { YaPagado } from './ya-pagado.js';
 export interface ConceptoDeCalculo {
   id: string;
   codigo: string;
+  /** Cómo lo llama la empresa; los avisos lo nombran (sin él, el código). */
+  nombre?: string;
   claveDeSistema: string | null;
   tipo: TipoDeConcepto;
   naturaleza: Naturaleza;
@@ -122,11 +124,18 @@ export interface ReglasDeEmbargo {
 export const COMPLEMENTOS_AL_MINIMO = ['todos', 'destajo_y_horas', 'apagado'] as const;
 export type ComplementoAlMinimo = (typeof COMPLEMENTOS_AL_MINIMO)[number];
 
+/** Un asueto de la persona con el salario mínimo diario de su fecha (centavos; `null` si no se sabe). */
+export interface AsuetoDeCalculo extends AsuetoDePlanilla {
+  minimoDiario?: number | null;
+}
+
 /** La configuración de la empresa (§10.4). */
 export interface ConfiguracionDeCalculo {
   /** 30 (por omisión) o `null` para los días reales del mes. */
   diasPorMes: number | null;
   septimoDiasDeLaSemana: 5 | 6;
+  /** El permiso con goce cuenta como día y suma a la base del séptimo (PL-DESC-a). */
+  permisoConGoceAcredita: boolean;
   bonificacionJornadaParcial: 'completa' | 'proporcional';
   indemnizacion: 'ninguna' | 'fiscal';
   /** Con `false`, los contratos a plazo fijo y por obra no provisionan indemnización (P-33 c). */
@@ -176,6 +185,8 @@ export interface TrabajadorDeCalculo {
   diasSinDocumentoPrevios: string;
   /** Inicio de la relación vigente. */
   inicioDeLaRelacion: string;
+  /** Fin de la relación; `null` mientras siga vigente. */
+  finDeLaRelacion: string | null;
   /** Desde cuándo corre la antigüedad (hereda la de relaciones anteriores): la escala del art. 67 cuenta desde aquí. */
   antiguedadDesde: string;
   /** Madre trabajadora: el asueto del 10 de mayo es suyo. */
@@ -196,6 +207,16 @@ export interface SuspensionDeCalculo {
   diasYaCubiertos: string;
   /** Día en que empezó esta suspensión según planillas anteriores (la escala se mide a esa fecha); `null` si empieza aquí. */
   inicioDeLaSuspension: string | null;
+}
+
+/** La condición que la persona tenía en unas fechas, aunque fuera de otro grupo de pago. */
+export interface CondicionDeOtraFecha extends Pick<CondicionDeCalculo, 'tipoDePago' | 'unidadDelSalario'> {
+  desde: string;
+  hasta: string;
+  /** Una planilla ordinaria aprobada o pagada ya cubrió esas fechas. */
+  pagada: boolean;
+  /** La fecha ancla del grupo de esa planilla (con ella empiezan sus semanas); `null` si ninguna la cubrió. */
+  fechaAncla: string | null;
 }
 
 export interface EntradaDeCalculo {
@@ -220,10 +241,15 @@ export interface EntradaDeCalculo {
    * dos planillas), las de la semana anterior al asueto (promedio, art. 129) y las del día previo a una suspensión.
    */
   novedadesPrevias: readonly NovedadDeCalculo[];
+  /** Las condiciones de las fechas que no son de los tramos de esta planilla, del período y los días previos. */
+  condicionesDeOtrasFechas: readonly CondicionDeOtraFecha[];
   /** Lo que otras planillas aprobadas ya pagaron de séptimo y asueto; vacío si no es una complementaria. */
   yaPagado: YaPagado;
-  /** Los asuetos del período que alcanzan a la persona: calendario de ley y fiesta de su localidad. */
-  asuetos: readonly AsuetoDePlanilla[];
+  /**
+   * Los asuetos que alcanzan a la persona, del período y de los 6 días anteriores (la semana que empezó antes, para su
+   * séptimo): calendario de ley y fiesta de su localidad.
+   */
+  asuetos: readonly AsuetoDeCalculo[];
   trabajador: TrabajadorDeCalculo;
   empresa: EmpresaDeCalculo;
   parametros: ParametrosDeCalculo;

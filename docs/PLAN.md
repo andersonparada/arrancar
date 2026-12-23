@@ -8115,3 +8115,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   aprobar. Además: la clave con otro contenido se rechaza, hay borrador por usuario, se da de alta desde el día y quien anota o pone el precio
   no aprueba. Corregir, completar precios y atender revisiones son de PL-DIA-6a y 6b. Se une a `main` junto con PL-DIA-5a. Decisiones y
   pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.7.
+- **2026-12-23 — Planilla PL-DESC-a (día de descanso y asueto; servidor).** El asueto y el permiso con goce cuentan como día y suman a la
+  base del séptimo (solo lo bajan las faltas y los permisos sin goce), el asueto ya no baja del mínimo de su fecha y dos avisos temporales
+  señalan el sueldo de un mixto y la comisión con sueldo mensual, que todavía no traen el descanso. Variable
+  `planilla.septimo.permiso_con_goce_acredita`. Sin migraciones. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §25.

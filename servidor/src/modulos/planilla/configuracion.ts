@@ -94,6 +94,16 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.septimo.permiso_con_goce_acredita',
+    descripcion:
+      'Permiso con goce y séptimo día: con «sí» (por omisión), el día de permiso con goce cuenta como día y suma a lo devengado, así que no rebaja el séptimo; con «no», lo rebaja como una falta. Cambiarlo pide el motivo y queda quién lo hizo.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: ['cuenta', 'empresa'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.bonificacion.jornada_parcial',
     descripcion:
       'Cómo se paga la bonificación incentivo con jornada parcial: completa, o proporcional a las horas contra las 44 de la jornada diurna.',
