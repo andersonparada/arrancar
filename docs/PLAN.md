@@ -7778,3 +7778,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   retenciones de saldo inicial con fecha igual o posterior a la nueva, y esa fecha se revisa también al informar la retención. V-3 cerrada: a una empresa agente
   la tarjeta le retiene igual; la retención del Estado se registra como indebida, con aviso y sin bloquear. Siete commits. Detalle al final de
   `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md` y en `docs/modulos/libro-de-ventas.md`, «LV-9: diseño de datos».
+- **2026-12-23, Libro de ventas LV-9: servidor.** El mes en que se resta el IVA retenido sale de la opción de cada empresa (factura con clientes privados,
+  constancia con el Estado), auditada y con motivo; un mes ya declarado no cambia sin preguntar; al declarar se avisa qué constancias faltan; adelantar la
+  fecha de inicio revisa el libro, las notas sobre facturas anteriores y las retenciones de saldos iniciales; la retención del Estado a una empresa agente es
+  indebida (V-3). Faltan las pantallas.

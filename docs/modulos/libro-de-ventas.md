@@ -94,11 +94,16 @@ la contabilidad.
     vigente del cliente o sobre un saldo inicial. Se marca **indebida** (y avisa) la que contradice el régimen de la
     empresa en el mes: ISR a quien no es opcional simplificado, el 5 % a quien no es pequeño contribuyente, el IVA general
     a un pequeño contribuyente, o IVA de un agente (también el Estado) a una empresa que también es agente. La de la
-    tarjeta sí procede: no lleva marca ni aviso (Decreto 20-2006, art. 9; V-3, cerrada el 2026-12-23, se programa en LV-9). La marca solo
+    tarjeta sí procede: no lleva marca ni aviso (Decreto 20-2006, art. 9; V-3, cerrada el 2026-12-23). La marca solo
     avisa: no bloquea ni cambia cifras.
   - **Ajustar** el monto (`retenciones.ajustar`, con motivo y auditoría `ajustar`), **anular** (`retenciones.anular`; no
     con constancia ni descontada; avisa a la cartera con `retencion_por_anular`; auditoría `anular`) y **cambiar el
-    período** (`retenciones.ajustar`, auditoría `corregir`; solo a un mes sin declarar con el control encendido).
+    período** (`retenciones.ajustar`, auditoría `corregir`; solo a un mes sin declarar con el control encendido, nunca anterior al de la factura y no en
+    las de factura especial).
+  - **Qué mes bloquea** una retención: el de su período, salvo el IVA sin constancia, el ISR de un saldo inicial y los meses anteriores a la fecha de inicio,
+    que no entran en ninguna declaración de Arrancar.
+  - **Fecha de inicio**: no se mueve si deja documentos del libro antes de ella, o notas sobre facturas del sistema anterior o retenciones de saldo inicial
+    con fecha igual o posterior a la nueva. La retención de saldo inicial que se informa debe ser anterior a la fecha de inicio.
   - **Ajuste proporcional por nota de crédito**: al registrar una nota de crédito, las retenciones de su factura que no
     tienen constancia ni descuento pasan a `monto de antes de las notas × (total − Σ notas vigentes) ÷ total`; al anular o
     eliminar la nota se recalcula (y con cero notas vuelven a su monto). Las que ya tienen constancia no se tocan; las
@@ -111,10 +116,11 @@ la contabilidad.
     borran si se elimina. Con la empresa sobre utilidades el aviso dice que el ISR es informativo.
   - **Constancias** (`retenciones.constancias`): del mismo cliente e impuesto, retenciones vigentes y sin constancia, y la
     suma debe dar el total (`constancia_no_cuadra`, con la diferencia). Fijan el mes en que se resta cada
-    retención. Hasta que se programe **LV-9**: las de IVA, el mes de la constancia; el ISR, el de su factura; si ese mes está declarado y el
-    control encendido, se rechaza con `periodo_de_aplicacion_declarado`, y el usuario puede escoger otro sin declarar, con motivo (auditoría
-    `corregir`). Con **LV-9**: con clientes privados y con el Estado, el mes que diga la opción de cada empresa; el 5 % y los saldos iniciales,
-    el de la constancia; el ISR, el de la factura; y se pregunta siempre que el mes ya esté declarado (sección «LV-9: diseño de datos»). Anular una constancia suelta sus retenciones (auditoría `anular` con ellas). El
+    retención (LV-9): con clientes privados y con el Estado, el mes que diga la opción de cada empresa (factura o constancia); el 5 % y los saldos
+    iniciales, el de la constancia; el ISR, el de la factura. El mes se calcula desde la fecha de la factura y nunca antes de ella. El usuario puede escoger
+    `factura`, `constancia` u otro mes (`mesElegido`); si no es el de la regla pide motivo y deja la auditoría `corregir`. Si el mes que toca está declarado se
+    pregunta siempre (`periodo_de_aplicacion_declarado`, razón `elegir`), y con el control encendido además hay que reabrirlo (razón `reabrir`). Al declarar
+    un mes, con la regla de la factura se avisa qué constancias de clientes privados faltan. Anular una constancia suelta sus retenciones (auditoría `anular` con ellas). El
     archivo (PDF o foto, dueño `libro-de-ventas.constancias`) se sube aparte, con `retenciones.constancias`, y se abre con
     `retenciones.ver`; al reemplazarlo el anterior se borra.
   - **Anular un documento**: sus retenciones se anulan con él; una **con constancia** queda «por resolver» (vigente, con
@@ -229,12 +235,12 @@ en la bandeja no se compara. Un archivo subido hasta el vencimiento de la declar
   ajuste manual la fija al monto nuevo; si la factura ya tiene notas de crédito vigentes, guarda el equivalente sin
   notas (`monto × total ÷ (total − notas)`, con tope en la base) para no descontarlas dos veces.
 - **Retención informada**: solo sobre facturas y notas de débito (`documento_no_admite_retenciones` con la factura
-  especial recibida, notas de crédito y de abono o recibos). La constancia del ISR no revisa el bloqueo del período (no cambia).
-- **Período propuesto**: toda retención nace con el mes de la factura; al registrar la constancia se fija el definitivo. Con LV-9, según la regla
-  de la empresa y calculado desde la factura, no desde el período que tenía.
+  especial recibida, notas de crédito y de abono o recibos). La constancia del ISR no revisa el bloqueo del período ni admite escoger el mes.
+- **Período propuesto**: toda retención nace con el mes de la factura; al registrar la constancia se fija el definitivo, según la regla
+  de la empresa y calculado desde la factura, no desde el período que tenía (LV-9).
 - **Fecha de la constancia**: no puede ser futura (si no, la retención caería en un mes que aún no existe).
 - **Saldo inicial**: la orden `registrar_retencion_recibida` lleva además `fecha` (la del documento de saldo inicial), que
-  da el período; el diseño no la nombra y sin ella no hay mes. LV-9 la guarda en `fecha_de_saldo_inicial`: hoy se pierde al anotar la constancia.
+  da el período; el diseño no la nombra y sin ella no hay mes. Se guarda en `fecha_de_saldo_inicial` (LV-9).
 - **Base de la orden**: va en centavos (`baseCentavos`), como el monto.
 - **Constancia sin archivo**: se puede registrar y adjuntar después (la de la factura especial nunca lo tiene).
 - **Revisión de seguridad** del archivo de constancias: pendiente antes de unir (el plan la pide a `seguridad`).
@@ -277,6 +283,15 @@ factura especial recibida). Las retenciones sin constancia usan tramos fijos de 
 descontó la retención.
 
 ## LV-9: diseño de datos (2026-12-23)
+
+**Servidor hecho (2026-12-23); faltan las pantallas (§10).** Al programarlo se decidió:
+
+- Los commits 2 y 3 de §13 van en uno: `periodoQueBloquea` cambia de firma y no compilaban por separado.
+- En «Cambiar período», las excepciones de `periodoQueBloquea` valen para el mes de donde sale y para el mes al que va (un IVA sin constancia no
+  entra en ninguna declaración, así que ya no lo frena ningún mes).
+- `periodo_de_aplicacion_declarado` dice en su mensaje el mes en letras; los botones y preguntas del punto 9 los arma la pantalla con `detalles`.
+- **Queda para las pantallas:** el tipo del cliente del aviso al declarar (`periodos.api.ts`, `constancias_por_pedir`), `fechaDelDocumento` en la
+  retención, las dos fechas del reporte de retenciones recibidas y todo §10.
 
 Mes en que se resta la retención de IVA. Las decisiones de producto, los textos (punto 9) y los casos de prueba con montos (punto 10) están en
 `diseno-cuentas-por-cobrar-y-ventas.md`, «Respuesta del representante del usuario (2026-12-23): LV-9, mes en que se resta la retención de IVA (VC-P8)» («la respuesta»); lo
