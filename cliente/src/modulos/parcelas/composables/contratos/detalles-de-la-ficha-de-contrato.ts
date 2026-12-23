@@ -34,9 +34,18 @@ function datosPrincipales(contrato: Contrato): DetalleDeRegistro[] {
   ];
 }
 
+/** El producto y la unidad de Inventarios de una renta que se paga con cosecha, si el contrato los tiene. */
+function datosDeInventarios({ articuloNombre, unidadDeEspecieNombre }: Contrato): DetalleDeRegistro[] {
+  const datos: DetalleDeRegistro[] = [];
+  if (articuloNombre) datos.push({ etiqueta: 'Producto de Inventarios', valor: articuloNombre });
+  if (unidadDeEspecieNombre) datos.push({ etiqueta: 'Unidad de Inventarios', valor: unidadDeEspecieNombre });
+  return datos;
+}
+
 /** La renta y quién paga el IUSI. */
-function datosDeLaRenta(contrato: Contrato): DetalleDeRegistro[] {
+function datosDeLaRenta(contrato: Contrato, conInventarios: boolean): DetalleDeRegistro[] {
   const renta: DetalleDeRegistro[] = [{ etiqueta: 'Renta', valor: textoDeRenta(contrato), largo: true }];
+  if (conInventarios) renta.push(...datosDeInventarios(contrato));
   if (contrato.formaDeRenta) {
     renta.push(
       { etiqueta: 'Día de vencimiento', valor: formatearTexto(contrato.diaDeVencimiento) },
@@ -65,10 +74,10 @@ function datosDelPapelYElCierre(contrato: Contrato): DetalleDeRegistro[] {
   return datos;
 }
 
-/** Todos los datos de la ficha de un contrato, ya con formato. */
-export const detallesDeLaFichaDeContrato = (contrato: Contrato): DetalleDeRegistro[] => [
+/** Todos los datos de la ficha de un contrato, ya con formato; sin Inventarios no se nombra lo suyo. */
+export const detallesDeLaFichaDeContrato = (contrato: Contrato, conInventarios = false): DetalleDeRegistro[] => [
   ...datosPrincipales(contrato),
-  ...datosDeLaRenta(contrato),
+  ...datosDeLaRenta(contrato, conInventarios),
   ...datosDelPapelYElCierre(contrato),
   { etiqueta: 'Observaciones', valor: formatearTexto(contrato.observaciones), largo: true },
 ];

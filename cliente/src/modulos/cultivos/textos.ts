@@ -93,9 +93,9 @@ export const VENTANAS_CULTIVOS = {
       'Las compras y los pagos que todavía no son costo de un cultivo. Elija a qué ciclo, o a la bolsa común, se cargan.',
   },
   rentaEnEspecie: {
-    titulo: 'Renta en especie',
+    titulo: 'Renta que se paga con cosecha',
     descripcion:
-      'La tierra que se paga en quintales o en un porcentaje de la cosecha. Cada mes se devenga como costo del cultivo, a valor de mercado.',
+      'La tierra que se paga en quintales o con un porcentaje de lo cosechado. La renta se anota como costo del cultivo, al precio de venta de ese momento.',
   },
   asignaciones: {
     titulo: 'Asignaciones',

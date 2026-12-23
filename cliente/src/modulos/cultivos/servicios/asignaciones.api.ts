@@ -28,6 +28,9 @@ export interface Asignacion {
   cantidad: string | null;
   articuloId: string | null;
   valorUnitario: string | null;
+  /** Lo pactado al anotar la renta: el porcentaje de la cosecha y la unidad de la cantidad y del precio. */
+  porcentajeDeCosecha: string | null;
+  unidad: string | null;
   monto: string;
   observaciones: string | null;
   estado: 'vigente' | 'anulada';

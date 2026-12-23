@@ -30,6 +30,7 @@ const contrato = (cambios: Partial<ContratoParaRenta> = {}): ContratoParaRenta =
   unidadDeEspecie: 'quintal',
   porcentajeDeCosecha: null,
   producto: 'Maíz',
+  articuloId: null,
   parcelas: [],
   ...cambios,
 });

@@ -8,7 +8,7 @@ import { tituloDeContrato } from '../../composables/renta/detalles-de-renta';
 import { dependeDeLaCosecha, nombreDelMes } from '../../composables/renta/meses-de-renta';
 import type { ContratoParaRenta } from '../../servicios/contratos-en-especie.api';
 
-/** Los contratos que se pagan en especie, con sus meses por devengar (los más antiguos primero) como botones. */
+/** Los contratos que se pagan con cosecha, con sus meses por anotar (los más antiguos primero) como botones. */
 defineProps<{
   tarjetas: Array<{ contrato: ContratoParaRenta; detalles: DetalleDeRegistro[]; pendientes: string[] }>;
   cargando: boolean;
@@ -17,10 +17,10 @@ defineProps<{
 const emit = defineEmits<{ devengar: [contrato: ContratoParaRenta, mes: string | null]; reintentar: [] }>();
 const MESES_VISIBLES = 4;
 
-/** Lo que depende de la cosecha se devenga por ciclo, no por mes: no hay meses «por devengar». */
+/** Lo que depende de la cosecha se anota por ciclo, no por mes: no hay meses «por anotar». */
 const insigniaDe = (contrato: ContratoParaRenta, pendientes: number): string => {
   if (dependeDeLaCosecha(contrato)) return 'Por cosecha';
-  return pendientes ? `${pendientes} por devengar` : 'Al día';
+  return pendientes ? `${pendientes} por anotar` : 'Al día';
 };
 </script>
 
@@ -37,8 +37,8 @@ const insigniaDe = (contrato: ContratoParaRenta, pendientes: number): string => 
   <EstadoVacio
     v-else-if="!tarjetas.length"
     :icono="Wheat"
-    titulo="No hay contratos que se paguen en especie"
-    descripcion="Cuando una tierra recibida en arrendamiento se pague en quintales o en un porcentaje de la cosecha, su contrato aparece aquí para devengar la renta de cada mes. Se registra en Parcelas, en Contratos."
+    titulo="No hay contratos que se paguen con cosecha"
+    descripcion="Cuando una tierra recibida en arrendamiento se pague en quintales o en un porcentaje de la cosecha, su contrato aparece aquí para anotar la renta de cada mes. Se registra en Parcelas, en Contratos."
   />
   <ul v-else class="grid gap-3 md:grid-cols-2">
     <li v-for="{ contrato, detalles, pendientes } in tarjetas" :key="contrato.id">
@@ -68,7 +68,7 @@ const insigniaDe = (contrato: ContratoParaRenta, pendientes: number): string => 
               :icono="CalendarPlus"
               @click="emit('devengar', contrato, null)"
             >
-              Devengar de un ciclo
+              Anotar la de un ciclo
             </BotonBase>
             <BotonBase v-else variante="fantasma" pequeno @click="emit('devengar', contrato, null)">
               {{

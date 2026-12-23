@@ -3,15 +3,17 @@ import { computed } from 'vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import { opcionesDeLista, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import { exigeRenta, type EdicionDeContrato } from '../../composables/contratos/edicion-de-contrato';
 import { OPCIONES_DE_FORMA_DE_RENTA, OPCIONES_DE_PERIODICIDAD } from '../../composables/contratos/opciones-de-contrato';
+import type { ReferenciasDeContrato } from '../../composables/contratos/usar-referencias-de-contrato';
+import CamposDeEspecie from './CamposDeEspecie.vue';
 
 /**
  * La renta del contrato: cómo se paga, cada cuánto y cuánto. Cada forma pide lo suyo. Parcelas no calcula impuestos: el
  * IVA solo se anota para saber qué esperar al llegar la factura.
  */
-const props = defineProps<{ errores: Record<string, string>; monedas: OpcionDeRegistro[] }>();
+const props = defineProps<{ errores: Record<string, string>; referencias: ReferenciasDeContrato }>();
 const edicion = defineModel<EdicionDeContrato>({ required: true });
 
 const formas = computed(() => {
@@ -19,9 +21,9 @@ const formas = computed(() => {
   return exigeRenta(edicion.value.clase) ? opciones : [{ valor: null, texto: 'Sin renta (gratuito)' }, ...opciones];
 });
 const enDinero = computed(() => edicion.value.formaDeRenta === 'dinero');
-const enCantidad = computed(() => edicion.value.formaDeRenta === 'especie_cantidad');
-const enPorcentaje = computed(() => edicion.value.formaDeRenta === 'especie_porcentaje');
-const conProducto = computed(() => enCantidad.value || enPorcentaje.value);
+const conProducto = computed(() =>
+  ['especie_cantidad', 'especie_porcentaje'].includes(edicion.value.formaDeRenta ?? ''),
+);
 const error = (campo: string): string | undefined => props.errores[campo];
 </script>
 
@@ -70,7 +72,7 @@ const error = (campo: string): string | undefined => props.errores[campo];
         <CampoSelector
           v-model="edicion.moneda"
           etiqueta="Moneda"
-          :opciones="monedas"
+          :opciones="referencias.monedas"
           requerido
           :error="error('moneda')"
         />
@@ -83,41 +85,7 @@ const error = (campo: string): string | undefined => props.errores[campo];
         </div>
       </div>
 
-      <div v-if="enCantidad" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <CampoTexto
-          v-model="edicion.cantidadPorPeriodo"
-          etiqueta="Cantidad por período"
-          tipo="number"
-          paso="0.001"
-          requerido
-          :error="error('cantidadPorPeriodo')"
-        />
-        <CampoTexto
-          v-model="edicion.unidadDeEspecie"
-          etiqueta="Unidad (quintales, cargas, arrobas)"
-          requerido
-          :longitud-maxima="30"
-          :error="error('unidadDeEspecie')"
-        />
-      </div>
-
-      <CampoTexto
-        v-if="enPorcentaje"
-        v-model="edicion.porcentajeDeCosecha"
-        etiqueta="Porcentaje de la cosecha (la medianía es 50)"
-        tipo="number"
-        paso="0.01"
-        requerido
-        :error="error('porcentajeDeCosecha')"
-      />
-      <CampoTexto
-        v-if="conProducto"
-        v-model="edicion.producto"
-        etiqueta="Producto (maíz, café pergamino)"
-        requerido
-        :longitud-maxima="80"
-        :error="error('producto')"
-      />
+      <CamposDeEspecie v-if="conProducto" v-model="edicion" :errores="errores" :referencias="referencias" />
     </template>
     <p v-else class="text-sm text-tierra-500">Un contrato gratuito no lleva renta ni calendario de pagos.</p>
   </div>

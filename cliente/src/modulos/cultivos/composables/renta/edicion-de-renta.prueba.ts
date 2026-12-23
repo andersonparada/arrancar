@@ -6,10 +6,13 @@ import {
   datosDeRenta,
   faltaParaDevengar,
   montoEstimado,
+  numeroDeContrato,
   previoDeRenta,
   rentaNueva,
   resumenAntesDeDevengar,
+  sinElArticuloDelContrato,
   SIN_PREVIO,
+  unidadDeLaRenta,
   type EdicionDeRenta,
 } from './edicion-de-renta';
 
@@ -32,6 +35,7 @@ const contrato: ContratoParaRenta = {
   unidadDeEspecie: 'quintal',
   porcentajeDeCosecha: null,
   producto: 'Maíz',
+  articuloId: null,
   parcelas: [],
 };
 
@@ -100,14 +104,14 @@ describe('lo que depende de la cosecha', () => {
   });
 });
 
-describe('el artículo distinto', () => {
+describe('el producto distinto', () => {
   it('hay que confirmarlo y lo confirmado viaja al servidor', () => {
     const cambiado = completa({
       articuloAnterior: 'maiz',
       articuloId: 'frijol',
     });
 
-    expect(faltaParaDevengar(cambiado)).toMatch(/Confirme que el artículo/);
+    expect(faltaParaDevengar(cambiado)).toMatch(/Confirme que ahora se paga con otro producto/);
     const confirmado = { ...cambiado, confirmarArticuloDistinto: true };
     expect(faltaParaDevengar(confirmado)).toBeNull();
     expect(datosDeRenta(confirmado).confirmarArticuloDistinto).toBe(true);
@@ -121,13 +125,52 @@ describe('el artículo distinto', () => {
   });
 });
 
+describe('el producto del contrato', () => {
+  const pactado = { ...contrato, articuloId: 'maiz' };
+  const previo = { ...SIN_PREVIO, articuloId: 'silo', valorUnitario: '80' };
+
+  it('se propone antes que el de la última renta, sin arrastrar el precio de otro producto', () => {
+    expect(rentaNueva(pactado, '2026-03-01', previo)).toMatchObject({ articuloId: 'maiz', valorUnitario: '' });
+    expect(rentaNueva(contrato, '2026-03-01', previo)).toMatchObject({ articuloId: 'silo', valorUnitario: '80' });
+  });
+
+  it('pide confirmar si se elige otro, y no vuelve a preguntar por el de la última renta', () => {
+    const nueva = { ...rentaNueva(pactado, '2026-03-01', previo), cantidad: '10', valorUnitario: '1' };
+    const lleno = { ...nueva, cicloId: 'c', rubroId: 'r' };
+
+    expect(faltaParaDevengar({ ...lleno, articuloId: 'frijol' })).toMatch(/Confirme/);
+    expect(faltaParaDevengar({ ...lleno, articuloId: 'silo' })).toBeNull();
+    expect(faltaParaDevengar(lleno)).toBeNull();
+  });
+
+  it('inactivo, se propone el de la última renta', () => {
+    const nueva = rentaNueva(pactado, '2026-03-01', previo);
+
+    expect(sinElArticuloDelContrato(nueva, previo)).toMatchObject({ articuloId: 'silo', valorUnitario: '80' });
+  });
+});
+
+describe('la unidad de la renta', () => {
+  it('en cantidad es la del contrato; en porcentaje, la unidad en que se cuenta el producto', () => {
+    const porcentaje = { ...contrato, formaDeRenta: 'especie_porcentaje' as const };
+
+    expect(unidadDeLaRenta(completa(), 'Libra')).toBe('quintal');
+    expect(unidadDeLaRenta(completa({ contrato: porcentaje }), 'Libra')).toBe('Libra');
+    expect(unidadDeLaRenta(completa({ contrato: porcentaje }), null)).toBe('unidades');
+  });
+
+  it('el número del contrato se escribe como en Parcelas', () => {
+    expect(numeroDeContrato(contrato)).toBe('3-2026');
+  });
+});
+
 describe('lo que falta', () => {
   it('pide primero lo que se elige y luego las cifras', () => {
     expect(faltaParaDevengar(completa({ cicloId: null }))).toMatch(/ciclo/);
     expect(faltaParaDevengar(completa({ rubroId: null }))).toMatch(/rubro/);
-    expect(faltaParaDevengar(completa({ articuloId: null }))).toMatch(/artículo/);
+    expect(faltaParaDevengar(completa({ articuloId: null }))).toMatch(/producto/);
     expect(faltaParaDevengar(completa({ cantidad: '0' }))).toMatch(/cantidad/);
-    expect(faltaParaDevengar(completa({ valorUnitario: '' }))).toMatch(/valor de mercado/);
+    expect(faltaParaDevengar(completa({ valorUnitario: '' }))).toMatch(/se vendería hoy/);
   });
 
   it('a la bolsa común no pide ciclo', () => {
@@ -152,7 +195,12 @@ describe('datos para el servidor', () => {
 
 describe('resumen', () => {
   it('dice cuánto, a dónde y que no mueve la bodega', () => {
-    const resumen = resumenAntesDeDevengar(completa(), { ciclo: 'MAIZ-1', rubro: 'Arrendamiento', articulo: 'Maíz' });
+    const resumen = resumenAntesDeDevengar(completa(), {
+      ciclo: 'MAIZ-1',
+      rubro: 'Arrendamiento',
+      articulo: 'Maíz',
+      unidad: 'quintal',
+    });
     expect(resumen).toMatch(/2,500\.00/);
     expect(resumen).toContain('ciclo MAIZ-1');
     expect(resumen).toContain('Marzo de 2026');
@@ -160,7 +208,9 @@ describe('resumen', () => {
   });
 
   it('no dice nada si las cifras no valen', () => {
-    expect(resumenAntesDeDevengar(completa({ cantidad: '' }), { ciclo: '', rubro: '', articulo: '' })).toBe('');
+    expect(resumenAntesDeDevengar(completa({ cantidad: '' }), { ciclo: '', rubro: '', articulo: '', unidad: '' })).toBe(
+      '',
+    );
   });
 });
 

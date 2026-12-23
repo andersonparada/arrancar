@@ -47,7 +47,7 @@ export function resumenDeContrato(contrato: ContratoParaRenta, rentas: readonly 
     { etiqueta: 'Localidad', valor: contrato.localidadNombre },
     { etiqueta: 'Renta pactada', valor: rentaPactada(contrato) },
     { etiqueta: 'Desde', valor: formatearFecha(contrato.fechaDeInicio) },
-    { etiqueta: 'Último mes devengado', valor: ultimo ? nombreDelMes(ultimo) : 'Ninguno todavía' },
+    { etiqueta: 'Último mes anotado', valor: ultimo ? nombreDelMes(ultimo) : 'Ninguno todavía' },
   ];
   if (contrato.parcelas.length)
     detalles.push({

@@ -17,6 +17,8 @@ export interface EdicionDeRenta {
   observaciones: string;
   /** El artículo de la renta vigente anterior del contrato; si el elegido es otro hay que confirmarlo. */
   articuloAnterior: string | null;
+  /** El producto pactado en el contrato; manda sobre el de la renta anterior. */
+  articuloDelContrato: string | null;
   confirmarArticuloDistinto: boolean;
 }
 
@@ -39,6 +41,7 @@ export const RENTA_CERRADA: EdicionDeRenta = {
   cantidad: '',
   observaciones: '',
   articuloAnterior: null,
+  articuloDelContrato: null,
   confirmarArticuloDistinto: false,
 };
 
@@ -47,11 +50,12 @@ export interface NombresDeLaRenta {
   ciclo: string;
   rubro: string;
   articulo: string;
+  unidad: string;
 }
 
-/** El número que ve el operador: «2026-3» para el contrato 3 del año. */
+/** El número que ve el operador, igual que en Parcelas: «3-2026» para el contrato 3 del año. */
 export const numeroDeContrato = (contrato: Pick<ContratoParaRenta, 'anioDeNumero' | 'numero'>): string =>
-  `${contrato.anioDeNumero}-${contrato.numero}`;
+  `${contrato.numero}-${contrato.anioDeNumero}`;
 
 /**
  * Lo mismo que el servidor: cantidad (hasta 4 decimales) × valor (hasta 6), en centavos y con la mitad hacia arriba.
@@ -83,20 +87,47 @@ export function previoDeRenta(contratoId: string, rentas: readonly Asignacion[])
   };
 }
 
-/** La ventana de devengar un mes: con `especie_cantidad` ya trae la parte del mes de la cantidad pactada; con porcentaje se escribe la real. */
+/** El precio anotado es de un producto: si se propone otro, no se arrastra. */
+function productoPropuesto(previo: PrevioDeRenta, delContrato: string | null) {
+  const articuloId = delContrato ?? previo.articuloId;
+  return { articuloId, valorUnitario: articuloId === previo.articuloId ? previo.valorUnitario : '' };
+}
+
+/** La ventana de anotar la renta de un mes: con `especie_cantidad` ya trae la parte del mes de la cantidad pactada; con porcentaje se escribe la real. */
 export function rentaNueva(contrato: ContratoParaRenta, mes: string, previo: PrevioDeRenta): EdicionDeRenta {
   const cantidad = contrato.formaDeRenta === 'especie_cantidad' ? (cantidadDelMes(contrato, mes) ?? '') : '';
   const destino = dependeDeLaCosecha(contrato) ? 'ciclo' : previo.destino;
-  const articuloAnterior = previo.articuloId;
+  const { articuloId: articuloDelContrato } = contrato;
   return {
-    ...{ abierta: true, contrato, ...previo, destino, mes, cantidad, observaciones: '' },
-    ...{ articuloAnterior, confirmarArticuloDistinto: false },
+    ...{ abierta: true, contrato, ...previo, ...productoPropuesto(previo, articuloDelContrato) },
+    ...{ destino, mes, cantidad, observaciones: '' },
+    ...{ articuloAnterior: previo.articuloId, articuloDelContrato, confirmarArticuloDistinto: false },
   };
 }
 
-/** El artículo elegido no es el de las rentas anteriores del contrato: hay que confirmarlo. */
-export const articuloEsDistinto = (edicion: EdicionDeRenta): boolean =>
-  edicion.articuloAnterior !== null && edicion.articuloId !== null && edicion.articuloId !== edicion.articuloAnterior;
+/** El producto del contrato ya no está activo: se propone el de la última renta y no se compara con el pactado. */
+export const sinElArticuloDelContrato = (edicion: EdicionDeRenta, previo: PrevioDeRenta): EdicionDeRenta => ({
+  ...edicion,
+  articuloId: previo.articuloId,
+  valorUnitario: previo.valorUnitario,
+});
+
+/**
+ * El producto elegido no es el del contrato (o, si no tiene, el de la última renta): hay que confirmarlo. El que ya se
+ * entregó en la última renta no se vuelve a preguntar.
+ */
+export function articuloEsDistinto(edicion: EdicionDeRenta): boolean {
+  const { articuloId, articuloAnterior, articuloDelContrato } = edicion;
+  const esperado = articuloDelContrato ?? articuloAnterior;
+  if (esperado === null || articuloId === null || articuloId === esperado) return false;
+  return !(articuloDelContrato !== null && articuloId === articuloAnterior);
+}
+
+/** La unidad de la cantidad y del precio: la del contrato o, en porcentaje, la unidad en que se cuenta el producto. */
+export function unidadDeLaRenta(edicion: EdicionDeRenta, unidadDelArticulo: string | null): string {
+  const enPorcentaje = edicion.contrato?.formaDeRenta === 'especie_porcentaje';
+  return (enPorcentaje ? unidadDelArticulo : edicion.contrato?.unidadDeEspecie) ?? 'unidades';
+}
 
 /** ¿Va a un ciclo? Siempre, si la renta depende de la cosecha: sin cosecha no hay renta, y la bolsa no se admite. */
 const vaAUnCiclo = (edicion: EdicionDeRenta): boolean =>
@@ -104,7 +135,7 @@ const vaAUnCiclo = (edicion: EdicionDeRenta): boolean =>
 
 /** Lo que falta elegir del destino; `null` si ya está. */
 function faltaDelDestino(edicion: EdicionDeRenta): string | null {
-  if (!edicion.contrato || !edicion.mes) return 'Elija el mes que se devenga.';
+  if (!edicion.contrato || !edicion.mes) return 'Elija el mes de la renta.';
   if (vaAUnCiclo(edicion) && !edicion.cicloId) return 'Elija el ciclo al que se carga la renta.';
   return edicion.rubroId ? null : 'Elija el rubro (por ejemplo, Arrendamiento).';
 }
@@ -113,9 +144,9 @@ function faltaDelDestino(edicion: EdicionDeRenta): string | null {
 function faltaDeLoElegido(edicion: EdicionDeRenta): string | null {
   const faltaDestino = faltaDelDestino(edicion);
   if (faltaDestino) return faltaDestino;
-  if (!edicion.articuloId) return 'Elija el artículo con el que se paga la renta (el maíz, por ejemplo).';
+  if (!edicion.articuloId) return 'Elija el producto con el que se paga la renta (el maíz, por ejemplo).';
   return articuloEsDistinto(edicion) && !edicion.confirmarArticuloDistinto
-    ? 'Confirme que el artículo es distinto al de las rentas anteriores de este contrato.'
+    ? 'Confirme que ahora se paga con otro producto.'
     : null;
 }
 
@@ -125,11 +156,11 @@ function faltaEnLasCifras(edicion: EdicionDeRenta): string | null {
     return 'Escriba la cantidad entregada, mayor que cero y con hasta cuatro decimales.';
   const monto = montoEstimado(edicion.cantidad, edicion.valorUnitario);
   if (monto === null || !(Number(edicion.valorUnitario) > 0))
-    return 'Escriba el valor de mercado de una unidad en quetzales, mayor que cero y con hasta seis decimales.';
+    return 'Escriba a cuánto se vendería hoy cada unidad, en quetzales, mayor que cero y con hasta seis decimales.';
   return Number(monto) > 0 ? null : 'Con esa cantidad y ese valor el costo sale en cero: revise las cifras.';
 }
 
-/** Lo que falta para poder devengar, en palabras del operador; `null` si ya se puede. */
+/** Lo que falta para poder anotar la renta, en palabras del operador; `null` si ya se puede. */
 export const faltaParaDevengar = (edicion: EdicionDeRenta): string | null =>
   faltaDeLoElegido(edicion) ?? faltaEnLasCifras(edicion);
 
@@ -164,15 +195,14 @@ export function resumenAntesDeDevengar(edicion: EdicionDeRenta, nombres: Nombres
   const monto = montoEstimado(edicion.cantidad, edicion.valorUnitario);
   if (!edicion.contrato || !edicion.mes || monto === null) return '';
   const destino = vaAUnCiclo(edicion) ? `al ciclo ${nombres.ciclo}` : 'a la bolsa común de la localidad';
-  const unidad = edicion.contrato.unidadDeEspecie ? ` ${edicion.contrato.unidadDeEspecie}` : '';
   return [
-    `Se cargarán unos ${formatearMonto(monto)} (${edicion.cantidad}${unidad} de ${nombres.articulo} a valor de mercado)`,
+    `Se cargarán unos ${formatearMonto(monto)} (${edicion.cantidad} ${nombres.unidad} de ${nombres.articulo} al precio de venta de hoy)`,
     `${destino}, rubro ${nombres.rubro}, por ${nombreDelMes(edicion.mes)}.`,
     'Queda como deuda con el dueño de la tierra hasta que se le entregue el producto; no sale nada de la bodega todavía.',
   ].join(' ');
 }
 
-/** Lo que se le dice al operador antes de anular una renta devengada (sirve para la tarjeta de asignaciones). */
+/** Lo que se le dice al operador antes de anular una renta anotada (sirve para la tarjeta de asignaciones). */
 export const resumenDeRentaAnulada = (asignacion: Asignacion): string =>
   `La renta de ${asignacion.mes ? nombreDelMes(asignacion.mes) : 'ese mes'} por ${formatearMonto(asignacion.monto)} ` +
-  'sale del costo y el mes se puede devengar de nuevo. No se borra: sigue en el historial con su motivo.';
+  'sale del costo y el mes se puede anotar de nuevo. No se borra: sigue en el historial con su motivo.';

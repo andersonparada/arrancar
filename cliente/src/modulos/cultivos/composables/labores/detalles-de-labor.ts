@@ -11,7 +11,7 @@ export const OPCIONES_DE_ORIGEN_DE_COSTO: Record<string, string> = {
   asignacion: 'Asignación de costos',
   reparto: 'Reparto de costos comunes',
   depreciacion: 'Depreciación',
-  renta_en_especie: 'Renta en especie',
+  renta_en_especie: 'Renta que se paga con cosecha',
   recalculo_de_insumos: 'Recálculo de insumos',
   cosecha: 'Cosecha',
   perdida: 'Pérdida',

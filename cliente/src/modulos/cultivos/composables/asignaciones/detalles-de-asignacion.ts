@@ -1,5 +1,10 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
-import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import {
+  formatearCantidad,
+  formatearCostoUnitario,
+  formatearFecha,
+  formatearMonto,
+} from '@/modulos/core/utilidades/formato';
 import type { Asignacion, LineaPorAsignar, MovimientoPorAsignar } from '../../servicios/asignaciones.api';
 import { resumenDeRentaAnulada } from '../renta/edicion-de-renta';
 import { nombreDelMes } from '../renta/meses-de-renta';
@@ -26,7 +31,7 @@ export function comoSeEmpiezaAAsignar(moduloActivo: ModuloActivo): string {
   );
   const [que, donde] = cargas.length
     ? [cargas.join(' o '), 'Asignar costos']
-    : ['la renta en especie', 'Renta en especie'];
+    : ['la renta que se paga con cosecha', 'Renta que se paga con cosecha'];
   return `Cuando cargue ${que} al costo de un ciclo, queda aquí. Se empieza desde ${donde}.`;
 }
 
@@ -72,16 +77,27 @@ export function resumenDeMovimiento(movimiento: MovimientoPorAsignar): DetalleDe
 const ORIGENES: Record<Asignacion['origen'], string> = {
   linea_de_compra: 'Libro de compras',
   movimiento_bancario: 'Bancos',
-  renta_en_especie: 'Renta en especie',
+  renta_en_especie: 'Renta que se paga con cosecha',
 };
 
-/** Solo la renta en especie: el mes, lo entregado y el valor de mercado con el que se valuó. */
+/** El porcentaje pactado, solo si la renta es un porcentaje de la cosecha. */
+const porcentajePactado = ({ porcentajeDeCosecha }: Asignacion): DetalleDeRegistro[] =>
+  porcentajeDeCosecha === null
+    ? []
+    : [{ etiqueta: 'Porcentaje pactado', valor: `${Number(porcentajeDeCosecha)} % de la cosecha` }];
+
+/** Solo la renta que se paga con cosecha: el mes, lo entregado y el precio con el que se valuó, con su unidad. */
 function detallesDeRenta(asignacion: Asignacion): DetalleDeRegistro[] {
   if (asignacion.origen !== 'renta_en_especie') return [];
+  const { cantidad, unidad, valorUnitario } = asignacion;
   return [
-    { etiqueta: 'Mes devengado', valor: asignacion.mes ? nombreDelMes(asignacion.mes) : '—' },
-    { etiqueta: 'Cantidad', valor: asignacion.cantidad ?? '—' },
-    { etiqueta: 'Valor de mercado (Q)', valor: asignacion.valorUnitario ?? '—' },
+    { etiqueta: 'Mes de la renta', valor: asignacion.mes ? nombreDelMes(asignacion.mes) : '—' },
+    { etiqueta: 'Cantidad', valor: cantidad ? formatearCantidad(cantidad, unidad ?? undefined, 4) : '—' },
+    {
+      etiqueta: `Precio por ${unidad ?? 'unidad'}`,
+      valor: valorUnitario ? formatearCostoUnitario(valorUnitario) : '—',
+    },
+    ...porcentajePactado(asignacion),
   ];
 }
 

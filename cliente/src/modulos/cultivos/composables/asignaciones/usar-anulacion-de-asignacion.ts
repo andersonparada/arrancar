@@ -28,7 +28,7 @@ export function usarAnulacionDeAsignacion(recargar: () => Promise<void>) {
     if (!asignacion) return;
     if (!(await enviar(() => apiAsignaciones.anular(asignacion.id, motivo.trim())))) return;
     const destino =
-      asignacion.origen === 'renta_en_especie' ? 'el mes se puede devengar de nuevo' : 'el costo volvió a la bandeja';
+      asignacion.origen === 'renta_en_especie' ? 'el mes se puede anotar de nuevo' : 'el costo volvió a la bandeja';
     avisos.exito(`Asignación ${numeroDeAsignacion(asignacion)} anulada: ${destino}.`);
     edicion.value = { ...CERRADA };
     await recargar();
