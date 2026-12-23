@@ -16,6 +16,7 @@ import {
   armarEscenario,
   contextoDe,
   errorDePostgres,
+  insertarRetencionRecibida,
   insertarVenta,
   limpiarEscenario,
   ventaDeControl,
@@ -136,16 +137,18 @@ const laOtraEmpresa = () => ({
 
 describe('retenciones de la venta directa de A, registrada por B', () => {
   let ventaId: string;
-  const retencion = () => ({
+  const retencion = async () => ({
     empresaId: e.empresaId,
     ventaId,
     cajaId: e.cajaDirectaId,
     claseDeCaja: 'directa' as const,
-    retencionRecibidaId: randomUUID(),
+    retencionRecibidaId: await insertarRetencionRecibida(e),
     monto: '12.00',
   });
-  const agregar = (contexto: ReturnType<typeof contextoDe>, cambios: Record<string, unknown> = {}) =>
-    enTransaccionSegura(contexto, (tx) => tx.insert(retencionesDeVenta).values({ ...retencion(), ...cambios }));
+  const agregar = async (contexto: ReturnType<typeof contextoDe>, cambios: Record<string, unknown> = {}) => {
+    const nueva = { ...(await retencion()), ...cambios };
+    return enTransaccionSegura(contexto, (tx) => tx.insert(retencionesDeVenta).values(nueva));
+  };
   const ver = async (contexto: ReturnType<typeof contextoDe>) =>
     (
       await enTransaccionSegura(contexto, (tx) =>
