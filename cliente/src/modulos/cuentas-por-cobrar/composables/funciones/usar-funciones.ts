@@ -7,7 +7,7 @@ import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiFunciones } from '../../servicios/funciones.api';
 import type { Funciones, NombreDeFuncion } from '../../servicios/tipos-de-funciones';
 import { RUTA_SIN_CARTERA } from '../../sin-cartera-del-modulo';
-import { VENTANA_SIN_CARTERA } from '../../textos-de-sin-cartera';
+import { avisoDePagosDuranteElApagado, VENTANA_SIN_CARTERA } from '../../textos-de-sin-cartera';
 import {
   aplicarCambios,
   armarCambio,
@@ -67,8 +67,17 @@ interface EstadoDelCambio {
 
 /** Al encender la cartera, lo que quedó fuera se ingresa desde su bandeja: se ofrece ir a ella. */
 function enlaceABandeja(conCartera: boolean) {
-  const puedeIngresar = usarSesion().puede('cuentas-por-cobrar.documentos.ingresar-sin-auxiliar');
+  const sesion = usarSesion();
+  const puedeIngresar =
+    sesion.moduloActivo('libro-de-ventas') && sesion.puede('cuentas-por-cobrar.documentos.ingresar-sin-auxiliar');
   return conCartera && puedeIngresar ? { texto: VENTANA_SIN_CARTERA.irALaBandeja, ruta: RUTA_SIN_CARTERA } : undefined;
+}
+
+/** El resumen de lo que cambia; al encender la cartera, con lo que hay que saber antes de ingresar lo de atrás. */
+function mensajeDelCambio(cambios: CambiosVistos, conBancos: boolean): string {
+  const lineas = resumenDeCambios(cambios);
+  if (cambios.enciende.includes('cartera')) lineas.push(avisoDePagosDuranteElApagado(conBancos));
+  return lineas.join('\n');
 }
 
 /** Olvida lo elegido y vuelve a leer las funciones y el menú. */
@@ -89,7 +98,7 @@ function usarGuardado(estado: EstadoDelCambio) {
     const { cambios } = estado;
     const confirmado = await avisos.confirmar({
       titulo: 'Cambiar las funciones',
-      mensaje: resumenDeCambios(cambios.value).join('\n'),
+      mensaje: mensajeDelCambio(cambios.value, sesion.moduloActivo('bancos')),
       textoConfirmar: 'Cambiar funciones',
       peligroso: cambios.value.apaga.length > 0,
     });

@@ -41,7 +41,7 @@ export class RepositorioDeDocumentosDrizzle implements RepositorioDeDocumentos {
       .select()
       .from(documentos)
       .where(eq(documentos.documentoId, documentoId))
-      .orderBy(asc(documentos.id))
+      .orderBy(asc(documentos.creadoEn), asc(documentos.id))
       .for('update');
     return filas.map((fila) => mapeadorDeDocumentoPorCobrar.aDominio(fila));
   }

@@ -1,3 +1,4 @@
+import type { ClaseSinCartera } from './libro-de-ventas.contratos.js';
 import type { DocumentoDeVentaParaDestino } from './libro-de-ventas.contratos.js';
 
 /**
@@ -59,6 +60,18 @@ export interface DevolucionRegistrada {
 }
 
 /** Eventos de después de confirmar, para Contabilidad y quien quiera escucharlos. */
+/** Algo que estaba en «Clientes sin auxiliar» (o a favor sin cartera) pasó a la cartera: pasa a Clientes en su fecha. */
+export interface DocumentoIngresadoSinAuxiliarRegistrado {
+  empresaId: string;
+  /** El id del cargo o abono que nació en la cartera. */
+  idEnCartera: string;
+  /** El documento de Libro de ventas. */
+  documentoId: string;
+  clase: ClaseSinCartera;
+  montoCentavos: number;
+  fecha: string;
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
     /**
@@ -87,6 +100,7 @@ declare module '../eventos/bus-eventos.js' {
       montoCentavos: number;
       fechaDeAnulacion: string;
     };
+    'cuentas-por-cobrar.documento_ingresado_sin_auxiliar': DocumentoIngresadoSinAuxiliarRegistrado;
     'cuentas-por-cobrar.saldo_a_favor_aplicado': MovimientoDeSaldoAFavor;
     'cuentas-por-cobrar.saldo_a_favor_desaplicado': MovimientoDeSaldoAFavor;
     'cuentas-por-cobrar.ajuste_registrado': AjusteRegistrado;

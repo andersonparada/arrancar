@@ -116,6 +116,23 @@ export interface ResultadoDelAvisoDeAnulacion {
   quedoDineroAFavor: boolean;
 }
 
+export interface GrupoPorAclarar {
+  cantidad: number;
+  montoCentavos: number;
+}
+
+/** Lo que no está en la cartera ni en la bandeja porque no se sabe si se debe (§24.8-B). */
+export interface SinAclararDeCartera {
+  facturas: GrupoPorAclarar;
+  notasDeCredito: GrupoPorAclarar;
+  /** Ventas sin cliente que la empresa no manda a la cartera: se informan sin alarma. */
+  consumidorFinal: GrupoPorAclarar;
+  /** Facturas de contado cuya retención esperada se anuló o bajó, por la diferencia. */
+  contadoConRetencion: GrupoPorAclarar;
+  /** Documentos de contado anulados sin decir si el dinero se devolvió. */
+  contadoAnulados: GrupoPorAclarar;
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /**
@@ -150,6 +167,7 @@ declare module './mediador.contratos.js' {
       };
       respuesta: PendienteSinCartera;
     };
+    'libro-de-ventas.sin_aclarar': { datos: Record<string, never>; respuesta: SinAclararDeCartera };
     'libro-de-ventas.marcar_procesado': { datos: { documentoId: string; procesado: boolean }; respuesta: void };
     /**
      * La cartera informa una retención que el cliente descontó: sobre un documento (`documentoId`) o sobre un saldo

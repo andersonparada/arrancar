@@ -1,3 +1,4 @@
+import { documentosPorRevisar } from '../infraestructura/persistencia/sin-aclarar.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import '../../core/contratos/libro-de-ventas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
@@ -11,6 +12,7 @@ import {
 import { ReflejarAnulacionDeLaSat } from '../aplicacion/casos-uso/documentos/reflejar-anulacion-de-la-sat.js';
 import {
   ConsultarPendientesSinCartera,
+  ConsultarSinAclarar,
   DarBajaSinCartera,
 } from '../aplicacion/casos-uso/documentos/dar-baja-sin-cartera.js';
 import { EliminarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/eliminar-documento-de-venta.js';
@@ -70,6 +72,14 @@ function atenderSinCartera(dependencias: ReturnType<typeof dependenciasDeDocumen
   const piezas = { unidadDeTrabajo: dependencias.unidadDeTrabajo, sinCartera: new RepositorioSinCarteraDrizzle() };
   const consultar = new ConsultarPendientesSinCartera(piezas);
   const darBaja = new DarBajaSinCartera(piezas);
+  const sinAclarar = new ConsultarSinAclarar({
+    unidadDeTrabajo: dependencias.unidadDeTrabajo,
+    configuracion: dependencias.configuracion,
+    documentosPorRevisar,
+  });
+  mediador.atender('libro-de-ventas', 'libro-de-ventas.sin_aclarar', (_datos, operador) =>
+    sinAclarar.ejecutar(operador),
+  );
   mediador.atender('libro-de-ventas', 'libro-de-ventas.por_cobrar_sin_cartera', (_datos, operador) =>
     consultar.ejecutar(operador),
   );

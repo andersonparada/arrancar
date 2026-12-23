@@ -81,7 +81,7 @@ export const seleccionDe = (lista: readonly PendienteSinCartera[]): SeleccionSin
 const cuantos = (cantidad: number): string => (cantidad === 1 ? '1 documento' : `${cantidad} documentos`);
 
 /** Lo que se le dice a la persona antes de ingresar: qué entra, cómo y por cuánto. */
-export function resumenDeIngreso(lista: readonly PendienteSinCartera[]): string {
+export function resumenDeIngreso(lista: readonly PendienteSinCartera[], avisoDePagos = ''): string {
   const { cargos, porCobrar, abonos, aFavor } = totalesDePendientes(lista);
   return [
     `${lista.length === 1 ? 'Se ingresará' : 'Se ingresarán'} ${cuantos(lista.length)} a la cartera.`,
@@ -89,6 +89,7 @@ export function resumenDeIngreso(lista: readonly PendienteSinCartera[]): string 
       `Por cobrar: ${cuantos(cargos)} por ${formatearMonto(porCobrar)}. Entran como cargos por el saldo; vencen según las condiciones del cliente contadas desde la emisión, así que pueden entrar ya vencidos.`,
     abonos > 0 &&
       `A favor del cliente: ${cuantos(abonos)} por ${formatearMonto(aFavor)}. Entran como abonos libres: no se aplican solos.`,
+    avisoDePagos,
     'Si uno no puede entrar, no entra ninguno. Esta pantalla no permite deshacerlo.',
   ]
     .filter(Boolean)

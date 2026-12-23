@@ -1,11 +1,19 @@
+import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { ClaseSinCartera, PendienteSinCartera } from '../../../../core/contratos/libro-de-ventas.contratos.js';
+import { avisoDeLimiteTrasIngresar } from '../../../dominio/avisos.js';
+import { DocumentoIngresadoSinAuxiliar } from '../../../dominio/eventos-de-sin-cartera.js';
 import { proponerVencimiento } from '../../../dominio/vencimiento.js';
 import { datosDeDocumentoDto } from '../../dto/documento-por-cobrar.dto.js';
 import type { CondicionesDeClientes } from '../../puertos/puertos-de-condiciones.js';
-import type { DocumentoNuevo, PlazoPorOmision, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
+import type {
+  DocumentoNuevo,
+  PlazoPorOmision,
+  RepositorioDeDocumentos,
+  SaldosDeClientes,
+} from '../../puertos/puertos-de-documentos.js';
 import type { LibroSinCartera } from '../../puertos/puertos-sin-cartera.js';
 import { CasoDeUsoConFuncion, requiere, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
@@ -15,7 +23,9 @@ interface Dependencias {
   documentos: RepositorioDeDocumentos;
   condiciones: CondicionesDeClientes;
   plazo: PlazoPorOmision;
+  saldos: SaldosDeClientes;
   auditoria: Auditoria;
+  publicadorEventos: PublicadorEventos;
   reloj: Reloj;
 }
 
@@ -26,6 +36,8 @@ export interface SeleccionSinCartera {
 
 export interface ResultadoDeIngresar {
   ingresados: number;
+  /** Uno por cliente que quedó sobre su límite de crédito; no bloquean. */
+  avisos: string[];
 }
 
 /**
@@ -52,11 +64,30 @@ export class IngresarSinAuxiliar extends CasoDeUsoConFuncion<
     const fecha = await this.dependencias.reloj.hoy(operador);
     // En orden de id: dos ingresos a la vez toman los candados en el mismo orden y no se bloquean entre sí.
     const enOrden = [...documentos].sort((a, b) => a.documentoId.localeCompare(b.documentoId));
-    for (const seleccion of enOrden) await this.ingresar(operador, seleccion, fecha);
-    return { ingresados: enOrden.length };
+    const clientes = new Map<string, string>();
+    for (const seleccion of enOrden) {
+      const pendiente = await this.ingresar(operador, seleccion, fecha);
+      clientes.set(pendiente.clienteId!, pendiente.clienteNombre ?? 'El cliente');
+    }
+    return { ingresados: enOrden.length, avisos: await this.avisosDeLimite(clientes) };
   }
 
-  private async ingresar(operador: Operador, seleccion: SeleccionSinCartera, fecha: string): Promise<void> {
+  private async avisosDeLimite(clientes: ReadonlyMap<string, string>): Promise<string[]> {
+    const { condiciones, saldos } = this.dependencias;
+    const avisos: string[] = [];
+    for (const [clienteId, nombre] of clientes) {
+      const { limiteCentavos } = await condiciones.de(clienteId);
+      if (limiteCentavos === null) continue;
+      avisos.push(...avisoDeLimiteTrasIngresar(nombre, await saldos.saldoCentavos(clienteId), limiteCentavos));
+    }
+    return avisos;
+  }
+
+  private async ingresar(
+    operador: Operador,
+    seleccion: SeleccionSinCartera,
+    fecha: string,
+  ): Promise<PendienteSinCartera> {
     const { libro, documentos, auditoria } = this.dependencias;
     const id = crypto.randomUUID();
     const pendiente = await libro.darDeBaja(operador, { ...seleccion, referenciaEnDestinoId: id, fecha });
@@ -67,6 +98,17 @@ export class IngresarSinAuxiliar extends CasoDeUsoConFuncion<
       accion: 'crear',
       anterior: datosDeDocumentoDto(nuevo),
     });
+    await this.publicar(operador, { nuevoId: nuevo.id, pendiente, fecha });
+    return pendiente;
+  }
+
+  private publicar(
+    operador: Operador,
+    { nuevoId, pendiente, fecha }: { nuevoId: string; pendiente: PendienteSinCartera; fecha: string },
+  ): Promise<void> {
+    const { clase, documentoId, saldoCentavos: montoCentavos } = pendiente;
+    const datos = { empresaId: operador.empresaId, idEnCartera: nuevoId, documentoId, clase, montoCentavos, fecha };
+    return this.dependencias.publicadorEventos.publicar([new DocumentoIngresadoSinAuxiliar(datos)]);
   }
 
   /** El cargo o el abono libre por lo que se dio de baja (el saldo, no el total). */

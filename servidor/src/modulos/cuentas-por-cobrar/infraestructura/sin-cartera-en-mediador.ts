@@ -1,5 +1,5 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import type { PendienteSinCartera } from '../../core/contratos/libro-de-ventas.contratos.js';
+import type { PendienteSinCartera, SinAclararDeCartera } from '../../core/contratos/libro-de-ventas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import type { LibroSinCartera, PedidoDeBaja } from '../aplicacion/puertos/puertos-sin-cartera.js';
 
@@ -7,6 +7,10 @@ import type { LibroSinCartera, PedidoDeBaja } from '../aplicacion/puertos/puerto
 export class LibroSinCarteraEnMediador implements LibroSinCartera {
   pendientes(operador: Operador): Promise<PendienteSinCartera[]> {
     return mediador.enviar(operador, 'libro-de-ventas.por_cobrar_sin_cartera', {});
+  }
+
+  sinAclarar(operador: Operador): Promise<SinAclararDeCartera> {
+    return mediador.enviar(operador, 'libro-de-ventas.sin_aclarar', {});
   }
 
   darDeBaja(operador: Operador, pedido: PedidoDeBaja): Promise<PendienteSinCartera> {

@@ -17,6 +17,26 @@ export interface PendienteSinCartera {
   impedimento: string | null;
 }
 
+export interface GrupoPorAclarar {
+  cantidad: number;
+  monto: string;
+}
+
+/** Lo que no sale en la bandeja porque el libro no dice cómo se cobró. */
+export interface SinAclarar {
+  facturas: GrupoPorAclarar;
+  notasDeCredito: GrupoPorAclarar;
+  consumidorFinal: GrupoPorAclarar;
+  contadoConRetencion: GrupoPorAclarar;
+  contadoAnulados: GrupoPorAclarar;
+}
+
+export interface ResultadoDeIngresar {
+  ingresados: number;
+  /** Clientes que quedaron sobre su límite de crédito; no bloquean. */
+  avisos: string[];
+}
+
 export interface SeleccionSinCartera {
   documentoId: string;
   clase: ClaseSinCartera;

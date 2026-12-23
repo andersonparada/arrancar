@@ -13,7 +13,12 @@ export const RUTAS_DE_SIN_CARTERA: RouteRecordRaw[] = [
     path: '/cuentas-por-cobrar/sin-cartera',
     name: RUTA_SIN_CARTERA.name,
     component: () => import('./paginas/PorCobrarSinCartera.vue'),
-    meta: { permiso: PERMISO, requiereFuncion: CARTERA, titulo: VENTANA_SIN_CARTERA.titulo },
+    meta: {
+      permiso: PERMISO,
+      requiereModulo: 'libro-de-ventas',
+      requiereFuncion: CARTERA,
+      titulo: VENTANA_SIN_CARTERA.titulo,
+    },
   },
 ];
 
@@ -24,6 +29,7 @@ export const ENTRADAS_DE_SIN_CARTERA: EntradaMenu[] = [
     icono: Inbox,
     seccion: 'operacion',
     permiso: PERMISO,
+    requiereModulo: 'libro-de-ventas',
     requiereFuncion: CARTERA,
   },
 ];

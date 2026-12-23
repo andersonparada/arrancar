@@ -91,6 +91,14 @@ export function exigirFechaDeAplicacion(fecha: string, hoy: string, documentos: 
   if (fecha > hoy || fecha < minima) throw new FechaDeAplicacionInvalida(minima, porqueNoAntes(minima, documentos));
 }
 
+type ExtremoDeAplicacion = Pick<DocumentoPorCobrar, 'id' | 'documentoId'>;
+
+/** La de la nota a la factura que corrige, a cualquiera de los cargos de ese documento: no se quita a mano. */
+export function esAplicacionAutomatica(corregido: ExtremoDeAplicacion | null, cargo: ExtremoDeAplicacion): boolean {
+  if (!corregido) return false;
+  return corregido.id === cargo.id || (cargo.documentoId !== null && corregido.documentoId === cargo.documentoId);
+}
+
 /** El motivo sin espacios sobrantes: de 1 a 300 caracteres. @throws MotivoInvalido */
 export function motivoValido(motivo: string): string {
   const limpio = motivo.trim();

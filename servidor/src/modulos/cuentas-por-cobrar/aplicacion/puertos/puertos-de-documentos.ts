@@ -44,7 +44,7 @@ export interface RepositorioDeDocumentos {
    * para este caso de uso.
    */
   buscarPorDocumentoDeLibro(documentoId: string, bloquear: boolean): Promise<DocumentoPorCobrar | null>;
-  /** Todos los de ese documento de Libro de ventas, bloqueados. */
+  /** Todos los de ese documento de Libro de ventas, bloqueados, del más antiguo al más nuevo. */
   buscarTodosPorDocumentoDeLibro(documentoId: string): Promise<DocumentoPorCobrar[]>;
   buscarPorId(id: string, bloquear: boolean): Promise<DocumentoPorCobrar | null>;
   /** Los que existen de esos ids, bloqueados y ordenados por id. */

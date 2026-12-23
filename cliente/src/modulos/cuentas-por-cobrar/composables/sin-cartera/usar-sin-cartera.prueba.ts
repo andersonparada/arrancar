@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const avisos = { error: vi.fn(), exito: vi.fn(), confirmar: vi.fn(async () => true) };
-const api = { listar: vi.fn(), ingresar: vi.fn() };
+const avisos = { error: vi.fn(), exito: vi.fn(), info: vi.fn(), confirmar: vi.fn(async () => true) };
+const api = { listar: vi.fn(), ingresar: vi.fn(), porAclarar: vi.fn() };
 
 vi.mock('vue', async (original) => ({ ...(await original<object>()), onMounted: vi.fn() }));
 vi.mock('@/modulos/core/almacenes/avisos', () => ({ usarAvisos: () => avisos }));
-vi.mock('@/modulos/core/almacenes/sesion', () => ({ usarSesion: () => ({ puede: () => true }) }));
+vi.mock('@/modulos/core/almacenes/sesion', () => ({
+  usarSesion: () => ({ puede: () => true, moduloActivo: () => true }),
+}));
 vi.mock('@/modulos/core/utilidades/formato', () => ({
   formatearMonto: (v: string) => `Q ${v}`,
   formatearFecha: String,
@@ -39,7 +41,8 @@ describe('ingresar desde la bandeja', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.listar.mockResolvedValue([renglon]);
-    api.ingresar.mockResolvedValue({ ingresados: 1 });
+    api.ingresar.mockResolvedValue({ ingresados: 1, avisos: ['Ana debe de más'] });
+    api.porAclarar.mockResolvedValue({});
   });
 
   it('confirma, envía documento y clase, limpia las marcas y vuelve a leer', async () => {
@@ -49,6 +52,7 @@ describe('ingresar desde la bandeja', () => {
     expect(bandeja.marcas.claves.value).toEqual([]);
     expect(api.listar).toHaveBeenCalledTimes(2);
     expect(avisos.exito).toHaveBeenCalledWith('Se ingresó 1 documento a la cartera.', expect.anything());
+    expect(avisos.info).toHaveBeenCalledWith('Ana debe de más');
   });
 
   it('si no se confirma no envía nada', async () => {

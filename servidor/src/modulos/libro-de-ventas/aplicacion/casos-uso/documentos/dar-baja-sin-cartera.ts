@@ -1,8 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
-import type { PendienteSinCartera } from '../../../../core/contratos/libro-de-ventas.contratos.js';
+import type { PendienteSinCartera, SinAclararDeCartera } from '../../../../core/contratos/libro-de-ventas.contratos.js';
 import type { OrdenesEntreModulos } from '../../../../core/contratos/mediador.contratos.js';
 import { NoPuedeEntrarALaCartera, SinSaldoSinCartera } from '../../../dominio/liquidacion/errores-de-liquidacion.js';
+import { resumirSinAclarar, type DocumentoPorRevisar } from '../../../dominio/liquidacion/sin-aclarar.js';
+import type { LectorDeConfiguracionDeVentas } from '../../puertos/puertos-de-documentos.js';
 import type { RepositorioSinCartera } from '../../puertos/puertos-sin-cartera.js';
 
 interface Dependencias {
@@ -17,6 +19,27 @@ export class ConsultarPendientesSinCartera {
   ejecutar(operador: Operador): Promise<PendienteSinCartera[]> {
     const { unidadDeTrabajo, sinCartera } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, () => sinCartera.pendientes());
+  }
+}
+
+/** Lo que falta aclarar antes de saber si se debe: la bandeja no lo trae (`libro-de-ventas.sin_aclarar`). */
+export class ConsultarSinAclarar {
+  constructor(
+    private readonly dependencias: {
+      unidadDeTrabajo: UnidadDeTrabajo;
+      documentosPorRevisar: () => Promise<DocumentoPorRevisar[]>;
+      configuracion: LectorDeConfiguracionDeVentas;
+    },
+  ) {}
+
+  ejecutar(operador: Operador): Promise<SinAclararDeCartera> {
+    const { unidadDeTrabajo, documentosPorRevisar, configuracion } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { consumidorFinal } = await configuracion.paraEmpresa(operador);
+      return resumirSinAclarar(await documentosPorRevisar(), {
+        consumidorFinalALaCartera: consumidorFinal !== 'sin_cartera',
+      });
+    });
   }
 }
 
