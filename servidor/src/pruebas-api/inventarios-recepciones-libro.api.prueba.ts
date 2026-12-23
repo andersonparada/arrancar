@@ -70,7 +70,8 @@ describe('descartar y devolver a la bandeja', () => {
 
     const devuelta = await devolverALaBandeja(lineaIds[0]!);
 
-    expect(devuelta.estado).toBe(204);
+    expect(devuelta.estado).toBe(200);
+    expect(devuelta.cuerpo).toEqual({ lineaId: lineaIds[0], avisos: [] });
     expect(await marcaDeLaLinea(lineaIds[0]!)).toBe(true);
     expect(await idsDeLinea()).toContain(lineaIds[0]);
     const descartes = await comoPropietario<{ vigente: boolean; devuelto_por: string | null }>(

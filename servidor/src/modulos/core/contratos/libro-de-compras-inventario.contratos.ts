@@ -1,5 +1,21 @@
 /** Lo que Libro de compras publica sobre el inventario de sus líneas (CT-INV). El dinero va en centavos enteros. */
 
+/**
+ * Por qué se aparta una compra: su costo ya está contado en los saldos iniciales (va a la transitoria) o es un gasto.
+ */
+export const CAUSAS_DE_DESCARTE_DE_COMPRA = ['saldos_iniciales', 'gasto'] as const;
+export type CausaDeDescarteDeCompra = (typeof CAUSAS_DE_DESCARTE_DE_COMPRA)[number];
+
+/** La orden `libro-de-compras.cambiar_marca_de_inventario` que manda Inventarios. */
+export interface OrdenDeCambioDeMarca {
+  lineaId: string;
+  documentoId: string;
+  esInventario: boolean;
+  motivo: string;
+  /** La del descarte; al devolver, la del descarte que se deshace. */
+  causaDelDescarte?: CausaDeDescarteDeCompra | null;
+}
+
 /** `marca_de_inventario_cambiada`: el costo de la línea entra o sale del puente de compras de inventario. */
 export interface DatosDeCambioDeMarca {
   empresaId: string;
@@ -16,6 +32,10 @@ export interface DatosDeCambioDeMarca {
   fecha: string;
   /** En una nota de crédito, la emisión de la factura que corrige: dice si su ejercicio ya cerró. */
   emisionDeLaFacturaAfectada?: string | null;
+  /** La del descarte; al devolver, la del descarte que se deshace. Sin ella, la regla de siempre. */
+  causaDelDescarte?: CausaDeDescarteDeCompra | null;
+  /** Solo cuenta al descartar: falso si el costo de la línea había ido al gasto y no al puente. Sin dato, verdadero. */
+  estabaEnElPuente?: boolean;
 }
 
 /** Desde la versión 3 de `documento_registrado`: el id de la línea, su marca y si su costo quedó en el puente. */

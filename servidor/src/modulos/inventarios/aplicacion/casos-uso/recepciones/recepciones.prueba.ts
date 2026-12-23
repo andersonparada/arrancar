@@ -97,7 +97,7 @@ describe('descartar y devolver a la bandeja', () => {
     const resultado = await e.descartar('l1', '  Era gasto  ');
 
     expect(e.libro.cambiosDeMarca).toEqual([
-      { lineaId: 'l1', documentoId: 'doc-l1', esInventario: false, motivo: 'Era gasto' },
+      { lineaId: 'l1', documentoId: 'doc-l1', esInventario: false, motivo: 'Era gasto', causaDelDescarte: null },
     ]);
     expect(e.libro.descartes).toMatchObject([{ lineaId: 'l1', quitoLaMarca: true, vigente: true }]);
     expect(resultado.avisos[0]).toContain('dejará de ser inventario');
@@ -106,7 +106,7 @@ describe('descartar y devolver a la bandeja', () => {
         recurso: 'inventarios.recepciones',
         registroId: 'l1',
         accion: 'descartar',
-        anterior: { lineaId: 'l1', documento: 'A-l1', numeroDeLinea: 1, costo: '200.00' },
+        anterior: { lineaId: 'l1', documento: 'A-l1', numeroDeLinea: 1, costo: '200.00', causa: null },
         motivo: 'Era gasto',
       },
     ]);

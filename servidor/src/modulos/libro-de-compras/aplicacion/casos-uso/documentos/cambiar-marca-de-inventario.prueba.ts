@@ -50,6 +50,8 @@ let auditoria: AuditoriaEnMemoria;
 let caso: CambiarMarcaDeInventario;
 let avisados: string[];
 let publicador: PublicadorEventosEnMemoria;
+let fechaDeInicio: string | null;
+const empresa = { fechaDeInicio: async () => fechaDeInicio };
 const pedido = (esInventario: boolean, motivo = 'Era gasto') => ({
   lineaId: 'l1',
   documentoId: 'd1',
@@ -62,12 +64,14 @@ beforeEach(() => {
   auditoria = new AuditoriaEnMemoria();
   avisados = [];
   publicador = new PublicadorEventosEnMemoria();
+  fechaDeInicio = '2026-01-01';
   caso = new CambiarMarcaDeInventario({
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     marcas,
     auditoria,
     publicadorEventos: publicador,
     reloj: new RelojFijo('2026-10-04'),
+    empresa,
     avisos: { avisarPorMarcar: async (_operador, aviso) => void avisados.push(aviso.lineaId) },
   });
 });
@@ -108,6 +112,7 @@ describe('cambiar la marca de inventario de una línea', () => {
       auditoria,
       publicadorEventos: publicador,
       reloj: new RelojFijo('2026-10-04'),
+      empresa,
       avisos: {
         avisarPorMarcar: async () => {
           throw veto;
@@ -135,6 +140,30 @@ describe('cambiar la marca de inventario de una línea', () => {
     expect(publicador.publicados[0]).toMatchObject({
       nombre: 'libro-de-compras.marca_de_inventario_cambiada',
       datos: { haciaElPuente: true, costoCentavos: 100_00, fecha: '2026-10-04' },
+    });
+  });
+
+  it('publica la causa, si estaba en el puente y la fecha de efecto', async () => {
+    fechaDeInicio = '2027-01-01';
+    marcas.lineas.set('l1', linea({ esInventario: true, enPuenteDeInventario: true }));
+
+    await caso.ejecutar(operador, { ...pedido(false), causaDelDescarte: 'gasto' });
+
+    expect(publicador.publicados[0]).toMatchObject({
+      datos: { haciaElPuente: false, causaDelDescarte: 'gasto', estabaEnElPuente: true, fecha: '2027-01-01' },
+    });
+  });
+
+  it('una línea fuera del puente publica solo si ya está en los saldos iniciales', async () => {
+    marcas.lineas.set('l1', linea({ esInventario: true, enPuenteDeInventario: false }));
+    await caso.ejecutar(operador, { ...pedido(false), causaDelDescarte: 'gasto' });
+    expect(publicador.publicados).toEqual([]);
+
+    marcas.lineas.set('l1', linea({ esInventario: true, enPuenteDeInventario: false }));
+    await caso.ejecutar(operador, { ...pedido(false), causaDelDescarte: 'saldos_iniciales' });
+
+    expect(publicador.publicados[0]).toMatchObject({
+      datos: { causaDelDescarte: 'saldos_iniciales', estabaEnElPuente: false, fecha: '2026-10-04' },
     });
   });
 

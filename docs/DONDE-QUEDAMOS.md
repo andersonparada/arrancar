@@ -131,7 +131,11 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     anular para quien no puede anular, que «Reintentar» conserve lo escrito y que el aviso de existencias mire los componentes de un combo.
     **PL-CU con PL-CUc** (cuadrillas: jornada, reparto y alta rápida; Planilla `0097` a `0099`) también va en la s46; de aquí sale toda «El día de la cuadrilla». Menor: el aviso «Falta decir quién la dirige» sale
     también en la ficha de una cuadrilla cerrada; un NIT repetido en el alta sale como aviso general y no junto a la persona. A PL-DIA: el aviso «repartida y sin pagar».
-    La próxima migración de Planilla es `0100`; LV-9, desde Libro de ventas `0010`.
+    **PL-10d** (la declaración del IGSS y el ISR retenido ocultan cifras y acciones a quien ve solo parte del personal; sin migración) e **INV-5d con INV-5dc** (causa del descarte de una compra; Inventarios
+    `0037`; antes del primer cliente la sigue CT-ORI-k) también van en la s46. Menor de PL-10d: en `CLAUDE.md`, «Recursos de auditoría sensibles», falta la regla `exigeVerTodo` / `vistosPorEntero` (pedir permiso al dueño).
+    **CP-FI:** decidido por el representante; falta agregar una frase al mensaje y dos pruebas del cheque posfechado (hallazgos de su primera revisión), y una pregunta al dueño que no la detiene: fechar hacia atrás la anulación
+    de una cuenta de apertura (`CP5-a`; el contador y el representante recomiendan que sí).
+    La próxima migración de Planilla es `0100` y la de Inventarios, `0038`; LV-9, desde Libro de ventas `0010`.
   - **Menor de CXC-7 (a CXC-6d o CXC-5):** el saldo a favor inicial sale como «Pago de más» y la cuenta de apertura como «Cobro» en el estado de cuenta; «Sin factura» debe decir «Por
     liquidar» en empresas no inscritas; el Excel de «Cobros realizados» y «Castigos» muestra claves internas; un cheque rechazado se describe como «anulado»; el filtro de cliente vuelve
     al cambiar de reporte; probar el tope de 2,000 líneas y las liberaciones por nota con PostgreSQL.
@@ -151,12 +155,14 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     CXC-4d; necesita su propio diseño con contador y seguridad, va detrás de CXC-3e y antes o junto con CXC-4e.
   - **Para retomar si se corta:** ver con `herramientas/avance.py <flujo>` en qué quedó cada paso, guardar lo de sus worktrees y escribir una tanda
     de continuación (`resumeFromRunId` repite pasos terminados). Las uniones se ensayan con `herramientas/ensayar.sh <rama…>`.
+- **INV-5d (2026-12-23):** hecho (la nota de una factura del mismo año ya va al gasto; pruebas 49 a 54 en verde). Listo para unirse con INV-5dc;
+  salen juntos a producción.
 - **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
 - **Rumbo a la demo (el dueño, 2026-12-23):** «si no queda nada mas por terminar pasamos a la demo, si no terminemos los procesos por favor»; la quiere para finca, comercio y oficina
   contable. **Decidido (2026-12-23): la primera demo no espera a cables y pantes.** Estimado: del **2 al 4 de enero** la primera; cables y pantes, del 5 al 7. Primero se cierran **44 pasos**: los 34 que quedan de «Obligatorio antes del primer cliente» y 10 en marcha (VCJ-8, VCJ-6, CXC-5, CXC-8, CXC-7, CXC-1s, PL-CU, CU-5de, CU-7h y
   CU-AR). El estimado del 30 de diciembre **ya no vale** (lo sabe el dueño): entraron PL-DIA, los
-  centros de costo, PA-DIV y MOD-VIS. El diseño de la cuadrilla ya terminó (`diseno-dia-de-la-cuadrilla.md` y `diseno-centros-de-costo.md`, pasos por oleadas en el estudio 12): 21 pasos para la primera demo y 9 para la segunda. **Cuenta: tras la s45 quedan 38 de los 44** (unos 34 con la s46), más los pasos nuevos.
+  centros de costo, PA-DIV y MOD-VIS. El diseño de la cuadrilla ya terminó (`diseno-dia-de-la-cuadrilla.md` y `diseno-centros-de-costo.md`, pasos por oleadas en el estudio 12): 21 pasos para la primera demo y 9 para la segunda. **Cuenta: tras la s45 quedan 38 de los 44** (unos 32 con la s46), más los pasos nuevos.
   - **Lista cerrada:** un hallazgo nuevo entra en ella solo si da cifras malas, pierde datos o abre un hueco de seguridad; lo demás va a «Después».
   - **Al cerrarla:** tres empresas de ejemplo con datos de varios meses (`--demo` hoy solo crea una cuenta vacía), recorrido en el navegador de cada una y corrección de lo que estorbe.
 - **Captura rápida, decidido por el dueño (2026-12-23): entra antes de la demo.** Un caporal con 15 a 30 personas y labores distintas cada día debe anotar todo en minutos. Hoy la

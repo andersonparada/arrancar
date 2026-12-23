@@ -254,6 +254,7 @@ Ciclo:  planificado ──(registrar siembra o primera labor)──► en_curso 
 
 - **Qué líneas del libro se pueden asignar**: las de un documento vigente que **no** entraron a Inventarios (sin
   movimiento de recepción vigente ni marca de inventario pendiente) ni se capitalizaron en Activos fijos (sin costo vigente),
+  y que no se descartaron en «Por recibir» porque ya están en los saldos iniciales (INV-5d, causa `saldos_iniciales`),
   hasta su `costoDeLinea` (lo que ya incluye el IVA no acreditable). La suma de asignaciones vigentes de una línea no pasa
   de su costo (dominio, con la línea bloqueada por `for share` de su documento y un candado consultivo por línea).
 - **Lo que no se asigna** (dictamen §3.1): administración general, ventas, intereses del crédito agrícola (sección 25.2:

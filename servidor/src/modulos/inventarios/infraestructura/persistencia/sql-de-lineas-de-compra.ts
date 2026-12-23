@@ -1,30 +1,58 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import { descartesDeLineas } from './descartes.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 import { repartosDeCosto } from './repartos-de-costo.tablas.js';
 
+/** Las columnas de una línea del libro que miran las sumas: de la tabla o de un alias suyo dentro de una subconsulta. */
+interface ColumnasDeLinea {
+  id: SQL;
+  total: SQL;
+  iva: SQL;
+  ivaNoAcreditable: SQL;
+}
+
+const DE_LA_TABLA: ColumnasDeLinea = {
+  id: sql`${lineasDeDocumento.id}`,
+  total: sql`${lineasDeDocumento.total}`,
+  iva: sql`${lineasDeDocumento.iva}`,
+  ivaNoAcreditable: sql`${lineasDeDocumento.ivaNoAcreditable}`,
+};
+
+/** La línea de la factura de una nota: sin alias, la subconsulta compararía la nota consigo misma. */
+const DE_LA_FACTURA: ColumnasDeLinea = {
+  id: sql.raw('de_la_factura.id'),
+  total: sql.raw('de_la_factura.total'),
+  iva: sql.raw('de_la_factura.iva'),
+  ivaNoAcreditable: sql.raw('de_la_factura.iva_no_acreditable'),
+};
+
+const costoDe = ({ total, iva, ivaNoAcreditable }: ColumnasDeLinea) =>
+  sql<string>`(${total} - ${iva} + ${ivaNoAcreditable})`;
+
 /** Lo que costó la línea para el inventario: `total − iva + iva no acreditable` (el IVA no acreditable y el IDP van al costo). */
-export const costoDeLineaSql = sql<string>`(${lineasDeDocumento.total} - ${lineasDeDocumento.iva} + ${lineasDeDocumento.ivaNoAcreditable})`;
+export const costoDeLineaSql = costoDe(DE_LA_TABLA);
 
 /** Solo los movimientos con fecha hasta el corte; sin corte, todos. */
 const hasta = (corte?: string) => (corte ? sql`and ${movimientos.fecha} <= ${corte}::date` : sql``);
 
 /** Lo repartido de una línea de factura como costo adicional: Σ del monto de sus repartos vigentes. */
-const repartidoSql = (corte?: string) => sql`(select coalesce(sum(${repartosDeCosto.monto}), 0) from ${repartosDeCosto}
+const repartidoSql = ({ id }: ColumnasDeLinea, corte?: string) =>
+  sql`(select coalesce(sum(${repartosDeCosto.monto}), 0) from ${repartosDeCosto}
   join ${movimientos} on ${movimientos.documentoId} = ${repartosDeCosto.documentoId}
     and ${movimientos.movimientoDeOrigenId} = ${repartosDeCosto.movimientoDeEntradaId}
-  where ${movimientos.lineaDeDocumentoDeCompraId} = ${lineasDeDocumento.id} and ${movimientos.vigente}
+  where ${movimientos.lineaDeDocumentoDeCompraId} = ${id} and ${movimientos.vigente}
     and ${movimientos.tipo} = 'valor' ${hasta(corte)})`;
 
 /**
  * Lo recibido de una línea de factura: Σ del costo de sus entradas vigentes, más lo que se repartió de ella como costo
  * adicional (una línea de flete facturado se aplica repartiéndola, no recibiéndola).
  */
-const recibidoSql = (corte?: string) => sql`((select coalesce(sum(${movimientos.costoTotal}), 0) from ${movimientos}
-  where ${movimientos.lineaDeDocumentoDeCompraId} = ${lineasDeDocumento.id} and ${movimientos.vigente}
-    and ${movimientos.tipo} = 'entrada' ${hasta(corte)}) + ${repartidoSql(corte)})`;
+const recibidoSql = (linea: ColumnasDeLinea, corte?: string) =>
+  sql`((select coalesce(sum(${movimientos.costoTotal}), 0) from ${movimientos}
+  where ${movimientos.lineaDeDocumentoDeCompraId} = ${linea.id} and ${movimientos.vigente}
+    and ${movimientos.tipo} = 'entrada' ${hasta(corte)}) + ${repartidoSql(linea, corte)})`;
 
 /** Lo que una nota de crédito aplicó a su línea: el costo de sus devoluciones más sus rebajas, vigentes y en positivo. */
 const aplicadoDeNotaSql = (
@@ -40,7 +68,7 @@ const aplicadoDeNotaSql = (
 
 /** Lo aplicado a la línea: lo recibido en una factura o lo rebajado y devuelto en una nota de crédito. */
 export const aplicadoAlCorteSql = (corte?: string) =>
-  sql<string>`(case when ${documentos.tipo} = 'nota_de_credito' then ${aplicadoDeNotaSql(corte)} else ${recibidoSql(corte)} end)`;
+  sql<string>`(case when ${documentos.tipo} = 'nota_de_credito' then ${aplicadoDeNotaSql(corte)} else ${recibidoSql(DE_LA_TABLA, corte)} end)`;
 
 export const aplicadoSql = aplicadoAlCorteSql();
 
@@ -53,6 +81,33 @@ export const facturaConEntradasSql = sql<boolean>`exists (select 1 from ${movimi
   where ${movimientos.documentoDeCompraId} = ${documentos.documentoAfectadoId} and ${movimientos.vigente}
     and ${movimientos.tipo} = 'entrada')`;
 
-/** Entra a la bandeja la línea marcada de una factura, o cualquier línea de una nota de crédito de una factura recibida. */
+const esNota = sql`${documentos.tipo} = 'nota_de_credito'`;
+
+/** Las líneas de la factura que corrige la nota. */
+const lineasDeLaFactura = sql`${lineasDeDocumento} as de_la_factura`;
+const DE_LA_AFECTADA = sql`de_la_factura.documento_id = ${documentos.documentoAfectadoId}`;
+
+const conRepartos = sql`exists (select 1 from ${lineasDeLaFactura}
+  join ${movimientos} on ${movimientos.lineaDeDocumentoDeCompraId} = de_la_factura.id
+  where ${DE_LA_AFECTADA} and ${movimientos.vigente} and ${movimientos.tipo} = 'valor')`;
+
+/** A la factura le queda alguna línea marcada con costo por aplicar. */
+const porRecibir = sql`exists (select 1 from ${lineasDeLaFactura}
+  where ${DE_LA_AFECTADA} and de_la_factura.es_inventario
+    and ${costoDe(DE_LA_FACTURA)} > ${recibidoSql(DE_LA_FACTURA)})`;
+
+/** Lo que la bandeja dice de la factura de una nota; nulo si la línea no es de una nota. */
+export const facturaDeLaNotaSql = {
+  conEntradas: sql<boolean | null>`case when ${esNota} then ${facturaConEntradasSql} end`,
+  conRepartos: sql<boolean | null>`case when ${esNota} then ${conRepartos} end`,
+  porRecibir: sql<boolean | null>`case when ${esNota} then ${porRecibir} end`,
+};
+
+/**
+ * Entra a la bandeja la línea marcada de una factura y cualquier línea de una nota de crédito de una factura recibida.
+ * Una nota marcada cuya factura no tiene entradas (descartada, nunca marcada, del sistema anterior o de un flete ya
+ * repartido) también sale, para descartarla: si no, su monto se quedaría en el puente sin pantalla para sacarlo.
+ */
 export const entraALaBandejaSql = sql<boolean>`((${lineasDeDocumento.esInventario} and ${documentos.tipo} <> 'nota_de_credito')
-  or (${documentos.tipo} = 'nota_de_credito' and ${facturaConEntradasSql}))`;
+  or (${esNota} and ${facturaConEntradasSql})
+  or (${esNota} and ${lineasDeDocumento.esInventario} and (${conRepartos} or not ${porRecibir})))`;

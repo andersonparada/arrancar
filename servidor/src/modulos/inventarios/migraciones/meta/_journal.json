@@ -260,6 +260,13 @@
       "when": 1798043541791,
       "tag": "0036_vcj_4j_reclasificacion",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798050212361,
+      "tag": "0037_inv5d_causa_del_descarte",
+      "breakpoints": true
     }
   ]
 }

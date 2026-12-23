@@ -7914,3 +7914,31 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   navegador a 360 px y el paso PL-CU-FI («Corregir fecha de inicio»), obligatorio antes de ofrecer cuadrillas a clientes.
 - **2026-12-23 — PL-CU unido** (Planilla `0097` a `0099`). El encargado de una cuadrilla propia deja de ser obligatorio (`planilla.cuadrillas.encargado_obligatorio` en `false`; decisión del
   representante, porque el dueño que anota no es trabajador) y sale el aviso «Falta decir quién la dirige». Con «avisar», lo repartido tras aprobar se paga una sola vez en una complementaria (§39.28).
+- **2026-12-23, INV-5d (la causa del descarte y la lista de descartadas): diseño de datos.** Una columna (`causa`), un índice y un disparador en
+  `inventarios.descartes_de_lineas` (migración `0037`, sin relleno). El paso se parte en **INV-5d** (servidor) e **INV-5dc** (pantallas), con el
+  mismo plazo. También se corrigen tres huecos que dejaban saldo en la puente o contaban el costo dos veces: el descarte hecho antes del inicio,
+  la nota de crédito que ninguna pantalla mostraba y la línea registrada con Inventarios apagado. Detalle en
+  `docs/modulos/diseno-inventarios.md`, «INV-5d: diseño de datos (2026-12-23)».
+- **2026-12-23, INV-5d: diseño corregido con los dictámenes de `contador-guatemala` y `arquitecto-de-datos` y la respuesta del representante.**
+  Validado; se puede programar. En una compra posterior al inicio la causa es opcional (una casilla sin marcar), con la clave nueva
+  `inventarios.recepciones.meses_para_preguntar_saldo_inicial` (3). La bandeja muestra también la nota de un flete ya repartido. Avisos nuevos, sin
+  bloquear, y la ayuda para saldar «Apertura por regularizar» deja de proponer Proveedores. Se corrige la tabla de CT-ORI-h. Pasos nuevos:
+  **INV-5e**, **INV-5f**, **CT-ORI-k** y uno de Cuentas por pagar («Cuenta de apertura» acepta una factura anterior ya pagada). Detalle en
+  `docs/modulos/diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d».
+- **2026-12-23 — INV-5d programado (servidor).** El descarte guarda su causa (migración `0037` de Inventarios), Contabilidad mueve la
+  transitoria o el gasto según dónde estaba el costo, Cultivos no ofrece la línea que ya está en los saldos iniciales, y «Por recibir»
+  gana la lista de lo descartado y las notas que antes no salían. Falta INV-5dc; salen juntos a producción. Detalle en
+  `docs/modulos/diseno-inventarios.md`, «INV-5d programado (2026-12-23)».
+- **2026-12-23 — INV-5dc programado (pantallas).** «Por recibir» tiene las pestañas «Por recibir» y «Descartadas» (filtros, páginas y
+  «Devolver a la bandeja»), la causa o la casilla del saldo inicial al descartar y la ayuda para el contador. INV-5d e INV-5dc salen juntos
+  cuando INV-5d tenga sus pruebas; falta revisarlo en el navegador. Detalle en `docs/modulos/diseno-inventarios.md`, «INV-5dc programado (2026-12-23)».
+- **2026-12-23 — INV-5d, pruebas que pidió la revisión.** Escritas y en verde las pruebas con PostgreSQL y montos en el mayor (sin crédito
+  fiscal, Contabilidad apagada y reproceso, apertura a mitad de año, notas de crédito con la puente en cero, casilla y plazo con saldos
+  iniciales reales, Cultivos). No cambió el código de la aplicación. Queda una cifra por confirmar con `contador-guatemala`: la nota de una
+  factura del sistema anterior del mismo año va hoy a otros ingresos y no al gasto (queda en CT-ORI-k). Detalle en
+  `docs/modulos/diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, pruebas que faltan».
+- **2026-12-23 — INV-5d, nota de una factura del sistema anterior del mismo año.** Decidido (`contador-guatemala`, `arquitecto-de-datos` y
+  representante): rebaja el gasto. Una nota va a otros ingresos solo si el ejercicio de su factura está cerrado o su **año** es anterior al
+  del inicio contable; antes se comparaba la fecha completa. No cambia partidas ya hechas; lo que está en el Libro de compras con fecha
+  anterior sigue en CT-ORI-k. Pruebas 49 a 54 en verde; INV-5d queda hecho y se une con INV-5dc. Detalle en
+  `docs/modulos/diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año».
