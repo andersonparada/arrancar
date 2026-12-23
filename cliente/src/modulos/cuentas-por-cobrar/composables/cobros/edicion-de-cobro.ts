@@ -34,6 +34,8 @@ export interface EdicionDeCobro {
   /** Lo que se cobra a cada cargo (por id del cargo); solo están los que se marcaron. */
   aplicado: Record<string, string>;
   retencionesElegidas: string[];
+  /** Los cargos cuyo pequeño faltante se perdona como diferencia menor. */
+  perdonadas: string[];
   retencionesNuevas: RetencionNuevaEditada[];
   naturaleza: NaturalezaDeAnticipo | null;
   referenciaDeContrato: string;
@@ -56,6 +58,7 @@ export function edicionInicialDeCobro(clienteId: string | null = null): EdicionD
     aplicado: {},
     retencionesElegidas: [],
     retencionesNuevas: [],
+    perdonadas: [],
     naturaleza: null,
     referenciaDeContrato: '',
     fechaPactada: '',

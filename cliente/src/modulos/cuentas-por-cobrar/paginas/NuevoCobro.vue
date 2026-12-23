@@ -56,6 +56,8 @@ const mensajesDeError = computed(() => Object.values(errores.value));
         <TarjetaBase v-if="!sinDinero">
           <CargosDelCobro
             v-model="edicion.aplicado"
+            v-model:perdonadas="edicion.perdonadas"
+            :faltantes="cobro.faltantes.value"
             :cargos="cuenta.cargos.value"
             :cargando="cuenta.cargando.value"
             :fallo="cuenta.fallo.value"

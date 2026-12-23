@@ -1,0 +1,46 @@
+import type { DetalleDeRegistro } from '@/modulos/core/tipos';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { ConsultaDeDevoluciones, Devolucion } from '../../servicios/tipos-de-saldos';
+
+export const DEVOLUCIONES_POR_PAGINA = 50;
+
+export interface FiltrosDeDevoluciones {
+  clienteId: string | null;
+  estado: 'vigente' | 'anulado' | '';
+}
+
+export const consultaDeDevoluciones = (filtros: FiltrosDeDevoluciones, pagina: number): ConsultaDeDevoluciones => ({
+  pagina,
+  limite: DEVOLUCIONES_POR_PAGINA,
+  ...(filtros.clienteId ? { clienteId: filtros.clienteId } : {}),
+  ...(filtros.estado ? { estado: filtros.estado } : {}),
+});
+
+export const tituloDeDevolucion = ({ numero, anioDeNumero }: Pick<Devolucion, 'numero' | 'anioDeNumero'>): string =>
+  `Devolución ${numero}-${anioDeNumero}`;
+
+export const detallesDeDevolucion = (devolucion: Devolucion): DetalleDeRegistro[] => [
+  { etiqueta: 'Cliente', valor: devolucion.clienteNombre },
+  { etiqueta: 'Fecha', valor: formatearFecha(devolucion.fecha) },
+  { etiqueta: 'Monto', valor: formatearMonto(devolucion.monto) },
+];
+
+export function detallesDeLaDevolucion(devolucion: Devolucion): DetalleDeRegistro[] {
+  const detalles = [
+    ...detallesDeDevolucion(devolucion),
+    { etiqueta: 'Estado', valor: devolucion.estado === 'vigente' ? 'Vigente' : 'Anulada' },
+    { etiqueta: 'Motivo', valor: devolucion.motivo },
+    {
+      etiqueta: 'En Bancos',
+      valor: devolucion.movimientoId ? 'Con movimiento en Bancos' : 'Sin movimiento (entregado aparte)',
+    },
+  ];
+  if (devolucion.motivoDeAnulacion)
+    detalles.push({ etiqueta: 'Motivo de anulación', valor: devolucion.motivoDeAnulacion });
+  return detalles;
+}
+
+export const resumenDeAnularDevolucion = (devolucion: Devolucion): string =>
+  `Se anula la ${tituloDeDevolucion(devolucion).toLowerCase()} de ${formatearMonto(devolucion.monto)}: el dinero vuelve ` +
+  `a estar a favor de ${devolucion.clienteNombre}.` +
+  (devolucion.movimientoId ? ' El cheque o la nota de débito de Bancos también se anula.' : '');

@@ -1923,7 +1923,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-3** | Cobros: depósito, nota ligada, solo retenciones y **`directo` con §24.8-E**; anticipos con §24.8-F **corregida en §24.10-F** (aviso de dos ramas, régimen, fecha pactada, reporte de vencidos; **tras cotejar S-a y S-b**); recibo, anular, escucha de Bancos unida | backend | CXC-2, LV-3, VC-0b | VCJ-5 | P-L4 (VU-P2 y VU-P6 respondidas) |
 | CXC-3c | Cobrar, cobros, recibo | frontend | CXC-3 | — | — |
 | **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
-| **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro. **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c pendiente** (pantallas) | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
+| **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro. **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c hecho** (pantallas, 2026-12-22; ver «CXC-4c: pantallas») | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
 | **CXC-5** / CXC-5c | Cheque rechazado | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos** | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
@@ -4419,10 +4419,27 @@ devolver = `devolver_saldo_directo|clienteId|fecha|totalEnCentavos|id:centavos�
 
 **Pendiente:**
 
-1. **CXC-4c:** saldo a favor del cliente (aplicar, quitar, cruzar), devoluciones (lista, ficha, registrar, anular), diferencia menor al cobrar y en el documento, anular cobro y pedir las dos autorizaciones; ofrecer cada cosa según permisos y función `cartera`.
+1. ~~**CXC-4c** (pantallas)~~ Hecho: ver «CXC-4c: pantallas».
 2. **Caja encendida sin Bancos:** la devolución en efectivo no crea movimiento de turno, así que el arqueo saldría con faltante. Falta decidir si la devolución genera el movimiento `devolucion` en el turno abierto (con CXC-3b).
 3. Sin Bancos, la devolución no guarda medio ni referencia en columnas propias.
 4. Si una cuenta apaga Bancos, devuelve en efectivo lo de un recibo ya depositado y después anula la devolución, el depósito ya hecho no se recalcula.
 5. La causa `baja_de_abono` de `ajustes_de_saldo` (§6.8 de cartera) no tiene todavía caso de uso.
 6. Los eventos nuevos (`saldo_a_favor_aplicado` y `_desaplicado`, `ajuste_registrado` y `_anulado`, `devolucion_registrada` y `_anulada`, `cobro_anulado`) no tienen regla contable: entran con VCJ-12.
 7. CXC-5 (cheque rechazado) debe tratar lo ya devuelto y las diferencias menores del cobro; «Saldo a favor por clase de recibo» es de CXC-7.
+
+### CXC-4c: pantallas (2026-12-22)
+
+| Pantalla | Cómo quedó |
+|---|---|
+| Saldos a favor (`/cuentas-por-cobrar/saldos-a-favor`, menú y estado de cuenta) | Cliente → total, recibos y notas. Cada uno con «Aplicar a facturas» (recibo: en la misma pantalla, con «Repartir desde la más vieja»; nota: lleva a «Aplicar nota de crédito»), «Cruzar» (solo si hay facturas del otro tipo) y «Devolver» |
+| Devolver (`/cuentas-por-cobrar/devoluciones/nueva`) | Varios orígenes a la vez con «Todo», total siempre a la vista, resumen antes de confirmar. Con Bancos, cheque (chequera, no negociable) o nota de débito; sin Bancos solo se registra. Si sale de un cobro directo pide a otra persona |
+| Devoluciones | Lista con filtros de cliente y estado, ficha con de qué saldo salió y «Anular» con motivo |
+| Ficha del cobro | «Anular cobro» (dice qué hay que deshacer antes si no se puede; un directo pide a otra persona), «Quitar» en cada factura cubierta, las diferencias perdonadas con «Anular» y el enlace al saldo a favor |
+| Cobrar | Casilla «Perdonar los Q x que faltan» en la factura cuando lo que falta cabe en el tope de la empresa |
+| Ficha del documento | Diferencias menores: verlas, «Perdonar diferencia» y anular |
+
+- Cada acción pide su permiso y la función `cartera` encendida; el menú de saldos y devoluciones solo aparece con ella. Las lecturas
+  siguen abiertas por dirección.
+- Cambios pequeños en el servidor, sin migración: `GET /cuentas-por-cobrar/autorizaciones/caja` (la venta directa, para armar las dos
+  autorizaciones sin el permiso de ver cajas) y `ajustes.tope_diferencia_menor` pasa a ser `publica` para ofrecer el perdón solo cuando cabe.
+
