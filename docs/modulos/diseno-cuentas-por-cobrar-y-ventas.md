@@ -818,7 +818,7 @@ cuando el cargo recibe su primera aplicación (antes se puede eliminar en el lib
 3. Σ aplicaciones ≤ monto; lo que sobra queda como **saldo a favor** con aviso («quedan Q x a favor del cliente»). Con la
    configuración de anticipos en `aviso` (VC-P13 a), si el cliente no tenía cargos, el aviso dice **[corregido el 2026-11-23,
    Criterio SAT 1-2023, `diseno-ventas-y-caja.md` §24.8-F; falta cotejar el texto oficial]**: «Un anticipo por un servicio futuro puede no facturarse si hay
-   contrato y se documenta con Recibo de Anticipo (Criterio SAT 1-2023). Revise con su contador.» Si es por **bienes**, lo prudente es facturarlo. Con `factura_obligatoria`,
+   contrato y se documenta con Recibo de Anticipo (Criterio SAT 1-2023). Revise con su contador.» Si es por **bienes**, la ley pide la factura al entregar (Ley del IVA, art. 34); facturar el anticipo adelanta el impuesto. Con `factura_obligatoria`,
    el cobro sin cargos **de bienes** se rechaza (`anticipo_sin_factura`) salvo que se aplique a un documento ya registrado; en servicios queda como aviso hasta cotejar el criterio. Qué empresas
    llevan `factura_obligatoria` por omisión es VC-P26, **reabierta el 2026-11-23** (VU-P6).
 4. Cada retención aplicada: orden `libro-de-ventas.marcar_retencion_descontada` (pone `descontada_en` y `cobro_id`).

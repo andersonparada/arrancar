@@ -7719,3 +7719,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   fecha anterior al día en que su saldo quedó libre. Faltan las pantallas (CXC-7c). Detalle en `diseno-ventas-y-caja.md`, «CXC-7».
 - **2026-12-22, CXC-7c (Ventas y cobros, cliente).** Pantallas de los siete reportes de cartera en la sección Reportes, con filtros,
   tarjetas en el celular, imprimir y «Exportar a Excel». Falta probarlas en el navegador. Detalle en `diseno-ventas-y-caja.md`, «CXC-7c: pantallas».
+- **2026-12-22, revisión de CXC-7 y CXC-7c (Ventas y cobros).** Los reportes filtran por la clase del cargo pagado (con el par «Cruce de
+  saldo» en el estado de cuenta), no ocultan saldos negativos, dicen sus filtros y lo excluido, y sale el octavo: anticipos con servicio
+  vencido sin factura. Aplicar, cruzar o aplicar una nota ya no admite una fecha anterior a la liberación del dinero; índices completos por
+  cargo (`0017`). Detalle en `diseno-ventas-y-caja.md`, «revisión de CXC-7 y CXC-7c».
