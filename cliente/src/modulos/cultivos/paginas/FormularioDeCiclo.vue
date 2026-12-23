@@ -40,6 +40,8 @@ async function guardarYVerFicha(): Promise<void> {
         :parcelas="formulario.parcelas.value"
         :ajustes="formulario.ajustes.value"
         :mostrar="mostrar"
+        :modo-destino="formulario.modoDestino.value"
+        :con-campana="formulario.conCampana.value"
       />
     </TarjetaBase>
 

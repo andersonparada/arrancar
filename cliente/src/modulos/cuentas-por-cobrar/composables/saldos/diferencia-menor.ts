@@ -7,10 +7,9 @@ const centavosDe = (texto: string): number => aCentavos(texto) ?? 0;
 /** Lo que las retenciones de este cobro le rebajan a una factura. */
 function retenidoDe(edicion: EdicionDeCobro, cargo: CargoParaCobrar, disponibles: RetencionPorDescontar[]): number {
   const nuevas = edicion.retencionesNuevas.filter(({ cargoId }) => cargoId === cargo.id);
+  // Cada retención baja un solo cargo (`conCargosDeRetencion`): restarla en los dos de una factura perdonaría de más.
   const elegidas = disponibles.filter(
-    ({ id, documentoId }) =>
-      edicion.retencionesElegidas.includes(id) &&
-      (documentoId ? documentoId === cargo.documentoId : edicion.cargosDeRetencion[id] === cargo.id),
+    ({ id }) => edicion.retencionesElegidas.includes(id) && edicion.cargosDeRetencion[id] === cargo.id,
   );
   return [...nuevas, ...elegidas].reduce((suma, { monto }) => suma + centavosDe(monto), 0);
 }

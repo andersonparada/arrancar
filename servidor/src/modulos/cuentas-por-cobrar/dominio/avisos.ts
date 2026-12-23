@@ -9,6 +9,19 @@ export function avisoDeLimite(saldoCentavos: number, limiteCentavos: number | nu
   ];
 }
 
+/** Aviso (no bloquea, la deuda ya existe) de un cliente que, tras ingresar lo suyo, pasa su límite. */
+export function avisoDeLimiteTrasIngresar(cliente: string, saldoCentavos: number, limiteCentavos: number | null) {
+  if (limiteCentavos === null || saldoCentavos <= limiteCentavos) return [];
+  return [
+    `${cliente} debe Q${deCentavos(saldoCentavos)} y pasa su límite de crédito de Q${deCentavos(limiteCentavos)}.`,
+  ];
+}
+
+/** Lo cobrado de una factura ingresada que se anuló no se pierde: es del cliente. */
+export function avisoDeDineroLiberado(centavos: number, cliente: string): string {
+  return `Quedaron Q${deCentavos(centavos)} a favor de ${cliente}: aplíquelos a otra factura o devuélvalos.`;
+}
+
 /** Alerta de una nota que entró con la cartera apagada (§24.8-A): su efecto queda sin atender hasta encenderla. */
 export function alertaDeNotaConCarteraApagada(clase: ClaseDeDocumento): string {
   return clase === 'abono'

@@ -7,10 +7,12 @@ import { ObtenerExistenciasDelMostrador } from '../aplicacion/casos-uso/ventas/o
 import { ControlDeExistenciasDrizzle } from '../infraestructura/persistencia/control-de-existencias.drizzle.js';
 import { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
 import { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
+import { SubirSoporteDeMerma } from '../aplicacion/casos-uso/ventas/subir-soporte-de-merma.js';
 import { VentasControlador } from '../http/ventas.controlador.js';
 import { rutasVentas } from '../http/ventas.rutas.js';
 import { AvisosDeVentaEnMediador } from '../infraestructura/avisos-de-venta-en-mediador.js';
 import { ModulosDeLaVentaEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
+import { OrdenesDeReclasificacionEnMediador } from '../infraestructura/ordenes-de-reclasificacion-en-mediador.js';
 import { OrdenesDeVentaEnMediador } from '../infraestructura/ordenes-de-venta-en-mediador.js';
 import { LecturasDeInventariosDrizzle } from '../infraestructura/persistencia/lecturas-de-inventarios.drizzle.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
@@ -74,6 +76,7 @@ const dependenciasHaciaOtrosModulos = (correlativos: ReturnType<typeof dependenc
   ordenes: new OrdenesDeVentaEnMediador(dependenciasCompartidas().unidadDeTrabajo),
   inventarios: new LecturasDeInventariosDrizzle(),
   modulos: new ModulosDeLaVentaEnRegistro(),
+  reclasificacion: new OrdenesDeReclasificacionEnMediador(),
   cargaInicial: new CargaInicialEnMediador(),
 });
 
@@ -126,6 +129,10 @@ export function rutasDeVentas() {
     paraAnular: new ObtenerDatosParaAnularVenta(dependenciasDeAnular(dependencias)),
     obtener: new ObtenerVenta(dependencias),
     existencias: new ObtenerExistenciasDelMostrador({ ...dependencias, control: new ControlDeExistenciasDrizzle() }),
+    subirSoporte: new SubirSoporteDeMerma({
+      guardia: dependencias.guardia,
+      documentos: dependenciasCompartidas().documentos,
+    }),
   };
   return rutasVentas(new VentasControlador(casos));
 }

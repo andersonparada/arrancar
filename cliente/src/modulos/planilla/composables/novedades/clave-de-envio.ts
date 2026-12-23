@@ -1,5 +1,3 @@
-import type { DatosDeNovedad } from '../../servicios/novedades.api';
-
 /** La clave de idempotencia de un envío y de qué contenido es. */
 export interface ClaveDeEnvio {
   firma: string;
@@ -7,15 +5,15 @@ export interface ClaveDeEnvio {
 }
 
 /**
- * La clave para mandar estas novedades: si es el mismo contenido que el intento anterior (un reintento tras un corte de
+ * La clave para mandar este contenido (novedades, una jornada o un reparto): si es el mismo contenido que el intento anterior (un reintento tras un corte de
  * red), se reusa la clave y el servidor no repite lo guardado; si cambió algo, es un envío nuevo con clave nueva.
  */
 export function claveParaElEnvio(
   previa: ClaveDeEnvio | null,
-  novedades: DatosDeNovedad[],
+  contenido: unknown,
   generar: () => string = () => crypto.randomUUID(),
 ): ClaveDeEnvio {
-  const firma = JSON.stringify(novedades);
+  const firma = JSON.stringify(contenido);
   return previa?.firma === firma ? previa : { firma, clave: generar() };
 }
 
@@ -26,8 +24,8 @@ export function claveParaElEnvio(
 export function usarClaveDeEnvio() {
   let previa: ClaveDeEnvio | null = null;
   return {
-    para(novedades: DatosDeNovedad[]): string {
-      previa = claveParaElEnvio(previa, novedades);
+    para(contenido: unknown): string {
+      previa = claveParaElEnvio(previa, contenido);
       return previa.clave;
     },
     olvidar(): void {

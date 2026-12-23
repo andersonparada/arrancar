@@ -16,6 +16,8 @@ export const TIPOS_DE_CONSTANCIA = [
   'documento_de_venta',
   'aceptacion_escrita',
   'sentencia',
+  'solicitud_del_sindicato',
+  'autorizacion_del_trabajador',
 ] as const;
 export const ESTADOS_DE_DESCUENTO = ['vigente', 'por_pagar', 'terminado', 'anulado'] as const;
 /**
@@ -23,7 +25,16 @@ export const ESTADOS_DE_DESCUENTO = ['vigente', 'por_pagar', 'terminado', 'anula
  * un cierre a mano sin saldo que perdonar (un embargo que se levantó).
  */
 export const CAUSAS_DEL_CIERRE = ['abono', 'planilla', 'condonacion', 'anulacion', 'manual'] as const;
-export const FORMAS_DE_PAGO_DE_ANTICIPO = ['transferencia', 'cheque', 'efectivo_sin_banco'] as const;
+export const FORMAS_DE_PAGO_DE_ANTICIPO = [
+  'transferencia',
+  'cheque',
+  'efectivo_sin_banco',
+  'efectivo_de_retiro',
+] as const;
+/** Las formas con las que se paga en el acto; el efectivo de un retiro se asigna y lo entrega su custodio (§37.20). */
+export const FORMAS_DE_PAGO_DIRECTO = ['transferencia', 'cheque', 'efectivo_sin_banco'] as const;
+/** Respuesta a «¿Salió el dinero de la caja?» al anular un anticipo registrado por error (§37.20). */
+export const DINEROS_DE_LA_CAJA = ['no_salio', 'a_otra_persona'] as const;
 /** Cómo se mide una orden de embargo en el finiquito (PL-8f, §23.5): lo dice la orden, nunca se propone una. */
 export const MEDIDAS_EN_LA_LIQUIDACION = [
   'no_alcanza',
@@ -38,6 +49,8 @@ export type FormaDeDescuento = (typeof FORMAS_DE_DESCUENTO)[number];
 export type EstadoDeDescuento = (typeof ESTADOS_DE_DESCUENTO)[number];
 export type CausaDelCierre = (typeof CAUSAS_DEL_CIERRE)[number];
 export type FormaDePagoDeAnticipo = (typeof FORMAS_DE_PAGO_DE_ANTICIPO)[number];
+export type FormaDePagoDirecto = (typeof FORMAS_DE_PAGO_DIRECTO)[number];
+export type DineroDeLaCaja = (typeof DINEROS_DE_LA_CAJA)[number];
 export type MedidaEnLaLiquidacion = (typeof MEDIDAS_EN_LA_LIQUIDACION)[number];
 export type SubtipoDeDeuda = (typeof SUBTIPOS_DE_DEUDA)[number];
 export type TipoDeConstancia = (typeof TIPOS_DE_CONSTANCIA)[number];
@@ -67,9 +80,12 @@ export const NATURALEZA_DE_CLASE: Readonly<Record<ClaseDeDescuento, Naturaleza>>
 export const esEmbargo = (clase: ClaseDeDescuento): boolean =>
   clase === 'embargo_alimentos' || clase === 'embargo_comun';
 
-/** Los descuentos voluntarios exigen la autorización escrita del trabajador (CT art. 61). */
-export const esVoluntario = (clase: ClaseDeDescuento): boolean =>
-  clase === 'prestamo_de_tercero' || clase === 'cuota_sindical' || clase === 'otro_voluntario';
+/**
+ * Los voluntarios exigen marcar la autorización escrita del trabajador (CT art. 61). La cuota sindical o de cooperativa no:
+ * le basta la solicitud de la organización o la del trabajador, que es su constancia (§37.23, punto 7).
+ */
+export const exigeAutorizacionEscrita = (clase: ClaseDeDescuento): boolean =>
+  clase === 'prestamo_de_tercero' || clase === 'otro_voluntario';
 
 /** El pago de un anticipo: cómo salió el dinero. Sin él (un anticipo entregado antes de usar Arrancar) el anticipo no lo registra. */
 export interface PagoDeAnticipo {

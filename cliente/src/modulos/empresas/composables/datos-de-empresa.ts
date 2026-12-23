@@ -62,14 +62,16 @@ export function avisoDeFechaDeInicio(fecha: string): string | null {
 export const RECORDATORIO_DE_CUADRE =
   'Antes de cerrar, compare el cuadre de los saldos iniciales de cada módulo con el balance de apertura.';
 
-const SALDOS_POSTERIORES = 'saldos_iniciales_posteriores_a_la_fecha';
+/** Rechazos de la fecha de inicio que se corrigen escogiendo otra fecha o anulando lo que la impide. */
+const RECHAZOS_DE_LA_FECHA = ['saldos_iniciales_posteriores_a_la_fecha', 'fecha_de_inicio_con_costos_de_cultivos'];
 
 /**
- * Si el servidor rechaza la fecha porque hay saldos iniciales emitidos desde ella, devuelve el mismo error
- * señalando el campo de la fecha (para marcarlo en el formulario); cualquier otro error pasa igual.
+ * Si el servidor rechaza la fecha (hay saldos iniciales emitidos desde ella o costos de antes de ella), devuelve el
+ * mismo error señalando el campo de la fecha: el texto, que dice cómo corregir, queda a la vista en el formulario.
+ * Cualquier otro error pasa igual.
  */
 export function errorConCampoDeFecha(error: unknown): unknown {
-  if (!(error instanceof ErrorApi) || error.codigo !== SALDOS_POSTERIORES) return error;
+  if (!(error instanceof ErrorApi) || !RECHAZOS_DE_LA_FECHA.includes(error.codigo)) return error;
   return new ErrorApi(error.estado, {
     codigo: error.codigo,
     mensaje: error.message,

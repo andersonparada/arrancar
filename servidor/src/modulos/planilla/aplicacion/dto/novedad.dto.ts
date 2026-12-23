@@ -18,12 +18,18 @@ export interface NovedadDto {
   conceptoId: string | null;
   cantidad: string | null;
   monto: string | null;
+  /** El precio copiado en El día de la cuadrilla; sale en `null` sin permiso de ver montos. */
+  precio: string | null;
+  parteDelDia: string | null;
+  parteGarantizada: string | null;
   origen: OrigenDeNovedad;
   moduloDeOrigen: string | null;
   planillaId: string | null;
   estado: EstadoDeNovedad;
   observaciones: string | null;
   periodoDePrestacion: string | null;
+  /** La jornada de la que salió, si es de una cuadrilla: se corrige desde ella. */
+  jornadaDeCuadrillaId: string | null;
 }
 
 /** Lo que se escribe de una novedad; la planilla, si la hay, pone el grupo y el período contra los que se revisa. */
@@ -50,7 +56,7 @@ export interface FiltroDeNovedades {
   hasta?: string;
 }
 
-/** El único lugar donde se decide qué monto de una novedad ve cada quien (S6). */
+/** El único lugar donde se decide qué monto y qué precio de una novedad ve cada quien (S6). */
 export function proyectarMontosDeNovedad<T extends NovedadDto>(novedad: T, vista: VistaDeMontos): T {
-  return vista.verMontos ? novedad : { ...novedad, monto: null };
+  return vista.verMontos ? novedad : { ...novedad, monto: null, precio: null };
 }

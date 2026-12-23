@@ -26,6 +26,7 @@ function escritaDe(solicitada: LineaDeAjusteSolicitada, cantidadEnBase: bigint, 
     causa: solicitada.causa,
     movimientoDeOrigenId: solicitada.movimientoDeOrigenId,
     soporteNumero: solicitada.soporteNumero,
+    soporteFecha: solicitada.soporteFecha ?? null,
     costoManual: costo ? aCentavosEnteros(costo) : null,
     observacion: solicitada.observacion,
   } satisfies LineaDeAjusteEscrita;

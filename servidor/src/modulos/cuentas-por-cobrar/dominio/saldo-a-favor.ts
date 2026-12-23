@@ -1,5 +1,5 @@
 import type { Cobro } from './cobros/cobro.js';
-import { etiquetaDe, type DocumentoPorCobrar } from './documento-por-cobrar.js';
+import { etiquetaDe, fechaDeEfecto, porqueNoAntes, type DocumentoPorCobrar } from './documento-por-cobrar.js';
 import {
   AplicacionMayorQueElSaldo,
   CargoNoDisponible,
@@ -105,8 +105,16 @@ export function exigirQueCabeElSaldoAFavor(
   }
 }
 
-/** La fecha no es futura ni anterior a ninguno de los hechos que toca. @throws FechaDeAplicacionInvalida */
-export function exigirFechaDeSaldo(fecha: string, hoy: string, hechos: readonly string[]): void {
-  const minima = hechos.reduce((mayor, otra) => (otra > mayor ? otra : mayor), '0000-01-01');
-  if (fecha > hoy || fecha < minima) throw new FechaDeAplicacionInvalida(minima);
+/**
+ * La fecha que el usuario pone a mano no es futura ni anterior a ninguno de los hechos que toca ni al día en que sus
+ * documentos entraron a la cartera. @throws FechaDeAplicacionInvalida
+ */
+export function exigirFechaDeSaldo(
+  fecha: string,
+  hoy: string,
+  { hechos = [], documentos = [] }: { hechos?: readonly string[]; documentos?: readonly DocumentoPorCobrar[] },
+): void {
+  const delHecho = hechos.reduce((mayor, otra) => (otra > mayor ? otra : mayor), '0000-01-01');
+  const minima = fechaDeEfecto(delHecho, ...documentos);
+  if (fecha > hoy || fecha < minima) throw new FechaDeAplicacionInvalida(minima, porqueNoAntes(minima, documentos));
 }

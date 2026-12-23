@@ -94,17 +94,17 @@ describe('cargar el costo acumulado de un ciclo', () => {
     expect(respuesta.cuerpo.error.codigo).toBe('saldo_inicial_del_rubro_repetido');
   });
 
-  it('con otros movimientos del ciclo ya no se carga saldo inicial', async () => {
+  it('con un costo ya salido del ciclo no se carga saldo inicial', async () => {
     const otro = await crearCicloDeMaiz(e);
     await comoPropietario(
-      `insert into cultivos.costos_del_ciclo (empresa_id, ciclo_id, localidad_id, fecha, fecha_del_hecho, rubro_id, origen, origen_id, monto)
-       select empresa_id, id, localidad_id, '2027-02-01', '2027-02-01', $2, 'jornales', gen_random_uuid(), 10 from cultivos.ciclos where id = $1`,
-      [otro, rubroA],
+      `insert into cultivos.costos_del_ciclo (empresa_id, ciclo_id, localidad_id, fecha, fecha_del_hecho, origen, origen_id, monto, es_reversa)
+       select empresa_id, id, localidad_id, '2027-02-01', '2027-02-01', 'cosecha', gen_random_uuid(), -10, false from cultivos.ciclos where id = $1`,
+      [otro],
     );
 
     const respuesta = await propietario.post(rutaDeSaldo(otro), saldo());
 
-    expect(respuesta.cuerpo.error.codigo).toBe('saldo_inicial_con_movimientos');
+    expect(respuesta.cuerpo.error.codigo).toBe('saldo_inicial_con_costo_salido');
   });
 });
 

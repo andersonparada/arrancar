@@ -20,7 +20,9 @@ type Columnas = Record<
   | 'terminoElDescuento'
   | 'estado'
   | 'fechaDeAnulacion'
-  | 'motivoDeAnulacion',
+  | 'motivoDeAnulacion'
+  | 'pagadoPor'
+  | 'fechaDePago',
   AnyPgColumn
 >;
 
@@ -30,7 +32,7 @@ function reglasDeLaForma(t: Columnas) {
     check(
       'abonos_tipo_y_forma',
       sql`(${t.tipo} = 'abono' and ${t.forma} in ('efectivo', 'deposito'))
-        or (${t.tipo} = 'reintegro' and ${t.forma} in ('en_planilla', 'transferencia', 'cheque'))`,
+        or (${t.tipo} = 'reintegro' and ${t.forma} in ('en_planilla', 'transferencia', 'cheque', 'por_banco'))`,
     ),
     check(
       'abonos_forma_completa',
@@ -40,7 +42,8 @@ function reglasDeLaForma(t: Columnas) {
         or (${t.forma} in ('deposito', 'transferencia', 'cheque') and ${t.movimientoId} is not null
             and ${t.recibidoPor} is null and ${t.novedadId} is null)
         or (${t.forma} = 'en_planilla' and ${t.novedadId} is not null
-            and ${t.movimientoId} is null and ${t.recibidoPor} is null)`,
+            and ${t.movimientoId} is null and ${t.recibidoPor} is null)
+        or (${t.forma} = 'por_banco' and ${t.movimientoId} is null and ${t.recibidoPor} is null and ${t.novedadId} is null)`,
     ),
   ];
 }
@@ -53,15 +56,31 @@ function reglasDelMovimiento(t: Columnas) {
     check('abonos_termina_solo_el_abono', sql`not ${t.terminoElDescuento} or ${t.tipo} = 'abono'`),
     check(
       'abonos_estado_y_anulacion',
-      sql`(${t.estado} = 'vigente' and ${t.fechaDeAnulacion} is null and ${t.motivoDeAnulacion} is null)
+      sql`(${t.estado} in ('vigente', 'por_pagar') and ${t.fechaDeAnulacion} is null and ${t.motivoDeAnulacion} is null)
         or (${t.estado} = 'anulado' and ${t.fechaDeAnulacion} is not null and ${t.motivoDeAnulacion} is not null
             and char_length(trim(${t.motivoDeAnulacion})) between 10 and 300)`,
     ),
   ];
 }
 
+/** El reintegro que otra persona paga después por Bancos espera sin movimiento; al pagarse queda quién y cuándo (§37.20). */
+function reglasDelPago(t: Columnas) {
+  return [
+    check(
+      'abonos_por_pagar_por_banco',
+      sql`(${t.estado} <> 'por_pagar' or ${t.forma} = 'por_banco')
+        and (${t.forma} <> 'por_banco' or ${t.estado} in ('por_pagar', 'anulado'))`,
+    ),
+    check(
+      'abonos_pago_del_reintegro',
+      sql`(${t.pagadoPor} is null) = (${t.fechaDePago} is null)
+        and (${t.fechaDePago} is null or (${t.tipo} = 'reintegro' and ${t.forma} in ('transferencia', 'cheque')))`,
+    ),
+  ];
+}
+
 /** Las reglas de forma de un abono o un reintegro (`docs/modulos/diseno-planilla.md` §37.4). */
-export const reglasDeAbono = (t: Columnas) => [...reglasDeLaForma(t), ...reglasDelMovimiento(t)];
+export const reglasDeAbono = (t: Columnas) => [...reglasDeLaForma(t), ...reglasDelMovimiento(t), ...reglasDelPago(t)];
 
 /**
  * Las llaves de un abono o reintegro. La del descuento lleva la localidad y el grupo y sigue al descuento si cambia de
@@ -94,6 +113,9 @@ export const llavesDeAbono = (t: Columnas) => [
 /** Por descuento, para la lista y un depósito o una novedad solo sirve a un abono. */
 export const indicesDeAbono = (t: Columnas) => [
   index('abonos_descuento_idx').on(t.descuentoId, t.fecha),
+  index('abonos_por_pagar_idx')
+    .on(t.empresaId, t.fecha)
+    .where(sql`${t.estado} = 'por_pagar'`),
   index('abonos_lista_idx').on(t.empresaId, t.tipo, t.fecha),
   uniqueIndex('abonos_movimiento_unico')
     .on(t.movimientoId)

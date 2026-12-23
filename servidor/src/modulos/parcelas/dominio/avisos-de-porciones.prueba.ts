@@ -55,6 +55,13 @@ describe('madre con uso vigente', () => {
     expect(avisosDeMadreConUso(0, true)).toEqual([]);
     expect(avisosDeMadreConUso(2, false)).toEqual([]);
   });
+
+  it('limita al reporte lo de las subparcelas y no sugiere quitar el uso, que sí cuenta en el reparto', () => {
+    expect(AVISO_DE_MADRE_CON_USO).toContain('En el reporte de superficie por uso cuentan solo las subparcelas');
+    expect(AVISO_DE_MADRE_CON_USO).toContain('para repartir los costos comunes de la finca, este uso vale');
+    expect(AVISO_DE_MADRE_CON_USO).toContain('No lo cierre si esa tierra se sigue cultivando.');
+    expect(AVISO_DE_MADRE_CON_USO).not.toMatch(/no suma|debe estar en las subparcelas/);
+  });
 });
 
 describe('nota del reporte de superficie', () => {

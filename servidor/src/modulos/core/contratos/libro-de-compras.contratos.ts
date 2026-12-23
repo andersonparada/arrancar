@@ -5,8 +5,13 @@
  * de después de confirmar van al bus; el dinero siempre viaja en centavos enteros.
  */
 
-import type { InventarioDeLineaRegistrada } from './libro-de-compras-inventario.contratos.js';
+import type { InventarioDeLineaRegistrada, OrdenDeCambioDeMarca } from './libro-de-compras-inventario.contratos.js';
 import type { DatosDeDisputaAbierta, DatosDeDisputaCerrada } from './libro-de-compras-disputas.contratos.js';
+import type {
+  AvisoParaLaDeclaracion,
+  CifraDeDeclaracion,
+  CifrasParaLaDeclaracion,
+} from './cifras-para-la-declaracion.contratos.js';
 
 /** Los módulos a donde puede ir un documento del libro. */
 export type DestinoDeDocumento = 'cuentas-por-pagar' | 'caja-chica' | 'cuentas-por-liquidar';
@@ -108,23 +113,7 @@ export interface EvaluacionDeBancarizacion {
   pagadoEnElMesCentavos: number;
 }
 
-/** Una cifra de ventas para la declaración del período (monto con dos decimales y signo, o cantidad entera). */
-export interface CifraDeDeclaracion {
-  /** Clave propia del módulo que responde: `debito_por_rubro`, `ventas_exentas`... */
-  clave: string;
-  /** «Ventas exentas». */
-  etiqueta: string;
-  tipo: 'monto' | 'cantidad';
-  valor: string;
-}
-
-/** Lo que un módulo de ventas dice de un período para la foto de la declaración. */
-export interface CifrasParaLaDeclaracion {
-  modulo: string;
-  /** Qué conjunto de cifras es (`ventas`). */
-  clave: string;
-  cifras: CifraDeDeclaracion[];
-}
+export type { AvisoParaLaDeclaracion, CifraDeDeclaracion, CifrasParaLaDeclaracion };
 
 declare module './mediador.contratos.js' {
   interface PreguntasEntreModulos {
@@ -180,7 +169,7 @@ declare module './mediador.contratos.js' {
      * ninguna cifra declarada mira esa marca. Audita `corregir` en el libro con la línea antes y el motivo.
      */
     'libro-de-compras.cambiar_marca_de_inventario': {
-      datos: { lineaId: string; documentoId: string; esInventario: boolean; motivo: string };
+      datos: OrdenDeCambioDeMarca;
       respuesta: void;
     };
     /** El destino marca el documento como procesado (`true`) o lo devuelve a pendiente (`false`). */

@@ -1,7 +1,13 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { DatosDeNovedad, EstadoDeNovedad, OrigenDeNovedad } from './datos-de-novedad.js';
-import { NovedadDeUnDescuento, NovedadYaAnulada, NovedadYaTomada } from './errores-de-novedad.js';
+import {
+  NovedadDeUnaCuadrilla,
+  NovedadDeUnDescuento,
+  NovedadDelDiaDeCuadrilla,
+  NovedadYaAnulada,
+  NovedadYaTomada,
+} from './errores-de-novedad.js';
 import { validarNovedad, type LimitesDeNovedad } from './reglas-de-novedad.js';
 
 export type NovedadId = Identificador<'Novedad'>;
@@ -18,6 +24,16 @@ export interface PropiedadesDeNovedad extends DatosDeNovedad, UbicacionDeNovedad
   origen: OrigenDeNovedad;
   moduloDeOrigen: string | null;
   documentoDeOrigenId: string | null;
+  /** La fila del reparto de una cuadrilla; nula en las demás. */
+  asistenteId: string | null;
+  /** Precio copiado al guardar el día (PL-DIA): con valor, manda sobre el pactado. */
+  precio: string | null;
+  /** Fracción de día que aporta una tarea o unas horas ordinarias; nula: la de siempre. */
+  parteDelDia: string | null;
+  /** Parte del día que se debe aunque no se trabajara, porque la cortó la empresa. */
+  parteGarantizada: string | null;
+  /** La asistencia del día de la que nació; nula en las demás. */
+  asistenciaDelDiaId: string | null;
   /** La planilla que la tomó al calcular. */
   planillaId: string | null;
   estado: EstadoDeNovedad;
@@ -31,6 +47,22 @@ const SIN_NADA_MAS = {
   observaciones: null,
   periodoDePrestacion: null,
 } as const;
+
+/** Lo que solo trae lo que nace de El día de la cuadrilla. */
+const SIN_DIA = { precio: null, parteDelDia: null, parteGarantizada: null, asistenciaDelDiaId: null } as const;
+
+/** Lo que un día o unas unidades del reparto no llevan. */
+const SIN_MONTO = { motivoDeAusencia: null, monto: null, observaciones: null, periodoDePrestacion: null } as const;
+
+export interface DatosDeNovedadDeCuadrilla extends UbicacionDeNovedad {
+  trabajadorId: string;
+  fecha: string;
+  clase: 'dias' | 'unidades';
+  conceptoId: string;
+  cantidad: string;
+  jornadaId: string;
+  asistenteId: string;
+}
 
 /** Una novedad de un trabajador en una fecha. Sus topes van en `reglas-de-novedad.ts`; aquí, su ciclo de vida. */
 export class Novedad extends Entidad<NovedadId> {
@@ -46,11 +78,13 @@ export class Novedad extends Entidad<NovedadId> {
     return new Novedad({
       ...validarNovedad(datos, limites),
       ...ubicacion,
+      ...SIN_DIA,
       id: Identificador.nuevo(),
       empresaId,
       origen: 'manual',
       moduloDeOrigen: null,
       documentoDeOrigenId: null,
+      asistenteId: null,
       planillaId: null,
       estado: 'vigente',
     });
@@ -74,11 +108,34 @@ export class Novedad extends Entidad<NovedadId> {
     return new Novedad({
       ...resto,
       ...SIN_NADA_MAS,
+      ...SIN_DIA,
       id: Identificador.nuevo(),
       empresaId,
       origen: 'descuentos',
       moduloDeOrigen: 'planilla',
       documentoDeOrigenId: documentoId,
+      asistenteId: null,
+      planillaId: null,
+      estado: 'vigente',
+    });
+  }
+
+  /**
+   * Los días o las unidades que a una persona le tocan del reparto de una jornada (§39.6): ya vienen revisados contra la
+   * jornada y contra el tope de un día por fecha, y solo se cambian desde ella.
+   */
+  static deUnaCuadrilla(empresaId: Identificador<'Empresa'>, datos: DatosDeNovedadDeCuadrilla): Novedad {
+    const { jornadaId, asistenteId, ...resto } = datos;
+    return new Novedad({
+      ...resto,
+      ...SIN_MONTO,
+      ...SIN_DIA,
+      id: Identificador.nuevo(),
+      empresaId,
+      origen: 'cuadrilla',
+      moduloDeOrigen: 'planilla',
+      documentoDeOrigenId: jornadaId,
+      asistenteId,
       planillaId: null,
       estado: 'vigente',
     });
@@ -88,9 +145,11 @@ export class Novedad extends Entidad<NovedadId> {
     return new Novedad(propiedades);
   }
 
-  /** @throws NovedadDeUnDescuento, NovedadYaAnulada si ya lo está; NovedadYaTomada si una planilla la usa. */
+  /** @throws NovedadDeUnaCuadrilla, NovedadDeUnDescuento, NovedadDelDiaDeCuadrilla, NovedadYaAnulada si ya lo está; NovedadYaTomada si una planilla la usa. */
   anular(): void {
+    if (this.propiedades.origen === 'cuadrilla') throw new NovedadDeUnaCuadrilla();
     if (this.propiedades.origen === 'descuentos') throw new NovedadDeUnDescuento();
+    if (this.propiedades.origen === 'dia_de_cuadrilla') throw new NovedadDelDiaDeCuadrilla();
     if (this.propiedades.estado === 'anulada') throw new NovedadYaAnulada();
     if (this.propiedades.planillaId !== null) throw new NovedadYaTomada();
     this.propiedades = { ...this.propiedades, estado: 'anulada' };

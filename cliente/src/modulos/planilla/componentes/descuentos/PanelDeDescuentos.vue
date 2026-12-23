@@ -63,6 +63,7 @@ const sinNada = computed(
           @pagar="pantalla.pago.abrir(descuento)"
           @abonos="pantalla.abonos.abrir(descuento)"
           @reintegros="pantalla.reintegros.abrir(descuento)"
+          @condonaciones="pantalla.condonaciones.abrir(descuento)"
           @otro-igual="pantalla.descuento.abrirComoOtroIgual(descuento)"
         />
       </li>

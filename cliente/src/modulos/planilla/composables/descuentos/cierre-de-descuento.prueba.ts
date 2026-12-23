@@ -34,14 +34,18 @@ describe('la causa al anular una deuda', () => {
   const motivo = 'Se anotó en otra persona';
 
   it('solo se pide al anular una deuda con el patrono y no viene elegida', () => {
-    expect(pideCausa(cierreAbierto('anular', deuda, ''))).toBe(true);
-    expect(pideCausa(cierreAbierto('terminar', deuda, ''))).toBe(false);
-    expect(cierreAbierto('anular', deuda, '').causa).toBeNull();
-    expect(erroresDelCierre({ ...cierreAbierto('anular', deuda, ''), motivo })).toHaveProperty('causa');
+    expect(pideCausa(cierreAbierto('anular', deuda, { persona: '' }))).toBe(true);
+    expect(pideCausa(cierreAbierto('terminar', deuda, { persona: '' }))).toBe(false);
+    expect(cierreAbierto('anular', deuda, { persona: '' }).causa).toBeNull();
+    expect(erroresDelCierre({ ...cierreAbierto('anular', deuda, { persona: '' }), motivo })).toHaveProperty('causa');
   });
 
   it('con la causa elegida no hay errores', () => {
-    const edicion = { ...cierreAbierto('anular', deuda, ''), motivo, causa: 'registro_por_error' as const };
+    const edicion = {
+      ...cierreAbierto('anular', deuda, { persona: '' }),
+      motivo,
+      causa: 'registro_por_error' as const,
+    };
 
     expect(erroresDelCierre(edicion)).toEqual({});
   });

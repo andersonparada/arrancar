@@ -2,16 +2,18 @@ import { ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiAutorizaciones } from '../servicios/autorizaciones.api';
-import { apiVentas, type DatosParaAnularVenta, type DestinoDeLaMercaderia, type Venta } from '../servicios/ventas.api';
+import { apiVentas, type DatosParaAnularVenta, type MercaderiaDeAnulacion, type Venta } from '../servicios/ventas.api';
 import { solicitarAceptacion } from './aceptacion-de-devolucion';
 import { aceptacionDeLaVenta } from './anulacion-de-venta';
 import type { Credenciales } from './usar-cobro';
 import { hashDeLaOperacion } from './hash-de-autorizacion';
+import { reclasificacionDe } from './mercaderia-de-anulacion';
+import { usarSoporteDeMerma } from './usar-soporte-de-merma';
 
 export interface DatosDeLaAnulacion extends Credenciales {
   motivo: string;
   /** `null` si la venta no lleva mercadería. */
-  mercaderia: DestinoDeLaMercaderia | null;
+  mercaderia: MercaderiaDeAnulacion | null;
   devolucion: { referencia: string | null; recibio: string | null };
   /** Quien responde por el turno de donde sale el dinero. */
   aceptacion: Credenciales;
@@ -25,6 +27,7 @@ async function anularConAutorizacion(origen: Venta, previos: DatosParaAnularVent
     cajaId: origen.cajaId,
     referencia: origen.id,
     monto: origen.total,
+    reclasificacion: reclasificacionDe(datos.mercaderia),
   };
   const { autorizacionId, autoaprobada } = await apiAutorizaciones.solicitar({
     ...operacion,
@@ -62,6 +65,8 @@ export function usarAnulacionDeVenta(venta: Ref<Venta | null>) {
   const avisos = usarAvisos();
   const formulario = usarFormulario();
   const abierta = ref(false);
+  const soporte = usarSoporteDeMerma();
+  watch(abierta, soporte.quitar);
   const previos = usarDatosPrevios(venta, abierta);
 
   async function anular(datos: DatosDeLaAnulacion): Promise<void> {
@@ -75,5 +80,5 @@ export function usarAnulacionDeVenta(venta: Ref<Venta | null>) {
     if (anulada) abierta.value = false;
   }
 
-  return { abierta, previos, anulando: formulario.enviando, errores: formulario.errores, anular };
+  return { abierta, previos, anulando: formulario.enviando, errores: formulario.errores, soporte, anular };
 }

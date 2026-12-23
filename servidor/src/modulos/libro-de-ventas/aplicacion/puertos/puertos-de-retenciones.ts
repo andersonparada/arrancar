@@ -1,6 +1,7 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { ConstanciaRecibida } from '../../dominio/retenciones/constancia-recibida.js';
 import type { ConfiguracionDeRetenciones } from '../../dominio/retenciones/configuracion-de-retenciones.js';
+import type { ReglasDelMes } from '../../dominio/retenciones/mes-de-aplicacion.js';
 import type { ImpuestoRetenido, ReglaDeRetencion } from '../../dominio/retenciones/reglas-de-retencion.js';
 import type { RetencionRecibida } from '../../dominio/retenciones/retencion-recibida.js';
 
@@ -34,6 +35,8 @@ export interface RepositorioDeRetenciones {
   cambiarPeriodo(retencionId: string, periodo: string): Promise<void>;
   ponerConstancia(retencionId: string, datos: { constanciaId: string; periodo: string }): Promise<void>;
   soltarDeLaConstancia(constanciaId: string): Promise<void>;
+  /** Si el cargo de la factura entró a la cartera ya sin ella (§24.10-L1). */
+  seDescontoAlIngresar(retencionId: string): Promise<boolean>;
   marcarDescontada(retencionId: string, descuento: { cobroId: string; fecha: string } | null): Promise<void>;
   /** Borra las del documento (en cascada ya se borran con él; así queda a la vista de la auditoría). */
   eliminarDelDocumento(documentoId: string): Promise<void>;
@@ -76,4 +79,9 @@ export interface ConsultasDeRetenciones {
 /** Las tasas y mínimos de las retenciones, leídos de la configuración de Libro de compras. */
 export interface LectorDeConfiguracionDeRetenciones {
   paraEmpresa(operador: Operador): Promise<ConfiguracionDeRetenciones>;
+}
+
+/** En qué mes resta la empresa el IVA retenido, según su configuración; se lee en la transacción de quien pregunta. */
+export interface LectorDelMesDeAplicacion {
+  paraEmpresa(operador: Operador): Promise<ReglasDelMes>;
 }

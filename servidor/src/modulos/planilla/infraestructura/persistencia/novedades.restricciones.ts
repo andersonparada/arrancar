@@ -20,6 +20,11 @@ type Columnas = Record<
   | 'origen'
   | 'moduloDeOrigen'
   | 'documentoDeOrigenId'
+  | 'asistenteId'
+  | 'precio'
+  | 'parteDelDia'
+  | 'parteGarantizada'
+  | 'asistenciaDelDiaId'
   | 'planillaId'
   | 'estado'
   | 'grupoDePagoId',
@@ -36,6 +41,18 @@ export function indicesDeNovedad(t: Columnas) {
       .where(sql`${t.estado} = 'vigente' and ${t.documentoDeOrigenId} is not null`),
     index('novedades_trabajador_idx').on(t.trabajadorId, t.fecha),
     index('novedades_grupo_idx').on(t.grupoDePagoId, t.fecha),
+    index('novedades_de_descuentos_vigentes_idx')
+      .on(t.empresaId, t.trabajadorId)
+      .where(sql`${t.origen} = 'descuentos' and ${t.estado} = 'vigente'`),
+    index('novedades_documento_de_origen_idx')
+      .on(t.documentoDeOrigenId)
+      .where(sql`${t.origen} = 'descuentos'`),
+    index('novedades_asistente_idx')
+      .on(t.asistenteId)
+      .where(sql`${t.asistenteId} is not null`),
+    index('novedades_asistencia_del_dia_idx')
+      .on(t.asistenciaDelDiaId)
+      .where(sql`${t.asistenciaDelDiaId} is not null`),
     index('novedades_planilla_idx')
       .on(t.planillaId)
       .where(sql`${t.planillaId} is not null`),
@@ -61,9 +78,44 @@ export function reglasDeNovedad(t: Columnas) {
       'novedades_periodo_de_prestacion_valido',
       sql`${t.periodoDePrestacion} is null or (${t.clase} = 'monto' and extract(day from ${t.periodoDePrestacion}) = 1 and extract(month from ${t.periodoDePrestacion}) in (7, 12))`,
     ),
+    ...reglasDeOrigen(t),
+    ...reglasDelDia(t),
+  ];
+}
+
+/** De dónde viene la novedad: su documento y, si es de una cuadrilla, su asistente. */
+function reglasDeOrigen(t: Columnas) {
+  return [
+    check(
+      'novedades_de_cuadrilla_validas',
+      sql`(${t.origen} = 'cuadrilla') = (${t.asistenteId} is not null) and (${t.origen} <> 'cuadrilla' or ${t.clase} in ('dias', 'unidades'))`,
+    ),
     check(
       'novedades_origen_completo',
       sql`(${t.moduloDeOrigen} is null) = (${t.documentoDeOrigenId} is null) and ((${t.origen} = 'manual') = (${t.moduloDeOrigen} is null))`,
+    ),
+  ];
+}
+
+/** Lo que solo trae lo que nace de El día de la cuadrilla (PL-DIA). Nulo significa «como siempre». */
+function reglasDelDia(t: Columnas) {
+  return [
+    check(
+      'novedades_precio_valido',
+      sql`${t.precio} is null or (${t.precio} > 0 and ${t.origen} = 'dia_de_cuadrilla' and ${t.clase} in ('dias', 'horas', 'horas_ordinarias', 'unidades'))`,
+    ),
+    check(
+      'novedades_parte_del_dia_valida',
+      sql`${t.parteDelDia} is null or (${t.parteDelDia} between 0 and 1 and ${t.clase} in ('unidades', 'horas_ordinarias'))`,
+    ),
+    check(
+      'novedades_parte_garantizada_valida',
+      sql`${t.parteGarantizada} is null or ${t.parteGarantizada} between 0 and 1`,
+    ),
+    check('novedades_del_dia_validas', sql`(${t.origen} = 'dia_de_cuadrilla') = (${t.asistenciaDelDiaId} is not null)`),
+    check(
+      'novedades_horas_ordinarias_del_dia',
+      sql`${t.clase} <> 'horas_ordinarias' or ${t.origen} = 'dia_de_cuadrilla'`,
     ),
   ];
 }

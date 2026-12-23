@@ -44,17 +44,17 @@ describe('filtros de retenciones', () => {
 describe('qué se puede hacer con una retención', () => {
   it('la esperada y la informada se ajustan, anulan y entran a una constancia', () => {
     for (const estadoVisible of ['esperada', 'informada'] as const) {
-      expect(accionesDeLaRetencion({ estadoVisible })).toEqual({
+      expect(accionesDeLaRetencion(retencionRecibida({ estadoVisible }))).toEqual({
         ajustar: true,
         anular: true,
         constancia: true,
-        periodo: true,
+        periodo: false,
       });
     }
   });
 
   it('con constancia solo se cambia el período', () => {
-    expect(accionesDeLaRetencion({ estadoVisible: 'con_constancia' })).toEqual({
+    expect(accionesDeLaRetencion(retencionRecibida({ estadoVisible: 'con_constancia', constanciaId: 'k1' }))).toEqual({
       ajustar: false,
       anular: false,
       constancia: false,
@@ -63,18 +63,18 @@ describe('qué se puede hacer con una retención', () => {
   });
 
   it('la descontada sin constancia se puede amparar, pero no ajustar ni anular', () => {
-    expect(accionesDeLaRetencion({ estadoVisible: 'descontada' })).toEqual({
+    expect(accionesDeLaRetencion(retencionRecibida({ estadoVisible: 'descontada' }))).toEqual({
       ajustar: false,
       anular: false,
       constancia: true,
-      periodo: true,
+      periodo: false,
     });
     const descontada = retencionRecibida({ id: 'x', estadoVisible: 'descontada' });
     expect(depurarSeleccion(['x'], [descontada])).toEqual(['x']);
   });
 
   it('la anulada no admite nada', () => {
-    expect(accionesDeLaRetencion({ estadoVisible: 'anulada' })).toEqual({
+    expect(accionesDeLaRetencion(retencionRecibida({ estadoVisible: 'anulada', estado: 'anulada' }))).toEqual({
       ajustar: false,
       anular: false,
       constancia: false,
@@ -140,5 +140,13 @@ describe('textos de la tarjeta', () => {
     expect(completa).toContain('Descontada el');
     expect(completa).toContain('Saldo inicial');
     expect(completa).toContain('Motivo del ajuste');
+  });
+});
+
+describe('LV-9 en la lista', () => {
+  it('el IVA sin constancia no anuncia un mes y la factura especial no cambia de período', () => {
+    const sinPapel = detallesDeRetencion(retencionRecibida());
+    expect(sinPapel).toContainEqual({ etiqueta: 'Cuenta en', valor: 'Sin constancia: todavía no se resta' });
+    expect(accionesDeLaRetencion(retencionRecibida({ regla: 'iva_factura_especial' })).periodo).toBe(false);
   });
 });

@@ -81,7 +81,7 @@ describe('períodos declarados (los lleva Libro de compras)', () => {
     const eliminacion = await propietario().delete(`${RUTA}/${base.cuerpo.documento.id}`);
     expect((await reabrir(propietario(), mes)).estado).toBe(200);
     const trasReabrir = await registrar({ fechaEmision: el10(mes), serie: 'DEC', numero: '3' });
-    await apagarElBloqueo(propietario());
+    await apagarElBloqueo(propietario(), 'Fin de la prueba');
 
     expect(avisa.cuerpo.avisos).toContain(`El período ${mes.slice(0, 7)} ya se declaró: rectifique su declaración.`);
     expect(rechazada.estado).toBe(422);

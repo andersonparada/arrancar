@@ -235,7 +235,7 @@ describe('con Cuentas por pagar desactivado', () => {
       expect([anulacion.estado, eliminacion.estado]).toEqual([422, 422]);
       expect(anulacion.cuerpo.error).toMatchObject({
         codigo: 'destino_inactivo',
-        mensaje: 'Active Cuentas por pagar para dar de baja este documento.',
+        mensaje: 'Para dar de baja este documento, pida a soporte que active Cuentas por pagar.',
       });
       expect(eliminacion.cuerpo.error.codigo).toBe('destino_inactivo');
       expect(await estadoEnLibro(id)).toBe('vigente');

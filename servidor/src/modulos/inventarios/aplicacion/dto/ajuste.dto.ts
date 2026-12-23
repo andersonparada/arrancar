@@ -1,8 +1,13 @@
 import type { CausaDeAjuste, EstadoDeAjuste, OrigenDeAjuste } from '../../dominio/ajuste.js';
 import type { VistaDelKardex } from './documento.dto.js';
+import {
+  lineaSegunLosCostos,
+  type SoporteYFacturaDeAjusteDto,
+  type SoporteYFacturaDeLineaDto,
+} from './soporte-y-factura.dto.js';
 
 /** Una línea de un ajuste. Sin `costos.ver`, `costoTotal` va en `null` (INV-A7). */
-export interface LineaDeAjusteDto {
+export interface LineaDeAjusteDto extends SoporteYFacturaDeLineaDto {
   id: string;
   articuloId: string;
   articuloCodigo: string;
@@ -24,7 +29,7 @@ export interface LineaDeAjusteDto {
   observacion: string | null;
 }
 
-export interface AjusteDto {
+export interface AjusteDto extends SoporteYFacturaDeAjusteDto {
   id: string;
   numero: number;
   fecha: string;
@@ -36,6 +41,10 @@ export interface AjusteDto {
   estado: EstadoDeAjuste;
   observaciones: string | null;
   aprobadoEn: string | null;
+  /** Quien lo aprobó (en una venta anulada, quien autorizó la anulación). */
+  aprobadoPorNombre: string | null;
+  /** Por venta anulada, cuando una sola persona anuló y autorizó. */
+  autoaprobada: boolean;
   rechazadoEn: string | null;
   motivoDeRechazo: string | null;
   motivoDeAnulacion: string | null;
@@ -53,6 +62,8 @@ export interface FiltrosDeAjustes {
   bodegaId?: string;
   desde?: string;
   hasta?: string;
+  /** Solo los que tienen algún faltante «Pendiente» de factura. */
+  factura?: 'pendiente';
 }
 
 /** Una línea de la solicitud: la cantidad va con signo y como texto, en la unidad escrita (la base si no se indica). */
@@ -64,6 +75,7 @@ export interface LineaDeAjusteSolicitada {
   causa: CausaDeAjuste;
   movimientoDeOrigenId: string | null;
   soporteNumero: string | null;
+  soporteFecha?: string | null;
   /** Solo en un sobrante: su costo total, para cuando no hay ninguna entrada de referencia. */
   costoTotal: string | null;
   observacion: string | null;
@@ -83,8 +95,9 @@ export interface VistaDelAjuste extends VistaDelKardex {
 
 /** Sin `costos.ver`, el ajuste solo lleva cantidades. */
 export function ajusteSegunLaVista(ajuste: AjusteDto, vista: VistaDelKardex): AjusteDto {
-  if (vista.verCostos) return ajuste;
-  return { ...ajuste, lineas: ajuste.lineas.map((linea) => ({ ...linea, costoTotal: null })) };
+  const lineas = ajuste.lineas.map((linea) => lineaSegunLosCostos(linea, vista.verCostos));
+  if (vista.verCostos) return { ...ajuste, lineas };
+  return { ...ajuste, lineas: lineas.map((linea) => ({ ...linea, costoTotal: null })) };
 }
 
 export interface SolicitudDeRechazo {
@@ -105,6 +118,9 @@ export interface SolicitudDeCorreccionDeLinea {
   lineaId: string;
   causa: CausaDeAjuste;
   soporteNumero: string | null;
+  /** Si no se mandan, se conservan los que la línea tenga. */
+  soporteFecha?: string | null;
+  soporteArchivoId?: string | null;
   /** Solo en un sobrante: su costo total. */
   costoTotal: string | null;
 }

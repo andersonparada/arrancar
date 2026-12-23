@@ -2,6 +2,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { AperturasYaArmadas, CargaInicialAbierta } from '../../../dominio/errores.js';
 import type { InicioDto } from '../../dto/inicio.dto.js';
+import { exigirInicioSegunLaCarga } from '../apertura/inicio-segun-la-carga.js';
 import { inicioADto, type DependenciasDeInicio } from './dependencias-de-inicio.js';
 
 /**
@@ -20,15 +21,18 @@ export class ArmarAperturasDelInicio {
 
   /**
    * @throws RecursoNoEncontrado si la contabilidad aún no se inició, CargaInicialAbierta si la carga sigue abierta,
-   * AperturasYaArmadas si ya estaban armadas, AperturaSinEnlace si aún falta un enlace y los errores de `ArmarAperturas`.
+   * AperturasYaArmadas si ya estaban armadas, InicioInvalido si la fecha del inicio ya no corresponde a la de la carga,
+   * AperturaSinEnlace si aún falta un enlace y los errores de `ArmarAperturas`.
    */
   ejecutar(operador: Operador): Promise<InicioDto> {
     const { unidadDeTrabajo, repositorio, cargaInicial, aperturas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const inicio = await repositorio.obtener('exclusivo');
       if (!inicio) throw new RecursoNoEncontrado('El inicio de la contabilidad');
-      if (!(await cargaInicial.obtener(operador)).cerrada) throw new CargaInicialAbierta();
+      const { cerrada, fechaDeInicio } = await cargaInicial.obtener(operador);
+      if (!cerrada || !fechaDeInicio) throw new CargaInicialAbierta();
       if (inicio.tieneLaAperturaArmada) throw new AperturasYaArmadas();
+      exigirInicioSegunLaCarga(inicio, fechaDeInicio);
       await aperturas.armar.ejecutar(operador, inicio);
       return inicioADto(inicio);
     });

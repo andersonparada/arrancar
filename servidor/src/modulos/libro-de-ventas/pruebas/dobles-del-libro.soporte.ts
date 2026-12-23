@@ -56,6 +56,12 @@ export class ConsultasDelLibroEnMemoria implements ConsultasDelLibro {
     return this.ventasDelAnio;
   }
 
+  porPedir = { documentos: 0, montoCentavos: 0 };
+
+  async constanciasPorPedir() {
+    return this.porPedir;
+  }
+
   async retencionesDeIvaConConstancia() {
     return this.retencionesDeIva;
   }

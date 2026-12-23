@@ -39,6 +39,7 @@ import {
   ConfiguracionDeRetencionesEnMemoria,
   ConsultasDeRetencionesEnMemoria,
   DocumentosEnMemoria,
+  MesDeAplicacionEnMemoria,
   RepositorioDeConstanciasEnMemoria,
   RepositorioDeRetencionesEnMemoria,
 } from './dobles-de-retenciones.soporte.js';
@@ -91,7 +92,15 @@ export function armarEscenarioDeVentas() {
       retenciones,
       constancias,
     }),
-    retencionesDeLasBajas: new RetencionesDeLasBajas({ retenciones, constancias, repositorio, auditoria, control }),
+    sinCartera: { saldoTrasElIngreso: async (): Promise<number | null> => null },
+    retencionesDeLasBajas: new RetencionesDeLasBajas({
+      retenciones,
+      constancias,
+      repositorio,
+      auditoria,
+      control,
+      sinCartera: { saldoTrasElIngreso: async () => null },
+    }),
   };
   dependencias.catalogos.clientes.set(CLIENTE, {
     id: CLIENTE,
@@ -110,6 +119,8 @@ export function armarEscenarioDeVentas() {
     ...dependencias,
     consultas: new ConsultasDeRetencionesEnMemoria(retenciones, constancias),
     documentos: new DocumentosEnMemoria(),
+    datosDeLaEmpresa: dependencias.empresa,
+    mesDeAplicacion: new MesDeAplicacionEnMemoria(),
   };
   const informar = new RegistrarRetencionInformada(deRetenciones);
   return {

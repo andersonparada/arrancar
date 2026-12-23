@@ -33,6 +33,10 @@ async function cobroConDeposito(monto = '1000.00') {
 describe('la nota de un cobro vigente no cambia en Bancos', () => {
   it('corregir, eliminar y anular se rechazan y el cobro, el saldo del banco y la factura quedan igual', async () => {
     const { factura, cobro, nota } = await cobroConDeposito();
+    expect((await e.propietario.get(nota)).cuerpo).toMatchObject({
+      puedeAnular: false,
+      ligas: [{ modulo: 'cuentas-por-cobrar', clase: 'origen', situacion: 'vigente', documentos: [] }],
+    });
     const saldoAntes = await saldoDe(e.propietario, e.cuentaBancariaId);
     const conceptoId = await conceptoGeneral(e.propietario);
     const datos = {
@@ -135,12 +139,12 @@ describe('reporte de anticipos de servicio vencidos', () => {
     const reporte = await e.propietario.get(RUTA_REPORTE);
 
     expect(reporte.estado, JSON.stringify(reporte.cuerpo)).toBe(200);
-    const ids = reporte.cuerpo.cobros.map((c: { id: string }) => c.id);
+    const ids = reporte.cuerpo.filas.map((fila: { id: string }) => fila.id);
     expect(ids).toContain(vencido);
     expect(ids).not.toContain(futuro);
     expect(ids).not.toContain(deBien);
     expect(reporte.cuerpo.hoy).toBe(HOY);
-    expect(Number(reporte.cuerpo.totalSinFacturar)).toBeGreaterThanOrEqual(250);
+    expect(Number(reporte.cuerpo.total)).toBeGreaterThanOrEqual(250);
   });
 
   it('sin el permiso de reportes de cartera no se ve', async () => {

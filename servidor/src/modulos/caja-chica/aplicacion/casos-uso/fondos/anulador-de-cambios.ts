@@ -2,9 +2,9 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import { CambioDeMontoAnulado } from '../../../dominio/eventos-de-fondos.js';
 import { RECURSO_DE_FONDOS, type CambioDeMonto, type Fondo } from '../../../dominio/fondos.js';
-import { efectivoEsperado } from '../../../dominio/monto-del-fondo.js';
 import {
   exigirAnulacionDeAumentoPosible,
+  fondoSinElAumento,
   exigirFondoSinUso,
   fechaDeAnulacionDelCambio,
 } from '../../../dominio/reglas-del-fondo.js';
@@ -62,10 +62,7 @@ export class AnuladorDeCambios {
   /** Sin el aumento, el monto y el efectivo esperado deben seguir siendo mayores que cero. */
   private async exigirQueElFondoQuedeConMonto(fondo: Fondo, cambio: CambioDeMonto): Promise<void> {
     const cifras = (await this.dependencias.consultas.datosDeLectura([fondo.id])).get(fondo.id)!;
-    exigirAnulacionDeAumentoPosible({
-      montoCentavos: cifras.montoCentavos - cambio.montoCentavos,
-      esperadoCentavos: efectivoEsperado(cifras) - cambio.montoCentavos,
-    });
+    exigirAnulacionDeAumentoPosible(fondoSinElAumento(cifras, cambio.montoCentavos));
   }
 
   async anular(operador: Operador, por: CambioPorAnular): Promise<EventoDominio[]> {

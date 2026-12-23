@@ -25,6 +25,10 @@ export interface LineaCalculada {
   descuentoProgramadoId: string | null;
   /** Inicio de la semana de trabajo de una línea de séptimo o de asueto. */
   semanaDesde: string | null;
+  /** La fecha trabajada que completa; solo la llevan los dos complementos. */
+  fecha?: string | null;
+  /** De un complemento, lo que se paga porque la empresa cortó el día (centavos): es costo de tiempo perdido. */
+  tiempoPerdido?: number | null;
   /** Primer día del período de aguinaldo o Bono 14 que paga la línea. */
   periodoDePrestacion?: string | null;
   /** Lo que no cupo en el neto y queda pendiente (descuentos). */

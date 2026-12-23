@@ -5,10 +5,13 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DatosDeLaAnulacion } from '../composables/usar-anulacion-de-venta';
+import type { ArchivoSubido } from '../composables/usar-soporte-de-merma';
 import {
+  AVISOS_DE_AUTORIZACION,
   llevaMercaderia,
   mercaderiaPedida,
   RESPUESTA_VACIA,
+  seReclasifica,
   type RespuestaDeMercaderia,
 } from '../composables/mercaderia-de-anulacion';
 import { destinoDeLosPagos, razonParaNoAnularLaVenta } from '../composables/anulacion-de-venta';
@@ -27,8 +30,10 @@ const props = defineProps<{
   previos: DatosParaAnularVenta | null;
   enviando: boolean;
   errores: Record<string, string>;
+  archivo: ArchivoSubido | null;
+  subiendo: boolean;
 }>();
-const emit = defineEmits<{ anular: [datos: DatosDeLaAnulacion]; cerrar: [] }>();
+const emit = defineEmits<{ anular: [datos: DatosDeLaAnulacion]; subir: [archivo: File]; quitar: []; cerrar: [] }>();
 
 const motivo = ref('');
 const usuario = ref('');
@@ -41,6 +46,11 @@ const contrasenaDelTurno = ref('');
 const razon = computed(() => (props.previos ? razonParaNoAnularLaVenta(props.previos) : null));
 const lista = computed(() => !!props.previos && !razon.value);
 
+const avisoDeAutorizacion = computed(() => {
+  const causa = seReclasifica(props.venta, respuesta.value);
+  return causa ? AVISOS_DE_AUTORIZACION[causa] : null;
+});
+
 watch(
   () => props.abierta,
   () => {
@@ -51,7 +61,7 @@ watch(
 );
 
 function anular(): void {
-  const mercaderia = mercaderiaPedida(props.venta, respuesta.value);
+  const mercaderia = mercaderiaPedida(props.venta, respuesta.value, props.archivo?.archivoId ?? null);
   emit('anular', {
     ...{ motivo: motivo.value, usuario: usuario.value, contrasena: contrasena.value, mercaderia },
     devolucion: { referencia: referencia.value.trim() || null, recibio: recibio.value.trim() || null },
@@ -84,7 +94,15 @@ function anular(): void {
         multilinea
         requerido
       />
-      <PreguntaDeMercaderia v-if="llevaMercaderia(venta)" v-model="respuesta" :venta="venta" />
+      <PreguntaDeMercaderia
+        v-if="llevaMercaderia(venta)"
+        v-model="respuesta"
+        :venta="venta"
+        :archivo="archivo"
+        :subiendo="subiendo"
+        @subir="emit('subir', $event)"
+        @quitar="emit('quitar')"
+      />
       <CampoTexto
         v-if="previos?.pideReferencia"
         v-model="referencia"
@@ -107,6 +125,7 @@ function anular(): void {
         Otra persona con permiso debe autorizarla con su usuario y contraseña. Si usted es la única con ese permiso,
         escriba los suyos.
       </p>
+      <p v-if="avisoDeAutorizacion" role="note" class="text-sm font-medium">{{ avisoDeAutorizacion }}</p>
       <CampoTexto v-model="usuario" etiqueta="Usuario de quien autoriza" autocompletar="off" sin-correccion requerido />
       <CampoTexto v-model="contrasena" etiqueta="Contraseña" tipo="password" autocompletar="off" requerido />
     </form>
@@ -117,7 +136,7 @@ function anular(): void {
         tipo="submit"
         form="formulario-de-anulacion"
         :cargando="enviando"
-        :deshabilitado="!lista"
+        :deshabilitado="!lista || subiendo"
       >
         Anular la venta
       </BotonBase>

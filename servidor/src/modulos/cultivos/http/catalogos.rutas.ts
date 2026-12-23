@@ -3,7 +3,11 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { AccesoDenegado } from '../../core/compartido/aplicacion/errores.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
-import type { ObtenerCatalogosDeCultivos } from '../aplicacion/casos-uso/catalogos/obtener-catalogos-de-cultivos.js';
+import type {
+  ListasDeCultivosPedidas,
+  ObtenerCatalogosDeCultivos,
+} from '../aplicacion/casos-uso/catalogos/obtener-catalogos-de-cultivos.js';
+import type { TomarAvisoDeGanado } from '../aplicacion/casos-uso/semillas/tomar-aviso-de-ganado.js';
 
 const PERMISOS_DE_SIEMBRAS = [
   'cultivos.ciclos.ver',
@@ -47,28 +51,40 @@ const PERMISOS_PARA_REVISAR_COSECHAS = ['cultivos.cosechas.ver', 'cultivos.perdi
 const tieneAlguno = (solicitud: FastifyRequest, permisos: string[]) =>
   permisos.some((permiso) => solicitud.contexto?.permisos?.has(permiso));
 
+/** Qué listas puede pedir quien llama, según las ventanas que sus permisos le dejan usar. */
+const listasPedidas = (solicitud: FastifyRequest): ListasDeCultivosPedidas => ({
+  siembras: tieneAlguno(solicitud, PERMISOS_DE_SIEMBRAS),
+  altaDeSiembras: tieneAlguno(solicitud, PERMISOS_DE_ALTA),
+  presupuesto: tieneAlguno(solicitud, ['cultivos.ciclos.editar']) && tieneAlguno(solicitud, ['cultivos.costos.ver']),
+  labores: tieneAlguno(solicitud, PERMISOS_DE_LABORES),
+  asignaciones: tieneAlguno(solicitud, PERMISOS_DE_COSTOS),
+  cosechas: tieneAlguno(solicitud, PERMISOS_DE_COSECHA),
+  bodegasParaCosechar: tieneAlguno(solicitud, ['cultivos.cosechas.crear']),
+  revisarCosechas: tieneAlguno(solicitud, PERMISOS_PARA_REVISAR_COSECHAS),
+});
+
 /**
  * `GET /cultivos/catalogos`: las localidades, parcelas, cultivos, variedades, destinos, rubros y tipos de labor que
  * piden las ventanas de ciclos, plantaciones y presupuesto, sin pedir los permisos de Parcelas ni de los catálogos.
  * Cada lista exige poder usar la ventana que la ocupa.
+ *
+ * `POST /cultivos/catalogos/aviso-de-ganado`: la línea de lo que se activó al encender Ganadería, una sola vez.
  */
-export function rutasDeCatalogos(obtener: ObtenerCatalogosDeCultivos): FastifyPluginAsyncZod {
+export function rutasDeCatalogos(
+  obtener: ObtenerCatalogosDeCultivos,
+  aviso: TomarAvisoDeGanado,
+): FastifyPluginAsyncZod {
   return async (app) => {
+    app.post('/cultivos/catalogos/aviso-de-ganado', {
+      schema: { tags: ['Cultivos'] },
+      preHandler: proteger({ permiso: 'cultivos.cultivos.ver' }),
+      handler: (solicitud) => aviso.ejecutar(operadorDe(solicitud)),
+    });
     app.get('/cultivos/catalogos', {
       schema: { tags: ['Cultivos'] },
       preHandler: proteger({ modulo: 'cultivos' }),
       handler: (solicitud) => {
-        const pedidas = {
-          siembras: tieneAlguno(solicitud, PERMISOS_DE_SIEMBRAS),
-          altaDeSiembras: tieneAlguno(solicitud, PERMISOS_DE_ALTA),
-          presupuesto:
-            tieneAlguno(solicitud, ['cultivos.ciclos.editar']) && tieneAlguno(solicitud, ['cultivos.costos.ver']),
-          labores: tieneAlguno(solicitud, PERMISOS_DE_LABORES),
-          asignaciones: tieneAlguno(solicitud, PERMISOS_DE_COSTOS),
-          cosechas: tieneAlguno(solicitud, PERMISOS_DE_COSECHA),
-          bodegasParaCosechar: tieneAlguno(solicitud, ['cultivos.cosechas.crear']),
-          revisarCosechas: tieneAlguno(solicitud, PERMISOS_PARA_REVISAR_COSECHAS),
-        };
+        const pedidas = listasPedidas(solicitud);
         if (!Object.values(pedidas).some(Boolean)) throw new AccesoDenegado();
         return obtener.ejecutar(operadorDe(solicitud), pedidas);
       },

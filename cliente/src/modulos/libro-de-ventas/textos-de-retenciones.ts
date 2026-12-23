@@ -81,7 +81,10 @@ export const VENTANA_DE_AJUSTE = {
 export const VENTANA_DE_PERIODO = {
   titulo: 'Cambiar el período de la retención',
   ayuda:
-    'Es el mes en que la retención cuenta en su declaración. Solo puede pasarla a un mes que no esté declarado; si el mes ya se declaró, hable con su contador.',
+    'Es el mes en que la retención cuenta en su declaración. No puede ser anterior al de la factura. Si el mes de donde sale o el mes al que va ya está declarado, tendrá que rectificarlo en la SAT; si su empresa bloquea los meses declarados, primero hay que reabrirlo. Consúltelo con su contador.',
+  sinFechaDeConstancia: 'No se pudo leer la fecha de la constancia.',
+  isrEnOtroMes: (mes: string) =>
+    `${mes.charAt(0).toUpperCase()}${mes.slice(1)} no es el mes de la factura, que es donde se descuenta el ISR retenido. Confírmelo con su contador.`,
   periodo: 'Nuevo período',
   boton: 'Cambiar período',
   exito: 'Período cambiado.',
@@ -99,6 +102,8 @@ export const VENTANA_DE_INFORME = {
   titulo: 'Informar una retención',
   ayuda:
     'Úsela cuando un cliente le retuvo y el sistema no lo esperaba (por ejemplo, no está marcado como agente de retención).',
+  ayudaDeTarjeta:
+    'Si la operadora de tarjeta le retuvo IVA, todavía no se anota aquí. Guarde su constancia mensual y réstela en su declaración con su contador.',
   deUnDocumento: 'De una venta registrada',
   deUnSaldoInicial: 'De un saldo inicial (venta de antes del sistema)',
   cliente: 'Cliente que retuvo',
@@ -133,14 +138,7 @@ export const VENTANA_DE_CONSTANCIA = {
   totalAyuda: 'Ya viene con la suma de las retenciones. Cámbielo solo si el papel dice otra cosa.',
   archivo: 'Foto o PDF de la constancia (opcional)',
   archivoAyuda: 'Puede adjuntarlo después desde Constancias. Un PDF o una foto.',
-  periodoAplicaIva: 'Contará en la declaración del mes de la fecha de la constancia.',
   periodoAplicaIsr: 'Contará en la declaración del mes de cada factura.',
-  periodoDeclarado:
-    'El mes de esta constancia ya está declarado. Si no quiere reabrir ese período, elija otro mes sin declarar y diga por qué.',
-  elegirOtro: 'Elegir otro período',
-  usarElPropuesto: 'Usar el período que propone el sistema',
-  periodo: 'Período en que contará',
-  motivoDelPeriodo: 'Por qué se cuenta en ese mes',
   boton: 'Guardar constancia',
   exito: 'Constancia guardada.',
   archivoNoSubio: 'La constancia se guardó, pero no se pudo subir el archivo. Súbalo desde Constancias.',

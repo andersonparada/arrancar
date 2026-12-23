@@ -6,7 +6,7 @@ import {
   diferenciaDeLaConstancia,
   edicionDeConstanciaAbierta,
   erroresDeConstancia,
-  esPeriodoDeclarado,
+  mesDeclaradoDe,
   sumaDeLasRetenciones,
 } from './edicion-de-constancia';
 import { retencionRecibida } from './retenciones.soporte';
@@ -14,15 +14,16 @@ import { retencionRecibida } from './retenciones.soporte';
 beforeEach(() => setActivePinia(createPinia()));
 
 const retenciones = [retencionRecibida({ id: 'a', monto: '100.00' }), retencionRecibida({ id: 'b', monto: '50.50' })];
+const reglas = { privados: 'factura', sectorPublico: 'constancia' } as const;
 const llena = () => ({
-  ...edicionDeConstanciaAbierta(retenciones),
+  ...edicionDeConstanciaAbierta(retenciones, reglas),
   numero: ' 555 ',
   fecha: '2026-11-20',
 });
 
 describe('abrir la constancia', () => {
   it('toma el cliente y el impuesto de lo marcado y suma el total', () => {
-    const edicion = edicionDeConstanciaAbierta(retenciones);
+    const edicion = edicionDeConstanciaAbierta(retenciones, reglas);
     expect(edicion).toMatchObject({ abierta: true, clienteId: 'c1', impuesto: 'iva', total: '150.50' });
     expect(sumaDeLasRetenciones(edicion)).toBe('150.50');
     expect(diferenciaDeLaConstancia(edicion)).toBeNull();
@@ -53,11 +54,10 @@ describe('errores antes de enviar', () => {
     expect(errores.numero).toContain('40');
   });
 
-  it('con período a mano pide el mes y el motivo', () => {
-    const errores = erroresDeConstancia({ ...llena(), eligePeriodo: true }, '2026-11-25');
-    expect(errores.periodoDeAplicacion).toBeDefined();
-    expect(errores.motivoDelPeriodo).toBeDefined();
-    const completo = { ...llena(), eligePeriodo: true, periodo: '2026-12', motivoDelPeriodo: 'Mes abierto' };
+  it('con otro mes a mano pide el mes y el motivo', () => {
+    const otro = { ...llena(), eleccion: 'otro' as const };
+    expect(erroresDeConstancia(otro, '2026-11-25').periodoDeAplicacion).toBeDefined();
+    const completo = { ...otro, periodo: '2026-12', motivoDelPeriodo: 'Mes abierto' };
     expect(erroresDeConstancia(completo, '2026-11-25')).toEqual({});
   });
 
@@ -78,20 +78,24 @@ describe('lo que se manda al servidor', () => {
       fecha: '2026-11-20',
       total: '150.50',
       retencionIds: ['a', 'b'],
+      mesElegido: null,
       periodoDeAplicacion: null,
       motivoDelPeriodo: null,
     });
   });
 
-  it('manda el período a mano como primer día del mes con su motivo', () => {
+  it('manda el otro mes como su primer día, con su motivo', () => {
     const datos = datosDeConstancia({
       ...llena(),
-      eligePeriodo: true,
+      eleccion: 'otro',
       periodo: '2026-12',
       motivoDelPeriodo: ' Mes abierto ',
     });
-    expect(datos.periodoDeAplicacion).toBe('2026-12-01');
-    expect(datos.motivoDelPeriodo).toBe('Mes abierto');
+    expect(datos).toMatchObject({
+      mesElegido: 'otro',
+      periodoDeAplicacion: '2026-12-01',
+      motivoDelPeriodo: 'Mes abierto',
+    });
   });
 
   it('acepta la coma decimal en el total', () => {
@@ -99,12 +103,13 @@ describe('lo que se manda al servidor', () => {
   });
 });
 
-describe('período declarado', () => {
-  it('reconoce el error del servidor que pide otro período', () => {
-    const declarado = new ErrorApi(409, { codigo: 'periodo_de_aplicacion_declarado', mensaje: 'Declarado' });
+describe('mes declarado', () => {
+  it('toma los detalles del error del servidor que pregunta en qué mes restar', () => {
+    const detalles = { razon: 'elegir', retenciones: [], declarados: [] };
+    const declarado = new ErrorApi(409, { codigo: 'periodo_de_aplicacion_declarado', mensaje: 'Declarado', detalles });
     const otro = new ErrorApi(409, { codigo: 'constancia_repetida', mensaje: 'Repetida' });
-    expect(esPeriodoDeclarado(declarado)).toBe(true);
-    expect(esPeriodoDeclarado(otro)).toBe(false);
-    expect(esPeriodoDeclarado(new Error('x'))).toBe(false);
+    expect(mesDeclaradoDe(declarado)).toEqual(detalles);
+    expect(mesDeclaradoDe(otro)).toBeNull();
+    expect(mesDeclaradoDe(new Error('x'))).toBeNull();
   });
 });

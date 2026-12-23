@@ -31,7 +31,7 @@ export abstract class CambiarEstadoDeParcela {
     const { unidadDeTrabajo, repositorio, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const parcela = await parcelaExistente(repositorio, cambio.parcelaId);
-      const antes = await fichaDeParcela(this.dependencias, cambio.parcelaId);
+      const antes = await fichaDeParcela(this.dependencias, operador, cambio.parcelaId);
       if (antes.activo === this.activoDespues) return antes;
       await this.revisar(operador, { parcela, antes, cambio });
       if (this.activoDespues) parcela.reactivar();
@@ -44,7 +44,7 @@ export abstract class CambiarEstadoDeParcela {
         accion,
         anterior: antes,
       });
-      return fichaDeParcela(this.dependencias, cambio.parcelaId);
+      return fichaDeParcela(this.dependencias, operador, cambio.parcelaId);
     });
   }
 

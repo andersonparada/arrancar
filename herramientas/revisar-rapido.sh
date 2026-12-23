@@ -8,7 +8,7 @@ source herramientas/arbol.sh
 
 base=$(git merge-base HEAD "${BASE_DE_REVISION:-main}")
 mapfile -t cambiados < <(
-  { git diff --name-only --diff-filter=ACMR "$base"; git ls-files --others --exclude-standard; } | sort -u |
+  { git -c core.quotePath=false diff --name-only --diff-filter=ACMR "$base"; git -c core.quotePath=false ls-files --others --exclude-standard; } | sort -u |
     while read -r archivo; do [ -f "$archivo" ] && echo "$archivo"; done
 )
 
@@ -35,8 +35,21 @@ contenido() { git rev-parse "$1:$2" "$1:package.json" "$1:package-lock.json" | t
 principal=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
 nativo=$principal/herramientas/tipos/node_modules/.bin/tsc
 if [ ! -x "$nativo" ] && [ -f "$principal/herramientas/tipos/package-lock.json" ]; then
-  npm ci --silent --ignore-scripts --no-audit --no-fund --workspaces=false --prefix "$principal/herramientas/tipos" || true
+  # De uno en uno: dos instalaciones a la vez se dañan entre sí.
+  mkdir -p "$principal/$cache"
+  (
+    flock 9
+    [ -x "$nativo" ] ||
+      npm ci --silent --ignore-scripts --no-audit --no-fund --workspaces=false --prefix "$principal/herramientas/tipos"
+  ) 9>"$principal/$cache/instalar-tipos.lock" || true
 fi
+
+# Los archivos que amplían módulos ajenos (`declare module 'fastify'`): la caché del compilador no vuelve a revisar a quienes
+# dependen de ellos, así que al cambiar uno se empieza sin caché.
+ampliaciones() {
+  { git grep -lE 'declare (module|global)' "$arbol" -- "$1" || true; } | cut -d: -f2- |
+    xargs -r -d '\n' git ls-tree "$arbol" -- | sha1sum | cut -c1-8
+}
 
 # Los proyectos no se importan entre sí. Si la rama no tocó uno, sus tipos son los de `main`, ya revisados; y si no cambió
 # desde su última revisión en verde, repetirla daría lo mismo.
@@ -51,12 +64,13 @@ revisar_tipos() { # <proyecto> <memoria libre que pide, en MB> <compilador...>
   else
     # Un worktree nuevo parte de lo que dejó la última revisión en verde de otro: el compilador compara el contenido de cada
     # archivo y revisa solo lo distinto (cliente: 53 segundos y 2.5 GB en lugar de 2 minutos y 3.6 GB).
-    info=$cache/$proyecto-$(basename "$2").tsbuildinfo
+    info=$cache/$proyecto-$(basename "$2")-$(ampliaciones "$proyecto").tsbuildinfo
     semilla=$principal/$cache/semilla/$(basename "$info")
     [ -f "$info" ] || cp "$semilla" "$info" 2>/dev/null || true
     MEMORIA_LIBRE_MB=$memoria bash herramientas/con-memoria.sh \
       "$@" --noEmit -p "$proyecto" --incremental --tsBuildInfoFile "$info"
     mkdir -p "$(dirname "$semilla")" && cp "$info" "$semilla.$$" && mv "$semilla.$$" "$semilla"
+    [ "$(arbol_de_trabajo)" = "$arbol" ] || { echo "El código cambió durante la revisión (error): repita el comando."; exit 1; }
     echo "$ahora" >"$verde"
   fi
 }

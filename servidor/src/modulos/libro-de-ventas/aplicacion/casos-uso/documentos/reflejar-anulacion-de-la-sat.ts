@@ -5,7 +5,6 @@ import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/p
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { exigirAnulable, fechaDeAnulacionValida, motivoDeAnulacionValido } from '../../../dominio/baja-de-documento.js';
-import { DocumentoDeVentaAnulado } from '../../../dominio/eventos.js';
 import type { AnulacionDeDocumentoDeVentaDto, DocumentoDeVentaFichaDto } from '../../dto/documento-de-venta.dto.js';
 import { AnulacionNoConfirmadaPorLaSat, DestinoActivoParaReflejar } from '../../errores.js';
 import type {
@@ -17,12 +16,18 @@ import type {
 import type { RepositorioDeDteEmitidos } from '../../puertos/puertos-de-la-bandeja.js';
 import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
 import { exigirQueLasNotasSigaCabiendo } from './bajas-con-el-destino.js';
+import { eventoDeAnulacion } from './documento-para-otros-modulos.js';
+import {
+  LiquidacionesDelDocumento,
+  type ContrapartidaDeAnulacion,
+  type DependenciasDeLiquidaciones,
+} from './liquidaciones-del-documento.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
 
 const CAUSA = 'fel_anulada_en_la_sat';
 const MOTIVO_POR_OMISION = 'Anulado por el emisor en la SAT';
 
-interface Dependencias {
+interface Dependencias extends DependenciasDeLiquidaciones {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioDeDocumentosDeVenta;
   destinos: DestinosDeVenta;
@@ -42,7 +47,11 @@ interface Dependencias {
  * el destino lo resuelva al reactivarse (mientras tanto ese cargo no admite cobros).
  */
 export class ReflejarAnulacionDeLaSat {
-  constructor(private readonly dependencias: Dependencias) {}
+  private readonly liquidaciones: LiquidacionesDelDocumento;
+
+  constructor(private readonly dependencias: Dependencias) {
+    this.liquidaciones = new LiquidacionesDelDocumento(dependencias);
+  }
 
   /**
    * @throws RecursoNoEncontrado, DocumentoYaAnulado, DocumentoConNotasVigentes, DestinoActivoParaReflejar,
@@ -55,19 +64,8 @@ export class ReflejarAnulacionDeLaSat {
     const motivo = motivoDeAnulacionValido(peticion.motivo ?? MOTIVO_POR_OMISION);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const salida = await this.reflejar(operador, peticion.documentoId, motivo);
-      const { id, destino, anulacion, periodo, fechaEmision } = salida.documento;
-      await publicadorEventos.publicar([
-        new DocumentoDeVentaAnulado({
-          documentoId: id,
-          empresaId: operador.empresaId,
-          destino,
-          fechaDeAnulacion: anulacion!.fecha,
-          periodo,
-          fechaDeEmision: fechaEmision,
-          liquidacion: [],
-        }),
-      ]);
+      const { salida, contrapartida } = await this.reflejar(operador, peticion.documentoId, motivo);
+      await publicadorEventos.publicar([eventoDeAnulacion(operador, salida.documento, contrapartida)]);
       return salida;
     });
   }
@@ -76,7 +74,7 @@ export class ReflejarAnulacionDeLaSat {
     operador: Operador,
     documentoId: string,
     motivo: string,
-  ): Promise<AnulacionDeDocumentoDeVentaDto> {
+  ): Promise<{ salida: AnulacionDeDocumentoDeVentaDto; contrapartida: ContrapartidaDeAnulacion }> {
     const { repositorio, control, retencionesDeLasBajas } = this.dependencias;
     const guardado = await this.cargar(operador, documentoId);
     const { ficha } = guardado;
@@ -84,9 +82,22 @@ export class ReflejarAnulacionDeLaSat {
     const avisosDelPeriodo = await revisarElPeriodo(control, ficha.periodo);
     await exigirQueLasNotasSigaCabiendo(repositorio, guardado);
     await this.anular(operador, ficha, { motivo, fecha });
+    const contrapartida = await this.liquidar(operador, ficha);
     const avisos = await retencionesDeLasBajas.alAnular(operador, ficha, motivo);
     const anulado = await repositorio.buscar(ficha.id, false);
-    return { documento: anulado!.ficha, avisos: [...avisosDelPeriodo, ...avisos] };
+    const salida = {
+      documento: anulado!.ficha,
+      avisos: [...avisosDelPeriodo, ...avisos],
+      quedoDineroAFavor: false,
+    };
+    return { salida, contrapartida };
+  }
+
+  /** La misma regla que al anular a mano; lo cobrado de contado queda «por clasificar». */
+  private async liquidar(operador: Operador, ficha: DocumentoDeVentaFichaDto): Promise<ContrapartidaDeAnulacion> {
+    const contrapartida = await this.liquidaciones.alAnular(operador, ficha, { pedida: null, sinElegir: true });
+    await this.liquidaciones.guardar(contrapartida.filas);
+    return contrapartida;
   }
 
   /** El documento bloqueado, anulable y con su destino desactivado. */

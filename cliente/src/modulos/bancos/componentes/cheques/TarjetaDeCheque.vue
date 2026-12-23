@@ -2,11 +2,10 @@
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
-import type { DetalleDeRegistro } from '@/modulos/core/tipos';
-import { formatearTexto } from '@/modulos/core/utilidades/formato';
-import { detalleDeApertura } from '../../composables/comunes/de-apertura';
+import { detallesDeAvisos } from '../../composables/cheques/avisos-de-cheque';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { insigniaDeCheque } from '../../composables/cheques/insignia-de-cheque';
-import { textoDeCausaDeAnulacion } from '../../composables/movimientos/origen-y-causa';
+import { detallesDeChequeDeChequera } from '../../composables/cheques/detalles-de-cheque';
 import type { Cheque } from '../../servicios/cheques.api';
 import AccionesDeImpresionDeCheque from './AccionesDeImpresionDeCheque.vue';
 
@@ -21,24 +20,12 @@ const emit = defineEmits<{
   pasar: [];
 }>();
 
-const detalles = computed(() => {
-  const apertura = detalleDeApertura(props.registro);
-  const base: DetalleDeRegistro[] = [
-    { etiqueta: 'No negociable', valor: props.registro.noNegociable ? 'Sí' : 'No' },
-    ...(apertura ? [apertura] : []),
-  ];
-  if (props.registro.paraAbonoEnCuenta) base.push({ etiqueta: 'Para abono en cuenta', valor: 'Sí' });
-  if (!props.registro.anuladoEn) return base;
-  const causa = textoDeCausaDeAnulacion(props.registro.causaDeAnulacion);
-  const conCausa = causa ? [...base, { etiqueta: 'Causa de anulación', valor: causa }] : base;
-  const conMotivo = [
-    ...conCausa,
-    { etiqueta: 'Motivo de anulación', valor: formatearTexto(props.registro.motivoDeAnulacion) },
-  ];
-  return props.registro.aviso
-    ? [...conMotivo, { etiqueta: 'Aviso', valor: props.registro.aviso, largo: true }]
-    : conMotivo;
-});
+const sesion = usarSesion();
+const acceso = { moduloActivo: sesion.moduloActivo, puede: sesion.puede };
+const detalles = computed(() => [
+  ...detallesDeChequeDeChequera(props.registro),
+  ...detallesDeAvisos(props.registro, acceso),
+]);
 </script>
 
 <template>

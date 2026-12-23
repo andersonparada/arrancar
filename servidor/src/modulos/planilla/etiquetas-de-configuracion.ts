@@ -2,6 +2,22 @@ import type { EtiquetasDeConfiguracion } from '../core/modulos-sistema/etiquetas
 
 /** Cómo se lee en pantalla cada opción de las variables de opciones fijas. */
 export const ETIQUETAS_DE_PLANILLA: EtiquetasDeConfiguracion = {
+  'planilla.minimo.complemento': {
+    todos: 'A todos los días',
+    destajo_y_horas: 'Solo a los días de tareas u horas',
+    apagado: 'No pagarlo',
+  },
+  'planilla.cuadrillas.jornadas_sin_repartir_al_aprobar': {
+    bloquear: 'Bloquear',
+    avisar: 'Avisar y dejar seguir',
+  },
+  'planilla.cuadrillas.personas_de_otro_grupo': { avisar: 'Avisar y dejar seguir', rechazar: 'No dejar repartir' },
+  'planilla.cuadrillas.reparto_de_unidades': {
+    partes_iguales: 'En partes iguales',
+    segun_jornales: 'Según los jornales de cada persona',
+  },
+  'planilla.cuadrillas.mixto_con_tareas': { tarea: 'Solo sus tareas', dia_y_tarea: 'El día y sus tareas' },
+  'planilla.cuadrillas.altas_con_jornadas_anteriores': { avisar: 'Avisar y dejar seguir', bloquear: 'Bloquear' },
   'planilla.calculo.dias_por_mes': { '30': '30 días (mes comercial)', reales: 'Días reales del mes' },
   'planilla.provisiones.indemnizacion': { ninguna: 'No provisionar', fiscal: 'Provisión fiscal' },
   'planilla.contingencia.cuotas_omitidas': { revelar: 'Solo revelarlas', provisionar: 'Provisionarlas cada mes' },
@@ -37,6 +53,7 @@ export const ETIQUETAS_DE_PLANILLA: EtiquetasDeConfiguracion = {
   'planilla.retiros.separacion_de_funciones': { avisar: 'Avisar y dejar seguir', bloquear: 'Bloquear' },
   'planilla.isr.mes_de_retencion': { devengo: 'Mes de devengo', pago: 'Mes de pago' },
   'planilla.isr.pago_antes_del_cierre': { avisar: 'Avisar y dejar seguir', bloquear: 'Bloquear' },
+  'planilla.declaraciones.con_alcance_parcial': { ocultar: 'Ocultar las cifras', permitir: 'Permitir' },
   'planilla.recibos_pdf.copias': { '1': '1 hoja (original)', '2': '2 hojas (original y copia)' },
   'planilla.carga_inicial.montos_en_revision': {
     ninguno: 'Ninguno, solo cantidades',

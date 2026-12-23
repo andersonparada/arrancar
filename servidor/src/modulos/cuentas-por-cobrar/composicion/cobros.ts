@@ -1,5 +1,9 @@
+import { ligadosPorSuOrigen } from '../../core/contratos/bancos-movimientos-ligados.contratos.js';
 import { movimientosLigadosACobros } from '../dominio/cobros/cobros-que-ligan.js';
-import { cobrosDeLasNotas } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
+import {
+  cobrosDeLasNotas,
+  movimientosDeVentasEnPie,
+} from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
 import { ReporteDeCobrosDirectos } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
 import { ConsultasDelEfectivoDirectoDrizzle } from '../infraestructura/persistencia/consultas-del-efectivo-directo.drizzle.js';
 import type { FastifyPluginAsync } from 'fastify';
@@ -9,8 +13,14 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { ListarCobros, ObtenerCobro, ObtenerReciboDeCobro } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
 import { NotasDeBancosParaCajaDrizzle } from '../infraestructura/persistencia/notas-de-bancos-para-caja.drizzle.js';
 import { AtenderMovimientoPorCambiar } from '../aplicacion/casos-uso/cobros/atender-movimiento-por-cambiar.js';
-import { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
 import { ObtenerClaseDeReciboSugerida } from '../aplicacion/casos-uso/cobros/obtener-clase-de-recibo-sugerida.js';
+import { RegistrarChequeRechazado } from '../aplicacion/casos-uso/cobros/registrar-cheque-rechazado.js';
+import { PrepararRechazo } from '../aplicacion/casos-uso/cobros/preparar-rechazo.js';
+import { QuitarRetencionDeCobro } from '../aplicacion/casos-uso/cobros/quitar-retencion-de-cobro.js';
+import { AnulacionDeCobrosDrizzle } from '../infraestructura/persistencia/anulacion-de-cobros.drizzle.js';
+import { RepositorioDeCrucesDrizzle } from '../infraestructura/persistencia/repositorio-de-cruces.drizzle.js';
+import { RetencionesAplicadasDrizzle } from '../infraestructura/persistencia/retenciones-aplicadas.drizzle.js';
+import { SaldosDeCobrosDrizzle } from '../infraestructura/persistencia/saldos-de-cobros.drizzle.js';
 import { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
 import { CobrosControlador } from '../http/cobros.controlador.js';
 import { rutasDeCobros } from '../http/cobros.rutas.js';
@@ -22,6 +32,7 @@ import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-medi
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
 import { SaldosInicialesDrizzle } from '../infraestructura/persistencia/saldos-iniciales.drizzle.js';
 import {
+  BancoDelRechazoEnMediador,
   OrdenesAlBancoEnMediador,
   RetencionesDelLibroEnMediador,
 } from '../infraestructura/ordenes-de-cobros-en-mediador.js';
@@ -37,6 +48,8 @@ import { RepositorioDeDevolucionesDrizzle } from '../infraestructura/persistenci
 import { RepositorioDeCobrosDrizzle } from '../infraestructura/persistencia/repositorio-de-cobros.drizzle.js';
 import { RepositorioDeDepositosDeEfectivoDrizzle } from '../infraestructura/persistencia/repositorio-de-depositos-de-efectivo.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
+import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/movimientos-de-documentos.drizzle.js';
+import { RepositorioDeRechazosDrizzle } from '../infraestructura/persistencia/repositorio-de-rechazos.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
 /** Las retenciones del cliente y lo que el cobro lee de la carga inicial (la fecha de inicio y lo que se cargó). */
@@ -73,6 +86,42 @@ function dependenciasDeCobrar(lecturas: ConsultasDeCobrosDrizzle) {
   };
 }
 
+/** Lo que necesita registrar el rechazo de un cheque. */
+function dependenciasDeRechazar(lecturas: ConsultasDeCobrosDrizzle) {
+  const { publicadorDeEventos, auditoria, reloj } = dependenciasCompartidas();
+  return {
+    guardia: guardiaDeFunciones(),
+    publicadorEventos: publicadorDeEventos,
+    auditoria,
+    reloj,
+    lecturas,
+    rechazos: new RepositorioDeRechazosDrizzle(),
+    documentos: new RepositorioDeDocumentosDrizzle(),
+    movimientos: new MovimientosDeDocumentosDrizzle(),
+    anulaciones: new AnulacionDeCobrosDrizzle(),
+    ajustes: new RepositorioDeAjustesDrizzle(),
+    cruces: new RepositorioDeCrucesDrizzle(),
+    banco: new BancoDelRechazoEnMediador(),
+    libro: new LibroDeVentasEnMediador(),
+    entorno: new EntornoDelCobroEnElSistema(),
+  };
+}
+
+/** El rechazo de un cheque y lo que se puede quitar después. */
+function correccionesDeCobros(lecturas: ConsultasDeCobrosDrizzle) {
+  const rechazar = dependenciasDeRechazar(lecturas);
+  return {
+    rechazar: new RegistrarChequeRechazado(rechazar),
+    prepararRechazo: new PrepararRechazo(rechazar),
+    quitarRetencion: new QuitarRetencionDeCobro({
+      ...rechazar,
+      saldos: new SaldosDeCobrosDrizzle(),
+      aplicadas: new RetencionesAplicadasDrizzle(),
+      retenciones: new RetencionesDelLibroEnMediador(),
+    }),
+  };
+}
+
 /** Bancos avisa antes de cambiar un movimiento: el de un cobro o una devolución se anula desde aquí. */
 function escucharCambiosDeBancos(guardia: ReturnType<typeof guardiaDeFunciones>): void {
   const atender = new AtenderMovimientoPorCambiar({
@@ -85,13 +134,23 @@ function escucharCambiosDeBancos(guardia: ReturnType<typeof guardiaDeFunciones>)
   mediador.escuchar('cuentas-por-cobrar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),
   );
-  mediador.responder('cuentas-por-cobrar', 'bancos.movimientos_ligados', async ({ movimientoIds }) =>
-    movimientosLigadosACobros(await cobrosDeLasNotas(movimientoIds)),
-  );
+  responderMovimientosLigados();
+}
+
+/** La pregunta de Bancos por los movimientos con cobros o que generó Ventas y cobros. */
+function responderMovimientosLigados(): void {
+  mediador.responder('cuentas-por-cobrar', 'bancos.movimientos_ligados', async ({ movimientoIds, generadosPor }) => {
+    const { deCaja, enPie } = await movimientosDeVentasEnPie(generadosPor['cuentas-por-cobrar'] ?? []);
+    return [
+      ...movimientosLigadosACobros(await cobrosDeLasNotas(movimientoIds)),
+      ...ligadosPorSuOrigen('cuentas-por-cobrar', deCaja, 'deposito_de_caja'),
+      ...ligadosPorSuOrigen('cuentas-por-cobrar', enPie),
+    ];
+  });
 }
 
 /**
- * Raíz de composición de los cobros: registrar (depósito, nota ligada, solo retenciones y directo), listar, ver, el
+ * Raíz de composición de los cobros: registrar (depósito, nota ligada, solo retenciones y directo), rechazar un cheque, listar, ver, el
  * recibo, el reporte de lo cobrado sin caja ni banco y el de anticipos de servicio vencidos. También atiende el aviso de
  * Bancos antes de cambiar la nota de un cobro. La publicación del evento va dentro de la transacción del cobro.
  */
@@ -104,6 +163,7 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
   return rutasDeCobros(
     new CobrosControlador({
       registrar: new RegistrarCobro(dependenciasDeCobrar(lecturas)),
+      ...correccionesDeCobros(lecturas),
       listar: new ListarCobros(paraLeer),
       obtener: new ObtenerCobro(paraLeer),
       recibo: new ObtenerReciboDeCobro(paraLeer),
@@ -112,7 +172,6 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
         ...paraLeer,
         efectivo: new ConsultasDelEfectivoDirectoDrizzle(),
       }),
-      reporteDeAnticiposVencidos: new ReporteDeAnticiposDeServicioVencidos(paraLeer),
     }),
   );
 }

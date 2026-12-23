@@ -41,6 +41,8 @@ export interface OpcionesDelEntorno {
   /** Recibos aprobados con ISR que todavía no tienen pago vigente. */
   recibosConIsrSinPagar?: number;
   bancosActivo?: boolean;
+  veLaEmpresaEntera?: boolean;
+  conAlcanceParcial?: 'ocultar' | 'permitir';
 }
 
 /** Dependencias en memoria: repositorios con mapas, Bancos que anota lo que le ordenan y una transacción que solo corre. */
@@ -116,6 +118,7 @@ export function entornoDeDeclaraciones(opciones: OpcionesDelEntorno = {}) {
         (por === 'pago' ? opciones.isrPorPagoCentavos : undefined) ?? opciones.isrCentavos ?? 40000,
       recibosConIsrSinPagar: async () => opciones.recibosConIsrSinPagar ?? 0,
       listar: async () => [...guardadas.values()],
+      veLaEmpresaEntera: async () => opciones.veLaEmpresaEntera ?? true,
     },
     bancos: {
       estaActivo: async () => opciones.bancosActivo ?? true,
@@ -135,6 +138,7 @@ export function entornoDeDeclaraciones(opciones: OpcionesDelEntorno = {}) {
       diaDeAvisoDelIsr: async () => 5,
       mesDeRetencionDelIsr: async () => opciones.mesDeRetencionDelIsr ?? 'pago',
       pagoDelIsrAntesDelCierre: async () => opciones.pagoDelIsrAntesDelCierre ?? 'bloquear',
+      conAlcanceParcial: async () => opciones.conAlcanceParcial ?? 'ocultar',
     },
   };
   return { dependencias: dependencias as unknown as DependenciasDeDeclaraciones, anotaciones, resumen };

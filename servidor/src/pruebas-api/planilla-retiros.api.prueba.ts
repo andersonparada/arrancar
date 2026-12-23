@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { esperarLigaDeOrigen } from './soporte/ligas-de-bancos.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { auditoriaDe, cuentaConChequera, operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 import { prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
@@ -77,7 +78,7 @@ async function abrirRetiro(forma: 'cheque' | 'nota_de_debito' = 'cheque') {
       : { forma, cuentaBancariaId, monto: '3000.00', custodioUsuarioId: custodioId, referencia: 'B-100' };
   const respuesta = await cuenta.propietario.post(RUTA_DE_RETIROS, cuerpo);
   expect(respuesta.estado).toBe(201);
-  return respuesta.cuerpo as { id: string; estado: string; disponible: string; monto: string };
+  return respuesta.cuerpo as { id: string; estado: string; disponible: string; monto: string; movimientoId: string };
 }
 
 const repartir = (retiroId: string, reciboId: string) =>
@@ -85,6 +86,20 @@ const repartir = (retiroId: string, reciboId: string) =>
 
 const entregar = (pagoId: string, reciboId: string, cliente: ClienteApi = cuenta.propietario) =>
   cliente.post(`${RUTA_DE_PAGOS}/${pagoId}/entregas`, { entregas: [{ reciboId, constancia: 'firma' }] });
+
+/** QA-R2: ni el cheque del retiro liquidado ni el depósito de su sobrante, y Bancos lo dice. */
+async function liquidadoNoSeAnula(retiro: { id: string; movimientoId: string }): Promise<void> {
+  const [fila] = await comoPropietario<{ deposito: string }>(
+    'select movimiento_de_deposito_id as deposito from planilla.retiros_de_efectivo where id = $1',
+    [retiro.id],
+  );
+  for (const movimiento of [retiro.movimientoId, fila!.deposito]) {
+    const caso = { modulo: 'planilla', caso: 'retiro_de_planilla_liquidado' };
+    await esperarLigaDeOrigen(cuenta.propietario, movimiento, caso);
+  }
+  const rechazo = await supervisor.post(`${RUTA_DE_RETIROS}/${retiro.id}/anular`, { motivo: 'Ya estaba liquidado' });
+  expect(rechazo.cuerpo.error.codigo).toBe('retiro_no_abierto');
+}
 
 describe('retiros de efectivo para pagar sueldos', () => {
   it('abre, reparte, entrega y liquida con devolución del sobrante', async () => {
@@ -108,6 +123,7 @@ describe('retiros de efectivo para pagar sueldos', () => {
     expect(liquidado.cuerpo).toMatchObject({ estado: 'liquidado', sobrante: quetzales(300000 - netoCentavos) });
     const acciones = (await auditoriaDe(retiro.id)).map((fila) => fila.accion);
     expect(acciones).toContain('pagar');
+    await liquidadoNoSeAnula(liquidado.cuerpo);
   });
 
   it('solo el custodio marca la entrega', async () => {
@@ -188,6 +204,7 @@ describe('retiros de efectivo para pagar sueldos', () => {
     const retiro = await abrirRetiro();
     const reparto = await repartir(retiro.id, reciboId);
 
+    await esperarLigaDeOrigen(cuenta.propietario, retiro.movimientoId, { modulo: 'planilla' });
     const conPagos = await supervisor.post(`${RUTA_DE_RETIROS}/${retiro.id}/anular`, {
       motivo: 'El retiro se hizo por error',
     });

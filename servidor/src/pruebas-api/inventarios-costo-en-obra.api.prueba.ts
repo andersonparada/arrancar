@@ -1,6 +1,6 @@
 /** La parte de un costo adicional que toca una obra llega al activo en construcción y se anula con él (CT-INV-b §8). */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { AVISO_DE_OBRA_EN_USO } from '../modulos/inventarios/dominio/aviso-de-obra-en-uso.js';
+import { AVISOS_DE_OBRA_EN_USO } from '../modulos/inventarios/dominio/aviso-de-obra-en-uso.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { claseDe, datosDeActivo } from './soporte/escenario-de-activos.js';
@@ -81,7 +81,7 @@ describe('un costo adicional sobre lo puesto en una obra', () => {
     const cambios = await h.cambios(['inventario', 'gasto', 'puente', 'construcciones'], async () => {
       const flete = await costoAdicional(h.e, { entradaIds: [compra.entradaId], monto: '100.00' });
       ok(flete);
-      expect(flete.cuerpo.avisos).toEqual([AVISO_DE_OBRA_EN_USO]);
+      expect(flete.cuerpo.avisos).toEqual([AVISOS_DE_OBRA_EN_USO.costo.conContabilidad]);
       ok(await h.propietario.post('/api/contabilidad/hechos/reprocesar', {}), 200);
     });
 
@@ -174,5 +174,24 @@ describe('con Activos fijos apagado', () => {
     });
     ok(await entorno.soporte.put(ruta), 200);
     expect(await costosVigentes(activoId)).toEqual([500]);
+  });
+});
+
+describe('el aviso según los módulos activos', () => {
+  it('sin Contabilidad y con Activos fijos dice que el activo no cambió, en costo y en rebaja', async () => {
+    const { compra, activoId } = await obraConCompra();
+    ok(await h.propietario.post(`${ACTIVOS}/${activoId}/poner-en-uso`, { fechaDeInicioDeUso: haceDias(4) }), 200);
+    const ruta = `/api/plataforma/cuentas/${h.e.cuenta.cuentaId}/modulos/contabilidad`;
+    ok(await entorno.soporte.delete(ruta), 200);
+
+    const flete = await costoAdicional(h.e, { entradaIds: [compra.entradaId], monto: '100.00' });
+    const credito = await nota(h.e, compra.documentoId, 100);
+    const rebaja = await rebajar(h.e, { lineaId: credito.lineaIds[0]!, monto: '100.00', dias: 3 });
+
+    ok(await entorno.soporte.put(ruta), 200);
+    ok(flete);
+    ok(rebaja);
+    expect(flete.cuerpo.avisos).toContain(AVISOS_DE_OBRA_EN_USO.costo.soloActivosFijos);
+    expect(rebaja.cuerpo.avisos).toContain(AVISOS_DE_OBRA_EN_USO.rebaja.soloActivosFijos);
   });
 });

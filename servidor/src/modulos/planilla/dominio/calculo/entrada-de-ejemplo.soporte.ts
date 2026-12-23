@@ -148,9 +148,13 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
       cuotasOmitidas: 'revelar',
       diasSinDpiPorAnio: 30,
       embargos: { base: 'literal', combinacion: 'adicional', fueraDeLoPermitido: false },
+      // Apagado: las pruebas de siempre dicen lo que Planilla calculaba sin complementos; las de complementos lo encienden.
+      complementoAlMinimo: 'apagado',
+      pisoDelJornal: true,
     },
     suspension: { escala: ESCALA_DE_PRUEBA, diasYaCubiertos: '0', inicioDeLaSuspension: null },
     minimoDiario: null,
+    minimoMensual: null,
     localidadSinDepartamento: false,
     aplicadoEnElMes: new Map(),
     descuentos: [],

@@ -1,5 +1,9 @@
 import { expect } from 'vitest';
 import {
+  reclasificacionDe,
+  type DestinoDeLaMercaderia,
+} from '../modulos/cuentas-por-cobrar/dominio/descarga-de-venta.js';
+import {
   AUTORIZACIONES,
   autorizarVenta,
   CAJAS,
@@ -25,8 +29,12 @@ export interface EscenarioConDescarga extends EscenarioDeVentas {
   bodegaId: string;
 }
 
-export async function prepararDescarga(entorno: EntornoApi, nombre: string): Promise<EscenarioConDescarga> {
-  const modulos = ['terceros', 'libro-de-compras', 'inventarios', 'cuentas-por-cobrar'];
+export async function prepararDescarga(
+  entorno: EntornoApi,
+  nombre: string,
+  modulosExtra: string[] = [],
+): Promise<EscenarioConDescarga> {
+  const modulos = ['terceros', 'libro-de-compras', 'inventarios', 'cuentas-por-cobrar', ...modulosExtra];
   const ventas = await prepararVentas(entorno, nombre, modulos);
   const referencias = await crearReferencias(ventas.cuenta.propietario);
   const bodegaId = await crearBodega(ventas.cuenta.propietario);
@@ -133,6 +141,7 @@ export async function anular(
     referencia: venta.id,
     montoEnCentavos: Math.round(Number(venta.total) * 100),
     solicita: quien,
+    reclasificacion: reclasificacionDe((mercaderia ?? null) as DestinoDeLaMercaderia | null),
   });
   return quien.post(`${VENTAS}/${venta.id}/anular`, { motivo: 'Se cobró mal', autorizacionId, mercaderia });
 }
@@ -152,3 +161,53 @@ export async function autorizarVencido(
     vencidos,
   });
 }
+/** Permisos directos de la cuenta, para quien anula o autoriza una venta con merma o salida especial. */
+export const darPermiso = (e: EscenarioConDescarga, usuarioId: string, permiso: string) =>
+  comoPropietario('insert into core.usuario_permisos (cuenta_id, usuario_id, permiso) values ($1, $2, $3)', [
+    e.cuenta.cuentaId,
+    usuarioId,
+    permiso,
+  ]);
+
+export const quitarPermiso = (e: EscenarioConDescarga, usuarioId: string, permiso: string) =>
+  comoPropietario('delete from core.usuario_permisos where cuenta_id = $1 and usuario_id = $2 and permiso = $3', [
+    e.cuenta.cuentaId,
+    usuarioId,
+    permiso,
+  ]);
+
+/** La consulta de control de VCJ-4j: ventas anuladas con una salida por venta vigente sin compensar. */
+export const anuladasConSalidaVigente = (empresaId: string) =>
+  comoPropietario(
+    `select v.id, d.numero from cuentas_por_cobrar.ventas v
+       join inventarios.documentos d
+         on d.empresa_id = v.empresa_id and d.clase = 'salida_por_venta' and d.estado = 'vigente'
+        and d.modulo_de_origen = 'cuentas-por-cobrar' and (d.documento_de_origen_id = v.id or d.documento_de_origen_id in
+              (select l.id from cuentas_por_cobrar.lineas_de_venta l where l.venta_id = v.id))
+      where v.empresa_id = $1 and v.estado = 'anulada' and exists (
+        select 1 from inventarios.movimientos m
+         where m.documento_id = d.id and m.vigente and m.tipo = 'salida'
+           and -m.cantidad > coalesce((select sum(e.cantidad) from inventarios.movimientos e
+                 where e.movimiento_de_origen_id = m.id and e.vigente and e.tipo = 'entrada'), 0))`,
+    [empresaId],
+  );
+
+/** La huella de anular por merma sin causa concreta, para pedir la autorización a mano. */
+export const huellaDeMerma = (venta: { id: string; total: string }) => ({
+  accion: 'anular_venta' as const,
+  referencia: venta.id,
+  montoEnCentavos: Math.round(Number(venta.total) * 100),
+  reclasificacion: { causa: 'merma' as const, causaConcreta: 'sin_causa_exceptuada' as const },
+});
+
+/** Anula por merma con una autorización ya pedida (no gasta otra). */
+export const anularConMerma = (
+  e: EscenarioConDescarga,
+  venta: { id: string },
+  { autorizacionId, quien = e.vendedor }: { autorizacionId: string; quien?: ClienteApi },
+) =>
+  quien.post(`${VENTAS}/${venta.id}/anular`, {
+    motivo: 'Se cobró mal',
+    autorizacionId,
+    mercaderia: { volvio: false, causa: 'merma' },
+  });

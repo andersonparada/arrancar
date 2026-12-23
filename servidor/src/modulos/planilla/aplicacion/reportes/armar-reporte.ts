@@ -1,13 +1,6 @@
-import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
-import type {
-  CeldaDeReporte,
-  ColumnaDeReporte,
-  FilaDeReporte,
-  FiltroDeReporte,
-  ReporteTabular,
-} from '../dto/reporte.dto.js';
+import type { ColumnaDeReporte, FilaDeReporte, FiltroDeReporte, ReporteTabular } from '../dto/reporte.dto.js';
 import type { EmpresaParaImprimir } from '../dto/impresion.dto.js';
-import { comoLectura, type DefinicionDeReporte, type LecturaDeReporte } from './definicion-de-reporte.js';
+import { comoLectura, totalesDe, type DefinicionDeReporte, type LecturaDeReporte } from './definicion-de-reporte.js';
 
 /** Sin ver montos, un reporte que no es todo dinero sale sin sus columnas de dinero. */
 function columnasVisibles(
@@ -23,16 +16,6 @@ function columnasVisibles(
 /** Deja en la fila solo las columnas del reporte, con las celdas ausentes en `null`. */
 function filaConColumnas(fila: FilaDeReporte, columnas: ColumnaDeReporte[]): FilaDeReporte {
   return Object.fromEntries(columnas.map(({ clave }) => [clave, fila[clave] ?? null]));
-}
-
-/** Suma en centavos enteros (nunca decimales) las columnas de dinero que el reporte totaliza. */
-function totalesDe(filas: FilaDeReporte[], claves: string[]): FilaDeReporte | null {
-  if (claves.length === 0) return null;
-  const sumas = claves.map((clave): [string, CeldaDeReporte] => [
-    clave,
-    deCentavos(filas.reduce((suma, fila) => suma + aCentavos(String(fila[clave] ?? '0')), 0)),
-  ]);
-  return Object.fromEntries(sumas);
 }
 
 export interface EntradaDelReporte {

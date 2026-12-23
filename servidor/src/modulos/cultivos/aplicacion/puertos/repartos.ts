@@ -1,6 +1,6 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { Reparto, RepartoId } from '../../dominio/reparto.js';
-import type { FiltrosDeRepartos, RepartoDto } from '../dto/reparto.dto.js';
+import type { AvisoDeReparto, FiltrosDeRepartos, RepartoDto } from '../dto/reparto.dto.js';
 
 /** Guarda y recupera los repartos. La seguridad por empresa y localidad (RLS) limita lo que se ve. */
 export interface RepositorioDeRepartos {
@@ -46,10 +46,16 @@ export interface CiclosParaRepartir {
   enMarcha(localidadId: string, mes: string): Promise<CicloEnMarcha[]>;
 }
 
-/** La superficie útil cultivable de la localidad, por Parcelas (`parcelas.obtener_parcela_en_fecha`). */
+export interface SuperficieDeReparto {
+  /** La tierra cultivable de la finca en la fecha, en centésimas de m²; un terreno y sus divisiones no se suman. */
+  centesimas: number;
+  /** Lo que Parcelas pide revisar de sus medidas; no impide repartir. */
+  avisos: AvisoDeReparto[];
+}
+
+/** La superficie útil cultivable de la localidad, por Parcelas (`parcelas.superficie_cultivable_de_la_finca`). */
 export interface SuperficieUtilDeLaFinca {
-  /** Σ de la superficie útil, en centésimas de m², de las parcelas activas con uso de cultivo en la fecha. */
-  centesimas(operador: Operador, entrada: { localidadId: string; fecha: string }): Promise<number>;
+  consultar(operador: Operador, entrada: { localidadId: string; fecha: string }): Promise<SuperficieDeReparto>;
 }
 
 export type BaseConfigurada = 'superficie_util_por_dias' | 'solo_sembrado';

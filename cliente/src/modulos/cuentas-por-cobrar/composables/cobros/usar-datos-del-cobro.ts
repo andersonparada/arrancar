@@ -87,7 +87,8 @@ async function traerLaCuenta(clienteId: string) {
     apiCobros.cargosDelCliente(clienteId),
     apiCobros.retencionesDelCliente(clienteId).catch(() => []),
   ]);
-  const cargos = [...facturas].sort((a, b) => a.fechaEmision.localeCompare(b.fechaEmision));
+  // Llegan de la más nueva a la más vieja: al revés, dos cargos de una factura quedan en el orden en que entraron.
+  const cargos = [...facturas].reverse().sort((a, b) => a.fechaEmision.localeCompare(b.fechaEmision));
   return { cargos, retenciones };
 }
 

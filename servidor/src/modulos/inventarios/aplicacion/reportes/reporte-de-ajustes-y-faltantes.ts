@@ -2,8 +2,10 @@ import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import {
   ETIQUETA_DE_CAUSA_DE_AJUSTE,
   ETIQUETA_DE_ESTADO_DE_AJUSTE,
+  ETIQUETA_DE_ORIGEN_DE_AJUSTE,
   etiquetaDe,
 } from '../../dominio/etiquetas-de-reportes.js';
+import type { EstadoDeFactura } from '../../dominio/factura-del-faltante.js';
 import type { VistaDelKardex } from '../dto/documento.dto.js';
 import type { CasoDeReporte, DependenciasDeReportes } from './dependencias-de-reportes.js';
 import { siONo, textoDeCantidad } from './formatos-de-reporte.js';
@@ -30,13 +32,26 @@ const COLUMNAS = [
   columnaDe('soporte', 'Con soporte', 'texto'),
   columnaDe('requiereFactura', 'Requiere factura', 'texto'),
   columnaDe('fel', 'Factura (FEL)', 'texto'),
+  columnaDe('facturaNumero', 'Factura n.º', 'texto'),
+  columnaDe('origen', 'Origen', 'texto'),
+  columnaDe('autorizo', 'Autorizó', 'texto'),
 ];
 
-/** Si el ajuste pide factura (IVA de un faltante sin causa exceptuada o con soporte): si ya se anotó o falta. */
-const estadoDeLaFactura = (linea: LineaDeAjusteDelReporte): string => {
-  if (!linea.requiereFactura) return 'No aplica';
-  return linea.felAnotada ? 'Anotada' : 'Pendiente';
+const quienAutorizo = ({ aprobadoPorNombre, autoaprobada }: LineaDeAjusteDelReporte): string =>
+  autoaprobada ? `${aprobadoPorNombre ?? ''} (autoaprobada)`.trim() : (aprobadoPorNombre ?? '');
+
+const ETIQUETA_DE_FACTURA: Record<EstadoDeFactura, string> = {
+  anotada: 'Anotada',
+  pendiente: 'Pendiente',
+  no_se_factura: 'No se factura',
+  no_aplica: 'No aplica',
 };
+
+/** De un ajuste anulado, el faltante que pedía factura dice por qué ya no aplica (VCJ-4j). */
+const facturaDe = ({ factura, requiereFactura, estado }: LineaDeAjusteDelReporte): string =>
+  factura === 'no_aplica' && requiereFactura && estado === 'anulado'
+    ? 'No aplica (anulado)'
+    : ETIQUETA_DE_FACTURA[factura];
 
 const filaDeLaLinea = (linea: LineaDeAjusteDelReporte): FilaDeReporte =>
   filaDe(
@@ -49,8 +64,11 @@ const filaDeLaLinea = (linea: LineaDeAjusteDelReporte): FilaDeReporte =>
       articulo: linea.articuloNombre,
       cantidad: textoDeCantidad(linea.cantidad),
       soporte: siONo(linea.tieneSoporte),
-      requiereFactura: siONo(linea.requiereFactura),
-      fel: estadoDeLaFactura(linea),
+      requiereFactura: siONo(linea.requiereFactura && linea.estado !== 'anulado'),
+      fel: facturaDe(linea),
+      facturaNumero: linea.facturaNumero,
+      origen: etiquetaDe(ETIQUETA_DE_ORIGEN_DE_AJUSTE, linea.origen),
+      autorizo: quienAutorizo(linea),
     },
     etiquetaDe(ETIQUETA_DE_CAUSA_DE_AJUSTE, linea.causa),
   );
@@ -70,7 +88,7 @@ function filasDe(lineas: readonly LineaDeAjusteDelReporte[]): FilaDeReporte[] {
 
 /**
  * Ajustes y faltantes (§13): las líneas de los ajustes del período por causa, con soporte sí o no y si piden factura
- * (FEL anotada o pendiente). Los `error_de_registro` salen en su propio grupo (R-14): se revisan aparte.
+ * (anotada, pendiente o que no se factura, línea por línea). Los `error_de_registro` salen en su propio grupo (R-14): se revisan aparte.
  */
 export class ReporteDeAjustesYFaltantes implements CasoDeReporte<FiltrosDePeriodo> {
   constructor(private readonly dependencias: Dependencias) {}

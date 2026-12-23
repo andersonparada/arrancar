@@ -55,3 +55,24 @@ describe('el IVA de un agente sin constancia y el control de períodos', () => {
     ).rejects.toThrow(PeriodoDeclarado);
   });
 });
+
+describe('quitar el descuento de una retención dice si su mes ya está declarado', () => {
+  const quitarElDescuento = async (fechaDeInicio: string | null) => {
+    const factura = (await e.registrar.ejecutar(e.operador, solicitudDeVenta({ lineas: [LINEA_GRANDE] }))).documento;
+    await e.informar.ejecutar(e.operador, informada(factura.id, { regla: 'isr_opcional_simplificado' }));
+    const { id: retencionId } = unicaRetencionDe(e, factura.id);
+    await e.marcarDescontada.ejecutar(e.operador, { retencionId, cobroId: 'cobro-1', fecha: '2026-04-02' });
+    e.empresa.datos.fechaDeInicio = fechaDeInicio;
+    e.control.declarados.add('2026-03-01');
+    e.control.bloquea = true;
+    return e.marcarDescontada.ejecutar(e.operador, { retencionId, cobroId: null, fecha: null });
+  };
+
+  it('con el mes declarado lo avisa', async () => {
+    expect(await quitarElDescuento('2026-01-01')).toEqual({ mesDeclarado: true });
+  });
+
+  it('un mes anterior a la fecha de inicio no lo declara Arrancar: no avisa', async () => {
+    expect(await quitarElDescuento('2026-04-01')).toEqual({ mesDeclarado: false });
+  });
+});

@@ -2,7 +2,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { seTraslapan, type RangoDeFechas } from '../../../dominio/area-disponible.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
-import { AreaSembradaMayorQueUtil } from '../../../dominio/errores-de-ciclos.js';
+import { AreaSembradaEntreDivisiones, AreaSembradaMayorQueUtil } from '../../../dominio/errores-de-ciclos.js';
 import {
   ParcelaOcupadaAlReabrir,
   PlantacionNuevaEnLaParcela,
@@ -55,15 +55,15 @@ export class ComprobadorDeReapertura {
     const hasta = datos.clase === 'formacion' ? null : entrada.hasta;
     const rango = { desde: datos.fechaDeSiembra ?? datos.fechaDeSiembraPlaneada, hasta };
     const modo = await this.dependencias.configuracion.reabrirConParcelaOcupada(operador);
-    const avisos: AvisoDeCierre[] = [];
+    const casos: ParcelaPorReabrir[] = [];
     for (const parcela of datos.parcelas) {
       const caso = await this.parcelaPorReabrir(operador, { ciclo: entrada.ciclo, parcela, rango });
       if (datos.clase === 'formacion') this.exigirSinPlantacion(caso);
       else if (modo === 'rechazar') this.exigirSinOcupantePosterior(caso);
-      await this.exigirAreaLibre(operador, { ciclo: entrada.ciclo, caso });
-      avisos.push(...this.avisosDe(caso));
+      casos.push(caso);
     }
-    return avisos;
+    await this.exigirAreaLibre(operador, { ciclo: entrada.ciclo, rango, casos });
+    return casos.flatMap((caso) => this.avisosDe(caso));
   }
 
   private async parcelaPorReabrir(
@@ -72,7 +72,7 @@ export class ComprobadorDeReapertura {
   ): Promise<ParcelaPorReabrir> {
     const { ocupacion } = this.dependencias;
     const { ciclo, parcela, rango } = entrada;
-    const ciclos = await ocupacion.abiertasDe(parcela.parcelaId, ciclo.id.valor);
+    const ciclos = await ocupacion.abiertasDe([parcela.parcelaId], ciclo.id.valor);
     const plantaciones = await ocupacion.plantacionesOcupantesDe(parcela.parcelaId);
     const deCiclos = ciclos
       .filter((c) => !c.asociado)
@@ -96,18 +96,27 @@ export class ComprobadorDeReapertura {
       throw new ReaperturaRechazadaPorConfiguracion({ parcela: caso.nombre, ocupantes: posteriores });
   }
 
-  private async exigirAreaLibre(operador: Operador, entrada: { ciclo: Ciclo; caso: ParcelaPorReabrir }): Promise<void> {
-    const { ciclo, caso } = entrada;
+  /**
+   * Todas las parcelas juntas: dos divisiones del mismo ciclo suman en su terreno. Si lo que no cabe es el terreno con
+   * sus divisiones, el error del validador ya lo dice.
+   */
+  private async exigirAreaLibre(
+    operador: Operador,
+    { ciclo, rango, casos }: { ciclo: Ciclo; rango: RangoDeFechas; casos: ParcelaPorReabrir[] },
+  ): Promise<void> {
     const datos = ciclo.instantanea();
-    const { parcelaId, areaSembradaCentesimas } = caso.parcela;
+    const parcelas = casos.map(({ parcela }) => ({
+      parcelaId: parcela.parcelaId,
+      areaCentesimas: parcela.areaSembradaCentesimas,
+    }));
     try {
       await this.dependencias.validador.validar(operador, {
-        ...{ localidadId: datos.localidadId, clase: datos.clase, rango: caso.rango },
+        ...{ localidadId: datos.localidadId, clase: datos.clase, rango, parcelas },
         ...{ asociadoACicloId: datos.asociadoACicloId, excluirCicloId: datos.id.valor },
-        parcelas: [{ parcelaId, areaCentesimas: areaSembradaCentesimas }],
       });
     } catch (error) {
-      if (!(error instanceof AreaSembradaMayorQueUtil)) throw error;
+      if (!(error instanceof AreaSembradaMayorQueUtil) || error instanceof AreaSembradaEntreDivisiones) throw error;
+      const caso = casos.find(({ parcela }) => parcela.parcelaId === error.parcelaId) ?? casos[0]!;
       throw new ParcelaOcupadaAlReabrir({ parcela: caso.nombre, ocupantes: this.queTraslapan(caso) });
     }
   }

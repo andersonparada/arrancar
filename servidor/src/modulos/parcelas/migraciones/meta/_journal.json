@@ -50,6 +50,13 @@
       "when": 1795974241215,
       "tag": "0006_pa_cuotas_con_su_moneda_y_producto",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798002070731,
+      "tag": "0007_cu5de_articulo_y_unidad",
+      "breakpoints": true
     }
   ]
 }

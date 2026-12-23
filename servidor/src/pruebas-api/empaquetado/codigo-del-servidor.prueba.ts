@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { esDeLaAplicacion, importacionesDe, leerCodigo, repartirPruebas } from './codigo-del-servidor.js';
+import {
+  esDeLaAplicacion,
+  importacionesDe,
+  leerCodigo,
+  pruebasQueNoExisten,
+  repartirPruebas,
+} from './codigo-del-servidor.js';
 
 const indice = `import { a } from './a/modulo.js';\nexport const definicionesModulos = [a];\n`;
 
@@ -46,6 +52,47 @@ describe('repartirPruebas', () => {
 
   it('aparta las que sustituyen módulos', () => {
     expect(reparto.conSustitutos).toEqual(['pruebas-api/b.api.prueba.ts']);
+  });
+
+  it.each([
+    ['con tipo', `vi.mock<typeof import('./x.js')>('./x.js');\n`],
+    ['al volver a cargar los módulos', 'vi.resetModules();\n'],
+  ])('aparta las que sustituyen módulos %s, también desde un apoyo', (_caso, texto) => {
+    const con = new Map([
+      ...codigo,
+      ['pruebas-api/soporte/doble.ts', texto],
+      ['pruebas-api/c.api.prueba.ts', `import { crearApp } from './soporte/app.js';\nimport './soporte/doble.js';\n`],
+    ]);
+    expect(repartirPruebas(con).conSustitutos).toEqual(['pruebas-api/b.api.prueba.ts', 'pruebas-api/c.api.prueba.ts']);
+  });
+});
+
+describe('pruebasQueNoExisten', () => {
+  const codigo = new Map([
+    ['modulos/a/suma.prueba.ts', ''],
+    ['modulos/a/suma.ts', ''],
+  ]);
+  const hallar = (...pedidas: string[]) => pruebasQueNoExisten(codigo, pedidas, '/repo/servidor');
+
+  it('acepta una prueba, una carpeta o un trozo de su ruta, también absoluta, con `./` o con línea', () => {
+    expect(
+      hallar(
+        'src/modulos/a/suma.prueba.ts',
+        './src/modulos/a/suma.prueba.ts:12',
+        '/repo/servidor/src/modulos/a/suma.prueba.ts',
+        'src/modulos/a',
+        'suma.prueba.ts',
+      ),
+    ).toEqual([]);
+  });
+
+  it('no toma por rutas las opciones ni los otros filtros', () => {
+    expect(hallar('run', '--config=otra.ts', '--maxWorkers', '3', 'suma')).toEqual([]);
+  });
+
+  it('dice las mal escritas y las que no son pruebas', () => {
+    const malas = ['src/modulos/a/zuma.prueba.ts', 'src/modulos/b', 'src/modulos/a/suma.ts'];
+    expect(hallar('src/modulos/a/suma.prueba.ts', ...malas)).toEqual(malas);
   });
 });
 

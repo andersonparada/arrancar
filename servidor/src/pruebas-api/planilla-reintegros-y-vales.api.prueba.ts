@@ -154,6 +154,7 @@ describe('el vale del período', () => {
     trabajadorId: escenario.trabajadorId,
     monto: '5000.00',
     forma: 'efectivo_sin_banco',
+    constancia: 'firma',
     pagador: 'Caja de la finca',
     valeDelPeriodo: true,
     fecha: '2026-03-09',

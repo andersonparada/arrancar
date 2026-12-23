@@ -46,7 +46,7 @@ export const CATALOGO_DE_REPORTES_DE_CULTIVOS: readonly DefinicionDeReportePanta
     [
       'salidas-de-cosecha-sin-documento',
       'Salidas de cosecha sin documento',
-      'Faltantes, retiros y ventas de control que siguen sin factura.',
+      'Faltantes, retiros y otras salidas de cosecha que siguen sin factura.',
     ],
   ]),
   ...grupo('revision', true, [

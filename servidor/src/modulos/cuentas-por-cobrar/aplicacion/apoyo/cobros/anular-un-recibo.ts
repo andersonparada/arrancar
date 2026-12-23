@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import { destinoDelDinero } from '../../../dominio/cobros/eventos-de-cobros.js';
 import { CobroAnulado } from '../../../dominio/eventos-de-saldo.js';
+import type { LineaPorAnular } from '../../puertos/puertos-de-anulacion.js';
 import type { RepositorioDeDevoluciones } from '../../puertos/puertos-de-devoluciones.js';
 import type { SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
 import { DeshacerElCobro, type AnulacionDelCobro, type LoQueColgaDelCobro } from './deshacer-el-cobro.js';
@@ -44,10 +45,8 @@ export async function anularUnRecibo(
   return deshacerYAvisar(piezas, operador, { ...anulacion, cobro });
 }
 
-const soloElCargo = ({ cargoId, montoCentavos }: { cargoId: string; montoCentavos: number }) => ({
-  cargoId,
-  montoCentavos,
-});
+/** Lo que se revierte de un cargo, con la fecha desde la que contaba. */
+const loAplicado = ({ cargoId, montoCentavos, fecha }: LineaPorAnular) => ({ cargoId, montoCentavos, fecha });
 
 function eventoDeCobroAnulado(
   operador: Operador,
@@ -57,9 +56,9 @@ function eventoDeCobroAnulado(
     ...{ cobroId: cobro.id, empresaId: operador.empresaId, clienteId: cobro.clienteId },
     ...{ montoCentavos: cobro.montoCentavos, fechaDeAnulacion: fecha, ventaId: cobro.ventaId ?? null },
     ...{ medio: cobro.medio, destinoDelDinero: destinoDelDinero(cobro) },
-    aplicaciones: colgado.aplicaciones.map(soloElCargo),
+    aplicaciones: colgado.aplicaciones.map(loAplicado),
     retenciones: colgado.retenciones.map((linea) => ({
-      ...soloElCargo(linea),
+      ...loAplicado(linea),
       retencionRecibidaId: linea.retencionRecibidaId,
     })),
     saldoAFavorCentavos: cobro.libreCentavos,

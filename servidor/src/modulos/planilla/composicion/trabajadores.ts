@@ -63,7 +63,7 @@ function repositoriosYConsultas() {
   };
 }
 
-function dependenciasDeTrabajadores() {
+export function dependenciasDeTrabajadores() {
   const { unidadDeTrabajo, auditoria, reloj, correlativos } = dependenciasCompartidas();
   const { puestos, ubicacion, ...propias } = repositoriosYConsultas();
   const conceptos = new ConsultasDeConceptosDelPuestoDrizzle();

@@ -10,11 +10,20 @@ const definicion = (clave: string) => {
 /** Política contable de cada empresa: Soporte no la cambia ni hacia atrás (§34, 2026-12-16, punto 3). */
 const SOLO_EMPRESA = new Set(['planilla.contabilidad.registrar_provisiones']);
 
+/** El complemento al mínimo y el piso del jornal se deciden por cuenta y por empresa (PL-DIA, 2026-12-23). */
+const POR_CUENTA = new Set(['planilla.minimo.complemento', 'planilla.minimo.piso_del_jornal']);
+
 const SOLO_INSTALACION = new Set([
   'planilla.antiguedad.dias_de_hueco_minimo',
   'planilla.embargos.bases_permitidas',
   'planilla.embargos.combinaciones_permitidas',
 ]);
+
+function nivelesEsperados(clave: string): string[] {
+  if (SOLO_INSTALACION.has(clave)) return ['instalacion'];
+  if (SOLO_EMPRESA.has(clave)) return ['empresa'];
+  return POR_CUENTA.has(clave) ? ['cuenta', 'empresa'] : ['empresa', 'instalacion'];
+}
 
 describe('configuración de Planilla', () => {
   it('declara los ajustes del motor de cálculo, solo con niveles empresa e instalación', () => {
@@ -49,16 +58,15 @@ describe('configuración de Planilla', () => {
         'planilla.contabilidad.separar_no_deducibles',
         'planilla.embargos.base',
         'planilla.embargos.combinacion',
+        'planilla.cuadrillas.jornadas_sin_repartir_al_aprobar',
+        'planilla.cuadrillas.mixto_con_tareas',
+        'planilla.cuadrillas.altas_con_jornadas_anteriores',
+        'planilla.cuadrillas.dias_para_avisar_jornada_antigua',
       ]),
     );
     for (const { clave, niveles } of configuracionDePlanilla) {
       // Los topes de la instalación (hueco de la antigüedad, bases y combinaciones de embargo permitidas) no se bajan en la empresa (§23.7).
-      const esperados = SOLO_INSTALACION.has(clave)
-        ? ['instalacion']
-        : SOLO_EMPRESA.has(clave)
-          ? ['empresa']
-          : ['empresa', 'instalacion'];
-      expect(niveles, clave).toEqual(esperados);
+      expect(niveles, clave).toEqual(nivelesEsperados(clave));
     }
   });
 
@@ -66,6 +74,12 @@ describe('configuración de Planilla', () => {
     for (const { clave, esquema, predeterminado } of configuracionDePlanilla) {
       expect(esquema.safeParse(predeterminado).success, clave).toBe(true);
     }
+  });
+
+  it('la ayuda de la contingencia dice que «posible» no reduce lo que se debe', () => {
+    expect(definicion('planilla.contingencia.naturaleza_de_avisos').descripcion).toContain(
+      'no quita ni reduce lo que se debe a los trabajadores',
+    );
   });
 
   it('lo que cambia un cálculo legal o apaga un control es auditado', () => {
@@ -166,5 +180,20 @@ describe('configuración de Planilla', () => {
       predeterminado: 'avisar',
       auditada: true,
     });
+  });
+
+  it('las elecciones de las cuadrillas traen su predeterminado y la de aprobar se audita', () => {
+    expect(definicion('planilla.cuadrillas.jornadas_sin_repartir_al_aprobar')).toMatchObject({
+      predeterminado: 'bloquear',
+      auditada: true,
+      // La pantalla de la cuadrilla y la de aprobar lo dicen según lo elegido.
+      publica: true,
+    });
+    expect(definicion('planilla.cuadrillas.encargado_obligatorio').predeterminado).toBe(false);
+    expect(definicion('planilla.cuadrillas.mixto_con_tareas').predeterminado).toBe('tarea');
+    expect(definicion('planilla.cuadrillas.altas_con_jornadas_anteriores').predeterminado).toBe('avisar');
+    const antigua = definicion('planilla.cuadrillas.dias_para_avisar_jornada_antigua');
+    expect(antigua.predeterminado).toBe(15);
+    expect(antigua.esquema.safeParse(null).success).toBe(true);
   });
 });

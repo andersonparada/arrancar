@@ -139,3 +139,13 @@ export interface DatosDeAnulacionDePago {
   motivo: string;
   fecha?: string;
 }
+
+/** Un anticipo asignado al efectivo de un retiro; `entregadoEn` vacío mientras el custodio no lo entrega. */
+export interface AnticipoDelRetiro {
+  descuentoId: string;
+  trabajadorId: string;
+  trabajador: string;
+  monto: string | null;
+  entregadoEn: string | null;
+  constancia: ConstanciaDeEntrega | null;
+}

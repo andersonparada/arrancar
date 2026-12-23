@@ -36,6 +36,16 @@ describe('areaOcupada y areaLibre', () => {
     expect(areaLibre(250_000, ocupaciones, rango)).toBe(150_000);
   });
 
+  it('no suma entre sí las siembras en relevo: toma la mayor ocupación simultánea', () => {
+    const relevo = [
+      ocupacion({ hasta: '2026-08-31' }),
+      ocupacion({ cicloId: 'c2', desde: '2026-09-01', areaCentesimas: 80_000 }),
+    ];
+
+    expect(areaOcupada(relevo, rango)).toBe(100_000);
+    expect(areaOcupada([...relevo, ocupacion({ cicloId: 'c3', desde: '2026-10-01' })], rango)).toBe(180_000);
+  });
+
   it('un ciclo asociado no suma', () => {
     expect(areaOcupada([ocupacion({ asociado: true })], rango)).toBe(0);
   });

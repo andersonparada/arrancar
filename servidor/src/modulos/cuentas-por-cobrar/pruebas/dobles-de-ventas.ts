@@ -31,9 +31,9 @@ const entregaYRegimen = ({ entrega, fechaDeEntrega, regimenIva, regimenIsr }: Ve
   regimenIsr,
 });
 
-const descargasDe = (venta: VentaParaGuardar) => ({
-  hechas: venta.lineas.filter((l) => l.estadoDeDescarga === 'hecha').length,
-  pendientes: venta.lineas.filter((l) => l.estadoDeDescarga === 'pendiente').length,
+const descargasDe = ({ lineas }: VentaParaGuardar) => ({
+  hechas: lineas.filter((l) => l.estadoDeDescarga === 'hecha').length,
+  pendientes: lineas.filter((l) => l.estadoDeDescarga === 'pendiente').length,
 });
 
 /** Las ventas guardadas en memoria; la clave de idempotencia repetida no se guarda, como hace la base de datos. */
@@ -84,6 +84,7 @@ export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
       fecha: venta.fecha,
       total: venta.total,
       vendidaPor: venta.vendidaPor,
+      numeroImpreso: venta.numeroImpreso,
       estadoDelTurno: venta.turnoId ? 'abierto' : null,
       ...entregaYRegimen(venta),
       documentoDeInventarioId: venta.documentoDeInventarioId,
@@ -104,10 +105,10 @@ export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
     this.anuladas.set(ventaId, datos);
   }
 
-  async cerrarDescargas(ventaId: string, { revertirLoHecho }: { revertirLoHecho: boolean }): Promise<void> {
+  async cerrarDescargas(ventaId: string): Promise<void> {
     const venta = this.guardadas.find((v) => v.id === ventaId)!;
     for (const linea of venta.lineas) {
-      if (linea.estadoDeDescarga === 'hecha' && revertirLoHecho) linea.estadoDeDescarga = 'revertida';
+      if (linea.estadoDeDescarga === 'hecha') linea.estadoDeDescarga = 'revertida';
       if (linea.estadoDeDescarga === 'pendiente') linea.estadoDeDescarga = 'no_aplica';
     }
   }

@@ -12,8 +12,20 @@ export interface DatosDeLinea {
   novedadId?: string | null;
   descuentoProgramadoId?: string | null;
   semanaDesde?: string | null;
+  fecha?: string | null;
+  tiempoPerdido?: number | null;
   periodoDePrestacion?: string | null;
 }
+
+/** De qué sale la línea y qué fecha o período cubre; nulo lo que no aplica. */
+const referenciasDe = (datos: DatosDeLinea) => ({
+  novedadId: datos.novedadId ?? null,
+  descuentoProgramadoId: datos.descuentoProgramadoId ?? null,
+  semanaDesde: datos.semanaDesde ?? null,
+  fecha: datos.fecha ?? null,
+  tiempoPerdido: datos.tiempoPerdido ?? null,
+  periodoDePrestacion: datos.periodoDePrestacion ?? null,
+});
 
 /** Una línea del recibo con la foto de lo que el concepto afecta. */
 export function lineaDe(concepto: ConceptoDeCalculo, datos: DatosDeLinea): LineaCalculada {
@@ -29,10 +41,7 @@ export function lineaDe(concepto: ConceptoDeCalculo, datos: DatosDeLinea): Linea
     base: datos.base ?? null,
     monto: datos.monto,
     origen: datos.origen,
-    novedadId: datos.novedadId ?? null,
-    descuentoProgramadoId: datos.descuentoProgramadoId ?? null,
-    semanaDesde: datos.semanaDesde ?? null,
-    periodoDePrestacion: datos.periodoDePrestacion ?? null,
+    ...referenciasDe(datos),
     pendienteNoDescontado: 0,
   };
 }

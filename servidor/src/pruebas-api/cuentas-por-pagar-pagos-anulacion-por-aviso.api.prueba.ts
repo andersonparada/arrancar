@@ -109,11 +109,16 @@ describe('anular el cheque desde Bancos', () => {
     const { pago, cargo } = await pagarConCheque('500.00', cuenta);
     await moverFechaDelPago(pago.id, MES_CONCILIADO);
     await iniciarEnero(e.propietario(), cuenta.cuentaBancariaId, [pago.movimiento.id]);
+    const chequeId = await chequeDelPago(pago.id);
+    const enLaLista = (await e.propietario().get('/api/bancos/cheques')).cuerpo as Array<{ id: string }>;
+    // Lo que se rechaza no se ofrece (QA-R2).
+    expect(enLaLista.find(({ id }) => id === chequeId)).toMatchObject({
+      puedeAnular: false,
+      ligas: [{ modulo: 'cuentas-por-pagar', clase: 'origen', situacion: 'cobrado' }],
+    });
 
     const desdeAqui = await anularPago(e.propietario(), pago.id);
-    const desdeBancos = await e.propietario().post(`/api/bancos/cheques/${await chequeDelPago(pago.id)}/anular`, {
-      motivo: 'Intento',
-    });
+    const desdeBancos = await e.propietario().post(`/api/bancos/cheques/${chequeId}/anular`, { motivo: 'Intento' });
 
     for (const respuesta of [desdeAqui, desdeBancos]) {
       expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(422);

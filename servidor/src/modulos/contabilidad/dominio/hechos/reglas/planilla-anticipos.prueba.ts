@@ -80,3 +80,49 @@ describe('anticipos de salario (§9.3)', () => {
     expect(message).not.toContain('250');
   });
 });
+
+describe('anular por error un anticipo que pudo recoger la apertura (§37.25, 5)', () => {
+  const porError = (dineroDeLaCaja: string) => {
+    const plan = anular({ forma: 'efectivo_sin_banco', dineroDeLaCaja, nombreDelTrabajador: 'Ana López' });
+    return (plan.tipo === 'cancelacion' && plan.cancelacion.siLoRecogioLaApertura) || null;
+  };
+
+  it('sin respuesta sobre la caja (devuelto por Bancos) no cambia nada', () => {
+    expect(anular({})).not.toHaveProperty('cancelacion.siLoRecogioLaApertura');
+  });
+
+  it('a otra persona: Debe caja / Haber por cobrar al anterior, con la fecha de la corrección', () => {
+    const regla = porError('a_otra_persona')!;
+
+    expect(regla.alta).toEqual({ evento: 'planilla.anticipo_pagado', llave: 'descuentoId', valor: 'd-1' });
+    expect(regla.salida).toMatchObject({
+      partida: {
+        fechaDelHecho: '2026-12-05',
+        lineas: [
+          { rol: 'caja_general_de_planilla', debe: 40_000 },
+          { rol: 'cuentas_por_cobrar_a_empleados', terceroId: 'ter-1', haber: 40_000 },
+        ],
+      },
+    });
+  });
+
+  it('no salió: queda para el contador, con su código y el nombre', () => {
+    const { salida } = porError('no_salio')!;
+    const pendiente = 'porRevisar' in salida ? salida.porRevisar() : null;
+
+    expect(pendiente?.codigo).toBe('anticipo_anterior_al_inicio_por_revisar');
+    expect(pendiente?.message).toContain('El anticipo de Ana López es anterior al inicio de la contabilidad.');
+  });
+});
+
+describe('las tres glosas de la reversa (§37.29, 10)', () => {
+  it.each([
+    [undefined, 'Anticipo de salario anulado: se anuló su movimiento en Bancos'],
+    ['no_salio', 'Anticipo de salario registrado por error: el dinero no salió de la caja'],
+    ['a_otra_persona', 'Anticipo de salario registrado por error: el dinero lo recibió otra persona'],
+  ])('con la respuesta %s sobre la caja', (dineroDeLaCaja, motivo) => {
+    const plan = anular({ dineroDeLaCaja, nombreDelTrabajador: 'Ana López' });
+
+    expect(plan).toMatchObject({ tipo: 'cancelacion', cancelacion: { motivo } });
+  });
+});

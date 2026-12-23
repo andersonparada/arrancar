@@ -5,9 +5,9 @@ import { diasDeLaUnidad, diasDelRango } from './calendario-de-calculo.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import type { DiasDelTramo } from './dias.js';
 import { centavosDeTexto, deCentavosEnteros, numeroDeTexto } from './dinero.js';
-import type { ConceptoAsignado } from './entrada.js';
+import type { ConceptoAsignado, TramoDeCalculo } from './entrada.js';
 import { ValorDeConceptoFaltante } from './errores-de-calculo.js';
-import { aEntero, aTexto, entre, fraccion, por, type Fraccion } from './fraccion.js';
+import { CERO, aEntero, aTexto, entre, fraccion, por, sumar, type Fraccion } from './fraccion.js';
 import { lineaDe } from './lineas.js';
 import type { LineaCalculada } from './salida.js';
 import { valorPactado } from './tarifas.js';
@@ -130,4 +130,56 @@ export function lineasDeLaCondicion(tramos: readonly Dias[], contexto: ContextoD
       .filter((asignado) => toca(asignado, dias))
       .flatMap((asignado) => lineaDelAsignado(asignado, dias, contexto) ?? []),
   );
+}
+
+/** Lo que las líneas ordinarias de la condición ya pagan por cada día, en centavos exactos. */
+export interface ParteDiariaDeLaCondicion {
+  /** El sueldo de la condición: es el salario pactado, así que cuenta para el mínimo y para el jornal. */
+  salario: Fraccion;
+  /** Otros montos ordinarios de la condición: cuentan para el mínimo, pero no rebajan el jornal pactado. */
+  otros: Fraccion;
+  /** Alimentos en especie: cuentan para el mínimo solo en lo agrícola y con tope (C1); nunca rebajan el jornal. */
+  especie: Fraccion;
+}
+
+const esSueldoDeLaCondicion = ({ concepto, valor }: ConceptoAsignado): boolean =>
+  concepto.formaDeCalculo === 'monto_fijo' && valor === null && concepto.valor === null;
+
+/** El sueldo de la condición por un día, en la unidad en que se pactó. */
+function sueldoDeUnDia({ condicion }: TramoDeCalculo, { convencion }: ContextoDeCalculo): Fraccion {
+  const { salarioBase, unidadDelSalario } = condicion;
+  if (salarioBase === null || unidadDelSalario === null) return CERO;
+  return entre(deCentavosEnteros(salarioBase), fraccion(diasDeLaUnidad(unidadDelSalario, convencion)));
+}
+
+/** El monto de un asignado ordinario repartido a un día, sea cual sea la forma en que la condición lo paga. */
+function porUnDia(asignado: ConceptoAsignado, tramo: TramoDeCalculo, contexto: ContextoDeCalculo): Fraccion {
+  const { convencion, entrada } = contexto;
+  if (esSueldoDeLaCondicion(asignado)) return sueldoDeUnDia(tramo, contexto);
+  const nominales = fraccion(diasDelRango(entrada.periodo, convencion));
+  const { formaDeCalculo } = asignado.concepto;
+  if (formaDeCalculo === 'monto_fijo') {
+    return entre(centavosDeTexto(asignado.valor ?? asignado.concepto.valor ?? '0'), nominales);
+  }
+  if (formaDeCalculo === 'monto_mensual') {
+    const delMes = fraccion(diasQueRepartenElMes(contexto, tramo.hasta));
+    return entre(valorPactado(asignado.concepto, tramo, convencion).centavos, delMes);
+  }
+  if (asignado.cantidad === null) return CERO;
+  const tarifa = valorPactado(asignado.concepto, tramo, convencion).centavos;
+  return entre(por(tarifa, numeroDeTexto(asignado.cantidad)), nominales);
+}
+
+/** Lo que un día de la persona ya recibe por su condición, para no completarlo otra vez (PL-DIA §19.3). */
+export function parteDiariaDeLaCondicion(tramo: TramoDeCalculo, contexto: ContextoDeCalculo): ParteDiariaDeLaCondicion {
+  const cuentan = tramo.asignados.filter(({ concepto }) => concepto.afectaciones.cuentaParaMinimo);
+  const de = (naturaleza: string) => cuentan.filter(({ concepto }) => concepto.naturaleza === naturaleza);
+  const ordinarios = de('salario_ordinario');
+  const suma = (lista: ConceptoAsignado[]) =>
+    lista.reduce((total, asignado) => sumar(total, porUnDia(asignado, tramo, contexto)), CERO);
+  return {
+    salario: suma(ordinarios.filter(esSueldoDeLaCondicion)),
+    otros: suma(ordinarios.filter((asignado) => !esSueldoDeLaCondicion(asignado))),
+    especie: suma(de('especie_alimentos_campo')),
+  };
 }

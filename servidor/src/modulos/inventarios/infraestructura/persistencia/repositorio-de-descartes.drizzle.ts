@@ -22,6 +22,7 @@ export class RepositorioDeDescartesDrizzle implements RepositorioDeDescartes {
       documentoId: fila.documentoDeCompraId,
       motivo: fila.motivo,
       quitoLaMarca: fila.quitoLaMarca,
+      causa: fila.causa,
     };
   }
 

@@ -6,6 +6,7 @@ import type {
   LectorDeAcumulados,
   PlanillaParaLeer,
 } from '../../aplicacion/puertos/puertos-de-calculo.js';
+import { SIN_COMPLEMENTOS } from '../../dominio/calculo/ya-pagado.js';
 import { primerDiaDelMes, sumarDias, ultimoDiaDelMes } from '../../dominio/periodos-de-planilla.js';
 
 /** Un rango de fechas del período de los recibos que se suman. */
@@ -25,7 +26,8 @@ async function sumasPorPersona(
     | 'dias_sin_documento_del_anio'
     | 'dias_cubiertos_de_suspension'
     | 'inicio_de_suspension_cubierta'
-    | 'septimo_y_asueto_ya_pagados',
+    | 'septimo_y_asueto_ya_pagados'
+    | 'complementos_ya_pagados',
   datos: { planilla: PlanillaParaLeer; trabajadorIds: string[]; rango: Rango },
 ): Promise<Record<string, string>[]> {
   const { planilla, trabajadorIds, rango } = datos;
@@ -56,7 +58,7 @@ const vacio = (): AcumuladosDeLaPersona => ({
   diasSinDocumentoPrevios: '0',
   diasYaCubiertos: '0',
   inicioDeLaSuspension: null,
-  yaPagado: { septimo: new Map(), asueto: new Map() },
+  yaPagado: { septimo: new Map(), asueto: new Map(), complementos: new Map() },
 });
 
 type Filtro = { planilla: PlanillaParaLeer; trabajadorIds: string[] };
@@ -89,6 +91,26 @@ async function anotarYaPagado(resultado: Map<string, AcumuladosDeLaPersona>, fil
   }
 }
 
+/** Anota lo que ya se pagó de uno de los dos complementos en una fecha. */
+function anotarFecha(pagado: AcumuladosDeLaPersona['yaPagado'] | undefined, fila: Record<string, string>): void {
+  const fecha = String(fila.fecha).slice(0, 10);
+  const deLaFecha = pagado?.complementos.get(fecha) ?? { ...SIN_COMPLEMENTOS };
+  const [monto, perdido] = [aCentavos(fila.monto ?? '0'), aCentavos(fila.tiempo_perdido ?? '0')];
+  if (fila.clave === 'complemento_al_jornal') Object.assign(deLaFecha, { jornal: monto, perdidoJornal: perdido });
+  else Object.assign(deLaFecha, { minimo: monto, perdidoMinimo: perdido });
+  pagado?.complementos.set(fecha, deLaFecha);
+}
+
+/** Los complementos que las planillas aprobadas ya pagaron, por fecha trabajada: la complementaria paga la diferencia. */
+async function anotarComplementos(resultado: Map<string, AcumuladosDeLaPersona>, filtro: Filtro): Promise<void> {
+  const { planilla } = filtro;
+  if (planilla.tipo !== 'complementaria') return;
+  const rango = { desde: planilla.desde, hasta: planilla.hasta };
+  for (const fila of await sumasPorPersona('complementos_ya_pagados', { ...filtro, rango })) {
+    anotarFecha(resultado.get(fila.trabajador_id ?? '')?.yaPagado, fila);
+  }
+}
+
 /** Los días sin DPI del año y los de suspensión ya cubiertos, por persona. */
 async function anotarDias(
   resultado: Map<string, AcumuladosDeLaPersona>,
@@ -115,6 +137,7 @@ export class LectorDeAcumuladosDrizzle implements LectorDeAcumulados {
     if (trabajadorIds.length === 0) return resultado;
     await anotarAplicado(resultado, { planilla, trabajadorIds });
     await anotarYaPagado(resultado, { planilla, trabajadorIds });
+    await anotarComplementos(resultado, { planilla, trabajadorIds });
     await anotarDias(resultado, { planilla, trabajadorIds, diasDeLaMismaSuspension });
     return resultado;
   }

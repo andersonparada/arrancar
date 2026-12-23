@@ -64,6 +64,20 @@
       "when": 1796028815343,
       "tag": "0008_lv_l_liquidaciones_y_bajas",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798008041967,
+      "tag": "0009_cxc_1s_bajas",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798051577331,
+      "tag": "0010_lv9_mes_de_la_retencion",
+      "breakpoints": true
     }
   ]
 }

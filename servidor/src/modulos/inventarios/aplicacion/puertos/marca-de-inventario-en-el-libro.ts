@@ -1,4 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { CausaDeDescarteDeCompra } from '../../../core/contratos/libro-de-compras-inventario.contratos.js';
 
 /** Un cambio de la marca de inventario de una línea del libro. */
 export interface CambioDeMarcaEnElLibro {
@@ -6,6 +7,8 @@ export interface CambioDeMarcaEnElLibro {
   documentoId: string;
   esInventario: boolean;
   motivo: string;
+  /** La del descarte; al devolver, la del descarte que se deshace. */
+  causaDelDescarte?: CausaDeDescarteDeCompra | null;
 }
 
 /**

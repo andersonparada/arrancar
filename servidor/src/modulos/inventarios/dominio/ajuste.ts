@@ -1,4 +1,4 @@
-import { AjusteInvalido, AjusteNoPorAprobar, AprobarLoPropio } from './errores-de-ajuste.js';
+import { AjusteInvalido, AjusteNoPorAprobar, AnularLoPropio, AprobarLoPropio } from './errores-de-ajuste.js';
 import { textoOpcional } from './plan-de-documento.js';
 
 /** Las causas de un faltante (cantidad negativa): `sin_causa_exceptuada` es la que lleva IVA (P-3 a). */
@@ -23,8 +23,11 @@ export const ESTADOS_DE_AJUSTE = ['por_aprobar', 'aprobado', 'rechazado', 'anula
 
 export type EstadoDeAjuste = (typeof ESTADOS_DE_AJUSTE)[number];
 
-/** De dónde viene un ajuste: lo escribió alguien (`manual`) o nació al cerrar un inventario físico (`conteo`, INV-10). */
-export const ORIGENES_DE_AJUSTE = ['manual', 'conteo'] as const;
+/**
+ * De dónde viene un ajuste: lo escribió alguien (`manual`), nació al cerrar un inventario físico (`conteo`, INV-10) o al
+ * anular una venta cuya mercadería no volvió (`venta_anulada`, VCJ-4j), que nace ya aprobado.
+ */
+export const ORIGENES_DE_AJUSTE = ['manual', 'conteo', 'venta_anulada'] as const;
 
 export type OrigenDeAjuste = (typeof ORIGENES_DE_AJUSTE)[number];
 
@@ -40,6 +43,8 @@ export interface LineaDeAjusteEscrita {
   /** Solo en `error_de_registro`: la salida que corrige (V-6). */
   movimientoDeOrigenId: string | null;
   soporteNumero: string | null;
+  /** La fecha del acta o de la denuncia; solo en un faltante con número. */
+  soporteFecha?: string | null;
   /** Solo en un sobrante: su costo total en centavos, para cuando no hay ninguna entrada con costo real (§7.4). */
   costoManual: bigint | null;
   observacion: string | null;
@@ -80,6 +85,7 @@ export function revisarLineaDeAjuste(linea: LineaDeAjusteEscrita): LineaDeAjuste
   if (!CAUSAS_DE_AJUSTE.includes(linea.causa)) throw new AjusteInvalido('La causa del ajuste no es válida.');
   exigirCausaSegunElSigno(linea);
   exigirOrigenSegunLaCausa(linea);
+  if (linea.soporteFecha && linea.cantidad > 0n) throw new AjusteInvalido('Un sobrante no lleva fecha de soporte.');
   return {
     ...linea,
     soporteNumero: textoOpcional(linea.soporteNumero, 'Número del soporte', 60),
@@ -107,7 +113,31 @@ export function exigirPorAprobar(estado: EstadoDeAjuste): void {
  * @throws AprobarLoPropio
  */
 export function exigirOtroAprobador(datos: { creadoPor: string | null; aprobador: string; permitido: boolean }): void {
-  if (!datos.permitido && datos.creadoPor === datos.aprobador) throw new AprobarLoPropio();
+  exigirOtraPersona(datos, () => new AprobarLoPropio());
+}
+
+/** La misma segregación para lo que se hace después de aprobar, con el error que corresponda a la acción. */
+export function exigirOtraPersona(
+  datos: { creadoPor: string | null; aprobador: string; permitido: boolean },
+  error: () => Error,
+): void {
+  if (!datos.permitido && datos.creadoPor === datos.aprobador) throw error();
+}
+
+/**
+ * Quien registró un ajuste aprobado no lo anula: desharía solo lo que otro aprobó. Se permite con las mismas
+ * variables de la aprobación y cuando lo registró y lo aprobó la misma persona. En el de una venta anulada, quien lo
+ * registró es quien anuló la venta.
+ * @throws AnularLoPropio
+ */
+export function exigirOtroAnulador(datos: {
+  ajuste: { creadoPor: string | null; aprobadoPor: string | null; origen: OrigenDeAjuste };
+  anulador: string;
+  permitido: boolean;
+}): void {
+  const { creadoPor, aprobadoPor, origen } = datos.ajuste;
+  if (datos.permitido || creadoPor !== datos.anulador || aprobadoPor === creadoPor) return;
+  throw new AnularLoPropio(origen === 'venta_anulada');
 }
 
 /** Lo que quien aprueba un ajuste de conteo puede cambiar en una línea: su causa, su soporte y, en un sobrante, su costo. */

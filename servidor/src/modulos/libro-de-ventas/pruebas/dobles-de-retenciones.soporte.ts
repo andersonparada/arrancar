@@ -14,11 +14,13 @@ import type {
   FiltroDeConstancias,
   FiltroDeRetenciones,
   LectorDeConfiguracionDeRetenciones,
+  LectorDelMesDeAplicacion,
   RepositorioDeConstancias,
   RepositorioDeRetenciones,
 } from '../aplicacion/puertos/puertos-de-retenciones.js';
 import type { ConstanciaRecibida } from '../dominio/retenciones/constancia-recibida.js';
 import { configuracionDeRetenciones } from '../dominio/retenciones/configuracion-de-retenciones.js';
+import type { ReglasDelMes } from '../dominio/retenciones/mes-de-aplicacion.js';
 import type { ImpuestoRetenido, ReglaDeRetencion } from '../dominio/retenciones/reglas-de-retencion.js';
 import type { RetencionRecibida } from '../dominio/retenciones/retencion-recibida.js';
 
@@ -50,9 +52,19 @@ export class ConfiguracionDeRetencionesEnMemoria implements LectorDeConfiguracio
   }
 }
 
+/** La opción de la empresa sobre el mes de aplicación; cada prueba pone la que prueba. */
+export class MesDeAplicacionEnMemoria implements LectorDelMesDeAplicacion {
+  reglas: ReglasDelMes = { privados: 'constancia', sectorPublico: 'constancia' };
+
+  async paraEmpresa(_operador: Operador) {
+    return { ...this.reglas };
+  }
+}
+
 /** Las retenciones en memoria, con las mismas reglas de lectura que el repositorio de PostgreSQL. */
 export class RepositorioDeRetencionesEnMemoria implements RepositorioDeRetenciones {
   readonly guardadas = new Map<string, RetencionRecibida>();
+  readonly descontadasAlIngresar = new Set<string>();
 
   async agregar(retenciones: readonly RetencionRecibida[]) {
     for (const retencion of retenciones) this.guardadas.set(retencion.id, { ...retencion });
@@ -86,6 +98,10 @@ export class RepositorioDeRetencionesEnMemoria implements RepositorioDeRetencion
         r.descontadaEn === null &&
         (documentoIds.length === 0 || (r.documentoId !== null && documentoIds.includes(r.documentoId))),
     );
+  }
+
+  async seDescontoAlIngresar(retencionId: string) {
+    return this.descontadasAlIngresar.has(retencionId);
   }
 
   async cambiarMonto(retencionId: string, cambio: CambioDeMonto) {

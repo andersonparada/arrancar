@@ -28,8 +28,10 @@ export const mapeadorDeNovedad = {
     creadoPor,
     actualizadoPor,
     documentoDeOrigenId,
+    asistenteId,
+    asistenciaDelDiaId,
     ...dto
   }: Fila): NovedadDto {
-    return dto;
+    return { ...dto, jornadaDeCuadrillaId: dto.origen === 'cuadrilla' ? documentoDeOrigenId : null };
   },
 };

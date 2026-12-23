@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -9,8 +9,9 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-retenciones.js';
 import type { ReglaDeRetencion } from '../../dominio/retenciones/reglas-de-retencion.js';
 import type { RetencionRecibida } from '../../dominio/retenciones/retencion-recibida.js';
-import { filaDeRetencion, retencionDeFila } from './retencion-recibida.mapeador.js';
+import { COLUMNAS_DE_RETENCION, filaDeRetencion, retencionDeFila } from './retencion-recibida.mapeador.js';
 import { retencionesRecibidas as tabla } from './retenciones-recibidas.tablas.js';
+import { laPuedeDescontarLaCartera } from './retenciones-sin-cartera.sql.js';
 
 const cambioDeAutoria = () => ({ actualizadoEn: new Date(), actualizadoPor: deLaTransaccion.usuario() });
 
@@ -22,7 +23,7 @@ export class RepositorioDeRetencionesDrizzle implements RepositorioDeRetenciones
   }
 
   async buscar(retencionId: string, bloquear: boolean): Promise<RetencionRecibida | null> {
-    const consulta = transaccionEnCurso().select().from(tabla).where(eq(tabla.id, retencionId));
+    const consulta = transaccionEnCurso().select(COLUMNAS_DE_RETENCION).from(tabla).where(eq(tabla.id, retencionId));
     const [fila] = bloquear ? await consulta.for('update') : await consulta;
     return fila ? retencionDeFila(fila) : null;
   }
@@ -30,7 +31,7 @@ export class RepositorioDeRetencionesDrizzle implements RepositorioDeRetenciones
   async buscarVarias(ids: readonly string[], bloquear: boolean): Promise<RetencionRecibida[]> {
     if (ids.length === 0) return [];
     const consulta = transaccionEnCurso()
-      .select()
+      .select(COLUMNAS_DE_RETENCION)
       .from(tabla)
       .where(inArray(tabla.id, [...ids]))
       .orderBy(asc(tabla.id));
@@ -48,7 +49,7 @@ export class RepositorioDeRetencionesDrizzle implements RepositorioDeRetenciones
         .for('update');
     }
     const consulta = transaccionEnCurso()
-      .select()
+      .select(COLUMNAS_DE_RETENCION)
       .from(tabla)
       .where(eq(tabla.documentoId, documentoId))
       .orderBy(asc(tabla.creadoEn), desc(tabla.impuesto), asc(tabla.regla), asc(tabla.id));
@@ -57,7 +58,7 @@ export class RepositorioDeRetencionesDrizzle implements RepositorioDeRetenciones
 
   async deLaConstancia(constanciaId: string): Promise<RetencionRecibida[]> {
     const filas = await transaccionEnCurso()
-      .select()
+      .select(COLUMNAS_DE_RETENCION)
       .from(tabla)
       .where(eq(tabla.constanciaId, constanciaId))
       .orderBy(asc(tabla.creadoEn), desc(tabla.impuesto), asc(tabla.regla), asc(tabla.id));
@@ -76,13 +77,32 @@ export class RepositorioDeRetencionesDrizzle implements RepositorioDeRetenciones
   async vigentesDelCliente(clienteId: string, documentoIds: readonly string[]): Promise<RetencionRecibida[]> {
     const deEsosDocumentos = documentoIds.length > 0 ? inArray(tabla.documentoId, [...documentoIds]) : undefined;
     const filas = await transaccionEnCurso()
-      .select()
+      .select(COLUMNAS_DE_RETENCION)
       .from(tabla)
       .where(
-        and(eq(tabla.clienteId, clienteId), eq(tabla.estado, 'vigente'), isNull(tabla.descontadaEn), deEsosDocumentos),
+        and(
+          eq(tabla.clienteId, clienteId),
+          eq(tabla.estado, 'vigente'),
+          isNull(tabla.descontadaEn),
+          deEsosDocumentos,
+          sql.raw(laPuedeDescontarLaCartera('libro_de_ventas.retenciones_recibidas')),
+        ),
       )
       .orderBy(asc(tabla.periodoDeAplicacion), asc(tabla.creadoEn), asc(tabla.id));
     return filas.map(retencionDeFila);
+  }
+
+  async seDescontoAlIngresar(retencionId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: tabla.id })
+      .from(tabla)
+      .where(
+        and(
+          eq(tabla.id, retencionId),
+          sql.raw(`not ${laPuedeDescontarLaCartera('libro_de_ventas.retenciones_recibidas')}`),
+        ),
+      );
+    return fila !== undefined;
   }
 
   async cambiarMonto(retencionId: string, cambio: CambioDeMonto): Promise<void> {

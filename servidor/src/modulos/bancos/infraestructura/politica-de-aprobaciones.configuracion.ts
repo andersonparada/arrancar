@@ -11,7 +11,7 @@ interface NivelGuardado {
   aprobadores: 1 | 2;
 }
 
-/** Lo dicen las variables `bancos.aprobaciones.*` de la empresa (o de la instalación). */
+/** Lo dicen las variables `bancos.aprobaciones.*` de la empresa. */
 export class PoliticaDeAprobacionesEnConfiguracion implements PoliticaDeAprobaciones {
   async reglas({ cuentaId, empresaId }: Operador): Promise<ReglasDeAprobacion> {
     const leer = <T>(nombre: string) =>

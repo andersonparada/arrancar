@@ -1,4 +1,5 @@
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import type { EntornoApi } from './soporte/entorno-api.js';
 import type { CuentaDePrueba } from './soporte/escenarios.js';
 import {
   altaDeTrabajador,
@@ -80,6 +81,20 @@ export async function prepararPlanilla(
     condicionId: alta.cuerpo.condiciones[0].id,
     conceptos: await conceptosDeLaEmpresa(cuenta),
   };
+}
+
+/**
+ * La empresa decide no completar el salario mínimo: las pruebas que miden otra cosa con jornales bajo el mínimo dicen así
+ * sus cifras, como antes de los complementos (PL-DIA-2a). El complemento tiene sus propias pruebas.
+ */
+export async function apagarElComplemento(entorno: EntornoApi, cuenta: CuentaDePrueba): Promise<void> {
+  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
+  const respuesta = await entorno.soporte.put('/api/configuracion/planilla.minimo.complemento', {
+    nivel: 'empresa',
+    valor: 'apagado',
+    motivo: 'La prueba mide el cálculo sin complementos',
+  });
+  if (respuesta.estado !== 204) throw new Error(`Complemento: ${respuesta.estado} ${JSON.stringify(respuesta.cuerpo)}`);
 }
 
 /** Crea la planilla de una semana del grupo del escenario y devuelve su cuerpo. */

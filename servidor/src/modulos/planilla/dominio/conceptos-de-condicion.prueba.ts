@@ -51,3 +51,18 @@ describe('embargos en la condición', () => {
     expect(intento).toThrow('Los embargos se registran en Descuentos, con su orden judicial.');
   });
 });
+
+describe('horas ordinarias en la condición (PL-DIA: solo nacen del día)', () => {
+  const horasOrdinarias = { ...concepto('salario_ordinario'), id: 'h', claveDeSistema: 'hora_ordinaria' };
+  const asignar = (cantidad: string | null) => () =>
+    exigirConceptosAsignables(
+      [{ conceptoId: 'h', valor: '16.0000', cantidad, consentimientoEn: null, delPuesto: false }],
+      new Map([['h', horasOrdinarias]]),
+      { tieneNit: true, actividad: 'agricola', previos: new Set() },
+    );
+
+  it('no se asignan con cantidad fija; su precio por hora sí', () => {
+    expect(asignar('8.00')).toThrow('cantidad fija');
+    expect(asignar(null)).not.toThrow();
+  });
+});

@@ -380,7 +380,7 @@ con la receta sin que Ventas dependa de Producción.
 
 | Condición | Qué pasa |
 |---|---|
-| Contado | `pagos_de_venta` cubre el total. No toca la cartera aunque tenga cliente |
+| Contado | `pagos_de_venta` cubre el total. No toca la cartera aunque tenga cliente, salvo que un pago sea con cheque y la cartera esté encendida (CXC-5v) |
 | Crédito | Exige cliente, forma que admite crédito y `cuentas-por-cobrar` activo. Crea el cargo |
 | Mixto | Pago parcial más crédito. El cargo es **por el total** y el pago entra como su primer abono, con recibo: el estado de cuenta muestra la venta completa |
 
@@ -486,7 +486,7 @@ entrar a la ecuación.
 cheques_esperados  = Σ cheques recibidos (ventas y abonos a la cartera)
                    − Σ cheques depositados o trasladados (desde que salen)
                    + Σ cheques recibidos por traslado (desde que se aceptan)
-                   − Σ cheques devueltos al cliente
+                   − Σ cheques rechazados o devueltos al cliente
 diferencia_de_cheques = cheques_contados − cheques_esperados
 ```
 
@@ -601,7 +601,7 @@ aplicación trasladada se lee en el cargo que estaba vivo en el corte.
 - **Límite de crédito**: `condiciones_de_cliente.limite_de_credito`, que ya existe y hoy «solo avisa». Comportamiento en caja según
   VJ-P7.
 - **Antigüedad y estado de cuenta**: los de CXC-7, con la columna «Clase». Un cliente sin NIT sale por su nombre.
-- **Prescripción** (dictamen §4, CV-13): se cuenta **por cargo**, desde su vencimiento o su último abono. Aviso a los **2 años**
+- **Prescripción** (dictamen §4, CV-13): se cuenta **por cargo**, desde su vencimiento o la fecha del último recibo con dinero del cliente, lo que sea posterior (no reinician el plazo la cuenta de apertura, las notas, los ajustes, los cruces ni la regularización). Aviso a los **2 años**
   (configurable): «Esta deuda podría estar prescrita si el cliente lo alega». **Regularizar no es reconocimiento del deudor y no reinicia
   el plazo.** **Nunca cancela el saldo.** El castigo ya aprobado tiene la causa `prescripcion`.
 - **Reconocimiento de deuda**: documento imprimible opcional con el saldo, para firma (y legalización, dictamen §4). Paso VCJ-15.
@@ -1085,7 +1085,7 @@ Migraciones: `0001_rec1_recetas`, `0002_rec3_ordenes`, `0003_rec5_consumos_por_v
 
 En una transacción:
 
-1. **Autoriza** (permiso y caja) y después revisa la idempotencia (§4.7).
+1. **Autoriza** (permiso y caja) y después revisa la idempotencia (§4.7). El superacceso se rechaza aquí, con cualquier forma, y también al entregar un pedido (VCJ-8, punto 32).
 2. Turno abierto de la caja (`for share`); forma activa y permitida para esa caja y usuario (§3.3); con forma de control, además `ventas.vender-control`.
 3. Reglas de la forma (§3.5) y del motivo (§3.8); **el servidor calcula** precios y descuentos (§4.3); condición (§4.4), límite de crédito (§6.5).
 4. Correlativo de la forma. Guarda venta, líneas, pagos y foto.
@@ -1142,7 +1142,7 @@ Antes de CXC-1, en las tablas del diseño aprobado (§6.2, §6.3 de ese diseño)
 
 **Regla sobre anular cobros `caja`:** `AnularCobro` directo los rechaza (`cobro_de_caja`, «Anúlelo desde Caja»), para que el efectivo del turno y la cartera no se desencuadren. Ventas lo anula con la orden `cuentas-por-cobrar.anular_cobro_de_caja`.
 
-**Regla en el dueño del dato (S-21):** los avisos del mediador no llegan a módulos apagados, así que la protección no puede depender de ellos. Un documento de Inventarios, Libro o Cartera con `modulo_de_origen` **solo se anula por la orden del origen**, con Ventas encendido o apagado. **Única excepción:** «Reflejar anulación de la SAT» en Libro de ventas (§24.8-A).
+**Regla en el dueño del dato (S-21):** los avisos del mediador no llegan a módulos apagados, así que la protección no puede depender de ellos. Un documento de Inventarios, Libro o Cartera con `modulo_de_origen` **solo se anula por la orden del origen**, con Ventas encendido o apagado. **Dos excepciones:** «Reflejar anulación de la SAT» en Libro de ventas (§24.8-A) y, desde el 2026-12-23, anular desde Inventarios el `ajuste` o la `salida_especial` que dejó una venta anulada (J-P1 = a, VCJ-4j).
 
 **Sin Bancos:** las formas `deposito`, `nota_ligada` y `tarjeta` no se ofrecen. **Sin Libro de ventas:** `RecibirDocumento` nunca se llama; retenciones y cuadre no se muestran.
 
@@ -1458,7 +1458,7 @@ Contabilidad escucha los eventos de §13.3 con el mecanismo CT-0 (registro de ev
 | A-11 | Core, privilegios | Clasificar las tablas de `ventas_y_caja` en `RESTRICCIONES_DE_PRIVILEGIOS` y extender su prueba y su TSDoc (§9.0). El migrador no cambia | No | VCJ-2 |
 | A-12 | Core, auditoría | Índice `(empresa_id, recurso, creado_en)` en `core.auditoria` (§14.2) | No | VCJ-7 |
 | A-13 | Core, identidad | Puerto para verificar la contraseña de otro usuario **sin abrir sesión**, con límite de intentos (§4.8) | No | VCJ-4 |
-| A-14 | Inventarios, Libro, Cartera | Un documento con origen en otro módulo solo se anula por la orden de ese origen, aunque el módulo esté apagado (§12, S-21) | No | VCJ-3 (**hecho**, Inventarios) y VCJ-8 |
+| A-14 | Inventarios, Libro, Cartera | Un documento con origen en otro módulo solo se anula por la orden de ese origen, aunque el módulo esté apagado (§12, S-21). Excepciones: «Reflejar anulación de la SAT» y el ajuste o la salida especial de una venta anulada (VCJ-4j) | No | VCJ-3 (**hecho**, Inventarios) y VCJ-8 |
 | A-15 | `diseno-inventarios.md`, motor de costeo | `devolucion_de_venta` sigue el costo recalculado de su salida (§7.1, CV-7) | No: clase nueva | VCJ-3 (**hecho**) |
 
 ## 19. Convivencia y riesgos
@@ -1519,7 +1519,7 @@ _**La tabla vigente de VCJ-\* y CXC-\* está en §24.5.** Esta se conserva por t
 | **VCJ-9** | Forma formal `transcrito`, `dte_de_ventas`, tope de CF, `registrar_documento`, regularización con sus reglas de agrupación y traslado de deuda; conciliación completa | backend + frontend | VCJ-8, LV-3, LV-4, CXC-4 | VJ-P2, VJ-P11 |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | — |
-| VCJ-12 | Eventos y reglas de Contabilidad, una fuente por parte (§17); servicios por definir con el contador | backend | VCJ-9, CT-3 | Contador (§22) |
+| VCJ-12 | Eventos y reglas de Contabilidad, una fuente por parte (§17); servicios por definir con el contador. **De CXC-1s:** depende también de VYC-0Lb, CXC-1n y CXC-1d; el cobro anterior al ingreso entra como saldo a favor y pasa a Clientes en la fecha de la aplicación; anular lo cobrado son dos asientos de la misma fecha; un documento sin filas de anulación pero con bajas no está «Por clasificar»; la fecha si la SAT anuló antes la define con `contador-guatemala`. De la segunda revisión (2026-12-23): `contador-guatemala` define la contrapartida de la retención entre la fecha del cobro y la del ingreso; la reversa de una aplicación no queda antes que la aplicación; decidir si al cierre se avisa y se presenta neto por cliente el saldo que está a la vez en Clientes y a favor | backend | VCJ-9, CT-3 | Contador (§22) |
 | VCJ-13 | Trabajadores (autorización como documento protegido, marca) | backend + frontend | VCJ-8 | VJ-P6 |
 | VCJ-14 | Devolución parcial | backend + frontend | VCJ-9 | — |
 | VCJ-15 | Reconocimiento de deuda imprimible; intereses (si VJ-P5 = a) | backend + frontend | VCJ-8 | VJ-P5 |
@@ -1921,44 +1921,52 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-3b** | Verificar credencial sin abrir sesión (A-13); autorizaciones | backend | VCJ-2 | VCJ-3 | — |
 | **VCJ-4** | `RegistrarVenta` de contado de control **sin descarga** (`servicio`, `bien_sin_existencia`), con turno o en caja directa; `AnularVenta` con §24.8-M; concurrencia. La regla de retenciones (§24.8-C) entra con la primera venta formal (VCJ-9) | backend | VCJ-1, VCJ-2, VCJ-3b | VCJ-3, CXC-2 | VU-P2, VU-P8 |
 | **VCJ-4i** (nuevo) | Venta con descarga: `articulo`, `platillo`, combo; «¿volvió la mercadería?» con kardex; acciones de §24.2 | backend + pantallas — **hecho** (2026-12-22; decisiones y pendientes en la nota «VCJ-4i» al final de §24.5) | VCJ-3, VCJ-4 | VCJ-5 | VU-P3 |
-| **VCJ-4j** (nuevo) | Anular con «no volvió»: reclasificar la salida por venta a ajuste o salida especial (§11.2), completar el soporte de un ajuste aprobado, `destino_de_la_mercaderia` y sus pantallas. **Antes de la primera empresa en producción** **De VCJ-6:** reclasificar una venta que tiene varias salidas (prueba: anular con el mes cerrado una salida y otra en mes abierto). | backend + frontend | VCJ-4i | VCJ-5 | — (respondidas 2026-12-22) |
+| **VCJ-4j** (nuevo) | Anular con «no volvió»: reclasificar la salida por venta a ajuste o salida especial (§11.2), completar el soporte de un ajuste aprobado (ya lo hizo CT-INV-b), `destino_de_la_mercaderia` y sus pantallas. **Antes de la primera empresa en producción** | backend y pantallas **hechos** (2026-12-22 y 2026-12-23; ver «VCJ-4j: servidor, decisiones y pendientes» y «VCJ-4j: pantallas») | VCJ-4i | VCJ-5 | J-P1 y J-P2 (respondidas 2026-12-23) |
+| **VCJ-4k** (nuevo) | La salida especial de una venta anulada guarda quién autorizó y sigue la regla de «nadie anula solo»; `inventarios.salidas-especiales` en la auditoría permanente (si INV-SF no lo hizo); `aprobar_lo_propio` y `requiere_aprobacion` desde una pantalla de la empresa con permiso propio y motivo; aviso al anular una salida especial con factura anotada. **Antes de la primera empresa en producción** | backend + frontend — pendiente | VCJ-4j, AUD-1 | — | `arquitecto-de-datos` diseña; `seguridad` y `contador-guatemala` revisan |
 | VCJ-4c | Mostrador, comprobante, autorización, bloqueo | frontend | VCJ-4 (lo de existencia, con VCJ-4i) | VCJ-5 | — |
 | **VCJ-5** | Movimientos, arqueos, cierre, reabrir; compra sin factura solo con `controla_existencias` | backend | VCJ-4 | VCJ-4i, CXC-3 | — |
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
 | **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend — **hecho** (2026-12-22; decisiones en las notas «VCJ-6» al final de §24.5). **Pendiente del `contador-guatemala`** (no detiene el paso): cotejar las leyes con el Diario de Centro América antes de citarlas en pantalla, y confirmar ahí su interpretación sobre alimento para animales, reproceso y reciclaje y si alimentos, medicinas o agroquímicos tienen normas propias | VCJ-4i, INV-8 | VCJ-7 | — |
 | **VCJ-6b** (nuevo) | Vender y entregar de varios lotes en una línea, con el reparto propuesto; combos con artículos que llevan lote; «El lote no está en la lista»; `inventarios.movimientos.linea_de_origen_id` (punto 6 de la respuesta de VCJ-6). **Obligatorio antes del primer cliente que venda artículos con lotes** | backend + frontend | VCJ-6, VCJ-8 | VCJ-7 | — |
-| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte; y lo que pide el **punto 18** del visto bueno del 2026-12-22, al final: quién cobró, recibió, registró y autorizó cada devolución, y aparte lo autoaprobado, los faltantes al depositar y las devoluciones sin constancia), Auditoría (A-12). **De VCJ-8:** usa `ventas.fecha_de_entrega`; suma a «Cobrado sin caja ni banco» el contado directo desde `pagos_de_venta`; filtra también por el estado de la venta; una venta anulada después del período sigue contando y resta en la fecha de la anulación. **Obligatorio antes del primer cliente**; lo que se lee de `pagos_de_venta` siempre pide un período y, si quien lo ve no tiene `cajas.ver-todas` ni la directa asignada, la pantalla dice que el total es parcial **De VCJ-6:** los vencidos autorizados van en «Descuentos y anulaciones»; «Ventas de bienes sin descarga» incluye lo anulado que nunca salió. Índice `(empresa_id, solicitada_por, creado_en)` en `cuentas_por_cobrar.autorizaciones_de_caja`, en la primera migración que toque esa tabla (las 0020 a 0022 no se rehacen). | backend + frontend | VCJ-5, VCJ-4j, VCJ-8 | CXC-7 | — |
+| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte; y lo que pide el **punto 18** del visto bueno del 2026-12-22, al final: quién cobró, recibió, registró y autorizó cada devolución, y aparte lo autoaprobado, los faltantes al depositar y las devoluciones sin constancia), Auditoría (A-12). **De VCJ-8:** usa `ventas.fecha_de_entrega`; suma a «Cobrado sin caja ni banco» el contado directo desde `pagos_de_venta`; filtra también por el estado de la venta; una venta anulada después del período sigue contando y resta en la fecha de la anulación. También la lista de los documentos «por venta anulada» que se anularon después, con quién, cuándo y por qué, y si no se registró otro (VCJ-4j). **Obligatorio antes del primer cliente**; de CXC-5: la línea «Rechazado de recibos anteriores» y la sección «Rechazados de períodos anteriores» (nombre, fecha y motivo), y un pago que ya tiene recibo no se suma otra vez desde `pagos_de_venta`. **Obligatorio antes del primer cliente**; lo que se lee de `pagos_de_venta` siempre pide un período y, si quien lo ve no tiene `cajas.ver-todas` ni la directa asignada, la pantalla dice que el total es parcial. **Pendiente de CXC-7:** impresión y Excel de «Efectivo sin depositar» **De VCJ-6:** los vencidos autorizados van en «Descuentos y anulaciones»; «Ventas de bienes sin descarga» incluye lo anulado que nunca salió. Índice `(empresa_id, solicitada_por, creado_en)` en `cuentas_por_cobrar.autorizaciones_de_caja`, en la primera migración que toque esa tabla (las 0025 a 0027 no se rehacen). | backend + frontend | VCJ-5, VCJ-4j, VCJ-8 | CXC-7 | — |
+| **INV-SF** (paso de Inventarios; su alcance completo en `diseno-inventarios.md` y `diseno-contabilidad.md`) | Soporte y factura del faltante. De VCJ-4j: quitar las citas que quedan en la pantalla de salidas especiales (la frase general de `avisosDeSalidaEspecial` en el servidor y la de `avisoDeIvaDeSalidaEspecial` en el cliente; texto sugerido: «Requiere factura, con base no menor que el costo{ de Q …}. Emítala y anote su número aquí.») y resolver con una persona la marca de una donación entre familiares. **Antes de la primera empresa en producción** | backend + frontend — pendiente | VCJ-4j | — | `contador-guatemala` |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
-| **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
+| **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend — programado con las correcciones de la revisión en su rama, **pendiente de unir** (ver «CXC-1s: decisiones y pendientes» y las dos «Respuestas del representante» al final de §24.5; la segunda revisión, del 2026-12-23, ya está programada). No tiene qué ingresar hasta VYC-0Lb; las notas de Bancos y deshacer un ingreso van en CXC-1n y CXC-1d | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
+| **VYC-0Lb** (nuevo) | «Decir cómo se cobró»: capturarlo sin valor por omisión, «Clasificar» en lote, reporte «Clientes sin auxiliar» y salida para lo que no puede entrar a la cartera. Obligatorio antes del primer cliente. **De CXC-1s:** clasifica también la nota de débito y la de abono, y su filtro en la lista muestra lo mismo que cuenta la bandeja. | backend + frontend (se puede partir) | VYC-0L | CXC-1n | — |
+| **CXC-1n** (nuevo) | «Pagos que ya están en Bancos»: revisar y ligar las notas de crédito sueltas del tiempo apagado y avisar el depósito parecido. Obligatorio antes del primer cliente | backend + frontend | CXC-1s, CXC-3c; se coordina con CXC-5 | VYC-0Lb | — |
+| **CXC-1d** (nuevo) | «Deshacer un ingreso», solo sin movimientos ni notas posteriores, con permiso propio, motivo y auditoría. Obligatorio antes del primer cliente | backend + frontend | CXC-1s | VYC-0Lb, CXC-1n | — |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | VCJ-2c | — |
 | **CXC-2** | Abonos, aplicaciones, saldos derivados con fechas de corte | backend | CXC-1 | VCJ-4 | — |
 | **CXC-3** | Cobros: depósito, nota ligada, solo retenciones y **`directo` con §24.8-E**; anticipos con §24.8-F **corregida en §24.10-F** (aviso de dos ramas, régimen, fecha pactada, reporte de vencidos; **tras cotejar S-a y S-b**); recibo, anular, escucha de Bancos unida | backend | CXC-2, LV-3, VC-0b | VCJ-5 | P-L4 (VU-P2 y VU-P6 respondidas) |
 | CXC-3c | Cobrar, cobros, recibo | frontend | CXC-3 | — | — |
 | **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend y cliente — **hecho** (2026-12-22, migración `0013_cxc_3b_pago_en_caja`; ver «CXC-3b, decisiones y pendientes») | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
-| CXC-3b-R | **Pendiente.** Lo menor de la revisión de CXC-3b (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-3b»): primero, que un 401 o 403 en el reintento de un pago sin respuesta no desbloquee la pantalla; después, la marca «Reimpresión», el anticipo con recibo FEL en un recibo de control, la clase del sobrante por la API, la lista de pagos del turno y el orden de los candados. **Pendiente de CXC-4:** la devolución en efectivo desde un turno abierto (hoy se rechaza con `devolucion_en_efectivo_requiere_turno`) y lo menor de su revisión (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-4»); **de VCJ-8:** «Dejar a favor» y devolver por otro medio al anular, reutilizando `aceptar_devolucion` y la revisión del efectivo. **Aprobaciones de Bancos en las devoluciones:** otra persona autoriza cuando la aprobación aplica, puntos 11 a 16 de la respuesta del representante, ya corregidos con el visto bueno del contador y de seguridad (al final); el servidor calcula la huella y el monto. Con él, la regla de la contraseña puesta por otro en toda autorización de Ventas y cobros, revisar de nuevo la autoaprobación al usar `anular_cobro_directo`, el motivo en «Controles de ventas y caja», la migración del check de acciones y `cuentas-por-cobrar.configuracion` en la auditoría permanente. **No espera al dueño** (punto 17); **de la segunda revisión de VCJ-8 (punto 16):** la entrada propia para deshacer la devolución de un saldo a favor y su texto en la tarjeta del movimiento **De VCJ-6:** `cuentas-por-cobrar.inventario.lote_vencido` pasa a `auditada` (con motivo) y la regla de la contraseña puesta por otra persona vale también al autorizar un vencido. | backend + frontend | VCJ-8 (toca los mismos archivos) | — | — |
+| CXC-3b-R | **Pendiente.** Lo menor de la revisión de CXC-3b (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-3b»): primero, que un 401 o 403 en el reintento de un pago sin respuesta no desbloquee la pantalla; después, la marca «Reimpresión», el anticipo con recibo FEL en un recibo de control, la clase del sobrante por la API, la lista de pagos del turno y el orden de los candados. **Pendiente de CXC-4:** la devolución en efectivo desde un turno abierto (hoy se rechaza con `devolucion_en_efectivo_requiere_turno`) y lo menor de su revisión (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-4»); **de VCJ-8:** «Dejar a favor» y devolver por otro medio al anular, reutilizando `aceptar_devolucion` y la revisión del efectivo. **Aprobaciones de Bancos en las devoluciones:** otra persona autoriza cuando la aprobación aplica, puntos 11 a 16 de la respuesta del representante, ya corregidos con el visto bueno del contador y de seguridad (al final); el servidor calcula la huella y el monto. Con él, la regla de la contraseña puesta por otro en toda autorización de Ventas y cobros, revisar de nuevo la autoaprobación al usar `anular_cobro_directo`, el motivo en «Controles de ventas y caja», la migración del check de acciones y `cuentas-por-cobrar.configuracion` en la auditoría permanente. **Anotado en LV-9:** `cobros.esquemas-http.ts` acepta `iva_tarjeta` y las dos reglas de factura especial, que Libro de ventas rechaza después; limitar ese esquema a las siete informables (la pantalla no las ofrece y no se guarda nada equivocado). **No espera al dueño** (punto 17); **de la segunda revisión de VCJ-8 (punto 16):** la entrada propia para deshacer la devolución de un saldo a favor y su texto en la tarjeta del movimiento. **Pendiente de CXC-7:** al registrar un cobro, o al aplicar o cruzar un saldo, con fecha anterior a la anulación de otro pago del mismo documento, avisar; variable `cuentas-por-cobrar.cobros.fecha_anterior_a_una_anulacion` (`avisar` por omisión o `bloquear`, empresa e instalación). Antes, `arquitecto-de-datos` y `contador-guatemala` definen «Cheques que quedan en la caja al cerrar» (punto 10 del cierre de CXC-5) **De VCJ-6:** `cuentas-por-cobrar.inventario.lote_vencido` pasa a `auditada` (con motivo) y la regla de la contraseña puesta por otra persona vale también al autorizar un vencido. | backend + frontend | VCJ-8 (toca los mismos archivos) | — | — |
 | **CXC-3f** (nuevo, 2026-12-23) | Cobro directo en «Cobrar»: el servidor dice qué formas y medios admite la empresa (§24.8-E), y la pantalla pide ahí mismo a la otra persona cuando el cobro pasa del tope («CXC-6», segunda revisión, punto 11). **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, CXC-3b-R | — | — |
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro. **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c hecho** (pantallas, 2026-12-22; ver «CXC-4c: pantallas») | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
 | **CXC-4d** | **Pendiente; obligatorio antes del primer cliente.** Constancia de devolución para firmar, con foto en las autoaprobadas en efectivo; conteo mensual del efectivo y los cheques guardados; otra persona al depositar de menos, configurable y apagada (punto 19); plazo del bloqueo de VU-P8 configurable, mínimo 30 días (punto 20); y, según responda el dueño, `devoluciones.misma_persona` (punto 17). Ver el visto bueno del 2026-12-22, al final. Lo diseñan antes `arquitecto-de-datos`, `contador-guatemala` y `seguridad`, porque guarda el DPI de un tercero | backend + frontend | CXC-3b-R, VCJ-7 | — | Punto 17 (dueño) |
-| **CXC-5** / CXC-5c | Cheque rechazado; **pendiente de CXC-4:** cheque directo rechazado, depositado y sin depositar, en el cuadre de «Cobrado sin caja ni banco»; usa la función de fecha mínima de CXC-6 (se comprueba al unir) | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
-| CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
+| **CXC-5** / CXC-5c | Cheque rechazado. Incluye quitar una retención aplicada, la pregunta por el cheque del turno abierto, los rechazados en «Cobrado sin caja ni banco», el mensaje de la devolución vigente y el evento completo (puntos 1, 3, 4, 5 y 6 de la respuesta); usa la función de fecha mínima de CXC-6 (se comprueba al unir); y el cierre del 2026-12-23 (puntos 9, 11 y 13); y la respuesta «CXC-5: la diferencia menor en el estado de cuenta de CXC-7» (2026-12-23) | backend y cliente — **hecho** (2026-12-22; unido con VCJ-8 y revisado el 2026-12-23; ver «CXC-5, decisiones y pendientes» y «CXC-5: reglas de unión con VCJ-8, programadas») | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
+| **CXC-5v** | **Pendiente.** Venta de contado pagada con cheque y salida del cheque de un turno abierto (puntos 2 y 3 de la respuesta); revisa `seguridad`. **Antes del primer cliente que reciba cheques en caja o mostrador**. Suma el punto 10 del cierre de CXC-5 (turno abierto de la caja donde está el cheque, con su candado) | backend + frontend | CXC-5, VCJ-8, VCJ-8a y la definición de «Cheques que quedan en la caja al cerrar» | — | `arquitecto-de-datos`, `seguridad` |
+| **CXC-5d** | **Pendiente.** Rechazo con una devolución ya entregada (punto 5 de la respuesta). **Antes del primer cliente** | backend + frontend | CXC-5 | — | `arquitecto-de-datos` |
+| CXC-5t | Tarjeta (solo si VC-P27 dice que sí). **Obligatorio antes de la primera empresa en producción que cobre con tarjeta y esté en el régimen general del IVA**; alcance en `diseno-cuentas-por-cobrar-y-ventas.md`, «LV-9, revisión», punto 3 (caso 26 completo, base sobre el bruto, retención esperada del cliente agente, tasas por instalación y mes de las liquidaciones) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos**. **CXC-6 hecho** (servidor, 2026-12-22; ver «CXC-6: decisiones» al final); **CXC-6c hecho** (pantallas, 2026-12-22; ver «CXC-6c: pantallas») | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
 | CXC-6d | «Otro cargo» es una deuda sin factura (recibo de control, sin retención) y, en el saldo a favor inicial, si es anticipo de un servicio y su fecha pactada («CXC-6», respuesta del representante, puntos 5, 8 y 12). **De VCJ-8:** el punto 28 (mover la fecha de inicio con ventas ya registradas) y esta ayuda en el saldo a favor inicial: «Si es el anticipo de un pedido que falta entregar, tome el pedido al crédito y sin anticipo, y al entregarlo aplíquele este saldo». **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, VCJ-8 | — | — |
-| **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
-| **CXC-8** / CXC-8c | Castigos y recuperaciones; usan la función de fecha mínima de CXC-6 (se comprueba al unir) | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
-| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend — **hecho, salvo VCJ-8a y VCJ-8b** (2026-12-23, con la segunda revisión aplicada, el visto bueno de `seguridad` y el punto 26 y los puntos 27, 29 y 30 con sus pruebas; ver «VCJ-8: Respuesta del representante del usuario») | CXC-3b, VCJ-5 | CXC-7 | — |
+| **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b). **De CXC-1s:** usa el día de entrada y la `fecha` de cada aplicación, necesita el saldo libre de un cobro a una fecha y al pie dice «No incluye Q x en Clientes sin auxiliar» (S-12). **CXC-7 hecho** (servidor, 2026-12-22; ver «CXC-7: decisiones y pendientes» al final). **CXC-7c hecho** (pantallas, 2026-12-22; ver «CXC-7c: pantallas»). **Revisión corregida** (2026-12-22; ver «revisión de CXC-7 y CXC-7c»). **Cuenta de apertura y prescripción corregidas** (2026-12-23). `arquitecto-de-datos` confirmó los índices (`0019`) y el filtro por cliente (2026-12-23). **Pendiente:** probar las pantallas en el navegador | backend / frontend | CXC-4 | VCJ-7 | — |
+| **CXC-8** / CXC-8c | Castigos y recuperaciones; usan la función de fecha mínima de CXC-6 (se comprueba al unir). **De CXC-1s:** el castigo no puede ser anterior al día de entrada y repite la prueba «un castigo impide anular» con su caso de uso (hoy la fila se siembra) | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
+| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento`; **al unirse con CXC-5** (2026-12-23, **hecho** por ese paso, salvo la forma de `cobro_anulado`; los cheques que quedan en la caja al cerrar siguen en CXC-3b-R y CXC-5v): el mismo cheque es el del mismo pago con igual número y banco; al anular la venta, el pago con recibo rechazado no se devuelve ni pierde vigencia; el cheque de un anticipo reservado se puede rechazar y al entregar se cobra completo (prueba 11). Cheques que quedan en la caja al cerrar: anular una venta o un recibo pagado con cheque en un turno cerrado lo saca de un turno que no lo esperaba y daría un sobrante falso. A esos cheques se suman la regla del punto 10 del cierre de CXC-5 y la caja sin turno abierto. Regla 5 de unión (punto 12): `ventaDe` lee `cobros.venta_id`, con su prueba de quien rechaza sin esa caja. Del cierre de la revisión de CXC-5: cuando `cobro_anulado` diga lo que revierte (punto 13), sigue los puntos 2 y 3; y todo lo que aplique un cobro después de registrado (como el anticipo al entregar) publica su `saldo_a_favor_aplicado`; **el superacceso no vende ni entrega** (punto 32 y sus pruebas) | backend + frontend — **hecho, salvo VCJ-8a y VCJ-8b** (2026-12-23, con la segunda revisión aplicada, el visto bueno de `seguridad` y el punto 26 y los puntos 27, 29 y 30 con sus pruebas; ver «VCJ-8: Respuesta del representante del usuario») | CXC-3b, VCJ-5 | CXC-7 | — |
+| **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce; **pendiente de CXC-6 (punto 8):** llave compuesta hacia `libro_de_ventas.retenciones_recibidas` en `retenciones_aplicadas` y `retenciones_de_venta`, y dictamen del contador sobre cómo se factura una deuda inicial sin factura; **de VCJ-8 (seguridad, 2026-12-23), obligatorio:** quien vendió en la directa ve la regularización de su venta (leer con la venta; crear y cambiar solo con la caja: políticas `_ver`, `_crear` y `_cambiar` en `regularizaciones`); hoy `estaRegularizada` le respondería «no» y se podría anular una venta que ya tiene factura (afecta también el reporte de lotes de Cultivos); **de VCJ-8 (punto 31):** una venta formal sigue también el punto 27 (nada anterior a la fecha de inicio); las facturas del mes de inicio anteriores a esa fecha van solo al libro (LV-I); la venta formal conserva el rechazo al superacceso, con su prueba (VCJ-8, punto 32); **pendiente de CXC-7:** repetir los casos A, B y C de su revisión con el traslado real desde Libro de ventas, también cuando cierra un cruce | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
+| **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
+| **VCJ-11** | Avisos de prescripción y estado de cuenta con clase. **Pendiente de CXC-7:** avisar de los documentos, cobros, rechazos y anulaciones con fecha hasta el corte que se registraron después (como en CP5-b); cotejar con el texto oficial los arts. 1506, 1507, 1508 y 1514 del Código Civil y el art. 9 del Código de Comercio | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
+| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento; la retención sobre un saldo inicial abona Clientes por el total y carga Bancos (neto) e «IVA retenido por compensar»; su ISR va a «ISR por pagar» o a «ISR pagado en exceso» (CXC-6, punto 8); **de VCJ-8:** un pedido pendiente no asienta venta; el pago con `cobroId` lo asienta solo `cobro_registrado`; el costo, solo Inventarios; del combo, solo la línea padre; la `devolucion` de una anulación no lleva asiento propio; lo que se revierte sale de `aplicaciones` y `saldoAFavorCentavos`, nunca de `esAnticipo` (punto 29). **Condición (VCJ-4j):** `cuentas-por-cobrar` nunca entra en `MODULOS_QUE_ASIENTAN_SU_SALIDA`; la venta se activa con `REGLA_DE_VENTA_ACTIVA`; **de CXC-5:** asientos según el punto 8 de su respuesta, y preguntar al contador qué cuenta usa un cheque que ya salió de la caja sin débito y confirmar el IVA «no exigible» de un servicio de control sin factura; del cierre de la revisión de CXC-5: en qué período entra el asiento si el rechazo cae en un mes contable ya cerrado (sin cambiar reportes cerrados), y la conciliación contempla el rechazo con fecha anterior al día en que se quitó una aplicación **De VCJ-6:** la descarga posterior llega con la **línea** como origen, no con la venta; el cierre de Contabilidad también muestra las ventas sin costo. | backend | VCJ-9, CT-3, VCJ-4j, CXC-5v, CXC-5d | — | Contador (S-e, S-f) |
 | **VCJ-8a** | Alta rápida de cliente en el mostrador (`cuentas-por-cobrar.clientes.alta-rapida`) y límite de crédito de cliente nuevo (`credito.limite_de_cliente_nuevo`, Q0.00) | backend + frontend; revisa `seguridad` | VCJ-8 | — | Antes del primer cliente |
 | **VCJ-8b** | Depositar el efectivo de las ventas directas de contado (hoy solo queda en `pagos_de_venta`); lo diseña `arquitecto-de-datos`; lo que se lee de `pagos_de_venta` siempre pide un período y, sin `cajas.ver-todas` ni la directa asignada, el total se marca PARCIAL | backend + frontend | VCJ-8 | — | Antes del primer cliente |
-| **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce; **pendiente de CXC-6 (punto 8):** llave compuesta hacia `libro_de_ventas.retenciones_recibidas` en `retenciones_aplicadas` y `retenciones_de_venta`, y dictamen del contador sobre cómo se factura una deuda inicial sin factura; **de VCJ-8 (seguridad, 2026-12-23), obligatorio:** quien vendió en la directa ve la regularización de su venta (leer con la venta; crear y cambiar solo con la caja: políticas `_ver`, `_crear` y `_cambiar` en `regularizaciones`); hoy `estaRegularizada` le respondería «no» y se podría anular una venta que ya tiene factura (afecta también el reporte de lotes de Cultivos); **de VCJ-8 (punto 31):** una venta formal sigue también el punto 27 (nada anterior a la fecha de inicio); las facturas del mes de inicio anteriores a esa fecha van solo al libro (LV-I) | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
-| **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
-| **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
-| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento; la retención sobre un saldo inicial abona Clientes por el total y carga Bancos (neto) e «IVA retenido por compensar»; su ISR va a «ISR por pagar» o a «ISR pagado en exceso» (CXC-6, punto 8); **de VCJ-8:** un pedido pendiente no asienta venta; el pago con `cobroId` lo asienta solo `cobro_registrado`; el costo, solo Inventarios; del combo, solo la línea padre; la `devolucion` de una anulación no lleva asiento propio; lo que se revierte sale de `aplicaciones` y `saldoAFavorCentavos`, nunca de `esAnticipo` (punto 29) **De VCJ-6:** la descarga posterior llega con la **línea** como origen, no con la venta; el cierre de Contabilidad también muestra las ventas sin costo. | backend | VCJ-9, CT-3, VCJ-4j | — | Contador (S-e, S-f) |
+| **SOP-1** | Soporte solo consulta y configura en lo que mueve dinero (VCJ-8, punto 33): inventario de `seguridad`, regla común del core y pruebas. **Antes del primer cliente** | backend | VCJ-8 | — | — |
 | VCJ-13 | Trabajadores | backend + frontend | VCJ-8 | VCJ-14, VCJ-15 | — |
 | VCJ-14 | Devolución parcial (migración propia) | backend + frontend | VCJ-9, VCJ-6b | VCJ-13 | — |
 | VCJ-15 | Reconocimiento de deuda; intereses | backend + frontend | VCJ-8 | VCJ-13 | — |
 | VCJ-16 | (Después) Destino en Libro de compras para gastos de caja. **El valor del destino será `cuentas-por-cobrar`** | backend + frontend | VCJ-5 | — | — |
 | VCJ-17 | (Después) Forma con `certificador` | backend + frontend | Módulo FEL | — | VC-P4 |
 | CXC-9 | (Después) Estimación de incobrables | backend + frontend | CXC-8 | — | — |
-| VC-QA | Punta a punta del Libro y la cartera, **también con la cartera apagada** | pruebas-qa | LV-*, CXC-1 a CXC-8 | — | — |
+| VC-QA | Punta a punta del Libro y la cartera, **también con la cartera apagada**. **De CXC-1s:** apagar y encender la cartera con pagos en medio | pruebas-qa | LV-*, CXC-1 a CXC-8 | — | — |
 | VCJ-QA | Punta a punta (depende además de VCJ-8a, VCJ-8b y CXC-3b-R): **empresa de servicios sin Inventarios ni caja** que factura y cobra; negocio sin NIT que fía; empresa inscrita con dos formas; apagar y encender cada función | pruebas-qa | VCJ-9, VYC-Fc | — | — |
 
 **Carriles en paralelo** (tocan carpetas distintas y, tras los pasos E, no generan migraciones):
@@ -1972,6 +1980,298 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | Pantallas | Cada `c` detrás de su paso |
 
 **En fila:** VYC-E1 → VYC-E2 → VYC-E3 entre sí, y VCJ-3 con REC-2, porque tocan el mismo `check` de `inventarios.documentos`.
+
+#### CXC-1s: decisiones y pendientes (2026-12-22, servidor)
+
+**API.** `GET /api/cuentas-por-cobrar/sin-cartera` (la bandeja) y `POST /api/cuentas-por-cobrar/sin-cartera/ingresar` con
+`{ documentos: [{ documentoId, clase }] }` (todo o nada, a lo sumo 200), las dos con
+`cuentas-por-cobrar.documentos.ingresar-sin-auxiliar`; ingresar exige la cartera encendida. Cada renglón trae `documentoId`,
+`clase` (`por_cobrar_sin_cartera` o `saldo_a_favor_sin_cartera`), `tipo`, `serie`, `numero`, `clienteId`, `clienteNombre`,
+`fechaEmision`, `total`, `saldo` e `impedimento` (texto si no puede entrar: sin cliente, factura especial o recibo). Los dos
+módulos se hablan por las órdenes `libro-de-ventas.por_cobrar_sin_cartera` y `libro-de-ventas.dar_baja_sin_cartera`.
+
+**Decisiones** (cambian o completan L1; lo más simple que respeta la intención):
+
+1. **Al ingresar, el documento del libro queda con `destino = 'cuentas-por-cobrar'`** y el de la cartera guarda su
+   `documento_id` con origen `sin_auxiliar`. Así, sin reglas aparte, las notas posteriores van a la cartera, la anulación y la
+   eliminación avisan (y exigen el módulo activo), las retenciones se cobran allá y «Reflejar anulación de la SAT» sirve.
+2. **Sin único de una baja por documento** (se quitó `bajas_sin_cartera_ingreso_vigente_unico` y se sumó la columna `clase`,
+   migración `libro-de-ventas/0009`): anular una nota o una retención anterior puede devolver saldo a «sin auxiliar», y un
+   documento anulado de contado puede dejar saldo a favor después de haber ingresado lo por cobrar. Contra el doble ingreso: la
+   fila del documento bloqueada y el saldo recalculado en la transacción. En la cartera, `documentos_documento_unico` solo
+   cuenta para el origen `libro_de_ventas` (migración `cuentas-por-cobrar/0019`).
+3. El saldo a favor entra como **abono libre** (no se aplica solo), con el tipo del documento de origen.
+4. El cargo vence desde la emisión original con las condiciones del cliente, así que puede entrar ya vencido. En los cortes,
+   un documento `sin_auxiliar` cuenta **desde el día en que se ingresó**: antes estaba en «Clientes sin auxiliar».
+5. Las retenciones anteriores al primer ingreso ya rebajaron el saldo y la cartera no las ofrece; las posteriores son de la
+   cartera y no bajan «sin auxiliar».
+6. Al anular en el libro un documento ya ingresado, lo cobrado y las notas aplicadas al cargo se sueltan y quedan a favor del
+   cliente (L6). Con retenciones aplicadas, castigos o ajustes se rechaza como en cualquier cargo.
+
+**Pendientes** (actualizados con la «Respuesta del representante del usuario» de abajo, ya programada):
+
+- El reporte **«Clientes sin auxiliar»** de L7 (y sus permisos) pasa a **VYC-0Lb**.
+- Registrar el cobro en Bancos sin encender la cartera (`cobro_sin_auxiliar`) sigue fuera (P-L1 a).
+- Las notas de Bancos cobradas con la cartera apagada van en **CXC-1n** y deshacer un ingreso en **CXC-1d**.
+
+**Lo programado de la respuesta** (correcciones de la revisión): la anulación revierte solo lo no ingresado y las
+retenciones cuentan con su signo (`libro-de-ventas/0009`: `clase` en las bajas y `baja_sin_cartera_id` en las retenciones);
+el documento guarda `ingresado_el` (`cuentas-por-cobrar/0019`); anular una factura ingresada y cobrada suelta cada
+aplicación con su rastro (contesta por `resultado` del aviso `libro-de-ventas.documento_por_anular`); la bandeja muestra lo
+que falta aclarar (`GET /api/cuentas-por-cobrar/sin-cartera/por-aclarar`, orden `libro-de-ventas.sin_aclarar`), el aviso de
+lo pagado con la cartera apagada y el de límite de crédito, publica `cuentas-por-cobrar.documento_ingresado_sin_auxiliar` y
+pide el módulo Libro de ventas. Al cuadro de lo que deja fuera se le puso además el singular y el plural de cada grupo.
+
+**Pantallas** (2026-12-22). «Por cobrar sin cartera» (`/cuentas-por-cobrar/sin-cartera`, Operación; pide el permiso de
+ingresar y la cartera encendida): tarjetas ordenadas por cliente con búsqueda por cliente o número y filtro de clase,
+marcar uno o todo lo que se ve (a lo sumo 200), totales de lo marcado y confirmación con el resumen. Lo que tiene
+impedimento no tiene casilla y dice por qué; con permiso, cada tarjeta abre el documento en Libro de ventas. Al
+encender la cartera en «Funciones», el aviso de éxito enlaza a la bandeja. No tiene Excel (sección Operación).
+
+#### CXC-1s: Respuesta del representante del usuario (2026-12-22)
+
+_Completa las decisiones 2, 4, 5 y 6 de «CXC-1s: decisiones y pendientes», corrige la regla de la suma de §24.10-L6 y precisa §24.3, §24.6-C y §24.8-Q. Respeta P-L1 a, VU-P4 a, VU-P5 a y VU-P9 a. Nada se escala al dueño, que puede revisar y cambiar estas respuestas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | Correcto con ajustes. Ingresar a la cartera solo reclasifica cuentas de Clientes: no tiene efecto fiscal en ningún régimen. Confirma como fallas reales la nota que se revierte dos veces, lo cobrado que se suelta sin rastro, la fecha de las aplicaciones y el tope de las retenciones. Lo de Bancos es más grave de lo señalado: hoy no hay forma de ligar un depósito que ya está registrado. El límite de crédito se avisa y no bloquea. Pide publicar ya el evento del ingreso y poder deshacerlo. No cotejó el texto vigente de la Ley del IVA ni leyó el Decreto 20-2006: en pantalla no se cita ningún artículo |
+| `arquitecto-de-datos` | Todo cabe en las dos migraciones del paso (`libro-de-ventas/0009` y `cuentas-por-cobrar/0019`), que se regeneran porque no están unidas. Suma `documentos.ingresado_el` y `retenciones_recibidas.baja_sin_cartera_id`. Quitar el único de una baja por documento es correcto, pero obliga a probar los ingresos simultáneos. Propone los pasos para las notas de Bancos y para deshacer un ingreso |
+| `representante-del-usuario` | Conforme con ambos. Donde no coinciden, en lo contable manda el contador: el evento se publica ya, y la factura de contado cuya retención se anuló sale «Por clasificar» y no como deuda |
+
+Con estos dictámenes quedan cumplidas las dos validaciones que VYC-0L dejó pendientes: la suma de la anulación y las retenciones posteriores al registro.
+
+Los hallazgos 1, 2, 3, 5, 8, 9, 10 y 11 se comprobaron leyendo el código; no se corrieron pruebas. En el 4 y el 12, una premisa no es cierta: «Cobros a clientes» no se puede elegir a mano en Bancos (`asignacion-de-concepto.ts`). El riesgo que señalan sí existe (punto 4).
+
+**1. Desde cuándo cuenta lo ingresado (hallazgo 3).** El **día de entrada** de un documento a la cartera es su emisión o, si vino de la bandeja, el día en que se ingresó. El ingreso siempre lleva la fecha de hoy.
+
+| Qué | Con qué fecha cuenta |
+|---|---|
+| El cobro | La real: la del recibo y la de Bancos |
+| Lo que nace de un cobro o de una nota recibida: su aplicación y la diferencia perdonada al cobrar | La más reciente entre la del hecho y el día de entrada de cada documento. Hasta entonces ese dinero es saldo a favor. Ni se rechaza ni se pregunta |
+| Lo que el usuario fecha aparte: aplicar un saldo a favor o una nota, cruzar, devolver un saldo ingresado, perdonar una diferencia y castigar (CXC-8) | No antes del día de entrada. Se rechaza y el mensaje dice por qué: «la factura entró a la cartera el 05/01/2027» |
+| La retención descontada en un cobro | La del cobro. No lleva fecha propia: su cargo no está en ningún corte anterior al ingreso, así que el saldo sale bien |
+| Mora, intereses y días de cobro | La del cobro: quien pagó a tiempo no sale atrasado |
+
+- **Ejemplo:** factura de Q1,120 del 1 de diciembre, pagada el 10 e ingresada el 5 de enero. Al 31 de diciembre hay Q1,120 en «Clientes sin auxiliar» y Q1,120 a favor en la cartera: el cliente no debe nada. Desde el 5 de enero las dos quedan en cero.
+- **Datos:** columna `cuentas_por_cobrar.documentos.ingresado_el` (la misma fecha de la baja en el libro; solo la llevan los de origen `sin_auxiliar`, con su restricción), que reemplaza al día deducido de `creado_en`. La fecha de efecto se guarda en la columna `fecha` que la aplicación y el ajuste ya tienen, para que cortes, eventos y CXC-7 usen la misma.
+- **En pantalla:** la ficha dice «Ingresado a la cartera el dd/mm/aaaa».
+- **Configurable:** nada. Es la exactitud de un saldo histórico, igual para todo rubro y régimen (mismo criterio de CXC-4, puntos 6 y 10).
+- **Por qué:** prohibir la fecha real pondría una fecha falsa en el recibo y en el banco, y contar la factura desde su emisión cambiaría cortes ya entregados.
+
+**2. Nota o factura ingresada y luego anulada (hallazgos 1 y 10).** El libro revierte solo lo que no se ingresó; lo ingresado lo anula la cartera. Si da cero no se escribe fila, y eso no es «Por clasificar». La regla de la suma de L6 queda así y se comprueba al anular, porque las filas no se pueden corregir y de ellas sale el asiento:
+
+| Documento | Lo que revierte el libro |
+|---|---|
+| Factura, su parte por cobrar sin cartera | Lo registrado − bajas vigentes − rebajas de notas vigentes − (retenciones vigentes que bajaron «sin auxiliar» − las que ya había al registrar). El último término solo cuenta si algo quedó por cobrar sin cartera |
+| Nota | Cada fila registrada − las bajas vigentes de su misma clase |
+| Contado sin destino elegido | Sigue «Por clasificar» y no entra en la comprobación |
+
+«Reflejar anulación de la SAT» usa la misma regla: hoy manda siempre la liquidación vacía y dejaría abierto el saldo que haya vuelto a quedar sin cartera. **Configurable:** nada; es la cuadratura de dos cuentas.
+
+**3. Factura ingresada, cobrada y anulada (hallazgos 2 y 11).** Se mantiene L6: la anulación procede, porque el libro refleja lo que ya pasó en la SAT (§24.8-A), y lo cobrado queda a favor del cliente.
+
+- Por cada cobro aplicado se reutiliza «Quitar aplicación»: auditoría `quitar`, cruce anulado, diferencia menor de ese cobro anulada y evento `saldo_a_favor_desaplicado`. Soltar una nota también se audita.
+- **Lo que sí impide anular:** un castigo vigente, una diferencia perdonada aparte (no la perdonada al cobrar) y una retención descontada en un cobro. Esto último solo hasta LV-3b, que debe cumplir L6. Reemplaza la segunda parte de la decisión 6.
+- Un cargo normal con cobros se sigue rechazando.
+- **Candados:** primero los cobros, por id; después el cargo; y se vuelve a leer.
+
+| Dónde | Texto |
+|---|---|
+| Ventana de anular, documento ingresado desde la bandeja | «Su cargo en la cartera también se anula. Lo que ya se cobró queda a favor del cliente, para aplicarlo a otra factura o devolverlo. Si tiene retenciones descontadas, un castigo o una diferencia perdonada aparte, primero deshágalos. Si la venta sí se hizo, emita la factura que sustituye a esta» |
+| Ventana de anular, los demás con cargo | «Su cargo en la cartera también se anula. Si ya tiene cobros, primero quítelos o anúlelos» |
+| Al terminar, si quedó dinero libre | «Quedaron Q x a favor de {cliente}: aplíquelos a otra factura o devuélvalos», con enlace a «Saldos a favor». Con la cartera apagada, la alerta de §24.8-A |
+
+El aviso entre los dos módulos hoy no devuelve nada; si traer el monto complica el contrato, el último texto va sin monto y con el enlace. **Configurable:** nada; ese dinero es del cliente.
+
+**4. Pagos recibidos con la cartera apagada (hallazgos 4 y 12).** Aviso ahora y un paso propio, **CXC-1n**, obligatorio antes de la primera empresa en producción.
+
+- **Precisión:** además de no poder elegir «Cobros a clientes» a mano, todavía no se puede marcar una nota de crédito. Nada se liga hoy sin revisar; el riesgo es cobrar dos veces o registrar dos veces el depósito.
+- **Aviso en la bandeja, en la confirmación y al encender la cartera:** «El saldo no descuenta lo que el cliente pagó mientras la cartera estuvo apagada. Si ya pagó, ingrese la factura y registre el cobro con la fecha en que pagó. Si usted ya le devolvió un saldo a favor, no lo ingrese».
+- **Con Bancos activo se agrega:** «Si ese pago ya está en Bancos, no registre otro depósito: el dinero quedaría dos veces. Si ese mes no está conciliado, elimine esa nota en Bancos (o anúlela con su misma fecha) y registre el cobro con la misma fecha, cuenta y referencia. Si ya está conciliado, no ingrese todavía esa factura». Dice «con su misma fecha» porque Bancos anula con fecha de hoy por omisión (`bancos.anulaciones.misma_fecha`), y el depósito saldría doble hasta ese día.
+- **Las notas no se cuentan todavía.** Contar solo las de conceptos reservados daría casi siempre cero, porque el depósito de un cliente suele quedar como «Depósito de ventas»: repetiría el error del hallazgo 8.
+- **Por qué:** el dueño quiere un control donde se puede perder dinero; sin clientes todavía, el paso aparte no perjudica a nadie si va antes de producción.
+
+**5. Sin Libro de ventas (hallazgo 5).** No hay nada que ingresar: la ruta, el menú y el enlace de «Funciones» piden también ese módulo.
+
+**6. Límite de crédito (hallazgo 6).** Se avisa y nunca se bloquea, diga lo que diga `cuentas-por-cobrar.credito.al_exceder_limite`, que rige las ventas nuevas: la deuda ya existe, e impedir su ingreso solo la esconde (§8.1 de cartera). Un aviso por cliente, con su saldo final después de ingresar todo: «{Cliente} debe Q{saldo} y pasa su límite de crédito de Q{límite}». La respuesta suma `avisos` y la pantalla los muestra junto al éxito. **Predeterminado:** sin límite, sin aviso. **Configurable:** el límite, por cliente y empresa, como hoy (VU-P9); sin variable nueva.
+
+**7. Lo que no dice cómo se cobró (hallazgo 8).** La bandeja deja de afirmar que todo está en la cartera: cuenta lo que falta aclarar y enlaza al Libro de ventas. Clasificar no se hace en la bandeja.
+
+| Se cuenta, con cantidad y monto | No da alarma |
+|---|---|
+| Facturas y, aparte, notas de crédito vigentes, de un tipo que va a la cartera, sin destino, con cliente y sin decir cómo se cobraron. La factura cambiaria cuenta aunque le falte el cliente | Ventas a consumidor final: van en una línea aparte. Si la empresa las manda a la cartera (`libro-de-ventas.destino.consumidor_final`; por omisión `sin_cartera`), cuentan con las demás |
+| Factura de contado cuya retención esperada se anuló o bajó, por la diferencia: no se sabe si se cobró o se debe | Recibos y factura especial |
+| Documentos de contado anulados sin decir si el dinero se devolvió | |
+
+| Caso | Texto |
+|---|---|
+| Nada por ingresar ni por aclarar | «No hay nada pendiente de ingresar» |
+| Hay documentos por aclarar, con la lista vacía o no | «Hay N facturas por Q x que no dicen cómo se cobraron. Arrancar no sabe si se deben: mientras no se aclare, no salen aquí ni en el estado de cuenta». Enlace «Ver en Libro de ventas» o, sin permiso, «Pida a quien lleva el Libro de ventas que las revise» |
+
+- **Por qué:** todo total dice lo que deja fuera (S-12) y la liquidación no tiene valor por omisión (§24.8-B). Hoy ninguna pantalla manda ese dato: **la bandeja no tiene qué mostrar hasta VYC-0Lb**, y sin ese paso VU-P5 y P-L1 no se cumplen en pantalla.
+- **Configurable:** solo lo de consumidor final, que ya existe.
+
+**8. Retenciones que cambian (hallazgo 9).** Entra lo que el cliente debe de verdad: la diferencia entre la retención de hoy y la del registro va con su signo, sin tope. Factura de Q11,200 con retención esperada de Q180 y Q11,020 por cobrar:
+
+| Caso | Debe |
+|---|---|
+| No retuvo y se anula la retención | Q11,200 |
+| Nota de Q1,120; la retención baja a Q162 | Q9,918 |
+| Nota por el total, sin constancia | Q0 (hoy se rechaza) |
+| Nota por el total, con constancia | Q0, y Q180 a favor |
+
+- El tope de la rebaja de una nota se compara con la retención ya ajustada por esa nota.
+- `libro_de_ventas.retenciones_recibidas.baja_sin_cartera_id` marca las retenciones que ya descontó el primer ingreso; deja de deducirse de la hora de creación.
+- **Si cambia después del ingreso,** la diferencia vuelve a la bandeja y la ingresa una persona, no el sistema, porque la retención pudo anularse por error. Quien hizo el cambio ve «Quedan Q x por ingresar en Por cobrar sin cartera».
+- **Si el saldo queda negativo,** se muestra: «La cartera tiene Q x de más de esta factura». No se corrige con un ajuste, que registraría una pérdida que no existe: se deshace ese ingreso (CXC-1d).
+- **Subir una retención que ya se descontó al ingresar** se rechaza y el mensaje da el camino: anularla, ingresar lo que vuelve a la bandeja e informarla de nuevo. Con CXC-1d, primero ofrece deshacer el ingreso si no tiene cobros.
+- Una retención de un período ya declarado no se toca sola: se avisa, como hoy.
+- **Configurable:** nada nuevo; las tasas y los mínimos ya lo son.
+
+**9. Deshacer un ingreso.** Sí, en el paso nuevo **CXC-1d**. Se ingresan hasta 200 documentos a la vez y hoy la única forma de sacar uno es anular la factura. Solo si el cargo o el saldo a favor no tiene movimientos ni notas posteriores. Anula con fecha de hoy el documento de la cartera y su baja, y lo devuelve a la bandeja. Lleva permiso propio, motivo y auditoría; no pide otra persona, porque no mueve dinero.
+
+**10. Evento del ingreso.** Se publica desde ahora, dentro de la transacción, con documento, clase, monto, fecha e id en la cartera. `libro-de-ventas.documento_anulado` suma cuánto resuelve la cartera. El arquitecto podía esperar a VCJ-12; manda el contador, porque lo ingresado antes quedaría sin asiento, y CXC-4 ya publica eventos que todavía no tienen regla contable.
+
+**11. Dos cargos de un mismo documento.** Puede pasar (decisión 2). Una nota posterior rebaja primero el cargo más antiguo y sigue con los demás; lo que sobre queda a favor.
+
+**Pasos nuevos** (los tres antes de la primera empresa en producción y de VCJ-12)
+
+| Paso | Qué lleva | Quién | Depende de |
+|---|---|---|---|
+| **VYC-0Lb** «Decir cómo se cobró» | (a) Capturarlo, sin valor por omisión, en el formulario, en la bandeja de la SAT y en Excel; cuando las tres entradas lo manden, el servidor lo exige. (b) «Clasificar» hasta 200 documentos por cliente y fechas («Quedó debiendo», «Ya se cobró»), con `libro-de-ventas.documentos.clasificar-liquidacion`, auditoría `corregir` y filtro en la lista; incluye lo anulado «Por clasificar» y el contado del punto 7. (c) Reporte «Clientes sin auxiliar» de L7, con sus permisos y los saldos negativos a la vista. (d) Una salida para lo que no puede entrar a la cartera: poner el cliente que falta y definir con `contador-guatemala` la factura especial por cobrar | backend + frontend; se puede partir | VYC-0L |
+| **CXC-1n** «Pagos que ya están en Bancos» | Lo que sigue a esta tabla | backend de Bancos y de Ventas y cobros + frontend | CXC-1s, CXC-3c; se coordina con CXC-5 |
+| **CXC-1d** «Deshacer un ingreso» | Punto 9 | backend + frontend | CXC-1s |
+
+**CXC-1n:**
+- Lista toda nota de crédito vigente y sin usar, con cualquier concepto, desde la emisión más antigua de lo pendiente hasta el día en que se encendió la cartera. Primero las del grupo «Cobros a clientes», como «Depósito de ventas»; las demás, a pedido. Las salidas por devolución a cliente y por cheque rechazado van aparte.
+- Cada una se resuelve como «Es pago de un cliente» o «No es de la cartera» (con motivo), o queda pendiente, con cantidad y monto a la vista. No frena el ingreso de facturas, pero una nota del apagado sin revisar no se puede ligar (§24.8-Q).
+- «Cobrar» ofrece ligar el depósito. Ligarlo no crea otro movimiento en el banco: solo pasa de la cuenta de su concepto a Clientes o a saldo a favor.
+- Al cobrar con «Depósito», avisa sin bloquear si ya hay un crédito suelto de la misma cuenta y monto a pocos días: `cuentas-por-cobrar.cobros.dias_para_buscar_deposito` (empresa e instalación), predeterminado `7`; `0` lo apaga.
+- Permiso propio, como en Cuentas por pagar (decisión del usuario, 2026-11-18), y auditoría de cada revisión.
+- La parte de pantalla de §24.6-C: con la cartera apagada, Bancos todavía esconde «Cheque rechazado» y «Devoluciones a clientes», que el servidor sí acepta.
+- Las tablas (propuestas: `revisiones_de_notas` y `funciones_de_empresa.cartera_encendida_en`) las cierra `arquitecto-de-datos` al diseñarlo. Sin Bancos, nada de esto aparece.
+
+**Qué elige cada empresa y qué queda fijo**
+
+| Regla | Cómo queda | Por omisión |
+|---|---|---|
+| Límite de crédito | Configurable por cliente y empresa (ya existe) | Sin límite, sin aviso |
+| Consumidor final en la cartera | Configurable (ya existe) | `sin_cartera`: no va a la cartera |
+| Vencimiento de lo ingresado | Condiciones del cliente (ya existe) | Contado desde la emisión |
+| Aviso de depósito parecido | Configurable (CXC-1n) | 7 días; 0 lo apaga |
+| Fechas, saldos, reversas, rastro y avisos de este paso | Fijo | Es exactitud de saldos y dinero del cliente: ninguna empresa debe poder apagarlo |
+
+**Pruebas antes de unir** (PostgreSQL real; incluyen las siete de la revisión)
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Factura del 1-dic por Q1,120 ingresada el 5-ene | Al 31-dic: cartera 0 y sin cartera 1,120. Al 5-ene: al revés. La suma no cambia |
+| 2 | La misma, pagada el 10-dic | Al 31-dic, neto 0: 1,120 sin cartera y 1,120 a favor |
+| 3 | Cargo normal del 15-dic por Q1,000 y saldo a favor de Q300 ingresado el 5-ene | Aplicarlo con fecha de diciembre se rechaza; al 31-dic, neto 700 |
+| 4 | Factura del 1-dic por Q1,120 y nota del 20-dic por Q112 registrada después del ingreso | Se aplica sola desde el día del ingreso; al 31-dic, neto 1,008 |
+| 5 | Factura de Q1,120 con nota previa de Q112; se ingresa y se anula la nota. Aparte, la misma factura con una retención esperada de Q100 informada antes del ingreso y anulada después | Ingresa 1,008 y reaparecen 112, que entran como segundo cargo. Aparte: ingresa 1,020 y reaparecen 100 |
+| 6 | Nota de Q300 ingresada y anulada | Registro 300, baja 300 y ninguna fila de anulación; las dos cuentas puente en cero |
+| 7 | Factura de Q1,120 ingresada con Q500 cobrados, y anulada; también con un cruce y con una diferencia menor perdonada al cobrar | Q500 a favor, auditoría, evento, cruce y diferencia anulados |
+| 8 | Anular con castigo, con diferencia perdonada aparte y con retención descontada | Se rechaza |
+| 9 | Los cuatro casos del punto 8, antes y después del ingreso; el contado con la retención anulada; subir una retención ya descontada; anular la nota después de ingresar los Q18 que reaparecieron | Los montos de esa tabla; sale por aclarar por Q180; se rechaza; se muestra −Q18 |
+| 10 | Uno de los elegidos falla; dos ingresos a la vez; documentos de otra empresa; anular el cobro mientras se anula la factura | Todo o nada; entra una sola vez; ni se ven ni se ingresan; una sola auditoría y un solo evento |
+| 11 | Límite de crédito con cargos y saldos a favor en el mismo ingreso | Un aviso por cliente; sin límite, ninguno; nunca bloquea |
+| 12 | El conteo del punto 7 con cada caso que cuenta y que no; textos con y sin Bancos y con y sin permiso en el libro | Lo que dicen las tablas |
+| 13 | Cuenta sin Libro de ventas | Sin ruta, sin menú y sin enlace |
+| 14 | Nota posterior sobre un documento con dos cargos; «Reflejar anulación de la SAT» de un documento ingresado al que le volvió saldo; evento del ingreso | Reparte del más antiguo al más nuevo; escribe su contrapartida; lleva los cinco datos |
+
+**Orden sugerido, un commit cada uno:** (1) Libro de ventas: puntos 2 y 8, con la `0009`; (2) cartera: punto 1, con la `0019`; (3) punto 3 y su prueba de concurrencia; (4) bandeja: puntos 4 a 7, 10 y 11; (5) documentos.
+
+**Cambios en la tabla de §24.5 y en otros documentos**
+- **Fila CXC-1s:** no dice «hecho» hasta unir estas correcciones. Declara que no tiene qué ingresar hasta VYC-0Lb y que las notas de Bancos y deshacer el ingreso van en CXC-1n y CXC-1d.
+- **Filas nuevas:** VYC-0Lb, CXC-1n y CXC-1d.
+- **LV-3b:** al anular un documento ingresado, la retención con constancia pasa a «por anular por el agente» y lo cobrado queda a favor; se quita el rechazo provisional.
+- **CXC-6:** una factura no entra dos veces, por saldo inicial y por la bandeja. A la empresa con mucha historia se le sugieren saldos iniciales a una fecha.
+- **CXC-7** (se programa en la misma tanda; revisarlo al unir): usa el día de entrada y la `fecha` de cada aplicación, necesita el saldo libre de un cobro a una fecha, que hoy no existe, y al pie dice «No incluye Q x en Clientes sin auxiliar» (S-12).
+- **CXC-8:** el castigo no puede ser anterior al día de entrada.
+- **VCJ-12:** depende también de VYC-0Lb, CXC-1n y CXC-1d. El cobro anterior al ingreso entra como saldo a favor en su fecha y pasa a Clientes en la fecha de la aplicación. Anular lo cobrado son dos asientos con la misma fecha: la reversa de la venta contra Clientes, y de Clientes a saldo a favor. Un documento sin filas de anulación pero con bajas no está «Por clasificar». Si la SAT anuló antes, libro y cartera usan la misma fecha; la define con `contador-guatemala`.
+- **VC-QA:** apagar y encender la cartera con pagos en medio.
+- **§24.3, §24.6-C y §24.8-Q:** donde dicen «notas con conceptos reservados», se lee «toda nota de crédito vigente y sin usar» (CXC-1n).
+- **«CXC-1s: decisiones y pendientes»:** se quitan los pendientes de la fecha, del límite y del evento; el reporte pasa a VYC-0Lb; `cobro_sin_auxiliar` sigue fuera (P-L1 a).
+- **`pendientes-ventas-y-cobros-2026-11-30.md`:** la línea 19 y la parte de Bancos de la 18 pasan a CXC-1n; la 200, a VYC-0Lb; la 201 y la 202 quedan respondidas aquí.
+- **`docs/DONDE-QUEDAMOS.md`, «Obligatorio antes del primer cliente»:** se suman VYC-0Lb, CXC-1n y CXC-1d.
+
+#### CXC-1s: Respuesta del representante del usuario (2026-12-23), segunda revisión
+
+_Va después de la respuesta del 2026-12-22 y precisa sus puntos 1, 7, 8 y 11. Nada se escala al dueño, que puede revisar y cambiar estas respuestas. No hay variables de configuración ni migraciones nuevas: la `cuentas-por-cobrar/0019` y la `libro-de-ventas/0009` quedan como están._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | Correcto con ajustes. La retención es de la factura, no de un cargo. Las notas de débito y de abono sin aclarar se cuentan. El evento del cobro lleva la fecha de efecto en cada aplicación y también en cada retención; si no, el mayor de Clientes no cuadra con la cartera al cierre. Sin efecto fiscal. Confirma los montos de las pruebas 3, 4, 5, 6 y 9. No pudo leer el texto del Decreto 27-92: en pantalla no se cita ningún artículo |
+| `arquitecto-de-datos` | Sin migración nueva. La retención no se parte entre cargos, porque `retenciones_aplicadas_retencion_unica` permite una sola fila vigente por retención. Las notas de crédito sin cliente se suman hoy por error como ventas a consumidor final. La tabla `castigos` ya existe, así que ese rechazo se prueba con PostgreSQL |
+| `representante-del-usuario` | Conforme con ambos. Donde no coinciden: no se reparte la retención (arquitecto) y las notas de débito y de abono van cada una en su propio grupo |
+
+Los hallazgos 1, 2, 5 y 6 se comprobaron leyendo el código; no se corrieron pruebas.
+
+**1. Retención del libro con dos cargos de la misma factura (hallazgos 1 y 5).** Se descuenta de cualquier cargo vigente de ese documento del libro y de ese cliente.
+
+| Caso | Qué hace el servidor |
+|---|---|
+| Viene `cargoId` | Lo acepta si es un cargo vigente del mismo documento y cliente. Si no, `RetencionDeOtroCargo` |
+| No viene (**predeterminado**) | El cargo más antiguo donde quepa entera: su saldo menos lo que ese mismo cobro ya le aplica en dinero, otras retenciones y diferencias perdonadas. Primero se ubican las retenciones que sí traen `cargoId` |
+| No cabe en ninguno, pero sí en la suma de los cargos | Se rechaza y el mensaje da la salida: «La retención de Q x no cabe completa en ninguno de los cargos de esta factura. Quite parte de lo cobrado de uno y aplíquelo al otro para dejarle lugar» |
+| No cabe ni en la suma | Se rechaza con `RetencionMayorQueElSaldo`, como hoy |
+
+- **No se parte entre cargos:** se descuenta una sola vez y tiene una sola constancia.
+- **Consulta:** una lectura propia de los cargos vigentes del documento con su saldo, sin bloquear. `buscarPorDocumentoDeLibro` no cambia, porque tiene otros usos. Con los cargos ya bloqueados se confirma que cabe.
+- **Pantalla:** con un solo cargo con saldo no pregunta nada. Con dos o más, aparece escogido el propuesto y se puede cambiar. Siempre manda `cargoId`. `diferencia-menor.ts` resta la retención solo en el cargo escogido: restarla en los dos propone una diferencia equivocada, y lo perdonado es un gasto.
+- **Configurable:** nada. Es la exactitud del saldo, y el usuario elige en cada cobro.
+- **Por qué:** el punto 8 manda anular la retención, ingresar lo que vuelve e informarla de nuevo; ese camino tiene que terminar. El orden sigue el punto 11.
+
+**2. Notas de débito y de abono sin decir cómo se cobraron (hallazgo 2).** Cuentan las dos. La condición es `tieneCartera(tipo)`, no la lista de facturas que admiten nota. Reemplaza la primera fila de la tabla del punto 7; siguen fuera los recibos y la factura especial.
+
+| Grupo | Texto (con su singular) |
+|---|---|
+| Facturas | El de hoy |
+| Notas de débito (nuevo) | «Hay N notas de débito por Q x que no dicen cómo se cobraron» |
+| Notas de crédito | «Hay N notas de crédito por Q x que no dicen cómo se liquidaron» (se corrige el plural: hoy dice «se liquidó») |
+| Notas de abono (nuevo) | «Hay N notas de abono por Q x que no dicen cómo se liquidaron» |
+
+- Los grupos no se suman ni se restan entre sí: unos suben la deuda y otros la bajan. «No hay nada pendiente de ingresar» sale solo si no hay nada por ingresar y todos los grupos con alarma están en cero.
+- **Sin cliente, con `sin_cartera`:** la nota de débito va a la línea de consumidor final, como la factura. Las de crédito y abono dejan de sumarse como ventas y van en un grupo informativo propio, sin alarma: «Además hay N documentos de venta a consumidor final por Q x que no van a la cartera, y M notas que los rebajan por Q y». Si solo hay notas, sale solo esa parte.
+- **Sin cliente, si la empresa manda el consumidor final a la cartera:** cada tipo cuenta en su grupo. La factura cambiaria sigue contando siempre.
+- **VYC-0Lb** clasifica también estos dos tipos, y su filtro en la lista debe mostrar lo mismo que aquí se contó.
+- **Configurable:** solo `libro-de-ventas.destino.consumidor_final`, que ya existe (por omisión, `sin_cartera`).
+- **Por qué:** todo total dice lo que deja fuera (S-12), y §24.10-L2 ya pone la nota de débito entre lo que carga y la de abono entre lo que abona. Omitirlas no estaba decidido.
+
+**3. Fecha de efecto en `cuentas-por-cobrar.cobro_registrado` (hallazgo 6).** Se corrige en este paso; hoy nadie escucha el evento y no hay compatibilidad que cuidar.
+
+| Dato del evento | Fecha |
+|---|---|
+| El cobro | La real, la del recibo (no cambia) |
+| Cada aplicación: `fecha`, obligatoria | La misma que se guarda en su columna. Se calcula una sola vez para la fila y el evento |
+| Cada retención: `fecha`, obligatoria | Su fecha de efecto en Clientes: la más reciente entre la del cobro y el día de entrada del cargo. No se guarda, porque se deduce |
+
+- **Precisa el punto 1:** en la cartera, la retención conserva la fecha del cobro y los cortes no cambian. En el mayor sí hacía falta: una retención descontada el 10 de diciembre abonaría Clientes en diciembre por un cargo que entra el 5 de enero.
+- **`saldoAFavorCentavos`** conserva su significado: lo que sobra después de aplicar todo. El TSDoc del contrato debe decir que el saldo a favor en la fecha del cobro es ese sobrante más las aplicaciones con `fecha` posterior.
+- Lo cumplen todos los que publican el evento. En los pagos en caja, las fechas son la del cobro.
+- **Configurable:** nada. Es la cuadratura entre la cartera y el mayor, igual para todo régimen.
+
+**4. Pruebas (hallazgos 3 y 4).** Se escriben antes de unir, con PostgreSQL real. No hay excepción para el castigo: se siembra la fila con `bdPropietario`, y la diferencia perdonada aparte se registra o se siembra. CXC-8 repite la del castigo con su caso de uso.
+
+| Tema | Pruebas |
+|---|---|
+| Tabla del 2026-12-22 | Lo que falta de la 3 a la 9 y de la 14. Montos confirmados por el contador: 700; 1,008; ingresa 1,020 y reaparecen 100; cuentas puente en cero; 9,918; −18 |
+| Reglas de Libro de ventas | Rechazo `retencion_descontada_al_ingresar`; aviso «Quedan Q x por ingresar…» al anular o ajustar una retención y al registrar una nota; «Reflejar anulación de la SAT» con su contrapartida; `resueltoPorLaCartera` en `libro-de-ventas.documento_anulado` |
+| Retención con dos cargos | Primer cargo en cero y segundo de Q180, con y sin `cargoId`; los dos con saldo; dos retenciones en un cobro; `cargoId` de otra factura, de otro cliente y de un cargo anulado; no cabe entera en ninguno; la diferencia menor la resta una sola vez |
+| Por aclarar | Cada tipo en su grupo; sin cliente, con las dos opciones de consumidor final; bandeja vacía con una sola nota de débito por aclarar |
+| Evento del cobro | Factura del 1-dic pagada el 10 e ingresada el 5-ene, con y sin retención: cobro del 10-dic, aplicación y retención del 5-ene, y la de la aplicación igual a la fila guardada. Un cobro con un cargo normal y uno ingresado: dos fechas. Cargo normal y pago en caja: todas iguales |
+
+**Se anota en VCJ-12** (no frena este paso):
+- `contador-guatemala` define la contrapartida de la retención entre la fecha del cobro y la del ingreso.
+- La reversa de una aplicación no puede quedar antes que la aplicación: si se anula con fecha 10-dic un cobro aplicado el 5-ene, esa aplicación se revierte el 5-ene o después.
+- Al cierre, un cliente puede tener saldo a la vez en Clientes y en saldos a favor por una factura ya pagada. El contador propone avisarlo y presentarlo neto por cliente; se decide al diseñar ese paso.
+
+**Fila CXC-1s de §24.5:** no dice «hecho» hasta unir estas correcciones y sus pruebas.
 
 #### VCJ-4i: decisiones y pendientes (2026-12-22, servidor)
 
@@ -2059,7 +2359,7 @@ Respondida con los dictámenes de `contador-guatemala` y `arquitecto-de-datos` d
   - merma: `perecedero_o_vencimiento`, `caso_fortuito`, `robo_o_hurto` o `sin_causa_exceptuada` (predeterminada);
   - salida especial: `retiro_del_dueno`, `donacion` o `muestra`, sin predeterminado. En pantalla: «se lo llevó el dueño», «se regaló o fue cortesía», «fue muestra».
 - El aviso dice que la causa quedó anotada, que la venta anulada todavía figura en Inventarios como salida por venta y que, mientras se clasifica, no se registre otra salida (se descontaría dos veces).
-- El aviso de IVA no supone régimen general: «Según el régimen de IVA de la empresa, este hecho puede requerir factura». Si cita la ley, usa los numerales corregidos.
+- El aviso de IVA no supone régimen general: «Según el régimen de IVA de la empresa, este hecho puede requerir factura». No cita artículos de ley (respuesta del 2026-12-23, VCJ-4j, punto 4).
 - Ayuda de la pregunta: «Si volvió dañada, márquela como volvió y registre después el ajuste». Si el cliente tiene la mercadería y no pagó, la venta no se anula.
 
 *En VCJ-4j:*
@@ -2120,12 +2420,594 @@ Respondida con los dictámenes de `contador-guatemala` y `arquitecto-de-datos` d
 
 | Paso | Contenido | Agente | Depende de | En paralelo con | Preguntas |
 |---|---|---|---|---|---|
-| **VCJ-4j** (nuevo) | Anular con «no volvió»: reclasificar la salida por venta a ajuste o salida especial (§11.2), completar el soporte de un ajuste aprobado, `destino_de_la_mercaderia` y sus pantallas. **Antes de la primera empresa en producción** | backend + frontend | VCJ-4i | VCJ-5 | — (respondidas 2026-12-22) |
+| **VCJ-4j** (nuevo) | Anular con «no volvió»: reclasificar la salida por venta a ajuste o salida especial (§11.2), completar el soporte de un ajuste aprobado, `destino_de_la_mercaderia` y sus pantallas. **Antes de la primera empresa en producción** **De VCJ-6:** reclasificar una venta que tiene varias salidas (prueba: anular con el mes cerrado una salida y otra en mes abierto). | backend + frontend | VCJ-4i | VCJ-5 | — (respondidas 2026-12-22) |
 
 - **VCJ-7** y **VCJ-12** suman **VCJ-4j** a sus dependencias.
 - **VCJ-6** suma la validación de lote vencido en la descarga posterior y la opción `autorizar`; debe dejar visibles las líneas que pasaron a `no_aplica`.
 - En la fila «No volvió» de §11.2, «art. 3 nums. 7 y 9» se cambia por «art. 3: retiro, num. 6; merma o faltante, num. 7; donación, cortesía o muestra, num. 9; según el régimen de la empresa».
 - En la nota de VCJ-4i, el pendiente «Reclasificar…» queda asignado a VCJ-4j, y la confirmación de `contador-guatemala` se da por cumplida con su dictamen.
+
+#### VCJ-4j: diseño de datos (2026-12-22)
+
+Diseño de `arquitecto-de-datos` para «VCJ-4i: Respuesta del representante del usuario» (punto 1, «En VCJ-4j», y punto 3) y §11.2. No cambia lo
+respondido. Quedan dos preguntas, en J.10, que no frenan el paso. «J.n» es una parte de esta sección.
+
+**J.0 En resumen**
+
+- Al anular con «no volvió» por merma o salida especial, Ventas manda **una** orden nueva a Inventarios,
+  `inventarios.reclasificar_salida_por_venta`, dentro de la transacción de la anulación. Inventarios quita la `salida_por_venta` y registra, con
+  fecha de hoy, el documento correcto: un `ajuste` de faltante **ya aprobado** o una `salida_especial`. Si algo falla, la venta sigue vigente.
+- **Tablas nuevas:** ninguna. Inventarios cambia restricciones e índices, sin columnas. Ventas suma dos columnas a `ventas`.
+- **Permisos, configuración, RLS y reglas contables nuevas:** ninguna.
+- Completar el soporte después **ya existe** (CT-INV-b) y se reutiliza. Lo nuevo es poder adjuntarlo al anular.
+- La base de desarrollo tiene 0 ventas y 0 documentos de Inventarios. Los `check`, el relleno y el control de J.6 se probaron con consultas de
+  solo lectura.
+
+**J.1 Qué pasa en cada caso**
+
+| Respuesta | La `salida_por_venta` | Documento nuevo | Líneas de la venta |
+|---|---|---|---|
+| Volvió, o error de registro | Como hoy: se anula; con su mes cerrado, `devolucion_de_venta` de hoy | Ninguno | `hecha` → `revertida` |
+| Merma | Lo mismo | `ajuste` aprobado (faltante), con fecha de hoy | `hecha` → `revertida` |
+| Salida especial | Lo mismo | `salida_especial`, con fecha de hoy | `hecha` → `revertida` |
+| Cualquiera, en las líneas `pendiente` | No hay | Ninguno | `pendiente` → `no_aplica`, con su aviso |
+
+- «Su mes» es el de la salida en Inventarios. `revertida` significa que la salida por venta de la línea ya no cuenta, también si la reemplazó otro
+  documento.
+- Con merma o salida especial, la existencia queda igual antes y después. El documento nuevo sale al costo del método de hoy; la diferencia con el
+  costo original se acepta (respuesta, n.º 2).
+- La solicitud sigue mandando `volvio`, `causa` y `causaConcreta`. Al guardar, el destino es `volvio` o la `causa`, y la causa del destino es la
+  `causaConcreta`.
+
+**J.2 Inventarios: restricciones e índices** (migración `0035`; la genera `bd:generar`, sin SQL a mano ni relleno)
+
+| Objeto | Hoy | Queda | Para qué |
+|---|---|---|---|
+| `documentos_origen_segun_clase` (check) | Origen opcional solo en `costo_adicional` y `rebaja_de_costo` | Opcional en cuatro clases: esas dos, `ajuste` y `salida_especial` (lista nueva `CLASES_CON_ORIGEN_OPCIONAL` en `dominio/documento.ts`); el resto, igual | Decir qué módulo lo ordenó |
+| `documentos_reclasificacion_ligada` (check nuevo) | — | `clase not in ('ajuste','salida_especial') or (modulo_de_origen is null) = (documento_relacionado_id is null)` | Con origen, siempre dice qué salida reemplaza |
+| `documentos_reclasificacion_unica` (único parcial nuevo) | — | `(empresa_id, modulo_de_origen, documento_de_origen_id) where clase in ('ajuste','salida_especial') and modulo_de_origen is not null and estado = 'vigente'` | `documentos_origen_unico` es por clase: no impediría un ajuste **y** una salida especial del mismo origen |
+| `ajustes_origen` (check) | `manual`, `conteo` | Suma `venta_anulada` (`ORIGENES_DE_AJUSTE`) | Lo marca el reporte |
+| `ajustes_venta_anulada_aprobado` (check nuevo) | — | `origen <> 'venta_anulada' or estado in ('aprobado','anulado')` | La base garantiza que nunca queda `por_aprobar` (S-01) |
+| `lineas_de_ajuste_soporte_unico` (único parcial) | `where soporte_archivo_id is not null` | `where soporte_archivo_id is not null and con_soporte is not true` | Todas las líneas del ajuste llevan la misma acta (J.4) |
+| `lineas_de_ajuste_soporte_idx` (índice nuevo) | — | `(soporte_archivo_id) where soporte_archivo_id is not null` | La llave a `core.archivos` sigue con índice |
+
+- `CLASES_CON_ORIGEN` **no se amplía**: esas clases llevan origen siempre, y una prueba compara la lista entera.
+- Revise que el SQL generado quite y vuelva a crear los dos `check` y el índice que cambian.
+- Datos existentes: ninguna fila lo incumple. RLS igual (empresa y bodega; el documento nuevo lleva la misma bodega). Privilegios: sin cambio.
+
+Qué se guarda:
+
+| Dónde | Valor |
+|---|---|
+| `documentos.fecha`, `bodega_id` | Hoy (la fecha de la anulación) y la bodega de la salida original |
+| `modulo_de_origen`, `documento_de_origen_id` | `cuentas-por-cobrar` y el mismo origen de la salida que reemplaza: la venta (desde VCJ-6, también la línea descargada después) |
+| `documento_relacionado_id` | La salida original |
+| `causa`, `soporte`, `entregado_a` | Solo en `salida_especial` |
+| `observaciones` (también en `ajustes`) | «Venta CV-000123 anulada: {motivo}»; cabe en 500 |
+| `requiere_factura` | `reglaDeIva` con el régimen de hoy (J.5) |
+| `ajustes` | `origen = 'venta_anulada'`; `estado = 'aprobado'` **desde el `insert`**; `aprobado_por` = quien autorizó; `aprobado_en` = ahora; `creado_por` = quien anula |
+| `lineas_de_ajuste` | Una por movimiento de la salida, sin juntar: artículo, lote, cantidad negativa, causa y soporte. Costo, `movimiento_id` y marcas los completa el aprobador |
+
+- **«La anulación como origen»:** la anulación no es una fila; su identidad es la venta.
+- **Un documento nuevo por cada salida:** conserva su bodega y nunca pasa de 200 renglones, porque la salida tampoco.
+
+Descartado: ligar solo con `documento_relacionado_id` (no dice quién lo ordenó ni da idempotencia); una columna `venta_id` en Inventarios (ciclo entre
+módulos); cambiarle la clase a la salida (reescribe el kardex y no sirve con el mes cerrado); insertar `por_aprobar` y aprobar enseguida (la base no
+podría prohibir el estado intermedio).
+
+**J.3 La orden `inventarios.reclasificar_salida_por_venta`**
+
+Contrato en `core/contratos/inventarios-ordenes.contratos.ts`; la atiende `composicion/ventas.ts` de Inventarios.
+
+| Dato | Tipo | Regla |
+|---|---|---|
+| `modulo` | texto | `cuentas-por-cobrar` |
+| `origenes` | uuid[] | El origen de cada salida vigente de la venta; mínimo uno, sin repetir |
+| `fecha` | fecha | Hoy |
+| `motivo`, `referencia` | texto ≤ 300 y ≤ 100 | El motivo de la anulación y «Venta CV-000123» |
+| `autorizadoPor` | uuid | De la autorización **consumida**; nunca de la solicitud |
+| `hecho` | objeto | `{ tipo: 'merma', causa, soporteNumero, soporteArchivoId }` o `{ tipo: 'salida_especial', causa, soporte, entregadoA }`, con las causas que ya usa Inventarios |
+
+Respuesta: `{ documentos: [{ origenId, documentoId, clase, numero, ajusteId, numeroDeAjuste }], requiereFactura, avisos }`. **Nunca lleva costos.**
+
+Pasos de `ReclasificarSalidaPorVenta` (`aplicacion/casos-uso/ventas/`):
+
+1. **Permisos** (abajo), antes de tomar candados de Inventarios: `PermisosDeUsuario.enCuenta` usa otra conexión.
+2. **Idempotencia**, por origen: si ya tiene un documento vigente de la misma clase y causa (en la merma, la de sus líneas), responde con él y no
+   publica nada; si es otra, `salida_ya_reclasificada`.
+3. Busca la `salida_por_venta` vigente de cada origen. Si falta o no se ve su bodega, `no_encontrado`.
+4. En merma, reclama el archivo (J.4) y toma el correlativo `inventarios.ajustes`, uno por salida, **antes** de los artículos: es el orden de
+   `RegistrarAjuste` cuando aprueba en el mismo paso.
+5. Bloquea **de una vez** los artículos de todas las salidas y vuelve a leer. Aquí se sabe si cada mes está cerrado.
+6. Quita cada salida. Mes abierto: `AnularDocumento('salida_por_venta', sinDevoluciones)` con `moduloDelOrigen`. Mes cerrado:
+   `devolucion_de_venta` de hoy, con el mismo origen, por la cantidad menos lo ya devuelto; se arma desde los movimientos y sin
+   `ResolutorDeRenglones`, para que un artículo inactivo no lo impida.
+7. **Después** registra el documento nuevo, por la misma cantidad que se acaba de quitar. El orden importa: la devolución se ordena dentro del día
+   con las salidas y manda la secuencia; al revés, la existencia pasaría por negativo.
+8. Publica en orden: `documento_anulado` o `devolucion_de_venta`, `costo_recalculado` si hubo, y `ajuste_aprobado` o `salida_especial`.
+
+- Es una orden con varios orígenes, y no una por salida: la segunda tomaría el correlativo con artículos ya bloqueados y dos anulaciones podrían
+  esperarse en círculo.
+- Dos órdenes a la vez del mismo origen no ocurren (la venta está bloqueada `for update`); si ocurrieran, el único parcial rechaza la segunda.
+- Bodega inactiva o en conteo, o el mes de hoy cerrado: falla todo, con el mensaje de Inventarios.
+
+Permisos:
+
+| Caso | Quién | Permiso |
+|---|---|---|
+| Merma | Quien autoriza | `inventarios.ajustes.aprobar` |
+| Salida especial | Quien anula **o** quien autoriza | `inventarios.salidas-especiales.crear` |
+
+- Los comprueba **Inventarios**, que es el dueño: `aprobado_por` afirma que esa persona podía aprobar, y así vale también para quien mande la orden
+  mañana (VCJ-9, VCJ-14). Es la única excepción a «las órdenes no piden permiso» (ARQUITECTURA §4.8); se anota allí en el paso 10. La otra opción,
+  que lo revise Ventas, no toca esa regla, pero deja que otro módulo escriba un aprobador sin que Inventarios lo compruebe.
+- No se exige `inventarios.ajustes.crear` ni se consultan `requiere_aprobacion` y `aprobar_lo_propio`: aquí manda VJ-P12. Si anula y autoriza la
+  misma persona, también necesita el permiso y queda `autoaprobada`.
+- No se exige que quien autoriza vea la bodega: la respuesta solo lo pide de quien anula, y quien autoriza ya debe usar la caja.
+- Superacceso: como en `AnularVenta`, cuentan los roles y los permisos directos de la cuenta.
+
+| Error | HTTP | Cuándo y mensaje |
+|---|---|---|
+| `falta_permiso_para_reclasificar` | 422 | Con `detalles.permiso`. Merma: «Quien autoriza también aprueba el faltante y le falta el permiso «Aprobar o rechazar los ajustes de faltantes y sobrantes». Pida que autorice alguien que lo tenga». Salida especial: «Usted o quien autoriza necesita el permiso «Registrar salidas especiales de mercadería»» |
+| `salida_ya_reclasificada` | 422 | La salida ya tiene otro documento vigente |
+| `soporte_no_valido` | 400 | El archivo no existe, es de otro dueño o ya se usó |
+| `soporte_sin_numero` | 400 | Vino el archivo sin el número del acta (J.4). La pantalla lo pide antes |
+
+**Lo que se reutiliza.** `AprobadorDeAjuste.aprobar` recibe un tercer dato opcional (`aprobadoPor`, `origen`, `documentoRelacionadoId`, `referencia`);
+sin él, todo sigue igual. `AjusteGuardado` suma la aprobación y cada línea `conSoporte`, opcionales y solo para el `insert`; si ya nació aprobado, no se
+llama a `ajustes.aprobar`. La salida especial usa `planDeSalidaEspecial` y `RegistradorDeDocumento`. Hay que exportar `dependenciasDeAjustes()` y
+sacar a una pieza común la función `tiene` de `composicion/contabilidad.ts`.
+
+**J.4 Soporte de la merma**
+
+1. La ventana pide el número (≤ 60) y el archivo (PDF o foto). Son opcionales y su falta se avisa.
+2. **El archivo se sube antes**, como los comprobantes de los movimientos: `POST /cuentas-por-cobrar/ventas/soportes-de-merma` (`multipart`,
+   `limitarSubidas`, permiso `cuentas-por-cobrar.ventas.anular`) responde `{ archivoId }`. Se guarda con `recurso_dueno = 'inventarios.ajustes'`
+   (constante del contrato), para abrirlo por la ruta de Inventarios. La anulación manda `soporteArchivoId`. Si al final no se anula, el archivo
+   queda guardado sin uso, como hoy un comprobante.
+3. Inventarios lo **reclama** con `select … for update` (`clase = 'documento'`, ese dueño y sin usar en otra línea), como
+   `ComprobantesDeMovimientosDrizzle.exigirNuevo`, y lo pone en todas las líneas.
+4. **El archivo solo vale con su número**; si falta, `soporte_sin_numero`. Así las líneas que lo comparten nacen `con_soporte = true`. Desde
+   INV-SF una línea **puede cambiar de archivo** (corregir o dejar sin soporte, con motivo), sola o junto con las que lo comparten; el archivo
+   compartido **no se borra**: las demás lo conservan, y el que se desliga queda guardado en `inventarios.archivos_desligados` y no se vuelve a ligar.
+   El reclamo del punto 3 usa desde entonces la regla de INV-SF G.2: además, lo subió **quien anula** (no quien autoriza) y nunca fue desligado.
+5. El número sin archivo se guarda; la línea queda `con_soporte = false` y se completa después.
+
+**Completarlo después:** `POST /inventarios/ajustes/:ajusteId/lineas/:lineaId/soporte-posterior` (CT-INV-b; `inventarios.ajustes.aprobar`; audita
+`corregir`), línea por línea y sin cambios. Sus pantallas son CT-INV-bc. Completar todas las líneas a la vez es una mejora posterior.
+
+**Por qué adjuntarlo al anular:** el IVA se calcula al aprobar, con número y archivo. Si el archivo solo pudiera llegar después, un faltante con acta
+nacería con `requiere_factura = true`, y completarlo no la quita (J-P2). Descartado: mandar el archivo dentro de la anulación (revisar un PDF es
+lento y tendría la venta bloqueada) y copiar el archivo por línea.
+
+**J.5 IVA y avisos**
+
+- `requiere_factura` y los avisos salen de `reglaDeIva(régimen de hoy, hecho)`. Sin datos fiscales se asume el general, con su aviso.
+- Los avisos propios de la donación y la muestra se separan de `avisosDeSalidaEspecial`: su frase «anote su número aquí» no sirve en la venta.
+  Los textos, iguales en la venta anulada y en la pantalla de salidas especiales y sin citar la ley (segunda revisión, 2026-12-23): muestra,
+  «La muestra se entrega gratis, pero se trata como una donación: también requiere factura.»; donación, «Algunas donaciones entre familiares
+  pueden estar exentas del IVA: consulte a su contador antes de emitir la factura.»; el retiro no tiene aviso propio.
+- La orden muestra los avisos de «Aprobar» de la regla (`avisosAlAprobar`): completar el soporte después no quita la marca (J-P2 = a).
+- Ventas dice solo dónde quedó, sin citar la ley: merma, «Quedó en el ajuste 12 de Inventarios, marcado «Requiere factura»» (sin marca, hasta
+  «Inventarios»); salida especial, «Requiere factura, con base no menor que su costo. Emítala y anote su número en la salida especial 8 de
+  Inventarios».
+- `avisoDeIva` («puede requerir factura») queda para cuando no hubo orden, porque todo estaba `pendiente`. `AVISO_DE_SALIDA_SIN_CLASIFICAR` se quita.
+
+**J.6 Ventas y cobros: columnas** (migración `0017` o la siguiente libre)
+
+`cuentas_por_cobrar.ventas`:
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `destino_de_la_mercaderia` | text | sí | `volvio`, `error_de_registro`, `merma` o `salida_especial`. Nulo: vigente, anulada sin mercadería o anterior sin el dato |
+| `causa_del_destino` | text | sí | La causa concreta: obligatoria con `merma` y `salida_especial`; nula en lo demás |
+
+Checks, en `restriccionesDeAnulacionDeVenta`:
+
+- `ventas_destino_de_la_mercaderia_valido`: `destino is null or destino in (…)`.
+- `ventas_destino_solo_en_anulada`: `destino is null or estado = 'anulada'`.
+- `ventas_causa_segun_el_destino`: `coalesce(destino in ('merma','salida_especial'), false) = (causa is not null)`.
+- `ventas_causa_valida_para_el_destino`: `causa is null or (destino = 'merma' and causa in (…)) or (destino = 'salida_especial' and causa in (…))`.
+
+Las listas salen de `dominio/descarga-de-venta.ts` (`CAUSAS_DE_MERMA` y `CAUSAS_DE_SALIDA_ESPECIAL`).
+
+- **Privilegios:** sumar las dos columnas a `actualizarSolo` de `cuentas_por_cobrar.ventas` (`core/base-datos/restricciones-de-ventas-y-cobros.ts`).
+- RLS igual. Sin índice: lo decide VCJ-7 con sus reportes. Sin columna hacia el documento nuevo: se lee por `documento_relacionado_id`, que ya
+  tiene índice.
+- «Anulada con mercadería lleva destino» depende de las líneas: lo cuidan el dominio y una prueba.
+
+**Relleno**, a mano en la misma migración, entre las columnas y los `check` (como `0014_cxc_4_medio_de_la_devolucion.sql`):
+
+```sql
+with respuesta as (
+  select distinct on (a.registro_id) a.registro_id, a.anterior->'mercaderia' as m
+    from core.auditoria a
+   where a.recurso = 'cuentas-por-cobrar.ventas' and a.accion = 'anular'
+     and jsonb_typeof(a.anterior->'mercaderia') = 'object'
+   order by a.registro_id, a.creado_en desc)
+update cuentas_por_cobrar.ventas v
+   set destino_de_la_mercaderia = case when (r.m->>'volvio')::boolean then 'volvio' else r.m->>'causa' end,
+       causa_del_destino = case
+         when (r.m->>'volvio')::boolean then null
+         when r.m->>'causa' = 'merma' then coalesce(r.m->>'causaConcreta', 'sin_causa_exceptuada')
+         when r.m->>'causa' = 'salida_especial' then r.m->>'causaConcreta' end
+  from respuesta r
+ where r.registro_id = v.id::text and v.estado = 'anulada'
+   and ((r.m->>'volvio')::boolean or r.m->>'causa' in ('error_de_registro', 'merma')
+        or (r.m->>'causa' = 'salida_especial' and r.m->>'causaConcreta' is not null));
+```
+
+Una salida especial sin causa concreta queda sin destino: no se inventa.
+
+**Control.** La migración no corrige el kardex de lo ya anulado. Esta consulta debe dar 0 filas antes de la primera empresa en producción, y la usan las
+pruebas. Desde VCJ-6, el origen también puede ser una línea de la venta.
+
+```sql
+select v.id, v.numero_impreso, d.numero as salida, d.fecha
+  from cuentas_por_cobrar.ventas v
+  join inventarios.documentos d
+    on d.empresa_id = v.empresa_id and d.clase = 'salida_por_venta' and d.estado = 'vigente'
+   and d.modulo_de_origen = 'cuentas-por-cobrar' and (d.documento_de_origen_id = v.id or d.documento_de_origen_id in
+   (select l.id from cuentas_por_cobrar.lineas_de_venta l where l.venta_id = v.id))
+ where v.estado = 'anulada'
+   and exists (
+     select 1 from inventarios.movimientos m
+      where m.documento_id = d.id and m.vigente and m.tipo = 'salida'
+        and -m.cantidad > coalesce((select sum(e.cantidad) from inventarios.movimientos e
+                                     where e.movimiento_de_origen_id = m.id and e.vigente and e.tipo = 'entrada'), 0));
+```
+
+**J.7 Ventas y cobros: la anulación**
+
+Piezas propias:
+
+- `aplicacion/puertos/puertos-de-reclasificacion.ts`: la orden y la lectura de los documentos que reemplazaron una salida, cada una con su
+  implementación en `infraestructura/`. La de la orden convierte `ModuloNoDisponible` en `requiere_inventarios`, como `OrdenesDeVentaEnMediador`.
+- `aplicacion/apoyo/ventas/reclasificacion-de-mercaderia.ts`: revisa que quien anula vea la bodega de cada salida, manda la orden y arma los avisos.
+- `aplicacion/casos-uso/ventas/subir-soporte-de-merma.ts`, con su ruta. Su requisito de función es `exento(…)`: solo guarda el archivo.
+
+Cambios mínimos en lo compartido:
+
+1. `autorizar` devuelve la autorización consumida (desde VCJ-8, `autorizarAnulacion`), y `autorizadaPor` pasa a la reversión.
+2. `ReversionDeDescarga.revertir` llama a la pieza nueva con merma o salida especial y líneas `hecha`. Toda línea `hecha` pasa a `revertida`:
+   `revertirLoHecho` sobraba y se quitó al unir con VCJ-6.
+3. `ventas.anular` guarda el destino y la causa en el mismo `update`.
+4. **Huella de la autorización:** con merma o salida especial, a `accion|cajaId|referencia|monto` se le agrega `|destino|causa`, en el servidor y en
+   la pantalla. Quien autoriza también aprueba el faltante: la causa no puede cambiar después. Las demás huellas no cambian.
+
+- **Solicitud:** `mercaderia` suma `soporteNumero` (≤ 60), `soporteArchivoId`, `soporte` (≤ 150) y `entregadoA` (≤ 150). `soporte` es obligatorio en
+  la salida especial con líneas `hecha` (`falta_el_soporte`, 400). Lo que no corresponde a la causa se ignora, como hoy la causa si volvió.
+- **Respuesta y ficha:** `VentaDto` suma `destinoDeLaMercaderia`, `causaDelDestino` y
+  `documentosDeInventario: [{ documentoId, clase, numero, estado, ajusteId, requiereFactura }]` (`numero` es el del ajuste, si lo hay). Incluye los
+  anulados, respeta la RLS de la bodega (quien no la ve recibe la lista vacía) y nunca lleva costos.
+- **Falla cerrado:** `usuario_sin_bodega_de_la_caja` si quien anula no ve la bodega y `requiere_inventarios` con el módulo desactivado. No lo impiden las
+  funciones apagadas (caja, crédito, cartera, control de existencias) ni Contabilidad, Bancos o los libros apagados.
+- **Solo líneas `pendiente`:** no manda la orden ni pide soporte ni permiso de Inventarios; guarda el destino y avisa.
+- El evento `venta_anulada` no cambia.
+
+**J.8 Auditoría, permisos, Excel y configuración**
+
+- **Auditoría** (nada la borra): `anular` de `cuentas-por-cobrar.ventas` con `mercaderia` completa (respuesta, soporte, quién autorizó y documentos que
+  dejó, sin costos); `anular` de `inventarios.salidas-por-venta` con el mes abierto (`AnularDocumento` ya lo hace); `autorizar` de
+  `inventarios.ajustes` con quién autorizó y la venta, porque el usuario de esa entrada es quien anuló. Ventas y ajustes son recursos permanentes.
+- **Permisos y configuración:** nada nuevo.
+- **Excel:** nada en operación. El reporte «Ajustes y faltantes» suma «Origen» («Manual», «Inventario físico», «Por venta anulada») y «Autorizó»
+  (quien aprobó; «(autoaprobada)» si una sola persona anuló y autorizó la venta, es decir, `aprobado_por = creado_por`); ya imprime y exporta.
+  Revisar que quepa al imprimir.
+- **DTO del ajuste:** ya trae `origen`; suma `aprobadoPorNombre` y `autoaprobada`. El nombre se lee como en `repositorio-de-cierres.drizzle.ts`.
+
+**J.9 Convivencia**
+
+| Con | Qué |
+|---|---|
+| Contabilidad | `ajuste_aprobado` y `salida_especial` **no llevan `moduloDeOrigen`**, como hoy: con él, `ReglaQueDejaAlOrigen` los dejaría `sin_partida`. `cuentas-por-cobrar` no entra en `MODULOS_QUE_ASIENTAN_SU_SALIDA`: si entrara, no se asentarían los recálculos de estos documentos. Una prueba cuida las dos cosas. La salida por venta y su devolución siguen `en_espera` hasta VCJ-12 |
+| `error_de_registro` | Corrige estos documentos con el mes ya cerrado, como a cualquier ajuste o salida especial |
+| VCJ-6 | Suma a `origenes` cada `lineaId` de `salidasPosteriores` y revisa la bodega de cada una |
+| VCJ-8 | `autorizarAnulacion` devuelve la autorización; `cartera.revertir` va después de la mercadería |
+| VCJ-7 | Reporta por `destino_de_la_mercaderia` y lista los documentos «por venta anulada» que se anularon después; no cuenta solo por la columna |
+| VCJ-9 | Usa la misma pieza y agrega «Anular la factura de la venta no sustituye la factura de este hecho» |
+| VCJ-14 | Con devoluciones parciales y el mes abierto, primero se anulan ellas (`salida_con_devoluciones`). Con el mes cerrado se reclasifica lo que falta devolver, y una salida ya devuelta por completo no deja documento |
+| REC-5 | El consumo por receta tendrá la misma pregunta; se diseña allí |
+| CT-INV-bc | También toca la ficha del ajuste y rehace los `snapshot` de las migraciones de Inventarios: coordinar los pasos 1 y 9 |
+
+**J.10 Preguntas para el `representante-del-usuario`**
+
+| N.º | Pregunta | Opciones | Recomendación | Mientras tanto |
+|---|---|---|---|---|
+| J-P1 | ¿Se puede anular **desde Inventarios** el ajuste o la salida especial que dejó una venta anulada? | (a) Sí, con `inventarios.ajustes.anular` o `inventarios.salidas-especiales.anular`, motivo y auditoría; (b) no | (a). La venta ya terminó y no mandará otra orden. Sin esto, una causa equivocada no tiene arreglo hasta cerrar el mes, porque `error_de_registro` solo sirve en meses cerrados. Es una excepción a S-21 solo para esas dos clases; la revisa `seguridad` | **Respondida (2026-12-23): (a).** Ver la respuesta del representante |
+| J-P2 | Completar el soporte después, ¿cambia `requiere_factura`? Dos respuestas del 2026-12-22 se contradicen. La de VCJ-4i (n.º 4), que entró después, la recalcula con el mes abierto y con el mes cerrado solo archiva. La de CT-INV-b (B-P5), con dictamen de `contador-guatemala`, no la cambia nunca, y asienta el cambio de cuenta si el faltante es del mismo ejercicio | (a) Rige CT-INV-b; (b) rige VCJ-4i | (a). Es la específica del tema y ya está programada. También es reversible: `con_soporte` y `soporte_completado_el` permiten recalcular cuando se coteje el art. 14 del AG 213-2013 | **Respondida: (a)** (CT-INV-bc, decisión 6) |
+
+**Fuera de alcance:**
+
+- Contestar distinto por línea (una parte volvió y otra no). Hoy se contesta «volvió» y se registra después el ajuste, como dice la ayuda.
+- **Anotar la factura de un faltante.** El diseño de Inventarios la prevé (§10.2, INV-P7), pero la base solo la admite en la salida especial
+  (`documentos_fel_de_salida_especial`): en «Ajustes y faltantes», un faltante que requiere factura sale siempre como «Pendiente». Ya pasa hoy con
+  cualquier ajuste, y con este paso será más frecuente. Conviene un paso pequeño de Inventarios.
+
+**J.11 Pasos** (un commit cada uno)
+
+| N.º | Qué | Quién |
+|---|---|---|
+| 1 | Inventarios: listas del dominio, `check`, índices y migración `0035`; pruebas de tablas | backend |
+| 2 | Inventarios: `AprobadorDeAjuste` con aprobador, origen y documento relacionado, sin cambiar lo actual | backend |
+| 3 | Inventarios: contrato y orden (permisos, mes abierto y cerrado, idempotencia, archivo, eventos); pruebas por el mediador | backend |
+| 4 | Inventarios: DTO y reporte de ajustes; anular desde Inventarios (J-P1 = a) | backend |
+| 5 | Ventas: columnas, relleno, `check`, privilegios y DTO | backend |
+| 6 | Ventas: reclasificar al anular, huella, avisos y auditoría; pruebas por API | backend |
+| 7 | Ventas: subir el soporte de la merma | backend |
+| 8 | Pantallas de Ventas | frontend |
+| 9 | Pantallas de Inventarios: origen y quién autorizó, en la lista y la ficha del ajuste; «Anular» también en los de una venta anulada (J-P1 = a) | frontend |
+| 10 | Documentos: `diseno-inventarios.md` (§5.9, §5.17, §6.6, §6.9 y §9), ARQUITECTURA §4.8 y esta sección | backend |
+
+Los pasos 1 a 4 no tocan archivos de VCJ-6 ni de VCJ-8. Conviene empezar el 5 con esas ramas ya unidas; si no lo están, al unir se renumera la
+migración detrás de las suyas conservando su SQL (el relleno está escrito a mano). El 8 cambia la ventana de anulación y la ficha, que VCJ-8 también cambia.
+
+**Pantallas de Ventas (paso 8):**
+
+- Con merma: número y archivo del acta o la denuncia. Ayuda: «Si ya la tiene, adjúntela ahora. También puede completarla después en Inventarios.
+  En el régimen general del IVA, el faltante queda marcado «Requiere factura» aunque la complete después.»
+- Con salida especial: «Soporte» (obligatorio) y «Entregado a».
+- Resumen: «La salida por venta se cambia por un ajuste de faltante con fecha de hoy, aprobado por quien autoriza», o «… por una salida especial con
+  fecha de hoy».
+- Junto a quien autoriza, con merma: «Quien autoriza también aprueba el faltante y necesita ese permiso. Si la otra persona no lo tiene, que anule
+  ella y autorice usted».
+- El archivo se sube **antes** de pedir la autorización, que vence en 120 segundos. Si la anulación falla, el reintento usa el archivo ya subido.
+- Ficha: qué pasó con la mercadería, la causa y el enlace al ajuste o a la salida especial, si el usuario puede verlos.
+
+**J.12 Pruebas**
+
+*Del representante:* merma y salida especial con el mes abierto y cerrado; existencia igual antes y después; el control de J.6 en 0; quien autoriza sin
+`inventarios.ajustes.aprobar` (la venta sigue vigente y la autorización sin gastar); negocio de una sola persona; `requiere_factura` con y sin débito
+fiscal; completar el soporte después; repetir la orden no duplica.
+
+*Además:*
+
+- **Tablas:** cada `check` nuevo; un ajuste y una salida especial del mismo origen no conviven; dos líneas del mismo ajuste con la misma acta; privilegios de
+  las dos columnas; relleno con las respuestas posibles; otra empresa no ve nada.
+- **Orden:** artículo repetido en varias líneas, con lotes e inactivo; existencia en 0 con el mes cerrado; bodega inactiva, en conteo o no visible; mes de
+  hoy cerrado; dos anulaciones a la vez; una anulación y un `RegistrarAjuste` a la vez; `cuadreDelKardex` sin diferencias.
+- **Permisos:** salida especial con el permiso solo en quien anula, solo en quien autoriza y en ninguno.
+- **Archivo:** sin número, ya usado, de otro dueño y de otra empresa.
+- **Venta:** Inventarios desactivado; solo líneas `pendiente` y mezcladas con `hecha`; una huella pedida con otra causa se rechaza; la respuesta no
+  lleva costos.
+- **Contabilidad:** los dos eventos salen sin `moduloDeOrigen` y con partida; un recálculo posterior de esos documentos se asienta.
+
+*Cambian porque ahora se reclasifica:* `cuentas-por-cobrar-ventas-descarga.api.prueba.ts` («una merma no regresa la existencia»),
+`cuentas-por-cobrar-ventas-lotes.api.prueba.ts` (donación sin soporte), `venta-con-descarga.prueba.ts` y, en el cliente, `mercaderia-de-anulacion.prueba.ts`.
+
+#### VCJ-4j: servidor, decisiones y pendientes (2026-12-22)
+
+Hechos los pasos 1 a 7 y 10 de J.11 (migraciones `0035` de Inventarios y `0017` de Ventas).
+
+**Decisiones.**
+- J-P1 = (a) (respondida 2026-12-23): el ajuste y la salida especial de una venta anulada se anulan desde Inventarios.
+- J-P2: completar el soporte después sigue las reglas de CT-INV-b, ya programadas; no cambia `requiere_factura`.
+- `autoaprobada` solo se marca en los ajustes `venta_anulada`.
+- `documentosDeInventario` de la venta busca por el identificador de la venta y el de sus líneas, y respeta la RLS por bodega, sin costos.
+- El acta se sube antes (`POST /cuentas-por-cobrar/ventas/soportes-de-merma`, permiso `ventas.anular`).
+- Si con el mes cerrado ya se había devuelto toda la mercadería, el número de ajuste reservado queda sin usar.
+
+**Pendiente.**
+- Pantallas (pasos 8 y 9): hechas. La huella de la autorización, con merma o salida especial, agrega `|causa|causaConcreta`
+  (`hashes-de-venta.ts`): sin eso el servidor la rechaza. `mercaderia-de-anulacion.prueba.ts` cambia con la ventana.
+- **Hecho al unir VCJ-6 (2026-12-23):** `origenes` lleva la venta (si alguna línea salió con ella) y cada línea descargada
+  después, se revisa la bodega de cada salida, `documentosDeInventario` las incluye y ya no existe `revertirLoHecho`. Coordinar `anular-venta.ts` con VCJ-8 y el paso 9 con CT-INV-bc.
+- Un faltante que requiere factura no tiene dónde anotarla.
+- Antes de la primera empresa en producción, el control de J.6 debe dar 0 filas: la migración no corrige el kardex de
+  ventas ya anuladas.
+
+#### VCJ-4j: pantallas (2026-12-23)
+
+Pasos 8 y 9 de J.11.
+
+- **Anular:** con merma se piden el número y el archivo del acta o la denuncia (opcionales; con archivo, el número es obligatorio) y con salida especial, el soporte (obligatorio) y «Entregado a». Solo se piden si había mercadería ya descargada. El archivo se sube al elegirlo, antes de la autorización, y un reintento lo reutiliza. Junto a quien autoriza se dice qué permiso hace falta. La huella agrega `|causa|causaConcreta`.
+- **Ficha de la venta:** «Qué pasó con la mercadería» con la causa y el enlace al ajuste o a la salida especial, según el permiso.
+- **Inventarios:** la lista y la ficha del ajuste muestran el origen y quién autorizó; el de una venta anulada ofrece «Anular», con su aviso (J-P1 = a, 2026-12-23). La salida especial de una venta anulada dice su origen y también se anula.
+- La ayuda del soporte es la de la respuesta del 2026-12-23: se puede completar después en Inventarios sin que cambie la marca.
+
+#### Respuesta del representante del usuario (2026-12-23): VCJ-4j, hallazgos de la revisión
+
+*El dueño puede revisarla y cambiarla. Nada se le escala: no hay gasto ni nada irreversible, no cambia una decisión suya y los especialistas coinciden en lo fiscal. No se encontró una respuesta anterior suya sobre J-P1. Con los dictámenes de abajo quedan cumplidas las consultas a `contador-guatemala`, `arquitecto-de-datos` y `seguridad` que pedía J.10.*
+
+**Resumen de los dictámenes**
+
+- **`contador-guatemala`: correcto con ajustes.**
+  - J-P1 = (a), con siete condiciones. No dejar corregir un error conocido hasta cerrar el mes va contra la regla de salvar los errores al advertirlos (Código de Comercio, art. 373) y puede hacer facturar un faltante que no existió.
+  - J-P2 = (a). Los textos no deben presentar un límite del sistema como si fuera la ley.
+  - Da las partidas esperadas y confirma el criterio del relleno. No cotejó los artículos con la publicación oficial.
+- **`arquitecto-de-datos`:** J-P1 = (a), sin migración: el esquema ya la admite y Contabilidad ya deshace la partida. Confirma los cuatro `check` y el relleno. Advierte que las migraciones deben renumerarse al unir. Opinaba que bastaba el permiso, sin exigir otra persona; en ese punto prevalece `seguridad`.
+- **`seguridad`: aprobar con condiciones.** La excepción a S-21 se limita a dos clases. Recomienda que nadie anule solo un ajuste que registró, en todos los ajustes. Deja cuatro puntos para antes de la primera empresa y dos para otros pasos.
+- **`representante-del-usuario`, dictamen previo:** J-P1 = (a), con otra persona solo en lo que dejó una venta. Se amplía a todos los ajustes, y se corrige para que el negocio de una sola persona no quede bloqueado.
+
+**1. J-P1 = (a): el ajuste o la salida especial que dejó una venta anulada se puede anular desde Inventarios.** Va en VCJ-4j (pasos 4 y 9 de J.11), antes de unir.
+
+1. **Alcance.** `AnularDocumento` lo permite solo si la clase es `ajuste` o `salida_especial`, `modulo_de_origen` es `cuentas-por-cobrar` y la petición viene sin `moduloDelOrigen`. Lo demás sigue con `documento_de_otro_modulo`; `salida_por_venta` y `devolucion_de_venta`, siempre. Funciona con Ventas y cobros encendido o apagado; con Inventarios apagado, no.
+2. **Controles.** `inventarios.ajustes.anular` o `inventarios.salidas-especiales.anular`, motivo, auditoría, bodega a la vista y sin conteo, mes abierto y sin correcciones vigentes. Con el mes cerrado se corrige con `error_de_registro`, como hoy.
+3. **Aviso antes de confirmar, y también en `avisos`:** «Al anularlo, la mercadería vuelve a contar como existencia en {bodega}. Hágalo solo si apareció, si nunca se perdió o si la causa está equivocada. Si no está en la bodega, registre enseguida el ajuste o la salida especial que corresponde, con fecha {fecha del documento}. Si ya emitió su factura, anúlela en su certificador o consulte a su contador. La venta sigue anulada.» Al terminar, la pantalla ofrece registrar el documento correcto, con sus permisos, soporte y aprobación de siempre.
+4. **La venta no cambia.** Conserva `destino_de_la_mercaderia` y la causa, que son lo que se contestó al anularla. Su ficha muestra el documento «(anulado)» y dice «Se anuló después en Inventarios».
+5. **Un documento anulado no pide factura.** La ficha de la venta deja de decir «Requiere factura», y el reporte «Ajustes y faltantes» dice «No aplica (anulado)» en vez de «Pendiente». Se corrige en este paso; INV-SF lo conserva.
+6. **Textos de las fichas.** Ajuste: «Lo creó la anulación de una venta. Si la causa está equivocada, anúlelo y registre el documento que corresponde.» Origen de la salida especial: «Por venta anulada».
+
+**2. Nadie anula solo un ajuste que registró, en TODOS los ajustes. En VCJ-4j.**
+
+- **Regla:** quien registró un ajuste aprobado no lo anula; se rechaza con `anular_lo_propio`. Vale para los manuales, los de un conteo y los de una venta anulada. En estos últimos, quien registró es quien anuló la venta; quien la autorizó, si es otra persona, sí puede anularlo.
+- **Se permite** si `inventarios.ajustes.aprobar_lo_propio = true`, si `inventarios.ajustes.requiere_aprobacion = false`, o si lo registró y lo aprobó la misma persona (`aprobado_por = creado_por`). Así no se bloquea el negocio de una sola persona.
+- **Mensaje:** «Usted registró este ajuste: otra persona con permiso para anular ajustes debe anularlo. Si trabaja solo, pida a soporte que lo habilite.» En el de una venta: «Usted anuló esa venta: otra persona con permiso para anular ajustes debe anular este ajuste. Si trabaja solo, pida a soporte que lo habilite.»
+- **No cambia** rechazar un ajuste por aprobar: no mueve existencias, y quien lo registró puede retirarlo.
+- **Salida especial de una venta anulada:** hoy no guarda quién autorizó. Hasta VCJ-4k bastan el permiso, el motivo y la auditoría; con VCJ-4k sigue esta misma regla.
+- **Predeterminado:** otra persona. **Configurable por empresa:** las dos variables que ya existen; no se crea ninguna. Se ajustan sus descripciones para decir que también rigen al anular, coordinado con AUD-1, que toca las mismas líneas.
+
+**3. J-P2 = (a), ya respondida (CT-INV-bc, decisión 6, 2026-12-22).** Completar el soporte después no quita la marca «Requiere factura»; la resuelve una persona (INV-SF). Antes de unir:
+
+- Se quitan `AVISO_DE_MERMA_SIN_SOPORTE` y su sustitución. La orden muestra lo que devuelve `avisosAlAprobar`, con los textos de «Aprobar» de la decisión 1 de CT-INV-bc.
+- Ayuda del soporte al anular: «Si ya la tiene, adjúntela ahora. También puede completarla después en Inventarios. En el régimen general del IVA, el faltante queda marcado «Requiere factura» aunque la complete después.»
+- Aviso de la ventana sin acta (`avisoDeSoporte`): «En el régimen general del IVA, sin el número y el archivo del acta o de la certificación de la denuncia ratificada, el faltante quedará marcado «Requiere factura».»
+- Aviso de Ventas en una merma, una sola vez: «Quedó en el ajuste {n} de Inventarios, marcado «Requiere factura».» Sin marca: «Quedó en el ajuste {n} de Inventarios.»
+
+**4. Los mensajes al operador no citan artículos de ley.** Resuelve la diferencia entre VCJ-4i, que lo permitía, y CT-INV-bc, que no.
+
+*El texto de la instrucción y los avisos de la muestra y de la donación cambiaron: ver «VCJ-4j, segunda revisión».*
+
+- La salida especial dice: «Requiere factura. Emítala y anote su número en la salida especial {n} de Inventarios.»
+- La ayuda y los reportes podrán citar el artículo cuando se coteje con el texto oficial.
+- Se aplica a los textos de este paso; los de otras pantallas se corrigen cuando se toquen.
+
+**5. «Corregir qué pasó con la mercadería» en un solo paso, desde la venta anulada (opción c).** Se anota como mejora posterior, sin fecha y sin frenar nada. Es mejor para el usuario, pero pide orden, autorización y pantallas nuevas para un caso raro. Se agenda si el listado de VCJ-7 muestra que ocurre seguido.
+
+**6. Contabilidad (hallazgo 3).** `cuentas-por-cobrar` nunca entra en `MODULOS_QUE_ASIENTAN_SU_SALIDA`; se anota como condición de la fila VCJ-12, que activa la venta con `REGLA_DE_VENTA_ACTIVA`. Partidas que comprueba la prueba:
+
+| Documento | Debe | Haber |
+|---|---|---|
+| Merma con soporte | `faltantes_de_inventario` / `con_soporte` | `inventario` del tipo |
+| Merma sin soporte | `faltantes_de_inventario` / `sin_soporte`; sin cuenta propia, `perdidas_no_deducibles` | `inventario` del tipo |
+| Retiro del dueño | `retiros_del_propietario`, nunca gasto | `inventario` del tipo |
+| Donación o muestra | `donaciones_y_muestras` / su causa | `inventario` del tipo |
+
+Nada va a `costo_de_ventas`, y `costo_recalculado` usa la misma cuenta del documento.
+
+*Con la precisión de «VCJ-4j, segunda revisión», punto 2: el reparto de un costo o una rebaja posterior sigue CT-INV-b.6.*
+
+**7. Relleno y migraciones (hallazgo 5).**
+
+- Se confirma el relleno: una merma sin causa concreta queda `sin_causa_exceptuada`; una salida especial sin causa queda sin destino, porque inventarla sería un registro falso.
+- Al unir, las migraciones de VCJ-4j (hoy `0036` de Inventarios y `0020` de Ventas y cobros, unidas el 2026-12-23) se renumeran con fecha nueva y **conservan su SQL**. Se corrige la frase de J.11 «se vuelve a generar la migración»: así se perdería el relleno, escrito a mano. En `main`, Ventas y cobros ya usa `0017` y `0018` (CXC-6).
+- La prueba del relleno ejecuta el archivo real y lo busca por su nombre (`*_vcj_4j_destino_de_la_mercaderia.sql`), no por su número.
+
+**8. Pruebas que son condición para unir**
+
+- **Anular desde Inventarios:** el ajuste y la salida especial de una venta anulada. Sube la existencia, la partida se revierte, la venta no cambia, su ficha dice «(anulado)», queda la auditoría y el control de J.6 sigue en 0. Después se registra el documento correcto.
+- **Siguen rechazados:** `salida_por_venta`, `devolucion_de_venta` y un ajuste con otro módulo de origen. También sin permiso, sin motivo, con bodega ajena o en conteo, con el mes cerrado o con una corrección vigente.
+- **Módulos:** con Ventas y cobros apagado se puede; con Inventarios apagado, no.
+- **`anular_lo_propio`:** lo recibe quien anuló la venta y quien registró un sobrante manual. Pasan otra persona, cada una de las dos variables y el autoaprobado.
+- **VCJ-4i, punto 3:**
+  - salida especial con el mes de la venta cerrado;
+  - una sola persona que anula y autoriza, con el ajuste `autoaprobada`;
+  - quien autoriza sin `inventarios.ajustes.aprobar`: `falta_permiso_para_reclasificar`, la venta sigue vigente y la autorización queda sin gastar.
+- **Las demás de J.12:**
+  - bodega no visible, inactiva o en conteo; artículo con lotes e inactivo (la pérdida sí se registra);
+  - líneas `hecha` y `pendiente` mezcladas; mes de hoy cerrado (se rechaza todo);
+  - dos anulaciones a la vez, y una anulación con un `RegistrarAjuste` a la vez;
+  - archivo de otro dueño y de otra empresa.
+- **Contabilidad:** los dos documentos quedan con su partida, y un `costo_recalculado` con `moduloDeOrigen = 'cuentas-por-cobrar'` también se asienta en las dos clases.
+- **Tablas:** los cuatro `check` de la venta y el relleno con cada respuesta posible.
+- `cuentas-por-cobrar-ventas-reclasificacion.api.prueba.ts`, que hoy espera el rechazo, se invierte.
+
+**9. Lo que pasa a otros pasos**
+
+| Paso | Qué lleva | Cuándo |
+|---|---|---|
+| **VCJ-4k** (nuevo) | La salida especial de una venta anulada guarda quién autorizó y sigue la regla del punto 2. `inventarios.salidas-especiales` entra en la auditoría permanente, si INV-SF no lo hizo ya. `aprobar_lo_propio` y `requiere_aprobacion` se cambian desde una pantalla de la empresa con permiso propio y motivo (AUD-1 ya agrega el motivo; mientras tanto las cambia soporte). Aviso al anular cualquier salida especial con su factura anotada: anularla aquí no anula la factura. Lo diseña `arquitecto-de-datos`; lo revisa `seguridad`, y el aviso, `contador-guatemala` | Antes de la primera empresa en producción |
+| VCJ-7 | Lista de los documentos «por venta anulada» que se anularon después, con quién, cuándo y por qué, y si no se registró otro. No cuenta solo por `destino_de_la_mercaderia` | Antes de la primera empresa en producción |
+| INV-SF | Qué se avisa al anular un ajuste con la factura ya anotada. Un faltante anulado, o corregido por completo con `error_de_registro`, queda en «No aplica». «Dejar sin soporte» vacía `soporte_archivo_id` en el mismo cambio y ajusta el disparador `lineas_de_ajuste_soporte_firme` | En su paso |
+| Paso propio de Inventarios (nuevo) | Quitar a la aplicación el privilegio `delete` en documentos, ajustes y movimientos | No frena; se recomienda antes de producción |
+
+**Configurable por empresa:** quién tiene cada permiso, `inventarios.ajustes.aprobar_lo_propio`, `inventarios.ajustes.requiere_aprobacion` y el régimen de IVA por vigencia.
+**Fijo:** el motivo, la auditoría, el mes abierto y que la excepción sea solo para esas dos clases, porque son el control y la prueba ante una revisión; y las causas exceptuadas con sus documentos, porque son de ley.
+
+**Por qué**
+
+- Sin J-P1 = (a), una causa equivocada (se anotó «robo» y se lo llevó el dueño) deja mal los reportes, el IVA y la contabilidad mientras el mes siga abierto. S-21 cuida documentos cuyo origen sigue vivo; aquí la venta ya terminó y no mandará otra orden.
+- INV-A6 = b ya pide otra persona para aprobar un ajuste. Si quien lo registró pudiera anularlo solo, desharía sin control lo que otro aprobó. Es la misma regla, con las mismas variables, y VJ-P12 ya admite el negocio de una sola persona con su marca.
+- El dueño prefiere bloquear donde se rompe un control, avisar donde el riesgo es bajo y no tocar meses cerrados.
+
+**Al anotar esto**
+
+- En este documento:
+  - §12 (S-21), la fila A-14 y §24.8-A: S-21 pasa a tener **dos** excepciones, «Reflejar anulación de la SAT» y esta.
+  - §24.5: en la fila VCJ-4j, J-P1 y J-P2 pasan a «respondidas 2026-12-23»; fila nueva VCJ-4k; VCJ-7 y VCJ-12 con lo suyo.
+  - VCJ-4i, punto 1: la frase «Si cita la ley, usa los numerales corregidos» queda reemplazada por el punto 4.
+  - J.5, J.9 (fila VCJ-7), J.10 y J.11 (pasos 4 y 9, ayuda del soporte y frase de la migración).
+  - Las notas «servidor, decisiones y pendientes» y «pantallas» de VCJ-4j.
+- `diseno-inventarios.md`: §5.17, §6.6, §6.9 (anular lo propio), R-13, y en §10.4 el alcance de las dos variables.
+- `docs/PLAN.md`: la bitácora. `docs/DONDE-QUEDAMOS.md`: VCJ-4k en «Obligatorio antes del primer cliente».
+
+#### VCJ-4j: hallazgos de la revisión, corregidos (2026-12-23)
+
+- Hecho lo de los puntos 1 a 8 de la respuesta anterior, con la base `8bc953a0` unida. Las migraciones quedaron como `0035` de Inventarios y `0019` de Ventas y cobros, con el mismo SQL y fecha nueva.
+- La orden de anular desde Inventarios no escribe en la venta: su ficha lee el estado del documento.
+- Además de la ficha de la venta y el reporte, las fichas y la tarjeta de Inventarios tampoco dicen «Requiere factura» en un documento anulado.
+- «Con una corrección vigente» lo cubre la guardia de siempre (`sinCorrecciones`), sin cambio.
+- El rechazo de `salida_por_venta`, `devolucion_de_venta` y de otro módulo de origen se prueba en el dominio (`quedoDeUnaVentaAnulada`).
+- Pendiente, en la tabla de pasos: VCJ-4k, lo que suman VCJ-7, VCJ-12 e INV-SF, e INV-PD.
+
+#### Respuesta del representante del usuario (2026-12-23): VCJ-4j, segunda revisión
+
+*El dueño puede revisarla y cambiarla. Nada se le escala: no hay gasto ni nada irreversible, no cambia una decisión suya y la regla fiscal sigue igual. Con el dictamen de `contador-guatemala` queda cumplida la confirmación contable de este paso.*
+
+**Resumen de los dictámenes**
+
+- **`contador-guatemala`: correcto con ajustes.** La regla fiscal está bien; fallan los textos, también el de la donación, que nombra el Decreto 6-2026 y dice «exentaría». Confirma las partidas del punto 6, con una excepción ya acordada (CT-INV-b.6), y el rechazo con una corrección vigente. Certeza alta en los arts. 3 y 13 de la Ley del IVA, sin cotejo con el diario oficial; media en el Decreto 6-2026, por fuentes secundarias. Tratar la muestra como donación es criterio prudente, no texto de ley.
+- **`representante-del-usuario`, dictamen previo:** quitar la cita en el propio `AVISO_DE_MUESTRA` y mantener las pruebas como condición para unir. Proponía conservar el aviso del Decreto 6-2026 en la donación; en ese punto prevalece `contador-guatemala`.
+
+**1. Los avisos de la salida especial de una venta anulada no citan la ley.** Aplica el punto 4 de la respuesta anterior y corrige J.5 («con el mismo texto»). Antes de unir:
+
+| Dónde | Texto |
+|---|---|
+| Muestra (`AVISO_DE_MUESTRA`) | «La muestra se entrega gratis, pero se trata como una donación: también requiere factura.» |
+| Donación (reemplaza `AVISO_DE_DECRETO_6_2026`; la constante cambia de nombre) | «Algunas donaciones entre familiares pueden estar exentas del IVA: consulte a su contador antes de emitir la factura.» |
+| Retiro del dueño | Sin aviso propio |
+| Instrucción de Ventas, para las tres causas | «Requiere factura, con base no menor que su costo. Emítala y anote su número en la salida especial {n} de Inventarios.» |
+
+- Los avisos de la muestra y de la donación son uno solo para la venta anulada y para la pantalla de salidas especiales; no se crea una segunda versión.
+- La instrucción de Ventas reemplaza la del punto 4 de la respuesta anterior. La base mínima evita facturar en Q0.00. No se dice el monto: quien anula puede no tener permiso para ver costos.
+- La marca no se quita sola por parentesco: exenta no quiere decir sin documento. Lo resuelve el contador con una persona (INV-SF).
+- **Pasa a INV-SF, sin frenar la unión:** quitar las demás citas de la pantalla de salidas especiales, que son la frase general de `avisosDeSalidaEspecial` en el servidor y `avisoDeIvaDeSalidaEspecial` en el cliente. Texto sugerido: «Requiere factura, con base no menor que el costo{ de Q …}. Emítala y anote su número aquí.»
+- **Pruebas:**
+  - Por API, anular una venta con muestra, con donación y con retiro. En régimen general, la marca queda encendida, la instrucción de Ventas sale una sola vez y ningún aviso contiene «art.», «Ley del» ni «Decreto».
+  - En un régimen sin débito fiscal, sin marca, sin instrucción de factura y sin aviso propio.
+  - La prueba unitaria usa los avisos reales, no un doble con `avisos: []`.
+  - Se ajustan las pruebas de salidas especiales que hoy esperan «Decreto 6-2026» en el servidor.
+
+**2. Pruebas de Contabilidad: siguen siendo condición para unir.** No se aplazan a VCJ-12, porque protegen que `cuentas-por-cobrar` no entre en `MODULOS_QUE_ASIENTAN_SU_SALIDA`. Faltan, nacidas de una venta anulada:
+
+| Prueba | Debe | Haber |
+|---|---|---|
+| Merma con soporte | `faltantes_de_inventario` / `con_soporte` | `inventario` del tipo |
+| Muestra | `donaciones_y_muestras` / `muestra` | `inventario` del tipo |
+| `costo_recalculado` de la salida especial, con retiro del dueño, si el costo sube | `retiros_del_propietario`, por la diferencia; nunca gasto | `inventario` del tipo |
+
+- Si el costo baja, la partida es la inversa. Se usa el retiro porque ahí un error haría más daño: convertiría un retiro en gasto. El recálculo de la muestra se agrega si es barato.
+- Se comprueban la cuenta, el monto y que no haya ninguna línea en `costo_de_ventas`; no basta con que exista una partida.
+- **Precisión al punto 6 de la respuesta anterior.** «Nada va a `costo_de_ventas`» vale para la partida original y para el cambio del costo propio de la salida. El reparto de un costo o una rebaja posterior sigue CT-INV-b.6: si la empresa eligió `contabilidad.inventarios.ajuste_de_lo_salido = costo_de_ventas`, la merma con soporte y la muestra van a costo de ventas; el retiro, la donación y la merma sin soporte, no. Las pruebas usan el predeterminado, `segun_destino`.
+
+**3. Con una corrección vigente no se anula: prueba propia en las dos clases, condición para unir.** Anular desde Inventarios el ajuste o la salida especial de una venta anulada, con un `error_de_registro` vigente, se rechaza con `documento_con_correcciones`. Si se permitiera, la misma mercadería entraría dos veces.
+
+- **Escenario:**
+  1. Anular la venta con merma o con salida especial.
+  2. Cerrar el mes.
+  3. Registrar y aprobar la corrección en el mes siguiente.
+  4. Reabrir el mes; si no, el rechazo podría venir del mes cerrado.
+  5. Intentar anular el documento: se rechaza, y no cambian la existencia, el documento, su partida ni la venta.
+  6. Anular la corrección y repetir: ahora sí se anula, y la existencia queda aumentada una sola vez, por la cantidad original.
+- **Controles en las dos clases:** sin permiso, sin motivo, bodega ajena, en conteo y mes cerrado se prueban también en el ajuste, que va por `AnularAjuste`.
+- En los casos del ajuste anula una persona distinta de la que anuló la venta, para que el rechazo venga del control que se prueba y no de `anular_lo_propio`. Esa regla llega a la salida especial con VCJ-4k.
+
+**Predeterminado:** régimen general del IVA si faltan los datos fiscales, con su aviso; `segun_destino` para lo ya salido; otra persona anula el ajuste.
+**Configurable por empresa:** el régimen de IVA por vigencia, quién tiene cada permiso, las cuentas de cada rol, `contabilidad.inventarios.ajuste_de_lo_salido`, `inventarios.ajustes.aprobar_lo_propio` e `inventarios.ajustes.requiere_aprobacion`. No se crea ninguna variable.
+**Fijo:**
+- El motivo, la auditoría, el mes abierto y no anular con correcciones vigentes, porque son el control y evitan contar dos veces la mercadería.
+- Que el retiro nunca sea gasto.
+- Que las tres causas pidan factura en el régimen general: apagarlo dejaría a la empresa sin respaldo ante una obligación probable.
+
+**Por qué:** los puntos 4, 6 y 8 de la respuesta anterior ya lo pedían. El dueño prefiere el criterio del especialista en lo fiscal, avisos claros para quien opera y bloqueos donde se rompe un control.
+
+**Al anotar esto**
+
+- En este documento:
+  - J.5: los textos nuevos, en lugar de «con el mismo texto» y de la instrucción de Ventas.
+  - Respuesta anterior: en los puntos 4 y 6, una referencia a esta.
+  - «VCJ-4j: hallazgos de la revisión, corregidos»: quitar «no tiene una prueba propia para estos documentos» cuando exista la prueba.
+  - Fila INV-SF de §24.5: sumar las citas que faltan en la pantalla de salidas especiales.
+- `diseno-inventarios.md` §6.6: los textos nuevos de la muestra y de la donación, en lugar de la frase del Decreto 6-2026. En V-7, el aviso de la donación ya no nombra el decreto; el criterio no cambia.
+- `docs/PLAN.md`: la bitácora.
+
+#### VCJ-4j: segunda revisión, corregida (2026-12-23)
+
+- Hechos los puntos 1 a 3. Las pruebas nuevas son `…-reclasificacion-avisos` y `…-reclasificacion-correcciones` (API), y
+  `salida-especial-por-venta-anulada.prueba.ts` (los avisos reales de Inventarios).
+- En el cliente, `avisoDeIvaDeSalidaEspecial` ya usa los textos nuevos de la muestra y de la donación, porque son uno solo;
+  su frase general, que cita el art. 3 en el retiro y en la donación, queda para INV-SF.
+- La prueba de la corrección adelanta el reloj del servidor al día 1 del mes siguiente, para poder cerrar el mes de la venta.
 
 #### CXC-3b, decisiones y pendientes (2026-12-22)
 
@@ -2232,6 +3114,431 @@ Respondida con los dictámenes de `contador-guatemala` y `arquitecto-de-datos` d
 - Quitar de «Pendientes» los ajustes de CXC-4, la clase del anticipo en la oficina y la auditoría del límite.
 - Agregar a «Pendientes» lo asignado arriba a VCJ-8, VCJ-9, CXC-4 y CXC-7.
 
+#### CXC-5, decisiones y pendientes (2026-12-22, servidor)
+
+**Acción.** `POST /cuentas-por-cobrar/cobros/:id/rechazar` (`cobros.rechazar`, cartera encendida) con `motivo` (1–300), `fecha` (la del banco; hoy
+si falta, no futura ni anterior al cobro), `cuentaBancariaId` y `sinDebitoEnElBanco`. Responde el cobro con `rechazo` (`fecha`, `motivo`,
+`movimientoId`) y `avisos`. Todo en una transacción: débito «Cheque rechazado», aplicaciones de dinero sin vigencia (las retenciones se quedan,
+V-7), recibo `rechazado`, auditoría `anular` con `causa: rechazo`, Libro de ventas (`marcar_procesado` falso solo si el cargo quedó sin
+movimientos) y evento `cuentas-por-cobrar.cobro_rechazado`.
+
+**Decisiones.**
+
+1. **Débito en Bancos.** Depósito o nota ligada: en la misma cuenta del movimiento, sin elegirla (`debito_del_rechazo_ya_definido`); con
+   Bancos apagado se rechaza (`bancos_no_disponible`). Cheque recibido en **caja** o **directo** (sin movimiento): con Bancos activo hay que
+   mandar `cuentaBancariaId` o `sinDebitoEnElBanco: true` (`debito_del_rechazo_sin_indicar`), porque el concepto está reservado y no se podría
+   poner a mano después. Por eso la `0021` relaja el check `cobros_movimiento_de_rechazo`: esos dos pueden llevar débito aunque no tengan
+   `movimiento_id`.
+2. **Un cheque, varios recibos.** Si el pago en caja salió en dos recibos (`grupo_de_pago_id`), se rechazan los dos, con un solo débito por la suma.
+3. **Lo concedido por el cobro.** Sus ajustes de diferencia menor y cruces vigentes se anulan con el mismo motivo, con su auditoría y
+   su evento; con una devolución vigente de su saldo a favor se rechaza (`cobro_con_devoluciones`; el caso de la devolución ya entregada
+   es CXC-5d).
+4. **El recibo entregado no se reescribe:** se reimprime con sus renglones y saldos, y estado `rechazado`.
+5. «Valores por depositar» a una fecha anterior al rechazo sigue contando el cheque directo.
+6. El recargo es una nota de débito aparte en Libro de ventas (VC-P11); la comisión del banco se registra en Bancos.
+
+**Pendiente.**
+
+- **CXC-5c (pantallas), hecho (2026-12-22):** botón «Cheque rechazado» en la ficha de un cobro vigente con cheque (`cobros.rechazar`,
+  cartera encendida). Una sola ventana pide fecha y motivo, pregunta si el banco lo debitó (sin respuesta marcada, solo cuando no entró por
+  Bancos y Bancos está activo) y resume lo que va a pasar; su botón rojo confirma. Los avisos quedan en la ficha; la ficha, la lista y el
+  recibo dicen «Rechazado» con fecha y motivo (el DTO del recibo ganó `rechazo`).
+- **Venta de contado pagada con cheque:** punto 2 de la respuesta del representante de abajo (CXC-5v).
+- **Caja:** punto 3 de la misma respuesta (la pregunta, en CXC-5; la salida del cheque del turno, en CXC-5v).
+- **VCJ-12:** asiento de `cobro_rechazado` (reverso contra Bancos o Valores por depositar según `movimientoDeRechazoId` y `destinoDelDinero`).
+
+**Cómo quedó programado lo de la respuesta (2026-12-22).**
+
+- Acciones nuevas: `GET /cuentas-por-cobrar/cobros/:id/rechazo` (`cobros.rechazar`; dice si hay que preguntar por la caja y quién
+  responde por el turno) y `POST /cuentas-por-cobrar/retenciones-de-cobros/:retencionAplicadaId/quitar` (`cobros.aplicar`). El rechazo
+  acepta `yaSalioDeLaCaja`. Migraciones `0021` (check y llaves hacia las retenciones recibidas) y `0022` (función
+  `turno_con_el_cheque` y auditoría permanente).
+- `destinoDelDinero` del rechazo no vale todavía `caja`: en CXC-5 un cheque de la caja solo se rechaza si ya salió, y sin débito queda
+  `sin_identificar`. `caja` llega con CXC-5v.
+- Las reglas de unión 1 a 3 y la prueba 11 quedan para VCJ-8, que no está unido en esta rama; la 4 ya está. La prueba 10 se hizo con
+  dos pagos distintos, porque el cobro en caja admite un solo medio por pago.
+- La pantalla de «Cobrado sin caja ni banco» es de VCJ-7; el servidor ya entrega la línea, la sección y el cuadre.
+- Cierre (2026-12-23): se pregunta por el cheque siempre que el turno del recibo siga abierto, la auditoría guarda
+  `yaSalioDeLaCaja` cuando se preguntó, y el reporte de Movimientos de Bancos dice «cuyo cheque fue rechazado». La regla
+  5 de unión (`ventaDe` por `cobros.venta_id`) queda para VCJ-8. Ver «cierre de CXC-5».
+
+> **Revisión de seguridad (2026-12-23).** `seguridad` revisó `cuentas_por_cobrar.turno_con_el_cheque(uuid[])` y dio el visto bueno para unir CXC-5. La empresa sale de `app.empresa_id`; sin ella no devuelve nada, un cobro ajeno responde igual que uno inexistente y las llaves compuestas impiden filas de otra empresa. La ruta exige `cobros.rechazar` y que el cobro sea de la empresa activa. Solo entrega el nombre de quien responde por el turno, que no queda en auditoría ni en eventos, y su respuesta no cambia débitos, montos ni el turno. Sus recomendaciones para este paso se aceptaron (puntos 9, 11 y 13). **Condiciones para CXC-5v:** preguntar siempre que el turno esté abierto (resuelto en el punto 9), bloquear el turno antes de sacar el cheque y la regla del turno posterior (punto 10). Lo general queda en R-6: `pg_temp` al final en las demás funciones `security definer`, quitar `temporary` a `public`, la prueba de inventario H-13 y que el dueño de esas funciones no sea `SUPERUSER`.
+
+
+#### CXC-5: reglas de unión con VCJ-8, programadas (2026-12-23)
+
+- **Mismo cheque:** mismo pago, número y banco, sin espacios sobrantes ni mayúsculas. `GET …/cobros/:id/rechazo` dice en cuántos `recibos` salió.
+- **Cheque rechazado:** su pago no se devuelve, no pierde vigencia ni cuenta como anticipado (tampoco al apagar la caja). El recibo directo no apunta a su
+  pago: se reconoce por venta, número y banco. La ficha de la venta lo dice (`chequeRechazado`). Sin migración.
+- **Anticipo al entregar:** publica `saldo_a_favor_aplicado`. **VCJ-12** lo contabiliza por ese aviso o por `venta_entregada.anticiposAplicados`, no por
+  los dos.
+- **Recibo rechazado:** «Anular» responde `recibo_con_cheque_rechazado`.
+- **Por decidir antes de VCJ-12:** «cierre de CXC-5» pide que `cobro_anulado` separe, como el rechazo, lo aplicado después (con su propio
+  `saldo_a_favor_desaplicado`); la tabla de pruebas del punto 29 de VCJ-8 pide el anticipo aplicado dentro de `aplicaciones`. Se dejó como el punto 29:
+  los eventos suman igual de las dos formas y todavía ningún módulo los escucha.
+
+#### Respuesta del representante del usuario (2026-12-22): revisión de CXC-5
+
+_Responde las dos preguntas de producto de la revisión de CXC-5 (la venta de contado pagada con cheque y el cheque que sigue en la caja) y los puntos que agregaron los dictámenes. Reemplaza los pendientes «Venta de contado pagada con cheque», «Caja» y «AnularCobro» de «CXC-5, decisiones y pendientes», y cambia un renglón de §4.4 que ninguna pregunta al dueño había tratado. La consulta a `contador-guatemala` que pedía esa nota queda cumplida con su dictamen. Nada se escala: ninguna respuesta cambia una decisión del dueño, gasta dinero ni toca datos reales. El dueño puede revisarlas y cambiarlas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | Correcto con ajustes. El rechazo no cambia la venta ni sus impuestos: el cliente vuelve a deber. Corrige su V-7: la retención se queda por omisión, pero la acción para quitarla no existía y hace falta, también en recibos vigentes y con constancia. En una venta de contado se debe el monto del cheque, vencido desde el día de la venta, y recomienda exigir el cliente. No se puede suponer que el cheque ya salió de la caja. Sin su propia línea, un cheque directo rechazado sale en el reporte como depositado. Caso nuevo: pedir que se anule una devolución ya pagada falsea el banco |
+| `arquitecto-de-datos` | Quitar una retención no pide tablas. El contado con cheque pasa por la cartera desde que se vende, como la venta mixta de VCJ-8, sin tablas ni migración. Con el turno abierto hay que preguntar, porque el depósito guarda montos y no qué cheques lleva. El evento debe decir dónde estaba el dinero al rebotar. Da dos reglas para unir con VCJ-8 |
+| `representante-del-usuario` | Conforme con ambos. Donde no coinciden, sigue al contador en las retenciones con constancia (punto 1) y al arquitecto en la cartera apagada (punto 2). Retira lo que proponía en su dictamen anterior: quitar retenciones solo en recibos rechazados, solo avisar cuando falta el cliente, crear un cargo aparte al rechazar y sacar el cheque de la caja con una acción separada. En el punto 6 precisa una regla de unión y agrega dos, vistas al leer el código de VCJ-8, sin correr pruebas |
+
+**1. Quitar una retención ya aplicada (CXC-5, después de unir CXC-4).** Ejemplo: factura de Q11,200, pagada con un cheque de Q10,700 y una retención de ISR de Q500. El cheque rebota y el cliente, que al final no retuvo, paga los Q11,200. Sin esta acción quedan Q500 a favor que nadie debe, y la factura no se puede anular.
+
+- **Predeterminado:** al rechazar, las retenciones se quedan (V-7) y el cliente debe solo el neto. Nunca se quitan solas.
+- **Acción «Quitar»** en cada retención de la ficha del cobro, en recibos rechazados y vigentes. Pide motivo (1 a 300), `cobros.aplicar` (el permiso de quitar una aplicación) y la cartera encendida. No pide segunda persona, porque no sale dinero.
+- **Por qué también en vigentes:** si el cliente descontó y nunca dio constancia, hoy hay que anular el cobro entero, y con él un depósito real.
+- **Efecto:** la factura vuelve a deber ese monto desde hoy; los saldos de fechas anteriores y el recibo no cambian. Se anula también la diferencia menor que ese recibo perdonó en la misma factura, como al quitar una aplicación.
+- **La factura** sigue procesada y no se anula mientras tenga una retención aplicada. Cuando se queda sin movimientos, vuelve a pendiente.
+- **En Libro de ventas** la retención vuelve a estar pendiente. Si el cliente no va a retener, se anula allá: la ventana lo dice y lleva a ella. Mientras siga vigente, el próximo cobro la vuelve a ofrecer y «ISR mensual» no cuenta la factura como pago directo (§7.6 de cartera).
+- **Con constancia** también se puede, con una confirmación: «El cliente ya le retuvo Q[monto] con la constancia [número]. Si le cobra ese monto, se lo estaría cobrando dos veces». La constancia no cambia. El arquitecto prefería bloquearlo y dejó la decisión al contador; bloquear dejaría atrapada una factura cuyo DTE ya se anuló.
+- **Recibo de solo retenciones:** la última no se quita; se anula el recibo.
+- **Rastro:** auditoría permanente `quitar` en `cuentas-por-cobrar.retenciones-aplicadas` y evento `cuentas-por-cobrar.retencion_desaplicada`, con el día en que se quitó.
+- **Configurable:** nada. Depende de cada cliente y de cada factura; quién puede hacerlo lo dan los permisos.
+
+| Cuándo | Aviso |
+|---|---|
+| Al rechazar, sin constancia | «Las retenciones se mantienen: el cliente debe solo el neto. Si no le va a retener, quítelas en la ficha de este recibo» |
+| Al rechazar, con constancia | «El cliente ya le retuvo Q[monto]: debe solo el neto» |
+| Al quitar una de ISR del régimen opcional simplificado | «Si el cliente no le va a retener, usted debe pagar ese ISR (con multa e intereses si ya venció). Anule la retención en Libro de ventas» |
+| «ISR mensual», en un mes marcado como pagado | «Falta pagar: una factura que contaba con retención ahora es de pago directo» |
+
+Los textos no llevan plazos, tasas ni artículos: las cifras de ley son parámetros. Si el mes ya se declaró y el control de períodos está encendido, el aviso agrega que primero hay que reabrirlo.
+
+**2. Venta de contado pagada con cheque (paso nuevo CXC-5v).**
+
+- **Regla:** la venta no se anula (§11.2). No cambian la entrega, el comprobante, la factura, el IVA ni el inventario. El cliente vuelve a deber el monto del cheque, vencido desde el día de la venta, y esa deuda cuenta en los saldos desde la fecha del rechazo.
+- **Cómo, con la cartera encendida:** la venta de contado con algún pago en cheque pasa por la cartera al venderse, como la mixta de VCJ-8. Nacen un cargo por el total, que vence ese mismo día (en un pedido, el de la entrega) sin usar los días de crédito del cliente, y un recibo por cada pago. El saldo queda en cero. Si el cheque rebota, se usa la acción de CXC-5 en su recibo.
+- **Por qué así y no creando el cargo al rechazar:** no pide tablas ni migración, deja una sola acción de rechazo y sirve igual para la venta formal (VCJ-9, con el cargo que nace del documento; CV-19).
+- **Sigue siendo de contado:** no pide la función ni el permiso de crédito, no mira el límite y el recibo no se imprime solo. Efectivo, tarjeta y transferencia siguen sin tocar la cartera y sin sumar un toque.
+- **Cliente:** `cuentas-por-cobrar.mostrador.cliente_en_pago_con_cheque` (empresa e instalación; en «Controles de ventas y caja», con su auditoría).
+
+| Valor | Qué hace |
+|---|---|
+| `obligatorio` (predeterminado) | No cobra con cheque sin cliente: «Elija al cliente: si el cheque se rechaza, lo necesitará para cobrarle» |
+| `aviso` | Deja vender y avisa. Si el cheque rebota, el cliente se pide al rechazar y entonces la venta pasa por la cartera, sin cambiar los saldos anteriores |
+
+- **Por qué obligatorio:** sin nombre no hay a quién cobrarle, y ese dinero se pierde. El cliente se crea ahí mismo con solo el nombre (alta rápida, VCJ-8a). Debe quien compró, aunque el cheque sea de otra persona.
+- **Cartera apagada:** nada cambia ni se pide cliente; el débito se anota en Bancos con «Cheque rechazado» (§24.6-C). El contador quería también ahí una lista de cheques por cobrar. No se agrega, porque llevar esa deuda es lo que hace la cartera, y la empresa puede encenderla.
+- **Por definir antes de programar (`arquitecto-de-datos`):** cómo entra a la cartera una venta ya hecha. Debe servir con `aviso` y para una venta hecha con la cartera apagada, sin repetir el débito que ya se anotó a mano (§24.8-Q).
+- **Recibir cheques o no** ya es configurable (medio de pago «Cheque»).
+- **Urgencia:** con la cartera encendida, Bancos reserva el concepto «Cheque rechazado», así que hasta CXC-5v el rechazo de un cheque de contado no se puede registrar con su concepto. Por eso va antes del primer cliente que reciba cheques en caja o mostrador.
+
+**3. Cheque que sigue en un turno abierto.** No se supone que ya salió: se pregunta.
+
+- **Cuándo:** ver el punto 9 (cierre de CXC-5): siempre que el turno del recibo siga abierto, sin comparar montos.
+- **Pregunta, sin respuesta marcada:** «¿Este cheque ya salió de la caja con un depósito o un traslado registrado?». Sin respuesta se rechaza con código propio.
+- **«Sí»:** se registra el rechazo y el turno no cambia.
+- **«No», en CXC-5:** no se acepta, con código propio: «Si ya lo depositó, registre primero el depósito del turno. Si el banco no se lo recibió, cierre el turno contándolo y después registre el rechazo».
+- **«No», desde CXC-5v:** el cheque sale del turno en el mismo acto, con una `devolucion` de medio cheque ligada a su pago, una sola vez. Ya no se pregunta por el débito del banco ni se admite: si el banco lo debitó, faltó registrar el depósito. Desde qué turno sale lo dice el punto 10 (cierre de CXC-5).
+- **Quién acepta esa salida:** si el turno es de otra persona, su responsable (`aceptar_devolucion`, como en VCJ-8). En el turno propio basta `cobros.rechazar`, porque no sale efectivo y el cliente vuelve a deber; `seguridad` lo confirma antes de programar CXC-5v.
+- **Turno cerrado:** no se toca; de dónde sale el cheque, en el punto 10 (cierre de CXC-5).
+- **Quien no ve esa caja** recibe la pregunta y el nombre de quien responde por el turno, sin ningún monto. La función `security definer` que responde sí o no la revisa `seguridad`.
+- **Ayuda:** «Guarde el cheque con la razón del banco. Entrégueselo al cliente solo cuando pague». Si el cheque nunca se llevó al banco no es un rechazo: se anula el recibo.
+- **Configurable:** nada. Es la exactitud del arqueo, igual para todo negocio.
+
+**4. «Cobrado sin caja ni banco» (CXC-5; pantalla, impresión y Excel en VCJ-7).** Sigue el criterio al corte del punto 10 de CXC-4.
+
+Cuadre: saldo anterior + efectivo y cheques cobrados − anulado de recibos anteriores − **rechazado de recibos anteriores** − devuelto en efectivo − depositado = «Valores por depositar» a la fecha.
+
+| Caso | Lista | Cuadre |
+|---|---|---|
+| Cobrado en el período y rechazado después del `hasta` | Marcado «Rechazado el <fecha>» | Suma en «cobrado» |
+| Cobrado y rechazado dentro del período | Marcado | No suma ni resta |
+| Cobrado antes y rechazado dentro del período | En la sección «Rechazados de períodos anteriores» | Resta en «Rechazado de recibos anteriores» |
+| Cobrado y rechazado antes del período | No aparece | Ya descontado en el saldo anterior |
+
+- La línea se muestra si no es cero. Detalle: número, fecha, fecha y motivo del rechazo, monto y quién lo registró.
+- Un cheque que ya había salido de «Valores por depositar» no resta otra vez. Hoy la base no permite ligar un cheque directo a un depósito, así que ese caso se prueba en el dominio.
+- Lo que se responda sobre el débito del banco no cambia el cuadre.
+- **Configurable:** nada; este reporte no se apaga (VU-P2).
+
+**5. Devolución ya entregada al cliente (paso nuevo CXC-5d, antes del primer cliente).** Ejemplo: cheque de Q12,000 para una factura de Q10,000. El negocio devolvió los Q2,000 que sobraban y después el cheque rebotó: el cliente debe Q12,000.
+
+- **Problema:** hoy se pide anular la devolución. Si el dinero ya salió, anularla borra una salida real. Pagar de más con un cheque sin fondos y pedir la diferencia es, además, un fraude conocido.
+- **Desde CXC-5** el mensaje dice: «De este cobro ya se devolvió dinero al cliente. Anule la devolución solo si el dinero no salió. Si ya salió, este caso todavía no se puede registrar».
+- **En CXC-5d** el rechazo se registra, la devolución queda vigente y nace un cargo por lo devuelto, que cita el cheque y la devolución. No es una venta: no lleva IVA, DTE ni inventario, y no entra al libro ni a los reportes de ventas. `arquitecto-de-datos` define ese cargo y su lugar en la conciliación (§24.10-L7).
+- **Por qué un paso aparte:** necesita un cargo nuevo y no debe retrasar CXC-5. El contador lo acepta si queda antes del primer cliente.
+- **Configurable:** nada; es lo que el cliente debe.
+
+**6. Evento, unión con VCJ-8 y migración (CXC-5).**
+
+- **Evento:** `cobro_rechazado` dice dónde estaba el dinero al rebotar (banco, caja, valores por depositar o sin identificar) y suma medio, venta, saldo a favor y si era anticipo, como `cobro_anulado` (VCJ-8, punto 13). Sale uno por recibo, con el mismo movimiento de rechazo. Cada diferencia menor y cada cruce que se anula publica también su evento. Se completa ahora porque lo publicado no se corrige después.
+- **Cheque directo con Bancos activo:** la ventana aclara «Elija la cuenta solo si este cheque ya está en Bancos o en su saldo inicial».
+- **Reglas de unión** (las aplica el paso que se una segundo):
+  1. El mismo cheque es el del mismo pago con igual número y banco. Dos cheques distintos de un mismo pago se rechazan por separado.
+  2. Al anular la venta, el pago cuyo recibo está rechazado no se devuelve ni pierde vigencia. Ese cheque ya salió de la caja, y restarlo otra vez descuadraría el turno.
+  3. El cheque de un anticipo se puede rechazar aunque el anticipo esté reservado. El pedido sigue vigente, ese pago deja de contar y al entregar se cobra completo. Hoy VCJ-8 lo seguiría contando como pagado, porque suma `pagos_de_venta`.
+  4. La reimpresión de un recibo rechazado lleva la marca «Rechazado» con su fecha, igual que «Anulado» (completa el punto 10 de VCJ-8).
+- **Migración:** la `0014` se regenera con el siguiente número libre. Suma a la auditoría permanente `cuentas-por-cobrar.retenciones-aplicadas`, `…aplicaciones` y `…aplicaciones-de-abonos`. Agrega la llave compuesta y el índice de `retenciones_aplicadas` y `retenciones_de_venta` hacia `libro_de_ventas.retenciones_recibidas (id, empresa_id)`.
+
+**7. Pruebas para cerrar los pasos (PostgreSQL real)**
+
+CXC-5:
+1. El ejemplo del punto 1 completo: rechazar, comprobar que la factura sigue procesada y no se anula, quitar la retención, anularla en Libro de ventas, cobrar Q11,200 sin sobrante y ver la factura en «pago directo».
+2. Quitar una retención con constancia y aplicarla en otro recibo, una sola vez.
+3. Quitar en un recibo vigente. Se rechaza quitar la última de un recibo de solo retenciones. Un corte anterior y la reimpresión no cambian.
+4. Rechazar un cheque que perdonó una diferencia y cruzó clases: ambos quedan anulados, auditados y con evento.
+5. Con una devolución vigente se rechaza con el mensaje del punto 5.
+6. Un cargo que se queda sin movimientos vuelve a pendiente en Libro de ventas.
+7. Cheque directo rechazado sin Bancos, de punta a punta, con «Valores por depositar» antes y después. Cada fila de la tabla del punto 4, y un directo con débito que baja una sola vez.
+8. Contenido del evento, y dos recibos del mismo cheque.
+9. Turno abierto sin respuesta, con «Sí» y con «No»; usuario que no ve la caja; turno cerrado.
+10. Dos cheques distintos en un mismo pago: se rechaza solo uno.
+11. Anular la venta después del rechazo no devuelve ni resta otra vez el cheque. Un pedido con el anticipo rechazado cobra el total al entregar.
+12. «Falta pagar» en un mes ya marcado como pagado.
+
+CXC-5v:
+1. Venta de Q500, con Q200 en efectivo y Q300 en cheque: saldo cero. Tras el rechazo debe Q300, vencidos desde el día de la venta, y el turno cerrado no cambia.
+2. No pide crédito ni límite. Una venta de contado en efectivo no toca la cartera.
+3. `obligatorio`, `aviso` y cartera apagada.
+4. El cheque sale del turno en el mismo acto: una sola vez, con aceptación si el turno es ajeno y sin débito del banco a la vez.
+5. En la venta directa sin Bancos, el cheque cuenta una sola vez en el reporte.
+
+CXC-5d: el ejemplo de Q12,000, con la devolución vigente y sin tocar su movimiento.
+
+**8. Cambios en los documentos y los pasos**
+
+| Dónde | Cambio |
+|---|---|
+| Nota «CXC-5, decisiones y pendientes» | «Venta de contado» remite al punto 2 y «Caja», al punto 3. Se borra «AnularCobro sigue sin programarse»: lo hizo CXC-4 |
+| §4.4, fila Contado | «No toca la cartera aunque tenga cliente, salvo que un pago sea con cheque y la cartera esté encendida (CXC-5v)» |
+| §5.2, ecuación de cheques | «Σ cheques rechazados o devueltos al cliente» |
+| §8.5 de cartera y V-7 del dictamen del 2026-11-19 | Donde dice «con la acción que ya existe», va «con «Quitar», en la ficha del recibo (CXC-5)» |
+| §24.5, CXC-5 | Suma los puntos 1, 3 (la pregunta), 4, 5 (el mensaje) y 6 |
+| §24.5, **CXC-5v** (nuevo) | Contado con cheque y salida del cheque de un turno abierto (puntos 2 y 3). Backend y frontend; depende de CXC-5, VCJ-8 y VCJ-8a; revisa `seguridad`. **Antes del primer cliente que reciba cheques en caja o mostrador** |
+| §24.5, **CXC-5d** (nuevo) | Rechazo con una devolución ya entregada (punto 5). Backend y frontend; depende de CXC-5 y del diseño de `arquitecto-de-datos`. **Antes del primer cliente** |
+| §24.5, VCJ-7 | Suma la línea «Rechazado de recibos anteriores» y la sección «Rechazados de períodos anteriores». Un pago que ya tiene recibo no se suma otra vez desde `pagos_de_venta` |
+| §24.5, VCJ-9 | El contado formal pagado con cheque sigue el punto 2 |
+| §24.5, VCJ-12 | Depende también de CXC-5v y CXC-5d. Contra Clientes, según el contador: Bancos si hubo débito; Caja si el cheque seguía en la caja; Valores por depositar si era directo; la diferencia menor, en la cuenta donde se perdonó; la retención quitada, en la cuenta que se cargó al aplicarla. La `devolucion` de un cheque rechazado no lleva partida propia. Falta preguntarle qué cuenta usa un cheque que ya salió de la caja y el banco no debitó, y confirmar su opinión de que el IVA de un servicio de control sin factura vuelve a «no exigible» |
+| VCJ-8, pendiente «Cheques que quedan en la caja al cerrar» | Suma: anular una venta o un recibo pagado con cheque en un turno cerrado lo saca hoy de un turno que no lo esperaba, y daría un sobrante falso |
+| `docs/DONDE-QUEDAMOS.md` | CXC-5v y CXC-5d entran en «Obligatorio antes del primer cliente», CXC-5v con su condición. En «Menor de CXC-4» se quita que las aplicaciones no están en la auditoría permanente: lo hace CXC-5 |
+
+#### Respuesta del representante del usuario (2026-12-23): cierre de CXC-5
+
+_Sigue la numeración de la respuesta del 2026-12-22 y manda sobre ella donde se contradigan: cambia el «Cuándo» del punto 3 y amplía los puntos 6 y 7. Nada se escala: ninguna respuesta cambia una decisión del dueño, gasta dinero ni toca datos reales. El dueño puede revisarlas y cambiarlas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `seguridad` | Visto bueno para unir CXC-5. `turno_con_el_cheque` toma la empresa de `app.empresa_id`, no entrega montos y responde igual por un cobro ajeno que por uno inexistente. Pide ajustes en la misma migración (H-1, H-2 y H-7), dejar en la auditoría que se declaró «ya salió» (H-5) y pruebas (H-6). Propone preguntar siempre que el turno esté abierto (H-3 y H-4) y pone condiciones para CXC-5v |
+| `arquitecto-de-datos` | La función está bien en datos y RLS. Ejecutó con PostgreSQL real, con datos sembrados por SQL, las consultas de los hallazgos 1 y 2, y respondieron como dice el diseño; el cheque directo con débito en Bancos solo lo revisó leyendo el código. Comprobó dos casos en que la función calla aunque el cheque siga en la caja. Encontró que, al unir con VCJ-8, el evento del rechazo saldría sin su venta si quien rechaza no ve la caja. Las migraciones se renumeran |
+| `contador-guatemala` | Nada de su materia en estos hallazgos. Sigue vigente su dictamen del 2026-12-22 |
+| `representante-del-usuario` | Conforme con ambos. Donde no coinciden (cuándo preguntar), sigue a `seguridad`. Retira su regla anterior de callar cuando los cheques esperados no alcanzan el monto |
+
+La revisión de `seguridad` que exigía el punto 3 para `turno_con_el_cheque` queda cumplida con su dictamen.
+
+**9. Cuándo se pregunta por el cheque (P-1; reemplaza el «Cuándo» del punto 3).** Siempre que el turno del recibo siga abierto, sin comparar montos.
+
+- **Predeterminado:** se pregunta, sin respuesta marcada. «Sí» registra el rechazo y no toca el turno. «No» sigue sin aceptarse hasta CXC-5v, con el mismo mensaje.
+- **No se pregunta** si el turno del recibo ya cerró, ni por un cobro directo o por banco.
+- **Por qué:** comparar montos falla. Si en ese turno se depositan o devuelven cheques de un turno anterior, la cuenta no alcanza y el sistema calla, aunque el cheque siga en la gaveta. Responder «Sí» cuesta un toque; callar descuadra la caja. Además, así nadie deduce cuánto se espera en cheques cuando el arqueo es ciego (S-18), y la ecuación del turno no queda escrita dos veces.
+- **Ayuda bajo la pregunta:** «Si ya registró el depósito o el traslado de este cheque, responda «Sí»».
+- **Configurable:** nada. Es la exactitud del arqueo, igual para todo rubro y régimen.
+
+**10. De qué turno sale el cheque (P-2; se programa en CXC-5v).** Sale del turno abierto de la caja donde está hoy el cheque. Nunca del turno cerrado que lo recibió.
+
+| Dónde está el cheque | Qué pasa al rechazarlo |
+|---|---|
+| En el turno que lo recibió, todavía abierto | Sale de ese turno (punto 3) |
+| En la misma caja, con un turno posterior abierto | Sale del turno abierto. El cerrado no cambia |
+| En otra caja que aceptó su traslado | Sale del turno abierto de esa caja |
+| En un traslado que nadie ha aceptado | Primero se acepta o se rechaza el traslado; el mensaje lo dice |
+| En una caja sin turno abierto | El rechazo se registra igual. El último cierre no cambia y el cheque no pasa a la siguiente apertura |
+| Ya depositado | No sale de ninguna caja |
+
+- **Quién acepta:** el responsable del turno de donde sale, si no es quien rechaza. En el turno propio basta `cobros.rechazar`. Sin turno abierto no se pide a nadie. `seguridad` confirma los dos últimos casos antes de programar CXC-5v.
+- **Pregunta en CXC-5v:** se hace también cuando el turno del recibo ya cerró y la caja donde puede estar el cheque tiene otro abierto. Como el depósito y el traslado guardan montos y no qué cheques llevan, el sistema propone dónde está y la persona lo confirma.
+- **Condición:** la ecuación de §5.2 todavía no pasa al turno siguiente los cheques que quedan al cerrar. Sin eso, sacar un cheque del turno posterior dejaría un esperado negativo. `arquitecto-de-datos` y `contador-guatemala` lo definen antes de CXC-3b-R («Cheques que quedan en la caja al cerrar») y CXC-5v lo usa. Esa definición también cubre la caja sin turno abierto y la revisión «caja con valores sin retirar» (§24.10-Z.1), para que un cheque ya rechazado no impida apagar la caja.
+- **Candado:** en CXC-5v se bloquea el turno antes de sacar el cheque, en el orden único del módulo.
+- **Mientras tanto, en CXC-5:** el rechazo no toca ningún turno y la deuda del cliente queda bien.
+- **Por qué:** lo cerrado no cambia, y el cheque se descuenta donde de verdad se cuenta.
+- **Configurable:** nada, por la misma razón del punto 9.
+
+**11. Ajustes de `seguridad` que entran en CXC-5.**
+
+- **Función (en su misma migración, que todavía no está en `main`):** cuerpo corto, que solo mira si el turno está abierto; `search_path = pg_catalog, pg_temp`; la empresa en cada unión, y «otra persona» cuando el responsable no tiene nombre, en vez de su nombre de usuario. Se corrige también el comentario que la encabeza.
+- **Auditoría:** cuando se preguntó y se respondió «Sí», la entrada del rechazo guarda `yaSalioDeLaCaja: true`. Si después falta un cheque en el arqueo, se sabe quién declaró que ya había salido.
+- **Fuera de este paso:** el arreglo general de los tipos temporales es R-6 (`diseno-rls-de-core.md`), que ya es obligatorio antes del primer cliente.
+
+**12. Uniones (amplía el punto 6).**
+
+- **Regla 5, con VCJ-8:** `ventaDe` lee `cobros.venta_id`, sin pasar por `pagos_de_venta`, que solo se ve con acceso a la caja. Lleva una prueba en la que rechaza un usuario sin esa caja y el evento `cobro_rechazado` sale con su venta. La aplica el paso que se una segundo.
+- **Migraciones:** las de CXC-5 toman los siguientes números libres al unir, después de las de CXC-6 (`0017` y `0018`, ya en `main`), con snapshot nuevo y fecha posterior a la última aplicada. Si se vuelve a escribir la función, se usa `create or replace`: con `drop` y `create` quedaría abierta a todos los roles.
+
+**13. Pruebas que faltan para cerrar CXC-5 (PostgreSQL real; completan el punto 7).**
+
+1. **Devolución vigente:** cobrar con cheque más de lo que debe la factura, devolver el sobrante e intentar rechazar. Se comprueba el código `cobro_con_devoluciones`, el mensaje del punto 5, que Bancos no recibe débito y que el cobro sigue vigente.
+2. **Cheque directo, las tres filas que faltan de la tabla del punto 4:**
+   - rechazado después del `hasta`;
+   - cobrado antes y rechazado dentro del período;
+   - cobrado y rechazado antes del período.
+3. **Cheque directo con Bancos activo y débito:** baja una sola vez.
+4. **Turno abierto con un depósito o un traslado registrado por ese monto:** sigue preguntando; «Sí» rechaza sin cambiar el turno y «No» no se acepta. Usa su propia caja y su propio turno. Reemplaza la prueba que esperaba que dejara de preguntar.
+5. **Depósito de un cheque de un turno anterior desde el turno abierto:** se sigue preguntando por el cheque que está en la gaveta (H-3).
+6. **Otra empresa, de la misma cuenta y de otra:** la función no devuelve nada, y con la empresa correcta sí responde. La ruta da el mismo 404 que con un id inexistente.
+7. **Privilegios de la función:** corre como el dueño con sus ajustes fijos, `public` no la ejecuta y `arrancar_app` sí.
+8. **Auditoría:** guarda `yaSalioDeLaCaja` solo cuando se preguntó.
+
+La comparación con `esperadoDelTurno` que recomendaba `arquitecto-de-datos` ya no hace falta, porque la función deja de calcular lo esperado.
+
+**14. Cambios en los documentos y los pasos**
+
+| Dónde | Cambio |
+|---|---|
+| Punto 3 de la respuesta del 2026-12-22 | El «Cuándo» remite al punto 9; «No, desde CXC-5v» y «Turno cerrado», al punto 10 |
+| «Cómo quedó programado lo de la respuesta» | Se quita «que falta que revise `seguridad`» y se agrega el párrafo de su revisión, de abajo |
+| §24.5, CXC-5v | Suma el punto 10. Depende también de la definición de «Cheques que quedan en la caja al cerrar» |
+| VCJ-8, pendiente «Cheques que quedan en la caja al cerrar» | Suma la regla del punto 10 y la caja sin turno abierto |
+| `docs/DONDE-QUEDAMOS.md` | En «Al unir CXC-5» se agregan la regla 5 y la numeración de las migraciones (punto 12) |
+
+> **Revisión de seguridad (2026-12-23).** `seguridad` revisó `cuentas_por_cobrar.turno_con_el_cheque(uuid[])` y dio el visto bueno para unir CXC-5. La empresa sale de `app.empresa_id`; sin ella no devuelve nada, un cobro ajeno responde igual que uno inexistente y las llaves compuestas impiden filas de otra empresa. La ruta exige `cobros.rechazar` y que el cobro sea de la empresa activa. Solo entrega el nombre de quien responde por el turno, que no queda en auditoría ni en eventos, y su respuesta no cambia débitos, montos ni el turno. Sus recomendaciones para este paso se aceptaron (puntos 9, 11 y 13). **Condiciones para CXC-5v:** preguntar siempre que el turno esté abierto (resuelto en el punto 9), bloquear el turno antes de sacar el cheque y la regla del turno posterior (punto 10). Lo general queda en R-6: `pg_temp` al final en las demás funciones `security definer`, quitar `temporary` a `public`, la prueba de inventario H-13 y que el dueño de esas funciones no sea `SUPERUSER`.
+
+**Respuesta del representante del usuario (2026-12-23), CXC-5: saldo a una fecha y eventos del rechazo.** Nada se escala al dueño, que puede revisar y cambiar cualquiera de estas respuestas. Los puntos 1 a 4 se hacen en CXC-5, antes de unirlo.
+
+**Resumen de los dictámenes**
+- **`contador-guatemala`:** correcto con ajustes; proceden los dos hallazgos. La diferencia perdonada vuelve el mismo día que el pago: la fecha del rechazo en el banco. Cada evento revierte solo lo que registró su evento de origen, y ninguna reversa sale antes de lo que revierte. No cambian el IVA, la factura ni las retenciones.
+- **`arquitecto-de-datos`:** proceden los dos hallazgos, sin migración. La baja del ajuste se deriva en la consulta, y son dos las consultas por corregir. Propone separar las aplicaciones por `nacioConElCobro`, no por `cruceId`.
+- **Diferencia entre ambos:** la deuda trasladada a una factura. Se sigue al contador (punto 2).
+
+Con estos dictámenes queda cumplida la confirmación de los especialistas sobre estos dos hallazgos.
+
+**1. Diferencia menor de un cheque rechazado, a una fecha de corte**
+- La baja de un ajuste con `cobro_id` vale desde la menor de estas fechas: `cobros.fecha_de_rechazo`, `cobros.fecha_de_anulacion` y el día de `anulado_en`. Un ajuste sin cobro sigue solo con `anulado_en`.
+- `anulado_en` no se retrocede: dice cuándo se registró la anulación.
+- Se corrige en `movimientosDeUnCargo` (`saldos.sql.ts`), en `bajasSobreIniciales` (`movimientos-antes-del-inicio.sql.ts`), en `ajustes` (`hechos-del-cliente.sql.ts`), en `ajustesTrasladados` (`pares-entre-clases.sql.ts`) y en cualquier otra consulta que cuente ajustes a una fecha. La unión con `cobros` es externa, para no perder los ajustes sin cobro.
+- Ejemplo: factura de Q101.00, cheque de Q100.00 y Q1.00 perdonado el 1-dic; el banco rechaza el 15-dic y se registra el 22-dic.
+
+| Corte | El cliente debe |
+|---|---|
+| 14-dic | Q0.00 |
+| 15-dic en adelante | Q101.00 |
+
+- **Por qué:** los saldos «a una fecha de corte» usan la fecha de cada hecho (diseño de cartera). **Configurable:** nada; es exactitud del saldo. El tope de la diferencia menor ya se configura y no cambia.
+
+**2. Qué revierte cada evento del rechazo**
+
+| Qué se revierte | Dónde va |
+|---|---|
+| Aplicación vigente que nació con el cobro, aunque después se haya trasladado a una factura | `cobro_rechazado.aplicaciones` |
+| El resto del recibo (monto menos lo anterior) | `cobro_rechazado.saldoAFavorCentavos` |
+| Cada aplicación vigente hecha después con saldo a favor, con cruce o sin él, aunque luego se haya trasladado | Su propio `saldo_a_favor_desaplicado` |
+
+- **Criterio:** si la aplicación original publicó `saldo_a_favor_aplicado`. En lo trasladado se sigue `trasladada_de_id` hasta la raíz. El traslado no publica ese evento, así que por sí solo no convierte una aplicación en saldo a favor. El evento cita el cargo vigente (la factura), que es donde vuelve la deuda.
+- **`nacioConElCobro` no basta y no se cambia:** da falso en todo lo trasladado y lo usa la reimpresión del recibo. Se agrega un dato aparte para este fin.
+- **Texto del contrato** (`cuentas-por-cobrar.contratos.ts` y §10.3 de cartera): «`aplicaciones`: lo que nació con el cobro y sigue vigente, en su cargo actual. `saldoAFavorCentavos`: el resto del recibo, incluido lo que después se aplicó o cruzó. Cada una de esas aplicaciones vuelve en su propio `saldo_a_favor_desaplicado`. Las aplicaciones y `saldoAFavorCentavos` suman siempre `montoCentavos`».
+- La auditoría no cambia: guarda todas las aplicaciones vigentes del recibo.
+- Ejemplo (cheque de Q150: Q100 a la factura y Q50 cruzados después):
+
+| Evento | Clientes | Anticipos de clientes | Bancos |
+|---|---|---|---|
+| `cobro_rechazado` | cargo Q100 | cargo Q50 | abono Q150 |
+| `saldo_a_favor_desaplicado` | cargo Q50 | abono Q50 | |
+| **Resultado** | **cargo Q150** | **Q0** | **abono Q150** |
+
+- **Por qué:** punto 6 de la respuesta del 2026-12-22, lo publicado no se corrige después. **Configurable:** nada; es el contrato entre módulos. Las cuentas contables las define cada empresa en Contabilidad (VCJ-12).
+
+**3. Fecha de las reversas**
+- `saldo_a_favor_desaplicado` sale con la mayor entre la fecha del rechazo y la de esa aplicación. `ajuste_anulado` sigue la misma regla con la fecha del ajuste.
+- Ejemplo: el banco rechaza el 15-dic y el saldo se aplicó el 20-dic. La reversa sale el 20-dic.
+- `cobro_rechazado` conserva siempre la fecha del banco. **Configurable:** nada.
+
+**4. Quitar una aplicación (corrección de CXC-4, se hace en este paso)**
+- `QuitarAplicacionDeCobro` publica `saldo_a_favor_desaplicado` con el día en que se quitó, no con la fecha en que se aplicó. Es la misma fecha que ya usa para el ajuste ligado.
+- Ejemplo: aplicado el 5-nov y quitado el 10-dic. La reversa es de diciembre y noviembre no cambia.
+- **Por qué:** es el mismo evento y contrato, y así coincide con el saldo al corte. Se quita de los pendientes de VCJ-12 en `docs/DONDE-QUEDAMOS.md`. **Configurable:** nada.
+
+**5. Pruebas para cerrar CXC-5 (PostgreSQL real)**
+1. El ejemplo del punto 1, con cortes al 14, 15, 17 y 22-dic.
+2. Cambio de mes: rechazo del 30-nov registrado el 5-dic, con corte al 30-nov.
+3. Un ajuste sin cobro anulado el 22-dic sigue contando al 17-dic.
+4. El mismo rechazo sobre un saldo inicial (segunda consulta).
+5. Los eventos del rechazo sumados juntos, en cuatro casos: saldo cruzado, saldo aplicado sin cruce, aplicación nacida con el cobro y trasladada a una factura, y saldo aplicado después y luego trasladado. En todos, Clientes sube y Bancos baja por el monto del cheque, y Anticipos queda en cero.
+6. Una aplicación con fecha posterior al rechazo: la fecha de su evento, y los eventos contra el saldo de la cartera en cada corte.
+7. Quitar una aplicación un mes después: el evento lleva el día en que se quitó.
+
+**6. Queda anotado para otros pasos**
+- **VCJ-8:** cuando `cobro_anulado` diga lo que revierte (punto 13), sigue las reglas de los puntos 2 y 3. Todo lo que aplique un cobro después de registrado, como el anticipo al entregar, publica su `saldo_a_favor_aplicado`; si no, el rechazo no sabría por dónde revertirlo.
+- **VCJ-12:** definir en qué período entra el asiento si el rechazo cae en un mes contable ya cerrado, sin cambiar reportes cerrados. La conciliación debe contemplar el rechazo registrado con fecha anterior al día en que se quitó una aplicación: la cartera la descuenta desde el rechazo, pero los eventos ya publicados llevan otra fecha.
+
+**Respuesta del representante del usuario (2026-12-23), CXC-5: la diferencia menor en el estado de cuenta de CXC-7.** Nada se escala al dueño, que puede revisar y cambiar esta respuesta. Completa el punto 1 de la respuesta «CXC-5: saldo a una fecha y eventos del rechazo» y se hace en CXC-5, antes de unirlo.
+
+**Resumen de los dictámenes**
+- **`contador-guatemala`:** correcto con ajustes; el hallazgo procede. La diferencia se perdonó para cerrar un pago que no se hizo efectivo, así que vuelve el mismo día que el pago. Ajuste: la baja nunca sale antes de la fecha del propio ajuste. No cambian la factura, el IVA ni las retenciones. No conoce una norma que fije la fecha de este renglón. No pudo leer el art. 1394 del Código Civil en el texto oficial: no se cita en pantallas ni en la ayuda sin cotejarlo.
+- **`arquitecto-de-datos`:** el hallazgo procede y la regla ya estaba decidida. Son dos las consultas por corregir, sin migración, índices ni datos por cambiar. Pide una sola expresión compartida y comparar por clase, no solo «Todas».
+- **Diferencia entre ambos:** ninguna de fondo. Se suma el ajuste del contador (punto 2).
+
+Con estos dictámenes queda cumplida la confirmación de los especialistas sobre este hallazgo.
+
+**1. Desde cuándo deja de contar**
+
+| Ajuste | Deja de contar desde |
+|---|---|
+| Nació de un cobro | La menor entre `cobros.fecha_de_rechazo`, `cobros.fecha_de_anulacion` y el día de Guatemala de `anulado_en` |
+| Sin cobro | El día de Guatemala de `anulado_en` |
+| Trasladado a una factura | La misma regla, con el `cobro_id` que conserva el ajuste nuevo. En el par entre clases manda también la baja del cargo, si es anterior |
+
+- La baja sigue condicionada a `estado = 'anulado'`, y `anulado_en` no se retrocede: dice cuándo se registró la anulación.
+- **Por qué:** el estado de cuenta ya da de baja el cobro en la fecha del banco. Con la diferencia esperando al registro, un mismo rechazo queda partido en dos fechas y el reporte no cuadra con la antigüedad ni con los saldos.
+
+**2. Nunca antes de su propia fecha**
+- En el estado de cuenta la baja es un renglón aparte. Lleva la mayor entre la fecha del ajuste y la del punto 1; si no, la deuda saldría inflada entre las dos fechas. Es la regla que ya siguen `paresEntreClases` y el evento `ajuste_anulado`.
+
+**3. Dónde se corrige**
+- Función `ajustes` de `hechos-del-cliente.sql.ts` y función `ajustesTrasladados` de `pares-entre-clases.sql.ts`. En las dos, unión externa con `cobros` por el `cobro_id` del propio ajuste, para no perder los que no tienen cobro.
+- La fecha de baja se escribe una sola vez, se exporta desde `saldos.sql.ts` y la usan la antigüedad, los saldos y el estado de cuenta.
+- Primero se une `integracion-b` en la rama de CXC-5. En `saldos.sql.ts` deben quedar `diaDeGuatemala` exportada y `documentoCuentaAlCorte` aceptando también una expresión SQL, que vienen de CXC-7.
+- **No cambian:** `saldos-de-la-cartera.consulta.ts`, que solo cuenta lo vigente hoy, ni las retenciones, que siguen aplicadas aunque el cheque se rechace (V-7).
+
+**Predeterminados y configuración**
+
+| Qué | Predeterminado | Configurable |
+|---|---|---|
+| Fecha de baja de la diferencia menor | La de los puntos 1 y 2 | No: es la exactitud de un saldo, igual en todo rubro y régimen. Si se pudiera cambiar, dos reportes de la misma empresa no cuadrarían |
+| Tope de la diferencia menor | Q1.00 | Sí, como hoy: `cuentas-por-cobrar.ajustes.tope_diferencia_menor` |
+
+**4. Pruebas para cerrar (PostgreSQL real)**
+
+Deuda de Q101.00 del 1-dic; cheque de Q100.00 y Q1.00 perdonado el 2-dic; el banco rechaza el 10-dic y se registra el 15-dic. En cada corte, el saldo final del estado de cuenta debe ser igual al de «Saldos por cliente» con «Todas», «Solo formales» y «Solo de control».
+
+| Caso | Corte | Formal | Control | Todas |
+|---|---|---|---|---|
+| A. Factura, sin traslado | 9-dic | 0.00 | 0.00 | 0.00 |
+| | 10, 12, 14 y 15-dic | 101.00 | 0.00 | 101.00 |
+| B. Comprobante de control, facturado con fecha 5-dic | 4 y 9-dic | 0.00 | 0.00 | 0.00 |
+| | 10, 12 y 15-dic | 101.00 | 0.00 | 101.00 |
+| C. Comprobante de control, facturado el 12-dic, antes de registrar el rechazo | 9-dic | 0.00 | 0.00 | 0.00 |
+| | 10 y 11-dic | 0.00 | 101.00 | 101.00 |
+| | 12 y 15-dic | 101.00 | 0.00 | 101.00 |
+
+1. Los casos A, B y C, comparados por clase. Si se olvida `ajustesTrasladados`, «Todas» sale bien, pero al 12-dic el caso C daría formal Q100.00 y control Q1.00. Si el sistema no permite el traslado del caso C, se deja una prueba de que lo impide.
+2. Cambio de mes: rechazo del 30-nov registrado el 5-dic. El saldo final de noviembre es igual al saldo anterior de diciembre.
+3. Un ajuste sin cobro, anulado después, cuenta hasta el día anterior a su anulación.
+4. Un ajuste con fecha posterior al rechazo no altera el saldo de ningún corte.
+5. Un cheque rechazado con una retención aplicada: la retención sigue restando en los dos reportes.
+
+**5. Queda anotado para VCJ-11 (no frena CXC-5)**
+- Un estado de cuenta con corte al 12-dic impreso antes de registrar el rechazo mostraba Q0.00; impreso después muestra Q101.00. Es lo correcto y ya ocurre con el cobro: el cheque rebotó el 10 y registrarlo el 15 corrige una omisión.
+- El aviso pendiente de lo registrado después del corte incluye también los **rechazos y anulaciones**, no solo documentos y cobros. Ejemplo: «El cheque del recibo 12 fue rechazado el 10 y se registró el 15». Solo avisa, no bloquea.
+- El asiento de un rechazo que cae en un mes contable ya cerrado sigue en VCJ-12.
+
+**Textos por corregir**
+
+| Dónde | Cambio |
+|---|---|
+| Punto 1 de la respuesta «CXC-5: saldo a una fecha y eventos del rechazo» | A las consultas por corregir se suman `ajustes` (`hechos-del-cliente.sql.ts`) y `ajustesTrasladados` (`pares-entre-clases.sql.ts`) |
+| §24.5, CXC-5 | Suma esta respuesta |
+| §24.5, VCJ-11, y el pendiente de VCJ-11 en CXC-7 | «documentos y cobros» pasa a «documentos, cobros, rechazos y anulaciones» |
+| `docs/DONDE-QUEDAMOS.md`, «Al unir CXC-5» | «Unir antes `integracion-b` en la rama y corregir la baja de la diferencia menor en el estado de cuenta de CXC-7; git no avisa de este choque» |
+
+
 #### VCJ-6: decisiones y pendientes (2026-12-22, servidor)
 
 **Menú del día** (`/cuentas-por-cobrar/menus`, permisos `menus.ver|crear|editar|eliminar`; `GET ?fecha=`).
@@ -2264,14 +3571,15 @@ calcula la huella (lotes y cantidades, cliente, motivo y la clave de la venta, e
 `GET /cuentas-por-cobrar/mostrador` y `GET …/mostrador/menu` sirven con solo `ventas.crear`; `GET …/cajas/accesos/:usuarioId/avisos` da
 `usuario_sin_bodega_de_la_caja`.
 
-Migraciones de Ventas y cobros: `0020` (menú, documento de salida por línea y lotes de la línea), `0021` (llena el documento de las líneas
-anteriores y crea las funciones `security definer` de pendientes, ventas de un menú y lo que impide desactivar los módulos) y `0022` (el
-check del documento en las líneas que salieron).
+Migraciones de Ventas y cobros (renumeradas al unir; eran `0020` a `0022`): `0025` (menú, documento de salida por línea y lotes de la línea),
+`0026` (llena el documento de las líneas anteriores y crea las funciones `security definer` de pendientes, ventas de un menú y lo que impide
+desactivar los módulos) y `0027` (el check del documento en las líneas que salieron).
 
 **Pruebas del punto 12.** Las pide la respuesta del representante. Un combo no puede llevar artículos con lotes (hasta VCJ-6b), así que lo
 cosechado solo se prueba suelto en los reportes de Cultivos.
 
-**Pendiente:** **VCJ-4j** sigue pendiente. Lo demás de la revisión quedó resuelto (ver «VCJ-6: Respuesta del representante del usuario»).
+**VCJ-4j ya está unido** (2026-12-23): con merma o salida especial se reclasifica la salida de la venta y la de cada línea
+descargada después, cada una por su origen. No queda pendiente; lo demás de la revisión quedó resuelto (ver «VCJ-6: Respuesta del representante del usuario»).
 
 #### VCJ-6: pantallas (2026-12-22, cliente)
 
@@ -2437,7 +3745,7 @@ En VCJ-6b: el reparto al vender y al entregar, los combos con lotes, y «El lote
 |---|---|
 | VCJ-6 | Puntos 1 a 5, 7 a 10 y la bandeja del 6. Orden sugerido: traer VCJ-8, documento por línea, Cultivos, fecha de entrega, lotes y bandeja, mes abierto, desactivación y textos |
 | VCJ-7 | Vencidos autorizados en «Descuentos y anulaciones». «Ventas de bienes sin descarga» incluye lo anulado que nunca salió, para que se vea aunque se apague el control de existencias |
-| VCJ-4j | Reclasificar una venta que tiene varias salidas, con la prueba 5 |
+| VCJ-4j | Reclasificar una venta que tiene varias salidas, con la prueba 5 (**hecho** al unirlos, 2026-12-23) |
 | CXC-3b-R | `inventario.lote_vencido` pasa a `auditada`, con motivo. La regla de la contraseña puesta por otra persona vale también al autorizar un vencido |
 | VCJ-12 | La descarga posterior llega con la **línea** como origen, no con la venta. El cierre de Contabilidad también muestra las ventas sin costo |
 | VCJ-14 | Depende además de VCJ-6b |
@@ -2528,9 +3836,8 @@ Con estos dictámenes quedan cumplidas las confirmaciones del contador y del arq
 
 | Paso | Qué |
 |---|---|
-| VCJ-7 | Índice `(empresa_id, solicitada_por, creado_en)` en `cuentas_por_cobrar.autorizaciones_de_caja`, en la primera migración que toque esa tabla. No se rehacen las migraciones 0020 a 0022 |
+| VCJ-7 | Índice `(empresa_id, solicitada_por, creado_en)` en `cuentas_por_cobrar.autorizaciones_de_caja`, en la primera migración que toque esa tabla. No se rehacen las migraciones 0025 a 0027 |
 | `contador-guatemala` | Las leyes siguen sin citarse en pantalla hasta cotejarlas con el Diario de Centro América. En ese cotejo se confirma también su interpretación sobre alimento para animales, reproceso y reciclaje, y si alimentos, medicinas o agroquímicos tienen normas propias. No detiene VCJ-6, porque todas las empresas empiezan con `bloquear` |
-
 #### VCJ-8: servidor, decisiones y pendientes (2026-12-22)
 
 Programado sin migraciones. Rutas nuevas (todas bajo `/api/cuentas-por-cobrar`):
@@ -2922,7 +4229,7 @@ Se agregan:
 
 > **Revisión de seguridad (2026-12-23).** `seguridad` revisó la política de la venta directa en `pagos_de_venta` y `retenciones_de_venta` (migración de VCJ-8) y da el visto bueno para unirla. Un pago o una retención de la directa se ve y se escribe si se ve su venta: quien la hizo, quien tiene la caja directa asignada o quien ve todas las cajas. Reemplaza la regla anterior, que seguía a quien cobró (`creado_por`) y permitía, en la base, agregar un pago a la venta directa de otro vendedor. Se comprobó como `arrancar_app`, con cuatro usuarios y tres empresas: no se ven, crean ni cambian pagos de ventas ajenas, de otra caja ni de otra empresa; `clase_de_caja` no se puede falsear, porque dos llaves compuestas la atan a la caja y a la venta; no hay recursión y `with check` es igual a `using`. Condiciones: (1) al unir con `integracion`, regenerar la migración con un `when` posterior al de CXC-6, porque si no el migrador la salta; (2) agregar la prueba de dos vendedores (punto 15, prueba 4). Recomendado en este paso: que `lineas_de_venta` siga también a su venta. Obligatorio en VCJ-9: que quien vendió en la directa vea la regularización de su venta; hoy `estaRegularizada` le respondería que no.
 
-Al unirla se cumplieron las condiciones: la migración es la `0019_vcj_8_venta_del_recibo_y_entrega` (posterior a la `0018` de CXC-6), la prueba de dos vendedores está en
+Al unirla se cumplieron las condiciones: la migración es la `0022_vcj_8_venta_del_recibo_y_entrega` (posterior a la `0021` de CXC-1s), la prueba de dos vendedores está en
 `ventas.prueba.ts` y `lineas_de_venta` sigue también a su venta. Se agregó además la política restrictiva `firma_propia` en `pagos_de_venta` y `retenciones_de_venta`: al crear
 un renglón, `creado_por` es el usuario de la transacción.
 
@@ -3003,7 +4310,7 @@ _Responde los cuatro hallazgos de la tercera revisión, comprobados leyendo el c
 - Rige en la caja con turno y en la venta directa, con cualquier medio y con la carga abierta o cerrada. El propio día de inicio se acepta. Sin fecha de inicio no hay límite.
 - **Error:** `fecha_anterior_al_inicio`, en el campo `fecha`, con la misma función de dominio de CXC-6 (`exigirFechaDesdeElInicio`). La importación conserva su código propio (§25.20.2).
 - **Cuándo se revisa:** al preparar la venta o la entrega, después de buscar la clave de idempotencia y antes de escribir. Un reintento de una venta ya creada la sigue devolviendo. Al rechazar no quedan venta, pago, recibo, cargo ni evento, y no se gasta ningún número ni autorización. La pantalla conserva lo escrito.
-- `ventas.retrofechar` no exime; tampoco una segunda persona ni el superacceso.
+- `ventas.retrofechar` no exime; tampoco una segunda persona. El superacceso no registra ni entrega ventas, con ninguna fecha ni forma: se le rechaza antes, con `superacceso_no_vende` (403, punto 32).
 
 | Caso | Mensaje |
 |---|---|
@@ -3054,7 +4361,8 @@ Límites de ese camino: necesita la función crédito y `ventas.credito`, y el s
 | Pedido del 28/11/2026 sin anticipo | Aceptado |
 | Los mismos casos con fecha 01/12/2026, o en una empresa sin fecha de inicio | Aceptados |
 | Con la carga cerrada | El mensaje agrega que hay que reabrirla (crédito, mixta y anticipo) |
-| Con `ventas.retrofechar` y con el superacceso | Rechazado igual |
+| Con `ventas.retrofechar` | Rechazado igual, con `fecha_anterior_al_inicio` |
+| Superacceso, con fecha anterior o de hoy, al vender y al entregar | 403 `superacceso_no_vende`, sin rastro (punto 32) |
 | Fecha de inicio futura: vender hoy y entregar un pedido | Rechazado, con el mensaje de inicio futuro |
 
 **b) Eventos.** Sumados por `ventaId` y `cobroId`, Clientes, Anticipos de clientes, ingreso y dinero quedan en cero. Las anulaciones llevan la fecha del día en que se hicieron. La prueba revisa el contenido, no solo los nombres.
@@ -3112,8 +4420,69 @@ Límites de ese camino: necesita la función crédito y `ventas.credito`, y el s
 **Cómo quedó programado (2026-12-23):**
 
 - La revisión de la fecha está en `ResolutorDeFecha` (venta) y `RevisorDeEntrega` (entrega), con `FechaAnteriorAlInicio`. Las pantallas no cambian: ya muestran el mensaje del servidor y conservan lo escrito.
-- El superacceso no llega a la revisión de la fecha: vender con una forma de control le responde antes `sin_permiso` (403). Queda rechazado, pero por otro motivo. **Pendiente** de revisar con `seguridad` si el superacceso debe poder vender.
+- Revisado con `seguridad` (2026-12-23): el superacceso no vende ni entrega. La regla es explícita y va antes de los permisos y de la fecha (punto 32).
 - Un pago con dos recibos de un turno cerrado se devuelve en una sola anulación, por el total, con un contramovimiento por el movimiento de cada recibo (así el índice único protege a los dos).
+
+#### VCJ-8: Respuesta del representante del usuario (2026-12-23): el superacceso no vende ni entrega
+
+_Responde el pendiente de «Cómo quedó programado (2026-12-23)». Se comprobó leyendo el código, sin correr pruebas. No se escala: aplica un criterio ya usado y no cambia una decisión del dueño, que puede revisarla y cambiarla. Sigue la numeración de VCJ-8. El punto 32 se hace en este paso, antes de unirlo; el 33 va aparte. No pide migración, permisos ni variables nuevas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `seguridad` | El superacceso no debe registrar ventas, con ninguna forma. El 403 es correcto, pero sale por casualidad: `RegistrarVenta` vuelve a leer los permisos de la cuenta y ahí soporte normalmente no tiene filas. Halló un hueco de gravedad media: soporte sí puede **entregar y cobrar un pedido** de contado, o ya pagado, en una caja con turno, y ahí nace la venta. Pide una regla explícita en los dos casos de uso, con código propio, y pruebas que miren el código del error y el rastro. Se apoya en OWASP (privilegio mínimo) y NIST SP 800-53, AC-5 y AC-6(2) |
+| `representante-del-usuario` | Conforme. Se confirmó en el código que `EntregarVenta` no revisa permisos en ese caso. La extensión a todo lo que mueve dinero va en un paso aparte (punto 33) |
+
+**32. El superacceso no registra ventas ni entrega pedidos.**
+
+| Quién | Qué intenta | Resultado |
+|---|---|---|
+| Superacceso | Registrar una venta o un pedido: cualquier forma, condición, caja y fecha | 403 `superacceso_no_vende`, sin rastro |
+| Superacceso | Entregar un pedido, cobre o no | 403 `superacceso_no_vende`; el pedido sigue pendiente |
+| Superacceso | Ver ventas y pedidos, y cambiar la configuración | Como hoy |
+| Usuario de la empresa | Vender o entregar | Como hoy, según sus permisos |
+
+- **Mensaje:** «Soporte no registra ni entrega ventas: debe hacerlo un usuario de la empresa».
+- **Dónde se revisa:** al empezar los dos casos de uso (`antesDeAbrir`), antes de leer permisos, abrir la transacción, buscar la caja, el pedido o la clave de idempotencia, y revisar la fecha. Es una sola función en `aplicacion/apoyo/ventas/` que mira `operador.esSuperacceso`, con un error de la familia `AccesoDenegado`.
+- **No depende de los permisos:** se rechaza aunque ese usuario tenga un rol en la cuenta. No cambian `enCuenta` ni `ResolutorDeAcceso`, que usa toda la aplicación.
+- **Pantallas:** no cambian. Muestran el mensaje del servidor y conservan lo escrito. Soporte puede seguir abriendo el mostrador para guiar a un cliente.
+- **Por qué:** el superacceso no da atajos (punto 20 de la respuesta sobre devoluciones) y Bancos ya responde `superacceso_no_aprueba`. Quien vende responde por el dinero, el número y la mercadería, y soporte no trabaja en la empresa. `core.bitacora_superacceso` anota que entró, no cada venta.
+- **Es una regla nueva:** el punto 20 trataba del bloqueo de 30 días y la otra respuesta, de autorizar devoluciones. Ninguno decía si soporte puede registrar ventas.
+- **Predeterminado:** se rechaza siempre. **Configurable:** no. La configuración solo la cambia soporte, así que el interruptor quedaría en manos de quien la regla limita. No es una exigencia de ley, sino un control. Quien deba vender usa su propio usuario de la empresa, con sus permisos. Vale para todo rubro y régimen.
+- **Riesgo que queda:** soporte administra usuarios, así que podría crear uno en la empresa y vender con él. Esta regla no lo impide; se revisa en el punto 33.
+
+**Pruebas para cerrarlo**
+
+| # | Caso | Qué se comprueba |
+|---|---|---|
+| 1 | API: soporte vende de contado con fecha 28/11/2026 y con fecha de hoy, en la caja con turno y en la directa. Reemplaza «el superacceso tampoco la registra» y su comentario en `cuentas-por-cobrar-ventas-fecha-de-inicio.api.prueba.ts` | 403, código `superacceso_no_vende` y `rastro()` igual antes y después. La fecha de hoy demuestra que no depende de la fecha |
+| 2 | API: soporte toma un pedido sin anticipo | El mismo 403, sin rastro |
+| 3 | API: el dueño toma un pedido de contado sin anticipo en una caja con turno abierto, y soporte intenta entregarlo y cobrarlo | El mismo 403; sigue `pendiente` y no hay pago, recibo ni evento nuevo. Después el dueño lo entrega con el mismo cuerpo y pasa. **Se escribe primero:** según el código, hoy falla |
+| 4 | API: soporte entrega un pedido ya pagado con el anticipo, sin cobrar | El mismo 403; sigue `pendiente` |
+| 5 | Unidad, en `RegistrarVenta` y `EntregarVenta`: operador con `esSuperacceso: true` y un rol de acceso total | Se rechaza igual |
+
+**33. Soporte y lo demás que mueve dinero (paso nuevo SOP-1; no frena VCJ-8).**
+
+- **Criterio para Ventas y cobros:** soporte consulta y configura, pero no registra, entrega, cobra, devuelve, anula, deposita ni abre o cierra turnos. Hoy es desigual: los movimientos de caja le dan 403 por la misma casualidad. En cambio, `seguridad` no vio en el código nada que le impida cobrar, abrir un turno a su nombre o anular una venta del día si otra persona la autoriza.
+- **Primero, el inventario:** `seguridad` lista qué puede hacer hoy el superacceso con dinero en cada módulo, incluidas las ventas de Ganadería y de Activos fijos, y propone una sola regla del core en vez de una por caso de uso. Revisa también la carga de saldos iniciales, por si soporte la hace al dar de alta una empresa, y la creación de usuarios.
+- **Dos puntos por revisar:** en Bancos, soporte puede autorizar una conciliación que él mismo elaboró (`bancos/dominio/conciliacion.ts`, `autorizar`). En Cuentas por pagar, una decisión acordada dice «Quien registra no autoriza, salvo Propietario y superacceso».
+- **Lo que se preguntará al dueño, ya con el inventario:** si cambia esa decisión de Cuentas por pagar. Recomendación: que soporte tampoco autorice ahí. Mientras no responda, Cuentas por pagar queda como está.
+- **Cuándo:** antes del primer cliente.
+
+**34. Cambios en los documentos**
+
+| Dónde | Cambio |
+|---|---|
+| Punto 27, viñeta de `ventas.retrofechar` | «`ventas.retrofechar` no exime; tampoco una segunda persona. El superacceso no registra ni entrega ventas, con ninguna fecha ni forma: se le rechaza antes, con `superacceso_no_vende` (403, punto 32)» |
+| Punto 30a, fila «Con `ventas.retrofechar` y con el superacceso» | Se parte en dos: «Con `ventas.retrofechar`: rechazado igual, con `fecha_anterior_al_inicio`» y «Superacceso, con fecha anterior o de hoy, al vender y al entregar: 403 `superacceso_no_vende`, sin rastro (punto 32)» |
+| «Cómo quedó programado (2026-12-23)», viñeta del superacceso | «Revisado con `seguridad` (2026-12-23): el superacceso no vende ni entrega. La regla es explícita y va antes de los permisos y de la fecha (punto 32)» |
+| §11.1, paso 1 | Agregar: «El superacceso se rechaza aquí, con cualquier forma, y también al entregar un pedido (VCJ-8, punto 32)» |
+| §24.5, VCJ-8 | El «hecho» incluye el punto 32 y sus pruebas |
+| §24.5, VCJ-9 | Agregar: «La venta formal conserva el rechazo al superacceso, con su prueba (VCJ-8, punto 32)» |
+| §24.5, fila nueva SOP-1 | «Soporte solo consulta y configura en lo que mueve dinero (VCJ-8, punto 33): inventario de `seguridad`, regla común del core y pruebas. Antes del primer cliente» |
+| `docs/PLAN.md`, bitácora | «2026-12-23 — VCJ-8: el superacceso no registra ventas ni entrega pedidos (`superacceso_no_vende`); SOP-1 revisa lo demás que mueve dinero» |
+| `docs/DONDE-QUEDAMOS.md` | SOP-1 se suma a lo obligatorio antes del primer cliente, con la pregunta pendiente sobre Cuentas por pagar |
 
 ### 24.6 Cambios exactos a código ya programado
 
@@ -3157,7 +4526,7 @@ Hasta que exista el módulo, la orden no tiene quien la atienda, pero tampoco se
 |---|---|
 | `servidor/src/modulos/bancos/infraestructura/modulos-de-origen-en-modulos-activos.ts` | `activos()` deja fuera `cuentas-por-cobrar` si `admite_documentos_nuevos` es falso. **`estaActivo()` pasa a leer directo los módulos de la cuenta**: `RevisorDeCambios` debe seguir avisando al módulo |
 | `cliente/src/modulos/bancos/composables/conceptos/opciones-de-concepto.ts` (`liberarReservados`) | Recibe una función que considera el interruptor; sus 6 llamados pasan a usarla. `moduloInactivoQueEspera` **no cambia** |
-| Cartera, al encender | Lista las notas con conceptos reservados creadas durante el apagado (§24.8-Q) |
+| Cartera, al encender | Lista toda nota de crédito vigente y sin usar (CXC-1n; antes: «con conceptos reservados», §24.8-Q) |
 
 **Comentario desactualizado** (se corrige al pasar): `vecinos-en-mediador.ts` dice que el destino «es un módulo que depende de este»; desde A-2 no es así.
 
@@ -3199,7 +4568,7 @@ Hasta que exista el módulo, la orden no tiene quien la atienda, pero tampoco se
 | DTE anulado en la SAT, módulo activo | Flujo normal, con los avisos | Reglas de §8.8 de cartera |
 | DTE anulado en la SAT, **módulo desactivado** | Acción **«Reflejar anulación de la SAT»** | Queda pendiente hasta reactivar |
 
-**«Reflejar anulación de la SAT»** (`libro-de-ventas.documentos.reflejar-anulacion-sat`, auditoría `anular`, recurso permanente): solo si la bandeja trae **ese** DTE como anulado por autorización, y fija `causa_de_anulacion = 'fel_anulada_en_la_sat'` con la fecha de la SAT. Es la **única excepción a S-21**. No toca venta, cargo ni kardex. Pone `anulacion_pendiente_en_destino_en`. Al reactivar, la bandeja «Anulaciones por resolver» obliga a resolver lo operativo, y mientras tanto ese cargo **no admite cobros** (`cargo_con_anulacion_pendiente`).
+**«Reflejar anulación de la SAT»** (`libro-de-ventas.documentos.reflejar-anulacion-sat`, auditoría `anular`, recurso permanente): solo si la bandeja trae **ese** DTE como anulado por autorización, y fija `causa_de_anulacion = 'fel_anulada_en_la_sat'` con la fecha de la SAT. Es una de las **dos excepciones a S-21** (la otra, desde el 2026-12-23: anular desde Inventarios el ajuste o la salida especial de una venta anulada, VCJ-4j). No toca venta, cargo ni kardex. Pone `anulacion_pendiente_en_destino_en`. Al reactivar, la bandeja «Anulaciones por resolver» obliga a resolver lo operativo, y mientras tanto ese cargo **no admite cobros** (`cargo_con_anulacion_pendiente`).
 
 #### B. Cómo se liquidó un documento sin destino
 
@@ -3495,7 +4864,7 @@ Se suman, en las migraciones `--custom` de VYC-E1 y VYC-E2, con el prefijo `cuen
 
 #### Q. Bancos con la cartera apagada
 
-Al **encender** la cartera, se listan las notas con conceptos reservados creadas durante el apagado, y hay que **revisarlas antes de poder ligarlas**. Prueba: `estaActivo()` y `activos()` difieren con la cartera apagada, y un movimiento histórico sigue protegido.
+Al **encender** la cartera, se lista toda nota de crédito vigente y sin usar (CXC-1n; CXC-1s), y hay que **revisarlas antes de poder ligarlas**. Prueba: `estaActivo()` y `activos()` difieren con la cartera apagada, y un movimiento histórico sigue protegido.
 
 #### R. Cómo leer los textos anteriores
 
@@ -3941,7 +5310,7 @@ Por qué A y no B: con la opción B (políticas por comando), un `delete` devuel
 | H-6 | `valoresDeSesion(contexto)` corre dentro de `UnidadDeTrabajo.ejecutar` con la empresa activa ya validada. **Prohibido** crear una función `definer` con parámetro de empresa para esto. Prueba: con A activa, la sesión no ve los valores de B | VYC-F |
 | H-7 | En `CambiarFunciones`, `set local lock_timeout` corto (o `pg_try_advisory_xact_lock` con un reintento acotado) antes del exclusivo, y el error esperado nuevo `funciones_ocupadas` («Hay operaciones en curso; intente de nuevo»). Clave: `hashtextextended('cuentas-por-cobrar.funciones:' \|\| current_setting('app.empresa_id', true), 0)`. El valor lo fija `programador-backend` con la prueba de VYC-P | VYC-F |
 | H-12 | En el procedimiento de respaldo de `infra/`: una restauración solo de datos usa `--disable-triggers` como dueño | VYC-E1 (documento) |
-| H-13 | Prueba de inventario: toda función con `prosecdef` tiene `search_path` en `proconfig`, no tiene `execute` para `PUBLIC` y su lista de `grant` está declarada | VYC-S0 |
+| H-13 | Prueba de inventario: toda función con `prosecdef` tiene `search_path` en `proconfig`, no tiene `execute` para `PUBLIC` y su lista de `grant` está declarada | VYC-S0 (hizo solo la de tablas). **Hecha en Núcleo R-6 (2026-12-23):** `inventario-de-funciones.prueba.ts` |
 
 #### Pasos (resumen de lo que cambia en §24.5)
 
@@ -3957,7 +5326,7 @@ Por qué A y no B: con la opción B (políticas por comando), un `delete` devuel
 | CXC-3 | F1 a F7. Espera P-L4 y el cotejo de S-a y S-b |
 | VCJ-4 y VCJ-8 | Reparto por medio de L4 al armar la liquidación de una venta; cheques del turno de A4 (línea de §5.2, conteo por cheque, depósito por medio) |
 | VYC-0L (amplía, 2026-11-29) | FESP que carga (V-L1), clases de A3, anulación de A2 y de las sin dinero, `motivo_sin_contraprestacion`, `permutas_ligadas` y los dos reportes de V |
-| **LV-3b** (nuevo, o dentro de LV-3 si no está unido) | `retenciones_recibidas.estado` con `por_anular_por_el_agente`, su columna, su índice y «Anotar la anulación de la constancia» (V-L3) |
+| **LV-3b** (nuevo, o dentro de LV-3 si no está unido) | `retenciones_recibidas.estado` con `por_anular_por_el_agente`, su columna, su índice y «Anotar la anulación de la constancia» (V-L3). **De CXC-1s:** al anular un documento ingresado, la retención con constancia pasa a «por anular por el agente», lo cobrado queda a favor y se quita el rechazo provisional |
 | VCJ-12 | Roles `iva_de_factura_especial`, `isr_retenido_definitivo`, `retenciones_por_regularizar`, `permutas_por_liquidar`, `isr_por_rectificar` (C7) y la contrapartida de `sin_contraprestacion` según el motivo |
 
 Orden sugerido de commits: VYC-S0 → VYC-0B → VYC-0L → VYC-E1 → VYC-E2 → VYC-F → CXC-1s. VYC-S0 y VYC-0B pueden ir en paralelo.
@@ -5085,7 +6454,6 @@ es la única sobre una tabla con datos, y solo agrega un único que contiene la 
 | **FEL-P2** | Si alguien se equivocó al transcribir, ¿cómo se corrige? | a) **Se corrige la misma certificación** mientras no esté verificada, con su historial en la auditoría (el libro anula y vuelve a registrar su documento); b) se descarta y se crea otra | La a deja una sola certificación por documento y el rastro completo en la auditoría permanente; la b deja filas descartadas que hay que explicar en cada reporte | VCJ-9 |
 | **FEL-P3** | Al transcribir, ¿se puede subir también el XML del DTE? | a) **Solo el PDF**; el XML lo guarda el módulo FEL cuando certifique; b) también el XML | El XML es la prueba técnica, pero subirlo pide revisarlo como archivo nuevo (seguridad) y por ahora nadie lo leería. El PDF ya tiene su revisión con qpdf | VYC-E1 |
 | **FEL-P4** | ¿Quiere un reporte con todas las certificaciones del mes? | a) **Sí**, en Reportes, con los datos de identidad y sin montos ni clientes; b) no, se ven en la ficha de cada venta | Es la forma más directa de «identificarlas bien» y de entregarlas al auditor; sin montos ni clientes no muestra ventas de cajas ajenas | VCJ-7 |
-
 | **FEL-P5** | En una empresa donde la misma persona transcribe e importa la bandeja (por ejemplo, un solo usuario), ¿cómo se verifica? | a) **Se deja así**: sus transcripciones quedan «Transcrito: sin verificar con la SAT»; el rótulo avisa y no frena el libro ni la cartera; se revisa con el primer cliente; b) el cruce automático completo verifica sin segunda persona, con el lote como prueba (`verificado_con_lote_id`), y la segunda persona se exige solo para marcar `no_encontrado` a mano; c) verifica una persona de fuera (el contador externo o soporte) | La a no debilita SEG-NC5 ni H7 y no bloquea nada; la b es práctica pero quien inventa la transcripción también sube el lote que la «confirma»; la c exige dar acceso a un tercero. Lo plantean `contador-guatemala` (F10) y `seguridad` | VCJ-9 |
 | **FEL-P6** | ¿Ventas y cobros acepta transcribir DTE de regímenes ya derogados (FAPE, FCPE, FACA, FCCA, FAAE, FCAE), de meses anteriores? | a) **No**: esos históricos se registran solo en el Libro de ventas, que ya los admite con su límite de fecha; b) sí, con el mismo límite de fecha que el libro | Ventas registra lo que se vende ahora; un histórico no tiene caja ni entrega. La b suma reglas de fecha por régimen a la tabla. Lo recomienda `contador-guatemala` (F8) | VYC-E1 |
 | **FEL-P7** | Una venta con su DTE «no encontrado en la SAT» o «con diferencias», ¿sigue en el libro y en la cartera como está, o se bloquea algo más (cobrarla, entregar el PDF)? | a) **Sigue como está**, con el rótulo y en su lista que no se apaga; b) se bloquea entregar el PDF mientras no se resuelva; c) también se bloquea cobrarla | El cliente debe el dinero igual, y bloquear el cobro no corrige el DTE; el PDF ya lleva el rótulo en su nombre. **Pasa antes por `contador-guatemala`**: la recomendación a es provisional | VCJ-9 |
@@ -5741,6 +7109,294 @@ _Amplía los puntos 4 y 6 de la respuesta anterior y reemplaza la fórmula del c
 
 **Cómo quedó programado (2026-12-22):** el criterio al corte vive en `vigencia-al-corte.sql.ts`. El reporte entrega `anulacion` en cada cobro, la sección `anuladosDePeriodosAnteriores` y `cuadre.anuladoDeRecibosAnteriores`. Para poder decir quién autorizó la anulación hizo falta una migración, contra lo previsto por `arquitecto-de-datos`: `0016` agrega `cobros.autorizacion_de_anulacion_id` (nula, solo en anulados), igual que la devolución guarda su autorización; no cambia índices ni RLS. La prueba 4 fija las fechas de la devolución como el dueño de la base.
 
+### CXC-7: decisiones y pendientes (servidor, 2026-12-22)
+
+**Rutas.** `GET /cuentas-por-cobrar/reportes/<reporte>` (`reportes-de-cartera.ver`, 30 consultas por minuto por usuario) y
+`…/<reporte>/exportar` (`reportes-de-cartera.exportar`, 10 por minuto). Solo leen: quedan disponibles con la cartera apagada. Dinero como texto.
+
+| Reporte | Filtros | Qué entrega |
+|---|---|---|
+| `antiguedad` | `corte`, `clienteId`, `clase`, `por` (`vencimiento` o `emision`) | `tramos`, filas por cliente y clase con `porTramo`, `total`, `aFavor` y lo que podría estar prescrito; `avisoDePrescripcion` |
+| `saldos-por-cliente` | `corte`, `clienteId`, `clase` | Por cobrar, vencido, a favor, neto y posición (`deudor` o `acreedor`); totales con deudores, acreedores y lo que viene de saldos iniciales |
+| `estado-de-cuenta` | `clienteId` (obligatorio), `desde`, `hasta`, `clase`, `mostrarAnulados` | Saldo anterior, líneas con saldo corrido y saldo final |
+| `documentos-por-vencer` | `corte`, `clienteId`, `clase`, `dias` (30; hasta 365) | Cargos que vencen, con contraseña del cliente y fecha probable de pago |
+| `cobros-realizados` | `desde`, `hasta`, `clienteId`, `clase`, `forma`, `medio`, `cuentaBancariaId` | Cobros, `anulados` (anulados y rechazados en el período) y totales por forma, medio, cuenta y clase |
+| `saldos-a-favor` | `corte`, `clienteId`, `clase` | Anticipos, pagos de más y notas sin aplicar, con días; total por clase de recibo |
+| `castigos` | `desde`, `hasta`, `clienteId`, `clase` | Castigos y recuperaciones con causa y régimen de ISR |
+
+**Decisiones.**
+
+| Tema | Cómo quedó |
+|---|---|
+| Clase | `control` es lo que nace de una venta de control (y el recibo de pago); lo demás, `formal`, también los saldos iniciales, que se totalizan aparte para conciliar (§24.8-J). Todo total filtrado imprime lo excluido |
+| Al corte | Las piezas de `saldos.sql.ts` y `vigencia-al-corte.sql.ts`. Un recibo cuenta solo la aplicación del cargo que estaba vivo en el corte (§6.4). La suma del estado de cuenta hasta una fecha es el saldo a esa fecha, también en cada clase: el recibo que paga de la otra clase agrega un par de renglones, y un saldo negativo cuenta como a favor (con prueba) |
+| Ajustes trasladados | El ajuste que se trasladó a una factura no sale en el estado de cuenta; cuenta el nuevo, con su fecha original. Es de control desde esa fecha y pasa a formal el día de la factura |
+| Anulados | En el estado de cuenta, un hecho y su anulación dentro del rango se ocultan si no se pide `mostrarAnulados`. En cobros, lo anulado después del `hasta` sigue contando |
+| Prescripción | Por cargo, desde su vencimiento o la fecha del último recibo con dinero del cliente, lo que sea posterior. No reinician el plazo la cuenta de apertura, las notas, los ajustes, los cruces ni la regularización. Aviso a los `prescripcion.anios_de_aviso` |
+| Topes | Períodos de hasta 24 meses (por omisión, el mes en curso). La pantalla admite 2,000 líneas en estado de cuenta y cobros; Excel no tiene tope |
+| Excel | Antigüedad lleva una columna por tramo de la configuración; las notas (corte, excluido, aviso) van en la hoja «Notas» |
+| Devolución (pendiente de CXC-4) | Ya no admite una fecha anterior al día en que se quitó la última aplicación, o se anuló la última devolución, de sus recibos y notas (`fecha_de_aplicacion_invalida`) |
+
+**Pendientes.**
+
+1. ~~**CXC-7c:** las pantallas, con imprimir y «Exportar a Excel».~~ Hecho (abajo).
+2. ~~`POST /cobros/:id/aplicar` y `/cruzar` admiten una fecha anterior al día en que el dinero quedó libre.~~ Corregido, también al aplicar una nota (punto 4 de la revisión).
+3. La conciliación contra el mayor de Clientes y contra «Clientes sin auxiliar» (§24.8-J, C11) no está: va con VCJ-7 y VCJ-9.
+4. El estado de cuenta por correo (VC-P21) queda para después; el aviso de prescripción en el estado de cuenta es de **VCJ-11**.
+5. El reporte «Efectivo sin depositar» (CXC-3) sigue sin impresión ni Excel (**VCJ-7**). El de anticipos ya los tiene (punto 7 de la revisión).
+6. **CXC-5, CXC-6 y CXC-8:** los reportes leen las tablas; cada paso agrega su prueba de que su hecho sale en ellos (rechazo, saldo inicial, castigo y recuperación). Un cheque rechazado ya cuenta hasta su `fecha_de_rechazo`.
+
+### CXC-7c: pantallas (2026-12-22)
+
+- Los ocho reportes (eran siete antes de la revisión) salen en la sección **Reportes** del menú con `reportes-de-cartera.ver`, en una sola página
+  (`/cuentas-por-cobrar/reportes/<reporte>`). No piden la cartera encendida: apagada, quedan de solo lectura.
+- Se arman solos al abrir (hoy como corte, el mes en curso como período); el estado de cuenta espera al cliente. Desde el
+  estado de cuenta de Por cobrar, «Imprimir o exportar» abre el reporte con el cliente ya elegido.
+- Imprimir y «Exportar a Excel» (`reportes-de-cartera.exportar`) usan los filtros del reporte a la vista. Si el reporte no
+  cabe en pantalla (más de 2,000 líneas), queda el botón de Excel junto al mensaje.
+- Lo que un filtro de clase deja fuera y el aviso de prescripción se ven arriba de las filas y en el papel.
+- Sin `terceros.ver` no se puede escoger el cliente. **Falta** probarlo en el navegador (celular, modo oscuro e impresión
+  de «Cobros realizados», que es la tabla más ancha).
+
+#### Respuesta del representante del usuario (2026-12-22): revisión de CXC-7 y CXC-7c
+  
+  _Va después de «CXC-7c: pantallas». Corrige las filas «Al corte» y «Ajustes trasladados» de «CXC-7: decisiones y pendientes» y cierra su pendiente 2 y la parte de anticipos del 5. Nada se escala al dueño, que puede revisar y cambiar estas respuestas._
+  
+  **Resumen de los dictámenes**
+  
+  | Especialista | Dictamen |
+  |---|---|
+  | `contador-guatemala` | **Correcto con ajustes.** El saldo al corte, la clase por cargo vivo y el aviso de prescripción están bien planteados. Mientras no se corrijan los puntos 1, 2 y 3, un reporte filtrado por clase o a una fecha pasada no sirve para entregarlo a un cliente ni para cerrar un mes. El recibo no se reparte entre clases: se agrega un par de renglones. Un saldo negativo nunca se oculta. Encontró tres faltas que la revisión no vio: la fecha al aplicar una nota, los anticipos aplicados a un comprobante de control y dos textos que citan mal la ley en anticipos de bienes. Leyó las leyes en transcripciones, y el Criterio SAT 1-2023 solo por terceros |
+  | `representante-del-usuario` | **Conforme con el contador.** Donde su dictamen era distinto vale el del contador: el nombre del par, los recibos anulados, el origen «Cobrado de más a esta fecha» y la casilla del reporte de anticipos. Corrige un error suyo: con «Todas», la suma de los meses tampoco da siempre el total del rango (punto 2) |
+  
+  Los índices (punto 9) son técnicos: `arquitecto-de-datos` los confirmó el 2026-12-23 (dictamen en «CXC-7», apartado de los índices).
+  
+  **Respuestas a las preguntas de `contador-guatemala`**
+  
+  | # | Pregunta | Respuesta |
+  |---|---|---|
+  | 1 | Con «Todas», ¿el par se oculta en pantalla y papel, con el saldo por clase al pie, y va en Excel? | Sí. El pie sale solo si el cliente tiene movimientos de las dos clases (punto 1) |
+  | 2 | ¿Lo aplicado a un comprobante de control cuenta como «sin factura» en el reporte de anticipos? | Sí, en columna aparte. En una empresa no inscrita cuenta como liquidado, porque no emite factura (punto 7) |
+  | 3 | ¿Ese reporte lleva la casilla «Incluir los que aún no llegan a su fecha», apagada por omisión? | Sí. Apagada, una línea dice cuántos son y por cuánto (punto 7) |
+  | 4 | ¿Se corrigen ahora los dos textos de anticipos de bienes? | Sí, y también la descripción de la variable que los rige (punto 8) |
+  
+  **1. Estado de cuenta por clase.** El recibo (o la nota) sale una vez, completo y con la clase con que se entregó: no se reparte.
+  - Si su dinero paga un documento de la otra clase, se agrega un **par de renglones** por ese monto: uno sube el saldo de la clase de donde sale y el otro baja el de la clase adonde entra.
+  - **Fecha:** la de la aplicación o, si es posterior, la de emisión del documento que paga. El par existe mientras esa aplicación cuenta en el corte, con las mismas condiciones del saldo (`vigenteAlCorte` y `documentoCuentaAlCorte`). Se deshace el día en que se quita la aplicación, se anula o rechaza el recibo, o una factura sustituye al comprobante que pagaba.
+  - **Nombre:** «Cruce de saldo», con su número y el del recibo. En una regularización, «Abono trasladado del comprobante», porque el traslado no es un cruce (CXC-3b, respuesta 1).
+  - **Diferencia menor trasladada:** es de control desde su fecha y pasa a formal el día de la factura.
+  - **Con «Todas»:** el par no sale en pantalla ni en papel, y no suma en «Cargos» ni «Abonos». Al pie va «Saldo final: formal Q…, control Q…», solo si el cliente tiene movimientos de las dos clases. En Excel sí van los dos renglones, para que quien sume por la columna «Clase» llegue al saldo correcto, y la hoja «Notas» dice que no son dinero nuevo.
+  - «Mostrar anulados» vale igual para un par hecho y deshecho dentro del rango.
+  - **Debe cumplirse en cada clase y a cualquier fecha:** saldo final = neto de «Saldos por cliente»; saldo anterior = saldo final del período anterior; formal + control = «Todas».
+  - **Por qué:** si se repartiera el recibo, un estado de cuenta ya entregado cambiaría al llegar la factura, y un corte pasado no cambia (CP5-a, respuesta del dueño; CXC-4, punto 10).
+  
+  **2. Cobros realizados por clase (§24.8-I).**
+  - **Cobrado de una clase** = lo aplicado a documentos de esa clase al último día del período + lo no aplicado y lo devuelto de los recibos de esa clase. Formal + control = «Todas». Aplicado, devuelto y a favor siguen la misma regla, para que sigan sumando lo cobrado.
+  - Un recibo que pagó de las dos clases sale en los dos filtros, cada uno con su parte. Al filtrar por clase se ven «Monto del recibo» y «De la clase elegida»; «Cobrado» y los totales por forma, medio y cuenta suman la parte.
+  - «Retenido» es siempre formal (§24.8-C): con «Solo de control» da Q0.00. Un recibo de solo retenciones, que no trae dinero, sale en «Solo formales».
+  - **Anulados y rechazados:** salen con la parte que tenían en cada clase el día antes de su baja; si no tenían nada aplicado, en la clase del recibo. No suman en lo cobrado.
+  - **Aviso al filtrar por clase:** «Para conciliar con el banco o la caja use «Todas»: un depósito puede pagar documentos de las dos clases».
+  - **Efecto aceptado, que la ayuda explica:** la suma de los meses puede no dar el total del rango. Por clase, porque un cruce o una factura posterior cambia la clase de lo cobrado. Con «Todas», solo por un recibo de un mes anulado o rechazado en otro, que sale en «Anulados y rechazados en el período». El mes ya entregado no cambia.
+  
+  **3. Saldos negativos a una fecha de corte.** Cuenta todo saldo distinto de cero. Antigüedad, saldos por cliente, saldos a favor y estado de cuenta deben coincidir.
+  - **Documento cobrado de más:** va en «A favor», con la clase del documento y el origen propio «Cobrado de más a esta fecha» («Pago de más» ya es el sobrante de un recibo). No resta en los tramos, lo vencido, lo por vencer, lo de saldos iniciales ni lo que podría estar prescrito.
+  - **Recibo o nota en negativo:** se muestra con su signo en «A favor», con la marca «Por revisar». Con el punto 4 no deberían nacer más.
+  - **Aviso en pantalla, papel y Excel:** «A esta fecha hay N documentos cobrados de más por Q X. Pasa cuando un cobro se anuló después y se registró otro con fecha anterior. Revise sus cobros; no es dinero por devolver».
+  - **Detalle en «Saldos a favor de clientes»:** «Al 28/02, la factura A-1 aparece cobrada de más en Q100.00: cuenta el recibo 12, anulado el 03/03, y el que lo reemplazó». Los totales por clase de ese reporte ya no dicen «de recibo», porque también incluyen documentos.
+  - No se bloquea registrar otra vez el cobro con su fecha real, porque es la del depósito.
+  - **Por qué:** anular no cambia el pasado (CXC-4, punto 10), el mayor tendrá ese mismo saldo a esa fecha (VCJ-12) y lo que deben los clientes no se compensa con lo que se les debe (§14.2 de cartera).
+  
+  **4. Fecha al aplicar o cruzar un saldo a favor.** Se corrige en este paso en tres lugares: aplicar un saldo a favor, cruzarlo y aplicar una nota de crédito o de abono.
+  - Usan la misma consulta de la devolución (`LiberacionesDeSaldo.ultima`). La fecha no puede ser futura ni anterior al recibo o la nota, a la emisión del documento o al último día en que se liberó dinero de ese recibo o nota. Ese mismo día sí se acepta.
+  - Vale la última liberación aunque otra parte del recibo estuviera libre antes: es la regla simple que ya tiene la devolución.
+  - Mensaje: «Ese dinero quedó libre el {fecha}. Use esa fecha o una posterior».
+  - Cuando Contabilidad cierre períodos, ese cierre también manda.
+  - **Por qué:** el mismo dinero no puede contar dos veces en un corte.
+  
+  **5. Filtros en pantalla, papel y Excel (S-12, CV-20).**
+  - Una línea siempre visible nombra los filtros de cada reporte, también los que están en «todos»: «Cliente: todos · Clase: formales y de control · Forma: cheque · Medio: todos · Cuenta: todas». «Incluye anulados» sale solo si se pidió, y la cuenta, solo con Bancos. En Excel va en la hoja «Notas».
+  - Los filtros y sus nombres vienen en la respuesta del servidor. En pantalla se ven junto al resultado y son los que lo armaron, aunque el formulario haya cambiado; imprimir y Excel usan esos.
+  - «Solo formales» agrega «incluye saldos iniciales», que pueden no tener factura.
+  - **«Fuera de los filtros: Q X»** es una sola cifra para clase, forma, medio y cuenta. Con uno de esos filtros activo se muestra siempre, aunque sea Q0.00. El tope de 2,000 líneas en pantalla se sigue contando después de filtrar.
+  - **El cliente solo se nombra.** Ese papel muchas veces se le entrega: no debe decir lo que deben los demás. Lo excluido por los otros filtros se calcula dentro de ese cliente.
+  - **Antigüedad por emisión:** «Días contados desde la emisión; no indica que esté vencido», y los tramos se titulan «0 a 30 días de emitido».
+  
+  **6. Cómo se mide lo excluido.** Igual que el total del reporte (S-12):
+  
+  | Reporte | Excluido |
+  |---|---|
+  | Antigüedad y saldos por cliente | Por cobrar y a favor |
+  | Documentos por vencer | Solo lo que vence en el mismo plazo, sin lo vencido, lo de después ni lo a favor |
+  | Saldos a favor | Solo lo a favor |
+  | Estado de cuenta | Saldo final |
+  | Cobros realizados | Cobrado |
+  | Castigos | Castigado y recuperado |
+  
+  **7. «Anticipos con servicio vencido sin factura» (§24.10-F3).** Es el octavo reporte de cartera y entra en este paso con pantalla, impresión y Excel.
+  - **Qué lista:** los anticipos de servicio vigentes con la fecha pactada antes de hoy y algo sin factura. **Sin factura = monto − aplicado a documentos formales − devuelto.** Lo aplicado a un comprobante de control no lo saca de la lista hasta que se regularice; hoy el servidor lo esconde (`anticiposDeServicioVencidos`, en `consultas-de-cobros.drizzle.ts`).
+  - **Empresa no inscrita (§3.9):** se titula «Anticipos por liquidar», no cita ley, y lo aplicado a un comprobante de control también se resta.
+  - Es a hoy y sin más filtros que la casilla: es una lista de control que debería estar vacía.
+  - **Casilla «Incluir los que aún no llegan a su fecha»**, apagada por omisión. Apagada, una línea dice «Además hay N anticipos por Q X que aún no llegan a su fecha». Encendida, el papel y el Excel lo dicen. Importa porque, en servicios, la obligación de facturar nace al cobrar y no en la fecha pactada.
+  - **Columnas:** cliente, recibo, clase, fecha del cobro, contrato, fecha pactada, días pasados, monto, facturado, solo con control, devuelto, sin factura y recibo de anticipo (DTE). Primero lo más atrasado; arriba, el total y «Al {hoy}». En el celular, tarjetas.
+  - **Acceso:** `reportes-de-cartera.ver` y `.exportar`, con los mismos límites de consultas de los otros siete. Está siempre en el menú, también con la cartera apagada.
+  - **Texto en empresa inscrita:** «Ya pasó la fecha pactada. Si el servicio se prestó, emita la factura (Ley del IVA, arts. 4 y 34) y aplíquele el anticipo. Si no se va a prestar, devuelva el dinero. Consulte a su contador». **No inscrita:** «Ya pasó la fecha pactada. Aplique el anticipo a la venta o devuelva el dinero».
+  
+  **8. Textos de anticipos de bienes.** En bienes, la ley pide la factura al entregar, no al recibir el anticipo (Ley del IVA, art. 34; §24.2 ya distingue el IVA del bien y el del servicio).
+  
+  | Dónde | Texto nuevo |
+  |---|---|
+  | `anticipos.ts`, aviso de un bien | «En bienes, la ley pide la factura al entregar (Ley del IVA, art. 34). Si su empresa prefiere facturar el anticipo, adelanta el impuesto a la fecha de esa factura. Consulte a su contador.» |
+  | `errores-de-anticipos.ts`, `anticipo_sin_factura` | «Su empresa pide facturar los anticipos por bienes antes de cobrarlos: registre primero la factura y cobre sobre ella.» |
+  | `libro-de-ventas/configuracion.ts`, descripción de `libro-de-ventas.anticipos.tratamiento` | «Qué pasa con un cobro sin cargos (anticipo): `aviso` (solo se avisa) o `factura_obligatoria` (se rechaza el de un bien; el de un servicio solo se avisa).» |
+  
+  _Al unir VCJ-8 (2026-12-23) quedaron en el sistema los textos de su punto 11 y de su punto 25, posteriores a estos: dicen lo mismo de la ley y agregan que el recibo no es factura._
+  
+  La tercera fila no la pidió el contador: la descripción actual dice que el cobro se rechaza, sin aclarar que solo pasa con bienes. Se ajusta `cobros.prueba.ts` (espera «se factura al recibirlo») y el paso 3 de §8.3 de cartera («lo prudente es facturarlo»). La política de la empresa no cambia.
+  
+  **9. Índices.** Los índices por `cargo_id` de `aplicaciones_de_cobros`, `aplicaciones_de_abonos` y `retenciones_aplicadas` son parciales (`where vigente`) y un reporte a una fecha no los puede usar. Se corrige en este paso, con la siguiente migración libre del módulo e índices completos por `cargo_id`. Se sigue el precedente de CP5-2: se mide el plan con volumen (20,000 documentos y 30,000 pagos, dos empresas) y solo se crean los que el plan use.
+  
+  **Predeterminados y configuración**
+  
+  | Qué | Predeterminado | Configurable |
+  |---|---|---|
+  | Clase | Todas | Filtro en pantalla |
+  | Base de la antigüedad | Vencimiento | Filtro en pantalla |
+  | Tramos | 30, 60 y 90 días | Por empresa, `cuentas-por-cobrar.antiguedad.tramos` (ya existe) |
+  | Plazo de «por vencer» | 30 días (1 a 365) | Filtro en pantalla |
+  | Fecha al aplicar o cruzar | Hoy | Las pantallas usan hoy; la API admite otra dentro de la regla del punto 4 |
+  | Anticipos que aún no llegan a su fecha | No se incluyen, pero se dice cuántos son | Casilla en pantalla |
+  | Anticipos por bienes | `aviso` | Por empresa, `libro-de-ventas.anticipos.tratamiento` (ya existe) |
+  | Cobro con fecha anterior a la anulación de otro del mismo documento | `avisar` | Por empresa e instalación (CXC-3b-R, abajo) |
+  | Puntos 1 a 6, y que el reporte de anticipos no se apague | Fijo | No: es la exactitud de un saldo y un control, igual en todo rubro y régimen |
+  
+  **Pruebas para cerrar el paso** (PostgreSQL real; antigüedad, saldos por cliente y estado de cuenta, con «Todas», «Solo formales» y «Solo de control»; negativo = a favor)
+  
+  | Caso | Corte | Formal | Control | Todas |
+  |---|---|---|---|---|
+  | A. Anticipo de control Q1,000 (10-ene), factura Q1,000 (20-ene), cruce (5-feb) | 15-ene | 0 | −1,000 | −1,000 |
+  | | 31-ene | 1,000 | −1,000 | 0 |
+  | | 5-feb | 0 | 0 | 0 |
+  | A, si el cruce se quita el 1-mar | 28-feb | 0 | 0 | 0 |
+  | | 1-mar | 1,000 | −1,000 | 0 |
+  | B. Recibo formal Q50 sin aplicar, comprobante de control Q50, cruce (5-feb) | 31-ene | −50 | 50 | 0 |
+  | | 5-feb | 0 | 0 | 0 |
+  | C. Datos de `traslados-de-deuda.prueba.ts`, con recibos de pago | 20-ene | 0 | 200.00 | 200.00 |
+  | | 15-feb | 0 | 104.25 | 104.25 |
+  | | 25-feb | 0 | 124.25 | 124.25 |
+  | | 1-mar | 124.25 | 0 | 124.25 |
+  | D. Factura Q100; recibo del 28-feb anulado el 3-mar y registrado otra vez con fecha 28-feb | 28-feb | −100 (por cobrar 0, a favor 100) | 0 | −100 |
+  | | 3-mar | 0 | 0 | 0 |
+  
+  1. **B, y el comprobante se factura el 20-feb:** Q0 en las dos clases desde el 5-feb. Con «Todas», el par no sale en pantalla y sí en Excel.
+  2. **Cobros realizados.** A: enero, formal 0 y control 1,000; enero a febrero, formal 1,000 y control 0. C: febrero, control 65; febrero a marzo, formal 65. D: febrero, 200; marzo, cobrado 0 y un anulado de 100; febrero a marzo, 100.
+  3. **Solo retenciones:** con «Solo formales» sale con Q0.00 cobrado y su retención; con «Solo de control» no sale.
+  4. **Fecha:** recibo de Q100 quitado de la factura A el 5-feb. Aplicarlo a la B con fecha 20-ene se rechaza; con 5-feb se acepta. Igual al cruzar y con una nota de crédito.
+  5. **Por vencer, «Solo formales», 30 días:** formal Q500 a 10 días; de control, Q300 a 5 días, Q200 ya vencido, Q400 a 60 días y Q50 a favor. Vence en el plazo Q500; fuera de los filtros, Q300.
+  6. **Filtros:** cobros por cheque; papel y Excel nombran el filtro, y cobrado + excluido = total sin filtros. La antigüedad por emisión lo dice.
+  7. **Anticipos:** Q1,000 de servicio con la fecha pasada y Q400 aplicados a un comprobante de control. Empresa inscrita: «Solo con control» Q400 y «Sin factura» Q1,000; al regularizarlo, «Facturado» Q400 y «Sin factura» Q600. No inscrita: por liquidar, Q600. Con y sin la casilla; pantalla, impresión y Excel; sin `.exportar`, 403.
+  8. Lo mismo por la API, con datos de las dos clases, no solo con objetos en memoria.
+  
+  **Pendientes anotados (no frenan CXC-7)**
+  - **CXC-3b-R:** al registrar un cobro, o al aplicar o cruzar un saldo, con fecha anterior a la anulación de otro pago del mismo documento, avisar: «Ese día el documento ya estaba pagado con el recibo X, anulado el {fecha}. Entre esas fechas saldrá cobrado de más». Variable `cuentas-por-cobrar.cobros.fecha_anterior_a_una_anulacion`: `avisar` (predeterminado) o `bloquear`, en empresa e instalación.
+  - **VCJ-7:** impresión y Excel de «Efectivo sin depositar».
+  - **VCJ-9:** repetir los casos A, B y C con el traslado real desde Libro de ventas, también cuando el traslado cierra un cruce.
+  - **VCJ-11:** avisar de los documentos, cobros, rechazos y anulaciones con fecha hasta el corte que se registraron después, como en Cuentas por pagar (CP5-b).
+  
+  **Textos por corregir**
+  - «CXC-7: decisiones y pendientes»: la igualdad de saldos vale también por clase; pendientes 2 y 5.
+  - «CXC-7c: pantallas»: los siete reportes son ocho.
+  - §4.5: sobran dos restos de la versión anterior, «servicios en empresa inscrita, aviso» y «cobro sin cargos, de bienes o de servicios (`anticipo_sin_factura`)». El segundo contradice la regla vigente.
+  - `docs/PLAN.md`: una entrada nueva en la bitácora; la de CXC-7c no se reescribe.
+  - `docs/DONDE-QUEDAMOS.md`: la nota de CXC-7, que hoy solo menciona la devolución.
+
+**Cómo quedó programado (2026-12-22).** Los pares entre clases salen de `pares-entre-clases.sql.ts`. Los reportes devuelven `filtros` y
+`notas`, que usan la pantalla, el papel y el Excel; `excluido` es nulo si no se filtró nada que deje fuera. El octavo reporte conserva la ruta
+`…/reportes/anticipos-de-servicio-vencidos` (ahora con `/exportar`). Índices: `0019` deja completos los tres por `cargo_id`; con 20,000
+documentos, 30,000 cobros y dos empresas, sobre tablas temporales, los parciales obligaban a recorrer la tabla por cada documento (998 ms para
+400 documentos) y los completos se usan (344 ms para 10,000). **Falta** que `arquitecto-de-datos` los confirme (condición para unir el paso) y
+probar las pantallas en el navegador.
+
+**Corregido tras la revisión de Opus (2026-12-23).** Sin filtros, `excluido` llegaba como `0.00` en el estado de cuenta y en cobros
+realizados; ahora llega nulo. El estado de cuenta filtra el cliente en el recibo, el documento o la devolución, que tienen índice por cliente,
+y ya no en las tablas que cuelgan de ellos, sin índices nuevos: con 200,000 documentos, 300,000 cobros y dos empresas, con RLS, pasó de unos
+80 ms y 13,000 bloques a 23 ms y 1,000, salvo en clientes con mucho movimiento y en `castigos`, donde PostgreSQL prefiere recorrer enteras algunas tablas.
+
+> **Dictamen de `arquitecto-de-datos` (2026-12-23): confirmado, sin cambios.** Se midió con 50,000 cargos, 99,805 aplicaciones de cobros y 14,954 retenciones en 3 empresas, como `arrancar_app` y con la RLS activa. Los tres índices completos por `cargo_id` de `0019` se usan y ninguno sobra: la cartera al corte de un cliente grande pasó de 23.3 s y 5.5 millones de bloques a 0.5 s y 45,000, y la de una empresa entera, que con los parciales no terminaba en 55 s, tarda de 6 a 12 s. Basta `(cargo_id)`: hay unas dos filas por cargo y la RLS las filtra. Reemplazan a los parciales, sirven también al saldo de hoy y no falta otro índice. El filtro por cliente del estado de cuenta es correcto, porque las llaves compuestas incluyen `cliente_id`, y entra por los índices `(empresa_id, cliente_id…)` de documentos, cobros y devoluciones: 4.5 ms y 596 bloques para un cliente medio, y entre 107 y 166 ms para uno con 3,405 hechos, donde PostgreSQL prefiere recorrer enteras algunas tablas que cuelgan. En 40 clientes y dos cortes, la suma del estado de cuenta fue igual al saldo de la cartera (sin cruces ni traslados, que cubren las pruebas del paso). **Para después, sin frenar CXC-7:** medir y decidir si se apaga el JIT de PostgreSQL para la aplicación (más de la mitad del tiempo en los reportes de empresa entera) y calcular el saldo una sola vez por documento en `documentosConSaldoAl`.
+
+**Unión con CXC-6 (2026-12-23).** La migración de los índices pasó a `0019_cxc_7_indices_por_cargo`. Decidido abajo: no cuenta como cobrado y va en su propia sección.
+
+#### Respuesta del representante del usuario (2026-12-23): la cuenta de apertura y la prescripción en los reportes de cartera
+
+_Va después de «Unión con CXC-6 (2026-12-23)» y cierra su «Por decidir». Completa los puntos 2 y 5 de la respuesta del 2026-12-22 y la fila «Prescripción» de «CXC-7: decisiones y pendientes». Nada se escala al dueño, que puede revisar y cambiar estas respuestas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | **Correcto con ajustes.** Lo aplicado a la cuenta de apertura no es cobrado: va en sección y cifra aparte. Es criterio contable y buena práctica; no conoce una norma tributaria que lo fije. Tampoco reinicia el plazo de prescripción. Halló dos faltas más: aplicar o cruzar un saldo a favor reinicia el plazo, y la variable de años no admite el plazo general de cinco. Leyó el Código Civil (arts. 1506, 1507, 1508 y 1514) en una transcripción, por extracto automático; falta cotejarlo con el texto oficial. Citó de memoria las NIIF para las PYMES y el art. 9 del Código de Comercio |
+| `representante-del-usuario` | **Conforme con el contador.** Había dejado para VCJ-11 el saldo a favor aplicado, hasta que el contador lo confirmara. Ya lo confirmó, así que entra en este paso (punto 3) |
+| `arquitecto-de-datos` | **Sin dictamen todavía** (punto 5) |
+
+**1. «Cobros realizados»: la cuenta de apertura no es dinero cobrado.**
+- No suma en «Cobrado», en lo aplicado formal o de control, en los totales por forma, medio y cuenta, ni en «Fuera de los filtros».
+- Va en una sección propia al final, con su cifra: **«Dado por cobrado con la cuenta de apertura (sin dinero): Q X»**. Es igual en pantalla, papel y Excel, y solo sale si hubo aplicaciones o anulaciones de esa forma en el período. En Excel no se mezcla con las filas de lo cobrado.
+- **Columnas:** fecha, número interno, cliente, documentos, clase, monto, motivo, quién la registró y estado.
+- **Ayuda:** «No es dinero recibido en este período: son saldos iniciales que ya estaban cobrados antes de empezar en Arrancar. No lo busque en el banco ni en la caja».
+- **Anuladas en el período:** salen marcadas en esta sección, sin sumar, y no en «Anulados y rechazados». Una anulada después del `hasta` sigue contando, como los demás cobros.
+- **Filtros:** le aplican el período, el cliente y la clase. La forma, el medio y la cuenta no; si uno está activo, la sección dice «No la limitan los filtros de forma, medio ni cuenta».
+- **Con filtro de clase:** suma la parte de esa clase y dice cuánto quedó en la otra. Formal + control = «Todas».
+- El filtro «Forma» de este reporte ya no ofrece ni acepta «Cuenta de apertura». El de la lista de Cobros la conserva.
+- Sus filas cuentan en el tope de 2,000 líneas de la pantalla.
+- **No cambia:** la aplicación sigue bajando lo que debe el cliente en antigüedad, saldos por cliente y estado de cuenta. «Solo retenciones» sigue con Q0.00 cobrado y su retención aparte.
+- **Por qué:** el evento ya la marca `sin_dinero`, «Cobrado» debe conciliar con el banco y la caja, y Cuentas por pagar ya la muestra aparte (R8, sección 4). No se oculta porque es una excepción con permiso propio, y va en el mismo reporte porque ahí la busca quien pregunta por qué bajó la deuda.
+
+**2. Prescripción: la cuenta de apertura no reinicia el plazo.**
+- `ultimoAbono` deja fuera la forma `cuenta_de_apertura`. Si no hay otro abono, el plazo corre desde el vencimiento (o la emisión, si no tiene).
+- **Por qué:** es una corrección de la empresa; el cliente no pagó ni reconoció nada ese día. Es la regla de §6.5 para la regularización. Como el aviso no bloquea ni cancela, es peor callarlo en las deudas viejas.
+
+**3. Prescripción: un saldo a favor aplicado o cruzado cuenta desde la fecha del recibo.**
+- `ultimoAbono` usa la fecha del recibo (`c.fecha`), no la de la aplicación. La aplicación solo cuenta si estaba vigente al corte, como hoy.
+- Si el recibo es anterior al vencimiento, manda el vencimiento (`podriaEstarPrescrita` ya toma el posterior).
+- El saldo a favor inicial no necesita excepción: ya guarda la fecha en que se recibió.
+- **Por qué:** la empresa puede aplicar o cruzar sola; el acto del cliente fue entregar el dinero. En un cobro normal no cambia nada.
+
+**4. Años para el aviso: de 1 a 5.**
+- `cuentas-por-cobrar.prescripcion.anios_de_aviso` admite hasta 5 (hoy, 4). El predeterminado sigue en 2, que avisa antes.
+- **Ayuda de la variable y del aviso:** «Es una alerta para consultar a su abogado, no una declaración de que la deuda prescribió. Arrancar no conoce las demandas notificadas ni los reconocimientos de deuda firmados, que también interrumpen el plazo».
+- **Por qué:** el plazo general es de cinco años (Código Civil, art. 1508, según el contador), y a quien no es comerciante podría no aplicarle el de dos. Arrancar es para cualquier rubro.
+
+**5. Índices de `0019` y filtro por cliente del estado de cuenta: cumplido el 2026-12-23** (dictamen más arriba; lo que sigue es la condición como se pidió). `arquitecto-de-datos` debe dar su dictamen antes de unir. Que la revisión de código los vea correctos no lo reemplaza. Con su visto bueno se anota aquí y se quita el pendiente de la fila CXC-7 de §24.5, de «Cómo quedó programado» y de la bitácora de `docs/PLAN.md`, sin otra consulta al representante.
+
+**Predeterminados y configuración**
+
+| Qué | Predeterminado | Configurable |
+|---|---|---|
+| Cuenta de apertura fuera de «Cobrado» y en su sección | Siempre | No: es la exactitud de un total que se concilia, igual en todo rubro y régimen |
+| Qué reinicia el plazo del aviso | Solo dinero entregado por el cliente, en la fecha del recibo | No: un acto propio de la empresa no es un pago ni un reconocimiento del deudor |
+| Años para el aviso de prescripción | 2 | Sí, de 1 a 5, por empresa e instalación: `cuentas-por-cobrar.prescripcion.anios_de_aviso` |
+| Efecto del aviso | Solo avisa; nunca cancela el saldo | No (§6.5) |
+
+**Pruebas para cerrar el paso** (por la API, con PostgreSQL real)
+1. En enero, Q5,000.00 por banco y Q11,200.00 a la cuenta de apertura: «Cobrado» Q5,000.00 y sección de apertura Q11,200.00. «Sin dinero» y «Sin cuenta bancaria» no incluyen los Q11,200.00. El Excel da lo mismo.
+2. Los mismos datos con el filtro de esa cuenta bancaria: «Fuera de los filtros» Q0.00 y la sección sigue visible.
+3. Los mismos datos con «Solo de control»: los Q11,200.00 formales no suman, y la sección dice que quedaron en la otra clase.
+4. Apertura de enero anulada en febrero: enero no cambia; en febrero sale marcada en su sección, sin sumar, y «Cobrado» no cambia. Si se anula dentro de enero, la cifra de enero es Q0.00 con su fila marcada.
+5. Factura inicial vencida el 15/03/2023, con Q200.00 a la cuenta de apertura el 01/01/2026 y aviso a 2 años: al 01/01/2026 sale en «Podría estar prescrito». Con un cobro real del cliente fechado ese día, no sale.
+6. Factura vencida el 01/02/2024 y sobrante de un recibo del 10/03/2024, aplicado en parte el 01/12/2026: al 01/12/2026 sale en «Podría estar prescrito». Igual si se cruza. Con un cobro nuevo fechado el 01/12/2026, no sale.
+7. La variable acepta 5 y rechaza 6.
+
+**Pendiente anotado (no frena CXC-7), para VCJ-11:** cotejar con el texto oficial los arts. 1506, 1507, 1508 y 1514 del Código Civil y el art. 9 del Código de Comercio. Mientras tanto, el aviso conserva «podría» y las pantallas no citan artículos.
+
+**Textos por corregir**
+- «Unión con CXC-6 (2026-12-23)»: «**Por decidir:** …» pasa a «Decidido abajo: no cuenta como cobrado y va en su propia sección».
+- §6.5 y la fila «Prescripción» de «CXC-7: decisiones y pendientes»: «Por cargo, desde su vencimiento o la fecha del último recibo con dinero del cliente, lo que sea posterior. No reinician el plazo la cuenta de apertura, las notas, los ajustes, los cruces ni la regularización».
+- `docs/PLAN.md`: una entrada nueva en la bitácora.
+- `docs/DONDE-QUEDAMOS.md`: CXC-7 espera estas correcciones y el dictamen de `arquitecto-de-datos`.
+
+**Cómo quedó programado (2026-12-23).** La sección sale de `cuenta-de-apertura.ts`; en Excel es la hoja «Cuenta de apertura» (el intercambio admite
+`hojasAdicionales` en los reportes que solo se exportan). La ayuda del aviso va dentro del propio aviso y de la descripción de la variable.
+Pruebas en `cuentas-por-cobrar-reportes-apertura.api.prueba.ts`. **Sigue pendiente** el dictamen de `arquitecto-de-datos` (punto 5).
+
 #### Respuesta del representante del usuario (2026-12-22): aprobaciones de Bancos en las devoluciones
 
 _Cierra el «Para decidir» de «Menor de CXC-4» (`DONDE-QUEDAMOS.md`). Lo programa CXC-3b-R. Sigue la numeración de las dos respuestas anteriores: completa el punto 1 (efectivo de la caja) y amplía la huella del punto 2. Ya lleva las correcciones del contador y de `seguridad`; la respuesta siguiente explica cada una. El dueño puede revisar y cambiar estas respuestas._
@@ -5923,10 +7579,83 @@ Las pruebas 3 a 10 se ampliaron con estas reglas.
 | CXC-3b-R | Puntos 11 a 16 corregidos. También la regla de la contraseña en toda autorización de Ventas y cobros, revisar de nuevo la autoaprobación al usar `anular_cobro_directo`, el motivo en «Controles de ventas y caja», la migración del check de acciones y `cuentas-por-cobrar.configuracion` en la auditoría permanente | Tras VCJ-8, sin esperar al dueño |
 | VCJ-7 | El reporte del punto 18 en pantalla, impresión y Excel. Si VCJ-7 ya empezó o se unió sin esto, va en CXC-4d | Antes del primer cliente |
 | CXC-4d (nuevo) | Constancia con foto, conteo mensual, puntos 19 y 20 y, según la respuesta del dueño, el 17. Lo diseñan antes `arquitecto-de-datos`, `contador-guatemala` y `seguridad`, porque guarda el DPI de un tercero. La foto puede seguir el patrón de la constancia firmada de Planilla | Antes del primer cliente |
-| AB-8 (nuevo, Bancos) | `cheques`, `notas_de_debito`, `transferencias`, `niveles` y `acumular_por` de `bancos.aprobaciones` pasan a ser `auditada` y solo del nivel empresa, y `bancos.configuracion` entra en la auditoría permanente. El rastro guarda el valor que regía, también cuando era el de omisión (hoy guarda vacío). Quien tenga `bancos.solicitudes.aprobar` ve el último cambio. Las pruebas que cambian estas variables pasan a dar un motivo. Antes hay que revisar que ninguna instalación traiga esas claves en su archivo, porque el servidor no arrancaría. `dias_sin_referencia` queda igual | Antes del primer cliente |
-| **AUD-1** (nuevo) | De la primera fila de la tabla siguiente, las de Inventarios, Caja chica, Contabilidad, Bancos y Libro de compras: pasan a ser `auditada`, con `<módulo>.configuracion` en la auditoría permanente. La pantalla que cambia `control_de_declarados` envía el motivo. Las tres de Bancos van aquí si AB-8 no las incluyó | Antes del primer cliente que use ese módulo |
+| AB-8 (nuevo, Bancos) **[HECHO 2026-12-23: servidor y cliente]** | `cheques`, `notas_de_debito`, `transferencias`, `niveles` y `acumular_por` de `bancos.aprobaciones` pasan a ser `auditada` y solo del nivel empresa, y `bancos.configuracion` entra en la auditoría permanente. El rastro guarda el valor que regía, también cuando era el de omisión (hoy guarda vacío). Quien tenga `bancos.solicitudes.aprobar` ve el último cambio. Las pruebas que cambian estas variables pasan a dar un motivo. Antes hay que revisar que ninguna instalación traiga esas claves en su archivo, porque el servidor no arrancaría. `dias_sin_referencia` queda igual | Antes del primer cliente |
+| **AUD-1** (hecho 2026-12-23) | De la primera fila de la tabla siguiente, las de Inventarios, Caja chica, Contabilidad y Libro de compras: son `auditada` y solo del nivel empresa, con `<módulo>.configuracion` en la auditoría permanente (migraciones de Inventarios 0035, Caja chica 0009 y Libro de compras 0047; Contabilidad ya la tenía desde 0025). `POST …/periodos/control/encender` y `…/apagar` piden `{motivo}`. Las de Bancos quedan para AB-8 | Antes del primer cliente que use ese módulo |
+| **AUD-1b** (nuevo, Caja chica) | `PATCH /fondos/:id` rechaza el cambio de `topePorComprobante` sin `motivo`, con el error en ese campo. Editar nombre, localidad o cuenta sigue sin pedirlo, y enviar el mismo tope no cuenta como cambio. En «Editar el fondo», «Por qué cambia el tope» pasa a ser requerido y su ayuda dice «Queda en la auditoría». Pruebas: subir, bajar y quitar el tope sin motivo se rechaza; con motivo queda en `corregir` de `caja-chica.fondos`; cambiar solo el nombre no lo pide. Al revisarlo, `seguridad` dice si `caja-chica.fondos` debe entrar en la auditoría permanente, porque el rastro del tope de la empresa ya es permanente y el del fondo no | Antes del primer cliente que use Caja chica |
 | CXC-3b-R | Además de lo suyo, las cinco variables de Ventas y cobros de esa primera fila: comparten la pantalla «Controles de ventas y caja», que ese paso cambia | Antes del primer cliente |
 | AUD-2 (nuevo) | Las de la segunda fila | Después |
+
+**AUD-1: decisiones y pendientes (2026-12-23).**
+
+- **Encender el bloqueo de períodos declarados también pide motivo.** Antes solo apagarlo; una variable `auditada` no se guarda sin motivo. El motivo queda en `corregir` de `libro-de-compras.periodos` y en `configurar` de `libro-de-compras.configuracion`.
+- **Sin nivel instalación.** Salió de las cuatro variables de Caja chica y de `control_de_declarados`. El repositorio no trae archivos ni ejemplos de instalación con esas claves. **Antes de desplegar**, soporte revisa que el archivo de `RUTA_CONFIG_INSTALACION` no traiga `caja-chica.comprobantes.tope_por_omision`, `caja-chica.vales_de_gasto.permitidos`, `caja-chica.vales_de_gasto.tope`, `caja-chica.control.separacion_de_funciones` ni `libro-de-compras.periodos.control_de_declarados`. Si el archivo trae alguna de esas claves, soporte anota su valor antes de quitarla y lo fija después en cada empresa, con motivo. Al quitarla, toda empresa sin valor propio vuelve al de omisión sin aviso: por ejemplo, la separación de funciones de Caja chica pasaría de «bloquear» a «avisar».
+- **Bancos:** sus tres variables (`cuentas.permitir_sobregiro`, `conciliaciones.exigir_estado_de_cuenta` y `anulaciones.misma_fecha`) las cubre AB-8, también solo del nivel empresa.
+- **Cambiar una variable `auditada` desde un caso de uso:** el rastro se une a la transacción en curso solo con cuenta, empresa y usuario. Si el caso de uso abre la suya con el operador completo (con alcances), responde 500. `CambiarControlDePeriodos` la abre con esos tres datos. Cualquier otra pantalla que cambie una variable `auditada` desde un caso de uso propio (la de «Controles de ventas y caja», de CXC-3b-R) debe hacer lo mismo, o se corrige en el núcleo.
+- **Pantallas (hecho).** «Períodos» de Libro de compras pide el motivo al encender y al apagar, en una ventana con el resumen de lo que va a pasar. Las demás variables se cambian en «Configuración», que ya pide el motivo de toda variable `auditada` (ahora con tope de 500 caracteres).
+- El valor anterior vacío cuando regía el de omisión lo corrige AB-8 en el núcleo.
+
+### AUD-1: Respuesta del representante del usuario (2026-12-23)
+
+Nada de esto espera al dueño, que puede cambiarlo después. Los valores por omisión de las ocho variables de AUD-1 no cambian.
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `seguridad` | «Bancos, por confirmar» se cierra: `permitir_sobregiro`, `exigir_estado_de_cuenta` y `misma_fecha` ya piden motivo en la rama de AB-8, son solo del nivel empresa y su rastro es permanente. El motivo al encender el bloqueo de períodos se mantiene, porque alguien podría apagarlo, cambiar un documento declarado y volver a encenderlo. Confirma quitar el nivel instalación. Ninguna otra pantalla ni migración cambia las ocho variables sin motivo. Encontró aparte que el tope propio de un fondo de caja chica manda sobre `tope_por_omision` y se cambia con motivo opcional: recomienda hacerlo obligatorio. Nada frena la unión |
+| `representante-del-usuario` | Al hallazgo de la prueba de Inventarios contestó «nada de mi materia»: es una corrección de código |
+
+La confirmación de seguridad que pedía este paso queda cumplida con ese dictamen.
+
+**Decisiones**
+
+| # | Pregunta | Decisión | Por qué |
+|---|---|---|---|
+| 1 | ¿Encender el bloqueo de períodos declarados también pide motivo? | **Sí**, igual que apagarlo. Se corrige la prueba de CXC-6; el servidor no se afloja | Queda quién lo reactivó y por qué. Solo agrega una línea al guardar |
+| 2 | ¿Quién lleva las tres variables de Bancos? | **AB-8**. AUD-1 no las toca | Ya están hechas y probadas en su rama |
+| 3 | ¿Se quita el nivel instalación de las cinco variables que lo tenían? | **Sí**, solo nivel empresa | El archivo cambia el control de todas las empresas a la vez y no deja rastro. Es lo mismo que se decidió para AB-8 |
+| 4 | ¿El motivo es obligatorio al cambiar el tope propio de un fondo de caja chica? | **Sí**, al subirlo, bajarlo o quitarlo. Va en el paso AUD-1b, antes del primer cliente que use Caja chica | Hoy se puede subir el tope, asignar un comprobante que lo pasaba y volver a bajarlo sin explicación. Cambiar de custodio, en la misma ficha, ya exige motivo |
+
+**Qué elige cada empresa y qué queda fijo**
+
+| Regla | Cómo queda | Por omisión |
+|---|---|---|
+| Bloqueo de períodos declarados | Configurable por empresa | Apagado |
+| Aprobar los ajustes de inventario / aprobar lo propio | Configurable por empresa | Sí / no |
+| Aprobar las partidas manuales de Contabilidad | Configurable por empresa | No |
+| Separación de funciones en Caja chica | Configurable por empresa: avisar o bloquear | Avisar |
+| Tope por comprobante de Caja chica | Configurable por empresa y por fondo (`0` en la empresa = sin tope) | Q2,000 |
+| Vales de gasto y su tope | Configurable por empresa | Permitidos, Q200 |
+| Motivo al cambiar o restablecer estas variables, rastro permanente y nivel empresa | **Fijo** | — |
+| Motivo al cambiar el tope de un fondo | **Fijo** (AUD-1b) | — |
+
+El motivo no es configurable por control interno, no porque lo pida una ley: si se pudiera apagar, el cambio que más interesa explicar quedaría sin explicación.
+
+**Paso nuevo (agregar a la tabla de pasos)**
+
+| Paso | Qué lleva | Cuándo |
+|---|---|---|
+| **AUD-1b** (nuevo, Caja chica) | `PATCH /fondos/:id` rechaza el cambio de `topePorComprobante` sin `motivo`, con el error en ese campo. Editar nombre, localidad o cuenta sigue sin pedirlo, y enviar el mismo tope no cuenta como cambio. En «Editar el fondo», «Por qué cambia el tope» pasa a ser requerido y su ayuda dice «Queda en la auditoría». Pruebas: subir, bajar y quitar el tope sin motivo se rechaza; con motivo queda en `corregir` de `caja-chica.fondos`; cambiar solo el nombre no lo pide. Al revisarlo, `seguridad` dice si `caja-chica.fondos` debe entrar en la auditoría permanente, porque el rastro del tope de la empresa ya es permanente y el del fondo no | Antes del primer cliente que use Caja chica |
+
+**Antes de unir AUD-1**
+
+- En `servidor/src/modulos/inventarios/infraestructura/persistencia/catalogos.prueba.ts`, agregar `'inventarios.configuracion'` entre `'inventarios.cierres'` e `'inventarios.metodos-de-costeo'`, y quitar «tres» del nombre de la prueba.
+
+**Al unir AUD-1**
+
+- En `servidor/src/pruebas-api/cuentas-por-cobrar-retenciones-iniciales.api.prueba.ts` (línea 129, ya en `main`), enviar `{ motivo: '…' }` en vez de `{}`.
+- Si otra rama entra antes con la migración 0035 de Inventarios (también la traen INV-SF y VCJ-4j), volver a generar la de AUD-1 detrás y corregir el número en la fila AUD-1.
+- Si se une junto con AB-8, conservar la fila AUD-1 de su rama y la fila AB-8 de la suya. Si AUD-1 entra primero, las tres variables de Bancos siguen sin motivo hasta que entre AB-8.
+
+**Textos que se cambian en «AUD-1: decisiones y pendientes»**
+
+- La viñeta «Bancos, por confirmar» se reemplaza por: «**Bancos:** sus tres variables (`cuentas.permitir_sobregiro`, `conciliaciones.exigir_estado_de_cuenta` y `anulaciones.misma_fecha`) las cubre AB-8, también solo del nivel empresa.»
+- A la viñeta «Sin nivel instalación» se le agrega: «Si el archivo trae alguna de esas claves, soporte anota su valor antes de quitarla y lo fija después en cada empresa, con motivo. Al quitarla, toda empresa sin valor propio vuelve al de omisión sin aviso: por ejemplo, la separación de funciones de Caja chica pasaría de «bloquear» a «avisar».»
+
+**Otros documentos por ajustar**
+
+- `diseno-caja-chica-y-cuentas-por-liquidar.md`: en §5.3, §9.2 y §10, el motivo del cambio de tope es obligatorio desde AUD-1b.
+- `DONDE-QUEDAMOS.md`: agregar AUD-1b a lo obligatorio antes del primer cliente que use Caja chica.
 
 **Variables de control que hoy se cambian sin motivo.** Las encontró `seguridad`; en el código existen y ninguna es `auditada`.
 
@@ -5955,6 +7684,15 @@ Las ocho que guarda «Controles de ventas y caja» ya dejan el valor anterior y 
 | **Cada empresa elige** (recomendada) | Empieza en «no», y el dueño que trabaja solo pide a soporte que lo encienda (es lo que recomienda el contador). Cada devolución hecha así queda marcada en un reporte que no se puede apagar, y quien recibe el dinero firma una constancia |
 | **Sí, y queda marcado** | Cualquier negocio de una sola persona puede hacerlo desde el primer día, con la misma marca y la misma constancia, salvo que pida apagarlo (es lo que recomienda `seguridad`). Si esa persona es un empleado, el dueño solo se entera cuando lee el reporte |
 | **No, como hoy** | Hay que crear un usuario para alguien de confianza que lo autorice. Si no hay nadie, al negocio le queda anular el recibo de Q1,000 y hacer otro de Q800, y entonces no se ve que hubo una devolución |
+
+**Respuesta del dueño (2026-12-23), con sus palabras: «si es el dueño puede hacerlo sin problema.»**
+
+- El dueño de la empresa puede registrar él solo esa devolución, sin segunda persona. No escogió ninguna de las tres opciones: puso como condición quién es la persona, no cuántos usuarios hay.
+- Un empleado, aunque sea el único usuario, sigue necesitando a otra persona, como hoy.
+- La marca en el reporte que no se apaga y la constancia firmada venían en la pregunta y el dueño no las objetó: se conservan.
+- **Por diseñar en CXC-4f:** cómo sabe el sistema quién es el dueño (hoy no lo distingue; el rol de acceso total no basta, porque puede tenerlo un empleado), quién lo designa y con qué rastro. Lo proponen
+  `seguridad` y `arquitecto-de-datos` y lo decide `representante-del-usuario`. Mientras CXC-4f no exista, rige lo de hoy: siempre otra persona.
+- **CXC-4f** deja de esperar al dueño; se programa después de CXC-4d y VCJ-7.
 
 **Por qué se recomienda la primera:** le sirve al dueño que trabaja solo sin darle el mismo poder a un empleado que es el único usuario. Es lo mismo que él eligió para aprobar planillas (P-6).
 
@@ -6092,7 +7830,7 @@ En los dos últimos, con la carga cerrada se agrega: «Para cargarlo hay que rea
 |---|---|
 | **CXC-6d** (nuevo; backend + frontend; detrás de CXC-6 y VCJ-8; antes de la primera empresa en producción) | El punto 5. Además, en el saldo a favor inicial, dos datos opcionales (si es anticipo de un servicio y su fecha pactada) para que salga en «Anticipos con servicio vencido sin factura» (§24.10-F3) |
 | **LV-9** (nuevo, en §16 de cartera; antes de la primera empresa en producción; espera del usuario: VC-P8, solo para el valor por omisión) | `libro-de-ventas.retenciones.mes_de_aplicacion_del_iva`: `constancia` (por omisión, hasta que el dueño responda) o `factura`. Por empresa, `auditada`, solo para el IVA de agente y para las constancias que se anoten después del cambio; no mueve lo ya registrado. También rechaza mover la fecha de inicio si un documento del libro queda antes de ella: hoy Libro de ventas no escucha ese aviso |
-| **CP-FI** (nuevo, Cuentas por pagar; corto; antes de la primera empresa en producción) | El hueco del punto 3 al mover la fecha de inicio: pagos, notas aplicadas o ajustes de un saldo inicial que quedan antes de la fecha nueva |
+| **CP-FI** (nuevo, Cuentas por pagar; corto; antes de la primera empresa en producción). **Hecho (2026-12-23)** | El hueco del punto 3 al mover la fecha de inicio: pagos, notas aplicadas o ajustes de un saldo inicial que quedan antes de la fecha nueva. Cuenta además los reintegros; reaplicar un pago y el cheque de apertura comprueban la fecha de inicio. Qué cuenta, decisiones y pendientes: `diseno-u8-saldos-iniciales-cuentas-por-pagar.md`, «CP-FI» |
 | CXC-5 y CXC-8 | Usan la función de fecha mínima del punto 3; se comprueba al unir |
 | VCJ-9 | La llave compuesta hacia `libro_de_ventas.retenciones_recibidas` que falta en `retenciones_aplicadas` y `retenciones_de_venta`, y el dictamen que pide el punto 5 |
 | VCJ-12 | Retención sobre un saldo inicial: abona Clientes por el total y carga Bancos (neto) e «IVA retenido por compensar». El ISR va a «ISR por pagar» si venía en la apertura, o a «ISR pagado en exceso» si ya se había pagado |

@@ -83,6 +83,14 @@ export function exigirAnulacionDeAumentoPosible(quedan: { montoCentavos: number;
   if (quedan.montoCentavos <= 0 || quedan.esperadoCentavos <= 0) throw new AnulacionDejaElFondoSinMonto();
 }
 
+/** El monto y el efectivo esperado que tendría el fondo sin ese aumento. */
+export function fondoSinElAumento(cifras: CifrasDelFondo, aumentoCentavos: number) {
+  return {
+    montoCentavos: cifras.montoCentavos - aumentoCentavos,
+    esperadoCentavos: efectivoEsperado(cifras) - aumentoCentavos,
+  };
+}
+
 /** @throws MontoDelFondoInvalido si no es mayor que cero. */
 export function exigirMontoPositivo(centavos: number): number {
   if (centavos <= 0) throw new MontoDelFondoInvalido();

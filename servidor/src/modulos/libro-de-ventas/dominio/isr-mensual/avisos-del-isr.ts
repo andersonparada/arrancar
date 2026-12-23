@@ -5,10 +5,17 @@ export const AVISO_DE_RETENCION_SIN_CONSTANCIA =
 export const AVISO_DE_POSIBLE_PAGO_DOBLE =
   'Posible pago doble: una factura que se pagó como pago directo ahora tiene retención. Rectifique o pida la devolución.';
 
+export const AVISO_DE_FALTA_PAGAR = 'Falta pagar: una factura que contaba con retención ahora es de pago directo.';
+
 /** Lo que se guardó de cada factura al marcar el mes como pagado. */
 export interface ClasificacionGuardada {
   documentoId: string;
   clasificacion: ClasificacionDelIsr;
+}
+
+interface Cambio {
+  antes: ClasificacionDelIsr;
+  ahora: ClasificacionDelIsr;
 }
 
 export interface EntradaDeAvisos {
@@ -24,12 +31,18 @@ export function avisosDelIsr({ filas, mesCerrado, pagado }: EntradaDeAvisos): st
   const avisos: string[] = [];
   const sinConstancia = filas.some((f) => f.retencion !== null && f.retencion !== 'con_constancia');
   if (mesCerrado && sinConstancia) avisos.push(AVISO_DE_RETENCION_SIN_CONSTANCIA);
-  if (pagado && hayPagoDoble(filas, pagado)) avisos.push(AVISO_DE_POSIBLE_PAGO_DOBLE);
+  if (pagado && cambiaron(filas, pagado, { antes: 'pago_directo', ahora: 'sujeta_a_retencion' }))
+    avisos.push(AVISO_DE_POSIBLE_PAGO_DOBLE);
+  if (pagado && cambiaron(filas, pagado, { antes: 'sujeta_a_retencion', ahora: 'pago_directo' }))
+    avisos.push(AVISO_DE_FALTA_PAGAR);
   return avisos;
 }
 
-/** Una factura pagada como pago directo que hoy es sujeta a retención: el cliente retuvo lo que ya se pagó. */
-function hayPagoDoble(filas: FilaDelIsr[], pagado: ClasificacionGuardada[]): boolean {
+/**
+ * Alguna factura del mes pagado cambió de `antes` a `ahora`: de directo a retención, el cliente retuvo lo que ya se
+ * pagó; al revés, falta pagar su ISR.
+ */
+function cambiaron(filas: FilaDelIsr[], pagado: ClasificacionGuardada[], { antes, ahora }: Cambio): boolean {
   const alPagar = new Map(pagado.map((p) => [p.documentoId, p.clasificacion]));
-  return filas.some((f) => f.clasificacion === 'sujeta_a_retencion' && alPagar.get(f.documentoId) === 'pago_directo');
+  return filas.some((f) => f.clasificacion === ahora && alPagar.get(f.documentoId) === antes);
 }

@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import type { DestinoDelDineroDeUnCobro } from '../../../../core/contratos/cuentas-por-cobrar.contratos.js';
+import type {
+  AplicacionDeCobroRegistrada,
+  DestinoDelDineroDeUnCobro,
+} from '../../../../core/contratos/cuentas-por-cobrar.contratos.js';
 import type { DatosDeAnticipo } from '../../../dominio/cobros/anticipos.js';
 import { fotoDeSaldos } from '../../../dominio/cobros/clases-de-recibo.js';
 import type { CobroNuevo } from '../../../dominio/cobros/cobro.js';
@@ -64,13 +67,11 @@ export class CobrosDeVenta {
   private async grabar(operador: Operador, datos: CobrosPorRegistrar, uno: CobroDeUnPago) {
     const { cobros } = this.dependencias;
     const montoCentavos = aCentavos(uno.pago.monto);
-    const lineas = datos.cargoId ? [{ cargoId: datos.cargoId, montoCentavos }] : [];
+    const { cargoId, fecha } = datos;
+    const lineas = cargoId ? [{ cargoId, montoCentavos, fecha }] : [];
     const cobro = await this.armar(operador, datos, { ...uno, lineas });
     await cobros.agregar(cobro);
-    await cobros.agregarAplicaciones(
-      cobro,
-      lineas.map((linea) => ({ ...linea, fecha: datos.fecha })),
-    );
+    await cobros.agregarAplicaciones(cobro, lineas);
     return { cobro, lineas };
   }
 
@@ -113,7 +114,7 @@ function eventoDelCobro(
     cobro,
     lineas,
     destino,
-  }: { cobro: CobroNuevo; lineas: { cargoId: string; montoCentavos: number }[]; destino: DestinoDelDineroDeUnCobro },
+  }: { cobro: CobroNuevo; lineas: AplicacionDeCobroRegistrada[]; destino: DestinoDelDineroDeUnCobro },
 ): CobroRegistrado {
   const { montoCentavos } = cobro;
   return new CobroRegistrado({

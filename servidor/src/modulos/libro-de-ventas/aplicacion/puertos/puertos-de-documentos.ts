@@ -1,6 +1,7 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type {
   DestinoDeDocumentoDeVenta,
+  ResultadoDelAvisoDeAnulacion,
   DocumentoDeVentaParaDestino,
 } from '../../../core/contratos/libro-de-ventas.contratos.js';
 import type { CausaDeAnulacion, HechosDeUnDocumento } from '../../dominio/baja-de-documento.js';
@@ -139,10 +140,11 @@ export interface DestinosDeVenta {
     destino: DestinoDeDocumentoDeVenta,
     documento: DocumentoDeVentaParaDestino,
   ): Promise<string[]>;
+  /** @returns lo que el destino contesta a quien anula. */
   avisarPorAnular(
     operador: Operador,
     aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta | null; motivo: string },
-  ): Promise<void>;
+  ): Promise<ResultadoDelAvisoDeAnulacion>;
   avisarPorEliminar(
     operador: Operador,
     aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta | null },

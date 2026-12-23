@@ -53,6 +53,8 @@ export const contrato = (
   unidadDeEspecie: null,
   porcentajeDeCosecha: null,
   producto: null,
+  articuloId: null,
+  unidadDeEspecieId: null,
   diaDeVencimiento: 5,
   mesesDeRentaAnticipada: 0,
   iusiACargoDe: 'arrendador',
@@ -113,6 +115,7 @@ export async function armarCasosDeContratos() {
     cuotas,
     consultasDeCuotas: cuotas,
     correlativos: new CorrelativosEnMemoria(),
+    modulosActivos: { activosPara: async () => new Set(['inventarios']) },
   };
   const casos = {
     registrar: new RegistrarContrato(dependencias),

@@ -30,6 +30,7 @@ export const esquemaConsultaDeSugerencia = z.object({ grupoDePagoId: z.uuid() })
 export const esquemaAprobacion = z.object({
   motivoBajoMinimo: textoOpcional(300),
   motivoSinDocumento: textoOpcional(300),
+  motivoJornadasSinRepartir: textoOpcional(300),
 });
 
 export const esquemaAnulacion = z.object({ motivo: z.string().trim().min(1).max(300), fecha: fechaOpcional() });
@@ -42,6 +43,7 @@ export const esquemaParamsLinea = z.object({ planillaId: z.uuid(), reciboId: z.u
 export const esquemaAjusteDeLinea = z.object({
   monto: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/, 'Monto inválido.'),
   motivo: z.string().trim().min(1).max(300),
+  peticionDePagoAnticipado: z.string().trim().min(1).max(60).optional(),
 });
 
 export type AprobacionSolicitada = z.infer<typeof esquemaAprobacion>;

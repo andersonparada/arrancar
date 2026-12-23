@@ -63,7 +63,7 @@ export class PrepararAltaDeAnimal {
       throw new ParcelaDeOtraLocalidad('El potrero elegido es de otra finca.');
     if (!potrero.activa) throw new ParcelaInactiva('El potrero elegido está inactivo.');
     if (potrero.uso === 'pastoreo') return [];
-    const mensaje = `El potrero «${potrero.nombre}» no está dedicado al pastoreo en esa fecha.`;
+    const mensaje = `El potrero «${potrero.nombre}» no está dedicado al pastoreo en esa fecha. Si solo entran a comer rastrojo, puede seguir.`;
     return [{ codigo: 'potrero_sin_pastoreo', mensaje }];
   }
 

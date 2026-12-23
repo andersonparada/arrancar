@@ -60,6 +60,9 @@ y VC-P24. Hay dos hallazgos más: la retención sobre notas de crédito y de dé
 
 ### V-2. Mes de aplicación de la retención recibida. **Correcto con ajustes**
 
+**Corregido el 2026-12-23:** con clientes privados, el mes de la factura (Decreto 20-2006, art. 8). Ver «Respuesta del representante del usuario (2026-12-23): LV-9» en
+`diseno-cuentas-por-cobrar-y-ventas.md`.
+
 | Retención | Mes | Fuente | Certeza |
 |---|---|---|---|
 | IVA de agente (exportador, especial, sector público, tarjeta) | **El de la constancia.** El agente retiene al pagar o al acreditar (registrar la deuda), y su constancia lleva esa fecha. Del lado de compras Arrancar ya la fecha en la **recepción** de la factura. El vendedor la acredita en el SAT-2237 de ese mes. | [Ley] Decreto 20-2006; AG 425-2006 art. 10 (ya usado en `libro-de-compras.md`); [Práctica] | M |
@@ -163,7 +166,7 @@ total menos retención (Decreto 20-2006; Decreto 10-2012 art. 48) [M-A].
 Mantener las retenciones aplicadas y soltar solo el dinero (§8.5) es lo correcto.
 
 **Detalle de práctica:** si la retención era solo **esperada** (sin constancia), sigue igual: esperada y aplicada. Si el
-cliente después dice que no retendrá, el usuario la quita con la acción que ya existe (auditoría `quitar`).
+cliente después dice que no retendrá, el usuario la quita con «Quitar», en la ficha del recibo (CXC-5) (auditoría `quitar`).
 
 ### V-8. Liquidación de tarjeta. **Corregir**
 

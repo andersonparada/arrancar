@@ -106,7 +106,8 @@ describe('j) una condonación pendiente al terminar', () => {
     const planillaId = await finiquitoCalculado(contexto, escenario, { fin: FIN });
     await aprobar(contexto, planillaId);
 
-    expect(await saldoDeLaCuenta(porCobrar)).toBe(antes);
+    // El saldo cargado ya está en la apertura (aquí no hay): el finiquito lo abona.
+    expect(await saldoDeLaCuenta(porCobrar)).toBe(antes - 100_000);
     expect(await partidasDelOrigen('planilla.planillas', planillaId)).toBe(1);
   });
 });
@@ -191,7 +192,8 @@ describe('un finiquito con anticipo, abono, condonación, reintegro y embargo', 
     const salarial = [...montosDe(recibo, 'vacaciones_compensadas'), ...montosDe(recibo, 'bonificacion_voluntaria')];
     expect(Number(montoDelDescuento(recibo, caso.embargoId))).toBeCloseTo(embargoEsperado(salarial), 1);
     await aprobar(contexto, planillaId);
-    expect(await saldoDeLaCuenta(porCobrar)).toBe(caso.antes);
+    // El saldo cargado ya está en la apertura (aquí no hay): abono, finiquito y condonación lo abonan entero.
+    expect(await saldoDeLaCuenta(porCobrar)).toBe(caso.antes - 100_000);
 
     const anulada = await contexto.aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/anular`, { motivo: MOTIVO });
 
@@ -202,7 +204,7 @@ describe('un finiquito con anticipo, abono, condonación, reintegro y embargo', 
       null,
       null,
     ]);
-    expect(await saldoDeLaCuenta(porCobrar)).toBe(caso.antes + 80_000);
+    expect(await saldoDeLaCuenta(porCobrar)).toBe(caso.antes - 20_000);
     const anticipo = await contexto.cuenta.propietario.get(`${RUTA_DE_DESCUENTOS}/${caso.anticipoId}`);
     expect(anticipo.cuerpo).toMatchObject({ estado: 'vigente', saldo: '500.00' });
     const embargo = await contexto.cuenta.propietario.get(`${RUTA_DE_DESCUENTOS}/${caso.embargoId}`);

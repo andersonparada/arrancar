@@ -21,8 +21,13 @@ const permisosDeSaldoInicial = () => [
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 
-/** Cargar, corregir y quitar el costo acumulado de un ciclo al corte. */
+/** Ver, cargar, corregir y quitar el costo acumulado de un ciclo al corte. */
 function rutasDeSaldoInicial(app: Aplicacion, controlador: CargaInicialControlador): void {
+  app.get('/cultivos/ciclos/:cicloId/saldo-inicial', {
+    schema: { tags: etiquetas, params: esquemaParamsCiclo },
+    preHandler: permisosDeSaldoInicial(),
+    handler: controlador.obtenerSaldo,
+  });
   app.post('/cultivos/ciclos/:cicloId/saldo-inicial', {
     schema: { tags: etiquetas, params: esquemaParamsCiclo, body: esquemaSaldoInicial },
     preHandler: permisosDeSaldoInicial(),

@@ -1,6 +1,6 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
+import { esAplicacionAutomatica, motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import { AplicacionNoVigente, AplicacionAutomaticaNoSeQuita } from '../../../dominio/errores-de-aplicaciones.js';
 import { dtoDeAplicacion } from '../../dto/aplicaciones.dto.js';
 import type { AplicacionDeAbono } from '../../puertos/puertos-de-aplicaciones.js';
@@ -56,10 +56,11 @@ export class QuitarAplicacionDeAbono extends CasoDeUsoConFuncion<PeticionParaQui
     const previa = await aplicaciones.buscar(aplicacionId, false);
     if (!previa) throw new RecursoNoEncontrado('La aplicación');
     const abono = await documentoBloqueado(documentos, previa.abonoId);
-    await documentoBloqueado(documentos, previa.cargoId);
+    const cargo = await documentoBloqueado(documentos, previa.cargoId);
     const aplicacion = await aplicaciones.buscar(aplicacionId, true);
     if (!aplicacion?.vigente) throw new AplicacionNoVigente();
-    if (abono.documentoAfectadoId === aplicacion.cargoId) throw new AplicacionAutomaticaNoSeQuita();
+    const corregido = abono.documentoAfectadoId ? await documentos.buscarPorId(abono.documentoAfectadoId, false) : null;
+    if (esAplicacionAutomatica(corregido, cargo)) throw new AplicacionAutomaticaNoSeQuita();
     return aplicacion;
   }
 

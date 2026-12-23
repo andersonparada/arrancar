@@ -20,7 +20,9 @@ describe('erroresDelPago', () => {
     expect(erroresDelPago({ ...pagoVacio(), forma: 'transferencia' }).cuentaBancariaId).toBeDefined();
     expect(erroresDelPago({ ...pagoVacio(), forma: 'cheque' }).chequeraId).toBeDefined();
     expect(erroresDelPago({ ...pagoVacio(), forma: 'efectivo_sin_banco', pagador: '  ' }).pagador).toBeDefined();
-    expect(erroresDelPago({ ...pagoVacio(), forma: 'efectivo_sin_banco', pagador: 'Don Luis' })).toEqual({});
+    expect(
+      erroresDelPago({ ...pagoVacio(), forma: 'efectivo_sin_banco', pagador: 'Don Luis', constancia: 'firma' }),
+    ).toEqual({});
   });
 });
 
@@ -142,6 +144,7 @@ describe('vale del período', () => {
     autorizacionEscrita: true,
     valeDelPeriodo: true,
     pagador: 'Luis',
+    constancia: 'firma' as const,
   });
 
   it('no pide ni manda cuota ni autorización', () => {

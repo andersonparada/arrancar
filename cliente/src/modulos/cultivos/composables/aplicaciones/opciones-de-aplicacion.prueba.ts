@@ -32,6 +32,7 @@ const tipo = (id: string, nombre: string, extra: Partial<TipoDeLabor> = {}): Tip
   aplicaInsumos: true,
   esCosecha: false,
   esTransformacion: false,
+  unidadSugerida: null,
   activo: true,
   rubroNombre: 'Agroquímicos',
   ...extra,

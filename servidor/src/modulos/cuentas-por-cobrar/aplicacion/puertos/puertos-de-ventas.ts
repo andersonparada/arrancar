@@ -5,7 +5,7 @@ import type { ClaseDeCaja } from '../../dominio/caja.js';
 import type { MenusDelDia } from '../../dominio/precio-del-menu.js';
 import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
 import type { PropiedadesDeMedioDePago } from '../../dominio/medio-de-pago.js';
-import type { EstadoDeDescarga } from '../../dominio/descarga-de-venta.js';
+import type { CausaConcreta, DestinoGuardado, EstadoDeDescarga } from '../../dominio/descarga-de-venta.js';
 import type { PagoCalculado } from '../../dominio/pagos-de-venta.js';
 import type { VentaDto } from '../dto/venta.dto.js';
 
@@ -100,6 +100,8 @@ export interface VentaParaAnular {
   fecha: string;
   total: string;
   vendidaPor: string;
+  /** «CV-000123»; nulo en una formal. */
+  numeroImpreso: string | null;
   documentoDeInventarioId: string | null;
   /** Las líneas que se descargaron después de la venta, cada una con su propia salida. */
   salidasPosteriores: { lineaId: string; documentoId: string }[];
@@ -119,6 +121,9 @@ export interface DatosDeAnulacion {
   motivo: string;
   fechaDeAnulacion: string;
   autorizacionId: string;
+  /** Qué pasó con la mercadería (VCJ-4j); nulos sin mercadería. */
+  destinoDeLaMercaderia: DestinoGuardado | null;
+  causaDelDestino: CausaConcreta | null;
   /** Solo en la venta directa: lo que se anota de la devolución en sus pagos. */
   devolucionDirecta: { referencia: string | null; recibio: string | null } | null;
 }
@@ -139,7 +144,7 @@ export interface RepositorioDeVentas {
   /** Anula la venta. Sus pagos dejan de contar, salvo los de un turno cerrado, cuyo cierre no se toca. */
   anular(ventaId: string, datos: DatosDeAnulacion): Promise<void>;
   /** Cierra las descargas de una venta anulada: lo hecho queda `revertida` si volvió; lo pendiente, `no_aplica`. */
-  cerrarDescargas(ventaId: string, datos: { revertirLoHecho: boolean }): Promise<void>;
+  cerrarDescargas(ventaId: string): Promise<void>;
   /** Si la venta ya forma parte de una regularización vigente. */
   estaRegularizada(ventaId: string): Promise<boolean>;
 }

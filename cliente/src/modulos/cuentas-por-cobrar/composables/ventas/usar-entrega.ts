@@ -24,14 +24,28 @@ export interface DatosDeLaEntregaEnPantalla {
   venta: Venta | null;
   medios: MedioParaCobrar[];
   lineas: LineaConLote[];
+  /** Por qué no se pueden escoger los lotes, si no se leyeron las existencias. */
+  avisoDeLotes: string | null;
 }
 
-/** Los lotes de la bodega de la caja; si no se pueden leer, el servidor dirá qué falta. */
-async function lineasDe(venta: Venta, productos: ProductoDelMostrador[]): Promise<LineaConLote[]> {
+export const SIN_EXISTENCIAS_PARA_LOS_LOTES =
+  'No se pudieron leer las existencias y aquí no se pueden escoger los lotes. Revise su conexión y toque Reintentar.';
+
+type LotesDeLaEntrega = Pick<DatosDeLaEntregaEnPantalla, 'lineas' | 'avisoDeLotes'>;
+
+/** Los lotes de la bodega de la caja; si no se pueden leer y el pedido lleva existencia, se avisa. */
+async function lotesDe(venta: Venta, productos: ProductoDelMostrador[]): Promise<LotesDeLaEntrega> {
   const existencias = await apiMostrador.existencias(venta.cajaId).catch(() => null);
-  if (!existencias?.controlaExistencias) return [];
+  if (!existencias) {
+    const llevaExistencia = venta.lineas.some(
+      (linea) => productos.find((producto) => producto.id === linea.productoId)?.descarga === 'existencia',
+    );
+    return { lineas: [], avisoDeLotes: llevaExistencia ? SIN_EXISTENCIAS_PARA_LOS_LOTES : null };
+  }
+  if (!existencias.controlaExistencias) return { lineas: [], avisoDeLotes: null };
   const { articulos, hoy, loteVencido } = existencias;
-  return lineasConLote(venta, { productos, articulos, hoy, autoriza: loteVencido === 'autorizar' });
+  const catalogo = { productos, articulos, hoy, autoriza: loteVencido === 'autorizar' };
+  return { lineas: lineasConLote(venta, catalogo), avisoDeLotes: null };
 }
 
 async function traer(ventaId: string): Promise<DatosDeLaEntregaEnPantalla> {
@@ -39,21 +53,16 @@ async function traer(ventaId: string): Promise<DatosDeLaEntregaEnPantalla> {
   return {
     venta,
     medios: medios.filter((medio) => medio.activo).map((m) => ({ ...m, esCheque: m.claveDeSistema === 'cheque' })),
-    lineas: await lineasDe(venta, productos),
+    ...(await lotesDe(venta, productos)),
   };
 }
 
-function usarDatosDeLaEntrega(ventaId: string, alCargar: (datos: DatosDeLaEntregaEnPantalla) => void) {
-  return usarCarga<DatosDeLaEntregaEnPantalla>(
-    async () => {
-      const datos = await traer(ventaId);
-      alCargar(datos);
-      return datos;
-    },
-    { venta: null, medios: [], lineas: [] },
+const usarDatosDeLaEntrega = (ventaId: string) =>
+  usarCarga<DatosDeLaEntregaEnPantalla>(
+    () => traer(ventaId),
+    { venta: null, medios: [], lineas: [], avisoDeLotes: null },
     'No se pudo abrir el pedido.',
   );
-}
 
 const pendiente = (venta: Venta | null): boolean => venta?.estado === 'vigente' && venta.entrega === 'pendiente';
 
@@ -62,11 +71,17 @@ function usarEleccionDeEntrega(ventaId: string) {
   const elegidos = ref<Record<string, string>>({});
   const motivo = ref<MotivoDeControl | null>(null);
   const motivoTexto = ref('');
-  const carga = usarDatosDeLaEntrega(ventaId, (datos) => {
-    elegidos.value = lotesPorOmision(datos.lineas);
-    if (datos.venta) filas.reiniciar(propuestaDeCobro(datos.venta));
-  });
+  const carga = usarDatosDeLaEntrega(ventaId);
   const filas = usarPagosDeLaVenta(() => carga.datos.value.medios);
+  // Con los datos ya asignados: la fila de pago propuesta necesita los medios para quedar en efectivo.
+  watch(
+    carga.datos,
+    ({ venta, lineas }) => {
+      elegidos.value = lotesPorOmision(lineas);
+      if (venta) filas.reiniciar(propuestaDeCobro(venta));
+    },
+    { flush: 'sync' },
+  );
   return { carga, filas, elegidos, motivo, motivoTexto };
 }
 

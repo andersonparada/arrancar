@@ -7,6 +7,7 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-descuentos-del-finiquito.js';
 import { sumarDias } from '../../dominio/periodos-de-planilla.js';
 import { salarioYEspecie, type LineaParaElMinimo } from '../../dominio/calculo/salario-por-jornada.js';
+import { conceptos } from './conceptos.tablas.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { planillas } from './planillas.tablas.js';
 import { recibos } from './recibos.tablas.js';
@@ -15,7 +16,7 @@ import { recibos } from './recibos.tablas.js';
  * Lo ordinario que una persona devengó en los días anteriores a su fecha de fin, para el salario diario equivalente de
  * quien cobra a destajo (§37.10, corregido el 2026-12-21): de los recibos ordinarios aprobados o pagados que tocan esa
  * ventana se suman las líneas con el mismo criterio de `minimo.ts` (`salarioYEspecie`: sin séptimos, asuetos ni ventaja
- * económica), y se devuelven los días efectivamente laborados. El tope de la especie lo pone el dominio.
+ * económica; con los complementos, que son salario del día), y se devuelven los días efectivamente laborados. El tope de la especie lo pone el dominio.
  */
 export class LectorDeOrdinarioDeLaVentanaDrizzle implements LectorDeOrdinarioDeLaVentana {
   async de(
@@ -56,11 +57,13 @@ export class LectorDeOrdinarioDeLaVentanaDrizzle implements LectorDeOrdinarioDeL
       .select({
         tipo: lineasDeRecibo.tipo,
         origen: lineasDeRecibo.origen,
+        claveDeSistema: conceptos.claveDeSistema,
         naturaleza: lineasDeRecibo.naturaleza,
         cuentaParaMinimo: lineasDeRecibo.cuentaParaMinimo,
         monto: lineasDeRecibo.monto,
       })
       .from(lineasDeRecibo)
+      .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))
       .where(inArray(lineasDeRecibo.reciboId, reciboIds));
     return lineas.map((linea) => ({ ...linea, monto: aCentavos(linea.monto) }));
   }

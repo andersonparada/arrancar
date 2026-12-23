@@ -20,7 +20,7 @@ beforeEach(() => {
   a.cosechado.cosechado = '50.0000';
   a.contratos.contratos = [contratoEnPorcentaje()];
   a.rentas.arrendamiento = 'rubro-arrendamiento';
-  a.rentas.principal = { articuloId: MAIZ, precioDeReferencia: '2.000000' };
+  a.rentas.principal(MAIZ, '2.000000');
   a.politica.politicaActual = { ...a.politica.politicaActual, porcentaje: 'estimado_mensual_con_ajuste' };
 });
 

@@ -43,6 +43,37 @@ export type ClaseAnulablePorOrigen =
   | 'costo_adicional'
   | 'rebaja_de_costo';
 
+/** El dueño de los archivos con el acta o la denuncia de un faltante: se abren por la ruta de los ajustes. */
+export const RECURSO_DE_SOPORTES_DE_AJUSTE = 'inventarios.ajustes';
+
+/** Por qué no volvió la mercadería de una venta anulada: una merma o una salida especial, con sus causas. */
+export type HechoQueReclasifica =
+  | {
+      tipo: 'merma';
+      causa: 'perecedero_o_vencimiento' | 'caso_fortuito' | 'robo_o_hurto' | 'sin_causa_exceptuada';
+      soporteNumero: string | null;
+      /** Subido antes con dueño `RECURSO_DE_SOPORTES_DE_AJUSTE`; solo vale con su número. */
+      soporteArchivoId: string | null;
+    }
+  | {
+      tipo: 'salida_especial';
+      causa: 'retiro_del_dueno' | 'donacion' | 'muestra';
+      soporte: string;
+      entregadoA: string | null;
+    };
+
+/** El documento que reemplazó una salida por venta; nunca lleva costos. */
+export interface DocumentoDeReemplazo {
+  /** El origen de la salida que reemplaza. */
+  origenId: string;
+  documentoId: string;
+  clase: 'ajuste' | 'salida_especial';
+  numero: number;
+  /** Solo en la merma. */
+  ajusteId: string | null;
+  numeroDeAjuste: number | null;
+}
+
 declare module './mediador.contratos.js' {
   /**
    * Órdenes de Inventarios (ver `docs/modulos/diseno-ventas-y-caja.md` §7.1 y §13.1). Corren en la transacción de quien
@@ -99,6 +130,27 @@ declare module './mediador.contratos.js' {
      * cierre a la vez. Lanza `MesCerrado`.
      */
     'inventarios.exigir_mes_abierto': { datos: { fecha: string }; respuesta: { periodo: string } };
+    /**
+     * Al anular una venta cuya mercadería no volvió (VCJ-4j): quita la `salida_por_venta` de cada origen (con su mes
+     * cerrado, con una devolución de hoy) y registra, con fecha de hoy, un ajuste de faltante ya aprobado o una salida
+     * especial por la misma cantidad. **Es la única orden que pide permiso**: el de aprobar ajustes a quien autoriza
+     * (merma), o el de registrar salidas especiales a quien la pide o a quien autoriza. Idempotente por origen.
+     */
+    'inventarios.reclasificar_salida_por_venta': {
+      datos: {
+        modulo: string;
+        /** El origen de cada salida vigente de la venta (la venta y cada línea descargada después), sin repetir. */
+        origenes: string[];
+        fecha: string;
+        motivo: string;
+        /** «Venta CV-000123». */
+        referencia: string;
+        /** De la autorización consumida: nunca de la solicitud del cliente. */
+        autorizadoPor: string;
+        hecho: HechoQueReclasifica;
+      };
+      respuesta: { documentos: DocumentoDeReemplazo[]; requiereFactura: boolean; avisos: string[] };
+    };
     /** Anula el documento que ordenó ese origen; es la única forma de anularlo (A-14). */
     'inventarios.anular_documento_de_origen': {
       datos: { origen: OrigenDeOrdenDeInventarios; clase: ClaseAnulablePorOrigen; motivo: string };

@@ -42,6 +42,8 @@ export interface ConsultasDeReportes {
   perdidas(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   rentabilidad(filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]>;
   rentabilidadPorParcela(filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]>;
+  /** Si algún lote cosechado tiene una salida por venta, de cualquier fecha y sin importar la caja (solo las bodegas). */
+  hayVentasDeLotes(): Promise<boolean>;
   rendimientos(filtro: FiltroConSuperficie): Promise<FilaDeReporte[]>;
   rendimientosPorParcela(filtro: FiltroConSuperficie): Promise<FilaDeReporte[]>;
   registroDeAplicaciones(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;

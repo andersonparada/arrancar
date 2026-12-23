@@ -1,4 +1,6 @@
 import type { DefinicionConfiguracion, NivelConfiguracion } from '../../modulos-sistema/definicion-modulo.js';
+import type { ValoresDeInstalacion } from './puertos/catalogo-de-variables.js';
+import type { ValorGuardado } from './puertos/repositorio-configuraciones.js';
 
 export type OrigenValor = NivelConfiguracion | 'predeterminado';
 
@@ -12,6 +14,23 @@ export interface ValoresPorNivel {
 export interface ValorResuelto<T = unknown> {
   valor: T;
   origen: OrigenValor;
+}
+
+/**
+ * Lo fijado en cada nivel para una clave. En la instalación, lo guardado desde el panel de soporte gana al archivo
+ * del servidor.
+ */
+export function valoresPorNivel(
+  clave: string,
+  guardados: readonly ValorGuardado[],
+  instalacion: ValoresDeInstalacion,
+): ValoresPorNivel {
+  const guardado = (nivel: NivelConfiguracion) => guardados.find((g) => g.nivel === nivel && g.clave === clave)?.valor;
+  return {
+    empresa: guardado('empresa'),
+    cuenta: guardado('cuenta'),
+    instalacion: guardado('instalacion') ?? instalacion.valor(clave),
+  };
 }
 
 const ORDEN_DE_PRIORIDAD: readonly NivelConfiguracion[] = ['empresa', 'cuenta', 'instalacion'];

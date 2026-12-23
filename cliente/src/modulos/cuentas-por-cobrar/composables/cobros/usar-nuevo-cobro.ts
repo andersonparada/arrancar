@@ -19,6 +19,7 @@ import {
   mediosDeLaForma,
   type EntornoDelCobro,
 } from './formas-del-cobro';
+import { conCargosDeRetencion } from './cargo-de-la-retencion';
 import {
   usarClaseSugerida,
   usarClientesDelCobro,
@@ -86,7 +87,11 @@ function usarEdicionDelCobro(clienteInicial: string | null) {
 function usarDiferencias({ edicion, cuenta }: DatosDelCobro) {
   const permisos = usarPermisosDeSaldos();
   const tope = computed(() => (permisos.ajustar.value ? permisos.topeCentavos.value : 0));
-  const contexto = computed(() => ({ edicion, disponibles: cuenta.retenciones.value, topeCentavos: tope.value }));
+  const contexto = computed(() => ({
+    edicion: conCargosDeRetencion(edicion, cuenta.retenciones.value, cuenta.cargos.value),
+    disponibles: cuenta.retenciones.value,
+    topeCentavos: tope.value,
+  }));
   const faltantes = computed(() =>
     Object.fromEntries(cuenta.cargos.value.map((cargo) => [cargo.id, faltantePerdonable(contexto.value, cargo)])),
   );

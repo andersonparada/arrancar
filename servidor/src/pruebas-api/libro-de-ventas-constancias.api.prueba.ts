@@ -8,7 +8,7 @@ import '../modulos/core/contratos/libro-de-ventas.contratos.js';
 import { mediador } from '../modulos/core/mediador/contexto.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { consultar, HOY, primerDiaDelMes } from './soporte/escenario-de-documentos.js';
-import { apagarElBloqueo, declarar, encenderElBloqueo, reabrir } from './soporte/escenario-de-periodos.js';
+import { apagarElBloqueo, declarar, reabrir, RUTA_PERIODOS } from './soporte/escenario-de-periodos.js';
 import {
   hacerAgenteElCliente,
   RUTA_CONSTANCIAS as CONSTANCIAS,
@@ -67,7 +67,7 @@ beforeAll(async () => {
 afterAll(() => vi.restoreAllMocks());
 
 describe('registrar una constancia', () => {
-  it('liga la retención, le pone el mes de la constancia y la muestra con su detalle', async () => {
+  it('liga la retención, le pone el mes de la factura y la muestra con su detalle', async () => {
     const { documentoId, retencion } = await facturaConRetencion('1', { fechaEmision: el10(primerDiaDelMes(-1)) });
 
     const respuesta = await propietario().post(CONSTANCIAS, constancia([retencion.id]));
@@ -79,7 +79,7 @@ describe('registrar una constancia', () => {
     expect(detalle.cuerpo.retenciones).toEqual([
       expect.objectContaining({
         id: retencion.id,
-        periodoDeAplicacion: `${HOY.slice(0, 7)}-01`,
+        periodoDeAplicacion: primerDiaDelMes(-1),
         estadoVisible: 'con_constancia',
       }),
     ]);
@@ -106,23 +106,28 @@ describe('registrar una constancia', () => {
     expect(yaAmparada.cuerpo.error.codigo).toBe('retenciones_de_la_constancia_invalidas');
   });
 
-  it('con el mes de la constancia declarado se rechaza hasta escoger otro período con motivo; con el control apagado solo avisa', async () => {
-    const { retencion } = await facturaConRetencion('4');
-    const deMesPasado = constancia([retencion.id], { numero: 'C-DEC', fecha: el10(MES_PASADO) });
+  it('con el mes de la factura declarado se pregunta hasta escoger, y el otro mes pide motivo', async () => {
+    const { retencion } = await facturaConRetencion('4', { fechaEmision: el10(MES_PASADO) });
+    const pedida = constancia([retencion.id], { numero: 'C-DEC' });
     expect((await declarar(propietario(), MES_PASADO)).estado).toBe(200);
-    await encenderElBloqueo(propietario());
+    await propietario().post(`${RUTA_PERIODOS}/control/encender`, { motivo: 'Prueba' });
 
-    const rechazada = await propietario().post(CONSTANCIAS, deMesPasado);
-    const sinMotivo = await propietario().post(CONSTANCIAS, { ...deMesPasado, periodoDeAplicacion: HOY });
+    const rechazada = await propietario().post(CONSTANCIAS, pedida);
+    const porReabrir = await propietario().post(CONSTANCIAS, { ...pedida, mesElegido: 'factura' });
+    const sinMotivo = await propietario().post(CONSTANCIAS, { ...pedida, mesElegido: 'constancia' });
     const escogida = await propietario().post(CONSTANCIAS, {
-      ...deMesPasado,
-      periodoDeAplicacion: HOY,
+      ...pedida,
+      mesElegido: 'constancia',
       motivoDelPeriodo: 'Lo indicó el contador',
     });
-    await apagarElBloqueo(propietario());
+    await apagarElBloqueo(propietario(), 'Fin de la prueba');
     await reabrir(propietario(), MES_PASADO);
 
-    expect(rechazada.cuerpo.error.codigo).toBe('periodo_de_aplicacion_declarado');
+    expect(rechazada.cuerpo.error).toMatchObject({
+      codigo: 'periodo_de_aplicacion_declarado',
+      detalles: { razon: 'elegir' },
+    });
+    expect(porReabrir.cuerpo.error.detalles.razon).toBe('reabrir');
     expect(sinMotivo.cuerpo.error.codigo).toBe('motivo_del_ajuste_obligatorio');
     expect(escogida.estado, JSON.stringify(escogida.cuerpo)).toBe(201);
     expect(escogida.cuerpo.resultado.retenciones[0].periodoDeAplicacion).toBe(`${HOY.slice(0, 7)}-01`);

@@ -5,6 +5,7 @@ import { usuarios } from '../../../core/identidad/infraestructura/persistencia/u
 import type { LineaDeVentaDto, PagoDeVentaDto, VentaDto } from '../../aplicacion/dto/venta.dto.js';
 import type { ConsultasDeVentas } from '../../aplicacion/puertos/puertos-de-ventas.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
+import { documentosDeReemplazo } from './documentos-de-reemplazo.drizzle.js';
 import { leerPagosDeLaVenta } from './pagos-de-la-venta.drizzle.js';
 import { ventas } from './ventas.tablas.js';
 
@@ -40,10 +41,12 @@ const resultado = (venta: Fila) => ({
   estado: venta.estado,
   fechaDeAnulacion: venta.fechaDeAnulacion,
   motivoDeAnulacion: venta.motivoDeAnulacion,
+  destinoDeLaMercaderia: venta.destinoDeLaMercaderia,
+  causaDelDestino: venta.causaDelDestino,
 });
 
 /** Lo que la pantalla ve de la cabecera de una venta; nunca el costo ni los datos de control internos. */
-const cabecera = (venta: Fila, vendedor: string): Omit<VentaDto, 'lineas' | 'pagos'> => ({
+const cabecera = (venta: Fila, vendedor: string): Omit<VentaDto, 'lineas' | 'pagos' | 'documentosDeInventario'> => ({
   ...identidad(venta, vendedor),
   ...resultado(venta),
 });
@@ -54,7 +57,12 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas {
     const [venta] = await transaccionEnCurso().select().from(ventas).where(eq(ventas.id, ventaId));
     if (!venta) throw new RecursoNoEncontrado('La venta');
     const vendedor = await this.nombreDeUsuario(venta.vendidaPor);
-    return { ...cabecera(venta, vendedor), lineas: await this.lineas(ventaId), pagos: await this.pagos(ventaId) };
+    return {
+      ...cabecera(venta, vendedor),
+      documentosDeInventario: await documentosDeReemplazo(ventaId),
+      lineas: await this.lineas(ventaId),
+      pagos: await this.pagos(ventaId),
+    };
   }
 
   /** El nombre de usuario de quien vendió: el id interno no se muestra. */

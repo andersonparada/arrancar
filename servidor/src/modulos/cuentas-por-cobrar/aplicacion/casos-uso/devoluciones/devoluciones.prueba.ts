@@ -146,3 +146,15 @@ describe('anular una devolución', () => {
     });
   });
 });
+
+describe('fecha de la devolución (CXC-7)', () => {
+  it('no puede ser anterior al día en que se quitó una aplicación o se anuló otra devolución', async () => {
+    const recibo = e.recibo();
+    e.saldoLibreDesde = '2026-03-18';
+    const origenes = [{ cobroId: recibo.id, monto: '1.00' }];
+    await expect(devolver({ origenes, fecha: '2026-03-17' })).rejects.toMatchObject({
+      codigo: 'fecha_de_aplicacion_invalida',
+    });
+    await expect(devolver({ origenes, fecha: '2026-03-18' })).resolves.toMatchObject({ monto: '1.00' });
+  });
+});

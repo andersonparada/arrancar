@@ -2,8 +2,13 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Descuento } from '../../servicios/descuentos.tipos';
 import {
+  avisoAlAnularReintegro,
+  comoSePagaSinBancos,
+  sePuedePasarAlFiniquito,
   datosDelReintegro,
   erroresDeReintegro,
+  exitoAlAnularReintegro,
+  ofreceConLaPlanilla,
   maximoAReintegrar,
   reintegroNuevo,
   resumenDelReintegro,
@@ -81,5 +86,57 @@ describe('cuando Bancos pide aprobación', () => {
     const reintegro = { fecha: '2026-03-09', monto: '10.00', forma: 'en_planilla' as const };
     expect(textoDelReintegro({ ...reintegro, pendienteDePago: true } as never)).toContain('pendiente');
     expect(textoDelReintegro({ ...reintegro, pendienteDePago: false } as never)).not.toContain('pendiente');
+  });
+});
+
+describe('con la relación terminada', () => {
+  const terminado = {
+    ...reintegroNuevo({ descuento: descuento({ seDevuelveConElFiniquito: true }), persona: 'Ana', porBancos: true }),
+    monto: '10',
+    motivo: 'Se cobró dos veces',
+  };
+
+  it('se ofrece devolverlo con el finiquito sin esperar a Bancos', () => {
+    expect(ofreceConLaPlanilla(terminado)).toBe(true);
+    expect(ofreceConLaPlanilla(nuevo(true))).toBe(false);
+  });
+
+  it('al elegirlo no pide forma ni cuenta y lo dice', () => {
+    const elegido = { ...terminado, conLaPlanilla: true };
+    expect(erroresDeReintegro(elegido)).toEqual({});
+    expect(datosDelReintegro(elegido)).toEqual({
+      monto: '10',
+      fecha: null,
+      motivo: 'Se cobró dos veces',
+      conLaPlanilla: true,
+    });
+    expect(resumenDelReintegro(elegido)).toContain('finiquito');
+  });
+
+  it('sin Bancos la ventana y el resumen dicen finiquito o complementaria, no la siguiente planilla', () => {
+    const sinBancos = { ...terminado, porBancos: false };
+    expect(comoSePagaSinBancos(sinBancos)).toContain('en el finiquito o en una planilla complementaria');
+    expect(resumenDelReintegro(sinBancos)).toContain('en el finiquito o en una planilla complementaria');
+    expect(resumenDelReintegro(sinBancos)).not.toContain('siguiente planilla');
+    expect(comoSePagaSinBancos(nuevo())).toContain('siguiente planilla');
+  });
+
+  it('antes y después de anular uno por pagar explica el camino completo', () => {
+    expect(sePuedePasarAlFiniquito(terminado)).toBe(true);
+    expect(sePuedePasarAlFiniquito({ ...terminado, porBancos: false })).toBe(false);
+    expect(avisoAlAnularReintegro('por_pagar', true)).toBe(
+      'Este reintegro todavía no se paga. Si se le debe a la persona, páguelo; o, para devolverlo con el finiquito, anúlelo y regístrelo enseguida con "Devolverlo con el finiquito". Si solo lo anula, la persona se queda sin ese dinero. Anúlelo sin registrarlo de nuevo solo si fue un error',
+    );
+    expect(exitoAlAnularReintegro('por_pagar', true)).toBe(
+      'Reintegro anulado. No se había pagado: no se movió dinero ni cambió el saldo. Si se le debe a la persona, regístrelo ahora con "Devolverlo con el finiquito"',
+    );
+  });
+});
+
+describe('anular un reintegro', () => {
+  it('uno por pagar dice que no se movió dinero', () => {
+    expect(avisoAlAnularReintegro('por_pagar')).toContain('páguelo');
+    expect(exitoAlAnularReintegro('por_pagar')).toContain('no se movió dinero');
+    expect(exitoAlAnularReintegro('vigente')).toContain('volvió a bajar');
   });
 });

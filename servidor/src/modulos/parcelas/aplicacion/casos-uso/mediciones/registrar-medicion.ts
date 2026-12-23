@@ -23,7 +23,7 @@ export class RegistrarMedicion {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const parcela = await parcelaExistente(repositorio, parcelaId);
       await registrarMedicionDeParcela(this.dependencias, operador, { parcela, datos: solicitud });
-      return fichaDeParcela(this.dependencias, parcelaId);
+      return fichaDeParcela(this.dependencias, operador, parcelaId);
     });
   }
 }

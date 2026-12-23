@@ -2,6 +2,8 @@ import { formatearFecha, formatearFechaHora, formatearTexto } from '@/modulos/co
 import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { detalleDeApertura } from '../comunes/de-apertura';
+import type { AccesoALigas } from '../movimientos/ligas-de-movimiento';
+import { detallesDeAvisos } from './avisos-de-cheque';
 import { textoDeCausaDeAnulacion, textoDeOrigen } from '../movimientos/origen-y-causa';
 import type { ChequeListado } from '../../servicios/cheques.api';
 
@@ -22,7 +24,10 @@ const detalleDeMoneda = (moneda: string | undefined): DetalleDeRegistro[] =>
   moneda && moneda !== MONEDA_BASE ? [{ etiqueta: 'Moneda', valor: moneda }] : [];
 
 /** Lo que muestra la tarjeta de un cheque de la lista de la empresa; el monto va aparte, destacado. */
-export function detallesDeChequeListado(registro: ChequeListado): DetalleDeRegistro[] {
+export function detallesDeChequeListado(
+  registro: ChequeListado,
+  acceso: AccesoALigas = { moduloActivo: () => true, puede: () => true },
+): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
     { etiqueta: 'Cuenta', valor: registro.cuentaBancariaNombre },
     ...detalleDeMoneda(registro.moneda),
@@ -40,5 +45,6 @@ export function detallesDeChequeListado(registro: ChequeListado): DetalleDeRegis
   if (causa) detalles.push({ etiqueta: 'Causa de anulación', valor: causa });
   if (registro.motivoDeAnulacion) detalles.push({ etiqueta: 'Motivo de anulación', valor: registro.motivoDeAnulacion });
   if (registro.aviso) detalles.push({ etiqueta: 'Aviso', valor: registro.aviso, largo: true });
+  detalles.push(...detallesDeAvisos(registro, acceso));
   return detalles;
 }

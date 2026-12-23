@@ -1,7 +1,10 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import { intercambioDe, type IntercambioDeDatos } from '@/modulos/core/servicios/intercambio';
 
-export type ClaseDeNovedad = 'ausencia' | 'dias' | 'horas' | 'unidades' | 'monto';
+/** Las que se escriben en «Novedades». */
+export type ClaseQueSeEscribe = 'ausencia' | 'dias' | 'horas' | 'unidades' | 'monto';
+/** `horas_ordinarias` solo llega de El día de la cuadrilla. */
+export type ClaseDeNovedad = ClaseQueSeEscribe | 'horas_ordinarias';
 export type MotivoDeAusencia =
   'injustificada' | 'permiso_sin_goce' | 'suspension_igss' | 'suspension_sin_cobertura_igss' | 'permiso_con_goce';
 export type EstadoDeNovedad = 'vigente' | 'anulada';
@@ -25,13 +28,15 @@ export interface Novedad {
   planillaId: string | null;
   estado: EstadoDeNovedad;
   observaciones: string | null;
+  /** La jornada de cuadrilla de la que salió: se corrige desde ella. */
+  jornadaDeCuadrillaId?: string | null;
 }
 
 /** Lo que se escribe de una novedad. */
 export interface DatosDeNovedad {
   trabajadorId: string;
   fecha: string;
-  clase: ClaseDeNovedad;
+  clase: ClaseQueSeEscribe;
   motivoDeAusencia?: MotivoDeAusencia | null;
   conceptoId?: string | null;
   cantidad?: string | null;

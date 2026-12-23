@@ -8,6 +8,7 @@ import { enTransaccionQueSeDeshace } from './soporte/como-aplicacion.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { esperarLigaDeOrigen } from './soporte/ligas-de-bancos.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { cuentaConChequera } from './soporte/ordenes-de-bancos.js';
 import { RUTA_DE_PLANILLAS, prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
@@ -21,6 +22,7 @@ import { PERMISOS_DE_PAGOS, fijarVariableDePlanilla } from './planilla-pagos.sop
 
 const entorno = usarEntornoApi();
 const MOTIVO = 'Se registró por equivocación';
+const REVISAR = { modulo: 'planilla', caso: 'revisar_en_planilla' };
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
 let soloBancos: ClienteApi;
@@ -108,6 +110,7 @@ describe('anular desde Bancos un movimiento de un abono o un reintegro', () => {
     expect(abono.estado, JSON.stringify(abono.cuerpo)).toBe(201);
 
     await rechazadoPorPlanilla(abono.cuerpo.movimientoId, 'notas');
+    await esperarLigaDeOrigen(cuenta.propietario, abono.cuerpo.movimientoId, REVISAR);
     const anulado = await cuenta.propietario.post(`${RUTA}/${deuda.id}/abonos/${abono.cuerpo.id}/anular`, {
       motivo: MOTIVO,
     });
@@ -124,6 +127,7 @@ describe('anular desde Bancos un movimiento de un abono o un reintegro', () => {
     expect(reintegro.cuerpo.pendienteDePago).toBe(false);
 
     await rechazadoPorPlanilla(reintegro.cuerpo.movimientoId, tipo);
+    await esperarLigaDeOrigen(cuenta.propietario, reintegro.cuerpo.movimientoId, REVISAR);
     const anulado = await cuenta.propietario.post(`${RUTA}/${prestamo}/reintegros/${reintegro.cuerpo.id}/anular`, {
       motivo: MOTIVO,
     });
@@ -173,7 +177,8 @@ describe('el reintegro por Bancos y la aprobación', () => {
 
     expect(rechazado.cuerpo.error.codigo).toBe('reintegro_sin_aprobacion_pendiente');
     expect(pagado.estado, JSON.stringify(pagado.cuerpo)).toBe(201);
-    expect(pagado.cuerpo.advertencias).toEqual([]);
+    // Registrarlo y pagarlo en el acto lo hace la misma persona: con `avisar` queda el aviso (§37.23, punto 9).
+    expect(pagado.cuerpo.advertencias.map(({ codigo }: { codigo: string }) => codigo)).toEqual(['registra_y_paga']);
   });
 });
 
@@ -207,7 +212,7 @@ describe('anular un anticipo pagado por Bancos', () => {
       );
       return conexion
         .query(
-          `update planilla.descuentos_programados set estado = 'anulado', causa_del_cierre = 'anulacion' where id = $1`,
+          `update planilla.descuentos_programados set estado = 'anulado', causa_del_cierre = 'anulacion', fecha_de_anulacion = current_date where id = $1`,
           [id],
         )
         .then(
@@ -221,6 +226,26 @@ describe('anular un anticipo pagado por Bancos', () => {
     expect(rechazado.cuerpo.error.codigo).toBe('anticipo_con_abonos');
     expect(directo).toBe('AR010 anticipo_con_abonos');
     expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
+  });
+
+  it('Bancos dice lo mismo del anticipo vigente, recuperado en parte o terminado (QA-R2)', async () => {
+    const id = await anticipo();
+    const [fila] = await comoPropietario<{ movimiento: string }>(
+      'select movimiento_id as movimiento from planilla.descuentos_programados where id = $1',
+      [id],
+    );
+    const recuperar = (monto: string) =>
+      cuenta.propietario.post(`${RUTA}/${id}/abonos`, { monto, cuentaBancariaId, motivo: 'El trabajador lo devolvió' });
+    const estado = async () => (await cuenta.propietario.get(`${RUTA}/${id}`)).cuerpo.estado;
+
+    await esperarLigaDeOrigen(cuenta.propietario, fila!.movimiento, REVISAR);
+    await recuperar('200.00');
+    await esperarLigaDeOrigen(cuenta.propietario, fila!.movimiento, REVISAR);
+    await recuperar('300.00');
+
+    expect(await estado()).toBe('terminado');
+    await esperarLigaDeOrigen(cuenta.propietario, fila!.movimiento, REVISAR);
+    expect((await anular(id)).estado).toBe(422);
   });
 
   it('con parte ya condonada se rechaza', async () => {

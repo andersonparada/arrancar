@@ -1,3 +1,4 @@
+import { documentosPorRevisar } from '../infraestructura/persistencia/sin-aclarar.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import '../../core/contratos/libro-de-ventas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
@@ -9,6 +10,11 @@ import {
   ObtenerDocumentoDeVenta,
 } from '../aplicacion/casos-uso/documentos/consultar-documentos-de-venta.js';
 import { ReflejarAnulacionDeLaSat } from '../aplicacion/casos-uso/documentos/reflejar-anulacion-de-la-sat.js';
+import {
+  ConsultarPendientesSinCartera,
+  ConsultarSinAclarar,
+  DarBajaSinCartera,
+} from '../aplicacion/casos-uso/documentos/dar-baja-sin-cartera.js';
 import { EliminarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/eliminar-documento-de-venta.js';
 import { MarcarDocumentoDeVentaProcesado } from '../aplicacion/casos-uso/documentos/marcar-documento-de-venta-procesado.js';
 import { RegistrarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/registrar-documento-de-venta.js';
@@ -24,6 +30,7 @@ import { HistorialFiscalParaVentasDrizzle } from '../infraestructura/persistenci
 import { RepositorioDeLiquidacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-liquidaciones.drizzle.js';
 import { RepositorioDeDteEmitidosDrizzle } from '../infraestructura/persistencia/repositorio-de-dte-emitidos.drizzle.js';
 import { RepositorioDeDocumentosDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos-de-venta.drizzle.js';
+import { RepositorioSinCarteraDrizzle } from '../infraestructura/persistencia/repositorio-sin-cartera.drizzle.js';
 import { DatosDeLaEmpresaEnMediador, DestinosDeVentaEnMediador } from '../infraestructura/vecinos-en-mediador.js';
 import { dependenciasDeRetenciones, retencionesDeLosDocumentos } from './dependencias-de-retenciones.js';
 
@@ -60,10 +67,32 @@ function atenderMarcarProcesado(marcar: MarcarDocumentoDeVentaProcesado): void {
   );
 }
 
+/** La bandeja «Por cobrar sin cartera» de Ventas y cobros pregunta y da de baja por el mediador. */
+function atenderSinCartera(dependencias: ReturnType<typeof dependenciasDeDocumentos>): void {
+  const piezas = { unidadDeTrabajo: dependencias.unidadDeTrabajo, sinCartera: new RepositorioSinCarteraDrizzle() };
+  const consultar = new ConsultarPendientesSinCartera(piezas);
+  const darBaja = new DarBajaSinCartera(piezas);
+  const sinAclarar = new ConsultarSinAclarar({
+    unidadDeTrabajo: dependencias.unidadDeTrabajo,
+    configuracion: dependencias.configuracion,
+    documentosPorRevisar,
+  });
+  mediador.atender('libro-de-ventas', 'libro-de-ventas.sin_aclarar', (_datos, operador) =>
+    sinAclarar.ejecutar(operador),
+  );
+  mediador.atender('libro-de-ventas', 'libro-de-ventas.por_cobrar_sin_cartera', (_datos, operador) =>
+    consultar.ejecutar(operador),
+  );
+  mediador.atender('libro-de-ventas', 'libro-de-ventas.dar_baja_sin_cartera', (datos, operador) =>
+    darBaja.ejecutar(operador, datos),
+  );
+}
+
 /** Raíz de composición de los documentos de venta: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeDocumentosComponidas() {
   const dependencias = dependenciasDeDocumentos();
   atenderMarcarProcesado(new MarcarDocumentoDeVentaProcesado(dependencias));
+  atenderSinCartera(dependencias);
   return rutasDeDocumentos(
     new DocumentosControlador({
       registrar: new RegistrarDocumentoDeVenta(dependencias),

@@ -1,5 +1,7 @@
+import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type {
+  CeldaDeReporte,
   ColumnaDeReporte,
   FilaDeReporte,
   FiltroDeReporte,
@@ -7,8 +9,10 @@ import type {
   TipoDeColumna,
 } from '../dto/reporte.dto.js';
 import type { LectorDeCifras } from '../lector-de-cifras.js';
+import type { ConsultasDeReportesDeCuadrillas } from '../puertos/puertos-de-reportes-de-cuadrillas.js';
 import type {
   ConsultasDeReportes,
+  LectorDePoliticaDeAnticipos,
   LectorDePoliticaDeContingencia,
   PoliticaDelMesDelIsr,
 } from '../puertos/puertos-de-reportes.js';
@@ -16,14 +20,18 @@ import type {
 /** Lo que un reporte necesita para leer sus filas. */
 export interface FuentesDeReporte {
   consultas: ConsultasDeReportes;
+  cuadrillas: ConsultasDeReportesDeCuadrillas;
   politicaDelIsr: PoliticaDelMesDelIsr;
   politicaDeContingencia: LectorDePoliticaDeContingencia;
+  politicaDeAnticipos: LectorDePoliticaDeAnticipos;
   cifras: Pick<LectorDeCifras, 'parametro'>;
 }
 
 /** El período con lo que el usuario puede ver además de montos: los pagos y los retiros de efectivo. */
 export interface FiltroDeLectura extends FiltroDeReporte {
   verPagos: boolean;
+  /** `planilla.embargos.ver`: sin él, los embargos no salen ni se suman. */
+  verEmbargos: boolean;
 }
 
 /** Lo que un reporte lee cuando además de filas decide qué columnas no se muestran o qué notas lleva esta vez. */
@@ -63,12 +71,26 @@ export interface DefinicionDeReporte {
   ): Promise<FilaDeReporte[] | LecturaDeReporte>;
 }
 
+/** Suma en centavos enteros (nunca decimales) las columnas de dinero que se totalizan; `null` si no hay ninguna. */
+export function totalesDe(filas: FilaDeReporte[], claves: string[]): FilaDeReporte | null {
+  if (claves.length === 0) return null;
+  const sumas = claves.map((clave): [string, CeldaDeReporte] => [
+    clave,
+    deCentavos(filas.reduce((suma, fila) => suma + aCentavos(String(fila[clave] ?? '0')), 0)),
+  ]);
+  return Object.fromEntries(sumas);
+}
+
 /** Atajo para declarar una columna. */
 export const columna = (clave: string, titulo: string, tipo: TipoDeColumna = 'texto'): ColumnaDeReporte => ({
   clave,
   titulo,
   tipo,
 });
+
+/** Fija para quien no ve embargos, haya o no registros: decir cuándo aplica revelaría que existen (§37.23, 12). */
+export const notasDeReserva = (verEmbargos: boolean): string[] =>
+  verEmbargos ? [] : ['Este reporte no incluye descuentos reservados; el total puede ser parcial.'];
 
 /** La nota que todos los reportes llevan: se ve lo que el acceso del usuario permite ver. */
 export const NOTA_DE_ALCANCE =

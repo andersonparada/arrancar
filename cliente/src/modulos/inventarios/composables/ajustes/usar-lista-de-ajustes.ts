@@ -8,12 +8,30 @@ import { usarBodegasYCategoriasDeFiltro } from '../compartido/usar-bodegas-y-cat
 export interface FiltrosDeLaListaDeAjustes {
   estado: string | null;
   bodegaId: string | null;
+  /** `pendiente`: solo los que tienen un faltante sin factura ni respuesta. */
+  factura: string | null;
   desde: string;
   hasta: string;
 }
 
-const SIN_FILTROS: FiltrosDeLaListaDeAjustes = { estado: 'por_aprobar', bodegaId: null, desde: '', hasta: '' };
-const TODOS: FiltrosDeLaListaDeAjustes = { estado: null, bodegaId: null, desde: '', hasta: '' };
+const SIN_FILTROS: FiltrosDeLaListaDeAjustes = {
+  estado: 'por_aprobar',
+  bodegaId: null,
+  factura: null,
+  desde: '',
+  hasta: '',
+};
+const TODOS: FiltrosDeLaListaDeAjustes = { ...SIN_FILTROS, estado: null };
+
+/** Lo pendiente de factura solo existe en lo aprobado: el filtro de estado estorbaría. */
+function soltarElEstadoAlPedirPendientes(filtros: FiltrosDeLaListaDeAjustes): void {
+  watch(
+    () => filtros.factura,
+    (factura) => {
+      if (factura) filtros.estado = null;
+    },
+  );
+}
 
 /**
  * Los ajustes con sus filtros. Se abre en «Por aprobar»: es lo que quien aprueba viene a resolver; un clic en
@@ -31,6 +49,7 @@ export function usarListaDeAjustes() {
     'No se pudieron cargar los ajustes.',
   );
   watch(filtros, cargar);
+  soltarElEstadoAlPedirPendientes(filtros);
   const referencias = usarBodegasYCategoriasDeFiltro();
 
   return {

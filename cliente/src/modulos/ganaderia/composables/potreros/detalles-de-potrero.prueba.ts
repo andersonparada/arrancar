@@ -19,6 +19,7 @@ const potrero = (extra: Partial<Potrero>): Potrero => ({
   cabezas: 0,
   unidadesAnimal: 0,
   cargaUaPorHa: null,
+  dePastoreo: true,
   ...extra,
 });
 

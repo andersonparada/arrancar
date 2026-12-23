@@ -36,7 +36,7 @@ const idDelFormulario = computed(() => `form-cuota-${props.tipo}`);
         etiqueta="Referencia (opcional)"
         :longitud-maxima="150"
         :error="errores.referencia"
-        placeholder="Por ejemplo: FEL A-123 del Libro de compras"
+        placeholder="Por ejemplo: factura FEL A-123"
       />
       <CampoTexto
         v-else

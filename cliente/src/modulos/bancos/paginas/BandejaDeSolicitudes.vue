@@ -4,40 +4,30 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import VentanaDeMotivo from '../componentes/VentanaDeMotivo.vue';
+import AyudaDeAprobaciones from '../componentes/solicitudes/AyudaDeAprobaciones.vue';
 import PestanasDeSolicitudes from '../componentes/solicitudes/PestanasDeSolicitudes.vue';
 import TarjetaDeSolicitud from '../componentes/solicitudes/TarjetaDeSolicitud.vue';
+import UltimosCambiosDeControles from '../componentes/solicitudes/UltimosCambiosDeControles.vue';
 import VentanaDeFichaDeSolicitud from '../componentes/solicitudes/VentanaDeFichaDeSolicitud.vue';
 import VentanaDeReferencia from '../componentes/solicitudes/VentanaDeReferencia.vue';
 import { VACIO_POR_PESTANA } from '../composables/solicitudes/pestanas-de-solicitudes';
 import { usarBandejaDeSolicitudes } from '../composables/solicitudes/usar-bandeja-de-solicitudes';
-import { TEXTOS_DE_APROBACIONES } from '../textos-de-aprobaciones';
+import { usarCambiosDeControles } from '../composables/solicitudes/usar-cambios-de-controles';
 import { VENTANAS_BANCOS } from '../textos';
 
 const ventana = VENTANAS_BANCOS.solicitudes;
 const { pestana, pagina, paginas, datos, solicitudes, cargando, ficha, resoluciones, pedirReferencia } =
   usarBandejaDeSolicitudes();
 const { aprobar, rechazo, cancelacion, referencia } = resoluciones;
+const { cambios: cambiosDeControles } = usarCambiosDeControles();
 </script>
 
 <template>
   <div>
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" />
 
-    <p class="mb-3 text-sm text-tierra-600 dark:text-tierra-300">
-      {{ TEXTOS_DE_APROBACIONES.ayuda }} {{ TEXTOS_DE_APROBACIONES.noSustituyeFirmas }}
-    </p>
-    <details class="mb-3 text-sm text-tierra-600 dark:text-tierra-300">
-      <summary
-        class="cursor-pointer font-medium focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none"
-      >
-        Cómo funcionan las aprobaciones
-      </summary>
-      <ul class="mt-2 list-disc space-y-1 pl-5">
-        <li>{{ TEXTOS_DE_APROBACIONES.dosAprobadores }}</li>
-        <li>{{ TEXTOS_DE_APROBACIONES.sinAnticipos }}</li>
-        <li>{{ TEXTOS_DE_APROBACIONES.sinReferencia }}</li>
-      </ul>
-    </details>
+    <AyudaDeAprobaciones />
+    <UltimosCambiosDeControles :cambios="cambiosDeControles" />
     <ul
       v-if="datos.avisos.length"
       class="mb-4 space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"

@@ -66,8 +66,8 @@ const fila = (cambios: Record<number, unknown> = {}) => {
     null,
     null,
     null,
-    null,
-    null,
+    'Autorización del trabajador',
+    'A-1',
     null,
     null,
   ];
@@ -84,6 +84,8 @@ const deEmbargo = (cambios: Record<number, unknown> = {}) =>
     8: '01234-2026-00077',
     9: new Date(Date.UTC(2026, 1, 20)),
     13: 'No',
+    18: null,
+    19: null,
     21: beneficiario,
     ...cambios,
   });
@@ -203,7 +205,7 @@ describe('Excel de descuentos', () => {
   it('avisa en su fila de la orden notificada antes de su fecha de inicio, sin impedir importar', async () => {
     const respuesta = await subir(
       cuenta.propietario,
-      await archivo([fila(), deEmbargo({ 14: 'No alcanza la liquidación' })]),
+      await archivo([fila({ 19: 'A-AVISO' }), deEmbargo({ 14: 'No alcanza la liquidación' })]),
       true,
     );
 

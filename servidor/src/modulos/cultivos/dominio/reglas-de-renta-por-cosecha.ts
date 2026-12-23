@@ -6,12 +6,18 @@ import {
   RentaRequiereCiclo,
 } from './errores-de-renta-en-especie.js';
 import type { AvisoDeRenta, PoliticaDeRenta } from './politica-de-renta.js';
-import { cantidadEnDiezmilesimas } from './renta-en-especie.js';
+import { cantidadEnDiezmilesimas, dependeDeLaCosecha } from './renta-en-especie.js';
 import type { CicloDeRenta, RentaDelContrato } from './vida-de-renta.js';
 
-/** La renta depende de la cosecha y no del paso del tiempo: en porcentaje de la cosecha o «por cosecha». */
-export function dependeDeLaCosecha(contrato: ContratoDeRenta): boolean {
-  return contrato.formaDeRenta === 'especie_porcentaje' || contrato.periodicidad === 'por_cosecha';
+/**
+ * La renta en porcentaje que es una sola en el ciclo: con `a_la_cosecha` y mientras no haya cosechas. Se guarda como
+ * marca en la renta, para que la base no admita otra.
+ */
+export function seDevengaUnaVezPorCiclo(
+  contrato: ContratoDeRenta,
+  { politica, conCosecha }: { politica: PoliticaDeRenta; conCosecha: boolean },
+): boolean {
+  return contrato.formaDeRenta === 'especie_porcentaje' && politica.porcentaje === 'a_la_cosecha' && !conCosecha;
 }
 
 const sumar = (rentas: readonly RentaDelContrato[]): bigint =>
@@ -34,10 +40,9 @@ export function exigirCicloYUnaVezPorCiclo(
   },
 ): void {
   if (!dependeDeLaCosecha(contrato)) return;
-  const { politica, rentas, cicloId, conCosecha } = entrada;
+  const { rentas, cicloId } = entrada;
   if (cicloId === null) throw new RentaRequiereCiclo();
-  const unaVez =
-    contrato.formaDeRenta === 'especie_porcentaje' && politica.porcentaje === 'a_la_cosecha' && !conCosecha;
+  const unaVez = seDevengaUnaVezPorCiclo(contrato, entrada);
   if (unaVez && rentas.some((renta) => renta.cicloId === cicloId)) throw new PorcentajeYaDevengadoEnElCiclo();
 }
 

@@ -4,14 +4,28 @@ import type { AvisoDeRecibo, LineaDeRecibo } from '../../servicios/planillas.tip
 import { textoDelAjusteReducido, textoDelSaldoAjustado } from './avisos-del-saldo-ajustado';
 import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from './avisos-de-embargos';
 import { textoDelFaltanteDeLaCuota } from './avisos-de-la-cuota-del-mes';
+import { textoDeComplemento } from './avisos-de-complementos';
 import { TEXTOS_DE_FINIQUITO, textoDelSaldoSinCubrir } from './avisos-de-finiquito';
 
 /** Lo que dice cada aviso del cálculo y qué hacer; un código que no se conoce se muestra tal cual. */
 const TEXTOS: Record<string, TextoDeAviso> = {
   ...TEXTOS_DE_AVISOS_DE_EMBARGOS,
+  cuota_del_igss_recortada: {
+    texto: 'La cuota del IGSS bajó porque cambió el salario',
+    gravedad: 'revisar',
+  },
   salario_bajo_el_minimo: {
     texto:
       'Gana menos del mínimo de ley. Corrija el salario de la persona; si es correcto, al aprobar se le pedirá el motivo solo si la empresa lo exige.',
+    gravedad: 'revisar',
+  },
+  complemento_ya_pagado: {
+    texto: 'Ese día ya se había pagado un complemento. No se descuenta.',
+    gravedad: 'informativo',
+  },
+  sin_minimo_para_la_fecha: {
+    texto:
+      'No hay salario mínimo cargado para uno de sus días, así que ese día no se completó. Avise a soporte y vuelva a calcular.',
     gravedad: 'revisar',
   },
   dias_sin_dpi_excedidos: {
@@ -89,6 +103,12 @@ const textoDeLaCuotaACargo = (codigo: string, { monto }: Pick<AvisoDeRecibo, 'mo
     ? `La empresa paga la diferencia de la cuota: ${formatearMonto(monto)}`
     : null;
 
+/** Con la cifra, para quien ve montos: el servidor la manda aparte y nunca dentro de un texto (§37.25, 7). */
+const textoDeLaCuotaRecortada = (codigo: string, { monto }: Pick<AvisoDeRecibo, 'monto'>): string | null =>
+  codigo === 'cuota_del_igss_recortada' && monto !== undefined
+    ? `La cuota del IGSS bajó a ${formatearMonto(monto)} porque cambió el salario`
+    : null;
+
 /** El texto que depende de los datos del aviso: la cuota que paga la empresa, el faltante de la cuota del mes o un saldo; `null` si rige el general. */
 function textoPropio(
   codigo: string,
@@ -97,7 +117,9 @@ function textoPropio(
 ): string | null {
   return (
     textoDeLaCuotaACargo(codigo, aviso) ??
+    textoDeLaCuotaRecortada(codigo, aviso) ??
     textoDelFaltanteDeLaCuota(codigo, aviso) ??
+    textoDeComplemento(codigo, aviso) ??
     textoDeSaldo(codigo, aviso, linea)
   );
 }

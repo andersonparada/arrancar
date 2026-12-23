@@ -24,6 +24,7 @@ export interface DependenciasDeSaldosIniciales extends Pick<
   | 'correlativos'
   | 'prefijo'
   | 'reloj'
+  | 'consultasDeCostos'
 > {
   saldos: RepositorioSaldosIniciales;
   consultas: ConsultasSaldosIniciales;

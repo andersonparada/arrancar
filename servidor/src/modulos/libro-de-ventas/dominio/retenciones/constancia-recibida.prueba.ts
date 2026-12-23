@@ -17,6 +17,7 @@ const retencion = (cambios: Partial<RetencionRecibida> = {}): RetencionRecibida 
       documentoId: 'factura',
       clienteId: 'cliente',
       origen: 'calculada',
+      fechaDelDocumento: '2026-03-15',
       periodoDeAplicacion: '2026-03-01',
     },
   ),

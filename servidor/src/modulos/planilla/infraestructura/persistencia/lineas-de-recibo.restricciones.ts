@@ -19,3 +19,19 @@ export function reglasDeLaPrestacion(t: Columnas) {
     ),
   ];
 }
+
+type ColumnasDelComplemento = Record<'naturaleza' | 'origen' | 'fecha' | 'tiempoPerdido', AnyPgColumn>;
+
+/** La fecha y el tiempo perdido son de los complementos: salario ordinario que pone el sistema (o se ajustó a mano). */
+export function reglasDelComplemento(t: ColumnasDelComplemento) {
+  return [
+    check(
+      'lineas_de_recibo_fecha_de_complemento',
+      sql`${t.fecha} is null or (${t.naturaleza} = 'salario_ordinario' and ${t.origen} in ('sistema', 'ajuste_manual'))`,
+    ),
+    check(
+      'lineas_de_recibo_tiempo_perdido_de_complemento',
+      sql`${t.tiempoPerdido} is null or (${t.fecha} is not null and ${t.tiempoPerdido} > 0)`,
+    ),
+  ];
+}

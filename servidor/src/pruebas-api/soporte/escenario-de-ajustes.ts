@@ -57,8 +57,12 @@ export async function fijarVariable(
 ): Promise<void> {
   await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
   const ruta = `/api/configuracion/${variable.clave}`;
-  if (variable.valor === null) await entorno.soporte.delete(`${ruta}?nivel=empresa`);
-  else expect((await entorno.soporte.put(ruta, { nivel: 'empresa', valor: variable.valor })).estado).toBe(204);
+  const motivo = 'Cambio de la prueba';
+  const cambio =
+    variable.valor === null
+      ? await entorno.soporte.delete(`${ruta}?nivel=empresa&motivo=${encodeURIComponent(motivo)}`)
+      : await entorno.soporte.put(ruta, { nivel: 'empresa', valor: variable.valor, motivo });
+  expect(cambio.estado, JSON.stringify(cambio.cuerpo)).toBe(204);
 }
 
 /** Cambia el régimen de IVA de la empresa del escenario por el formulario de Empresas (persona jurídica). */
@@ -129,6 +133,7 @@ export async function prepararAjustes(entorno: EntornoApi, nombre: string): Prom
     'inventarios.ajustes.ver',
     'inventarios.ajustes.aprobar',
     'inventarios.ajustes.anular',
+    'inventarios.ajustes.facturar',
     'inventarios.existencias.ver',
     'inventarios.costos.ver',
     'inventarios.bodegas.ver-todas',

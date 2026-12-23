@@ -54,6 +54,10 @@ export class ConceptosEnMemoria implements RepositorioConceptos, ConsultasConcep
     return [...this.registros.values()].filter((concepto) => concepto.esDeSistema).length;
   }
 
+  async identidades() {
+    return [...this.registros.values()].map((concepto) => concepto.instantanea());
+  }
+
   async contar(): Promise<number> {
     return this.registros.size;
   }

@@ -2,6 +2,7 @@ import type { PapelDeInterviniente } from '../../dominio/datos-de-planilla.js';
 import type { Naturaleza, TipoDeConcepto } from '../../dominio/naturalezas.js';
 import type { VistaDeMontos } from './planilla.dto.js';
 import { conAvisoDeCuotaAsumida } from './aviso-de-cuota-asumida.js';
+import { conEnlacesDeAvisos } from './enlaces-de-avisos.js';
 import { conEmbargosGenericos, puedeVerEmbargos } from './rotulo-de-embargos.js';
 
 /** Un aviso del cálculo: su código y, si hace falta, un dato corto. Su única cifra es `monto`. */
@@ -14,6 +15,8 @@ export interface AvisoDeReciboDto {
   causa?: string;
   /** Con `cuota_del_mes_con_faltante` o `cuota_laboral_a_cargo_de_la_empresa`: la cifra; sin `planilla.montos.ver` no sale. */
   monto?: string;
+  /** A qué ficha ir para corregir lo que dice el aviso. */
+  enlace?: { trabajadorId: string };
 }
 
 /** Una línea del recibo; el dinero viaja como texto con dos decimales, o `null` sin permiso de ver montos. */
@@ -38,6 +41,10 @@ export interface LineaDeReciboDto {
   /** Préstamo de tercero u otro voluntario sin monto total: la ventana de ajuste pide confirmar el saldo con el acreedor. */
   sinSaldoConocido?: boolean;
   semanaDesde: string | null;
+  /** La fecha trabajada que completa; solo la llevan los dos complementos. */
+  fecha: string | null;
+  /** De un complemento, lo que se paga porque la empresa cortó el día; `null` sin permiso de montos. */
+  tiempoPerdido: string | null;
   /** Primer día del período de aguinaldo o Bono 14 que paga la línea. */
   periodoDePrestacion: string | null;
   /** Solo en los embargos del finiquito: lo que tomaron de cada fuente (texto con dos decimales); `null` sin permiso. */
@@ -88,13 +95,16 @@ export interface ReciboDto {
 /** Un cambio desde la última planilla aprobada del grupo que quien aprueba debe conocer (S1). Sin montos ni cuentas. */
 export interface CambioDeLaFicha {
   papel: PapelDeInterviniente;
-  trabajadorId: string;
+  /** `null` en el reparto de una cuadrilla: es de varias personas. */
+  trabajadorId: string | null;
+  /** En un reparto, el nombre de la cuadrilla. */
   nombreDelTrabajador: string;
   localidadId: string | null;
   usuarioId: string;
   nombreDelUsuario: string;
   en: string;
   referenciaId: string | null;
+  reparto?: { cuadrilla: string; fecha: string; personas: number; altas: number };
 }
 
 /** La ficha de aprobación: qué cambió desde la última planilla aprobada y qué pide revisar. */
@@ -117,6 +127,8 @@ export interface FichaDeAprobacion {
 export interface SolicitudDeAprobacionDto {
   motivoBajoMinimo?: string | null;
   motivoSinDocumento?: string | null;
+  /** Aprobar con jornadas de cuadrilla sin repartir, si la empresa lo permite (`avisar`). */
+  motivoJornadasSinRepartir?: string | null;
 }
 
 /** Lo que se escribe para anular una planilla aprobada. */
@@ -131,6 +143,8 @@ export interface SolicitudDeAjuste {
   /** El nuevo monto de la línea, en quetzales como texto con dos decimales. */
   monto: string;
   motivo: string;
+  /** Número o fecha del papel en que la persona pide pagar antes que su plan. */
+  peticionDePagoAnticipado?: string | undefined;
 }
 
 const DINERO_DEL_RECIBO = [
@@ -146,11 +160,18 @@ const DINERO_DEL_RECIBO = [
   'provisiones',
 ] as const;
 
-const DINERO_DE_LA_LINEA = ['base', 'monto', 'pendienteNoDescontado', 'montoAjustado', 'valor'] as const;
+const DINERO_DE_LA_LINEA = [
+  'base',
+  'monto',
+  'pendienteNoDescontado',
+  'montoAjustado',
+  'valor',
+  'tiempoPerdido',
+] as const;
 
 /** El único lugar donde se decide qué cifras de un recibo ve cada quien: sin `montos.ver`, el dinero sale en `null`. */
 export function proyectarMontosDeRecibo(recibo: ReciboDto, vista: VistaDeMontos): ReciboDto {
-  const conAviso = conAvisoDeCuotaAsumida(recibo);
+  const conAviso = conEnlacesDeAvisos(conAvisoDeCuotaAsumida(recibo));
   const visible = puedeVerEmbargos(vista) ? conAviso : conEmbargosGenericos(conAviso);
   if (vista.verMontos) return visible;
   const sinDinero: Partial<Record<(typeof DINERO_DEL_RECIBO)[number], null>> = {};

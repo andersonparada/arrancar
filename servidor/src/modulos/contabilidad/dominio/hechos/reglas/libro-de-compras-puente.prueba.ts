@@ -160,3 +160,19 @@ describe('compra de inventario y puente', () => {
     ]);
   });
 });
+
+describe('el ejercicio de la factura, con la contabilidad iniciada en julio (INV-5d)', () => {
+  const nota = compra('nota_de_credito', false, { documentoAfectado: { fechaDeEfecto: '2026-03-10' } });
+
+  it.each([
+    { ejercicio: 'sin cerrar', cerrados: [], cuenta: 'gasto_por_concepto' },
+    { ejercicio: 'cerrado', cerrados: [2026], cuenta: 'otros_ingresos' },
+  ])('la nota de una factura de marzo, con 2026 $ejercicio, va a $cuenta', ({ cerrados, cuenta }) => {
+    const enJulio = { ...contexto, fechaDeInicio: '2026-07-01', ejerciciosCerrados: new Set(cerrados) };
+    const sobre = evento('libro-de-compras.documento_registrado', 3, nota);
+
+    const plan = new ReglaDeDocumentoRegistrado().planear(sobre, enJulio);
+
+    expect(resumen(plan)).toContainEqual([cuenta, 0, 1_000_00]);
+  });
+});

@@ -48,7 +48,11 @@ const pendienteDe = async (fondoId: string) => (await e.delFondo(fondoId)).total
 const chequeDe = async (movimientoId: string) => (await movimientoDeBancos(movimientoId)).cheque_id!;
 const fijarVariable = async (clave: string, valor: unknown) => {
   await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.caja.cuenta.empresaId });
-  const cambio = await entorno.soporte.put(`/api/configuracion/${clave}`, { nivel: 'empresa', valor });
+  const cambio = await entorno.soporte.put(`/api/configuracion/${clave}`, {
+    nivel: 'empresa',
+    valor,
+    motivo: 'Cambio de la prueba',
+  });
   expect(cambio.estado, JSON.stringify(cambio.cuerpo)).toBe(204);
 };
 

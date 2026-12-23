@@ -8,7 +8,7 @@ import type { Naturaleza, TipoDeConcepto } from '../../dominio/naturalezas.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
 import { esquemaPlanilla } from './esquema-planilla.tablas.js';
 import { llavesDeLineaDeRecibo } from './lineas-de-recibo.llaves.js';
-import { reglasDeLaPrestacion } from './lineas-de-recibo.restricciones.js';
+import { reglasDelComplemento, reglasDeLaPrestacion } from './lineas-de-recibo.restricciones.js';
 import { parametrosLegales } from './parametros-legales.tablas.js';
 
 /** De qué fuente salió lo que retuvo un embargo del finiquito, en dinero como texto con dos decimales. */
@@ -63,6 +63,10 @@ export const lineasDeRecibo = esquemaPlanilla.table(
     montoAjustado: numeric({ precision: 14, scale: 2 }),
     /** Inicio de la semana de trabajo de una línea de séptimo día o de asueto (D22-5). */
     semanaDesde: date({ mode: 'string' }),
+    /** La fecha trabajada que completa; solo la llevan los dos complementos (PL-DIA §4.4). */
+    fecha: date({ mode: 'string' }),
+    /** De un complemento, lo que se paga porque la empresa cortó el día. */
+    tiempoPerdido: numeric({ precision: 14, scale: 2 }),
     /** Primer día del período de aguinaldo (1 de diciembre) o de Bono 14 (1 de julio) que paga la línea (§23.4.4). */
     periodoDePrestacion: date({ mode: 'string' }),
     /** Solo en los embargos del finiquito: lo que tomaron de cada fuente (texto con dos decimales; PL-8f, §37.11). */
@@ -89,6 +93,7 @@ export const lineasDeRecibo = esquemaPlanilla.table(
       sql`(${t.origen} = 'ajuste_manual') = (${t.motivoDeAjuste} is not null)`,
     ),
     ...reglasDeLaPrestacion(t),
+    ...reglasDelComplemento(t),
     politicaPorEmpresa(),
     politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),
     politicaPorAlcance(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id'),

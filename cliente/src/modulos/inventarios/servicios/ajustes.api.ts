@@ -1,4 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { SoporteYFacturaDeAjuste, SoporteYFacturaDeLinea } from './soporte-de-ajuste.api';
 
 export type CausaDeFaltante = 'perecedero_o_vencimiento' | 'caso_fortuito' | 'robo_o_hurto' | 'sin_causa_exceptuada';
 export type CausaDeSobrante = 'sobrante' | 'error_de_registro';
@@ -6,7 +7,7 @@ export type CausaDeAjuste = CausaDeFaltante | CausaDeSobrante;
 export type EstadoDeAjuste = 'por_aprobar' | 'aprobado' | 'rechazado' | 'anulado';
 
 /** Una línea de un ajuste. Sin `costos.ver`, `costoTotal` llega en `null`. */
-export interface LineaDeAjuste {
+export interface LineaDeAjuste extends SoporteYFacturaDeLinea {
   id: string;
   articuloId: string;
   articuloCodigo: string;
@@ -28,15 +29,22 @@ export interface LineaDeAjuste {
   observacion: string | null;
 }
 
-export interface Ajuste {
+export type OrigenDeAjuste = 'manual' | 'conteo' | 'venta_anulada';
+
+export interface Ajuste extends SoporteYFacturaDeAjuste {
   id: string;
   numero: number;
   fecha: string;
   bodegaId: string;
   bodegaNombre: string;
+  /** `conteo`: nació de un inventario físico y sus faltantes se reclasifican antes de aprobar. */
+  origen: OrigenDeAjuste;
   estado: EstadoDeAjuste;
   observaciones: string | null;
   aprobadoEn: string | null;
+  aprobadoPorNombre: string | null;
+  /** En una venta anulada: una sola persona anuló y autorizó. */
+  autoaprobada: boolean;
   rechazadoEn: string | null;
   motivoDeRechazo: string | null;
   motivoDeAnulacion: string | null;
@@ -53,6 +61,8 @@ export interface FiltrosDeAjustes {
   bodegaId?: string;
   desde?: string;
   hasta?: string;
+  /** Solo los que tienen algún faltante pendiente de factura. */
+  factura?: 'pendiente';
 }
 
 /** Una línea que se manda: la cantidad va con signo y en la unidad escrita (la base si no se indica). */
@@ -110,12 +120,6 @@ export class ApiAjustes {
   /** Sube el acta o la denuncia de una línea (PDF o foto); solo mientras el ajuste espera su aprobación. */
   subirSoporte(ajusteId: string, lineaId: string, archivo: File) {
     return this.http.subir<Ajuste>(`${RUTA}/${ajusteId}/lineas/${lineaId}/soporte`, archivo);
-  }
-
-  /** El acta que llega después de aprobar: número y archivo de un faltante que quedó sin soporte. */
-  completarSoporte(linea: { ajusteId: string; lineaId: string; numero: string }, archivo: File) {
-    const ruta = `${RUTA}/${linea.ajusteId}/lineas/${linea.lineaId}/soporte-posterior`;
-    return this.http.subir<Ajuste>(ruta, archivo, { soporteNumero: linea.numero });
   }
 
   abrirSoporte(ajusteId: string, lineaId: string) {

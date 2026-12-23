@@ -3,7 +3,9 @@ import { ArrowRightLeft, Inbox, TriangleAlert } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import {
+  comoVerLoPorAsignar,
   resumenDeLinea,
   resumenDeMovimiento,
   tituloDeLinea,
@@ -12,7 +14,7 @@ import {
 import type { OrigenElegido } from '../../composables/asignaciones/edicion-de-asignacion';
 import type { LineaPorAsignar, MovimientoPorAsignar } from '../../servicios/asignaciones.api';
 
-/** La bandeja como tarjetas (aptas para el celular): las líneas del libro y los egresos de Bancos que se ofrecen. */
+/** La bandeja como tarjetas (aptas para el celular): las líneas de compras y los egresos que se ofrecen. */
 defineProps<{
   lineas: LineaPorAsignar[];
   movimientos: MovimientoPorAsignar[];
@@ -21,6 +23,7 @@ defineProps<{
   fallo?: boolean;
   hayFiltros: boolean;
 }>();
+const { moduloActivo } = usarSesion();
 const emit = defineEmits<{ asignar: [origen: OrigenElegido]; reintentar: [] }>();
 </script>
 
@@ -38,7 +41,7 @@ const emit = defineEmits<{ asignar: [origen: OrigenElegido]; reintentar: [] }>()
     v-else-if="!ofrece.libro && !ofrece.bancos"
     :icono="Inbox"
     titulo="No hay nada que ofrecer"
-    descripcion="Para asignar costos hace falta poder ver el Libro de compras o Bancos, con el módulo activo. Pídaselo a quien administra los permisos."
+    :descripcion="comoVerLoPorAsignar(moduloActivo)"
   />
   <EstadoVacio
     v-else-if="!lineas.length && !movimientos.length"
@@ -74,7 +77,7 @@ const emit = defineEmits<{ asignar: [origen: OrigenElegido]; reintentar: [] }>()
       </ul>
     </section>
     <section v-if="ofrece.bancos && movimientos.length" aria-labelledby="titulo-movimientos">
-      <h2 id="titulo-movimientos" class="mb-3 text-base font-semibold">Pagos de Bancos ({{ movimientos.length }})</h2>
+      <h2 id="titulo-movimientos" class="mb-3 text-base font-semibold">Pagos ({{ movimientos.length }})</h2>
       <ul class="grid gap-3 md:grid-cols-2">
         <li v-for="movimiento in movimientos" :key="movimiento.movimientoId">
           <TarjetaDeRegistro

@@ -500,7 +500,8 @@ entrega en el mismo paso (aviso si no se hace). Auditoría `corregir`, recurso `
 - **Disminuir:** el custodio deposita; nota de crédito con `devolucion_de_fondo_de_caja_chica`. Exige `monto <= efectivo
   esperado` (`DisminucionMayorQueElEfectivo`) y que el fondo quede `> 0` (para llegar a cero se cierra). Auditoría
   `ajustar`, recurso `caja-chica.fondos`.
-- Editar nombre, localidad, tope y cuenta: `fondos.editar`, auditoría `corregir` solo si cambia el tope.
+- Editar nombre, localidad, tope y cuenta: `fondos.editar`, auditoría `corregir` solo si cambia el tope. Desde AUD-1b, subir, bajar o
+  quitar el tope exige `motivo`; lo demás no lo pide y enviar el mismo tope no cuenta como cambio.
 
 ### 5.4 Comprobantes
 
@@ -851,7 +852,7 @@ Ninguno `soloSuperacceso`; sin `eliminar` (todo se anula). Sin Excel de importac
 | Hecho | Acción | Recurso | `anterior` |
 |---|---|---|---|
 | Abrir, aumentar, asignar, vale de gasto, reponer, arqueo sin diferencia, entregar, gasto, liquidar sin no liquidado | ninguna (alta) | — | — |
-| Cambiar custodio, cambiar tope | `corregir` | `caja-chica.fondos` | `FondoDto`; motivo |
+| Cambiar custodio, cambiar tope | `corregir` | `caja-chica.fondos` | `FondoDto`; motivo (en el tope, obligatorio desde AUD-1b) |
 | Disminuir | `ajustar` | `caja-chica.fondos` | `FondoDto` |
 | Cerrar el fondo / anular la apertura | `cerrar` / `anular` | `caja-chica.fondos` | `FondoDto`; motivo |
 | Devolver un documento a la bandeja / anular un vale de gasto o un comprobante por aviso del libro | `corregir` / `anular` | `caja-chica.comprobantes` | `ComprobanteDto`; motivo |
@@ -893,6 +894,8 @@ van en el paso de cada uno (en español, con el número y el monto).
 
 ### 9.5 Configuración (solo `instalacion` y `empresa`, en el `configuracion.ts` de cada módulo)
 
+_AUD-1 (2026-12-23): `comprobantes.tope_por_omision`, `vales_de_gasto.permitidos`, `vales_de_gasto.tope` y `control.separacion_de_funciones` de Caja chica son `auditada` y solo del nivel `empresa`._
+
 | Clave | Esquema | Por omisión | Para |
 |---|---|---|---|
 | `caja-chica.comprobantes.tope_por_omision` | número `>= 0` (0 = sin tope) | 2,000 | Tope por comprobante si el fondo no tiene el suyo (dictamen §5: bajo Q2,500) |
@@ -915,7 +918,7 @@ van en el paso de cada uno (en español, con el número y el monto).
 | `GET /fondos` | `fondos.ver` | `estado?`, `localidadId?`, `pagina`, `limite` | `FondoResumenDto` (nombre, localidad, custodio, monto, efectivo esperado, pendiente, vales, último arqueo, avisos) |
 | `GET /fondos/:id` | `fondos.ver` | — | `FondoDto` (custodios, cambios de monto, pendientes, `puede*`, avisos) |
 | `POST /fondos` | `fondos.crear` | `{ nombre, localidadId?, custodio?, custodioUsuarioId?, monto, topePorComprobante?, cuentaBancariaId?, forma, chequeraId?, chequeId?, beneficiario?, noNegociable?, referencia?, fecha? }` | 201, `FondoDto` con avisos de Bancos |
-| `PATCH /fondos/:id` | `fondos.editar` | `{ nombre?, localidadId?, topePorComprobante?, cuentaBancariaId?, motivo? }` | `FondoDto` |
+| `PATCH /fondos/:id` | `fondos.editar` | `{ nombre?, localidadId?, topePorComprobante?, cuentaBancariaId?, motivo? }` (desde AUD-1b, `motivo` obligatorio si cambia `topePorComprobante`) | `FondoDto` |
 | `POST /fondos/:id/custodio` | `fondos.editar` | `{ custodio?, custodioUsuarioId?, fecha?, motivo, arqueo? }` | `FondoDto` |
 | `POST /fondos/:id/aumentar` · `/disminuir` | `fondos.cambiar-monto` | forma, monto, cuenta o chequera, fecha, referencia | `FondoDto` |
 | `POST /fondos/:id/cerrar` · `/anular-apertura` | `fondos.cerrar` | `{ motivo, fecha?, cuentaBancariaId?, referencia? }` | `FondoDto` |
@@ -1042,6 +1045,7 @@ uno por módulo a la vez.
 | **CL-5** (cliente) — **hecho el 2026-11-19 (cliente; más las listas de cuentas, chequeras y conceptos que piden sus ventanas)** | Pantallas de §11 | CL-4 |
 | **CL-6** (reportes) — **hecho el 2026-11-19 (servidor y cliente de los dos reportes)** | CL-R1 y CL-R2 | CL-4 |
 | **CL-7** (QA) — **hecho el 2026-11-19; correcciones del 2026-11-23: errores 4 y 5 y los bajos 6, 7, 9 y 11 (parte); ver la bitácora de PLAN.md** | Viático con dos facturas y un gasto sin documento; devolución; reembolso; no liquidado en cuotas (5 o más) y como renta (solo empleado); vencidos con bloqueo; anular desde Bancos (rechazo con gastos); factura con retención (bandeja; asignada con permiso y motivo) | CL-5 y CL-6 |
+| **CC-COB** (Caja chica) — **pendiente, antes del primer cliente** | Rechazar siempre anular la apertura o un aumento que el banco ya pagó, desde Caja chica y desde Bancos, y su liga «cobrado» (`bancos.md`, «QA-R2: movimientos de Caja chica y Cuentas por liquidar…») | QA-R2 |
 | CC-AP / CL-AP (después) | Fondos y anticipos que ya existían a la fecha de inicio (`origen = 'saldo_inicial'`, carga abierta) y su respuesta a `empresas.revisar_cierre_de_carga` | Si el usuario elige CC-p = A; con EM-2 |
 
 ## 15. Preguntas para el usuario

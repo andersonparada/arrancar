@@ -151,7 +151,7 @@ describe('el IVA del faltante según el régimen de la empresa (V-3)', () => {
     const registrado = await ajusteDe('-1', { causa: 'robo_o_hurto' });
     const aprobado = await aprobarAjuste(aprobador, registrado.cuerpo.id);
 
-    expect(registrado.cuerpo.avisos).toEqual([expect.stringContaining('Antes de aprobar')]);
+    expect(registrado.cuerpo.avisos).toEqual([expect.stringContaining('Para quedar «con soporte»')]);
     expect(aprobado.cuerpo.avisos).toEqual([expect.stringContaining('completar el soporte después no quita la marca')]);
     await anularAjuste(aprobador, registrado.cuerpo.id);
   });
@@ -207,6 +207,21 @@ describe('la aprobación apagada', () => {
     expect(robo.estado).toBe(201);
     expect(robo.cuerpo.estado).toBe('por_aprobar');
     expect(await existencia()).toBe('100.0000');
+  });
+
+  it('apagarla sin motivo se rechaza; los cambios quedan en la auditoría permanente', async () => {
+    const sinMotivo = await entorno.soporte.put('/api/configuracion/inventarios.ajustes.requiere_aprobacion', {
+      nivel: 'empresa',
+      valor: false,
+    });
+    const auditados = await comoPropietario(
+      `select a.motivo from core.auditoria a join core.recursos_de_auditoria_permanente p using (recurso)
+        where a.recurso = 'inventarios.configuracion' and a.empresa_id = $1`,
+      [e.cuenta.empresaId],
+    );
+
+    expect(codigo(sinMotivo)).toBe('motivo_de_configuracion_requerido');
+    expect(auditados.length).toBeGreaterThan(0);
   });
 
   it('con aprobar_lo_propio activo quien registró puede aprobar', async () => {

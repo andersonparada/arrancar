@@ -13,10 +13,14 @@ export interface LineaDeAjusteGuardada {
   movimientoDeOrigenId: string | null;
   soporteNumero: string | null;
   soporteArchivoId: string | null;
+  /** La fecha del acta o de la denuncia. */
+  soporteFecha: string | null;
   /** Centavos: el costo escrito de un sobrante mientras espera, y el del movimiento una vez aprobado. */
   costoTotal: bigint | null;
   requiereFactura: boolean;
   observacion: string | null;
+  /** Solo para el `insert` de un faltante que nace aprobado con su acta: así varias líneas comparten el archivo. */
+  conSoporte?: boolean;
 }
 
 export interface AjusteGuardado {
@@ -32,6 +36,8 @@ export interface AjusteGuardado {
   creadoPor: string | null;
   observaciones: string | null;
   lineas: LineaDeAjusteGuardada[];
+  /** Solo para el `insert` de un ajuste que nace aprobado (venta anulada): la base no admite que espere (S-01). */
+  aprobacion?: CambioDeEstadoDeAjuste;
 }
 
 export interface CambioDeEstadoDeAjuste {
@@ -46,6 +52,8 @@ export interface CorreccionDeLinea {
   soporteNumero: string | null;
   /** Centavos; solo en un sobrante. */
   costoTotal: bigint | null;
+  soporteFecha: string | null;
+  soporteArchivoId: string | null;
 }
 
 export interface CostoDeLinea {
@@ -56,23 +64,8 @@ export interface CostoDeLinea {
   conSoporte: boolean | null;
   /** El movimiento del kardex que creó la línea. */
   movimientoId: string;
-}
-
-/** Lo que se necesita para completar el soporte de una línea ya aprobada. */
-export interface LineaPorCompletar {
-  id: string;
-  movimientoId: string;
-  /** Solo un faltante lo tiene. */
-  conSoporte: boolean | null;
-  soporteNumero: string | null;
-  soporteArchivoId: string | null;
-}
-
-export interface SoporteCompletado {
-  soporteNumero: string;
-  soporteArchivoId: string;
-  /** El día en que se completó. */
-  fecha: string;
+  /** Solo en un error de registro que corrige un faltante: el soporte que este tenía al aprobarse (INV-SF). */
+  origenConSoporte: boolean | null;
 }
 
 /** Guarda los ajustes y sus líneas. La seguridad por bodega (RLS) limita lo que cada usuario encuentra. */
@@ -87,11 +80,12 @@ export interface RepositorioDeAjustes {
   completarLinea(lineaId: string, costo: CostoDeLinea): Promise<void>;
   /** Pone (o quita, con `null`) el archivo del soporte de una línea. */
   ponerSoporte(lineaId: string, archivoId: string | null): Promise<void>;
-  /** Cambia la causa, el número del soporte y el costo escrito de una línea que todavía espera aprobación. */
-  corregirLinea(lineaId: string, cambio: CorreccionDeLinea): Promise<void>;
+  /**
+   * Cambia de una vez la causa, el soporte y el costo escrito de una línea que todavía espera aprobación: la base revisa
+   * sus restricciones en cada sentencia, así que el número y la fecha no pueden cambiar por separado.
+   * @throws RecursoNoEncontrado si la línea no es del ajuste.
+   */
+  corregirLinea(destino: { ajusteId: string; lineaId: string }, cambio: CorreccionDeLinea): Promise<void>;
   /** El documento del kardex que generó el ajuste al aprobarse. */
-  lineaPorCompletar(ajusteId: string, lineaId: string): Promise<LineaPorCompletar | null>;
-  /** Deja la línea con soporte. */
-  completarSoporte(lineaId: string, soporte: SoporteCompletado): Promise<void>;
   documentoDelAjuste(ajusteId: string): Promise<string | null>;
 }

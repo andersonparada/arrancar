@@ -91,14 +91,19 @@ beforeAll(async () => {
   await semanaDeSeisJornales(0, true);
   await semanaDeSeisJornales(1, false);
   const [jornales] = await comoPropietario<{ centavos: string }>(
-    "select round(sum(l.monto) * 100) as centavos from planilla.lineas_de_recibo l join planilla.recibos r on r.id = l.recibo_id join planilla.planillas p on p.id = r.planilla_id where r.trabajador_id = $1 and l.origen = 'novedad' and p.estado = 'aprobada'",
+    "select round(sum(l.monto) * 100) as centavos from planilla.lineas_de_recibo l join planilla.recibos r on r.id = l.recibo_id join planilla.planillas p on p.id = r.planilla_id where r.trabajador_id = $1 and (l.origen = 'novedad' or l.fecha is not null) and p.estado = 'aprobada'",
     [escenario.trabajadorId],
   );
   jornalEnCentavos = Number(jornales!.centavos) / 6;
 });
 
 describe('lector del ordinario de la ventana del destajo', () => {
-  it('suma los seis jornales sin el séptimo y los compara con el mínimo: no supera', async () => {
+  it('suma los seis jornales con sus complementos, sin el séptimo, y los compara con el mínimo: no supera', async () => {
+    const [complementos] = await comoPropietario<{ total: string }>(
+      'select count(*) as total from planilla.lineas_de_recibo l join planilla.recibos r on r.id = l.recibo_id where r.trabajador_id = $1 and l.fecha is not null',
+      [escenario.trabajadorId],
+    );
+    expect(Number(complementos!.total)).toBeGreaterThan(0);
     const [recibo] = await comoPropietario<{ septimos: string }>(
       "select count(*) as septimos from planilla.lineas_de_recibo l join planilla.recibos r on r.id = l.recibo_id where r.trabajador_id = $1 and l.origen = 'sistema' and l.tipo = 'ingreso' and l.monto > 0",
       [escenario.trabajadorId],
@@ -109,8 +114,9 @@ describe('lector del ordinario de la ventana del destajo', () => {
 
     expect(delTrabajador).toEqual({ dinero: Math.round(jornalEnCentavos * 6), especie: 0, diasTrabajados: '6.00' });
     const condicion = { unidadDelSalario: null, salarioBase: null };
-    expect(compararConElMinimo(condicion, Math.round(jornalEnCentavos), delTrabajador!)).toBe('no_supera');
-    expect(compararConElMinimo(condicion, Math.round(jornalEnCentavos) - 1, delTrabajador!)).toBe('supera');
+    const minimo = (diario: number) => ({ diario, mensual: diario * 30 });
+    expect(compararConElMinimo(condicion, minimo(Math.round(jornalEnCentavos)), delTrabajador!)).toBe('no_supera');
+    expect(compararConElMinimo(condicion, minimo(Math.round(jornalEnCentavos) - 1), delTrabajador!)).toBe('supera');
   });
 
   it('un recibo en borrador no entra aunque caiga en la ventana', async () => {

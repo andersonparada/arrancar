@@ -29,6 +29,8 @@ export interface RepositorioActivos {
   tieneComponentes(id: ActivoId): Promise<boolean>;
   /** Si tiene traslados además del alta o costos vigentes de líneas del libro (y cuotas, mejoras, bajas o divisiones). */
   tieneMovimientos(id: ActivoId): Promise<boolean>;
+  /** Si un costo suyo contó algún día en el auxiliar y se anuló después: borrarlo cambiaría meses pasados. */
+  tieneCostosAnuladosOtroDia(id: ActivoId): Promise<boolean>;
   /** Si es origen o nuevo de alguna división, anulada o no: su cantidad ya no se escribe a mano. */
   tieneDivisiones(id: ActivoId): Promise<boolean>;
 }

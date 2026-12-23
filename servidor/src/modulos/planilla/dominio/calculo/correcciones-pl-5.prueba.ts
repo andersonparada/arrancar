@@ -152,12 +152,13 @@ describe('ISR con una planilla previa del mes aún sin aprobar', () => {
   });
 });
 
-describe('sueldo mensual contra el mínimo (diario × 365/12)', () => {
+describe('sueldo mensual contra el mínimo mensual publicado', () => {
   const agricola = { ...CONDICION_DE_SUELDO, actividad: 'agricola' } as const;
   const conSueldo = (salarioBase: number) =>
     reciboDe(
       entradaDeEjemplo({
         minimoDiario: 12_464,
+        minimoMensual: 379_120,
         tramos: [tramoDe(PERIODO_DE_MARZO, { ...agricola, salarioBase }, [asignadoDe('sueldo_ordinario')])],
       }),
     );

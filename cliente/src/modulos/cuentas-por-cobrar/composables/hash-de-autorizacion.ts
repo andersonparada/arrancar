@@ -14,12 +14,18 @@ export interface OperacionAutorizada {
   referencia: string;
   /** El monto de la operación, en quetzales como texto (`"125.50"`); nulo si la acción no lleva monto. */
   monto: string | null;
+  /** Solo al anular con merma o salida especial: quien autoriza también aprueba el faltante, así que no puede cambiar. */
+  reclasificacion?: { causa: string; causaConcreta: string } | null;
 }
 
 /**
- * El hash que liga la autorización a la venta: `accion|cajaId|referencia|centavos`. Es la misma fórmula del servidor,
+ * El hash que liga la autorización a la venta: `accion|cajaId|referencia|centavos`, y con merma o salida especial,
+ * además `|causa|causaConcreta`. Es la misma fórmula del servidor,
  * que la vuelve a calcular al gastar la autorización; así la de una venta no sirve para otra.
  */
-export function hashDeLaOperacion({ accion, cajaId, referencia, monto }: OperacionAutorizada): Promise<string> {
-  return sha256([accion, cajaId, referencia, monto === null ? '' : (aCentavos(monto) ?? '')].join('|'));
+export function hashDeLaOperacion(operacion: OperacionAutorizada): Promise<string> {
+  const { accion, cajaId, referencia, monto, reclasificacion } = operacion;
+  const delDestino = reclasificacion ? [reclasificacion.causa, reclasificacion.causaConcreta] : [];
+  const centavos = monto === null ? '' : (aCentavos(monto) ?? '');
+  return sha256([accion, cajaId, referencia, centavos, ...delDestino].join('|'));
 }

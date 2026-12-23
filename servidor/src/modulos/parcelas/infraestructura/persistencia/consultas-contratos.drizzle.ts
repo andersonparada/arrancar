@@ -2,6 +2,8 @@ import { and, desc, eq, getTableColumns, gte, ilike, inArray, isNull, lte, ne, o
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
+import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
+import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import type { ContratoDto, FiltrosDeContratos, ParcelaDeContratoDto } from '../../aplicacion/dto/contrato.dto.js';
 import type { ConsultasContratos, ContratoQueTraslapa } from '../../aplicacion/puertos/contratos.js';
 import { mapeadorDeContrato } from './contrato.mapeador.js';
@@ -57,8 +59,8 @@ export class ConsultasContratosDrizzle implements ConsultasContratos {
       .where(and(...condicionesDe(filtros)))
       .orderBy(desc(contratos.fechaDeInicio), desc(contratos.numero));
     const parcelasPorContrato = await this.parcelasDe(filas.map(({ fila }) => fila.id));
-    return filas.map(({ fila, localidadNombre }) =>
-      mapeadorDeContrato.aDto(fila, { localidadNombre, parcelas: parcelasPorContrato.get(fila.id) ?? [] }),
+    return filas.map(({ fila, ...nombres }) =>
+      mapeadorDeContrato.aDto(fila, { ...nombres, parcelas: parcelasPorContrato.get(fila.id) ?? [] }),
     );
   }
 
@@ -66,8 +68,9 @@ export class ConsultasContratosDrizzle implements ConsultasContratos {
     const [encontrado] = await this.consulta().where(eq(contratos.id, contratoId));
     if (!encontrado) throw new RecursoNoEncontrado('El contrato');
     const parcelasPorContrato = await this.parcelasDe([contratoId]);
-    return mapeadorDeContrato.aDto(encontrado.fila, {
-      localidadNombre: encontrado.localidadNombre,
+    const { fila, ...nombres } = encontrado;
+    return mapeadorDeContrato.aDto(fila, {
+      ...nombres,
       parcelas: parcelasPorContrato.get(contratoId) ?? [],
     });
   }
@@ -99,9 +102,16 @@ export class ConsultasContratosDrizzle implements ConsultasContratos {
 
   private consulta() {
     return transaccionEnCurso()
-      .select({ fila: getTableColumns(contratos), localidadNombre: localidades.nombre })
+      .select({
+        fila: getTableColumns(contratos),
+        localidadNombre: localidades.nombre,
+        articuloNombre: articulos.nombre,
+        unidadDeEspecieNombre: unidades.nombre,
+      })
       .from(contratos)
-      .innerJoin(localidades, eq(contratos.localidadId, localidades.id));
+      .innerJoin(localidades, eq(contratos.localidadId, localidades.id))
+      .leftJoin(articulos, eq(contratos.articuloId, articulos.id))
+      .leftJoin(unidades, eq(contratos.unidadDeEspecieId, unidades.id));
   }
 
   private async parcelasDe(contratoIds: string[]): Promise<Map<string, ParcelaDeContratoDto[]>> {

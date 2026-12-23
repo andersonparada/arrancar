@@ -61,7 +61,7 @@ const { filtros, grupos, cargando, intercambio } = lista;
       v-else-if="!grupos.length"
       :icono="Inbox"
       titulo="Todavía no hay parcelas"
-      descripcion="Registre cada potrero, lote o tablón bajo su finca. Puede importarlas de un Excel si ya las tiene en una hoja."
+      descripcion="Registre cada parcela, lote o tablón bajo su finca. Puede importarlas de un Excel si ya las tiene en una hoja."
     >
       <BotonBase
         v-permiso="'parcelas.parcelas.crear'"

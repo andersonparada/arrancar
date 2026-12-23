@@ -13,6 +13,7 @@ import type {
 } from '../../aplicacion/dto/catalogos.dto.js';
 import type { ConsultasDeCatalogosDeGanaderia } from '../../aplicacion/puertos/consultas-de-catalogos.js';
 import { fierros } from './fierros.tablas.js';
+import { parcelasDePastoreo } from './parcelas-de-pastoreo.js';
 import { productosSanitarios } from './productos-sanitarios.tablas.js';
 import { razas } from './razas.tablas.js';
 
@@ -42,12 +43,15 @@ export class ConsultasDeCatalogosDeGanaderiaDrizzle implements ConsultasDeCatalo
       .orderBy(asc(articulos.nombre));
   }
 
-  parcelas(): Promise<PotreroParaElegirDto[]> {
-    return transaccionEnCurso()
+  async parcelas(fecha: string): Promise<PotreroParaElegirDto[]> {
+    const dePastoreo = await parcelasDePastoreo(fecha);
+    const filas = await transaccionEnCurso()
       .select({ id: parcelas.id, nombre: parcelas.nombre, localidadId: parcelas.localidadId })
       .from(parcelas)
       .where(eq(parcelas.activo, true))
       .orderBy(asc(parcelas.nombre));
+    const marcadas = filas.map((fila) => ({ ...fila, dePastoreo: dePastoreo.has(fila.id) }));
+    return marcadas.sort((a, b) => Number(b.dePastoreo) - Number(a.dePastoreo));
   }
 
   async razas(): Promise<RazaParaElegirDto[]> {

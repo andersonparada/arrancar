@@ -3,6 +3,7 @@ import {
   hashDeAutorizacionDeVenta,
   type AccionDeVenta,
 } from '../modulos/cuentas-por-cobrar/aplicacion/apoyo/ventas/hashes-de-venta.js';
+import type { Reclasificacion } from '../modulos/cuentas-por-cobrar/dominio/descarga-de-venta.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { EntornoApi } from './soporte/entorno-api.js';
@@ -194,6 +195,8 @@ export async function autorizarVenta(
     referencia: string;
     montoEnCentavos: number | null;
     solicita?: ClienteApi;
+    /** Al anular con merma o salida especial entra en la huella. */
+    reclasificacion?: Reclasificacion | null;
   },
 ): Promise<string> {
   const cajaId = datos.cajaId ?? escenario.cajaId;
@@ -208,6 +211,7 @@ export async function autorizarVenta(
       cajaId,
       referencia: datos.referencia,
       montoEnCentavos: datos.montoEnCentavos,
+      reclasificacion: datos.reclasificacion,
     }),
   });
   return respuesta.cuerpo.autorizacionId as string;

@@ -6,9 +6,7 @@ import type {
 import type {
   AplicacionLeida,
   CobroDeUnMovimiento,
-  ConfiguracionDeCobros,
   ConsultasDeCobros,
-  EntornoDelCobro,
   FilaDeCobro,
   LineaLeida,
   NuevaAplicacionDeCobro,
@@ -18,13 +16,13 @@ import type {
   RetencionesDelLibro,
   RetencionPorInformar,
 } from '../aplicacion/puertos/puertos-de-cobros.js';
-import type { TratamientoDeAnticipos } from '../dominio/cobros/anticipos.js';
 import type { Cobro, CobroNuevo } from '../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../dominio/cobros/lineas-del-cobro.js';
 import { etiquetaDe } from '../dominio/documento-por-cobrar.js';
 export { AutorizacionesEnMemoria } from './dobles-de-operacion.js';
 export { BancoEnMemoria, NotasEnMemoria } from './dobles-de-bancos-del-cobro.js';
 export { DeudaEnMemoria, NumeradorEnMemoria } from './dobles-de-recibos.js';
+export { ConfiguracionEnMemoria, EntornoEnMemoria } from './dobles-del-entorno-del-cobro.js';
 import type { DocumentosEnMemoria } from './dobles-de-cartera.js';
 import type { CobroDirectoDelRango } from '../aplicacion/puertos/puertos-del-efectivo-directo.js';
 
@@ -39,7 +37,7 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
 
   async agregar(cobro: CobroNuevo): Promise<void> {
     const { caja: _caja, ...datos } = cobro;
-    this.cobros.push({ ...datos, estado: 'vigente', depositoDeEfectivoId: null });
+    this.cobros.push({ ...datos, estado: 'vigente', depositoDeEfectivoId: null, rechazo: null });
   }
 
   async agregarAplicaciones(cobro: Pick<Cobro, 'id'>, lineas: readonly NuevaAplicacionDeCobro[]): Promise<void> {
@@ -107,6 +105,8 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
         id: retencion.id,
         montoCentavos: retencion.montoCentavos,
         retencionRecibidaId: retencion.retencionId,
+        regla: 'iva_otro_agente',
+        constancia: null,
       }));
   }
 
@@ -122,7 +122,12 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
     const filas = (await this.listar()).filas;
     return filas
       .filter(({ cobro }) => cobro.forma === 'directo' && cobro.fecha >= desde && cobro.fecha <= hasta)
-      .map((fila) => ({ ...fila, contabaAlHasta: fila.cobro.estado === 'vigente', anulacion: null }));
+      .map((fila) => ({
+        ...fila,
+        contabaAlHasta: fila.cobro.estado === 'vigente',
+        anulacion: null,
+        rechazadoPor: null,
+      }));
   }
 
   origenDeVentaDe = async (): Promise<Map<string, OrigenDeVentaDelCobro>> => new Map();
@@ -135,17 +140,6 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
     return this.cobros
       .filter((cobro) => cobro.movimientoId === movimientoId)
       .map(({ id, numeroImpreso, estado }) => ({ id, numeroImpreso, estado }));
-  }
-
-  async anticiposDeServicioVencidos(hoy: string): Promise<FilaDeCobro[]> {
-    const filas = (await this.listar()).filas;
-    return filas.filter(
-      ({ cobro, saldoAFavorCentavos }) =>
-        cobro.estado === 'vigente' &&
-        cobro.anticipo?.naturaleza === 'servicio' &&
-        (cobro.anticipo.fechaPactadaDePrestacion ?? hoy) < hoy &&
-        saldoAFavorCentavos > 0,
-    );
   }
 
   private leida(cargoId: string): Omit<LineaLeida, 'id' | 'montoCentavos'> {
@@ -165,6 +159,7 @@ export class RetencionesEnMemoria implements RetencionesDelLibro {
   informadas: RetencionPorInformar[] = [];
   avisosAlInformar: string[] = [];
   descontadas: Array<{ retencionId: string; cobroId: string | null; fecha: string | null }> = [];
+  mesDeclarado = false;
 
   async delCliente(): Promise<RetencionDelClienteParaDestino[]> {
     return this.disponibles;
@@ -189,41 +184,6 @@ export class RetencionesEnMemoria implements RetencionesDelLibro {
     retencion: { retencionId: string; cobroId: string | null; fecha: string | null },
   ) {
     this.descontadas.push(retencion);
-  }
-}
-
-export class EntornoEnMemoria implements EntornoDelCobro {
-  caja = false;
-  bancos = true;
-  general = true;
-  estaInscrita = true;
-
-  async inscrita(): Promise<boolean> {
-    return this.estaInscrita;
-  }
-
-  async cajaEncendida(): Promise<boolean> {
-    return this.caja;
-  }
-
-  async bancosActivo(): Promise<boolean> {
-    return this.bancos;
-  }
-
-  async regimenGeneral(): Promise<boolean> {
-    return this.general;
-  }
-}
-
-export class ConfiguracionEnMemoria implements ConfiguracionDeCobros {
-  tope = 0;
-  tratamiento: TratamientoDeAnticipos = 'aviso';
-
-  async topeDelDirectoCentavos(): Promise<number> {
-    return this.tope;
-  }
-
-  async tratamientoDeAnticipos(): Promise<TratamientoDeAnticipos> {
-    return this.tratamiento;
+    return { mesDeclarado: this.mesDeclarado };
   }
 }

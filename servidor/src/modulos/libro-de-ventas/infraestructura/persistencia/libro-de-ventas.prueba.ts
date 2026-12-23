@@ -249,13 +249,17 @@ describe('datos fiscales del cliente: seguridad por cuenta y llave compuesta', (
   });
 });
 
-describe('auditoría permanente del módulo (migración 0001)', () => {
+describe('auditoría permanente del módulo (migraciones 0001 y 0009)', () => {
   it('los documentos y las retenciones de ventas están en el catálogo, con el motivo corregido', async () => {
     const filas = await comoPropietario<{ recurso: string; motivo: string }>(
-      "select recurso, motivo from core.recursos_de_auditoria_permanente where recurso like 'libro-de-ventas.%' order by recurso",
+      "select recurso, motivo from core.recursos_de_auditoria_permanente where recurso like 'libro-de-ventas.%' and recurso <> 'libro-de-ventas.configuracion' order by recurso",
+    );
+    const [deConfiguracion] = await comoPropietario<{ recurso: string }>(
+      "select recurso from core.recursos_de_auditoria_permanente where recurso = 'libro-de-ventas.configuracion'",
     );
 
     expect(filas.map((fila) => fila.recurso)).toEqual(['libro-de-ventas.documentos', 'libro-de-ventas.retenciones']);
     for (const { motivo } of filas) expect(motivo).toContain('Código de Comercio art. 382');
+    expect(deConfiguracion).toBeDefined();
   });
 });

@@ -1,6 +1,9 @@
 import type { MotivoDeVencido } from '../composables/lotes-vencidos';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { AnticipoSolicitado, ReciboDeCobro } from './tipos-de-cobros';
+import type { DestinoDeLaMercaderia, DocumentoDeInventarioDeVenta, MercaderiaDeAnulacion } from './tipos-de-mercaderia';
+
+export type * from './tipos-de-mercaderia';
 
 export type TipoDeDescuento = 'monto' | 'porcentaje';
 export type MotivoDeControl = 'contingencia' | 'pendiente_de_fel' | 'otro' | 'pedido_sin_entrega';
@@ -91,21 +94,6 @@ export interface LineaDeVenta {
   estadoDeDescarga: 'no_aplica' | 'pendiente' | 'hecha' | 'revertida';
 }
 
-/** La respuesta a «¿Volvió la mercadería?» al anular; la causa solo cuenta si no volvió. */
-export interface DestinoDeLaMercaderia {
-  volvio: boolean;
-  causa: 'error_de_registro' | 'merma' | 'salida_especial' | null;
-  causaConcreta:
-    | 'perecedero_o_vencimiento'
-    | 'caso_fortuito'
-    | 'robo_o_hurto'
-    | 'sin_causa_exceptuada'
-    | 'retiro_del_dueno'
-    | 'donacion'
-    | 'muestra'
-    | null;
-}
-
 export interface PagoDeVenta {
   id: string;
   medio: string;
@@ -121,6 +109,8 @@ export interface PagoDeVenta {
   /** Solo en la venta directa anulada. */
   referenciaDeDevolucion?: string | null;
   recibioLaDevolucion?: string | null;
+  /** El cheque de este pago fue rechazado: no cuenta como pagado ni se devuelve. */
+  chequeRechazado?: boolean;
 }
 
 export interface NumeroDeTurno {
@@ -149,6 +139,11 @@ export interface Venta {
   estado: 'vigente' | 'anulada';
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
+  /** `null` en una venta vigente o anulada sin mercadería. */
+  destinoDeLaMercaderia: 'volvio' | NonNullable<DestinoDeLaMercaderia['causa']> | null;
+  causaDelDestino: DestinoDeLaMercaderia['causaConcreta'];
+  /** Vacía si quien mira no ve la bodega. */
+  documentosDeInventario: DocumentoDeInventarioDeVenta[];
   vendidaPor: string;
   /** El nombre de usuario de quien vendió; es lo que se imprime en el comprobante. */
   vendidaPorUsuario: string;
@@ -163,7 +158,7 @@ export interface Venta {
 export interface AnulacionPedida {
   motivo: string;
   autorizacionId: string;
-  mercaderia: DestinoDeLaMercaderia | null;
+  mercaderia: MercaderiaDeAnulacion | null;
   devolucion?: { referencia: string | null; recibio: string | null } | null;
   autorizacionDeDevolucionId?: string | null;
 }
@@ -210,6 +205,11 @@ export class ApiVentas {
 
   obtener(ventaId: string) {
     return this.http.obtener<Venta>(`${RUTA}/${ventaId}`);
+  }
+
+  /** Sube el acta o la denuncia de una merma, antes de anular. */
+  subirSoporteDeMerma(archivo: File) {
+    return this.http.subir<{ archivoId: string }>(`${RUTA}/soportes-de-merma`, archivo);
   }
 
   anular(ventaId: string, datos: AnulacionPedida) {

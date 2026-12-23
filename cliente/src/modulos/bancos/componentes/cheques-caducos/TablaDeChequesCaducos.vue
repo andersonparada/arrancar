@@ -27,6 +27,7 @@ const alMarcarTodos = (evento: Event): void => emit('marcarTodos', (evento.targe
               class="size-4 rounded"
               aria-label="Seleccionar todos los cheques filtrados"
               :checked="todosMarcados"
+              :disabled="!cheques.some((cheque) => cheque.puedeAnular)"
               @change="alMarcarTodos"
             />
           </th>

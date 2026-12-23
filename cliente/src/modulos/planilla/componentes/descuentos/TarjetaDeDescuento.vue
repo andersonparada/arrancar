@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Ban, CircleCheck, Coins, Copy, HandCoins, Pencil, Undo2 } from 'lucide-vue-next';
+import { Ban, CircleCheck, Coins, Copy, HandCoins, HeartHandshake, Pencil, Undo2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -22,6 +22,7 @@ const emit = defineEmits<{
   otroIgual: [];
   abonos: [];
   reintegros: [];
+  condonaciones: [];
 }>();
 </script>
 
@@ -45,6 +46,9 @@ const emit = defineEmits<{
     <p v-if="descuento.estado === 'por_pagar'" class="rounded-lg bg-trigo-300/30 p-2 text-xs dark:bg-trigo-500/10">
       Esperando el pago: no se descuenta hasta que alguien con permiso lo pague.
     </p>
+    <ul v-if="acciones.bloqueos.length" class="space-y-1 text-xs text-tierra-600 dark:text-tierra-300">
+      <li v-for="bloqueo in acciones.bloqueos" :key="bloqueo">{{ bloqueo }}</li>
+    </ul>
     <div class="mt-auto flex flex-wrap justify-end gap-1">
       <BotonBase v-if="acciones.pagar" variante="secundario" pequeno :icono="HandCoins" @click="emit('pagar')"
         >Pagar</BotonBase
@@ -54,6 +58,14 @@ const emit = defineEmits<{
       >
       <BotonBase v-if="acciones.reintegros" variante="secundario" pequeno :icono="Undo2" @click="emit('reintegros')"
         >Reintegros</BotonBase
+      >
+      <BotonBase
+        v-if="acciones.condonaciones"
+        variante="fantasma"
+        pequeno
+        :icono="HeartHandshake"
+        @click="emit('condonaciones')"
+        >Condonaciones</BotonBase
       >
       <BotonBase v-if="acciones.corregir" variante="fantasma" pequeno :icono="Pencil" @click="emit('corregir')"
         >Corregir</BotonBase

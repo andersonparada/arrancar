@@ -1,4 +1,4 @@
-import type { SeptimoYaPagado } from '../../dominio/calculo/ya-pagado.js';
+import type { ComplementoPagado, SeptimoYaPagado } from '../../dominio/calculo/ya-pagado.js';
 import type {
   ConceptoDeCalculo,
   ConfiguracionDeCalculo,
@@ -72,8 +72,12 @@ export interface AcumuladosDeLaPersona {
   diasYaCubiertos: string;
   /** Fecha de la primera novedad ya cubierta de la misma suspensión; `null` si no hay. */
   inicioDeLaSuspension: string | null;
-  /** Séptimo y asueto que planillas aprobadas ya pagaron del período (solo para una complementaria). */
-  yaPagado: { septimo: Map<string, SeptimoYaPagado>; asueto: Map<string, number> };
+  /** Séptimo, asueto y complementos que planillas aprobadas ya pagaron del período (solo para una complementaria). */
+  yaPagado: {
+    septimo: Map<string, SeptimoYaPagado>;
+    asueto: Map<string, number>;
+    complementos: Map<string, ComplementoPagado>;
+  };
 }
 
 export interface LectorDeAcumulados {

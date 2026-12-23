@@ -15,6 +15,12 @@ export interface SaldosDeLosModulos {
   preguntar(operador: Operador, datos: { fecha: string; proposito: PropositoDeSaldos }): Promise<SaldosDeUnModulo[]>;
 }
 
+/** Los módulos instalados que la cuenta no tiene activos. */
+export interface ModulosApagados {
+  /** Clave → nombre visible. Mientras dure la transacción no se puede apagar otro módulo de la cuenta. */
+  de(operador: Operador): Promise<ReadonlyMap<string, string>>;
+}
+
 /** La partida de apertura que escribe el contador: si la hay y lo que mueve de la puente. */
 export interface PartidaDelContador {
   existe: boolean;
@@ -49,6 +55,8 @@ export interface ConsultasDeApertura {
   lineasDelContador(): Promise<LineaDeAperturaDelContador[]>;
   /** Las aperturas de los módulos contabilizadas, bloqueadas hasta el fin de la transacción. */
   aperturasDeModulos(): Promise<Partida[]>;
+  /** De esas claves, los módulos que tuvieron partida de apertura y ya no tienen ninguna vigente. Sin claves, `[]`. */
+  modulosConLaAperturaCancelada(claves: readonly string[]): Promise<string[]>;
   /**
    * Las partidas vigentes de hechos anteriores al inicio registrados tarde (ya con la apertura armada): las automáticas
    * cuyo hecho se anotó en la fecha del inicio, aunque la partida quedara en un mes posterior, y las reversas de ellas
@@ -62,4 +70,6 @@ export interface ConsultasDeApertura {
 export interface RegistradaTarde {
   partida: Partida;
   hecho: HechoPorAnotar;
+  /** El módulo que informa ese saldo en la apertura: el de la partida o, en una compra, su destino. */
+  moduloQueInforma: string;
 }

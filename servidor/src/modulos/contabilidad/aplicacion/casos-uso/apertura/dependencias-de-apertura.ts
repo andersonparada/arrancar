@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aperturaDeModulo, diaAnterior, type AperturaDeModulo } from '../../../dominio/apertura.js';
 import type { DependenciasDeHechos } from '../hechos/dependencias-de-hechos.js';
-import type { ConsultasDeApertura, SaldosDeLosModulos } from '../../puertos/puertos-de-apertura.js';
+import type { ConsultasDeApertura, ModulosApagados, SaldosDeLosModulos } from '../../puertos/puertos-de-apertura.js';
 
 /** Lo que usan los casos de uso de la apertura: lo de las partidas y los hechos, más los saldos y las lecturas propias. */
 export interface DependenciasDeApertura extends Pick<
@@ -19,6 +19,7 @@ export interface DependenciasDeApertura extends Pick<
 > {
   saldos: SaldosDeLosModulos;
   apertura: ConsultasDeApertura;
+  modulosApagados: ModulosApagados;
 }
 
 /**

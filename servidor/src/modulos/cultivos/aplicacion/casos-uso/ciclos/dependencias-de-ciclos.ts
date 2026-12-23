@@ -11,6 +11,7 @@ import type { ConsultasCiclos, RepositorioCiclos } from '../../puertos/repositor
 import type { ContratosDeRenta } from '../../puertos/renta-en-especie.js';
 import type { ReferenciasDeSiembras } from '../../puertos/siembras.js';
 import type { ValidadorDeAreaSembrada } from '../../validador-de-area-sembrada.js';
+import type { LectorDeTierraSembrada } from '../../lector-de-tierra-sembrada.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 
 /** Lo que usan los casos de uso de los ciclos. */
@@ -23,6 +24,7 @@ export interface DependenciasDeCiclos {
   referencias: ReferenciasDeSiembras;
   conversor: ConversorDeSuperficies;
   validador: ValidadorDeAreaSembrada;
+  tierra: Pick<LectorDeTierraSembrada, 'de'>;
   contratos: ContratosDeRenta;
 }
 

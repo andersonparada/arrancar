@@ -1,3 +1,4 @@
+import type { EstadoDeFactura } from '../../dominio/factura-del-faltante.js';
 import type { TipoDeInventario } from '../../dominio/tipos-de-inventario.js';
 
 /** Un renglón de existencias valuadas: cantidad en diezmilésimas, costo unitario en millonésimas y valor en centavos. */
@@ -100,7 +101,14 @@ export interface LineaDeAjusteDelReporte {
   cantidad: bigint;
   tieneSoporte: boolean;
   requiereFactura: boolean;
-  felAnotada: boolean;
+  factura: EstadoDeFactura;
+  /** «A-123»; vacío si la línea no tiene factura anotada. */
+  facturaNumero: string;
+  origen: string;
+  /** Quien aprobó; nulo si nadie lo ha aprobado. */
+  aprobadoPorNombre: string | null;
+  /** Una sola persona anuló y autorizó la venta (solo en los ajustes por venta anulada). */
+  autoaprobada: boolean;
 }
 
 export interface LecturasDeAjustesDelReporte {

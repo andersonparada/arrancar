@@ -89,6 +89,12 @@ export const esquemaAnularVenta = z.object({
         .enum(CAUSAS_CONCRETAS)
         .nullish()
         .transform((causa) => causa ?? null),
+      /** El número y el archivo del acta o la denuncia de una merma. */
+      soporteNumero: textoOpcional(60),
+      soporteArchivoId: idOpcional(),
+      /** El soporte escrito de una salida especial, obligatorio en ella. */
+      soporte: textoOpcional(150),
+      entregadoA: textoOpcional(150),
     })
     .nullish()
     .transform((mercaderia) => mercaderia ?? null),

@@ -12,6 +12,8 @@ export interface ArticuloParaElegir extends OpcionDeCatalogo {
 /** Un potrero que se elige como ubicación del animal; `localidadId` es su finca. */
 export interface PotreroParaElegir extends OpcionDeCatalogo {
   localidadId: string;
+  /** De pastoreo hoy: se ofrece antes que las demás. */
+  dePastoreo: boolean;
 }
 
 export interface RazaParaElegir extends OpcionDeCatalogo {

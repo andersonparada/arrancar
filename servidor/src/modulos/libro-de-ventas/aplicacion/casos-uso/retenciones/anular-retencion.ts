@@ -11,6 +11,7 @@ import type { SolicitudDeBajaDeRetencion } from '../../dto/solicitud-de-retencio
 import { motivoValido } from './ajustar-retencion.js';
 import {
   RECURSO_DE_RETENCIONES,
+  avisosDeLoQueVuelve,
   retencionBloqueada,
   revisarElPeriodoDeLaRetencion,
   type DependenciasDeRetenciones,
@@ -36,13 +37,13 @@ export class AnularRetencion {
   }
 
   private async anular(operador: Operador, solicitud: SolicitudDeBajaDeRetencion) {
-    const { retenciones, auditoria, control } = this.dependencias;
+    const { retenciones, auditoria } = this.dependencias;
     const retencion = await retencionBloqueada(retenciones, solicitud.retencionId);
     if (retencion.estado === 'anulada') throw new RetencionAnulada();
     if (retencion.constanciaId !== null) throw new RetencionConConstancia();
     if (retencion.descontadaEn !== null) throw new RetencionAplicada();
     const motivo = motivoValido(solicitud.motivo);
-    const avisos = await revisarElPeriodoDeLaRetencion(control, retencion);
+    const avisos = await revisarElPeriodoDeLaRetencion(this.dependencias, operador, retencion);
     await this.avisarALaCartera(operador, retencion, motivo);
     await retenciones.anular(retencion.id, { anuladoPor: operador.usuarioId, motivo });
     await auditoria.registrar({
@@ -52,6 +53,7 @@ export class AnularRetencion {
       anterior: retencionADto(retencion),
       motivo,
     });
+    avisos.push(...(await avisosDeLoQueVuelve(this.dependencias.sinCartera, retencion.documentoId)));
     return { resultado: retencionADto({ ...retencion, estado: 'anulada' }), avisos };
   }
 

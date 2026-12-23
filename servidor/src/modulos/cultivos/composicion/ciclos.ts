@@ -25,7 +25,10 @@ import {
   opcionesDeParcelas,
   opcionesDePlantaciones,
 } from '../infraestructura/persistencia/opciones-de-referencias.drizzle.js';
-import { CargarFilaDeCiclo } from '../aplicacion/casos-uso/carga-inicial/cargar-fila-de-ciclo.js';
+import {
+  CargarFilaDeCiclo,
+  type FilaDeCicloCargada,
+} from '../aplicacion/casos-uso/carga-inicial/cargar-fila-de-ciclo.js';
 import { ConsultasRubrosDrizzle } from '../infraestructura/persistencia/consultas-rubros.drizzle.js';
 import { casoDeCargaDeSaldoInicial } from './carga-inicial.js';
 import { dependenciasDeCiclos, piezasDeSiembras } from './siembras.js';
@@ -37,6 +40,8 @@ export function escucharAvisosDeParcelas(piezas: Piezas): void {
   const avisos = new AtenderAvisosDeParcelas({
     ocupacion: piezas.ocupacion,
     parcelas: piezas.parcelas,
+    tierra: piezas.tierra,
+    superficies: piezas.conversor,
     candados: piezas.candados,
   });
   mediador.escuchar('cultivos', 'parcelas.parcela_por_inactivar', (aviso, operador) =>
@@ -84,6 +89,7 @@ function intercambioDeCiclos(casos: ReturnType<typeof casosDeUsoDeCiclos>) {
     validar: validadorDeZod(esquemaFilaDeCiclo),
     listar: (operador) => filas.ejecutar(operador),
     crear: (operador, solicitud) => deExcel.ejecutar(operador, solicitud),
+    avisarDeFila: (_solicitud, creado) => (creado as FilaDeCicloCargada).avisos,
   });
 }
 

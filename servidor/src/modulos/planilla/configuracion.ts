@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 import { configuracionDeAnticipos } from './configuracion-de-anticipos.js';
 import { configuracionDeDescuentos } from './configuracion-de-descuentos.js';
+import { configuracionDeCuadrillas } from './configuracion-de-cuadrillas.js';
+import { configuracionDelMinimo } from './configuracion-del-minimo.js';
 import { configuracionDeAprobacion } from './configuracion-de-aprobacion.js';
 import { configuracionDeContingencia } from './configuracion-de-contingencia.js';
 import { configuracionDeDescuentosDelFiniquito } from './configuracion-de-descuentos-del-finiquito.js';
@@ -17,7 +19,8 @@ import { configuracionDeTerminacion } from './configuracion-de-terminacion.js';
 const NIVELES = ['empresa', 'instalacion'] as const;
 
 /**
- * Los ajustes de Planilla; solo en los niveles empresa e instalación (`docs/modulos/diseno-planilla.md` §10.4). Los que
+ * Los ajustes de Planilla; en los niveles empresa e instalación (`docs/modulos/diseno-planilla.md` §10.4), salvo los del
+ * salario mínimo, que el dueño quiso por cuenta y empresa. Los que
  * cambian un cálculo legal o apagan un control son auditados: el cambio exige motivo y deja rastro.
  */
 export const configuracionDePlanilla: DefinicionConfiguracion[] = [
@@ -161,4 +164,6 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
   ...configuracionDeLaCarga,
   ...configuracionDeTerminacion,
   ...configuracionDeContabilidad,
+  ...configuracionDeCuadrillas,
+  ...configuracionDelMinimo,
 ];

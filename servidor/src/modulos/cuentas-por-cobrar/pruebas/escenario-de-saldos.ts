@@ -62,9 +62,13 @@ export class EscenarioDeSaldos {
       publicadorEventos: this.publicador,
       auditoria: this.auditoria,
       reloj: new RelojFijo(HOY_DE_SALDOS),
+      liberaciones: { ultima: async () => this.saldoLibreDesde },
       tope: { topeDeDiferenciaMenorCentavos: async () => 100 },
     };
   }
+
+  /** El último día en que se quitó una aplicación o se anuló una devolución de los orígenes. */
+  saldoLibreDesde: string | null = null;
 
   deDevolver() {
     return {
@@ -88,7 +92,9 @@ export class EscenarioDeSaldos {
       devoluciones: this.devoluciones,
       anulaciones: {
         aplicacionesVigentes: async (cobroId: string) =>
-          this.saldos.aplicaciones.filter((a) => a.vigente && a.cobroId === cobroId),
+          this.saldos.aplicaciones
+            .filter((a) => a.vigente && a.cobroId === cobroId)
+            .map((a) => ({ ...a, delSaldoAFavor: a.cruceId !== null })),
         retencionesVigentes: async () => this.retencionesAplicadas,
         anular: async (cobroId: string) => {
           const cobro = this.saldos.cobros.get(cobroId)!;

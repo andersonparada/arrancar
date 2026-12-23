@@ -1,6 +1,7 @@
 import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import { esFechaValida } from './datos-de-ciclo.js';
 import { SaldoInicialInvalido } from './errores-de-saldo-inicial.js';
+import { enDiaMesAnio } from './subproducto-tras-cierre.js';
 
 /** Un renglón del saldo inicial como se escribe: el rubro y el costo acumulado al corte (texto con dos decimales). */
 export interface RenglonDeSaldoInicial {
@@ -26,7 +27,7 @@ export function exigirCorteAnteriorAlInicio(entrada: { fechaDeCorte: string; fec
   if (!esFechaValida(fechaDeCorte)) throw new SaldoInicialInvalido('La fecha de corte no es válida.');
   if (fechaDeCorte >= fechaDeInicio)
     throw new SaldoInicialInvalido(
-      `La fecha de corte debe ser anterior a la fecha de inicio de la empresa (${fechaDeInicio}).`,
+      `La fecha de corte debe ser anterior a la fecha de inicio de la empresa (${enDiaMesAnio(fechaDeInicio)}).`,
     );
 }
 

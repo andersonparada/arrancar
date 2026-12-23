@@ -1,5 +1,8 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type {
+  AnticipoDelRetiro,
+  AvisoDePago,
+  ConstanciaDeEntrega,
   DatosDeAnulacionDePago,
   DatosDeLiquidacion,
   DatosDeReparto,
@@ -33,6 +36,26 @@ export class ApiRetiros {
 
   liquidar(id: string, datos: DatosDeLiquidacion) {
     return this.http.crear<Retiro>(`${RUTA}/${id}/liquidar`, datos);
+  }
+
+  /** Los anticipos asignados o entregados con el efectivo de este retiro. */
+  anticipos(id: string) {
+    return this.http.obtener<AnticipoDelRetiro[]>(`${RUTA}/${id}/anticipos`);
+  }
+
+  asignarAnticipo(id: string, descuentoId: string) {
+    return this.http.crear<{ advertencias: AvisoDePago[] }>(`${RUTA}/${id}/anticipos`, { descuentoId });
+  }
+
+  quitarAnticipo(id: string, descuentoId: string) {
+    return this.http.crear<void>(`${RUTA}/${id}/anticipos/${descuentoId}/quitar`, {});
+  }
+
+  /** Solo el custodio; la persona firma o pone su huella. */
+  entregarAnticipo(id: string, descuentoId: string, constancia: ConstanciaDeEntrega) {
+    return this.http.crear<{ advertencias: AvisoDePago[] }>(`${RUTA}/${id}/anticipos/${descuentoId}/entregar`, {
+      constancia,
+    });
   }
 
   anular(id: string, datos: DatosDeAnulacionDePago) {

@@ -1,4 +1,4 @@
-/** E-2: una nota de crédito sobre una factura del sistema anterior (anterior al inicio contable) va a otros ingresos. */
+/** E-2: la nota de crédito de una factura del sistema anterior, de un año anterior al del inicio contable, va a otros ingresos. */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { documentoDePrueba, haceDias, RUTA_DOCUMENTOS } from './soporte/escenario-de-documentos.js';
@@ -41,8 +41,8 @@ beforeAll(async () => {
   await enlazarRol(escenario, { rol: 'otros_ingresos', llave: null, cuentaId: otrosIngresos });
 });
 
-describe('nota de crédito sobre una factura anterior al inicio contable', () => {
-  it('rebaja otros ingresos y no el gasto, aunque la factura sea anterior al inicio', async () => {
+describe('nota de crédito sobre una factura de un año anterior al del inicio contable', () => {
+  it('rebaja otros ingresos y no el gasto, aunque el año de la factura no esté cerrado', async () => {
     const registrada = await propietario().post(
       RUTA_DOCUMENTOS,
       documentoDePrueba(escenario, {

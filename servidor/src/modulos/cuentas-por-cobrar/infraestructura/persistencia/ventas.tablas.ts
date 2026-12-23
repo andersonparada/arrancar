@@ -14,6 +14,7 @@ import { monedas } from '../../../core/monedas/infraestructura/persistencia/mone
 import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import type { ClaseDeCaja } from './cajas.tablas.js';
 import { columnasDeAnulacion, usuarioActual } from './compartido.js';
+import type { CausaConcreta, DestinoGuardado } from '../../dominio/descarga-de-venta.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 import { unicos, indices } from './ventas.indices.js';
 import {
@@ -116,6 +117,8 @@ export const ventas = esquemaCuentasPorCobrar.table(
       .references(() => usuarios.id),
     estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),
     fechaDeAnulacion: date(),
+    destinoDeLaMercaderia: text().$type<DestinoGuardado>(),
+    causaDelDestino: text().$type<CausaConcreta>(),
     ...columnasDeAnulacion(),
     ...marcasDeTiempo,
     ...autoria,

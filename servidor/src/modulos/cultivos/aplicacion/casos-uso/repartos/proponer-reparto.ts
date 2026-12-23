@@ -71,7 +71,7 @@ export class ProponerReparto {
       superficieUtilM2: centesimasATexto(calculo.superficieUtilCentesimas),
       montoNoAbsorbido: deCentavos(calculo.calculado.montoNoAbsorbidoCentavos),
       lineas: lineasPropuestas(calculo),
-      avisos: avisosDeBase(calculo.base),
+      avisos: [...avisosDeBase(calculo.base), ...calculo.avisosDeSuperficie],
     };
   }
 

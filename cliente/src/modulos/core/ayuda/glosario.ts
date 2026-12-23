@@ -1,3 +1,5 @@
+import type { RequisitoDeModulos } from '../acceso/requisito-de-modulos';
+
 /** Palabras que la ayuda explica una sola vez y todas las pantallas reutilizan. */
 export const GLOSARIO = {
   empresa: {
@@ -89,5 +91,11 @@ export const GLOSARIO = {
 
 export type ClaveDeGlosario = keyof typeof GLOSARIO;
 
+/** Una palabra del glosario; si solo sirve con un módulo, lo pide y las ayudas la omiten cuando está apagado. */
+export interface EntradaDeGlosario extends RequisitoDeModulos {
+  termino: string;
+  definicion: string;
+}
+
 /** Término y definición de una palabra del glosario. */
-export const entradaDeGlosario = (clave: ClaveDeGlosario): { termino: string; definicion: string } => GLOSARIO[clave];
+export const entradaDeGlosario = (clave: ClaveDeGlosario): EntradaDeGlosario => GLOSARIO[clave];

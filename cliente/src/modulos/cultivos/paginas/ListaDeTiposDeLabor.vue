@@ -6,8 +6,11 @@ import AccionesDeIntercambio from '@/modulos/core/componentes/intercambio/Accion
 import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/VentanaDeImportacion.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
+import BotonesDeLaboresSugeridas from '../componentes/tipos-de-labor/BotonesDeLaboresSugeridas.vue';
+import VentanaDeLaboresSugeridas from '../componentes/tipos-de-labor/VentanaDeLaboresSugeridas.vue';
 import VentanaDeTipoDeLabor from '../componentes/tipos-de-labor/VentanaDeTipoDeLabor.vue';
 import { detallesDeTipoDeLabor } from '../composables/tipos-de-labor/detalles-de-tipo-de-labor';
+import { usarLaboresSugeridas } from '../composables/tipos-de-labor/usar-labores-sugeridas';
 import { usarTiposDeLabor } from '../composables/tipos-de-labor/usar-tipos-de-labor';
 import { VENTANAS_CULTIVOS } from '../textos';
 
@@ -16,8 +19,9 @@ const PERMISOS_DE_INTERCAMBIO = {
   importar: 'cultivos.tipos-de-labor.importar',
   exportar: 'cultivos.tipos-de-labor.exportar',
 };
-const { registros, cargando, intercambio, referencias, edicion, enviando, errores, abrir, guardar, eliminar } =
+const { registros, cargando, cargar, intercambio, referencias, edicion, enviando, errores, abrir, guardar, eliminar } =
   usarTiposDeLabor();
+const sugeridas = usarLaboresSugeridas(cargar);
 </script>
 
 <template>
@@ -33,6 +37,11 @@ const { registros, cargando, intercambio, referencias, edicion, enviando, errore
       }}</BotonBase>
     </EncabezadoPagina>
 
+    <BotonesDeLaboresSugeridas
+      v-permiso="'cultivos.tipos-de-labor.crear'"
+      :listas="sugeridas.listas.value"
+      @elegir="sugeridas.abrir"
+    />
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
     <EstadoVacio
       v-else-if="!registros.length"
@@ -66,6 +75,13 @@ const { registros, cargando, intercambio, referencias, edicion, enviando, errore
       :enviando="enviando"
       @cerrar="edicion.abierta = false"
       @guardar="guardar"
+    />
+    <VentanaDeLaboresSugeridas
+      v-model="sugeridas.seleccion.value"
+      :puede-editar="sugeridas.puedeEditar.value"
+      :enviando="sugeridas.enviando.value"
+      @cerrar="sugeridas.cerrar"
+      @agregar="sugeridas.agregar"
     />
     <VentanaDeImportacion
       :estado="intercambio.estado"

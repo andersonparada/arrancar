@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { limitarSubidas } from '../../core/archivos/http/limite-de-subidas.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { VentasControlador } from './ventas.controlador.js';
 import {
@@ -12,6 +13,20 @@ import {
 const etiquetas = ['Ventas y cobros'];
 const RUTA = '/cuentas-por-cobrar/ventas';
 const permiso = (accion: string) => proteger({ permiso: `cuentas-por-cobrar.ventas.${accion}` });
+
+/** Lo que se hace antes de anular: revisar qué pasará y subir el acta o la denuncia de una merma (VCJ-4j). */
+function antesDeAnular(app: Parameters<FastifyPluginAsyncZod>[0], controlador: VentasControlador): void {
+  app.get(`${RUTA}/:ventaId/anulacion`, {
+    schema: { tags: etiquetas, params: esquemaParamsVenta },
+    preHandler: permiso('anular'),
+    handler: controlador.paraAnular,
+  });
+  app.post(`${RUTA}/soportes-de-merma`, {
+    schema: { tags: etiquetas, consumes: ['multipart/form-data'] },
+    preHandler: [permiso('anular'), limitarSubidas(app)],
+    handler: controlador.subirSoporte,
+  });
+}
 
 /** Lo que se lee: las existencias del mostrador, la venta y sus recibos. */
 function lecturas(controlador: VentasControlador): FastifyPluginAsyncZod {
@@ -40,17 +55,13 @@ function lecturas(controlador: VentasControlador): FastifyPluginAsyncZod {
 }
 
 /**
- * Registrar, ver, entregar y anular ventas. Cada ruta exige el permiso de su acción; el caso de uso pide además los que dependen
- * de la caja, la forma y la fecha, y la segunda persona al anular.
+ * Registrar, ver, entregar y anular ventas. Cada ruta exige el permiso de su acción; el caso de uso pide además los que
+ * dependen de la caja, la forma y la fecha, y la segunda persona al anular.
  */
 export function rutasVentas(controlador: VentasControlador): FastifyPluginAsyncZod {
   return async (app) => {
     await app.register(lecturas(controlador));
-    app.get(`${RUTA}/:ventaId/anulacion`, {
-      schema: { tags: etiquetas, params: esquemaParamsVenta },
-      preHandler: permiso('anular'),
-      handler: controlador.paraAnular,
-    });
+    antesDeAnular(app, controlador);
     app.post(RUTA, {
       schema: { tags: etiquetas, body: esquemaRegistrarVenta },
       preHandler: permiso('crear'),

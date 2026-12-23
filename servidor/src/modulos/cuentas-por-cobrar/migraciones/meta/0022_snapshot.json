@@ -1,6 +1,6 @@
 {
-  "id": "0c3483b9-2782-4b6d-a764-53dddfce815e",
-  "prevId": "968e15e3-5a71-4122-8ac3-bfe3a97fe0f9",
+  "id": "a1171403-5100-46d6-a5b4-abf4591f74d9",
+  "prevId": "982f9b1f-d3ce-47f5-b0c3-0e91bc4fb0e8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -655,7 +655,6 @@
             }
           ],
           "isUnique": false,
-          "where": "\"cuentas_por_cobrar\".\"aplicaciones_de_abonos\".\"vigente\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -956,7 +955,6 @@
             }
           ],
           "isUnique": false,
-          "where": "\"cuentas_por_cobrar\".\"aplicaciones_de_cobros\".\"vigente\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1407,7 +1405,7 @@
       "checkConstraints": {
         "autorizaciones_de_caja_accion_valida": {
           "name": "autorizaciones_de_caja_accion_valida",
-          "value": "\"cuentas_por_cobrar\".\"autorizaciones_de_caja\".\"accion\" in ('anular_venta', 'anular_recibo', 'anular_arqueo', 'retiro', 'gasto', 'descuento', 'exceder_limite', 'devolver_otro_medio', 'aceptar_turno', 'aceptar_devolucion', 'anular_cobro_directo', 'cobro_directo_sobre_tope', 'devolver_saldo_directo', 'apagar_funcion', 'retrofechar_a_anio_cerrado', 'vender_lote_vencido')"
+          "value": "\"cuentas_por_cobrar\".\"autorizaciones_de_caja\".\"accion\" in ('anular_venta', 'anular_recibo', 'anular_arqueo', 'retiro', 'gasto', 'descuento', 'exceder_limite', 'devolver_otro_medio', 'aceptar_turno', 'aceptar_devolucion', 'anular_cobro_directo', 'cobro_directo_sobre_tope', 'devolver_saldo_directo', 'apagar_funcion', 'retrofechar_a_anio_cerrado')"
         },
         "autorizaciones_de_caja_monto_no_negativo": {
           "name": "autorizaciones_de_caja_monto_no_negativo",
@@ -6569,6 +6567,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "ingresado_el": {
+          "name": "ingresado_el",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
         "vencimiento": {
           "name": "vencimiento",
           "type": "date",
@@ -6699,6 +6703,22 @@
         }
       },
       "indexes": {
+        "documentos_documento_unico": {
+          "name": "documentos_documento_unico",
+          "columns": [
+            {
+              "expression": "documento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"cuentas_por_cobrar\".\"documentos\".\"origen\" = 'libro_de_ventas'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "documentos_venta_vigente_unico": {
           "name": "documentos_venta_vigente_unico",
           "columns": [
@@ -6757,6 +6777,22 @@
           ],
           "isUnique": true,
           "where": "\"cuentas_por_cobrar\".\"documentos\".\"origen\" = 'saldo_inicial' and \"cuentas_por_cobrar\".\"documentos\".\"estado\" = 'vigente'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documentos_documento_idx": {
+          "name": "documentos_documento_idx",
+          "columns": [
+            {
+              "expression": "documento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"cuentas_por_cobrar\".\"documentos\".\"documento_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -7010,13 +7046,6 @@
             "empresa_id",
             "cliente_id"
           ]
-        },
-        "documentos_documento_unico": {
-          "name": "documentos_documento_unico",
-          "nullsNotDistinct": false,
-          "columns": [
-            "documento_id"
-          ]
         }
       },
       "policies": {
@@ -7038,7 +7067,11 @@
         },
         "documentos_libro_segun_origen": {
           "name": "documentos_libro_segun_origen",
-          "value": "(\"cuentas_por_cobrar\".\"documentos\".\"origen\" = 'libro_de_ventas') = (\"cuentas_por_cobrar\".\"documentos\".\"documento_id\" is not null)"
+          "value": "(\"cuentas_por_cobrar\".\"documentos\".\"origen\" in ('libro_de_ventas', 'sin_auxiliar')) = (\"cuentas_por_cobrar\".\"documentos\".\"documento_id\" is not null)"
+        },
+        "documentos_ingresado_segun_origen": {
+          "name": "documentos_ingresado_segun_origen",
+          "value": "(\"cuentas_por_cobrar\".\"documentos\".\"origen\" = 'sin_auxiliar') = (\"cuentas_por_cobrar\".\"documentos\".\"ingresado_el\" is not null)"
         },
         "documentos_venta_segun_origen": {
           "name": "documentos_venta_segun_origen",
@@ -8381,18 +8414,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "menu_id": {
-          "name": "menu_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "documento_de_inventario_id": {
-          "name": "documento_de_inventario_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "descripcion": {
           "name": "descripcion",
           "type": "text",
@@ -8571,38 +8592,6 @@
           "method": "btree",
           "with": {}
         },
-        "lineas_de_venta_menu_idx": {
-          "name": "lineas_de_venta_menu_idx",
-          "columns": [
-            {
-              "expression": "menu_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"cuentas_por_cobrar\".\"lineas_de_venta\".\"menu_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "lineas_de_venta_documento_de_inventario_idx": {
-          "name": "lineas_de_venta_documento_de_inventario_idx",
-          "columns": [
-            {
-              "expression": "documento_de_inventario_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"cuentas_por_cobrar\".\"lineas_de_venta\".\"documento_de_inventario_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "lineas_de_venta_combo_idx": {
           "name": "lineas_de_venta_combo_idx",
           "columns": [
@@ -8674,38 +8663,6 @@
           "schemaTo": "cuentas_por_cobrar",
           "columnsFrom": [
             "producto_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "lineas_de_venta_menu_fk": {
-          "name": "lineas_de_venta_menu_fk",
-          "tableFrom": "lineas_de_venta",
-          "tableTo": "menus_del_dia",
-          "schemaTo": "cuentas_por_cobrar",
-          "columnsFrom": [
-            "menu_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "lineas_de_venta_documento_de_inventario_fk": {
-          "name": "lineas_de_venta_documento_de_inventario_fk",
-          "tableFrom": "lineas_de_venta",
-          "tableTo": "documentos",
-          "schemaTo": "inventarios",
-          "columnsFrom": [
-            "documento_de_inventario_id",
             "empresa_id"
           ],
           "columnsTo": [
@@ -8806,10 +8763,6 @@
         }
       },
       "checkConstraints": {
-        "lineas_de_venta_salida_con_documento": {
-          "name": "lineas_de_venta_salida_con_documento",
-          "value": "\"cuentas_por_cobrar\".\"lineas_de_venta\".\"estado_de_descarga\" not in ('hecha', 'revertida') or \"cuentas_por_cobrar\".\"lineas_de_venta\".\"documento_de_inventario_id\" is not null"
-        },
         "lineas_de_venta_descripcion_larga": {
           "name": "lineas_de_venta_descripcion_larga",
           "value": "char_length(btrim(\"cuentas_por_cobrar\".\"lineas_de_venta\".\"descripcion\")) between 1 and 200"
@@ -8853,182 +8806,6 @@
         "lineas_de_venta_descuento_con_autor": {
           "name": "lineas_de_venta_descuento_con_autor",
           "value": "\"cuentas_por_cobrar\".\"lineas_de_venta\".\"descuento\" = 0 or \"cuentas_por_cobrar\".\"lineas_de_venta\".\"descuento_dado_por\" is not null"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "cuentas_por_cobrar.lotes_de_linea_de_venta": {
-      "name": "lotes_de_linea_de_venta",
-      "schema": "cuentas_por_cobrar",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "linea_id": {
-          "name": "linea_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "caja_id": {
-          "name": "caja_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lote_id": {
-          "name": "lote_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cantidad": {
-          "name": "cantidad",
-          "type": "numeric(14, 4)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {
-        "lotes_de_linea_de_venta_lote_idx": {
-          "name": "lotes_de_linea_de_venta_lote_idx",
-          "columns": [
-            {
-              "expression": "lote_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "lotes_de_linea_de_venta_empresa_id_empresas_id_fk": {
-          "name": "lotes_de_linea_de_venta_empresa_id_empresas_id_fk",
-          "tableFrom": "lotes_de_linea_de_venta",
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "lotes_de_linea_de_venta_linea_fk": {
-          "name": "lotes_de_linea_de_venta_linea_fk",
-          "tableFrom": "lotes_de_linea_de_venta",
-          "tableTo": "lineas_de_venta",
-          "schemaTo": "cuentas_por_cobrar",
-          "columnsFrom": [
-            "linea_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "lotes_de_linea_de_venta_lote_fk": {
-          "name": "lotes_de_linea_de_venta_lote_fk",
-          "tableFrom": "lotes_de_linea_de_venta",
-          "tableTo": "lotes",
-          "schemaTo": "inventarios",
-          "columnsFrom": [
-            "lote_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "lotes_de_linea_de_venta_unico": {
-          "name": "lotes_de_linea_de_venta_unico",
-          "nullsNotDistinct": false,
-          "columns": [
-            "linea_id",
-            "lote_id"
-          ]
-        }
-      },
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        },
-        "alcance_cuentas_por_cobrar_cajas": {
-          "name": "alcance_cuentas_por_cobrar_cajas",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "('cuentas-por-cobrar.cajas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or caja_id in (\n      select a.caja_id from cuentas_por_cobrar.accesos_a_cajas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )) or (exists (select 1 from cuentas_por_cobrar.lineas_de_venta l where l.id = linea_id))",
-          "withCheck": "('cuentas-por-cobrar.cajas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or caja_id in (\n      select a.caja_id from cuentas_por_cobrar.accesos_a_cajas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )) or (exists (select 1 from cuentas_por_cobrar.lineas_de_venta l where l.id = linea_id))"
-        }
-      },
-      "checkConstraints": {
-        "lotes_de_linea_de_venta_cantidad_positiva": {
-          "name": "lotes_de_linea_de_venta_cantidad_positiva",
-          "value": "\"cuentas_por_cobrar\".\"lotes_de_linea_de_venta\".\"cantidad\" > 0"
         }
       },
       "isRLSEnabled": false
@@ -11476,7 +11253,6 @@
             }
           ],
           "isUnique": false,
-          "where": "\"cuentas_por_cobrar\".\"retenciones_aplicadas\".\"vigente\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -12717,6 +12493,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "destino_de_la_mercaderia": {
+          "name": "destino_de_la_mercaderia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "causa_del_destino": {
+          "name": "causa_del_destino",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "anulado_en": {
           "name": "anulado_en",
           "type": "timestamp with time zone",
@@ -13577,6 +13365,22 @@
         "ventas_motivo_de_anulacion_largo": {
           "name": "ventas_motivo_de_anulacion_largo",
           "value": "\"cuentas_por_cobrar\".\"ventas\".\"motivo_de_anulacion\" is null or char_length(btrim(\"cuentas_por_cobrar\".\"ventas\".\"motivo_de_anulacion\")) between 1 and 300"
+        },
+        "ventas_destino_de_la_mercaderia_valido": {
+          "name": "ventas_destino_de_la_mercaderia_valido",
+          "value": "\"cuentas_por_cobrar\".\"ventas\".\"destino_de_la_mercaderia\" is null or \"cuentas_por_cobrar\".\"ventas\".\"destino_de_la_mercaderia\" in ('volvio', 'error_de_registro', 'merma', 'salida_especial')"
+        },
+        "ventas_destino_solo_en_anulada": {
+          "name": "ventas_destino_solo_en_anulada",
+          "value": "\"cuentas_por_cobrar\".\"ventas\".\"destino_de_la_mercaderia\" is null or \"cuentas_por_cobrar\".\"ventas\".\"estado\" = 'anulada'"
+        },
+        "ventas_causa_segun_el_destino": {
+          "name": "ventas_causa_segun_el_destino",
+          "value": "coalesce(\"cuentas_por_cobrar\".\"ventas\".\"destino_de_la_mercaderia\" in ('merma', 'salida_especial'), false) = (\"cuentas_por_cobrar\".\"ventas\".\"causa_del_destino\" is not null)"
+        },
+        "ventas_causa_valida_para_el_destino": {
+          "name": "ventas_causa_valida_para_el_destino",
+          "value": "\"cuentas_por_cobrar\".\"ventas\".\"causa_del_destino\" is null or (\"cuentas_por_cobrar\".\"ventas\".\"destino_de_la_mercaderia\" = 'merma' and \"cuentas_por_cobrar\".\"ventas\".\"causa_del_destino\" in ('perecedero_o_vencimiento', 'caso_fortuito', 'robo_o_hurto', 'sin_causa_exceptuada')) or (\"cuentas_por_cobrar\".\"ventas\".\"destino_de_la_mercaderia\" = 'salida_especial' and \"cuentas_por_cobrar\".\"ventas\".\"causa_del_destino\" in ('retiro_del_dueno', 'donacion', 'muestra'))"
         }
       },
       "isRLSEnabled": false

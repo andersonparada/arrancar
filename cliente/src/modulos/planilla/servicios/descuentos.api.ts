@@ -3,6 +3,9 @@ import { intercambioDe } from '@/modulos/core/servicios/intercambio';
 import type {
   Abono,
   AbonoConAdvertencias,
+  ConceptoElegible,
+  Condonacion,
+  DatosDeAnulacion,
   DatosDeAbono,
   DatosDeReintegro,
   DatosDeAnticipo,
@@ -10,6 +13,7 @@ import type {
   PlanDeAnticipo,
   DatosDeDescuento,
   DatosDePagoDeAnticipo,
+  DatosDePagoDeReintegro,
   Descuento,
   DescuentoConAdvertencias,
   FiltroDeDescuentos,
@@ -37,6 +41,11 @@ export class ApiDescuentos {
     return this.http.obtener<Descuento>(`${RUTA}/${id}`);
   }
 
+  /** Los conceptos que se pueden elegir en cada clase. */
+  conceptosElegibles() {
+    return this.http.obtener<ConceptoElegible[]>(`${RUTA}/conceptos-elegibles`);
+  }
+
   crear(datos: DatosDeDescuento) {
     return this.http.crear<DescuentoConAdvertencias>(RUTA, datos);
   }
@@ -50,9 +59,9 @@ export class ApiDescuentos {
     return this.http.crear<DescuentoConAdvertencias>(`${RUTA}/${id}/terminar`, { motivo });
   }
 
-  /** En una deuda con el patrono, `causa` dice si se registró por error o si se le perdona. */
-  anular(id: string, motivo: string, causa?: 'registro_por_error' | 'condonacion') {
-    return this.http.crear<DescuentoConAdvertencias>(`${RUTA}/${id}/anular`, { motivo, causa });
+  /** En una deuda con el patrono o un anticipo, `causa` dice si se registró por error o si se le perdona. */
+  anular(id: string, datos: DatosDeAnulacion) {
+    return this.http.crear<DescuentoConAdvertencias>(`${RUTA}/${id}/anular`, datos);
   }
 
   /** Registra el anticipo y lo paga en el mismo paso. */
@@ -63,6 +72,17 @@ export class ApiDescuentos {
   /** El plan de descuento de un anticipo con las reglas del servidor, sin guardar nada. */
   planDeAnticipo(datos: DatosDePlanDeAnticipo) {
     return this.http.crear<PlanDeAnticipo>('/planilla/anticipos/plan', datos);
+  }
+
+  listarCondonaciones(descuentoId: string) {
+    return this.http.obtener<Condonacion[]>(`${RUTA}/${descuentoId}/condonaciones`);
+  }
+
+  /** Solo por error de registro: reabre la deuda. */
+  anularCondonacion(descuentoId: string, condonacionId: string, motivo: string) {
+    return this.http.crear<DescuentoConAdvertencias>(`${RUTA}/${descuentoId}/condonaciones/${condonacionId}/anular`, {
+      motivo,
+    });
   }
 
   listarAbonos(descuentoId: string) {
@@ -81,6 +101,11 @@ export class ApiDescuentos {
   /** Devuelve a la persona lo que se le descontó de más (con la planilla o por Bancos). */
   reintegrar(descuentoId: string, datos: DatosDeReintegro) {
     return this.http.crear<AbonoConAdvertencias>(`${RUTA}/${descuentoId}/reintegros`, datos);
+  }
+
+  /** Paga por Bancos un reintegro «por pagar»; lo hace una persona con ese permiso. */
+  pagarReintegro(descuentoId: string, reintegroId: string, pago: DatosDePagoDeReintegro) {
+    return this.http.crear<AbonoConAdvertencias>(`${RUTA}/${descuentoId}/reintegros/${reintegroId}/pagar`, pago);
   }
 
   anularReintegro(descuentoId: string, reintegroId: string, motivo: string) {

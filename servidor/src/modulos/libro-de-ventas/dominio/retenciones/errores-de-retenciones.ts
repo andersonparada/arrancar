@@ -1,5 +1,6 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { mesEnLetras } from '../fechas-del-libro.js';
 
 /** La retención ya está anulada: no se toca. */
 export class RetencionAnulada extends ReglaDeNegocioInfringida {
@@ -128,14 +129,20 @@ export class ConstanciaInvalida extends DatoInvalido {
   readonly codigo = 'constancia_invalida';
 }
 
-/** La constancia es de un mes ya declarado y no se eligió otro período. */
+/**
+ * El mes en que quedaría la retención ya está declarado: sin elección se pregunta (`elegir`); escogido y con el control
+ * encendido, hay que reabrirlo (`reabrir`). Nada se guarda.
+ */
 export class PeriodoDeAplicacionDeclarado extends ReglaDeNegocioInfringida {
   readonly codigo = 'periodo_de_aplicacion_declarado';
 
-  constructor(periodo: string) {
+  constructor(periodo: string, detalles: { razon: 'elegir' | 'reabrir' } & Record<string, unknown>) {
+    const mes = mesEnLetras(periodo);
     super(
-      'La constancia es de un período declarado: reabra el período para rectificarlo, o elija otro período con su contador.',
-      { periodo },
+      detalles.razon === 'elegir'
+        ? `El período de ${mes} ya está declarado: elija en qué mes restar la retención.`
+        : `Para restarla en ${mes}, primero reabra ese período. La constancia todavía no se guarda.`,
+      { periodo, ...detalles },
     );
   }
 }
@@ -143,4 +150,15 @@ export class PeriodoDeAplicacionDeclarado extends ReglaDeNegocioInfringida {
 /** El período al que se quiere pasar la retención ya está declarado (o no es un mes válido). */
 export class PeriodoDeAplicacionInvalido extends DatoInvalido {
   readonly codigo = 'periodo_de_aplicacion_invalido';
+}
+
+/** Al ingresar la factura a la cartera, el cargo entró ya sin esta retención: subirla dejaría a la cartera de más. */
+export class RetencionDescontadaAlIngresar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'retencion_descontada_al_ingresar';
+
+  constructor() {
+    super(
+      'Esta retención ya se descontó al ingresar la factura a la cartera y no se puede subir: anúlela, ingrese lo que vuelve a «Por cobrar sin cartera» e infórmela de nuevo.',
+    );
+  }
 }

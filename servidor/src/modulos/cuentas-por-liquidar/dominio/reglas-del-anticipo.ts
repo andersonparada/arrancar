@@ -111,14 +111,18 @@ export interface RevisionDeAnulacion {
 }
 
 /**
- * Un anticipo se anula si está abierto, sin gastos vigentes y su cheque no está cobrado.
- * @throws AnticipoYaAnulado, AnticipoLiquidado, AnticipoConGastos, AnticipoCobrado
+ * Un anticipo se anula si está abierto, sin gastos vigentes y su cheque no está cobrado. «Cobrado» manda sobre lo demás:
+ * no se pide quitar gastos ni reabrir lo que al final tampoco se podría anular.
+ * @throws AnticipoYaAnulado, AnticipoCobrado, AnticipoLiquidado, AnticipoConGastos
  */
-export function exigirAnticipoAnulable(anticipo: Anticipo, { gastosVigentes, conciliado }: RevisionDeAnulacion): void {
+export function exigirAnticipoAnulable(
+  anticipo: Pick<Anticipo, 'estado' | 'numero' | 'anioDeNumero'>,
+  { gastosVigentes, conciliado }: RevisionDeAnulacion,
+): void {
   if (anticipo.estado === 'anulado') throw new AnticipoYaAnulado(numeroDe(anticipo));
+  if (conciliado) throw new AnticipoCobrado(numeroDe(anticipo), anticipo.estado === 'liquidado');
   if (anticipo.estado === 'liquidado') throw new AnticipoLiquidado(numeroDe(anticipo));
   if (gastosVigentes > 0) throw new AnticipoConGastos(numeroDe(anticipo));
-  if (conciliado) throw new AnticipoCobrado(numeroDe(anticipo));
 }
 
 /** Cómo anuló Bancos el movimiento de la entrega y qué fecha contable resulta. */

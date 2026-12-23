@@ -2,9 +2,12 @@ import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { problemaDelDocumento, type ReglasDeDocumento } from '@/modulos/core/utilidades/documentos';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { DatosDeConstancia } from '../../servicios/constancias.api';
-import type { ImpuestoRetenido, RetencionRecibida } from '../../servicios/retenciones.api';
+import type { RetencionRecibida } from '../../servicios/retenciones.api';
 import { aCentavos, deCentavos, sumarMontos } from '../comunes/dinero';
 import { fechaDe } from '../documentos/edicion-de-documento';
+import type { ReglasDelMes } from './mes-de-la-retencion';
+import type { EstadoDelMes, MesDeclarado } from './planes-del-mes';
+import { erroresDelMes, mesPorEnviar } from './pregunta-del-mes';
 
 export const MAXIMO_DEL_NUMERO_DE_CONSTANCIA = 40;
 export const MAXIMO_DEL_MOTIVO_DEL_PERIODO = 300;
@@ -18,21 +21,15 @@ export const REGLAS_DEL_ARCHIVO_DE_CONSTANCIA: ReglasDeDocumento = {
 };
 
 /** La ventana de registrar una constancia: las retenciones que ampara y lo que el usuario escribe. */
-export interface EdicionDeConstancia {
+export interface EdicionDeConstancia extends EstadoDelMes {
   abierta: boolean;
   clienteId: string;
-  impuesto: ImpuestoRetenido;
-  retenciones: RetencionRecibida[];
   numero: string;
-  fecha: string;
   total: string;
-  /** Se escoge a mano el período (solo si el propuesto ya está declarado). */
-  eligePeriodo: boolean;
-  /** `AAAA-MM`. */
-  periodo: string;
-  motivoDelPeriodo: string;
   archivo: File | null;
 }
+
+const SIN_REGLAS: ReglasDelMes = { privados: null, sectorPublico: null };
 
 export const edicionDeConstanciaVacia = (): EdicionDeConstancia => ({
   abierta: false,
@@ -42,14 +39,19 @@ export const edicionDeConstanciaVacia = (): EdicionDeConstancia => ({
   numero: '',
   fecha: '',
   total: '',
-  eligePeriodo: false,
+  eleccion: null,
   periodo: '',
   motivoDelPeriodo: '',
+  declarado: null,
+  reglas: SIN_REGLAS,
   archivo: null,
 });
 
 /** Abre con las retenciones marcadas (todas del mismo cliente e impuesto) y el total ya sumado. */
-export function edicionDeConstanciaAbierta(retenciones: readonly RetencionRecibida[]): EdicionDeConstancia {
+export function edicionDeConstanciaAbierta(
+  retenciones: readonly RetencionRecibida[],
+  reglas: ReglasDelMes,
+): EdicionDeConstancia {
   const [primera] = retenciones;
   return {
     ...edicionDeConstanciaVacia(),
@@ -57,9 +59,27 @@ export function edicionDeConstanciaAbierta(retenciones: readonly RetencionRecibi
     clienteId: primera?.clienteId ?? '',
     impuesto: primera?.impuesto ?? 'iva',
     retenciones: [...retenciones],
+    reglas,
     total: sumarMontos(retenciones.map((retencion) => retencion.monto)),
   };
 }
+
+/** Al cambiar la fecha, lo escogido, el motivo y lo que se sabía de los meses declarados ya no vale. */
+export const sinEleccionDelMes = (edicion: EdicionDeConstancia): EdicionDeConstancia => ({
+  ...edicion,
+  eleccion: null,
+  periodo: '',
+  motivoDelPeriodo: '',
+  declarado: null,
+});
+
+/** El servidor preguntó en qué mes restar: queda sin marcar (salvo «otro mes», que dice que hay que reabrirlo). */
+export const conMesDeclarado = (edicion: EdicionDeConstancia, declarado: MesDeclarado): EdicionDeConstancia => ({
+  ...edicion,
+  declarado,
+  eleccion: edicion.eleccion === 'otro' ? 'otro' : null,
+  motivoDelPeriodo: edicion.eleccion === 'otro' ? edicion.motivoDelPeriodo : '',
+});
 
 export const sumaDeLasRetenciones = (edicion: Pick<EdicionDeConstancia, 'retenciones'>): string =>
   sumarMontos(edicion.retenciones.map((retencion) => retencion.monto));
@@ -96,21 +116,13 @@ export function erroresDeConstancia(edicion: EdicionDeConstancia, hoy: string = 
     fecha: errorDeLaFecha(edicion.fecha, hoy),
     total: errorDelTotal(edicion.total),
     archivo: edicion.archivo && problemaDelDocumento(edicion.archivo, REGLAS_DEL_ARCHIVO_DE_CONSTANCIA),
-    ...(edicion.eligePeriodo ? erroresDelPeriodo(edicion) : {}),
+    ...erroresDelMes(edicion),
   };
   return Object.fromEntries(Object.entries(posibles).filter((par): par is [string, string] => Boolean(par[1])));
 }
 
-function erroresDelPeriodo(edicion: EdicionDeConstancia): Record<string, string> {
-  const errores: Record<string, string> = {};
-  if (!edicion.periodo) errores.periodoDeAplicacion = 'Escoja el mes en que debe contar.';
-  if (!edicion.motivoDelPeriodo.trim()) errores.motivoDelPeriodo = 'Diga por qué se cuenta en ese mes.';
-  return errores;
-}
-
-/** Lo que se manda al servidor; el período solo va si se escogió a mano. */
+/** Lo que se manda al servidor. */
 export function datosDeConstancia(edicion: EdicionDeConstancia): DatosDeConstancia {
-  const aMano = edicion.eligePeriodo;
   return {
     clienteId: edicion.clienteId,
     impuesto: edicion.impuesto,
@@ -118,11 +130,12 @@ export function datosDeConstancia(edicion: EdicionDeConstancia): DatosDeConstanc
     fecha: edicion.fecha,
     total: edicion.total.trim().replace(',', '.'),
     retencionIds: edicion.retenciones.map((retencion) => retencion.id),
-    periodoDeAplicacion: aMano ? `${edicion.periodo}-01` : null,
-    motivoDelPeriodo: aMano ? edicion.motivoDelPeriodo.trim() : null,
+    ...mesPorEnviar(edicion),
   };
 }
 
-/** El servidor dice que el mes de la constancia ya está declarado: hay que ofrecer otro período. */
-export const esPeriodoDeclarado = (error: unknown): boolean =>
-  error instanceof ErrorApi && error.codigo === 'periodo_de_aplicacion_declarado';
+/** Los dos meses posibles que manda el servidor cuando el que toca ya está declarado; `null` con otro error. */
+export const mesDeclaradoDe = (error: unknown): MesDeclarado | null =>
+  error instanceof ErrorApi && error.codigo === 'periodo_de_aplicacion_declarado'
+    ? (error.detalles as MesDeclarado)
+    : null;

@@ -6,6 +6,7 @@ import {
   avisosDeModulosDelLote,
   cantidadDeApertura,
   conCheque,
+  estanTodosMarcados,
   motivoSugerido,
   problemasDelError,
   seleccionDeTodos,
@@ -31,6 +32,8 @@ const cheque = (chequeId: string, monto: string, numero = 1): ChequeCaduco => ({
   origen: 'suelto',
   moduloDeOrigen: null,
   parteDeApertura: null,
+  puedeAnular: true,
+  ligas: [],
 });
 
 const cheques = [cheque('a', '0.10', 1), cheque('b', '0.20', 2), cheque('c', '1250.50', 3)];
@@ -85,6 +88,14 @@ describe('selección de cheques caducos', () => {
     expect(seleccionVigente([cheques[0]!], ['a', 'b'])).toEqual(['a']);
   });
 
+  it('lo que otro módulo no deja anular no se marca, ni con «todos»', () => {
+    const conLigado = [cheques[0]!, { ...cheques[1]!, puedeAnular: false }];
+    expect(seleccionDeTodos(conLigado, true)).toEqual(['a']);
+    expect(seleccionVigente(conLigado, ['a', 'b'])).toEqual(['a']);
+    expect(estanTodosMarcados(conLigado, ['a'])).toBe(true);
+    expect(estanTodosMarcados([conLigado[1]!], [])).toBe(false);
+  });
+
   it('sugiere el motivo con el plazo de la empresa', () => {
     expect(motivoSugerido(7)).toBe('Cheque caduco: más de 7 meses sin cobrar');
     expect(motivoSugerido(1)).toBe('Cheque caduco: más de 1 mes sin cobrar');
@@ -122,6 +133,7 @@ describe('lo que la anulación en lote hace con los cheques de otros módulos', 
   it('cuenta solo los marcados; sin cheques de otros módulos no dice nada', () => {
     expect(avisosDeModulosDelLote(lista, ['b'])).toEqual([
       '1 de estos cheques es de Cuentas por pagar: al anularlo también se anula su pago o su retiro, y las facturas que cubría vuelven a quedar con saldo pendiente.',
+      'Si alguno no se puede, no se anula ninguno y aquí se dice cuál.',
     ]);
     expect(avisosDeModulosDelLote(lista, ['d'])).toEqual([]);
   });

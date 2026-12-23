@@ -201,7 +201,7 @@ describe('documento registrado en el libro de compras', () => {
     expect(con(lineas, 'gasto_por_concepto')).toHaveLength(0);
   });
 
-  it('una factura anterior al inicio contable también cuenta como ejercicio cerrado', () => {
+  it('una factura de un año anterior al del inicio contable también cuenta como ejercicio cerrado', () => {
     const datos = documento({
       tipo: 'nota_de_credito',
       documentoAfectado: { documentoId: null, fechaDeEfecto: '2025-12-31' },

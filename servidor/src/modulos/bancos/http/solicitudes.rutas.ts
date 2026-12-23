@@ -53,6 +53,11 @@ function rutasDeConsulta(
     preHandler,
     handler: controlador.reporte,
   });
+  app.get(`${RUTA}/cambios-de-controles`, {
+    schema: { tags },
+    preHandler: proteger({ permiso: 'bancos.solicitudes.aprobar' }),
+    handler: controlador.cambiosDeControles,
+  });
   rutasDeIntercambio(app, { ...EN_EXCEL, intercambio, filtro: esquemaDelReporteDeSolicitudes });
   app.get(`${RUTA}/:id`, { schema: { tags, params }, preHandler, handler: controlador.obtener });
 }

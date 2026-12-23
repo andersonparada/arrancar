@@ -37,9 +37,33 @@ describe('saldoPendienteSinCartera', () => {
     expect(saldoPendienteSinCartera({ ...base, retencionesVigentes: 1500, retencionesAlRegistrar: 500 })).toBe(9000);
   });
 
-  it('las retenciones de la misma transacción no se restan dos veces y nunca queda negativo', () => {
+  it('las retenciones de la misma transacción no se restan dos veces', () => {
     expect(saldoPendienteSinCartera({ ...base, retencionesVigentes: 500, retencionesAlRegistrar: 500 })).toBe(10000);
-    expect(saldoPendienteSinCartera({ ...base, bajasVigentes: 20000 })).toBe(0);
+  });
+
+  it('una retención del registro que se anula o baja devuelve deuda, sin tope', () => {
+    const conEsperada = { ...base, porCobrar: 1_102_000, retencionesAlRegistrar: 18_000 };
+
+    expect(saldoPendienteSinCartera({ ...conEsperada, retencionesVigentes: 0 })).toBe(1_120_000);
+    expect(saldoPendienteSinCartera({ ...conEsperada, rebajasDeNotas: 112_000, retencionesVigentes: 16_200 })).toBe(
+      991_800,
+    );
+  });
+
+  it('queda negativo si la cartera recibió de más, y es cero sin nada por cobrar al registrar', () => {
+    expect(saldoPendienteSinCartera({ ...base, bajasVigentes: 11800 })).toBe(-1800);
+    expect(saldoPendienteSinCartera({ ...base, porCobrar: 0, retencionesAlRegistrar: 500 })).toBe(0);
+  });
+});
+
+describe('anular una nota cuyo saldo a favor ya entró a la cartera', () => {
+  const nota = [fila('saldo_a_favor_sin_cartera', 30000)];
+  const deNota = (bajasDeSaldoAFavor: number) =>
+    armarLiquidacionesDeAnulacion(nota, { ...SIN_ELECCION, esAbono: true, bajasDeSaldoAFavor });
+
+  it('revierte solo lo que no se ingresó, y en cero no escribe fila', () => {
+    expect(deNota(10000).map((f) => f.monto)).toEqual([20000]);
+    expect(deNota(30000)).toEqual([]);
   });
 });
 

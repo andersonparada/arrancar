@@ -11,8 +11,8 @@ import {
   type TipoDeLinea,
 } from '../../composables/ajustes/edicion-de-ajuste';
 import {
-  AYUDA_DE_CAUSA,
-  AYUDA_DEL_NUMERO_DE_SOPORTE,
+  ayudaDeCausa,
+  ayudaDelNumeroDeSoporte,
   ETIQUETAS_DE_CAUSA_DE_AJUSTE,
 } from '../../composables/ajustes/textos-de-ajuste';
 
@@ -30,6 +30,8 @@ const props = defineProps<{
   manejaLotes: boolean;
   verCostos: boolean;
   puedeVerSalidas: boolean;
+  /** Si la empresa genera débito fiscal a la fecha del ajuste; sin saberlo, se asume que sí. */
+  conIva: boolean;
 }>();
 const linea = defineModel<EdicionDeLineaDeAjuste>({ required: true });
 const emit = defineEmits<{
@@ -51,7 +53,7 @@ const opcionesDeCausa = computed<OpcionDeRegistro[]>(() => [
 ]);
 const campo = (nombre: string) => props.errores[`lineas.${props.indice}.${nombre}`];
 const esFaltante = computed(() => linea.value.tipo === 'faltante');
-const ayudaDeLaCausa = computed(() => (linea.value.causa ? AYUDA_DE_CAUSA[linea.value.causa] : undefined));
+const ayudaDeLaCausa = computed(() => (linea.value.causa ? ayudaDeCausa(linea.value.causa, props.conIva) : undefined));
 
 function elegirArticulo(valor: string | null | undefined): void {
   linea.value.articuloId = valor ?? null;
@@ -129,7 +131,7 @@ function elegirTipo(valor: string | null | undefined): void {
         v-if="esFaltante"
         v-model="linea.soporteNumero"
         etiqueta="Número del acta o de la denuncia"
-        :ayuda="AYUDA_DEL_NUMERO_DE_SOPORTE"
+        :ayuda="ayudaDelNumeroDeSoporte(conIva)"
         :error="campo('soporteNumero')"
       />
       <CampoSelector

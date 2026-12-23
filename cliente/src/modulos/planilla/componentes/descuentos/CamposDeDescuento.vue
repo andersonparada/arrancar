@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarConceptosElegibles } from '../../composables/descuentos/conceptos-elegibles';
 import { computed, watch } from 'vue';
 import { Info } from 'lucide-vue-next';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -18,6 +19,7 @@ import {
 } from '../../composables/descuentos/textos-de-descuentos';
 import type { ClaseDeDescuento } from '../../servicios/descuentos.tipos';
 import CamposDeConstancia from './CamposDeConstancia.vue';
+import CamposDelPapel from './CamposDelPapel.vue';
 import CamposDelEmbargo from './CamposDelEmbargo.vue';
 import SelectorDeBeneficiario from './SelectorDeBeneficiario.vue';
 
@@ -32,6 +34,14 @@ defineProps<{
 const edicion = defineModel<EdicionDeDescuento>({ required: true });
 
 const campos = computed(() => camposDeLaClase(edicion.value.clase, edicion.value.subtipoDeDeuda));
+const conceptos = usarConceptosElegibles(computed(() => edicion.value.clase));
+// El concepto de una clase no vale para otra.
+watch(
+  () => edicion.value.clase,
+  () => {
+    if (!edicion.value.id) edicion.value.conceptoId = null;
+  },
+);
 const esPorDanos = computed(() => edicion.value.subtipoDeDeuda === 'danos');
 // En un descuento nuevo, lo marcado para una clase o un subtipo no vale para otro.
 watch(
@@ -93,6 +103,12 @@ const cambiaSubtipo = computed(() => cambiaElSubtipo(edicion.value));
       {{ AYUDA_DE_CLASE[edicion.clase] }}
     </p>
     <template v-if="edicion.clase">
+      <CampoSelector
+        v-if="conceptos.hayDondeElegir.value"
+        v-model="edicion.conceptoId"
+        etiqueta="Concepto en el recibo"
+        :opciones="[{ valor: null, texto: 'El de siempre para esta clase' }, ...conceptos.opciones.value]"
+      />
       <CampoSelector v-model="edicion.forma" etiqueta="Cómo se descuenta" requerido :opciones="formas" />
       <p class="-mt-2 text-xs text-tierra-600 dark:text-tierra-300">{{ AYUDA_DE_FORMA[edicion.forma] }}</p>
       <div class="grid gap-3 sm:grid-cols-2">
@@ -151,11 +167,16 @@ const cambiaSubtipo = computed(() => cambiaElSubtipo(edicion.value));
         :es-alimentos="campos.esAlimentos"
       />
       <CamposDeConstancia v-if="campos.conConstancia" v-model="edicion" :errores="errores" />
+      <CamposDelPapel v-if="campos.papel" v-model="edicion" :tipo="campos.papel" :errores="errores" />
       <SelectorDeBeneficiario
         v-if="campos.tieneBeneficiario && !campos.esEmbargo && puedeBuscarPersonas"
         v-model="edicion.beneficiarioTerceroId"
         etiqueta="Quién recibe lo descontado"
-        ayuda="La financiera, cooperativa o sindicato, si está registrado en Terceros. Opcional al registrar; hace falta para pagar lo retenido."
+        :ayuda="
+          edicion.beneficiarioNombre
+            ? `Hoy lo recibe ${edicion.beneficiarioNombre}; busque otro solo para cambiarlo.`
+            : 'La financiera, cooperativa o sindicato, si está registrado en Terceros. Opcional al registrar; hace falta para pagar lo retenido.'
+        "
         :error="errores.beneficiarioTerceroId"
       />
       <CampoInterruptor

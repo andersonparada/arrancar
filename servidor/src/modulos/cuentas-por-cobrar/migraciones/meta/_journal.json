@@ -138,29 +138,64 @@
     {
       "idx": 19,
       "version": "7",
-      "when": 1798035203031,
-      "tag": "0019_vcj_8_venta_del_recibo_y_entrega",
+      "when": 1798034912815,
+      "tag": "0019_cxc_7_indices_por_cargo",
       "breakpoints": true
     },
     {
       "idx": 20,
       "version": "7",
-      "when": 1798047733186,
-      "tag": "0020_vcj_6_menu_y_descarga_posterior",
+      "when": 1798043534978,
+      "tag": "0020_vcj_4j_destino_de_la_mercaderia",
       "breakpoints": true
     },
     {
       "idx": 21,
       "version": "7",
-      "when": 1798047736215,
-      "tag": "0021_vcj_6_documento_por_linea_y_pendientes",
+      "when": 1798045602008,
+      "tag": "0021_cxc_1s_origen_sin_auxiliar",
       "breakpoints": true
     },
     {
       "idx": 22,
       "version": "7",
-      "when": 1798047739316,
-      "tag": "0022_vcj_6_salida_con_documento",
+      "when": 1798048824519,
+      "tag": "0022_vcj_8_venta_del_recibo_y_entrega",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798050805982,
+      "tag": "0023_cxc_5_cheque_rechazado",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798050806982,
+      "tag": "0024_cxc_5_turno_y_auditoria",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798057669876,
+      "tag": "0025_vcj_6_menu_y_descarga_posterior",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798057671517,
+      "tag": "0026_vcj_6_documento_por_linea_y_pendientes",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798057673211,
+      "tag": "0027_vcj_6_salida_con_documento",
       "breakpoints": true
     }
   ]

@@ -5,6 +5,8 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
+  avisoAlAnularReintegro,
+  sePuedePasarAlFiniquito,
   sePuedeReintegrar,
   textoDelReintegro,
   type PermisosDeReintegros,
@@ -12,6 +14,7 @@ import {
 import { NOMBRES_DE_CLASE } from '../../composables/descuentos/textos-de-descuentos';
 import type { usarReintegros } from '../../composables/descuentos/usar-reintegros';
 import CamposDelReintegro from './CamposDelReintegro.vue';
+import FormularioDePagoDeReintegro from './FormularioDePagoDeReintegro.vue';
 import ListaDeMovimientos from './ListaDeMovimientos.vue';
 
 /** Lo que se le ha devuelto a la persona de un descuento: la lista, anular uno y registrar otro. */
@@ -22,8 +25,13 @@ const props = defineProps<{
   chequeras: OpcionBuscable<string>[];
 }>();
 const { edicion, reintegros, cargando, registro, anulacion, anulando, motivoDeAnulacion } = props.pantalla;
+const { pago, puedePagar } = props.pantalla;
 
 const descuento = computed(() => edicion.value.descuento);
+const avisoDeAnulacion = computed(() => {
+  const estado = reintegros.value.find(({ id }) => id === anulando.value)?.estado;
+  return avisoAlAnularReintegro(estado, sePuedePasarAlFiniquito(edicion.value));
+});
 const puede = computed(() => (descuento.value ? sePuedeReintegrar(descuento.value, props.permisos) : false));
 </script>
 
@@ -42,6 +50,10 @@ const puede = computed(() => (descuento.value ? sePuedeReintegrar(descuento.valu
           <dt class="text-xs text-tierra-500">Ya reintegrado</dt>
           <dd>{{ formatearMonto(descuento.reintegrado) }}</dd>
         </div>
+        <div v-if="Number(descuento.reintegradoPorPagar ?? 0) > 0">
+          <dt class="text-xs text-tierra-500">Por pagar</dt>
+          <dd>{{ formatearMonto(descuento.reintegradoPorPagar) }}</dd>
+        </div>
       </dl>
       <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
       <p v-else-if="!reintegros.length" class="text-sm text-tierra-600 dark:text-tierra-300">
@@ -55,12 +67,32 @@ const puede = computed(() => (descuento.value ? sePuedeReintegrar(descuento.valu
         :texto-de="textoDelReintegro"
         :puede-anular="permisos.reintegrar"
         :anulando="anulando"
-        aviso-de-anulacion="Se deshace el pago: se retira de la planilla o Bancos anula su movimiento. Si una planilla aprobada ya lo pagó, no se puede."
+        :aviso-de-anulacion="avisoDeAnulacion"
         :error="anulacion.errores.value.motivo"
         :enviando="anulacion.enviando.value"
         @empezar="pantalla.empezarAnulacion"
         @anular="pantalla.anular"
         @cancelar="pantalla.cancelarAnulacion"
+      >
+        <template #acciones="{ movimiento }">
+          <BotonBase
+            v-if="puedePagar && movimiento.estado === 'por_pagar' && pago.pago.value.id !== movimiento.id"
+            variante="secundario"
+            pequeno
+            @click="pago.empezar(movimiento)"
+            >Pagar</BotonBase
+          >
+        </template>
+      </ListaDeMovimientos>
+      <FormularioDePagoDeReintegro
+        v-if="pago.pago.value.id"
+        v-model="pago.pago.value"
+        :errores="pago.errores.value"
+        :enviando="pago.enviando.value"
+        :cuentas="cuentas"
+        :chequeras="chequeras"
+        @guardar="pago.guardar"
+        @cancelar="pago.cancelar"
       />
       <form
         v-if="puede"
@@ -71,6 +103,7 @@ const puede = computed(() => (descuento.value ? sePuedeReintegrar(descuento.valu
         <CamposDelReintegro
           v-model="edicion"
           :errores="registro.errores.value"
+          :puede-pagar="puedePagar"
           :cuentas="cuentas"
           :chequeras="chequeras"
         />

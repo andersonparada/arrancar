@@ -1,10 +1,19 @@
+import { getTableColumns, sql } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { ConstanciaRecibida } from '../../dominio/retenciones/constancia-recibida.js';
 import type { RetencionRecibida } from '../../dominio/retenciones/retencion-recibida.js';
 import type { constanciasRecibidas } from './constancias-recibidas.tablas.js';
-import type { retencionesRecibidas } from './retenciones-recibidas.tablas.js';
+import { retencionesRecibidas } from './retenciones-recibidas.tablas.js';
 
-export type FilaDeRetencion = typeof retencionesRecibidas.$inferSelect;
+/** Subconsulta y no `join`, para que `for update` siga bloqueando solo la retención. */
+const fechaDelDocumento = sql<string | null>`coalesce(${retencionesRecibidas.fechaDeSaldoInicial}, (
+  select d.fecha_emision from libro_de_ventas.documentos d
+  where d.id = libro_de_ventas.retenciones_recibidas.documento_id))::text`;
+
+/** Las columnas con que todo lector trae una retención. */
+export const COLUMNAS_DE_RETENCION = { ...getTableColumns(retencionesRecibidas), fechaDelDocumento };
+
+export type FilaDeRetencion = typeof retencionesRecibidas.$inferSelect & { fechaDelDocumento: string | null };
 export type FilaDeConstancia = typeof constanciasRecibidas.$inferSelect;
 
 /** De la fila de PostgreSQL a la retención del dominio (dinero en centavos, porcentaje en centésimas). */
@@ -18,6 +27,7 @@ export function retencionDeFila(fila: FilaDeRetencion): RetencionRecibida {
     impuesto: fila.impuesto,
     origen: fila.origen,
     referenciaDeSaldoInicial: fila.referenciaDeSaldoInicial,
+    fechaDelDocumento: fila.fechaDelDocumento,
     base: aCentavos(fila.base),
     porcentaje: fila.porcentaje === null ? null : aCentavos(fila.porcentaje),
     montoPropuesto: aCentavos(fila.montoPropuesto),
@@ -44,6 +54,7 @@ export function filaDeRetencion(retencion: RetencionRecibida): typeof retencione
     impuesto: retencion.impuesto,
     origen: retencion.origen,
     referenciaDeSaldoInicial: retencion.referenciaDeSaldoInicial,
+    fechaDeSaldoInicial: retencion.origen === 'saldo_inicial' ? retencion.fechaDelDocumento : null,
     base: deCentavos(retencion.base),
     porcentaje: retencion.porcentaje === null ? null : deCentavos(retencion.porcentaje),
     montoPropuesto: deCentavos(retencion.montoPropuesto),

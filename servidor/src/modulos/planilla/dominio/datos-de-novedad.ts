@@ -1,4 +1,7 @@
-export const CLASES_DE_NOVEDAD = ['ausencia', 'dias', 'horas', 'unidades', 'monto'] as const;
+/** Las que se pueden escribir en «Novedades» y en su Excel. */
+export const CLASES_QUE_SE_ESCRIBEN = ['ausencia', 'dias', 'horas', 'unidades', 'monto'] as const;
+/** `horas_ordinarias` solo nace de El día de la cuadrilla: cuenta como día, a diferencia de las `horas` (extra o nocturnas). */
+export const CLASES_DE_NOVEDAD = [...CLASES_QUE_SE_ESCRIBEN, 'horas_ordinarias'] as const;
 export const MOTIVOS_DE_AUSENCIA = [
   'injustificada',
   'permiso_sin_goce',
@@ -6,8 +9,16 @@ export const MOTIVOS_DE_AUSENCIA = [
   'suspension_sin_cobertura_igss',
   'permiso_con_goce',
 ] as const;
-/** `descuentos`: lo que genera Planilla misma al condonar una deuda o reintegrar un descuento (PL-8d, §37.5). */
-export const ORIGENES_DE_NOVEDAD = ['manual', 'cultivos', 'ganaderia', 'descuentos'] as const;
+/** `descuentos`: lo que genera Planilla misma al condonar una deuda o reintegrar un descuento (PL-8d, §37.5); `cuadrilla`: el
+ * reparto de una jornada (§39.11); `dia_de_cuadrilla`: lo anotado en El día de la cuadrilla (PL-DIA). */
+export const ORIGENES_DE_NOVEDAD = [
+  'manual',
+  'cultivos',
+  'ganaderia',
+  'descuentos',
+  'cuadrilla',
+  'dia_de_cuadrilla',
+] as const;
 export const ESTADOS_DE_NOVEDAD = ['vigente', 'anulada'] as const;
 
 export type ClaseDeNovedad = (typeof CLASES_DE_NOVEDAD)[number];
@@ -19,6 +30,7 @@ export type EstadoDeNovedad = (typeof ESTADOS_DE_NOVEDAD)[number];
 export const FORMA_DE_CALCULO_POR_CLASE = {
   dias: 'por_dia',
   horas: 'por_hora',
+  horas_ordinarias: 'por_hora',
   unidades: 'por_unidad',
   monto: 'monto_fijo',
 } as const;

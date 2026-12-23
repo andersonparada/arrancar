@@ -21,7 +21,8 @@ export function montoNormalizado(texto: string): string | null {
   const limpio = texto.replace(/[Qq,\s]/g, '');
   const partes = /^(\d{1,12})(?:\.(\d{0,2}))?$/.exec(limpio);
   if (!partes) return null;
-  return `${partes[1]}.${(partes[2] ?? '').padEnd(2, '0')}`;
+  const enteros = partes[1]!.replace(/^0+(?=\d)/, '');
+  return `${enteros}.${(partes[2] ?? '').padEnd(2, '0')}`;
 }
 
 const comoLista = (valor: unknown) => (Array.isArray(valor) ? (valor as NivelDeAprobacion[]) : []);

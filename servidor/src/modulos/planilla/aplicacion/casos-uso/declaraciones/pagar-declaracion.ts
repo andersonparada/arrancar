@@ -5,18 +5,14 @@ import { DeclaracionPagada } from '../../../dominio/declaraciones/eventos-de-dec
 import { exigirMesCerrado, exigirPagable } from '../../../dominio/declaraciones/reglas-de-declaracion.js';
 import type { DeclaracionDto } from '../../dto/declaracion.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
-import {
-  ejecutarUnaVezEnPagos,
-  exigirBancos,
-  exigirMontosParaPagar,
-  fechaDeOperacion,
-} from '../pagos/dependencias-de-pagos.js';
+import { exigirBancos, exigirMontosParaPagar, fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import { avisosDeBancos } from '../pagos/pagar-por-transferencia.js';
 import {
   declaracionParaModificar,
   RECURSO_DE_DECLARACIONES,
   type DependenciasDeDeclaraciones,
 } from './dependencias-de-declaraciones.js';
+import { ejecutarUnaVezConAlcance } from './alcance-de-declaraciones.js';
 import { fichaDeLaDeclaracion, fichaDeLaDeclaracionPorId } from './ficha-de-la-declaracion.js';
 
 export interface SolicitudDePagoDeDeclaracion {
@@ -74,7 +70,7 @@ export class PagarDeclaracion {
       clave: solicitud.claveDeIdempotencia,
       operacion: `pagar_declaracion:${datos.declaracionId}`,
     };
-    return ejecutarUnaVezEnPagos(this.dependencias, clave, async () => {
+    return ejecutarUnaVezConAlcance(this.dependencias, clave, async () => {
       await exigirBancos(this.dependencias.bancos, operador);
       const declaracion = await declaracionParaModificar(this.dependencias.declaraciones, datos.declaracionId);
       exigirPagable(declaracion);

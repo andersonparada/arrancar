@@ -25,6 +25,7 @@ export type ClaveDeConceptoDeSistema =
   | 'efectivo_para_pagos'
   | 'devolucion_de_efectivo_para_pagos'
   | 'faltante_de_efectivo'
+  | 'cheque_rechazado'
   | 'fondo_de_caja_chica'
   | 'devolucion_de_fondo_de_caja_chica'
   | 'reintegro_de_caja_chica'

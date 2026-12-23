@@ -8,6 +8,7 @@ export function respuestaDePoliticaDeInventarios(): FastifyPluginAsync {
   const politicas = new PoliticasDeContabilizacionEnConfiguracion();
   mediador.responder('contabilidad', 'contabilidad.politica_de_inventarios', async (_datos, operador) => ({
     ajusteDeLoSalido: await politicas.ajusteDeLoSalido(operador),
+    ajusteDeLoProducido: await politicas.ajusteDeLoProducido(operador),
   }));
   return async () => {};
 }

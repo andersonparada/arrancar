@@ -133,7 +133,7 @@ describe('los eventos al anular', () => {
     expect(venta_anulada[0]).toMatchObject({ clienteId, cargoId, entregada: true });
     expect(cobro_anulado).toHaveLength(2);
     expect(cobro_anulado.find((c) => c.esAnticipo)).toMatchObject({
-      ...{ aplicaciones: [{ cargoId, montoCentavos: 4_000 }], saldoAFavorCentavos: 0 },
+      ...{ aplicaciones: [{ cargoId, montoCentavos: 4_000, fecha: HOY }], saldoAFavorCentavos: 0 },
     });
   });
 
@@ -163,7 +163,7 @@ describe('los eventos al anular', () => {
       expect.objectContaining({
         ...{ clienteId, ventaId: null, montoCentavos: 1000, fechaDeAnulacion: HOY, medio: 'efectivo' },
         ...{ destinoDelDinero: expect.any(String), saldoAFavorCentavos: 0, esAnticipo: false },
-        ...{ aplicaciones: [{ cargoId: cargo.id, montoCentavos: 1000 }], retenciones: [] },
+        ...{ aplicaciones: [{ cargoId: cargo.id, montoCentavos: 1000, fecha: HOY }], retenciones: [] },
       }),
     ]);
   });
@@ -196,7 +196,7 @@ describe('los eventos al anular', () => {
     });
     expect(cobro_anulado).toEqual([
       expect.objectContaining({
-        ...{ aplicaciones: [{ cargoId, montoCentavos: 3_000 }], saldoAFavorCentavos: 0, medio: 'efectivo' },
+        ...{ aplicaciones: [{ cargoId, montoCentavos: 3_000, fecha: HOY }], saldoAFavorCentavos: 0, medio: 'efectivo' },
         ...{ destinoDelDinero: expect.any(String), ventaId: venta.id },
       }),
     ]);

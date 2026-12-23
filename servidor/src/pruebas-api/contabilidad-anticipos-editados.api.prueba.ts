@@ -84,7 +84,8 @@ describe('un anticipo descontado por completo', () => {
     const { cuenta, escenario, aprobador } = contabilidad;
     const antes = await saldoDelTrabajador();
     await crearDescuento(cuenta.propietario, anticipoDe({ fechaDeInicio: '2026-05-25' }));
-    expect(await saldoDelTrabajador()).toBe(antes + 30_000);
+    // El anticipo cargado como saldo no publica salida: su saldo ya está en la apertura (§37.23, punto 1).
+    expect(await saldoDelTrabajador()).toBe(antes);
 
     for (let veces = 0; veces < 3; veces++) {
       const planillaId = await planillaConDias(cuenta, { escenario, semana: 12 + semana++ });
@@ -95,7 +96,7 @@ describe('un anticipo descontado por completo', () => {
       expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
     }
 
-    expect(await saldoDelTrabajador()).toBe(antes);
+    expect(await saldoDelTrabajador()).toBe(antes - 30_000);
   });
 });
 
@@ -116,7 +117,7 @@ describe('editar el monto de un anticipo ya informado', () => {
     expect(hecho?.detalle).toContain('Condonación de anticipo pendiente de tratamiento');
     expect(hecho?.detalle).not.toContain('100.00');
     expect(await saldoDeLaCuenta(contabilidad.cuentas.porCobrar)).toBe(porCobrar);
-    expect(await partidasDelOrigen('planilla.anticipos', id)).toBe(1);
+    expect(await partidasDelOrigen('planilla.anticipos', id)).toBe(0);
   });
 
   it('subirlo responde 422 anticipo_informado_no_sube y el anticipo queda como estaba', async () => {

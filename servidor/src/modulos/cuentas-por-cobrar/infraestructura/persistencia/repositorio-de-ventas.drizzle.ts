@@ -30,6 +30,7 @@ const COLUMNAS_PARA_ANULAR = {
   fecha: ventas.fecha,
   total: ventas.total,
   vendidaPor: ventas.vendidaPor,
+  numeroImpreso: ventas.numeroImpreso,
   documentoDeInventarioId: ventas.documentoDeInventarioId,
   esPedido: sql<boolean>`${ventas.entrega} = 'pendiente' or ${ventas.entregadaEn} is distinct from ${ventas.vendidaEn}`,
   fechaDeEntrega: ventas.fechaDeEntrega,
@@ -139,14 +140,14 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
     };
   }
 
-  async cerrarDescargas(ventaId: string, { revertirLoHecho }: { revertirLoHecho: boolean }): Promise<void> {
+  async cerrarDescargas(ventaId: string): Promise<void> {
     const cambiar = async (de: EstadoDeDescarga, a: EstadoDeDescarga) => {
       await transaccionEnCurso()
         .update(lineasDeVenta)
         .set({ estadoDeDescarga: a })
         .where(and(eq(lineasDeVenta.ventaId, ventaId), eq(lineasDeVenta.estadoDeDescarga, de)));
     };
-    if (revertirLoHecho) await cambiar('hecha', 'revertida');
+    await cambiar('hecha', 'revertida');
     await cambiar('pendiente', 'no_aplica');
   }
 
@@ -169,6 +170,8 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
         motivoDeAnulacion: datos.motivo,
         fechaDeAnulacion: datos.fechaDeAnulacion,
         autorizacionDeAnulacionId: datos.autorizacionId,
+        destinoDeLaMercaderia: datos.destinoDeLaMercaderia,
+        causaDelDestino: datos.causaDelDestino,
       })
       .where(eq(ventas.id, ventaId));
     await anularPagos(ventaId, datos.devolucionDirecta);

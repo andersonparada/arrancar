@@ -1,11 +1,14 @@
 import { and, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
+import { violoLaUnicidadDe } from '../../../core/compartido/infraestructura/errores-de-postgres.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { PorcentajeYaDevengadoEnElCiclo, RentaYaDevengada } from '../../dominio/errores-de-renta-en-especie.js';
 import type { RepositorioDeAsignaciones } from '../../aplicacion/puertos/asignaciones.js';
 import type { Asignacion, AsignacionId } from '../../dominio/asignacion.js';
 import { mapeadorDeAsignacion } from './asignacion.mapeador.js';
 import type { RentaDelContrato } from '../../dominio/vida-de-renta.js';
 import { rentasVigentesDelContrato } from './rentas-del-contrato.drizzle.js';
+import { ultimoArticuloDeRentaDelContrato } from './ultima-renta-del-contrato.drizzle.js';
 import { asignaciones } from './asignaciones.tablas.js';
 
 /** El candado de las rentas de un contrato; también lo toma quien lee sus rentas para un aviso de Parcelas. */
@@ -27,7 +30,13 @@ export class RepositorioDeAsignacionesDrizzle implements RepositorioDeAsignacion
   }
 
   async agregar(asignacion: Asignacion): Promise<void> {
-    await transaccionEnCurso().insert(asignaciones).values(mapeadorDeAsignacion.aFila(asignacion));
+    try {
+      await transaccionEnCurso().insert(asignaciones).values(mapeadorDeAsignacion.aFila(asignacion));
+    } catch (error) {
+      if (violoLaUnicidadDe(error, 'asignaciones_una_vez_por_ciclo')) throw new PorcentajeYaDevengadoEnElCiclo();
+      if (violoLaUnicidadDe(error, 'asignaciones_renta_unica')) throw new RentaYaDevengada();
+      throw error;
+    }
   }
 
   /** Solo la anulación cambia: la fecha contable, el motivo y quién y cuándo (que pone la transacción). */
@@ -90,5 +99,9 @@ export class RepositorioDeAsignacionesDrizzle implements RepositorioDeAsignacion
 
   rentasDelContrato(contratoId: string): Promise<RentaDelContrato[]> {
     return rentasVigentesDelContrato(contratoId);
+  }
+
+  ultimoArticuloDelContrato(contratoId: string): Promise<string | null> {
+    return ultimoArticuloDeRentaDelContrato(contratoId);
   }
 }

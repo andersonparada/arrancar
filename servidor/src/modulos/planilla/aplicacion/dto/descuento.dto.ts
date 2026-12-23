@@ -1,13 +1,17 @@
+import type { ConstanciaDeEntrega } from '../../dominio/pagos/datos-de-pago.js';
 import {
   esEmbargo,
   type ClaseDeDescuento,
+  type DineroDeLaCaja,
   type EstadoDeDescuento,
   type FormaDeDescuento,
   type FormaDePagoDeAnticipo,
+  type FormaDePagoDirecto,
   type MedidaEnLaLiquidacion,
   type SubtipoDeDeuda,
   type TipoDeConstancia,
 } from '../../dominio/datos-de-descuento.js';
+import type { AccionPosible } from './acciones-de-descuento.js';
 
 /**
  * Quién mira: si ve los montos, si ve los embargos y si paga anticipos (`planilla.montos.ver`, `planilla.embargos.ver`
@@ -45,6 +49,12 @@ export interface DescuentoDto {
   expediente: string | null;
   fechaDeNotificacion: string | null;
   beneficiarioTerceroId: string | null;
+  /** El beneficiario por su nombre; el de un embargo solo llega a quien lo ve, porque el embargo entero se oculta. */
+  beneficiario?: { id: string; nombre: string } | null;
+  /** Lo que hoy se puede hacer, con el motivo de cada bloqueo. Solo en la lista y la ficha. */
+  acciones?: AccionPosible[];
+  /** Un anticipo asignado a un retiro que el custodio aún no entrega. */
+  entregaPendiente?: boolean;
   autorizacionEscrita: boolean;
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
@@ -62,6 +72,10 @@ export interface DescuentoDto {
   abonado: string | null;
   /** Lo reintegrado por haberle descontado de más; `null` sin ver montos. */
   reintegrado: string | null;
+  /** Reintegros registrados que aún no se pagan: deuda del patrono; `null` sin ver montos. */
+  reintegradoPorPagar?: string | null;
+  /** Solo en la ficha: lo más que hoy se puede reintegrar; `null` sin ver montos. */
+  maximoAReintegrar?: string | null;
   /** Los períodos mínimos del plan del anticipo cuando se creó (§37.5 d); `null` en las demás clases. */
   periodosMinimosDelPlan: number | null;
   estado: EstadoDeDescuento;
@@ -75,6 +89,21 @@ export interface DescuentoDto {
   /** El usuario que lo registró y, si es un anticipo pagado, el que lo pagó (separación de funciones). */
   registradoPor: string | null;
   pagadoPor: string | null;
+  /** Quien marcó la entrega vigente del efectivo (separación de funciones); `null` si no hay. */
+  entregadoPor?: string | null;
+  /** Anulado porque se registró mal; no es condonación (§37.20). */
+  anuladoPorError?: boolean;
+  /** Solo en un anticipo cargado por Excel: cuándo se entregó de verdad y el vale. */
+  fechaDeEntregaAnterior?: string | null;
+  valeDeEntregaAnterior?: string | null;
+  dineroDeLaCaja?: DineroDeLaCaja | null;
+  /** Solo en un anticipo que se puede corregir: el día en que se registró su entrega, tope de la corrección. */
+  diaDeRegistroDeLaEntrega?: string | null;
+  corregidoEnDescuentoId?: string | null;
+  /** Tiene una condonación vigente. */
+  condonado?: boolean;
+  /** Su reintegro se puede devolver con el finiquito (§37.31, 4). */
+  seDevuelveConElFiniquito?: boolean;
 }
 
 /** Lo que se escribe de un descuento; el dinero va como texto y el concepto, si falta, es el de sistema de la clase. */
@@ -102,6 +131,9 @@ export interface SolicitudDeDescuento {
   constanciaTipo?: TipoDeConstancia | null;
   constanciaNumero?: string | null;
   constanciaFecha?: string | null;
+  /** Solo por Excel, para un anticipo ya entregado (carga de saldos). */
+  fechaDeEntregaAnterior?: string | null;
+  valeDeEntregaAnterior?: string | null;
 }
 
 export interface FiltroDeDescuentos {
@@ -114,19 +146,21 @@ export interface FiltroDeDescuentos {
 export interface DatosDePagoDeAnticipo {
   /** `AAAA-MM-DD`: hoy si falta; nunca futura. */
   fecha?: string | null;
-  forma: FormaDePagoDeAnticipo;
+  forma: FormaDePagoDirecto;
   cuentaBancariaId?: string | null;
   chequeraId?: string | null;
   chequeId?: string | null;
   referencia?: string | null;
   /** Quien entrega el efectivo, cuando no hay banco. */
   pagador?: string | null;
+  /** Con efectivo sin banco: firma o huella de quien recibe; obligatoria. */
+  constancia?: ConstanciaDeEntrega | null | undefined;
 }
 
 /** Lo que se pide para registrar un anticipo y pagarlo; el monto de Bancos sale del servidor, no de la forma de pago. */
 export interface SolicitudDeAnticipo extends Omit<DatosDePagoDeAnticipo, 'forma'> {
   /** Sin forma, el anticipo queda «por pagar» y lo entrega otra persona con `PagarAnticipo`. */
-  forma?: FormaDePagoDeAnticipo | undefined;
+  forma?: FormaDePagoDirecto | undefined;
   trabajadorId: string;
   /** El anticipo entregado, en quetzales. */
   monto: string;
@@ -155,6 +189,8 @@ export function proyectarDescuento(descuento: DescuentoDto, vista: VistaDeDescue
     descontado: null,
     abonado: null,
     reintegrado: null,
+    reintegradoPorPagar: null,
+    ...(descuento.maximoAReintegrar !== undefined && { maximoAReintegrar: null }),
     saldo: null,
   };
 }

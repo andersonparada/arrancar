@@ -48,7 +48,7 @@ export class DestinoNoDisponible extends ReglaDeNegocioInfringida {
   readonly codigo = 'destino_no_disponible';
 
   constructor() {
-    super('Ese destino solo se ofrece con Activos fijos activo: saque a gasto o active el módulo.');
+    super('Ese destino solo se ofrece con Activos fijos activo: saque a gasto o pida a soporte que active el módulo.');
   }
 }
 

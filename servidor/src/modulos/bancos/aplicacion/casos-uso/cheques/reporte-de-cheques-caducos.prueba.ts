@@ -6,6 +6,7 @@ import {
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import {
   ConsultasDeChequesEnCirculacionFijas,
+  LigasDeMovimientosFijas,
   PoliticaDeVencimientoFija,
 } from '../../../pruebas/dobles-de-cheques-en-circulacion.js';
 import type { ChequeEnCirculacionCrudo } from '../../puertos/consultas-de-cheques-en-circulacion.js';
@@ -38,6 +39,7 @@ function armar(cheques: ChequeEnCirculacionCrudo[], mesesDeLaVariable = 7) {
     consultas,
     politicaDeVencimiento: new PoliticaDeVencimientoFija(mesesDeLaVariable),
     reloj: new RelojFijo('2026-09-29'),
+    ligas: new LigasDeMovimientosFijas(),
   });
   return { consultas, reporte };
 }
@@ -89,11 +91,34 @@ describe('reporte de cheques caducos', () => {
       consultas: new ConsultasDeChequesEnCirculacionFijas([cheque({ parteDeApertura, moduloDeOrigen })]),
       politicaDeVencimiento: new PoliticaDeVencimientoFija(7),
       reloj: new RelojFijo('2026-09-29'),
+      ligas: new LigasDeMovimientosFijas(),
     });
 
     const resultado = await reporte.ejecutar(operador);
 
     expect(resultado.cheques[0]).toMatchObject({ origen, moduloDeOrigen });
+  });
+
+  it('lo que otro módulo rechazaría anular sale sin casilla y con su liga', async () => {
+    const liga = { modulo: 'planilla', clase: 'origen', situacion: 'vigente', documentos: [] } as const;
+    const ligadas = new Map([['m-1', { impide: ['anular'] as const, ligas: [liga] }]]);
+    const reporte = new ReporteDeChequesCaducos({
+      unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+      consultas: new ConsultasDeChequesEnCirculacionFijas([
+        cheque({ movimientoId: 'm-1' }),
+        cheque({ chequeId: 'c-2', movimientoId: 'm-2', numero: 2 }),
+      ]),
+      politicaDeVencimiento: new PoliticaDeVencimientoFija(7),
+      reloj: new RelojFijo('2026-09-29'),
+      ligas: new LigasDeMovimientosFijas(ligadas),
+    });
+
+    const { cheques } = await reporte.ejecutar(operador);
+
+    expect(cheques.map(({ puedeAnular, ligas }) => ({ puedeAnular, ligas }))).toEqual([
+      { puedeAnular: false, ligas: [liga] },
+      { puedeAnular: true, ligas: [] },
+    ]);
   });
 
   it('el filtro de meses manda sobre la variable', async () => {

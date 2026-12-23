@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Cobro, CobroNuevo } from '../../../dominio/cobros/cobro.js';
+import { fechaDeEfecto } from '../../../dominio/documento-por-cobrar.js';
 import { CobroRegistrado, destinoDelDinero } from '../../../dominio/cobros/eventos-de-cobros.js';
 import { fotoDeSaldos } from '../../../dominio/cobros/clases-de-recibo.js';
 import { exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
@@ -12,10 +13,20 @@ import type { DependenciasDeCobrar } from '../../apoyo/cobros/dependencias-de-co
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
 import { lineasEnCentavos, type PeticionDeCobro } from '../../apoyo/cobros/peticion-de-cobro.js';
 import { OrigenDelDinero } from '../../apoyo/cobros/origen-del-dinero.js';
+import type { NuevaAplicacionDeCobro } from '../../puertos/puertos-de-cobros.js';
 import { RevisorDelCobro, type CobroRevisado } from '../../apoyo/cobros/revisor-del-cobro.js';
 import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
-type CobroSinEstado = Omit<Cobro, 'estado' | 'depositoDeEfectivoId'>;
+/** Cada línea con la fecha desde la que cuenta en su cargo. */
+function conFechaDeEfecto<L extends { cargoId: string }>(
+  fecha: string,
+  { cargos }: CobroRevisado,
+  lineas: readonly L[],
+): Array<L & { fecha: string }> {
+  return lineas.map((linea) => ({ ...linea, fecha: fechaDeEfecto(fecha, cargos.get(linea.cargoId)!.documento) }));
+}
+
+type CobroSinEstado = Omit<Cobro, 'estado' | 'depositoDeEfectivoId' | 'rechazo'>;
 type CobroPorGuardar = CobroRevisado & { diferencias: DiferenciaRevisada[] };
 
 /**
@@ -68,13 +79,11 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     const cobro: CobroNuevo = armarElCobro({ pedido, revisado, cobroId, movimientoId, numero, saldos });
     if (pedido.forma === 'directo') await this.controlarElDirecto(operador, cobro, pedido);
     await cobros.agregar(cobro);
-    await cobros.agregarAplicaciones(
-      cobro,
-      revisado.lineas.map((linea) => ({ ...linea, fecha: cobro.fecha })),
-    );
+    const aplicaciones = conFechaDeEfecto(cobro.fecha, revisado, revisado.lineas);
+    await cobros.agregarAplicaciones(cobro, aplicaciones);
     await cobros.agregarRetenciones(cobro, revisado.retenciones);
     await this.avisarALibroDeVentas(operador, cobro, revisado);
-    return { cobro, evento: this.evento(operador, cobro, revisado) };
+    return { cobro, evento: this.evento(operador, cobro, { revisado, aplicaciones }) };
   }
 
   /** La deuda de la clase del recibo antes de aplicar nada y lo que quedará después, sin lo que se perdona al cobrar. */
@@ -106,7 +115,9 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
       fecha: cobro.fecha,
     };
     await this.directo.exigirSegundaPersona(operador, { operacion, autorizacionId: pedido.autorizacionId });
-    await this.directo.auditarLaCreacion(datosDeCobroDto({ ...cobro, estado: 'vigente', depositoDeEfectivoId: null }));
+    await this.directo.auditarLaCreacion(
+      datosDeCobroDto({ ...cobro, estado: 'vigente', depositoDeEfectivoId: null, rechazo: null }),
+    );
   }
 
   /** Cada cargo cobrado ya tiene aplicaciones (no se puede eliminar en el libro) y cada retención queda descontada. */
@@ -120,7 +131,12 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     }
   }
 
-  private evento(operador: Operador, cobro: CobroSinEstado, revisado: CobroRevisado): CobroRegistrado {
+  private evento(
+    operador: Operador,
+    cobro: CobroSinEstado,
+    { revisado, aplicaciones }: { revisado: CobroRevisado; aplicaciones: NuevaAplicacionDeCobro[] },
+  ): CobroRegistrado {
+    const retenciones = conFechaDeEfecto(cobro.fecha, revisado, revisado.retenciones);
     const aFavor = saldoAFavorDelCobro(cobro.montoCentavos, revisado.lineas);
     return new CobroRegistrado({
       cobroId: cobro.id,
@@ -132,12 +148,8 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
       montoCentavos: cobro.montoCentavos,
       movimientoId: cobro.movimientoId,
       destinoDelDinero: destinoDelDinero(cobro),
-      aplicaciones: revisado.lineas.map(({ cargoId, montoCentavos }) => ({ cargoId, montoCentavos })),
-      retenciones: revisado.retenciones.map(({ retencionId, cargoId, montoCentavos }) => ({
-        retencionRecibidaId: retencionId,
-        cargoId,
-        montoCentavos,
-      })),
+      aplicaciones,
+      retenciones: retenciones.map(({ retencionId, ...linea }) => ({ retencionRecibidaId: retencionId, ...linea })),
       saldoAFavorCentavos: aFavor,
       esAnticipo: revisado.anticipo !== null,
     });

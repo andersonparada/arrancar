@@ -98,14 +98,19 @@ describe('con inicio el 01/12/2026', () => {
     expect(await rastro()).toEqual(antes);
   });
 
-  // Hoy el superacceso no llega a la fecha: vender con una forma de control le pide el permiso antes.
-  it('el superacceso tampoco la registra', async () => {
+  // VCJ-8, punto 32: soporte no vende, sin importar la fecha ni la caja.
+  it.each([ANTES, '2026-12-23'])('el superacceso no la registra con fecha %s, en ninguna caja', async (fecha) => {
     await funciones(e.cuenta.empresaId, { caja: true });
     await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
+    const antes = await rastro();
 
-    const respuesta = await entorno.soporte.post(VENTAS, ventaDe(e, { ...deCien(e), ...conFecha(ANTES) }));
-
-    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(403);
+    for (const cajaId of [e.cajaId, e.cajaDirectaId]) {
+      const venta = ventaDe(e, { ...deCien(e), ...conFecha(fecha), cajaId });
+      const respuesta = await entorno.soporte.post(VENTAS, venta);
+      expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(403);
+      expect(respuesta.cuerpo.error.codigo).toBe('superacceso_no_vende');
+    }
+    expect(await rastro()).toEqual(antes);
   });
 
   it('acepta el pedido sin anticipo de antes y todo lo del propio día de inicio', async () => {

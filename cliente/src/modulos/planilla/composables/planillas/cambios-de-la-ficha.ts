@@ -1,3 +1,4 @@
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { CambioDeLaFicha, PapelDeInterviniente } from '../../servicios/planillas.api';
 
 /** Qué hizo cada quien, dicho como lo entiende quien aprueba. */
@@ -28,4 +29,15 @@ export function ordenarCambios(cambios: CambioDeLaFicha[]): CambioDeLaFicha[] {
   return [...cambios].sort(
     (a, b) => Number(esCambioDeDinero(b)) - Number(esCambioDeDinero(a)) || b.en.localeCompare(a.en),
   );
+}
+
+/** A quién o a qué se refiere el cambio y qué se hizo; un reparto dice la jornada, sus personas y sus altas. */
+export function textoDelCambio(cambio: CambioDeLaFicha): { sujeto: string; accion: string } {
+  const { reparto } = cambio;
+  if (!reparto) return { sujeto: cambio.nombreDelTrabajador, accion: TEXTOS_DE_PAPEL[cambio.papel] };
+  const altas = reparto.altas ? `, ${reparto.altas} dada(s) de alta ese día` : '';
+  return {
+    sujeto: reparto.cuadrilla,
+    accion: `Repartió la jornada del ${formatearFecha(reparto.fecha)}: ${reparto.personas} persona(s)${altas}`,
+  };
 }

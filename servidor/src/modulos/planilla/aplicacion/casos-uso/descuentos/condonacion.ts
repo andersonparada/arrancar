@@ -1,6 +1,7 @@
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { esCondonable, type CausaDelCierre } from '../../../dominio/datos-de-descuento.js';
 import { QuienRegistroOPagoNoCondona } from '../../../dominio/errores-de-descuento.js';
+import { participoEnElDescuento } from '../../../dominio/separacion-de-funciones.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { DescuentoDto, VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import { CondonarSinPermiso } from './errores-de-anticipos.js';
@@ -46,7 +47,7 @@ function avisoDeCondonacionDe(descuento: DescuentoDto, tratamiento: TratamientoD
 
 const AVISO_QUIEN_LO_HIZO: AvisoDePago = {
   codigo: 'condona_quien_registro',
-  detalle: 'Usted registró o pagó este anticipo y también condona su saldo',
+  detalle: 'Usted registró, pagó o entregó este anticipo y también condona su saldo',
 };
 
 /** Lo que se deja de cobrar es mayor que cero o, sin un monto dicho, el saldo se desconoce (§31.6 2). */
@@ -58,7 +59,7 @@ function condonaAlgo(datos: { descuento: DescuentoDto; condonadoCentavos?: numbe
 /**
  * Condonar un saldo (terminar o anular un anticipo ya entregado, bajar el monto total de uno vigente o de una deuda con
  * el patrono, o terminar o anular una deuda con saldo) pide
- * `planilla.anticipos.condonar` y, con `bloquear`, que no lo haga quien lo registró ni quien lo pagó; con `avisar` se
+ * `planilla.anticipos.condonar` y, con `bloquear`, que no lo haga quien lo registró ni quien lo pagó, asignó o entregó; con `avisar` se
  * permite con el aviso `condona_quien_registro`. Toda condonación avisa `condonacion_puede_ser_salario`. Sin saldo no se
  * exige nada.
  * @throws CondonarSinPermiso, QuienRegistroOPagoNoCondona
@@ -75,7 +76,7 @@ export async function exigirCondonacionPermitida(datos: {
   const { descuento, vista, usuarioId } = datos;
   if (!condonaAlgo(datos)) return [];
   if (!vista.condonarAnticipos) throw new CondonarSinPermiso();
-  const esQuienLoHizo = descuento.registradoPor === usuarioId || descuento.pagadoPor === usuarioId;
+  const esQuienLoHizo = participoEnElDescuento(descuento, usuarioId);
   const tratamiento = await datos.tratamiento(descuento.subtipoDeDeuda === 'danos');
   const aviso = avisoDeCondonacionDe(descuento, tratamiento);
   if (!esQuienLoHizo) return [aviso];

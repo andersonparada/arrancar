@@ -32,6 +32,19 @@ export class AprobarLoPropio extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Segregación de funciones: quien registró un ajuste que otra persona aprobó no lo anula (salvo que la empresa lo permita). */
+export class AnularLoPropio extends ReglaDeNegocioInfringida {
+  readonly codigo = 'anular_lo_propio';
+
+  constructor(deUnaVentaAnulada: boolean) {
+    const hecho = deUnaVentaAnulada ? 'Usted anuló esa venta' : 'Usted registró este ajuste';
+    const pedido = deUnaVentaAnulada ? 'anular este ajuste' : 'anularlo';
+    super(
+      `${hecho}: otra persona con permiso para anular ajustes debe ${pedido}. Si trabaja solo, pida a soporte que lo habilite.`,
+    );
+  }
+}
+
 /** Un `error_de_registro` se refiere a una salida que no existe, no está vigente o no es del mismo artículo y lote. */
 export class ErrorDeRegistroSinSalida extends ReglaDeNegocioInfringida {
   readonly codigo = 'error_de_registro_sin_salida';
@@ -88,4 +101,8 @@ export class DocumentoConCorrecciones extends ReglaDeNegocioInfringida {
   constructor() {
     super('Un ajuste de error de registro corrige este documento: anule primero ese ajuste.');
   }
+}
+
+export class FechaDeSoporteNoValida extends DatoInvalido {
+  readonly codigo = 'fecha_de_soporte_no_valida';
 }

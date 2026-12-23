@@ -30,7 +30,7 @@ import {
   ReinicioAnualEnMemoria,
   VentasEnMemoria,
 } from './dobles-de-ventas.js';
-import { InventariosEnMemoria } from './dobles-de-descarga.js';
+import { InventariosEnMemoria, ReclasificacionEnMemoria } from './dobles-de-descarga.js';
 import { CargaInicialEnMemoria } from './dobles-de-saldos.js';
 import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.soporte.js';
 
@@ -61,6 +61,7 @@ export class EscenarioDeVentasEnMemoria {
     avisarPorAnular: async (_operador: Operador, ventaId: string) => void this.avisados.push(ventaId),
   };
   readonly inventarios = new InventariosEnMemoria();
+  readonly reclasificacion = new ReclasificacionEnMemoria();
   readonly carteraDeVentas = new VentasEnCarteraEnMemoria();
   readonly turnos = new TurnosEnMemoria();
   readonly partidas = new PartidasEnMemoria();
@@ -75,6 +76,7 @@ export class EscenarioDeVentasEnMemoria {
   };
   readonly cargaInicial = new CargaInicialEnMemoria();
   readonly vecinos = {
+    reclasificacion: this.reclasificacion,
     cargaInicial: this.cargaInicial,
     autorizantes: this.autorizantes,
     accesos: this.accesos,

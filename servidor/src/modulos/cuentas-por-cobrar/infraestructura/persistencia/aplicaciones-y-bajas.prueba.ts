@@ -21,6 +21,7 @@ import {
   HOY,
   limpiarEscenario,
   type Escenario,
+  insertarRetencionRecibida,
 } from './escenario.soporte.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
 
@@ -152,16 +153,16 @@ describe('las aplicaciones de un abono y las retenciones', () => {
 
   it('una retención recibida baja el saldo una sola vez mientras esté vigente', async () => {
     const c = await documentoYCobro(e);
-    const retencion = { ...base(c), retencionRecibidaId: randomUUID() };
+    const nueva = async () => ({ ...base(c), retencionRecibidaId: await insertarRetencionRecibida(e) });
+    const [retencion, aplicar] = [await nueva(), (valores: object) => meter(retencionesAplicadas, valores)];
 
-    expect(await errorDePostgres(meter(retencionesAplicadas, retencion))).toBeUndefined();
-    expect(await constraintDe(meter(retencionesAplicadas, { ...retencion, cobroId: c.cobro.id }))).toBe(
+    expect(await errorDePostgres(aplicar(retencion))).toBeUndefined();
+    expect(await constraintDe(aplicar({ ...retencion, cobroId: c.cobro.id }))).toBe(
       'retenciones_aplicadas_retencion_unica',
     );
-    expect(await errorDePostgres(meter(retencionesAplicadas, { ...retencion, vigente: false }))).toBeUndefined();
-    expect(
-      await constraintDe(meter(retencionesAplicadas, { ...base(c), retencionRecibidaId: randomUUID(), monto: '0' })),
-    ).toBe('retenciones_aplicadas_monto_positivo');
+    expect(await errorDePostgres(aplicar({ ...retencion, vigente: false }))).toBeUndefined();
+    const deCero = aplicar({ ...(await nueva()), monto: '0' });
+    expect(await constraintDe(deCero)).toBe('retenciones_aplicadas_monto_positivo');
   });
 });
 

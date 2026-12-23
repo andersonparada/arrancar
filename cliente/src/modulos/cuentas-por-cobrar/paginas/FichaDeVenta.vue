@@ -8,6 +8,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import AvisosDeLaVenta from '../componentes/AvisosDeLaVenta.vue';
 import AccionesDeLaVenta from '../componentes/ventas/AccionesDeLaVenta.vue';
 import ComprobanteDeVenta from '../componentes/ComprobanteDeVenta.vue';
+import DestinoDeLaVenta from '../componentes/DestinoDeLaVenta.vue';
 import DineroDeLaVentaAnulada from '../componentes/ventas/DineroDeLaVentaAnulada.vue';
 import VentanaDeAnulacion from '../componentes/VentanaDeAnulacion.vue';
 import { usarFichaDeVenta } from '../composables/usar-ficha-de-venta';
@@ -31,6 +32,7 @@ const volver = { texto: `Volver a ${textos.mostrador.titulo}`, ruta: { name: 'cu
       :volver="volver"
     />
     <AvisosDeLaVenta :venta="venta" />
+    <DestinoDeLaVenta :venta="venta" />
     <ComprobanteDeVenta
       :venta="venta"
       :empresa="sesion.empresa?.nombre ?? ''"
@@ -65,6 +67,10 @@ const volver = { texto: `Volver a ${textos.mostrador.titulo}`, ruta: { name: 'cu
       :previos="anulacion.previos.value"
       :enviando="anulacion.anulando.value"
       :errores="anulacion.errores.value"
+      :archivo="anulacion.soporte.archivo.value"
+      :subiendo="anulacion.soporte.subiendo.value"
+      @subir="anulacion.soporte.subir"
+      @quitar="anulacion.soporte.quitar"
       @anular="anulacion.anular"
       @cerrar="anulacion.abierta.value = false"
     />

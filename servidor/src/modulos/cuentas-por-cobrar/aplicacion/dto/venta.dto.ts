@@ -1,5 +1,5 @@
 import type { MotivoDeVencido } from '../../dominio/lotes-vencidos.js';
-import type { DestinoDeLaMercaderia } from '../../dominio/descarga-de-venta.js';
+import type { CausaConcreta, DestinoGuardado, MercaderiaDeAnulacion } from '../../dominio/descarga-de-venta.js';
 import type { LineaPedida } from '../../dominio/calculo-de-lineas.js';
 import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
 import type { PagoPedido } from '../../dominio/pagos-de-venta.js';
@@ -67,7 +67,7 @@ export interface SolicitudDeAnulacion {
   /** La autorización de una segunda persona (`anular_venta`), o la autoaprobada de un negocio de una sola persona. */
   autorizacionId: string;
   /** «¿Volvió la mercadería?»; obligatoria si la venta lleva mercadería (§11.2). */
-  mercaderia?: DestinoDeLaMercaderia | null;
+  mercaderia?: MercaderiaDeAnulacion | null;
   /** La referencia de lo devuelto sin ser efectivo y, en la venta directa, quién recibió el dinero. */
   devolucion?: { referencia?: string | null; recibio?: string | null } | null;
   /** La aceptación de quien responde por el turno de donde sale la devolución (`aceptar_devolucion`). */
@@ -109,12 +109,25 @@ export interface PagoDeVentaDto {
   /** Solo en la venta directa anulada: con qué se devolvió y quién recibió el dinero. */
   referenciaDeDevolucion: string | null;
   recibioLaDevolucion: string | null;
+  /** El cheque de este pago fue rechazado: no cuenta como pagado ni se devuelve al anular. */
+  chequeRechazado: boolean;
 }
 
 /** Un turno como lo nombra la pantalla: «15/2026». */
 export interface NumeroDeTurnoDto {
   numero: number;
   anioDeNumero: number;
+}
+
+/** El ajuste o la salida especial que reemplazó la salida de una venta anulada; nunca lleva costos. */
+export interface DocumentoDeInventarioDeVentaDto {
+  documentoId: string;
+  clase: 'ajuste' | 'salida_especial';
+  /** El del ajuste, si lo hay; si no, el de la salida especial. */
+  numero: number;
+  estado: 'vigente' | 'anulado';
+  ajusteId: string | null;
+  requiereFactura: boolean;
 }
 
 /** Una venta tal como la ve el usuario; el dinero viaja como texto. */
@@ -142,6 +155,11 @@ export interface VentaDto {
   estado: 'vigente' | 'anulada';
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
+  /** Nulo: vigente o anulada sin mercadería. */
+  destinoDeLaMercaderia: DestinoGuardado | null;
+  causaDelDestino: CausaConcreta | null;
+  /** Vacía si quien mira no ve la bodega. */
+  documentosDeInventario: DocumentoDeInventarioDeVentaDto[];
   vendidaPor: string;
   /** El nombre de usuario de quien vendió, para el comprobante; el id interno no se muestra. */
   vendidaPorUsuario: string;

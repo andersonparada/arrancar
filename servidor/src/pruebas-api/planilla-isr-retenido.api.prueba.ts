@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { esperarLigaDeOrigen } from './soporte/ligas-de-bancos.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { auditoriaDe, cuentaConChequera } from './soporte/ordenes-de-bancos.js';
 import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
@@ -57,7 +58,12 @@ beforeAll(async () => {
   sinMontos = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Sin montos',
     apellidos: 'Del ISR',
-    permisos: ['planilla.declaraciones.ver', 'planilla.declaraciones.pagar'],
+    permisos: [
+      'planilla.declaraciones.ver',
+      'planilla.declaraciones.pagar',
+      'planilla.grupos-de-pago.ver-todos',
+      'empresas.localidades.ver-todas',
+    ],
   });
   // Estas pruebas cuentan por devengo (marzo); el criterio de pago tiene su propio bloque al final.
   await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
@@ -84,8 +90,8 @@ describe('el ISR retenido del mes', () => {
     const sin = await sinMontos.get(`${RUTA_DEL_ISR}/del-mes?mes=${MES}`);
     const otroMes = await pagador.get(`${RUTA_DEL_ISR}/del-mes?mes=2026-01-01`);
 
-    expect(conMontos.cuerpo).toEqual({ mes: MES, retenido: '400.00', pago: null, avisos: [] });
-    expect(sin.cuerpo).toEqual({ mes: MES, retenido: null, pago: null, avisos: [] });
+    expect(conMontos.cuerpo).toEqual({ mes: MES, retenido: '400.00', cifrasOcultas: false, pago: null, avisos: [] });
+    expect(sin.cuerpo).toEqual({ mes: MES, retenido: null, cifrasOcultas: false, pago: null, avisos: [] });
     expect(otroMes.cuerpo.retenido).toBe('0.00');
   });
 });
@@ -128,6 +134,7 @@ describe('pagar el ISR retenido', () => {
       motivo: 'Intento desde Bancos',
       fecha: new Date().toISOString().slice(0, 10),
     });
+    await esperarLigaDeOrigen(cuenta.propietario, lista[0]!.movimientoId, { modulo: 'planilla' });
     const anulado = await pagador.post(`${RUTA_DEL_ISR}/${pagoId}/anular`, { motivo: 'Se pagó con otra cuenta' });
     const otraVez = await pagar(pagador);
 

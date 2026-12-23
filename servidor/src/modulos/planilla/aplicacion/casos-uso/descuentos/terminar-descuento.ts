@@ -5,6 +5,8 @@ import { proyectarDescuento, type DescuentoDto, type VistaDeDescuentos } from '.
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 import { anteriorConSaldoCondonado, causaDelCierreManual, exigirCondonacionPermitida } from './condonacion.js';
 import { registrarCondonacion, type DependenciasDeCondonacion } from './registrar-condonacion.js';
+import { dejarRastroDelConflicto } from './rastro-del-conflicto.js';
+import { revisarReintegroAlTerminar } from './reintegro-pendiente.js';
 import {
   descuentoBloqueado,
   exigirPermisosDeCierre,
@@ -37,10 +39,14 @@ export class TerminarDescuento {
       const descuento = await descuentoBloqueado(descuentos, datos.descuentoId);
       const antes = await consultas.obtener(datos.descuentoId);
       exigirPermisosDeCierre(datos.vista, antes, false);
+      const pendiente = revisarReintegroAlTerminar(antes, datos.vista);
       descuento.terminar(motivo, { causa: causaDelCierreManual(antes), abonoId: null });
-      const advertencias = await this.revisarCondonacion(operador, { antes, vista: datos.vista });
+      const condonacion = await this.revisarCondonacion(operador, { antes, vista: datos.vista });
+      const advertencias = [...pendiente, ...condonacion];
       await descuentos.guardar(descuento);
-      if (advertencias.length > 0) {
+      const rastro = { operador, descuentoId: datos.descuentoId, motivo, advertencias: condonacion };
+      await dejarRastroDelConflicto(auditoria, rastro);
+      if (condonacion.length > 0) {
         await registrarCondonacion(this.dependencias, { operador, antes, motivo, origen: 'terminar' });
       }
       const anterior = anteriorConSaldoCondonado(antes);

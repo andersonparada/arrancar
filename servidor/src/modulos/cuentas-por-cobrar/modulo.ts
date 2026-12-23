@@ -10,6 +10,7 @@ import { rutasDeCondicionesComponidas } from './composicion/condiciones.js';
 import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
 import { configuracionDeCuentasPorCobrar } from './configuracion.js';
 import { rutasDeFuncionesComponidas, valoresDeSesionDeFunciones } from './composicion/funciones.js';
+import { rutasSinCarteraComponidas } from './composicion/sin-cartera.js';
 import { rutasDeSaldosComponidas } from './composicion/saldos.js';
 import { rutasDeSaldosInicialesComponidas } from './composicion/saldos-iniciales.js';
 import { rutasDeDevolucionesComponidas } from './composicion/devoluciones.js';
@@ -28,6 +29,7 @@ import {
 } from './infraestructura/impedimentos-al-desactivar.js';
 import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-cajas.js';
 import { PERMISOS_DE_CUENTAS_POR_COBRAR } from './permisos.js';
+import { rutasDeReportesDeCarteraComponidas } from './composicion/reportes-de-cartera.js';
 import { rutasDeCatalogosDeVenta } from './composicion/catalogos-de-venta.js';
 import { rutasDelMostrador } from './composicion/mostrador.js';
 import { rutasDeLotesVencidos } from './composicion/lotes-vencidos.js';
@@ -82,6 +84,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     responderElCierreDeInventarios(),
     atenderOrdenesDeGanaderia(),
     rutasDeDocumentosComponidas(),
+    rutasSinCarteraComponidas(),
     rutasDeCondicionesComponidas(),
     rutasDeAplicacionesComponidas(),
     rutasDeCobrosComponidas(),
@@ -89,6 +92,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeDepositosDeEfectivoComponidas(),
     ...rutasDeSaldosComponidas(),
     rutasDeDevolucionesComponidas(),
+    rutasDeReportesDeCarteraComponidas(),
     rutasDeSaldosInicialesComponidas(),
     // generador: rutas
   ]),

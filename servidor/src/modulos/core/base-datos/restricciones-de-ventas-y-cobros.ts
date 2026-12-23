@@ -66,6 +66,8 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
       'costo_al_registrar',
       'fecha_de_anulacion',
       'autorizacion_de_anulacion_id',
+      'destino_de_la_mercaderia',
+      'causa_del_destino',
       ...ANULACION,
       ...SELLO,
     ],
@@ -183,5 +185,21 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
   'libro_de_ventas.lineas_de_documento': null,
   'libro_de_ventas.lotes_de_dte': null,
   'libro_de_ventas.pagos_de_isr_mensual': null,
-  'libro_de_ventas.retenciones_recibidas': null,
+  // Nadie cambia después el cliente, el documento, la regla, la base ni la fecha de la que sale el mes (LV-9).
+  'libro_de_ventas.retenciones_recibidas': {
+    sin: [],
+    actualizarSolo: [
+      'monto',
+      'monto_propuesto',
+      'monto_antes_de_notas',
+      'motivo_del_ajuste',
+      'constancia_id',
+      'periodo_de_aplicacion',
+      'descontada_en',
+      'cobro_id',
+      'baja_sin_cartera_id',
+      ...ANULACION,
+      ...SELLO,
+    ],
+  },
 };

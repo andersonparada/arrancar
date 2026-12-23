@@ -4,7 +4,7 @@ import {
   cobroDto,
   lineaDeCobroDto,
   reciboDeCobroDto,
-  retencionDeCobroDto,
+  retencionDeFichaDto,
   type CobroConDetalleDto,
   type ReciboDeCobroDto,
 } from '../../dto/cobro.dto.js';
@@ -32,7 +32,7 @@ export async function detalleDelCobro(
   return {
     ...cobroDto(fila),
     aplicaciones: aplicaciones.map(lineaDeCobroDto),
-    retenciones: retenciones.map(retencionDeCobroDto),
+    retenciones: retenciones.map(retencionDeFichaDto),
     ajustes: ajustes.map(ajusteDto),
     avisos,
   };

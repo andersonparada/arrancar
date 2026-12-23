@@ -8,6 +8,7 @@ import {
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
+import { ELECCIONES_DE_MES } from '../dominio/retenciones/plan-de-la-constancia.js';
 import { REGLAS_INFORMABLES } from '../dominio/retenciones/reglas-de-retencion.js';
 
 const MAXIMO_DE_RETENCIONES_POR_CONSTANCIA = 200;
@@ -61,7 +62,7 @@ export const esquemaFiltroDeConstancias = z.object({
   estado: z.enum(['vigente', 'anulada', 'todos']).default('vigente'),
 });
 
-/** La constancia y las retenciones que ampara; el período a mano pide su motivo (el dominio lo exige). */
+/** La constancia y las retenciones que ampara; un mes distinto del de la regla pide su motivo (el dominio lo exige). */
 export const esquemaConstancia = z.object({
   clienteId: idObligatorio(),
   impuesto,
@@ -69,6 +70,7 @@ export const esquemaConstancia = z.object({
   fecha: fechaObligatoria(),
   total: decimalObligatorio(2),
   retencionIds: z.array(z.uuid()).min(1).max(MAXIMO_DE_RETENCIONES_POR_CONSTANCIA),
+  mesElegido: z.enum(ELECCIONES_DE_MES).nullish(),
   periodoDeAplicacion: z.iso.date().nullish(),
   motivoDelPeriodo: textoOpcional(300),
 });

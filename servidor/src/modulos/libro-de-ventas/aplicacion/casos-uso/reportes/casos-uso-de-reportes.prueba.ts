@@ -99,7 +99,9 @@ describe('consultar un reporte', () => {
       impuesto: 'iva',
       origen: 'manual',
       documento: 'A-1',
+      fechaDelDocumento: '2026-10-05',
       constancia: estado === 'con_constancia' ? 'C-1' : null,
+      fechaDeLaConstancia: estado === 'con_constancia' ? '2026-10-20' : null,
       estado,
       base: monto * 10,
       monto,
@@ -125,7 +127,9 @@ describe('consultar un reporte', () => {
       nitDelCliente: null,
       regla: 'iva_otro_agente' as const,
       documento: null,
+      fechaDelDocumento: '2026-01-05',
       constancia: 'K-1',
+      fechaDeLaConstancia: '2026-01-20',
       estado: 'con_constancia' as const,
       base: 1,
       origen: 'manual',
@@ -146,6 +150,24 @@ describe('consultar un reporte', () => {
     expect(respuesta.total.grupos.isr.conConstancia).toBe('50.00');
     expect(respuesta.total.grupos.facturaEspecial.conConstancia).toBe('120.00');
     expect(respuesta.total.monto).toBe('320.00');
+
+    const libro = excel();
+    await new ExportarReporte({ ...dependencias({ retenciones }), excel: libro }, retencionesRecibidas).ejecutar(
+      operador,
+      { desde: '2026-01', hasta: '2026-01' },
+    );
+    const hoja = libro.hojas[0]![0]!;
+    expect(hoja.encabezados.slice(5)).toEqual([
+      'Documento',
+      'Fecha del documento',
+      'Estado',
+      'Constancia',
+      'Fecha de la constancia',
+      'Base',
+      'Retenido',
+    ]);
+    // Las filas de totales dejan el monto bajo «Retenido».
+    for (const fila of hoja.filas) expect(fila).toHaveLength(hoja.encabezados.length);
   });
 
   it('las ventas del año usan el límite del año anterior más cercano y avisan al pasar el 80 %', async () => {

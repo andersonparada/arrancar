@@ -1,4 +1,5 @@
 import type { DefinicionModulo } from './definicion-modulo.js';
+import { modulosNombrados, type RequisitoDeModulos } from './requisito-de-modulos.js';
 
 /**
  * Revisiones de lo que declara un módulo. Un fallo es un error de programación:
@@ -69,10 +70,40 @@ function verificarDependencias(modulo: DefinicionModulo, instalados: ReadonlySet
   if (usada) throw new Error(`El módulo "${modulo.clave}" usa las tablas de "${usada}", que no está registrado.`);
 }
 
+/** Lo que nombra un requisito existe, es de otro módulo y no está ya garantizado por `dependeDe`. */
+function verificarRequisito(
+  modulo: DefinicionModulo,
+  declarado: RequisitoDeModulos & { clave: string },
+  instalados: ReadonlySet<string>,
+): void {
+  if (declarado.conAlgunModulo?.length === 0) {
+    throw new Error(`"${declarado.clave}" declara \`conAlgunModulo\` vacío.`);
+  }
+  for (const clave of modulosNombrados(declarado)) {
+    if (!instalados.has(clave)) {
+      throw new Error(`"${declarado.clave}" pide el módulo "${clave}", que no está registrado.`);
+    }
+    if (clave === modulo.clave || modulo.dependeDe?.includes(clave)) {
+      throw new Error(`"${declarado.clave}" pide "${clave}", que su módulo ya garantiza.`);
+    }
+  }
+}
+
+/** Los requisitos de permisos y variables son válidos, y ningún «ver todos» lleva uno (cambiaría el alcance). */
+function verificarRequisitos(modulo: DefinicionModulo, instalados: ReadonlySet<string>): void {
+  for (const declarado of [...modulo.permisos, ...(modulo.configuracion ?? [])]) {
+    verificarRequisito(modulo, declarado, instalados);
+  }
+  const verTodos = new Set((modulo.recursosConAlcance ?? []).map((recurso) => recurso.permisoVerTodos));
+  const marcado = modulo.permisos.find((p) => verTodos.has(p.clave) && (p.requiereModulo || p.conAlgunModulo));
+  if (marcado) throw new Error(`El permiso "${marcado.clave}" es un «ver todos»: no puede pedir otros módulos.`);
+}
+
 /** @throws Error con el primer problema que encuentre en la declaración del módulo. */
 export function verificarDeclaracion(modulo: DefinicionModulo, instalados: ReadonlySet<string>): void {
   verificarConfiguracion(modulo);
   verificarRecursosConAlcance(modulo);
   verificarRecursosSensibles(modulo);
   verificarDependencias(modulo, instalados);
+  verificarRequisitos(modulo, instalados);
 }

@@ -7,6 +7,7 @@ import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/Ventana
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import VentanaDeDestino from '../componentes/destinos/VentanaDeDestino.vue';
+import { hayDestinoDeSiloOForrajeInactivo } from '../composables/destinos/destinos-de-corte';
 import { detallesDeDestino } from '../composables/destinos/detalles-de-destino';
 import { usarDestinos } from '../composables/destinos/usar-destinos';
 import { VENTANAS_CULTIVOS } from '../textos';
@@ -27,6 +28,13 @@ const { registros, cargando, intercambio, edicion, enviando, errores, abrir, gua
       <BotonBase v-permiso="'cultivos.cultivos.crear'" :icono="Plus" @click="abrir()">{{ ventana.nuevo }}</BotonBase>
     </EncabezadoPagina>
 
+    <p
+      v-if="hayDestinoDeSiloOForrajeInactivo(registros)"
+      v-permiso="'cultivos.cultivos.editar'"
+      class="mb-4 text-sm text-tierra-600 dark:text-tierra-300"
+    >
+      ¿Corta para silo o forraje? Active ese destino: ábralo con «Editar» y encienda «Activo».
+    </p>
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
     <EstadoVacio
       v-else-if="!registros.length"

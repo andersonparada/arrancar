@@ -1,6 +1,6 @@
 /**
  * CU-10 (respuesta del 2026-12-21, sexta revisión): la diferencia del cierre que toca a lo ya vendido entra al margen,
- * en la fecha del ajuste y repartida por cantidad entre lo vendido y las demás salidas.
+ * en la fecha del ajuste y repartida salida por salida. CU-CT-c: el deterioro de lo ya vendido también.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import '../modulos/core/contratos/inventarios.contratos.js';
@@ -36,9 +36,9 @@ beforeAll(async () => {
   x = await armarEscenarioDeMargen(entorno, 'Margen tras el cierre');
 });
 
-/** Ciclo con Q1,000 cargados antes de la cosecha de 100; devuelve el lote. */
-async function cosechado(costo = '1000') {
-  const caso = await nuevoCaso(x);
+/** Ciclo con Q1,000 cargados antes de la cosecha de 100, con su precio de venta si importa; devuelve el lote. */
+async function cosechado(costo = '1000', precio?: string) {
+  const caso = await nuevoCaso(x, precio ? [{ papel: 'principal', precio }] : undefined);
   await gastar(x, caso, { monto: costo });
   const [loteId] = await cosechar(x, caso);
   return { caso, lote: { articuloId: caso.articulos[0]!, loteId: loteId! } };
@@ -63,8 +63,8 @@ describe('venta total antes del cierre', () => {
       ...{ ajusteOtras: '0.00', marca: '' },
     });
     const notas = (await rentabilidad(x)).notas.join(' ');
-    expect(notas).toContain('se reparte por cantidad entre lo vendido y las demás salidas');
-    expect(notas).toContain('El margen no incluye el deterioro;');
+    expect(notas).toContain('se reparte salida por salida, con el mismo cálculo de Inventarios');
+    expect(notas).toContain('El margen resta el deterioro de lo ya vendido.');
   });
 
   it('con costo real menor, la rebaja va en negativo y sube el margen: 1,200', async () => {
@@ -241,6 +241,17 @@ describe('períodos', () => {
     });
     expect(await filaDe(x, caso)).toMatchObject({ margen: '500.00', marca: '' });
   });
+
+  it('un cierre que solo deja deterioro también lleva la marca en el período siguiente a la venta', async () => {
+    const { caso, lote } = await cosechado('1000', '10.00');
+    await vender(x, { ...lote, cantidad: '100', ingreso: '2000.00' });
+    await subirYCerrar(caso);
+
+    expect(await filaDe(x, caso, { desde: '2026-11-01' })).toMatchObject({
+      ...{ ingresos: '0.00', ajusteVendido: '0.00', deterioroVendido: '500.00', margen: '-500.00' },
+      marca: 'Incluye la diferencia del cierre sobre ventas de períodos anteriores',
+    });
+  });
 });
 
 describe('por parcela y valor neto', () => {
@@ -264,13 +275,33 @@ describe('por parcela y valor neto', () => {
   });
 
   it('el exceso sobre el valor neto realizable sale en deterioro, no en el ajuste', async () => {
-    const caso = await nuevoCaso(x, [{ papel: 'principal', precio: '12.00' }]);
-    await gastar(x, caso, { monto: '1000' });
-    const [loteId] = await cosechar(x, caso);
-    await vender(x, { articuloId: caso.articulos[0]!, loteId: loteId!, cantidad: '100', ingreso: '2000.00' });
+    const { caso, lote } = await cosechado('1000', '12.00');
+    await vender(x, { ...lote, cantidad: '100', ingreso: '2000.00' });
 
     await subirYCerrar(caso);
 
-    expect(await filaDe(x, caso)).toMatchObject({ ajusteVendido: '200.00', deterioro: '300.00', margen: '800.00' });
+    expect(await filaDe(x, caso)).toMatchObject({
+      ...{ ajusteVendido: '200.00', deterioroVendido: '300.00', deterioroOtros: '0.00', margen: '500.00' },
+    });
+  });
+
+  it('vendida la mitad, su parte del deterioro resta el margen de la parcela y el resto va aparte', async () => {
+    const { caso, lote } = await cosechado('1000', '12.00');
+    await vender(x, { ...lote, cantidad: '50', ingreso: '1000.00' });
+
+    await subirYCerrar(caso);
+
+    expect(await filaDe(x, caso)).toMatchObject({
+      ...{ ajusteVendido: '100.00', deterioroVendido: '150.00', deterioroOtros: '150.00', margen: '250.00' },
+    });
+    const seccion = (await rentabilidad(x)).secciones!.find((s) => s.clave === 'por-parcela')!;
+    const parcela = seccion.filas.find((f) => f.ciclo === caso.codigo);
+    expect(parcela).toMatchObject({ deterioroVendido: '150.00', margen: '250.00' });
+    const reporte = await rentabilidad(x);
+    for (const notas of [reporte.notas, seccion.notas])
+      expect(notas).toContain(
+        'Deterioro es el costo que el precio de venta no alcanza a cubrir. No es producto dañado ni merma.',
+      );
+    expect(reporte.columnas).toContainEqual(expect.objectContaining({ titulo: 'Deterioro de lo no vendido' }));
   });
 });

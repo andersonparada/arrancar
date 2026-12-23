@@ -21,6 +21,9 @@ export interface ParametrosDeCorte {
   moneda?: string;
 }
 
+/** Un corte: una fecha `AAAA-MM-DD` o una expresión de SQL que la da. */
+type Corte = string | SQL;
+
 const HORA_DE_GUATEMALA = "'America/Guatemala'";
 
 /** El día de Guatemala de una marca de tiempo. */
@@ -64,9 +67,8 @@ function aplicacionesDeNotas({ empresaId, corte }: ParametrosDeCorte): SQL {
 function ajustesVigentes({ empresaId, corte }: ParametrosDeCorte): SQL {
   return sql`ajustado as (
     select documento_id as id, sum(monto) as monto
-      from cuentas_por_pagar.ajustes_de_saldo
-     where empresa_id = ${empresaId}::uuid and fecha <= ${corte}::date
-       and (estado = 'vigente' or ${diaEnGuatemala('anulado_en')} > ${corte}::date)
+      from cuentas_por_pagar.ajustes_de_saldo a
+     where a.empresa_id = ${empresaId}::uuid and ${cuentaElAjuste(corte)}
      group by documento_id)`;
 }
 
@@ -80,9 +82,25 @@ export const FIN_DE_MES_COBRADO = sql.raw(
  * con la fecha contable del cheque (futura, nunca anterior a ella): mientras esa fecha sea posterior al corte, lo
  * comprometido se cuenta hasta el día en que de verdad se anuló.
  */
-export const pagoCuentaAlCorte = (corte: string): SQL =>
+export const pagoCuentaAlCorte = (corte: Corte): SQL =>
   sql`(p.estado = 'vigente' or (p.fecha_de_anulacion > ${corte}::date
        and (p.fecha <= ${corte}::date or ${diaEnGuatemala('p.anulado_en')} > ${corte}::date)))`;
+
+/**
+ * El pago ya rebaja al corte (alias `p`, con `e.efecto`, su fecha de efecto): cuenta, con efecto hasta el corte y ya
+ * registrado.
+ */
+export const cuentaElPago = (corte: Corte): SQL =>
+  sql`(${pagoCuentaAlCorte(corte)} and e.efecto <= ${corte}::date
+       and (p.fecha <= ${corte}::date or ${diaEnGuatemala('p.creado_en')} <= ${corte}::date))`;
+
+/** El ajuste (alias `a`) cuenta al corte: fechado hasta él y vigente, o anulado después. */
+export const cuentaElAjuste = (corte: Corte): SQL =>
+  sql`(a.fecha <= ${corte}::date and (a.estado = 'vigente' or ${diaEnGuatemala('a.anulado_en')} > ${corte}::date))`;
+
+/** El reintegro (alias `r`) cuenta al corte: fechado hasta él y vigente, o anulado después. */
+export const cuentaElReintegro = (corte: Corte): SQL =>
+  sql`(r.fecha <= ${corte}::date and (r.estado = 'vigente' or r.fecha_de_anulacion > ${corte}::date))`;
 
 /**
  * Los pagos al corte, por cargo: lo que ya rebaja (fecha de efecto hasta el corte, §2.1) y lo comprometido (entregado
@@ -110,8 +128,7 @@ function reintegrosAlCorte({ empresaId, corte }: ParametrosDeCorte): SQL {
     select ar.nota_id as id, sum(ar.monto) as monto
       from cuentas_por_pagar.aplicaciones_de_reintegros ar
       join cuentas_por_pagar.reintegros r on r.id = ar.reintegro_id and r.empresa_id = ${empresaId}::uuid
-     where ar.empresa_id = ${empresaId}::uuid and r.fecha <= ${corte}::date
-       and (r.estado = 'vigente' or r.fecha_de_anulacion > ${corte}::date)
+     where ar.empresa_id = ${empresaId}::uuid and ${cuentaElReintegro(corte)}
      group by ar.nota_id)`;
 }
 

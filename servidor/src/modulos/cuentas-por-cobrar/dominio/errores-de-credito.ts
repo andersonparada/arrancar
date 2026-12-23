@@ -46,6 +46,15 @@ export class ReciboYaAnulado extends ReglaDeNegocioInfringida {
   readonly codigo = 'recibo_ya_anulado';
 }
 
+/** El cheque del recibo fue rechazado: ya no está vigente y no hay nada que anular. */
+export class ReciboConChequeRechazado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'recibo_con_cheque_rechazado';
+
+  constructor() {
+    super('El cheque de este recibo fue rechazado: por eso ya no está vigente y no se anula.');
+  }
+}
+
 /** El dinero de un turno cerrado sale por un turno abierto de la misma caja. */
 export class TurnoDeDevolucionRequerido extends ReglaDeNegocioInfringida {
   readonly codigo = 'turno_de_devolucion_requerido';

@@ -1,3 +1,4 @@
+import { FiniquitoConReintegroPorPagar } from '../../../dominio/errores-de-reintegro-pendiente.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { decidirAprobacion, type HallazgosDeLosRecibos } from '../../../dominio/aprobacion-de-planilla.js';
 import type { ConteoDeHallazgos } from '../../puertos/puertos-de-recibos.js';
@@ -18,6 +19,7 @@ import { exigirOriginalVigente, planillaParaModificar, RECURSO_DE_PLANILLAS } fr
 import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
 import { cerrarLosDescuentos, exigirDescuentosAlDia, exigirDescuentosDentroDelSaldo } from './cierre-de-descuentos.js';
 import { ArmadorDelEventoDeLaPlanilla } from './datos-del-evento.js';
+import { exigirJornadasRepartidas } from './jornadas-al-aprobar.js';
 
 /** Lo que los recibos piden revisar, como lo decide la aprobación. */
 const hallazgosParaDecidir = (conteo: ConteoDeHallazgos): HallazgosDeLosRecibos => ({
@@ -65,12 +67,13 @@ export class AprobarPlanilla {
     });
   }
 
-  /** Publica `planilla.planilla_aprobada` y devuelve lo que avisa: las retenciones sin beneficiario (A4). */
+  /** Publica `planilla.planilla_aprobada` y devuelve lo que avisa: retenciones sin beneficiario (A4) y reintegros. */
   private async publicarLaAprobacion(operador: Operador, planilla: Planilla): Promise<AvisoDePago[]> {
     const armador = new ArmadorDelEventoDeLaPlanilla(this.dependencias);
     const evento = new PlanillaAprobada(await armador.aprobada(operador, planilla.instantanea()));
     await this.dependencias.eventos.publicar([evento]);
-    return avisosDeRetencionesSinBeneficiario(evento.datos.lineas);
+    const reintegros = await this.avisosDeReintegros(planilla.id.valor);
+    return [...avisosDeRetencionesSinBeneficiario(evento.datos.lineas), ...reintegros];
   }
 
   /** Calculada, con su original vigente (si es complementaria), con el alcance completo de quien aprueba y con los descuentos al día. */
@@ -79,8 +82,28 @@ export class AprobarPlanilla {
     await exigirOriginalVigente(this.dependencias.planillas, planilla.instantanea());
     await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea().mesDeSeguridadSocial);
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
+    // Antes que el cambio de descuentos: registrar un reintegro también los cambia y este mensaje dice qué hacer.
+    await this.exigirSinReintegrosPorPagar(planilla.instantanea());
     await exigirDescuentosAlDia(this.dependencias, planilla.id.valor);
     await exigirDescuentosDentroDelSaldo(this.dependencias, planilla.instantanea());
+  }
+
+  /** El reintegro por pagar de un descuento vigente de la relación detiene el finiquito. */
+  private async exigirSinReintegrosPorPagar({ id, tipo }: { id: { valor: string }; tipo: string }): Promise<void> {
+    if (tipo !== 'finiquito') return;
+    const { descuentos } = this.dependencias;
+    const planillaId = id.valor;
+    if (!(await descuentos.reintegrosPorPagarEnElFiniquito(planillaId))) return;
+    throw new FiniquitoConReintegroPorPagar((await descuentos.personasConReintegroPorPagar(planillaId)).vigentes);
+  }
+
+  /** El de un descuento ya terminado solo se avisa: se puede pagar después. */
+  private async avisosDeReintegros(planillaId: string): Promise<AvisoDePago[]> {
+    const { terminados } = await this.dependencias.descuentos.personasConReintegroPorPagar(planillaId);
+    if (terminados.length === 0) return [];
+    const nombres = terminados.join(' y ');
+    const detalle = `La empresa todavía le debe un reintegro a ${nombres}: páguelo junto con el finiquito o cuanto antes`;
+    return [{ codigo: 'reintegro_por_pagar_de_un_descuento_terminado', detalle }];
   }
 
   /**
@@ -104,6 +127,8 @@ export class AprobarPlanilla {
     planilla: Readonly<PropiedadesDePlanilla>,
     solicitud: SolicitudDeAprobacionDto,
   ) {
+    const { motivoJornadasSinRepartir: motivo } = solicitud;
+    await exigirJornadasRepartidas(this.dependencias, operador, { planilla, motivo });
     const { politicas, aprobacion, periodos } = this.dependencias;
     const politica = await politicas.paraAprobar(operador);
     if (politica.exigirPeriodoAbierto)

@@ -13,6 +13,7 @@ import type {
 } from '../../dominio/declaraciones/datos-de-declaracion.js';
 import { declaracionesDeIgss } from './declaraciones-de-igss.tablas.js';
 import { declaracionDeIgss } from './declaraciones.mapeadores.js';
+import { veLaEmpresaEntera } from './reportes.sql.js';
 
 interface FilaDelResumen extends Record<string, unknown> {
   trabajadores: number;
@@ -32,6 +33,8 @@ interface FilaDelResumen extends Record<string, unknown> {
  * definer` de la migración 0028: solo totales y conteos), y la lista de declaraciones.
  */
 export class ConsultasDeDeclaracionesDrizzle implements ConsultasDeDeclaraciones {
+  veLaEmpresaEntera = veLaEmpresaEntera;
+
   async resumenDelMes(mes: string): Promise<ResumenDelMes> {
     const respuesta = await transaccionEnCurso().execute<FilaDelResumen>(
       sql`select * from planilla.resumen_para_declarar(${mes}::date)`,

@@ -28,6 +28,8 @@ export type PorSalida = DestinoDeSalidaEnEvento & { montoCentavos: number };
 export interface PoliticaDelCostoEnEvento {
   /** Nulo con Contabilidad apagada: se usa el valor vigente al contabilizar. */
   ajusteDeLoSalido?: 'segun_destino' | 'costo_de_ventas' | null;
+  /** A dónde va lo que otro módulo ya sacó de lo producido; con el mismo nulo. */
+  ajusteDeLoProducido?: 'variacion' | 'cuenta_del_destino' | null;
   obrasEnUso?: string[];
 }
 
