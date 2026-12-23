@@ -115,13 +115,21 @@ export const datosDeDivision = (edicion: EdicionDeDivision, puedeCopiar = true):
   copiarPresupuesto: edicion.copiarPresupuesto && puedeCopiar,
 });
 
-/** Al dividir siempre se pide el destino, con «Elija el destino» de primero. */
-export const opcionesDeDestinoDelNuevo = (destinos: OpcionDeRegistro[]): OpcionDeRegistro[] =>
-  destinos.map((opcion) => (opcion.valor === null ? { ...opcion, texto: 'Elija el destino' } : opcion));
+/** El destino se exige solo donde aplica: el cultivo tiene productos ligados a uno, o el ciclo de origen ya lo tiene. */
+export const exigeDestino = (ciclo: Ciclo | null, cultivosConDestino: readonly string[]): boolean =>
+  ciclo !== null && (Boolean(ciclo.destinoId) || cultivosConDestino.includes(ciclo.cultivoId));
 
-/** Lo que falta antes de dividir: el destino, si hay alguno que elegir. */
-export function faltaElDestino(destinoId: string | null, destinos: OpcionDeRegistro[]): Record<string, string> {
-  const hayQueElegir = destinos.some((opcion) => opcion.valor !== null);
+/** Cuando se exige, la opción vacía dice «Elija el destino». */
+export const opcionesDeDestinoDelNuevo = (destinos: OpcionDeRegistro[], exigido: boolean): OpcionDeRegistro[] =>
+  destinos.map((opcion) => (exigido && opcion.valor === null ? { ...opcion, texto: 'Elija el destino' } : opcion));
+
+/** Lo que falta antes de dividir: el destino, si se exige y hay alguno que elegir. */
+export function faltaElDestino(
+  destinoId: string | null,
+  destinos: OpcionDeRegistro[],
+  exigido: boolean,
+): Record<string, string> {
+  const hayQueElegir = exigido && destinos.some((opcion) => opcion.valor !== null);
   return !destinoId && hayQueElegir ? { destinoId: 'Elija el destino del ciclo nuevo.' } : {};
 }
 

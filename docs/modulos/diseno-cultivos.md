@@ -1274,8 +1274,8 @@ fijos, y las variables de reapertura y de origen anterior al inicio piden Activo
 nombra el subproducto en vez de «rastrojo». `asignaciones.crear` **no** se marca: también registra la renta en especie,
 que no necesita Libro de compras ni Bancos. `cultivos.jornales.origen` queda para otro paso.
 
-**MOD-VIS-2 (cliente, 2026-12-23).** «Destino» según el cultivo (`campo-de-destino.ts`), obligatorio al dividir si hay
-destinos para elegir; «Campaña» solo con una plantación en producción; lo inactivo en uso se ve con «(inactivo)» en
+**MOD-VIS-2 (cliente, 2026-12-23).** «Destino» según el cultivo (`campo-de-destino.ts`), obligatorio al dividir solo si el
+cultivo tiene productos ligados a un destino o el ciclo de origen ya lo tiene (en los demás es opcional); «Campaña» solo con una plantación en producción; lo inactivo en uso se ve con «(inactivo)» en
 productos; aviso de Ganadería y oferta de activar el rubro al activar su labor; la guía del subproducto lo nombra.
 Depreciación sale del menú sin Activos fijos, pero su ruta queda abierta y Repartos enlaza lo ya cargado; Asignar costos
 pide Libro de compras o Bancos. Falta la revisión de `agronomo-guatemala`.
@@ -1794,7 +1794,9 @@ siembran **inactivos** los destinos «Silo» y «Forraje verde», la labor «Pic
 y «Elote» nacen activos. Al encender Ganadería se activan una sola vez por empresa (marca `ganado` en
 `siembras_de_catalogos`), solo los que nadie ha editado; lo eliminado no se recrea y apagarla no inactiva nada. El campo
 «Destino» del ciclo se ve si el cultivo tiene productos ligados a un destino o el ciclo ya tiene uno; en los demás
-anuales, tras el enlace «Elegir destino»; dividir siempre lo pide. CU-SEM (maicillo activo y pasto de corte inactivo) va
+anuales, tras el enlace «Elegir destino»; al dividir el campo sale siempre, pero solo se exige en los cultivos con
+productos ligados a un destino o si el ciclo de origen ya lo tiene (ajuste de la revisión a la respuesta «dividir
+siempre lo pide»: exigirlo en tabaco o tomate obligaba a anotar un destino falso; lo confirma el agrónomo). CU-SEM (maicillo activo y pasto de corte inactivo) va
 en otro paso.
 
 ### 22.4 Tabaco: curado, peso seco y calidades (cambia §3.6 punto 3, §5.3, §5.4 y §5.11 b)

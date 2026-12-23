@@ -1,5 +1,4 @@
-import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
-import type { FilaDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
+import type { VistaDeReporte } from '../dto/reporte.dto.js';
 
 /** Las columnas que solo dicen algo cuando la empresa registra sus ventas en Arrancar. */
 const COLUMNAS_DE_VENTA = ['ingresos', 'costoVendido', 'ajusteVendido', 'margen'];
@@ -15,10 +14,14 @@ export const NOTAS_DE_LAS_VENTAS = [
 const SIN_VENTAS =
   'Aquí no salen ingresos ni margen porque la empresa no lleva sus ventas en Arrancar. La existencia es una estimación al precio de referencia: lo que ya vendió sigue contado mientras no salga de la bodega.';
 
+const SIN_VENTAS_A_LA_VISTA =
+  'Aquí no salen ingresos ni margen porque no hay ventas registradas en las bodegas que usted ve.';
+
 const SOLO_LAS_DE_ANTES = 'Solo incluye las ventas registradas mientras Ventas y cobros estuvo activo.';
 
-const conVentas = (fila: FilaDeReporte) =>
-  ['ingresos', 'costoVendido', 'ajusteVendido'].some((clave) => aCentavos(String(fila[clave] ?? '0')) !== 0);
+/** Con el módulo apagado nadie tiene el alcance total de cajas, tampoco el propietario. */
+const SOLO_LAS_DE_SUS_CAJAS =
+  'Solo incluye las ventas de las cajas que usted ve. Para verlas todas, active Ventas y cobros.';
 
 /** Cómo salen las ventas en la rentabilidad: con sus columnas y sus notas, o sin ellas. */
 export interface VentasDelReporte {
@@ -29,11 +32,13 @@ export interface VentasDelReporte {
 /**
  * Con Ventas y cobros apagado y sin ventas registradas, los ingresos y el margen en 0.00 se leerían como si la siembra
  * no hubiera dado nada: no salen. Lo registrado cuando estaba activo se sigue viendo. No cambia ningún cálculo.
+ * `hayVentas` sale de las salidas de inventario de los lotes: las cifras no sirven, porque dependen de las cajas.
  */
-export function ventasDelReporte(vista: VistaDeReporte, filas: readonly FilaDeReporte[]): VentasDelReporte {
+export function ventasDelReporte(vista: VistaDeReporte, hayVentas: boolean): VentasDelReporte {
   if (vista.ventas !== 'modulo_apagado') return { seMuestran: true, notas: NOTAS_DE_LAS_VENTAS };
-  if (!filas.some(conVentas)) return { seMuestran: false, notas: [SIN_VENTAS] };
-  return { seMuestran: true, notas: [SOLO_LAS_DE_ANTES, ...NOTAS_DE_LAS_VENTAS] };
+  if (!hayVentas) return { seMuestran: false, notas: [vista.veTodasLasBodegas ? SIN_VENTAS : SIN_VENTAS_A_LA_VISTA] };
+  const deCajas = vista.veTodasLasCajas ? [] : [SOLO_LAS_DE_SUS_CAJAS];
+  return { seMuestran: true, notas: [SOLO_LAS_DE_ANTES, ...deCajas, ...NOTAS_DE_LAS_VENTAS] };
 }
 
 /** Las columnas del reporte que corresponden: sin ventas, quedan fuera las de ingreso y margen. */

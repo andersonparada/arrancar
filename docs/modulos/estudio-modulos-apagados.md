@@ -393,7 +393,7 @@ El dueño puede revisarla y cambiarla. Parte de su pedido de hoy: no mostrar en 
 - El campo se ve si el cultivo tiene productos ligados a un destino, o si el ciclo ya tiene uno.
 - En los demás cultivos anuales sale solo un enlace, «Elegir destino», que abre el campo.
 - En los que no son anuales no sale, salvo que cumplan la primera condición.
-- Dividir un ciclo siempre pide el destino.
+- Dividir un ciclo siempre pide el destino. Ajuste de la revisión (2026-12-23): el campo sale siempre, pero solo se exige si el cultivo tiene productos ligados a un destino o el ciclo de origen ya lo tiene; en los demás es opcional.
 - No se comparan nombres de cultivos en el código, y no pide migración.
 - `agronomo-guatemala` confirma este ajuste antes de programar y al revisar la pantalla.
 

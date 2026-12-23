@@ -20,6 +20,7 @@ const props = defineProps<{
   enviando: boolean;
   ciclo: string;
   destinos: OpcionDeRegistro[];
+  destinoExigido: boolean;
   ajustes: AjustesDeSuperficie;
   mostrar: (metrosCuadrados: string | null) => string;
   puedeCopiarPresupuesto: boolean;
@@ -45,7 +46,7 @@ const porcentaje = computed(() => resumenDeDivision(edicion.value.parcelas, prop
             v-model="edicion.destinoId"
             etiqueta="Destino del ciclo nuevo"
             :opciones="destinos"
-            requerido
+            :requerido="destinoExigido"
             :error="errores.destinoId"
           />
           <p v-if="hayDestinosPorActivar" class="text-xs text-tierra-600 dark:text-tierra-300">

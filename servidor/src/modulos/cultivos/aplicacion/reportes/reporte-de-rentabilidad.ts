@@ -1,4 +1,5 @@
 import type { FilaDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
+import type { ConsultasDeReportes } from '../puertos/reportes.js';
 import type { UnidadDeReporte } from '../../dominio/unidad-de-reporte.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
 import type { SeccionLeida } from './lectura-de-reporte.js';
@@ -84,6 +85,10 @@ const COLUMNAS_POR_CICLO = [
   columna('marca', 'Observación'),
 ];
 
+/** Si hay algo vendido de las cosechas; solo hace falta preguntarlo con Ventas y cobros apagado. */
+const hayVentas = (consultas: ConsultasDeReportes, vista: VistaDeReporte): Promise<boolean> =>
+  vista.ventas === 'modulo_apagado' ? consultas.hayVentasDeLotes() : Promise.resolve(false);
+
 /** Rentabilidad por ciclo: lo vendido de los lotes del ciclo contra su costo, con lo que sigue en bodega aparte. */
 export const rentabilidad: DefinicionDeReporte = {
   clave: 'rentabilidad',
@@ -106,7 +111,7 @@ export const rentabilidad: DefinicionDeReporte = {
       consultas.rentabilidadPorParcela(pedido),
       consultas.lineasSinAsignar(filtro, lineasQueSeOfrecen(vista)),
     ]);
-    const ventas = ventasDelReporte(vista, [...filas, ...porParcela]);
+    const ventas = ventasDelReporte(vista, await hayVentas(consultas, vista));
     const delCiclo = sinAjustesParciales(filas, ['ajusteVendido', 'margen', 'ajusteOtras'], vista);
     return {
       columnas: columnasSegunVentas(COLUMNAS_POR_CICLO, ventas),

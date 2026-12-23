@@ -8,6 +8,7 @@ import {
   indicesQueSeEnvian,
   pasarEntera,
   resumenDeDivision,
+  exigeDestino,
   faltaElDestino,
   opcionesDeDestinoDelNuevo,
 } from './edicion-de-division';
@@ -91,10 +92,24 @@ describe('destino del ciclo que nace de una división', () => {
     { valor: 'elote', texto: 'Elote' },
   ];
 
-  it('se pide siempre que haya alguno para elegir', () => {
-    expect(opcionesDeDestinoDelNuevo(opciones)[0]).toEqual({ valor: null, texto: 'Elija el destino' });
-    expect(faltaElDestino(null, opciones)).toHaveProperty('destinoId');
-    expect(faltaElDestino('elote', opciones)).toEqual({});
-    expect(faltaElDestino(null, [opciones[0]!])).toEqual({});
+  const origen = (cultivoId: string, destinoId: string | null) => ({ ...ciclo, cultivoId, destinoId });
+
+  it('se exige si el cultivo tiene destinos ligados o el origen ya tiene uno', () => {
+    expect(exigeDestino(origen('maiz', null), ['maiz'])).toBe(true);
+    expect(exigeDestino(origen('tabaco', 'grano'), ['maiz'])).toBe(true);
+    expect(exigeDestino(origen('tabaco', null), ['maiz'])).toBe(false);
+    expect(exigeDestino(null, ['maiz'])).toBe(false);
+  });
+
+  it('exigido, se pide siempre que haya alguno para elegir', () => {
+    expect(opcionesDeDestinoDelNuevo(opciones, true)[0]).toEqual({ valor: null, texto: 'Elija el destino' });
+    expect(faltaElDestino(null, opciones, true)).toHaveProperty('destinoId');
+    expect(faltaElDestino('elote', opciones, true)).toEqual({});
+    expect(faltaElDestino(null, [opciones[0]!], true)).toEqual({});
+  });
+
+  it('donde no aplica es opcional', () => {
+    expect(opcionesDeDestinoDelNuevo(opciones, false)).toEqual(opciones);
+    expect(faltaElDestino(null, opciones, false)).toEqual({});
   });
 });

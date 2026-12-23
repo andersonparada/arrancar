@@ -3,7 +3,6 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { Ciclo } from '../../servicios/ciclos.api';
 import { apiDivisiones, type Division } from '../../servicios/divisiones.api';
@@ -16,6 +15,7 @@ import {
   datosDeDivision,
   divisionCerrada,
   divisionNueva,
+  exigeDestino,
   faltaElDestino,
   indicesQueSeEnvian,
   opcionesDeDestinoDelNuevo,
@@ -38,14 +38,19 @@ const CLAVE_DE_COPIA_DEL_PRESUPUESTO = 'cultivos.divisiones.copiar_presupuesto_a
 
 const SIN_DIVISIONES: Division[] = [];
 
+type DestinoDelNuevo = ReturnType<typeof usarDestinosDeDivision>;
+
+const faltaEnEl = ({ destinos, destinoExigido }: DestinoDelNuevo, { destinoId }: EdicionDeDivision) =>
+  faltaElDestino(destinoId, destinos.value, destinoExigido.value);
+
 /** Manda la división si no le falta el destino; dice lo que pasó y recarga. */
 function usarGuardadoDeDivision(entrada: {
   ciclo: Ref<Ciclo | null>;
   edicion: Ref<EdicionDeDivision>;
-  destinos: Readonly<Ref<OpcionDeRegistro[]>>;
+  destino: DestinoDelNuevo;
   recargar: () => Promise<void>;
 }) {
-  const { ciclo, edicion, destinos, recargar } = entrada;
+  const { ciclo, edicion, destino, recargar } = entrada;
   const [avisos, sesion] = [usarAvisos(), usarSesion()];
   const { enviando, errores: erroresDelServidor, enviar } = usarFormulario();
   const enviadas = ref<number[]>([]);
@@ -53,7 +58,7 @@ function usarGuardadoDeDivision(entrada: {
 
   async function guardar(): Promise<void> {
     enviadas.value = indicesQueSeEnvian(edicion.value);
-    erroresDelServidor.value = faltaElDestino(edicion.value.destinoId, destinos.value);
+    erroresDelServidor.value = faltaEnEl(destino, edicion.value);
     if (!ciclo.value || Object.keys(erroresDelServidor.value).length) return;
     const hecha: { division: Division | null } = { division: null };
     const datos = datosDeDivision(edicion.value, sesion.puede('cultivos.ciclos.editar'));
@@ -68,14 +73,10 @@ function usarGuardadoDeDivision(entrada: {
 }
 
 /** Dividir el ciclo que se está viendo; con la opción de que el servidor copie al nuevo su parte del presupuesto. */
-function usarDivision(
-  ciclo: Ref<Ciclo | null>,
-  recargar: () => Promise<void>,
-  destinos: Readonly<Ref<OpcionDeRegistro[]>>,
-) {
+function usarDivision(ciclo: Ref<Ciclo | null>, recargar: () => Promise<void>, destino: DestinoDelNuevo) {
   const [sesion, { ajustes }] = [usarSesion(), usarAjustesDeSuperficie()];
   const edicion = ref<EdicionDeDivision>(divisionCerrada());
-  const { limpiar, ...guardado } = usarGuardadoDeDivision({ ciclo, edicion, destinos, recargar });
+  const { limpiar, ...guardado } = usarGuardadoDeDivision({ ciclo, edicion, destino, recargar });
 
   function abrir(): void {
     if (!ciclo.value) return;
@@ -113,11 +114,15 @@ function usarDeshacer(recargar: () => Promise<void>) {
 }
 
 /** Los destinos del ciclo nuevo y si vale la pena decir que hay otros por activar. */
-function usarDestinosDeDivision() {
+function usarDestinosDeDivision(ciclo: Ref<Ciclo | null>) {
   const sesion = usarSesion();
   const catalogos = usarCatalogosDeCultivos();
+  const destinoExigido = computed(() => exigeDestino(ciclo.value, catalogos.value.cultivosConDestino));
   return {
-    destinos: computed(() => opcionesDeDestinoDelNuevo(opcionesDeDestinos(catalogos.value.destinos, null))),
+    destinoExigido,
+    destinos: computed(() =>
+      opcionesDeDestinoDelNuevo(opcionesDeDestinos(catalogos.value.destinos, null), destinoExigido.value),
+    ),
     /** Para la línea «Active otros en Destinos»: solo si hay alguno inactivo y puede activarlo. */
     hayDestinosPorActivar: computed(
       () => sesion.puede('cultivos.cultivos.editar') && catalogos.value.destinos.some(({ activo }) => !activo),
@@ -131,7 +136,7 @@ function usarDestinosDeDivision() {
  */
 export function usarDivisiones(cicloId: string, ciclo: Ref<Ciclo | null>, recargarFicha: () => Promise<void>) {
   const sesion = usarSesion();
-  const { destinos, hayDestinosPorActivar } = usarDestinosDeDivision();
+  const destino = usarDestinosDeDivision(ciclo);
   const puedeVer = sesion.puede('cultivos.costos.ver') && sesion.puede('cultivos.ciclos.ver');
   const {
     datos: divisiones,
@@ -148,9 +153,8 @@ export function usarDivisiones(cicloId: string, ciclo: Ref<Ciclo | null>, recarg
   return {
     divisiones,
     cargando,
-    dividir: usarDivision(ciclo, recargar, destinos),
+    dividir: usarDivision(ciclo, recargar, destino),
     deshacer: usarDeshacer(recargar),
-    destinos,
-    hayDestinosPorActivar,
+    ...destino,
   };
 }
