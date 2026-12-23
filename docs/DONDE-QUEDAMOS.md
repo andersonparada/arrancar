@@ -134,6 +134,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   usa 4 workers por omisión y exige 8 GB disponibles; con los agentes trabajando, 6 han ido bien (`TRABAJADORES=6`).
 - **Paso pequeño, en cualquier momento:** arreglar «el plan de R1» de Cuentas por pagar (`reindex table` de las tablas sembradas antes del `analyze`, en `soporte/volumen-de-reportes.ts`); se acepta
   con dos corridas seguidas con el mismo prefijo. Mientras tanto, si falla en una base reutilizada, se repite en una recién creada (`diseno-rls-de-core.md`, R-6 §5).
+- **Núcleo R-6 programado (2026-12-23), sin unir:** falta la revisión de `seguridad` del código, la suite completa y la regla de `CLAUDE.md` (texto propuesto en `diseno-rls-de-core.md`, «R-6: lo programado»).
 - **Al unir después de R-6:** quien une agrega las firmas de las funciones `security definer` nuevas en el mismo commit de la unión (regla en `diseno-rls-de-core.md`, respuesta de R-6).
 - **Menor, sin paso todavía (revisiones de CU-CT-b y CT-INV-ac):**
   - Inventarios: el reporte «Ajustes y faltantes» da por soportado un faltante con número **o** archivo; la ficha y la partida exigen los dos

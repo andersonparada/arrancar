@@ -7778,3 +7778,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   restaura con `--no-privileges`. Paso nuevo **R-7**, obligatorio antes del primer cliente: el dueño de la base deja de ser superusuario y su credencial no llega a la app.
   Aparte, un paso pequeño para la prueba «el plan de R1» de Cuentas por pagar. Detalle en `docs/modulos/diseno-rls-de-core.md`, «Respuesta del representante del usuario
   (2026-12-23): R-6».
+- **2026-12-23 — Núcleo R-6 programado.** La aplicación ya no puede crear tablas ni tipos temporales, el migrador deja en cada
+  corrida toda ruta de función terminada en `pg_temp` (y se detiene, sin arrancar la app, si no puede) y una prueba de inventario
+  nombra la función que no cumpla o cuyo permiso no esté declarado. Migraciones: `core/0042` y `planilla/0084`. Antes de unir:
+  revisión de `seguridad` y suite completa (`docs/modulos/diseno-rls-de-core.md`, «R-6: lo programado»).
