@@ -8120,3 +8120,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   señalan el sueldo de un mixto y la comisión con sueldo mensual, que todavía no traen el descanso. Variable
   `planilla.septimo.permiso_con_goce_acredita`. Sin migraciones. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §25.
   En el cierre de la revisión: armar la apertura contable exige ver todos los fondos de Caja chica (las cifras saldrían de menos).
+- **2026-12-23, CT-LOC: el gasto conserva su localidad y su departamento.** Las partidas automáticas juntaban (y compensaban) las líneas de la
+  misma cuenta aunque fueran de centros de costo distintos: el total era correcto y el gasto por localidad, no. Ahora quedan en líneas separadas.
+  Sin migración; es el primer commit del diseño de CT-ORI-m. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-LOC hecho».

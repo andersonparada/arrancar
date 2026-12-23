@@ -40,6 +40,33 @@ describe('consolidar las líneas de una partida automática', () => {
 
     expect(lineas).toHaveLength(3);
   });
+
+  it('no junta dos centros de costo: Q600 de la localidad 1 y Q400 de la 2 siguen en dos líneas', () => {
+    const lineas = consolidarLineas([
+      linea({ debe: 60_000, localidadId: 'localidad-1' }),
+      linea({ debe: 40_000, localidadId: 'localidad-2' }),
+      linea({ cuentaId: 'cuenta-2', haber: 100_000 }),
+    ]);
+
+    expect(lineas.map(({ localidadId, debe, haber }) => [localidadId, debe, haber])).toEqual([
+      ['localidad-1', 60_000, 0],
+      ['localidad-2', 40_000, 0],
+      [null, 0, 100_000],
+    ]);
+  });
+
+  it('tampoco junta dos departamentos, y sí las líneas del mismo centro de costo', () => {
+    const lineas = consolidarLineas([
+      linea({ debe: 60_000, localidadId: 'localidad-1', departamentoId: 'taller' }),
+      linea({ debe: 40_000, localidadId: 'localidad-1', departamentoId: 'bodega' }),
+      linea({ debe: 5_000, localidadId: 'localidad-1', departamentoId: 'taller' }),
+    ]);
+
+    expect(lineas.map(({ departamentoId, debe }) => [departamentoId, debe])).toEqual([
+      ['taller', 65_000],
+      ['bodega', 40_000],
+    ]);
+  });
 });
 
 describe('partida automática', () => {
