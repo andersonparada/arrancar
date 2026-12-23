@@ -284,14 +284,15 @@ descontó la retención.
 
 ## LV-9: diseño de datos (2026-12-23)
 
-**Servidor hecho (2026-12-23); faltan las pantallas (§10).** Al programarlo se decidió:
+**Hecho (2026-12-23): servidor y pantallas (§10).** Al programarlo se decidió:
 
 - Los commits 2 y 3 de §13 van en uno: `periodoQueBloquea` cambia de firma y no compilaban por separado.
 - En «Cambiar período», las excepciones de `periodoQueBloquea` valen para el mes de donde sale y para el mes al que va (un IVA sin constancia no
   entra en ninguna declaración, así que ya no lo frena ningún mes).
 - `periodo_de_aplicacion_declarado` dice en su mensaje el mes en letras; los botones y preguntas del punto 9 los arma la pantalla con `detalles`.
-- **Queda para las pantallas:** el tipo del cliente del aviso al declarar (`periodos.api.ts`, `constancias_por_pedir`), `fechaDelDocumento` en la
-  retención, las dos fechas del reporte de retenciones recibidas y todo §10.
+- **En las pantallas:** la constancia con una sola salida solo dice el mes; «Elegir otro mes» no ofrece meses anteriores al de la factura; con el bloqueo
+  encendido la opción de rectificar sale deshabilitada con el texto de reabrir y «Ya reabrí el mes» vuelve a preguntar. Si en una constancia la regla da meses que
+  no son todos de factura ni todos de constancia, se suma la opción «Cada una en el mes que le corresponde» (manda `mesElegido` nulo).
 
 Mes en que se resta la retención de IVA. Las decisiones de producto, los textos (punto 9) y los casos de prueba con montos (punto 10) están en
 `diseno-cuentas-por-cobrar-y-ventas.md`, «Respuesta del representante del usuario (2026-12-23): LV-9, mes en que se resta la retención de IVA (VC-P8)» («la respuesta»); lo

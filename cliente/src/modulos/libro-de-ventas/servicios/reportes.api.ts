@@ -31,7 +31,9 @@ export interface RetencionRecibida {
   origen: string;
   nombreDeLaRegla: string;
   documento: string | null;
+  fechaDelDocumento: string | null;
   constancia: string | null;
+  fechaDeLaConstancia: string | null;
   estado: 'con_constancia' | 'descontada_sin_constancia' | 'esperada';
   base: string;
   monto: string;

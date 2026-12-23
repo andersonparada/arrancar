@@ -8,6 +8,7 @@ import { opcionesDePeriodo } from '../../composables/documentos/filtros-de-docum
 import {
   MAXIMO_DEL_MOTIVO_DE_RETENCION,
   resumenDeAccion,
+  sinMesesAnterioresALaFactura,
   type EdicionDeAccion,
 } from '../../composables/retenciones/acciones-de-retencion';
 import { VENTANA_DE_AJUSTE, VENTANA_DE_ANULACION_DE_RETENCION, VENTANA_DE_PERIODO } from '../../textos-de-retenciones';
@@ -23,7 +24,10 @@ const textos = computed(() => {
   return { ...VENTANA_DE_ANULACION_DE_RETENCION, peligro: true };
 });
 const periodos = computed(() =>
-  opcionesDePeriodo(new Date(), edicion.value.periodo).filter((opcion) => opcion.valor !== ''),
+  sinMesesAnterioresALaFactura(
+    opcionesDePeriodo(new Date(), edicion.value.periodo),
+    edicion.value.retencion?.fechaDelDocumento ?? null,
+  ),
 );
 const formulario = 'form-accion-de-retencion';
 </script>
