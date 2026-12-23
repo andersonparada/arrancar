@@ -34,11 +34,10 @@ describe('abrir la entrega de un pedido de contado', () => {
     setActivePinia(createPinia());
     vi.restoreAllMocks();
     vi.spyOn(apiVentas, 'obtener').mockResolvedValue(pedido);
-    vi.spyOn(apiMostrador, 'medios').mockResolvedValue([
-      medio('transferencia', false),
-      medio('efectivo', true),
-    ] as never);
-    vi.spyOn(apiMostrador, 'productos').mockResolvedValue([{ id: 'p1', descarga: 'existencia' }] as never);
+    vi.spyOn(apiMostrador, 'catalogo').mockResolvedValue({
+      medios: [medio('transferencia', false), medio('efectivo', true)],
+      productos: [{ id: 'p1', descarga: 'existencia' }],
+    } as never);
     vi.spyOn(apiMostrador, 'existencias').mockResolvedValue({ controlaExistencias: false } as never);
   });
 

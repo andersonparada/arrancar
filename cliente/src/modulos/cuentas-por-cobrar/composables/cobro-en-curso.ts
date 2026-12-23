@@ -1,5 +1,11 @@
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import { apiAutorizaciones, type AccionAAutorizar, type AutorizacionConcedida } from '../servicios/autorizaciones.api';
+import {
+  apiAutorizaciones,
+  type AccionAAutorizar,
+  type AccionConMonto,
+  type AutorizacionConcedida,
+} from '../servicios/autorizaciones.api';
+import type { SalidaConVencidos } from '../servicios/lotes-vencidos.api';
 import type { AnticipoSolicitado } from '../servicios/tipos-de-cobros';
 import {
   apiVentas,
@@ -10,6 +16,7 @@ import {
   type Venta,
   type VentaPedida,
 } from '../servicios/ventas.api';
+import { autorizarVencido, type CredencialesDeVencido, type VencidoAutorizado } from './autorizacion-de-vencido';
 import { lineasPedidas, type LineaDelCarrito, type TotalesDelCarrito } from './edicion-de-venta';
 import { hashDeLaOperacion } from './hash-de-autorizacion';
 
@@ -42,6 +49,7 @@ interface Intento {
   clave: string;
   contenido: string;
   autorizaciones: Partial<Record<AccionAAutorizar, string>>;
+  vencido: VencidoAutorizado | null;
 }
 
 /** Lo que solo va cuando la venta no es la de siempre: con cliente, al crédito o como pedido. */
@@ -81,24 +89,46 @@ export class CobroEnCurso {
       motivoDeControlTexto: motivo === 'otro' ? datos.motivoTexto.trim() : null,
       ...condicionDe(datos),
     };
-    const { clave, autorizaciones } = this.intentoPara(JSON.stringify(base));
+    const { clave, autorizaciones, vencido } = this.intentoPara(JSON.stringify(base));
     return apiVentas.registrar({
       ...base,
       claveDeIdempotencia: clave,
       autorizacionDeDescuentoId: autorizaciones.descuento ?? null,
       autorizacionDeCobroDirectoId: autorizaciones.cobro_directo_sobre_tope ?? null,
+      autorizacionDeLoteVencidoId: null,
+      motivoDeLoteVencido: null,
+      ...vencido,
       ...(autorizaciones.exceder_limite ? { autorizacionDeLimiteId: autorizaciones.exceder_limite } : {}),
     } satisfies VentaPedida);
   }
 
   /** Pide a quien autoriza su aprobación de lo que el servidor reclamó, ligada a esta venta. */
-  async pedirAutorizacion(accion: AccionAAutorizar, credenciales: Credenciales): Promise<AutorizacionConcedida | null> {
+  async pedirAutorizacion(accion: AccionConMonto, credenciales: Credenciales): Promise<AutorizacionConcedida | null> {
     const cajaId = this.entorno.cajaId();
     if (!cajaId || !this.intento) return null;
     const monto = centavosATexto(this.montoDe(accion));
     const hashDeOperacion = await hashDeLaOperacion({ accion, cajaId, referencia: this.intento.clave, monto });
-    const concedida = await apiAutorizaciones.solicitar({ cajaId, accion, monto, hashDeOperacion, ...credenciales });
+    const { usuario, contrasena } = credenciales;
+    const solicitud = { cajaId, accion, monto, hashDeOperacion, usuario, contrasena };
+    const concedida = await apiAutorizaciones.solicitar(solicitud);
     this.intento.autorizaciones[accion] = concedida.autorizacionId;
+    return concedida;
+  }
+
+  /** Lo que se va a vender, para que quien autoriza un lote vencido vea qué autoriza. */
+  salidaConVencidos(): SalidaConVencidos | null {
+    const cajaId = this.entorno.cajaId();
+    if (!cajaId || !this.intento) return null;
+    const lineas = lineasPedidas(this.entorno.lineas());
+    const clienteId = this.ultimo?.clienteId || null;
+    return { tipo: 'venta', cajaId, claveDeIdempotencia: this.intento.clave, clienteId, lineas };
+  }
+
+  async autorizarLoteVencido(credenciales: CredencialesDeVencido): Promise<AutorizacionConcedida | null> {
+    const salida = this.salidaConVencidos();
+    if (salida?.tipo !== 'venta' || !this.intento) return null;
+    const { concedida, ...vencido } = await autorizarVencido(salida.cajaId, salida, credenciales);
+    this.intento.vencido = vencido;
     return concedida;
   }
 
@@ -113,7 +143,8 @@ export class CobroEnCurso {
 
   /** La que ya no sirve no se vuelve a mandar. */
   descartarAutorizacion(accion: AccionAAutorizar): void {
-    delete this.intento?.autorizaciones[accion];
+    if (accion !== 'vender_lote_vencido') delete this.intento?.autorizaciones[accion];
+    else if (this.intento) this.intento.vencido = null;
   }
 
   /** Una clave que el servidor ya conoce con otro contenido no se reusa. */
@@ -128,7 +159,7 @@ export class CobroEnCurso {
 
   private intentoPara(contenido: string): Intento {
     if (this.intento?.contenido !== contenido) {
-      this.intento = { clave: crypto.randomUUID(), contenido, autorizaciones: {} };
+      this.intento = { clave: crypto.randomUUID(), contenido, autorizaciones: {}, vencido: null };
     }
     return this.intento;
   }

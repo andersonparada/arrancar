@@ -27,6 +27,13 @@ export interface UsuarioConAcceso {
   usuario: string;
 }
 
+/** Una caja asignada cuya bodega el usuario no tiene. */
+export interface AvisoDeAcceso {
+  codigo: 'usuario_sin_bodega_de_la_caja';
+  cajaId: string;
+  mensaje: string;
+}
+
 const RUTA = '/cuentas-por-cobrar/cajas';
 
 export class ApiAccesosACajas {
@@ -48,6 +55,10 @@ export class ApiAccesosACajas {
   /** Deja al usuario con exactamente estas cajas. */
   reemplazarDeUsuario(usuarioId: string, cajaIds: string[]) {
     return this.http.reemplazar<{ cajaIds: string[] }>(`${RUTA}/accesos/${usuarioId}`, { cajaIds });
+  }
+
+  avisosDeUsuario(usuarioId: string) {
+    return this.http.obtener<AvisoDeAcceso[]>(`${RUTA}/accesos/${usuarioId}/avisos`);
   }
 
   usuariosDeCaja(cajaId: string) {

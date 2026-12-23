@@ -5,14 +5,14 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Credenciales } from '../composables/usar-cobro';
-import type { AccionAAutorizar } from '../servicios/autorizaciones.api';
+import type { AccionConMonto } from '../servicios/autorizaciones.api';
 
 /**
  * La autorización de una segunda persona (§4.8): quien autoriza escribe su usuario y contraseña en este mismo equipo. No
  * abre su sesión y sirve para esta operación una sola vez, durante dos minutos. La contraseña no se guarda.
  */
 const props = defineProps<{
-  accion: AccionAAutorizar | null;
+  accion: AccionConMonto | null;
   monto: string;
   enviando: boolean;
   errores: Record<string, string>;
@@ -22,7 +22,7 @@ const emit = defineEmits<{ autorizar: [credenciales: Credenciales]; cerrar: [] }
 const usuario = ref('');
 const contrasena = ref('');
 
-const TEXTOS: Record<AccionAAutorizar, { titulo: string; explicacion: string }> = {
+const TEXTOS: Record<AccionConMonto, { titulo: string; explicacion: string }> = {
   descuento: {
     titulo: 'Autorizar el descuento',
     explicacion: 'Este descuento pasa de lo que usted puede dar sin permiso.',
@@ -51,9 +51,7 @@ const TEXTOS: Record<AccionAAutorizar, { titulo: string; explicacion: string }> 
 
 watch(
   () => props.accion,
-  () => {
-    contrasena.value = '';
-  },
+  () => (contrasena.value = ''),
 );
 
 function autorizar(): void {
@@ -71,7 +69,8 @@ function autorizar(): void {
   >
     <form id="formulario-de-autorizacion" class="space-y-4" autocomplete="off" @submit.prevent="autorizar">
       <p v-if="accion" class="text-sm">
-        {{ TEXTOS[accion].explicacion }} Monto: <strong class="tabular-nums">{{ formatearMonto(monto) }}</strong
+        {{ TEXTOS[accion].explicacion }}
+        Monto: <strong class="tabular-nums">{{ formatearMonto(monto) }}</strong
         >.
       </p>
       <p class="text-sm text-tierra-600 dark:text-tierra-300">

@@ -18,12 +18,7 @@ export interface CatalogoDelMostrador {
 const VACIO: CatalogoDelMostrador = { cajas: [], formas: [], productos: [], medios: [] };
 
 async function traerElCatalogo(): Promise<CatalogoDelMostrador> {
-  const [cajas, formas, productos, medios] = await Promise.all([
-    apiMostrador.cajas(),
-    apiMostrador.formas(),
-    apiMostrador.productos(),
-    apiMostrador.medios(),
-  ]);
+  const { cajas, formas, productos, medios } = await apiMostrador.catalogo();
   return {
     cajas: porNombre(cajas.filter((caja) => caja.activa)),
     formas,

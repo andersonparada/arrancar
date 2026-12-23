@@ -1,8 +1,17 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { AccionAutorizable } from '../../../dominio/acciones-autorizables.js';
 import { AutorizacionInvalida, AutorizacionRequerida } from '../../../dominio/errores-de-turnos.js';
 import type { AutorizacionConsumida, AutorizacionesDeCaja } from '../../puertos/puertos-de-autorizaciones.js';
 import { hashDeAutorizacionDeVenta, type OperacionDeVenta } from './hashes-de-venta.js';
+
+export interface GastoPorHuella {
+  autorizacionId: string;
+  accion: AccionAutorizable;
+  cajaId: string;
+  hash: string;
+  montoEnCentavos: number | null;
+}
 
 /** Gasta las autorizaciones de una segunda persona que piden las ventas (§4.8): un solo uso, ligadas a la venta. */
 export class AutorizacionesDeVenta {
@@ -18,15 +27,25 @@ export class AutorizacionesDeVenta {
     { autorizacionId, operacion }: { autorizacionId: string | null; operacion: OperacionDeVenta },
   ): Promise<AutorizacionConsumida> {
     if (!autorizacionId) throw new AutorizacionRequerida();
+    const { accion, cajaId, montoEnCentavos } = operacion;
+    const hash = hashDeAutorizacionDeVenta(operacion);
+    return this.gastarPorHuella(operador, { autorizacionId, accion, cajaId, hash, montoEnCentavos });
+  }
+
+  /** Para las operaciones cuya huella no sale de la fórmula común. @throws AutorizacionInvalida */
+  async gastarPorHuella(
+    operador: Pick<Operador, 'usuarioId'>,
+    { autorizacionId, accion, cajaId, hash, montoEnCentavos }: GastoPorHuella,
+  ): Promise<AutorizacionConsumida> {
     const consumida = await this.autorizaciones.consumir({
       autorizacionId,
-      accion: operacion.accion,
-      cajaId: operacion.cajaId,
+      accion,
+      cajaId,
       solicitadaPor: operador.usuarioId,
-      hashDeOperacion: hashDeAutorizacionDeVenta(operacion),
-      monto: operacion.montoEnCentavos === null ? null : deCentavos(operacion.montoEnCentavos),
+      hashDeOperacion: hash,
+      monto: montoEnCentavos === null ? null : deCentavos(montoEnCentavos),
     });
-    if (!consumida) throw new AutorizacionInvalida(operacion.accion);
+    if (!consumida) throw new AutorizacionInvalida(accion);
     return consumida;
   }
 }

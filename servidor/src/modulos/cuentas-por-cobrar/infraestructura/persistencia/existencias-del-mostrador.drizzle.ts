@@ -49,18 +49,47 @@ async function lotesConExistencia(bodegaId: string, ids: string[]) {
     .orderBy(asc(lotes.fechaDeVencimiento), asc(lotes.codigo));
 }
 
+/** Los lotes de cada artículo, en una sola pasada. */
+function porArticuloDe(filas: Awaited<ReturnType<typeof lotesConExistencia>>): Map<string, LoteDelMostradorDto[]> {
+  const grupos = new Map<string, LoteDelMostradorDto[]>();
+  for (const { articuloId, ...lote } of filas) {
+    const grupo = grupos.get(articuloId);
+    if (grupo) grupo.push(lote);
+    else grupos.set(articuloId, [lote]);
+  }
+  return grupos;
+}
+
 /** La existencia de la bodega para quien vende, sin costos y con la seguridad por bodega. */
 export async function existenciasDelMostrador(bodegaId: string): Promise<ArticuloDelMostradorDto[]> {
-  const aLaVenta = await articulosALaVenta();
+  return conExistencias(bodegaId, await articulosALaVenta());
+}
+
+/** Lo mismo para unos artículos dados, se sigan vendiendo o no (la bandeja «Por descargar»). */
+export async function existenciasDeArticulos(
+  bodegaId: string,
+  articuloIds: readonly string[],
+): Promise<ArticuloDelMostradorDto[]> {
+  if (articuloIds.length === 0) return [];
+  const filas = await transaccionEnCurso()
+    .select({ articuloId: articulos.id, unidad: unidades.simbolo, manejaLotes: articulos.manejaLotes })
+    .from(articulos)
+    .innerJoin(unidades, eq(unidades.id, articulos.unidadBaseId))
+    .where(inArray(articulos.id, [...articuloIds]));
+  return conExistencias(bodegaId, filas);
+}
+
+type Articulo = Awaited<ReturnType<typeof articulosALaVenta>>[number];
+
+async function conExistencias(bodegaId: string, aLaVenta: Articulo[]): Promise<ArticuloDelMostradorDto[]> {
   if (aLaVenta.length === 0) return [];
   const ids = aLaVenta.map((articulo) => articulo.articuloId);
   const porArticulo = await disponibles(bodegaId, ids);
   const deLotes = await lotesConExistencia(bodegaId, ids);
-  const lotesDe = (id: string): LoteDelMostradorDto[] =>
-    deLotes.filter((lote) => lote.articuloId === id).map(({ articuloId: _articulo, ...lote }) => lote);
+  const lotesDe = porArticuloDe(deLotes);
   return aLaVenta.map((articulo) => ({
     ...articulo,
     disponible: porArticulo.get(articulo.articuloId) ?? '0.0000',
-    lotes: lotesDe(articulo.articuloId),
+    lotes: lotesDe.get(articulo.articuloId) ?? [],
   }));
 }

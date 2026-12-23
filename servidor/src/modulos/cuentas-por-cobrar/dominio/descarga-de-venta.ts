@@ -2,15 +2,16 @@ import type { LineaCalculada } from './calculo-de-lineas.js';
 
 export type EstadoDeDescarga = 'no_aplica' | 'pendiente' | 'hecha' | 'revertida';
 
-/** Lo que de una línea importa para descargarla. */
+/** Lo que de una línea importa para descargarla; una línea que sale de varios lotes va una vez por lote. */
 export type LineaPorDescargar = Pick<
   LineaCalculada,
-  'orden' | 'descarga' | 'articuloId' | 'loteId' | 'cantidad' | 'descripcion'
+  'orden' | 'descarga' | 'articuloId' | 'loteId' | 'cantidad' | 'descripcion' | 'total'
 >;
 
 /** Las líneas que sacan existencia al vender: artículos y platillos por existencia; el combo, por sus componentes. */
-export const lineasConDescarga = <Linea extends LineaPorDescargar>(lineas: readonly Linea[]): Linea[] =>
-  lineas.filter((linea) => linea.descarga === 'existencia' && linea.articuloId !== null);
+export const lineasConDescarga = <Linea extends Pick<LineaCalculada, 'descarga' | 'articuloId'>>(
+  lineas: readonly Linea[],
+): Linea[] => lineas.filter((linea) => linea.descarga === 'existencia' && linea.articuloId !== null);
 
 /** Por qué no volvió la mercadería de una venta que se anula (§11.2). */
 export const CAUSAS_SIN_DEVOLUCION = ['error_de_registro', 'merma', 'salida_especial'] as const;

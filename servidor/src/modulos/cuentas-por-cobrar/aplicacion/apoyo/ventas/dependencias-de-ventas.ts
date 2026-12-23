@@ -15,7 +15,11 @@ import type {
   RepositorioDeVentas,
 } from '../../puertos/puertos-de-ventas.js';
 import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
-import type { LecturasDeInventarios, OrdenesDeInventarios } from '../../puertos/puertos-de-descarga.js';
+import type {
+  LecturasDeInventarios,
+  ModulosDeLaVenta,
+  OrdenesDeInventarios,
+} from '../../puertos/puertos-de-descarga.js';
 import type { OrdenesDeReclasificacion } from '../../puertos/puertos-de-reclasificacion.js';
 import type { DependenciasDeCarteraDeVenta } from './dependencias-de-cartera-de-venta.js';
 import type { ConsultasDeTurnos } from '../../puertos/puertos-de-turnos.js';
@@ -58,6 +62,8 @@ export interface DependenciasDeVentas {
   /** Las órdenes a Inventarios y lo que se lee de él. */
   ordenes: OrdenesDeInventarios;
   inventarios: LecturasDeInventarios;
+  /** Que no se desactive un módulo mientras entra una venta con mercadería. */
+  modulos: ModulosDeLaVenta;
   /** La orden que reemplaza la salida de una venta anulada cuya mercadería no volvió (VCJ-4j). */
   reclasificacion: OrdenesDeReclasificacion;
   /** La cartera de clientes: crédito, mixto y anticipos de pedidos. */

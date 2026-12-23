@@ -25,6 +25,7 @@ export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInv
   readonly sinExistencia = new Set<string>();
   readonly bodegas = new Map<string, string>();
   readonly lotesGuardados: LoteDeVenta[] = [];
+  readonly mesesExigidos: string[] = [];
   mesCerrado = false;
   articulos: ArticuloDelMostradorDto[] = [];
 
@@ -50,6 +51,10 @@ export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInv
     this.devoluciones.push(devolucion);
   }
 
+  async exigirMesAbierto(_operador: unknown, fecha: string): Promise<void> {
+    this.mesesExigidos.push(fecha);
+  }
+
   async veLaBodega(bodegaId: string): Promise<boolean> {
     return this.bodegas.has(bodegaId);
   }
@@ -61,6 +66,10 @@ export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInv
 
   async existenciasParaVender(): Promise<ArticuloDelMostradorDto[]> {
     return this.articulos;
+  }
+
+  async existenciasDe(_bodegaId: string, ids: readonly string[]): Promise<ArticuloDelMostradorDto[]> {
+    return this.articulos.filter((articulo) => ids.includes(articulo.articuloId));
   }
 
   async lotes(ids: readonly string[]): Promise<LoteDeVenta[]> {

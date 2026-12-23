@@ -3,7 +3,7 @@ import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ArticuloDelMostrador, LoteDelMostrador, ProductoDelMostrador } from '../../servicios/mostrador.api';
 import type { Venta } from '../../servicios/ventas.api';
-import { lotesVigentes } from '../lotes-vencidos';
+import { estaVencido, lotesVigentes } from '../lotes-vencidos';
 
 /** Lo que ya entró del pedido: un cheque rechazado no cuenta. */
 export function anticipado(venta: Pick<Venta, 'pagos'>): number {
@@ -19,31 +19,47 @@ export interface LineaConLote {
   lineaId: string;
   descripcion: string;
   cantidad: string;
-  lotes: LoteDelMostrador[];
+  /** Los vigentes primero, en el orden en que vencen; los vencidos, al final y solo si se pueden autorizar. */
+  lotes: (LoteDelMostrador & { vencido: boolean })[];
 }
 
 export interface CatalogoDeLaEntrega {
+  /** La empresa deja sacar un lote vencido con la autorización de otra persona. */
+  autoriza?: boolean;
   productos: readonly ProductoDelMostrador[];
   articulos: readonly ArticuloDelMostrador[];
   hoy: string;
 }
 
-/** Las líneas que manejan lotes, con los que hoy se pueden entregar, en el orden en que vencen. */
+/** Los lotes que se pueden elegir: los vigentes y, si la empresa deja autorizarlos, los vencidos al final. */
+function lotesDeLaEntrega(lotes: readonly LoteDelMostrador[], { hoy, autoriza }: CatalogoDeLaEntrega) {
+  const porVencer = [...lotes].sort((a, b) =>
+    (a.fechaDeVencimiento ?? '9999').localeCompare(b.fechaDeVencimiento ?? '9999'),
+  );
+  const vigentes = lotesVigentes(porVencer, hoy);
+  const vencidos = autoriza ? porVencer.filter((lote) => estaVencido(lote, hoy)) : [];
+  return [
+    ...vigentes.map((lote) => ({ ...lote, vencido: false })),
+    ...vencidos.map((lote) => ({ ...lote, vencido: true })),
+  ];
+}
+
+/** Las líneas que manejan lotes, con los que se pueden entregar. */
 export function lineasConLote(venta: Pick<Venta, 'lineas'>, catalogo: CatalogoDeLaEntrega): LineaConLote[] {
   return venta.lineas.flatMap((linea) => {
     const producto = catalogo.productos.find((candidato) => candidato.id === linea.productoId);
     const articulo = catalogo.articulos.find((candidato) => candidato.articuloId === producto?.articuloId);
     if (producto?.descarga !== 'existencia' || !articulo?.manejaLotes) return [];
-    const lotes = lotesVigentes(articulo.lotes, catalogo.hoy).sort((a, b) =>
-      (a.fechaDeVencimiento ?? '9999').localeCompare(b.fechaDeVencimiento ?? '9999'),
-    );
+    const lotes = lotesDeLaEntrega(articulo.lotes, catalogo);
     return [{ lineaId: linea.id, descripcion: linea.descripcion, cantidad: linea.cantidad, lotes }];
   });
 }
 
-/** El primer lote de cada línea, que es el que vence antes. */
+/** El primer lote sin vencer de cada línea; uno vencido nunca viene elegido. */
 export const lotesPorOmision = (lineas: readonly LineaConLote[]): Record<string, string> =>
-  Object.fromEntries(lineas.flatMap(({ lineaId, lotes }) => (lotes[0] ? [[lineaId, lotes[0].id]] : [])));
+  Object.fromEntries(
+    lineas.flatMap(({ lineaId, lotes }) => (lotes[0] && !lotes[0].vencido ? [[lineaId, lotes[0].id]] : [])),
+  );
 
 export const lotesPedidos = (lineas: readonly LineaConLote[], elegidos: Record<string, string>) =>
   lineas.flatMap(({ lineaId }) => (elegidos[lineaId] ? [{ lineaId, loteId: elegidos[lineaId] }] : []));

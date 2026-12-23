@@ -77,6 +77,19 @@ describe('cómo se ofrece cada producto', () => {
     expect(estado(bien).bloqueo).toContain('Vincúlelo');
   });
 
+  it('un combo con cantidades decimales alcanza las veces exactas', () => {
+    const poco = producto('mezcla', {
+      ...{ tipo: 'combo', articuloId: null, descarga: 'ninguna' },
+      componentes: [{ productoId: 'maiz', cantidad: '0.1' }],
+    });
+    const hay = existencias({
+      articulos: [{ articuloId: 'a-maiz', unidad: 'lb', disponible: '0.3000', manejaLotes: false, lotes: [] }],
+    });
+    const conPoco = estadoDeProducto(poco, catalogoDe([producto('maiz'), poco]), { existencias: hay });
+
+    expect(conPoco.nota).toBe('Alcanza para 3');
+  });
+
   it('sin existencia bloquea o deja pendiente según la empresa', () => {
     const vacio = (sinExistencia: 'bloquear' | 'descarga_pendiente') => existencias({ sinExistencia, articulos: [] });
     expect(estado(producto('maiz'), vacio('bloquear')).bloqueo).toBe('Sin existencia.');

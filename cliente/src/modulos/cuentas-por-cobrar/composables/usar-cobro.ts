@@ -3,8 +3,9 @@ import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
-import type { AccionAAutorizar } from '../servicios/autorizaciones.api';
+import type { AccionAAutorizar, AutorizacionConcedida } from '../servicios/autorizaciones.api';
 import type { Venta } from '../servicios/ventas.api';
+import type { CredencialesDeVencido } from './autorizacion-de-vencido';
 import { CobroEnCurso, type Credenciales, type DatosDelCobro, type EntornoDeCobro } from './cobro-en-curso';
 import { autorizacionQuePide, autorizacionQueYaNoSirve, esMotivoDeControlPedido } from './reglas-del-mostrador';
 
@@ -69,17 +70,33 @@ function crearContexto(entorno: EntornoDeCobro, avisar: (mensaje: string) => voi
 }
 
 /** Pide la aprobación de quien autoriza y, si la da, repite el mismo cobro con ella. */
-async function autorizar(contexto: Contexto, enviar: Enviar, credenciales: Credenciales): Promise<void> {
-  const accion = contexto.autorizacionPedida.value;
+async function conAutorizacion(
+  contexto: Contexto,
+  enviar: Enviar,
+  pedir: () => Promise<AutorizacionConcedida | null>,
+): Promise<void> {
   const ultimo = contexto.cobro.ultimoCobro;
-  if (!accion || !ultimo) return;
-  const concedida = await enviar(async () => {
-    const respuesta = await contexto.cobro.pedirAutorizacion(accion, credenciales);
-    if (respuesta?.autoaprobada) usarAvisos().info('Quedó autorizada por usted: se anota como autoaprobada.');
+  if (!ultimo) return;
+  const sinError = await enviar(async () => {
+    if (await pedir()) contexto.autorizacionPedida.value = null;
   });
-  if (!concedida) return;
-  contexto.autorizacionPedida.value = null;
-  await cobrar(contexto, ultimo);
+  if (sinError && !contexto.autorizacionPedida.value) await cobrar(contexto, ultimo);
+}
+
+/** Las dos maneras de autorizar: con un monto o, para un lote vencido, con lo que sale y para qué. */
+function autorizacionesDe(contexto: Contexto, enviar: Enviar) {
+  return {
+    autorizar: (credenciales: Credenciales) =>
+      conAutorizacion(contexto, enviar, async () => {
+        const accion = contexto.autorizacionPedida.value;
+        if (!accion || accion === 'vender_lote_vencido') return null;
+        const respuesta = await contexto.cobro.pedirAutorizacion(accion, credenciales);
+        if (respuesta?.autoaprobada) usarAvisos().info('Quedó autorizada por usted: se anota como autoaprobada.');
+        return respuesta;
+      }),
+    autorizarLoteVencido: (credenciales: CredencialesDeVencido) =>
+      conAutorizacion(contexto, enviar, () => contexto.cobro.autorizarLoteVencido(credenciales)),
+  };
 }
 
 /**
@@ -100,7 +117,10 @@ export function usarCobro(entorno: EntornoDeCobro) {
     autorizando: formulario.enviando,
     erroresDeAutorizacion: formulario.errores,
     cobrar: (datos: DatosDelCobro) => cobrar(contexto, datos),
-    autorizar: (credenciales: Credenciales) => autorizar(contexto, formulario.enviar, credenciales),
+    ...autorizacionesDe(contexto, formulario.enviar),
+    salidaConVencidos: computed(() =>
+      autorizacionPedida.value === 'vender_lote_vencido' ? contexto.cobro.salidaConVencidos() : null,
+    ),
     cancelarAutorizacion: () => (autorizacionPedida.value = null),
     terminar: () => {
       venta.value = null;

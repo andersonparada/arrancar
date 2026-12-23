@@ -46,6 +46,11 @@ export class Autorizantes {
     });
   }
 
+  /** Si otra persona, además de quien pide, puede autorizar esa acción en la caja. */
+  hayQuienAutorice(contexto: Contexto): Promise<boolean> {
+    return this.hayOtrasPersonas(contexto);
+  }
+
   /** En la caja directa nadie la tiene asignada (todos la ven): basta trabajar en la empresa (§24.8-M.3). */
   private async usaLaCaja({ caja, operador }: Contexto, usuarioId: string): Promise<boolean> {
     if (caja.clase === 'directa') return true;

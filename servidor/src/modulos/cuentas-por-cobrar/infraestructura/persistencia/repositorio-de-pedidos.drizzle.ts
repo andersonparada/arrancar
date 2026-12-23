@@ -10,9 +10,10 @@ import type {
   PedidoPorEntregar,
   RepositorioDePedidos,
 } from '../../aplicacion/puertos/puertos-de-pedidos.js';
-import type { PagoParaGuardar } from '../../aplicacion/puertos/puertos-de-ventas.js';
+import type { PagoParaGuardar, LoteParaGuardar } from '../../aplicacion/puertos/puertos-de-ventas.js';
 import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
+import { lotesDeLineaDeVenta } from './lotes-de-linea-de-venta.tablas.js';
 import { conChequeRechazado } from './pago-con-cheque-rechazado.sql.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { ventas } from './ventas.tablas.js';
@@ -25,6 +26,7 @@ const COLUMNAS = {
   condicion: ventas.condicion,
   cajaId: ventas.cajaId,
   claseDeCaja: ventas.claseDeCaja,
+  vendidaPor: ventas.vendidaPor,
   clienteId: ventas.clienteId,
   numeroImpreso: ventas.numeroImpreso,
   total: ventas.total,
@@ -39,6 +41,17 @@ const COLUMNAS = {
   motivoDeControl: ventas.motivoDeControl,
   motivoDeControlTexto: ventas.motivoDeControlTexto,
 };
+
+/** Los lotes elegidos al entregar, con la empresa y la caja de su venta. */
+async function agregarLotes(ventaId: string, lotes: readonly LoteParaGuardar[]): Promise<void> {
+  if (lotes.length === 0) return;
+  const tx = transaccionEnCurso();
+  const [venta] = await tx
+    .select({ empresaId: ventas.empresaId, cajaId: ventas.cajaId })
+    .from(ventas)
+    .where(eq(ventas.id, ventaId));
+  await tx.insert(lotesDeLineaDeVenta).values(lotes.map((lote) => ({ ...lote, ...venta! })));
+}
 
 /** Tope de la lista: un mostrador no maneja más pedidos abiertos que estos. */
 const MAXIMO_DE_PEDIDOS = 200;
@@ -81,7 +94,7 @@ export class RepositorioDePedidosDrizzle implements RepositorioDePedidos {
     };
   }
 
-  async entregar(ventaId: string, { lineas, ...datos }: DatosDeLaEntrega): Promise<void> {
+  async entregar(ventaId: string, { lineas, lotes, ...datos }: DatosDeLaEntrega): Promise<void> {
     await transaccionEnCurso()
       .update(ventas)
       .set({ ...datos, entrega: 'entregada', actualizadoEn: new Date() })
@@ -89,9 +102,14 @@ export class RepositorioDePedidosDrizzle implements RepositorioDePedidos {
     for (const linea of lineas) {
       await transaccionEnCurso()
         .update(lineasDeVenta)
-        .set({ estadoDeDescarga: linea.estado, costoAlRegistrar: linea.costo })
+        .set({
+          estadoDeDescarga: linea.estado,
+          costoAlRegistrar: linea.costo,
+          documentoDeInventarioId: linea.documentoDeInventarioId,
+        })
         .where(eq(lineasDeVenta.id, linea.id));
     }
+    await agregarLotes(ventaId, lotes);
   }
 
   async agregarPagos(

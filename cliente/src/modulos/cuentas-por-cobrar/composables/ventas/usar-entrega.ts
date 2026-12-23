@@ -43,16 +43,13 @@ async function lotesDe(venta: Venta, productos: ProductoDelMostrador[]): Promise
     return { lineas: [], avisoDeLotes: llevaExistencia ? SIN_EXISTENCIAS_PARA_LOS_LOTES : null };
   }
   if (!existencias.controlaExistencias) return { lineas: [], avisoDeLotes: null };
-  const catalogo = { productos, articulos: existencias.articulos, hoy: existencias.hoy };
+  const { articulos, hoy, loteVencido } = existencias;
+  const catalogo = { productos, articulos, hoy, autoriza: loteVencido === 'autorizar' };
   return { lineas: lineasConLote(venta, catalogo), avisoDeLotes: null };
 }
 
 async function traer(ventaId: string): Promise<DatosDeLaEntregaEnPantalla> {
-  const [venta, medios, productos] = await Promise.all([
-    apiVentas.obtener(ventaId),
-    apiMostrador.medios(),
-    apiMostrador.productos(),
-  ]);
+  const [venta, { medios, productos }] = await Promise.all([apiVentas.obtener(ventaId), apiMostrador.catalogo()]);
   return {
     venta,
     medios: medios.filter((medio) => medio.activo).map((m) => ({ ...m, esCheque: m.claveDeSistema === 'cheque' })),

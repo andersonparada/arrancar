@@ -5,9 +5,11 @@ import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { apiAutorizaciones } from '../../servicios/autorizaciones.api';
 import { apiVentas, type EntregaPedida, type Venta } from '../../servicios/ventas.api';
+import type { CredencialesDeVencido, VencidoAutorizado } from '../autorizacion-de-vencido';
 import { hashDeLaOperacion } from '../hash-de-autorizacion';
 import { autorizacionQuePide, autorizacionQueYaNoSirve, esMotivoDeControlPedido } from '../reglas-del-mostrador';
 import type { Credenciales } from '../usar-cobro';
+import { pedirVencidoDeLaEntrega, salidaDeLaEntrega } from './vencido-de-la-entrega';
 
 export interface EnvioDeEntrega {
   venta: () => Venta | null;
@@ -15,7 +17,7 @@ export interface EnvioDeEntrega {
   porFinanciar: () => number;
   /** Lo que se cobra al entregar: es el monto que se autoriza en la venta directa sobre el tope. */
   cobrado: () => number;
-  pedido: () => Omit<EntregaPedida, 'autorizacionDeLimiteId' | 'autorizacionDeCobroDirectoId'>;
+  pedido: () => Pick<EntregaPedida, 'pagos' | 'motivoDeControl' | 'motivoDeControlTexto' | 'lotes'>;
   alEntregar: (venta: Venta) => void;
   /** El pedido ya se entregó o se anuló: hay que volver a leerlo. */
   alYaNoEstar: () => void;
@@ -28,14 +30,17 @@ const delError = (error: unknown) =>
 interface Estado {
   entregando: Ref<boolean>;
   motivoPedido: Ref<boolean>;
-  autorizacionPedida: Ref<AutorizacionDeEntrega | null>;
+  autorizacionPedida: Ref<AutorizacionDeEntrega | 'vender_lote_vencido' | null>;
 }
 
-type AutorizacionDeEntrega = 'exceder_limite' | 'cobro_directo_sobre_tope';
-type Autorizaciones = Partial<Record<AutorizacionDeEntrega, string>>;
+type AutorizacionDeEntrega = 'exceder_limite' | 'cobro_directo_sobre_tope' | 'vender_lote_vencido';
+/** Las autorizaciones ya concedidas, que se mandan al repetir la entrega. */
+type Autorizaciones = Partial<Record<Exclude<AutorizacionDeEntrega, 'vender_lote_vencido'>, string>> & {
+  vencido?: VencidoAutorizado;
+};
 
 const esDeLaEntrega = (accion: string | null): accion is AutorizacionDeEntrega =>
-  accion === 'exceder_limite' || accion === 'cobro_directo_sobre_tope';
+  accion === 'exceder_limite' || accion === 'cobro_directo_sobre_tope' || accion === 'vender_lote_vencido';
 
 interface EnvioEnCurso {
   entorno: EnvioDeEntrega;
@@ -45,7 +50,7 @@ interface EnvioEnCurso {
 
 /** Descarta la autorización que ya no sirve y vuelve a abrir la ventana, sin perder lo escrito. */
 function volverAPedir({ estado, concedidas }: EnvioEnCurso, accion: AutorizacionDeEntrega, error: unknown): void {
-  delete concedidas[accion];
+  delete concedidas[accion === 'vender_lote_vencido' ? 'vencido' : accion];
   estado.autorizacionPedida.value = accion;
   usarAvisos().error(error instanceof Error ? error.message : 'Pida la autorización de nuevo.');
 }
@@ -74,6 +79,7 @@ function crearEntrega(entorno: EnvioDeEntrega, estado: Estado, concedidas: Autor
         ...entorno.pedido(),
         autorizacionDeLimiteId: concedidas.exceder_limite ?? null,
         autorizacionDeCobroDirectoId: concedidas.cobro_directo_sobre_tope ?? null,
+        ...concedidas.vencido,
       };
       entorno.alEntregar(await apiVentas.entregar(venta.id, pedida));
     } catch (error) {
@@ -108,9 +114,23 @@ function crearAutorizacion({ entorno, estado, concedidas, montoDe, formulario, e
   return async function autorizar(credenciales: Credenciales): Promise<void> {
     const venta = entorno.venta();
     const accion = estado.autorizacionPedida.value;
-    if (!venta || !accion) return;
+    if (!venta || !accion || accion === 'vender_lote_vencido') return;
     const concedida = await formulario.enviar(async () => {
       concedidas[accion] = await pedirAutorizacion(accion, { venta, centavos: montoDe(), credenciales });
+    });
+    if (!concedida) return;
+    estado.autorizacionPedida.value = null;
+    await entregar();
+  };
+}
+
+/** La autorización del lote vencido: otra ventana, con lo que sale y para qué. */
+function crearAutorizacionDeVencido({ entorno, estado, concedidas, formulario, entregar }: PasosDeAutorizacion) {
+  return async function autorizarLoteVencido(credenciales: CredencialesDeVencido): Promise<void> {
+    const venta = entorno.venta();
+    if (!venta) return;
+    const concedida = await formulario.enviar(async () => {
+      concedidas.vencido = await pedirVencidoDeLaEntrega(venta, entorno.pedido().lotes, credenciales);
     });
     if (!concedida) return;
     estado.autorizacionPedida.value = null;
@@ -126,10 +146,17 @@ export function usarEnvioDeLaEntrega(entorno: EnvioDeEntrega) {
   const entregar = crearEntrega(entorno, estado, concedidas);
   const montoDe = () =>
     estado.autorizacionPedida.value === 'exceder_limite' ? entorno.porFinanciar() : entorno.cobrado();
+  const pasos = { entorno, estado, concedidas, montoDe, formulario, entregar };
 
   return {
     ...estado,
-    autorizar: crearAutorizacion({ entorno, estado, concedidas, montoDe, formulario, entregar }),
+    autorizar: crearAutorizacion(pasos),
+    autorizarLoteVencido: crearAutorizacionDeVencido(pasos),
+    salidaConVencidos: computed(() => {
+      const venta = entorno.venta();
+      if (!venta || estado.autorizacionPedida.value !== 'vender_lote_vencido') return null;
+      return salidaDeLaEntrega(venta, entorno.pedido().lotes);
+    }),
     entregar,
     autorizando: formulario.enviando,
     erroresDeAutorizacion: formulario.errores,

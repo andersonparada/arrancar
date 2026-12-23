@@ -8046,3 +8046,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   generales o por localidad, con historial y anulación, «Precios que ya no alcanzan» con un botón para corregir cada uno, y los avisos del
   servidor tal cual («hacen falta 11 cajas»). La forma de pago lleva ahora el siguiente precio ya cargado. Detalle y pendientes en §19.5
   de `docs/modulos/diseno-dia-de-la-cuadrilla.md`.
+- **2026-12-23 — VCJ-6:** menú del día, bandeja «Por descargar» con reparto por lotes, lote vencido con autorización de otra persona, mes abierto, módulos que no se desactivan con ventas por descargar y Cultivos por el documento de cada línea (`diseno-ventas-y-caja.md`, «VCJ-6»). Vender de varios lotes en el mostrador queda en VCJ-6b.

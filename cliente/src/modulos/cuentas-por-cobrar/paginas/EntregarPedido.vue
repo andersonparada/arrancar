@@ -5,6 +5,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import VentanaDeAutorizacion from '../componentes/VentanaDeAutorizacion.vue';
+import VentanaDeLoteVencido from '../componentes/VentanaDeLoteVencido.vue';
 import EnlaceALaVenta from '../componentes/ventas/EnlaceALaVenta.vue';
 import FormularioDeEntrega from '../componentes/ventas/FormularioDeEntrega.vue';
 import { usarEntrega } from '../composables/ventas/usar-entrega';
@@ -66,11 +67,18 @@ const volver = { texto: textos.titulo, ruta: { name: 'cuentas-por-cobrar.pedidos
       </BotonBase>
     </form>
     <VentanaDeAutorizacion
-      :accion="entrega.autorizacionPedida"
+      :accion="entrega.autorizacionPedida === 'vender_lote_vencido' ? null : entrega.autorizacionPedida"
       :monto="entrega.montoAutorizado"
       :enviando="entrega.autorizando"
       :errores="entrega.erroresDeAutorizacion"
       @autorizar="entrega.autorizar"
+      @cerrar="entrega.autorizacionPedida = null"
+    />
+    <VentanaDeLoteVencido
+      :salida="entrega.salidaConVencidos"
+      :enviando="entrega.autorizando"
+      :errores="entrega.erroresDeAutorizacion"
+      @autorizar="entrega.autorizarLoteVencido"
       @cerrar="entrega.autorizacionPedida = null"
     />
   </div>

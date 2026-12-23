@@ -10,10 +10,10 @@ export async function sha256(texto: string): Promise<string> {
 export interface OperacionAutorizada {
   accion: AccionAAutorizar;
   cajaId: string;
-  /** La clave de idempotencia al registrar una venta; el id de la venta al anularla. */
+  /** La clave de idempotencia al registrar una venta; el id de la venta al anularla; el de la línea al descargarla. */
   referencia: string;
-  /** El monto de la operación, en quetzales como texto (`"125.50"`). */
-  monto: string;
+  /** El monto de la operación, en quetzales como texto (`"125.50"`); nulo si la acción no lleva monto. */
+  monto: string | null;
   /** Solo al anular con merma o salida especial: quien autoriza también aprueba el faltante, así que no puede cambiar. */
   reclasificacion?: { causa: string; causaConcreta: string } | null;
 }
@@ -26,5 +26,6 @@ export interface OperacionAutorizada {
 export function hashDeLaOperacion(operacion: OperacionAutorizada): Promise<string> {
   const { accion, cajaId, referencia, monto, reclasificacion } = operacion;
   const delDestino = reclasificacion ? [reclasificacion.causa, reclasificacion.causaConcreta] : [];
-  return sha256([accion, cajaId, referencia, aCentavos(monto) ?? '', ...delDestino].join('|'));
+  const centavos = monto === null ? '' : (aCentavos(monto) ?? '');
+  return sha256([accion, cajaId, referencia, centavos, ...delDestino].join('|'));
 }

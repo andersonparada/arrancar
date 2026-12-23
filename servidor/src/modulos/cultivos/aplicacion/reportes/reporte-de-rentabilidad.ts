@@ -1,6 +1,7 @@
-import type { FilaDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
+import type { FilaDeReporte, FiltroDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
 import type { ConsultasDeReportes } from '../puertos/reportes.js';
 import type { UnidadDeReporte } from '../../dominio/unidad-de-reporte.js';
+import { avisoDePorDescargar } from './aviso-de-por-descargar.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
 import type { SeccionLeida } from './lectura-de-reporte.js';
 import { lineasQueSeOfrecen, seccionesDeLineasSinAsignar } from './secciones-comunes.js';
@@ -107,6 +108,13 @@ const COLUMNAS_POR_CICLO = [
 const hayVentas = (consultas: ConsultasDeReportes, vista: VistaDeReporte): Promise<boolean> =>
   vista.ventas === 'modulo_apagado' ? consultas.hayVentasDeLotes() : Promise.resolve(false);
 
+/** Cómo salen las ventas y sus notas, con el aviso de lo que todavía está por descargar. */
+async function ventasDelPeriodo(consultas: ConsultasDeReportes, filtro: FiltroDeReporte, vista: VistaDeReporte) {
+  const ventas = ventasDelReporte(vista, await hayVentas(consultas, vista));
+  const pendientes = vista.ventas === 'permitido' ? await consultas.ventasPorDescargar(filtro) : null;
+  return { ventas, notasDeVentas: [...ventas.notas, ...avisoDePorDescargar(pendientes)] };
+}
+
 /** Rentabilidad por ciclo: lo vendido de los lotes del ciclo contra su costo, con lo que sigue en bodega aparte. */
 export const rentabilidad: DefinicionDeReporte = {
   clave: 'rentabilidad',
@@ -130,13 +138,13 @@ export const rentabilidad: DefinicionDeReporte = {
       consultas.rentabilidadPorParcela(pedido),
       consultas.lineasSinAsignar(filtro, lineasQueSeOfrecen(vista)),
     ]);
-    const ventas = ventasDelReporte(vista, await hayVentas(consultas, vista));
+    const { ventas, notasDeVentas } = await ventasDelPeriodo(consultas, filtro, vista);
     const delCiclo = sinAjustesParciales(filas, CON_EL_AJUSTE, vista);
     return {
       columnas: columnasSegunVentas(COLUMNAS_POR_CICLO, ventas),
       filas: delCiclo.filas,
       sinTotal: delCiclo.vaciadas,
-      notas: [...ventas.notas, ...sinTransito(vista), ...leyendaDeBodegas(vista), ...delCiclo.leyenda],
+      notas: [...notasDeVentas, ...sinTransito(vista), ...leyendaDeBodegas(vista), ...delCiclo.leyenda],
       secciones: [
         seccionPorParcela(porParcela, { unidad, vista, ventas }),
         ...seccionesDeLineasSinAsignar(sinAsignar, vista),

@@ -1,6 +1,5 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { CalculoDeLineas, type ProductoParaVender } from '../../../dominio/calculo-de-lineas.js';
 import type { Caja } from '../../../dominio/caja.js';
 import {
   CajaDirectaConCajaEncendida,
@@ -14,6 +13,7 @@ import {
 import type { PropiedadesDeForma } from '../../../dominio/forma-de-venta.js';
 import { motivoDeControl } from '../../../dominio/motivo-y-fecha-de-venta.js';
 import type { FuncionesDeLaEmpresa } from '../../puertos/puertos-de-ventas.js';
+import { calcularLineas } from './calculo-de-la-venta.js';
 import type { ResolutorDeCondicion } from './condiciones-de-la-venta.js';
 import type { ResolutorDeCobroDirecto } from './resolutor-de-cobro-directo.js';
 import type { ResolutorDeDescuento } from './resolutor-de-descuento.js';
@@ -41,7 +41,7 @@ export class PrepararVenta {
     const funciones = await this.funcionesDe(entrada);
     const turnoId = await this.turnoDe(caja);
     const forma = await this.formaDe(entrada);
-    const { calculo, sinExistencia } = await this.calcular(entrada, funciones);
+    const { calculo, sinExistencia, loteVencido } = await this.calculoDe(entrada, funciones);
     const { inscrita, motivo } = await this.motivoDe(entrada);
     const { fecha, retrofecha } = await this.resolutores.fechas.resolver(entrada);
     const fiscal = await this.dependencias.paraVender.fotoFiscalDeLaEmpresa(operador.empresaId, fecha.fecha);
@@ -53,11 +53,17 @@ export class PrepararVenta {
     });
     const cobroDirecto = await this.cobroDirectoDe(entrada, condiciones.pagadoEnCentavos);
     return {
-      ...{ caja, turnoId, forma, calculo, sinExistencia, fecha, retrofecha, motivo, inscrita, fiscal, cliente },
+      ...{ caja, turnoId, forma, calculo, sinExistencia, loteVencido, fecha, retrofecha },
+      ...{ motivo, inscrita, fiscal, cliente },
       ...condiciones,
       descuentoAutorizado,
       cobroDirecto,
     };
+  }
+
+  private calculoDe({ operador, solicitud }: EntradaDeVenta, funciones: FuncionesDeLaEmpresa) {
+    const { lineas, fecha } = solicitud;
+    return calcularLineas(this.dependencias, { operador, lineas, funciones, fecha });
   }
 
   /** En la caja directa las reglas del dinero van sobre lo que de verdad se recibe (§24.8-E). */
@@ -107,24 +113,6 @@ export class PrepararVenta {
       throw new FormaNoPermitida('Esa forma de venta no se ofrece a esta caja o a este usuario.');
     }
     return forma.instantanea();
-  }
-
-  private async calcular({ operador, solicitud }: EntradaDeVenta, funciones: FuncionesDeLaEmpresa) {
-    const { paraVender, controles } = this.dependencias;
-    const ids = [...new Set(solicitud.lineas.map((linea) => linea.productoId))];
-    const productos = await paraVender.productos(ids);
-    const controlaExistencias =
-      funciones.controlDeExistencias && (await paraVender.inventariosContratados(operador.cuentaId));
-    const { topeDeDescuentoSinPermiso, topeMaximoDeDescuento, sinExistencia } = await controles.de(operador);
-    const calculadora = new CalculoDeLineas({
-      controlaExistencias,
-      topes: {
-        sinPermisoEnCentesimas: Math.round(topeDeDescuentoSinPermiso * 100),
-        maximoEnCentesimas: Math.round(topeMaximoDeDescuento * 100),
-      },
-    });
-    const porId = new Map<string, ProductoParaVender>(productos.map((p) => [p.id, p]));
-    return { calculo: calculadora.calcular(solicitud.lineas, porId), sinExistencia };
   }
 
   private async clienteDe(clienteId: string | null): Promise<{ id: string | null; nombre: string }> {

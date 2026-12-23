@@ -24,7 +24,8 @@ function usarTurnoAbierto(cajaId: Ref<string | null>, esDirecta: Ref<boolean>) {
     if (!cajaId.value || esDirecta.value) return;
     buscando.value = true;
     try {
-      turno.value = (await apiMostrador.turnosAbiertos(cajaId.value))[0] ?? null;
+      const { turnosAbiertos } = await apiMostrador.catalogo();
+      turno.value = turnosAbiertos.find((abierto) => abierto.cajaId === cajaId.value) ?? null;
     } catch (error) {
       avisos.error(error instanceof Error ? error.message : 'No se pudo revisar el turno de la caja.');
     } finally {

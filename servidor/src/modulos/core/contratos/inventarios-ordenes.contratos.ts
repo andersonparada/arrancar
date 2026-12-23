@@ -125,6 +125,12 @@ declare module './mediador.contratos.js' {
       respuesta: RespuestaDeOrdenDeInventarios;
     };
     /**
+     * Exige que el mes de la fecha siga abierto y mantiene hasta el fin de la transacción el candado compartido del
+     * cierre: lo pide quien registra algo que saldrá del kardex después (una venta por descargar), para que el mes no se
+     * cierre a la vez. Lanza `MesCerrado`.
+     */
+    'inventarios.exigir_mes_abierto': { datos: { fecha: string }; respuesta: { periodo: string } };
+    /**
      * Al anular una venta cuya mercadería no volvió (VCJ-4j): quita la `salida_por_venta` de cada origen (con su mes
      * cerrado, con una devolución de hoy) y registra, con fecha de hoy, un ajuste de faltante ya aprobado o una salida
      * especial por la misma cantidad. **Es la única orden que pide permiso**: el de aprobar ajustes a quien autoriza
@@ -133,7 +139,7 @@ declare module './mediador.contratos.js' {
     'inventarios.reclasificar_salida_por_venta': {
       datos: {
         modulo: string;
-        /** El origen de cada salida vigente de la venta, sin repetir. */
+        /** El origen de cada salida vigente de la venta (la venta y cada línea descargada después), sin repetir. */
         origenes: string[];
         fecha: string;
         motivo: string;

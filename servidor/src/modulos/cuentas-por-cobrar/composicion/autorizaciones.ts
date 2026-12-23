@@ -10,6 +10,7 @@ import { ConsultasDeAccesosACajasDrizzle } from '../infraestructura/persistencia
 import { ConsultasDeAutorizantesDrizzle } from '../infraestructura/persistencia/consultas-de-autorizantes.drizzle.js';
 import { ConsultasDeCajasDrizzle } from '../infraestructura/persistencia/consultas-de-cajas.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
+import { preparadorDeVencidos } from './lotes-vencidos.js';
 
 /** Raíz de composición de las autorizaciones de una segunda persona en la caja. */
 export function rutasDeAutorizaciones() {
@@ -24,6 +25,7 @@ export function rutasDeAutorizaciones() {
     accesos: new ConsultasDeAccesosACajasDrizzle(),
     autorizantes: new ConsultasDeAutorizantesDrizzle(),
     autorizaciones: new AutorizacionesDeCajaDrizzle(),
+    vencidos: preparadorDeVencidos(),
   });
   const obtenerCaja = new ObtenerCajaDeAutorizaciones({ guardia, cajas: new ConsultasDeCajasDrizzle() });
   return rutasAutorizaciones(new AutorizacionesControlador({ solicitar, obtenerCaja }));

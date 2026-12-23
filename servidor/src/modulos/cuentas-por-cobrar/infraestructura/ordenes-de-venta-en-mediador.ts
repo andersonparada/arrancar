@@ -24,13 +24,13 @@ export class OrdenesDeVentaEnMediador implements OrdenesDeInventarios {
 
   /** En un punto de guardado: si no alcanza la existencia se deshace solo la orden. */
   async registrarSalida(operador: Operador, pedido: PedidoDeSalida): Promise<ResultadoDeSalida> {
-    const { ventaId, ...datos } = pedido;
+    const { origenId, ...datos } = pedido;
     try {
       const respuesta = await this.enviando(() =>
         this.unidadDeTrabajo.aislar(() =>
           mediador.enviar(operador, 'inventarios.registrar_salida_por_venta', {
             ...datos,
-            origen: { modulo: MODULO, documentoId: ventaId },
+            origen: { modulo: MODULO, documentoId: origenId },
           }),
         ),
       );
@@ -47,12 +47,12 @@ export class OrdenesDeVentaEnMediador implements OrdenesDeInventarios {
     }
   }
 
-  async anularSalida(operador: Operador, { ventaId, motivo }: AnulacionDeSalida): Promise<boolean> {
+  async anularSalida(operador: Operador, { origenId, motivo }: AnulacionDeSalida): Promise<boolean> {
     try {
       await this.enviando(() =>
         this.unidadDeTrabajo.aislar(() =>
           mediador.enviar(operador, 'inventarios.anular_documento_de_origen', {
-            origen: { modulo: MODULO, documentoId: ventaId },
+            origen: { modulo: MODULO, documentoId: origenId },
             clase: 'salida_por_venta',
             motivo,
           }),
@@ -65,15 +65,19 @@ export class OrdenesDeVentaEnMediador implements OrdenesDeInventarios {
     }
   }
 
-  async devolverSalida(operador: Operador, { ventaId, fecha, motivo, renglones }: DevolucionDeSalida): Promise<void> {
+  async devolverSalida(operador: Operador, { origenId, fecha, motivo, renglones }: DevolucionDeSalida): Promise<void> {
     await this.enviando(() =>
       mediador.enviar(operador, 'inventarios.registrar_devolucion_de_venta', {
-        origen: { modulo: MODULO, documentoId: ventaId },
+        origen: { modulo: MODULO, documentoId: origenId },
         fecha,
         observaciones: motivo,
         renglones,
       }),
     );
+  }
+
+  async exigirMesAbierto(operador: Operador, fecha: string): Promise<void> {
+    await this.enviando(() => mediador.enviar(operador, 'inventarios.exigir_mes_abierto', { fecha }));
   }
 
   /** Con el módulo Inventarios desactivado se falla cerrado: nunca se da por descargado o devuelto. */

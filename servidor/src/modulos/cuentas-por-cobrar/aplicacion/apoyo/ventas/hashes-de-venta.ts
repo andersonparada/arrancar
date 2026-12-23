@@ -13,6 +13,7 @@ const lineasCanonicas = ({ lineas }: SolicitudDeVenta) =>
     linea.cantidad.trim(),
     linea.descuento ? [linea.descuento.tipo, linea.descuento.valor.trim()] : null,
     ...(linea.loteId ? [linea.loteId] : []),
+    ...(linea.menuId ? [{ menu: linea.menuId }] : []),
   ]);
 
 const pagosCanonicos = ({ pagos }: SolicitudDeVenta) =>
@@ -51,7 +52,7 @@ export function hashDelContenido(solicitud: SolicitudDeVenta): string {
   );
 }
 
-/** Las acciones de una venta que autoriza una segunda persona. */
+/** Las acciones de una venta que autoriza una segunda persona, ligadas a la venta y su monto. */
 export type AccionDeVenta =
   | 'descuento'
   | 'retrofechar_a_anio_cerrado'
@@ -86,4 +87,31 @@ export function hashDeAutorizacionDeVenta(operacion: OperacionDeVenta): string {
   const { accion, cajaId, referencia, montoEnCentavos, reclasificacion } = operacion;
   const delDestino = reclasificacion ? [reclasificacion.causa, reclasificacion.causaConcreta] : [];
   return sha256([accion, cajaId, referencia, montoEnCentavos ?? '', ...delDestino].join('|'));
+}
+
+export interface LotesVencidosAutorizables {
+  cajaId: string;
+  referencia: string;
+  clienteId: string | null;
+  motivo: string;
+  lotes: readonly { loteId: string; cantidad: string }[];
+}
+
+/**
+ * La huella de una autorización para sacar lotes vencidos: cambia un lote, una cantidad, el cliente o el motivo y ya no
+ * sirve. La calcula siempre el servidor; el monto se compara aparte.
+ */
+export function hashDeLotesVencidos({ cajaId, referencia, clienteId, motivo, lotes }: LotesVencidosAutorizables) {
+  const ordenados = [...lotes].sort((a, b) => a.loteId.localeCompare(b.loteId));
+  return sha256(
+    JSON.stringify({
+      version: 1,
+      accion: 'vender_lote_vencido',
+      cajaId,
+      referencia,
+      clienteId,
+      motivo,
+      lotes: ordenados.map(({ loteId, cantidad }) => ({ loteId, cantidad })),
+    }),
+  );
 }

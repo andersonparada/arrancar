@@ -24,7 +24,7 @@ describe('acciones autorizables', () => {
     expect(REGLAS_DE_ACCION.retrofechar_a_anio_cerrado.permiso).toBe('cuentas-por-cobrar.ventas.retrofechar');
   });
 
-  it('las anulaciones están marcadas y aceptar un turno o devolver un saldo directo nunca se autoaprueban', () => {
+  it('las anulaciones están marcadas y aceptar un turno, devolver un saldo directo o sacar un lote vencido nunca se autoaprueban', () => {
     const anulaciones = Object.entries(REGLAS_DE_ACCION).filter(([, regla]) => regla.esAnulacion);
     const soloOtra = Object.entries(REGLAS_DE_ACCION).filter(([, regla]) => regla.soloOtraPersona);
 
@@ -38,6 +38,7 @@ describe('acciones autorizables', () => {
       'aceptar_devolucion',
       'aceptar_turno',
       'devolver_saldo_directo',
+      'vender_lote_vencido',
     ]);
   });
 });

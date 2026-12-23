@@ -4,7 +4,7 @@ import type { LineaCalculada } from '../../../dominio/calculo-de-lineas.js';
 import type { NumeroAsignado } from '../../../../core/compartido/aplicacion/correlativos.js';
 import { numeroImpreso } from '../../../dominio/numero-impreso.js';
 import type { DescargaHecha } from './descarga-de-venta.js';
-import type { LineaParaGuardar, VentaParaGuardar } from '../../puertos/puertos-de-ventas.js';
+import type { LineaParaGuardar, LoteParaGuardar, VentaParaGuardar } from '../../puertos/puertos-de-ventas.js';
 import type { EntradaDeVenta, VentaPreparada } from './venta-preparada.js';
 
 /** Todo lo que hace falta para armar la venta que se guarda. */
@@ -29,16 +29,24 @@ function descuentoDadoPor(
   return linea.descuentoSobreElTope && autorizado ? autorizado.usuarioId : entrada.operador.usuarioId;
 }
 
-function lineasParaGuardar(datos: DatosParaArmar): LineaParaGuardar[] {
-  const ids = new Map(datos.preparada.calculo.lineas.map((linea) => [linea.orden, randomUUID()]));
+function lineasParaGuardar(datos: DatosParaArmar, ids: ReadonlyMap<number, string>): LineaParaGuardar[] {
   return datos.preparada.calculo.lineas.map(({ loteId: _lote, ...linea }) => ({
     ...linea,
+    documentoDeInventarioId: datos.descarga.lineas.get(linea.orden)?.documentoId ?? null,
     estadoDeDescarga: datos.descarga.lineas.get(linea.orden)?.estado ?? 'no_aplica',
     costoAlRegistrar: datos.descarga.lineas.get(linea.orden)?.costo ?? null,
     id: ids.get(linea.orden)!,
     lineaDeComboId: linea.ordenDelCombo === null ? null : ids.get(linea.ordenDelCombo)!,
     descuentoDadoPor: descuentoDadoPor(linea, datos),
   }));
+}
+
+/** El lote elegido de cada línea entregada, aunque quede por descargar; un pedido lo elige al entregarse. */
+function lotesParaGuardar({ preparada }: DatosParaArmar, ids: ReadonlyMap<number, string>): LoteParaGuardar[] {
+  if (preparada.entrega !== 'entregada') return [];
+  return preparada.calculo.lineas.flatMap(({ orden, loteId, cantidad }) =>
+    loteId ? [{ lineaId: ids.get(orden)!, loteId, cantidad }] : [],
+  );
 }
 
 /** Lo que la venta recuerda de la forma y de la empresa al venderse; la venta nunca relee la forma (§3.6). */
@@ -101,6 +109,7 @@ function contextoDeLaVenta({ entrada, preparada, vendidaEn }: DatosParaArmar) {
 /** Une lo preparado con el número y la hora para dar la venta lista para guardarse. */
 export function armarVentaParaGuardar(datos: DatosParaArmar): VentaParaGuardar {
   const { entrada, preparada, hashDelContenido } = datos;
+  const ids = new Map(preparada.calculo.lineas.map((linea) => [linea.orden, randomUUID()]));
   return {
     id: datos.ventaId,
     documentoDeInventarioId: datos.descarga.documentoId,
@@ -116,7 +125,8 @@ export function armarVentaParaGuardar(datos: DatosParaArmar): VentaParaGuardar {
     motivoDeControl: preparada.motivo.motivo,
     motivoDeControlTexto: preparada.motivo.texto,
     fotoFiscal: fotoFiscal(preparada),
-    lineas: lineasParaGuardar(datos),
+    lineas: lineasParaGuardar(datos, ids),
+    lotes: lotesParaGuardar(datos, ids),
     pagos: preparada.pagos.map((pago) => ({ ...pago, id: randomUUID() })),
   };
 }
