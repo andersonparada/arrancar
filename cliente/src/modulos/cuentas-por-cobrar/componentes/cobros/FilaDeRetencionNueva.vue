@@ -29,7 +29,13 @@ const reglas: { valor: ReglaDeRetencionInformada | null; texto: string }[] = [
         requerido
       />
       <CampoSelector v-model="retencion.regla" etiqueta="Clase de retención" :opciones="reglas" requerido />
-      <CampoTexto v-model="retencion.base" etiqueta="Base sobre la que retuvo" modo-de-entrada="decimal" requerido />
+      <CampoTexto
+        v-model="retencion.base"
+        etiqueta="Base sobre la que retuvo"
+        ayuda="La base es la del documento completo, aunque solo quede un saldo."
+        modo-de-entrada="decimal"
+        requerido
+      />
       <CampoTexto v-model="retencion.monto" etiqueta="Monto retenido" modo-de-entrada="decimal" requerido />
       <CampoTexto
         v-model="retencion.motivo"

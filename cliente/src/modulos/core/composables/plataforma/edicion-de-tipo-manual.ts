@@ -59,6 +59,14 @@ function errorDelValor(texto: string, obligatorio: boolean): string | undefined 
   return undefined;
 }
 
+/** Con las dos bien escritas, la compra no puede superar la venta (el servidor manda). */
+function errorDeCompraMayor({ compra, venta }: FormularioDeTipo, errorDeLaVenta?: string): string | undefined {
+  if (errorDeLaVenta || !compra.trim() || !venta.trim()) return undefined;
+  return Number(compra) > Number(venta)
+    ? 'La compra no puede ser mayor que la venta: revise que no estén cambiadas.'
+    : undefined;
+}
+
 /** Lo que falta o está mal antes de mandarlo, con cómo corregirlo. */
 export function erroresDelTipo(form: FormularioDeTipo): Record<string, string> {
   const errores: Record<string, string | undefined> = {
@@ -69,6 +77,7 @@ export function erroresDelTipo(form: FormularioDeTipo): Record<string, string> {
     venta: errorDelValor(form.venta, false),
     motivo: motivoValido(form.motivo),
   };
+  errores.compra ??= errorDeCompraMayor(form, errores.venta);
   return Object.fromEntries(Object.entries(errores).filter(([, mensaje]) => mensaje !== undefined)) as Record<
     string,
     string

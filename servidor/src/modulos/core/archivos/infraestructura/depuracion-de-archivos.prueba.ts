@@ -15,6 +15,7 @@ import { ExploradorDeArchivosLocal, RaizDeArchivosInsegura } from './explorador-
 import { CerrojoDeDepuracionPostgres } from './persistencia/cerrojo-de-depuracion.drizzle.js';
 import { RegistroDeRutasDrizzle } from './persistencia/registro-de-rutas.drizzle.js';
 import { bdPropietario } from '../../base-datos/sembrado-de-prueba.soporte.js';
+import { vaciarTablas } from '../../base-datos/vaciar-tablas.soporte.js';
 
 const DOS_DIAS_EN_MS = 2 * 24 * 60 * 60 * 1000;
 let propietario: pg.Client;
@@ -52,7 +53,7 @@ beforeAll(async () => {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
   propietario = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
   await propietario.connect();
-  await propietario.query('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(propietario, ['core.cuentas', 'core.usuarios']);
   const [cuenta] = await bd.insert(cuentas).values({ nombre: 'Cuenta de huérfanos' }).returning();
   const [a] = await bdPropietario.insert(empresas).values({ cuentaId: cuenta!.id, nombre: 'Empresa A' }).returning();
   const [b] = await bdPropietario.insert(empresas).values({ cuentaId: cuenta!.id, nombre: 'Empresa B' }).returning();

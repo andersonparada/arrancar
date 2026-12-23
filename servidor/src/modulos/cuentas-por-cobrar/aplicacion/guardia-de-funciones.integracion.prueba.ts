@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { configuracion } from '../../../configuracion.js';
 import { definicionesModulos } from '../../indice.js';
@@ -16,6 +16,7 @@ import { CandadoDeFuncionesDrizzle } from '../infraestructura/persistencia/canda
 import { funcionesDeEmpresa } from '../infraestructura/persistencia/funciones-de-empresa.tablas.js';
 import { FuncionesDeLaEmpresaDrizzle } from '../infraestructura/persistencia/funciones-de-la-empresa.drizzle.js';
 import { CasoDeUsoConFuncion, GuardiaDeFunciones, requiere, segunLaOperacion } from './guardia-de-funciones.js';
+import { vaciarTablas } from '../../core/base-datos/vaciar-tablas.soporte.js';
 
 /** Vende a crédito, pero espera a que la prueba lo suelte para poder mantener tomado el candado compartido. */
 class VentaACreditoDePrueba extends CasoDeUsoConFuncion<Promise<void> | undefined, string> {
@@ -66,7 +67,7 @@ const estadoDe = (promesa: Promise<unknown>, milisegundos = 300) =>
 beforeAll(async () => {
   establecerRegistroModulos(new RegistroModulos(definicionesModulos));
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-  await bdPropietario.execute(sql`truncate core.cuentas, core.usuarios cascade`);
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
   const [cuenta] = await bd.insert(cuentas).values({ nombre: 'Cuenta de funciones' }).returning();
   const [usuario] = await bd
     .insert(usuarios)

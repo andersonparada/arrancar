@@ -61,6 +61,7 @@ interface Dependencias {
  *
  * - **Pregunta a todos**: la responden cero o varios módulos activos, en el orden de registro; las respuestas `null`
  *   se omiten y, si uno lanza, el error se propaga (nunca se decide con una respuesta incompleta).
+ *   Las preguntas sobre datos ya guardados, que siguen mandando con el módulo apagado, usan `preguntarATodosLosInstalados`.
  *
  * No hay ninguna ruta HTTP para ninguno de los dos: el permiso lo exige la ruta
  * del módulo que origina, y el mediador no revisa permisos del módulo que atiende
@@ -155,9 +156,31 @@ export class Mediador {
     pregunta: Nombre,
     datos: PreguntasEntreModulos[Nombre]['datos'],
   ): Promise<RespuestaDeModulo<NonNullable<PreguntasEntreModulos[Nombre]['respuesta']>>[]> {
-    const juntadas: RespuestaDeModulo<NonNullable<PreguntasEntreModulos[Nombre]['respuesta']>>[] = [];
+    const activos: PreguntaRegistrada[] = [];
     for (const registrado of this.preguntas.get(pregunta) ?? []) {
-      if (!(await this.moduloActivo(operador, registrado.modulo))) continue;
+      if (await this.moduloActivo(operador, registrado.modulo)) activos.push(registrado);
+    }
+    return this.juntarRespuestas(activos, { operador, datos });
+  }
+
+  /**
+   * Como `preguntarATodos`, pero también a los módulos apagados en la cuenta: solo para leer lo que ya guardaron y que
+   * sigue restringiendo a otro módulo (sus llaves y disparadores de la base no se apagan con él).
+   */
+  preguntarATodosLosInstalados<Nombre extends NombreDePregunta>(
+    operador: Operador,
+    pregunta: Nombre,
+    datos: PreguntasEntreModulos[Nombre]['datos'],
+  ): Promise<RespuestaDeModulo<NonNullable<PreguntasEntreModulos[Nombre]['respuesta']>>[]> {
+    return this.juntarRespuestas(this.preguntas.get(pregunta) ?? [], { operador, datos });
+  }
+
+  private async juntarRespuestas<Nombre extends NombreDePregunta>(
+    registrados: readonly PreguntaRegistrada[],
+    { operador, datos }: { operador: Operador; datos: PreguntasEntreModulos[Nombre]['datos'] },
+  ): Promise<RespuestaDeModulo<NonNullable<PreguntasEntreModulos[Nombre]['respuesta']>>[]> {
+    const juntadas: RespuestaDeModulo<NonNullable<PreguntasEntreModulos[Nombre]['respuesta']>>[] = [];
+    for (const registrado of registrados) {
       const respuesta = await (registrado.manejador as unknown as ManejadorDePregunta<Nombre>)(datos, operador);
       if (respuesta !== null && respuesta !== undefined) juntadas.push({ modulo: registrado.modulo, respuesta });
     }

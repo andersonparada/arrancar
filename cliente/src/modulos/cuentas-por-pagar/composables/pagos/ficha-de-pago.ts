@@ -12,16 +12,29 @@ export const AVISO_DE_COBRADO = 'Cobrado: el banco ya pagó este cheque o nota. 
 
 const hayDinero = (texto: string | null | undefined): boolean => (centavosDe(texto ?? '0') ?? 0) > 0;
 
-/** El cheque o la nota ya está conciliado y el pago sigue vigente: no se anula, se reaplica o se reintegra. */
-export const estaCobrado = (ficha: Pick<FichaDePago, 'conciliado' | 'estado'>): boolean =>
-  ficha.conciliado && ficha.estado === 'vigente';
-
 /** Un cheque (también el de apertura) o una nota de débito mueven dinero en Bancos: al anular, Bancos decide el inverso y su fecha. */
 export const mueveDinero = (ficha: Pick<FichaDePago, 'forma'>): boolean =>
   ficha.forma === 'cheque' ||
   ficha.forma === 'nota_de_debito' ||
   ficha.forma === 'tarjeta' ||
   ficha.forma === 'cheque_de_apertura';
+
+/**
+ * El cheque o la nota que emitió el pago ya está conciliado y el pago sigue vigente: no se anula, se reaplica o se
+ * reintegra. Una nota ligada no cuenta: anular su pago no toca Bancos.
+ */
+export const estaCobrado = (ficha: Pick<FichaDePago, 'conciliado' | 'estado' | 'forma'>): boolean =>
+  ficha.conciliado && ficha.estado === 'vigente' && mueveDinero(ficha);
+
+export const AVISO_DE_NOTA_CONCILIADA =
+  'La nota ya está conciliada. Anular este pago no toca Bancos: la nota queda otra vez por aplicar. Si solo se equivocó de factura, use «Reaplicar».';
+
+/** Lo que la ficha dice de un pago vigente cuyo movimiento ya está conciliado; `null` si no hay nada que decir. */
+export function avisoDeConciliado(ficha: Pick<FichaDePago, 'conciliado' | 'estado' | 'forma'>): string | null {
+  if (estaCobrado(ficha)) return AVISO_DE_COBRADO;
+  const nota = ficha.forma === 'nota_ligada' && ficha.conciliado && ficha.estado === 'vigente';
+  return nota ? AVISO_DE_NOTA_CONCILIADA : null;
+}
 
 const textoDelMovimiento = (ficha: FichaDePago): string | null => {
   const { movimiento } = ficha;

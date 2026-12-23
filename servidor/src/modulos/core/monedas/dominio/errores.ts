@@ -14,6 +14,15 @@ export class FechaDeTipoFutura extends DatoInvalido {
   }
 }
 
+/** En el tipo manual, lo que el banco paga (compra) no puede superar lo que cobra (venta). */
+export class CompraMayorQueVenta extends DatoInvalido {
+  readonly codigo = 'compra_mayor_que_venta';
+
+  constructor() {
+    super('La compra no puede ser mayor que la venta: revise que no estén cambiadas.', { campo: 'compra' });
+  }
+}
+
 /** El servicio del Banco de Guatemala no respondió a tiempo, respondió con error o no se pudo leer. Vale reintentar. */
 export class FuenteNoDisponible extends ErrorEsperado {
   readonly codigo = 'FUENTE_DE_TIPOS_DE_CAMBIO_NO_DISPONIBLE';

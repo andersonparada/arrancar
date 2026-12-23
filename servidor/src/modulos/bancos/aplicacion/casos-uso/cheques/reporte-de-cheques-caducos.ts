@@ -28,8 +28,14 @@ const conAntiguedad =
   (cheque: ChequeEnCirculacionCrudo): ChequeEnCirculacionDto => ({
     ...cheque,
     diasDeAntiguedad: diasDeAntiguedad(cheque.fecha, hoy),
-    origen: cheque.parteDeApertura === null || cheque.parteDeApertura === 'cheque_posfechado' ? 'suelto' : 'apertura',
+    origen: origenDe(cheque),
   });
+
+/** La carga inicial manda sobre el módulo que después la ligó: ese no emitió el cheque. El posfechado cuenta como los demás. */
+function origenDe({ parteDeApertura, moduloDeOrigen }: ChequeEnCirculacionCrudo): string {
+  if (parteDeApertura !== null && parteDeApertura !== 'cheque_posfechado') return 'apertura';
+  return moduloDeOrigen?.replaceAll('-', '_') ?? 'suelto';
+}
 
 function armarReporte(
   { mesesDeAntiguedad, fechaDeCorte }: { mesesDeAntiguedad: number; fechaDeCorte: string },

@@ -1,17 +1,19 @@
 /**
  * Lo que dejó la QA intermedia del 2026-11-18 (informe `docs/modulos/informe-qa-intermedia-2026-11-18.md`):
- * - una nota ligada a pagos sigue ofreciendo «Desmarcar», «Eliminar» y «Reclasificar» aunque el servidor las rechaza
- *   (error conocido: las pruebas `it.fails` pasan mientras siga así; al corregirlo, quitar `.fails`);
+ * - una nota ligada a pagos ofrecía «Desmarcar», «Eliminar» y «Reclasificar» aunque el servidor las rechaza
+ *   (corregido en QA-R);
  * - un cheque posfechado se ve igual en la ficha, el proveedor y R2 (adenda 2026-11-18): la deuda sigue entera, lo
  *   comprometido va aparte, nada queda disponible y el estado es «Comprometido».
  */
 
 import ExcelJS from 'exceljs';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { anularPago } from './soporte/cuentas-por-pagar-pagos-cambios.js';
 import { EscenarioDePagos, RUTA_DE_PAGOS } from './soporte/cuentas-por-pagar-pagar.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY, consultar, haceDias } from './soporte/escenario-de-documentos.js';
 import { conceptoGeneral } from './soporte/escenarios-de-bancos.js';
+import { sinModulo } from './soporte/sin-modulo.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDePagos;
@@ -20,8 +22,15 @@ beforeAll(async () => {
   e = await EscenarioDePagos.preparar(entorno, 'cxpqaintermedia');
 });
 
-async function notaLigada(): Promise<string> {
-  const { proveedor, cargo } = await e.proveedorConCargo();
+const SIN_ACCIONES = {
+  puedeAnular: false,
+  puedeCorregir: false,
+  puedeDesmarcar: false,
+  puedeEliminar: false,
+  puedeReclasificar: false,
+};
+
+async function notaMarcada(): Promise<string> {
   const creada = await e.propietario().post('/api/bancos/notas', {
     cuentaBancariaId: e.cuentaBancariaId,
     tipo: 'debito',
@@ -33,18 +42,63 @@ async function notaLigada(): Promise<string> {
     marcarParaCuentasPorPagar: true,
   });
   expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
-  const ligada = await e.propietario().post(`${RUTA_DE_PAGOS}/ligar`, {
-    forma: 'nota_ligada',
-    movimientoId: creada.cuerpo.id,
-    proveedorId: proveedor.proveedorId,
-    aplicaciones: [{ cargoId: cargo, monto: '500.00' }],
-  });
-  expect(ligada.estado, JSON.stringify(ligada.cuerpo)).toBe(201);
   return creada.cuerpo.id;
 }
 
+async function ligar(movimientoId: string, monto = '500.00'): Promise<string> {
+  const { proveedor, cargo } = await e.proveedorConCargo();
+  const ligada = await e.propietario().post(`${RUTA_DE_PAGOS}/ligar`, {
+    forma: 'nota_ligada',
+    movimientoId,
+    proveedorId: proveedor.proveedorId,
+    aplicaciones: [{ cargoId: cargo, monto }],
+  });
+  expect(ligada.estado, JSON.stringify(ligada.cuerpo)).toBe(201);
+  return ligada.cuerpo.id;
+}
+
+const sinCuentasPorPagar = (revisar: () => Promise<void>) =>
+  sinModulo({ entorno, cuentaId: e.mundo.escenario.cuenta.cuentaId, modulo: 'cuentas-por-pagar' }, revisar);
+
+async function notaConElPagoAnulado(): Promise<string> {
+  const id = await notaMarcada();
+  expect((await anularPago(e.propietario(), await ligar(id))).estado).toBe(200);
+  return id;
+}
+
+async function notaLigada(): Promise<string> {
+  const id = await notaMarcada();
+  await ligar(id);
+  return id;
+}
+
+const nota = async (id: string) => (await e.propietario().get(`/api/bancos/notas/${id}`)).cuerpo;
+
 describe('las acciones que ofrece una nota ligada', () => {
-  it('el servidor las rechaza aunque la nota las ofrezca (lo que hoy muestra el cliente)', async () => {
+  it('dice con qué pagos está ligada, y si la aplican entera o en parte', async () => {
+    const id = await notaMarcada();
+    const primero = await ligar(id, '300.00');
+    const liga = (situacion: string, ...ids: string[]) => [
+      {
+        modulo: 'cuentas-por-pagar',
+        clase: 'pagos',
+        situacion,
+        documentos: ids.map((pagoId) => ({ id: pagoId, numero: expect.any(String) })),
+      },
+    ];
+
+    expect((await nota(id)).ligas).toEqual(liga('vigente_en_parte', primero));
+
+    const segundo = await ligar(id, '500.00');
+    expect((await nota(id)).ligas).toEqual(liga('vigente', primero, segundo));
+
+    expect((await anularPago(e.propietario(), primero)).estado).toBe(200);
+    expect((await nota(id)).ligas).toEqual(liga('vigente_en_parte', segundo));
+    expect((await anularPago(e.propietario(), segundo)).estado).toBe(200);
+    expect((await nota(id)).ligas).toEqual(liga('anulada'));
+  });
+
+  it('el servidor rechaza desmarcar y eliminar', async () => {
     const id = await notaLigada();
     const conceptoId = await conceptoGeneral(e.propietario());
 
@@ -57,14 +111,73 @@ describe('las acciones que ofrece una nota ligada', () => {
     expect(eliminar.cuerpo.error.codigo).toBe('movimiento_ligado_a_pagos');
   });
 
-  // Error conocido: `puedeDesmarcar`, `puedeEliminar` y `puedeReclasificar` siguen en `true` con la nota ya ligada, así
-  // que el cliente muestra botones que solo producen un rechazo.
-  it.fails('no ofrece desmarcar, eliminar ni reclasificar una nota ya ligada', async () => {
+  it('no ofrece ninguna acción en una nota ya ligada, ni en la ficha ni en las listas', async () => {
+    const libre = await notaMarcada();
     const id = await notaLigada();
 
-    const nota = (await e.propietario().get(`/api/bancos/notas/${id}`)).cuerpo;
+    const lista = (await e.propietario().get('/api/bancos/notas')).cuerpo as Array<{ id: string }>;
+    const reporte = (
+      await e
+        .propietario()
+        .get(`/api/bancos/movimientos/reporte?cuentaBancariaId=${e.cuentaBancariaId}&desde=${HOY}&hasta=${HOY}`)
+    ).cuerpo;
 
-    expect(nota).toMatchObject({ puedeDesmarcar: false, puedeEliminar: false, puedeReclasificar: false });
+    expect(await nota(id)).toMatchObject(SIN_ACCIONES);
+    expect(lista.find((n) => n.id === id)).toMatchObject(SIN_ACCIONES);
+    expect(reporte.filas.find((f: { id: string }) => f.id === id)).toMatchObject({ puedeReclasificar: false });
+    expect(await nota(libre)).toMatchObject({
+      ligas: [],
+      puedeAnular: true,
+      puedeCorregir: true,
+      puedeDesmarcar: true,
+      puedeEliminar: true,
+      puedeReclasificar: true,
+    });
+  });
+
+  it('con el pago anulado vuelve a ofrecer desmarcar y reclasificar, pero no eliminar', async () => {
+    const id = await notaMarcada();
+    const pagoId = await ligar(id);
+
+    expect((await anularPago(e.propietario(), pagoId)).estado).toBe(200);
+
+    expect(await nota(id)).toMatchObject({
+      puedeAnular: true,
+      puedeCorregir: true,
+      puedeDesmarcar: true,
+      puedeEliminar: false,
+      puedeReclasificar: true,
+    });
+    const eliminada = await e.propietario().delete(`/api/bancos/notas/${id}`, { motivo: 'Intento' });
+    expect(eliminada.cuerpo.error.codigo).toBe('movimiento_con_pagos_anulados');
+  });
+
+  it('con Cuentas por pagar apagado no ofrece ninguna acción, ligada o solo marcada', async () => {
+    const libre = await notaMarcada();
+    const ligada = await notaLigada();
+    await sinCuentasPorPagar(async () => {
+      expect(await nota(ligada)).toMatchObject({ ...SIN_ACCIONES, ligas: [{ modulo: 'cuentas-por-pagar' }] });
+      expect(await nota(libre)).toMatchObject(SIN_ACCIONES);
+    });
+  });
+
+  it('con solo pagos anulados y el módulo apagado, nada si sigue marcada; si se desmarcó antes, anular', async () => {
+    const marcada = await notaConElPagoAnulado();
+    const desmarcada = await notaConElPagoAnulado();
+    const conceptoId = await conceptoGeneral(e.propietario());
+    const quitar = await e
+      .propietario()
+      .post(`/api/bancos/notas/${desmarcada}/desmarcar`, { motivo: 'Ya no es pago', conceptoId });
+    expect(quitar.estado, JSON.stringify(quitar.cuerpo)).toBe(200);
+
+    await sinCuentasPorPagar(async () => {
+      expect(await nota(marcada)).toMatchObject({ ...SIN_ACCIONES, marcadaParaModulo: 'cuentas-por-pagar' });
+      expect(await nota(desmarcada)).toMatchObject({
+        marcadaParaModulo: null,
+        puedeAnular: true,
+        puedeEliminar: false,
+      });
+    });
   });
 });
 

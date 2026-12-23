@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { InicioDeLaContabilidad } from '../aplicacion/puertos/fecha-de-inicio-contable.js';
 import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
@@ -69,7 +70,14 @@ export async function armarCostos() {
     lineas,
     publicadorEventos: publicador,
   };
-  const deBandeja = { ...dependencias, bandeja: { listar: async () => [] }, umbral: new UmbralFijo(), descartes };
+  const inicioContable = { actual: null as InicioDeLaContabilidad | null };
+  const deBandeja = {
+    ...dependencias,
+    bandeja: { listar: async () => [] },
+    umbral: new UmbralFijo(),
+    descartes,
+    inicioContable: { obtener: async () => inicioContable.actual },
+  };
   return {
     dependencias,
     claseId,
@@ -77,6 +85,7 @@ export async function armarCostos() {
     activos,
     costos,
     descartes,
+    inicioContable,
     lineas,
     publicador,
     auditoria,

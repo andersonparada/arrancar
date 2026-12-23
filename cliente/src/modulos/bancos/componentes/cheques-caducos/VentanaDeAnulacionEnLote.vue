@@ -20,6 +20,8 @@ const props = defineProps<{
   porMoneda: MontoDeUnaMoneda[];
   /** Cuántos de los cheques marcados son de la carga inicial. */
   cantidadDeApertura: number;
+  /** Lo que hace además con los cheques que emitieron otros módulos. */
+  avisosDeModulos: string[];
   /** La fecha de corte de la carga inicial, ya formateada; `null` si no se pudo traer. */
   corte: string | null;
   errores: Record<string, string>;
@@ -45,6 +47,12 @@ const AYUDA_DE_LA_FECHA =
         Se crearán {{ cantidad }} {{ cantidad === 1 ? 'nota de crédito' : 'notas de crédito' }} por
         {{ formatearMonto(monto) }} en la fecha {{ formatearFecha(fecha) }}. Los cheques quedan anulados y su número no
         se vuelve a usar. Anular no extingue la deuda con el beneficiario.
+      </p>
+      <p
+        v-if="avisosDeModulos.length"
+        class="rounded-lg bg-trigo-300/40 p-3 text-sm text-tierra-800 dark:bg-trigo-500/20 dark:text-trigo-300"
+      >
+        {{ avisosDeModulos.join(' ') }}
       </p>
       <p v-if="hayMonedaExtranjera" class="text-sm text-tierra-600 dark:text-tierra-300">
         Cada nota inversa va en la moneda de su cuenta ({{ textoPorMoneda(porMoneda) }}); el monto de arriba es su

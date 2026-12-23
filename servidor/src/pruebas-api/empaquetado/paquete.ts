@@ -8,7 +8,7 @@ import { type CodigoPorRuta, esDeLaAplicacion, FUENTES, leerCodigo } from './cod
 
 const PAQUETES = resolve(FUENTES, '..', '..', 'node_modules', '.cache', 'arrancar', 'aplicacion-empaquetada');
 /** Cámbielo si cambia la forma de empaquetar: los paquetes ya hechos dejan de servir. */
-const VERSION = '1';
+const VERSION = '2';
 const HORAS_SIN_USO = 3;
 
 /** Los módulos que se importan del paquete los carga Node directamente, sin pasar por Vite. */
@@ -20,6 +20,12 @@ export function carpetaDelPaquete(codigo: CodigoPorRuta): string {
   for (const [ruta, texto] of codigo) if (esDeLaAplicacion(ruta)) huella.update(`${ruta}\0${texto}\0`);
   return join(PAQUETES, huella.digest('hex').slice(0, 20));
 }
+
+/**
+ * Donde Node guarda ya compilado lo del paquete. Va al lado y no dentro: una corrida sin base de datos crea esta carpeta
+ * sin armar el paquete, y la siguiente lo daría por hecho.
+ */
+export const carpetaDeLoCompilado = (paquete: string): string => `${paquete}.compilado`;
 
 /** En el paquete todo es un solo archivo: `import.meta.url` debe seguir diciendo dónde está el fuente. */
 const urlDelFuente: PluginDeRolldown = {
@@ -85,7 +91,9 @@ export async function prepararPaquete(paquete: string): Promise<void> {
     if (existsSync(paquete)) rmSync(temporal, { recursive: true, force: true });
     else renameSync(temporal, paquete);
   }
-  utimesSync(paquete, new Date(), new Date());
+  for (const carpeta of [paquete, carpetaDeLoCompilado(paquete)]) {
+    if (existsSync(carpeta)) utimesSync(carpeta, new Date(), new Date());
+  }
 }
 
 /**

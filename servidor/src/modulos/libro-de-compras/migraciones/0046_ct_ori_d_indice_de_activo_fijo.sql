@@ -1,0 +1,1 @@
+CREATE INDEX "lineas_de_documento_activo_fijo_idx" ON "libro_de_compras"."lineas_de_documento" USING btree ("empresa_id","documento_id") WHERE "libro_de_compras"."lineas_de_documento"."es_activo_fijo";

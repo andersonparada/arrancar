@@ -1,4 +1,5 @@
 import type { ConsultasBandeja } from '../../puertos/consultas-bandeja.js';
+import type { FechaDeInicioContable } from '../../puertos/fecha-de-inicio-contable.js';
 import type { LectorDeUmbral } from '../../puertos/lector-de-umbral.js';
 import type { RepositorioDescartes } from '../../puertos/repositorio-descartes.js';
 import type { DependenciasDeCostos } from '../costos/dependencias-de-costos.js';
@@ -11,4 +12,5 @@ export interface DependenciasDeBandeja extends Pick<
   bandeja: ConsultasBandeja;
   umbral: LectorDeUmbral;
   descartes: RepositorioDescartes;
+  inicioContable: FechaDeInicioContable;
 }

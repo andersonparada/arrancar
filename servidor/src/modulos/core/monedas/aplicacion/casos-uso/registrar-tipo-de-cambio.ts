@@ -2,6 +2,7 @@ import { RecursoNoEncontrado } from '../../../compartido/aplicacion/errores.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
 import { TipoDeCambio } from '../../../compartido/dominio/tipo-de-cambio.js';
+import { exigirCompraHastaLaVenta } from '../../dominio/compra-y-venta.js';
 import { FechaDeTipoFutura } from '../../dominio/errores.js';
 import { exigirMonedaExtranjera } from '../../dominio/moneda.js';
 import type { CatalogoDeMonedas } from '../puertos/monedas.js';
@@ -39,6 +40,7 @@ export class RegistrarTipoDeCambio {
    * @throws TipoDeCambioDelQuetzal si la moneda es el quetzal.
    * @throws TipoDeCambioInvalido si un valor no es un decimal positivo de hasta 8 decimales.
    * @throws FechaDeTipoFutura si la fecha es posterior a hoy en la zona de la instalación.
+   * @throws CompraMayorQueVenta si vienen las dos y la compra supera a la venta.
    * @throws RecursoNoEncontrado si la moneda no existe.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeTipoManual): Promise<TipoDeCambioDto> {
@@ -54,6 +56,7 @@ export class RegistrarTipoDeCambio {
       motivo: solicitud.motivo,
       usuarioId: operador.usuarioId,
     };
+    exigirCompraHastaLaVenta(nuevo.compra, nuevo.venta);
     const creado = await unidadDeTrabajo.ejecutar(operador, async () => {
       if (!(await catalogo.buscar(solicitud.moneda))) throw new RecursoNoEncontrado('La moneda');
       return guardados.agregarManual(nuevo);

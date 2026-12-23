@@ -4,6 +4,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearCantidadDeInventario, formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { EdicionDeDevolucion } from '../../composables/recepciones/edicion-de-nota';
+import AvisoDeTrabajando from '../compartido/AvisoDeTrabajando.vue';
 
 /** Devolver mercadería al proveedor: escribir cuánto de cada entrada de la factura vuelve (vacío = nada). */
 defineProps<{ errores: Record<string, string>; enviando: boolean }>();
@@ -56,6 +57,7 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
         </li>
       </ul>
       <CampoTexto v-model="edicion.observaciones" etiqueta="Observaciones" multilinea :error="errores.observaciones" />
+      <AvisoDeTrabajando :activo="enviando" />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>

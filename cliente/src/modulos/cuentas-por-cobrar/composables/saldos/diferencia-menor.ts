@@ -8,7 +8,9 @@ const centavosDe = (texto: string): number => aCentavos(texto) ?? 0;
 function retenidoDe(edicion: EdicionDeCobro, cargo: CargoParaCobrar, disponibles: RetencionPorDescontar[]): number {
   const nuevas = edicion.retencionesNuevas.filter(({ cargoId }) => cargoId === cargo.id);
   const elegidas = disponibles.filter(
-    ({ id, documentoId }) => edicion.retencionesElegidas.includes(id) && documentoId === cargo.documentoId,
+    ({ id, documentoId }) =>
+      edicion.retencionesElegidas.includes(id) &&
+      (documentoId ? documentoId === cargo.documentoId : edicion.cargosDeRetencion[id] === cargo.id),
   );
   return [...nuevas, ...elegidas].reduce((suma, { monto }) => suma + centavosDe(monto), 0);
 }

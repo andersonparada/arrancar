@@ -4,9 +4,10 @@
  * - el pago con cheque o nota de débito limita `observaciones` y `referencia` en el esquema http (400 por campo);
  * - un cheque posfechado anulado deja de contar como comprometido en la ficha, R1, R2 y el reporte de posfechados al corte
  *   de hoy, aunque su anulación quede con la fecha contable (futura) del cheque;
- * - el reporte de cheques caducos rotula `origen: 'suelto'` aunque el cheque lo haya emitido un pago de Cuentas por pagar.
+ * - el reporte de cheques caducos, en la API y en el Excel, dice qué módulo emitió el cheque (QA-R).
  */
 
+import ExcelJS from 'exceljs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { anularPago, moverFechaDelPago } from './soporte/cuentas-por-pagar-pagos-cambios.js';
 import { EscenarioDePagos } from './soporte/cuentas-por-pagar-pagar.js';
@@ -19,6 +20,16 @@ let e: EscenarioDePagos;
 beforeAll(async () => {
   e = await EscenarioDePagos.preparar(entorno, 'cxpqacuatrodoce');
 });
+
+/** La columna «Origen» de la primera hoja del Excel exportado. */
+async function origenesDelExcel(archivo: Buffer): Promise<string[]> {
+  const libro = new ExcelJS.Workbook();
+  await libro.xlsx.load(archivo as unknown as ExcelJS.Buffer);
+  const hoja = libro.worksheets[0]!;
+  const encabezados = hoja.getRow(1).values as string[];
+  const columna = encabezados.findIndex((titulo) => String(titulo).startsWith('Origen'));
+  return (hoja.getColumn(columna).values as string[]).slice(2);
+}
 
 describe('textos largos al pagar con cheque o con nota de débito', () => {
   it('guarda el pago con observaciones y referencia dentro del límite', async () => {
@@ -56,8 +67,7 @@ describe('textos largos al pagar con cheque o con nota de débito', () => {
 });
 
 describe('el origen de un cheque en el reporte de cheques caducos', () => {
-  // Error conocido: `ReporteDeChequesCaducos` pone `origen: 'suelto'` a todos (el comentario dice que aún no hay pagos).
-  it.fails('dice que el cheque de un pago de Cuentas por pagar viene de Cuentas por pagar', async () => {
+  it('dice que el cheque de un pago de Cuentas por pagar viene de Cuentas por pagar', async () => {
     const { proveedor, cargo } = await e.proveedorConCargo();
     const pago = await e.pagar(e.cheque(proveedor.proveedorId, [{ cargoId: cargo, monto: '300.00' }]));
     expect(pago.estado, JSON.stringify(pago.cuerpo)).toBe(201);
@@ -69,7 +79,9 @@ describe('el origen de un cheque en el reporte de cheques caducos', () => {
     const fila = (reporte.cuerpo.cheques as Array<{ numero: number; origen: string }>).find(
       (cheque) => cheque.numero === pago.cuerpo.movimiento.numero,
     );
-    expect(fila?.origen).toBe('cuentas_por_pagar');
+    expect(fila).toMatchObject({ origen: 'cuentas_por_pagar', moduloDeOrigen: 'cuentas-por-pagar' });
+    const excel = await e.propietario().get('/api/bancos/cheques-caducos/exportar?meses=1');
+    expect(await origenesDelExcel(excel.cuerpo as Buffer)).toContain('Cuentas por pagar');
   });
 });
 

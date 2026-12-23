@@ -4,7 +4,7 @@ import { sql } from 'drizzle-orm';
  * Cuánto se cobra y cuánto se debe a los clientes de la empresa, y de cuántos (§3.6 de la cartera: los saldos no se
  * guardan, se calculan). Para apagar la cartera basta saber si hay algo:
  *
- * - **Por cobrar:** cada cargo vigente parte de lo que faltaba al inicio (o su total) y baja con las aplicaciones de
+ * - **Por cobrar:** cada documento vigente parte de lo que faltaba al inicio (o su total); un cargo y baja con las aplicaciones de
  *   cobros y de abonos, las retenciones, las diferencias menores y los castigos; sube con las recuperaciones.
  * - **A favor:** lo cobrado que no se aplicó ni se devolvió (también los anticipos de pedidos) y los abonos libres.
  *
@@ -42,7 +42,7 @@ export const SALDOS_DE_LA_CARTERA = sql`
   ),
   abonos_libres as (
     select d.cliente_id,
-      d.total
+      coalesce(d.saldo_al_inicio, d.total)
       - coalesce((select sum(a.monto) from cuentas_por_cobrar.aplicaciones_de_abonos a
                   where a.abono_id = d.id and a.vigente), 0)
       - coalesce((select sum(v.monto) from cuentas_por_cobrar.devoluciones_de_saldo v

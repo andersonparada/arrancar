@@ -4,9 +4,9 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiBandeja, type Descarte, type LineaDeBandeja } from '../../servicios/bandeja.api';
 import { nombreDeLinea, textoDeDescarte } from './textos-de-bandeja';
 
-/** Dice que se descartó y repite los avisos del servidor (el libro de compras no se corrige). */
-function avisarDelDescarte(avisos: ReturnType<typeof usarAvisos>, linea: LineaDeBandeja, resultado: Descarte | null) {
-  avisos.exito(`Se descartó la ${nombreDeLinea(linea)}.`);
+/** Dice lo que se hizo y repite los avisos del servidor. */
+function avisar(avisos: ReturnType<typeof usarAvisos>, hecho: string, resultado: Descarte | null) {
+  avisos.exito(hecho);
   for (const aviso of resultado?.avisos ?? []) avisos.info(aviso);
 }
 
@@ -31,7 +31,7 @@ function usarDescarteDeLinea(alDescartar: (linea: LineaDeBandeja) => void) {
     const motivoLimpio = motivo.value.trim();
     if (!(await enviar(async () => (resultado = await apiBandeja.descartar(actual.lineaId, motivoLimpio)))))
       return false;
-    avisarDelDescarte(avisos, actual, resultado);
+    avisar(avisos, `Se descartó la ${nombreDeLinea(actual)}.`, resultado);
     alDescartar(actual);
     linea.value = null;
     return true;
@@ -51,8 +51,9 @@ export function usarDescartes(alCambiar: () => Promise<void>) {
   const descarte = usarDescarteDeLinea((linea) => (descartadas.value = [...descartadas.value, linea]));
 
   async function devolver(deVuelta: LineaDeBandeja): Promise<void> {
-    if (!(await enviar(() => apiBandeja.devolver(deVuelta.lineaId)))) return;
-    avisos.exito(`La ${nombreDeLinea(deVuelta)} volvió a la bandeja.`);
+    let resultado: Descarte | null = null;
+    if (!(await enviar(async () => (resultado = await apiBandeja.devolver(deVuelta.lineaId))))) return;
+    avisar(avisos, `La ${nombreDeLinea(deVuelta)} volvió a la bandeja.`, resultado);
     descartadas.value = descartadas.value.filter((descartada) => descartada.lineaId !== deVuelta.lineaId);
     await alCambiar();
   }

@@ -1,5 +1,8 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import type { RetencionDelClienteParaDestino } from '../../core/contratos/libro-de-ventas.contratos.js';
+import type {
+  ReglaDeRetencionRecibida,
+  RetencionDelClienteParaDestino,
+} from '../../core/contratos/libro-de-ventas.contratos.js';
 import type {
   AplicacionLeida,
   AutorizacionesDeOperacion,
@@ -9,6 +12,7 @@ import type {
   ConsultasDeCobros,
   EntornoDelCobro,
   FilaDeCobro,
+  LineaLeida,
   NuevaAplicacionDeCobro,
   OrigenDeVentaDelCobro,
   RepositorioDeCobros,
@@ -88,7 +92,12 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
   async aplicacionesDe(cobroId: string): Promise<AplicacionLeida[]> {
     return this.aplicaciones
       .filter((linea) => linea.cobroId === cobroId)
-      .map((linea) => ({ ...this.leida(linea.cargoId), id: linea.id, montoCentavos: linea.montoCentavos }));
+      .map((linea) => ({
+        ...this.leida(linea.cargoId),
+        id: linea.id,
+        montoCentavos: linea.montoCentavos,
+        nacioConElCobro: true,
+      }));
   }
 
   async retencionesDe(cobroId: string): Promise<RetencionLeida[]> {
@@ -106,6 +115,10 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
     return [];
   }
 
+  async diferenciasDe(): Promise<never[]> {
+    return [];
+  }
+
   async directosDelRango({ desde, hasta }: { desde: string; hasta: string }): Promise<CobroDirectoDelRango[]> {
     const filas = (await this.listar()).filas;
     return filas
@@ -114,6 +127,10 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
   }
 
   origenDeVentaDe = async (): Promise<Map<string, OrigenDeVentaDelCobro>> => new Map();
+
+  async retencionesDelCargo(cargoId: string): Promise<string[]> {
+    return this.retenciones.filter((r) => r.cargoId === cargoId).map(({ retencionId }) => retencionId);
+  }
 
   async delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]> {
     return this.cobros
@@ -132,7 +149,7 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
     );
   }
 
-  private leida(cargoId: string): Omit<AplicacionLeida, 'id' | 'montoCentavos'> {
+  private leida(cargoId: string): Omit<LineaLeida, 'id' | 'montoCentavos'> {
     const documento = this.documentos.lista.find(({ id }) => id === cargoId);
     return {
       cargoId,
@@ -160,6 +177,12 @@ export class RetencionesEnMemoria implements RetencionesDelLibro {
   ): Promise<{ retencionId: string; avisos: string[] }> {
     this.informadas.push(retencion);
     return { retencionId: crypto.randomUUID(), avisos: this.avisosAlInformar };
+  }
+
+  reglas = new Map<string, ReglaDeRetencionRecibida>();
+
+  async reglasDe(_operador: Operador, retencionIds: readonly string[]) {
+    return new Map([...this.reglas].filter(([id]) => retencionIds.includes(id)));
   }
 
   async marcarDescontada(
