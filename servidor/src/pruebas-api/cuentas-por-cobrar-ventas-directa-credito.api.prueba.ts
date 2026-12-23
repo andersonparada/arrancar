@@ -74,7 +74,9 @@ describe('venta directa mixta de Q100.00 con Q30.00 en efectivo', () => {
     expect(cargo!.total).toBe('100.00');
     const [rastro] = await auditoria(vendida.cuerpo.id);
     expect(rastro!.anterior.cobroDirecto).toMatchObject({ montoEnCentavos: 3000 });
-    const pendientes = await e.dueno.get(`/api/${P}/depositos-de-efectivo/pendientes`);
+    // Sin Bancos no hay dónde depositar: la lista de la ventana de depósito no se ofrece, pero el reporte sí.
+    expect((await e.dueno.get(`/api/${P}/depositos-de-efectivo/pendientes`)).estado).toBe(403);
+    const pendientes = await e.dueno.get(`/api/${P}/reportes/efectivo-sin-depositar`);
     expect(JSON.stringify(pendientes.cuerpo)).toContain('"30.00"');
     const cobrado = await e.dueno.get(`/api/${P}/reportes/cobrado-sin-caja-ni-banco?desde=${HOY}&hasta=${HOY}`);
     expect(cobrado.estado, JSON.stringify(cobrado.cuerpo)).toBe(200);

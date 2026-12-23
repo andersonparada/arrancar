@@ -518,6 +518,9 @@ Excel. Incluye los reportes de ventas, «Por descargar», el menú del día y lo
 - Rechazo de cheque y ficha del cobro: sin Bancos no se dice «no se anota nada», ni la comisión, ni el débito que no hubo.
 - «Ventas sin descarga» y «Costo adicional» no se ofrecen sin su módulo; el filtro de movimientos omite las clases de
   módulos apagados (siguen en «Todas las clases»).
+- Recibir, devolver, rebajar, descartar, costos adicionales y sus anulaciones declaran `requiereModulo:
+  'libro-de-compras'`: sin el libro responden 403 `sin_permiso` (antes, 422 `requiere_libro_de_compras`, que queda solo
+  en la consulta de la bandeja).
 - Se corrigió de paso «Inventarios periódicos» en los nombres de la auditoría (venía fallando la prueba B): «Conteos periódicos».
 - Excepciones de la prueba B: 173 a 143 (quedan 20 en este paso, revisadas como legítimas). Prueba C: 28 a 25.
 

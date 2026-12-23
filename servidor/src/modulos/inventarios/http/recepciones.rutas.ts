@@ -33,19 +33,19 @@ function rutasDeLaBandeja(app: Aplicacion, controlador: RecepcionesControlador) 
   });
   app.post('/inventarios/por-recibir/:lineaId/descartar', {
     schema: { tags, params: esquemaParamsLinea, body: esquemaDescarte },
-    preHandler: [proteger({ permiso: 'inventarios.recepciones.descartar' }), exigirLibroDeCompras],
+    preHandler: proteger({ permiso: 'inventarios.recepciones.descartar' }),
     handler: controlador.descartar,
   });
   app.post('/inventarios/por-recibir/:lineaId/devolver', {
     schema: { tags, params: esquemaParamsLinea },
-    preHandler: [proteger({ permiso: 'inventarios.recepciones.descartar' }), exigirLibroDeCompras],
+    preHandler: proteger({ permiso: 'inventarios.recepciones.descartar' }),
     handler: controlador.devolverALaBandeja,
   });
 }
 
 const permisos = () => ({
-  crear: [proteger({ permiso: 'inventarios.recepciones.crear' }), exigirLibroDeCompras],
-  anular: [proteger({ permiso: 'inventarios.recepciones.anular' }), exigirLibroDeCompras],
+  crear: proteger({ permiso: 'inventarios.recepciones.crear' }),
+  anular: proteger({ permiso: 'inventarios.recepciones.anular' }),
 });
 
 /** Recepciones: ver las de una factura y crear (`recepciones.crear`) y anular (`recepciones.anular`). */

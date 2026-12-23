@@ -642,7 +642,7 @@ anterior, devolución; el saldo y el costo de ventas deben quedar como si la ven
 | Tema | Con Libro de compras apagado |
 |---|---|
 | Llaves y columnas | Sin cambio; quedan nulas |
-| Bandeja «Por recibir», devoluciones, rebajas | No se ofrecen; la ruta responde `requiere_libro_de_compras` |
+| Bandeja «Por recibir», devoluciones, rebajas | No se ofrecen. La bandeja responde `requiere_libro_de_compras`; lo demás, 403, porque sus permisos declaran `requiereModulo` (MOD-VIS-4) |
 | Conceptos de gasto en el artículo | No se muestra |
 | Salida por consumo | Destino nuevo **`consumo_interno`**, sin concepto (`documentos_concepto_segun_destino` ya lo admite: solo exige concepto en `gasto` y `mantenimiento_de_activo_fijo`; basta sumar el valor a `documentos_destino_valido`). **Solo se ofrece con el libro apagado**: con el libro activo sigue valiendo INV-A10 |
 | Cierre mensual | No revisa la bandeja |
