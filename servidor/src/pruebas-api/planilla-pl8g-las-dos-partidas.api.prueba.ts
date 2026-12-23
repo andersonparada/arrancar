@@ -46,7 +46,7 @@ const fechasDe = async (empresa: Empresa, documentos: string[]) =>
   (await movimientosDeCaja(empresa, documentos)).map(({ fecha, centavos }) => [fecha, centavos]).sort();
 
 describe('el original con partida y el enlace de la caja quitado después', () => {
-  it('no asienta ninguna y, al enlazar otra cuenta, las dos usan la caja del original', async () => {
+  it('las dos se asientan con la caja del original, y enlazar otra cuenta y reprocesar no cambia nada', async () => {
     const empresa = await prepararEmpresa(entorno, 'dosconpartida', '2026-01-01');
     await iniciarContabilidad(empresa.cuenta, '2026-01-01', 'desde_la_carga');
     await enlazarCuentas(empresa);
@@ -62,25 +62,27 @@ describe('el original con partida y el enlace de la caja quitado después', () =
 
     const { b, deB } = await corregirAOtraPersona(empresa, deA, '2026-07-02');
 
-    expect(await estados(deA, deB)).toEqual(['con_error', 'con_error']);
-    expect(await saldosDe(empresa, [deA, deB], [a, b])).toMatchObject({ porCobrar: [50_000, 0], caja: -50_000 });
+    const revisar = async () => {
+      expect(await estados(deA, deB)).toEqual(['contabilizado', 'contabilizado']);
+      expect(await saldosDe(empresa, [deA, deB], [a, b])).toEqual({
+        porCobrar: [0, 50_000],
+        caja: -50_000,
+        otrasCuentas: 0,
+      });
+      expect(await fechasDe(empresa, [deA, deB])).toEqual([
+        ['2026-07-02', -50_000],
+        ['2026-07-02', -50_000],
+        ['2026-07-15', 50_000],
+      ]);
+    };
+    await revisar();
 
     const otraCaja = await crearCuentaDeDetalle(propietario, { codigo: '1.3', nombre: 'Otra caja' });
     ok(
       await propietario.put('/api/contabilidad/enlaces/caja_general_de_planilla', { llave: null, cuentaId: otraCaja }),
     );
     await reprocesar(empresa);
-
-    expect(await saldosDe(empresa, [deA, deB], [a, b])).toEqual({
-      porCobrar: [0, 50_000],
-      caja: -50_000,
-      otrasCuentas: 0,
-    });
-    expect(await fechasDe(empresa, [deA, deB])).toEqual([
-      ['2026-07-02', -50_000],
-      ['2026-07-02', -50_000],
-      ['2026-07-15', 50_000],
-    ]);
+    await revisar();
   });
 });
 

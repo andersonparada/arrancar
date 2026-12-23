@@ -10866,6 +10866,7 @@ Los dictámenes cumplen las confirmaciones que pedía el diseño. A lo pendiente
    | Original que recogió la apertura (entrega de mayo, inicio el 1 de junio) | Los dos hechos quedan pendientes, sin partida nueva | Las mismas dos partidas, ambas del 15 de julio | A en Q0 contando la apertura, B en Q500, caja sin cambio |
 
    - En el primer caso la caja se vuelve a enlazar a **otra cuenta**: las dos partidas usan la caja del original y la cuenta nueva queda en cero.
+   - **Desde CT-ORI-g (2026-12-23), el primer caso ya no espera:** la cuenta de la caja se conoce por la partida del original, así que las dos se asientan en el acto, con esos mismos saldos finales. El segundo caso sigue esperando el enlace, porque la apertura no dice la cuenta.
    - Nunca queda asentada una sola de las dos, y ninguna toca cuentas de resultados.
 
 3. **Corregir un anticipo anterior al inicio antes del primer reproceso. Regla fija; se corrige antes de unir.**
