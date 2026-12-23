@@ -162,7 +162,7 @@ describe('anular un cobro', () => {
 
   it('dice qué hay que deshacer antes', () => {
     expect(sePuedeAnular(cobro)).toBe(true);
-    expect(motivoDeNoAnular({ ...cobro, forma: 'caja' })).toContain('Caja');
+    expect(motivoDeNoAnular({ ...cobro, forma: 'caja' })).toContain('se anula desde su recibo');
     expect(motivoDeNoAnular({ ...cobro, depositoDeEfectivoId: 'd' })).toContain('depósito');
     expect(motivoDeNoAnular({ ...cobro, devuelto: '1.00' })).toContain('devolución');
     expect(sePuedeAnular({ ...cobro, estado: 'anulado' })).toBe(false);
