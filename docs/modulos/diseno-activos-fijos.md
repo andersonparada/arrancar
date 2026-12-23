@@ -514,6 +514,9 @@ por pagar, U4). Las listas los traen con una consulta agrupada.
 | `archivo_id` | uuid | sí | FK `core.archivos`, `recurso_dueno = 'activos-fijos.costos'`; único parcial |
 | `descripcion` | text | sí | 1–300 |
 | anulación completa | | | `vigente`/`anulado` |
+| `concepto_de_gasto_id` | uuid | sí | **(CT-ORI-g)** FK compuesta a `libro_de_compras.conceptos_de_gasto`; solo con `origen in ('linea_de_compra','manual')`; índice parcial. El gasto de un bien de control |
+| `contrapartida` | text | sí | **(CT-ORI-g)** De dónde sale un costo manual, y solo con `origen = 'manual'`: `importacion`, `planilla_de_obra`, `compra_sin_factura`, `aporte`, `donacion_recibida`, `desmantelamiento`, `otra`. El dominio la exige en los nuevos |
+| `costo_raiz_id` | uuid | sí | **(CT-ORI-g)** El costo del que nació este (reclasificar o dividir), para saber qué costo de compra se deshace; FK a `costos`, distinto de `id` |
 
 RLS: solo `politicaPorEmpresa()`. **Costos de un activo nunca negativos** (V-6): Σ costos vigentes del activo ≥ 0, en el
 dominio con el activo bloqueado (`for update`); una nota de crédito mayor que lo capitalizado se rechaza
@@ -527,7 +530,10 @@ no tienen línea: el costo de cada activo sigue siendo Σ sus costos vigentes y 
 
 `id`; `documento_de_compra_id`, `linea_de_documento_id` (FK compuesta como en `costos`); `motivo` text 1–300 (obligatorio);
 `vigente boolean default true`; `devuelto_en timestamptz`, `devuelto_por uuid` (`not vigente = (devuelto_en is not null)`).
-Único parcial `(linea_de_documento_id) where vigente`. Índice `(documento_de_compra_id)`. Descartar audita `descartar`;
+Único parcial `(linea_de_documento_id) where vigente`. Índice `(documento_de_compra_id)` y, desde CT-ORI-g, `(linea_de_documento_id)`.
+**(CT-ORI-g)** `causa` (`saldos_iniciales` o `gasto`; solo en una compra anterior al inicio de la empresa), `concepto_de_gasto_id`
+(sin él si la causa es `saldos_iniciales`) y `evento_publicado` (`false` en los descartes anteriores al paso). La auditoría de
+`activos-fijos.bandeja` es permanente. Descartar audita `descartar`;
 devolver a la bandeja audita `devolver`. Una línea con costos vigentes no se descarta (dominio).
 
 La **bandeja** no tiene tabla: es una consulta sobre el libro (§6.2), como los saldos derivados.
@@ -763,9 +769,15 @@ emisión anterior a la fecha de inicio lleva el aviso «Anterior a la fecha de i
 de apertura, cárguelo como saldo inicial y descarte la línea».
 
 **Puente en la apertura (CT-ORI-d).** Lo que al día anterior al inicio contable seguía sin capitalizar se informa a
-Contabilidad como «Compras de activos por capitalizar» (ver `diseno-contabilidad.md`). Devolver una línea responde
-`{ lineaId, avisos }`: avisa si estaba descartada al armar la apertura y su documento es anterior al inicio, porque su
-costo no está en la puente. La lista de lo descartado llega en AF-3d.
+Contabilidad como «Compras de activos por capitalizar» (ver `diseno-contabilidad.md`). La lista de lo descartado llega en AF-3d.
+
+**Salidas de la puente (CT-ORI-g).** Descartar pide `motivo`, la `causa` en una compra marcada anterior al inicio de la empresa y,
+con Contabilidad activa y salvo `saldos_iniciales`, el concepto de gasto (`GET …/bandeja/:lineaId/propuesta-de-gasto` dice qué
+pide). Devolver ya no avisa de la puente: lleva su partida. Un bien de control pide el concepto en la asignación. Lo que quedó sin
+causa o sin concepto se lista en `GET …/bandeja/por-completar` y se completa en `POST …/bandeja/descartes/:descarteId/completar`
+(`bandeja.descartar`) o `POST …/costos/:costoId/concepto-de-gasto` (`costos.crear`). El costo manual exige `contrapartida`. Claves
+(cuenta o empresa): `bandeja.causa_al_descartar_compra_anterior`, `bandeja.avisar_nota_sin_marca`,
+`bandeja.avisar_nota_de_factura_capitalizada` y `costos.procedencia_propuesta`.
 
 `CapitalizarLineas` (`costos.crear`) recibe `{ asignaciones: [{ lineaId, activoId | activoNuevo, montoCentavos }] }`: en
 una transacción crea los activos nuevos (`en_construccion` o directo `en_uso` si trae fecha de uso, §6.4), los costos y,
@@ -841,7 +853,7 @@ sobre la fecha de la mejora), con la base de §7.3 y §7.4 (V-3). Si lo agregado
 pantalla sugiere darlo de alta como **componente** en vez de mejora. Anular: solo si ningún cierre usó sus tramos; anula
 los costos y deja los tramos `vigente = false`; audita `anular`.
 
-**Con notas de crédito (CT-ORI-g, decidido el 2026-12-23, por programar):** la fecha de una mejora o rebaja que incluya una nota, con marca de activo
+**Con notas de crédito (CT-ORI-g, 2026-12-23):** la fecha de una mejora o rebaja que incluya una nota, con marca de activo
 fijo o sin ella, no puede ser anterior a la fecha de efecto de la nota (la mayor entre su emisión y el inicio de la empresa); con varias rige la más
 reciente. Vale con Contabilidad activa o apagada. Ver `diseno-contabilidad.md`, respuesta del representante a CT-ORI-g, decisión 5.
 
@@ -1153,7 +1165,7 @@ cuenta cuánto vino de la carga inicial (`cargaInicialAl`, que reemplaza a `sald
 
 ## 9. Eventos para la futura Contabilidad (`core/contratos/activos-fijos.contratos.ts`)
 
-Se publican en el bus **después de confirmar**. Todos llevan `empresaId`, `activoId`, `claseId`, `incisoFiscal`,
+Se publican en el bus **después de confirmar**. Desde CT-ORI-g, capitalización, mejora y costo anulado (versión 2) dicen de qué documento y línea de compra viene cada costo y, en un costo manual, su `contrapartida`. Todos llevan `empresaId`, `activoId`, `claseId`, `incisoFiscal`,
 `localidadId`, `departamentoId`, `fecha` y `periodo`; el dinero en **centavos** enteros (quetzales), separando contable y
 fiscal (dictamen §5.3).
 
@@ -1163,6 +1175,9 @@ fiscal (dictamen §5.3).
 | `activos-fijos.activo_dividido` (AFI) | Dividir (a mano o automática) | `divisionId`, `activoOrigenId`, `activoNuevoId`, `cantidadSeparada`, `costoCentavos`, `costoFiscalCentavos`, `acumuladaContableCentavos`, `acumuladaFiscalCentavos`, `causa`. Contabilidad: sin partida (misma clase y cuenta) |
 | `activos-fijos.division_anulada` (AFI) | Anular una división | `divisionId` |
 | `activos-fijos.costo_anulado` | Se anula un costo | `costoId`, `montoCentavos` |
+| `activos-fijos.linea_descartada` (CT-ORI-g) | Descartar, o completar un descarte que nunca llegó a Contabilidad | `descarteId`, documento, línea, causa y concepto de gasto |
+| `activos-fijos.linea_devuelta` (CT-ORI-g) | Devolver a la bandeja | `descarteId`, documento y línea |
+| `activos-fijos.concepto_de_gasto_completado` (CT-ORI-g) | Poner el concepto que faltaba | Concepto y el evento de la salida que completa |
 | `activos-fijos.activo_puesto_en_uso` | Poner en uso | Costo total; reclasifica «construcciones en curso» al activo. Con `moduloDeOrigen` (lo entregó otro módulo), sin partida |
 | `activos-fijos.depreciacion_cerrada` | Cerrar un mes | `cuotas: [{ activoId, libro, montoCentavos, localidadId, departamentoId, ocioso }]`, totales, `regimenIsr` |
 | `activos-fijos.depreciacion_reabierta` | Reabrir | `periodo` (Contabilidad revierte lo del mes) |

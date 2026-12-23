@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { enlazarCostosManuales, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
-import { consultar, HOY, instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
+import { configurarEmpresa, consultar, HOY, instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
 import { deMes } from './soporte/escenario-de-cierre-mensual.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { datosDeActivo } from './soporte/escenario-de-activos.js';
@@ -35,6 +35,23 @@ beforeAll(async () => {
 const gasto = () => saldoDeLaCuenta(p.cuentas.gasto);
 const compraDeHoy = () => comprar(p, { fecha: HOY });
 
+/** Una compra de activo fijo en otra empresa de la misma cuenta; la empresa activa vuelve a ser la de siempre. */
+async function compraEnOtraEmpresaDeLaCuenta(): Promise<void> {
+  const { propietario, empresaId } = p.e.cuenta;
+  const otra = await propietario.post('/api/empresas', { nombre: 'La vecina' });
+  exigir(otra, 201);
+  exigir(await propietario.put('/api/sesion/empresa-activa', { empresaId: otra.cuerpo.id }));
+  const cuenta = { ...p.e.cuenta, empresaId: otra.cuerpo.id as string };
+  await configurarEmpresa(cuenta, { regimenIva: 'general', regimenIsr: 'utilidades', agenteDeRetencionIva: 'ninguno' });
+  const concepto = await propietario.post('/api/libro-de-compras/conceptos-de-gasto', {
+    ...{ nombre: 'Maquinaria', tipoPorOmision: 'bien', activo: true },
+    ...{ esProductoAgropecuario: false, esActivoFijo: true },
+  });
+  exigir(concepto, 201);
+  await comprar({ e: { ...p.e, cuenta, conceptoDeActivoId: concepto.cuerpo.id as string } }, { fecha: HOY });
+  exigir(await propietario.put('/api/sesion/empresa-activa', { empresaId }));
+}
+
 async function diferencias(): Promise<string[]> {
   const [anio, mes] = HOY.split('-').map(Number);
   const revision = await p.e.cuenta.propietario.get(`${deMes(mes!, anio)}/revision`);
@@ -45,6 +62,13 @@ async function diferencias(): Promise<string[]> {
 }
 
 describe('las salidas de la puente de compras de activos', () => {
+  it('las compras de otra empresa de la misma cuenta no cuentan en la cuadratura', async () => {
+    await compraEnOtraEmpresaDeLaCuenta();
+
+    expect(await puente(p)).toBe(0);
+    expect(await diferencias()).toEqual([]);
+  });
+
   it('descartar la lleva a gasto y devolver la regresa; la cuadratura coincide en los dos momentos', async () => {
     const { lineaId } = await compraDeHoy();
     expect(await puente(p)).toBe(1_000_000);

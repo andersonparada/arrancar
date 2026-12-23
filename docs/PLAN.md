@@ -7778,3 +7778,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de crédito; dos claves más. El diseño corrige cuatro hallazgos: el costo de otro año que se descarta dos veces vuelve a ajustes, lo hecho antes del
   inicio contable sobre una compra con partida lleva la suya con la fecha de inicio, cada costo se decide por separado y el cruce de año de C-7. Paso nuevo
   **CT-INV-d** (la nota sin marca de otro ejercicio, en Inventarios, a ajustes); CT-ORI-h precisa qué deshace la anulación de una compra recogida.
+- **2026-12-23, CT-ORI-g: servidor programado.** La puente de compras de activos se salda sola y entra en la cuadratura mensual; los costos
+  manuales salen de ella con `costos_manuales_de_activos`. Falta el cliente. Decisiones y pendientes en `docs/modulos/diseno-contabilidad.md`,
+  «CT-ORI-g: servidor programado (2026-12-23)».

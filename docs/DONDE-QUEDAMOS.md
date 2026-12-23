@@ -229,15 +229,9 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - **Al unir CXC-5:** en el reporte de Movimientos, la nota de un cobro rechazado diría «Respalda el cobro RC-…», como si siguiera vigente
     (`textosDelReporte`): agregar «cuyo cheque fue rechazado», con su prueba de API.
   - Navegador: tarjeta de la nota, «Sin clasificar», lote de cheques caducos, ficha del pago con nota conciliada y quitar la marca, a 390 px y en modo oscuro.
-- **Menor de CT-ORI-d (lo recoge CT-ORI-g):**
-  - `avisoDeCostosPosteriores` (`saldos-de-apertura.ts`) dice «Ese costo no está en la apertura» también cuando viene de una compra marcada y anterior al
-    inicio, que sí está en «Compras de activos por capitalizar»: el contador podría sumarlo dos veces.
-  - El aviso al devolver una línea solo mira el descarte vigente: descartada, devuelta, descartada y devuelta otra vez ya no avisa. Y una nota de crédito sin
-    marca muestra «por eso su costo no está en la puente», aunque nunca iba a estar.
-  - `puente-sin-modulo.ts`: con Activos fijos encendido, el cierre mensual invita a reclasificar a mano lo que la apertura dejó en la puente. Debe pedir
-    primero capitalizar o descartar en «Por capitalizar».
-  - El caso 18 (otra empresa de la misma cuenta) no tiene prueba propia. Libro de compras: el texto que explica la anulación en FEL omite la vía
-    extemporánea (`textos-de-documentos.ts` del cliente), tras el cotejo de `contador-guatemala`.
+- **CT-ORI-g, servidor hecho (2026-12-23); falta el cliente.** Ver «CT-ORI-g: servidor programado» en `diseno-contabilidad.md`. Resuelto el
+  menor de CT-ORI-d (aviso de costos posteriores, aviso al devolver, cierre con Activos fijos encendido y el caso 18). Queda el texto de la
+  anulación FEL del Libro de compras (`textos-de-documentos.ts` del cliente), que va con el cliente.
 - **Menor de CT-INV-b, CT-ORI-c y CT-ORI-e:**
   - Inventarios: completar el soporte de una línea antigua sin `movimientoId` daría un 500 (`soporte-posterior.consultas.ts`; solo datos previos).
   - Contabilidad: un flete en espera por `obra_en_uso` que se anula deja dos hechos en error (anotarlo en §CT-INV-b.8); `contarHechosConAviso` cuenta
