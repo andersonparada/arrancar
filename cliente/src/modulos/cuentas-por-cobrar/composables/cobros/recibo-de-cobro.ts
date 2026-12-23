@@ -1,5 +1,6 @@
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import { nombreDelTipo, NOMBRES_DE_FORMA, NOMBRES_DE_MEDIO } from '../../textos-de-cobros';
+import { nombreDelTipo } from '../../textos';
+import { NOMBRES_DE_FORMA, NOMBRES_DE_MEDIO } from '../../textos-de-cobros';
 import type { LineaDeCobro, ReciboDeCobro } from '../../servicios/tipos-de-cobros';
 
 const suma = (lineas: LineaDeCobro[]): number =>

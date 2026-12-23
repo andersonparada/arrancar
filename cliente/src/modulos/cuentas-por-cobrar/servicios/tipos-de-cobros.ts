@@ -109,7 +109,7 @@ export interface PaginaDeCobros {
 /** Los filtros de la lista; lo que falte no filtra. */
 export interface ConsultaDeCobros {
   clienteId?: string;
-  forma?: FormaDeCobro | 'caja';
+  forma?: FormaDeCobroGuardado;
   medio?: MedioDeCobro;
   estado?: EstadoDeCobro;
   desde?: string;
@@ -155,7 +155,8 @@ export interface SolicitudDeCobro {
   referencia?: string;
   bancoDelCheque?: string;
   aplicaciones: { cargoId: string; monto: string }[];
-  retenciones: { retencionId: string }[];
+  /** `cargoId` dice de qué saldo inicial es la que no trae documento. */
+  retenciones: { retencionId: string; cargoId?: string }[];
   retencionesNuevas: RetencionNuevaSolicitada[];
   anticipo?: AnticipoSolicitado;
   claseDelSaldoAFavor?: ClaseDeRecibo;
@@ -173,6 +174,8 @@ export interface ClienteParaCobrar {
 export interface CargoParaCobrar {
   id: string;
   documentoId: string | null;
+  /** `saldo_inicial` en lo que vino de la carga inicial. */
+  origen: string;
   tipo: string;
   serie: string | null;
   numero: string;
@@ -187,6 +190,8 @@ export interface CargoParaCobrar {
 export interface RetencionPorDescontar {
   id: string;
   documentoId: string | null;
+  /** Solo en las de un saldo inicial, que no traen documento. */
+  referenciaDeSaldoInicial: string | null;
   nombreDeLaRegla: string;
   monto: string;
 }

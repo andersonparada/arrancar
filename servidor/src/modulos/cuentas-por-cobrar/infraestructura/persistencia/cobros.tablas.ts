@@ -48,7 +48,7 @@ export const cobros = esquemaCuentasPorCobrar.table(
       .references(() => empresas.id, { onDelete: 'cascade' }),
     cuentaId: uuid().notNull().default(deLaTransaccion.cuenta()),
     clienteId: uuid().notNull(),
-    claseDeRecibo: text().$type<ClaseDeRecibo>().notNull().default('cobro'),
+    claseDeRecibo: text().$type<ClaseDeRecibo>().notNull(),
     numeracionId: uuid(),
     documentoDeRecibo: text().generatedAlwaysAs(
       sql`case clase_de_recibo when 'cobro' then 'recibo_de_cobro' else 'recibo_de_pago' end`,
