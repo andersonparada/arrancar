@@ -71,6 +71,7 @@ export interface LineaDeAjusteSolicitada {
   causa: CausaDeAjuste;
   movimientoDeOrigenId: string | null;
   soporteNumero: string | null;
+  soporteFecha?: string | null;
   /** Solo en un sobrante: su costo total, para cuando no hay ninguna entrada de referencia. */
   costoTotal: string | null;
   observacion: string | null;
@@ -113,6 +114,9 @@ export interface SolicitudDeCorreccionDeLinea {
   lineaId: string;
   causa: CausaDeAjuste;
   soporteNumero: string | null;
+  /** Si no se mandan, se conservan los que la línea tenga. */
+  soporteFecha?: string | null;
+  soporteArchivoId?: string | null;
   /** Solo en un sobrante: su costo total. */
   costoTotal: string | null;
 }

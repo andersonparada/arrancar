@@ -2,6 +2,8 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { leerDocumentoDeSolicitud } from '../../core/archivos/http/leer-documento.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { CompletarSoporteDeAjuste } from '../aplicacion/casos-uso/soporte-y-factura/completar-soporte-de-ajuste.js';
+import type { AnotarSoportePorAprobar } from '../aplicacion/casos-uso/soporte-y-factura/anotar-soporte-por-aprobar.js';
+import type { CorregirLineaDeAjuste } from '../aplicacion/casos-uso/soporte-y-factura/corregir-linea-de-ajuste.js';
 import type { CorregirSoporteDeFaltante } from '../aplicacion/casos-uso/soporte-y-factura/corregir-soporte-de-faltante.js';
 import type { DejarFaltanteSinSoporte } from '../aplicacion/casos-uso/soporte-y-factura/dejar-faltante-sin-soporte.js';
 import type { GuardarArchivoDeSoporte } from '../aplicacion/casos-uso/soporte-y-factura/guardar-archivo-de-soporte.js';
@@ -10,6 +12,8 @@ import type { IndicarQueNoSeFactura } from '../aplicacion/casos-uso/soporte-y-fa
 import type { ConsultarDebitoFiscal } from '../aplicacion/casos-uso/soporte-y-factura/consultar-debito-fiscal.js';
 import type { ParamsAjuste, ParamsLineaDeAjuste } from './ajustes.esquemas-http.js';
 import type {
+  CorreccionDeLineaSolicitada,
+  SoportePorAprobarSolicitado,
   CorregirSoporteSolicitado,
   DebitoFiscalSolicitado,
   DejarSinSoporteSolicitado,
@@ -28,6 +32,8 @@ export interface CasosDeUsoDeSoporteYFactura {
   dejarSinSoporte: DejarFaltanteSinSoporte;
   anotarFactura: AnotarFacturaDeFaltantes;
   noSeFactura: IndicarQueNoSeFactura;
+  corregirLinea: CorregirLineaDeAjuste;
+  anotarSoporte: AnotarSoportePorAprobar;
 }
 
 type DeLaLinea<Extra> = FastifyRequest<{ Params: ParamsLineaDeAjuste } & Extra>;
@@ -85,6 +91,20 @@ export class SoporteYFacturaControlador {
 
   noSeFactura = (solicitud: FastifyRequest<{ Params: ParamsAjuste; Body: SinFacturaSolicitada }>) =>
     this.casosDeUso.noSeFactura.ejecutar(
+      operadorDe(solicitud),
+      { ...solicitud.params, ...solicitud.body },
+      vistaDe(solicitud),
+    );
+
+  corregirLinea = (solicitud: DeLaLinea<{ Body: CorreccionDeLineaSolicitada }>) =>
+    this.casosDeUso.corregirLinea.ejecutar(
+      operadorDe(solicitud),
+      { ...solicitud.params, ...solicitud.body },
+      vistaDe(solicitud),
+    );
+
+  anotarSoporte = (solicitud: DeLaLinea<{ Body: SoportePorAprobarSolicitado }>) =>
+    this.casosDeUso.anotarSoporte.ejecutar(
       operadorDe(solicitud),
       { ...solicitud.params, ...solicitud.body },
       vistaDe(solicitud),

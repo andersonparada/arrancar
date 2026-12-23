@@ -1,4 +1,6 @@
 import { CompletarSoporteDeAjuste } from '../aplicacion/casos-uso/soporte-y-factura/completar-soporte-de-ajuste.js';
+import { AnotarSoportePorAprobar } from '../aplicacion/casos-uso/soporte-y-factura/anotar-soporte-por-aprobar.js';
+import { CorregirLineaDeAjuste } from '../aplicacion/casos-uso/soporte-y-factura/corregir-linea-de-ajuste.js';
 import { CorregirSoporteDeFaltante } from '../aplicacion/casos-uso/soporte-y-factura/corregir-soporte-de-faltante.js';
 import { DejarFaltanteSinSoporte } from '../aplicacion/casos-uso/soporte-y-factura/dejar-faltante-sin-soporte.js';
 import { GuardarArchivoDeSoporte } from '../aplicacion/casos-uso/soporte-y-factura/guardar-archivo-de-soporte.js';
@@ -26,6 +28,8 @@ export function rutasDeSoporteYFactura() {
       dejarSinSoporte: new DejarFaltanteSinSoporte(dependencias),
       anotarFactura: new AnotarFacturaDeFaltantes(dependencias),
       noSeFactura: new IndicarQueNoSeFactura(dependencias),
+      corregirLinea: new CorregirLineaDeAjuste(dependencias),
+      anotarSoporte: new AnotarSoportePorAprobar(dependencias),
     }),
   );
 }

@@ -4,6 +4,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { esSobrante, pideSoporte, type LineaDeAjusteEscrita } from '../../../dominio/ajuste.js';
 import { DocumentoInvalido, ElementoInactivo, FechaAnteriorAlInicio } from '../../../dominio/errores-de-kardex.js';
 import { textoOpcional } from '../../../dominio/plan-de-documento.js';
+import { revisarFechaDeSoporte } from '../../../dominio/soporte-de-faltante.js';
 import { avisosAlRegistrar } from '../../../dominio/regla-de-iva.js';
 import {
   ajusteSegunLaVista,
@@ -47,7 +48,7 @@ const lineaNueva = ({ costoManual, ...linea }: LineaDeAjusteEscrita, indice: num
   id: randomUUID(),
   orden: indice + 1,
   soporteArchivoId: null,
-  soporteFecha: null,
+  soporteFecha: linea.soporteFecha ?? null,
   costoTotal: costoManual,
   requiereFactura: false,
 });
@@ -95,6 +96,10 @@ export class RegistrarAjuste {
     const { correlativos, ajustes, fiscal } = this.dependencias;
     await this.revisarBodegaYFecha(operador, solicitud);
     const { lineas } = await this.resolutor.resolver(solicitud.lineas, solicitud.bodegaId);
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    for (const linea of lineas) {
+      revisarFechaDeSoporte({ numero: linea.soporteNumero, fecha: linea.soporteFecha ?? null }, hoy);
+    }
     const { numero } = await correlativos.siguiente(CORRELATIVO_DE_AJUSTES, solicitud.fecha);
     const ajuste = ajusteNuevo({ numero, solicitud, lineas, creadoPor: operador.usuarioId });
     await ajustes.agregar(ajuste);

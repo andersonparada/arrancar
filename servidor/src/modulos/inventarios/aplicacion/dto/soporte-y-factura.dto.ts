@@ -190,3 +190,8 @@ export interface SolicitudDeFactura {
   /** Obligatorio solo si cambia o vacía una respuesta. */
   motivo: string | null;
 }
+
+export interface SolicitudDeSoportePorAprobar extends DestinoDeLinea {
+  soporteNumero: string | null;
+  soporteFecha: string | null;
+}

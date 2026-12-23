@@ -1,7 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { leerDocumentoDeSolicitud } from '../../core/archivos/http/leer-documento.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
-import type { CorregirLineaDeAjuste } from '../aplicacion/casos-uso/ajustes/corregir-linea-de-ajuste.js';
 import type { AprobarAjuste } from '../aplicacion/casos-uso/ajustes/aprobar-ajuste.js';
 import type { ListarAjustes, ObtenerAjuste } from '../aplicacion/casos-uso/ajustes/obtener-y-listar-ajustes.js';
 import type { RechazarAjuste, AnularAjuste } from '../aplicacion/casos-uso/ajustes/rechazar-y-anular-ajuste.js';
@@ -13,7 +12,6 @@ import type {
 } from '../aplicacion/casos-uso/ajustes/soportes-de-ajuste.js';
 import type {
   AjusteSolicitado,
-  CorreccionDeLineaSolicitada,
   FiltrosDeAjustesSolicitados,
   MotivoDeAjusteSolicitado,
   ParamsAjuste,
@@ -26,7 +24,6 @@ export interface CasosDeUsoDeAjustes {
   aprobar: AprobarAjuste;
   rechazar: RechazarAjuste;
   anular: AnularAjuste;
-  corregirLinea: CorregirLineaDeAjuste;
   listar: ListarAjustes;
   obtener: ObtenerAjuste;
   subirSoporte: SubirSoporteDeAjuste;
@@ -69,13 +66,6 @@ export class AjustesControlador {
     this.casosDeUso.anular.ejecutar(
       operadorDe(solicitud),
       { ajusteId: solicitud.params.ajusteId, motivo: solicitud.body.motivo },
-      vistaDe(solicitud),
-    );
-
-  corregirLinea = (solicitud: FastifyRequest<{ Params: ParamsLineaDeAjuste; Body: CorreccionDeLineaSolicitada }>) =>
-    this.casosDeUso.corregirLinea.ejecutar(
-      operadorDe(solicitud),
-      { ...solicitud.params, ...solicitud.body },
       vistaDe(solicitud),
     );
 

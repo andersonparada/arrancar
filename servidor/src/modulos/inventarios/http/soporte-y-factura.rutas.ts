@@ -4,11 +4,13 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import { esquemaParamsAjuste, esquemaParamsLineaDeAjuste } from './ajustes.esquemas-http.js';
 import type { SoporteYFacturaControlador } from './soporte-y-factura.controlador.js';
 import {
+  esquemaCorreccionDeLinea,
   esquemaCorregirSoporte,
   esquemaDebitoFiscal,
   esquemaDejarSinSoporte,
   esquemaFactura,
   esquemaSinFactura,
+  esquemaSoportePorAprobar,
   esquemaSoportePosterior,
   esquemaSoportePosteriorEnCuerpo,
 } from './soporte-y-factura.esquemas-http.js';
@@ -72,11 +74,27 @@ function rutasDeLaFactura(app: Aplicacion, controlador: SoporteYFacturaControlad
   });
 }
 
+/** Mientras espera: quien registra anota el número; quien aprueba reclasifica las líneas de un inventario físico. */
+function rutasMientrasEspera(app: Aplicacion, controlador: SoporteYFacturaControlador) {
+  const linea = '/inventarios/ajustes/:ajusteId/lineas/:lineaId';
+  app.put(`${linea}/soporte`, {
+    schema: { tags, params: esquemaParamsLineaDeAjuste, body: esquemaSoportePorAprobar },
+    preHandler: proteger({ permiso: 'inventarios.ajustes.crear' }),
+    handler: controlador.anotarSoporte,
+  });
+  app.put(linea, {
+    schema: { tags, params: esquemaParamsLineaDeAjuste, body: esquemaCorreccionDeLinea },
+    preHandler: proteger({ permiso: 'inventarios.ajustes.aprobar' }),
+    handler: controlador.corregirLinea,
+  });
+}
+
 export function rutasSoporteYFactura(controlador: SoporteYFacturaControlador): FastifyPluginAsyncZod {
   return async (app) => {
     rutasDelSoportePosterior(app, controlador);
     rutasDeLaCorreccionDelSoporte(app, controlador);
     rutasDeLaFactura(app, controlador);
+    rutasMientrasEspera(app, controlador);
     app.get('/inventarios/ajustes/debito-fiscal', {
       schema: { tags, querystring: esquemaDebitoFiscal },
       preHandler: proteger({ permiso: 'inventarios.ajustes.crear' }),

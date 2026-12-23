@@ -40,6 +40,8 @@ export interface LineaDeAjusteEscrita {
   /** Solo en `error_de_registro`: la salida que corrige (V-6). */
   movimientoDeOrigenId: string | null;
   soporteNumero: string | null;
+  /** La fecha del acta o de la denuncia; solo en un faltante con número. */
+  soporteFecha?: string | null;
   /** Solo en un sobrante: su costo total en centavos, para cuando no hay ninguna entrada con costo real (§7.4). */
   costoManual: bigint | null;
   observacion: string | null;
@@ -80,6 +82,7 @@ export function revisarLineaDeAjuste(linea: LineaDeAjusteEscrita): LineaDeAjuste
   if (!CAUSAS_DE_AJUSTE.includes(linea.causa)) throw new AjusteInvalido('La causa del ajuste no es válida.');
   exigirCausaSegunElSigno(linea);
   exigirOrigenSegunLaCausa(linea);
+  if (linea.soporteFecha && linea.cantidad > 0n) throw new AjusteInvalido('Un sobrante no lleva fecha de soporte.');
   return {
     ...linea,
     soporteNumero: textoOpcional(linea.soporteNumero, 'Número del soporte', 60),
