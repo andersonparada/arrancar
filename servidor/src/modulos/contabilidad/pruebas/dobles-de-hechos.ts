@@ -172,7 +172,10 @@ export class EventosEnMemoria implements EventosPorProcesar {
     return this.eventos
       .map((evento, indice) => ({ ...evento, numero: indice + 1 }))
       .filter((evento) => nombres.includes(evento.nombre) && cumple(evento.datos as Record<string, unknown>))
-      .map((evento) => ({ evento, estado: this.hechos.de(evento.id)?.estado ?? null }));
+      .map((evento) => {
+        const hecho = this.hechos.de(evento.id);
+        return { evento, estado: hecho?.estado ?? null, errorCodigo: hecho?.errorCodigo ?? null };
+      });
   }
 
   private sinResolver(nombres: readonly string[]): EventoParaRegla[] {

@@ -203,12 +203,38 @@ interface CostoDeControl {
 
 const costoDeControl = ({ clave, compra = compraDeActivo() }: CostoDeControl) => ({
   ...costoDeLaNota({ clave, fecha: '', compra }),
-  claseDeCosto: 'adquisicion',
-  montoCentavos: compra.costoCentavos,
-  conceptoDeGastoId: 'concepto-1',
+  claseDeCosto: compra.esNotaDeCredito ? 'nota_de_credito' : 'adquisicion',
+  montoCentavos: compra.esNotaDeCredito ? -compra.costoCentavos : compra.costoCentavos,
+  conceptoDeGastoId: 'concepto-1' as string | null,
 });
 
 const deControl = { ...delActivo, tipoDeRegistro: 'bien_de_control', enConstruccion: false, esReclasificacion: false };
+
+/** Varias líneas (X e Y) llevadas juntas a un bien de control; con `sinConcepto`, esa queda sin concepto de gasto. */
+export const aControlVarias = (fecha: string, costos: CostoDeControl[], sinConcepto?: string) =>
+  eventoRegistrado(
+    'activos-fijos.activo_capitalizado',
+    {
+      ...deControl,
+      fecha,
+      costos: costos.map((datos) => ({
+        ...costoDeControl(datos),
+        ...(datos.clave === sinConcepto ? { conceptoDeGastoId: null } : {}),
+      })),
+    },
+    2,
+  );
+
+/** La factura de la segunda línea (`doc-2`, `linea-2`), para los casos con X e Y. */
+export function facturaDeLaOtraLinea(fecha: string): EventoRegistrado {
+  const evento = facturaDeActivo(fecha);
+  const datos = evento.datos as { lineas: object[] };
+  const lineas = [{ ...datos.lineas[0]!, id: 'linea-2' }];
+  return { ...evento, datos: { ...datos, documentoId: 'doc-2', lineas } };
+}
+
+/** La compra de `doc-2`. */
+export const compraDeLaOtraLinea = () => compraDeActivo({ documentoId: 'doc-2', lineaId: 'linea-2' });
 
 /** Parte (o todo) de una línea llevada a un bien de control. */
 export const aControl = (datos: CostoDeControl) =>
