@@ -4,6 +4,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { MAXIMO_DEL_MOTIVO_DE_RECHAZO, type EdicionDeRechazo } from '../../composables/cobros/edicion-de-rechazo';
 import DebitoDelRechazo from './DebitoDelRechazo.vue';
+import PreguntaDeLaCaja from './PreguntaDeLaCaja.vue';
 
 /** El banco rechazó el cheque: fecha, motivo, qué hizo el banco y el resumen de lo que va a pasar. */
 defineProps<{
@@ -15,6 +16,11 @@ defineProps<{
   pideDebito: boolean;
   cuentas: { valor: string | null; texto: string }[];
   avisoDeCuentas: string | null;
+  /** Con nombre, el cheque puede seguir en la caja de ese responsable y hay que preguntar. */
+  responsableDeLaCaja: string | null;
+  avisoDeLaCaja: string | null;
+  /** El cheque se cobró sin caja ni banco. */
+  directo: boolean;
   hoy: string;
 }>();
 const edicion = defineModel<EdicionDeRechazo>({ required: true });
@@ -42,12 +48,20 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
         ayuda="Se ve en el recibo y queda en la auditoría."
         :error="errores.motivo"
       />
+      <p v-if="avisoDeLaCaja" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ avisoDeLaCaja }}</p>
+      <PreguntaDeLaCaja
+        v-if="responsableDeLaCaja"
+        v-model="edicion"
+        :responsable="responsableDeLaCaja"
+        :error="errores.yaSalioDeLaCaja"
+      />
       <DebitoDelRechazo
         v-if="pideDebito"
         v-model="edicion"
         :cuentas="cuentas"
         :aviso-de-cuentas="avisoDeCuentas"
         :errores="errores"
+        :directo="directo"
       />
       <div class="rounded-lg bg-red-50 p-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-200" role="note">
         <ul class="list-disc space-y-1 pl-4">
@@ -55,7 +69,8 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
         </ul>
       </div>
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
-        Si le cobra un recargo al cliente, emita una nota de débito; la comisión del banco se registra en Bancos.
+        Guarde el cheque con la razón del banco. Entrégueselo al cliente solo cuando pague. Si le cobra un recargo al
+        cliente, emita una nota de débito; la comisión del banco se registra en Bancos.
       </p>
     </form>
     <template #pie>

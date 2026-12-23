@@ -8,6 +8,7 @@ defineProps<{
   cuentas: { valor: string | null; texto: string }[];
   avisoDeCuentas: string | null;
   errores: Record<string, string>;
+  directo?: boolean;
 }>();
 const edicion = defineModel<EdicionDeRechazo>({ required: true });
 const id = useId();
@@ -22,6 +23,9 @@ const opciones = [
     <legend class="text-sm font-medium">
       ¿El banco le debitó el cheque?<span class="text-red-600" aria-hidden="true"> *</span>
     </legend>
+    <p v-if="directo" class="text-sm text-tierra-600 dark:text-tierra-300">
+      Elija la cuenta solo si este cheque ya está en Bancos o en su saldo inicial.
+    </p>
     <label v-for="opcion in opciones" :key="opcion.valor" class="flex min-h-11 items-center gap-2 text-sm">
       <input v-model="edicion.debito" type="radio" :name="id" :value="opcion.valor" class="size-4 accent-campo-700" />
       {{ opcion.texto }}

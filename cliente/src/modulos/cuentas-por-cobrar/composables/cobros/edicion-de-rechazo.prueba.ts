@@ -5,6 +5,7 @@ import {
   erroresDeRechazo,
   esChequeVigente,
   impedimentoDelRechazo,
+  MENSAJE_DEL_CHEQUE_EN_LA_CAJA,
   pideDondeSeDebito,
   resumenDelRechazo,
   solicitudDeRechazo,
@@ -17,7 +18,7 @@ beforeEach(() => setActivePinia(createPinia()));
 const HOY = '2026-12-22';
 
 const situacion = (cambios: Partial<SituacionDelRechazo['cobro']> = {}, bancosActivo = true): SituacionDelRechazo => ({
-  cobro: { medio: 'cheque', estado: 'vigente', movimientoId: null, fecha: '2026-12-10', ...cambios },
+  cobro: { forma: 'caja', medio: 'cheque', estado: 'vigente', movimientoId: null, fecha: '2026-12-10', ...cambios },
   bancosActivo,
 });
 
@@ -72,5 +73,25 @@ describe('rechazo de un cheque', () => {
     expect(frases).toContain('misma cuenta');
     const sinBancos = resumenDelRechazo(cobro, edicion({ debito: 'no' }), situacion());
     expect(sinBancos.at(-1)).toBe('No se anota nada en Bancos.');
+  });
+});
+
+describe('el cheque que puede seguir en la caja', () => {
+  const conPregunta = { ...situacion(), preguntaPorLaCaja: true };
+  const errorDe = (yaSalioDeLaCaja: 'si' | 'no' | '') =>
+    erroresDeRechazo(edicion({ debito: 'no', yaSalioDeLaCaja }), conPregunta, HOY).yaSalioDeLaCaja;
+
+  it('no trae respuesta marcada, la pide y con «No» dice qué hacer antes', () => {
+    expect(edicionDeRechazoVacia(HOY).yaSalioDeLaCaja).toBe('');
+    expect(errorDe('')).toContain('ya salió');
+    expect(errorDe('no')).toBe(MENSAJE_DEL_CHEQUE_EN_LA_CAJA);
+    expect(errorDe('si')).toBeUndefined();
+  });
+
+  it('envía la respuesta solo cuando se preguntó', () => {
+    const escrita = edicion({ debito: 'no', yaSalioDeLaCaja: 'si' });
+
+    expect(solicitudDeRechazo(escrita, conPregunta).yaSalioDeLaCaja).toBe(true);
+    expect(solicitudDeRechazo(escrita, situacion())).not.toHaveProperty('yaSalioDeLaCaja');
   });
 });

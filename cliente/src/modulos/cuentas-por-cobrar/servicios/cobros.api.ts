@@ -7,6 +7,7 @@ import type {
   ConsultaDeCobros,
   CuentaParaDepositar,
   PaginaDeCobros,
+  PreparacionDelRechazo,
   ReciboDeCobro,
   RetencionPorDescontar,
   SolicitudDeCobro,
@@ -62,6 +63,16 @@ export class ApiCobros {
   /** Registra que el banco rechazó el cheque de este cobro. */
   rechazar(id: string, solicitud: SolicitudDeRechazo) {
     return this.http.crear<CobroConDetalle>(`${RUTA}/cobros/${id}/rechazar`, solicitud);
+  }
+
+  /** Si hay que preguntar que el cheque ya salió de la caja antes de registrar el rechazo. */
+  prepararRechazo(id: string) {
+    return this.http.obtener<PreparacionDelRechazo>(`${RUTA}/cobros/${id}/rechazo`);
+  }
+
+  /** Quita una retención ya aplicada: la factura vuelve a deberla y queda pendiente en Libro de ventas. */
+  quitarRetencion(retencionAplicadaId: string, motivo: string) {
+    return this.http.crear<CobroConDetalle>(`${RUTA}/retenciones-de-cobros/${retencionAplicadaId}/quitar`, { motivo });
   }
 
   /** La clase de recibo que viene marcada en un anticipo (según las formas de venta activas). */

@@ -60,6 +60,13 @@ export interface SolicitudDeRechazo {
   fecha: string;
   cuentaBancariaId?: string;
   sinDebitoEnElBanco?: boolean;
+  /** Solo si el cheque era de un turno que sigue abierto: ya salió con un depósito o un traslado registrado. */
+  yaSalioDeLaCaja?: boolean;
+}
+
+/** Lo que hay que preguntar antes de rechazar el cheque de un turno abierto: quién responde por él. */
+export interface PreparacionDelRechazo {
+  preguntaPorLaCaja: { responsable: string } | null;
 }
 
 /** Lo que un cobro rebajó de un cargo (dinero o retención). */
@@ -77,10 +84,15 @@ export interface RetencionDeCobro extends LineaDeCobro {
   retencionRecibidaId: string;
 }
 
+/** En la ficha, además, el número de la constancia que ampara la retención, si ya llegó. */
+export interface RetencionDeFicha extends RetencionDeCobro {
+  constancia: string | null;
+}
+
 /** El cobro con sus líneas y los avisos que no bloquearon el registro. */
 export interface CobroConDetalle extends CobroResumen {
   aplicaciones: LineaDeCobro[];
-  retenciones: RetencionDeCobro[];
+  retenciones: RetencionDeFicha[];
   /** Las diferencias menores que se perdonaron al cobrar (también las anuladas). */
   ajustes: AjusteDeSaldo[];
   avisos: string[];

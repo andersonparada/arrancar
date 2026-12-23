@@ -11,6 +11,8 @@ export interface EdicionDeRechazo {
   /** Si el banco debitó el cheque, cuando el sistema no lo puede saber; vacío es «sin responder». */
   debito: 'si' | 'no' | '';
   cuentaBancariaId: string | null;
+  /** Si el cheque de un turno abierto ya salió de la caja; vacío es «sin responder». */
+  yaSalioDeLaCaja: 'si' | 'no' | '';
 }
 
 export const edicionDeRechazoVacia = (hoy: string): EdicionDeRechazo => ({
@@ -18,13 +20,19 @@ export const edicionDeRechazoVacia = (hoy: string): EdicionDeRechazo => ({
   fecha: hoy,
   debito: '',
   cuentaBancariaId: null,
+  yaSalioDeLaCaja: '',
 });
 
 /** Lo que se sabe del cobro y de la empresa para pedir y explicar el rechazo. */
 export interface SituacionDelRechazo {
-  cobro: Pick<CobroConDetalle, 'medio' | 'estado' | 'movimientoId' | 'fecha'>;
+  cobro: Pick<CobroConDetalle, 'forma' | 'medio' | 'estado' | 'movimientoId' | 'fecha'>;
   bancosActivo: boolean;
+  /** El cheque puede seguir en la caja de un turno abierto y el servidor pide que se diga si ya salió. */
+  preguntaPorLaCaja?: boolean;
 }
+
+export const MENSAJE_DEL_CHEQUE_EN_LA_CAJA =
+  'Si ya lo depositó, registre primero el depósito del turno. Si el banco no se lo recibió, cierre el turno contándolo y después registre el rechazo.';
 
 /** Solo un cobro vigente pagado con cheque se puede rechazar. */
 export const esChequeVigente = (cobro: SituacionDelRechazo['cobro']): boolean =>
@@ -52,13 +60,22 @@ function erroresDelDebito({ debito, cuentaBancariaId }: EdicionDeRechazo): Recor
   return {};
 }
 
+function errorDeLaCaja({ yaSalioDeLaCaja }: EdicionDeRechazo): Record<string, string> {
+  if (yaSalioDeLaCaja === 'si') return {};
+  if (yaSalioDeLaCaja === 'no') return { yaSalioDeLaCaja: MENSAJE_DEL_CHEQUE_EN_LA_CAJA };
+  return { yaSalioDeLaCaja: 'Indique si el cheque ya salió de la caja.' };
+}
+
 /** Lo que falta corregir antes de enviar, por campo; el servidor revisa lo demás. */
 export function erroresDeRechazo(
   edicion: EdicionDeRechazo,
   situacion: SituacionDelRechazo,
   hoy: string,
 ): Record<string, string> {
-  const errores: Record<string, string> = pideDondeSeDebito(situacion) ? erroresDelDebito(edicion) : {};
+  const errores: Record<string, string> = {
+    ...(pideDondeSeDebito(situacion) ? erroresDelDebito(edicion) : {}),
+    ...(situacion.preguntaPorLaCaja ? errorDeLaCaja(edicion) : {}),
+  };
   const motivo = edicion.motivo.trim();
   if (!motivo) errores.motivo = 'Escriba por qué lo rechazó el banco (p. ej. «Sin fondos»).';
   else if (motivo.length > MAXIMO_DEL_MOTIVO_DE_RECHAZO) errores.motivo = 'Resuma el motivo en 300 caracteres.';
@@ -68,7 +85,8 @@ export function erroresDeRechazo(
 }
 
 export function solicitudDeRechazo(edicion: EdicionDeRechazo, situacion: SituacionDelRechazo): SolicitudDeRechazo {
-  const base = { motivo: edicion.motivo.trim(), fecha: edicion.fecha };
+  const base: SolicitudDeRechazo = { motivo: edicion.motivo.trim(), fecha: edicion.fecha };
+  if (situacion.preguntaPorLaCaja) base.yaSalioDeLaCaja = edicion.yaSalioDeLaCaja === 'si';
   if (!pideDondeSeDebito(situacion)) return base;
   if (edicion.debito === 'si') return { ...base, cuentaBancariaId: edicion.cuentaBancariaId! };
   return { ...base, sinDebitoEnElBanco: true };
@@ -97,7 +115,9 @@ export function resumenDelRechazo(
   if (hay(cobro.aplicado))
     frases.push(`Las facturas que cubrió vuelven a deber ${formatearMonto(cobro.aplicado)} de este recibo.`);
   if (hay(cobro.retenido))
-    frases.push(`Las retenciones de ${formatearMonto(cobro.retenido)} se mantienen: el cliente debe solo el neto.`);
+    frases.push(
+      `Las retenciones de ${formatearMonto(cobro.retenido)} se mantienen: el cliente debe solo el neto. Si no le va a retener, quítelas en esta ficha.`,
+    );
   if (hay(cobro.saldoAFavor))
     frases.push(`Los ${formatearMonto(cobro.saldoAFavor)} que quedaron a favor del cliente dejan de contar.`);
   return [...frases, fraseDelBanco(edicion, situacion)];

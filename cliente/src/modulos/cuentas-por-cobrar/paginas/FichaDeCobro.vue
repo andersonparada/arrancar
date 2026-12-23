@@ -35,6 +35,7 @@ const verRecibo = () => router.push({ name: 'cuentas-por-cobrar.cobros.recibo', 
       <BotonesDeLaFicha :cobro="cobro" :rechazo="rechazo" :acciones="acciones" @recibo="verRecibo" />
     </EncabezadoPagina>
     <AvisosDelCobro :avisos="rechazo.avisos.value" titulo="Después del rechazo" />
+    <AvisosDelCobro :avisos="acciones.retencion.avisos.value" titulo="Después de quitar la retención" />
     <VentanaDeRechazoDeLaFicha :rechazo="rechazo" />
     <DatosDelRegistro :detalles="[...detallesDeLaFicha(cobro), ...(renglonDelDeposito ? [renglonDelDeposito] : [])]" />
     <NotasDeLaFicha :cobro="cobro" :deposito="deposito" :puede-anular="permisos.anularCobro.value" />
