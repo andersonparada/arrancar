@@ -146,7 +146,10 @@ localidad (empresas.localidades: «Finca El Carmen»)
 - **Superficie de la madre**: la suma de la superficie total de las hijas activas que pase la de la madre es un
   **aviso, no un bloqueo** (dictamen §2). Una madre sin medición propia muestra la suma de sus hijas.
 - **Uso en varios niveles**: se permite, pero los reportes de superficie por uso cuentan solo las **hojas** (parcelas
-  sin hijas activas) para no contar dos veces; si una madre con hijas tiene uso vigente, la ficha lo avisa.
+  sin hijas activas) para no contar dos veces; si una madre con hijas tiene uso vigente, la ficha lo avisa. Ese uso no
+  sobra: en la superficie cultivable con la que se reparten los costos comunes de la finca
+  (`diseno-centros-de-costo.md` §4.1) vale para la tierra sin dividir y lo heredan las hijas sin período propio, así que
+  el aviso no pide cerrarlo ni pasarlo a las hijas.
 
 ### 3.3 Superficie y unidades (dictamen §2)
 
