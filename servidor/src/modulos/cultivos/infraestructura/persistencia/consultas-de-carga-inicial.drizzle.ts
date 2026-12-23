@@ -6,6 +6,7 @@ import type {
   RegistroDeCarga,
   ResumenDeCargaInicial,
 } from '../../aplicacion/puertos/carga-inicial.js';
+import type { CostoAnterior, TipoDeCostoAnterior } from '../../dominio/costos-antes-del-inicio.js';
 import { ciclos } from './ciclos.tablas.js';
 import { plantaciones } from './plantaciones.tablas.js';
 
@@ -61,6 +62,17 @@ export class ConsultasDeCargaInicialDrizzle implements ConsultasDeCargaInicial {
   async localidadesQueVe(): Promise<number> {
     const [fila] = await transaccionEnCurso().select({ cantidad: count() }).from(localidades);
     return fila?.cantidad ?? 0;
+  }
+
+  async costosAntesDe(fecha: string): Promise<CostoAnterior[]> {
+    const resultado = await transaccionEnCurso().execute<{ tipo: string; cantidad: number; primera: string }>(
+      sql`select tipo, cantidad, primera::text as primera from cultivos.costos_antes_de(${fecha}::date)`,
+    );
+    return resultado.rows.map(({ tipo, cantidad, primera }) => ({
+      tipo: tipo as TipoDeCostoAnterior,
+      cantidad: Number(cantidad),
+      primera,
+    }));
   }
 
   async ciclosConCorteDesde(fecha: string): Promise<number> {

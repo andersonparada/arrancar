@@ -38,7 +38,7 @@ export class FechaDeInicioConSaldosDeCultivos extends ReglaDeNegocioInfringida {
 
   constructor(cantidad: number) {
     super(
-      `${cantidad} ciclos de Cultivos tienen saldo inicial con fecha de corte igual o posterior a esa fecha de inicio: corrija esos saldos antes de cambiarla.`,
+      `${cantidad === 1 ? '1 ciclo de Cultivos tiene' : `${cantidad} ciclos de Cultivos tienen`} saldo inicial con fecha de corte igual o posterior a esa fecha de inicio: corrija esos saldos antes de cambiarla.`,
       { cantidad },
     );
   }

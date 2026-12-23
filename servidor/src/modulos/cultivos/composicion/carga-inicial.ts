@@ -18,6 +18,7 @@ import { RevisarCierreDeCargaEnCultivos } from '../aplicacion/casos-uso/carga-in
 import { ValidarFechaDeInicioEnCultivos } from '../aplicacion/casos-uso/carga-inicial/validar-fecha-de-inicio.js';
 import { CargaInicialControlador } from '../http/carga-inicial.controlador.js';
 import { rutasCargaInicial } from '../http/carga-inicial.rutas.js';
+import { FechaDeInicioContableEnMediador } from '../infraestructura/fecha-de-inicio-contable-en-mediador.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { PermisosDelOperadorEnAutorizacion } from '../infraestructura/permisos-del-operador-en-autorizacion.js';
 import { ActivosExistentesDrizzle } from '../infraestructura/persistencia/activos-existentes.drizzle.js';
@@ -91,7 +92,11 @@ function registrarEnElMediador(): void {
   const revisar = new RevisarCierreDeCargaEnCultivos({ unidadDeTrabajo, consultas, saldos, permisos });
   const responderSaldos = new ResponderSaldosDeAuxiliaresDeCultivos({ saldos, permisos });
   const responderLlaves = new ResponderLlavesDeEnlaceDeCultivos(new LlavesDeCultivosDrizzle());
-  const validarFecha = new ValidarFechaDeInicioEnCultivos({ unidadDeTrabajo, consultas });
+  const validarFecha = new ValidarFechaDeInicioEnCultivos({
+    unidadDeTrabajo,
+    consultas,
+    fechaDeInicioContable: new FechaDeInicioContableEnMediador(),
+  });
   mediador.responder('cultivos', 'empresas.revisar_cierre_de_carga', (datos, operador) =>
     revisar.ejecutar(operador, datos),
   );

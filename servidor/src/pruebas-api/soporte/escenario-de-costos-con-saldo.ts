@@ -37,11 +37,6 @@ export async function armarEscenarioDeCostos(entorno: EntornoApi, usuario: strin
   const bodegaId = await crearBodega(propietario);
   const { cuenta } = e.siembras;
   const insumoId = await crearArticuloDe(cuenta, referencias, { tipoDeInventario: 'materia_prima' });
-  await entrada(propietario, {
-    bodegaId,
-    fecha: '2026-07-02',
-    renglones: [{ articuloId: insumoId, cantidad: '1000', costoTotal: '2000.00' }],
-  });
   const maizId = await crearArticuloDe(cuenta, referencias, {
     tipoDeInventario: 'producto_terminado',
     manejaLotes: true,
@@ -56,9 +51,17 @@ export async function armarEscenarioDeCostos(entorno: EntornoApi, usuario: strin
 /** Un ciclo de maíz nuevo, sin costo. */
 export const cicloNuevo = (s: EscenarioDeCostos) => nuevoCicloDe(s.e);
 
-/** Aplica insumos por Q300.00: el cargo que no es saldo inicial. */
+/**
+ * Aplica insumos por Q300.00: el cargo que no es saldo inicial. La entrada a la bodega es del mismo día: así las pruebas
+ * de la fecha de inicio que no aplican insumos no tienen movimientos de inventario que la frenen antes que Cultivos.
+ */
 export async function aplicarInsumos(s: EscenarioDeCostos, cicloId: string, fecha = '2026-07-05') {
-  const creada = await propietarioDe(s.e).post('/api/cultivos/aplicaciones', {
+  const propietario = propietarioDe(s.e);
+  await entrada(propietario, {
+    ...{ bodegaId: s.bodegaId, fecha },
+    renglones: [{ articuloId: s.insumoId, cantidad: '150', costoTotal: '300.00' }],
+  });
+  const creada = await propietario.post('/api/cultivos/aplicaciones', {
     ...{ cicloId, fecha, bodegaId: s.bodegaId, rubroId: s.e.rubroId },
     renglones: [{ articuloId: s.insumoId, cantidad: '150' }],
   });

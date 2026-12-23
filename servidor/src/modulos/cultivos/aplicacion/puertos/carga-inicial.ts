@@ -1,4 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { CostoAnterior } from '../../dominio/costos-antes-del-inicio.js';
 import type { CompraAnteriorDto } from '../dto/saldo-inicial.dto.js';
 
 /** La fecha de inicio de la empresa y si su carga inicial ya se cerró (vive en Empresas; se pregunta por el mediador). */
@@ -103,4 +104,6 @@ export interface ConsultasDeCargaInicial {
   localidadesQueVe(): Promise<number>;
   /** Cuántos ciclos de toda la empresa (sin la RLS de localidad) tienen un corte igual o posterior a la fecha. */
   ciclosConCorteDesde(fecha: string): Promise<number>;
+  /** Los registros vigentes con costo antes de la fecha, de toda la empresa (función `security definer`). */
+  costosAntesDe(fecha: string): Promise<CostoAnterior[]>;
 }
