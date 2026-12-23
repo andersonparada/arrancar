@@ -1324,7 +1324,7 @@ texto.
 | INV-8c | Cierre de inventario | frontend — **hecho** (2026-11-24; ver la bitácora de `PLAN.md`) |
 | **INV-9** | Ajustes con aprobación, soportes (archivos), regla de IVA (§6.8, **régimen con débito = solo `general`**, V-3), `error_de_registro` referido a la salida que corrige (V-6), sobrante (V-5), salidas especiales (avisos de V-7) | backend |
 | INV-9c | Ajustes y salida especial | frontend |
-| **INV-SF** | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte, número mientras espera, fecha del acta, aviso del cierre y reporte; además (VCJ-4j) qué se avisa al anular un ajuste con la factura ya anotada, «No aplica» en un faltante anulado o corregido por completo y «Dejar sin soporte» vaciando `soporte_archivo_id` (ajusta `lineas_de_ajuste_soporte_firme`) (`diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante»). **Diseñado y corregido (2026-12-23), con los dictámenes de los especialistas y la respuesta del representante: se puede programar.** Incluye la tabla `archivos_desligados`, el permiso `ajustes.facturar` y la partida al anular un error de registro. Diseño, pruebas y orden de los commits: «INV-SF: diseño de datos (2026-12-23)», al final. **Antes de la primera empresa en producción que use Inventarios** | backend — **hecho** (2026-12-23; migraciones de Inventarios `0035` y de Contabilidad `0028`; decisiones y pendientes en «Hecho al programar», al final de INV-SF) | Lo planifica `arquitecto-de-datos`; revisan `seguridad` y `contador-guatemala`. **Antes de la primera empresa en producción que use Inventarios**; y (VCJ-4j) las citas de ley que quedan en la pantalla de salidas especiales (`avisosDeSalidaEspecial` y `avisoDeIvaDeSalidaEspecial`) | backend — pendiente |
+| **INV-SF** | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte, número mientras espera, fecha del acta, aviso del cierre y reporte; además (VCJ-4j) qué se avisa al anular un ajuste con la factura ya anotada, «No aplica» en un faltante anulado o corregido por completo y «Dejar sin soporte» vaciando `soporte_archivo_id` (`diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante»). **Diseñado y corregido (2026-12-23), con los dictámenes de los especialistas y la respuesta del representante: se puede programar.** Incluye la tabla `archivos_desligados`, el permiso `ajustes.facturar` y la partida al anular un error de registro. Diseño, pruebas y orden de los commits: «INV-SF: diseño de datos (2026-12-23)», al final. **Antes de la primera empresa en producción que use Inventarios** | backend — **hecho** (2026-12-23, unido con VCJ-4j y con las correcciones de su revisión; migraciones de Inventarios `0038` y de Contabilidad `0030`; ver «Hecho al programar» y «Unión con VCJ-4j», al final de INV-SF). **Pendiente**, de VCJ-4j: las citas de ley de la pantalla de salidas especiales (`avisosDeSalidaEspecial` y `avisoDeIvaDeSalidaEspecial`) y la marca de una donación entre familiares | Lo planifica `arquitecto-de-datos`; revisan `seguridad` y `contador-guatemala`. **Antes de la primera empresa en producción que use Inventarios** |
 | INV-SFc | Pantallas de INV-SF, con el costo por facturar y el recordatorio de las causas antes de aprobar un inventario físico, incluida la causa y el soporte de un faltante de conteo, y los textos de IVA solo con débito fiscal. Lista completa: «INV-SF: diseño de datos», apartado S | frontend — **hecho** (2026-12-23; ver «Pantallas hechas») |
 | **INV-OBR** | Costo de una obra en uso: restar en Activos fijos la rebaja, deshacer un costo posterior ya depreciado, el «nota de crédito» de «Costo posterior», el monto de la obra en el aviso y evaluar proponer el costo posterior («Respuesta del representante del usuario (2026-12-23): INV-SF, revisión del código», punto 9). **Antes de la primera empresa en producción con Inventarios y Activos fijos** | diseño (`contador-guatemala`, `arquitecto-de-datos`), después backend y frontend — pendiente |
 | **INV-PD** (nuevo, VCJ-4j) | Quitar a la aplicación el privilegio `delete` en documentos, ajustes y movimientos de Inventarios. No frena; se recomienda antes de producción | backend — pendiente |
@@ -1928,7 +1928,8 @@ La última condición es la que devuelve a «Pendiente» una línea `sin_costo` 
 
 **Lista de ajustes.** Filtro `factura=pendiente`, para llegar a ellos desde el aviso.
 
-**Reporte «Ajustes y faltantes».** La columna «Factura (FEL)» dice «Anotada», «Pendiente», «No se factura» o «No aplica» **por línea**; hoy lo dice por documento. Se suma la columna «Factura n.º», con serie y número; vacía si no hay factura anotada (P-3). Las dos salen también en el Excel. Ninguna revela costos.
+**Reporte «Ajustes y faltantes».** La columna «Factura (FEL)» dice «Anotada», «Pendiente», «No se factura» o «No aplica» **por línea** (en un ajuste
+anulado que pedía factura, «No aplica (anulado)», VCJ-4j); hoy lo dice por documento. Se suma la columna «Factura n.º», con serie y número; vacía si no hay factura anotada (P-3). Las dos salen también en el Excel. Ninguna revela costos.
 
 **Anular un ajuste con la factura anotada.** Se permite y avisa: «Este ajuste tenía anotada la factura A-123. Anularlo no anula la factura: consulte a su contador qué hacer con ella. Consulte pronto a su contador: la corrección tiene plazo.» (T-9) La respuesta queda como historia. Con varias facturas, las nombra todas en un solo aviso.
 
@@ -2302,7 +2303,8 @@ De lo que no frena:
 
 ### Hecho al programar (2026-12-23)
 
-El servidor quedó hecho: apartado R, pasos 1 a 9, y la constante `AYUDA_DE_CAUSA` del cliente (T-8). Las pantallas son **INV-SFc** y siguen pendientes.
+El servidor quedó hecho: apartado R, pasos 1 a 9, y la constante `AYUDA_DE_CAUSA` del cliente (T-8). Las pantallas son **INV-SFc**, ya hechas (ver «Pantallas hechas»).
+Al unir con integración, las migraciones quedaron en Inventarios `0038` y Contabilidad `0030`.
 
 **Decisiones al programar**
 
@@ -2316,15 +2318,24 @@ El servidor quedó hecho: apartado R, pasos 1 a 9, y la constante `AYUDA_DE_CAUS
 
 **Pendiente**
 
-- **Al unir con VCJ-4j:** una sola pieza para reclamar el archivo y una sola clase `soporte_no_valido`; antes de `soportes.eliminar` en una línea que espera, comprobar que
-  ninguna otra use el archivo, con su prueba; la prueba de `tambienLasQueLoComparten` con la base real (dos filas en `archivos_desligados`) y la de que la merma por
-  venta anulada pide número cuando lleva archivo; y volver a generar la migración que quede detrás.
-- **Choques de numeración:** le toca a INV-SF, que se une después de AUD-1 y VCJ-4j (Inventarios `0035` y `0036`) y de CT-ORI-f y PL-8g (Contabilidad `0028` y `0029`):
-  al unir vuelve a generar sus dos migraciones con el número que siga y copia lo escrito a mano (rellenos, permisos y disparadores).
+- **Quedan de VCJ-4j, asignados a INV-SF y sin programar:** quitar las citas de ley de la pantalla de salidas especiales (`avisosDeSalidaEspecial` y
+  `avisoDeIvaDeSalidaEspecial`) y que una persona resuelva la marca de una donación entre familiares (`diseno-ventas-y-caja.md`, fila INV-SF).
 - **Pasos sin número, antes del primer cliente:** borrar los documentos nunca ligados (M-1, core) y que aprobar reciba la versión que se vio (B-1).
 - **Después:** abrir solo para leer los documentos anteriores (P-1).
 - El contador tiene pendiente cotejar con el texto oficial de la ley, antes del primer cliente.
 - Toda tabla nueva de Inventarios que traigan otros pasos se clasifica en `core/base-datos/restricciones-de-inventarios.ts`.
+
+### Unión con VCJ-4j y correcciones de su revisión (2026-12-23)
+
+- **Una sola pieza para reclamar el archivo** (`ArchivosDeSoporte.reclamar`) y **una sola clase** `soporte_no_valido`, con la regla estricta de G.2.
+  En la merma de una venta anulada **lo sube quien anula** (`POST /cuentas-por-cobrar/ventas/soportes-de-merma`) y la orden corre con ese usuario,
+  así que se reclama a su nombre y no al de quien autoriza.
+- **Ningún reemplazo borra un archivo que otra línea use** o que haya sido desligado (`ArchivosDeSoporte.sigueRespaldando`), tampoco mientras espera.
+- La factura se anota solo en las líneas que cambian: las que ya decían lo mismo conservan quién y cuándo.
+- Al anular un error de registro, el costo del movimiento se lee ya con el candado de los artículos (mismo orden: ajuste y luego artículos).
+- El reporte «Ajustes y faltantes» vuelve a decir «No aplica (anulado)» del faltante de un ajuste anulado que pedía factura (VCJ-4j, respuesta del
+  representante, punto 5); la unión lo había perdido.
+- En un inventario físico por aprobar, quien registra también puede anotar el número del soporte desde la ficha.
 
 ### Pantallas hechas (INV-SFc, 2026-12-23)
 

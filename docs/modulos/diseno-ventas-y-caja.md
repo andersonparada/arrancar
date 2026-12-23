@@ -2558,8 +2558,10 @@ sacar a una pieza común la función `tiene` de `composicion/contabilidad.ts`.
    queda guardado sin uso, como hoy un comprobante.
 3. Inventarios lo **reclama** con `select … for update` (`clase = 'documento'`, ese dueño y sin usar en otra línea), como
    `ComprobantesDeMovimientosDrizzle.exigirNuevo`, y lo pone en todas las líneas.
-4. **El archivo solo vale con su número**; si falta, `soporte_sin_numero`. Así las líneas que lo comparten nacen `con_soporte = true`, que es
-   firme (`lineas_de_ajuste_soporte_firme`), y nadie reemplaza ni borra el archivo compartido.
+4. **El archivo solo vale con su número**; si falta, `soporte_sin_numero`. Así las líneas que lo comparten nacen `con_soporte = true`. Desde
+   INV-SF una línea **puede cambiar de archivo** (corregir o dejar sin soporte, con motivo), sola o junto con las que lo comparten; el archivo
+   compartido **no se borra**: las demás lo conservan, y el que se desliga queda guardado en `inventarios.archivos_desligados` y no se vuelve a ligar.
+   El reclamo del punto 3 usa desde entonces la regla de INV-SF G.2: además, lo subió **quien anula** (no quien autoriza) y nunca fue desligado.
 5. El número sin archivo se guarda; la línea queda `con_soporte = false` y se completa después.
 
 **Completarlo después:** `POST /inventarios/ajustes/:ajusteId/lineas/:lineaId/soporte-posterior` (CT-INV-b; `inventarios.ajustes.aprobar`; audita
