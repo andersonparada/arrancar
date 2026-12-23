@@ -1,8 +1,9 @@
-import { and, asc, eq, gte, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDelLibro } from '../../aplicacion/puertos/puertos-del-libro.js';
+import { REGLAS_DE_CLIENTES_PRIVADOS } from '../../dominio/retenciones/reglas-de-retencion.js';
 import type { DocumentoDelLibro } from '../../dominio/libro/documento-del-libro.js';
 import { documentoCuentaEnReportes } from './documentos-en-reportes.js';
 import { documentos } from './documentos.tablas.js';
@@ -93,6 +94,32 @@ export class ConsultasDelLibroDrizzle implements ConsultasDelLibro {
         ),
       );
     return aCentavos(fila?.ventas ?? '0');
+  }
+
+  async constanciasPorPedir(periodo: string): Promise<{ documentos: number; montoCentavos: number }> {
+    const [fila] = await transaccionEnCurso()
+      .select({
+        documentos: sql<number>`count(distinct ${documentos.id})::int`,
+        monto: sql<string>`coalesce(sum(${retencionesRecibidas.monto}), 0)`,
+      })
+      .from(retencionesRecibidas)
+      .innerJoin(
+        documentos,
+        and(
+          eq(documentos.id, retencionesRecibidas.documentoId),
+          eq(documentos.empresaId, retencionesRecibidas.empresaId),
+        ),
+      )
+      .where(
+        and(
+          eq(documentos.periodo, periodo),
+          eq(retencionesRecibidas.estado, 'vigente'),
+          isNull(retencionesRecibidas.constanciaId),
+          gt(retencionesRecibidas.monto, '0'),
+          inArray(retencionesRecibidas.regla, [...REGLAS_DE_CLIENTES_PRIVADOS]),
+        ),
+      );
+    return { documentos: fila?.documentos ?? 0, montoCentavos: aCentavos(fila?.monto ?? '0') };
   }
 
   async retencionesDeIvaConConstancia(periodo: string): Promise<number> {

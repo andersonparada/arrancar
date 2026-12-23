@@ -14,6 +14,7 @@ import type {
   ChequeEnCirculacionCrudo,
   ConsultasDeChequesEnCirculacion,
 } from '../../puertos/consultas-de-cheques-en-circulacion.js';
+import type { LigasDeMovimientos, LigasDeUnMovimiento } from '../../puertos/ligas-de-movimientos.js';
 import type { PoliticaDeVencimientoDeCheques } from '../../puertos/politica-de-vencimiento-de-cheques.js';
 
 export interface DependenciasDelReporteDeChequesCaducos {
@@ -21,15 +22,21 @@ export interface DependenciasDelReporteDeChequesCaducos {
   consultas: ConsultasDeChequesEnCirculacion;
   politicaDeVencimiento: PoliticaDeVencimientoDeCheques;
   reloj: Reloj;
+  ligas: LigasDeMovimientos;
 }
 
-const conAntiguedad =
-  (hoy: string) =>
-  (cheque: ChequeEnCirculacionCrudo): ChequeEnCirculacionDto => ({
-    ...cheque,
-    diasDeAntiguedad: diasDeAntiguedad(cheque.fecha, hoy),
-    origen: origenDe(cheque),
-  });
+const conLoCalculado =
+  (hoy: string, ligadas: ReadonlyMap<string, LigasDeUnMovimiento>) =>
+  (cheque: ChequeEnCirculacionCrudo): ChequeEnCirculacionDto => {
+    const suyas = ligadas.get(cheque.movimientoId);
+    return {
+      ...cheque,
+      diasDeAntiguedad: diasDeAntiguedad(cheque.fecha, hoy),
+      origen: origenDe(cheque),
+      puedeAnular: !suyas?.impide.includes('anular'),
+      ligas: suyas?.ligas ?? [],
+    };
+  };
 
 /** La carga inicial manda sobre el módulo que después la ligó: ese no emitió el cheque. El posfechado cuenta como los demás. */
 function origenDe({ parteDeApertura, moduloDeOrigen }: ChequeEnCirculacionCrudo): string {
@@ -80,7 +87,10 @@ export class ReporteDeChequesCaducos {
       const fechaDeCorte = fechaDeCorteDeCheques(fechaDeHoy, mesesDeAntiguedad);
       const { cuentaBancariaId, beneficiario } = filtro;
       const crudos = await consultas.listar({ fechaDeCorte, cuentaBancariaId, beneficiario });
-      return armarReporte({ mesesDeAntiguedad, fechaDeCorte }, crudos.map(conAntiguedad(fechaDeHoy)));
+      const ligadas = await this.dependencias.ligas.de(
+        crudos.map(({ movimientoId: id, moduloDeOrigen }) => ({ id, moduloDeOrigen, marcadaParaModulo: null })),
+      );
+      return armarReporte({ mesesDeAntiguedad, fechaDeCorte }, crudos.map(conLoCalculado(fechaDeHoy, ligadas)));
     });
   }
 }

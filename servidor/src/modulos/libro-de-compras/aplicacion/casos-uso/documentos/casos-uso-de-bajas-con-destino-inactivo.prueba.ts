@@ -25,7 +25,7 @@ beforeEach(async () => {
 });
 
 describe('bajas con el destino desactivado', () => {
-  const MENSAJE = 'Active Cuentas por pagar para dar de baja este documento.';
+  const MENSAJE = 'Para dar de baja este documento, pida a soporte que active Cuentas por pagar.';
 
   it('anular se rechaza con el mensaje de activar el módulo y no cambia nada', async () => {
     e.destinos.instalados = [];

@@ -22,6 +22,12 @@ describe('anular un recibo', () => {
     expect(razonParaNoAnular(datos({ turnoCerrado: true, turnoAbiertoId: 't' }), true)).toBeNull();
   });
 
+  it('de un cheque rechazado lo dice y no habla de anulado', () => {
+    const razon = razonParaNoAnular(datos({ impedimento: 'cheque_rechazado' }), true);
+    expect(razon).toContain('rechazado');
+    expect(razon).not.toContain('anulado');
+  });
+
   it('resume lo que va a pasar', () => {
     expect(efectoDeAnular(datos(), { recibos: 2, monto: 'Q10.00' })).toContain('los 2 recibos');
     expect(efectoDeAnular(datos({ turnoCerrado: true }), { recibos: 1, monto: 'Q10.00' })).toContain('devolución');

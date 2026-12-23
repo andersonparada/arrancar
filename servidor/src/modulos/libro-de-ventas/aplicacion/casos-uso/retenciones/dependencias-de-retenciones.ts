@@ -1,3 +1,4 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { DocumentosProtegidos } from '../../../../core/compartido/aplicacion/documentos-protegidos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
@@ -10,12 +11,14 @@ import { revisarElPeriodo } from '../documentos/guardia-del-periodo.js';
 import type {
   CatalogosParaDocumentos,
   ControlDePeriodosParaVentas,
+  DatosDeLaEmpresaParaVentas,
   DestinosDeVenta,
   HistorialFiscalParaVentas,
   RepositorioDeDocumentosDeVenta,
 } from '../../puertos/puertos-de-documentos.js';
 import type {
   ConsultasDeRetenciones,
+  LectorDelMesDeAplicacion,
   RepositorioDeConstancias,
   RepositorioDeRetenciones,
 } from '../../puertos/puertos-de-retenciones.js';
@@ -40,6 +43,8 @@ export interface DependenciasDeRetenciones {
   destinos: DestinosDeVenta;
   sinCartera: Pick<RepositorioSinCartera, 'saldoTrasElIngreso'>;
   documentos: DocumentosProtegidos;
+  datosDeLaEmpresa: DatosDeLaEmpresaParaVentas;
+  mesDeAplicacion: LectorDelMesDeAplicacion;
 }
 
 /** Si la factura ya entró a la cartera, lo que el cambio dejó por ingresar (o de más en ella). */
@@ -65,15 +70,17 @@ export async function retencionBloqueada(
 }
 
 /**
- * Revisa el período de una retención con la guardia de períodos declarados; la de IVA de un agente sin constancia no
- * tiene mes que revisar (se aplica en el de su constancia).
+ * Revisa el período de una retención con la guardia de períodos declarados; la que no entra en ninguna declaración
+ * (`periodoQueBloquea`) no tiene mes que revisar.
  * @returns los avisos del período.
  * @throws PeriodoDeclarado
  */
 export async function revisarElPeriodoDeLaRetencion(
-  control: ControlDePeriodosParaVentas,
+  dependencias: Pick<DependenciasDeRetenciones, 'control' | 'datosDeLaEmpresa'>,
+  operador: Operador,
   retencion: RetencionRecibida,
 ): Promise<string[]> {
-  const periodo = periodoQueBloquea(retencion);
-  return periodo === null ? [] : revisarElPeriodo(control, periodo);
+  const fechaDeInicio = await dependencias.datosDeLaEmpresa.fechaDeInicio(operador);
+  const periodo = periodoQueBloquea(retencion, fechaDeInicio);
+  return periodo === null ? [] : revisarElPeriodo(dependencias.control, periodo);
 }

@@ -59,6 +59,7 @@ const origenes = [
   <VentanaModal :abierta="props.abierta" :titulo="textos.titulo" ancha @cerrar="emit('cerrar')">
     <form :id="formulario" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
       <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ textos.ayuda }}</p>
+      <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ textos.ayudaDeTarjeta }}</p>
 
       <fieldset class="space-y-2">
         <legend class="sr-only">De dónde sale la retención</legend>

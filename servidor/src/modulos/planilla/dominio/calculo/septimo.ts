@@ -1,7 +1,7 @@
 import { sumarDias } from '../periodos-de-planilla.js';
 import { estaEnElRango, finDeLaSemana, inicioDeLaSemana } from './calendario-de-calculo.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
-import { diasLaboradosDeJornalero } from './dias.js';
+import { diasLaboradosDeJornalero } from './dias-por-fecha.js';
 import type { CondicionDeCalculo } from './entrada.js';
 import { aEntero, aTexto, entre, fraccion, menor, restar, esMenor, CERO, type Fraccion } from './fraccion.js';
 import { lineaDe, sinLineas, sumarDiasAlTramo, type LineasConDias } from './lineas.js';
@@ -60,10 +60,14 @@ export function devengadoDeLaSemana(inicio: string, valuadas: readonly NovedadVa
  * Séptimo = lo devengado en la semana entre el divisor de la empresa (5 o 6), con tope del promedio diario de la semana
  * y proporcional a lo laborado (D22-5, P-19). Nada si no se devengó nada.
  */
-function septimoDeLaSemana(inicio: string, valuadas: readonly NovedadValuada[], divisor: number) {
+function septimoDeLaSemana(inicio: string, valuadas: readonly NovedadValuada[], contexto: ContextoDeCalculo) {
+  const divisor = contexto.entrada.configuracion.septimoDiasDeLaSemana;
   const delaSemana = devengadoDeLaSemana(inicio, valuadas);
   const base = delaSemana.reduce((suma, { monto }) => suma + monto, 0);
-  const laborados = diasLaboradosDeJornalero(delaSemana.map(({ novedad }) => novedad));
+  const laborados = diasLaboradosDeJornalero(
+    delaSemana.map(({ novedad }) => novedad),
+    contexto.entrada.tramos,
+  );
   if (base === 0 || laborados.num === 0n) return null;
   const porDivisor = entre(fraccion(base), fraccion(divisor));
   const promedio = entre(fraccion(base), laborados);
@@ -88,7 +92,7 @@ export function calcularSeptimo(contexto: ContextoDeCalculo, valuadas: readonly 
   for (const inicio of semanasQueTerminanEnElPeriodo(contexto)) {
     const tramo = tramoDeLaFecha(contexto.entrada.tramos, finDeLaSemana(inicio));
     if (tramo === undefined || !pagaSeptimo(tramo.condicion)) continue;
-    const septimo = septimoDeLaSemana(inicio, valuadas, divisor);
+    const septimo = septimoDeLaSemana(inicio, valuadas, contexto);
     if (septimo === null) continue;
     const { base, laborados } = septimo;
     const { monto } = cuenta.diferencia(inicio, septimo.monto);

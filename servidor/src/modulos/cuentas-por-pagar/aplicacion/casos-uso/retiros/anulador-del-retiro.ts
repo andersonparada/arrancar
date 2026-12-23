@@ -30,7 +30,7 @@ export class AnuladorDelRetiro {
     this.lector = new LectorDelRetiro(dependencias);
   }
 
-  /** @throws RetiroYaAnulado, RetiroLiquidado, RetiroConPagos, RetiroCobrado */
+  /** @throws RetiroYaAnulado, RetiroCobrado, RetiroLiquidado, RetiroConPagos */
   async revisar(retiro: RetiroDeEfectivo): Promise<void> {
     const { consultas, movimientos } = this.dependencias;
     const pagos = await consultas.pagosDelRetiro(retiro.id);
@@ -38,7 +38,7 @@ export class AnuladorDelRetiro {
       pagosVigentes: pagos
         .filter(({ estado }) => estado === 'vigente')
         .map(({ numero, anioDeNumero }) => numeroDelPago(numero, anioDeNumero)),
-      conciliado: retiro.estado === 'abierto' && (await movimientos.estaConciliado(retiro.movimientoId)),
+      conciliado: retiro.estado !== 'anulado' && (await movimientos.estaConciliado(retiro.movimientoId)),
     });
   }
 

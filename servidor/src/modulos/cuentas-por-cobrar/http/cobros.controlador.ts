@@ -4,10 +4,16 @@ import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { ListarCobros, ObtenerCobro, ObtenerReciboDeCobro } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
 import type { ObtenerClaseDeReciboSugerida } from '../aplicacion/casos-uso/cobros/obtener-clase-de-recibo-sugerida.js';
+import type { RegistrarChequeRechazado } from '../aplicacion/casos-uso/cobros/registrar-cheque-rechazado.js';
+import type { PrepararRechazo } from '../aplicacion/casos-uso/cobros/preparar-rechazo.js';
+import type { QuitarRetencionDeCobro } from '../aplicacion/casos-uso/cobros/quitar-retencion-de-cobro.js';
 import type { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
 import type {
   ListarCobrosSolicitado,
   ParamsDeCobro,
+  ParamsDeRetencionAplicada,
+  QuitarRetencionSolicitado,
+  RechazarChequeSolicitado,
   RangoDelReporteSolicitado,
   RegistrarCobroSolicitado,
 } from './cobros.esquemas-http.js';
@@ -16,6 +22,9 @@ const PERMISO_DEL_DIRECTO = 'cuentas-por-cobrar.cobros.directo';
 
 export interface CasosDeUsoDeCobros {
   registrar: RegistrarCobro;
+  rechazar: RegistrarChequeRechazado;
+  prepararRechazo: PrepararRechazo;
+  quitarRetencion: QuitarRetencionDeCobro;
   listar: ListarCobros;
   obtener: ObtenerCobro;
   recibo: ObtenerReciboDeCobro;
@@ -36,6 +45,20 @@ export class CobrosControlador {
     });
     return respuesta.code(201).send(cobro);
   };
+
+  rechazar = (solicitud: FastifyRequest<{ Params: ParamsDeCobro; Body: RechazarChequeSolicitado }>) =>
+    this.casosDeUso.rechazar.ejecutar(operadorDe(solicitud), { ...solicitud.body, cobroId: solicitud.params.id });
+
+  prepararRechazo = (solicitud: FastifyRequest<{ Params: ParamsDeCobro }>) =>
+    this.casosDeUso.prepararRechazo.ejecutar(operadorDe(solicitud), solicitud.params.id);
+
+  quitarRetencion = (
+    solicitud: FastifyRequest<{ Params: ParamsDeRetencionAplicada; Body: QuitarRetencionSolicitado }>,
+  ) =>
+    this.casosDeUso.quitarRetencion.ejecutar(operadorDe(solicitud), {
+      retencionAplicadaId: solicitud.params.retencionAplicadaId,
+      motivo: solicitud.body.motivo,
+    });
 
   listar = (solicitud: FastifyRequest<{ Querystring: ListarCobrosSolicitado }>) => {
     const { pagina, limite, ...filtro } = solicitud.query;

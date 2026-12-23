@@ -49,6 +49,12 @@ export class RepositorioConceptosDrizzle implements RepositorioConceptos {
     return fila?.cantidad ?? 0;
   }
 
+  async identidades() {
+    return transaccionEnCurso()
+      .select({ claveDeSistema: conceptos.claveDeSistema, codigo: conceptos.codigo, nombre: conceptos.nombre })
+      .from(conceptos);
+  }
+
   async contar(): Promise<number> {
     const [fila] = await transaccionEnCurso().select({ cantidad: count() }).from(conceptos);
     return fila?.cantidad ?? 0;

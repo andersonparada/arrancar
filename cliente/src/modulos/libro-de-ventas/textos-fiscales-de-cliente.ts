@@ -13,6 +13,8 @@ export const AGENTES_DE_RETENCION_DE_IVA: Record<AgenteDeRetencionDeIvaDeCliente
 export const TEXTOS_FISCALES_DE_CLIENTE = {
   agenteAyuda:
     'Si es agente de retención del IVA, retiene parte del IVA al pagarle y le debe dar la constancia. Déjelo en «No es agente de retención» si no retiene.',
+  sectorPublicoAyuda:
+    'Organismos del Estado, sus entidades descentralizadas y autónomas, y sus empresas. Las municipalidades no entran.',
   exportaAyuda: 'Compra productos agropecuarios para exportarlos: la retención se propone sobre las líneas de bienes.',
   exportaNoAplicaAyuda: 'Solo aplica a un cliente exportador.',
   retieneIsrAyuda:

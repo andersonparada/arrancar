@@ -72,6 +72,6 @@ export class DestinoInactivo extends ReglaDeNegocioInfringida {
   readonly codigo = 'destino_inactivo';
 
   constructor(nombreDelModulo: string) {
-    super(`Active ${nombreDelModulo} para dar de baja este documento.`);
+    super(`Para dar de baja este documento, pida a soporte que active ${nombreDelModulo}.`);
   }
 }

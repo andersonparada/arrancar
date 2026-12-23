@@ -92,7 +92,7 @@ export class DeclararPeriodo {
     peticion: PeticionDeDeclaracion,
     periodo: string,
   ): Promise<ResultadoDeCambioDePeriodoDto> {
-    const { periodos, ajuste, reloj, consultasDelPeriodo } = this.dependencias;
+    const { periodos, ajuste, reloj } = this.dependencias;
     const hoy = await reloj.hoy(operador);
     exigirPeriodoTerminado(periodo, hoy);
     const fila = await periodos.bloquear(operador.empresaId, periodo);
@@ -101,7 +101,7 @@ export class DeclararPeriodo {
     const guardada = await this.guardar(operador, { periodo, datos, escrito: saldosEscritos(peticion), sinCalculo });
     await periodos.marcarDeclarado(operador.empresaId, periodo, operador.usuarioId);
     const declarado = await periodos.buscar(periodo);
-    const avisos = (await revisionDelPeriodo(consultasDelPeriodo, periodo)).map((aviso) => aviso.mensaje);
+    const avisos = (await revisionDelPeriodo(this.dependencias, operador, periodo)).map((aviso) => aviso.mensaje);
     const sinSaldo = guardada.foto?.saldosIniciales?.aviso;
     if (sinSaldo) avisos.push(sinSaldo);
     return {

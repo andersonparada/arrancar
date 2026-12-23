@@ -5,7 +5,14 @@ import { textoDeLoQueAmpara } from '../../composables/cobros/recibo-de-cobro';
 import type { LineaDeCobro } from '../../servicios/tipos-de-cobros';
 
 /** Lo que el cobro rebajó de cada factura, en dinero o en retenciones; lo que se soltó se ve tachado y dicho en texto. */
-defineProps<{ titulo: string; lineas: LineaDeCobro[]; vacio: string; quitable?: boolean }>();
+defineProps<{
+  titulo: string;
+  lineas: LineaDeCobro[];
+  vacio: string;
+  quitable?: boolean;
+  /** Cómo se llama el botón para quien usa lector de pantalla, antes del documento. */
+  etiquetaDeQuitar?: string;
+}>();
 defineEmits<{ quitar: [linea: LineaDeCobro] }>();
 </script>
 
@@ -32,7 +39,7 @@ defineEmits<{ quitar: [linea: LineaDeCobro] }>();
             v-if="quitable && linea.vigente"
             variante="secundario"
             pequeno
-            :aria-label="`Quitar lo pagado de ${textoDeLoQueAmpara(linea)}`"
+            :aria-label="`${etiquetaDeQuitar ?? 'Quitar lo pagado de'} ${textoDeLoQueAmpara(linea)}`"
             @click="$emit('quitar', linea)"
           >
             Quitar

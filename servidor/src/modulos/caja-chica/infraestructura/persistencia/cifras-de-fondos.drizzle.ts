@@ -1,6 +1,4 @@
-import { and, count, eq, inArray, isNull, ne, notExists, sql, type SQL } from 'drizzle-orm';
-import type { PgTable } from 'drizzle-orm/pg-core';
-import type { UsoDelFondo } from '../../dominio/fondos.js';
+import { and, eq, inArray, isNull, notExists, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { disputasDeAnulacion } from '../../../libro-de-compras/infraestructura/persistencia/disputas-de-anulacion.tablas.js';
@@ -9,7 +7,6 @@ import { cambiosDeMonto } from './cambios-de-monto.tablas.js';
 import { comprobantes } from './comprobantes.tablas.js';
 import { custodiosDeFondos } from './custodios-de-fondos.tablas.js';
 import { reposicionComprobantes } from './reposicion-comprobantes.tablas.js';
-import { reposiciones } from './reposiciones.tablas.js';
 import { valesProvisionales } from './vales-provisionales.tablas.js';
 
 /** Un total por fondo, en centavos. */
@@ -148,25 +145,4 @@ export async function custodiosVigentesDe(ids: readonly string[]) {
     .from(custodiosDeFondos)
     .where(and(inArray(custodiosDeFondos.fondoId, [...ids]), isNull(custodiosDeFondos.hasta)));
   return new Map(filas.map((fila) => [fila.fondoId, fila]));
-}
-
-const contar = async (tabla: PgTable, condicion: SQL | undefined): Promise<number> => {
-  const [fila] = await transaccionEnCurso().select({ total: count() }).from(tabla).where(condicion);
-  return fila?.total ?? 0;
-};
-
-/** Cuánto tiene ya el fondo: comprobantes vigentes, arqueos vigentes, reposiciones vigentes y vales sin anular. */
-export async function usoDe(id: string): Promise<UsoDelFondo> {
-  const [cantidadDeComprobantes, cantidadDeArqueos, cantidadDeReposiciones, cantidadDeVales] = await Promise.all([
-    contar(comprobantes, and(eq(comprobantes.fondoId, id), eq(comprobantes.estado, 'vigente'))),
-    contar(arqueos, and(eq(arqueos.fondoId, id), eq(arqueos.estado, 'vigente'))),
-    contar(reposiciones, and(eq(reposiciones.fondoId, id), eq(reposiciones.estado, 'vigente'))),
-    contar(valesProvisionales, and(eq(valesProvisionales.fondoId, id), ne(valesProvisionales.estado, 'anulado'))),
-  ]);
-  return {
-    comprobantes: cantidadDeComprobantes,
-    arqueos: cantidadDeArqueos,
-    reposiciones: cantidadDeReposiciones,
-    vales: cantidadDeVales,
-  };
 }

@@ -16,6 +16,7 @@ import { ResponderCifrasDeLaDeclaracion } from '../aplicacion/casos-uso/libro/re
 import { LibroControlador } from '../http/libro.controlador.js';
 import { rutasDelLibro } from '../http/libro.rutas.js';
 import { IdentidadDeLaEmpresaEnMediador } from '../infraestructura/identidad-de-la-empresa-en-mediador.js';
+import { MesDeAplicacionEnConfiguracion } from '../infraestructura/mes-de-aplicacion-en-configuracion.js';
 import { LimitesAnualesEnConfiguracion } from '../infraestructura/limites-anuales-en-configuracion.js';
 import { GeneradorPdfkitDelLibro } from '../infraestructura/pdf/generador-pdfkit-del-libro.js';
 import { ConsultasDelLibroDrizzle } from '../infraestructura/persistencia/consultas-del-libro.drizzle.js';
@@ -61,6 +62,7 @@ function responderLasCifras(dependencias: ReturnType<typeof dependenciasDeConsul
   const responder = new ResponderCifrasDeLaDeclaracion({
     consultas: dependencias.consultas,
     datosDeLaEmpresa: new DatosDeLaEmpresaEnMediador(),
+    mesDeAplicacion: new MesDeAplicacionEnConfiguracion(),
   });
   mediador.responder('libro-de-ventas', 'libro-de-compras.cifras_para_la_declaracion', (datos, operador) =>
     responder.ejecutar(operador, datos.periodo),

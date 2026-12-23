@@ -1,7 +1,8 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ConstanciaRecibida, FiltroDeConstancias } from '../../servicios/constancias.api';
-import type { EstadoBuscadoDeRetencion, ImpuestoRetenido } from '../../servicios/retenciones.api';
+import type { EstadoBuscadoDeRetencion, ImpuestoRetenido, RetencionRecibida } from '../../servicios/retenciones.api';
+import { etiquetaDePeriodo } from '../documentos/filtros-de-documentos';
 import { IMPUESTOS, VENTANA_DE_ANULACION_DE_CONSTANCIA, VENTANA_DE_CONSTANCIAS } from '../../textos-de-retenciones';
 
 /** Lo que el usuario escoge en la lista de constancias; el texto vacío significa «todos». */
@@ -69,3 +70,13 @@ export const ayudaDeAnulacionDeConstancia = (impuesto: ImpuestoRetenido): string
 /** El archivo que se sube sirve para reemplazar el actual solo si hay uno; el texto del botón lo dice. */
 export const textoDeSubir = (constancia: Pick<ConstanciaRecibida, 'tieneArchivo'>): string =>
   constancia.tieneArchivo ? VENTANA_DE_CONSTANCIAS.reemplazarArchivo : VENTANA_DE_CONSTANCIAS.subirArchivo;
+
+/** «Factura: 28/11/2026. Constancia: 18/12/2026. Se resta en: noviembre de 2026.» */
+export function lineaDelMes(
+  retencion: Pick<RetencionRecibida, 'fechaDelDocumento' | 'periodoDeAplicacion'>,
+  fechaDeLaConstancia: string,
+): string {
+  const factura = retencion.fechaDelDocumento ? `Factura: ${formatearFecha(retencion.fechaDelDocumento)}. ` : '';
+  const mes = etiquetaDePeriodo(retencion.periodoDeAplicacion);
+  return `${factura}Constancia: ${formatearFecha(fechaDeLaConstancia)}. Se resta en: ${mes}.`;
+}

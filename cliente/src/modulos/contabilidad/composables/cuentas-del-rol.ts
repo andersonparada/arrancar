@@ -30,7 +30,8 @@ export function textoDeCuentasAdmitidas(rol: RolDeEnlace, llave: string | null):
   const { soloRubros, sinIngresos, soloIngresos } = cuentasDeLaLlave(rol, llave);
   if (soloIngresos) return 'Solo cuentas de ingresos.';
   if (soloRubros) {
-    const nombres = soloRubros.map(nombreDeRubro).sort((a, b) => a.localeCompare(b, 'es'));
+    const admitidos = sinIngresos ? soloRubros.filter((rubro) => !RUBROS_DE_INGRESOS.includes(rubro)) : soloRubros;
+    const nombres = admitidos.map(nombreDeRubro).sort((a, b) => a.localeCompare(b, 'es'));
     return `Solo cuentas de: ${nombres.join(', ')}.`;
   }
   return sinIngresos ? 'No admite cuentas de ingresos.' : null;

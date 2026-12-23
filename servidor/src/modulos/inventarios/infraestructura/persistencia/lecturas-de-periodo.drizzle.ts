@@ -1,4 +1,11 @@
 import { sql, type SQL } from 'drizzle-orm';
+import type { EstadoDeAjuste } from '../../dominio/ajuste.js';
+import {
+  estadoDeLaFactura,
+  type RazonSinFactura,
+  type ResolucionDeFactura,
+} from '../../dominio/factura-del-faltante.js';
+import { CORREGIDO_POR_COMPLETO, COSTO_POR_FACTURAR } from './factura-pendiente.sql.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   ConsumoPorDestino,
@@ -151,7 +158,7 @@ export class LecturasDeConsumosDrizzle implements LecturasDeConsumos {
 type FilaDeAjuste = {
   numero: number;
   fecha: string;
-  estado: string;
+  estado: EstadoDeAjuste;
   bodega: string;
   codigo: string;
   nombre: string;
@@ -159,16 +166,24 @@ type FilaDeAjuste = {
   cantidad: string;
   con_soporte: boolean;
   requiere_factura: boolean;
-  fel_anotada: boolean;
+  resolucion: ResolucionDeFactura | null;
+  sin_factura_por: RazonSinFactura | null;
+  corregido: boolean;
+  sin_costo: boolean;
+  factura_numero: string;
   origen: string;
   aprobado_por_nombre: string | null;
   autoaprobada: boolean;
 };
 
+// La factura se dice por línea, con los mismos fragmentos que la lista y el cierre.
 const consultaDeAjustes = ({ desde, hasta, bodegaId }: FiltrosDePeriodo): SQL => sql`
   select a.numero, a.fecha::text, a.estado, b.nombre as bodega, ar.codigo, ar.nombre, l.causa, l.cantidad,
     coalesce(l.con_soporte, l.soporte_numero is not null and l.soporte_archivo_id is not null) as con_soporte, l.requiere_factura,
-    exists (select 1 from inventarios.documentos d where d.ajuste_id = a.id and d.numero_fel is not null) as fel_anotada,
+    l.factura_resolucion as resolucion, l.sin_factura_por,
+    coalesce(${CORREGIDO_POR_COMPLETO}, false) as corregido,
+    coalesce(${COSTO_POR_FACTURAR} = 0, false) as sin_costo,
+    concat_ws('-', l.serie_fel, l.numero_fel) as factura_numero,
     a.origen, nullif(btrim(concat_ws(' ', u.nombres, u.apellidos)), '') as aprobado_por_nombre,
     a.origen = 'venta_anulada' and a.aprobado_por is not distinct from a.creado_por as autoaprobada
   from inventarios.lineas_de_ajuste l
@@ -190,7 +205,15 @@ const aLineaDeAjuste = (fila: FilaDeAjuste): LineaDeAjusteDelReporte => ({
   cantidad: aDiezmilesimas(fila.cantidad),
   tieneSoporte: fila.con_soporte,
   requiereFactura: fila.requiere_factura,
-  felAnotada: fila.fel_anotada,
+  factura: estadoDeLaFactura({
+    estadoDelAjuste: fila.estado,
+    requiereFactura: fila.requiere_factura,
+    resolucion: fila.resolucion,
+    sinFacturaPor: fila.sin_factura_por,
+    corregidoPorCompleto: fila.corregido,
+    sinCostoPorFacturar: fila.sin_costo,
+  }),
+  facturaNumero: fila.factura_numero,
   origen: fila.origen,
   aprobadoPorNombre: fila.aprobado_por_nombre,
   autoaprobada: fila.autoaprobada,

@@ -1,5 +1,5 @@
 {
-  "id": "43f57ce1-ca7c-4917-9a54-bd876eaea32c",
+  "id": "95cdd8b5-7420-45f2-bb65-816fe5d44ea2",
   "prevId": "5afb1991-8225-44cf-adc6-136208ac46ac",
   "version": "7",
   "dialect": "postgresql",
@@ -10213,12 +10213,6 @@
           "notNull": true,
           "default": true
         },
-        "unidad_sugerida": {
-          "name": "unidad_sugerida",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "creado_en": {
           "name": "creado_en",
           "type": "timestamp with time zone",
@@ -10341,12 +10335,7 @@
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
       },
-      "checkConstraints": {
-        "tipos_de_labor_unidad_sugerida_valida": {
-          "name": "tipos_de_labor_unidad_sugerida_valida",
-          "value": "char_length(btrim(\"cultivos\".\"tipos_de_labor\".\"unidad_sugerida\")) between 1 and 30"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "cultivos.trabajadores_de_labor": {

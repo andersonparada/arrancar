@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { SaldoAFavorAplicado } from '../../../dominio/eventos-de-saldo.js';
 import { VentaEntregada } from '../../../dominio/eventos-de-ventas.js';
 import type { PagoParaGuardar } from '../../puertos/puertos-de-ventas.js';
 import type { EntregaEnCartera } from './cartera-al-entregar.js';
@@ -20,13 +21,22 @@ export interface EntregaHecha {
 
 /**
  * Deja en la auditoría lo que se salió de lo normal al entregar (deuda sobre el límite, cambio de motivo o de datos
- * fiscales y cobro directo) y publica que el pedido ya es una venta. Dentro de la unidad de trabajo de la entrega.
+ * fiscales y cobro directo) y publica que el pedido ya es una venta y cada anticipo aplicado. Dentro de la unidad de
+ * trabajo de la entrega.
  */
 export async function dejarRastroDeLaEntrega(dependencias: DependenciasDeVentas, entrega: EntregaHecha) {
   await auditarLimite(dependencias, entrega);
   await auditarCambioFiscal(dependencias, entrega);
   await auditarCobroDirecto(dependencias, entrega);
-  await dependencias.publicadorDeEventos.publicar([await eventoDeEntrega(dependencias, entrega)]);
+  const entregada = await eventoDeEntrega(dependencias, entrega);
+  await dependencias.publicadorDeEventos.publicar([entregada, ...anticiposAplicados(entrega)]);
+}
+
+/** El anticipo se aplica después de registrado su cobro: su aviso es por donde un rechazo del cheque lo revierte. */
+function anticiposAplicados({ operador, revisada, fecha, cartera }: EntregaHecha): SaldoAFavorAplicado[] {
+  const { cargoId, anticipos } = cartera;
+  const comun = { empresaId: operador.empresaId, clienteId: revisada.pedido.clienteId!, fecha, cruceId: null };
+  return anticipos.map((anticipo) => new SaldoAFavorAplicado({ ...comun, ...anticipo, cargoId: cargoId! }));
 }
 
 async function auditarLimite({ auditoria }: DependenciasDeVentas, { revisada }: EntregaHecha) {

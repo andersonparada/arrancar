@@ -36,7 +36,9 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'inventarios.ajustes.aprobar_lo_propio',
-    descripcion: 'Si quien registra un ajuste puede aprobarlo y anularlo él mismo (sin segregación de funciones).',
+    descripcion:
+      'Si quien registra un ajuste puede aprobarlo y anularlo él mismo, corregir su soporte e indicar que no se factura ' +
+      '(sin segregación de funciones).',
     esquema: z.boolean(),
     predeterminado: false,
     niveles: ['empresa'],

@@ -12,6 +12,7 @@ export function retencionRecibida(cambios: Partial<RetencionRecibida> = {}): Ret
     impuesto: 'iva',
     origen: 'calculada',
     referenciaDeSaldoInicial: null,
+    fechaDelDocumento: '2026-11-10',
     base: '1000.00',
     porcentaje: '15.00',
     montoPropuesto: '150.00',

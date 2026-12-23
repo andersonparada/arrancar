@@ -17,6 +17,8 @@ export interface RetencionRecibida {
   impuesto: ImpuestoRetenido;
   origen: OrigenDeRetencion;
   referenciaDeSaldoInicial: string | null;
+  /** La de la factura o la del documento de saldo inicial (`AAAA-MM-DD`); nula en la de liquidación de tarjeta. */
+  fechaDelDocumento: string | null;
   base: number;
   /** En centésimas (15 % → 1500); nulo en el ISR por escalones o si el usuario no lo dijo. */
   porcentaje: number | null;
@@ -49,6 +51,7 @@ export interface DatosDeNuevaRetencion {
   clienteId: string;
   origen: OrigenDeRetencion;
   referenciaDeSaldoInicial?: string | null;
+  fechaDelDocumento: string | null;
   periodoDeAplicacion: string;
   esIndebida?: boolean;
   motivo?: string | null;
@@ -65,6 +68,7 @@ export function nuevaRetencion(esperada: RetencionEsperada, datos: DatosDeNuevaR
     impuesto: impuestoDeLaRegla(esperada.regla),
     origen: datos.origen,
     referenciaDeSaldoInicial: datos.referenciaDeSaldoInicial ?? null,
+    fechaDelDocumento: datos.fechaDelDocumento,
     base: esperada.base,
     porcentaje: esperada.porcentaje,
     montoPropuesto: esperada.monto,

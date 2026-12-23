@@ -22,7 +22,7 @@ import { documentos } from './documentos.tablas.js';
 import { fichaDe, type FilaDeDocumento } from './ficha-de-documento-de-venta.mapeador.js';
 import { lineasDeDocumento } from './lineas-de-documento.tablas.js';
 import { liquidacionesDe } from './repositorio-de-liquidaciones.drizzle.js';
-import { retencionDeFila } from './retencion-recibida.mapeador.js';
+import { COLUMNAS_DE_RETENCION, retencionDeFila } from './retencion-recibida.mapeador.js';
 import { retencionesRecibidas } from './retenciones-recibidas.tablas.js';
 
 const cambioDeAutoria = () => ({ actualizadoEn: new Date(), actualizadoPor: deLaTransaccion.usuario() });
@@ -41,7 +41,7 @@ function conElMismoNumeroOAutorizacion(clave: ClaveDeDocumentoDeVenta) {
 /** Las retenciones del documento (vigentes y anuladas), en el orden en que nacieron; las de IVA antes que las de ISR. */
 async function retencionesDe(documentoId: string): Promise<RetencionRecibidaDto[]> {
   const filas = await transaccionEnCurso()
-    .select()
+    .select(COLUMNAS_DE_RETENCION)
     .from(retencionesRecibidas)
     .where(eq(retencionesRecibidas.documentoId, documentoId))
     .orderBy(

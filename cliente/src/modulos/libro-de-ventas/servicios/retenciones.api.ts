@@ -33,6 +33,8 @@ export interface RetencionRecibida {
   impuesto: ImpuestoRetenido;
   origen: OrigenDeRetencion;
   referenciaDeSaldoInicial: string | null;
+  /** La de la factura o la del saldo inicial (`AAAA-MM-DD`); nula en la de tarjeta. */
+  fechaDelDocumento: string | null;
   base: string;
   /** En porcentaje (`15.00`); nulo en el ISR por escalones. */
   porcentaje: string | null;

@@ -48,6 +48,28 @@ export async function notaDeDebito(e: EscenarioDePagos, monto = '500.00', benefi
   return creada.cuerpo.id as string;
 }
 
+/** Un cheque emitido hoy en la chequera del escenario, sin imprimir ni origen: otro pago sustituto posible. */
+export async function chequeEmitido(e: EscenarioDePagos, monto = '500.00') {
+  const usuario = e.propietario();
+  const siguiente = await usuario.get(`/api/bancos/cuentas-bancarias/${e.cuentaBancariaId}/siguiente-cheque`);
+  const chequeId = siguiente.cuerpo.id as string;
+  const emitido = await usuario.post(`/api/bancos/cheques/${chequeId}/emitir`, {
+    fecha: HOY,
+    monto,
+    beneficiario: 'Proveedor Uno',
+    noNegociable: true,
+    conceptoId: await conceptoGeneral(usuario),
+    referencia: null,
+    observaciones: null,
+  });
+  expect(emitido.estado, JSON.stringify(emitido.cuerpo)).toBe(200);
+  const [fila] = await consultar<{ movimiento_id: string }>(
+    'select movimiento_id::text from bancos.cheques where id = $1',
+    [chequeId],
+  );
+  return { chequeId, movimientoId: fila!.movimiento_id };
+}
+
 export const reconocer = (e: EscenarioDePagos, movimientoId: string, cuerpo: Record<string, unknown>) =>
   e.propietario().post(`${RUTA_DE_LA_BANDEJA}/${movimientoId}/reconocer`, cuerpo);
 

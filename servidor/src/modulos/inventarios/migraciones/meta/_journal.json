@@ -267,6 +267,13 @@
       "when": 1798050212361,
       "tag": "0037_inv5d_causa_del_descarte",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798051731227,
+      "tag": "0038_inv_sf_soporte_y_factura_del_faltante",
+      "breakpoints": true
     }
   ]
 }

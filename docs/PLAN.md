@@ -1393,8 +1393,8 @@ aplicarPropuestas }`, `documentos.importar`, todo o nada, hasta 500 filas) respo
   borra su fila antes de que Libro de compras borre la suya. El evento `cuentas-por-pagar.documento_anulado` (con
   `estabaAutorizado`) se publica **tras confirmar la transacción de Libro de compras**: `despuesDeConfirmar` en la unidad de
   trabajo y `PublicadorEventosTrasConfirmar` (si la transacción se deshace, el evento se descarta). U6: Libro de compras rechaza
-  anular y eliminar si el destino no está activo (`destino_inactivo`: «Active Cuentas por pagar para dar de baja este
-  documento.»), salvo que el destino mismo pida la baja. Pruebas de API de las bajas a través de Libro de compras
+  anular y eliminar si el destino no está activo (`destino_inactivo`: «Para dar de baja este documento, pida a soporte que
+  active Cuentas por pagar.»), salvo que el destino mismo pida la baja. Pruebas de API de las bajas a través de Libro de compras
   (`cuentas-por-pagar-bajas.api.prueba.ts`).
 - **2026-10-20 — Libro de compras L4-10 (servidor, conciliación por período).** `GET /libro-de-compras/dte-recibidos/conciliacion`
   (`periodo` como `AAAA-MM` o `AAAA-MM-01`, permiso `documentos.importar`) cruza en el momento los documentos vigentes del período
@@ -7743,6 +7743,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y los activos de Activos fijos (migración `0027`), sin tablas nuevas, que valen con Contabilidad apagada. Además, al rearmar la
   apertura se anula la reversa de una puesta en uso registrada tarde, que hoy descuadra. Falta la validación de
   `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos (2026-12-22)».
+- **2026-12-23, CXC-5, cierre.** `seguridad` da el visto bueno: se pregunta por el cheque siempre que el turno del recibo siga
+  abierto, la auditoría guarda la respuesta y CXC-5v sacará el cheque del turno abierto de la caja donde esté. Detalle en
+  `docs/modulos/diseno-ventas-y-caja.md`, «cierre de CXC-5».
+- **2026-12-22, CXC-5 (cheque rechazado) y su revisión.** Rechazar un cheque depositado, de la caja o directo; quitar una retención ya
+  aplicada; preguntar si el cheque de un turno abierto ya salió; los rechazados en «Cobrado sin caja ni banco». Migraciones `0019` y
+  `0020`. Pasos nuevos: **CXC-5v** (venta de contado pagada con cheque) y **CXC-5d** (rechazo con una devolución ya entregada). Detalle
+  en `docs/modulos/diseno-ventas-y-caja.md`, «CXC-5, decisiones y pendientes» y la respuesta del representante.
 - **2026-12-22, CXC-4 y CXC-4c (Ventas y cobros, servidor y pantallas).** Saldo a favor (aplicar, quitar y cruzar entre clases), devolución
   con su medio y quién recibe, diferencia menor al cobrar o desde la factura, y anular un cobro de oficina. Un cobro directo se anula o se
   devuelve con la autorización de otra persona; anular nunca cambia los saldos de fechas anteriores. Migraciones `0014` a `0016`. Al unir con
@@ -7832,6 +7839,41 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».
 - **2026-12-23 — CXC-6, segunda revisión: nace CXC-3f (cobro directo en «Cobrar»), que recoge el pendiente del «Cobro directo» de CXC-3c.** En CXC-6: «Solo retenciones» pide Libro de ventas, «Cobrar» avisa sin Bancos, una sola tabla de nombres de documentos y anular un cobro con retenciones sin Libro de ventas responde `libro_de_ventas_necesario` (`diseno-ventas-y-caja.md`, «segunda revisión de CXC-6»).
+- **2026-12-23, Libro de ventas LV-9: diseño de datos.** `retenciones_recibidas` suma `fecha_de_saldo_inicial` (la fecha de la factura se perdía al anotar la
+  constancia) y la aplicación ya no podrá cambiar de quién es, su base ni esa fecha. Dos opciones por empresa, auditadas, para el mes en que se resta el IVA
+  retenido. El aviso de constancias que faltan viaja con las cifras de la declaración, sin guardarse en su foto. La retención de ISR de un saldo inicial deja de quedar
+  atrapada en un mes declarado. Seis commits; detalle en `docs/modulos/libro-de-ventas.md`, «LV-9: diseño de datos».
+- **2026-12-23, Libro de ventas LV-9: diseño de datos corregido (dictamen de `contador-guatemala` y respuesta del representante).** Con clientes privados el
+  predeterminado es el mes de la factura, como respondió el dueño. Adelantar la fecha de inicio se rechaza si deja notas sobre facturas del sistema anterior o
+  retenciones de saldo inicial con fecha igual o posterior a la nueva, y esa fecha se revisa también al informar la retención. V-3 cerrada: a una empresa agente
+  la tarjeta le retiene igual; la retención del Estado se registra como indebida, con aviso y sin bloquear. Siete commits. Detalle al final de
+  `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md` y en `docs/modulos/libro-de-ventas.md`, «LV-9: diseño de datos».
+- **2026-12-23, Libro de ventas LV-9: servidor.** El mes en que se resta el IVA retenido sale de la opción de cada empresa (factura con clientes privados,
+  constancia con el Estado), auditada y con motivo; un mes ya declarado no cambia sin preguntar; al declarar se avisa qué constancias faltan; adelantar la
+  fecha de inicio revisa el libro, las notas sobre facturas anteriores y las retenciones de saldos iniciales; la retención del Estado a una empresa agente es
+  indebida (V-3). Faltan las pantallas.
+- **2026-12-23, Libro de ventas LV-9: pantallas.** La ventana de la constancia dice o pregunta en qué mes se resta el IVA retenido, con el motivo, los avisos y la
+  pregunta cuando el mes ya está declarado; el detalle, la lista, el cambio de período, el reporte y la ayuda de «Sector público» quedan según el §10 del diseño de datos.
+- **2026-12-23, Libro de ventas LV-9: revisión (retención de tarjeta y «Cambiar período»).** La retención de IVA de la operadora de tarjeta no se puede informar a
+  mano: LV-9 solo deja lista su valoración y guardarla llega con CXC-5t, obligatorio antes de la primera empresa en producción que cobre con tarjeta y esté en el
+  régimen general del IVA. «Cambiar período» muestra las fechas, avisa antes de guardar sin bloquear y no se ofrece en el IVA sin constancia. Sin migración,
+  permisos ni variables. Detalle al final de `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md`.
+- **2026-12-23, Inventarios INV-SF: diseño de datos.** La respuesta a «Requiere factura» («Facturado» o «No se factura») se guarda en la misma línea del
+  ajuste: diez columnas en `inventarios.lineas_de_ajuste`, sin configuración nueva. El soporte de un faltante aprobado se podrá corregir o
+  retirar con motivo, sin borrar el archivo anterior; retirarlo hace la partida contraria. Quien aprueba podrá adjuntar el acta de un faltante de inventario
+  físico (hoy no puede sin el permiso de registrar) y el cierre mensual avisará de los faltantes sin factura. Son nueve commits en el servidor; las pantallas van en
+  **INV-SFc**. **Corregido el mismo día** con los dictámenes de `contador-guatemala`, `seguridad` y `arquitecto-de-datos` y la respuesta del representante:
+  tabla `inventarios.archivos_desligados` (lo que respaldó una línea aprobada no se borra ni se vuelve a ligar), permiso `inventarios.ajustes.facturar`, «No se
+  factura» con costo Q0.00, otra persona para corregir el soporte, y la partida al anular un error de registro si el soporte cambió después. Se puede programar.
+  Detalle al final de `docs/modulos/diseno-inventarios.md`, «INV-SF: diseño de datos
+  (2026-12-23)».
+- **2026-12-23, Inventarios INV-SF: servidor hecho.** Factura del faltante («Facturado» y «No se factura», con permiso `inventarios.ajustes.facturar`), corregir y retirar
+  el soporte con su partida, número y fecha mientras el ajuste espera, aviso del cierre mensual, factura por línea en el reporte y textos de los avisos. Falta
+  **INV-SFc** (pantallas). Pendientes en `docs/modulos/diseno-inventarios.md`, «Hecho al programar».
+- **2026-12-23, Inventarios INV-SFc: pantallas hechas.** Factura y soporte del faltante en la ficha del ajuste (varias líneas a la vez), causa y acta de un inventario físico antes de aprobar y filtro de facturas pendientes. Detalle en `docs/modulos/diseno-inventarios.md`, «Pantallas hechas».
+- **2026-12-23, Inventarios INV-SF: correcciones de la revisión del código.** Vaciar el número del soporte mientras el ajuste espera ya no da error; dejar sin soporte una línea sin salida
+  conocida responde 409; el costo por facturar toma los repartos en proporción a lo que sigue faltando; y la ayuda y el aviso de la obra en uso dependen de los módulos activos.
+  Paso nuevo **INV-OBR** («Costo de una obra en uso»), antes de la primera empresa en producción con Inventarios y Activos fijos. Detalle en `docs/modulos/diseno-inventarios.md`.
 
 - **2026-12-22, CT-ORI-f (la carga inicial, los costos anulados y los módulos apagados frente a la apertura): diseño de datos.** Un disparador
   diferido de Contabilidad (`0028`) impide reabrir la carga inicial con la apertura armada y el módulo apagado; no se elimina un activo si un costo
@@ -7955,7 +7997,23 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   plantación en producción, lo inactivo en uso con su nombre, aviso de Ganadería, filtro de Potreros y textos neutros. La
   lista de excepciones de nombres baja de 154 a 149. Falta la revisión de `agronomo-guatemala`.
 - **2026-12-23 — Cultivos CC-3 (unidad de pago sugerida y labores por cultivo), servidor y pantallas.** Tipos de parcela
-  Sección y Pante, cultivo Banano, columna `unidad_sugerida` (migración Cultivos 0069) y botones de labores de tabaco,
+  Sección y Pante, cultivo Banano, columna `unidad_sugerida` (migración Cultivos 0070) y botones de labores de tabaco,
   milpa y papaya en «Tipos de labor», sin precio. El recordatorio de Destinos solo sale si el silo o el forraje están
   inactivos. Banano y plátano van en CC-6. Falta verlo en el navegador y la revisión de `agronomo-guatemala`. Detalle en
   `diseno-centros-de-costo.md` §12.
+- **2026-12-23 — Planilla PL-DIA-1 (motor de «El día de la cuadrilla»).** Las novedades admiten precio copiado, parte del día, parte que se debe porque la cortó la
+  empresa y horas ordinarias; el séptimo, la bonificación, el asueto y el mínimo usan los días que cuentan. Conceptos nuevos HORA_ORD y los dos complementos (estos aún
+  sin cálculo), sembrados también al calcular. Lo que se calculaba sin labores no cambia. Decisiones y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.2.
+- **2026-12-23, Bancos QA-R2: hecho el servidor.** Los cheques y notas no ofrecen lo que otro módulo rechazaría (costos de Cultivos,
+  lo que generaron Planilla, Ventas y cobros y Cuentas por pagar, lo ya cobrado y los módulos no activos) y los textos piden a soporte
+  activar el módulo. Migración `cultivos/0069`. Faltan las pantallas. Detalle en `docs/modulos/bancos.md`, «QA-R2: servidor hecho».
+- **2026-12-23, Bancos QA-R2: hechas las pantallas.** Los cheques y las notas dicen qué módulo los tiene ligados y cómo salir, y
+  Cheques caducos va sin casilla donde no se puede anular. Falta verlo en el navegador. Detalle en `docs/modulos/bancos.md`,
+  «QA-R2: pantallas hechas».
+- **2026-12-23, Bancos QA-R2: Caja chica, Cuentas por liquidar y documentos ya cobrados.** Caja chica y Cuentas por liquidar
+  también dicen qué cheques y notas no se anulan y por qué; el retiro y el anticipo ya pagados por el banco tienen su propio
+  texto. Queda **CC-COB** (apertura o aumento ya pagado), antes del primer cliente. Detalle en `docs/modulos/bancos.md`.
+- **2026-12-23, Bancos QA-R2: textos que prometían una salida que no existe.** Cuatro casos nuevos (depósito de caja, pago
+  sustituto, retiro de Planilla liquidado y revisar en Planilla) y con el módulo apagado ningún caso manda a anular desde él.
+  Pasos nuevos antes del primer cliente: PL-COB, VCJ-DEP y PL-REAB. Detalle en `docs/modulos/bancos.md`.

@@ -64,12 +64,15 @@ describe('cuándo se anula un retiro', () => {
     );
   });
 
-  it('liquidado o anulado se rechaza antes que lo demás', () => {
-    expect(() => exigirRetiroAnulable(retiro('liquidado'), { pagosVigentes: ['1'], conciliado: true })).toThrow(
+  it('cobrado manda sobre liquidado y con pagos; anulado, sobre todo', () => {
+    const todo = { pagosVigentes: ['1'], conciliado: true };
+
+    expect(() => exigirRetiroAnulable(retiro('abierto'), todo)).toThrow('Deposite el efectivo que sobre');
+    expect(() => exigirRetiroAnulable(retiro('liquidado'), todo)).toThrow(RetiroCobrado);
+    expect(() => exigirRetiroAnulable(retiro('liquidado'), todo)).toThrow('reabra el retiro');
+    expect(() => exigirRetiroAnulable(retiro('liquidado'), { pagosVigentes: [], conciliado: false })).toThrow(
       RetiroLiquidado,
     );
-    expect(() => exigirRetiroAnulable(retiro('anulado'), { pagosVigentes: [], conciliado: false })).toThrow(
-      RetiroYaAnulado,
-    );
+    expect(() => exigirRetiroAnulable(retiro('anulado'), todo)).toThrow(RetiroYaAnulado);
   });
 });

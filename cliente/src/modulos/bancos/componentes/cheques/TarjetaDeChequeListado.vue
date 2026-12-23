@@ -5,6 +5,7 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { insigniaDeChequeListado } from '../../composables/cheques/insignia-de-cheque';
 import { detallesDeChequeListado, tituloDeChequeListado } from '../../composables/cheques/detalles-de-cheque-listado';
 import type { ChequeListado } from '../../servicios/cheques.api';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import AccionesDeImpresionDeCheque from './AccionesDeImpresionDeCheque.vue';
 
 /**
@@ -28,12 +29,14 @@ const emit = defineEmits<{
   pasar: [];
 }>();
 const titulo = () => tituloDeChequeListado(props.registro);
+const sesion = usarSesion();
+const acceso = { moduloActivo: sesion.moduloActivo, puede: sesion.puede };
 </script>
 
 <template>
   <TarjetaDeRegistro
     :titulo="titulo()"
-    :detalles="detallesDeChequeListado(registro)"
+    :detalles="detallesDeChequeListado(registro, acceso)"
     permiso="bancos.cheques.anular"
     :insignia="insigniaDeChequeListado(registro)"
     sin-editar

@@ -14,6 +14,11 @@ export interface ConsultasDelLibro {
   ventasDelAnioHasta(periodo: string): Promise<number>;
   /** Retenciones de IVA con constancia aplicadas al mes, en centavos; no cuentan las de la factura especial. */
   retencionesDeIvaConConstancia(periodo: string): Promise<number>;
+  /**
+   * Las facturas del mes de clientes privados con retención de IVA esperada o informada y sin constancia: cuántas y
+   * cuánto suman. Se cuentan por el mes del documento, que es donde se restarían.
+   */
+  constanciasPorPedir(periodo: string): Promise<{ documentos: number; montoCentavos: number }>;
 }
 
 /** El nombre y el NIT de la empresa que encabezan el libro (Empresas, por el mediador). */

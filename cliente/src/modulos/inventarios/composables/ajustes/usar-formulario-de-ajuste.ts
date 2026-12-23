@@ -9,6 +9,7 @@ import { usarCatalogoDeRenglones } from '../documentos/usar-catalogo-de-renglone
 import { usarBodegasDeDocumento } from '../documentos/usar-referencias-de-documento';
 import { ajusteNuevo, datosDeAjuste, erroresDeAjuste, type EdicionDeAjuste } from './edicion-de-ajuste';
 import { resumenDeAjuste } from './textos-de-ajuste';
+import { usarDebitoFiscal } from './usar-debito-fiscal';
 import { usarLineasDeAjuste } from './usar-lineas-de-ajuste';
 import { usarSalidasCorregibles } from './usar-salidas-corregibles';
 
@@ -59,6 +60,7 @@ export function usarFormularioDeAjuste() {
     verCostos: usarSesion().puede('inventarios.costos.ver'),
     opcionesDeBodegas,
     avisoDeReferencias: usarAvisoDeReferencias(),
+    debito: usarDebitoFiscal(() => edicion.value.fecha),
     ...usarRegistroDeAjuste(edicion, () => nombre.value),
   };
 }

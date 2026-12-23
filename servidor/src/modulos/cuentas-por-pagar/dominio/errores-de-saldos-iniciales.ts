@@ -139,3 +139,14 @@ export class SaldosInicialesPosterioresALaFecha extends ReglaDeNegocioInfringida
     );
   }
 }
+
+/** Al nuevo corte algún saldo inicial ya no valdría lo que se cargó: ya se pagó, rebajó o devolvió parte. */
+export class MovimientoAnteriorAlNuevoInicio extends ReglaDeNegocioInfringida {
+  readonly codigo = 'movimiento_anterior_al_nuevo_inicio';
+
+  constructor(primera: string) {
+    super(
+      `Cuentas por pagar tiene movimientos de saldos iniciales desde el ${fechaLegible(primera)}: elija esa fecha o una anterior como fecha de inicio. Un movimiento anulado también cuenta, hasta la fecha de su anulación.`,
+    );
+  }
+}

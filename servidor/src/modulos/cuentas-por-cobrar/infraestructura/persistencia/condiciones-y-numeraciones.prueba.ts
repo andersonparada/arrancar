@@ -16,6 +16,7 @@ import {
   comoPropietario,
   contextoDe,
   errorDePostgres,
+  insertarRetencionRecibida,
   insertarVenta,
   limpiarEscenario,
   ventaDeControl,
@@ -122,16 +123,18 @@ describe('las retenciones de una venta (caja directa)', () => {
       numeroImpreso: `CV-${String(numero).padStart(6, '0')}`,
       vendidaPor,
     });
-  const retencion = (ventaId: string) => ({
+  const retencion = async (ventaId: string) => ({
     empresaId: e.empresaId,
     ventaId,
     cajaId: e.cajaDirectaId,
     claseDeCaja: 'directa' as const,
-    retencionRecibidaId: randomUUID(),
+    retencionRecibidaId: await insertarRetencionRecibida(e),
     monto: '12.00',
   });
-  const guardar = (ventaId: string, usuarioId: string) =>
-    enTransaccionSegura(contextoDe(e, usuarioId), (tx) => tx.insert(retencionesDeVenta).values(retencion(ventaId)));
+  const guardar = async (ventaId: string, usuarioId: string) => {
+    const valores = await retencion(ventaId);
+    return enTransaccionSegura(contextoDe(e, usuarioId), (tx) => tx.insert(retencionesDeVenta).values(valores));
+  };
 
   it('cada vendedor ve solo las retenciones de lo suyo, y con alcance total, todas', async () => {
     const [deA] = await insertarVenta(e, enLaDirecta(801, e.usuarioA));
@@ -149,15 +152,15 @@ describe('las retenciones de una venta (caja directa)', () => {
 
   it('una retención no se repite vigente, no es de cero y no se borra', async () => {
     const [venta] = await insertarVenta(e, enLaDirecta(803, e.usuarioA));
-    const dato = retencion(venta!.id);
+    const dato = await retencion(venta!.id);
     const insertar = (valores: typeof dato) =>
       enTransaccionSegura(contextoDe(e, e.usuarioA), (tx) => tx.insert(retencionesDeVenta).values(valores));
     await insertar(dato);
 
     expect(await constraintDe(insertar(dato))).toBe('retenciones_de_venta_retencion_unica');
-    expect(await constraintDe(insertar({ ...dato, retencionRecibidaId: randomUUID(), monto: '0' }))).toBe(
-      'retenciones_de_venta_monto_positivo',
-    );
+    expect(
+      await constraintDe(insertar({ ...dato, retencionRecibidaId: await insertarRetencionRecibida(e), monto: '0' })),
+    ).toBe('retenciones_de_venta_monto_positivo');
     const borrar = enTransaccionSegura(contextoDe(e, e.usuarioA), (tx) => tx.delete(retencionesDeVenta));
     expect((await errorDePostgres(borrar))?.code).toBe('42501');
   });

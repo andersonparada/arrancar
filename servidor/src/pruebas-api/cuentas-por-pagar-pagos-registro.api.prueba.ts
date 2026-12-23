@@ -9,6 +9,7 @@ import { EscenarioDePagos } from './soporte/cuentas-por-pagar-pagar.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { consultar, haceDias } from './soporte/escenario-de-documentos.js';
 import { desgloseDe, movimientoDe } from './soporte/ordenes-de-bancos.js';
+import { sinModulo } from './soporte/sin-modulo.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDePagos;
@@ -44,6 +45,28 @@ describe('pagar con cheque', () => {
     );
     expect(fila!.no_negociable).toBe(true);
     expect(await ficha(cargo)).toMatchObject({ saldo: '0.00', estadoDePago: 'pagado' });
+  });
+
+  it('con Cuentas por pagar apagado, su cheque no ofrece lo que se rechazaría (QA-R2)', async () => {
+    const { proveedor, cargo } = await e.proveedorConCargo();
+    const pago = (await e.pagar(e.cheque(proveedor.proveedorId, [{ cargoId: cargo, monto: '100.00' }]))).cuerpo;
+    const del = async () =>
+      ((await e.propietario().get('/api/bancos/cheques')).cuerpo as Array<Record<string, unknown>>).find(
+        ({ monto, estado }) => monto === '100.00' && estado === 'emitido',
+      );
+    expect(await del()).toMatchObject({ puedeAnular: true, puedeCorregirCondiciones: false });
+
+    const { cuentaId } = e.mundo.escenario.cuenta;
+    await sinModulo({ entorno, cuentaId, modulo: 'cuentas-por-pagar' }, async () => {
+      expect(await del()).toMatchObject({ puedeAnular: false, puedeBlanquear: false });
+      expect(await movimientoDe(e.propietario(), pago.movimiento.id)).toMatchObject({ puedeAnular: false });
+      const rechazo = await e
+        .propietario()
+        .post(`/api/bancos/cheques/${(await del())!.id as string}/anular`, { motivo: 'Error' });
+      expect(rechazo.cuerpo.error.mensaje).toBe(
+        'Para cambiar este movimiento, pida a soporte que active Cuentas por pagar: lo generó o lo marcó ese módulo.',
+      );
+    });
   });
 
   it('descuenta la retención en el primer pago y no en el segundo', async () => {

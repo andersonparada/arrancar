@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { estadoAlCorte, vigenteAlCorte } from './saldos.sql.js';
+import { AJUSTES_CON_SU_COBRO, ajusteAlCorte, estadoAlCorte, vigenteAlCorte } from './saldos.sql.js';
 import { cobroContabaAl } from './vigencia-al-corte.sql.js';
 
 /**
@@ -46,8 +46,8 @@ function aplicacionesSobreIniciales(corte: SQL): SQL {
 
 /** Diferencias menores, castigos y devoluciones sobre lo cargado. */
 function bajasSobreIniciales(corte: SQL): SQL {
-  return sql`select a.fecha from cuentas_por_cobrar.ajustes_de_saldo a
-      where a.documento_id in ${INICIALES} and ${estadoAlCorte('a', corte)}
+  return sql`select a.fecha from ${sql.raw(AJUSTES_CON_SU_COBRO)}
+      where a.documento_id in ${INICIALES} and ${ajusteAlCorte(corte)}
     union all
     select a.fecha from cuentas_por_cobrar.castigos a
       where a.cargo_id in ${INICIALES} and ${estadoAlCorte('a', corte)}

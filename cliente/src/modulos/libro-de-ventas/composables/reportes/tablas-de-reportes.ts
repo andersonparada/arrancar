@@ -65,8 +65,10 @@ const COLUMNAS_DE_RETENCIONES: ColumnaDeReporte[] = [
   texto('impuesto', 'Impuesto'),
   texto('nombreDeLaRegla', 'Regla'),
   texto('documento', 'Documento'),
+  fecha('fechaDelDocumento', 'Fecha del documento'),
   texto('estado', 'Estado'),
   texto('constancia', 'Constancia'),
+  fecha('fechaDeLaConstancia', 'Fecha de la constancia'),
   dinero('base', 'Base'),
   dinero('monto', 'Retenido'),
 ];

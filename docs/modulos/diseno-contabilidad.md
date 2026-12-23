@@ -1337,8 +1337,8 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-INV-ac** (**hecho** 2026-12-22; ver «CT-INV-ac: hecho» al final) | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
 | **CT-INV-b** (**hecho** 2026-12-22, servidor; ver «CT-INV-b: hecho» y «CT-INV-b: respuesta del representante» al final) | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
 | **CT-INV-bc** (**hecho** 2026-12-22; ver «CT-INV-bc: hecho» al final) | Pantallas de CT-INV-b: completar el soporte de un faltante aprobado, la clave `ajuste_de_lo_salido`, la llave `recuperacion_de_costos` y los hallazgos nuevos del cierre. De la respuesta del representante: ayuda de la clave (B-P1: «Si tiene rentas exentas o gastos no deducibles, use “Según el destino de cada salida”»); aviso y ayuda del flete de una obra en uso (B-P3, decisión 5); ayuda del soporte tardío («Un acta hecha después puede no servir para el ISR. Consulte a su contador»; «con soporte» nunca se muestra como «deducible»); aviso de la factura del faltante si la empresa genera débito fiscal y `requiere_factura` (B-P5, decisión 7); la pantalla muestra que sigue trabajando y no deja enviar dos veces (B-P6); la fila de recuperación solo ofrece cuentas de ingresos. Mejora posterior, no frena: guardar la fecha del soporte | frontend | CT-INV-b | — |
-| **INV-SF** (pendiente; ver «CT-INV-bc: respuesta del representante») | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte y lo demás de su decisión 5. **Antes de la primera empresa en producción que use Inventarios** | backend | CT-INV-b | — |
-| **INV-SFc** (pendiente) | Pantallas de INV-SF, incluida la causa y el soporte de un faltante de conteo | frontend | INV-SF | — |
+| **INV-SF** (**hecho** en el servidor, 2026-12-23: migraciones de Contabilidad `0030` y de Inventarios `0038`; ver «CT-INV-bc: respuesta del representante» y «Hecho al programar» en `diseno-inventarios.md`) | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte y lo demás de su decisión 5. Diseño: `diseno-inventarios.md`, «INV-SF: diseño de datos (2026-12-23)»; lo contable, en sus apartados G.5 y K. **Antes de la primera empresa en producción que use Inventarios** | backend | CT-INV-b | — |
+| **INV-SFc** (**hecho**, 2026-12-23) | Pantallas de INV-SF, incluida la causa y el soporte de un faltante de conteo | frontend | INV-SF | — |
 | Regla de venta | Activar `salida_por_venta` y `devolucion_de_venta`, que esperan desde CT-INV-a | backend | CT-INV-a, junto con VCJ-12 | — |
 | CT-INV-c | Sistema `periodico` y reclasificación del tipo de un artículo; diseño propio | backend y frontend | CT-INV-b; antes del primer cliente que lo pida | — |
 | CT-14 | Fase 2: impuesto diferido | backend y frontend | CT-9 | Diseño propio |
@@ -1982,10 +1982,10 @@ se suma a `INTERPRETES_POR_CODIGO`. Los cuatro primeros códigos son los mismos 
 
 | Código | Mensaje |
 |---|---|
-| `documento_con_asignaciones` | «Este documento tiene un costo asignado a un cultivo. Anule primero la asignación en Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta).» |
+| `documento_con_asignaciones` | «Este documento tiene un costo asignado a un cultivo. Anule primero la asignación en Cultivos (si el módulo está apagado, pida a soporte que lo active).» |
 | `movimiento_con_asignaciones` | Igual, con «Este movimiento» |
 | `linea_con_asignaciones` | Igual, con «Esta línea» |
-| `mes_con_cargos_de_depreciacion_de_cultivos` | «La depreciación de mm/aaaa tiene cargos vigentes en cultivos. Anule primero esos cargos en Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta).» |
+| `mes_con_cargos_de_depreciacion_de_cultivos` | «La depreciación de mm/aaaa tiene cargos vigentes en cultivos. Anule primero esos cargos en Cultivos (si el módulo está apagado, pida a soporte que lo active).» |
 | `mes_en_la_apertura` | «La depreciación de mm/aaaa es anterior al inicio de la contabilidad y la apertura ya se armó, por eso el mes no se puede reabrir. Pida al contador que revise si la apertura la incluye. Si falta o hay una diferencia, la corrige con una partida de ajuste en el período abierto.» |
 
 El error diferido sale al confirmar (`COMMIT`): Drizzle lo relanza y el manejador lo traduce igual que `AR010`.
@@ -1993,7 +1993,7 @@ El error diferido sale al confirmar (`COMMIT`): Drizzle lo relanza y el manejado
 **Al eliminar (`23503`).** Hoy sale el mensaje genérico. Se agregan `asignaciones_linea_fk` y `asignaciones_movimiento_fk` a
 `MENSAJES_DE_LLAVE`. La llave no distingue si la asignación está vigente, así que el texto cubre los dos casos: «El documento tiene
 costos asignados a cultivos, aunque estén anulados, y no se puede eliminar. Si la asignación sigue vigente, anúlela primero en
-Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta). Después, anule el documento en lugar de
+Cultivos (si el módulo está apagado, pida a soporte que lo active). Después, anule el documento en lugar de
 eliminarlo.» (y «El movimiento…»).
 
 ### Segunda defensa en Contabilidad
@@ -2177,10 +2177,10 @@ Se programó el diseño con P-1 = sí y P-2 = sí, y luego los ajustes de la rev
 
 | Código | Mensaje |
 |---|---|
-| `documento_con_asignaciones` | «Este documento tiene un costo asignado a un cultivo. Anule primero la asignación en Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta).» |
+| `documento_con_asignaciones` | «Este documento tiene un costo asignado a un cultivo. Anule primero la asignación en Cultivos (si el módulo está apagado, pida a soporte que lo active).» |
 | `movimiento_con_asignaciones` | Igual, con «Este movimiento» |
 | `linea_con_asignaciones` | Igual, con «Esta línea» |
-| `mes_con_cargos_de_depreciacion_de_cultivos` | «La depreciación de mm/aaaa tiene cargos vigentes en cultivos. Anule primero esos cargos en Cultivos (si el módulo está apagado, pida activarlo al administrador de su cuenta).» |
+| `mes_con_cargos_de_depreciacion_de_cultivos` | «La depreciación de mm/aaaa tiene cargos vigentes en cultivos. Anule primero esos cargos en Cultivos (si el módulo está apagado, pida a soporte que lo active).» |
 | `mes_en_la_apertura` | «La depreciación de mm/aaaa es anterior al inicio de la contabilidad y la apertura ya se armó, por eso el mes no se puede reabrir. Pida al contador que revise si la apertura la incluye. Si falta o hay una diferencia, la corrige con una partida de ajuste en el período abierto.» |
 
 Los mensajes propios de Cultivos activo no cambian.
@@ -4263,14 +4263,15 @@ Las columnas, la PK, las llaves, los dos índices y la política son los de §CT
 - Disparador `lineas_de_ajuste_soporte_firme`, `before update for each row when (old.con_soporte is true)`, con
   `core.proteger_columnas('con_soporte', 'soporte_numero', 'soporte_archivo_id', 'soporte_completado_el')`: un soporte dado no se quita ni se
   cambia. Pasar de `false` a `true` sí se puede. *Con **INV-SF** esto cambia: el soporte se podrá corregir o quitar, con
-  motivo y conservando lo anterior («CT-INV-bc: respuesta del representante», decisión 4).*
+  motivo y conservando lo anterior («CT-INV-bc: respuesta del representante», decisión 4). El disparador se quita; qué lo
+  reemplaza está en `diseno-inventarios.md`, «INV-SF: diseño de datos», apartado C.*
 - Disparador `lineas_de_ajuste_movimiento_fijo`, `when (old.movimiento_id is not null)`, con `core.proteger_columnas('movimiento_id')`.
 - **Existentes:** los movimientos de un ajuste se crean en el orden de sus líneas. La migración los empareja con
   `row_number()` por `orden` y por `secuencia` dentro del documento del ajuste, y solo guarda la pareja si el artículo, el lote y la cantidad
   coinciden **y** hay tantas líneas como movimientos. Lo que no calce queda nulo y la lectura usa la búsqueda anterior, ordenada por
   `secuencia`. Va antes de crear los disparadores.
 #### `contabilidad.hechos` (una columna)
-| `aviso_codigo` | text | sí | check `hechos_aviso_valido`: nulo, `nota_de_ejercicio_anterior` o `soporte_de_ejercicio_anterior` |
+| `aviso_codigo` | text | sí | check `hechos_aviso_valido`: nulo, `nota_de_ejercicio_anterior` o `soporte_de_ejercicio_anterior`. Con INV-SF, también `soporte_retirado_de_ejercicio_anterior` |
 - Índice parcial `hechos_con_aviso_idx` en `(empresa_id, aviso_codigo) where aviso_codigo is not null`.
 - Se escribe con el estado, en `agregar` y `resolver`; un reproceso lo recalcula. Existentes: nulo. Las políticas no cambian.
 #### Función `inventarios.destinos_de_movimientos(p_movimientos uuid[])`
@@ -4432,6 +4433,11 @@ revisar, guardar el archivo, confirmar con candado del ajuste.
   una rebaja. La utilidad no cambia y el contador reclasifica si el monto importa (B-P4).
 - `requiere_factura` no cambia: el IVA se prueba aparte del ISR (B-P5). Es un límite de la v1: la marca la resolverá una
   persona con **INV-SF** («CT-INV-bc: respuesta del representante», decisión 3).
+- Con **INV-SF** habrá también la partida contraria, «Dejar sin soporte», con el evento `inventarios.soporte_de_faltante_retirado`. En ella, dejar
+  quieta la parte de un flete **no** es conservador: puede quedar en `con_soporte` sin prueba, y por eso se avisa. Además, anular un error de registro
+  moverá su monto si el soporte del faltante cambió después de aprobarlo (los dos eventos suman `ajusteDeCorreccionId`, opcional).
+  Completar dejará de borrar el archivo anterior y tomará el candado del artículo antes de escribir `con_soporte` y de leer el costo (`diseno-inventarios.md`,
+  «INV-SF: diseño de datos», apartados G y K).
 - El reporte de `lecturas-de-periodo` usa número **o** archivo; pasa a `coalesce(con_soporte, número y archivo)`, para decir lo mismo que la contabilidad.
 ### CT-INV-b.10 Cierre, puentes y recuperaciones
 1. **Nota de un ejercicio anterior** (decisión 1 de C-3, devolución y rebaja): el resolutor, al elegir `ejercicioAnterior`, deja
@@ -4445,7 +4451,7 @@ revisar, guardar el archivo, confirmar con candado del ajuste.
    |---|---|
    | El módulo está apagado | `pide_motivo` |
    | Activos fijos encendido, que todavía no informa su puente | `aviso` |
-   Texto: «La cuenta {código} tiene Q{saldo} de compras que nadie terminó de recibir y el módulo {nombre} está apagado. Enciéndalo para recibirlas o
+   Texto: «La cuenta {código} tiene Q{saldo} de compras que nadie terminó de recibir y el módulo {nombre} está apagado. Pida a soporte que lo active para recibirlas, o
    reclasifique el saldo con una partida manual.» No bloquea el cierre.
 3. **`recuperacion_de_costos`** (decisión 10): llave opcional de `otros_ingresos`; sin enlace, la cuenta general. La usan **todas** las líneas que
    recuperan un costo de otro ejercicio: recepción, error de registro, cambio de marca, nota de crédito del libro, flete, y las de Cultivos (costo asignado y
@@ -4573,10 +4579,10 @@ Van primero a `contador-guatemala` y luego a `representante-del-usuario`. El dis
 5. **B-P3. Flete de una obra ya en uso.**
    - No se rechaza, porque la factura existe. Tampoco se lleva solo a gasto, porque puede ser algo que se deprecia.
    - El detalle del hecho dice cuánto es de la obra, cuánto del inventario y cuánto de lo ya salido, porque se detiene todo el documento.
-   - Aviso al registrar (CT-INV-bc): «Parte de este costo es de una obra que ya está en uso. Se guarda, pero su contador debe hacer la partida».
+   - Aviso al registrar (CT-INV-bc; textos cambiados el 2026-12-23): con Contabilidad, «Parte de este costo es de una obra que ya está en uso o se dio de baja. Se guarda, pero su contador debe hacer la partida»; el de la rebaja y el de solo Activos fijos, en `diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-SF, revisión del código», punto 4.
    - La ayuda dice tres cosas:
      - la partida manual cubre **todo** el documento;
-     - si la parte de la obra es importante, se registra también en Activos fijos;
+     - la parte de la obra se reconoce una sola vez: si se suma al activo, se registra como costo posterior y la partida manual la lleva al puente de compras de activos;
      - si después se anula el flete, hay que reversar esa partida manual.
    - Una prueba asegura que reprocesar el hecho no lo contabiliza por segunda vez.
 6. **B-P4. Soporte que llega en otro ejercicio.**
@@ -5934,7 +5940,8 @@ de marcar la línea, sus textos dicen «En el régimen general del IVA».
 - El aviso y la ayuda del flete de un insumo ya aplicado (B-P7) van con CU-CT-c: los declara Cultivos.
 - **INV-SF e INV-SFc** («Soporte y factura del faltante», antes de la primera empresa en producción con Inventarios): anotar la
   factura o «No se factura», corregir o quitar el soporte, pantalla para la causa de un faltante de conteo, número mientras
-  espera, aviso del cierre, fecha del acta y textos de IVA solo con débito fiscal. Ver la respuesta del representante, abajo.
+  espera, aviso del cierre, fecha del acta y textos de IVA solo con débito fiscal. Ver la respuesta del representante, abajo, y el
+  diseño de datos del 2026-12-23 al final de `diseno-inventarios.md`.
 - Cotejar con los textos oficiales los artículos de los dictámenes antes de citarlos en pantalla.
 
 ### CT-INV-bc: respuesta del representante (2026-12-22)

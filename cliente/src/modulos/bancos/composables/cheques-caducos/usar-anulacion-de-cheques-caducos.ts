@@ -9,6 +9,7 @@ import {
   avisosDeModulosDelLote,
   cantidadDeApertura,
   conCheque,
+  estanTodosMarcados,
   motivoSugerido,
   problemasDelError,
   seleccionDeTodos,
@@ -25,9 +26,7 @@ function usarSeleccion(reporte: Ref<ReporteDeChequesCaducos>) {
   const deApertura = computed(() => cantidadDeApertura(reporte.value.cheques, seleccion.value));
   const total = computed(() => totalDeLaSeleccion(reporte.value.cheques, seleccion.value));
   const avisosDeModulos = computed(() => avisosDeModulosDelLote(reporte.value.cheques, seleccion.value));
-  const todosMarcados = computed(
-    () => reporte.value.cheques.length > 0 && seleccion.value.length === reporte.value.cheques.length,
-  );
+  const todosMarcados = computed(() => estanTodosMarcados(reporte.value.cheques, seleccion.value));
   const marcar = (chequeId: string, marcado: boolean) =>
     (seleccion.value = conCheque(seleccion.value, chequeId, marcado));
   const marcarTodos = (marcado: boolean) => (seleccion.value = seleccionDeTodos(reporte.value.cheques, marcado));

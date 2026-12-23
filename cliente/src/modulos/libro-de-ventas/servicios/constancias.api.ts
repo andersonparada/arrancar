@@ -31,7 +31,7 @@ export interface FiltroDeConstancias {
   estado?: EstadoBuscadoDeRetencion;
 }
 
-/** La constancia que se registra; el período a mano solo cuando el propuesto está declarado, y pide su motivo. */
+/** La constancia que se registra; sin `mesElegido`, el servidor aplica la regla de la empresa. */
 export interface DatosDeConstancia {
   clienteId: string;
   impuesto: ImpuestoRetenido;
@@ -39,6 +39,8 @@ export interface DatosDeConstancia {
   fecha: string;
   total: string;
   retencionIds: string[];
+  mesElegido: 'factura' | 'constancia' | 'otro' | null;
+  /** Solo con `otro`. */
   periodoDeAplicacion: string | null;
   motivoDelPeriodo: string | null;
 }

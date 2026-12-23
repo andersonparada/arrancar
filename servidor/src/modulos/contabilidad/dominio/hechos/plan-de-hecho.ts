@@ -100,7 +100,8 @@ export interface SiLoRecogioLaApertura {
 }
 
 /** Lo que el contador debe revisar de un hecho y el cierre de mes recuerda. */
-export type AvisoDelHecho = 'nota_de_ejercicio_anterior' | 'soporte_de_ejercicio_anterior';
+export type AvisoDelHecho =
+  'nota_de_ejercicio_anterior' | 'soporte_de_ejercicio_anterior' | 'soporte_retirado_de_ejercicio_anterior';
 
 /**
  * El hecho pendiente que otro evento deja sin efecto sin partida de por medio: el evento de ese nombre cuyos datos llevan

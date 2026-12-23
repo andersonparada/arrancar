@@ -1,4 +1,4 @@
-import { accionesDeCheque, type AccionesDeCheque } from '../aplicacion/acciones-posibles.js';
+import { accionesDeCheque, type AccionesDeCheque } from '../aplicacion/acciones-de-cheque.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { ChequeDto, ChequeListadoDto, FiltroDeChequesDeLaEmpresa } from '../aplicacion/dto/cheque.dto.js';
 import type { MovimientoDto } from '../aplicacion/dto/movimiento.dto.js';
@@ -10,6 +10,8 @@ import type { RepositorioCheques } from '../aplicacion/puertos/repositorio-chequ
 import { avisoDeAnulacion, Cheque, type ChequeId, type PropiedadesDeCheque } from '../dominio/cheque.js';
 import type { ChequerasEnMemoria } from './dobles-de-chequeras.js';
 import type { MovimientosEnMemoria } from './dobles-de-movimientos.js';
+
+const SIN_APERTURA_NI_ORIGEN = { parteDeApertura: null, moduloDeOrigen: null, ligas: [] };
 
 const copia = (cheque: Cheque) => Cheque.reconstruir(cheque.instantanea());
 
@@ -24,6 +26,7 @@ function aDto(cheque: Cheque, acciones: AccionesDeCheque, paraAbonoEnCuenta: boo
     paraAbonoEnCuenta,
     parteDeApertura: null,
     moduloDeOrigen: null,
+    ligas: [],
     ...acciones,
   };
 }
@@ -163,8 +166,7 @@ export class ChequesEnMemoria implements RepositorioCheques, ConsultasCheques {
       anuladoEn: anuladoEn?.toISOString() ?? null,
       motivoDeAnulacion: propiedades.motivoDeAnulacion,
       ...marcasDeImpresionYAnulacion(propiedades),
-      parteDeApertura: null,
-      moduloDeOrigen: null,
+      ...SIN_APERTURA_NI_ORIGEN,
       ...this.accionesDe(cheque),
     };
   }

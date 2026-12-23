@@ -2,7 +2,7 @@
 import { RouterLink } from 'vue-router';
 
 /** Dónde se anula el recibo: el de una venta, anulando la venta; el de un pago en la caja, desde sus recibos. */
-defineProps<{ cobro: { id: string; forma: string; ventaId?: string | null } }>();
+defineProps<{ cobro: { id: string; forma: string; estado: string; ventaId?: string | null } }>();
 const ENLACE = 'font-medium text-campo-700 underline dark:text-campo-300';
 </script>
 
@@ -20,6 +20,6 @@ const ENLACE = 'font-medium text-campo-700 underline dark:text-campo-300';
     :class="ENLACE"
     :to="{ name: 'cuentas-por-cobrar.cobro-en-caja.recibos', params: { cobroId: cobro.id } }"
   >
-    Ver los recibos del pago o anularlo
+    {{ cobro.estado === 'vigente' ? 'Ver los recibos del pago o anularlo' : 'Ver los recibos del pago' }}
   </RouterLink>
 </template>

@@ -13,6 +13,7 @@ import { ChequesCaducosControlador } from '../http/cheques-caducos.controlador.j
 import { rutasChequesCaducos } from '../http/cheques-caducos.rutas.js';
 import { dependenciasDeCheques } from './cheques.js';
 import { ConsultasDeChequesEnCirculacionDrizzle } from '../infraestructura/persistencia/consultas-de-cheques-en-circulacion.drizzle.js';
+import { LigasDeMovimientosEnMediador } from '../infraestructura/ligas-de-movimientos-en-mediador.js';
 import { PoliticaDeVencimientoDeChequesEnConfiguracion } from '../infraestructura/politica-de-vencimiento-de-cheques.configuracion.js';
 
 /** Exporta el reporte con el mismo filtro que la pantalla; nunca se importa (es reporte). */
@@ -35,7 +36,13 @@ export function rutasDeChequesCaducos() {
   const { unidadDeTrabajo, reloj, publicadorDeEventos: publicadorEventos } = dependenciasCompartidas();
   const consultas = new ConsultasDeChequesEnCirculacionDrizzle();
   const politicaDeVencimiento = new PoliticaDeVencimientoDeChequesEnConfiguracion();
-  const reporte = new ReporteDeChequesCaducos({ unidadDeTrabajo, reloj, consultas, politicaDeVencimiento });
+  const reporte = new ReporteDeChequesCaducos({
+    unidadDeTrabajo,
+    reloj,
+    consultas,
+    politicaDeVencimiento,
+    ligas: new LigasDeMovimientosEnMediador(),
+  });
   const anularEnLote = new AnularChequesCaducos({
     unidadDeTrabajo,
     reloj,

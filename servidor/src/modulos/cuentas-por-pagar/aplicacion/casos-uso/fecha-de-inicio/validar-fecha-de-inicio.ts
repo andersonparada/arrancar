@@ -1,6 +1,9 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
-import { SaldosInicialesPosterioresALaFecha } from '../../../dominio/errores-de-saldos-iniciales.js';
+import {
+  MovimientoAnteriorAlNuevoInicio,
+  SaldosInicialesPosterioresALaFecha,
+} from '../../../dominio/errores-de-saldos-iniciales.js';
 import type { SaldosInicialesPorFecha } from '../../puertos/puertos-de-fecha-de-inicio.js';
 
 interface Dependencias {
@@ -17,19 +20,21 @@ export interface AvisoDeFechaDeInicio {
 
 /**
  * Responde al aviso `empresas.fecha_de_inicio_por_cambiar`, que llega dentro de la transacción de Empresas. Un saldo
- * inicial debe haberse emitido antes de la fecha de inicio: si alguno quedaría con emisión igual o posterior a la
- * fecha nueva, lanza el error y Empresas no cambia la fecha. Mover la fecha hacia atrás, o hacia delante sin tocar
- * ninguna emisión, pasa sin más.
+ * inicial debe haberse emitido antes de la fecha de inicio y valer al corte (el día anterior) lo que se cargó: si
+ * alguno quedaría con emisión igual o posterior a la fecha nueva, o ya se pagó o rebajó antes de ella, lanza el error y
+ * Empresas no cambia la fecha.
  */
 export class ValidarFechaDeInicio {
   constructor(private readonly dependencias: Dependencias) {}
 
-  /** @throws SaldosInicialesPosterioresALaFecha si algún saldo inicial quedaría emitido desde la fecha nueva. */
+  /** @throws SaldosInicialesPosterioresALaFecha, MovimientoAnteriorAlNuevoInicio */
   ejecutar(operador: Operador, aviso: AvisoDeFechaDeInicio): Promise<void> {
     const { unidadDeTrabajo, saldosIniciales } = this.dependencias;
     return unidadDeTrabajo.ejecutar({ ...operador, empresaId: aviso.empresaId }, async () => {
       const cantidad = await saldosIniciales.contarEmitidosDesde(aviso.fechaDeInicio);
       if (cantidad > 0) throw new SaldosInicialesPosterioresALaFecha(cantidad);
+      const primero = await saldosIniciales.primerMovimientoAntesDe(aviso.fechaDeInicio);
+      if (primero !== null) throw new MovimientoAnteriorAlNuevoInicio(primero);
     });
   }
 }

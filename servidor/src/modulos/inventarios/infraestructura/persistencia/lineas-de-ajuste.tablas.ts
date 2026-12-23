@@ -7,6 +7,7 @@ import {
   numeric,
   smallint,
   text,
+  timestamp,
   unique,
   uniqueIndex,
   uuid,
@@ -16,14 +17,17 @@ import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../.
 import { archivos } from '../../../core/archivos/infraestructura/persistencia/archivos.tablas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import type { CausaDeAjuste } from '../../dominio/ajuste.js';
+import type { RazonSinFactura, ResolucionDeFactura } from '../../dominio/factura-del-faltante.js';
 import { ajustes } from './ajustes.tablas.js';
 import { reglasDeLineaDeAjuste } from './ajustes.reglas.js';
 import { articulos } from './articulos.tablas.js';
 import { esquemaInventarios } from './esquema.tablas.js';
+import { reglasDeFacturaDelFaltante } from './factura-del-faltante.reglas.js';
 import { lotes } from './lotes.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 
 type Columnas = Record<
+  | 'id'
   | 'empresaId'
   | 'ajusteId'
   | 'orden'
@@ -76,6 +80,7 @@ const llavesDeOrigen = (t: Columnas) => [
 
 const indices = (t: Columnas) => [
   unique('lineas_de_ajuste_orden_unico').on(t.ajusteId, t.orden),
+  unique('lineas_de_ajuste_id_empresa_unico').on(t.id, t.empresaId),
   index('lineas_de_ajuste_articulo_idx').on(t.articuloId),
   index('lineas_de_ajuste_lote_idx')
     .on(t.loteId)
@@ -128,9 +133,29 @@ export const lineasDeAjuste = esquemaInventarios.table(
     movimientoId: uuid(),
     /** El día en que se completó el soporte después de aprobar. */
     soporteCompletadoEl: date({ mode: 'string' }),
+    /** La fecha del acta o de la denuncia. */
+    soporteFecha: date({ mode: 'string' }),
+    /** La respuesta a «Requiere factura»; nula en una línea marcada es «Pendiente». */
+    facturaResolucion: text().$type<ResolucionDeFactura>(),
+    serieFel: text(),
+    numeroFel: text(),
+    autorizacionFel: uuid(),
+    sinFacturaPor: text().$type<RazonSinFactura>(),
+    motivoSinFactura: text(),
+    facturaResueltaEn: timestamp({ withTimezone: true }),
+    facturaResueltaPor: uuid(),
+    /** Solo en un error de registro que corrige un faltante: si este tenía soporte al aprobarlo. */
+    origenConSoporte: boolean(),
     observacion: text(),
     ...marcasDeTiempo,
     ...autoria,
   },
-  (t) => [...llaves(t), ...llavesDeOrigen(t), ...indices(t), ...reglasDeLineaDeAjuste(t), politicaPorEmpresa()],
+  (t) => [
+    ...llaves(t),
+    ...llavesDeOrigen(t),
+    ...indices(t),
+    ...reglasDeLineaDeAjuste(t),
+    ...reglasDeFacturaDelFaltante(t),
+    politicaPorEmpresa(),
+  ],
 );

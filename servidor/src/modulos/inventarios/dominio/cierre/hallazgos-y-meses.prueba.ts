@@ -12,6 +12,7 @@ const sinNada: DatosParaHallazgos = {
   sinConteoDelAno: false,
   trasladosEnTransito: 0,
   lotesVencidos: 0,
+  faltantesPorFacturar: { cantidad: 0, referencias: [] },
 };
 
 describe('hallazgos del cierre', () => {

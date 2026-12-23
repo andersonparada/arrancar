@@ -80,6 +80,8 @@ const { seleccion, filtros } = lista;
       :abierta="acciones.abierta.value"
       :enviando="acciones.enviando.value"
       :errores="acciones.errores.value"
+      :fecha-de-constancia="acciones.constancia.fecha.value"
+      :fallo-de-constancia="acciones.constancia.fallo.value"
       @cerrar="acciones.cerrar"
       @guardar="acciones.guardar"
     />

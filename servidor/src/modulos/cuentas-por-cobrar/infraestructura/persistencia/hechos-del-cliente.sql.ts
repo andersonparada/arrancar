@@ -7,7 +7,7 @@ import {
   paresEntreClases,
   RECIBO,
 } from './pares-entre-clases.sql.js';
-import { diaDeGuatemala } from './saldos.sql.js';
+import { diaDeBajaDelAjuste, diaDeGuatemala } from './saldos.sql.js';
 
 /**
  * Las partes de la consulta del estado de cuenta: cada una da, por hecho, `llave`, `fecha`, `concepto`, `documento`,
@@ -66,12 +66,16 @@ const devoluciones = (clienteId: string): SQL => sql`
 
 /**
  * Un ajuste trasladado a una factura no sale: cuenta el que nació allí, con su misma fecha (§24.8-G) y con la clase del
- * documento donde nació; `paresEntreClases` lo pasa a la de la factura el día en que esta se emite.
+ * documento donde nació; `paresEntreClases` lo pasa a la de la factura el día en que esta se emite. Su baja es un renglón
+ * aparte que nunca sale antes de la fecha del propio ajuste.
  */
+const BAJA_DEL_AJUSTE = `case j.estado when 'anulado' then greatest(j.fecha, ${diaDeBajaDelAjuste('j', 'c')}) end`;
+
 const ajustes = (clienteId: string): SQL => sql`
   select 'j' || j.id, j.fecha, 'ajuste', ${sql.raw(ETIQUETA('d'))},
-    ${sql.raw(CLASE_DEL_DOCUMENTO('n'))}, -j.monto, ${sql.raw(BAJA('j'))}
+    ${sql.raw(CLASE_DEL_DOCUMENTO('n'))}, -j.monto, ${sql.raw(BAJA_DEL_AJUSTE)}
   from cuentas_por_cobrar.ajustes_de_saldo j
+  left join cuentas_por_cobrar.cobros c on c.id = j.cobro_id
   join cuentas_por_cobrar.documentos d on d.id = j.documento_id
   left join cuentas_por_cobrar.ajustes_de_saldo t on t.id = j.trasladado_de_id
   join cuentas_por_cobrar.documentos n

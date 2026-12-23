@@ -72,6 +72,19 @@ export const esquemaRegistrarCobro = z.object({
   autorizacionId: z.uuid().optional(),
 });
 
+/** El rechazo del cheque: el motivo, la fecha del banco y, si no entró por Bancos, dónde lo debitaron. */
+export const esquemaRechazarCheque = z.object({
+  motivo: textoCorto(300),
+  fecha: fechaObligatoria().optional(),
+  cuentaBancariaId: z.uuid().optional(),
+  sinDebitoEnElBanco: z.boolean().optional(),
+  yaSalioDeLaCaja: z.boolean().optional(),
+});
+
+export const esquemaQuitarRetencion = z.object({ motivo: textoCorto(300) });
+
+export const esquemaParamsDeRetencionAplicada = z.object({ retencionAplicadaId: z.uuid() });
+
 export const esquemaListarCobros = z.object({
   clienteId: z.uuid().optional(),
   forma: z.enum([...FORMAS_QUE_SE_REGISTRAN, 'caja', 'saldo_inicial', 'cuenta_de_apertura']).optional(),
@@ -87,5 +100,8 @@ export const esquemaRangoDelReporte = z.object({ desde: fechaObligatoria(), hast
 
 export type ParamsDeCobro = z.infer<typeof esquemaParamsDeCobro>;
 export type RegistrarCobroSolicitado = z.output<typeof esquemaRegistrarCobro>;
+export type RechazarChequeSolicitado = z.output<typeof esquemaRechazarCheque>;
+export type QuitarRetencionSolicitado = z.output<typeof esquemaQuitarRetencion>;
+export type ParamsDeRetencionAplicada = z.output<typeof esquemaParamsDeRetencionAplicada>;
 export type ListarCobrosSolicitado = z.output<typeof esquemaListarCobros>;
 export type RangoDelReporteSolicitado = z.output<typeof esquemaRangoDelReporte>;

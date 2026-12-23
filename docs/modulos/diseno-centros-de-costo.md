@@ -643,7 +643,7 @@ PL-11b **y** PL-11c: sin ellos, la siembra queda sin mano de obra y la cosecha e
 
 **CC-3, hecho (2026-12-23): servidor y pantallas.**
 
-- `cultivos.tipos_de_labor.unidad_sugerida` (migración 0069, 1 a 30 caracteres o nulo). Va en el DTO, el formulario y el Excel («Unidad de pago sugerida»).
+- `cultivos.tipos_de_labor.unidad_sugerida` (migración 0070, 1 a 30 caracteres o nulo). Va en el DTO, el formulario y el Excel («Unidad de pago sugerida»).
   Si al editar no se envía `unidadSugerida`, se conserva; en blanco o `null`, se quita.
 - Semillas de empresas nuevas: tipos de parcela Sección y Pante, y el cultivo Banano (plantación, 9 meses, 300 días, 120 meses, «caja», sin rendimiento).
 - Listas de tabaco, milpa y papaya (estudio 13): `GET /api/cultivos/tipos-de-labor/sugeridas` (permiso `.crear`) devuelve por lista cada labor con `rubro`,

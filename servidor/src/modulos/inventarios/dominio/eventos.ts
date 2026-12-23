@@ -172,3 +172,14 @@ export class SoporteDeFaltanteCompletado extends EventoDominio<DatosDeSoporteCom
     super(datos);
   }
 }
+
+type DatosDeSoporteRetirado = EventosDominio['inventarios.soporte_de_faltante_retirado'];
+
+/** Un faltante ya aprobado quedó sin soporte. Se publica tras confirmar. */
+export class SoporteDeFaltanteRetirado extends EventoDominio<DatosDeSoporteRetirado> {
+  readonly nombre = 'inventarios.soporte_de_faltante_retirado';
+
+  constructor(datos: DatosDeSoporteRetirado) {
+    super(datos);
+  }
+}

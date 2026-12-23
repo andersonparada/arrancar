@@ -21,6 +21,7 @@ const linea = z.object({
   causa: opcionObligatoria(CAUSAS_DE_AJUSTE),
   movimientoDeOrigenId: idOpcional(),
   soporteNumero: textoOpcional(60),
+  soporteFecha: fechaOpcional().optional(),
   costoTotal: decimalOpcional(2),
   observacion: textoOpcional(300),
 });
@@ -30,13 +31,6 @@ export const esquemaAjuste = z.object({
   bodegaId: idObligatorio(),
   observaciones: textoOpcional(500),
   lineas: z.array(linea).min(1, 'Agregue al menos una línea.').max(MAXIMO_DE_LINEAS_DE_AJUSTE),
-});
-
-/** Lo que quien aprueba cambia en una línea de un ajuste de conteo. */
-export const esquemaCorreccionDeLinea = z.object({
-  causa: opcionObligatoria(CAUSAS_DE_AJUSTE),
-  soporteNumero: textoOpcional(60),
-  costoTotal: decimalOpcional(2),
 });
 
 export const esquemaMotivoDeAjuste = z.object({ motivo: textoObligatorio(300) });
@@ -49,14 +43,11 @@ export const esquemaFiltrosDeAjustes = z.object({
   bodegaId: z.uuid().optional(),
   desde: fechaOpcional().optional(),
   hasta: fechaOpcional().optional(),
+  factura: z.literal('pendiente').optional(),
 });
 
 export type AjusteSolicitado = z.infer<typeof esquemaAjuste>;
-export type CorreccionDeLineaSolicitada = z.infer<typeof esquemaCorreccionDeLinea>;
 export type MotivoDeAjusteSolicitado = z.infer<typeof esquemaMotivoDeAjuste>;
 export type ParamsAjuste = z.infer<typeof esquemaParamsAjuste>;
 export type ParamsLineaDeAjuste = z.infer<typeof esquemaParamsLineaDeAjuste>;
 export type FiltrosDeAjustesSolicitados = z.infer<typeof esquemaFiltrosDeAjustes>;
-
-export const esquemaSoportePosterior = z.object({ soporteNumero: textoOpcional(60) });
-export type SoportePosteriorSolicitado = z.infer<typeof esquemaSoportePosterior>;

@@ -18,6 +18,8 @@ const filaDeTotal = (texto: string, monto: number): unknown[] => [
   '',
   '',
   '',
+  '',
+  '',
   quetzales(monto),
 ];
 
@@ -79,8 +81,10 @@ const filaDeExcel = (f: RetencionDelReporte): unknown[] => [
   NOMBRES_DE_GRUPOS[grupoDe(f)],
   NOMBRES_DE_REGLAS_DE_RETENCION[f.regla],
   f.documento ?? '',
+  f.fechaDelDocumento ?? '',
   TEXTO_DEL_ESTADO[f.estado],
   f.constancia ?? '',
+  f.fechaDeLaConstancia ?? '',
   quetzales(f.base),
   quetzales(f.monto),
 ];
@@ -127,8 +131,10 @@ export const retencionesRecibidas: DefinicionDeReporte<
       'Impuesto',
       'Regla',
       'Documento',
+      'Fecha del documento',
       'Estado',
       'Constancia',
+      'Fecha de la constancia',
       'Base',
       'Retenido',
     ],

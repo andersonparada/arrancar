@@ -5,6 +5,10 @@ import { ConceptoSinCalcular } from './errores-de-calculo.js';
 import { aEntero, aTexto, por, type Fraccion } from './fraccion.js';
 import { valorPactado } from './tarifas.js';
 
+/** El precio copiado en la novedad manda sobre el pactado y sobre el salario (PL-DIA). */
+const tarifaDe = (novedad: NovedadDeCalculo, ...pactado: Parameters<typeof valorPactado>) =>
+  novedad.precio ? { texto: novedad.precio, centavos: centavosDeTexto(novedad.precio) } : valorPactado(...pactado);
+
 /** Una novedad ya valuada con la tarifa de la condición que regía en su fecha. */
 export interface NovedadValuada {
   novedad: NovedadDeCalculo;
@@ -22,7 +26,7 @@ const pagaRecargo = (concepto: ConceptoDeCalculo): boolean => concepto.naturalez
 function montoPorCantidad(novedad: NovedadDeCalculo, concepto: ConceptoDeCalculo, contexto: ContextoDeCalculo) {
   const tramo = tramoDeLaFecha(contexto.entrada.tramos, novedad.fecha);
   if (tramo === undefined) throw new ConceptoSinCalcular(concepto.codigo);
-  const tarifa = valorPactado(concepto, tramo, contexto.convencion);
+  const tarifa = tarifaDe(novedad, concepto, tramo, contexto.convencion);
   const cantidad: Fraccion = numeroDeTexto(novedad.cantidad ?? '0');
   const recargo = novedad.clase === 'horas' && pagaRecargo(concepto) ? contexto.recargoDeHorasExtra : undefined;
   const bruto = por(tarifa.centavos, cantidad);

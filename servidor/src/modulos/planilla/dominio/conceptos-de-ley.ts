@@ -73,6 +73,22 @@ const DEFINICIONES: Record<string, Definicion> = {
   provision_indemnizacion: ['PROV_INDEMNIZ', 'Provisión de indemnización', 'provision_indemnizacion', 'sistema'],
   // C16: solo la calcula el motor si la empresa eligió provisionar las cuotas omitidas.
   provision_cuotas_omitidas: ['PROV_CUOTAS_OM', 'Provisión de cuotas omitidas', 'provision_cuotas_omitidas', 'sistema'],
+  // PL-DIA: van al final, con su orden escrito, para no mover el de los demás (que sale de la posición).
+  hora_ordinaria: ['HORA_ORD', 'Horas ordinarias', 'salario_ordinario', 'por_hora', { ordenEnRecibo: 25 }],
+  complemento_salario_minimo: [
+    'COMPL_MINIMO',
+    'Complemento al salario mínimo',
+    'salario_ordinario',
+    'sistema',
+    { ordenEnRecibo: 35 },
+  ],
+  complemento_al_jornal: [
+    'COMPL_JORNAL',
+    'Complemento al jornal pactado',
+    'salario_ordinario',
+    'sistema',
+    { ordenEnRecibo: 36 },
+  ],
 };
 
 function datosDe([codigo, nombre, naturaleza, forma, extra]: Definicion, indice: number): DatosDeConcepto {

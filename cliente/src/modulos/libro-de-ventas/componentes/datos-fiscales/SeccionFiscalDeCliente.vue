@@ -37,6 +37,9 @@ const cambiar = (cambio: Partial<FiscalesDeCliente>): void => {
         @update:model-value="cambiar({ agenteDeRetencionIva: $event })"
       />
       <p class="text-xs text-tierra-500">{{ T.agenteAyuda }}</p>
+      <p v-if="modelo.agenteDeRetencionIva === 'sector_publico'" class="text-xs text-tierra-500" role="status">
+        {{ T.sectorPublicoAyuda }}
+      </p>
     </div>
     <CampoInterruptor
       :model-value="modelo.exportaProductosAgropecuarios"

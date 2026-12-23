@@ -25,6 +25,8 @@ export type { Calculados, PersonaSinRecibo } from './calculados.js';
 export interface DependenciasDelCalculador {
   grupos: RepositorioGruposDePago;
   conceptos: LectorDeConceptosDeCalculo;
+  /** Da a la empresa los conceptos de ley que le falten antes de leer el catálogo. */
+  conceptosDeLey: { ejecutar(operador: Operador): Promise<void> };
   personas: LectorDePersonasDeCalculo;
   armador: ArmadorDeEntradas;
   politicas: PoliticasDeLaPlanilla;
@@ -73,6 +75,7 @@ export class CalculadorDeLaPlanilla {
   ): Promise<Calculados> {
     const { grupos, personas } = this.dependencias;
     const paraLeer = planillaParaLeerDe(propiedades);
+    await this.dependencias.conceptosDeLey.ejecutar(operador);
     if (paraLeer.tipo === 'finiquito') return this.dependencias.finiquito.calcular(operador, paraLeer, vista);
     const lista = await this.leerPersonas(paraLeer);
     if (lista.length !== (await personas.contarTodas(paraLeer))) throw new PlanillaFueraDeAlcance();

@@ -27,6 +27,7 @@ import {
   sembrarPagoDelRetiro,
 } from './soporte/cuentas-por-pagar-retiros.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { esperarLigaDeOrigen } from './soporte/ligas-de-bancos.js';
 import { consultar, haceDias, HOY } from './soporte/escenario-de-documentos.js';
 import { saldoDe } from './soporte/escenarios-de-bancos.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
@@ -107,6 +108,25 @@ describe('anular desde Cuentas por pagar', () => {
 });
 
 describe('lo que impide anular', () => {
+  it('con pagos vigentes, Bancos tampoco lo ofrece y lo liga a Cuentas por pagar (QA-R2)', async () => {
+    const { cargo } = await e.proveedorConCargo();
+    const retiro = await registrarRetiro(e.propietario(), retiroConCheque(e, '100.00'));
+    await sembrarPagoDelRetiro(retiro.id, cargo, { monto: '40.00' });
+    const libre = await registrarRetiro(e.propietario(), retiroConCheque(e, '50.00'));
+    const chequeId = await chequeDelRetiro(retiro.id);
+    const libreId = await chequeDelRetiro(libre.id);
+
+    const { cuerpo } = await e.propietario().get('/api/bancos/cheques');
+
+    const de = (id: string) => (cuerpo as Array<{ id: string }>).find((cheque) => cheque.id === id);
+    expect(de(chequeId)).toMatchObject({
+      puedeAnular: false,
+      puedeCorregirCondiciones: false,
+      ligas: [{ modulo: 'cuentas-por-pagar', clase: 'origen', situacion: 'vigente', documentos: [] }],
+    });
+    expect(de(libreId)).toMatchObject({ puedeAnular: true, ligas: [] });
+  });
+
   it('con pagos vigentes se rechaza aquí y en Bancos, y el cheque sigue emitido', async () => {
     const { cargo } = await e.proveedorConCargo();
     const retiro = await registrarRetiro(e.propietario(), retiroConCheque(e, '1000.00'));
@@ -138,6 +158,11 @@ describe('lo que impide anular', () => {
       expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(422);
       expect(respuesta.cuerpo.error.codigo).toBe('retiro_liquidado');
     }
+    // Sin cobrar, la salida existe: se reabre y se anula desde Cuentas por pagar.
+    await esperarLigaDeOrigen(e.propietario(), retiro.movimiento.id, { modulo: 'cuentas-por-pagar' });
+    const reabierto = await e.propietario().post(`${RUTA_DE_RETIROS}/${retiro.id}/reabrir`, { motivo: 'Se anulará' });
+    expect(reabierto.estado, JSON.stringify(reabierto.cuerpo)).toBe(200);
+    expect((await anular(retiro.id)).estado).toBe(200);
   });
 
   it('con el cheque ya conciliado (cobrado) se rechaza aquí y en Bancos', async () => {
