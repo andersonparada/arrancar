@@ -18,6 +18,7 @@ const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
 let pagador: ClienteApi;
+let aprobador: ClienteApi;
 let cuentaBancariaId: string;
 let prestamo: string;
 let deuda: string;
@@ -36,10 +37,10 @@ beforeAll(async () => {
   await configurar('planilla.provisiones.indemnizacion', 'ninguna');
   await configurar('planilla.descuentos.forma_de_reintegro', 'por_bancos');
   ({ cuentaBancariaId } = await cuentaConChequera(cuenta.propietario, 'Reintegros', '50000.00'));
-  const aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
+  aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Aprobador',
     apellidos: 'Hallazgos',
-    permisos: [...PERMISOS_DE_PAGOS, 'planilla.montos.ver', 'planilla.planillas.aprobar'],
+    permisos: [...PERMISOS_DE_PAGOS, 'planilla.montos.ver', 'planilla.planillas.aprobar', 'planilla.planillas.anular'],
   });
   pagador = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Quien',
@@ -204,5 +205,69 @@ describe('cerrar un descuento con un reintegro por pagar', () => {
     });
     const pagado = await pagar(pendiente.cuerpo.id);
     expect(pagado.estado, JSON.stringify(pagado.cuerpo)).toBe(200);
+  });
+});
+
+async function aprobarSemana(semana: number): Promise<string> {
+  const planillaId = await planillaConDias(cuenta, { escenario, semana });
+  await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planillaId}/calcular`, {});
+  const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, {
+    motivoBajoMinimo: 'Jornal de prueba bajo el mínimo',
+  });
+  expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+  return planillaId;
+}
+
+describe('las funciones que cuentan el reintegro por pagar', () => {
+  it('no deja anular la planilla que lo respalda y el descuento no se da por cubierto', async () => {
+    const { id } = await crearDescuento(
+      cuenta.propietario,
+      prestamoDe(escenario, { cuota: '400.00', montoTotal: '800.00' }),
+    );
+    const segunda = await aprobarSemana(1);
+    const registrado = await cuenta.propietario.post(`${RUTA}/${id}/reintegros`, {
+      monto: '100.00',
+      motivo: 'Se descontó de más en la planilla',
+      forma: 'por_banco',
+    });
+    expect(registrado.estado, JSON.stringify(registrado.cuerpo)).toBe(201);
+
+    const anulada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${segunda}/anular`, {
+      motivo: 'Se aprobó por equivocación',
+    });
+    await aprobarSemana(2);
+
+    expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(422);
+    expect(anulada.cuerpo.error.mensaje).toMatch(/reintegr/i);
+    expect((await cuenta.propietario.get(`${RUTA}/${id}`)).cuerpo.estado).toBe('vigente');
+  });
+});
+
+describe('el finiquito con un reintegro por pagar de un descuento vigente', () => {
+  it('no se aprueba y dice a quién se le debe, sin decir de qué clase es', async () => {
+    const fin = '2026-03-22';
+    const terminada = await cuenta.propietario.post(`/api/planilla/trabajadores/${escenario.trabajadorId}/terminar`, {
+      fechaDeFin: fin,
+      causaDeFin: 'fin_de_plazo_u_obra',
+      confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
+    });
+    expect(terminada.estado, JSON.stringify(terminada.cuerpo)).toBe(200);
+    const creado = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {
+      grupoDePagoId: escenario.grupoDePagoId,
+      desde: fin,
+      hasta: fin,
+    });
+    expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+    const calculada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${creado.cuerpo.id}/calcular`, {});
+    expect(calculada.estado, JSON.stringify(calculada.cuerpo)).toBe(200);
+
+    const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${creado.cuerpo.id}/aprobar`, {
+      motivoBajoMinimo: 'Jornal de prueba bajo el mínimo',
+    });
+
+    expect(aprobada.cuerpo.error.codigo, JSON.stringify(aprobada.cuerpo)).toBe('finiquito_con_reintegro_por_pagar');
+    expect(aprobada.cuerpo.error.mensaje).toContain('páselo a este finiquito');
+    expect(aprobada.cuerpo.error.mensaje).not.toMatch(/embargo|préstamo|deuda/i);
   });
 });

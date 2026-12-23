@@ -83,12 +83,14 @@ export class AprobarPlanilla {
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
     await exigirDescuentosAlDia(this.dependencias, planilla.id.valor);
     await exigirDescuentosDentroDelSaldo(this.dependencias, planilla.instantanea());
-    await this.exigirSinReintegrosPorPagar(planilla.instantanea().id.valor);
+    await this.exigirSinReintegrosPorPagar(planilla.instantanea());
   }
 
   /** El reintegro por pagar de un descuento vigente de la relación detiene el finiquito. */
-  private async exigirSinReintegrosPorPagar(planillaId: string): Promise<void> {
+  private async exigirSinReintegrosPorPagar({ id, tipo }: { id: { valor: string }; tipo: string }): Promise<void> {
+    if (tipo !== 'finiquito') return;
     const { descuentos } = this.dependencias;
+    const planillaId = id.valor;
     if (!(await descuentos.reintegrosPorPagarEnElFiniquito(planillaId))) return;
     throw new FiniquitoConReintegroPorPagar((await descuentos.personasConReintegroPorPagar(planillaId)).vigentes);
   }

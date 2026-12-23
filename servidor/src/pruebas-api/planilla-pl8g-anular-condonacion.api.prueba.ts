@@ -2,6 +2,7 @@
  * PL-8g: anular una condonación registrada por error (§37.20). Reabre la deuda, retira el par de novedades o da por
  * resuelto el pendiente de Contabilidad y queda en la auditoría como `anular`.
  */
+import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
@@ -155,6 +156,36 @@ describe('anular una condonación', () => {
   });
 });
 
+describe('cuando no se puede anular una condonación', () => {
+  it('si hay otra posterior vigente, primero se anula esa', async () => {
+    await fijar('tratamiento_de_condonacion', 'solo_avisar');
+    const cambios = { clase: 'deuda_con_el_patrono', cuota: '20.00', montoTotal: '200.00' };
+    const deuda = await crearDescuento(cuenta.propietario, prestamoDe(escenario, cambios));
+    const rebajar = (montoTotal: string) =>
+      condona.put(`${RUTA_DE_DESCUENTOS}/${deuda.id}`, {
+        ...prestamoDe(escenario, { ...cambios, montoTotal }),
+        ...MOTIVO,
+      });
+    for (const montoTotal of ['150.00', '100.00']) {
+      const respuesta = await rebajar(montoTotal);
+      expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    }
+    const primera = (await condona.get(`${RUTA_DE_DESCUENTOS}/${deuda.id}/condonaciones`)).cuerpo as {
+      id: string;
+      monto: string;
+    }[];
+    const [laPrimera] = await comoPropietario<{ id: string }>(
+      'select id from planilla.condonaciones where descuento_id = $1 order by creado_en limit 1',
+      [deuda.id],
+    );
+    expect(primera).toHaveLength(2);
+
+    const respuesta = await anular(anula, { id: deuda.id, condonacionId: laPrimera!.id });
+
+    expect(respuesta.cuerpo.error.codigo, JSON.stringify(respuesta.cuerpo)).toBe('condonacion_con_otra_posterior');
+  });
+});
+
 describe('el cierre del mes con condonaciones sin planilla (A4)', () => {
   const avisoDelMes = async () => {
     const hoy = new Date();
@@ -175,5 +206,43 @@ describe('el cierre del mes con condonaciones sin planilla (A4)', () => {
 
     expect(aviso).toMatchObject({ nivel: 'aviso', mensaje: 'Condonaciones del mes sin planilla aprobada: 1' });
     expect(await avisoDelMes()).toBeUndefined();
+  });
+});
+
+describe('el relleno de los anulados por error de antes de PL-8g', () => {
+  it('sale de la auditoría de su anulación', async () => {
+    const deuda = await crearDescuento(
+      cuenta.propietario,
+      prestamoDe(escenario, { clase: 'deuda_con_el_patrono', cuota: '20.00', montoTotal: '200.00' }),
+    );
+    const anulada = await cuenta.propietario.post(`${RUTA_DE_DESCUENTOS}/${deuda.id}/anular`, {
+      motivo: 'Se registró por equivocación',
+      causa: 'registro_por_error',
+    });
+    expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
+    // Como estaba antes de la 0084: la auditoría decía `errorDeRegistro` y la columna no existía.
+    await comoPropietario(
+      `update core.auditoria set anterior = anterior || '{"errorDeRegistro": true}'
+        where recurso = 'planilla.descuentos' and registro_id = '${deuda.id}' and accion = 'anular'`,
+      [],
+    );
+    const migracion = await readFile(
+      new URL('../modulos/planilla/migraciones/0085_pl_8g_funciones.sql', import.meta.url),
+      'utf8',
+    );
+
+    await comoPropietario(
+      `alter table planilla.descuentos_programados disable trigger user;
+       update planilla.descuentos_programados set anulado_por_error = false where id = '${deuda.id}';
+       ${migracion.split('--> statement-breakpoint')[0]}
+       alter table planilla.descuentos_programados enable trigger user;`,
+      [],
+    );
+
+    const [fila] = await comoPropietario<{ error: boolean }>(
+      'select anulado_por_error as error from planilla.descuentos_programados where id = $1',
+      [deuda.id],
+    );
+    expect(fila!.error).toBe(true);
   });
 });

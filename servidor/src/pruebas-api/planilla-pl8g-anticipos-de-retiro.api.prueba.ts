@@ -1,8 +1,9 @@
 /** PL-8g: el anticipo que se entrega con el efectivo de un retiro, con la constancia que marca el custodio (§37.20). */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { comoAplicacion } from './soporte/consultas-de-aplicacion.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { cuentaConChequera, operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 import { RUTA_DE_RETIROS, fijarTopeDeRetiros, fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 import { prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
@@ -131,6 +132,62 @@ describe('un anticipo asignado a un retiro', () => {
 
     expect(respuesta.cuerpo.error.codigo).toBe('quien_registro_no_paga_el_anticipo');
     await fijarVariableDePlanilla(entorno, cuenta.empresaId, { clave: SEPARACION, valor: 'avisar' });
+  });
+
+  it('solo el custodio marca la entrega', async () => {
+    const retiroId = await abrirRetiro();
+    const id = await anticipoPorPagar('15.00');
+    await asignar(retiroId, id);
+    const otro = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'No es',
+      apellidos: 'Custodio',
+      permisos: [
+        'planilla.pagos.pagar',
+        'planilla.pagos.ver',
+        'planilla.montos.ver',
+        'planilla.grupos-de-pago.ver-todos',
+        'empresas.localidades.ver-todas',
+      ],
+    });
+
+    const respuesta = await otro.post(`${rutaDe(retiroId)}/${id}/entregar`, { constancia: 'firma' });
+
+    expect(respuesta.cuerpo.error.codigo, JSON.stringify(respuesta.cuerpo)).toBe('solo_el_custodio_entrega');
+  });
+
+  it('dos anticipos a la vez no pasan del saldo del retiro', async () => {
+    const retiroId = await abrirRetiro();
+    const [uno, otro] = [await anticipoPorPagar('600.00'), await anticipoPorPagar('600.00')];
+
+    const respuestas = await Promise.all([asignar(retiroId, uno), asignar(retiroId, otro)]);
+
+    expect(respuestas.map(({ estado }) => estado).sort()).toEqual([201, 422]);
+    expect(respuestas.find(({ estado }) => estado === 422)!.cuerpo.error.codigo).toBe('retiro_sin_saldo');
+  });
+
+  it('la aplicación solo ve las entregas de su empresa y de sus localidades y grupos, y no cambia el monto', async () => {
+    const sinAlcance = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Sin',
+      apellidos: 'Alcance',
+      permisos: ['planilla.pagos.ver'],
+    });
+    const custodio = (await operadorDeLaCuenta(cuenta)).usuarioId;
+    const contar = async (empresaId: string, usuarioId: string) =>
+      (
+        await comoAplicacion<{ total: number }>(
+          { cuentaId: cuenta.cuentaId, empresaId, usuarioId },
+          { sql: 'select count(*)::int as total from planilla.entregas_de_anticipos', parametros: [] },
+        )
+      )[0]!.total;
+    const [privilegio] = await comoPropietario<{ puede: boolean }>(
+      `select has_column_privilege('arrancar_app', 'planilla.entregas_de_anticipos', 'monto', 'update') as puede`,
+      [],
+    );
+
+    expect(await contar(cuenta.empresaId, custodio)).toBeGreaterThan(0);
+    expect(await contar(cuenta.empresaId, (await sinAlcance.get('/api/sesion')).cuerpo.usuario.id)).toBe(0);
+    expect(await contar('00000000-0000-0000-0000-000000000001', custodio)).toBe(0);
+    expect(privilegio!.puede).toBe(false);
   });
 
   it('el rol de la aplicación no borra entregas', async () => {
