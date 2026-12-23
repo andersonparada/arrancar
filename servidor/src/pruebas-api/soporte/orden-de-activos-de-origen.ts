@@ -8,7 +8,7 @@ import { mediador } from '../../modulos/core/mediador/contexto.js';
 import { comoPropietario } from './consultas-de-propietario.js';
 import type { CuentaDePrueba } from './escenarios.js';
 
-async function operadorDe(de: CuentaDePrueba): Promise<Operador> {
+export async function operadorDe(de: CuentaDePrueba): Promise<Operador> {
   const [fila] = await comoPropietario<{ id: string }>('select id from core.usuarios where usuario = $1', [de.usuario]);
   return {
     ...{ usuarioId: fila!.id, cuentaId: de.cuentaId, empresaId: de.empresaId, esSuperacceso: false },
