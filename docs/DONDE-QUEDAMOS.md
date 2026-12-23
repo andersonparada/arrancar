@@ -124,7 +124,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
 - **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
 - **Obligatorio antes del primer cliente:** LV-9 (mes en que se resta la retención de IVA; tras CXC-6), VCJ-4j, VCJ-7 (reporte «Cobrado sin caja ni banco»), CXC-4d, AB-8, CT-ORI-f, CT-ORI-g, CT-ORI-h, QA-R2, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; el nombre del cliente y de
-  quien recibió guardados en el recibo (CXC-3b-R). Antes del primero que use Activos fijos, AF-3d; Inventarios, INV-5d e INV-SF; Cultivos, CU-5f, CU-5g, CU-9d, CU-9c e INV-5d; de cada módulo, el motivo al cambiar sus variables de control (tabla del visto bueno en `diseno-ventas-y-caja.md`); y con
+  quien recibió guardados en el recibo (CXC-3b-R). Antes del primero que use Activos fijos, AF-3d; Inventarios, INV-5d, INV-SF e INV-SFc (soporte y factura del faltante); Cultivos, CU-5f, CU-5g, CU-9d, CU-9c e INV-5d; de cada módulo, el motivo al cambiar sus variables de control (tabla del visto bueno en `diseno-ventas-y-caja.md`); y con
   Cultivos, Inventarios y Contabilidad, también CU-CT-c.
 - **Avance al 2026-12-22, 21:00: unos 413 de 516 pasos (80 %).** Lo que más falta: Ventas y cobros.
 - La memoria es común con Ubuntu-24.04 (web-laravel), que se cerró el 2026-12-22 a las 14:39 por falta de memoria. WSL tiene ahora 22 GB; `suite.sh`
@@ -187,6 +187,15 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     reimprima un recibo de la caja después de usar su saldo.
   - **VCJ-17:** el cobro de una venta que se certifica debe nacer en la misma transacción que su cargo; si no, el recibo dirá «Anticipo».
   - **VCJ-12:** `saldo_a_favor_desaplicado` lleva la fecha de la aplicación y no la del día en que se quitó, y `cobro_anulado` no dice lo que revierte.
+- **Menor de CT-INV-bc (lo recoge INV-SF, salvo lo que nombra a otro paso):**
+  - **Qué acta hace falta** (obligatorio en INV-SF): notarial en el caso fortuito (Ley del IVA, art. 3 núm. 7); con un auditor de la SAT o notarial en los
+    perecederos (AG 5-2013, art. 5). Falta decirlo en `regla-de-iva.ts` y `textos-de-ajuste.ts`.
+  - `textoDeCuentasAdmitidas` debe quitar los grupos de ingresos cuando el rol tiene `sinIngresos`; la descripción de `ajuste_de_lo_salido` omite las donaciones y lo
+    que va a otro módulo; `edicion-de-enlaces.ts` dice «No se detiene nada» sin mirar; comentarios viejos en `detalles-de-ajuste.ts`.
+  - «Sigue trabajando» falta en el formulario del ajuste, la recepción de un traslado, la devolución de una obra y los saldos iniciales, y en `FichaDeAjuste.vue` queda
+    muy abajo; `AvisoDeTrabajando.vue` no debe quedar vacío ni decir otra cosa al subir un acta; «Completar el soporte» se puede cerrar mientras envía.
+  - `AyudaDeObraEnUso.vue` podría llevar a duplicar el activo; con Contabilidad apagada y Activos fijos encendido no hay aviso de la obra (INV-SFc). Faltan pruebas.
+  - Al unir VCJ-4j, `regla-de-iva.ts` choca.
 - **Menor de CT-ORI-ec:** la ayuda de C-6 habla de «balance» también sin Contabilidad, y ninguna prueba fija su texto; el mensaje de
   `mejora_anterior_a_una_nota` no dice con qué fecha volver a aplicar la nota; la tarjeta de la nota no muestra el exceso solo fiscal; la ventana se titula
   «Anular mejora» también para una nota de crédito. Sumar la pestaña Mejoras a CT-QA.

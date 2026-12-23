@@ -3,6 +3,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { EdicionDeMotivo } from '../../composables/compartido/motivo';
+import AvisoDeTrabajando from './AvisoDeTrabajando.vue';
 
 /** Una acción que pide el motivo (anular, descartar): dice qué va a pasar y el motivo queda en la auditoría. */
 defineProps<{
@@ -31,6 +32,7 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
         ayuda="Por qué se hace; queda registrado en la auditoría."
         :error="errores.motivo"
       />
+      <AvisoDeTrabajando :activo="enviando" />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>

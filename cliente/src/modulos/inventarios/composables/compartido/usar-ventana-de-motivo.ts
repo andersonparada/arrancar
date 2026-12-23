@@ -19,6 +19,7 @@ export function usarVentanaDeMotivo<Resultado>(
   }
 
   async function guardar(): Promise<void> {
+    if (enviando.value) return;
     errores.value = faltaElMotivo(edicion.value);
     if (Object.keys(errores.value).length) return;
     const salida: { resultado?: Resultado } = {};

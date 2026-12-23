@@ -2056,6 +2056,13 @@ Respondida con los dictámenes de `contador-guatemala` y `arquitecto-de-datos` d
    - En un negocio de una sola persona se permite y queda `autoaprobada`: en este flujo manda VJ-P12 sobre `inventarios.ajustes.aprobar_lo_propio`.
    - El reporte de ajustes lo marca «por venta anulada», con quién autorizó.
 4. **Soporte de la merma:** número y archivo se piden y su falta **se avisa, no bloquea**. Como el acta o la denuncia puede tardar, se podrá **completar el soporte de un ajuste ya aprobado**, con `inventarios.ajustes.aprobar` y auditoría. Con el mes abierto se recalcula `requiere_factura` y se informa a Contabilidad; con el mes cerrado el soporte solo se archiva y se avisa al contador. El `arquitecto-de-datos` define el mecanismo.
+   - *Reemplazada (respuesta del representante a CT-INV-bc, 2026-12-22, en `diseno-contabilidad.md`):* número y archivo se
+     piden, y su falta se avisa sin bloquear. El soporte se completa después con la ruta de CT-INV-b, con el mes abierto o
+     cerrado. La marca «Requiere factura» no cambia sola: la resuelve una persona (INV-SF). Contabilidad sigue §CT-INV-b.9.
+     J-P2 = a. La orden usa el texto de «Aprobar» de su decisión 1; la ayuda al anular (J.11) es: «Si ya la tiene, adjúntela
+     ahora. También puede completarla después en Inventarios. En el régimen general del IVA, el faltante queda marcado
+     «Requiere factura» aunque la complete después.» Al unir VCJ-4j, ajustar J.5, J.10 y J.11, y quitar
+     `AVISO_DE_MERMA_SIN_SOPORTE` y su sustitución.
 5. **Salida especial:** `salida_especial` inmediata. El soporte escrito es obligatorio, como ya lo es en Inventarios. Quien anula o quien autoriza debe tener el permiso de Inventarios para registrarla.
 6. **IVA:** `requiere_factura` y el aviso salen de `ReglaDeIva` (§6.8 de Inventarios), según el régimen vigente a la fecha del hecho. Una venta de control anulada por merma sin soporte sí la requiere en el régimen general.
 7. **Falla cerrado** si quien anula no ve la bodega o Inventarios está desactivado, igual que con «volvió».

@@ -7697,6 +7697,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cargan la puente por el costo completo y devolver una línea descartada antes del inicio avisa que quedó fuera de la puente (también en la
   bandeja). Migración `0046` de Libro de compras. Falta `contador-guatemala` (C-1 a C-3); quedan C-2, P-1 y P-2 como pasos propios.
 
+- **2026-12-22, CT-INV-bc (pantallas de CT-INV-b).** Completar el soporte de un faltante aprobado, aviso y ayuda del costo de una
+  obra en uso, cuentas que admiten «Otros ingresos» y la recuperación de costos, ayuda de `ajuste_de_lo_salido` y aviso de
+  «sigue trabajando». Sin migraciones. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: hecho».
 - **2026-12-22, CT-INV-b (Contabilidad e Inventarios, servidor).** Reparto por salida de fletes, rebajas y recálculos, soporte
   posterior de un faltante, arrastre al cambiar el tipo del artículo, llave `recuperacion_de_costos` y puentes con el módulo
   apagado. El representante respondió B-P1 a B-P7. Quedan CT-INV-bc (pantallas) y CU-CT-c, que va **antes del primer
@@ -7760,3 +7763,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`pruebas-api/empaquetado/`): cargarla baja de decenas de segundos a unos 3. (2) Las demás no preparan bases de datos. (3) `vaciarTablas` reemplaza al `truncate`
   en cascada. (4) `probar:cola` y `revisar:rapido` siguen solos si pasan de 9 minutos y se retoman con el mismo comando. (5) La revisión rápida usa
   TypeScript 7 (`herramientas/tipos`) en el servidor: 12 segundos en lugar de hasta 3 minutos; al construir y en la revisión completa sigue mandando el 5.9.
+- **2026-12-22, CT-INV-bc: correcciones de la revisión y respuesta del representante.** Los avisos del IVA del faltante tienen un
+  texto para cada momento y hablan de la marca «Requiere factura»; la ventana del soporte avisa que no se puede corregir.
+  Paso nuevo **INV-SF / INV-SFc** («Soporte y factura del faltante»), antes de la primera empresa en producción con
+  Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».
