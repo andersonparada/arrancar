@@ -8,7 +8,7 @@ import { type CodigoPorRuta, esDeLaAplicacion, FUENTES, leerCodigo } from './cod
 
 const PAQUETES = resolve(FUENTES, '..', '..', 'node_modules', '.cache', 'arrancar', 'aplicacion-empaquetada');
 /** Cámbielo si cambia la forma de empaquetar: los paquetes ya hechos dejan de servir. */
-const VERSION = '1';
+const VERSION = '2';
 const HORAS_SIN_USO = 3;
 
 /** Los módulos que se importan del paquete los carga Node directamente, sin pasar por Vite. */
