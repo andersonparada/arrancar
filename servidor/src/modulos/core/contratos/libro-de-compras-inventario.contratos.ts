@@ -6,6 +6,16 @@
 export const CAUSAS_DE_DESCARTE_DE_COMPRA = ['saldos_iniciales', 'gasto'] as const;
 export type CausaDeDescarteDeCompra = (typeof CAUSAS_DE_DESCARTE_DE_COMPRA)[number];
 
+/** La orden `libro-de-compras.cambiar_marca_de_inventario` que manda Inventarios. */
+export interface OrdenDeCambioDeMarca {
+  lineaId: string;
+  documentoId: string;
+  esInventario: boolean;
+  motivo: string;
+  /** La del descarte; al devolver, la del descarte que se deshace. */
+  causaDelDescarte?: CausaDeDescarteDeCompra | null;
+}
+
 /** `marca_de_inventario_cambiada`: el costo de la línea entra o sale del puente de compras de inventario. */
 export interface DatosDeCambioDeMarca {
   empresaId: string;

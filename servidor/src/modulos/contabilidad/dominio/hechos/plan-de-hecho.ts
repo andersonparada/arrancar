@@ -54,6 +54,8 @@ export interface PartidaPlanificada {
   segunElOrigen?: DependenciaDelOrigen;
   /** Lo pone quien completa la partida según el origen. */
   aviso?: AvisoDelHecho;
+  /** Igual: por qué revisar el hecho si al final no queda partida. */
+  motivoSinPartida?: string;
 }
 
 /** Qué cuentas cambian en la reversa de un documento anulado cuando ya no se puede cancelar (V-5). */
