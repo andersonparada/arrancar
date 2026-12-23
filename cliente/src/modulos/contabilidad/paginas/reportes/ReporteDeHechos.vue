@@ -7,11 +7,14 @@ import BotonVerMas from '../../componentes/reportes/BotonVerMas.vue';
 import CamposDeRango from '../../componentes/reportes/CamposDeRango.vue';
 import ListaDeHechos from '../../componentes/reportes/ListaDeHechos.vue';
 import MarcoDeReporte from '../../componentes/reportes/MarcoDeReporte.vue';
+import VentanaDeResolucion from '../../componentes/reportes/VentanaDeResolucion.vue';
 import { faltanPorTraer, lineasDelRango } from '../../composables/reportes/filtros-de-reporte';
 import { usarReporteDeHechos } from '../../composables/reportes/usar-reportes-de-control';
+import { usarResolucionDeHecho } from '../../composables/reportes/usar-resolucion-de-hecho';
 import { REPORTES_DE_CONTABILIDAD } from '../../textos';
 
 const r = usarReporteDeHechos();
+const { hecho, motivo, enviando, errores, abrir, guardar, cerrar } = usarResolucionDeHecho(r.generar);
 const lineas = computed(() => {
   const u = r.usados.value;
   return u && (u.desde || u.hasta) ? lineasDelRango(u, [], (f) => (f ? formatearFecha(f) : '…')) : [];
@@ -43,7 +46,7 @@ const lineas = computed(() => {
         <p class="mb-2 text-sm text-tierra-600 dark:text-tierra-300" role="status">
           {{ r.reporte.value.total }} {{ r.reporte.value.total === 1 ? 'caso' : 'casos' }} sin partida
         </p>
-        <ListaDeHechos :hechos="r.reporte.value.elementos" />
+        <ListaDeHechos :hechos="r.reporte.value.elementos" @resolver="abrir" />
         <BotonVerMas
           :faltan="faltanPorTraer(r.reporte.value.elementos.length, r.reporte.value.total)"
           :cargando="r.cargando.value"
@@ -52,5 +55,13 @@ const lineas = computed(() => {
         />
       </template>
     </div>
+    <VentanaDeResolucion
+      v-model:motivo="motivo"
+      :abierta="!!hecho"
+      :enviando="enviando"
+      :errores="errores"
+      @guardar="guardar"
+      @cerrar="cerrar"
+    />
   </MarcoDeReporte>
 </template>

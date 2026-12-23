@@ -48,7 +48,8 @@ export class CalcularPlanilla {
       await exigirAlcanceCompleto(aprobacion, planillaId);
       const propiedades = planilla.instantanea();
       const ajustesDescartados = await this.dependencias.recibos.contarAjustes(planillaId);
-      const calculados = await calculador.calcular(operador, propiedades);
+      const embargos = { verEmbargos: vista.verEmbargos === true };
+      const calculados = await calculador.calcular(operador, propiedades, embargos);
       await this.guardar(operador, { planilla: planillaParaLeerDe(propiedades), calculados });
       const totales = totalesDeLaPlanilla(calculados.recibos.map(({ recibo }) => recibo));
       planilla.marcarCalculada({ usuarioId: operador.usuarioId, en: new Date() }, totales);

@@ -165,7 +165,7 @@ describe('un anticipo pagado por Bancos', () => {
   });
 });
 
-describe('un anticipo que ya estaba entregado (formulario o Excel)', () => {
+describe('un anticipo que ya estaba entregado (carga de saldos por Excel)', () => {
   const alFormulario = (cambios: Record<string, unknown> = {}) =>
     crearDescuento(cuenta.propietario, {
       trabajadorId: escenario.trabajadorId,
@@ -178,14 +178,14 @@ describe('un anticipo que ya estaba entregado (formulario o Excel)', () => {
       ...cambios,
     });
 
-  it('tiene su partida de entrega: la cuenta por cobrar contra la caja general', async () => {
+  it('no hace partida de entrega: su saldo entra en la apertura (§37.23, punto 1)', async () => {
     const caja = await crearCuentaDeDetalle(cuenta.propietario, { codigo: '1.8', nombre: 'Caja de planilla' });
     await enlazar('caja_general_de_planilla', null, caja);
 
     const anticipo = await alFormulario();
 
-    expect(await partidasDelOrigen('planilla.anticipos', anticipo.id)).toBe(1);
-    expect(await saldoDeLaCuenta(caja)).toBe(-30_000);
+    expect(await partidasDelOrigen('planilla.anticipos', anticipo.id)).toBe(0);
+    expect(await saldoDeLaCuenta(caja)).toBe(0);
   });
 
   /** Con `solo_avisar` la condonación queda pendiente; como ingreso afecto va en la planilla (prueba de los abonos). */

@@ -63,6 +63,7 @@ export async function registrarCondonacion(
   const { trabajadorId, localidadId, grupoDePagoId } = antes;
   const ubicacion = { trabajadorId, localidadId, grupoDePagoId, empresaId: operador.empresaId };
   await dependencias.condonaciones.agregar(condonacion, ubicacion);
+  if (condonacion.novedadId !== null) await dependencias.novedadesDeDescuentos.ubicar(operador, trabajadorId);
   await informar(dependencias, { operador, antes, condonacion });
 }
 

@@ -43,7 +43,7 @@ beforeAll(async () => {
   condona = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Quien',
     apellidos: 'Condona',
-    permisos: [...BASE, 'planilla.anticipos.condonar'],
+    permisos: [...BASE, 'planilla.anticipos.condonar', 'planilla.descuentos.importar', 'planilla.embargos.ver'],
   });
   sinCondonar = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Sin',
@@ -166,11 +166,8 @@ describe('bajar el monto total editando es condonar la diferencia', () => {
 });
 
 describe('el monto total es obligatorio en lo condonable (§31.6 1)', () => {
-  it.each([
-    ['anticipo', anticipoDe],
-    ['deuda con el patrono', deudaDe],
-  ])('crear un/a %s sin monto total responde 422 monto_total_obligatorio', async (_nombre, hacer) => {
-    const respuesta = await cuenta.propietario.post(RUTA_DE_DESCUENTOS, { ...hacer(), montoTotal: undefined });
+  it('crear una deuda con el patrono sin monto total responde 422 monto_total_obligatorio', async () => {
+    const respuesta = await cuenta.propietario.post(RUTA_DE_DESCUENTOS, { ...deudaDe(), montoTotal: undefined });
 
     expect(respuesta.estado).toBe(422);
     expect(respuesta.cuerpo.error.codigo).toBe('monto_total_obligatorio');

@@ -16,7 +16,23 @@ const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
   monto_de_pago_no_cuadra: 'El monto del pago no coincide con el neto de sus recibos.',
   recibo_no_pagable: 'El recibo no se puede pagar: su planilla no está aprobada o el recibo ya no vale.',
   retiro_excedido: 'Lo repartido del retiro no puede pasar de lo retirado.',
-  entrega_no_se_revierte: 'La entrega del efectivo ya se marcó: solo se revierte anulando el pago.',
+  entrega_no_se_revierte:
+    'La entrega del efectivo ya se marcó. En un recibo se deshace anulando el pago; en un anticipo no se puede quitar por ' +
+    'ahora: deposite ese efectivo aparte y regístrelo en "Abonos"',
+  entrega_quitada_no_cambia: 'Este anticipo ya se quitó del retiro y esa entrega no cambia.',
+  entrega_sin_asignar: 'El anticipo no está asignado a un retiro: asígnelo antes de marcar su entrega.',
+  entrega_nace_vigente: 'Una entrega nueva se asigna sin quitar.',
+  anticipo_con_abonos: 'El anticipo tiene abonos: anúlelos antes.',
+  anticipo_con_condonacion: 'El anticipo tiene una condonación vigente: anúlela antes.',
+  condonacion_anulada_sin_reabrir: 'Al anular la condonación, el descuento tiene que volver a quedar como estaba.',
+  condonacion_anulada_con_novedades:
+    'No se puede anular la condonación mientras la planilla todavía tenga el ingreso de lo perdonado.',
+  condonacion_nace_vigente: 'Una condonación nueva se registra vigente.',
+  pago_del_reintegro_fijo: 'Los datos del pago de un reintegro no se cambian: anúlelo y registre otro.',
+  reintegro_sin_pago: 'El reintegro no puede quedar pagado sin los datos de su pago.',
+  causa_del_cierre_fija: 'Por qué y cuándo se cerró un descuento no se cambia.',
+  descuento_cerrado_no_se_reabre: 'Un descuento terminado o anulado no se vuelve a abrir.',
+  causa_del_cierre_sin_abono: 'El cierre por abono necesita el abono que lo cerró.',
   pago_anulado_con_recibos_vigentes:
     'Un pago anulado no puede conservar recibos vigentes: anúlelo viendo todos los recibos del pago.',
   pago_anulado_no_cambia: 'El pago ya está anulado y sus recibos no cambian.',
@@ -26,6 +42,19 @@ const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
   monto_total_menor_que_lo_cobrado:
     'Lo ya cobrado supera el monto nuevo; anule primero el abono que sobra o registre un reintegro.',
   abono_o_reintegro_anulado: 'El abono o el reintegro ya está anulado y no vuelve a valer.',
+  condonacion_tomada:
+    'Una planilla aprobada ya tomó lo condonado: anule primero esa planilla si procede; si no, consulte a su contador.',
+  condonacion_con_finiquito: 'La relación laboral ya tiene un finiquito aprobado: la condonación no se anula.',
+  condonacion_con_otra_posterior: 'Hay una condonación posterior de este descuento: anule primero la más reciente.',
+  condonacion_anulada_no_cambia: 'La condonación ya está anulada y no cambia.',
+  reintegro_por_pagar: 'Hay un reintegro por pagar de este descuento: páguelo o anúlelo primero.',
+  reintegro_pagado_no_vuelve: 'El reintegro ya se pagó y no vuelve a quedar por pagar.',
+  retiro_no_abierto: 'El retiro ya no está abierto.',
+  retiro_con_pagos: 'El retiro tiene entregas y no se puede anular.',
+  retiro_con_entregas_pendientes: 'Faltan entregas por marcar en este retiro.',
+  anticipo_sin_entrega: 'Falta la constancia de entrega del efectivo.',
+  entrega_no_cuadra_con_el_anticipo:
+    'El anticipo no cuadra con lo que se entregó o se asignó al retiro: quítelo del retiro o registre otro anticipo.',
 };
 
 /** Un disparador de la base rechazó un cambio que tocaba algo ya aprobado o ya usado. */

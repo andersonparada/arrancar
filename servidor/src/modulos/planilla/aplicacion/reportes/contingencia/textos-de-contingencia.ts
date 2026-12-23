@@ -16,6 +16,10 @@ export const TEXTOS_DE_CONTINGENCIA: Record<AvisoDeContingencia, string> = {
     'Terminó por fallecimiento: la prestación post mortem no la calcula el sistema.',
   salario_retirado_sin_entregar:
     'El efectivo retirado del banco para pagar sueldos sigue en custodia pasado el plazo: no es salario pagado hasta que la persona lo recibe con su firma o huella (CT arts. 88, 92 y 102).',
+  reintegro_sin_pagar:
+    'La empresa le debe un reintegro a una persona con la relación terminada: ninguna planilla ordinaria se lo pagará.',
+  condonacion_sin_tomar:
+    'Se condonó un saldo y ninguna planilla lo tomó como ingreso afecto. No se le debe dinero; revíselo con su contador.',
   dias_pagados_sin_dpi: 'Días pagados a una persona sin DPI en el año.',
   altas_sin_documento: 'Personas activas sin DPI: vea el reporte «Datos incompletos».',
   bonificacion_de_productividad_documentada:

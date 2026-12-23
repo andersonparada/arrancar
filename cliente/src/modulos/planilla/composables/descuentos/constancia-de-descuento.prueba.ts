@@ -74,7 +74,7 @@ describe('constancia de la deuda con el patrono', () => {
     const original = { ...lleno, id: 'd-1' };
     expect(datosDeConstancia('anticipo', original).subtipoDeDeuda).toBeNull();
     expect(datosDeConstancia('anticipo', original).constanciaNumero).toBe('P-1');
-    expect(datosDeConstancia('cuota_sindical', lleno)).toEqual({
+    expect(datosDeConstancia('embargo_comun', lleno)).toEqual({
       subtipoDeDeuda: null,
       constanciaTipo: null,
       constanciaNumero: null,

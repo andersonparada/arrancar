@@ -56,7 +56,7 @@ export function resumenDelPagoDeAnticipo(datos: {
   const partes = [
     `Se entrega ${formatearMonto(monto.replace(',', '.'))} a ${persona} ${textoDelMedio(pago, medios)}.`,
     pago.forma === 'efectivo_sin_banco'
-      ? 'Sin banco no hay otro control: pida que la persona firme o ponga huella.'
+      ? 'Sin banco no hay otro control: pida que la persona firme o ponga huella, y guarde ese papel.'
       : `Forma de pago: ${NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO[pago.forma].toLowerCase()}; queda registrada en Bancos.`,
   ];
   const plan = textoDelPlan({ monto, cuota, autorizacionEscrita, plan: datos.plan });

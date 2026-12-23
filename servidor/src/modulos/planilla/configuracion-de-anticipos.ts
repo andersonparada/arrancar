@@ -7,9 +7,17 @@ import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modu
  */
 export const configuracionDeAnticipos: DefinicionConfiguracion[] = [
   definirConfiguracion({
+    clave: 'planilla.anticipos.dias_por_pagar_para_avisar',
+    descripcion: 'Días que un anticipo puede estar «por pagar» antes de que el reporte lo marque.',
+    esquema: z.number().int().min(1).max(60),
+    predeterminado: 3,
+    niveles: ['empresa', 'instalacion'],
+    publica: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.anticipos.separacion_de_funciones',
     descripcion:
-      'Qué pasa si quien registra un anticipo también lo paga, o si quien lo registró o pagó condona su saldo: bloquear (otra persona lo paga o lo condona) o avisar (se permite con aviso y rastro). Si Bancos aplica su aprobación al pago, siempre se bloquea.',
+      'Qué pasa si quien registró un anticipo o una deuda también lo paga, lo asigna a un retiro, lo entrega, recibe su abono en efectivo, lo condona o lo anula por error; si quien registró un abono o una condonación también los anula; y si quien registró un reintegro también lo paga. bloquear: lo hace otra persona, y el tope de un retiro no cuenta los anticipos de quien lo abre ni los del custodio. avisar: se permite con aviso y rastro. Si Bancos aplica su aprobación al pago o al retiro, siempre se bloquea',
     esquema: z.enum(['bloquear', 'avisar']),
     predeterminado: 'avisar',
     niveles: ['empresa', 'instalacion'],

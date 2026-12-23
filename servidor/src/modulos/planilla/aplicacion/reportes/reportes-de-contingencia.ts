@@ -1,4 +1,4 @@
-import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
+import { columna, NOTA_DE_ALCANCE, notasDeReserva, type DefinicionDeReporte } from './definicion-de-reporte.js';
 import { leerContingencia } from './contingencia/leer-contingencia.js';
 
 /**
@@ -26,5 +26,8 @@ export const contingenciaLaboral: DefinicionDeReporte = {
     'La empresa no admite menores de 18 años (P-13); por eso no hay avisos de menores.',
     'Los retiros de efectivo abiertos que pasaron el plazo (planilla.retiros.dias_para_aviso) salen solo con el permiso de ver pagos.',
   ],
-  leer: (fuentes, operador, filtro) => leerContingencia(fuentes, operador, filtro),
+  leer: async (fuentes, operador, filtro) => ({
+    filas: await leerContingencia(fuentes, operador, filtro),
+    notas: notasDeReserva(filtro.verEmbargos),
+  }),
 };

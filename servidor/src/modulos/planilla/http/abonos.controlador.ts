@@ -1,3 +1,5 @@
+import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
+import type { PagarReintegro } from '../aplicacion/casos-uso/abonos/pagar-reintegro.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AnularReintegro } from '../aplicacion/casos-uso/abonos/anular-reintegro.js';
@@ -11,6 +13,7 @@ import type {
   AnulacionDeAbonoSolicitada,
   ParamsDeAbono,
   ParamsDeAbonos,
+  PagoDeReintegroSolicitado,
   ParamsDeReintegro,
   ReintegroSolicitado,
 } from './abonos.esquemas-http.js';
@@ -21,6 +24,7 @@ export interface CasosDeUsoDeAbonos {
   anular: AnularAbono;
   registrarReintegro: RegistrarReintegro;
   anularReintegro: AnularReintegro;
+  pagarReintegro: PagarReintegro;
 }
 
 /** Traduce las peticiones HTTP de los abonos a casos de uso; no contiene reglas de negocio. */
@@ -60,9 +64,17 @@ export class AbonosControlador {
       descuentoId: solicitud.params.descuentoId,
       solicitud: solicitud.body,
       vista: vistaDeDescuentosDe(solicitud),
+      puedePagar: contextoDe(solicitud).permisos.has('planilla.descuentos.pagar_reintegros'),
     });
     return respuesta.status(201).send(reintegro);
   };
+
+  pagarReintegro = (solicitud: FastifyRequest<{ Params: ParamsDeReintegro; Body: PagoDeReintegroSolicitado }>) =>
+    this.casosDeUso.pagarReintegro.ejecutar(operadorDe(solicitud), {
+      ...solicitud.params,
+      pago: solicitud.body,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
 
   anularReintegro = (solicitud: FastifyRequest<{ Params: ParamsDeReintegro; Body: AnulacionDeAbonoSolicitada }>) =>
     this.casosDeUso.anularReintegro.ejecutar(operadorDe(solicitud), {

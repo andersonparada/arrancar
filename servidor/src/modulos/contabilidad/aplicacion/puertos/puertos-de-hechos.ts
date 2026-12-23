@@ -16,6 +16,9 @@ export interface HechoGuardado {
   eventoId: string;
   estado: EstadoDeHecho;
   intentos: number;
+  nombre: string;
+  fechaDelHecho: string;
+  errorCodigo: string | null;
 }
 
 /** Lo que se anota de un evento procesado. */

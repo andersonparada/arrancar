@@ -13,6 +13,7 @@ import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persis
 import type {
   CausaDelCierre,
   ClaseDeDescuento,
+  DineroDeLaCaja,
   EstadoDeDescuento,
   FormaDeDescuento,
   FormaDePagoDeAnticipo,
@@ -21,6 +22,7 @@ import type {
   TipoDeConstancia,
 } from '../../dominio/datos-de-descuento.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
+import { reglasDeAnulacionPorError } from './descuentos-anulados-por-error.restricciones.js';
 import { reglasDeConstanciaYPlan } from './descuentos-programados.constancias.js';
 import { reglasDeLaLiquidacion } from './descuentos-en-la-liquidacion.restricciones.js';
 import { indicesDeDescuento, reglasDeDescuento } from './descuentos-programados.restricciones.js';
@@ -97,6 +99,23 @@ export const descuentosProgramados = esquemaPlanilla.table(
     alcanzaIndemnizacion: boolean().notNull().default(false),
     /** La foto de `planilla.anticipos.periodos_minimos` al crear el anticipo o la deuda por daños (§37.19). */
     periodosMinimosDelPlan: smallint(),
+    /**
+     * Solo en un anticipo ya entregado que se cargó por Excel como saldo inicial: cuándo se entregó de verdad. Marca que
+     * no publica salida de dinero (§37.23, punto 1).
+     */
+    fechaDeEntregaAnterior: date({ mode: 'string' }),
+    /** El número o la fecha del vale de esa entrega anterior, si se anotó. */
+    valeDeEntregaAnterior: text(),
+    /** Se anuló porque se registró mal: no es condonación (§37.20). */
+    anuladoPorError: boolean().notNull().default(false),
+    /** La fecha con que se anuló (la de su evento contable): obligatoria en un anulado e inmutable (§37.29, 10). */
+    fechaDeAnulacion: date({ mode: 'string' }),
+    /** Quién lo anuló (para el reporte de «la misma persona»). */
+    anuladoPor: uuid(),
+    /** En un anticipo anulado por error sin Bancos ni retiro, si el dinero salió de la caja. */
+    dineroDeLaCaja: text().$type<DineroDeLaCaja>(),
+    /** El anticipo correcto, cuando el dinero salió a otra persona. */
+    corregidoEnDescuentoId: uuid(),
     ...marcasDeTiempo,
     ...autoria,
   },
@@ -109,6 +128,7 @@ export const descuentosProgramados = esquemaPlanilla.table(
     ...reglasDeDescuento(t),
     ...reglasDeLaLiquidacion(t),
     ...reglasDeConstanciaYPlan(t),
+    ...reglasDeAnulacionPorError(t),
     politicaPorEmpresa(),
     politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),
     politicaPorAlcance(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id'),

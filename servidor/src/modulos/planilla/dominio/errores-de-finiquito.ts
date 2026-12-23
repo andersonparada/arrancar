@@ -20,9 +20,10 @@ export interface MotivoDeSalariosPendientes {
 export class FiniquitoConSalariosPendientes extends ReglaDeNegocioInfringida {
   readonly codigo = 'finiquito_con_salarios_pendientes';
 
-  constructor(pendientes: MotivoDeSalariosPendientes[]) {
+  constructor(pendientes: MotivoDeSalariosPendientes[], mensaje?: string) {
     super(
-      'Antes de liquidar apruebe la planilla ordinaria que contiene la fecha de fin y las novedades pendientes de cada persona.',
+      mensaje ||
+        'Antes de liquidar apruebe la planilla ordinaria que contiene la fecha de fin y las novedades pendientes de cada persona.',
       { trabajadores: pendientes },
     );
   }

@@ -6,6 +6,7 @@ import type {
   SubtipoDeDeuda,
   TipoDeConstancia,
 } from '../../servicios/descuentos.tipos';
+import { PAPEL_POR_CLASE } from './campos-de-la-clase';
 
 /** Subtipo y constancia de un descuento, como se escriben en la ventana. */
 export interface EdicionDeConstancia {
@@ -26,6 +27,8 @@ export const NOMBRES_DE_CONSTANCIA: Record<TipoDeConstancia, string> = {
   documento_de_venta: 'Documento de venta',
   aceptacion_escrita: 'Aceptación escrita de la persona',
   sentencia: 'Sentencia de un juez',
+  solicitud_del_sindicato: 'Solicitud del sindicato o la cooperativa',
+  autorizacion_del_trabajador: 'Autorización del trabajador',
 };
 
 /**
@@ -95,21 +98,41 @@ type DatosDeConstancia = Pick<
   'subtipoDeDeuda' | 'constanciaTipo' | 'constanciaNumero' | 'constanciaFecha'
 >;
 
+/** El papel fijo de la clase; en la cuota sindical o de cooperativa vale el que se eligió de los dos. */
+function papelDe(
+  clase: ClaseDeDescuento | null,
+  { constanciaTipo }: EdicionDeConstancia,
+): TipoDeConstancia | undefined {
+  if (clase === 'cuota_sindical' && constanciaTipo === 'autorizacion_del_trabajador') return constanciaTipo;
+  return clase ? PAPEL_POR_CLASE[clase] : undefined;
+}
+
+/** El tipo de documento que se manda: el de la clase (voluntarios y sindical), el elegido (deuda) o ninguno. */
+function tipoQueSeManda(
+  clase: ClaseDeDescuento | null,
+  edicion: EdicionDeConstancia & { id?: string | null },
+): TipoDeConstancia | null {
+  const papel = papelDe(clase, edicion);
+  if (papel) return papel;
+  const conservada = clase === 'anticipo' && !!edicion.id && edicion.constanciaTipo === 'documento_firmado';
+  return clase === 'deuda_con_el_patrono' || conservada ? edicion.constanciaTipo : null;
+}
+
 /**
- * Lo que se manda: la deuda con el patrono lleva subtipo y constancia; el anticipo conserva solo la que el descuento que se
- * corrige ya tenía (la del aumento de deuda), nunca la que quedó escrita antes de cambiar de clase; las demás clases, nada.
+ * Lo que se manda: la deuda con el patrono lleva subtipo y constancia; lo sindical y lo voluntario, su papel; el anticipo
+ * conserva solo la que el descuento que se corrige ya tenía (la del aumento de deuda), nunca la que quedó escrita antes de
+ * cambiar de clase; los embargos, nada.
  */
 export function datosDeConstancia(
   clase: ClaseDeDescuento | null,
   edicion: EdicionDeConstancia & { id?: string | null },
 ): DatosDeConstancia {
-  const conservada = clase === 'anticipo' && !!edicion.id && edicion.constanciaTipo === 'documento_firmado';
-  const llevaConstancia = clase === 'deuda_con_el_patrono' || conservada;
+  const tipo = tipoQueSeManda(clase, edicion);
   return {
     subtipoDeDeuda: clase === 'deuda_con_el_patrono' ? edicion.subtipoDeDeuda : null,
-    constanciaTipo: llevaConstancia ? edicion.constanciaTipo : null,
-    constanciaNumero: llevaConstancia ? textoONulo(edicion.constanciaNumero) : null,
-    constanciaFecha: llevaConstancia ? textoONulo(edicion.constanciaFecha) : null,
+    constanciaTipo: tipo,
+    constanciaNumero: tipo ? textoONulo(edicion.constanciaNumero) : null,
+    constanciaFecha: tipo ? textoONulo(edicion.constanciaFecha) : null,
   };
 }
 
@@ -128,11 +151,18 @@ function errorDelNumero(edicion: EdicionDeConstancia): string | null {
   return edicion.constanciaFecha ? null : 'Escriba el número del documento o su fecha.';
 }
 
+/** El papel de lo sindical y lo voluntario: basta su número o su fecha. */
+function erroresDelPapel(edicion: EdicionDeConstancia): Record<string, string> {
+  const numero = errorDelNumero(edicion);
+  return numero ? { constanciaNumero: numero } : {};
+}
+
 /** Errores por campo de la constancia de una deuda con el patrono; el servidor revisa lo de fondo. */
 export function erroresDeConstancia(
   clase: ClaseDeDescuento | null,
   edicion: EdicionDeConstancia,
 ): Record<string, string> {
+  if (clase && PAPEL_POR_CLASE[clase]) return erroresDelPapel({ ...edicion, constanciaTipo: PAPEL_POR_CLASE[clase]! });
   if (clase !== 'deuda_con_el_patrono') return {};
   if (!edicion.subtipoDeDeuda) {
     return { subtipoDeDeuda: 'Elija de qué es la deuda: préstamo, tienda o comisariato, o daños.' };

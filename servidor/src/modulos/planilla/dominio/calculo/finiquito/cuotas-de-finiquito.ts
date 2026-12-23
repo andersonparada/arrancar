@@ -1,5 +1,6 @@
 import { basesDe } from '../bases.js';
 import { calcularAportesPatronales, calcularIgssLaboral, cotizaAlIgss, type ContextoDeCuotas } from '../cuotas.js';
+import { recortarALaLegal } from '../recorte-de-la-cuota.js';
 import type { ConceptoDeCalculo, EmpresaDeCalculo, ParametrosDeCalculo } from '../entrada.js';
 import { ConceptoDeSistemaFaltante } from '../errores-de-calculo.js';
 import type { RecalculoDelRecibo } from '../recalculo.js';
@@ -57,6 +58,9 @@ export function cuotasDeFiniquito(
 const esCuota = ({ claveDeSistema }: LineaCalculada): boolean =>
   claveDeSistema !== null && CLAVES_DE_CUOTAS.has(claveDeSistema);
 
+const cuotaLegal = (datos: DatosDeCuotasDeFiniquito, lineas: readonly LineaCalculada[]): number =>
+  calcularIgssLaboral(contextoDeCuotas(datos), basesDe(lineas).seguridadSocial)?.monto ?? 0;
+
 /**
  * Lo que cambia al ajustar una línea de un finiquito: las cuotas se calculan de nuevo con las bases que quedaron. Una
  * cuota que ya se ajustó a mano queda fija, como en el motor ordinario. Los descuentos programados se miden de nuevo, y lo
@@ -66,7 +70,9 @@ export function recalcularCuotasDeFiniquito(
   datos: DatosDeCuotasDeFiniquito & { descuentos?: DatosDeDescuentosDelFiniquito },
   lineas: readonly LineaCalculada[],
 ): RecalculoDelRecibo {
-  const fijas = lineas.filter((linea) => !esCuota(linea) || linea.origen === 'ajuste_manual');
+  const sinCalcular = lineas.filter((linea) => !esCuota(linea) || linea.origen === 'ajuste_manual');
+  const recorte = recortarALaLegal(sinCalcular, cuotaLegal(datos, sinCalcular));
+  const fijas = recorte.lineas;
   const omitir = new Set(fijas.filter(({ origen }) => origen === 'ajuste_manual').map(({ conceptoId }) => conceptoId));
   const nuevas = cuotasDeFiniquito(datos, fijas).filter(({ conceptoId }) => !omitir.has(conceptoId));
   const deLey = retenerLoDeLeyDelFiniquito([...fijas, ...nuevas], contextoDeCuotas(datos));
@@ -79,5 +85,7 @@ export function recalcularCuotasDeFiniquito(
     bajoElMinimo: false,
     avisosDeEmbargos: [...deLey.avisos, ...aplicados.avisos],
     saldosDeDescuentos: new Map(saldos),
+    cuotaLaboralLegal: cuotaLegal(datos, aplicados.lineas),
+    ...(recorte.recortada && { cuotaRecortadaA: cuotaLegal(datos, sinCalcular) }),
   };
 }

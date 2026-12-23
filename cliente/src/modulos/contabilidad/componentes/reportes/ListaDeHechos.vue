@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { rotular } from '../../composables/reportes/filtros-de-reporte';
+import { seResuelveAMano } from '../../composables/reportes/resolucion-de-hecho';
 import type { HechoSinPartida } from '../../servicios/reportes.api';
 
 /** Lo que no llegó a ser partida: lo que falló o espera, lo que no la lleva (con su motivo) y lo que no llegó a hecho. */
 defineProps<{ hechos: HechoSinPartida[] }>();
+const emit = defineEmits<{ resolver: [hecho: HechoSinPartida] }>();
 
 const TONOS = { con_error: 'rojo', pendiente: 'trigo', sin_procesar: 'tierra', sin_partida: 'tierra' } as const;
 const ESTADOS = {
@@ -34,6 +37,9 @@ const ORIGENES = { hecho: 'Hecho contable', evento: 'Evento del módulo' } as co
       <p v-if="hecho.errorDetalle || hecho.errorCodigo" class="mt-2 break-words text-sm">
         <span class="font-medium">Motivo:</span> {{ hecho.errorDetalle ?? hecho.errorCodigo }}
       </p>
+      <div v-if="seResuelveAMano(hecho)" v-permiso="'contabilidad.hechos.resolver'" class="mt-3 print:hidden">
+        <BotonBase variante="secundario" @click="emit('resolver', hecho)">Marcar resuelto</BotonBase>
+      </div>
     </li>
   </ul>
 </template>

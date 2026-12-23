@@ -9,6 +9,8 @@ import {
 } from './entrada-de-ejemplo.soporte.js';
 import { descuento } from './embargos.soporte.js';
 import { recalcularDependientes } from './recalculo.js';
+import { ajustarLinea } from '../ajuste-de-linea.js';
+import { CuotaLaboralSobreLaLegal } from '../errores-de-planilla.js';
 
 /* §37.18, decisión 5: cuota asumida = cuota legal − cuota descontada; bajada a mano, la línea se recalcula y no desaparece. */
 
@@ -45,5 +47,32 @@ describe('la cuota laboral bajada a mano en una ordinaria con condonación', () 
 
     const embargo = recalculo.lineas.find((linea) => linea.descuentoProgramadoId === 'embargo-1');
     expect(embargo?.monto).toBe(Math.round((300_000 - 10_000) * 0.35));
+  });
+});
+
+describe('E4: la cuota asumida en todos los recibos, también sin condonación', () => {
+  const sinPar = { ...entrada, novedades: [] };
+  const conCuota = (monto: number) =>
+    reciboDe(sinPar).lineas.map((linea) =>
+      linea.naturaleza === 'igss_laboral' ? { ...linea, monto, origen: 'ajuste_manual' as const } : linea,
+    );
+
+  it('lo bajado a mano lo asume la empresa y el aporte se declara completo', () => {
+    const recalculo = recalcularDependientes(sinPar, conCuota(10_000));
+
+    const asumida = recalculo.lineas.find((linea) => linea.naturaleza === 'igss_laboral_asumida');
+    expect(asumida?.monto).toBe(recalculo.cuotaLaboralLegal! - 10_000);
+  });
+
+  it('la cuota legal viaja en el recálculo para rechazar lo que la supere', () => {
+    const lineas = conCuota(99_999);
+    const cuota = lineas.find((linea) => linea.naturaleza === 'igss_laboral')!;
+    const guardadas = lineas.map((linea, i) => ({ ...linea, id: `linea-${i}`, motivoDeAjuste: null }));
+    const lineaId = guardadas[lineas.indexOf(cuota)]!.id;
+    const ajuste = { lineaId, monto: 100_000, motivo: 'Cuota mayor que la legal' };
+
+    expect(() => ajustarLinea(guardadas, ajuste, (nuevas) => recalcularDependientes(sinPar, nuevas))).toThrow(
+      CuotaLaboralSobreLaLegal,
+    );
   });
 });

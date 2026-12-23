@@ -5,6 +5,7 @@ import { mediador } from '../../core/mediador/contexto.js';
 import { ListarHechos } from '../aplicacion/casos-uso/hechos/consultar-hechos.js';
 import type { DependenciasDeHechos } from '../aplicacion/casos-uso/hechos/dependencias-de-hechos.js';
 import { ProcesarEventos } from '../aplicacion/casos-uso/hechos/procesar-eventos.js';
+import { ResolverHecho } from '../aplicacion/casos-uso/hechos/resolver-hecho.js';
 import { ReprocesarHechos } from '../aplicacion/casos-uso/hechos/reprocesar-hechos.js';
 import { catalogoDeReglasDeContabilizacion } from '../dominio/hechos/reglas-de-contabilizacion.js';
 import { HechosControlador } from '../http/hechos.controlador.js';
@@ -64,6 +65,7 @@ export function rutasDeHechos() {
     new HechosControlador({
       listar: new ListarHechos({ unidadDeTrabajo: base.unidadDeTrabajo, consultas: new ConsultasDeHechosDrizzle() }),
       reprocesar: new ReprocesarHechos(base),
+      resolver: new ResolverHecho(base),
     }),
   );
 }

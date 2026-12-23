@@ -19,6 +19,8 @@ export const NATURALEZA_SUGERIDA = {
   terminacion_antes_del_plazo: 'obligacion',
   prestacion_post_mortem_fuera_del_sistema: 'obligacion',
   salario_retirado_sin_entregar: 'obligacion',
+  reintegro_sin_pagar: 'obligacion',
+  condonacion_sin_tomar: 'posible',
   dias_pagados_sin_dpi: 'posible',
   altas_sin_documento: 'posible',
   bonificacion_de_productividad_documentada: 'posible',

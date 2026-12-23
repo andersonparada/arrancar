@@ -102,6 +102,8 @@ export interface ConsultasDePagos {
   nombresDeTrabajadores(ids: readonly string[]): Promise<Map<string, string>>;
   /** Lo que ya se repartió del retiro: la suma de sus pagos vigentes, en centavos. */
   repartidoDelRetiro(retiroId: string): Promise<number>;
+  /** De lo repartido, lo apartado o entregado como anticipos. */
+  anticiposDelRetiro(retiroId: string): Promise<number>;
   /** Cuántos recibos tiene cada pago, sin limitar por alcance (para exigir que el usuario los vea todos). */
   recibosDeLosPagos(pagoIds: readonly string[]): Promise<Map<string, number>>;
   /** Cuántos recibos vigentes del retiro siguen sin marcar entregados, sin limitar por alcance. */
@@ -114,6 +116,8 @@ export interface ConsultasDePagos {
   netoPorPagarAprobado(): Promise<number>;
   /** Lo que los retiros abiertos aún no reparten (monto menos pagos vigentes), en centavos. Lo que el usuario ve. */
   sinRepartirEnRetirosAbiertos(): Promise<number>;
+  /** De los anticipos por pagar sin asignar que cuentan en el tope, los que registraron esos usuarios. */
+  anticiposPorPagarRegistradosPor(usuarioIds: readonly string[]): Promise<number>;
   /** Para las listas de retiros: lo repartido de cada uno. */
   repartidoDe(retiroIds: readonly string[]): Promise<Map<string, number>>;
 }
@@ -212,5 +216,5 @@ export interface CustodiosDeRetiros {
    * Si el usuario puede marcar las entregas: tiene `planilla.pagos.pagar` y ve (localidad y grupo) todos los recibos
    * dados. Sin recibos, solo revisa el permiso.
    */
-  puedeEntregar(usuarioId: string, reciboIds: readonly string[]): Promise<boolean>;
+  puedeEntregar(usuarioId: string, reciboIds: readonly string[], descuentoIds?: readonly string[]): Promise<boolean>;
 }

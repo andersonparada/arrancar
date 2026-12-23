@@ -59,7 +59,15 @@ const porRevisar = computed(
       <ul v-if="recibo.avisos.length" class="space-y-1 text-sm">
         <li v-for="aviso in recibo.avisos" :key="`${aviso.codigo}-${aviso.detalle ?? ''}`" class="flex gap-2">
           <TriangleAlert class="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
-          <span>{{ textoDeAvisoDeRecibo(aviso.codigo, aviso, recibo.lineas) }}</span>
+          <span>
+            {{ textoDeAvisoDeRecibo(aviso.codigo, aviso, recibo.lineas) }}
+            <RouterLink
+              v-if="aviso.enlace"
+              class="font-medium underline"
+              :to="`/planilla/trabajadores/${aviso.enlace.trabajadorId}`"
+              >Abrir la ficha de la persona</RouterLink
+            >
+          </span>
         </li>
       </ul>
       <section v-for="grupo in grupos" :key="grupo.tipo" :aria-label="grupo.titulo">

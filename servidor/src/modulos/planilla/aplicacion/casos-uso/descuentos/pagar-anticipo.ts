@@ -8,11 +8,12 @@ import {
   type VistaDeDescuentos,
 } from '../../dto/descuento.dto.js';
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
+import { registrarEntregaEnElActo } from './entrega-en-el-acto.js';
 import { publicarAnticipoPagado } from './eventos-de-anticipos.js';
 import { PagadorDeAnticipos } from './pagador-de-anticipos.js';
 import type { DependenciasDeAnticipos } from './registrar-anticipo.js';
 import { ejecutarUnaVez } from '../../operacion-idempotente.js';
-import { AnticipoYaNoEstaPorPagar } from './errores-de-anticipos.js';
+import { exigirSinAsignar, AnticipoYaNoEstaPorPagar } from './errores-de-anticipos.js';
 import { descuentoBloqueado, exigirPermisosDeEscritura, RECURSO_DE_DESCUENTOS } from './dependencias-de-descuentos.js';
 
 type Datos = {
@@ -53,12 +54,15 @@ export class PagarAnticipo {
     const descuento = await descuentoBloqueado(descuentos, datos.descuentoId);
     const antes = await consultas.obtener(datos.descuentoId);
     if (antes.estado !== 'por_pagar') throw new AnticipoYaNoEstaPorPagar();
+    await exigirSinAsignar(this.dependencias.entregas, antes.id);
     if (antes.registradoPor === operador.usuarioId) throw new QuienRegistroNoPagaElAnticipo();
     const montoCentavos = aCentavos(antes.montoTotal ?? '0');
     const pagado = await this.sacarElDinero(operador, { datos, antes, montoCentavos });
     descuento.pagar(pagado.pago);
     await descuentos.guardar(descuento);
     const creado = await consultas.obtener(antes.id);
+    const entrega = { operador, creado, montoCentavos, constancia: pagado.constancia };
+    await registrarEntregaEnElActo(this.dependencias.entregas, entrega);
     await auditoria.registrar({
       recurso: RECURSO_DE_DESCUENTOS,
       registroId: antes.id,
@@ -75,6 +79,6 @@ export class PagarAnticipo {
     const fecha = await fechaDeOperacion(this.dependencias, operador, datos.datos.pago.fecha);
     const solicitud = { ...datos.datos.pago, trabajadorId: datos.antes.trabajadorId };
     const orden = { solicitud, monto: datos.montoCentavos, fecha, documentoId: datos.antes.id };
-    return new PagadorDeAnticipos(bancos, consultas).pagar(operador, orden);
+    return new PagadorDeAnticipos(bancos, consultas, this.dependencias.bancarizacion).pagar(operador, orden);
   }
 }

@@ -14,7 +14,12 @@ type Columnas = Record<
   | 'saldoDesconocido'
   | 'motivo'
   | 'tratamiento'
-  | 'novedadId',
+  | 'novedadId'
+  | 'estado'
+  | 'fechaDeAnulacion'
+  | 'motivoDeAnulacion'
+  | 'anuladaPor'
+  | 'anuladaEn',
   AnyPgColumn
 >;
 
@@ -57,5 +62,13 @@ export const reglasDeCondonacion = (t: Columnas) => [
   check(
     'condonaciones_ingreso_segun_tratamiento',
     sql`(${t.tratamiento} = 'ingreso_afecto_en_planilla' and ${t.monto} is not null) = (${t.novedadId} is not null)`,
+  ),
+  check(
+    'condonaciones_estado_y_anulacion',
+    sql`(${t.estado} = 'vigente' and ${t.fechaDeAnulacion} is null and ${t.motivoDeAnulacion} is null
+        and ${t.anuladaPor} is null and ${t.anuladaEn} is null)
+      or (${t.estado} = 'anulada' and ${t.fechaDeAnulacion} is not null and ${t.anuladaPor} is not null
+        and ${t.anuladaEn} is not null and ${t.motivoDeAnulacion} is not null
+        and char_length(trim(${t.motivoDeAnulacion})) between 10 and 300)`,
   ),
 ];

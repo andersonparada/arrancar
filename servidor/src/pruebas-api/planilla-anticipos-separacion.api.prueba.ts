@@ -71,6 +71,7 @@ const registrarEfectivo = (cambios: Record<string, unknown> = {}) =>
     trabajadorId: escenarioSinBancos.trabajadorId,
     monto: '300.00',
     forma: 'efectivo_sin_banco',
+    constancia: 'firma',
     pagador: 'Caja de la finca',
     ...cambios,
   });
@@ -190,10 +191,12 @@ describe('sin Bancos, en efectivo', () => {
     const id = registrado.cuerpo.descuento.id;
     const mismo = await sinBancos.propietario.post(`/api/planilla/anticipos/${id}/pagar`, {
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
     });
     const pagado = await otroSinBancos.post(`/api/planilla/anticipos/${id}/pagar`, {
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
     });
 
@@ -216,6 +219,7 @@ describe('sin Bancos, en efectivo', () => {
 
     const respuesta = await sinPermiso.post(`/api/planilla/anticipos/${registrado.cuerpo.descuento.id}/pagar`, {
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
     });
 

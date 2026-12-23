@@ -68,6 +68,15 @@ export class CondonacionRegistradaEnPlanilla extends EventoDominio<EventosDomini
   }
 }
 
+/** Se anuló una condonación que había quedado pendiente en Contabilidad (PL-8g). */
+export class CondonacionAnuladaEnPlanilla extends EventoDominio<EventosDominio['planilla.condonacion_anulada']> {
+  readonly nombre = 'planilla.condonacion_anulada';
+
+  constructor(datos: EventosDominio['planilla.condonacion_anulada']) {
+    super(datos);
+  }
+}
+
 /** Se le cargó al trabajador una deuda por daños (PL-8d, A2). */
 export class DeudaPorDanosRegistradaEnPlanilla extends EventoDominio<EventosDominio['planilla.deuda_registrada']> {
   readonly nombre = 'planilla.deuda_registrada';
