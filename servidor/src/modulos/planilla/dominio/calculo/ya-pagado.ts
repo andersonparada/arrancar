@@ -1,6 +1,6 @@
 import type { NovedadDeCalculo } from './entrada.js';
 
-/** Lo que el séptimo de una semana ya pagó otra planilla aprobada: el monto (centavos) y los días laborados con que se calculó. */
+/** Lo que el séptimo de una semana ya pagó otra planilla aprobada: el monto (centavos) y los días acreditados con que se calculó (se llaman `laborados` desde antes de PL-DESC-a). */
 export interface SeptimoYaPagado {
   monto: number;
   laborados: string;

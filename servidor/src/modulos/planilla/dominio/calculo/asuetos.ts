@@ -1,64 +1,71 @@
-import { sumarDias } from '../periodos-de-planilla.js';
 import { estaEnElRango, inicioDeLaSemana } from './calendario-de-calculo.js';
 import type { ContextoDeCalculo } from './contexto.js';
-import { diasLaboradosDeJornalero } from './dias-por-fecha.js';
-import type { TramoDeCalculo } from './entrada.js';
-import { aEntero, aTexto, entre, fraccion, por, type Fraccion } from './fraccion.js';
+import { pagaAsueto, type Devengado } from './devengado.js';
+import type { AsuetoDeCalculo, TramoDeCalculo } from './entrada.js';
+import { aEntero, aTexto } from './fraccion.js';
 import { lineaDe, sinLineas, sumarDiasAlTramo, type LineasConDias } from './lineas.js';
-import { baseDeLaSemana, devengadoDeLaSemana, pagaAsueto, type Devengado } from './septimo.js';
-import { salarioDiario } from './tarifas.js';
+import type { AvisoDeRecibo } from './salida.js';
+import { valorDelAsueto, type ValorDelAsueto } from './valor-del-asueto.js';
 import { CuentaDeLoPagado } from './ya-pagado.js';
 
-/**
- * El promedio diario de la semana anterior al asueto (CT art. 129): lo devengado por días, tareas y horas entre los días
- * laborados. Si no trabajó esa semana, se paga el salario diario de la condición (lo que favorece a la persona); sin
- * salario (destajo puro), no hay con qué promediar y el asueto queda en cero.
- */
-function promedioDiario(
-  asueto: { fecha: string; tramo: TramoDeCalculo },
-  devengado: Devengado,
-  contexto: ContextoDeCalculo,
-): Fraccion {
-  const { fecha, tramo } = asueto;
-  const anterior = sumarDias(inicioDeLaSemana(fecha, contexto.entrada.fechaAncla), -7);
-  const semana = devengadoDeLaSemana(anterior, devengado.valuadas);
-  const laborados = diasLaboradosDeJornalero(
-    semana.map(({ novedad }) => novedad),
-    contexto.entrada.tramos,
-  );
-  const base = baseDeLaSemana(anterior, devengado);
-  if (base > 0 && laborados.num > 0n) return entre(fraccion(base), laborados);
-  return salarioDiario(tramo.condicion, contexto.convencion) ?? fraccion(0);
+/** Lo que se avisa del mínimo de un asueto, por fecha y sin cifras. */
+export interface LineasDeAsueto extends LineasConDias {
+  avisos: AvisoDeRecibo[];
 }
+
+/** Lo que hay que decir de la fecha: que se completó o no al mínimo, o que no hay mínimo con qué compararla. */
+function avisosDelAsueto(asueto: AsuetoDeCalculo, { aviso }: ValorDelAsueto, contexto: ContextoDeCalculo) {
+  const avisos: AvisoDeRecibo[] = aviso === null ? [] : [{ codigo: aviso, detalle: asueto.fecha }];
+  if (asueto.minimoDiario === null && !contexto.entrada.localidadSinDepartamento) {
+    avisos.push({ codigo: 'sin_minimo_para_la_fecha', detalle: asueto.fecha });
+  }
+  return avisos;
+}
+
+/** Los asuetos que caen en un tramo de la relación cuya condición los paga aparte. */
+function asuetosQueSePagan(asuetos: readonly AsuetoDeCalculo[], tramos: readonly TramoDeCalculo[]) {
+  return asuetos.flatMap((asueto) => {
+    const tramo = tramos.find((candidato) => estaEnElRango(asueto.fecha, candidato));
+    return tramo === undefined || !pagaAsueto(tramo.condicion) ? [] : [{ asueto, tramo }];
+  });
+}
+
+const lineaDelAsueto = (
+  { parte, diario }: ValorDelAsueto,
+  pago: { monto: number; semanaDesde: string },
+  contexto: ContextoDeCalculo,
+) =>
+  lineaDe(contexto.conceptoDeSistema('asueto_pagado'), {
+    ...pago,
+    origen: 'sistema',
+    cantidad: aTexto(parte),
+    base: aEntero(diario),
+  });
 
 /**
  * Una línea de asueto pagado por cada asueto del período (calendario de ley y fiesta de la localidad) dentro de la
- * relación, con el promedio de la semana anterior; la mitad si es medio día (D22-6). A sueldo por mes, quincena o
- * semana ya está incluido. En una complementaria paga la diferencia contra el asueto que la planilla aprobada ya pagó esa
- * semana (el promedio cambia si se olvidó un día), y suma días a la bonificación solo si no se habían pagado (§24).
+ * relación, con el promedio de la semana anterior y nunca bajo el mínimo de su fecha; la mitad si es medio día (D22-6). A
+ * sueldo por mes o quincena ya está incluido. En una complementaria paga la diferencia contra el asueto que la planilla
+ * aprobada ya pagó esa semana (el promedio cambia si se olvidó un día), y suma días a la bonificación solo si no se
+ * habían pagado (§24).
  */
-export function calcularAsuetos(contexto: ContextoDeCalculo, devengado: Devengado): LineasConDias {
-  const resultado = sinLineas();
+export function calcularAsuetos(contexto: ContextoDeCalculo, devengado: Devengado): LineasDeAsueto {
+  const resultado: LineasDeAsueto = { ...sinLineas(), avisos: [] };
   const { asuetos, periodo, tramos, fechaAncla, yaPagado } = contexto.entrada;
   const cuenta = new CuentaDeLoPagado(yaPagado.asueto);
-  for (const asueto of asuetos.filter(({ fecha }) => estaEnElRango(fecha, periodo))) {
-    const tramo = tramos.find((candidato) => estaEnElRango(asueto.fecha, candidato));
-    if (tramo === undefined || !pagaAsueto(tramo.condicion)) continue;
-    const dias = asueto.medioDia ? fraccion(1, 2) : fraccion(1);
-    const promedio = promedioDiario({ fecha: asueto.fecha, tramo }, devengado, contexto);
+  for (const { asueto, tramo } of asuetosQueSePagan(
+    asuetos.filter(({ fecha }) => estaEnElRango(fecha, periodo)),
+    tramos,
+  )) {
+    const valor = valorDelAsueto({ asueto, tramo, devengado, contexto });
     const semanaDesde = inicioDeLaSemana(asueto.fecha, fechaAncla);
-    const { monto, yaHabiaPago } = cuenta.diferencia(semanaDesde, aEntero(por(promedio, dias)));
-    if (monto <= 0) continue;
-    resultado.lineas.push(
-      lineaDe(contexto.conceptoDeSistema('asueto_pagado'), {
-        monto,
-        origen: 'sistema',
-        cantidad: aTexto(dias),
-        base: aEntero(promedio),
-        semanaDesde,
-      }),
-    );
-    if (tramo.condicion.tipoDePago !== 'sueldo' && !yaHabiaPago) sumarDiasAlTramo(resultado, tramo, dias);
+    const { monto, yaHabiaPago } = cuenta.diferencia(semanaDesde, valor.monto);
+    // Lo que otra planilla ya pagó completo no se vuelve a avisar.
+    const nada = monto <= 0;
+    if (!(nada && yaHabiaPago)) resultado.avisos.push(...avisosDelAsueto(asueto, valor, contexto));
+    if (nada) continue;
+    resultado.lineas.push(lineaDelAsueto(valor, { monto, semanaDesde }, contexto));
+    if (tramo.condicion.tipoDePago !== 'sueldo' && !yaHabiaPago) sumarDiasAlTramo(resultado, tramo, valor.parte);
   }
   return resultado;
 }

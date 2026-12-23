@@ -10,8 +10,12 @@ const definicion = (clave: string) => {
 /** Política contable de cada empresa: Soporte no la cambia ni hacia atrás (§34, 2026-12-16, punto 3). */
 const SOLO_EMPRESA = new Set(['planilla.contabilidad.registrar_provisiones']);
 
-/** El complemento al mínimo y el piso del jornal se deciden por cuenta y por empresa (PL-DIA, 2026-12-23). */
-const POR_CUENTA = new Set(['planilla.minimo.complemento', 'planilla.minimo.piso_del_jornal']);
+/** El complemento al mínimo, el piso del jornal y el permiso con goce del séptimo se deciden por cuenta y por empresa (PL-DIA, 2026-12-23). */
+const POR_CUENTA = new Set([
+  'planilla.minimo.complemento',
+  'planilla.minimo.piso_del_jornal',
+  'planilla.septimo.permiso_con_goce_acredita',
+]);
 
 const SOLO_INSTALACION = new Set([
   'planilla.antiguedad.dias_de_hueco_minimo',
@@ -87,6 +91,7 @@ describe('configuración de Planilla', () => {
       'planilla.provisiones.indemnizacion',
       'planilla.contingencia.cuotas_omitidas',
       'planilla.septimo.dias_de_la_semana',
+      'planilla.septimo.permiso_con_goce_acredita',
       'planilla.bonificacion.jornada_parcial',
       'planilla.sin_dpi.dias_por_anio',
       'planilla.provisiones.indemnizacion_en_contratos_a_plazo',

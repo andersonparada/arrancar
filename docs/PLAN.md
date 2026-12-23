@@ -8084,3 +8084,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   total del grupo repartido por el servidor), sin cruzarse con las jornadas de cuadrilla ni pasar de un día por persona. 30 personas con las
   mismas 41 consultas que 5. Por ahora rechaza lo que falta de precio, jornal, cantidad o labor y las horas que debe revisar la oficina; se une
   a `main` junto con PL-DIA-5b. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.6.
+- **2026-12-23 — Planilla PL-DESC-a (día de descanso y asueto; servidor).** El asueto y el permiso con goce cuentan como día y suman a la
+  base del séptimo (solo lo bajan las faltas y los permisos sin goce), el asueto ya no baja del mínimo de su fecha y dos avisos temporales
+  señalan el sueldo de un mixto y la comisión con sueldo mensual, que todavía no traen el descanso. Variable
+  `planilla.septimo.permiso_con_goce_acredita`. Sin migraciones. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §25.

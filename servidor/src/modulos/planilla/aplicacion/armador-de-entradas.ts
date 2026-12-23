@@ -1,4 +1,4 @@
-import { asuetosDeLaPersona } from '../dominio/asuetos-por-fiesta-local.js';
+import { asuetosConMinimo, conLaSemanaAnterior } from './asuetos-de-la-persona.js';
 import type { AsuetoDePlanilla } from '../dominio/asuetos-de-planilla.js';
 import type { EscalonDeSuspension } from '../dominio/cifras.js';
 import type {
@@ -139,7 +139,7 @@ export class ArmadorDeEntradas {
       tramos: persona.tramos,
       conceptos: datos.conceptos,
       ...(await this.novedadesDe(persona, contexto)),
-      asuetos: this.asuetosDe(persona, contexto),
+      asuetos: await asuetosConMinimo(persona, { ...contexto, deLey: comun.asuetosDeLey, periodo: planilla }),
       trabajador: { ...persona.trabajador, diasSinDocumentoPrevios: acumulado?.diasSinDocumentoPrevios ?? '0' },
       empresa: comun.empresa,
       parametros: comun.parametros,
@@ -159,16 +159,6 @@ export class ArmadorDeEntradas {
     return { novedades, novedadesPrevias, yaPagado };
   }
 
-  /** Los asuetos de ley (los del 10 de mayo, solo si es madre) y los de la fiesta de su localidad. */
-  private asuetosDe(persona: PersonaParaCalcular, { planilla, comun, fiestas }: ContextoDelArmado) {
-    const propias = fiestas.filter(({ localidadId }) => localidadId === persona.localidadId);
-    return asuetosDeLaPersona(comun.asuetosDeLey, {
-      fiestas: propias,
-      periodo: planilla,
-      esMadre: persona.trabajador.esMadre,
-    });
-  }
-
   /** @throws ProvisionDeIndemnizacionSinCifra si la cifra no está vigente. */
   private async comunDe(
     planilla: PlanillaParaArmar,
@@ -176,7 +166,9 @@ export class ArmadorDeEntradas {
   ): Promise<ComunDeLaPlanilla> {
     const { cifras, calendario, datosPatronales } = this.dependencias;
     const patronales = (await datosPatronales.obtener()) ?? DATOS_PATRONALES_POR_OMISION;
-    const delAnio = await Promise.all(aniosDelPeriodo(planilla).map((anio) => calendario.asuetosDelAnio(anio)));
+    const delAnio = await Promise.all(
+      aniosDelPeriodo(conLaSemanaAnterior(planilla)).map((anio) => calendario.asuetosDelAnio(anio)),
+    );
     return {
       parametros: await parametrosDeCalculo(cifras, { planilla, configuracion }),
       escala: await cifras.escalaDeSuspension(planilla.fechaDeDevengo),

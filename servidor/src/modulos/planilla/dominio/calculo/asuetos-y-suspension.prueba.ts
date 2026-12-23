@@ -39,10 +39,10 @@ describe('asuetos del jornalero (CT arts. 127 y 129)', () => {
 
     expect(montoDe(recibo, 'ASUETO')).toBe(11_000);
     expect(montoDe(recibo, 'JORNAL')).toBe(44_000);
-    // El séptimo sale de lo laborado (440 ÷ 6), no del asueto.
-    expect(montoDe(recibo, 'SEPTIMO')).toBe(7_333);
-    // 4 + 4/6 + 1 días × Q8.3333 = Q47.22
-    expect(montoDe(recibo, 'BONIF_INCENTIVO')).toBe(4_722);
+    // El asueto cuenta como día y suma a la base (PL-DESC-a): (440 + 110) ÷ 6 = Q91.67; solo la falta lo rebaja.
+    expect(montoDe(recibo, 'SEPTIMO')).toBe(9_167);
+    // 4 laborados + 1 asueto + 5/6 de séptimo = 5.8333 días × Q8.3333 = Q48.61
+    expect(montoDe(recibo, 'BONIF_INCENTIVO')).toBe(4_861);
     expect(recibo.lineas.find((l) => l.codigo === 'ASUETO')).toMatchObject({
       semanaDesde: '2026-04-27',
       cantidad: '1.00',

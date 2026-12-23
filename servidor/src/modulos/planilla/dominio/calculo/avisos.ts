@@ -4,6 +4,7 @@ import { novedadesFueraDeLaRelacion } from './dias.js';
 import { numeroDeTexto } from './dinero.js';
 import { esMenor, fraccion, sumar, type Fraccion } from './fraccion.js';
 import { avisosDeEmbargos } from './avisos-de-embargos.js';
+import { avisosDelDescansoPendiente } from './avisos-del-descanso-pendiente.js';
 import { especieSobreElTope, estaBajoElMinimo } from './minimo.js';
 import { sinMontoTotal } from './descuentos-programados.js';
 import { hayPermisoSinTarifa } from './permisos-con-goce.js';
@@ -96,6 +97,7 @@ export function avisosDelRecibo(
   const { dias, lineas, diasPagados } = datos;
   const avisos = [...avisosDelIgss(contexto), ...avisosDeLaPrestacionMensualizada(lineas)];
   avisos.push(...avisosDelMinimo(contexto, { dias, lineas }));
+  avisos.push(...avisosDelDescansoPendiente(contexto, lineas));
   if (hayPermisoSinTarifa(dias)) avisos.push(aviso('permiso_con_goce_sin_tarifa'));
   if (haySeptimoEntrePeriodos(contexto, dias)) avisos.push(aviso('septimo_entre_periodos'));
   if (suspensionesSinCobertura(contexto).length > 0) avisos.push(aviso('suspension_sin_cobertura_igss'));

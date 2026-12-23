@@ -2143,7 +2143,7 @@ El dueño puede revisarla y cambiarla. Sale de los dictámenes de `abogado-labor
 
 | Paso | Contiene | Cuándo |
 |---|---|---|
-| PL-DESC-a | Séptimo con asueto y permiso; asueto nunca bajo el mínimo de su fecha (viene de PL-DIA-14); dos avisos temporales | **Demo** |
+| PL-DESC-a | Séptimo con asueto y permiso; asueto nunca bajo el mínimo de su fecha (viene de PL-DIA-14); dos avisos temporales. **Hecho (2026-12-23), ver §25** | **Demo** |
 | PL-DESC-b | Montos fijos, comida, embargo y comida en labor no agrícola | Primer cliente con Planilla |
 | PL-DESC-c | Mínimo del lugar y departamento de cada tramo | Primer cliente con Planilla |
 | PL-COM-a | «Solo comisión» con su sexta parte | Primer cliente que pague comisiones |
@@ -2371,3 +2371,27 @@ Por qué: no contarla nunca paga de menos. Es opinión del abogado con certeza m
 **6. Lo que falta definir con especialistas** (Consulta previa a PL-DESC-b y a PL-ASU)
 
 Antes de PL-DESC-b, contador y abogado definen: (a) el séptimo y los montos fijos en semana con vacaciones gozadas; (b) si el sueldo por semana ya incluye el asueto, porque hoy el motor lo suma aparte y el fijo del mixto quedaría distinto. Antes de PL-ASU, el abogado define cómo entra el asueto trabajado en la base del séptimo y cuál es el descanso cuando rota. Mientras tanto, esos casos siguen como hoy. Los artículos y el Acuerdo 244-2026 se cotejan con el texto oficial y no se citan en pantalla hasta entonces.
+
+## 25. PL-DESC-a, hecho (2026-12-23)
+
+Sin migraciones. Motor en `planilla/dominio/calculo`: `dias-acreditados.ts`, `valor-del-asueto.ts`, `devengado.ts` y `avisos-del-descanso-pendiente.ts`.
+Variable `planilla.septimo.permiso_con_goce_acredita` (cuenta y empresa, auditada, encendida).
+
+Decisiones:
+
+- **El permiso de varios días** se reparte en fechas seguidas desde la suya; los días de descanso posteriores al primero no gastan permiso.
+- **El asueto trabajado** no entra en la base del séptimo (solo entra la parte acreditada): sigue como antes, hasta PL-ASU.
+- **Piso del asueto:** `destajo_y_horas` cubre al destajista y a quien tuvo tareas u horas la semana anterior. Quien cobra sueldo semanal nunca se completa; solo se le avisa.
+- **Mixto con «Sueldo ordinario»:** sin piso ni aviso de mínimo, porque el sueldo ya trae el asueto (PL-DESC-b).
+- El mínimo de la fecha del asueto usa la actividad de la condición y el departamento de su localidad.
+- Una complementaria de un período aprobado con la regla anterior paga la diferencia de séptimo y asueto de la semana que toca. Lo aprobado no se recalcula.
+- Patronal del recibo de 5 días y asueto: Q112.08, no Q112.07. El recibo redondea IGSS, IRTRA e INTECAP por separado (94.38 + 8.85 + 8.85).
+
+Pendientes:
+
+- El **detalle del séptimo** («5 días trabajados y 1 asueto…») no se muestra: el recibo guarda los días acreditados y la base, no el desglose. Guardarlo pide una columna.
+- El aviso de asueto al mínimo dice la fecha, sin las cifras del texto de la tabla (los avisos guardados no las llevan).
+- El aviso de monto fijo sale solo si el mixto tiene asignado un salario de monto fijo. Un mixto con sueldo por semana, quincena o mes **sin** ese concepto no cobra el sueldo ni ve aviso (PL-DESC-b).
+- El cálculo lee 14 días antes del período: un permiso con goce que haya empezado antes y siga en la primera semana no acredita.
+- El permiso con goce de un destajista sin tarifa por día sigue sin pagarse, así que rebaja el séptimo (PL-DIA-14).
+- `asueto_bajo_el_minimo` no cuenta como «bajo el mínimo» al aprobar ni en la contingencia: solo avisa.
