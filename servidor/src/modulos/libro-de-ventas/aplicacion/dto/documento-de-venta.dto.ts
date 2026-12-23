@@ -142,6 +142,8 @@ export interface RegistroDeDocumentoDeVentaDto {
 export interface AnulacionDeDocumentoDeVentaDto {
   documento: DocumentoDeVentaFichaDto;
   avisos: string[];
+  /** Lo cobrado de la factura quedó libre a favor del cliente. */
+  quedoDineroAFavor: boolean;
 }
 
 export interface EliminacionDeDocumentoDeVentaDto {

@@ -124,7 +124,8 @@ function erroresDelMedio(edicion: EdicionDePago, medio: MedioParaCobrar | null):
   return errores;
 }
 
-function erroresDelAnticipo(edicion: EdicionDePago): Errores {
+/** Lo que falta de los datos de un anticipo. */
+export function erroresDelAnticipo(edicion: CamposDelAnticipo): Errores {
   if (!edicion.naturaleza) return { naturaleza: 'Diga si el anticipo es por un bien o por un servicio.' };
   if (edicion.naturaleza !== 'servicio') return {};
   const errores: Errores = {};

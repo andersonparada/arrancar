@@ -7,7 +7,7 @@ import { usuarios } from '../../../core/identidad/infraestructura/persistencia/u
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
 import { conceptosDeIngreso } from '../../../libro-de-ventas/infraestructura/persistencia/conceptos-de-ingreso.tablas.js';
 import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
-import { largo, lista, usuarioActual, type Cols } from './compartido.js';
+import { largo, lista, type Cols } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 import {
   CLASES_FISCALES,
@@ -118,8 +118,8 @@ const checksDeImportes = (t: T) => [
   check('lineas_de_venta_descuento_con_autor', sql`${t.descuento} = 0 or ${t.descuentoDadoPor} is not null`),
 ];
 
-/** En la caja directa cada quien ve las líneas de sus ventas (§24.8-M): `creado_por` no se puede actualizar. */
-const LAS_PROPIAS_EN_LA_DIRECTA = `caja_id in (select c.id from cuentas_por_cobrar.cajas c where c.clase = 'directa') and creado_por = ${usuarioActual}`;
+/** La línea de una venta directa sigue a su venta: se ve y se escribe si se ve la venta (§24.8-M). */
+const SI_SE_VE_SU_VENTA = `exists (select 1 from cuentas_por_cobrar.ventas v where v.id = lineas_de_venta.venta_id and v.clase_de_caja = 'directa')`;
 
 /**
  * Las líneas de una venta (§9.9): lo que se vendió, con la descripción, el tipo, la descarga y la clase fiscal
@@ -161,6 +161,6 @@ export const lineasDeVenta = esquemaCuentasPorCobrar.table(
     ...checksDeCopias(t),
     ...checksDeImportes(t),
     politicaPorEmpresa(),
-    politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', LAS_PROPIAS_EN_LA_DIRECTA),
+    politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', SI_SE_VE_SU_VENTA),
   ],
 );

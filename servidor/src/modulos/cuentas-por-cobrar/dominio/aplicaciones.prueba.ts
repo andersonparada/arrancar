@@ -18,6 +18,7 @@ function documento(cambios: Partial<DocumentoPorCobrar> = {}): DocumentoPorCobra
   return {
     id: crypto.randomUUID(),
     origen: 'libro_de_ventas',
+    ingresadoEl: null,
     documentoId: null,
     clase: 'cargo',
     tipo: 'factura',

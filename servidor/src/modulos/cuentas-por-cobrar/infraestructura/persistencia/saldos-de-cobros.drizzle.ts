@@ -13,6 +13,8 @@ import type {
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { cobros } from './cobros.tablas.js';
 import { devolucionesDeSaldo } from './devoluciones.tablas.js';
+import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
+import { ventas } from './ventas.tablas.js';
 
 /** Lo aplicado y lo devuelto de un recibo (la columna va calificada: se usa en subconsultas). */
 export const aplicadoDelCobro = sql`coalesce((select sum(a.monto) from ${aplicacionesDeCobros} a
@@ -21,6 +23,16 @@ export const devueltoDelCobro = sql`coalesce((select sum(v.monto) from ${devoluc
   where v.cobro_id = cuentas_por_cobrar.cobros.id and v.vigente), 0)`;
 
 const libre = sql<string>`(case when ${cobros.estado} = 'vigente' then ${cobros.monto} - ${aplicadoDelCobro} - ${devueltoDelCobro} else 0 end)::text`;
+
+/**
+ * El anticipo de un pedido sin entregar: nació de una venta que todavía no tiene cargo. Se sabe sin mirar la caja (el
+ * número del pedido puede no verse desde otra).
+ */
+const reservadoPara = sql<string | null>`case when ${cobros.estado} = 'vigente' and ${cobros.ventaId} is not null
+  and ${cobros.naturalezaDeAnticipo} is not null
+  and not exists (select 1 from ${documentosDeCartera} d where d.venta_id = cuentas_por_cobrar.cobros.venta_id)
+  then coalesce((select v.numero_impreso from ${ventas} v where v.id = cuentas_por_cobrar.cobros.venta_id), 'sin entregar')
+  end`;
 
 type Fila = typeof aplicacionesDeCobros.$inferSelect;
 
@@ -84,13 +96,36 @@ export class SaldosDeCobrosDrizzle implements SaldosDeCobros {
       .where(eq(aplicacionesDeCobros.id, id));
   }
 
+  async aplicacionesDelCargo(cargoId: string): Promise<AplicacionDeSaldo[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(aplicacionesDeCobros)
+      .where(and(eq(aplicacionesDeCobros.cargoId, cargoId), eq(aplicacionesDeCobros.vigente, true)))
+      .orderBy(asc(aplicacionesDeCobros.cobroId));
+    return filas.map(aplicacionDeFila);
+  }
+
+  async bloquearCobrosDelDocumento(documentoDeLibroId: string): Promise<void> {
+    const aplicados = sql`(select a.cobro_id from ${aplicacionesDeCobros} a
+      join ${documentosDeCartera} d on d.id = a.cargo_id
+      where a.vigente and d.origen = 'sin_auxiliar' and d.documento_id = ${documentoDeLibroId})`;
+    await transaccionEnCurso()
+      .select({ id: cobros.id })
+      .from(cobros)
+      .where(sql`${cobros.id} in ${aplicados}`)
+      .orderBy(asc(cobros.id))
+      .for('update');
+  }
+
   private async leer(donde: SQL | undefined): Promise<CobroConSaldo[]> {
     const filas = await transaccionEnCurso()
-      .select({ cobro: cobros, libre })
+      .select({ cobro: cobros, libre, reservadoPara })
       .from(cobros)
       .where(donde)
       .orderBy(asc(cobros.fecha), asc(cobros.numero));
-    return filas.map(({ cobro, libre: texto }) => ({
+    return filas.map(({ cobro, libre: texto, reservadoPara: pedido }) => ({
+      ventaId: cobro.ventaId,
+      reservadoPara: pedido,
       id: cobro.id,
       clienteId: cobro.clienteId,
       numeroImpreso: cobro.numeroImpreso,

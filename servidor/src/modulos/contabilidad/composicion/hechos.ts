@@ -24,6 +24,7 @@ import {
 import { RepositorioIniciosDrizzle } from '../infraestructura/persistencia/repositorio-inicios.drizzle.js';
 import { RepositorioPartidasDrizzle } from '../infraestructura/persistencia/repositorio-partidas.drizzle.js';
 import { RepositorioPeriodosDrizzle } from '../infraestructura/persistencia/repositorio-periodos.drizzle.js';
+import { RepartosDeInventariosEnMediador } from '../infraestructura/repartos-de-inventarios-en-mediador.js';
 import { ResolutorDeEnlacesDrizzle } from '../infraestructura/persistencia/resolutor-de-enlaces.drizzle.js';
 
 /** Lo que usan los casos de uso de los hechos; también el cierre mensual, que reprocesa antes de revisar. */
@@ -48,6 +49,7 @@ export function dependenciasDeHechos(): DependenciasDeHechos {
     politicas: new PoliticasDeContabilizacionEnConfiguracion(),
     catalogo: catalogoDeReglasDeContabilizacion(),
     pendientes: new EventosPorProcesarDrizzle(),
+    repartos: new RepartosDeInventariosEnMediador(),
   };
 }
 

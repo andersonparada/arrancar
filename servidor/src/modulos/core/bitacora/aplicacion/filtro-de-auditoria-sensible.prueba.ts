@@ -4,10 +4,11 @@ import type { RecursosSensibles } from './puertos/recursos-sensibles.js';
 
 const recursos: RecursosSensibles = {
   permisoDe: (recurso) => {
-    if (recurso === 'planilla.trabajadores') return 'planilla.montos.ver';
+    if (recurso.startsWith('planilla.trabajadores')) return 'planilla.montos.ver';
     return recurso === 'planilla.oculto' ? 'planilla.oculto.ver' : undefined;
   },
   ocultaExistencia: (recurso) => recurso === 'planilla.oculto',
+  exigeVerTodo: (recurso) => recurso === 'planilla.trabajadores.todo',
 };
 const filtro = new FiltroDeAuditoriaSensible(recursos);
 const cuenta = { recurso: 'planilla.trabajadores', anterior: { numeroDeCuenta: '****1234' } };
@@ -43,5 +44,31 @@ describe('filtro de auditoría sensible', () => {
 
     expect(filtro.filtrar([oculta, abierta], new Set())).toEqual([abierta]);
     expect(filtro.filtrar([oculta, abierta], new Set(['planilla.oculto.ver']))).toEqual([oculta, abierta]);
+  });
+
+  it('un recurso que exige ver todo sale sin contenido salvo que el lector diga que el usuario lo ve entero', () => {
+    const entrada = { ...cuenta, recurso: 'planilla.trabajadores.todo' };
+    const permisos = new Set(['planilla.montos.ver']);
+
+    expect(filtro.filtrar([entrada], permisos)).toEqual([{ ...entrada, anterior: null }]);
+    expect(filtro.filtrar([entrada], permisos, new Set([entrada.recurso]))).toEqual([entrada]);
+    expect(filtro.filtrar([entrada], new Set(), new Set([entrada.recurso]))[0]?.anterior).toBeNull();
+  });
+
+  it('`puedeVer` falla cerrado en un recurso que exige ver todo', () => {
+    const recurso = 'planilla.trabajadores.todo';
+    const permisos = new Set(['planilla.montos.ver']);
+
+    expect(filtro.puedeVer(recurso, permisos)).toBe(false);
+    expect(filtro.puedeVer(recurso, permisos, new Set([recurso]))).toBe(true);
+    expect(filtro.puedeVer(recurso, new Set(), new Set([recurso]))).toBe(false);
+  });
+
+  it('quien tiene el permiso sin ver todo sigue viendo que hubo el cambio en un recurso que oculta su existencia', () => {
+    const deTodo = new FiltroDeAuditoriaSensible({ ...recursos, exigeVerTodo: () => true });
+    const oculta = { recurso: 'planilla.oculto', anterior: { fecha: '2026-01-01' } };
+
+    expect(deTodo.filtrar([oculta], new Set(['planilla.oculto.ver']))).toEqual([{ ...oculta, anterior: null }]);
+    expect(deTodo.filtrar([oculta], new Set())).toEqual([]);
   });
 });

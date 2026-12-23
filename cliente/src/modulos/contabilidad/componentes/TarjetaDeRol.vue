@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import ListaDeAyuda from '@/modulos/core/componentes/ListaDeAyuda.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { AYUDA_DE_ROL } from '../composables/ayudas-de-enlaces';
@@ -20,6 +21,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ elegir: [fila: FilaDeEnlace, cuentaId: string]; quitar: [fila: FilaDeEnlace] }>();
 
+const ayuda = computed(() => AYUDA_DE_ROL[props.rol.rol]);
 const filas = computed(() => filasDeRol(props.rol, props.llaves));
 const estaOcupada = (fila: FilaDeEnlace): boolean => props.ocupadas.has(`${props.rol.rol}|${fila.llave ?? ''}`);
 </script>
@@ -34,9 +36,10 @@ const estaOcupada = (fila: FilaDeEnlace): boolean => props.ocupadas.has(`${props
     <p v-if="textoDeCuentasAdmitidas(rol, null)" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
       {{ textoDeCuentasAdmitidas(rol, null) }}
     </p>
-    <p v-if="AYUDA_DE_ROL[rol.rol]" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300" role="note">
-      {{ AYUDA_DE_ROL[rol.rol] }}
-    </p>
+    <div v-if="ayuda" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300" role="note">
+      <p v-if="typeof ayuda === 'string'">{{ ayuda }}</p>
+      <ListaDeAyuda v-else :ayuda="ayuda" />
+    </div>
     <p v-if="rol.esDeAuxiliar" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
       Al enlazarla, la cuenta queda marcada como cuenta de control: su detalle lo lleva el módulo.
     </p>

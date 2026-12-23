@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { ReglaDeCicloCerrado } from './cultivos-ciclo-cerrado.js';
 import {
-  ReglaDeCicloCerrado,
   ReglaDeCicloReabierto,
   ReglaDeInicioDeProduccionAnulado,
   ReglaDePlantacionEnProduccion,
 } from './cultivos-cierres.js';
 import { ReglaDeCosechaAnulada, ReglaDeCosechaRegistrada } from './cultivos-cosechas.js';
-import { ReglaDeAplicacionAnulada, ReglaDeInsumosAplicados, ReglaDeInsumosRecalculados } from './cultivos-insumos.js';
+import { ReglaDeInsumosRecalculados } from './cultivos-insumos-recalculados.js';
+import { ReglaDeAplicacionAnulada, ReglaDeInsumosAplicados } from './cultivos-insumos.js';
 import { ReglaDeAjusteDeRentaAnulado, ReglaDeRentaAjustadaAlCerrar } from './cultivos-renta-en-especie.js';
+import { contexto } from './pruebas-de-costos.soporte.js';
 import { descuadre, evento, lineasDe } from './pruebas-de-reglas.soporte.js';
 
 const base = {
@@ -69,31 +71,69 @@ describe('insumos aplicados (§9.3)', () => {
     expect(() => aplicar(datos)).toThrow('tipoDeInventario');
   });
 
-  it('el recálculo espera, con su partida al ciclo o a variación', () => {
-    const recalcular = (tratamiento: string, diferenciaCentavos: number) =>
-      new ReglaDeInsumosRecalculados().planear(
-        evento('cultivos.insumos_recalculados', {
-          ...{ ...base, ...renglon, aplicacionId: 'ap-1' },
-          ...{ diferenciaCentavos, tratamiento },
-        }),
-      );
+  const recalculo = (cambios: object) => ({ ...base, ...renglon, aplicacionId: 'ap-1', ...cambios });
+  const planearRecalculos = (datos: object, version = 2) =>
+    new ReglaDeInsumosRecalculados().planear({ ...evento('cultivos.insumos_recalculados', datos), version });
+  /** Sin contrapartida es la versión 1: un solo insumo en la raíz. */
+  const recalcular = (tratamiento: string, contrapartida: string | undefined, diferenciaCentavos = 300) => {
+    const cambio = recalculo({ diferenciaCentavos, tratamiento, contrapartida });
+    if (!contrapartida) return planearRecalculos(cambio, 1);
+    return planearRecalculos({ fecha: cambio.fecha, renglones: [cambio] });
+  };
 
-    expect(recalcular('al_ciclo', 300)).toMatchObject({
-      tipo: 'en_espera',
-      codigo: 'recalculo_pendiente_de_inventarios',
-      partidas: [{ accesoria: true, lineas: [{ rol: 'cultivos_en_proceso', debe: 300 }, { haber: 300 }] }],
-    });
-    expect(recalcular('a_variacion', -300)).toMatchObject({
-      partidas: [
-        {
-          lineas: [
-            { rol: 'variacion_de_produccion_agricola', haber: 300 },
-            { rol: 'inventario', debe: 300 },
-          ],
-        },
+  const EP = 'cultivos_en_proceso';
+  const V = 'variacion_de_produccion_agricola';
+
+  it.each<[string, string, string | undefined, string, string]>([
+    ['del inventario al ciclo', 'al_ciclo', 'inventario', EP, 'inventario'],
+    ['de la versión 1, del inventario', 'al_ciclo', undefined, EP, 'inventario'],
+    ['del inventario a variación', 'a_variacion', 'inventario', V, 'inventario'],
+    ['de la variación al ciclo', 'al_ciclo', 'variacion', EP, V],
+    ['lo que vuelve al reabrir', 'desde_variacion', 'variacion', EP, V],
+  ])('el recálculo %s', (_nombre, ...[tratamiento, contrapartida, alDebe, alHaber]) => {
+    const sube = recalcular(tratamiento, contrapartida);
+    const baja = recalcular(tratamiento, contrapartida, -300);
+
+    expect(sube).toMatchObject({ tipo: 'partida', partida: { accesoria: true } });
+    expect(lineasDe(sube)).toMatchObject([
+      { rol: alDebe, debe: 300 },
+      { rol: alHaber, haber: 300 },
+    ]);
+    expect(lineasDe(baja)).toMatchObject([
+      { rol: alDebe, haber: 300 },
+      { rol: alHaber, debe: 300 },
+    ]);
+  });
+
+  it('de la variación a la variación, o en cero, no lleva partida; sin contrapartida no puede volver', () => {
+    expect(recalcular('a_variacion', 'variacion').tipo).toBe('sin_partida');
+    expect(recalcular('al_ciclo', 'inventario', 0).tipo).toBe('sin_partida');
+    expect(() => recalcular('desde_variacion', 'inventario')).toThrow('contrapartida');
+  });
+
+  it('con varios insumos da una partida por aplicación y fecha, y sin renglones falla', () => {
+    const al = (aplicacionId: string, fecha: string) =>
+      recalculo({ aplicacionId, fecha, diferenciaCentavos: 100, tratamiento: 'al_ciclo', contrapartida: 'variacion' });
+
+    const plan = planearRecalculos({
+      fecha: '2026-03-01',
+      renglones: [
+        al('ap-1', '2026-03-01'),
+        al('ap-1', '2026-03-01'),
+        al('ap-1', '2026-04-01'),
+        al('ap-2', '2026-03-01'),
       ],
     });
-    expect(recalcular('al_ciclo', 0).tipo).toBe('sin_partida');
+
+    expect(plan).toMatchObject({
+      tipo: 'partidas',
+      partidas: [
+        { fechaDelHecho: '2026-03-01', origen: { documentoId: 'ap-1' } },
+        { fechaDelHecho: '2026-04-01', origen: { documentoId: 'ap-1' } },
+        { fechaDelHecho: '2026-03-01', origen: { documentoId: 'ap-2' } },
+      ],
+    });
+    expect(() => planearRecalculos({ fecha: '2026-03-01', renglones: [] })).toThrow('renglones');
   });
 });
 
@@ -152,24 +192,26 @@ describe('cierre y plantación en producción (§9.3)', () => {
     ...{ diferenciaCentavos: 0, ajustadoCentavos: 0, absorbidoCentavos: 0, aResultadosCentavos: 0 },
     ...{ deterioroCentavos: 0, documentosDeInventarioIds: [] as string[] },
   };
-  const cierre = { ...base, ...sinMontos, cierreId: 'ci-1', diferenciaCentavos: 900, deterioroCentavos: 200 };
+  const cierre = { ...base, ...sinMontos, cierreId: 'ci-1', diferenciaCentavos: 200, deterioroCentavos: 200 };
   const dosDocumentos = { documentosDeInventarioIds: ['adicional', 'rebaja'] };
   const cerrar = (cambios: object = {}) =>
-    new ReglaDeCicloCerrado().planear(evento('cultivos.ciclo_cerrado', { ...cierre, ...cambios }));
+    new ReglaDeCicloCerrado().planear(evento('cultivos.ciclo_cerrado', { ...cierre, ...cambios }), contexto);
 
-  it('el cierre con diferencia espera completo; sin montos ni documentos no lleva partida', () => {
-    expect(cerrar()).toMatchObject({ tipo: 'en_espera', codigo: 'cierre_pendiente_de_inventarios' });
+  it('el cierre anterior sin documentos lleva el deterioro; sin montos ni documentos no lleva partida', () => {
+    const plan = cerrar();
+
+    expect(lineasDe(plan)).toMatchObject([
+      { rol: 'deterioro_de_produccion_agricola', debe: 200 },
+      { rol: 'cultivos_en_proceso', haber: 200 },
+    ]);
     expect(cerrar(sinMontos).tipo).toBe('sin_partida');
   });
 
-  it('con diferencia 0 y ajustes compensados en dos documentos, espera', () => {
+  it('el cierre anterior con documentos espera y su partida es accesoria', () => {
     const compensados = { ...sinMontos, ...dosDocumentos, absorbidoCentavos: -25_000, aResultadosCentavos: 25_000 };
 
     expect(cerrar(compensados)).toMatchObject({ tipo: 'en_espera', codigo: 'cierre_pendiente_de_inventarios' });
-  });
-
-  it('con dos documentos aunque todos los montos netos sean 0, espera', () => {
-    expect(cerrar({ ...sinMontos, ...dosDocumentos }).tipo).toBe('en_espera');
+    expect(cerrar({ ...sinMontos, ...dosDocumentos })).toMatchObject({ partidas: [{ accesoria: true }] });
   });
 
   it('reabrir reversa lo del cierre', () => {

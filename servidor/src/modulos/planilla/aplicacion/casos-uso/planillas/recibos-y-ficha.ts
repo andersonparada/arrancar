@@ -4,6 +4,7 @@ import { proyectarMontosDeComputo, type ComputoDeFiniquitoVisible } from '../../
 import { proyectarMontosDeRecibo, type FichaDeAprobacion, type ReciboDto } from '../../dto/recibo.dto.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { planillaExistente } from './dependencias-de-planillas.js';
+import { ocultarRepartosAjenos } from './repartos-fuera-de-alcance.js';
 
 export class ListarRecibos {
   constructor(
@@ -49,7 +50,7 @@ export class CambiosDesdeLaUltimaAprobada {
   constructor(
     private readonly dependencias: Pick<
       DependenciasDeCalculo,
-      'unidadDeTrabajo' | 'planillas' | 'consultasDeRecibos' | 'cambios' | 'aprobacion' | 'politicas'
+      'unidadDeTrabajo' | 'planillas' | 'consultasDeRecibos' | 'cambios' | 'aprobacion' | 'politicas' | 'jornadas'
     >,
   ) {}
 
@@ -57,7 +58,10 @@ export class CambiosDesdeLaUltimaAprobada {
    * La ficha de aprobación (S1): los cambios desde la última planilla aprobada del grupo (altas, salario, cuenta bancaria,
    * novedades de monto y ajustes), cada uno con su autor y su fecha, y cuántos recibos piden un motivo y cuáles motivos exige la política de la empresa. No lleva montos.
    */
-  ejecutar(operador: Operador, datos: { planillaId: string; vista: VistaDeMontos }): Promise<FichaDeAprobacion> {
+  ejecutar(
+    operador: Operador,
+    datos: { planillaId: string; vista: VistaDeMontos; puedeAprobar: boolean },
+  ): Promise<FichaDeAprobacion> {
     const { planillaId, vista } = datos;
     const { unidadDeTrabajo, planillas, consultasDeRecibos, cambios, aprobacion, politicas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
@@ -68,13 +72,12 @@ export class CambiosDesdeLaUltimaAprobada {
         trabajadorIds,
         vista,
       );
-      const hallazgos = await aprobacion.hallazgos(planillaId);
       const politica = await politicas.paraAprobar(operador);
       return {
         planillaId,
         desde,
-        cambios: lista,
-        ...hallazgos,
+        cambios: datos.puedeAprobar ? lista : await ocultarRepartosAjenos(this.dependencias.jornadas, lista),
+        ...(await aprobacion.hallazgos(planillaId)),
         exigeMotivoBajoMinimo: politica.exigirMotivoBajoMinimo,
         exigeMotivoSinDocumento: politica.exigirMotivoSinDocumento,
       };

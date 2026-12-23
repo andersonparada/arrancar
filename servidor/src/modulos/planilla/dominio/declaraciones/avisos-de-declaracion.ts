@@ -98,3 +98,19 @@ export function avisoDeIsrAntesDelCierre(mes: string): AvisoDeDeclaracion {
     detalle: `El mes ${mes} todavía no termina: lo que se retenga después de este pago quedará sin enterar.`,
   };
 }
+
+/** La nota de quien no ve las cifras porque solo ve una parte de la empresa. */
+export function avisoDeAlcanceParcial(): AvisoDeDeclaracion {
+  return {
+    codigo: 'declaraciones_con_alcance_parcial',
+    detalle:
+      'Usted ve solo una parte de la empresa; las cifras de la declaración son de toda la empresa y no se muestran.',
+  };
+}
+
+const AVISOS_CON_CONTEO = new Set(['afiliacion_sin_numero', 'planillas_sin_aprobar']);
+
+/** El aviso sin su conteo; el detalle que es un mes o una frase se conserva. */
+export function sinConteos(aviso: AvisoDeDeclaracion): AvisoDeDeclaracion {
+  return AVISOS_CON_CONTEO.has(aviso.codigo) ? { ...aviso, detalle: '' } : aviso;
+}

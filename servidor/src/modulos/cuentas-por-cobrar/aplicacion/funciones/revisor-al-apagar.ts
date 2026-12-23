@@ -16,6 +16,8 @@ const RECURSO_DE_CAJAS = 'cuentas-por-cobrar.cajas';
 export interface ResultadoDeLaRevision {
   /** Se apaga el control de existencias y Inventarios tiene mercadería: hace falta el conteo valuado. */
   pideConteo: boolean;
+  /** Lo que no impide apagar pero conviene saber. */
+  avisos: string[];
 }
 
 /**
@@ -31,9 +33,20 @@ export class RevisorAlApagar {
     if (apaga.includes('caja') || apaga.includes('controlDeExistencias')) exigirVerTodasLasCajas(operador);
     if (apaga.includes('caja')) await this.revisarCaja();
     if (apaga.includes('cartera')) await this.revisarCartera();
-    if (!apaga.includes('controlDeExistencias')) return { pideConteo: false };
+    const avisos = apaga.includes('caja') ? await this.avisosDeCaja() : [];
+    if (!apaga.includes('controlDeExistencias')) return { pideConteo: false, avisos };
     await this.revisarDescargas();
-    return { pideConteo: await this.consultas.hayExistencias() };
+    return { pideConteo: await this.consultas.hayExistencias(), avisos };
+  }
+
+  private async avisosDeCaja(): Promise<string[]> {
+    const pedidos = await this.consultas.pedidosPorCobrarEnTurno();
+    if (pedidos === 0) return [];
+    const quedan =
+      pedidos === 1
+        ? 'Queda 1 pedido por cobrar de una caja con turno. Para cobrarlo'
+        : `Quedan ${pedidos} pedidos por cobrar de cajas con turno. Para cobrarlos`;
+    return [`${quedan} tendrá que encender la caja y abrir un turno.`];
   }
 
   private async revisarCaja(): Promise<void> {

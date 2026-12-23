@@ -77,7 +77,7 @@ export const VENTANAS_PLANILLA = {
     descripcion: 'Marque los días trabajados y las faltas de cada persona y anote horas extra o unidades.',
   },
   asistenciaDeCuadrilla: {
-    titulo: 'Asistencia de la cuadrilla',
+    titulo: 'Asistencia del día',
     descripcion: 'Anote quién trabajó hoy, medio día o faltó, con un toque por persona.',
   },
   pagos: {
@@ -102,6 +102,18 @@ export const VENTANAS_PLANILLA = {
     titulo: 'Descuentos',
     descripcion:
       'Embargos, anticipos, deudas con el patrono y descuentos que la persona autorizó: cada uno se descuenta solo en cada planilla.',
+  },
+  cuadrillas: {
+    titulo: 'Cuadrillas',
+    descripcion: 'Los grupos de personas que trabajan juntos, de la empresa o de un contratista.',
+    nueva: 'Nueva cuadrilla',
+    editar: 'Editar cuadrilla',
+  },
+  jornadas: {
+    titulo: 'Jornadas de cuadrilla',
+    descripcion: 'Lo que hizo cada cuadrilla en el día. Repártalo entre las personas para que se les pague.',
+    nueva: 'Anotar jornada',
+    repartir: 'Repartir la jornada',
   },
   // generador: ventanas
 } as const;

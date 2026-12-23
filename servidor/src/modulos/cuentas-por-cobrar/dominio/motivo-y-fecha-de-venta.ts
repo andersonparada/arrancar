@@ -1,10 +1,10 @@
 import { FechaDeVentaInvalida, MotivoDeControlObligatorio, VentaInvalida } from './errores-de-ventas.js';
 
 /**
- * Los motivos que una venta de control admite por ahora. `pedido_sin_entrega` espera a los pedidos, `fel_externa` a la
- * transcripción del DTE y `consolidar_al_cierre` a conocer el régimen del mes.
+ * Los motivos que una venta de control admite por ahora. `pedido_sin_entrega` es solo de un pedido; `fel_externa`
+ * espera a la transcripción del DTE y `consolidar_al_cierre` a conocer el régimen del mes.
  */
-export const MOTIVOS_ADMITIDOS = ['contingencia', 'pendiente_de_fel', 'otro'] as const;
+export const MOTIVOS_ADMITIDOS = ['contingencia', 'pendiente_de_fel', 'otro', 'pedido_sin_entrega'] as const;
 export type MotivoAdmitido = (typeof MOTIVOS_ADMITIDOS)[number];
 
 const LARGO_MAXIMO_DEL_TEXTO = 200;
@@ -12,6 +12,20 @@ const LARGO_MAXIMO_DEL_TEXTO = 200;
 export interface MotivoDeControlPedido {
   motivo: MotivoAdmitido | null;
   texto: string | null;
+}
+
+function exigirQueValgaParaLaEntrega(motivo: MotivoAdmitido | null, entrega: 'entregada' | 'pendiente'): void {
+  if (motivo === 'pedido_sin_entrega' && entrega !== 'pendiente') {
+    throw new VentaInvalida('«Pedido sin entrega» es solo de un pedido que todavía no se entrega.');
+  }
+}
+
+function detalleDeOtro(escrito: string | null): string {
+  const texto = escrito?.trim() ?? '';
+  if (!texto || texto.length > LARGO_MAXIMO_DEL_TEXTO) {
+    throw new VentaInvalida(`Con el motivo «otro» escriba el detalle (hasta ${LARGO_MAXIMO_DEL_TEXTO} caracteres).`);
+  }
+  return texto;
 }
 
 /**
@@ -22,18 +36,15 @@ export interface MotivoDeControlPedido {
  */
 export function motivoDeControl(
   pedido: MotivoDeControlPedido,
-  { inscrita }: { inscrita: boolean },
+  { inscrita, entrega = 'entregada' }: { inscrita: boolean; entrega?: 'entregada' | 'pendiente' },
 ): MotivoDeControlPedido {
+  exigirQueValgaParaLaEntrega(pedido.motivo, entrega);
   if (!pedido.motivo) {
     if (inscrita) throw new MotivoDeControlObligatorio('Elija el motivo por el que esta venta es de control.');
     return { motivo: null, texto: null };
   }
   if (pedido.motivo !== 'otro') return { motivo: pedido.motivo, texto: null };
-  const texto = pedido.texto?.trim() ?? '';
-  if (!texto || texto.length > LARGO_MAXIMO_DEL_TEXTO) {
-    throw new VentaInvalida(`Con el motivo «otro» escriba el detalle (hasta ${LARGO_MAXIMO_DEL_TEXTO} caracteres).`);
-  }
-  return { motivo: 'otro', texto };
+  return { motivo: 'otro', texto: detalleDeOtro(pedido.texto) };
 }
 
 /** La fecha de la venta y qué tipo de cambio supone respecto de hoy. */

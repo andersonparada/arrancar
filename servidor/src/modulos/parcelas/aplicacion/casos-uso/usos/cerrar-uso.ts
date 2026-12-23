@@ -31,7 +31,7 @@ export class CerrarUso {
       const { parcela, uso } = await usoConSuParcela(this.dependencias, usoId);
       if (uso.contratoId !== null) throw new UsoDeUnContrato();
       const { hasta } = solicitud;
-      if (uso.hasta === hasta) return fichaDeParcela(this.dependencias, uso.parcelaId);
+      if (uso.hasta === hasta) return fichaDeParcela(this.dependencias, operador, uso.parcelaId);
       const demas = await consultasDeUsos.listar(uso.parcelaId);
       exigirSinTraslape({ id: uso.id, desde: uso.desde, hasta }, demas);
       const preguntar = uso.hasta === null || hasta < uso.hasta;
@@ -41,7 +41,7 @@ export class CerrarUso {
       }
       const cambio = { usoAnterior: uso.uso, usoNuevo: null, desde: sumarDias(hasta, 1) };
       await publicarCambioDeUso(this.dependencias, operador, { parcela, cambio });
-      return fichaDeParcela(this.dependencias, uso.parcelaId);
+      return fichaDeParcela(this.dependencias, operador, uso.parcelaId);
     });
   }
 }

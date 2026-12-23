@@ -1,0 +1,37 @@
+/** Qué se dice antes de anular una venta y qué se firma, a partir de lo que responde el servidor. Sin Vue. */
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { DatosParaAnularVenta } from '../servicios/ventas.api';
+import type { AceptacionPedida } from './aceptacion-de-devolucion';
+
+const DESTINOS: Record<DatosParaAnularVenta['pagos'][number]['destino'], string> = {
+  deja_de_contar: 'deja de contar en el turno',
+  se_devuelve: 'sale como devolución del turno abierto hoy (el cierre anterior no cambia)',
+  se_entrega: 'se le devuelve al cliente',
+};
+
+/** Por qué este usuario no puede anularla ahora; `null` si puede. */
+export function razonParaNoAnularLaVenta(datos: DatosParaAnularVenta): string | null {
+  if (datos.faltaPermiso) return 'Es de un día o turno ya cerrado: la anula quien tenga ese permiso especial.';
+  if (!datos.necesitaTurno || datos.turnoId) return null;
+  const abrir = datos.cajaEncendida ? 'Abra' : 'Encienda la función Caja y abra';
+  return `El turno del pago ya se cerró. ${abrir} un turno en la misma caja para devolver el dinero.`;
+}
+
+/** Qué pasará con cada pago, en frases. */
+export function destinoDeLosPagos(datos: DatosParaAnularVenta): string[] {
+  const frases = datos.pagos.map((p) => `${p.medio} ${formatearMonto(p.monto)}: ${DESTINOS[p.destino]}.`);
+  if (datos.devuelveCheque) {
+    frases.push('Devuelva el mismo cheque. Si ya se depositó, hay que devolver por otro medio y todavía no se puede.');
+  }
+  return frases;
+}
+
+/** Lo que debe aceptar quien responde por el turno de hoy; `null` si no sale dinero de su turno. */
+export function aceptacionDeLaVenta(
+  datos: DatosParaAnularVenta,
+  venta: { id: string; cajaId: string },
+): AceptacionPedida | null {
+  const salidas = datos.pagos.filter((pago) => pago.destino === 'se_devuelve');
+  if (!datos.turnoId || !datos.responsable || salidas.length === 0) return null;
+  return { cajaId: venta.cajaId, turnoId: datos.turnoId, documentoId: venta.id, salidas };
+}

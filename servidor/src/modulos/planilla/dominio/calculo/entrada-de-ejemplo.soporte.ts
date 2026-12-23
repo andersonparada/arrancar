@@ -151,6 +151,7 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
     },
     suspension: { escala: ESCALA_DE_PRUEBA, diasYaCubiertos: '0', inicioDeLaSuspension: null },
     minimoDiario: null,
+    minimoMensual: null,
     localidadSinDepartamento: false,
     aplicadoEnElMes: new Map(),
     descuentos: [],

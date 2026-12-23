@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioDeNovedades } from '../../aplicacion/puertos/puertos-de-novedades.js';
 import type { Novedad, NovedadId } from '../../dominio/novedad.js';
+import { bloquearPersonas } from './bloquear-personas.js';
 import { mapeadorDeNovedad } from './novedad.mapeador.js';
 import { novedades } from './novedades.tablas.js';
 
@@ -17,6 +18,10 @@ export class RepositorioDeNovedadesDrizzle implements RepositorioDeNovedades {
     await transaccionEnCurso()
       .insert(novedades)
       .values(lista.map((novedad) => mapeadorDeNovedad.aFila(novedad)));
+  }
+
+  bloquearPersonas(trabajadorIds: string[]): Promise<void> {
+    return bloquearPersonas(trabajadorIds);
   }
 
   /** Solo cambia el estado: lo demás de una novedad no se reescribe. */

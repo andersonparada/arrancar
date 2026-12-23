@@ -4,10 +4,11 @@ import type { usarFichaDePlanilla } from '../../composables/planillas/usar-ficha
 import AvisosDeLaPlanilla from './AvisosDeLaPlanilla.vue';
 import ComputosDelFiniquito from './ComputosDelFiniquito.vue';
 import CostoDeLaPlanilla from './CostoDeLaPlanilla.vue';
+import JornadasSinRepartir from './JornadasSinRepartir.vue';
 import NovedadesDeLaPlanilla from './NovedadesDeLaPlanilla.vue';
 import RecibosDeLaPlanilla from './RecibosDeLaPlanilla.vue';
 
-/** El contenido de la pestaña elegida de la ficha: recibos, novedades, avisos, pagos, cómputo del finiquito o costo. */
+/** El contenido de la pestaña elegida de la ficha: recibos, novedades, avisos, pagos, cómputo del finiquito, jornadas de cuadrilla o costo. */
 const props = defineProps<{ ficha: ReturnType<typeof usarFichaDePlanilla>; pestana: string }>();
 const { planilla, acciones } = props.ficha;
 </script>
@@ -56,6 +57,7 @@ const { planilla, acciones } = props.ficha;
       :computos="ficha.computos.value ?? []"
       :estado="planilla.estado"
     />
+    <JornadasSinRepartir v-else-if="pestana === 'jornadas' && ficha.jornadas.value" :datos="ficha.jornadas.value" />
     <CostoDeLaPlanilla
       v-else
       :costo="ficha.costo.value"

@@ -17,18 +17,12 @@ import type {
   ReferenciasDeAsignaciones,
   RepositorioDeAsignaciones,
 } from '../aplicacion/puertos/asignaciones.js';
-import { rentasEnMemoria } from './dobles-de-renta.soporte.js';
+import { rentasEnMemoria, ultimoEnMemoria } from './dobles-de-renta.soporte.js';
 import type { Ciclo } from '../dominio/ciclo.js';
+import { columnasDeRenta } from './columnas-de-renta.soporte.js';
 import type { UnidadDeArticulo } from '../dominio/reglas-de-articulo-de-renta.js';
 import type { RentaDelContrato } from '../dominio/vida-de-renta.js';
-import type { RentaEnEspecie } from '../dominio/renta-en-especie.js';
 import type { Asignacion, AsignacionId, OrigenDeCompra } from '../dominio/asignacion.js';
-
-const SIN_RENTA = { contratoId: null, mes: null, cantidad: null, articuloId: null, valorUnitario: null };
-
-function columnasDeRenta(renta: RentaEnEspecie | null) {
-  return renta ? { ...renta } : SIN_RENTA;
-}
 
 function aDto(asignacion: Asignacion): AsignacionDto {
   const { id, montoCentavos, anulacion, renta, ...resto } = asignacion.instantanea();
@@ -102,6 +96,10 @@ export class AsignacionesEnMemoria implements RepositorioDeAsignaciones, Consult
 
   async rentasDelContrato(contratoId: string): Promise<RentaDelContrato[]> {
     return rentasEnMemoria({ asignaciones: this.guardadas, ciclos: this.ciclosConocidos, contratoId });
+  }
+
+  async ultimoArticuloDelContrato(contratoId: string): Promise<string | null> {
+    return ultimoEnMemoria({ asignaciones: this.guardadas, ciclos: this.ciclosConocidos, contratoId });
   }
 
   async listar(_filtros: FiltrosDeAsignaciones): Promise<AsignacionDto[]> {
@@ -200,7 +198,7 @@ export class ReferenciasDeAsignacionesEnMemoria implements ReferenciasDeAsignaci
     return this.articulos.includes(articuloId);
   }
 
-  unidad: UnidadDeArticulo = { nombre: 'quintal', simbolo: 'qq' };
+  unidad: UnidadDeArticulo = { id: 'unidad-quintal', nombre: 'quintal', simbolo: 'qq' };
 
   async unidadDelArticulo(articuloId: string): Promise<UnidadDeArticulo | null> {
     return this.articulos.includes(articuloId) ? this.unidad : null;

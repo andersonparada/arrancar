@@ -8,6 +8,7 @@ import { datosValidosDeCiclo, exigirFecha, exigirSiembraAntesDeCosecha, type Dat
 import type { ConfiguracionDeCosechasDelCiclo } from './configuracion-de-cosechas-del-ciclo.js';
 import type { ParcelaDeCiclo } from './parcelas-de-siembra.js';
 import type { ClaseDeCiclo } from './reglas-de-clase.js';
+import { enDiaMesAnio } from './subproducto-tras-cierre.js';
 
 export type CicloId = Identificador<'Ciclo'>;
 export type EstadoDeCiclo = 'planificado' | 'en_curso' | 'cerrado' | 'anulado';
@@ -166,7 +167,7 @@ export class Ciclo extends Entidad<CicloId> {
     this.exigirAbierto();
     const { saldoInicialEn } = this.propiedades;
     if (saldoInicialEn !== null && saldoInicialEn !== fechaDeCorte)
-      throw new CicloInvalido(`El saldo inicial del ciclo ya tiene fecha de corte (${saldoInicialEn}).`);
+      throw new CicloInvalido(`El saldo inicial del ciclo ya tiene fecha de corte (${enDiaMesAnio(saldoInicialEn)}).`);
     this.propiedades = { ...this.propiedades, saldoInicialEn: fechaDeCorte };
     this.ponerEnCurso();
   }
@@ -183,20 +184,16 @@ export class Ciclo extends Entidad<CicloId> {
   }
 
   /**
-   * Quita la marca del saldo inicial: el ciclo vuelve a estar como antes de cargarlo, «planificado» si aún no tiene siembra
-   * real y «en curso» si la traía de la carga.
+   * Quita la marca del saldo inicial. Sin siembra real y sin otros registros vuelve a «planificado»; si tuvo alguno, aunque
+   * esté anulado o sin costo, sigue «en curso»: eso no se deshace al anular.
    * @throws CicloNoAbierto si está cerrado o anulado.
    * @throws CicloInvalido si el ciclo no tiene saldo inicial.
    */
-  quitarSaldoInicial(): void {
+  quitarSaldoInicial({ conRegistrosPropios }: { conRegistrosPropios: boolean }): void {
     this.exigirAbierto();
     if (this.propiedades.saldoInicialEn === null) throw new CicloInvalido('El ciclo no tiene saldo inicial.');
-    const { fechaDeSiembra } = this.propiedades;
-    this.propiedades = {
-      ...this.propiedades,
-      saldoInicialEn: null,
-      estado: fechaDeSiembra === null ? 'planificado' : 'en_curso',
-    };
+    const sinEmpezar = this.propiedades.fechaDeSiembra === null && !conRegistrosPropios;
+    this.propiedades = { ...this.propiedades, saldoInicialEn: null, estado: sinEmpezar ? 'planificado' : 'en_curso' };
   }
 
   /** @throws CicloNoAbierto si ya está cerrado o anulado. */

@@ -15,12 +15,11 @@ import { contrato } from '../dominio/reglas-de-renta.soporte.js';
 import { PARCELA_1, PARCELA_2, cicloPorDividir, operadorDeDivisiones } from './armar-divisiones.soporte.js';
 import {
   CierresEnMemoria,
-  ContratosDeRentaFijos,
   CostosParaCerrarFijos,
   PlantacionesEnMemoria,
   InventarioParaCerrarEnMemoria,
-  RentasDelCicloEnMemoria,
 } from './dobles-de-cierres.js';
+import { ContratosDeRentaFijos, RentasDelCicloEnMemoria } from './dobles-de-rentas-del-cierre.js';
 import { ConfiguracionDeRentaFija, CosechadoFijo } from './dobles-de-renta.soporte.js';
 import { OcupacionEnMemoria, PARCELA_EN_FECHA } from './dobles-de-reapertura.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria } from './dobles-de-labores.js';
@@ -105,7 +104,7 @@ export function armarCierres() {
     configuracion: configuracion as ConfiguracionDeCierre & typeof configuracion,
     renta: new RevisorDeRentaDelCierre({ rentas, contratos, cosechado, politica }),
     repartos: { mesesSinElCiclo: async () => [] },
-    devoluciones: { pendientesDe: async () => [], devolver: async () => [] },
+    devoluciones: { pendientesDe: async () => [], devolver: async () => ({ recalculo: null, ajustes: [] }) },
     referencias: { insumos: async () => new Map() },
     reapertura: new ComprobadorDeReapertura({
       validador: parcelasOcupadas,

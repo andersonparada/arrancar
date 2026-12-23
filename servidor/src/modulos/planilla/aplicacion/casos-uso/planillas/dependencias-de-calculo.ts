@@ -6,6 +6,7 @@ import { PeriodoContableCerrado, PlanillaFueraDeAlcance } from '../../../dominio
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import type { CalculadorDeLaPlanilla } from '../../calculador-de-planilla.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import type { JornadasAlAprobar } from '../../puertos/puertos-de-jornadas-al-aprobar.js';
 import type { PoliticasDeLaPlanilla } from '../../puertos/puertos-de-calculo.js';
 import type { CierreDeDescuentos, ConsultasDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
 import type {
@@ -42,6 +43,8 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   /** Terminar los embargos al aprobar un finiquito, si la empresa lo pide (PL-8f). */
   embargosAlTerminar: CierreDeEmbargosAlTerminar;
   politicasDeEmbargos: Pick<PoliticasDeDescuentosDelFiniquito, 'alTerminarLaRelacion'>;
+  /** Las jornadas de cuadrilla que la planilla todavía no paga (PL-CU). */
+  jornadas: JornadasAlAprobar;
 }
 
 /** Calcular, aprobar y ajustar tocan dinero de las personas: exigen ver montos (§10.1). @throws MontosSinPermiso */

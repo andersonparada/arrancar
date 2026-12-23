@@ -24,7 +24,7 @@ import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import { DefensaDelOrigen } from './defensa-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { resolverElPendiente } from './resolutor-de-pendientes.js';
-import { PartidasDelHecho } from './partidas-del-hecho.js';
+import { PartidasDelHecho, type ResultadoDelHecho } from './partidas-del-hecho.js';
 import { ReplaneadorDeAsignaciones } from './replaneador-de-asignaciones.js';
 import { partidaPorLaApertura } from './salida-de-la-apertura.js';
 
@@ -140,8 +140,9 @@ export class ProcesadorDeEvento {
   private async contabilizar(operador: Operador, datos: Contabilizacion & { fecha: string }): Promise<EstadoDeHecho> {
     const { evento, fecha } = datos;
     try {
-      const estado = await this.dependencias.unidadDeTrabajo.aislar(() => this.hacer(operador, datos));
-      await this.dependencias.hechos.resolver(hechoDe(evento, fecha, estado));
+      const { estado, motivo } = await this.dependencias.unidadDeTrabajo.aislar(() => this.hacer(operador, datos));
+      const errorDetalle = estado === 'sin_partida' ? motivo : undefined;
+      await this.dependencias.hechos.resolver({ ...hechoDe(evento, fecha, estado), errorDetalle });
       return estado;
     } catch (error) {
       const hecho = conError(evento, fecha, error);
@@ -150,19 +151,19 @@ export class ProcesadorDeEvento {
     }
   }
 
-  private async hacer(operador: Operador, datos: Contabilizacion): Promise<EstadoDeHecho> {
+  private async hacer(operador: Operador, datos: Contabilizacion): Promise<ResultadoDelHecho> {
     const { evento, plan, contexto } = datos;
     if (plan.tipo === 'partida')
       return this.partidas.generarTodas(operador, { evento, partidas: [plan.partida], contexto });
     if (plan.tipo === 'partidas')
       return this.partidas.generarTodas(operador, { evento, partidas: plan.partidas, contexto });
-    return deshaceAlgo(plan) ? this.deshacer(operador, { ...datos, plan }) : 'sin_partida';
+    return deshaceAlgo(plan) ? this.deshacer(operador, { ...datos, plan }) : { estado: 'sin_partida' };
   }
 
   private async deshacer(
     operador: Operador,
     datos: Contabilizacion & { plan: Extract<PlanDeHecho, { tipo: 'cancelacion' | 'correccion' }> },
-  ): Promise<EstadoDeHecho> {
+  ): Promise<ResultadoDelHecho> {
     const { evento, plan, contexto } = datos;
     if (plan.tipo === 'cancelacion' && !datos.origenCorregido) await this.exigirAltasContabilizadas(plan, datos);
     const causa = { eventoId: evento.id, nombre: evento.nombre };
@@ -190,7 +191,7 @@ export class ProcesadorDeEvento {
       causa: { eventoId: string; nombre: string };
       deshechas: number;
     },
-  ): Promise<EstadoDeHecho> {
+  ): Promise<ResultadoDelHecho> {
     const { evento, plan, contexto, causa, deshechas } = datos;
     const cancelado = { plan: plan.cancelacion, contexto, deshechas, nombre: evento.nombre };
     const partida = await partidaPorLaApertura(this.dependencias, cancelado);
@@ -198,7 +199,7 @@ export class ProcesadorDeEvento {
     // La corrección quedó antes del inicio y sin partida nueva: el origen ya no tiene partida y sus costos cambian de Haber.
     if (datos.origenCorregido)
       await this.replaneador.replanear(operador, { origen: datos.origenCorregido, causa, contexto });
-    return estadoDeLaCancelacion(plan.cancelacion, deshechas, contexto.fechaDeInicio);
+    return { estado: estadoDeLaCancelacion(plan.cancelacion, deshechas, contexto.fechaDeInicio) };
   }
 
   /**
@@ -222,10 +223,10 @@ export class ProcesadorDeEvento {
       contexto: ContextoDeReglas;
       causa: { eventoId: string; nombre: string };
     },
-  ): Promise<EstadoDeHecho> {
+  ): Promise<ResultadoDelHecho> {
     const { evento, plan, contexto, causa } = datos;
-    const estado = await this.partidas.generar(operador, { evento, plan: plan.partida, contexto });
+    const resultado = await this.partidas.generar(operador, { evento, plan: plan.partida, contexto });
     await this.replaneador.replanear(operador, { origen: plan.cancelacion.origen, causa, contexto });
-    return estado;
+    return resultado;
   }
 }

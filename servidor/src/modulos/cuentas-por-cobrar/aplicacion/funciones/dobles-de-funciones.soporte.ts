@@ -84,7 +84,9 @@ export class ConsultasParaApagarEnMemoria implements ConsultasParaApagar {
   existencias = false;
   saldos: SaldosDeLaCartera = { porCobrarCentavos: 0, aFavorCentavos: 0, clientes: 0 };
 
+  pedidosPorCobrar = 0;
   turnosAbiertos = async () => this.turnos;
+  pedidosPorCobrarEnTurno = async () => this.pedidosPorCobrar;
   movimientosEnTransito = async () => this.enTransito;
   cajasConEfectivoSinRetirar = async () => this.sinRetirar;
   descargasPendientes = async () => this.descargas;

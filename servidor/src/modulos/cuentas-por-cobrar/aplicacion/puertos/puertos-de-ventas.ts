@@ -1,3 +1,4 @@
+import type { PagoPorAnular } from '../../dominio/anulacion-de-venta.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { LineaCalculada, ProductoParaVender } from '../../dominio/calculo-de-lineas.js';
 import type { ClaseDeCaja } from '../../dominio/caja.js';
@@ -19,7 +20,7 @@ export interface PagoParaGuardar extends PagoCalculado {
   id: string;
 }
 
-/** Una venta de contado de control lista para guardarse, con sus líneas y sus pagos. */
+/** Una venta de control lista para guardarse, con sus líneas y sus pagos. */
 export interface VentaParaGuardar {
   id: string;
   empresaId: string;
@@ -35,6 +36,12 @@ export interface VentaParaGuardar {
   numeroImpreso: string;
   vendidaEn: Date;
   fecha: string;
+  condicion: 'contado' | 'credito' | 'mixto';
+  entrega: 'entregada' | 'pendiente';
+  /** Nula en un pedido todavía sin entregar. */
+  entregadaEn: Date | null;
+  /** El día en que se entregó; nulo en un pedido sin entregar. */
+  fechaDeEntrega: string | null;
   clienteId: string | null;
   nombreDelCliente: string;
   subtotal: string;
@@ -74,6 +81,7 @@ export interface VentaParaAnular {
   clase: 'formal' | 'control';
   estado: 'vigente' | 'anulada';
   condicion: 'contado' | 'credito' | 'mixto';
+  clienteId: string | null;
   cargoId: string | null;
   cajaId: string;
   claseDeCaja: ClaseDeCaja;
@@ -87,6 +95,11 @@ export interface VentaParaAnular {
   descargas: { hechas: number; pendientes: number };
   /** El estado del turno de la venta; nulo en la caja directa. */
   estadoDelTurno: 'abierto' | 'cerrado' | null;
+  /** Se tomó como pedido (sigue pendiente o se entregó después). */
+  esPedido: boolean;
+  fechaDeEntrega: string | null;
+  regimenIva: string | null;
+  regimenIsr: string | null;
 }
 
 export interface DatosDeAnulacion {
@@ -97,6 +110,8 @@ export interface DatosDeAnulacion {
   /** Qué pasó con la mercadería (VCJ-4j); nulos sin mercadería. */
   destinoDeLaMercaderia: DestinoGuardado | null;
   causaDelDestino: CausaConcreta | null;
+  /** Solo en la venta directa: lo que se anota de la devolución en sus pagos. */
+  devolucionDirecta: { referencia: string | null; recibio: string | null } | null;
 }
 
 /** Guarda las ventas. La seguridad por empresa y por alcance de la caja (RLS) limita lo que se ve. */
@@ -110,7 +125,9 @@ export interface RepositorioDeVentas {
   /** @returns `false` si otra venta ya tenía la clave (el reintento a la vez): no se guardó nada. */
   agregar(venta: VentaParaGuardar): Promise<boolean>;
   bloquearParaAnular(ventaId: string): Promise<VentaParaAnular | null>;
-  /** Anula la venta y deja sus pagos como no vigentes. */
+  /** Los pagos vigentes con el estado del turno donde entraron. */
+  pagosPorAnular(ventaId: string): Promise<PagoPorAnular[]>;
+  /** Anula la venta. Sus pagos dejan de contar, salvo los de un turno cerrado, cuyo cierre no se toca. */
   anular(ventaId: string, datos: DatosDeAnulacion): Promise<void>;
   /** Cierra las descargas de una venta anulada: lo hecho queda `revertida` si volvió; lo pendiente, `no_aplica`. */
   cerrarDescargas(ventaId: string, datos: { revertirLoHecho: boolean }): Promise<void>;
@@ -146,6 +163,8 @@ export interface ConsultasParaVender {
   bancosContratados(cuentaId: string): Promise<boolean>;
   /** `cuentas-por-cobrar.cobros.tope_directo` de la empresa, en centavos: sobre ese monto se pide una segunda persona. */
   topeDeCobroDirectoEnCentavos(destino: { cuentaId: string; empresaId: string }): Promise<number>;
+  /** `cuentas-por-cobrar.pedidos.habilitados`: si la empresa toma pedidos nuevos. */
+  pedidosHabilitados(destino: { cuentaId: string; empresaId: string }): Promise<boolean>;
   /** El id del turno abierto de la caja, con la fila bloqueada para que nadie lo cierre mientras se vende. */
   turnoAbierto(cajaId: string): Promise<string | null>;
   /** Los productos pedidos con sus componentes; los que no existen no vienen. */

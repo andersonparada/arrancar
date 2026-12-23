@@ -5,7 +5,7 @@
  * de después de confirmar van al bus; el dinero siempre viaja en centavos enteros.
  */
 
-import type { InventarioDeLineaRegistrada } from './libro-de-compras-inventario.contratos.js';
+import type { InventarioDeLineaRegistrada, OrdenDeCambioDeMarca } from './libro-de-compras-inventario.contratos.js';
 import type { DatosDeDisputaAbierta, DatosDeDisputaCerrada } from './libro-de-compras-disputas.contratos.js';
 
 /** Los módulos a donde puede ir un documento del libro. */
@@ -180,7 +180,7 @@ declare module './mediador.contratos.js' {
      * ninguna cifra declarada mira esa marca. Audita `corregir` en el libro con la línea antes y el motivo.
      */
     'libro-de-compras.cambiar_marca_de_inventario': {
-      datos: { lineaId: string; documentoId: string; esInventario: boolean; motivo: string };
+      datos: OrdenDeCambioDeMarca;
       respuesta: void;
     };
     /** El destino marca el documento como procesado (`true`) o lo devuelve a pendiente (`false`). */

@@ -38,6 +38,10 @@ function origenDe(a: typeof asignaciones.$inferSelect) {
     cantidad: a.cantidad,
     articuloId: a.articuloId,
     valorUnitario: a.valorUnitario,
+    formaDeRenta: a.formaDeRenta,
+    periodicidad: a.periodicidad,
+    porcentajeDeCosecha: a.porcentajeDeCosecha,
+    unidad: a.unidad,
   };
 }
 

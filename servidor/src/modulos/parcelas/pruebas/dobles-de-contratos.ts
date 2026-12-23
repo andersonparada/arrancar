@@ -84,6 +84,8 @@ export class ContratosEnMemoria implements RepositorioContratos, ConsultasContra
       id: id.valor,
       anuladoEn: anuladoEn?.toISOString() ?? null,
       localidadNombre: 'Finca de prueba',
+      articuloNombre: null,
+      unidadDeEspecieNombre: null,
       parcelas: this.parcelasDto(contratoId),
       debeInscribirse: false,
     };
@@ -100,6 +102,17 @@ export class ContratosEnMemoria implements RepositorioContratos, ConsultasContra
 /** Los terceros de la cuenta de prueba: el id → nombre, y el NIT o nombre → id. */
 export class ReferenciasDeContratosEnMemoria implements ReferenciasDeContratos {
   readonly terceros = new Map<string, string>();
+
+  readonly articulos = new Set<string>();
+  readonly unidades = new Map<string, { nombre: string; simbolo: string }>();
+
+  async articuloActivo(articuloId: string): Promise<boolean> {
+    return this.articulos.has(articuloId);
+  }
+
+  async unidadActiva(unidadId: string) {
+    return this.unidades.get(unidadId) ?? null;
+  }
 
   async nombreDelTercero(terceroId: string): Promise<string | null> {
     return this.terceros.get(terceroId) ?? null;

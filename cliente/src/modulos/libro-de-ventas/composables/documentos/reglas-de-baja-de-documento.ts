@@ -88,10 +88,27 @@ export function datosDeAnulacion({ causa, motivo, fecha, destinoDelDinero }: Edi
 const descripcion = (ficha: FichaDeDocumento): string =>
   `${tituloDeDocumento(ficha)} de ${ficha.nombreReceptor} por ${formatearMonto(ficha.totales.total)}`;
 
+/**
+ * Qué le pasa a lo suyo en la cartera. Lo que tiene destino y liquidación entró desde «Por cobrar sin cartera»: ahí los
+ * cobros se sueltan solos y quedan a favor.
+ */
+function efectoEnLaCartera(ficha: FichaDeDocumento): string {
+  if (!ficha.destino) return '';
+  if (ficha.tipo === 'nota_de_credito') return ' Su abono en la cartera también se anula.';
+  if (ficha.liquidaciones.length === 0) {
+    return ' Su cargo en la cartera también se anula. Si ya tiene cobros, primero quítelos o anúlelos.';
+  }
+  return (
+    ' Su cargo en la cartera también se anula. Lo que ya se cobró queda a favor del cliente, para aplicarlo a otra ' +
+    'factura o devolverlo. Si tiene retenciones descontadas, un castigo o una diferencia perdonada aparte, primero ' +
+    'deshágalos. Si la venta sí se hizo, emita la factura que sustituye a esta.'
+  );
+}
+
 /** Lo que va a pasar al anular, para que el usuario lo lea antes de confirmar. */
 export function resumenDeAnulacion(ficha: FichaDeDocumento): string {
-  const cartera = ficha.destino ? ' Su cargo en cuentas por cobrar también se anula si no tiene cobros.' : '';
-  return `Se anulará el registro de ${descripcion(ficha)}. Quedará como rastro en el libro y no se podrá deshacer.${cartera}`;
+  const rastro = `Se anulará el registro de ${descripcion(ficha)}. Quedará como rastro en el libro y no se podrá deshacer.`;
+  return `${rastro}${efectoEnLaCartera(ficha)}`;
 }
 
 /** La pregunta antes de eliminar; dice qué se pierde. */

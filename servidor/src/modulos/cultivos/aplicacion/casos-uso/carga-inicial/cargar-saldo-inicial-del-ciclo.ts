@@ -11,7 +11,11 @@ import {
   renglonesValidosDeSaldoInicial,
   type RenglonValidoDeSaldoInicial,
 } from '../../../dominio/saldo-inicial-del-ciclo.js';
-import type { SaldoInicialCargadoDto, SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
+import type {
+  SaldoInicialCargadoDto,
+  SaldoInicialConAvisosDto,
+  SolicitudDeSaldoInicial,
+} from '../../dto/saldo-inicial.dto.js';
 import type { CargaInicialDeLaEmpresa, ReferenciasDeSaldoInicial } from '../../puertos/carga-inicial.js';
 import type { AuxiliarDeCostos } from '../../puertos/labores.js';
 import type { PermisosDelOperador } from '../../puertos/reapertura-de-activos-fijos.js';
@@ -24,6 +28,8 @@ import {
   saldoCargado,
   type RenglonVigenteDeSaldoInicial,
 } from './filas-del-saldo-inicial.js';
+import { avisosDelSaldoCargado } from './avisos-del-saldo-cargado.js';
+import { exigirCicloSinImpedimento } from './impedimento-del-saldo-inicial.js';
 
 /** Lo que usan la carga, la corrección y la anulación del saldo inicial de un ciclo. */
 export interface DependenciasDeSaldoInicial {
@@ -63,25 +69,29 @@ export class CargarSaldoInicialDelCiclo {
    * @throws SaldoInicialInvalido si la fecha, los rubros o los montos no sirven.
    * @throws SaldoInicialSinFechaDeInicio, SaldoInicialConCargaCerrada según la carga de la empresa.
    * @throws RecursoNoEncontrado si el ciclo o un rubro no existen (o están inactivos) o el operador no los ve.
-   * @throws CicloNoAbierto, CicloInvalido, SaldoInicialConMovimientos, SaldoInicialDelRubroRepetido.
+   * @throws CicloNoAbierto, CicloInvalido, SaldoInicialConCostoSalido, SaldoInicialDelRubroRepetido.
    */
-  async ejecutar(operador: Operador, entrada: Entrada): Promise<SaldoInicialCargadoDto> {
+  async ejecutar(operador: Operador, entrada: Entrada): Promise<SaldoInicialConAvisosDto> {
     await exigirPermisosDeSaldoInicial(this.dependencias.permisos, operador);
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.cargar(operador, entrada));
   }
 
-  private async cargar(operador: Operador, entrada: Entrada): Promise<SaldoInicialCargadoDto> {
+  private async cargar(operador: Operador, entrada: Entrada): Promise<SaldoInicialConAvisosDto> {
     const { ciclos, referencias } = this.dependencias;
     const { fechaDeCorte } = entrada.solicitud;
     const renglones = renglonesValidosDeSaldoInicial(entrada.solicitud.renglones);
-    exigirCorteAnteriorAlInicio({ fechaDeCorte, fechaDeInicio: await this.fechaDeInicio(operador) });
+    const fechaDeInicio = await this.fechaDeInicio(operador);
+    exigirCorteAnteriorAlInicio({ fechaDeCorte, fechaDeInicio });
     const ciclo = await cicloExistente(ciclos, entrada.cicloId);
-    exigirRubrosSinRepetir(await this.filas.vigentes(entrada.cicloId), renglones);
+    const { filas, vigentes } = await this.filas.delCiclo(entrada.cicloId);
+    await exigirCicloSinImpedimento(referencias, { ciclo, filas });
+    exigirRubrosSinRepetir(vigentes, renglones);
     await exigirRubrosActivos(referencias, renglones);
     ciclo.registrarSaldoInicial(fechaDeCorte);
     await ciclos.guardar(ciclo);
     await this.filas.agregar(ciclo, { fechaDeCorte, renglones });
-    return this.registrar(entrada.cicloId, { fechaDeCorte, renglones });
+    const cargado = await this.registrar(entrada.cicloId, { fechaDeCorte, renglones });
+    return { ...cargado, ...(await avisosDelSaldoCargado(referencias, { ciclo, fechaDeCorte, fechaDeInicio })) };
   }
 
   private async fechaDeInicio(operador: Operador): Promise<string> {

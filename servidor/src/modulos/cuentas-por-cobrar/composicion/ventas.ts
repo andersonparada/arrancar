@@ -14,6 +14,7 @@ import { AvisosDeVentaEnMediador } from '../infraestructura/avisos-de-venta-en-m
 import { OrdenesDeReclasificacionEnMediador } from '../infraestructura/ordenes-de-reclasificacion-en-mediador.js';
 import { OrdenesDeVentaEnMediador } from '../infraestructura/ordenes-de-venta-en-mediador.js';
 import { LecturasDeInventariosDrizzle } from '../infraestructura/persistencia/lecturas-de-inventarios.drizzle.js';
+import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { ControlesEnConfiguracion } from '../infraestructura/controles-en-configuracion.js';
 import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/autorizaciones-de-caja.drizzle.js';
 import { ConsultasDeVentasDrizzle } from '../infraestructura/persistencia/consultas-de-ventas.drizzle.js';
@@ -24,13 +25,57 @@ import { ConsultasDeAutorizantesDrizzle } from '../infraestructura/persistencia/
 import { RepositorioDeCajasDrizzle } from '../infraestructura/persistencia/repositorio-de-cajas.drizzle.js';
 import { RepositorioDeVentasDrizzle } from '../infraestructura/persistencia/repositorio-de-ventas.drizzle.js';
 import { RepositorioFormasDrizzle } from '../infraestructura/persistencia/repositorio-formas.drizzle.js';
+import { ListarPedidosPendientes } from '../aplicacion/casos-uso/ventas/listar-pedidos-pendientes.js';
+import { EntregarVenta } from '../aplicacion/casos-uso/ventas/entregar-venta.js';
+import { ObtenerRecibosDeVenta } from '../aplicacion/casos-uso/ventas/obtener-recibos-de-venta.js';
+import {
+  ConfiguracionDeCobrosEnElSistema,
+  EntornoDelCobroEnElSistema,
+} from '../infraestructura/entorno-y-configuracion-del-cobro.js';
+import { CondicionesDeClientesDrizzle } from '../infraestructura/persistencia/condiciones-de-clientes.drizzle.js';
+import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
+import { ConsultasDePagosEnCajaDrizzle } from '../infraestructura/persistencia/consultas-de-pagos-en-caja.drizzle.js';
+import { DeudaPorClaseDrizzle } from '../infraestructura/persistencia/deuda-por-clase.drizzle.js';
+import { NumeradorDeRecibosDrizzle } from '../infraestructura/persistencia/numerador-de-recibos.drizzle.js';
+import { RepositorioDeCobrosDrizzle } from '../infraestructura/persistencia/repositorio-de-cobros.drizzle.js';
+import { RepositorioDePedidosDrizzle } from '../infraestructura/persistencia/repositorio-de-pedidos.drizzle.js';
+import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
+import { VentasEnCarteraDrizzle } from '../infraestructura/persistencia/ventas-en-cartera.drizzle.js';
+import { PlazoPorOmisionEnConfiguracion } from '../infraestructura/plazo-por-omision-en-configuracion.js';
+import { ObtenerDatosParaAnularVenta } from '../aplicacion/casos-uso/ventas/obtener-datos-para-anular-venta.js';
+import { CatalogoDeCajaDrizzle } from '../infraestructura/persistencia/catalogo-de-caja.drizzle.js';
+import { ConsultasDeTurnosDrizzle } from '../infraestructura/persistencia/consultas-de-turnos.drizzle.js';
+import { PartidasDelTurnoDrizzle } from '../infraestructura/persistencia/partidas-del-turno.drizzle.js';
+import { RepositorioDeMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-de-movimientos.drizzle.js';
+import { RepositorioDeTurnosDrizzle } from '../infraestructura/persistencia/repositorio-de-turnos.drizzle.js';
+import { piezasParaDeshacerCobros } from './deshacer-cobro.js';
 import { guardiaDeFunciones } from './funciones.js';
 
-const dependenciasHaciaOtrosModulos = () => ({
+/** La cartera de clientes de las ventas al fiado, mixtas y de pedidos. */
+function carteraDeVenta(correlativos: ReturnType<typeof dependenciasCompartidas>['correlativos']) {
+  return {
+    ventas: new VentasEnCarteraDrizzle(),
+    deshacer: piezasParaDeshacerCobros(),
+    condiciones: new CondicionesDeClientesDrizzle(),
+    saldos: new SaldosAlCorteDrizzle(),
+    plazo: new PlazoPorOmisionEnConfiguracion(),
+    numerador: new NumeradorDeRecibosDrizzle(correlativos),
+    cobros: new RepositorioDeCobrosDrizzle(),
+    deudas: new DeudaPorClaseDrizzle(),
+    medios: new ConsultasDePagosEnCajaDrizzle(),
+    lecturas: new ConsultasDeCobrosDrizzle(),
+    configuracion: new ConfiguracionDeCobrosEnElSistema(),
+    entorno: new EntornoDelCobroEnElSistema(),
+  };
+}
+
+const dependenciasHaciaOtrosModulos = (correlativos: ReturnType<typeof dependenciasCompartidas>['correlativos']) => ({
+  cartera: carteraDeVenta(correlativos),
   avisos: new AvisosDeVentaEnMediador(),
   ordenes: new OrdenesDeVentaEnMediador(dependenciasCompartidas().unidadDeTrabajo),
   inventarios: new LecturasDeInventariosDrizzle(),
   reclasificacion: new OrdenesDeReclasificacionEnMediador(),
+  cargaInicial: new CargaInicialEnMediador(),
 });
 
 function dependenciasDeVentas(): DependenciasDeVentas {
@@ -55,16 +100,31 @@ function dependenciasDeVentas(): DependenciasDeVentas {
     autorizaciones: new AutorizacionesDeCajaDrizzle(),
     autorizantes: new ConsultasDeAutorizantesDrizzle(),
     accesos: new ConsultasDeAccesosACajasDrizzle(),
-    ...dependenciasHaciaOtrosModulos(),
+    ...dependenciasHaciaOtrosModulos(correlativos),
   };
 }
 
-/** Raíz de composición de las ventas de contado de control. */
+/** Anular una venta puede sacar dinero del turno de hoy. */
+const dependenciasDeAnular = (dependencias: DependenciasDeVentas) => ({
+  ...dependencias,
+  turnos: new RepositorioDeTurnosDrizzle(),
+  consultasDeTurnos: new ConsultasDeTurnosDrizzle(),
+  partidas: new PartidasDelTurnoDrizzle(),
+  movimientos: new RepositorioDeMovimientosDrizzle(),
+  catalogo: new CatalogoDeCajaDrizzle(),
+});
+
+/** Raíz de composición de las ventas de control. */
 export function rutasDeVentas() {
   const dependencias = dependenciasDeVentas();
+  const conPedidos = { ...dependencias, pedidos: new RepositorioDePedidosDrizzle() };
   const casos = {
+    pedidos: new ListarPedidosPendientes(conPedidos),
     registrar: new RegistrarVenta(dependencias),
-    anular: new AnularVenta(dependencias),
+    entregar: new EntregarVenta(conPedidos),
+    recibos: new ObtenerRecibosDeVenta(dependencias),
+    anular: new AnularVenta(dependenciasDeAnular(dependencias)),
+    paraAnular: new ObtenerDatosParaAnularVenta(dependenciasDeAnular(dependencias)),
     obtener: new ObtenerVenta(dependencias),
     existencias: new ObtenerExistenciasDelMostrador({ ...dependencias, control: new ControlDeExistenciasDrizzle() }),
     subirSoporte: new SubirSoporteDeMerma({

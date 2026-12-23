@@ -58,7 +58,9 @@ function validarDias(datos: DatosDeNovedad, limites: LimitesDeNovedad): number {
       throw new NovedadInvalida('Las ausencias no pueden pasar de los días del período.');
     }
   } else if (limites.diasRegistrados + cantidad > CENTESIMAS_DE_DIA) {
-    throw new NovedadInvalida('Una persona no trabaja más de un día en la misma fecha.');
+    throw new NovedadInvalida(
+      'Una persona no trabaja más de un día en la misma fecha. Si trabajó más tiempo, anótelo como horas extra.',
+    );
   }
   return cantidad;
 }

@@ -54,7 +54,7 @@ export const configuracionDeLibroDeVentas: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'libro-de-ventas.anticipos.tratamiento',
     descripcion:
-      'Qué pasa con un cobro sin cargos (anticipo): `aviso` (solo se avisa) o `factura_obligatoria` (se rechaza el de un bien; el de un servicio solo se avisa).',
+      'Qué pasa al recibir el anticipo de un bien: `aviso` (se recuerda que la factura se emite al entregarlo) o `factura_obligatoria` (no se recibe sin factura; es política de la empresa). El de un servicio siempre lleva aviso.',
     esquema: z.enum(['aviso', 'factura_obligatoria']),
     predeterminado: 'aviso',
     niveles: ['empresa'],

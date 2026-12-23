@@ -1,6 +1,7 @@
 import { Briefcase, Building2, ListChecks, PackageOpen, UserRound, Users, UsersRound } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { CONFIGURACION_DE_PLANILLA } from './configuracion-del-modulo';
+import { ENTRADAS_DE_CUADRILLAS, RUTAS_DE_CUADRILLAS } from './cuadrillas-del-modulo';
 import { ENTRADAS_DE_DESCUENTOS, RUTAS_DE_DESCUENTOS } from './descuentos-del-modulo';
 import { ENTRADAS_DE_DECLARACIONES, RUTAS_DE_DECLARACIONES } from './declaraciones-del-modulo';
 import { ENTRADAS_DE_OPERACION, RUTAS_DE_OPERACION } from './operacion-del-modulo';
@@ -120,6 +121,7 @@ export const moduloPlanilla: DefinicionModuloCliente = {
         titulo: VENTANAS_PLANILLA.saldosIniciales.titulo,
       },
     },
+    ...RUTAS_DE_CUADRILLAS,
     ...RUTAS_DE_DESCUENTOS,
     ...RUTAS_DE_REPORTES,
     ...RUTAS_DE_OPERACION,
@@ -175,6 +177,7 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           permiso: 'planilla.saldos-iniciales.ver',
           ademasPermisos: ['planilla.montos.ver'],
         },
+        ...ENTRADAS_DE_CUADRILLAS,
         ...ENTRADAS_DE_DESCUENTOS,
         ...ENTRADAS_DE_REPORTES,
         ...ENTRADAS_DE_OPERACION,

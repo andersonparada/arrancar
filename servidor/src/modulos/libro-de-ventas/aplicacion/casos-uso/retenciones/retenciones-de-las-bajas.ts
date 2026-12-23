@@ -15,6 +15,7 @@ import type { RetencionRecibida } from '../../../dominio/retenciones/retencion-r
 import type { DocumentoDeVentaFichaDto } from '../../dto/documento-de-venta.dto.js';
 import { avisoDeRetencionDeUnPeriodoDeclarado } from '../../errores.js';
 import { retencionADto } from '../../dto/retenciones.dto.js';
+import { avisosDeLoQueVuelve, type DependenciasDeRetenciones } from './dependencias-de-retenciones.js';
 import type {
   ControlDePeriodosParaVentas,
   RepositorioDeDocumentosDeVenta,
@@ -27,6 +28,7 @@ export interface DependenciasDeLasBajas {
   repositorio: Pick<RepositorioDeDocumentosDeVenta, 'facturaConNotas'>;
   auditoria: Auditoria;
   control: ControlDePeriodosParaVentas;
+  sinCartera: DependenciasDeRetenciones['sinCartera'];
 }
 
 const vigentes = (retenciones: readonly RetencionRecibida[]) => retenciones.filter((r) => r.estado === 'vigente');
@@ -109,7 +111,7 @@ export class RetencionesDeLasBajas {
       }
       await this.aplicar(cambio, anterior, motivoDeAuditoria);
     }
-    return avisos;
+    return [...avisos, ...(await avisosDeLoQueVuelve(this.dependencias.sinCartera, facturaId))];
   }
 
   /** Una retención de un período ya declarado no se toca sola: queda como se declaró y se avisa (decisión por confirmar con el contador). */

@@ -13,6 +13,8 @@ export interface EstadoDeProducto {
   bloqueo: string | null;
   nota: string | null;
   alerta: boolean;
+  /** Solo lo detiene la existencia: tomándolo como pedido sí se puede sumar. */
+  admitePedido?: boolean;
 }
 
 export type Catalogo = ReadonlyMap<string, ProductoDelMostrador>;
@@ -25,6 +27,10 @@ export interface Requisito {
 
 const LIBRE: EstadoDeProducto = { oculto: false, bloqueo: null, nota: null, alerta: false };
 const bloqueado = (bloqueo: string): EstadoDeProducto => ({ ...LIBRE, bloqueo, alerta: true });
+
+/** La existencia o el lote detienen una venta, pero en un pedido son solo información: se revisan al entregar. */
+const faltaExistencia = (motivo: string, esPedido: boolean): EstadoDeProducto =>
+  esPedido ? { ...LIBRE, nota: motivo, alerta: true } : { ...bloqueado(motivo), admitePedido: true };
 
 export const catalogoDe = (productos: readonly ProductoDelMostrador[]): Catalogo =>
   new Map(productos.map((producto) => [producto.id, producto]));
@@ -68,21 +74,24 @@ function bloqueoPorLotes(
 ): string | null {
   const conLotes = requisitos.map((r) => articuloDe(existencias, r.articuloId)).filter((a) => a?.manejaLotes);
   if (conLotes.length === 0) return null;
-  if (producto.tipo === 'combo') return 'Lleva artículos con lotes: véndalos por separado, no en combo.';
+  if (producto.tipo === 'combo') return COMBO_CON_LOTES;
   const { lotes } = conLotes[0]!;
   if (lotes.length === 0) return 'No hay lotes con existencia.';
   return lotesVigentes(lotes, existencias.hoy).length === 0 ? SOLO_QUEDA_VENCIDO : null;
 }
 
+interface Contexto {
+  producto: ProductoDelMostrador;
+  requisitos: Requisito[];
+  existencias: ExistenciasDelMostrador;
+  esPedido: boolean;
+}
+
 /** «12 lb disponibles», o para un combo cuántos combos alcanzan. */
-function estadoPorExistencia(
-  producto: ProductoDelMostrador,
-  requisitos: Requisito[],
-  existencias: ExistenciasDelMostrador,
-): EstadoDeProducto {
+function estadoPorExistencia({ producto, requisitos, existencias, esPedido }: Contexto): EstadoDeProducto {
   const alcanza = Math.min(...requisitos.map((r) => hayDe(existencias, r.articuloId) / r.porUnidad));
   if (alcanza <= 0 || (producto.tipo === 'combo' && alcanza < 1)) {
-    if (existencias.sinExistencia === 'bloquear') return bloqueado('Sin existencia.');
+    if (existencias.sinExistencia === 'bloquear') return faltaExistencia('Sin existencia.', esPedido);
     return { ...LIBRE, nota: 'Sin existencia: quedará por descargar', alerta: true };
   }
   if (producto.tipo === 'combo') return { ...LIBRE, nota: `Alcanza para ${Math.floor(alcanza)}` };
@@ -90,11 +99,10 @@ function estadoPorExistencia(
   return { ...LIBRE, nota: `Hay ${formatearCantidadDeInventario(alcanza, unidad)}` };
 }
 
-function estadoConControl(
-  producto: ProductoDelMostrador,
-  catalogo: Catalogo,
-  existencias: ExistenciasDelMostrador,
-): EstadoDeProducto {
+const COMBO_CON_LOTES = 'Lleva artículos con lotes: véndalos por separado, no en combo.';
+
+function estadoConControl(contexto: Omit<Contexto, 'requisitos'> & { catalogo: Catalogo }): EstadoDeProducto {
+  const { producto, catalogo, existencias, esPedido } = contexto;
   const partes = partesDe(producto, catalogo).map((parte) => parte.producto);
   if (partes.some((parte) => parte.tipo === 'bien_sin_existencia')) {
     return bloqueado('Vincúlelo a un artículo en Productos para venderlo.');
@@ -102,19 +110,22 @@ function estadoConControl(
   if (partes.some((parte) => parte.descarga === 'receta')) return bloqueado('Todavía no se puede vender por receta.');
   const requisitos = requisitosDe(producto, catalogo);
   if (requisitos.length === 0) return LIBRE;
-  if (existencias.problema) return bloqueado(PROBLEMAS[existencias.problema]);
+  if (existencias.problema) return faltaExistencia(PROBLEMAS[existencias.problema], esPedido);
   const porLotes = bloqueoPorLotes(producto, requisitos, existencias);
-  return porLotes ? bloqueado(porLotes) : estadoPorExistencia(producto, requisitos, existencias);
+  if (porLotes === COMBO_CON_LOTES) return bloqueado(porLotes);
+  if (porLotes) return faltaExistencia(porLotes, esPedido);
+  return estadoPorExistencia({ producto, requisitos, existencias, esPedido });
 }
 
 /** Cómo se ofrece un producto; sin datos de existencia todavía, se ofrece tal cual y el servidor decide. */
 export function estadoDeProducto(
   producto: ProductoDelMostrador,
   catalogo: Catalogo,
-  existencias: ExistenciasDelMostrador | null,
+  puesto: { existencias: ExistenciasDelMostrador | null; esPedido?: boolean },
 ): EstadoDeProducto {
+  const { existencias, esPedido = false } = puesto;
   if (!existencias) return LIBRE;
-  if (existencias.controlaExistencias) return estadoConControl(producto, catalogo, existencias);
+  if (existencias.controlaExistencias) return estadoConControl({ producto, catalogo, existencias, esPedido });
   const descarga = partesDe(producto, catalogo).some((parte) => parte.producto.descarga !== 'ninguna');
   return descarga ? { ...LIBRE, oculto: true } : LIBRE;
 }

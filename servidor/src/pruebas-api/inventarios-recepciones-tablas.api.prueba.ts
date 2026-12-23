@@ -112,8 +112,10 @@ describe('reparto de costo y descartes', () => {
       'descartes_de_lineas_vigente_unico',
     );
     await rechaza(
-      `update inventarios.descartes_de_lineas set motivo = '  ' where linea_de_documento_id = $1`,
-      [otra.lineaIds[0]],
+      `insert into inventarios.descartes_de_lineas
+         (empresa_id, documento_de_compra_id, linea_de_documento_id, motivo, quito_la_marca, fecha, vigente, devuelto_en)
+       values ($1, $2, $3, '  ', false, current_date, false, now())`,
+      [e.cuenta.empresaId, otra.documentoId, otra.lineaIds[0]],
       'descartes_de_lineas_motivo_largo',
     );
     await comoPropietario('delete from libro_de_compras.documentos where id = $1', [otra.documentoId]);
@@ -122,6 +124,38 @@ describe('reparto de costo y descartes', () => {
       [otra.documentoId],
     );
     expect(quedan).toEqual([]);
+  });
+
+  it('la causa es una de las dos, solo si el descarte quitó la marca, y ya puesta no se cambia', async () => {
+    const otra = await registrarDocumento(e);
+    const llave = [e.cuenta.empresaId, otra.documentoId, otra.lineaIds[0]];
+    const insertar = (causa: string | null, quitoLaMarca: boolean) =>
+      comoPropietario(
+        `insert into inventarios.descartes_de_lineas
+           (empresa_id, documento_de_compra_id, linea_de_documento_id, motivo, quito_la_marca, fecha, causa)
+         values ($1, $2, $3, 'Motivo', $4, current_date, $5)`,
+        [...llave, quitoLaMarca, causa],
+      );
+    const cambiar = (cambio: string) =>
+      rechaza(
+        `update inventarios.descartes_de_lineas set ${cambio} where linea_de_documento_id = $1 and vigente`,
+        [otra.lineaIds[0]],
+        'No se puede cambiar',
+      );
+
+    await expect(insertar('otra', true)).rejects.toThrow('descartes_de_lineas_causa_valida');
+    await expect(insertar('gasto', false)).rejects.toThrow('descartes_de_lineas_causa_con_marca');
+    await insertar(null, true);
+    await cambiar("causa = 'gasto'");
+    await cambiar("motivo = 'Otro'");
+    await cambiar('fecha = current_date - 1');
+    await cambiar('linea_de_documento_id = gen_random_uuid()');
+    await comoPropietario(
+      `update inventarios.descartes_de_lineas set vigente = false, devuelto_en = now(), fecha_de_devolucion = current_date
+        where linea_de_documento_id = $1`,
+      [otra.lineaIds[0]],
+    );
+    await insertar('saldos_iniciales', true);
   });
 
   it('la base no deja eliminar una factura con movimientos de Inventarios, aunque se salte el módulo', async () => {

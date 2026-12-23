@@ -27,6 +27,9 @@ import { rutasDeAccesosAGrupos, rutasDeGruposDePago } from './composicion/grupos
 import { rutasDeTrabajadores } from './composicion/trabajadores.js';
 import { estadoDeLasCifrasDeLey } from './infraestructura/estado-de-la-instalacion/cifras-de-ley-cargadas.js';
 import { ALCANCE_DE_GRUPOS } from './infraestructura/persistencia/alcance-de-grupos.js';
+import { permisosDeCuadrillas } from './permisos-de-cuadrillas.js';
+import { permisosDeSaldosIniciales } from './permisos-de-saldos-iniciales.js';
+import { rutasDeCuadrillas } from './composicion/cuadrillas.js';
 // generador: importaciones
 
 /**
@@ -140,30 +143,8 @@ export const moduloPlanilla: DefinicionModulo = {
     ...permisosDeDescuentos,
     ...permisosDeProteccion,
     ...permisosDeNovedadesEnExcel,
-    {
-      clave: 'planilla.saldos-iniciales.ver',
-      descripcion: 'Ver los saldos iniciales de planilla (también pide ver montos)',
-    },
-    {
-      clave: 'planilla.saldos-iniciales.crear',
-      descripcion: 'Cargar saldos iniciales de planilla con la carga abierta (también pide ver montos)',
-    },
-    {
-      clave: 'planilla.saldos-iniciales.editar',
-      descripcion: 'Corregir saldos iniciales de planilla con la carga abierta (también pide ver montos)',
-    },
-    {
-      clave: 'planilla.saldos-iniciales.eliminar',
-      descripcion: 'Eliminar saldos iniciales de planilla con la carga abierta (también pide ver montos)',
-    },
-    {
-      clave: 'planilla.saldos-iniciales.importar',
-      descripcion: 'Importar saldos iniciales de planilla desde Excel (también pide ver montos)',
-    },
-    {
-      clave: 'planilla.saldos-iniciales.exportar',
-      descripcion: 'Exportar saldos iniciales de planilla a Excel (también pide ver montos)',
-    },
+    ...permisosDeSaldosIniciales,
+    ...permisosDeCuadrillas,
     // generador: permisos
   ],
   recursosConAlcance: [
@@ -191,6 +172,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDeGruposDePago(),
     rutasDeAccesosAGrupos(),
     ...rutasDeTrabajadores(),
+    ...rutasDeCuadrillas(),
     rutasDeLaProteccionDeMaternidad(),
     rutasDeSaldosYContabilidad(),
     rutasDeLasPlanillas(),

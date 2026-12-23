@@ -1,0 +1,161 @@
+import { randomUUID } from 'node:crypto';
+import { expect } from 'vitest';
+import type { AccionDeVenta } from '../modulos/cuentas-por-cobrar/aplicacion/apoyo/ventas/hashes-de-venta.js';
+import type { ClienteApi } from './soporte/cliente-api.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import type { EntornoApi } from './soporte/entorno-api.js';
+import { registrarCliente } from './soporte/escenario-de-ventas.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import {
+  autorizarVenta,
+  CAJAS,
+  P,
+  prepararVentas,
+  TURNOS,
+  VENTAS,
+  ventaDe,
+  type EscenarioDeVentas,
+} from './ventas-y-cobros.soporte.js';
+
+export const PAGOS = `/api/${P}/pagos`;
+
+/**
+ * El escenario de VCJ-8: cartera y crédito encendidos, la forma admite crédito, el propietario vende, cobra y anula, y
+ * una segunda persona autoriza todo lo que las ventas piden.
+ */
+export interface EscenarioVcj8 extends EscenarioDeVentas {
+  dueno: ClienteApi;
+  usuarioDelDueno: string;
+}
+
+export const funciones = (empresaId: string, cambios: Record<string, boolean>) =>
+  comoPropietario(
+    `update cuentas_por_cobrar.funciones_de_empresa set ${Object.keys(cambios)
+      .map((nombre, i) => `${nombre} = $${i + 2}`)
+      .join(', ')} where empresa_id = $1`,
+    [empresaId, ...Object.values(cambios)],
+  );
+
+export interface PersonaNueva {
+  nombres: string;
+  permisos: string[];
+}
+
+export async function crearPersona(entorno: EntornoApi, e: EscenarioDeVentas, { nombres, permisos }: PersonaNueva) {
+  const cliente = await crearUsuarioConPermisos(entorno, e.cuenta, {
+    nombres,
+    apellidos: 'Ventas',
+    permisos: permisos.map((permiso) => `${P}.${permiso}`),
+  });
+  const { id, usuario } = (await cliente.get('/api/sesion')).cuerpo.usuario;
+  return { cliente, id: id as string, usuario: usuario as string };
+}
+
+export interface CajasDeUnUsuario {
+  usuarioId: string;
+  cajaIds: string[];
+}
+
+export async function darCaja(entorno: EntornoApi, e: EscenarioDeVentas, { usuarioId, cajaIds }: CajasDeUnUsuario) {
+  const letras = randomUUID()
+    .replace(/[^a-z]/g, '')
+    .slice(0, 6);
+  const asignador = await crearPersona(entorno, e, { nombres: `Asigna${letras}`, permisos: ['cajas.asignar'] });
+  await asignador.cliente.put(`${CAJAS}/accesos/${usuarioId}`, { cajaIds });
+}
+
+export async function prepararVcj8(entorno: EntornoApi, nombre: string, modulos?: string[]): Promise<EscenarioVcj8> {
+  const e = await prepararVentas(entorno, nombre, modulos);
+  await funciones(e.cuenta.empresaId, { cartera: true, credito: true });
+  await comoPropietario('update cuentas_por_cobrar.formas_de_venta set admite_credito = true where id = $1', [
+    e.formaId,
+  ]);
+  const autoriza = await crearPersona(entorno, e, {
+    nombres: 'Ramona',
+    permisos: [
+      'ventas.anular',
+      'ventas.anular-turno-cerrado',
+      'ventas.exceder-limite',
+      'pagos.anular',
+      'pagos.anular-turno-cerrado',
+      'cobros.directo',
+      'cajas.ver',
+    ],
+  });
+  await darCaja(entorno, e, { usuarioId: autoriza.id, cajaIds: [e.cajaId] });
+  const dueno = e.cuenta.propietario;
+  const usuarioDelDueno = (await dueno.get('/api/sesion')).cuerpo.usuario.usuario as string;
+  return { ...e, dueno, usuarioDelDueno, vendedor: dueno, usuarioDelEncargado: autoriza.usuario };
+}
+
+export const nuevoCliente = async (e: EscenarioDeVentas, nombre: string) =>
+  (await registrarCliente(e.cuenta, nombre)).clienteId;
+
+export async function vender(e: EscenarioDeVentas, cambios: Record<string, unknown> = {}) {
+  const respuesta = await e.vendedor.post(VENTAS, ventaDe(e, cambios));
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+  return respuesta.cuerpo;
+}
+
+/** Dos cortes a Q50.00: Q100.00, pagados en efectivo con el monto dado. */
+export const deCien = (e: EscenarioDeVentas, monto = '100.00', cambios: Record<string, unknown> = {}) => ({
+  lineas: [{ productoId: e.productos.corte, cantidad: '2' }],
+  pagos: monto ? [{ medioId: e.medios.efectivo, monto }] : [],
+  ...cambios,
+});
+
+export const pedidoCon = (clienteId: string, extra: Record<string, unknown> = {}) => ({
+  clienteId,
+  entrega: 'pendiente',
+  motivoDeControl: 'pedido_sin_entrega',
+  anticipo: { naturaleza: 'bien' },
+  ...extra,
+});
+
+export interface OpcionesDeAnulacion {
+  cambios?: Record<string, unknown>;
+  solicita?: ClienteApi;
+  cajaId?: string;
+}
+
+export async function anular(
+  e: EscenarioDeVentas,
+  venta: { id: string; total: string },
+  { cambios = {}, solicita = e.vendedor, cajaId = e.cajaId }: OpcionesDeAnulacion = {},
+) {
+  const autorizacionId = await autorizarVenta(e, {
+    accion: 'anular_venta' satisfies AccionDeVenta,
+    cajaId,
+    referencia: venta.id,
+    montoEnCentavos: Math.round(Number(venta.total) * 100),
+    solicita,
+  });
+  return solicita.post(`${VENTAS}/${venta.id}/anular`, { motivo: 'Error de registro', autorizacionId, ...cambios });
+}
+
+export const cerrarTurno = (turnoId: string) =>
+  comoPropietario(
+    `update cuentas_por_cobrar.turnos set estado = 'cerrado', cerrado_en = now(), foto_de_cierre = '{}'::jsonb
+     where id = $1`,
+    [turnoId],
+  );
+
+export async function abrirTurno(e: EscenarioDeVentas, fondoInicial: string, cajaId = e.cajaId) {
+  const turno = await e.cuenta.propietario.post(TURNOS, { cajaId, fondoInicial });
+  expect(turno.estado, JSON.stringify(turno.cuerpo)).toBe(201);
+  return turno.cuerpo.id as string;
+}
+
+export const eventos = async (nombre: string, clave: string, valor: string) =>
+  (
+    await comoPropietario<{ datos: Record<string, unknown> }>(
+      `select datos from core.registro_de_eventos where nombre = $1 and datos->>'${clave}' = $2 order by numero`,
+      [`cuentas-por-cobrar.${nombre}`, valor],
+    )
+  ).map((fila) => fila.datos);
+
+export const auditoria = (registroId: string) =>
+  comoPropietario<{ recurso: string; accion: string; motivo: string | null; anterior: Record<string, unknown> }>(
+    'select recurso, accion, motivo, anterior from core.auditoria where registro_id = $1 order by creado_en',
+    [registroId],
+  );

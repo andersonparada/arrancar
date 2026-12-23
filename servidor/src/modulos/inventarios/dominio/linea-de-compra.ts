@@ -32,6 +32,10 @@ export interface LineaDeCompra {
 export const esNotaDeCredito = (linea: Pick<LineaDeCompra, 'tipoDeDocumento'>): boolean =>
   linea.tipoDeDocumento === 'nota_de_credito';
 
+/** «Compra anterior»: emitida antes del inicio de la empresa; sin fecha de inicio, ninguna lo es. */
+export const esCompraAnterior = (linea: Pick<LineaDeCompra, 'fechaEmision'>, fechaDeInicio: string | null): boolean =>
+  fechaDeInicio !== null && linea.fechaEmision < fechaDeInicio;
+
 export const AVISO_DE_NOTA_SIN_MARCA =
   'Esta nota de crédito rebajó el gasto, no el inventario. Puede guardar la devolución; si es de mercadería, avise a su contador para que revise la cuenta';
 

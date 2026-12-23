@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { FilaDeReporte, FiltroDeReporte } from '../../aplicacion/dto/reporte.dto.js';
 import type { FiltroConSuperficie } from '../../aplicacion/puertos/reportes.js';
 import { BASE_DEL_DETERIORO, COLUMNAS_DEL_DETERIORO } from './base-del-deterioro.sql.js';
+import { fechaParaSaldosSql } from './fecha-para-saldos.sql.js';
 import { filasDe, ORIGENES_DE_CARGO_SQL, periodoDe } from './lectura-de-reportes.js';
 import { unidadDeCosechaDe } from './unidad-de-cosecha.sql.js';
 
@@ -66,12 +67,14 @@ const produccionPorCiclo = (filtro: FiltroConSuperficie) => sql`
     left join deterioro_p d on d.ciclo_id = c.id
    order by c.codigo`;
 
+const FECHA_PARA_SALDOS = fechaParaSaldosSql(sql`k.fecha`, sql`k.fecha_del_hecho`);
+
 const MOVIMIENTOS_DEL_AUXILIAR = sql`mov as (
-  select cu.nombre as cultivo, ci.clase, k.origen, k.fecha, k.monto, p.desde
+  select cu.nombre as cultivo, ci.clase, k.origen, ${FECHA_PARA_SALDOS} as fecha, k.monto, p.desde
     from cultivos.costos_del_ciclo k
     join cultivos.ciclos ci on ci.id = k.ciclo_id
     join cultivos.cultivos cu on cu.id = ci.cultivo_id, p
-   where k.fecha <= p.hasta)`;
+   where ${FECHA_PARA_SALDOS} <= p.hasta)`;
 
 /** Una columna del movimiento: lo que entró en el período con los orígenes dados. */
 const delPeriodo = (origenes: ReturnType<typeof sql>) =>
@@ -98,7 +101,7 @@ const cultivosEnProceso = (filtro: FiltroConSuperficie) => sql`
     join cultivos.cultivos cu on cu.id = c.cultivo_id
     join empresas.localidades l on l.id = c.localidad_id
     join lateral (select sum(k.monto) as monto from cultivos.costos_del_ciclo k, p
-                   where k.ciclo_id = c.id and k.fecha <= p.hasta) s on s.monto <> 0
+                   where k.ciclo_id = c.id and ${FECHA_PARA_SALDOS} <= p.hasta) s on s.monto <> 0
     left join deterioro_p d on d.ciclo_id = c.id
    where c.estado <> 'anulado'
    order by c.codigo`;

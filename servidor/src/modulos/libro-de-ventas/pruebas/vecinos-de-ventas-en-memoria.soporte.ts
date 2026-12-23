@@ -135,6 +135,7 @@ export class DestinosEnMemoria implements DestinosDeVenta {
   async avisarPorAnular(_operador: Operador, aviso: { documentoId: string; motivo: string }) {
     this.avisosDeBaja.push({ aviso: 'anular', documentoId: aviso.documentoId, motivo: aviso.motivo });
     if (this.rechazar) throw new CarteraRechaza();
+    return { avisos: [], quedoDineroAFavor: false };
   }
 
   async avisarPorEliminar(_operador: Operador, aviso: { documentoId: string }) {

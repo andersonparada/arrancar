@@ -4,9 +4,12 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { CausaDeDescarteDeCompra } from '../../../../core/contratos/libro-de-compras-inventario.contratos.js';
 import { DatoInvalido } from '../../../../core/compartido/dominio/errores.js';
+import { fechaDeEfectoDe } from '../../../dominio/datos-del-evento-de-registro.js';
 import { MarcaDeInventarioCambiada } from '../../../dominio/eventos.js';
 import { exigirMarcaCambiable, type LineaParaMarcar } from '../../../dominio/marca-de-inventario.js';
+import type { DatosDeLaEmpresaParaDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { AvisosDeMarca, MarcasDeInventario } from '../../puertos/puertos-de-marca-de-inventario.js';
 
 interface Dependencias {
@@ -16,6 +19,7 @@ interface Dependencias {
   auditoria: Auditoria;
   publicadorEventos: PublicadorEventos;
   reloj: Reloj;
+  empresa: Pick<DatosDeLaEmpresaParaDocumentos, 'fechaDeInicio'>;
 }
 
 export interface CambioDeMarca {
@@ -23,6 +27,8 @@ export interface CambioDeMarca {
   documentoId: string;
   esInventario: boolean;
   motivo: string;
+  /** La del descarte; al devolver, la del descarte que se deshace. */
+  causaDelDescarte?: CausaDeDescarteDeCompra | null;
 }
 
 /** Falta el motivo del cambio de la marca. */
@@ -44,7 +50,8 @@ export class CambiarMarcaDeInventario {
 
   /**
    * Sin cambio real (la línea ya tiene esa marca) no hace nada ni audita; si cambia, audita `corregir` con la línea
-   * como estaba y el motivo.
+   * como estaba y el motivo. Publica el cambio si el costo entra o sale del puente, o si la línea ya está en los saldos
+   * iniciales aunque no estuviera en él (registrada con Inventarios apagado, su costo fue al gasto).
    * @throws RecursoNoEncontrado si la línea no es de ese documento o de la empresa.
    * @throws DocumentoYaAnulado, InventarioNoEsBien, LineaConDosDestinosDelCosto según `exigirMarcaCambiable`.
    * @throws MotivoDeMarcaFaltante si falta el motivo.
@@ -54,7 +61,7 @@ export class CambiarMarcaDeInventario {
     const { unidadDeTrabajo, marcas, avisos } = this.dependencias;
     const motivo = cambio.motivo.trim();
     if (!motivo) throw new MotivoDeMarcaFaltante();
-    const { lineaId, documentoId, esInventario } = cambio;
+    const { lineaId, documentoId, esInventario, causaDelDescarte = null } = cambio;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const linea = await marcas.buscar(lineaId, documentoId);
       if (!linea) throw new RecursoNoEncontrado('La línea del documento');
@@ -64,7 +71,8 @@ export class CambiarMarcaDeInventario {
       // La orden solo la manda Inventarios, así que al ponerla el costo va al puente.
       await marcas.cambiar(lineaId, { esInventario, enPuenteDeInventario: esInventario });
       await this.auditar(linea, motivo);
-      if (linea.enPuenteDeInventario !== esInventario) await this.publicar(operador, linea, esInventario);
+      if (linea.enPuenteDeInventario !== esInventario || causaDelDescarte === 'saldos_iniciales')
+        await this.publicar(operador, linea, { haciaElPuente: esInventario, causaDelDescarte });
     });
   }
 
@@ -79,8 +87,12 @@ export class CambiarMarcaDeInventario {
     });
   }
 
-  private async publicar(operador: Operador, linea: LineaParaMarcar, haciaElPuente: boolean): Promise<void> {
-    const { publicadorEventos, reloj } = this.dependencias;
+  private async publicar(
+    operador: Operador,
+    linea: LineaParaMarcar,
+    cambio: { haciaElPuente: boolean; causaDelDescarte: CausaDeDescarteDeCompra | null },
+  ): Promise<void> {
+    const { publicadorEventos } = this.dependencias;
     const { documentoId, lineaId, conceptoId, esNotaDeCredito, costoCentavos, ivaNoAcreditableCentavos } = linea;
     const { emisionDeLaFacturaAfectada = null } = linea;
     await publicadorEventos.publicar([
@@ -90,12 +102,19 @@ export class CambiarMarcaDeInventario {
         lineaId,
         conceptoId,
         esNotaDeCredito,
-        haciaElPuente,
+        ...cambio,
+        estabaEnElPuente: linea.enPuenteDeInventario,
         costoCentavos,
         ivaNoAcreditableCentavos,
         emisionDeLaFacturaAfectada,
-        fecha: await reloj.hoy(operador),
+        fecha: await this.fechaDeEfecto(operador),
       }),
     ]);
+  }
+
+  /** Hoy, o el inicio de la empresa si aún no llega: la misma fecha con que la compra anterior tiene su partida. */
+  private async fechaDeEfecto(operador: Operador): Promise<string> {
+    const { reloj, empresa } = this.dependencias;
+    return fechaDeEfectoDe(await reloj.hoy(operador), await empresa.fechaDeInicio(operador));
   }
 }

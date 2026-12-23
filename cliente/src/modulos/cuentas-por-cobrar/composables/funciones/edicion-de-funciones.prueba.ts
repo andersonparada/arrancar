@@ -49,6 +49,11 @@ describe('edición de funciones', () => {
     expect(lineas[1]).toContain('Se apaga: Cartera de clientes.');
   });
 
+  it('antes de apagar la caja dice que los pedidos con turno pedirán encenderla otra vez', () => {
+    const [linea] = resumenDeCambios({ enciende: [], apaga: ['caja'] });
+    expect(linea).toContain('tendrá que encenderla otra vez para cobrarlos');
+  });
+
   it('el conteo y la segunda persona solo viajan si se pidieron y se escribieron', () => {
     const datos = { ...datosVacios(), motivo: ' Cierre ', conteo: '10.50', usuario: 'ana', contrasena: 'x' };
     expect(armarCambio(todas, datos)).toEqual({ ...todas, motivo: 'Cierre' });

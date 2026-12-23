@@ -1,12 +1,24 @@
-import type { CalculoDeVenta } from '../../../dominio/calculo-de-lineas.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { CobroDirectoNoDisponible, VentaInvalida } from '../../../dominio/errores-de-ventas.js';
 import type { AutorizacionesDeVenta } from './autorizaciones-de-venta.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
-import type { CobroDirecto, EntradaDeVenta } from './venta-preparada.js';
+import type { CobroDirecto } from './venta-preparada.js';
+
+/** El dinero que la venta directa recibe, al vender o al entregar un pedido. */
+export interface CobroDirectoPorResolver {
+  operador: Operador;
+  cajaId: string;
+  /** Liga la autorización: la clave al vender, la venta al entregar. */
+  referencia: string;
+  pagos: readonly { medioId: string; referencia?: string | null | undefined }[];
+  /** Lo que de verdad se recibe, no el total de la venta. */
+  montoEnCentavos: number;
+  autorizacionId: string | null;
+}
 
 /**
- * Las condiciones de vender en la caja directa, sin caja ni turno (§24.8-E, VU-P2): con Bancos solo se admite
- * efectivo, y sobre el tope de la empresa hace falta la autorización de una segunda persona.
+ * Las condiciones de recibir dinero en la caja directa, sin caja ni turno (§24.8-E, VU-P2): con Bancos solo se admite
+ * efectivo, lo que no es efectivo lleva referencia y sobre el tope de la empresa hace falta una segunda persona.
  */
 export class ResolutorDeCobroDirecto {
   constructor(
@@ -15,60 +27,54 @@ export class ResolutorDeCobroDirecto {
   ) {}
 
   /**
-   * @returns el rastro del cobro directo, o `null` si la venta no es de la caja directa.
+   * @returns el rastro del cobro directo.
    * @throws CobroDirectoNoDisponible si hay Bancos y algún pago no es efectivo.
    * @throws AutorizacionRequerida o AutorizacionInvalida si pasa del tope y falta la autorización.
    */
-  async resolver({
-    entrada,
-    calculo,
-  }: {
-    entrada: EntradaDeVenta;
-    calculo: CalculoDeVenta;
-  }): Promise<CobroDirecto | null> {
-    if (!entrada.caja.esDirecta) return null;
-    const medios = await this.revisarMedios(entrada);
-    const montoEnCentavos = calculo.totalEnCentavos;
+  async resolver(cobro: CobroDirectoPorResolver): Promise<CobroDirecto> {
+    const medios = await this.revisarMedios(cobro);
+    const { operador, montoEnCentavos } = cobro;
     const detalle = { montoEnCentavos, medios: medios.map(({ id, nombre }) => ({ id, nombre })) };
-    const { operador } = entrada;
     const tope = await this.dependencias.paraVender.topeDeCobroDirectoEnCentavos(operador);
     if (montoEnCentavos <= tope) return { ...detalle, autorizadoPor: null, autoaprobado: false };
-    const consumida = await this.gastarLaAutorizacion(entrada, montoEnCentavos);
+    const consumida = await this.gastarLaAutorizacion(cobro);
     return { ...detalle, autorizadoPor: consumida.autorizadaPor, autoaprobado: consumida.autoaprobada };
   }
 
-  private async revisarMedios(entrada: EntradaDeVenta) {
-    const medios = await this.mediosDe(entrada);
-    this.exigirReferencias(entrada, medios);
-    const hayBancos = await this.dependencias.paraVender.bancosContratados(entrada.operador.cuentaId);
+  private async revisarMedios({ operador, pagos }: CobroDirectoPorResolver) {
+    const medios = await this.mediosDe(pagos);
+    this.exigirReferencias(pagos, medios);
+    const hayBancos = await this.dependencias.paraVender.bancosContratados(operador.cuentaId);
     if (hayBancos && medios.some((medio) => !medio.esEfectivo)) {
-      throw new CobroDirectoNoDisponible('Con Bancos, la venta directa solo se cobra en efectivo.');
+      throw new CobroDirectoNoDisponible(
+        'Con Bancos, la venta directa solo se cobra en efectivo: venda o tome el pedido al crédito y registre el dinero en Cobrar.',
+      );
     }
     return medios;
   }
 
   /** Todo pago directo que no es efectivo lleva su referencia, aunque el medio no la pida (§24.8-E.1). */
-  private exigirReferencias({ solicitud }: EntradaDeVenta, medios: { id: string; esEfectivo: boolean }[]): void {
+  private exigirReferencias(pagos: CobroDirectoPorResolver['pagos'], medios: { id: string; esEfectivo: boolean }[]) {
     const sinEfectivo = new Set(medios.filter((medio) => !medio.esEfectivo).map((medio) => medio.id));
-    const sinReferencia = solicitud.pagos.some((pago) => sinEfectivo.has(pago.medioId) && !pago.referencia?.trim());
+    const sinReferencia = pagos.some((pago) => sinEfectivo.has(pago.medioId) && !pago.referencia?.trim());
     if (sinReferencia)
       throw new VentaInvalida('En la venta directa, todo pago que no es efectivo lleva su referencia.');
   }
 
-  private gastarLaAutorizacion({ operador, solicitud }: EntradaDeVenta, montoEnCentavos: number) {
+  private gastarLaAutorizacion({ operador, cajaId, referencia, ...cobro }: CobroDirectoPorResolver) {
     return this.autorizaciones.gastar(operador, {
-      autorizacionId: solicitud.autorizacionDeCobroDirectoId,
+      autorizacionId: cobro.autorizacionId,
       operacion: {
         accion: 'cobro_directo_sobre_tope',
-        cajaId: solicitud.cajaId,
-        referencia: solicitud.claveDeIdempotencia,
-        montoEnCentavos,
+        cajaId,
+        referencia,
+        montoEnCentavos: cobro.montoEnCentavos,
       },
     });
   }
 
-  private async mediosDe({ solicitud }: EntradaDeVenta) {
-    const ids = [...new Set(solicitud.pagos.map((pago) => pago.medioId))];
+  private async mediosDe(pagos: CobroDirectoPorResolver['pagos']) {
+    const ids = [...new Set(pagos.map((pago) => pago.medioId))];
     const medios = await this.dependencias.paraVender.mediosDePago(ids);
     return medios.map((medio) => ({ id: medio.id.valor, nombre: medio.nombre, esEfectivo: medio.esEfectivo }));
   }

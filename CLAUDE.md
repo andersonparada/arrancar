@@ -171,6 +171,10 @@ empezar, la corrida se detiene y lo dice. `vitest` sin `run` (modo de espera) no
 - Toda tabla de negocio lleva `...marcasDeTiempo` y `...autoria` (`creado_por`,
   `actualizado_por`), que se llenan solos con el usuario de la transacción. Los
   mapeadores los dejan fuera de la entidad y del DTO.
+- **Funciones de la base (R-6):** la aplicación no crea objetos temporales. Toda función de disparador, y toda
+  `security definer`, fija `search_path` terminado en `pg_temp`; el migrador lo completa y se detiene si no puede. Una
+  `security definer` nueva que no sea de disparador se declara en `core/base-datos/ejecucion-de-funciones*.ts` y hace
+  `revoke execute … from public`; una prueba falla si falta.
 - Dinero: `numeric(14,2)`, viaja como texto en la API.
 
 ### Multiempresa y seguridad (no romper)

@@ -18,6 +18,7 @@ import {
 import { cobraPorDia } from '../../composables/novedades/cobro-por-dia';
 import { celdaSiguiente, pincelDeLaTecla } from '../../composables/novedades/teclas-de-la-grilla';
 import type { Trabajador } from '../../servicios/trabajadores.api';
+import EtiquetaDeCuadrilla from './EtiquetaDeCuadrilla.vue';
 
 /**
  * La grilla: una fila por persona y una columna por día. Un toque marca la celda con el pincel elegido; con el teclado,
@@ -31,6 +32,8 @@ const props = defineProps<{
   celdas: Celdas;
   yaRegistradas: Celdas;
   extrasRegistrados: Record<string, ExtrasDelDia>;
+  /** La jornada de cuadrilla de la que salió algo de cada persona. */
+  deCuadrilla: Record<string, string>;
 }>();
 const extras = defineModel<Record<string, ExtrasDelDia>>('extras', { required: true });
 const emit = defineEmits<{ marcar: [clave: string, pincel?: Pincel] }>();
@@ -112,6 +115,7 @@ function alPulsarUnaTecla(evento: KeyboardEvent, posicion: { fila: number; colum
             <span v-if="!cobraPorDia(persona)" class="block text-xs font-normal text-tierra-600 dark:text-tierra-300">
               Con sueldo: solo faltas
             </span>
+            <EtiquetaDeCuadrilla v-if="deCuadrilla[persona.id]" :jornada-id="deCuadrilla[persona.id]!" />
           </th>
           <td v-for="(dia, columna) in dias" :key="dia" class="p-0.5 text-center">
             <button

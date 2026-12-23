@@ -19,6 +19,8 @@ import {
   saldoVigenteDe,
   type RenglonVigenteDeSaldoInicial,
 } from './filas-del-saldo-inicial.js';
+import { avisosDelSaldoCargado } from './avisos-del-saldo-cargado.js';
+import { exigirCicloSinImpedimento } from './impedimento-del-saldo-inicial.js';
 
 type Entrada = { cicloId: string; solicitud: SolicitudDeCorreccionDeSaldoInicial };
 
@@ -38,7 +40,7 @@ export class CorregirSaldoInicialDelCiclo {
    * @throws SaldoInicialInvalido si el motivo, la fecha, los rubros o los montos no sirven.
    * @throws SaldoInicialSinFechaDeInicio, CorreccionConCargaCerrada según la carga de la empresa.
    * @throws RecursoNoEncontrado si el ciclo o un rubro no existen (o están inactivos) o el operador no los ve.
-   * @throws CicloNoAbierto, CicloSinSaldoInicial, SaldoInicialConMovimientos.
+   * @throws CicloNoAbierto, CicloSinSaldoInicial, SaldoInicialConCostoSalido.
    */
   async ejecutar(operador: Operador, entrada: Entrada): Promise<SaldoInicialCorregidoDto> {
     await exigirPermisosDeSaldoInicial(this.dependencias.permisos, operador);
@@ -54,7 +56,8 @@ export class CorregirSaldoInicialDelCiclo {
     const fechaDeInicio = await fechaDeInicioParaCorregir(cargaInicial, operador);
     exigirCorteAnteriorAlInicio({ fechaDeCorte, fechaDeInicio });
     const ciclo = await cicloExistente(ciclos, cicloId);
-    const vigentes = await this.filas.vigentes(cicloId);
+    const { filas, vigentes } = await this.filas.delCiclo(cicloId);
+    await exigirCicloSinImpedimento(referencias, { ciclo, filas });
     if (vigentes.length === 0) throw new CicloSinSaldoInicial();
     await exigirRubrosActivos(referencias, renglones);
     ciclo.corregirSaldoInicial(fechaDeCorte);
@@ -63,7 +66,7 @@ export class CorregirSaldoInicialDelCiclo {
     const resultado = this.resultado({ cicloId, vigentes, fechaDeCorte, renglones });
     const registro = { recurso: 'cultivos.ciclos', registroId: cicloId, accion: 'corregir' } as const;
     await auditoria.registrar({ ...registro, anterior: resultado, motivo });
-    return resultado;
+    return { ...resultado, ...(await avisosDelSaldoCargado(referencias, { ciclo, fechaDeCorte, fechaDeInicio })) };
   }
 
   /** La fila contraria de cada renglón vigente y los renglones nuevos. */
@@ -84,7 +87,7 @@ export class CorregirSaldoInicialDelCiclo {
     vigentes: readonly RenglonVigenteDeSaldoInicial[];
     fechaDeCorte: string;
     renglones: readonly RenglonValidoDeSaldoInicial[];
-  }): SaldoInicialCorregidoDto {
+  }): Pick<SaldoInicialCorregidoDto, 'anterior' | 'nuevo'> {
     const { cicloId, vigentes, fechaDeCorte, renglones } = entrada;
     return { anterior: saldoVigenteDe(cicloId, vigentes), nuevo: saldoCargado({ cicloId, fechaDeCorte, renglones }) };
   }

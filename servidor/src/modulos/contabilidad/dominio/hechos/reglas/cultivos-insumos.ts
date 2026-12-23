@@ -13,14 +13,13 @@ import { glosaDe } from './glosas.js';
 import { planDePartida, tipoDe } from './inventarios-comunes.js';
 
 type Insumos = EventosDominio['cultivos.insumos_aplicados'];
-type Recalculo = EventosDominio['cultivos.insumos_recalculados'];
 
 const VARIACION = 'variacion_de_produccion_agricola';
 
 const suma = (montos: readonly number[]) => montos.reduce((total, monto) => total + monto, 0);
 
 /** La línea del ciclo (en proceso o en formación), con su signo. */
-function enProceso(datos: Insumos | Recalculo, centavos: number, evento: EventoParaRegla): LineaPlanificada {
+function enProceso(datos: Insumos, centavos: number, evento: EventoParaRegla): LineaPlanificada {
   const cuenta = cuentaDelDestino(datos, evento.nombre);
   return conSigno(cuenta.rol, centavos, { llave: cuenta.llave, localidadId: datos.localidadId });
 }
@@ -77,39 +76,5 @@ export class ReglaDeAplicacionAnulada implements ReglaDeHecho {
     const datos = datosDelEvento<Insumos>(evento);
     const partida = partidaDeInsumos(datos, { evento, sentido: -1, glosa: 'Aplicación de insumos anulada' });
     return planDePartida({ ...partida, accesoria: true });
-  }
-}
-
-/**
- * Un recálculo del costo de un insumo ya aplicado: al ciclo abierto o a variación, contra el inventario de su tipo. La
- * partida se sabe, pero espera: lo que originó el recálculo (costos adicionales y rebajas) todavía no llega a
- * Inventarios en Contabilidad (CT-INV-b), y asentar solo este lado descuadraría el inventario.
- */
-export class ReglaDeInsumosRecalculados implements ReglaDeHecho {
-  readonly nombres = ['cultivos.insumos_recalculados'] as const;
-
-  planear(evento: EventoParaRegla): PlanDeHecho {
-    const datos = datosDelEvento<Recalculo>(evento);
-    const monto = datos.diferenciaCentavos;
-    if (monto === 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
-    const contraparte =
-      datos.tratamiento === 'al_ciclo'
-        ? enProceso(datos, monto, evento)
-        : conSigno(VARIACION, monto, { localidadId: datos.localidadId });
-    const inventario = conSigno('inventario', -monto, { llave: tipoDe(datos.tipoDeInventario, evento) });
-    return {
-      tipo: 'en_espera',
-      codigo: 'recalculo_pendiente_de_inventarios',
-      detalle: 'El recálculo del costo de un insumo se contabiliza cuando Inventarios asiente sus recálculos.',
-      partidas: [
-        {
-          fechaDelHecho: datos.fecha,
-          glosa: glosaDe('Recálculo de un insumo aplicado'),
-          origen: { modulo: ORIGENES_DE_CULTIVOS.aplicaciones, documentoId: datos.aplicacionId },
-          lineas: [contraparte, inventario],
-          accesoria: true,
-        },
-      ],
-    };
   }
 }

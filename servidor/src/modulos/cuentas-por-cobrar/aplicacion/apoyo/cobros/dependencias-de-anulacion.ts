@@ -32,3 +32,18 @@ export interface DependenciasDeAnularCobro {
   auditoria: Auditoria;
   reloj: Reloj;
 }
+
+/** Lo que hace falta para deshacer un cobro ya revisado; lo usan la anulación de un cobro, de un recibo y de una venta. */
+export type DependenciasDeDeshacerCobro = Pick<
+  DependenciasDeAnularCobro,
+  | 'anulaciones'
+  | 'ajustes'
+  | 'cruces'
+  | 'lecturas'
+  | 'documentos'
+  | 'movimientos'
+  | 'libro'
+  | 'retenciones'
+  | 'banco'
+  | 'auditoria'
+>;

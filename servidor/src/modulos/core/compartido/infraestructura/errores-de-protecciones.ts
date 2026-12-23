@@ -1,9 +1,11 @@
 import { ReglaDeNegocioInfringida } from '../dominio/errores.js';
+import { LLAVES_DE_CUADRILLAS, PROTECCIONES_DE_CUADRILLAS } from './errores-de-cuadrillas.js';
 
 /** SQLSTATE con el que los disparadores de protección de Planilla rechazan un cambio; el mensaje es el código del error. */
 export const PROTECCION_DE_PLANILLA = 'AR010';
 
 const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
+  ...PROTECCIONES_DE_CUADRILLAS,
   planilla_no_editable: 'La planilla ya está aprobada, pagada o anulada y sus recibos no se pueden cambiar.',
   interviniente_no_puede_aprobar:
     'Quien aprueba la planilla no puede ser quien intervino en ella (novedades, cálculo, altas o cambios de salario o de cuenta).',
@@ -69,6 +71,7 @@ export class CambioProtegido extends ReglaDeNegocioInfringida {
 
 /** Llaves foráneas de planillas, recibos y novedades: lo que ya se usó no se elimina. */
 export const MENSAJES_DE_LLAVE_DE_PLANILLA: Readonly<Record<string, string>> = {
+  ...LLAVES_DE_CUADRILLAS,
   recibos_trabajador_fk: 'El trabajador ya tiene recibos y no se puede eliminar: termine su relación laboral.',
   recibos_relacion_fk: 'La relación laboral ya tiene recibos y no se puede eliminar.',
   recibos_condicion_fk: 'La condición ya tiene recibos: cree otra desde una fecha nueva.',

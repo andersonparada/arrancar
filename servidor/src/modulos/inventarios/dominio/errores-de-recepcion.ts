@@ -54,6 +54,27 @@ export class MotivoDeDescarteInvalido extends DatoInvalido {
   }
 }
 
+/** Se descarta una compra anterior al inicio sin decir por qué y la empresa no propone ninguna causa. */
+export class CausaDeDescarteObligatoria extends DatoInvalido {
+  readonly codigo = 'causa_de_descarte_obligatoria';
+
+  constructor() {
+    super('Elija por qué descarta esta compra anterior al inicio de la empresa.', { campo: 'causa' });
+  }
+}
+
+/** La línea no lleva la causa que llega. */
+export class CausaDeDescarteNoAplica extends DatoInvalido {
+  readonly codigo = 'causa_de_descarte_no_aplica';
+
+  constructor() {
+    super(
+      'Esta línea no lleva esa causa. En una compra posterior al inicio de la empresa solo se puede indicar que ya estaba en el saldo inicial; una nota sin marca de inventario o una empresa sin fecha de inicio no llevan causa.',
+      { campo: 'causa' },
+    );
+  }
+}
+
 /** Quien llama al libro (anular o eliminar un documento) se topa con documentos de Inventarios vigentes. */
 export class DocumentoConRecepciones extends ReglaDeNegocioInfringida {
   readonly codigo = 'documento_con_recepciones';

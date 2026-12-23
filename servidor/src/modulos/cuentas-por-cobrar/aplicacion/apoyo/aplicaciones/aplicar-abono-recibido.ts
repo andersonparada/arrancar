@@ -30,28 +30,44 @@ export class AplicarAbonoRecibido implements AplicadorDeAbonoRecibido {
   constructor(private readonly dependencias: Dependencias) {}
 
   async ejecutar(operador: Operador, abono: DocumentoPorCobrar): Promise<string[]> {
-    const cargo = await this.cargoDelAbono(abono);
-    if (!cargo) return [];
-    const { consultas, aplicaciones, libro } = this.dependencias;
-    const saldoCentavos = (await consultas.buscar(cargo.id))?.saldoCentavos ?? 0;
-    const reparto = repartirAbono(abono.totalCentavos, [{ id: cargo.id, saldoCentavos }]);
-    const fecha = fechaMinimaDeAplicacion([abono, cargo]);
-    await aplicaciones.agregar(
+    const cargos = await this.cargosDelAbono(abono);
+    if (cargos.length === 0) return [];
+    const reparto = repartirAbono(abono.totalCentavos, await this.conSaldo(cargos));
+    await this.dependencias.aplicaciones.agregar(
       reparto.aplicaciones.map(({ cargoId, montoCentavos }) => ({
         abonoId: abono.id,
         cargoId,
         clienteId: abono.clienteId,
         montoCentavos,
-        fecha,
+        fecha: fechaMinimaDeAplicacion([abono, cargos.find(({ id }) => id === cargoId)!]),
       })),
     );
-    if (reparto.aplicaciones.length > 0 && cargo.documentoId) await libro.marcar(operador, cargo.documentoId, true);
+    const [primero] = cargos;
+    if (reparto.aplicaciones.length > 0 && primero!.documentoId) {
+      await this.dependencias.libro.marcar(operador, primero!.documentoId, true);
+    }
     return avisoDeSaldoLibre(etiquetaDe(abono), reparto.saldoLibreCentavos);
   }
 
-  private async cargoDelAbono(abono: DocumentoPorCobrar): Promise<DocumentoPorCobrar | null> {
-    if (abono.clase !== 'abono' || abono.documentoAfectadoId === null) return null;
-    const cargo = await this.dependencias.documentos.buscarPorId(abono.documentoAfectadoId, true);
-    return cargo && cargo.clase === 'cargo' && cargo.estado === 'vigente' ? cargo : null;
+  private conSaldo(cargos: readonly DocumentoPorCobrar[]) {
+    const { consultas } = this.dependencias;
+    return Promise.all(
+      cargos.map(async ({ id }) => ({ id, saldoCentavos: (await consultas.buscar(id))?.saldoCentavos ?? 0 })),
+    );
+  }
+
+  /**
+   * El cargo que corrige la nota y los demás del mismo documento del libro (una factura puede tener dos: el que llegó al
+   * registrarla y los ingresados desde «sin auxiliar»), del más antiguo al más nuevo.
+   */
+  private async cargosDelAbono(abono: DocumentoPorCobrar): Promise<DocumentoPorCobrar[]> {
+    if (abono.clase !== 'abono' || abono.documentoAfectadoId === null) return [];
+    const { documentos } = this.dependencias;
+    const corregido = await documentos.buscarPorId(abono.documentoAfectadoId, true);
+    if (!corregido || corregido.clase !== 'cargo') return [];
+    const todos = corregido.documentoId
+      ? await documentos.buscarTodosPorDocumentoDeLibro(corregido.documentoId)
+      : [corregido];
+    return todos.filter(({ clase, estado }) => clase === 'cargo' && estado === 'vigente');
   }
 }

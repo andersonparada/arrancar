@@ -88,7 +88,7 @@ export function revisarAnticipo(
 }
 
 const AVISO_DE_BIEN =
-  'En bienes, la ley pide la factura al entregar (Ley del IVA, art. 34). Si su empresa prefiere facturar el anticipo, adelanta el impuesto a la fecha de esa factura. Consulte a su contador.';
+  'La factura de un bien se emite al entregarlo (Ley del IVA, art. 34). Este recibo no es factura. Si quiere facturar el anticipo, consulte a su contador.';
 const AVISO_DE_OTROS_SERVICIOS =
   'La ley pide factura al recibir la remuneración (Ley del IVA, art. 34). El Criterio SAT 1-2023 solo trata eventos. Consulte a su contador antes de no facturar.';
 const AVISO_DE_EVENTOS =
@@ -96,10 +96,14 @@ const AVISO_DE_EVENTOS =
 
 /**
  * El aviso de un anticipo (§24.10-F1 y F2): de dos ramas en servicios. La de eventos solo se ofrece si el régimen del
- * mes es el general (el recibo de anticipo es de ese régimen). Con el recibo ya anotado no hay nada que avisar.
+ * mes es el general (el recibo de anticipo es de ese régimen). Con el recibo ya anotado no hay nada que avisar, y a una
+ * empresa no inscrita no se le habla de la factura de un bien.
  */
-export function avisosDeAnticipo(datos: DatosDeAnticipo, { regimenGeneral }: { regimenGeneral: boolean }): string[] {
+export function avisosDeAnticipo(
+  datos: DatosDeAnticipo,
+  { regimenGeneral, inscrita }: { regimenGeneral: boolean; inscrita: boolean },
+): string[] {
   if (datos.dte !== null) return [];
-  if (datos.naturaleza === 'bien') return [AVISO_DE_BIEN];
+  if (datos.naturaleza === 'bien') return inscrita ? [AVISO_DE_BIEN] : [];
   return regimenGeneral ? [AVISO_DE_OTROS_SERVICIOS, AVISO_DE_EVENTOS] : [AVISO_DE_OTROS_SERVICIOS];
 }

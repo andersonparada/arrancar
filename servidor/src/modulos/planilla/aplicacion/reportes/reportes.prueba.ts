@@ -26,7 +26,11 @@ describe('catálogo de reportes', () => {
   it('los reportes que no son todo dinero dejan fuera sus columnas de dinero sin ver montos', () => {
     const sinDinero = CATALOGO_DE_REPORTES.filter((reporte) => !reporte.conMontos);
 
-    expect(sinDinero.map((reporte) => reporte.clave)).toEqual(['datos-incompletos', 'contingencia-laboral']);
+    expect(sinDinero.map((reporte) => reporte.clave)).toEqual([
+      'datos-incompletos',
+      'cuadrillas',
+      'contingencia-laboral',
+    ]);
   });
 });
 

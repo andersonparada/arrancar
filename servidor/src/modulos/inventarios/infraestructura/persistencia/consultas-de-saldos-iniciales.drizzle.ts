@@ -136,6 +136,14 @@ export class ConsultasDeSaldosInicialesDrizzle implements ConsultasDeSaldosInici
     return rows.length > 0;
   }
 
+  /** Solo mira los movimientos: los documentos se limitan por bodega y darían un «no» falso. */
+  async haySaldosIniciales(): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute(
+      sql`select 1 from inventarios.movimientos m where ${SOLO_SALDOS} limit 1`,
+    );
+    return rows.length > 0;
+  }
+
   async resumenParaLaRevision(fechaDeInicio: string): Promise<ResumenDeSaldosIniciales> {
     return { existencias: await this.existencias(), lotesVencidos: await this.lotesVencidos(fechaDeInicio) };
   }

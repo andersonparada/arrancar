@@ -7,11 +7,14 @@ import { CiclosEnMemoria } from './dobles-de-labores.js';
 import type { AplicacionDto } from '../aplicacion/dto/aplicacion.dto.js';
 import type {
   AjusteAVariacion,
+  AjusteDeRecalculo,
   ConsultasDeAplicaciones,
-  InsumoAfectado,
   InsumoParaAplicar,
   InventarioParaAplicar,
   LaborParaAplicar,
+  PedidoDeRecalculos,
+  RecalculoHecho,
+  RecalculoPorRegistrar,
   RecalculosDeInsumos,
   ReferenciasDeAplicaciones,
   RepositorioDeAplicaciones,
@@ -62,15 +65,9 @@ export class AplicacionesEnMemoria implements RepositorioDeAplicaciones, Consult
     this.registros.set(aplicacion.id.valor, aplicacion);
   }
 
-  recalculoRepartido = false;
-
   async variacionesDe(aplicacionId: string): Promise<Map<string, number>> {
     const primero = this.registros.get(aplicacionId)?.instantanea().renglones[0];
     return new Map(primero && this.variaciones ? [[primero.movimientoId, this.variaciones]] : []);
-  }
-
-  async tieneRecalculoRepartido(): Promise<boolean> {
-    return this.recalculoRepartido;
   }
 
   async listar(): Promise<AplicacionDto[]> {
@@ -147,34 +144,43 @@ export class InventarioEnMemoria implements InventarioParaAplicar {
   }
 }
 
-/** Recálculos en memoria: lo que se registra se guarda, y repetir un evento no vuelve a registrar. */
+/** Recálculos en memoria: registra lo pendiente una sola vez por movimiento y documento. */
 export class RecalculosEnMemoria implements RecalculosDeInsumos {
-  readonly registrados: Array<{ aplicacionId: string; movimientoId: string; diferenciaCentavos: number }> = [];
-  tratamiento: 'al_ciclo' | 'a_variacion' = 'al_ciclo';
+  readonly pedidos: PedidoDeRecalculos[] = [];
+  readonly registrados: Array<{ movimientoId: string; documentoDeCostoId: string | null; fecha: string }> = [];
+  tratamiento: RecalculoHecho['tratamiento'] = 'al_ciclo';
+  /** Los ajustes de división que responde para el primer recálculo. */
   ajustes: AjusteAVariacion[] = [];
+  diferenciaCentavos = 200;
 
-  constructor(private readonly afectados: InsumoAfectado[] = []) {}
+  constructor(private readonly pendientes: RecalculoPorRegistrar[] = []) {}
 
-  async aplicacionesDe(movimientoIds: readonly string[]): Promise<InsumoAfectado[]> {
-    return this.afectados.filter((afectado) => movimientoIds.includes(afectado.movimientoId));
+  async porRegistrar(pedido: PedidoDeRecalculos): Promise<RecalculoPorRegistrar[]> {
+    this.pedidos.push(pedido);
+    return this.pendientes.filter((p) =>
+      p.documentoDeCostoId === null
+        ? pedido.movimientos.includes(p.movimientoId)
+        : pedido.documentos.includes(p.documentoDeCostoId),
+    );
   }
 
   async registrar(entrada: {
-    aplicacionId: string;
     movimientoId: string;
-    eventoId: string;
-    diferenciaCentavos: number;
-  }): Promise<'al_ciclo' | 'a_variacion' | null> {
+    documentoDeCostoId: string | null;
+    fecha: string;
+  }): Promise<RecalculoHecho | null> {
+    const { movimientoId, documentoDeCostoId } = entrada;
     const repetido = this.registrados.some(
-      (r) => r.movimientoId === entrada.movimientoId && r.aplicacionId === entrada.aplicacionId,
+      (r) => r.movimientoId === movimientoId && r.documentoDeCostoId === documentoDeCostoId,
     );
     if (repetido) return null;
     this.registrados.push(entrada);
-    return this.tratamiento;
+    const recalculoId = `recalculo-${this.registrados.length}`;
+    return { recalculoId, tratamiento: this.tratamiento, diferenciaCentavos: this.diferenciaCentavos };
   }
 
-  async ajustesAVariacion(): Promise<AjusteAVariacion[]> {
-    return this.ajustes;
+  async ajustesDe(recalculoIds: readonly string[]): Promise<AjusteDeRecalculo[]> {
+    return this.ajustes.map((ajuste) => ({ ...ajuste, recalculoId: recalculoIds[0]! }));
   }
 }
 

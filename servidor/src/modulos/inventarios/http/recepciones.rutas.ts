@@ -6,6 +6,7 @@ import type { RecepcionesControlador } from './recepciones.controlador.js';
 import {
   esquemaDescarte,
   esquemaDevolucion,
+  esquemaFiltrosDeDescartadas,
   esquemaFiltrosDePorRecibir,
   esquemaFiltrosDeRecepciones,
   esquemaParamsLinea,
@@ -18,12 +19,17 @@ type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 const tags = ['Inventarios'];
 const conId = { tags, params: esquemaParamsDocumento, body: esquemaAnulacion };
 
-/** La bandeja «Por recibir»: ver, descartar una línea y devolverla a la bandeja. */
+/** La bandeja «Por recibir»: ver, ver lo descartado, descartar una línea y devolverla a la bandeja. */
 function rutasDeLaBandeja(app: Aplicacion, controlador: RecepcionesControlador) {
   app.get('/inventarios/por-recibir', {
     schema: { tags, querystring: esquemaFiltrosDePorRecibir },
     preHandler: [proteger({ permiso: 'inventarios.recepciones.ver' }), exigirLibroDeCompras],
     handler: controlador.listar,
+  });
+  app.get('/inventarios/por-recibir/descartadas', {
+    schema: { tags, querystring: esquemaFiltrosDeDescartadas },
+    preHandler: [proteger({ permiso: 'inventarios.recepciones.ver' }), exigirLibroDeCompras],
+    handler: controlador.listarDescartadas,
   });
   app.post('/inventarios/por-recibir/:lineaId/descartar', {
     schema: { tags, params: esquemaParamsLinea, body: esquemaDescarte },

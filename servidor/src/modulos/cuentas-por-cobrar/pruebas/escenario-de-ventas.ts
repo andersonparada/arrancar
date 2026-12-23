@@ -1,3 +1,5 @@
+import { TurnosEnMemoria } from './dobles-de-cajas.js';
+import { CatalogoEnMemoria, MovimientosEnMemoria, PartidasEnMemoria } from './dobles-de-movimientos.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { randomUUID } from 'node:crypto';
 import {
@@ -17,6 +19,7 @@ import { Caja } from '../dominio/caja.js';
 import { FormaDeVenta } from '../dominio/forma-de-venta.js';
 import { MedioDePago } from '../dominio/medio-de-pago.js';
 import { AutorizacionesDeCajaEnMemoria, AutorizantesEnMemoria, PermisosEnMemoria } from './dobles-de-autorizaciones.js';
+import { carteraDeVentaEnMemoria, VentasEnCarteraEnMemoria } from './dobles-de-cartera-de-venta.js';
 import { AccesosACajasEnMemoria, CajasEnMemoria } from './dobles-de-cajas.js';
 import { FormasEnMemoria } from './dobles-de-formas.js';
 import { NumeracionesEnMemoria } from './dobles-de-numeraciones.js';
@@ -28,6 +31,7 @@ import {
   VentasEnMemoria,
 } from './dobles-de-ventas.js';
 import { InventariosEnMemoria, ReclasificacionEnMemoria } from './dobles-de-descarga.js';
+import { CargaInicialEnMemoria } from './dobles-de-saldos.js';
 import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.soporte.js';
 
 export const P = 'cuentas-por-cobrar';
@@ -58,8 +62,22 @@ export class EscenarioDeVentasEnMemoria {
   };
   readonly inventarios = new InventariosEnMemoria();
   readonly reclasificacion = new ReclasificacionEnMemoria();
+  readonly carteraDeVentas = new VentasEnCarteraEnMemoria();
+  readonly turnos = new TurnosEnMemoria();
+  readonly partidas = new PartidasEnMemoria();
+  readonly movimientos = new MovimientosEnMemoria();
+  /** Lo que solo usa anular una venta, para devolver dinero desde el turno de hoy. */
+  readonly devolucion = {
+    turnos: this.turnos,
+    consultasDeTurnos: this.turnos,
+    partidas: this.partidas,
+    movimientos: this.movimientos,
+    catalogo: new CatalogoEnMemoria(),
+  };
+  readonly cargaInicial = new CargaInicialEnMemoria();
   readonly vecinos = {
     reclasificacion: this.reclasificacion,
+    cargaInicial: this.cargaInicial,
     autorizantes: this.autorizantes,
     accesos: this.accesos,
     avisos: this.avisos,
@@ -94,10 +112,11 @@ export class EscenarioDeVentasEnMemoria {
       paraVender: this.paraVender,
       numeraciones: this.numeraciones,
       autorizaciones: this.autorizaciones,
+      cartera: carteraDeVentaEnMemoria(this.carteraDeVentas),
       ...this.vecinos,
     };
     this.registrar = new RegistrarVenta(dependencias);
-    this.anular = new AnularVenta(dependencias);
+    this.anular = new AnularVenta({ ...dependencias, ...this.devolucion });
     this.permisos.darPermisos(this.operador.usuarioId, PERMISOS_DEL_VENDEDOR);
   }
 

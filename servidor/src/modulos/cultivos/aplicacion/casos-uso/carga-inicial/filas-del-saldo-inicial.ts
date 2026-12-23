@@ -3,11 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
-import {
-  CorreccionConCargaCerrada,
-  SaldoInicialConMovimientos,
-  SaldoInicialSinFechaDeInicio,
-} from '../../../dominio/errores-de-saldo-inicial.js';
+import { CorreccionConCargaCerrada, SaldoInicialSinFechaDeInicio } from '../../../dominio/errores-de-saldo-inicial.js';
 import type { RenglonValidoDeSaldoInicial } from '../../../dominio/saldo-inicial-del-ciclo.js';
 import { SinPermisoDeCostos, SinPermisoParaCargarSaldoInicial } from '../../errores-de-costos.js';
 import type { SaldoInicialCargadoDto } from '../../dto/saldo-inicial.dto.js';
@@ -26,6 +22,11 @@ export interface RenglonVigenteDeSaldoInicial {
   rubroId: string;
   fecha: string;
   montoCentavos: number;
+}
+
+export interface FilasDelCiclo {
+  filas: { origen: string; montoCentavos: number }[];
+  vigentes: RenglonVigenteDeSaldoInicial[];
 }
 
 /**
@@ -106,14 +107,14 @@ export class FilasDelSaldoInicial {
   constructor(private readonly auxiliar: AuxiliarDeCostos) {}
 
   /**
-   * Los renglones vigentes del ciclo (sin fila contraria).
-   * @throws SaldoInicialConMovimientos si el ciclo ya tiene movimientos que no son de su saldo inicial.
+   * Las filas del ciclo (también las que no son de su saldo) y los renglones del saldo que siguen vigentes, en una sola
+   * lectura.
    */
-  async vigentes(cicloId: string): Promise<RenglonVigenteDeSaldoInicial[]> {
+  async delCiclo(cicloId: string): Promise<FilasDelCiclo> {
     const { filas } = await this.auxiliar.deCiclo(cicloId);
-    if (filas.some((fila) => fila.origen !== 'saldo_inicial')) throw new SaldoInicialConMovimientos();
-    const contrariados = new Set(filas.filter((fila) => fila.esReversa).map((fila) => fila.origenId));
-    return filas
+    const delSaldo = filas.filter((fila) => fila.origen === 'saldo_inicial');
+    const contrariados = new Set(delSaldo.filter((fila) => fila.esReversa).map((fila) => fila.origenId));
+    const vigentes = delSaldo
       .filter((fila) => !fila.esReversa && !contrariados.has(fila.origenId))
       .map((fila) => ({
         origenId: fila.origenId,
@@ -121,6 +122,8 @@ export class FilasDelSaldoInicial {
         fecha: fila.fecha,
         montoCentavos: aCentavos(fila.monto),
       }));
+    const todas = filas.map(({ origen, monto }) => ({ origen, montoCentavos: aCentavos(monto) }));
+    return { filas: todas, vigentes };
   }
 
   /** Una fila `saldo_inicial` por renglón, con la fecha de corte. */

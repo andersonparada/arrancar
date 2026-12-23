@@ -1,6 +1,7 @@
 import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import type { Contrato } from '../../../dominio/contrato.js';
 import type { ConsultasContratos, ReferenciasDeContratos, RepositorioContratos } from '../../puertos/contratos.js';
 import type { ConsultasCuotas, RepositorioCuotas } from '../../puertos/cuotas.js';
@@ -14,6 +15,7 @@ export interface DependenciasDeContratos extends DependenciasDeParcelas {
   cuotas: RepositorioCuotas;
   consultasDeCuotas: ConsultasCuotas;
   correlativos: Correlativos;
+  modulosActivos: ModulosActivosDeLaCuenta;
 }
 
 /** La clave del correlativo de los contratos (`core.correlativos`). */
