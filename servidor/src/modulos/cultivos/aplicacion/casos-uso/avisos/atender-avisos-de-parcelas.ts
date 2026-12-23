@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { areaOcupada } from '../../../dominio/area-disponible.js';
+import { momentoMasLleno, momentosDeOcupacion, noCabeEn } from '../../../dominio/area-disponible.js';
 import {
   AreaSembradaEntreDivisiones,
   AreaSembradaMayorQueUtil,
@@ -84,10 +84,11 @@ export class AtenderAvisosDeParcelas {
     const pedido = { parcelaIds: [aviso.parcelaId], fecha: aviso.desde };
     const tierra = await this.dependencias.tierra.de(operador, pedido);
     const abiertos = tierra.ocupacionDe(aviso.parcelaId);
-    const ocupada = areaOcupada(abiertos, { desde: aviso.desde, hasta: null });
+    const momentos = momentosDeOcupacion(abiertos, { desde: aviso.desde, hasta: null });
+    const peor = momentoMasLleno(aviso.parcelaId, momentos);
     const util = textoACentesimas(aviso.superficieUtilM2);
-    if (ocupada <= util) return;
-    const entreDivisiones = abiertos.some((ocupacion) => ocupacion.parcelaId !== aviso.parcelaId);
+    if (!noCabeEn(peor, util)) return;
+    const { ocupadaCentesimas: ocupada, entreDivisiones } = peor;
     throw await this.noCabe(operador, { tierra, parcelaId: aviso.parcelaId, ocupada, util, entreDivisiones });
   }
 

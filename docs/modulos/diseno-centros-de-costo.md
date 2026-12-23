@@ -856,9 +856,15 @@ mostrándose sin uso y para sembrarla se le exige el suyo (§4.2); heredar solo 
   parcela exacta: Parcelas ya rechaza inactivar un terreno con divisiones activas (una inactiva no tiene siembras abiertas) y eliminar uno con
   divisiones, así que revisar la rama ahí no se alcanzaría nunca.
 
+**CC-2, correcciones de la revisión:**
+
+- Lo que ocupa un terreno en un rango es la mayor ocupación simultánea, no la suma de todo lo que se cruza con el rango: el relevo en un
+  lote ya no bloquea ni avisa en falso la siembra del lote vecino. Vale al sembrar, en la ficha y al cambiar una medida.
+- Cuando en la suma entran divisiones se admite de más una centésima de m² por parte sumada: es el redondeo de las medidas. Sin divisiones
+  la comparación sigue exacta.
+
 **CC-2, pendiente:** dividir un ciclo cuya tierra ya estaba sembrada dos veces se rechaza, aunque no suba el área total (no hay datos así: se
-sembraría solo por fuera de estas reglas o bajando antes una medida). Sigue igual que antes que `areaOcupada` sume siembras que se cruzan con la
-pedida pero no entre sí; con divisiones puede pasar más seguido (dos turnos en un pante durante una siembra larga del terreno).
+sembraría solo por fuera de estas reglas o bajando antes una medida).
 
 **Si hay que recortar:** primero el recibo con detalle (del otro documento), luego el costo por caja y, solo si el dueño lo acepta, el bloque 2 completo. «Vuelta de labores» no se recorta suelta: cuesta poco y es lo que más convence a un bananero.
 CC-10c sin CC-10 no tiene sentido: si el bloque 2 pasa a una segunda vuelta, se mueve con él.

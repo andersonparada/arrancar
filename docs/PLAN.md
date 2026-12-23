@@ -7993,3 +7993,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   suyo, con todo lo de abajo, no pasa de su superficie útil; los candados se toman también en los ancestros y bajar una medida revisa las
   divisiones. Lo que ya se pasaba se avisa en la ficha. Sin divisiones no cambia nada. Orden nueva `parcelas.rama_de_parcelas`; sin
   migraciones ni permisos. Detalle en `docs/modulos/diseno-centros-de-costo.md`, «CC-2, decisiones al programarlo».
+- **2026-12-23, Cultivos CC-2, correcciones de la revisión.** Cuenta la mayor ocupación simultánea (no la suma de siembras en relevo) y la
+  suma de divisiones admite el redondeo de las medidas (una centésima de m² por parte).

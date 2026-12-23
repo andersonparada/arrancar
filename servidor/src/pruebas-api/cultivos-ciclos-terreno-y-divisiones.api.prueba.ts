@@ -111,17 +111,65 @@ describe('un terreno y sus divisiones comparten la superficie sembrada', () => {
     const { terrenoId, seccionId } = await terrenoConSeccion('50');
     await sembrar(seccionId, '50');
     await sembrar(terrenoId, '30');
-    const medir = (manzanas: string) =>
-      usuario().post(
-        `${RUTA_DE_PARCELAS}/${terrenoId}/mediciones`,
-        cuerpoDeMedicion({ vigenteDesde: '2026-02-01', cantidadOriginal: manzanas, cantidadUtil: manzanas }),
-      );
 
-    const corta = await medir('70');
+    const corta = await medir(terrenoId, '70');
 
     expect(corta.cuerpo.error.codigo).toBe('area_sembrada_mayor_que_util');
     expect(corta.cuerpo.error.mensaje).toContain('tiene 80 mz sembradas entre todas sus divisiones');
-    expect((await medir('80')).estado).toBe(201);
+    expect((await medir(terrenoId, '80')).estado).toBe(201);
+  });
+});
+
+const medir = (parcelaId: string, manzanas: string, vigenteDesde = '2026-02-01') =>
+  usuario().post(
+    `${RUTA_DE_PARCELAS}/${parcelaId}/mediciones`,
+    cuerpoDeMedicion({ vigenteDesde, cantidadOriginal: manzanas, cantidadUtil: manzanas }),
+  );
+
+const avisosDe = async (cicloId: string) => (await usuario().get(`${RUTA}/${cicloId}`)).cuerpo.avisos;
+
+describe('un terreno bien dividido se siembra completo', () => {
+  it('100 manzanas en 20 pantes de 5: el redondeo de las medidas no estorba', async () => {
+    const terrenoId = await parcela('100');
+    const pantes = [];
+    for (let i = 0; i < 20; i += 1) pantes.push(await parcela('5', terrenoId));
+    const juntos = pantes.slice(1).flatMap((id) => sembrado(id, '5'));
+    const cuerpo = cuerpoDeCiclo(escenario, pantes[1]!, { codigo: `TDC-${(contador += 1)}`, parcelas: juntos });
+    expect((await usuario().post(RUTA, cuerpo)).estado).toBe(201);
+
+    const ultimo = await sembrar(pantes[0]!, '5');
+
+    expect(ultimo.estado).toBe(201);
+    expect(await avisosDe(ultimo.cuerpo.id)).toBeUndefined();
+    expect((await medir(terrenoId, '100')).estado).toBe(201);
+  });
+});
+
+describe('relevo de cultivos en un lote con siembra en el lote vecino', () => {
+  const sembrarEntre = (parcelaId: string, cantidad: string, fechas: { desde: string; hasta?: string }) =>
+    usuario().post(
+      RUTA,
+      cuerpoDeCiclo(escenario, parcelaId, {
+        codigo: `TDC-${(contador += 1)}`,
+        parcelas: sembrado(parcelaId, cantidad),
+        fechaDeSiembraPlaneada: fechas.desde,
+        fechaDeCosechaEsperada: fechas.hasta,
+      }),
+    );
+
+  it('tabaco y milpa en el lote A y papaya en el B: entra, la ficha no avisa y el terreno se vuelve a medir', async () => {
+    const terrenoId = await parcela('10');
+    const loteA = await parcela('7', terrenoId);
+    const loteB = await parcela('3', terrenoId);
+    const tabaco = await sembrarEntre(loteA, '7', { desde: '2026-10-01', hasta: '2027-03-31' });
+    const milpa = await sembrarEntre(loteA, '7', { desde: '2027-05-01', hasta: '2027-09-30' });
+
+    const papaya = await sembrarEntre(loteB, '3', { desde: '2027-01-01' });
+
+    expect([tabaco.estado, milpa.estado, papaya.estado]).toEqual([201, 201, 201]);
+    expect(await avisosDe(papaya.cuerpo.id)).toBeUndefined();
+    expect((await medir(terrenoId, '10')).estado).toBe(201);
+    expect((await medir(terrenoId, '9', '2026-03-01')).cuerpo.error.codigo).toBe('area_sembrada_mayor_que_util');
   });
 });
 

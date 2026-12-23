@@ -1,5 +1,5 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import { seTraslapan, type RangoDeFechas } from '../dominio/area-disponible.js';
+import type { RangoDeFechas } from '../dominio/area-disponible.js';
 import { AreaSembradaEntreDivisiones, AreaSembradaMayorQueUtil } from '../dominio/errores-de-ciclos.js';
 import { centesimasATexto } from '../dominio/superficie.js';
 import { areaQueNoCabe, type NodoDeRama, type TierraSembrada } from '../dominio/tierra-sembrada.js';
@@ -25,17 +25,15 @@ function primerExceso(tierra: TierraSembrada, siembra: SiembraPorComprobar, parc
   for (const nodo of tierra.conAncestros(parcelaId)) {
     const { utilCentesimas } = nodo;
     if (utilCentesimas === null) continue;
-    const pedidas = siembra.parcelas.filter((parcela) => tierra.esDe(nodo.parcelaId, parcela.parcelaId));
-    const ocupaciones = tierra.ocupacionDe(nodo.parcelaId);
-    const ocupadaCentesimas = areaQueNoCabe({
-      ...{ cicloId: siembra.cicloId, rango: siembra.rango, utilCentesimas, ocupaciones },
-      pedidaCentesimas: pedidas.reduce((suma, parcela) => suma + parcela.areaCentesimas, 0),
+    const suma = areaQueNoCabe({
+      ...{ cicloId: siembra.cicloId, rango: siembra.rango, utilCentesimas },
+      terrenoId: nodo.parcelaId,
+      pedidas: siembra.parcelas.filter((parcela) => tierra.esDe(nodo.parcelaId, parcela.parcelaId)),
+      ocupaciones: tierra.ocupacionDe(nodo.parcelaId),
       conDivisiones: tierra.tieneDivisiones(nodo.parcelaId),
     });
-    if (ocupadaCentesimas === null) continue;
-    const ajenas = ocupaciones.filter((o) => o.cicloId !== siembra.cicloId && !o.asociado);
-    const sumadas = [...pedidas, ...ajenas.filter((o) => seTraslapan(o, siembra.rango))];
-    const entreDivisiones = sumadas.some((parte) => parte.parcelaId !== nodo.parcelaId);
+    if (suma === null) continue;
+    const { ocupadaCentesimas, entreDivisiones } = suma;
     return { nodo, utilCentesimas, ocupadaCentesimas, entreDivisiones };
   }
   return null;

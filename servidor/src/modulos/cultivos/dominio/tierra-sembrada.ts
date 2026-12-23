@@ -1,4 +1,13 @@
-import { areaOcupada, seTraslapan, type OcupacionDeParcela, type RangoDeFechas } from './area-disponible.js';
+import {
+  areaOcupada,
+  momentoMasLleno,
+  momentosDeOcupacion,
+  noCabeEn,
+  type OcupacionDeParcela,
+  type ParteSembrada,
+  type RangoDeFechas,
+  type SumaEnElTerreno,
+} from './area-disponible.js';
 
 /** Una parcela del árbol de un terreno, con la superficie útil que regía en la fecha. */
 export interface NodoDeRama {
@@ -68,8 +77,10 @@ export class TierraSembrada {
     if (nodo.utilCentesimas === null || !this.tieneDivisiones(nodo.parcelaId)) return [];
     const ocupaciones = this.ocupacionDe(nodo.parcelaId);
     const propia = ocupaciones.find((ocupacion) => ocupacion.cicloId === cicloId && !ocupacion.asociado);
-    if (!propia || areaOcupada(ocupaciones, propia) <= nodo.utilCentesimas) return [];
-    const vigentes = ocupaciones.filter((ocupacion) => !ocupacion.asociado && seTraslapan(ocupacion, propia));
+    if (!propia) return [];
+    const peor = momentoMasLleno(nodo.parcelaId, momentosDeOcupacion(ocupaciones, propia));
+    if (!noCabeEn(peor, nodo.utilCentesimas)) return [];
+    const vigentes = peor.partes;
     const deDivisiones = vigentes.filter((ocupacion) => ocupacion.parcelaId !== nodo.parcelaId);
     if (deDivisiones.length === 0) return [];
     const divisiones = [...new Set(deDivisiones.map((ocupacion) => this.nodos.get(ocupacion.parcelaId)!.nombre))];
@@ -79,9 +90,11 @@ export class TierraSembrada {
 
 /** Lo que se quiere sembrar en un terreno (él y sus divisiones) frente a lo que ya tiene. */
 export interface SiembraEnElTerreno {
+  terrenoId: string;
   cicloId: string | null;
   rango: RangoDeFechas;
-  pedidaCentesimas: number;
+  /** Las parcelas de la siembra que están en el terreno. */
+  pedidas: readonly ParteSembrada[];
   utilCentesimas: number;
   /** Lo abierto en el terreno y sus divisiones, incluido lo que el propio ciclo ya tenía guardado. */
   ocupaciones: readonly OcupacionEnLaRama[];
@@ -89,19 +102,22 @@ export interface SiembraEnElTerreno {
 }
 
 /**
- * El área que quedaría sembrada si no cabe en la superficie útil; nulo si se admite. En un terreno con divisiones que
- * ya estaba sembrado dos veces, se admite editar la siembra sin subir su área ni empeorar lo que había.
+ * Lo que quedaría sembrado en la fecha más llena si no cabe en la superficie útil; nulo si se admite. En un terreno con
+ * divisiones que ya estaba sembrado dos veces, se admite editar la siembra sin subir su área ni empeorar lo que había.
  */
-export function areaQueNoCabe(siembra: SiembraEnElTerreno): number | null {
-  const propias = siembra.ocupaciones.filter((ocupacion) => ocupacion.cicloId === siembra.cicloId);
-  const ajenas = siembra.ocupaciones.filter((ocupacion) => ocupacion.cicloId !== siembra.cicloId);
-  const ocupada = areaOcupada(ajenas, siembra.rango) + siembra.pedidaCentesimas;
-  if (ocupada <= siembra.utilCentesimas) return null;
+export function areaQueNoCabe(siembra: SiembraEnElTerreno): SumaEnElTerreno | null {
+  const { pedidas, ocupaciones } = siembra;
+  const propias = ocupaciones.filter((ocupacion) => ocupacion.cicloId === siembra.cicloId);
+  const ajenas = ocupaciones.filter((ocupacion) => ocupacion.cicloId !== siembra.cicloId);
+  const momentos = momentosDeOcupacion(ajenas, siembra.rango).map((partes) => [...pedidas, ...partes]);
+  const peor = momentoMasLleno(siembra.terrenoId, momentos);
+  if (!noCabeEn(peor, siembra.utilCentesimas)) return null;
   const anterior = propias[0];
+  const pedida = pedidas.reduce((suma, parte) => suma + parte.areaCentesimas, 0);
   const noEmpeora =
     siembra.conDivisiones &&
     anterior !== undefined &&
-    areaOcupada(propias, anterior) >= siembra.pedidaCentesimas &&
-    areaOcupada(siembra.ocupaciones, anterior) >= ocupada;
-  return noEmpeora ? null : ocupada;
+    areaOcupada(propias, anterior) >= pedida &&
+    areaOcupada(ocupaciones, anterior) >= peor.ocupadaCentesimas;
+  return noEmpeora ? null : peor;
 }
