@@ -1,4 +1,5 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { listables, notasDeControl } from './detalle-de-control.js';
 import type { VentaLeida } from './filas-leidas.js';
 import {
   agrupar,
@@ -39,11 +40,15 @@ interface Movimiento {
   venta: VentaLeida;
   /** +1 lo que cuenta, -1 lo anulado. */
   signo: 1 | -1;
+  /** El día en que suma (la entrega) o resta (la anulación). */
+  dia: string;
 }
 
 const movimientos = (ventas: readonly VentaLeida[], rango: Rango): Movimiento[] => [
-  ...ventas.filter((v) => cuenta(v, rango)).map((venta) => ({ venta, signo: 1 as const })),
-  ...ventas.filter((v) => resta(v, rango)).map((venta) => ({ venta, signo: -1 as const })),
+  ...ventas.filter((v) => cuenta(v, rango)).map((venta) => ({ venta, signo: 1 as const, dia: venta.fechaDeEntrega! })),
+  ...ventas
+    .filter((v) => resta(v, rango))
+    .map((venta) => ({ venta, signo: -1 as const, dia: venta.fechaDeAnulacion! })),
 ];
 
 const neto = (filas: readonly Movimiento[]) => suma(filas, ({ venta, signo }) => signo * venta.totalCentavos);
@@ -51,9 +56,9 @@ const neto = (filas: readonly Movimiento[]) => suma(filas, ({ venta, signo }) =>
 function resumen(
   { clave, titulo, encabezado }: { clave: string; titulo: string; encabezado: string },
   filas: readonly Movimiento[],
-  por: (venta: VentaLeida) => string,
+  por: (venta: VentaLeida, dia: string) => string,
 ): SeccionDeReporte {
-  const grupos = agrupar(filas, ({ venta }) => por(venta)).sort(([a], [b]) => a.localeCompare(b));
+  const grupos = agrupar(filas, ({ venta, dia }) => por(venta, dia)).sort(([a], [b]) => a.localeCompare(b));
   return {
     clave,
     titulo,
@@ -67,9 +72,7 @@ function resumen(
 }
 
 const resumenes = (filas: readonly Movimiento[]): SeccionDeReporte[] => [
-  resumen({ clave: 'por-dia', titulo: 'Por día', encabezado: 'Fecha' }, filas, (v) =>
-    String(v.fechaDeEntrega ?? v.fecha),
-  ),
+  resumen({ clave: 'por-dia', titulo: 'Por día', encabezado: 'Fecha' }, filas, (_, dia) => dia),
   resumen({ clave: 'por-forma', titulo: 'Por forma de venta', encabezado: 'Forma' }, filas, (v) => v.forma),
   resumen({ clave: 'por-clase', titulo: 'Por clase', encabezado: 'Clase' }, filas, (v) => v.clase),
   resumen({ clave: 'por-caja', titulo: 'Por caja', encabezado: 'Caja' }, filas, (v) => v.caja),
@@ -130,11 +133,11 @@ export function armarVentasDelPeriodo(datos: VentasDelPeriodo): CuerpoDeReporte 
   const todas = movimientos(ventas, rango);
   const filas = todas.filter(({ venta }) => clase === 'todas' || venta.clase === clase);
   const deLaOtraClase = todas.filter((m) => !filas.includes(m));
-  const enDetalle = [...new Set(filas.map(({ venta }) => venta))].filter((v) => verControl || v.clase !== 'control');
+  const enDetalle = listables([...new Set(filas.map(({ venta }) => venta))], verControl);
   const notas = [
     ...(clase === 'todas' ? [] : [`Fuera del filtro de clase: Q ${deCentavos(neto(deLaOtraClase))} netos.`]),
     ...notaDeLoFiltrado(datos, todas),
-    ...(verControl ? [] : ['El detalle no lista las ventas de control; los totales sí las suman.']),
+    ...notasDeControl(verControl),
   ];
   return { totales: totalesDe(filas), secciones: [...resumenes(filas), detalle(enDetalle)], notas };
 }

@@ -34,6 +34,7 @@ export interface CobroDirecto {
   medio: string | null;
   monto: string;
   registradoPor: string | null;
+  vendedores: string[];
   clases: ('formal' | 'control')[];
   anulacion: AnulacionDeCobro | null;
 }
@@ -53,6 +54,7 @@ export interface DevolucionDelEfectivo {
   recibidoPor: string | null;
   registradoPor: string | null;
   autorizadoPor: string | null;
+  clases: ('formal' | 'control')[];
   autoaprobada: boolean;
   autorizador: { usuarioDesde: string; dadoDeAltaPor: string | null; contrasenaPuestaPorOtro: boolean } | null;
   fechaDeAnulacion: string | null;
@@ -67,6 +69,8 @@ export interface VentaSinCaja {
   clase: 'formal' | 'control';
   monto: string;
   fechaDeAnulacion: string | null;
+  recibioLaDevolucion: string | null;
+  referenciaDeDevolucion: string | null;
 }
 
 export interface CantidadYTotal {
@@ -80,6 +84,7 @@ export interface CobradoSinCajaNiBanco {
   cobros: CobroDirecto[];
   anuladosDePeriodosAnteriores: CobroDirecto[];
   totalesPorMedio: Record<string, string>;
+  totalesPorClase: Record<'formal' | 'control', { cobros: string; contadoSinCaja: string }>;
   efectivoYChequesDelPeriodo: string;
   devoluciones: DevolucionDelEfectivo[];
   totalDevueltoEnEfectivo: string;

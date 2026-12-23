@@ -16,8 +16,10 @@ import {
   controlDe,
   cuadreDe,
   type ContadoSinCajaDto,
+  totalesPorClaseDe,
   type ControlDeDirectosDto,
   type CuadreDeValoresDto,
+  type TotalesPorClaseDto,
 } from './armar-control-de-directos.js';
 
 export type { CuadreDeValoresDto };
@@ -47,6 +49,7 @@ export interface ReporteDeCobrosDirectosDto {
   anuladosDePeriodosAnteriores: CobroDirectoDelReporteDto[];
   /** Lo cobrado por cada medio dentro del período que contaba al `hasta`. */
   totalesPorMedio: Record<MedioDeCobro, string>;
+  totalesPorClase: TotalesPorClaseDto;
   /** Efectivo y cheques cobrados sin caja en el período (dato aparte del saldo). */
   efectivoYChequesDelPeriodo: string;
   /** Las devoluciones ligadas (§24.8-M.2), por su fecha; las anuladas cuentan hasta el día en que se anularon. */
@@ -98,6 +101,32 @@ function totalesDe(filas: CobroDirectoDelRango[]) {
   return { totalesPorMedio, delPeriodo: sumaDe(filas.filter(bajaValores)) };
 }
 
+const porClaseDe = (
+  contables: readonly CobroDirectoDelRango[],
+  { origenes, contado }: DatosDelReporte,
+  rango: { desde: string; hasta: string },
+) =>
+  totalesPorClaseDe({
+    cobros: contables.map(({ cobro }) => ({
+      clases: origenes.get(cobro.id)?.clases ?? [],
+      montoCentavos: cobro.montoCentavos,
+    })),
+    contado,
+    rango,
+  });
+
+/** Lo del período que contaba al `hasta`, por medio y por clase. */
+function cobradoDe(
+  delRango: readonly CobroDirectoDelRango[],
+  datos: DatosDelReporte,
+  rango: { desde: string; hasta: string },
+) {
+  const contables = delRango.filter(({ contabaAlHasta }) => contabaAlHasta);
+  const { totalesPorMedio, delPeriodo } = totalesDe(contables);
+  const totalesPorClase = porClaseDe(contables, datos, rango);
+  return { delPeriodo, totalesPorMedio, totalesPorClase, efectivoYChequesDelPeriodo: deCentavos(delPeriodo) };
+}
+
 const cobroDelReporte = (fila: CobroDirectoDelRango, origenes: DatosDelReporte['origenes']) => ({
   ...cobroDto(fila),
   vendedores: origenes.get(fila.cobro.id)?.vendedores ?? [],
@@ -147,15 +176,14 @@ export function armarReporteDeDirectos(
   const { filas, devoluciones, origenes, alFinal, diferencias } = datos;
   const delRango = filas.filter(({ cobro }) => cobro.fecha >= rango.desde);
   const anteriores = filas.filter(({ cobro }) => cobro.fecha < rango.desde);
-  const { totalesPorMedio, delPeriodo } = totalesDe(delRango.filter(({ contabaAlHasta }) => contabaAlHasta));
+  const { delPeriodo, ...cobrado } = cobradoDe(delRango, datos, rango);
   const anuladoCentavos = sumaDe(anteriores.filter(bajaValores));
   const cuadre = cuadreDe({ ...datos, cobradoCentavos: delPeriodo, anuladoCentavos });
   return {
     ...rango,
     cobros: delRango.map((fila) => cobroDelReporte(fila, origenes)),
     anuladosDePeriodosAnteriores: anteriores.map((fila) => cobroDelReporte(fila, origenes)),
-    totalesPorMedio,
-    efectivoYChequesDelPeriodo: deCentavos(delPeriodo),
+    ...cobrado,
     ...devueltasDe(datos, rango.hasta),
     devueltoSinReciboPorDepositar: deCentavos(alFinal.sinReciboCentavos),
     cuadre,

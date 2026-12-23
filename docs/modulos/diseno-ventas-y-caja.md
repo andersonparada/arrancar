@@ -7313,3 +7313,23 @@ una por reporte, cada una con su permiso y todas con la misma página.
    que el servidor mande los nombres, y entonces sobra el diccionario del cliente.
 3. Los totales comunes no dicen si son dinero o cuenta: la pantalla lo deduce de los decimales. Un campo `tipo` en `TotalDeReporte` lo evitaría.
 
+## VCJ-7: hallazgos de la revisión, corregidos (2026-12-23)
+
+| Tema | Cómo quedó |
+|---|---|
+| Auditoría y caja directa | Sin `cajas.ver-todas` ni la directa asignada, el `cajaId` de una entrada de la directa no la hace visible: decide la seguridad del registro (cada quien lo suyo, §24.8-M) |
+| Funciones apagadas | Sale PARCIAL según las cajas de quien pide: «Ventas en la ventana» y «Total vendido» salen de `ventas` con su seguridad |
+| `ver-control` | Sin él, «Ventas de bienes sin descarga», «Descuentos y anulaciones» y «Pedidos sin entregar» suman las de control y no las listan, con la misma nota de «Ventas del período» |
+| Margen | Se calcula con «Ingreso sin IVA» (línea gravada de una venta del régimen general: `total / (1 + tasa)`, como Cultivos); «Cobrado» sigue a la vista |
+| Costo | El vigente del kardex (CV-14), repartido por cantidad entre las líneas de un mismo artículo. Los documentos llevan la seguridad de bodegas: de una que no se ve, el costo queda en blanco |
+| «Por día» | Lo anulado resta el día de la anulación |
+| Faltantes y sobrantes | Los de cheques cuentan, en sus propias columnas y totales |
+| Documentos por venta anulada | Con Inventarios encendido y sin ver todas las bodegas, PARCIAL con nota propia |
+| Cobrado sin caja ni banco | «Vendió» y «Clase» en pantalla, papel y Excel, y el resumen «Formal y de control». Sin abonos vigentes, la clase sale del recibo y quién vendió de lo que hubo. El contado anulado dice a quién se devolvió y con qué referencia |
+| Cultivos | La venta anulada después sigue en el mes de su entrega y resta en el de la anulación; si volvió con el mes abierto, salen juntos de la entrega (`diseno-cultivos.md`) |
+
+**Pendiente al unir con CXC-5 (obligatorio, lo hace quien integra).** CXC-5 reescribió «Cobrado sin caja ni banco» y esta rama no lo
+trae. Al unir: conservar `rechazadoDeRecibosAnteriores` y **restarlo en `cuadreDe`** (`armar-control-de-directos.ts`), llevar la línea
+del cuadre, la sección «Rechazados de períodos anteriores» y `rechazadoPor` a pantalla, papel y Excel, y agregar la prueba del cuadre
+con un cheque directo de un período anterior, sin depositar y rechazado en el período. Sin eso sale «El cuadre no cierra».
+

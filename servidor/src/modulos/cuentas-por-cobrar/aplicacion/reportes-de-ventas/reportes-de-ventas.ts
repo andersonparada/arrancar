@@ -1,3 +1,4 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import {
   armarDescuentosYAnulaciones,
   armarDocumentosPorVentaAnulada,
@@ -6,8 +7,24 @@ import {
 import { armarVentasDeControl } from '../../dominio/reportes-de-ventas/de-control.js';
 import { armarVentasPorProducto, armarVentasSinDescarga } from '../../dominio/reportes-de-ventas/lineas.js';
 import { armarVentasDelPeriodo } from '../../dominio/reportes-de-ventas/ventas.js';
-import type { ConsultasDeVentasParaReportes, FiltroDeVentas } from '../puertos/puertos-de-reportes-de-ventas.js';
+import type {
+  ConsultasDeVentasParaReportes,
+  FiltroDeLineas,
+  FiltroDeVentas,
+} from '../puertos/puertos-de-reportes-de-ventas.js';
 import type { DefinicionDeReporte, PedidoDeReporte } from './definicion-de-reporte.js';
+
+const VER_CONTROL = 'reportes-de-ventas.ver-control';
+
+/** Las bodegas tienen su propio alcance: sin verlas todas, faltan documentos y «se registró otro» puede decir que no. */
+const TODAS_LAS_BODEGAS = {
+  modulo: 'inventarios',
+  recurso: 'inventarios.bodegas',
+  aviso:
+    'PARCIAL: faltan los documentos de las bodegas que usted no ve, y «Se registró otro» puede decir «No» si está en una de ellas.',
+};
+
+type FiltroConTasa = (pedido: PedidoDeReporte) => Promise<FiltroDeLineas>;
 
 const filtroDe = ({ solicitud: { cajaId, formaId, vendedorId }, rango }: PedidoDeReporte): FiltroDeVentas => ({
   ...rango,
@@ -32,7 +49,7 @@ const ventasDelPeriodo = (ventas: ConsultasDeVentasParaReportes): DefinicionDeRe
       ventas: await ventas.ventasDelPeriodo(filtroDe(pedido)),
       sinFiltrar: await sinFiltrar(ventas, pedido),
       clase: pedido.solicitud.clase ?? 'todas',
-      verControl: pedido.puede('reportes-de-ventas.ver-control'),
+      verControl: pedido.puede(VER_CONTROL),
     }),
 });
 
@@ -40,7 +57,7 @@ const deControl = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte =
   ruta: 'ventas-de-control',
   titulo: 'Ventas de control',
   periodo: 'rango',
-  permiso: 'reportes-de-ventas.ver-control',
+  permiso: VER_CONTROL,
   armar: async (pedido) =>
     armarVentasDeControl(await ventas.ventasDeControl(filtroDe(pedido)), {
       hoy: pedido.hoy,
@@ -48,33 +65,38 @@ const deControl = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte =
     }),
 });
 
-const descuentosYAnulaciones = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte => ({
+const descuentosYAnulaciones = (
+  ventas: ConsultasDeVentasParaReportes,
+  deLineas: FiltroConTasa,
+): DefinicionDeReporte => ({
   ruta: 'descuentos-y-anulaciones',
   titulo: 'Descuentos y anulaciones',
   periodo: 'rango',
   armar: async (pedido) =>
     armarDescuentosYAnulaciones({
-      lineas: await ventas.lineasVendidas(filtroDe(pedido)),
+      lineas: await ventas.lineasVendidas(await deLineas(pedido)),
       ventasAnuladas: await ventas.ventasAnuladas(filtroDe(pedido)),
       verCostos: pedido.puede('costos.ver'),
+      verControl: pedido.puede(VER_CONTROL),
     }),
 });
 
-const porLineas = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte[] => [
+const porLineas = (ventas: ConsultasDeVentasParaReportes, deLineas: FiltroConTasa): DefinicionDeReporte[] => [
   {
     ruta: 'ventas-por-producto',
     titulo: 'Ventas por producto',
     periodo: 'rango',
     armar: async (pedido) =>
-      armarVentasPorProducto(await ventas.lineasEntregadas(filtroDe(pedido)), pedido.puede('costos.ver')),
+      armarVentasPorProducto(await ventas.lineasEntregadas(await deLineas(pedido)), pedido.puede('costos.ver')),
   },
   {
     ruta: 'ventas-sin-descarga',
     titulo: 'Ventas de bienes sin descarga',
     periodo: 'rango',
-    armar: async (pedido) => armarVentasSinDescarga(await ventas.lineasSinDescarga(filtroDe(pedido))),
+    armar: async (pedido) =>
+      armarVentasSinDescarga(await ventas.lineasSinDescarga(await deLineas(pedido)), pedido.puede(VER_CONTROL)),
   },
-  descuentosYAnulaciones(ventas),
+  descuentosYAnulaciones(ventas, deLineas),
 ];
 
 const pendientes = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte[] => [
@@ -82,20 +104,29 @@ const pendientes = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte[
     ruta: 'pedidos-sin-entregar',
     titulo: 'Pedidos sin entregar',
     periodo: 'al-dia',
-    armar: async ({ solicitud, hoy }) => armarPedidosSinEntregar(await ventas.pedidosPendientes(solicitud.cajaId), hoy),
+    armar: async ({ solicitud, hoy, puede }) =>
+      armarPedidosSinEntregar(await ventas.pedidosPendientes(solicitud.cajaId), {
+        hoy,
+        verControl: puede(VER_CONTROL),
+      }),
   },
   {
     ruta: 'documentos-por-venta-anulada',
     titulo: 'Documentos por venta anulada que se anularon',
     periodo: 'rango',
+    otroAlcance: TODAS_LAS_BODEGAS,
     armar: async ({ rango }) => armarDocumentosPorVentaAnulada(await ventas.documentosPorVentaAnulada(rango)),
   },
 ];
 
-/** Los reportes de ventas (§15.1). */
-export const reportesDeVentas = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte[] => [
-  ventasDelPeriodo(ventas),
-  deControl(ventas),
-  ...porLineas(ventas),
-  ...pendientes(ventas),
-];
+/** Los reportes de ventas (§15.1); `tasaDeIva` es la de ley, con la que se quita el IVA a las líneas gravadas. */
+export function reportesDeVentas(
+  ventas: ConsultasDeVentasParaReportes,
+  tasaDeIva: (operador: Operador) => Promise<string>,
+): DefinicionDeReporte[] {
+  const deLineas: FiltroConTasa = async (pedido) => ({
+    ...filtroDe(pedido),
+    tasaDeIva: await tasaDeIva(pedido.operador),
+  });
+  return [ventasDelPeriodo(ventas), deControl(ventas), ...porLineas(ventas, deLineas), ...pendientes(ventas)];
+}

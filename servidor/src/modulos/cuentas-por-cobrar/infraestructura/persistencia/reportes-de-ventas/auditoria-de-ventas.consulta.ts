@@ -9,21 +9,28 @@ const PREFIJO = 'cuentas-por-cobrar.';
 /** Las tablas de una caja cuyo registro puede ser el de una entrada; la seguridad de cada una decide qué se ve. */
 const TABLAS_DE_CAJA = ['ventas', 'turnos', 'movimientos_de_caja', 'arqueos'];
 
-/** La entrada es de la caja `condicion` (sobre su columna `x.caja_id`), o de cualquiera visible sin ella. */
-function deUnaCaja(cajaId?: string) {
+/**
+ * La caja directa la ve toda la empresa (política `alcance_ver` de `cajas`), pero en ella cada quien ve solo lo suyo
+ * (§24.8-M): sin tenerla asignada, el `cajaId` de una entrada no basta y decide la visibilidad de su registro.
+ */
+const sinLaDirectaAjena = (soloDe: string) => sql`and (c.clase <> 'directa' or exists (
+  select 1 from cuentas_por_cobrar.accesos_a_cajas x where x.caja_id = c.id and x.usuario_id = ${soloDe}))`;
+
+/** La entrada es de la caja `cajaId`, o de cualquiera visible sin ella; con `soloDe`, visible para esa persona. */
+function deUnaCaja({ cajaId, soloDe }: Pick<FiltroDeAuditoriaDeVentas, 'cajaId' | 'soloDe'>) {
   const enLaCaja = (columna: string) => (cajaId ? sql`and ${sql.raw(columna)} = ${cajaId}` : sql``);
   const porRegistro = TABLAS_DE_CAJA.map(
     (tabla) => sql`exists (select 1 from ${sql.raw(`cuentas_por_cobrar.${tabla}`)} x
       where x.id::text = a.registro_id ${enLaCaja('x.caja_id')})`,
   );
   const porDato = sql`exists (select 1 from cuentas_por_cobrar.cajas c
-    where c.id::text = a.anterior->>'cajaId' ${enLaCaja('c.id')})`;
+    where c.id::text = a.anterior->>'cajaId' ${enLaCaja('c.id')} ${soloDe ? sinLaDirectaAjena(soloDe) : sql``})`;
   return sql`(${sql.join([porDato, ...porRegistro], sql` or `)})`;
 }
 
 const alcance = ({ cajaId, soloDe }: FiltroDeAuditoriaDeVentas) => {
-  const porCaja = cajaId ? sql`and ${deUnaCaja(cajaId)}` : sql``;
-  return soloDe ? sql`${porCaja} and (a.usuario_id = ${soloDe} or ${deUnaCaja()})` : porCaja;
+  const porCaja = cajaId ? sql`and ${deUnaCaja({ cajaId })}` : sql``;
+  return soloDe ? sql`${porCaja} and (a.usuario_id = ${soloDe} or ${deUnaCaja({ soloDe })})` : porCaja;
 };
 
 /** `core.auditoria` solo limita por cuenta: la empresa se filtra siempre aquí (§1.16). */

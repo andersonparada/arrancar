@@ -138,3 +138,27 @@ export function controlDe({ devoluciones, cobros, diferencias, rango }: DatosDel
     sobrantesAlDepositar: conDiferencia(diferencias.sobrantes),
   };
 }
+
+export type ClaseDeLoCobrado = 'formal' | 'control';
+
+/** Formal y control separados (§24.8-J): lo cobrado con recibo que contaba y el neto del contado sin caja. */
+export type TotalesPorClaseDto = Record<ClaseDeLoCobrado, { cobros: string; contadoSinCaja: string }>;
+
+export interface DatosPorClase {
+  cobros: readonly { clases: readonly ClaseDeLoCobrado[]; montoCentavos: number }[];
+  contado: readonly ContadoSinCaja[];
+  rango: { desde: string; hasta: string };
+}
+
+export function totalesPorClaseDe({ cobros, contado, rango }: DatosPorClase): TotalesPorClaseDto {
+  const de = (clase: ClaseDeLoCobrado) => {
+    const recibos = cobros.filter(({ clases }) => clases.includes(clase));
+    const { neto } = contadoDe(
+      contado.filter((venta) => venta.clase === clase),
+      rango,
+      false,
+    );
+    return { cobros: deCentavos(recibos.reduce((s, c) => s + c.montoCentavos, 0)), contadoSinCaja: neto };
+  };
+  return { formal: de('formal'), control: de('control') };
+}

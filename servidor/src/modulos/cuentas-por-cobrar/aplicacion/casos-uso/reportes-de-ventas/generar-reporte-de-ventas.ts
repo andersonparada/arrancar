@@ -18,6 +18,7 @@ export interface DependenciasDeReportesDeVentas {
   reloj: Reloj;
   permisos: PermisosDeUsuario;
   filtros: NombresParaElFiltro;
+  modulos: { activosPara(cuentaId: string): Promise<ReadonlySet<string>> };
 }
 
 const AVISO_PARCIAL = 'PARCIAL: solo incluye las cajas que usted puede ver.';
@@ -50,19 +51,33 @@ export class GenerarReporteDeVentas extends CasoDeUsoConFuncion<SolicitudDeRepor
     datos: { cuerpo: CuerpoDeReporte; solicitud: SolicitudDeReporte; rango: { desde: string; hasta: string } },
   ): Promise<ReporteDeVentasDto> {
     const { cuerpo, solicitud, rango } = datos;
-    const { titulo, periodo, siempreCompleto } = this.definicion;
-    const parcial = !siempreCompleto && !(operador.recursosAlcanceTotal ?? []).includes(RECURSO_DE_CAJAS);
+    const { titulo, periodo } = this.definicion;
+    const avisos = await this.avisosDeAlcance(operador);
     const nombres = await this.dependencias.filtros.nombres(solicitud);
     return {
       titulo,
       desde: periodo === 'rango' ? rango.desde : null,
       hasta: rango.hasta,
       filtros: nombres.map(([etiqueta, valor]) => `${etiqueta}: ${valor}`).join(' · '),
-      parcial,
-      notas: [...(parcial ? [AVISO_PARCIAL] : []), ...(cuerpo.notas ?? [])],
+      parcial: avisos.length > 0,
+      notas: [...avisos, ...(cuerpo.notas ?? [])],
       totales: cuerpo.totales,
       secciones: cuerpo.secciones,
     };
+  }
+
+  /** Un aviso por cada alcance que a quien pide le falta y del que depende el resultado. */
+  private async avisosDeAlcance(operador: Operador): Promise<string[]> {
+    const { siempreCompleto, otroAlcance } = this.definicion;
+    if (siempreCompleto) return [];
+    const otro = otroAlcance && (await this.estaEncendido(operador, otroAlcance.modulo)) ? [otroAlcance] : [];
+    return [{ recurso: RECURSO_DE_CAJAS, aviso: AVISO_PARCIAL }, ...otro]
+      .filter(({ recurso }) => !(operador.recursosAlcanceTotal ?? []).includes(recurso))
+      .map(({ aviso }) => aviso);
+  }
+
+  private async estaEncendido({ cuentaId }: Operador, modulo: string): Promise<boolean> {
+    return (await this.dependencias.modulos.activosPara(cuentaId)).has(modulo);
   }
 
   private async permisosDe(operador: Operador): Promise<(permiso: string) => boolean> {

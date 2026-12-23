@@ -75,9 +75,16 @@ const porMedio = (cierres: readonly CierreLeido[], conPersona: boolean): Seccion
 const faltantes = (cierres: readonly CierreLeido[]) => -suma(cierres, (c) => Math.min(c.diferenciaCentavos, 0));
 const sobrantes = (cierres: readonly CierreLeido[]) => suma(cierres, (c) => Math.max(c.diferenciaCentavos, 0));
 
+const faltantesDeCheques = (cierres: readonly CierreLeido[]) =>
+  -suma(cierres, (c) => Math.min(c.diferenciaDeChequesCentavos, 0));
+const sobrantesDeCheques = (cierres: readonly CierreLeido[]) =>
+  suma(cierres, (c) => Math.max(c.diferenciaDeChequesCentavos, 0));
+
 const totalesDeDiferencias = (cierres: readonly CierreLeido[]) => [
-  totalDinero('faltantes', 'Faltantes', faltantes(cierres)),
-  totalDinero('sobrantes', 'Sobrantes', sobrantes(cierres)),
+  totalDinero('faltantes', 'Faltantes de efectivo', faltantes(cierres)),
+  totalDinero('sobrantes', 'Sobrantes de efectivo', sobrantes(cierres)),
+  totalDinero('faltantesDeCheques', 'Faltantes de cheques', faltantesDeCheques(cierres)),
+  totalDinero('sobrantesDeCheques', 'Sobrantes de cheques', sobrantesDeCheques(cierres)),
 ];
 
 /** «Cierres de caja»: esperado, contado y diferencia de cada turno cerrado, también por medio (§15.1). */
@@ -100,19 +107,23 @@ function resumen(
       entero('veces', 'Turnos con diferencia'),
       dinero('faltantes', 'Faltantes'),
       dinero('sobrantes', 'Sobrantes'),
+      dinero('faltantesDeCheques', 'Faltantes de cheques'),
+      dinero('sobrantesDeCheques', 'Sobrantes de cheques'),
     ],
     filas: agrupar(cierres, por).map(([grupo, del]) => ({
       grupo,
       veces: del.length,
       faltantes: deCentavos(faltantes(del)),
       sobrantes: deCentavos(sobrantes(del)),
+      faltantesDeCheques: deCentavos(faltantesDeCheques(del)),
+      sobrantesDeCheques: deCentavos(sobrantesDeCheques(del)),
     })),
   };
 }
 
 /** «Faltantes y sobrantes»: por caja y, con permiso, por persona (§15.1, S-26). */
 export function armarFaltantesYSobrantes(cierres: readonly CierreLeido[], conPersona: boolean): CuerpoDeReporte {
-  const conDiferencia = cierres.filter((c) => c.diferenciaCentavos !== 0);
+  const conDiferencia = cierres.filter((c) => c.diferenciaCentavos !== 0 || c.diferenciaDeChequesCentavos !== 0);
   const porPersona = { clave: 'personas', titulo: 'Persona', por: (c: CierreLeido) => c.responsable ?? '' };
   return {
     totales: totalesDeDiferencias(conDiferencia),

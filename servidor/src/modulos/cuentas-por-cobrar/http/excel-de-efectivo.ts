@@ -14,6 +14,7 @@ const siNo = (...pares: [string, string][]) => columnas('siNo', ...pares);
 const COLUMNAS_DE_COBRO = [
   ...fecha(['fecha', 'Fecha']),
   ...texto(['numeroImpreso', 'Recibo'], ['clienteNombre', 'Cliente'], ['medio', 'Medio'], ['registradoPor', 'Cobró']),
+  ...texto(['vendio', 'Vendió'], ['clase', 'Clase']),
   ...dinero(['monto', 'Monto']),
   ...fecha(['anulado', 'Anulado']),
   ...texto(['motivo', 'Motivo'], ['anuladoPor', 'Anuló'], ['autorizadoPor', 'Autorizó']),
@@ -23,13 +24,18 @@ const SIN_ANULAR = { fecha: null, motivo: null, anuladoPor: null, autorizadoPor:
 
 const filaDeCobro = ({ anulacion, ...cobro }: ReporteDeCobrosDirectosDto['cobros'][number]) => {
   const { fecha: anulado, motivo, anuladoPor, autorizadoPor } = anulacion ?? SIN_ANULAR;
-  return { ...cobro, anulado, motivo, anuladoPor, autorizadoPor };
+  const vendio = cobro.vendedores.join(', ');
+  return { ...cobro, vendio, clase: nombreDeClases(cobro.clases), anulado, motivo, anuladoPor, autorizadoPor };
 };
+
+const CLASES = { formal: 'Formal', control: 'De control' };
+const nombreDeClases = (clases: readonly (keyof typeof CLASES)[]) => clases.map((clase) => CLASES[clase]).join(' y ');
 
 const COLUMNAS_DE_DEVOLUCION = [
   ...fecha(['fecha', 'Fecha']),
   ...texto(['numero', 'Devolución'], ['clienteNombre', 'Cliente'], ['recibo', 'Recibo de origen']),
   ...fecha(['fechaDelRecibo', 'Fecha del recibo']),
+  ...texto(['clase', 'Clase']),
   ...texto(['medio', 'Medio'], ['referencia', 'Referencia'], ['motivo', 'Motivo'], ['cobradoPor', 'Cobró']),
   ...texto(['recibidoPor', 'Recibió'], ['registradoPor', 'Registró'], ['autorizadoPor', 'Autorizó']),
   ...siNo(['autoaprobada', 'Autoaprobada']),
@@ -42,6 +48,7 @@ const COLUMNAS_DE_DEVOLUCION = [
 
 const filaDeDevolucion = ({ autorizador, ...linea }: ReporteDeCobrosDirectosDto['devoluciones'][number]) => ({
   ...linea,
+  clase: nombreDeClases(linea.clases),
   numero: `${linea.anioDeNumero || ''}-${linea.numero}`.replace(/^-/, ''),
   usuarioDesde: autorizador?.usuarioDesde ?? null,
   dadoDeAltaPor: autorizador?.dadoDeAltaPor ?? null,
@@ -54,7 +61,13 @@ const COLUMNAS_DE_CONTADO = [
   ...texto(['clase', 'Clase']),
   ...dinero(['monto', 'Monto']),
   ...fecha(['fechaDeAnulacion', 'Anulada']),
+  ...texto(['recibioLaDevolucion', 'Devuelto a'], ['referenciaDeDevolucion', 'Referencia de la devolución']),
 ];
+
+const filaDeContado = (venta: ReporteDeCobrosDirectosDto['contadoSinCaja']['ventas'][number]) => ({
+  ...venta,
+  clase: nombreDeClases([venta.clase]),
+});
 
 const NOMBRES_DEL_CUADRE: Record<keyof ReporteDeCobrosDirectosDto['cuadre'], string> = {
   saldoAnterior: 'Saldo anterior',
@@ -76,7 +89,14 @@ const NOMBRES_DEL_CONTROL: Record<keyof ReporteDeCobrosDirectosDto['control'], s
   sobrantesAlDepositar: 'Sobrantes al depositar',
 };
 
-function notasDeDirectos({ desde, hasta, cuadre, control, contadoSinCaja, avisos }: ReporteDeCobrosDirectosDto) {
+const notasPorClase = ({ totalesPorClase }: ReporteDeCobrosDirectosDto) =>
+  (['formal', 'control'] as const).map((clase) => {
+    const { cobros, contadoSinCaja } = totalesPorClase[clase];
+    return `${CLASES[clase]}: cobros ${cobros}; contado sin caja ${contadoSinCaja}`;
+  });
+
+function notasDeDirectos(reporte: ReporteDeCobrosDirectosDto) {
+  const { desde, hasta, cuadre, control, contadoSinCaja, avisos } = reporte;
   const lineas = Object.entries(NOMBRES_DEL_CUADRE).map(
     ([clave, nombre]) => `${nombre}: ${cuadre[clave as keyof typeof cuadre]}`,
   );
@@ -86,7 +106,7 @@ function notasDeDirectos({ desde, hasta, cuadre, control, contadoSinCaja, avisos
   });
   const { total, anulado, neto } = contadoSinCaja;
   const contado = `Ventas de contado sin caja: ${total}; anulado en el período: ${anulado}; neto: ${neto}`;
-  return [`Del ${desde} al ${hasta}.`, ...avisos, ...lineas, contado, ...revisar];
+  return [`Del ${desde} al ${hasta}.`, ...avisos, ...lineas, contado, ...notasPorClase(reporte), ...revisar];
 }
 
 /** «Cobrado sin caja ni banco»: cobros, anulados de antes, devoluciones y contado sin caja; el cuadre en «Notas». */
@@ -102,7 +122,11 @@ export function hojaDeDirectos(reporte: ReporteDeCobrosDirectosDto): HojaDeRepor
         filas: reporte.anuladosDePeriodosAnteriores.map(filaDeCobro),
       },
       { nombre: 'Devoluciones', columnas: COLUMNAS_DE_DEVOLUCION, filas: reporte.devoluciones.map(filaDeDevolucion) },
-      { nombre: 'Contado sin caja', columnas: COLUMNAS_DE_CONTADO, filas: reporte.contadoSinCaja.ventas },
+      {
+        nombre: 'Contado sin caja',
+        columnas: COLUMNAS_DE_CONTADO,
+        filas: reporte.contadoSinCaja.ventas.map(filaDeContado),
+      },
     ],
   };
 }

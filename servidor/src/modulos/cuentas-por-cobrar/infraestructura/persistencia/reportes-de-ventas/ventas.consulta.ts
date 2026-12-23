@@ -54,7 +54,8 @@ export async function ventasAnuladas(filtro: FiltroDeVentas): Promise<VentaAnula
 
 export async function pedidosPendientes(cajaId?: string): Promise<PedidoLeido[]> {
   const filas = await filasDe<Record<string, unknown>>(sql`
-    select v.fecha::text as fecha, ${NUMERO_DE_VENTA} as numero, v.nombre_del_cliente as cliente, c.nombre as caja,
+    select v.fecha::text as fecha, ${NUMERO_DE_VENTA} as numero, v.clase, v.nombre_del_cliente as cliente,
+           c.nombre as caja,
            ${nombreDeUsuario('v.vendida_por')} as vendedor, v.total::text as total,
            coalesce((select sum(p.monto) from cuentas_por_cobrar.pagos_de_venta p
                       where p.venta_id = v.id and p.vigente), 0)::text as pagado

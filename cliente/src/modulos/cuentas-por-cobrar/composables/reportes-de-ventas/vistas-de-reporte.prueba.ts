@@ -10,8 +10,24 @@ const cero = { cantidad: 0, total: '0.00' };
 const directos = {
   desde: '2026-12-01',
   hasta: '2026-12-23',
-  cobros: [],
+  cobros: [
+    {
+      numeroImpreso: 'R-1',
+      fecha: '2026-12-01',
+      clienteNombre: 'Ana',
+      medio: 'efectivo',
+      monto: '10.00',
+      registradoPor: 'Beto',
+      vendedores: ['Caro', 'Dani'],
+      clases: ['control' as const],
+      anulacion: null,
+    },
+  ],
   anuladosDePeriodosAnteriores: [],
+  totalesPorClase: {
+    formal: { cobros: '0.00', contadoSinCaja: '0.00' },
+    control: { cobros: '10.00', contadoSinCaja: '3.00' },
+  },
   totalesPorMedio: { efectivo: '10.00' },
   efectivoYChequesDelPeriodo: '10.00',
   devoluciones: [
@@ -28,6 +44,7 @@ const directos = {
       monto: '5.00',
       cobradoPor: 'Beto',
       recibidoPor: 'Ana',
+      clases: ['formal' as const],
       registradoPor: 'Beto',
       autorizadoPor: 'Beto',
       autoaprobada: true,
@@ -50,7 +67,26 @@ const directos = {
     valoresPorDepositar: '5.00',
   },
   valoresPorDepositar: '5.00',
-  contadoSinCaja: { ventas: [], total: '0.00', anulado: '0.00', neto: '0.00', parcial: true },
+  contadoSinCaja: {
+    ventas: [
+      {
+        fecha: '2026-12-03',
+        numero: 'CV-000001',
+        cliente: 'Ana',
+        vendedor: 'Caro',
+        medio: 'Efectivo',
+        clase: 'control' as const,
+        monto: '3.00',
+        fechaDeAnulacion: '2026-12-04',
+        recibioLaDevolucion: 'La señora Ana',
+        referenciaDeDevolucion: 'D-7',
+      },
+    ],
+    total: '3.00',
+    anulado: '3.00',
+    neto: '0.00',
+    parcial: true,
+  },
   control: {
     devolucionesAutoaprobadas: { cantidad: 1, total: '5.00' },
     devolucionesAnuladas: cero,
@@ -103,8 +139,16 @@ describe('vistas de los reportes', () => {
       'Cómo se llega a los valores por depositar',
       'Para revisar',
       'Cobrado por medio',
+      'Formal y de control',
+      'Cobros del período',
       'Devoluciones',
+      'Ventas de contado sin caja',
     ]);
+    expect(celdas(vista, 'Cobros del período')[0]).toMatchObject({ vendio: 'Caro, Dani', clase: 'Control' });
+    expect(celdas(vista, 'Ventas de contado sin caja')[0]).toMatchObject({
+      devueltoA: 'La señora Ana',
+      referencia: 'D-7',
+    });
     const [devolucion] = celdas(vista, 'Devoluciones');
     expect(devolucion!.autorizo).toBe('Beto (autoaprobada)');
     expect(devolucion!.autorizante).toContain('lo dio de alta Caro');

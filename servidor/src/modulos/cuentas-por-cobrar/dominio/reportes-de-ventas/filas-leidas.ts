@@ -28,9 +28,11 @@ export interface LineaLeida {
   estadoDeDescarga: string;
   cantidad: string;
   totalCentavos: number;
+  /** Lo que es ingreso: sin el IVA en una línea gravada del régimen general; si no, el total. */
+  ingresoSinIvaCentavos: number;
   descuentoCentavos: number;
   descuentoDadoPor: string | null;
-  /** Nulo si no hay costo registrado. */
+  /** El del kardex; nulo si no ha salido de Inventarios o quien pide no ve su bodega. */
   costoCentavos: number | null;
   vendedor: string | null;
 }
@@ -53,6 +55,7 @@ export interface VentaAnuladaLeida {
 export interface PedidoLeido {
   fecha: string;
   numero: string;
+  clase: ClaseDeVentaLeida;
   cliente: string;
   caja: string;
   vendedor: string | null;

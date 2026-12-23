@@ -28,7 +28,6 @@ export const reportesDeAuditoria = (auditoria: ConsultasDeAuditoriaDeVentas): De
     periodo: 'rango',
     permiso: VER_AUDITORIA,
     permisoDeLaRuta: VER_AUDITORIA,
-    siempreCompleto: true,
     armar: async ({ rango }) => armarVentanas(await auditoria.ventanas(rango)),
   },
 ];

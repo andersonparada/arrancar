@@ -14,12 +14,17 @@ type Fecha = (fecha: string) => string;
 const medio = (clave: string | null): string | null =>
   clave ? (NOMBRES_DE_MEDIO[clave as keyof typeof NOMBRES_DE_MEDIO] ?? clave) : null;
 
+const nombreDeClases = (clases: CobroDirecto['clases']): string =>
+  clases.map((clase) => nombreDelValor('', 'clase', clase)).join(' y ');
+
 const COLUMNAS_DE_COBRO = [
   texto('recibo', 'Recibo'),
   fecha('fecha', 'Fecha'),
   texto('cliente', 'Cliente'),
   texto('medio', 'Medio'),
   texto('cobro', 'Cobró'),
+  texto('vendio', 'Vendió'),
+  texto('clase', 'Clase'),
   dinero('monto', 'Monto'),
   texto('anulacion', 'Anulación'),
 ];
@@ -42,6 +47,8 @@ const cobros = (lista: CobroDirecto[], enFecha: Fecha) =>
     cliente: c.clienteNombre,
     medio: medio(c.medio),
     cobro: c.registradoPor,
+    vendio: c.vendedores.join(', '),
+    clase: nombreDeClases(c.clases),
     monto: c.monto,
     anulacion: anulacionDe(c, enFecha),
   }));
@@ -51,6 +58,7 @@ const COLUMNAS_DE_DEVOLUCION = [
   fecha('fecha', 'Fecha'),
   texto('cliente', 'Cliente'),
   texto('origen', 'Sale de'),
+  texto('clase', 'Clase'),
   texto('medio', 'Medio'),
   texto('motivo', 'Motivo'),
   texto('cobro', 'Cobró'),
@@ -83,6 +91,7 @@ const devoluciones = (lista: DevolucionDelEfectivo[], enFecha: Fecha) =>
     fecha: d.fecha,
     cliente: d.clienteNombre,
     origen: `${d.recibo} del ${enFecha(d.fechaDelRecibo)}`,
+    clase: nombreDeClases(d.clases),
     medio: [medio(d.medio), d.referencia].filter(Boolean).join(' '),
     motivo: d.motivo,
     cobro: d.cobradoPor,
@@ -103,13 +112,17 @@ const COLUMNAS_DE_CONTADO = [
   texto('clase', 'Clase'),
   dinero('monto', 'Monto'),
   fecha('anulada', 'Anulada'),
+  texto('devueltoA', 'Devuelto a'),
+  texto('referencia', 'Referencia de la devolución'),
 ];
 
 const contado = (ventas: VentaSinCaja[]) =>
   filasDe(ventas, (v) => ({
     ...v,
-    clase: nombreDelValor('', 'clase', v.clase),
+    clase: nombreDeClases([v.clase]),
     anulada: v.fechaDeAnulacion,
+    devueltoA: v.recibioLaDevolucion,
+    referencia: v.referenciaDeDevolucion,
   }));
 
 /** Los listados del reporte; los vacíos no salen. */

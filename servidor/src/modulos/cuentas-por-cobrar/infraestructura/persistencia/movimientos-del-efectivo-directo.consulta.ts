@@ -56,7 +56,8 @@ export async function contadoSinCaja({ desde, hasta }: Rango): Promise<ContadoSi
   const { rows } = await transaccionEnCurso().execute<Record<string, unknown>>(sql`
     select (${DIA_DEL_DINERO})::text as fecha, coalesce(v.numero_impreso, v.numero::text) as numero,
       v.nombre_del_cliente as cliente, m.nombre as medio, v.clase, p.monto::text as monto,
-      v.fecha_de_anulacion::text as "fechaDeAnulacion",
+      v.fecha_de_anulacion::text as "fechaDeAnulacion", p.recibio_la_devolucion as "recibioLaDevolucion",
+      p.referencia_de_devolucion as "referenciaDeDevolucion",
       (select nullif(trim(u.nombres || ' ' || u.apellidos), '') from core.usuarios u
         where u.id = v.vendida_por) as vendedor
     from cuentas_por_cobrar.pagos_de_venta p

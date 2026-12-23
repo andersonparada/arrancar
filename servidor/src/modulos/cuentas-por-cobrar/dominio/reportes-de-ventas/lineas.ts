@@ -1,4 +1,5 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { listables, notasDeControl } from './detalle-de-control.js';
 import type { LineaLeida } from './filas-leidas.js';
 import {
   agrupar,
@@ -18,23 +19,42 @@ const cantidadDe = (lineas: readonly LineaLeida[]) =>
   String(suma(lineas, (l) => Math.round(Number(l.cantidad) * DIEZ_MILESIMAS)) / DIEZ_MILESIMAS);
 
 function filaDeProducto(producto: string, lineas: LineaLeida[], verCostos: boolean): FilaDeReporte {
-  const ingreso = suma(lineas, (l) => l.totalCentavos);
-  const base = { producto, cantidad: cantidadDe(lineas), ingreso: deCentavos(ingreso) };
+  const sinIva = suma(lineas, (l) => l.ingresoSinIvaCentavos);
+  const base = {
+    producto,
+    cantidad: cantidadDe(lineas),
+    ingreso: deCentavos(suma(lineas, (l) => l.totalCentavos)),
+    ingresoSinIva: deCentavos(sinIva),
+  };
   if (!verCostos) return base;
   const sinCosto = lineas.some((l) => l.costoCentavos === null);
   const costo = suma(lineas, (l) => l.costoCentavos ?? 0);
   return {
     ...base,
     costo: sinCosto ? null : deCentavos(costo),
-    margen: sinCosto ? null : deCentavos(ingreso - costo),
+    margen: sinCosto ? null : deCentavos(sinIva - costo),
   };
 }
 
 const columnasDeProducto = (verCostos: boolean) => [
   texto('producto', 'Producto'),
   texto('cantidad', 'Cantidad'),
-  dinero('ingreso', 'Ingreso'),
+  dinero('ingreso', 'Cobrado'),
+  dinero('ingresoSinIva', 'Ingreso sin IVA'),
   ...(verCostos ? [dinero('costo', 'Costo'), dinero('margen', 'Margen')] : []),
+];
+
+const totalesDeProductos = (lineas: readonly LineaLeida[]) => [
+  totalDinero(
+    'ingreso',
+    'Cobrado',
+    suma(lineas, (l) => l.totalCentavos),
+  ),
+  totalDinero(
+    'ingresoSinIva',
+    'Ingreso sin IVA',
+    suma(lineas, (l) => l.ingresoSinIvaCentavos),
+  ),
 ];
 
 /** «Ventas por producto»: cantidad e ingreso; costo y margen solo con permiso (§15.1). */
@@ -42,13 +62,7 @@ export function armarVentasPorProducto(lineas: readonly LineaLeida[], verCostos:
   const grupos = agrupar(lineas, (l) => l.producto).sort(([a], [b]) => a.localeCompare(b));
   const sinCosto = verCostos && lineas.some((l) => l.costoCentavos === null);
   return {
-    totales: [
-      totalDinero(
-        'ingreso',
-        'Ingreso',
-        suma(lineas, (l) => l.totalCentavos),
-      ),
-    ],
+    totales: totalesDeProductos(lineas),
     notas: sinCosto ? ['Los productos con líneas sin costo registrado no muestran costo ni margen.'] : [],
     secciones: [
       {
@@ -86,7 +100,7 @@ const filaSinDescarga = (l: LineaLeida): FilaDeReporte => ({
 });
 
 /** «Ventas de bienes sin descarga»: lo vendido que no salió de Inventarios (§24.2). No se puede apagar. */
-export function armarVentasSinDescarga(lineas: readonly LineaLeida[]): CuerpoDeReporte {
+export function armarVentasSinDescarga(lineas: readonly LineaLeida[], verControl: boolean): CuerpoDeReporte {
   const total = suma(lineas, (l) => l.totalCentavos);
   return {
     totales: [totalEntero('lineas', 'Líneas', lineas.length), totalDinero('total', 'Total', total)],
@@ -95,8 +109,9 @@ export function armarVentasSinDescarga(lineas: readonly LineaLeida[]): CuerpoDeR
         clave: 'lineas',
         titulo: 'Bienes vendidos sin descarga',
         columnas: COLUMNAS_SIN_DESCARGA,
-        filas: lineas.map(filaSinDescarga),
+        filas: listables(lineas, verControl).map(filaSinDescarga),
       },
     ],
+    notas: notasDeControl(verControl),
   };
 }

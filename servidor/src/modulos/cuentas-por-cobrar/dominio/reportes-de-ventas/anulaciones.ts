@@ -1,4 +1,5 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { listables, notasDeControl } from './detalle-de-control.js';
 import type { DocumentoPorVentaAnuladaLeido, LineaLeida, PedidoLeido, VentaAnuladaLeida } from './filas-leidas.js';
 import {
   dinero,
@@ -44,10 +45,16 @@ const descuentos = (lineas: readonly LineaLeida[]): SeccionDeReporte => ({
 const bajoElCosto = (lineas: readonly LineaLeida[]): SeccionDeReporte => ({
   clave: 'bajo-el-costo',
   titulo: 'Vendido bajo el costo',
-  columnas: [...COLUMNAS_DE_LINEA, dinero('total', 'Cobrado'), dinero('costo', 'Costo')],
+  columnas: [
+    ...COLUMNAS_DE_LINEA,
+    dinero('total', 'Cobrado'),
+    dinero('ingresoSinIva', 'Ingreso sin IVA'),
+    dinero('costo', 'Costo'),
+  ],
   filas: lineas.map((l) => ({
     ...datosDeLinea(l),
     total: deCentavos(l.totalCentavos),
+    ingresoSinIva: deCentavos(l.ingresoSinIvaCentavos),
     costo: deCentavos(l.costoCentavos ?? 0),
   })),
 });
@@ -89,29 +96,37 @@ export interface DescuentosYAnulaciones {
   lineas: readonly LineaLeida[];
   ventasAnuladas: readonly VentaAnuladaLeida[];
   verCostos: boolean;
+  verControl: boolean;
 }
+
+const totalesDeAnulaciones = (conDescuento: readonly LineaLeida[], anuladas: readonly VentaAnuladaLeida[]) => [
+  totalDinero(
+    'descuentos',
+    'Descuentos',
+    suma(conDescuento, (l) => l.descuentoCentavos),
+  ),
+  totalEntero('anuladas', 'Ventas anuladas', anuladas.length),
+  totalDinero(
+    'anulado',
+    'Total anulado',
+    suma(anuladas, (v) => v.totalCentavos),
+  ),
+  totalEntero('autoaprobadas', 'Anulaciones autoaprobadas', anuladas.filter((v) => v.autoaprobada).length),
+];
 
 /** «Descuentos y anulaciones»: el control antifraude del mostrador (§15.1). Lo bajo el costo pide ver costos. */
 export function armarDescuentosYAnulaciones(datos: DescuentosYAnulaciones): CuerpoDeReporte {
-  const { lineas, ventasAnuladas, verCostos } = datos;
+  const { lineas, ventasAnuladas, verCostos, verControl } = datos;
   const conDescuento = lineas.filter((l) => l.descuentoCentavos > 0);
-  const bajas = lineas.filter((l) => l.costoCentavos !== null && l.totalCentavos < l.costoCentavos);
+  const bajas = lineas.filter((l) => l.costoCentavos !== null && l.ingresoSinIvaCentavos < l.costoCentavos);
   return {
-    totales: [
-      totalDinero(
-        'descuentos',
-        'Descuentos',
-        suma(conDescuento, (l) => l.descuentoCentavos),
-      ),
-      totalEntero('anuladas', 'Ventas anuladas', ventasAnuladas.length),
-      totalDinero(
-        'anulado',
-        'Total anulado',
-        suma(ventasAnuladas, (v) => v.totalCentavos),
-      ),
-      totalEntero('autoaprobadas', 'Anulaciones autoaprobadas', ventasAnuladas.filter((v) => v.autoaprobada).length),
+    totales: totalesDeAnulaciones(conDescuento, ventasAnuladas),
+    secciones: [
+      descuentos(listables(conDescuento, verControl)),
+      anuladas(listables(ventasAnuladas, verControl)),
+      ...(verCostos ? [bajoElCosto(listables(bajas, verControl))] : []),
     ],
-    secciones: [descuentos(conDescuento), anuladas(ventasAnuladas), ...(verCostos ? [bajoElCosto(bajas)] : [])],
+    notas: notasDeControl(verControl),
   };
 }
 
@@ -130,7 +145,7 @@ const seccionDePedidos = (pedidos: readonly PedidoLeido[], hoy: string): Seccion
   clave: 'pedidos',
   titulo: 'Pedidos sin entregar',
   columnas: COLUMNAS_DE_PEDIDO,
-  filas: pedidos.map(({ totalCentavos, pagadoCentavos, ...p }) => ({
+  filas: pedidos.map(({ totalCentavos, pagadoCentavos, clase: _clase, ...p }) => ({
     ...p,
     dias: diasEntre(p.fecha, hoy),
     total: deCentavos(totalCentavos),
@@ -139,7 +154,10 @@ const seccionDePedidos = (pedidos: readonly PedidoLeido[], hoy: string): Seccion
 });
 
 /** «Pedidos sin entregar», con lo pagado por adelantado y su antigüedad (§15.1, S-13). */
-export function armarPedidosSinEntregar(pedidos: readonly PedidoLeido[], hoy: string): CuerpoDeReporte {
+export function armarPedidosSinEntregar(
+  pedidos: readonly PedidoLeido[],
+  { hoy, verControl }: { hoy: string; verControl: boolean },
+): CuerpoDeReporte {
   return {
     totales: [
       totalEntero('pedidos', 'Pedidos', pedidos.length),
@@ -154,7 +172,8 @@ export function armarPedidosSinEntregar(pedidos: readonly PedidoLeido[], hoy: st
         suma(pedidos, (p) => p.pagadoCentavos),
       ),
     ],
-    secciones: [seccionDePedidos(pedidos, hoy)],
+    secciones: [seccionDePedidos(listables(pedidos, verControl), hoy)],
+    notas: notasDeControl(verControl),
   };
 }
 

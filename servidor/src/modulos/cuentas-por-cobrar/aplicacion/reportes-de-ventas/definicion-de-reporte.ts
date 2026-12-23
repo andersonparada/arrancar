@@ -44,5 +44,7 @@ export interface DefinicionDeReporte {
   permisoDeLaRuta?: string;
   /** Si el resultado no depende de las cajas que ve quien pide, nunca sale PARCIAL. */
   siempreCompleto?: boolean;
+  /** Otro alcance, además del de cajas, sin el cual el resultado sale PARCIAL si su módulo está encendido. */
+  otroAlcance?: { modulo: string; recurso: string; aviso: string };
   armar(pedido: PedidoDeReporte): Promise<CuerpoDeReporte>;
 }

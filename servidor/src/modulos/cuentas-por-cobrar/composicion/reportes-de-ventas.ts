@@ -1,6 +1,9 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import { configuracion } from '../../core/configuracion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import {
   GenerarReporteDeVentas,
   type DependenciasDeReportesDeVentas,
@@ -29,6 +32,10 @@ function reporte(definicion: DefinicionDeReporte, dependencias: DependenciasDeRe
   };
 }
 
+/** La tasa es una sola para todo el sistema: la define Libro de compras. */
+const tasaDeIva = async ({ cuentaId, empresaId }: Operador) =>
+  String(await configuracion.lector.obtener<number>('libro-de-compras.iva.tasa', { cuentaId, empresaId }));
+
 /** Raíz de composición de los reportes de ventas, caja y auditoría (VCJ-7). */
 export function rutasDeReportesDeVentasComponidas(): FastifyPluginAsync {
   const dependencias: DependenciasDeReportesDeVentas = {
@@ -36,9 +43,10 @@ export function rutasDeReportesDeVentasComponidas(): FastifyPluginAsync {
     reloj: dependenciasCompartidas().reloj,
     permisos: permisosDeUsuario,
     filtros: { nombres: nombresDelFiltro },
+    modulos: new ModulosActivosDeLaCuentaEnRegistro(),
   };
   const definiciones = [
-    ...reportesDeVentas(consultasDeVentasParaReportes()),
+    ...reportesDeVentas(consultasDeVentasParaReportes(), tasaDeIva),
     ...reportesDeCaja(consultasDeCajaParaReportes()),
     ...reportesDeAuditoria({ entradas: entradasDeAuditoria, ventanas: ventanasDeFunciones }),
   ];

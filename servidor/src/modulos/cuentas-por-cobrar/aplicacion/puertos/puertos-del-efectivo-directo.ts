@@ -85,6 +85,9 @@ export interface ContadoSinCaja {
   clase: 'formal' | 'control';
   montoCentavos: number;
   fechaDeAnulacion: string | null;
+  /** De una venta anulada: a quién se le devolvió el dinero y con qué referencia (§24.8-M.2). */
+  recibioLaDevolucion: string | null;
+  referenciaDeDevolucion: string | null;
 }
 
 export interface DiferenciasAlDepositar {

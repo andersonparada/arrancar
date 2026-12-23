@@ -7,6 +7,11 @@ export interface FiltroDeVentas extends Rango {
   vendedorId?: string | undefined;
 }
 
+export interface FiltroDeLineas extends FiltroDeVentas {
+  /** La tasa del IVA, en porcentaje. */
+  tasaDeIva: string;
+}
+
 export interface FiltroDeMovimientos extends Rango {
   cajaId?: string | undefined;
   tipo?: string | undefined;
@@ -18,10 +23,10 @@ export interface ConsultasDeVentasParaReportes {
   ventasDelPeriodo(filtro: FiltroDeVentas): Promise<Filas.VentaLeida[]>;
   ventasDeControl(filtro: FiltroDeVentas): Promise<Filas.VentaLeida[]>;
   /** Lo entregado en el período, menos (en negativo) lo anulado en él. Un combo va en una sola línea. */
-  lineasEntregadas(filtro: FiltroDeVentas): Promise<Filas.LineaLeida[]>;
+  lineasEntregadas(filtro: FiltroDeLineas): Promise<Filas.LineaLeida[]>;
   /** Las líneas de las ventas vigentes hechas en el período. */
-  lineasVendidas(filtro: FiltroDeVentas): Promise<Filas.LineaLeida[]>;
-  lineasSinDescarga(filtro: FiltroDeVentas): Promise<Filas.LineaLeida[]>;
+  lineasVendidas(filtro: FiltroDeLineas): Promise<Filas.LineaLeida[]>;
+  lineasSinDescarga(filtro: FiltroDeLineas): Promise<Filas.LineaLeida[]>;
   ventasAnuladas(filtro: FiltroDeVentas): Promise<Filas.VentaAnuladaLeida[]>;
   pedidosPendientes(cajaId?: string): Promise<Filas.PedidoLeido[]>;
   documentosPorVentaAnulada(rango: Rango): Promise<Filas.DocumentoPorVentaAnuladaLeido[]>;

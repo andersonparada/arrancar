@@ -126,6 +126,17 @@ describe('cobro directo con Bancos activo y la caja apagada', () => {
     expect(reporte.cuerpo.cobros[0]).toMatchObject({ vendedores: [], clases: ['formal'] });
   });
 
+  it('un recibo sin abonos vigentes dice su clase y la suma por clase', async () => {
+    await comoPropietario(
+      `update cuentas_por_cobrar.aplicaciones_de_cobros set vigente = false
+        where cobro_id in (select id from cuentas_por_cobrar.cobros where forma = 'directo' and empresa_id = $1)`,
+      [e.escenario.cuenta.empresaId],
+    );
+    const reporte = await e.propietario.get(`${RUTA}/reportes/cobrado-sin-caja-ni-banco?desde=${HOY}&hasta=${HOY}`);
+    expect(reporte.cuerpo.cobros[0]).toMatchObject({ clases: ['formal'] });
+    expect(reporte.cuerpo.totalesPorClase.formal).toMatchObject({ cobros: '400.00' });
+  });
+
   it('el saldo de «Valores por depositar» es a la fecha de corte: sigue en el reporte de un período posterior', async () => {
     await comoPropietario("update cuentas_por_cobrar.cobros set fecha = fecha - 40 where forma = 'directo'", []);
     const reporte = await e.propietario.get(`${RUTA}/reportes/cobrado-sin-caja-ni-banco?desde=${HOY}&hasta=${HOY}`);

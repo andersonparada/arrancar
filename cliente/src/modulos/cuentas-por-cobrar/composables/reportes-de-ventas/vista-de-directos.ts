@@ -2,6 +2,7 @@ import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/format
 import { NOMBRES_DE_MEDIO } from '../../textos-de-cobros';
 import type { CobradoSinCajaNiBanco } from '../../servicios/reportes-de-ventas.api';
 import { cifra, dinero, texto } from '../reportes-de-cartera/tabla-de-cartera';
+import { nombreDelValor } from './nombres-de-valores';
 import { seccionesDeDetalle } from './secciones-de-directos';
 import { lineaDelPeriodo, seccionDe, type VistaDeReporte } from './vista-de-reporte';
 
@@ -26,12 +27,25 @@ const CONTROLES: [keyof CobradoSinCajaNiBanco['control'], string][] = [
   ['sobrantesAlDepositar', 'Sobrantes al depositar'],
 ];
 
-const resumenes = ({ cuadre, control, totalesPorMedio }: CobradoSinCajaNiBanco) => [
+const porClase = ({ totalesPorClase }: CobradoSinCajaNiBanco) =>
+  seccionDe(
+    'Formal y de control',
+    [texto('clase', 'Clase'), dinero('cobros', 'Cobros'), dinero('contado', 'Contado sin caja')],
+    (['formal', 'control'] as const).map((clase) => ({
+      celdas: {
+        clase: nombreDelValor('', 'clase', clase),
+        cobros: totalesPorClase[clase].cobros,
+        contado: totalesPorClase[clase].contadoSinCaja,
+      },
+    })),
+  );
+
+const resumenes = (reporte: CobradoSinCajaNiBanco) => [
   seccionDe(
     'Cómo se llega a los valores por depositar',
     [texto('concepto', 'Concepto'), dinero('monto', 'Monto')],
     PASOS_DEL_CUADRE.map(([clave, concepto]) => ({
-      celdas: { concepto, monto: cuadre[clave] },
+      celdas: { concepto, monto: reporte.cuadre[clave] },
       esTotal: clave === 'valoresPorDepositar',
     })),
   ),
@@ -39,16 +53,17 @@ const resumenes = ({ cuadre, control, totalesPorMedio }: CobradoSinCajaNiBanco) 
     'Para revisar',
     [texto('concepto', 'Qué revisar'), texto('cantidad', 'Cantidad'), dinero('total', 'Total')],
     CONTROLES.map(([clave, concepto]) => ({
-      celdas: { concepto, cantidad: String(control[clave].cantidad), total: control[clave].total },
+      celdas: { concepto, cantidad: String(reporte.control[clave].cantidad), total: reporte.control[clave].total },
     })),
   ),
   seccionDe(
     'Cobrado por medio',
     [texto('medio', 'Medio'), dinero('total', 'Total')],
-    Object.entries(totalesPorMedio).map(([medio, total]) => ({
+    Object.entries(reporte.totalesPorMedio).map(([medio, total]) => ({
       celdas: { medio: NOMBRES_DE_MEDIO[medio as keyof typeof NOMBRES_DE_MEDIO] ?? medio, total },
     })),
   ),
+  porClase(reporte),
 ];
 
 const totales = (reporte: CobradoSinCajaNiBanco) => [

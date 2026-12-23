@@ -131,6 +131,8 @@ describe('cuadre, contado sin caja y control (VCJ-7)', () => {
       clase: 'control' as const,
       montoCentavos,
       fechaDeAnulacion,
+      recibioLaDevolucion: null,
+      referenciaDeDevolucion: null,
     });
     const reporte = armarReporteDeDirectos(RANGO, {
       ...BASE,
@@ -184,6 +186,33 @@ describe('cuadre, contado sin caja y control (VCJ-7)', () => {
       devolucionesAutoaprobadas: { cantidad: 1, total: '15.00' },
       recibosAnuladosSinOtraPersona: { cantidad: 1, total: '9.00' },
       faltantesAlDepositar: { cantidad: 1, total: '2.50' },
+    });
+  });
+
+  it('separa formal y control en lo cobrado y en el contado sin caja', () => {
+    const vigente = { contabaAlHasta: true, anulacion: null };
+    const cobro = fila({ fecha: '2026-02-05', medio: 'efectivo', montoCentavos: 2000 }, vigente);
+    const venta = {
+      fecha: '2026-02-04',
+      numero: 'CV-000001',
+      cliente: 'Cliente',
+      vendedor: 'Ana',
+      medio: 'Efectivo',
+      clase: 'formal' as const,
+      montoCentavos: 500,
+      fechaDeAnulacion: null,
+      recibioLaDevolucion: null,
+      referenciaDeDevolucion: null,
+    };
+    const reporte = armarReporteDeDirectos(RANGO, {
+      ...BASE,
+      filas: [cobro],
+      origenes: new Map([[cobro.cobro.id, { vendedores: ['Ana'], clases: ['control' as const] }]]),
+      contado: [venta],
+    });
+    expect(reporte.totalesPorClase).toEqual({
+      formal: { cobros: '0.00', contadoSinCaja: '5.00' },
+      control: { cobros: '20.00', contadoSinCaja: '0.00' },
     });
   });
 });

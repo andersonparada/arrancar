@@ -3,12 +3,16 @@
  * caja directa), su Excel, sus permisos y la marca PARCIAL.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
-import { fijarTopeDeCobroDirecto, P, TURNOS } from './ventas-y-cobros.soporte.js';
+import { adoptarSuContrasena, envejecerElAcceso, RUTA_DE_FUNCIONES } from './soporte/cuentas-por-cobrar-funciones.js';
+import { fijarTopeDeCobroDirecto, P, TURNOS, VENTAS, ventaDe } from './ventas-y-cobros.soporte.js';
 import {
+  abrirTurno,
   anular,
+  crearPersona,
   deCien,
   funciones,
   nuevoCliente,
@@ -41,6 +45,8 @@ const PERIODO = `desde=${HOY}&hasta=${HOY}`;
 const entorno = usarEntornoApi();
 let e: EscenarioVcj8;
 let sinControlId: string;
+/** Vende en la directa; no tiene ninguna caja asignada. */
+let sinCajas: ClienteApi;
 
 beforeAll(async () => {
   e = await prepararVcj8(entorno, 'Reportesventas');
@@ -168,10 +174,104 @@ describe('permisos y marca PARCIAL', () => {
   });
 });
 
+describe('la caja directa en la auditoría (§24.8-M)', () => {
+  const anuladasDe = (cuerpo: { secciones: { filas: unknown[] }[] }) => JSON.stringify(cuerpo.secciones[0]!.filas);
+
+  it('cada vendedor ve la anulación de su venta directa y no la del otro', async () => {
+    const permisos = [
+      'ventas.crear',
+      'ventas.vender-sin-turno',
+      'ventas.vender-control',
+      'ventas.anular',
+      'cajas.ver',
+      'auditoria.ver',
+    ];
+    const otro = await crearPersona(entorno, e, { nombres: 'Otto', permisos });
+    sinCajas = otro.cliente;
+    await funciones(e.cuenta.empresaId, { caja: false });
+    const directa = { cajaId: e.cajaDirectaId, pagos: [pago('50.00')] };
+    const delDueno = await vender(e, { ...directa, lineas: [{ productoId: e.productos.corte, cantidad: '1' }] });
+    const delVendedor = await otro.cliente.post(VENTAS, ventaDe(e, directa));
+    expect(delVendedor.estado, JSON.stringify(delVendedor.cuerpo)).toBe(201);
+    const enLaDirecta = { cajaId: e.cajaDirectaId };
+    for (const [venta, solicita] of [
+      [delDueno, e.dueno],
+      [delVendedor.cuerpo, otro.cliente],
+    ] as const) {
+      const cambios = { devolucion: { recibio: 'La señora Ana', referencia: 'D-7' } };
+      const anulada = await anular(e, venta, { ...enLaDirecta, solicita, cambios });
+      expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
+    }
+    await funciones(e.cuenta.empresaId, { caja: true });
+
+    const vista = await otro.cliente.get(`${REPORTES}/auditoria?${PERIODO}&accion=anular`);
+
+    expect(vista.estado, JSON.stringify(vista.cuerpo)).toBe(200);
+    expect(anuladasDe(vista.cuerpo)).toContain(delVendedor.cuerpo.numeroImpreso);
+    expect(anuladasDe(vista.cuerpo)).not.toContain(delDueno.numeroImpreso);
+    const todas = await reporte('auditoria', `${PERIODO}&accion=anular`);
+    expect(anuladasDe(todas)).toContain(delDueno.numeroImpreso);
+  });
+});
+
+describe('historial de funciones apagadas', () => {
+  const APAGADA = { caja: true, credito: true, cartera: true, controlDeExistencias: false };
+  let segunda: { usuario: string; contrasena: string };
+
+  beforeAll(async () => {
+    await dar(e.encargadoId, ['funciones.configurar']);
+    await comoPropietario(
+      "insert into core.usuario_permisos (cuenta_id, usuario_id, permiso) values ($1, $2, 'usuarios.editar')",
+      [e.cuenta.cuentaId, e.encargadoId],
+    );
+    segunda = await adoptarSuContrasena(e.encargado);
+    await envejecerElAcceso(e.cuenta.cuentaId, e.cuenta.empresaId);
+    const apagar = await e.dueno.put(RUTA_DE_FUNCIONES, {
+      ...APAGADA,
+      motivo: 'Inventario de fin de año',
+      segundaPersona: segunda,
+    });
+    expect(apagar.estado, JSON.stringify(apagar.cuerpo)).toBe(200);
+    await abrirTurno(e, '0.00');
+    await vender(e, deCien(e));
+    const encender = await e.dueno.put(RUTA_DE_FUNCIONES, {
+      ...APAGADA,
+      controlDeExistencias: true,
+      motivo: 'Terminó el inventario',
+    });
+    expect(encender.estado, JSON.stringify(encender.cuerpo)).toBe(200);
+  });
+
+  it('una ventana dice quién la abrió y autorizó, cuándo se cerró y cuánto se vendió', async () => {
+    const cuerpo = await reporte('funciones-apagadas');
+    expect(cuerpo.parcial).toBe(false);
+    expect(filas(cuerpo, 'ventanas')).toEqual([
+      expect.objectContaining({
+        desde: HOY,
+        hasta: HOY,
+        autorizadaPor: 'Elena Ventas',
+        motivo: 'Inventario de fin de año',
+        ventas: 1,
+        total: '100.00',
+      }),
+    ]);
+  });
+
+  it('sin ver todas las cajas sale PARCIAL: lo vendido es solo lo de las suyas', async () => {
+    const cuerpo = (await sinCajas.get(`${REPORTES}/funciones-apagadas?${PERIODO}`)).cuerpo;
+    expect(cuerpo.parcial).toBe(true);
+    expect(filas(cuerpo, 'ventanas')).toEqual([expect.objectContaining({ ventas: 0, total: '0.00' })]);
+  });
+});
+
 describe('cobrado sin caja ni banco y efectivo sin depositar', () => {
   it('suma el contado de la caja directa desde sus pagos y se exporta', async () => {
     const cuerpo = await reporte('cobrado-sin-caja-ni-banco');
-    expect(cuerpo.contadoSinCaja).toMatchObject({ total: '50.00', anulado: '0.00', neto: '50.00', parcial: false });
+    expect(cuerpo.contadoSinCaja).toMatchObject({ total: '150.00', anulado: '100.00', neto: '50.00', parcial: false });
+    expect(cuerpo.totalesPorClase.control).toMatchObject({ contadoSinCaja: '50.00' });
+    expect(cuerpo.contadoSinCaja.ventas).toContainEqual(
+      expect.objectContaining({ recibioLaDevolucion: 'La señora Ana' }),
+    );
     expect(cuerpo.cuadre).toMatchObject({ diferenciaPorRevisar: '0.00' });
     for (const nombre of ['cobrado-sin-caja-ni-banco', 'efectivo-sin-depositar']) {
       const excel = await e.dueno.get(`${REPORTES}/${nombre}/exportar?${PERIODO}`);
