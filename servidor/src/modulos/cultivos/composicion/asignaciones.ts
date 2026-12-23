@@ -88,7 +88,8 @@ function responderMovimientosConAsignaciones(): void {
   mediador.responder('cultivos', 'bancos.movimientos_ligados', async ({ movimientoIds }) =>
     (await movimientosConAsignaciones(movimientoIds)).map((movimientoId) => ({
       movimientoId,
-      impide: ['eliminar', 'reclasificar'] as const,
+      impide: ['anular', 'corregir', 'eliminar', 'reclasificar'] as const,
+      liga: { modulo: 'cultivos', clase: 'costos', situacion: 'vigente', documentos: [] } as const,
     })),
   );
 }

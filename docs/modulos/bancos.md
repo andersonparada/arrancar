@@ -143,6 +143,9 @@ ya existen (por ejemplo, las de Clientes) conservan también el de cuenta.
 | **B3 Transferencias** | Transferencia entre cuentas propias (débito y crédito enlazados). |
 | **B4 Chequeras y cheques** | Chequeras por rango, emisión y anulación de cheques. |
 | **B5 Conciliación** | Conciliación mensual, bloqueo de movimientos y bitácora. |
+| **QA-R Listas y movimientos ligados** | Hecho (2026-12-22): ver «QA-R» al final. |
+| **QA-R2 Cheques ligados y documentos de otros módulos** | Pendiente, antes del primer cliente: cheques con costos asignados, «se anula desde Planilla» (o el módulo que sea) y Cultivos con la asignación ya anulada. |
+| **QA-R3 Referencia de una nota aplicada** | Pendiente: corregir solo referencia y observaciones (`bancos.notas.corregir_referencia_de_aplicadas`). |
 
 **B1 hecho (2026-09-27).** Recursos Banco (catálogo) y CuentaBancaria (ficha
 completa), definiciones en `generador/definiciones/bancos/`, pantallas Vue en
@@ -1793,3 +1796,86 @@ anteriores y diferencia (solo los totales si hay más de 60 cuentas, por el tope
   con la fecha de corte. Las rutas heredadas ya no tienen cliente: BS-3 puede borrarlas.
 - **Pendiente**: BS-3 (anular con inverso, movimientos antes del corte, `parteDeApertura` en los DTO), BS-4 (conciliación: hoy el saldo del
   banco todavía aparece como candidato, como el global), BS-6 a BS-9 (otras pantallas, conciliación, QA y evidencia).
+
+## QA-R: listas de Bancos y movimientos ligados a otro módulo (2026-12-22)
+
+**Respuesta del representante del usuario (2026-12-22): QA-R, listas de Bancos y movimientos ligados a otro módulo.** _El dueño puede revisarla y cambiarla._
+
+**Dictámenes**
+
+- **Contador: correcto con ajustes.** El bloqueo de una nota ligada está bien, pero la pantalla debe explicarlo. Una nota solo marcada sigue en «Pagos a proveedores por aplicar» y la factura aún se debe; una nota aplicada ya rebajó la deuda. Pide dar la salida según el caso, quitar «Editar» y «Anular» junto con la explicación y corregir el aviso «Cobrado» de la ficha del pago. En las listas, no recortar filas ni obligar a acortar el período. La ley no exige el aviso: no se citan artículos en pantalla.
+- **Representante (primer dictamen):** la misma regla, sin montos en Bancos. Pidió que la bandeja «Sin clasificar» cuadre con su conteo y que Cheques y la anulación en lote de caducos sigan la misma regla.
+- **Diferencias resueltas:** en las palabras se sigue al contador («Aplicada», no «Ligada»). En los montos manda la decisión del dueño del 2026-11-18, salida que el contador aceptó. Con su dictamen queda cumplida la confirmación contable.
+
+**A. Listas de movimientos (hallazgo 1)**
+
+Se corrige el código en Cuentas por pagar y en Ventas y cobros: agrupar con `Map` o en SQL y mandar los ids en un solo arreglo `uuid[]`, como ya hace Cultivos. No se pone tope de filas ni fechas obligatorias en Movimientos, su Excel, Notas ni la conciliación: con filas recortadas, el saldo y la conciliación dejarían de cuadrar. Prueba con volumen: 30,000 pagos (los que ya usa la prueba de rendimiento de pagos) y más de 65,535 movimientos. Configurable: nada, es un error de código.
+
+**B. Movimientos ligados a otro módulo (hallazgo 2)**
+
+1. **Regla.** Lo que el servidor rechazaría no se ofrece, y la pantalla dice qué módulo tiene ligado el movimiento y cómo salir. El dato lo da el módulo que liga, no Bancos, para que sirva a cualquier rubro. Los rechazos actuales no cambian.
+
+2. **Tarjeta de la nota.**
+
+| Situación | Etiqueta | Texto | Acciones que no se ofrecen |
+|---|---|---|---|
+| Marcada, sin aplicar | «Para Cuentas por pagar» o «Para Ventas y cobros» | Como hoy | Como hoy |
+| Aplicada entera a un pago vigente | «Aplicada» | «Aplicada al pago 4 de Cuentas por pagar. Para cambiarla, anule primero ese pago.» | Editar, Anular, Desmarcar, Eliminar y Reclasificar |
+| Aplicada en parte | «Aplicada en parte» | «Aplicada en parte al pago 4 de Cuentas por pagar. Para cambiarla, anule primero ese pago.» | Las mismas |
+| Con un cobro vigente | «Aplicada» | «Respalda el cobro RC-000015 de Ventas y cobros. Para cambiarla, anule primero ese cobro.» | Las mismas |
+| Con un cobro de cheque rechazado | «Aplicada» | «Respalda el cobro RC-000015 de Ventas y cobros, cuyo cheque fue rechazado: no se cambia desde Bancos.» | Las mismas |
+| Con costos asignados en Cultivos | La que ya tenga | «Tiene costos asignados en Cultivos. Para cambiarla, anule primero la asignación.» | Editar, Anular, Eliminar, Marcar y Reclasificar |
+| Solo con pagos o cobros ya anulados | La que ya tenga | «Tuvo pagos en Cuentas por pagar, hoy anulados: se puede anular, pero no eliminar.» (o «Tuvo cobros en Ventas y cobros…») | Eliminar |
+
+   - **Varios pagos:** hasta tres números y luego la cantidad: «Aplicada a los pagos 4, 7, 9 y 2 más de Cuentas por pagar. Para cambiarla, anule primero esos pagos.» El número se escribe como en su módulo.
+   - **Manda lo vigente:** lo ya anulado solo se menciona si no queda nada vigente. «Anulada» y «Revertida» siguen mandando en la etiqueta.
+   - **Módulo no activo:** «Aplicada al pago 4 de Cuentas por pagar, que hoy no está activo. Para cambiarla, pida al administrador de su cuenta que lo active y anule primero ese pago.» Igual con Ventas y cobros y con Cultivos.
+   - Anular cobros (CXC-4) ya está en `integracion`: el texto del cobro vigente se prueba después de unir.
+
+3. **Sin montos en Bancos.** Lo que queda por aplicar se ve en Cuentas por pagar, al pagar y en «Notas de débito sin aplicar», con sus permisos. El dueño decidió el 2026-11-18 que esos montos piden el permiso de ligar notas. La lista de notas marcadas de la conciliación no cambia: solo trae las que se pueden desmarcar.
+
+4. **Quién ve qué.** Quien ve la nota ve el módulo y el número, igual que en el «Origen: Cuentas por pagar, pago N» que ya pide §6.3. El enlace a la ficha sale solo con el módulo activo y `cuentas-por-pagar.pagos.ver` o `cuentas-por-cobrar.cobros.ver`. A los demás se les agrega «Pídalo a quien lleva Cuentas por pagar.» (o Ventas y cobros). La frase nunca nombra proveedor, cliente, factura, contraseña, montos, ciclo, parcela ni localidad. De Cultivos no hay enlace.
+
+5. **Reporte de Movimientos.** Donde va «Origen: …» sale la primera parte de la frase, completa y sin la salida, también en cheques: «Aplicada al pago 4 de Cuentas por pagar», «Respalda el cobro RC-000015 de Ventas y cobros» o «Costos asignados en Cultivos». El Excel no cambia.
+
+6. **Bandeja «Sin clasificar».** El movimiento con costos asignados sigue en la lista, sin casilla ni sugerencia, y «Marcar todos» lo salta: «Tiene costos asignados en Cultivos. Para clasificarlo, anule primero la asignación.» Así la lista cuadra con el conteo.
+
+7. **Ventana «Quitar la marca de la nota».** Nombra el módulo que corresponde (Cuentas por pagar o Ventas y cobros). Se quita la frase «Si ya está ligada a facturas…», porque en ese caso la acción ya no se ofrece.
+
+8. **Ficha del pago con una nota ligada ya conciliada.** No dice «Cobrado» ni «Reaplíquelo o registre un reintegro», porque el servidor sí deja anular ese pago. Dice: «La nota ya está conciliada. Anular este pago no toca Bancos: la nota queda otra vez por aplicar. Si solo se equivocó de factura, use «Reaplicar».» Los cheques y notas que emitió Cuentas por pagar siguen como hoy.
+
+9. **Anular cheques caducos en lote.** Antes de confirmar: «2 de estos cheques son de Cuentas por pagar: al anularlos también se anula su pago o su retiro, y las facturas que cubrían vuelven a quedar con saldo pendiente.» Para otros módulos: «1 es de Planilla: ese módulo revisa si se puede anular. Si alguno no se puede, no se anula ninguno y aquí se dice cuál.» El dato ya llega (`moduloDeOrigen`); solo cambia la pantalla.
+
+10. **Predeterminado y configurable.** El bloqueo y los textos están siempre activos y son iguales para toda empresa, rubro y régimen. No hay opción para apagarlos: son el control que hace cuadrar el banco con proveedores, clientes y costos, y el dueño ya lo decidió (CP4-b, CP4-i y la regla de la nota ligada del 2026-09-29). Sin permisos nuevos ni migración.
+
+11. **No cambia** lo que ya lleva origen («Origen: …»), incluidos el depósito de caja confirmado con una nota, el pago sustituto de un cheque de apertura y las devoluciones de Ventas y cobros. Hoy las ligas sin origen son tres: el pago y el cobro que usan una nota que ya estaba en Bancos, y los costos de Cultivos. Toda liga nueva sin origen responde la misma pregunta (`bancos.movimientos_ligados`).
+
+12. **Pruebas.**
+   - Cada fila de la tabla, con el módulo activo y sin él.
+   - Uno y varios pagos, y un pago anulado junto a uno vigente.
+   - Cheque con costos en Movimientos y en «Sin clasificar».
+   - Usuario sin permiso en el otro módulo (texto sí, enlace no) y usuario sin la localidad del ciclo.
+   - Ficha del pago con la nota conciliada, ventana de quitar la marca en Ventas y cobros y lote de caducos con cheques de pagos.
+   - Texto completo a 390 px y en modo oscuro.
+
+**C. Pasos nuevos**
+
+- **QA-R2, antes del primer cliente.**
+  - **Cheques con costos asignados:** «Tiene costos asignados en Cultivos. Para anularlo, anule primero la asignación.» No se ofrece anular (tampoco por extravío), blanquear ni corregir sus condiciones. Siguen Imprimir, Reimprimir y Pasar a otro formulario.
+  - **Lo que generaron Planilla y Ventas y cobros:** hoy la tarjeta dice que se anula en Bancos y que el módulo revisa si se puede, pero esos módulos lo rechazan mientras su documento siga vigente. Debe decir «se anula desde Planilla» (o el módulo que sea) y no ofrecer «Anular»; en Cheques caducos, sin casilla.
+  - **Cultivos con la asignación ya anulada:** «Tuvo costos asignados en Cultivos, hoy anulados: se puede anular, pero no eliminar.» Puede pedir una función nueva en la base.
+- **QA-R3, corregir la referencia de una nota aplicada (pregunta 4 del contador).**
+  - Con `bancos.notas.editar` se corrigen solo la referencia y las observaciones, con el valor anterior en la auditoría. Nunca el monto, la fecha, la cuenta, el beneficiario ni el concepto, ni lo que Bancos ya cierra (mes conciliado, anulada o revertida).
+  - Con costos asignados en Cultivos, solo la referencia: es lo único que ya deja pasar la protección de la base (migración `0058` de Cultivos), porque se registra después y no toca dinero, fecha ni costo.
+  - No cambia §5.9, que enumera monto, fecha, cuenta y beneficiario.
+  - Configurable por empresa y por cuenta (`bancos.notas.corregir_referencia_de_aplicadas`, auditada). Predeterminado: permitido.
+
+**Para quien programa.** `sinLoImpedido` debe quitar también anular, corregir y marcar («Marcar» avisa a los módulos como `reclasificar`), y las respuestas de los tres módulos y la de las notas marcadas para un módulo no activo deben incluir `anular` y `corregir`. Si se puede editar lo dice el servidor (`puedeCorregir`, que §6.3 ya pedía). `estaCobrado` vale solo para las formas que mueven dinero (`mueveDinero`).
+
+### QA-R hecho (2026-12-22)
+
+Hechos A y B, sin migraciones ni permisos nuevos. Cada módulo responde `bancos.movimientos_ligados` con lo que impide y con
+su liga (módulo, clase, situación y documentos); el movimiento llega al cliente con `ligas` y `puedeCorregir`, y los textos
+salen de `cliente/src/modulos/bancos/composables/movimientos/ligas-de-movimiento.ts`. Volumen probado con 66,000 movimientos
+y 30,000 pagos (`bancos-movimientos-ligados-volumen.api.prueba.ts`). Falta verlo en el navegador, a 390 px y en modo oscuro.
+QA-R2 y QA-R3 quedan pendientes.

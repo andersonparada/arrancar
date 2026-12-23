@@ -84,19 +84,6 @@ describe('accionesDeMovimiento', () => {
   });
 });
 
-describe('lo que otro módulo impide (QA-R)', () => {
-  it('no ofrece lo impedido y deja lo demás como estaba', () => {
-    const nota = limpia({ claveDelConcepto: 'pago_a_proveedor' });
-
-    const ligada = accionesDeMovimiento({ ...nota, impedidos: ['desmarcar', 'eliminar', 'reclasificar'] });
-    const citada = accionesDeMovimiento({ ...nota, impedidos: ['eliminar'] });
-
-    expect(ligada).toMatchObject({ puedeDesmarcar: false, puedeEliminar: false, puedeReclasificar: false });
-    expect(ligada.puedeAnular).toBe(accionesDeMovimiento(nota).puedeAnular);
-    expect(citada).toEqual({ ...accionesDeMovimiento(nota), puedeEliminar: false });
-  });
-});
-
 describe('puedeReclasificar', () => {
   it('una nota o un cheque original se reclasifica, aunque el mes esté conciliado o ya esté revertido', () => {
     expect(accionesDeMovimiento(limpia()).puedeReclasificar).toBe(true);

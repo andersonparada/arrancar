@@ -55,6 +55,7 @@ function aDto(movimiento: Movimiento, conciliacionId: string | null, cuenta: Hec
     conciliacionId,
     desglose: [],
     cuotas: [],
+    ligas: [],
     marcadaParaModulo: moduloMarcado(hechos),
     ...accionesDeMovimiento(hechos),
   };

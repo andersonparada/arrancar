@@ -43,6 +43,8 @@ function fila(datos: Partial<FilaDelReporte> & Pick<FilaDelReporte, 'tipo' | 'mo
     interesBruto: null,
     isrRetenido: null,
     puedeReclasificar: true,
+    puedeCorregir: true,
+    ligas: [],
     marcadaParaModulo: null,
     desglose: [],
     puedeMarcar: false,

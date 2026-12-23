@@ -8,8 +8,11 @@ type FilaConsultada = Parameters<typeof mapeadorDeMovimiento.aDto>[0];
 
 /** Las filas como las ve la pantalla, sin ofrecer lo que otros módulos impiden (se les pregunta una vez por lista). */
 export async function aDtosDeMovimientos(filas: FilaConsultada[], ligas: LigasDeMovimientos): Promise<MovimientoDto[]> {
-  const impedidos = await ligas.impedidos(
+  const reunidas = await ligas.de(
     filas.map((fila) => ({ id: fila.id, marcadaParaModulo: moduloMarcado(hechosDeLaFila(fila)) })),
   );
-  return filas.map((fila) => mapeadorDeMovimiento.aDto({ ...fila, impedidos: impedidos.get(fila.id) }));
+  return filas.map((fila) => {
+    const suyas = reunidas.get(fila.id);
+    return mapeadorDeMovimiento.aDto({ ...fila, impedidos: suyas?.impide, ligas: suyas?.ligas });
+  });
 }

@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import type { LigaDeMovimiento } from '../../servicios/movimientos.api';
+import {
+  destinosDeLigas,
+  explicacionDeLiga,
+  insigniaDeLigas,
+  textoDePendienteConCostos,
+  textosDelReporte,
+  type AccesoALigas,
+} from './ligas-de-movimiento';
+
+const liga = (cambios: Partial<LigaDeMovimiento> = {}, ...numeros: string[]): LigaDeMovimiento => ({
+  modulo: 'cuentas-por-pagar',
+  clase: 'pagos',
+  situacion: 'vigente',
+  documentos: (numeros.length ? numeros : ['4']).map((numero) => ({ id: `id-${numero}`, numero })),
+  ...cambios,
+});
+
+const cobro = (situacion: LigaDeMovimiento['situacion'] = 'vigente') =>
+  liga({ modulo: 'cuentas-por-cobrar', clase: 'cobros', situacion }, 'RC-000015');
+const costos = liga({ modulo: 'cultivos', clase: 'costos', documentos: [] });
+const anulada = (base: LigaDeMovimiento): LigaDeMovimiento => ({ ...base, situacion: 'anulada', documentos: [] });
+
+const TODO: AccesoALigas = { moduloActivo: () => true, puede: () => true };
+const APAGADO: AccesoALigas = { moduloActivo: () => false, puede: () => true };
+const SIN_PERMISO: AccesoALigas = { moduloActivo: () => true, puede: () => false };
+
+describe('la explicación de una nota ligada, con el módulo activo y sin él', () => {
+  const CASOS: [string, LigaDeMovimiento, string, string][] = [
+    [
+      'aplicada entera',
+      liga(),
+      'Aplicada al pago 4 de Cuentas por pagar. Para cambiarla, anule primero ese pago.',
+      'Aplicada al pago 4 de Cuentas por pagar, que hoy no está activo. Para cambiarla, pida al administrador de su cuenta que lo active y anule primero ese pago.',
+    ],
+    [
+      'aplicada en parte',
+      liga({ situacion: 'vigente_en_parte' }),
+      'Aplicada en parte al pago 4 de Cuentas por pagar. Para cambiarla, anule primero ese pago.',
+      'Aplicada en parte al pago 4 de Cuentas por pagar, que hoy no está activo. Para cambiarla, pida al administrador de su cuenta que lo active y anule primero ese pago.',
+    ],
+    [
+      'con un cobro vigente',
+      cobro(),
+      'Respalda el cobro RC-000015 de Ventas y cobros. Para cambiarla, anule primero ese cobro.',
+      'Respalda el cobro RC-000015 de Ventas y cobros, que hoy no está activo. Para cambiarla, pida al administrador de su cuenta que lo active y anule primero ese cobro.',
+    ],
+    [
+      'con un cobro de cheque rechazado',
+      cobro('rechazada'),
+      'Respalda el cobro RC-000015 de Ventas y cobros, cuyo cheque fue rechazado: no se cambia desde Bancos.',
+      'Respalda el cobro RC-000015 de Ventas y cobros, cuyo cheque fue rechazado: no se cambia desde Bancos.',
+    ],
+    [
+      'con costos asignados',
+      costos,
+      'Tiene costos asignados en Cultivos. Para cambiarla, anule primero la asignación.',
+      'Tiene costos asignados en Cultivos, que hoy no está activo. Para cambiarla, pida al administrador de su cuenta que lo active y anule primero la asignación.',
+    ],
+    [
+      'con pagos ya anulados',
+      anulada(liga()),
+      'Tuvo pagos en Cuentas por pagar, hoy anulados: se puede anular, pero no eliminar.',
+      'Tuvo pagos en Cuentas por pagar, hoy anulados: se puede anular, pero no eliminar.',
+    ],
+    [
+      'con cobros ya anulados',
+      anulada(cobro()),
+      'Tuvo cobros en Ventas y cobros, hoy anulados: se puede anular, pero no eliminar.',
+      'Tuvo cobros en Ventas y cobros, hoy anulados: se puede anular, pero no eliminar.',
+    ],
+  ];
+
+  it.each(CASOS.map(([caso, unaLiga, activo, apagado]) => ({ caso, unaLiga, activo, apagado })))(
+    '$caso',
+    ({ unaLiga, activo, apagado }) => {
+      expect(explicacionDeLiga(unaLiga, TODO)).toBe(activo);
+      expect(explicacionDeLiga(unaLiga, APAGADO)).toBe(apagado);
+    },
+  );
+
+  it('con varios pagos dice hasta tres números y luego cuántos más', () => {
+    expect(explicacionDeLiga(liga({}, '4', '7'), TODO)).toBe(
+      'Aplicada a los pagos 4 y 7 de Cuentas por pagar. Para cambiarla, anule primero esos pagos.',
+    );
+    expect(explicacionDeLiga(liga({}, '4', '7', '9', '11', '12'), TODO)).toContain('a los pagos 4, 7, 9 y 2 más de');
+  });
+
+  it('sin permiso en el otro módulo dice a quién pedirlo y no hay enlace', () => {
+    expect(explicacionDeLiga(liga(), SIN_PERMISO)).toBe(
+      'Aplicada al pago 4 de Cuentas por pagar. Para cambiarla, anule primero ese pago. Pídalo a quien lleva Cuentas por pagar.',
+    );
+    expect(explicacionDeLiga(costos, SIN_PERMISO)).not.toContain('Pídalo');
+    expect(destinosDeLigas([liga(), cobro()], SIN_PERMISO)).toEqual([]);
+  });
+
+  it('el enlace lleva a la ficha con el módulo activo; los costos no tienen', () => {
+    expect(destinosDeLigas([liga(), cobro(), costos], TODO)).toEqual([
+      { texto: 'Ver pago 4', to: { name: 'cuentas-por-pagar.pagos.ficha', params: { id: 'id-4' } } },
+      {
+        texto: 'Ver cobro RC-000015',
+        to: { name: 'cuentas-por-cobrar.cobros.ficha', params: { id: 'id-RC-000015' } },
+      },
+    ]);
+    expect(destinosDeLigas([liga()], APAGADO)).toEqual([]);
+  });
+});
+
+describe('la etiqueta, el reporte y «Sin clasificar»', () => {
+  it('dice «Aplicada» o «Aplicada en parte»; con costos o lo anulado no cambia la etiqueta', () => {
+    expect(insigniaDeLigas([liga()])).toBe('Aplicada');
+    expect(insigniaDeLigas([cobro('rechazada')])).toBe('Aplicada');
+    expect(insigniaDeLigas([liga({ situacion: 'vigente_en_parte' })])).toBe('Aplicada en parte');
+    expect(insigniaDeLigas([costos, anulada(liga())])).toBeUndefined();
+  });
+
+  it('el reporte pone la primera parte, sin la salida, y no menciona lo anulado', () => {
+    expect(textosDelReporte([liga(), cobro(), costos, anulada(liga())])).toEqual([
+      'Aplicada al pago 4 de Cuentas por pagar',
+      'Respalda el cobro RC-000015 de Ventas y cobros',
+      'Costos asignados en Cultivos',
+    ]);
+  });
+
+  it('un pendiente con costos dice cómo clasificarlo', () => {
+    expect(textoDePendienteConCostos(costos, () => true)).toBe(
+      'Tiene costos asignados en Cultivos. Para clasificarlo, anule primero la asignación.',
+    );
+    expect(textoDePendienteConCostos(costos, () => false)).toContain('que hoy no está activo');
+  });
+});

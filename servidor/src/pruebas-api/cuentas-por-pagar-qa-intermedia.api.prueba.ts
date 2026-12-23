@@ -21,7 +21,13 @@ beforeAll(async () => {
   e = await EscenarioDePagos.preparar(entorno, 'cxpqaintermedia');
 });
 
-const SIN_LAS_TRES = { puedeDesmarcar: false, puedeEliminar: false, puedeReclasificar: false };
+const SIN_ACCIONES = {
+  puedeAnular: false,
+  puedeCorregir: false,
+  puedeDesmarcar: false,
+  puedeEliminar: false,
+  puedeReclasificar: false,
+};
 
 async function notaMarcada(): Promise<string> {
   const creada = await e.propietario().post('/api/bancos/notas', {
@@ -38,13 +44,13 @@ async function notaMarcada(): Promise<string> {
   return creada.cuerpo.id;
 }
 
-async function ligar(movimientoId: string): Promise<string> {
+async function ligar(movimientoId: string, monto = '500.00'): Promise<string> {
   const { proveedor, cargo } = await e.proveedorConCargo();
   const ligada = await e.propietario().post(`${RUTA_DE_PAGOS}/ligar`, {
     forma: 'nota_ligada',
     movimientoId,
     proveedorId: proveedor.proveedorId,
-    aplicaciones: [{ cargoId: cargo, monto: '500.00' }],
+    aplicaciones: [{ cargoId: cargo, monto }],
   });
   expect(ligada.estado, JSON.stringify(ligada.cuerpo)).toBe(201);
   return ligada.cuerpo.id;
@@ -59,6 +65,29 @@ async function notaLigada(): Promise<string> {
 const nota = async (id: string) => (await e.propietario().get(`/api/bancos/notas/${id}`)).cuerpo;
 
 describe('las acciones que ofrece una nota ligada', () => {
+  it('dice con qué pagos está ligada, y si la aplican entera o en parte', async () => {
+    const id = await notaMarcada();
+    const primero = await ligar(id, '300.00');
+    const liga = (situacion: string, ...ids: string[]) => [
+      {
+        modulo: 'cuentas-por-pagar',
+        clase: 'pagos',
+        situacion,
+        documentos: ids.map((pagoId) => ({ id: pagoId, numero: expect.any(String) })),
+      },
+    ];
+
+    expect((await nota(id)).ligas).toEqual(liga('vigente_en_parte', primero));
+
+    const segundo = await ligar(id, '500.00');
+    expect((await nota(id)).ligas).toEqual(liga('vigente', primero, segundo));
+
+    expect((await anularPago(e.propietario(), primero)).estado).toBe(200);
+    expect((await nota(id)).ligas).toEqual(liga('vigente_en_parte', segundo));
+    expect((await anularPago(e.propietario(), segundo)).estado).toBe(200);
+    expect((await nota(id)).ligas).toEqual(liga('anulada'));
+  });
+
   it('el servidor rechaza desmarcar y eliminar', async () => {
     const id = await notaLigada();
     const conceptoId = await conceptoGeneral(e.propietario());
@@ -72,7 +101,7 @@ describe('las acciones que ofrece una nota ligada', () => {
     expect(eliminar.cuerpo.error.codigo).toBe('movimiento_ligado_a_pagos');
   });
 
-  it('no ofrece desmarcar, eliminar ni reclasificar una nota ya ligada, ni en la ficha ni en las listas', async () => {
+  it('no ofrece ninguna acción en una nota ya ligada, ni en la ficha ni en las listas', async () => {
     const libre = await notaMarcada();
     const id = await notaLigada();
 
@@ -83,10 +112,17 @@ describe('las acciones que ofrece una nota ligada', () => {
         .get(`/api/bancos/movimientos/reporte?cuentaBancariaId=${e.cuentaBancariaId}&desde=${HOY}&hasta=${HOY}`)
     ).cuerpo;
 
-    expect(await nota(id)).toMatchObject(SIN_LAS_TRES);
-    expect(lista.find((n) => n.id === id)).toMatchObject(SIN_LAS_TRES);
+    expect(await nota(id)).toMatchObject(SIN_ACCIONES);
+    expect(lista.find((n) => n.id === id)).toMatchObject(SIN_ACCIONES);
     expect(reporte.filas.find((f: { id: string }) => f.id === id)).toMatchObject({ puedeReclasificar: false });
-    expect(await nota(libre)).toMatchObject({ puedeDesmarcar: true, puedeEliminar: true, puedeReclasificar: true });
+    expect(await nota(libre)).toMatchObject({
+      ligas: [],
+      puedeAnular: true,
+      puedeCorregir: true,
+      puedeDesmarcar: true,
+      puedeEliminar: true,
+      puedeReclasificar: true,
+    });
   });
 
   it('con el pago anulado vuelve a ofrecer desmarcar y reclasificar, pero no eliminar', async () => {
@@ -95,19 +131,25 @@ describe('las acciones que ofrece una nota ligada', () => {
 
     expect((await anularPago(e.propietario(), pagoId)).estado).toBe(200);
 
-    expect(await nota(id)).toMatchObject({ puedeDesmarcar: true, puedeEliminar: false, puedeReclasificar: true });
+    expect(await nota(id)).toMatchObject({
+      puedeAnular: true,
+      puedeCorregir: true,
+      puedeDesmarcar: true,
+      puedeEliminar: false,
+      puedeReclasificar: true,
+    });
     const eliminada = await e.propietario().delete(`/api/bancos/notas/${id}`, { motivo: 'Intento' });
     expect(eliminada.cuerpo.error.codigo).toBe('movimiento_con_pagos_anulados');
   });
 
-  it('con Cuentas por pagar apagado no ofrece ninguna de las tres, ligada o solo marcada', async () => {
+  it('con Cuentas por pagar apagado no ofrece ninguna acción, ligada o solo marcada', async () => {
     const libre = await notaMarcada();
     const ligada = await notaLigada();
     const url = `/api/plataforma/cuentas/${e.mundo.escenario.cuenta.cuentaId}/modulos/cuentas-por-pagar`;
     await entorno.soporte.delete(url);
     try {
-      expect(await nota(ligada)).toMatchObject(SIN_LAS_TRES);
-      expect(await nota(libre)).toMatchObject(SIN_LAS_TRES);
+      expect(await nota(ligada)).toMatchObject({ ...SIN_ACCIONES, ligas: [{ modulo: 'cuentas-por-pagar' }] });
+      expect(await nota(libre)).toMatchObject(SIN_ACCIONES);
     } finally {
       await entorno.soporte.put(url);
     }

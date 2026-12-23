@@ -31,6 +31,7 @@ export interface HechosDeUnMovimiento {
 
 /** Lo que la pantalla puede ofrecer de una nota o de un saldo inicial. */
 export interface AccionesDeMovimiento {
+  puedeCorregir: boolean;
   puedeAnular: boolean;
   puedeEliminar: boolean;
   puedeReclasificar: boolean;
@@ -75,10 +76,17 @@ export function estaLimpio(hechos: HechosDeUnMovimiento): boolean {
  */
 export function accionesDeMovimiento(hechos: HechosDeUnMovimiento): AccionesDeMovimiento {
   if (hechos.saldoInicial) {
-    const sinAcciones = { puedeAnular: false, puedeReclasificar: false, puedeMarcar: false, puedeDesmarcar: false };
+    const sinAcciones = {
+      puedeCorregir: false,
+      puedeAnular: false,
+      puedeReclasificar: false,
+      puedeMarcar: false,
+      puedeDesmarcar: false,
+    };
     return { ...sinAcciones, puedeEliminar: !hechos.cuentaConConciliaciones };
   }
   const acciones = {
+    puedeCorregir: esNotaSuelta(hechos) && esVigente(hechos) && hechos.parteDeApertura === null,
     ...accionesDeBaja(hechos),
     puedeReclasificar: sePuedeReclasificar(hechos),
     ...accionesDeMarca(hechos),
@@ -86,10 +94,12 @@ export function accionesDeMovimiento(hechos: HechosDeUnMovimiento): AccionesDeMo
   return sinLoImpedido(acciones, hechos.impedidos ?? []);
 }
 
-/** Lo que otro módulo rechazaría no se ofrece. */
+/** Lo que otro módulo rechazaría no se ofrece; marcar avisa a los módulos como `reclasificar`. */
 function sinLoImpedido(acciones: AccionesDeMovimiento, impedidos: readonly CambioDeMovimiento[]): AccionesDeMovimiento {
   return {
-    ...acciones,
+    puedeCorregir: acciones.puedeCorregir && !impedidos.includes('corregir'),
+    puedeAnular: acciones.puedeAnular && !impedidos.includes('anular'),
+    puedeMarcar: acciones.puedeMarcar && !impedidos.includes('reclasificar'),
     puedeEliminar: acciones.puedeEliminar && !impedidos.includes('eliminar'),
     puedeReclasificar: acciones.puedeReclasificar && !impedidos.includes('reclasificar'),
     puedeDesmarcar: acciones.puedeDesmarcar && !impedidos.includes('desmarcar'),

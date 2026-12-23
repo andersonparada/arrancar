@@ -19,6 +19,7 @@ interface DatosDeLaConsulta extends Pick<
   cuotas: CuotaDeMovimientoDto[];
   /** Los cambios que otros módulos le impiden (`LigasDeMovimientos`). */
   impedidos?: HechosDeUnMovimiento['impedidos'];
+  ligas?: MovimientoDto['ligas'];
 }
 
 /** La parte de apertura viaja en el DTO; la cabecera de la que cuelga, no. */
@@ -26,7 +27,8 @@ function sinLaCabecera<T extends { saldoInicialId: unknown }>({ saldoInicialId: 
   return resto;
 }
 
-const marcaYAcciones = (hechos: HechosDeUnMovimiento) => ({
+const marcaYAcciones = (hechos: HechosDeUnMovimiento, ligas: MovimientoDto['ligas'] = []) => ({
+  ligas,
   marcadaParaModulo: moduloMarcado(hechos),
   ...accionesDeMovimiento(hechos),
 });
@@ -71,13 +73,14 @@ export const mapeadorDeMovimiento = {
       anuladoEn,
       revertidoEn,
       impedidos,
+      ligas,
       ...dto
     } = sinLaCabecera(fila);
     return {
       ...dto,
       anuladoEn: anuladoEn ? anuladoEn.toISOString() : null,
       revertidoEn: revertidoEn ? revertidoEn.toISOString() : null,
-      ...marcaYAcciones({ ...hechosDeLaFila(fila), impedidos }),
+      ...marcaYAcciones({ ...hechosDeLaFila(fila), impedidos }, ligas),
     };
   },
 };

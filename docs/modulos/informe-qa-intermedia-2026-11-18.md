@@ -156,5 +156,6 @@ Los `it.fails` pasan mientras el error exista; cuando alguien lo corrija la prue
 **Error 15:** Bancos ya no ofrece «Desmarcar», «Eliminar» ni «Reclasificar» en una nota ligada a pagos o a cobros, ni «Eliminar»
 y «Reclasificar» en un egreso con costos asignados en Cultivos, ni las tres en una nota marcada cuyo módulo está apagado. Bancos
 lo pregunta a los módulos una vez por lista (`bancos.movimientos_ligados`, también a los apagados). Con solo pagos o cobros
-anulados no ofrece «Eliminar». La prueba quedó sin `.fails`. **Sigue:** la nota ligada todavía ofrece «Anular» y «Editar», que
-el servidor también rechaza.
+anulados no ofrece «Eliminar». La prueba quedó sin `.fails`. Tras la revisión, tampoco ofrece «Anular» ni
+«Editar», y la tarjeta dice qué pago, cobro o asignación la tiene ligada y cómo salir (`bancos.md`, «QA-R»). **Sigue:** QA-R2 y
+QA-R3.

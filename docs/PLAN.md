@@ -7717,5 +7717,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, QA-R (tres errores viejos de las QA de Bancos, Cuentas por pagar y Multimoneda).** Bancos no ofrece en una nota
   ligada lo que otro módulo rechazaría (pregunta `bancos.movimientos_ligados` del mediador, que con
   `preguntarATodosLosInstalados` alcanza también a los módulos apagados); el tipo de cambio manual no acepta una compra mayor que la
-  venta; y cheques caducos dice qué módulo emitió cada cheque. Sin migraciones. Pendiente: «Anular» y «Editar» de una nota ligada,
-  «Reclasificar» de un cheque con costos asignados y el aviso del diálogo de anular caducos en lote.
+  venta; y cheques caducos dice qué módulo emitió cada cheque. Sin migraciones.
+- **2026-12-22, QA-R: correcciones de la revisión y respuesta del representante.** La pantalla tampoco ofrece «Editar» ni «Anular»
+  en lo ligado y dice qué módulo lo tiene ligado y cómo salir; las listas aguantan más de 65,535 movimientos; la ficha del pago con
+  nota ligada ya no dice «Cobrado» y el lote de caducos avisa lo que anula en otros módulos. Quedan **QA-R2** (antes del primer
+  cliente) y **QA-R3**. Detalle en `docs/modulos/bancos.md`, «QA-R».
