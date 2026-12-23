@@ -44,7 +44,7 @@ describe('revisarMezclaDeDestinos', () => {
 });
 
 describe('el artículo y la unidad de la renta', () => {
-  const entrada = { politica: politica(), rentas: [renta()], articuloId: 'frijol' };
+  const entrada = { politica: politica(), delContrato: null, rentas: [renta()], articuloId: 'frijol' };
 
   it('un artículo distinto hay que confirmarlo; con la empresa en «bloquear», nunca', () => {
     expect(revisarArticuloDeRenta({ ...entrada, articuloId: 'maiz' }, false)).toEqual([]);
@@ -69,7 +69,7 @@ describe('el artículo y la unidad de la renta', () => {
   });
 
   it('la unidad que no coincide con el texto del contrato solo avisa; nombre o símbolo, sin tildes ni mayúsculas', () => {
-    const quintal = { nombre: 'Quintal', simbolo: 'qq' };
+    const quintal = { id: 'u1', nombre: 'Quintal', simbolo: 'qq' };
 
     expect(avisoDeUnidadDistinta(contrato({ unidadDeEspecie: 'QUINTAL' }), quintal)).toEqual([]);
     expect(avisoDeUnidadDistinta(contrato({ unidadDeEspecie: 'qq' }), quintal)).toEqual([]);

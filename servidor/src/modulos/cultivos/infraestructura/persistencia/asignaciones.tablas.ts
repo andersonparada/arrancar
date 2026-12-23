@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   date,
   foreignKey,
@@ -64,6 +65,12 @@ const columnas = {
   valorUnitario: numeric({ precision: 15, scale: 6 }),
   /** El tercero que recibe la renta (la contraparte del contrato); es de Terceros, compartido por la cuenta. */
   arrendadorTerceroId: uuid(),
+  /** Solo en la renta: lo pactado al devengarla, copiado del contrato, y la unidad en que va `cantidad`. */
+  formaDeRenta: text(),
+  periodicidad: text(),
+  porcentajeDeCosecha: numeric({ precision: 5, scale: 2 }),
+  unidad: text(),
+  unaVezPorCiclo: boolean().notNull().default(false),
   observaciones: text(),
   estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),
   fechaDeAnulacion: date(),

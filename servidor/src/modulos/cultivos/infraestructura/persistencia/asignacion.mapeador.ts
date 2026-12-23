@@ -16,6 +16,11 @@ function rentaDe(fila: FilaDeAsignacion): RentaEnEspecie | null {
     articuloId: fila.articuloId as string,
     valorUnitario: fila.valorUnitario as string,
     arrendadorTerceroId: fila.arrendadorTerceroId,
+    formaDeRenta: fila.formaDeRenta,
+    periodicidad: fila.periodicidad,
+    porcentajeDeCosecha: fila.porcentajeDeCosecha,
+    unidad: fila.unidad,
+    unaVezPorCiclo: fila.unaVezPorCiclo,
   };
 }
 
@@ -27,6 +32,11 @@ const SIN_RENTA = {
   articuloId: null,
   valorUnitario: null,
   arrendadorTerceroId: null,
+  formaDeRenta: null,
+  periodicidad: null,
+  porcentajeDeCosecha: null,
+  unidad: null,
+  unaVezPorCiclo: false,
 };
 
 function columnasDeRenta(renta: RentaEnEspecie | null) {

@@ -435,6 +435,13 @@
       "when": 1797965900943,
       "tag": "0061_cu_ct_b_devolver_ajustes",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798003749176,
+      "tag": "0062_cu5de_pacto_de_la_renta",
+      "breakpoints": true
     }
   ]
 }

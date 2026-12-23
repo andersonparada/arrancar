@@ -1,6 +1,8 @@
 import { and, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
+import { violoLaUnicidadDe } from '../../../core/compartido/infraestructura/errores-de-postgres.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { PorcentajeYaDevengadoEnElCiclo, RentaYaDevengada } from '../../dominio/errores-de-renta-en-especie.js';
 import type { RepositorioDeAsignaciones } from '../../aplicacion/puertos/asignaciones.js';
 import type { Asignacion, AsignacionId } from '../../dominio/asignacion.js';
 import { mapeadorDeAsignacion } from './asignacion.mapeador.js';
@@ -27,7 +29,13 @@ export class RepositorioDeAsignacionesDrizzle implements RepositorioDeAsignacion
   }
 
   async agregar(asignacion: Asignacion): Promise<void> {
-    await transaccionEnCurso().insert(asignaciones).values(mapeadorDeAsignacion.aFila(asignacion));
+    try {
+      await transaccionEnCurso().insert(asignaciones).values(mapeadorDeAsignacion.aFila(asignacion));
+    } catch (error) {
+      if (violoLaUnicidadDe(error, 'asignaciones_una_vez_por_ciclo')) throw new PorcentajeYaDevengadoEnElCiclo();
+      if (violoLaUnicidadDe(error, 'asignaciones_renta_unica')) throw new RentaYaDevengada();
+      throw error;
+    }
   }
 
   /** Solo la anulación cambia: la fecha contable, el motivo y quién y cuándo (que pone la transacción). */

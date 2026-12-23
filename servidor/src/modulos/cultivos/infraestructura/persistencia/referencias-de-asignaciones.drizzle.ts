@@ -35,7 +35,7 @@ export class ReferenciasDeAsignacionesDrizzle implements ReferenciasDeAsignacion
 
   async unidadDelArticulo(articuloId: string): Promise<UnidadDeArticulo | null> {
     const [fila] = await transaccionEnCurso()
-      .select({ nombre: unidades.nombre, simbolo: unidades.simbolo })
+      .select({ id: unidades.id, nombre: unidades.nombre, simbolo: unidades.simbolo })
       .from(articulos)
       .innerJoin(unidades, eq(articulos.unidadBaseId, unidades.id))
       .where(eq(articulos.id, articuloId));

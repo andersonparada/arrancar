@@ -115,16 +115,29 @@ export class RentaMezclaCicloYBolsa extends ReglaDeNegocioInfringida {
   }
 }
 
-/** El artículo es distinto al de las rentas vigentes del contrato y hay que confirmarlo (o la empresa no lo permite). */
+/** Contra qué se comparó el artículo de la renta. */
+export type ComparacionDeArticulo = 'contrato' | 'renta_anterior';
+
+const ARTICULO_DISTINTO: Readonly<Record<ComparacionDeArticulo, { bloqueado: string; porConfirmar: string }>> = {
+  contrato: {
+    bloqueado:
+      'El artículo no es el del contrato y la empresa no lo permite: use el del contrato o corríjalo en Parcelas.',
+    porConfirmar: 'El artículo no es el del contrato: confirme que es el producto que se entrega.',
+  },
+  renta_anterior: {
+    bloqueado:
+      'El artículo es distinto al de las rentas vigentes de este contrato y la empresa no lo permite: use el mismo artículo.',
+    porConfirmar:
+      'El artículo es distinto al de las rentas vigentes de este contrato: confirme que es el producto que se entrega.',
+  },
+};
+
+/** El artículo es distinto al del contrato (o al de sus rentas) y hay que confirmarlo, o la empresa no lo permite. */
 export class ArticuloDeRentaDistinto extends ReglaDeNegocioInfringida {
   readonly codigo: string;
 
-  constructor(entrada: { bloqueado: boolean }) {
-    super(
-      entrada.bloqueado
-        ? 'El artículo es distinto al de las rentas vigentes de este contrato y la empresa no lo permite: use el mismo artículo.'
-        : 'El artículo es distinto al de las rentas vigentes de este contrato: confirme que es el producto que se entrega.',
-    );
-    this.codigo = entrada.bloqueado ? 'articulo_de_renta_distinto' : 'articulo_de_renta_por_confirmar';
+  constructor({ bloqueado, contra }: { bloqueado: boolean; contra: ComparacionDeArticulo }) {
+    super(ARTICULO_DISTINTO[contra][bloqueado ? 'bloqueado' : 'porConfirmar']);
+    this.codigo = bloqueado ? 'articulo_de_renta_distinto' : 'articulo_de_renta_por_confirmar';
   }
 }

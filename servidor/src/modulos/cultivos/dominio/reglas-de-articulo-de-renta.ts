@@ -1,46 +1,83 @@
 import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js';
-import { ArticuloDeRentaDistinto } from './errores-de-renta-en-especie.js';
+import { ArticuloDeRentaDistinto, type ComparacionDeArticulo } from './errores-de-renta-en-especie.js';
 import type { AvisoDeRenta, PoliticaDeRenta } from './politica-de-renta.js';
 import type { RentaDelContrato } from './vida-de-renta.js';
 
 /** La unidad de medida de un artículo de Inventarios, con su nombre y su símbolo. */
 export interface UnidadDeArticulo {
+  id: string;
   nombre: string;
   simbolo: string;
 }
 
 const normalizar = (texto: string): string => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
 
+type EntradaDeArticulo = { politica: PoliticaDeRenta; rentas: readonly RentaDelContrato[]; articuloId: string } & {
+  /** El artículo pactado en el contrato; nulo si no lo tiene. */
+  delContrato: string | null;
+};
+
+const aviso = (mensaje: string): AvisoDeRenta[] => [{ codigo: 'articulo_de_renta_distinto', mensaje }];
+
+const CONFIRMADO: Readonly<Record<ComparacionDeArticulo, string>> = {
+  contrato: 'El artículo no es el del contrato; quedó confirmado.',
+  renta_anterior: 'El artículo es distinto al de las rentas anteriores de este contrato; quedó confirmado.',
+};
+
+const elDeLaUltima = (rentas: readonly RentaDelContrato[]): string | undefined =>
+  [...rentas].sort((a, b) => b.mes.localeCompare(a.mes))[0]?.articuloId;
+
 /**
- * Si el artículo cambia respecto al de la renta vigente más reciente del contrato hay que confirmarlo (o la empresa lo bloquea).
- * @throws ArticuloDeRentaDistinto si es distinto y no se confirmó, o si la empresa lo bloquea.
+ * Con un artículo distinto: se rechaza si está bloqueado o sin confirmar; si ya fue el de la última renta, solo se avisa.
  */
-export function revisarArticuloDeRenta(
-  entrada: { politica: PoliticaDeRenta; rentas: readonly RentaDelContrato[]; articuloId: string },
-  confirmado: boolean,
-): AvisoDeRenta[] {
-  const { politica, rentas, articuloId } = entrada;
-  const ultima = [...rentas].sort((a, b) => b.mes.localeCompare(a.mes))[0];
-  if (!ultima || ultima.articuloId === articuloId) return [];
-  const bloqueado = politica.articuloDistinto === 'bloquear';
-  if (bloqueado || !confirmado) throw new ArticuloDeRentaDistinto({ bloqueado });
-  return [
-    {
-      codigo: 'articulo_de_renta_distinto',
-      mensaje: 'El artículo es distinto al de las rentas anteriores de este contrato; quedó confirmado.',
-    },
-  ];
+function avisoDeArticuloDistinto(entrada: {
+  contra: ComparacionDeArticulo;
+  bloqueado: boolean;
+  yaEntregado: boolean;
+  confirmado: boolean;
+}): AvisoDeRenta[] {
+  const { contra, bloqueado, yaEntregado, confirmado } = entrada;
+  if (!bloqueado && contra === 'contrato' && yaEntregado)
+    return aviso('El artículo no es el del contrato, pero es el mismo de la última renta devengada.');
+  if (bloqueado || !confirmado) throw new ArticuloDeRentaDistinto({ bloqueado, contra });
+  return aviso(CONFIRMADO[contra]);
 }
 
-/** Si la unidad del artículo no coincide con el texto de la unidad del contrato, solo se avisa. */
-export function avisoDeUnidadDistinta(contrato: ContratoDeRenta, unidad: UnidadDeArticulo | null): AvisoDeRenta[] {
-  if (contrato.unidadDeEspecie === null || unidad === null) return [];
+/**
+ * El artículo se compara con el del contrato; si no tiene, con el de la renta vigente más reciente. Si es distinto hay
+ * que confirmarlo (o la empresa lo bloquea). Tras confirmar un cambio, los meses siguientes con el mismo artículo no lo
+ * vuelven a pedir.
+ * @throws ArticuloDeRentaDistinto si es distinto y no se confirmó, o si la empresa lo bloquea.
+ */
+export function revisarArticuloDeRenta(entrada: EntradaDeArticulo, confirmado: boolean): AvisoDeRenta[] {
+  const { politica, rentas, articuloId, delContrato } = entrada;
+  const ultimo = elDeLaUltima(rentas);
+  const esperado = delContrato ?? ultimo;
+  if (esperado === undefined || esperado === articuloId) return [];
+  return avisoDeArticuloDistinto({
+    contra: delContrato === null ? 'renta_anterior' : 'contrato',
+    bloqueado: politica.articuloDistinto === 'bloquear',
+    yaEntregado: ultimo === articuloId,
+    confirmado,
+  });
+}
+
+/** Con la unidad de Inventarios en el contrato se compara su identificador; si no, el texto de la unidad. */
+function esLaUnidadDelContrato(contrato: ContratoDeRenta & { unidadDeEspecie: string }, unidad: UnidadDeArticulo) {
+  if (contrato.unidadDeEspecieId !== null) return unidad.id === contrato.unidadDeEspecieId;
   const delContrato = normalizar(contrato.unidadDeEspecie);
-  if ([unidad.nombre, unidad.simbolo].some((texto) => normalizar(texto) === delContrato)) return [];
+  return [unidad.nombre, unidad.simbolo].some((texto) => normalizar(texto) === delContrato);
+}
+
+/** Si la unidad del artículo no es la de la cantidad del contrato, solo se avisa. En porcentaje no se compara. */
+export function avisoDeUnidadDistinta(contrato: ContratoDeRenta, unidad: UnidadDeArticulo | null): AvisoDeRenta[] {
+  const { unidadDeEspecie } = contrato;
+  if (unidadDeEspecie === null || unidad === null) return [];
+  if (esLaUnidadDelContrato({ ...contrato, unidadDeEspecie }, unidad)) return [];
   return [
     {
       codigo: 'unidad_de_renta_distinta',
-      mensaje: `El contrato dice «${contrato.unidadDeEspecie}» y el artículo se mide en «${unidad.nombre}»: revise que la cantidad esté en la unidad del contrato.`,
+      mensaje: `El contrato dice «${unidadDeEspecie}» y el artículo se mide en «${unidad.nombre}»: revise que la cantidad esté en la unidad del contrato.`,
     },
   ];
 }
