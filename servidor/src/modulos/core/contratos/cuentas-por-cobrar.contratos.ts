@@ -44,6 +44,24 @@ export interface AjusteRegistrado {
   fecha: string;
 }
 
+/** Un castigo de un saldo incobrable (Contabilidad elige estimación o gasto contra Clientes). */
+export interface CastigoRegistrado {
+  empresaId: string;
+  castigoId: string;
+  clienteId: string;
+  documentoId: string;
+  claseDelCargo: 'formal' | 'control';
+  causa: string;
+  regimenIsr: string;
+  montoCentavos: number;
+  fecha: string;
+}
+
+/** Lo recuperado de un castigo (ingreso; reabre el saldo del documento). */
+export interface RecuperacionRegistrada extends Omit<CastigoRegistrado, 'causa'> {
+  recuperacionId: string;
+}
+
 /** Una devolución de saldo a favor: el movimiento de Bancos (nulo sin Bancos) y de qué saldos sale. */
 export interface DevolucionRegistrada {
   empresaId: string;
@@ -91,6 +109,10 @@ declare module '../eventos/bus-eventos.js' {
     'cuentas-por-cobrar.saldo_a_favor_desaplicado': MovimientoDeSaldoAFavor;
     'cuentas-por-cobrar.ajuste_registrado': AjusteRegistrado;
     'cuentas-por-cobrar.ajuste_anulado': AjusteRegistrado & { fechaDeAnulacion: string };
+    'cuentas-por-cobrar.castigo_registrado': CastigoRegistrado;
+    'cuentas-por-cobrar.castigo_anulado': CastigoRegistrado & { fechaDeAnulacion: string };
+    'cuentas-por-cobrar.recuperacion_registrada': RecuperacionRegistrada;
+    'cuentas-por-cobrar.recuperacion_anulada': RecuperacionRegistrada & { fechaDeAnulacion: string };
     'cuentas-por-cobrar.devolucion_registrada': DevolucionRegistrada;
     'cuentas-por-cobrar.devolucion_anulada': DevolucionRegistrada & { fechaDeAnulacion: string };
   }
