@@ -45,10 +45,29 @@ describe('AtenderRecalculoDeInsumos', () => {
     expect(publicador.nombres()).toEqual(['cultivos.insumos_recalculados']);
     expect(publicador.publicados[0]).toMatchObject({ version: 2 });
     expect(publicador.publicados[0]?.datos).toMatchObject({
-      ...{ movimientoId: propio.movimientoId, articuloId: ARTICULO, diferenciaCentavos: 200 },
-      ...{ contrapartida: 'inventario', fecha: '2026-03-10', recalculoId: 'recalculo-1' },
+      fecha: '2026-03-10',
+      renglones: [
+        {
+          ...{ movimientoId: propio.movimientoId, articuloId: ARTICULO, diferenciaCentavos: 200 },
+          ...{ contrapartida: 'inventario', fecha: '2026-03-10', recalculoId: 'recalculo-1', restituyeAId: null },
+        },
+      ],
     });
-    expect(publicador.publicados[0]?.datos).toHaveProperty('tipoDeInventario');
+    expect(publicador.publicados[0]?.datos).toHaveProperty('renglones.0.tipoDeInventario');
+  });
+
+  it('varios a la vez salen en un solo evento, con la fecha del más antiguo', async () => {
+    const [primero, segundo] = [pendiente(), pendiente({ fecha: '2026-02-05' })];
+    const { publicador, atender } = armar(new RecalculosEnMemoria([primero, segundo]));
+
+    const diferencias = [primero, segundo].map(({ movimientoId }) => ({ movimientoId, moduloDeOrigen: 'cultivos' }));
+    await atender.ejecutar(operadorDePrueba(), [aviso('inventarios.costo_recalculado', { diferencias, repartos: [] })]);
+
+    expect(publicador.nombres()).toEqual(['cultivos.insumos_recalculados']);
+    expect(publicador.publicados[0]?.datos).toMatchObject({
+      fecha: '2026-02-05',
+      renglones: [{ aplicacionId: primero.aplicacionId }, { aplicacionId: segundo.aplicacionId }],
+    });
   });
 
   it.each([
@@ -60,7 +79,9 @@ describe('AtenderRecalculoDeInsumos', () => {
 
     await atender.ejecutar(operadorDePrueba(), [aviso(evento, { documentoId: 'flete', ...extra })]);
 
-    expect(publicador.publicados[0]?.datos).toMatchObject({ contrapartida: 'variacion', documentoDeCostoId: 'flete' });
+    expect(publicador.publicados[0]?.datos).toMatchObject({
+      renglones: [{ contrapartida: 'variacion', documentoDeCostoId: 'flete' }],
+    });
   });
 
   it('con el mes cerrado lo registra el primer día abierto', async () => {
@@ -71,7 +92,10 @@ describe('AtenderRecalculoDeInsumos', () => {
     await atender.ejecutar(operadorDePrueba(), [recalculado(propio.movimientoId)]);
 
     expect(recalculos.registrados[0]?.fecha).toBe('2026-05-01');
-    expect(publicador.publicados[0]?.datos).toMatchObject({ fecha: '2026-05-01' });
+    expect(publicador.publicados[0]?.datos).toMatchObject({
+      fecha: '2026-05-01',
+      renglones: [{ fecha: '2026-05-01' }],
+    });
   });
 
   it('no revisa lo de otros módulos ni las anulaciones de otras clases', async () => {

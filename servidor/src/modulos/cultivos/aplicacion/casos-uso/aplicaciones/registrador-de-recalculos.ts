@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
-import { InsumosRecalculados } from '../../../dominio/eventos.js';
+import type { RenglonDeInsumoRecalculado } from '../../../../core/contratos/cultivos.contratos.js';
 import type { FechasAbiertas } from '../../puertos/asignaciones.js';
 import type {
   AjusteDeRecalculo,
@@ -13,6 +13,7 @@ import type {
 } from '../../puertos/aplicaciones.js';
 import { tiposDeInventarioDe } from './datos-de-aplicacion-para-otros.js';
 import { eventoDeAjuste } from './eventos-de-ajuste-de-division.js';
+import { eventoDeRecalculos } from './eventos-de-recalculo.js';
 
 export interface DependenciasDelRegistrador {
   recalculos: RecalculosDeInsumos;
@@ -65,34 +66,31 @@ export class RegistradorDeRecalculos {
     return (fecha: string) => porMes.get(mes(fecha)) ?? fecha;
   }
 
-  /** Cada recálculo seguido de lo que movió por ciclos nuevos de divisiones (§22.3). */
+  /** Un solo evento con todos y, después, lo que cada uno movió por ciclos nuevos de divisiones (§22.3). */
   private async eventos(operador: Operador, registrados: readonly Registrado[]): Promise<EventoDominio[]> {
     const { recalculos, referencias } = this.dependencias;
+    const { empresaId } = operador;
     const ajustes = await recalculos.ajustesDe(registrados.map((r) => r.recalculoId));
     const articulos = await referencias.insumos([...new Set(registrados.map((r) => r.articuloId))]);
     const tipos = tiposDeInventarioDe(articulos);
-    return registrados.flatMap((registrado) => {
-      const tipoDeInventario = tipos.get(registrado.articuloId) ?? '';
-      const suyos = ajustes.filter((a) => a.recalculoId === registrado.recalculoId);
-      return [
-        eventoDeRecalculo(operador, { registrado, tipoDeInventario }),
-        ...suyos.map((ajuste: AjusteDeRecalculo) =>
-          eventoDeAjuste({ empresaId: operador.empresaId, tipoDeInventario, ajuste }),
-        ),
-      ];
-    });
+    const renglones = registrados.map((r) => renglonDe(r, tipos.get(r.articuloId) ?? ''));
+    return [
+      eventoDeRecalculos(empresaId, renglones),
+      ...registrados.flatMap(({ recalculoId, articuloId }) =>
+        ajustes
+          .filter((a: AjusteDeRecalculo) => a.recalculoId === recalculoId)
+          .map((ajuste) => eventoDeAjuste({ empresaId, tipoDeInventario: tipos.get(articuloId) ?? '', ajuste })),
+      ),
+    ];
   }
 }
 
-function eventoDeRecalculo(
-  { empresaId }: Operador,
-  { registrado, tipoDeInventario }: { registrado: Registrado; tipoDeInventario: string },
-): InsumosRecalculados {
-  const { documentoDeCostoId } = registrado;
-  return new InsumosRecalculados({
-    ...registrado,
-    empresaId,
-    tipoDeInventario,
+function renglonDe(registrado: Registrado, tipoDeInventario: string): RenglonDeInsumoRecalculado {
+  const { recalculoId, aplicacionId, cicloId, cultivoId, claseDeCiclo, localidadId } = registrado;
+  const { movimientoId, articuloId, fecha, diferenciaCentavos, tratamiento, documentoDeCostoId } = registrado;
+  return {
+    ...{ recalculoId, aplicacionId, cicloId, cultivoId, claseDeCiclo, localidadId, movimientoId, articuloId },
+    ...{ tipoDeInventario, fecha, diferenciaCentavos, tratamiento, documentoDeCostoId, restituyeAId: null },
     contrapartida: documentoDeCostoId === null ? 'inventario' : 'variacion',
-  });
+  };
 }

@@ -71,14 +71,15 @@ describe('insumos aplicados (§9.3)', () => {
     expect(() => aplicar(datos)).toThrow('tipoDeInventario');
   });
 
-  const recalcular = (tratamiento: string, contrapartida: string | undefined, diferenciaCentavos = 300) =>
-    new ReglaDeInsumosRecalculados().planear({
-      ...evento('cultivos.insumos_recalculados', {
-        ...{ ...base, ...renglon, aplicacionId: 'ap-1' },
-        ...{ diferenciaCentavos, tratamiento, contrapartida },
-      }),
-      version: contrapartida ? 2 : 1,
-    });
+  const recalculo = (cambios: object) => ({ ...base, ...renglon, aplicacionId: 'ap-1', ...cambios });
+  const planearRecalculos = (datos: object, version = 2) =>
+    new ReglaDeInsumosRecalculados().planear({ ...evento('cultivos.insumos_recalculados', datos), version });
+  /** Sin contrapartida es la versión 1: un solo insumo en la raíz. */
+  const recalcular = (tratamiento: string, contrapartida: string | undefined, diferenciaCentavos = 300) => {
+    const cambio = recalculo({ diferenciaCentavos, tratamiento, contrapartida });
+    if (!contrapartida) return planearRecalculos(cambio, 1);
+    return planearRecalculos({ fecha: cambio.fecha, renglones: [cambio] });
+  };
 
   const EP = 'cultivos_en_proceso';
   const V = 'variacion_de_produccion_agricola';
@@ -108,6 +109,31 @@ describe('insumos aplicados (§9.3)', () => {
     expect(recalcular('a_variacion', 'variacion').tipo).toBe('sin_partida');
     expect(recalcular('al_ciclo', 'inventario', 0).tipo).toBe('sin_partida');
     expect(() => recalcular('desde_variacion', 'inventario')).toThrow('contrapartida');
+  });
+
+  it('con varios insumos da una partida por aplicación y fecha, y sin renglones falla', () => {
+    const al = (aplicacionId: string, fecha: string) =>
+      recalculo({ aplicacionId, fecha, diferenciaCentavos: 100, tratamiento: 'al_ciclo', contrapartida: 'variacion' });
+
+    const plan = planearRecalculos({
+      fecha: '2026-03-01',
+      renglones: [
+        al('ap-1', '2026-03-01'),
+        al('ap-1', '2026-03-01'),
+        al('ap-1', '2026-04-01'),
+        al('ap-2', '2026-03-01'),
+      ],
+    });
+
+    expect(plan).toMatchObject({
+      tipo: 'partidas',
+      partidas: [
+        { fechaDelHecho: '2026-03-01', origen: { documentoId: 'ap-1' } },
+        { fechaDelHecho: '2026-04-01', origen: { documentoId: 'ap-1' } },
+        { fechaDelHecho: '2026-03-01', origen: { documentoId: 'ap-2' } },
+      ],
+    });
+    expect(() => planearRecalculos({ fecha: '2026-03-01', renglones: [] })).toThrow('renglones');
   });
 });
 

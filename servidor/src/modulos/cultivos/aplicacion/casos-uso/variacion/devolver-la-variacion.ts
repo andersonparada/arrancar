@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
-import { InsumosRecalculados } from '../../../dominio/eventos.js';
+import type { RenglonDeInsumoRecalculado } from '../../../../core/contratos/cultivos.contratos.js';
 import type { ReferenciasDeAplicaciones } from '../../puertos/aplicaciones.js';
 import type { FechasAbiertas } from '../../puertos/asignaciones.js';
 import type {
@@ -13,6 +13,7 @@ import type {
 } from '../../puertos/devoluciones-de-variacion.js';
 import { tiposDeInventarioDe } from '../aplicaciones/datos-de-aplicacion-para-otros.js';
 import { eventoDeAjuste } from '../aplicaciones/eventos-de-ajuste-de-division.js';
+import { eventoDeRecalculos } from '../aplicaciones/eventos-de-recalculo.js';
 
 export interface DependenciasDeDevolucion {
   devoluciones: DevolucionesDeVariacion;
@@ -45,17 +46,13 @@ async function devolverPendientes(
   return devueltas;
 }
 
-function eventoDeDevolucion(
-  { empresaId }: Operador,
-  { recalculo, tipoDeInventario }: { recalculo: RecalculoDevuelto; tipoDeInventario: string },
-): InsumosRecalculados {
+function renglonDe(recalculo: RecalculoDevuelto, tipoDeInventario: string): RenglonDeInsumoRecalculado {
   const { montoCentavos, ...datos } = recalculo;
-  return new InsumosRecalculados({
+  return {
     ...datos,
-    ...{ empresaId, tipoDeInventario, diferenciaCentavos: montoCentavos },
-    tratamiento: 'desde_variacion',
-    contrapartida: 'variacion',
-  });
+    ...{ tipoDeInventario, diferenciaCentavos: montoCentavos },
+    ...{ tratamiento: 'desde_variacion', contrapartida: 'variacion' },
+  };
 }
 
 /** Un recálculo propio es de una aplicación del ciclo que se reabre: su ciclo, cultivo y clase son los de él. */
@@ -64,25 +61,24 @@ function delCiclo(ciclo: Ciclo, recalculo: RecalculoRestituido): RecalculoDevuel
   return { ...recalculo, cicloId: ciclo.id.valor, cultivoId, claseDeCiclo: clase };
 }
 
-/** Cada recálculo devuelto va seguido de sus ajustes. */
+/** Un solo evento con todos los recálculos devueltos y, después, los ajustes. */
 async function eventosDe(
   dependencias: DependenciasDeDevolucion,
   operador: Operador,
   devueltas: readonly DevolucionDelCiclo[],
 ): Promise<EventoDominio[]> {
-  const articulos = devueltas.flatMap(({ recalculo, ajustes }) => [
-    ...(recalculo ? [recalculo.articuloId] : []),
-    ...ajustes.map((a) => a.articuloId),
-  ]);
+  const recalculos = devueltas.flatMap(({ recalculo }) => recalculo ?? []);
+  const ajustes = devueltas.flatMap((devuelta) => devuelta.ajustes);
+  const articulos = [...recalculos, ...ajustes].map(({ articuloId }) => articuloId);
   if (articulos.length === 0) return [];
   const tipos = tiposDeInventarioDe(await dependencias.referencias.insumos([...new Set(articulos)]));
   const tipoDe = (articuloId: string) => tipos.get(articuloId) ?? '';
-  return devueltas.flatMap(({ recalculo, ajustes }) => [
-    ...(recalculo ? [eventoDeDevolucion(operador, { recalculo, tipoDeInventario: tipoDe(recalculo.articuloId) })] : []),
-    ...ajustes.map((ajuste) =>
-      eventoDeAjuste({ empresaId: operador.empresaId, tipoDeInventario: tipoDe(ajuste.articuloId), ajuste }),
-    ),
-  ]);
+  const { empresaId } = operador;
+  const renglones = recalculos.map((recalculo) => renglonDe(recalculo, tipoDe(recalculo.articuloId)));
+  return [
+    ...(renglones.length > 0 ? [eventoDeRecalculos(empresaId, renglones)] : []),
+    ...ajustes.map((ajuste) => eventoDeAjuste({ empresaId, tipoDeInventario: tipoDe(ajuste.articuloId), ajuste })),
+  ];
 }
 
 /**
