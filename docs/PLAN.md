@@ -7769,3 +7769,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».
 - **2026-12-23 — CXC-6, segunda revisión: nace CXC-3f (cobro directo en «Cobrar»), que recoge el pendiente del «Cobro directo» de CXC-3c.** En CXC-6: «Solo retenciones» pide Libro de ventas, «Cobrar» avisa sin Bancos, una sola tabla de nombres de documentos y anular un cobro con retenciones sin Libro de ventas responde `libro_de_ventas_necesario` (`diseno-ventas-y-caja.md`, «segunda revisión de CXC-6»).
+- **2026-12-23, CT-ORI-g: diseño de datos.** La puente de compras de activos se salda sola: descartes, bienes de control y notas de crédito sin
+  marca llevan su partida, y volver copia al revés la de la salida. Los costos manuales salen de la puente con un rol propio y la puente
+  entra en la cuadratura mensual. Migraciones previstas: Activos fijos `0017` y Contabilidad `0028`. Faltan siete respuestas de
+  `contador-guatemala` y tres del representante. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-g: diseño de datos (2026-12-23)».
