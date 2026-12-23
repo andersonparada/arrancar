@@ -7771,5 +7771,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, INV-5d (la causa del descarte y la lista de descartadas): diseño de datos.** Una columna (`causa`), un índice y un disparador en
   `inventarios.descartes_de_lineas` (migración `0035`, sin relleno). El paso se parte en **INV-5d** (servidor) e **INV-5dc** (pantallas), con el
   mismo plazo. También se corrigen tres huecos que dejaban saldo en la puente o contaban el costo dos veces: el descarte hecho antes del inicio,
-  la nota de crédito que ninguna pantalla mostraba y la línea registrada con Inventarios apagado. Falta que lo valide `contador-guatemala`; hay
-  seis preguntas para él y seis para el representante. Detalle en `docs/modulos/diseno-inventarios.md`, «INV-5d: diseño de datos (2026-12-23)».
+  la nota de crédito que ninguna pantalla mostraba y la línea registrada con Inventarios apagado. Detalle en
+  `docs/modulos/diseno-inventarios.md`, «INV-5d: diseño de datos (2026-12-23)».
+- **2026-12-23, INV-5d: diseño corregido con los dictámenes de `contador-guatemala` y `arquitecto-de-datos` y la respuesta del representante.**
+  Validado; se puede programar. En una compra posterior al inicio la causa es opcional (una casilla sin marcar), con la clave nueva
+  `inventarios.recepciones.meses_para_preguntar_saldo_inicial` (3). La bandeja muestra también la nota de un flete ya repartido. Avisos nuevos, sin
+  bloquear, y la ayuda para saldar «Apertura por regularizar» deja de proponer Proveedores. Se corrige la tabla de CT-ORI-h. Pasos nuevos:
+  **INV-5e**, **INV-5f**, **CT-ORI-k** y uno de Cuentas por pagar («Cuenta de apertura» acepta una factura anterior ya pagada). Detalle en
+  `docs/modulos/diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d».
