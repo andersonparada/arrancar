@@ -1,5 +1,5 @@
 import { anioDe } from '../../../../core/calendario/dominio/fecha-iso.js';
-import { asuetosDeLaPersona } from '../../../dominio/asuetos-por-fiesta-local.js';
+import { asuetosDelDiaDeLaPersona } from '../../../dominio/asuetos-por-fiesta-local.js';
 import { inicioDeLaSemana } from '../../../dominio/calculo/calendario-de-calculo.js';
 import { descansoDelDia, type DescansoDelDia } from '../../../dominio/dias-de-cuadrilla/descanso-o-asueto.js';
 import { sumarDias } from '../../../dominio/periodos-de-planilla.js';
@@ -38,13 +38,15 @@ export async function descansosDelDia(
   const locales = await fiestas.activasDe(localidades);
   const propios = await consultas.asuetosDeLaEmpresa(localidades);
   const dias = await diasDeLaSemana(dependencias, condiciones, fecha);
+  const periodo = { desde: fecha, hasta: fecha };
   return new Map(
     [...condiciones].map(([id, { localidadId, fechaAncla, esMadre }]) => {
-      const deSuLocalidad = [...locales, ...propios].filter(
-        (f) => f.localidadId === null || f.localidadId === localidadId,
-      );
-      const periodo = { desde: fecha, hasta: fecha };
-      const asuetos = asuetosDeLaPersona(deLey, { fiestas: deSuLocalidad, periodo, esMadre });
+      const asuetos = asuetosDelDiaDeLaPersona(deLey, {
+        fiestas: locales.filter((f) => f.localidadId === localidadId),
+        deLaEmpresa: propios.filter((a) => a.localidadId === null || a.localidadId === localidadId),
+        periodo,
+        esMadre,
+      });
       return [id, descansoDelDia({ fecha, fechaAncla, asuetos, diasTrabajados: dias.get(id) ?? 0 })];
     }),
   );
