@@ -22,7 +22,10 @@ export interface VentasEnCartera {
   bloquearCredito(clienteId: string): Promise<void>;
   /** Guarda el cargo y liga la venta a él. @returns su id. */
   agregarCargo(cargo: CargoDeVenta): Promise<string>;
+  /** Los recibos que nacieron de la venta, en la caja o en la venta directa. */
   cobrosDeLaVenta(ventaId: string): Promise<CobroDeVenta[]>;
+  /** Los mismos, bloqueados en orden de id antes de anular la venta o entregar el pedido. */
+  bloquearCobros(ventaId: string): Promise<CobroDeVenta[]>;
   anularCargo(cargoId: string, anulacion: { anuladoPor: string; motivo: string }): Promise<void>;
   /**
    * Lo que cuelga del cargo y de esos recibos y no nació de la venta (otros abonos, notas, castigos, ajustes o el
@@ -39,7 +42,8 @@ export interface ReciboPorAnular {
   estado: 'vigente' | 'anulado' | 'rechazado';
   montoCentavos: number;
   movimientoDeCajaId: string | null;
-  pagoDeVentaId: string | null;
+  /** La venta de la que nació: ese recibo se anula anulando la venta. */
+  ventaId: string | null;
 }
 
 export interface RecibosDelPago {

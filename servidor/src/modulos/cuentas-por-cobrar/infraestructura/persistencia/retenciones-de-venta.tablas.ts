@@ -5,12 +5,8 @@ import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../.
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import { cajas, type ClaseDeCaja } from './cajas.tablas.js';
-import { usuarioActual } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
-import { ventas } from './ventas.tablas.js';
-
-/** En la caja directa cada quien ve las retenciones de sus ventas (§24.8-M): `creado_por` no se puede actualizar. */
-const LAS_PROPIAS_EN_LA_DIRECTA = `clase_de_caja = 'directa' and creado_por = ${usuarioActual}`;
+import { seVeSiSeVeSuVenta, ventas } from './ventas.tablas.js';
 
 /**
  * Retención recibida en una venta formal de contado, mixta o en caja (§24.8-C): el contado no tiene cargo, así que
@@ -51,6 +47,6 @@ export const retencionesDeVenta = esquemaCuentasPorCobrar.table(
     index('retenciones_de_venta_venta_idx').on(t.ventaId),
     check('retenciones_de_venta_monto_positivo', sql`${t.monto} > 0`),
     politicaPorEmpresa(),
-    politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', LAS_PROPIAS_EN_LA_DIRECTA),
+    politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', seVeSiSeVeSuVenta('retenciones_de_venta')),
   ],
 );

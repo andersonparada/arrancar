@@ -77,7 +77,10 @@ describe('anular una venta directa de un día anterior (§24.8-M.1)', () => {
     await apagarCaja();
     await fijarTopeDeCobroDirecto(entorno, e.cuenta.empresaId, 1000);
     const venta = (await dina.post(VENTAS, ventaDe(e, { cajaId: e.cajaDirectaId }))).cuerpo;
-    await comoPropietario(`update cuentas_por_cobrar.ventas set fecha = fecha - 1 where id = $1`, [venta.id]);
+    await comoPropietario(
+      `update cuentas_por_cobrar.ventas set fecha = fecha - 1, fecha_de_entrega = fecha_de_entrega - 1 where id = $1`,
+      [venta.id],
+    );
     const autorizar = (usuario: string) =>
       dina.post(AUTORIZACIONES, {
         cajaId: e.cajaDirectaId,
@@ -94,7 +97,11 @@ describe('anular una venta directa de un día anterior (§24.8-M.1)', () => {
         }),
       });
     const anular = (autorizacionId: string) =>
-      dina.post(`${VENTAS}/${venta.id}/anular`, { motivo: 'Error', autorizacionId });
+      dina.post(`${VENTAS}/${venta.id}/anular`, {
+        motivo: 'Error',
+        autorizacionId,
+        devolucion: { recibio: 'Cliente' },
+      });
 
     const sinPermiso = await autorizar(usuarioDeVera);
     const conPermiso = await autorizar(e.usuarioDelEncargado);
@@ -108,7 +115,10 @@ describe('anular una venta directa de un día anterior (§24.8-M.1)', () => {
 
   it('aunque se pida la autorización sin avisar que es del pasado, al anular se vuelve a revisar', async () => {
     const venta = (await dina.post(VENTAS, ventaDe(e, { cajaId: e.cajaDirectaId }))).cuerpo;
-    await comoPropietario(`update cuentas_por_cobrar.ventas set fecha = fecha - 1 where id = $1`, [venta.id]);
+    await comoPropietario(
+      `update cuentas_por_cobrar.ventas set fecha = fecha - 1, fecha_de_entrega = fecha_de_entrega - 1 where id = $1`,
+      [venta.id],
+    );
     const concedida = await dina.post(AUTORIZACIONES, {
       cajaId: e.cajaDirectaId,
       accion: 'anular_venta',
@@ -126,6 +136,7 @@ describe('anular una venta directa de un día anterior (§24.8-M.1)', () => {
     const respuesta = await dina.post(`${VENTAS}/${venta.id}/anular`, {
       motivo: 'Error',
       autorizacionId: concedida.cuerpo.autorizacionId,
+      devolucion: { recibio: 'Cliente' },
     });
 
     expect(concedida.estado).toBe(201);

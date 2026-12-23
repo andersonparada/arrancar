@@ -34,6 +34,8 @@ export interface Cobro {
   claseDeRecibo: ClaseDeRecibo;
   /** Une los recibos de un mismo pago de dos clases. */
   grupoDePagoId: string | null;
+  /** La venta de la que nació el recibo; nula o ausente en los demás cobros. */
+  ventaId?: string | null;
   /** La deuda de su clase antes y después de este recibo, como foto para reimprimirlo; nula en cobros viejos. */
   saldoAnteriorCentavos: number | null;
   saldoNuevoCentavos: number | null;
@@ -44,6 +46,8 @@ export type CobroNuevo = Omit<Cobro, 'estado' | 'numeracionId' | 'numeroImpreso'
   numeracionId: string;
   numeroImpreso: string;
   forma: FormaDeCobroNuevo;
+  /** La venta de la que nace el recibo (su pago inicial o su anticipo). */
+  ventaId?: string;
   /** Solo el dinero recibido en una caja: el movimiento (abono) o el pago de la venta del que nace. */
   caja?: { cajaId: string; movimientoDeCajaId: string } | { cajaId: string; pagoDeVentaId: string };
 };

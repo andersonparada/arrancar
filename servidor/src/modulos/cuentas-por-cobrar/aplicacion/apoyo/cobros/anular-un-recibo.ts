@@ -1,13 +1,17 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
+import { destinoDelDinero } from '../../../dominio/cobros/eventos-de-cobros.js';
 import { CobroAnulado } from '../../../dominio/eventos-de-saldo.js';
-import type { CobroConSaldo } from '../../../dominio/saldo-a-favor.js';
+import type { RepositorioDeDevoluciones } from '../../puertos/puertos-de-devoluciones.js';
 import type { SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
-import { DeshacerElCobro, type AnulacionDelCobro } from './deshacer-el-cobro.js';
+import { DeshacerElCobro, type AnulacionDelCobro, type LoQueColgaDelCobro } from './deshacer-el-cobro.js';
 import type { DependenciasDeDeshacerCobro } from './dependencias-de-anulacion.js';
 
-export type PiezasParaAnularUnRecibo = DependenciasDeDeshacerCobro & { saldos: Pick<SaldosDeCobros, 'bloquear'> };
+export type PiezasParaAnularUnRecibo = DependenciasDeDeshacerCobro & {
+  saldos: Pick<SaldosDeCobros, 'bloquear'>;
+  devoluciones: Pick<RepositorioDeDevoluciones, 'tieneVigentesDelCobro'>;
+};
 
 /**
  * Deshace un cobro y arma sus eventos: el `cobro_anulado` del recibo y los de los ajustes que se anularon con él. Quien
@@ -21,7 +25,9 @@ export async function deshacerYAvisar(
   const deshacer = new DeshacerElCobro(piezas);
   const colgado = await deshacer.cargar(anulacion.cobro.id);
   const eventos = await deshacer.ejecutar(operador, anulacion, colgado);
-  return [eventoDeCobroAnulado(operador, anulacion.cobro, anulacion.fecha), ...eventos];
+  const fila = await piezas.lecturas.buscar(anulacion.cobro.id);
+  const esAnticipo = Boolean(fila?.cobro.anticipo);
+  return [eventoDeCobroAnulado(operador, { ...anulacion, colgado, esAnticipo }), ...eventos];
 }
 
 /**
@@ -38,11 +44,25 @@ export async function anularUnRecibo(
   return deshacerYAvisar(piezas, operador, { ...anulacion, cobro, autorizacionId: null });
 }
 
-const eventoDeCobroAnulado = (operador: Operador, cobro: CobroConSaldo, fechaDeAnulacion: string): CobroAnulado =>
-  new CobroAnulado({
-    cobroId: cobro.id,
-    empresaId: operador.empresaId,
-    clienteId: cobro.clienteId,
-    montoCentavos: cobro.montoCentavos,
-    fechaDeAnulacion,
+const soloElCargo = ({ cargoId, montoCentavos }: { cargoId: string; montoCentavos: number }) => ({
+  cargoId,
+  montoCentavos,
+});
+
+function eventoDeCobroAnulado(
+  operador: Operador,
+  { cobro, fecha, colgado, esAnticipo }: AnulacionDelCobro & { colgado: LoQueColgaDelCobro; esAnticipo: boolean },
+): CobroAnulado {
+  return new CobroAnulado({
+    ...{ cobroId: cobro.id, empresaId: operador.empresaId, clienteId: cobro.clienteId },
+    ...{ montoCentavos: cobro.montoCentavos, fechaDeAnulacion: fecha, ventaId: cobro.ventaId ?? null },
+    ...{ medio: cobro.medio, destinoDelDinero: destinoDelDinero(cobro) },
+    aplicaciones: colgado.aplicaciones.map(soloElCargo),
+    retenciones: colgado.retenciones.map((linea) => ({
+      ...soloElCargo(linea),
+      retencionRecibidaId: linea.retencionRecibidaId,
+    })),
+    saldoAFavorCentavos: cobro.libreCentavos,
+    esAnticipo,
   });
+}

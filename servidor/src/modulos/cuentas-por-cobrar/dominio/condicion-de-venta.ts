@@ -1,4 +1,4 @@
-import { CondicionDeVentaInvalida, PagoInicialSinCaja } from './errores-de-credito.js';
+import { CondicionDeVentaInvalida } from './errores-de-credito.js';
 import { PagoNoCuadra } from './errores-de-ventas.js';
 
 export type CondicionDeVenta = 'contado' | 'credito' | 'mixto';
@@ -43,20 +43,6 @@ export function exigirPagosSegunCondicion(datos: PagosSegunCondicion): void {
   else exigirSumaDeCredito(datos);
   if (usaCartera(datos) && !datos.conCliente) {
     throw new CondicionDeVentaInvalida('Al crédito o con anticipo, escoja el cliente.');
-  }
-}
-
-/**
- * En la caja directa no hay turno donde guardar el pago inicial de una venta mixta ni el anticipo de un pedido; y un
- * pedido de contado no se podría entregar nunca, porque al entregar tampoco se cobra allí.
- * @throws PagoInicialSinCaja
- */
-export function exigirCajaParaElPagoInicial(datos: PagosSegunCondicion & { esDirecta: boolean }): void {
-  if (datos.esDirecta && datos.entrega === 'pendiente' && datos.condicion === 'contado') {
-    throw new PagoInicialSinCaja('En la venta directa un pedido es solo al crédito: al entregarlo no se cobra allí.');
-  }
-  if (datos.esDirecta && datos.pagadoEnCentavos > 0 && usaCartera(datos)) {
-    throw new PagoInicialSinCaja('En la venta directa venda al crédito sin pago y cobre desde Cobros.');
   }
 }
 

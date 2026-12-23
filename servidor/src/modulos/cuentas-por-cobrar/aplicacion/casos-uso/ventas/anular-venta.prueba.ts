@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import {
-  AnulacionDeTurnoCerradoNoDisponible,
   AnulacionSoloDesdeElOrigen,
   VentaInvalida,
   VentaRegularizada,
@@ -134,23 +133,29 @@ describe('AnularVenta: lo que no se anula aquí', () => {
 });
 
 describe('AnularVenta: turno cerrado o día anterior', () => {
-  it('exige su permiso propio y, hasta que lleguen los movimientos, no está disponible', async () => {
+  it('una venta al crédito de un turno cerrado exige el permiso propio en los dos y no pide turno', async () => {
     e.ventas.paraAnular = { estadoDelTurno: 'cerrado' };
     await expect(anular()).rejects.toThrow(AccesoDenegado);
 
     e.darPermisos(`${P}.ventas.anular-turno-cerrado`);
-    await expect(anular()).rejects.toThrow(AnulacionDeTurnoCerradoNoDisponible);
-    expect(e.ventas.anuladas.size).toBe(0);
+    e.permisos.darPermisos(OTRO, [`${P}.ventas.anular`, `${P}.ventas.anular-turno-cerrado`]);
+    expect((await anular()).estado).toBe('anulada');
+  });
+
+  it('un pedido sin entregar y sin pagos no pide el permiso especial, aunque su turno se cerrara', async () => {
+    e.ventas.paraAnular = { estadoDelTurno: 'cerrado', esPedido: true, fechaDeEntrega: null };
+
+    expect((await anular()).estado).toBe('anulada');
   });
 
   it('una venta directa de un día anterior se trata igual', async () => {
-    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fecha: '2026-11-19' };
+    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fechaDeEntrega: '2026-11-19' };
 
     await expect(anular()).rejects.toThrow(AccesoDenegado);
   });
 
   it('una venta directa de un día anterior se anula con el permiso: no hay turno que revertir', async () => {
-    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fecha: '2026-11-19' };
+    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fechaDeEntrega: '2026-11-19' };
     e.darPermisos(`${P}.ventas.anular-turno-cerrado`);
     e.permisos.darPermisos(OTRO, [`${P}.ventas.anular-turno-cerrado`]);
 
@@ -158,7 +163,7 @@ describe('AnularVenta: turno cerrado o día anterior', () => {
   });
 
   it('quien autoriza también necesita el permiso del momento', async () => {
-    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fecha: '2026-11-19' };
+    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fechaDeEntrega: '2026-11-19' };
     e.darPermisos(`${P}.ventas.anular-turno-cerrado`);
     e.permisos.darPermisos(OTRO, [`${P}.ventas.anular`]);
 
@@ -214,7 +219,7 @@ describe('AnularVenta: la autoaprobación se vuelve a comprobar con la venta rea
   });
 
   it('una venta del pasado no se autoaprueba si otra persona tiene el permiso del pasado', async () => {
-    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fecha: '2026-11-19' };
+    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fechaDeEntrega: '2026-11-19' };
     e.darPermisos(DEL_PASADO);
     e.permisos.darPermisos(OTRO, [DEL_PASADO]);
 

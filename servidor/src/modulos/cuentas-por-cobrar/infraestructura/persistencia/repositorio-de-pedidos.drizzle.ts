@@ -27,6 +27,14 @@ const COLUMNAS = {
   clienteId: ventas.clienteId,
   numeroImpreso: ventas.numeroImpreso,
   total: ventas.total,
+  nombreDelCliente: ventas.nombreDelCliente,
+  formaId: ventas.formaId,
+  fecha: ventas.fecha,
+  descuento: ventas.descuento,
+  inscritaAlVender: ventas.inscritaAlVender,
+  regimenIva: ventas.regimenIva,
+  regimenIsr: ventas.regimenIsr,
+  fotoFiscal: ventas.fotoFiscal,
   motivoDeControl: ventas.motivoDeControl,
   motivoDeControlTexto: ventas.motivoDeControlTexto,
 };
@@ -66,6 +74,7 @@ export class RepositorioDePedidosDrizzle implements RepositorioDePedidos {
       ...venta,
       numeroImpreso: venta.numeroImpreso ?? '',
       motivoDeControl: venta.motivoDeControl as MotivoAdmitido | null,
+      fotoFiscal: venta.fotoFiscal as Record<string, unknown>,
       lineas: await this.lineas(ventaId),
       pagadoEnCentavos: await this.pagado(ventaId),
     };
@@ -84,7 +93,11 @@ export class RepositorioDePedidosDrizzle implements RepositorioDePedidos {
     }
   }
 
-  async agregarPagos(pedido: PedidoPorEntregar, turnoId: string, pagos: readonly PagoParaGuardar[]): Promise<void> {
+  async agregarPagos(
+    pedido: PedidoPorEntregar,
+    turnoId: string | null,
+    pagos: readonly PagoParaGuardar[],
+  ): Promise<void> {
     const { empresaId } = contextoEnCurso();
     const { id: ventaId, cajaId, claseDeCaja } = pedido;
     await transaccionEnCurso()
@@ -102,6 +115,11 @@ export class RepositorioDePedidosDrizzle implements RepositorioDePedidos {
         descarga: lineasDeVenta.descarga,
         articuloId: lineasDeVenta.articuloId,
         cantidad: lineasDeVenta.cantidad,
+        tipo: lineasDeVenta.tipo,
+        claseFiscal: lineasDeVenta.claseFiscal,
+        conceptoDeIngresoId: lineasDeVenta.conceptoDeIngresoId,
+        total: lineasDeVenta.total,
+        lineaDeComboId: lineasDeVenta.lineaDeComboId,
       })
       .from(lineasDeVenta)
       .where(eq(lineasDeVenta.ventaId, ventaId))

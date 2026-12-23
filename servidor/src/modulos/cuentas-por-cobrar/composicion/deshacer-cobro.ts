@@ -7,6 +7,7 @@ import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consul
 import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/movimientos-de-documentos.drizzle.js';
 import { RepositorioDeAjustesDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes.drizzle.js';
 import { RepositorioDeCrucesDrizzle } from '../infraestructura/persistencia/repositorio-de-cruces.drizzle.js';
+import { RepositorioDeDevolucionesDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { SaldosDeCobrosDrizzle } from '../infraestructura/persistencia/saldos-de-cobros.drizzle.js';
 
@@ -24,5 +25,6 @@ export function piezasParaDeshacerCobros() {
     banco: new OrdenesDeDevolucionAlBancoEnMediador(),
     auditoria: dependenciasCompartidas().auditoria,
     saldos: new SaldosDeCobrosDrizzle(),
+    devoluciones: new RepositorioDeDevolucionesDrizzle(),
   };
 }

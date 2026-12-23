@@ -1,4 +1,4 @@
-import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoEnLetras } from '../../../core/compartido/dominio/monto-en-letras.js';
 import { aplicacionesComoSeEmitieron } from '../../dominio/cobros/aplicaciones-del-recibo.js';
 import type { Cobro } from '../../dominio/cobros/cobro.js';
@@ -35,6 +35,8 @@ export interface DatosDeCobroDto {
   depositoDeEfectivoId: string | null;
   claseDeRecibo: ClaseDeRecibo;
   grupoDePagoId: string | null;
+  /** La venta de la que nació el recibo: se anula anulando la venta. */
+  ventaId: string | null;
 }
 
 export interface CobroDto extends DatosDeCobroDto {
@@ -132,6 +134,7 @@ export function datosDeCobroDto(cobro: Cobro): DatosDeCobroDto {
     depositoDeEfectivoId: cobro.depositoDeEfectivoId,
     claseDeRecibo: cobro.claseDeRecibo,
     grupoDePagoId: cobro.grupoDePagoId,
+    ventaId: cobro.ventaId ?? null,
   };
 }
 
@@ -178,14 +181,15 @@ export function reciboDeCobroDto(
 ): ReciboDeCobroDto {
   const { cobro } = fila;
   const delRecibo = aplicacionesComoSeEmitieron(aplicaciones).map(lineaDeCobroDto);
-  const retenidas = retenciones.filter(({ vigente }) => vigente).map(retencionDeCobroDto);
+  const retenidas = aplicacionesComoSeEmitieron(retenciones).map(retencionDeCobroDto);
+  const aplicadoAlEmitirse = delRecibo.reduce((suma, linea) => suma + aCentavos(linea.monto), 0);
   return {
     ...encabezadoDelRecibo(fila),
     monto: deCentavos(cobro.montoCentavos),
     montoEnLetras: montoEnLetras(cobro.montoCentavos),
     aplicaciones: delRecibo,
     retenciones: retenidas,
-    saldoAFavor: deCentavos(fila.saldoAFavorCentavos),
+    saldoAFavor: deCentavos(cobro.montoCentavos - aplicadoAlEmitirse),
     saldoAnterior: saldoDto(cobro.saldoAnteriorCentavos),
     saldoNuevo: saldoDto(cobro.saldoNuevoCentavos),
     esAnticipo: cobro.montoCentavos > 0 && delRecibo.length === 0 && retenidas.length === 0,

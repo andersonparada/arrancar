@@ -25,6 +25,10 @@ export class VentasEnCarteraEnMemoria implements VentasEnCartera {
     return this.recibos;
   }
 
+  async bloquearCobros(): Promise<CobroDeVenta[]> {
+    return this.recibos;
+  }
+
   async movimientosAjenos(): Promise<string[]> {
     return this.ajenos;
   }
@@ -34,6 +38,12 @@ export class VentasEnCarteraEnMemoria implements VentasEnCartera {
 export function carteraDeVentaEnMemoria(ventas = new VentasEnCarteraEnMemoria()): DependenciasDeCarteraDeVenta {
   return {
     ventas,
+    deshacer: {
+      anulaciones: { aplicacionesVigentes: async () => [], retencionesVigentes: async () => [] },
+      documentos: { buscarPorId: async () => null },
+      devoluciones: { tieneVigentesDelCobro: async () => false },
+      saldos: { bloquear: async () => null },
+    },
     condiciones: { de: async () => ({ diasDeCredito: 30, limiteCentavos: null }) },
     saldos: { saldoCentavos: async () => 0 },
     plazo: { meses: async () => 1 },

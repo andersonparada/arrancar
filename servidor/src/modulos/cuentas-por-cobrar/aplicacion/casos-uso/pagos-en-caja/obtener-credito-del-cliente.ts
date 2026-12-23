@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { CondicionesDeClientes } from '../../puertos/puertos-de-condiciones.js';
+import type { SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
 import type { SaldosDeClientes } from '../../puertos/puertos-de-documentos.js';
 import type { CreditoDelClienteDto } from '../../dto/pago-en-caja.dto.js';
 import { CasoDeUsoConFuncion, requiere, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
@@ -14,6 +15,7 @@ export class ObtenerCreditoDelCliente extends CasoDeUsoConFuncion<string, Credit
       guardia: GuardiaDeFunciones;
       condiciones: CondicionesDeClientes;
       saldos: SaldosDeClientes;
+      recibos: Pick<SaldosDeCobros, 'conSaldoDelCliente'>;
     },
   ) {
     super(dependencias.guardia);
@@ -23,11 +25,13 @@ export class ObtenerCreditoDelCliente extends CasoDeUsoConFuncion<string, Credit
     const { condiciones, saldos } = this.dependencias;
     const { limiteCentavos, diasDeCredito } = await condiciones.de(clienteId);
     const saldo = await saldos.saldoCentavos(clienteId);
+    const libres = (await this.dependencias.recibos.conSaldoDelCliente(clienteId)).filter((r) => !r.reservadoPara);
     return {
       saldo: deCentavos(saldo),
       limite: limiteCentavos === null ? null : deCentavos(limiteCentavos),
       disponible: limiteCentavos === null ? null : deCentavos(Math.max(limiteCentavos - saldo, 0)),
       diasDeCredito,
+      saldoAFavor: deCentavos(libres.reduce((suma, recibo) => suma + recibo.libreCentavos, 0)),
     };
   }
 }

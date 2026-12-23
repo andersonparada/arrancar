@@ -31,12 +31,13 @@ export interface AnulacionPorAutorizar {
 /**
  * Gasta la autorización de una anulación (§4.8). Quien la pide dice si es del pasado, pero aquí se sabe de verdad: la
  * autoaprobación se vuelve a comprobar y a quien autorizó se le exige el permiso del momento.
+ * @returns quién autorizó.
  * @throws AutorizacionRequerida, AutorizacionInvalida, AutorizacionRechazada o AutorizadorSinPermiso.
  */
 export async function autorizarAnulacion(
   dependencias: DependenciasDeAutorizarAnulacion,
   { operador, accion, caja, permisoDelPasado, ...anulacion }: AnulacionPorAutorizar,
-): Promise<void> {
+): Promise<string> {
   const { autorizacionId, referencia, montoEnCentavos } = anulacion;
   const consumida = await new AutorizacionesDeVenta(dependencias.autorizaciones).gastar(operador, {
     autorizacionId,
@@ -44,9 +45,11 @@ export async function autorizarAnulacion(
   });
   if (consumida.autorizadaPor === operador.usuarioId) {
     const regla = reglaDeLaSolicitud({ accion, delPasado: permisoDelPasado !== null });
-    return new Autorizantes(dependencias).exigirQueSePuedaAutoaprobar({ operador, caja, regla });
+    await new Autorizantes(dependencias).exigirQueSePuedaAutoaprobar({ operador, caja, regla });
+    return consumida.autorizadaPor;
   }
-  if (!permisoDelPasado) return;
+  if (!permisoDelPasado) return consumida.autorizadaPor;
   const deQuienAutorizo = await dependencias.permisosDeUsuario.enCuenta(consumida.autorizadaPor, operador.cuentaId);
   if (!tienePermiso(deQuienAutorizo, permisoDelPasado)) throw new AutorizadorSinPermiso();
+  return consumida.autorizadaPor;
 }

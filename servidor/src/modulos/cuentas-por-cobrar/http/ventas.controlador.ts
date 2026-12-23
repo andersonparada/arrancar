@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { ObtenerDatosParaAnularVenta } from '../aplicacion/casos-uso/ventas/obtener-datos-para-anular-venta.js';
 import type { AnularVenta } from '../aplicacion/casos-uso/ventas/anular-venta.js';
 import type { ObtenerExistenciasDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-existencias-del-mostrador.js';
 import type { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
@@ -21,6 +22,7 @@ export interface CasosDeUsoDeVentas {
   entregar: EntregarVenta;
   recibos: ObtenerRecibosDeVenta;
   anular: AnularVenta;
+  paraAnular: ObtenerDatosParaAnularVenta;
   obtener: ObtenerVenta;
   existencias: ObtenerExistenciasDelMostrador;
 }
@@ -57,5 +59,10 @@ export class VentasControlador {
       motivo: solicitud.body.motivo,
       autorizacionId: solicitud.body.autorizacionId,
       mercaderia: solicitud.body.mercaderia,
+      devolucion: solicitud.body.devolucion,
+      autorizacionDeDevolucionId: solicitud.body.autorizacionDeDevolucionId,
     });
+
+  paraAnular = (solicitud: FastifyRequest<{ Params: ParamsVenta }>) =>
+    this.casosDeUso.paraAnular.ejecutar(operadorDe(solicitud), solicitud.params.ventaId);
 }

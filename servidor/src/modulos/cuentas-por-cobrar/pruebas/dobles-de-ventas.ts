@@ -17,10 +17,18 @@ import type {
   VentaParaAnular,
   VentaParaGuardar,
 } from '../aplicacion/puertos/puertos-de-ventas.js';
+import type { PagoPorAnular } from '../dominio/anulacion-de-venta.js';
 import type { ProductoParaVender } from '../dominio/calculo-de-lineas.js';
 import type { ControlesDeVentas } from '../dominio/controles-de-ventas.js';
 import type { PropiedadesDeMedioDePago } from '../dominio/medio-de-pago.js';
 import { aDto } from './venta-en-memoria.js';
+
+const entregaYRegimen = ({ entrega, fechaDeEntrega, regimenIva, regimenIsr }: VentaParaGuardar) => ({
+  esPedido: entrega === 'pendiente',
+  fechaDeEntrega,
+  regimenIva,
+  regimenIsr,
+});
 
 /** Las ventas guardadas en memoria; la clave de idempotencia repetida no se guarda, como hace la base de datos. */
 export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
@@ -70,13 +78,21 @@ export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
       total: venta.total,
       vendidaPor: venta.vendidaPor,
       estadoDelTurno: venta.turnoId ? 'abierto' : null,
+      ...entregaYRegimen(venta),
       documentoDeInventarioId: venta.documentoDeInventarioId,
       descargas: {
         hechas: venta.lineas.filter((l) => l.estadoDeDescarga === 'hecha').length,
         pendientes: venta.lineas.filter((l) => l.estadoDeDescarga === 'pendiente').length,
       },
       ...this.paraAnular,
-    };
+    } as VentaParaAnular;
+  }
+
+  /** Los pagos vigentes por anular; cada prueba los pone. */
+  pagos: PagoPorAnular[] = [];
+
+  async pagosPorAnular(): Promise<PagoPorAnular[]> {
+    return this.pagos;
   }
 
   async anular(ventaId: string, datos: DatosDeAnulacion): Promise<void> {
@@ -134,6 +150,12 @@ export class ParaVenderEnMemoria implements ConsultasParaVender {
 
   async topeDeCobroDirectoEnCentavos(): Promise<number> {
     return this.topeDirecto;
+  }
+
+  pedidos = true;
+
+  async pedidosHabilitados(): Promise<boolean> {
+    return this.pedidos;
   }
 
   async turnoAbierto(): Promise<string | null> {

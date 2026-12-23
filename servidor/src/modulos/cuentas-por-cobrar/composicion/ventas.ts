@@ -39,6 +39,12 @@ import { RepositorioDePedidosDrizzle } from '../infraestructura/persistencia/rep
 import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
 import { VentasEnCarteraDrizzle } from '../infraestructura/persistencia/ventas-en-cartera.drizzle.js';
 import { PlazoPorOmisionEnConfiguracion } from '../infraestructura/plazo-por-omision-en-configuracion.js';
+import { ObtenerDatosParaAnularVenta } from '../aplicacion/casos-uso/ventas/obtener-datos-para-anular-venta.js';
+import { CatalogoDeCajaDrizzle } from '../infraestructura/persistencia/catalogo-de-caja.drizzle.js';
+import { ConsultasDeTurnosDrizzle } from '../infraestructura/persistencia/consultas-de-turnos.drizzle.js';
+import { PartidasDelTurnoDrizzle } from '../infraestructura/persistencia/partidas-del-turno.drizzle.js';
+import { RepositorioDeMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-de-movimientos.drizzle.js';
+import { RepositorioDeTurnosDrizzle } from '../infraestructura/persistencia/repositorio-de-turnos.drizzle.js';
 import { piezasParaDeshacerCobros } from './deshacer-cobro.js';
 import { guardiaDeFunciones } from './funciones.js';
 
@@ -93,6 +99,16 @@ function dependenciasDeVentas(): DependenciasDeVentas {
   };
 }
 
+/** Anular una venta puede sacar dinero del turno de hoy. */
+const dependenciasDeAnular = (dependencias: DependenciasDeVentas) => ({
+  ...dependencias,
+  turnos: new RepositorioDeTurnosDrizzle(),
+  consultasDeTurnos: new ConsultasDeTurnosDrizzle(),
+  partidas: new PartidasDelTurnoDrizzle(),
+  movimientos: new RepositorioDeMovimientosDrizzle(),
+  catalogo: new CatalogoDeCajaDrizzle(),
+});
+
 /** Raíz de composición de las ventas de control. */
 export function rutasDeVentas() {
   const dependencias = dependenciasDeVentas();
@@ -102,7 +118,8 @@ export function rutasDeVentas() {
     registrar: new RegistrarVenta(dependencias),
     entregar: new EntregarVenta(conPedidos),
     recibos: new ObtenerRecibosDeVenta(dependencias),
-    anular: new AnularVenta(dependencias),
+    anular: new AnularVenta(dependenciasDeAnular(dependencias)),
+    paraAnular: new ObtenerDatosParaAnularVenta(dependenciasDeAnular(dependencias)),
     obtener: new ObtenerVenta(dependencias),
     existencias: new ObtenerExistenciasDelMostrador({ ...dependencias, control: new ControlDeExistenciasDrizzle() }),
   };

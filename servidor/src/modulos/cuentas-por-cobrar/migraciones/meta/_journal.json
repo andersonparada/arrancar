@@ -120,6 +120,13 @@
       "when": 1797997575968,
       "tag": "0016_cxc_4_autorizacion_de_la_anulacion",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798002178240,
+      "tag": "0017_vcj_8_venta_del_recibo_y_entrega",
+      "breakpoints": true
     }
   ]
 }

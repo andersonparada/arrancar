@@ -14,7 +14,6 @@ import { aplicacionesDeAbonos, aplicacionesDeCobros } from './aplicaciones.tabla
 import { castigos } from './castigos.tablas.js';
 import { cobros } from './cobros.tablas.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
-import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { ventas } from './ventas.tablas.js';
 
 /** La venta vista desde la cartera: su cargo y sus recibos. Todo con la seguridad de la transacción (RLS). */
@@ -53,8 +52,16 @@ export class VentasEnCarteraDrizzle implements VentasEnCartera {
       .where(eq(documentosDeCartera.id, cargoId));
   }
 
-  async cobrosDeLaVenta(ventaId: string): Promise<CobroDeVenta[]> {
-    const filas = await transaccionEnCurso()
+  cobrosDeLaVenta(ventaId: string): Promise<CobroDeVenta[]> {
+    return this.leerCobros(ventaId, false);
+  }
+
+  bloquearCobros(ventaId: string): Promise<CobroDeVenta[]> {
+    return this.leerCobros(ventaId, true);
+  }
+
+  private async leerCobros(ventaId: string, bloquear: boolean): Promise<CobroDeVenta[]> {
+    const consulta = transaccionEnCurso()
       .select({
         cobroId: cobros.id,
         numeroImpreso: cobros.numeroImpreso,
@@ -62,9 +69,9 @@ export class VentasEnCarteraDrizzle implements VentasEnCartera {
         monto: cobros.monto,
       })
       .from(cobros)
-      .innerJoin(pagosDeVenta, eq(pagosDeVenta.id, cobros.pagoDeVentaId))
-      .where(eq(pagosDeVenta.ventaId, ventaId))
-      .orderBy(asc(cobros.numero));
+      .where(eq(cobros.ventaId, ventaId))
+      .orderBy(asc(cobros.id));
+    const filas = await (bloquear ? consulta.for('update') : consulta);
     return filas.map(({ monto, ...fila }) => ({ ...fila, montoCentavos: aCentavos(monto) }));
   }
 

@@ -22,6 +22,7 @@ import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import { autorizacionesDeCaja } from './autorizaciones-de-caja.tablas.js';
 import { conceptosDeCaja, mediosDePago } from './catalogos-de-caja.tablas.js';
 import { columnasDeAnulacion } from './compartido.js';
+import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 import {
   checksDeDatos,
@@ -37,6 +38,13 @@ const indiceParcial = (nombre: string, columna: AnyPgColumn) =>
   index(nombre)
     .on(columna)
     .where(sql`${columna} is not null`);
+
+const llaveDelPagoDevuelto = (t: T) =>
+  foreignKey({
+    name: 'movimientos_de_caja_pago_de_venta_fk',
+    columns: [t.pagoDeVentaId, t.cajaId, t.empresaId],
+    foreignColumns: [pagosDeVenta.id, pagosDeVenta.cajaId, pagosDeVenta.empresaId],
+  });
 
 const llavesDeCatalogo = (t: T) => [
   foreignKey({
@@ -54,6 +62,7 @@ const llavesDeCatalogo = (t: T) => [
     columns: [t.medioId, t.empresaId],
     foreignColumns: [mediosDePago.id, mediosDePago.empresaId],
   }),
+  llaveDelPagoDevuelto(t),
   foreignKey({
     name: 'movimientos_de_caja_concepto_fk',
     columns: [t.conceptoId, t.empresaId],
@@ -90,6 +99,10 @@ const indicesYUnicos = (t: T) => [
   uniqueIndex('movimientos_de_caja_nota_de_bancos_unica')
     .on(t.movimientoDeBancoId)
     .where(sql`${t.movimientoDeBancoId} is not null`),
+  // Un pago de venta de un turno cerrado se devuelve una sola vez.
+  uniqueIndex('movimientos_de_caja_devolucion_de_pago_unica')
+    .on(t.pagoDeVentaId)
+    .where(sql`${t.pagoDeVentaId} is not null and ${t.estado} = 'vigente'`),
   index('movimientos_de_caja_turno_tipo_idx').on(t.turnoId, t.tipo),
   index('movimientos_de_caja_creado_idx').on(t.empresaId, t.creadoEn),
   index('movimientos_de_caja_en_transito_idx')
@@ -137,6 +150,8 @@ export const movimientosDeCaja = esquemaCuentasPorCobrar.table(
     movimientoDeBancoId: uuid(),
     documentoDeInventarioId: uuid(),
     movimientoRelacionadoId: uuid(),
+    /** En una devolución por anular una venta: el pago de un turno ya cerrado que se devuelve. */
+    pagoDeVentaId: uuid(),
     claveDeIdempotencia: uuid(),
     /** El sha-256 de lo pedido con esa clave: un reintento con otro contenido se rechaza (§4.7). */
     hashDelContenido: text(),

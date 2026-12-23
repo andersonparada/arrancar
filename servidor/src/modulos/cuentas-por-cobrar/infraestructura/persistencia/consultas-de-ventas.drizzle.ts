@@ -1,9 +1,10 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import type { LineaDeVentaDto, PagoDeVentaDto, VentaDto } from '../../aplicacion/dto/venta.dto.js';
 import type { ConsultasDeVentas } from '../../aplicacion/puertos/puertos-de-ventas.js';
+import { movimientosDeCaja } from './movimientos-de-caja.tablas.js';
 import { mediosDePago } from './catalogos-de-caja.tablas.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
@@ -91,22 +92,38 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas {
   }
 
   private async pagos(ventaId: string): Promise<PagoDeVentaDto[]> {
-    const filas = await transaccionEnCurso()
-      .select({ pago: pagosDeVenta, medio: mediosDePago.nombre })
-      .from(pagosDeVenta)
-      .innerJoin(mediosDePago, eq(mediosDePago.id, pagosDeVenta.medioId))
-      .where(eq(pagosDeVenta.ventaId, ventaId))
-      .orderBy(asc(pagosDeVenta.creadoEn), asc(pagosDeVenta.id));
-    return filas.map(({ pago, medio }) => ({
-      id: pago.id,
-      medioId: pago.medioId,
-      medio,
-      monto: pago.monto,
-      recibido: pago.recibido,
-      vuelto: pago.vuelto,
-      referencia: pago.referencia,
-      bancoDelCheque: pago.bancoDelCheque,
-      vigente: pago.vigente,
-    }));
+    return (await leerPagos(ventaId)).map(pagoDto);
   }
 }
+
+/** Cada pago con su medio y, si se devolvió desde otro turno, en cuál y cuándo. */
+function leerPagos(ventaId: string) {
+  return transaccionEnCurso()
+    .select({
+      pago: pagosDeVenta,
+      medio: mediosDePago.nombre,
+      turnoId: movimientosDeCaja.turnoId,
+      fecha: sql<string | null>`(${movimientosDeCaja.creadoEn} at time zone 'America/Guatemala')::date::text`,
+    })
+    .from(pagosDeVenta)
+    .innerJoin(mediosDePago, eq(mediosDePago.id, pagosDeVenta.medioId))
+    .leftJoin(
+      movimientosDeCaja,
+      and(eq(movimientosDeCaja.pagoDeVentaId, pagosDeVenta.id), eq(movimientosDeCaja.estado, 'vigente')),
+    )
+    .where(eq(pagosDeVenta.ventaId, ventaId))
+    .orderBy(asc(pagosDeVenta.creadoEn), asc(pagosDeVenta.id));
+}
+
+const pagoDto = ({ pago, medio, turnoId, fecha }: Awaited<ReturnType<typeof leerPagos>>[number]): PagoDeVentaDto => ({
+  id: pago.id,
+  medioId: pago.medioId,
+  medio,
+  monto: pago.monto,
+  recibido: pago.recibido,
+  vuelto: pago.vuelto,
+  referencia: pago.referencia,
+  bancoDelCheque: pago.bancoDelCheque,
+  vigente: pago.vigente,
+  devuelto: fecha && turnoId ? { fecha, turnoId } : null,
+});

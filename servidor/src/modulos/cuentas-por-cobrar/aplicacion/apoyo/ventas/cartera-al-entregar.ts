@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { PagoParaGuardar } from '../../puertos/puertos-de-ventas.js';
+import { SIN_CARTERA, type VentaEnCartera } from './cartera-al-vender.js';
 import { crearCargoDeVenta } from './cartera-de-venta.js';
 import { CobrosDeVenta } from './cobros-de-venta.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
@@ -9,8 +10,14 @@ import type { PedidoPorEntregar } from '../../puertos/puertos-de-pedidos.js';
 export interface EntregaPorFiar {
   pedido: PedidoPorEntregar;
   fecha: string;
+  esDirecta: boolean;
   /** Lo cobrado al entregar. */
   pagos: PagoParaGuardar[];
+}
+
+/** Lo que dejó la entrega en la cartera, con el anticipo aplicado de cada recibo. */
+export interface EntregaEnCartera extends VentaEnCartera {
+  anticipos: { cobroId: string; montoCentavos: number }[];
 }
 
 /**
@@ -28,9 +35,11 @@ export class CarteraAlEntregar {
     });
   }
 
-  async registrar(operador: Operador, entrega: EntregaPorFiar): Promise<void> {
+  async registrar(operador: Operador, entrega: EntregaPorFiar): Promise<EntregaEnCartera> {
     const { pedido, fecha, pagos } = entrega;
-    if (!pedido.clienteId || (pedido.condicion === 'contado' && pedido.pagadoEnCentavos === 0)) return;
+    if (!pedido.clienteId || (pedido.condicion === 'contado' && pedido.pagadoEnCentavos === 0)) {
+      return { ...SIN_CARTERA, anticipos: [] };
+    }
     const cargoId = await crearCargoDeVenta(this.dependencias.cartera, operador, {
       ventaId: pedido.id,
       clienteId: pedido.clienteId,
@@ -38,17 +47,19 @@ export class CarteraAlEntregar {
       fecha,
       totalCentavos: aCentavos(pedido.total),
     });
-    await this.aplicarElAnticipo({ ...entrega, cargoId });
-    if (pagos.length === 0) return;
-    await this.cobros.registrar(operador, {
-      ...{ clienteId: pedido.clienteId, cajaId: pedido.cajaId, fecha, pagos, cargoId },
-      anticipo: null,
+    const anticipos = await this.aplicarElAnticipo({ ...entrega, cargoId });
+    if (pagos.length === 0) return { cargoId, recibos: [], anticipos };
+    const recibos = await this.cobros.registrar(operador, {
+      ...{ ventaId: pedido.id, clienteId: pedido.clienteId, cajaId: pedido.cajaId },
+      ...{ esDirecta: entrega.esDirecta, fecha, pagos, cargoId, anticipo: null },
     });
+    return { cargoId, recibos, anticipos };
   }
 
   /** Lo que de cada recibo de anticipo siga a favor del cliente, hasta cubrir el total. */
-  private async aplicarElAnticipo({ pedido, fecha, cargoId }: EntregaPorFiar & { cargoId: string }): Promise<void> {
+  private async aplicarElAnticipo({ pedido, fecha, cargoId }: EntregaPorFiar & { cargoId: string }) {
     const { ventas, lecturas, cobros } = this.dependencias.cartera;
+    const aplicados: EntregaEnCartera['anticipos'] = [];
     let falta = aCentavos(pedido.total);
     for (const { cobroId, estado } of await ventas.cobrosDeLaVenta(pedido.id)) {
       if (estado !== 'vigente' || falta === 0) continue;
@@ -58,7 +69,9 @@ export class CarteraAlEntregar {
       await cobros.agregarAplicaciones({ id: cobroId, clienteId: pedido.clienteId! }, [
         { cargoId, montoCentavos, fecha },
       ]);
+      aplicados.push({ cobroId, montoCentavos });
       falta -= montoCentavos;
     }
+    return aplicados;
   }
 }

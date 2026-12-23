@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  exigirCajaParaElPagoInicial,
   exigirPagosDeEntrega,
   exigirPagosSegunCondicion,
   usaCartera,
   type PagosSegunCondicion,
 } from './condicion-de-venta.js';
-import { CondicionDeVentaInvalida, PagoInicialSinCaja } from './errores-de-credito.js';
+import { CondicionDeVentaInvalida } from './errores-de-credito.js';
 import { PagoNoCuadra } from './errores-de-ventas.js';
 import { excedeElLimite } from './limite-de-credito.js';
 
@@ -35,18 +34,6 @@ describe('condición de la venta y sus pagos', () => {
   it('fiar o anticipar exige saber a quién', () => {
     const fiada = venta({ condicion: 'credito', pagadoEnCentavos: 0, conCliente: false });
     expect(() => exigirPagosSegunCondicion(fiada)).toThrow();
-  });
-
-  it('en la caja directa no se recibe pago inicial mixto ni anticipo', () => {
-    const mixta = { ...venta({ condicion: 'mixto', pagadoEnCentavos: 1_000 }), esDirecta: true };
-    expect(() => exigirCajaParaElPagoInicial(mixta)).toThrow(PagoInicialSinCaja);
-  });
-
-  it('en la caja directa un pedido es solo al crédito', () => {
-    const contado = { ...venta({ entrega: 'pendiente', pagadoEnCentavos: 0 }), esDirecta: true };
-    expect(() => exigirCajaParaElPagoInicial(contado)).toThrow(PagoInicialSinCaja);
-    const fiado = { ...venta({ condicion: 'credito', entrega: 'pendiente', pagadoEnCentavos: 0 }), esDirecta: true };
-    expect(() => exigirCajaParaElPagoInicial(fiado)).not.toThrow();
   });
 
   it('solo lo de contado y entregado queda fuera de la cartera', () => {

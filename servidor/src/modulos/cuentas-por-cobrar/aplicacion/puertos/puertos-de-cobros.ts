@@ -98,6 +98,8 @@ export interface EntornoDelCobro {
   bancosActivo(operador: Operador): Promise<boolean>;
   /** Si el régimen del mes es el general (dato de Libro de compras); sin ese módulo, `false`. */
   regimenGeneral(operador: Operador, fecha: string): Promise<boolean>;
+  /** Si la empresa está inscrita en IVA: solo a ella se le habla de factura. */
+  inscrita(operador: Operador): Promise<boolean>;
 }
 
 export interface ConfiguracionDeCobros {
@@ -170,6 +172,8 @@ export interface AplicacionLeida {
   vigente: boolean;
   /** La aplicación al comprobante de la que viene, si la deuda se trasladó a una factura. */
   trasladadaDeId?: string | null;
+  /** Nació en la misma transacción que el cobro: es lo que imprime su recibo. */
+  alEmitirse?: boolean;
 }
 
 export interface RetencionLeida extends AplicacionLeida {

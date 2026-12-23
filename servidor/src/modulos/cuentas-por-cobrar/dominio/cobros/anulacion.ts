@@ -1,3 +1,4 @@
+import { ReciboDeUnaVenta } from '../errores-de-credito.js';
 import {
   AnulacionDeUnDiaAnterior,
   CobroConDevoluciones,
@@ -37,6 +38,7 @@ function exigirCobroDeAqui(cobro: CobroConSaldo): void {
  */
 export function exigirCobroAnulable(cobro: CobroConSaldo, situacion: SituacionDelCobro): void {
   exigirCobroDeAqui(cobro);
+  if (cobro.ventaId) throw new ReciboDeUnaVenta('Este recibo nació de una venta: se anula anulando la venta.');
   if (cobro.depositoDeEfectivoId !== null) throw new CobroDepositado();
   if (situacion.tieneDevoluciones) throw new CobroConDevoluciones();
   const delPasado = cobro.forma === 'directo' && cobro.fecha < situacion.hoy;

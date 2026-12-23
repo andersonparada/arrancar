@@ -44,6 +44,16 @@ export const esquemaAnularRecibo = z.object({
     .uuid()
     .nullish()
     .transform((id) => id ?? null),
+  referencia: z
+    .string()
+    .trim()
+    .max(60)
+    .nullish()
+    .transform((referencia) => referencia || null),
+  autorizacionDeDevolucionId: z
+    .uuid()
+    .nullish()
+    .transform((id) => id ?? null),
 });
 
 export const esquemaBuscarClientes = z.object({ buscar: z.string().trim().min(3).max(80) });

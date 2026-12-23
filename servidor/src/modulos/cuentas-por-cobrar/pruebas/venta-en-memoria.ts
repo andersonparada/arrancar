@@ -36,5 +36,5 @@ export const aDto = (venta: VentaParaGuardar, anulada: DatosDeAnulacion | null):
   fechaDeAnulacion: anulada?.fechaDeAnulacion ?? null,
   motivoDeAnulacion: anulada?.motivo ?? null,
   lineas: venta.lineas.map((linea) => ({ ...linea })),
-  pagos: venta.pagos.map((pago) => ({ ...pago, medio: 'Medio', vigente: !anulada })),
+  pagos: venta.pagos.map((pago) => ({ ...pago, medio: 'Medio', vigente: !anulada, devuelto: null })),
 });

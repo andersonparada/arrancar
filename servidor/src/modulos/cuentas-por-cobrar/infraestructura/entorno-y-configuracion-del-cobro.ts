@@ -8,6 +8,7 @@ import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraest
 import type { ConfiguracionDeCobros, EntornoDelCobro } from '../aplicacion/puertos/puertos-de-cobros.js';
 import type { TopeDeAjustes } from '../aplicacion/puertos/puertos-de-ajustes.js';
 import type { TratamientoDeAnticipos } from '../dominio/cobros/anticipos.js';
+import { ReferenciasDeFormaDrizzle } from './persistencia/referencias-de-forma.drizzle.js';
 import { funcionesDeEmpresa } from './persistencia/funciones-de-empresa.tablas.js';
 
 /**
@@ -24,6 +25,10 @@ export class EntornoDelCobroEnElSistema implements EntornoDelCobro {
 
   async bancosActivo({ cuentaId }: Operador): Promise<boolean> {
     return (await this.modulosActivos.activosPara(cuentaId)).has('bancos');
+  }
+
+  inscrita({ empresaId }: Operador): Promise<boolean> {
+    return new ReferenciasDeFormaDrizzle().estaInscrita(empresaId);
   }
 
   async regimenGeneral(operador: Operador, fecha: string): Promise<boolean> {

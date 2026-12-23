@@ -51,14 +51,24 @@ export class PrepararVenta {
       ...{ entrada, calculo, funciones, forma, inscrita, fecha: fecha.fecha },
       clienteId: cliente.id,
     });
-    const cobroDirecto =
-      condiciones.pagos.length > 0 ? await this.resolutores.cobrosDirectos.resolver({ entrada, calculo }) : null;
+    const cobroDirecto = await this.cobroDirectoDe(entrada, condiciones.pagadoEnCentavos);
     return {
       ...{ caja, turnoId, forma, calculo, sinExistencia, fecha, retrofecha, motivo, inscrita, fiscal, cliente },
       ...condiciones,
       descuentoAutorizado,
       cobroDirecto,
     };
+  }
+
+  /** En la caja directa las reglas del dinero van sobre lo que de verdad se recibe (§24.8-E). */
+  private cobroDirectoDe({ operador, solicitud, caja }: EntradaDeVenta, recibido: number) {
+    if (!caja.esDirecta || recibido === 0) return Promise.resolve(null);
+    return this.resolutores.cobrosDirectos.resolver({
+      ...{ operador, cajaId: solicitud.cajaId, referencia: solicitud.claveDeIdempotencia },
+      pagos: solicitud.pagos,
+      montoEnCentavos: recibido,
+      autorizacionId: solicitud.autorizacionDeCobroDirectoId,
+    });
   }
 
   private async motivoDe({ operador, solicitud }: EntradaDeVenta) {

@@ -4,6 +4,7 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { aceptarDevolucion } from './soporte/aceptar-devolucion.js';
 import { registrarCliente } from './soporte/escenario-de-ventas.js';
 import {
   autorizarVenta,
@@ -22,6 +23,7 @@ const MOSTRADOR = `/api/${P}/mostrador`;
 
 let e: EscenarioDeVentas;
 let vendedor: ClienteApi;
+let propietario: string;
 
 const usuario = async (nombres: string, permisos: string[]) => {
   const cliente = await crearUsuarioConPermisos(entorno, e.cuenta, { nombres, apellidos: 'Credito', permisos });
@@ -55,6 +57,7 @@ beforeAll(async () => {
     await asignador.cliente.put(`${CAJAS}/accesos/${id}`, { cajaIds: [e.cajaId] });
   }
   vendedor = quienVende.cliente;
+  propietario = (await e.cuenta.propietario.get('/api/sesion')).cuerpo.usuario.usuario as string;
   e = { ...e, vendedor, usuarioDelEncargado: quienAutoriza.nombre };
 });
 
@@ -256,7 +259,14 @@ describe('anular un recibo de la caja', () => {
     expect(sinTurno.cuerpo.error.codigo).toBe('turno_de_devolucion_requerido');
 
     const turno = await e.cuenta.propietario.post(TURNOS, { cajaId: e.cajaId, fondoInicial: '100.00' });
-    const devuelta = await anular(cobroId, { turnoId: turno.cuerpo.id });
+    // El turno es de otra persona: tiene que aceptar la salida (S-10).
+    const sinAceptar = await anular(cobroId, { turnoId: turno.cuerpo.id });
+    expect(sinAceptar.cuerpo.error.codigo).toBe('autorizacion_requerida');
+    const aceptacion = await aceptarDevolucion(vendedor, {
+      ...{ cajaId: e.cajaId, turnoId: turno.cuerpo.id, documentoId: cobroId, medioId: e.medios.efectivo },
+      ...{ centavos: 1000, usuario: propietario },
+    });
+    const devuelta = await anular(cobroId, { turnoId: turno.cuerpo.id, autorizacionDeDevolucionId: aceptacion });
     expect(devuelta.estado, JSON.stringify(devuelta.cuerpo)).toBe(204);
     expect(await saldo(clienteId)).toBe('50.00');
     expect(await movimientosDe(cobroId)).toEqual([

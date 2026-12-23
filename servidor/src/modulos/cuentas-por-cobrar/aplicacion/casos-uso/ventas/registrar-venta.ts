@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { VentaParaGuardar } from '../../puertos/puertos-de-ventas.js';
 import { SinExistencia } from '../../../dominio/errores-de-descarga.js';
 import type { SolicitudDeVenta, VentaDto } from '../../dto/venta.dto.js';
 import { ClaveDeIdempotenciaReutilizada, ClaveYaGuardada } from '../../errores-de-ventas.js';
@@ -10,7 +12,8 @@ import { tienePermiso } from '../../tiene-permiso.js';
 import { armarVentaParaGuardar } from '../../apoyo/ventas/armar-venta-para-guardar.js';
 import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
 import { cajaParaVender } from '../../apoyo/ventas/caja-de-la-venta.js';
-import { CarteraAlVender } from '../../apoyo/ventas/cartera-al-vender.js';
+import { pagosDelEvento } from '../../apoyo/ventas/pagos-de-los-eventos.js';
+import { CarteraAlVender, type VentaEnCartera } from '../../apoyo/ventas/cartera-al-vender.js';
 import { recibosDeLaVenta } from '../../apoyo/ventas/cartera-de-venta.js';
 import { ResolutorDeCondicion } from '../../apoyo/ventas/condiciones-de-la-venta.js';
 import { CreditoDeVenta } from '../../apoyo/ventas/credito-de-venta.js';
@@ -32,6 +35,17 @@ import type { EntradaDeVenta, VentaPreparada } from '../../apoyo/ventas/venta-pr
 
 export const PERMISO_VENDER_CONTROL = 'cuentas-por-cobrar.ventas.vender-control';
 export const PERMISO_VENDER_SIN_TURNO = 'cuentas-por-cobrar.ventas.vender-sin-turno';
+
+interface VentaPorGuardar {
+  entrada: EntradaDeVenta;
+  preparada: VentaPreparada;
+  hash: string;
+}
+
+interface VentaEnEspera {
+  venta: VentaParaGuardar;
+  cartera: VentaEnCartera;
+}
 
 export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaDto, AsignacionesDelUsuario> {
   readonly requisito = segunLaOperacion(
@@ -96,9 +110,9 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
     const previa = await this.ventaPrevia(entrada, hash);
     if (previa) return previa;
     const preparada = await this.preparador.preparar(entrada);
-    const ventaId = await this.guardar({ entrada, preparada, hash });
-    await this.dejarRastro({ ventaId, empresaId: operador.empresaId, preparada });
-    return { ...(await this.responder(ventaId)), avisos: preparada.avisos };
+    const guardada = await this.guardar({ entrada, preparada, hash });
+    await this.dejarRastro({ ventaId: guardada.venta.id, empresaId: operador.empresaId, preparada }, guardada);
+    return { ...(await this.responder(guardada.venta.id)), avisos: preparada.avisos };
   }
 
   /** La venta como quedó, con sus recibos de pago si dejó alguno en la cartera. */
@@ -142,7 +156,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
   /**
    * Primero las órdenes a Inventarios y después el número, lo más tarde posible, para que la espera dure poco (§25.4).
    */
-  private async guardar(datos: { entrada: EntradaDeVenta; preparada: VentaPreparada; hash: string }): Promise<string> {
+  private async guardar(datos: VentaPorGuardar): Promise<VentaEnEspera> {
     const { entrada, preparada, hash } = datos;
     const ventaId = randomUUID();
     const descarga = await this.descargas.descargar({
@@ -164,8 +178,8 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
       descarga,
     });
     if (!(await this.dependencias.ventas.agregar(venta))) throw new ClaveYaGuardada();
-    await this.carteras.registrar(entrada.operador, { venta, preparada });
-    return venta.id;
+    const cartera = await this.carteras.registrar(entrada.operador, { venta, preparada });
+    return { venta, cartera };
   }
 
   private async numerar({ forma, fecha }: VentaPreparada, cajaId: string) {
@@ -175,9 +189,20 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
   }
 
   /** Deja en la auditoría lo que se salió de lo normal y avisa a los demás módulos, dentro de la misma transacción. */
-  private async dejarRastro(guardada: VentaGuardada): Promise<void> {
-    await auditarLoExcepcional(this.dependencias.auditoria, guardada);
-    await this.dependencias.publicadorDeEventos.publicar([eventoDeVentaRegistrada(guardada)]);
+  private async dejarRastro(guardada: VentaGuardada, { venta, cartera }: VentaEnEspera): Promise<void> {
+    const { auditoria, paraVender, publicadorDeEventos } = this.dependencias;
+    await auditarLoExcepcional(auditoria, guardada);
+    const pagos = await pagosDelEvento(paraVender, {
+      pagos: venta.pagos.map(({ id, medioId, monto }) => ({ id, medioId, montoCentavos: aCentavos(monto) })),
+      recibos: cartera.recibos,
+      esDirecta: venta.claseDeCaja === 'directa',
+    });
+    await publicadorDeEventos.publicar([
+      eventoDeVentaRegistrada(guardada, {
+        fiscal: { regimenIva: venta.regimenIva, regimenIsr: venta.regimenIsr },
+        pagos,
+      }),
+    ]);
   }
 
   /** Otra transacción guardó la misma clave a la vez: esta se deshizo y ahora responde con la que ganó. */

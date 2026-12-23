@@ -16,10 +16,16 @@ import type {
 } from '../../puertos/puertos-de-ventas.js';
 import type { LecturasDeInventarios, OrdenesDeInventarios } from '../../puertos/puertos-de-descarga.js';
 import type { DependenciasDeCarteraDeVenta } from './dependencias-de-cartera-de-venta.js';
+import type { ConsultasDeTurnos } from '../../puertos/puertos-de-turnos.js';
+import type { DependenciasDeDevolucionDeCaja } from '../devoluciones-de-caja/salida-por-devolucion.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** El recurso con que se auditan y se publican las ventas. */
 export const RECURSO_DE_VENTAS = 'cuentas-por-cobrar.ventas';
+
+/** Anular una venta además puede devolver dinero desde el turno de hoy. */
+export type DependenciasDeAnularVenta = DependenciasDeVentas &
+  DependenciasDeDevolucionDeCaja & { consultasDeTurnos: ConsultasDeTurnos };
 
 /** Lo que usan los casos de uso de las ventas. */
 export interface DependenciasDeVentas {

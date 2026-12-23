@@ -100,15 +100,6 @@ export class VentaRegularizada extends ReglaDeNegocioInfringida {
   readonly codigo = 'venta_regularizada';
 }
 
-/** Anular una venta de un turno cerrado o de un día anterior devuelve dinero con un movimiento (llega con VCJ-5). */
-export class AnulacionDeTurnoCerradoNoDisponible extends ReglaDeNegocioInfringida {
-  readonly codigo = 'anulacion_de_turno_cerrado_no_disponible';
-
-  constructor() {
-    super('Anular una venta de un turno cerrado o de un día anterior todavía no está disponible.');
-  }
-}
-
 /** Más de una venta vigente tiene ese número en esa fecha (dos cajas o numeraciones): no se puede elegir una sola. */
 export class VentaAmbigua extends ReglaDeNegocioInfringida {
   readonly codigo = 'venta_ambigua';

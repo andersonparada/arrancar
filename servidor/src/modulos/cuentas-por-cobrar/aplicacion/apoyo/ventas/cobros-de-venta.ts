@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { DestinoDelDineroDeUnCobro } from '../../../../core/contratos/cuentas-por-cobrar.contratos.js';
 import type { DatosDeAnticipo } from '../../../dominio/cobros/anticipos.js';
 import { fotoDeSaldos } from '../../../dominio/cobros/clases-de-recibo.js';
 import type { CobroNuevo } from '../../../dominio/cobros/cobro.js';
@@ -12,12 +13,23 @@ import type { DependenciasDeLosCobrosDeVenta } from './dependencias-de-cartera-d
 
 /** Los pagos de una venta que entran a la cartera: como abono de su cargo o, sin cargo, como anticipo. */
 export interface CobrosPorRegistrar {
+  ventaId: string;
   clienteId: string;
   cajaId: string;
+  /** En la venta directa el recibo nace como cobro `directo`: el dinero no pasa por ningún turno (§24.3). */
+  esDirecta: boolean;
   fecha: string;
   pagos: readonly PagoParaGuardar[];
   cargoId: string | null;
   anticipo: DatosDeAnticipo | null;
+}
+
+/** El recibo que dejó un pago de la venta. */
+export interface ReciboDeUnPagoDeVenta {
+  pagoId: string;
+  cobroId: string;
+  montoCentavos: number;
+  destinoDelDinero: DestinoDelDineroDeUnCobro;
 }
 
 interface CobroDeUnPago {
@@ -27,18 +39,26 @@ interface CobroDeUnPago {
 
 /**
  * Cada pago de la venta deja su recibo de pago (§6.3); varios medios son un solo pago y van unidos por el grupo.
- * No crea movimiento de caja: el dinero ya cuenta en el turno como pago de la venta.
+ * No crea movimiento de caja: el dinero ya cuenta en el turno como pago de la venta, o queda como cobro directo.
  */
 export class CobrosDeVenta {
   constructor(private readonly dependencias: DependenciasDeLosCobrosDeVenta) {}
 
-  async registrar(operador: Operador, datos: CobrosPorRegistrar): Promise<void> {
+  async registrar(operador: Operador, datos: CobrosPorRegistrar): Promise<ReciboDeUnPagoDeVenta[]> {
     const grupoDePagoId = datos.pagos.length > 1 ? randomUUID() : null;
     const eventos: CobroRegistrado[] = [];
+    const recibos: ReciboDeUnPagoDeVenta[] = [];
     for (const pago of datos.pagos) {
-      eventos.push(await this.grabar(operador, datos, { pago, grupoDePagoId }));
+      const { cobro, lineas } = await this.grabar(operador, datos, { pago, grupoDePagoId });
+      const destino = destinoDelDinero(cobro);
+      eventos.push(eventoDelCobro(operador, { cobro, lineas, destino }));
+      recibos.push({
+        ...{ pagoId: pago.id, cobroId: cobro.id },
+        ...{ montoCentavos: cobro.montoCentavos, destinoDelDinero: destino },
+      });
     }
     await this.dependencias.publicadorEventos.publicar(eventos);
+    return recibos;
   }
 
   private async grabar(operador: Operador, datos: CobrosPorRegistrar, uno: CobroDeUnPago) {
@@ -51,14 +71,7 @@ export class CobrosDeVenta {
       cobro,
       lineas.map((linea) => ({ ...linea, fecha: datos.fecha })),
     );
-    return new CobroRegistrado({
-      ...{ cobroId: cobro.id, empresaId: operador.empresaId, clienteId: cobro.clienteId, fecha: cobro.fecha },
-      ...{ forma: cobro.forma, medio: cobro.medio, montoCentavos, movimientoId: null, retenciones: [] },
-      destinoDelDinero: destinoDelDinero(cobro),
-      aplicaciones: lineas,
-      saldoAFavorCentavos: saldoAFavorDelCobro(montoCentavos, lineas),
-      esAnticipo: cobro.anticipo !== null,
-    });
+    return { cobro, lineas };
   }
 
   /** El medio con su referencia, el número del recibo y la deuda antes y después. */
@@ -77,9 +90,12 @@ export class CobrosDeVenta {
       ...fotoDeSaldos(anterior, lineas),
       ...{ id: randomUUID(), clienteId: datos.clienteId, claseDeRecibo: 'pago_de_control', grupoDePagoId },
       ...{ numeracionId, numero, anioDeNumero: anio, numeroImpreso },
-      ...{ forma: 'caja', fecha: datos.fecha, montoCentavos: aCentavos(pago.monto), movimientoId: null },
+      ...{ fecha: datos.fecha, montoCentavos: aCentavos(pago.monto), movimientoId: null },
       anticipo: datos.anticipo,
-      caja: { cajaId: datos.cajaId, pagoDeVentaId: pago.id },
+      ventaId: datos.ventaId,
+      ...(datos.esDirecta
+        ? { forma: 'directo' as const }
+        : { forma: 'caja' as const, caja: { cajaId: datos.cajaId, pagoDeVentaId: pago.id } }),
     };
   }
 
@@ -89,4 +105,24 @@ export class CobrosDeVenta {
       bancoDelCheque: bancoDelCheque ?? undefined,
     });
   }
+}
+
+function eventoDelCobro(
+  operador: Operador,
+  {
+    cobro,
+    lineas,
+    destino,
+  }: { cobro: CobroNuevo; lineas: { cargoId: string; montoCentavos: number }[]; destino: DestinoDelDineroDeUnCobro },
+): CobroRegistrado {
+  const { montoCentavos } = cobro;
+  return new CobroRegistrado({
+    ...{ cobroId: cobro.id, empresaId: operador.empresaId, clienteId: cobro.clienteId, fecha: cobro.fecha },
+    ...{ forma: cobro.forma, medio: cobro.medio, montoCentavos, movimientoId: null, retenciones: [] },
+    destinoDelDinero: destino,
+    ventaId: cobro.ventaId ?? null,
+    aplicaciones: lineas,
+    saldoAFavorCentavos: saldoAFavorDelCobro(montoCentavos, lineas),
+    esAnticipo: cobro.anticipo !== null,
+  });
 }

@@ -6,10 +6,10 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import { cajas, type ClaseDeCaja } from './cajas.tablas.js';
 import { mediosDePago } from './catalogos-de-caja.tablas.js';
-import { largoOpcional, usuarioActual, type Cols } from './compartido.js';
+import { largoOpcional, type Cols } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 import { turnos } from './turnos.tablas.js';
-import { ventas } from './ventas.tablas.js';
+import { seVeSiSeVeSuVenta, ventas } from './ventas.tablas.js';
 
 type T = Cols<
   | 'id'
@@ -25,6 +25,8 @@ type T = Cols<
   | 'referencia'
   | 'bancoDelCheque'
   | 'vigente'
+  | 'referenciaDeDevolucion'
+  | 'recibioLaDevolucion'
 >;
 
 const llaves = (t: T) => [
@@ -59,10 +61,9 @@ const checks = (t: T) => [
   ),
   largoOpcional('pagos_de_venta_referencia_larga', t.referencia, 60),
   largoOpcional('pagos_de_venta_banco_del_cheque_largo', t.bancoDelCheque, 60),
+  largoOpcional('pagos_de_venta_referencia_de_devolucion_larga', t.referenciaDeDevolucion, 60),
+  largoOpcional('pagos_de_venta_recibio_la_devolucion_largo', t.recibioLaDevolucion, 100),
 ];
-
-/** En la caja directa cada quien ve los pagos de sus ventas (§24.8-M): `creado_por` no se puede actualizar. */
-const LOS_PROPIOS_EN_LA_DIRECTA = `clase_de_caja = 'directa' and creado_por = ${usuarioActual}`;
 
 /**
  * Cómo se pagó una venta (§9.10): un renglón por medio. `vuelto` es lo entregado de más en efectivo. Con un medio de
@@ -87,6 +88,9 @@ export const pagosDeVenta = esquemaCuentasPorCobrar.table(
     vuelto: numeric({ precision: 14, scale: 2 }),
     referencia: text(),
     bancoDelCheque: text(),
+    /** Al anular una venta directa: con qué referencia se devolvió y quién recibió el dinero (§24.8-M.2). */
+    referenciaDeDevolucion: text(),
+    recibioLaDevolucion: text(),
     vigente: boolean().notNull().default(true),
     ...marcasDeTiempo,
     ...autoria,
@@ -102,6 +106,6 @@ export const pagosDeVenta = esquemaCuentasPorCobrar.table(
     index('pagos_de_venta_medio_idx').on(t.medioId),
     ...checks(t),
     politicaPorEmpresa(),
-    politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', LOS_PROPIOS_EN_LA_DIRECTA),
+    politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', seVeSiSeVeSuVenta('pagos_de_venta')),
   ],
 );

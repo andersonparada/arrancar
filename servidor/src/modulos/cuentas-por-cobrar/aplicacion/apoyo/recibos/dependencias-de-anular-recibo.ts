@@ -5,7 +5,11 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import type { PiezasParaAnularUnRecibo } from '../cobros/anular-un-recibo.js';
 import type { RepositorioDeCajas } from '../../puertos/puertos-de-cajas.js';
-import type { CatalogoDeCaja, RepositorioDeMovimientos } from '../../puertos/puertos-de-movimientos.js';
+import type {
+  CatalogoDeCaja,
+  PartidasDelTurno,
+  RepositorioDeMovimientos,
+} from '../../puertos/puertos-de-movimientos.js';
 import type { RepositorioDeTurnos } from '../../puertos/puertos-de-turnos.js';
 import type { RecibosDelPago } from '../../puertos/puertos-de-venta-en-cartera.js';
 import type { DependenciasDeAutorizarAnulacion } from '../autorizaciones/autorizar-anulacion.js';
@@ -22,4 +26,6 @@ export interface DependenciasDeAnularRecibo extends DependenciasDeAutorizarAnula
   catalogo: CatalogoDeCaja;
   turnos: RepositorioDeTurnos;
   cajas: RepositorioDeCajas;
+  /** Lo que entra y sale del turno, para saber si alcanza el efectivo. */
+  partidas: PartidasDelTurno;
 }
