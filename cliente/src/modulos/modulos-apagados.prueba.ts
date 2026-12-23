@@ -115,6 +115,8 @@ describe('menú y rutas con módulos apagados', () => {
       ganaderia: ['/ganaderia/alimento'],
       inventarios: deInventarios,
       multimoneda: ['/multimoneda/diferencial', '/multimoneda/por-revisar'],
+      // Sin Bancos se ofrece la misma pantalla con el nombre «Pagos» (la prueba de abajo).
+      planilla: ['/planilla/pagos'],
     });
   });
 
@@ -135,6 +137,16 @@ describe('menú y rutas con módulos apagados', () => {
     expect(rutasDe('ganaderia', 'inventarios')).toContain('/ganaderia/alimento');
     expect(rutasDe('bancos')).not.toContain('/correos');
     expect(rutasDe('cuentas-por-pagar')).toContain('/correos');
+  });
+
+  it('Planilla ofrece «Pagos y retiros» con Bancos y «Pagos» sin él, una sola vez', () => {
+    const titulos = (...claves: string[]) =>
+      menuDe(activosCon(...claves))
+        .filter((entrada) => entrada.ruta === '/planilla/pagos')
+        .map((entrada) => entrada.titulo);
+
+    expect(titulos('planilla')).toEqual(['Pagos']);
+    expect(titulos('planilla', 'bancos')).toEqual(['Pagos y retiros']);
   });
 
   it('sin Libro de compras no se abre el costo adicional de la bodega', () => {

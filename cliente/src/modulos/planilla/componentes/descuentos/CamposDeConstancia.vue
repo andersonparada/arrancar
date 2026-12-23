@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { computed, watch } from 'vue';
 import { Info } from 'lucide-vue-next';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import {
   AYUDA_DE_DOCUMENTO_DE_ANULADO,
-  AYUDA_DE_SUBTIPO,
+  ayudaDeSubtipo,
   NOMBRES_DE_CONSTANCIA,
   NOMBRES_DE_SUBTIPO,
   conTipoParaElSubtipo,
@@ -36,6 +37,8 @@ watch(
   () => edicion.value.subtipoDeDeuda,
   () => (edicion.value = conTipoParaElSubtipo(edicion.value)),
 );
+const sesion = usarSesion();
+const activos = { bancos: sesion.moduloActivo('bancos'), contabilidad: sesion.moduloActivo('contabilidad') };
 </script>
 
 <template>
@@ -53,7 +56,7 @@ watch(
       class="flex gap-2 rounded-xl bg-tierra-50 p-3 text-sm text-tierra-700 dark:bg-tierra-800/60 dark:text-tierra-200"
     >
       <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      {{ AYUDA_DE_SUBTIPO[edicion.subtipoDeDeuda] }}
+      {{ ayudaDeSubtipo(edicion.subtipoDeDeuda, activos) }}
     </p>
     <template v-if="edicion.subtipoDeDeuda">
       <CampoSelector

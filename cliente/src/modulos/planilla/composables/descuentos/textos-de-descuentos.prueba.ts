@@ -131,15 +131,15 @@ describe('cierre', () => {
     expect(resumenDelCierre(embargo, 'terminar').join(' ')).not.toContain('condona');
   });
 
-  it('anular un anticipo pagado por Bancos dice que Bancos anula su movimiento', () => {
+  it('anular un anticipo pagado por el banco dice que también se anula su movimiento', () => {
     for (const formaDePago of ['transferencia', 'cheque']) {
       const conMovimiento = { ...base, formaDePago, movimientoId: 'm1' } as Descuento;
-      expect(resumenDelCierre(conMovimiento, 'anular').join(' ')).toContain('Bancos anulará');
+      expect(resumenDelCierre(conMovimiento, 'anular').join(' ')).toContain('anula su movimiento');
     }
     const pagado = { ...base, formaDePago: 'transferencia', movimientoId: 'm1' } as Descuento;
-    expect(resumenDelCierre(pagado, 'anular').join(' ')).toContain('Bancos anulará');
+    expect(resumenDelCierre(pagado, 'anular').join(' ')).toContain('anula su movimiento');
     const efectivo = { ...base, formaDePago: 'efectivo_sin_banco' } as Descuento;
-    expect(resumenDelCierre(efectivo, 'anular').join(' ')).not.toContain('Bancos anulará');
+    expect(resumenDelCierre(efectivo, 'anular').join(' ')).not.toContain('anula su movimiento');
   });
 
   it('el entregado con el efectivo de un retiro: anularlo perdona el saldo y no mueve el banco', () => {
@@ -147,7 +147,7 @@ describe('cierre', () => {
     const texto = resumenDelCierre(delRetiro, 'anular').join(' ');
     expect(texto).toContain('con el efectivo de un retiro');
     expect(texto).toContain('Efectivo no entregado');
-    expect(texto).not.toContain('Bancos anulará');
+    expect(texto).not.toContain('anula su movimiento');
     expect(texto).not.toContain('como si no se hubiera registrado');
   });
 
@@ -259,9 +259,9 @@ describe('anticipo', () => {
     expect(resumenDelPagoDeAnticipo(datos)).not.toContain('queda por pagar');
   });
 
-  it('sin medio dice que queda por pagar, que lo paga quien tenga acceso a Bancos y que se descuenta al entregarlo', () => {
+  it('sin medio dice que queda por pagar, que lo paga quien tenga permiso de pagarlo y que se descuenta al entregarlo', () => {
     const resumen = resumenDelRegistroPorPagar({ persona: 'Ana', monto: '500', cuota: '100' });
-    expect(resumen).toContain('queda por pagar; lo paga quien tenga acceso a Bancos');
+    expect(resumen).toContain('queda por pagar; lo paga quien tenga permiso de pagar anticipos');
     expect(resumen).toContain('Se descontará cuando se entregue');
     expect(resumen).toContain('5 planillas');
     expect(resumen).not.toContain('Se entrega');

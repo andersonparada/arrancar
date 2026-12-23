@@ -5,6 +5,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import { fechaDeHoy } from '../composables/cifras/fecha-de-hoy';
+import { encabezadoDePagos } from '../composables/pagos/encabezado-de-pagos';
 import { opcionesDeEstado } from '../composables/pagos/filtros-de-pagos';
 import { usarPagosYRetiros } from '../composables/pagos/usar-pagos-y-retiros';
 import AvisosDelPago from '../componentes/pagos/AvisosDelPago.vue';
@@ -14,10 +15,12 @@ import VentanaDeRetiroNuevo from '../componentes/pagos/VentanaDeRetiroNuevo.vue'
 import PestanasDeLaPlanilla from '../componentes/planillas/PestanasDeLaPlanilla.vue';
 import { VENTANAS_PLANILLA } from '../textos';
 
-const ventana = VENTANAS_PLANILLA.pagos;
 const datos = usarPagosYRetiros();
 const { nuevo, medios } = datos;
 const pestana = ref('pagos');
+/** Sin Bancos la pestaña de retiros solo sale si quedan retiros que ver. */
+const conRetiros = computed(() => medios.bancosActivo || datos.retiros.value.length > 0);
+const encabezado = computed(() => encabezadoDePagos(conRetiros.value));
 const pestanas = computed(() => [
   { clave: 'pagos', texto: 'Pagos', cuenta: datos.pagos.value.length },
   { clave: 'retiros', texto: 'Retiros', cuenta: datos.retiros.value.length },
@@ -26,9 +29,9 @@ const pestanas = computed(() => [
 
 <template>
   <div class="space-y-4">
-    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion">
+    <EncabezadoPagina :titulo="encabezado.titulo" :descripcion="encabezado.descripcion">
       <BotonBase v-if="medios.bancosActivo" v-permiso="'planilla.pagos.pagar'" :icono="HandCoins" @click="nuevo.abrir">
-        {{ ventana.nuevoRetiro }}
+        {{ VENTANAS_PLANILLA.pagos.nuevoRetiro }}
       </BotonBase>
     </EncabezadoPagina>
 
@@ -56,7 +59,7 @@ const pestanas = computed(() => [
           verlos
         </button>
       </p>
-      <PestanasDeLaPlanilla v-model="pestana" :pestanas="pestanas" />
+      <PestanasDeLaPlanilla v-if="conRetiros" v-model="pestana" :pestanas="pestanas" />
       <div role="tabpanel" class="space-y-3">
         <template v-if="pestana === 'pagos'">
           <CampoSelector v-model="datos.estadoDePago.value" etiqueta="Estado" :opciones="opcionesDeEstado('pago')" />

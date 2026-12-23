@@ -8120,3 +8120,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   señalan el sueldo de un mixto y la comisión con sueldo mensual, que todavía no traen el descanso. Variable
   `planilla.septimo.permiso_con_goce_acredita`. Sin migraciones. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §25.
   En el cierre de la revisión: armar la apertura contable exige ver todos los fondos de Caja chica (las cifras saldrían de menos).
+- **2026-12-23 — MOD-VIS-3 (Planilla).** Sin Bancos la pantalla se llama «Pagos», los retiros solo salen si quedan guardados
+  y no se ofrecen los permisos ni las variables de pagar por el banco; lo contable (textos y variables) solo con Contabilidad.
+  Sin migraciones. Decisiones y pendientes en `docs/modulos/estudio-modulos-apagados.md`.

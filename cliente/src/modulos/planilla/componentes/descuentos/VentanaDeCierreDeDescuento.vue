@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
@@ -31,6 +32,7 @@ const edicion = defineModel<EdicionDeCierre>({ required: true });
 
 const textos = computed(() => TEXTOS_DE_CIERRE[edicion.value.accion]);
 const ayuda = computed(() => ayudaDelCierre(edicion.value.accion, edicion.value.descuento?.clase ?? null));
+const conContabilidad = usarSesion().moduloActivo('contabilidad');
 const resumen = computed(() =>
   edicion.value.descuento
     ? resumenDelCierre(edicion.value.descuento, edicion.value.accion, {
@@ -39,6 +41,7 @@ const resumen = computed(() =>
         porError: edicion.value.porError,
         persona: edicion.value.persona,
         bancosActivo: edicion.value.bancosActivo,
+        conContabilidad,
       })
     : [],
 );

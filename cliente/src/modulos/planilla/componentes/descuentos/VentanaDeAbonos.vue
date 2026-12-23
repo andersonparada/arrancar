@@ -5,7 +5,12 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { sePuedeAbonar, textoDelAbono, type PermisosDeAbonos } from '../../composables/descuentos/abono-de-descuento';
+import {
+  avisoAlAnularAbono,
+  sePuedeAbonar,
+  textoDelAbono,
+  type PermisosDeAbonos,
+} from '../../composables/descuentos/abono-de-descuento';
 import type { usarAbonos } from '../../composables/descuentos/usar-abonos';
 import { NOMBRES_DE_CLASE } from '../../composables/descuentos/textos-de-descuentos';
 import CamposDelAbono from './CamposDelAbono.vue';
@@ -17,6 +22,7 @@ const props = defineProps<{
   permisos: PermisosDeAbonos;
   cuentas: OpcionBuscable<string>[];
   puedeVerCuentas: boolean;
+  conBancos: boolean;
 }>();
 const { edicion, abonos, cargando, registro, anulacion, anulando, motivoDeAnulacion } = props.pantalla;
 
@@ -61,7 +67,7 @@ const aviso = computed(() => {
         :texto-de="textoDelAbono"
         :puede-anular="permisos.abonar"
         :anulando="anulando"
-        aviso-de-anulacion="El saldo vuelve a subir y, si entró por depósito, Bancos anula su movimiento. Si este abono había terminado el descuento, se reabre."
+        :aviso-de-anulacion="avisoAlAnularAbono(conBancos)"
         :error="anulacion.errores.value.motivo"
         :enviando="anulacion.enviando.value"
         @empezar="pantalla.empezarAnulacion"

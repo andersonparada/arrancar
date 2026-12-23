@@ -27,7 +27,8 @@ export const permisosDeDescuentos: DefinicionPermiso[] = [
   },
   {
     clave: 'planilla.anticipos.pagar',
-    descripcion: 'Registrar y pagar anticipos de salario por Bancos o en efectivo (también pide ver montos)',
+    descripcion:
+      'Registrar y pagar anticipos de salario por transferencia, cheque o en efectivo (también pide ver montos)',
   },
   {
     clave: 'planilla.anticipos.abonar',
@@ -41,6 +42,7 @@ export const permisosDeDescuentos: DefinicionPermiso[] = [
   },
   {
     clave: 'planilla.descuentos.pagar_reintegros',
+    requiereModulo: 'bancos',
     descripcion: 'Pagar por Bancos los reintegros a los trabajadores (también pide ver montos)',
   },
   {

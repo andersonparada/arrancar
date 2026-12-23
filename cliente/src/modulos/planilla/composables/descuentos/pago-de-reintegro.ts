@@ -49,5 +49,5 @@ export function resumenDelPagoDeReintegro(
   datos: { persona: string; medio: string },
 ): string {
   const como = pago.forma === 'transferencia' ? 'por transferencia desde' : 'con un cheque no negociable de';
-  return `Se pagan ${formatearMonto(pago.monto)} a ${datos.persona} ${como} ${datos.medio}. Queda registrado en Bancos y el saldo del descuento sube por ese monto.`;
+  return `Se pagan ${formatearMonto(pago.monto)} a ${datos.persona} ${como} ${datos.medio}. Queda registrado en el libro de bancos y el saldo del descuento sube por ese monto.`;
 }

@@ -17,6 +17,7 @@ export const PERMISOS_DE_DECLARACIONES: DefinicionPermiso[] = [
   },
   {
     clave: 'planilla.declaraciones.pagar',
+    requiereModulo: 'bancos',
     descripcion: 'Pagar las cuotas del IGSS, IRTRA e INTECAP y el ISR retenido por Bancos (también pide ver montos)',
   },
   {

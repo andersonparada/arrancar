@@ -14,7 +14,7 @@ export class RegistroPorErrorSoloEnDeudas extends DescuentoInvalido {
 
   constructor() {
     super(
-      'Anular por error de registro aplica a una deuda con el patrono o a un anticipo entregado sin Bancos ni retiro.',
+      'Anular por error de registro aplica a una deuda con el patrono o a un anticipo entregado en efectivo, sin banco ni retiro.',
       { campo: 'causa' },
     );
   }

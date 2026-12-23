@@ -67,6 +67,13 @@ const dependencias: DependenciasDeReportes = {
   cifras: { parametro: async () => ({ valor: '60' }) as never },
   empresa: { datos: async () => ({ nombre: 'Finca', nit: null }) },
   excel: { escribirVarias: async (hojas) => Buffer.from(JSON.stringify(hojas)) },
+  modulos: { activosPara: async () => new Set(['planilla', 'bancos']) },
+};
+
+const sinBancos: DependenciasDeReportes = {
+  ...dependencias,
+  modulos: { activosPara: async () => new Set(['planilla']) },
+  consultas: { ...consultas, sueldosPagadosYPorPagar: async () => [{ forma: 'Efectivo sin banco', monto: '5.00' }] },
 };
 
 const solicitud = (cambios: Partial<SolicitudDeReporte> = {}): SolicitudDeReporte => ({
@@ -140,5 +147,30 @@ describe('reportes de planilla', () => {
       accion: 'exportar',
       anterior: { reporte: 'libro-de-salarios', filas: 1 },
     });
+  });
+
+  it('sin Bancos ni retiros guardados, los reportes no nombran los retiros', async () => {
+    const consultar = new ConsultarReporte(sinBancos);
+
+    const sueldos = await consultar.ejecutar(operador, solicitud({ clave: 'sueldos-pagados-y-por-pagar' }));
+    const contingencia = await consultar.ejecutar(operador, solicitud({ clave: 'contingencia-laboral' }));
+
+    expect(sueldos.secciones ?? []).toEqual([]);
+    expect([...sueldos.notas, ...contingencia.notas].join(' ')).not.toMatch(/retiro/i);
+  });
+
+  it('sin Bancos, un retiro que quedó abierto se sigue viendo', async () => {
+    const consultar = new ConsultarReporte({
+      ...sinBancos,
+      consultas: {
+        ...sinBancos.consultas,
+        retirosAbiertos: async () => [{ retiro: '1-2026', monto: '5.00', dias: 2 }],
+        veLaEmpresaEntera: async () => true,
+      },
+    });
+
+    const sueldos = await consultar.ejecutar(operador, solicitud({ clave: 'sueldos-pagados-y-por-pagar' }));
+
+    expect(sueldos.secciones?.map((seccion) => seccion.clave)).toEqual(['retiros-abiertos']);
   });
 });

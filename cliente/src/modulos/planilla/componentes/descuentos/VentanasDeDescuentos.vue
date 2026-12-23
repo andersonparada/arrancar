@@ -83,6 +83,7 @@ const configuracion = usarConfiguracionDeDescuentos();
     :permisos="permisosDeAbonos"
     :cuentas="medios.opcionesDeCuentas.value"
     :puede-ver-cuentas="medios.puedeVerCuentas"
+    :con-bancos="medios.bancosActivo"
   />
   <VentanaDeReintegros
     :pantalla="reintegros"

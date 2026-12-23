@@ -69,7 +69,7 @@ const vacio = computed(() => {
       etiqueta="Quién paga el efectivo"
       requerido
       :longitud-maxima="150"
-      ayuda="Su nombre queda en el pago. Sin Bancos activo no hay otro control: conviene que la persona firme o ponga huella."
+      ayuda="Su nombre queda en el pago. En efectivo no hay otro control: conviene que la persona firme o ponga huella."
       :error="errores.pagador"
     />
     <CampoTexto
@@ -89,7 +89,7 @@ const vacio = computed(() => {
         primero y luego reparta.
       </template>
       <template v-else-if="!puedeVerMedios">
-        Su usuario no puede ver las cuentas de Bancos: pida a quien administra Bancos el permiso, o que haga este pago.
+        Su usuario no puede ver las cuentas bancarias: pida el permiso a quien las administra, o que haga este pago.
       </template>
       <template v-else>
         No hay {{ edicion.forma === 'cheques' ? 'chequeras con cheques disponibles' : 'cuentas bancarias activas' }}.
@@ -97,7 +97,7 @@ const vacio = computed(() => {
         <RouterLink
           :to="edicion.forma === 'cheques' ? '/bancos/chequeras' : '/bancos/cuentas-bancarias'"
           class="font-medium underline underline-offset-2"
-          >Bancos</RouterLink
+          >{{ edicion.forma === 'cheques' ? 'Chequeras' : 'Cuentas bancarias' }}</RouterLink
         >.
       </template>
     </p>

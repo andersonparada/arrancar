@@ -53,7 +53,7 @@ export const NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO: Record<FormaDePagoDeAnticipo,
 /** Lo que explica cada clase al elegirla, para que el operador sepa qué está registrando y qué documento necesita. */
 export const AYUDA_DE_CLASE: Record<ClaseDeDescuento, string> = {
   anticipo:
-    'Un anticipo que la persona ya recibió antes de usar Arrancar. Para entregar uno nuevo use «Registrar y pagar anticipo»: se paga por Bancos o, sin Bancos, en efectivo; también puede dejarlo registrado para que otra persona lo pague. Se descuenta en el mínimo de períodos que fija la empresa (cinco o más), salvo que la persona haya pedido menos por escrito.',
+    'Un anticipo que la persona ya recibió antes de usar Arrancar. Para entregar uno nuevo use «Registrar y pagar anticipo»: se paga en el mismo paso; también puede dejarlo registrado para que otra persona lo pague. Se descuenta en el mínimo de períodos que fija la empresa (cinco o más), salvo que la persona haya pedido menos por escrito.',
   deuda_con_el_patrono:
     'Cada préstamo, vale de la tienda o comisariato o daño es un descuento propio, con su monto y su documento (vale, pagaré o aceptación). No se puede obligar a nadie a comprar en la tienda o comisariato de la empresa (CT art. 62 a): solo se descuenta un saldo firmado, con su total. Un daño solo se descuenta con la aceptación escrita de la persona o con sentencia (Código de Trabajo, art. 61).',
   embargo_alimentos:

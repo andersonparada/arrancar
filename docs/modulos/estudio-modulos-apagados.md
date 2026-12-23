@@ -205,7 +205,7 @@ B puede dar falsos positivos con palabras comunes («bancos», «ventas»): busc
 |---|---|---|
 | **MOD-VIS-1** Base | Tipo común, filtros del servidor, menú y rutas, pruebas A y C; marcar permisos, variables y menús de módulos sin ramas abiertas; permisos de usuario; Correos enviados | Las tres |
 | **MOD-VIS-2** Cultivos y Parcelas | Semilla de forraje, asignaciones, labores, cosechas, reportes, textos. Agrónomo antes y al revisar pantallas | **Finca** (es el ejemplo del dueño) |
-| **MOD-VIS-3** Planilla | Retiros, textos de Bancos y Contabilidad, variables, reportes | **Finca y oficina** |
+| **MOD-VIS-3** Planilla (**hecho**, 2026-12-23) | Retiros, textos de Bancos y Contabilidad, variables, reportes | **Finca y oficina** |
 | **MOD-VIS-4** Inventarios y Ventas y cobros (**hecho**, 2026-12-23) | Caja, funciones, productos, movimientos, textos, Excel | **Comercio** |
 | **MOD-VIS-5** Contabilidad, Libros y Activos fijos (**hecho**, 2026-12-23) | Enlaces, conceptos de gasto, filtros, avisos. Contador | **Oficina**; algo en comercio |
 | **MOD-VIS-6** Bancos, CxP, Caja chica, Liquidar, Multimoneda, Empresas | Columnas de moneda, conceptos, textos | Poco, en las tres |
@@ -557,3 +557,33 @@ rechaza esas operaciones. Consecuencia: la pantalla de roles de una cuenta sin B
 - Resolver lo anterior: o se retira el soporte de la caja sin Bancos (y las cuentas de las pruebas de caja llevan Bancos) y
   se marcan los permisos, o se deja así.
 - Los textos de aprobaciones y los demás módulos van en MOD-VIS-5 a 7.
+
+## MOD-VIS-3: hecho (2026-12-23)
+
+Entero: pestaña de retiros, textos, variables, permisos, reportes y la nota del Excel de anticipos. Sin migraciones.
+
+**Decisiones**
+- **Pagos y retiros:** sin Bancos el menú y la pantalla se llaman «Pagos». La pestaña «Retiros» sale con Bancos o si hay
+  retiros guardados, así que lo registrado se sigue viendo.
+- **Textos:** se prefirió el texto neutro («el banco», «el libro de bancos», el nombre de la pantalla en los enlaces). Lo de
+  contabilidad (fecha de anulación, partidas al anular por error, cuenta contra la que anotar un préstamo) solo sale con
+  Contabilidad. Anular un pago nombra el banco solo si ese pago lo movió.
+- **Permisos:** `planilla.declaraciones.pagar` y `planilla.descuentos.pagar_reintegros` piden Bancos (las dos operaciones ya lo
+  exigían). `planilla.anticipos.pagar` no: también entrega efectivo. Un reintegro que quedó «por el banco» se resuelve
+  anulándolo (`planilla.descuentos.reintegrar`) y registrándolo de nuevo, que entonces va en la planilla.
+- **Variables:** con Bancos, las cinco de pagos y retiros y `descuentos.forma_de_reintegro`; con Contabilidad,
+  `aprobacion.exigir_periodo_abierto` y las de `planilla.contabilidad.*`, incluida `especie_con_iva`: su aviso solo lo pide
+  Contabilidad (`responder-a-contabilidad.ts`), así que sin ella no avisaba de nada. `liberacion_en_produccion` pide además
+  Cultivos o Ganadería.
+- **Reportes:** sin Bancos ni retiros guardados, «Sueldos pagados y por pagar» y «Contingencia laboral» no los nombran, y
+  «Anticipos por pagar» quita la columna del retiro. Se quitó la nota que prometía el costo por ciclo y labor.
+- **Excepciones de las pruebas:** no queda ninguna de Planilla (B: 122 a 99; C: 20 a 7).
+
+**Pendientes**
+- Con retiros abiertos de cuando había Bancos, sus variables ya no salen en Configuración (vale lo guardado). Con la
+  separación en `bloquear`, el faltante lo liquida o anula otra persona.
+- La ruta de la pantalla conserva el título «Pagos y retiros» en la pestaña del navegador, y «Volver a Pagos y retiros» en la
+  ficha de un pago.
+- Las pantallas del día de la cuadrilla (PL-DIA-7a) y el recibo (PL-DIA-11) no se tocaron.
+- Falta verlo en el navegador (MOD-VIS-8).
+

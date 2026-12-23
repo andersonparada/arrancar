@@ -144,8 +144,8 @@ export function datosPorError(edicion: EdicionDeAnulacionPorError) {
   return { dineroDeLaCaja: dinero, ...(dinero === 'a_otra_persona' ? { correcto: correctoDe(edicion) } : {}) };
 }
 
-const REVERSA = [
-  'No se le cobra nada: el anticipo queda como si no se hubiera registrado y Contabilidad reversa la entrega con la fecha de hoy. Hacen falta los permisos de anular y de condonar.',
+const reversaDe = (conContabilidad: boolean): string[] => [
+  `No se le cobra nada: el anticipo queda como si no se hubiera registrado${conContabilidad ? ' y la contabilidad reversa la entrega con la fecha de hoy' : ''}. Hacen falta los permisos de anular y de condonar.`,
   'Si hay un papel firmado o con huella, consérvelo: queda marcado en el reporte.',
 ];
 
@@ -160,11 +160,15 @@ export function lineasDelEfectivo(edicion: EdicionDeAnulacionPorError, original:
 }
 
 /** Qué va a pasar según la respuesta sobre la caja. */
-export function lineasDelAnticipoPorError(edicion: EdicionDeAnulacionPorError | undefined): string[] {
+export function lineasDelAnticipoPorError(
+  edicion: EdicionDeAnulacionPorError | undefined,
+  conContabilidad = true,
+): string[] {
   if (!edicion?.dinero) return ['Diga si el dinero salió de la caja.'];
   const camino = caminoEnLugarDeAnular(edicion.dinero);
   if (camino) return [camino];
-  if (edicion.dinero === 'no_salio') return REVERSA;
+  const reversa = reversaDe(conContabilidad);
+  if (edicion.dinero === 'no_salio') return reversa;
   const monto = esMonto(decimal(edicion.monto)) ? ` de ${formatearMonto(decimal(edicion.monto))}` : '';
-  return [...REVERSA, `En el mismo paso se registra el anticipo correcto${monto}, ya entregado.`];
+  return [...reversa, `En el mismo paso se registra el anticipo correcto${monto}, ya entregado.`];
 }

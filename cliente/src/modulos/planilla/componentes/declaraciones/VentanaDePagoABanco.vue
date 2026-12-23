@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -18,6 +19,7 @@ defineProps<{
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDePagoABanco>({ required: true });
+const conContabilidad = usarSesion().moduloActivo('contabilidad');
 </script>
 
 <template>
@@ -34,7 +36,7 @@ const edicion = defineModel<EdicionDePagoABanco>({ required: true });
       />
       <p v-if="!cuentas.length" class="text-sm text-tierra-700 dark:text-tierra-200" role="status">
         No hay cuentas bancarias disponibles para usted. Se crean en
-        <RouterLink to="/bancos/cuentas-bancarias" class="font-medium underline">Bancos</RouterLink>.
+        <RouterLink to="/bancos/cuentas-bancarias" class="font-medium underline">Cuentas bancarias</RouterLink>.
       </p>
       <CampoTexto
         v-model="edicion.fecha"
@@ -42,7 +44,7 @@ const edicion = defineModel<EdicionDePagoABanco>({ required: true });
         tipo="date"
         :maximo="hoy"
         :error="errores.fecha"
-        ayuda="Debe caer en un período contable abierto."
+        :ayuda="conContabilidad ? 'Debe caer en un período contable abierto.' : undefined"
       />
       <CampoTexto
         v-model="edicion.referencia"

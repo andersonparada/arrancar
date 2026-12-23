@@ -1,6 +1,9 @@
 import { columna, NOTA_DE_ALCANCE, notasDeReserva, type DefinicionDeReporte } from './definicion-de-reporte.js';
 import { leerContingencia } from './contingencia/leer-contingencia.js';
 
+const NOTA_DE_LOS_RETIROS =
+  'Los retiros de efectivo abiertos que pasaron el plazo configurado salen solo con el permiso de ver pagos.';
+
 /**
  * Lo que la empresa debe revisar o corregir para quedar en regla con las leyes laborales, al corte del `hasta` del período.
  * Es un saldo a esa fecha: las relaciones terminadas sin finiquito salen sin importar cuándo terminaron.
@@ -24,10 +27,9 @@ export const contingenciaLaboral: DefinicionDeReporte = {
     'Sin el permiso de ver montos, el reporte sale sin cifras. Las cuotas del IGSS son las que se habrían pagado con las tasas vigentes.',
     'Pendiente: los extranjeros sin permiso de trabajo llegan cuando Planilla guarde ese permiso.',
     'La empresa no admite menores de 18 años (P-13); por eso no hay avisos de menores.',
-    'Los retiros de efectivo abiertos que pasaron el plazo (planilla.retiros.dias_para_aviso) salen solo con el permiso de ver pagos.',
   ],
   leer: async (fuentes, operador, filtro) => ({
     filas: await leerContingencia(fuentes, operador, filtro),
-    notas: notasDeReserva(filtro.verEmbargos),
+    notas: [...(filtro.conBancos ? [NOTA_DE_LOS_RETIROS] : []), ...notasDeReserva(filtro.verEmbargos)],
   }),
 };

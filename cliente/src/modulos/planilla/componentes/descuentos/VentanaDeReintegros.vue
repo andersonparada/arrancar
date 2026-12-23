@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
@@ -28,9 +29,10 @@ const { edicion, reintegros, cargando, registro, anulacion, anulando, motivoDeAn
 const { pago, puedePagar } = props.pantalla;
 
 const descuento = computed(() => edicion.value.descuento);
+const conBancos = usarSesion().moduloActivo('bancos');
 const avisoDeAnulacion = computed(() => {
   const estado = reintegros.value.find(({ id }) => id === anulando.value)?.estado;
-  return avisoAlAnularReintegro(estado, sePuedePasarAlFiniquito(edicion.value));
+  return avisoAlAnularReintegro(estado, sePuedePasarAlFiniquito(edicion.value), conBancos);
 });
 const puede = computed(() => (descuento.value ? sePuedeReintegrar(descuento.value, props.permisos) : false));
 </script>

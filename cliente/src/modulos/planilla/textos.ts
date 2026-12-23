@@ -83,6 +83,9 @@ export const VENTANAS_PLANILLA = {
   pagos: {
     titulo: 'Pagos y retiros',
     descripcion: 'Lo que ya se pagó de las planillas y el efectivo que se retiró del banco para pagar jornales.',
+    /** Sin Bancos y sin retiros guardados no hay nada que retirar ni que nombrar. */
+    tituloSinRetiros: 'Pagos',
+    descripcionSinRetiros: 'Lo que ya se pagó de las planillas.',
     nuevoRetiro: 'Retirar efectivo',
   },
   recibosParaFirmar: {

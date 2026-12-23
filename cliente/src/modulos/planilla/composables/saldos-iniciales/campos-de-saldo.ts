@@ -57,13 +57,13 @@ export const GRUPOS_DE_CAMPOS: GrupoDeCampos[] = [
         clave: 'provisionAguinaldo',
         etiqueta: 'Provisión de aguinaldo',
         ayuda:
-          'Lo devengado desde el 1-12 hasta el corte, sin lo pendiente del período anterior (ese va en su propio campo; la apertura contable suma los dos).',
+          'Lo devengado desde el 1-12 hasta el corte, sin lo pendiente del período anterior (ese va en su propio campo).',
       },
       {
         clave: 'provisionBono14',
         etiqueta: 'Provisión de Bono 14',
         ayuda:
-          'Lo devengado desde el 1-7 hasta el corte, sin lo pendiente del período anterior (ese va en su propio campo; la apertura contable suma los dos).',
+          'Lo devengado desde el 1-7 hasta el corte, sin lo pendiente del período anterior (ese va en su propio campo).',
       },
       { clave: 'provisionVacaciones', etiqueta: 'Provisión de vacaciones' },
       { clave: 'provisionIndemnizacion', etiqueta: 'Provisión de indemnización' },

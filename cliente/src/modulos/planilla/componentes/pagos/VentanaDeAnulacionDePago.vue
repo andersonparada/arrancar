@@ -1,13 +1,16 @@
 <script setup lang="ts">
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import { ayudaDeLaFechaDeAnulacion } from '../../composables/planillas/ayuda-de-anulacion';
 import type { EdicionDeAnulacionDePago } from '../../composables/pagos/anulacion-de-pago';
 
 /** Anular un pago o un retiro: dice qué pasa, pide el motivo y, si hace falta, otra fecha contable. */
 defineProps<{ titulo: string; consecuencias: string[]; errores: Record<string, string>; enviando: boolean }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAnulacionDePago>({ required: true });
+const conContabilidad = usarSesion().moduloActivo('contabilidad');
 </script>
 
 <template>
@@ -27,10 +30,10 @@ const edicion = defineModel<EdicionDeAnulacionDePago>({ required: true });
       />
       <CampoTexto
         v-model="edicion.fecha"
-        etiqueta="Fecha contable de la anulación"
+        etiqueta="Fecha de la anulación"
         tipo="date"
         :error="errores.fecha"
-        ayuda="Si la deja vacía, es hoy. Debe caer en un período contable abierto."
+        :ayuda="ayudaDeLaFechaDeAnulacion(conContabilidad)"
       />
     </form>
     <template #pie>

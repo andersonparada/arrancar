@@ -9,7 +9,11 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import FiltroDePeriodo from '@/modulos/core/componentes/reportes/FiltroDePeriodo.vue';
 import ReporteArmado from '../componentes/reportes/ReporteArmado.vue';
-import { puedeExportarElReporte, reporteDeLaClave } from '../composables/reportes/catalogo-de-reportes';
+import {
+  descripcionDelReporte,
+  puedeExportarElReporte,
+  reporteDeLaClave,
+} from '../composables/reportes/catalogo-de-reportes';
 import { usarExcelDeReporte, usarReporteTabular } from '../composables/reportes/usar-reporte-tabular';
 
 const props = defineProps<{ clave: string }>();
@@ -40,7 +44,7 @@ const imprimir = (): void => window.print();
   <div v-else class="space-y-4">
     <EncabezadoPagina
       :titulo="definicion.titulo"
-      :descripcion="definicion.descripcion"
+      :descripcion="descripcionDelReporte(definicion, sesion.moduloActivo('bancos'))"
       :volver="volver"
       class="print:hidden"
     >

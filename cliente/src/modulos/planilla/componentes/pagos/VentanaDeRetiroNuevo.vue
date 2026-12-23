@@ -45,8 +45,9 @@ const medios = computed(() => (esCheque.value ? props.chequeras : props.cuentas)
       <p v-if="!medios.length" class="text-sm text-tierra-700 dark:text-tierra-200" role="status">
         No hay {{ esCheque ? 'chequeras con cheques disponibles' : 'cuentas bancarias disponibles' }} para usted. Se
         crean en
-        <RouterLink :to="esCheque ? '/bancos/chequeras' : '/bancos/cuentas-bancarias'" class="font-medium underline"
-          >Bancos</RouterLink
+        <RouterLink :to="esCheque ? '/bancos/chequeras' : '/bancos/cuentas-bancarias'" class="font-medium underline">{{
+          esCheque ? 'Chequeras' : 'Cuentas bancarias'
+        }}</RouterLink
         >.
       </p>
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
