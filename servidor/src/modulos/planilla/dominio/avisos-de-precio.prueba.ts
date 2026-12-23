@@ -26,6 +26,12 @@ describe('el precio frente al mínimo del día', () => {
     expect(avisoDelMinimo(datos({ ...porHora, precio: '15.7949' }))?.codigo).toBe('precio_bajo_el_minimo');
   });
 
+  it('por hora dice la cuenta de las 8 horas y lo que hace falta, al centavo hacia arriba', () => {
+    expect(avisoDelMinimo(datos({ forma: 'hora', unidad: null, precio: '15.0000' }))?.mensaje).toBe(
+      'Q15.00 por hora son Q120.00 en 8 horas; el mínimo del día es Q126.36: hacen falta Q15.80 por hora.',
+    );
+  });
+
   it('lo que se suma al jornal no se compara', () => {
     expect(avisoDelMinimo(datos({ seSumaAlDia: true }))).toBeNull();
   });

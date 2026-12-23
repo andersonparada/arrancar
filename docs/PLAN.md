@@ -8042,3 +8042,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — Planilla PL-DIA-2b (piso de la hora extra y lo no pagado).** Ninguna hora extra baja de la mayor entre su precio, la hora del jornal y la hora mínima. Lo que no se completa se avisa por
   fecha, pide motivo al aprobar y entra en la contingencia. Se aplicaron los ajustes del contador: la parte diaria de la condición nunca pasa de lo que paga, la especie cuenta desde el consentimiento, con
   tope del 30 % del dinero antes de complementos (también ante embargos), y se avisa el exceso. Migración Planilla 0106. Detalle en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.3 y §19.4.
+- **2026-12-23 — Planilla PL-DIA-4 (pantallas «Labores y precios»).** En administración: las labores, cómo se paga cada una y sus precios,
+  generales o por localidad, con historial y anulación, «Precios que ya no alcanzan» con un botón para corregir cada uno, y los avisos del
+  servidor tal cual («hacen falta 11 cajas»). La forma de pago lleva ahora el siguiente precio ya cargado. Detalle y pendientes en §19.5
+  de `docs/modulos/diseno-dia-de-la-cuadrilla.md`.

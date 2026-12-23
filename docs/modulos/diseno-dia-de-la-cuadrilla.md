@@ -1483,7 +1483,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-2a | **Hecho (2026-12-23), ver §19.3.** Complementos al mínimo (tres valores) y al jornal por fecha, tiempo perdido por la empresa, complementaria. Casos 1 a 4, 9 a 11, 15, 16, 20 a 24, 26 y 35 | Servidor | PL-DIA-1, PL-MIN27 | Demo, bloque 1 |
 | PL-DIA-2b | **Hecho (2026-12-23), ver §19.5.** Piso de la hora extra para toda hora, avisos de complemento y jornal sin pagar con motivo y contingencia, y las dos variables. Casos 19 y 27 | Servidor | PL-DIA-2a | Demo, bloque 1 |
 | PL-DIA-3 | **Hecho (2026-12-23), ver §19.4.** Labores, formas y precios: tablas, permisos, auditoría, funciones de «ya se usó» y reglas de rebaja; sin Excel | Servidor | PL-DIA-1 | Demo, bloque 1 |
-| PL-DIA-4 | Pantallas «Labores y precios», con «Precios que ya no alcanzan» y «hacen falta 11 cajas» | Cliente | PL-DIA-3 | Demo, bloque 1 |
+| PL-DIA-4 | **Hecho (2026-12-23), ver §19.5.** Pantallas «Labores y precios», con «Precios que ya no alcanzan» y «hacen falta 11 cajas» | Cliente | PL-DIA-3 | Demo, bloque 1 |
 | PL-DIA-5a (se une con 5b) | Las seis tablas del día con sus funciones y disparadores; preparar y guardar, con causa por persona, horas extra, total del grupo y cruce con jornadas. Casos 25 y 28 | Servidor | PL-DIA-2a, PL-DIA-3 | Demo, bloque 1 |
 | PL-DIA-5b (se une con 5a) | Clave con contenido, borrador, alta de personas desde el día, pendientes (también la cantidad en blanco) y revisiones; bloqueo al calcular y aprobar; los dos papeles de intervinientes. Casos 29 a 31, sin el recargo | Servidor | PL-DIA-5a | Demo, bloque 1 |
 | PL-DIA-6a | Corregir y anular, con las personas que no se ven y el motivo solo cuando toca | Servidor | PL-DIA-5b | Demo, bloque 1 |
@@ -1705,6 +1705,31 @@ Migración Planilla `0106` (`tiempo_perdido` no pasa del monto de su línea). La
 
 - Bajar a mano un complemento no genera el aviso de lo no pagado; el promedio «bajo el mínimo» sí se vuelve a medir. Antes del primer cliente.
 - PL-DIA-13: la mitad del promedio por hora de quien va por tarea no está en este piso.
+
+### 19.5 PL-DIA-4, hecho (2026-12-23)
+
+`/planilla/labores` (administración, `planilla.labores.ver`) y la ficha `/planilla/labores/:laborId`. Sin migraciones.
+
+**Decisiones**
+
+- La labor se crea y se edita en una ventana; sus formas de pago y precios se manejan en la ficha. Al agregar una forma que lleva precio, se abre de una vez
+  «Poner precio».
+- «Precios que ya no alcanzan» va arriba de la lista (con `precios-de-labor.ver`), con «Poner precio» en cada fila, ya con la forma y la localidad.
+- La ventana del precio no pide motivo ni acuerdo hasta que el servidor responde `falta_motivo_de_la_rebaja`: el cliente no decide qué es una rebaja. Sus
+  rechazos quedan dentro de la ventana, tal cual, y sus avisos («hacen falta 11 cajas», el general que no le aplica, la rebaja sin acuerdo) se leen
+  antes de cerrarla con «Entendido».
+- El concepto no se pregunta: el servidor pone el de ley o conserva el que tenía. `m2_por_unidad` no se muestra y se conserva.
+- En pantalla se dice «localidad», porque sirve a cualquier rubro.
+- El servidor suma `preciosProximos` a cada forma (el siguiente precio ya cargado, general y por localidad): sin él, un precio puesto para enero se
+  veía como «Sin precio».
+
+**Pendientes**
+
+- PL-DIA-7b: «Precios pendientes», arriba de esta lista y en la planilla (no hay tablas del día todavía).
+- PL-DIA-9b: la cantidad por área (`m2_por_unidad`) en el formulario. PL-DIA-18: Excel.
+- Los mensajes de rebaja del servidor dicen «finca»; conviene que digan «localidad» (o que dependa del rubro).
+- La cuenta «hacen falta N» solo sale al poner el precio; la tarjeta de la forma no la repite.
+- Revisar las pantallas en el navegador y en celular (no se levantó la aplicación).
 
 ---
 

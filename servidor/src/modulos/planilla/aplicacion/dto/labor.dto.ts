@@ -1,4 +1,4 @@
-import type { AvisoDeLabor } from '../../dominio/avisos-de-precio.js';
+import type { AvisoDeLabor, EquivalenciaPorHora } from '../../dominio/avisos-de-precio.js';
 import type { CantidadPropuesta, EstadoDePrecio, FormaDePagoDeLabor } from '../../dominio/datos-de-labor.js';
 import type { DatosDeForma, DatosDeLabor } from '../../dominio/datos-de-labor.js';
 
@@ -34,6 +34,8 @@ export interface FormaDeLaborDto {
   predeterminada: boolean;
   activo: boolean;
   preciosVigentes: PrecioRigeDto[];
+  /** El siguiente precio ya cargado para después de hoy, general y de cada finca. */
+  preciosProximos: PrecioRigeDto[];
 }
 
 export interface LaborDto extends Omit<DatosDeLabor, 'destinoDelCosto'> {
@@ -92,6 +94,8 @@ export interface PrecioQueNoAlcanzaDto {
   localidadNombre: string | null;
   precio: string;
   minimoDiario: string;
+  /** Solo en los precios por hora. */
+  porHora: EquivalenciaPorHora | null;
   /** Desde qué día no alcanza: hoy, o cuando rige el mínimo ya cargado. */
   desde: string;
 }
