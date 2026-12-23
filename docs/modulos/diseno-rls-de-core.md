@@ -413,9 +413,13 @@ select p.oid::regprocedure::text as funcion, has_function_privilege('arrancar_ap
 | `planilla-reportes-isr.api.prueba.ts` | `comoPropietario` |
 | Bancos `0011` | El migrador |
 
-- **Comprobado:** con las 183 funciones cambiadas y sin `temporary`, pasaron 50 archivos y 525 pruebas (núcleo, bitácora,
-  Cultivos, Ventas y cobros, y las de Planilla, Inventarios, Contabilidad y reportes que usan estas funciones o tablas
-  temporales). No se corrió la suite completa.
+- **Comprobado:** con las 183 funciones cambiadas y sin `temporary` en las tres bases de la corrida, pasaron 524 de 525
+  pruebas en 50 archivos (núcleo, bitácora, Cultivos, Ventas y cobros, y las de Planilla, Inventarios, Contabilidad y
+  reportes que usan estas funciones o tablas temporales). No se corrió la suite completa.
+- **La que falla no es por este paso:** «el plan de R1» de `cuentas-por-pagar-reportes-rendimiento.api.prueba.ts` pasa en
+  una base recién clonada y falla desde la segunda corrida en la misma base (PostgreSQL elige recorrer entera
+  `aplicaciones_de_notas`). Se repitió tres veces en bases con el cambio y tres sin él, con el mismo resultado. Quien
+  programe R-6 la verá fallar si reutiliza su prefijo; arreglarla es otro paso.
 
 ### 6. Pruebas
 
