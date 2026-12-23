@@ -7777,3 +7777,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   representante: al mover la fecha, el saldo se corrige a lo que el ciclo llevaba en proceso, sin las compras, que se asignan otra vez.
   `seguridad` confirma P-7 antes de unir. Encontró que una compra puede quedar fuera de la contabilidad si cambia la fecha de inicio: pasos
   nuevos **CT-FI-a**, **CT-FI-b**, **CT-FI-c**, **EM-2.14** y **EM-2.15**, obligatorios antes del primer cliente en producción. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-9d: diseño de datos (2026-12-23)».
+- **2026-12-23, CU-9d hecho (servidor).** Migración de Cultivos `0062`, solo funciones. CU-5f aún no está programado: hasta
+  entonces no se puede cargar aparte una compra anterior al inicio. Pendientes: `seguridad` (P-7), CU-9c y los pasos CT-FI y
+  EM-2.14 y 2.15. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-9d hecho».
