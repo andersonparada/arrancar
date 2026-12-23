@@ -8,6 +8,7 @@ import type { TratamientoDeAnticipos } from '../../dominio/cobros/anticipos.js';
 import type { Cobro, CobroNuevo } from '../../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../../dominio/cobros/lineas-del-cobro.js';
 import type { FormaQueSeRegistra, MedioDeCobro } from '../../dominio/cobros/medios-del-cobro.js';
+import type { CobroDirectoDelRango } from './puertos-del-efectivo-directo.js';
 
 /** El número del recibo ya tomado de la numeración activa, con el número impreso armado. */
 export interface NumeroDeRecibo {
@@ -191,7 +192,7 @@ export interface ConsultasDeCobros {
   /** Las diferencias menores nacidas de ese cobro, también las anuladas. */
   ajustesDe(cobroId: string): Promise<AjusteDeSaldo[]>;
   /** Los cobros directos vigentes del rango (§24.8-E, reporte «Cobrado sin caja ni banco»). */
-  directosDelRango(rango: { desde: string; hasta: string }): Promise<FilaDeCobro[]>;
+  directosDelRango(rango: { desde: string; hasta: string }): Promise<CobroDirectoDelRango[]>;
   /** Por cobro: quién vendió y la clase de las ventas que abonó. Los cobros sin ventas no aparecen. */
   origenDeVentaDe(cobroIds: readonly string[]): Promise<Map<string, OrigenDeVentaDelCobro>>;
   /** Anticipos de servicio vigentes con saldo a favor y fecha pactada anterior a `hoy` (§24.10-F3). */

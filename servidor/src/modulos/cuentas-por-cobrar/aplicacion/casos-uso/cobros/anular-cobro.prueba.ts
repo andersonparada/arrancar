@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { hashDeAnulacionDeCobro } from '../../../dominio/devolucion.js';
 import { EscenarioDeSaldos } from '../../../pruebas/escenario-de-saldos.js';
 import { AnularCobro } from './anular-cobro.js';
@@ -51,6 +51,10 @@ describe('anular un cobro', () => {
       accion: 'anular_cobro_directo',
       hash: hashDeAnulacionDeCobro(recibo.id),
     });
-    await expect(anular(recibo.id, autorizacionId)).resolves.toBeDefined();
+    const dependencias = e.deAnular();
+    const anotada = vi.spyOn(dependencias.anulaciones, 'anular');
+    const pedido = { cobroId: recibo.id, motivo: 'Se registró mal', autorizacionId, puedeAnularDelPasado: true };
+    await new AnularCobro(dependencias).ejecutar(e.operador, pedido);
+    expect(anotada).toHaveBeenCalledWith(recibo.id, expect.objectContaining({ autorizacionId }));
   });
 });

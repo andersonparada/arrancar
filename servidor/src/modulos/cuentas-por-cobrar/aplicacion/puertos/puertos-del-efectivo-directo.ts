@@ -1,4 +1,20 @@
 import type { MedioDeDevolucion } from '../../dominio/medios-de-devolucion.js';
+import type { FilaDeCobro } from './puertos-de-cobros.js';
+
+export interface AnulacionLeida {
+  fecha: string;
+  motivo: string;
+  anuladoPor: string | null;
+  /** La segunda persona de un cobro directo. */
+  autorizadoPor: string | null;
+}
+
+/** Un cobro directo visto desde el período que se consulta. */
+export interface CobroDirectoDelRango extends FilaDeCobro {
+  /** Contaba al `hasta`: vigente o dado de baja después. */
+  contabaAlHasta: boolean;
+  anulacion: AnulacionLeida | null;
+}
 
 /** El efectivo de los cobros directos visto a una fecha (§24.8-E.5). */
 export interface SaldosDelEfectivoDirecto {

@@ -25,6 +25,7 @@ import { numeroImpresoDelRecibo } from '../dominio/cobros/numero-del-recibo.js';
 import { etiquetaDe } from '../dominio/documento-por-cobrar.js';
 export { BancoEnMemoria, NotasEnMemoria } from './dobles-de-bancos-del-cobro.js';
 import type { DocumentosEnMemoria } from './dobles-de-cartera.js';
+import type { CobroDirectoDelRango } from '../aplicacion/puertos/puertos-del-efectivo-directo.js';
 
 /** Guarda los cobros, sus aplicaciones y sus retenciones en listas, y los lee como la base los leería. */
 export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
@@ -106,9 +107,11 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
     return [];
   }
 
-  async directosDelRango({ desde, hasta }: { desde: string; hasta: string }): Promise<FilaDeCobro[]> {
+  async directosDelRango({ desde, hasta }: { desde: string; hasta: string }): Promise<CobroDirectoDelRango[]> {
     const filas = (await this.listar()).filas;
-    return filas.filter(({ cobro }) => cobro.forma === 'directo' && cobro.fecha >= desde && cobro.fecha <= hasta);
+    return filas
+      .filter(({ cobro }) => cobro.forma === 'directo' && cobro.fecha >= desde && cobro.fecha <= hasta)
+      .map((fila) => ({ ...fila, contabaAlHasta: fila.cobro.estado === 'vigente', anulacion: null }));
   }
 
   origenDeVentaDe = async (): Promise<Map<string, OrigenDeVentaDelCobro>> => new Map();

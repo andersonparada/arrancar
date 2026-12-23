@@ -14,6 +14,7 @@ import type {
   PaginacionDeCobros,
   RetencionLeida,
 } from '../../aplicacion/puertos/puertos-de-cobros.js';
+import type { CobroDirectoDelRango } from '../../aplicacion/puertos/puertos-del-efectivo-directo.js';
 import { documentos as documentosDeLibroDeVentas } from '../../../libro-de-ventas/infraestructura/persistencia/documentos.tablas.js';
 import type { AjusteDeSaldo } from '../../dominio/ajuste-de-saldo.js';
 import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
@@ -23,6 +24,7 @@ import { ajusteDeFila } from './repositorio-de-ajustes.drizzle.js';
 import { cobroDeFila } from './cobro.mapeador.js';
 import { aLineaLeida, columnasLeidas } from './lineas-de-cobro-leidas.js';
 import { cobros } from './cobros.tablas.js';
+import { conSuBaja, directosDelPeriodo } from './directos-del-rango.consulta.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
 import { origenDeVentaDeLosCobros } from './origen-de-venta-de-cobros.drizzle.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
@@ -144,15 +146,9 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
     return filas.map(ajusteDeFila);
   }
 
-  async directosDelRango({ desde, hasta }: { desde: string; hasta: string }): Promise<FilaDeCobro[]> {
-    const donde = and(
-      eq(cobros.forma, 'directo'),
-      eq(cobros.estado, 'vigente'),
-      gte(cobros.fecha, desde),
-      lte(cobros.fecha, hasta),
-    );
-    const filas = await this.seleccionar(donde).orderBy(asc(cobros.fecha), asc(cobros.numero));
-    return filas.map(aFila);
+  async directosDelRango(rango: { desde: string; hasta: string }): Promise<CobroDirectoDelRango[]> {
+    const filas = await this.seleccionar(directosDelPeriodo(rango)).orderBy(asc(cobros.fecha), asc(cobros.numero));
+    return conSuBaja(filas.map(aFila), rango.hasta);
   }
 
   origenDeVentaDe(cobroIds: readonly string[]): Promise<Map<string, OrigenDeVentaDelCobro>> {

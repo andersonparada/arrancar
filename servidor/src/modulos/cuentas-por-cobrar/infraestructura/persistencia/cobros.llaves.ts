@@ -3,6 +3,7 @@ import { foreignKey, index, unique, uniqueIndex } from 'drizzle-orm/pg-core';
 import { movimientos as movimientosDeBancos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
+import { autorizacionesDeCaja } from './autorizaciones-de-caja.tablas.js';
 import type { ColumnasDeCobro as T } from './cobros.restricciones.js';
 import { depositosDeEfectivo } from './depositos-de-efectivo.tablas.js';
 import { movimientosDeCaja } from './movimientos-de-caja.tablas.js';
@@ -25,6 +26,11 @@ export const llavesDeCobro = (t: T) => [
     name: 'cobros_numeracion_fk',
     columns: [t.numeracionId, t.empresaId, t.documentoDeRecibo],
     foreignColumns: [numeracionesDeControl.id, numeracionesDeControl.empresaId, numeracionesDeControl.documento],
+  }),
+  foreignKey({
+    name: 'cobros_autorizacion_de_anulacion_fk',
+    columns: [t.autorizacionDeAnulacionId, t.empresaId],
+    foreignColumns: [autorizacionesDeCaja.id, autorizacionesDeCaja.empresaId],
   }),
 ];
 

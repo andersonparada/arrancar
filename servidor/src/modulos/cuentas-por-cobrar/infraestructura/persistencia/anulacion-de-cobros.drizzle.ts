@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { RepositorioDeAnulacionDeCobros } from '../../aplicacion/puertos/puertos-de-anulacion.js';
+import type { DatosDeLaBaja, RepositorioDeAnulacionDeCobros } from '../../aplicacion/puertos/puertos-de-anulacion.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { cobros } from './cobros.tablas.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
@@ -34,7 +34,7 @@ export class AnulacionDeCobrosDrizzle implements RepositorioDeAnulacionDeCobros 
     }));
   }
 
-  async anular(cobroId: string, { fecha, anuladoPor, motivo }: { fecha: string; anuladoPor: string; motivo: string }) {
+  async anular(cobroId: string, { fecha, anuladoPor, motivo, autorizacionId }: DatosDeLaBaja) {
     const tx = transaccionEnCurso();
     const baja = { vigente: false, actualizadoEn: new Date() };
     // Solo lo que seguía vigente: lo ya quitado conserva su fecha de baja, que es la que leen los saldos al corte.
@@ -54,6 +54,7 @@ export class AnulacionDeCobrosDrizzle implements RepositorioDeAnulacionDeCobros 
         anuladoEn: new Date(),
         anuladoPor,
         motivoDeAnulacion: motivo,
+        autorizacionDeAnulacionId: autorizacionId,
       })
       .where(eq(cobros.id, cobroId));
   }

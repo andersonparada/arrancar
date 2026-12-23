@@ -41,6 +41,7 @@ beforeAll(async () => {
       fecha: '2026-04-20',
       anuladoPor: e.usuarioA,
       motivo: 'Prueba',
+      autorizacionId: null,
     }),
   );
 });

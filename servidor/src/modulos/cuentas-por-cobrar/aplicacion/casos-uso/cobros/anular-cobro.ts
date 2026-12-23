@@ -44,9 +44,9 @@ export class AnularCobro extends CasoDeUsoConFuncion<PeticionDeAnulacionDeCobro,
     const motivo = motivoValido(pedido.motivo);
     const fecha = await this.dependencias.reloj.hoy(operador);
     const cobro = await this.anulable(pedido, fecha);
-    await this.exigirSegundaPersona(operador, cobro, pedido.autorizacionId);
+    const autorizacionId = await this.exigirSegundaPersona(operador, cobro, pedido.autorizacionId);
     const colgado = await this.deshacer.cargar(cobro.id);
-    const eventos = await this.deshacer.ejecutar(operador, { cobro, motivo, fecha }, colgado);
+    const eventos = await this.deshacer.ejecutar(operador, { cobro, motivo, fecha, autorizacionId }, colgado);
     await this.dependencias.publicadorEventos.publicar([evento(operador, cobro, fecha), ...eventos]);
     return detalleDelCobro(this.dependencias.lecturas, cobro.id);
   }
@@ -64,8 +64,8 @@ export class AnularCobro extends CasoDeUsoConFuncion<PeticionDeAnulacionDeCobro,
     operador: Operador,
     cobro: CobroConSaldo,
     autorizacionId: string | undefined,
-  ): Promise<void> {
-    if (cobro.forma !== 'directo') return;
+  ): Promise<string | null> {
+    if (cobro.forma !== 'directo') return null;
     const consumida =
       autorizacionId !== undefined &&
       (await this.dependencias.autorizaciones.consumir(operador, {
@@ -74,6 +74,7 @@ export class AnularCobro extends CasoDeUsoConFuncion<PeticionDeAnulacionDeCobro,
         hash: hashDeAnulacionDeCobro(cobro.id),
       }));
     if (!consumida) throw new AnulacionDirectaSinSegundaPersona();
+    return autorizacionId;
   }
 }
 

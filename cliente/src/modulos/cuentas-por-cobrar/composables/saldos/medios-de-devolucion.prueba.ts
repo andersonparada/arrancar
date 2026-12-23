@@ -66,4 +66,9 @@ describe('texto al anular un cobro', () => {
     expect(ligada).not.toContain('también se anula');
     expect(resumenDeAnulacion(cobro({ forma: 'directo', movimientoId: null }))).not.toContain('Bancos');
   });
+
+  it('al anular avisa que regresar el dinero es devolver', () => {
+    expect(resumenDeAnulacion(cobro({ forma: 'deposito' }))).toContain('use Devolver');
+    expect(resumenDeAnulacion(cobro({ forma: 'solo_retenciones' }))).not.toContain('use Devolver');
+  });
 });

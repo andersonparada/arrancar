@@ -1,8 +1,10 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { MEDIOS_DE_COBRO, type MedioDeCobro } from '../../../dominio/cobros/medios-del-cobro.js';
 import { cobroDto, type CobroDto } from '../../dto/cobro.dto.js';
-import type { FilaDeCobro, OrigenDeVentaDelCobro } from '../../puertos/puertos-de-cobros.js';
+import type { OrigenDeVentaDelCobro } from '../../puertos/puertos-de-cobros.js';
 import type {
+  AnulacionLeida,
+  CobroDirectoDelRango,
   LineaDeDevolucionDelReporte,
   SaldosDelEfectivoDirecto,
 } from '../../puertos/puertos-del-efectivo-directo.js';
@@ -12,6 +14,8 @@ export interface CobroDirectoDelReporteDto extends CobroDto {
   vendedores: string[];
   /** Si lo abonado fue venta formal (FEL), de control, o ambas. */
   clases: Array<'formal' | 'control'>;
+  /** Con la fecha de anulación se marca en la lista, aunque sea posterior al período. */
+  anulacion: AnulacionLeida | null;
 }
 
 export interface DevolucionDelReporteDto extends Omit<LineaDeDevolucionDelReporte, 'montoCentavos' | 'cobroId'> {
@@ -21,10 +25,15 @@ export interface DevolucionDelReporteDto extends Omit<LineaDeDevolucionDelReport
   bajaElEfectivo: boolean;
 }
 
-/** Saldo anterior + cobrado − devuelto en efectivo − depositado = «Valores por depositar» a la fecha. */
+/**
+ * Saldo anterior + cobrado − anulado de recibos anteriores − devuelto en efectivo − depositado = «Valores por depositar»
+ * a la fecha.
+ */
 export interface CuadreDeValoresDto {
   saldoAnterior: string;
   cobrado: string;
+  /** Efectivo y cheques de recibos anteriores al período anulados dentro de él. */
+  anuladoDeRecibosAnteriores: string;
   devueltoEnEfectivo: string;
   depositado: string;
   valoresPorDepositar: string;
@@ -33,8 +42,11 @@ export interface CuadreDeValoresDto {
 export interface ReporteDeCobrosDirectosDto {
   desde: string;
   hasta: string;
+  /** Los cobrados en el período, también los anulados. */
   cobros: CobroDirectoDelReporteDto[];
-  /** Lo cobrado por cada medio dentro del período. */
+  /** «Anulados de períodos anteriores»: cobrados antes y anulados dentro de este. */
+  anuladosDePeriodosAnteriores: CobroDirectoDelReporteDto[];
+  /** Lo cobrado por cada medio dentro del período que contaba al `hasta`. */
   totalesPorMedio: Record<MedioDeCobro, string>;
   /** Efectivo y cheques cobrados sin caja en el período (dato aparte del saldo). */
   efectivoYChequesDelPeriodo: string;
@@ -52,7 +64,8 @@ export interface ReporteDeCobrosDirectosDto {
 }
 
 export interface DatosDelReporte {
-  filas: FilaDeCobro[];
+  /** Los del período y los anteriores anulados en él. */
+  filas: CobroDirectoDelRango[];
   devoluciones: LineaDeDevolucionDelReporte[];
   origenes: ReadonlyMap<string, OrigenDeVentaDelCobro>;
   /** Al día anterior a `desde`. */
@@ -62,27 +75,42 @@ export interface DatosDelReporte {
 
 const AVISO_DE_SALDO_NEGATIVO = 'Se ha devuelto más efectivo del que queda por depositar: cuente el dinero guardado.';
 
-function totalesDe(filas: FilaDeCobro[]) {
+const bajaValores = ({ cobro }: CobroDirectoDelRango) => cobro.medio === 'efectivo' || cobro.medio === 'cheque';
+
+const sumaDe = (filas: readonly CobroDirectoDelRango[]) =>
+  filas.reduce((suma, { cobro }) => suma + cobro.montoCentavos, 0);
+
+function totalesDe(filas: CobroDirectoDelRango[]) {
   const porMedio = new Map<string, number>(MEDIOS_DE_COBRO.map((medio) => [medio, 0]));
   for (const { cobro } of filas) porMedio.set(cobro.medio!, (porMedio.get(cobro.medio!) ?? 0) + cobro.montoCentavos);
-  const delPeriodo = (porMedio.get('efectivo') ?? 0) + (porMedio.get('cheque') ?? 0);
   const totalesPorMedio = Object.fromEntries(
     MEDIOS_DE_COBRO.map((medio) => [medio, deCentavos(porMedio.get(medio) ?? 0)]),
   ) as Record<MedioDeCobro, string>;
-  return { totalesPorMedio, delPeriodo };
+  return { totalesPorMedio, delPeriodo: sumaDe(filas.filter(bajaValores)) };
 }
 
-function cuadreDe({ antes, alFinal }: DatosDelReporte, cobradoCentavos: number): CuadreDeValoresDto {
+function cuadreDe(
+  { antes, alFinal }: DatosDelReporte,
+  { cobrado, anulado }: { cobrado: number; anulado: number },
+): CuadreDeValoresDto {
   const devuelto = alFinal.devueltoEnEfectivoCentavos - antes.devueltoEnEfectivoCentavos;
-  const depositado = antes.porDepositarCentavos + cobradoCentavos - devuelto - alFinal.porDepositarCentavos;
+  const depositado = antes.porDepositarCentavos + cobrado - anulado - devuelto - alFinal.porDepositarCentavos;
   return {
     saldoAnterior: deCentavos(antes.porDepositarCentavos),
-    cobrado: deCentavos(cobradoCentavos),
+    cobrado: deCentavos(cobrado),
+    anuladoDeRecibosAnteriores: deCentavos(anulado),
     devueltoEnEfectivo: deCentavos(devuelto),
     depositado: deCentavos(depositado),
     valoresPorDepositar: deCentavos(alFinal.porDepositarCentavos),
   };
 }
+
+const cobroDelReporte = (fila: CobroDirectoDelRango, origenes: DatosDelReporte['origenes']) => ({
+  ...cobroDto(fila),
+  vendedores: origenes.get(fila.cobro.id)?.vendedores ?? [],
+  clases: origenes.get(fila.cobro.id)?.clases ?? [],
+  anulacion: fila.anulacion,
+});
 
 const lineaDto = (
   { montoCentavos, cobroId, clases, ...linea }: LineaDeDevolucionDelReporte,
@@ -110,21 +138,21 @@ export function armarReporteDeDirectos(
   datos: DatosDelReporte,
 ): ReporteDeCobrosDirectosDto {
   const { filas, devoluciones, origenes, alFinal } = datos;
-  const { totalesPorMedio, delPeriodo } = totalesDe(filas);
+  const delRango = filas.filter(({ cobro }) => cobro.fecha >= rango.desde);
+  const anteriores = filas.filter(({ cobro }) => cobro.fecha < rango.desde);
+  const { totalesPorMedio, delPeriodo } = totalesDe(delRango.filter(({ contabaAlHasta }) => contabaAlHasta));
+  const anulado = sumaDe(anteriores.filter(bajaValores));
   return {
     ...rango,
-    cobros: filas.map((fila) => ({
-      ...cobroDto(fila),
-      vendedores: origenes.get(fila.cobro.id)?.vendedores ?? [],
-      clases: origenes.get(fila.cobro.id)?.clases ?? [],
-    })),
+    cobros: delRango.map((fila) => cobroDelReporte(fila, origenes)),
+    anuladosDePeriodosAnteriores: anteriores.map((fila) => cobroDelReporte(fila, origenes)),
     totalesPorMedio,
     efectivoYChequesDelPeriodo: deCentavos(delPeriodo),
     devoluciones: devoluciones.map((linea) => lineaDto(linea, origenes)),
     totalDevueltoEnEfectivo: devueltoPor(devoluciones, rango.hasta, true),
     totalDevueltoPorOtrosMedios: devueltoPor(devoluciones, rango.hasta, false),
     devueltoSinReciboPorDepositar: deCentavos(alFinal.sinReciboCentavos),
-    cuadre: cuadreDe(datos, delPeriodo),
+    cuadre: cuadreDe(datos, { cobrado: delPeriodo, anulado }),
     valoresPorDepositar: deCentavos(alFinal.porDepositarCentavos),
     avisos: alFinal.porDepositarCentavos < 0 ? [AVISO_DE_SALDO_NEGATIVO] : [],
   };

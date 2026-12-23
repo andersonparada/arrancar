@@ -1,8 +1,7 @@
-import { and, asc, eq, gte, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gte, lte, or, sql } from 'drizzle-orm';
 import { movimientos as movimientosDeBancos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type {
@@ -13,7 +12,9 @@ import type {
 import { cobros } from './cobros.tablas.js';
 import { devoluciones, devolucionesDeSaldo } from './devoluciones.tablas.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
+import { nombreDe } from './directos-del-rango.consulta.js';
 import { saleDeSuRecibo } from './efectivo-por-depositar.sql.js';
+import { cobroContabaAl } from './vigencia-al-corte.sql.js';
 
 /** El día de Guatemala en que se anuló la devolución `d`. */
 const diaDeAnulacion = sql`(d.anulado_en at time zone 'America/Guatemala')::date`;
@@ -39,19 +40,14 @@ const porRecibo = (fecha: string) => sql`
     where v.cobro_id = cuentas_por_cobrar.cobros.id and ${contabaAl(fecha)} and ${saleDeSuRecibo}
   ), 0)), 0)
   from cuentas_por_cobrar.cobros
-  where cuentas_por_cobrar.cobros.forma = 'directo' and cuentas_por_cobrar.cobros.estado = 'vigente'
-    and cuentas_por_cobrar.cobros.medio in ('efectivo', 'cheque') and cuentas_por_cobrar.cobros.fecha <= ${fecha}::date
+  where cuentas_por_cobrar.cobros.forma = 'directo' and ${cobroContabaAl(fecha)}
+    and cuentas_por_cobrar.cobros.medio in ('efectivo', 'cheque')
     and not exists (
       select 1 from cuentas_por_cobrar.depositos_de_efectivo_recibos r
       join cuentas_por_cobrar.depositos_de_efectivo x on x.id = r.deposito_id
       where r.cobro_id = cuentas_por_cobrar.cobros.id and x.fecha <= ${fecha}::date
         and (x.estado = 'vigente' or x.fecha_de_anulacion > ${fecha}::date)
     )`;
-
-const nombreDe = (usuarioId: SQL | typeof devoluciones.creadoPor) =>
-  sql<
-    string | null
-  >`(select nullif(trim(u.nombres || ' ' || u.apellidos), '') from ${usuarios} u where u.id = ${usuarioId})`;
 
 const columnas = {
   devolucionId: devoluciones.id,
@@ -89,7 +85,7 @@ export class ConsultasDelEfectivoDirectoDrizzle implements ConsultasDelEfectivoD
       select (${porRecibo(fecha)})::text as recibos,
         (select coalesce(sum(v.monto), 0) ${efectivoDevueltoAl(fecha)} and not ${salio})::text as sin_recibo,
         (select coalesce(sum(v.monto), 0) ${efectivoDevueltoAl(fecha)}
-          and (not ${salio} or cuentas_por_cobrar.cobros.estado = 'vigente'))::text as devuelto`);
+          and (not ${salio} or ${cobroContabaAl(fecha)}))::text as devuelto`);
     const [fila] = rows;
     const sinReciboCentavos = aCentavos(fila!.sin_recibo);
     return {

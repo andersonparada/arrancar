@@ -1915,7 +1915,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-5** | Movimientos, arqueos, cierre, reabrir; compra sin factura solo con `controla_existencias` | backend | VCJ-4 | VCJ-4i, CXC-3 | — |
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
 | **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre | backend + frontend | VCJ-4i, INV-8 | VCJ-7 | — |
-| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones» y el cuadre), Auditoría (A-12) | backend + frontend | VCJ-5 | CXC-7 | — |
+| **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte), Auditoría (A-12) | backend + frontend | VCJ-5 | CXC-7 | — |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
 | **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | VCJ-2c | — |
@@ -1924,7 +1924,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | CXC-3c | Cobrar, cobros, recibo | frontend | CXC-3 | — | — |
 | **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido`; **pendiente de CXC-4:** devolución en efectivo desde un turno abierto | backend | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro. **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c hecho** (pantallas, 2026-12-22; ver «CXC-4c: pantallas») | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
-| **CXC-5** / CXC-5c | Cheque rechazado | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
+| **CXC-5** / CXC-5c | Cheque rechazado; **pendiente de CXC-4:** cheque directo rechazado, depositado y sin depositar, en el cuadre de «Cobrado sin caja ni banco» | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos** | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase» | backend / frontend | CXC-4 | VCJ-7 | — |
@@ -1933,7 +1933,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J) | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
-| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H | backend | VCJ-9, CT-3 | — | Contador (S-e, S-f) |
+| VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento | backend | VCJ-9, CT-3 | — | Contador (S-e, S-f) |
 | VCJ-13 | Trabajadores | backend + frontend | VCJ-8 | VCJ-14, VCJ-15 | — |
 | VCJ-14 | Devolución parcial (migración propia) | backend + frontend | VCJ-9 | VCJ-13 | — |
 | VCJ-15 | Reconocimiento de deuda; intereses | backend + frontend | VCJ-8 | VCJ-13 | — |
@@ -4519,4 +4519,56 @@ _Reemplaza los pendientes 2, 3 y 4 de «CXC-4: decisiones» y corrige sus filas 
   siguen abiertas por dirección.
 - Cambios pequeños en el servidor, sin migración: `GET /cuentas-por-cobrar/autorizaciones/caja` (la venta directa, para armar las dos
   autorizaciones sin el permiso de ver cajas) y `ajustes.tope_diferencia_menor` pasa a ser `publica` para ofrecer el perdón solo cuando cabe.
+
+#### Respuesta del representante del usuario (2026-12-22): segunda revisión de CXC-4
+
+_Amplía los puntos 4 y 6 de la respuesta anterior y reemplaza la fórmula del cuadre del punto 4. El dueño puede revisar y cambiar estas respuestas._
+
+**Resumen de los dictámenes**
+
+| Especialista | Dictamen |
+|---|---|
+| `contador-guatemala` | Correcto con ajustes. La anulación surte efecto en su propia fecha, nunca hacia atrás; el defecto es real y de prioridad alta. El mismo corte vale para los cheques rechazados y los totales por medio, y la lista incluye los recibos anteriores anulados en el período. Anular no es devolver. Recomienda calcular «depositado» desde los depósitos reales (puede ir en VCJ-7). Leyó los arts. 373 y 376 del Código de Comercio solo en resumen, y aplicarlos a este auxiliar es interpretación suya: no se citan en pantalla. Sin objeción sobre el tope |
+| `arquitecto-de-datos` | Se corrige en CXC-4 sin migración, índices ni cambios de RLS: las fechas de anulación y de rechazo ya existen y son obligatorias en su estado. Un solo criterio de «contaba al corte», escrito una vez. «Efectivo sin depositar» no se toca |
+| `representante-del-usuario` | Conforme con ambos, con una precisión sobre los cheques rechazados ya depositados (punto 10). Nada se escala |
+
+**9. Tope de la diferencia menor en la pantalla.** `cuentas-por-cobrar.ajustes.tope_diferencia_menor` es `publica`; `vencimientos.meses_por_omision` deja de serlo, porque el cliente no la usa.
+- **Predeterminado:** `1.00` por documento, sumando lo ya perdonado.
+- **Configurable:** por empresa e instalación, como ya estaba. Con `0` no se ofrece «Perdonar» ni al cobrar ni en la ficha del documento. El servidor sigue validando.
+- **Prueba:** el tope cambiado por la empresa llega en la sesión.
+
+**10. Cobro directo anulado y saldos a una fecha (prioridad alta).** Anular un cobro no cambia los saldos de fechas anteriores.
+- **Criterio único al corte `f`:** cuenta el cobro con `fecha <= f` que siga vigente o cuya fecha de baja (`fecha_de_anulacion` o `fecha_de_rechazo`) sea posterior a `f`. El día de la baja ya no cuenta. Se escribe una sola vez y lo usan «Valores por depositar», lo devuelto, la lista, los totales por medio y «cobrado».
+- **Fecha de anulación:** siempre la del día; no se puede retrofechar.
+- **Cuadre (reemplaza la fórmula del punto 4):** saldo anterior + efectivo y cheques cobrados − anulado de recibos anteriores − devuelto en efectivo − depositado = «Valores por depositar» a la fecha.
+- **«Anulado de recibos anteriores»:** solo efectivo y cheques, de recibos con fecha anterior a `desde` y anulados entre `desde` y `hasta`. Se muestra si no es cero.
+
+| Caso | Lista | Cuadre |
+|---|---|---|
+| Cobrado en el período y anulado después del `hasta` | Marcado «Anulado el <fecha>» | Suma en «cobrado» |
+| Cobrado y anulado dentro del período | Marcado | No suma ni resta |
+| Cobrado antes y anulado dentro del período | En la sección «Anulados de períodos anteriores» | Resta en «Anulado de recibos anteriores» |
+| Cobrado y anulado antes del período | No aparece | Ya descontado en el saldo anterior |
+
+- **Detalle de cada anulado:** número, fecha, fecha de anulación, motivo, medio, monto, quién lo registró, quién lo anuló y quién lo autorizó. El servidor lo entrega desde ahora.
+- **Tarjeta y transferencia:** sus anulados se marcan en la lista, pero no bajan «Valores por depositar».
+- **Cheques rechazados:** el criterio al corte queda listo ahora. CXC-5 agrega su línea y sus pruebas. Un cheque que ya estaba depositado cuando lo rechazan no se resta como anulado de recibos anteriores, porque ya había salido de «Valores por depositar».
+- **«Efectivo sin depositar»:** no cambia; muestra lo pendiente a hoy.
+- **Ayuda en «Anular cobro»:** «Si recibió el dinero y se lo regresa al cliente, use Devolver». Entregarle su mismo cheque sí es anular (punto 2).
+- **Configurable:** nada. Es la exactitud de un saldo histórico y la base del conteo mensual (VU-P2), igual para todo rubro y régimen. Siguen iguales la segunda persona y `pagos.anular-turno-cerrado` para cobros de un día anterior.
+
+**Pruebas para cerrar el paso (PostgreSQL real):**
+1. Cobro en efectivo de Q1,000 del 31 de enero, anulado el 2 de febrero. Enero da Q1,000 por depositar y conserva su recibo, antes y después de anular. Febrero abre con Q1,000, muestra Q1,000 en «Anulado de recibos anteriores», Q0 en «depositado» y cierra en Q0.
+2. Cobro hecho y anulado en el mismo período: aparece marcado y no suma ni resta.
+3. Cobro depositado, con el depósito anulado y luego el cobro anulado: se lee un corte en cada tramo.
+4. Cobro con una devolución en efectivo anulada y luego anulado él: se lee un corte antes de cada anulación.
+5. Cobro con tarjeta o transferencia anulado al mes siguiente: no mueve «Valores por depositar».
+6. En un período sin depósitos anulados, «depositado» coincide con la suma real de `depositos_de_efectivo_recibos.monto`.
+
+**Pendientes anotados (no bloquean CXC-4):**
+- **VCJ-7:** la línea y la sección nuevas van en pantalla, impresión y Excel. «Depositado» se calcula desde los depósitos reales, por el monto de los recibos ligados, y si no cierra se muestra «Diferencia por revisar». Lo anulado en el período de devoluciones y depósitos anteriores se muestra aparte, para que «devuelto» y «depositado» no salgan en negativo.
+- **CXC-5:** cheque directo rechazado, depositado y sin depositar, en el cuadre.
+- **VCJ-12:** el asiento de la anulación usa la `fechaDeAnulacion` del evento, para que el auxiliar coincida con el mayor.
+
+**Cómo quedó programado (2026-12-22):** el criterio al corte vive en `vigencia-al-corte.sql.ts`. El reporte entrega `anulacion` en cada cobro, la sección `anuladosDePeriodosAnteriores` y `cuadre.anuladoDeRecibosAnteriores`. Para poder decir quién autorizó la anulación hizo falta una migración, contra lo previsto por `arquitecto-de-datos`: `0015` agrega `cobros.autorizacion_de_anulacion_id` (nula, solo en anulados), igual que la devolución guarda su autorización; no cambia índices ni RLS. La prueba 4 fija las fechas de la devolución como el dueño de la base.
 

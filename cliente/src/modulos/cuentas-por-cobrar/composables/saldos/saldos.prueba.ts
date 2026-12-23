@@ -216,5 +216,7 @@ describe('diferencia menor', () => {
     const ajuste = { monto: '0.60', estado: 'vigente' } as never;
     expect(maximoPorPerdonar('5.00', [ajuste], 100)).toBe(40);
     expect(maximoPorPerdonar('0.20', [], 100)).toBe(20);
+    // Con el tope de la empresa en cero no se ofrece «Perdonar».
+    expect(maximoPorPerdonar('0.20', [], 0)).toBe(0);
   });
 });

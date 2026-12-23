@@ -22,6 +22,9 @@ export function resumenDeAnulacion(cobro: CobroConDetalle): string {
   ];
   const deBancos = lineaDeBancos(cobro);
   if (deBancos) lineas.push(deBancos);
+  if (cobro.forma !== 'solo_retenciones') {
+    lineas.push('Si recibió el dinero y se lo regresa al cliente, use Devolver.');
+  }
   if (cobro.forma === 'directo') lineas.push('Por ser un cobro directo, otra persona debe autorizarlo.');
   return lineas.join(' ');
 }

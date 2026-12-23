@@ -23,6 +23,7 @@ export interface AnulacionDelCobro {
   cobro: CobroConSaldo;
   motivo: string;
   fecha: string;
+  autorizacionId: string | null;
 }
 
 /**
@@ -61,6 +62,7 @@ export class DeshacerElCobro {
       fecha: anulacion.fecha,
       anuladoPor: operador.usuarioId,
       motivo: anulacion.motivo,
+      autorizacionId: anulacion.autorizacionId,
     });
     await this.soltarCargos(operador, colgado);
     return eventos;
