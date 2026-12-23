@@ -470,6 +470,13 @@
       "when": 1798012433879,
       "tag": "0066_cu_ct_c_parte_del_origen",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798038217417,
+      "tag": "0067_cu_ct_c_candado_de_la_aplicacion",
+      "breakpoints": true
     }
   ]
 }
