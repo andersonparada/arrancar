@@ -7769,8 +7769,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».
 - **2026-12-23, Inventarios INV-SF: diseño de datos.** La respuesta a «Requiere factura» («Facturado» o «No se factura») se guarda en la misma línea del
-  ajuste: nueve columnas en `inventarios.lineas_de_ajuste`, sin tablas, permisos ni configuración nuevos. El soporte de un faltante aprobado se podrá corregir o
+  ajuste: diez columnas en `inventarios.lineas_de_ajuste`, sin configuración nueva. El soporte de un faltante aprobado se podrá corregir o
   retirar con motivo, sin borrar el archivo anterior; retirarlo hace la partida contraria. Quien aprueba podrá adjuntar el acta de un faltante de inventario
   físico (hoy no puede sin el permiso de registrar) y el cierre mensual avisará de los faltantes sin factura. Son nueve commits en el servidor; las pantallas van en
-  **INV-SFc**. Falta el visto bueno de `seguridad` y `contador-guatemala`. Detalle al final de `docs/modulos/diseno-inventarios.md`, «INV-SF: diseño de datos
+  **INV-SFc**. **Corregido el mismo día** con los dictámenes de `contador-guatemala`, `seguridad` y `arquitecto-de-datos` y la respuesta del representante:
+  tabla `inventarios.archivos_desligados` (lo que respaldó una línea aprobada no se borra ni se vuelve a ligar), permiso `inventarios.ajustes.facturar`, «No se
+  factura» con costo Q0.00, otra persona para corregir el soporte, y la partida al anular un error de registro si el soporte cambió después. Se puede programar.
+  Detalle al final de `docs/modulos/diseno-inventarios.md`, «INV-SF: diseño de datos
   (2026-12-23)».
