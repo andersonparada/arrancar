@@ -729,6 +729,13 @@
       "when": 1798053295973,
       "tag": "0103_pl_dia_2a_complementos_ya_pagados",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1798057959091,
+      "tag": "0104_pl_dia_2b_tiempo_perdido",
+      "breakpoints": true
     }
   ]
 }

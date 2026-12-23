@@ -7,6 +7,8 @@ export const TEXTOS_DE_CONTINGENCIA: Record<AvisoDeContingencia, string> = {
   provision_de_cuotas_omitidas:
     'Cuotas del IGSS, IRTRA e INTECAP provisionadas contra un gasto no deducible, porque la empresa eligió provisionarlas.',
   salario_bajo_el_minimo: 'Planilla aprobada con salario bajo el mínimo.',
+  complemento_no_pagado: 'Días que no llegaron al salario mínimo y no se completaron.',
+  jornal_no_completado: 'Días que no llegaron al jornal pactado y no se completaron.',
   relacion_terminada_sin_finiquito: 'La relación terminó y no tiene un finiquito aprobado.',
   finiquito_sin_pagar: 'El finiquito está aprobado y todavía no se paga.',
   jornadas_sin_repartir:

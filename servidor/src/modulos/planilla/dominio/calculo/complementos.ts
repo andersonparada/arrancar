@@ -1,7 +1,6 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import {
   complementosDelDia,
-  hayTiempoPerdido,
   type ComplementoDelDia,
   type ComplementosDelDia,
   type DiaPorCompletar,
@@ -62,14 +61,14 @@ function avisosDeLaFecha(
   del: ComplementosDelDia,
   contexto: ContextoDeCalculo,
 ): AvisoDeRecibo[] {
-  const { configuracion, localidadSinDepartamento } = contexto.entrada;
+  const { localidadSinDepartamento } = contexto.entrada;
   const avisos: AvisoDeRecibo[] = [];
   const antes = pagado.minimo + pagado.jornal;
   if (antes > del.minimo.debido + del.jornal.debido) {
     avisos.push({ codigo: 'complemento_ya_pagado', detalle: fecha, monto: deCentavos(antes) });
   }
-  const haceFalta = configuracion.complementoAlMinimo !== 'apagado' || hayTiempoPerdido(dia);
-  if (dia.minimo === null && haceFalta && !localidadSinDepartamento) {
+  // También con el complemento apagado: sin el mínimo no se sabe lo que quedó sin pagar.
+  if (dia.minimo === null && !localidadSinDepartamento) {
     avisos.push({ codigo: 'sin_minimo_para_la_fecha', detalle: fecha });
   }
   return avisos;
@@ -82,6 +81,18 @@ const sinPagarDe = (fecha: string, del: ComplementosDelDia): ComplementoSinPagar
       { fecha, clave: 'complemento_al_jornal', monto: del.jornal.sinPagar },
     ] as const
   ).filter(({ monto }) => monto > 0);
+
+const AVISO_SIN_PAGAR: Record<Clave, string> = {
+  complemento_salario_minimo: 'complemento_no_pagado',
+  complemento_al_jornal: 'jornal_no_completado',
+};
+
+/** Lo que quedó sin pagar se avisa por fecha, con la cifra aparte para que solo la vea quien ve montos. */
+const avisoDeSinPagar = ({ fecha, clave, monto }: ComplementoSinPagar): AvisoDeRecibo => ({
+  codigo: AVISO_SIN_PAGAR[clave],
+  detalle: fecha,
+  monto: deCentavos(monto),
+});
 
 /** Las fechas que esta planilla paga y las que solo cuentan para el séptimo y el asueto (previas y ya pagadas). */
 function fechasDe(contexto: ContextoDeCalculo) {
@@ -113,8 +124,9 @@ export function calcularComplementos(contexto: ContextoDeCalculo): Complementos 
     total.porFecha.set(fecha, efectivo);
     if (!sePaga) continue;
     total.lineas.push(...lineasDeLaFecha(fecha, del, contexto));
-    total.sinPagar.push(...sinPagarDe(fecha, del));
-    total.avisos.push(...avisosDeLaFecha({ fecha, dia, pagado }, del, contexto));
+    const sinPagar = sinPagarDe(fecha, del);
+    total.sinPagar.push(...sinPagar);
+    total.avisos.push(...sinPagar.map(avisoDeSinPagar), ...avisosDeLaFecha({ fecha, dia, pagado }, del, contexto));
   }
   return total;
 }

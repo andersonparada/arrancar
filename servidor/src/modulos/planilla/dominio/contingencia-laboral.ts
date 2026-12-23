@@ -13,6 +13,8 @@ export const NATURALEZA_SUGERIDA = {
   trabajador_sin_igss: 'obligacion',
   provision_de_cuotas_omitidas: 'obligacion',
   salario_bajo_el_minimo: 'obligacion',
+  complemento_no_pagado: 'obligacion',
+  jornal_no_completado: 'obligacion',
   relacion_terminada_sin_finiquito: 'obligacion',
   finiquito_sin_pagar: 'obligacion',
   jornadas_sin_repartir: 'obligacion',

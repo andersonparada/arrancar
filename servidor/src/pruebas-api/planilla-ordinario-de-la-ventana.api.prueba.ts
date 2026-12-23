@@ -112,7 +112,13 @@ describe('lector del ordinario de la ventana del destajo', () => {
 
     const delTrabajador = (await ventana('2026-03-15', 30)).get(escenario.trabajadorId);
 
-    expect(delTrabajador).toEqual({ dinero: Math.round(jornalEnCentavos * 6), especie: 0, diasTrabajados: '6.00' });
+    expect(delTrabajador).toMatchObject({
+      dinero: Math.round(jornalEnCentavos * 6),
+      especie: 0,
+      diasTrabajados: '6.00',
+    });
+    // Los complementos se informan aparte: el tope de la especie se mide sobre el dinero sin ellos.
+    expect(delTrabajador!.complementos).toBeGreaterThan(0);
     const condicion = { unidadDelSalario: null, salarioBase: null };
     const minimo = (diario: number) => ({ diario, mensual: diario * 30 });
     expect(compararConElMinimo(condicion, minimo(Math.round(jornalEnCentavos)), delTrabajador!)).toBe('no_supera');

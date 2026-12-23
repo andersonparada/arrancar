@@ -2,15 +2,52 @@ import type { ContextoDeCalculo } from './contexto.js';
 import type { DiasDelTramo } from './dias.js';
 import { deCentavosEnteros } from './dinero.js';
 import { minimoDeLaFecha } from './dia-por-completar.js';
-import { aEntero, entre, fraccion, por, sumaDe, type Fraccion } from './fraccion.js';
+import { aEntero, aEnteroHaciaAbajo, entre, fraccion, por, sumaDe, type Fraccion } from './fraccion.js';
+import { diasDelPeriodo } from '../periodos-de-planilla.js';
 import { proporcionDeLaJornada } from './jornada-parcial.js';
-import { salarioYEspecie, totalParaElMinimo, type LineaParaElMinimo } from './salario-por-jornada.js';
+import { salarioYEspecie, topeDeLaEspecie, totalParaElMinimo, type LineaParaElMinimo } from './salario-por-jornada.js';
 import type { LineaCalculada } from './salida.js';
 
 const paraElMinimo = (linea: LineaCalculada): LineaParaElMinimo => ({
   ...linea,
   cuentaParaMinimo: linea.afectaciones.cuentaParaMinimo,
 });
+
+/** Qué parte del período ya estaba consentida la especie de ese concepto: toda, si el consentimiento es anterior. */
+function parteConsentida(conceptoId: string, { entrada }: ContextoDeCalculo): Fraccion {
+  const fechas = entrada.tramos
+    .flatMap(({ asignados }) => asignados)
+    .filter(({ concepto }) => concepto.id === conceptoId)
+    .flatMap(({ consentimientoEn }) => consentimientoEn ?? []);
+  const desde = fechas.sort()[0];
+  const { periodo } = entrada;
+  if (desde === undefined || desde <= periodo.desde) return fraccion(1);
+  if (desde > periodo.hasta) return fraccion(0);
+  return fraccion(diasDelPeriodo({ desde, hasta: periodo.hasta }), diasDelPeriodo(periodo));
+}
+
+/** El dinero y la especie del recibo que se comparan con el mínimo; la especie, solo desde que se consintió. */
+function partesDelRecibo(contexto: ContextoDeCalculo, lineas: readonly LineaCalculada[]) {
+  const consentidas = lineas.map((linea) =>
+    linea.naturaleza === 'especie_alimentos_campo'
+      ? { ...linea, monto: aEnteroHaciaAbajo(por(fraccion(linea.monto), parteConsentida(linea.conceptoId, contexto))) }
+      : linea,
+  );
+  return salarioYEspecie(consentidas.map(paraElMinimo));
+}
+
+const esAgricola = (dias: readonly DiasDelTramo[]): boolean =>
+  dias.some(({ tramo }) => tramo.condicion.actividad === 'agricola');
+
+/** ¿Los alimentos en especie pasan de lo que cuenta para el mínimo? Solo se avisa: el exceso no se descuenta. */
+export function especieSobreElTope(
+  contexto: ContextoDeCalculo,
+  dias: readonly DiasDelTramo[],
+  lineas: readonly LineaCalculada[],
+): boolean {
+  const partes = partesDelRecibo(contexto, lineas);
+  return esAgricola(dias) && partes.especie > 0 && partes.especie > topeDeLaEspecie(partes);
+}
 /**
  * El mínimo por día del último tramo. A quien cobra por mes o quincena se le compara con el mensual publicado, repartido
  * entre los días del mes (30 o los reales); a los demás, con el diario. `null` si no se sabe.
@@ -73,8 +110,7 @@ function contraElMinimo(
 ): 'menor' | 'igual' | 'mayor' | null {
   const exigido = exigidoDe(contexto, dias);
   if (exigido === null) return null;
-  const agricola = dias.some(({ tramo }) => tramo.condicion.actividad === 'agricola');
-  const total = totalParaElMinimo(salarioYEspecie(lineas.map(paraElMinimo)), agricola);
+  const total = totalParaElMinimo(partesDelRecibo(contexto, lineas), esAgricola(dias));
   if (total < exigido) return 'menor';
   return total > exigido ? 'mayor' : 'igual';
 }

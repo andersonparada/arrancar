@@ -64,7 +64,8 @@ function sinIgss(): SQL {
 
 function bajoElMinimo({ desde, hasta }: FiltroDeReporte): SQL {
   return sql`select 'salario_bajo_el_minimo', ${NULO_DE_PERSONA}, null::text, pl.desde::text,
-      'Planilla ' || pl.numero || '-' || pl.anio || ' aprobada con salario bajo el mínimo: ' || pl.motivo_bajo_minimo, null::numeric
+      'Planilla ' || pl.numero || '-' || pl.anio || ' aprobada con salario bajo el mínimo o días sin completar: '
+        || pl.motivo_bajo_minimo, null::numeric
     from planilla.planillas pl
     where pl.motivo_bajo_minimo is not null and pl.estado in ('aprobada', 'pagada')
       and pl.hasta between ${desde}::date and ${hasta}::date`;
@@ -116,6 +117,37 @@ function avisosDeRecibos(filtro: FiltroDeReporte): SQL {
     group by a.codigo, t.id, te.nombre_mostrar`;
 }
 
+/** Lo que otra planilla aprobada después ya pagó del mismo complemento y la misma fecha. */
+const PAGADO_DESPUES = sql.raw(`coalesce((select sum(l.monto) from planilla.lineas_de_recibo l
+    join planilla.recibos r on r.id = l.recibo_id
+    join planilla.planillas pl on pl.id = r.planilla_id
+    join planilla.conceptos co on co.id = l.concepto_id
+    where r.trabajador_id = d.trabajador_id and l.fecha = d.fecha and r.vigente and pl.estado in ('aprobada', 'pagada')
+      and pl.aprobada_en > d.aprobada_en
+      and co.clave_de_sistema = case d.codigo when 'complemento_no_pagado' then 'complemento_salario_minimo'
+        else 'complemento_al_jornal' end), 0)`);
+
+/**
+ * Los días que quedaron sin completar, por persona: de cada fecha rige lo que dijo la última planilla que la calculó (una
+ * complementaria no la cuenta dos veces) menos lo que se haya pagado después.
+ */
+function diasSinCompletar(filtro: FiltroDeReporte): SQL {
+  return sql`select d.codigo, d.trabajador_id, d.trabajador, min(d.fecha)::text,
+      case d.codigo when 'complemento_no_pagado' then ${texto('complemento_no_pagado')}
+        else ${texto('jornal_no_completado')} end || ' ' || count(*)::text || ' día(s).',
+      sum(d.monto - ${PAGADO_DESPUES})
+    from (
+      select distinct on (t.id, a.codigo, a.detalle) t.id as trabajador_id, te.nombre_mostrar as trabajador, a.codigo,
+        a.detalle::date as fecha, a.monto::numeric as monto, pl.aprobada_en
+      from ${RECIBOS_Y_PLANILLAS} ${TRABAJADOR_Y_TERCERO}
+      cross join lateral jsonb_to_recordset(r.avisos) as a(codigo text, detalle text, monto text)
+      where a.codigo in ('complemento_no_pagado', 'jornal_no_completado') and ${recibosVigentesEn('r.periodo_hasta', filtro)}
+      order by t.id, a.codigo, a.detalle, pl.aprobada_en desc
+    ) d
+    where d.monto > ${PAGADO_DESPUES}
+    group by d.codigo, d.trabajador_id, d.trabajador`;
+}
+
 /** Lo que el cálculo provisionó de cuotas omitidas (C16): solo existe si la empresa eligió provisionarlas. */
 function provisionDeCuotas(filtro: FiltroDeReporte): SQL {
   return sql`select 'provision_de_cuotas_omitidas', t.id, te.nombre_mostrar, min(r.periodo_desde)::text,
@@ -142,6 +174,7 @@ export function contingenciaDePlanilla(
     altasSinDocumento(),
     productividad(filtro),
     avisosDeRecibos(filtro),
+    diasSinCompletar(filtro),
     ...(opciones.provisionar ? [provisionDeCuotas(filtro)] : []),
   ];
   return leerFilas(sql`select * from (${sql.join(

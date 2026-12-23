@@ -1477,7 +1477,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-MIN27 | Cifras del salario mínimo de 2027, con la fuente «por cotejar» (en curso, fuera de este diseño) | Servidor | Ninguno | Demo, bloque 1 |
 | PL-DIA-1 | **Hecho (2026-12-23), ver §19.2.** Motor: `precio`, `parte_del_dia`, `parte_garantizada` y `horas_ordinarias` en novedades; días que cuentan; concepto HORA_ORD; siembra de conceptos al calcular; `precio` oculto sin permiso. Casos 5 a 7, 13, 14, 17 y 18 | Servidor | PL-CU unido | Demo, bloque 1 |
 | PL-DIA-2a | **Hecho (2026-12-23), ver §19.3.** Complementos al mínimo (tres valores) y al jornal por fecha, tiempo perdido por la empresa, complementaria. Casos 1 a 4, 9 a 11, 15, 16, 20 a 24, 26 y 35 | Servidor | PL-DIA-1, PL-MIN27 | Demo, bloque 1 |
-| PL-DIA-2b | Piso de la hora extra para toda hora, avisos de complemento y jornal sin pagar con motivo y contingencia, y las dos variables. Casos 19 y 27 | Servidor | PL-DIA-2a | Demo, bloque 1 |
+| PL-DIA-2b | **Hecho (2026-12-23), ver §19.4.** Piso de la hora extra para toda hora, avisos de complemento y jornal sin pagar con motivo y contingencia, y las dos variables. Casos 19 y 27 | Servidor | PL-DIA-2a | Demo, bloque 1 |
 | PL-DIA-3 | Labores, formas y precios: tablas, permisos, auditoría, funciones de «ya se usó» y reglas de rebaja; sin Excel | Servidor | PL-DIA-1 | Demo, bloque 1 |
 | PL-DIA-4 | Pantallas «Labores y precios», con «Precios que ya no alcanzan» y «hacen falta 11 cajas» | Cliente | PL-DIA-3 | Demo, bloque 1 |
 | PL-DIA-5a (se une con 5b) | Las seis tablas del día con sus funciones y disparadores; preparar y guardar, con causa por persona, horas extra, total del grupo y cruce con jornadas. Casos 25 y 28 | Servidor | PL-DIA-2a, PL-DIA-3 | Demo, bloque 1 |
@@ -1608,21 +1608,57 @@ Migraciones Planilla `0102` (`lineas_de_recibo.fecha` y `tiempo_perdido` con sus
 
 - **Lo ya pagado se compara por el total de la fecha** (mínimo más jornal): lo que sobra de un complemento cubre al otro, también en el tiempo perdido y en lo que queda sin pagar. Así una complementaria no
   paga dos veces cuando antes se pagó como complemento al jornal y ahora parte es del mínimo (o al revés).
-- **Lo que ya paga la condición cuenta como ganado del día** (**pendiente de validar con `contador-guatemala`**; es el criterio más simple que no paga dos veces): el sueldo de la condición (salario base por
-  concepto ordinario sin valor propio, p. ej. SUELDO en un mixto con salario mensual, quincenal o semanal) cuenta, por día, para el mínimo y para el jornal; los demás montos ordinarios de la condición
-  (fijos, mensuales o con cantidad fija) se reparten entre los días del período (los mensuales, entre los del mes) y cuentan para el mínimo, pero **no rebajan el jornal pactado**. En la complementaria, de
-  un día que ninguna planilla había contado la condición no pagó nada. No se cuentan los porcentajes ni las fórmulas sobre otras líneas.
-- **La especie de alimentos de la condición cuenta para el mínimo** (**pendiente de validar con `contador-guatemala`**; C1, Constitución art. 102 d, mismo criterio que el aviso «bajo el mínimo»):
-  `especie_alimentos_campo` se reparte por día como los demás montos, solo con actividad agrícola y hasta el 30 % del salario en dinero del día **antes de complementos**, y **no rebaja el jornal
-  pactado**. En la complementaria sigue la regla de arriba: a un día que ninguna planilla había contado no se le pagó especie.
+- **Lo que ya paga la condición cuenta como ganado del día**: el sueldo de la condición (salario base por concepto ordinario sin valor propio) cuenta, por día, para el mínimo y para el jornal; los demás
+  montos ordinarios de la condición cuentan para el mínimo, pero **no rebajan el jornal pactado**. En la complementaria, de un día que ninguna planilla había contado la condición no pagó nada. No se
+  cuentan los porcentajes ni las fórmulas sobre otras líneas.
+
+**Validado por `contador-guatemala` (2026-12-23), con ajustes, programados en PL-DIA-2b.**
+
+- **Especie:** los alimentos que recibe el trabajador del campo, por su voluntad y a precio no mayor que su costo, son salario y cuentan para el mínimo de cada día (Constitución art. 102 d). Solo con
+  actividad agrícola en la condición de la fecha y con consentimiento vigente ese día. No rebajan el jornal pactado, que se registra en dinero. La vivienda y las demás ventajas no cuentan.
+- **Tope:** 30 % del salario ordinario **en dinero** del día, **antes** de complementos. Es política prudente del sistema: la Constitución permite el 30 % del salario total. El exceso no cuenta y se
+  avisa (`especie_sobre_el_tope`), sin descontarlo. La misma base se usa en el complemento, el aviso «bajo el mínimo» y la comparación para embargos.
+- **Monto fijo no proporcional:** se paga completo una vez por recibo, con el valor del último tramo. Para el complemento, ese valor pagado se divide entre los días del período, no entre los
+  trabajados. La parte de los días no trabajados no se usa para cubrir el mínimo de los demás.
+- **Regla general:** lo contado por la condición en un período nunca pasa de lo que el recibo paga por ella; la parte diaria se redondea hacia abajo.
+
+Cómo quedó programado: el divisor son los días nominales del período o, si tiene más de calendario (día 31 con mes comercial), esos; el monto mensual no cuenta más de lo que falta del mes; la especie
+de un recibo entero cuenta en proporción a los días del período desde el consentimiento.
+
+Quedan, sin frenar: el **representante** confirma el 30 % sobre el dinero (no el literal) y que el exceso solo se avise (así quedó, como recomienda el contador); el **abogado**, si en el embargo quien fue
+completado justo al mínimo «gana el mínimo o menos» aunque reciba comida (así quedó) y si la comida cuenta el día de una labor no agrícola (PL-DIA-5a; mientras tanto, rige la actividad de la
+condición). **Paso propio por proponer** (hallazgo aparte del contador, con `abogado-laboral-guatemala`): un monto proporcional de la condición no paga el día de descanso; antes de ofrecer el pago
+mixto con sueldo mensual.
 
 **Pendientes para los pasos que siguen**
 
-- PL-DIA-2b: el motor ya calcula lo que quedó sin pagar (`calcularComplementos(...).sinPagar`, caso 16: Q39.21; caso 26: Q13.18) pero **todavía no se guarda ni se avisa**. Faltan `complemento_no_pagado` y
+- PL-DIA-2b (hecho, §19.4): el motor ya calcula lo que quedó sin pagar (`calcularComplementos(...).sinPagar`, caso 16: Q39.21; caso 26: Q13.18) pero **todavía no se guarda ni se avisa**. Faltan `complemento_no_pagado` y
   `jornal_no_completado`, con motivo al aprobar y contingencia. Mientras tanto, con el complemento apagado solo queda el aviso «bajo el mínimo» del promedio del período.
 - PL-DIA-5a: la actividad de cada labor para el mínimo (hoy, la de la condición de la fecha y el departamento de la localidad de la condición).
 - PL-DIA-11: el recibo en pantalla y en PDF todavía no muestra la fecha de cada complemento (sale una línea por día).
 - PL-11: `lineas_de_recibo.tiempo_perdido` separa el costo.
+
+### 19.4 PL-DIA-2b, hecho (2026-12-23)
+
+Migración Planilla `0104` (`tiempo_perdido` no pasa del monto de su línea). Las dos variables (`planilla.minimo.complemento` y `…piso_del_jornal`) ya las declaró PL-DIA-2a.
+
+**Decisiones**
+
+- El piso de la hora extra vale para las novedades de horas (del día o de «Novedades») y para las horas extra fijas de la condición (estas, con el mínimo de la planilla). La línea anota como valor la
+  base que se usó; si sale del jornal o sueldo y no había precio escrito, queda sin valor, como antes. Sin precio, salario ni mínimo conocido, se sigue rechazando.
+- Sube lo que se pagaba: con un jornal de Q130, una hora extra de una labor a Q16 se paga sobre Q16.25 (la hora del jornal).
+- Lo que quedó sin pagar se avisa **por fecha** (`complemento_no_pagado`, `jornal_no_completado`), con la cifra en `monto` (solo la ve quien ve montos). El del jornal dice solo lo que pasa del mínimo,
+  para no contar dos veces (Q36.36 y Q3.64 en el caso 9 con todo apagado).
+- Sin mínimo cargado para la fecha se avisa también con el complemento apagado: sin la cifra no se sabe lo que faltó.
+- Al aprobar, los dos avisos piden el mismo motivo que «bajo el mínimo» (`planilla.aprobacion.exigir_motivo_bajo_minimo`) y cuentan en `recibosBajoElMinimo`.
+- Contingencia: los dos son `obligacion`. Una fila por persona con los días y el importe: de cada fecha rige lo que dijo la última planilla que la calculó, menos lo que otra aprobada después haya
+  pagado.
+- Al ajustar a mano una línea de complemento, el tiempo perdido baja hasta el monto nuevo (también con regla en la base). Subirlo de nuevo no lo recupera: lo hace recalcular.
+
+**Pendientes**
+
+- Bajar a mano un complemento no genera el aviso de lo no pagado; el promedio «bajo el mínimo» sí se vuelve a medir. Antes del primer cliente.
+- PL-DIA-13: la mitad del promedio por hora de quien va por tarea no está en este piso.
 
 ---
 
