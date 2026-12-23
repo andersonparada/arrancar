@@ -9,15 +9,24 @@ export class ReintegroPorPagarPendiente extends ReglaDeNegocioInfringida {
   }
 }
 
-/** El finiquito no se aprueba con un reintegro por pagar de un descuento vigente de esa relación (§37.23, punto 3). */
+/** El finiquito no se aprueba con un reintegro por pagar de un descuento vigente de esa relación (§37.29, 3). */
 export class FiniquitoConReintegroPorPagar extends ReglaDeNegocioInfringida {
   readonly codigo = 'finiquito_con_reintegro_por_pagar';
 
   constructor(nombres: readonly string[] = []) {
     const persona = nombres.length === 0 ? 'una persona de este finiquito' : nombres.join(' y ');
     super(
-      `La empresa le debe un reintegro a ${persona}. Páguelo o páselo a este finiquito (anule el reintegro por pagar y ` +
-        'regístrelo de nuevo para la planilla). Anúlelo solo si se registró por error.',
+      `La empresa le debe un reintegro a ${persona}. Páguelo o páselo a este finiquito. Si no puede hoy, vuelva a ` +
+        'calcular: esa persona quedará para otro finiquito. Anúlelo solo si se registró por error',
     );
+  }
+}
+
+/** Al calcular, todas las personas quedaron fuera y al menos una por un reintegro por pagar. */
+export class FiniquitoSinNadiePorReintegros extends ReglaDeNegocioInfringida {
+  readonly codigo = 'finiquito_con_reintegro_por_pagar';
+
+  constructor(mensaje: string, trabajadores: readonly string[]) {
+    super(mensaje, { trabajadores });
   }
 }

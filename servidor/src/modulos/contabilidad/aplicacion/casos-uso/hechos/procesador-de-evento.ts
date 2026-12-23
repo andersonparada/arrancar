@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import type {
+  CancelacionPlanificada,
   ContextoDeReglas,
   EventoParaRegla,
   OrigenDePartida,
@@ -165,12 +166,21 @@ export class ProcesadorDeEvento {
     const { evento, plan, contexto } = datos;
     if (plan.tipo === 'cancelacion' && !datos.origenCorregido) await this.exigirAltasContabilizadas(plan, datos);
     const causa = { eventoId: evento.id, nombre: evento.nombre };
+    if (plan.tipo === 'cancelacion') await this.exigirResueltoLoQueRequiere(plan.cancelacion, evento.nombre);
     if (plan.tipo === 'cancelacion') await this.defensa.exigirSinCosto(plan.cancelacion, datos);
     const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
     if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);
     if (plan.tipo === 'correccion') return this.corregir(operador, { evento, plan, contexto, causa });
     return this.terminarLaCancelacion(operador, { ...datos, plan, causa, deshechas });
+  }
+
+  private async exigirResueltoLoQueRequiere({ requiereAntes }: CancelacionPlanificada, nombre: string): Promise<void> {
+    if (!requiereAntes) return;
+    const eventos = await this.dependencias.pendientes.conDato([requiereAntes.evento], requiereAntes);
+    const resueltos = ['contabilizado', 'sin_partida', 'anterior_al_inicio'];
+    if (!eventos.some(({ estado }) => estado !== null && resueltos.includes(estado)))
+      throw new AltaPorContabilizar(nombre);
   }
 
   private async terminarLaCancelacion(

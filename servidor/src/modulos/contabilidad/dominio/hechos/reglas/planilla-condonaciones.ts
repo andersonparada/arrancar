@@ -34,6 +34,7 @@ export class ReglaDeCondonacionDePlanillaAnulada implements ReglaDeHecho {
       nombre: 'planilla.condonacion_registrada',
       llave: 'condonacionId',
       valor: datos.condonacionId,
+      nota: `Condonación anulada el ${datos.fecha.split('-').reverse().join('/')}`,
     };
     return { tipo: 'sin_partida', fechaDelHecho: datos.fecha, resuelve };
   }

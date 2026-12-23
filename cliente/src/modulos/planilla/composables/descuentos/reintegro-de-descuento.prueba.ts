@@ -2,8 +2,11 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Descuento } from '../../servicios/descuentos.tipos';
 import {
+  avisoAlAnularReintegro,
   datosDelReintegro,
   erroresDeReintegro,
+  exitoAlAnularReintegro,
+  ofreceConLaPlanilla,
   maximoAReintegrar,
   reintegroNuevo,
   resumenDelReintegro,
@@ -81,5 +84,38 @@ describe('cuando Bancos pide aprobación', () => {
     const reintegro = { fecha: '2026-03-09', monto: '10.00', forma: 'en_planilla' as const };
     expect(textoDelReintegro({ ...reintegro, pendienteDePago: true } as never)).toContain('pendiente');
     expect(textoDelReintegro({ ...reintegro, pendienteDePago: false } as never)).not.toContain('pendiente');
+  });
+});
+
+describe('con la relación terminada', () => {
+  const terminado = {
+    ...reintegroNuevo({ descuento: descuento({ relacionTerminada: true }), persona: 'Ana', porBancos: true }),
+    monto: '10',
+    motivo: 'Se cobró dos veces',
+  };
+
+  it('se ofrece devolverlo con el finiquito sin esperar a Bancos', () => {
+    expect(ofreceConLaPlanilla(terminado)).toBe(true);
+    expect(ofreceConLaPlanilla(nuevo(true))).toBe(false);
+  });
+
+  it('al elegirlo no pide forma ni cuenta y lo dice', () => {
+    const elegido = { ...terminado, conLaPlanilla: true };
+    expect(erroresDeReintegro(elegido)).toEqual({});
+    expect(datosDelReintegro(elegido)).toEqual({
+      monto: '10',
+      fecha: null,
+      motivo: 'Se cobró dos veces',
+      conLaPlanilla: true,
+    });
+    expect(resumenDelReintegro(elegido)).toContain('finiquito');
+  });
+});
+
+describe('anular un reintegro', () => {
+  it('uno por pagar dice que no se movió dinero', () => {
+    expect(avisoAlAnularReintegro('por_pagar')).toContain('páguelo');
+    expect(exitoAlAnularReintegro('por_pagar')).toContain('no se movió dinero');
+    expect(exitoAlAnularReintegro('vigente')).toContain('volvió a bajar');
   });
 });

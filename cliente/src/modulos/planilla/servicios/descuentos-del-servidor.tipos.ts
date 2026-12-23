@@ -21,3 +21,10 @@ export interface DatosParaCorregir {
   /** Solo en un anticipo que se puede corregir: el día en que se registró su entrega, tope de la corrección. */
   diaDeRegistroDeLaEntrega?: string | null;
 }
+
+export interface EstadoDeLaPersona {
+  /** Ya no tiene relación laboral abierta: el reintegro se puede devolver con el finiquito. */
+  relacionTerminada?: boolean;
+  /** Su efectivo está asignado a un retiro y sin entregar. */
+  entregaPendiente?: boolean;
+}

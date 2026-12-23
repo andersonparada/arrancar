@@ -18,6 +18,8 @@ export type FilaDeReporte = Record<string, CeldaDeReporte>;
 export interface FiltroDeReporte {
   desde: string;
   hasta: string;
+  /** Solo en «Anticipos por pagar»: únicamente los que pasaron el plazo. */
+  soloAtrasados?: boolean | undefined;
 }
 
 /** El período y si quien pide ve los embargos (`planilla.embargos.ver`): sin verlos no salen ni se suman. */

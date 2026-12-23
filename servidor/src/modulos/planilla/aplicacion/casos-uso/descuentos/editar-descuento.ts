@@ -198,7 +198,8 @@ export class EditarDescuento {
     if (trabajadorId !== solicitud.trabajadorId || clase !== solicitud.clase) {
       throw new DescuentoInvalido('No se cambia la persona ni la clase: anule el descuento y cree otro.');
     }
-    if (await consultas.tieneAplicaciones(id.valor)) throw new DescuentoConAplicaciones();
+    if (await consultas.tieneAplicaciones(id.valor))
+      throw new DescuentoConAplicaciones((await consultas.obtener(id.valor)).clase);
     await exigirSinAsignar(this.dependencias.entregas, id.valor);
     if (solicitud.beneficiarioTerceroId && !(await consultas.terceroExiste(solicitud.beneficiarioTerceroId))) {
       throw new RecursoNoEncontrado('El beneficiario');

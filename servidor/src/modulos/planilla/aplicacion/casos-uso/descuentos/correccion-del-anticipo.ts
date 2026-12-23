@@ -31,6 +31,12 @@ export const AVISO_DE_EFECTIVO_EN_CAJA: AvisoDePago = {
     'ingreso. Si no está, investigue el faltante.',
 };
 
+/** Al responder «no salió», en libros el dinero ya volvió a la caja aunque no aparezca (§37.29, 12). */
+export const AVISO_SI_EL_EFECTIVO_NO_ESTA: AvisoDePago = {
+  codigo: 'si_no_esta_el_efectivo',
+  detalle: 'Si el dinero no está, avise a su contador: en libros ya volvió a la caja',
+};
+
 /**
  * El anticipo correcto no pasa de lo que se había registrado: un monto mayor sacaría dinero nuevo sin la segunda persona
  * (§37.25, 6). Devuelve los centavos que vuelven a la caja en libros (cero si es igual).

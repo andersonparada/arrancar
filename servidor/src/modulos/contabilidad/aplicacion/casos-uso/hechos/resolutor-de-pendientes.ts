@@ -7,16 +7,18 @@ export async function resolverElPendiente(
   dependencias: Pick<DependenciasDeHechos, 'pendientes' | 'hechos'>,
   datos: { pendiente: PendienteQueResuelve; nombre: string; fecha: string },
 ): Promise<void> {
-  const { nombre, llave, valor } = datos.pendiente;
+  const { nombre, llave, valor, nota } = datos.pendiente;
   const eventos = await dependencias.pendientes.conDato([nombre], { llave, valor });
   if (eventos.some(({ estado }) => estado === null)) throw new AltaPorContabilizar(datos.nombre);
   for (const { evento, estado } of eventos) {
     if (estado !== 'pendiente' && estado !== 'con_error') continue;
+    const anotado = await dependencias.hechos.buscarBloqueando(evento.id);
     await dependencias.hechos.resolver({
       eventoId: evento.id,
       nombre: evento.nombre,
-      fechaDelHecho: datos.fecha,
+      fechaDelHecho: anotado?.fechaDelHecho ?? datos.fecha,
       estado: 'sin_partida',
+      errorDetalle: nota,
     });
   }
 }

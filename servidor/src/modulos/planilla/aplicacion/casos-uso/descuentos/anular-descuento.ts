@@ -22,6 +22,7 @@ import { anteriorConSaldoCondonado, anularCondona, exigirCondonacionPermitida } 
 import {
   anteriorPorError,
   esPorErrorDeRegistro,
+  exigirSinNadaDescontado,
   revisarAnulacionPorError,
   type CausaDeAnulacion,
 } from './anulacion-por-error.js';
@@ -33,6 +34,7 @@ import {
   type RespuestaDeLaCaja,
 } from './anticipo-por-error.js';
 import { avisosDelAnticipoCargado } from './correccion-del-anticipo.js';
+import { dejarRastroDelConflicto } from './rastro-del-conflicto.js';
 import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
 import { informarAnulacionDeDeuda, type DependenciasDeDeudaPorDanos } from './deuda-por-danos.js';
 import { AnticipoSinReversaEnBancos } from './errores-de-anticipos.js';
@@ -125,10 +127,7 @@ export class AnularDescuento {
     const antes = await consultas.obtener(descuentoId);
     await exigirSinAsignar(this.dependencias.entregas, descuentoId);
     exigirPermisosDeCierre(vista, antes, true);
-    descuento.anular(motivo);
-    if (await consultas.tieneAplicaciones(descuentoId)) throw new DescuentoConAplicaciones();
-    if (hayReintegroPorPagar(antes)) throw new ReintegroPorPagarPendiente();
-    await exigirEntregaReversible(this.dependencias.condonaciones, antes);
+    await this.marcarAnulado(operador, { datos, antes, descuento });
     const porError = esPorErrorDeRegistro(antes, datos.causa);
     const advertencias = porError
       ? await revisarAnulacionPorError(this.dependencias, { operador, antes, vista })
@@ -136,11 +135,27 @@ export class AnularDescuento {
     const condona = !porError && advertencias.length > 0;
     const entrega = await this.deshacerElPago(operador, { datos, antes, descuento, porError });
     advertencias.push(...entrega.advertencias);
+    if (entrega.fecha) descuento.fecharAnulacion(entrega.fecha);
+    const conflicto = { operador, descuentoId, motivo, advertencias };
+    await dejarRastroDelConflicto(this.dependencias.auditoria, conflicto);
     if (condona) await registrarCondonacion(this.dependencias, { operador, antes, motivo, origen: 'anular' });
     await descuentos.guardar(descuento);
     if (porError) await informarAnulacionDeDeuda(this.dependencias, { operador, descuento: antes });
     await this.dejarRastro({ antes, motivo, condona, porError, diferencia: entrega.diferenciaEnCajaCentavos });
     return { ...proyectarDescuento(await consultas.obtener(descuentoId), vista), advertencias };
+  }
+
+  /** Anula la entidad si nada de lo ya movido lo impide. */
+  private async marcarAnulado(
+    operador: Operador,
+    { datos, antes, descuento }: { datos: Datos; antes: DescuentoDto; descuento: DescuentoProgramado },
+  ): Promise<void> {
+    const { consultas, condonaciones, reloj } = this.dependencias;
+    descuento.anular(datos.motivo, { fecha: await reloj.hoy(operador), usuarioId: operador.usuarioId });
+    exigirSinNadaDescontado(antes, datos.causa);
+    if (await consultas.tieneAplicaciones(antes.id)) throw new DescuentoConAplicaciones(antes.clase);
+    if (hayReintegroPorPagar(antes)) throw new ReintegroPorPagarPendiente();
+    await exigirEntregaReversible(condonaciones, antes);
   }
 
   /** Lo entregado se deshace según cómo salió; un anticipo mal registrado además responde por la caja. */
@@ -153,9 +168,10 @@ export class AnularDescuento {
       return this.reversarLaEntrega(operador, { datos, antes, descuento });
     }
     exigirSinRespuestaDeLaCaja(datos);
-    await this.anularElPago(operador, { antes, motivo: datos.motivo });
+    const fecha = await this.anularElPago(operador, { antes, motivo: datos.motivo });
     if (porError) marcarSiNoLoEsta(descuento);
-    return { advertencias: porError ? avisosDelAnticipoCargado(antes) : [], diferenciaEnCajaCentavos: 0 };
+    const advertencias = porError ? avisosDelAnticipoCargado(antes) : [];
+    return { advertencias, diferenciaEnCajaCentavos: 0, fecha };
   }
 
   private async reversarLaEntrega(
@@ -165,7 +181,7 @@ export class AnularDescuento {
     const pedido = { operador, antes, vista: datos.vista, respuesta: datos };
     const { marca, ...entrega } = await reversarAnticipoPorError(this.dependencias, pedido);
     descuento.marcarErrorDeRegistro(marca);
-    return entrega;
+    return { ...entrega, fecha: undefined };
   }
 
   /** `cerrar` con el saldo condonado si condona, y `anular` con el descuento como estaba (y la marca de error). */
@@ -196,13 +212,13 @@ export class AnularDescuento {
    * Un anticipo pagado exige el período abierto; si salió de Bancos, anula su movimiento y se informa como reversión. Lo
    * entregado sin Bancos no tiene qué revertir: es una condonación.
    */
-  private async anularElPago(operador: Operador, datos: { antes: DescuentoDto; motivo: string }): Promise<void> {
+  private async anularElPago(operador: Operador, datos: { antes: DescuentoDto; motivo: string }) {
     const { antes, motivo } = datos;
-    if (antes.formaDePago === null) return;
+    if (antes.formaDePago === null) return undefined;
     const { reloj, periodos } = this.dependencias;
     const fecha = await reloj.hoy(operador);
     await exigirPeriodoAbierto(periodos, operador, fecha);
-    if (antes.movimientoId === null) return;
+    if (antes.movimientoId === null) return undefined;
     const orden = { documentoId: antes.id, movimientoId: antes.movimientoId, motivo, fecha };
     const inverso = await this.anularEnBancos(operador, orden);
     const anulacion = {
@@ -211,6 +227,7 @@ export class AnularDescuento {
       saldoCondonadoCentavos: 0,
     };
     await publicarAnticipoAnulado(this.dependencias, { operador, antes, anulacion });
+    return anulacion.fechaDeAnulacion;
   }
 
   /** Si Bancos rechaza revertir (movimiento conciliado, aprobación pendiente…), el anticipo no se anula. */

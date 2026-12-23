@@ -112,8 +112,15 @@ function errorDelMonto(edicion: EdicionDeReintegro): string | null {
     : null;
 }
 
+/** Con la relación terminada, «con el finiquito» no necesita forma de pago ni que Bancos pida aprobación (§37.29, 3). */
+export const vaEnElFiniquito = ({ conLaPlanilla, descuento }: EdicionDeReintegro): boolean =>
+  conLaPlanilla && descuento?.relacionTerminada === true;
+
+export const ofreceConLaPlanilla = ({ pideAprobacion, descuento }: EdicionDeReintegro): boolean =>
+  pideAprobacion || descuento?.relacionTerminada === true;
+
 function erroresDelMedio(edicion: EdicionDeReintegro): Record<string, string> {
-  if (!edicion.porBancos) return {};
+  if (!edicion.porBancos || vaEnElFiniquito(edicion)) return {};
   if (edicion.forma === 'transferencia' && !edicion.cuentaBancariaId) {
     return { cuentaBancariaId: 'Elija la cuenta de la empresa de donde sale el reintegro.' };
   }
@@ -132,6 +139,7 @@ export function erroresDeReintegro(edicion: EdicionDeReintegro): Record<string, 
 
 function datosDelMedio(edicion: EdicionDeReintegro): Partial<DatosDeReintegro> {
   if (!edicion.porBancos) return {};
+  if (vaEnElFiniquito(edicion)) return { conLaPlanilla: true };
   if (edicion.forma === 'por_banco') return { forma: 'por_banco' };
   const transferencia = edicion.forma === 'transferencia';
   return {
@@ -152,6 +160,8 @@ export const datosDelReintegro = (edicion: EdicionDeReintegro): DatosDeReintegro
 
 /** Por dónde sale el dinero del reintegro, en una frase. */
 function comoSale(edicion: EdicionDeReintegro, medio: string): string {
+  if (vaEnElFiniquito(edicion))
+    return 'Se pagará en el finiquito o en una planilla complementaria, como un ingreso que no es salario.';
   if (!edicion.porBancos || edicion.conLaPlanilla)
     return 'Se pagará con la siguiente planilla, como un ingreso que no es salario.';
   if (edicion.forma === 'por_banco')
@@ -170,6 +180,17 @@ export function resumenDelReintegro(edicion: EdicionDeReintegro, medio = 'la cue
       : 'El saldo del descuento sube por ese monto y no se devuelven cuotas del IGSS ni ISR.';
   return `Se devuelven ${monto} a ${edicion.persona} por lo que se le descontó de más. ${comoSale(edicion, medio)} ${efecto}`;
 }
+
+/** Qué se dice antes de anular un reintegro, según si ya se pagó (§37.29, 12). */
+export const avisoAlAnularReintegro = (estado: string | undefined): string =>
+  estado === 'por_pagar'
+    ? 'Este reintegro todavía no se paga. Anúlelo solo si se registró por error: si se le debe a la persona, páguelo'
+    : 'Se deshace el pago: se retira de la planilla o Bancos anula su movimiento. Si una planilla aprobada ya lo pagó, no se puede.';
+
+export const exitoAlAnularReintegro = (estado: string | undefined): string =>
+  estado === 'por_pagar'
+    ? 'Reintegro anulado. No se había pagado: no se movió dinero ni cambió el saldo'
+    : 'Reintegro anulado: el saldo del descuento volvió a bajar.';
 
 const POR_DONDE: Record<Abono['forma'], string> = {
   en_planilla: 'con la planilla',

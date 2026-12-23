@@ -11,6 +11,7 @@ import {
   REINTEGRO_PIDE_APROBACION,
   datosDelReintegro,
   erroresDeReintegro,
+  exitoAlAnularReintegro,
   reintegroCerrado,
   reintegroNuevo,
   resumenDelReintegro,
@@ -78,14 +79,22 @@ function usarRegistro(edicion: Ref<EdicionDeReintegro>, medios: Medios, alTermin
   return { formulario, guardar };
 }
 
-function usarAnulacion(edicion: Ref<EdicionDeReintegro>, alTerminar: (exito: string) => Promise<void>) {
+function usarAnulacion(
+  edicion: Ref<EdicionDeReintegro>,
+  estadoDe: (id: string) => string | undefined,
+  alTerminar: (exito: string) => Promise<void>,
+) {
   const avisos = usarAvisos();
+  let estado: string | undefined;
   return usarAnulacionDeAbono({
     edicion,
-    anularEnElServidor: (descuentoId, id, motivo) => apiDescuentos.anularReintegro(descuentoId, id, motivo),
+    anularEnElServidor: (descuentoId, id, motivo) => {
+      estado = estadoDe(id);
+      return apiDescuentos.anularReintegro(descuentoId, id, motivo);
+    },
     alTerminar: async (respuesta) => {
       mostrarAdvertencias(avisos, respuesta?.advertencias);
-      await alTerminar('Reintegro anulado: el saldo del descuento volvió a bajar.');
+      await alTerminar(exitoAlAnularReintegro(estado));
     },
   });
 }
@@ -139,7 +148,8 @@ export function usarReintegros({ nombreDe, recargar, puedePagar }: Contexto & { 
     await recargar();
     await lista.cargar();
   }
-  const anulacion = usarAnulacion(edicion, despues);
+  const estadoDe = (id: string) => lista.abonos.value.find((abono) => abono.id === id)?.estado;
+  const anulacion = usarAnulacion(edicion, estadoDe, despues);
   const registro = usarRegistro(edicion, medios, despues);
   const limpiar = (): void => limpiarVentana({ registro, anulacion, lista });
   const abrir = usarApertura({ nombreDe, puedePagar }, medios, { edicion, limpiar, cargar: lista.cargar });

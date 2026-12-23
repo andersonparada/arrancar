@@ -132,10 +132,23 @@ describe('cierre', () => {
   });
 
   it('anular un anticipo pagado por Bancos dice que Bancos anula su movimiento', () => {
-    const pagado = { ...base, formaDePago: 'transferencia' } as Descuento;
+    for (const formaDePago of ['transferencia', 'cheque']) {
+      const conMovimiento = { ...base, formaDePago, movimientoId: 'm1' } as Descuento;
+      expect(resumenDelCierre(conMovimiento, 'anular').join(' ')).toContain('Bancos anulará');
+    }
+    const pagado = { ...base, formaDePago: 'transferencia', movimientoId: 'm1' } as Descuento;
     expect(resumenDelCierre(pagado, 'anular').join(' ')).toContain('Bancos anulará');
     const efectivo = { ...base, formaDePago: 'efectivo_sin_banco' } as Descuento;
     expect(resumenDelCierre(efectivo, 'anular').join(' ')).not.toContain('Bancos anulará');
+  });
+
+  it('el entregado con el efectivo de un retiro: anularlo perdona el saldo y no mueve el banco', () => {
+    const delRetiro = { ...base, formaDePago: 'efectivo_de_retiro', movimientoId: null } as Descuento;
+    const texto = resumenDelCierre(delRetiro, 'anular').join(' ');
+    expect(texto).toContain('con el efectivo de un retiro');
+    expect(texto).toContain('Efectivo no entregado');
+    expect(texto).not.toContain('Bancos anulará');
+    expect(texto).not.toContain('como si no se hubiera registrado');
   });
 
   const deuda = { ...base, clase: 'deuda_con_el_patrono', subtipoDeDeuda: 'danos' } as Descuento;

@@ -12,7 +12,8 @@ type Columnas = Record<
   | 'dineroDeLaCaja'
   | 'corregidoEnDescuentoId'
   | 'fechaDeEntregaAnterior'
-  | 'valeDeEntregaAnterior',
+  | 'valeDeEntregaAnterior'
+  | 'fechaDeAnulacion',
   AnyPgColumn
 >;
 
@@ -61,4 +62,5 @@ export const reglasDeAnulacionPorError = (t: Columnas) => [
     .where(sql`${t.corregidoEnDescuentoId} is not null`),
   ...reglasDeLaMarca(t),
   ...reglasDeLaCargaInicial(t),
+  check('descuentos_fecha_de_anulacion', sql`(${t.estado} = 'anulado') = (${t.fechaDeAnulacion} is not null)`),
 ];

@@ -40,6 +40,8 @@ export interface ReporteTabular {
 }
 
 export interface PeriodoDeReporte {
+  /** Solo «Anticipos por pagar»: únicamente los que pasaron el plazo. */
+  soloAtrasados?: boolean;
   desde: string;
   hasta: string;
 }

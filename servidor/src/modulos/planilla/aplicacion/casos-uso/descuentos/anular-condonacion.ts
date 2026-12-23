@@ -14,6 +14,7 @@ import {
   type DependenciasDeDescuentos,
 } from './dependencias-de-descuentos.js';
 import { CondonarSinPermiso } from './errores-de-anticipos.js';
+import { dejarRastroDelConflicto } from './rastro-del-conflicto.js';
 import type { DependenciasDeCondonacion } from './registrar-condonacion.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 
@@ -69,6 +70,7 @@ export class AnularCondonacion {
       anterior: { ...antes, condonacion },
       motivo,
     });
+    await dejarRastroDelConflicto(auditoria, { operador, descuentoId, motivo, advertencias: separacion });
     const avisos = await this.informar(operador, { antes, condonacion });
     const advertencias = [...separacion, ...avisos, IMPUGNABLE];
     return { ...proyectarDescuento(await consultas.obtener(descuentoId), vista), advertencias };

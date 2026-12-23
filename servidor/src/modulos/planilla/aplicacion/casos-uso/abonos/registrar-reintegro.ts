@@ -106,9 +106,12 @@ export class RegistrarReintegro {
     const { antes, solicitud } = datos;
     const montoCentavos = montoDelReintegro(solicitud.monto);
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
-    const motivo = validarReintegro({ montoCentavos, fecha, motivo: solicitud.motivo }, maximoDe(antes));
+    const motivo = validarReintegro(
+      { montoCentavos, fecha, motivo: solicitud.motivo, condonado: antes.condonado },
+      maximoDe(antes),
+    );
     const reintegroId = Identificador.nuevo().valor;
-    const pedido = { antes, solicitud, reintegroId, montoCentavos, fecha, puedePagar: datos.puedePagar ?? true };
+    const pedido = { antes, solicitud, reintegroId, montoCentavos, fecha, puedePagar: datos.puedePagar ?? false };
     const { avisos, registraYPaga = false, ...pago } = await pagarElReintegro(this.dependencias, operador, pedido);
     const datosDelAbono = { ...pago, id: reintegroId, descuentoId: antes.id, fecha, montoCentavos, motivo };
     return { ...conSuPago(reintegroNuevo(operador, datosDelAbono), operador), avisos, registraYPaga };

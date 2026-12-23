@@ -36,11 +36,21 @@ export class PartidasDelHecho {
   ): Promise<EstadoDeHecho> {
     const { evento, partidas, contexto } = datos;
     const planes: PartidaPlanificada[] = [];
-    for (const plan of partidas) planes.push(await this.resolutor.completar(plan, { evento, contexto }));
+    for (const plan of partidas)
+      planes.push(await this.conLaCajaDelOrigen(await this.resolutor.completar(plan, { evento, contexto })));
     const hechas = await this.generador.generar(operador, { eventoId: evento.id, planes });
     for (const [indice, plan] of planes.entries())
       await this.despuesDeGenerar(plan, { ...datos, hecha: hechas[indice]! });
     return hechas.includes(true) ? 'contabilizado' : 'sin_partida';
+  }
+
+  /** La línea de caja del Haber lleva la cuenta que abonó el origen indicado, si tiene partida vigente. */
+  private async conLaCajaDelOrigen(plan: PartidaPlanificada): Promise<PartidaPlanificada> {
+    if (!plan.cajaDelOrigen) return plan;
+    const [original] = await this.dependencias.origenes.vigentesDe(plan.cajaDelOrigen);
+    const cuentaId = original?.lineas.find(({ haber }) => haber > 0)?.cuentaId;
+    if (!cuentaId) return plan;
+    return { ...plan, lineas: plan.lineas.map((linea) => (linea.haber > 0 ? { ...linea, cuentaId } : linea)) };
   }
 
   /** El aviso de la partida hecha; sin ella, si esperaba la partida de su origen y aún está por contabilizarse, espera. */

@@ -36,6 +36,8 @@ interface PorPagar {
   antes: DescuentoDto;
   reintegro: AbonoRegistrado;
   pago: PagoDeReintegroPedido;
+  /** La del pago. */
+  fecha: string;
 }
 
 /**
@@ -65,30 +67,38 @@ export class PagarReintegro {
     }
     if (reintegro.estado !== 'por_pagar') throw new ReintegroNoEstaPorPagar();
     const maximo = maximoAPagar(antes, reintegro.montoCentavos);
-    if (reintegro.montoCentavos > maximo) throw new ReintegroExcedeLoDescontado(deCentavos(maximo));
-    const advertencias = await this.separar(operador, { antes, reintegro, pago: datos.pago });
-    const pagado = await this.sacarElDinero(operador, { antes, reintegro, pago: datos.pago });
+    if (reintegro.montoCentavos > maximo) throw new ReintegroExcedeLoDescontado(deCentavos(maximo), antes.condonado);
+    const fecha = await fechaDeOperacion(this.dependencias, operador, datos.pago.fecha);
+    const porPagar = { antes, reintegro, pago: datos.pago, fecha };
+    const separacion = await this.separar(operador, porPagar);
+    const { pagado, avisos } = await this.sacarElDinero(operador, porPagar);
+    const advertencias = [...separacion, ...avisos.map((detalle) => ({ codigo: 'aviso_de_bancos', detalle }))];
     await descuentos.guardar(descuento);
     await this.informar(operador, { antes, pagado });
     return { ...aAbonoDto(pagado), pendienteDePago: false, advertencias };
   }
 
-  /** Quien lo registró no lo paga si Bancos aplica su aprobación o la empresa lo bloquea; si no, aviso y auditoría. */
-  private async separar(operador: Operador, { antes, reintegro, pago }: PorPagar): Promise<AvisoDePago[]> {
-    if (reintegro.registradoPor !== operador.usuarioId) return [];
+  /**
+   * Bancos evalúa con la fecha del pago, no la del registro (§37.29, 2). Quien lo registró no lo paga si Bancos aplica su
+   * aprobación o la empresa lo bloquea; si no, aviso y auditoría. A otra persona no se le bloquea: se le avisa.
+   */
+  private async separar(operador: Operador, { antes, reintegro, pago, fecha }: PorPagar): Promise<AvisoDePago[]> {
     const { bancos, separacion, consultas } = this.dependencias;
     const beneficiario = (await consultas.nombreDelTrabajador(antes.trabajadorId)) ?? '';
     const tipo = pago.forma === 'cheque' ? ('cheque' as const) : ('nota_de_debito' as const);
-    const { montoCentavos, fecha } = reintegro;
-    const { aplica } = await bancos.evaluarAprobacion(operador, { tipo, beneficiario, montoCentavos, fecha });
-    if (aplica || (await separacion.separacionDeFunciones(operador)) === 'bloquear') {
-      throw new ReintegroRequiereAprobacion(aplica ? undefined : 'Quien registra un reintegro no lo paga.');
+    const { montoCentavos } = reintegro;
+    const decision = await bancos.evaluarAprobacion(operador, { tipo, beneficiario, montoCentavos, fecha });
+    if (reintegro.registradoPor !== operador.usuarioId) {
+      const detalle = `${decision.aprobadores}`;
+      return decision.aplica ? [{ codigo: 'requiere_aprobacion_en_bancos', detalle }] : [];
+    }
+    if (decision.aplica || (await separacion.separacionDeFunciones(operador)) === 'bloquear') {
+      throw new ReintegroRequiereAprobacion(decision.aplica ? undefined : 'Quien registra un reintegro no lo paga.');
     }
     return [await dejarRastroDeQuienPaga(this.dependencias.auditoria, { operador, abono: reintegro })];
   }
 
-  private async sacarElDinero(operador: Operador, { antes, reintegro, pago }: PorPagar): Promise<AbonoRegistrado> {
-    const fecha = await fechaDeOperacion(this.dependencias, operador, pago.fecha);
+  private async sacarElDinero(operador: Operador, { antes, reintegro, pago, fecha }: PorPagar) {
     const pedido = {
       antes,
       solicitud: { ...pago, monto: deCentavos(reintegro.montoCentavos), motivo: reintegro.motivo },
@@ -96,10 +106,11 @@ export class PagarReintegro {
       montoCentavos: reintegro.montoCentavos,
       fecha,
     };
-    const { movimientoId } = await ordenarElPago(this.dependencias, operador, { pedido, forma: pago.forma });
+    const { movimientoId, avisos } = await ordenarElPago(this.dependencias, operador, { pedido, forma: pago.forma });
     const pagoHecho = { forma: pago.forma, movimientoId, pagadoPor: operador.usuarioId, fechaDePago: fecha };
     await this.dependencias.abonos.pagar(reintegro.id, pagoHecho);
-    return { ...reintegro, ...pagoHecho, estado: 'vigente' };
+    const pagado: AbonoRegistrado = { ...reintegro, ...pagoHecho, estado: 'vigente' };
+    return { pagado, avisos };
   }
 
   private async informar(operador: Operador, datos: { antes: DescuentoDto; pagado: AbonoRegistrado }): Promise<void> {

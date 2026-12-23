@@ -35,6 +35,15 @@ const glosaDelAnticipo = ({ forma, fechaDeEntrega }: Pagado): string =>
     ? `Anticipo de salario entregado (${forma})`
     : `Entregado el ${fechaDeEntrega.split('-').reverse().join('/')}, registrado al corregir el anticipo de otra persona`;
 
+const origenDelAnticipo = (documentoId: string): OrigenDePartida => ({
+  modulo: RECURSO_DE_ANTICIPOS_DE_PLANILLA,
+  documentoId,
+});
+
+/** El anticipo correcto en efectivo sale de la misma cuenta de caja que abonó el que corrige (§37.29, 9). */
+const cajaDelCorregido = ({ forma, corrigeDescuentoId }: Pagado) =>
+  forma === 'efectivo_sin_banco' && corrigeDescuentoId ? { cajaDelOrigen: origenDelAnticipo(corrigeDescuentoId) } : {};
+
 /**
  * Entregar un anticipo: nace la cuenta por cobrar al trabajador (su auxiliar) contra el banco o la caja. No se retiene ISR
  * ni se calcula IGSS: eso pasa cuando se devenga en la planilla que lo descuenta. Los movimientos de Bancos que tienen
@@ -51,7 +60,8 @@ export class ReglaDeAnticipoDePlanillaPagado implements ReglaDeHecho {
       partida: {
         fechaDelHecho: datos.fecha,
         glosa: glosaDe(glosaDelAnticipo(datos)),
-        origen: { modulo: RECURSO_DE_ANTICIPOS_DE_PLANILLA, documentoId: datos.descuentoId },
+        origen: origenDelAnticipo(datos.descuentoId),
+        ...cajaDelCorregido(datos),
         lineas: [
           { rol: 'cuentas_por_cobrar_a_empleados', terceroId: datos.terceroId, debe: datos.montoCentavos, haber: 0 },
           haberDelAnticipo(datos, evento.nombre),
@@ -62,6 +72,16 @@ export class ReglaDeAnticipoDePlanillaPagado implements ReglaDeHecho {
 }
 
 type Anulado = EventosDominio['planilla.anticipo_anulado'];
+
+const MOTIVO_DE_LA_ANULACION = {
+  por_bancos: 'Anticipo de salario anulado: se anuló su movimiento en Bancos',
+  no_salio: 'Anticipo de salario registrado por error: el dinero no salió de la caja',
+  a_otra_persona: 'Anticipo de salario registrado por error: el dinero lo recibió otra persona',
+} as const;
+
+/** Si el dinero lo recibió otra persona, anular este anticipo espera a la partida del correcto: las dos o ninguna. */
+const esperaAlCorrecto = ({ corregidoEnDescuentoId: valor }: Anulado) =>
+  valor ? { requiereAntes: { evento: 'planilla.anticipo_pagado', llave: 'descuentoId', valor } } : {};
 
 /** Salió a otra persona: el saldo del anterior en la apertura se cancela pasando por la caja. */
 const partidaDeLaOtraPersona = (datos: Anulado, origen: OrigenDePartida): PartidaPlanificada => ({
@@ -99,11 +119,11 @@ export class ReglaDeAnticipoDePlanillaAnulado implements ReglaDeHecho {
   readonly nombres = ['planilla.anticipo_anulado'] as const;
 
   planear(evento: EventoParaRegla): PlanDeHecho {
-    const datos = datosDelEvento<EventosDominio['planilla.anticipo_anulado']>(evento);
+    const datos = datosDelEvento<Anulado>(evento);
     if (datos.tipo === 'condonacion') {
       throw new CondonacionDeAnticipoPendiente({ terceroId: datos.terceroId, fecha: datos.fechaDeAnulacion });
     }
-    const origen = { modulo: RECURSO_DE_ANTICIPOS_DE_PLANILLA, documentoId: datos.descuentoId };
+    const origen = origenDelAnticipo(datos.descuentoId);
     const siLoRecogioLaApertura = siLoRecogioLaAperturaDe(datos, origen);
     return {
       tipo: 'cancelacion',
@@ -111,7 +131,8 @@ export class ReglaDeAnticipoDePlanillaAnulado implements ReglaDeHecho {
         fechaDelHecho: datos.fechaDeAnulacion,
         origen,
         cancelacion: { forma: 'reversar' },
-        motivo: 'Anticipo de salario anulado: el dinero volvió',
+        motivo: MOTIVO_DE_LA_ANULACION[datos.dineroDeLaCaja ?? 'por_bancos'],
+        ...esperaAlCorrecto(datos),
         ...(siLoRecogioLaApertura && { siLoRecogioLaApertura }),
       },
     };

@@ -4,7 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { accionesDeEntrega, estadoDeLaEntrega } from '../../composables/pagos/anticipos-del-retiro';
+import { AYUDA_DEL_CUSTODIO, accionesDeEntrega, estadoDeLaEntrega } from '../../composables/pagos/anticipos-del-retiro';
 import type {
   PantallaDeAnticiposDelRetiro,
   RetiroDeLosAnticipos,
@@ -49,6 +49,9 @@ async function confirmar(): Promise<void> {
     <h2 id="anticipos-del-retiro" class="font-semibold">Anticipos con el efectivo de este retiro</h2>
     <p v-if="faltaElCustodio" class="text-sm text-tierra-600 dark:text-tierra-300">
       Solo el custodio ({{ retiro.custodio }}) marca la entrega.
+    </p>
+    <p v-if="retiro.custodioUsuarioId === quien.usuarioId" class="text-sm text-tierra-600 dark:text-tierra-300">
+      {{ AYUDA_DEL_CUSTODIO }}
     </p>
     <TarjetaBase v-if="puedeAsignar" class="space-y-2">
       <p v-if="!opciones.length" class="text-sm text-tierra-600 dark:text-tierra-300">

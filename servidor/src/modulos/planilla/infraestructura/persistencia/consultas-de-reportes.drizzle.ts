@@ -9,6 +9,7 @@ import {
   reintegrosSinTomar,
   condonacionesSinTomar,
   registradoYPagadoPorLaMisma,
+  perdonadoOAnuladoPorLaMisma,
   anticiposSinConstancia,
   deudasDeDescuentosDeQuienSeFue,
   reintegrosPorPagar,
@@ -45,6 +46,7 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
   descuentosCondonados = descuentosCondonados;
   anuladosPorError = anuladosPorError;
   registradoYPagadoPorLaMisma = registradoYPagadoPorLaMisma;
+  perdonadoOAnuladoPorLaMisma = perdonadoOAnuladoPorLaMisma;
   anticiposSinConstancia = anticiposSinConstancia;
   deudasDeDescuentosDeQuienSeFue = deudasDeDescuentosDeQuienSeFue;
   anticiposPorPagar = anticiposPorPagar;

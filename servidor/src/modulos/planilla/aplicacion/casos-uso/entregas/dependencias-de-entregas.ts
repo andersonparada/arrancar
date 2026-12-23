@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { RetiroDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
 import { exigirRetiroAbierto } from '../../../dominio/pagos/reglas-de-retiro.js';
-import { QuienRegistroNoPagaElAnticipo } from '../../../dominio/errores-de-descuento.js';
+import { CustodioRegistroElAnticipo, QuienRegistroNoEntregaElAnticipo } from '../../../dominio/errores-de-entrega.js';
 import type { DescuentoDto } from '../../dto/descuento.dto.js';
 import type {
   ConsultasDeDescuentos,
@@ -12,6 +12,7 @@ import type {
 import type { RepositorioDeEntregas } from '../../puertos/puertos-de-entregas.js';
 import { descuentoBloqueado } from '../descuentos/dependencias-de-descuentos.js';
 import { retiroParaModificar, type DependenciasDePagos } from '../pagos/dependencias-de-pagos.js';
+import { entregasBloqueadas } from '../retiros/separacion-de-entregas.js';
 import { DesgloseDelRetiro } from '../retiros/desglose-del-retiro.js';
 
 /** Lo que usan los casos de uso de las entregas de anticipos desde un retiro. */
@@ -40,19 +41,22 @@ export async function retiroYAnticipoParaModificar(
 }
 
 /**
- * Asignar y entregar son «pagar»: con `bloquear`, quien registró el anticipo no hace ninguna de las dos; con `avisar`,
- * devuelve que hay conflicto para dejar el aviso y el rastro.
- * @throws QuienRegistroNoPagaElAnticipo
+ * Asignar y entregar son «pagar» (§37.29, 2). En los casos en que se bloquea, quien registró el anticipo no hace ninguna
+ * de las dos, y tampoco sale por un retiro cuyo custodio lo registró (nadie más podría marcar esa entrega). Si no se
+ * bloquea, devuelve que hay conflicto para dejar el aviso y el rastro.
+ * @throws QuienRegistroNoPagaElAnticipo o CustodioRegistroElAnticipo
  */
 export async function registroYPaga(
-  { politicasDeAnticipos }: DependenciasDeEntregas,
-  { operador, antes }: { operador: Operador; antes: DescuentoDto },
+  dependencias: DependenciasDeEntregas,
+  datos: { operador: Operador; antes: DescuentoDto; retiro: RetiroDePlanilla; accion: 'asignar' | 'entregar' },
 ): Promise<boolean> {
-  if (antes.registradoPor !== operador.usuarioId) return false;
-  if ((await politicasDeAnticipos.separacionDeFunciones(operador)) === 'bloquear') {
-    throw new QuienRegistroNoPagaElAnticipo();
-  }
-  return true;
+  const { operador, antes, retiro, accion } = datos;
+  const propio = antes.registradoPor === operador.usuarioId;
+  const delCustodio = antes.registradoPor !== null && antes.registradoPor === retiro.custodioUsuarioId;
+  if (!propio && !delCustodio) return false;
+  if (!(await entregasBloqueadas(dependencias, operador, retiro))) return propio;
+  if (delCustodio && (accion === 'entregar' || !propio)) throw new CustodioRegistroElAnticipo();
+  throw new QuienRegistroNoEntregaElAnticipo();
 }
 
 /** Lo asignado cambia el reparto por concepto del movimiento del retiro. */

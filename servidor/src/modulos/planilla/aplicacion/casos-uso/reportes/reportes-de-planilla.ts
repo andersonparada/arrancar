@@ -37,6 +37,7 @@ export interface SolicitudDeReporte {
   verPagos: boolean;
   /** Tiene `planilla.embargos.ver`. */
   verEmbargos: boolean;
+  soloAtrasados?: boolean | undefined;
 }
 
 function definicionDe(clave: string): DefinicionDeReporte {
@@ -87,6 +88,7 @@ async function armar(dependencias: DependenciasDeReportes, pedido: PedidoDeRepor
         ...filtro,
         verPagos: solicitud.verPagos,
         verEmbargos: solicitud.verEmbargos,
+        soloAtrasados: solicitud.soloAtrasados,
       }),
       empresa: await dependencias.empresa.datos(operador),
       filtro,

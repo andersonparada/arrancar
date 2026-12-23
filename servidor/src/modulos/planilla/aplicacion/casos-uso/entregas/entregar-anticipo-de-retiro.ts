@@ -38,20 +38,21 @@ export class EntregarAnticipoDeRetiro {
 
   /**
    * @throws MontosSinPermiso, RetiroNoAbierto, SoloElCustodioEntrega, AnticipoSinEntregaPendiente, CustodioSinAlcance,
-   *   PeriodoContableCerrado y QuienRegistroNoPagaElAnticipo.
+   *   PeriodoContableCerrado, QuienRegistroNoPagaElAnticipo y CustodioRegistroElAnticipo.
    */
   ejecutar(operador: Operador, datos: Datos): Promise<{ advertencias: AvisoDePago[] }> {
     exigirMontosParaPagar(datos.vista);
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const entrega = await this.revisar(operador, datos);
-      const conflicto = await registroYPaga(this.dependencias, { operador, antes: entrega.antes });
+      const { antes, retiro } = entrega;
+      const conflicto = await registroYPaga(this.dependencias, { operador, antes, retiro, accion: 'entregar' });
       const fecha = await fechaDeOperacion(this.dependencias, operador, null);
       await this.entregar(operador, { entrega, fecha, constancia: datos.constancia });
       await this.informar(operador, { entrega, fecha });
       const advertencias = await this.avisos(entrega, fecha);
       if (conflicto) {
         const { auditoria } = this.dependencias;
-        advertencias.push(await dejarRastroDeRegistroYPago(auditoria, { operador, creado: entrega.antes }));
+        advertencias.push(await dejarRastroDeRegistroYPago(auditoria, { operador, creado: antes }));
       }
       return { advertencias };
     });

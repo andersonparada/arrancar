@@ -2,7 +2,7 @@
 import { sql } from 'drizzle-orm';
 import type { FilaDeReporte, FiltroDeReporte } from '../../aplicacion/dto/reporte.dto.js';
 import { leerFilas, NUMERO_DE_PLANILLA, PLANILLA_CERRADA } from './reportes.sql.js';
-import { CLASE_DE_DESCUENTO, DEL_DESCUENTO, dia, SUBTIPO_DE_DEUDA } from './reportes-de-descuentos.sql.js';
+import { CLASE_DE_DESCUENTO, DEL_DESCUENTO, SUBTIPO_DE_DEUDA } from './reportes-de-descuentos.sql.js';
 
 const INGRESO_AFECTO = sql.raw(`c.tratamiento = 'ingreso_afecto_en_planilla'`);
 
@@ -41,9 +41,9 @@ export function anuladosPorError({ desde, hasta }: FiltroDeReporte): Promise<Fil
     join planilla.descuentos_programados d on d.id = c.descuento_id ${DEL_DESCUENTO}
     where c.estado = 'anulada' and c.fecha_de_anulacion between ${desde}::date and ${hasta}::date
     union all
-    select ${dia('d.actualizado_en')}::text, te.nombre_mostrar, 'descuento registrado por error', d.monto_total,
+    select d.fecha_de_anulacion::text, te.nombre_mostrar, 'descuento registrado por error', d.monto_total,
       ${CONSTANCIA}, d.motivo
     from planilla.descuentos_programados d ${DEL_DESCUENTO}
-    where d.anulado_por_error and ${dia('d.actualizado_en')} between ${desde}::date and ${hasta}::date
+    where d.anulado_por_error and d.fecha_de_anulacion between ${desde}::date and ${hasta}::date
     order by fecha, trabajador`);
 }

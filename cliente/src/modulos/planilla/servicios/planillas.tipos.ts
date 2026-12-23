@@ -170,6 +170,8 @@ export interface PersonaSinRecibo {
   codigo: string;
   /** La fecha que explica el motivo: la de fin de la relación que hay que liquidar primero. */
   fecha?: string;
+  /** Por qué quedó fuera y qué hacer; sin él, no tenía nada que pagar. */
+  aviso?: string;
 }
 
 /** Lo que responde calcular: la planilla con sus totales y quienes quedaron sin recibo. */

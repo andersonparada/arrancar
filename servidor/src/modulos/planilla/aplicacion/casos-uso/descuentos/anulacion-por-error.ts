@@ -3,6 +3,7 @@ import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import {
   CausaDeAnulacionObligatoria,
   MENSAJE_DE_ANTICIPO_YA_PAGADO,
+  MENSAJE_DE_DEUDA_YA_DESCONTADA,
   RegistroPorErrorConMovimientos,
   RegistroPorErrorSoloEnDeudas,
 } from '../../../dominio/errores-de-anulacion-por-error.js';
@@ -39,6 +40,19 @@ export function esPorErrorDeRegistro(antes: DescuentoDto, causa: CausaDeAnulacio
   }
   if (causa === undefined) throw new CausaDeAnulacionObligatoria();
   return causa === 'registro_por_error';
+}
+
+/**
+ * La remisión de lo ya descontado en planilla va antes que «ya se descontó»: quien dice que se registró por error no debe
+ * terminar el descuento, porque sería perdonarlo (§37.29, 4). Solo en anticipos sin movimiento de Bancos y en deudas.
+ * @throws RegistroPorErrorConMovimientos
+ */
+export function exigirSinNadaDescontado(antes: DescuentoDto, causa: CausaDeAnulacion | undefined): void {
+  if (causa !== 'registro_por_error' || aCentavos(antes.descontado ?? '0') === 0) return;
+  if (antes.clase === 'anticipo' && antes.movimientoId === null) {
+    throw new RegistroPorErrorConMovimientos(MENSAJE_DE_ANTICIPO_YA_PAGADO);
+  }
+  if (antes.clase === 'deuda_con_el_patrono') throw new RegistroPorErrorConMovimientos(MENSAJE_DE_DEUDA_YA_DESCONTADA);
 }
 
 interface Dependencias {

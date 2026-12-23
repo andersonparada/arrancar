@@ -188,6 +188,8 @@ export interface DatosDelAnticipoEnElEvento {
   /** La cuenta del movimiento de Bancos; nula en efectivo (A1). */
   cuentaBancariaId: string | null;
   montoCentavos: number;
+  /** Solo al corregir el anticipo de otra persona: el anticipo anulado por error al que este reemplaza. */
+  corrigeDescuentoId?: string;
 }
 
 /** El pago de las cuotas del IGSS de un mes (una sola boleta con IRTRA e INTECAP), con lo que cancela por cuota. */
@@ -270,6 +272,8 @@ declare module '../eventos/bus-eventos.js' {
        */
       dineroDeLaCaja?: 'no_salio' | 'a_otra_persona';
       nombreDelTrabajador?: string;
+      /** El anticipo correcto, si el dinero salió a otra persona: las dos partidas se hacen o ninguna. */
+      corregidoEnDescuentoId?: string;
     };
     /** Se aprobó una planilla: Contabilidad registra el devengo y Cultivos recibe el costo. */
     'planilla.planilla_aprobada': DatosDeLaPlanillaEnElEvento;

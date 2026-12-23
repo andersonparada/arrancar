@@ -79,6 +79,6 @@ export class PagarAnticipo {
     const fecha = await fechaDeOperacion(this.dependencias, operador, datos.datos.pago.fecha);
     const solicitud = { ...datos.datos.pago, trabajadorId: datos.antes.trabajadorId };
     const orden = { solicitud, monto: datos.montoCentavos, fecha, documentoId: datos.antes.id };
-    return new PagadorDeAnticipos(bancos, consultas).pagar(operador, orden);
+    return new PagadorDeAnticipos(bancos, consultas, this.dependencias.bancarizacion).pagar(operador, orden);
   }
 }

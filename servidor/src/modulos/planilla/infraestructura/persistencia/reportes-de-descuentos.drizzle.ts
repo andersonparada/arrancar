@@ -39,6 +39,36 @@ export function registradoYPagadoPorLaMisma(filtro: FiltroReservado): Promise<Fi
     order by c.fecha, usuario`);
 }
 
+/** Participó antes: lo registró, lo pagó o entregó su efectivo (alias `d`). */
+const participo = (usuario: string) =>
+  sql.raw(`(${usuario} in (d.creado_por, d.pagado_por) or exists (select 1 from planilla.entregas_de_anticipos e
+    where e.descuento_id = d.id and e.entregado_por = ${usuario}))`);
+
+export function perdonadoOAnuladoPorLaMisma(filtro: FiltroReservado): Promise<FilaDeReporte[]> {
+  const { desde, hasta, verEmbargos } = filtro;
+  return leerFilas(sql`
+    with casos as (
+      select c.fecha, c.creado_por as usuario, 'Condonó lo que registró, pagó o entregó' as que, d.trabajador_id, c.monto
+      from planilla.condonaciones c join planilla.descuentos_programados d on d.id = c.descuento_id
+      where ${participo('c.creado_por')} and ${sinReservados(verEmbargos)}
+      union all
+      select c.fecha_de_anulacion, c.anulada_por, 'Anuló la condonación que hizo', d.trabajador_id, c.monto
+      from planilla.condonaciones c join planilla.descuentos_programados d on d.id = c.descuento_id
+      where c.estado = 'anulada' and c.anulada_por = c.creado_por and ${sinReservados(verEmbargos)}
+      union all
+      select d.fecha_de_anulacion, d.anulado_por, 'Anuló por error lo que registró, pagó o entregó', d.trabajador_id,
+        d.monto_total
+      from planilla.descuentos_programados d
+      where d.anulado_por_error and ${participo('d.anulado_por')} and ${sinReservados(verEmbargos)}
+    )
+    select c.fecha::text as fecha, u.nombres || ' ' || u.apellidos as usuario, c.que,
+      te.nombre_mostrar as trabajador, c.monto
+    from casos c join core.usuarios u on u.id = c.usuario
+    join planilla.trabajadores t on t.id = c.trabajador_id join terceros.terceros te on te.id = t.tercero_id
+    where c.fecha between ${desde}::date and ${hasta}::date
+    order by c.fecha, usuario`);
+}
+
 /** Anticipos anteriores a las entregas o cargados por Excel: nadie firmó ni puso su huella aquí. */
 export function anticiposSinConstancia({ desde, hasta }: FiltroDeReporte): Promise<FilaDeReporte[]> {
   const fecha = sql`coalesce(d.fecha_de_entrega_anterior, d.fecha_de_pago, ${dia('d.creado_en')})`;
@@ -57,7 +87,8 @@ export function anticiposSinConstancia({ desde, hasta }: FiltroDeReporte): Promi
 export function anticiposPorPagar({ hasta }: FiltroDeReporte): Promise<FilaDeReporte[]> {
   return leerFilas(sql`
     select ${dia('d.creado_en')}::text as fecha, te.nombre_mostrar as trabajador,
-      r.numero::text || '-' || r.anio::text as retiro, (${hasta}::date - ${dia('d.creado_en')})::int as dias,
+      r.numero::text || '-' || r.anio::text as retiro,
+      (least(${hasta}::date, (now() at time zone 'America/Guatemala')::date) - ${dia('d.creado_en')})::int as dias,
       d.monto_total as monto
     from planilla.descuentos_programados d ${DEL_DESCUENTO}
     left join planilla.entregas_de_anticipos e on e.descuento_id = d.id and e.vigente

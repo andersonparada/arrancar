@@ -1,3 +1,6 @@
+import { PoliticasDePagosEnConfiguracion } from '../infraestructura/politicas-de-pagos-en-configuracion.js';
+import { lectorDeCifras } from './cifras.js';
+import { LectorDeRelacionDeLaPersonaDrizzle } from '../infraestructura/persistencia/lector-de-relacion-de-la-persona.drizzle.js';
 import { PagarReintegro } from '../aplicacion/casos-uso/abonos/pagar-reintegro.js';
 import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 export { permisosDeDescuentos } from '../permisos-de-descuentos.js';
@@ -73,6 +76,8 @@ function dependenciasDeDescuentos() {
     condonaciones: new RepositorioDeCondonacionesDrizzle(),
     entregas: new RepositorioDeEntregasDrizzle(),
     novedadesDeDescuentos: novedadesDeDescuentos(compartidas.reloj),
+    relacionDeLaPersona: new LectorDeRelacionDeLaPersonaDrizzle(),
+    bancarizacion: new PoliticasDePagosEnConfiguracion(lectorDeCifras),
     bancos: new OrdenesABancosEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
     reloj: compartidas.reloj,
     periodos: new PeriodosContablesEnMediador(),

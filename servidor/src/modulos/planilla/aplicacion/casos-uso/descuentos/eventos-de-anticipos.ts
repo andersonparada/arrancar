@@ -54,9 +54,11 @@ export async function publicarAnticipoPagado(
     retiroId?: string;
     /** Solo al corregir el anticipo de otra persona: la partida puede llevar otra fecha que la de la entrega. */
     fechaContable?: string;
+    /** Solo al corregir: el anticipo anulado por error al que este reemplaza. */
+    corrigeDescuentoId?: string;
   },
 ): Promise<void> {
-  const { operador, creado, pagado, montoCentavos, retiroId, fechaContable } = datos;
+  const { operador, creado, pagado, montoCentavos, retiroId, fechaContable, corrigeDescuentoId } = datos;
   const { fecha, forma, movimientoId } = pagado.pago;
   const evento = await datosDelAnticipo(dependencias, {
     operador,
@@ -66,7 +68,8 @@ export async function publicarAnticipoPagado(
   });
   const correccion = fechaContable === undefined ? {} : { fechaDeEntrega: fecha };
   const delRetiro = retiroId ? { retiroId } : {};
-  await dependencias.eventos.publicar([new AnticipoPagado({ ...evento, ...correccion, ...delRetiro })]);
+  const corrige = corrigeDescuentoId ? { corrigeDescuentoId } : {};
+  await dependencias.eventos.publicar([new AnticipoPagado({ ...evento, ...correccion, ...delRetiro, ...corrige })]);
 }
 
 /** El nombre viaja para que el pendiente de Contabilidad diga de quién es. */
@@ -90,16 +93,15 @@ export async function publicarAnticipoAnulado(
       saldoCondonadoCentavos: number;
       /** Solo al anular por error: lo que se respondió sobre la caja (§37.25, 5). */
       dineroDeLaCaja?: DineroDeLaCaja;
+      /** El anticipo correcto, si el dinero salió a otra persona. */
+      corregidoEnDescuentoId?: string;
     };
   },
 ): Promise<void> {
   const { operador, antes, anulacion } = datos;
   if (antes.clase !== 'anticipo') return;
-  const pago = {
-    fecha: antes.fechaDePago ?? antes.fechaDeInicio,
-    forma: antes.formaDePago ?? ('efectivo_sin_banco' as const),
-    movimientoId: antes.movimientoId,
-  };
+  const forma = antes.formaDePago ?? ('efectivo_sin_banco' as const);
+  const pago = { fecha: antes.fechaDePago ?? antes.fechaDeInicio, forma, movimientoId: antes.movimientoId };
   const montoCentavos = aCentavos(antes.montoTotal ?? '0');
   const evento = await datosDelAnticipo(dependencias, { operador, descuento: antes, montoCentavos, pago });
   const delTrabajador = anulacion.dineroDeLaCaja ? await nombreDe(dependencias, antes) : {};

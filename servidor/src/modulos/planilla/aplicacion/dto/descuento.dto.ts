@@ -100,6 +100,10 @@ export interface DescuentoDto {
   /** Solo en un anticipo que se puede corregir: el día en que se registró su entrega, tope de la corrección. */
   diaDeRegistroDeLaEntrega?: string | null;
   corregidoEnDescuentoId?: string | null;
+  /** Tiene una condonación vigente. */
+  condonado?: boolean;
+  /** La persona ya no tiene relación laboral abierta: su reintegro puede ir en el finiquito. */
+  relacionTerminada?: boolean;
 }
 
 /** Lo que se escribe de un descuento; el dinero va como texto y el concepto, si falta, es el de sistema de la clase. */

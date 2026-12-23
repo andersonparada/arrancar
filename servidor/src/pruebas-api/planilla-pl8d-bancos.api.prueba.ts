@@ -208,7 +208,7 @@ describe('anular un anticipo pagado por Bancos', () => {
       );
       return conexion
         .query(
-          `update planilla.descuentos_programados set estado = 'anulado', causa_del_cierre = 'anulacion' where id = $1`,
+          `update planilla.descuentos_programados set estado = 'anulado', causa_del_cierre = 'anulacion', fecha_de_anulacion = current_date where id = $1`,
           [id],
         )
         .then(

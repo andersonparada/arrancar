@@ -44,6 +44,16 @@ describe('anticiposPorAsignar', () => {
     expect(opciones.map((o) => o.valor)).toEqual(['d3', 'd2']);
   });
 
+  it('no ofrece el que ya está asignado a otro retiro', () => {
+    const asignado = { id: 'd9', trabajadorId: 't9', montoTotal: '10.00', entregaPendiente: true } as Descuento;
+    expect(anticiposPorAsignar([asignado], [], () => 'Ana')).toEqual([]);
+  });
+
+  it('muestra el día de Guatemala, no el de la hora universal', () => {
+    const deNoche = anticipo({ entregadoEn: '2026-12-03T02:00:00Z', constancia: 'firma' });
+    expect(estadoDeLaEntrega(deNoche)).toContain('02/12/2026');
+  });
+
   it('dice cómo quedó la entrega', () => {
     expect(estadoDeLaEntrega(anticipo())).toContain('Sin entregar');
     expect(estadoDeLaEntrega(anticipo({ entregadoEn: '2026-12-02T10:00:00Z', constancia: 'huella' }))).toContain(

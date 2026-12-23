@@ -5,6 +5,7 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
+  avisoAlAnularReintegro,
   sePuedeReintegrar,
   textoDelReintegro,
   type PermisosDeReintegros,
@@ -26,6 +27,9 @@ const { edicion, reintegros, cargando, registro, anulacion, anulando, motivoDeAn
 const { pago, puedePagar } = props.pantalla;
 
 const descuento = computed(() => edicion.value.descuento);
+const avisoDeAnulacion = computed(() =>
+  avisoAlAnularReintegro(reintegros.value.find(({ id }) => id === anulando.value)?.estado),
+);
 const puede = computed(() => (descuento.value ? sePuedeReintegrar(descuento.value, props.permisos) : false));
 </script>
 
@@ -61,7 +65,7 @@ const puede = computed(() => (descuento.value ? sePuedeReintegrar(descuento.valu
         :texto-de="textoDelReintegro"
         :puede-anular="permisos.reintegrar"
         :anulando="anulando"
-        aviso-de-anulacion="Se deshace el pago: se retira de la planilla o Bancos anula su movimiento. Si una planilla aprobada ya lo pagó, no se puede."
+        :aviso-de-anulacion="avisoDeAnulacion"
         :error="anulacion.errores.value.motivo"
         :enviando="anulacion.enviando.value"
         @empezar="pantalla.empezarAnulacion"

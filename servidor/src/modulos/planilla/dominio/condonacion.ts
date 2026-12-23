@@ -26,4 +26,6 @@ export interface CondonacionRegistrada {
 export interface CondonacionGuardada extends CondonacionRegistrada {
   estado: EstadoDeCondonacion;
   registradaPor: string | null;
+  /** Solo en el listado de una anulada: cuándo, por qué y quién la anuló (`en` es el momento exacto, ISO). */
+  anulacion?: { fecha: string; motivo: string; por: string | null; en: string } | null;
 }

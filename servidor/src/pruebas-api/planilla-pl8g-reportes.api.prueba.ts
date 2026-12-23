@@ -141,7 +141,7 @@ describe('registrado y pagado por la misma persona', () => {
     const delAnoAnterior = await reporte(clave, cuenta.propietario, '?desde=2025-06-01&hasta=2026-05-31');
 
     expect(montos(lectura.filas)).not.toContain('13.00');
-    const [seccion] = delAnoAnterior.secciones;
+    const seccion = delAnoAnterior.secciones.find(({ clave }: { clave: string }) => clave === 'sin-constancia');
     expect(seccion!.filas).toEqual([expect.objectContaining({ vale: 'Vale 9', monto: '77.00' })]);
   });
 });

@@ -16,6 +16,7 @@ import type { ConsultasDeDescuentos, InicioContable } from '../../puertos/puerto
 import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import {
   AVISO_DE_EFECTIVO_EN_CAJA,
+  AVISO_SI_EL_EFECTIVO_NO_ESTA,
   avisosDelDinero,
   diferenciaEnCaja,
   exigirEntregaNoPosteriorAlRegistro,
@@ -55,7 +56,12 @@ export type DependenciasDeAnticipoPorError = DependenciasDeEventosDeAnticipos & 
   /** Registra y entrega el anticipo correcto dentro de la transacción en curso. */
   entregarAnticipo(
     operador: Operador,
-    datos: { solicitud: SolicitudDeAnticipo; vista: VistaDeDescuentos; salioDeLaCajaGeneral: boolean },
+    datos: {
+      solicitud: SolicitudDeAnticipo;
+      vista: VistaDeDescuentos;
+      salioDeLaCajaGeneral: boolean;
+      corrigeDescuentoId: string;
+    },
   ): Promise<{ descuento: { id: string }; advertencias: AvisoDePago[] }>;
 };
 
@@ -118,7 +124,7 @@ async function anticipoCorrecto(
   const fecha = correcto.fecha ?? fechaDeLaEntrega(antes);
   exigirEntregaNoPosteriorAlRegistro(antes, fecha);
   const solicitud = { ...correcto, fecha, forma: 'efectivo_sin_banco' as const };
-  const pedido = { solicitud, vista, salioDeLaCajaGeneral: deLaCaja };
+  const pedido = { solicitud, vista, salioDeLaCajaGeneral: deLaCaja, corrigeDescuentoId: antes.id };
   const { descuento, advertencias } = await dependencias.entregarAnticipo(operador, pedido);
   return { id: descuento.id, advertencias, diferencia };
 }
@@ -144,9 +150,31 @@ async function avisoDeEfectivo(
   dependencias: DependenciasDeAnticipoPorError,
   { operador, respuesta, diferencia, deLaCaja }: Anulacion & { diferencia: number; deLaCaja: boolean },
 ): Promise<AvisoDePago[]> {
-  const vuelve = respuesta.dineroDeLaCaja === 'no_salio' || diferencia > 0;
-  if (!deLaCaja || !vuelve || !(await dependencias.bancos.estaActivo(operador))) return [];
-  return [AVISO_DE_EFECTIVO_EN_CAJA];
+  const noSalio = respuesta.dineroDeLaCaja === 'no_salio';
+  if (!deLaCaja || (!noSalio && diferencia <= 0)) return [];
+  const conBancos = await dependencias.bancos.estaActivo(operador);
+  return [...(conBancos ? [AVISO_DE_EFECTIVO_EN_CAJA] : []), ...(noSalio ? [AVISO_SI_EL_EFECTIVO_NO_ESTA] : [])];
+}
+
+/** Sin monto no hay partida que reversar. */
+async function informarLaReversa(
+  dependencias: DependenciasDeAnticipoPorError,
+  datos: Pick<Anulacion, 'operador' | 'antes'> & {
+    hoy: string;
+    dineroDeLaCaja: DineroDeLaCaja;
+    correctoId: string | null | undefined;
+  },
+): Promise<void> {
+  const { operador, antes, hoy, dineroDeLaCaja, correctoId } = datos;
+  if (aCentavos(antes.montoTotal ?? '0') <= 0) return;
+  const anulacion = {
+    fechaDeAnulacion: hoy,
+    tipo: 'reversion' as const,
+    saldoCondonadoCentavos: 0,
+    dineroDeLaCaja,
+    ...(correctoId && { corregidoEnDescuentoId: correctoId }),
+  };
+  await publicarAnticipoAnulado(dependencias, { operador, antes, anulacion });
 }
 
 /**
@@ -161,10 +189,7 @@ export async function reversarAnticipoPorError(dependencias: DependenciasDeAntic
   await exigirPeriodoAbierto(dependencias.periodos, operador, hoy);
   const deLaCaja = await salioDeLaCajaGeneral(dependencias, antes);
   const correcto = await anticipoCorrecto(dependencias, { ...datos, deLaCaja });
-  if (aCentavos(antes.montoTotal ?? '0') > 0) {
-    const anulacion = { fechaDeAnulacion: hoy, tipo: 'reversion' as const, saldoCondonadoCentavos: 0, dineroDeLaCaja };
-    await publicarAnticipoAnulado(dependencias, { operador, antes, anulacion });
-  }
+  await informarLaReversa(dependencias, { operador, antes, hoy, dineroDeLaCaja, correctoId: correcto.id });
   const { id: corregidoEnDescuentoId, diferencia } = correcto;
   const advertencias = [
     ...correcto.advertencias,

@@ -8,7 +8,10 @@ export function avisosDelCalculo(resultado: ResultadoDelCalculo): string[] {
   const avisos: string[] = [];
   const ajustes = resultado.ajustesDescartados;
   const esperan = resultado.sinRecibo.filter(({ codigo }) => codigo === 'finiquito_relacion_anterior_primero');
-  const sinRecibo = resultado.sinRecibo.length - esperan.length;
+  const conMotivo = resultado.sinRecibo.flatMap(({ aviso }) => (aviso ? [aviso] : []));
+  const sinRecibo = resultado.sinRecibo.filter(
+    ({ aviso, codigo }) => !aviso && codigo !== 'finiquito_relacion_anterior_primero',
+  ).length;
   if (ajustes > 0) {
     avisos.push(
       `Se descartaron ${plural(ajustes, 'ajuste hecho', 'ajustes hechos')} a mano: vuelva a hacerlos si hacen falta.`,
@@ -19,6 +22,7 @@ export function avisosDelCalculo(resultado: ResultadoDelCalculo): string[] {
       `${plural(sinRecibo, 'persona quedó', 'personas quedaron')} sin recibo por no tener nada que pagar en el período.`,
     );
   }
+  avisos.push(...conMotivo);
   for (const fecha of new Set(esperan.map((persona) => persona.fecha ?? ''))) {
     avisos.push(`Liquide primero la relación que terminó el ${formatearFecha(fecha)}.`);
   }

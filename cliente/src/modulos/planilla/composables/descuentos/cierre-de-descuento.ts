@@ -128,7 +128,7 @@ export const TEXTOS_DE_CIERRE: Record<AccionDeCierre, { titulo: string; boton: s
   };
 
 const AYUDA_DE_TERMINAR_CUENTA_POR_COBRAR =
-  'Terminar con saldo es perdonar ese saldo al trabajador. Si devolvió el dinero, no lo termine: regístrelo con «Abonos». Si la relación termina, primero descuente el saldo en la liquidación.';
+  'Terminar con saldo es perdonar ese saldo al trabajador. Si devolvió el dinero, no lo termine: regístrelo con «Abonos». Si la relación termina, primero descuente el saldo en la liquidación. No lo use si la persona no recibió el dinero o si la deuda se registró por error: sería perdonarle algo que no debe, y después ya no podría devolverle lo descontado';
 
 const ES_CUENTA_POR_COBRAR: ClaseDeDescuento[] = ['anticipo', 'deuda_con_el_patrono'];
 

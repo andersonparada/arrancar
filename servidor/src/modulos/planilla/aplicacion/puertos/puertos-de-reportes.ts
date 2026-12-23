@@ -54,6 +54,7 @@ export interface ConsultasDeReportes {
   /** Condonaciones anuladas y descuentos anulados por error: se muestran aparte y no suman. */
   anuladosPorError(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   registradoYPagadoPorLaMisma(filtro: FiltroReservado): Promise<FilaDeReporte[]>;
+  perdonadoOAnuladoPorLaMisma(filtro: FiltroReservado): Promise<FilaDeReporte[]>;
   /** Anticipos entregados sin firma ni huella en el sistema (anteriores o cargados por Excel). */
   anticiposSinConstancia(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   /** Reintegros y condonaciones sin pagar o sin tomar de personas con la relación terminada. */

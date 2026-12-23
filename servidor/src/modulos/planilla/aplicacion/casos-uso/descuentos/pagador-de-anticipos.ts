@@ -1,13 +1,13 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
+import { avisosDeBancarizacion, type AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { ConstanciaDeEntrega } from '../../../dominio/pagos/datos-de-pago.js';
 import type { PagoDeAnticipo } from '../../../dominio/datos-de-descuento.js';
 import { AnticipoInvalido } from '../../../dominio/errores-de-descuento.js';
 import { PagoSinBancoConBancosActivo } from '../../../dominio/pagos/errores-de-pago.js';
 import type { DatosDePagoDeAnticipo } from '../../dto/descuento.dto.js';
 import type { ConsultasDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
-import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
+import type { OrdenesABancos, PoliticasDePagos } from '../../puertos/puertos-de-pagos.js';
 import { exigirBancos } from '../pagos/dependencias-de-pagos.js';
 
 /** El resultado de pagar: cómo y cuándo se pagó, los avisos de Bancos y si Bancos pedirá aprobación. */
@@ -33,6 +33,7 @@ export class PagadorDeAnticipos {
   constructor(
     private readonly bancos: OrdenesABancos,
     private readonly consultas: Pick<ConsultasDeDescuentos, 'nombreDelTrabajador'>,
+    private readonly bancarizacion: Pick<PoliticasDePagos, 'umbralDeBancarizacion'>,
   ) {}
 
   async pagar(operador: Operador, orden: OrdenDeAnticipo): Promise<AnticipoPagadoPor> {
@@ -65,7 +66,15 @@ export class PagadorDeAnticipos {
     const { constancia } = orden.solicitud;
     if (!constancia) throw new AnticipoInvalido('Marque si la persona firmó o puso su huella al recibir el efectivo.');
     const pago = { forma: 'efectivo_sin_banco' as const, fecha: orden.fecha, movimientoId: null, pagador };
-    return { pago: { ...pago, pagadoPor: operador.usuarioId }, constancia, avisos: [], advertencias: [] };
+    const advertencias = await this.avisosEnEfectivo(orden);
+    return { pago: { ...pago, pagadoPor: operador.usuarioId }, constancia, avisos: [], advertencias };
+  }
+
+  /** El mismo aviso por anticipo que por recibo (§37.29, 6): no bloquea. */
+  private async avisosEnEfectivo({ solicitud, monto, fecha }: OrdenDeAnticipo): Promise<AvisoDePago[]> {
+    const nombre = (await this.consultas.nombreDelTrabajador(solicitud.trabajadorId)) ?? '';
+    const umbral = await this.bancarizacion.umbralDeBancarizacion(fecha);
+    return avisosDeBancarizacion([{ nombre, montoCentavos: monto }], umbral);
   }
 
   /** Lo que se manda a Bancos en cualquiera de las dos formas: a nombre de la persona, por el concepto de sistema. */

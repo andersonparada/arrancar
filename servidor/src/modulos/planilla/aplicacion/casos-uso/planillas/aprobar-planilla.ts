@@ -81,9 +81,10 @@ export class AprobarPlanilla {
     await exigirOriginalVigente(this.dependencias.planillas, planilla.instantanea());
     await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea().mesDeSeguridadSocial);
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
+    // Antes que el cambio de descuentos: registrar un reintegro también los cambia y este mensaje dice qué hacer.
+    await this.exigirSinReintegrosPorPagar(planilla.instantanea());
     await exigirDescuentosAlDia(this.dependencias, planilla.id.valor);
     await exigirDescuentosDentroDelSaldo(this.dependencias, planilla.instantanea());
-    await this.exigirSinReintegrosPorPagar(planilla.instantanea());
   }
 
   /** El reintegro por pagar de un descuento vigente de la relación detiene el finiquito. */
@@ -99,7 +100,8 @@ export class AprobarPlanilla {
   private async avisosDeReintegros(planillaId: string): Promise<AvisoDePago[]> {
     const { terminados } = await this.dependencias.descuentos.personasConReintegroPorPagar(planillaId);
     if (terminados.length === 0) return [];
-    const detalle = `La empresa todavía le debe un reintegro a ${terminados.join(' y ')}: se puede pagar después.`;
+    const nombres = terminados.join(' y ');
+    const detalle = `La empresa todavía le debe un reintegro a ${nombres}: páguelo junto con el finiquito o cuanto antes`;
     return [{ codigo: 'reintegro_por_pagar_de_un_descuento_terminado', detalle }];
   }
 

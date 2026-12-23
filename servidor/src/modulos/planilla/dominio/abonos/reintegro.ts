@@ -33,13 +33,14 @@ export function maximoAReintegrar(cifras: CifrasParaReintegrar): number {
  * @throws ReintegroInvalido o ReintegroExcedeLoDescontado.
  */
 export function validarReintegro(
-  datos: { montoCentavos: number; fecha: string; motivo: string },
+  datos: { montoCentavos: number; fecha: string; motivo: string; condonado?: boolean | undefined },
   maximoCentavos: number,
 ): string {
   if (!esFechaIso(datos.fecha)) throw new ReintegroInvalido('La fecha del reintegro no es válida.');
   if (datos.montoCentavos <= 0) throw new ReintegroInvalido('El reintegro debe ser mayor que cero.');
   const motivo = motivoValido(datos.motivo);
   if (motivo === null) throw new ReintegroInvalido('Escriba el motivo (de 10 a 300 caracteres).');
-  if (datos.montoCentavos > maximoCentavos) throw new ReintegroExcedeLoDescontado(deCentavos(maximoCentavos));
+  if (datos.montoCentavos > maximoCentavos)
+    throw new ReintegroExcedeLoDescontado(deCentavos(maximoCentavos), datos.condonado);
   return motivo;
 }

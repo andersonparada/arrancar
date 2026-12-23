@@ -27,6 +27,7 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.pagos.titulo}`, ruta: { na
 const CONSECUENCIAS = [
   'Se anula el movimiento del retiro en Bancos: el efectivo vuelve al libro de bancos.',
   'Un retiro con pagos vigentes no se puede anular: primero anule esos pagos.',
+  'Con anticipos entregados no se puede anular; los asignados se quitan primero',
   'Si hubo faltante, el servidor puede pedir otra persona para anular (separación de funciones).',
 ];
 </script>

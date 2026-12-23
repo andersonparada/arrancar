@@ -232,7 +232,22 @@ describe('las funciones que cuentan el reintegro por pagar', () => {
 });
 
 describe('el finiquito con un reintegro por pagar de un descuento vigente', () => {
-  it('no se aprueba y dice a quién se le debe, sin decir de qué clase es', async () => {
+  const anularLosPorPagar = async () => {
+    const filas = await comoPropietario<{ id: string; descuento: string }>(
+      `select a.id, a.descuento_id as descuento from planilla.abonos_y_reintegros a
+         join planilla.descuentos_programados d on d.id = a.descuento_id
+        where a.empresa_id = $1 and a.estado = 'por_pagar' order by d.estado = 'vigente' desc, a.monto desc`,
+      [cuenta.empresaId],
+    );
+    for (const { id, descuento } of filas) {
+      const motivo = { motivo: 'Se registró por equivocación' };
+      const anulado = await cuenta.propietario.post(`${RUTA}/${descuento}/reintegros/${id}/anular`, motivo);
+      expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
+    }
+    return filas[0]!.descuento;
+  };
+
+  it('la única persona queda fuera al calcular y, registrado después, no deja aprobar', async () => {
     const fin = '2026-03-22';
     const terminada = await cuenta.propietario.post(`/api/planilla/trabajadores/${escenario.trabajadorId}/terminar`, {
       fechaDeFin: fin,
@@ -247,8 +262,20 @@ describe('el finiquito con un reintegro por pagar de un descuento vigente', () =
       hasta: fin,
     });
     expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
-    const calculada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${creado.cuerpo.id}/calcular`, {});
+    const calcular = () => cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${creado.cuerpo.id}/calcular`, {});
+    const sinNadie = await calcular();
+    expect(sinNadie.estado, JSON.stringify(sinNadie.cuerpo)).toBe(422);
+    expect(sinNadie.cuerpo.error.codigo).toBe('finiquito_con_reintegro_por_pagar');
+    expect(sinNadie.cuerpo.error.mensaje).toContain('quedó fuera de este finiquito');
+    const conReintegro = await anularLosPorPagar();
+    const calculada = await calcular();
     expect(calculada.estado, JSON.stringify(calculada.cuerpo)).toBe(200);
+    const tarde = await cuenta.propietario.post(`${RUTA}/${conReintegro}/reintegros`, {
+      monto: '5.00',
+      motivo: 'Se descontó de más en la planilla',
+      forma: 'por_banco',
+    });
+    expect(tarde.estado, JSON.stringify(tarde.cuerpo)).toBe(201);
 
     const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${creado.cuerpo.id}/aprobar`, {
       motivoBajoMinimo: 'Jornal de prueba bajo el mínimo',

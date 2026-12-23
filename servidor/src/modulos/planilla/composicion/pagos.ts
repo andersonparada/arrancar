@@ -108,7 +108,7 @@ function controladorDeRetiros(dependencias: DependenciasDePagos) {
   return new RetirosControlador({
     listar: new ListarRetiros(dependencias),
     obtener: new ObtenerRetiro(dependencias),
-    abrir: new AbrirRetiro(dependencias),
+    abrir: new AbrirRetiro({ ...dependencias, politicasDeAnticipos: new PoliticasDeAnticiposEnConfiguracion() }),
     repartir: new RepartirRetiro(dependencias),
     liquidar: new LiquidarRetiro(dependencias),
     anular: new AnularRetiro(dependencias),

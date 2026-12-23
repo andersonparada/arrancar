@@ -10,6 +10,8 @@ export interface Condonacion {
   motivo: string;
   tratamiento: 'ingreso_afecto_en_planilla' | 'solo_avisar';
   estado: 'vigente' | 'anulada';
+  /** Solo en una anulada: cuándo, por qué y quién; `en` es el momento exacto. */
+  anulacion?: { fecha: string; motivo: string; por: string | null; en: string } | null;
 }
 
 export type DineroDeLaCaja = 'no_salio' | 'a_otra_persona';

@@ -116,6 +116,8 @@ export interface ConsultasDePagos {
   netoPorPagarAprobado(): Promise<number>;
   /** Lo que los retiros abiertos aún no reparten (monto menos pagos vigentes), en centavos. Lo que el usuario ve. */
   sinRepartirEnRetirosAbiertos(): Promise<number>;
+  /** De los anticipos por pagar sin asignar que cuentan en el tope, los que registraron esos usuarios. */
+  anticiposPorPagarRegistradosPor(usuarioIds: readonly string[]): Promise<number>;
   /** Para las listas de retiros: lo repartido de cada uno. */
   repartidoDe(retiroIds: readonly string[]): Promise<Map<string, number>>;
 }

@@ -17,9 +17,9 @@ import { NATURALEZA_DE_CLASE, type ClaseDeDescuento } from '../../dominio/datos-
 import type { UbicacionDeDescuento } from '../../dominio/descuento-programado.js';
 import { sumasDeAbonosPorDescuento } from './abonos-de-descuentos.drizzle.js';
 import { diasDeRegistroDeLaEntrega, publicoSuSalida } from './correccion-de-anticipos.drizzle.js';
+import { condonados, entregasVigentes, sinRelacionAbierta } from './anexos-de-descuentos.drizzle.js';
 import { conceptos } from './conceptos.tablas.js';
 import { mapeadorDeDescuento } from './descuento.mapeador.js';
-import { entregasDeAnticipos } from './entregas-de-anticipos.tablas.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
@@ -39,16 +39,6 @@ async function descontadoPorDescuento(filas: readonly Fila[]): Promise<Map<strin
   const consulta = sql`select * from planilla.descontado_de_los_descuentos(${SIN_PLANILLA}::uuid, array[${ids}]::uuid[], '1900-01-01'::date, '1900-01-01'::date)`;
   const { rows } = await transaccionEnCurso().execute<{ descuento_id: string; aprobado: string }>(consulta);
   return new Map(rows.map((fila) => [fila.descuento_id, aCentavos(fila.aprobado)]));
-}
-
-/** La entrega vigente del efectivo de cada anticipo: quién la marcó o, sin marcar, que sigue pendiente. */
-async function entregasVigentes(ids: string[]): Promise<Map<string, { entregadoPor: string | null }>> {
-  if (ids.length === 0) return new Map();
-  const filas = await transaccionEnCurso()
-    .select({ id: entregasDeAnticipos.descuentoId, entregadoPor: entregasDeAnticipos.entregadoPor })
-    .from(entregasDeAnticipos)
-    .where(and(inArray(entregasDeAnticipos.descuentoId, ids), entregasDeAnticipos.vigente));
-  return new Map(filas.map(({ id, entregadoPor }) => [id, { entregadoPor }]));
 }
 
 /** El beneficiario por su nombre; `null` sin él o si no se encontró. */
@@ -75,6 +65,8 @@ async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
   const entregas = await entregasVigentes(ids);
   const nombres = await nombresDeBeneficiarios(filas);
   const dias = await diasDeRegistroDeLaEntrega(filas);
+  const conCondonacion = await condonados(ids);
+  const sinRelacion = await sinRelacionAbierta([...new Set(filas.map((fila) => fila.trabajadorId))]);
   return filas.map((fila) => {
     const entrega = entregas.get(fila.id);
     return {
@@ -83,6 +75,8 @@ async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
       entregaPendiente: entrega !== undefined && entrega.entregadoPor === null,
       beneficiario: beneficiarioDe(fila, nombres),
       diaDeRegistroDeLaEntrega: dias.get(fila.id) ?? null,
+      condonado: conCondonacion.has(fila.id),
+      relacionTerminada: sinRelacion.has(fila.trabajadorId),
     };
   });
 }

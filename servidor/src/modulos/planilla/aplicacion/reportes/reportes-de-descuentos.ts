@@ -66,22 +66,36 @@ const seccionSinConstancia = (filas: FilaDeReporte[]): SeccionDeReporte => ({
   notas: ['No se suman: son anticipos anteriores o cargados como saldo, sin firma ni huella en el sistema.'],
 });
 
+const COLUMNAS_DE_LA_MISMA = [
+  columna('fecha', 'Fecha', 'fecha'),
+  columna('usuario', 'Usuario'),
+  columna('que', 'Qué hizo'),
+  columna('trabajador', 'Trabajador'),
+  columna('monto', 'Monto', 'dinero'),
+];
+
+/** Perdonar o deshacer lo que uno mismo registró, pagó o condonó: aparte, porque ahí no salió dinero (§37.29, 11). */
+const seccionDeLaMismaAlPerdonar = (filas: FilaDeReporte[]): SeccionDeReporte => ({
+  clave: 'condonado-o-anulado',
+  titulo: 'Condonaciones y anulaciones por la misma persona',
+  columnas: COLUMNAS_DE_LA_MISMA,
+  filas,
+  notas: ['No se suman: no salió dinero.'],
+});
+
 export const registradoYPagadoPorLaMisma: DefinicionDeReporte = {
   clave: 'registrado-y-pagado-por-la-misma-persona',
   titulo: 'Registrado y pagado por la misma persona',
   conMontos: true,
-  columnas: [
-    columna('fecha', 'Fecha', 'fecha'),
-    columna('usuario', 'Usuario'),
-    columna('que', 'Qué hizo'),
-    columna('trabajador', 'Trabajador'),
-    columna('monto', 'Monto', 'dinero'),
-  ],
+  columnas: COLUMNAS_DE_LA_MISMA,
   sumar: ['monto'],
   notas: [NOTA_DE_DESCUENTOS, 'Los reintegros en planilla no salen: los controla la aprobación de la planilla.'],
   leer: async ({ consultas }, _operador, filtro) => ({
     filas: await consultas.registradoYPagadoPorLaMisma(filtro),
-    secciones: [seccionSinConstancia(await consultas.anticiposSinConstancia(filtro))],
+    secciones: [
+      seccionDeLaMismaAlPerdonar(await consultas.perdonadoOAnuladoPorLaMisma(filtro)),
+      seccionSinConstancia(await consultas.anticiposSinConstancia(filtro)),
+    ],
     notas: notasDeReserva(filtro.verEmbargos),
   }),
 };
@@ -104,7 +118,9 @@ export const anticiposPorPagar: DefinicionDeReporte = {
   leer: async (fuentes, operador, filtro) => {
     const plazo = await fuentes.politicaDeAnticipos.diasPorPagarParaAvisar(operador);
     const filas = await fuentes.consultas.anticiposPorPagar(filtro);
-    return filas.map((fila) => ({ ...fila, aviso: Number(fila['dias']) >= plazo ? 'Pasó el plazo para pagarlo' : '' }));
+    const atrasado = (fila: FilaDeReporte) => Number(fila['dias']) > plazo;
+    const pedidas = filtro.soloAtrasados ? filas.filter(atrasado) : filas;
+    return pedidas.map((fila) => ({ ...fila, aviso: atrasado(fila) ? 'Pasó el plazo para pagarlo' : '' }));
   },
 };
 

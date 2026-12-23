@@ -55,7 +55,7 @@ export interface CierreDeDescuentos {
   /** Devuelve a vigente los que esa planilla había cubierto, al anularla; devuelve cada uno con cómo estaba antes. */
   reabrirCubiertosPor(planillaId: string): Promise<DescuentoCambiado[]>;
   /** ¿Algún descuento con líneas de esa planilla se cerró después por condonación, anulación o finiquito (§37.14)? */
-  hayCerradosDespuesDe(planillaId: string): Promise<boolean>;
+  causaDeLoCerradoDespuesDe(planillaId: string): Promise<'condonacion' | 'anulacion' | null>;
   /** ¿Algún descuento con líneas de esa planilla lo cerró un finiquito que no es ella (§37.18, decisión 3)? */
   hayEnFiniquitoDe(planillaId: string): Promise<boolean>;
   /** ¿Anular la planilla dejaría reintegrado más de lo que las demás planillas descontaron? */

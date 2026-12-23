@@ -46,6 +46,12 @@ export interface UbicacionDeDescuento {
   grupoDePagoId: string;
 }
 
+/** La fecha de la anulación (la de su evento) y quién anuló. */
+export interface Anulacion {
+  fecha: string;
+  usuarioId: string;
+}
+
 export interface PropiedadesDeDescuento extends DatosDeDescuento, UbicacionDeDescuento {
   id: DescuentoProgramadoId;
   empresaId: Identificador<'Empresa'>;
@@ -58,6 +64,8 @@ export interface PropiedadesDeDescuento extends DatosDeDescuento, UbicacionDeDes
   cierre: CierreDelDescuento | null;
   /** Marca de un descuento anulado porque se registró mal (§37.20); `null` o ausente en los demás. */
   porError?: AnulacionPorError | null;
+  /** Cuándo y quién lo anuló; solo en un anulado (§37.29, 10). */
+  anulacion?: Anulacion | null;
   /** Solo en un anticipo cargado por Excel como saldo inicial: ya se había entregado y no publica salida de dinero. */
   entregaAnterior?: EntregaAnterior | null;
 }
@@ -200,7 +208,7 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
     this.propiedades = {
       ...this.propiedades,
       ...(montoTotalCentavos === null ? {} : { montoTotalCentavos: montoTotalCentavos + reducido }),
-      ...(reabre ? { estado: 'vigente' as const, motivo: null, cierre: null } : {}),
+      ...(reabre ? { estado: 'vigente' as const, motivo: null, cierre: null, anulacion: null } : {}),
     };
   }
 
@@ -209,7 +217,7 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
    * terminado es un estado de cierre y no se anula: se anula la planilla que lo cerró o se registra un movimiento contrario.
    * @throws DescuentoYaAnulado o DescuentoYaTerminado
    */
-  anular(motivo: string): void {
+  anular(motivo: string, anulacion: Anulacion): void {
     if (this.propiedades.estado === 'anulado') throw new DescuentoYaAnulado();
     if (this.propiedades.estado === 'terminado') throw new DescuentoYaTerminado();
     this.propiedades = {
@@ -217,7 +225,15 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
       estado: 'anulado',
       motivo,
       cierre: { causa: 'anulacion', abonoId: null },
+      anulacion,
     };
+  }
+
+  /** Si la reversa en Bancos quedó con otra fecha, la anulación lleva esa: la misma del evento contable. */
+  fecharAnulacion(fecha: string): void {
+    if (this.propiedades.anulacion) {
+      this.propiedades = { ...this.propiedades, anulacion: { ...this.propiedades.anulacion, fecha } };
+    }
   }
 
   /** Solo en la misma acción que lo anula: la base no deja poner ni cambiar la marca después. */

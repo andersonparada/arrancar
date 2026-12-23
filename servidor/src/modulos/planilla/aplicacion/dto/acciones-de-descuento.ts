@@ -1,5 +1,6 @@
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { esCondonable } from '../../dominio/datos-de-descuento.js';
+import { ANTICIPO_PAGADO_NO_SE_CORRIGE, textoDeYaDescontado } from '../../dominio/textos-de-descuento.js';
 import type { DescuentoDto } from './descuento.dto.js';
 
 export type AccionDeDescuento = 'corregir' | 'terminar' | 'anular' | 'pagar' | 'registrar_otro';
@@ -10,9 +11,12 @@ export interface AccionPosible {
   bloqueo: string | null;
 }
 
-const PAGADO_NO_SE_CORRIGE = 'Un anticipo ya pagado no se corrige: anúlelo o termínelo.';
+const PAGADO_DE_UN_RETIRO =
+  'Este anticipo se entregó con el efectivo de un retiro. Anularlo le perdona el saldo a la persona; no mueve el banco ni ' +
+  'devuelve efectivo. Si no recibió el dinero, no lo anule ni lo termine: deposite ese efectivo aparte de lo que sobró del ' +
+  'retiro y regístrelo en "Abonos", con el motivo "Efectivo no entregado". Si ya se le descontó algo, devuélvaselo antes';
+const CON_CONDONACION = 'Tiene una condonación vigente: anúlela primero';
 const REINTEGRO_PENDIENTE = 'Tiene un reintegro por pagar: páguelo o anúlelo primero.';
-const APLICADO_EN_PLANILLA = 'Ya se descontó en una planilla: termínelo en vez de anularlo.';
 const CON_MOVIMIENTOS = 'Tiene abonos o reintegros: anúlelos primero.';
 const ASIGNADO_A_UN_RETIRO = 'Está asignado a un retiro: quítelo de ahí primero.';
 
@@ -23,18 +27,25 @@ const primerBloqueo = (...casos: [boolean, string][]): string | null => casos.fi
 
 function bloqueoDeAnular(descuento: DescuentoDto): string | null {
   const conMovimientos = descuento.movimientoId !== null && (hay(descuento.abonado) || hay(descuento.reintegrado));
+  const porBancos = descuento.clase === 'anticipo' && descuento.movimientoId !== null;
   return primerBloqueo(
     [descuento.entregaPendiente === true, ASIGNADO_A_UN_RETIRO],
-    [hay(descuento.descontado), APLICADO_EN_PLANILLA],
+    [hay(descuento.descontado), textoDeYaDescontado(descuento.clase)],
     [hay(descuento.reintegradoPorPagar), REINTEGRO_PENDIENTE],
+    [porBancos && descuento.condonado === true, CON_CONDONACION],
     [conMovimientos, CON_MOVIMIENTOS],
   );
+}
+
+function bloqueoDeCorregir({ formaDePago }: DescuentoDto): string | null {
+  if (formaDePago === null) return null;
+  return formaDePago === 'efectivo_de_retiro' ? PAGADO_DE_UN_RETIRO : ANTICIPO_PAGADO_NO_SE_CORRIGE;
 }
 
 function accionesDelVigente(descuento: DescuentoDto): AccionPosible[] {
   const reintegroPendiente = esCondonable(descuento.clase) && hay(descuento.reintegradoPorPagar);
   return [
-    { accion: 'corregir', bloqueo: descuento.formaDePago === null ? null : PAGADO_NO_SE_CORRIGE },
+    { accion: 'corregir', bloqueo: bloqueoDeCorregir(descuento) },
     { accion: 'terminar', bloqueo: reintegroPendiente ? REINTEGRO_PENDIENTE : null },
     { accion: 'anular', bloqueo: bloqueoDeAnular(descuento) },
   ];

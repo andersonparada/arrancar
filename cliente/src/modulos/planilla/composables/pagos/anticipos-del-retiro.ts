@@ -37,7 +37,7 @@ export function anticiposPorAsignar(
 ): OpcionDeRegistro[] {
   const ya = new Set(asignados.map((anticipo) => anticipo.descuentoId));
   return porPagar
-    .filter((descuento) => !ya.has(descuento.id))
+    .filter((descuento) => !ya.has(descuento.id) && !descuento.entregaPendiente)
     .map((descuento) => ({
       valor: descuento.id,
       nombre: nombreDe(descuento.trabajadorId) || 'Persona fuera de su acceso',
@@ -48,11 +48,16 @@ export function anticiposPorAsignar(
     .map(({ valor, nombre, monto, fecha }) => ({ valor, texto: `${nombre} · ${monto} · ${fecha}` }));
 }
 
+export const AYUDA_DEL_CUSTODIO =
+  'Si marcó por error la entrega de un anticipo, avise hoy mismo a quien administra. Ese efectivo se deposita aparte y ' +
+  'se registra en "Abonos", con el motivo "Efectivo no entregado", antes de aprobar la próxima planilla. No le pida a la ' +
+  'persona que firme';
+
 /** «Entregado el 3/12 (firmó)» o «Sin entregar». */
 export function estadoDeLaEntrega(anticipo: AnticipoDelRetiro): string {
   if (anticipo.entregadoEn === null) return 'Sin entregar: no se descuenta todavía';
   const como = anticipo.constancia === 'huella' ? 'puso su huella' : 'firmó';
-  return `Entregado el ${formatearFecha(anticipo.entregadoEn.slice(0, 10))} (${como})`;
+  return `Entregado el ${formatearFecha(anticipo.entregadoEn)} (${como})`;
 }
 
 /** Antes de marcar la entrega se confirma a quién y cuánto: todavía no se puede revertir (§37.23, punto 2). */

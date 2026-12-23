@@ -34,7 +34,13 @@ export class RegistroPorErrorConMovimientos extends ReglaDeNegocioInfringida {
 /** El anticipo que nunca llegó y que la persona ya abonó es una remisión, sin camino propio (§37.23, punto 8). */
 export const MENSAJE_DE_ANTICIPO_YA_PAGADO =
   'Esta persona ya pagó parte de un anticipo que no recibió. Primero devuélvale lo que pagó y guarde su constancia. ' +
-  'No anule el abono si no le entregó el dinero. Si se le descontó en planilla, deje de descontarle y consulte a su contador.';
+  'No anule el abono si no le entregó el dinero. Si se le descontó en planilla, deje de descontarle y consulte a su contador. ' +
+  'Cuando se lo haya devuelto, registre el dinero que no salió como abono, con el motivo "Efectivo no entregado": la deuda ' +
+  'queda en cero';
+
+export const MENSAJE_DE_DEUDA_YA_DESCONTADA =
+  'Esta persona ya pagó parte de una deuda que se registró por error. Primero devuélvale lo que pagó y guarde su ' +
+  'constancia. Deje de descontarle y consulte a su contador';
 
 /** En un anticipo entregado sin Bancos hay que decir qué pasó con el dinero; no hay valor propuesto (§37.20). */
 export class DineroDeLaCajaObligatorio extends DescuentoInvalido {

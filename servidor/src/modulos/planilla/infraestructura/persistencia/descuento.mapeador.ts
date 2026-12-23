@@ -9,6 +9,7 @@ import {
   type PagoDeAnticipo,
 } from '../../dominio/datos-de-descuento.js';
 import { DescuentoProgramado, type PropiedadesDeDescuento } from '../../dominio/descuento-programado.js';
+import { anulacionDe, columnasDeLaAnulacion } from './anulacion-del-descuento.mapeador.js';
 import type { SumasDeAbonos } from './abonos-de-descuentos.drizzle.js';
 import type { descuentosProgramados } from './descuentos-programados.tablas.js';
 
@@ -182,6 +183,7 @@ export const mapeadorDeDescuento = {
       cierre: cierreDe(fila),
       porError: porErrorDe(fila),
       entregaAnterior: entregaAnteriorDe(fila),
+      anulacion: anulacionDe(fila),
     });
   },
 
@@ -199,6 +201,7 @@ export const mapeadorDeDescuento = {
       ...columnasDelCierre(p.cierre),
       ...columnasDelError(p.porError),
       ...columnasDeLaEntregaAnterior(p.entregaAnterior),
+      ...columnasDeLaAnulacion(p.anulacion),
     };
   },
 

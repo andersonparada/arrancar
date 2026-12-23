@@ -27,7 +27,7 @@ export class AsignarAnticipoARetiro {
 
   /**
    * @throws MontosSinPermiso, RetiroNoAbierto, AnticipoYaNoEstaPorPagar, AnticipoAsignadoARetiro, RetiroSinSaldo,
-   *   CustodioSinAlcance y QuienRegistroNoPagaElAnticipo.
+   *   CustodioSinAlcance, QuienRegistroNoPagaElAnticipo y CustodioRegistroElAnticipo.
    */
   ejecutar(
     operador: Operador,
@@ -37,7 +37,7 @@ export class AsignarAnticipoARetiro {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const { retiro, antes, montoCentavos } = await retiroYAnticipoParaModificar(this.dependencias, datos);
       await this.exigirAsignable(retiro, { antes, montoCentavos });
-      const conflicto = await registroYPaga(this.dependencias, { operador, antes });
+      const conflicto = await registroYPaga(this.dependencias, { operador, antes, retiro, accion: 'asignar' });
       await this.asignar(operador, { retiro, antes, montoCentavos });
       await fijarDesglose(this.dependencias, operador, retiro);
       const { auditoria } = this.dependencias;

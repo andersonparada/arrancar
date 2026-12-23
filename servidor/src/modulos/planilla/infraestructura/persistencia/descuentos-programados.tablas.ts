@@ -108,6 +108,10 @@ export const descuentosProgramados = esquemaPlanilla.table(
     valeDeEntregaAnterior: text(),
     /** Se anuló porque se registró mal: no es condonación (§37.20). */
     anuladoPorError: boolean().notNull().default(false),
+    /** La fecha con que se anuló (la de su evento contable): obligatoria en un anulado e inmutable (§37.29, 10). */
+    fechaDeAnulacion: date({ mode: 'string' }),
+    /** Quién lo anuló (para el reporte de «la misma persona»). */
+    anuladoPor: uuid(),
     /** En un anticipo anulado por error sin Bancos ni retiro, si el dinero salió de la caja. */
     dineroDeLaCaja: text().$type<DineroDeLaCaja>(),
     /** El anticipo correcto, cuando el dinero salió a otra persona. */

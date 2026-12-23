@@ -1,3 +1,4 @@
+import { anticiposPorPagarSinAsignar } from './anticipos-sin-asignar.drizzle.js';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -16,7 +17,6 @@ import { recibos } from './recibos.tablas.js';
 import { retirosDeEfectivo } from './retiros-de-efectivo.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
 
-/** Lee pagos, retiros y recibos con la seguridad por empresa, localidad y grupo (RLS) de la base. */
 /** Lo repartido de un retiro, de toda la empresa (`planilla.repartido_del_retiro`). */
 async function repartidoEnElRetiro(retiroId: string) {
   const { rows } = await transaccionEnCurso().execute<{ a_recibos: string; a_anticipos: string }>(
@@ -25,18 +25,7 @@ async function repartidoEnElRetiro(retiroId: string) {
   return { recibos: aCentavos(rows[0]?.a_recibos ?? '0'), anticipos: aCentavos(rows[0]?.a_anticipos ?? '0') };
 }
 
-/** Los anticipos por pagar que ningún retiro apartó todavía; el tope de los retiros también los respalda. */
-async function anticiposPorPagarSinAsignar(): Promise<number> {
-  const { rows } = await transaccionEnCurso().execute<{ total: string }>(sql`
-    select coalesce(sum(monto_total), 0)::numeric(14,2)::text as total from (
-      select d.monto_total from planilla.descuentos_programados d
-       where d.estado = 'por_pagar' and not exists (
-         select 1 from planilla.entregas_de_anticipos a where a.descuento_id = d.id and a.vigente)
-         for update of d
-    ) pendientes`);
-  return aCentavos(rows[0]?.total ?? '0');
-}
-
+/** Lee pagos, retiros y recibos con la seguridad por empresa, localidad y grupo (RLS) de la base. */
 export class ConsultasDePagosDrizzle implements ConsultasDePagos {
   /** Se bloquean primero los recibos: dos pagos a la vez del mismo recibo esperan uno al otro. */
   private async bloquear(ids: readonly string[]): Promise<void> {
@@ -185,14 +174,17 @@ export class ConsultasDePagosDrizzle implements ConsultasDePagos {
     return aCentavos(respuesta.rows[0]?.total ?? '0') + (await anticiposPorPagarSinAsignar());
   }
 
+  anticiposPorPagarRegistradosPor(usuarioIds: readonly string[]): Promise<number> {
+    return anticiposPorPagarSinAsignar(usuarioIds);
+  }
+
+  /** Lo apartado se mide de toda la empresa (`repartido_del_retiro`): las entregas solo muestran lo que la persona ve. */
   async sinRepartirEnRetirosAbiertos(): Promise<number> {
     const respuesta = await transaccionEnCurso().execute<{ total: string }>(sql`
-      select coalesce(sum(e.monto - coalesce((
-        select sum(pg.monto) from planilla.pagos pg where pg.retiro_id = e.id and pg.estado = 'vigente'), 0)
-        - coalesce((select sum(a.monto) from planilla.entregas_de_anticipos a
-                     where a.retiro_id = e.id and a.vigente), 0)), 0)
-        ::numeric(14,2)::text as total
-      from planilla.retiros_de_efectivo e where e.estado = 'abierto'`);
+      select coalesce(sum(e.monto - r.a_recibos - r.a_anticipos), 0)::numeric(14,2)::text as total
+        from planilla.retiros_de_efectivo e
+        cross join lateral planilla.repartido_del_retiro(e.id) r
+       where e.estado = 'abierto'`);
     return aCentavos(respuesta.rows[0]?.total ?? '0');
   }
 

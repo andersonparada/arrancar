@@ -61,7 +61,8 @@ export async function cerrarDescuentosCubiertos(dependencias: Dependencias, plan
  */
 export async function reabrirDescuentosCubiertos(dependencias: Dependencias, planillaId: string): Promise<void> {
   if (await dependencias.descuentos.hayEnFiniquitoDe(planillaId)) throw new PlanillaConDescuentoEnFiniquito();
-  if (await dependencias.descuentos.hayCerradosDespuesDe(planillaId)) throw new PlanillaConDescuentoCondonado();
+  const causa = await dependencias.descuentos.causaDeLoCerradoDespuesDe(planillaId);
+  if (causa !== null) throw new PlanillaConDescuentoCondonado(causa);
   if (await dependencias.descuentos.hayReintegrosSinRespaldo(planillaId)) throw new PlanillaConReintegro();
   const cambiados = await dependencias.descuentos.reabrirCubiertosPor(planillaId);
   await dejarRastro(dependencias, { cambiados, accion: 'reabrir', planillaId });

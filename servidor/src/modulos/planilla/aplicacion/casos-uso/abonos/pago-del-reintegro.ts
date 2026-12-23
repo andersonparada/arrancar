@@ -72,7 +72,10 @@ async function porLosBancos(
   pedido: Pedido,
 ): Promise<PagoDelReintegro> {
   const { forma, conLaPlanilla: pideLaPlanilla } = pedido.solicitud;
-  if (forma === undefined) throw new ReintegroSinMedio('Elija transferencia o cheque.', { campo: 'forma' });
+  if (pideLaPlanilla && (await relacionTerminada(dependencias, pedido))) {
+    return conLaPlanilla(dependencias, operador, pedido);
+  }
+  exigirForma(forma);
   if (forma === 'por_banco') return { forma, movimientoId: null, novedadId: null, avisos: [] };
   if (pedido.puedePagar === false) throw new ReintegroSinPermisoDePagar();
   const orden = await ordenDelReintegro(dependencias, pedido);
@@ -87,6 +90,23 @@ async function porLosBancos(
   await exigirPagoEnElActo(dependencias, operador, aplica);
   const salida = await ordenarElPago(dependencias, operador, { pedido, forma });
   return { forma, movimientoId: salida.movimientoId, novedadId: null, avisos: salida.avisos, registraYPaga: true };
+}
+
+function exigirForma<F extends string>(forma: F | undefined): asserts forma is F {
+  if (forma === undefined) throw new ReintegroSinMedio('Elija transferencia o cheque.', { campo: 'forma' });
+}
+
+/**
+ * A quien ya no tiene relación abierta, «con la planilla» se le acepta siempre (§37.29, 3): el control es la aprobación
+ * del finiquito o de la complementaria.
+ */
+async function relacionTerminada(
+  { relacionDeLaPersona }: DependenciasDeReintegros,
+  { antes, fecha }: Pedido,
+): Promise<boolean> {
+  const rango = { desde: '0001-01-01', hasta: '9999-12-31' };
+  const ultima = await relacionDeLaPersona.queCubre({ trabajadorId: antes.trabajadorId, ...rango });
+  return !!ultima?.fechaDeFin && ultima.fechaDeFin <= fecha;
 }
 
 /** Si Bancos aplica su aprobación manda ella; si no, la separación de funciones de la empresa. */

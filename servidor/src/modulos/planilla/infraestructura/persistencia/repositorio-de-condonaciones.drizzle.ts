@@ -4,6 +4,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { RepositorioDeCondonaciones } from '../../aplicacion/puertos/puertos-de-condonaciones.js';
 import type { CondonacionGuardada, CondonacionRegistrada } from '../../dominio/condonacion.js';
 import { condonaciones } from './condonaciones.tablas.js';
+import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 
 const aCondonacion = (fila: typeof condonaciones.$inferSelect): CondonacionGuardada => ({
   id: fila.id,
@@ -17,6 +18,13 @@ const aCondonacion = (fila: typeof condonaciones.$inferSelect): CondonacionGuard
   estado: fila.estado,
   registradaPor: fila.creadoPor,
 });
+
+type Fila = typeof condonaciones.$inferSelect;
+
+function anulacionDe({ fechaDeAnulacion, motivoDeAnulacion, anuladaEn }: Fila, por: string | null) {
+  if (fechaDeAnulacion === null || motivoDeAnulacion === null || anuladaEn === null) return null;
+  return { fecha: fechaDeAnulacion, motivo: motivoDeAnulacion, por, en: anuladaEn.toISOString() };
+}
 
 /** Las condonaciones solo se agregan; la seguridad por empresa, localidad y grupo (RLS) limita lo que se ve. */
 export class RepositorioDeCondonacionesDrizzle implements RepositorioDeCondonaciones {
@@ -56,11 +64,15 @@ export class RepositorioDeCondonacionesDrizzle implements RepositorioDeCondonaci
 
   async listarDe(descuentoId: string): Promise<CondonacionGuardada[]> {
     const filas = await transaccionEnCurso()
-      .select()
+      .select({ fila: condonaciones, nombres: usuarios.nombres, apellidos: usuarios.apellidos })
       .from(condonaciones)
+      .leftJoin(usuarios, eq(usuarios.id, condonaciones.anuladaPor))
       .where(eq(condonaciones.descuentoId, descuentoId))
       .orderBy(asc(condonaciones.creadoEn));
-    return filas.map(aCondonacion);
+    return filas.map(({ fila, nombres, apellidos }) => ({
+      ...aCondonacion(fila),
+      anulacion: anulacionDe(fila, nombres === null ? null : `${nombres} ${apellidos}`),
+    }));
   }
 
   async hayDe(descuentoId: string): Promise<boolean> {

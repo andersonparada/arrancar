@@ -10,7 +10,7 @@ import { leerFilas } from './reportes.sql.js';
 export function retirosAbiertos({ hasta }: FiltroDeReporte): Promise<FilaDeReporte[]> {
   return leerFilas(sql`
     select rt.numero::text || '-' || rt.anio::text as retiro, rt.fecha::text as fecha, rt.custodio, rt.monto,
-      coalesce(x.repartido, 0) + coalesce(a.repartido, 0) as repartido,
+      coalesce(x.repartido, 0) as repartido, coalesce(a.repartido, 0) as anticipos,
       coalesce(x.entregado, 0) + coalesce(a.entregado, 0) as entregado,
       (${hasta}::date - rt.fecha)::int as dias
     from planilla.retiros_de_efectivo rt

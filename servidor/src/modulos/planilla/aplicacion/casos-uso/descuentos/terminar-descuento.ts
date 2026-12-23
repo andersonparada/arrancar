@@ -5,6 +5,7 @@ import { proyectarDescuento, type DescuentoDto, type VistaDeDescuentos } from '.
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 import { anteriorConSaldoCondonado, causaDelCierreManual, exigirCondonacionPermitida } from './condonacion.js';
 import { registrarCondonacion, type DependenciasDeCondonacion } from './registrar-condonacion.js';
+import { dejarRastroDelConflicto } from './rastro-del-conflicto.js';
 import { revisarReintegroAlTerminar } from './reintegro-pendiente.js';
 import {
   descuentoBloqueado,
@@ -43,6 +44,8 @@ export class TerminarDescuento {
       const condonacion = await this.revisarCondonacion(operador, { antes, vista: datos.vista });
       const advertencias = [...pendiente, ...condonacion];
       await descuentos.guardar(descuento);
+      const rastro = { operador, descuentoId: datos.descuentoId, motivo, advertencias: condonacion };
+      await dejarRastroDelConflicto(auditoria, rastro);
       if (condonacion.length > 0) {
         await registrarCondonacion(this.dependencias, { operador, antes, motivo, origen: 'terminar' });
       }

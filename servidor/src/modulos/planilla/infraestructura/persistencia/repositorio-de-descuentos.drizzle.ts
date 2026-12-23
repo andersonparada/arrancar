@@ -140,10 +140,10 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
     return rows.map(descuentoCambiadoDe);
   }
 
-  async hayCerradosDespuesDe(planillaId: string): Promise<boolean> {
-    const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(
-      sql`select planilla.hay_descuentos_cerrados_despues_de(${planillaId}::uuid) as hay`,
+  async causaDeLoCerradoDespuesDe(planillaId: string): Promise<'condonacion' | 'anulacion' | null> {
+    const { rows } = await transaccionEnCurso().execute<{ causa: 'condonacion' | 'anulacion' | null }>(
+      sql`select planilla.causa_de_lo_cerrado_despues_de(${planillaId}::uuid) as causa`,
     );
-    return rows[0]?.hay === true;
+    return rows[0]?.causa ?? null;
   }
 }

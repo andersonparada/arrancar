@@ -5,7 +5,12 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { maximoAReintegrar, type EdicionDeReintegro } from '../../composables/descuentos/reintegro-de-descuento';
+import {
+  maximoAReintegrar,
+  ofreceConLaPlanilla,
+  vaEnElFiniquito,
+  type EdicionDeReintegro,
+} from '../../composables/descuentos/reintegro-de-descuento';
 import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
 
 /** Los datos de un reintegro; el medio de pago solo se pide cuando la empresa los paga por Bancos. */
@@ -64,7 +69,19 @@ const sinMedios = computed(() => {
         :error="errores.fecha"
       />
     </div>
-    <template v-if="edicion.porBancos">
+    <CampoInterruptor
+      v-if="edicion.porBancos && ofreceConLaPlanilla(edicion)"
+      v-model="edicion.conLaPlanilla"
+      :etiqueta="
+        edicion.descuento?.relacionTerminada ? 'Devolverlo con el finiquito' : 'Devolverlo con la próxima planilla'
+      "
+      :descripcion="
+        edicion.descuento?.relacionTerminada
+          ? 'La relación ya terminó: va en el finiquito o en una complementaria.'
+          : 'Bancos pide aprobación para este pago.'
+      "
+    />
+    <template v-if="edicion.porBancos && !vaEnElFiniquito(edicion)">
       <CampoSelector v-model="edicion.forma" etiqueta="Forma de pago" requerido :opciones="formas" />
       <CampoSelector
         v-if="edicion.forma === 'transferencia'"
@@ -88,12 +105,6 @@ const sinMedios = computed(() => {
         No hay {{ edicion.forma === 'cheque' ? 'chequeras con cheques disponibles' : 'cuentas en quetzales' }} que usted
         pueda usar. Pida acceso en Bancos o que otra persona registre el reintegro.
       </p>
-      <CampoInterruptor
-        v-if="edicion.pideAprobacion"
-        v-model="edicion.conLaPlanilla"
-        etiqueta="Devolverlo con la próxima planilla"
-        descripcion="Bancos pide aprobación para este pago. Con la relación terminada, va en el finiquito o en una complementaria."
-      />
       <CampoTexto
         v-if="edicion.forma !== 'por_banco'"
         v-model="edicion.referencia"
