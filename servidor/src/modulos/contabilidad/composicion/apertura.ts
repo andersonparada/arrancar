@@ -9,6 +9,7 @@ import { CancelarAperturas } from '../aplicacion/casos-uso/apertura/cancelar-ape
 import type { DependenciasDeApertura } from '../aplicacion/casos-uso/apertura/dependencias-de-apertura.js';
 import { RevisarCierreDeCarga } from '../aplicacion/casos-uso/apertura/revisar-cierre-de-carga.js';
 import { VistaPreviaDeAperturas } from '../aplicacion/casos-uso/apertura/vista-previa-de-aperturas.js';
+import { ModulosApagadosEnRegistro } from '../infraestructura/modulos-apagados-en-registro.js';
 import { SaldosDeLosModulosEnMediador } from '../infraestructura/saldos-de-los-modulos-en-mediador.js';
 import { ConsultasDeAperturaDrizzle } from '../infraestructura/persistencia/consultas-de-apertura.drizzle.js';
 import { ConsultasPartidasDrizzle } from '../infraestructura/persistencia/consultas-partidas.drizzle.js';
@@ -37,6 +38,7 @@ export function dependenciasDeApertura(): DependenciasDeApertura {
     enlaces: new ResolutorDeEnlacesDrizzle(),
     saldos: new SaldosDeLosModulosEnMediador(),
     apertura: new ConsultasDeAperturaDrizzle(partidas),
+    modulosApagados: new ModulosApagadosEnRegistro(),
   };
 }
 

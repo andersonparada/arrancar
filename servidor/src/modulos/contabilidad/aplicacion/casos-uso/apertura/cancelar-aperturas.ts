@@ -3,7 +3,9 @@ import type { InicioContable } from '../../../dominio/inicio.js';
 import type { Partida } from '../../../dominio/partida.js';
 import { periodoDeFecha } from '../../../dominio/periodo.js';
 import { RECURSO_DE_PARTIDAS } from '../partidas/dependencias-de-partidas.js';
+import type { RegistradaTarde } from '../../puertos/puertos-de-apertura.js';
 import type { DependenciasDeApertura } from './dependencias-de-apertura.js';
+import { exigirModulosActivos } from './modulos-apagados.js';
 
 /**
  * Cancela (anula, con su rastro en la auditoría) las partidas de apertura de los módulos y deja el inicio por armar
@@ -19,29 +21,31 @@ export class CancelarAperturas {
   /**
    * @returns cuántas partidas se anularon.
    * @throws PeriodoContableCerrado o PeriodoDefinitivo si el mes de alguna apertura ya no admite cambios.
+   * @throws AperturaDeModuloApagado si un módulo cuyo saldo se anularía está apagado.
    */
   ejecutar(operador: Operador, datos: { inicio: InicioContable; motivo: string }): Promise<number> {
     const { unidadDeTrabajo, hechos, apertura, inicios } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await hechos.bloquearContabilizacion();
+      // Se lee y se revisa todo antes de anular la primera.
       const vigentes = await apertura.aperturasDeModulos();
+      const tardias = await apertura.registradasTarde(datos.inicio.fecha);
+      await exigirModulosActivos(this.dependencias, operador, { vigentes, tardias });
       for (const partida of vigentes) await this.anular(operador, { partida, motivo: datos.motivo });
-      await this.anularLasRegistradasTarde(operador, datos);
+      await this.anularTardias(operador, { tardias, motivo: datos.motivo });
       datos.inicio.desmarcarIniciada();
       await inicios.guardar(datos.inicio);
       return vigentes.length;
     });
   }
 
-  private async anularLasRegistradasTarde(
+  private async anularTardias(
     operador: Operador,
-    datos: { inicio: InicioContable; motivo: string },
+    { tardias, motivo }: { tardias: readonly RegistradaTarde[]; motivo: string },
   ): Promise<void> {
-    const { apertura, hechos } = this.dependencias;
-    const tardias = await apertura.registradasTarde(datos.inicio.fecha);
     for (const { partida, hecho } of tardias) {
-      await this.anular(operador, { partida, motivo: datos.motivo });
-      await hechos.resolver(hecho);
+      await this.anular(operador, { partida, motivo });
+      await this.dependencias.hechos.resolver(hecho);
     }
   }
 

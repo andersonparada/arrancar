@@ -131,6 +131,22 @@ export class AperturasYaArmadas extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Cancelar la apertura de un módulo apagado perdería sus saldos: al armarla otra vez no respondería. */
+export class AperturaDeModuloApagado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'apertura_de_modulo_apagado';
+
+  constructor(modulos: readonly string[]) {
+    const uno = modulos.length === 1;
+    super(
+      `La apertura de la contabilidad incluye saldos de ${new Intl.ListFormat('es').format(modulos)}, que ` +
+        `${uno ? 'está apagado' : 'están apagados'}. Si continúa, esos saldos se perderían. Pida al administrador de ` +
+        `su cuenta que ${uno ? 'lo' : 'los'} active y vuelva a intentarlo. Después de cerrar la carga puede ` +
+        `${uno ? 'apagarlo' : 'apagarlos'} de nuevo.`,
+      { modulos },
+    );
+  }
+}
+
 /** Armar las aperturas de los módulos necesita la cuenta de la puente: sin ese enlace no hay contra qué cuadrarlas. */
 export class AperturaSinEnlace extends ReglaDeNegocioInfringida {
   readonly codigo = 'apertura_sin_enlace';

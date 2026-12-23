@@ -4,6 +4,7 @@ import type { PropositoDeSaldos } from '../../core/contratos/contabilidad.contra
 import type {
   ConsultasDeApertura,
   LineaDeAperturaDelContador,
+  ModulosApagados,
   PartidaDelContador,
   RegistradaTarde,
   SaldosDeLosModulos,
@@ -77,6 +78,14 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
     });
   }
 
+  async modulosConLaAperturaCancelada(claves: readonly string[]): Promise<string[]> {
+    const deModulos = this.partidas.todas().filter((partida) => partida.instantanea().tipo === 'apertura');
+    return claves.filter((clave) => {
+      const suyas = deModulos.filter((partida) => partida.instantanea().origenModulo === clave);
+      return suyas.length > 0 && suyas.every((partida) => partida.instantanea().estado === 'anulada');
+    });
+  }
+
   async registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]> {
     const contabilizadas = this.contabilizadasConSuHecho();
     const esAnterior = ({ hecho }: RegistradaTarde) => hecho.fechaDelHecho < fechaDeInicio;
@@ -98,7 +107,8 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
       const { estado, hechoEventoId } = partida.instantanea();
       const hecho = hechoEventoId ? this.hechos.de(hechoEventoId) : undefined;
       if (estado !== 'contabilizada' || hecho?.estado !== 'contabilizado') return [];
-      return [{ partida, hecho: { ...hecho, estado: 'anterior_al_inicio' as const } }];
+      const moduloQueInforma = partida.instantanea().origenModulo?.split('.')[0] ?? '';
+      return [{ partida, hecho: { ...hecho, estado: 'anterior_al_inicio' as const }, moduloQueInforma }];
     });
   }
 }
@@ -106,4 +116,13 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
 function esTardia(partida: Partida, fechaDeInicio: string): boolean {
   const { tipo, reversaDeId, fechaDelHecho } = partida.instantanea();
   return tipo === 'automatica' && reversaDeId === null && fechaDelHecho === fechaDeInicio;
+}
+
+/** Los módulos que la prueba dice que están apagados (clave → nombre). */
+export class ModulosApagadosFijos implements ModulosApagados {
+  readonly apagados = new Map<string, string>();
+
+  async de(): Promise<ReadonlyMap<string, string>> {
+    return this.apagados;
+  }
 }
