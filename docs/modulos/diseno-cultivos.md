@@ -738,6 +738,10 @@ fecha)`, `(localidad_id, fecha) where ciclo_id is null` (bolsa). Regla de domini
 movimiento ≤ su monto de egreso; movimiento con concepto ligado a `jornales_por_pagar` no se asigna; documento con
 localidad solo a esa localidad (§3.4).
 
+**CU-5de (2026-12-22, por programar):** la renta en especie suma `forma_de_renta`, `periodicidad`, `porcentaje_de_cosecha`, `unidad`
+y `una_vez_por_ciclo`, el check del ciclo obligatorio, el único por contrato y ciclo y dos índices. Detalle en «CU-5de: diseño de
+datos (2026-12-22)».
+
 ### 5.11 b `cultivos.cargos_por_depreciacion` (corrección 4)
 
 | Columna | Tipo | Nulo | Regla |
@@ -1289,7 +1293,8 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-5** | Asignaciones y bandeja (`0004`) con fecha del origen, misma localidad, sin pagos de jornales, permisos del módulo dueño; avisos del libro y de Bancos por funciones `security definer` (prueba con un operador sin la localidad); `requiere_*` con los módulos apagados | backend | CU-3 | CU-P20 |
 | **CU-5d** | **Hecho (servidor, 2026-12-09; decisiones al final).** Renta en especie (CU-P14 = a): origen `renta_en_especie` en `asignaciones` (`contrato_id` FK compuesta a `parcelas.contratos`, `cantidad`, `articulo_id`, `valor_unitario`), devengo mensual valuado a mercado, `renta_en_especie_por_pagar` y el aviso de R-11 en los costos del ciclo mientras no esté (parcela con contrato en especie: «el costo de este ciclo no incluye la renta en especie») | backend | CU-5, CU-0c | CU-P14 |
 | **CU-5dc** | **Hecho (2026-12-14; decisiones al final).** Pantalla de la renta en especie, corregida con la respuesta del 2026-12-14 (vida del ciclo, porcentaje y «por cosecha» por ciclo, artículo, prórroga) | frontend | CU-5d, CU-5c | CU-P14 |
-| CU-5de | Renta en especie, lo que falta de la respuesta del 2026-12-14: en la base, el check «ciclo obligatorio» con porcentaje y `por_cosecha` y el único `(contrato_id, ciclo_id)` en porcentaje con `a_la_cosecha` (hoy lo hace el dominio bajo el candado del contrato, porque `asignaciones` no guarda la forma de renta; lo planifica `arquitecto-de-datos`); `parcelas.contratos.articulo_id` (v2) con llave a `inventarios.articulos` en `usaTablasDe` para comparar unidad y artículo sin depender del texto | backend | CU-5dc | — |
+| CU-5de | Renta en especie, lo que falta de la respuesta del 2026-12-14: en la base, el check «ciclo obligatorio» con porcentaje y `por_cosecha` y el único `(contrato_id, ciclo_id)` en porcentaje con `a_la_cosecha` (hoy lo hace el dominio bajo el candado del contrato, porque `asignaciones` no guarda la forma de renta; lo planifica `arquitecto-de-datos`); `parcelas.contratos.articulo_id` (v2) con llave a `inventarios.articulos` en `usaTablasDe` para comparar unidad y artículo sin depender del texto. Diseño de datos: «CU-5de: diseño de datos (2026-12-22)», con cuatro preguntas por confirmar (P-1 a P-4) que no lo frenan | backend | CU-5dc | — |
+| CU-5dec | Pantallas de CU-5de, **en la misma tanda que el servidor**. Contrato: elegir el artículo y la unidad de Inventarios según `parcelas.contratos.pedir_articulo` (el artículo propone el producto y la unidad base; sin Inventarios, solo el texto; el formulario manda siempre lo que el contrato ya tenía, aunque esté inactivo o no se muestre) y verlos en la ficha. Devengar: propone el artículo del contrato antes que el de la última renta, pide confirmar si es otro y, en porcentaje, nombra la unidad base del artículo en vez de «unidades». Asignaciones: la cantidad y el valor con su unidad, y el porcentaje pactado | frontend | CU-5de | — |
 | CU-5c | **Hecho (2026-12-09; decisiones al final).** Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
 | **CU-6** | **Hecho (servidor, 2026-12-09; decisiones al final).** Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
 | **CU-6b** | **Hecho (servidor, 2026-12-14; decisiones al final).** Cargos por depreciación (`0008`), con el activo dedicado repartido entre ciclos (§22.4) | backend | CU-6, CU-0b | CU-P17 |
@@ -6264,3 +6269,458 @@ Con estos dictámenes se cumple la confirmación pendiente de las decisiones (a)
   `contabilidad-hechos-cultivos-produccion` y `contabilidad-hechos-cultivos-plantacion-y-obras`. El rechazo de «quitar de
   uso» ya estaba probado en `activos-fijos-origen.api.prueba.ts`. La capitalización no cambió: el costo `de_otro_modulo` ya
   no llevaba partida.
+
+### CU-5de: diseño de datos (2026-12-22)
+
+Diseño de `arquitecto-de-datos` para la fila CU-5de de §16. Lleva a la base lo que dejó pendiente la respuesta del representante del
+2026-12-14 («CU-5dc corregido», decisiones 2, 3 y 5 y «Cambios de datos»), con la tercera corrección de CU-7, que permite una renta en
+cada corte. No cambia nada de lo decidido. Donde hay que elegir algo nuevo se dice la opción tomada y la pregunta queda en el
+apartado 15; ninguna frena el paso.
+
+El SQL se probó en una base temporal con todas las migraciones de hoy (Cultivos hasta la `0061` y Parcelas hasta la `0006`,
+PostgreSQL 16.15), ya borrada. Lo comprobado ahí lleva «(probado)». No se escribió código ni se corrieron las pruebas de la app.
+
+#### 1. En breve
+
+- **Cultivos, migración `0062`.** Cada renta guarda lo pactado al devengarla: forma, periodicidad, porcentaje y unidad. Con eso la
+  base exige el ciclo cuando la renta depende de la cosecha.
+- **El único no puede ser `(contrato_id, ciclo_id)` a secas.** Rechazaría la renta por corte que CU-7 ya permite (café en tres
+  cortes); la respuesta del 2026-12-14 ya lo preveía («o por corte cuando exista CU-7»). Se agrega la marca `una_vez_por_ciclo`,
+  que solo llevan las rentas que de verdad son una por ciclo, y el único rige sobre ellas.
+- **Parcelas, migración `0007`.** El contrato suma `articulo_id` y `unidad_de_especie_id`, los dos opcionales y con llave a
+  Inventarios. El producto y la unidad escritos siguen ahí.
+- **Al devengar**, el artículo se compara con el del contrato, y la unidad, por su identificador. Si el contrato no los tiene, todo
+  se compara como hoy.
+- **Configuración nueva:** `parcelas.contratos.pedir_articulo` = `opcional` (predeterminado) | `obligatorio` | `no_pedir`.
+- **No cambian** la RLS, los privilegios, los permisos, los eventos ni las partidas contables.
+- Las pantallas van en un paso nuevo, **CU-5dec**, en la misma tanda (apartado 16).
+
+#### 2. Lo encontrado en el código y en la base
+
+| # | Hallazgo | Consecuencia en el diseño |
+|---|---|---|
+| 1 | Solo `RegistrarRentaEnEspecie` inserta rentas en `asignaciones`; ninguna función SQL lo hace. Los ajustes del cierre van en `ajustes_de_renta_al_cerrar` | Las columnas nuevas se llenan en un solo lugar |
+| 2 | Con `a_la_cosecha`, el porcentaje se devenga una vez por ciclo solo mientras no hay cosechas. Con cosecha se devenga en cada mes o corte, y lo cuida el tope duro | El único es parcial, con la marca |
+| 3 | Con la cantidad o el valor unitario nulos, `asignaciones_datos_de_renta` da nulo y deja pasar la fila (probado). La app no llega ahí: el dominio valida antes | El check se rehace con `coalesce(…, false)` |
+| 4 | Con renta devengada, el contrato todavía se puede editar: el porcentaje y la unidad cambian sin que nada avise | La renta guarda su copia de lo pactado |
+| 5 | `avisoDeUnidadDistinta` compara textos sin tildes ni mayúsculas: «quintales» y «Quintal» dan aviso aunque sean lo mismo | Con el artículo no basta: la unidad también necesita su llave (P-1) |
+| 6 | `existeRentaVigente` y `cantidadDevengadaEnPeriodo` no filtran por origen, así que no usan `asignaciones_renta_unica`. Las llaves al contrato y al artículo tampoco tienen un índice que les sirva. Las cuatro recorren la tabla entera (probado) | Dos índices nuevos |
+| 7 | Un check violado (`23514`) no se traduce: sale como error 500 | El dominio repite cada regla antes de insertar |
+| 8 | Unos comentarios dicen que la cantidad va «en la unidad del contrato» y otros «en la unidad base» | Las dos cosas son ciertas, según la forma de renta. La columna `unidad` lo deja escrito y se corrigen los comentarios |
+| 9 | Al cerrar un ciclo sin rentas devengadas, `principalDelCultivo` toma el primer producto principal que encuentra, sin mirar el destino del ciclo, aunque un cultivo puede tener uno por destino. Si toma el de otro destino no encuentra cosecha, la cuenta da cero y esa renta no se devenga (leído en el código, no probado) | Se corrige en el paso 6 con la regla que ya usa la cosecha |
+| 10 | Base de desarrollo: 0 asignaciones, 0 contratos y 0 artículos | El relleno es teórico; igual queda escrito y probado |
+
+#### 3. Opciones y elección
+
+| Tema | Opción elegida | Descartadas |
+|---|---|---|
+| Cómo sabe la base que la renta depende de la cosecha | Copiar en la renta la forma y la periodicidad | Un sí/no «depende de la cosecha»: no dice por qué ni sirve en pantalla. Una llave al contrato con la forma y `on update cascade`: editar el contrato reescribiría rentas ya hechas. Un disparador que lea el contrato: miraría el de hoy, no lo que se pactó |
+| El único por ciclo | La marca `una_vez_por_ciclo` y un único parcial sobre ella | Un único en todo porcentaje, o en todo `a_la_cosecha`: rechaza los cortes de CU-7. Ligar la renta a una cosecha: el tope es sobre lo acumulado, y una renta puede cubrir varios cortes |
+| La unidad del contrato | `unidad_de_especie_id` opcional, junto al texto | Solo `articulo_id`: la unidad seguiría dependiendo del texto. Obligar a pactar en la unidad base del artículo: cambia lo que dice el papel |
+| Con qué se compara el artículo | Con el del contrato; sin él, con la última renta vigente, como hoy | Solo con el del contrato: los contratos sin artículo perderían el control que ya tienen |
+| De Parcelas a Inventarios | `usaTablasDe: ['inventarios']`, como dice la respuesta | `dependeDe`: obligaría a encender Inventarios para usar Parcelas. El mediador: no da llave |
+
+Copiar lo pactado sigue dos precedentes: `parcelas.cuotas_de_renta` (`0006`) y el porcentaje que guarda el cierre (`0054`), pedido
+por contador y agrónomo como pista de auditoría.
+
+#### 4. `cultivos.asignaciones` (migración `0062`)
+
+Columnas nuevas, junto a las demás de la renta. En las compras y los movimientos, las cuatro primeras son nulas y la marca es falsa.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `forma_de_renta` | text | sí | Copia del contrato: `especie_cantidad` o `especie_porcentaje` |
+| `periodicidad` | text | sí | Copia del contrato, con su misma lista |
+| `porcentaje_de_cosecha` | numeric(5,2) | sí | Copia del contrato; solo en `especie_porcentaje` |
+| `unidad` | text | sí | La unidad en que está escrita `cantidad`, y por la que se da `valor_unitario`. En `especie_cantidad`, la del contrato; en `especie_porcentaje`, el nombre de la unidad base del artículo. De 1 a 40 caracteres, sin espacios en los extremos (el nombre de la unidad se recorta al copiarlo) |
+| `una_vez_por_ciclo` | boolean | no | `default false`. Verdadera si, al devengar, la renta era en porcentaje, la empresa usaba `a_la_cosecha` y el ciclo aún no tenía cosechas |
+
+Restricciones:
+
+| Nombre | Qué exige |
+|---|---|
+| `asignaciones_datos_de_renta` (se rehace con el mismo nombre: lo busca una prueba de API) | Una renta lleva contrato, artículo, mes en día 1, y cantidad y valor mayores que cero. Si está vigente, también forma, periodicidad y unidad. Los demás orígenes no llevan nada de eso |
+| `asignaciones_forma_de_renta_valida`, `asignaciones_periodicidad_valida` | Las listas cerradas |
+| `asignaciones_porcentaje_de_la_renta` | El porcentaje va con `especie_porcentaje`, y solo con ella; mayor que 0 y hasta 100 |
+| `asignaciones_unidad_valida` | `textoRecortado(unidad, 40)` |
+| **`asignaciones_ciclo_de_la_renta`** | El «ciclo obligatorio»: una renta vigente en porcentaje o `por_cosecha` lleva ciclo |
+| `asignaciones_una_vez_por_ciclo_valida` | La marca exige porcentaje y ciclo |
+
+Las rentas **anuladas** quedan fuera de dos reglas (la copia obligatoria y el ciclo), porque puede haber anuladas de antes que no las
+cumplen y ya no se pueden corregir.
+
+```sql
+-- asignaciones_datos_de_renta
+coalesce(
+  origen = 'renta_en_especie' and contrato_id is not null and mes is not null and extract(day from mes) = 1
+  and cantidad > 0 and articulo_id is not null and valor_unitario > 0
+  and (estado = 'anulada' or (forma_de_renta is not null and periodicidad is not null and unidad is not null)), false)
+or (origen <> 'renta_en_especie' and contrato_id is null and mes is null and cantidad is null and articulo_id is null
+  and valor_unitario is null and forma_de_renta is null and periodicidad is null and unidad is null)
+
+-- asignaciones_forma_de_renta_valida
+forma_de_renta is null or forma_de_renta in ('especie_cantidad', 'especie_porcentaje')
+
+-- asignaciones_periodicidad_valida
+periodicidad is null
+or periodicidad in ('mensual', 'bimestral', 'trimestral', 'semestral', 'anual', 'por_cosecha', 'unica')
+
+-- asignaciones_porcentaje_de_la_renta
+coalesce(forma_de_renta = 'especie_porcentaje', false) = (porcentaje_de_cosecha is not null)
+and (porcentaje_de_cosecha is null or (porcentaje_de_cosecha > 0 and porcentaje_de_cosecha <= 100))
+
+-- asignaciones_ciclo_de_la_renta
+estado = 'anulada' or ciclo_id is not null
+or not coalesce(forma_de_renta = 'especie_porcentaje' or periodicidad = 'por_cosecha', false)
+
+-- asignaciones_una_vez_por_ciclo_valida
+not una_vez_por_ciclo or (ciclo_id is not null and coalesce(forma_de_renta = 'especie_porcentaje', false))
+```
+
+Índices nuevos:
+
+| Índice | Para qué |
+|---|---|
+| Único `asignaciones_una_vez_por_ciclo (contrato_id, ciclo_id) where estado = 'vigente' and una_vez_por_ciclo` | El único que pide la fila |
+| `asignaciones_contrato_idx (contrato_id, mes) where contrato_id is not null` | Las dos consultas del hallazgo 6 y la llave al eliminar un contrato (cuenta también las anuladas) |
+| `asignaciones_articulo_idx (articulo_id) where articulo_id is not null` | La llave al eliminar un artículo |
+
+`asignaciones_renta_unica` (contrato, mes y destino) sigue igual: es la que cuida los cortes.
+
+**El único nunca rechaza algo que el dominio acepta.** Una renta solo se marca cuando el dominio ya comprobó que el contrato no tiene
+otra vigente en ese ciclo. Casos comprobados:
+
+| Caso | Resultado |
+|---|---|
+| Dos rentas marcadas en el mismo ciclo, en meses distintos | Se rechaza la segunda (probado) |
+| Primera renta marcada y las siguientes sin marca, porque ya hay cosecha | Pasan (probado) |
+| Anular la marcada y volver a devengar | Pasa (probado) |
+| Dos sesiones a la vez, sin el candado del contrato | La segunda espera y se rechaza (probado) |
+
+#### 5. `parcelas.contratos` (migración `0007`)
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `articulo_id` | uuid | sí | Llave `contratos_articulo_fk (articulo_id, empresa_id)` → `inventarios.articulos (id, empresa_id)`, `no action`. Solo en las dos formas en especie |
+| `unidad_de_especie_id` | uuid | sí | Llave `contratos_unidad_de_especie_fk (unidad_de_especie_id, empresa_id)` → `inventarios.unidades (id, empresa_id)`, `no action`. Solo en `especie_cantidad` |
+
+```sql
+-- contratos_articulo_de_la_especie
+articulo_id is null or coalesce(forma_de_renta in ('especie_cantidad', 'especie_porcentaje'), false)
+
+-- contratos_unidad_de_la_especie
+unidad_de_especie_id is null or coalesce(forma_de_renta = 'especie_cantidad', false)
+```
+
+Índices `contratos_articulo_idx (articulo_id) where articulo_id is not null` y `contratos_unidad_de_especie_idx
+(unidad_de_especie_id) where unidad_de_especie_id is not null`.
+
+La llave compuesta con la empresa impide apuntar a un artículo o una unidad de otra (probado). Un artículo o una unidad ligados a un
+contrato no se eliminan, aunque quien los borra no vea la localidad del contrato (probado): se quitan del contrato o se inactivan.
+Borrar la empresa entera sigue funcionando (probado).
+
+**`producto` y `unidad_de_especie` se quedan y siguen siendo obligatorios.** Son lo que dice el papel, los copian las cuotas y sirven
+cuando no hay Inventarios.
+
+Las reglas al registrar y editar van en un archivo nuevo, `aplicacion/casos-uso/contratos/especie-del-contrato.ts`:
+
+```ts
+especieDelContrato(dependencias, operador, { datos, anterior }):
+  Promise<Pick<RentaDeContrato, 'articuloId' | 'unidadDeEspecieId' | 'unidadDeEspecie'>>
+```
+
+`anterior` es el contrato como estaba (nulo al registrar). Lo que devuelve reemplaza esos tres datos antes de `Contrato.registrar` o
+`contrato.corregir`. `EditarContrato.ejecutar` está en el límite de 25 líneas: la llamada va junto a la de la contraparte, en una
+función privada.
+
+| Caso | Qué hace |
+|---|---|
+| La renta no es en especie | No lee nada; los dos campos quedan nulos |
+| Artículo o unidad **igual** al que ya tenía | Lo conserva sin mirar Inventarios, aunque esté inactivo o el módulo apagado. La unidad conserva también su texto |
+| Artículo o unidad **nuevo o distinto** | Exige Inventarios activo (`requiere_inventarios`), y que exista y esté activo (`eleccion_de_inventarios_invalida`) |
+| Unidad nueva o distinta | Además, `unidad_de_especie` pasa a ser el nombre de la unidad o, si tiene más de 30 caracteres, su símbolo. Se ignora el texto recibido |
+| Sin unidad de Inventarios | El texto es obligatorio, como hoy |
+| `pedir_articulo` = `obligatorio` | Exige el artículo y, en `especie_cantidad`, también la unidad (`falta_elegir_de_inventarios`). Solo con Inventarios activo y en los contratos que Cultivos devenga: recibidos, en especie y que no sean aparcería |
+
+Editar el artículo de un contrato con renta devengada se acepta: cada renta conserva el suyo.
+
+#### 6. Cómo se compara al devengar
+
+**Artículo.** Se compara con el del contrato; si no tiene, con el de la renta vigente más reciente, como hoy.
+
+| Artículo elegido | Con `articulo_distinto` = `avisar` | Con `bloquear` |
+|---|---|---|
+| El mismo, o no hay con qué comparar | Pasa | Pasa |
+| Distinto al del contrato, pero igual al de la última renta vigente | Pasa con aviso, sin volver a pedir confirmación | Se rechaza |
+| Distinto, en los demás casos | Pide confirmar; confirmado, pasa con aviso | Se rechaza |
+
+La segunda fila cumple el ajuste del 2026-12-14: tras confirmar un cambio, los meses siguientes no lo vuelven a pedir. Con `bloquear`,
+la salida es corregir el artículo en el contrato.
+
+**Unidad.** Nunca bloquea, como ya se decidió.
+
+| Contrato | Con qué se compara la unidad base del artículo |
+|---|---|
+| Con `unidad_de_especie_id` | Con ese identificador. Si es otro, sale el aviso `unidad_de_renta_distinta`, con su texto de hoy |
+| Solo con el texto | Con el texto, como hoy |
+| En porcentaje | No se compara: la cantidad ya va en la unidad base del artículo |
+
+Tampoco se convierte: la cantidad va en la unidad del contrato (así funciona el tope por período) y el valor de mercado es por esa
+misma unidad.
+
+#### 7. Qué cambia en el servidor
+
+**Parcelas**
+
+| Archivo | Cambio |
+|---|---|
+| `modulo.ts` | `usaTablasDe: ['inventarios']`, con un comentario: Parcelas funciona igual con Inventarios apagado. No crea una dependencia circular ni cambia el orden del migrador (comprobado) |
+| `contratos.tablas.ts` y `renta-de-contratos.restricciones.ts` | Las columnas, llaves, checks e índices del apartado 5 |
+| `datos-de-contrato.ts` y `renta-de-contrato.ts` | `articuloId` y `unidadDeEspecieId` en `RentaDeContrato`, `SIN_RENTA`, `rentaEnCantidad` (los dos) y `rentaEnPorcentaje` (solo el artículo). Si falta en alguna, `rentaValida` pierde el dato |
+| `contratos.esquemas-http.ts` | Los dos con `idOpcional()` en el objeto `renta`, que comparten el registro, la edición y el Excel |
+| `contrato.dto.ts`, `contrato.mapeador.ts` y `consultas-contratos.drizzle.ts` | El DTO suma `articuloId`, `articuloNombre`, `unidadDeEspecieId` y `unidadDeEspecieNombre`, con dos `leftJoin` por llave primaria |
+| `puertos/contratos.ts` y `referencias-de-contratos.drizzle.ts` | `articuloActivo(id)` y `unidadActiva(id)` (esta, con nombre y símbolo): nulo si no existe, está inactivo o es de otra empresa |
+| `dependencias-de-contratos.ts` y `composicion/contratos.ts` | `modulosActivos`, con el puerto del core `ModulosActivosDeLaCuenta` (como `actualizar-articulo.ts` de Inventarios) |
+| `configuracion.ts`, `etiquetas-de-configuracion.ts`, `configuracion-y-avisos.ts` y su implementación | La variable del apartado 8 y `pedirArticuloEnContratos(operador)` |
+| `obtener-catalogos-de-contratos.ts`, `consultas-de-catalogos` (puerto y Drizzle), `catalogos.dto.ts` y `composicion/parcelas.ts` | Los artículos y las unidades para elegir (apartado 8) |
+| `contratos.columnas.ts`, `composicion/contratos.ts` y dos consultas nuevas, `ConsultasArticulosParaExcel` y `ConsultasUnidadesParaExcel` | Las dos columnas del Excel (apartado 8) |
+| `contratos-de-renta-para-cultivos.ts` | Pasa `articuloId` y `unidadDeEspecieId` a Cultivos (`ContratoDeRenta`, en `core/contratos/parcelas.contratos.ts`) |
+
+**Cultivos**
+
+| Archivo | Cambio |
+|---|---|
+| `dominio/renta-en-especie.ts` | `RentaEnEspecie` suma `formaDeRenta`, `periodicidad`, `porcentajeDeCosecha` y `unidad` (nulos solo en anuladas de antes) y `unaVezPorCiclo`. Aquí se muda `dependeDeLaCosecha`, que pasa a recibir solo la forma y la periodicidad, para que la usen la regla y la entidad. `exigirRentaValida` recibe también el ciclo y repite los checks del apartado 4: sin ciclo, `RentaRequiereCiclo`; lo demás, `AsignacionInvalida` |
+| `dominio/reglas-de-renta-por-cosecha.ts` | `seDevengaUnaVezPorCiclo(contrato, { politica, conCosecha })` es la única definición de la marca. La usan `exigirCicloYUnaVezPorCiclo` y el revisor |
+| `dominio/reglas-de-articulo-de-renta.ts` y `errores-de-renta-en-especie.ts` | La comparación del apartado 6. `UnidadDeArticulo` suma `id`. `ArticuloDeRentaDistinto` recibe contra qué se comparó (`contrato` o `renta_anterior`) para elegir el texto |
+| `revisar-renta-en-especie.ts` | `revisar` recibe la unidad del artículo ya leída y devuelve `{ avisos, contrato, unaVezPorCiclo }` |
+| `preparar-renta-en-especie.ts` | Lee la unidad una sola vez, y toma el arrendador y lo pactado del contrato que devuelve el revisor (hoy pide el contrato dos veces) |
+| `asignaciones.tablas.ts`, `renta-de-asignaciones.restricciones.ts` y `asignacion.mapeador.ts` | Lo del apartado 4. `SIN_RENTA` lleva `unaVezPorCiclo: false` |
+| `repositorio-de-asignaciones.drizzle.ts` | `agregar` traduce los dos únicos con `violoLaUnicidadDe`: `asignaciones_una_vez_por_ciclo` a `PorcentajeYaDevengadoEnElCiclo` y `asignaciones_renta_unica` a `RentaYaDevengada`. Hoy saldría «El registro ya existe» |
+| `asignacion.dto.ts` y `consultas-de-asignaciones.drizzle.ts` | El DTO suma `formaDeRenta`, `periodicidad`, `porcentajeDeCosecha` y `unidad`. La marca es interna, como el arrendador |
+
+#### 8. Configuración, permisos, Excel, auditoría y seguridad
+
+**Configuración.** Una variable nueva en el grupo `contratos` de `parcelas/configuracion.ts`:
+
+| Clave | Predeterminado | Niveles | Opciones y su etiqueta |
+|---|---|---|---|
+| `parcelas.contratos.pedir_articulo` (`publica: true`) | `opcional` | empresa, instalación | `opcional` «Se puede elegir», `obligatorio` «Se exige», `no_pedir` «No se pide» |
+
+Con `no_pedir`, los catálogos del formulario salen vacíos y los campos no se muestran. Lo que un contrato ya tenga se conserva y se
+sigue comparando, y el servidor no rechaza lo que llegue por Excel.
+
+| Regla | ¿Configurable? |
+|---|---|
+| Pedir el artículo y la unidad en el contrato | Sí, la variable nueva |
+| Devengar con otro artículo | Sí, ya existe: `cultivos.renta_en_especie.articulo_distinto` |
+| Una vez por ciclo, o estimada por mes | Sí, ya existe: `cultivos.renta_en_especie.porcentaje`. La marca la sigue |
+| El ciclo obligatorio | No: la respuesta del 2026-12-14 lo dejó fijo («sin cosecha no hay renta») |
+| Cambiar la unidad con renta devengada (P-4) | No: protege la suma del tope, como las demás reglas de `exigirRentaSinAfectar` |
+| El producto con que se calcula el porcentaje al cerrar (P-3) | No: lo dice el contrato |
+
+**Catálogo del formulario.** `GET /api/parcelas/contratos/catalogos` suma `articulos` (`id`, `codigo`, `nombre`, `unidadBaseId`) y
+`unidades` (`id`, `nombre`, `simbolo`): solo los activos, por nombre, sin costos ni existencias. También salen vacíos con Inventarios
+apagado. No pide permisos de Inventarios, igual que hoy no los pide de Terceros.
+
+**Permisos.** Ninguno nuevo: `parcelas.contratos.crear`, `.editar` e `.importar`, y `cultivos.asignaciones.crear`.
+
+**Excel.** Contratos está en Administración, así que importa y exporta. Suma dos columnas opcionales de referencia, junto a «Producto»
+y «Unidad de la especie»:
+
+| Columna | Clave y nombre | Se escribe |
+|---|---|---|
+| Artículo de Inventarios | `articuloId`, `articuloNombre` | Por nombre o código |
+| Unidad de Inventarios (nombre o símbolo) | `unidadDeEspecieId`, `unidadDeEspecieNombre` | Por nombre o símbolo (el símbolo va como código en `opcionesDe`) |
+
+- Las columnas y sus opciones están siempre, sin depender de `pedir_articulo` ni de que Inventarios esté activo, y listan también lo
+  inactivo, como en Ganadería. El caso de uso decide qué se acepta, y su mensaje sale en la fila (y en la columna, si marca
+  el campo).
+- Si vienen la unidad de Inventarios y el texto, manda la de Inventarios.
+- Las asignaciones son Operación: no llevan Excel.
+
+**Auditoría.** Sin recursos nuevos. `corregir` guarda el contrato como estaba, ahora con su artículo y su unidad. `anular` guarda la
+renta con lo pactado.
+
+**RLS.** Sin tablas ni políticas nuevas. Las dos tablas siguen con empresa y localidad, y los artículos y las unidades, con empresa.
+
+**Privilegios.** `cultivos.asignaciones` solo deja actualizar las columnas de la anulación, así que las cinco nuevas quedan fijas
+solas (probado). Solo se agregan a la lista de `privilegios-de-cultivos.prueba.ts`. Parcelas no tiene tablas clasificadas y sigue
+igual.
+
+#### 9. Mensajes
+
+| Código | Dónde | Mensaje |
+|---|---|---|
+| `requiere_inventarios` | Contratos (422) | Para elegir el artículo o la unidad, active Inventarios. También puede dejar solo el producto y la unidad escritos. |
+| `falta_elegir_de_inventarios` | Contratos, sin artículo (400, marca el campo) | Su empresa pide el artículo de Inventarios en los contratos con renta en especie: elíjalo. |
+| `falta_elegir_de_inventarios` | Contratos, sin unidad (400, marca el campo) | Su empresa pide la unidad de Inventarios en los contratos con renta en especie: elíjala. |
+| `eleccion_de_inventarios_invalida` | Contratos, artículo (400, marca el campo) | Elija un artículo activo de Inventarios. |
+| `eleccion_de_inventarios_invalida` | Contratos, unidad (400, marca el campo) | Elija una unidad activa de Inventarios. |
+| `contrato_con_renta_devengada` | Contratos, al cambiar la unidad (P-4; ya existe) | El de hoy |
+| `en_uso`, por `contratos_articulo_fk` | Eliminar un artículo (409) | Algún contrato de tenencia de Parcelas usa este artículo en su renta: quítelo del contrato antes de eliminarlo, o inactívelo. |
+| `en_uso`, por `contratos_unidad_de_especie_fk` | Eliminar una unidad (409) | Algún contrato de tenencia de Parcelas usa esta unidad en su renta: cámbiela en el contrato antes de eliminarla, o inactívela. |
+| `articulo_de_renta_por_confirmar` | Devengar, contra el contrato (422) | El artículo no es el del contrato: confirme que es el producto que se entrega. |
+| `articulo_de_renta_distinto` | Devengar, contra el contrato, bloqueado (422) | El artículo no es el del contrato y la empresa no lo permite: use el del contrato o corríjalo en Parcelas. |
+| `articulo_de_renta_distinto` | Devengar, contra el contrato, aviso ya confirmado | El artículo no es el del contrato; quedó confirmado. |
+| `articulo_de_renta_distinto` | Devengar, contra el contrato, aviso si es el de la última renta | El artículo no es el del contrato, pero es el mismo de la última renta devengada. |
+
+Los códigos de devengar son los de hoy. Cuando se compara con la última renta, también los textos. Los errores que marcan el campo
+llevan `{ campo: 'articuloId' }` o `{ campo: 'unidadDeEspecieId' }` en sus detalles. Los mensajes de `en_uso` van en
+`MENSAJES_DE_LLAVE` y no dicen qué contrato es, porque quien elimina puede no verlo.
+
+#### 10. Con módulos apagados
+
+| Módulo apagado | Qué pasa |
+|---|---|
+| Inventarios | Solo puede estarlo con Cultivos apagado. Los contratos se registran como hoy, con el producto y la unidad escritos. No se ofrece ni se exige el artículo, y lo que un contrato ya tenía se conserva. Apagarlo no necesita impedimento |
+| Cultivos | El contrato puede guardar su artículo y su unidad; nadie devenga ni compara |
+| Contabilidad, Planilla y Activos fijos | Sin efecto: los eventos no cambian |
+
+#### 11. Concurrencia
+
+| Caso | Quién lo cuida |
+|---|---|
+| Dos personas devengan el mismo contrato | El candado del contrato, como hoy; si algún camino no lo tomara, los dos únicos |
+| Devengar mientras se edita el contrato | Quien toma el candado después ve lo que dejó el otro. Si se cruzan, PostgreSQL detiene a uno, que recibe `operacion_ocupada` y debe intentarlo de nuevo; el otro termina bien (probado; ya pasa hoy) |
+| Eliminar un artículo o una unidad mientras se liga a un contrato | La llave |
+
+#### 12. Migraciones y datos existentes
+
+| Orden | Migración | Contenido |
+|---|---|---|
+| 1 | Parcelas `0007_cu5de_articulo_y_unidad` | Generada. Solo agrega; los contratos de antes quedan sin artículo ni unidad de Inventarios (no se adivinan por el texto) |
+| 2 | Cultivos `0062_cu5de_pacto_de_la_renta` | Generada, con el bloque de abajo agregado a mano |
+
+Ninguna depende de la otra. Se generan con `npm run bd:generar -w servidor -- <modulo> <nombre>`; si otro paso ya tomó el número, se
+vuelven a generar detrás. En la `0062`, este bloque va **después del último `ADD COLUMN` y antes de crear los checks y los índices**
+(si drizzle-kit los escribe en otro orden, se mueven):
+
+```sql
+-- Las rentas que ya existen toman lo pactado de su contrato como está hoy: no se guardó de otro modo.
+UPDATE "cultivos"."asignaciones" AS a
+SET "forma_de_renta" = c."forma_de_renta",
+	"periodicidad" = c."periodicidad",
+	"porcentaje_de_cosecha" = c."porcentaje_de_cosecha",
+	"unidad" = CASE c."forma_de_renta" WHEN 'especie_cantidad' THEN c."unidad_de_especie" ELSE btrim(u."nombre") END
+FROM "parcelas"."contratos" AS c, "inventarios"."articulos" AS t, "inventarios"."unidades" AS u
+WHERE a."origen" = 'renta_en_especie'
+	AND c."id" = a."contrato_id" AND c."forma_de_renta" IN ('especie_cantidad', 'especie_porcentaje')
+	AND t."id" = a."articulo_id" AND u."id" = t."unidad_base_id";--> statement-breakpoint
+DO $$
+DECLARE
+	cuantas integer;
+BEGIN
+	SELECT count(*) INTO cuantas FROM "cultivos"."asignaciones"
+	WHERE "origen" = 'renta_en_especie' AND "estado" = 'vigente'
+		AND ("forma_de_renta" IS NULL
+			OR ("ciclo_id" IS NULL AND ("forma_de_renta" = 'especie_porcentaje' OR "periodicidad" = 'por_cosecha')));
+	IF cuantas > 0 THEN
+		RAISE EXCEPTION 'No se puede aplicar la migración: hay % rentas en especie vigentes en la bolsa común que dependen de la cosecha, o de un contrato que ya no paga en especie. Anúlelas en Cultivos con la versión anterior y vuelva a migrar.', cuantas;
+	END IF;
+END $$;--> statement-breakpoint
+```
+
+- **La guardia** detiene la migración con un mensaje claro si queda una renta vigente que la regla nueva no admite (probado). CU-5d la
+  dejaba registrar; hoy no hay ninguna. No se reescribe sola: «las rentas ya registradas no se reescriben».
+- **La marca** queda en `false` en las rentas de antes, porque no se sabe qué política regía. El dominio las sigue contando, así que
+  tampoco se podría devengar otra.
+- **Volver a la versión anterior** del servidor después de migrar haría fallar el devengo, porque no llenaría lo pactado. Migración y
+  servidor van juntos, como siempre.
+
+#### 13. Pasos (un commit cada uno)
+
+1. **Parcelas, datos:** `usaTablasDe`, columnas, migración `0007`, entidad, DTO con nombres y `ContratoDeRenta` (con los soportes de
+   Cultivos que lo arman). La API todavía no recibe los dos campos. Prueba 9.
+2. **Parcelas, reglas:** el esquema HTTP junto con `especie-del-contrato.ts` (nunca uno sin el otro), los mensajes de las llaves, la
+   variable con sus etiquetas, los catálogos y el Excel. Pruebas 8 y 10 a 14.
+3. **Cultivos, datos:** migración `0062`, lo pactado, la marca, los únicos traducidos y el DTO. Pruebas 1, 2, 4, 5, 6 y 7.
+4. **Cultivos, comparación:** artículo y unidad contra el contrato (apartado 6). Prueba 3.
+5. **Parcelas y Cultivos, cambio de unidad (P-4):** `ContratoQueQuedara` suma `cambiaLaUnidad`. Parcelas la pone en verdadero solo si
+   el contrato tenía una unidad de Inventarios y queda con otra; al terminar es falsa. `exigirRentaSinAfectar` rechaza el cambio si
+   hay renta vigente. Prueba 15.
+6. **Cultivos, cierre (hallazgo 9 y P-3):** `RentasDelCiclo.principalDelCultivo(cultivoId)` pasa a
+   `productoDeLaRenta({ cultivoId, destinoId, articuloId })`, que devuelve el artículo y su precio de referencia:
+   - si `articuloId` (el del contrato) es un producto del cultivo que sale en el destino del ciclo, ese;
+   - si no, el principal, con la regla de la cosecha (`principalDelDestino`, en `preparar-cosecha.ts`): el del destino del ciclo o, si
+     no hay, el que no tiene destino.
+
+   `cuentaDe` sigue prefiriendo el artículo del último devengo. `vidaDelCiclo` lo llama con `articuloId` nulo. Prueba 16.
+7. **Documentos:** «CU-5de hecho», `docs/modulos/parcelas.md`, `docs/modulos/cultivos.md` y la bitácora.
+
+#### 14. Pruebas
+
+Cultivos:
+
+1. `Asignacion.registrar` rechaza: porcentaje o `por_cosecha` sin ciclo; la marca sin porcentaje o sin ciclo; una renta sin forma,
+   periodicidad o unidad. `reconstruir` acepta una anulada de antes, sin lo pactado.
+2. `seDevengaUnaVezPorCiclo` solo es verdadera con porcentaje, `a_la_cosecha` y sin cosechas.
+3. Las dos tablas del apartado 6. Entre ellas: el mismo identificador con textos distintos («quintales» y «Quintal») no avisa; un
+   contrato sin artículo se compara como hoy.
+4. En la base, por SQL como propietario: porcentaje y `por_cosecha` en la bolsa, cantidad nula, valor nulo, una renta vigente sin lo
+   pactado, un porcentaje en una renta de cantidad, y los casos de la tabla del único del apartado 4. Una cantidad anual en la bolsa
+   sí pasa.
+5. Café en tres cortes con `a_la_cosecha`: la primera renta, sin cosecha, va marcada; con cosecha registrada, las demás entran sin
+   marca y rige el tope duro. Dos devengos a la vez del mismo ciclo: uno entra y el otro da `porcentaje_ya_devengado_en_el_ciclo`.
+   `RepositorioDeAsignacionesDrizzle.agregar`, sin el candado, da los dos errores propios y no `duplicado`.
+6. Editar el contrato del 20 % al 25 % no cambia la renta ya devengada. La auditoría de su anulación lleva lo pactado. Las cinco
+   columnas, en la prueba de privilegios.
+7. Relleno y guardia, leídos del archivo de la migración (como `ganaderia-conteos-migracion-de-alcance.api.prueba.ts`). Van en una
+   transacción que se deshace: se quitan los checks, se borra lo copiado y se corre el bloque. Para la guardia, antes se inserta una
+   renta vigente en porcentaje en la bolsa.
+
+Parcelas:
+
+8. Registrar con artículo y unidad: el texto sale del nombre de la unidad; con un nombre de más de 30 caracteres, del símbolo.
+9. En la base (en `parcelas-contratos-tablas.api.prueba.ts`): los dos checks, y un artículo o una unidad de otra empresa.
+10. Editar sin tocar el artículo, con Inventarios apagado o con el artículo inactivo: se conserva. Cambiarlo con el módulo apagado:
+    `requiere_inventarios`. Uno inactivo, inexistente o de otra empresa: `eleccion_de_inventarios_invalida`.
+11. `obligatorio`: rechaza un contrato recibido en especie sin artículo, y en cantidad sin unidad. Pasan el otorgado, la aparcería, el
+    que paga en dinero y cualquiera con Inventarios apagado.
+12. Excel: exportar y volver a importar conserva artículo y unidad, también con `no_pedir`; uno que no existe o está inactivo sale por
+    fila y columna.
+13. Eliminar un artículo o una unidad ligados: 409 con su mensaje, también con un usuario que no ve la localidad del contrato.
+14. Catálogos: solo activos; vacíos con Inventarios apagado o con `no_pedir`; sin permisos de Inventarios.
+
+De los pasos con pregunta:
+
+15. Cambiar la unidad del contrato de quintal a libra con renta vigente: `contrato_con_renta_devengada`. Pasan: sin renta vigente, y
+    pasar del texto a la unidad de Inventarios.
+16. Cierre sin rentas devengadas:
+    - cultivo con un principal por destino: la cuenta sale del principal del destino del ciclo;
+    - milpa con silo (principal) y maíz (coproducto), y maíz en el contrato: sale del maíz;
+    - un artículo del contrato que no es del cultivo: sale del principal.
+
+Además:
+
+- **Revisar las pruebas que recorren claves, llaves y migraciones:** `etiquetas-de-configuracion.prueba.ts`,
+  `configuracion.api.prueba.ts`, `llaves-entre-esquemas.prueba.ts`, `orden-de-migraciones.prueba.ts`, `migrador.prueba.ts` y
+  `parcelas-catalogos.api.prueba.ts`.
+- **Los soportes que arman un contrato o una renta** suman los campos nuevos: `reglas-de-renta.soporte.ts`,
+  `escenario-de-renta.soporte.ts`, `armar-cierres.soporte.ts`, `dobles-de-cierres.ts`, `dobles-de-asignaciones.ts` (repite
+  `SIN_RENTA`), `armar-contratos.soporte.ts`, `dobles-de-contratos.ts` y los demás que marque TypeScript.
+- Ninguna prueba de hoy siembra por SQL una renta o un contrato que choque con los checks nuevos (revisado en el código).
+
+#### 15. Por confirmar
+
+El diseño está escrito con la opción recomendada. Si la respuesta es otra, solo cambia lo que dice la última columna.
+
+| Pregunta | Va a | Opciones | Recomendada y por qué | Si no |
+|---|---|---|---|---|
+| **P-1.** La fila solo nombra `articulo_id`. ¿Se agrega también la unidad de Inventarios al contrato? | Representante | a) Sí, opcional y junto al texto. b) No: la unidad se sigue comparando por el texto | **a)** La fila pide comparar unidad y artículo sin depender del texto, y con el artículo solo no se logra | Se quitan `unidad_de_especie_id` con su llave, índice, check, catálogo y columna de Excel, y el paso 5 |
+| **P-2.** ¿Se pide el artículo al registrar un contrato con renta en especie? | Representante | a) `opcional` de fábrica, y cada empresa puede ponerlo en `obligatorio` o `no_pedir`. b) `obligatorio` de fábrica | **a)** Registrar un contrato no debe frenarse porque falte crear un artículo; al devengar igual se elige | Cambia el predeterminado |
+| **P-3.** Al cerrar un ciclo sin rentas devengadas, ¿de qué producto sale el porcentaje? | `agronomo-guatemala` y `contador-guatemala`; luego, representante | a) Del artículo del contrato, si es un producto del cultivo en ese destino; si no, del principal. b) Siempre del principal, como hoy | **a)** Si el contrato paga maíz y el principal es el silo, hoy la cuenta sale del silo | Del paso 6 solo queda corregir el hallazgo 9 |
+| **P-4.** ¿Se puede cambiar la unidad de un contrato que ya tiene renta devengada? | `contador-guatemala`; luego, representante | a) No, si pasa de una unidad de Inventarios a otra: antes se anula la renta. b) Sí, con un aviso. c) Sí, como hoy | **a)** El tope por período sumaría quintales con libras. Corregir el texto, o pasar del texto a una unidad de Inventarios, sigue permitido | Se quita el paso 5; con b) queda el aviso |
+
+#### 16. Fuera de este paso
+
+- **Pantallas: CU-5dec, en la misma tanda.** Mientras no estén:
+  - editar desde la pantalla un contrato importado con artículo se lo quitaría, porque el formulario no lo manda;
+  - la ventana de devengar no ofrece confirmar un artículo distinto al del contrato: solo lo compara con la última renta.
+- **La parcela de la cosecha** en la renta por contrato: es de CU-7h.
+- **El precio pactado** en el contrato, que quedó pendiente para Parcelas en CU-8c.
+- **Convertir** entre la unidad del contrato y la del artículo: la conversión es de Inventarios.
+- **Un contrato solo con texto** que cambia su unidad con renta vigente: no se puede saber con certeza si es otra unidad o una
+  corrección, así que sigue como hoy.
+- **El cruce de candados** entre editar y devengar (apartado 11). Se evitaría si `RepositorioContratosDrizzle` bloqueara la fila con
+  `for no key update`.

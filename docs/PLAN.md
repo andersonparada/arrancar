@@ -7706,3 +7706,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y los activos de Activos fijos (migración `0027`), sin tablas nuevas, que valen con Contabilidad apagada. Además, al rearmar la
   apertura se anula la reversa de una puesta en uso registrada tarde, que hoy descuadra. Falta la validación de
   `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos (2026-12-22)».
+- **2026-12-22, CU-5de (Cultivos y Parcelas, renta en especie): diseño de datos.** Cada renta guarda lo pactado al devengarla, y con eso la
+  base exige el ciclo cuando depende de la cosecha. El único por contrato y ciclo rige solo sobre las rentas que son una por ciclo, para no
+  rechazar los cortes de CU-7. El contrato suma el artículo y la unidad de Inventarios, opcionales, con la variable
+  `parcelas.contratos.pedir_articulo`. Migraciones previstas: Cultivos `0062` y Parcelas `0007`. Quedan P-1 a P-4 por confirmar y el paso
+  nuevo CU-5dec (pantallas). Detalle en `docs/modulos/diseno-cultivos.md`, «CU-5de: diseño de datos (2026-12-22)».
