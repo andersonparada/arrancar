@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { busEventos } from '../modulos/core/eventos/bus-eventos.js';
 import {
   chequeAnulado,
+  chequeEmitido,
   deshacer,
   descartar,
   FECHA_DEL_INVERSO,
@@ -199,6 +200,31 @@ describe('ya pagada con un pago de Bancos', () => {
     expect((await e.propietario().get(`/api/bancos/notas/${pagoId}`)).cuerpo).toMatchObject({
       puedeAnular: true,
       puedeEliminar: false,
+      ligas: [{ modulo: 'cuentas-por-pagar', clase: 'pagos', situacion: 'anulada' }],
+    });
+  });
+});
+
+describe('ya pagada con un cheque', () => {
+  it('deshecha la decisión, el cheque se anula pero no se blanquea', async () => {
+    const { movimientoId } = await chequeAnulado(e);
+    const sustituto = await chequeEmitido(e);
+    const delSustituto = async () => {
+      const { cuerpo } = await e.propietario().get('/api/bancos/cheques');
+      return (cuerpo as Array<{ id: string }>).find(({ id }) => id === sustituto.chequeId);
+    };
+    expect(await delSustituto()).toMatchObject({ puedeBlanquear: true });
+    const decidida = await descartar(e, movimientoId, {
+      causa: 'ya_pagada',
+      medio: 'cuenta_bancaria',
+      movimientoDePagoId: sustituto.movimientoId,
+    });
+    expect(decidida.estado, JSON.stringify(decidida.cuerpo)).toBe(201);
+    expect((await deshacer(e, movimientoId)).estado).toBe(204);
+
+    expect(await delSustituto()).toMatchObject({
+      puedeAnular: true,
+      puedeBlanquear: false,
       ligas: [{ modulo: 'cuentas-por-pagar', clase: 'pagos', situacion: 'anulada' }],
     });
   });

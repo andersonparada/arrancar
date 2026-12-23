@@ -61,6 +61,24 @@ describe('los movimientos que los pagos tienen ligados', () => {
     ]);
   });
 
+  it('el sustituto de una decisión deshecha no se elimina ni se blanquea, y se menciona una sola vez', () => {
+    const ligados = movimientosLigadosAPagos(
+      [pago({ estado: 'anulado' })],
+      [
+        { movimientoId: 'm-1', vigente: false },
+        { movimientoId: 'm-2', vigente: false },
+        { movimientoId: 'm-2', vigente: false },
+        { movimientoId: 'm-3', vigente: true },
+      ],
+    );
+
+    const anulada = { modulo: 'cuentas-por-pagar', clase: 'pagos', situacion: 'anulada', documentos: [] };
+    expect(ligados).toEqual([
+      { movimientoId: 'm-1', impide: ['eliminar'], liga: anulada },
+      { movimientoId: 'm-2', impide: ['blanquear', 'eliminar'], liga: anulada },
+    ]);
+  });
+
   it('con 30,000 pagos responde en un solo recorrido', () => {
     const pagos = Array.from({ length: 30_000 }, (_, i) => pago({ movimientoId: `m-${i}`, pagoId: `p-${i}` }));
     const inicio = performance.now();

@@ -2175,6 +2175,7 @@ VCJ-DEP y PL-REAB los validan antes el contador (mes cerrado o conciliado) y `se
 
 ### QA-R2: textos sin salida, hechos (2026-12-23)
 
-Hechos los puntos 1 a 4 y 6, sin migraciones ni permisos nuevos. El aviso general de estos casos usa el texto citado
+Hechos los puntos 1 a 4 y 6, sin migraciones ni permisos nuevos. El cheque que fue pago sustituto de una decisión ya
+deshecha tampoco ofrece «Blanquear» (la decisión lo sigue citando): se puede anular. El aviso general de estos casos usa el texto citado
 («este movimiento») también en las tarjetas de cheque. Quedan en la tabla de pasos CXC-5 (punto 5), PL-COB, VCJ-DEP,
 PL-REAB y la nota de ayuda: Bancos y Ventas y cobros todavía no tienen ayuda de pantalla donde ponerla.

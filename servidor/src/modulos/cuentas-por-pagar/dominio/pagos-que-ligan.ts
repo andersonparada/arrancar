@@ -44,7 +44,10 @@ export interface DecisionQueCita {
   vigente: boolean;
 }
 
-/** Deshecha, la decisión sigue citando su pago sustituto: no se elimina (salvo que ya lo diga un pago). */
+/**
+ * Deshecha, la decisión sigue citando su pago sustituto (salvo que ya lo diga un pago): no se elimina ni, si es un
+ * cheque, se blanquea, que borra su movimiento.
+ */
 function citadosPorDecisionesDeshechas(
   decisiones: readonly DecisionQueCita[],
   yaLigados: readonly MovimientoLigado[],
@@ -53,14 +56,15 @@ function citadosPorDecisionesDeshechas(
   const citados = decisiones.filter(({ movimientoId, vigente }) => !vigente && !vistos.has(movimientoId));
   return [...new Set(citados.map(({ movimientoId }) => movimientoId))].map((movimientoId) => ({
     movimientoId,
-    impide: ['eliminar'],
+    impide: ['blanquear', 'eliminar'],
     liga: liga('anulada', []),
   }));
 }
 
 /**
  * Lo que `AtenderMovimientoPorCambiar` rechazaría: con una nota ligada vigente, todo; con solo pagos anulados o una
- * decisión deshecha, eliminar (la llave lo sigue citando). Los pagos llegan en el orden en que se quieren mostrar.
+ * decisión deshecha, lo que borra el movimiento (la llave lo sigue citando). Los pagos llegan en el orden en que se
+ * quieren mostrar.
  */
 export function movimientosLigadosAPagos(
   pagos: readonly PagoDeUnMovimiento[],
