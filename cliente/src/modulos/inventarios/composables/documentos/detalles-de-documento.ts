@@ -7,6 +7,10 @@ import {
   ETIQUETAS_DE_DESTINO,
   ETIQUETAS_DE_ESTADO,
 } from '../compartido/etiquetas';
+import { avisoAlAnularUnaReclasificacion, MODULO_DE_LA_VENTA_ANULADA } from '../compartido/reclasificacion-anulable';
+
+const RESUMEN_DE_ANULACION_DE_DOCUMENTO =
+  'Se anulará el documento y sus movimientos dejarán de contar en el kardex; el costo se recalcula desde su fecha. Si al quitarlo alguna existencia quedara negativa, el sistema no lo permite y le dirá cuál. Solo se puede en un mes abierto.';
 
 /**
  * El permiso que anula cada clase de documento; el servidor valida el mismo. El documento de un ajuste no se anula
@@ -25,9 +29,21 @@ export const PERMISO_DE_ANULACION: Record<Exclude<Documento['clase'], ClaseSinAn
   devolucion_de_obra: 'inventarios.devoluciones-de-obra.anular',
 };
 
+/** La salida especial que ordenó otro módulo solo puede venir de una venta anulada. */
+export const vieneDeUnaVentaAnulada = ({ clase, moduloDeOrigen }: Pick<Documento, 'clase' | 'moduloDeOrigen'>) =>
+  clase === 'salida_especial' && moduloDeOrigen === MODULO_DE_LA_VENTA_ANULADA;
+
 /** El permiso para anular el documento desde su ficha, o `null` si se anula desde otra pantalla o desde el módulo que lo ordenó. */
-export const permisoParaAnularDocumento = (documento: Pick<Documento, 'clase' | 'moduloDeOrigen'>): string | null =>
-  documento.moduloDeOrigen || esDeOtroOrigen(documento.clase) ? null : PERMISO_DE_ANULACION[documento.clase];
+export const permisoParaAnularDocumento = (documento: Pick<Documento, 'clase' | 'moduloDeOrigen'>): string | null => {
+  const deOtro = documento.moduloDeOrigen && !vieneDeUnaVentaAnulada(documento);
+  return deOtro || esDeOtroOrigen(documento.clase) ? null : PERMISO_DE_ANULACION[documento.clase];
+};
+
+/** Lo que se lee antes de confirmar la anulación. */
+export function resumenDeAnulacion(documento: Documento): string {
+  if (!vieneDeUnaVentaAnulada(documento)) return RESUMEN_DE_ANULACION_DE_DOCUMENTO;
+  return avisoAlAnularUnaReclasificacion({ bodega: documento.bodegaNombre, fecha: documento.fecha });
+}
 
 /** Lo que dice la factura FEL de una salida especial, o `null` si todavía no se anotó. */
 export function textoDeLaFel(documento: Pick<Documento, 'serieFel' | 'numeroFel' | 'autorizacionFel'>): string | null {
@@ -72,6 +88,7 @@ export function detallesDeLaFicha(documento: Documento): DetalleDeRegistro[] {
     { etiqueta: 'Estado', valor: ETIQUETAS_DE_ESTADO[documento.estado] },
   ];
   const opcionales: [string, string | null][] = [
+    ['Origen', vieneDeUnaVentaAnulada(documento) ? 'Por venta anulada' : null],
     ['Motivo', motivoDelDocumento(documento) || null],
     ['Soporte', documento.soporte],
     ['Concepto de gasto', documento.conceptoDeGastoNombre],
@@ -81,7 +98,8 @@ export function detallesDeLaFicha(documento: Documento): DetalleDeRegistro[] {
     ['Motivo de la anulación', documento.motivoDeAnulacion],
   ];
   for (const [etiqueta, valor] of opcionales) if (valor) detalles.push({ etiqueta, valor });
-  if (documento.requiereFactura) detalles.push({ etiqueta: 'Requiere factura', valor: formatearSiNo(true) });
+  if (documento.requiereFactura && documento.estado !== 'anulado')
+    detalles.push({ etiqueta: 'Requiere factura', valor: formatearSiNo(true) });
   if (documento.costoTotal !== null)
     detalles.push({ etiqueta: 'Costo total', valor: formatearMonto(documento.costoTotal) });
   return detalles;

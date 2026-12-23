@@ -69,6 +69,7 @@ export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
       fecha: venta.fecha,
       total: venta.total,
       vendidaPor: venta.vendidaPor,
+      numeroImpreso: venta.numeroImpreso,
       estadoDelTurno: venta.turnoId ? 'abierto' : null,
       documentoDeInventarioId: venta.documentoDeInventarioId,
       descargas: {

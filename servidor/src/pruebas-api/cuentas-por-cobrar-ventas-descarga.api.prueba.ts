@@ -107,17 +107,6 @@ describe('anular una venta con mercadería', () => {
     expect(await salidasDe(venta.id)).toEqual([expect.objectContaining({ estado: 'anulado' })]);
   });
 
-  it('una merma no regresa la existencia', async () => {
-    const { articuloId, productoId } = await articuloALaVenta(e, 10);
-    const venta = (await vender(e, [productoId])).cuerpo;
-
-    const anulada = await anular(e, venta, { mercaderia: { volvio: false, causa: 'merma' } });
-
-    expect(anulada.estado).toBe(200);
-    expect(anulada.cuerpo.avisos).toHaveLength(2);
-    expect(await existenciaDe(articuloId)).toBe(8);
-  });
-
   it('el kardex cuadra', async () => {
     expect(await cuadreDelKardex(e.cuenta.empresaId)).toEqual([]);
   });

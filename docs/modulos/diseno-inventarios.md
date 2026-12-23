@@ -460,6 +460,10 @@ date nula (obligatoria si el artículo `maneja_vencimiento`, dominio); `fecha_de
 `politicaPorAlcanceOpcional(ALCANCE_DE_BODEGAS, 'bodega_id')` (los documentos solo de valor, sin bodega, los ve quien
 tenga el permiso de su pantalla).
 
+**Reclasificación (VCJ-4j):** un `ajuste` o una `salida_especial` con módulo de origen reemplaza la salida por venta de
+una venta anulada: lleva `documento_relacionado_id` (`documentos_reclasificacion_ligada`) y hay uno solo por módulo y
+documento de origen (`documentos_reclasificacion_unica`).
+
 ### 5.10 `inventarios.movimientos` (el kardex)
 
 | Columna | Tipo | Nulo | Regla |
@@ -569,7 +573,7 @@ de crédito sin marca (que la bandeja muestra por su factura) se descarta sin to
 | `numero` | integer | no | Correlativo `inventarios.ajustes`; único por empresa |
 | `fecha` | date | no | Fecha del hecho; mes abierto al aprobar |
 | `bodega_id` | uuid | no | FK compuesta; índice |
-| `origen` | text | no | `in ('manual','conteo')`; `conteo_id` FK compuesta, `(origen = 'conteo') = (conteo_id is not null)` |
+| `origen` | text | no | `in ('manual','conteo','venta_anulada')`; `conteo_id` FK compuesta, `(origen = 'conteo') = (conteo_id is not null)`; el de `venta_anulada` (VCJ-4j) nace aprobado (`ajustes_venta_anulada_aprobado`) y desde el 2026-12-23 se anula desde Inventarios (J-P1 = a) |
 | `estado` | text | no | `in ('por_aprobar','aprobado','rechazado','anulado')` |
 | `aprobado_en`, `aprobado_por` | | sí | `(estado = 'aprobado') = (los dos no nulos)`; `aprobado_por <> creado_por` si la variable `inventarios.ajustes.aprobar_lo_propio` es `false` (dominio) |
 | `rechazado_en`, `rechazado_por`, `motivo_de_rechazo` | | sí | Los tres juntos con `rechazado` |
@@ -586,7 +590,7 @@ de crédito sin marca (que la bandeja muestra por su factura) se descarta sin to
 | `causa` | text | no | `in ('perecedero_o_vencimiento','caso_fortuito','robo_o_hurto','error_de_registro','sin_causa_exceptuada','sobrante')`; `(cantidad > 0) = (causa in ('sobrante','error_de_registro'))` para el sobrante, y faltantes con las demás (check) |
 | `movimiento_de_origen_id` | uuid | sí | **(V-6)** La **salida que corrige** un `error_de_registro`: FK compuesta `(movimiento_de_origen_id, empresa_id) → movimientos`; check `(causa = 'error_de_registro') = (movimiento_de_origen_id is not null)`; índice parcial |
 | `soporte_numero` | text | sí | 1–60: número del acta o de la denuncia |
-| `soporte_archivo_id` | uuid | sí | FK `core.archivos`, `recurso_dueno = 'inventarios.ajustes'`; único parcial |
+| `soporte_archivo_id` | uuid | sí | FK `core.archivos`, `recurso_dueno = 'inventarios.ajustes'`; único parcial, salvo las líneas marcadas `con_soporte` (VCJ-4j: las de un mismo ajuste comparten el acta) |
 | `costo_total` | numeric(14,2) | sí | Copiado del movimiento al aprobar |
 | `requiere_factura` | boolean | no | Calculado al aprobar (§6.8) |
 | `observacion` | text | sí | 1–300 |
@@ -722,8 +726,16 @@ Retiro del dueño, donación o muestra, con soporte. Calcula `requiere_factura` 
 son hechos generadores del IVA (Ley del IVA art. 3 nums. 6 y 9): emita la factura con base no menor que el costo de Q x
 y anote su número aquí». La FEL se anota al guardar o después (`salidas-especiales.editar`, auditoría `corregir`).
 La **muestra** sigue con `requiere_factura = true` (V-7: sale a título gratuito, como la donación entre vivos del art. 3
-num. 9; no hay criterio de la SAT que la exceptúe). En la **donación** el aviso agrega: «El Decreto 6-2026 exentaría
-algunas donaciones entre familiares de una persona individual; consulte a su contador» (certeza B; aviso, sin regla).
+num. 9; no hay criterio de la SAT que la exceptúe) y avisa: «La muestra se entrega gratis, pero se trata como una
+donación: también requiere factura.» En la **donación** el aviso agrega: «Algunas donaciones entre familiares pueden estar
+exentas del IVA: consulte a su contador antes de emitir la factura.» (certeza B del Decreto 6-2026; aviso, sin regla). Los
+dos textos son los mismos al anular una venta (VCJ-4j, segunda revisión); la frase general con su cita pasa a INV-SF.
+
+**Desde una venta anulada (VCJ-4j).** La orden `inventarios.reclasificar_salida_por_venta` crea una salida especial con
+`modulo_de_origen`, `documento_de_origen_id` y `documento_relacionado_id` (la salida por venta que reemplaza;
+`documentos_reclasificacion_ligada` y `documentos_reclasificacion_unica`). Publica `inventarios.salida_especial` sin
+`moduloDeOrigen`, para que Contabilidad la asiente. Se anula desde Inventarios con `salidas-especiales.anular` (J-P1 = a, 2026-12-23):
+es la segunda excepción a S-21. Guardar quién autorizó queda para VCJ-4k.
 
 ### 6.7 Traslados (`TrasladarArticulos`, `RecibirTraslado`, `AnularTraslado`)
 
@@ -776,6 +788,9 @@ debe emitir la factura. Textos en `diseno-contabilidad.md`, «CT-INV-bc: respues
   Lo que quede marcado «Requiere factura» se resolverá con **INV-SF** (factura anotada o «No se factura»), que también
   permitirá corregir o quitar el soporte.
 - Rechazar con motivo. Anular uno aprobado: mes abierto, anula su documento, audita `anular`.
+- **Anular lo propio (VCJ-4j):** quien registró un ajuste aprobado no lo anula (`anular_lo_propio`), en todos los ajustes; se permite
+  con `aprobar_lo_propio = true`, con `requiere_aprobacion = false` o si lo registró y lo aprobó la misma persona. El de una venta
+  anulada lo puede anular quien la autorizó, si es otra persona.
 - Si la empresa apaga la aprobación (`inventarios.ajustes.requiere_aprobacion = false`), registrar aprueba en el mismo
   paso con el permiso `ajustes.aprobar` (las dos cosas quedan con el mismo usuario).
 - **`error_de_registro` (V-6)**: una salida que se registró **de más** (se escribió 100 y salieron 10). Reglas:
@@ -791,6 +806,11 @@ debe emitir la factura. Textos en `diseno-contabilidad.md`, «CT-INV-bc: respues
     destino**; **no** lleva `destinoDelSobrante` (no va a otros ingresos);
   - una salida a `obra_de_activo_fijo` no se corrige así en v1 (**INV-A16 = a**): se anula la salida si el mes está abierto o se corrige en Activos fijos, porque su costo ya está en el activo;
   - una salida registrada **de menos** no se ajusta: se registra la salida que faltó, con su destino.
+- **Venta anulada por merma (VCJ-4j):** la orden `inventarios.reclasificar_salida_por_venta` devuelve o anula la salida
+  por venta y, en la misma transacción, crea un ajuste `venta_anulada` aprobado por quien autorizó la anulación, con
+  fecha de hoy. La existencia no cambia. El reporte de ajustes y faltantes muestra el origen y quién autorizó (marca
+  «autoaprobada» si es la misma persona que anuló). Repetir la orden responde lo mismo; con otro hecho,
+  `salida_ya_reclasificada`.
 - **Sobrante** (V-5): entra al costo de §7.4 y el evento lleva `destinoDelSobrante` (la variable de la empresa).
 
 ### 6.10 Inventario físico (`AbrirConteo`, `RegistrarConteo`, `CerrarConteo`, `AnularConteo`)
@@ -1036,6 +1056,8 @@ Mediador: Inventarios **escucha** `libro-de-compras.documento_por_anular` y `…
 `inventarios.registrar_entrada_de_produccion` (con el valor que da Cultivos, NIIF 13.15).
 **Adenda INV-GA (2026-12-14):** `inventarios.registrar_salida_para_otro_modulo` (idempotente por origen, responde el costo; publica
 `salida_registrada` con `moduloDeDestino` y `referenciaDeDestino`) y `anular_documento_de_origen` con la clase `salida_por_consumo`.
+**VCJ-4j:** `inventarios.reclasificar_salida_por_venta` (idempotente por origen; comprueba permisos, ARQUITECTURA §4.8;
+publica `ajuste_aprobado` o `salida_especial`).
 
 ## 10. Permisos, auditoría, errores y configuración
 
@@ -1106,8 +1128,8 @@ los meses; reemplaza a `cambio_de_metodo_con_movimientos`, V-1), `error_de_regis
 |---|---|---|---|
 | `inventarios.costeo.metodo_inicial` | empresa, instalación | `promedio_ponderado` | El que se propone y se fija con el primer movimiento si nadie eligió (§3.3) |
 | `inventarios.traslados.con_transito` | empresa | `false` | §6.7 (INV-A11) |
-| `inventarios.ajustes.requiere_aprobacion` | empresa | `true` | §6.9 (INV-A6) |
-| `inventarios.ajustes.aprobar_lo_propio` | empresa | `false` | Segregación de funciones |
+| `inventarios.ajustes.requiere_aprobacion` | empresa | `true` | §6.9 (INV-A6); apagada, quien registra también puede anular |
+| `inventarios.ajustes.aprobar_lo_propio` | empresa | `false` | Segregación de funciones; rige al aprobar y al anular |
 | `inventarios.ajustes.destino_del_sobrante` | empresa | `otros_ingresos` | `otros_ingresos` o `menor_costo_de_ventas`; solo viaja en el evento (INV-P11) |
 | `inventarios.conteos.bloquear_bodega` | empresa | `true` | §6.10 (INV-A8) |
 | `inventarios.vencimientos.dias_de_aviso` | empresa, instalación | `30` | Etiqueta «Por vencer» y reporte |
@@ -1247,7 +1269,7 @@ texto.
 | R-10 | Contabilidad (futura) | Necesita cuentas por tipo de inventario y por concepto de gasto | Las guarda Contabilidad (sus enlaces tipo → cuenta), como con Bancos y Activos fijos |
 | R-11 | Cachés que se desvían | `existencias` y `saldos_de_articulos` no cuadran con el kardex por un error de programación | Se escriben solo en el mismo caso de uso que el movimiento; reporte «Cuadre del kardex» y una prueba que lo corre después de cada prueba de integración del módulo |
 | R-12 | Volumen | 300 artículos y 2,000 movimientos al mes = 24,000 filas al año por empresa | Índices parciales por `vigente`; el reporte del período lee por `(empresa_id, fecha)`; las existencias salen de la caché |
-| R-13 | Mismo usuario que registra y aprueba un faltante | Riesgo de ocultar robos | `aprobar_lo_propio = false` por omisión |
+| R-13 | Mismo usuario que registra y aprueba un faltante | Riesgo de ocultar robos | `aprobar_lo_propio = false` por omisión; quien registró tampoco lo anula solo (VCJ-4j) |
 | R-14 | `error_de_registro` usado para esconder un faltante real y no pagar el IVA (V-6) | Un faltante disfrazado de corrección | Siempre referido a la salida que corrige (de un mes cerrado), con tope en su cantidad, aprobado por otro usuario; el reporte «Ajustes y faltantes» los lista aparte |
 | R-15 | Bienes de uso marcados como inventario («lo voy a guardar») (AFI) | El balance muestra inventario lo que es activo fijo; el reporte semestral se infla | Ayuda de las casillas del libro; aviso del umbral (§4.3); descartar en la bandeja (quita la marca) y registrar en Activos fijos |
 | R-16 | Quitar la marca de inventario del libro desde otro módulo (V-8) | Un cambio en el libro que no hizo el libro | Solo por la orden del libro (§4.1), solo esa columna, con auditoría en el libro y sin cambiar ninguna cifra declarada; la revisa `seguridad` |
@@ -1279,8 +1301,9 @@ texto.
 | INV-8c | Cierre de inventario | frontend — **hecho** (2026-11-24; ver la bitácora de `PLAN.md`) |
 | **INV-9** | Ajustes con aprobación, soportes (archivos), regla de IVA (§6.8, **régimen con débito = solo `general`**, V-3), `error_de_registro` referido a la salida que corrige (V-6), sobrante (V-5), salidas especiales (avisos de V-7) | backend |
 | INV-9c | Ajustes y salida especial | frontend |
-| **INV-SF** | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte, número mientras espera, fecha del acta, aviso del cierre y reporte (`diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante»). Lo planifica `arquitecto-de-datos`; revisan `seguridad` y `contador-guatemala`. **Antes de la primera empresa en producción que use Inventarios** | backend — pendiente |
+| **INV-SF** | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte, número mientras espera, fecha del acta, aviso del cierre y reporte; además (VCJ-4j) qué se avisa al anular un ajuste con la factura ya anotada, «No aplica» en un faltante anulado o corregido por completo y «Dejar sin soporte» vaciando `soporte_archivo_id` (ajusta `lineas_de_ajuste_soporte_firme`) (`diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante»). Lo planifica `arquitecto-de-datos`; revisan `seguridad` y `contador-guatemala`. **Antes de la primera empresa en producción que use Inventarios**; y (VCJ-4j) las citas de ley que quedan en la pantalla de salidas especiales (`avisosDeSalidaEspecial` y `avisoDeIvaDeSalidaEspecial`) | backend — pendiente |
 | INV-SFc | Pantallas de INV-SF, incluida la causa y el soporte de un faltante de conteo, y los textos de IVA solo con débito fiscal | frontend — pendiente |
+| **INV-PD** (nuevo, VCJ-4j) | Quitar a la aplicación el privilegio `delete` en documentos, ajustes y movimientos de Inventarios. No frena; se recomienda antes de producción | backend — pendiente |
 | **INV-10** | Inventario físico (bloqueo de bodega, cierre con ajuste) | backend — **hecho** (2026-11-24, migraciones `0014_inv10_conteos` y `0015_inv10_bodega_en_conteo`; con la corrección de líneas del ajuste de conteo y los avisos del cierre: ver la bitácora de `PLAN.md`) |
 | INV-10c | Conteo desde el teléfono con lector (dependencia compartida con AF-12c) | frontend |
 | **INV-11** | Costos adicionales con reparto y absorción (factor exacto de V-2) y su recálculo cuando cambia una salida anterior | backend — **hecho** (2026-11-24, migración `0017_inv11_costos_adicionales`; ver la bitácora de `PLAN.md`) |
@@ -1401,7 +1424,7 @@ Respondida con la validación: **P-2 = a** (descartar en la bandeja quita la mar
 | V-4 | Reporte semestral y tipos | Correcto con ajustes | Correspondencia fija tipo → clase de la SAT; «en tránsito» = compras sin recibir, no el traslado interno; pignorado y consignación son estados, fuera de v1 (§13; INV-P14) |
 | V-5 | Sobrante con PEPS | Correcto con ajustes | Última entrada con **costo real**, al costo **ajustado**; con promedio y `C = 0`, el mismo respaldo (§7.4) |
 | V-6 | `error_de_registro` | Correcto con ajustes | Referido a la salida que corrige (`movimiento_de_origen_id`), a su costo, revirtiendo su destino y sin ir a otros ingresos (§5.17, §6.8, §6.9, §9; INV-A16) |
-| V-7 | Muestras gratis | Correcto (prudente) | Sigue `requiere_factura = true`; aviso del Decreto 6-2026 en la donación (§6.6) |
+| V-7 | Muestras gratis | Correcto (prudente) | Sigue `requiere_factura = true`; aviso de la posible exención en la donación, sin nombrar el decreto (§6.6) |
 | V-8 | Línea descartada en la bandeja | Correcto con ajustes | Descartar **quita la marca** en el libro (P-2 a) con la orden `libro-de-compras.cambiar_marca_de_inventario` (§4.1, §5.16, §6.3) |
 | V-9 | Costo por empresa y no por bodega | Correcto | Sin cambio (§3.2) |
 | V-10 | Donación recibida | Correcto con ajustes | Valor razonable con el ingreso en el evento; aviso del costo fiscal sin factura (§6.4, §9) |

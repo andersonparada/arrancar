@@ -141,6 +141,13 @@
       "when": 1798034912815,
       "tag": "0019_cxc_7_indices_por_cargo",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798043534978,
+      "tag": "0020_vcj_4j_destino_de_la_mercaderia",
+      "breakpoints": true
     }
   ]
 }

@@ -88,17 +88,18 @@ describe('avisosDeSalidaEspecial', () => {
     expect(avisos[0]).not.toContain('Q ');
   });
 
-  it('la donación agrega el aviso del Decreto 6-2026 (V-7)', () => {
+  it('la donación avisa de la posible exención sin nombrar la norma (V-7)', () => {
     const avisos = avisosDeSalidaEspecial({ causa: 'donacion', costoTotal: '10.00' });
 
     expect(avisos).toHaveLength(2);
-    expect(avisos[1]).toContain('Decreto 6-2026');
+    expect(avisos[1]).toBe(
+      'Algunas donaciones entre familiares pueden estar exentas del IVA: consulte a su contador antes de emitir la factura.',
+    );
   });
 
   it('la muestra sigue requiriendo factura, como la donación entre vivos (V-7)', () => {
     const avisos = avisosDeSalidaEspecial({ causa: 'muestra', costoTotal: '10.00' });
 
-    expect(avisos[0]).toContain('título gratuito');
-    expect(avisos[0]).toContain('num. 9');
+    expect(avisos[0]).toBe('La muestra se entrega gratis, pero se trata como una donación: también requiere factura.');
   });
 });

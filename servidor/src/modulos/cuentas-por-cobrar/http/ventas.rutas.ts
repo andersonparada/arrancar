@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { limitarSubidas } from '../../core/archivos/http/limite-de-subidas.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { VentasControlador } from './ventas.controlador.js';
 import {
@@ -11,6 +12,15 @@ import {
 const etiquetas = ['Ventas y cobros'];
 const RUTA = '/cuentas-por-cobrar/ventas';
 const permiso = (accion: string) => proteger({ permiso: `cuentas-por-cobrar.ventas.${accion}` });
+
+/** El acta o la denuncia de una merma se sube antes de anular (VCJ-4j). */
+function rutaDelSoporte(app: Parameters<FastifyPluginAsyncZod>[0], controlador: VentasControlador): void {
+  app.post(`${RUTA}/soportes-de-merma`, {
+    schema: { tags: etiquetas, consumes: ['multipart/form-data'] },
+    preHandler: [permiso('anular'), limitarSubidas(app)],
+    handler: controlador.subirSoporte,
+  });
+}
 
 /**
  * Registrar, ver y anular ventas. Cada ruta exige el permiso de su acción; el caso de uso pide además los que dependen
@@ -28,6 +38,7 @@ export function rutasVentas(controlador: VentasControlador): FastifyPluginAsyncZ
       preHandler: permiso('crear'),
       handler: controlador.existencias,
     });
+    rutaDelSoporte(app, controlador);
     app.get(`${RUTA}/:ventaId`, {
       schema: { tags: etiquetas, params: esquemaParamsVenta },
       preHandler: permiso('ver'),

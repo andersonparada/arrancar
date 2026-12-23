@@ -3,7 +3,7 @@ import type { LineaCalculada, ProductoParaVender } from '../../dominio/calculo-d
 import type { ClaseDeCaja } from '../../dominio/caja.js';
 import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
 import type { PropiedadesDeMedioDePago } from '../../dominio/medio-de-pago.js';
-import type { EstadoDeDescarga } from '../../dominio/descarga-de-venta.js';
+import type { CausaConcreta, DestinoGuardado, EstadoDeDescarga } from '../../dominio/descarga-de-venta.js';
 import type { PagoCalculado } from '../../dominio/pagos-de-venta.js';
 import type { VentaDto } from '../dto/venta.dto.js';
 
@@ -80,6 +80,8 @@ export interface VentaParaAnular {
   fecha: string;
   total: string;
   vendidaPor: string;
+  /** «CV-000123»; nulo en una formal. */
+  numeroImpreso: string | null;
   documentoDeInventarioId: string | null;
   /** Cuántas líneas salieron del kardex y cuántas están por descargar. */
   descargas: { hechas: number; pendientes: number };
@@ -92,6 +94,9 @@ export interface DatosDeAnulacion {
   motivo: string;
   fechaDeAnulacion: string;
   autorizacionId: string;
+  /** Qué pasó con la mercadería (VCJ-4j); nulos sin mercadería. */
+  destinoDeLaMercaderia: DestinoGuardado | null;
+  causaDelDestino: CausaConcreta | null;
 }
 
 /** Guarda las ventas. La seguridad por empresa y por alcance de la caja (RLS) limita lo que se ve. */

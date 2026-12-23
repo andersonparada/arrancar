@@ -15,6 +15,7 @@ import type {
   RepositorioDeVentas,
 } from '../../puertos/puertos-de-ventas.js';
 import type { LecturasDeInventarios, OrdenesDeInventarios } from '../../puertos/puertos-de-descarga.js';
+import type { OrdenesDeReclasificacion } from '../../puertos/puertos-de-reclasificacion.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** El recurso con que se auditan y se publican las ventas. */
@@ -47,4 +48,6 @@ export interface DependenciasDeVentas {
   /** Las órdenes a Inventarios y lo que se lee de él. */
   ordenes: OrdenesDeInventarios;
   inventarios: LecturasDeInventarios;
+  /** La orden que reemplaza la salida de una venta anulada cuya mercadería no volvió (VCJ-4j). */
+  reclasificacion: OrdenesDeReclasificacion;
 }
