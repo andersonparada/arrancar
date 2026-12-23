@@ -31,6 +31,7 @@ class PlanoComoDestino implements DestinoDeDocumento<FichaDeParcelaDto> {
   constructor(
     private readonly dependencias: DependenciasDeParcelas,
     readonly registroId: string,
+    private readonly operador: Operador,
   ) {}
 
   async cargar(bloqueando: boolean): Promise<string | null> {
@@ -56,7 +57,7 @@ class PlanoComoDestino implements DestinoDeDocumento<FichaDeParcelaDto> {
   }
 
   resultado(): Promise<FichaDeParcelaDto> {
-    return fichaDeParcela(this.dependencias, this.parcelaId);
+    return fichaDeParcela(this.dependencias, this.operador, this.parcelaId);
   }
 }
 
@@ -77,7 +78,7 @@ export class SubirPlanoDeMedicion {
    * @throws RevisionDePdfSaturada (429), o un error de PDF o de foto (400), si el core no acepta el archivo.
    */
   ejecutar(operador: Operador, { medicionId, contenido, nombre }: PedidoDePlano): Promise<FichaDeParcelaDto> {
-    const destino = new PlanoComoDestino(this.dependencias, medicionId);
+    const destino = new PlanoComoDestino(this.dependencias, medicionId, operador);
     return this.adjuntador.adjuntar(operador, { contenido, nombre }, destino);
   }
 }

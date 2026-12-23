@@ -28,6 +28,7 @@ import { ParcelasControlador } from '../http/parcelas.controlador.js';
 import { columnasDeParcelas } from '../http/parcelas.columnas.js';
 import { esquemaParcelaEnExcel } from '../http/parcelas.esquemas-excel.js';
 import { rutasParcelas } from '../http/parcelas.rutas.js';
+import { ArbolDeSuperficieDrizzle } from '../infraestructura/persistencia/arbol-de-superficie.drizzle.js';
 import { AvisosDeParcelaEnMediador } from '../infraestructura/avisos-de-parcela-en-mediador.js';
 import { ConfiguracionDeParcelasEnConfiguracion } from '../infraestructura/configuracion-de-parcelas-en-configuracion.js';
 import { ConsultasDeCatalogosDrizzle } from '../infraestructura/persistencia/consultas-de-catalogos.drizzle.js';
@@ -61,6 +62,7 @@ export const dependenciasDeParcelas = () => ({
   usos: new RepositorioUsosDrizzle(),
   consultasDeUsos: new ConsultasUsosDrizzle(),
   consultasDeContratos: new ConsultasContratosDrizzle(),
+  arbolDeSuperficie: new ArbolDeSuperficieDrizzle(),
   configuracion: new ConfiguracionDeParcelasEnConfiguracion(),
   avisos: new AvisosDeParcelaEnMediador(),
 });

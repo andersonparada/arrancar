@@ -34,7 +34,7 @@ export class CrearParcela {
       if (solicitud.medicion) {
         await registrarMedicionDeParcela(this.dependencias, operador, { parcela, datos: solicitud.medicion });
       }
-      return fichaDeParcela(this.dependencias, parcela.id.valor);
+      return fichaDeParcela(this.dependencias, operador, parcela.id.valor);
     });
   }
 

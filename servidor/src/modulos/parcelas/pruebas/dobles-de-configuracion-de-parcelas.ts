@@ -1,6 +1,7 @@
 import type {
   ConfiguracionDeParcelas,
   PedirArticuloEnContratos,
+  UnidadDeLaEmpresa,
 } from '../aplicacion/puertos/configuracion-y-avisos.js';
 
 /** Configuración fija: los factores del INE, tres niveles y cuerdas de 25 varas. */
@@ -17,6 +18,10 @@ export class ConfiguracionDeParcelasFija implements ConfiguracionDeParcelas {
 
   async varasPorLadoDeCuerda(): Promise<number> {
     return 25;
+  }
+
+  async unidadParaMostrar(): Promise<UnidadDeLaEmpresa> {
+    return 'manzana';
   }
 
   async umbralesDeInscripcion() {

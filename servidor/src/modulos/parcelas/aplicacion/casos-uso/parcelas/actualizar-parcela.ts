@@ -33,7 +33,7 @@ export class ActualizarParcela {
           anterior: liga,
         });
       }
-      return fichaDeParcela(this.dependencias, parcelaId);
+      return fichaDeParcela(this.dependencias, operador, parcelaId);
     });
   }
 }

@@ -794,7 +794,7 @@ Cada paso es un commit con sus pruebas. Caja chica ya usó `CC-1` a `CC-13`: en 
 
 | Id | Qué | Lado | Depende de | Cuándo |
 |---|---|---|---|---|
-| CC-1 | Superficie cultivable sin doble conteo: orden de Parcelas, función pura, aviso de divisiones de más y cambio en Cultivos (§4.1) | Servidor | Ninguno | Demo, bloque 1 |
+| CC-1 | **Hecho (2026-12-23).** Superficie cultivable sin doble conteo: orden de Parcelas, función pura, aviso de divisiones de más y cambio en Cultivos (§4.1) | Servidor | Ninguno | Demo, bloque 1 |
 | CC-2 | El terreno y sus divisiones comparten la superficie sembrada; candados de la rama y avisos de Parcelas (§4.2) | Servidor | CC-1, CU-5de | Demo, bloque 1 |
 | PA-DIVa | Contratos sobre divisiones: regla, órdenes y lecturas de Cultivos (§5.1 a §5.3) | Servidor | CC-2, CU-5de | Demo, bloque 1 |
 | PA-DIVb | Ficha del contrato con los lotes que cubre, ayudas y avisos (§5.4) | Cliente | PA-DIVa | Demo, bloque 1 |
@@ -819,6 +819,18 @@ Cada paso es un commit con sus pruebas. Caja chica ya usó `CC-1` a `CC-13`: en 
 | CC-15 | Vigencia del área sembrada, superficie promedio y base congelada de «toda la siembra» y de «Desde los cables» | Servidor | CC-10a, CC-11 | Después |
 | CC-16 | Zona y varios lugares en asignaciones, aplicaciones y depreciación; bases por cajas y por área fumigada | Servidor y cliente | CC-10a | Después |
 | CC-17 | Pante partido o unido (sucesores), baja parcial, presupuesto por actividad, ratio, merma y recobro de cinta | Por planificar | CC-15 | Después |
+
+**CC-1, decisiones al programarlo:**
+
+- El puerto `SuperficieUtilDeLaFinca` de Cultivos sí cambió (§4.1 decía que no): ahora devuelve la superficie y los avisos, para que salgan en la
+  propuesta y al registrar el reparto. El cálculo del reparto no cambió, ni los repartos ya guardados.
+- El aviso de divisiones de más no sale si en la unidad de la empresa las dos cifras se leen igual (redondeo de medidas).
+- En la ficha sale solo en la del terreno, con las medidas de hoy. En el reparto salen todos los terrenos de la finca, uno por aviso.
+- Una división activa cuya madre no está a la vista (inactiva) cuenta como raíz.
+- En el cliente solo cambian el tipo del código del aviso y la llave de la lista de avisos de la propuesta.
+
+**CC-1, pendiente:** el aviso de tierra sin dividir (CC-1b). En la ficha, los períodos de uso no se heredan: una división sin período sigue
+mostrándose sin uso y para sembrarla se le exige el suyo (§4.2); heredar solo sirve para esta cuenta.
 
 **Si hay que recortar:** primero el recibo con detalle (del otro documento), luego el costo por caja y, solo si el dueño lo acepta, el bloque 2 completo. «Vuelta de labores» no se recorta suelta: cuesta poco y es lo que más convence a un bananero.
 CC-10c sin CC-10 no tiene sentido: si el bloque 2 pasa a una segunda vuelta, se mueve con él.

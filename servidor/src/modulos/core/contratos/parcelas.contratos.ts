@@ -76,6 +76,17 @@ declare module './mediador.contratos.js' {
       };
     };
     /**
+     * La tierra cultivable de una finca en una fecha, sin contar dos veces un terreno y sus divisiones
+     * (`diseno-centros-de-costo.md` §4.1). Los avisos no bloquean.
+     */
+    'parcelas.superficie_cultivable_de_la_finca': {
+      datos: { localidadId: string; fecha: string };
+      respuesta: {
+        superficieM2: string;
+        avisos: Array<{ codigo: 'divisiones_mayores_que_el_terreno'; mensaje: string }>;
+      };
+    };
+    /**
      * Lo que Cultivos necesita de un contrato para devengar su renta en especie (`diseno-cultivos.md` §5.11). Lanza
      * `RecursoNoEncontrado` si no existe o el operador no lo ve. Las cantidades van como texto.
      */
