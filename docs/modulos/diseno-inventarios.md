@@ -559,8 +559,10 @@ marcada **quita la marca** en el libro con la orden `libro-de-compras.cambiar_ma
 transacción (§4.1), y devolverla a la bandeja la vuelve a poner; esta tabla queda como la historia con el motivo. Una nota
 de crédito sin marca (que la bandeja muestra por su factura) se descarta sin tocar el libro.
 
-Con INV-5d gana la causa del descarte: obligatoria en una compra anterior al inicio de la empresa y opcional en una
-posterior. Ver «INV-5d: diseño de datos (2026-12-23)», al final.
+Desde INV-5d (migración `0035`) la tabla lleva `causa` (`saldos_iniciales`, `gasto` o nula): obligatoria en una compra
+anterior al inicio de la empresa y opcional en una posterior; no cambia una vez puesta (disparador
+`descartes_de_lineas_fijos`). Índice parcial `descartes_de_lineas_recientes_idx` para la lista de lo descartado. Ver
+«INV-5d: diseño de datos (2026-12-23)», al final.
 
 ### 5.17 `inventarios.ajustes` y `inventarios.lineas_de_ajuste`
 
@@ -702,6 +704,10 @@ ventana de asignación (`operadorParaAsignar`), como Caja chica.
   pone desde aquí: se corrige en el libro (anular y registrar de nuevo, si importa la casilla del SAT-2237). `DevolverLineaALaBandeja`
   vuelve a poner la marca (`esInventario = true`) y deja el descarte `vigente = false`. Un error del libro (documento
   anulado, línea que ya es activo fijo) deshace todo.
+- **INV-5d:** descartar acepta `causa` y devuelve la que quedó con sus avisos; devolver responde `200` con los suyos. La
+  bandeja dice en `preguntaDeCausa` qué se pide por línea y muestra además, solo para descartarlas, las notas marcadas
+  cuya factura no tiene entradas y tiene un reparto o no le queda nada por recibir. `ListarDescartadas`
+  (`recepciones.ver`) da lo descartado vigente, por páginas, con filtros de emisión y proveedor.
 
 ### 6.4 Entradas manuales (`RegistrarEntradaManual`, `entradas.crear`)
 
@@ -1077,7 +1083,7 @@ Mediador: Inventarios **escucha** `libro-de-compras.documento_por_anular` y `…
 | Asignar y quitar usuarios de una bodega | `inventarios.bodegas` | `asignar` / `quitar` | Usuario y bodega |
 | Anular cualquier documento (recepción, entrada, salida, traslado, costo adicional) | `inventarios.<plural del documento>` | `anular` | DTO con sus renglones y costos |
 | Anotar o corregir la FEL de una salida especial o de un ajuste | `inventarios.salidas-especiales` / `.ajustes` | `corregir` | DTO anterior |
-| Descartar y devolver línea de la bandeja | `inventarios.recepciones` | `descartar` / `devolver` | Línea (documento, número, costo); el libro audita aparte `corregir` de la marca (V-8) |
+| Descartar y devolver línea de la bandeja | `inventarios.recepciones` | `descartar` / `devolver` | Línea (documento, número, costo) y la causa (`causa` al descartar, `causaDelDescarte` al devolver); el libro audita aparte `corregir` de la marca (V-8) |
 | Aprobar, rechazar, anular ajuste | `inventarios.ajustes` | `aprobar` (o `autorizar`) / `descartar` / `anular` | DTO con líneas, causas y soportes |
 | Anular conteo | `inventarios.conteos` | `anular` | DTO con lo contado |
 | Cerrar y reabrir mes | `inventarios.cierres` | `cerrar` / `reabrir` | Totales del cierre; motivo |
@@ -1101,7 +1107,8 @@ los meses; reemplaza a `cambio_de_metodo_con_movimientos`, V-1), `error_de_regis
 `aprobar_lo_propio`, `ajuste_no_por_aprobar`, `deterioro_mayor_que_el_valor`, `reversion_mayor_que_la_estimacion`,
 `fecha_anterior_al_inicio`, `carga_inicial_cerrada`, `saldos_con_cierres`, `inventario_con_fecha_fuera_de_la_carga`,
 `documento_con_recepciones` (el que recibe Libro de compras al anular o eliminar), `activo_fijo_no_disponible`,
-`linea_con_dos_destinos_del_costo` (en Libro de compras).
+`linea_con_dos_destinos_del_costo` (en Libro de compras), `causa_de_descarte_obligatoria` y
+`causa_de_descarte_no_aplica` (INV-5d, 400 con `campo: causa`).
 
 ### 10.4 Configuración (`configuracion.ts`; solo niveles `instalacion` y `empresa`)
 
@@ -1115,6 +1122,9 @@ los meses; reemplaza a `cambio_de_metodo_con_movimientos`, V-1), `error_de_regis
 | `inventarios.conteos.bloquear_bodega` | empresa | `true` | §6.10 (INV-A8) |
 | `inventarios.vencimientos.dias_de_aviso` | empresa, instalación | `30` | Etiqueta «Por vencer» y reporte |
 | `inventarios.codigos.prefijo` | empresa | `ART-` | Código propuesto del artículo; `publica: true` |
+| `inventarios.recepciones.causa_al_descartar_compra_anterior` | cuenta, empresa | `saldos_iniciales` | `saldos_iniciales`, `gasto` o `ninguna` (obliga a elegir); `publica: true` (INV-5d) |
+| `inventarios.recepciones.meses_para_preguntar_saldo_inicial` | cuenta, empresa | `3` | De 0 a 24: plazo de la casilla en una compra posterior (INV-5d) |
+| `inventarios.recepciones.avisar_nota_sin_marca` | cuenta, empresa | `true` | Aviso de la nota sin marca, al devolver y (INV-5d) al descartar |
 
 ## 11. API (todas con `proteger({ permiso })`; dinero como texto, cantidades como texto con 4 decimales)
 
@@ -1124,7 +1134,7 @@ los meses; reemplaza a `cambio_de_metodo_con_movimientos`, V-1), `error_de_regis
 | Lo mismo para `/inventarios/categorias`, `/inventarios/articulos` (con `PUT …/:id/conversiones` y `GET/POST …/:id/lotes`) y `/inventarios/bodegas` (con `GET/PUT …/:id/accesos`) | `<plural>.*`; accesos con `bodegas.asignar` |
 | `GET /inventarios/existencias` (filtros: bodega, categoría, tipo, artículo, lote, bajo el mínimo, por vencer), `GET /inventarios/articulos/:id/kardex` (bodega, desde, hasta) | `existencias.ver` (+ `costos.ver` para montos). El kardex **con** bodega da el saldo de esa bodega (§13); **sin** bodega, o con `saldo_*` de la empresa, exige `bodegas.ver-todas` |
 | `GET /inventarios/metodo-de-costeo`, `POST …` (elegir), `POST …/cambios` (con autorización, multipart para el archivo) | `metodo-de-costeo.*` |
-| `GET /inventarios/por-recibir`, `POST /inventarios/recepciones`, `POST …/:id/anular`, `POST /inventarios/por-recibir/:lineaId/descartar` y `/devolver` | `recepciones.*` |
+| `GET /inventarios/por-recibir`, `POST /inventarios/recepciones`, `POST …/:id/anular`, `POST /inventarios/por-recibir/:lineaId/descartar` (`{ motivo, causa? }`) y `/devolver`, `GET /inventarios/por-recibir/descartadas?desde&hasta&proveedorId&pagina&limite` | `recepciones.*` |
 | `POST /inventarios/devoluciones-a-proveedor`, `POST /inventarios/rebajas-de-costo`, `POST /inventarios/costos-adicionales`, `POST …/:id/anular` | `recepciones.crear` / `costos-adicionales.*` |
 | `POST /inventarios/entradas`, `POST /inventarios/salidas`, `POST /inventarios/salidas-especiales` (y `PUT …/:id/fel`), cada uno con `POST …/:id/anular` | `entradas.*`, `salidas.*`, `salidas-especiales.*` |
 | `GET /inventarios/documentos` (lista de todos con filtros), `GET …/:id` (con renglones), `GET …/:id/boleta` | `existencias.ver` |
@@ -1270,7 +1280,7 @@ texto.
 | INV-4c | Existencias, ficha con kardex, Movimientos (entrada y salida), Política de costeo | frontend — **hecho** (2026-11-23; el kardex es una pantalla propia por artículo, no una pestaña de la ficha; salidas a obra de activos fijos y salidas especiales quedan para sus pasos) |
 | **INV-5** | Bandeja por recibir, recepciones, devoluciones (PEPS sobre su capa), rebajas, descartes **con la orden `libro-de-compras.cambiar_marca_de_inventario`** (V-8; la orden la programa el libro en este mismo paso, con su auditoría y su prueba), avisos del libro (R-1) y mensaje del error de llave en el libro | backend — **hecho** (2026-11-19, migración `0005_inv5_recepciones`, con la columna `quito_la_marca` en los descartes; la devolución valida su costo contra la línea de la nota y su fecha contra las entradas; quedan los costos adicionales, el aviso del umbral de Activos fijos y el bloqueo del cierre: ver la bitácora de `PLAN.md`) |
 | INV-5c | Por recibir | frontend — **hecho** (2026-11-23, con recepción en lote, descartar, devolución y rebaja; falta filtrar por proveedor y listar lo descartado, que va en INV-5d e INV-5dc; correcciones de la revisión aplicadas el mismo día) |
-| INV-5d | Causa del descarte en una compra emitida antes del inicio de la empresa: «Ya está en los saldos iniciales» va a `apertura_por_regularizar` y no al gasto, y Cultivos no ofrece ni acepta esa línea para un ciclo ni para la bolsa común. En una compra posterior la causa es opcional, con avisos y un plazo por empresa. Lista de lo descartado en «Por recibir», con filtros, y avisos al devolver a la bandeja; índice parcial. Además, lo que el diseño encontró: la fecha de efecto en el cambio de marca, las notas de crédito marcadas que hoy no salen en la bandeja y la línea que se registró con Inventarios apagado. Migración `0035`. Pruebas: las dos causas, en compra y en nota de crédito, con la puente en cero y el gasto sin cambio en la primera; ida y vuelta con cada cuenta en cero; IVA no acreditable; los tres valores de la clave; la línea rechazada en Cultivos antes y después de cerrar un mes de Inventarios; Contabilidad apagada y reproceso; en la lista, otro día y otro usuario, sin permiso, documento anulado, paginación y otra empresa; y las demás del diseño | backend — **pendiente**; **diseñado** (2026-12-23, «INV-5d: diseño de datos (2026-12-23)», al final) y **validado por `contador-guatemala`**, correcto con ajustes ya aplicados; falta programarlo; sale a producción junto con INV-5dc; antes del primer cliente que use Inventarios o Cultivos. Reemplaza la pregunta que CU-5f hace en toda línea apartada: con «Ya está en los saldos iniciales» no se ofrece ni se acepta, con «Es un gasto» sigue la regla de CU-5f, y en los descartes sin causa la pregunta sigue. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d, y `diseno-cultivos.md`, «Respuesta del representante del usuario (2026-12-22): CU-5f» |
+| INV-5d | Causa del descarte en una compra emitida antes del inicio de la empresa: «Ya está en los saldos iniciales» va a `apertura_por_regularizar` y no al gasto, y Cultivos no ofrece ni acepta esa línea para un ciclo ni para la bolsa común. En una compra posterior la causa es opcional, con avisos y un plazo por empresa. Lista de lo descartado en «Por recibir», con filtros, y avisos al devolver a la bandeja; índice parcial. Además, lo que el diseño encontró: la fecha de efecto en el cambio de marca, las notas de crédito marcadas que hoy no salen en la bandeja y la línea que se registró con Inventarios apagado. Migración `0035`. Pruebas: las dos causas, en compra y en nota de crédito, con la puente en cero y el gasto sin cambio en la primera; ida y vuelta con cada cuenta en cero; IVA no acreditable; los tres valores de la clave; la línea rechazada en Cultivos antes y después de cerrar un mes de Inventarios; Contabilidad apagada y reproceso; en la lista, otro día y otro usuario, sin permiso, documento anulado, paginación y otra empresa; y las demás del diseño | backend — **hecho** (2026-12-23; servidor, migración `0035`; sale a producción junto con INV-5dc; antes del primer cliente que use Inventarios o Cultivos). Decisiones y pendientes en «INV-5d programado (2026-12-23)», al final. Reemplaza la pregunta que CU-5f hace en toda línea apartada: con «Ya está en los saldos iniciales» no se ofrece ni se acepta, con «Es un gasto» sigue la regla de CU-5f, y en los descartes sin causa la pregunta sigue. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d, y `diseno-cultivos.md`, «Respuesta del representante del usuario (2026-12-22): CU-5f» |
 | INV-5dc | Pestaña «Descartadas» en «Por recibir», con filtros, páginas y «Devolver a la bandeja»; la causa en la ventana de descarte, ya marcada según la clave, y la casilla sin marcar en una compra posterior; textos y ayuda para el contador. Pruebas: cuándo se pide la causa y cuál viene marcada, `ninguna` obliga a elegir, los botones de la nota de crédito, la página que se vacía al devolver, sin permiso, y en el teléfono | frontend — **pendiente**; después de INV-5d y con el mismo plazo. Mismo diseño, «Pantallas (INV-5dc)» |
 | INV-5e | Aplica una nota de crédito a mercadería del saldo inicial, como devolución o como rebaja: factura del sistema anterior, factura descartada con «Ya está en los saldos iniciales» y nota sin marca. También la nota de un flete u otro costo adicional, entre las mismas entradas que lo recibieron. Usa la absorción de §7.5 y lleva su propio movimiento: no modifica el saldo inicial | por diseñar (`arquitecto-de-datos`, valida `contador-guatemala`) — **pendiente**; antes del primer cliente que use Inventarios. Ver «Respuesta del representante del usuario (2026-12-23): INV-5d», punto 7 |
 | INV-5f | Descarta el resto de una línea recibida o repartida en parte, que hoy se rechaza (`LineaConRecepciones`) y deja saldo en la puente. Va aparte porque pide un monto en el descarte y cambia el cálculo de lo pendiente | por diseñar (`arquitecto-de-datos`, valida `contador-guatemala`) — **pendiente**; el mismo plazo. Ver la misma respuesta |
@@ -2279,3 +2289,35 @@ Para programarlo:
 **Por qué.** Se sigue al especialista de cada materia. Es lo conservador con el impuesto (no deducir dos veces), no toca registros ya hechos, avisa en vez de bloquear donde el error se ve en cada cierre, y deja en la transitoria lo que solo el contador puede clasificar (P-2 = a del dueño, 2026-11-29).
 
 **No se escala al dueño:** no hay gasto, nada es irreversible, no cambia una decisión suya y no hay desacuerdo legal entre los especialistas.
+
+## INV-5d programado (2026-12-23)
+
+Servidor completo en la migración `0035` de Inventarios. Contrato para las pantallas (INV-5dc):
+
+- `POST /inventarios/por-recibir/:lineaId/descartar` con `{ motivo, causa? }` responde `{ lineaId, causa, avisos }`.
+- `POST …/:lineaId/devolver` responde `200` con `{ lineaId, avisos }` (antes, `204`).
+- `GET /inventarios/por-recibir` suma por línea `preguntaDeCausa`, `facturaConEntradas`, `facturaConRepartos` y
+  `facturaPorRecibir`.
+- `GET /inventarios/por-recibir/descartadas` responde `DescartadasDto` (`aplicacion/dto/descartadas.dto.ts`).
+- La sesión publica `inventarios.recepciones.causa_al_descartar_compra_anterior`.
+
+**Decisiones al programar**
+
+1. El contrato del evento ganó `OrdenDeCambioDeMarca` en `libro-de-compras-inventario.contratos.ts`, porque el archivo
+   de contratos del libro pasaba de 200 líneas.
+2. Las reglas puras quedaron en `dominio/descarte.ts`, `dominio/avisos-de-descarte.ts` y `dominio/pregunta-de-causa.ts`; la
+   suma de meses, en `dominio/fechas.ts`.
+3. La pantalla de hoy (antes de INV-5dc) no manda la causa: en una compra anterior queda la de la clave.
+4. La lista de proveedores del filtro no depende de los filtros de la lista.
+
+**Pendiente**
+
+- INV-5dc (pantallas), incluida la ayuda para el contador (punto 5 de la respuesta) y `AYUDA_DE_ROL`, si CT-ORI-g no la
+  puso antes.
+- Sin prueba de punta a punta (las cubren las unitarias de la regla): pequeño contribuyente e IVA no acreditable con
+  cuenta propia (pruebas 12 y 13), Contabilidad apagada y reproceso (15), sin enlace de la transitoria (16), la apertura a
+  mitad de año con descartes antes y después de armarla (18), el ejercicio siguiente (19), la nota de una factura del
+  sistema anterior en la bandeja y el puente en cero al descartar la de un flete completo (30), Cultivos con un mes de
+  Inventarios cerrado (31) y el balance inicial sin la mercadería (46).
+- Antes de producción: INV-5d e INV-5dc salen juntos.
+

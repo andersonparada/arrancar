@@ -7780,3 +7780,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   bloquear, y la ayuda para saldar «Apertura por regularizar» deja de proponer Proveedores. Se corrige la tabla de CT-ORI-h. Pasos nuevos:
   **INV-5e**, **INV-5f**, **CT-ORI-k** y uno de Cuentas por pagar («Cuenta de apertura» acepta una factura anterior ya pagada). Detalle en
   `docs/modulos/diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d».
+- **2026-12-23 — INV-5d programado (servidor).** El descarte guarda su causa (migración `0035` de Inventarios), Contabilidad mueve la
+  transitoria o el gasto según dónde estaba el costo, Cultivos no ofrece la línea que ya está en los saldos iniciales, y «Por recibir»
+  gana la lista de lo descartado y las notas que antes no salían. Falta INV-5dc; salen juntos a producción. Detalle en
+  `docs/modulos/diseno-inventarios.md`, «INV-5d programado (2026-12-23)».
