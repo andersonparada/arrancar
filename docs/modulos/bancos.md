@@ -1934,6 +1934,9 @@ variables nuevas: los bloqueos son iguales para toda empresa, rubro y régimen.
   responden Planilla, Ventas y cobros y Cuentas por pagar (retiro liquidado o con pagos, y pago sustituto de una decisión
   vigente) solo de lo que generaron y sigue en pie.
 - Costos ya anulados: liga `costos` con `situacion: 'anulada'`; no se elimina ni se blanquea.
+- Ya cobrado (marcado en una conciliación): el cheque o la nota de un pago vigente de Cuentas por pagar, o de un retiro
+  abierto, responde liga `clase: 'origen'` con `situacion: 'cobrado'` y no ofrece anular (`PagoCobrado`, `RetiroCobrado`).
+  Manda sobre la liga «se anula desde».
 - Decisión de cheque anulado ya deshecha: liga `pagos` con `situacion: 'anulada'`; no se elimina.
 - Lo generado por un módulo no activo no ofrece anular, blanquear, corregir, desmarcar, eliminar ni reclasificar (antes
   solo las notas marcadas).
@@ -1953,6 +1956,8 @@ variables nuevas: los bloqueos son iguales para toda empresa, rubro y régimen.
 - `LigaDeMovimiento` con `clase: 'origen'`: «Se anula desde Planilla» (o el módulo que sea). Hoy `ligas-de-movimiento.ts`
   no la conoce y la trataría como cobros: **no unir sin esto**. No lleva etiqueta «Aplicada», ni enlace, ni frase en el
   reporte distinta de «Origen: …».
+- Con `situacion: 'cobrado'` no dice «se anula desde»: «Ya está marcado en una conciliación: su pago de Cuentas por pagar
+  no se anula. Si la marca es un error, desmárquelo en la conciliación; si solo se equivocó de factura, use «Reaplicar».»
 - Tarjetas de cheques (lista y chequera): explicar las ligas, no ofrecer lo que venga en `false` y el aviso general de
   módulo no activo. Cheques caducos: sin casilla con `puedeAnular: false`.
 - Del «Menor de QA-R»: aviso del lote que solo trae cheques de Cuentas por pagar; «Sin clasificar» con «Solo con
@@ -1960,9 +1965,9 @@ variables nuevas: los bloqueos son iguales para toda empresa, rubro y régimen.
   `Movimiento` en `movimientos.api.ts`.
 - Navegador, a 390 px y en modo oscuro.
 
-**Pendiente (servidor, fuera del alcance)**
+**Pendiente (servidor)**
 
-- Un cheque o una nota de Cuentas por pagar ya cobrado (marcado en una conciliación) todavía ofrece «Anular» y el
-  servidor lo rechaza (`PagoCobrado`, `RetiroCobrado`). Lo mismo el depósito del sobrante de un retiro si ya no se puede
-  reabrir.
-
+- El depósito del sobrante de un retiro sigue la regla de antes: anularlo reabre el retiro. No se encontró un caso en que
+  Cuentas por pagar lo rechace.
+- Medir el reporte grande de movimientos con las preguntas de Planilla, Ventas y cobros y Cuentas por pagar (la prueba de
+  volumen existente pasa).

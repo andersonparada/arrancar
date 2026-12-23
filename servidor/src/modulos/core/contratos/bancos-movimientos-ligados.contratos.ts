@@ -14,8 +14,11 @@ export interface LigaDeMovimiento {
    * módulo que generó el movimiento y por el que este se anula desde allí.
    */
   clase: 'pagos' | 'cobros' | 'costos' | 'origen';
-  /** `vigente_en_parte`: los pagos no aplican todo el monto. `rechazada`: el cheque del cobro fue rechazado. */
-  situacion: 'vigente' | 'vigente_en_parte' | 'rechazada' | 'anulada';
+  /**
+   * `vigente_en_parte`: los pagos no aplican todo el monto. `rechazada`: el cheque del cobro fue rechazado. `cobrado`
+   * (solo en `origen`): ya está marcado en una conciliación y por eso el módulo no lo anula.
+   */
+  situacion: 'vigente' | 'vigente_en_parte' | 'rechazada' | 'anulada' | 'cobrado';
   /** Los documentos que ligan, con el número como se escribe en su módulo; vacío en costos, en `origen` y en lo anulado. */
   documentos: readonly { id: string; numero: string }[];
 }
@@ -50,9 +53,13 @@ declare module './mediador.contratos.js' {
  * La respuesta por los movimientos que ese módulo generó y cuyo documento sigue en pie: Bancos no los anula (se anulan
  * desde el módulo). Lo demás ya no se ofrece de ningún movimiento con origen.
  */
-export const ligadosPorSuOrigen = (modulo: string, movimientoIds: readonly string[]): MovimientoLigado[] =>
+export const ligadosPorSuOrigen = (
+  modulo: string,
+  movimientoIds: readonly string[],
+  situacion: 'vigente' | 'cobrado' = 'vigente',
+): MovimientoLigado[] =>
   movimientoIds.map((movimientoId) => ({
     movimientoId,
     impide: ['anular'],
-    liga: { modulo, clase: 'origen', situacion: 'vigente', documentos: [] },
+    liga: { modulo, clase: 'origen', situacion, documentos: [] },
   }));

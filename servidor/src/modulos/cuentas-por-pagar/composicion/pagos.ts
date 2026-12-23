@@ -67,13 +67,19 @@ function atenderABancos(paraCambiar: DependenciasDeCambiarPagos): void {
   mediador.escuchar('cuentas-por-pagar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),
   );
-  mediador.responder('cuentas-por-pagar', 'bancos.movimientos_ligados', async ({ movimientoIds, generadosPor }) => [
-    ...movimientosLigadosAPagos(await pagosDeLosMovimientos(movimientoIds), await decisionesQueCitan(movimientoIds)),
-    ...ligadosPorSuOrigen(
-      'cuentas-por-pagar',
-      await movimientosDePagarQueNoSeAnulan(generadosPor['cuentas-por-pagar'] ?? []),
-    ),
-  ]);
+  responderMovimientosLigados();
+}
+
+function responderMovimientosLigados(): void {
+  mediador.responder('cuentas-por-pagar', 'bancos.movimientos_ligados', async ({ movimientoIds, generadosPor }) => {
+    const { cobrados, enPie } = await movimientosDePagarQueNoSeAnulan(generadosPor['cuentas-por-pagar'] ?? []);
+    const pagos = await pagosDeLosMovimientos(movimientoIds);
+    return [
+      ...movimientosLigadosAPagos(pagos, await decisionesQueCitan(movimientoIds)),
+      ...ligadosPorSuOrigen('cuentas-por-pagar', enPie),
+      ...ligadosPorSuOrigen('cuentas-por-pagar', cobrados, 'cobrado'),
+    ];
+  });
 }
 
 function casosDeUso(): CasosDeUsoDePagos {

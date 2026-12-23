@@ -46,20 +46,39 @@ export async function decisionesQueCitan(movimientoIds: readonly string[]): Prom
   return filas.map(({ movimientoId, estado }) => ({ movimientoId: movimientoId!, vigente: estado === 'vigente' }));
 }
 
-/**
- * De esos movimientos que generó Cuentas por pagar, los que no se anulan desde Bancos: el pago sustituto de una decisión
- * vigente y el cheque o la nota de un retiro liquidado o con pagos vigentes.
- */
-export async function movimientosDePagarQueNoSeAnulan(movimientoIds: readonly string[]): Promise<string[]> {
-  if (movimientoIds.length === 0) return [];
-  const { rows } = await transaccionEnCurso().execute<{ id: string }>(
-    sql`select pedido.id::text as id from unnest(${sql.param([...movimientoIds])}::uuid[]) as pedido(id)
-         where exists (select 1 from cuentas_por_pagar.cheques_de_apertura_anulados d
-                  where d.movimiento_de_pago_id = pedido.id and d.estado = 'vigente')
-            or exists (select 1 from cuentas_por_pagar.retiros_de_efectivo r
-                  where r.movimiento_id = pedido.id and (r.estado = 'liquidado' or (r.estado = 'abierto'
-                    and exists (select 1 from cuentas_por_pagar.pagos p
-                          where p.retiro_id = r.id and p.estado = 'vigente'))))`,
+/** Las mismas condiciones por las que se rechaza anular un pago (`PagoCobrado`) o un retiro (`RetiroCobrado`). */
+const esDeUnCobrado = sql`exists (select 1 from bancos.movimientos m
+   where m.id = pedido.id and m.conciliacion_id is not null
+     and (exists (select 1 from cuentas_por_pagar.pagos p where p.movimiento_id = m.id and p.estado = 'vigente'
+                    and p.forma in ('cheque', 'nota_de_debito', 'cheque_de_apertura', 'tarjeta'))
+       or exists (select 1 from cuentas_por_pagar.retiros_de_efectivo r
+                    where r.movimiento_id = m.id and r.estado = 'abierto')))`;
+
+/** El pago sustituto de una decisión vigente y el cheque o la nota de un retiro liquidado o con pagos vigentes. */
+const respaldaAlgoEnPie = sql`exists (select 1 from cuentas_por_pagar.cheques_de_apertura_anulados d
+          where d.movimiento_de_pago_id = pedido.id and d.estado = 'vigente')
+   or exists (select 1 from cuentas_por_pagar.retiros_de_efectivo r
+          where r.movimiento_id = pedido.id and (r.estado = 'liquidado' or (r.estado = 'abierto'
+            and exists (select 1 from cuentas_por_pagar.pagos p
+                  where p.retiro_id = r.id and p.estado = 'vigente'))))`;
+
+/** Los movimientos que generó Cuentas por pagar y no se anulan, según por qué; cada uno sale en una sola lista. */
+export interface MovimientosQueNoSeAnulan {
+  cobrados: string[];
+  enPie: string[];
+}
+
+export async function movimientosDePagarQueNoSeAnulan(
+  movimientoIds: readonly string[],
+): Promise<MovimientosQueNoSeAnulan> {
+  if (movimientoIds.length === 0) return { cobrados: [], enPie: [] };
+  const { rows } = await transaccionEnCurso().execute<{ id: string; cobrado: boolean }>(
+    sql`select pedido.id::text as id, ${esDeUnCobrado} as cobrado
+          from unnest(${sql.param([...movimientoIds])}::uuid[]) as pedido(id)
+         where ${esDeUnCobrado} or ${respaldaAlgoEnPie}`,
   );
-  return rows.map((fila) => fila.id);
+  return {
+    cobrados: rows.filter(({ cobrado }) => cobrado).map((fila) => fila.id),
+    enPie: rows.filter(({ cobrado }) => !cobrado).map((fila) => fila.id),
+  };
 }
