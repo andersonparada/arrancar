@@ -126,7 +126,9 @@ describe('retención sobre un saldo inicial', () => {
   it('con el mes de la factura declarado acepta el ISR, avisa la doble rebaja y guarda solo el número', async () => {
     const declarado = await e.propietario.post('/api/libro-de-compras/periodos/2025-11/declarar', {});
     expect(declarado.estado, JSON.stringify(declarado.cuerpo)).toBe(200);
-    const encendido = await e.propietario.post('/api/libro-de-compras/periodos/control/encender', {});
+    const encendido = await e.propietario.post('/api/libro-de-compras/periodos/control/encender', {
+      motivo: 'Ya se declaró',
+    });
     expect(encendido.estado).toBeLessThan(300);
     const largo = '9'.repeat(30);
     const id = await cargar({ serie: 'S'.repeat(30), numero: largo, saldoPendiente: '10520.00' });
