@@ -6,6 +6,7 @@ import type {
   ReferenciasDeContratos,
   RepositorioContratos,
 } from '../aplicacion/puertos/contratos.js';
+import type { LecturaDeRamas, NodoDeRamaDeParcelas } from '../aplicacion/puertos/ramas-de-parcelas.js';
 import type { Contrato, ContratoId } from '../dominio/contrato.js';
 import type { ParcelaDelContrato } from '../dominio/datos-de-contrato.js';
 import type { ParcelasEnMemoria } from './dobles-de-parcelas.js';
@@ -52,6 +53,12 @@ export class ContratosEnMemoria implements RepositorioContratos, ConsultasContra
   async obtener(contratoId: string): Promise<ContratoDto> {
     if (!this.registros.has(contratoId)) throw new RecursoNoEncontrado('El contrato');
     return this.aDto(contratoId);
+  }
+
+  async recibidosSobre(parcelaIds: readonly string[]): Promise<ContratoDto[]> {
+    return (await this.listar({ lado: 'recibido' })).filter(
+      (c) => c.estado !== 'anulado' && c.parcelas.some(({ parcelaId }) => parcelaIds.includes(parcelaId)),
+    );
   }
 
   async recibidosQueTraslapan(consulta: {
@@ -121,5 +128,27 @@ export class ReferenciasDeContratosEnMemoria implements ReferenciasDeContratos {
   async terceroPorNitONombre(texto: string): Promise<string | null> {
     const encontrados = [...this.terceros].filter(([, nombre]) => nombre.toLowerCase() === texto.toLowerCase());
     return encontrados.length === 1 ? (encontrados[0]?.[0] ?? null) : null;
+  }
+}
+
+/** Los árboles de las parcelas en memoria: se entregan todas, con la útil que cada prueba anote. */
+export class RamasEnMemoria implements LecturaDeRamas {
+  readonly utiles = new Map<string, string>();
+
+  constructor(private readonly parcelas: ParcelasEnMemoria) {}
+
+  async de(): Promise<NodoDeRamaDeParcelas[]> {
+    return [...this.parcelas.registros.values()].map((parcela) => {
+      const { id, parcelaMadreId, codigo, nombre, activo } = parcela.instantanea();
+      const util = this.utiles.get(id.valor) ?? null;
+      return {
+        parcelaId: id.valor,
+        madreId: parcelaMadreId,
+        codigo,
+        nombre,
+        activa: activo,
+        superficieUtilM2: util,
+      };
+    });
   }
 }

@@ -827,7 +827,7 @@ Cada paso es un commit con sus pruebas. Caja chica ya usó `CC-1` a `CC-13`: en 
 |---|---|---|---|---|
 | CC-1 | **Hecho (2026-12-23).** Superficie cultivable sin doble conteo: orden de Parcelas, función pura, aviso de divisiones de más y cambio en Cultivos (§4.1) | Servidor | Ninguno | Demo, bloque 1 |
 | CC-2 | **Hecho (2026-12-23).** El terreno y sus divisiones comparten la superficie sembrada; candados de la rama y avisos de Parcelas (§4.2) | Servidor | CC-1, CU-5de | Demo, bloque 1 |
-| PA-DIVa | Contratos sobre divisiones: regla, órdenes y lecturas de Cultivos (§5.1 a §5.3) | Servidor | CC-2, CU-5de | Demo, bloque 1 |
+| PA-DIVa | **Hecho (2026-12-23).** Contratos sobre divisiones: regla, órdenes y lecturas de Cultivos (§5.1 a §5.3) | Servidor | CC-2, CU-5de | Demo, bloque 1 |
 | PA-DIVb | Ficha del contrato con los lotes que cubre, ayudas y avisos (§5.4) | Cliente | PA-DIVa | Demo, bloque 1 |
 | CC-3 | **Hecho (2026-12-23); las listas de banano y plátano pasan a CC-6.** Semillas: Sección, Pante, Banano; botones de labores de banano, tabaco, milpa y papaya con su unidad propuesta (§12). Ocultar `cultivos.jornales.origen` ya lo hizo CU-JOR | Servidor y cliente | Ninguno | Demo, bloque 1 |
 | CC-4 | Tipos de zona y zonas: tablas, permisos, interruptor, crear en serie, «se recorre por vueltas», privilegios de Parcelas; **sin Excel** (§6) | Servidor | CU-5de | Demo, bloque 2 |
@@ -887,6 +887,32 @@ mostrándose sin uso y para sembrarla se le exige el suyo (§4.2); heredar solo 
 
 **CC-2, pendiente:** dividir un ciclo cuya tierra ya estaba sembrada dos veces se rechaza, aunque no suba el área total (no hay datos así: se
 sembraría solo por fuera de estas reglas o bajando antes una medida).
+
+**PA-DIVa, decisiones al programarlo:**
+
+- Parcelas resuelve todo §5.1 al consultar (`dominio/contratos-de-la-rama.ts`): `cubiertas` incluye también los días en que nadie rige y
+  manda el último que venció. Cultivos ya no decide quién manda: cuenta la cosecha si el contrato manda ese día y avisa si ya no regía.
+- Un contrato en dinero (o sin renta) tapa a los de más arriba, pero no le quita a la renta en especie **de su mismo nivel** la cosecha que
+  cae después de vencida. Sin eso cambiaba el cierre de quien no divide sus parcelas.
+- `divisiones` del contrato trae además `activa` y `madreSuperficieUtilM2`, y lista también las inactivas: una renta ya devengada en una
+  división que después se inactivó sigue teniendo sustento. Para la mezcla de ciclo y bolsa solo cuentan las activas; queda «sin dividir»
+  lo que la madre medida tenga de más sobre la suma de sus hijas (con una centésima de m² por hija de redondeo).
+- El tope del porcentaje al devengar suma las parcelas en que el contrato manda algún día entre la siembra y el cierre: así el contrato del
+  terreno no cuenta el lote cuyo contrato propio cubre toda la siembra. El cierre sigue contando día por día.
+- Lo de servidor de §5.4 se programó aquí, porque PA-DIVb es solo de cliente: los tres avisos (los de contrato van en `avisos` de la ficha;
+  el de la siembra, en los avisos de sus costos con el código `contrato_en_una_division`) y `divisiones` en la ficha del contrato, cada una
+  con `mandaOtro: { contratoId, numero, hasta } | null`. Orden nueva `parcelas.contratos_de_divisiones`. Sin migraciones ni permisos.
+- El aviso de la siembra en el terreno sale con cualquier contrato vigente con renta (no aparcería) sobre una de sus divisiones.
+
+**PA-DIVa, pendiente:**
+
+- PA-DIVb: la pantalla de «Renta en especie» ofrece solo los ciclos que tienen una parcela escrita en el contrato
+  (`composables/renta/opciones-de-renta.ts`); debe sumar las de `divisiones`. Sin eso, el aviso de una siembra en lotes lleva a una
+  pantalla que no la ofrece.
+- Con siembra en el terreno entero, la renta del contrato de una división no se puede devengar en ese ciclo (§5.3 solo mira hacia abajo): el
+  aviso dice que se revise; se anota sembrando por lotes o asignando el costo a mano.
+- El devengo a mano mira si el ciclo tiene tierra del contrato (parcelas o divisiones), no si ese mes manda en ella: se puede registrar la
+  renta del terreno en un lote con contrato propio. El cierre en porcentaje sí lo cuenta por día.
 
 **Si hay que recortar:** primero el recibo con detalle (del otro documento), luego el costo por caja y, solo si el dueño lo acepta, el bloque 2 completo. «Vuelta de labores» no se recorta suelta: cuesta poco y es lo que más convence a un bananero.
 CC-10c sin CC-10 no tiene sentido: si el bloque 2 pasa a una segunda vuelta, se mueve con él.

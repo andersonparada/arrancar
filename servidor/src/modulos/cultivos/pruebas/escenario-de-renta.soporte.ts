@@ -49,6 +49,10 @@ export class ContratosFijos implements ContratosDeRenta {
   async enEspecieDeParcelas(): Promise<ContratoDeRenta[]> {
     return this.contrato ? [this.contrato] : [];
   }
+
+  async deDivisiones() {
+    return [];
+  }
 }
 
 export const contratoEnEspecie = (): ContratoDeRenta => ({
@@ -73,6 +77,8 @@ export const contratoEnEspecie = (): ContratoDeRenta => ({
   fechaDeTerminacion: null,
   contraparte: 'Juan Pérez',
   parcelaIds: [PARCELA],
+  cubiertas: [{ parcelaId: PARCELA, desde: '2026-01-01', hasta: null }],
+  divisiones: [],
 });
 
 export function cicloNuevo(): Ciclo {

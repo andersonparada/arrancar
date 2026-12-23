@@ -11,13 +11,21 @@ import type {
   ContratosDeRenta,
   CosechadoParaRenta,
 } from '../aplicacion/puertos/renta-en-especie.js';
-import { avisosDeRentaEnEspecie, type AvisoDeRentaEnEspecie } from '../dominio/aviso-de-renta-en-especie.js';
+import {
+  avisosDeRentaEnDivisiones,
+  avisosDeRentaEnEspecie,
+  type AvisoDeRentaEnEspecie,
+} from '../dominio/aviso-de-renta-en-especie.js';
 import { asignaciones } from './persistencia/asignaciones.tablas.js';
 
 /** Le pregunta a Parcelas por el mediador por los contratos; corre en la transacción de quien pregunta. */
 export class ContratosDeRentaEnMediador implements ContratosDeRenta {
-  obtener(operador: Operador, contratoId: string): Promise<ContratoDeRenta> {
-    return mediador.enviar(operador, 'parcelas.obtener_contrato_de_renta', { contratoId });
+  obtener(operador: Operador, contratoId: string, parcelaIds?: string[]): Promise<ContratoDeRenta> {
+    return mediador.enviar(operador, 'parcelas.obtener_contrato_de_renta', { contratoId, parcelaIds });
+  }
+
+  deDivisiones(operador: Operador, entrada: { parcelaIds: string[]; fecha: string }) {
+    return mediador.enviar(operador, 'parcelas.contratos_de_divisiones', entrada);
   }
 
   enEspecieDeParcelas(
@@ -47,12 +55,13 @@ export class AvisosDeRentaDelCicloEnMediador implements AvisosDeRentaDelCiclo {
     const ciclo = await ciclos.obtener(cicloId);
     if (ciclo.estado === 'cerrado' || ciclo.estado === 'anulado') return [];
     const fecha = await reloj.hoy(operador);
-    const enEspecie = await contratos.enEspecieDeParcelas(operador, {
-      parcelaIds: ciclo.parcelas.map(({ parcelaId }) => parcelaId),
-      fecha,
-    });
+    const pedido = { parcelaIds: ciclo.parcelas.map(({ parcelaId }) => parcelaId), fecha };
+    const enEspecie = await contratos.enEspecieDeParcelas(operador, pedido);
     const conRenta = await this.contratosConRenta(cicloId);
-    return avisosDeRentaEnEspecie(await this.queCorresponden(enEspecie, cicloId), conRenta);
+    return [
+      ...avisosDeRentaEnEspecie(await this.queCorresponden(enEspecie, cicloId), conRenta),
+      ...avisosDeRentaEnDivisiones(await contratos.deDivisiones(operador, pedido), conRenta),
+    ];
   }
 
   /** La renta en porcentaje solo se debe cuando hay cosecha vigente registrada (aunque su costo sea cero): antes no hay de qué sacar el porcentaje. */

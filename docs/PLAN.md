@@ -8035,3 +8035,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   solo avisa; no entra un general (ni se anula un precio) que deje a una finca con una baja sin motivo. Anular no devuelve la cifra sin
   permiso de verla y pide 10 letras de motivo; `precio` no sale en los registros. Detalle al final de
   `docs/modulos/diseno-dia-de-la-cuadrilla.md`.
+- **2026-12-23, Parcelas PA-DIVa: el contrato de un terreno cubre sus divisiones.** Manda el contrato más cercano que rija ese día, también
+  en las divisiones creadas después; lo leen la renta en especie, sus avisos, los cambios de parcelas y de contrato y el cierre de la siembra.
+  La ficha del contrato ya trae las divisiones que cubre y los avisos. Sin divisiones no cambia nada; sin migraciones ni permisos. Falta
+  PA-DIVb (pantallas). Detalle en `docs/modulos/diseno-centros-de-costo.md`, «PA-DIVa, decisiones al programarlo».

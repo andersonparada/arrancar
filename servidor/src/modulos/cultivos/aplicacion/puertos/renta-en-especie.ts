@@ -8,8 +8,13 @@ import type { NombresDeUnidades, RentaVigenteDeContrato } from '../../dominio/re
 
 /** Lo que Cultivos pregunta a Parcelas (por el mediador, en la transacción de quien pregunta). */
 export interface ContratosDeRenta {
-  /** @throws RecursoNoEncontrado si el contrato no existe o el operador no lo ve. */
-  obtener(operador: Operador, contratoId: string): Promise<ContratoDeRenta>;
+  /**
+   * Con `parcelaIds`, dice en qué días el contrato manda en cada una (`cubiertas`).
+   * @throws RecursoNoEncontrado si el contrato no existe o el operador no lo ve.
+   */
+  obtener(operador: Operador, contratoId: string, parcelaIds?: string[]): Promise<ContratoDeRenta>;
+  /** Los contratos con renta vigentes en la fecha sobre divisiones de esas parcelas que no están entre ellas. */
+  deDivisiones(operador: Operador, entrada: { parcelaIds: string[]; fecha: string }): Promise<ContratoDeDivision[]>;
   /**
    * Los contratos recibidos con renta en especie, vigentes en la fecha, sobre alguna de esas parcelas; con `hasta`, los
    * que rigieron algún día entre `fecha` y `hasta`, aunque ya hayan vencido o terminado.
@@ -18,6 +23,13 @@ export interface ContratosDeRenta {
     operador: Operador,
     entrada: { parcelaIds: string[]; fecha: string; hasta?: string },
   ): Promise<ContratoDeRenta[]>;
+}
+
+export interface ContratoDeDivision {
+  contratoId: string;
+  numero: number;
+  parcelaId: string;
+  parcelaNombre: string;
 }
 
 /** Cómo la empresa quiere la renta en especie: sus seis variables de configuración, a nivel de empresa. */

@@ -7,6 +7,7 @@ import {
 } from './errores-de-renta-en-especie.js';
 import { periodicidadConTope } from './periodo-de-renta.js';
 import { cantidadEnDiezmilesimas } from './renta-en-especie.js';
+import { tieneTierraDe } from './tierra-del-contrato.js';
 
 /** Dónde se quiere devengar: la localidad y, si hay ciclo, las parcelas que ocupa. */
 export interface DestinoDeRenta {
@@ -41,7 +42,7 @@ export function finEfectivo(contrato: ContratoDeRenta): string {
 
 /**
  * El contrato sirve para devengar la renta de un mes en el destino: lo recibe la empresa, se paga en especie, estaba
- * vigente ese mes, y el ciclo (si lo hay) ocupa una parcela suya. La localidad la obliga además la llave de la tabla.
+ * vigente ese mes, y el ciclo (si lo hay) ocupa una parcela suya o una división de ella. La localidad la obliga además la llave de la tabla.
  * @throws ContratoSinRentaEnEspecie o RentaFueraDelContrato si no sirve.
  */
 export function exigirContratoDeRenta(
@@ -51,7 +52,7 @@ export function exigirContratoDeRenta(
   exigirContratoEnEspecie(contrato, entrada.mes);
   const { localidadId, parcelasDelCiclo } = entrada.destino;
   if (contrato.localidadId !== localidadId) throw new RentaFueraDelContrato('es de otra localidad');
-  if (parcelasDelCiclo !== null && !parcelasDelCiclo.some((parcela) => contrato.parcelaIds.includes(parcela)))
+  if (parcelasDelCiclo !== null && !tieneTierraDe(contrato, parcelasDelCiclo))
     throw new RentaFueraDelContrato('el ciclo no ocupa ninguna de las parcelas del contrato');
 }
 
@@ -60,7 +61,7 @@ export function exigirContratoDeRenta(
  * @throws CicloConRentaEnEspecie si ninguna de las parcelas que quedan es del contrato.
  */
 export function exigirParcelaDelContrato(contrato: ContratoDeRenta, parcelasQueQuedan: readonly string[]): void {
-  if (!parcelasQueQuedan.some((parcela) => contrato.parcelaIds.includes(parcela))) throw new CicloConRentaEnEspecie();
+  if (!tieneTierraDe(contrato, parcelasQueQuedan)) throw new CicloConRentaEnEspecie();
 }
 
 /**
