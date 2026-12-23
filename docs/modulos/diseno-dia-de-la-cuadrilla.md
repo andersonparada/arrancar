@@ -1496,6 +1496,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-11 | Recibo con detalle por fecha y labor; horas en el libro de salarios. Primero en recortarse de la demo; obligatorio antes del cliente | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-10 | Medición en celular, diez cuadrillas a la vez y revisión de pantallas por el agrónomo | Pruebas | PL-DIA-9 | Demo, bloque 1 |
 | PL-DIA-9b | «Cada uno en lo suyo», cantidad por área y selector de pantes y cables en el día; medir la bananera | Servidor y cliente | PL-DIA-10, CC-8, CC-8b | Demo, bloque 2 |
+| PL-RANGO | **Hecho (2026-12-23), ver §26.** Los rangos de fechas que no se aplicaban en funciones SQL y el séptimo pagado dos veces al pasar de semanal a quincenal | Servidor | PL-DESC-a | Demo, bloque 1 |
 | PL-ASU | Trabajo en asueto y descanso con 50 % más, para jornal, hora y destajo; convierte lo pendiente. Caso 29 | Servidor y cliente | PL-DIA-6b, pregunta 4 | Cliente con Planilla |
 | PL-DIA-12 | Faltas por clasificar, reportes «Trabajo por día» y «Quién necesitó complemento», y hoja semanal en blanco | Servidor y cliente | PL-DIA-6a | Cliente con Planilla |
 | PL-DIA-13 | Horas extra de quien va por tarea, límite semanal, «Es el horario normal de ese día» y puestos sin límite de jornada. Caso 12 | Servidor y cliente | PL-DIA-2b, PL-DIA-7b, pregunta 5 | Cliente con Planilla |
@@ -2441,6 +2442,34 @@ Pendientes:
   - Recontratación en el mismo período y grupo: solo cuentan las fechas de la relación vigente.
   - El día de otro grupo se valora con la condición del tramo propio más cercano (jornal, mínimo y promedio del asueto).
   - La fiesta local es la de la localidad de la planilla: la de la otra localidad no se ve.
-- **Cambio a un grupo de otra periodicidad con la semana partida entre dos períodos** (según el código, sin prueba): si la ordinaria semanal ya pagó la semana y la quincena del grupo nuevo empieza en su último día, la quincena vuelve a pagar el séptimo de esa semana (hasta Q126.36 de más con jornal de Q126.36). Las ordinarias no restan lo ya pagado; revisarlo antes de aprobar.
+- **Cambio a un grupo de otra periodicidad con la semana partida entre dos períodos:** comprobado y corregido en PL-RANGO (§26).
 - **Complementaria con un grupo de otra semana, resultado aproximado:** si ese grupo aún no pagó la semana de esos días (termina después de su período) y la persona ya no está en él para la planilla siguiente, el séptimo de esos días queda sin pagar: hasta Q25 por día con jornal de Q150 (Q21.06 con Q126.36). No paga de más; revisarlo por el aviso.
-- **Fuera de este paso, por corregir:** `planilla.descontado_de_los_descuentos` y `planilla.dias_sin_documento_del_anio` tienen el mismo choque de nombres (`desde`, `hasta`): el tope del mes de un descuento suma todos los meses y los días sin DPI, todos los años.
+- **El choque de nombres `desde` y `hasta`** de `planilla.descontado_de_los_descuentos` y `planilla.dias_sin_documento_del_anio`: corregido en PL-RANGO (§26).
+
+## 26. PL-RANGO, hecho (2026-12-23)
+
+En una función SQL la columna gana al parámetro del mismo nombre y `planilla.planillas` tiene `desde` y `hasta`. Migración `0113_pl_rango_parametros_de_fechas`; firmas, permisos, `security definer` y `search_path` sin cambios.
+
+Reproducido por la API (`pruebas-api/planilla-rangos-de-fechas.api.prueba.ts`):
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Descuento de Q50 al mes en planilla semanal: semanas de marzo, marzo, abril, abril y mayo | Q50, 0, 0, 0, 0 | Q50, 0, Q50, 0, Q50 |
+| Jornalero sin DPI, control de 8 días: 6 días pagados en 2026 y 6 en 2027 | Pide motivo al aprobar la de 2027 | Avisa solo al pasar de 8 dentro del año |
+| Quincena que empieza el domingo que cierra la semana ya pagada por la semanal, jornal de Q150 | Séptimo otra vez: Q125 de más | No lo vuelve a pagar |
+
+Decisiones:
+
+- **Revisión de todas las funciones SQL y plpgsql de todos los esquemas:** la hace `core/base-datos/parametros-de-funciones.prueba.ts`, que falla si una función usa sin calificar un parámetro que se llama como una columna de lo que lee. Cambiaban el resultado las dos de arriba.
+- `planilla.complementos_ya_pagados` tenía el mismo choque sin cambiar cifras (el cálculo solo mira las fechas que lee). Se calificó y quien la llama pide ahora también los 14 días previos: con solo el período, la corrección habría dejado de ver lo pagado antes.
+- **Excepciones revisadas** (la lista solo puede encoger): `cultivos.asignado_vigente` (`origen` es la columna; la restricción de la tabla deja cada llave solo en la de su origen, así que la cifra es la misma) y `planilla.descuentos_que_se_devuelven_con_el_finiquito` (`descuentos` queda fuera de la subconsulta que lee `recibos`).
+- La prueba lee el texto de la función: no ve SQL armado dentro de una cadena y rechaza `begin atomic`, que no podría revisar.
+- **Séptimo en la ordinaria:** resta lo que otra planilla aprobada pagó de la semana que empezó antes de su período. No resta si la otra cubrió días hábiles de este período que esta no cuenta: restar podría pagar de menos.
+
+Pendientes (pueden pagar el séptimo dos veces, hasta Q126.36 con jornal de Q126.36; revisar antes de aprobar):
+
+- **La semanal sin aprobar** cuando se calcula la quincena: solo se resta lo aprobado o pagado. Calcular la quincena después de aprobar la semanal.
+- **El cambio a media semana dentro del período de la quincena** (la quincena empezó antes del cambio): no se resta. El recibo lleva el aviso `septimo_entre_periodos`.
+- **Grupos cuyas semanas empiezan otro día** (anclas en distinto día de la semana): no hay semana común que restar.
+- El **asueto** no se duplica: lo paga quien tiene su fecha.
+- Lo aprobado antes de este paso no se recalcula: un descuento mensual pudo retener de menos (su saldo sigue debiéndose) y la quincena pudo pagar el séptimo dos veces.

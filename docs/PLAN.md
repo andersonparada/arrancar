@@ -8133,3 +8133,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   fecha, y las explicaciones para capitalizar una compra anterior al inicio de la empresa. El servidor agrega `proveedores`
   a la lista de descartadas, para el filtro. Decisiones y pendientes en `docs/modulos/diseno-activos-fijos.md`, «AF-3d en
   las pantallas».
+- **2026-12-23 — Planilla PL-RANGO (rangos de fechas que no se aplicaban; servidor).** El tope mensual de un descuento sumaba todos los meses
+  y los días sin DPI, todos los años, porque en la función SQL las columnas `desde` y `hasta` ganaban a los parámetros. Migración `0113`; una
+  prueba revisa que ninguna función de ningún módulo vuelva a confundir un parámetro con una columna. También se corrige el séptimo pagado dos
+  veces cuando la quincena del grupo nuevo empieza en el último día de una semana ya pagada. Pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §26.

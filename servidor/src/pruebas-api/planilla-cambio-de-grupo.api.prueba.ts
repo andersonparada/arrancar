@@ -10,6 +10,7 @@ import {
   planillaCalculada,
   registrarYCalcular,
   septimoDe,
+  septimosDe,
   type PruebaDeCambioDeGrupo,
 } from './planilla-cambio-de-grupo.soporte.js';
 import { RUTA_DE_PLANILLAS, novedadDeDias, semana, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
@@ -127,6 +128,30 @@ describe('cambio de grupo de pago a media semana (PL-DESC-a)', () => {
     expect(await septimoDe(prueba, complementaria)).toEqual(['25.00', '3.00']);
     const recibos = await prueba.cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${complementaria}/recibos`);
     expect(JSON.stringify(recibos.cuerpo)).toContain('septimo_de_grupo_con_otra_semana');
+  });
+
+  it('la quincena que empieza en el último día de la semana no vuelve a pagar el séptimo que pagó la semanal', async () => {
+    // El domingo 16 de agosto cierra la semana del 10 y abre la quincena del grupo nuevo.
+    const { origen, destino } = await personaQueCambiaDeGrupo(prueba, {
+      desde: '2026-08-16',
+      numero: 940,
+      segundoEsQuincenal: true,
+    });
+    const semanal = await planillaCalculada(prueba, {
+      grupoDePagoId: origen.grupoDePagoId,
+      periodo: semana(23),
+      novedades: dias(origen, '2026-08-10', '2026-08-11', '2026-08-12', '2026-08-13', '2026-08-14'),
+    });
+    await aprobar(prueba, semanal);
+    const quincena = await planillaCalculada(prueba, {
+      grupoDePagoId: destino.grupoDePagoId,
+      periodo: { desde: '2026-08-16', hasta: '2026-08-31' },
+      novedades: dias(origen, '2026-08-17'),
+    });
+
+    expect(await septimoDe(prueba, semanal)).toEqual(['125.00', '5.00']);
+    // Solo el de la semana del 17, con su único día.
+    expect(await septimosDe(prueba, quincena)).toEqual(['25.00']);
   });
 
   it('lo ya pagado respeta el rango pedido: el asueto es del mismo grupo y el séptimo de las semanas del rango', async () => {

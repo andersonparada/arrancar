@@ -53,6 +53,12 @@ async function sumasPorPersona(
   return (await transaccionEnCurso().execute<Record<string, string>>(consulta)).rows;
 }
 
+/** El período y los días anteriores cuyas novedades también lee el cálculo. */
+const conLosDiasPrevios = (planilla: PlanillaParaLeer): Rango => ({
+  desde: sumarDias(planilla.desde, -DIAS_PREVIOS),
+  hasta: planilla.hasta,
+});
+
 const anioDe = (planilla: PlanillaParaLeer): Rango => ({
   desde: `${planilla.hasta.slice(0, 4)}-01-01`,
   hasta: `${planilla.hasta.slice(0, 4)}-12-31`,
@@ -81,7 +87,7 @@ type Filtro = { planilla: PlanillaParaLeer; trabajadorIds: string[] };
 /** La condición de cada fecha, también las de otros grupos de pago: con ella se sabe si sus días acreditan. */
 async function anotarCondiciones(resultado: Map<string, AcumuladosDeLaPersona>, filtro: Filtro): Promise<void> {
   const { planilla } = filtro;
-  const rango = { desde: sumarDias(planilla.desde, -DIAS_PREVIOS), hasta: planilla.hasta };
+  const rango = conLosDiasPrevios(planilla);
   for (const fila of await sumasPorPersona('condiciones_de_otras_fechas', { ...filtro, rango })) {
     resultado.get(fila.trabajador_id ?? '')?.condicionesDeOtrasFechas.push(condicionDeLaFila(fila));
   }
@@ -105,12 +111,20 @@ function anotarSemana(pagado: AcumuladosDeLaPersona['yaPagado'] | undefined, fil
   else pagado?.asueto.set(semana, monto);
 }
 
-/** El séptimo y el asueto que las planillas aprobadas ya pagaron, por semana: la complementaria paga la diferencia (§24). */
+const esSeptimoAnterior = (fila: Record<string, string>, planilla: PlanillaParaLeer): boolean =>
+  fila.clave === 'septimo_dia' && String(fila.semana_desde).slice(0, 10) < planilla.desde;
+
+/**
+ * El séptimo y el asueto que las planillas aprobadas ya pagaron, por semana: la complementaria paga la diferencia (§24).
+ * La ordinaria solo necesita el séptimo de la semana que empezó antes de su período: pudo pagarlo otro grupo (PL-RANGO).
+ */
 async function anotarYaPagado(resultado: Map<string, AcumuladosDeLaPersona>, filtro: Filtro): Promise<void> {
   const { planilla } = filtro;
-  if (planilla.tipo !== 'complementaria') return;
+  if (planilla.tipo === 'finiquito') return;
   const rango = { desde: planilla.desde, hasta: planilla.hasta };
   for (const fila of await sumasPorPersona('septimo_y_asueto_ya_pagados', { ...filtro, rango })) {
+    const sirve = planilla.tipo === 'complementaria' || esSeptimoAnterior(fila, planilla);
+    if (!sirve) continue;
     anotarSemana(resultado.get(fila.trabajador_id ?? '')?.yaPagado, fila);
   }
 }
@@ -129,7 +143,7 @@ function anotarFecha(pagado: AcumuladosDeLaPersona['yaPagado'] | undefined, fila
 async function anotarComplementos(resultado: Map<string, AcumuladosDeLaPersona>, filtro: Filtro): Promise<void> {
   const { planilla } = filtro;
   if (planilla.tipo !== 'complementaria') return;
-  const rango = { desde: planilla.desde, hasta: planilla.hasta };
+  const rango = conLosDiasPrevios(planilla);
   for (const fila of await sumasPorPersona('complementos_ya_pagados', { ...filtro, rango })) {
     anotarFecha(resultado.get(fila.trabajador_id ?? '')?.yaPagado, fila);
   }

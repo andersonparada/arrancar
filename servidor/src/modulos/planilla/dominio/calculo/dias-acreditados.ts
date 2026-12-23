@@ -44,7 +44,7 @@ type PorFecha = ReadonlyMap<string, Fraccion>;
 const UN_DIA = fraccion(1);
 
 /** El descanso son los últimos 7 − divisor días de la semana según la fecha ancla. */
-function esDescanso(fecha: string, { entrada }: ContextoDeCalculo): boolean {
+export function esDescanso(fecha: string, { entrada }: ContextoDeCalculo): boolean {
   const inicio = inicioDeLaSemana(fecha, entrada.fechaAncla);
   return fecha >= sumarDias(inicio, entrada.configuracion.septimoDiasDeLaSemana);
 }
