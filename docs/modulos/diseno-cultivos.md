@@ -7360,5 +7360,7 @@ permisos ni claves de configuración nuevas.
   primero.
 - **Con CU-5g** (no está en la base): el tope del punto 5 y los casos 35 a 37 los programa CU-5g.
 - **`seguridad` confirma P-7** antes de unir (quien carga saldos ve las compras de la bolsa común de su localidad).
-- **Cliente:** CU-9c (lectura nueva, avisos y ayuda del punto 12). Hoy el cliente no usa el código que se quitó.
+- **Cliente:** CU-9c (lectura nueva, avisos y ayuda del punto 12). Hoy el cliente no usa el código que se quitó. En CU-9d
+  solo cambió la ventana de la empresa: `fecha_de_inicio_con_costos_de_cultivos` queda marcado en el campo de la fecha. La
+  revisión del cierre y la ventana de importación ya muestran los hallazgos y avisos nuevos sin cambios.
 - Los cinco pasos del punto 12: CT-FI-a, CT-FI-b, CT-FI-c, EM-2.14 y EM-2.15.
