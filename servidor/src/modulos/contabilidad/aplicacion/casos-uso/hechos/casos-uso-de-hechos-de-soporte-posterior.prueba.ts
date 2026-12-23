@@ -145,18 +145,30 @@ describe('el acta de una pérdida y el ejercicio', () => {
   });
 });
 
-const ajuste = () =>
+const renglon = (costoCentavos: number, cambios: object = {}) => ({
+  ...{ tipoDeInventario: 'suministros', causa: 'robo_o_hurto', conSoporte: false },
+  ...{ costoCentavos, destinoOriginal: null, destinoDelSobrante: null },
+  ...cambios,
+});
+
+const ajusteDe = (documentoId: string, renglones: object[]) =>
   eventoRegistrado(
     'inventarios.ajuste_aprobado',
-    {
-      ...{ empresaId: 'e', documentoId: 'aj-1', numero: 1, numeroDeAjuste: 1, fecha: '2026-05-10' },
-      renglones: [false, true].map((conSoporte) => ({
-        ...{ tipoDeInventario: 'suministros', causa: 'robo_o_hurto', conSoporte },
-        ...{ costoCentavos: conSoporte ? 500 : 750, destinoOriginal: null, destinoDelSobrante: null },
-      })),
-    },
+    { empresaId: 'e', documentoId, numero: 1, numeroDeAjuste: 1, fecha: '2026-05-10', renglones },
     2,
   );
+
+const ajuste = () => ajusteDe('aj-1', [renglon(750), renglon(500, { conSoporte: true })]);
+
+/** Corrige un faltante sin soporte de otro ajuste que se había anotado mal. */
+const correccion = (costoCentavos: number) =>
+  renglon(costoCentavos, {
+    causa: 'error_de_registro',
+    destinoOriginal: {
+      ...{ documentoId: 'aj-0', clase: 'ajuste', conSoporte: false, destino: null },
+      ...{ conceptoDeGastoId: null, localidadId: null, departamentoId: null },
+    },
+  });
 
 const soporte = () =>
   eventoRegistrado('inventarios.soporte_de_faltante_completado', {
@@ -174,5 +186,20 @@ describe('el soporte de un faltante en un ajuste con otro que ya lo tenía', () 
     await e.avisar(soporte());
 
     expect(saldos()).toEqual({ [cuentas.conActa]: 1_250, [cuentas.inventario]: -1_250 });
+  });
+});
+
+describe('el soporte de un faltante en un ajuste que además corrige el faltante sin soporte de otro', () => {
+  it.each([300, 750])('mueve los 750 completos aunque la corrección sea de %i', async (corregido) => {
+    enlazarSinSoporte(cuentas.noDeducible);
+    enlazarConSoporte(cuentas.conActa);
+    await e.avisar(ajusteDe('aj-0', [renglon(corregido)]));
+    await e.avisar(ajusteDe('aj-1', [renglon(750), correccion(corregido)]));
+    const completado = soporte();
+
+    await e.avisar(completado);
+
+    expect(e.hechos.de(completado.id)?.estado).toBe('contabilizado');
+    expect(saldos()).toEqual({ [cuentas.conActa]: 750, [cuentas.inventario]: -750 });
   });
 });

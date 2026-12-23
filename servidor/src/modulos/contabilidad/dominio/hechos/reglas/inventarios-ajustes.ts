@@ -33,10 +33,13 @@ type Renglon = RenglonDeEvento & {
 
 type DatosDeAjuste = Omit<DatosComunes, 'renglones'> & { numeroDeAjuste: number; renglones: Renglon[] };
 
-/** La cuenta donde había quedado la salida que un error de registro corrige. */
+/**
+ * La cuenta donde había quedado la salida que un error de registro corrige. Sin la marca del faltante: el Haber corrige
+ * a otro documento y el soporte posterior de este no debe restarlo de sus propios faltantes.
+ */
 function cuentaDelOriginal(original: DestinoOriginal, evento: EventoParaRegla) {
   if (original.clase === 'salida_especial') return cuentaDeLaSalidaEspecial(original.causa);
-  if (original.clase === 'ajuste') return cuentaDelFaltante(original.conSoporte);
+  if (original.clase === 'ajuste') return { ...cuentaDelFaltante(original.conSoporte), descripcion: undefined };
   return cuentaDelConsumo(original, evento);
 }
 
