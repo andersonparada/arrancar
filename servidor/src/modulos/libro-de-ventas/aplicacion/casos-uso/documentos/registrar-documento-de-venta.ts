@@ -112,7 +112,7 @@ export class RegistrarDocumentoDeVenta {
     const liquidaciones = await this.armarLiquidaciones(operador, { documento, solicitud, retenciones, opciones });
     const avisoDeReregistro = await this.avisoDeNuevoRegistro(claveRepetida);
     await this.guardar(documento, { retenciones, liquidaciones, confirmacion: contexto.confirmacion });
-    const avisosDeLasNotas = await this.reajustarLasRetencionesDeLaFactura(documento);
+    const avisosDeLasNotas = await this.reajustarLasRetencionesDeLaFactura(documento, liquidaciones);
     const avisosDelDestino = await this.enviarAlDestino(operador, documento, contexto);
     const guardado = await this.dependencias.repositorio.buscar(documento.id, false);
     const avisos = [
@@ -180,12 +180,18 @@ export class RegistrarDocumentoDeVenta {
   }
 
   /** Una nota de crédito rebaja en proporción las retenciones de su factura que aún no tienen constancia ni descuento. */
-  private async reajustarLasRetencionesDeLaFactura(documento: DocumentoDeVenta): Promise<string[]> {
+  private async reajustarLasRetencionesDeLaFactura(
+    documento: DocumentoDeVenta,
+    liquidaciones: readonly LiquidacionDeDocumento[],
+  ): Promise<string[]> {
     if (documento.tipo !== 'nota_de_credito' || !documento.documentoAfectadoId) return [];
-    return this.dependencias.retencionesDeLasBajas.reajustarPorNotas(
+    const avisos = await this.dependencias.retencionesDeLasBajas.reajustarPorNotas(
       documento.documentoAfectadoId,
       motivoDeLaNotaDeCredito(documento),
     );
+    // La rebaja se mide contra la retención ya ajustada por esta nota.
+    await this.liquidaciones.exigirQueLaRebajaAlcance(documento, liquidaciones);
+    return avisos;
   }
 
   /** El contexto, las líneas y el documento armado con todas las reglas fiscales. */

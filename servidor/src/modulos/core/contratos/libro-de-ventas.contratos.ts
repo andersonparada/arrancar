@@ -237,6 +237,8 @@ declare module '../eventos/bus-eventos.js' {
       fechaDeAnulacion: string;
       /** La contrapartida de la liquidación al anular (`momento = 'anulacion'`); vacía si no había o queda «por clasificar». */
       liquidacion: LiquidacionEnEvento[];
+      /** Lo que ya había entrado a la cartera, por clase: lo anula ella y el libro no lo revierte. */
+      resueltoPorLaCartera: Array<{ clase: ClaseSinCartera; montoCentavos: number }>;
     };
     'libro-de-ventas.documento_eliminado': {
       documentoId: string;

@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import {
   contextoEnCurso,
@@ -6,11 +6,14 @@ import {
 } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PendienteSinCartera } from '../../../core/contratos/libro-de-ventas.contratos.js';
 import type { BajaSinCarteraNueva, RepositorioSinCartera } from '../../aplicacion/puertos/puertos-sin-cartera.js';
+import { saldoPendienteSinCartera } from '../../dominio/liquidacion/liquidacion-de-anulacion.js';
 import { impedimentoParaLaCartera, pendientesDe } from '../../dominio/liquidacion/saldo-sin-cartera.js';
 import { bajasSinCartera } from './bajas-sin-cartera.tablas.js';
 import { documentos } from './documentos.tablas.js';
+import { marcarLasRetencionesDescontadas } from './retenciones-sin-cartera.sql.js';
 import {
   componentesDelSaldoAFavor,
+  componentesDelDocumento,
   componentesPorCobrar,
   documentosCandidatos,
   type FilaSinCartera,
@@ -29,7 +32,7 @@ function pendientesDeLaFila(fila: FilaSinCartera): PendienteSinCartera[] {
     fechaEmision: fila.fechaEmision,
     totalCentavos: aCentavos(fila.total),
     saldoCentavos: saldo,
-    impedimento: impedimentoParaLaCartera(fila),
+    impedimento: impedimentoParaLaCartera({ ...fila, saldoCentavos: saldo }),
   }));
 }
 
@@ -48,11 +51,31 @@ export class RepositorioSinCarteraDrizzle implements RepositorioSinCartera {
       .for('update');
   }
 
+  async saldoTrasElIngreso(documentoId: string): Promise<number | null> {
+    const [ingreso] = await transaccionEnCurso()
+      .select({ id: bajasSinCartera.id })
+      .from(bajasSinCartera)
+      .where(
+        and(
+          eq(bajasSinCartera.documentoId, documentoId),
+          eq(bajasSinCartera.clase, 'por_cobrar_sin_cartera'),
+          eq(bajasSinCartera.estado, 'vigente'),
+        ),
+      )
+      .limit(1);
+    if (!ingreso) return null;
+    return saldoPendienteSinCartera(await componentesDelDocumento(documentoId));
+  }
+
   async darDeBaja({ montoCentavos, ...baja }: BajaSinCarteraNueva): Promise<void> {
     const { empresaId } = contextoEnCurso();
-    await transaccionEnCurso()
+    const esElPrimerIngreso =
+      baja.clase === 'por_cobrar_sin_cartera' && (await this.saldoTrasElIngreso(baja.documentoId)) === null;
+    const [fila] = await transaccionEnCurso()
       .insert(bajasSinCartera)
-      .values({ ...baja, empresaId, forma: 'ingreso_a_cartera', monto: deCentavos(montoCentavos) });
+      .values({ ...baja, empresaId, forma: 'ingreso_a_cartera', monto: deCentavos(montoCentavos) })
+      .returning({ id: bajasSinCartera.id });
+    if (esElPrimerIngreso) await marcarLasRetencionesDescontadas(baja.documentoId, fila!.id);
     await transaccionEnCurso()
       .update(documentos)
       .set({ destino: 'cuentas-por-cobrar', actualizadoEn: new Date() })

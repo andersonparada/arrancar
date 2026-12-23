@@ -92,6 +92,19 @@ export class RepositorioDeRetencionesDrizzle implements RepositorioDeRetenciones
     return filas.map(retencionDeFila);
   }
 
+  async seDescontoAlIngresar(retencionId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: tabla.id })
+      .from(tabla)
+      .where(
+        and(
+          eq(tabla.id, retencionId),
+          sql.raw(`not ${laPuedeDescontarLaCartera('libro_de_ventas.retenciones_recibidas')}`),
+        ),
+      );
+    return fila !== undefined;
+  }
+
   async cambiarMonto(retencionId: string, cambio: CambioDeMonto): Promise<void> {
     await transaccionEnCurso()
       .update(tabla)

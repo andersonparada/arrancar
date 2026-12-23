@@ -114,15 +114,19 @@ describe('nota que rebaja «Clientes sin auxiliar»', () => {
 
   it('exige que la factura tenga saldo suficiente por cobrar sin cartera', async () => {
     const { documento } = await registrar([pago({ clase: 'por_cobrar_sin_cartera' })]);
-    e.liquidaciones.componentes.set(documento.id, {
-      porCobrar: 11200,
-      bajasVigentes: 8000,
-      rebajasDeNotas: 0,
-      retencionesVigentes: 0,
-      retencionesAlRegistrar: 0,
-    });
+    // El saldo se mira con la nota ya guardada: los componentes ya cuentan su rebaja.
+    const conLaRebaja = (rebajasDeNotas: number) =>
+      e.liquidaciones.componentes.set(documento.id, {
+        porCobrar: 11200,
+        bajasVigentes: 8000,
+        rebajasDeNotas,
+        retencionesVigentes: 0,
+        retencionesAlRegistrar: 0,
+      });
 
+    conLaRebaja(5000);
     await expect(nota(documento.id, '50.00')).rejects.toMatchObject({ codigo: 'rebaja_sin_saldo_sin_cartera' });
+    conLaRebaja(3000);
     await nota(documento.id, '30.00');
   });
 

@@ -1,5 +1,5 @@
 {
-  "id": "6894c891-317e-4767-ac35-8b438cc41447",
+  "id": "d75a0394-91d6-494c-a59e-931c22142e18",
   "prevId": "7f0ab779-1571-4f65-b7af-21a73df820ff",
   "version": "7",
   "dialect": "postgresql",
@@ -167,7 +167,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "bajas_sin_cartera_id_empresa_unico": {
+          "name": "bajas_sin_cartera_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
       "policies": {
         "aislamiento_por_empresa": {
           "name": "aislamiento_por_empresa",
@@ -3733,6 +3742,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "baja_sin_cartera_id": {
+          "name": "baja_sin_cartera_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "estado": {
           "name": "estado",
           "type": "text",
@@ -3923,6 +3938,28 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "retenciones_recibidas_baja_sin_cartera_idx": {
+          "name": "retenciones_recibidas_baja_sin_cartera_idx",
+          "columns": [
+            {
+              "expression": "baja_sin_cartera_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"libro_de_ventas\".\"retenciones_recibidas\".\"baja_sin_cartera_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -3993,6 +4030,22 @@
           "schemaTo": "libro_de_ventas",
           "columnsFrom": [
             "constancia_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "retenciones_recibidas_baja_sin_cartera_fk": {
+          "name": "retenciones_recibidas_baja_sin_cartera_fk",
+          "tableFrom": "retenciones_recibidas",
+          "tableTo": "bajas_sin_cartera",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "baja_sin_cartera_id",
             "empresa_id"
           ],
           "columnsTo": [

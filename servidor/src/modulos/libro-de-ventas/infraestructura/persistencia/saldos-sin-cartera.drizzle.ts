@@ -6,7 +6,7 @@ import { terceros } from '../../../terceros/infraestructura/persistencia/tercero
 import type { ComponentesDelSaldoSinCartera } from '../../dominio/liquidacion/liquidacion-de-anulacion.js';
 import type { ComponentesDelSaldoAFavor } from '../../dominio/liquidacion/saldo-sin-cartera.js';
 import { documentos } from './documentos.tablas.js';
-import { registradaAntesDeIngresar } from './retenciones-sin-cartera.sql.js';
+import { bajaClientesSinAuxiliar } from './retenciones-sin-cartera.sql.js';
 
 /** La columna va calificada a mano: se usa dentro de subconsultas correlacionadas. */
 const ID = sql.raw('libro_de_ventas.documentos.id');
@@ -27,7 +27,7 @@ const rebajasDeNotas = sql<string>`coalesce((select sum(l.monto) from libro_de_v
 
 /** Solo las retenciones que bajan «Clientes sin auxiliar»: las posteriores al ingreso ya son de la cartera. */
 const retenciones = sql<string>`coalesce((select sum(r.monto) from libro_de_ventas.retenciones_recibidas r
-  where r.documento_id = ${ID} and r.estado = 'vigente' and ${sql.raw(registradaAntesDeIngresar('r'))}), 0)::text`;
+  where r.documento_id = ${ID} and r.estado = 'vigente' and ${sql.raw(bajaClientesSinAuxiliar('r'))}), 0)::text`;
 
 const columnas = {
   id: documentos.id,

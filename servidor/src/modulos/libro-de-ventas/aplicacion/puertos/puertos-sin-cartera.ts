@@ -14,6 +14,8 @@ export interface RepositorioSinCartera {
   pendientes(documentoId?: string): Promise<PendienteSinCartera[]>;
   /** Deja la fila del documento para esta transacción. */
   bloquear(documentoId: string): Promise<void>;
-  /** Guarda la baja y deja el documento con destino en la cartera. */
+  /** Lo que queda (o sobra, si es negativo) de un documento que ya se ingresó; `null` si nunca se ingresó. */
+  saldoTrasElIngreso(documentoId: string): Promise<number | null>;
+  /** Guarda la baja, deja el documento con destino en la cartera y marca las retenciones que ya descontó. */
   darDeBaja(baja: BajaSinCarteraNueva): Promise<void>;
 }

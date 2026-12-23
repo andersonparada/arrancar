@@ -1,9 +1,10 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { RepositorioDeLiquidaciones } from '../../aplicacion/puertos/puertos-de-liquidaciones.js';
+import type { BajaVigente, RepositorioDeLiquidaciones } from '../../aplicacion/puertos/puertos-de-liquidaciones.js';
 import type { ComponentesDelSaldoSinCartera } from '../../dominio/liquidacion/liquidacion-de-anulacion.js';
 import type { LiquidacionDeDocumento } from '../../dominio/liquidacion/liquidacion-de-documento.js';
+import { bajasSinCartera } from './bajas-sin-cartera.tablas.js';
 import { liquidacionesDeDocumento } from './liquidaciones-de-documento.tablas.js';
 import { componentesDelDocumento } from './saldos-sin-cartera.drizzle.js';
 
@@ -45,5 +46,15 @@ export class RepositorioDeLiquidacionesDrizzle implements RepositorioDeLiquidaci
 
   componentesDelSaldo(documentoId: string): Promise<ComponentesDelSaldoSinCartera> {
     return componentesDelDocumento(documentoId);
+  }
+
+  async bajasVigentes(documentoId: string): Promise<BajaVigente[]> {
+    const filas = await transaccionEnCurso()
+      .select({ clase: bajasSinCartera.clase, monto: sql<string>`sum(${bajasSinCartera.monto})::text` })
+      .from(bajasSinCartera)
+      .where(and(eq(bajasSinCartera.documentoId, documentoId), eq(bajasSinCartera.estado, 'vigente')))
+      .groupBy(bajasSinCartera.clase)
+      .orderBy(bajasSinCartera.clase);
+    return filas.map(({ clase, monto }) => ({ clase, montoCentavos: aCentavos(monto) }));
   }
 }

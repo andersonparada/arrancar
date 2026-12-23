@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, date, foreignKey, index, numeric, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { check, date, foreignKey, index, numeric, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import type { ClaseSinCartera } from '../../../core/contratos/libro-de-ventas.contratos.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
@@ -53,6 +53,7 @@ export const bajasSinCartera = esquemaLibroDeVentas.table(
       'bajas_sin_cartera_motivo_de_anulacion_largo',
       sql`${t.motivoDeAnulacion} is null or char_length(btrim(${t.motivoDeAnulacion})) between 1 and 300`,
     ),
+    unique('bajas_sin_cartera_id_empresa_unico').on(t.id, t.empresaId),
     foreignKey({
       name: 'bajas_sin_cartera_documento_fk',
       columns: [t.documentoId, t.empresaId],

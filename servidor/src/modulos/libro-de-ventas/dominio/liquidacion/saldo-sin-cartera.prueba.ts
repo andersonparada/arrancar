@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  avisoTrasElIngreso,
   impedimentoParaLaCartera,
   pendientesDe,
   saldoAFavorPendiente,
@@ -50,6 +51,16 @@ describe('pendientesDe', () => {
     const anulado = { porCobrar: { ...porCobrar, porCobrar: 8000 }, aFavor: { ...aFavor, vigente: false } };
 
     expect(pendientesDe(anulado)).toEqual([]);
+  });
+
+  it('si la cartera recibió de más, sale con saldo negativo y con el motivo por el que no se ingresa', () => {
+    const deMas = { porCobrar: { ...porCobrar, porCobrar: 8000, bajasVigentes: 9800 }, aFavor };
+
+    expect(pendientesDe(deMas)).toEqual([{ clase: 'por_cobrar_sin_cartera', saldo: -1800 }]);
+    expect(impedimentoParaLaCartera({ tipo: 'factura', clienteId: 'c', saldoCentavos: -1800 })).toBe(
+      'La cartera tiene Q18.00 de más de esta factura.',
+    );
+    expect(avisoTrasElIngreso(1800)).toEqual(['Quedan Q18.00 por ingresar en «Por cobrar sin cartera».']);
   });
 
   it('sin saldo no hay pendiente', () => {
