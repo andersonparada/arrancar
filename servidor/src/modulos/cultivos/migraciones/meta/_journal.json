@@ -435,6 +435,13 @@
       "when": 1797965900943,
       "tag": "0061_cu_ct_b_devolver_ajustes",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798037811934,
+      "tag": "0062_cu9d_saldo_inicial_y_fecha_de_inicio",
+      "breakpoints": true
     }
   ]
 }
