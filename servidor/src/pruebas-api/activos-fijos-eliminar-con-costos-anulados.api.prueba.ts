@@ -64,7 +64,13 @@ async function anuladoElMismoDia(tipoDeRegistro = 'activo'): Promise<string> {
   const creado = await propietario.post(ACTIVOS, datosDeActivo(empresa.claseId, { tipoDeRegistro }));
   exigir(creado, 201);
   const id = creado.cuerpo.id as string;
-  const costo = { claseDeCosto: 'adquisicion', fecha: '2026-04-05', monto: '500.00', documentoDeSoporte: 'Factura' };
+  const costo = {
+    contrapartida: 'compra_sin_factura',
+    claseDeCosto: 'adquisicion',
+    fecha: '2026-04-05',
+    monto: '500.00',
+    documentoDeSoporte: 'Factura',
+  };
   exigir(await propietario.post(`${ACTIVOS}/${id}/costos`, costo), 201);
   await anularCostos(id);
   return id;
