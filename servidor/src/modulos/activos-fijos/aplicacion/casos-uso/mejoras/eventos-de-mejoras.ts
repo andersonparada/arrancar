@@ -4,10 +4,11 @@ import { vidaTotalContable } from '../../../dominio/depreciacion/estado-de-los-l
 import { periodoDe } from '../../../dominio/depreciacion/meses.js';
 import type { TramoCalculado, TramoGuardado } from '../../../dominio/depreciacion/tramo.js';
 import { VidaUtilTotalExcedida } from '../../../dominio/errores-de-mejora.js';
-import { BaseFiscalCambiada, MejoraCapitalizada } from '../../../dominio/eventos.js';
+import { BaseFiscalCambiada, MejoraAnulada, MejoraCapitalizada } from '../../../dominio/eventos.js';
 import type { IncisoFiscal } from '../../../dominio/incisos-fiscales.js';
 import type { Mejora } from '../../../dominio/mejora.js';
 import type { ValoresDelInmuebleDeActivo } from '../../../dominio/reglas-de-activo.js';
+import type { ExcesosDeMejora } from '../../puertos/repositorio-tramos.js';
 
 /** Quién es el activo para quien escucha: su clase, su inciso fiscal y dónde está. */
 function datosDelActivo(activo: Activo, incisoFiscal: IncisoFiscal, fecha: string) {
@@ -45,6 +46,26 @@ export function eventoDeMejora(datos: DatosDelEventoDeMejora): MejoraCapitalizad
     vidaUtilRestanteContableMeses,
     excesoContableCentavos: contable?.excesoDeNotaDeCreditoCentavos ?? 0,
     excesoFiscalCentavos: fiscal?.excesoDeNotaDeCreditoCentavos ?? 0,
+  });
+}
+
+export interface DatosDelEventoDeAnulacion {
+  activo: Activo;
+  incisoFiscal: IncisoFiscal;
+  mejora: Mejora;
+  excesos: ExcesosDeMejora;
+  hoy: string;
+}
+
+/** El evento de que se anuló una mejora o un costo posterior, con el exceso que habían dejado sus tramos. */
+export function eventoDeMejoraAnulada({ activo, incisoFiscal, mejora, excesos, hoy }: DatosDelEventoDeAnulacion) {
+  const { id, clase } = mejora.instantanea();
+  return new MejoraAnulada({
+    ...datosDelActivo(activo, incisoFiscal, hoy),
+    mejoraId: id.valor,
+    clase,
+    excesoContableCentavos: excesos.contableCentavos,
+    excesoFiscalCentavos: excesos.fiscalCentavos,
   });
 }
 

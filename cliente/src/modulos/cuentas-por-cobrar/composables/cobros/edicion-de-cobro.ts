@@ -10,6 +10,7 @@ import type {
   RetencionPorDescontar,
   SolicitudDeCobro,
 } from '../../servicios/tipos-de-cobros';
+import type { ClaseDeRecibo } from '../../servicios/tipos-de-pagos-en-caja';
 
 /** Una retención que el cliente practicó y que se informa al cobrar; los montos se escriben como texto. */
 export interface RetencionNuevaEditada {
@@ -20,8 +21,18 @@ export interface RetencionNuevaEditada {
   motivo: string;
 }
 
+/** Lo que se escribe de un anticipo, igual en la oficina y en la caja. */
+export interface CamposDelAnticipo {
+  naturaleza: NaturalezaDeAnticipo | null;
+  referenciaDeContrato: string;
+  fechaPactada: string;
+  autorizacionDelRecibo: string;
+  serieDelRecibo: string;
+  numeroDelRecibo: string;
+}
+
 /** Lo que el usuario escribe en «Cobrar». Los montos son texto: el servidor valida y avisa por campo. */
-export interface EdicionDeCobro {
+export interface EdicionDeCobro extends CamposDelAnticipo {
   clienteId: string | null;
   forma: FormaDeCobro;
   medio: MedioDeCobro | null;
@@ -35,12 +46,8 @@ export interface EdicionDeCobro {
   aplicado: Record<string, string>;
   retencionesElegidas: string[];
   retencionesNuevas: RetencionNuevaEditada[];
-  naturaleza: NaturalezaDeAnticipo | null;
-  referenciaDeContrato: string;
-  fechaPactada: string;
-  autorizacionDelRecibo: string;
-  serieDelRecibo: string;
-  numeroDelRecibo: string;
+  /** Con qué recibo queda un anticipo; el servidor la exige. */
+  claseDelSaldo: ClaseDeRecibo | null;
 }
 
 export function edicionInicialDeCobro(clienteId: string | null = null): EdicionDeCobro {
@@ -56,6 +63,7 @@ export function edicionInicialDeCobro(clienteId: string | null = null): EdicionD
     aplicado: {},
     retencionesElegidas: [],
     retencionesNuevas: [],
+    claseDelSaldo: null,
     naturaleza: null,
     referenciaDeContrato: '',
     fechaPactada: '',
@@ -83,6 +91,10 @@ export interface ResumenDelCobro {
 }
 
 const centavosDe = (texto: string): number => aCentavos(texto) ?? 0;
+
+/** Un anticipo sin facturas ni retenciones: no hay de dónde deducir el recibo y hay que elegirlo (§24.8-I). */
+export const pideClaseDelAnticipo = (edicion: EdicionDeCobro, resumen: ResumenDelCobro): boolean =>
+  resumen.esAnticipo && edicion.retencionesElegidas.length + edicion.retencionesNuevas.length === 0;
 
 const sumar = (montos: string[]): number => montos.reduce((total, monto) => total + centavosDe(monto), 0);
 
@@ -142,7 +154,7 @@ export function aplicarAlMasViejo(cargos: SaldoDeCargo[], centavos: number): Rec
   return reparto;
 }
 
-function anticipoDe(edicion: EdicionDeCobro): AnticipoSolicitado | undefined {
+export function anticipoDe(edicion: CamposDelAnticipo): AnticipoSolicitado | undefined {
   if (!edicion.naturaleza) return undefined;
   const anticipo: AnticipoSolicitado = { naturaleza: edicion.naturaleza };
   const textos = {
@@ -184,9 +196,18 @@ export function solicitudDeCobro(edicion: EdicionDeCobro): SolicitudDeCobro {
   if (edicion.fecha) solicitud.fecha = edicion.fecha;
   if (!conDinero) return solicitud;
   const resumen = resumenDelCobro(edicion);
-  Object.assign(solicitud, datosDelDinero(edicion, resumen.recibidoCentavos));
+  return {
+    ...solicitud,
+    ...datosDelDinero(edicion, resumen.recibidoCentavos),
+    ...datosDelAnticipo(edicion, resumen),
+  };
+}
+
+/** Lo que acompaña a un dinero sin facturas: de qué es y, si no se puede deducir, con qué recibo queda. */
+function datosDelAnticipo(edicion: EdicionDeCobro, resumen: ResumenDelCobro): Partial<SolicitudDeCobro> {
   const anticipo = resumen.esAnticipo ? anticipoDe(edicion) : undefined;
-  return anticipo ? { ...solicitud, anticipo } : solicitud;
+  const clase = pideClaseDelAnticipo(edicion, resumen) ? edicion.claseDelSaldo : null;
+  return { ...(anticipo ? { anticipo } : {}), ...(clase ? { claseDelSaldoAFavor: clase } : {}) };
 }
 
 function datosDelDinero(edicion: EdicionDeCobro, recibidoCentavos: number): Partial<SolicitudDeCobro> {

@@ -7,4 +7,8 @@ export const ETIQUETAS_DE_CONTABILIDAD: EtiquetasDeConfiguracion = {
     por_libro_de_compras: 'Por el Libro de compras',
     por_bancos: 'Por Bancos, sin crédito fiscal',
   },
+  'contabilidad.inventarios.ajuste_de_lo_salido': {
+    segun_destino: 'Según el destino de cada salida',
+    costo_de_ventas: 'Todo a costo de ventas',
+  },
 };

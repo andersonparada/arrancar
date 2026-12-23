@@ -14,7 +14,9 @@ import {
 } from './inventarios-comunes.js';
 
 export const CODIGO_DE_VENTA_EN_ESPERA = 'regla_de_venta_pendiente';
-const DETALLE =
+/** El paso de Ventas la activa (VCJ-12): con ella, el costo de lo vendido se asienta. */
+export const REGLA_DE_VENTA_ACTIVA: boolean = false;
+export const DETALLE_DE_LA_VENTA =
   'El costo de ventas se asienta junto con el ingreso de la venta; este hecho espera a que esa regla esté activa.';
 
 type Hecho = { evento: EventoParaRegla };
@@ -25,7 +27,8 @@ type Hecho = { evento: EventoParaRegla };
  */
 function enEspera(partida: PartidaPlanificada): PlanDeHecho {
   if (!hayMonto(partida.lineas)) return { tipo: 'sin_partida', fechaDelHecho: partida.fechaDelHecho };
-  return { tipo: 'en_espera', codigo: CODIGO_DE_VENTA_EN_ESPERA, detalle: DETALLE, partida };
+  if (REGLA_DE_VENTA_ACTIVA) return { tipo: 'partida', partida };
+  return { tipo: 'en_espera', codigo: CODIGO_DE_VENTA_EN_ESPERA, detalle: DETALLE_DE_LA_VENTA, partidas: [partida] };
 }
 
 const origenDe = (documentoId: string) => ({ modulo: ORIGENES_DE_INVENTARIOS.documentos, documentoId });

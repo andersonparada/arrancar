@@ -11,6 +11,12 @@ export interface RepositorioPartidas {
   buscarParaCambiar(id: PartidaId): Promise<Partida | null>;
   /** Guarda la partida nueva con todas sus líneas; nace en borrador. */
   agregar(partida: Partida): Promise<void>;
+  /** Lo mismo para muchas, por tandas. */
+  agregarVarias(partidas: readonly Partida[]): Promise<void>;
+  /**
+   * Guarda como contabilizadas las ya agregadas, todas del mismo año y con números seguidos en el orden en que van.
+   */
+  guardarContabilizadas(partidas: readonly Partida[]): Promise<void>;
   /** Guarda los datos de la partida (no sus líneas). */
   guardar(partida: Partida): Promise<void>;
   /** Cambia las líneas del borrador por las de la partida. */

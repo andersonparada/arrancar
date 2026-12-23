@@ -107,6 +107,7 @@ export class AprobadorDeAjuste {
         costoTotal: magnitud(final.costoTotal),
         requiereFactura: armado.requiereFactura,
         conSoporte: conSoporteDeLaLinea(armado.linea),
+        movimientoId: final.id,
       });
     }
   }

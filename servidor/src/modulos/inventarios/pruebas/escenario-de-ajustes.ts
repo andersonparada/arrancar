@@ -1,5 +1,6 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { AprobarAjuste } from '../aplicacion/casos-uso/ajustes/aprobar-ajuste.js';
+import { CompletarSoporteDeAjuste } from '../aplicacion/casos-uso/ajustes/completar-soporte-de-ajuste.js';
 import type { DependenciasDeAjustes } from '../aplicacion/casos-uso/ajustes/dependencias-de-ajustes.js';
 import { sinCorrecciones } from '../aplicacion/casos-uso/ajustes/guardia-de-correcciones.js';
 import { AnularAjuste, RechazarAjuste } from '../aplicacion/casos-uso/ajustes/rechazar-y-anular-ajuste.js';
@@ -83,6 +84,13 @@ export class EscenarioDeAjustes extends EscenarioDelKardex {
     const caso = new SubirSoporteDeAjuste(this.dependenciasDeAjustes);
     const contenido = Buffer.from('%PDF-1.7 acta');
     return caso.ejecutar(this.operador, { ajusteId, lineaId, contenido, nombre: 'acta.pdf' }, this.vista);
+  }
+
+  completarSoporte(ajusteId: string, lineaId: string, soporteNumero: string | null = 'Acta 1') {
+    const caso = new CompletarSoporteDeAjuste(this.dependenciasDeAjustes);
+    const contenido = Buffer.from('%PDF-1.7 acta');
+    const pedido = { ajusteId, lineaId, contenido, nombre: 'acta.pdf', soporteNumero };
+    return caso.ejecutar(this.aprobador, pedido, this.vista);
   }
 
   abrirSoporte(ajusteId: string, lineaId: string) {

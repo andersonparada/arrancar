@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  date,
   foreignKey,
   index,
   numeric,
@@ -23,7 +24,14 @@ import { lotes } from './lotes.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 
 type Columnas = Record<
-  'empresaId' | 'ajusteId' | 'orden' | 'articuloId' | 'loteId' | 'movimientoDeOrigenId' | 'soporteArchivoId',
+  | 'empresaId'
+  | 'ajusteId'
+  | 'orden'
+  | 'articuloId'
+  | 'loteId'
+  | 'movimientoDeOrigenId'
+  | 'movimientoId'
+  | 'soporteArchivoId',
   AnyPgColumn
 >;
 
@@ -54,6 +62,11 @@ const llavesDeOrigen = (t: Columnas) => [
     foreignColumns: [movimientos.id, movimientos.empresaId],
   }),
   foreignKey({
+    name: 'lineas_de_ajuste_movimiento_fk',
+    columns: [t.movimientoId, t.empresaId],
+    foreignColumns: [movimientos.id, movimientos.empresaId],
+  }),
+  foreignKey({
     name: 'lineas_de_ajuste_soporte_fk',
     columns: [t.soporteArchivoId, t.empresaId],
     foreignColumns: [archivos.id, archivos.empresaId],
@@ -69,6 +82,9 @@ const indices = (t: Columnas) => [
   index('lineas_de_ajuste_origen_idx')
     .on(t.movimientoDeOrigenId)
     .where(sql`${t.movimientoDeOrigenId} is not null`),
+  uniqueIndex('lineas_de_ajuste_movimiento_unico')
+    .on(t.movimientoId)
+    .where(sql`${t.movimientoId} is not null`),
   uniqueIndex('lineas_de_ajuste_soporte_unico')
     .on(t.soporteArchivoId)
     .where(sql`${t.soporteArchivoId} is not null`),
@@ -103,6 +119,10 @@ export const lineasDeAjuste = esquemaInventarios.table(
     requiereFactura: boolean().notNull().default(false),
     /** Se congela al aprobar: si el faltante tiene acta o denuncia (CT-INV). Nulo en sobrantes y sin aprobar. */
     conSoporte: boolean(),
+    /** El movimiento que creó la línea al aprobar (CT-INV-b). */
+    movimientoId: uuid(),
+    /** El día en que se completó el soporte después de aprobar. */
+    soporteCompletadoEl: date({ mode: 'string' }),
     observacion: text(),
     ...marcasDeTiempo,
     ...autoria,

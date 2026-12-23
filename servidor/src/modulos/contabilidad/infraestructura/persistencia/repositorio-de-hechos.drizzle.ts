@@ -3,6 +3,7 @@ import {
   contextoEnCurso,
   transaccionEnCurso,
 } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { AvisoDelHecho } from '../../dominio/hechos/plan-de-hecho.js';
 import type { FiltroDeHechos, PaginaDeHechosDto } from '../../aplicacion/dto/hecho.dto.js';
 import type {
   ConsultasDeHechos,
@@ -41,7 +42,7 @@ export class RepositorioDeHechosDrizzle implements RepositorioDeHechos {
   }
 
   async anotar(hecho: HechoPorAnotar): Promise<void> {
-    const valores = this.valoresDe(hecho);
+    const valores = { ...this.valoresDe(hecho), avisoCodigo: hecho.avisoCodigo ?? null };
     await transaccionEnCurso()
       .insert(hechos)
       .values({ ...valores, empresaId: contextoEnCurso().empresaId })
@@ -56,6 +57,10 @@ export class RepositorioDeHechosDrizzle implements RepositorioDeHechos {
       .update(hechos)
       .set({ ...this.valoresDe(hecho), procesadoEn: sql`now()` })
       .where(eq(hechos.eventoId, hecho.eventoId));
+  }
+
+  async ponerAviso(eventoId: string, avisoCodigo: AvisoDelHecho): Promise<void> {
+    await transaccionEnCurso().update(hechos).set({ avisoCodigo }).where(eq(hechos.eventoId, eventoId));
   }
 
   async volverAPendiente(eventoIds: readonly string[]): Promise<void> {

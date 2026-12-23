@@ -159,7 +159,7 @@ describe('costo posterior (V-3)', () => {
     expect(contable).toMatchObject({ causa: 'costo_posterior', meses: 57 });
   });
 
-  it('una nota de crédito que deja el valor bajo el residual da exceso contable y cuota cero (V-6)', () => {
+  it('una nota de crédito que deja el valor bajo el residual da cuota cero, sin exceso contable (V-6)', () => {
     const estado = pickUp('2027-05-01', { contable: 1_125_000, fiscal: 1_250_001 });
 
     const { contable, fiscal } = tramosDeCambio(
@@ -169,7 +169,7 @@ describe('costo posterior (V-3)', () => {
     expect(contable).toMatchObject({
       porDepreciarCentavos: 0,
       cuotaMensualCentavos: 0,
-      excesoDeNotaDeCreditoCentavos: 625_000,
+      excesoDeNotaDeCreditoCentavos: 0,
     });
     expect(fiscal).toMatchObject({
       porDepreciarCentavos: 0,
@@ -178,12 +178,20 @@ describe('costo posterior (V-3)', () => {
     });
   });
 
-  it('si el valor en libros baja del residual, lo que sobra queda como exceso contable', () => {
+  it('si el costo baja de lo depreciado, lo que sobra queda como exceso contable, medido contra cero', () => {
+    const estado = pickUp('2027-05-01', { contable: 1_125_000, fiscal: 1_250_001 });
+
+    const { contable } = tramosDeCambio(cambio({ estado, causa: 'costo_posterior', costoCentavos: 1_000_000 }));
+
+    expect(contable).toMatchObject({ porDepreciarCentavos: 0, excesoDeNotaDeCreditoCentavos: 125_000 });
+  });
+
+  it('con el costo por encima de lo depreciado no hay exceso aunque quede bajo el residual', () => {
     const estado = pickUp('2027-05-01', { contable: 1_125_000, fiscal: 1_250_001 });
 
     const { contable } = tramosDeCambio(cambio({ estado, causa: 'costo_posterior', costoCentavos: 2_500_000 }));
 
-    expect(contable).toMatchObject({ porDepreciarCentavos: 0, excesoDeNotaDeCreditoCentavos: 1_125_000 });
+    expect(contable).toMatchObject({ porDepreciarCentavos: 0, excesoDeNotaDeCreditoCentavos: 0 });
   });
 
   it('un activo con la vida contable agotada pide cuántos meses le quedan', () => {

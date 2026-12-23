@@ -9,10 +9,15 @@ export class ActivoDeSalidaInvalido extends ReglaDeNegocioInfringida {
 export class RecalculoCambiaSalidaDeObra extends ReglaDeNegocioInfringida {
   readonly codigo = 'recalculo_cambia_salida_de_obra';
 
-  constructor(readonly documentoIds: readonly string[]) {
+  /** Solo lleva los documentos que el usuario ve; `hayOtras` avisa de salidas de otra bodega. */
+  constructor(
+    readonly documentoIds: readonly string[],
+    hayOtras = false,
+  ) {
     super(
       'Esto cambiaría el costo de una salida a obra o uso propio, y el activo ya recibió el costo anterior. ' +
-        'Anule esa salida, registre esto y vuelva a registrar la salida.',
+        'Anule esa salida, registre esto y vuelva a registrar la salida.' +
+        (hayOtras ? ' Hay una salida de otra bodega: pida ayuda a quien la ve.' : ''),
       { documentoIds: [...documentoIds] },
     );
   }

@@ -1,6 +1,9 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { montoEnLetras } from '../../../core/compartido/dominio/monto-en-letras.js';
+import { aplicacionesComoSeEmitieron } from '../../dominio/cobros/aplicaciones-del-recibo.js';
 import type { Cobro } from '../../dominio/cobros/cobro.js';
-import { LEYENDA_DEL_RECIBO } from '../../dominio/cobros/numero-del-recibo.js';
+import type { ClaseDeRecibo } from '../../dominio/cobros/clases-de-recibo.js';
+import { TEXTOS_DEL_RECIBO } from '../../dominio/cobros/numero-del-recibo.js';
 import type { AplicacionLeida, FilaDeCobro, RetencionLeida } from '../puertos/puertos-de-cobros.js';
 
 export interface AnticipoDto {
@@ -29,6 +32,8 @@ export interface DatosDeCobroDto {
   anticipo: AnticipoDto | null;
   /** El depósito de efectivo que lo ligó; nulo si está pendiente (solo el efectivo directo). */
   depositoDeEfectivoId: string | null;
+  claseDeRecibo: ClaseDeRecibo;
+  grupoDePagoId: string | null;
 }
 
 export interface CobroDto extends DatosDeCobroDto {
@@ -61,8 +66,12 @@ export interface CobroConDetalleDto extends CobroDto {
   avisos: string[];
 }
 
-/** El recibo de cobro para imprimir: sin efecto fiscal, con las retenciones en línea aparte (nunca como descuento). */
+/** El recibo para imprimir (de cobro o de pago): sin efecto fiscal, con las retenciones en línea aparte. */
 export interface ReciboDeCobroDto {
+  cobroId: string;
+  claseDeRecibo: ClaseDeRecibo;
+  titulo: string;
+  grupoDePagoId: string | null;
   numeroImpreso: string | null;
   fecha: string;
   clienteId: string;
@@ -72,10 +81,17 @@ export interface ReciboDeCobroDto {
   referencia: string | null;
   bancoDelCheque: string | null;
   monto: string;
+  montoEnLetras: string;
   aplicaciones: LineaDeCobroDto[];
   retenciones: RetencionDeCobroDto[];
   saldoAFavor: string;
+  /** La deuda de esa clase antes y después de este recibo; nulos en recibos anteriores a que se guardaran. */
+  saldoAnterior: string | null;
+  saldoNuevo: string | null;
+  /** Dinero que no abonó ningún comprobante: el recibo dice «Anticipo». */
+  esAnticipo: boolean;
   anticipo: AnticipoDto | null;
+  recibidoPor: string | null;
   estado: string;
   leyenda: string;
 }
@@ -109,6 +125,8 @@ export function datosDeCobroDto(cobro: Cobro): DatosDeCobroDto {
     estado: cobro.estado,
     anticipo: anticipoDto(cobro),
     depositoDeEfectivoId: cobro.depositoDeEfectivoId,
+    claseDeRecibo: cobro.claseDeRecibo,
+    grupoDePagoId: cobro.grupoDePagoId,
   };
 }
 
@@ -146,26 +164,46 @@ export const retencionDeCobroDto = (retencion: RetencionLeida): RetencionDeCobro
   retencionRecibidaId: retencion.retencionRecibidaId,
 });
 
+const saldoDto = (centavos: number | null): string | null => (centavos === null ? null : deCentavos(centavos));
+
 export function reciboDeCobroDto(
   fila: FilaDeCobro,
   { aplicaciones, retenciones }: { aplicaciones: AplicacionLeida[]; retenciones: RetencionLeida[] },
 ): ReciboDeCobroDto {
   const { cobro } = fila;
+  const delRecibo = aplicacionesComoSeEmitieron(aplicaciones).map(lineaDeCobroDto);
+  const retenidas = retenciones.filter(({ vigente }) => vigente).map(retencionDeCobroDto);
   return {
+    ...encabezadoDelRecibo(fila),
+    monto: deCentavos(cobro.montoCentavos),
+    montoEnLetras: montoEnLetras(cobro.montoCentavos),
+    aplicaciones: delRecibo,
+    retenciones: retenidas,
+    saldoAFavor: deCentavos(fila.saldoAFavorCentavos),
+    saldoAnterior: saldoDto(cobro.saldoAnteriorCentavos),
+    saldoNuevo: saldoDto(cobro.saldoNuevoCentavos),
+    esAnticipo: cobro.montoCentavos > 0 && delRecibo.length === 0 && retenidas.length === 0,
+    anticipo: anticipoDto(cobro),
+  };
+}
+
+function encabezadoDelRecibo({ cobro, clienteNombre, registradoPor }: FilaDeCobro) {
+  const { titulo, leyenda } = TEXTOS_DEL_RECIBO[cobro.claseDeRecibo];
+  return {
+    cobroId: cobro.id,
+    claseDeRecibo: cobro.claseDeRecibo,
+    titulo,
+    leyenda,
+    grupoDePagoId: cobro.grupoDePagoId,
     numeroImpreso: cobro.numeroImpreso,
     fecha: cobro.fecha,
     clienteId: cobro.clienteId,
-    clienteNombre: fila.clienteNombre,
+    clienteNombre,
     forma: cobro.forma,
     medio: cobro.medio,
     referencia: cobro.referencia,
     bancoDelCheque: cobro.bancoDelCheque,
-    monto: deCentavos(cobro.montoCentavos),
-    aplicaciones: aplicaciones.filter(({ vigente }) => vigente).map(lineaDeCobroDto),
-    retenciones: retenciones.filter(({ vigente }) => vigente).map(retencionDeCobroDto),
-    saldoAFavor: deCentavos(fila.saldoAFavorCentavos),
-    anticipo: anticipoDto(cobro),
+    recibidoPor: registradoPor,
     estado: cobro.estado,
-    leyenda: LEYENDA_DEL_RECIBO,
   };
 }

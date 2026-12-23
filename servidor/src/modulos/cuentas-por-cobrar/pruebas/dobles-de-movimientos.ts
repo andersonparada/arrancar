@@ -39,6 +39,13 @@ export class MovimientosEnMemoria implements RepositorioDeMovimientos, Consultas
     this.registros.push(movimiento);
   }
 
+  async agregarSiLaClaveEsNueva(movimiento: MovimientoDeCaja): Promise<boolean> {
+    const clave = movimiento.instantanea().claveDeIdempotencia;
+    if (clave && (await this.idDeLaClave(clave)) !== null) return false;
+    this.registros.push(movimiento);
+    return true;
+  }
+
   async bloquear(id: string): Promise<MovimientoDeCaja | null> {
     return this.registros.find((movimiento) => movimiento.id.valor === id) ?? null;
   }

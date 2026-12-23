@@ -50,7 +50,8 @@ const CAMPOS: readonly CampoReparto[] = [
 
 /**
  * Reparte cada cifra del activo entre el activo nuevo (`k` unidades) y el origen (las otras `n − k`): el nuevo recibe
- * `round(Q × k / n)` y el origen, el sobrante, así lo repartido siempre suma lo que había.
+ * `round(Q × k / n)` y el origen, el sobrante, así lo repartido siempre suma lo que había. La acumulada contable de
+ * cada parte no pasa de su costo (ver `acotarAcumulada`).
  * @throws RangeError si no se cumple `1 <= k < n` con enteros.
  */
 export function repartirCifras(cifras: CifrasDeDivision, cantidades: CantidadesDeDivision): CifrasRepartidas {
@@ -68,7 +69,20 @@ export function repartirCifras(cifras: CifrasDeDivision, cantidades: CantidadesD
     nuevo.baseDelPorcentajeCentavos = proporcion(base, cantidades);
     origen.baseDelPorcentajeCentavos = base - nuevo.baseDelPorcentajeCentavos;
   }
+  acotarAcumulada(cifras.acumuladaContableCentavos, { nuevo, origen });
   return { nuevo, origen };
+}
+
+const costoDe = (parte: CifrasDeDivision): number => parte.costoQueAplicaCentavos + parte.costoQueNoAplicaCentavos;
+
+/**
+ * El costo se redondea en dos grupos y la acumulada en uno: sin este ajuste, un activo sin valor en libros podría dejar
+ * una parte con un centavo negativo. El origen se lleva el resto.
+ */
+function acotarAcumulada(total: number, { nuevo, origen }: CifrasRepartidas): void {
+  const minima = total - costoDe(origen);
+  nuevo.acumuladaContableCentavos = Math.min(Math.max(nuevo.acumuladaContableCentavos, minima), costoDe(nuevo));
+  origen.acumuladaContableCentavos = total - nuevo.acumuladaContableCentavos;
 }
 
 export interface EntradaDeTramosDeUnaParte {

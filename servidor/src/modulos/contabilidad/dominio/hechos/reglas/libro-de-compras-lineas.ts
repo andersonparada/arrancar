@@ -1,5 +1,6 @@
 import type { LineaDeDocumentoRegistrado } from '../../../../core/contratos/libro-de-compras.contratos.js';
 import type { ContextoDeReglas, LineaPlanificada } from '../plan-de-hecho.js';
+import { RECUPERACION_DE_COSTOS } from './recuperacion-de-costos.js';
 
 /** Lo que se carga o se abona al gasto de una línea: todo menos el IVA (que va aparte). */
 const costoSinIva = (linea: LineaDeDocumentoRegistrado) => linea.totalCentavos - linea.ivaCentavos;
@@ -54,7 +55,7 @@ export function lineasDeCostoDeLaNota(
     // La nota de una línea del puente abona el puente aunque el ejercicio de la factura esté cerrado.
     if (linea.enPuenteDeInventario) return lineasDelPuente(linea, 'haber');
     const normal = cuentaDelGasto(linea);
-    const gasto = ejercicioCerrado && !linea.esActivoFijo ? { rol: 'otros_ingresos' as const } : normal;
+    const gasto = ejercicioCerrado && !linea.esActivoFijo ? RECUPERACION_DE_COSTOS : normal;
     return [
       { ...gasto, debe: 0, haber: costoSinIva(linea) },
       { rol: 'iva_no_acreditable', debe: 0, haber: linea.ivaNoAcreditableCentavos, alternativa: gasto },

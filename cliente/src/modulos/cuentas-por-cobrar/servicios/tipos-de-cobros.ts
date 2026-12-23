@@ -1,3 +1,4 @@
+import type { ClaseDeRecibo } from './tipos-de-pagos-en-caja';
 /** Las formas de cobro que se registran desde la pantalla «Cobrar». */
 export type FormaDeCobro = 'deposito' | 'nota_ligada' | 'solo_retenciones' | 'directo';
 /** Todas las formas con que puede aparecer un cobro ya registrado. */
@@ -62,6 +63,17 @@ export interface CobroConDetalle extends CobroResumen {
 }
 
 export interface ReciboDeCobro {
+  cobroId: string;
+  claseDeRecibo: 'cobro' | 'pago_de_control';
+  titulo: string;
+  /** Une los dos recibos de un mismo pago; nulo si fue uno solo. */
+  grupoDePagoId: string | null;
+  montoEnLetras: string;
+  /** La deuda de esa clase antes y después; nulos en recibos anteriores a que se guardaran. */
+  saldoAnterior: string | null;
+  saldoNuevo: string | null;
+  esAnticipo: boolean;
+  recibidoPor: string | null;
   numeroImpreso: string | null;
   fecha: string;
   clienteId: string;
@@ -87,7 +99,7 @@ export interface PaginaDeCobros {
 /** Los filtros de la lista; lo que falte no filtra. */
 export interface ConsultaDeCobros {
   clienteId?: string;
-  forma?: FormaDeCobro;
+  forma?: FormaDeCobro | 'caja';
   medio?: MedioDeCobro;
   estado?: EstadoDeCobro;
   desde?: string;
@@ -136,6 +148,7 @@ export interface SolicitudDeCobro {
   retenciones: { retencionId: string }[];
   retencionesNuevas: RetencionNuevaSolicitada[];
   anticipo?: AnticipoSolicitado;
+  claseDelSaldoAFavor?: ClaseDeRecibo;
 }
 
 /** Un cliente para elegir a quién se le cobra. */

@@ -1,8 +1,8 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends CamposDelAnticipo">
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import type { EdicionDeCobro } from '../../composables/cobros/edicion-de-cobro';
+import type { CamposDelAnticipo } from '../../composables/cobros/edicion-de-cobro';
 import { NOMBRES_DE_NATURALEZA } from '../../textos-de-cobros';
 import type { NaturalezaDeAnticipo } from '../../servicios/tipos-de-cobros';
 
@@ -11,7 +11,7 @@ import type { NaturalezaDeAnticipo } from '../../servicios/tipos-de-cobros';
  * servicio, el contrato, la fecha pactada y el recibo de anticipo si ya se emitió. El servidor dice qué avisos aplican.
  */
 defineProps<{ errores: Record<string, string> }>();
-const edicion = defineModel<EdicionDeCobro>({ required: true });
+const edicion = defineModel<T>({ required: true });
 const naturalezas: { valor: NaturalezaDeAnticipo | null; texto: string }[] = [
   { valor: null, texto: 'Elija si es un bien o un servicio' },
   { valor: 'bien', texto: NOMBRES_DE_NATURALEZA.bien },

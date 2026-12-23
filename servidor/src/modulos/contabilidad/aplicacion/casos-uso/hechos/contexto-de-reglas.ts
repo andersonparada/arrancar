@@ -15,5 +15,6 @@ export async function cargarContextoDeReglas(
     aperturaArmadaEn: inicio.armadaEn,
     ejerciciosCerrados: await dependencias.calendario.ejerciciosCerrados(),
     comisionesConFactura: await dependencias.politicas.comisionesConFactura(operador),
+    ajusteDeLoSalido: await dependencias.politicas.ajusteDeLoSalido(operador),
   };
 }

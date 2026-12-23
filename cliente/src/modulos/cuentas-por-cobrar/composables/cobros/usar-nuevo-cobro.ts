@@ -4,12 +4,18 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import {
   aplicarAlMasViejo,
   edicionInicialDeCobro,
+  pideClaseDelAnticipo,
   resumenDelCobro,
   retencionNuevaVacia,
   type EdicionDeCobro,
 } from './edicion-de-cobro';
 import { formaInicial, formasDisponibles, mediosDeLaForma } from './formas-del-cobro';
-import { usarClientesDelCobro, usarCuentaDelCliente, usarCuentasParaDepositar } from './usar-datos-del-cobro';
+import {
+  usarClaseSugerida,
+  usarClientesDelCobro,
+  usarCuentaDelCliente,
+  usarCuentasParaDepositar,
+} from './usar-datos-del-cobro';
 import { usarRegistroDeCobro } from './usar-registro-de-cobro';
 
 /** Lo que cambia solo al cambiar de cliente o de forma: lo de un cliente no sirve para otro, y cada forma tiene sus medios. */
@@ -77,6 +83,8 @@ export function usarNuevoCobro(clienteInicial: string | null) {
     resumen,
   });
   return {
+    claseSugerida: usarClaseSugerida(),
+    pideClase: computed(() => pideClaseDelAnticipo(edicion, resumen.value)),
     ...registro,
     ...datos,
     ...usarAccionesDelCobro(datos, registro),

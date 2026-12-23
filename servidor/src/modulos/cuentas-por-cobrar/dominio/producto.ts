@@ -2,6 +2,7 @@ import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import {
+  ProductoInvalido,
   descargaSegunTipo,
   exigirArticuloSegunTipo,
   exigirComponentesSegunTipo,
@@ -88,6 +89,31 @@ export class Producto extends Entidad<ProductoId> {
       throw new ProductoConVentas('El producto ya tiene ventas: su tipo, su artículo y su descarga no se cambian.');
     }
     this.propiedades = { ...this.propiedades, ...nuevos };
+  }
+
+  /**
+   * Sigue vendiendo como bien sin existencia lo que antes descargaba (§24.2); el pasado no cambia porque cada línea
+   * guardó su copia.
+   * @throws ProductoInvalido si no es un artículo ni un platillo.
+   */
+  venderSinControl(): void {
+    const { tipo, nombre } = this.propiedades;
+    if (tipo !== 'articulo' && tipo !== 'platillo') {
+      throw new ProductoInvalido(`«${nombre}» no lleva existencia: no hay nada que cambiar.`);
+    }
+    this.propiedades = { ...this.propiedades, tipo: 'bien_sin_existencia', articuloId: null, descarga: 'ninguna' };
+  }
+
+  /**
+   * Un bien sin existencia pasa a descargar de un artículo; las ventas pasadas no se descargan (§24.2).
+   * @throws ProductoInvalido si no es un bien sin existencia.
+   */
+  vincularArticulo(articuloId: string): void {
+    const { tipo, nombre } = this.propiedades;
+    if (tipo !== 'bien_sin_existencia') {
+      throw new ProductoInvalido(`Solo un bien sin existencia se vincula a un artículo; «${nombre}» no lo es.`);
+    }
+    this.propiedades = { ...this.propiedades, tipo: 'articulo', articuloId, descarga: 'existencia' };
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarla. */

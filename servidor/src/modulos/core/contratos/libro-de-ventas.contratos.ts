@@ -50,6 +50,8 @@ export interface DocumentoDeVentaParaDestino {
   moneda: string;
   /** Alguna línea es venta de un activo fijo (concepto de sistema). */
   tieneVentaDeActivo: boolean;
+  /** Los cargos de control que esta factura regulariza: la cartera les traslada la deuda (§6.4; VCJ-9 lo envía). */
+  sustituyeCargos?: string[];
 }
 
 /** Las reglas de retención que un cliente le practica a la empresa (las nueve de Libro de compras y la de la tarjeta). */

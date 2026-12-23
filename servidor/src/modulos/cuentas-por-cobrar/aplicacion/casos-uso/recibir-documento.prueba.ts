@@ -12,6 +12,7 @@ import {
 import { AplicadorEnMemoria } from '../../pruebas/dobles-de-aplicaciones.js';
 import { RecibirDocumento } from './recibir-documento.js';
 import { guardiaDePrueba } from '../funciones/dobles-de-funciones.soporte.js';
+import type { TrasladoDeLaDeuda } from '../apoyo/documentos/traslado-de-la-deuda.js';
 
 const CLIENTE = crypto.randomUUID();
 const operador = operadorDePrueba();
@@ -52,6 +53,7 @@ beforeEach(() => {
     libro: new DatosDelLibroEnMemoria(),
     plazo: new PlazoFijo(1),
     aplicador,
+    traslado: { preparar: async () => null, trasladar: async () => {} } as unknown as TrasladoDeLaDeuda,
   });
 });
 

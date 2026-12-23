@@ -77,10 +77,12 @@ async function prepararInventario(e: EscenarioDeRecepciones): Promise<void> {
   e.articuloId = await crearArticulo(propietario, e.referencias);
 }
 
-/** Cuándo y cómo empieza la contabilidad; la empresa opera siempre desde el 1 de enero de 2026. */
+/** Cuándo y cómo empieza la contabilidad; la empresa opera desde `inicioDeLaEmpresa`. */
 export interface OpcionesDeHechosDeInventarios {
   modulosExtra?: string[];
   inicio?: { fecha: string; caso: 'desde_la_carga' | 'posterior' };
+  /** Desde cuándo opera la empresa (1 de enero de 2026 por omisión). */
+  inicioDeLaEmpresa?: string;
   /** Lo que pasa con la empresa ya armada y la contabilidad todavía sin iniciar. */
   antesDeIniciar?: (e: EscenarioDeRecepciones) => Promise<void>;
 }
@@ -110,7 +112,8 @@ export async function prepararHechosDeInventarios(
   nombre: string,
   opciones: OpcionesDeHechosDeInventarios = {},
 ): Promise<EscenarioDeHechosDeInventarios> {
-  const { modulosExtra = [], inicio = { fecha: '2026-01-01', caso: 'desde_la_carga' }, antesDeIniciar } = opciones;
+  const { modulosExtra = [], antesDeIniciar, inicioDeLaEmpresa = '2026-01-01' } = opciones;
+  const { inicio = { fecha: inicioDeLaEmpresa, caso: 'desde_la_carga' } } = opciones;
   instalarDestinoFalso();
   const modulos = ['terceros', 'libro-de-compras', 'inventarios', 'contabilidad', ...modulosExtra];
   const e = (await prepararEscenario(entorno, nombre, modulos)) as EscenarioDeRecepciones;
@@ -120,7 +123,7 @@ export async function prepararHechosDeInventarios(
     agenteDeRetencionIva: 'ninguno',
   });
   await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
-  await fijarElInicioDeLaEmpresa(e.cuenta, '2026-01-01');
+  await fijarElInicioDeLaEmpresa(e.cuenta, inicioDeLaEmpresa);
   await prepararInventario(e);
   await antesDeIniciar?.(e);
   await iniciarContabilidad(e, inicio);

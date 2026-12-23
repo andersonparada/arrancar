@@ -7,6 +7,7 @@ import type {
   VentaParaAnular,
   VentaParaGuardar,
 } from '../../aplicacion/puertos/puertos-de-ventas.js';
+import type { EstadoDeDescarga } from '../../dominio/descarga-de-venta.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { regularizacionVentas } from './regularizaciones.tablas.js';
@@ -65,7 +66,6 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
           ventaId,
           empresaId,
           cajaId,
-          estadoDeDescarga: 'no_aplica' as const,
         })),
       );
   }
@@ -91,13 +91,37 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
         fecha: ventas.fecha,
         total: ventas.total,
         vendidaPor: ventas.vendidaPor,
+        documentoDeInventarioId: ventas.documentoDeInventarioId,
       })
       .from(ventas)
       .where(eq(ventas.id, ventaId))
       .for('update');
     if (!fila) return null;
     const { turnoId, ...resto } = fila;
-    return { ...resto, estadoDelTurno: turnoId ? await this.estadoDelTurno(turnoId) : null };
+    const estadoDelTurno = turnoId ? await this.estadoDelTurno(turnoId) : null;
+    return { ...resto, estadoDelTurno, descargas: await this.descargasDe(ventaId) };
+  }
+
+  private async descargasDe(ventaId: string): Promise<VentaParaAnular['descargas']> {
+    const filas = await transaccionEnCurso()
+      .select({ estado: lineasDeVenta.estadoDeDescarga })
+      .from(lineasDeVenta)
+      .where(eq(lineasDeVenta.ventaId, ventaId));
+    return {
+      hechas: filas.filter((fila) => fila.estado === 'hecha').length,
+      pendientes: filas.filter((fila) => fila.estado === 'pendiente').length,
+    };
+  }
+
+  async cerrarDescargas(ventaId: string, { revertirLoHecho }: { revertirLoHecho: boolean }): Promise<void> {
+    const cambiar = async (de: EstadoDeDescarga, a: EstadoDeDescarga) => {
+      await transaccionEnCurso()
+        .update(lineasDeVenta)
+        .set({ estadoDeDescarga: a })
+        .where(and(eq(lineasDeVenta.ventaId, ventaId), eq(lineasDeVenta.estadoDeDescarga, de)));
+    };
+    if (revertirLoHecho) await cambiar('hecha', 'revertida');
+    await cambiar('pendiente', 'no_aplica');
   }
 
   private async estadoDelTurno(turnoId: string): Promise<'abierto' | 'cerrado' | null> {

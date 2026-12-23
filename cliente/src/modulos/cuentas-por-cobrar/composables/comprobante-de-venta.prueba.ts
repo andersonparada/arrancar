@@ -33,6 +33,7 @@ const venta: Venta = {
       precioUnitario: '27.50',
       descuento: '5.00',
       total: '50.00',
+      estadoDeDescarga: 'no_aplica',
     },
     {
       id: 'l2',
@@ -44,6 +45,7 @@ const venta: Venta = {
       precioUnitario: '8.00',
       descuento: '0.00',
       total: '16.00',
+      estadoDeDescarga: 'no_aplica',
     },
   ],
   pagos: [

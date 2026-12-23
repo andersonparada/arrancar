@@ -8,6 +8,8 @@ import type { LlavesDeEnlaceDeLosModulos } from '../aplicacion/puertos/enlaces.j
 export class LlavesDeEnlaceEnMediador implements LlavesDeEnlaceDeLosModulos {
   async de(operador: Operador, rol: RolDeCuenta): Promise<LlaveDeEnlace[]> {
     const respuestas = await mediador.preguntarATodos(operador, 'contabilidad.llaves_de_enlace', { rol });
-    return respuestas.flatMap(({ respuesta }) => respuesta);
+    // Una llave que dos respuestas repitan se muestra una vez.
+    const llaves = respuestas.flatMap(({ respuesta }) => respuesta);
+    return [...new Map(llaves.map((llave) => [llave.llave, llave])).values()];
   }
 }

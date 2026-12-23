@@ -171,6 +171,7 @@ describe('catálogo de roles', () => {
       'cuenta_bancaria',
       'concepto_bancario',
       'caja_chica',
+      'otros_ingresos',
       'activo_fijo',
       'depreciacion_acumulada',
       'gasto_de_depreciacion',
@@ -240,5 +241,36 @@ describe('catálogo de roles', () => {
     );
     expect(DEFINICIONES_DE_ROLES.cultivos_en_proceso.nombre).toContain('Activos biológicos corrientes');
     expect(DEFINICIONES_DE_ROLES.plantaciones_en_formacion.nombre).toContain('Plantaciones en desarrollo');
+  });
+});
+
+describe('la llave de recuperación de costos y los roles que nunca son de ingresos (CT-INV-b)', () => {
+  const resultados = { tipo: 'resultados', claseDeFlujo: 'operacion', codigo: '6' } as const;
+  const ingreso = () => cuenta({ ...resultados, naturaleza: 'acreedora', rubro: 'otros_ingresos' });
+  const gasto = () => cuenta({ ...resultados, naturaleza: 'deudora', rubro: 'gastos_de_administracion' });
+  const recuperacion = { id: 'recuperacion_de_costos', nombre: 'Recuperación de costos' };
+
+  it('la llave es opcional y, como la cuenta general, solo admite una cuenta de resultados acreedora', () => {
+    const enlazar = (llave: typeof recuperacion | null, destino: Cuenta) =>
+      Enlace.crear(empresa, { rol: 'otros_ingresos', llave, cuenta: destino });
+
+    expect(DEFINICIONES_DE_ROLES.otros_ingresos).toMatchObject({ llaveObligatoria: false, generalObligatoria: false });
+    expect(enlazar(recuperacion, ingreso()).instantanea().llave).toBe('recuperacion_de_costos');
+    expect(() => enlazar(recuperacion, gasto())).toThrow(EnlaceInvalido);
+    expect(() => enlazar(recuperacion, cuenta())).toThrow(EnlaceInvalido);
+    expect(enlazar(null, ingreso()).instantanea().llave).toBeNull();
+    expect(() => enlazar(null, gasto())).toThrow(EnlaceInvalido);
+  });
+
+  it.each([
+    'faltantes_de_inventario',
+    'donaciones_y_muestras',
+    'consumo_sin_concepto',
+    'deterioro_de_inventarios',
+  ] as const)('%s no admite una cuenta de ingresos, con o sin llave', (rol) => {
+    const llave = DEFINICIONES_DE_ROLES[rol].admiteLlave ? { id: 'k', nombre: 'K' } : null;
+
+    expect(() => Enlace.crear(empresa, { rol, llave, cuenta: ingreso() })).toThrow(EnlaceInvalido);
+    expect(Enlace.crear(empresa, { rol, llave, cuenta: gasto() }).rol).toBe(rol);
   });
 });

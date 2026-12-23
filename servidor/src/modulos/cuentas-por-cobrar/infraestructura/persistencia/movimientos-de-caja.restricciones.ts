@@ -38,6 +38,7 @@ export type ColumnasDeMovimiento = Cols<
   | 'documentoDeInventarioId'
   | 'movimientoRelacionadoId'
   | 'claveDeIdempotencia'
+  | 'hashDelContenido'
   | 'creadoEn'
   | 'estado'
   | 'anuladoEn'
@@ -75,5 +76,14 @@ export const checksDeDatos = (t: T) => [
   check('movimientos_de_caja_estado_valido', sql`${t.estado} in ('vigente', 'anulada')`),
   largoOpcional('movimientos_de_caja_descripcion_largo', t.descripcion, 200),
   largoOpcional('movimientos_de_caja_referencia_largo', t.referencia, 60),
+  check(
+    'movimientos_de_caja_hash_solo_con_clave',
+    sql`${t.hashDelContenido} is null or ${t.claveDeIdempotencia} is not null`,
+  ),
+  check(
+    'movimientos_de_caja_pago_con_clave_lleva_hash',
+    sql`${t.tipo} <> 'abono_de_cartera' or ${t.claveDeIdempotencia} is null or ${t.hashDelContenido} is not null`,
+  ),
+  largoOpcional('movimientos_de_caja_hash_largo', t.hashDelContenido, 64),
   ...restriccionesDeAnulacion('movimientos_de_caja', t),
 ];

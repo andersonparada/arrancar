@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import { controlaExistencias } from '../../composables/control-de-existencias';
 import type { CajaParaAsignar, UsuarioParaAccesos } from '../../servicios/accesos-a-cajas.api';
 
 /** Reparte las cajas de un usuario: elige al usuario, marca las cajas y guarda el conjunto final. */
@@ -22,6 +24,8 @@ const props = defineProps<{
 const usuarioId = defineModel<string | null>('usuarioId', { required: true });
 const emit = defineEmits<{ cerrar: []; alternar: [id: string]; marcar: [marcar: boolean]; guardar: [] }>();
 
+const sesion = usarSesion();
+const controla = computed(() => controlaExistencias(sesion));
 const informativas = computed(() => props.usuario?.veTodas ?? false);
 const todasMarcadas = computed(() => props.cajas.every((l) => props.seleccion.includes(l.id)));
 const puedeGuardar = computed(() => !!props.usuario && !informativas.value && !!props.resumen && !props.cargando);
@@ -85,6 +89,10 @@ const puedeGuardar = computed(() => !!props.usuario && !informativas.value && !!
             </label>
           </li>
         </ul>
+        <p v-if="controla" class="text-xs text-tierra-500">
+          Para vender lo que descuenta existencias, la persona necesita además acceso a la bodega de la caja, en
+          Inventarios.
+        </p>
         <p v-if="resumen" class="text-sm font-medium" role="status">{{ resumen }}</p>
       </fieldset>
     </div>

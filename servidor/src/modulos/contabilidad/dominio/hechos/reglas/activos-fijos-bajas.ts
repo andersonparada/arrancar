@@ -18,13 +18,20 @@ interface CifrasDeLaBaja {
   valorEnLibrosCentavos: number;
 }
 
-/** Sale el activo con su depreciación acumulada: el costo al Haber, la acumulada al Debe y la diferencia es el valor en libros. */
+/**
+ * Sale el activo con su depreciación acumulada: el costo al Haber, la acumulada al Debe y la diferencia es el valor en
+ * libros. La acumulada puede ser negativa unos días (el exceso de una nota cuenta la cuota del mes aún sin asentar,
+ * CT-ORI-e): entonces va al Haber por su valor absoluto.
+ */
 function lineasDeLaSalida(datos: CifrasDeLaBaja): LineaPlanificada[] {
   const acumulada = datos.depreciacionAcumuladaContableCentavos;
   const lineas: LineaPlanificada[] = [
     { rol: 'activo_fijo', llave: datos.claseId, debe: 0, haber: datos.costoCentavos },
   ];
-  if (acumulada > 0) lineas.push({ rol: 'depreciacion_acumulada', llave: datos.claseId, debe: acumulada, haber: 0 });
+  if (acumulada !== 0) {
+    const [debe, haber] = acumulada > 0 ? [acumulada, 0] : [0, -acumulada];
+    lineas.push({ rol: 'depreciacion_acumulada', llave: datos.claseId, debe, haber });
+  }
   return lineas;
 }
 

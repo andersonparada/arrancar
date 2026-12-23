@@ -1,15 +1,18 @@
+import { randomUUID } from 'node:crypto';
 import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Caja } from '../../../dominio/caja.js';
 import { CajaInactiva } from '../../../dominio/errores-de-cajas.js';
+import { SinExistencia } from '../../../dominio/errores-de-descarga.js';
 import type { SolicitudDeVenta, VentaDto } from '../../dto/venta.dto.js';
 import { ClaveDeIdempotenciaReutilizada, ClaveYaGuardada } from '../../errores-de-ventas.js';
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import { tienePermiso } from '../../tiene-permiso.js';
 import { armarVentaParaGuardar } from '../../apoyo/ventas/armar-venta-para-guardar.js';
 import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
+import { DescargaDeVenta } from '../../apoyo/ventas/descarga-de-venta.js';
 import { claveDeCorrelativo } from '../../apoyo/numeraciones/presentar-numeraciones.js';
 import type { DependenciasDeVentas } from '../../apoyo/ventas/dependencias-de-ventas.js';
 import { ElegirNumeracion } from '../../apoyo/ventas/elegir-numeracion.js';
@@ -35,6 +38,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
 
   private readonly preparador: PrepararVenta;
   private readonly numeraciones: ElegirNumeracion;
+  private readonly descargas: DescargaDeVenta;
 
   constructor(private readonly dependencias: DependenciasDeVentas) {
     super(dependencias.guardia);
@@ -45,12 +49,13 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
       cobrosDirectos: new ResolutorDeCobroDirecto(dependencias, autorizaciones),
     });
     this.numeraciones = new ElegirNumeracion(dependencias.numeraciones);
+    this.descargas = new DescargaDeVenta(dependencias);
   }
 
   /**
-   * Registra una venta de contado de control, sin descarga de existencias (servicios y bienes sin existencia), con
-   * turno o en la caja directa. El servidor pone los precios, el número y las fechas. Un reintento con la misma clave
-   * y el mismo contenido responde la venta ya creada (§4.7).
+   * Registra una venta de contado de control, con turno o en la caja directa, y descarga de Inventarios lo que lleva
+   * existencia. El servidor pone los precios, el número y las fechas. Un reintento con la misma clave y el mismo
+   * contenido responde la venta ya creada (§4.7).
    * @throws RecursoNoEncontrado si la caja, la forma o el cliente no existen o el operador no los ve.
    * @throws AccesoDenegado si falta un permiso de los que pide la caja o la fecha.
    * @throws ClaveDeIdempotenciaReutilizada si la clave ya se usó con otro contenido.
@@ -59,8 +64,10 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
     try {
       return await super.ejecutar(operador, solicitud);
     } catch (error) {
-      if (!(error instanceof ClaveYaGuardada)) throw error;
-      return this.responderElReintento(operador, solicitud);
+      if (error instanceof ClaveYaGuardada) return this.responderElReintento(operador, solicitud);
+      // Con «bloquear», el reintento a la vez de la última unidad se queda sin existencia: quien ganó ya la vendió.
+      if (error instanceof SinExistencia) return this.responderElReintento(operador, solicitud, error);
+      throw error;
     }
   }
 
@@ -134,26 +141,37 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
     return this.dependencias.consultas.obtener(existente.id);
   }
 
-  /** El número se pide lo más tarde posible, justo antes de guardar, para que la espera dure poco (§25.4). */
+  /**
+   * Primero las órdenes a Inventarios y después el número, lo más tarde posible, para que la espera dure poco (§25.4).
+   */
   private async guardar(datos: { entrada: EntradaDeVenta; preparada: VentaPreparada; hash: string }): Promise<string> {
     const { entrada, preparada, hash } = datos;
-    const elegida = await this.numeraciones.para({
-      formaId: preparada.forma.id.valor,
-      cajaId: entrada.solicitud.cajaId,
+    const ventaId = randomUUID();
+    const descarga = await this.descargas.descargar({
+      operador: entrada.operador,
+      ventaId,
+      caja: preparada.caja,
+      fecha: preparada.fecha.fecha,
+      lineas: preparada.calculo.lineas,
+      sinExistencia: preparada.sinExistencia,
     });
-    const asignado = await this.dependencias.correlativos.siguiente(
-      claveDeCorrelativo(elegida.id),
-      preparada.fecha.fecha,
-    );
     const venta = armarVentaParaGuardar({
       entrada,
       preparada,
-      numeracion: { ...elegida, asignado },
+      numeracion: await this.numerar(preparada, entrada.solicitud.cajaId),
       hashDelContenido: hash,
       vendidaEn: this.dependencias.ahora(),
+      ventaId,
+      descarga,
     });
     if (!(await this.dependencias.ventas.agregar(venta))) throw new ClaveYaGuardada();
     return venta.id;
+  }
+
+  private async numerar({ forma, fecha }: VentaPreparada, cajaId: string) {
+    const elegida = await this.numeraciones.para({ formaId: forma.id.valor, cajaId });
+    const asignado = await this.dependencias.correlativos.siguiente(claveDeCorrelativo(elegida.id), fecha.fecha);
+    return { ...elegida, asignado };
   }
 
   /** Deja en la auditoría lo que se salió de lo normal y avisa a los demás módulos, dentro de la misma transacción. */
@@ -163,10 +181,10 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
   }
 
   /** Otra transacción guardó la misma clave a la vez: esta se deshizo y ahora responde con la que ganó. */
-  private responderElReintento(operador: Operador, solicitud: SolicitudDeVenta): Promise<VentaDto> {
+  private responderElReintento(operador: Operador, solicitud: SolicitudDeVenta, causa?: Error): Promise<VentaDto> {
     return this.dependencias.guardia.ejecutar(operador, this.requisito, async () => {
       const previa = await this.ventaPrevia({ operador, solicitud }, hashDelContenido(solicitud));
-      if (!previa) throw new ClaveDeIdempotenciaReutilizada();
+      if (!previa) throw causa ?? new ClaveDeIdempotenciaReutilizada();
       return previa;
     });
   }

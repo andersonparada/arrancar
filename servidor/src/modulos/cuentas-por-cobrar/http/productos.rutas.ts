@@ -2,7 +2,12 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { rutasDeIntercambio, type OpcionesDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import type { ProductosControlador } from './productos.controlador.js';
-import { esquemaProducto, esquemaParamsProducto } from './productos.esquemas-http.js';
+import {
+  esquemaParamsProducto,
+  esquemaProducto,
+  esquemaVenderSinControl,
+  esquemaVincularArticulo,
+} from './productos.esquemas-http.js';
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 
@@ -38,6 +43,20 @@ function rutasDeEscritura(app: Aplicacion, controlador: ProductosControlador) {
   });
 }
 
+/** Las dos únicas formas de cambiar lo que descarga un producto con ventas (§24.2). */
+function rutasDeExistencia(app: Aplicacion, controlador: ProductosControlador) {
+  app.post(`${RUTA}/vender-sin-control`, {
+    schema: { tags: etiquetas, body: esquemaVenderSinControl },
+    preHandler: proteger({ permiso: 'cuentas-por-cobrar.productos.vender-sin-control' }),
+    handler: controlador.venderSinControl,
+  });
+  app.post(`${RUTA}/:productoId/vincular-articulo`, {
+    schema: { ...conId, body: esquemaVincularArticulo },
+    preHandler: proteger({ permiso: 'cuentas-por-cobrar.productos.editar' }),
+    handler: controlador.vincular,
+  });
+}
+
 export function rutasProductos(
   controlador: ProductosControlador,
   intercambio: OpcionesDeIntercambio['intercambio'],
@@ -48,6 +67,7 @@ export function rutasProductos(
     app.get(RUTA, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.listar });
     app.get(`${RUTA}/:productoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
     rutasDeEscritura(app, controlador);
+    rutasDeExistencia(app, controlador);
     rutasDeIntercambio(app, { ...EN_EXCEL, intercambio });
   };
 }

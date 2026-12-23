@@ -2,11 +2,11 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import type { OrdenesEntreModulos } from '../../../../core/contratos/mediador.contratos.js';
 import { planDeAjusteDeCostoDeOrigen } from '../../../dominio/ajuste-de-costo-de-origen.js';
-import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
 import { DocumentoInvalido } from '../../../dominio/errores-de-kardex.js';
 import { EntradasDeOrigenInvalidas } from '../../../dominio/errores-de-venta.js';
+import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
 import { eventoDeCostoAjustado } from '../../kardex/eventos-de-recepciones.js';
-import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js';
+import { RegistradorDeDocumento, type ResultadoDeRegistro } from '../../kardex/registrador-de-documento.js';
 import type { EntradaDeProduccionDeOrigen } from '../../puertos/consultas-de-produccion.js';
 import type { DocumentoGuardado } from '../../puertos/repositorio-de-documentos.js';
 import type { DependenciasDeProduccion } from './dependencias-de-produccion.js';
@@ -17,15 +17,6 @@ type Respuesta = Orden['respuesta'];
 interface Resultado {
   respuesta: Respuesta;
   eventos: EventoDominio[];
-}
-
-/** Lo que absorbió cada entrada y lo que fue a resultados, con signo, tal como quedó en los movimientos de valor. */
-function repartosDe(movimientos: readonly MovimientoDelKardex[]): Respuesta['repartos'] {
-  return movimientos.map((m) => ({
-    movimientoDeEntradaId: m.movimientoDeOrigenId!,
-    absorbidoCentavos: Number(m.costoTotal),
-    aResultadosCentavos: Number(m.montoAResultados),
-  }));
 }
 
 /** Las partes que manda el origen, por movimiento; nulas si no las manda. */
@@ -98,7 +89,12 @@ export class AjustarCostoDeOrigen {
 
   private async yaAjustado(documento: DocumentoGuardado): Promise<Resultado> {
     const movimientos = await this.dependencias.almacen.movimientosDelDocumento(documento.id);
-    return { respuesta: { documentoId: documento.id, repartos: repartosDe(movimientos) }, eventos: [] };
+    const { repartos } = await new EmisorDeCostos(this.dependencias).repartosDelDocumento({
+      documentoId: documento.id,
+      fecha: documento.fecha,
+      movimientos,
+    });
+    return { respuesta: { documentoId: documento.id, repartos }, eventos: [] };
   }
 
   private async registrarNuevo(
@@ -118,12 +114,25 @@ export class AjustarCostoDeOrigen {
       plan,
       articulos,
     });
+    return this.respuestaDe(operador, { documento, movimientos, articulos, eventosDeRecalculo });
+  }
+
+  private async respuestaDe(
+    operador: Operador,
+    registro: Pick<ResultadoDeRegistro, 'documento' | 'movimientos' | 'eventosDeRecalculo'> & {
+      articulos: Awaited<ReturnType<AjustarCostoDeOrigen['articulosDe']>>;
+    },
+  ): Promise<Resultado> {
+    const { documento, movimientos, articulos, eventosDeRecalculo } = registro;
+    const desglose = await new EmisorDeCostos(this.dependencias).ajuste(operador, {
+      documentoId: documento.id,
+      fecha: documento.fecha,
+      movimientos,
+    });
+    const datosDelEvento = { empresaId: operador.empresaId, documento, movimientos, articulos };
     return {
-      respuesta: { documentoId: documento.id, repartos: repartosDe(movimientos) },
-      eventos: [
-        eventoDeCostoAjustado({ empresaId: operador.empresaId, documento, movimientos, articulos }),
-        ...eventosDeRecalculo,
-      ],
+      respuesta: { documentoId: documento.id, repartos: desglose.repartos as Respuesta['repartos'] },
+      eventos: [eventoDeCostoAjustado(datosDelEvento, desglose), ...eventosDeRecalculo],
     };
   }
 

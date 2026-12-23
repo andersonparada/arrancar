@@ -72,7 +72,7 @@ export async function cerrarMeses({ cuenta }: EmpresaDeApertura, ...meses: strin
   }
 }
 
-async function crearCuentasYEnlaces({ cuenta, claseId }: EmpresaDeApertura): Promise<Cuentas> {
+export async function crearCuentasYEnlaces({ cuenta, claseId }: EmpresaDeApertura): Promise<Cuentas> {
   const { propietario } = cuenta;
   for (const [codigo, nombre, tipo] of [
     ['1', 'Activo', 'balance'],

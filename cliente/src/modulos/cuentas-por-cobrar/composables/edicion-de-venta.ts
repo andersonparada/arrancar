@@ -18,6 +18,8 @@ export interface LineaDelCarrito {
   /** Texto con hasta 4 decimales, tal como se manda al servidor. */
   cantidad: string;
   descuento: DescuentoEnEdicion | null;
+  /** El lote que se vende, si el artículo maneja lotes. */
+  loteId?: string | null;
 }
 
 export interface ProductoParaAgregar {
@@ -134,6 +136,14 @@ export function ponerDescuento(
   return lineas.map((linea) => (linea.productoId === productoId ? { ...linea, descuento } : linea));
 }
 
+export function ponerLote(
+  lineas: readonly LineaDelCarrito[],
+  productoId: string,
+  loteId: string | null,
+): LineaDelCarrito[] {
+  return lineas.map((linea) => (linea.productoId === productoId ? { ...linea, loteId } : linea));
+}
+
 /** Qué corregir antes de cobrar, en palabras del operador; `null` si el carrito está bien. */
 export function problemaDelCarrito(lineas: readonly LineaDelCarrito[]): string | null {
   if (lineas.length === 0) return 'Toque un producto para empezar la venta.';
@@ -160,8 +170,9 @@ function problemaDelDescuento(linea: LineaDelCarrito): string | null {
 
 /** Lo que se manda: producto, cantidad y descuento; nunca el precio. */
 export function lineasPedidas(lineas: readonly LineaDelCarrito[]): LineaPedida[] {
-  return lineas.map(({ productoId, cantidad, descuento }) => ({
+  return lineas.map(({ productoId, cantidad, descuento, loteId }) => ({
     productoId,
+    ...(loteId ? { loteId } : {}),
     cantidad: cantidad.trim(),
     descuento: descuento ? { tipo: descuento.tipo, valor: descuento.valor.trim() } : null,
   }));

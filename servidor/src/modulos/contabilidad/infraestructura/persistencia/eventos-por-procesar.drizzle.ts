@@ -33,10 +33,25 @@ export class EventosPorProcesarDrizzle implements EventosPorProcesar {
   }
 
   /** Todos los que llevan el documento en la llave exacta de sus datos, con el estado de su hecho. */
-  async deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]> {
-    if (nombres.length === 0) return [];
-    const llaves = LLAVES_DEL_DOCUMENTO.map((llave) => sql`${registroDeEventos.datos}->>${llave} = ${documentoId}`);
+  deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]> {
+    return this.deDocumentos(nombres, [documentoId]);
+  }
+
+  async deDocumentos(nombres: readonly string[], documentoIds: readonly string[]): Promise<EventoConEstado[]> {
+    if (nombres.length === 0 || documentoIds.length === 0) return [];
+    const ids = [...new Set(documentoIds)];
+    const llaves = LLAVES_DEL_DOCUMENTO.map((llave) => inArray(sql`${registroDeEventos.datos}->>${llave}`, ids));
     return this.conEstado(nombres, or(...llaves));
+  }
+
+  async porIds(ids: readonly string[]): Promise<EventoParaRegla[]> {
+    if (ids.length === 0) return [];
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(registroDeEventos)
+      .where(inArray(registroDeEventos.id, [...new Set(ids)]))
+      .orderBy(asc(registroDeEventos.numero));
+    return filas.map(comoEvento);
   }
 
   async conDato(nombres: readonly string[], dato: { llave: string; valor: string }): Promise<EventoConEstado[]> {

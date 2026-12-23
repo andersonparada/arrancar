@@ -78,24 +78,28 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
   }
 
   async registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]> {
-    const anteriores = this.partidas.todas().flatMap((partida) => {
+    const contabilizadas = this.contabilizadasConSuHecho();
+    const esAnterior = ({ hecho }: RegistradaTarde) => hecho.fechaDelHecho < fechaDeInicio;
+    const tardias = contabilizadas.filter(
+      (registrada) => esAnterior(registrada) && esTardia(registrada.partida, fechaDeInicio),
+    );
+    const ids = new Set(tardias.map(({ partida }) => partida.id.valor));
+    const reversas = contabilizadas.filter((registrada) => {
+      const { reversaDeId } = registrada.partida.instantanea();
+      const sobra =
+        esAnterior(registrada) || registrada.hecho.nombre === 'activos-fijos.activo_devuelto_a_construccion';
+      return reversaDeId !== null && ids.has(reversaDeId.valor) && sobra;
+    });
+    return [...reversas, ...tardias];
+  }
+
+  private contabilizadasConSuHecho(): RegistradaTarde[] {
+    return this.partidas.todas().flatMap((partida) => {
       const { estado, hechoEventoId } = partida.instantanea();
       const hecho = hechoEventoId ? this.hechos.de(hechoEventoId) : undefined;
       if (estado !== 'contabilizada' || hecho?.estado !== 'contabilizado') return [];
-      if (hecho.fechaDelHecho >= fechaDeInicio) return [];
       return [{ partida, hecho: { ...hecho, estado: 'anterior_al_inicio' as const } }];
     });
-    const tardias = new Set(
-      anteriores.filter(({ partida }) => esTardia(partida, fechaDeInicio)).map(({ partida }) => partida.id.valor),
-    );
-    const reversaDeTardia = ({ partida }: RegistradaTarde) => {
-      const { reversaDeId } = partida.instantanea();
-      return reversaDeId !== null && tardias.has(reversaDeId.valor);
-    };
-    return [
-      ...anteriores.filter(reversaDeTardia),
-      ...anteriores.filter(({ partida }) => tardias.has(partida.id.valor)),
-    ];
   }
 }
 

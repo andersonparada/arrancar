@@ -8,11 +8,11 @@ import {
 import {
   DescuentoSobreElMaximo,
   LineaSinPrecio,
-  ProductoConDescarga,
   ProductoNoVendible,
   ProductoPorVincular,
   VentaInvalida,
 } from './errores-de-ventas.js';
+import { RequiereInventarios, RequiereProduccion } from './errores-de-descarga.js';
 
 const TOPES: TopesDeDescuento = { sinPermisoEnCentesimas: 1000, maximoEnCentesimas: 5000 };
 
@@ -105,12 +105,16 @@ describe('cálculo de las líneas de una venta', () => {
     expect(() => calcular([producto('a', { activo: false })], [pedida('a')])).toThrow(ProductoNoVendible);
   });
 
-  it('lo que descarga existencias espera a la venta con descarga', () => {
+  it('lo que descarga existencias solo se vende si la empresa las controla, y la receta espera a Producción', () => {
     const articulo = producto('a', { tipo: 'articulo', descarga: 'existencia', articuloId: 'x' });
     const platillo = producto('p', { tipo: 'platillo', descarga: 'receta', articuloId: 'x' });
 
-    expect(() => calcular([articulo], [pedida('a')])).toThrow(ProductoConDescarga);
-    expect(() => calcular([platillo], [pedida('p')])).toThrow(ProductoConDescarga);
+    const conControl = { controlaExistencias: true };
+
+    expect(() => calcular([articulo], [pedida('a')])).toThrow(RequiereInventarios);
+    expect(() => calcular([platillo], [pedida('p')], conControl)).toThrow(RequiereProduccion);
+    const lineas = calcular([articulo], [{ ...pedida('a'), loteId: 'lote' }], conControl).lineas;
+    expect(lineas[0]).toMatchObject({ descarga: 'existencia', articuloId: 'x', loteId: 'lote' });
   });
 
   it('un bien sin existencia se vende solo si la empresa no controla existencias', () => {
@@ -156,13 +160,15 @@ describe('combos', () => {
     expect(resultado.lineas.slice(1).map((linea) => linea.descuento)).toEqual(['0.00', '0.00']);
   });
 
-  it('un combo con un componente que descarga existencias no se vende', () => {
+  it('un combo con un componente que descarga no se vende sin control de existencias', () => {
     const articulo = producto('art', { tipo: 'articulo', descarga: 'existencia', articuloId: 'x' });
     const malo = producto('malo', {
       tipo: 'combo',
       componentes: [{ producto: articulo, cantidadEnDiezmilesimas: 10_000 }],
     });
 
-    expect(() => calcular([malo], [pedida('malo')])).toThrow(ProductoConDescarga);
+    expect(() => calcular([malo], [pedida('malo')])).toThrow(RequiereInventarios);
+    const lineas = calcular([malo], [pedida('malo')], { controlaExistencias: true }).lineas;
+    expect(lineas.map((linea) => linea.descarga)).toEqual(['ninguna', 'existencia']);
   });
 });

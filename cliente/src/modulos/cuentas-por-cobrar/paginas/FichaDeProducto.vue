@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { Pencil, Trash2 } from 'lucide-vue-next';
+import { Link, Pencil, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import VentanaDeVincularArticulo from '../componentes/productos/VentanaDeVincularArticulo.vue';
 import { detallesCompletosDeProducto } from '../composables/productos/detalles-de-producto';
 import { usarFichaDeProducto } from '../composables/productos/usar-ficha-de-producto';
+import { usarVincularArticulo } from '../composables/productos/usar-vincular-articulo';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
 const props = defineProps<{ productoId: string }>();
 
 const ventana = VENTANAS_CUENTAS_POR_COBRAR.productos;
 const { registro, cargando, fallo, cargar, editar, eliminar } = usarFichaDeProducto(props.productoId);
+const vinculo = usarVincularArticulo(registro);
 const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'cuentas-por-cobrar.productos' } };
 </script>
 
@@ -21,6 +24,14 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'cuentas-por
   <div v-if="registro" class="space-y-4">
     <EncabezadoPagina :titulo="String(registro.nombre)" descripcion="Producto" :volver="volver">
       <InsigniaBase v-if="!registro.activo" tono="rojo">Inactivo</InsigniaBase>
+      <BotonBase
+        v-if="vinculo.disponible.value"
+        v-permiso="'cuentas-por-cobrar.productos.editar'"
+        :icono="Link"
+        @click="vinculo.abrir"
+      >
+        Vincular a un artículo
+      </BotonBase>
       <BotonBase
         v-permiso="'cuentas-por-cobrar.productos.editar'"
         variante="secundario"
@@ -40,6 +51,15 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'cuentas-por
     </EncabezadoPagina>
 
     <DatosDelRegistro :detalles="detallesCompletosDeProducto(registro)" />
+    <VentanaDeVincularArticulo
+      :abierta="vinculo.abierta.value"
+      :producto="registro.nombre"
+      :opciones="vinculo.opciones.value"
+      :enviando="vinculo.enviando.value"
+      :errores="vinculo.errores.value"
+      @vincular="vinculo.vincular"
+      @cerrar="vinculo.abierta.value = false"
+    />
     <TarjetaBase v-if="registro.componentes.length">
       <h2 class="mb-2 font-semibold">Componentes del combo</h2>
       <ul class="divide-y divide-tierra-200 text-sm dark:divide-tierra-700">

@@ -86,7 +86,8 @@ export class ResponderSaldosDeAuxiliaresDeInventarios {
     const dias = diasDeAvisoDelPuente ?? DIAS_DE_AVISO_POR_OMISION;
     const atrasadas = await this.dependencias.lecturas.comprasSinRecibir({
       alCorte: fecha,
-      emitidasHasta: sumarDias(fecha, -dias),
+      // «Más de N días»: la de hace N todavía no.
+      emitidasHasta: sumarDias(fecha, -(dias + 1)),
     });
     if (!atrasadas) return [];
     const { cantidad, desde } = atrasadas;

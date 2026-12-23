@@ -13,6 +13,7 @@ const contexto: ContextoDeReglas = {
   aperturaArmadaEn: null,
   ejerciciosCerrados: new Set(),
   comisionesConFactura: 'por_libro_de_compras',
+  ajusteDeLoSalido: 'segun_destino',
 };
 const evento: EventoParaRegla = { id: 'e', nombre: 'x.y', version: 1, datos: {}, ocurridoEn: new Date('2026-03-01') };
 const partida = (fechaDelHecho: string, extra: Partial<PartidaPlanificada> = {}): PartidaPlanificada => ({
@@ -38,13 +39,13 @@ describe('planes de varias partidas y en espera', () => {
   });
 
   it('un hecho en espera anterior al inicio no espera', () => {
-    const plan = { tipo: 'en_espera' as const, codigo: 'x', detalle: 'y', partida: partida('2025-12-01') };
+    const plan = { tipo: 'en_espera' as const, codigo: 'x', detalle: 'y', partidas: [partida('2025-12-01')] };
 
     expect(planDesdeElInicio(plan, contexto, evento)).toBeNull();
   });
 
   it('en espera cuenta como alta; una partida accesoria, no', () => {
-    const espera = { tipo: 'en_espera' as const, codigo: 'x', detalle: 'y', partida: partida('2026-02-01') };
+    const espera = { tipo: 'en_espera' as const, codigo: 'x', detalle: 'y', partidas: [partida('2026-02-01')] };
 
     expect(partidasDeAlta(espera)).toHaveLength(1);
     expect(partidasDeAlta({ tipo: 'partida', partida: partida('2026-02-01', { accesoria: true }) })).toEqual([]);

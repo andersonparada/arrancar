@@ -1,5 +1,6 @@
 import type { DatosComunes, RenglonDeEvento } from '../../../../core/contratos/inventarios.contratos.js';
 import type { EventoParaRegla, LineaPlanificada, PartidaPlanificada, PlanDeHecho } from '../plan-de-hecho.js';
+import { RECUPERACION_DE_COSTOS } from './recuperacion-de-costos.js';
 import { glosaDe } from './glosas.js';
 import {
   costoDeVentas,
@@ -65,13 +66,13 @@ function lineasDelRenglon(renglon: Renglon, evento: EventoParaRegla): LineaPlani
  */
 function segunElCorregido(documentoId: string, lineas: LineaPlanificada[]): PartidaPlanificada['segunElOrigen'] {
   const haber = lineas.filter((linea) => linea.haber > 0);
-  const cambiando = (rol: 'otros_ingresos' | 'apertura_por_regularizar') =>
-    haber.map((linea) => ({ rol, debe: 0, haber: linea.haber }));
+  const cambiando = (cuenta: Pick<LineaPlanificada, 'rol' | 'llave'>) =>
+    haber.map((linea) => ({ ...cuenta, debe: 0, haber: linea.haber }));
   return {
     origen: { modulo: ORIGENES_DE_INVENTARIOS.documentos, documentoId },
-    ejercicioAnterior: cambiando('otros_ingresos'),
+    ejercicioAnterior: cambiando(RECUPERACION_DE_COSTOS),
     conservarBalance: true,
-    recogidoPorLaApertura: cambiando('apertura_por_regularizar'),
+    recogidoPorLaApertura: cambiando({ rol: 'apertura_por_regularizar' }),
   };
 }
 

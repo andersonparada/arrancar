@@ -1,0 +1,3 @@
+ALTER TABLE "contabilidad"."hechos" ADD COLUMN "aviso_codigo" text;--> statement-breakpoint
+CREATE INDEX "hechos_con_aviso_idx" ON "contabilidad"."hechos" USING btree ("empresa_id","aviso_codigo") WHERE "contabilidad"."hechos"."aviso_codigo" is not null;--> statement-breakpoint
+ALTER TABLE "contabilidad"."hechos" ADD CONSTRAINT "hechos_aviso_valido" CHECK ("contabilidad"."hechos"."aviso_codigo" is null or "contabilidad"."hechos"."aviso_codigo" in ('nota_de_ejercicio_anterior', 'soporte_de_ejercicio_anterior'));

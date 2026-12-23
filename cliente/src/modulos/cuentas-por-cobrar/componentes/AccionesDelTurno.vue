@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { ClipboardCheck, Lock } from 'lucide-vue-next';
+import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
+import { ClipboardCheck, HandCoins, Lock } from 'lucide-vue-next';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { TIPOS_DE_MOVIMIENTO } from '../composables/edicion-de-movimiento';
 import type { Arqueo, TipoManual } from '../servicios/tipos-de-caja';
@@ -8,7 +11,9 @@ import type { Arqueo, TipoManual } from '../servicios/tipos-de-caja';
  * Lo que se hace con un turno abierto. Cada botón se ve solo con su permiso; si ya hay un arqueo de cierre vigente,
  * cerrar no pide contar otra vez.
  */
-defineProps<{ cierreHecho: Arqueo | null; cerrando: boolean; sinCatalogos?: boolean }>();
+defineProps<{ turnoId: string; cierreHecho: Arqueo | null; cerrando: boolean; sinCatalogos?: boolean }>();
+const sesion = usarSesion();
+const conCartera = computed(() => sesion.config('cuentas-por-cobrar.funciones.cartera', false));
 const emit = defineEmits<{
   movimiento: [tipo: TipoManual];
   arqueo: [];
@@ -19,6 +24,15 @@ const emit = defineEmits<{
 
 <template>
   <div class="space-y-4">
+    <span v-if="conCartera" v-permiso="'cuentas-por-cobrar.pagos.recibir'" class="block">
+      <RouterLink
+        :to="{ name: 'cuentas-por-cobrar.cobro-en-caja', query: { turnoId } }"
+        class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-campo-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-campo-800 focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none sm:w-auto dark:bg-campo-600"
+      >
+        <HandCoins class="size-4" aria-hidden="true" />
+        Recibir el pago de un cliente
+      </RouterLink>
+    </span>
     <section aria-labelledby="titulo-de-movimientos" class="space-y-2">
       <h2 id="titulo-de-movimientos" class="text-sm font-semibold text-tierra-600 dark:text-tierra-300">
         Registrar un movimiento de dinero

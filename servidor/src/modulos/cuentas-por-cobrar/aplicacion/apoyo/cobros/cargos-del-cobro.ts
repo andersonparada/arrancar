@@ -13,7 +13,7 @@ export class CargosDelCobro {
   /**
    * Bloquea los cargos en orden de id (así dos cobros a la vez no se cruzan, ni con una aplicación de abono) y los
    * lee ya bloqueados. `indices` dice en qué línea del cobro vino cada cargo, para señalar el campo del error.
-   * @throws CargoNoDisponible, CargoDeControlEnReciboDeCobro
+   * @throws CargoNoDisponible
    */
   async cargar(clienteId: string, indices: ReadonlyMap<string, number>): Promise<Map<string, CargoParaCobrar>> {
     const cargos = new Map<string, CargoParaCobrar>();
