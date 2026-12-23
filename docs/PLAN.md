@@ -7719,3 +7719,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   aprueba con jornadas sin repartir, salvo que la empresa lo configure. Sirve a cualquier rubro. Trae el SQL ya comprobado en una base
   temporal y el orden en diez commits; siete preguntas con recomendación, que no detienen el primero. Detalle en
   `docs/modulos/diseno-planilla.md`, §39.
+- **2026-12-22, PL-CU hecho (servidor de cuadrillas).** Catálogo, jornadas, reparto con alta rápida, bloqueo al aprobar, reporte y
+  contingencia, con la recomendación en las preguntas de §39.21. Faltan las pantallas (PL-CUc) y la revisión de `seguridad`.
+  Migraciones de Planilla 0084 y 0085, que chocan en número con las de PL-8g. Detalle en `docs/modulos/diseno-planilla.md`, §39.22.
