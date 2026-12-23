@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import '../../core/contratos/libro-de-ventas.contratos.js';
+import type { DependenciasDeAplicar } from '../aplicacion/apoyo/aplicaciones/dependencias-de-aplicaciones.js';
 import { AplicarAbono } from '../aplicacion/casos-uso/aplicaciones/aplicar-abono.js';
 import {
   ListarAplicacionesDeDocumento,
@@ -9,6 +10,7 @@ import {
 import { QuitarAplicacionDeAbono } from '../aplicacion/casos-uso/aplicaciones/quitar-aplicacion-de-abono.js';
 import { AplicacionesControlador } from '../http/aplicaciones.controlador.js';
 import { rutasDeAplicaciones } from '../http/aplicaciones.rutas.js';
+import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
 import { ConsultasDeAplicacionesDrizzle } from '../infraestructura/persistencia/consultas-de-aplicaciones.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
@@ -17,6 +19,15 @@ import { RepositorioDeAplicacionesDrizzle } from '../infraestructura/persistenci
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
+
+/** Aplicar un abono a mano: además lee la carga inicial, por la fecha mínima. */
+function aplicarAbono(comunes: Omit<DependenciasDeAplicar, 'consultas' | 'cargaInicial'>): AplicarAbono {
+  return new AplicarAbono({
+    ...comunes,
+    consultas: new ConsultasDeDocumentosDrizzle(),
+    cargaInicial: new CargaInicialEnMediador(),
+  });
+}
 
 /**
  * Raíz de composición de las aplicaciones de abonos y de los saldos derivados de un cliente: aplicar un abono a mano,
@@ -36,10 +47,10 @@ export function rutasDeAplicacionesComponidas(): FastifyPluginAsync {
     reloj,
   };
   const movimientos = new MovimientosDeDocumentosDrizzle();
-  const consultas = new ConsultasDeDocumentosDrizzle();
+  const aplicar = aplicarAbono({ guardia, documentos, aplicaciones, libro, reloj });
   return rutasDeAplicaciones(
     new AplicacionesControlador({
-      aplicar: new AplicarAbono({ guardia, documentos, consultas, aplicaciones, libro, reloj }),
+      aplicar,
       quitar: new QuitarAplicacionDeAbono({ guardia, documentos, aplicaciones, movimientos, libro, auditoria }),
       listar: new ListarAplicacionesDeDocumento(paraLeer),
       saldos: new ObtenerSaldosDelCliente(paraLeer),

@@ -19,6 +19,7 @@ import { enTransaccionSegura } from '../pruebas/en-transaccion-segura.js';
 import { AuditoriaPostgres } from './auditoria-postgres.js';
 import { auditoria } from './persistencia/auditoria.tablas.js';
 import { bdPropietario } from '../../base-datos/sembrado-de-prueba.soporte.js';
+import { vaciarTablas } from '../../base-datos/vaciar-tablas.soporte.js';
 
 let enA: ContextoEmpresa;
 let enB: ContextoEmpresa;
@@ -27,7 +28,7 @@ let otroUsuarioDeA: ContextoEmpresa;
 async function vaciarComoPropietario(): Promise<void> {
   const conexion = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
   await conexion.connect();
-  await conexion.query('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(conexion, ['core.cuentas', 'core.usuarios']);
   await conexion.end();
 }
 

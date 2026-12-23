@@ -11,6 +11,8 @@ export interface OrigenesRevisados {
   fechas: string[];
   /** Las notas o saldos a favor de donde sale: tampoco antes de que entraran a la cartera. */
   notas: DocumentoPorCobrar[];
+  /** Alguno de los recibos o notas vino como saldo inicial. */
+  hayInicial: boolean;
 }
 
 /**
@@ -25,16 +27,20 @@ export class OrigenesDeDevolucion {
     const conIndice = origenes.map((origen, indice) => ({ ...origen, indice }));
     const cobros: CobroConSaldo[] = [];
     const fechas: string[] = [];
+    let hayInicial = false;
     for (const origen of ordenados(conIndice.filter(({ cobroId }) => cobroId !== null))) {
       const cobro = await this.recibo(clienteId, origen);
       cobros.push(cobro);
       fechas.push(cobro.fecha);
+      hayInicial ||= cobro.forma === 'saldo_inicial';
     }
     const notas: DocumentoPorCobrar[] = [];
     for (const origen of ordenados(conIndice.filter(({ abonoId }) => abonoId !== null))) {
-      notas.push(await this.nota(clienteId, origen));
+      const nota = await this.nota(clienteId, origen);
+      notas.push(nota);
+      hayInicial ||= nota.origen === 'saldo_inicial';
     }
-    return { cobros, fechas, notas };
+    return { cobros, fechas, notas, hayInicial };
   }
 
   private async recibo(clienteId: string, origen: OrigenConIndice): Promise<CobroConSaldo> {

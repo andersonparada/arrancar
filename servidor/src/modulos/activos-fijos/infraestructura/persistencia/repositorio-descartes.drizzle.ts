@@ -11,10 +11,15 @@ import { descartesDeLineas } from './descartes.tablas.js';
 export class RepositorioDescartesDrizzle implements RepositorioDescartes {
   async vigente(lineaId: string): Promise<DescarteDeLinea | null> {
     const [fila] = await transaccionEnCurso()
-      .select()
+      .select({
+        id: descartesDeLineas.id,
+        documentoId: descartesDeLineas.documentoDeCompraId,
+        motivo: descartesDeLineas.motivo,
+        descartadaEn: descartesDeLineas.creadoEn,
+      })
       .from(descartesDeLineas)
       .where(and(eq(descartesDeLineas.lineaDeDocumentoId, lineaId), eq(descartesDeLineas.vigente, true)));
-    return fila ? { id: fila.id, lineaId, documentoId: fila.documentoDeCompraId, motivo: fila.motivo } : null;
+    return fila ? { ...fila, lineaId } : null;
   }
 
   async agregar({ empresaId, lineaId, documentoId, motivo }: NuevoDescarte): Promise<void> {

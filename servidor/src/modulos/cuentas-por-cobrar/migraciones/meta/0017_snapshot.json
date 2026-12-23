@@ -1,5 +1,5 @@
 {
-  "id": "f12d3fb0-8de2-40f1-ab75-7cf7810ca1f0",
+  "id": "e3cf009c-d84b-4d1c-89a0-4b00b7a831ef",
   "prevId": "01051a0b-2518-44b4-94ad-87472c8af9b3",
   "version": "7",
   "dialect": "postgresql",
@@ -6506,12 +6506,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "ingresado_el": {
-          "name": "ingresado_el",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
         "vencimiento": {
           "name": "vencimiento",
           "type": "date",
@@ -6642,38 +6636,6 @@
         }
       },
       "indexes": {
-        "documentos_documento_unico": {
-          "name": "documentos_documento_unico",
-          "columns": [
-            {
-              "expression": "documento_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"cuentas_por_cobrar\".\"documentos\".\"origen\" = 'libro_de_ventas'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "documentos_documento_idx": {
-          "name": "documentos_documento_idx",
-          "columns": [
-            {
-              "expression": "documento_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"cuentas_por_cobrar\".\"documentos\".\"documento_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "documentos_venta_vigente_unico": {
           "name": "documentos_venta_vigente_unico",
           "columns": [
@@ -6945,6 +6907,13 @@
             "empresa_id",
             "cliente_id"
           ]
+        },
+        "documentos_documento_unico": {
+          "name": "documentos_documento_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "documento_id"
+          ]
         }
       },
       "policies": {
@@ -6966,11 +6935,7 @@
         },
         "documentos_libro_segun_origen": {
           "name": "documentos_libro_segun_origen",
-          "value": "(\"cuentas_por_cobrar\".\"documentos\".\"origen\" in ('libro_de_ventas', 'sin_auxiliar')) = (\"cuentas_por_cobrar\".\"documentos\".\"documento_id\" is not null)"
-        },
-        "documentos_ingresado_segun_origen": {
-          "name": "documentos_ingresado_segun_origen",
-          "value": "(\"cuentas_por_cobrar\".\"documentos\".\"origen\" = 'sin_auxiliar') = (\"cuentas_por_cobrar\".\"documentos\".\"ingresado_el\" is not null)"
+          "value": "(\"cuentas_por_cobrar\".\"documentos\".\"origen\" = 'libro_de_ventas') = (\"cuentas_por_cobrar\".\"documentos\".\"documento_id\" is not null)"
         },
         "documentos_venta_segun_origen": {
           "name": "documentos_venta_segun_origen",

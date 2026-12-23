@@ -21,6 +21,7 @@ import { categorias } from './categorias.tablas.js';
 import { conversiones } from './conversiones.tablas.js';
 import { lotes } from './lotes.tablas.js';
 import { unidades } from './unidades.tablas.js';
+import { vaciarTablas } from '../../../core/base-datos/vaciar-tablas.soporte.js';
 
 let usuarioId: string;
 let cuentaA: string;
@@ -92,7 +93,7 @@ const insertarArticulo = (valores: Articulo, contexto = enA1()) =>
 
 beforeAll(async () => {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-  await comoPropietario('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
   const [cuenta] = await bd.insert(cuentas).values({ nombre: 'Cuenta A' }).returning();
   const [usuario] = await bd
     .insert(usuarios)

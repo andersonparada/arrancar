@@ -14,6 +14,9 @@ const ZONA = "'America/Guatemala'";
 const diaTexto = (columna: string): string => `(${columna} at time zone ${ZONA})::date`;
 const dia = (columna: string): SQL => sql.raw(diaTexto(columna));
 
+/** Una fecha `AAAA-MM-DD`, una expresión SQL de fecha o `null` (sin corte: lo de hoy). */
+export type CorteSql = string | SQL | null;
+
 /** Cómo se lee la vigencia de una aplicación: su alias, su fecha de inicio y, si lo hay, el día en que vale su baja. */
 interface OrigenDeVigencia {
   alias: string;
@@ -26,7 +29,7 @@ interface OrigenDeVigencia {
  * Una aplicación (de cobro, de abono o de retención) cuenta si está vigente o, con corte, si se desactivó después de él.
  * La baja vale desde la fecha del hecho (rechazo o anulación del cobro) y, si no la hay, desde la última actualización.
  */
-function vigenteAlCorte(origen: OrigenDeVigencia, corte: string | null): SQL {
+export function vigenteAlCorte(origen: OrigenDeVigencia, corte: CorteSql): SQL {
   const { alias, fecha } = origen;
   if (corte === null) return sql.raw(`${alias}.vigente`);
   const ultima = diaTexto(`${alias}.actualizado_en`);
@@ -35,7 +38,7 @@ function vigenteAlCorte(origen: OrigenDeVigencia, corte: string | null): SQL {
 }
 
 /** Un registro con `estado` (ajuste, castigo, recuperación, devolución) cuenta si está vigente o se anuló después del corte. */
-function estadoAlCorte(alias: string, corte: string | null): SQL {
+export function estadoAlCorte(alias: string, corte: CorteSql): SQL {
   if (corte === null) return sql.raw(`${alias}.estado = 'vigente'`);
   return sql`${sql.raw(`${alias}.fecha <= `)}${corte}::date and (${sql.raw(`${alias}.estado = 'vigente' or `)}${dia(`${alias}.anulado_en`)} > ${corte}::date)`;
 }

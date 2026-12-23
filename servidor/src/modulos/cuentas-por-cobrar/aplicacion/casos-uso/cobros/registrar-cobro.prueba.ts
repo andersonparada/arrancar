@@ -229,7 +229,7 @@ describe('clase del recibo de un anticipo en la oficina (§24.8-I)', () => {
   ] as const)('con la clase %s sale con su numeración, título y leyenda', async (clase, numero, titulo) => {
     const cobro = await e.caso().ejecutar(operador, e.pedido({ ...anticipo, claseDelSaldoAFavor: clase }));
     const fila = (await e.cobros.buscar(cobro.id))!;
-    const recibo = reciboDeCobroDto(fila, { aplicaciones: [], retenciones: [] });
+    const recibo = reciboDeCobroDto(fila, { aplicaciones: [], retenciones: [], diferencias: [] });
     expect(recibo).toMatchObject({ claseDeRecibo: clase, numeroImpreso: numero, titulo });
     expect(recibo.leyenda).toBe(TEXTOS_DEL_RECIBO[clase].leyenda);
   });

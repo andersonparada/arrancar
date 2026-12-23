@@ -137,7 +137,7 @@ describe('huellas para autorizar (las mismas que calcula el servidor)', () => {
 describe('cruce', () => {
   const factura = {
     id: 'f',
-    tipo: 'FACT',
+    tipo: 'factura',
     serie: null,
     numero: '1',
     fechaEmision: '2026-01-01',
@@ -162,7 +162,7 @@ describe('anular un cobro', () => {
 
   it('dice qué hay que deshacer antes', () => {
     expect(sePuedeAnular(cobro)).toBe(true);
-    expect(motivoDeNoAnular({ ...cobro, forma: 'caja' })).toContain('Caja');
+    expect(motivoDeNoAnular({ ...cobro, forma: 'caja' })).toContain('quitar lo que pagó o devolver lo que sobró');
     expect(motivoDeNoAnular({ ...cobro, depositoDeEfectivoId: 'd' })).toContain('depósito');
     expect(motivoDeNoAnular({ ...cobro, devuelto: '1.00' })).toContain('devolución');
     expect(sePuedeAnular({ ...cobro, estado: 'anulado' })).toBe(false);
@@ -173,7 +173,8 @@ describe('diferencia menor', () => {
   const cargo: CargoParaCobrar = {
     id: 'f',
     documentoId: 'd',
-    tipo: 'FACT',
+    origen: 'libro_de_ventas',
+    tipo: 'factura',
     serie: null,
     numero: '1',
     fechaEmision: '2026-01-01',

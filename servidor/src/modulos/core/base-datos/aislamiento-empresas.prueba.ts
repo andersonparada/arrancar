@@ -17,6 +17,7 @@ import { bd, grupoConexiones } from './conexion.js';
 import { enTransaccionSegura } from '../compartido/pruebas/en-transaccion-segura.js';
 import { migrarModulos } from './migrador.js';
 import { bdPropietario } from './sembrado-de-prueba.soporte.js';
+import { vaciarTablas } from './vaciar-tablas.soporte.js';
 
 let usuarioId: string;
 let cuentaId: string;
@@ -26,7 +27,7 @@ let empresaB: string;
 async function vaciarComoPropietario(): Promise<void> {
   const conexion = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
   await conexion.connect();
-  await conexion.query('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(conexion, ['core.cuentas', 'core.usuarios']);
   await conexion.end();
 }
 

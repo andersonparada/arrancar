@@ -1,4 +1,5 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import type { CargaInicial, EstadoDeLaCarga } from '../aplicacion/puertos/puertos-de-saldos-iniciales.js';
 import type { AjusteDeSaldo, AjusteNuevo } from '../dominio/ajuste-de-saldo.js';
 import type { Devolucion, DevolucionNueva } from '../dominio/devolucion.js';
 import type { CobroConSaldo } from '../dominio/saldo-a-favor.js';
@@ -190,5 +191,15 @@ export class BancoDeDevolucionesEnMemoria implements OrdenesDeDevolucionAlBanco 
 
   async medios() {
     return { cuentas: [], chequeras: [] };
+  }
+}
+
+/** La carga inicial de la empresa; sin fecha de inicio no hay límite de fechas. */
+export class CargaInicialEnMemoria implements CargaInicial {
+  fechaDeInicio: string | null = null;
+  cerrada = false;
+
+  async obtener(): Promise<EstadoDeLaCarga> {
+    return { fechaDeInicio: this.fechaDeInicio, cerrada: this.cerrada };
   }
 }

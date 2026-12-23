@@ -16,6 +16,7 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { definicionesModulos } from '../../../indice.js';
 import { cuentas } from './cuentas.tablas.js';
+import { vaciarTablas } from '../../../core/base-datos/vaciar-tablas.soporte.js';
 
 export interface EmpresaDePrueba {
   contexto: ContextoEmpresa;
@@ -94,7 +95,7 @@ async function armarEmpresa(contexto: ContextoEmpresa): Promise<EmpresaDePrueba>
 /** Migra, limpia y crea dos empresas de una misma cuenta, cada una con sus cuentas contables. */
 export async function armarBase(nombreDeUsuario: string): Promise<{ a: EmpresaDePrueba; b: EmpresaDePrueba }> {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-  await comoPropietario('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
   const [suscriptor] = await bd.insert(cuentasDeSuscriptor).values({ nombre: 'Cuenta de partidas' }).returning();
   const [usuario] = await bd
     .insert(usuarios)

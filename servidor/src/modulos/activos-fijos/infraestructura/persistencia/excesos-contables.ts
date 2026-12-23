@@ -1,12 +1,9 @@
-import { and, eq, gt, lt, lte, or, sql, type AnyColumn, type SQL } from 'drizzle-orm';
+import { and, eq, gt, lt, lte, or, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { mejoras } from './mejoras.tablas.js';
+import { diaDeGuatemala } from './sql-de-lineas.js';
 import { tramos } from './tramos.tablas.js';
-
-/** El día de Guatemala de una marca de tiempo. */
-export const diaDeGuatemala = (columna: SQL | AnyColumn): SQL =>
-  sql`(${columna} at time zone 'America/Guatemala')::date`;
 
 /**
  * Qué mejoras cuentan en cada lectura de la acumulada (CT-ORI-e). Se decide por el estado y la fecha de la mejora y no por

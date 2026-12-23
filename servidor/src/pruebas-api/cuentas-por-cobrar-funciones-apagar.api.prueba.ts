@@ -21,8 +21,8 @@ let cuenta: CuentaDePrueba;
 /** Un cobro de Q40 que no se aplicó a ningún cargo: saldo a favor del cliente de la cuenta. */
 async function cobroSinAplicar(): Promise<string> {
   const [fila] = await comoPropietario<{ id: string }>(
-    `insert into cuentas_por_cobrar.cobros (empresa_id, cuenta_id, cliente_id, numero, anio_de_numero, forma, fecha, monto)
-     select empresa_id, cuenta_id, cliente_id, 1, 0, 'saldo_inicial', '2026-11-20', 40.00
+    `insert into cuentas_por_cobrar.cobros (empresa_id, cuenta_id, cliente_id, numero, anio_de_numero, clase_de_recibo, forma, fecha, monto)
+     select empresa_id, cuenta_id, cliente_id, 1, 0, 'cobro', 'saldo_inicial', '2026-11-20', 40.00
      from cuentas_por_cobrar.documentos where empresa_id = $1 limit 1 returning id`,
     [cuenta.empresaId],
   );

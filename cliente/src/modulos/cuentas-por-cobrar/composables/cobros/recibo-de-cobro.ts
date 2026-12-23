@@ -1,5 +1,6 @@
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import { nombreDelTipo, NOMBRES_DE_FORMA, NOMBRES_DE_MEDIO } from '../../textos-de-cobros';
+import { nombreDelTipo } from '../../textos';
+import { NOMBRES_DE_FORMA, NOMBRES_DE_MEDIO } from '../../textos-de-cobros';
 import type { LineaDeCobro, ReciboDeCobro } from '../../servicios/tipos-de-cobros';
 
 const suma = (lineas: LineaDeCobro[]): number =>
@@ -11,6 +12,15 @@ export function textoDeLoQueAmpara(linea: Pick<LineaDeCobro, 'tipo' | 'documento
   const tipo = linea.tipo === 'comprobante_interno' ? 'No.' : nombreDelTipo(linea.tipo);
   const base = `${tipo} ${linea.documento}`;
   return linea.autorizacionFel ? `${base} · autorización ${linea.autorizacionFel}` : base;
+}
+
+/** Lo que el recibo bajó de cada documento, por separado: solo lo primero es dinero recibido. */
+export function seccionesDelRecibo(recibo: Pick<ReciboDeCobro, 'aplicaciones' | 'retenciones' | 'diferencias'>) {
+  return [
+    { titulo: 'Ampara el pago de', lineas: recibo.aplicaciones },
+    { titulo: 'Retenciones que el cliente descontó (no es dinero recibido)', lineas: recibo.retenciones },
+    { titulo: 'Diferencias que la empresa perdonó (no es dinero recibido)', lineas: recibo.diferencias },
+  ].filter(({ lineas }) => lineas.length > 0);
 }
 
 /** Lo cobrado en dinero, lo retenido y lo que el recibo cubre en total (dinero más retenciones), como texto. */

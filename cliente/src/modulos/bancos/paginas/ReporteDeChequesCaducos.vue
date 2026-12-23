@@ -90,6 +90,7 @@ const exportar = (): Promise<void> => intercambio.exportar(filtroDeLaConsulta(fi
       :monto="anulacion.total.value.monto"
       :por-moneda="anulacion.total.value.porMoneda"
       :cantidad-de-apertura="anulacion.deApertura.value"
+      :avisos-de-modulos="anulacion.avisosDeModulos.value"
       :corte="anulacion.corte.value"
       :errores="anulacion.ventana.errores.value"
       :problemas="anulacion.ventana.problemas.value"

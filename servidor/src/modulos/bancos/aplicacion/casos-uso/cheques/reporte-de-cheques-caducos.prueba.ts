@@ -15,6 +15,7 @@ const operador = operadorDePrueba();
 
 const cheque = (cambios: Partial<ChequeEnCirculacionCrudo>): ChequeEnCirculacionCrudo => ({
   parteDeApertura: null,
+  moduloDeOrigen: null,
   chequeId: 'c-1',
   movimientoId: 'm-1',
   cuentaBancariaId: 'cb-1',
@@ -73,6 +74,26 @@ describe('reporte de cheques caducos', () => {
       { moneda: 'GTQ', cantidad: 1, monto: '100.50' },
       { moneda: 'USD', cantidad: 2, monto: '15.50' },
     ]);
+  });
+
+  it.each([
+    [null, null, 'suelto'],
+    [null, 'planilla', 'planilla'],
+    [null, 'caja-chica', 'caja_chica'],
+    [null, 'cuentas-por-liquidar', 'cuentas_por_liquidar'],
+    ['cheque_posfechado' as const, 'cuentas-por-pagar', 'cuentas_por_pagar'],
+    ['cheque_en_circulacion' as const, 'cuentas-por-pagar', 'apertura'],
+  ])('parte %s y módulo %s: origen %s', async (parteDeApertura, moduloDeOrigen, origen) => {
+    const reporte = new ReporteDeChequesCaducos({
+      unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+      consultas: new ConsultasDeChequesEnCirculacionFijas([cheque({ parteDeApertura, moduloDeOrigen })]),
+      politicaDeVencimiento: new PoliticaDeVencimientoFija(7),
+      reloj: new RelojFijo('2026-09-29'),
+    });
+
+    const resultado = await reporte.ejecutar(operador);
+
+    expect(resultado.cheques[0]).toMatchObject({ origen, moduloDeOrigen });
   });
 
   it('el filtro de meses manda sobre la variable', async () => {

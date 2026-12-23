@@ -8,6 +8,7 @@ import type { EdicionDeRecepcion } from '../../composables/recepciones/edicion-d
 import type { CatalogoDeRenglones } from '../../composables/documentos/usar-catalogo-de-renglones';
 import AvisoDeReferencias from '../compartido/AvisoDeReferencias.vue';
 import FilaDeRenglonRecibido from './FilaDeRenglonRecibido.vue';
+import AvisoDeTrabajando from '../compartido/AvisoDeTrabajando.vue';
 
 /** Recibir las líneas elegidas en una bodega: lo que no se reciba completo queda en la bandeja. */
 defineProps<{
@@ -68,6 +69,7 @@ const emit = defineEmits<{
         </li>
       </ul>
       <CampoTexto v-model="edicion.observaciones" etiqueta="Observaciones" multilinea :error="errores.observaciones" />
+      <AvisoDeTrabajando :activo="enviando" />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>

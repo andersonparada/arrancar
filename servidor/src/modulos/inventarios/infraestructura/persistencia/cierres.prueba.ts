@@ -2,7 +2,6 @@
  * Prueba de integración contra PostgreSQL (base de pruebas): el repositorio de cierres entrega el nombre de quien
  * cerró y de quien reabrió el mes, no solo su id.
  */
-import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configuracion } from '../../../../configuracion.js';
 import { bd, grupoConexiones } from '../../../core/base-datos/conexion.js';
@@ -16,16 +15,7 @@ import { usuarios } from '../../../core/identidad/infraestructura/persistencia/u
 import { definicionesModulos } from '../../../indice.js';
 import { cierres } from './cierres.tablas.js';
 import { RepositorioDeCierresDrizzle } from './repositorio-de-cierres.drizzle.js';
-
-async function comoPropietario(consulta: string): Promise<void> {
-  const conexion = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
-  await conexion.connect();
-  try {
-    await conexion.query(consulta);
-  } finally {
-    await conexion.end();
-  }
-}
+import { vaciarTablas } from '../../../core/base-datos/vaciar-tablas.soporte.js';
 
 let contexto: ContextoEmpresa;
 let ana: string;
@@ -34,7 +24,7 @@ const repositorio = new RepositorioDeCierresDrizzle();
 
 beforeAll(async () => {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-  await comoPropietario('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
   const [cuenta] = await bd.insert(cuentas).values({ nombre: 'Cuenta A' }).returning();
   const personas = await bd
     .insert(usuarios)

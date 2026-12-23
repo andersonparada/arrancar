@@ -13,8 +13,8 @@ type NotaConMarca = Pick<Movimiento, 'id' | 'fecha' | 'marcadaParaModulo' | 'pue
 
 /**
  * De las notas de la cuenta, las marcadas para Cuentas por pagar (las de Cuentas por cobrar no) que el servidor deja desmarcar y que son candidatas
- * de esta conciliación, de la más antigua a la más reciente. Si una está ligada a un pago, el servidor la rechaza al
- * desmarcar: aquí no se adivina.
+ * de esta conciliación, de la más antigua a la más reciente. Las ligadas a un pago no salen: el servidor responde
+ * `puedeDesmarcar: false`.
  */
 export function notasMarcadasDeLaConciliacion<T extends NotaConMarca>(
   notas: T[],
@@ -29,5 +29,5 @@ export function notasMarcadasDeLaConciliacion<T extends NotaConMarca>(
 /** El resumen de la lista: cuántas hay, en singular o plural. */
 export const resumenDeNotasMarcadas = (cantidad: number): string =>
   cantidad === 1
-    ? 'Hay 1 nota marcada para Cuentas por pagar. Si ya se ligó a un pago, no se puede desmarcar.'
-    : `Hay ${cantidad} notas marcadas para Cuentas por pagar. Las que ya se ligaron a un pago no se pueden desmarcar.`;
+    ? 'Hay 1 nota marcada para Cuentas por pagar que todavía no se ha ligado a un pago.'
+    : `Hay ${cantidad} notas marcadas para Cuentas por pagar que todavía no se han ligado a un pago.`;

@@ -124,8 +124,22 @@
     {
       "idx": 17,
       "version": "7",
-      "when": 1798010040714,
-      "tag": "0017_cxc_1s_origen_sin_auxiliar",
+      "when": 1798013607289,
+      "tag": "0017_cxc_6_saldos_iniciales",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798013608289,
+      "tag": "0018_cxc_6_turnos_abiertos",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798036917959,
+      "tag": "0019_cxc_1s_origen_sin_auxiliar",
       "breakpoints": true
     }
   ]

@@ -17,6 +17,7 @@ import { usuarios } from '../../../core/identidad/infraestructura/persistencia/u
 import { definicionesModulos } from '../../../indice.js';
 import { cuentas } from './cuentas.tablas.js';
 import { enlaces } from './enlaces.tablas.js';
+import { vaciarTablas } from '../../../core/base-datos/vaciar-tablas.soporte.js';
 
 let usuarioId: string;
 let cuentaA: string;
@@ -84,7 +85,7 @@ async function cuentaDeDetalle(empresaId: string) {
 
 beforeAll(async () => {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-  await comoPropietario('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
   const [suscriptor] = await bd.insert(cuentasDeSuscriptor).values({ nombre: 'Cuenta A' }).returning();
   const [usuario] = await bd
     .insert(usuarios)

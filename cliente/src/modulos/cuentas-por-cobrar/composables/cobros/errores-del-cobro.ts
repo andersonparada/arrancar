@@ -1,5 +1,5 @@
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
-import type { CargoParaCobrar } from '../../servicios/tipos-de-cobros';
+import type { CargoParaCobrar, RetencionPorDescontar } from '../../servicios/tipos-de-cobros';
 import { pideClaseDelAnticipo, resumenDelCobro, type EdicionDeCobro } from './edicion-de-cobro';
 
 type Errores = Record<string, string>;
@@ -72,17 +72,31 @@ function erroresDeLoQueSeAnticipa(edicion: EdicionDeCobro): Errores {
   return {};
 }
 
+/** La retención que no trae documento tiene que decir de qué saldo inicial es. */
+function erroresDeLasRetenciones(edicion: EdicionDeCobro, disponibles: RetencionPorDescontar[]): Errores {
+  const sinDocumento = disponibles.filter(
+    ({ id, documentoId }) => !documentoId && edicion.retencionesElegidas.includes(id),
+  );
+  if (sinDocumento.every(({ id }) => edicion.cargosDeRetencion[id])) return {};
+  return { retenciones: 'Diga de qué factura o nota de débito es cada retención marcada.' };
+}
+
 const MENSAJE_DE_CUENTA_FALLIDA =
   'No se pudo traer lo que debe el cliente. Pulse «Reintentar» antes de registrar el cobro.';
 
 /** Lo que no hace falta mandar al servidor para saber que está mal. */
-export function erroresDelCobro(edicion: EdicionDeCobro, cargos: CargoParaCobrar[], fallaLaCuenta = false): Errores {
+export function erroresDelCobro(
+  edicion: EdicionDeCobro,
+  cargos: CargoParaCobrar[],
+  { fallaLaCuenta = false, retenciones = [] as RetencionPorDescontar[] } = {},
+): Errores {
   if (fallaLaCuenta && edicion.clienteId) return { cargos: MENSAJE_DE_CUENTA_FALLIDA };
   const errores: Errores = {
     ...erroresDeLoBasico(edicion),
     ...erroresDelMedio(edicion),
     ...erroresDeLasFacturas(edicion, cargos),
     ...erroresDelAnticipo(edicion),
+    ...erroresDeLasRetenciones(edicion, retenciones),
   };
   return { ...errores, ...erroresDelDinero(edicion) };
 }
