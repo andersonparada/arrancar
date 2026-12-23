@@ -48,6 +48,7 @@ async function hastaQueAlguienEspere(): Promise<void> {
     const [fila] = await comoPropietario<{ total: string }>(
       `select count(*)::text as total from pg_stat_activity
         where datname = current_database() and wait_event_type = 'Lock'`,
+      [],
     );
     if (Number(fila!.total) > 0) return;
     await new Promise((listo) => setTimeout(listo, 25));
@@ -96,7 +97,9 @@ describe('candados de un recálculo', () => {
   it('el ciclo nuevo que se está cerrando no recibe su parte: queda en variación', async () => {
     const { cicloId: x, y, articuloId } = await dividido();
     await otra.query('begin');
-    await otra.query(`update cultivos.ciclos set estado = 'cerrado', fecha_de_cierre = current_date where id = $1`, [y]);
+    await otra.query(`update cultivos.ciclos set estado = 'cerrado', fecha_de_cierre = current_date where id = $1`, [
+      y,
+    ]);
     const compra = recalcular(articuloId);
     await hastaQueAlguienEspere();
     await otra.query('commit');
