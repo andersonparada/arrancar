@@ -726,8 +726,10 @@ Retiro del dueño, donación o muestra, con soporte. Calcula `requiere_factura` 
 son hechos generadores del IVA (Ley del IVA art. 3 nums. 6 y 9): emita la factura con base no menor que el costo de Q x
 y anote su número aquí». La FEL se anota al guardar o después (`salidas-especiales.editar`, auditoría `corregir`).
 La **muestra** sigue con `requiere_factura = true` (V-7: sale a título gratuito, como la donación entre vivos del art. 3
-num. 9; no hay criterio de la SAT que la exceptúe). En la **donación** el aviso agrega: «El Decreto 6-2026 exentaría
-algunas donaciones entre familiares de una persona individual; consulte a su contador» (certeza B; aviso, sin regla).
+num. 9; no hay criterio de la SAT que la exceptúe) y avisa: «La muestra se entrega gratis, pero se trata como una
+donación: también requiere factura.» En la **donación** el aviso agrega: «Algunas donaciones entre familiares pueden estar
+exentas del IVA: consulte a su contador antes de emitir la factura.» (certeza B del Decreto 6-2026; aviso, sin regla). Los
+dos textos son los mismos al anular una venta (VCJ-4j, segunda revisión); la frase general con su cita pasa a INV-SF.
 
 **Desde una venta anulada (VCJ-4j).** La orden `inventarios.reclasificar_salida_por_venta` crea una salida especial con
 `modulo_de_origen`, `documento_de_origen_id` y `documento_relacionado_id` (la salida por venta que reemplaza;
@@ -1299,7 +1301,7 @@ texto.
 | INV-8c | Cierre de inventario | frontend — **hecho** (2026-11-24; ver la bitácora de `PLAN.md`) |
 | **INV-9** | Ajustes con aprobación, soportes (archivos), regla de IVA (§6.8, **régimen con débito = solo `general`**, V-3), `error_de_registro` referido a la salida que corrige (V-6), sobrante (V-5), salidas especiales (avisos de V-7) | backend |
 | INV-9c | Ajustes y salida especial | frontend |
-| **INV-SF** | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte, número mientras espera, fecha del acta, aviso del cierre y reporte; además (VCJ-4j) qué se avisa al anular un ajuste con la factura ya anotada, «No aplica» en un faltante anulado o corregido por completo y «Dejar sin soporte» vaciando `soporte_archivo_id` (ajusta `lineas_de_ajuste_soporte_firme`) (`diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante»). Lo planifica `arquitecto-de-datos`; revisan `seguridad` y `contador-guatemala`. **Antes de la primera empresa en producción que use Inventarios** | backend — pendiente |
+| **INV-SF** | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte, número mientras espera, fecha del acta, aviso del cierre y reporte; además (VCJ-4j) qué se avisa al anular un ajuste con la factura ya anotada, «No aplica» en un faltante anulado o corregido por completo y «Dejar sin soporte» vaciando `soporte_archivo_id` (ajusta `lineas_de_ajuste_soporte_firme`) (`diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante»). Lo planifica `arquitecto-de-datos`; revisan `seguridad` y `contador-guatemala`. **Antes de la primera empresa en producción que use Inventarios**; y (VCJ-4j) las citas de ley que quedan en la pantalla de salidas especiales (`avisosDeSalidaEspecial` y `avisoDeIvaDeSalidaEspecial`) | backend — pendiente |
 | INV-SFc | Pantallas de INV-SF, incluida la causa y el soporte de un faltante de conteo, y los textos de IVA solo con débito fiscal | frontend — pendiente |
 | **INV-PD** (nuevo, VCJ-4j) | Quitar a la aplicación el privilegio `delete` en documentos, ajustes y movimientos de Inventarios. No frena; se recomienda antes de producción | backend — pendiente |
 | **INV-10** | Inventario físico (bloqueo de bodega, cierre con ajuste) | backend — **hecho** (2026-11-24, migraciones `0014_inv10_conteos` y `0015_inv10_bodega_en_conteo`; con la corrección de líneas del ajuste de conteo y los avisos del cierre: ver la bitácora de `PLAN.md`) |
@@ -1422,7 +1424,7 @@ Respondida con la validación: **P-2 = a** (descartar en la bandeja quita la mar
 | V-4 | Reporte semestral y tipos | Correcto con ajustes | Correspondencia fija tipo → clase de la SAT; «en tránsito» = compras sin recibir, no el traslado interno; pignorado y consignación son estados, fuera de v1 (§13; INV-P14) |
 | V-5 | Sobrante con PEPS | Correcto con ajustes | Última entrada con **costo real**, al costo **ajustado**; con promedio y `C = 0`, el mismo respaldo (§7.4) |
 | V-6 | `error_de_registro` | Correcto con ajustes | Referido a la salida que corrige (`movimiento_de_origen_id`), a su costo, revirtiendo su destino y sin ir a otros ingresos (§5.17, §6.8, §6.9, §9; INV-A16) |
-| V-7 | Muestras gratis | Correcto (prudente) | Sigue `requiere_factura = true`; aviso del Decreto 6-2026 en la donación (§6.6) |
+| V-7 | Muestras gratis | Correcto (prudente) | Sigue `requiere_factura = true`; aviso de la posible exención en la donación, sin nombrar el decreto (§6.6) |
 | V-8 | Línea descartada en la bandeja | Correcto con ajustes | Descartar **quita la marca** en el libro (P-2 a) con la orden `libro-de-compras.cambiar_marca_de_inventario` (§4.1, §5.16, §6.3) |
 | V-9 | Costo por empresa y no por bodega | Correcto | Sin cambio (§3.2) |
 | V-10 | Donación recibida | Correcto con ajustes | Valor razonable con el ingreso en el evento; aviso del costo fiscal sin factura (§6.4, §9) |

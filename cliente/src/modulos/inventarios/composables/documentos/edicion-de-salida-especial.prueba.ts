@@ -46,9 +46,11 @@ describe('edición de una salida especial', () => {
   it('el aviso del IVA depende de la causa y nombra la consulta al contador solo en la donación', () => {
     expect(avisoDeIvaDeSalidaEspecial(null)).toBeNull();
     expect(avisoDeIvaDeSalidaEspecial('retiro_del_dueno')).toContain('El retiro');
-    expect(avisoDeIvaDeSalidaEspecial('retiro_del_dueno')).not.toContain('Decreto 6-2026');
-    expect(avisoDeIvaDeSalidaEspecial('donacion')).toContain('Decreto 6-2026');
-    expect(avisoDeIvaDeSalidaEspecial('muestra')).toContain('título gratuito');
+    expect(avisoDeIvaDeSalidaEspecial('retiro_del_dueno')).not.toContain('exentas');
+    expect(avisoDeIvaDeSalidaEspecial('donacion')).toContain('pueden estar exentas del IVA');
+    expect(avisoDeIvaDeSalidaEspecial('donacion')).not.toContain('Decreto');
+    expect(avisoDeIvaDeSalidaEspecial('muestra')).toContain('se entrega gratis');
+    expect(avisoDeIvaDeSalidaEspecial('muestra')).not.toContain('Ley del');
   });
 
   it('el resumen dice si la factura ya está anotada', () => {

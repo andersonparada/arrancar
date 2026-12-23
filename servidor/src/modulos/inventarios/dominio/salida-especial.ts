@@ -79,16 +79,18 @@ export function felValida(
   };
 }
 
-const AVISO_DE_DECRETO_6_2026 =
-  'El Decreto 6-2026 exentaría algunas donaciones entre familiares de una persona individual; consulte a su contador.';
+const AVISO_DE_DONACION =
+  'Algunas donaciones entre familiares pueden estar exentas del IVA: consulte a su contador antes de emitir la factura.';
 
-const AVISO_DE_MUESTRA =
-  'La muestra sale a título gratuito y se trata como la donación entre vivos (Ley del IVA art. 3 num. 9): también requiere factura.';
+const AVISO_DE_MUESTRA = 'La muestra se entrega gratis, pero se trata como una donación: también requiere factura.';
 
-/** Lo que la donación y la muestra advierten aparte del hecho generador; el retiro no tiene aviso propio. */
+/**
+ * Lo que la donación y la muestra advierten aparte del hecho generador; el retiro no tiene aviso propio. Es el mismo
+ * texto en la pantalla de salidas especiales y al anular una venta, y no cita la ley (VCJ-4j).
+ */
 export function avisosPropiosDeLaCausa(causa: CausaDeSalidaEspecial): string[] {
   if (causa === 'muestra') return [AVISO_DE_MUESTRA];
-  return causa === 'donacion' ? [AVISO_DE_DECRETO_6_2026] : [];
+  return causa === 'donacion' ? [AVISO_DE_DONACION] : [];
 }
 
 /**

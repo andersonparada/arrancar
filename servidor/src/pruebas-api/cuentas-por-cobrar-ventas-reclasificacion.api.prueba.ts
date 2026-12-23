@@ -174,7 +174,9 @@ describe('salida especial', () => {
       causaDelDestino: 'donacion',
       documentosDeInventario: [{ clase: 'salida_especial', ajusteId: null, requiereFactura: true }],
     });
-    expect(quienAutoriza.cuerpo.avisos.join(' ')).toContain('Requiere factura. Emítala');
+    expect(quienAutoriza.cuerpo.avisos.join(' ')).toContain(
+      'Requiere factura, con base no menor que su costo. Emítala',
+    );
     expect(await existenciaDe(segunda.articuloId)).toBe(8);
     expect(eventos.map((evento) => evento.nombre)).toEqual(['inventarios.salida_especial']);
     expect(eventos[0]!.datos).not.toHaveProperty('moduloDeOrigen');

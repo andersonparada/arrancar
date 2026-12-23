@@ -51,7 +51,9 @@ function avisoDelDocumento(documento: DocumentoDeReemplazo, requiereFactura: boo
     return `Quedó en el ajuste ${documento.numeroDeAjuste} de Inventarios${marca}.`;
   }
   const donde = `la salida especial ${documento.numero} de Inventarios`;
-  return requiereFactura ? `Requiere factura. Emítala y anote su número en ${donde}.` : `Quedó en ${donde}.`;
+  if (!requiereFactura) return `Quedó en ${donde}.`;
+  // La base mínima evita una factura en Q0.00; el monto no se dice: quien anula puede no ver costos.
+  return `Requiere factura, con base no menor que su costo. Emítala y anote su número en ${donde}.`;
 }
 
 /**

@@ -8,7 +8,6 @@ import {
   anular,
   anuladasConSalidaVigente,
   articuloALaVenta,
-  darAccesoALaBodega,
   darPermiso,
   existenciaDe,
   prepararDescarga,
@@ -16,6 +15,7 @@ import {
   vender,
   type EscenarioConDescarga,
 } from './ventas-con-descarga.soporte.js';
+import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
@@ -26,6 +26,7 @@ import {
   registrarAjuste,
   salidaEspecial,
 } from './soporte/escenario-de-ajustes.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 
 const APROBAR = 'inventarios.ajustes.aprobar';
@@ -38,10 +39,28 @@ const ESPECIALES = '/api/inventarios/salidas-especiales';
 
 const entorno = usarEntornoApi();
 let e: EscenarioConDescarga;
+/** Alguien distinto de quien anula la venta, con los permisos de anular; y alguien que solo mira. */
+let anulador: ClienteApi;
+let anuladorId: string;
+let soloMira: ClienteApi;
+
+const darBodega = (usuarioId: string) =>
+  comoPropietario(`insert into inventarios.accesos_a_bodegas (bodega_id, usuario_id, empresa_id) values ($1, $2, $3)`, [
+    e.bodegaId,
+    usuarioId,
+    e.cuenta.empresaId,
+  ]);
 
 beforeAll(async () => {
   e = await prepararDescarga(entorno, 'Anulables');
   for (const permiso of [APROBAR, ESPECIAL]) await darPermiso(e, e.encargadoId, permiso);
+  const usuario = (nombres: string, permisos: string[]) =>
+    crearUsuarioConPermisos(entorno, e.cuenta, { nombres, apellidos: 'Anulables', permisos });
+  const ver = ['inventarios.ajustes.ver'];
+  anulador = await usuario('Anula documentos', [...ver, ANULAR, ANULAR_ESPECIAL]);
+  soloMira = await usuario('Solo mira', ver);
+  anuladorId = (await anulador.get('/api/sesion')).cuerpo.usuario.id as string;
+  await darBodega(anuladorId);
 });
 
 async function anulada(mercaderia: Record<string, unknown>) {
@@ -100,16 +119,11 @@ describe('anular desde Inventarios lo que dejó una venta anulada', () => {
     expect(JSON.stringify(reporte.cuerpo)).toContain('No aplica (anulado)');
   });
 
-  it('la salida especial: exige su permiso y su motivo, vuelve la existencia y queda la auditoría', async () => {
+  it('la salida especial: vuelve la existencia, avisa y queda la auditoría', async () => {
     const { articuloId, venta, documento } = await anulada(DONACION);
 
-    const sinPermiso = await anularEspecial(documento.documentoId, 'Mal', e.vendedor);
-    const sinMotivo = await anularEspecial(documento.documentoId, ' ');
-    expect(await existenciaDe(articuloId)).toBe(8);
     const respuesta = await anularEspecial(documento.documentoId);
 
-    expect(sinPermiso.estado).toBe(403);
-    expect(sinMotivo.estado).toBe(400);
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect(respuesta.cuerpo.avisos.join(' ')).toContain('La venta sigue anulada.');
     expect(await existenciaDe(articuloId)).toBe(10);
@@ -173,42 +187,64 @@ describe('nadie anula solo un ajuste que registró', () => {
   });
 });
 
-describe('los controles de siempre', () => {
-  it('quien no ve la bodega no lo encuentra, y con la bodega en conteo no se anula', async () => {
-    const { documento } = await anulada(DONACION);
-    await comoPropietario('delete from inventarios.accesos_a_bodegas where usuario_id = $1', [e.vendedorId]);
-    const sinBodega = await anularEspecial(documento.documentoId, 'Mal', e.vendedor);
-    await darAccesoALaBodega(e);
+type Documento = { documentoId: string; ajusteId: string };
+
+/** Las dos clases van por casos de uso distintos (`AnularAjuste` y `AnularDocumento`): los controles, en las dos. */
+const CLASES = [
+  {
+    clase: 'el ajuste',
+    mercaderia: MERMA,
+    anular: (quien: ClienteApi, documento: Documento, motivo = 'La causa estaba mal') =>
+      anularAjuste(quien, documento.ajusteId, motivo),
+  },
+  {
+    clase: 'la salida especial',
+    mercaderia: DONACION,
+    anular: (quien: ClienteApi, documento: Documento, motivo = 'La causa estaba mal') =>
+      anularEspecial(documento.documentoId, motivo, quien),
+  },
+];
+
+describe.each(CLASES)('los controles de siempre en $clase', ({ mercaderia, anular: anularDocumento }) => {
+  it('sin permiso, sin motivo, con la bodega ajena o en conteo no se anula', async () => {
+    const { articuloId, documento } = await anulada(mercaderia);
+    const sinPermiso = await anularDocumento(soloMira, documento);
+    const sinMotivo = await anularDocumento(anulador, documento, ' ');
+    await comoPropietario('delete from inventarios.accesos_a_bodegas where usuario_id = $1', [anuladorId]);
+    const sinBodega = await anularDocumento(anulador, documento);
+    await darBodega(anuladorId);
     const conteo = await e.cuenta.propietario.post('/api/inventarios/conteos', {
-      bodegaId: e.bodegaId,
-      categoriaId: null,
-      fecha: HOY,
-      participantes: null,
-      observaciones: null,
+      ...{ bodegaId: e.bodegaId, categoriaId: null, fecha: HOY, participantes: null, observaciones: null },
     });
     expect(conteo.estado, JSON.stringify(conteo.cuerpo)).toBe(201);
 
-    const enConteo = await anularEspecial(documento.documentoId);
+    const enConteo = await anularDocumento(anulador, documento);
     await e.cuenta.propietario.post(`/api/inventarios/conteos/${conteo.cuerpo.id}/anular`, { motivo: 'Prueba' });
 
+    expect(sinPermiso.estado).toBe(403);
+    expect(sinMotivo.estado).toBe(400);
     expect(sinBodega.estado).toBe(404);
     expect(enConteo.cuerpo.error.codigo).toBe('bodega_en_conteo');
+    expect(await existenciaDe(articuloId)).toBe(8);
   });
 
   it('con el mes del documento cerrado no se anula', async () => {
-    const { documento } = await anulada(DONACION);
+    const { articuloId, documento } = await anulada(mercaderia);
     await comoPropietario(
       `insert into inventarios.cierres (empresa_id, periodo, estado, cerrado_en, cerrado_por, metodo, valor_total, articulos_con_existencia)
        values ($1, date_trunc('month', $2::date), 'cerrado', now(), $3, 'promedio_ponderado', 0, 0)`,
       [e.cuenta.empresaId, HOY, e.encargadoId],
     );
 
-    const respuesta = await anularEspecial(documento.documentoId);
+    const respuesta = await anularDocumento(anulador, documento);
     await comoPropietario('delete from inventarios.cierres where empresa_id = $1', [e.cuenta.empresaId]);
 
     expect(respuesta.cuerpo.error.codigo).toBe('mes_cerrado');
+    expect(await existenciaDe(articuloId)).toBe(8);
   });
+});
 
+describe('los módulos apagados', () => {
   it('con Ventas y cobros apagado se anula; con Inventarios apagado, no', async () => {
     const primera = await anulada(DONACION);
     const segunda = await anulada(DONACION);

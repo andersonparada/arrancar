@@ -4,57 +4,28 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
-  anular,
-  articuloALaVenta,
-  darPermiso,
-  prepararDescarga,
-  vender,
-  type EscenarioConDescarga,
-} from './ventas-con-descarga.soporte.js';
+  anulada as anuladaEn,
+  lineasDelDocumento,
+  partida,
+  prepararVentasContables,
+  type CuentasDeLaVentaAnulada,
+} from './ventas-reclasificadas-con-contabilidad.soporte.js';
+import { VENTAS } from './ventas-y-cobros.soporte.js';
+import type { EscenarioConDescarga } from './ventas-con-descarga.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
-import { fijarElInicioDeLaEmpresa, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
+import { saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { anularAjuste, fijarRegimenDeIva } from './soporte/escenario-de-ajustes.js';
+import { anularAjuste } from './soporte/escenario-de-ajustes.js';
 import { haceDias } from './soporte/escenario-de-documentos.js';
 import { entrada } from './soporte/escenario-de-kardex.js';
-import { enlazar, prepararCuentas, type Cuentas } from './soporte/escenario-de-hechos-de-inventarios.js';
+import { crearImagenPng } from './soporte/imagenes.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioConDescarga;
-let cuentas: Cuentas & { retiros: string; donaciones: string };
-
-/** Las cuentas de patrimonio y de donaciones, que las pruebas de Inventarios no enlazan. */
-async function cuentaEnlazada(codigo: string, rol: string, rubro: string): Promise<string> {
-  const { propietario } = e.cuenta;
-  const creada = await propietario.post('/api/contabilidad/cuentas', {
-    ...{ codigo, nombre: rol, rubro, esDeDetalle: true, claseDeFlujo: 'operacion', naturaleza: 'deudora' },
-    tipo: rubro === 'capital' ? 'balance' : 'resultados',
-  });
-  expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
-  const cuentaId = creada.cuerpo.id as string;
-  const enlace = await enlazar(propietario, rol, { cuentaId });
-  expect(enlace.estado, JSON.stringify(enlace.cuerpo)).toBe(200);
-  return cuentaId;
-}
+let cuentas: CuentasDeLaVentaAnulada;
 
 beforeAll(async () => {
-  e = await prepararDescarga(entorno, 'Asienta', ['contabilidad']);
-  await fijarRegimenDeIva(e, 'general');
-  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
-  await fijarElInicioDeLaEmpresa(e.cuenta, '2026-01-01');
-  const inicio = await e.cuenta.propietario.put('/api/contabilidad/inicio', {
-    ...{ fecha: '2026-01-01', caso: 'desde_la_carga', mascara: '9.9.99.99' },
-  });
-  expect(inicio.estado, JSON.stringify(inicio.cuerpo)).toBe(200);
-  const base = await prepararCuentas(e.cuenta.propietario);
-  cuentas = {
-    ...base,
-    retiros: await cuentaEnlazada('1.8', 'retiros_del_propietario', 'capital'),
-    donaciones: await cuentaEnlazada('6.7', 'donaciones_y_muestras', 'gastos_de_administracion'),
-  };
-  for (const permiso of ['inventarios.ajustes.aprobar', 'inventarios.salidas-especiales.crear']) {
-    await darPermiso(e, e.encargadoId, permiso);
-  }
+  ({ e, cuentas } = await prepararVentasContables(entorno, 'Asienta'));
 });
 
 const saldos = (nombres: (keyof typeof cuentas)[]) =>
@@ -66,15 +37,7 @@ async function cambios(nombres: (keyof typeof cuentas)[], trabajo: () => Promise
   return (await saldos(nombres)).map((valor, indice) => valor - antes[indice]!);
 }
 
-async function anulada(mercaderia: Record<string, unknown>) {
-  const { articuloId, productoId } = await articuloALaVenta(e, 10);
-  const vendida = await vender(e, [productoId], { motivoDeControl: 'pendiente_de_fel' });
-  expect(vendida.estado, JSON.stringify(vendida.cuerpo)).toBe(201);
-  const venta = vendida.cuerpo;
-  const respuesta = await anular(e, venta, { mercaderia });
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
-  return { articuloId, documento: respuesta.cuerpo.documentosDeInventario[0] };
-}
+const anulada = (mercaderia: Record<string, unknown>) => anuladaEn(e, mercaderia);
 
 /** La salida por venta (y por eso su anulación) queda en espera hasta VCJ-12; aquí se miran los de lo que la reemplaza. */
 const conError = () =>
@@ -128,6 +91,51 @@ describe('las partidas de una venta anulada que se reclasifica', () => {
 
     expect(alAnular).toEqual([400, 0]);
     expect(alRevertir).toEqual([-400, 0]);
+    expect(await conError()).toEqual([]);
+  });
+});
+
+describe('cada causa en su cuenta, y nada en el costo de ventas', () => {
+  it('la merma con soporte va a los faltantes con soporte', async () => {
+    const imagen = await crearImagenPng();
+    const subida = await e.vendedor.subirImagen('POST', `${VENTAS}/soportes-de-merma`, imagen);
+
+    const { documento } = await anulada({
+      ...{ volvio: false, causa: 'merma', causaConcreta: 'robo_o_hurto', soporteNumero: 'MP-1' },
+      soporteArchivoId: subida.cuerpo.archivoId,
+    });
+
+    expect(await lineasDelDocumento(documento)).toEqual(partida(cuentas.conSoporte, cuentas.inventario, 400));
+    expect(await conError()).toEqual([]);
+  });
+
+  it('la muestra va a las muestras', async () => {
+    const mercaderia = { volvio: false, causa: 'salida_especial', causaConcreta: 'muestra', soporte: 'Acta 1' };
+
+    const { documento } = await anulada(mercaderia);
+
+    expect(await lineasDelDocumento(documento)).toEqual(partida(cuentas.muestras, cuentas.inventario, 400));
+    expect(await conError()).toEqual([]);
+  });
+
+  it.each([
+    ['retiro_del_dueno', 'retiros'],
+    ['muestra', 'muestras'],
+  ] as const)('el costo recalculado de «%s» va por la diferencia a su cuenta', async (causaConcreta, cuenta) => {
+    const mercaderia = { volvio: false, causa: 'salida_especial', causaConcreta, soporte: 'Acta 1' };
+    const { articuloId, documento } = await anulada(mercaderia);
+    const antes = (await lineasDelDocumento(documento)).map((linea) => linea.partidaId);
+
+    // Diez a Q4.00 con fecha de ayer: el promedio pasa de Q2.00 a Q3.00 y las dos que salieron cuestan Q2.00 más.
+    const registrada = await entrada(e.cuenta.propietario, {
+      bodegaId: e.bodegaId,
+      fecha: haceDias(1),
+      renglones: [{ articuloId, cantidad: '10', costoTotal: '40.00' }],
+    });
+    expect(registrada.estado).toBe(201);
+    const nuevas = (await lineasDelDocumento(documento)).filter((linea) => !antes.includes(linea.partidaId));
+
+    expect(nuevas).toEqual(partida(cuentas[cuenta], cuentas.inventario, 200));
     expect(await conError()).toEqual([]);
   });
 });

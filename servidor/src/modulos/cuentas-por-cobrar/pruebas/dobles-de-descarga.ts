@@ -80,6 +80,8 @@ export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInv
 export class ReclasificacionEnMemoria implements OrdenesDeReclasificacion {
   readonly pedidos: PedidoDeReclasificacion[] = [];
   requiereFactura = true;
+  /** Los que Inventarios devuelve con la orden; cada prueba pone los reales de su causa. */
+  avisos: string[] = [];
 
   async reclasificar(_operador: unknown, pedido: PedidoDeReclasificacion): Promise<ResultadoDeReclasificacion> {
     this.pedidos.push(pedido);
@@ -92,7 +94,7 @@ export class ReclasificacionEnMemoria implements OrdenesDeReclasificacion {
       ajusteId: esMerma ? randomUUID() : null,
       numeroDeAjuste: esMerma ? 7 : null,
     };
-    return { documentos: [documento], requiereFactura: this.requiereFactura, avisos: [] };
+    return { documentos: [documento], requiereFactura: this.requiereFactura, avisos: this.avisos };
   }
 }
 

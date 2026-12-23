@@ -1917,6 +1917,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-5** | Movimientos, arqueos, cierre, reabrir; compra sin factura solo con `controla_existencias` | backend | VCJ-4 | VCJ-4i, CXC-3 | — |
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
 | **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend | VCJ-4i, INV-8 | VCJ-7 | — |
+| **INV-SF** (paso de Inventarios; su alcance completo en `diseno-inventarios.md` y `diseno-contabilidad.md`) | Soporte y factura del faltante. De VCJ-4j: quitar las citas que quedan en la pantalla de salidas especiales (la frase general de `avisosDeSalidaEspecial` en el servidor y la de `avisoDeIvaDeSalidaEspecial` en el cliente; texto sugerido: «Requiere factura, con base no menor que el costo{ de Q …}. Emítala y anote su número aquí.») y resolver con una persona la marca de una donación entre familiares. **Antes de la primera empresa en producción** | backend + frontend — pendiente | VCJ-4j | — | `contador-guatemala` |
 | **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte; y lo que pide el **punto 18** del visto bueno del 2026-12-22, al final: quién cobró, recibió, registró y autorizó cada devolución, y aparte lo autoaprobado, los faltantes al depositar y las devoluciones sin constancia), Auditoría (A-12), y la lista de los documentos «por venta anulada» que se anularon después, con quién, cuándo y por qué, y si no se registró otro (VCJ-4j). **Obligatorio antes del primer cliente** | backend + frontend | VCJ-5, VCJ-4j | CXC-7 | — |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
 | **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
@@ -2269,11 +2270,14 @@ lento y tendría la venta bloqueada) y copiar el archivo por línea.
 **J.5 IVA y avisos**
 
 - `requiere_factura` y los avisos salen de `reglaDeIva(régimen de hoy, hecho)`. Sin datos fiscales se asume el general, con su aviso.
-- Los avisos propios de la donación y la muestra se separan de `avisosDeSalidaEspecial`, con el mismo texto: su frase «anote su número aquí» no
-  sirve en la venta.
+- Los avisos propios de la donación y la muestra se separan de `avisosDeSalidaEspecial`: su frase «anote su número aquí» no sirve en la venta.
+  Los textos, iguales en la venta anulada y en la pantalla de salidas especiales y sin citar la ley (segunda revisión, 2026-12-23): muestra,
+  «La muestra se entrega gratis, pero se trata como una donación: también requiere factura.»; donación, «Algunas donaciones entre familiares
+  pueden estar exentas del IVA: consulte a su contador antes de emitir la factura.»; el retiro no tiene aviso propio.
 - La orden muestra los avisos de «Aprobar» de la regla (`avisosAlAprobar`): completar el soporte después no quita la marca (J-P2 = a).
 - Ventas dice solo dónde quedó, sin citar la ley: merma, «Quedó en el ajuste 12 de Inventarios, marcado «Requiere factura»» (sin marca, hasta
-  «Inventarios»); salida especial, «Requiere factura. Emítala y anote su número en la salida especial 8 de Inventarios».
+  «Inventarios»); salida especial, «Requiere factura, con base no menor que su costo. Emítala y anote su número en la salida especial 8 de
+  Inventarios».
 - `avisoDeIva` («puede requerir factura») queda para cuando no hubo orden, porque todo estaba `pendiente`. `AVISO_DE_SALIDA_SIN_CLASIFICAR` se quita.
 
 **J.6 Ventas y cobros: columnas** (migración `0017` o la siguiente libre)
@@ -2528,6 +2532,8 @@ Pasos 8 y 9 de J.11.
 
 **4. Los mensajes al operador no citan artículos de ley.** Resuelve la diferencia entre VCJ-4i, que lo permitía, y CT-INV-bc, que no.
 
+*El texto de la instrucción y los avisos de la muestra y de la donación cambiaron: ver «VCJ-4j, segunda revisión».*
+
 - La salida especial dice: «Requiere factura. Emítala y anote su número en la salida especial {n} de Inventarios.»
 - La ayuda y los reportes podrán citar el artículo cuando se coteje con el texto oficial.
 - Se aplica a los textos de este paso; los de otras pantallas se corrigen cuando se toquen.
@@ -2544,6 +2550,8 @@ Pasos 8 y 9 de J.11.
 | Donación o muestra | `donaciones_y_muestras` / su causa | `inventario` del tipo |
 
 Nada va a `costo_de_ventas`, y `costo_recalculado` usa la misma cuenta del documento.
+
+*Con la precisión de «VCJ-4j, segunda revisión», punto 2: el reparto de un costo o una rebaja posterior sigue CT-INV-b.6.*
 
 **7. Relleno y migraciones (hallazgo 5).**
 
@@ -2604,9 +2612,88 @@ Nada va a `costo_de_ventas`, y `costo_recalculado` usa la misma cuenta del docum
 - Hecho lo de los puntos 1 a 8 de la respuesta anterior, con la base `8bc953a0` unida. Las migraciones quedaron como `0035` de Inventarios y `0019` de Ventas y cobros, con el mismo SQL y fecha nueva.
 - La orden de anular desde Inventarios no escribe en la venta: su ficha lee el estado del documento.
 - Además de la ficha de la venta y el reporte, las fichas y la tarjeta de Inventarios tampoco dicen «Requiere factura» en un documento anulado.
-- «Con una corrección vigente» lo cubre la guardia de siempre (`sinCorrecciones`), sin cambio; no tiene una prueba propia para estos documentos.
+- «Con una corrección vigente» lo cubre la guardia de siempre (`sinCorrecciones`), sin cambio.
 - El rechazo de `salida_por_venta`, `devolucion_de_venta` y de otro módulo de origen se prueba en el dominio (`quedoDeUnaVentaAnulada`).
 - Pendiente, en la tabla de pasos: VCJ-4k, lo que suman VCJ-7, VCJ-12 e INV-SF, e INV-PD.
+
+#### Respuesta del representante del usuario (2026-12-23): VCJ-4j, segunda revisión
+
+*El dueño puede revisarla y cambiarla. Nada se le escala: no hay gasto ni nada irreversible, no cambia una decisión suya y la regla fiscal sigue igual. Con el dictamen de `contador-guatemala` queda cumplida la confirmación contable de este paso.*
+
+**Resumen de los dictámenes**
+
+- **`contador-guatemala`: correcto con ajustes.** La regla fiscal está bien; fallan los textos, también el de la donación, que nombra el Decreto 6-2026 y dice «exentaría». Confirma las partidas del punto 6, con una excepción ya acordada (CT-INV-b.6), y el rechazo con una corrección vigente. Certeza alta en los arts. 3 y 13 de la Ley del IVA, sin cotejo con el diario oficial; media en el Decreto 6-2026, por fuentes secundarias. Tratar la muestra como donación es criterio prudente, no texto de ley.
+- **`representante-del-usuario`, dictamen previo:** quitar la cita en el propio `AVISO_DE_MUESTRA` y mantener las pruebas como condición para unir. Proponía conservar el aviso del Decreto 6-2026 en la donación; en ese punto prevalece `contador-guatemala`.
+
+**1. Los avisos de la salida especial de una venta anulada no citan la ley.** Aplica el punto 4 de la respuesta anterior y corrige J.5 («con el mismo texto»). Antes de unir:
+
+| Dónde | Texto |
+|---|---|
+| Muestra (`AVISO_DE_MUESTRA`) | «La muestra se entrega gratis, pero se trata como una donación: también requiere factura.» |
+| Donación (reemplaza `AVISO_DE_DECRETO_6_2026`; la constante cambia de nombre) | «Algunas donaciones entre familiares pueden estar exentas del IVA: consulte a su contador antes de emitir la factura.» |
+| Retiro del dueño | Sin aviso propio |
+| Instrucción de Ventas, para las tres causas | «Requiere factura, con base no menor que su costo. Emítala y anote su número en la salida especial {n} de Inventarios.» |
+
+- Los avisos de la muestra y de la donación son uno solo para la venta anulada y para la pantalla de salidas especiales; no se crea una segunda versión.
+- La instrucción de Ventas reemplaza la del punto 4 de la respuesta anterior. La base mínima evita facturar en Q0.00. No se dice el monto: quien anula puede no tener permiso para ver costos.
+- La marca no se quita sola por parentesco: exenta no quiere decir sin documento. Lo resuelve el contador con una persona (INV-SF).
+- **Pasa a INV-SF, sin frenar la unión:** quitar las demás citas de la pantalla de salidas especiales, que son la frase general de `avisosDeSalidaEspecial` en el servidor y `avisoDeIvaDeSalidaEspecial` en el cliente. Texto sugerido: «Requiere factura, con base no menor que el costo{ de Q …}. Emítala y anote su número aquí.»
+- **Pruebas:**
+  - Por API, anular una venta con muestra, con donación y con retiro. En régimen general, la marca queda encendida, la instrucción de Ventas sale una sola vez y ningún aviso contiene «art.», «Ley del» ni «Decreto».
+  - En un régimen sin débito fiscal, sin marca, sin instrucción de factura y sin aviso propio.
+  - La prueba unitaria usa los avisos reales, no un doble con `avisos: []`.
+  - Se ajustan las pruebas de salidas especiales que hoy esperan «Decreto 6-2026» en el servidor.
+
+**2. Pruebas de Contabilidad: siguen siendo condición para unir.** No se aplazan a VCJ-12, porque protegen que `cuentas-por-cobrar` no entre en `MODULOS_QUE_ASIENTAN_SU_SALIDA`. Faltan, nacidas de una venta anulada:
+
+| Prueba | Debe | Haber |
+|---|---|---|
+| Merma con soporte | `faltantes_de_inventario` / `con_soporte` | `inventario` del tipo |
+| Muestra | `donaciones_y_muestras` / `muestra` | `inventario` del tipo |
+| `costo_recalculado` de la salida especial, con retiro del dueño, si el costo sube | `retiros_del_propietario`, por la diferencia; nunca gasto | `inventario` del tipo |
+
+- Si el costo baja, la partida es la inversa. Se usa el retiro porque ahí un error haría más daño: convertiría un retiro en gasto. El recálculo de la muestra se agrega si es barato.
+- Se comprueban la cuenta, el monto y que no haya ninguna línea en `costo_de_ventas`; no basta con que exista una partida.
+- **Precisión al punto 6 de la respuesta anterior.** «Nada va a `costo_de_ventas`» vale para la partida original y para el cambio del costo propio de la salida. El reparto de un costo o una rebaja posterior sigue CT-INV-b.6: si la empresa eligió `contabilidad.inventarios.ajuste_de_lo_salido = costo_de_ventas`, la merma con soporte y la muestra van a costo de ventas; el retiro, la donación y la merma sin soporte, no. Las pruebas usan el predeterminado, `segun_destino`.
+
+**3. Con una corrección vigente no se anula: prueba propia en las dos clases, condición para unir.** Anular desde Inventarios el ajuste o la salida especial de una venta anulada, con un `error_de_registro` vigente, se rechaza con `documento_con_correcciones`. Si se permitiera, la misma mercadería entraría dos veces.
+
+- **Escenario:**
+  1. Anular la venta con merma o con salida especial.
+  2. Cerrar el mes.
+  3. Registrar y aprobar la corrección en el mes siguiente.
+  4. Reabrir el mes; si no, el rechazo podría venir del mes cerrado.
+  5. Intentar anular el documento: se rechaza, y no cambian la existencia, el documento, su partida ni la venta.
+  6. Anular la corrección y repetir: ahora sí se anula, y la existencia queda aumentada una sola vez, por la cantidad original.
+- **Controles en las dos clases:** sin permiso, sin motivo, bodega ajena, en conteo y mes cerrado se prueban también en el ajuste, que va por `AnularAjuste`.
+- En los casos del ajuste anula una persona distinta de la que anuló la venta, para que el rechazo venga del control que se prueba y no de `anular_lo_propio`. Esa regla llega a la salida especial con VCJ-4k.
+
+**Predeterminado:** régimen general del IVA si faltan los datos fiscales, con su aviso; `segun_destino` para lo ya salido; otra persona anula el ajuste.
+**Configurable por empresa:** el régimen de IVA por vigencia, quién tiene cada permiso, las cuentas de cada rol, `contabilidad.inventarios.ajuste_de_lo_salido`, `inventarios.ajustes.aprobar_lo_propio` e `inventarios.ajustes.requiere_aprobacion`. No se crea ninguna variable.
+**Fijo:**
+- El motivo, la auditoría, el mes abierto y no anular con correcciones vigentes, porque son el control y evitan contar dos veces la mercadería.
+- Que el retiro nunca sea gasto.
+- Que las tres causas pidan factura en el régimen general: apagarlo dejaría a la empresa sin respaldo ante una obligación probable.
+
+**Por qué:** los puntos 4, 6 y 8 de la respuesta anterior ya lo pedían. El dueño prefiere el criterio del especialista en lo fiscal, avisos claros para quien opera y bloqueos donde se rompe un control.
+
+**Al anotar esto**
+
+- En este documento:
+  - J.5: los textos nuevos, en lugar de «con el mismo texto» y de la instrucción de Ventas.
+  - Respuesta anterior: en los puntos 4 y 6, una referencia a esta.
+  - «VCJ-4j: hallazgos de la revisión, corregidos»: quitar «no tiene una prueba propia para estos documentos» cuando exista la prueba.
+  - Fila INV-SF de §24.5: sumar las citas que faltan en la pantalla de salidas especiales.
+- `diseno-inventarios.md` §6.6: los textos nuevos de la muestra y de la donación, en lugar de la frase del Decreto 6-2026. En V-7, el aviso de la donación ya no nombra el decreto; el criterio no cambia.
+- `docs/PLAN.md`: la bitácora.
+
+#### VCJ-4j: segunda revisión, corregida (2026-12-23)
+
+- Hechos los puntos 1 a 3. Las pruebas nuevas son `…-reclasificacion-avisos` y `…-reclasificacion-correcciones` (API), y
+  `salida-especial-por-venta-anulada.prueba.ts` (los avisos reales de Inventarios).
+- En el cliente, `avisoDeIvaDeSalidaEspecial` ya usa los textos nuevos de la muestra y de la donación, porque son uno solo;
+  su frase general, que cita el art. 3 en el retiro y en la donación, queda para INV-SF.
+- La prueba de la corrección adelanta el reloj del servidor al día 1 del mes siguiente, para poder cerrar el mes de la venta.
 
 #### CXC-3b, decisiones y pendientes (2026-12-22)
 

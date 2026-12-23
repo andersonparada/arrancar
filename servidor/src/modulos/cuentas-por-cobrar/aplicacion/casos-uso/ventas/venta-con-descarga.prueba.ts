@@ -200,16 +200,28 @@ describe('AnularVenta con mercadería', () => {
     });
   });
 
-  it.each(['retiro_del_dueno', 'donacion', 'muestra'] as const)(
-    'la salida especial «%s» pide su factura sin citar la ley',
-    async (causaConcreta) => {
+  // Los textos propios de Inventarios, tal cual (los produce su prueba `salida-especial-por-venta-anulada`).
+  it.each([
+    ['retiro_del_dueno', []],
+    [
+      'donacion',
+      [
+        'Algunas donaciones entre familiares pueden estar exentas del IVA: consulte a su contador antes de emitir la factura.',
+      ],
+    ],
+    ['muestra', ['La muestra se entrega gratis, pero se trata como una donación: también requiere factura.']],
+  ] as const)(
+    'la salida especial «%s» suma a su aviso una sola instrucción de factura',
+    async (causaConcreta, propios) => {
+      e.reclasificacion.avisos = [...propios];
       const venta = await vender([refresco]);
       const mercaderia = { volvio: false, causa: 'salida_especial', causaConcreta, soporte: 'Acta 1' } as const;
 
       const anulada = await anular(venta.id, mercaderia);
 
       expect(anulada.avisos).toEqual([
-        'Requiere factura. Emítala y anote su número en la salida especial 8 de Inventarios.',
+        ...propios,
+        'Requiere factura, con base no menor que su costo. Emítala y anote su número en la salida especial 8 de Inventarios.',
       ]);
     },
   );
