@@ -16,6 +16,7 @@ import {
   crearClienteDeCartera,
   cruzar,
   factura,
+  facturaDelLibro,
   recibo,
   trasladar,
 } from './clases-de-cartera.soporte.js';
@@ -258,5 +259,17 @@ describe('clase de lo que abonó un recibo', () => {
       aplicadoCentavos: { formal: 0, control: 10_000 },
       claseDelRecibo: 'formal',
     });
+  });
+
+  it('el recibo mixto reparte lo abonado a una factura del Libro de ventas y a una venta de control', async () => {
+    const clienteId = await crearClienteDeCartera(e, 'Cliente con factura');
+    const comun = { clienteId, fecha: '2026-01-10' };
+    const cobroId = await recibo(e, { ...comun, monto: '400.00' });
+    const cargoId = await facturaDelLibro(e, { ...comun, total: '300.00' });
+    await aplicar(e, { ...comun, cobroId, cargoId, monto: '300.00' });
+    const comprobanteId = await comprobante(e, { ...comun, total: '100.00' });
+    await cruzar(e, { ...comun, cobroId, cargoId: comprobanteId, monto: '100.00' });
+    const origenes = await enTransaccionSegura(contextoDe(e, e.usuarioA), () => origenDeVentaDeLosCobros([cobroId]));
+    expect(origenes.get(cobroId)).toMatchObject({ aplicadoCentavos: { formal: 30_000, control: 10_000 } });
   });
 });

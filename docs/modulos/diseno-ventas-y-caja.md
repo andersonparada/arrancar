@@ -8092,6 +8092,8 @@ anulada cuenta en esa fecha y resta en la de su anulación.
 la mercadería de vuelta. Las pruebas destaparon dos referencias rotas al unir (`fecha` ausente en `salidas_de_venta_p` y
 `fecha_de_salida` en `consultas-de-rentabilidad`): la rentabilidad respondía 500. Quedaron corregidas.
 
+El recibo mixto con una factura del Libro de ventas quedó probado contra la base (formal y control).
+
 **Falta para cerrar VCJ-7:** nada de los hallazgos de la revisión; siguen la prueba en el navegador y los pendientes de la lista. El índice
 `(empresa_id, solicitada_por, creado_en)` de `cuentas_por_cobrar.autorizaciones_de_caja` va en la primera migración que toque esa tabla.
 
