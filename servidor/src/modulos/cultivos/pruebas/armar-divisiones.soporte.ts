@@ -112,6 +112,7 @@ export function armarDivisiones() {
         varasCuadradasPorCaballeria: 640_000,
       }),
       varasPorLadoDeCuerda: async () => 25,
+      unidadParaMostrar: async () => 'manzana',
     }),
     fotos: new FotosDeDivisionEnMemoria(auditoria),
     validador: { validar: async (_operador, pedido) => void validadas.push(pedido) } as ValidadorDeAreaSembrada,

@@ -1,7 +1,7 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
-import type { OcupacionDeParcela } from '../../dominio/area-disponible.js';
+import type { NodoDeRama, OcupacionEnLaRama } from '../../dominio/tierra-sembrada.js';
 import type { CultivoParaSiembra, ClaseDeCiclo } from '../../dominio/reglas-de-clase.js';
-import type { FactoresDeSuperficie } from '../../dominio/superficie.js';
+import type { FactoresDeSuperficie, UnidadDeSuperficie } from '../../dominio/superficie.js';
 
 /** Cómo es una parcela en una fecha, según Parcelas (la orden `parcelas.obtener_parcela_en_fecha`). */
 export interface ParcelaEnFecha {
@@ -20,6 +20,12 @@ export interface ParcelasVisibles {
   enFecha(operador: Operador, parcelaId: string, fecha: string): Promise<ParcelaEnFecha>;
 }
 
+/** Los árboles de terrenos y divisiones, según Parcelas (la orden `parcelas.rama_de_parcelas`). */
+export interface RamasDeParcelas {
+  /** Todas las parcelas de los árboles donde están las pedidas, con su superficie útil en la fecha. */
+  ramaDe(operador: Operador, pedido: { parcelaIds: string[]; fecha: string }): Promise<NodoDeRama[]>;
+}
+
 /** Candado por parcela: dos registros a la vez en la misma parcela no pasan los dos (`diseno-cultivos.md` §3.3). */
 export interface CandadosDeParcelas {
   /** Toma el candado de cada parcela hasta el fin de la transacción, siempre en el mismo orden. */
@@ -30,18 +36,20 @@ export interface CandadosDeParcelas {
 export interface ConfiguracionDeSuperficies {
   factores(operador: Operador): Promise<FactoresDeSuperficie>;
   varasPorLadoDeCuerda(operador: Operador): Promise<number>;
+  /** La unidad en que la empresa lee sus superficies (`parcelas.unidades.unidad_para_mostrar`). */
+  unidadParaMostrar(operador: Operador): Promise<UnidadDeSuperficie>;
 }
 
 /** Lo que un ciclo abierto ocupa de una parcela, con qué ciclo es. */
-export interface OcupacionAbierta extends OcupacionDeParcela {
+export interface OcupacionAbierta extends OcupacionEnLaRama {
   codigoDelCiclo: string;
   clase: ClaseDeCiclo;
 }
 
 /** Lo que las parcelas tienen ocupado por ciclos y plantaciones. */
 export interface OcupacionDeParcelas {
-  /** Los ciclos abiertos (planificados o en curso) de la parcela, salvo `excluirCicloId`. */
-  abiertasDe(parcelaId: string, excluirCicloId: string | null): Promise<OcupacionAbierta[]>;
+  /** Los ciclos abiertos (planificados o en curso) de esas parcelas, salvo `excluirCicloId`. */
+  abiertasDe(parcelaIds: readonly string[], excluirCicloId: string | null): Promise<OcupacionAbierta[]>;
   /** Los códigos de las plantaciones en formación o en producción que usan la parcela. */
   plantacionesVigentesDe(parcelaId: string): Promise<string[]>;
   /** Las plantaciones en formación o en producción que usan la parcela, con su fecha de siembra. */

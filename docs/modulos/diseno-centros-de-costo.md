@@ -804,7 +804,7 @@ Cada paso es un commit con sus pruebas. Caja chica ya usó `CC-1` a `CC-13`: en 
 | Id | Qué | Lado | Depende de | Cuándo |
 |---|---|---|---|---|
 | CC-1 | **Hecho (2026-12-23).** Superficie cultivable sin doble conteo: orden de Parcelas, función pura, aviso de divisiones de más y cambio en Cultivos (§4.1) | Servidor | Ninguno | Demo, bloque 1 |
-| CC-2 | El terreno y sus divisiones comparten la superficie sembrada; candados de la rama y avisos de Parcelas (§4.2) | Servidor | CC-1, CU-5de | Demo, bloque 1 |
+| CC-2 | **Hecho (2026-12-23).** El terreno y sus divisiones comparten la superficie sembrada; candados de la rama y avisos de Parcelas (§4.2) | Servidor | CC-1, CU-5de | Demo, bloque 1 |
 | PA-DIVa | Contratos sobre divisiones: regla, órdenes y lecturas de Cultivos (§5.1 a §5.3) | Servidor | CC-2, CU-5de | Demo, bloque 1 |
 | PA-DIVb | Ficha del contrato con los lotes que cubre, ayudas y avisos (§5.4) | Cliente | PA-DIVa | Demo, bloque 1 |
 | CC-3 | Semillas: Sección, Pante, Banano; botones de labores de banano, tabaco, milpa y papaya con su unidad propuesta (§12). Ocultar `cultivos.jornales.origen` ya lo hizo CU-JOR | Servidor y cliente | Ninguno | Demo, bloque 1 |
@@ -840,6 +840,25 @@ Cada paso es un commit con sus pruebas. Caja chica ya usó `CC-1` a `CC-13`: en 
 
 **CC-1, pendiente:** el aviso de tierra sin dividir (CC-1b). En la ficha, los períodos de uso no se heredan: una división sin período sigue
 mostrándose sin uso y para sembrarla se le exige el suyo (§4.2); heredar solo sirve para esta cuenta.
+
+**CC-2, decisiones al programarlo:**
+
+- `parcelas.rama_de_parcelas` devuelve los árboles completos (cada parcela con su madre), no «ancestros y descendientes por cada una»: el
+  ancestro necesita también a las hermanas. Trae además el nombre, que usan los textos.
+- Las parcelas de una misma siembra se suman juntas en su terreno. La reapertura pasa todas al validador de una vez, por la misma razón.
+- El texto «entre todas sus divisiones» sale cuando en la suma entra una división, también si el que se pasa es el terreno que se está sembrando,
+  y va en la unidad de la empresa. Sin divisiones, el error es el de siempre (en m²).
+- Lo ya sembrado dos veces se edita si el ciclo no sube su área en ese terreno ni suma más que en sus fechas de antes. Vale solo en terrenos
+  con divisiones.
+- La ficha manda `avisos` (`tierra_sembrada_dos_veces`) solo si hay alguno; la pantalla los muestra junto a los del ciclo. Si el terreno no está
+  sembrado y son sus divisiones las que suman de más, el texto lo dice así.
+- Al cambiar una medida se revisa la parcela con todo lo que tiene debajo. `parcela_por_inactivar` y `parcela_por_eliminar` siguen mirando la
+  parcela exacta: Parcelas ya rechaza inactivar un terreno con divisiones activas (una inactiva no tiene siembras abiertas) y eliminar uno con
+  divisiones, así que revisar la rama ahí no se alcanzaría nunca.
+
+**CC-2, pendiente:** dividir un ciclo cuya tierra ya estaba sembrada dos veces se rechaza, aunque no suba el área total (no hay datos así: se
+sembraría solo por fuera de estas reglas o bajando antes una medida). Sigue igual que antes que `areaOcupada` sume siembras que se cruzan con la
+pedida pero no entre sí; con divisiones puede pasar más seguido (dos turnos en un pante durante una siembra larga del terreno).
 
 **Si hay que recortar:** primero el recibo con detalle (del otro documento), luego el costo por caja y, solo si el dueño lo acepta, el bloque 2 completo. «Vuelta de labores» no se recorta suelta: cuesta poco y es lo que más convence a un bananero.
 CC-10c sin CC-10 no tiene sentido: si el bloque 2 pasa a una segunda vuelta, se mueve con él.

@@ -40,6 +40,8 @@ export function escucharAvisosDeParcelas(piezas: Piezas): void {
   const avisos = new AtenderAvisosDeParcelas({
     ocupacion: piezas.ocupacion,
     parcelas: piezas.parcelas,
+    tierra: piezas.tierra,
+    superficies: piezas.conversor,
     candados: piezas.candados,
   });
   mediador.escuchar('cultivos', 'parcelas.parcela_por_inactivar', (aviso, operador) =>

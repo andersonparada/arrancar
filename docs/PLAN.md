@@ -7989,3 +7989,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, Bancos QA-R2: textos que prometían una salida que no existe.** Cuatro casos nuevos (depósito de caja, pago
   sustituto, retiro de Planilla liquidado y revisar en Planilla) y con el módulo apagado ningún caso manda a anular desde él.
   Pasos nuevos antes del primer cliente: PL-COB, VCJ-DEP y PL-REAB. Detalle en `docs/modulos/bancos.md`.
+- **2026-12-23, Cultivos CC-2: el terreno y sus divisiones comparten la superficie sembrada.** Lo sembrado en una parcela y en cada ancestro
+  suyo, con todo lo de abajo, no pasa de su superficie útil; los candados se toman también en los ancestros y bajar una medida revisa las
+  divisiones. Lo que ya se pasaba se avisa en la ficha. Sin divisiones no cambia nada. Orden nueva `parcelas.rama_de_parcelas`; sin
+  migraciones ni permisos. Detalle en `docs/modulos/diseno-centros-de-costo.md`, «CC-2, decisiones al programarlo».

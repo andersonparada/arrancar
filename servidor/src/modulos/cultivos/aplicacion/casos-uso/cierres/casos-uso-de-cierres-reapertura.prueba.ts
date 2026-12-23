@@ -21,6 +21,7 @@ beforeEach(() => {
 });
 
 const ciclosDe = (cambios: Partial<OcupacionAbierta> = {}): OcupacionAbierta => ({
+  parcelaId: 'parcela-1',
   ...{ cicloId: 'otro', codigoDelCiclo: 'MILPA-2', clase: 'anual', desde: '2026-09-01', hasta: null },
   ...{ areaCentesimas: 100_000, asociado: false },
   ...cambios,

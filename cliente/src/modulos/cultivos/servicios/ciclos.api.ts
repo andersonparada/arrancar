@@ -46,6 +46,8 @@ export interface Ciclo {
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
   parcelas: ParcelaDeCiclo[];
+  /** Solo en la ficha: lo que conviene revisar de la siembra. */
+  avisos?: Array<{ codigo: string; mensaje: string }>;
 }
 
 /** Una parcela de un ciclo al guardar: la cantidad en la unidad que el operador escribió. */

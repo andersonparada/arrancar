@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { operadorDePrueba } from '../../core/compartido/pruebas/dobles-compartidos.js';
 import { CicloInvalido } from '../dominio/errores-de-ciclos.js';
-import type { CicloParaAsociar, OcupacionDeParcelas, ParcelaEnFecha } from './puertos/siembras.js';
+import { TierraSembrada } from '../dominio/tierra-sembrada.js';
+import type { CicloParaAsociar, ParcelaEnFecha } from './puertos/siembras.js';
 import { ValidadorDeAreaSembrada, type PedidoDeArea } from './validador-de-area-sembrada.js';
 import { ParcelaSinSuperficieUtil } from '../dominio/errores-de-ciclos.js';
 
@@ -25,11 +26,12 @@ const principal = (cambios: Partial<CicloParaAsociar> = {}): CicloParaAsociar =>
 });
 
 function validador(parcela: ParcelaEnFecha, ciclo: CicloParaAsociar | null) {
-  const ocupacion = { abiertasDe: async () => [] } as unknown as OcupacionDeParcelas;
+  const tierra = new TierraSembrada([]);
   return new ValidadorDeAreaSembrada({
     parcelas: { enFecha: async () => parcela },
     candados: { tomar: async () => {} },
-    ocupacion,
+    tierra: { conAncestros: async (_operador, { parcelaIds }) => parcelaIds, de: async () => tierra },
+    superficies: { paraMostrar: async (_operador, centesimas) => String(centesimas) },
     referencias: { ciclo: async () => ciclo },
   });
 }

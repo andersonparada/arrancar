@@ -1,7 +1,7 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
 import type { ConfiguracionDeSuperficies } from '../aplicacion/puertos/siembras.js';
-import type { FactoresDeSuperficie } from '../dominio/superficie.js';
+import type { FactoresDeSuperficie, UnidadDeSuperficie } from '../dominio/superficie.js';
 
 /** Lee de la configuración por niveles las unidades de superficie que define Parcelas (su `dependeDe`). */
 export class ConfiguracionDeSuperficiesEnConfiguracion implements ConfiguracionDeSuperficies {
@@ -18,7 +18,11 @@ export class ConfiguracionDeSuperficiesEnConfiguracion implements ConfiguracionD
     return this.leer(operador, 'parcelas.unidades.varas_por_lado_de_cuerda');
   }
 
-  private leer({ cuentaId, empresaId }: Operador, clave: string): Promise<number> {
-    return configuracion.lector.obtener<number>(clave, { cuentaId, empresaId });
+  unidadParaMostrar(operador: Operador): Promise<UnidadDeSuperficie> {
+    return this.leer<UnidadDeSuperficie>(operador, 'parcelas.unidades.unidad_para_mostrar');
+  }
+
+  private leer<T = number>({ cuentaId, empresaId }: Operador, clave: string): Promise<T> {
+    return configuracion.lector.obtener<T>(clave, { cuentaId, empresaId });
   }
 }

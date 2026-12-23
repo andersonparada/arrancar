@@ -9,11 +9,12 @@ const ABIERTOS = ['planificado', 'en_curso'] as const;
 
 /** Lo que los ciclos y las plantaciones ocupan de una parcela, leído por la RLS de la empresa y de la localidad. */
 export class OcupacionDeParcelasDrizzle implements OcupacionDeParcelas {
-  async abiertasDe(parcelaId: string, excluirCicloId: string | null): Promise<OcupacionAbierta[]> {
-    const condiciones: SQL[] = [eq(parcelasDeCiclos.parcelaId, parcelaId), inArray(ciclos.estado, ABIERTOS)];
+  async abiertasDe(parcelaIds: readonly string[], excluirCicloId: string | null): Promise<OcupacionAbierta[]> {
+    const condiciones: SQL[] = [inArray(parcelasDeCiclos.parcelaId, [...parcelaIds]), inArray(ciclos.estado, ABIERTOS)];
     if (excluirCicloId) condiciones.push(ne(ciclos.id, excluirCicloId));
     const filas = await transaccionEnCurso()
       .select({
+        parcelaId: parcelasDeCiclos.parcelaId,
         cicloId: ciclos.id,
         codigoDelCiclo: ciclos.codigo,
         clase: ciclos.clase,
