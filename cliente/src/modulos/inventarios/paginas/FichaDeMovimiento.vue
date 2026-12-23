@@ -69,7 +69,7 @@ const volver = {
       :to="{ name: 'inventarios.ajustes.ficha', params: { ajusteId: documento.ajusteId } }"
       class="inline-block text-sm font-medium text-campo-700 underline dark:text-campo-300 print:hidden"
     >
-      Ver el ajuste de este documento (desde allí se anula)
+      Ver el ajuste de este documento{{ documento.moduloDeOrigen ? '' : ' (desde allí se anula)' }}
     </RouterLink>
     <RenglonesDelDocumento :renglones="documento.renglones" />
     <VentanaDeFel

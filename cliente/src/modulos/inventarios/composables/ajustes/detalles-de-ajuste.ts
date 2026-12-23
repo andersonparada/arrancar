@@ -17,11 +17,29 @@ export function resumenDeLineas(lineas: Pick<LineaDeAjuste, 'cantidad'>[]): stri
   return partes.join(' y ');
 }
 
+const ETIQUETAS_DE_ORIGEN: Record<Ajuste['origen'], string> = {
+  manual: 'Manual',
+  conteo: 'Inventario físico',
+  venta_anulada: 'Por venta anulada',
+};
+
+/** El de una venta anulada no se anula desde Inventarios: la venta ya terminó y no mandará otra orden. */
+export const sePuedeAnularElAjuste = (ajuste: Pick<Ajuste, 'estado' | 'origen'>): boolean =>
+  ajuste.estado === 'aprobado' && ajuste.origen !== 'venta_anulada';
+
+/** Quien lo aprobó; en una venta anulada es quien autorizó la anulación. */
+function detalleDeLaAprobacion({ origen, aprobadoPorNombre, autoaprobada }: Ajuste): [string, string | null] {
+  const etiqueta = origen === 'venta_anulada' ? 'Autorizó' : 'Aprobado por';
+  if (!aprobadoPorNombre) return [etiqueta, null];
+  return [etiqueta, autoaprobada ? `${aprobadoPorNombre} (autoaprobada)` : aprobadoPorNombre];
+}
+
 /** Lo que muestra la tarjeta de la lista. */
 export const detallesDeLaTarjetaDeAjuste = (ajuste: Ajuste): DetalleDeRegistro[] => [
   { etiqueta: 'Fecha', valor: formatearFecha(ajuste.fecha) },
   { etiqueta: 'Bodega', valor: formatearTexto(ajuste.bodegaNombre) },
   { etiqueta: 'Contenido', valor: resumenDeLineas(ajuste.lineas) },
+  ...(ajuste.origen === 'manual' ? [] : [{ etiqueta: 'Origen', valor: ETIQUETAS_DE_ORIGEN[ajuste.origen] }]),
   ...(ajuste.requiereFactura ? [{ etiqueta: 'Requiere factura', valor: formatearSiNo(true) }] : []),
 ];
 
@@ -33,6 +51,8 @@ export function detallesDeLaFichaDeAjuste(ajuste: Ajuste): DetalleDeRegistro[] {
     { etiqueta: 'Estado', valor: ETIQUETAS_DE_ESTADO_DE_AJUSTE[ajuste.estado] },
   ];
   const opcionales: [string, string | null, boolean?][] = [
+    ['Origen', ajuste.origen === 'manual' ? null : ETIQUETAS_DE_ORIGEN[ajuste.origen]],
+    detalleDeLaAprobacion(ajuste),
     ['Aprobado el', ajuste.aprobadoEn ? formatearFechaHora(ajuste.aprobadoEn) : null],
     ['Rechazado el', ajuste.rechazadoEn ? formatearFechaHora(ajuste.rechazadoEn) : null],
     ['Motivo del rechazo', ajuste.motivoDeRechazo, true],

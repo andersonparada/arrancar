@@ -10,6 +10,7 @@ import {
   avisoDeSoporteSinNumero,
   avisosDeLaFicha,
   resumenDeLineas,
+  sePuedeAnularElAjuste,
   tituloDeAjuste,
 } from './detalles-de-ajuste';
 import { resumenDeAjuste } from './textos-de-ajuste';
@@ -44,6 +45,9 @@ const ajuste = (datos: Partial<Ajuste> = {}): Ajuste => ({
   estado: 'por_aprobar',
   observaciones: null,
   aprobadoEn: null,
+  origen: 'manual',
+  aprobadoPorNombre: null,
+  autoaprobada: false,
   rechazadoEn: null,
   motivoDeRechazo: null,
   motivoDeAnulacion: null,
@@ -80,6 +84,22 @@ describe('detalles de un ajuste', () => {
       largo: true,
     });
     expect(detallesDeLaFichaDeAjuste(rechazado)).toContainEqual({ etiqueta: 'Estado', valor: 'Rechazado' });
+  });
+
+  it('el de una venta anulada dice su origen y quién autorizó, y no se anula aquí', () => {
+    const porVenta = ajuste({
+      estado: 'aprobado',
+      origen: 'venta_anulada',
+      aprobadoPorNombre: 'Ana Paz',
+      autoaprobada: true,
+    });
+    expect(detallesDeLaFichaDeAjuste(porVenta)).toContainEqual({ etiqueta: 'Origen', valor: 'Por venta anulada' });
+    expect(detallesDeLaFichaDeAjuste(porVenta)).toContainEqual({
+      etiqueta: 'Autorizó',
+      valor: 'Ana Paz (autoaprobada)',
+    });
+    expect(sePuedeAnularElAjuste(porVenta)).toBe(false);
+    expect(sePuedeAnularElAjuste(ajuste({ estado: 'aprobado' }))).toBe(true);
   });
 
   it('solo mientras espera aprobación se adjuntan soportes', () => {

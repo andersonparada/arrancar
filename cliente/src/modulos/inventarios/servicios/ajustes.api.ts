@@ -28,6 +28,8 @@ export interface LineaDeAjuste {
   observacion: string | null;
 }
 
+export type OrigenDeAjuste = 'manual' | 'conteo' | 'venta_anulada';
+
 export interface Ajuste {
   id: string;
   numero: number;
@@ -37,6 +39,10 @@ export interface Ajuste {
   estado: EstadoDeAjuste;
   observaciones: string | null;
   aprobadoEn: string | null;
+  origen: OrigenDeAjuste;
+  aprobadoPorNombre: string | null;
+  /** En una venta anulada: una sola persona anuló y autorizó. */
+  autoaprobada: boolean;
   rechazadoEn: string | null;
   motivoDeRechazo: string | null;
   motivoDeAnulacion: string | null;

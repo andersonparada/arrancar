@@ -14,6 +14,7 @@ import {
   detallesDeLaFichaDeAjuste,
   lineasSinArchivo,
   avisosDeLaFicha,
+  sePuedeAnularElAjuste,
   tituloDeAjuste,
 } from '../composables/ajustes/detalles-de-ajuste';
 import {
@@ -47,7 +48,7 @@ const volver = {
           <BotonBase class="print:hidden" :cargando="aprobando" @click="aprobar">Aprobar</BotonBase>
         </span>
       </template>
-      <span v-if="ajuste.estado === 'aprobado'" v-permiso="'inventarios.ajustes.anular'" class="contents">
+      <span v-if="sePuedeAnularElAjuste(ajuste)" v-permiso="'inventarios.ajustes.anular'" class="contents">
         <BotonBase variante="secundario" class="print:hidden" @click="anulacion.abrir">Anular</BotonBase>
       </span>
     </EncabezadoPagina>
@@ -66,6 +67,9 @@ const volver = {
     >
       Hay {{ lineasSinArchivo(ajuste).length }} línea(s) con número de soporte pero sin su archivo. Adjúntelo antes de
       aprobar: sin el acta o la denuncia, el faltante lleva IVA.
+    </p>
+    <p v-if="ajuste.origen === 'venta_anulada'" class="text-sm text-tierra-600 dark:text-tierra-300 print:hidden">
+      Lo creó la anulación de una venta, así que no se anula desde Inventarios.
     </p>
     <DatosDelRegistro :detalles="detallesDeLaFichaDeAjuste(ajuste)" />
     <RouterLink

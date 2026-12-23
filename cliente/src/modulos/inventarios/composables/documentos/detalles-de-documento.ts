@@ -64,6 +64,10 @@ export const detallesDeLaTarjeta = (documento: Documento): DetalleDeRegistro[] =
   ...(documento.costoTotal !== null ? [{ etiqueta: 'Costo total', valor: formatearMonto(documento.costoTotal) }] : []),
 ];
 
+/** La salida especial que ordenó otro módulo solo puede venir de una venta anulada; no se anula desde Inventarios. */
+const origenDelDocumento = ({ clase, moduloDeOrigen }: Documento): string | null =>
+  clase === 'salida_especial' && moduloDeOrigen ? 'Por venta anulada (no se anula desde Inventarios)' : null;
+
 /** Lo que muestra la ficha del documento, con lo que solo aplica a entradas o salidas cuando lo tienen. */
 export function detallesDeLaFicha(documento: Documento): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
@@ -72,6 +76,7 @@ export function detallesDeLaFicha(documento: Documento): DetalleDeRegistro[] {
     { etiqueta: 'Estado', valor: ETIQUETAS_DE_ESTADO[documento.estado] },
   ];
   const opcionales: [string, string | null][] = [
+    ['Origen', origenDelDocumento(documento)],
     ['Motivo', motivoDelDocumento(documento) || null],
     ['Soporte', documento.soporte],
     ['Concepto de gasto', documento.conceptoDeGastoNombre],

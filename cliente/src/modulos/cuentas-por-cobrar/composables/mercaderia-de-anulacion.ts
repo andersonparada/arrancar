@@ -1,5 +1,5 @@
 /** «¿Volvió la mercadería?» al anular una venta que descargó (o debe descargar) del inventario. */
-import type { DestinoDeLaMercaderia, Venta } from '../servicios/ventas.api';
+import type { DestinoDeLaMercaderia, MercaderiaDeAnulacion, Venta } from '../servicios/ventas.api';
 
 export type CausaSinDevolucion = NonNullable<DestinoDeLaMercaderia['causa']>;
 
@@ -9,9 +9,34 @@ export interface RespuestaDeMercaderia {
   volvio: boolean | null;
   causa: CausaSinDevolucion | null;
   causaConcreta: CausaConcreta | null;
+  soporteNumero: string;
+  soporte: string;
+  entregadoA: string;
 }
 
-export const RESPUESTA_VACIA: RespuestaDeMercaderia = { volvio: null, causa: null, causaConcreta: null };
+export const RESPUESTA_VACIA: RespuestaDeMercaderia = {
+  volvio: null,
+  causa: null,
+  causaConcreta: null,
+  soporteNumero: '',
+  soporte: '',
+  entregadoA: '',
+};
+
+/** Las causas en las que la salida por venta se reemplaza en Inventarios por otro documento. */
+export type CausaQueReclasifica = 'merma' | 'salida_especial';
+
+export interface Reclasificacion {
+  causa: CausaQueReclasifica;
+  causaConcreta: CausaConcreta;
+}
+
+/** `null` si volvió, si nunca salió o si no hay respuesta. */
+export function reclasificacionDe(destino: DestinoDeLaMercaderia | null): Reclasificacion | null {
+  if (!destino || destino.volvio || !destino.causaConcreta) return null;
+  if (destino.causa !== 'merma' && destino.causa !== 'salida_especial') return null;
+  return { causa: destino.causa, causaConcreta: destino.causaConcreta };
+}
 
 /** Las causas concretas entre las que elegir según la causa. */
 export const CAUSAS_CONCRETAS: Record<CausaSinDevolucion, { valor: CausaConcreta; texto: string }[]> = {
@@ -51,8 +76,17 @@ export const lineasPorDescargar = (venta: Venta) => conEstado(venta, 'pendiente'
 export const llevaMercaderia = (venta: Venta): boolean =>
   conEstado(venta, 'hecha').length + conEstado(venta, 'pendiente').length > 0;
 
-/** Lo que se manda; `null` si la venta no lleva mercadería o la respuesta está incompleta. */
-export function mercaderiaPedida(venta: Venta, respuesta: RespuestaDeMercaderia): DestinoDeLaMercaderia | null {
+/**
+ * La causa con la que Inventarios reemplazará la salida; `null` si no hay nada que reemplazar (volvió, nunca salió o
+ * la mercadería todavía estaba por descargar).
+ */
+export function seReclasifica(venta: Venta, respuesta: RespuestaDeMercaderia): CausaQueReclasifica | null {
+  if (conEstado(venta, 'hecha').length === 0) return null;
+  return reclasificacionDe(destinoPedido(venta, respuesta))?.causa ?? null;
+}
+
+/** Qué pasó con la mercadería; `null` si la venta no lleva o la respuesta está incompleta. */
+export function destinoPedido(venta: Venta, respuesta: RespuestaDeMercaderia): DestinoDeLaMercaderia | null {
   const { volvio, causa, causaConcreta } = respuesta;
   if (!llevaMercaderia(venta) || volvio === null) return null;
   if (volvio) return { volvio, causa: null, causaConcreta: null };
@@ -62,16 +96,55 @@ export function mercaderiaPedida(venta: Venta, respuesta: RespuestaDeMercaderia)
   return opciones.some((opcion) => opcion.valor === causaConcreta) ? { volvio, causa, causaConcreta } : null;
 }
 
-function efectoEnElInventario({ volvio, causa }: DestinoDeLaMercaderia): string {
+const limpio = (texto: string): string | null => texto.trim() || null;
+
+function soporteDe(respuesta: RespuestaDeMercaderia, causa: CausaQueReclasifica, archivoId: string | null) {
+  if (causa === 'merma') return { soporteNumero: limpio(respuesta.soporteNumero), soporteArchivoId: archivoId };
+  return { soporte: limpio(respuesta.soporte), entregadoA: limpio(respuesta.entregadoA) };
+}
+
+/** Lo que se manda al anular: el destino y, si la salida se reemplaza, el soporte que corresponde a la causa. */
+export function mercaderiaPedida(
+  venta: Venta,
+  respuesta: RespuestaDeMercaderia,
+  archivoId: string | null = null,
+): MercaderiaDeAnulacion | null {
+  const destino = destinoPedido(venta, respuesta);
+  const causa = seReclasifica(venta, respuesta);
+  return destino && causa ? { ...destino, ...soporteDe(respuesta, causa, archivoId) } : destino;
+}
+
+const EFECTO_DE_LA_RECLASIFICACION: Record<CausaQueReclasifica, string> = {
+  merma: 'La salida por venta se cambia por un ajuste de faltante con fecha de hoy, aprobado por quien autoriza.',
+  salida_especial: 'La salida por venta se cambia por una salida especial con fecha de hoy.',
+};
+
+function efectoEnElInventario(venta: Venta, { volvio, causa }: DestinoDeLaMercaderia): string {
   if (volvio) return 'La mercadería vuelve a la existencia (con el mes ya cerrado, como devolución con fecha de hoy).';
   if (causa === 'error_de_registro') return 'La salida se quita del inventario: la mercadería nunca salió.';
-  return 'La causa queda anotada. La venta anulada todavía figurará en Inventarios como salida por venta: mientras se clasifica, no registre otra salida (se descontaría dos veces).';
+  if (!causa || conEstado(venta, 'hecha').length === 0)
+    return 'La causa queda anotada; no se registra nada en Inventarios porque la mercadería todavía no había salido.';
+  return EFECTO_DE_LA_RECLASIFICACION[causa];
+}
+
+/** Lo que debe saber quien pide la autorización cuando Inventarios registrará otro documento. */
+export const AVISOS_DE_AUTORIZACION: Record<CausaQueReclasifica, string> = {
+  merma:
+    'Quien autoriza también aprueba el faltante y necesita el permiso para aprobar ajustes. Si la otra persona no lo tiene, que anule ella y autorice usted.',
+  salida_especial: 'Usted o quien autoriza necesita el permiso de registrar salidas especiales de mercadería.',
+};
+
+/** Un faltante de causa exceptuada solo queda exento con número y archivo; `null` si no hay que advertir nada. */
+export function avisoDeSoporte(respuesta: RespuestaDeMercaderia, hayArchivo: boolean): string | null {
+  const exceptuada = respuesta.causa === 'merma' && respuesta.causaConcreta !== 'sin_causa_exceptuada';
+  if (!exceptuada || (hayArchivo && respuesta.soporteNumero.trim())) return null;
+  return 'Sin el número y el archivo del acta o de la denuncia, este faltante puede generar IVA según el régimen de la empresa.';
 }
 
 /** Qué va a pasar con el inventario según lo respondido; `null` si todavía no se sabe. */
 export function resumenDeMercaderia(venta: Venta, respuesta: RespuestaDeMercaderia): string | null {
-  const destino = mercaderiaPedida(venta, respuesta);
+  const destino = destinoPedido(venta, respuesta);
   if (!destino) return null;
   const pendiente = lineasPorDescargar(venta).length > 0 ? ' Lo que estaba por descargar ya no se descargará.' : '';
-  return `${efectoEnElInventario(destino)}${pendiente}`;
+  return `${efectoEnElInventario(venta, destino)}${pendiente}`;
 }
