@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { CAUSAS_DE_DESCARTE_DE_COMPRA } from '../core/contratos/libro-de-compras-inventario.contratos.js';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 
 /**
  * Los ajustes de Inventarios (`docs/modulos/diseno-inventarios.md` §10.4); en los niveles empresa e instalación, salvo
- * el aviso de la nota sin marca, que es de cuenta y empresa (CT-INV). Algunos los usan pasos que vienen después (INV-4 en adelante); aquí solo se declaran.
+ * las de la bandeja (`recepciones.*`), que son de cuenta y empresa (CT-INV, INV-5d). Algunos los usan pasos que vienen después (INV-4 en adelante); aquí solo se declaran.
  */
 export const configuracionDeInventarios: DefinicionConfiguracion[] = [
   definirConfiguracion({
@@ -86,9 +87,27 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'inventarios.recepciones.avisar_nota_sin_marca',
     descripcion:
-      'Con Contabilidad, avisa (sin bloquear) al devolver con una nota de crédito sin la marca de inventario de una compra que sí la llevaba: la nota rebajó el gasto y no el inventario.',
+      'Con Contabilidad, avisa (sin bloquear) de una nota de crédito sin la marca de inventario de una compra que sí la llevaba (la nota rebajó el gasto y no el inventario): al devolver con ella y al descartar la compra porque ya está en los saldos iniciales.',
     esquema: z.boolean(),
     predeterminado: true,
+    niveles: ['cuenta', 'empresa'],
+    publica: false,
+  }),
+  definirConfiguracion({
+    clave: 'inventarios.recepciones.causa_al_descartar_compra_anterior',
+    descripcion:
+      'La causa que viene marcada al descartar una compra emitida antes del inicio de la empresa: ya está en los saldos iniciales, es un gasto, o ninguna para obligar a elegir.',
+    esquema: z.enum([...CAUSAS_DE_DESCARTE_DE_COMPRA, 'ninguna']),
+    predeterminado: 'saldos_iniciales',
+    niveles: ['cuenta', 'empresa'],
+    publica: true,
+  }),
+  definirConfiguracion({
+    clave: 'inventarios.recepciones.meses_para_preguntar_saldo_inicial',
+    descripcion:
+      'Meses desde el inicio de la empresa en que, al descartar una compra, se pregunta si la mercadería ya estaba en el saldo inicial. Pasados (o con 0) la pregunta queda tras un enlace.',
+    esquema: z.number().int().min(0).max(24),
+    predeterminado: 3,
     niveles: ['cuenta', 'empresa'],
     publica: false,
   }),

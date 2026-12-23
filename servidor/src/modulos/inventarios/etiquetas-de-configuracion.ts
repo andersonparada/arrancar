@@ -6,6 +6,11 @@ export const ETIQUETAS_DE_INVENTARIOS: EtiquetasDeConfiguracion = {
     promedio_ponderado: 'Promedio ponderado',
     peps: 'PEPS (primero en entrar, primero en salir)',
   },
+  'inventarios.recepciones.causa_al_descartar_compra_anterior': {
+    saldos_iniciales: 'Ya está en los saldos iniciales',
+    gasto: 'Es un gasto',
+    ninguna: 'Ninguna: obliga a elegir',
+  },
   'inventarios.ajustes.destino_del_sobrante': {
     otros_ingresos: 'Otros ingresos',
     menor_costo_de_ventas: 'Menor costo de ventas',

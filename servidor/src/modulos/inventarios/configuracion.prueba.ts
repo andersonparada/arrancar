@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RegistroModulos } from '../core/modulos-sistema/registro-modulos.js';
 import { configuracionDeInventarios } from './configuracion.js';
+import { ETIQUETAS_DE_INVENTARIOS } from './etiquetas-de-configuracion.js';
 import { moduloInventarios } from './modulo.js';
 
 const PREDETERMINADOS: Record<string, boolean | number | string> = {
@@ -15,30 +16,40 @@ const PREDETERMINADOS: Record<string, boolean | number | string> = {
   'inventarios.salidas.avisar_entradas_sin_documento': true,
   'inventarios.codigos.prefijo': 'ART-',
   'inventarios.recepciones.avisar_nota_sin_marca': true,
+  'inventarios.recepciones.causa_al_descartar_compra_anterior': 'saldos_iniciales',
+  'inventarios.recepciones.meses_para_preguntar_saldo_inicial': 3,
 };
 
 const definicion = (clave: string) => configuracionDeInventarios.find((c) => c.clave === clave)!;
 
 describe('configuración de inventarios (§10.4)', () => {
-  it('declara las once variables del diseño con sus valores por omisión', () => {
+  it('declara las trece variables del diseño con sus valores por omisión', () => {
     const declaradas = Object.fromEntries(configuracionDeInventarios.map((c) => [c.clave, c.predeterminado]));
 
     expect(declaradas).toEqual(PREDETERMINADOS);
   });
 
-  it('solo el aviso de la nota sin marca va en el nivel cuenta', () => {
+  it('solo las de la bandeja «Por recibir» van en el nivel cuenta', () => {
     expect(definicion('inventarios.recepciones.avisar_nota_sin_marca').niveles).toEqual(['cuenta', 'empresa']);
     expect(definicion('inventarios.costeo.metodo_inicial').niveles).toEqual(['empresa', 'instalacion']);
     expect(definicion('inventarios.vencimientos.dias_de_aviso').niveles).toEqual(['empresa', 'instalacion']);
     expect(definicion('inventarios.traslados.con_transito').niveles).toEqual(['empresa']);
     const deCuenta = configuracionDeInventarios.filter((variable) => variable.niveles.includes('cuenta'));
-    expect(deCuenta.map((variable) => variable.clave)).toEqual(['inventarios.recepciones.avisar_nota_sin_marca']);
+    expect(deCuenta.map((variable) => variable.clave)).toEqual([
+      'inventarios.recepciones.avisar_nota_sin_marca',
+      'inventarios.recepciones.causa_al_descartar_compra_anterior',
+      'inventarios.recepciones.meses_para_preguntar_saldo_inicial',
+    ]);
   });
 
-  it('solo el prefijo del código y la exigencia del uso de la obra llegan al formulario del cliente', () => {
+  it('solo el prefijo del código, la exigencia del uso de la obra y la causa propuesta del descarte llegan al formulario del cliente', () => {
     const publicas = configuracionDeInventarios.filter((c) => c.publica).map((c) => c.clave);
 
-    expect(publicas.sort()).toEqual(['inventarios.codigos.prefijo', 'inventarios.salidas.exigir_uso_de_la_obra']);
+    expect(publicas.sort()).toEqual([
+      'inventarios.codigos.prefijo',
+      'inventarios.recepciones.causa_al_descartar_compra_anterior',
+      'inventarios.salidas.exigir_uso_de_la_obra',
+    ]);
   });
 
   it('valida los valores de cada variable', () => {
@@ -46,6 +57,17 @@ describe('configuración de inventarios (§10.4)', () => {
     expect(definicion('inventarios.costeo.metodo_inicial').esquema.safeParse('peps').success).toBe(true);
     expect(definicion('inventarios.vencimientos.dias_de_aviso').esquema.safeParse(0).success).toBe(false);
     expect(definicion('inventarios.codigos.prefijo').esquema.safeParse('x'.repeat(11)).success).toBe(false);
+  });
+
+  it('la causa propuesta admite tres opciones con nombre y el plazo, de 0 a 24 meses enteros', () => {
+    const causa = 'inventarios.recepciones.causa_al_descartar_compra_anterior';
+    const plazo = definicion('inventarios.recepciones.meses_para_preguntar_saldo_inicial').esquema;
+
+    expect(Object.keys(ETIQUETAS_DE_INVENTARIOS[causa]!)).toEqual(['saldos_iniciales', 'gasto', 'ninguna']);
+    for (const opcion of Object.keys(ETIQUETAS_DE_INVENTARIOS[causa]!))
+      expect(definicion(causa).esquema.safeParse(opcion).success).toBe(true);
+    expect([-1, 25, 1.5].map((meses) => plazo.safeParse(meses).success)).toEqual([false, false, false]);
+    expect([0, 24].map((meses) => plazo.safeParse(meses).success)).toEqual([true, true]);
   });
 
   it('el valor por omisión de cada una pasa su esquema', () => {
@@ -61,7 +83,7 @@ describe('configuración de inventarios (§10.4)', () => {
 
     expect(moduloInventarios.dependeDe).toEqual([]);
     expect(moduloInventarios.usaTablasDe).toEqual(['libro-de-compras']);
-    expect(registro.configuracionesDe(['inventarios'])).toHaveLength(11);
+    expect(registro.configuracionesDe(['inventarios'])).toHaveLength(13);
     expect(registro.definicionConfiguracion('inventarios.codigos.prefijo')?.predeterminado).toBe('ART-');
   });
 });
