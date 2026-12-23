@@ -10,6 +10,7 @@ const nodo = (id: string, hectareas: number | null, cambios: Partial<NodoDeSuper
   madreId: null,
   nombre: id,
   utilCentesimas: hectareas === null ? null : hectareas * HA,
+  totalCentesimas: hectareas === null ? null : hectareas * HA,
   uso: 'cultivo_permanente',
   ...cambios,
 });
@@ -39,7 +40,48 @@ describe('la superficie cultivable de la finca', () => {
 
     expect(resultado.centesimas).toBe(104 * HA);
     expect(resultado.divisionesDeMas).toEqual([
-      { madreId: 'terreno', nombre: 'terreno', madreCentesimas: 100 * HA, divisionesCentesimas: 104 * HA },
+      {
+        madreId: 'terreno',
+        nombre: 'terreno',
+        medida: 'total',
+        madreCentesimas: 100 * HA,
+        divisionesCentesimas: 104 * HA,
+      },
+    ]);
+  });
+
+  it.each(['bosque', 'conservacion', 'infraestructura'])(
+    'una división de %s no se descuenta otra vez de una útil que ya viene neta',
+    (uso) => {
+      const neto = nodo('terreno', 88, { totalCentesimas: 100 * HA });
+      const monte = nodo('monte', 12, { madreId: 'terreno', uso });
+      const lote = nodo('lote', 44, { madreId: 'terreno' });
+      const todoDividido = [neto, monte, ...divisiones(2, 44)];
+
+      expect(hectareas([neto, monte])).toBe(88);
+      expect(hectareas([neto, monte, lote])).toBe(88);
+      expect(hectareas(todoDividido)).toBe(88);
+      expect(superficieCultivable(todoDividido).divisionesDeMas).toEqual([]);
+    },
+  );
+
+  it('con la útil anotada en bruto, el monte se resta por la superficie total', () => {
+    const monte = nodo('monte', 12, { madreId: 'terreno', uso: 'bosque' });
+
+    expect(hectareas([terreno(100), monte])).toBe(88);
+  });
+
+  it('avisa de las divisiones aprovechables que pasan de la útil aunque quepan en la total', () => {
+    const neto = nodo('terreno', 88, { totalCentesimas: 100 * HA });
+
+    expect(superficieCultivable([neto, ...divisiones(2, 45)]).divisionesDeMas).toEqual([
+      {
+        madreId: 'terreno',
+        nombre: 'terreno',
+        medida: 'util',
+        madreCentesimas: 88 * HA,
+        divisionesCentesimas: 90 * HA,
+      },
     ]);
   });
 

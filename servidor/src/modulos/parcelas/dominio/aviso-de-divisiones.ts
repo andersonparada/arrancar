@@ -21,13 +21,19 @@ function enLaUnidad(centesimas: number, destino: UnidadParaMostrar): string {
   return `${sinCeros} ${ABREVIATURAS[destino.unidad] ?? destino.unidad}`;
 }
 
+function frase({ nombre, medida }: DivisionesDeMas, divisiones: string, terreno: string): string {
+  return medida === 'total'
+    ? `Las divisiones de ${nombre} suman ${divisiones} y el terreno mide ${terreno} en total.`
+    : `Las divisiones de ${nombre} que se aprovechan suman ${divisiones} y su superficie útil es ${terreno}.`;
+}
+
 /**
- * «Las divisiones suman más que el terreno»; nunca bloquea. Nulo si en la unidad de la empresa las dos cifras se leen
- * igual: esa diferencia es el redondeo de las medidas.
+ * «Las divisiones suman más que el terreno», en su medida total o en la útil; nunca bloquea. Nulo si en la unidad de la
+ * empresa las dos cifras se leen igual: esa diferencia es el redondeo de las medidas.
  */
 export function avisoDeDivisionesDeMas(deMas: DivisionesDeMas, destino: UnidadParaMostrar): string | null {
   const divisiones = enLaUnidad(deMas.divisionesCentesimas, destino);
   const terreno = enLaUnidad(deMas.madreCentesimas, destino);
   if (divisiones === terreno) return null;
-  return `Las divisiones de ${deMas.nombre} suman ${divisiones} y el terreno mide ${terreno}. Revise sus medidas.`;
+  return `${frase(deMas, divisiones, terreno)} Revise sus medidas.`;
 }

@@ -90,9 +90,13 @@ a la fecha y uso a la fecha (los laterales del hecho 2, sin el `not exists`). La
 `parcelas/dominio/superficie-cultivable.ts`, que baja por el árbol:
 
 - `uso(n)`: el suyo a la fecha; si no tiene período, el del ancestro más cercano que tenga.
-- `cubierta(n)`: su superficie útil si está medida; si no, la suma de `cubierta` de sus hijas activas.
-- `suma(n)` = Σ `suma(hijas activas)` + lo que queda del nodo, `max(0, util(n) − Σ cubierta(hijas activas))`, si `uso(n)`
-  es `cultivo_anual` o `cultivo_permanente`.
+- `aprovechable(n)`: su superficie útil si está medida y `uso(n)` no es `bosque`, `conservacion` ni `infraestructura`;
+  si no, la suma de `aprovechable` de sus hijas activas. La útil del terreno ya viene sin esa tierra: restarla otra
+  vez la descontaría dos veces.
+- `total(n)`: su superficie total si está medida; si no, la suma de `total` de sus hijas activas.
+- `suma(n)` = Σ `suma(hijas activas)` + lo que queda del nodo,
+  `max(0, min(util(n) − Σ aprovechable(hijas), superficieTotal(n) − Σ total(hijas)))`, si `uso(n)` es `cultivo_anual` o
+  `cultivo_permanente`. La segunda resta cubre la útil anotada en bruto.
 - Total de la finca = Σ `suma` de las parcelas sin madre. Todo en centésimas de m², con enteros.
 
 Esto resuelve la diferencia entre «solo hojas» (E7 §0) y «la madre si ninguna hija tiene uso y medición» (E6 §8). Da lo mismo que contar hojas
@@ -108,12 +112,14 @@ empacadora que quedaron dentro porque la superficie útil se anotó bruta. El si
 | Terreno sin medir, 20 pantes de 5 | 100 | **100** |
 | Terreno 100 y hijas que suman 104 | 204 | **104**, con aviso |
 | Terreno 100 y pantes que suman 88 | 188 | **100**, con aviso: faltan 12 |
+| Terreno de 100 en total y 88 útiles, Monte de 12 (bosque) y un lote de 44 | 88 | **88** |
+| Terreno 100 con la útil en bruto (100) y Monte de 12 | 100 | **88** |
 
 Dos avisos, en la pantalla de reparto y en la ficha de la parcela. Ninguno bloquea:
 
 | Código | Texto | Paso |
 |---|---|---|
-| `divisiones_mayores_que_el_terreno` | «Las divisiones de {terreno} suman {hijas} y el terreno mide {madre}. Revise sus medidas.» | CC-1 |
+| `divisiones_mayores_que_el_terreno` | Contra la total: «Las divisiones de {terreno} suman {hijas} y el terreno mide {total} en total. Revise sus medidas.» Contra la útil (solo las aprovechables): «Las divisiones de {terreno} que se aprovechan suman {hijas} y su superficie útil es {útil}. Revise sus medidas.» Si se pasan las dos, se dice la de mayor exceso (en empate, la total). | CC-1 |
 | `terreno_sin_dividir_completo` | «Faltan {12 ha} por dividir en {El Rosario}. Si son caminos o drenes, bájelas de la superficie útil; si se siembran, cree las divisiones que faltan.» | CC-1b |
 
 El segundo sale solo si el terreno ya tiene divisiones activas, su uso es de cultivo y falta más del 1 % (menos que eso es redondeo de medidas).
@@ -752,7 +758,7 @@ Los números se asignan al unir, porque hay ramas que chocan: CU-5de trae Parcel
 | # | Caso | Resultado |
 |---|---|---|
 | 1 | Finca con 20 pantes de 5 ha y 6 cables con superficie informativa | 100 ha, con y sin cables |
-| 2 | Los siete casos del §4.1 | Su tabla; el de 88 y 100, con «Faltan 12 ha por dividir» |
+| 2 | Los nueve casos del §4.1 | Su tabla; el de 88 y 100, con «Faltan 12 ha por dividir» |
 | 3 | Terreno de 100 ha con una sección de 20; siembra de 90 en el terreno y otra de 15 en la sección | Rechazo: 105 contra 100. Con 10, pasa |
 | 4 | Dos transacciones a la vez en un terreno de 100: 60 en el terreno y 50 en una sección de 50 | Una entra, la otra se rechaza |
 | 5 | Contrato 12 del terreno; contrato 15 propio del Lote 3, marzo a junio | Febrero manda el 12; abril, el 15; julio, otra vez el 12 |

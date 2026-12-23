@@ -36,10 +36,15 @@ interface Terreno {
   manzanas: number;
   /** Sin `uso`, la división no abre período propio y hereda el del terreno. */
   madreId?: string;
-  uso?: 'cultivo_anual' | 'pastoreo';
+  uso?: 'cultivo_anual' | 'pastoreo' | 'bosque';
+  /** La superficie útil, si es menor que la total. */
+  utiles?: number;
 }
 
-async function crearTerreno(localidadId: string, { manzanas, madreId, uso }: Terreno): Promise<string> {
+async function crearTerreno(
+  localidadId: string,
+  { manzanas, madreId, uso, utiles = manzanas }: Terreno,
+): Promise<string> {
   contador += 1;
   const codigo = `SUP-${contador}`;
   const base = { localidadId, tipoId: e.siembras.tipoId };
@@ -47,7 +52,7 @@ async function crearTerreno(localidadId: string, { manzanas, madreId, uso }: Ter
   const creada = await propietario().post(RUTA_DE_PARCELAS, cuerpoDeParcela(base, cambios));
   expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
   const id = creada.cuerpo.id as string;
-  const medida = cuerpoDeMedicion({ cantidadOriginal: String(manzanas), cantidadUtil: String(manzanas) });
+  const medida = cuerpoDeMedicion({ cantidadOriginal: String(manzanas), cantidadUtil: String(utiles) });
   expect((await propietario().post(`${RUTA_DE_PARCELAS}/${id}/mediciones`, medida)).estado).toBe(201);
   if (uso) {
     const abierto = await propietario().post(`${RUTA_DE_PARCELAS}/${id}/usos`, { uso, desde: '2026-01-01' });
@@ -126,6 +131,18 @@ describe('el reparto de la bolsa en una finca con terreno y divisiones', () => {
     expect(Number(propuesta.superficieUtilM2)).toBeCloseTo(manzanas(60), 0);
   });
 
+  it('el monte no se descuenta otra vez de una superficie útil que ya viene neta', async () => {
+    const localidadId = await finca();
+    const terreno = await crearTerreno(localidadId, { manzanas: 100, utiles: 88, uso: 'cultivo_anual' });
+    await crearTerreno(localidadId, { manzanas: 12, madreId: terreno, uso: 'bosque' });
+    await crearTerreno(localidadId, { manzanas: 44, madreId: terreno });
+
+    const propuesta = await propuestaDeMarzo(localidadId);
+
+    expect(Number(propuesta.superficieUtilM2)).toBeCloseTo(manzanas(88), 0);
+    expect(propuesta.avisos).toEqual([]);
+  });
+
   it('avisa, sin impedir nada, cuando las divisiones miden más que el terreno; también en su ficha', async () => {
     const localidadId = await finca();
     const terreno = await crearTerreno(localidadId, { manzanas: 100, uso: 'cultivo_anual' });
@@ -137,7 +154,7 @@ describe('el reparto de la bolsa en una finca con terreno y divisiones', () => {
     const fichaDelLote = (await propietario().get(`${RUTA_DE_PARCELAS}/${lote}`)).cuerpo;
 
     expect(Number(propuesta.superficieUtilM2)).toBeCloseTo(manzanas(104), 0);
-    const mensaje = `Las divisiones de ${ficha.nombre} suman 104 mz y el terreno mide 100 mz. Revise sus medidas.`;
+    const mensaje = `Las divisiones de ${ficha.nombre} suman 104 mz y el terreno mide 100 mz en total. Revise sus medidas.`;
     expect(propuesta.avisos).toEqual([{ codigo: 'divisiones_mayores_que_el_terreno', mensaje }]);
     expect(ficha.avisos).toContain(mensaje);
     expect(fichaDelLote.avisos).not.toContain(mensaje);

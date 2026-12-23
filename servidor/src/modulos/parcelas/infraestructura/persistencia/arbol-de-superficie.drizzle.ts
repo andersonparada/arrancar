@@ -8,6 +8,7 @@ type FilaDeNodo = {
   madre_id: string | null;
   nombre: string;
   util: string | null;
+  total: string | null;
   uso: string | null;
 };
 
@@ -16,10 +17,11 @@ export class ArbolDeSuperficieDrizzle implements LecturaDelArbolDeSuperficie {
   async enFecha(localidadId: string, fecha: string): Promise<NodoDeSuperficie[]> {
     const { rows } = await transaccionEnCurso().execute<FilaDeNodo>(sql`
       select p.id, p.parcela_madre_id as madre_id, p.nombre, u.uso,
-             round(m.superficie_util_m2 * 100)::bigint::text as util
+             round(m.superficie_util_m2 * 100)::bigint::text as util,
+             round(m.superficie_total_m2 * 100)::bigint::text as total
         from parcelas.parcelas p
         left join lateral (
-          select superficie_util_m2 from parcelas.mediciones
+          select superficie_util_m2, superficie_total_m2 from parcelas.mediciones
            where parcela_id = p.id and estado = 'vigente' and vigente_desde <= ${fecha}::date
            order by vigente_desde desc limit 1) m on true
         left join parcelas.usos u on u.parcela_id = p.id and u.desde <= ${fecha}::date
@@ -31,6 +33,7 @@ export class ArbolDeSuperficieDrizzle implements LecturaDelArbolDeSuperficie {
       madreId: fila.madre_id,
       nombre: fila.nombre,
       utilCentesimas: fila.util === null ? null : Number(fila.util),
+      totalCentesimas: fila.total === null ? null : Number(fila.total),
       uso: fila.uso,
     }));
   }
