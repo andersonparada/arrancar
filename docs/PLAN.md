@@ -8079,3 +8079,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   resultados, ajustes contra ajustes) y, antes del inicio contable, el Debe de un año anterior va a ajustes; pruebas de la partida, de su
   anulación y de los rubros por procedencia. El activo del balance queda en CT-ORI-l. Sin claves ni migraciones nuevas. Detalle en
   `docs/modulos/diseno-contabilidad.md`, respuesta del representante sobre los costos manuales de un bien de control.
+- **2026-12-23 — MOD-VIS-5 (Contabilidad, los dos libros y Activos fijos).** Enlaces con el encabezado del primer módulo activo
+  (lo ya enlazado se sigue viendo); sin Cuentas por pagar, Caja chica ni Liquidar no se ofrece registrar facturas ni traer las
+  de la SAT, con aviso de quién lo activa; destinos, campos, variables y textos según los módulos. Decisiones y pendientes en
+  `docs/modulos/estudio-modulos-apagados.md`.
