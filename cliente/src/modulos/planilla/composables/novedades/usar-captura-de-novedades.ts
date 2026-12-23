@@ -15,6 +15,7 @@ import {
   type Pincel,
 } from './edicion-de-novedades';
 import { avisoDeSueldo, cobraPorDia, pincelAplica } from './cobro-por-dia';
+import { jornadasPorPersona } from './edicion-de-asistencia';
 import { extrasYaRegistrados } from './extras-registrados';
 import { problemasDeLaCaptura, SIN_EXTRAS, type ConceptosDeCaptura, type ExtrasDelDia } from './novedades-de-captura';
 import { usarConceptosDeCaptura } from './usar-conceptos-de-captura';
@@ -56,6 +57,7 @@ function usarDatosDeLaGrilla(planillaId: string) {
     dias: computed(() => (planilla.value ? diasDelPeriodo(planilla.value.desde, planilla.value.hasta) : [])),
     yaRegistradas: computed(() => celdasYaRegistradas(carga.datos.value?.novedades ?? [])),
     extrasRegistrados: computed(() => extrasYaRegistrados(carga.datos.value?.novedades ?? [])),
+    deCuadrilla: computed(() => Object.fromEntries(jornadasPorPersona(carga.datos.value?.novedades ?? []))),
   };
 }
 

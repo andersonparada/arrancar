@@ -44,6 +44,13 @@ export const CATALOGO_DE_REPORTES_DE_PLANILLA: readonly DefinicionDeReportePanta
     conMontos: false,
   },
   {
+    clave: 'cuadrillas',
+    titulo: 'Cuadrillas y sus jornadas',
+    descripcion: 'Cada jornada, sus personas y, del contratista, lo que se espera en su factura.',
+    grupo: 'personal',
+    conMontos: false,
+  },
+  {
     clave: 'contingencia-laboral',
     titulo: 'Contingencia laboral',
     descripcion: 'Lo que la empresa debe revisar o corregir para estar en regla, a la fecha final.',

@@ -13,6 +13,7 @@ import type {
   ResultadoDelCalculo,
   SugerenciaDePlanilla,
 } from './planillas.tipos';
+import type { JornadasDeLaPlanilla } from './jornadas.tipos';
 
 export type * from './planillas.tipos';
 
@@ -77,6 +78,11 @@ export class ApiPlanillas {
 
   complementaria(id: string, fechaDePago: string | null) {
     return this.http.crear<Planilla>(`${RUTA}/${id}/complementaria`, { fechaDePago });
+  }
+
+  /** Lo de las cuadrillas que la planilla todavía no paga. */
+  jornadasDeCuadrilla(id: string) {
+    return this.http.obtener<JornadasDeLaPlanilla>(`${RUTA}/${id}/jornadas-de-cuadrilla`);
   }
 
   recibos(id: string) {

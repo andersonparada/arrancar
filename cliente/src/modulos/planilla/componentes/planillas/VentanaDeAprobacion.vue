@@ -9,9 +9,11 @@ import {
   type EdicionDeAprobacion,
   type MotivosPedidos,
 } from '../../composables/planillas/edicion-de-planilla';
-import type { FichaDeAprobacion, Planilla } from '../../servicios/planillas.api';
+import type { FichaDeAprobacion, JornadasDeLaPlanilla, Planilla } from '../../servicios/planillas.api';
 import type { AvisoAgrupado } from '../../composables/planillas/avisos-de-recibo';
+import { detieneLaAprobacion } from '../../composables/planillas/jornadas-de-la-planilla';
 import CambiosDeLaFicha from './CambiosDeLaFicha.vue';
+import JornadasAlAprobar from './JornadasAlAprobar.vue';
 import AvisosDeEmbargosAlAprobar from './AvisosDeEmbargosAlAprobar.vue';
 
 /**
@@ -22,6 +24,7 @@ const props = defineProps<{
   planilla: Planilla;
   recibos: number;
   cambios: FichaDeAprobacion | null;
+  jornadas: JornadasDeLaPlanilla | null;
   /** Los avisos de embargos del cálculo, para verlos antes de aprobar. */
   avisosDeEmbargos: AvisoAgrupado[];
   pedidos: MotivosPedidos;
@@ -31,6 +34,7 @@ const props = defineProps<{
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAprobacion>({ required: true });
 const hayEmbargoSobreElTope = computed(() => (props.cambios?.recibosConEmbargoFijadoSobreElTope ?? 0) > 0);
+const bloqueada = computed(() => hayEmbargoSobreElTope.value || detieneLaAprobacion(props.jornadas));
 </script>
 
 <template>
@@ -65,6 +69,7 @@ const hayEmbargoSobreElTope = computed(() => (props.cambios?.recibosConEmbargoFi
         dice y debe aprobarla otra persona.
       </p>
       <AvisosDeEmbargosAlAprobar :avisos="avisosDeEmbargos" :bloquea="hayEmbargoSobreElTope" />
+      <JornadasAlAprobar v-if="jornadas" :datos="jornadas" />
       <CambiosDeLaFicha v-if="cambios" :ficha="cambios" />
       <CampoTexto
         v-if="pedidos.bajoMinimo"
@@ -89,7 +94,7 @@ const hayEmbargoSobreElTope = computed(() => (props.cambios?.recibosConEmbargoFi
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Todavía no</BotonBase>
-      <BotonBase tipo="submit" form="form-aprobacion" :cargando="enviando" :deshabilitado="hayEmbargoSobreElTope"
+      <BotonBase tipo="submit" form="form-aprobacion" :cargando="enviando" :deshabilitado="bloqueada"
         >Aprobar planilla</BotonBase
       >
     </template>

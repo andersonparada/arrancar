@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import type { PersonaSugerida } from '../../servicios/jornadas.api';
+import {
+  asistentesAEnviar,
+  cuadra,
+  erroresDeLasNuevas,
+  loQueFalta,
+  notasDeLaParte,
+  parteDeSugerida,
+  partesPropuestas,
+  repartirUnidades,
+  textoDeLoQueFalta,
+  tocarPersona,
+} from './edicion-de-reparto';
+import { personaNueva } from '../trabajadores/edicion-de-alta-rapida';
+
+const persona = (id: string, datos: Partial<PersonaSugerida> = {}): PersonaSugerida => ({
+  trabajadorId: id,
+  nombre: id,
+  codigo: id,
+  tipoDePago: 'jornal',
+  cobraLasUnidades: true,
+  estuvoEnLaUltima: true,
+  registrado: '0.00',
+  conAusencia: false,
+  ...datos,
+});
+
+const jornada = { personas: 3, jornales: '2.50', unidades: '14.00' };
+
+describe('repartir una jornada', () => {
+  it('un toque pone un día, otro medio y el tercero quita', () => {
+    const uno = tocarPersona([], persona('a'), 'tarea');
+    expect(uno[0]?.jornales).toBe('1');
+    const medio = tocarPersona(uno, persona('a'), 'tarea');
+    expect(medio[0]?.jornales).toBe('0.5');
+    expect(tocarPersona(medio, persona('a'), 'tarea')).toEqual([]);
+  });
+
+  it('no pone a quien ya tiene el día, y con medio registrado solo cabe medio', () => {
+    expect(tocarPersona([], persona('a', { registrado: '1.00' }), 'tarea')).toEqual([]);
+    expect(tocarPersona([], persona('a', { registrado: '0.50' }), 'tarea')[0]?.jornales).toBe('0.5');
+  });
+
+  it('marca a los de la última vez solo si caben', () => {
+    const tres = [persona('a'), persona('b'), persona('c', { estuvoEnLaUltima: false })];
+    expect(partesPropuestas(tres, 2, 'tarea')).toHaveLength(2);
+    expect(partesPropuestas(tres, 1, 'tarea')).toHaveLength(0);
+  });
+
+  it('dice lo que falta y lo que sobra, sin errores de redondeo', () => {
+    expect(textoDeLoQueFalta(loQueFalta(jornada, []), 'caja')).toBe('Faltan 3 personas, 2.5 jornales y 14 de caja');
+    const demas = ['a', 'b', 'c', 'd'].map((id) => parteDeSugerida(persona(id), 'tarea'));
+    expect(textoDeLoQueFalta(loQueFalta(jornada, demas), 'caja')).toBe(
+      'Faltan 14 de caja. Sobran 1 persona y 1.5 jornales',
+    );
+  });
+
+  it('en partes iguales la última ajusta y queda cuadrado', () => {
+    const partes = ['a', 'b', 'c'].map((id) => parteDeSugerida(persona(id), 'tarea'));
+    partes[2]!.jornales = '0.5';
+    const repartidas = repartirUnidades(partes, '14', 'partes_iguales');
+    expect(repartidas.map((p) => p.unidades)).toEqual(['4.66', '4.66', '4.68']);
+    expect(cuadra(loQueFalta(jornada, repartidas), repartidas)).toBe(true);
+    expect(repartirUnidades(partes, '10', 'segun_jornales').map((p) => p.unidades)).toEqual(['4', '4', '2']);
+  });
+
+  it('manda la forma de pago solo de quien es mixto y tiene unidades', () => {
+    const mixto = { ...parteDeSugerida(persona('a', { tipoDePago: 'mixto' }), 'dia_y_tarea'), unidades: '2' };
+    const jornal = parteDeSugerida(persona('b'), 'tarea');
+    expect(asistentesAEnviar([mixto, jornal])).toEqual([
+      { trabajadorId: 'a', jornales: '1', unidades: '2', sePagaPor: 'dia_y_tarea' },
+      { trabajadorId: 'b', jornales: '1', unidades: null },
+    ]);
+  });
+
+  it('avisa de las unidades que no se pagan', () => {
+    const parte = { ...parteDeSugerida(persona('a', { cobraLasUnidades: false }), 'tarea'), unidades: '3' };
+    expect(notasDeLaParte(parte, true)[0]).toContain('de control');
+  });
+
+  it('pone en su tarjeta los errores de quien se da de alta', () => {
+    const vieja = parteDeSugerida(persona('a'), 'tarea');
+    const nueva = { ...vieja, clave: 'n', trabajadorId: null, nueva: personaNueva(1) };
+    expect(erroresDeLasNuevas({ 'asistentes.1.personaNueva.sexo': 'Elija.' }, [vieja, nueva])).toEqual({
+      'personas.0.sexo': 'Elija.',
+    });
+  });
+});

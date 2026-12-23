@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { UserPlus } from 'lucide-vue-next';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { tieneElDiaCompleto } from '../../composables/jornadas/edicion-de-reparto';
+import type { PersonaSugerida } from '../../servicios/jornadas.api';
+
+/** Buscar a alguien que no salió en la lista y, si no existe y se puede, darlo de alta. */
+defineProps<{ hallados: PersonaSugerida[] | null; puedeDarDeAlta: boolean }>();
+const emit = defineEmits<{ agregar: [persona: PersonaSugerida]; alta: [nombres: string] }>();
+const buscar = defineModel<string>({ required: true });
+</script>
+
+<template>
+  <div class="space-y-2">
+    <CampoTexto v-model="buscar" etiqueta="Agregar a alguien que no está" tipo="search" placeholder="Nombre o código" />
+    <ul v-if="hallados" class="space-y-1" aria-live="polite">
+      <li v-for="persona in hallados.slice(0, 10)" :key="persona.trabajadorId">
+        <BotonBase
+          class="w-full !justify-start"
+          variante="secundario"
+          :deshabilitado="tieneElDiaCompleto(persona)"
+          @click="emit('agregar', persona)"
+        >
+          {{ persona.nombre }} ({{ persona.codigo }}){{ tieneElDiaCompleto(persona) ? ' · ya tiene el día' : '' }}
+        </BotonBase>
+      </li>
+      <li v-if="!hallados.length" class="text-sm text-tierra-600 dark:text-tierra-300">
+        No se encontró a nadie con ese nombre o código.
+      </li>
+    </ul>
+    <BotonBase v-if="puedeDarDeAlta" variante="fantasma" :icono="UserPlus" @click="emit('alta', buscar.trim())">
+      Dar de alta a una persona nueva
+    </BotonBase>
+    <p v-else class="text-xs text-tierra-500">
+      Si no está registrada, pida que la dé de alta alguien con permiso de registrar trabajadores.
+    </p>
+  </div>
+</template>
