@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { operadorDePrueba, RelojFijo } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { hashDelCobroDirecto } from '../../../dominio/cobros/controles-del-directo.js';
+import { EfectivoDirectoEnMemoria } from '../../../pruebas/dobles-del-efectivo-directo.js';
 import { EscenarioDeCobros, HOY_DE_PRUEBA } from '../../../pruebas/escenario-de-cobros.js';
-import { ReporteDeCobrosDirectos } from './leer-cobros.js';
+import { ReporteDeCobrosDirectos } from './reporte-de-cobros-directos.js';
 import type { PeticionDeCobro } from '../../apoyo/cobros/peticion-de-cobro.js';
+import type { LineaDeDevolucionDelReporte } from '../../puertos/puertos-del-efectivo-directo.js';
 import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
@@ -106,14 +108,61 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
           anticipo: { naturaleza: 'bien' },
         }),
       );
+    const efectivo = new EfectivoDirectoEnMemoria(e.cobros);
     await cobrar('2026-03-11');
     await cobrar('2026-03-20');
     const reporte = await new ReporteDeCobrosDirectos({
       guardia: guardiaDePrueba(),
       cobros: e.cobros,
-      reloj: new RelojFijo(HOY_DE_PRUEBA),
+      efectivo,
     }).ejecutar(operador, { desde: '2026-03-15', hasta: '2026-03-20' });
     expect(reporte).toMatchObject({ valoresPorDepositar: '140.00', efectivoYChequesDelPeriodo: '70.00' });
     expect(reporte.cobros).toHaveLength(1);
+    expect(reporte.cuadre).toEqual({
+      saldoAnterior: '70.00',
+      cobrado: '70.00',
+      devueltoEnEfectivo: '0.00',
+      depositado: '0.00',
+      valoresPorDepositar: '140.00',
+    });
+  });
+
+  it('lista las devoluciones y totaliza aparte lo que no baja el efectivo; lo anulado no suma', async () => {
+    const linea = (cambios: Partial<LineaDeDevolucionDelReporte>): LineaDeDevolucionDelReporte => ({
+      devolucionId: crypto.randomUUID(),
+      fecha: '2026-03-18',
+      numero: 1,
+      anioDeNumero: 2026,
+      clienteNombre: 'Cliente',
+      cobroId: null,
+      recibo: 'NC-1',
+      fechaDelRecibo: '2026-03-11',
+      clases: ['formal'],
+      medio: 'efectivo',
+      referencia: null,
+      montoCentavos: 1000,
+      registradoPor: 'Ana',
+      autorizadoPor: 'Berta',
+      fechaDeAnulacion: null,
+      ...cambios,
+    });
+    const efectivo = new EfectivoDirectoEnMemoria(e.cobros);
+    efectivo.devoluciones = [
+      linea({}),
+      linea({ medio: 'cheque', montoCentavos: 500 }),
+      linea({ fechaDeAnulacion: '2026-03-19' }),
+    ];
+    const reporte = await new ReporteDeCobrosDirectos({
+      guardia: guardiaDePrueba(),
+      cobros: e.cobros,
+      efectivo,
+    }).ejecutar(operador, { desde: '2026-03-15', hasta: '2026-03-20' });
+    expect(reporte).toMatchObject({ totalDevueltoEnEfectivo: '10.00', totalDevueltoPorOtrosMedios: '5.00' });
+    expect(reporte.devoluciones.map(({ anulada, bajaElEfectivo }) => [anulada, bajaElEfectivo])).toEqual([
+      [false, true],
+      [false, false],
+      [true, true],
+    ]);
+    expect(reporte.devoluciones[0]).toMatchObject({ monto: '10.00', autorizadoPor: 'Berta', registradoPor: 'Ana' });
   });
 });

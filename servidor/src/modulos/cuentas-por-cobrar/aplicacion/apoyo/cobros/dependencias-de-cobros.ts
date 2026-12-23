@@ -1,3 +1,4 @@
+import type { ConsultasDelEfectivoDirecto } from '../../puertos/puertos-del-efectivo-directo.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
@@ -48,4 +49,10 @@ export interface DependenciasDeLeerCobros {
   guardia: GuardiaDeFunciones;
   cobros: ConsultasDeCobros;
   reloj: Reloj;
+}
+
+export interface DependenciasDelReporteDeDirectos {
+  guardia: GuardiaDeFunciones;
+  cobros: Pick<ConsultasDeCobros, 'directosDelRango' | 'origenDeVentaDe'>;
+  efectivo: ConsultasDelEfectivoDirecto;
 }

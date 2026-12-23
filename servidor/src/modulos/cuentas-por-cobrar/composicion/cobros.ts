@@ -1,13 +1,10 @@
+import { ReporteDeCobrosDirectos } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
+import { ConsultasDelEfectivoDirectoDrizzle } from '../infraestructura/persistencia/consultas-del-efectivo-directo.drizzle.js';
 import type { FastifyPluginAsync } from 'fastify';
 import { mediador } from '../../core/mediador/contexto.js';
 import '../../core/contratos/bancos.contratos.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
-import {
-  ListarCobros,
-  ObtenerCobro,
-  ObtenerReciboDeCobro,
-  ReporteDeCobrosDirectos,
-} from '../aplicacion/casos-uso/cobros/leer-cobros.js';
+import { ListarCobros, ObtenerCobro, ObtenerReciboDeCobro } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
 import { NotasDeBancosParaCajaDrizzle } from '../infraestructura/persistencia/notas-de-bancos-para-caja.drizzle.js';
 import { AtenderMovimientoPorCambiar } from '../aplicacion/casos-uso/cobros/atender-movimiento-por-cambiar.js';
 import { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
@@ -92,7 +89,10 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
       listar: new ListarCobros(paraLeer),
       obtener: new ObtenerCobro(paraLeer),
       recibo: new ObtenerReciboDeCobro(paraLeer),
-      reporteDeDirectos: new ReporteDeCobrosDirectos(paraLeer),
+      reporteDeDirectos: new ReporteDeCobrosDirectos({
+        ...paraLeer,
+        efectivo: new ConsultasDelEfectivoDirectoDrizzle(),
+      }),
       reporteDeAnticiposVencidos: new ReporteDeAnticiposDeServicioVencidos(paraLeer),
     }),
   );

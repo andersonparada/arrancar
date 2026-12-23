@@ -192,8 +192,6 @@ export interface ConsultasDeCobros {
   ajustesDe(cobroId: string): Promise<AjusteDeSaldo[]>;
   /** Los cobros directos vigentes del rango (§24.8-E, reporte «Cobrado sin caja ni banco»). */
   directosDelRango(rango: { desde: string; hasta: string }): Promise<FilaDeCobro[]>;
-  /** El efectivo y los cheques directos vigentes hasta `hasta` (inclusive): el saldo de «Valores por depositar» a esa fecha, en centavos. */
-  valoresPorDepositarAl(hasta: string): Promise<number>;
   /** Por cobro: quién vendió y la clase de las ventas que abonó. Los cobros sin ventas no aparecen. */
   origenDeVentaDe(cobroIds: readonly string[]): Promise<Map<string, OrigenDeVentaDelCobro>>;
   /** Anticipos de servicio vigentes con saldo a favor y fecha pactada anterior a `hoy` (§24.10-F3). */

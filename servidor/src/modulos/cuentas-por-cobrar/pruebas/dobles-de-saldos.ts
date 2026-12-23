@@ -143,6 +143,12 @@ export class DevolucionesEnMemoria implements RepositorioDeDevoluciones, Consult
     return this.lista.some((d) => d.estado === 'vigente' && d.origenes.some((o) => o.cobroId === cobroId));
   }
 
+  depositadosDespues = new Set<string>();
+
+  async tieneReciboDepositadoDespues(id: string): Promise<boolean> {
+    return this.depositadosDespues.has(id);
+  }
+
   async buscar(id: string): Promise<DevolucionLeida | null> {
     const devolucion = await this.bloquear(id);
     if (!devolucion) return null;

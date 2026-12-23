@@ -96,6 +96,7 @@ describe('devolver un saldo a favor con Bancos', () => {
       motivo: 'Pagó de más',
       medio: 'nota_de_debito',
       cuentaBancariaId: e.cuentaBancariaId,
+      recibidoPor: 'Distribuidora Quiroa',
       origenes: [{ cobroId: cobro.id, monto: '250.00' }],
     };
     const sinMedio = await e.propietario.post(`${RUTA}/devoluciones`, { ...cuerpo, medio: undefined });

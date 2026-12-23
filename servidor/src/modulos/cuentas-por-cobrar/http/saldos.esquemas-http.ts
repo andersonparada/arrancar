@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { fechaObligatoria } from '../../core/compartido/http/esquemas-comunes.js';
+import { MEDIOS_DE_DEVOLUCION } from '../dominio/medios-de-devolucion.js';
 
 /** Hasta cuántos cargos u orígenes lleva una sola operación. */
 const MAXIMO_DE_LINEAS = 100;
@@ -45,11 +46,12 @@ export const esquemaRegistrarDevolucion = z.object({
     .array(z.object({ cobroId: z.uuid().optional(), abonoId: z.uuid().optional(), monto }))
     .min(1)
     .max(MAXIMO_DE_LINEAS),
-  medio: z.enum(['cheque', 'nota_de_debito']).optional(),
+  medio: z.enum(MEDIOS_DE_DEVOLUCION).optional(),
   cuentaBancariaId: z.uuid().optional(),
   chequeraId: z.uuid().optional(),
   beneficiario: textoCorto(150).optional(),
   referencia: textoCorto(100).optional(),
+  recibidoPor: textoCorto(150).optional(),
   noNegociable: z.boolean().optional(),
   autorizacionId: z.uuid().optional(),
 });

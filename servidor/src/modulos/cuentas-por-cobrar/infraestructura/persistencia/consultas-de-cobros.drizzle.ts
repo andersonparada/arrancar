@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, getTableColumns, gte, inArray, lt, lte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, gte, lt, lte, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -18,13 +18,11 @@ import { documentos as documentosDeLibroDeVentas } from '../../../libro-de-venta
 import type { AjusteDeSaldo } from '../../dominio/ajuste-de-saldo.js';
 import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
-import { devoluciones, devolucionesDeSaldo } from './devoluciones.tablas.js';
+import { devolucionesDeSaldo } from './devoluciones.tablas.js';
 import { ajusteDeFila } from './repositorio-de-ajustes.drizzle.js';
 import { cobroDeFila } from './cobro.mapeador.js';
 import { aLineaLeida, columnasLeidas } from './lineas-de-cobro-leidas.js';
 import { cobros } from './cobros.tablas.js';
-import { depositosDeEfectivo } from './depositos-de-efectivo.tablas.js';
-import { depositosDeEfectivoRecibos } from './depositos-de-efectivo-recibos.tablas.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
 import { origenDeVentaDeLosCobros } from './origen-de-venta-de-cobros.drizzle.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
@@ -42,24 +40,6 @@ const aplicado = sql<string>`coalesce((select sum(a.monto) from ${aplicacionesDe
 const retenido = sql<string>`coalesce((select sum(r.monto) from ${retencionesAplicadas} r where r.cobro_id = ${cobros.id} and r.vigente), 0)::text`;
 
 const devuelto = sql<string>`coalesce((select sum(v.monto) from ${devolucionesDeSaldo} v where v.cobro_id = ${cobros.id} and v.vigente), 0)::text`;
-
-/** Lo que se devolvió en efectivo, fuera de Bancos, de un recibo directo hasta esa fecha: ya no está por depositar. */
-const devueltoSinBancos = (hasta: string) => sql`coalesce((
-  select sum(v.monto) from ${devolucionesDeSaldo} v
-  join ${devoluciones} d on d.id = v.devolucion_id
-  where v.cobro_id = ${cobros.id} and v.vigente and d.movimiento_id is null and d.fecha <= ${hasta}
-), 0)`;
-
-/**
- * A esa fecha el recibo todavía no estaba en el banco: ningún depósito suyo era de esa fecha o antes sin estar ya anulado
- * (la liga histórica sobrevive a la anulación: entre el depósito y su anulación el efectivo sí estaba depositado).
- */
-const sinDepositarAl = (hasta: string) => sql`not exists (
-  select 1 from ${depositosDeEfectivoRecibos} r
-  join ${depositosDeEfectivo} d on d.id = r.deposito_id
-  where r.cobro_id = ${cobros.id} and d.fecha <= ${hasta}
-    and (d.estado = 'vigente' or d.fecha_de_anulacion > ${hasta})
-)`;
 
 /** Las condiciones de la lista; lo que no viene en el filtro no limita. */
 function condicionesDe(filtro: FiltroDeCobros): (SQL | undefined)[] {
@@ -173,22 +153,6 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
     );
     const filas = await this.seleccionar(donde).orderBy(asc(cobros.fecha), asc(cobros.numero));
     return filas.map(aFila);
-  }
-
-  async valoresPorDepositarAl(hasta: string): Promise<number> {
-    const [fila] = await transaccionEnCurso()
-      .select({ total: sql<string>`coalesce(sum(${cobros.monto} - ${devueltoSinBancos(hasta)}), 0)::text` })
-      .from(cobros)
-      .where(
-        and(
-          eq(cobros.forma, 'directo'),
-          eq(cobros.estado, 'vigente'),
-          inArray(cobros.medio, ['efectivo', 'cheque']),
-          lte(cobros.fecha, hasta),
-          sinDepositarAl(hasta),
-        ),
-      );
-    return aCentavos(fila?.total ?? '0');
   }
 
   origenDeVentaDe(cobroIds: readonly string[]): Promise<Map<string, OrigenDeVentaDelCobro>> {

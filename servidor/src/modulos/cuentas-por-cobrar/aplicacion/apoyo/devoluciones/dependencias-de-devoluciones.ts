@@ -26,7 +26,7 @@ export interface DependenciasDeDevolver {
   documentos: RepositorioDeDocumentos;
   consultas: ConsultasDeDocumentos;
   banco: OrdenesDeDevolucionAlBanco;
-  entorno: Pick<EntornoDelCobro, 'bancosActivo'>;
+  entorno: Pick<EntornoDelCobro, 'bancosActivo' | 'cajaEncendida'>;
   autorizaciones: AutorizacionesDeDevolucion;
   clientes: { nombreDelCliente(clienteId: string): Promise<string | null> };
   publicadorEventos: PublicadorEventos;

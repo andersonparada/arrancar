@@ -9,6 +9,8 @@ export interface ReciboConSaldoDto {
   deControl: boolean;
   /** Devolverlo pide la autorización de una persona distinta de quien lo cobró (cobro directo). */
   pideSegundaPersona: boolean;
+  /** Recibo directo en efectivo sin depositar: de él se puede devolver en efectivo aun con Bancos o caja. */
+  efectivoPorDepositar: boolean;
   libre: string;
 }
 

@@ -92,6 +92,20 @@
       "when": 1796786567423,
       "tag": "0012_vcj_10_depositos_con_nota_sin_alcance",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797989469041,
+      "tag": "0013_cxc_4_medio_de_la_devolucion",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797989477990,
+      "tag": "0014_cxc_4_quien_autorizo",
+      "breakpoints": true
     }
   ]
 }

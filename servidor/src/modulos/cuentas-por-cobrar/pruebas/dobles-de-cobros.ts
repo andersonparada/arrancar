@@ -111,13 +111,6 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
     return filas.filter(({ cobro }) => cobro.forma === 'directo' && cobro.fecha >= desde && cobro.fecha <= hasta);
   }
 
-  async valoresPorDepositarAl(hasta: string): Promise<number> {
-    const sinCaja = (cobro: Cobro) => cobro.forma === 'directo' && cobro.estado === 'vigente' && cobro.fecha <= hasta;
-    return this.cobros
-      .filter((cobro) => sinCaja(cobro) && ['efectivo', 'cheque'].includes(cobro.medio ?? ''))
-      .reduce((suma, cobro) => suma + cobro.montoCentavos, 0);
-  }
-
   origenDeVentaDe = async (): Promise<Map<string, OrigenDeVentaDelCobro>> => new Map();
 
   async delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]> {

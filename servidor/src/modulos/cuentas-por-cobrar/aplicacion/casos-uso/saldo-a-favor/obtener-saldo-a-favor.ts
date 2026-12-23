@@ -1,7 +1,7 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { etiquetaDe } from '../../../dominio/documento-por-cobrar.js';
-import type { CobroConSaldo } from '../../../dominio/saldo-a-favor.js';
+import { esEfectivoPorDepositar, type CobroConSaldo } from '../../../dominio/saldo-a-favor.js';
 import type { NotaConSaldoDto, ReciboConSaldoDto, SaldoAFavorDto } from '../../dto/saldo-a-favor.dto.js';
 import type { DocumentoConSaldo, SaldosAlCorte } from '../../puertos/puertos-de-aplicaciones.js';
 import type { SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
@@ -21,6 +21,7 @@ const reciboDto = (cobro: CobroConSaldo): ReciboConSaldoDto => ({
   medio: cobro.medio,
   deControl: cobro.esDeControl,
   pideSegundaPersona: cobro.forma === 'directo',
+  efectivoPorDepositar: esEfectivoPorDepositar(cobro),
   libre: deCentavos(cobro.libreCentavos),
 });
 

@@ -1,6 +1,7 @@
 import { and, count, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { movimientos as movimientosDeBancos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type {
@@ -34,12 +35,14 @@ async function detalleDe(devolucionId: string): Promise<DevolucionLeida['detalle
 interface FilaConCliente {
   devolucion: FilaDeDevolucion;
   clienteNombre: string;
+  referenciaDeBancos: string | null;
 }
 
-async function aLeida({ devolucion, clienteNombre }: FilaConCliente): Promise<DevolucionLeida> {
+async function aLeida({ devolucion, clienteNombre, referenciaDeBancos }: FilaConCliente): Promise<DevolucionLeida> {
   const detalle = await detalleDe(devolucion.id);
   return {
     ...devolucionDeFila(devolucion, detalle),
+    referencia: devolucion.referencia ?? referenciaDeBancos,
     clienteNombre,
     detalle,
     motivoDeAnulacion: devolucion.motivoDeAnulacion,
@@ -70,8 +73,13 @@ export class ConsultasDeDevolucionesDrizzle implements ConsultasDeDevoluciones {
 
   private seleccionar(donde: SQL | undefined) {
     return transaccionEnCurso()
-      .select({ devolucion: devoluciones, clienteNombre: terceros.nombreMostrar })
+      .select({
+        devolucion: devoluciones,
+        clienteNombre: terceros.nombreMostrar,
+        referenciaDeBancos: movimientosDeBancos.referencia,
+      })
       .from(devoluciones)
+      .leftJoin(movimientosDeBancos, eq(movimientosDeBancos.id, devoluciones.movimientoId))
       .innerJoin(clientes, eq(clientes.id, devoluciones.clienteId))
       .innerJoin(terceros, eq(terceros.id, clientes.terceroId))
       .where(donde);

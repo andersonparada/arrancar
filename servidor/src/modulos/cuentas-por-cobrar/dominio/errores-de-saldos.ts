@@ -163,6 +163,34 @@ export class MedioDeDevolucionInvalido extends DatoInvalido {
   }
 }
 
+export class DevolucionEnEfectivoRequiereTurno extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_en_efectivo_requiere_turno';
+
+  constructor() {
+    super(
+      'Con la caja encendida, el efectivo se devuelve desde un turno abierto y esa opción todavía no está disponible. ' +
+        'Devuélvalo por otro medio o aplíquelo a otra factura.',
+    );
+  }
+}
+
+export class QuienRecibeObligatorio extends DatoInvalido {
+  readonly codigo = 'recibido_por_obligatorio';
+
+  constructor() {
+    super('Escriba quién recibe el dinero.', { campo: 'recibidoPor' });
+  }
+}
+
+/** El recibo se depositó (por el resto) después de la devolución en efectivo: primero se anula el depósito. */
+export class DevolucionDeReciboDepositado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_de_recibo_depositado';
+
+  constructor() {
+    super('Lo que quedaba de ese recibo ya se depositó: anule primero el depósito.');
+  }
+}
+
 export class DevolucionDirectaSinSegundaPersona extends ReglaDeNegocioInfringida {
   readonly codigo = 'devolucion_directa_sin_segunda_persona';
 

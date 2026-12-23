@@ -4,13 +4,24 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { cobros } from './cobros.tablas.js';
 
 /**
- * Lo devuelto de un recibo sin pasar por Bancos (en efectivo, de la mano). Los nombres van escritos completos porque se
- * usa en subconsultas y en `returning`.
+ * Condición: la devolución `d` sacó su efectivo del recibo `cuentas_por_cobrar.cobros`: el recibo es directo en efectivo
+ * y todavía no se había depositado cuando se devolvió (si ya lo estaba, el efectivo salió del saldo general). Los
+ * nombres van escritos completos porque se usa en subconsultas y en `returning`.
  */
+export const saleDeSuRecibo = sql`(d.medio = 'efectivo'
+  and cuentas_por_cobrar.cobros.forma = 'directo' and cuentas_por_cobrar.cobros.medio = 'efectivo'
+  and not exists (
+    select 1 from cuentas_por_cobrar.depositos_de_efectivo_recibos r
+    join cuentas_por_cobrar.depositos_de_efectivo x on x.id = r.deposito_id
+    where r.cobro_id = cuentas_por_cobrar.cobros.id and x.creado_en < d.creado_en
+      and (x.anulado_en is null or x.anulado_en > d.creado_en)
+  ))`;
+
+/** Lo devuelto en efectivo de un recibo, que ya no está por depositar. */
 const devueltoEnEfectivo = sql`coalesce((
   select sum(v.monto) from cuentas_por_cobrar.devoluciones_de_saldo v
   join cuentas_por_cobrar.devoluciones d on d.id = v.devolucion_id
-  where v.cobro_id = cuentas_por_cobrar.cobros.id and v.vigente and d.movimiento_id is null
+  where v.cobro_id = cuentas_por_cobrar.cobros.id and v.vigente and ${saleDeSuRecibo}
 ), 0)`;
 
 const neto = sql`(cuentas_por_cobrar.cobros.monto - ${devueltoEnEfectivo})`;

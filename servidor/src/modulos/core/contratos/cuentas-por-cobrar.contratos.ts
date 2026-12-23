@@ -50,6 +50,9 @@ export interface DevolucionRegistrada {
   clienteId: string;
   fecha: string;
   montoCentavos: number;
+  /** Con qué se entregó el dinero (Contabilidad elige la cuenta). */
+  medio: 'efectivo' | 'cheque' | 'nota_de_debito' | 'transferencia' | 'tarjeta';
+  referencia: string | null;
   movimientoId: string | null;
   origenes: Array<{ cobroId: string | null; abonoId: string | null; montoCentavos: number }>;
 }

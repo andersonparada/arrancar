@@ -2,7 +2,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import type { Devolucion } from '../../../dominio/devolucion.js';
-import { DevolucionYaAnulada } from '../../../dominio/errores-de-saldos.js';
+import { DevolucionDeReciboDepositado, DevolucionYaAnulada } from '../../../dominio/errores-de-saldos.js';
 import { DevolucionAnulada } from '../../../dominio/eventos-de-saldo.js';
 import {
   RECURSO_DE_DEVOLUCIONES,
@@ -22,13 +22,17 @@ export class AnularDevolucion extends CasoDeUsoConFuncion<{ id: string; motivo: 
     super(dependencias.guardia);
   }
 
-  /** @throws MotivoInvalido, RecursoNoEncontrado, DevolucionYaAnulada, BancosNoDisponible */
+  /** @throws MotivoInvalido, RecursoNoEncontrado, DevolucionYaAnulada, DevolucionDeReciboDepositado, BancosNoDisponible */
   protected async correr(operador: Operador, pedido: { id: string; motivo: string }): Promise<DevolucionDto> {
     const motivo = motivoValido(pedido.motivo);
     const { devoluciones, lecturas, publicadorEventos, reloj } = this.dependencias;
     const devolucion = await devoluciones.bloquear(pedido.id);
     if (!devolucion) throw new RecursoNoEncontrado('La devolución');
     if (devolucion.estado === 'anulado') throw new DevolucionYaAnulada();
+    const efectivo = devolucion.medio === 'efectivo';
+    if (efectivo && (await devoluciones.tieneReciboDepositadoDespues(devolucion.id))) {
+      throw new DevolucionDeReciboDepositado();
+    }
     const fecha = await reloj.hoy(operador);
     await this.auditar(devolucion.id, motivo);
     await this.anularEnBancos(operador, devolucion, { motivo, fecha });
@@ -65,6 +69,8 @@ const evento = (operador: Operador, devolucion: Devolucion, fechaDeAnulacion: st
     clienteId: devolucion.clienteId,
     fecha: devolucion.fecha,
     montoCentavos: devolucion.montoCentavos,
+    medio: devolucion.medio,
+    referencia: devolucion.referencia,
     movimientoId: devolucion.movimientoId,
     origenes: devolucion.origenes,
     fechaDeAnulacion,

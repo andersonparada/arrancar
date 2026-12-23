@@ -1,12 +1,8 @@
+import type { ReporteDeCobrosDirectos } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
-import type {
-  ListarCobros,
-  ObtenerCobro,
-  ObtenerReciboDeCobro,
-  ReporteDeCobrosDirectos,
-} from '../aplicacion/casos-uso/cobros/leer-cobros.js';
+import type { ListarCobros, ObtenerCobro, ObtenerReciboDeCobro } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
 import type { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
 import type { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
 import type {

@@ -29,6 +29,15 @@ describe('anular un cobro', () => {
     expect(e.publicador.nombres()).toEqual(['cuentas-por-cobrar.cobro_anulado']);
   });
 
+  it('devuelve sus retenciones a pendientes en Libro de ventas y suelta el cargo', async () => {
+    const [recibo, factura] = [e.recibo(), e.factura()];
+    const retencion = { id: crypto.randomUUID(), cargoId: factura.id, montoCentavos: 500 };
+    e.retencionesAplicadas = [{ ...retencion, retencionRecibidaId: 'retencion-1' }];
+    await anular(recibo.id);
+    expect(e.retenciones.descontadas).toEqual([{ retencionId: 'retencion-1', cobroId: null, fecha: null }]);
+    expect(e.libro.ordenes).toEqual([{ documentoId: factura.documentoId, procesado: false }]);
+  });
+
   it('una nota ligada solo se suelta: su movimiento sigue en Bancos', async () => {
     await anular(e.recibo({ forma: 'nota_ligada' }).id);
     expect(e.banco.anulados).toEqual([]);

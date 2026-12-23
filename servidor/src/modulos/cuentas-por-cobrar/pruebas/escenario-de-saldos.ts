@@ -5,6 +5,7 @@ import {
   PublicadorEventosEnMemoria,
   RelojFijo,
 } from '../../core/compartido/pruebas/dobles-compartidos.js';
+import type { RetencionPorDevolver } from '../aplicacion/puertos/puertos-de-anulacion.js';
 import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.soporte.js';
 import { LibroEnMemoria } from './dobles-de-aplicaciones.js';
 import { ConsultasEnMemoria, DocumentosEnMemoria, MovimientosEnMemoria } from './dobles-de-cartera.js';
@@ -36,7 +37,11 @@ export class EscenarioDeSaldos {
   readonly publicador = new PublicadorEventosEnMemoria();
   readonly autorizaciones = new AutorizacionesEnMemoria();
   bancosActivo = true;
+  cajaEncendida = false;
   autorizacionDeOtraPersona = false;
+  /** Las retenciones que el cobro por anular descontó. */
+  retencionesAplicadas: RetencionPorDevolver[] = [];
+  readonly retenciones = new RetencionesEnMemoria();
 
   /** Lo que comparten todos los casos de uso. */
   comunes() {
@@ -65,7 +70,10 @@ export class EscenarioDeSaldos {
       lecturas: this.devoluciones,
       numerador: { siguiente: async () => ({ numero: 1, anio: 2026 }) },
       banco: this.banco,
-      entorno: { bancosActivo: async () => this.bancosActivo },
+      entorno: {
+        bancosActivo: async () => this.bancosActivo,
+        cajaEncendida: async () => this.cajaEncendida,
+      },
       autorizaciones: { consumirDeOtraPersona: async () => this.autorizacionDeOtraPersona },
       clientes: { nombreDelCliente: async (id: string) => (id === this.cliente ? 'Distribuidora Quiroa' : null) },
     };
@@ -78,7 +86,7 @@ export class EscenarioDeSaldos {
       anulaciones: {
         aplicacionesVigentes: async (cobroId: string) =>
           this.saldos.aplicaciones.filter((a) => a.vigente && a.cobroId === cobroId),
-        retencionesVigentes: async () => [],
+        retencionesVigentes: async () => this.retencionesAplicadas,
         anular: async (cobroId: string) => {
           const cobro = this.saldos.cobros.get(cobroId)!;
           this.saldos.cobros.set(cobroId, { ...cobro, estado: 'anulado' });
@@ -87,7 +95,7 @@ export class EscenarioDeSaldos {
           );
         },
       },
-      retenciones: new RetencionesEnMemoria(),
+      retenciones: this.retenciones,
       banco: this.banco,
       autorizaciones: this.autorizaciones,
     };

@@ -1,20 +1,21 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { DatosDelPago } from '../../../dominio/devolucion.js';
+import { creaMovimiento, type DatosDelPago, type MedioDeDevolucion } from '../../../dominio/medios-de-devolucion.js';
 import type { PagoDeDevolucion } from '../../puertos/puertos-de-devoluciones.js';
 import type { DependenciasDeDevolver } from './dependencias-de-devoluciones.js';
 
-interface OpcionesDelPago extends DatosDelPago {
-  referencia?: string | undefined;
-  noNegociable?: boolean | undefined;
-}
+type OpcionesDelPago = DatosDelPago & { medio: MedioDeDevolucion };
 
-/** Saca el dinero por Bancos (cheque o nota de débito); sin medio (cuenta sin Bancos) no hay movimiento. */
+/** Saca el dinero por Bancos (cheque o nota de débito) si la empresa lo tiene; lo demás no crea movimiento. */
 export class PagoDeLaDevolucion {
   constructor(private readonly dependencias: Pick<DependenciasDeDevolver, 'banco'>) {}
 
-  async pagar(operador: Operador, opciones: OpcionesDelPago, pago: PagoDeDevolucion): Promise<string | null> {
+  async pagar(
+    operador: Operador,
+    opciones: OpcionesDelPago & { bancosActivo: boolean },
+    pago: PagoDeDevolucion,
+  ): Promise<string | null> {
     const { banco } = this.dependencias;
-    if (opciones.medio === undefined) return null;
+    if (!creaMovimiento(opciones.medio, opciones.bancosActivo)) return null;
     if (opciones.medio === 'cheque') {
       const noNegociable = opciones.noNegociable ?? true;
       const cheque = { ...pago, chequeraId: opciones.chequeraId!, noNegociable };

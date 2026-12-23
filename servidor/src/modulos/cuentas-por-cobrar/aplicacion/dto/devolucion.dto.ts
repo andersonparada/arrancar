@@ -9,6 +9,10 @@ export interface DevolucionDto {
   anioDeNumero: number;
   fecha: string;
   monto: string;
+  medio: string;
+  /** La que se escribió o, si salió por Bancos, la del cheque o la nota. */
+  referencia: string | null;
+  recibidoPor: string | null;
   movimientoId: string | null;
   motivo: string;
   estado: string;
@@ -17,7 +21,7 @@ export interface DevolucionDto {
 }
 
 export function devolucionDto({ montoCentavos, detalle, ...devolucion }: DevolucionLeida): DevolucionDto {
-  const { origenes: _sinDetalle, ...resto } = devolucion;
+  const { origenes: _sinDetalle, autorizacionId: _autorizacion, ...resto } = devolucion;
   return {
     ...resto,
     monto: deCentavos(montoCentavos),

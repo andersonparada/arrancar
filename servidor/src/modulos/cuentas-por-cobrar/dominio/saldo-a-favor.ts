@@ -32,6 +32,13 @@ export interface CobroConSaldo extends Pick<
   creadoPor: string | null;
 }
 
+/** Un recibo directo en efectivo, vigente y sin depositar: su efectivo está guardado, fuera de la caja y del banco. */
+export const esEfectivoPorDepositar = (cobro: CobroConSaldo): boolean =>
+  cobro.forma === 'directo' &&
+  cobro.medio === 'efectivo' &&
+  cobro.estado === 'vigente' &&
+  cobro.depositoDeEfectivoId === null;
+
 export const esCargoDeControl = (documento: Pick<DocumentoPorCobrar, 'origen'>): boolean =>
   documento.origen === 'venta_de_control';
 

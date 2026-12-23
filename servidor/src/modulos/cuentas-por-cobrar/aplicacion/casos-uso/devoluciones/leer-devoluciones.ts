@@ -43,11 +43,13 @@ export class ObtenerDevolucion extends CasoDeUsoConFuncion<string, DevolucionDto
 
 export interface MediosParaDevolverDto {
   bancosActivo: boolean;
+  /** Con la caja encendida, el efectivo solo sale de recibos directos en efectivo por depositar. */
+  cajaEncendida: boolean;
   cuentas: MedioDeBancos[];
   chequeras: MedioDeBancos[];
 }
 
-/** Con qué se puede devolver: las cuentas y chequeras de Bancos, o nada si la cuenta no lo tiene. */
+/** Con qué se puede devolver: las cuentas y chequeras de Bancos, si la cuenta lo tiene, y si la caja está encendida. */
 export class ObtenerMediosDeDevolucion extends CasoDeUsoConFuncion<void, MediosParaDevolverDto> {
   readonly requisito = exento('Solo lee; no cambia nada');
 
@@ -57,7 +59,10 @@ export class ObtenerMediosDeDevolucion extends CasoDeUsoConFuncion<void, MediosP
 
   protected async correr(operador: Operador): Promise<MediosParaDevolverDto> {
     const { banco, entorno, reloj } = this.dependencias;
-    if (!(await entorno.bancosActivo(operador))) return { bancosActivo: false, cuentas: [], chequeras: [] };
-    return { bancosActivo: true, ...(await banco.medios(operador, await reloj.hoy(operador))) };
+    const cajaEncendida = await entorno.cajaEncendida();
+    if (!(await entorno.bancosActivo(operador))) {
+      return { bancosActivo: false, cajaEncendida, cuentas: [], chequeras: [] };
+    }
+    return { bancosActivo: true, cajaEncendida, ...(await banco.medios(operador, await reloj.hoy(operador))) };
   }
 }
