@@ -12,7 +12,8 @@ import { RepositorioDeConstanciasDrizzle } from '../infraestructura/persistencia
 import { RepositorioDeDatosFiscalesDeClienteDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-fiscales-de-cliente.drizzle.js';
 import { RepositorioDeDocumentosDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos-de-venta.drizzle.js';
 import { RepositorioDeRetencionesDrizzle } from '../infraestructura/persistencia/repositorio-de-retenciones.drizzle.js';
-import { DestinosDeVentaEnMediador } from '../infraestructura/vecinos-en-mediador.js';
+import { MesDeAplicacionEnConfiguracion } from '../infraestructura/mes-de-aplicacion-en-configuracion.js';
+import { DatosDeLaEmpresaEnMediador, DestinosDeVentaEnMediador } from '../infraestructura/vecinos-en-mediador.js';
 
 /** Las implementaciones concretas de lo que usan las retenciones y las constancias: se eligen aquí y en ningún otro lado. */
 export function dependenciasDeRetenciones(): DependenciasDeRetenciones {
@@ -30,6 +31,8 @@ export function dependenciasDeRetenciones(): DependenciasDeRetenciones {
     historial: new HistorialFiscalParaVentasDrizzle(),
     control: new ControlDePeriodosParaVentasDrizzle(),
     destinos: new DestinosDeVentaEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
+    datosDeLaEmpresa: new DatosDeLaEmpresaEnMediador(),
+    mesDeAplicacion: new MesDeAplicacionEnConfiguracion(),
   };
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RegimenDelMes } from '../regimen-de-la-empresa.js';
 import { AVISO_ENTRE_AGENTES, valorarRetencionInformada } from './avisos-de-retenciones.js';
 import { PeriodoDeAplicacionInvalido } from './errores-de-retenciones.js';
-import { periodoAlAnotarLaConstancia, periodoEscogido, periodoPropuestoAlNacer } from './periodo-de-aplicacion.js';
+import { periodoEscogido, periodoPropuestoAlNacer } from './periodo-de-aplicacion.js';
 import { estadoVisibleDe } from './retencion-recibida.js';
 
 const regimen = (cambios: Partial<RegimenDelMes> = {}): RegimenDelMes => ({
@@ -15,19 +15,6 @@ const regimen = (cambios: Partial<RegimenDelMes> = {}): RegimenDelMes => ({
 describe('período de aplicación', () => {
   it('nace en el mes de la factura', () => {
     expect(periodoPropuestoAlNacer('2026-03-17')).toBe('2026-03-01');
-  });
-
-  it('el IVA de un agente y el 5 % toman el mes de la constancia; el ISR y la factura especial conservan el suyo', () => {
-    const propia = { periodoDeAplicacion: '2026-03-01' };
-
-    expect(periodoAlAnotarLaConstancia({ ...propia, regla: 'iva_otro_agente' }, '2026-05-20')).toBe('2026-05-01');
-    expect(periodoAlAnotarLaConstancia({ ...propia, regla: 'iva_pequeno_contribuyente' }, '2026-05-20')).toBe(
-      '2026-05-01',
-    );
-    expect(periodoAlAnotarLaConstancia({ ...propia, regla: 'isr_opcional_simplificado' }, '2026-05-20')).toBe(
-      '2026-03-01',
-    );
-    expect(periodoAlAnotarLaConstancia({ ...propia, regla: 'iva_factura_especial' }, '2026-05-20')).toBe('2026-03-01');
   });
 
   it('el período escogido a mano se lleva al día uno y exige una fecha', () => {

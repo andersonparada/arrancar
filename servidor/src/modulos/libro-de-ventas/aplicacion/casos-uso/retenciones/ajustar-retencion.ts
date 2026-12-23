@@ -59,17 +59,17 @@ export class AjustarRetencion {
     operador: Operador,
     solicitud: SolicitudDeAjusteDeRetencion,
   ): Promise<ResultadoConAvisosDto<RetencionRecibidaDto>> {
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.ajustar(solicitud));
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.ajustar(operador, solicitud));
   }
 
-  private async ajustar(solicitud: SolicitudDeAjusteDeRetencion) {
-    const { retenciones, auditoria, control } = this.dependencias;
+  private async ajustar(operador: Operador, solicitud: SolicitudDeAjusteDeRetencion) {
+    const { retenciones, auditoria } = this.dependencias;
     const factura = await this.facturaBloqueadaPrimero(solicitud.retencionId);
     const retencion = await retencionBloqueada(retenciones, solicitud.retencionId);
     exigirModificable(retencion);
     const motivo = motivoValido(solicitud.motivo);
     const monto = montoDentroDeLaBase(solicitud.monto, retencion);
-    const avisos = await revisarElPeriodoDeLaRetencion(control, retencion);
+    const avisos = await revisarElPeriodoDeLaRetencion(this.dependencias, operador, retencion);
     await auditoria.registrar({
       recurso: RECURSO_DE_RETENCIONES,
       registroId: retencion.id,

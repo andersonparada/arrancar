@@ -14,7 +14,7 @@ import {
 } from '../../../dominio/retenciones/errores-de-retenciones.js';
 import {
   REGLAS_INFORMABLES,
-  seAplicaEnElMesDeLaConstancia,
+  cuentaSoloConConstancia,
   TIPOS_QUE_ADMITEN_RETENCION_INFORMADA,
   type ReglaDeRetencion,
 } from '../../../dominio/retenciones/reglas-de-retencion.js';
@@ -81,7 +81,7 @@ export class RegistrarRetencionInformada {
     const destino = await this.destinoDe(solicitud);
     const periodo = primerDiaDelMes(destino.fecha);
     // La de un saldo inicial no entra en ningún ISR mensual: que su mes esté declarado no la bloquea.
-    const sinPeriodo = seAplicaEnElMesDeLaConstancia(solicitud.regla) || destino.documentoId === null;
+    const sinPeriodo = cuentaSoloConConstancia(solicitud.regla) || destino.documentoId === null;
     const avisosDelPeriodo = sinPeriodo ? [] : await revisarElPeriodo(this.dependencias.control, periodo);
     const regimen = await this.regimenDelMes(operador, periodo);
     await this.exigirQueNoEsteRepetida(destino.documentoId, solicitud.regla);

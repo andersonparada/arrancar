@@ -1,5 +1,36 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+import {
+  MES_POR_OMISION_DE_LOS_PRIVADOS,
+  MES_POR_OMISION_DEL_SECTOR_PUBLICO,
+  OPCIONES_DE_MES,
+} from './dominio/retenciones/mes-de-aplicacion.js';
+
+const mesDeAplicacion = z.enum(OPCIONES_DE_MES);
+
+/** Las dos opciones del mes en que se resta el IVA retenido (LV-9): auditadas, las cambia Soporte con motivo. */
+const delMesDeAplicacion = [
+  definirConfiguracion({
+    clave: 'libro-de-ventas.retenciones.mes_de_aplicacion_del_iva',
+    descripcion:
+      'En qué mes se resta el IVA que retienen los clientes privados que son agentes. La ley pide el mes de la factura. Vale para las constancias que se anoten desde ahora.',
+    esquema: mesDeAplicacion,
+    predeterminado: MES_POR_OMISION_DE_LOS_PRIVADOS,
+    niveles: ['empresa'],
+    publica: true,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'libro-de-ventas.retenciones.mes_de_aplicacion_del_sector_publico',
+    descripcion:
+      'En qué mes se resta el IVA que retiene el Estado, que entrega la constancia al tramitar el pago. Vale para las constancias que se anoten desde ahora.',
+    esquema: mesDeAplicacion,
+    predeterminado: MES_POR_OMISION_DEL_SECTOR_PUBLICO,
+    niveles: ['empresa'],
+    publica: true,
+    auditada: true,
+  }),
+];
 
 const porcentaje = z.number().min(0).max(100).multipleOf(0.01);
 
@@ -60,4 +91,5 @@ export const configuracionDeLibroDeVentas: DefinicionConfiguracion[] = [
     niveles: ['empresa'],
     publica: false,
   }),
+  ...delMesDeAplicacion,
 ];

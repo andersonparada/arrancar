@@ -112,7 +112,7 @@ describe('registrar una constancia', () => {
     ).rejects.toThrow(RecursoNoEncontrado);
   });
 
-  it('con el mes de la constancia declarado y el control encendido se rechaza; apagado, solo avisa', async () => {
+  it('con el mes que toca declarado se pregunta, con el control apagado o encendido; encendido, además se reabre', async () => {
     const { retencion } = await facturaYSuRetencion();
     e.control.declarados.add('2026-04-01');
     e.control.bloquea = true;
@@ -120,10 +120,19 @@ describe('registrar una constancia', () => {
     await expect(e.registrarConstancia.ejecutar(e.operador, constancia([retencion.id]))).rejects.toThrow(
       PeriodoDeAplicacionDeclarado,
     );
+    await expect(
+      e.registrarConstancia.ejecutar(e.operador, constancia([retencion.id], { mesElegido: 'constancia' })),
+    ).rejects.toMatchObject({ detalles: { razon: 'reabrir' } });
     e.control.bloquea = false;
-    const { avisos } = await e.registrarConstancia.ejecutar(e.operador, constancia([retencion.id]));
+    await expect(e.registrarConstancia.ejecutar(e.operador, constancia([retencion.id]))).rejects.toMatchObject({
+      detalles: { razon: 'elegir' },
+    });
+    const { avisos } = await e.registrarConstancia.ejecutar(
+      e.operador,
+      constancia([retencion.id], { mesElegido: 'constancia' }),
+    );
 
-    expect(avisos).toEqual([expect.stringContaining('ya se declaró')]);
+    expect(avisos).toEqual([expect.stringContaining('ya está declarado'), expect.stringContaining('siguen')]);
   });
 
   it('el usuario puede escoger otro período sin declarar, con motivo, y queda la auditoría `corregir`', async () => {
@@ -149,7 +158,7 @@ describe('registrar una constancia', () => {
         e.operador,
         constancia([otra.id], { numero: 'C-9', periodoDeAplicacion: '2026-06-02', motivoDelPeriodo: 'x' }),
       ),
-    ).rejects.toThrow(PeriodoDeclarado);
+    ).rejects.toMatchObject({ codigo: 'periodo_de_aplicacion_declarado', detalles: { razon: 'reabrir' } });
   });
 });
 
