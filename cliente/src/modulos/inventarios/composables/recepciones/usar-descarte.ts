@@ -1,66 +1,76 @@
 import { computed, ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
-import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { quitarErrorAlCambiar, usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiRecepciones, type LineaPorRecibir } from '../../servicios/recepciones.api';
-import { AVISO_DE_DESCARTE, AVISO_DE_DESCARTE_DE_NOTA } from '../../textos';
-import { usarVentanaDeMotivo } from '../compartido/usar-ventana-de-motivo';
+import {
+  datosDelDescarte,
+  descarteVacio,
+  edicionDeDescarte,
+  faltantesDelDescarte,
+  resumenDelDescarte,
+  type EdicionDeDescarte,
+} from './edicion-de-descarte';
+
+const CLAVE_DE_LA_CAUSA = 'inventarios.recepciones.causa_al_descartar_compra_anterior';
 
 const textoDeDescarte = (linea: LineaPorRecibir): string =>
   linea.esInventario
     ? 'La línea se descartó: ya no es inventario en el Libro de compras.'
     : 'La línea se descartó. El Libro de compras no cambió.';
 
-const textoDeDeshacer = (linea: LineaPorRecibir): string =>
-  linea.esInventario
-    ? 'La línea volvió a la bandeja y a ser inventario en el Libro de compras.'
-    : 'La línea volvió a la bandeja. El Libro de compras no cambió.';
-
-/** Deshacer un descarte: la línea vuelve a ser inventario en el libro y reaparece en la bandeja. */
-function usarDeshacerDescarte(descartadas: Ref<LineaPorRecibir[]>, alTerminar: () => Promise<void>) {
+/** El descarte quedó hecho: cierra la ventana, repite los avisos del servidor y trae de nuevo la bandeja. */
+function usarFinDelDescarte(edicion: Ref<EdicionDeDescarte>, alTerminar: () => Promise<void>) {
   const avisos = usarAvisos();
-  const { enviar } = usarFormulario();
-
-  return async function devolverALaBandeja(linea: LineaPorRecibir): Promise<void> {
-    if (!(await enviar(() => apiRecepciones.devolverALaBandeja(linea.lineaId)))) return;
-    descartadas.value = descartadas.value.filter((descartada) => descartada.lineaId !== linea.lineaId);
-    avisos.exito(textoDeDeshacer(linea));
+  return async function terminar(linea: LineaPorRecibir, delServidor: string[]): Promise<void> {
+    edicion.value.abierta = false;
+    avisos.exito(textoDeDescarte(linea));
+    delServidor.forEach((aviso) => avisos.info(aviso));
     await alTerminar();
   };
 }
 
-/** La ventana del motivo: descarta la línea elegida, la deja a la vista para deshacer y repite los avisos del servidor. */
-function usarVentanaDeDescarte(
+/** Revisa lo que falta, envía el descarte y deja la ventana abierta si algo falla. */
+function usarEnvioDeDescarte(
   objetivo: Ref<LineaPorRecibir | null>,
-  descartadas: Ref<LineaPorRecibir[]>,
+  edicion: Ref<EdicionDeDescarte>,
   alTerminar: () => Promise<void>,
 ) {
-  const avisos = usarAvisos();
-  return usarVentanaDeMotivo(
-    (motivo) => apiRecepciones.descartar(objetivo.value!.lineaId, motivo),
-    async (resultado) => {
-      descartadas.value = [objetivo.value!, ...descartadas.value];
-      avisos.exito(textoDeDescarte(objetivo.value!));
-      resultado.avisos.forEach((aviso) => avisos.info(aviso));
-      await alTerminar();
-    },
-  );
+  const terminar = usarFinDelDescarte(edicion, alTerminar);
+  const { enviando, errores, enviar } = usarFormulario();
+  quitarErrorAlCambiar(errores, 'causa', () => edicion.value.causa);
+
+  async function guardar(): Promise<void> {
+    const linea = objetivo.value;
+    if (enviando.value || !linea) return;
+    errores.value = faltantesDelDescarte(edicion.value, linea.preguntaDeCausa);
+    if (Object.keys(errores.value).length) return;
+    const datos = datosDelDescarte(edicion.value, linea.preguntaDeCausa);
+    let delServidor: string[] = [];
+    const aceptado = await enviar(async () => {
+      delServidor = (await apiRecepciones.descartar(linea.lineaId, datos)).avisos;
+    });
+    if (aceptado) await terminar(linea, delServidor);
+  }
+
+  return { enviando, errores, guardar };
 }
 
-/**
- * Descartar una línea (deja de ser inventario en el Libro de compras, si lo era) y deshacerlo. El servidor no lista lo
- * descartado, así que las líneas descartadas en esta visita quedan a la vista para devolverlas a la bandeja.
- */
+/** La ventana de descarte: la línea deja de ser inventario en el Libro de compras, con su motivo y su causa. */
 export function usarDescarte(alTerminar: () => Promise<void>) {
+  const sesion = usarSesion();
   const objetivo = ref<LineaPorRecibir | null>(null);
-  const descartadas = ref<LineaPorRecibir[]>([]);
-  const ventana = usarVentanaDeDescarte(objetivo, descartadas, alTerminar);
-  const abrir = (linea: LineaPorRecibir) => {
-    objetivo.value = linea;
-    ventana.abrir();
-  };
-  const aviso = computed(() =>
-    objetivo.value?.esInventario === false ? AVISO_DE_DESCARTE_DE_NOTA : AVISO_DE_DESCARTE,
-  );
+  const edicion = ref(descarteVacio());
+  const envio = usarEnvioDeDescarte(objetivo, edicion, alTerminar);
 
-  return { ...ventana, aviso, descartadas, abrir, devolverALaBandeja: usarDeshacerDescarte(descartadas, alTerminar) };
+  function abrir(linea: LineaPorRecibir): void {
+    objetivo.value = linea;
+    envio.errores.value = {};
+    const propuesta = sesion.config(CLAVE_DE_LA_CAUSA, 'saldos_iniciales');
+    edicion.value = edicionDeDescarte(linea.preguntaDeCausa, propuesta);
+  }
+
+  const resumen = computed(() => (objetivo.value ? resumenDelDescarte(objetivo.value, edicion.value.yaEnSaldos) : ''));
+
+  return { ...envio, edicion, objetivo, resumen, abrir };
 }

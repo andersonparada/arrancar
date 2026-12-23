@@ -26,6 +26,57 @@ export interface LineaPorRecibir {
   esInventario: boolean;
   /** El documento es anterior a la fecha de inicio: si ya estaba en el saldo inicial, se descarta. */
   anteriorALaFechaDeInicio: boolean;
+  /** Si al descartarla se pide la causa, se ofrece la casilla o nada; lo decide el servidor. */
+  preguntaDeCausa: PreguntaDeCausa;
+  /** De la factura de una nota; nulos si la línea no es de una nota. Sin entradas no se devuelve ni se rebaja. */
+  facturaConEntradas: boolean | null;
+  facturaConRepartos: boolean | null;
+  facturaPorRecibir: boolean | null;
+}
+
+export type CausaDeDescarte = 'saldos_iniciales' | 'gasto';
+
+export type PreguntaDeCausa = 'no_se_ofrece' | 'obligatoria' | 'opcional' | 'opcional_fuera_de_plazo';
+
+export interface DatosDeDescarte {
+  motivo: string;
+  causa?: CausaDeDescarte;
+}
+
+/** Una línea apartada de la bandeja, con quién la descartó y por qué. */
+export interface LineaDescartada {
+  lineaId: string;
+  documentoId: string;
+  numeroDeLinea: number;
+  tipoDeDocumento: string;
+  documento: string;
+  fechaEmision: string;
+  proveedorNombre: string;
+  conceptoNombre: string;
+  descripcion: string | null;
+  costo: string;
+  motivo: string;
+  causa: CausaDeDescarte | null;
+  /** Quitó la marca de una compra anterior al inicio y no dice la causa. */
+  sinCausa: boolean;
+  descartadaEn: string;
+  descartadaPorNombre: string | null;
+}
+
+export interface Descartadas {
+  lineas: LineaDescartada[];
+  total: number;
+  pagina: number;
+  limite: number;
+  proveedores: { id: string; nombre: string }[];
+}
+
+export interface ConsultaDeDescartadas {
+  desde?: string;
+  hasta?: string;
+  proveedorId?: string;
+  pagina: number;
+  limite: number;
 }
 
 export interface FiltrosDePorRecibir {
@@ -97,16 +148,21 @@ export class ApiRecepciones {
     return this.http.crear<Documento>(`${RUTA}/rebajas-de-costo`, datos);
   }
 
-  /** La línea deja de ser inventario en el Libro de compras; el motivo queda en la auditoría. */
-  descartar(lineaId: string, motivo: string) {
-    return this.http.crear<{ lineaId: string; avisos: string[] }>(`${RUTA}/por-recibir/${lineaId}/descartar`, {
-      motivo,
-    });
+  listarDescartadas(consulta: ConsultaDeDescartadas) {
+    return this.http.obtener<Descartadas>(`${RUTA}/por-recibir/descartadas`, { ...consulta });
   }
 
-  /** Deshace un descarte: la línea vuelve a ser inventario y a la bandeja. */
+  /** La línea deja de ser inventario en el Libro de compras; el motivo queda en la auditoría. */
+  descartar(lineaId: string, datos: DatosDeDescarte) {
+    return this.http.crear<{ lineaId: string; causa: CausaDeDescarte | null; avisos: string[] }>(
+      `${RUTA}/por-recibir/${lineaId}/descartar`,
+      datos,
+    );
+  }
+
+  /** Deshace un descarte: la línea vuelve a la bandeja (y a ser inventario, si lo era). */
   devolverALaBandeja(lineaId: string) {
-    return this.http.crear<void>(`${RUTA}/por-recibir/${lineaId}/devolver`);
+    return this.http.crear<{ lineaId: string; avisos: string[] }>(`${RUTA}/por-recibir/${lineaId}/devolver`);
   }
 
   /**
