@@ -4,6 +4,7 @@ import { configuracion } from '../../../../configuracion.js';
 import { grupoConexiones } from '../../base-datos/conexion.js';
 import { migrarModulos } from '../../base-datos/migrador.js';
 import { definicionesModulos } from '../../../indice.js';
+import { vaciarTablas } from '../../base-datos/vaciar-tablas.soporte.js';
 
 /** Dos cuentas, tres empresas: lo mínimo para probar el aislamiento por empresa y por cuenta. */
 export interface EscenarioDeBandeja {
@@ -62,11 +63,11 @@ export function prepararBandeja(): BandejaDePrueba {
     bandeja.aplicacion = new pg.Client({ connectionString: configuracion.DATABASE_URL });
     await bandeja.propietario.connect();
     await bandeja.aplicacion.connect();
-    await bandeja.propietario.query('truncate core.cuentas, core.usuarios, core.servidor_de_correo cascade');
+    await vaciarTablas(bandeja.propietario, ['core.cuentas', 'core.usuarios', 'core.servidor_de_correo']);
     bandeja.escenario = await sembrarEscenario(bandeja.propietario);
   });
   afterAll(async () => {
-    await bandeja.propietario.query('truncate core.cuentas, core.usuarios, core.servidor_de_correo cascade');
+    await vaciarTablas(bandeja.propietario, ['core.cuentas', 'core.usuarios', 'core.servidor_de_correo']);
     await bandeja.propietario.end();
     await bandeja.aplicacion.end();
     await grupoConexiones.end();
