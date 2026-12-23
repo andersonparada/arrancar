@@ -51,7 +51,7 @@ export function avisosDelCiclo(ciclo: Ciclo): string[] {
   if (ciclo.asociadoACicloId)
     avisos.push('Es un ciclo asociado: no suma área, y entra al reparto con su factor de ocupación.');
   if (ciclo.divididoDeCicloId) avisos.push('Este ciclo salió de dividir otro.');
-  return avisos;
+  return [...avisos, ...(ciclo.avisos ?? []).map((aviso) => aviso.mensaje)];
 }
 
 /** Las parcelas del ciclo para la ficha; en un ciclo asociado dice qué parte ocupa para el reparto. */

@@ -1,5 +1,6 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { ConversorDeSuperficies } from '../aplicacion/conversor-de-superficies.js';
+import { LectorDeTierraSembrada } from '../aplicacion/lector-de-tierra-sembrada.js';
 import type { DependenciasDeCiclos } from '../aplicacion/casos-uso/ciclos/dependencias-de-ciclos.js';
 import type { DependenciasDePlantaciones } from '../aplicacion/casos-uso/plantaciones/dependencias-de-plantaciones.js';
 import { ValidadorDeAreaSembrada } from '../aplicacion/validador-de-area-sembrada.js';
@@ -21,8 +22,9 @@ export function piezasDeSiembras() {
   const conversor = new ConversorDeSuperficies(new ConfiguracionDeSuperficiesEnConfiguracion());
   const referencias = new ReferenciasDeSiembrasDrizzle();
   const candados = new CandadosDeParcelasDrizzle();
-  const validador = new ValidadorDeAreaSembrada({ parcelas, candados, ocupacion, referencias });
-  return { ocupacion, parcelas, conversor, validador, referencias, candados };
+  const tierra = new LectorDeTierraSembrada({ ramas: parcelas, ocupacion });
+  const validador = new ValidadorDeAreaSembrada({ parcelas, candados, tierra, superficies: conversor, referencias });
+  return { ocupacion, parcelas, conversor, validador, referencias, candados, tierra };
 }
 
 type Piezas = ReturnType<typeof piezasDeSiembras>;
@@ -38,6 +40,7 @@ export function dependenciasDeCiclos(piezas: Piezas): DependenciasDeCiclos {
     referencias: piezas.referencias,
     conversor: piezas.conversor,
     validador: piezas.validador,
+    tierra: piezas.tierra,
     contratos: new ContratosDeRentaEnMediador(),
   };
 }

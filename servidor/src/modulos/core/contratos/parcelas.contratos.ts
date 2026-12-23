@@ -76,6 +76,22 @@ declare module './mediador.contratos.js' {
       };
     };
     /**
+     * Los árboles completos de las parcelas pedidas (desde su terreno sin madre hasta la última división, activas o
+     * no), con la superficie útil que regía en la fecha: Cultivos saca de ahí los ancestros y descendientes para que un
+     * terreno y sus divisiones compartan la superficie sembrada (`diseno-centros-de-costo.md` §4.2).
+     */
+    'parcelas.rama_de_parcelas': {
+      datos: { parcelaIds: string[]; fecha: string };
+      respuesta: Array<{
+        parcelaId: string;
+        madreId: string | null;
+        codigo: string;
+        nombre: string;
+        activa: boolean;
+        superficieUtilM2: string | null;
+      }>;
+    };
+    /**
      * La tierra cultivable de una finca en una fecha, sin contar dos veces un terreno y sus divisiones
      * (`diseno-centros-de-costo.md` §4.1). Los avisos no bloquean.
      */

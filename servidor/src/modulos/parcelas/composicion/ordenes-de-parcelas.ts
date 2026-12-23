@@ -11,6 +11,7 @@ import type { ConsultasParcelas } from '../aplicacion/puertos/consultas-parcelas
 import type { ConsultasMediciones } from '../aplicacion/puertos/mediciones.js';
 import type { ConsultasUsos } from '../aplicacion/puertos/usos.js';
 import type { DependenciasDeSuperficie } from '../aplicacion/superficie-cultivable-de-la-finca.js';
+import { RamasDeParcelasDrizzle } from '../infraestructura/persistencia/ramas-de-parcelas.drizzle.js';
 
 const MODULO = 'parcelas';
 
@@ -25,6 +26,8 @@ export function atenderOrdenesDeParcelas(
 ): void {
   const obtenerEnFecha = new ObtenerParcelaEnFecha(dependencias);
   mediador.atender(MODULO, 'parcelas.obtener_parcela_en_fecha', (datos) => obtenerEnFecha.ejecutar(datos));
+  const ramas = new RamasDeParcelasDrizzle();
+  mediador.atender(MODULO, 'parcelas.rama_de_parcelas', ({ parcelaIds, fecha }) => ramas.de(parcelaIds, fecha));
   const cultivable = new ObtenerSuperficieCultivable(dependencias);
   mediador.atender(MODULO, 'parcelas.superficie_cultivable_de_la_finca', (datos, operador) =>
     cultivable.ejecutar(operador, datos),
