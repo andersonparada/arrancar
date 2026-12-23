@@ -6482,8 +6482,11 @@ anterior = hay inicio y la fecha del origen es menor que inicio
 
 Diseño de `arquitecto-de-datos` para la fila CU-9d de §16. Cumple las decisiones de «Respuesta del representante del usuario
 (2026-12-22): CU-5f, fecha del gasto de una compra anterior al inicio de la empresa» (en adelante, «la respuesta de CU-5f») y amplía
-la decisión 1 de «Respuesta del representante del usuario (2026-12-21) a los hallazgos de la revisión de CU-9». No cambia ninguna. Lo
-que no le toca decidir al arquitecto está en el punto 13, y cada pregunta dice qué se programa si no hay respuesta.
+la decisión 1 de «Respuesta del representante del usuario (2026-12-21) a los hallazgos de la revisión de CU-9». No cambia ninguna.
+
+**Corregido el mismo día** con el dictamen de `contador-guatemala` y la «Respuesta del representante del usuario (2026-12-23): CU-9d», que
+está al final, tal cual, y ya está aplicada en los puntos 1 a 13. Las siete preguntas tienen respuesta (punto 13). Falta que `seguridad`
+confirme P-7: no frena programar, pero sí unir.
 
 El SQL se probó en una base propia con el esquema completo (PostgreSQL 16) y con el papel `arrancar_app`: lo comprobado ahí dice
 «(probado)». `CU/` es `servidor/src/modulos/cultivos/` y `CARGA/` es `CU/aplicacion/casos-uso/carga-inicial/`. «Compra anterior»,
@@ -6494,20 +6497,23 @@ El SQL se probó en una base propia con el esquema completo (PostgreSQL 16) y co
 - **Una migración, solo de funciones.** No hay tablas, columnas, checks, llaves, índices, políticas RLS ni privilegios nuevos, ni datos
   que migrar. Hace falta por dos razones: quien cambia la fecha de inicio o cierra la carga puede no ver todas las localidades, y con su
   RLS el sistema aceptaría el cambio sin avisar (S-1); y el saldo que recibe la apertura se calcula en una función de la base.
-- **(a)** Los cargos ya no impiden cargar, corregir ni quitar el saldo inicial. Lo impide que ya haya salido costo del ciclo.
-- **(b)** Cultivos rechaza la fecha de inicio que deje antes de ella un registro vigente con costo. Lo anulado no cuenta, aunque se
-  anule después.
+- **(a)** Los cargos ya no impiden cargar, corregir ni quitar el saldo inicial. Lo impide que ya haya salido costo del ciclo. Una cosecha
+  que entró en Q0.00 no lo impide, pero se avisa.
+- **(b)** Cultivos rechaza la fecha de inicio que deje antes de ella un registro vigente con costo. Un pago o una renta se compara por su
+  fecha real, aunque un mes cerrado la haya movido. Lo anulado no cuenta, aunque se anule después.
+- **Al mover la fecha, lo anulado no se suma al saldo.** El saldo nuevo es lo que el ciclo llevaba en proceso el día anterior al inicio
+  nuevo: las cosechas y las pérdidas se restan, y las compras quedan fuera porque se asignan otra vez (punto 6, «El camino completo»).
 - **Regla de la fecha.** Para que lo anterior también sea cierto en la apertura, lo que nace de un hecho anterior al inicio de la empresa
   cuenta en la fecha de ese hecho, con su anulación y sus recálculos. Sin esta regla, la apertura al 31/01/2027 del ejemplo traería
   Q25,800.00 en vez de Q25,000.00 (probado).
-- **(c)** La revisión del cierre avisa, sin bloquear ni mostrar montos, de las compras anteriores cargadas aparte del saldo, de los cortes
-  que no son el día anterior al inicio y, como red de seguridad, de los costos anteriores al inicio.
+- **(c)** La revisión del cierre avisa, sin bloquear ni mostrar montos, de las compras anteriores cargadas aparte del saldo y de los cortes
+  que no son el día anterior al inicio. Si todavía quedan costos anteriores al inicio, **pide motivo** para cerrar.
 - **Una lectura nueva** dice, antes de escribir el monto, qué compras anteriores ya están cargadas y si el saldo se puede cambiar. La usa
   CU-9c.
-- **El Libro de compras no debe rechazar el cambio de fecha** por las compras ya registradas; solo avisar. El hueco está en Contabilidad y
-  va en pasos propios (punto 12).
+- **El Libro de compras no debe rechazar el cambio de fecha** por las compras ya registradas; solo avisar. El hueco está en Contabilidad.
+  Eso y lo demás que salió de aquí son cinco pasos que ya tienen fila (punto 12). CU-9d no los espera.
 - **Lo que CU-9 dejó por confirmar:** el estado del ciclo al quitar el saldo está en el punto 5; reabrir la carga con un mes posterior
-  cerrado, en el punto 12.
+  cerrado, en CT-FI-c (punto 12).
 
 #### 2. Lo encontrado en el código
 
@@ -6520,32 +6526,39 @@ El SQL se probó en una base propia con el esquema completo (PostgreSQL 16) y co
 | 5 | Empresas avisa en la primera captura y en cada cambio, dentro de su transacción y antes de guardar (`servidor/src/modulos/empresas/aplicacion/casos-uso/datos-de-empresa/establecer-fecha-de-inicio.ts:25-30`). El error de quien escucha deshace el cambio, y su texto sale en el campo de la fecha | (b) cubre los dos casos sin tocar Empresas |
 | 6 | Un inicio de producción anterior al inicio de la empresa ya lo rechaza Activos fijos, en la misma transacción (`servidor/src/modulos/activos-fijos/aplicacion/casos-uso/activos/comprobaciones-de-activo.ts:84`) | No hay hueco; solo una prueba que lo cuide |
 | 7 | El Excel carga saldo solo a ciclos que crea el mismo archivo (`CU/aplicacion/casos-uso/ciclos/crear-ciclo-de-excel.ts:73`) | (a) no pasa por Excel. El aviso del corte, sí |
-| 8 | El cliente muestra cada hallazgo como «Aviso: **nombre**. mensaje» (`cliente/src/modulos/empresas/componentes/RevisionDeModulos.vue:61-63`) | Los mensajes no repiten el nombre del registro |
+| 8 | El cliente muestra cada hallazgo como «Aviso: **nombre**. mensaje» (`cliente/src/modulos/empresas/componentes/RevisionDeModulos.vue:60-62`) | Los mensajes no repiten el nombre del registro |
+| 9 | Con el mes cerrado, una asignación se mueve al primer día abierto (`CU/dominio/fecha-de-asignacion.ts:23-30`): un pago del 10/01/2027 asignado con enero cerrado queda con `fecha` 01/02/2027. Una renta guarda en `fecha_del_origen` el día 1 de su mes (`CU/aplicacion/casos-uso/asignaciones/preparar-renta-en-especie.ts:79`) | (b) compara la fecha real: en el pago, `fecha_del_origen`; en la renta, `mes` (punto 6) |
+| 10 | Los hallazgos de Cultivos solo saben ser `aviso` (`CARGA/hallazgos-de-carga-inicial.ts:7-12`). Empresas ya exige el motivo si algún módulo lo pide (`servidor/src/modulos/empresas/aplicacion/casos-uso/datos-de-empresa/cerrar-carga-inicial.ts:89`), y el cliente ya muestra esos hallazgos en rojo y como «Diferencia:» | `costos_anteriores_al_inicio` pide motivo sin tocar Empresas ni el cliente (punto 7) |
+| 11 | Al cambiar la fecha responde el primer módulo que la rechaza, en el orden en que se registran (`servidor/src/modulos/core/mediador/aplicacion/mediador.ts:142-151` y `servidor/src/modulos/indice.ts:23-43`). Inventarios y Contabilidad van antes que Cultivos | Con una aplicación o una cosecha vigente, la persona ve primero el mensaje de Inventarios. Lo que hay que corregir en la bodega va también en la ayuda (CU-9c) |
 
 #### 3. Opciones y elección
 
 | Tema | Elegida | Descartadas |
 |---|---|---|
 | (a) Qué impide cambiar el saldo | Que hoy haya costo fuera del ciclo: una salida que no suma cero o una división vigente | Cualquier cosecha o pérdida registrada: una cosecha en Q0.00 no sacó costo, y lo anulado dejaría el ciclo atrapado |
-| (a) Compras anteriores ya cargadas | Mostrarlas antes de escribir el monto y otra vez al guardar | Exigir una confirmación, como en CU-5f (P-1) |
+| (a) Cosecha en Q0.00 | Dejar cambiar el saldo y avisar (P-2) | Rechazarlo: no sacó costo. No decir nada: lo que ya se vendió de ella queda sin costo hasta cerrar el ciclo |
+| (a) Compras anteriores ya cargadas | Mostrarlas antes de escribir el monto y otra vez al guardar (P-1) | Exigir una confirmación, como en CU-5f |
 | (b) Qué cuenta | El registro vigente con fecha anterior a la nueva | Que las filas sumen cero antes de esa fecha: quien decide en febrero empezar en febrero anula con fecha de febrero, y esa suma nunca daría cero |
+| (b) Con qué fecha se compara | La real: en un pago, la del movimiento; en una renta, la suya o el último día de su mes, la que sea menor; en lo demás, `fecha` | Solo `fecha`: un mes cerrado puede haberla movido. `fecha_del_origen` también en la renta: guarda el día 1, y la del mes en que empieza la empresa contaría sin deber |
 | (b) Dónde se revisa | En el aviso de Empresas, como los demás módulos | Un disparador en `empresas.cargas_iniciales`: cubriría Cultivos apagado, pero pediría anular registros de un módulo que no se puede abrir |
 | (b) Los cortes | Se avisan; no se mueven | Moverlos solos, como hace Inventarios: el monto es «al 31/12/2026», y moverlo diría que ya incluye enero |
 | Regla de la fecha | Una función en la base, que usan la apertura, dos reportes y el costeo de cosechas y pérdidas | Repetir la condición en cada consulta; o cambiar la `fecha` de la fila contraria, porque el auxiliar no se edita (§5.16) |
 | (c) Cómo se cuenta | Una función con lo de toda la empresa; la consulta del servidor le pone nombre a lo que ve quien revisa | Dos consultas, una que nombra y otra que cuenta: podrían no coincidir |
+| (c) Costos anteriores al inicio | Pedir motivo, sin bloquear | Solo avisar: es el estado que (b) no deja crear, y el costo puede contar dos veces |
 
 #### 4. Migración y regla de la fecha
 
 Se genera con `npm run bd:generar -w servidor -- cultivos cu9d_saldo_inicial_y_fecha_de_inicio --custom`, con el número que toque al unir (la
-`0062` y la `0063` ya están tomadas en ramas por unir). Cinco funciones: cuatro nuevas y una que se reemplaza.
+`0062` y la `0063` ya están tomadas en ramas por unir). Seis funciones: cinco nuevas y una que se reemplaza.
 
 | Función | Qué da | Quién la usa |
 |---|---|---|
 | `cultivos.fecha_para_saldos(date, date, date)` | La fecha con que una fila cuenta en un saldo | La siguiente, dos reportes y el costeo de cosechas y pérdidas |
 | `cultivos.saldos_de_auxiliares(date)` | La de la `0052`, con la regla de la fecha | Contabilidad y la revisión del cierre, como hoy |
-| `cultivos.costos_antes_de(date)` | Por tipo, cuántos registros vigentes con costo hay antes de la fecha y la fecha del primero | (b) y (c) |
+| `cultivos.costos_antes_de(date)` | Por tipo, cuántos registros vigentes con costo hay antes de la fecha, por su fecha real, y la del primero | (b) y (c) |
 | `cultivos.revision_de_saldos_iniciales(date)` | Compras anteriores y cortes por revisar, un renglón por registro | (c) |
 | `cultivos.ciclo_con_registros_propios(uuid)` | Si el ciclo tuvo algo más que su saldo inicial | Quitar el saldo |
+| `cultivos.cosechas_sin_costo(uuid)` | Cuántas cosechas vigentes del ciclo entraron a la bodega en Q0.00 | El aviso al cargar y al corregir |
 
 **La regla.** En un saldo a una fecha, la fila cuyo hecho es anterior al inicio de la empresa cuenta en la fecha del hecho; las demás, en su
 `fecha`, como hoy. El auxiliar ya guarda las dos fechas («CU-6e: diseño de datos», punto 1). Si no hay hechos anteriores al inicio no cambia
@@ -6587,7 +6600,9 @@ GRANT EXECUTE ON FUNCTION cultivos.fecha_para_saldos(date, date, date) TO arranc
 --   2) en `de_ciclos`, en lugar de `k.fecha <= p_fecha`:
 --        cultivos.fecha_para_saldos(k.fecha, k.fecha_del_hecho, (SELECT dia FROM inicio)) <= p_fecha
 
--- Los registros vigentes de Cultivos con costo y fecha anterior a la dada, por tipo, con la fecha del primero.
+-- Los registros vigentes de Cultivos con costo y fecha anterior a la dada, por tipo, con la fecha del primero. Manda la fecha real, que un mes
+-- cerrado puede haber movido: en un pago de Bancos, la del movimiento; en una renta, la suya o el último día de su mes, la que sea menor. Una
+-- compra va por su fecha de efecto: emitirla antes del inicio es válido.
 CREATE FUNCTION cultivos.costos_antes_de(p_fecha date)
 RETURNS TABLE (tipo text, cantidad integer, primera date)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
@@ -6602,9 +6617,14 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
     SELECT 'aplicacion', a.fecha FROM cultivos.aplicaciones a
      WHERE a.empresa_id = (SELECT id FROM empresa) AND a.estado = 'vigente' AND a.fecha < p_fecha
     UNION ALL
-    SELECT CASE g.origen WHEN 'linea_de_compra' THEN 'compra' WHEN 'movimiento_bancario' THEN 'pago' ELSE 'renta' END, g.fecha
-      FROM cultivos.asignaciones g
-     WHERE g.empresa_id = (SELECT id FROM empresa) AND g.estado = 'vigente' AND g.fecha < p_fecha
+    SELECT s.tipo, s.fecha FROM (
+      SELECT CASE g.origen WHEN 'linea_de_compra' THEN 'compra' WHEN 'movimiento_bancario' THEN 'pago' ELSE 'renta' END AS tipo,
+             CASE g.origen WHEN 'movimiento_bancario' THEN g.fecha_del_origen
+                           WHEN 'renta_en_especie' THEN least(g.fecha, (g.mes + interval '1 month' - interval '1 day')::date)
+                           ELSE g.fecha END AS fecha
+        FROM cultivos.asignaciones g
+       WHERE g.empresa_id = (SELECT id FROM empresa) AND g.estado = 'vigente'
+    ) s WHERE s.fecha < p_fecha
     UNION ALL
     SELECT 'depreciacion', d.fecha FROM cultivos.cargos_por_depreciacion d
      WHERE d.empresa_id = (SELECT id FROM empresa) AND d.estado = 'vigente' AND d.fecha < p_fecha
@@ -6682,7 +6702,20 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
       OR EXISTS (SELECT 1 FROM cultivos.cosechas c WHERE c.ciclo_id = p_ciclo AND c.empresa_id = (SELECT id FROM empresa))
 $$;--> statement-breakpoint
 REVOKE ALL ON FUNCTION cultivos.ciclo_con_registros_propios(uuid) FROM PUBLIC;--> statement-breakpoint
-GRANT EXECUTE ON FUNCTION cultivos.ciclo_con_registros_propios(uuid) TO arrancar_app;
+GRANT EXECUTE ON FUNCTION cultivos.ciclo_con_registros_propios(uuid) TO arrancar_app;--> statement-breakpoint
+
+-- Cuántas cosechas vigentes del ciclo entraron a la bodega en Q0.00. No cuentan las de formación, que van a valor de referencia, ni las de solo
+-- subproductos. `security definer`: quien carga el saldo puede no ver la bodega de una cosecha.
+CREATE FUNCTION cultivos.cosechas_sin_costo(p_ciclo uuid)
+RETURNS integer
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT count(*)::integer FROM cultivos.cosechas c
+   WHERE c.ciclo_id = p_ciclo AND c.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+     AND c.estado = 'vigente' AND c.valuacion = 'costo' AND c.costo_total = 0
+     AND EXISTS (SELECT 1 FROM cultivos.renglones_de_cosecha r WHERE r.cosecha_id = c.id AND r.papel <> 'subproducto')
+$$;--> statement-breakpoint
+REVOKE ALL ON FUNCTION cultivos.cosechas_sin_costo(uuid) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION cultivos.cosechas_sin_costo(uuid) TO arrancar_app;
 ```
 
 - **En el servidor, tres consultas suman por `fecha`** y pasan a la regla: los reportes «Movimiento de activos biológicos» y «Cultivos en proceso»
@@ -6710,8 +6743,8 @@ un paso futuro no lo olvide:
 | `saldo_inicial` | No | No cuenta: su corte lo cuida la regla de hoy |
 | `jornales` | No | `labor` |
 | `insumos`, `recalculo_de_insumos` | No | `aplicacion` |
-| `asignacion` | No | `compra` o `pago`, según de dónde vino |
-| `renta_en_especie` | No | `renta` |
+| `asignacion` | No | `compra`, por su `fecha`, o `pago`, por la del movimiento |
+| `renta_en_especie` | No | `renta`, por su `fecha` o el último día de su mes, la que sea menor |
 | `depreciacion` | No | `depreciacion` |
 | `reparto` | No | `reparto` |
 | `ajuste_de_renta` | No | `cierre` |
@@ -6733,7 +6766,9 @@ un paso futuro no lo olvide:
 5. El ciclo, con su fila bloqueada
 6. Que esté abierto (hoy, al final, en el dominio)      -> ciclo_no_abierto
 7. NUEVO: que no haya salido costo                      -> saldo_inicial_con_costo_salido
-8. Al cargar, rubros sin repetir; al corregir o quitar, que haya saldo vigente
+8. Al cargar, rubros sin repetir; al corregir o quitar, que haya saldo vigente.
+   Con CU-5g, al bajar o quitar el saldo: que no quede
+   por debajo de lo marcado «ya está contado»           -> saldo_inicial_con_compras_ya_contadas
 9. Rubros activos
 10. Cambia el ciclo, agrega las filas y deja la auditoría
 11. NUEVO, al cargar y corregir: compras anteriores y avisos en la respuesta
@@ -6749,13 +6784,33 @@ El paso 7 va antes de tocar el auxiliar: si no, en un ciclo dividido responderí
    `estaEnDivisionVigente` (`CU/infraestructura/persistencia/referencias-de-siembras.drizzle.ts:124-136`).
 
 Una cosecha en Q0.00, o la de una plantación en formación, no deja fila en el auxiliar
-(`CU/aplicacion/casos-uso/cosechas/registrar-cosecha.ts:130-131`): no sacó costo y no impide el cambio; el cierre reparte la diferencia
-(P-2). El auxiliar se lee sin el recorte por bodega, así que una cosecha en una bodega que el usuario no ve también cuenta.
+(`CU/aplicacion/casos-uso/cosechas/registrar-cosecha.ts:130-131`): no sacó costo y no impide el cambio (P-2). El auxiliar se lee sin el
+recorte por bodega, así que una cosecha en una bodega que el usuario no ve también cuenta.
+
+**La cosecha en Q0.00 se avisa.** Lo que ya se vendió de ella queda sin costo de ventas hasta cerrar el ciclo, que puede caer en otro año. Por
+eso, al cargar y al corregir sale el aviso `cosechas_sin_costo`, con la cantidad que da `cultivos.cosechas_sin_costo`: las vigentes con
+`valuacion = 'costo'` y `costo_total` en cero. No cuenta las de formación, que van a valor de referencia, ni las de solo subproductos.
 
 **Error nuevo** `SaldoInicialConCostoSalido`, código `saldo_inicial_con_costo_salido` (422). Sus `detalles` llevan `causas` (`cosecha`, `perdida`,
 `cierre`, `inicio_de_produccion`, `division`), sin montos. Reemplaza a `SaldoInicialConMovimientos`, que se borra de Cultivos; el cliente no usa
 ese código y Cuentas por pagar tiene su propia clase, que no se toca. Si se juntan causas, el texto es el de la primera de estas: ciclo nacido de
 una división, salida de costo, ciclo dividido.
+
+**El saldo y lo marcado «ya está contado»** (P-6). Si un saldo baja y queda menor que lo marcado, ese gasto no estaría en ningún lado. Hace falta la
+tabla de CU-5g, así que esto lo programa, de los dos pasos, **el que se una de segundo**. Al corregir, si el total nuevo es menor que el de antes, y al
+quitar, que es dejarlo en cero, se rechaza cuando alguna de estas dos sumas queda por debajo de lo marcado y vigente:
+
+| Suma de saldos, ya con el cambio | Lo marcado |
+|---|---|
+| El saldo del ciclo | Como `ciclo`, en ese ciclo |
+| Los saldos de todos los ciclos de su localidad | Como `ciclo` o `localidad`, en esa localidad |
+
+- Se comparan totales, no rubros, y lo marcado como `bodega` no entra. Son las dos sumas del punto 7 de CU-5g.
+- Una corrección que no baja el total pasa, aunque ya hubiera más marcado que saldo.
+- El error es el de CU-5g, `saldo_inicial_con_compras_ya_contadas`, con su texto. Al quitar, estas dos sumas ya incluyen lo que rechaza CU-5g.
+- No depende de `cultivos.asignaciones.ya_contado_mayor_que_el_saldo`: esa clave decide al marcar, con la compra y el saldo a la vista.
+- Antes de leer las marcas se toma el candado de CU-5g, `cultivos.saldos-iniciales:<localidadId>`, siempre después del ciclo.
+- Si el saldo más bajo es el correcto, se deshacen las marcas, se corrige y se marca otra vez.
 
 **Estado del ciclo al quitar el saldo** (lo que pedía confirmar la respuesta del 2026-12-21). `Ciclo.quitarSaldoInicial({ conRegistrosPropios })`:
 
@@ -6785,7 +6840,9 @@ interface CompraAnteriorDto {
 
 - Son las asignaciones `vigente` de origen `linea_de_compra` con `fecha_del_origen` anterior al inicio, del ciclo o de la bolsa de su localidad,
   ordenadas por `fecha_del_origen`, año y número (probado). No llevan proveedor ni documento. No se pagina: son pocas.
-- No se sabe si ya estaban en el monto escrito: por eso se listan y no se restan.
+- No se sabe si ya estaban en el monto escrito: por eso se listan y no se restan. No se pide confirmar (P-1).
+- `avisos` lleva, en este orden y solo si aplican, `compras_anteriores_en_ciclo_con_saldo`, `compras_anteriores_en_bolsa_comun`,
+  `corte_distinto_del_dia_anterior` y `cosechas_sin_costo`. Los textos están en el punto 9.
 
 **Lectura nueva, `GET /cultivos/ciclos/:cicloId/saldo-inicial`** (`ObtenerSaldoInicialDelCiclo`):
 
@@ -6812,6 +6869,7 @@ interface CompraAnteriorDto {
 |---|---|
 | Saldo y cargo al mismo ciclo | Los dos bloquean la fila del ciclo: el segundo ve al primero. Si va primero el saldo, CU-5f pregunta; si va primero la compra, la respuesta la lista |
 | Saldo y compra a la bolsa común | No comparten candado: la compra puede no salir en la respuesta. La recoge la revisión del cierre |
+| Saldo y una marca de CU-5g | Los dos toman el candado de la localidad: el segundo ve al primero |
 | Saldo y cierre de la carga, o cambio de fecha | `for share` contra `for update` de la carga: uno espera al otro |
 
 #### 6. (b) La fecha de inicio no deja costos antes de ella
@@ -6833,40 +6891,73 @@ escuchan:
 alguno, lanza `FechaDeInicioConCostosDeCultivos`, código `fecha_de_inicio_con_costos_de_cultivos` (422). Los `detalles` llevan `cantidad`, `primera` y
 `porTipo`, de toda la empresa, sin montos ni nombres.
 
-- **Cuenta:** lo vigente con costo y con `fecha` anterior a la nueva, de los tipos de la tabla del punto 4. Las aplicaciones y las cosechas cuentan aunque estén en
-  Q0.00: movieron inventario, y su costo puede llegar después.
+- **Cuenta:** lo vigente con costo y con fecha anterior a la nueva, de los tipos de la tabla del punto 4. Las aplicaciones, las cosechas, las pérdidas y las divisiones
+  cuentan aunque estén en Q0.00: las dos primeras movieron inventario y su costo puede llegar después, y a las otras dos les tocaría parte del saldo ya corregido.
+- **Se compara la fecha real,** como en CU-5f. Es la `fecha` del registro, menos en dos tipos:
+  - *Pago de Bancos:* la del movimiento, `fecha_del_origen`. Uno del 10/01/2027 asignado con enero cerrado entró con fecha 01/02/2027, y aun así cuenta al pasar el inicio
+    al 01/02/2027.
+  - *Renta en especie:* cuenta si su `fecha` o el último día de su mes es anterior a la nueva. La renta de enero no cuenta con inicio el 15/01/2027 y sí con inicio el
+    01/02/2027.
+  - Una compra sigue por su `fecha`, que es la de efecto: emitirla antes del inicio es válido (C-U8-1).
 - **No cuenta:** lo anulado, sin importar cuándo se anuló; las labores sin costo; el saldo inicial; ni ligar un activo que ya existía. La fila decía «lo anulado que
   suma cero»: con la regla de la fecha, todo lo anulado de antes del inicio suma cero en cualquier corte.
+- **Si la contabilidad ya empezó, el mensaje lo dice primero.** Solo cuando hay costos que rechazar, `ValidarFechaDeInicioEnCultivos` pregunta la fecha con
+  `FechaDeInicioContable`, el puerto que Cultivos ya tiene (`CU/aplicacion/puertos/asignaciones.ts:103-105`, `CU/infraestructura/fecha-de-inicio-contable-en-mediador.ts:10-15`),
+  con el operador en la empresa del aviso. Si es anterior a la nueva, agrega la frase del punto 9. Con la contabilidad apagada, sin iniciar o con inicio en la fecha nueva o
+  después, no la agrega. El rechazo de la propia Contabilidad es CT-FI-b (punto 12).
 - **Vale en la primera captura y en cada cambio.** Hacia atrás nunca deja costos antes; ahí solo frena la regla de los cortes.
 - **No abren hueco** los demás registros, aunque no lean la fecha de inicio: un reparto exige saldo en la bolsa de ese mes y un cierre exige cosecha o pérdida, que
   ya cuentan; un cargo por depreciación exige el mes cerrado en Activos fijos, que rechaza antes; y un recálculo cuenta con su aplicación.
 - **El orden importa en las pruebas:** los módulos responden en el orden en que se registran, así que con Inventarios activo una aplicación o una cosecha las
-  rechaza primero él, con su código.
+  rechaza primero él, con `inventario_con_fecha_fuera_de_la_carga`.
 
 **Candados.** El cambio toma `for update` de la carga. Labores, aplicaciones, asignaciones, cosechas, pérdidas y divisiones leen la fecha con `for share` en su
 transacción. Se esperan, y al seguir ven lo ya guardado. Quien llega después del cambio compara con la fecha nueva. No hay interbloqueo: el cambio no pide filas de
 ciclos.
 
 **Lo que no cubre:** la primera captura al mismo tiempo que un registro (todavía no hay fila que bloquear) y Cultivos apagado (el aviso no le llega, igual que a los demás
-módulos). Lo recoge el aviso `costos_anteriores_al_inicio` de la revisión del cierre.
+módulos). Lo recoge `costos_anteriores_al_inicio` en la revisión del cierre, que pide motivo.
 
 **El camino completo** de quien decide en febrero empezar el 01/02/2027, que hoy no existe:
 
-1. Anula lo de enero (las compras vuelven a «Asignar costos») y cambia la fecha.
-2. La revisión avisa que el corte sigue al 31/12/2026.
-3. Corrige el saldo al 31/01/2027 con lo gastado en enero. Lo permite (a), aunque el ciclo tenga registros anulados.
-4. Asigna otra vez las compras: entran con la fecha de efecto nueva y CU-5f pregunta si ya están en el saldo.
+1. **Si la contabilidad ya tiene partidas, primero lo ve el contador:** con ellas, su inicio no se puede mover (`inicio_con_partidas`) y el camino no termina. Si no tiene, se sigue.
+2. Anula lo de enero (las compras vuelven a «Asignar costos») y cambia la fecha. Si la contabilidad empezaba el mismo día que la empresa, mueve también su inicio: si no, la carga
+   no cierra (`servidor/src/modulos/contabilidad/aplicacion/casos-uso/apertura/armar-al-cerrar-la-carga.ts:24-28`). La revisión avisa que el corte sigue al 31/12/2026.
+3. Corrige el saldo al 31/01/2027 con lo que el ciclo **llevaba en proceso** ese día. Lo permite (a), aunque el ciclo tenga registros anulados.
+   - Suma labores, insumos, pagos, rentas, depreciación y su parte de la bolsa común que no venga de compras.
+   - Resta lo que salió en cosechas y pérdidas.
+   - Deja fuera las compras, que van en el paso 4.
+   - Si hubo aplicaciones o cosechas, corrige también el saldo inicial de la bodega: al anularlas cambió la existencia, e Inventarios movió su saldo con las cantidades de antes
+     (`servidor/src/modulos/inventarios/aplicacion/casos-uso/saldos-iniciales/validar-fecha-de-inicio-en-inventarios.ts:45`).
+4. Asigna otra vez las compras: entran con fecha 01/02/2027. CU-5f pregunta si ya están en el saldo; la respuesta es «No, faltaba».
+
+*Ejemplo* (probado; es el caso 38):
+
+| Movimiento | En el ciclo, antes de mover la fecha | En el saldo al 31/01/2027 |
+|---|---|---|
+| Saldo inicial al 31/12/2026 | Q25,000.00 | Q25,000.00 |
+| Labor de enero | + Q800.00 | + Q800.00 |
+| Insumos de enero | + Q500.00 | + Q500.00 |
+| Compra de enero | + Q300.00 | No va: se asigna otra vez |
+| Cosecha de enero que sacó costo | − Q5,000.00 | − Q5,000.00 |
+| **Total** | **Q21,600.00** | **Q21,300.00** |
+
+La apertura al 31/01/2027 lleva Q21,300.00 y, con la compra asignada otra vez, el ciclo vuelve a Q21,600.00. Sumar al saldo todo lo anulado daría Q31,600.00 y dejaría el ciclo en
+Q31,900.00: la compra contaría dos veces y la cosecha sumaría en lugar de restar.
 
 #### 7. (c) La revisión del cierre de la carga
 
-Todos son de nivel `aviso`: no bloquean ni piden motivo. No llevan montos, tampoco para quien tiene `costos.ver`, porque la revisión se guarda con el cierre.
+| Código | Nivel | Registro | Cuándo |
+|---|---|---|---|
+| `costos_anteriores_al_inicio` | `pide_motivo` | Ninguno | Hay registros vigentes con costo antes del inicio: los mismos de (b) |
+| `compras_anteriores_en_ciclo_con_saldo` | `aviso` | El ciclo | Tiene compras anteriores y saldo inicial, o nació de una división en una localidad con saldos |
+| `compras_anteriores_en_bolsa_comun` | `aviso` | La localidad | A su bolsa entraron compras anteriores y algún ciclo de la localidad trae saldo |
+| `corte_distinto_del_dia_anterior` | `aviso` | El ciclo | Su corte no es el día anterior al inicio |
 
-| Código | Registro | Cuándo |
-|---|---|---|
-| `costos_anteriores_al_inicio` | Ninguno | Hay registros vigentes con costo antes del inicio: los mismos de (b) |
-| `compras_anteriores_en_ciclo_con_saldo` | El ciclo | Tiene compras anteriores y saldo inicial, o nació de una división en una localidad con saldos |
-| `compras_anteriores_en_bolsa_comun` | La localidad | Su bolsa tiene compras anteriores y algún ciclo de la localidad trae saldo |
-| `corte_distinto_del_dia_anterior` | El ciclo | Su corte no es el día anterior al inicio |
+- **Ninguno bloquea.** El primero obliga a escribir por qué se cierra así: es el mismo estado que (b) no deja crear, y el costo puede quedar dos veces, en el saldo y aparte. Los
+  otros tres solo avisan, igual que los dos que ya dejó CU-9.
+- Ninguno lleva montos, tampoco para quien tiene `costos.ver`, porque la revisión se guarda con el cierre.
+- La función que arma los hallazgos recibe el nivel; hoy solo sabe armar avisos. Empresas y el cliente no cambian (punto 2, hallazgo 10).
 
 - El destino «con saldo inicial» es el de la decisión 3 de la respuesta de CU-5f. Si esa definición cambia, cambia aquí.
 - Salen los ciclos abiertos y los cerrados; los anulados, no. No importa qué se respondió en CU-5f: la lista sirve para revisar.
@@ -6904,13 +6995,17 @@ select hallazgo, registro_id, nombre, cantidad, corte, total from numerados wher
 
 - Sin ver la localidad del ciclo, 404. Sin alguno de los permisos, 403.
 - **Permisos nuevos:** ninguno.
+- **Compras de la bolsa común a quien carga saldos (P-7):** se le muestran aunque no tenga `cultivos.asignaciones.ver`, porque sin verlas no puede evitar contarlas dos veces. Son
+  solo las de la localidad del ciclo, que esa persona ya ve, y no dicen proveedor ni documento. `seguridad` lo confirma antes de unir. **Si no lo acepta,** a quien no tenga ese
+  permiso `comprasAnteriores` le llega sin las de destino `bolsa`, al leer y al guardar, y recibe solo su cantidad y su total: el texto de `compras_anteriores_en_bolsa_comun`, que la
+  lectura agrega entonces en un campo `avisos`.
 - **Configuración:** ninguna clave nueva. No hay una elección de negocio: son reglas para que el mismo costo no cuente dos veces ni quede fuera, y el control de carga
-  abierta que ya es fijo (EM-2). La respuesta de CU-5f también puso «Nada» en este paso. Vale igual para cualquier rubro y régimen.
+  abierta que ya es fijo (EM-2). Las dos respuestas del representante, la de CU-5f y la de este paso, dicen «Nada». Vale igual para cualquier rubro y régimen.
 - **Auditoría:** los mismos recursos y acciones (`crear`, `corregir` y `anular` en `cultivos.ciclos`). Un cambio de fecha rechazado no deja nada, porque la transacción se
-  deshace. El aceptado hoy tampoco deja entrada: solo se guarda quién lo hizo de último. Es de Empresas (punto 12).
+  deshace. El aceptado hoy tampoco deja entrada: solo se guarda quién lo hizo de último. La agrega EM-2.14 (punto 12).
 - **Excel de ciclos:** sin columnas nuevas y solo para ciclos nuevos. El motor ya admite avisos por fila (`avisarDeFila`) y el cliente ya los muestra. `CargarFilaDeCiclo` y
   `CrearCicloDeExcel` devuelven `{ ciclo, avisos }`. El del corte sale en la columna `fechaDeCorte` y el de la bolsa común en `costoAcumulado`, una sola vez por ciclo: en su
-  primera fila con costo, cuando el ciclo todavía no tiene `saldoInicialEn`.
+  primera fila con costo, cuando el ciclo todavía no tiene `saldoInicialEn`. Los otros dos avisos no salen, porque el ciclo es nuevo.
 
 #### 9. Textos
 
@@ -6922,14 +7017,30 @@ escribe «Q 800.00»; «1 compra» o «2 compras», según la cantidad.
 | `saldo_inicial_con_costo_salido`, salida de costo | «Ya salió costo de este ciclo (cosecha, pérdida). Anule primero esos registros y después cambie el saldo inicial. Si ya no se pueden anular, pida a su contador el ajuste en Contabilidad.» Entre paréntesis van solo las que haya |
 | El mismo, ciclo dividido | «Este ciclo ya se dividió y parte de su costo pasó al otro. Anule primero la división, cambie el saldo inicial y vuelva a dividir. Si ya no se puede anular, pida a su contador el ajuste en Contabilidad.» |
 | El mismo, ciclo nacido de una división | «Este ciclo nació de una división y su costo de antes viene del ciclo de origen. Para cambiarlo, anule la división, corrija el saldo del ciclo de origen y vuelva a dividir.» |
-| `fecha_de_inicio_con_costos_de_cultivos` | «Cultivos ya tiene registros de antes del 01/02/2027: 1 labor y 2 compras asignadas. El primero es del 01/01/2027. Elija esa fecha o una anterior. Si de verdad empieza el 01/02/2027, anule esos registros, cambie la fecha y sume su costo al saldo inicial de sus ciclos.» Si hay compras se agrega: «Las compras se pueden asignar otra vez después.» |
+| `fecha_de_inicio_con_costos_de_cultivos` | «Cultivos ya tiene registros de antes del 01/02/2027: 1 labor y 1 pago asignado. El primero es del 01/01/2027. Elija esa fecha o una anterior. Si de verdad empieza el 01/02/2027, anule esos registros, cambie la fecha y corrija el saldo inicial de cada ciclo a lo que llevaba en proceso al 31/01/2027.» Se le agregan las frases de la tabla de abajo |
 | `compras_anteriores_en_ciclo_con_saldo`, al cargar o corregir | «Este ciclo ya tiene 1 compra de antes del 01/01/2027 cargada aparte, por Q800.00. No la sume también en el saldo inicial.» |
 | El mismo, en la revisión | «Tiene 2 compras de antes del 01/01/2027 cargadas aparte de su saldo inicial. Revise que no estén contadas también en ese saldo.» |
-| `compras_anteriores_en_bolsa_comun`, al cargar o corregir | «La bolsa común de la localidad tiene 2 compras de antes del 01/01/2027, por Q1,100.00. No las sume también en el saldo inicial.» |
-| El mismo, en la revisión | «Su bolsa común tiene 1 compra de antes del 01/01/2027, y en esa localidad hay ciclos con saldo inicial. Revise que no esté contada también en esos saldos.» |
-| `corte_distinto_del_dia_anterior` | «El saldo inicial es al 15/12/2026 y la empresa empieza el 01/01/2027. Si hubo gastos del 16/12/2026 al 31/12/2026, corrija el saldo para incluirlos; si el ciclo ya no lo permite, pida el ajuste a su contador.» Si falta un solo día: «Si hubo gastos el 31/12/2026, …» |
-| `costos_anteriores_al_inicio` | «Hay registros de Cultivos de antes del 01/02/2027: 1 labor. El primero es del 01/01/2027. Anúlelos y sume su costo al saldo inicial de sus ciclos, o corrija la fecha de inicio.» |
+| `compras_anteriores_en_bolsa_comun`, al cargar o corregir | «A la bolsa común de la localidad entraron 2 compras de antes del 01/01/2027, por Q1,100.00. No las sume también en el saldo inicial.» |
+| El mismo, en la revisión | «A su bolsa común entró 1 compra de antes del 01/01/2027, y en esa localidad hay ciclos con saldo inicial. Revise que no esté contada también en esos saldos.» |
+| `corte_distinto_del_dia_anterior` | «El saldo inicial es al 15/12/2026 y la empresa empieza el 01/01/2027. Si del 16/12/2026 al 31/12/2026 el ciclo tuvo gastos, cosechas o pérdidas, corrija el saldo; no sume las compras que ya cargó aparte. Si el ciclo ya no lo permite, pida el ajuste a su contador.» Si falta un solo día: «Si el 31/12/2026 el ciclo tuvo gastos, cosechas o pérdidas, …» |
+| `cosechas_sin_costo` | «Este ciclo ya tiene 2 cosechas que entraron a la bodega en Q0.00. Para que lleven su parte del costo, anúlelas y regístrelas otra vez; si no, la diferencia se reparte al cerrar el ciclo.» Con una: «… 1 cosecha que entró a la bodega en Q0.00. Para que lleve su parte del costo, anúlela y regístrela otra vez; …» |
+| `costos_anteriores_al_inicio` | «Hay registros de Cultivos de antes del 01/02/2027: 1 labor. El primero es del 01/01/2027. Antes de cerrar la carga, anúlelos y corrija el saldo inicial de sus ciclos a lo que llevaban en proceso al 31/01/2027, o corrija la fecha de inicio.» Se le agregan las frases de la tabla de abajo, menos la del contador |
 | `<código>_sin_nombrar` | «Hay 3 ciclos más con compras de antes del inicio que no se nombran aquí (no los ve o pasan de 100).», y lo mismo con «localidades más» y «ciclos más con otro corte» |
+
+**Frases que se agregan a `fecha_de_inicio_con_costos_de_cultivos` y a `costos_anteriores_al_inicio`,** cada una solo si aplica y en este orden:
+
+| Si hay | Frase | Dónde va |
+|---|---|---|
+| Contabilidad empezada antes de la fecha nueva (solo en el primero) | «La contabilidad ya empezó el 01/01/2027: antes de anular algo, hable con su contador.» | Antes de «Si de verdad empieza el…» |
+| Cierres | «reabra los ciclos cerrados» | «…, reabra los ciclos cerrados, anule esos registros, cambie la fecha y…». En el segundo: «Antes de cerrar la carga, reabra los ciclos cerrados, anule esos registros y corrija…» |
+| Compras | «No sume las compras: asígnelas otra vez y entrarán con fecha del 01/02/2027.» | Al final |
+| Cosechas o pérdidas | «Reste lo que ya había salido en cosechas y pérdidas.» | Al final |
+| Aplicaciones o cosechas | «Revise también el saldo inicial de la bodega.» | Al final |
+
+Por ejemplo, el camino completo del punto 6, con la contabilidad iniciada y sin partidas: «Cultivos ya tiene registros de antes del 01/02/2027: 1 labor, 1 aplicación de insumos, 1 compra
+asignada y 1 cosecha. El primero es del 05/01/2027. Elija esa fecha o una anterior. La contabilidad ya empezó el 01/01/2027: antes de anular algo, hable con su contador. Si de verdad
+empieza el 01/02/2027, anule esos registros, cambie la fecha y corrija el saldo inicial de cada ciclo a lo que llevaba en proceso al 31/01/2027. No sume las compras: asígnelas otra vez y
+entrarán con fecha del 01/02/2027. Reste lo que ya había salido en cosechas y pérdidas. Revise también el saldo inicial de la bodega.»
 
 **Nombres de los tipos** en los dos textos de (b), siempre en este orden: labor/labores; aplicación/aplicaciones de insumos; compra asignada/compras asignadas; pago
 asignado/pagos asignados; renta/rentas en especie; cargo/cargos por depreciación; reparto/repartos de la bolsa común; cosecha/cosechas; pérdida/pérdidas; división/divisiones de
@@ -6957,7 +7068,7 @@ correcto si el saldo no incluía ese cargo; si lo incluía, el saldo debe ser Q2
 | 4 | El caso 2, y se quita el saldo | Ciclo en Q800.00, sin corte y «en curso», aunque no tenga siembra real |
 | 5 | Quitar un saldo que era lo único del ciclo: sin siembra real, con siembra real y con una labor sin costo ya anulada | «Planificado», «en curso» y «en curso» |
 | 6 | Cosecha del 10/01/2027 que sacó Q5,000.00: cargar, corregir y quitar | Los tres, `saldo_inicial_con_costo_salido` con causa `cosecha`; nada guardado. Al anularla, se aceptan |
-| 7 | Cosecha en Q0.00, en un ciclo sin costos; se cargan Q25,000.00 | Se acepta: ciclo en Q25,000.00 |
+| 7 | Cosecha en Q0.00, en un ciclo sin costos; se cargan Q25,000.00 | Se acepta: ciclo en Q25,000.00, con el aviso `cosechas_sin_costo` de 1 cosecha. Al corregir el saldo, sale otra vez |
 | 8 | Pérdida de Q1,000.00, vigente y anulada | Rechazado; aceptado |
 | 9 | División vigente: en el ciclo de origen y en el nuevo; después, anulada | Rechazados, cada uno con su texto; en el de origen se acepta |
 | 10 | Ciclo cerrado; formación con la producción iniciada; con el inicio anulado | `ciclo_no_abierto` en los dos primeros; en el último se acepta |
@@ -6966,6 +7077,15 @@ correcto si el saldo no incluía ese cargo; si lo incluía, el saldo debe ser Q2
 | 13 | Usuario de una sola localidad: ciclo de otra; ciclo suyo con una cosecha en una bodega que no ve | 404; `saldo_inicial_con_costo_salido` |
 | 14 | La lectura: sin saldo, con saldo, con el flete en el ciclo y otra compra de Q300.00 en la bolsa, y con cada impedimento | Lo que dice el punto 5; con impedimento responde 200. Sin uno de los permisos, 403 |
 | 15 | Asignar el flete y cargar el saldo a la vez, 15 rondas | El ciclo queda bien sumado, y en cada ronda la respuesta del saldo lista el flete o la asignación responde `compra_anterior_sin_respuesta`. Nunca 500 |
+| 34 | Un ciclo con dos cosechas en Q0.00, una de ellas en una bodega que el usuario no ve, y además una de solo subproductos, una a valor de referencia, una anulada y una con costo | `cultivos.cosechas_sin_costo` da 2 (probado) |
+
+*(a) Con CU-5g. Los programa el paso que se una de segundo; el resultado es igual con la clave de CU-5g en `avisar` y en `bloquear`*
+
+| # | Caso | Debe quedar |
+|---|---|---|
+| 35 | Saldo de Q1,500.00 con Q800.00 marcados como `ciclo`: corregirlo a Q900.00 y a Q600.00; quitarlo | Se acepta; los otros dos, `saldo_inicial_con_compras_ya_contadas` y nada guardado |
+| 36 | Dos ciclos de Q1,000.00 en una localidad con Q1,500.00 marcados como `localidad`: corregir uno a Q600.00 y a Q400.00; quitarlo | Se acepta (suman Q1,600.00); los otros dos se rechazan (Q1,400.00 y Q1,000.00) |
+| 37 | Saldo de Q1,500.00 con Q2,000.00 ya marcados: subirlo a Q1,700.00, pasar Q200.00 de un rubro a otro y bajarlo a Q1,400.00 | Se aceptan los dos primeros; el último se rechaza |
 
 *(b) Fecha de inicio*
 
@@ -6975,13 +7095,18 @@ correcto si el saldo no incluía ese cargo; si lo incluía, el saldo debe ser Q2
 | 17 | La misma labor anulada: el 20/01/2027, y el 05/02/2027 siendo ese día | Se acepta en los dos. Con un saldo de Q25,000.00, la apertura y los dos reportes al 31/01/2027 dan Q25,000.00 |
 | 18 | Después del 17, se corrige el saldo a Q25,800.00 al 31/01/2027 | Se acepta, y el aviso del corte desaparece; Q25,800.00 al 31/01/2027 |
 | 19 | Aplicación de Q500.00 del 01/01/2027, recálculo de Q20.00 el 05/02/2027 y anulación por −Q520.00 el 06/02/2027, con inicio el 01/02/2027 | Q25,000.00 al 31/01/2027 y al 05/02/2027, también en `aLaFecha`. Hoy daría Q25,500.00 y Q25,520.00 (probado). Sin fecha de inicio, nada cambia |
-| 20 | Un registro de cada uno de los 12 tipos, de enero de 2027 | `costos_antes_de` del 01/02/2027 los da todos; del 01/01/2027, ninguno |
+| 20 | Un registro de cada uno de los 12 tipos, de enero de 2027, con la aplicación, la cosecha, la pérdida y la división en Q0.00 | `costos_antes_de` del 01/02/2027 los da todos; del 01/01/2027, ninguno |
 | 21 | Labor sin costo, saldo inicial, activo ligado y costos de otra empresa | No cuentan |
 | 22 | Primera captura, con una compra asignada con fecha 20/05/2026 | Inicio el 01/06/2026, rechazado; el 20/05/2026 y el 01/05/2026, aceptados |
 | 23 | Usuario de una localidad cambia la fecha; el costo es de otra | Rechazado igual, sin nombrarla |
 | 24 | Del 01/02/2027 al 01/01/2027, con costos de febrero: corte al 31/12/2026 y corte al 31/01/2027 | Se acepta; `fecha_de_inicio_con_saldos_de_cultivos` |
 | 25 | Registrar una labor del 10/01/2027 y pasar la fecha al 01/02/2027 a la vez, 15 rondas | Nunca quedan los dos; nunca 500 |
 | 26 | Inicio de producción del 28/12/2026 | `fecha_anterior_al_inicio`, de Activos fijos; la plantación sigue en formación |
+| 38 | El camino completo del punto 6, con Inventarios activo y sin partidas contables; hoy es 05/02/2027 | Mientras haya registros vigentes no se acepta la fecha: con la aplicación o la cosecha responde Inventarios y, sin ellas, `fecha_de_inicio_con_costos_de_cultivos`. Con todo anulado, se acepta. El saldo se corrige a Q21,300.00 al 31/01/2027, sin avisos; la compra se asigna otra vez con «No, faltaba», con fecha 01/02/2027, y el ciclo queda en Q21,600.00. La apertura al 31/01/2027 lleva Q21,300.00 |
+| 39 | Pago de Bancos del 10/01/2027, asignado con enero cerrado: `fecha` 01/02/2027 | `costos_antes_de` del 01/02/2027 lo da, con primera fecha 10/01/2027; del 10/01/2027, no (probado) |
+| 40 | Renta de enero: con enero cerrado (`fecha` 01/02/2027); con `fecha` 31/01/2027; y con `primer_dia` (`fecha` 01/01/2027) | La primera cuenta con inicio el 01/02/2027. Con inicio el 15/01/2027, la segunda no cuenta y la tercera sí (probado) |
+| 41 | El rechazo del caso 16 con la contabilidad iniciada el 01/01/2027, sin iniciar, apagada y con inicio el 01/02/2027 | La frase del contador sale solo en la primera, antes de «Si de verdad empieza el…» |
+| 42 | El mensaje con un solo tipo: labor, compra, cosecha, pérdida, aplicación y cierre; y con todos | La labor no agrega nada; cada uno de los demás, solo lo suyo; con todos, el orden del punto 9 |
 
 *(c) Revisión del cierre*
 
@@ -6991,12 +7116,15 @@ correcto si el saldo no incluía ese cargo; si lo incluía, el saldo debe ser Q2
 | 28 | Una compra anterior en la bolsa de una localidad con saldos y otra en la de una sin saldos; un ciclo nacido de una división, con una compra | Sale la primera y sale el ciclo; la segunda, no |
 | 29 | Corte al 15/12/2026 en un ciclo abierto y en uno cerrado; corte al 30/12/2026 | Sale en los tres; el último, con el texto de un solo día |
 | 30 | Usuario de una localidad, con hallazgos en dos | Nombra los suyos y cuenta los demás en `…_sin_nombrar` |
-| 31 | Labor vigente del 28/12/2026, puesta directo en la base | `costos_anteriores_al_inicio` |
-| 32 | Cerrar la carga con todos esos avisos | Cierra sin pedir motivo |
+| 31 | Labor vigente del 28/12/2026, puesta directo en la base | `costos_anteriores_al_inicio`, de nivel `pide_motivo` |
+| 32 | Cerrar la carga con los avisos de los casos 27 a 30, sin motivo | Cierra |
+| 33 | Cerrar la carga con el hallazgo del caso 31, sin motivo y con motivo | `motivo_de_cierre_requerido` y la carga sigue abierta; con motivo, cierra y el motivo queda en el historial |
 
-- **Dónde va cada una.** En unidad: 1 a 11 y los textos. En `cultivos-carga-inicial-con-cargos.api.prueba.ts` (nuevo): 1, 2, 4, 6, 9 y 11 a 15. En
-  `cultivos-fecha-de-inicio-con-costos.api.prueba.ts` (nuevo): 16 a 18 y 22 a 26. En `cultivos-carga-inicial-revision.api.prueba.ts` (nuevo): 27 a 32. En
-  `CU/pruebas/funciones-de-la-carga-inicial.prueba.ts` (nuevo, con SQL): 19 a 21. Sirven de modelo `cultivos-carga-inicial-localidades-y-costos.api.prueba.ts:151-166` y
+- **Los casos 33 a 42 salieron de la corrección:** por eso no van en orden dentro de las tablas.
+- **Dónde va cada una.** En unidad: 1 a 11, 41, 42 y los textos. En `cultivos-carga-inicial-con-cargos.api.prueba.ts` (nuevo): 1, 2, 4, 6, 7, 9 y 11 a 15. En
+  `cultivos-fecha-de-inicio-con-costos.api.prueba.ts` (nuevo): 16 a 18, 22 a 26, 38 y, del 41, con la contabilidad iniciada y sin iniciar. En
+  `cultivos-carga-inicial-revision.api.prueba.ts` (nuevo): 27 a 33. En `CU/pruebas/funciones-de-la-carga-inicial.prueba.ts` (nuevo, con SQL): 19 a 21, 34, 39 y 40. Los casos 35 a 37
+  van con el paso que se una de segundo, en unidad y por la API. Sirven de modelo `cultivos-carga-inicial-localidades-y-costos.api.prueba.ts:151-166` y
   `inventarios-cierres-fecha-de-inicio-concurrencia.api.prueba.ts`; el escenario es `soporte/escenario-de-carga-inicial-de-cultivos.ts`.
 - **Pruebas que cambian.** Las cuatro que esperan `saldo_inicial_con_movimientos` con una fila `jornales`: ahora se acepta, y el rechazo se prueba con una cosecha
   (`servidor/src/pruebas-api/cultivos-carga-inicial.api.prueba.ts:97-108`, `servidor/src/pruebas-api/cultivos-carga-inicial-correcciones.api.prueba.ts:96-112`,
