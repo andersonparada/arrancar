@@ -4,6 +4,7 @@ import type { Credenciales, DatosDelCobro } from '../composables/usar-cobro';
 import type { DescuentoEnEdicion, LineaDelCarrito } from '../composables/edicion-de-venta';
 import type { MedioParaCobrar } from '../composables/edicion-de-cobro';
 import type { AccionAAutorizar } from '../servicios/autorizaciones.api';
+import type { PermisosDeVenta } from '../composables/ventas/condicion-de-venta';
 import VentanaDeAutorizacion from './VentanaDeAutorizacion.vue';
 import VentanaDeCobro from './VentanaDeCobro.vue';
 import VentanaDeDescuento from './VentanaDeDescuento.vue';
@@ -15,6 +16,7 @@ const props = defineProps<{
   medios: MedioParaCobrar[];
   motivoPedido: boolean;
   cobrando: boolean;
+  permisos: PermisosDeVenta;
   autorizacion: AccionAAutorizar | null;
   montoAutorizado: string;
   autorizando: boolean;
@@ -47,6 +49,7 @@ function descontar(descuento: DescuentoEnEdicion | null): void {
     :medios="medios"
     :motivo-pedido="motivoPedido"
     :cobrando="cobrando"
+    :permisos="permisos"
     @cobrar="emit('cobrar', $event)"
     @cerrar="cobroAbierto = false"
   />

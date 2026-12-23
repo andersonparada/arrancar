@@ -6,6 +6,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import AvisosDeLaVenta from '../componentes/AvisosDeLaVenta.vue';
+import AccionesDeLaVenta from '../componentes/ventas/AccionesDeLaVenta.vue';
 import ComprobanteDeVenta from '../componentes/ComprobanteDeVenta.vue';
 import VentanaDeAnulacion from '../componentes/VentanaDeAnulacion.vue';
 import { usarFichaDeVenta } from '../composables/usar-ficha-de-venta';
@@ -13,7 +14,9 @@ import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
 
 const props = defineProps<{ ventaId: string }>();
 const sesion = usarSesion();
-const { venta, forma, cargando, anulable, anulacion } = usarFichaDeVenta(props.ventaId);
+const { venta, forma, cargando, anulable, porEntregar, conRecibos, descripcion, anulacion } = usarFichaDeVenta(
+  props.ventaId,
+);
 const volver = { texto: `Volver a ${textos.mostrador.titulo}`, ruta: { name: 'cuentas-por-cobrar.mostrador' } };
 </script>
 
@@ -23,7 +26,7 @@ const volver = { texto: `Volver a ${textos.mostrador.titulo}`, ruta: { name: 'cu
     <EncabezadoPagina
       class="print:hidden"
       :titulo="`${forma.tituloDelComprobante} No. ${venta.numeroImpreso ?? venta.numero}`"
-      :descripcion="venta.estado === 'anulada' ? 'Venta anulada' : 'Venta de contado, comprobante de control'"
+      :descripcion="descripcion"
       :volver="volver"
     />
     <AvisosDeLaVenta :venta="venta" />
@@ -35,6 +38,7 @@ const volver = { texto: `Volver a ${textos.mostrador.titulo}`, ruta: { name: 'cu
       reimpresion
     >
       <template #acciones>
+        <AccionesDeLaVenta :venta-id="venta.id" :por-entregar="porEntregar" :con-recibos="conRecibos" />
         <RouterLink
           v-permiso="'cuentas-por-cobrar.ventas.crear'"
           class="inline-flex items-center rounded-lg px-4 py-2.5 text-sm font-medium ring-1 ring-tierra-200 dark:ring-tierra-700"

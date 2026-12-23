@@ -42,6 +42,13 @@ describe('condición de la venta y sus pagos', () => {
     expect(() => exigirCajaParaElPagoInicial(mixta)).toThrow(PagoInicialSinCaja);
   });
 
+  it('en la caja directa un pedido es solo al crédito', () => {
+    const contado = { ...venta({ entrega: 'pendiente', pagadoEnCentavos: 0 }), esDirecta: true };
+    expect(() => exigirCajaParaElPagoInicial(contado)).toThrow(PagoInicialSinCaja);
+    const fiado = { ...venta({ condicion: 'credito', entrega: 'pendiente', pagadoEnCentavos: 0 }), esDirecta: true };
+    expect(() => exigirCajaParaElPagoInicial(fiado)).not.toThrow();
+  });
+
   it('solo lo de contado y entregado queda fuera de la cartera', () => {
     expect(usaCartera(venta())).toBe(false);
     expect(usaCartera(venta({ condicion: 'credito', pagadoEnCentavos: 0 }))).toBe(true);

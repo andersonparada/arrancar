@@ -1,7 +1,11 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { AnticipoSolicitado, ReciboDeCobro } from './tipos-de-cobros';
 
 export type TipoDeDescuento = 'monto' | 'porcentaje';
-export type MotivoDeControl = 'contingencia' | 'pendiente_de_fel' | 'otro';
+export type MotivoDeControl = 'contingencia' | 'pendiente_de_fel' | 'otro' | 'pedido_sin_entrega';
+export type CondicionDeVenta = 'contado' | 'credito' | 'mixto';
+/** `pendiente` es un pedido: se entrega después. */
+export type EntregaDeVenta = 'entregada' | 'pendiente';
 
 /** Una línea de la venta: producto y cantidad; nunca un precio, el servidor lo pone (S-09). */
 export interface LineaPedida {
@@ -20,7 +24,7 @@ export interface PagoPedido {
   bancoDelCheque?: string | null;
 }
 
-/** Lo que se manda para registrar una venta de contado de control. */
+/** Lo que se manda para registrar una venta de control. */
 export interface VentaPedida {
   cajaId: string;
   formaId: string;
@@ -32,6 +36,34 @@ export interface VentaPedida {
   motivoDeControlTexto?: string | null;
   autorizacionDeDescuentoId?: string | null;
   autorizacionDeCobroDirectoId?: string | null;
+  /** Sin él, «Cliente de mostrador». */
+  clienteId?: string;
+  condicion?: CondicionDeVenta;
+  entrega?: EntregaDeVenta;
+  /** Solo un pedido con pago: qué se anticipa. */
+  anticipo?: AnticipoSolicitado;
+  autorizacionDeLimiteId?: string | null;
+}
+
+/** Lo que se manda para entregar un pedido. */
+export interface EntregaPedida {
+  pagos: PagoPedido[];
+  motivoDeControl: MotivoDeControl | null;
+  motivoDeControlTexto: string | null;
+  lotes: { lineaId: string; loteId: string }[];
+  autorizacionDeLimiteId: string | null;
+}
+
+/** Un pedido que todavía no se entrega. */
+export interface PedidoPendiente {
+  id: string;
+  cajaId: string;
+  numeroImpreso: string | null;
+  fecha: string;
+  nombreDelCliente: string;
+  condicion: CondicionDeVenta;
+  total: string;
+  anticipado: string;
 }
 
 export interface LineaDeVenta {
@@ -84,7 +116,10 @@ export interface Venta {
   vendidaEn: string;
   fecha: string;
   nombreDelCliente: string;
-  condicion: 'contado' | 'credito' | 'mixto';
+  condicion: CondicionDeVenta;
+  entrega: EntregaDeVenta;
+  clienteId: string | null;
+  motivoDeControl: MotivoDeControl | null;
   subtotal: string;
   descuento: string;
   total: string;
@@ -96,8 +131,10 @@ export interface Venta {
   vendidaPorUsuario: string;
   lineas: LineaDeVenta[];
   pagos: PagoDeVenta[];
-  /** Solo al anular: lo que conviene saber sobre la mercadería. */
+  /** Lo que quien registra, entrega o anula debe saber (mercadería, límite de crédito, anticipo). */
   avisos?: string[];
+  /** Al registrar o entregar: los recibos de pago que nacieron de la venta. */
+  recibos?: ReciboDeCobro[];
 }
 
 const RUTA = '/cuentas-por-cobrar/ventas';
@@ -107,6 +144,18 @@ export class ApiVentas {
 
   registrar(venta: VentaPedida) {
     return this.http.crear<Venta>(RUTA, venta);
+  }
+
+  recibos(ventaId: string) {
+    return this.http.obtener<ReciboDeCobro[]>(`${RUTA}/${ventaId}/recibos`);
+  }
+
+  pedidos() {
+    return this.http.obtener<PedidoPendiente[]>('/cuentas-por-cobrar/mostrador/pedidos');
+  }
+
+  entregar(ventaId: string, entrega: EntregaPedida) {
+    return this.http.crear<Venta>(`${RUTA}/${ventaId}/entregar`, entrega);
   }
 
   obtener(ventaId: string) {

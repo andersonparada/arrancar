@@ -65,3 +65,20 @@ export interface PagoEnCaja {
   recibos: ReciboDeCobro[];
   avisos: string[];
 }
+
+/** Lo que el servidor dice antes de anular un recibo, para no adivinarlo. */
+export interface DatosParaAnularRecibo {
+  cajaId: string;
+  /** Lo que suman los recibos vigentes del pago. */
+  monto: string;
+  turnoCerrado: boolean;
+  turnoAbiertoId: string | null;
+  impedimento: 'de_una_venta' | 'ya_anulado' | 'sin_caja' | null;
+}
+
+export interface AnulacionDeRecibo {
+  motivo: string;
+  autorizacionId: string;
+  /** El turno abierto de donde sale el dinero; solo si el del pago ya se cerró. */
+  turnoId: string | null;
+}

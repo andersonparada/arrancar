@@ -1,4 +1,5 @@
-import { ref, type Ref } from 'vue';
+import { computed, ref, type Ref } from 'vue';
+import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
@@ -25,7 +26,8 @@ interface Contexto {
 /** Lo que el servidor respondió: pide una autorización, pide el motivo, o es un error para mostrar tal cual. */
 function reaccionar(contexto: Contexto, error: unknown): void {
   const codigo = error instanceof ErrorApi ? error.codigo : undefined;
-  const accion = autorizacionQuePide(codigo, contexto.entorno.esDirecta());
+  const detalles = error instanceof ErrorApi ? error.detalles : undefined;
+  const accion = autorizacionQuePide(codigo, contexto.entorno.esDirecta(), detalles);
   if (accion) return void (contexto.autorizacionPedida.value = accion);
   if (esMotivoDeControlPedido(codigo)) contexto.motivoPedido.value = true;
   if (codigo === 'clave_de_idempotencia_reutilizada') contexto.cobro.descartarLaClave();
@@ -85,6 +87,7 @@ export function usarCobro(entorno: EntornoDeCobro) {
     cobrando,
     motivoPedido,
     autorizacionPedida,
+    montoAutorizado: computed(() => centavosATexto(contexto.cobro.montoDe(autorizacionPedida.value))),
     autorizando: formulario.enviando,
     erroresDeAutorizacion: formulario.errores,
     cobrar: (datos: DatosDelCobro) => cobrar(contexto, datos),

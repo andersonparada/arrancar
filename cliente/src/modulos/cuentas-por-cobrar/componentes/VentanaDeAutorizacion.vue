@@ -31,6 +31,14 @@ const TEXTOS: Record<AccionAAutorizar, { titulo: string; explicacion: string }> 
     titulo: 'Autorizar el cobro',
     explicacion: 'Este cobro en venta directa pasa del tope de la empresa.',
   },
+  exceder_limite: {
+    titulo: 'Autorizar el crédito',
+    explicacion: 'Con lo que se va a fiar, el cliente pasa su límite de crédito.',
+  },
+  anular_recibo: {
+    titulo: 'Autorizar la anulación',
+    explicacion: 'Un recibo no se anula sin que otra persona lo autorice.',
+  },
   anular_venta: {
     titulo: 'Autorizar la anulación',
     explicacion: 'Una venta no se anula sin que otra persona lo autorice.',

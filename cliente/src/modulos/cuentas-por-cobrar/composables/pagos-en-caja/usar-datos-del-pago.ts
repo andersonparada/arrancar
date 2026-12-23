@@ -18,6 +18,8 @@ export const usarOpcionesDelPago = () =>
     'No se pudo abrir el cobro en caja.',
   );
 
+type BuscarClientes = (texto: string) => Promise<ClienteDeCaja[]>;
+
 interface EstadoDeBusqueda {
   texto: Ref<string>;
   resultados: Ref<ClienteDeCaja[]>;
@@ -26,7 +28,7 @@ interface EstadoDeBusqueda {
 }
 
 /** La búsqueda en el servidor; lo que llega de una anterior se descarta. */
-function crearBusqueda({ texto, resultados, buscando, buscado }: EstadoDeBusqueda) {
+function crearBusqueda({ texto, resultados, buscando, buscado }: EstadoDeBusqueda, pedir: BuscarClientes) {
   const avisos = usarAvisos();
   let numero = 0;
 
@@ -37,7 +39,7 @@ function crearBusqueda({ texto, resultados, buscando, buscado }: EstadoDeBusqued
     if (escrito.length < LETRAS_PARA_BUSCAR) return void (resultados.value = []);
     buscando.value = true;
     try {
-      const encontrados = await apiPagosEnCaja.buscarClientes(escrito);
+      const encontrados = await pedir(escrito);
       if (actual !== numero) return;
       resultados.value = encontrados;
       buscado.value = true;
@@ -49,10 +51,10 @@ function crearBusqueda({ texto, resultados, buscando, buscado }: EstadoDeBusqued
   };
 }
 
-/** Busca clientes cuando se deja de escribir. */
-export function usarBusquedaDeCliente() {
+/** Busca clientes cuando se deja de escribir; cada pantalla dice con qué consulta (cada una pide su permiso). */
+export function usarBusquedaDeCliente(pedir: BuscarClientes = (texto) => apiPagosEnCaja.buscarClientes(texto)) {
   const estado: EstadoDeBusqueda = { texto: ref(''), resultados: ref([]), buscando: ref(false), buscado: ref(false) };
-  alDejarDeEscribir(estado.texto, crearBusqueda(estado));
+  alDejarDeEscribir(estado.texto, crearBusqueda(estado, pedir));
   return estado;
 }
 

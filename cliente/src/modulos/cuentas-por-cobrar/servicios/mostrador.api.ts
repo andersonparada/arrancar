@@ -1,4 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { ClienteDeCaja } from './tipos-de-pagos-en-caja';
 
 export interface CajaDelMostrador {
   id: string;
@@ -20,6 +21,7 @@ export interface FormaDelMostrador {
   nombre: string;
   activa: boolean;
   clase: 'control';
+  admiteCredito: boolean;
   tituloDelComprobante: string;
   plantilla: 'ticket_58' | 'ticket_80' | 'media_carta';
   aplicaATodasLasCajas: boolean;
@@ -80,6 +82,14 @@ export interface MedioDelMostrador {
   activo: boolean;
 }
 
+/** El crédito de un cliente; `limite` y `disponible` nulos si no tiene límite. */
+export interface CreditoDelCliente {
+  saldo: string;
+  limite: string | null;
+  disponible: string | null;
+  diasDeCredito: number | null;
+}
+
 const RUTA = '/cuentas-por-cobrar';
 
 /** Lo que el mostrador lee del catálogo: cajas, turno, formas, productos y medios de pago. */
@@ -105,6 +115,15 @@ export class ApiMostrador {
   /** Lo que hay en la bodega de la caja; es un aviso para quien vende, la venta lo vuelve a revisar. */
   existencias(cajaId: string) {
     return this.http.obtener<ExistenciasDelMostrador>(`${RUTA}/mostrador/${cajaId}/existencias`);
+  }
+
+  /** Busca clientes por nombre o NIT para ponerlos en la venta. */
+  buscarClientes(buscar: string) {
+    return this.http.obtener<ClienteDeCaja[]>(`${RUTA}/mostrador/clientes`, { buscar });
+  }
+
+  creditoDelCliente(clienteId: string) {
+    return this.http.obtener<CreditoDelCliente>(`${RUTA}/mostrador/clientes/${clienteId}/credito`);
   }
 
   medios() {

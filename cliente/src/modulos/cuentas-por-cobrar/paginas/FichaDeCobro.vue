@@ -32,6 +32,14 @@ const verRecibo = () => router.push({ name: 'cuentas-por-cobrar.cobros.recibo', 
     </EncabezadoPagina>
     <DatosDelRegistro :detalles="[...detallesDeLaFicha(cobro), ...(renglonDelDeposito ? [renglonDelDeposito] : [])]" />
     <RouterLink
+      v-if="cobro.forma === 'caja'"
+      v-permiso="'cuentas-por-cobrar.pagos.recibir'"
+      class="inline-block text-sm font-medium text-campo-700 underline dark:text-campo-300"
+      :to="{ name: 'cuentas-por-cobrar.cobro-en-caja.recibos', params: { cobroId: cobro.id } }"
+    >
+      Ver los recibos del pago o anularlo
+    </RouterLink>
+    <RouterLink
       v-if="deposito"
       class="inline-block text-sm font-medium text-campo-700 underline dark:text-campo-300"
       :to="{ name: 'cuentas-por-cobrar.depositos-de-efectivo.ficha', params: { id: deposito.id } }"

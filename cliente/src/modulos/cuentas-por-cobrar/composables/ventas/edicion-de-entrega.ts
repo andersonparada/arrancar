@@ -1,0 +1,64 @@
+/** Entregar un pedido, sin Vue: cuánto falta, qué lotes se escogen y qué corregir antes de enviar. */
+import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
+import type { ArticuloDelMostrador, LoteDelMostrador, ProductoDelMostrador } from '../../servicios/mostrador.api';
+import type { Venta } from '../../servicios/ventas.api';
+import { lotesVigentes } from '../lotes-vencidos';
+
+export function anticipado(venta: Pick<Venta, 'pagos'>): number {
+  return venta.pagos.filter((pago) => pago.vigente).reduce((suma, pago) => suma + (aCentavos(pago.monto) ?? 0), 0);
+}
+
+export const faltaPorCubrir = (venta: Pick<Venta, 'pagos' | 'total'>): number =>
+  Math.max((aCentavos(venta.total) ?? 0) - anticipado(venta), 0);
+
+export interface LineaConLote {
+  lineaId: string;
+  descripcion: string;
+  cantidad: string;
+  lotes: LoteDelMostrador[];
+}
+
+export interface CatalogoDeLaEntrega {
+  productos: readonly ProductoDelMostrador[];
+  articulos: readonly ArticuloDelMostrador[];
+  hoy: string;
+}
+
+/** Las líneas que manejan lotes, con los que hoy se pueden entregar, en el orden en que vencen. */
+export function lineasConLote(venta: Pick<Venta, 'lineas'>, catalogo: CatalogoDeLaEntrega): LineaConLote[] {
+  return venta.lineas.flatMap((linea) => {
+    const producto = catalogo.productos.find((candidato) => candidato.id === linea.productoId);
+    const articulo = catalogo.articulos.find((candidato) => candidato.articuloId === producto?.articuloId);
+    if (producto?.descarga !== 'existencia' || !articulo?.manejaLotes) return [];
+    const lotes = lotesVigentes(articulo.lotes, catalogo.hoy).sort((a, b) =>
+      (a.fechaDeVencimiento ?? '9999').localeCompare(b.fechaDeVencimiento ?? '9999'),
+    );
+    return [{ lineaId: linea.id, descripcion: linea.descripcion, cantidad: linea.cantidad, lotes }];
+  });
+}
+
+/** El primer lote de cada línea, que es el que vence antes. */
+export const lotesPorOmision = (lineas: readonly LineaConLote[]): Record<string, string> =>
+  Object.fromEntries(lineas.flatMap(({ lineaId, lotes }) => (lotes[0] ? [[lineaId, lotes[0].id]] : [])));
+
+export const lotesPedidos = (lineas: readonly LineaConLote[], elegidos: Record<string, string>) =>
+  lineas.flatMap(({ lineaId }) => (elegidos[lineaId] ? [{ lineaId, loteId: elegidos[lineaId] }] : []));
+
+/** Si al entregar se cobra algo: nunca al crédito, ni cuando ya está todo pagado. */
+export const seCobraAlEntregar = (venta: Pick<Venta, 'condicion' | 'pagos' | 'total'>): boolean =>
+  venta.condicion !== 'credito' && faltaPorCubrir(venta) > 0;
+
+function problemaDelCobrado(venta: Venta, cobrado: number): string | null {
+  const falta = faltaPorCubrir(venta);
+  if (venta.condicion === 'contado' && cobrado !== falta) return 'Cobre exactamente lo que falta del pedido.';
+  return cobrado > falta ? 'Lo que cobra pasa de lo que falta del pedido.' : null;
+}
+
+export function problemaDeLaEntrega(
+  venta: Venta,
+  { cobrado, lineas, elegidos }: { cobrado: number; lineas: LineaConLote[]; elegidos: Record<string, string> },
+): string | null {
+  const sinLote = lineas.find(({ lineaId }) => !elegidos[lineaId]);
+  if (sinLote) return `Elija el lote de ${sinLote.descripcion}.`;
+  return problemaDelCobrado(venta, cobrado);
+}

@@ -1930,7 +1930,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos** | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
-| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend — **servidor hecho** (2026-12-22; ver «VCJ-8: servidor, decisiones y pendientes»); frontend pendiente | CXC-3b, VCJ-5 | CXC-7 | — |
+| **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento` | backend + frontend — **hecho** (2026-12-22; ver «VCJ-8: servidor, decisiones y pendientes» y «VCJ-8: pantallas») | CXC-3b, VCJ-5 | CXC-7 | — |
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
@@ -2247,7 +2247,6 @@ Programado sin migraciones. Rutas nuevas (todas bajo `/api/cuentas-por-cobrar`):
 
 **Pendiente**
 
-- Pantallas (cliente) de todo lo anterior, incluida la opción de aplicar el abono a lo más antiguo.
 - Anular una venta de un turno cerrado sigue sin estar disponible, **también un pedido o una venta al crédito sin ningún
   pago** hechos en un turno ya cerrado, que no tienen dinero que devolver: decidir si se permiten con
   `ventas.anular-turno-cerrado`.
@@ -2255,6 +2254,20 @@ Programado sin migraciones. Rutas nuevas (todas bajo `/api/cuentas-por-cobrar`):
 - Reporte de recibos anulados y de abonos fuera de antigüedad: VCJ-7 y CXC-7.
 - Alta rápida de cliente desde el mostrador: necesita una orden a Terceros.
 - Pedidos formales: VCJ-9.
+
+#### VCJ-8: pantallas (2026-12-22)
+
+- **Mostrador:** la ventana de cobro sigue siendo de un toque (contado, efectivo, «Cliente de mostrador»). Ahí mismo se
+  elige cliente, «Contado / Crédito / Mixto», «Es un pedido» y el anticipo; el crédito muestra saldo, límite y
+  disponible, y el botón dice lo que va a pasar.
+- **Pedidos por entregar** (operación), entrega con lotes (preselecciona el que vence antes), cobro de lo que falta,
+  cambio de motivo y autorización del límite.
+- **Recibos** de la venta, y **anular el pago** desde la hoja de sus recibos (con su grupo).
+- **Cobro en caja:** al escribir lo recibido se abona solo a lo más viejo; lo que el cajero cambia a mano se respeta.
+- Lecturas nuevas: `GET /mostrador/pedidos` (`ventas.crear`) y `GET /pagos/:cobroId/anulacion` (`pagos.anular`). El
+  error `limite_de_credito_excedido` lleva `detalles.autorizable` cuando una autorización lo resuelve.
+- **Regla nueva (para revisar por el representante del usuario):** en la venta directa un pedido es solo al crédito,
+  porque de contado no habría dónde cobrarlo al entregar y quedaría sin salida.
 
 ### 24.6 Cambios exactos a código ya programado
 

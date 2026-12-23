@@ -47,10 +47,14 @@ export function exigirPagosSegunCondicion(datos: PagosSegunCondicion): void {
 }
 
 /**
- * En la caja directa no hay turno donde guardar el pago inicial de una venta mixta ni el anticipo de un pedido.
+ * En la caja directa no hay turno donde guardar el pago inicial de una venta mixta ni el anticipo de un pedido; y un
+ * pedido de contado no se podría entregar nunca, porque al entregar tampoco se cobra allí.
  * @throws PagoInicialSinCaja
  */
 export function exigirCajaParaElPagoInicial(datos: PagosSegunCondicion & { esDirecta: boolean }): void {
+  if (datos.esDirecta && datos.entrega === 'pendiente' && datos.condicion === 'contado') {
+    throw new PagoInicialSinCaja('En la venta directa un pedido es solo al crédito: al entregarlo no se cobra allí.');
+  }
   if (datos.esDirecta && datos.pagadoEnCentavos > 0 && usaCartera(datos)) {
     throw new PagoInicialSinCaja('En la venta directa venda al crédito sin pago y cobre desde Cobros.');
   }

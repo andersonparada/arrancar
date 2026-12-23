@@ -7670,6 +7670,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   su entrega, anulación de una venta fiada y de recibos de caja por grupo, clientes y crédito en el mostrador, y huella del
   contenido en los movimientos de caja. Sin migraciones. Rutas, decisiones y pendientes en `diseno-ventas-y-caja.md`
   («VCJ-8: servidor», §24.5). Faltan las pantallas.
+- **2026-12-22 — VCJ-8 (Ventas y cobros, pantallas).** Cliente, crédito, mixto y pedido en la ventana de cobro; pedidos por entregar y
+  su entrega; recibos de la venta y anulación del pago; abono a lo más viejo por omisión. En la venta directa un pedido es solo al
+  crédito (`diseno-ventas-y-caja.md` §24.5, «VCJ-8: pantallas»).
 - **2026-12-22 — VCJ-4i, correcciones de la revisión.** Lote vencido: no se preselecciona ni se vende (`lote_vencido`). Anular sin que
   vuelva la mercadería pide la causa concreta y avisa que la salida por venta sigue en Inventarios hasta **VCJ-4j** (nuevo; antes de la
   primera empresa en producción). Se corrigió la devolución de quien no ve la bodega (`usuario_sin_bodega_de_la_caja`). Respuesta del
