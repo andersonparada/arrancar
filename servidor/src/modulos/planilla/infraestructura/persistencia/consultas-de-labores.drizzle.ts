@@ -29,7 +29,7 @@ export class ConsultasDeLaboresDrizzle implements ConsultasDeLabores {
       .innerJoin(conceptos, eq(formasDeLabor.conceptoId, conceptos.id))
       .orderBy(asc(formasDeLabor.creadoEn), asc(formasDeLabor.id));
     const filas = await (laborId ? consulta.where(eq(formasDeLabor.laborId, laborId)) : consulta);
-    return filas.map((fila) => ({ ...fila, preciosVigentes: [] }));
+    return filas.map((fila) => ({ ...fila, preciosVigentes: [], preciosProximos: [] }));
   }
 }
 

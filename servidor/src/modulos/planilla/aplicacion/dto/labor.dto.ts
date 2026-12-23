@@ -34,6 +34,8 @@ export interface FormaDeLaborDto {
   predeterminada: boolean;
   activo: boolean;
   preciosVigentes: PrecioRigeDto[];
+  /** El siguiente precio ya cargado para después de hoy, general y de cada finca. */
+  preciosProximos: PrecioRigeDto[];
 }
 
 export interface LaborDto extends Omit<DatosDeLabor, 'destinoDelCosto'> {

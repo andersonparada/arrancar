@@ -9,6 +9,17 @@ export interface LoQueSeAgregaALasLabores extends VistaDeLabores {
   localidades: readonly LocalidadDeLabores[];
 }
 
+function precioVisible(precio: PrecioVigente, datos: LoQueSeAgregaALasLabores): PrecioRigeDto {
+  const { id, localidadId, vigenteDesde } = precio;
+  return {
+    id,
+    localidadId,
+    localidadNombre: datos.localidades.find((l) => l.id === localidadId)?.nombre ?? null,
+    precio: datos.verPrecios ? precio.precio : null,
+    vigenteDesde,
+  };
+}
+
 /** El precio que rige hoy en general y en cada finca que tiene el suyo. */
 function preciosDe(formaDeLaborId: string, datos: LoQueSeAgregaALasLabores): PrecioRigeDto[] {
   const conPrecio = new Set(datos.precios.filter((p) => p.formaDeLaborId === formaDeLaborId).map((p) => p.localidadId));
@@ -16,14 +27,7 @@ function preciosDe(formaDeLaborId: string, datos: LoQueSeAgregaALasLabores): Pre
   for (const localidadId of conPrecio) {
     const rige = precioQueRige(datos.precios, { formaDeLaborId, localidadId, fecha: datos.hoy });
     if (!rige || rige.localidadId !== localidadId) continue;
-    const localidad = datos.localidades.find((l) => l.id === localidadId);
-    rigen.push({
-      id: rige.id,
-      localidadId,
-      localidadNombre: localidad?.nombre ?? null,
-      precio: datos.verPrecios ? rige.precio : null,
-      vigenteDesde: rige.vigenteDesde,
-    });
+    rigen.push(precioVisible(rige, datos));
   }
   return rigen;
 }
@@ -33,7 +37,19 @@ function formaVisible(forma: FormaDeLaborDto, datos: LoQueSeAgregaALasLabores): 
     ...forma,
     m2PorUnidad: datos.conCultivos ? forma.m2PorUnidad : null,
     preciosVigentes: preciosDe(forma.id, datos),
+    preciosProximos: proximosDe(forma.id, datos),
   };
+}
+
+/** El primer precio que entra después de hoy, en general y en cada finca. */
+function proximosDe(formaDeLaborId: string, datos: LoQueSeAgregaALasLabores): PrecioRigeDto[] {
+  const primeros = new Map<string | null, PrecioVigente>();
+  for (const precio of datos.precios) {
+    if (precio.formaDeLaborId !== formaDeLaborId || precio.vigenteDesde <= datos.hoy) continue;
+    const otro = primeros.get(precio.localidadId);
+    if (!otro || precio.vigenteDesde < otro.vigenteDesde) primeros.set(precio.localidadId, precio);
+  }
+  return [...primeros.values()].map((precio) => precioVisible(precio, datos));
 }
 
 /** Lo que ve quien pregunta: sin Cultivos no aparece nada del campo; sin permiso, ningún precio. */

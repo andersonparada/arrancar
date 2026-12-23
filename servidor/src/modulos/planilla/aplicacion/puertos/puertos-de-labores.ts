@@ -22,7 +22,7 @@ export interface RepositorioDeLabores {
   quitarPredeterminada(id: LaborId): Promise<void>;
 }
 
-/** Las labores con sus formas, sin precios (`preciosVigentes` vacío) y con todos sus datos. */
+/** Las labores con sus formas, sin precios (`preciosVigentes` y `preciosProximos` vacíos) y con todos sus datos. */
 export interface ConsultasDeLabores {
   listar(): Promise<LaborDto[]>;
   obtener(id: string): Promise<LaborDto>;

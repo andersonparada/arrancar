@@ -8035,3 +8035,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   solo avisa; no entra un general (ni se anula un precio) que deje a una finca con una baja sin motivo. Anular no devuelve la cifra sin
   permiso de verla y pide 10 letras de motivo; `precio` no sale en los registros. Detalle al final de
   `docs/modulos/diseno-dia-de-la-cuadrilla.md`.
+- **2026-12-23 — Planilla PL-DIA-4 (pantallas «Labores y precios»).** En administración: las labores, cómo se paga cada una y sus precios,
+  generales o por localidad, con historial y anulación, «Precios que ya no alcanzan» con un botón para corregir cada uno, y los avisos del
+  servidor tal cual («hacen falta 11 cajas»). La forma de pago lleva ahora el siguiente precio ya cargado. Detalle y pendientes en §19.5
+  de `docs/modulos/diseno-dia-de-la-cuadrilla.md`.

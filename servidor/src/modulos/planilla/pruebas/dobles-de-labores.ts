@@ -38,7 +38,14 @@ export class LaboresEnMemoria implements puertos.RepositorioDeLabores, puertos.C
     const { id: _id, empresaId: _empresa, ...datos } = labor.instantanea();
     const formas = (await this.formasDe({ valor: id })).map((forma) => {
       const { id: formaId, laborId, empresaId, ...resto } = forma.instantanea();
-      return { ...resto, id: formaId.valor, laborId: laborId.valor, conceptoNombre: 'Concepto', preciosVigentes: [] };
+      return {
+        ...resto,
+        id: formaId.valor,
+        laborId: laborId.valor,
+        conceptoNombre: 'Concepto',
+        preciosVigentes: [],
+        preciosProximos: [],
+      };
     });
     return { ...datos, id, formas };
   }

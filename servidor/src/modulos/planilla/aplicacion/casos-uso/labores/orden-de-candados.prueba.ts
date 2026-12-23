@@ -49,7 +49,7 @@ describe('orden de los candados: siempre primero la labor', () => {
     const { dependencias } = escenario.mundo;
     const pedida = { laborId: escenario.laborId, formaId };
     const actual = (await dependencias.consultas.obtener(escenario.laborId)).formas[0]!;
-    const { id, laborId, activo, conceptoNombre, preciosVigentes, ...solicitud } = actual;
+    const { id, laborId, activo, conceptoNombre, preciosVigentes, preciosProximos, ...solicitud } = actual;
 
     const alEditar = await candadosDe(() =>
       new EditarForma(dependencias).ejecutar(operador, { ...pedida, solicitud, vista }),

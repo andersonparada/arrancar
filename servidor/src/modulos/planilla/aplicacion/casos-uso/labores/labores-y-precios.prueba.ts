@@ -162,6 +162,19 @@ describe('precios', () => {
     expect(sinPermiso!.formas[0]!.preciosVigentes).toMatchObject([{ precio: null, vigenteDesde: '2026-12-01' }]);
   });
 
+  it('además del que rige, trae el siguiente precio ya cargado para después', async () => {
+    const { formaId } = await conForma();
+    await agregar(precio(formaId, { precio: '10', vigenteDesde: '2026-12-01' }));
+    await agregar(precio(formaId, { precio: '12', vigenteDesde: '2099-01-01' }));
+    await agregar(precio(formaId, { precio: '14', vigenteDesde: '2099-06-01' }));
+    const [con] = await new ListarLabores(mundo.dependencias).ejecutar(operador, vista);
+    const [sin] = await new ListarLabores(mundo.dependencias).ejecutar(operador, { verPrecios: false });
+
+    expect(con!.formas[0]!.preciosVigentes).toMatchObject([{ precio: '10' }]);
+    expect(con!.formas[0]!.preciosProximos).toMatchObject([{ precio: '12', vigenteDesde: '2099-01-01' }]);
+    expect(sin!.formas[0]!.preciosProximos).toMatchObject([{ precio: null }]);
+  });
+
   it('avisa los que se quedan cortos con el mínimo ya cargado para después', async () => {
     mundo.escenario.minimos = { hoy: '119.21', futuro: { desde: '2027-01-01', diario: '126.36' } };
     const { formaId } = await conForma({ forma: 'dia', unidad: null, usaJornalDeLaPersona: false });
