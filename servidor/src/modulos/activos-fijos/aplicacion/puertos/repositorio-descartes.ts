@@ -4,12 +4,12 @@ export interface DescarteDeLinea {
   lineaId: string;
   documentoId: string;
   motivo: string;
-  /** El día (de Guatemala) en que se descartó. */
-  descartadaEl: string;
+  /** El instante en que se descartó. */
+  descartadaEn: Date;
 }
 
 /** Lo que se guarda al descartar una línea. */
-export type NuevoDescarte = Omit<DescarteDeLinea, 'id' | 'descartadaEl'> & { empresaId: string };
+export type NuevoDescarte = Omit<DescarteDeLinea, 'id' | 'descartadaEn'> & { empresaId: string };
 
 /** Guarda los descartes de la bandeja (la bandeja misma no tiene tabla: es una consulta sobre el libro). */
 export interface RepositorioDescartes {

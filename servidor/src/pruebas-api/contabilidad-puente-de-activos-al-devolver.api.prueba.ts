@@ -1,11 +1,13 @@
 /**
- * CT-ORI-d: al devolver a la bandeja una línea descartada antes del inicio contable se avisa que su costo no quedó en la
- * puente; sin Contabilidad, después del inicio, o devuelta antes de él, no hay aviso.
+ * CT-ORI-d: al devolver a la bandeja una línea que estaba descartada cuando se armó la apertura se avisa que su costo no
+ * quedó en la puente; sin la apertura armada, descartada después de armarla o sin Contabilidad, no hay aviso. Las
+ * pruebas van en orden y comparten la empresa: la primera corre antes de armar.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY, instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
 import {
+  armar,
   comprar,
   descartar,
   devolver,
@@ -17,8 +19,8 @@ import {
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 
 const AVISO =
-  'Esta línea se descartó antes del inicio de la contabilidad, por eso su costo no está en la puente de compras de ' +
-  'activos. Si la capitaliza, pida al contador que lo revise.';
+  'Esta línea estaba descartada cuando se armó la apertura de la contabilidad, por eso su costo no está en la puente ' +
+  'de compras de activos. Si la capitaliza, pida al contador que lo revise.';
 const entorno = usarEntornoApi();
 let p: EmpresaDePuente;
 
@@ -35,41 +37,49 @@ async function avisosAlDevolver(lineaId: string, instante?: string): Promise<str
 }
 
 describe('devolver una línea descartada', () => {
-  it('avisa si se descartó antes del inicio y queda en la auditoría', async () => {
+  const lineas = {} as Record<'antes' | 'diciembre' | 'enero' | 'conEfecto' | 'apagada', string>;
+
+  it('sin la apertura armada no avisa: al armarla, la línea entra', async () => {
     const { lineaId } = await comprar(p);
     await descartar(p, lineaId, DICIEMBRE);
 
-    expect(await avisosAlDevolver(lineaId)).toEqual([AVISO]);
+    expect(await avisosAlDevolver(lineaId)).toEqual([]);
+  });
+
+  it('avisa de lo que estaba descartado al armar, en diciembre o en enero, y queda en la auditoría', async () => {
+    lineas.diciembre = (await comprar(p)).lineaId;
+    await descartar(p, lineas.diciembre, DICIEMBRE);
+    lineas.enero = (await comprar(p)).lineaId;
+    await descartar(p, lineas.enero);
+    lineas.conEfecto = (await comprar(p, { fecha: HOY })).lineaId;
+    await descartar(p, lineas.conEfecto);
+    lineas.apagada = (await comprar(p)).lineaId;
+    await descartar(p, lineas.apagada, DICIEMBRE);
+    exigir(await armar(p));
+
+    expect(await avisosAlDevolver(lineas.diciembre)).toEqual([AVISO]);
+    expect(await avisosAlDevolver(lineas.enero)).toEqual([AVISO]);
     const acciones = await comoPropietario<{ accion: string }>(
       `select accion from core.auditoria where recurso = 'activos-fijos.bandeja' and registro_id = $1 order by creado_en`,
-      [lineaId],
+      [lineas.diciembre],
     );
     expect(acciones.map((fila) => fila.accion)).toEqual(['descartar', 'devolver']);
   });
 
-  it('no avisa si se descartó después del inicio ni si se devuelve antes de él', async () => {
-    const despues = await comprar(p);
-    await descartar(p, despues.lineaId);
-    const antes = await comprar(p);
-    await descartar(p, antes.lineaId, DICIEMBRE);
+  it('no avisa si se descartó después de armar la apertura', async () => {
+    await descartar(p, lineas.diciembre);
 
-    expect(await avisosAlDevolver(despues.lineaId)).toEqual([]);
-    expect(await avisosAlDevolver(antes.lineaId, DICIEMBRE)).toEqual([]);
+    expect(await avisosAlDevolver(lineas.diciembre)).toEqual([]);
   });
 
   it('no avisa de un documento con efecto desde el inicio', async () => {
-    const { lineaId } = await comprar(p, { fecha: HOY });
-    await descartar(p, lineaId, DICIEMBRE);
-
-    expect(await avisosAlDevolver(lineaId)).toEqual([]);
+    expect(await avisosAlDevolver(lineas.conEfecto)).toEqual([]);
   });
 
   it('con Contabilidad apagada no avisa', async () => {
-    const { lineaId } = await comprar(p);
-    await descartar(p, lineaId, DICIEMBRE);
     const modulo = `/api/plataforma/cuentas/${p.e.cuenta.cuentaId}/modulos/contabilidad`;
     exigir(await entorno.soporte.delete(modulo));
 
-    expect(await avisosAlDevolver(lineaId)).toEqual([]);
+    expect(await avisosAlDevolver(lineas.apagada)).toEqual([]);
   });
 });

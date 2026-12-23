@@ -159,8 +159,8 @@ export class LineasEnMemoria implements LineasDelLibro {
 /** Los descartes en memoria. */
 export class DescartesEnMemoria implements RepositorioDescartes {
   readonly registros = new Map<string, DescarteDeLinea & { vigente: boolean }>();
-  /** El día con que quedan los descartes que se agreguen. */
-  hoy = '2026-11-18';
+  /** El instante con que quedan los descartes que se agreguen. */
+  ahora = new Date('2026-11-18T18:00:00.000Z');
 
   async vigente(lineaId: string): Promise<DescarteDeLinea | null> {
     return [...this.registros.values()].find((d) => d.lineaId === lineaId && d.vigente) ?? null;
@@ -168,7 +168,7 @@ export class DescartesEnMemoria implements RepositorioDescartes {
 
   async agregar({ lineaId, documentoId, motivo }: NuevoDescarte): Promise<void> {
     const id = crypto.randomUUID();
-    this.registros.set(id, { id, lineaId, documentoId, motivo, descartadaEl: this.hoy, vigente: true });
+    this.registros.set(id, { id, lineaId, documentoId, motivo, descartadaEn: this.ahora, vigente: true });
   }
 
   async devolver(descarteId: string): Promise<void> {

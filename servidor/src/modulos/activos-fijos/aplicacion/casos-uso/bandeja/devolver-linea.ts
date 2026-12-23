@@ -38,14 +38,13 @@ export class DevolverLineaALaBandeja {
     operador: Operador,
     { descarte, linea }: { descarte: DescarteDeLinea; linea: LineaConReferencia },
   ): Promise<string[]> {
-    const { inicioContable, cargaInicial, reloj } = this.dependencias;
+    const { inicioContable, cargaInicial } = this.dependencias;
     const inicio = await inicioContable.obtener(operador);
     if (!inicio) return [];
     const { fechaDeInicio } = await cargaInicial.obtener(operador);
     const fueraDeLaPuente = quedoFueraDeLaPuente({
-      descartadaEl: descarte.descartadaEl,
-      hoy: await reloj.hoy(operador),
-      inicioContable: inicio,
+      descartadaEn: descarte.descartadaEn,
+      inicio,
       fechaDeEfecto: fechaDeInicio && fechaDeInicio > linea.fechaEmision ? fechaDeInicio : linea.fechaEmision,
     });
     return fueraDeLaPuente ? [AVISO_DE_DEVOLUCION_FUERA_DE_LA_PUENTE] : [];

@@ -7,7 +7,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import '../modulos/core/contratos/contabilidad.contratos.js';
 import { dependenciasCompartidas } from '../modulos/core/compartido/infraestructura/dependencias-compartidas.js';
 import { mediador } from '../modulos/core/mediador/contexto.js';
-import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
 import {
@@ -15,6 +14,7 @@ import {
   armar,
   cambioDeLaPuente,
   capitalizarLinea,
+  carga,
   comprar,
   CORTE,
   descartar,
@@ -32,7 +32,8 @@ import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 
 const entorno = usarEntornoApi();
 let p: EmpresaDePuente;
-const lineas = {} as Record<'entera' | 'parcial' | 'conNota' | 'nota' | 'devuelta' | 'control' | 'anulada', string>;
+type Caso = 'entera' | 'parcial' | 'conNota' | 'nota' | 'devuelta' | 'despues' | 'control' | 'anulada';
+const lineas = {} as Record<Caso, string>;
 
 beforeAll(async () => {
   instalarDestinoFalso();
@@ -75,30 +76,35 @@ describe('antes de armar: qué entra en la línea de la puente', () => {
     ).toBe(0);
   });
 
-  it('la descartada antes del inicio no entra; la descartada después y la devuelta antes, sí', async () => {
+  it('lo descartado al armar no entra, sin importar cuándo se descartó; lo devuelto a la bandeja, sí', async () => {
     expect(await enLaPrevia(async () => descartar(p, (await comprar(p)).lineaId, DICIEMBRE))).toBe(0);
-    expect(await enLaPrevia(async () => descartar(p, (await comprar(p)).lineaId))).toBe(1_000_000);
+    expect(await enLaPrevia(async () => descartar(p, (await comprar(p)).lineaId))).toBe(0);
     expect(
       await enLaPrevia(async () => {
         lineas.devuelta = (await comprar(p)).lineaId;
         await descartar(p, lineas.devuelta, DICIEMBRE);
-        expect((await devolver(p, lineas.devuelta, DICIEMBRE)).estado).toBe(200);
-        await comoPropietario(
-          'update activos_fijos.descartes_de_lineas set devuelto_en = $2 where linea_de_documento_id = $1',
-          [lineas.devuelta, DICIEMBRE],
-        );
+        exigir(await devolver(p, lineas.devuelta));
       }),
     ).toBe(1_000_000);
+    lineas.despues = (await comprar(p)).lineaId;
   });
 
-  it('el bien de control de diciembre no entra; el de enero, sí', async () => {
+  it('el bien de control no entra, sea de diciembre o de enero; el de diciembre deshecho en enero, sí', async () => {
     const control = async (instante?: string) => {
       const { lineaId } = await comprar(p);
-      await capitalizarLinea(p, { lineaId, monto: '10000.00', tipoDeRegistro: 'bien_de_control', instante });
+      const datos = { lineaId, monto: '10000.00', tipoDeRegistro: 'bien_de_control' as const, instante };
+      return { lineaId, ...(await capitalizarLinea(p, datos)) };
     };
 
     expect(await enLaPrevia(() => control(DICIEMBRE))).toBe(0);
-    expect(await enLaPrevia(() => control())).toBe(1_000_000);
+    expect(await enLaPrevia(() => control())).toBe(0);
+    expect(
+      await enLaPrevia(async () => {
+        const { lineaId, costoId } = await control(DICIEMBRE);
+        lineas.control = lineaId;
+        await anularCosto(p, costoId);
+      }),
+    ).toBe(1_000_000);
   });
 
   it('el costo de diciembre anulado en enero deja la apertura igual y la puente con su saldo', async () => {
@@ -115,6 +121,20 @@ describe('antes de armar: qué entra en la línea de la puente', () => {
     });
 
     expect(cambio).toBe(0);
+    expect((await puente(p)) - antes).toBe(1_000_000);
+  });
+
+  it('capitalizada en diciembre, con el costo anulado y la línea descartada, la línea es acreedora', async () => {
+    const antes = await puente(p);
+
+    const cambio = await enLaPrevia(async () => {
+      const { lineaId } = await comprar(p);
+      const { costoId } = await capitalizarLinea(p, { lineaId, monto: '10000.00', instante: DICIEMBRE });
+      await anularCosto(p, costoId);
+      await descartar(p, lineaId);
+    });
+
+    expect(cambio).toBe(-1_000_000);
     expect((await puente(p)) - antes).toBe(1_000_000);
   });
 
@@ -170,12 +190,18 @@ describe('antes de armar: qué entra en la línea de la puente', () => {
     expect(cambio).toBe(0);
   });
 
-  it('avisa las compras y las notas por separado', async () => {
+  it('avisa las compras y las notas por separado, y la parte que no explican', async () => {
     const modulo = await vistaPrevia(p);
 
     expect(modulo?.pendientes).toContain(
-      'Hay 6 compras de activos sin capitalizar antes del inicio, por Q 56,000.00. También hay 1 nota de crédito sin ' +
-        'aplicar, por Q 2,000.00.',
+      'Hay 6 compras de activos sin capitalizar antes del inicio, por Q 56,000.00. Si alguna ya está en los saldos ' +
+        'iniciales o es un gasto, descártela antes de armar la apertura. También hay 1 nota de crédito sin aplicar, ' +
+        'por Q 2,000.00.',
+    );
+    expect(modulo?.pendientes).toContain(
+      'La línea incluye Q 30,000.00 de costos capitalizados antes del inicio cuya compra ya no suma en la puente ' +
+        '(factura posterior o anulada, o línea descartada o llevada a bien de control). Se cancela con la partida de ' +
+        'la factura o de la anulación del costo; no la corrija a mano.',
     );
   });
 });
@@ -191,13 +217,15 @@ describe('la apertura armada y lo que se capitaliza después', () => {
     expect(alArmar).toBe(previa);
   });
 
-  it('cada compra pendiente se salda al capitalizarla', async () => {
-    const capitalizado = (lineaId: string, monto: string) =>
-      cambioDeLaPuente(p, () => capitalizarLinea(p, { lineaId, monto }));
+  const capitalizado = (lineaId: string, monto: string) =>
+    cambioDeLaPuente(p, () => capitalizarLinea(p, { lineaId, monto }));
 
+  it('cada compra pendiente se salda al capitalizarla', async () => {
     expect(await capitalizado(lineas.entera, '10000.00')).toBe(-1_000_000);
     expect(await capitalizado(lineas.parcial, '6000.00')).toBe(-600_000);
     expect(await capitalizado(lineas.devuelta, '10000.00')).toBe(-1_000_000);
+    expect(await capitalizado(lineas.control, '10000.00')).toBe(-1_000_000);
+    expect(await capitalizado(lineas.anulada, '10000.00')).toBe(-1_000_000);
     const conNota = await cambioDeLaPuente(p, async () => {
       const { activoId } = await capitalizarLinea(p, { lineaId: lineas.conNota, monto: '10000.00' });
       await capitalizarLinea(p, { lineaId: lineas.nota, monto: '-2000.00', activoId });
@@ -205,8 +233,14 @@ describe('la apertura armada y lo que se capitaliza después', () => {
     expect(conNota).toBe(-800_000);
   });
 
-  it('queda solo lo que no lleva partida: la descartada en enero, el bien de control y el costo anulado', async () => {
-    expect(await puente(p)).toBe(3_000_000);
+  it('lo descartado después de armar queda en la puente hasta que la apertura se rearma', async () => {
+    await descartar(p, lineas.despues);
+    expect(await puente(p)).toBe(1_000_000);
+
+    exigir(await carga(p, 'reabrir'));
+    exigir(await carga(p, 'cerrar'));
+
+    expect(await puente(p)).toBe(0);
   });
 
   it('la cuadratura no informa la puente', async () => {

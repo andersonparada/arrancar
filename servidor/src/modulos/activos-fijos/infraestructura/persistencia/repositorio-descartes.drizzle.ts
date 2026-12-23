@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   DescarteDeLinea,
@@ -6,7 +6,6 @@ import type {
   RepositorioDescartes,
 } from '../../aplicacion/puertos/repositorio-descartes.js';
 import { descartesDeLineas } from './descartes.tablas.js';
-import { diaDeGuatemala } from './sql-de-lineas.js';
 
 /** Las tablas tienen seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class RepositorioDescartesDrizzle implements RepositorioDescartes {
@@ -16,7 +15,7 @@ export class RepositorioDescartesDrizzle implements RepositorioDescartes {
         id: descartesDeLineas.id,
         documentoId: descartesDeLineas.documentoDeCompraId,
         motivo: descartesDeLineas.motivo,
-        descartadaEl: sql<string>`${diaDeGuatemala(descartesDeLineas.creadoEn)}::text`,
+        descartadaEn: descartesDeLineas.creadoEn,
       })
       .from(descartesDeLineas)
       .where(and(eq(descartesDeLineas.lineaDeDocumentoId, lineaId), eq(descartesDeLineas.vigente, true)));

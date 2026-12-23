@@ -192,18 +192,20 @@ describe('listar la bandeja', () => {
   });
 });
 
-describe('devolver una línea descartada antes del inicio contable', () => {
-  const descartarEl = async (dia: string) => {
+describe('devolver una línea descartada', () => {
+  const armada = { fecha: '2026-06-01', aperturaArmadaEn: new Date('2026-06-20T15:00:00.000Z') };
+
+  const descartarEn = async (instante: string) => {
     const linea = lineaDePrueba({ fechaEmision: '2026-01-10' });
     e.lineas.sembrar(linea);
-    e.descartes.hoy = dia;
+    e.descartes.ahora = new Date(instante);
     await e.descartar.ejecutar(operador, { lineaId: linea.lineaId, motivo: 'Gasto' });
     return linea.lineaId;
   };
 
-  it('avisa que su costo no está en la puente y deja la auditoría', async () => {
-    e.inicioContable.fecha = '2026-06-01';
-    const lineaId = await descartarEl('2026-05-20');
+  it('si ya estaba descartada al armar la apertura, avisa y deja la auditoría', async () => {
+    e.inicioContable.actual = armada;
+    const lineaId = await descartarEn('2026-06-08T15:00:00.000Z');
 
     const resultado = await e.devolver.ejecutar(operador, lineaId);
 
@@ -212,12 +214,13 @@ describe('devolver una línea descartada antes del inicio contable', () => {
   });
 
   it.each([
-    ['sin inicio contable', null, '2026-05-20'],
-    ['con la línea descartada después del inicio', '2026-06-01', '2026-06-02'],
-    ['con un documento posterior al inicio', '2026-01-01', '2025-12-20'],
-  ])('no avisa %s', async (_, inicio, descartadaEl) => {
-    e.inicioContable.fecha = inicio;
-    const lineaId = await descartarEl(descartadaEl);
+    ['sin Contabilidad o sin inicio', null, '2026-05-20'],
+    ['con la apertura sin armar', { ...armada, aperturaArmadaEn: null }, '2026-05-20'],
+    ['con la línea descartada después de armarla', armada, '2026-06-25'],
+    ['con un documento posterior al inicio', { ...armada, fecha: '2026-01-01' }, '2025-12-20'],
+  ])('no avisa %s', async (_, inicio, dia) => {
+    e.inicioContable.actual = inicio;
+    const lineaId = await descartarEn(`${dia}T15:00:00.000Z`);
 
     expect((await e.devolver.ejecutar(operador, lineaId)).avisos).toEqual([]);
   });
