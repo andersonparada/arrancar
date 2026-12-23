@@ -7768,3 +7768,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Paso nuevo **INV-SF / INV-SFc** («Soporte y factura del faltante»), antes de la primera empresa en producción con
   Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».
+- **2026-12-23, Inventarios INV-SF: diseño de datos.** La respuesta a «Requiere factura» («Facturado» o «No se factura») se guarda en la misma línea del
+  ajuste: nueve columnas en `inventarios.lineas_de_ajuste`, sin tablas, permisos ni configuración nuevos. El soporte de un faltante aprobado se podrá corregir o
+  retirar con motivo, sin borrar el archivo anterior; retirarlo hace la partida contraria. Quien aprueba podrá adjuntar el acta de un faltante de inventario
+  físico (hoy no puede sin el permiso de registrar) y el cierre mensual avisará de los faltantes sin factura. Son nueve commits en el servidor; las pantallas van en
+  **INV-SFc**. Falta el visto bueno de `seguridad` y `contador-guatemala`. Detalle al final de `docs/modulos/diseno-inventarios.md`, «INV-SF: diseño de datos
+  (2026-12-23)».
