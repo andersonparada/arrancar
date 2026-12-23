@@ -10,7 +10,8 @@ import type { DependenciasDeApertura } from './dependencias-de-apertura.js';
  * otra vez. Lo llaman la reapertura de la carga inicial y el cambio de fecha o de caso del inicio. Con el período de
  * una apertura ya cerrado, lanza su error y quien llama se deshace (veto). También anula las partidas de hechos
  * anteriores al inicio que se registraron tarde (van con la fecha del inicio) y deja esos hechos como
- * `anterior_al_inicio`: al armar otra vez, los saldos al corte ya los incluyen y no se contarían dos veces.
+ * `anterior_al_inicio`: al armar otra vez, los saldos al corte ya los incluyen y no se contarían dos veces. Con ellas se
+ * anulan sus reversas anteriores al inicio y la de una puesta en uso que se quitó, aunque sea posterior.
  */
 export class CancelarAperturas {
   constructor(private readonly dependencias: DependenciasDeApertura) {}
