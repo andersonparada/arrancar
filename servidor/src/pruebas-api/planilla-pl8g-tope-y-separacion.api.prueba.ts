@@ -211,6 +211,12 @@ describe('quién asigna y entrega un anticipo', () => {
 
     expect(rechazado.cuerpo.error.codigo).toBe('custodio_registro_el_anticipo');
     expect(quitado.estado, JSON.stringify(quitado.cuerpo)).toBe(204);
+    expect(await rastrosDe(deLaOtra)).toContain('quitar');
+    const [rastro] = await comoPropietario<{ anterior: { retiroId: string } }>(
+      `select anterior from core.auditoria where registro_id = $1 and accion = 'quitar'`,
+      [deLaOtra],
+    );
+    expect(rastro?.anterior.retiroId).toBe(retiroId);
   });
 
   it('con avisar avisa y deja el rastro al asignar y al entregar', async () => {

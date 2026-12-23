@@ -114,3 +114,15 @@ describe('anular por error un anticipo que pudo recoger la apertura (§37.25, 5)
     expect(pendiente?.message).toContain('El anticipo de Ana López es anterior al inicio de la contabilidad.');
   });
 });
+
+describe('las tres glosas de la reversa (§37.29, 10)', () => {
+  it.each([
+    [undefined, 'Anticipo de salario anulado: se anuló su movimiento en Bancos'],
+    ['no_salio', 'Anticipo de salario registrado por error: el dinero no salió de la caja'],
+    ['a_otra_persona', 'Anticipo de salario registrado por error: el dinero lo recibió otra persona'],
+  ])('con la respuesta %s sobre la caja', (dineroDeLaCaja, motivo) => {
+    const plan = anular({ dineroDeLaCaja, nombreDelTrabajador: 'Ana López' });
+
+    expect(plan).toMatchObject({ tipo: 'cancelacion', cancelacion: { motivo } });
+  });
+});
