@@ -2,7 +2,7 @@
  * CT-ORI-c: la salida (reabrir la carga, corregir y cerrarla) cuadra, el borrado completo de la empresa sigue funcionando,
  * las funciones de los disparadores quedan cerradas y la puesta en uso registrada tarde y quitada no se cuenta dos veces.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUbicaciones } from './soporte/escenario-de-activos.js';
@@ -64,10 +64,12 @@ describe('las funciones y los disparadores', () => {
       where n.nspname = 'contabilidad' and p.proname like any (array['%_de_la_apertura', 'exigir_fuera_%'])
         and p.proname <> 'proteger_mes_de_la_apertura'
       order by p.proname`,
+      [],
     );
     const disparadores = await comoPropietario<{ diferido: boolean }>(
       `select tgdeferrable as diferido from pg_trigger
         where tgname like 'contabilidad\\_proteger\\_%\\_de\\_la\\_apertura' and tgname not like '%_mes_%'`,
+      [],
     );
 
     const cerrada = (nombre: string, dueno: boolean) => ({ nombre, dueno, publico: false, app: false });
@@ -81,10 +83,23 @@ describe('las funciones y los disparadores', () => {
   });
 });
 
+/**
+ * Con el reloj del servidor en el 5 de abril: el evento de la capitalización lleva esa fecha y, al enlazar las cuentas,
+ * no arma una partida de hoy que repita lo que ya trae la apertura.
+ */
+async function compradoEnAbril(empresa: auxiliar.EmpresaDeApertura): Promise<string> {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-04-05T18:00:00Z') });
+  try {
+    return await auxiliar.activoCon(empresa, { fecha: '2026-04-05', monto: '1000.00' });
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 describe('una puesta en uso registrada tarde y quitada con su mes ya cerrado', () => {
   it('al rearmar la apertura no queda su reversa: el activo sigue una sola vez en construcciones', async () => {
     const empresa = await apertura.empresaDesdeMarzo(entorno, 'hechosreversa');
-    const obra = await auxiliar.activoCon(empresa, { fecha: '2026-04-05', monto: '1000.00' });
+    const obra = await compradoEnAbril(empresa);
     await apertura.iniciar(empresa);
     await auxiliar.armarApertura(empresa);
     const { propietario } = empresa.cuenta;

@@ -122,8 +122,8 @@ describe('sin partida de apertura del módulo', () => {
     const sola = await apertura.empresaDesdeMarzo(entorno, 'hechossinapertura');
     const activoId = await apertura.enUsoDesdeAbril(sola);
     const baja = await apertura.darDeBaja(sola, activoId, '2026-04-20');
+    // Sin ningún saldo que enlazar, fijar el inicio ya deja la apertura armada.
     await apertura.iniciar(sola);
-    await armarApertura(sola);
     const accion = () => apertura.anularBaja(sola, baja);
 
     await apertura.rechaza(entorno, sola, { codigo: 'movimiento_en_la_apertura', dia: '20/04/2026', accion });
