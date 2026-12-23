@@ -11,6 +11,7 @@ const BASE: Declaracion = {
   id: 'd1',
   mes: '2026-11-01',
   estado: 'presentada',
+  cifrasOcultas: false,
   trabajadores: 4,
   base: '10000.00',
   laboral: '483.00',
@@ -45,6 +46,26 @@ describe('detalles de la declaración', () => {
       'Personas',
       'Planilla del IGSS',
     ]);
+  });
+
+  it('sin las cifras muestra número y fechas, sin conteos, dinero ni motivo vacío', () => {
+    const oculta: Declaracion = {
+      ...BASE,
+      estado: 'anulada',
+      cifrasOcultas: true,
+      trabajadores: null,
+      base: null,
+      laboral: null,
+      patronal: null,
+      irtra: null,
+      intecap: null,
+      total: null,
+      altas: null,
+      bajas: null,
+      fechaDeAnulacion: '2026-12-10',
+    };
+    expect(valores(oculta)).toEqual(['Cifras', 'Planilla del IGSS', 'Presentada el', 'Fecha de anulación']);
+    expect(detallesDeLaTarjetaDeDeclaracion(oculta).map((d) => d.etiqueta)).toEqual(['Cifras', 'Planilla del IGSS']);
   });
 
   it('muestra las fechas y el motivo solo cuando existen', () => {

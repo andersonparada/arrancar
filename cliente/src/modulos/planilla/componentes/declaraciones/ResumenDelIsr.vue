@@ -9,12 +9,14 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { AccionesDelIsr } from '../../composables/declaraciones/acciones-de-declaracion';
 import { detallesDelPagoDeIsr } from '../../composables/declaraciones/detalles-de-declaracion';
 import { nombreDelMes } from '../../composables/declaraciones/mes-de-declaracion';
+import { estadoDelIsr } from '../../composables/declaraciones/textos-de-declaraciones';
 import type { IsrDelMes } from '../../servicios/declaraciones.tipos';
 
 /** El ISR retenido de un mes y su pago a la SAT: lo que se retuvo, si ya se pagó y las acciones que corresponden. */
 const props = defineProps<{ isr: IsrDelMes; acciones: AccionesDelIsr | null }>();
 const emit = defineEmits<{ pagar: []; anular: [] }>();
 const sinRetencion = computed(() => props.isr.retenido !== null && Number(props.isr.retenido) <= 0);
+const estado = computed(() => estadoDelIsr(props.isr));
 </script>
 
 <template>
@@ -25,13 +27,12 @@ const sinRetencion = computed(() => props.isr.retenido !== null && Number(props.
         <p v-if="isr.retenido !== null" class="text-3xl font-semibold tabular-nums">
           {{ formatearMonto(isr.retenido) }}
         </p>
+        <p v-else-if="isr.cifrasOcultas" class="text-sm text-tierra-600 dark:text-tierra-300">Monto no visible.</p>
         <p v-else class="text-sm text-tierra-600 dark:text-tierra-300">
           Para ver el monto necesita el permiso de ver montos de Planilla.
         </p>
       </div>
-      <InsigniaBase :tono="isr.pago ? 'campo' : sinRetencion ? 'tierra' : 'trigo'">
-        {{ isr.pago ? 'Pagado a la SAT' : sinRetencion ? 'Sin retención' : 'Por pagar' }}
-      </InsigniaBase>
+      <InsigniaBase :tono="estado.tono">{{ estado.texto }}</InsigniaBase>
     </div>
     <p v-if="sinRetencion" class="text-sm text-tierra-700 dark:text-tierra-200">
       En este mes no hay ISR retenido para pagar.

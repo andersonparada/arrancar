@@ -19,7 +19,7 @@ const { preparacion } = datos;
     <template v-else>
       <AvisosDeDeclaraciones :avisos="datos.avisos.value" titulo="Pendiente con el IGSS y la SAT" />
       <PrepararLaDeclaracion
-        v-if="datos.puedePreparar"
+        v-if="datos.puedePreparar.value"
         v-model="preparacion.mes.value"
         :error="preparacion.errores.value.mes"
         :enviando="preparacion.enviando.value"
@@ -30,7 +30,7 @@ const { preparacion } = datos;
         :vista="preparacion.vistaPrevia.value"
         @cerrar="preparacion.vistaPrevia.value = null"
       />
-      <ListaDeDeclaraciones :declaraciones="datos.declaraciones.value" />
+      <ListaDeDeclaraciones :declaraciones="datos.declaraciones.value" :puede-preparar="datos.puedePreparar.value" />
     </template>
   </div>
 </template>
