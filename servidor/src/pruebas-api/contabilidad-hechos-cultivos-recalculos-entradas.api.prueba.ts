@@ -70,7 +70,7 @@ describe('quien registra el flete sin ver la finca ni la bodega (caso 14)', () =
     expect(acceso.estado, JSON.stringify(acceso.cuerpo)).toBe(200);
     let fleteId = '';
 
-    const cambios = await e.cambios(async () => (fleteId = await e.flete([entradaId], '30.00', operador)));
+    const cambios = await e.cambios(async () => (fleteId = await e.flete([entradaId], { quien: operador })));
 
     expect(cambios).toEqual([1_800, 1_200, 0]);
     expect(await e.auxiliar(cicloId)).toBe(9_200);
@@ -126,7 +126,7 @@ describe('Cultivos apagado y vuelto a encender (casos 14 y 15)', () => {
     expect(Object.keys(propios[0]!).filter((columna) => /monto|costo_total|diferencia/.test(columna))).toEqual([]);
 
     // El siguiente costo entra solo; lo anterior sigue pendiente en variación (P14, paso aparte): ni se pierde ni se dobla.
-    expect(await e.cambios(() => e.flete([entradaId], '10.00'))).toEqual([600, 400, 0]);
+    expect(await e.cambios(() => e.flete([entradaId], { monto: '10.00' }))).toEqual([600, 400, 0]);
     expect(await e.auxiliar(cicloId)).toBe(8_400);
     expect(await comoAplicacion(e.h.e.cuenta, pedido)).toHaveLength(1);
   });

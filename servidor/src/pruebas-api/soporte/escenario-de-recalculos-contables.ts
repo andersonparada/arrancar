@@ -94,19 +94,29 @@ export async function armarRecalculosContables(entorno: EntornoApi, sufijo: stri
   }
 
   /** Un insumo nuevo: 100 unidades compradas hace veinte días a Q2.00, con su línea del libro. */
-  async function insumo(): Promise<{ articuloId: string; entradaId: string; facturaId: string }> {
+  async function insumo(dias = 20): Promise<{ articuloId: string; entradaId: string; facturaId: string }> {
     const articuloId = await crearArticuloDe(cuenta, h.e.referencias, { tipoDeInventario: 'materia_prima' });
-    const compra = await comprar(h.e, articuloId, { cantidad: '100', costo: 200, dias: 20 });
+    const compra = await comprar(h.e, articuloId, { cantidad: '100', costo: 200, dias });
     return { articuloId, entradaId: compra.entradaId as string, facturaId: compra.documentoId };
   }
 
-  const aplicar = (cicloId: string, articuloId: string, { cantidad = '40', fecha = haceDias(10) } = {}) =>
-    crear(RUTA_DE_APLICACIONES, { cicloId, fecha, bodegaId, rubroId, renglones: [{ articuloId, cantidad }] });
+  /** El lote de un artículo que maneja lotes (el de su cosecha); nulo si no maneja. */
+  async function loteDe(articuloId: string): Promise<string | null> {
+    const [lote] = await comoPropietario<{ id: string }>('select id from inventarios.lotes where articulo_id = $1', [
+      articuloId,
+    ]);
+    return lote?.id ?? null;
+  }
 
-  /** Un costo adicional con soporte escrito, hace tres días. */
-  async function flete(entradaIds: string[], monto = '30.00', quien = propietario): Promise<string> {
+  async function aplicar(cicloId: string, articuloId: string, { cantidad = '40', fecha = haceDias(10) } = {}) {
+    const renglones = [{ articuloId, cantidad, loteId: await loteDe(articuloId) }];
+    return crear(RUTA_DE_APLICACIONES, { cicloId, fecha, bodegaId, rubroId, renglones });
+  }
+
+  /** Un costo adicional con soporte escrito; por omisión Q30.00, del propietario, hace tres días. */
+  async function flete(entradaIds: string[], { monto = '30.00', quien = propietario, dias = 3 } = {}): Promise<string> {
     const escenario = { ...h.e, cuenta: { ...cuenta, propietario: quien } };
-    const creado = await costoAdicional(escenario, { entradaIds, monto });
+    const creado = await costoAdicional(escenario, { entradaIds, monto, dias });
     exigir(creado);
     return creado.cuerpo.id as string;
   }
@@ -150,14 +160,13 @@ export async function armarRecalculosContables(entorno: EntornoApi, sufijo: stri
   }
 
   /** En cada fecha con movimientos: inventario por tipo = kardex, y «en proceso» = auxiliar de los ciclos. */
-  async function exigirCuadres(): Promise<void> {
-    await exigirCuadrePorTipo(cuenta.empresaId, {
-      materia_prima: cuentas.materia,
-      producto_terminado: cuentas.producto,
-    });
+  async function exigirCuadres(desde = '1900-01-01'): Promise<void> {
+    const porTipo = { materia_prima: cuentas.materia, producto_terminado: cuentas.producto };
+    await exigirCuadrePorTipo(cuenta.empresaId, porTipo, desde);
     const fechas = await comoPropietario<{ fecha: string }>(
-      `select fecha::text as fecha from cultivos.costos_del_ciclo where empresa_id = $1 group by fecha order by fecha`,
-      [cuenta.empresaId],
+      `select fecha::text as fecha from cultivos.costos_del_ciclo where empresa_id = $1 and fecha >= $2::date
+        group by fecha order by fecha`,
+      [cuenta.empresaId, desde],
     );
     for (const { fecha } of fechas) {
       const enProceso = [cuentas.enProceso, cuentas.enProcesoSorgo];
@@ -193,8 +202,11 @@ export async function armarRecalculosContables(entorno: EntornoApi, sufijo: stri
   /** Devuelve la cosecha que hizo, por si hay que anularla. */
   async function cerrar(cicloId: string, fecha = haceDias(5)): Promise<string> {
     const cosechaId = await cosechar(cicloId, await producto());
-    exigir(await propietario.post(`${RUTA_DE_CICLOS}/${cicloId}/cerrar`, { fecha }), 200);
+    await cerrarSinCosechar(cicloId, fecha);
     return cosechaId;
+  }
+  async function cerrarSinCosechar(cicloId: string, fecha = haceDias(5)): Promise<void> {
+    exigir(await propietario.post(`${RUTA_DE_CICLOS}/${cicloId}/cerrar`, { fecha }), 200);
   }
   const anularCosecha = (id: string) => anular(`/api/cultivos/cosechas/${id}`);
   async function reabrir(cicloId: string): Promise<void> {
@@ -216,6 +228,6 @@ export async function armarRecalculosContables(entorno: EntornoApi, sufijo: stri
     ...{ h, propietario, cuentas, siembras, sorgoId, bodegaId, rubroId, enlace, nuevoCiclo, insumo, aplicar, flete },
     ...{ rebaja, anularRebaja },
     ...{ anular, anularFlete, anularAplicacion, saldos, cambios, auxiliar, hechos, exigirCuadres, cosechar, producto },
-    ...{ anularCosecha, cerrar, reabrir, dividir, reprocesar, haceDias },
+    ...{ loteDe, anularCosecha, cerrar, cerrarSinCosechar, reabrir, dividir, reprocesar, haceDias },
   };
 }

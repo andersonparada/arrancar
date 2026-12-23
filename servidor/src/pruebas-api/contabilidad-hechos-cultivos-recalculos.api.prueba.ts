@@ -20,7 +20,7 @@ describe('un flete que cubre dos aplicaciones y queda en espera', () => {
     const [a, b] = [await e.insumo(), await e.insumo()];
     const aplicacionA = await e.aplicar(maiz.cicloId, a.articuloId);
     await e.aplicar(sorgo.cicloId, b.articuloId);
-    await e.flete([a.entradaId, b.entradaId], '60.00');
+    await e.flete([a.entradaId, b.entradaId], { monto: '60.00' });
     // El sorgo no tiene cuenta «en proceso»: el evento entero espera, también la parte del maíz.
     expect(await e.hechos('cultivos.insumos_recalculados')).toEqual([
       { estado: 'con_error', error_codigo: 'falta_enlace' },
