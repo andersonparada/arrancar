@@ -30,6 +30,33 @@ describe('lo que no dice cómo se cobró', () => {
     expect(resumen.notasDeCredito).toEqual({ cantidad: 1, montoCentavos: 100 });
   });
 
+  it('las notas de débito y de abono van cada una en su grupo, sin sumarse con nada', () => {
+    const resumen = resumir([
+      documento({ tipo: 'nota_de_debito', totalCentavos: 500 }),
+      documento({ tipo: 'nota_de_abono', totalCentavos: 300 }),
+    ]);
+
+    expect(resumen.notasDeDebito).toEqual({ cantidad: 1, montoCentavos: 500 });
+    expect(resumen.notasDeAbono).toEqual({ cantidad: 1, montoCentavos: 300 });
+    expect(resumen.facturas.cantidad + resumen.notasDeCredito.cantidad).toBe(0);
+  });
+
+  it('sin cliente, la nota de débito es venta y las que rebajan van aparte; con la otra opción, cada una en su grupo', () => {
+    const sinCliente = (['nota_de_debito', 'nota_de_credito', 'nota_de_abono'] as const).map((tipo) =>
+      documento({ tipo, conCliente: false, totalCentavos: 100 }),
+    );
+
+    const fuera = resumir(sinCliente);
+    const dentro = resumir(sinCliente, true);
+
+    expect(fuera.consumidorFinal).toEqual({ cantidad: 1, montoCentavos: 100 });
+    expect(fuera.notasAConsumidorFinal).toEqual({ cantidad: 2, montoCentavos: 200 });
+    expect([dentro.notasDeDebito, dentro.notasDeCredito, dentro.notasDeAbono].map((g) => g.cantidad)).toEqual([
+      1, 1, 1,
+    ]);
+    expect(dentro.consumidorFinal.cantidad + dentro.notasAConsumidorFinal.cantidad).toBe(0);
+  });
+
   it('el consumidor final va aparte, salvo que la empresa lo mande a la cartera', () => {
     const venta = documento({ conCliente: false });
 

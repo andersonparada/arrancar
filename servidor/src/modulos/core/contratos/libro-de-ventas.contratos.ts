@@ -125,10 +125,15 @@ export interface GrupoPorAclarar {
 
 /** Lo que no está en la cartera ni en la bandeja porque no se sabe si se debe (§24.8-B). */
 export interface SinAclararDeCartera {
+  /** Los grupos no se suman ni se restan entre sí: unos suben la deuda y otros la bajan. */
   facturas: GrupoPorAclarar;
+  notasDeDebito: GrupoPorAclarar;
   notasDeCredito: GrupoPorAclarar;
+  notasDeAbono: GrupoPorAclarar;
   /** Ventas sin cliente que la empresa no manda a la cartera: se informan sin alarma. */
   consumidorFinal: GrupoPorAclarar;
+  /** Las notas de crédito y de abono que rebajan esas ventas: tampoco dan alarma. */
+  notasAConsumidorFinal: GrupoPorAclarar;
   /** Facturas de contado cuya retención esperada se anuló o bajó, por la diferencia. */
   contadoConRetencion: GrupoPorAclarar;
   /** Documentos de contado anulados sin decir si el dinero se devolvió. */

@@ -80,8 +80,41 @@ export function usarEscenarioSinAuxiliar(nombre: string) {
     return respuesta.cuerpo as { id: string };
   };
 
+  /** Registra una factura o nota de hoy tal como está la cartera (no la apaga ni la enciende). */
+  const registrar = (numero: string, cambios: Record<string, unknown> = {}) =>
+    propietario().post(RUTA_LIBRO, documentoDeVentaDePrueba(escenario, { serie: 'SC', numero, ...cambios }));
+
+  /** Una nota de crédito (o `tipo`) sobre la factura, por `total`. */
+  const notaSobre = (factura: string, total: string, cambios: Record<string, unknown> = {}) => ({
+    tipo: 'nota_de_credito',
+    documentoAfectadoId: factura,
+    lineas: [{ conceptoDeIngresoId: escenario.conceptoId, total }],
+    ...cambios,
+  });
+
+  const saldosAlCorte = async (corte: string, clienteId = escenario.clienteId) =>
+    (await propietario().get(`${RUTA}/clientes/${clienteId}/saldos?corte=${corte}`)).cuerpo as {
+      cargos: { id: string; saldo: string }[];
+      abonos: { id: string; saldo: string }[];
+    };
+
+  /** Lo que la cartera tiene de esos documentos del libro: cargos menos abonos, en quetzales. */
+  const neto = async (...documentoIds: string[]) => {
+    let centavos = 0;
+    for (const id of documentoIds) {
+      for (const d of await enCartera(id)) {
+        if (d.estado === 'vigente') centavos += (d.clase === 'cargo' ? 100 : -100) * Number(d.saldo);
+      }
+    }
+    return Math.round(centavos) / 100;
+  };
+
   return {
     entorno,
+    registrar,
+    notaSobre,
+    saldosAlCorte,
+    neto,
     preparar,
     escenario: () => escenario,
     propietario,

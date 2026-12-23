@@ -201,6 +201,13 @@ export class ConsultasEnMemoria implements ConsultasDeDocumentos {
     return { documento, clienteNombre: 'Cliente de prueba', aplicadoCentavos: 0, saldoCentavos };
   }
 
+  async cargosVigentesDelDocumento(documentoId: string): Promise<FilaDeDocumento[]> {
+    const cargos = this.documentos.lista.filter(
+      (d) => d.documentoId === documentoId && d.clase === 'cargo' && d.estado === 'vigente',
+    );
+    return Promise.all(cargos.map(async ({ id }) => (await this.buscar(id))!));
+  }
+
   async listar(filtro: FiltroDeDocumentos): Promise<{ filas: FilaDeDocumento[]; total: number }> {
     const filas: FilaDeDocumento[] = [];
     for (const documento of this.documentos.lista) {

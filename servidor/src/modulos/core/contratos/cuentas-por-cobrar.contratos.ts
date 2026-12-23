@@ -14,6 +14,8 @@ export type DestinoDelDineroDeUnCobro =
 export interface AplicacionDeCobroRegistrada {
   cargoId: string;
   montoCentavos: number;
+  /** Desde cuándo cuenta en Clientes: la del cobro o, si es posterior, el día en que entró el cargo. */
+  fecha: string;
 }
 
 /** Una retención recibida que el cobro descontó de un cargo, en centavos. */
@@ -21,6 +23,8 @@ export interface RetencionDeCobroRegistrada {
   retencionRecibidaId: string;
   cargoId: string;
   montoCentavos: number;
+  /** Su fecha de efecto en Clientes, con la misma regla que las aplicaciones. No se guarda: se deduce. */
+  fecha: string;
 }
 
 /** Saldo a favor de un recibo que se aplica (o se quita) de un cargo, en centavos; `cruceId` si cruzó clases. */
@@ -90,6 +94,10 @@ declare module '../eventos/bus-eventos.js' {
       destinoDelDinero: DestinoDelDineroDeUnCobro;
       aplicaciones: AplicacionDeCobroRegistrada[];
       retenciones: RetencionDeCobroRegistrada[];
+      /**
+       * Lo que sobra después de aplicar todo. El saldo a favor en la fecha del cobro es este sobrante más las
+       * aplicaciones con `fecha` posterior a la del cobro.
+       */
       saldoAFavorCentavos: number;
       esAnticipo: boolean;
     };

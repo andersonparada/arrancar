@@ -25,8 +25,11 @@ export interface GrupoPorAclarar {
 /** Lo que no sale en la bandeja porque el libro no dice cómo se cobró. */
 export interface SinAclarar {
   facturas: GrupoPorAclarar;
+  notasDeDebito: GrupoPorAclarar;
   notasDeCredito: GrupoPorAclarar;
+  notasDeAbono: GrupoPorAclarar;
   consumidorFinal: GrupoPorAclarar;
+  notasAConsumidorFinal: GrupoPorAclarar;
   contadoConRetencion: GrupoPorAclarar;
   contadoAnulados: GrupoPorAclarar;
 }

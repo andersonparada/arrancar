@@ -1,5 +1,5 @@
 import type { GrupoPorAclarar, SinAclararDeCartera } from '../../../core/contratos/libro-de-ventas.contratos.js';
-import { FAMILIAS_QUE_ADMITEN_NOTA, type TipoDeDocumento } from '../tipos-de-documento.js';
+import { claseDeDocumento, tieneCartera, type TipoDeDocumento } from '../tipos-de-documento.js';
 
 /** Lo que se sabe de un documento sin destino o cobrado de contado, en centavos. */
 export interface DocumentoPorRevisar {
@@ -19,17 +19,25 @@ export interface DocumentoPorRevisar {
 
 type Grupo = keyof SinAclararDeCartera;
 
+const GRUPO_DE_CADA_NOTA: Partial<Record<TipoDeDocumento, Grupo>> = {
+  nota_de_debito: 'notasDeDebito',
+  nota_de_credito: 'notasDeCredito',
+  nota_de_abono: 'notasDeAbono',
+};
+
 /** Vigente, de un tipo que va a la cartera, sin destino y sin decir cómo se cobró. */
 function estaSinAclarar({ tipo, estado, conDestino, liquidadoCentavos }: DocumentoPorRevisar): boolean {
-  const vaALaCartera = tipo === 'nota_de_credito' || FAMILIAS_QUE_ADMITEN_NOTA.includes(tipo);
-  return vaALaCartera && estado === 'vigente' && !conDestino && liquidadoCentavos === 0;
+  return tieneCartera(tipo) && estado === 'vigente' && !conDestino && liquidadoCentavos === 0;
 }
 
+/** Sin cliente y sin ir a la cartera no dan alarma: las ventas por un lado y las notas que las rebajan por otro. */
 function sinDecirComoSeCobro(documento: DocumentoPorRevisar, consumidorFinalALaCartera: boolean): Grupo | null {
   if (!estaSinAclarar(documento)) return null;
   const sinClienteQueNoCuenta = !documento.conCliente && documento.tipo !== 'factura_cambiaria';
-  if (sinClienteQueNoCuenta && !consumidorFinalALaCartera) return 'consumidorFinal';
-  return documento.tipo === 'nota_de_credito' ? 'notasDeCredito' : 'facturas';
+  if (sinClienteQueNoCuenta && !consumidorFinalALaCartera) {
+    return claseDeDocumento(documento.tipo) === 'abono' ? 'notasAConsumidorFinal' : 'consumidorFinal';
+  }
+  return GRUPO_DE_CADA_NOTA[documento.tipo] ?? 'facturas';
 }
 
 /** La retención que se descontó al cobrar de contado y ya no está completa. */
@@ -56,8 +64,11 @@ export function resumirSinAclarar(
 ): SinAclararDeCartera {
   const resumen: SinAclararDeCartera = {
     facturas: vacio(),
+    notasDeDebito: vacio(),
     notasDeCredito: vacio(),
+    notasDeAbono: vacio(),
     consumidorFinal: vacio(),
+    notasAConsumidorFinal: vacio(),
     contadoConRetencion: vacio(),
     contadoAnulados: vacio(),
   };
