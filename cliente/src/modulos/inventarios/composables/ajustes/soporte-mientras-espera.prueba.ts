@@ -21,7 +21,10 @@ const acciones = (estado: 'por_aprobar' | 'aprobado' | 'anulado', origen: 'manua
 describe('acciones del soporte de un faltante', () => {
   it('dependen del estado del ajuste y de si nació de un conteo', () => {
     expect(acciones('por_aprobar', 'manual')).toEqual(['numero']);
-    expect(acciones('por_aprobar', 'conteo')).toEqual(['conteo']);
+    // En un inventario físico quien solo registra también anota el número.
+    expect(acciones('por_aprobar', 'conteo')).toEqual(['numero', 'conteo']);
+    const [numero] = botonesDeSoporte({ estado: 'por_aprobar', origen: 'conteo' }, linea());
+    expect(numero!.permiso).toBe('inventarios.ajustes.crear');
     expect(acciones('aprobado', 'manual', { conSoporte: false })).toEqual(['completar']);
     expect(acciones('aprobado', 'manual', { conSoporte: true })).toEqual(['corregir', 'dejar']);
     expect(acciones('anulado', 'manual', { conSoporte: true })).toEqual([]);

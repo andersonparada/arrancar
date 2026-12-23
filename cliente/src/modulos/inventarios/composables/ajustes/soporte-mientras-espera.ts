@@ -64,10 +64,15 @@ export interface BotonDeLinea {
 
 const APROBAR = 'inventarios.ajustes.aprobar';
 
+/**
+ * El número lo anota quien registra, también en un inventario físico; ahí quien aprueba cambia además la causa y el
+ * archivo.
+ */
 function botonesEnEspera(ajuste: Pick<Ajuste, 'origen'>, linea: LineaDeAjuste): BotonDeLinea[] {
-  if (ajuste.origen === 'conteo') return [{ accion: 'conteo', texto: 'Causa y soporte', permiso: APROBAR }];
   const texto = linea.soporteNumero ? 'Cambiar número' : 'Anotar número';
-  return [{ accion: 'numero', texto, permiso: 'inventarios.ajustes.crear' }];
+  const numero: BotonDeLinea = { accion: 'numero', texto, permiso: 'inventarios.ajustes.crear' };
+  if (ajuste.origen !== 'conteo') return [numero];
+  return [numero, { accion: 'conteo', texto: 'Causa y soporte', permiso: APROBAR }];
 }
 
 /** Lo que se puede hacer con el soporte de un faltante según el estado del ajuste; el servidor valida cada acción. */
