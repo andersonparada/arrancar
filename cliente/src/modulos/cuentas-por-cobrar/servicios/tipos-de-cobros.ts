@@ -1,4 +1,6 @@
 import type { ClaseDeRecibo } from './tipos-de-pagos-en-caja';
+import type { AjusteDeSaldo } from './tipos-de-saldos';
+
 /** Las formas de cobro que se registran desde la pantalla «Cobrar». */
 export type FormaDeCobro = 'deposito' | 'nota_ligada' | 'solo_retenciones' | 'directo';
 /** Todas las formas con que puede aparecer un cobro ya registrado. */
@@ -37,6 +39,8 @@ export interface CobroResumen {
   registradoPor: string | null;
   aplicado: string;
   retenido: string;
+  /** Lo que ya se le devolvió al cliente de lo que quedó a favor. */
+  devuelto: string;
   saldoAFavor: string;
 }
 
@@ -59,6 +63,8 @@ export interface RetencionDeCobro extends LineaDeCobro {
 export interface CobroConDetalle extends CobroResumen {
   aplicaciones: LineaDeCobro[];
   retenciones: RetencionDeCobro[];
+  /** Las diferencias menores que se perdonaron al cobrar (también las anuladas). */
+  ajustes: AjusteDeSaldo[];
   avisos: string[];
 }
 
@@ -149,6 +155,7 @@ export interface SolicitudDeCobro {
   retencionesNuevas: RetencionNuevaSolicitada[];
   anticipo?: AnticipoSolicitado;
   claseDelSaldoAFavor?: ClaseDeRecibo;
+  diferenciasMenores?: { cargoId: string; monto: string }[];
 }
 
 /** Un cliente para elegir a quién se le cobra. */
