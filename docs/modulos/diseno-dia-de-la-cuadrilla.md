@@ -1604,6 +1604,15 @@ Migraciones Planilla `0102` (`lineas_de_recibo.fecha` y `tiempo_perdido` con sus
 - HORA_ORD no se admite con cantidad fija en un puesto ni en una condición; su precio por hora sí.
 - Avisos nuevos: `complemento_ya_pagado` (con la fecha y la cifra) y `sin_minimo_para_la_fecha`.
 
+**Correcciones de la revisión (2026-12-23)**
+
+- **Lo ya pagado se compara por el total de la fecha** (mínimo más jornal): lo que sobra de un complemento cubre al otro, también en el tiempo perdido y en lo que queda sin pagar. Así una complementaria no
+  paga dos veces cuando antes se pagó como complemento al jornal y ahora parte es del mínimo (o al revés).
+- **Lo que ya paga la condición cuenta como ganado del día** (**pendiente de validar con `contador-guatemala`**; es el criterio más simple que no paga dos veces): el sueldo de la condición (salario base por
+  concepto ordinario sin valor propio, p. ej. SUELDO en un mixto con salario mensual, quincenal o semanal) cuenta, por día, para el mínimo y para el jornal; los demás montos ordinarios de la condición
+  (fijos, mensuales o con cantidad fija) se reparten entre los días del período (los mensuales, entre los del mes) y cuentan para el mínimo, pero **no rebajan el jornal pactado**. En la complementaria, de
+  un día que ninguna planilla había contado la condición no pagó nada. No se cuentan los porcentajes ni las fórmulas sobre otras líneas.
+
 **Pendientes para los pasos que siguen**
 
 - PL-DIA-2b: el motor ya calcula lo que quedó sin pagar (`calcularComplementos(...).sinPagar`, caso 16: Q39.21; caso 26: Q13.18) pero **todavía no se guarda ni se avisa**. Faltan `complemento_no_pagado` y

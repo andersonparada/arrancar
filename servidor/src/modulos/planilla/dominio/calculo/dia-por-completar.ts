@@ -3,7 +3,8 @@ import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { diasPorFecha, type DiaDeLaFecha } from './dias-por-fecha.js';
 import { deCentavosEnteros } from './dinero.js';
 import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
-import { por } from './fraccion.js';
+import { CERO, aEntero, por, type Fraccion } from './fraccion.js';
+import { parteDiariaDeLaCondicion } from './lineas-de-condicion.js';
 import { proporcionDeLaJornada } from './jornada-parcial.js';
 import { salarioDiario } from './tarifas.js';
 import { valuarNovedad, type NovedadValuada } from './valuacion.js';
@@ -39,18 +40,36 @@ function cifrasDe(tramo: TramoDeCalculo, propias: NovedadDeCalculo[], contexto: 
   };
 }
 
-function diaDe(
-  { propias, dia }: { propias: NovedadDeCalculo[]; dia: DiaDeLaFecha },
-  contexto: ContextoDeCalculo,
-): DiaPorCompletar | null {
+/** El día de una fecha con sus novedades de cualquier planilla y la parte de él que la condición ya paga o pagó. */
+interface Propias {
+  propias: NovedadDeCalculo[];
+  dia: DiaDeLaFecha;
+  pagadaPorLaCondicion: Fraccion;
+}
+
+/**
+ * La complementaria no paga la condición: de un día del período que ninguna planilla había contado, la condición no
+ * pagó nada; de los demás, lo que cuente la planilla que los tomó.
+ */
+function diasQuePagaLaCondicion(contexto: ContextoDeCalculo): (fecha: string, dia: DiaDeLaFecha) => Fraccion {
+  const { complementaria, periodo, yaPagado, tramos } = contexto.entrada;
+  if (!complementaria) return (_fecha, dia) => dia.cuenta;
+  const antes = diasPorFecha(yaPagado.novedades, tramos);
+  return (fecha, dia) => (fecha < periodo.desde ? dia.cuenta : (antes.get(fecha)?.cuenta ?? CERO));
+}
+
+function diaDe({ propias, dia, pagadaPorLaCondicion }: Propias, contexto: ContextoDeCalculo): DiaPorCompletar | null {
   const tramo = tramoDeLaFecha(contexto.entrada.tramos, propias[0]?.fecha ?? '');
   if (tramo === undefined || tramo.condicion.tipoDePago === 'sueldo') return null;
   const ordinario = trabajoOrdinario(propias, contexto);
   if (ordinario.length === 0) return null;
   const suma = (lista: NovedadValuada[]) => lista.reduce((total, { monto }) => total + monto, 0);
+  const condicion = parteDiariaDeLaCondicion(tramo, contexto);
+  const salario = aEntero(por(condicion.salario, pagadaPorLaCondicion));
+  const otros = aEntero(por(condicion.otros, pagadaPorLaCondicion));
   return {
-    ganado: suma(ordinario),
-    aparte: suma(ordinario.filter(({ novedad }) => sinParte(novedad))),
+    ganado: suma(ordinario) + salario + otros,
+    aparte: suma(ordinario.filter(({ novedad }) => sinParte(novedad))) + otros,
     ...dia,
     ...cifrasDe(tramo, propias, contexto),
     conTareasUHoras: propias.some((novedad) => novedad.clase !== 'dias' && !sinParte(novedad)),
@@ -65,9 +84,10 @@ export function diasPorCompletar(
 ): Map<string, DiaPorCompletar> {
   const trabajo = novedades.filter(({ clase }) => CLASES_DE_TRABAJO.has(clase));
   const porCompletar = new Map<string, DiaPorCompletar>();
+  const pagaLaCondicion = diasQuePagaLaCondicion(contexto);
   for (const [fecha, dia] of diasPorFecha(trabajo, contexto.entrada.tramos)) {
     const propias = trabajo.filter((novedad) => novedad.fecha === fecha);
-    const completo = diaDe({ propias, dia }, contexto);
+    const completo = diaDe({ propias, dia, pagadaPorLaCondicion: pagaLaCondicion(fecha, dia) }, contexto);
     if (completo !== null) porCompletar.set(fecha, completo);
   }
   return porCompletar;

@@ -40,31 +40,21 @@ interface Fecha {
 
 /** La línea de lo que falta por pagar de un complemento; sin diferencia, ninguna. */
 function lineaDelComplemento(
-  { fecha }: Fecha,
-  datos: { clave: Clave; complemento: ComplementoDelDia; antes: { monto: number; perdido: number } },
+  fecha: string,
+  { clave, complemento }: { clave: Clave; complemento: ComplementoDelDia },
   contexto: ContextoDeCalculo,
 ): LineaCalculada[] {
-  const { clave, complemento, antes } = datos;
-  const monto = complemento.debido - antes.monto;
+  const { porPagar: monto, perdidoPorPagar } = complemento;
   if (monto <= 0) return [];
-  const perdido = Math.min(monto, Math.max(0, complemento.perdido - antes.perdido));
-  const linea = { monto, origen: 'sistema', fecha, tiempoPerdido: perdido === 0 ? null : perdido } as const;
+  const tiempoPerdido = perdidoPorPagar === 0 ? null : perdidoPorPagar;
+  const linea = { monto, origen: 'sistema', fecha, tiempoPerdido } as const;
   return [lineaDe(contexto.conceptoDeSistema(clave), linea)];
 }
 
-function lineasDeLaFecha(fecha: Fecha, del: ComplementosDelDia, contexto: ContextoDeCalculo): LineaCalculada[] {
-  const { pagado } = fecha;
-  const minimo = { monto: pagado.minimo, perdido: pagado.perdidoMinimo };
-  const jornal = { monto: pagado.jornal, perdido: pagado.perdidoJornal };
-  return [
-    ...lineaDelComplemento(
-      fecha,
-      { clave: 'complemento_salario_minimo', complemento: del.minimo, antes: minimo },
-      contexto,
-    ),
-    ...lineaDelComplemento(fecha, { clave: 'complemento_al_jornal', complemento: del.jornal, antes: jornal }, contexto),
-  ];
-}
+const lineasDeLaFecha = (fecha: string, del: ComplementosDelDia, contexto: ContextoDeCalculo): LineaCalculada[] => [
+  ...lineaDelComplemento(fecha, { clave: 'complemento_salario_minimo', complemento: del.minimo }, contexto),
+  ...lineaDelComplemento(fecha, { clave: 'complemento_al_jornal', complemento: del.jornal }, contexto),
+];
 
 /** Lo que se avisa de una fecha que esta planilla paga: que ya se había pagado de más, o que falta el mínimo. */
 function avisosDeLaFecha(
@@ -119,10 +109,10 @@ export function calcularComplementos(contexto: ContextoDeCalculo): Complementos 
     const del = complementosDelDia(dia, reglas, pagado);
     const sePaga = queSePagan.has(fecha);
     const soloLoPagado = !sePaga && yaContadas.has(fecha);
-    const efectivo = soloLoPagado ? pagado.minimo + pagado.jornal : del.minimo.efectivo + del.jornal.efectivo;
+    const efectivo = soloLoPagado ? pagado.minimo + pagado.jornal : del.efectivo;
     total.porFecha.set(fecha, efectivo);
     if (!sePaga) continue;
-    total.lineas.push(...lineasDeLaFecha({ fecha, dia, pagado }, del, contexto));
+    total.lineas.push(...lineasDeLaFecha(fecha, del, contexto));
     total.sinPagar.push(...sinPagarDe(fecha, del));
     total.avisos.push(...avisosDeLaFecha({ fecha, dia, pagado }, del, contexto));
   }
