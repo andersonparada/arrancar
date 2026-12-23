@@ -1,4 +1,4 @@
-import type { LigaDeMovimiento } from '../../servicios/movimientos.api';
+import type { LigaDeMovimiento, Movimiento } from '../../servicios/movimientos.api';
 import { nombreDeModuloDeOrigen } from './origen-y-causa';
 
 /** Lo que se sabe de la sesión para decir la salida de una liga. */
@@ -6,6 +6,9 @@ export interface AccesoALigas {
   moduloActivo: (modulo: string) => boolean;
   puede: (permiso: string) => boolean;
 }
+
+/** Lo de la nota que decide qué se dice de lo que tuvo ligado. */
+export type NotaLigada = Pick<Movimiento, 'marcadaParaModulo' | 'puedeAnular'>;
 
 /** Cuántos números se escriben antes de decir solo cuántos más hay. */
 const MAXIMO_DE_NUMEROS = 3;
@@ -57,16 +60,24 @@ function loQueSeAnula(liga: LigaDeMovimiento): string {
 /** La salida de una liga vigente; a quien no puede ver el documento se le dice a quién pedirlo. */
 function salidaDe(liga: LigaDeMovimiento, paraQue: string, acceso: AccesoALigas): string {
   if (!acceso.moduloActivo(liga.modulo)) {
-    return `, que hoy no está activo. Para ${paraQue}, pida al administrador de su cuenta que lo active y anule primero ${loQueSeAnula(liga)}.`;
+    return `, que hoy no está activo. Para ${paraQue}, pida a soporte que lo active. Después anule ${loQueSeAnula(liga)}.`;
   }
   const salida = `. Para ${paraQue}, anule primero ${loQueSeAnula(liga)}.`;
   if (liga.clase === 'costos' || acceso.puede(FICHAS[liga.clase].permiso)) return salida;
   return `${salida} Pídalo a quien lleva ${nombreDeModuloDeOrigen(liga.modulo)}.`;
 }
 
+/** Con todo ya anulado, la nota puede seguir marcada para un módulo apagado; «se puede anular» lo dice el servidor. */
+function cierreDeLoAnulado(liga: LigaDeMovimiento, nota: NotaLigada, acceso: AccesoALigas): string {
+  if (nota.marcadaParaModulo === liga.modulo && !acceso.moduloActivo(liga.modulo)) {
+    return '. Sigue marcada para ese módulo, que hoy no está activo. Para cambiarla, pida a soporte que lo active.';
+  }
+  return nota.puedeAnular ? ': se puede anular, pero no eliminar.' : '.';
+}
+
 /** La explicación completa de la tarjeta de una nota: qué la liga y cómo salir. Sin montos ni nombres. */
-export function explicacionDeLiga(liga: LigaDeMovimiento, acceso: AccesoALigas): string {
-  if (liga.situacion === 'anulada') return `${fraseDeLiga(liga)}: se puede anular, pero no eliminar.`;
+export function explicacionDeLiga(liga: LigaDeMovimiento, nota: NotaLigada, acceso: AccesoALigas): string {
+  if (liga.situacion === 'anulada') return `${fraseDeLiga(liga)}${cierreDeLoAnulado(liga, nota, acceso)}`;
   if (liga.situacion === 'rechazada') return `${fraseDeLiga(liga)}, ${rechazoDe(liga)}`;
   return `${fraseDeLiga(liga)}${salidaDe(liga, 'cambiarla', acceso)}`;
 }

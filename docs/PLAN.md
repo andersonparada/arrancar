@@ -7722,3 +7722,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   en lo ligado y dice qué módulo lo tiene ligado y cómo salir; las listas aguantan más de 65,535 movimientos; la ficha del pago con
   nota ligada ya no dice «Cobrado» y el lote de caducos avisa lo que anula en otros módulos. Quedan **QA-R2** (antes del primer
   cliente) y **QA-R3**. Detalle en `docs/modulos/bancos.md`, «QA-R».
+- **2026-12-22, QA-R: la nota que sigue marcada con todo anulado.** Con el módulo apagado la tarjeta ya no dice «se puede
+  anular»: avisa una sola vez que sigue marcada y que se pida a soporte activarlo; las notas anuladas o revertidas no
+  llevan esos avisos. Se suman a **QA-R2** los cheques y notas de un módulo no activo y los textos que mandan a activar un
+  módulo. Detalle en `docs/modulos/bancos.md`, «Nota que sigue marcada».

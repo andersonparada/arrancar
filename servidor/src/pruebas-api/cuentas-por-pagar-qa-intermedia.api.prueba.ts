@@ -13,6 +13,7 @@ import { EscenarioDePagos, RUTA_DE_PAGOS } from './soporte/cuentas-por-pagar-pag
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY, consultar, haceDias } from './soporte/escenario-de-documentos.js';
 import { conceptoGeneral } from './soporte/escenarios-de-bancos.js';
+import { sinModulo } from './soporte/sin-modulo.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDePagos;
@@ -54,6 +55,15 @@ async function ligar(movimientoId: string, monto = '500.00'): Promise<string> {
   });
   expect(ligada.estado, JSON.stringify(ligada.cuerpo)).toBe(201);
   return ligada.cuerpo.id;
+}
+
+const sinCuentasPorPagar = (revisar: () => Promise<void>) =>
+  sinModulo({ entorno, cuentaId: e.mundo.escenario.cuenta.cuentaId, modulo: 'cuentas-por-pagar' }, revisar);
+
+async function notaConElPagoAnulado(): Promise<string> {
+  const id = await notaMarcada();
+  expect((await anularPago(e.propietario(), await ligar(id))).estado).toBe(200);
+  return id;
 }
 
 async function notaLigada(): Promise<string> {
@@ -145,14 +155,29 @@ describe('las acciones que ofrece una nota ligada', () => {
   it('con Cuentas por pagar apagado no ofrece ninguna acción, ligada o solo marcada', async () => {
     const libre = await notaMarcada();
     const ligada = await notaLigada();
-    const url = `/api/plataforma/cuentas/${e.mundo.escenario.cuenta.cuentaId}/modulos/cuentas-por-pagar`;
-    await entorno.soporte.delete(url);
-    try {
+    await sinCuentasPorPagar(async () => {
       expect(await nota(ligada)).toMatchObject({ ...SIN_ACCIONES, ligas: [{ modulo: 'cuentas-por-pagar' }] });
       expect(await nota(libre)).toMatchObject(SIN_ACCIONES);
-    } finally {
-      await entorno.soporte.put(url);
-    }
+    });
+  });
+
+  it('con solo pagos anulados y el módulo apagado, nada si sigue marcada; si se desmarcó antes, anular', async () => {
+    const marcada = await notaConElPagoAnulado();
+    const desmarcada = await notaConElPagoAnulado();
+    const conceptoId = await conceptoGeneral(e.propietario());
+    const quitar = await e
+      .propietario()
+      .post(`/api/bancos/notas/${desmarcada}/desmarcar`, { motivo: 'Ya no es pago', conceptoId });
+    expect(quitar.estado, JSON.stringify(quitar.cuerpo)).toBe(200);
+
+    await sinCuentasPorPagar(async () => {
+      expect(await nota(marcada)).toMatchObject({ ...SIN_ACCIONES, marcadaParaModulo: 'cuentas-por-pagar' });
+      expect(await nota(desmarcada)).toMatchObject({
+        marcadaParaModulo: null,
+        puedeAnular: true,
+        puedeEliminar: false,
+      });
+    });
   });
 });
 

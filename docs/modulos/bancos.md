@@ -144,7 +144,7 @@ ya existen (por ejemplo, las de Clientes) conservan también el de cuenta.
 | **B4 Chequeras y cheques** | Chequeras por rango, emisión y anulación de cheques. |
 | **B5 Conciliación** | Conciliación mensual, bloqueo de movimientos y bitácora. |
 | **QA-R Listas y movimientos ligados** | Hecho (2026-12-22): ver «QA-R» al final. |
-| **QA-R2 Cheques ligados y documentos de otros módulos** | Pendiente, antes del primer cliente: cheques con costos asignados, «se anula desde Planilla» (o el módulo que sea) y Cultivos con la asignación ya anulada. |
+| **QA-R2 Cheques ligados y documentos de otros módulos** | Pendiente, antes del primer cliente: cheques con costos asignados, «se anula desde Planilla» (o el módulo que sea), Cultivos con la asignación ya anulada, cheques y notas de un módulo no activo (también en Cheques caducos) y los textos que mandan a activar un módulo («pida a soporte»). |
 | **QA-R3 Referencia de una nota aplicada** | Pendiente: corregir solo referencia y observaciones (`bancos.notas.corregir_referencia_de_aplicadas`). |
 
 **B1 hecho (2026-09-27).** Recursos Banco (catálogo) y CuentaBancaria (ficha
@@ -1829,7 +1829,7 @@ Se corrige el código en Cuentas por pagar y en Ventas y cobros: agrupar con `Ma
 
    - **Varios pagos:** hasta tres números y luego la cantidad: «Aplicada a los pagos 4, 7, 9 y 2 más de Cuentas por pagar. Para cambiarla, anule primero esos pagos.» El número se escribe como en su módulo.
    - **Manda lo vigente:** lo ya anulado solo se menciona si no queda nada vigente. «Anulada» y «Revertida» siguen mandando en la etiqueta.
-   - **Módulo no activo:** «Aplicada al pago 4 de Cuentas por pagar, que hoy no está activo. Para cambiarla, pida al administrador de su cuenta que lo active y anule primero ese pago.» Igual con Ventas y cobros y con Cultivos.
+   - **Módulo no activo:** «Aplicada al pago 4 de Cuentas por pagar, que hoy no está activo. Para cambiarla, pida a soporte que lo active. Después anule ese pago.» Igual con Ventas y cobros y con Cultivos. (Texto corregido; ver «Nota que sigue marcada», abajo.)
    - Anular cobros (CXC-4) ya está en `integracion`: el texto del cobro vigente se prueba después de unir.
 
 3. **Sin montos en Bancos.** Lo que queda por aplicar se ve en Cuentas por pagar, al pagar y en «Notas de débito sin aplicar», con sus permisos. El dueño decidió el 2026-11-18 que esos montos piden el permiso de ligar notas. La lista de notas marcadas de la conciliación no cambia: solo trae las que se pueden desmarcar.
@@ -1879,3 +1879,42 @@ su liga (módulo, clase, situación y documentos); el movimiento llega al client
 salen de `cliente/src/modulos/bancos/composables/movimientos/ligas-de-movimiento.ts`. Volumen probado con 66,000 movimientos
 y 30,000 pagos (`bancos-movimientos-ligados-volumen.api.prueba.ts`). Falta verlo en el navegador, a 390 px y en modo oscuro.
 QA-R2 y QA-R3 quedan pendientes.
+
+### Nota que sigue marcada, con todo anulado (2026-12-22)
+
+**Respuesta del representante del usuario (2026-12-22): QA-R, nota que sigue marcada, con solo pagos o cobros anulados y el módulo no activo.** _El dueño puede revisarla y cambiarla._
+
+Completa la fila «Solo con pagos o cobros ya anulados» y corrige la regla «Módulo no activo» de B.2. El bloqueo no cambia: lo decidió el dueño en CP4-i.
+
+**Dictámenes**
+
+- **Revisión de código (hallazgo medio).** En ese caso la tarjeta decía «se puede anular», el servidor lo rechaza y la pantalla no decía cómo salir. Propuso quitar esa frase y volver a mostrar el aviso general de módulo no activo.
+- **Representante (dictamen previo).** El hallazgo es correcto. Pidió un solo aviso en vez de dos, y que el módulo se pida a soporte, que es quien lo activa. No hizo falta otro especialista: no cambia ninguna regla contable ni fiscal.
+
+**Decisión**
+
+| Nota con solo pagos o cobros ya anulados | Texto | Acciones que no se ofrecen |
+|---|---|---|
+| Con el módulo activo, o si ya no está marcada para él | El de B.2: «Tuvo pagos en Cuentas por pagar, hoy anulados: se puede anular, pero no eliminar.» (o «Tuvo cobros en Ventas y cobros…») | Eliminar |
+| Sigue marcada y el módulo no está activo | «Tuvo pagos en Cuentas por pagar, hoy anulados. Sigue marcada para ese módulo, que hoy no está activo. Para cambiarla, pida a soporte que lo active.» (o «Tuvo cobros en Ventas y cobros…») | Editar, Anular, Desmarcar, Eliminar y Reclasificar |
+
+- **Un solo aviso.** Si la nota tiene una liga de ese módulo, no se agrega además el aviso general de módulo no activo.
+- **Nota anulada, revertida o que es la reversión de otra.** No lleva ninguno de estos avisos, tampoco el general: en su tarjeta ya no queda nada que cambiar.
+- **El módulo se pide a soporte.** Solo soporte activa módulos. El dueño aprobó decirlo así en la ayuda (`diseno-ayuda.md` §1, principio 1, 2026-12-15) y aquí se extiende a los avisos de Bancos. Cambian dos textos:
+  - **«Módulo no activo» de B.2:** «Aplicada al pago 4 de Cuentas por pagar, que hoy no está activo. Para cambiarla, pida a soporte que lo active. Después anule ese pago.» Con Ventas y cobros termina en «Después anule ese cobro.» y con Cultivos en «Después anule la asignación.» En «Sin clasificar» dice «Para clasificarlo, pida a soporte que lo active. Después anule la asignación.» Van dos frases para que no parezca que soporte anula el documento.
+  - **Aviso general:** «Para cambiar este movimiento, pida a soporte que active Cuentas por pagar: lo generó o lo marcó ese módulo.»
+- **Predeterminado y configurable.** El bloqueo y los avisos están siempre activos y son iguales para toda empresa, rubro y régimen. No hay opción para apagarlos: sin el módulo nadie revisa sus reglas. El contacto de soporte ya se configura por instalación y por cuenta (`core.ayuda.contacto_de_soporte`) y no se repite en cada tarjeta.
+- **Para quien programa.** «Se puede anular» solo se escribe si el servidor lo permite (`puedeAnular`). No basta con saber si el módulo está activo: hay que saber si la nota sigue marcada para él.
+- **Pruebas.**
+  - Cliente, con Cuentas por pagar y con Ventas y cobros: las dos filas de la tabla, un solo aviso, y ninguno en una nota anulada o revertida.
+  - API, con solo pagos anulados y el módulo no activo: todas las acciones en `false` si la nota sigue marcada; `puedeAnular` en `true` y `puedeEliminar` en `false` si se desmarcó antes de apagar el módulo.
+
+**Se suma a QA-R2** (antes del primer cliente; no frena QA-R)
+
+- **Lo que generó un módulo que hoy no está activo.**
+  - Un cheque de Cuentas por pagar todavía ofrece «Anular» y el servidor lo rechaza (error 9 de la QA CP4-12). En cheques y notas, sea cual sea el módulo, no se ofrece lo que el servidor rechazaría y sale el aviso general.
+  - En Cheques caducos, esos cheques van sin casilla. Hoy la ventana dice que también se anula su pago, pero el servidor los rechaza y no se anula ninguno del lote.
+- **Textos que mandan a activar un módulo a quien no puede.**
+  - «Active…», «actívelo» y «pida activarlo al administrador de su cuenta» pasan a pedirlo a soporte en Bancos, Libro de compras (también en el registro de facturas), Inventarios y la protección del origen contable (CT-ORI).
+  - Cambia solo el texto: los códigos, los rechazos y las reglas CP4-i y U6 siguen iguales. Donde `PLAN.md` o un diseño citan la frase, se actualiza la cita.
+  - CT-ORI-f, si todavía no se une, puede salir ya con el texto nuevo.

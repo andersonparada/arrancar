@@ -150,4 +150,33 @@ describe('detalles de una nota ligada', () => {
     expect(avisos({ ...base, ligas: [anulada] })).toHaveLength(1);
     expect(avisos({ ...base, ligas: [anulada], anuladoEn: '2026-02-01T00:00:00Z' })).toEqual([]);
   });
+
+  it.each([
+    ['cuentas-por-pagar', 'pagos', 'Tuvo pagos en Cuentas por pagar'],
+    ['cuentas-por-cobrar', 'cobros', 'Tuvo cobros en Ventas y cobros'],
+  ] as const)('solo con lo anulado de %s da un solo aviso, marcada o no', (modulo, clase, frase) => {
+    const anulada = { modulo, clase, situacion: 'anulada' as const, documentos: [] };
+    const suelta = { ...base, ligas: [anulada] };
+    const marcada = { ...suelta, marcadaParaModulo: modulo, puedeAnular: false, puedeCorregir: false };
+
+    expect(avisos(marcada, false).map(({ valor }) => valor)).toEqual([
+      `${frase}, hoy anulados. Sigue marcada para ese módulo, que hoy no está activo. Para cambiarla, pida a soporte que lo active.`,
+    ]);
+    expect(avisos(suelta, false).map(({ valor }) => valor)).toEqual([
+      `${frase}, hoy anulados: se puede anular, pero no eliminar.`,
+    ]);
+    for (const baja of [{ anuladoEn: '2026-02-01T00:00:00Z' }, { revertidoEn: '2026-02-01T00:00:00Z' }]) {
+      expect(avisos({ ...marcada, ...baja }, false)).toEqual([]);
+    }
+    expect(avisos({ ...marcada, revierteAId: 'otra' }, false)).toEqual([]);
+  });
+
+  it('el aviso general pide el módulo a soporte y no sale en una nota anulada o revertida', () => {
+    const marcada = { ...base, marcadaParaModulo: 'cuentas-por-pagar' };
+    expect(avisos(marcada, false).map(({ valor }) => valor)).toEqual([
+      'Para cambiar este movimiento, pida a soporte que active Cuentas por pagar: lo generó o lo marcó ese módulo.',
+    ]);
+    expect(avisos({ ...marcada, anuladoEn: '2026-02-01T00:00:00Z' }, false)).toEqual([]);
+    expect(avisos({ ...marcada, revertidoEn: '2026-02-01T00:00:00Z' }, false)).toEqual([]);
+  });
 });

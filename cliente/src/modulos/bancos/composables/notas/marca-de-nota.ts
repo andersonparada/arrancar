@@ -44,7 +44,7 @@ export function moduloInactivoQueEspera(
 }
 
 export const textoDeModuloInactivo = (modulo: string): string =>
-  `Active ${nombreDeModuloDeOrigen(modulo)} para cambiar este movimiento: lo generó o lo marcó ese módulo.`;
+  `Para cambiar este movimiento, pida a soporte que active ${nombreDeModuloDeOrigen(modulo)}: lo generó o lo marcó ese módulo.`;
 
 /** Por qué no hay «Corregir» ni «Eliminar» en un movimiento de otro módulo; `null` si no aplica. */
 export function explicacionDeOrigen(nota: Pick<Movimiento, 'moduloDeOrigen'>): string | null {

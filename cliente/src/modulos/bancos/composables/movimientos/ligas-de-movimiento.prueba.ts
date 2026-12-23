@@ -22,6 +22,7 @@ const cobro = (situacion: LigaDeMovimiento['situacion'] = 'vigente') =>
 const costos = liga({ modulo: 'cultivos', clase: 'costos', documentos: [] });
 const anulada = (base: LigaDeMovimiento): LigaDeMovimiento => ({ ...base, situacion: 'anulada', documentos: [] });
 
+const SUELTA = { marcadaParaModulo: null, puedeAnular: true };
 const TODO: AccesoALigas = { moduloActivo: () => true, puede: () => true };
 const APAGADO: AccesoALigas = { moduloActivo: () => false, puede: () => true };
 const SIN_PERMISO: AccesoALigas = { moduloActivo: () => true, puede: () => false };
@@ -32,19 +33,19 @@ describe('la explicación de una nota ligada, con el módulo activo y sin él', 
       'aplicada entera',
       liga(),
       'Aplicada al pago 4 de Cuentas por pagar. Para cambiarla, anule primero ese pago.',
-      'Aplicada al pago 4 de Cuentas por pagar, que hoy no está activo. Para cambiarla, pida al administrador de su cuenta que lo active y anule primero ese pago.',
+      'Aplicada al pago 4 de Cuentas por pagar, que hoy no está activo. Para cambiarla, pida a soporte que lo active. Después anule ese pago.',
     ],
     [
       'aplicada en parte',
       liga({ situacion: 'vigente_en_parte' }),
       'Aplicada en parte al pago 4 de Cuentas por pagar. Para cambiarla, anule primero ese pago.',
-      'Aplicada en parte al pago 4 de Cuentas por pagar, que hoy no está activo. Para cambiarla, pida al administrador de su cuenta que lo active y anule primero ese pago.',
+      'Aplicada en parte al pago 4 de Cuentas por pagar, que hoy no está activo. Para cambiarla, pida a soporte que lo active. Después anule ese pago.',
     ],
     [
       'con un cobro vigente',
       cobro(),
       'Respalda el cobro RC-000015 de Ventas y cobros. Para cambiarla, anule primero ese cobro.',
-      'Respalda el cobro RC-000015 de Ventas y cobros, que hoy no está activo. Para cambiarla, pida al administrador de su cuenta que lo active y anule primero ese cobro.',
+      'Respalda el cobro RC-000015 de Ventas y cobros, que hoy no está activo. Para cambiarla, pida a soporte que lo active. Después anule ese cobro.',
     ],
     [
       'con un cobro de cheque rechazado',
@@ -56,7 +57,7 @@ describe('la explicación de una nota ligada, con el módulo activo y sin él', 
       'con costos asignados',
       costos,
       'Tiene costos asignados en Cultivos. Para cambiarla, anule primero la asignación.',
-      'Tiene costos asignados en Cultivos, que hoy no está activo. Para cambiarla, pida al administrador de su cuenta que lo active y anule primero la asignación.',
+      'Tiene costos asignados en Cultivos, que hoy no está activo. Para cambiarla, pida a soporte que lo active. Después anule la asignación.',
     ],
     [
       'con pagos ya anulados',
@@ -75,23 +76,39 @@ describe('la explicación de una nota ligada, con el módulo activo y sin él', 
   it.each(CASOS.map(([caso, unaLiga, activo, apagado]) => ({ caso, unaLiga, activo, apagado })))(
     '$caso',
     ({ unaLiga, activo, apagado }) => {
-      expect(explicacionDeLiga(unaLiga, TODO)).toBe(activo);
-      expect(explicacionDeLiga(unaLiga, APAGADO)).toBe(apagado);
+      expect(explicacionDeLiga(unaLiga, SUELTA, TODO)).toBe(activo);
+      expect(explicacionDeLiga(unaLiga, SUELTA, APAGADO)).toBe(apagado);
     },
   );
 
+  it.each([
+    ['pagos', liga(), 'Tuvo pagos en Cuentas por pagar, hoy anulados'],
+    ['cobros', cobro(), 'Tuvo cobros en Ventas y cobros, hoy anulados'],
+  ])('con %s ya anulados y la nota aún marcada solo dice que se anula si el módulo está activo', (_, base, frase) => {
+    const marcada = { marcadaParaModulo: base.modulo, puedeAnular: false };
+    expect(explicacionDeLiga(anulada(base), marcada, APAGADO)).toBe(
+      `${frase}. Sigue marcada para ese módulo, que hoy no está activo. Para cambiarla, pida a soporte que lo active.`,
+    );
+    expect(explicacionDeLiga(anulada(base), { ...marcada, puedeAnular: true }, TODO)).toBe(
+      `${frase}: se puede anular, pero no eliminar.`,
+    );
+    expect(explicacionDeLiga(anulada(base), { ...SUELTA, puedeAnular: false }, TODO)).toBe(`${frase}.`);
+  });
+
   it('con varios pagos dice hasta tres números y luego cuántos más', () => {
-    expect(explicacionDeLiga(liga({}, '4', '7'), TODO)).toBe(
+    expect(explicacionDeLiga(liga({}, '4', '7'), SUELTA, TODO)).toBe(
       'Aplicada a los pagos 4 y 7 de Cuentas por pagar. Para cambiarla, anule primero esos pagos.',
     );
-    expect(explicacionDeLiga(liga({}, '4', '7', '9', '11', '12'), TODO)).toContain('a los pagos 4, 7, 9 y 2 más de');
+    expect(explicacionDeLiga(liga({}, '4', '7', '9', '11', '12'), SUELTA, TODO)).toContain(
+      'a los pagos 4, 7, 9 y 2 más de',
+    );
   });
 
   it('sin permiso en el otro módulo dice a quién pedirlo y no hay enlace', () => {
-    expect(explicacionDeLiga(liga(), SIN_PERMISO)).toBe(
+    expect(explicacionDeLiga(liga(), SUELTA, SIN_PERMISO)).toBe(
       'Aplicada al pago 4 de Cuentas por pagar. Para cambiarla, anule primero ese pago. Pídalo a quien lleva Cuentas por pagar.',
     );
-    expect(explicacionDeLiga(costos, SIN_PERMISO)).not.toContain('Pídalo');
+    expect(explicacionDeLiga(costos, SUELTA, SIN_PERMISO)).not.toContain('Pídalo');
     expect(destinosDeLigas([liga(), cobro()], SIN_PERMISO)).toEqual([]);
   });
 

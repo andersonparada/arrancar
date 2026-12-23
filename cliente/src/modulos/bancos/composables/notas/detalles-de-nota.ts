@@ -21,12 +21,21 @@ export { CLASE_DE_TIPO, SIGNO_DE_TIPO };
 export const tituloDeNota = (nota: Pick<Movimiento, 'tipo'>): string =>
   OPCIONES_DE_TIPO[nota.tipo as 'credito' | 'debito'];
 
-/** Lo que otros módulos tienen ligado a la nota y su salida; de una ya anulada o revertida no se dice lo anulado. */
-function detallesDeLigas(nota: Movimiento, acceso: AccesoALigas): DetalleDeRegistro[] {
+const aviso = (valor: string): DetalleDeRegistro => ({ etiqueta: 'Aviso', valor, largo: true });
+
+/**
+ * Lo que otros módulos tienen ligado a la nota o esperan de ella, y la salida. En una ya anulada, revertida o que es
+ * la reversión de otra no queda nada que cambiar: no se dice lo anulado ni que active un módulo.
+ */
+function avisosDeModulos(nota: Movimiento, acceso: AccesoALigas): DetalleDeRegistro[] {
   const baja = marcaDeReversion(nota) !== undefined;
-  return nota.ligas
+  const avisos = nota.ligas
     .filter(({ situacion }) => !baja || situacion !== 'anulada')
-    .map((liga) => ({ etiqueta: 'Aviso', valor: explicacionDeLiga(liga, acceso), largo: true }));
+    .map((liga) => aviso(explicacionDeLiga(liga, nota, acceso)));
+  const espera = baja ? null : moduloInactivoQueEspera(nota, acceso.moduloActivo);
+  // La explicación de una liga ya dice que su módulo no está activo.
+  if (espera && !nota.ligas.some(({ modulo }) => modulo === espera)) avisos.push(aviso(textoDeModuloInactivo(espera)));
+  return avisos;
 }
 
 /** De dónde viene la nota si la generó o la marcó otro módulo, y lo que eso implica para corregirla. */
@@ -38,12 +47,7 @@ function detallesDeOrigen(nota: Movimiento, acceso: AccesoALigas): DetalleDeRegi
   if (origen) detalles.push({ etiqueta: 'Origen', valor: origen.replace('Origen: ', '') });
   const explicacion = explicacionDeOrigen(nota);
   if (explicacion) detalles.push({ etiqueta: 'Nota', valor: explicacion, largo: true });
-  detalles.push(...detallesDeLigas(nota, acceso));
-  const espera = moduloInactivoQueEspera(nota, acceso.moduloActivo);
-  // La explicación de una liga ya dice que su módulo no está activo.
-  if (espera && !nota.ligas.some(({ modulo }) => modulo === espera)) {
-    detalles.push({ etiqueta: 'Aviso', valor: textoDeModuloInactivo(espera), largo: true });
-  }
+  detalles.push(...avisosDeModulos(nota, acceso));
   return detalles;
 }
 
