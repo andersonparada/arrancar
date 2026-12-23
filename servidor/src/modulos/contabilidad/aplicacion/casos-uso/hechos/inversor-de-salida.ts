@@ -10,13 +10,8 @@ import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { LectorDeHistoria } from './lector-de-historia.js';
 import { lineasAlReves, type LoQueSeConserva } from './lineas-al-reves.js';
 import { antesDeArmar, laMayor, type Hecho, type Resuelta } from './salida-resuelta.js';
+import { costoManualAnterior, type Vuelta } from './vuelta-de-costo-manual.js';
 import { RECURSO_DE_DOCUMENTOS_DE_COMPRA } from '../../../dominio/hechos/reglas/libro-de-compras-registrado.js';
-
-interface Vuelta {
-  plan: PartidaPlanificada;
-  inversa: VueltaDePuente;
-  hecho: Hecho;
-}
 
 /** Cuándo se hizo de verdad la salida: la de un descarte completado después lo dice en sus datos. */
 const momentoDe = ({ evento }: EventoConEstado): Date => {
@@ -80,7 +75,8 @@ export class InversorDeSalida {
     const dia = await this.dependencias.calendario.primerDiaAbierto(plan.fechaDelHecho);
     const deOtro = partida.ejercicio !== Number(dia.slice(0, 4));
     const conserva = deOtro ? await this.queSeConserva(vuelta, evento) : null;
-    const lineas = await lineasAlReves(this.dependencias, { partida, lado: inversa.lado, conserva });
+    const lado = inversa.compra ? inversa.lado : 'ambos';
+    const lineas = await lineasAlReves(this.dependencias, { partida, lado, conserva });
     return { partida: { ...plan, lineas } };
   }
 
@@ -123,17 +119,19 @@ export class InversorDeSalida {
     }
   }
 
-  private segunSuHecho(vuelta: Vuelta, { estado, errorCodigo }: EventoConEstado): Resuelta {
+  private async segunSuHecho(vuelta: Vuelta, salida: EventoConEstado): Promise<Resuelta> {
     const { inversa, hecho } = vuelta;
+    const { estado, errorCodigo } = salida;
     if (errorCodigo === 'concepto_de_gasto_pendiente') return { ...sinPartida, reprocesar: inversa.salida };
     if (estado === null || estado === 'pendiente' || estado === 'con_error')
       throw new AltaPorContabilizar(hecho.evento.nombre);
     // Un costo manual o una nota sin marca de antes del inicio los trae la apertura: su vuelta va contra la transitoria.
-    if (!inversa.decideLaFecha && estado === 'anterior_al_inicio') return this.contraLaTransitoria(vuelta);
-    return sinPartida;
+    if (inversa.decideLaFecha || estado !== 'anterior_al_inicio') return sinPartida;
+    if (inversa.compra) return this.contraLaTransitoria(vuelta);
+    return this.contraLaTransitoria(await costoManualAnterior(this.dependencias, { vuelta, salida }));
   }
 
-  private contraLaTransitoria({ plan, inversa }: Vuelta): Resuelta {
+  private contraLaTransitoria({ plan, inversa }: Pick<Vuelta, 'plan' | 'inversa'>): Resuelta {
     return inversa.sinPartida ? { partida: { ...plan, lineas: inversa.sinPartida } } : sinPartida;
   }
 }

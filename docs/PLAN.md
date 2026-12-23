@@ -7788,3 +7788,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   transitoria; la nota sin marca usa la historia de la línea (A-1) y separa su IVA no acreditable (A-2); no se aplica a un activo antes de su
   fecha de efecto (C-8) ni se pospone el inicio de la empresa con ella aplicada; pruebas que faltaban. Sin claves ni migraciones nuevas.
   Detalle en `docs/modulos/diseno-contabilidad.md`, respuesta del representante sobre C-8, A-1 y A-2.
+- **2026-12-23, CT-ORI-g: costos manuales de un bien de control.** Anular en otro ejercicio mira las cuentas de los dos lados (con las dos de
+  resultados, ajustes contra ajustes) y, antes del inicio contable, el Debe de un año anterior va a ajustes; pruebas de la partida, de su
+  anulación y de los rubros por procedencia. El activo del balance queda en CT-ORI-l. Sin claves ni migraciones nuevas. Detalle en
+  `docs/modulos/diseno-contabilidad.md`, respuesta del representante sobre los costos manuales de un bien de control.
