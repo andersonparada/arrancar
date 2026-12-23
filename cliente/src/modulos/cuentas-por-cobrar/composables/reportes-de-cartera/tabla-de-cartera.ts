@@ -1,7 +1,7 @@
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 
 /** La forma común de los ocho reportes: con ella se dibujan la tabla, las tarjetas del celular y el papel. */
-export type TipoDeCelda = 'texto' | 'fecha' | 'dinero' | 'entero';
+export type TipoDeCelda = 'texto' | 'fecha' | 'dinero' | 'entero' | 'detalle';
 
 export interface ColumnaDeCartera {
   clave: string;
@@ -68,6 +68,7 @@ const vacia = (celda: Celda): celda is null | undefined | '' => celda === null |
 
 const FORMATOS: Record<TipoDeCelda, (celda: string | number) => string> = {
   texto: String,
+  detalle: String,
   fecha: (celda) => formatearFecha(String(celda)),
   dinero: (celda) => formatearMonto(celda),
   entero: (celda) => Number(celda).toLocaleString('es-GT'),

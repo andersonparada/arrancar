@@ -1,0 +1,109 @@
+/** Lo que entregan los reportes de ventas, caja y auditoría. El dinero viaja como texto en quetzales. */
+
+export type TipoDeDato = 'texto' | 'entero' | 'decimal' | 'fecha' | 'siNo';
+
+export interface ReporteDeVentas {
+  titulo: string;
+  desde: string | null;
+  hasta: string;
+  filtros: string;
+  /** Quien lo pide no ve todas las cajas: los totales no son de toda la empresa. */
+  parcial: boolean;
+  notas: string[];
+  totales: { clave: string; etiqueta: string; valor: string }[];
+  secciones: {
+    clave: string;
+    titulo: string;
+    columnas: { clave: string; titulo: string; tipo: TipoDeDato }[];
+    filas: Record<string, string | number | boolean | null>[];
+  }[];
+}
+
+export interface AnulacionDeCobro {
+  fecha: string;
+  motivo: string;
+  anuladoPor: string | null;
+  autorizadoPor: string | null;
+  sinOtraPersona: boolean;
+}
+
+export interface CobroDirecto {
+  numeroImpreso: string | null;
+  fecha: string;
+  clienteNombre: string;
+  medio: string | null;
+  monto: string;
+  registradoPor: string | null;
+  clases: ('formal' | 'control')[];
+  anulacion: AnulacionDeCobro | null;
+}
+
+export interface DevolucionDelEfectivo {
+  fecha: string;
+  numero: number;
+  anioDeNumero: number;
+  clienteNombre: string;
+  recibo: string;
+  fechaDelRecibo: string;
+  medio: string;
+  referencia: string | null;
+  motivo: string;
+  monto: string;
+  cobradoPor: string | null;
+  recibidoPor: string | null;
+  registradoPor: string | null;
+  autorizadoPor: string | null;
+  autoaprobada: boolean;
+  autorizador: { usuarioDesde: string; dadoDeAltaPor: string | null; contrasenaPuestaPorOtro: boolean } | null;
+  fechaDeAnulacion: string | null;
+}
+
+export interface VentaSinCaja {
+  fecha: string;
+  numero: string;
+  cliente: string;
+  vendedor: string | null;
+  medio: string;
+  clase: 'formal' | 'control';
+  monto: string;
+  fechaDeAnulacion: string | null;
+}
+
+export interface CantidadYTotal {
+  cantidad: number;
+  total: string;
+}
+
+export interface CobradoSinCajaNiBanco {
+  desde: string;
+  hasta: string;
+  cobros: CobroDirecto[];
+  anuladosDePeriodosAnteriores: CobroDirecto[];
+  totalesPorMedio: Record<string, string>;
+  efectivoYChequesDelPeriodo: string;
+  devoluciones: DevolucionDelEfectivo[];
+  totalDevueltoEnEfectivo: string;
+  totalDevueltoPorOtrosMedios: string;
+  devueltoSinReciboPorDepositar: string;
+  cuadre: {
+    saldoAnterior: string;
+    cobrado: string;
+    anuladoDeRecibosAnteriores: string;
+    devueltoEnEfectivo: string;
+    devolucionesAnterioresAnuladas: string;
+    depositado: string;
+    depositosAnterioresAnulados: string;
+    diferenciaPorRevisar: string;
+    valoresPorDepositar: string;
+  };
+  valoresPorDepositar: string;
+  contadoSinCaja: { ventas: VentaSinCaja[]; total: string; anulado: string; neto: string; parcial: boolean };
+  control: {
+    devolucionesAutoaprobadas: CantidadYTotal;
+    devolucionesAnuladas: CantidadYTotal;
+    recibosAnuladosSinOtraPersona: CantidadYTotal;
+    faltantesAlDepositar: CantidadYTotal;
+    sobrantesAlDepositar: CantidadYTotal;
+  };
+  avisos: string[];
+}

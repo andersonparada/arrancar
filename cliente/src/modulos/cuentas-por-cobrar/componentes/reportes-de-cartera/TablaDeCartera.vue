@@ -1,9 +1,6 @@
 <script setup lang="ts">
-import {
-  esNumerica,
-  formatearCeldaDeCartera,
-  type TablaDeCartera,
-} from '../../composables/reportes-de-cartera/tabla-de-cartera';
+import { esNumerica, type TablaDeCartera } from '../../composables/reportes-de-cartera/tabla-de-cartera';
+import CeldaDeCartera from './CeldaDeCartera.vue';
 
 /** El reporte como tabla (pantallas anchas y papel); cada sección lleva su título y los totales van en negrita. */
 defineProps<{ tabla: TablaDeCartera; titulo: string }>();
@@ -53,7 +50,7 @@ defineProps<{ tabla: TablaDeCartera; titulo: string }>();
             class="px-3 py-2 align-top print:px-1"
             :class="esNumerica(columna) ? 'text-right whitespace-nowrap tabular-nums' : ''"
           >
-            {{ formatearCeldaDeCartera(fila.celdas[columna.clave], columna, fila.esTotal) }}
+            <CeldaDeCartera :celda="fila.celdas[columna.clave]" :columna="columna" :es-total="fila.esTotal" />
           </td>
         </tr>
       </tbody>

@@ -1,0 +1,127 @@
+import { NOMBRES_DE_MEDIO } from '../../textos-de-cobros';
+import type {
+  CobradoSinCajaNiBanco,
+  CobroDirecto,
+  DevolucionDelEfectivo,
+  VentaSinCaja,
+} from '../../servicios/reportes-de-ventas.api';
+import { dinero, fecha, filasDe, texto } from '../reportes-de-cartera/tabla-de-cartera';
+import { nombreDelValor } from './nombres-de-valores';
+import { seccionDe } from './vista-de-reporte';
+
+type Fecha = (fecha: string) => string;
+
+const medio = (clave: string | null): string | null =>
+  clave ? (NOMBRES_DE_MEDIO[clave as keyof typeof NOMBRES_DE_MEDIO] ?? clave) : null;
+
+const COLUMNAS_DE_COBRO = [
+  texto('recibo', 'Recibo'),
+  fecha('fecha', 'Fecha'),
+  texto('cliente', 'Cliente'),
+  texto('medio', 'Medio'),
+  texto('cobro', 'Cobró'),
+  dinero('monto', 'Monto'),
+  texto('anulacion', 'Anulación'),
+];
+
+function anulacionDe({ anulacion }: CobroDirecto, enFecha: Fecha): string | null {
+  if (!anulacion) return null;
+  const { fecha: cuando, motivo, anuladoPor, autorizadoPor, sinOtraPersona } = anulacion;
+  const quien = [
+    anuladoPor && `anuló ${anuladoPor}`,
+    autorizadoPor && `autorizó ${autorizadoPor}`,
+    sinOtraPersona && 'sin otra persona',
+  ].filter(Boolean);
+  return `${enFecha(cuando)}: ${motivo}${quien.length ? ` (${quien.join(', ')})` : ''}`;
+}
+
+const cobros = (lista: CobroDirecto[], enFecha: Fecha) =>
+  filasDe(lista, (c) => ({
+    recibo: c.numeroImpreso,
+    fecha: c.fecha,
+    cliente: c.clienteNombre,
+    medio: medio(c.medio),
+    cobro: c.registradoPor,
+    monto: c.monto,
+    anulacion: anulacionDe(c, enFecha),
+  }));
+
+const COLUMNAS_DE_DEVOLUCION = [
+  texto('numero', 'Devolución'),
+  fecha('fecha', 'Fecha'),
+  texto('cliente', 'Cliente'),
+  texto('origen', 'Sale de'),
+  texto('medio', 'Medio'),
+  texto('motivo', 'Motivo'),
+  texto('cobro', 'Cobró'),
+  texto('recibio', 'Recibió el dinero'),
+  texto('registro', 'Registró'),
+  texto('autorizo', 'Autorizó'),
+  texto('autorizante', 'Sobre quien autorizó'),
+  dinero('monto', 'Monto'),
+  fecha('anulada', 'Anulada'),
+];
+
+function autorizanteDe({ autorizador }: DevolucionDelEfectivo, enFecha: Fecha): string | null {
+  if (!autorizador) return null;
+  const { usuarioDesde, dadoDeAltaPor, contrasenaPuestaPorOtro } = autorizador;
+  return [
+    `Usuario desde ${enFecha(usuarioDesde)}`,
+    dadoDeAltaPor && `lo dio de alta ${dadoDeAltaPor}`,
+    contrasenaPuestaPorOtro && 'otra persona le puso la contraseña en los 30 días anteriores',
+  ]
+    .filter(Boolean)
+    .join('; ');
+}
+
+const autorizoDe = ({ autorizadoPor, autoaprobada }: DevolucionDelEfectivo): string | null =>
+  autoaprobada ? `${autorizadoPor ?? ''} (autoaprobada)`.trim() : autorizadoPor;
+
+const devoluciones = (lista: DevolucionDelEfectivo[], enFecha: Fecha) =>
+  filasDe(lista, (d) => ({
+    numero: d.anioDeNumero ? `${d.anioDeNumero}-${d.numero}` : String(d.numero),
+    fecha: d.fecha,
+    cliente: d.clienteNombre,
+    origen: `${d.recibo} del ${enFecha(d.fechaDelRecibo)}`,
+    medio: [medio(d.medio), d.referencia].filter(Boolean).join(' '),
+    motivo: d.motivo,
+    cobro: d.cobradoPor,
+    recibio: d.recibidoPor,
+    registro: d.registradoPor,
+    autorizo: autorizoDe(d),
+    autorizante: autorizanteDe(d, enFecha),
+    monto: d.monto,
+    anulada: d.fechaDeAnulacion,
+  }));
+
+const COLUMNAS_DE_CONTADO = [
+  texto('numero', 'Venta'),
+  fecha('fecha', 'Fecha'),
+  texto('cliente', 'Cliente'),
+  texto('vendedor', 'Vendedor'),
+  texto('medio', 'Medio'),
+  texto('clase', 'Clase'),
+  dinero('monto', 'Monto'),
+  fecha('anulada', 'Anulada'),
+];
+
+const contado = (ventas: VentaSinCaja[]) =>
+  filasDe(ventas, (v) => ({
+    ...v,
+    clase: nombreDelValor('', 'clase', v.clase),
+    anulada: v.fechaDeAnulacion,
+  }));
+
+/** Los listados del reporte; los vacíos no salen. */
+export function seccionesDeDetalle(reporte: CobradoSinCajaNiBanco, enFecha: Fecha) {
+  return [
+    seccionDe('Cobros del período', COLUMNAS_DE_COBRO, cobros(reporte.cobros, enFecha)),
+    seccionDe(
+      'Anulados de períodos anteriores',
+      COLUMNAS_DE_COBRO,
+      cobros(reporte.anuladosDePeriodosAnteriores, enFecha),
+    ),
+    seccionDe('Devoluciones', COLUMNAS_DE_DEVOLUCION, devoluciones(reporte.devoluciones, enFecha)),
+    seccionDe('Ventas de contado sin caja', COLUMNAS_DE_CONTADO, contado(reporte.contadoSinCaja.ventas)),
+  ].filter(({ tabla }) => tabla.secciones.some(({ filas }) => filas.length > 0));
+}

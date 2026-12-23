@@ -6,6 +6,7 @@ import {
   type FilaDeCartera,
   type TablaDeCartera,
 } from '../../composables/reportes-de-cartera/tabla-de-cartera';
+import CeldaDeCartera from './CeldaDeCartera.vue';
 
 /** El reporte como tarjetas para el celular: la primera columna (o el concepto del total) es el título. */
 const props = defineProps<{ tabla: TablaDeCartera; titulo: string }>();
@@ -39,7 +40,7 @@ const conValor = (fila: FilaDeCartera) =>
             <template v-for="columna in conValor(fila)" :key="columna.clave">
               <dt class="text-tierra-500 dark:text-tierra-300">{{ columna.titulo }}</dt>
               <dd class="break-words" :class="esNumerica(columna) ? 'text-right tabular-nums' : ''">
-                {{ formatearCeldaDeCartera(fila.celdas[columna.clave], columna, fila.esTotal) }}
+                <CeldaDeCartera :celda="fila.celdas[columna.clave]" :columna="columna" :es-total="fila.esTotal" />
               </dd>
             </template>
           </dl>
