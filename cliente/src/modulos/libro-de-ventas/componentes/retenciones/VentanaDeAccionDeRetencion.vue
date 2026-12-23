@@ -11,10 +11,17 @@ import {
   sinMesesAnterioresALaFactura,
   type EdicionDeAccion,
 } from '../../composables/retenciones/acciones-de-retencion';
+import { notasDelCambioDePeriodo } from '../../composables/retenciones/cambio-de-periodo';
 import { VENTANA_DE_AJUSTE, VENTANA_DE_ANULACION_DE_RETENCION, VENTANA_DE_PERIODO } from '../../textos-de-retenciones';
 
 /** Ajustar el monto, cambiar el período o anular una retención; todas piden el motivo y dicen qué va a pasar. */
-const props = defineProps<{ abierta: boolean; enviando: boolean; errores: Record<string, string> }>();
+const props = defineProps<{
+  abierta: boolean;
+  enviando: boolean;
+  errores: Record<string, string>;
+  fechaDeConstancia: string | null;
+  falloDeConstancia: boolean;
+}>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAccion>({ required: true });
 
@@ -29,6 +36,11 @@ const periodos = computed(() =>
     edicion.value.retencion?.fechaDelDocumento ?? null,
   ),
 );
+const notas = computed(() => {
+  const { retencion, accion, periodo } = edicion.value;
+  if (!retencion || accion !== 'periodo') return [];
+  return notasDelCambioDePeriodo(retencion, periodo, props.fechaDeConstancia);
+});
 const formulario = 'form-accion-de-retencion';
 </script>
 
@@ -37,7 +49,10 @@ const formulario = 'form-accion-de-retencion';
     <form :id="formulario" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
       <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ textos.ayuda }}</p>
       <p class="rounded-lg bg-tierra-100 p-3 text-sm dark:bg-tierra-800" role="status">
-        {{ resumenDeAccion(edicion) }}
+        {{ resumenDeAccion(edicion, props.fechaDeConstancia) }}
+      </p>
+      <p v-if="props.falloDeConstancia" class="text-sm text-red-700 dark:text-red-400" role="alert">
+        {{ VENTANA_DE_PERIODO.sinFechaDeConstancia }}
       </p>
       <CampoTexto
         v-if="edicion.accion === 'ajustar'"
@@ -56,6 +71,9 @@ const formulario = 'form-accion-de-retencion';
         :opciones="periodos"
         :error="errores.periodo"
       />
+      <ul v-if="notas.length" class="space-y-2 text-sm text-tierra-600 dark:text-tierra-300" role="status">
+        <li v-for="nota in notas" :key="nota">{{ nota }}</li>
+      </ul>
       <CampoTexto
         v-model="edicion.motivo"
         etiqueta="Motivo"

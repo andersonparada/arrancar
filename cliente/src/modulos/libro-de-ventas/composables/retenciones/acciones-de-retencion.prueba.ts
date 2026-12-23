@@ -56,9 +56,7 @@ describe('errores antes de enviar', () => {
 describe('resumen de lo que va a pasar', () => {
   it('cada acción dice su efecto', () => {
     expect(resumenDeAccion(con({ monto: '100.00' }))).toContain('Pasará a');
-    expect(resumenDeAccion(con({ accion: 'periodo' }))).toContain('todavía no se resta');
-    const conPapel = { ...con({ accion: 'periodo' }), retencion: retencionRecibida({ constanciaId: 'k1' }) };
-    expect(resumenDeAccion(conPapel)).toContain('Noviembre de 2026');
+    expect(resumenDeAccion(con({ accion: 'periodo' }))).toContain('Se resta en: noviembre de 2026.');
     expect(resumenDeAccion(con({ accion: 'anular' }))).toContain('Dejará de contar');
     expect(resumenDeAccion({ ...con({}), retencion: null })).toBe('');
   });

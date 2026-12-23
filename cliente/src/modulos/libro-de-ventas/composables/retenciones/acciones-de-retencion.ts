@@ -1,7 +1,7 @@
 import { aCentavos } from '../comunes/dinero';
 import type { RetencionRecibida } from '../../servicios/retenciones.api';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { esperaConstancia, periodoEnLetras, SIN_CONSTANCIA_NO_SE_RESTA } from './datos-de-retenciones';
+import { resumenDelPeriodo } from './cambio-de-periodo';
 import { primerDia } from './mes-de-la-retencion';
 
 export const MAXIMO_DEL_MOTIVO_DE_RETENCION = 300;
@@ -72,17 +72,12 @@ export function sinMesesAnterioresALaFactura<T extends { valor: string }>(
   return opciones.filter((opcion) => opcion.valor !== '' && opcion.valor >= minimo);
 }
 
-const dondeCuentaHoy = (retencion: RetencionRecibida): string =>
-  esperaConstancia(retencion)
-    ? `${SIN_CONSTANCIA_NO_SE_RESTA}.`
-    : `Hoy cuenta en ${periodoEnLetras(retencion.periodoDeAplicacion)}.`;
-
-/** Qué va a pasar, antes de confirmar. */
-export function resumenDeAccion(edicion: EdicionDeAccion): string {
+/** Qué va a pasar, antes de confirmar. La fecha de la constancia solo cuenta al cambiar el período. */
+export function resumenDeAccion(edicion: EdicionDeAccion, fechaDeConstancia: string | null = null): string {
   const { retencion } = edicion;
   if (!retencion) return '';
   const base = `${retencion.nombreDeLaRegla}, ${formatearMonto(retencion.monto)}`;
   if (edicion.accion === 'ajustar') return `${base}. Pasará a ${formatearMonto(edicion.monto || '0')}.`;
-  if (edicion.accion === 'periodo') return `${base}. ${dondeCuentaHoy(retencion)}`;
+  if (edicion.accion === 'periodo') return `${base}. ${resumenDelPeriodo(retencion, fechaDeConstancia)}`;
   return `${base}. Dejará de contar y no podrá recuperarla: tendría que informarla de nuevo.`;
 }

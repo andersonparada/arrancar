@@ -48,13 +48,17 @@ const ESTADOS_EDITABLES: readonly EstadoVisibleDeRetencion[] = ['esperada', 'inf
 const ESTADOS_CON_CONSTANCIA_POSIBLE: readonly EstadoVisibleDeRetencion[] = [...ESTADOS_EDITABLES, 'descontada'];
 
 /** Qué acciones muestra una retención, según el estado que deduce el servidor. */
-export function accionesDeLaRetencion(retencion: Pick<RetencionRecibida, 'estadoVisible' | 'regla'>) {
+export function accionesDeLaRetencion(
+  retencion: Pick<RetencionRecibida, 'estadoVisible' | 'regla' | 'constanciaId' | 'estado'>,
+) {
   const sinTocar = ESTADOS_EDITABLES.includes(retencion.estadoVisible);
   return {
     ajustar: sinTocar,
     anular: sinTocar,
     constancia: ESTADOS_CON_CONSTANCIA_POSIBLE.includes(retencion.estadoVisible),
-    periodo: retencion.estadoVisible !== 'anulada' && !esDeFacturaEspecial(retencion.regla),
+    // En el IVA sin constancia el cambio no tendría efecto: el mes se calcula de nuevo al anotarla.
+    periodo:
+      retencion.estadoVisible !== 'anulada' && !esDeFacturaEspecial(retencion.regla) && !esperaConstancia(retencion),
   };
 }
 
