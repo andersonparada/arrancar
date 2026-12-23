@@ -3,6 +3,7 @@
  * acreditable), antes y después del inicio, y el enlace que falta. Cada empresa es independiente.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { importarExcel, libroConFilas } from './soporte/apertura-por-api.js';
 import { saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY, instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
@@ -114,6 +115,22 @@ describe('la apertura sin el enlace de la puente', () => {
 
   beforeAll(async () => {
     p = await prepararPuente(entorno, 'puentesinenlace', { sinPuente: true });
+  });
+
+  it('la puente solo admite cuentas de propiedad, planta y equipo u otros activos, también por Excel', async () => {
+    const { propietario } = p.e.cuenta;
+    const ruta = '/api/contabilidad/enlaces';
+    const deEfectivo = { llave: null, cuentaId: p.cuentas.proveedores };
+
+    const directo = await propietario.put(`${ruta}/puente_compras_de_activos`, deEfectivo);
+    const filas = [{ Rol: 'Puente de compras de activos', Cuenta: '1.3' }];
+    const contenido = await libroConFilas(propietario, ruta, filas);
+    const importado = await importarExcel(propietario, ruta, { contenido, ensayo: false });
+
+    exigir(directo, 400);
+    expect(directo.cuerpo.error.mensaje).toContain('Propiedad, planta y equipo, Otros activos');
+    expect(importado.cuerpo.guardado).toBe(false);
+    expect(importado.cuerpo.errores).toHaveLength(1);
   });
 
   it('no se arma y lo dice; con el enlace, sí', async () => {

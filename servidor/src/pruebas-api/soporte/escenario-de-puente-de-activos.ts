@@ -46,7 +46,10 @@ async function crearCuentas(e: EscenarioDeBandeja): Promise<Record<Nombre, strin
   }
   const balance = (codigo: string, nombre: string) => crearCuentaDeDetalle(propietario, { codigo, nombre });
   return {
-    puente: await balance('1.1', 'Puente de compras de activos'),
+    puente: await crearCuentaDeDetalle(propietario, {
+      ...{ codigo: '1.1', nombre: 'Puente de compras de activos' },
+      rubro: 'otros_activos',
+    }),
     iva: await balance('1.2', 'IVA crédito'),
     ivaNoAcreditable: await crearCuentaDeDetalle(propietario, { codigo: '2.1', nombre: 'IVA gasto', resultados: true }),
     proveedores: await balance('1.3', 'Proveedores'),
