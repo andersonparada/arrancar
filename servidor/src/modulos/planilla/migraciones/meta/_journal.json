@@ -589,6 +589,13 @@
       "when": 1797941555901,
       "tag": "0083_pl_8d_periodos_de_los_danos",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1798040976032,
+      "tag": "0084_funciones_de_disparador_con_ruta",
+      "breakpoints": true
     }
   ]
 }

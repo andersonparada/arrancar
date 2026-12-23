@@ -295,6 +295,13 @@
       "when": 1797398824557,
       "tag": "0041_estado_de_alta",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798040971405,
+      "tag": "0042_funciones_de_disparador_con_ruta",
+      "breakpoints": true
     }
   ]
 }
