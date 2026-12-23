@@ -16,6 +16,8 @@ defineProps<{
   enviando: boolean;
   errores: Record<string, string>;
   encima?: boolean;
+  /** El botón que confirma: `peligro` por omisión; `primario` si la acción protege en vez de quitar. */
+  variante?: 'primario' | 'peligro';
 }>();
 const motivo = defineModel<string>({ required: true });
 defineEmits<{ guardar: []; cerrar: [] }>();
@@ -39,7 +41,9 @@ defineEmits<{ guardar: []; cerrar: [] }>();
     </form>
     <template #pie>
       <BotonBase variante="secundario" :deshabilitado="enviando" @click="$emit('cerrar')">Cancelar</BotonBase>
-      <BotonBase tipo="submit" form="accion-con-motivo" variante="peligro" :cargando="enviando">{{ boton }}</BotonBase>
+      <BotonBase tipo="submit" form="accion-con-motivo" :variante="variante ?? 'peligro'" :cargando="enviando">
+        {{ boton }}
+      </BotonBase>
     </template>
   </VentanaModal>
 </template>

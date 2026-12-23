@@ -43,6 +43,7 @@ const anchoCompleto = ['opciones', 'otro'].includes(props.variable.control.tipo)
       v-if="puedeGestionar && variable.auditada"
       v-model="borradores[llaveDelMotivo(variable)] as string | null"
       etiqueta="Motivo del cambio (obligatorio al guardar o quitar)"
+      :longitud-maxima="500"
     />
 
     <div v-if="puedeGestionar" class="grid grid-cols-1 gap-3" :class="{ 'sm:grid-cols-2': !anchoCompleto }">

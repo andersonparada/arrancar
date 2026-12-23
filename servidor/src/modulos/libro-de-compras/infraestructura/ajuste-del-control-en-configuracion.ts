@@ -12,8 +12,8 @@ export const CLAVE_DEL_CONTROL = 'libro-de-compras.periodos.control_de_declarado
 
 /**
  * El bloqueo de períodos declarados es una variable de configuración del nivel empresa (`control_de_declarados`):
- * así la instalación puede fijar un valor para todas y cada empresa lo cambia para sí. Quién y cuándo lo cambió
- * salen de la misma fila de configuración y, con su motivo, de la auditoría.
+ * cada empresa lo cambia para sí y siempre con motivo (AUD-1). Quién y cuándo lo cambió salen de la misma fila de
+ * configuración y, con su motivo, de la auditoría.
  */
 export class AjusteDelControlEnConfiguracion implements AjusteDelControl {
   encendido(): Promise<boolean> {
@@ -43,7 +43,7 @@ export class AjusteDelControlEnConfiguracion implements AjusteDelControl {
     return { encendido: await this.encendido(), actualizadoEn: fila?.actualizadoEn ?? null, actualizadoPor };
   }
 
-  async establecer(encendido: boolean): Promise<void> {
+  async establecer(encendido: boolean, motivo: string): Promise<void> {
     const { cuentaId, empresaId, usuarioId } = contextoEnCurso();
     await configuracion.establecer.ejecutar({
       destino: { cuentaId, empresaId },
@@ -51,6 +51,7 @@ export class AjusteDelControlEnConfiguracion implements AjusteDelControl {
       nivel: 'empresa',
       valor: encendido,
       usuarioId,
+      motivo,
     });
   }
 }

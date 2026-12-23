@@ -23,12 +23,13 @@ export const CONTROL_DE_PERIODOS = {
     'No bloquea: anotar constancias de retención, marcar enteros, resolver retenciones por resolver, ni los datos de proveedores y conceptos.',
   encender: 'Encender el bloqueo',
   apagar: 'Apagar el bloqueo',
-  confirmarEncender: {
-    titulo: 'Encender el bloqueo',
-    mensaje:
-      'Desde ahora no se podrá registrar, anular ni eliminar facturas en los períodos declarados. Los períodos que declare después también quedarán bloqueados.',
-    textoConfirmar: 'Encender el bloqueo',
-  },
+  encenderTitulo: 'Encender el bloqueo de períodos declarados',
+  encenderAyuda: 'Diga por qué enciende el bloqueo (por ejemplo, «ya se presentaron las declaraciones del año»).',
+  encenderResumen: [
+    'No se podrá registrar, anular ni eliminar facturas en los períodos declarados.',
+    'Los períodos que declare después también quedarán bloqueados.',
+    'Queda registrado quién lo encendió y por qué.',
+  ],
   apagarTitulo: 'Apagar el bloqueo de períodos declarados',
   apagarAyuda: 'Diga por qué apaga el bloqueo (por ejemplo, «registrar facturas olvidadas y luego rectificar»).',
   apagarResumen: [

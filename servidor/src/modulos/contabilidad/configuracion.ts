@@ -20,6 +20,7 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
     predeterminado: false,
     niveles: ['empresa'],
     publica: true,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'contabilidad.bancos.comisiones_con_factura',

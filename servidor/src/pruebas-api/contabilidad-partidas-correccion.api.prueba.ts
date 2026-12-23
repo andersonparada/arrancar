@@ -105,9 +105,15 @@ describe('respaldo de la partida', () => {
 describe('aprobación', () => {
   it('con la variable de la empresa, la partida pasa por aprobar y la aprueba otra persona', async () => {
     await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
+    const sinMotivo = await entorno.soporte.put('/api/configuracion/contabilidad.partidas.requieren_aprobacion', {
+      nivel: 'empresa',
+      valor: true,
+    });
+    expect(sinMotivo.cuerpo.error.codigo).toBe('motivo_de_configuracion_requerido');
     const cambio = await entorno.soporte.put('/api/configuracion/contabilidad.partidas.requieren_aprobacion', {
       nivel: 'empresa',
       valor: true,
+      motivo: 'La empresa pide revisar las partidas',
     });
     expect(cambio.estado).toBe(204);
     const rol = (nombres: string, permisos: string[]) =>
@@ -129,7 +135,9 @@ describe('aprobación', () => {
     expect(enviada.cuerpo.estado).toBe('por_aprobar');
     expect(propia.cuerpo.error.codigo).toBe('aprobar_la_propia');
     expect(aprobada.cuerpo).toMatchObject({ estado: 'contabilizada' });
-    await entorno.soporte.delete('/api/configuracion/contabilidad.partidas.requieren_aprobacion?nivel=empresa');
+    await entorno.soporte.delete(
+      '/api/configuracion/contabilidad.partidas.requieren_aprobacion?nivel=empresa&motivo=Restablecer',
+    );
   });
 });
 
