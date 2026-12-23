@@ -1485,7 +1485,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-3 | **Hecho (2026-12-23), ver §19.4.** Labores, formas y precios: tablas, permisos, auditoría, funciones de «ya se usó» y reglas de rebaja; sin Excel | Servidor | PL-DIA-1 | Demo, bloque 1 |
 | PL-DIA-4 | **Hecho (2026-12-23), ver §19.5.** Pantallas «Labores y precios», con «Precios que ya no alcanzan» y «hacen falta 11 cajas» | Cliente | PL-DIA-3 | Demo, bloque 1 |
 | PL-DIA-5a (se une con 5b) | **Hecho (2026-12-23), ver §19.6.** Las seis tablas del día con sus funciones y disparadores; preparar y guardar, con causa por persona, horas extra, total del grupo y cruce con jornadas. Casos 25 y 28 | Servidor | PL-DIA-2a, PL-DIA-3 | Demo, bloque 1 |
-| PL-DIA-5b (se une con 5a) | Clave con contenido, borrador, alta de personas desde el día, pendientes (también la cantidad en blanco) y revisiones; bloqueo al calcular y aprobar; los dos papeles de intervinientes. Casos 29 a 31, sin el recargo | Servidor | PL-DIA-5a | Demo, bloque 1 |
+| PL-DIA-5b (se une con 5a), **hecho** (§19.7) | Clave con contenido, borrador, alta de personas desde el día, pendientes (también la cantidad en blanco) y revisiones; bloqueo al calcular y aprobar; los dos papeles de intervinientes. Casos 29 a 31, sin el recargo | Servidor | PL-DIA-5a | Demo, bloque 1 |
 | PL-DIA-6a | Corregir y anular, con las personas que no se ven y el motivo solo cuando toca | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-6b | Completar precios pendientes, atender revisiones y «No se le dio trabajo» | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-7a | Pantalla del día en celular y escritorio, sin Cultivos: quién vino, causa, horas de más, labores, «Total del grupo» y sumas | Cliente | PL-DIA-5b | Demo, bloque 1 |
@@ -1767,6 +1767,41 @@ Pendientes:
 - La línea «Medios días que paga la empresa: 12 personas, Q780.00» (§6.4) es del cálculo y sus avisos.
 - `importe_estimado` y `complemento_estimado` quedan nulos hasta PL-DIA-8b.
 - Al unir con otra rama que traiga migraciones de Planilla hay que renumerar: la prueba de permisos lee `0108_pl_dia_5a_funciones_del_dia.sql`.
+
+### 19.7 PL-DIA-5b, hecho (2026-12-23)
+
+Migraciones `planilla/0109` (huella en `operaciones_idempotentes`, `novedades.cantidad` sin escala fija y los dos papeles) y `0110`
+(funciones, correcciones de 5a y el disparador de la escala). Rutas nuevas bajo `/planilla/dias-de-cuadrilla`: `PUT` y `DELETE borrador`,
+`GET datos-para-altas`, `GET personas-fuera` y `POST posibles-duplicados`.
+
+Decisiones:
+
+- **Asueto o descanso trabajado:** el día se guarda entero y no nace ninguna novedad de esa persona; queda la revisión
+  `descanso_o_asueto`. Es descanso el último día de su semana (fecha ancla del grupo) o el que sigue a seis trabajados; el medio asueto
+  cuenta solo pasado el medio día. Los asuetos son los de ley, los de la fiesta de su localidad y los de la empresa.
+- **Horas:** una sola revisión de horas por persona, con esta prioridad: labor peligrosa, tarea ese día, más del máximo (así no se paga dos
+  veces). Se recortan las horas extra y la asistencia conserva lo escrito.
+- **Pendientes:** sin precio, sin jornal y sin cantidad dejan el renglón sin novedad; la parte sin labor de quien cobra por tarea queda sin
+  pago. Calcular los rechaza (`dias_por_completar`); aprobar, además, `revisiones_sin_atender` y `dias_sin_calcular`. El finiquito no se revisa.
+  Cuentan las personas cuyo grupo ese día es el de la planilla; del día que no se ve se dice «Cuadrilla de otra localidad o grupo».
+- **Clave:** con la misma clave y otro contenido responde 409 `clave_con_otro_contenido`.
+- **Borrador:** 20 guardados por minuto y usuario; de una persona nueva solo su nombre; guardar el día borra el propio.
+- **Altas desde el día:** `personaNueva` en lugar de `trabajadorId`, con el permiso `planilla.trabajadores.crear` y las reglas del alta rápida de
+  PL-CU (la misma función).
+- **Intervinientes:** `dia_de_cuadrilla` (quien anotó, cambió o atendió un día que la planilla paga o revisa) y `precio_de_labor` (quien puso un
+  precio que paga).
+- **Menores de 5a:** aviso `asistente_con_ausencia`; las tarjetas propuestas solo traen identificadores de la lista; `horas` se rechaza hasta
+  PL-DIA-19; depurar borradores exige al menos un día; la novedad de días admite hasta cuatro decimales; la parte sin labor entra al mínimo con la
+  actividad de la condición; con menos de una centésima por persona el error es `total_no_alcanza`.
+
+Pendientes:
+
+- Corregir, anular, completar precios, atender revisiones y el «No se le dio trabajo» del caso 30: PL-DIA-6a y 6b. Hasta entonces un día
+  con algo pendiente o por revisar no se puede resolver desde la aplicación, y detiene la planilla.
+- El recargo del asueto o descanso trabajado y la configuración `planilla.dias.sin_labor`.
+- La pantalla (PL-DIA-7a) debe mandar `personaNueva`, guardar el borrador y ofrecer las altas.
+- El depurado diario de borradores (PL-DIA-21): la función existe y nadie la llama.
+- Siguen los de 5a: el mínimo usa el departamento de la condición; cambiar la actividad de una labor cambia el de los días sin calcular.
 
 ---
 
