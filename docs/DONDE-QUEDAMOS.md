@@ -184,6 +184,20 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
 - **Menor de CT-ORI-ec:** la ayuda de C-6 habla de «balance» también sin Contabilidad, y ninguna prueba fija su texto; el mensaje de
   `mejora_anterior_a_una_nota` no dice con qué fecha volver a aplicar la nota; la tarjeta de la nota no muestra el exceso solo fiscal; la ventana se titula
   «Anular mejora» también para una nota de crédito. Sumar la pestaña Mejoras a CT-QA.
+- **Menor de QA-R (lo recoge QA-R2):**
+  - Pago sustituto deshecho: al deshacer la decisión de un cheque de apertura anulado, la nota queda sin origen, pero la decisión la sigue citando. Bancos ofrece
+    «Eliminar» y la base lo rechaza con un mensaje genérico (`movimientos-ligados.consulta.ts` de Cuentas por pagar). Es el mismo hueco que «Cultivos con la
+    asignación ya anulada».
+  - `puedeCorregir` (`acciones-posibles.ts` de Bancos) no mira si el mes está conciliado: ofrece «Editar» y el servidor lo rechaza. El dato ya está en
+    `HechosDeUnMovimiento`.
+  - Cheques caducos: si el lote solo trae cheques de Cuentas por pagar, el aviso no dice que el lote entero puede rechazarse. «Sin clasificar»: con «Solo con
+    sugerencia» encendido y sin filas, dice que no queda nada y esconde el interruptor.
+  - Lo que Cultivos impide está escrito en su raíz de composición (`composicion/asignaciones.ts`); va en su dominio, con prueba unitaria. El TSDoc de
+    `Movimiento` quedó encima de `LigaDeMovimiento` (`movimientos.api.ts` del cliente).
+  - Medir el reporte grande de movimientos: la pregunta va a todos los módulos y Cultivos consulta una vez por movimiento.
+  - **Al unir CXC-5:** en el reporte de Movimientos, la nota de un cobro rechazado diría «Respalda el cobro RC-…», como si siguiera vigente
+    (`textosDelReporte`): agregar «cuyo cheque fue rechazado», con su prueba de API.
+  - Navegador: tarjeta de la nota, «Sin clasificar», lote de cheques caducos, ficha del pago con nota conciliada y quitar la marca, a 390 px y en modo oscuro.
 - **Menor de CT-ORI-d (lo recoge CT-ORI-g):**
   - `avisoDeCostosPosteriores` (`saldos-de-apertura.ts`) dice «Ese costo no está en la apertura» también cuando viene de una compra marcada y anterior al
     inicio, que sí está en «Compras de activos por capitalizar»: el contador podría sumarlo dos veces.

@@ -144,7 +144,7 @@ ya existen (por ejemplo, las de Clientes) conservan también el de cuenta.
 | **B4 Chequeras y cheques** | Chequeras por rango, emisión y anulación de cheques. |
 | **B5 Conciliación** | Conciliación mensual, bloqueo de movimientos y bitácora. |
 | **QA-R Listas y movimientos ligados** | Hecho (2026-12-22): ver «QA-R» al final. |
-| **QA-R2 Cheques ligados y documentos de otros módulos** | Pendiente, antes del primer cliente: cheques con costos asignados, «se anula desde Planilla» (o el módulo que sea), Cultivos con la asignación ya anulada, cheques y notas de un módulo no activo (también en Cheques caducos) y los textos que mandan a activar un módulo («pida a soporte»). |
+| **QA-R2 Cheques ligados y documentos de otros módulos** | Pendiente, antes del primer cliente: cheques con costos asignados, «se anula desde Planilla» (o el módulo que sea), Cultivos con la asignación ya anulada, cheques y notas de un módulo no activo (también en Cheques caducos) y los textos que mandan a activar un módulo («pida a soporte»). También lo de «Menor de QA-R» en `docs/DONDE-QUEDAMOS.md`. |
 | **QA-R3 Referencia de una nota aplicada** | Pendiente: corregir solo referencia y observaciones (`bancos.notas.corregir_referencia_de_aplicadas`). |
 
 **B1 hecho (2026-09-27).** Recursos Banco (catálogo) y CuentaBancaria (ficha
