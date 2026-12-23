@@ -2,7 +2,6 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { leerDocumentoDeSolicitud } from '../../core/archivos/http/leer-documento.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { CorregirLineaDeAjuste } from '../aplicacion/casos-uso/ajustes/corregir-linea-de-ajuste.js';
-import type { CompletarSoporteDeAjuste } from '../aplicacion/casos-uso/ajustes/completar-soporte-de-ajuste.js';
 import type { AprobarAjuste } from '../aplicacion/casos-uso/ajustes/aprobar-ajuste.js';
 import type { ListarAjustes, ObtenerAjuste } from '../aplicacion/casos-uso/ajustes/obtener-y-listar-ajustes.js';
 import type { RechazarAjuste, AnularAjuste } from '../aplicacion/casos-uso/ajustes/rechazar-y-anular-ajuste.js';
@@ -19,7 +18,6 @@ import type {
   MotivoDeAjusteSolicitado,
   ParamsAjuste,
   ParamsLineaDeAjuste,
-  SoportePosteriorSolicitado,
 } from './ajustes.esquemas-http.js';
 import { vistaDe, vistaDelAjusteDe } from './vista-de-la-solicitud.js';
 
@@ -33,7 +31,6 @@ export interface CasosDeUsoDeAjustes {
   obtener: ObtenerAjuste;
   subirSoporte: SubirSoporteDeAjuste;
   abrirSoporte: AbrirSoporteDeAjuste;
-  completarSoporte: CompletarSoporteDeAjuste;
 }
 
 /** El soporte se muestra en el navegador, sin guardarse en caché y con un nombre que arma el servidor. */
@@ -103,16 +100,4 @@ export class AjustesControlador {
 
   abrirSoporte = async (solicitud: FastifyRequest<{ Params: ParamsLineaDeAjuste }>, respuesta: FastifyReply) =>
     enviarSoporte(respuesta, await this.casosDeUso.abrirSoporte.ejecutar(operadorDe(solicitud), solicitud.params));
-
-  completarSoporte = async (
-    solicitud: FastifyRequest<{ Params: ParamsLineaDeAjuste; Querystring: SoportePosteriorSolicitado }>,
-  ) => {
-    const { contenido, nombre } = await leerDocumentoDeSolicitud(solicitud);
-    const soporteNumero = solicitud.query.soporteNumero ?? null;
-    return this.casosDeUso.completarSoporte.ejecutar(
-      operadorDe(solicitud),
-      { ...solicitud.params, contenido, nombre, soporteNumero },
-      vistaDe(solicitud),
-    );
-  };
 }

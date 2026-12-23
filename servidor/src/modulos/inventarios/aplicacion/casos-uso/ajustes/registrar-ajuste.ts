@@ -47,6 +47,7 @@ const lineaNueva = ({ costoManual, ...linea }: LineaDeAjusteEscrita, indice: num
   id: randomUUID(),
   orden: indice + 1,
   soporteArchivoId: null,
+  soporteFecha: null,
   costoTotal: costoManual,
   requiereFactura: false,
 });

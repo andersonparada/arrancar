@@ -15,6 +15,7 @@ import { rutasDeTraslados } from './composicion/traslados.js';
 import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
 import { rutasDeCierres } from './composicion/cierres.js';
 import { rutasDeAjustes } from './composicion/ajustes.js';
+import { rutasDeSoporteYFactura } from './composicion/soporte-y-factura.js';
 import { rutasDeConteos } from './composicion/conteos.js';
 import { rutasDeDevolucionesDeObra } from './composicion/devoluciones-de-obra.js';
 import { rutasDeSalidasEspeciales } from './composicion/salidas-especiales.js';
@@ -184,6 +185,7 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeSalidasEspeciales(),
     rutasDeDevolucionesDeObra(),
     rutasDeAjustes(),
+    rutasDeSoporteYFactura(),
     rutasDeConteos(),
     rutasDeDeterioros(),
     rutasDeReportesDeInventarios(),

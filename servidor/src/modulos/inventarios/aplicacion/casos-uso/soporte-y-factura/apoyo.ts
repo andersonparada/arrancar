@@ -1,0 +1,61 @@
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { ajusteSegunLaVista, type AjusteDto } from '../../dto/ajuste.dto.js';
+import type { VistaDelKardex } from '../../dto/documento.dto.js';
+import type { HuellaDeArchivo, LineaConFactura } from '../../puertos/soporte-y-factura.js';
+import type { AjusteGuardado } from '../../puertos/repositorio-de-ajustes.js';
+import { buscarBloqueando } from '../ajustes/aprobar-ajuste.js';
+import { RECURSO_DE_AJUSTES } from '../ajustes/dependencias-de-ajustes.js';
+import type { DependenciasDeSoporteYFactura } from './dependencias.js';
+
+export interface AjusteTomado {
+  ajuste: AjusteGuardado;
+  lineas: LineaConFactura[];
+}
+
+/** Toma la fila del ajuste (la seguridad por bodega está ahí) y lee sus líneas. */
+export async function tomarAjuste(
+  dependencias: DependenciasDeSoporteYFactura,
+  ajusteId: string,
+): Promise<AjusteTomado> {
+  const ajuste = await buscarBloqueando(dependencias, ajusteId);
+  return { ajuste, lineas: await dependencias.soporteYFactura.lineas(ajuste.id) };
+}
+
+/** @throws RecursoNoEncontrado si la línea no es del ajuste. */
+export function lineaDe(lineas: readonly LineaConFactura[], lineaId: string): LineaConFactura {
+  const linea = lineas.find((candidata) => candidata.id === lineaId);
+  if (!linea) throw new RecursoNoEncontrado('La línea del ajuste');
+  return linea;
+}
+
+export interface CambioAuditado {
+  ajusteId: string;
+  accion: 'corregir' | 'quitar';
+  operacion: string;
+  /** El ajuste como estaba antes del cambio. */
+  antes: AjusteDto;
+  lineaIds: readonly string[];
+  archivoAnterior?: HuellaDeArchivo | null;
+  motivo?: string;
+}
+
+/** Una entrada en la auditoría, en la transacción en curso, con las líneas como estaban. */
+export function auditarLineas(dependencias: DependenciasDeSoporteYFactura, cambio: CambioAuditado): Promise<void> {
+  const { ajusteId, accion, operacion, antes, lineaIds, motivo } = cambio;
+  const lineas = antes.lineas.filter(({ id }) => lineaIds.includes(id));
+  return dependencias.auditoria.registrar({
+    recurso: RECURSO_DE_AJUSTES,
+    registroId: ajusteId,
+    accion,
+    anterior: { operacion, lineas, archivoAnterior: cambio.archivoAnterior ?? null },
+    motivo,
+  });
+}
+
+export async function respuestaDelAjuste(
+  dependencias: DependenciasDeSoporteYFactura,
+  datos: { ajusteId: string; vista: VistaDelKardex; avisos?: string[] },
+): Promise<AjusteDto> {
+  const ajuste = await dependencias.consultasDeAjustes.obtener(datos.ajusteId);
+  return { ...ajusteSegunLaVista(ajuste, datos.vista), avisos: datos.avisos ?? [] };
+}

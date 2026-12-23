@@ -116,6 +116,7 @@ const lineaDeAjuste = (diferencia: DiferenciaDeConteo, indice: number): LineaDeA
   movimientoDeOrigenId: null,
   soporteNumero: null,
   soporteArchivoId: null,
+  soporteFecha: null,
   costoTotal: null,
   requiereFactura: false,
   observacion: null,

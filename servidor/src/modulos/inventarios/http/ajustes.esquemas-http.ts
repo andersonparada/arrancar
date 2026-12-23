@@ -49,6 +49,7 @@ export const esquemaFiltrosDeAjustes = z.object({
   bodegaId: z.uuid().optional(),
   desde: fechaOpcional().optional(),
   hasta: fechaOpcional().optional(),
+  factura: z.literal('pendiente').optional(),
 });
 
 export type AjusteSolicitado = z.infer<typeof esquemaAjuste>;
@@ -57,6 +58,3 @@ export type MotivoDeAjusteSolicitado = z.infer<typeof esquemaMotivoDeAjuste>;
 export type ParamsAjuste = z.infer<typeof esquemaParamsAjuste>;
 export type ParamsLineaDeAjuste = z.infer<typeof esquemaParamsLineaDeAjuste>;
 export type FiltrosDeAjustesSolicitados = z.infer<typeof esquemaFiltrosDeAjustes>;
-
-export const esquemaSoportePosterior = z.object({ soporteNumero: textoOpcional(60) });
-export type SoportePosteriorSolicitado = z.infer<typeof esquemaSoportePosterior>;

@@ -1,8 +1,13 @@
 import type { CausaDeAjuste, EstadoDeAjuste, OrigenDeAjuste } from '../../dominio/ajuste.js';
 import type { VistaDelKardex } from './documento.dto.js';
+import {
+  lineaSegunLosCostos,
+  type SoporteYFacturaDeAjusteDto,
+  type SoporteYFacturaDeLineaDto,
+} from './soporte-y-factura.dto.js';
 
 /** Una línea de un ajuste. Sin `costos.ver`, `costoTotal` va en `null` (INV-A7). */
-export interface LineaDeAjusteDto {
+export interface LineaDeAjusteDto extends SoporteYFacturaDeLineaDto {
   id: string;
   articuloId: string;
   articuloCodigo: string;
@@ -24,7 +29,7 @@ export interface LineaDeAjusteDto {
   observacion: string | null;
 }
 
-export interface AjusteDto {
+export interface AjusteDto extends SoporteYFacturaDeAjusteDto {
   id: string;
   numero: number;
   fecha: string;
@@ -53,6 +58,8 @@ export interface FiltrosDeAjustes {
   bodegaId?: string;
   desde?: string;
   hasta?: string;
+  /** Solo los que tienen algún faltante «Pendiente» de factura. */
+  factura?: 'pendiente';
 }
 
 /** Una línea de la solicitud: la cantidad va con signo y como texto, en la unidad escrita (la base si no se indica). */
@@ -83,8 +90,9 @@ export interface VistaDelAjuste extends VistaDelKardex {
 
 /** Sin `costos.ver`, el ajuste solo lleva cantidades. */
 export function ajusteSegunLaVista(ajuste: AjusteDto, vista: VistaDelKardex): AjusteDto {
-  if (vista.verCostos) return ajuste;
-  return { ...ajuste, lineas: ajuste.lineas.map((linea) => ({ ...linea, costoTotal: null })) };
+  const lineas = ajuste.lineas.map((linea) => lineaSegunLosCostos(linea, vista.verCostos));
+  if (vista.verCostos) return { ...ajuste, lineas };
+  return { ...ajuste, lineas: lineas.map((linea) => ({ ...linea, costoTotal: null })) };
 }
 
 export interface SolicitudDeRechazo {
