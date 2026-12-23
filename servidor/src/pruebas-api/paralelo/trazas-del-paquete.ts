@@ -13,14 +13,21 @@ function delFuente(marco: NodeJS.CallSite): NodeJS.CallSite {
   const punto = mapa.findEntry((marco.getLineNumber() ?? 1) - 1, (marco.getColumnNumber() ?? 1) - 1);
   if (!('originalSource' in punto)) return marco;
   const fuente = resolve(dirname(archivo), punto.originalSource);
+  const donde = `${fuente}:${punto.originalLine + 1}:${punto.originalColumn + 1}`;
+  const funcion = marco.getFunctionName();
   const cambios: Record<string, () => unknown> = {
     getFileName: () => fuente,
     getScriptNameOrSourceURL: () => fuente,
     getLineNumber: () => punto.originalLine + 1,
     getColumnNumber: () => punto.originalColumn + 1,
+    toString: () => (funcion ? `${funcion} (${donde})` : donde),
   };
   return new Proxy(marco, {
-    get: (uno, clave) => cambios[String(clave)] ?? (Reflect.get(uno, clave) as () => unknown).bind(uno),
+    get(uno, clave) {
+      const valor: unknown = cambios[String(clave)] ?? Reflect.get(uno, clave);
+      // Los métodos de V8 exigen el objeto original. No todo lo que se pide existe (por ejemplo, `Symbol.toPrimitive`).
+      return typeof valor === 'function' ? (valor.bind(uno) as unknown) : valor;
+    },
   });
 }
 
