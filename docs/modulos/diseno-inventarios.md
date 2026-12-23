@@ -559,6 +559,9 @@ marcada **quita la marca** en el libro con la orden `libro-de-compras.cambiar_ma
 transacción (§4.1), y devolverla a la bandeja la vuelve a poner; esta tabla queda como la historia con el motivo. Una nota
 de crédito sin marca (que la bandeja muestra por su factura) se descarta sin tocar el libro.
 
+Con INV-5d gana la causa del descarte de una compra anterior al inicio de la empresa: ver «INV-5d: diseño de datos
+(2026-12-23)», al final.
+
 ### 5.17 `inventarios.ajustes` y `inventarios.lineas_de_ajuste`
 
 **`ajustes`** (alcance por bodega):
@@ -1266,8 +1269,9 @@ texto.
 | **INV-4** | `0004_inv4_kardex`: métodos de costeo (elegir, con el `check` de `desde` de V-1), documentos, movimientos (con `tipo = 'traslado'` y `movimientos_bodega_idx`), existencias, saldos, capas, recálculos (con las columnas de repartos); entradas manuales (donación con valor razonable, V-10), salidas por consumo (destino `gasto`), anular; candados; kardex por bodega con su propio saldo y sin los saldos de la empresa para quien no ve todas; pruebas de concurrencia, de recálculo, de RLS con dos bodegueros (R-3) y de cuadre | backend — **hecho** (2026-11-19, migración `0004_inv4_kardex`, con las guardias de unidad base fija, inactivar con existencias y el candado del método; queda `CambiarMetodoDeCosteo`, los cierres reales y los repartos con INV-5, INV-8 y el cambio de método: ver la bitácora de `PLAN.md`) |
 | INV-4c | Existencias, ficha con kardex, Movimientos (entrada y salida), Política de costeo | frontend — **hecho** (2026-11-23; el kardex es una pantalla propia por artículo, no una pestaña de la ficha; salidas a obra de activos fijos y salidas especiales quedan para sus pasos) |
 | **INV-5** | Bandeja por recibir, recepciones, devoluciones (PEPS sobre su capa), rebajas, descartes **con la orden `libro-de-compras.cambiar_marca_de_inventario`** (V-8; la orden la programa el libro en este mismo paso, con su auditoría y su prueba), avisos del libro (R-1) y mensaje del error de llave en el libro | backend — **hecho** (2026-11-19, migración `0005_inv5_recepciones`, con la columna `quito_la_marca` en los descartes; la devolución valida su costo contra la línea de la nota y su fecha contra las entradas; quedan los costos adicionales, el aviso del umbral de Activos fijos y el bloqueo del cierre: ver la bitácora de `PLAN.md`) |
-| INV-5c | Por recibir | frontend — **hecho** (2026-11-23, con recepción en lote, descartar, devolución y rebaja; falta filtrar por proveedor y listar lo descartado, que va en INV-5d; correcciones de la revisión aplicadas el mismo día) |
-| INV-5d | Lista de lo descartado en «Por recibir», con «Devolver a la bandeja»; índice parcial. Además, causa del descarte en una compra emitida antes del inicio de la empresa: «Ya está en los saldos iniciales» va a `apertura_por_regularizar` y no al gasto, y Cultivos no ofrece ni acepta esa línea para un ciclo. Lo diseña `arquitecto-de-datos` (si no cabe en un paso, lo parte en otra fila con el mismo plazo) y lo valida `contador-guatemala`. Pruebas: las dos causas, en compra y en nota de crédito, con la puente en cero y el gasto sin cambio en la primera; ida y vuelta con cada cuenta en cero; IVA no acreditable; los tres valores de la clave; la línea rechazada en Cultivos antes y después de cerrar un mes de Inventarios; Contabilidad apagada y reproceso; en la lista, otro día y otro usuario, sin permiso, documento anulado, paginación y otra empresa | backend + frontend — **pendiente**; antes del primer cliente que use Inventarios o Cultivos. Reemplaza la pregunta que CU-5f hace en toda línea apartada: con «Ya está en los saldos iniciales» no se ofrece ni se acepta, con «Es un gasto» sigue la regla de CU-5f, y en los descartes sin causa la pregunta sigue. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d, y `diseno-cultivos.md`, «Respuesta del representante del usuario (2026-12-22): CU-5f» |
+| INV-5c | Por recibir | frontend — **hecho** (2026-11-23, con recepción en lote, descartar, devolución y rebaja; falta filtrar por proveedor y listar lo descartado, que va en INV-5d e INV-5dc; correcciones de la revisión aplicadas el mismo día) |
+| INV-5d | Causa del descarte en una compra emitida antes del inicio de la empresa: «Ya está en los saldos iniciales» va a `apertura_por_regularizar` y no al gasto, y Cultivos no ofrece ni acepta esa línea para un ciclo ni para la bolsa común. Lista de lo descartado en «Por recibir», con filtros, y avisos al devolver a la bandeja; índice parcial. Además, lo que el diseño encontró: la fecha de efecto en el cambio de marca, las notas de crédito marcadas que hoy no salen en la bandeja y la línea que se registró con Inventarios apagado. Migración `0035`. Pruebas: las dos causas, en compra y en nota de crédito, con la puente en cero y el gasto sin cambio en la primera; ida y vuelta con cada cuenta en cero; IVA no acreditable; los tres valores de la clave; la línea rechazada en Cultivos antes y después de cerrar un mes de Inventarios; Contabilidad apagada y reproceso; en la lista, otro día y otro usuario, sin permiso, documento anulado, paginación y otra empresa; y las demás del diseño | backend — **pendiente**; **diseñado** (2026-12-23, «INV-5d: diseño de datos (2026-12-23)», al final); falta que lo valide `contador-guatemala` y programarlo; antes del primer cliente que use Inventarios o Cultivos. Reemplaza la pregunta que CU-5f hace en toda línea apartada: con «Ya está en los saldos iniciales» no se ofrece ni se acepta, con «Es un gasto» sigue la regla de CU-5f, y en los descartes sin causa la pregunta sigue. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d, y `diseno-cultivos.md`, «Respuesta del representante del usuario (2026-12-22): CU-5f» |
+| INV-5dc | Pestaña «Descartadas» en «Por recibir», con filtros, páginas y «Devolver a la bandeja»; la causa en la ventana de descarte, ya marcada según la clave; textos y ayuda para el contador. Pruebas: cuándo se pide la causa y cuál viene marcada, `ninguna` obliga a elegir, los botones de la nota de crédito, la página que se vacía al devolver, sin permiso, y en el teléfono | frontend — **pendiente**; después de INV-5d y con el mismo plazo. Mismo diseño, «Pantallas (INV-5dc)» |
 | **INV-6** | Traslados con y sin tránsito, neutros para el costeo (§7.2), boleta; prueba de que un traslado con PEPS no cambia el orden de consumo y de que lo que viaja sigue en el valor | backend — **hecho** (2026-11-23, migración `0006_inv6_traslados`; la bitácora de `PLAN.md` dice cómo se resolvió la visibilidad del destino; correcciones de la revisión con la migración `0007_inv6_recepcion_de_traslado`: destinos elegibles, «Por recibir» por bodega de destino, boleta completa para el remitente y guarda de bodegas con traslados en tránsito) |
 | INV-6c | Traslados | frontend — **hecho** (2026-11-24, con recibir desde la lista y la boleta como ficha; ver la bitácora de `PLAN.md`) |
 | **INV-7** | Saldos iniciales, pregunta de EM-2, aviso de fecha de inicio, Excel | backend — **hecho** (2026-11-23, migraciones `0008_inv7_saldos_iniciales` y `0009_inv7_reubicar_saldos_iniciales`; queda el aviso del umbral de Activos fijos con AFI-9; correcciones de la revisión en `0010_inv7_saldo_inicial_sin_repetir`; ver la bitácora de `PLAN.md`) |
@@ -1486,3 +1490,495 @@ el que **Inventarios es opcional**. Producción sigue aparte y depende de Invent
 `registrar_devolucion_de_venta` y `anular_documento_de_origen`, el costo de la devolución que sigue el de su salida (el motor, §7.1) y
 la regla de que un documento con origen solo se anula desde ese origen. La devolución de venta es una entrada que dentro del día se
 ordena con las salidas. Detalle y pendientes en la bitácora de `PLAN.md`.
+
+## INV-5d: diseño de datos (2026-12-23)
+
+Diseño de `arquitecto-de-datos` para **INV-5d** (servidor) e **INV-5dc** (pantallas), de §16. Las reglas y los textos salen de las dos
+respuestas de CT-ORI-d en `diseno-contabilidad.md`: «… P-1, P-2, C-1 a C-3 y desviaciones», decisión 4 (la lista), y «… prueba de la fecha
+de efecto y compras anteriores al inicio de la empresa», decisiones 3 y 4 (la causa). **Falta que lo valide `contador-guatemala`.** La
+migración, las restricciones, el disparador y las consultas se probaron en una base temporal (PostgreSQL 16, con RLS y el usuario
+`arrancar_app`), ya borrada. Volver a descartar una línea con otra causa no se probó ahí: queda en la prueba 2.
+
+- «Compra anterior»: la de un documento emitido antes de la fecha de inicio de la **empresa**. Sin fecha de inicio, ninguna lo es.
+- «La puente» es `puente_compras_de_inventario`; «la transitoria», `apertura_por_regularizar`.
+
+### En breve
+
+- **Base de datos:** una columna nueva, `causa`, en `inventarios.descartes_de_lineas`, con dos restricciones, un índice parcial y un
+  disparador que deja fijo lo que ya decidió una partida. Una migración (`0035`), sin relleno. Sin tablas, RLS, privilegios ni permisos
+  nuevos, y sin migración en Contabilidad, Libro de compras ni Cultivos.
+- **Causa al descartar una compra anterior:** «Ya está en los saldos iniciales» lleva el costo a la transitoria; «Es un gasto», al gasto,
+  como hoy. Propone la clave `inventarios.recepciones.causa_al_descartar_compra_anterior`, por cuenta y empresa.
+- **Lista de descartadas:** `GET /inventarios/por-recibir/descartadas`, 50 por página, con filtros de emisión y proveedor. Sin Excel.
+- **Cultivos** no ofrece ni acepta la línea que ya está en los saldos iniciales.
+- **Tres huecos de hoy se cierran aquí**, porque sin eso la puente no llega a cero o el costo cuenta dos veces: la partida de un descarte
+  hecho antes del inicio (H-1), la nota de crédito que ninguna pantalla muestra (H-2) y la línea que nunca pasó por la puente (H-3).
+- **Descartes ya hechos:** quedan sin causa. Se completan devolviéndolos a la bandeja y descartándolos otra vez.
+- El paso se parte en dos, con el mismo plazo: **INV-5d** (servidor) e **INV-5dc** (pantallas). Entre uno y otro la pantalla de hoy sigue
+  funcionando: si no manda la causa, el servidor usa la de la clave.
+
+### Lo encontrado en el código
+
+| # | Hallazgo | Consecuencia | Qué se hace |
+|---|---|---|---|
+| H-1 | El evento del cambio de marca lleva la fecha **de hoy**, y la compra, la de efecto (la mayor entre la emisión y el inicio de la empresa) | Si la carga se prepara antes del inicio (descarte del 28/12/2026, antes de armar la apertura; empresa y contabilidad desde el 01/01/2027), la compra tiene su partida y el descarte queda `anterior_al_inicio`, sin ella. La puente se queda con saldo para siempre, con cualquier causa | El cambio de marca lleva la fecha de efecto. Cumple en Inventarios la decisión 4 de la segunda respuesta |
+| H-2 | Una nota de crédito **marcada** solo entra a la bandeja si su factura tiene recepciones | Si la factura se descartó, nunca se marcó o es del sistema anterior, la nota queda en la puente y no hay pantalla para sacarla. Pasa justo en este paso: al descartar la factura, su nota desaparece | La bandeja la muestra, solo para descartarla |
+| H-3 | Una línea marcada que se registró con Inventarios apagado fue al **gasto**, no a la puente. Descartarla no publica evento | Con «Ya está en los saldos iniciales», el costo contaría en el gasto y en el saldo inicial | El libro también publica en ese caso y la regla lo saca del gasto |
+| H-4 | La partida que saca una línea de la puente no espera a la de la compra | Si la compra está pendiente o con error, el descarte se adelanta | Con causa, espera |
+| H-5 | Devolver a la bandeja responde `204`, sin avisos | No hay dónde decir «quítela del saldo inicial» | Responde `200` con `avisos`, como Activos fijos |
+| H-6 | Cultivos mira la marca, no el descarte | Hoy ofrece y acepta la línea descartada | Se excluye si su causa es «Ya está en los saldos iniciales» |
+| H-7 | `apertura_por_regularizar` ya está declarada para Inventarios y Libro de compras | El contador ya la puede enlazar | Sin migración en Contabilidad |
+
+### Opciones y elección
+
+| Tema | Elegida | Descartadas |
+|---|---|---|
+| Dónde guardar la causa | Columna en `descartes_de_lineas`. Una fila es un descarte, con quién y cuándo, y al volver a descartar nace otra | Tabla aparte: siempre sería uno a uno. La línea del libro: el libro no sabe de saldos iniciales, y se perdería la historia |
+| Valores de la causa | Dos, fijos en el código | Un catálogo por empresa: cada valor decide una partida y si Cultivos acepta la línea. Lo que se elige por empresa es la causa propuesta y las cuentas |
+| Causa nula | Significa «no se preguntó»: la compra no era anterior, la nota no tenía marca o el descarte es de antes de este paso | Un tercer valor `no_aplica`: si después cambia la fecha de inicio, mentiría |
+| Corregir la causa | Devolver y descartar otra vez. El disparador no deja cambiarla | Una ruta para editarla: tendría que deshacer y rehacer la partida, la auditoría y el veto de Cultivos, que ya existen en devolver y descartar |
+| Descartes ya hechos | Sin relleno | Rellenar con `gasto`: es lo que hizo su partida, pero no lo que alguien respondió, y la lista los mostraría como resueltos |
+| Que la causa solo exista en compras anteriores | Lo exige el caso de uso | Una restricción de la base: las dos fechas están en otras tablas y la de inicio puede cambiar |
+| Contabilidad se entera | Dos datos opcionales en el evento de hoy, sin subir la versión | Un evento nuevo: la regla tendría que buscar «el último cambio de la línea» en dos eventos |
+
+### Tabla `inventarios.descartes_de_lineas`
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `causa` (nueva) | `text` | sí | `saldos_iniciales` o `gasto`; solo si el descarte quitó la marca |
+
+- **Restricciones nuevas:** `descartes_de_lineas_causa_valida` y `descartes_de_lineas_causa_con_marca`. Una nota sin marca no lleva causa:
+  nunca estuvo en la puente y descartarla no mueve ninguna cuenta.
+- **Índice nuevo:** `descartes_de_lineas_recientes_idx (empresa_id, creado_en, id) where vigente`. Se crea ascendente; PostgreSQL lo recorre
+  al revés para «las más recientes primero». Medido con 24,000 descartes de 12 empresas y 1,500 vigentes en la que consulta: la página sale
+  en 13 ms (26 ms sin él, porque recorre los de todas las empresas). Con 21,500 vigentes en una empresa, menos de 1 ms.
+- **Disparador nuevo:** `descartes_de_lineas_fijos`, con `core.proteger_columnas` (el mismo de `movimientos_tipo_fijo`). Devolver a la
+  bandeja solo toca `vigente`, `devuelto_en`, `devuelto_por` y `fecha_de_devolucion`, que siguen libres.
+- **`fecha`** sigue siendo el día real del descarte. El comentario «el mismo del cambio de la marca» se corrige: la partida lleva la fecha
+  de efecto (H-1). Lo que Inventarios informa a una fecha de corte (`lecturas-para-contabilidad.drizzle.ts`) no cambia.
+- Cultivos encuentra el descarte con `descartes_de_lineas_vigente_unico`: no hace falta otro índice.
+
+**Migración `0035_inv5d_causa_del_descarte`** (`npm run bd:generar -w servidor -- inventarios inv5d_causa_del_descarte`; el disparador se
+agrega a mano, como en `0029`). Si otra rama ya usó el `0035`, se vuelve a generar detrás.
+
+```sql
+ALTER TABLE "inventarios"."descartes_de_lineas" ADD COLUMN "causa" text;--> statement-breakpoint
+CREATE INDEX "descartes_de_lineas_recientes_idx" ON "inventarios"."descartes_de_lineas" USING btree ("empresa_id","creado_en","id") WHERE "inventarios"."descartes_de_lineas"."vigente";--> statement-breakpoint
+ALTER TABLE "inventarios"."descartes_de_lineas" ADD CONSTRAINT "descartes_de_lineas_causa_valida" CHECK ("inventarios"."descartes_de_lineas"."causa" is null or "inventarios"."descartes_de_lineas"."causa" in ('saldos_iniciales', 'gasto'));--> statement-breakpoint
+ALTER TABLE "inventarios"."descartes_de_lineas" ADD CONSTRAINT "descartes_de_lineas_causa_con_marca" CHECK ("inventarios"."descartes_de_lineas"."causa" is null or "inventarios"."descartes_de_lineas"."quito_la_marca");--> statement-breakpoint
+-- La causa ya decidió una partida: para corregirla se devuelve la línea a la bandeja y se descarta otra vez.
+CREATE TRIGGER descartes_de_lineas_fijos BEFORE UPDATE ON "inventarios"."descartes_de_lineas"
+FOR EACH ROW EXECUTE FUNCTION core.proteger_columnas('empresa_id', 'documento_de_compra_id', 'linea_de_documento_id', 'motivo', 'causa', 'quito_la_marca', 'fecha', 'estaba_en_el_puente');
+```
+
+`creado_en` y `creado_por` quedan fuera del disparador a propósito: la aplicación no los cambia y las pruebas de «otro día y otro usuario»
+los mueven como dueño de la base. La migración es aditiva: la versión anterior de la aplicación sigue insertando sin `causa`.
+
+### Quién decide la causa
+
+La resuelve el servidor, en una función pura; la pantalla siempre la manda.
+
+| Línea | Causa que llega | Clave | Queda |
+|---|---|---|---|
+| Marcada, de una compra anterior | Alguna | Cualquiera | La que llega |
+| Marcada, de una compra anterior | Ninguna | `saldos_iniciales` o `gasto` | La de la clave |
+| Marcada, de una compra anterior | Ninguna | `ninguna` | 400 `causa_de_descarte_obligatoria` |
+| No es de una compra anterior, o es una nota sin marca | Ninguna | Cualquiera | Nula |
+| No es de una compra anterior, o es una nota sin marca | Alguna | Cualquiera | 400 `causa_de_descarte_no_aplica` |
+
+- Se pregunta con Contabilidad activa o apagada. La respuesta de la ruta dice la causa que quedó.
+- **Si después cambia la fecha de inicio de la empresa**, el descarte no se toca: conserva lo que se respondió. Si la compra pasó a ser
+  anterior y no tiene causa, la lista lo marca y se completa devolviéndola y descartándola otra vez.
+
+### Regla contable
+
+En una factura; en una nota de crédito, Debe y Haber al revés. «A/B/C» es la regla de hoy: del mismo ejercicio, el gasto; de uno anterior,
+otros ingresos (en una nota, el gasto con su aviso); recogido por la apertura, la transitoria; pendiente o con error, espera.
+
+| # | Qué pasa | Causa | El costo estaba en | Debe | Haber | Espera a la compra |
+|---|---|---|---|---|---|---|
+| 1 | Se descarta | Ninguna | La puente | Gasto | Puente | No, como hoy |
+| 2 | Se descarta | «Es un gasto» | La puente | Gasto | Puente | **Sí** (H-4) |
+| 3 | Se descarta | «Ya está en los saldos iniciales» | La puente | **Transitoria** | Puente | **Sí** |
+| 4 | Se descarta | «Ya está en los saldos iniciales» | El gasto (H-3) | **Transitoria** | Gasto, según A/B/C. Si lo recogió la apertura, sin partida | Sí |
+| 5 | Se descarta | Ninguna o «Es un gasto» | El gasto | Sin evento, como hoy | | |
+| 6 | Se devuelve | Ninguna o «Es un gasto» | El gasto | Puente | Gasto, según A/B/C, como hoy | Sí, como hoy |
+| 7 | Se devuelve | «Ya está en los saldos iniciales» | La transitoria | Puente | **Transitoria** | Sí |
+
+- La transitoria y la puente van por el costo completo, en una sola línea, también con IVA no acreditable. El gasto lo separa a su cuenta,
+  como hoy.
+- En la nota de una factura anterior al inicio contable, «el gasto» es la recuperación de costos (`otros_ingresos`), como hoy.
+- Todas son accesorias de la compra: si la compra se anula, se deshacen con ella.
+- **La espera, sin tocar el motor** (filas 2, 3 y 7): `segunElOrigen` con `origenDe(datos)`, el lado de la puente (siempre es una sola
+  línea) y `ejercicioAnterior` y `recogidoPorLaApertura` iguales a esa línea. La partida no cambia, pero espera (caso C).
+- **Fila 4:** es la misma partida que pasa la línea a la puente (`haciaElPuente` y `notaHaciaElPuente`) con la transitoria en lugar de la
+  puente, y con `soloSiCambiaDeCuenta`: transitoria contra transitoria se compensa y el hecho queda `sin_partida`.
+- **Fecha (H-1):** la mayor entre hoy y el inicio de la empresa, al descartar y al devolver. Después del inicio no cambia nada.
+- **Glosa** de las filas 3 y 4: «Compra que ya está en los saldos iniciales». Las demás, las de hoy.
+
+**Ejemplo.** Empresa y contabilidad desde el 01/01/2026, régimen general. Factura del 20/12/2025 por Q1,120.00 (costo Q1,000.00) y su nota
+marcada, del mismo día, por Q224.00 (costo Q200.00). El IVA (Q96.00) y Proveedores (Q896.00) no cambian en ningún caso.
+
+| Saldo (deudor; acreedor con signo menos) | Puente | Transitoria | Gasto | Otros ingresos |
+|---|---|---|---|---|
+| Antes | 800.00 | 0.00 | 0.00 | 0.00 |
+| La factura, «Ya está en los saldos iniciales» | −200.00 | 1,000.00 | 0.00 | 0.00 |
+| Y la nota, igual | **0.00** | **800.00** | **0.00** | **0.00** |
+| En cambio, las dos con «Es un gasto» | **0.00** | 0.00 | 1,000.00 | −200.00 |
+| Las dos devueltas, en cualquiera de los casos | 800.00 | 0.00 | 0.00 | 0.00 |
+
+Sin crédito fiscal, y solo con la factura: la transitoria queda en 1,120.00, y la puente y el gasto en cero.
+
+### Lista de descartadas
+
+`GET /inventarios/por-recibir/descartadas?desde&hasta&proveedorId&pagina&limite`, con `inventarios.recepciones.ver` y
+`exigirLibroDeCompras`.
+
+- Solo descartes vigentes de documentos vigentes. Orden: `creado_en desc, id desc`. `limite` 50 por omisión y 200 como máximo, como en
+  Ventas y cobros.
+- `desde` y `hasta` son de la **emisión** del documento; el orden ya pone primero lo descartado hace poco.
+- `proveedores` trae a los que tienen algo descartado, con su nombre más reciente: el selector no pide permisos de Terceros.
+- El costo se ve sin `inventarios.costos.ver`, como en la bandeja.
+
+```sql
+select d.linea_de_documento_id, d.documento_de_compra_id, l.numero, doc.tipo, doc.serie, doc.numero, doc.fecha_emision, doc.nombre_emisor,
+       c.nombre, l.descripcion, l.total - l.iva + l.iva_no_acreditable as costo,
+       d.motivo, d.causa, d.quito_la_marca, d.creado_en, u.nombres, u.apellidos
+  from inventarios.descartes_de_lineas d
+  join libro_de_compras.lineas_de_documento l on l.id = d.linea_de_documento_id
+  join libro_de_compras.documentos doc on doc.id = l.documento_id
+  join libro_de_compras.conceptos_de_gasto c on c.id = l.concepto_id
+  left join core.usuarios u on u.id = d.creado_por
+ where d.vigente and doc.estado = 'vigente'            -- más los filtros que lleguen
+ order by d.creado_en desc, d.id desc limit $1 offset $2;
+
+-- Los proveedores del selector, sin los filtros de la lista; se ordenan por nombre en el código
+select distinct on (doc.proveedor_id) doc.proveedor_id, doc.nombre_emisor
+  from inventarios.descartes_de_lineas d join libro_de_compras.documentos doc on doc.id = d.documento_de_compra_id
+ where d.vigente and doc.estado = 'vigente'
+ order by doc.proveedor_id, doc.creado_en desc, doc.id desc;
+```
+
+```ts
+export interface LineaDescartadaDto {
+  lineaId: string; documentoId: string; numeroDeLinea: number; tipoDeDocumento: string; documento: string; fechaEmision: string;
+  proveedorNombre: string; conceptoNombre: string; descripcion: string | null;
+  costo: string;                          // positivo, también en una nota
+  motivo: string;
+  causa: CausaDeDescarteDeCompra | null;
+  sinCausa: boolean;                      // quitó la marca de una compra que hoy es anterior y no dice la causa
+  descartadaEn: string; descartadaPorNombre: string | null;
+}
+export interface DescartadasDto {
+  lineas: LineaDescartadaDto[]; total: number; pagina: number; limite: number; proveedores: { id: string; nombre: string }[];
+}
+```
+
+### Notas de crédito que hoy no salen en la bandeja (H-2)
+
+`entraALaBandejaSql` gana una tercera condición: una nota **marcada** entra si a su factura no le queda ninguna línea marcada.
+
+```sql
+or (documentos.tipo = 'nota_de_credito' and lineas_de_documento.es_inventario
+    and not exists (select 1 from libro_de_compras.lineas_de_documento de_la_factura
+                     where de_la_factura.documento_id = documentos.documento_afectado_id and de_la_factura.es_inventario))
+```
+
+| Factura de la nota marcada | Hoy | Con el cambio |
+|---|---|---|
+| Con recepciones vigentes | Sale | Sale |
+| Marcada y todavía por recibir | No sale | No sale: primero se decide la factura |
+| Descartada, nunca marcada o del sistema anterior | **No sale nunca** | Sale, solo para descartarla |
+
+`LineaPorRecibirDto` gana `facturaConEntradas: boolean | null` (nulo si no es una nota). Con `false`, la pantalla no ofrece «Devolver
+mercadería» ni «Rebajar costo», que el servidor ya rechaza. El aviso del cierre de Inventarios usa la misma consulta, así que también las
+cuenta.
+
+### Cultivos
+
+- `sql-de-origenes.ts`: `enSaldosInicialesSql` (existe un descarte vigente con `causa = 'saldos_iniciales'`). `lineaAsignableSql` agrega
+  `and not` de ella; con eso quedan cubiertos la bandeja, los reportes de líneas sin asignar, los ciclos y la bolsa común.
+- `origenes-de-costo.drizzle.ts` la trae como columna para dar su propio motivo, con el código de hoy (`linea_no_asignable`): «La línea no
+  se puede asignar: se descartó en «Por recibir» de Inventarios porque ya está en los saldos iniciales, así que su costo ya está contado. Si
+  fue un error, devuélvala a esa bandeja y descártela como gasto.»
+- El origen se revisa antes que la fecha: se rechaza igual antes y después de cerrar un mes de Inventarios.
+- **Sin carreras:** la marca y el descarte se confirman en la misma transacción, y Cultivos los lee en una sola consulta. Devolver a la
+  bandeja una línea que Cultivos ya costeó sigue vetado (`avisarPorMarcar`): primero se anula la asignación.
+- Con «Es un gasto» y sin causa, la línea se ofrece como hoy.
+
+### Código por módulo
+
+Rutas desde `servidor/src/modulos/`.
+
+**Contrato** (`core/contratos/`)
+
+```ts
+// libro-de-compras-inventario.contratos.ts
+export const CAUSAS_DE_DESCARTE_DE_COMPRA = ['saldos_iniciales', 'gasto'] as const;
+export type CausaDeDescarteDeCompra = (typeof CAUSAS_DE_DESCARTE_DE_COMPRA)[number];
+// En DatosDeCambioDeMarca, opcionales y sin subir la versión:
+causaDelDescarte?: CausaDeDescarteDeCompra | null; // al devolver, la del descarte que se deshace; sin ella, la regla de siempre
+estabaEnElPuente?: boolean;                        // solo cuenta al descartar: falso si el costo fue al gasto (H-3); sin dato, verdadero
+```
+
+La orden `libro-de-compras.cambiar_marca_de_inventario` (`libro-de-compras.contratos.ts`) gana `causaDelDescarte?`. Si CT-ORI-g ya puso en
+el core un tipo con estos valores, se usa ese.
+
+**Inventarios**
+
+| Archivo | Cambio |
+|---|---|
+| `infraestructura/persistencia/descartes.tablas.ts` | Columna, restricciones (los valores salen de la constante, como `tiposEnSql`), índice y comentarios |
+| `configuracion.ts`, `etiquetas-de-configuracion.ts` | La clave y sus tres nombres |
+| `dominio/linea-de-compra.ts` | `esCompraAnterior(linea, fechaDeInicio)`; la usan también `listar-por-recibir.ts` y la lista nueva |
+| `dominio/descarte.ts` | `causaDelDescarte(linea, { pedida, propuesta })`, `avisosDelDescarte(linea, causa)` y `avisosDeLaDevolucion(linea, causa)`, puras |
+| `dominio/errores-de-recepcion.ts` | `CausaDeDescarteObligatoria` y `CausaDeDescarteNoAplica` (`DatoInvalido`, con `{ campo: 'causa' }`) |
+| `aplicacion/puertos/causa-propuesta-del-descarte.ts` y su adaptador | Lee la clave, como `aviso-de-nota-sin-marca`; solo si hace falta |
+| `aplicacion/puertos/repositorio-de-descartes.ts` y su Drizzle | `causa` en `DescarteDeLinea` y en `NuevoDescarte` |
+| `aplicacion/puertos/marca-de-inventario-en-el-libro.ts` | `causaDelDescarte?` en `CambioDeMarcaEnElLibro` |
+| `casos-uso/recepciones/descartar-linea.ts` | Resuelve la causa, la manda al libro, la guarda y la audita. Devuelve `{ lineaId, causa, avisos }` |
+| `casos-uso/recepciones/devolver-linea-a-la-bandeja.ts` | Manda y audita la causa del descarte. Devuelve `{ lineaId, avisos }` |
+| `casos-uso/recepciones/listar-descartadas.ts`, `puertos/consultas-de-descartadas.ts`, `consultas-de-descartadas.drizzle.ts` | La lista, nuevos |
+| `infraestructura/persistencia/sql-de-lineas-de-compra.ts`, `consultas-por-recibir.drizzle.ts`, `dto/por-recibir.dto.ts` | H-2 y `facturaConEntradas` |
+| `http/recepciones.*` | `causa` opcional en el cuerpo (`opcionOpcional`), la ruta nueva y `200` al devolver |
+
+**Libro de compras** (`cambiar-marca-de-inventario.ts`)
+
+- Publica si `linea.enPuenteDeInventario !== esInventario` **o** si `causaDelDescarte === 'saldos_iniciales'` (H-3), con
+  `estabaEnElPuente: linea.enPuenteDeInventario`.
+- `fecha: fechaDeEfectoDe(await reloj.hoy(operador), await empresa.fechaDeInicio(operador))` (H-1). La dependencia nueva es
+  `empresa: Pick<DatosDeLaEmpresaParaDocumentos, 'fechaDeInicio'>`, que la composición ya trae. Si CU-5f ya puso `fechaDeEfecto` en el core,
+  se usa esa.
+
+**Contabilidad:** `dominio/hechos/reglas/libro-de-compras-marca.ts`, con la tabla de la regla. En `revisor-de-cuentas.ts`, el motivo de
+`apertura_por_regularizar_con_saldo` pasa a «Es lo que el contador debe regularizar contra su causa (una compra que ya estaba en los saldos
+iniciales, un error del año o de años anteriores, o una condonación).»
+
+**Cultivos:** los dos archivos de la sección anterior.
+
+### Textos
+
+Los que dictó el representante van tal cual; los marcados «propuesto» los confirma (R-5).
+
+| Dónde | Texto |
+|---|---|
+| Aviso del servidor, sin causa o con «Es un gasto» | El de hoy (`AVISO_DE_DESCARTE`) |
+| Aviso del servidor, «Ya está en los saldos iniciales» (propuesto) | «La línea dejará de ser inventario en el Libro de compras y no vuelve a ser gasto, porque ya está en los saldos iniciales. Si lleva la contabilidad aquí, su monto queda en «Apertura por regularizar» hasta que su contador lo salde.» |
+| Aviso al devolver una factura con esa causa (propuesto) | «Si recibe esta línea, quite la mercadería del saldo inicial: si no, contaría dos veces.» |
+| Aviso al devolver una nota con esa causa (propuesto) | «Si aplica esta nota, revise que el saldo inicial no la traiga ya rebajada: contaría dos veces.» |
+| Error, falta la causa (propuesto) | «Elija por qué descarta esta compra anterior al inicio de la empresa.» |
+| Error, no lleva causa (propuesto) | «La causa solo se pide en una compra emitida antes del inicio de la empresa.» |
+| Bandeja, línea anterior de una factura | «Si la mercadería ya está en el saldo inicial, descarte esta línea. Si no, recíbala aquí y no la cargue también allá.» |
+| Bandeja, línea anterior de una nota (propuesto) | «Si el saldo inicial ya trae rebajada esta nota, descártela. Si no, devuelva la mercadería o rebaje el costo aquí.» |
+| Bandeja, nota con `facturaConEntradas` en falso (propuesto) | «La factura de esta nota no se recibió aquí: la nota no se puede aplicar al inventario, solo descartar.» Si es anterior, agrega: «Elija la misma causa que en su factura.» |
+| Ventana, línea que no es anterior | «La línea dejará de ser inventario en el Libro de compras y volverá a ser gasto con su concepto. Si en realidad es un bien de uso, la marca de activo fijo no se pone desde aquí: se corrige en el libro (anular y registrar de nuevo, si importa la casilla del SAT-2237).» |
+| Ventana, compra anterior | «La línea dejará de ser inventario en el Libro de compras. Vuelve a ser gasto solo si elige «Es un gasto».» |
+| Ventana, nota sin marca | El de hoy (`AVISO_DE_DESCARTE_DE_NOTA`) |
+| Toda ventana de descarte, al final | «Si se equivoca, búsquela en «Descartadas» y devuélvala a la bandeja.» |
+| Opciones de la causa | «Ya está en los saldos iniciales», con «Su costo ya está contado y no va al gasto.», y «Es un gasto», con «Vuelve a ser gasto con su concepto.» (las explicaciones, propuestas) |
+| Las mismas opciones, en una nota (propuesto) | «El saldo inicial ya la trae rebajada.» y «La nota no es de mercadería.» |
+| Lista, descarte sin causa (propuesto) | «Sin causa. Para ponerla, devuélvala a la bandeja y descártela otra vez.» |
+| Ayuda para el contador, solo con Contabilidad activa | «Queda en «Apertura por regularizar». Su contador lo salda según su balance: lo usual es contra Proveedores, porque la deuda también suele quedar dos veces. Si la mercadería se cargó como saldo inicial y su balance no la traía, contra la puente de apertura.» |
+
+### Pantallas (INV-5dc)
+
+- **`PorRecibir.vue`** abre en «Por recibir». Dos pestañas, «Por recibir» y «Descartadas», con el patrón accesible de
+  `PestanasDeLaBandeja.vue`. Lo que hoy está en la página pasa a `ListaPorRecibir.vue`, para no pasar de 120 líneas. Se quita
+  `PanelDeDescartadas.vue`.
+- **`ListaDeDescartadas.vue`** con `FiltrosDeDescartadas.vue` («Emitidas desde», «Emitidas hasta», «Proveedor» y «Quitar filtros»),
+  `TarjetaDeDescartada.vue` y la paginación. `usar-descartadas.ts` la trae al abrir la pestaña y tras descartar o devolver; cambiar un
+  filtro vuelve a la página 1; si la página queda vacía, pasa a la última que exista. «Devolver a la bandeja» va con
+  `v-permiso="'inventarios.recepciones.descartar'"` y muestra los `avisos` con `avisos.info`.
+- **`VentanaDeDescarte.vue`** reemplaza aquí a `VentanaDeMotivo.vue`, que no cambia: la usan otras seis pantallas. Pide la causa solo si la
+  línea está marcada y es anterior, con la de
+  `sesion.config('inventarios.recepciones.causa_al_descartar_compra_anterior', 'saldos_iniciales')` ya elegida; con `ninguna`, sin elegir y
+  sin dejar enviar. La lógica va en `edicion-de-descarte.ts`, sin Vue y con pruebas.
+- **`AyudaDeCompraEnSaldosIniciales.vue`** (`<details>`, como `AyudaDeObraEnUso.vue`) y la misma ayuda en `AYUDA_DE_ROL` de la pantalla de
+  enlaces. Si CT-ORI-g ya la puso, no se repite.
+- **Paginación:** `PaginacionDeLista.vue` está copiada en cinco módulos. La de aquí se crea en `core/componentes`, y las copias se cambian
+  después, aparte, para no chocar con los pasos en paralelo.
+- En el teléfono: una tarjeta por línea, filtros en una columna y el botón de ancho completo.
+
+### Convivencia
+
+| Módulo o caso | Qué pasa |
+|---|---|
+| **CU-5f y CU-5g** (Cultivos) | Ninguno depende del otro; quien llegue segundo ajusta. La pregunta de «línea apartada en Inventarios» queda solo para el descarte vigente **con causa nula**. Con «Es un gasto» sigue la regla de CU-5f; con «Ya está en los saldos iniciales» no hay pregunta, porque la línea no se ofrece |
+| **CT-ORI-g y AF-3d** (Activos fijos) | La misma causa, los mismos valores y la misma forma de lista, en sus propias tablas y clave. Una línea no puede ser de activo fijo y de inventario a la vez |
+| **CT-ORI-h** (anular lo que recogió la apertura) | Al anular, las partidas accesorias de la línea ya se deshacen con la compra. Al diseñarlo hay que comprobar que la línea descartada **con partida propia** no abone otra vez la transitoria |
+| Contabilidad apagada | La causa se guarda igual. Si se activa después, «Reprocesar» saca la partida |
+| Contabilidad que empieza después que la empresa | La apertura trae en la puente lo que seguía por recibir. Lo descartado antes no lleva partida; lo descartado después, sí. Al devolver algo de antes, el Haber va a la transitoria |
+| Contabilidad que empieza antes que la empresa | El saldo inicial de Inventarios abona la transitoria (si el contador no le puso otra cuenta) y el descarte la carga: se cancelan solos |
+| Mes cerrado | Descartar no mueve el kardex: un mes cerrado de Inventarios no lo frena. En Contabilidad, la partida va al primer día abierto, como hoy |
+| Falta el enlace de la transitoria | El descarte se guarda; el hecho queda con error (`falta_enlace`) y se reprocesa al enlazarla |
+| Compra anulada o eliminada | Anulada: sus partidas se deshacen, sale de la lista y ya no se puede devolver. Eliminada: el descarte se borra con la línea y su rastro queda en la auditoría |
+| Libro de compras | Ninguna cifra declarada mira la marca ni la causa: la compra sigue en el libro y en el SAT-2237 como estaba |
+| Ganadería | Su lista de líneas para ligar a una compra de ganado no mira la marca ni los descartes. Hoy no lleva partidas. Se revisa cuando las lleve |
+
+Nada depende del rubro, del régimen de IVA o ISR ni de ser agente de retención. Sin crédito fiscal cambia el monto, no la regla.
+
+### RLS, privilegios, permisos, configuración, Excel y auditoría
+
+- **RLS:** la tabla conserva `aislamiento_por_empresa`. Todas las lecturas corren en la unidad de trabajo de la empresa. Sin funciones
+  `security definer`.
+- **Privilegios:** Inventarios no está en `privilegios-restringidos.ts` y no se agrega: clasificar una tabla obliga a clasificar todas. Lo
+  fijo lo cuida el disparador.
+- **Permisos:** los de hoy. Ver la lista, `inventarios.recepciones.ver`; descartar y devolver, `inventarios.recepciones.descartar`.
+- **Excel:** no lleva (es operación).
+- **Auditoría:** las mismas acciones, en `inventarios.recepciones`. `descartar` suma `causa` a `anterior`, y `devolver`, `causaDelDescarte`.
+  La entrada `corregir` del libro no cambia.
+
+| Clave | Valores | Predeterminado | Niveles | Pública |
+|---|---|---|---|---|
+| `inventarios.recepciones.causa_al_descartar_compra_anterior` | `saldos_iniciales` «Ya está en los saldos iniciales», `gasto` «Es un gasto», `ninguna` «Ninguna: obliga a elegir» | `saldos_iniciales` | Cuenta y empresa | Sí: la ventana la trae marcada |
+
+No es `auditada`: solo propone, y cada descarte guarda la causa que quedó. **Fijo:** que la compra que ya está en los saldos iniciales no
+vaya al gasto, que la línea se pueda devolver y a qué compras se les pregunta.
+
+### Datos existentes
+
+No hay clientes, y la tabla está vacía en la base de desarrollo. En una base con datos, los descartes de compras anteriores salen con
+`sinCausa` en la lista y con esta consulta. Su partida ya fue al gasto; se corrigen devolviéndolos y descartándolos otra vez, lo que deja
+las partidas y la auditoría completas. Si Cultivos ya costeó la línea, primero se anula esa asignación.
+
+```sql
+select d.empresa_id, count(*), sum(l.total - l.iva + l.iva_no_acreditable)
+  from inventarios.descartes_de_lineas d
+  join libro_de_compras.lineas_de_documento l on l.id = d.linea_de_documento_id
+  join libro_de_compras.documentos doc on doc.id = l.documento_id
+  join empresas.cargas_iniciales i on i.empresa_id = d.empresa_id
+ where d.vigente and d.quito_la_marca and d.causa is null and doc.estado = 'vigente' and doc.fecha_emision < i.fecha_de_inicio
+ group by 1;
+```
+
+### Pasos (un commit cada uno)
+
+**INV-5d** (`programador-backend`)
+
+1. **Tabla:** la constante del contrato, la columna, las restricciones, el índice y la migración `0035` con su disparador. Pruebas 1 a 3.
+2. **Clave y dominio:** configuración, etiquetas, causa, avisos y errores. Pruebas 4 y 5.
+3. **Libro de compras y Contabilidad, juntos:** la orden y el evento con la causa, cuándo se publica, la fecha de efecto y la regla. Pruebas
+   6 y 7.
+4. **Descartar y devolver:** casos de uso, auditoría, avisos y rutas. Pruebas 8 a 24.
+5. **Lista de descartadas.** Pruebas 25 a 29.
+6. **Notas en la bandeja** (H-2). Prueba 30.
+7. **Cultivos.** Pruebas 31 a 33.
+8. **Documentos:** §5.16, §6.3, §10.2, §10.3, §10.4, §11, §12, `diseno-cultivos.md` §3.4 («Qué líneas del libro se pueden asignar»), las
+   filas y la bitácora.
+
+**INV-5dc** (`programador-frontend`), después de INV-5d
+
+1. Servicio, `edicion-de-descarte.ts` y textos. Prueba 34.
+2. Ventana de descarte con la causa, y tarjeta de la bandeja. Pruebas 35 y 36.
+3. Pestaña «Descartadas», con filtros y paginación. Prueba 37.
+4. Ayuda para el contador, y revisión en el teléfono. Prueba 38.
+
+### Pruebas
+
+**Escenario base** de las contables: el del ejemplo, con `comprarAntesDelInicio(e, { conNota: true })`. Los saldos se miden en el **mayor**.
+«Otro día» se prueba moviendo `creado_en` con `comoPropietario`.
+
+*Tabla y configuración*
+
+1. La base rechaza otra causa y una causa sin `quito_la_marca`; acepta la nula.
+2. El disparador rechaza cambiar el motivo, la causa, la línea o la fecha, incluso para completar una causa nula. Devolver sí funciona, y se
+   puede volver a descartar con otra causa.
+3. Otra empresa de la cuenta y otra cuenta no ven el descarte.
+4. La causa que queda, con las cinco filas de «Quién decide la causa». Emitida el mismo día del inicio no es anterior; sin fecha de inicio,
+   tampoco.
+5. La clave: doce variables, dos con nivel cuenta y tres públicas (`configuracion.prueba.ts`); sus tres opciones tienen nombre.
+
+*Unitarias del libro y de la regla*
+
+6. El cambio de marca publica la causa, `estabaEnElPuente` y la fecha: la de hoy después del inicio, y la de inicio si hoy es anterior. Una
+   línea fuera de la puente publica solo con «Ya está en los saldos iniciales».
+7. Las siete filas de la regla, en factura y en nota. Un evento sin los datos nuevos da lo de hoy.
+
+*Contabilidad, por la API y con PostgreSQL* (`contabilidad-hechos-inventarios-causa-del-descarte.api.prueba.ts`, nuevo)
+
+| # | Caso | Debe quedar |
+|---|---|---|
+| 8 | Factura y nota, «Ya está en los saldos iniciales», una por una | Los montos del ejemplo, paso a paso. El gasto no cambia |
+| 9 | Factura y nota, «Es un gasto» | Puente 0.00, gasto 1,000.00, otros ingresos −200.00, transitoria 0.00 |
+| 10 | Devolver las dos, tras 8 y tras 9 | Puente 800.00 y las demás en 0.00 |
+| 11 | Descartar con una causa, devolver y descartar con la otra | Solo cuenta la última |
+| 12 | Pequeño contribuyente, solo la factura | Transitoria 1,120.00; puente y gasto 0.00 |
+| 13 | IVA no acreditable con cuenta propia | «Ya está…»: transitoria 1,120.00 en una línea y nada en esa cuenta. «Es un gasto»: gasto 1,000.00 e IVA no acreditable 120.00 |
+| 14 | Compra pendiente o con error por falta de un enlace, con cada causa | El descarte espera. Al enlazar y reprocesar, los montos de 8 y 9 |
+| 15 | Contabilidad apagada al descartar; se activa y se procesa | Los montos de 8 |
+| 16 | Sin enlace de la transitoria | El descarte se guarda y el hecho queda con error; al enlazar y reprocesar, los montos de 8. Reprocesar otra vez no cambia nada |
+| 17 | Hoy 28/12/2026; empresa y contabilidad desde el 01/01/2027; factura del 20/12/2026. Se descarta, con cada causa, y se devuelve, todo antes de armar la apertura (H-1) | Partidas del 01/01/2027. Puente 0.00 al descartar y 1,000.00 al devolver. Debe fallar si se quita la fecha de efecto |
+| 18 | Empresa desde el 01/01/2026 y contabilidad desde el 01/07/2026. Con «Ya está…», una línea se descarta en junio, antes de armar la apertura, y otra en julio | La de junio: sin partida, y la apertura no la trae; al devolverla en julio, Debe puente y Haber transitoria. La de julio: Debe transitoria y Haber puente |
+| 19 | Descartada con «Ya está…» en el ejercicio siguiente | A la transitoria; nada en otros ingresos |
+| 20 | Registrada con Inventarios apagado (H-3), del mismo ejercicio | «Ya está…»: transitoria 1,000.00 y gasto 0.00; al devolver, puente 1,000.00 y transitoria 0.00. «Es un gasto»: sin partida |
+| 21 | Igual, de un ejercicio anterior y recogida por la apertura | De un ejercicio anterior: Haber otros ingresos. Recogida: `sin_partida` |
+| 22 | Anular la compra después de descartarla con cada causa | Todas las cuentas en 0.00 |
+| 23 | Los tres valores de la clave, sin mandar la causa; el de la cuenta y el de la empresa, que gana | La de la clave, o `causa_de_descarte_obligatoria` |
+| 24 | Compra que no es anterior y nota sin marca, con causa y sin ella | Con causa, `causa_de_descarte_no_aplica`. Sin ella, igual que hoy. La auditoría guarda la causa en 8 y en 10, y devolver responde `200` con su aviso |
+
+*Lista* (`inventarios-descartadas.api.prueba.ts`, nuevo)
+
+25. Descartada otro día y por otro usuario: sale con su nombre, fecha, motivo y causa, y se puede devolver.
+26. Con solo `recepciones.ver` ve la lista y no puede devolver (403); sin él, 403. Sin Libro de compras, el error de hoy.
+27. No sale la de un documento anulado, la devuelta, la de otra empresa ni la de otra cuenta.
+28. Con 51 descartes, dos del mismo instante: 50 y 1, sin repetir ni saltar, con el total correcto. Filtros por emisión y proveedor, juntos
+    y por separado.
+29. `proveedores` trae solo los que tienen algo descartado. `sinCausa` sale en un descarte viejo de una compra anterior, y no en los demás.
+
+*Bandeja y Cultivos*
+
+30. La nota marcada sale con su factura descartada, sin marca o del sistema anterior; no sale con la factura por recibir.
+    `facturaConEntradas` es correcto y, al descartarla, la puente queda en cero.
+31. La línea con «Ya está en los saldos iniciales» no sale en «Por asignar» ni en los reportes, y asignarla da `linea_no_asignable` con su
+    motivo, en un ciclo y en la bolsa, antes y después de cerrar un mes de Inventarios.
+32. Con «Es un gasto» y sin causa se ofrece y se asigna como hoy.
+33. Ya asignada con «Es un gasto»: devolverla a la bandeja se rechaza hasta anular la asignación.
+
+*Cliente*
+
+34. Cuándo se pide la causa, cuál viene marcada con cada valor de la clave, y el texto de cada caso (factura, nota, anterior o no).
+35. Con `ninguna` no deja enviar y dice qué falta; el error del servidor marca el campo.
+36. Los botones de la nota según `facturaConEntradas`.
+37. Pestañas con el teclado, filtros que vuelven a la página 1, página que se vacía al devolver, lista vacía, y sin botón si no hay permiso.
+38. La ayuda del contador sale solo con Contabilidad activa.
+
+**Pruebas existentes por ajustar:** `inventarios-recepciones-libro.api.prueba.ts` (devolver esperaba `204`);
+`inventarios-recepciones-tablas.api.prueba.ts` (el motivo en blanco se prueba con un `insert`, porque el `update` ahora choca con
+`descartes_de_lineas_columnas_fijas`); `configuracion.prueba.ts` (cuatro pruebas); `cambiar-marca-de-inventario.prueba.ts` y
+`pruebas/escenario-de-recepciones.ts` (dependencias nuevas).
+
+### Desviaciones
+
+1. **Clave en los niveles cuenta y empresa.** §10.4 y la regla general dicen empresa e instalación. Lo fijó el representante, y ya hay un
+   precedente (`inventarios.recepciones.avisar_nota_sin_marca`).
+2. **«Inventarios no cambia» (primera respuesta, decisión 2):** no se cumple en H-1. Se corrige aquí, con la regla de la decisión 4 de la
+   segunda.
+3. **H-2 y H-3** no estaban en la fila. Entran porque sin ellas la puente no llega a cero o el costo cuenta dos veces, que es lo que pide
+   probar.
+
+### Fuera de este paso
+
+- **Nota de crédito posterior al inicio sobre mercadería que venía en el saldo inicial.** No es una compra anterior, así que no lleva causa.
+  Hoy no se puede devolver ni rebajar, porque no hay una entrada de esa factura. Con H-2 al menos se puede descartar (va a la recuperación
+  de costos), y la existencia se ajusta aparte. Aplicarla al saldo inicial pide otro paso (C-5).
+- Que el descarte **sin** causa también espere a la compra (fila 1 de la regla). Hoy no espera; con el reproceso la puente termina bien.
+- Ganadería y la unificación de las copias de `PaginacionDeLista.vue`.
+
+### Por confirmar
+
+Con la recomendación del arquitecto. `contador-guatemala` valida antes de unir INV-5d; lo del representante no frena programar.
+
+| # | Quién | Pregunta | Recomendación |
+|---|---|---|---|
+| C-1 | `contador-guatemala` | ¿Es correcta la tabla de la regla, con la transitoria por el costo completo (incluido el IVA no acreditable) y la nota al revés? | Sí |
+| C-2 | `contador-guatemala` | Una línea que fue al gasto porque Inventarios estaba apagado, ¿sale del gasto a la transitoria con «Ya está en los saldos iniciales»? (H-3) | Sí: si no, se deduce dos veces |
+| C-3 | `contador-guatemala` | ¿El descarte y la devolución hechos antes del inicio llevan la fecha de inicio de la empresa? (H-1) | Sí, como la compra |
+| C-4 | `contador-guatemala` | ¿La nota **sin marca** se descarta sin preguntar la causa? Solo sale en la bandeja si su factura se recibió aquí, y entonces su mercadería no está en el saldo inicial. Si la factura se descartó por estar en los saldos iniciales, la nota no sale y su abono se queda en la recuperación de costos | Sí. En el segundo caso, el contador la pasa a la transitoria con una partida manual. Solo ocurre si la nota se registró sin marcar, y se paga impuesto de más, no de menos |
+| C-5 | `contador-guatemala` | Nota posterior al inicio sobre mercadería del saldo inicial: ¿basta descartarla y ajustar la existencia mientras no haya un paso propio? ¿Contra qué cuenta va ese ajuste? | Un paso que la aplique al saldo inicial, antes del primer cliente con Inventarios |
+| C-6 | `contador-guatemala` | ¿Son correctos la ayuda para saldar la transitoria y el motivo nuevo del cierre? | Sí; lo de la puente de apertura ya estaba pendiente de su validación en CT-ORI-g |
+| R-1 | Representante | Si la causa no llega, ¿se usa la de la clave? | Sí: la clave vale también para quien use la API, y la pantalla de hoy no se rompe |
+| R-2 | Representante | ¿Los descartes ya hechos se completan devolviéndolos y descartándolos otra vez? | Sí |
+| R-3 | Representante | ¿El filtro de fecha es por la emisión del documento? | Sí: es la fecha que muestra la lista |
+| R-4 | Representante | ¿Las notas marcadas cuya factura no se recibió salen en la bandeja, solo para descartarlas? (H-2) | Sí |
+| R-5 | Representante | ¿Están bien los textos marcados «propuesto»? | Sí |
+| R-6 | Representante | Si después cambia la fecha de inicio de la empresa, ¿los descartes se quedan como se respondieron? | Sí: volver a preguntar movería partidas sin que nadie lo pida. La lista marca los que quedaron sin causa |

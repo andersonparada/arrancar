@@ -7768,3 +7768,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Paso nuevo **INV-SF / INV-SFc** («Soporte y factura del faltante»), antes de la primera empresa en producción con
   Inventarios: recoge la factura del faltante emitida afuera, pendiente desde INV-9 e INV-9c. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-INV-bc: respuesta del representante (2026-12-22)».
+- **2026-12-23, INV-5d (la causa del descarte y la lista de descartadas): diseño de datos.** Una columna (`causa`), un índice y un disparador en
+  `inventarios.descartes_de_lineas` (migración `0035`, sin relleno). El paso se parte en **INV-5d** (servidor) e **INV-5dc** (pantallas), con el
+  mismo plazo. También se corrigen tres huecos que dejaban saldo en la puente o contaban el costo dos veces: el descarte hecho antes del inicio,
+  la nota de crédito que ninguna pantalla mostraba y la línea registrada con Inventarios apagado. Falta que lo valide `contador-guatemala`; hay
+  seis preguntas para él y seis para el representante. Detalle en `docs/modulos/diseno-inventarios.md`, «INV-5d: diseño de datos (2026-12-23)».
