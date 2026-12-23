@@ -8133,3 +8133,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   fecha, y las explicaciones para capitalizar una compra anterior al inicio de la empresa. El servidor agrega `proveedores`
   a la lista de descartadas, para el filtro. Decisiones y pendientes en `docs/modulos/diseno-activos-fijos.md`, «AF-3d en
   las pantallas».
+- **2026-12-23, CT-ORI-h: diseño corregido y aprobado.** Con los dictámenes de `contador-guatemala` y de la revisión técnica y la respuesta del
+  representante a P-1 a P-7. Anular algo que recogió la apertura lleva su partida, que al rearmar se anula y se vuelve a hacer; lo que el motor aún
+  no sepa resolver queda visible en todos los módulos desde h1. Tres columnas nuevas y un disparador en Contabilidad (`0032` y `0033`). Pasos: h1, h2
+  y h3, más **CT-ORI-s** (IVA de un mes declarado) y **CT-ORI-t** (compra anulada en un mes posterior), antes del primer cliente; **CT-ORI-p**, **q** y
+  **r**, por módulo. Al leer el código se corrigió el caso del cheque anulado sin inverso, que relee el contador. Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h: diseño (2026-12-23)».

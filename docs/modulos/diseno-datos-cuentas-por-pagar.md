@@ -517,6 +517,10 @@ Cada commit corre `npm run revisar` y sus pruebas y actualiza la bitácora de `P
     completar, autorizar con otro usuario y con el mismo (rechazo y excepción), anular desde Libro de compras y desde
     Cuentas por pagar, eliminar pendiente, período declarado.
 
+**Pendiente, CT-ORI-r (parte de Cuentas por pagar); antes del primer cliente que la use con Contabilidad:** la partida al anular o corregir un
+saldo inicial que recogió la apertura. Mientras tanto queda `con_error`, visible. Ver `diseno-contabilidad.md`, «CT-ORI-h: diseño (2026-12-23)»,
+sección 6. Los pagos, ajustes, reintegros y retiros van en CT-ORI-h2, y la compra anulada en un mes posterior, en CT-ORI-t.
+
 ## 11. Preguntas para el usuario (con recomendación)
 
 - **U1. Vencimiento por omisión y fecha base.** Sin días de crédito: ¿un mes **calendario** (recomendado) o 30 días? ¿Se
