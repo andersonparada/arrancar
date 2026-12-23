@@ -11,7 +11,7 @@ defineProps<{ datos: JornadasDeLaPlanilla }>();
 const sesion = usarSesion();
 const reparte =
   sesion.puede('planilla.jornadas-de-cuadrilla.repartir') && sesion.puede('planilla.jornadas-de-cuadrilla.ver');
-const seReparte = (jornada: JornadaPendiente) => reparte && jornada.pendiente !== 'sin_calcular';
+const seReparte = (jornada: JornadaPendiente) => reparte && jornada.seVe && jornada.pendiente !== 'sin_calcular';
 </script>
 
 <template>

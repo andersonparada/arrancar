@@ -102,7 +102,7 @@ function usarVentanasDeLaFicha(datos: Datos, acciones: { planillaId: string; rec
   const nombres = usarNombresDePlanilla();
   return {
     ...nombres,
-    aprobacion: usarAprobacion(datos.planilla, datos.cambios, recargar),
+    aprobacion: usarAprobacion(datos.planilla, datos, recargar),
     anulacion: usarAnulacion(datos.planilla, recargar),
     ajuste: usarAjusteDeLinea(datos.planilla, recargar),
     abrirAjuste: (recibo: Recibo, linea: LineaDeRecibo) =>

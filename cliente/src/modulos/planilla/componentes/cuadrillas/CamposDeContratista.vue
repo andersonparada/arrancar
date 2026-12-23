@@ -86,6 +86,9 @@ const documentos = [
       <TriangleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span>{{ textoDeAviso('posible_intermediario', motivos) }} Puede guardarla igual.</span>
     </p>
+    <p class="text-sm text-tierra-600 dark:text-tierra-300">
+      Conviene pedirle su inscripción en el IGSS, su planilla del mes y constancia de que pagó a su gente.
+    </p>
     <TarifasDelContratista v-if="verMontos" v-model="edicion" :errores="errores" :pide-desde="pideDesde" />
   </div>
 </template>

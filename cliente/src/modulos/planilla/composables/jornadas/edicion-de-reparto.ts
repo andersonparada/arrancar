@@ -1,7 +1,6 @@
-import { textoONulo } from '@/modulos/core/utilidades/edicion';
-import type { AsistenteDeJornada, PersonaDelReparto, PersonaSugerida } from '../../servicios/jornadas.api';
+import type { AsistenteDeJornada, PersonaSugerida } from '../../servicios/jornadas.api';
 import type { TipoDePago } from '../../servicios/puestos.api';
-import { personaAEnviar, type PersonaEnEdicion } from '../trabajadores/edicion-de-alta-rapida';
+import type { PersonaEnEdicion } from '../trabajadores/edicion-de-alta-rapida';
 
 export type FormaElegida = 'dia' | 'tarea' | 'dia_y_tarea';
 export type Jornales = '0.5' | '1';
@@ -20,6 +19,11 @@ export interface ParteEnEdicion {
   conAusencia: boolean;
   /** Solo para quien se va a dar de alta al guardar. */
   nueva: PersonaEnEdicion | null;
+  /** La forma de pago ya estaba elegida en el reparto guardado: se conserva aunque no se sepa cómo cobra. */
+  elegida?: boolean;
+  /** De quien se da de alta: vacío es el día de la jornada. */
+  primerDia?: string;
+  motivoDelPrimerDia?: string;
 }
 
 /** Las personas, jornales y unidades en centésimas, para sumar sin errores de redondeo. */
@@ -55,13 +59,15 @@ export function parteDeSugerida(sugerida: PersonaSugerida, mixto: 'tarea' | 'dia
 
 /** El reparto que ya estaba guardado, para cambiarlo. */
 export function parteDeAsistente(asistente: AsistenteDeJornada, mixto: 'tarea' | 'dia_y_tarea'): ParteEnEdicion {
+  const forma = asistente.unidades === null || asistente.sePagaPor === 'sueldo' ? null : asistente.sePagaPor;
   return {
     clave: asistente.trabajadorId,
     trabajadorId: asistente.trabajadorId,
     nombre: asistente.nombre,
     jornales: asistente.jornales,
     unidades: asistente.unidades === null ? '' : String(Number(asistente.unidades)),
-    sePagaPor: asistente.sePagaPor === 'sueldo' ? mixto : asistente.sePagaPor,
+    sePagaPor: forma ?? mixto,
+    elegida: forma !== null,
     tipoDePago: null,
     cobraLasUnidades: true,
     conAusencia: false,
@@ -164,47 +170,4 @@ export function repartirUnidades(
     repartido += suyo;
     return { ...parte, unidades: suyo > 0 ? textoDeCentesimas(suyo) : '' };
   });
-}
-
-export const pideFormaDePago = (parte: ParteEnEdicion): boolean =>
-  parte.tipoDePago === 'mixto' && parte.unidades.trim() !== '';
-
-/** Lo que conviene saber de cada persona antes de guardar; nada de esto impide nada en el cliente. */
-export function notasDeLaParte(parte: ParteEnEdicion, hayUnidades: boolean): string[] {
-  const conUnidades = parte.unidades.trim() !== '';
-  const control = conUnidades && !parte.cobraLasUnidades;
-  const notas: [boolean, string][] = [
-    [hayUnidades && parte.tipoDePago === 'destajo' && !conUnidades, 'Cobra por tarea: anótele unidades.'],
-    [parte.tipoDePago === 'sueldo' && !control, 'Tiene sueldo: ya se le pagan sus días.'],
-    [parte.tipoDePago === 'sueldo' && control, 'Tiene sueldo: las unidades quedan de control, no se pagan aparte.'],
-    [
-      parte.tipoDePago === 'jornal' && control,
-      'Su condición no paga el concepto de la cuadrilla: las unidades quedan de control y se le paga el día.',
-    ],
-    [parte.conAusencia, 'Tiene una falta anotada ese día: revísela.'],
-  ];
-  return notas.filter(([aplica]) => aplica).map(([, texto]) => texto);
-}
-
-export function asistentesAEnviar(partes: ParteEnEdicion[]): PersonaDelReparto[] {
-  return partes.map((parte) => ({
-    ...(parte.nueva ? { personaNueva: personaAEnviar(parte.nueva) } : { trabajadorId: parte.trabajadorId! }),
-    jornales: parte.jornales,
-    unidades: textoONulo(parte.unidades),
-    ...(pideFormaDePago(parte) ? { sePagaPor: parte.sePagaPor } : {}),
-  }));
-}
-
-/**
- * Los errores del servidor de las personas nuevas, puestos como los de su tarjeta (`personas.N.campo`, con N entre las
- * nuevas). El servidor los manda así o como `asistentes.N.personaNueva.campo`.
- */
-export function erroresDeLasNuevas(errores: Record<string, string>, partes: ParteEnEdicion[]): Record<string, string> {
-  const nuevas = partes.flatMap((p, i) => (p.nueva ? [i] : []));
-  const traducidos = Object.entries(errores).map(([campo, mensaje]) => {
-    const hallado = /^asistentes\.(\d+)\.personaNueva\.(.+)$/.exec(campo);
-    const posicion = hallado ? nuevas.indexOf(Number(hallado[1])) : -1;
-    return [posicion < 0 ? campo : `personas.${posicion}.${hallado![2]}`, mensaje];
-  });
-  return Object.fromEntries(traducidos);
 }

@@ -57,7 +57,7 @@ async function eliminarYVolver(): Promise<void> {
         class="flex gap-2 rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10"
       >
         <TriangleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        {{ textoDeAviso(aviso, cuadrilla.motivosDeIntermediario) }}
+        {{ textoDeAviso(aviso, cuadrilla.motivosDeIntermediario, cuadrilla.faltaParaElPlazo) }}
       </li>
     </ul>
     <DatosDelRegistro :detalles="detallesDeLaFichaDeCuadrilla(cuadrilla, verMontos)" />

@@ -1,7 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { JornadaPendiente, JornadasDeLaPlanilla } from '../../servicios/planillas.api';
-import { avisosAlAprobar, cuantasPendientes, detieneLaAprobacion } from './jornadas-de-la-planilla';
+import { avisosAlAprobar, cuantasPendientes, detieneLaAprobacion, quedanSinCobrar } from './jornadas-de-la-planilla';
+import { datosDeAprobacion, motivosPedidos, problemasDeAprobacion, aprobacionCerrada } from './edicion-de-planilla';
 import { pestanasDeLaPlanilla } from './pestanas-de-planilla';
 import { textoDelCambio } from './cambios-de-la-ficha';
 import type { CambioDeLaFicha } from '../../servicios/planillas.api';
@@ -12,7 +13,7 @@ const datos = (
 ): JornadasDeLaPlanilla => ({
   alAprobar,
   fueraDeSuAlcance: 0,
-  jornadas: [{ jornadaId: 'j', cuadrilla: 'Carga', fecha: '2026-12-15', personas: 3, pendiente }],
+  jornadas: [{ jornadaId: 'j', cuadrilla: 'Carga', fecha: '2026-12-15', personas: 3, pendiente, seVe: true }],
 });
 
 describe('jornadas de cuadrilla en la planilla', () => {
@@ -24,6 +25,15 @@ describe('jornadas de cuadrilla en la planilla', () => {
     expect(detieneLaAprobacion(datos('sin_calcular', 'avisar'))).toBe(true);
     expect(detieneLaAprobacion(datos('sin_repartir_anterior'))).toBe(false);
     expect(detieneLaAprobacion(null)).toBe(false);
+  });
+
+  it('con «avisar» pide el motivo y lo manda; con «bloquear» no lo pide', () => {
+    const pedidos = motivosPedidos(null, datos('sin_repartir', 'avisar'));
+    expect(motivosPedidos(null, datos('sin_repartir')).jornadasSinRepartir).toBe(false);
+    expect(problemasDeAprobacion(aprobacionCerrada(), pedidos).motivoJornadasSinRepartir).toBeDefined();
+    const edicion = { ...aprobacionCerrada(), motivoJornadasSinRepartir: ' Se pagan el viernes ' };
+    expect(datosDeAprobacion(edicion, pedidos).motivoJornadasSinRepartir).toBe('Se pagan el viernes');
+    expect(quedanSinCobrar(datos('sin_repartir'))).toHaveLength(1);
   });
 
   it('cuenta también las que no se ven, sin nombrarlas', () => {

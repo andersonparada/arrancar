@@ -5,20 +5,44 @@ import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { apiJornadas, type Jornada, type RespuestaDeJornada } from '../../servicios/jornadas.api';
 import { usarClaveDeEnvio } from '../novedades/clave-de-envio';
-import { asistentesAEnviar, type ParteEnEdicion } from './edicion-de-reparto';
+import { personaAEnviar } from '../trabajadores/edicion-de-alta-rapida';
+import type { ParteEnEdicion } from './edicion-de-reparto';
+import { asistentesAEnviar, avisosAntesDeGuardar, nombreDeLaParte } from './partes-que-se-envian';
 import { olvidarPropuesta } from './propuesta-de-reparto';
 import { nombreDeLaCuadrilla } from './situaciones';
+import { textoDeDuplicados } from './textos-de-las-altas';
 
-/** Con altas nuevas o al reemplazar un reparto se confirma, diciendo qué va a pasar. */
-async function confirmar(jornada: Jornada, partes: ParteEnEdicion[]): Promise<boolean> {
+/** Cuáles de las personas nuevas se parecen a alguien ya registrado; si no se puede revisar, lo dirá el guardado. */
+async function parecidas(jornadaId: string, partes: ParteEnEdicion[]): Promise<string[]> {
+  const nuevas = partes.filter((p) => p.nueva);
+  if (!nuevas.length) return [];
+  try {
+    const personas = nuevas.map((p) => personaAEnviar(p.nueva!));
+    const { posibles } = await apiJornadas.posiblesDuplicados(jornadaId, personas);
+    return nuevas.filter((_, i) => posibles[i]).map(nombreDeLaParte);
+  } catch {
+    return [];
+  }
+}
+
+function mensajeDeConfirmacion(jornada: Jornada, partes: ParteEnEdicion[]): string {
   const altas = partes.filter((p) => p.nueva).length;
-  if (!altas && !jornada.repartidaEn) return true;
   const resumen = `Jornada del ${formatearFecha(jornada.fecha)} de ${nombreDeLaCuadrilla(jornada)}, entre ${partes.length} persona(s).`;
   const reemplaza = jornada.repartidaEn ? ' El reparto anterior se anula y se crean de nuevo sus días y unidades.' : '';
-  const nuevas = altas ? ` Se darán de alta ${altas} persona(s), que empiezan a trabajar ese día.` : '';
+  const nuevas = altas
+    ? ` Se darán de alta ${altas} persona(s), que empiezan a trabajar ese día o el primer día que usted anotó.`
+    : '';
+  return [`${resumen}${reemplaza}${nuevas}`, ...avisosAntesDeGuardar(partes)].join(' ');
+}
+
+/** Con altas nuevas, al reemplazar un reparto o con tareas que no se pagan se confirma, diciendo qué va a pasar. */
+async function confirmar(jornada: Jornada, partes: ParteEnEdicion[]): Promise<boolean> {
+  const hayAltas = partes.some((p) => p.nueva);
+  if (!hayAltas && !jornada.repartidaEn && !avisosAntesDeGuardar(partes).length) return true;
+  const duplicados = textoDeDuplicados(await parecidas(jornada.id, partes));
   return usarAvisos().confirmar({
     titulo: 'Guardar el reparto',
-    mensaje: `${resumen}${reemplaza}${nuevas}`,
+    mensaje: `${mensajeDeConfirmacion(jornada, partes)}${duplicados}`,
     textoConfirmar: 'Repartir',
   });
 }

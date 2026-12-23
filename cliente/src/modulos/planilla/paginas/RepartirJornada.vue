@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import AgregarAlReparto from '../componentes/jornadas/AgregarAlReparto.vue';
+import AvisosDelReparto from '../componentes/jornadas/AvisosDelReparto.vue';
 import BarraDelReparto from '../componentes/jornadas/BarraDelReparto.vue';
 import PersonasDelReparto from '../componentes/jornadas/PersonasDelReparto.vue';
 import ResultadoDeJornada from '../componentes/jornadas/ResultadoDeJornada.vue';
@@ -42,10 +43,14 @@ const volver = {
       <AgregarAlReparto
         v-model="buscar"
         :hallados="personas.hallados.value"
+        :fuera="personas.fuera.value"
+        :datos="personas.datosParaAltas.value"
         :puede-dar-de-alta="personas.puedeDarDeAlta"
         @agregar="personas.agregar"
         @alta="personas.darDeAlta"
+        @recargar="personas.recargarDatosParaAltas"
       />
+      <AvisosDelReparto :avisos="reparto.avisosAntesDeGuardar.value" :no-ve="jornada.asistentesQueNoVe ?? 0" />
       <div
         class="sticky bottom-0 z-20 rounded-2xl bg-white/95 p-3 ring-1 ring-tierra-200 backdrop-blur dark:bg-tierra-900/95 dark:ring-tierra-700"
       >
@@ -53,7 +58,7 @@ const volver = {
           class="w-full"
           tipo="submit"
           :cargando="reparto.enviando.value"
-          :deshabilitado="!reparto.cuadra.value || !partes.length"
+          :deshabilitado="!reparto.cuadra.value || !partes.length || Boolean(jornada.asistentesQueNoVe)"
         >
           {{ reparto.cuadra.value ? 'Guardar el reparto' : reparto.textoDeLaBarra.value }}
         </BotonBase>

@@ -184,6 +184,7 @@ export interface ResultadoDelCalculo {
 
 export interface DatosDeAprobacion {
   motivoBajoMinimo?: string | null;
+  motivoJornadasSinRepartir?: string | null;
   motivoSinDocumento?: string | null;
 }
 

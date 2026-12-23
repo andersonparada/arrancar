@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { PersonaSugerida } from '../../servicios/jornadas.api';
 import {
-  asistentesAEnviar,
   cuadra,
-  erroresDeLasNuevas,
   loQueFalta,
-  notasDeLaParte,
+  parteDeAsistente,
   parteDeSugerida,
   partesPropuestas,
   repartirUnidades,
   textoDeLoQueFalta,
   tocarPersona,
 } from './edicion-de-reparto';
+import { asistentesAEnviar, avisosAntesDeGuardar, erroresDeLasNuevas, notasDeLaParte } from './partes-que-se-envian';
 import { personaNueva } from '../trabajadores/edicion-de-alta-rapida';
 
 const persona = (id: string, datos: Partial<PersonaSugerida> = {}): PersonaSugerida => ({
@@ -85,5 +84,39 @@ describe('repartir una jornada', () => {
     expect(erroresDeLasNuevas({ 'asistentes.1.personaNueva.sexo': 'Elija.' }, [vieja, nueva])).toEqual({
       'personas.0.sexo': 'Elija.',
     });
+  });
+
+  it('conserva la forma de pago guardada de quien no sale en las sugerencias', () => {
+    const guardada = parteDeAsistente(
+      {
+        trabajadorId: 'z',
+        nombre: 'Zoe',
+        codigo: 'z',
+        jornales: '1',
+        unidades: '4.00',
+        sePagaPor: 'dia_y_tarea',
+        altaEnElReparto: false,
+      },
+      'tarea',
+    );
+    expect(asistentesAEnviar([guardada])[0]).toMatchObject({ sePagaPor: 'dia_y_tarea' });
+  });
+
+  it('antes de guardar dice a quién no se le pagan las tareas', () => {
+    const jornal = { ...parteDeSugerida(persona('Ana', { cobraLasUnidades: false }), 'tarea'), unidades: '3' };
+    const sueldo = {
+      ...parteDeSugerida(persona('Luis', { tipoDePago: 'sueldo', cobraLasUnidades: false }), 'tarea'),
+      unidades: '1',
+    };
+    const [primero, segundo] = avisosAntesDeGuardar([jornal, sueldo]);
+    expect(primero).toContain('se les paga el día; sus tareas quedan anotadas, pero no se pagan: Ana');
+    expect(segundo).toContain('su sueldo ya las paga: Luis');
+  });
+
+  it('manda el primer día solo de quien lo tiene anotado', () => {
+    const nueva = { ...parteDeSugerida(persona('a'), 'tarea'), trabajadorId: null, nueva: personaNueva(1) };
+    expect(asistentesAEnviar([nueva])[0]).not.toHaveProperty('primerDia');
+    const antes = { ...nueva, primerDia: '2026-03-02', motivoDelPrimerDia: ' Llegó antes ' };
+    expect(asistentesAEnviar([antes])[0]).toMatchObject({ primerDia: '2026-03-02', motivoDelPrimerDia: 'Llegó antes' });
   });
 });

@@ -1,6 +1,12 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto, formatearSiNo, formatearTexto } from '@/modulos/core/utilidades/formato';
-import type { ClaseDeCuadrilla, Cuadrilla, DocumentoDeCobro, EstadoDeCuadrilla } from '../../servicios/cuadrillas.api';
+import type {
+  ClaseDeCuadrilla,
+  Cuadrilla,
+  DatoDelPlazo,
+  DocumentoDeCobro,
+  EstadoDeCuadrilla,
+} from '../../servicios/cuadrillas.api';
 
 export const NOMBRES_DE_CLASE: Record<ClaseDeCuadrilla, string> = {
   propia: 'Personas de la empresa',
@@ -12,12 +18,20 @@ export const NOMBRES_DE_DOCUMENTO: Record<DocumentoDeCobro, string> = {
   factura_especial: 'Factura especial',
 };
 
+const NOMBRES_DEL_DATO: Record<DatoDelPlazo, string> = {
+  vigenteHasta: 'la fecha final estimada («Vigente hasta»)',
+  descripcionDelHecho: 'el hecho que da fin al trabajo',
+};
+
+/** Qué datos del plazo le faltan a la cuadrilla para poder dar de alta al repartir. */
+export const textoDeLoQueFaltaDelPlazo = (falta: DatoDelPlazo[]): string =>
+  `El puesto es de temporada y para dar de alta a alguien al repartir falta ${falta.map((d) => NOMBRES_DEL_DATO[d]).join(' y ') || 'un dato del plazo'}. Puede guardar la cuadrilla así y completarlo después.`;
+
 /** Qué significa cada aviso de una cuadrilla y qué hacer. */
-export function textoDeAviso(codigo: string, motivos: string[]): string {
+export function textoDeAviso(codigo: string, motivos: string[], falta: DatoDelPlazo[] = []): string {
   const textos: Record<string, string> = {
     posible_intermediario: `El contratista podría ser solo un intermediario (${motivos.join(', ')}): la empresa puede responder con él por salarios y prestaciones.`,
-    cuadrilla_sin_plazo:
-      'El puesto es de temporada y la cuadrilla no tiene fecha final ni el hecho que da fin al trabajo: sin uno de los dos no se podrá dar de alta a nadie al repartir. Edítela y complete uno.',
+    cuadrilla_sin_plazo: textoDeLoQueFaltaDelPlazo(falta),
     jornadas_sin_repartir_al_cerrar: 'Quedaron jornadas sin repartir: esas personas todavía no tienen pago.',
   };
   return textos[codigo] ?? codigo;

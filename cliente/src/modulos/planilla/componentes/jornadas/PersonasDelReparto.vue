@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import type { usarReparto } from '../../composables/jornadas/usar-reparto';
 import FilaDePersonaRapida from '../trabajadores/FilaDePersonaRapida.vue';
 import ControlesDeLaParte from './ControlesDeLaParte.vue';
+import PrimerDiaDeLaPersona from './PrimerDiaDeLaPersona.vue';
 import PersonaSugeridaDelReparto from './PersonaSugeridaDelReparto.vue';
 
 /** Las propuestas, las que se agregaron buscando y las que se van a dar de alta. */
@@ -26,6 +27,11 @@ const agregadas = computed(() => partes.value.filter((p) => p.trabajadorId && !s
         :departamentos="personas.geografia.departamentos.value"
         :municipios="personas.geografia.municipiosDe(parte.nueva!.departamentoCodigo)"
         @quitar="personas.quitar(parte.clave)"
+      />
+      <PrimerDiaDeLaPersona
+        :model-value="parte"
+        :datos="personas.datosParaAltas.value"
+        :errores="reparto.errores.value"
       />
       <ControlesDeLaParte
         :model-value="parte"

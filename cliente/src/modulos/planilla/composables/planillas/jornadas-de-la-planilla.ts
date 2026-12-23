@@ -25,11 +25,25 @@ export interface AvisoAlAprobar {
   detiene: boolean;
 }
 
+export const TEXTO_DE_LAS_QUE_NO_COBRAN =
+  'Estas personas trabajaron y no cobrarán en esta planilla. Repártalas y páguelas en una complementaria dentro del plazo de pago.';
+
+const SIN_IDENTIFICAR =
+  'Si no sabe quién es una de las personas, corrija la jornada dejando solo a las que sí identifica y anote otra jornada con las que faltan; no baje la cuenta sin anotar a las demás.';
+
+/** Qué hacer con una persona que no se logra identificar, según deje o no aprobar la empresa. */
+export const consejoDeSinIdentificar = (alAprobar: JornadasDeLaPlanilla['alAprobar']): string =>
+  alAprobar === 'bloquear' ? SIN_IDENTIFICAR : `${SIN_IDENTIFICAR} Si aprueba así, explique en el motivo lo que falta.`;
+
+/** Las del período que se quedan sin pagar si se aprueba. */
+export const quedanSinCobrar = (datos: JornadasDeLaPlanilla): JornadaPendiente[] =>
+  datos.jornadas.filter((j) => j.pendiente === 'sin_repartir');
+
 function textoDeSinRepartir(cuantas: number, bloquea: boolean): string {
   const inicio = `${cuantas} jornada(s) sin repartir:`;
   return bloquea
     ? `${inicio} repártalas y vuelva a calcular antes de aprobar.`
-    : `${inicio} si aprueba, esas personas cobrarán en una planilla complementaria, y queda anotado que usted aprobó así.`;
+    : `${inicio} para aprobar así escriba por qué; queda anotado a su nombre.`;
 }
 
 /** Lo que quien aprueba debe saber de las cuadrillas, diciendo cómo resolverlo. */

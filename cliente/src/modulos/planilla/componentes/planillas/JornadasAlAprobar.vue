@@ -1,11 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { avisosAlAprobar } from '../../composables/planillas/jornadas-de-la-planilla';
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import {
+  TEXTO_DE_LAS_QUE_NO_COBRAN,
+  avisosAlAprobar,
+  consejoDeSinIdentificar,
+  quedanSinCobrar,
+} from '../../composables/planillas/jornadas-de-la-planilla';
 import type { JornadasDeLaPlanilla } from '../../servicios/planillas.api';
 
 /** Lo de las cuadrillas que detiene la aprobación o que conviene saber antes de aprobar. */
 const props = defineProps<{ datos: JornadasDeLaPlanilla }>();
 const avisos = computed(() => avisosAlAprobar(props.datos));
+const sinCobrar = computed(() => quedanSinCobrar(props.datos));
 </script>
 
 <template>
@@ -23,5 +30,14 @@ const avisos = computed(() => avisosAlAprobar(props.datos));
     >
       {{ aviso.texto }}
     </p>
+    <div v-if="sinCobrar.length" class="space-y-2 text-sm">
+      <p class="font-medium">{{ TEXTO_DE_LAS_QUE_NO_COBRAN }}</p>
+      <ul class="max-h-40 overflow-y-auto">
+        <li v-for="jornada in sinCobrar" :key="jornada.jornadaId">
+          {{ jornada.cuadrilla }}, {{ formatearFecha(jornada.fecha) }}: {{ jornada.personas }} persona(s)
+        </li>
+      </ul>
+      <p class="text-tierra-600 dark:text-tierra-300">{{ consejoDeSinIdentificar(datos.alAprobar) }}</p>
+    </div>
   </section>
 </template>

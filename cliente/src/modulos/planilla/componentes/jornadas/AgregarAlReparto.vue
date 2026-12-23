@@ -1,13 +1,21 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router';
 import { UserPlus } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { tieneElDiaCompleto } from '../../composables/jornadas/edicion-de-reparto';
-import type { PersonaSugerida } from '../../servicios/jornadas.api';
+import { SIN_NADIE_HALLADO, textoFueraDeLaFecha } from '../../composables/jornadas/textos-de-las-altas';
+import type { DatosParaLasAltas, PersonaFueraDeLaFecha, PersonaSugerida } from '../../servicios/jornadas.api';
+import AvisosAntesDelAlta from './AvisosAntesDelAlta.vue';
 
 /** Buscar a alguien que no salió en la lista y, si no existe y se puede, darlo de alta. */
-defineProps<{ hallados: PersonaSugerida[] | null; puedeDarDeAlta: boolean }>();
-const emit = defineEmits<{ agregar: [persona: PersonaSugerida]; alta: [nombres: string] }>();
+defineProps<{
+  hallados: PersonaSugerida[] | null;
+  fuera: PersonaFueraDeLaFecha[];
+  datos: DatosParaLasAltas | null;
+  puedeDarDeAlta: boolean;
+}>();
+const emit = defineEmits<{ agregar: [persona: PersonaSugerida]; alta: [nombres: string]; recargar: [] }>();
 const buscar = defineModel<string>({ required: true });
 </script>
 
@@ -25,13 +33,24 @@ const buscar = defineModel<string>({ required: true });
           {{ persona.nombre }} ({{ persona.codigo }}){{ tieneElDiaCompleto(persona) ? ' · ya tiene el día' : '' }}
         </BotonBase>
       </li>
-      <li v-if="!hallados.length" class="text-sm text-tierra-600 dark:text-tierra-300">
-        No se encontró a nadie con ese nombre o código.
+      <li v-for="persona in fuera" :key="persona.trabajadorId" class="rounded-xl bg-trigo-300/30 p-3 text-sm">
+        <RouterLink
+          :to="{ name: 'planilla.trabajadores.ficha', params: { trabajadorId: persona.trabajadorId } }"
+          class="font-medium underline"
+          target="_blank"
+          >{{ persona.nombre }} ({{ persona.codigo }})</RouterLink
+        >
+        · {{ textoFueraDeLaFecha(persona) }}
+      </li>
+      <li v-if="!hallados.length && !fuera.length" class="text-sm text-tierra-600 dark:text-tierra-300">
+        {{ SIN_NADIE_HALLADO }}
       </li>
     </ul>
-    <BotonBase v-if="puedeDarDeAlta" variante="fantasma" :icono="UserPlus" @click="emit('alta', buscar.trim())">
-      Dar de alta a una persona nueva
-    </BotonBase>
+    <AvisosAntesDelAlta v-if="puedeDarDeAlta" :datos="datos" @recargar="emit('recargar')">
+      <BotonBase variante="fantasma" :icono="UserPlus" @click="emit('alta', buscar.trim())">
+        Dar de alta a una persona nueva
+      </BotonBase>
+    </AvisosAntesDelAlta>
     <p v-else class="text-xs text-tierra-500">
       Si no está registrada, pida que la dé de alta alguien con permiso de registrar trabajadores.
     </p>

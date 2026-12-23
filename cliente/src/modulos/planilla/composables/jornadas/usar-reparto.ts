@@ -5,7 +5,6 @@ import { apiJornadas, type Jornada, type PersonaSugerida } from '../../servicios
 import {
   conDatosDeSugeridas,
   cuadra,
-  erroresDeLasNuevas,
   loQueFalta,
   parteDeAsistente,
   partesPropuestas,
@@ -14,6 +13,7 @@ import {
   tocarPersona,
   type ParteEnEdicion,
 } from './edicion-de-reparto';
+import { avisosAntesDeGuardar, erroresDeLasNuevas } from './partes-que-se-envian';
 import { propuestaDe } from './propuesta-de-reparto';
 import { usarEnvioDelReparto } from './usar-envio-del-reparto';
 import { usarPersonasDelReparto } from './usar-personas-del-reparto';
@@ -76,6 +76,7 @@ export function usarReparto(jornadaId: string) {
     personas: usarPersonasDelReparto(jornadaId, partes, mixto),
     textoDeLaBarra: computed(() => textoDeLoQueFalta(falta.value, carga.jornada.value?.unidad ?? null)),
     cuadra: computed(() => cuadra(falta.value, partes.value)),
+    avisosAntesDeGuardar: computed(() => avisosAntesDeGuardar(partes.value)),
     erroresDeAltas: computed(() => erroresDeLasNuevas(envio.errores.value, partes.value)),
     tocar: (sugerida: PersonaSugerida) => (partes.value = tocarPersona(partes.value, sugerida, mixto)),
     dividirUnidades: () => (partes.value = repartirUnidades(partes.value, carga.jornada.value?.unidades ?? '0', modo)),

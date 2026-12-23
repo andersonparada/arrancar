@@ -40,8 +40,9 @@ const corregir = () => router.push({ name: 'planilla.jornadas.nueva', query: { c
     </p>
     <DatosDelRegistro :detalles="detallesDeLaFichaDeJornada(jornada)" />
     <AsistentesDeLaJornada
-      v-if="jornada.asistentes?.length"
-      :asistentes="jornada.asistentes"
+      v-if="jornada.asistentes?.length || jornada.asistentesQueNoVe"
+      :asistentes="jornada.asistentes ?? []"
+      :no-ve="jornada.asistentesQueNoVe"
       :unidad="jornada.unidad"
     />
     <VentanaDeAnularJornada

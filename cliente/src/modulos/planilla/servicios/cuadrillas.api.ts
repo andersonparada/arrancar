@@ -32,6 +32,8 @@ export interface DatosDeCuadrilla {
 }
 
 /** La cuadrilla como la manda el servidor; las tarifas llegan en `null` sin ver montos. */
+export type DatoDelPlazo = 'vigenteHasta' | 'descripcionDelHecho';
+
 export interface Cuadrilla extends Omit<DatosDeCuadrilla, 'tarifaDesde'> {
   id: string;
   estado: EstadoDeCuadrilla;
@@ -41,6 +43,8 @@ export interface Cuadrilla extends Omit<DatosDeCuadrilla, 'tarifaDesde'> {
   encargadoNombre: string | null;
   contratistaNombre: string | null;
   avisos: string[];
+  /** Lo que falta para dar de alta al repartir (contrato de temporada). */
+  faltaParaElPlazo: DatoDelPlazo[];
   motivosDeIntermediario: string[];
   jornadasSinRepartir: number;
   ultimaJornada: string | null;

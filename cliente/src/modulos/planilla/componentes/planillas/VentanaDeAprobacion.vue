@@ -72,6 +72,16 @@ const bloqueada = computed(() => hayEmbargoSobreElTope.value || detieneLaAprobac
       <JornadasAlAprobar v-if="jornadas" :datos="jornadas" />
       <CambiosDeLaFicha v-if="cambios" :ficha="cambios" />
       <CampoTexto
+        v-if="pedidos.jornadasSinRepartir"
+        v-model="edicion.motivoJornadasSinRepartir"
+        etiqueta="Por qué aprueba con jornadas sin repartir"
+        multilinea
+        requerido
+        :longitud-maxima="300"
+        :error="errores.motivoJornadasSinRepartir"
+        ayuda="Mínimo 10 letras. Queda anotado a su nombre con la lista de jornadas."
+      />
+      <CampoTexto
         v-if="pedidos.bajoMinimo"
         v-model="edicion.motivoBajoMinimo"
         etiqueta="Por qué hay recibos bajo el salario mínimo"

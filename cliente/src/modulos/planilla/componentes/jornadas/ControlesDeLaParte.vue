@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { notasDeLaParte, pideFormaDePago, type ParteEnEdicion } from '../../composables/jornadas/edicion-de-reparto';
+import type { ParteEnEdicion } from '../../composables/jornadas/edicion-de-reparto';
+import { notasDeLaParte, pideFormaDePago } from '../../composables/jornadas/partes-que-se-envian';
 
 /** Lo de una persona ya puesta: medio día o día, sus unidades y, si cobra mixto, qué se le paga. */
 defineProps<{ etiqueta: string; unidad: string | null; hayUnidades: boolean }>();

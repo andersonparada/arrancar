@@ -26,6 +26,12 @@ describe('lista de cuadrillas', () => {
     expect(filtrarCuadrillas(todas, filtros).map((c) => c.nombre)).toEqual(['Árboles']);
   });
 
+  it('dice qué falta del plazo', () => {
+    const texto = textoDeAviso('cuadrilla_sin_plazo', [], ['descripcionDelHecho']);
+    expect(texto).toContain('falta el hecho que da fin al trabajo');
+    expect(texto).not.toContain('ley');
+  });
+
   it('dice los motivos del posible intermediario', () => {
     expect(textoDeAviso('posible_intermediario', ['sin número patronal'])).toContain('(sin número patronal)');
   });

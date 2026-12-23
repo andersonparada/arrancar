@@ -2,13 +2,16 @@ import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-
 import type {
   DatosDeJornada,
   DatosDeReparto,
+  DatosParaLasAltas,
   FiltroDeJornadas,
   Jornada,
   ListaDeJornadas,
   OpcionesDeJornada,
+  PersonaFueraDeLaFecha,
   PersonaSugerida,
   RespuestaDeJornada,
 } from './jornadas.tipos';
+import type { PersonaDeAltaRapida } from './trabajadores.api';
 
 export type * from './jornadas.tipos';
 
@@ -48,6 +51,18 @@ export class ApiJornadas {
 
   sugeridas(id: string, buscar?: string) {
     return this.http.obtener<PersonaSugerida[]>(`${RUTA}/${id}/personas-sugeridas`, { buscar });
+  }
+
+  datosParaAltas(id: string) {
+    return this.http.obtener<DatosParaLasAltas>(`${RUTA}/${id}/datos-para-altas`);
+  }
+
+  personasFuera(id: string, buscar: string) {
+    return this.http.obtener<PersonaFueraDeLaFecha[]>(`${RUTA}/${id}/personas-fuera`, { buscar });
+  }
+
+  posiblesDuplicados(id: string, personas: PersonaDeAltaRapida[]) {
+    return this.http.crear<{ posibles: boolean[] }>(`${RUTA}/${id}/posibles-duplicados`, { personas });
   }
 }
 

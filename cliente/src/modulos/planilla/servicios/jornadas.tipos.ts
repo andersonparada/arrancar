@@ -1,4 +1,4 @@
-import type { ClaseDeCuadrilla } from './cuadrillas.api';
+import type { ClaseDeCuadrilla, DatoDelPlazo } from './cuadrillas.api';
 import type { TipoDePago } from './puestos.api';
 import type { PersonaDeAltaRapida } from './trabajadores.api';
 
@@ -44,6 +44,8 @@ export interface Jornada {
   observaciones: string | null;
   /** Solo en la respuesta de una jornada. */
   asistentes?: AsistenteDeJornada[];
+  /** Personas del reparto que quien mira no ve: se cuentan y no se nombran. */
+  asistentesQueNoVe?: number;
 }
 
 export interface ListaDeJornadas {
@@ -96,6 +98,9 @@ export interface PersonaDelReparto {
   jornales: '0.5' | '1';
   unidades: string | null;
   sePagaPor?: 'dia' | 'tarea' | 'dia_y_tarea';
+  /** De quien se da de alta, si empezó antes del día de la jornada. */
+  primerDia?: string;
+  motivoDelPrimerDia?: string | null;
 }
 
 export interface DatosDeReparto {
@@ -117,6 +122,29 @@ export interface PersonaSugerida {
   conAusencia: boolean;
 }
 
+/** Lo que conviene saber antes de llenar los datos de una persona nueva. */
+export interface DatosParaLasAltas {
+  cuadrillaId: string;
+  fecha: string;
+  vigenteDesde: string;
+  faltaParaElPlazo: DatoDelPlazo[];
+  jornadasAnteriores: { jornadaId: string; fecha: string; personas: number }[];
+  jornadasAnterioresFueraDeAlcance: number;
+  altasConJornadasAnteriores: 'avisar' | 'bloquear';
+  tipoDePago: TipoDePago | null;
+  cobraLasUnidades: boolean;
+  jornadaAntigua: boolean;
+}
+
+/** Alguien ya registrado que no trabaja aquí ese día. */
+export interface PersonaFueraDeLaFecha {
+  trabajadorId: string;
+  nombre: string;
+  codigo: string;
+  trabajaDesde: string | null;
+  terminoEl: string | null;
+}
+
 export interface AvisoDeJornada {
   codigo: string;
   mensaje: string;
@@ -135,6 +163,8 @@ export interface JornadaPendiente {
   fecha: string;
   personas: number;
   pendiente: 'sin_repartir' | 'sin_repartir_anterior' | 'sin_calcular';
+  /** Falso para quien aprueba cuando la jornada es de una localidad que no ve: se le nombra, pero no la reparte. */
+  seVe: boolean;
 }
 
 export interface JornadasDeLaPlanilla {
