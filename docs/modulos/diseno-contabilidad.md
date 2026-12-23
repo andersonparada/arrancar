@@ -2685,6 +2685,7 @@ tipo de inventario porque el artículo tiene existencias y su valor ya está en 
 |---|---|---|---|---|
 | `contabilidad.inventarios.dias_de_aviso_del_puente` (entero, 1 a 365) | empresa | `30` | no | a |
 | `contabilidad.inventarios.ajuste_de_lo_salido` (`segun_destino`, `costo_de_ventas`) | empresa | `segun_destino` | sí | b |
+| `contabilidad.inventarios.ajuste_de_lo_producido` (`variacion`, `cuenta_del_destino`): a dónde va la diferencia de costo de lo producido que otro módulo ya sacó | empresa | `variacion` | sí | CU-CT-c |
 | `contabilidad.inventarios.sistema` (`permanente`, `periodico`) | empresa | `permanente` | sí | c |
 
 `ajuste_de_lo_salido` se lee al procesar cada evento y entra en `ContextoDeReglas`. Para que rija hacia adelante, un reproceso de un
@@ -4281,6 +4282,11 @@ export type PorSalida = DestinoDeSalidaEnEvento & { montoCentavos: number };
 - **Pregunta nueva** `contabilidad.politica_de_inventarios` (sin datos) → `{ ajusteDeLoSalido: 'segun_destino' | 'costo_de_ventas' }`, por puerto
   en Inventarios. Con Contabilidad apagada va `null` y la regla usa el valor vigente al procesar.
 - Los eventos versión 1 quedan `sin_partida` (D-1). Una versión mayor que la conocida, `VersionNoSoportada`.
+**CU-CT-c (2026-12-22, hecho).** El contrato se usa sin cambiar su forma. Se suman la orden `inventarios.desglosar_por_salida`
+(el mismo cálculo, sin registrar) y la de solo lectura `inventarios.repartos_de_documentos` (cierres anteriores con el mes
+cerrado). La política que viaja en los eventos suma `ajusteDeLoProducido`. B-P7 queda resuelto: Cultivos toma `porSalida` del
+flete de un insumo ya aplicado. Detalle en «CU-CT-c hecho» de `diseno-cultivos.md`.
+
 ### CT-INV-b.6 Partidas
 **Destino de cada salida** (un solo ayudante para los dos eventos, `inventarios-destinos.ts`):
 | Salida | Cuenta con `segun_destino` | Con `costo_de_ventas` |
