@@ -10,7 +10,7 @@ export const TEXTOS_DE_CONTINGENCIA: Record<AvisoDeContingencia, string> = {
   relacion_terminada_sin_finiquito: 'La relación terminó y no tiene un finiquito aprobado.',
   finiquito_sin_pagar: 'El finiquito está aprobado y todavía no se paga.',
   jornadas_sin_repartir:
-    'Trabajo hecho que ninguna planilla ha pagado. El salario se debe aunque falte saber de quién es; repártalo para conocer el monto.',
+    'Trabajo hecho que ninguna planilla ha pagado. El salario se debe aunque falte saber de quién es; repártalo para conocer el monto. Si el mes cierra sin repartirlo, consulte con su contador si debe registrar un estimado.',
   indemnizacion_fuera_del_sistema:
     'Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que este sistema no calcula.',
   terminacion_antes_del_plazo: 'El patrono terminó un contrato a plazo u obra antes de tiempo (CT art. 84).',

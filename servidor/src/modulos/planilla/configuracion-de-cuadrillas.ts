@@ -51,7 +51,7 @@ export const configuracionDeCuadrillas: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.cuadrillas.mixto_con_tareas',
     descripcion:
-      'Elija lo que acordó con sus trabajadores. Si acordó pagar el día y además las tareas, escoja «El día y sus tareas». Se propone para quien tiene pago mixto e hizo tareas, y se puede cambiar persona por persona.',
+      'Elija lo que acordó con sus trabajadores. Si acordó pagar el día y además las tareas, escoja «El día y sus tareas». Se propone para quien tiene pago mixto e hizo tareas, y se puede cambiar persona por persona. Cambiar esta opción no cambia lo que ya acordó con quienes trabajan con usted.',
     esquema: z.enum(['tarea', 'dia_y_tarea']),
     predeterminado: 'tarea',
     niveles: NIVELES,
@@ -71,7 +71,7 @@ export const configuracionDeCuadrillas: DefinicionConfiguracion[] = [
     descripcion:
       'Con cuántos días de atraso se avisa al anotar o repartir una jornada. Solo avisa. Vacío: no se avisa.',
     esquema: z.number().int().positive().max(3650).nullable(),
-    predeterminado: 31,
+    predeterminado: 15,
     niveles: NIVELES,
     publica: false,
   }),

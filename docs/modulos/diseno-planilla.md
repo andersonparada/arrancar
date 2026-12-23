@@ -1503,9 +1503,12 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0031 (tablas), 0032 (funciones), 0033 (mes de retención del ISR), 0034 (el ISR por la fecha real del pago) y 0035 (el ISR de los recibos con neto 0); la auditoría permanente de `planilla.configuracion` la trae la 0029 de PL-13. **Corregido tras la revisión de Opus (2026-12-15), ver §32:** el IGSS solo se prepara, presenta y paga con el mes cerrado (`mes_no_cerrado`; el mes en curso es una vista previa), el ISR por pago cuenta por la fecha del pago vigente del recibo y pagar un mes no cerrado se configura con `planilla.isr.pago_antes_del_cierre`. Pendiente: la constancia anual con el mismo criterio de los recibos `sin_pago` (§32), el caso d de pruebas (finiquito con neto 0 por anticipo, con PL-8) y el reparto del anticipo en mínimo 5 períodos sin autorización escrita (art. 99, PL-8, revisión del abogado), el aviso `isr_retenido_con_diferencia` al aprobar en vez de solo al consultar (PL-6), PL-10c (con la vista previa del mes en curso), el aviso de pago en otro mes que `mes_de_seguridad_social` al aprobar y al pagar (§32, nota 4; PL-6 y PL-9), la constancia anual del ISR por fecha real de pago, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
 | **PL-10d** | Declaraciones del IGSS e ISR retenido con alcance parcial: por omisión ocultan las cifras de toda la empresa y no dejan actuar; configurable con `planilla.declaraciones.con_alcance_parcial` (§32, respuesta del representante del 2026-12-22). Revisa `seguridad` | backend + frontend | PL-10 | — |
 | PL-10c [hecho 2026-12-15, ver §33] | Declaración del IGSS y pago del ISR retenido | frontend | PL-10 | — |
-| **PL-CU** [§21.6, §22] | `cuadrillas` (con los datos del contratista y el aviso `posible_intermediario`), `jornadas_de_cuadrilla`, **`asistentes_de_jornada`**; `novedades` suma el origen `cuadrilla` y `asistente_id`: catálogo, jornadas (celular), **`RepartirJornada`** (asistentes con nombre, alta rápida en la misma transacción, novedades individuales, interviniente `reparto_de_cuadrilla`), bloqueo de aprobar con jornadas sin repartir, disparador hermano; cuadrilla de contratista solo con cantidades; reporte de cuadrillas y contingencia. Sin liquidación ni pago al encargado (P-18). **Diseño de datos en §39 (2026-12-22). Servidor hecho (2026-12-22) y corregido (2026-12-23), ver §39.22, §39.24 y §39.25; las pantallas son PL-CUc. Pendiente: dictamen del contador (§39.24 y §39.26)** | backend | PL-6, PL-3 | Revisión de `seguridad` del paso (reparto y alta en lote) |
+| **PL-CU** [§21.6, §22] | `cuadrillas` (con los datos del contratista y el aviso `posible_intermediario`), `jornadas_de_cuadrilla`, **`asistentes_de_jornada`**; `novedades` suma el origen `cuadrilla` y `asistente_id`: catálogo, jornadas (celular), **`RepartirJornada`** (asistentes con nombre, alta rápida en la misma transacción, novedades individuales, interviniente `reparto_de_cuadrilla`), bloqueo de aprobar con jornadas sin repartir, disparador hermano; cuadrilla de contratista solo con cantidades; reporte de cuadrillas y contingencia. Sin liquidación ni pago al encargado (P-18). **Diseño de datos en §39 (2026-12-22). Servidor hecho (2026-12-22) y corregido (2026-12-23), ver §39.22, §39.24, §39.25 y §39.27; las pantallas son PL-CUc. Preguntas 2 y 3 cerradas (§39.27). Al unir: renumerar las migraciones del paso (§39.27)** | backend | PL-6, PL-3 | Revisión de `seguridad` del paso (reparto y alta en lote) |
 | PL-CUc [§21.6, §22] | Cuadrillas (catálogo con los datos del contratista; «Jornada de la cuadrilla» y «Repartir» en el celular; jornadas sin repartir en la ficha de la planilla). **Diseño en §39.17 (2026-12-22). Hecho (2026-12-23), ver §39.23 y §39.25. Pendiente: prueba en el navegador a 360 px** | frontend | PL-CU, PL-6c | — |
 | PL-CU-FI [§39.24] | **Pendiente.** «Corregir fecha de inicio» de una relación: lo diseña `arquitecto-de-datos` y lo revisan el abogado y `seguridad`. No frena la unión; obligatorio antes de ofrecer cuadrillas a clientes | backend, frontend | PL-CU | Abogado y `seguridad` |
+| PL-DIA [§39.27] | **Pendiente.** Complemento al salario mínimo (decisión del dueño, 2026-12-23; cambia P-12 b; hasta entonces `salario_bajo_el_minimo` solo avisa), antes del primer cliente; jornal pactado como piso cuando se hacen tareas (L2, antes de ofrecer cuadrillas a clientes); partida estimada al cierre y su reversión; segunda defensa en la base contra más de un día por persona y fecha (la diseña `arquitecto-de-datos`); toma el mismo candado y la misma suma del tope | backend, frontend | PL-CU | `arquitecto-de-datos`, abogado y contador |
+| PL-MIN27 [§39.27] | **Pendiente.** Salarios mínimos de 2027: cotejar el acuerdo con el Diario de Centro América y cargarlo como parámetro con vigencia desde el 1 de enero de 2027 | backend | PL-0 | `abogado-laboral-guatemala` |
+| Precio por labor [§39.27] | **Pendiente.** Mandará sobre `mixto_con_tareas` cuando las labores ocupen tiempos distintos del mismo día | por planificar | PL-CU | `contador-guatemala` |
 | **PL-JC** [§21.8] | Vincular jornaleros de Cultivos con trabajadores de Planilla (asistente: crea por alta rápida los que falten y manda `cultivos.vincular_jornalero`) | backend + frontend | PL-3, CU-1 con la adenda | — |
 | **PL-11** | Integración con Cultivos: traer jornales **por trabajador vinculado y por cuadrilla** [§21.8], reparto del costo por labor, órdenes de asignar y anular costo **agregadas por planilla y labor** (S7), aviso `labor_por_anular` (funciones con las reglas de S12) | backend | PL-6, CU-3 con la adenda | P-11 |
 | **PL-CT** **(hecho 2026-12-15, servidor: §34; hallazgos abiertos corregidos 2026-12-16)** | Contabilidad: roles de §9.3, reglas de los eventos de §9.2 **con el cargo a la provisión de lo pagado por prestaciones (C2)**, `llaves_de_enlace` y `saldos_de_auxiliares`. **Además, según la respuesta del representante (§29): (a)** `saldos_de_auxiliares` con `proposito = 'apertura'` trae las cuatro provisiones como saldo acreedor (caso a: los de `planilla.saldos_iniciales` al corte; caso b: el saldo del auxiliar el día anterior al inicio contable; se pasa lo cargado aunque la política de indemnización sea `ninguna`); **(b)** una sola función «saldo de provisión por relación y tipo a una fecha» = saldo inicial + provisiones de los recibos aprobados − lo cargado por `cancela_provision` − lo liberado (P-33), que usan C2, la apertura, la cuadratura mensual y `computos_de_finiquito.provisionado`; **(c)** prueba obligatoria: una relación con saldo inicial de aguinaldo y el pago de diciembre después del inicio carga primero la provisión de apertura y manda solo el exceso al gasto; **(d)** no responde `isr_retenido_en_el_anio`, y avisa en `pendientes` que sueldos por pagar, cuotas del IGSS e ISR por enterar al corte no tienen auxiliar en Planilla y van en la partida de apertura del contador; **(e)** el detalle de las líneas sigue `planilla.contabilidad.detalle_de_provisiones` (`por_trabajador` por omisión; ya declarada en PL-13); **(f)** el total de provisiones de Planilla en el desglose por módulo de la revisión de Contabilidad se muestra solo a quien tenga `planilla.montos.ver`, y sin ese permiso no se puede consultar antes y después de cada carga; si no se cumple, el desglose no se muestra (revisión de `seguridad`, §29 (b)); antes de programar, verificar el numeral del art. 21 del Decreto 10-2012 de la reserva de indemnización del 8.33 %. Debe estar en `main` antes del primer diciembre con Planilla en uso **Corregido (2026-12-21):** el embargo que llega por la condición se rechaza (422) y, si ya estaba guardado, calcular y aprobar responden 422 `embargo_sin_orden`, nunca un 500 (§33, respuesta del 2026-12-21, «embargo que llega desde la condición»). **Pendiente (§34, 2026-12-16):** el monto legal del período para «liberar al pagar» (la opción se retiró hasta tener el puerto del motor); en PL-8c, `planilla.anticipos.tratamiento_de_condonacion` y la pregunta «¿se entregó el dinero?» al anular un vale; el enmascarado del pago del embargo (Bancos y Cuentas por pagar), que define `seguridad` cuando se programe ese pago, y la subida del monto de un anticipo con un ajuste publicado, junto con `tratamiento_de_condonacion`, `reconocimiento_de_deuda` y el origen de la deuda con el patrono (PL-8c); el cotejo de LAT arts. 21 num. 20, 68, 72 y 73, CT arts. 61, 88, 96, 97 y 99, Decreto 76-78 art. 1, Decreto 42-92 arts. 2 y 3 y C. de Comercio art. 368; el punto 9 (cadena con antigüedad heredada aunque la anterior tenga finiquito, retención de la indemnización con aviso y los 30 días de P-40), en el paso dueño de la antigüedad; los bajos del punto 10 y el cotejo de los artículos. | backend | PL-6, PL-9, PL-10 | validación del contador (§18) |
@@ -11698,7 +11701,7 @@ van en `etiquetas-de-configuracion.ts`. Se amplía `configuracion.prueba.ts`.
 | `planilla.cuadrillas.reparto_de_unidades` (pública) | `z.enum(['partes_iguales', 'segun_jornales'])` | `'partes_iguales'` | «En partes iguales», «Según los jornales de cada persona» | Cómo propone la pantalla dividir las unidades. Es una propuesta: cada cifra se puede cambiar |
 | `planilla.cuadrillas.mixto_con_tareas` (pública) | `z.enum(['tarea', 'dia_y_tarea'])` | `'tarea'` | «Solo sus tareas», «El día y sus tareas» | Qué se propone pagar a quien tiene pago mixto y ese día hizo tareas. Se puede cambiar por persona |
 | `planilla.cuadrillas.altas_con_jornadas_anteriores` (pública, §39.24) | `z.enum(['avisar', 'bloquear'])` | `'avisar'` | «Avisar y dejar seguir», «No dejar dar de alta» | Qué pasa al dar de alta repartiendo si quedan jornadas anteriores de la cuadrilla sin repartir |
-| `planilla.cuadrillas.dias_para_avisar_jornada_antigua` (§39.24) | entero de 1 a 3650 o vacío | `31` | — | Desde cuántos días de atraso se avisa al anotar y al repartir; vacío no avisa |
+| `planilla.cuadrillas.dias_para_avisar_jornada_antigua` (§39.24, §39.27) | entero de 1 a 3650 o vacío | `15` | — | Desde cuántos días de atraso, inclusive, se avisa al anotar y al repartir; vacío no avisa |
 
 El contratista sin número patronal, sin medios propios, con factura especial o dirigido por la empresa **solo avisa** (P-22,
 decidido por el usuario): no hay una clave para bloquearlo. Su naturaleza contable en la contingencia se cambia con
@@ -12444,3 +12447,91 @@ Si confirma, se anota su dictamen, se quita «provisional» y se cierra el pendi
 **Programado (2026-12-23).** La persona nueva recibe la propuesta de `mixto_con_tareas`; el aviso a quien reparte (la mejora
 aprobada), el texto del aviso `jornadas_sin_repartir` y la ayuda de `naturaleza_de_avisos`. **Sigue pendiente** el dictamen
 del contador.
+
+### 39.27 Cierre de las preguntas 2 y 3, tope de un día y aviso de jornada antigua (2026-12-23)
+
+**Respuesta del representante del usuario (2026-12-23).** El dueño puede revisarla y cambiarla. Nada se le escala. Reemplaza lo «provisional» de §39.24 y §39.26 y cierra el pendiente del dictamen del contador en §39.24, §39.25, §39.26 y la fila PL-CU de §16.
+
+**Resumen de los dictámenes**
+
+- **`contador-guatemala`: acepta los dos predeterminados** (criterio profesional, no texto de ley; `docs/modulos/estudios-dia-de-la-cuadrilla/10-abogado-y-contador-pago.md`, sección «Contador», punto 8).
+  - El costo sigue lo que se pagó, y un mismo tiempo no se paga dos veces por omisión. Si el acuerdo es «día más tarea», debe estar configurado.
+  - Las jornadas sin repartir se registran como obligación, porque el trabajo ya se hizo. Pide sugerir la estimación al cierre.
+  - Con esto queda cumplida la confirmación que exigía este diseño.
+- **`abogado-laboral-guatemala`: correcto con ajustes.**
+  - Confirma las preguntas 2 y 3 y el tope de un día. Lo que pasa de la jornada es tiempo extraordinario, no otro jornal (CT arts. 116, 121, 122 y 123).
+  - Cotejó los arts. 91, 92 y 94 del CT en una compilación oficial (Oficina Nacional de Servicio Civil, publicada por AMSCLAE). No es el Diario de Centro América, su última reforma anotada es el Decreto 7-2017 y no buscó reformas posteriores. Ya se pueden citar en pantalla.
+  - Pide bajar a 15 días el aviso de jornada antigua.
+- **`seguridad`: frena la unión por el tope de un día.** La función no cuenta lo anotado a mano, y una persona podría cobrar dos jornales por la misma fecha. El candado por persona está bien puesto; falla la suma. No objeta los predeterminados de las preguntas 2 y 3. Revisó leyendo el código, sin correr pruebas.
+
+**Decisiones**
+
+| Tema | Decisión | Predeterminado y qué se configura | Por qué |
+|---|---|---|---|
+| Pregunta 2: pago mixto con tareas | **a, definitiva** | `planilla.cuadrillas.mixto_con_tareas` = `tarea` (o `dia_y_tarea`); empresa e instalación, y persona por persona en cada reparto. Solo propone: no cambia lo ya elegido ni lo guardado | P-8. Evita pagar dos veces el día por descuido |
+| Pregunta 3: jornadas sin repartir | **a, definitiva** | `jornadas_sin_repartir` = `obligacion`; se cambia en `planilla.contingencia.naturaleza_de_avisos`, con motivo y auditoría | El salario ya se debe; falta saber a quién y cuánto |
+| Estimación al cierre | **Sí, solo en el texto** | Sin clave nueva, sin monto y sin partida automática | Lo pide el contador y no cambia reportes cerrados |
+| Tope de un día por persona y fecha (S14) | **Se confirma** | Fijo. No se configuran el tope, el candado ni que el rechazo sea error | Es integridad del pago: con un aviso se podría pagar doble |
+| Aviso de jornada antigua | **Baja de 31 a 15 días** | `planilla.cuadrillas.dias_para_avisar_jornada_antigua` = `15`; empresa e instalación; vacío lo apaga. Solo avisa | Al trabajador manual se le paga a lo sumo cada quincena (CT art. 92) |
+
+**Fijo en las preguntas 2 y 3**
+
+- Aunque se pague solo la tarea, el día cuenta como trabajado, y a lo ganado por tarea se le suma el descanso semanal (CT art. 126).
+- El aviso de contingencia sale mientras haya jornadas propias sin repartir. Cambiar su naturaleza no lo quita ni permite aprobar.
+
+**Tope de un día: se corrige antes de unir**
+
+- Vale para lo anotado a mano, en el celular, por Excel o por cuadrilla, en cualquier localidad y aunque llegue en solicitudes separadas. Dos medios días se aceptan.
+- En `planilla.registrado_en_la_fecha`, si `sin_jornada` es nulo no se excluye nada: `(sin_jornada IS NULL OR n.documento_de_origen_id IS DISTINCT FROM sin_jornada)`, y lo mismo en la parte de asistentes.
+- La función se corrige en su misma migración, que todavía no se ha unido. Se conservan el `search_path` terminado en `pg_temp`, el filtro por empresa, el `REVOKE … FROM PUBLIC` y el `GRANT` a `arrancar_app`.
+- Las migraciones de este paso se renumeran al unir: `integracion-b` ya usa de la 0084 a la 0089.
+- PL-11, PL-GA y PL-DIA toman el mismo candado y usan la misma suma.
+
+**Pruebas exigidas antes de unir** (misma persona y fecha, solicitudes separadas con clave distinta). Si un caso ya está cubierto en otro archivo, basta con señalarlo.
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | 1 día y luego 1 día | 400 `novedad_invalida`; queda una sola novedad |
+| 2 | 1 día y luego medio día | 400 |
+| 3 | Medio día, medio día y otro medio día | Los dos primeros se aceptan; el tercero, 400 |
+| 4 | 1 día, se anula y se anota de nuevo | Se acepta |
+| 5 | 1 día a mano y luego el mismo día por Excel | Se rechaza y no guarda nada |
+| 6 | 1 día a mano y luego un reparto que incluye a esa persona | `asistente_ya_registrado` |
+| 7 | Reparto de un día completo, pagado por día o por tarea, y luego 1 día a mano | 400 en los dos casos |
+| 8 | Volver a repartir la misma jornada | Se acepta: no se cuenta a sí misma |
+| 9 | Novedad a mano previa en otra localidad que quien anota no ve | 400, sin nombrar la localidad |
+| 10 | Dos capturas a mano a la vez, y una captura a la vez que un reparto | Solo una se acepta |
+| 11 | La misma clave de idempotencia dos veces | Devuelve lo ya registrado, sin duplicar |
+| 12 | 1 día a mano y horas extra, hasta `jornada_total_max_horas` | Se acepta |
+| 13 | 1 día a mano y unidades anotadas a mano | Se acepta |
+
+- Los casos 7 y 13 no se contradicen. En un reparto pagado por tarea, el día de la cuadrilla ya cuenta como trabajado. Para pagar el día y además las tareas se elige «El día y sus tareas» en el reparto.
+- La prueba S-1 actual acepta cualquier respuesta de 400 a 499: debe exigir 400 y `novedad_invalida`.
+- Falta señalar la prueba de S-6: el aviso de ausencia no muestra el motivo a quien solo reparte.
+- Esta tabla cubre S-1, S14 y la pregunta 4. Con ella y la prueba de S-6 se cierra el pendiente de §39.25 sobre la lista de `seguridad`: la lista original no se conservó y S-2 a S-5 ya tienen pruebas.
+
+**Textos**
+
+- Aviso `jornadas_sin_repartir`: «Trabajo hecho que ninguna planilla ha pagado. El salario se debe aunque falte saber de quién es; repártalo para conocer el monto. Si el mes cierra sin repartirlo, consulte con su contador si debe registrar un estimado.»
+- Rechazo por el tope: «Una persona no trabaja más de un día en la misma fecha. Si trabajó más tiempo, anótelo como horas extra.» No dice la localidad, la cuadrilla ni quién lo anotó.
+- Ayuda de `mixto_con_tareas`, se agrega al final: «Cambiar esta opción no cambia lo que ya acordó con quienes trabajan con usted.»
+- Aviso `jornada_antigua`: «Ya pasaron varios días desde esta jornada: revise que la fecha esté bien y, si falta pagarla, no la deje para después.»
+
+**Aviso de jornada antigua.** Avisa **desde** el día configurado, inclusive, como dice §39.9. Hoy `esJornadaAntigua` compara con «mayor que» y avisaría hasta el día 16: pasa a «mayor o igual», con sus pruebas y la tabla de §39.9 al día. No frena la unión; conviene hacerlo en esta misma corrección, igual que los textos.
+
+**Queda para otros pasos; no frena la unión**
+
+- **Complemento al salario mínimo:** el dueño decidió pagarlo el 2026-12-23 (cambia P-12 b). Va con el trabajo de PL-DIA y antes del primer cliente. Hasta entonces `salario_bajo_el_minimo` solo avisa.
+- **Jornal pactado como piso cuando se hacen tareas** (L2 de PL-DIA): el abogado recomienda que nadie gane menos que su jornal, salvo acuerdo escrito. Se resuelve antes de ofrecer cuadrillas a clientes.
+- **Precio por labor:** mandará sobre `mixto_con_tareas` cuando las labores ocupen tiempos distintos del mismo día (contador).
+- **Partida estimada al cierre y su reversión:** se decide en PL-DIA. El abogado no la objeta: es interna, no sustituye el pago ni limita lo que se debe.
+- **Segunda defensa en la base** (disparador que rechace más de un día por persona y fecha): mejora aprobada. La diseña `arquitecto-de-datos` junto con PL-DIA, que también creará días.
+- **Salarios mínimos de 2027 (PL-MIN27):** el abogado no encontró el acuerdo en esta ronda, pero los estudios de PL-DIA ya citan el Acuerdo Gubernativo 244-2026 por fuentes secundarias. Se coteja con el Diario de Centro América y se carga como parámetro con vigencia desde el 1 de enero de 2027.
+
+**Qué falta para dar por hecha la fila PL-CU:** la función corregida, las pruebas de la tabla en verde y las migraciones renumeradas. En §16 se cambia «Pendiente: dictamen del contador (§39.24 y §39.26)» por «Preguntas 2 y 3 cerradas (§39.27)». La prueba en el navegador a 360 px sigue pendiente en PL-CUc, y PL-CU-FI sigue siendo obligatorio antes de ofrecer cuadrillas a clientes.
+
+**Programado (2026-12-23).** La función corregida en `0086_pl_cu_funciones_de_revision`, los textos, el predeterminado de 15
+días y la comparación «desde». Pruebas de la tabla: casos 1 a 7, 8 (con pago mixto), 9 a 13 y S-6 en
+`planilla-tope-de-un-dia.api.prueba.ts`; S-1 en `planilla-cuadrillas-seguridad.api.prueba.ts`, que además pedía una ruta que no
+existe y pasaba con un 404. El Excel de novedades solo lleva aguinaldo y Bono 14: no puede anotar días, y el caso 5 prueba que
+los rechaza. Sigue pendiente renumerar las migraciones al unir.

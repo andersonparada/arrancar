@@ -200,8 +200,9 @@ describe('el primer día que trabajó quien se da de alta', () => {
 
 describe('la jornada antigua', () => {
   it('avisa pasado el número de días y nunca sin cifra', () => {
-    expect(esJornadaAntigua('2026-01-01', '2026-02-02', 31)).toBe(true);
-    expect(esJornadaAntigua('2026-01-01', '2026-02-01', 31)).toBe(false);
+    expect(esJornadaAntigua('2026-01-01', '2026-01-17', 15)).toBe(true);
+    expect(esJornadaAntigua('2026-01-01', '2026-01-16', 15)).toBe(true);
+    expect(esJornadaAntigua('2026-01-01', '2026-01-15', 15)).toBe(false);
     expect(esJornadaAntigua('2020-01-01', '2026-02-01', null)).toBe(false);
   });
 });

@@ -9,7 +9,7 @@ interface Fila extends Record<string, unknown> {
   conceptos: string[] | null;
 }
 
-const consulta = (trabajadorIds: string[], fecha: string, sinJornada: string | null) => sql`
+const consulta = (trabajadorIds: string[], fecha: string, sinJornada: string) => sql`
   with pedidas as (select unnest(${sql.param(trabajadorIds)}::uuid[]) as id),
   de_novedades as (
     select n.trabajador_id,
@@ -36,7 +36,7 @@ const consulta = (trabajadorIds: string[], fecha: string, sinJornada: string | n
 export async function registradoDeVarios(
   trabajadorIds: string[],
   fecha: string,
-  sinJornada: string | null,
+  sinJornada: string,
 ): Promise<Map<string, RegistradoDeLaPersona>> {
   if (trabajadorIds.length === 0) return new Map();
   const resultado = await transaccionEnCurso().execute<Fila>(consulta(trabajadorIds, fecha, sinJornada));

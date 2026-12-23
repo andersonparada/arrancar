@@ -186,7 +186,7 @@ describe('configuración de Planilla', () => {
     expect(definicion('planilla.cuadrillas.mixto_con_tareas').predeterminado).toBe('tarea');
     expect(definicion('planilla.cuadrillas.altas_con_jornadas_anteriores').predeterminado).toBe('avisar');
     const antigua = definicion('planilla.cuadrillas.dias_para_avisar_jornada_antigua');
-    expect(antigua.predeterminado).toBe(31);
+    expect(antigua.predeterminado).toBe(15);
     expect(antigua.esquema.safeParse(null).success).toBe(true);
   });
 });

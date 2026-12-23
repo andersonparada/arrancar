@@ -160,12 +160,12 @@ describe('lo que la base protege', () => {
 
 describe('quien no ve todas las localidades', () => {
   it('S-1: el día que la persona cobró en otra localidad cuenta y no se dice dónde', async () => {
-    const respuesta = await deB.post(RUTA_DE_NOVEDADES, {
+    const respuesta = await deB.post(`${RUTA_DE_NOVEDADES}/campo`, {
       novedades: [{ ...novedadDeDias(escenario, '2026-03-03'), trabajadorId: trabajadorB }],
     });
 
-    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBeGreaterThanOrEqual(400);
-    expect(respuesta.estado).toBeLessThan(500);
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(400);
+    expect(respuesta.cuerpo.error.codigo).toBe('novedad_invalida');
     expect(JSON.stringify(respuesta.cuerpo)).not.toContain(escenario.localidadId);
   });
 
