@@ -3,7 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { DocumentoYaAnulado } from '../../../dominio/errores-de-baja.js';
 import { EmpresaSinDatosFiscales } from '../../../dominio/errores-de-documento.js';
-import { primerDiaDelMes } from '../../../dominio/fechas-del-libro.js';
+import { fechaLegible, primerDiaDelMes } from '../../../dominio/fechas-del-libro.js';
 import { montoSinNotas } from '../../../dominio/retenciones/ajuste-por-nota-de-credito.js';
 import { valorarRetencionInformada } from '../../../dominio/retenciones/avisos-de-retenciones.js';
 import {
@@ -78,7 +78,7 @@ export class RegistrarRetencionInformada {
       throw new RetencionInvalida('Esa regla no se informa a mano: la calcula el sistema.');
     }
     const montos = montosValidos(solicitud);
-    const destino = await this.destinoDe(solicitud);
+    const destino = await this.destinoDe(operador, solicitud);
     const periodo = primerDiaDelMes(destino.fecha);
     // La de un saldo inicial no entra en ningún ISR mensual: que su mes esté declarado no la bloquea.
     const sinPeriodo = cuentaSoloConConstancia(solicitud.regla) || destino.documentoId === null;
@@ -143,8 +143,8 @@ export class RegistrarRetencionInformada {
     }
   }
 
-  private async destinoDe(solicitud: SolicitudDeRetencionInformada): Promise<Destino> {
-    return solicitud.documentoId ? this.delDocumento(solicitud.documentoId) : this.delSaldoInicial(solicitud);
+  private async destinoDe(operador: Operador, solicitud: SolicitudDeRetencionInformada): Promise<Destino> {
+    return solicitud.documentoId ? this.delDocumento(solicitud.documentoId) : this.delSaldoInicial(operador, solicitud);
   }
 
   private async delDocumento(documentoId: string): Promise<Destino> {
@@ -161,12 +161,25 @@ export class RegistrarRetencionInformada {
     };
   }
 
-  private async delSaldoInicial(solicitud: SolicitudDeRetencionInformada): Promise<Destino> {
+  private async delSaldoInicial(operador: Operador, solicitud: SolicitudDeRetencionInformada): Promise<Destino> {
     const { clienteId, referenciaDeSaldoInicial, fecha } = solicitud;
     if (!clienteId || !referenciaDeSaldoInicial?.trim() || !fecha) {
       throw new RetencionInvalida('Sin documento, diga el cliente, la referencia del saldo inicial y su fecha.');
     }
     if (!(await this.dependencias.catalogos.cliente(clienteId))) throw new RecursoNoEncontrado('El cliente');
+    await this.exigirAnteriorAlInicio(operador, fecha);
     return { documentoId: null, clienteId, fecha, referenciaDeSaldoInicial: referenciaDeSaldoInicial.trim() };
+  }
+
+  /**
+   * El saldo inicial es de antes de empezar: desde la fecha de inicio, la factura va en el libro. La fecha se lee con el
+   * bloqueo que usa el registro de documentos, así no cambia a la vez.
+   */
+  private async exigirAnteriorAlInicio(operador: Operador, fecha: string): Promise<void> {
+    const inicio = await this.dependencias.datosDeLaEmpresa.fechaDeInicio(operador);
+    if (inicio === null || fecha < inicio) return;
+    throw new RetencionInvalida(
+      `La fecha del saldo inicial debe ser anterior a la fecha de inicio (${fechaLegible(inicio)}). Si la factura es de esa fecha o posterior, regístrela en el libro.`,
+    );
   }
 }
