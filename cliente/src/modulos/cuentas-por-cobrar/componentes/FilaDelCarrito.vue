@@ -4,7 +4,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { descuentoDeLinea, totalDeLinea, type LineaDelCarrito } from '../composables/edicion-de-venta';
-import type { DetalleDeLinea } from '../composables/existencias-del-mostrador';
+import type { DetalleDeLinea } from '../composables/lineas-contra-existencia';
 
 /** Una línea del carrito: cantidad con + y −, también escrita (para libras o litros), descuento y quitar. */
 defineProps<{ linea: LineaDelCarrito; detalle?: DetalleDeLinea }>();

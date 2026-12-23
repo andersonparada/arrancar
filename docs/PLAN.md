@@ -7654,3 +7654,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   bloquea según la empresa, y al anular pregunta si volvió la mercadería. Existencias para el mostrador, «vender sin control» y
   «vincular a un artículo». A la caja directa ahora se le asigna bodega. Sin migraciones. Decisiones y pendientes en
   `diseno-ventas-y-caja.md` (nota «VCJ-4i» al final de §24.5).
+- **2026-12-22 — VCJ-4i (Ventas y cobros, cliente).** Existencias, lotes y avisos en el Mostrador; «¿volvió la mercadería?» al anular;
+  «Vender sin control de existencia» en lote y «Vincular a un artículo»; bodega de la caja directa (nota «VCJ-4i: pantallas» en
+  `diseno-ventas-y-caja.md` §24.5). Pendiente del servidor: aviso `usuario_sin_bodega_de_la_caja` al asignar y la ruta del mostrador para
+  quien solo tiene `ventas.crear`.

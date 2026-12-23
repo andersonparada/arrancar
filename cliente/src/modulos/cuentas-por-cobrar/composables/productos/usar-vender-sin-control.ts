@@ -10,7 +10,8 @@ import { bienesPorVincular, productosQueDescargan } from './cambio-de-existencia
 export function usarVenderSinControl(productos: Ref<Producto[]>, recargar: () => Promise<unknown>) {
   const avisos = usarAvisos();
   const { enviando, enviar } = usarFormulario();
-  const controla = computed(() => controlaExistencias(usarSesion()));
+  const sesion = usarSesion();
+  const controla = computed(() => controlaExistencias(sesion));
   const abierta = ref(false);
   const afectados = computed(() => (controla.value ? [] : productosQueDescargan(productos.value)));
   const porVincular = computed(() => (controla.value ? bienesPorVincular(productos.value) : []));

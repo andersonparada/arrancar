@@ -7,20 +7,29 @@ import { apiProductos, type Producto } from '../../servicios/productos.api';
 import { controlaExistencias } from '../control-de-existencias';
 import { opcionesDeArticulos } from './opciones-de-producto';
 
+/** Los artículos para elegir; `null` si no se pueden leer. Se piden al abrir la ventana. */
+function usarArticulosParaVincular() {
+  const articulos = ref<ArticuloParaVender[] | null>([]);
+  async function cargar(): Promise<void> {
+    articulos.value = [];
+    articulos.value = await apiOpcionesDeProducto.articulos().catch(() => null);
+  }
+  return { cargar, opciones: computed(() => articulos.value && opcionesDeArticulos(articulos.value, null)) };
+}
+
 /** «Vincular a un artículo»: un bien sin existencia pasa a descargar de un artículo de Inventarios. */
 export function usarVincularArticulo(producto: Ref<Producto | null>) {
   const avisos = usarAvisos();
   const sesion = usarSesion();
   const { enviando, errores, enviar } = usarFormulario();
   const abierta = ref(false);
-  const articulos = ref<ArticuloParaVender[] | null>([]);
+  const { cargar, opciones } = usarArticulosParaVincular();
   const disponible = computed(() => controlaExistencias(sesion) && producto.value?.tipo === 'bien_sin_existencia');
 
   async function abrir(): Promise<void> {
     errores.value = {};
-    articulos.value = [];
     abierta.value = true;
-    articulos.value = await apiOpcionesDeProducto.articulos().catch(() => null);
+    await cargar();
   }
 
   async function vincular(articuloId: string | null): Promise<void> {
@@ -34,13 +43,5 @@ export function usarVincularArticulo(producto: Ref<Producto | null>) {
     if (hecho) abierta.value = false;
   }
 
-  return {
-    abierta,
-    disponible,
-    enviando,
-    errores,
-    abrir,
-    vincular,
-    opciones: computed(() => articulos.value && opcionesDeArticulos(articulos.value, null)),
-  };
+  return { abierta, disponible, enviando, errores, abrir, vincular, opciones };
 }

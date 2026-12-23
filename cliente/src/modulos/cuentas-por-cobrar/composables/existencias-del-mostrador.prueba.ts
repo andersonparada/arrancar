@@ -1,14 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ExistenciasDelMostrador, ProductoDelMostrador } from '../servicios/mostrador.api';
 import type { LineaDelCarrito } from './edicion-de-venta';
-import {
-  ajustarLotes,
-  avisosDeLineas,
-  catalogoDe,
-  estadoDeProducto,
-  opcionesDeLotes,
-  problemaDeLotes,
-} from './existencias-del-mostrador';
+import { catalogoDe, estadoDeProducto } from './existencias-del-mostrador';
+import { ajustarLotes, avisosDeLineas, opcionesDeLotes, problemaDeLotes } from './lineas-contra-existencia';
 
 vi.mock('@/modulos/core/utilidades/formato', () => ({
   formatearCantidadDeInventario: (valor: string | number, unidad?: string) => `${Number(valor)} ${unidad ?? ''}`.trim(),

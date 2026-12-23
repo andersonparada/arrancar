@@ -5,7 +5,7 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { LineaDelCarrito, TotalesDelCarrito } from '../composables/edicion-de-venta';
-import type { DetalleDeLinea } from '../composables/existencias-del-mostrador';
+import type { DetalleDeLinea } from '../composables/lineas-contra-existencia';
 import FilaDelCarrito from './FilaDelCarrito.vue';
 
 /** La venta en curso: sus líneas, el total y el botón grande de cobrar. Si algo está mal, dice qué corregir. */

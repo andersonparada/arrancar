@@ -1910,7 +1910,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-3** | Inventarios: clases de venta, órdenes, idempotencia, A-14, A-15, **origen por línea** (§24.2) | backend — **hecho** (2026-12-02; el origen por línea es un `documentoDeOrigenId` distinto con la misma clase y módulo, que VCJ-4i usa en la descarga posterior) | VCJ-0b | VCJ-3b, VCJ-4 | — |
 | **VCJ-3b** | Verificar credencial sin abrir sesión (A-13); autorizaciones | backend | VCJ-2 | VCJ-3 | — |
 | **VCJ-4** | `RegistrarVenta` de contado de control **sin descarga** (`servicio`, `bien_sin_existencia`), con turno o en caja directa; `AnularVenta` con §24.8-M; concurrencia. La regla de retenciones (§24.8-C) entra con la primera venta formal (VCJ-9) | backend | VCJ-1, VCJ-2, VCJ-3b | VCJ-3, CXC-2 | VU-P2, VU-P8 |
-| **VCJ-4i** (nuevo) | Venta con descarga: `articulo`, `platillo`, combo; «¿volvió la mercadería?» con kardex; acciones de §24.2 | backend — **hecho** (2026-12-22; decisiones y pendientes en la nota «VCJ-4i» al final de §24.5) | VCJ-3, VCJ-4 | VCJ-5 | VU-P3 |
+| **VCJ-4i** (nuevo) | Venta con descarga: `articulo`, `platillo`, combo; «¿volvió la mercadería?» con kardex; acciones de §24.2 | backend + pantallas — **hecho** (2026-12-22; decisiones y pendientes en la nota «VCJ-4i» al final de §24.5) | VCJ-3, VCJ-4 | VCJ-5 | VU-P3 |
 | VCJ-4c | Mostrador, comprobante, autorización, bloqueo | frontend | VCJ-4 (lo de existencia, con VCJ-4i) | VCJ-5 | — |
 | **VCJ-5** | Movimientos, arqueos, cierre, reabrir; compra sin factura solo con `controla_existencias` | backend | VCJ-4 | VCJ-4i, CXC-3 | — |
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
@@ -1994,6 +1994,18 @@ y son las únicas que cambian el tipo de un producto con ventas.
   Inventarios y que la mire `contador-guatemala`, también para VCJ-12).
 - **VCJ-14:** el movimiento de cada línea no se guarda; se lee del documento de la salida, en el orden de las líneas que descargan.
 - Aviso `usuario_sin_bodega_de_la_caja` al asignar una caja, y la ruta del mostrador para quien solo tiene `ventas.crear` (pendiente de VCJ-4c).
+
+#### VCJ-4i: pantallas (2026-12-22, cliente)
+
+- **Mostrador:** cada producto dice cuánto hay en la bodega de la caja; lo que no se puede vender se ve apagado y explica qué hacer; con
+  `descarga_pendiente` avisa que quedará por descargar. La línea elige el lote (primero el que vence antes) y advierte si no alcanza. Con el
+  control apagado, lo que descarga existencia no se ofrece.
+- **Anulación:** «¿Volvió la mercadería?», la causa si no volvió y qué pasará con el inventario. La ficha muestra lo que falta descargar y los
+  avisos del servidor.
+- **Productos:** acción en lote «Vender sin control de existencia» (vienen todos marcados) y «Vincular a un artículo» en la ficha.
+- **Cajas:** la caja directa se edita solo en bodega y localidad; la ventana de accesos recuerda que falta el acceso a la bodega.
+- **Sigue pendiente del servidor:** el aviso `usuario_sin_bodega_de_la_caja` al asignar y la ruta del mostrador para quien solo tiene
+  `ventas.crear`.
 
 ### 24.6 Cambios exactos a código ya programado
 
