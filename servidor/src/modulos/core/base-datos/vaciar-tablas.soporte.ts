@@ -2,9 +2,6 @@ import type pg from 'pg';
 
 type Conexion = Pick<pg.Client, 'query'>;
 
-/** Con más de 1 MB de filas borradas conviene compactar la tabla: si no, las pruebas que siguen las recorren. */
-const TAMANO_PARA_COMPACTAR = 1024 * 1024;
-
 async function nombres(conexion: Conexion, consulta: string, valores: unknown[] = []): Promise<string[]> {
   return (await conexion.query<{ nombre: string }>(consulta, valores)).rows.map(({ nombre }) => nombre);
 }
@@ -34,17 +31,14 @@ export function tablasConFilas(conexion: Conexion, tablas: readonly string[]): P
  * Deja vacías las mismas tablas que `truncate <raices> cascade`, pero solo trabaja en las que tienen filas: `truncate`
  * vuelve a crear los archivos de las más de 300 tablas y tarda unos segundos aunque estén vacías. Mientras borra,
  * `session_replication_role = replica` apaga las llaves foráneas y los disparadores (los de solo agregar lo impedirían);
- * no queda nada suelto, porque se vacía también todo lo que las referencia. Solo para pruebas: pide ser superusuario.
+ * no queda nada suelto, porque se vacía también todo lo que las referencia. `vacuum` las deja en cero bytes, como `truncate`: si
+ * quedaran huecos, las filas nuevas los ocuparían y saldrían en otro orden que el de su registro. Solo para pruebas: pide ser
+ * superusuario.
  */
 export async function vaciarTablas(conexion: Conexion, raices: readonly string[]): Promise<void> {
   const llenas = await tablasConFilas(conexion, await tablasAlcanzadas(conexion, raices));
   if (llenas.length === 0) return;
   const borrados = llenas.map((tabla) => `delete from ${tabla}`);
   await conexion.query(['begin', 'set local session_replication_role = replica', ...borrados, 'commit'].join('; '));
-  const grandes = await nombres(
-    conexion,
-    'select nombre from unnest($1::text[]) as nombre where pg_relation_size(nombre::regclass) > $2',
-    [llenas, TAMANO_PARA_COMPACTAR],
-  );
-  if (grandes.length > 0) await conexion.query(`vacuum ${grandes.join(', ')}`);
+  await conexion.query(`vacuum ${llenas.join(', ')}`);
 }

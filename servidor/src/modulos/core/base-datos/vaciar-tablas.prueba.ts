@@ -73,14 +73,19 @@ describe('vaciarTablas', () => {
     ).rejects.toThrow(/foreign key/);
   });
 
-  it('compacta lo que ocupaba mucho, para que las pruebas que siguen no lo recorran', async () => {
-    await propietario.query(`insert into core.cuentas (nombre) select repeat('x', 400) from generate_series(1, 5000)`);
-    const tamano = async () =>
-      Number((await propietario.query(`select pg_relation_size('core.cuentas') as t`)).rows[0].t);
-    expect(await tamano()).toBeGreaterThan(1024 * 1024);
+  it.each([1, 5000])(
+    'no deja huecos donde había %i filas: lo que se registre después sale en su orden',
+    async (filas) => {
+      await propietario.query(
+        `insert into core.cuentas (nombre) select repeat('x', 400) from generate_series(1, ${filas})`,
+      );
+      const tamano = async () =>
+        Number((await propietario.query(`select pg_relation_size('core.cuentas') as t`)).rows[0].t);
+      expect(await tamano()).toBeGreaterThan(0);
 
-    await vaciarTablas(propietario, RAICES);
+      await vaciarTablas(propietario, RAICES);
 
-    expect(await tamano()).toBe(0);
-  });
+      expect(await tamano()).toBe(0);
+    },
+  );
 });
