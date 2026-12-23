@@ -5026,7 +5026,9 @@ Las pruebas 3 a 10 se ampliaron con estas reglas.
 | VCJ-7 | El reporte del punto 18 en pantalla, impresión y Excel. Si VCJ-7 ya empezó o se unió sin esto, va en CXC-4d | Antes del primer cliente |
 | CXC-4d (nuevo) | Constancia con foto, conteo mensual, puntos 19 y 20 y, según la respuesta del dueño, el 17. Lo diseñan antes `arquitecto-de-datos`, `contador-guatemala` y `seguridad`, porque guarda el DPI de un tercero. La foto puede seguir el patrón de la constancia firmada de Planilla | Antes del primer cliente |
 | AB-8 (nuevo, Bancos) | `cheques`, `notas_de_debito`, `transferencias`, `niveles` y `acumular_por` de `bancos.aprobaciones` pasan a ser `auditada` y solo del nivel empresa, y `bancos.configuracion` entra en la auditoría permanente. El rastro guarda el valor que regía, también cuando era el de omisión (hoy guarda vacío). Quien tenga `bancos.solicitudes.aprobar` ve el último cambio. Las pruebas que cambian estas variables pasan a dar un motivo. Antes hay que revisar que ninguna instalación traiga esas claves en su archivo, porque el servidor no arrancaría. `dias_sin_referencia` queda igual | Antes del primer cliente |
-| Paso corto, sin nombre todavía | Las variables de la tabla siguiente | Según la tabla |
+| **AUD-1** (nuevo) | De la primera fila de la tabla siguiente, las de Inventarios, Caja chica, Contabilidad, Bancos y Libro de compras: pasan a ser `auditada`, con `<módulo>.configuracion` en la auditoría permanente. La pantalla que cambia `control_de_declarados` envía el motivo. Las tres de Bancos van aquí si AB-8 no las incluyó | Antes del primer cliente que use ese módulo |
+| CXC-3b-R | Además de lo suyo, las cinco variables de Ventas y cobros de esa primera fila: comparten la pantalla «Controles de ventas y caja», que ese paso cambia | Antes del primer cliente |
+| AUD-2 (nuevo) | Las de la segunda fila | Después |
 
 **Variables de control que hoy se cambian sin motivo.** Las encontró `seguridad`; en el código existen y ninguna es `auditada`.
 

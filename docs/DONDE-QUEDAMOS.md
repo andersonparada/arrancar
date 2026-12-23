@@ -125,8 +125,8 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     de continuación (`resumeFromRunId` repite pasos terminados).
 - **Después:** CXC-3b-R (tras VCJ-8), VCJ-9, VCJ-11 a VCJ-15, CT-INV-c, PL-8b, las filas PL-8f-*, PL-FTa, PL-0c con PL-JC, PL-11 y PL-GA, CU-9c y las pruebas en el navegador
   (CU-QA, CT-QA, PL-QA, VC-QA y VCJ-QA).
-- **Obligatorio antes del primer cliente:** LV-9 (mes en que se resta la retención de IVA; tras CXC-6), VCJ-4j, VCJ-7 (reporte «Cobrado sin caja ni banco»), CXC-4d, AB-8, CT-ORI-f, CT-ORI-g, CT-ORI-h, QA-R2, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; el nombre del cliente y de
-  quien recibió guardados en el recibo (CXC-3b-R). Antes del primero que use Activos fijos, AF-3d; Inventarios, INV-5d, INV-SF e INV-SFc (soporte y factura del faltante); Cultivos, CU-5f, CU-5g, CU-9d, CU-9c e INV-5d; de cada módulo, el motivo al cambiar sus variables de control (tabla del visto bueno en `diseno-ventas-y-caja.md`); y con
+- **Obligatorio antes del primer cliente:** LV-9 (mes en que se resta la retención de IVA; tras CXC-6), VCJ-4j, VCJ-7 (reporte «Cobrado sin caja ni banco»), CXC-3e (el dinero de contado sin caja no sale en «Valores por depositar» ni se deposita; hallado al diseñar CXC-4d), CXC-4d, CXC-4e, AB-8, CT-ORI-f, CT-ORI-g, CT-ORI-h, QA-R2, PL-8g (parte A), PL-8b, PL-8f-B y PL-10d; el nombre del cliente y de
+  quien recibió guardados en el recibo (CXC-3b-R). Antes del primero que use Activos fijos, AF-3d; Inventarios, INV-5d, INV-SF e INV-SFc (soporte y factura del faltante); Cultivos, CU-5f, CU-5g, CU-9d, CU-9c e INV-5d; de cada módulo, el motivo al cambiar sus variables de control (AUD-1 y CXC-3b-R; tabla del visto bueno en `diseno-ventas-y-caja.md`); y con
   Cultivos, Inventarios y Contabilidad, también CU-CT-c.
 - **Avance al 2026-12-22, 21:00: unos 413 de 516 pasos (80 %).** Lo que más falta: Ventas y cobros.
 - La memoria es común con Ubuntu-24.04 (web-laravel), que se cerró el 2026-12-22 a las 14:39 por falta de memoria. WSL tiene ahora 22 GB; `suite.sh`

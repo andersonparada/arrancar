@@ -61,5 +61,5 @@ else
   revisar_tipos servidor 5500 npx tsc
   revisar_tipos generador 1000 npx tsc
 fi
-revisar_tipos cliente 3500 npx vue-tsc
+revisar_tipos cliente 4500 npx vue-tsc
 echo "Revisión rápida en verde"
