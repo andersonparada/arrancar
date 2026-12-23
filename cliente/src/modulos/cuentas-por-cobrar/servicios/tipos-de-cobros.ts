@@ -38,6 +38,24 @@ export interface CobroResumen {
   aplicado: string;
   retenido: string;
   saldoAFavor: string;
+  /** Une los dos recibos de un mismo pago en caja; nulo si fue uno solo. */
+  grupoDePagoId: string | null;
+  /** Solo un cobro rechazado: cuándo, por qué y el débito de Bancos, si lo hubo. */
+  rechazo: RechazoDeCobro | null;
+}
+
+export interface RechazoDeCobro {
+  fecha: string;
+  motivo: string;
+  movimientoId: string | null;
+}
+
+/** Lo que se envía para registrar el rechazo de un cheque. */
+export interface SolicitudDeRechazo {
+  motivo: string;
+  fecha: string;
+  cuentaBancariaId?: string;
+  sinDebitoEnElBanco?: boolean;
 }
 
 /** Lo que un cobro rebajó de un cargo (dinero o retención). */
@@ -88,6 +106,7 @@ export interface ReciboDeCobro {
   saldoAFavor: string;
   anticipo: AnticipoDeCobro | null;
   estado: EstadoDeCobro;
+  rechazo: { fecha: string; motivo: string } | null;
   leyenda: string;
 }
 

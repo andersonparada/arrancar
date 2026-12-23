@@ -47,6 +47,9 @@ const linea = 'mt-8 border-t border-black pt-1 text-xs';
       role="alert"
     >
       {{ NOMBRES_DE_ESTADO[recibo.estado].toUpperCase() }}
+      <span v-if="recibo.rechazo" class="block text-sm font-normal">
+        El banco rechazó el cheque el {{ formatearFecha(recibo.rechazo.fecha) }}: {{ recibo.rechazo.motivo }}
+      </span>
     </p>
 
     <h2 class="text-xl font-bold">{{ recibo.titulo }} No. {{ recibo.numeroImpreso ?? 's/n' }}</h2>

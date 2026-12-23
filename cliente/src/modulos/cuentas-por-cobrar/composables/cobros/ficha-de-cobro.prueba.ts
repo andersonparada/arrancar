@@ -25,6 +25,8 @@ const cobro = (cambios: Partial<CobroResumen> = {}): CobroResumen => ({
   aplicado: '100.00',
   retenido: '0.00',
   saldoAFavor: '0.00',
+  grupoDePagoId: null,
+  rechazo: null,
   ...cambios,
 });
 
@@ -47,6 +49,13 @@ describe('ficha de un cobro', () => {
   it('suma retenciones, saldo a favor y banco solo si los hay', () => {
     const lista = etiquetas(cobro({ retenido: '12.00', saldoAFavor: '5.00', bancoDelCheque: 'Banrural' }));
     expect(lista).toEqual(expect.arrayContaining(['Retenciones', 'Queda a favor', 'Banco del cheque']));
+  });
+
+  it('un cheque rechazado muestra cuándo, por qué y qué pasó en Bancos', () => {
+    const rechazo = { fecha: '2026-12-01', motivo: 'Sin fondos', movimientoId: null };
+    const detalles = detallesDeLaFicha(cobro({ estado: 'rechazado', rechazo }));
+    expect(detalles.find(({ etiqueta }) => etiqueta === 'Motivo del rechazo')?.valor).toBe('Sin fondos');
+    expect(detalles.find(({ etiqueta }) => etiqueta === 'Débito en Bancos')?.valor).toBe('No se anotó');
   });
 
   it('un anticipo de servicio muestra contrato, fecha pactada y recibo de anticipo', () => {

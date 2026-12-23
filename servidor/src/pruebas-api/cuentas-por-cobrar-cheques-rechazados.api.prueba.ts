@@ -57,7 +57,8 @@ describe('rechazar un cheque depositado', () => {
     expect(Number(await saldoDe(e.propietario, e.cuentaBancariaId))).toBe(saldoConElCheque - Number(neto));
 
     const recibo = (await e.propietario.get(`${RUTA}/cobros/${cobro.id}/recibo`)).cuerpo;
-    expect(recibo).toEqual({ ...reciboAntes, estado: 'rechazado' });
+    const { fecha, motivo } = respuesta.cuerpo.rechazo;
+    expect(recibo).toEqual({ ...reciboAntes, estado: 'rechazado', rechazo: { fecha, motivo } });
 
     const debito = respuesta.cuerpo.rechazo.movimientoId as string;
     const [concepto] = await comoPropietario<{ clave: string }>(

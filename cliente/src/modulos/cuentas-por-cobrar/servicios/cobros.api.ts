@@ -10,6 +10,7 @@ import type {
   ReciboDeCobro,
   RetencionPorDescontar,
   SolicitudDeCobro,
+  SolicitudDeRechazo,
 } from './tipos-de-cobros';
 
 export type * from './tipos-de-cobros';
@@ -56,6 +57,11 @@ export class ApiCobros {
 
   registrar(solicitud: SolicitudDeCobro) {
     return this.http.crear<CobroConDetalle>(`${RUTA}/cobros`, solicitud);
+  }
+
+  /** Registra que el banco rechazó el cheque de este cobro. */
+  rechazar(id: string, solicitud: SolicitudDeRechazo) {
+    return this.http.crear<CobroConDetalle>(`${RUTA}/cobros/${id}/rechazar`, solicitud);
   }
 
   /** La clase de recibo que viene marcada en un anticipo (según las formas de venta activas). */

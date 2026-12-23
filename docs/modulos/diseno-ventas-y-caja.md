@@ -1926,7 +1926,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend y cliente — **hecho** (2026-12-22, migración `0013_cxc_3b_pago_en_caja`; ver «CXC-3b, decisiones y pendientes») | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
 | CXC-3b-R | **Pendiente.** Lo menor de la revisión de CXC-3b (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-3b»): primero, que un 401 o 403 en el reintento de un pago sin respuesta no desbloquee la pantalla; después, la marca «Reimpresión», el anticipo con recibo FEL en un recibo de control, la clase del sobrante por la API, la lista de pagos del turno y el orden de los candados | backend + frontend | VCJ-8 (toca los mismos archivos) | — | — |
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor; los reportes de ajustes anulados excluyen los trasladados (pendiente de CXC-3b) | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
-| **CXC-5** / CXC-5c | Cheque rechazado | backend — **hecho** (2026-12-22, migración `0014_cxc_5_cheque_rechazado`; ver «CXC-5, decisiones y pendientes») / frontend — pendiente | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
+| **CXC-5** / CXC-5c | Cheque rechazado | backend y cliente — **hecho** (2026-12-22, migración `0014_cxc_5_cheque_rechazado`; ver «CXC-5, decisiones y pendientes») | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos** | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
@@ -2233,9 +2233,10 @@ movimientos) y evento `cuentas-por-cobrar.cobro_rechazado`.
 
 **Pendiente.**
 
-- **CXC-5c (pantallas):** acción «Cheque rechazado» en la ficha de un cobro vigente con medio cheque (`cobros.rechazar`, cartera encendida):
-  motivo y fecha; si el cobro no tiene `movimientoId` y Bancos está activo, «¿En qué cuenta lo debitó el banco?» o «El banco no lo debitó»;
-  confirmar, avisos, y en ficha, lista y recibo el estado «Rechazado» con su motivo y fecha.
+- **CXC-5c (pantallas), hecho (2026-12-22):** botón «Cheque rechazado» en la ficha de un cobro vigente con cheque (`cobros.rechazar`,
+  cartera encendida). Una sola ventana pide fecha y motivo, pregunta si el banco lo debitó (sin respuesta marcada, solo cuando no entró por
+  Bancos y Bancos está activo) y resume lo que va a pasar; su botón rojo confirma. Los avisos quedan en la ficha; la ficha, la lista y el
+  recibo dicen «Rechazado» con fecha y motivo (el DTO del recibo ganó `rechazo`).
 - **Venta de contado pagada con cheque** (`pagos_de_venta`, sin recibo de cobro): no tiene esta acción; hoy solo se corrige anulando la venta.
   Por decidir en VCJ-9 o VCJ-14 con `contador-guatemala` (venta cobrada que vuelve a deberse).
 - **Caja:** el arqueo no resta «cheques devueltos al cliente» (§5.2); se supone que un cheque rechazado ya salió de la caja.

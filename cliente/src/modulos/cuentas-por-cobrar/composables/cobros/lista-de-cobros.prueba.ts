@@ -35,10 +35,18 @@ const cobro = (cambios: Partial<CobroResumen> = {}): CobroResumen => ({
   aplicado: '850.00',
   retenido: '0.00',
   saldoAFavor: '0.00',
+  grupoDePagoId: null,
+  rechazo: null,
   ...cambios,
 });
 
 describe('lista de cobros', () => {
+  it('un cheque rechazado dice en la tarjeta cuándo y por qué', () => {
+    const rechazo = { fecha: '2026-12-01', motivo: 'Sin fondos', movimientoId: null };
+    const detalles = detallesDelCobro(cobro({ estado: 'rechazado', rechazo }));
+    expect(detalles.at(-1)?.valor).toContain('Sin fondos');
+  });
+
   it('al abrir no manda filtros vacíos', () => {
     const consulta = consultaDeCobros(filtrosInicialesDeCobros(), 1);
     expect(consulta).toEqual({ pagina: 1, limite: 50 });

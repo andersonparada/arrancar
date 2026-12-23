@@ -95,6 +95,8 @@ export interface ReciboDeCobroDto {
   anticipo: AnticipoDto | null;
   recibidoPor: string | null;
   estado: string;
+  /** Solo un recibo de cheque rechazado: la fecha y el motivo que se imprimen. */
+  rechazo: { fecha: string; motivo: string } | null;
   leyenda: string;
 }
 
@@ -215,5 +217,6 @@ function encabezadoDelRecibo({ cobro, clienteNombre, registradoPor }: FilaDeCobr
     bancoDelCheque: cobro.bancoDelCheque,
     recibidoPor: registradoPor,
     estado: cobro.estado,
+    rechazo: cobro.rechazo && { fecha: cobro.rechazo.fecha, motivo: cobro.rechazo.motivo },
   };
 }
