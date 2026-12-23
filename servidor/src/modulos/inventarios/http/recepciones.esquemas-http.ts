@@ -78,6 +78,14 @@ export const esquemaFiltrosDePorRecibir = z.object({
   conceptoId: z.uuid().optional(),
 });
 
+export const esquemaFiltrosDeDescartadas = z.object({
+  desde: fechaOpcional().optional(),
+  hasta: fechaOpcional().optional(),
+  proveedorId: z.uuid().optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+  limite: z.coerce.number().int().min(1).max(200).default(50),
+});
+
 export const esquemaParamsLinea = z.object({ lineaId: z.uuid() });
 
 export type FiltrosDeRecepcionesSolicitados = z.infer<typeof esquemaFiltrosDeRecepciones>;
@@ -86,4 +94,5 @@ export type DevolucionSolicitada = z.infer<typeof esquemaDevolucion>;
 export type RebajaSolicitada = z.infer<typeof esquemaRebaja>;
 export type DescarteSolicitado = z.infer<typeof esquemaDescarte>;
 export type FiltrosDePorRecibirSolicitados = z.infer<typeof esquemaFiltrosDePorRecibir>;
+export type FiltrosDeDescartadasSolicitados = z.infer<typeof esquemaFiltrosDeDescartadas>;
 export type ParamsLinea = z.infer<typeof esquemaParamsLinea>;

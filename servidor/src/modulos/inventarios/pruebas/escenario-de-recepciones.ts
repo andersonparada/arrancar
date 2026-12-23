@@ -39,6 +39,7 @@ export class EscenarioDeRecepciones {
     lineas: this.libro,
     recepciones: this.libro,
     porRecibir: { listar: async () => [] },
+    descartadas: { listar: async () => ({ filas: [], total: 0 }), proveedores: async () => [] },
     descartes: this.libro,
     avisoDeNota: { avisa: async () => this.avisaNotaSinMarca },
     marcas: this.libro,

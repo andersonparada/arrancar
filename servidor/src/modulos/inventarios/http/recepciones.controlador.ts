@@ -3,6 +3,7 @@ import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.
 import type { AnularDocumento } from '../aplicacion/casos-uso/movimientos/anular-documento.js';
 import type { DescartarLinea } from '../aplicacion/casos-uso/recepciones/descartar-linea.js';
 import type { DevolverLineaALaBandeja } from '../aplicacion/casos-uso/recepciones/devolver-linea-a-la-bandeja.js';
+import type { ListarDescartadas } from '../aplicacion/casos-uso/recepciones/listar-descartadas.js';
 import type { ListarPorRecibir } from '../aplicacion/casos-uso/recepciones/listar-por-recibir.js';
 import type { ListarRecepcionesDeUnaFactura } from '../aplicacion/casos-uso/recepciones/listar-recepciones-de-una-factura.js';
 import type { RecibirLineas } from '../aplicacion/casos-uso/recepciones/recibir-lineas.js';
@@ -11,6 +12,7 @@ import type { RegistrarRebajaDeCosto } from '../aplicacion/casos-uso/recepciones
 import type {
   DescarteSolicitado,
   DevolucionSolicitada,
+  FiltrosDeDescartadasSolicitados,
   FiltrosDePorRecibirSolicitados,
   FiltrosDeRecepcionesSolicitados,
   ParamsLinea,
@@ -22,6 +24,7 @@ import { vistaDe } from './vista-de-la-solicitud.js';
 
 export interface CasosDeUsoDeRecepciones {
   listar: ListarPorRecibir;
+  listarDescartadas: ListarDescartadas;
   listarDeUnaFactura: ListarRecepcionesDeUnaFactura;
   recibir: RecibirLineas;
   devolver: RegistrarDevolucionAProveedor;
@@ -42,6 +45,15 @@ export class RecepcionesControlador {
   listar = (solicitud: FastifyRequest<{ Querystring: FiltrosDePorRecibirSolicitados }>) => {
     const { desde, hasta, ...resto } = solicitud.query;
     return this.casosDeUso.listar.ejecutar(operadorDe(solicitud), {
+      ...resto,
+      desde: desde ?? undefined,
+      hasta: hasta ?? undefined,
+    });
+  };
+
+  listarDescartadas = (solicitud: FastifyRequest<{ Querystring: FiltrosDeDescartadasSolicitados }>) => {
+    const { desde, hasta, ...resto } = solicitud.query;
+    return this.casosDeUso.listarDescartadas.ejecutar(operadorDe(solicitud), {
       ...resto,
       desde: desde ?? undefined,
       hasta: hasta ?? undefined,

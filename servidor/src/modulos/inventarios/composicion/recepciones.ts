@@ -4,6 +4,7 @@ import { AnularDocumento, type GuardiaDeAnulacion } from '../aplicacion/casos-us
 import type { DependenciasDeRecepciones } from '../aplicacion/casos-uso/recepciones/dependencias-de-recepciones.js';
 import { DescartarLinea } from '../aplicacion/casos-uso/recepciones/descartar-linea.js';
 import { DevolverLineaALaBandeja } from '../aplicacion/casos-uso/recepciones/devolver-linea-a-la-bandeja.js';
+import { ListarDescartadas } from '../aplicacion/casos-uso/recepciones/listar-descartadas.js';
 import { ListarPorRecibir } from '../aplicacion/casos-uso/recepciones/listar-por-recibir.js';
 import { ListarRecepcionesDeUnaFactura } from '../aplicacion/casos-uso/recepciones/listar-recepciones-de-una-factura.js';
 import { RechazarDocumentoConRecepciones } from '../aplicacion/casos-uso/recepciones/rechazar-documento-con-recepciones.js';
@@ -19,6 +20,7 @@ import { AlmacenDeLotesDrizzle } from '../infraestructura/persistencia/almacen-d
 import { ConsultasDeSaldosInicialesDrizzle } from '../infraestructura/persistencia/consultas-de-saldos-iniciales.drizzle.js';
 import { NotasDeLaFacturaDrizzle } from '../infraestructura/persistencia/notas-de-la-factura.drizzle.js';
 import { PoliticaDelDescarteEnConfiguracion } from '../infraestructura/politica-del-descarte-en-configuracion.js';
+import { ConsultasDeDescartadasDrizzle } from '../infraestructura/persistencia/consultas-de-descartadas.drizzle.js';
 import { ConsultasDeRecepcionesDrizzle } from '../infraestructura/persistencia/consultas-de-recepciones.drizzle.js';
 import { ConsultasPorRecibirDrizzle } from '../infraestructura/persistencia/consultas-por-recibir.drizzle.js';
 import { LineasDeCompraDrizzle } from '../infraestructura/persistencia/lineas-de-compra.drizzle.js';
@@ -32,6 +34,7 @@ export function dependenciasDeRecepciones(): DependenciasDeRecepciones {
     recepciones: new ConsultasDeRecepcionesDrizzle(),
     porRecibir: new ConsultasPorRecibirDrizzle(),
     descartes: new RepositorioDeDescartesDrizzle(),
+    descartadas: new ConsultasDeDescartadasDrizzle(),
     marcas: new MarcaDeInventarioEnMediador(),
     lotes: new AlmacenDeLotesDrizzle(),
     avisoDeNota: new AvisoDeNotaSinMarcaEnConfiguracion(),
@@ -67,6 +70,7 @@ export function rutasDeRecepciones() {
   return rutasRecepciones(
     new RecepcionesControlador({
       listar: new ListarPorRecibir(dependencias),
+      listarDescartadas: new ListarDescartadas(dependencias),
       listarDeUnaFactura: new ListarRecepcionesDeUnaFactura(dependencias),
       recibir: new RecibirLineas(dependencias),
       devolver: new RegistrarDevolucionAProveedor(dependencias),
