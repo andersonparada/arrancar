@@ -19,6 +19,7 @@ export function aLineaLeida(fila: {
   tipo: string;
   autorizacionFel: string | null;
   trasladadaDeId?: string | null;
+  bajaPorRechazo?: boolean;
 }): AplicacionLeida {
   return {
     id: fila.id,
@@ -29,5 +30,6 @@ export function aLineaLeida(fila: {
     montoCentavos: aCentavos(fila.monto),
     vigente: fila.vigente,
     ...(fila.trasladadaDeId ? { trasladadaDeId: fila.trasladadaDeId } : {}),
+    ...(fila.bajaPorRechazo ? { bajaPorRechazo: true } : {}),
   };
 }

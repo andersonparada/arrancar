@@ -14,7 +14,7 @@ import { OrigenDelDinero } from '../../apoyo/cobros/origen-del-dinero.js';
 import { RevisorDelCobro, type CobroRevisado } from '../../apoyo/cobros/revisor-del-cobro.js';
 import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
-type CobroSinEstado = Omit<Cobro, 'estado' | 'depositoDeEfectivoId'>;
+type CobroSinEstado = Omit<Cobro, 'estado' | 'depositoDeEfectivoId' | 'rechazo'>;
 
 /**
  * Registra un cobro (§8.3 de cartera, §24.8-E y §24.10-F): el dinero que entregó un cliente, aplicado a sus cargos y
@@ -100,7 +100,9 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
       fecha: cobro.fecha,
     };
     await this.directo.exigirSegundaPersona(operador, { operacion, autorizacionId: pedido.autorizacionId });
-    await this.directo.auditarLaCreacion(datosDeCobroDto({ ...cobro, estado: 'vigente', depositoDeEfectivoId: null }));
+    await this.directo.auditarLaCreacion(
+      datosDeCobroDto({ ...cobro, estado: 'vigente', depositoDeEfectivoId: null, rechazo: null }),
+    );
   }
 
   /** Cada cargo cobrado ya tiene aplicaciones (no se puede eliminar en el libro) y cada retención queda descontada. */

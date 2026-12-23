@@ -165,6 +165,8 @@ export interface AplicacionLeida {
   vigente: boolean;
   /** La aplicación al comprobante de la que viene, si la deuda se trasladó a una factura. */
   trasladadaDeId?: string | null;
+  /** La dio de baja el rechazo del cheque: el recibo entregado la sigue mostrando. */
+  bajaPorRechazo?: boolean;
 }
 
 export interface RetencionLeida extends AplicacionLeida {

@@ -170,7 +170,23 @@ describe('un cobro', () => {
     expect(
       await errorDePostgres(rechazar({ estado: 'rechazado', ...rechazo, rechazadoPor: e.usuarioA })),
     ).toBeUndefined();
-    expect(await constraintDe(rechazar({ movimientoDeRechazoId: randomUUID() }))).toBe('cobros_movimiento_de_rechazo');
+    // Un cheque sin movimiento sí puede llevar el débito (§8.5): la base solo exige que exista.
+    expect(await constraintDe(rechazar({ movimientoDeRechazoId: randomUUID() }))).toBe(
+      'cobros_movimiento_de_rechazo_fk',
+    );
+  });
+
+  it('un débito de rechazo no va en un cobro que sigue vigente', async () => {
+    const [guardado] = await insertarCobro(
+      e,
+      conRecibo(131, { medio: 'cheque', referencia: '556', bancoDelCheque: 'B' }),
+    );
+
+    const conDebito = enTransaccionSegura(contextoDe(e, e.usuarioA), (tx) =>
+      tx.update(cobros).set({ movimientoDeRechazoId: randomUUID() }).where(eq(cobros.id, guardado!.id)),
+    );
+
+    expect(await constraintDe(conDebito)).toBe('cobros_movimiento_de_rechazo');
   });
 
   it('el DTE de un anticipo se guarda una sola vez', async () => {

@@ -5,12 +5,13 @@ import {
   esquemaListarCobros,
   esquemaParamsDeCobro,
   esquemaRangoDelReporte,
+  esquemaRechazarCheque,
   esquemaRegistrarCobro,
 } from './cobros.esquemas-http.js';
 
 const tags = ['Ventas y cobros'];
 
-/** Registrar y ver cobros, su recibo y el reporte de lo cobrado sin caja ni banco. */
+/** Registrar, rechazar y ver cobros, su recibo y el reporte de lo cobrado sin caja ni banco. */
 export function rutasDeCobros(controlador: CobrosControlador): FastifyPluginAsyncZod {
   return async (app) => {
     await app.register(lecturas(controlador));
@@ -67,6 +68,11 @@ function acciones(controlador: CobrosControlador): FastifyPluginAsyncZod {
       schema: { tags, body: esquemaRegistrarCobro },
       preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.crear' }),
       handler: controlador.registrar,
+    });
+    app.post('/cuentas-por-cobrar/cobros/:id/rechazar', {
+      schema: { tags, params: esquemaParamsDeCobro, body: esquemaRechazarCheque },
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.rechazar' }),
+      handler: controlador.rechazar,
     });
   };
 }

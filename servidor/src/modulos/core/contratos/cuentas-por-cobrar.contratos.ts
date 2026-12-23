@@ -44,6 +44,21 @@ declare module '../eventos/bus-eventos.js' {
       saldoAFavorCentavos: number;
       esAnticipo: boolean;
     };
+    /**
+     * El cheque de un cobro fue rechazado: lo aplicado vuelve a Clientes (las retenciones se quedan) contra Bancos o
+     * Valores por depositar. Se publica dentro de su transacción.
+     */
+    'cuentas-por-cobrar.cobro_rechazado': {
+      cobroId: string;
+      empresaId: string;
+      clienteId: string;
+      forma: string;
+      fechaDeRechazo: string;
+      montoCentavos: number;
+      movimientoDeRechazoId: string | null;
+      destinoDelDinero: DestinoDelDineroDeUnCobro;
+      aplicaciones: AplicacionDeCobroRegistrada[];
+    };
   }
 }
 

@@ -1,7 +1,7 @@
-import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoEnLetras } from '../../../core/compartido/dominio/monto-en-letras.js';
 import { aplicacionesComoSeEmitieron } from '../../dominio/cobros/aplicaciones-del-recibo.js';
-import type { Cobro } from '../../dominio/cobros/cobro.js';
+import type { Cobro, RechazoDeCobro } from '../../dominio/cobros/cobro.js';
 import type { ClaseDeRecibo } from '../../dominio/cobros/clases-de-recibo.js';
 import { TEXTOS_DEL_RECIBO } from '../../dominio/cobros/numero-del-recibo.js';
 import type { AplicacionLeida, FilaDeCobro, RetencionLeida } from '../puertos/puertos-de-cobros.js';
@@ -34,6 +34,8 @@ export interface DatosDeCobroDto {
   depositoDeEfectivoId: string | null;
   claseDeRecibo: ClaseDeRecibo;
   grupoDePagoId: string | null;
+  /** Solo un cobro rechazado: cuándo, por qué y el débito de Bancos, si lo hubo. */
+  rechazo: RechazoDeCobro | null;
 }
 
 export interface CobroDto extends DatosDeCobroDto {
@@ -127,6 +129,7 @@ export function datosDeCobroDto(cobro: Cobro): DatosDeCobroDto {
     depositoDeEfectivoId: cobro.depositoDeEfectivoId,
     claseDeRecibo: cobro.claseDeRecibo,
     grupoDePagoId: cobro.grupoDePagoId,
+    rechazo: cobro.rechazo,
   };
 }
 
@@ -171,7 +174,8 @@ export function reciboDeCobroDto(
   { aplicaciones, retenciones }: { aplicaciones: AplicacionLeida[]; retenciones: RetencionLeida[] },
 ): ReciboDeCobroDto {
   const { cobro } = fila;
-  const delRecibo = aplicacionesComoSeEmitieron(aplicaciones).map(lineaDeCobroDto);
+  const emitidas = aplicaciones.map((linea) => (linea.bajaPorRechazo ? { ...linea, vigente: true } : linea));
+  const delRecibo = aplicacionesComoSeEmitieron(emitidas).map(lineaDeCobroDto);
   const retenidas = retenciones.filter(({ vigente }) => vigente).map(retencionDeCobroDto);
   return {
     ...encabezadoDelRecibo(fila),
@@ -179,12 +183,18 @@ export function reciboDeCobroDto(
     montoEnLetras: montoEnLetras(cobro.montoCentavos),
     aplicaciones: delRecibo,
     retenciones: retenidas,
-    saldoAFavor: deCentavos(fila.saldoAFavorCentavos),
+    saldoAFavor: deCentavos(saldoAFavorEmitido(fila, delRecibo)),
     saldoAnterior: saldoDto(cobro.saldoAnteriorCentavos),
     saldoNuevo: saldoDto(cobro.saldoNuevoCentavos),
     esAnticipo: cobro.montoCentavos > 0 && delRecibo.length === 0 && retenidas.length === 0,
     anticipo: anticipoDto(cobro),
   };
+}
+
+/** Un recibo de cheque rechazado se reimprime con lo que sobró al emitirlo, no con lo que queda hoy (nada). */
+function saldoAFavorEmitido({ cobro, saldoAFavorCentavos }: FilaDeCobro, lineas: LineaDeCobroDto[]): number {
+  if (cobro.estado !== 'rechazado') return saldoAFavorCentavos;
+  return lineas.reduce((resto, { monto }) => resto - aCentavos(monto), cobro.montoCentavos);
 }
 
 function encabezadoDelRecibo({ cobro, clienteNombre, registradoPor }: FilaDeCobro) {

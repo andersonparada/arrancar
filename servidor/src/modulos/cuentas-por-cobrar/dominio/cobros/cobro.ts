@@ -10,6 +10,13 @@ export type FormaDeCobro = FormaQueSeRegistra | 'cuenta_de_apertura' | 'saldo_in
 /** Las formas con que se guarda un cobro nuevo: las de oficina y el pago recibido en caja. */
 export type FormaDeCobroNuevo = FormaQueSeRegistra | 'caja';
 
+/** El rechazo del cheque de un cobro; `movimientoId` es el débito de Bancos, si lo hubo. */
+export interface RechazoDeCobro {
+  fecha: string;
+  motivo: string;
+  movimientoId: string | null;
+}
+
 /** Un cobro a un cliente: el dinero que entregó, con su recibo numerado. Dinero en centavos. */
 export interface Cobro {
   id: string;
@@ -37,10 +44,15 @@ export interface Cobro {
   /** La deuda de su clase antes y después de este recibo, como foto para reimprimirlo; nula en cobros viejos. */
   saldoAnteriorCentavos: number | null;
   saldoNuevoCentavos: number | null;
+  /** Solo un cobro con estado `rechazado`. */
+  rechazo: RechazoDeCobro | null;
 }
 
 /** Lo que se guarda de un cobro nuevo: todo lo anterior, con su id ya decidido y sin estado. */
-export type CobroNuevo = Omit<Cobro, 'estado' | 'numeracionId' | 'numeroImpreso' | 'forma' | 'depositoDeEfectivoId'> & {
+export type CobroNuevo = Omit<
+  Cobro,
+  'estado' | 'numeracionId' | 'numeroImpreso' | 'forma' | 'depositoDeEfectivoId' | 'rechazo'
+> & {
   numeracionId: string;
   numeroImpreso: string;
   forma: FormaDeCobroNuevo;

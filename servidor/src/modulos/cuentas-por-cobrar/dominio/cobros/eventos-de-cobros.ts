@@ -45,3 +45,27 @@ export function destinoDelDinero(cobro: Pick<Cobro, 'forma' | 'medio'>): Destino
   if (cobro.medio === 'tarjeta') return 'tarjeta_por_liquidar';
   return cobro.medio === 'transferencia' ? 'banco' : 'valores_por_depositar';
 }
+
+export interface DatosDelCobroRechazado {
+  cobroId: string;
+  empresaId: string;
+  clienteId: string;
+  forma: string;
+  fechaDeRechazo: string;
+  montoCentavos: number;
+  /** El débito de Bancos; nulo si el banco no lo debitó o no hay Bancos. */
+  movimientoDeRechazoId: string | null;
+  /** Dónde había quedado el dinero: de ahí sale en el reverso. */
+  destinoDelDinero: DestinoDelDineroDeUnCobro;
+  /** Lo que vuelve a deberse; las retenciones del cobro se quedan. */
+  aplicaciones: AplicacionDeCobroRegistrada[];
+}
+
+/** El cheque de un cobro fue rechazado. Se publica dentro de su transacción. */
+export class CobroRechazado extends EventoDominio<DatosDelCobroRechazado> {
+  readonly nombre = 'cuentas-por-cobrar.cobro_rechazado';
+
+  constructor(datos: DatosDelCobroRechazado) {
+    super(datos);
+  }
+}

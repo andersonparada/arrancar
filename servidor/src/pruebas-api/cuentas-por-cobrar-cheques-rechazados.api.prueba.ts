@@ -1,0 +1,121 @@
+/**
+ * CXC-5: el rechazo de un cheque depositado o ligado (§8.5 de cartera): el débito en Bancos, la factura que vuelve a
+ * deber, la retención que se queda, el recibo que no se reescribe y el débito que Bancos ya no deja cambiar.
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { usarEntornoApi } from './soporte/entorno-api.js';
+import { EscenarioDeCobrosApi, RUTA_DE_CARTERA as RUTA } from './soporte/escenario-de-cobros.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { saldoDe } from './soporte/escenarios-de-bancos.js';
+
+const entorno = usarEntornoApi();
+let e: EscenarioDeCobrosApi;
+
+beforeAll(async () => {
+  e = await EscenarioDeCobrosApi.preparar(entorno, 'chequesrechazados');
+});
+
+const rechazar = (cobroId: string, cuerpo: Record<string, unknown> = {}) =>
+  e.propietario.post(`${RUTA}/cobros/${cobroId}/rechazar`, { motivo: 'Sin fondos', ...cuerpo });
+
+async function cobrar(cuerpo: Record<string, unknown>) {
+  const cobro = await e.cobrar(cuerpo);
+  expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
+  return cobro.cuerpo;
+}
+
+const conDeposito = (aplicaciones: unknown[], monto: string, cambios: Record<string, unknown> = {}) => ({
+  forma: 'deposito',
+  medio: 'cheque',
+  monto,
+  referencia: 'Cheque 5521',
+  cuentaBancariaId: e.cuentaBancariaId,
+  aplicaciones,
+  ...cambios,
+});
+
+describe('rechazar un cheque depositado', () => {
+  it('debita el banco, la factura vuelve a deber el neto de la retención y el recibo queda como salió', async () => {
+    const factura = await e.facturar('11200.00');
+    const retenido = factura.retencion!.monto;
+    const neto = (11200 - Number(retenido)).toFixed(2);
+    const cobro = await cobrar(
+      conDeposito([{ cargoId: factura.id, monto: neto }], neto, {
+        retenciones: [{ retencionId: factura.retencion!.id }],
+      }),
+    );
+    const reciboAntes = (await e.propietario.get(`${RUTA}/cobros/${cobro.id}/recibo`)).cuerpo;
+    const saldoConElCheque = Number(await saldoDe(e.propietario, e.cuentaBancariaId));
+
+    const respuesta = await rechazar(cobro.id);
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    expect(respuesta.cuerpo).toMatchObject({ estado: 'rechazado', aplicado: '0.00', retenido: retenido });
+    expect(respuesta.cuerpo.avisos).toEqual(['Las retenciones del recibo se mantienen: el cliente debe solo el neto.']);
+    expect((await e.documento(factura.id)).saldo).toBe(neto);
+    expect(Number(await saldoDe(e.propietario, e.cuentaBancariaId))).toBe(saldoConElCheque - Number(neto));
+
+    const recibo = (await e.propietario.get(`${RUTA}/cobros/${cobro.id}/recibo`)).cuerpo;
+    expect(recibo).toEqual({ ...reciboAntes, estado: 'rechazado' });
+
+    const debito = respuesta.cuerpo.rechazo.movimientoId as string;
+    const [concepto] = await comoPropietario<{ clave: string }>(
+      `select c.clave_de_sistema as clave from bancos.movimientos m join bancos.conceptos c on c.id = m.concepto_id
+       where m.id = $1`,
+      [debito],
+    );
+    expect(concepto?.clave).toBe('cheque_rechazado');
+    const anular = await e.propietario.post(`/api/bancos/notas/${debito}/anular`, { motivo: 'Por error' });
+    expect(anular.cuerpo.error.codigo).toBe('movimiento_de_un_cobro');
+    const [auditoria] = await comoPropietario<{ causa: string }>(
+      `select anterior->>'causa' as causa from core.auditoria where recurso = 'cuentas-por-cobrar.cobros'
+       and registro_id = $1 and accion = 'anular'`,
+      [cobro.id],
+    );
+    expect(auditoria?.causa).toBe('rechazo');
+  });
+
+  it('una nota ligada se debita en su cuenta y no se puede rechazar dos veces', async () => {
+    const movimientoId = await e.notaMarcada('300.00');
+    const factura = await e.facturar('300.00');
+    const cobro = await cobrar({
+      forma: 'nota_ligada',
+      medio: 'cheque',
+      movimientoId,
+      aplicaciones: [{ cargoId: factura.id, monto: '300.00' }],
+    });
+
+    const [uno, dos] = await Promise.all([rechazar(cobro.id), rechazar(cobro.id)]);
+
+    expect([uno.estado, dos.estado].sort()).toEqual([200, 422]);
+    expect((await e.documento(factura.id)).saldo).toBe('300.00');
+  });
+
+  it('rechaza lo que no es cheque, la fecha anterior al cobro, la cuenta de más y la falta de permiso', async () => {
+    const transferencia = await cobrar({
+      ...conDeposito([], '10.00'),
+      medio: 'transferencia',
+      anticipo: deBien(),
+      claseDelSaldoAFavor: 'cobro',
+    });
+    const cheque = await cobrar(conDeposito([], '10.00', { anticipo: deBien(), claseDelSaldoAFavor: 'cobro' }));
+    const lector = await crearUsuarioConPermisos(entorno, e.escenario.cuenta, {
+      nombres: 'Lector',
+      apellidos: 'Cheques',
+      permisos: ['cuentas-por-cobrar.cobros.ver'],
+    });
+
+    expect((await rechazar(transferencia.id)).cuerpo.error.codigo).toBe('cobro_no_es_cheque');
+    expect((await rechazar(cheque.id, { fecha: '2000-01-01' })).cuerpo.error.codigo).toBe('fecha_de_rechazo_invalida');
+    const conCuenta = await rechazar(cheque.id, { cuentaBancariaId: e.cuentaBancariaId });
+    expect(conCuenta.cuerpo.error.codigo).toBe('debito_del_rechazo_ya_definido');
+    const sinPermiso = await lector.post(`${RUTA}/cobros/${cheque.id}/rechazar`, { motivo: 'x' });
+    expect(sinPermiso.estado).toBe(403);
+    expect((await rechazar(cheque.id, { motivo: '  ' })).estado).toBe(400);
+  });
+});
+
+function deBien() {
+  return { naturaleza: 'bien' };
+}

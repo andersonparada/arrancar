@@ -9,10 +9,12 @@ import type {
 } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
 import type { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
 import type { ObtenerClaseDeReciboSugerida } from '../aplicacion/casos-uso/cobros/obtener-clase-de-recibo-sugerida.js';
+import type { RegistrarChequeRechazado } from '../aplicacion/casos-uso/cobros/registrar-cheque-rechazado.js';
 import type { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
 import type {
   ListarCobrosSolicitado,
   ParamsDeCobro,
+  RechazarChequeSolicitado,
   RangoDelReporteSolicitado,
   RegistrarCobroSolicitado,
 } from './cobros.esquemas-http.js';
@@ -21,6 +23,7 @@ const PERMISO_DEL_DIRECTO = 'cuentas-por-cobrar.cobros.directo';
 
 export interface CasosDeUsoDeCobros {
   registrar: RegistrarCobro;
+  rechazar: RegistrarChequeRechazado;
   listar: ListarCobros;
   obtener: ObtenerCobro;
   recibo: ObtenerReciboDeCobro;
@@ -41,6 +44,9 @@ export class CobrosControlador {
     });
     return respuesta.code(201).send(cobro);
   };
+
+  rechazar = (solicitud: FastifyRequest<{ Params: ParamsDeCobro; Body: RechazarChequeSolicitado }>) =>
+    this.casosDeUso.rechazar.ejecutar(operadorDe(solicitud), { ...solicitud.body, cobroId: solicitud.params.id });
 
   listar = (solicitud: FastifyRequest<{ Querystring: ListarCobrosSolicitado }>) => {
     const { pagina, limite, ...filtro } = solicitud.query;

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, getTableColumns, gte, inArray, lt, lte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, gt, gte, inArray, lt, lte, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -27,6 +27,9 @@ import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
 
 const documentosDelLibro = alias(documentosDeLibroDeVentas, 'documento_del_libro');
 
+/** El rechazo del cheque marca las aplicaciones que dio de baja con su misma hora: el recibo entregado las sigue mostrando. */
+const dadaDeBajaPorElRechazo = sql<boolean>`coalesce(not ${aplicacionesDeCobros.vigente} and ${aplicacionesDeCobros.actualizadoEn} = ${cobros.rechazadoEn}, false)`;
+
 const columnasDelDocumento = {
   serie: documentosDeCartera.serie,
   numero: documentosDeCartera.numero,
@@ -47,6 +50,10 @@ const sinDepositarAl = (hasta: string) => sql`not exists (
   where r.cobro_id = ${cobros.id} and d.fecha <= ${hasta}
     and (d.estado = 'vigente' or d.fecha_de_anulacion > ${hasta})
 )`;
+
+/** Un cheque directo rechazado siguió por depositar hasta el día de su rechazo. */
+const vigenteORechazadoDespues = (hasta: string) =>
+  or(eq(cobros.estado, 'vigente'), and(eq(cobros.estado, 'rechazado'), gt(cobros.fechaDeRechazo, hasta)));
 
 /** Las condiciones de la lista; lo que no viene en el filtro no limita. */
 function condicionesDe(filtro: FiltroDeCobros): (SQL | undefined)[] {
@@ -114,9 +121,11 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
       .select({
         ...columnasLeidas(aplicacionesDeCobros),
         trasladadaDeId: aplicacionesDeCobros.trasladadaDeId,
+        bajaPorRechazo: dadaDeBajaPorElRechazo,
         ...columnasDelDocumento,
       })
       .from(aplicacionesDeCobros)
+      .innerJoin(cobros, eq(cobros.id, aplicacionesDeCobros.cobroId))
       .innerJoin(documentosDeCartera, eq(documentosDeCartera.id, aplicacionesDeCobros.cargoId))
       .leftJoin(documentosDelLibro, eq(documentosDelLibro.id, documentosDeCartera.documentoId))
       .where(eq(aplicacionesDeCobros.cobroId, cobroId))
@@ -157,7 +166,7 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
       .where(
         and(
           eq(cobros.forma, 'directo'),
-          eq(cobros.estado, 'vigente'),
+          vigenteORechazadoDespues(hasta),
           inArray(cobros.medio, ['efectivo', 'cheque']),
           lte(cobros.fecha, hasta),
           sinDepositarAl(hasta),

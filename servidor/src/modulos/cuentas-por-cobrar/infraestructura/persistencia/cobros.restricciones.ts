@@ -140,7 +140,8 @@ export const restriccionesDeEstado = (t: T) => [
   check('cobros_rechazo_solo_de_cheques', sql`${t.estado} <> 'rechazado' or ${t.medio} = 'cheque'`),
   check(
     'cobros_movimiento_de_rechazo',
-    sql`(${t.movimientoDeRechazoId} is not null) = (${t.estado} = 'rechazado' and ${t.movimientoId} is not null)`,
+    // Lo depositado siempre deja su débito; un cheque de caja o directo lo deja solo si el banco lo debitó (§8.5).
+    sql`case when ${t.movimientoId} is not null then (${t.movimientoDeRechazoId} is not null) = (${t.estado} = 'rechazado') else ${t.movimientoDeRechazoId} is null or (${t.estado} = 'rechazado' and ${t.forma} in ('caja', 'directo')) end`,
   ),
   largoOpcional('cobros_motivo_de_rechazo_largo', t.motivoDeRechazo, 300),
   ...restriccionesDeAnulacion('cobros', t, 'anulado'),

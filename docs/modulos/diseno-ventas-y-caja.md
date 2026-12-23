@@ -1926,7 +1926,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend y cliente — **hecho** (2026-12-22, migración `0013_cxc_3b_pago_en_caja`; ver «CXC-3b, decisiones y pendientes») | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
 | CXC-3b-R | **Pendiente.** Lo menor de la revisión de CXC-3b (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-3b»): primero, que un 401 o 403 en el reintento de un pago sin respuesta no desbloquee la pantalla; después, la marca «Reimpresión», el anticipo con recibo FEL en un recibo de control, la clase del sobrante por la API, la lista de pagos del turno y el orden de los candados | backend + frontend | VCJ-8 (toca los mismos archivos) | — | — |
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor; los reportes de ajustes anulados excluyen los trasladados (pendiente de CXC-3b) | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
-| **CXC-5** / CXC-5c | Cheque rechazado | backend / frontend | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
+| **CXC-5** / CXC-5c | Cheque rechazado | backend — **hecho** (2026-12-22, migración `0014_cxc_5_cheque_rechazado`; ver «CXC-5, decisiones y pendientes») / frontend — pendiente | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | CXC-5t | Tarjeta (solo si VC-P27 dice que sí) | backend + frontend | CXC-5 | — | VC-P27 |
 | **CXC-6** / CXC-6c | Saldos iniciales, cuenta de apertura, pregunta de EM-2 **unida con turnos** | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-8 | — |
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b) | backend / frontend | CXC-4 | VCJ-7 | — |
@@ -2208,6 +2208,39 @@ Respondida con los dictámenes de `contador-guatemala` y `arquitecto-de-datos` d
 - En el cobro de oficina, cambiar «Su anticipo sigue saliendo con recibo de cobro» por «Su anticipo exige elegir la clase del recibo (§24.8-I)».
 - Quitar de «Pendientes» los ajustes de CXC-4, la clase del anticipo en la oficina y la auditoría del límite.
 - Agregar a «Pendientes» lo asignado arriba a VCJ-8, VCJ-9, CXC-4 y CXC-7.
+
+#### CXC-5, decisiones y pendientes (2026-12-22, servidor)
+
+**Acción.** `POST /cuentas-por-cobrar/cobros/:id/rechazar` (`cobros.rechazar`, cartera encendida) con `motivo` (1–300), `fecha` (la del banco; hoy
+si falta, no futura ni anterior al cobro), `cuentaBancariaId` y `sinDebitoEnElBanco`. Responde el cobro con `rechazo` (`fecha`, `motivo`,
+`movimientoId`) y `avisos`. Todo en una transacción: débito «Cheque rechazado», aplicaciones de dinero sin vigencia (las retenciones se quedan,
+V-7), recibo `rechazado`, auditoría `anular` con `causa: rechazo`, Libro de ventas (`marcar_procesado` falso solo si el cargo quedó sin
+movimientos) y evento `cuentas-por-cobrar.cobro_rechazado`.
+
+**Decisiones.**
+
+1. **Débito en Bancos.** Depósito o nota ligada: en la misma cuenta del movimiento, sin elegirla (`debito_del_rechazo_ya_definido`); con
+   Bancos apagado se rechaza (`bancos_no_disponible`). Cheque recibido en **caja** o **directo** (sin movimiento): con Bancos activo hay que
+   mandar `cuentaBancariaId` o `sinDebitoEnElBanco: true` (`debito_del_rechazo_sin_indicar`), porque el concepto está reservado y no se podría
+   poner a mano después. Por eso la `0014` relaja el check `cobros_movimiento_de_rechazo`: esos dos pueden llevar débito aunque no tengan
+   `movimiento_id`.
+2. **Un cheque, varios recibos.** Si el pago en caja salió en dos recibos (`grupo_de_pago_id`), se rechazan los dos, con un solo débito por la suma.
+3. **Lo concedido por el cobro.** Sus ajustes de diferencia menor y cruces vigentes se anulan con el mismo motivo (auditados); con una
+   devolución vigente de su saldo a favor se rechaza (`cobro_con_devoluciones`), como al anular (§8.4).
+4. **El recibo entregado no se reescribe:** se reimprime con sus renglones y saldos, y estado `rechazado`.
+5. «Valores por depositar» a una fecha anterior al rechazo sigue contando el cheque directo.
+6. El recargo es una nota de débito aparte en Libro de ventas (VC-P11); la comisión del banco se registra en Bancos.
+
+**Pendiente.**
+
+- **CXC-5c (pantallas):** acción «Cheque rechazado» en la ficha de un cobro vigente con medio cheque (`cobros.rechazar`, cartera encendida):
+  motivo y fecha; si el cobro no tiene `movimientoId` y Bancos está activo, «¿En qué cuenta lo debitó el banco?» o «El banco no lo debitó»;
+  confirmar, avisos, y en ficha, lista y recibo el estado «Rechazado» con su motivo y fecha.
+- **Venta de contado pagada con cheque** (`pagos_de_venta`, sin recibo de cobro): no tiene esta acción; hoy solo se corrige anulando la venta.
+  Por decidir en VCJ-9 o VCJ-14 con `contador-guatemala` (venta cobrada que vuelve a deberse).
+- **Caja:** el arqueo no resta «cheques devueltos al cliente» (§5.2); se supone que un cheque rechazado ya salió de la caja.
+- **AnularCobro (§8.4) sigue sin programarse.**
+- **VCJ-12:** asiento de `cobro_rechazado` (reverso contra Bancos o Valores por depositar según `movimientoDeRechazoId` y `destinoDelDinero`).
 
 ### 24.6 Cambios exactos a código ya programado
 
