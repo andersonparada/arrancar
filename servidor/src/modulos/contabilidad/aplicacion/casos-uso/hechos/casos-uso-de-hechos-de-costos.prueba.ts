@@ -5,8 +5,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   armarEscenarioDeInventarios,
+  compra,
   deInventarios,
+  devolucion,
   marca,
+  notaDeCredito,
 } from '../../../pruebas/escenario-de-hechos-de-inventarios.soporte.js';
 import { BuscadorDelOrigen } from './buscador-del-origen.js';
 import { catalogoDeReglasDeContabilizacion } from '../../../dominio/hechos/reglas-de-contabilizacion.js';
@@ -83,6 +86,23 @@ describe('un recálculo que toca tres documentos', () => {
     await e.reprocesar();
 
     expect(origenes()).toEqual(['a', 'b']);
+  });
+});
+
+describe('la nota de un ejercicio anterior', () => {
+  const devolver = async (fecha: string) => {
+    const evento = devolucion({}, fecha);
+    await e.avisar(compra([{ enPuente: false }]), notaDeCredito({ enPuente: false }), evento);
+    return e.hechos.avisos.get(evento.id);
+  };
+
+  it('deja el aviso en el hecho', async () => {
+    expect(await devolver('2027-01-20')).toBe('nota_de_ejercicio_anterior');
+  });
+
+  it('del mismo año no avisa', async () => {
+    expect(await devolver('2026-03-20')).toBeUndefined();
+    expect(e.partidasAutomaticas()).toHaveLength(3);
   });
 });
 

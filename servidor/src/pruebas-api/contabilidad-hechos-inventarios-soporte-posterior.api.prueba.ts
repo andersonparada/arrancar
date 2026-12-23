@@ -1,10 +1,11 @@
 /** El soporte que llega después de aprobado el faltante (CT-INV-b §9), hasta las cuentas y el cierre, con la base real. */
 import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { sumarMeses } from '../modulos/inventarios/dominio/cierre/meses.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { AJUSTES, aprobarAjuste, registrarAjuste } from './soporte/escenario-de-ajustes.js';
+import { AJUSTES, aprobarAjuste, registrarAjuste, type LineaDePrueba } from './soporte/escenario-de-ajustes.js';
 import { cerrarMes } from './soporte/escenario-de-cierres.js';
 import { deMes } from './soporte/escenario-de-cierre-mensual.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
@@ -31,6 +32,13 @@ beforeAll(async () => {
 
 const ok = (respuesta: { estado: number; cuerpo: unknown }, estado = 201) =>
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(estado);
+
+let porCerrar = '2025-01-01';
+
+/** Los meses de Inventarios se cierran en orden: cierra los que falten hasta `ultimo`. */
+async function cerrarHasta(ultimo: string) {
+  for (; porCerrar <= ultimo; porCerrar = sumarMeses(porCerrar, 1)) ok(await cerrarMes(h.propietario, porCerrar), 200);
+}
 
 /** Entran 10 unidades a Q10.00 y faltan `cantidad` sin soporte. */
 async function faltante(cantidad: string, fecha: string) {
@@ -88,28 +96,19 @@ async function emparejarComoLaMigracion(ajusteId: string): Promise<(string | nul
   return movimientosDeLasLineas(ajusteId);
 }
 
-describe('mismo ejercicio', () => {
-  it('con el mes de Inventarios cerrado mueve lo vigente, ya sin el error de registro', async () => {
-    const primero = await faltante('5', '2025-03-05');
-    for (const mes of ['01', '02', '03']) ok(await cerrarMes(h.propietario, `2025-${mes}-01`), 200);
-    const error = { articuloId: primero.articuloId, cantidad: '2', causa: 'error_de_registro' };
-    const correccion = await registrarAjuste(h.propietario, {
-      bodegaId: h.e.bodegaId,
-      fecha: '2025-04-05',
-      lineas: [{ ...error, movimientoDeOrigenId: primero.movimientoId }],
-    });
-    ok(correccion);
-    ok(await aprobarAjuste(aprobador, correccion.cuerpo.id), 200);
-    expect(await hallazgosDeSoporte()).toEqual([]);
-
-    // Un faltante de este año: la partida pasa de «sin soporte» a «con soporte».
-    const deEsteAnio = await faltante('5', '2026-05-05');
-    const correccionNueva = await h.cambios(['faltantes', 'noDeducible'], () => completar(deEsteAnio));
-
-    expect(correccionNueva).toEqual([5_000, -5_000]);
-    expect(await h.hechosConError()).toEqual([]);
-  });
-});
+/** Dos líneas iguales, con acta y archivo solo en la segunda; devuelve sus movimientos en el orden de las líneas. */
+async function aprobarConSoporteEnLaSegunda(linea: LineaDePrueba, fecha: string): Promise<string[]> {
+  const lineas = [linea, { ...linea, soporteNumero: 'Denuncia 7' }];
+  const registrado = await registrarAjuste(h.propietario, { bodegaId: h.e.bodegaId, fecha, lineas });
+  ok(registrado);
+  const ruta = `${AJUSTES}/${registrado.cuerpo.id}/lineas/${registrado.cuerpo.lineas[1].id}/soporte`;
+  ok(await h.propietario.subirImagen('POST', ruta, await crearImagenPng()), 200);
+  const cambios = await h.cambios(['faltantes', 'noDeducible'], async () =>
+    ok(await aprobarAjuste(aprobador, registrado.cuerpo.id), 200),
+  );
+  expect(cambios).toEqual([1_000, 1_000]);
+  return (await movimientosDeLasLineas(registrado.cuerpo.id)) as string[];
+}
 
 describe('un año anterior', () => {
   it('no mueve las cuentas, lo avisa al completar y en el cierre', async () => {
@@ -146,5 +145,51 @@ describe('dos faltantes iguales', () => {
 
     expect(new Set(alAprobar).size).toBe(2);
     expect(await emparejarComoLaMigracion(registrado.cuerpo.id)).toEqual(alAprobar);
+  });
+
+  it('con soporte en uno solo, corregir cada uno va a su cuenta', async () => {
+    const articuloId = await crearArticulo(h.propietario, h.e.referencias);
+    const renglones = [{ articuloId, cantidad: '10', costoTotal: '100.00' }];
+    ok(await entrada(h.propietario, { bodegaId: h.e.bodegaId, fecha: '2026-02-01', causa: 'otra', renglones }));
+    const linea = { articuloId, cantidad: '-1', causa: 'robo_o_hurto' };
+    // El soporte va en la segunda: quien tome «la primera que se parezca» se equivoca.
+    const conSoporte = await aprobarConSoporteEnLaSegunda(linea, '2026-02-05');
+    await cerrarHasta('2026-02-01');
+    const corregir = async (movimientoDeOrigenId: string) => {
+      const error = { articuloId, cantidad: '1', causa: 'error_de_registro', movimientoDeOrigenId };
+      const datos = { bodegaId: h.e.bodegaId, fecha: '2026-03-05', lineas: [error] };
+      const registrado = await registrarAjuste(h.propietario, datos);
+      ok(registrado);
+      return h.cambios(['faltantes', 'noDeducible'], async () =>
+        ok(await aprobarAjuste(aprobador, registrado.cuerpo.id), 200),
+      );
+    };
+
+    expect(await corregir(conSoporte[0]!)).toEqual([0, -1_000]);
+    expect(await corregir(conSoporte[1]!)).toEqual([-1_000, 0]);
+    expect(await h.hechosConError()).toEqual([]);
+  });
+});
+
+// Va al final: cierra meses de Inventarios y después no se puede registrar en ellos.
+describe('mismo ejercicio, con el mes de Inventarios cerrado', () => {
+  it('mueve lo vigente del faltante, sin lo que un error de registro ya devolvió', async () => {
+    const primero = await faltante('5', '2026-04-05');
+    // Sigue desde lo que la prueba anterior dejó cerrado; sola, cierra desde el primer mes.
+    await cerrarHasta('2026-04-01');
+    const error = { articuloId: primero.articuloId, cantidad: '2', causa: 'error_de_registro' };
+    const correccion = await registrarAjuste(h.propietario, {
+      bodegaId: h.e.bodegaId,
+      fecha: '2026-05-05',
+      lineas: [{ ...error, movimientoDeOrigenId: primero.movimientoId }],
+    });
+    ok(correccion);
+    ok(await aprobarAjuste(aprobador, correccion.cuerpo.id), 200);
+
+    // De los Q50.00 faltan Q30.00: solo eso pasa de «sin soporte» a «con soporte».
+    const cambios = await h.cambios(['faltantes', 'noDeducible'], () => completar(primero));
+
+    expect(cambios).toEqual([3_000, -3_000]);
+    expect(await h.hechosConError()).toEqual([]);
   });
 });
