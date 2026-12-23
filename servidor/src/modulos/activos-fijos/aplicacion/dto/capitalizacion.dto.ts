@@ -48,6 +48,8 @@ export interface AsignacionDeLinea {
   claseDeCosto: ClaseDeCostoElegible | null;
   /** «No es edificación ni requiere licencia»: solo en edificios (§3.5.1). */
   noEsEdificacion: boolean;
+  /** Solo si el destino es un bien de control. */
+  conceptoDeGastoId?: string | null;
 }
 
 export interface SolicitudDeCapitalizacion {
@@ -59,4 +61,6 @@ export interface CapitalizacionDto {
   activos: { id: string; codigo: string; costo: string }[];
   costos: number;
   altaConjuntaIds: string[];
+  /** Lo que conviene que sepa quien capitaliza; no bloquea. */
+  avisos?: string[];
 }

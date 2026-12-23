@@ -8,11 +8,17 @@ import { CostoInvalido } from '../../../dominio/errores-de-costo.js';
 import { MejoraInvalida } from '../../../dominio/errores-de-mejora.js';
 import type { IncisoFiscal } from '../../../dominio/incisos-fiscales.js';
 import { Mejora } from '../../../dominio/mejora.js';
+import { avisosDeNotaSinMarca } from '../costos/aviso-de-nota-sin-marca.js';
+import { costosDeEvento } from '../costos/eventos-de-costos.js';
 import type { MejoraDto, SolicitudDeMejora } from '../../dto/mejora.dto.js';
 import { armarCostosDeMejora } from './costos-de-mejora.js';
 import type { DependenciasDeMejoras } from './dependencias-de-mejoras.js';
 import { aplicarEstimacion, eventoDeMejora } from './eventos-de-mejoras.js';
-import { exigirMejoraAntesDeLasNotas, exigirNotaDespuesDeLasMejoras } from './orden-de-mejoras-y-notas.js';
+import {
+  exigirFechaDesdeLasNotas,
+  exigirMejoraAntesDeLasNotas,
+  exigirNotaDespuesDeLasMejoras,
+} from './orden-de-mejoras-y-notas.js';
 import { planearCambioDeLibros } from './planear-cambio-de-libros.js';
 import { exigirSinOrigenAjeno } from '../../../dominio/origen-de-activo.js';
 
@@ -58,20 +64,23 @@ export class RegistrarMejora {
     await this.exigirFechaValida(operador, activo, solicitud.fecha);
     const armado = await this.armar(operador, { activo, solicitud });
     await this.guardar(armado, solicitud);
-    const { mejora, nuevos, plan } = armado;
+    const { mejora, nuevos, compras, plan } = armado;
     const montoCentavos = netoDe(nuevos);
-    const evento = eventoDeMejora({ activo, mejora, montoCentavos, ...plan });
-    return { dto: await consultasDeMejoras.obtener(mejora.id.valor), evento };
+    const costos = costosDeEvento(nuevos, compras);
+    const evento = eventoDeMejora({ activo, mejora, montoCentavos, costos, ...plan });
+    const avisos = await avisosDeNotaSinMarca(this.dependencias, operador, compras.values());
+    return { dto: { ...(await consultasDeMejoras.obtener(mejora.id.valor)), avisos }, evento };
   }
 
   /** Todo lo que se va a guardar, ya calculado y revisado; todavía no se escribió nada. */
   private async armar(operador: Operador, { activo, solicitud }: { activo: Activo; solicitud: SolicitudDeMejora }) {
     const mejora = await this.nuevaMejora(activo, solicitud);
-    const nuevos = await armarCostosDeMejora(this.dependencias, {
+    const { nuevos, compras } = await armarCostosDeMejora(this.dependencias, {
       mejora,
       solicitud,
       codigoDelActivo: activo.instantanea().codigo,
     });
+    await exigirFechaDesdeLasNotas(this.dependencias, operador, { fecha: solicitud.fecha, lineas: compras.values() });
     const pedida = { activoId: activo.id.valor, fecha: solicitud.fecha };
     if (netoDe(nuevos) < 0) await exigirNotaDespuesDeLasMejoras(this.dependencias, pedida);
     const plan = await planearCambioDeLibros(this.dependencias, operador, {
@@ -84,7 +93,7 @@ export class RegistrarMejora {
     });
     if (netoDe(nuevos) > 0) await exigirMejoraAntesDeLasNotas(this.dependencias, pedida);
     exigirEdificacion(solicitud, plan.incisoFiscal);
-    return { activo, mejora, nuevos, plan };
+    return { activo, mejora, nuevos, compras, plan };
   }
 
   private async guardar(armado: Awaited<ReturnType<RegistrarMejora['armar']>>, solicitud: SolicitudDeMejora) {

@@ -6,13 +6,28 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import { OPCIONES_DE_CLASE_DE_COSTO_MANUAL } from '../../composables/costos/edicion-de-costo';
+import { conClaseDeCosto, conProcedencia } from '../../composables/costos/procedencia-de-costo';
 import type { RenglonDeMejora } from '../../composables/mejoras/edicion-de-mejora';
+import type { ClaseDeCostoElegible, ContrapartidaDeCosto } from '../../servicios/costos.api';
+import CampoDeProcedencia from '../costos/CampoDeProcedencia.vue';
 
 /** Un costo de la mejora; `indice` arma el nombre del error que manda el servidor (`costosManuales.<i>.<campo>`). */
-const props = defineProps<{ indice: number; errores: Record<string, string>; puedeQuitar: boolean }>();
+const props = defineProps<{
+  indice: number;
+  errores: Record<string, string>;
+  puedeQuitar: boolean;
+  proponeProcedencia: boolean;
+}>();
 const emit = defineEmits<{ quitar: [] }>();
 const renglon = defineModel<RenglonDeMejora>({ required: true });
 const errorDe = (campo: string): string | undefined => props.errores[`costosManuales.${props.indice}.${campo}`];
+
+function elegirClase(clase: ClaseDeCostoElegible | null | undefined): void {
+  if (clase) renglon.value = conClaseDeCosto(renglon.value, clase, props.proponeProcedencia);
+}
+const elegirProcedencia = (procedencia: ContrapartidaDeCosto | null): void => {
+  renglon.value = conProcedencia(renglon.value, procedencia);
+};
 </script>
 
 <template>
@@ -20,11 +35,12 @@ const errorDe = (campo: string): string | undefined => props.errores[`costosManu
     <legend class="px-1 text-sm font-medium">Costo {{ indice + 1 }}</legend>
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <CampoSelector
-        v-model="renglon.claseDeCosto"
+        :model-value="renglon.claseDeCosto"
         etiqueta="Clase de costo"
         :opciones="opcionesDeLista(OPCIONES_DE_CLASE_DE_COSTO_MANUAL, false)"
         requerido
         :error="errorDe('claseDeCosto')"
+        @update:model-value="elegirClase"
       />
       <CampoTexto
         v-model="renglon.monto"
@@ -35,6 +51,11 @@ const errorDe = (campo: string): string | undefined => props.errores[`costosManu
         :error="errorDe('monto')"
       />
     </div>
+    <CampoDeProcedencia
+      :model-value="renglon.contrapartida"
+      :error="errorDe('contrapartida')"
+      @update:model-value="elegirProcedencia"
+    />
     <CampoTexto
       v-model="renglon.documentoDeSoporte"
       etiqueta="Documento de soporte"

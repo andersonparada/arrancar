@@ -1,9 +1,11 @@
 import { sql } from 'drizzle-orm';
 import { check, foreignKey, index, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { conceptosDeGasto } from '../../../libro-de-compras/infraestructura/persistencia/conceptos-de-gasto.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import {
   CLASES_DE_COSTO_DE_DIVISION,
   CLASES_DE_COSTO_ELEGIBLES,
+  CONTRAPARTIDAS_DE_COSTO_MANUAL,
   ESTADOS_DE_COSTO,
   ORIGENES_DE_COSTO,
 } from '../../dominio/tipos-de-costo.js';
@@ -31,7 +33,10 @@ type Columnas = Record<
   | 'estado'
   | 'anuladoEn'
   | 'anuladoPor'
-  | 'motivoDeAnulacion',
+  | 'motivoDeAnulacion'
+  | 'conceptoDeGastoId'
+  | 'contrapartida'
+  | 'costoRaizId',
   AnyPgColumn
 >;
 
@@ -60,6 +65,18 @@ export function llavesDeCosto(t: Columnas) {
       columns: [t.divisionId, t.empresaId],
       foreignColumns: [divisiones.id, divisiones.empresaId],
     }),
+    ...llavesDeClasificacion(t),
+  ];
+}
+
+function llavesDeClasificacion(t: Columnas) {
+  return [
+    foreignKey({
+      name: 'costos_concepto_fk',
+      columns: [t.conceptoDeGastoId, t.empresaId],
+      foreignColumns: [conceptosDeGasto.id, conceptosDeGasto.empresaId],
+    }),
+    foreignKey({ name: 'costos_raiz_fk', columns: [t.costoRaizId, t.empresaId], foreignColumns: [t.id, t.empresaId] }),
   ];
 }
 
@@ -72,6 +89,8 @@ export function indicesDeCosto(t: Columnas) {
     index('costos_mejora_idx').on(t.mejoraId).where(con(t.mejoraId)),
     index('costos_referencia_de_origen_idx').on(t.referenciaDeOrigen).where(con(t.referenciaDeOrigen)),
     index('costos_division_idx').on(t.divisionId).where(con(t.divisionId)),
+    index('costos_concepto_idx').on(t.conceptoDeGastoId).where(con(t.conceptoDeGastoId)),
+    index('costos_raiz_idx').on(t.costoRaizId).where(con(t.costoRaizId)),
     index('costos_documento_idx').on(t.documentoDeCompraId).where(con(t.documentoDeCompraId)),
     uniqueIndex('costos_archivo_unico').on(t.archivoId).where(con(t.archivoId)),
     uniqueIndex('costos_saldo_inicial_unico')
@@ -82,7 +101,22 @@ export function indicesDeCosto(t: Columnas) {
 
 /** Los checks de §5.4 que la base garantiza aunque se escriba sin pasar por el dominio. */
 export function reglasDeCosto(t: Columnas) {
-  return [...reglasDeValores(t), ...reglasFiscalesYDeAnulacion(t)];
+  return [...reglasDeValores(t), ...reglasDeClasificacion(t), ...reglasFiscalesYDeAnulacion(t)];
+}
+
+/** CT-ORI-g: de dónde sale el costo manual, a qué gasto va el de control y de qué costo viene el reclasificado. */
+function reglasDeClasificacion(t: Columnas) {
+  return [
+    check(
+      'costos_concepto_segun_origen',
+      sql`${t.conceptoDeGastoId} is null or ${t.origen} in ('linea_de_compra', 'manual')`,
+    ),
+    check(
+      'costos_contrapartida',
+      sql`${t.contrapartida} is null or (${t.origen} = 'manual' and ${t.contrapartida} in (${enSql(CONTRAPARTIDAS_DE_COSTO_MANUAL)}))`,
+    ),
+    check('costos_raiz_no_es_el_mismo', sql`${t.costoRaizId} is null or ${t.costoRaizId} <> ${t.id}`),
+  ];
 }
 
 function reglasDeValores(t: Columnas) {

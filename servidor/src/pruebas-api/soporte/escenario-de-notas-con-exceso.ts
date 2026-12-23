@@ -3,7 +3,12 @@
  * de crédito del libro de compras, con Contabilidad desde el inicio. El reloj del servidor se mueve por 2026.
  */
 import { expect, vi } from 'vitest';
-import { enlazarOtrosIngresos, crearCuentaDeDetalle, fijarElInicioDeLaEmpresa } from './contabilidad-de-modulos.js';
+import {
+  enlazarOtrosIngresos,
+  crearCuentaDeDetalle,
+  fijarElInicioDeLaEmpresa,
+  enlazarLoDelLibro,
+} from './contabilidad-de-modulos.js';
 import { comoPropietario } from './consultas-de-propietario.js';
 import type { EntornoApi } from './entorno-api.js';
 import { claseDe } from './escenario-de-activos.js';
@@ -45,6 +50,7 @@ async function enlazarLoDeLasNotas(empresa: EmpresaDeApertura, conOtrosIngresos:
   await enlazar(empresa, 'cuentas_por_cobrar_otras', await balance('1.6', 'Otras cuentas por cobrar'));
   await enlazar(empresa, 'iva_debito_fiscal', await balance('1.7', 'IVA débito fiscal'));
   if (conOtrosIngresos) await enlazarOtrosIngresos(propietario);
+  await enlazarLoDelLibro(propietario);
 }
 
 interface AltaConNotas {

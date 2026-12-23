@@ -2,9 +2,15 @@ import type { LineaDeSaldoDeAuxiliar } from '../../../../core/contratos/contabil
 import { montoLegible } from '../../../../core/compartido/dominio/monto-legible.js';
 import type { PendienteDeCapitalizar } from '../../puertos/puente-de-compras.js';
 
-/** La línea de la puente de compras de activos; con saldo cero no se envía. Todo es posterior a la carga inicial. */
-export function lineasDeLaPuente({ saldoCentavos }: PendienteDeCapitalizar): LineaDeSaldoDeAuxiliar[] {
-  if (saldoCentavos === 0) return [];
+/**
+ * La línea de la puente de compras de activos; todo es posterior a la carga inicial. En la apertura, con saldo cero no se
+ * envía; en la cuadratura va siempre, para que un saldo contable sin respaldo se vea.
+ */
+export function lineasDeLaPuente(
+  { saldoCentavos }: PendienteDeCapitalizar,
+  { aunEnCero = false } = {},
+): LineaDeSaldoDeAuxiliar[] {
+  if (saldoCentavos === 0 && !aunEnCero) return [];
   return [
     {
       rol: 'puente_compras_de_activos',

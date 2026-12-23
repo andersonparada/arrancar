@@ -2,6 +2,7 @@ import { textoONulo, numeroRequerido } from '@/modulos/core/utilidades/edicion';
 import type { Activo } from '../../servicios/activos.api';
 import type { ActivoNuevoDeAsignacion, AsignacionDeLinea, LineaDeBandeja } from '../../servicios/bandeja.api';
 import type { Clase } from '../../servicios/clases.api';
+import { vaABienDeControl } from './bienes-de-control';
 import { detalleParaEnviar } from './cuadricula-de-unidades';
 import type { EdicionDeActivoNuevo, EdicionDeAsignacion } from './edicion-de-capitalizacion';
 import { esNotaDelLibro, restaDelCosto } from './lineas-de-bandeja';
@@ -64,6 +65,10 @@ function montoFirmado(parte: EdicionDeAsignacion, linea: LineaDeBandeja | undefi
   return textoDeCentavos(linea && restaDelCosto(linea) ? -centavos : centavos);
 }
 
+/** El concepto solo viaja si la parte va a un bien de control. */
+const conceptoParaEnviar = (parte: EdicionDeAsignacion, { activos }: ContextoDeSolicitud): string | null =>
+  vaABienDeControl(parte, activos) ? parte.conceptoDeGastoId : null;
+
 function asignacionParaEnviar(parte: EdicionDeAsignacion, contexto: ContextoDeSolicitud): AsignacionDeLinea {
   const linea = contexto.lineas.find((candidata) => candidata.lineaId === parte.lineaId);
   const inciso = incisoDeLaParte(parte, contexto);
@@ -76,6 +81,7 @@ function asignacionParaEnviar(parte: EdicionDeAsignacion, contexto: ContextoDeSo
     altaConjuntaId: parte.destino === 'conjunta' ? parte.altaConjuntaId : null,
     claseDeCosto: parte.destino === 'nuevo' || esNota ? null : parte.claseDeCosto,
     noEsEdificacion: inciso === 'edificios' && parte.noEsEdificacion,
+    conceptoDeGastoId: conceptoParaEnviar(parte, contexto),
   };
 }
 

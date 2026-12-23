@@ -1,4 +1,7 @@
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
+import type { ConceptosDeGasto } from '../../puertos/conceptos-de-gasto.js';
+import type { FechaDeInicioContable } from '../../puertos/fecha-de-inicio-contable.js';
+import type { PreferenciasDeSalidas } from '../../puertos/preferencias-de-salidas.js';
 import type { ConsultasCostos } from '../../puertos/consultas-costos.js';
 import type { LineasDelLibro } from '../../puertos/lineas-del-libro.js';
 import type { RepositorioCostos } from '../../puertos/repositorio-costos.js';
@@ -21,6 +24,10 @@ export interface DependenciasDeCostos extends Pick<
   consultasDeCostos: ConsultasCostos;
   lineas: LineasDelLibro;
   publicadorEventos: PublicadorEventos;
+  /** CT-ORI-g: a qué gasto va un costo, cómo lo prefiere la empresa y si alguien lo contabiliza. */
+  conceptos: ConceptosDeGasto;
+  preferencias: PreferenciasDeSalidas;
+  inicioContable: FechaDeInicioContable;
 }
 
 /** Los dos primeros caracteres del mes de una fecha `aaaa-mm-dd`: el período, siempre el primer día. */

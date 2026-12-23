@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
@@ -20,6 +20,10 @@ const columnas = {
   capitalizado: capitalizadoSql,
   descartada: descartadaSql,
   facturaCapitalizada: facturaCapitalizadaSql,
+  conceptoId: lineasDeDocumento.conceptoId,
+  ivaNoAcreditable: lineasDeDocumento.ivaNoAcreditable,
+  emisionDeLaFacturaAfectada: sql<string | null>`(select afectado.fecha_emision::text from ${documentos} afectado
+    where afectado.id = ${documentos.documentoAfectadoId})`,
 };
 
 /** Lee las líneas del libro de la empresa activa (la seguridad por empresa limita lo que se ve). */
@@ -32,12 +36,13 @@ export class LineasDelLibroDrizzle implements LineasDelLibro {
       .from(lineasDeDocumento)
       .innerJoin(documentos, eq(documentos.id, lineasDeDocumento.documentoId))
       .where(inArray(lineasDeDocumento.id, [...lineaIds]));
-    return filas.map(({ costo, capitalizado, estado, serie, numero, ...fila }) => ({
+    return filas.map(({ costo, capitalizado, estado, serie, numero, ivaNoAcreditable, ...fila }) => ({
       ...fila,
       documentoVigente: estado === 'vigente',
       documento: serie ? `${serie}-${numero}` : numero,
       costoCentavos: aCentavos(costo),
       capitalizadoCentavos: aCentavos(capitalizado),
+      ivaNoAcreditableCentavos: aCentavos(ivaNoAcreditable),
     }));
   }
 

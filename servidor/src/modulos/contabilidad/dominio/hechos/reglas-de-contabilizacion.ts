@@ -4,9 +4,13 @@ import {
   ReglaDeActivoDevueltoAConstruccion,
   ReglaDeActivoPuestoEnUso,
   ReglaDeCostoAnulado,
-  ReglaDeMejoraCapitalizada,
 } from './reglas/activos-fijos-costos.js';
-import { ReglaDeMejoraAnulada } from './reglas/activos-fijos-mejoras.js';
+import {
+  ReglaDeConceptoCompletado,
+  ReglaDeLineaDescartada,
+  ReglaDeLineaDevuelta,
+} from './reglas/activos-fijos-salidas.js';
+import { ReglaDeMejoraAnulada, ReglaDeMejoraCapitalizada } from './reglas/activos-fijos-mejoras.js';
 import { ReglaDeDepreciacionCerrada, ReglaDeDepreciacionReabierta } from './reglas/activos-fijos-depreciacion.js';
 import { ReglaDeActivosFijosSinPartida } from './reglas/activos-fijos-sin-partida.js';
 import { reglasDeCultivos } from './reglas/cultivos-catalogo.js';
@@ -136,6 +140,9 @@ function reglasDeActivosFijos(): ReglaDeHecho[] {
   return [
     new ReglaDeActivoCapitalizado(),
     new ReglaDeCostoAnulado(),
+    new ReglaDeLineaDescartada(),
+    new ReglaDeLineaDevuelta(),
+    new ReglaDeConceptoCompletado(),
     new ReglaDeActivoPuestoEnUso(),
     new ReglaDeActivoDevueltoAConstruccion(),
     new ReglaDeMejoraCapitalizada(),

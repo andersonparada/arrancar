@@ -29,6 +29,7 @@ import { rutasDeCargosDeDepreciacion } from './composicion/cargos-de-depreciacio
 import { rutasDeCargaInicial } from './composicion/carga-inicial.js';
 import { rutasDeLosReportesDeCultivos } from './composicion/reportes.js';
 import { configuracionDeCultivos } from './configuracion.js';
+import { PERMISOS_DE_PERDIDAS } from './permisos-de-perdidas.js';
 // generador: importaciones
 
 /** Siembras, ciclos, labores, cosechas y costos por cultivo Ver `docs/modulos/cultivos.md`. */
@@ -143,16 +144,7 @@ export const moduloCultivos: DefinicionModulo = {
       clave: 'cultivos.cosechas.anular',
       descripcion: 'Anular cosechas (salen de la bodega y su costo vuelve al ciclo)',
     },
-    { clave: 'cultivos.perdidas.ver', descripcion: 'Ver las pérdidas del cultivo en pie' },
-    {
-      clave: 'cultivos.perdidas.crear',
-      descripcion: 'Registrar pérdidas del cultivo en pie (dan de baja costo del ciclo) y adjuntar su primer documento',
-    },
-    {
-      clave: 'cultivos.perdidas.anular',
-      descripcion:
-        'Anular pérdidas del cultivo en pie, declarar su acta después de registrarlas y reemplazar su documento',
-    },
+    ...PERMISOS_DE_PERDIDAS,
     {
       clave: 'cultivos.cargos-por-depreciacion.ver',
       descripcion: 'Ver la depreciación de activos que se carga a los ciclos y a la bolsa, y su propuesta',

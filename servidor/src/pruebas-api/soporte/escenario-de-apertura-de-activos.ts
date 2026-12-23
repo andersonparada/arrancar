@@ -3,7 +3,7 @@
  * hechos del auxiliar y los saldos del mayor y de la cuadratura a una fecha.
  */
 import { expect } from 'vitest';
-import { crearCuentaDeDetalle } from './contabilidad-de-modulos.js';
+import { crearCuentaDeDetalle, enlazarCostosManuales } from './contabilidad-de-modulos.js';
 import { comoPropietario } from './consultas-de-propietario.js';
 import type { EntornoApi } from './entorno-api.js';
 import { claseDe, datosDeActivo } from './escenario-de-activos.js';
@@ -13,7 +13,8 @@ import { darDeAltaCuenta, type CuentaDePrueba } from './escenarios.js';
 
 const CONTABILIDAD = '/api/contabilidad';
 
-type Cuentas = Record<'activo' | 'obra' | 'acumulada' | 'puente', string>;
+/** `manuales` es la cuenta de los costos sin factura en el libro. */
+type Cuentas = Record<'activo' | 'obra' | 'acumulada' | 'puente', string> & { manuales?: string };
 
 export interface EmpresaDeApertura {
   cuenta: CuentaDePrueba;
@@ -53,7 +54,13 @@ export async function activoCon(
   const creado = await propietario.post(ACTIVOS, datosDeActivo(claseId, { cantidad, fechaDeAdquisicion: fecha }));
   exigir(creado, 201);
   const id = creado.cuerpo.id as string;
-  const costo = { claseDeCosto: 'adquisicion', fecha, monto, documentoDeSoporte: 'Factura' };
+  const costo = {
+    contrapartida: 'compra_sin_factura',
+    claseDeCosto: 'adquisicion',
+    fecha,
+    monto,
+    documentoDeSoporte: 'Factura',
+  };
   exigir(await propietario.post(`${ACTIVOS}/${id}/costos`, costo), 201);
   await comoPropietario('update activos_fijos.costos set creado_en = $2 where activo_id = $1', [
     id,
@@ -105,7 +112,7 @@ export async function crearCuentasYEnlaces({ cuenta, claseId }: EmpresaDeApertur
   ];
   for (const [rol, llave, cuentaId] of enlaces)
     exigir(await propietario.put(`${CONTABILIDAD}/enlaces/${rol}`, { llave, cuentaId }));
-  return cuentas;
+  return { ...cuentas, manuales: await enlazarCostosManuales(propietario) };
 }
 
 /** Cierra la carga inicial y deja la contabilidad con su fecha de inicio y sus enlaces, todavía sin apertura. */

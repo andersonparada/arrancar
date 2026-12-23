@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import '../modulos/core/contratos/contabilidad.contratos.js';
 import { dependenciasCompartidas } from '../modulos/core/compartido/infraestructura/dependencias-compartidas.js';
 import { mediador } from '../modulos/core/mediador/contexto.js';
+import { saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
 import {
@@ -233,17 +234,18 @@ describe('la apertura armada y lo que se capitaliza después', () => {
     expect(conNota).toBe(-800_000);
   });
 
-  it('lo descartado después de armar queda en la puente hasta que la apertura se rearma', async () => {
+  it('lo descartado después de armar sale de la puente y el rearme no lo cuenta dos veces', async () => {
     await descartar(p, lineas.despues);
-    expect(await puente(p)).toBe(1_000_000);
+    expect(await puente(p)).toBe(0);
 
     exigir(await carga(p, 'reabrir'));
     exigir(await carga(p, 'cerrar'));
 
     expect(await puente(p)).toBe(0);
+    expect(await saldoDeLaCuenta(p.cuentas.transitoria)).toBe(0);
   });
 
-  it('la cuadratura no informa la puente', async () => {
+  it('la cuadratura informa la puente, aun en cero', async () => {
     const operador = await operadorDeLaCuenta(p.e.cuenta);
     const respuestas = await dependenciasCompartidas().unidadDeTrabajo.ejecutar(operador, () =>
       mediador.preguntarATodos(operador, 'contabilidad.saldos_de_auxiliares', {
@@ -253,6 +255,6 @@ describe('la apertura armada y lo que se capitaliza después', () => {
     );
     const deActivos = respuestas.find(({ modulo }) => modulo === 'activos-fijos')!.respuesta;
 
-    expect(deActivos.lineas.map(({ rol }) => rol)).not.toContain('puente_compras_de_activos');
+    expect(deActivos.lineas.map(({ rol }) => rol)).toContain('puente_compras_de_activos');
   });
 });

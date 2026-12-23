@@ -1,21 +1,15 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import type {
-  CancelacionPlanificada,
   ContextoDeReglas,
   EventoParaRegla,
   OrigenDePartida,
   PlanDeHecho,
-  ReglaDeHecho,
 } from '../../../dominio/hechos/plan-de-hecho.js';
-import {
-  fechaDeOcurrencia,
-  fechaDelPlan,
-  partidasDelPlan,
-  planDesdeElInicio,
-} from '../../../dominio/hechos/plan-de-hecho.js';
+import { fechaDelPlan, partidasDelPlan, planDesdeElInicio } from '../../../dominio/hechos/plan-de-hecho.js';
 import { RECURSO_DE_DOCUMENTOS_DE_COMPRA } from '../../../dominio/hechos/reglas/libro-de-compras-registrado.js';
 import type { HechoPorAnotar } from '../../puertos/puertos-de-hechos.js';
+import type { HallazgoDeSalida } from '../../../dominio/hechos/salidas-de-la-puente.js';
 import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
 import { conError, enEspera, estadoDeLaCancelacion, hechoDe } from './anotaciones-de-hecho.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
@@ -23,9 +17,11 @@ import { BuscadorDeAnulacion } from './buscador-de-anulacion.js';
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import { DefensaDelOrigen } from './defensa-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
-import { resolverElPendiente } from './resolutor-de-pendientes.js';
-import { PartidasDelHecho, type ResultadoDelHecho } from './partidas-del-hecho.js';
+import { GeneradorDeHecho, type Generado } from './generador-de-hecho.js';
+import { planearConRegla } from './planear-con-regla.js';
 import { ReplaneadorDeAsignaciones } from './replaneador-de-asignaciones.js';
+import { RequisitosDeCancelacion } from './requisitos-de-cancelacion.js';
+import { resolverElPendiente } from './resolutor-de-pendientes.js';
 import { partidaPorLaApertura } from './salida-de-la-apertura.js';
 
 export interface OpcionesDeProceso {
@@ -44,6 +40,8 @@ interface Contabilizacion {
   origenCorregido: OrigenDePartida | null;
 }
 
+const soloEstado = (estado: EstadoDeHecho): Generado => ({ estado, reprocesar: [] });
+
 /** Por qué no queda nada que asentar: la compra conserva su texto. */
 const anulado = (plan: PlanDeHecho): string =>
   partidasDelPlan(plan).some(({ origen }) => origen.modulo === RECURSO_DE_DOCUMENTOS_DE_COMPRA)
@@ -60,20 +58,22 @@ const deshaceAlgo = (plan: PlanDeHecho): plan is Extract<PlanDeHecho, { tipo: 'c
  * sigue. Procesar dos veces el mismo evento no hace nada (idempotencia por la llave del hecho).
  */
 export class ProcesadorDeEvento {
+  private readonly generadorDeHecho: GeneradorDeHecho;
   private readonly canceladorDePartidas: CanceladorDePartidas;
   private readonly altaPendiente: BuscadorDeAltaPendiente;
   private readonly anulaciones: BuscadorDeAnulacion;
   private readonly replaneador: ReplaneadorDeAsignaciones;
   private readonly defensa: DefensaDelOrigen;
-  private readonly partidas: PartidasDelHecho;
+  private readonly requisitos: RequisitosDeCancelacion;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
     this.altaPendiente = new BuscadorDeAltaPendiente(dependencias);
     this.anulaciones = new BuscadorDeAnulacion(dependencias);
+    this.generadorDeHecho = new GeneradorDeHecho(dependencias);
     this.canceladorDePartidas = new CanceladorDePartidas(dependencias);
-    this.partidas = new PartidasDelHecho(dependencias, this.altaPendiente);
     this.replaneador = new ReplaneadorDeAsignaciones(dependencias);
     this.defensa = new DefensaDelOrigen(dependencias.pendientes);
+    this.requisitos = new RequisitosDeCancelacion(dependencias);
   }
 
   /** @returns el estado en que quedó el hecho, o `null` si Contabilidad no sabe contabilizar ese evento. */
@@ -86,36 +86,14 @@ export class ProcesadorDeEvento {
     if (!regla) return null;
     const previo = await this.dependencias.hechos.buscarBloqueando(evento.id);
     if (previo && !(opciones.reproceso && ['pendiente', 'con_error'].includes(previo.estado))) return previo.estado;
-    const plan = this.planear(regla, evento, opciones.contexto);
+    const plan = planearConRegla(regla, evento, opciones.contexto);
     if ('estado' in plan) return this.anotar(plan);
     return this.aplicar(operador, { evento, plan, opciones });
-  }
-
-  private planear(
-    regla: ReglaDeHecho,
-    evento: EventoParaRegla,
-    contexto: ContextoDeReglas,
-  ): PlanDeHecho | HechoPorAnotar {
-    try {
-      return regla.planear(evento, contexto);
-    } catch (error) {
-      return conError(evento, fechaDeOcurrencia(evento), error);
-    }
   }
 
   private async anotar(hecho: HechoPorAnotar): Promise<EstadoDeHecho> {
     await this.dependencias.hechos.anotar(hecho);
     return hecho.estado;
-  }
-
-  private async sinPartida(evento: EventoParaRegla, plan: Extract<PlanDeHecho, { tipo: 'sin_partida' }>) {
-    const { fechaDelHecho: fecha, resuelve: pendiente } = plan;
-    try {
-      if (pendiente) await resolverElPendiente(this.dependencias, { pendiente, nombre: evento.nombre, fecha });
-    } catch (error) {
-      return this.anotar(conError(evento, fecha, error));
-    }
-    return this.anotar({ ...hechoDe(evento, fecha, 'sin_partida'), avisoCodigo: plan.aviso });
   }
 
   private async aplicar(
@@ -124,7 +102,7 @@ export class ProcesadorDeEvento {
   ): Promise<EstadoDeHecho> {
     const { evento, opciones } = datos;
     const fecha = fechaDelPlan(datos.plan);
-    if (datos.plan.tipo === 'sin_partida') return this.sinPartida(evento, datos.plan);
+    if (datos.plan.tipo === 'sin_partida') return this.anotarSinPartida(operador, { ...datos, plan: datos.plan });
     const desdeElInicio = planDesdeElInicio(datos.plan, opciones.contexto, evento);
     if (!desdeElInicio) return this.anotar(hechoDe(evento, fecha, 'anterior_al_inicio'));
     const plan = await this.anulaciones.sinAnulados(desdeElInicio, opciones.contexto);
@@ -137,12 +115,34 @@ export class ProcesadorDeEvento {
     return this.contabilizar(operador, { evento, plan, origenCorregido, fecha, ...opciones });
   }
 
+  private async anotarSinPartida(
+    operador: Operador,
+    datos: {
+      evento: EventoParaRegla;
+      plan: Extract<PlanDeHecho, { tipo: 'sin_partida' }>;
+      opciones: OpcionesDeProceso;
+    },
+  ): Promise<EstadoDeHecho> {
+    const { evento, plan, opciones } = datos;
+    const { fechaDelHecho: fecha, resuelve: pendiente } = plan;
+    try {
+      if (pendiente) await resolverElPendiente(this.dependencias, { pendiente, nombre: evento.nombre, fecha });
+    } catch (error) {
+      return this.anotar(conError(evento, fecha, error));
+    }
+    const estado = await this.anotar({ ...hechoDe(evento, fecha, 'sin_partida'), avisoCodigo: plan.aviso });
+    if (plan.reprocesar) await this.reprocesarSalidas(operador, [plan.reprocesar], opciones.contexto);
+    return estado;
+  }
+
   private async contabilizar(operador: Operador, datos: Contabilizacion & { fecha: string }): Promise<EstadoDeHecho> {
     const { evento, fecha } = datos;
     try {
-      const { estado, motivo } = await this.dependencias.unidadDeTrabajo.aislar(() => this.hacer(operador, datos));
+      const generado = await this.dependencias.unidadDeTrabajo.aislar(() => this.hacer(operador, datos));
+      const { estado, motivo, reprocesar } = generado;
       const errorDetalle = estado === 'sin_partida' ? motivo : undefined;
       await this.dependencias.hechos.resolver({ ...hechoDe(evento, fecha, estado), errorDetalle });
+      await this.reprocesarSalidas(operador, reprocesar, datos.contexto);
       return estado;
     } catch (error) {
       const hecho = conError(evento, fecha, error);
@@ -151,37 +151,26 @@ export class ProcesadorDeEvento {
     }
   }
 
-  private async hacer(operador: Operador, datos: Contabilizacion): Promise<ResultadoDelHecho> {
-    const { evento, plan, contexto } = datos;
-    if (plan.tipo === 'partida')
-      return this.partidas.generarTodas(operador, { evento, partidas: [plan.partida], contexto });
-    if (plan.tipo === 'partidas')
-      return this.partidas.generarTodas(operador, { evento, partidas: plan.partidas, contexto });
-    return deshaceAlgo(plan) ? this.deshacer(operador, { ...datos, plan }) : { estado: 'sin_partida' };
+  private async hacer(operador: Operador, datos: Contabilizacion): Promise<Generado> {
+    const { plan } = datos;
+    if (plan.tipo === 'partida') return this.generadorDeHecho.generar(operador, { ...datos, partidas: [plan.partida] });
+    if (plan.tipo === 'partidas') return this.generadorDeHecho.generar(operador, { ...datos, partidas: plan.partidas });
+    return deshaceAlgo(plan) ? this.deshacer(operador, { ...datos, plan }) : soloEstado('sin_partida');
   }
 
   private async deshacer(
     operador: Operador,
     datos: Contabilizacion & { plan: Extract<PlanDeHecho, { tipo: 'cancelacion' | 'correccion' }> },
-  ): Promise<ResultadoDelHecho> {
+  ): Promise<Generado> {
     const { evento, plan, contexto } = datos;
-    if (plan.tipo === 'cancelacion' && !datos.origenCorregido) await this.exigirAltasContabilizadas(plan, datos);
     const causa = { eventoId: evento.id, nombre: evento.nombre };
-    if (plan.tipo === 'cancelacion') await this.exigirResueltoLoQueRequiere(plan.cancelacion, evento.nombre);
+    if (plan.tipo === 'cancelacion') await this.requisitos.exigir(plan.cancelacion, datos);
     if (plan.tipo === 'cancelacion') await this.defensa.exigirSinCosto(plan.cancelacion, datos);
     const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
     if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);
-    if (plan.tipo === 'correccion') return this.corregir(operador, { evento, plan, contexto, causa });
+    if (plan.tipo === 'correccion') return this.corregir(operador, { ...datos, plan, causa });
     return this.terminarLaCancelacion(operador, { ...datos, plan, causa, deshechas });
-  }
-
-  private async exigirResueltoLoQueRequiere({ requiereAntes }: CancelacionPlanificada, nombre: string): Promise<void> {
-    if (!requiereAntes) return;
-    const eventos = await this.dependencias.pendientes.conDato([requiereAntes.evento], requiereAntes);
-    const resueltos = ['contabilizado', 'sin_partida', 'anterior_al_inicio'];
-    if (!eventos.some(({ estado }) => estado !== null && resueltos.includes(estado)))
-      throw new AltaPorContabilizar(nombre);
   }
 
   private async terminarLaCancelacion(
@@ -191,42 +180,42 @@ export class ProcesadorDeEvento {
       causa: { eventoId: string; nombre: string };
       deshechas: number;
     },
-  ): Promise<ResultadoDelHecho> {
+  ): Promise<Generado> {
     const { evento, plan, contexto, causa, deshechas } = datos;
     const cancelado = { plan: plan.cancelacion, contexto, deshechas, nombre: evento.nombre };
     const partida = await partidaPorLaApertura(this.dependencias, cancelado);
-    if (partida) return this.partidas.generar(operador, { evento, plan: partida, contexto });
+    if (partida) return this.generadorDeHecho.generar(operador, { ...datos, partidas: [partida] });
     // La corrección quedó antes del inicio y sin partida nueva: el origen ya no tiene partida y sus costos cambian de Haber.
     if (datos.origenCorregido)
       await this.replaneador.replanear(operador, { origen: datos.origenCorregido, causa, contexto });
-    return { estado: estadoDeLaCancelacion(plan.cancelacion, deshechas, contexto.fechaDeInicio) };
-  }
-
-  /**
-   * Una anulación no deshace a medias: si el alta de su origen aún no se contabiliza, espera aunque ya haya otras
-   * partidas de ese documento (un cambio de marca).
-   */
-  private async exigirAltasContabilizadas(
-    { cancelacion }: Extract<PlanDeHecho, { tipo: 'cancelacion' }>,
-    { evento, contexto }: Contabilizacion,
-  ): Promise<void> {
-    if (await this.altaPendiente.existeAntesDe(cancelacion.origen, contexto, evento.id))
-      throw new AltaPorContabilizar(evento.nombre);
+    return soloEstado(estadoDeLaCancelacion(plan.cancelacion, deshechas, contexto.fechaDeInicio));
   }
 
   /** Contabiliza la partida nueva y vuelve a planear los costos que Cultivos ya había asignado desde ese origen. */
   private async corregir(
     operador: Operador,
-    datos: {
-      evento: EventoParaRegla;
+    datos: Contabilizacion & {
       plan: Extract<PlanDeHecho, { tipo: 'correccion' }>;
-      contexto: ContextoDeReglas;
       causa: { eventoId: string; nombre: string };
     },
-  ): Promise<ResultadoDelHecho> {
-    const { evento, plan, contexto, causa } = datos;
-    const resultado = await this.partidas.generar(operador, { evento, plan: plan.partida, contexto });
+  ): Promise<Generado> {
+    const { plan, contexto, causa } = datos;
+    const generado = await this.generadorDeHecho.generar(operador, { ...datos, partidas: [plan.partida] });
     await this.replaneador.replanear(operador, { origen: plan.cancelacion.origen, causa, contexto });
-    return resultado;
+    return generado;
+  }
+
+  /** La salida que esperaba un dato de este hecho se vuelve a contabilizar. */
+  private async reprocesarSalidas(
+    operador: Operador,
+    salidas: readonly HallazgoDeSalida[],
+    contexto: ContextoDeReglas,
+  ): Promise<void> {
+    for (const salida of salidas) {
+      const eventos = await this.dependencias.pendientes.conDato([salida.evento], salida);
+      for (const { evento, estado } of eventos) {
+        if (estado === 'con_error') await this.procesar(operador, evento, { reproceso: true, contexto });
+      }
+    }
   }
 }

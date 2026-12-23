@@ -38,3 +38,26 @@ export type EstadoDeCosto = (typeof ESTADOS_DE_COSTO)[number];
 
 /** Cuántos activos se crean como máximo en una sola operación (tamaño del cuerpo y tiempo de la transacción, R-15). */
 export const MAXIMO_DE_UNIDADES = 200;
+
+/** De dónde sale un costo manual (CT-ORI-g): la llave del enlace de `costos_manuales_de_activos` en Contabilidad. */
+export const CONTRAPARTIDAS_DE_COSTO_MANUAL = [
+  'importacion',
+  'planilla_de_obra',
+  'compra_sin_factura',
+  'aporte',
+  'donacion_recibida',
+  'desmantelamiento',
+  'otra',
+] as const;
+export type ContrapartidaDeCosto = (typeof CONTRAPARTIDAS_DE_COSTO_MANUAL)[number];
+
+/** Cómo se lee cada procedencia en pantalla. */
+export const ETIQUETA_DE_CONTRAPARTIDA: Readonly<Record<ContrapartidaDeCosto, string>> = {
+  importacion: 'Importación',
+  planilla_de_obra: 'Planilla de obra',
+  compra_sin_factura: 'Compra o servicio sin factura',
+  aporte: 'Aporte',
+  donacion_recibida: 'Donación recibida',
+  desmantelamiento: 'Desmantelamiento',
+  otra: 'Otra (la revisa el contador)',
+};

@@ -8,6 +8,8 @@ export interface ConflictosConLaFechaDeInicio {
   otrosConAdquisicionAnterior: number;
   /** Saldos iniciales con una división vigente (sus tramos no se mueven con la fecha: AFI-5). */
   saldosConDivisiones: number;
+  /** Notas de crédito sin marca aplicadas a un activo del balance con fecha de asiento anterior a la nueva (CT-ORI-g). */
+  notasSinMarcaAnteriores: number;
   hayCierres: boolean;
 }
 

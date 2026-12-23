@@ -33,7 +33,14 @@ const mejorar = (nombre: Nombre, fecha = '2026-04-05') =>
   enElDia('2026-04-12', () =>
     e.cuenta.propietario.post(MEJORAS, {
       ...{ activoId: activos[nombre].activoId, clase: 'mejora', fecha, descripcion: 'Ampliación', lineas: [] },
-      costosManuales: [{ claseDeCosto: 'otro', monto: '3000.00', documentoDeSoporte: 'Factura 55' }],
+      costosManuales: [
+        {
+          contrapartida: 'compra_sin_factura',
+          claseDeCosto: 'otro',
+          monto: '3000.00',
+          documentoDeSoporte: 'Factura 55',
+        },
+      ],
     }),
   );
 

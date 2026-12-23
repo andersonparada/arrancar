@@ -2,6 +2,7 @@ import type { ErrorEsperado } from '../../../core/compartido/dominio/errores.js'
 import type { ReservaDeLecturaEnLinea, RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import type { CostoDependiente } from './costo-dependiente.js';
 import type { DependenciaDelOrigen } from './dependencia-del-origen.js';
+import type { HallazgoDeSalida, SalidaDePuente, VueltaDePuente } from './salidas-de-la-puente.js';
 
 /** De qué documento sale una partida: su recurso (`<modulo>.<plural>`) y su id. Con él se cancela o se reversa. */
 export interface OrigenDePartida {
@@ -28,12 +29,12 @@ export interface LineaPlanificada {
   departamentoId?: string | null;
   /** Una lectura reservada: sin el permiso, el tercero de la línea se oculta y se muestra la referencia (P-14). */
   reserva?: ReservaDeLecturaEnLinea | null;
-  /** Una cuenta ya decidida; el enlace del rol debe existir igual. */
-  cuentaId?: string;
   /** La cuenta general del rol no sirve para esta llave: sin enlace propio se usa la alternativa o falta el enlace. */
   soloLlavePropia?: boolean;
   /** Si el enlace del rol no existe (ni el general), la línea usa este rol: así `iva_no_acreditable` va al costo. */
   alternativa?: { rol: RolDeCuenta; llave?: string | null };
+  /** La cuenta ya conocida (la que usó la partida de su origen o la que se deshace): no se busca por el rol. */
+  cuentaId?: string;
 }
 
 export interface PartidaPlanificada {
@@ -66,6 +67,10 @@ export interface PartidaPlanificada {
   aviso?: AvisoDelHecho;
   /** Igual: por qué revisar el hecho si al final no queda partida. */
   motivoSinPartida?: string;
+  /** Saca costo de la puente de compras de activos a resultados (CT-ORI-g). */
+  salidaDePuente?: SalidaDePuente;
+  /** Deshace una salida de la puente: las líneas salen de la partida que hubo (CT-ORI-g). */
+  inversaDe?: VueltaDePuente;
 }
 
 /** Qué cuentas cambian en la reversa de un documento anulado cuando ya no se puede cancelar (V-5). */
@@ -122,7 +127,14 @@ export interface PendienteQueResuelve {
 
 /** Lo que una regla decide hacer con un evento. */
 export type PlanDeHecho =
-  | { tipo: 'sin_partida'; fechaDelHecho: string; resuelve?: PendienteQueResuelve; aviso?: AvisoDelHecho }
+  /** `reprocesar`: el hecho completa un dato de otro evento, que se vuelve a contabilizar si estaba esperándolo. */
+  | {
+      tipo: 'sin_partida';
+      fechaDelHecho: string;
+      resuelve?: PendienteQueResuelve;
+      aviso?: AvisoDelHecho;
+      reprocesar?: HallazgoDeSalida;
+    }
   | { tipo: 'partida'; partida: PartidaPlanificada }
   | { tipo: 'cancelacion'; cancelacion: CancelacionPlanificada }
   /** Corregir un hecho: se deshace lo anterior (anulando o reversando, sin veto) y se contabiliza como quedó. */
@@ -190,13 +202,22 @@ export function planDesdeElInicio(
   evento: EventoParaRegla,
 ): PlanDeHecho | null {
   if (plan.tipo === 'partidas' || plan.tipo === 'en_espera') return variasDesdeElInicio(plan, contexto, evento);
-  if (fechaDelPlan(plan) >= contexto.fechaDeInicio || plan.tipo === 'cancelacion') return plan;
+  if (quedaComoViene(plan, contexto)) return plan;
   if (plan.tipo === 'partida') return partidaDesdeElInicio(plan, contexto, evento);
   if (plan.tipo !== 'correccion') return null;
   const nueva = partidaDesdeElInicio({ tipo: 'partida', partida: plan.partida }, contexto, evento);
   if (nueva) return { ...plan, partida: nueva.partida };
   return { tipo: 'cancelacion', cancelacion: plan.cancelacion };
 }
+
+/** Las cancelaciones, lo que ya es del inicio en adelante y lo que decide su propia fecha. */
+const quedaComoViene = (plan: PlanDeHecho, { fechaDeInicio }: ContextoDeReglas): boolean =>
+  plan.tipo === 'cancelacion' ||
+  fechaDelPlan(plan) >= fechaDeInicio ||
+  (plan.tipo === 'partida' && decideSuFecha(plan.partida));
+
+const decideSuFecha = ({ segunElOrigen, inversaDe }: PartidaPlanificada): boolean =>
+  !!segunElOrigen?.decideLaFecha || !!inversaDe?.decideLaFecha;
 
 /** La fecha del hecho que el plan contabiliza. */
 export function fechaDelPlan(plan: PlanDeHecho): string {
@@ -262,6 +283,8 @@ function partidasDesdeElInicio(
   evento: EventoParaRegla,
 ): PartidaPlanificada[] {
   return partidas.flatMap((partida) => {
+    // Las de la puente de compras de activos deciden su fecha por dónde quedó la compra (CT-ORI-g).
+    if (decideSuFecha(partida)) return [partida];
     if (partida.fechaDelHecho >= contexto.fechaDeInicio) return [partida];
     return partidaDesdeElInicio({ tipo: 'partida', partida }, contexto, evento)?.partida ?? [];
   });

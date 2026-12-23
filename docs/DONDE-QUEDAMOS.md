@@ -114,7 +114,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
 - **En marcha (2026-12-23, 08:20): una sola tanda, `herramientas/arrancar-tanda-2026-12-23s.js`** (flujo `wf_b1f4f159-003`, estado en `estado-2026-12-23.json`). Continúa lo que
   cortó el límite semanal de uso a las 02:40; lo que estaba sin confirmar quedó en commits «WIP a media corrección» de cada rama:
   - Se corrigen y revisan: PL-8g, VCJ-8, VCJ-6, CXC-5, VCJ-4j, CXC-7, CXC-1s, PL-CU, AB-8 y AUD-1. Solo se revisan: CU-CT-c, CU-5de y CT-ORI-f. Se termina QA-R2.
-  - Se programan: INV-5d e INV-SF (diseño ya validado), CT-ORI-g y luego AF-3d, LV-9, CP-FI y R-6; y, al aprobarse su anterior, PL-10d, VCJ-7, CXC-8, CU-7h y CU-AR.
+  - Se programan: INV-5d e INV-SF (diseño ya validado), AF-3d (CT-ORI-g ya está hecho), LV-9, CP-FI y R-6; y, al aprobarse su anterior, PL-10d, VCJ-7, CXC-8, CU-7h y CU-AR.
   - Se corrige y valida el diseño de CXC-4d, CU-5g y CU-9d; este último se programa enseguida.
   - **En `main` (2026-12-23, suite s44: servidor 2,526 archivos / 20,926 pruebas, cliente 865 / 6,198, generador 6 / 55; la de rendimiento de pagos no
     alcanzó a sembrar en 2 minutos y pasó sola; ya se arregló, de 140 a 39 s):** CXC-7 (reportes de cartera; Ventas y cobros `0019`) y PL-8g parte A (anticipos, entregas y reintegros de Planilla; Planilla `0084` a
@@ -317,15 +317,9 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     `Movimiento` quedó encima de `LigaDeMovimiento` (`movimientos.api.ts` del cliente).
   - Medir el reporte grande de movimientos: la pregunta va a todos los módulos y Cultivos consulta una vez por movimiento.
   - Navegador: tarjeta de la nota, «Sin clasificar», lote de cheques caducos, ficha del pago con nota conciliada y quitar la marca, a 390 px y en modo oscuro.
-- **Menor de CT-ORI-d (lo recoge CT-ORI-g):**
-  - `avisoDeCostosPosteriores` (`saldos-de-apertura.ts`) dice «Ese costo no está en la apertura» también cuando viene de una compra marcada y anterior al
-    inicio, que sí está en «Compras de activos por capitalizar»: el contador podría sumarlo dos veces.
-  - El aviso al devolver una línea solo mira el descarte vigente: descartada, devuelta, descartada y devuelta otra vez ya no avisa. Y una nota de crédito sin
-    marca muestra «por eso su costo no está en la puente», aunque nunca iba a estar.
-  - `puente-sin-modulo.ts`: con Activos fijos encendido, el cierre mensual invita a reclasificar a mano lo que la apertura dejó en la puente. Debe pedir
-    primero capitalizar o descartar en «Por capitalizar».
-  - El caso 18 (otra empresa de la misma cuenta) no tiene prueba propia. Libro de compras: el texto que explica la anulación en FEL omite la vía
-    extemporánea (`textos-de-documentos.ts` del cliente), tras el cotejo de `contador-guatemala`.
+- **CT-ORI-g hecho (2026-12-23), servidor y pantallas.** Ver «CT-ORI-g: servidor programado» y «CT-ORI-g: pantallas programadas» en
+  `diseno-contabilidad.md`. Falta probarlo en el navegador (390 px y modo oscuro). Corregidos los hallazgos de la revisión con C-8 (se rechaza), A-1 y A-2; el aviso
+  «Se puede aplicar a un activo desde…» queda para AF-3d.
 - **Menor de CT-INV-b, CT-ORI-c y CT-ORI-e:**
   - Inventarios: completar el soporte de una línea antigua sin `movimientoId` daría un 500 (`soporte-posterior.consultas.ts`; solo datos previos).
   - Contabilidad: un flete en espera por `obra_en_uso` que se anula deja dos hechos en error (anotarlo en §CT-INV-b.8); `contarHechosConAviso` cuenta

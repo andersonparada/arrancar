@@ -11,11 +11,22 @@ export interface AvisoDeFechaDeInicio {
   fechaDeInicio: string;
 }
 
+/** Esas notas quedarían asentadas antes de la fecha desde la que cuentan (CT-ORI-g, C-8). */
+function exigirSinNotasAnteriores(cantidad: number): void {
+  if (cantidad === 0) return;
+  const aplicadas = cantidad === 1 ? 'nota de crédito aplicada' : 'notas de crédito aplicadas';
+  throw new ActivosConFechaFueraDeLaCarga(
+    `Hay ${cantidad} ${aplicadas} a activos antes de esa fecha. Anule su aplicación, cambie la fecha y ` +
+      `aplíquela${cantidad === 1 ? '' : 's'} otra vez a partir de ese día.`,
+  );
+}
+
 /**
  * Responde al aviso `empresas.fecha_de_inicio_por_cambiar`, que llega dentro de la transacción de Empresas (§8). Rechaza
  * el cambio si algún saldo inicial tendría adquisición o inicio de uso igual o posterior a la fecha nueva, si algún
  * activo de otro origen quedaría con adquisición anterior a ella, si algún saldo tiene una división vigente (sus tramos
- * no se reubican) o si ya hay un cierre de depreciación. Si no,
+ * no se reubican), si ya hay un cierre de depreciación o si hay notas de crédito sin marca aplicadas antes de ella.
+ * Si no,
  * actualiza el día de corte de los saldos y el mes de arranque de sus tramos (en la misma transacción de Empresas).
  */
 export class ValidarFechaDeInicioEnActivosFijos {
@@ -39,6 +50,7 @@ export class ValidarFechaDeInicioEnActivosFijos {
         throw new ActivosConFechaFueraDeLaCarga(
           `${conflictos.otrosConAdquisicionAnterior} activos fijos tienen adquisición anterior a esa fecha y no son saldo inicial.`,
         );
+      exigirSinNotasAnteriores(conflictos.notasSinMarcaAnteriores);
       await saldos.reubicar(aviso.fechaDeInicio);
     });
   }

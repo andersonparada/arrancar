@@ -1,3 +1,5 @@
+import { CargaInicialDePrueba } from './dobles-de-activos.js';
+import { PreferenciasFijas } from './dobles-de-salidas.js';
 import {
   CorrelativosEnMemoria,
   PublicadorEventosEnMemoria,
@@ -31,6 +33,7 @@ export const solicitudDeMejora = (cambios: Partial<SolicitudDeMejora> = {}): Sol
       descripcion: null,
       aplicaAlLibroFiscal: true,
       motivoFueraDelLibroFiscal: null,
+      contrapartida: 'otra',
     },
   ],
   ...cambios,
@@ -61,6 +64,9 @@ export function armarMejoras() {
     lineas,
     correlativos: new CorrelativosEnMemoria(),
     publicadorEventos: publicador,
+    cargaInicial: new CargaInicialDePrueba(),
+    inicioContable: { obtener: async () => null },
+    preferencias: new PreferenciasFijas(),
   };
   const registrar = new RegistrarMejora(dependencias);
   const anular = new AnularMejora(dependencias);
@@ -75,6 +81,7 @@ export function armarMejoras() {
 
   return {
     ...base,
+    dependencias,
     mejoras,
     historial,
     publicador,

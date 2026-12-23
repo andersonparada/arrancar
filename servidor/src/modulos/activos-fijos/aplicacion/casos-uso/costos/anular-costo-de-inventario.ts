@@ -66,7 +66,7 @@ export class AnularCostoDeInventario {
     const clase = await clases.buscar(Identificador.desde(activo.instantanea().claseId));
     const incisoFiscal = clase!.instantanea().incisoFiscal;
     await publicadorEventos.publicar([
-      eventoDeCostoAnulado({ activo, incisoFiscal }, costo, await reloj.hoy(operador)),
+      eventoDeCostoAnulado({ activo, incisoFiscal }, costo, { hoy: await reloj.hoy(operador) }),
     ]);
   }
 }

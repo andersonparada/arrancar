@@ -26,6 +26,7 @@ async function sillasDeControl(fueraDelLibro = false): Promise<string> {
   );
   expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
   const costo = await cuenta.propietario.post(`${ACTIVOS}/${creado.cuerpo.id}/costos`, {
+    contrapartida: 'compra_sin_factura',
     claseDeCosto: 'adquisicion',
     fecha: '2026-09-05',
     monto: '9000.00',

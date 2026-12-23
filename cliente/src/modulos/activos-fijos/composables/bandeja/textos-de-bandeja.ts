@@ -19,12 +19,16 @@ export const AVISO_DE_SOFTWARE = {
 export const nombreDeLinea = (linea: LineaDeBandeja): string =>
   `línea ${linea.numeroDeLinea} de ${etiquetaDeDocumento(linea.tipoDeDocumento)} ${linea.documento}`;
 
-/** Lo que pasa al descartar una línea (R-3): explica que el libro no se corrige. */
-export function textoDeDescarte(linea: LineaDeBandeja): string {
+/**
+ * Lo que pasa al descartar una línea (R-3): explica que el libro no se corrige. En una compra anterior al inicio de la
+ * empresa (`pideCausa`) no afirma que sea gasto: depende de la causa que se elija.
+ */
+export function textoDeDescarte(linea: LineaDeBandeja, pideCausa = false): string {
+  const efecto = pideCausa ? 'sale de la bandeja' : 'se toma como gasto y sale de la bandeja';
   return (
-    `Se descarta la ${nombreDeLinea(linea)} (${formatearMonto(linea.pendiente)} pendientes): se toma como gasto y ` +
-    'sale de la bandeja. Su pago ya se clasificó como Inversión y su IVA en la casilla de activos fijos; el libro de ' +
-    'compras no se corrige. Si se equivoca, podrá devolverla a la bandeja solo mientras no recargue la página.'
+    `Se descarta la ${nombreDeLinea(linea)} (${formatearMonto(linea.pendiente)} pendientes): ${efecto}. ` +
+    'Su pago ya se clasificó como Inversión y su IVA en la casilla de activos fijos; el libro de compras no se ' +
+    'corrige. Si se equivoca, podrá devolverla a la bandeja solo mientras no recargue la página.'
   );
 }
 

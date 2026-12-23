@@ -1,5 +1,6 @@
 import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import type { AvisoDelHecho, LineaPlanificada, OrigenDePartida } from './plan-de-hecho.js';
+import type { HistoriaPedida } from './salidas-de-la-puente.js';
 
 /**
  * Lo que cambia un lado de una partida (por omisión el Haber) según dónde quedó el documento de origen (decisión del
@@ -31,6 +32,16 @@ export interface DependenciaDelOrigen {
    * `ejercicioAnterior` va línea por línea con el lado de la partida.
    */
   conservarBalance?: boolean;
+  /**
+   * Una salida de la puente (CT-ORI-g): se decide por dónde quedó la compra antes que por la fecha. Si la recogió la
+   * apertura y el hecho es de antes de armarla, no hay partida; si no, va con la mayor entre su fecha y la de inicio.
+   */
+  decideLaFecha?: { momento: string | null };
+  /**
+   * Con la compra o la nota contabilizada en un año anterior, el reparto entre gasto, ajustes y otros ingresos sale de la
+   * historia de la línea, en vez de `ejercicioAnterior`.
+   */
+  historia?: HistoriaPedida;
   ejercicioAnterior: LineaPlanificada[];
   recogidoPorLaApertura: LineaPlanificada[];
   /** Si la apertura recogió el origen y la partida se compensa: lo que queda escrito en el hecho sin partida. */

@@ -54,7 +54,13 @@ async function vendidoConComponente(): Promise<void> {
   );
   exigir(creado, 201);
   ids.componente = creado.cuerpo.id as string;
-  const costo = { claseDeCosto: 'adquisicion', fecha: '2026-04-05', monto: '300.00', documentoDeSoporte: 'Factura' };
+  const costo = {
+    contrapartida: 'compra_sin_factura',
+    claseDeCosto: 'adquisicion',
+    fecha: '2026-04-05',
+    monto: '300.00',
+    documentoDeSoporte: 'Factura',
+  };
   exigir(await empresa.cuenta.propietario.post(`${ACTIVOS}/${ids.componente}/costos`, costo), 201);
   await comoPropietario("update activos_fijos.costos set creado_en = '2026-04-05T12:00:00Z' where activo_id = $1", [
     ids.componente,

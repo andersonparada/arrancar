@@ -1,4 +1,10 @@
-import type { ClaseDeCosto, ClaseDeCostoElegible, EstadoDeCosto, OrigenDeCosto } from '../../dominio/tipos-de-costo.js';
+import type {
+  ClaseDeCosto,
+  ClaseDeCostoElegible,
+  ContrapartidaDeCosto,
+  EstadoDeCosto,
+  OrigenDeCosto,
+} from '../../dominio/tipos-de-costo.js';
 
 /** Un costo del activo; el monto va como texto con dos decimales (negativo en una nota de crédito). */
 export interface CostoDto {
@@ -20,6 +26,10 @@ export interface CostoDto {
   noEsEdificacion: boolean;
   documentoDeSoporte: string | null;
   descripcion: string | null;
+  /** De dónde sale un costo manual (CT-ORI-g). */
+  contrapartida: ContrapartidaDeCosto | null;
+  /** El gasto de un costo de bien de control. */
+  conceptoDeGastoId: string | null;
   estado: EstadoDeCosto;
   anuladoEn: string | null;
   motivoDeAnulacion: string | null;
@@ -41,4 +51,16 @@ export interface SolicitudDeCostoManual {
   aplicaAlLibroFiscal: boolean;
   motivoFueraDelLibroFiscal: string | null;
   noEsEdificacion: boolean;
+  contrapartida: ContrapartidaDeCosto | null;
+  /** Solo en un bien de control: a qué gasto va. */
+  conceptoDeGastoId?: string | null;
+}
+
+/** Lo que la ventana de un costo manual necesita. */
+export interface PropuestaDeCostoManualDto {
+  procedenciaPropuesta: 'segun_clase' | 'ninguna';
+  /** Solo en un bien de control con Contabilidad activa. */
+  pideConcepto: boolean;
+  conceptoPropuestoId: string | null;
+  conceptos: { id: string; nombre: string }[];
 }

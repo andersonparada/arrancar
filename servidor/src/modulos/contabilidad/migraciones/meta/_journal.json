@@ -218,6 +218,13 @@
       "when": 1798051731196,
       "tag": "0030_inv_sf_aviso_del_soporte_retirado",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798059954578,
+      "tag": "0031_ct_ori_g_costos_manuales_de_activos",
+      "breakpoints": true
     }
   ]
 }

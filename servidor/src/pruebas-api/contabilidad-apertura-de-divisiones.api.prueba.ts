@@ -95,7 +95,9 @@ async function mejorarSepararYDarDeBaja(empresa: EmpresaDeApertura, activoId: st
   const { propietario } = empresa.cuenta;
   const mejora = {
     ...{ activoId, clase: 'mejora', fecha: '2026-10-10', descripcion: 'Tapizado nuevo', lineas: [] },
-    costosManuales: [{ claseDeCosto: 'otro', monto: '280.00', documentoDeSoporte: 'Factura 55' }],
+    costosManuales: [
+      { contrapartida: 'compra_sin_factura', claseDeCosto: 'otro', monto: '280.00', documentoDeSoporte: 'Factura 55' },
+    ],
   };
   exigir(await propietario.post('/api/activos-fijos/mejoras', mejora), 201);
   const { activoNuevoId } = await separarDos(empresa, activoId, '2026-10-20');

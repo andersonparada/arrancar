@@ -56,6 +56,8 @@ export interface EdicionDeAsignacion {
   altaConjuntaId: string | null;
   claseDeCosto: ClaseDeCostoElegible;
   noEsEdificacion: boolean;
+  /** Solo si va a un bien de control: a qué gasto va. */
+  conceptoDeGastoId: string | null;
   nuevo: EdicionDeActivoNuevo;
 }
 
@@ -102,6 +104,7 @@ export function asignacionInicial(linea: LineaDeBandeja, clave: number): Edicion
     altaConjuntaId: null,
     claseDeCosto: 'adquisicion',
     noEsEdificacion: false,
+    conceptoDeGastoId: null,
     nuevo: activoNuevoDeLinea(linea),
   };
 }

@@ -5,7 +5,7 @@ import { ResponderAContabilidadDeActivosFijos } from './responder-a-contabilidad
 
 const consultas = (cambios: Partial<ConsultasParaContabilidad> = {}): ConsultasParaContabilidad => ({
   cargaInicialAl: async () => [],
-  activosConCostoPosterior: async () => 0,
+  activosConCostoPosterior: async () => ({ yaEnLaPuente: 0, fueraDeLaPuente: 0 }),
   depreciacionPendienteDelMes: async () => true,
   hayDepreciacionDelMes: async () => false,
   bajasConDepreciacion: async () => ({ cantidad: 0, cuotaCentavos: 0 }),
@@ -27,6 +27,7 @@ const dependencias = (
 ) => ({
   puente: { pendienteAl: async () => pendiente },
   carga: { obtener: async () => ({ fechaDeInicio: '2025-01-01', cerrada: true }) },
+  inicioContable: { obtener: async () => null },
   consultas: consultas(cambios),
   clases: {
     listar: async () => [{ id: 'vehiculos', nombre: 'Vehículos', activo: true }] as never,
@@ -86,7 +87,7 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
     expect(respuesta.pendientes).toEqual([]);
   });
 
-  it('pide la puente solo en la apertura, con el corte y la fecha de inicio de la empresa', async () => {
+  it('pide la puente con el corte, el propósito y las fechas de inicio', async () => {
     const cortes: CorteDeLaPuente[] = [];
     const responder = new ResponderAContabilidadDeActivosFijos({
       ...dependencias(),
@@ -99,9 +100,14 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
     });
 
     await responder.saldos(OPERADOR, { fecha: '2025-12-31', proposito: 'apertura' });
-    await responder.saldos(OPERADOR, { fecha: '2026-05-31', proposito: 'cuadratura' });
+    const cuadratura = await responder.saldos(OPERADOR, { fecha: '2026-05-31', proposito: 'cuadratura' });
 
-    expect(cortes).toEqual([{ fecha: '2025-12-31', fechaDeInicio: '2025-01-01' }]);
+    const comun = { fechaDeInicio: '2025-01-01', inicioContable: null };
+    expect(cortes).toEqual([
+      { fecha: '2025-12-31', proposito: 'apertura', ...comun },
+      { fecha: '2026-05-31', proposito: 'cuadratura', ...comun },
+    ]);
+    expect(cuadratura.lineas.at(-1)).toMatchObject({ rol: 'puente_compras_de_activos', montoCentavos: 0 });
   });
 
   it('en la apertura omite la cuenta sin saldo ni carga', async () => {
@@ -121,7 +127,7 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
           pedidas.push(fecha);
           return true;
         },
-        activosConCostoPosterior: async () => 2,
+        activosConCostoPosterior: async () => ({ yaEnLaPuente: 1, fueraDeLaPuente: 2 }),
       }),
     );
 
@@ -130,6 +136,7 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
     expect(pedidas).toEqual(['2026-02-28']);
     expect(respuesta.pendientes).toEqual([
       expect.stringContaining('La depreciación de 02/2026 no está cerrada.'),
+      expect.stringContaining('Hay 1 activo en uso o dado de baja antes del inicio'),
       expect.stringContaining('Hay 2 activos en uso o dados de baja antes del inicio'),
     ]);
   });
@@ -226,6 +233,7 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
       { rol: 'activo_fijo', llave: 'edificios', montoCentavos: 0 },
       { rol: 'depreciacion_acumulada', llave: 'edificios', montoCentavos: 0 },
       { rol: 'construcciones_en_curso', llave: null, montoCentavos: 900_000 },
+      { rol: 'puente_compras_de_activos', llave: null, montoCentavos: 0 },
     ]);
   });
 

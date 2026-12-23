@@ -11,11 +11,13 @@ import {
   OPCIONES_DE_DESTINO,
   type EdicionDeAsignacion,
 } from '../../composables/bandeja/edicion-de-capitalizacion';
+import { vaABienDeControl } from '../../composables/bandeja/bienes-de-control';
 import { esNotaDelLibro } from '../../composables/bandeja/lineas-de-bandeja';
 import { incisoDeLaParte } from '../../composables/bandeja/solicitud-de-capitalizacion';
 import { erroresDeLaParte } from '../../composables/bandeja/validar-capitalizacion';
 import type { usarCatalogosDeCapitalizacion } from '../../composables/bandeja/usar-catalogos-de-capitalizacion';
 import type { LineaDeBandeja } from '../../servicios/bandeja.api';
+import CampoDeConceptoDeGasto from '../salidas/CampoDeConceptoDeGasto.vue';
 import CamposDeActivoNuevo from './CamposDeActivoNuevo.vue';
 import UbicacionYDetalleDelNuevo from './UbicacionYDetalleDelNuevo.vue';
 
@@ -38,6 +40,9 @@ const inciso = computed(() =>
   incisoDeLaParte(parte.value, { lineas: [], clases: props.catalogos.clases, activos: props.catalogos.activos }),
 );
 const conClaseDeCosto = computed(() => parte.value.destino !== 'nuevo' && !esNotaDelLibro(props.linea));
+const gasto = computed(() =>
+  vaABienDeControl(parte.value, props.catalogos.activos) ? props.catalogos.gastos[parte.value.lineaId] : undefined,
+);
 const departamentos = computed(() => props.catalogos.departamentosDe(parte.value.nuevo.localidadId));
 </script>
 
@@ -96,6 +101,15 @@ const departamentos = computed(() => props.catalogos.departamentosDe(parte.value
       v-model="parte.noEsEdificacion"
       etiqueta="No es edificación ni requiere licencia"
       descripcion="Marque este costo si no es de construir el edificio (cercas, instalaciones, equipos fijos): no entra al tope del inmueble."
+    />
+
+    <CampoDeConceptoDeGasto
+      v-if="gasto && (gasto.pideConcepto || gasto.conceptos.length)"
+      v-model="parte.conceptoDeGastoId"
+      :conceptos="gasto.conceptos"
+      :requerido="gasto.pideConcepto"
+      :error="propios.conceptoDeGastoId"
+      ayuda="Va a un bien de control: su costo es gasto."
     />
 
     <template v-if="parte.destino === 'nuevo'">

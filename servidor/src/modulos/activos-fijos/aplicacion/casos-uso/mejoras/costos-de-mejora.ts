@@ -82,6 +82,12 @@ export interface PedidoDeCostos {
   codigoDelActivo: string;
 }
 
+/** Los costos armados y las líneas del libro de donde salen, leídas antes de guardarlos. */
+export interface CostosArmados {
+  nuevos: Costo[];
+  compras: Map<string, LineaCapitalizable>;
+}
+
 /**
  * Arma los costos de la mejora, de líneas del libro (con su candado y la regla de la línea) y escritos a mano, y
  * revisa que su suma tenga sentido y que el activo no quede con costo negativo (V-6).
@@ -91,7 +97,7 @@ export interface PedidoDeCostos {
 export async function armarCostosDeMejora(
   dependencias: DependenciasDeMejoras,
   { mejora, solicitud, codigoDelActivo }: PedidoDeCostos,
-): Promise<Costo[]> {
+): Promise<CostosArmados> {
   const lineas = await lineasBloqueadas(dependencias, solicitud.lineas);
   revisarLineas(solicitud.lineas, lineas);
   const nuevos = [...costosDeLineas(mejora, solicitud.lineas, lineas), ...costosManuales(mejora, solicitud)];
@@ -99,5 +105,5 @@ export async function armarCostosDeMejora(
   const { activoId } = mejora.instantanea();
   const actual = (await dependencias.costos.totalesVigentes([activoId])).get(activoId) ?? 0;
   if (actual + neto < 0) throw new CostoDeActivoNegativo(codigoDelActivo);
-  return nuevos;
+  return { nuevos, compras: lineas };
 }

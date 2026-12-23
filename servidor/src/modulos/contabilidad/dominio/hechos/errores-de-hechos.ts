@@ -187,3 +187,12 @@ export class HechoNoSeResuelveAMano extends ReglaDeNegocioInfringida {
     super('Ese hecho no se marca resuelto a mano: corrija su causa y vuelva a procesar.');
   }
 }
+
+/** Una salida de la puente va a gasto y nadie ha dicho a cuál (CT-ORI-g). */
+export class ConceptoDeGastoPendiente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'concepto_de_gasto_pendiente';
+
+  constructor() {
+    super('Falta decir a qué gasto va. Complételo en Activos fijos, «Por capitalizar».');
+  }
+}

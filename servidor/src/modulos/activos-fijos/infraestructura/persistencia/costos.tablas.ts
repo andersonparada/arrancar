@@ -2,7 +2,7 @@ import { boolean, date, numeric, text, timestamp, unique, uuid } from 'drizzle-o
 import { archivos } from '../../../core/archivos/infraestructura/persistencia/archivos.tablas.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
-import type { ClaseDeCosto, EstadoDeCosto, OrigenDeCosto } from '../../dominio/tipos-de-costo.js';
+import type { ClaseDeCosto, ContrapartidaDeCosto, EstadoDeCosto, OrigenDeCosto } from '../../dominio/tipos-de-costo.js';
 import { indicesDeCosto, llavesDeCosto, reglasDeCosto } from './costos.llaves-y-reglas.js';
 import { esquemaActivosFijos } from './esquema.tablas.js';
 
@@ -35,6 +35,12 @@ export const costos = esquemaActivosFijos.table(
     documentoDeSoporte: text(),
     archivoId: uuid().references(() => archivos.id),
     descripcion: text(),
+    /** El gasto de un costo de bien de control (CT-ORI-g). */
+    conceptoDeGastoId: uuid(),
+    /** De dónde sale un costo manual; admite nulo solo por los anteriores a CT-ORI-g. */
+    contrapartida: text().$type<ContrapartidaDeCosto>(),
+    /** El primer costo de la cadena, si nació de una reclasificación entre obras. */
+    costoRaizId: uuid(),
     estado: text().$type<EstadoDeCosto>().notNull().default('vigente'),
     anuladoEn: timestamp({ withTimezone: true }),
     anuladoPor: uuid(),

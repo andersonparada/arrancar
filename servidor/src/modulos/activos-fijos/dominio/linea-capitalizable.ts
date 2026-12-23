@@ -22,6 +22,12 @@ export interface LineaCapitalizable {
   facturaCapitalizada: boolean;
   /** Suma de los costos vigentes de la línea, con signo. */
   capitalizadoCentavos: number;
+  /** El concepto con que se registró en el libro. */
+  conceptoId: string;
+  /** La parte del costo que es IVA no acreditable, siempre positiva. */
+  ivaNoAcreditableCentavos: number;
+  /** En una nota de crédito, la emisión de la factura que corrige. */
+  emisionDeLaFacturaAfectada: string | null;
 }
 
 const esNotaDeCredito = (linea: LineaCapitalizable): boolean => linea.tipoDeDocumento === 'nota_de_credito';

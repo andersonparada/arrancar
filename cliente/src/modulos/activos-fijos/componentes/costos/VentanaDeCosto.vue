@@ -6,11 +6,29 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import { OPCIONES_DE_CLASE_DE_COSTO_MANUAL, type EdicionDeCosto } from '../../composables/costos/edicion-de-costo';
+import { conClaseDeCosto, conProcedencia } from '../../composables/costos/procedencia-de-costo';
+import type { ClaseDeCostoElegible, ContrapartidaDeCosto, PropuestaDeCostoManual } from '../../servicios/costos.api';
+import CampoDeConceptoDeGasto from '../salidas/CampoDeConceptoDeGasto.vue';
+import CampoDeProcedencia from './CampoDeProcedencia.vue';
 
 /** Registrar a mano un costo que no pasa por el libro de compras: DUCA, planilla de obra, aporte, donación. */
-defineProps<{ abierta: boolean; errores: Record<string, string>; enviando: boolean; esEdificio: boolean }>();
+const props = defineProps<{
+  abierta: boolean;
+  errores: Record<string, string>;
+  enviando: boolean;
+  esEdificio: boolean;
+  propuesta: PropuestaDeCostoManual;
+}>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeCosto>({ required: true });
+
+function elegirClase(clase: ClaseDeCostoElegible | null | undefined): void {
+  if (!clase) return;
+  edicion.value = conClaseDeCosto(edicion.value, clase, props.propuesta.procedenciaPropuesta === 'segun_clase');
+}
+const elegirProcedencia = (procedencia: ContrapartidaDeCosto | null): void => {
+  edicion.value = conProcedencia(edicion.value, procedencia);
+};
 </script>
 
 <template>
@@ -21,11 +39,25 @@ const edicion = defineModel<EdicionDeCosto>({ required: true });
         «Por capitalizar» para no contarlo dos veces.
       </p>
       <CampoSelector
-        v-model="edicion.claseDeCosto"
+        :model-value="edicion.claseDeCosto"
         etiqueta="Clase de costo"
         :opciones="opcionesDeLista(OPCIONES_DE_CLASE_DE_COSTO_MANUAL, false)"
         requerido
         :error="errores.claseDeCosto"
+        @update:model-value="elegirClase"
+      />
+      <CampoDeProcedencia
+        :model-value="edicion.contrapartida"
+        :error="errores.contrapartida"
+        @update:model-value="elegirProcedencia"
+      />
+      <CampoDeConceptoDeGasto
+        v-if="propuesta.pideConcepto || propuesta.conceptos.length"
+        v-model="edicion.conceptoDeGastoId"
+        :conceptos="propuesta.conceptos"
+        :requerido="propuesta.pideConcepto"
+        :error="errores.conceptoDeGastoId"
+        ayuda="El activo es un bien de control: su costo es gasto."
       />
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CampoTexto v-model="edicion.fecha" etiqueta="Fecha" tipo="date" requerido :error="errores.fecha" />

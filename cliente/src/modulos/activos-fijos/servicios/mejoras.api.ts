@@ -1,5 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
-import type { ClaseDeCostoElegible } from './costos.api';
+import type { ClaseDeCostoElegible, ContrapartidaDeCosto } from './costos.api';
 
 export type ClaseDeMejora = 'mejora' | 'costo_posterior';
 
@@ -31,6 +31,7 @@ export interface CostoManualDeMejora {
   descripcion: string | null;
   aplicaAlLibroFiscal: boolean;
   motivoFueraDelLibroFiscal: string | null;
+  contrapartida: ContrapartidaDeCosto | null;
 }
 
 /** Lo que se manda para registrar una mejora o un costo posterior. */

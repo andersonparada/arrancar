@@ -17,6 +17,8 @@ export interface ParteDeCosto {
   linea: LineaCapitalizable;
   asignacion: AsignacionDeLinea;
   montoCentavos: number;
+  /** Solo en un bien de control (CT-ORI-g). */
+  conceptoDeGastoId?: string | null;
 }
 
 /** Todo lo que una capitalización va a guardar, ya revisado campo por campo y sin tocar la base todavía. */

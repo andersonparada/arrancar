@@ -8056,3 +8056,26 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   el monto cabe en todos los cortes; el régimen de ISR distingue «no aplica» de «sin registrar»; montos parciales en
   pantalla. Sin migración. Nace ARC-1 (core) y CXC-3b-R se termina antes de la demo. Detalle en
   `docs/modulos/diseno-ventas-y-caja.md`, «revisión de CXC-8 y CXC-8c».
+- **2026-12-23, CT-ORI-g: diseño de datos.** La puente de compras de activos se salda sola: descartes, bienes de control y notas de crédito sin
+  marca llevan su partida, y volver copia al revés la de la salida. Los costos manuales salen de la puente con un rol propio y la puente
+  entra en la cuadratura mensual. Migraciones previstas: Activos fijos `0017` y una de Contabilidad. Faltan siete respuestas de
+  `contador-guatemala` y tres del representante. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-g: diseño de datos (2026-12-23)».
+- **2026-12-23, CT-ORI-g: validado y corregido.** `contador-guatemala`, correcto con ajustes; el representante respondió C-1 a C-7 y P-1 a P-3. Costos
+  manuales con la procedencia «Compra o servicio sin factura» y siempre obligatoria; regla por lado para otro ejercicio; la mejora no va antes que su nota
+  de crédito; dos claves más. El diseño corrige cuatro hallazgos: el costo de otro año que se descarta dos veces vuelve a ajustes, lo hecho antes del
+  inicio contable sobre una compra con partida lleva la suya con la fecha de inicio, cada costo se decide por separado y el cruce de año de C-7. Paso nuevo
+  **CT-INV-d** (la nota sin marca de otro ejercicio, en Inventarios, a ajustes); CT-ORI-h precisa qué deshace la anulación de una compra recogida.
+- **2026-12-23, CT-ORI-g: servidor programado.** La puente de compras de activos se salda sola y entra en la cuadratura mensual; los costos
+  manuales salen de ella con `costos_manuales_de_activos`. Falta el cliente. Decisiones y pendientes en `docs/modulos/diseno-contabilidad.md`,
+  «CT-ORI-g: servidor programado (2026-12-23)».
+- **2026-12-23, CT-ORI-g: pantallas programadas.** Causa y concepto al descartar, concepto en bienes de control, procedencia de los costos
+  manuales, lo que falta por completar y la marca de activo fijo propuesta en la nota de crédito. Falta probarlo en el navegador.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-g: pantallas programadas (2026-12-23)».
+- **2026-12-23, CT-ORI-g: hallazgos de la revisión.** Anular una nota sin marca aplicada antes del inicio contable salda la puente contra la
+  transitoria; la nota sin marca usa la historia de la línea (A-1) y separa su IVA no acreditable (A-2); no se aplica a un activo antes de su
+  fecha de efecto (C-8) ni se pospone el inicio de la empresa con ella aplicada; pruebas que faltaban. Sin claves ni migraciones nuevas.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, respuesta del representante sobre C-8, A-1 y A-2.
+- **2026-12-23, CT-ORI-g: costos manuales de un bien de control.** Anular en otro ejercicio mira las cuentas de los dos lados (con las dos de
+  resultados, ajustes contra ajustes) y, antes del inicio contable, el Debe de un año anterior va a ajustes; pruebas de la partida, de su
+  anulación y de los rubros por procedencia. El activo del balance queda en CT-ORI-l. Sin claves ni migraciones nuevas. Detalle en
+  `docs/modulos/diseno-contabilidad.md`, respuesta del representante sobre los costos manuales de un bien de control.

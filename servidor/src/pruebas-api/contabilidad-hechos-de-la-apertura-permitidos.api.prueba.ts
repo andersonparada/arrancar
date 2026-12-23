@@ -37,7 +37,13 @@ async function conCostos(...capitalizados: Array<string | null>): Promise<string
   );
   exigir(creado, 201);
   const id = creado.cuerpo.id as string;
-  const costo = { claseDeCosto: 'adquisicion', fecha: '2026-04-05', monto: '500.00', documentoDeSoporte: 'Factura' };
+  const costo = {
+    contrapartida: 'compra_sin_factura',
+    claseDeCosto: 'adquisicion',
+    fecha: '2026-04-05',
+    monto: '500.00',
+    documentoDeSoporte: 'Factura',
+  };
   for (const dia of capitalizados) {
     const nuevo = await empresa.cuenta.propietario.post(`${ACTIVOS}/${id}/costos`, costo);
     exigir(nuevo, 201);

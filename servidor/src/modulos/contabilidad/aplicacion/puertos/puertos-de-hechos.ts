@@ -100,12 +100,19 @@ export interface EventosPorProcesar {
   porIds(ids: readonly string[]): Promise<EventoParaRegla[]>;
   /** Todos los eventos de esos nombres cuyo dato `llave` vale `valor`, resueltos o no, en orden de llegada. */
   conDato(nombres: readonly string[], dato: { llave: string; valor: string }): Promise<EventoConEstado[]>;
+  /**
+   * Los eventos que descartaron, llevaron a un activo o devolvieron algo de una línea del libro, en orden de llegada. El
+   * id de la línea va en la raíz de los datos o dentro de `costos` (CT-ORI-g).
+   */
+  clasificacionesDeLaLinea(lineaId: string): Promise<EventoParaRegla[]>;
 }
 
 /** Un evento del registro y el estado de su hecho. */
 export interface EventoConEstado {
   evento: EventoParaRegla;
   estado: EstadoDeHecho | null;
+  /** Por qué está `con_error`. */
+  errorCodigo?: string | null;
 }
 
 /** Busca la cuenta del enlace de un rol: el de su llave y, si no hay (y se permite), el general del rol. */

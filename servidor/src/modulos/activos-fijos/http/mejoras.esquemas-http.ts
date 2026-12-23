@@ -11,7 +11,7 @@ import {
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { CLASES_DE_MEJORA } from '../dominio/mejora.js';
-import { CLASES_DE_COSTO_ELEGIBLES } from '../dominio/tipos-de-costo.js';
+import { CLASES_DE_COSTO_ELEGIBLES, CONTRAPARTIDAS_DE_COSTO_MANUAL } from '../dominio/tipos-de-costo.js';
 
 /** Cuántos renglones caben en una mejora: el cuerpo no debe crecer sin límite. */
 const RENGLONES_MAXIMOS = 100;
@@ -31,6 +31,7 @@ const esquemaCostoManualDeMejora = z.object({
   descripcion: textoOpcional(300),
   aplicaAlLibroFiscal: z.boolean().default(true),
   motivoFueraDelLibroFiscal: textoOpcional(300),
+  contrapartida: opcionOpcional(CONTRAPARTIDAS_DE_COSTO_MANUAL),
 });
 
 export const esquemaMejora = z.object({

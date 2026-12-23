@@ -30,6 +30,44 @@ const topeDe = (inciso: IncisoConTope): DefinicionConfiguracion =>
     publica: false,
   });
 
+const siONo = (clave: string, descripcion: string): DefinicionConfiguracion =>
+  definirConfiguracion({
+    clave,
+    descripcion,
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: ['cuenta', 'empresa'],
+    publica: false,
+  });
+
+/** CT-ORI-g: cómo se proponen y avisan las salidas de la puente de compras de activos. */
+const configuracionDeSalidas: DefinicionConfiguracion[] = [
+  siONo(
+    'activos-fijos.bandeja.avisar_nota_sin_marca',
+    'Avisar al aplicar a un activo una nota de crédito que rebajó el gasto y no el activo.',
+  ),
+  definirConfiguracion({
+    clave: 'activos-fijos.bandeja.causa_al_descartar_compra_anterior',
+    descripcion: 'Qué causa se propone al descartar una compra anterior al inicio de la empresa.',
+    esquema: z.enum(['saldos_iniciales', 'gasto', 'ninguna']),
+    predeterminado: 'saldos_iniciales',
+    niveles: ['cuenta', 'empresa'],
+    publica: false,
+  }),
+  definirConfiguracion({
+    clave: 'activos-fijos.costos.procedencia_propuesta',
+    descripcion: 'Si en un costo manual se propone de dónde sale, según su clase de costo, o se obliga a elegir.',
+    esquema: z.enum(['segun_clase', 'ninguna']),
+    predeterminado: 'segun_clase',
+    niveles: ['cuenta', 'empresa'],
+    publica: false,
+  }),
+  siONo(
+    'activos-fijos.bandeja.avisar_nota_de_factura_capitalizada',
+    'Avisar al descartar una nota de crédito cuya factura ya está en un activo.',
+  ),
+];
+
 /** Los topes de ley de los incisos que se deprecian, y los ajustes de cada empresa o instalación. */
 export const configuracionDeActivosFijos: DefinicionConfiguracion[] = [
   ...INCISOS_CON_TOPE.map(topeDe),
@@ -84,4 +122,5 @@ export const configuracionDeActivosFijos: DefinicionConfiguracion[] = [
     niveles: ['empresa', 'instalacion'],
     publica: false,
   }),
+  ...configuracionDeSalidas,
 ];

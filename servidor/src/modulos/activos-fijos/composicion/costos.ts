@@ -4,6 +4,11 @@ import { mediador } from '../../core/mediador/contexto.js';
 import { DescartarLinea } from '../aplicacion/casos-uso/bandeja/descartar-linea.js';
 import { DevolverLineaALaBandeja } from '../aplicacion/casos-uso/bandeja/devolver-linea.js';
 import { ListarBandeja } from '../aplicacion/casos-uso/bandeja/listar-bandeja.js';
+import { CompletarDescarte } from '../aplicacion/casos-uso/bandeja/completar-descarte.js';
+import { ListarPorCompletar } from '../aplicacion/casos-uso/bandeja/listar-por-completar.js';
+import { ProponerGastoDeLinea } from '../aplicacion/casos-uso/bandeja/proponer-gasto.js';
+import { CompletarConceptoDeCosto } from '../aplicacion/casos-uso/costos/completar-concepto-de-costo.js';
+import { ProponerCostoManual } from '../aplicacion/casos-uso/costos/proponer-costo-manual.js';
 import { AnularCosto } from '../aplicacion/casos-uso/costos/anular-costo.js';
 import { CapitalizarLineas } from '../aplicacion/casos-uso/costos/capitalizar-lineas.js';
 import { ListarCostosDeActivo } from '../aplicacion/casos-uso/costos/listar-costos-de-activo.js';
@@ -16,6 +21,9 @@ import { CostosControlador } from '../http/costos.controlador.js';
 import { rutasCostos } from '../http/costos.rutas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { FechaDeInicioContableEnMediador } from '../infraestructura/fecha-de-inicio-contable-en-mediador.js';
+import { PreferenciasDeSalidasEnConfiguracion } from '../infraestructura/preferencias-de-salidas-en-configuracion.js';
+import { ConceptosDeGastoDrizzle } from '../infraestructura/persistencia/conceptos-de-gasto.drizzle.js';
+import { ConsultasPorCompletarDrizzle } from '../infraestructura/persistencia/consultas-por-completar.drizzle.js';
 import { PrefijoEnConfiguracion } from '../infraestructura/prefijo-en-configuracion.js';
 import { UmbralEnConfiguracion } from '../infraestructura/umbral-en-configuracion.js';
 import { ConsultasBandejaDrizzle } from '../infraestructura/persistencia/consultas-bandeja.drizzle.js';
@@ -43,6 +51,9 @@ export function dependenciasDeCostos() {
     costos: new RepositorioCostosDrizzle(),
     consultasDeCostos: new ConsultasCostosDrizzle(),
     lineas: new LineasDelLibroDrizzle(),
+    conceptos: new ConceptosDeGastoDrizzle(),
+    preferencias: new PreferenciasDeSalidasEnConfiguracion(),
+    inicioContable: new FechaDeInicioContableEnMediador(),
   };
 }
 
@@ -66,6 +77,8 @@ export function rutasDeCostos() {
       registrarManual: new RegistrarCostoManual(dependencias),
       anular: new AnularCosto(dependencias),
       reclasificar: new ReclasificarCosto(dependencias),
+      completarConcepto: new CompletarConceptoDeCosto(dependencias),
+      proponer: new ProponerCostoManual(dependencias),
     }),
   );
 }
@@ -78,7 +91,7 @@ export function rutasDeBandeja() {
     bandeja: new ConsultasBandejaDrizzle(),
     umbral: new UmbralEnConfiguracion(),
     descartes: new RepositorioDescartesDrizzle(),
-    inicioContable: new FechaDeInicioContableEnMediador(),
+    porCompletar: new ConsultasPorCompletarDrizzle(),
   };
   return rutasBandeja(
     new BandejaControlador({
@@ -86,6 +99,9 @@ export function rutasDeBandeja() {
       capitalizar: new CapitalizarLineas(dependencias),
       descartar: new DescartarLinea(deBandeja),
       devolver: new DevolverLineaALaBandeja(deBandeja),
+      proponerGasto: new ProponerGastoDeLinea(deBandeja),
+      porCompletar: new ListarPorCompletar(deBandeja),
+      completar: new CompletarDescarte(deBandeja),
     }),
   );
 }
