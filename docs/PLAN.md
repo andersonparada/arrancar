@@ -7831,3 +7831,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   admiten de 1 a 5. Sigue pendiente el dictamen de `arquitecto-de-datos` antes de unir. Detalle en `diseno-ventas-y-caja.md`.
 - **2026-12-23 — VCJ-4j, hallazgos de la revisión:** el ajuste y la salida especial de una venta anulada se anulan desde Inventarios (segunda excepción a S-21) y nadie anula solo un ajuste que registró; nacen VCJ-4k e INV-PD. Detalle en `docs/modulos/diseno-ventas-y-caja.md`.
 - **2026-12-23 — VCJ-4j, segunda revisión:** los avisos de la muestra y de la donación ya no citan la ley (en la venta anulada y en la pantalla de salidas especiales), la instrucción de Ventas pide la factura con base no menor que el costo, y quedan las pruebas de las partidas y de «con una corrección vigente no se anula». Las demás citas de la pantalla pasan a INV-SF. Detalle en `docs/modulos/diseno-ventas-y-caja.md`.
+
+- **2026-12-23 — MOD-VIS-1 (lo que se ve con un módulo apagado, base).** Permisos, variables, menú y rutas pueden pedir
+  otros módulos (`requiereModulo`, `conAlgunModulo`) y no se ofrecen con ellos apagados; lo guardado no se pierde y
+  ninguna guardia se relaja. Marcado solo lo de Ganadería, Multimoneda y Correos enviados; lo demás va en MOD-VIS-2 a 7.
+  Decisiones del representante en `docs/modulos/estudio-modulos-apagados.md`; regla en `docs/ARQUITECTURA.md` §4.9.
+  Pasos nuevos anotados: CU-SEM y LC-DP.

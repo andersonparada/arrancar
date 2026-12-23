@@ -1352,6 +1352,10 @@ Decisiones:
 5. **Potreros** (`/ganaderia/potreros`, Administración, solo exporta): tarjetas con cabezas hoy, carga animal, capacidad, pasto, agua y descanso;
    marca «Sobre la capacidad» (compara dos números que da el servidor); ventana para editar lo ganadero. Las fincas del filtro salen de los
    mismos potreros. La ficha del animal suma el dato «Lote» y el botón «Mover».
+   **Respuesta del representante del usuario (2026-12-23), MOD-VIS punto 4 (paso MOD-VIS-7):** de entrada salen solo las
+   parcelas con uso Pastoreo vigente, con animales hoy o con datos de potrero; el resto, tras «Ver las demás parcelas
+   (n)». En altas y traslados van primero las de pastoreo. Otro uso sigue siendo un aviso, nunca un bloqueo, y agrega
+   «Si solo entran a comer rastrojo, puede seguir».
 6. **Servidor (ajuste menor):** `GET /ganaderia/catalogos` da fincas y potreros también a quien crea lotes, edita lotes o crea traslados, o ve potreros
    (antes solo a quien veía animales); una prueba de API lo cubre.
 

@@ -1214,7 +1214,7 @@ anotar y registrar después. Riesgo anotado en §15.
 | Registro de aplicaciones | Fecha, parcela, producto, ingrediente activo, dosis, aplicador, carencia; cosechas dentro de la carencia (para BPA y compradores) | §5 |
 
 El reporte 7 (liquidaciones de beneficio e ingenio, anticipos) y el 8 (conciliación del valor razonable) son de fase 2.
-La rentabilidad **realizada** necesita Ventas y cobros; sin él solo sale la estimada. **Ventas de otras cajas** (S-14;
+La rentabilidad **realizada** necesita Ventas y cobros; sin él solo sale la estimada. (Respuesta del representante del usuario del 2026-12-23, MOD-VIS punto 5, para MOD-VIS-2: con Ventas y cobros apagado y sin ventas registradas no salen las columnas ni las notas de venta; con ventas de cuando estuvo activo se quedan, con una nota.) **Ventas de otras cajas** (S-14;
 pendiente de CU-P26): con la recomendación, la rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` **con la RLS de
 cajas** del usuario y advierte «Solo incluye las ventas de las cajas que usted ve» cuando no tiene todas.
 
@@ -1339,6 +1339,11 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 **Primer paso programable: CU-1** (no depende de nada ni de Inventarios con origen). Pueden ir en paralelo CU-0b y CU-0c.
 CU-4 y CU-7 esperan a REC-2, que está detrás de VCJ-3 en Ventas y cobros: si Ventas sigue retenido, conviene adelantar
 REC-2 (no depende de las pantallas de Ventas).
+
+**CU-SEM (nuevo; respuesta del representante del usuario del 2026-12-23, MOD-VIS punto 3):** la lista inicial suma
+«Maicillo (sorgo)» activo y «Pasto de corte» inactivo, solo para las empresas nuevas. Antes, `agronomo-guatemala` da
+tiempos, unidad y rendimiento sugeridos y `contador-guatemala` define el tratamiento del pasto de corte. Después de la
+demo y antes del primer cliente que use Cultivos.
 
 
 > **Respuesta del representante del usuario (2026-12-09) — renta en especie en un paso propio (CU-5d).** Se acepta que la renta en especie (CU-P14 = a) salga de CU-5 a un paso propio, **CU-5d** (backend, después de CU-5 y **antes de CU-7**). La decisión del dueño (la renta en especie entra al costo del ciclo, a valor de mercado y devengada por mes, contra `renta_en_especie_por_pagar`; la entrega es una venta con factura por Ventas y cobros) no cambia. Solo cambia el orden de los pasos, como ya se hizo con CU-6b y CU-6d. Va antes de CU-7 porque el costo provisional de las cosechas parciales (CU-P6 = a) usa lo acumulado: si la renta entrara después, las cosechas ya registradas quedarían con un costo bajo (R-11) y habría que ajustarlas. Condiciones: (1) CU-7 depende de CU-5d; (2) migración nueva de Cultivos, sin editar la `0004`; amplía el check de `origen` de `asignaciones` con `renta_en_especie` y suma `contrato_id` (llave compuesta a `parcelas.contratos`), `cantidad`, `articulo_id` y `valor_unitario`; (3) su pantalla va en CU-5dc (frontend, después de CU-5d y CU-5c); (4) CU-QA prueba una parcela arrendada pagada en quintales de maíz. Nota: antes de mover alcance entre pasos, el programador lo consulta, aunque no cambie nada de fondo. Decidida, no se escala; el dueño puede cambiarla.
@@ -1618,6 +1623,9 @@ siendo coproducto en los dos (CU-P19 = a no cambia) y el rastrojo del grano sigu
 **Catálogo nuevo `cultivos.destinos`** (`politicaPorEmpresa()`):
 - Columnas: `nombre` 1–40, único normalizado por empresa, y `activo`.
 - Semilla perezosa: Grano, Silo, Forraje verde, Elote.
+  (Respuesta del representante del usuario del 2026-12-23, MOD-VIS punto 1, para MOD-VIS-2: sin Ganadería, «Silo» y
+  «Forraje verde», la labor «Picado y ensilado» y el rubro «Ensilado» nacen **inactivos**; al activar Ganadería se
+  activan una sola vez los que nadie editó. Antes, un registro inactivo en uso debe seguir viéndose con su nombre.)
 - Permisos: los de `cultivos.cultivos.*`, porque es parte del catálogo de cultivos.
 - Excel en Administración.
 
