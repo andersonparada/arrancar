@@ -47,3 +47,27 @@ describe('roles que se enlazan solo por llave', () => {
     expect(consecuenciaDeQuitar(entradas, fila)).toContain('Sin cuenta propia, se usa el puente.');
   });
 });
+
+describe('la llave opcional de recuperación de costos', () => {
+  const llaves: LlaveDeEnlace[] = [{ llave: 'recuperacion_de_costos', nombre: 'Recuperación', activo: true }];
+  const otros = rol('otros_ingresos', {
+    admiteLlave: true,
+    soloIngresos: true,
+    cuentasPorLlave: {
+      recuperacion_de_costos: {
+        soloRubros: null,
+        sinIngresos: false,
+        soloIngresos: true,
+        siFalta: 'usa la cuenta general',
+      },
+    },
+  });
+  const con = (llave: string) => ({ ...otros, enlaces: [enlace('otros_ingresos', llave)] });
+
+  it('no se cuenta como faltante y con solo ella la cuenta general sigue haciendo falta', () => {
+    expect(filasDeRol(otros, llaves)[1]).toMatchObject({ falta: false, siFalta: 'usa la cuenta general' });
+    expect(faltantesDelRol(con('recuperacion_de_costos'), llaves)).toBe(1);
+    const general = { ...enlace('otros_ingresos', ''), llave: null };
+    expect(faltantesDelRol({ ...otros, enlaces: [general] }, llaves)).toBe(0);
+  });
+});

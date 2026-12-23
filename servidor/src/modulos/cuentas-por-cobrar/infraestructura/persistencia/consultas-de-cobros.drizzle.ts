@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, getTableColumns, gte, lte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, gte, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -10,6 +10,7 @@ import type {
   ConsultasDeCobros,
   FilaDeCobro,
   FiltroDeCobros,
+  LineaLeida,
   OrigenDeVentaDelCobro,
   PaginacionDeCobros,
   RetencionLeida,
@@ -37,6 +38,13 @@ const columnasDelDocumento = {
   tipo: documentosDeCartera.tipo,
   autorizacionFel: documentosDelLibro.autorizacionFel,
 };
+
+/**
+ * La aplicación se registró en la misma transacción que su cobro (las dos filas guardan la hora de la transacción): es la
+ * que salió en el recibo. Lo trasladado a una factura y lo cruzado con otra clase siempre vienen después.
+ */
+const nacioConElCobro = sql<boolean>`(${aplicacionesDeCobros.creadoEn} = ${cobros.creadoEn}
+  and ${aplicacionesDeCobros.trasladadaDeId} is null and ${aplicacionesDeCobros.cruceId} is null)`;
 
 const aplicado = sql<string>`coalesce((select sum(a.monto) from ${aplicacionesDeCobros} a where a.cobro_id = ${cobros.id} and a.vigente), 0)::text`;
 const retenido = sql<string>`coalesce((select sum(r.monto) from ${retencionesAplicadas} r where r.cobro_id = ${cobros.id} and r.vigente), 0)::text`;
@@ -110,17 +118,14 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
 
   async aplicacionesDe(cobroId: string): Promise<AplicacionLeida[]> {
     const filas = await transaccionEnCurso()
-      .select({
-        ...columnasLeidas(aplicacionesDeCobros),
-        trasladadaDeId: aplicacionesDeCobros.trasladadaDeId,
-        ...columnasDelDocumento,
-      })
+      .select({ ...columnasLeidas(aplicacionesDeCobros), nacioConElCobro, ...columnasDelDocumento })
       .from(aplicacionesDeCobros)
+      .innerJoin(cobros, eq(cobros.id, aplicacionesDeCobros.cobroId))
       .innerJoin(documentosDeCartera, eq(documentosDeCartera.id, aplicacionesDeCobros.cargoId))
       .leftJoin(documentosDelLibro, eq(documentosDelLibro.id, documentosDeCartera.documentoId))
       .where(eq(aplicacionesDeCobros.cobroId, cobroId))
       .orderBy(asc(aplicacionesDeCobros.creadoEn), asc(aplicacionesDeCobros.id));
-    return filas.map(aLineaLeida);
+    return filas.map((fila) => ({ ...aLineaLeida(fila), nacioConElCobro: fila.nacioConElCobro }));
   }
 
   async retencionesDe(cobroId: string): Promise<RetencionLeida[]> {
@@ -145,6 +150,23 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
       .where(eq(ajustesDeSaldo.cobroId, cobroId))
       .orderBy(asc(ajustesDeSaldo.creadoEn), asc(ajustesDeSaldo.id));
     return filas.map(ajusteDeFila);
+  }
+
+  async diferenciasDe(cobroId: string): Promise<LineaLeida[]> {
+    const filas = await transaccionEnCurso()
+      .select({
+        id: ajustesDeSaldo.id,
+        cargoId: ajustesDeSaldo.documentoId,
+        monto: ajustesDeSaldo.monto,
+        vigente: sql<boolean>`${ajustesDeSaldo.estado} = 'vigente'`,
+        ...columnasDelDocumento,
+      })
+      .from(ajustesDeSaldo)
+      .innerJoin(documentosDeCartera, eq(documentosDeCartera.id, ajustesDeSaldo.documentoId))
+      .leftJoin(documentosDelLibro, eq(documentosDelLibro.id, documentosDeCartera.documentoId))
+      .where(and(eq(ajustesDeSaldo.cobroId, cobroId), isNull(ajustesDeSaldo.trasladadoDeId)))
+      .orderBy(asc(ajustesDeSaldo.creadoEn), asc(ajustesDeSaldo.id));
+    return filas.map(aLineaLeida);
   }
 
   async directosDelRango(rango: { desde: string; hasta: string }): Promise<CobroDirectoDelRango[]> {

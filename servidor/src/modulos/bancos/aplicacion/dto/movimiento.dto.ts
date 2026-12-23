@@ -1,3 +1,4 @@
+import type { LigaDeMovimiento } from '../../../core/contratos/bancos-movimientos-ligados.contratos.js';
 import type { AvisoDeBancos, LineaDeConcepto } from '../../../core/contratos/bancos.contratos.js';
 import type { OrigenDeMovimiento } from '../../dominio/origen-de-movimiento.js';
 import type { ParteDeApertura } from '../../dominio/partes-de-apertura.js';
@@ -69,6 +70,10 @@ export interface MovimientoDto {
   documentoDeOrigenId: string | null;
   /** «PARA ABONO EN CUENTA» (art. 521): condición del cheque que eligió quien lo emitió; `false` fuera de los cheques. */
   paraAbonoEnCuenta: boolean;
+  /** Lo que otros módulos tienen ligado a este movimiento (ver `LigaDeMovimiento`); vacío si nada. */
+  ligas: readonly LigaDeMovimiento[];
+  /** Lo calcula el servidor: si se puede corregir (una nota suelta, vigente, fuera de la carga inicial y sin ligas). */
+  puedeCorregir: boolean;
   /** Lo calcula el servidor (ver `accionesDeMovimiento`): si se puede anular con un movimiento inverso. */
   puedeAnular: boolean;
   /** Lo calcula el servidor: si se puede eliminar de verdad (está limpio). */
@@ -116,6 +121,8 @@ export type SolicitudDeMovimiento = Omit<
   | 'moduloDeOrigen'
   | 'documentoDeOrigenId'
   | 'paraAbonoEnCuenta'
+  | 'ligas'
+  | 'puedeCorregir'
   | 'puedeAnular'
   | 'puedeEliminar'
   | 'puedeReclasificar'

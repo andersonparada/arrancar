@@ -17,6 +17,8 @@ export interface CuentasDeLlave {
   /** `null` = cualquier rubro. */
   soloRubros: string[] | null;
   sinIngresos: boolean;
+  /** Solo cuentas de ingresos (de resultados y acreedoras). */
+  soloIngresos?: boolean;
   /** Qué pasa sin enlace propio («Sin cuenta propia, …»); sin esto, usa la general o queda con error. */
   siFalta?: string;
 }
@@ -39,6 +41,8 @@ export interface RolDeEnlace {
   segunOperacion: boolean;
   /** Los únicos rubros de cuenta que admite; `null` = cualquiera. */
   soloRubros: string[] | null;
+  soloIngresos: boolean;
+  sinIngresos: boolean;
   /** No admite cuenta general: cada enlace lleva su llave. */
   llaveObligatoria: boolean;
   cuentasPorLlave: Record<string, CuentasDeLlave> | null;

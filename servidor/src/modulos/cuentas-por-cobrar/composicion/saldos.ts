@@ -13,6 +13,7 @@ import { AjustesControlador } from '../http/ajustes.controlador.js';
 import { rutasDeAjustes } from '../http/ajustes.rutas.js';
 import { SaldosAFavorControlador } from '../http/saldos-a-favor.controlador.js';
 import { rutasDeSaldosAFavor } from '../http/saldos-a-favor.rutas.js';
+import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { ConfiguracionDeCobrosEnElSistema } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
 import { RetencionesDelLibroEnMediador } from '../infraestructura/ordenes-de-cobros-en-mediador.js';
@@ -49,6 +50,7 @@ function piezasComunes() {
     saldos: new SaldosDeCobrosDrizzle(),
     liberaciones: new LiberacionesDeSaldoDrizzle(),
     lecturas: new ConsultasDeCobrosDrizzle(),
+    cargaInicial: new CargaInicialEnMediador(),
   };
 }
 

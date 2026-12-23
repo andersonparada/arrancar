@@ -15,6 +15,7 @@ import {
   ConfiguracionDeCobrosEnElSistema,
   EntornoDelCobroEnElSistema,
 } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
+import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
 import { CatalogoDeCajaDrizzle } from '../infraestructura/persistencia/catalogo-de-caja.drizzle.js';
 import { ClasesDeFormasDrizzle } from '../infraestructura/persistencia/clases-de-formas.drizzle.js';
@@ -50,6 +51,7 @@ function dependenciasDeRegistrar(lecturas: ConsultasDeCobrosDrizzle, pagos: Cons
     libro: new LibroDeVentasEnMediador(),
     entorno: new EntornoDelCobroEnElSistema(),
     configuracion: new ConfiguracionDeCobrosEnElSistema(),
+    cargaInicial: new CargaInicialEnMediador(),
   };
 }
 

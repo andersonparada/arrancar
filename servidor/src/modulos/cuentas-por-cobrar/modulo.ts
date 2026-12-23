@@ -11,6 +11,7 @@ import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
 import { configuracionDeCuentasPorCobrar } from './configuracion.js';
 import { rutasDeFuncionesComponidas, valoresDeSesionDeFunciones } from './composicion/funciones.js';
 import { rutasDeSaldosComponidas } from './composicion/saldos.js';
+import { rutasDeSaldosInicialesComponidas } from './composicion/saldos-iniciales.js';
 import { rutasDeDevolucionesComponidas } from './composicion/devoluciones.js';
 import { rutasDeAutorizaciones } from './composicion/autorizaciones.js';
 import { rutasDeAccesosACajas } from './composicion/accesos-a-cajas.js';
@@ -75,6 +76,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     ...rutasDeSaldosComponidas(),
     rutasDeDevolucionesComponidas(),
     rutasDeReportesDeCarteraComponidas(),
+    rutasDeSaldosInicialesComponidas(),
     // generador: rutas
   ]),
 };

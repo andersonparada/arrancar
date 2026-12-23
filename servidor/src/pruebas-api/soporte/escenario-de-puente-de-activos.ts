@@ -1,0 +1,228 @@
+/**
+ * El escenario de las pruebas de la puente de compras de activos en la apertura (CT-ORI-d): una empresa desde junio de
+ * 2025 con la contabilidad desde enero de 2026, sus compras de activos y lo que se hace con ellas antes o después. Cada
+ * archivo llama una sola vez a `instalarDestinoFalso`.
+ */
+import { expect, vi } from 'vitest';
+import { crearCuentaDeDetalle, fijarElInicioDeLaEmpresa, saldoDeLaCuenta } from './contabilidad-de-modulos.js';
+import { comoPropietario } from './consultas-de-propietario.js';
+import type { EntornoApi } from './entorno-api.js';
+import { configurarEmpresa } from './escenario-de-documentos.js';
+import {
+  asignacionNueva,
+  capitalizar,
+  lineaDeActivo,
+  prepararBandeja,
+  registrarDocumento,
+  RUTA_BANDEJA,
+  type EscenarioDeBandeja,
+} from './escenario-de-bandeja-de-activos.js';
+
+export const INICIO = '2026-01-01';
+export const CORTE = '2025-12-31';
+export const DICIEMBRE = '2025-12-15T18:00:00.000Z';
+const CONTABILIDAD = '/api/contabilidad';
+
+type Nombre = 'puente' | 'iva' | 'ivaNoAcreditable' | 'proveedores' | 'apertura' | 'activo' | 'obra' | 'acumulada';
+
+export interface EmpresaDePuente {
+  e: EscenarioDeBandeja;
+  cuentas: Record<Nombre, string>;
+  /** La compra de diciembre registrada antes de iniciar la contabilidad (salvo `sinCompraPrevia`). */
+  lineaPrevia: string;
+}
+
+export const exigir = (respuesta: { estado: number; cuerpo: unknown }, estado = 200) =>
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(estado);
+
+async function crearCuentas(e: EscenarioDeBandeja): Promise<Record<Nombre, string>> {
+  const { propietario } = e.cuenta;
+  for (const [codigo, nombre, tipo] of [
+    ['1', 'Activo', 'balance'],
+    ['2', 'Gastos', 'resultados'],
+  ]) {
+    const mayor = { codigo, nombre, tipo, esDeDetalle: false, naturaleza: 'deudora' };
+    exigir(await propietario.post(`${CONTABILIDAD}/cuentas`, mayor), 201);
+  }
+  const balance = (codigo: string, nombre: string) => crearCuentaDeDetalle(propietario, { codigo, nombre });
+  return {
+    puente: await crearCuentaDeDetalle(propietario, {
+      ...{ codigo: '1.1', nombre: 'Puente de compras de activos' },
+      rubro: 'otros_activos',
+    }),
+    iva: await balance('1.2', 'IVA crédito'),
+    ivaNoAcreditable: await crearCuentaDeDetalle(propietario, { codigo: '2.1', nombre: 'IVA gasto', resultados: true }),
+    proveedores: await balance('1.3', 'Proveedores'),
+    apertura: await balance('1.4', 'Puente de apertura'),
+    activo: await balance('1.5', 'Vehículos'),
+    obra: await balance('1.6', 'Construcciones en curso'),
+    acumulada: await balance('1.7', 'Depreciación acumulada'),
+  };
+}
+
+export async function enlazar(
+  { e }: EmpresaDePuente,
+  rol: string,
+  { cuentaId, llave = null }: { cuentaId: string; llave?: string | null },
+) {
+  exigir(await e.cuenta.propietario.put(`${CONTABILIDAD}/enlaces/${rol}`, { llave, cuentaId }));
+}
+
+async function enlazarTodo(empresa: EmpresaDePuente): Promise<void> {
+  const { cuentas, e } = empresa;
+  await enlazar(empresa, 'iva_credito_fiscal', { cuentaId: cuentas.iva });
+  await enlazar(empresa, 'proveedores', { cuentaId: cuentas.proveedores });
+  await enlazar(empresa, 'puente_de_apertura', { cuentaId: cuentas.apertura });
+  await enlazar(empresa, 'activo_fijo', { cuentaId: cuentas.activo, llave: e.claseVehiculosId });
+  await enlazar(empresa, 'construcciones_en_curso', { cuentaId: cuentas.obra });
+  await enlazar(empresa, 'depreciacion_acumulada', { cuentaId: cuentas.acumulada, llave: e.claseVehiculosId });
+}
+
+interface OpcionesDePuente {
+  regimenIva?: string;
+  sinPuente?: boolean;
+  /** Sin compras ni saldos, la contabilidad arma las aperturas sola al iniciar. */
+  sinCompraPrevia?: boolean;
+  /** La empresa y la contabilidad empiezan el mismo día (`desde_la_carga`), con la carga abierta y sin compra previa. */
+  desdeLaCarga?: boolean;
+}
+
+/**
+ * Fija el inicio de la empresa antes de iniciar la contabilidad: desde junio de 2025 con la carga cerrada y la compra
+ * previa o, `desdeLaCarga`, desde el día del inicio contable y con la carga abierta.
+ */
+async function fijarLosInicios(e: EscenarioDeBandeja, { desdeLaCarga, sinCompraPrevia }: OpcionesDePuente) {
+  await fijarElInicioDeLaEmpresa(e.cuenta, desdeLaCarga ? INICIO : '2025-06-01');
+  if (desdeLaCarga) return { caso: 'desde_la_carga', lineaPrevia: '' };
+  const carga = `/api/empresas/${e.cuenta.empresaId}/carga-inicial/cerrar`;
+  exigir(await e.cuenta.propietario.post(carga, { motivo: 'Sin saldos que cargar' }));
+  return { caso: 'posterior', lineaPrevia: sinCompraPrevia ? '' : (await comprar({ e })).lineaId };
+}
+
+/**
+ * La empresa con la contabilidad iniciada y sus enlaces; con `sinPuente`, sin el de la puente. La compra previa lleva la
+ * puente a la apertura, así que las aperturas quedan sin armar (faltaban los enlaces al iniciar).
+ */
+export async function prepararPuente(
+  entorno: EntornoApi,
+  usuario: string,
+  opciones: OpcionesDePuente = {},
+): Promise<EmpresaDePuente> {
+  const { regimenIva = 'general', sinPuente = false } = opciones;
+  const e = await prepararBandeja(entorno, usuario, ['contabilidad']);
+  const isr = regimenIva === 'general' ? { regimenIsr: 'utilidades' } : { esAgenteDeRetencionIsr: false };
+  await configurarEmpresa(e.cuenta, { regimenIva, agenteDeRetencionIva: 'ninguno', ...isr });
+  const { caso, lineaPrevia } = await fijarLosInicios(e, opciones);
+  const inicio = { fecha: INICIO, caso, mascara: '9.9.99.99' };
+  exigir(await e.cuenta.propietario.put(`${CONTABILIDAD}/inicio`, inicio));
+  const empresa = { e, cuentas: await crearCuentas(e), lineaPrevia };
+  await enlazarTodo(empresa);
+  if (!sinPuente) await enlazar(empresa, 'puente_compras_de_activos', { cuentaId: empresa.cuentas.puente });
+  return empresa;
+}
+
+/** Hace algo con el reloj de la aplicación en ese instante. */
+export async function enElInstante<T>(instante: string | undefined, hacer: () => Promise<T>): Promise<T> {
+  if (!instante) return hacer();
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(instante) });
+  try {
+    return await hacer();
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+/** Una factura de una línea de activo fijo; recibida el día en que se emitió. */
+export async function comprar({ e }: Pick<EmpresaDePuente, 'e'>, { total = '11200.00', fecha = '2025-12-10' } = {}) {
+  const fechas = { fechaEmision: fecha, fechaRecepcion: fecha };
+  const lineas = [lineaDeActivo(e, total)];
+  const { documentoId, lineaIds } = await registrarDocumento(e, { ...fechas, lineas });
+  return { documentoId, lineaId: lineaIds[0]! };
+}
+
+export async function notaDeCredito(
+  { e }: EmpresaDePuente,
+  facturaId: string,
+  { total = '2240.00', fecha = '2025-12-12', marcada = true } = {},
+) {
+  const { lineaIds } = await registrarDocumento(e, {
+    ...{ tipo: 'nota_de_credito', serie: 'N', documentoAfectadoId: facturaId },
+    ...{ fechaEmision: fecha, fechaRecepcion: fecha },
+    lineas: [lineaDeActivo(e, total, { esActivoFijo: marcada })],
+  });
+  return lineaIds[0]!;
+}
+
+interface Capitalizacion {
+  lineaId: string;
+  monto: string;
+  instante?: string;
+  activoId?: string;
+  tipoDeRegistro?: 'bien_de_control';
+}
+
+/** Capitaliza la línea en un activo nuevo (o en `activoId`) como si fuera ese instante; devuelve el activo y el costo. */
+export async function capitalizarLinea({ e }: EmpresaDePuente, datos: Capitalizacion) {
+  const { lineaId, monto, instante, activoId, tipoDeRegistro } = datos;
+  const extra = tipoDeRegistro ? { tipoDeRegistro } : {};
+  const asignacion = activoId ? { lineaId, monto, activoId } : asignacionNueva(e, { lineaId, monto, ...extra });
+  exigir(await enElInstante(instante, () => capitalizar(e, [asignacion])), 201);
+  if (instante) await fechar('costos', { lineaId, instante });
+  const [costo] = await comoPropietario<{ id: string; activo_id: string }>(
+    `select id, activo_id from activos_fijos.costos where linea_de_documento_id = $1 order by creado_en desc limit 1`,
+    [lineaId],
+  );
+  return { costoId: costo!.id, activoId: costo!.activo_id };
+}
+
+/** Las marcas de tiempo de la base las pone PostgreSQL: se mueven al instante de la prueba. */
+async function fechar(
+  tabla: 'costos' | 'descartes_de_lineas',
+  { lineaId, instante }: { lineaId: string; instante: string },
+): Promise<void> {
+  await comoPropietario(`update activos_fijos.${tabla} set creado_en = $2 where linea_de_documento_id = $1`, [
+    lineaId,
+    instante,
+  ]);
+}
+
+export async function descartar({ e }: EmpresaDePuente, lineaId: string, instante?: string): Promise<void> {
+  const ruta = `${RUTA_BANDEJA}/${lineaId}/descartar`;
+  exigir(await enElInstante(instante, () => e.cuenta.propietario.post(ruta, { motivo: 'Era gasto' })));
+  if (instante) await fechar('descartes_de_lineas', { lineaId, instante });
+}
+
+export const devolver = ({ e }: EmpresaDePuente, lineaId: string, instante?: string) =>
+  enElInstante(instante, () => e.cuenta.propietario.post(`${RUTA_BANDEJA}/${lineaId}/devolver`));
+
+export async function anularCosto({ e }: EmpresaDePuente, costoId: string): Promise<void> {
+  exigir(await e.cuenta.propietario.post(`/api/activos-fijos/costos/${costoId}/anular`, { motivo: 'Mal' }));
+}
+
+export async function vistaPrevia({ e }: EmpresaDePuente) {
+  const vista = await e.cuenta.propietario.get(`${CONTABILIDAD}/inicio/vista-previa-de-aperturas?fecha=${INICIO}`);
+  exigir(vista);
+  return vista.cuerpo.modulos.find((m: { modulo: string }) => m.modulo === 'activos-fijos') as
+    { desglose: Array<{ rol: string; total: string }>; pendientes: string[] } | undefined;
+}
+
+/** La línea de la puente en la vista previa, en centavos (0 si no hay). */
+export async function puenteEnLaPrevia(empresa: EmpresaDePuente): Promise<number> {
+  const linea = (await vistaPrevia(empresa))?.desglose.find(({ rol }) => rol === 'puente_compras_de_activos');
+  return Math.round(Number(linea?.total ?? 0) * 100);
+}
+
+/** El saldo deudor de la puente en el mayor, en centavos. */
+export const puente = ({ cuentas }: EmpresaDePuente) => saldoDeLaCuenta(cuentas.puente);
+
+/** Cuánto cambió la puente del mayor al hacer algo. */
+export async function cambioDeLaPuente(empresa: EmpresaDePuente, hacer: () => Promise<unknown>): Promise<number> {
+  const antes = await puente(empresa);
+  await hacer();
+  return (await puente(empresa)) - antes;
+}
+
+export const carga = ({ e }: EmpresaDePuente, accion: 'cerrar' | 'reabrir') =>
+  e.cuenta.propietario.post(`/api/empresas/${e.cuenta.empresaId}/carga-inicial/${accion}`, { motivo: 'Prueba' });
+
+export const armar = ({ e }: EmpresaDePuente) => e.cuenta.propietario.post(`${CONTABILIDAD}/inicio/aperturas`, null);

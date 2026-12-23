@@ -34,6 +34,7 @@ export function cobroDeCartera(e: Escenario, cambios: Partial<Cobro> = {}): Cobr
     numero: siguiente(),
     anioDeNumero: 0,
     forma: 'saldo_inicial',
+    claseDeRecibo: 'cobro',
     fecha: HOY,
     monto: '40.00',
     ...cambios,

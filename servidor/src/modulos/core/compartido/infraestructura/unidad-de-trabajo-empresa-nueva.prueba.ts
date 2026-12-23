@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
-import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configuracion } from '../../../../configuracion.js';
 import { definicionesModulos } from '../../../indice.js';
@@ -21,6 +20,7 @@ import {
   transaccionEnCurso,
 } from './unidad-de-trabajo-postgres.js';
 import { bdPropietario } from '../../base-datos/sembrado-de-prueba.soporte.js';
+import { vaciarTablas } from '../../base-datos/vaciar-tablas.soporte.js';
 
 const unidadDeTrabajo = new UnidadDeTrabajoPostgres(bd);
 let enEmpresaA: ContextoEmpresa;
@@ -50,10 +50,7 @@ function recursosVisibles(): Promise<string[]> {
 
 beforeAll(async () => {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-  const conexion = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
-  await conexion.connect();
-  await conexion.query('truncate core.cuentas, core.usuarios cascade');
-  await conexion.end();
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
 
   const [cuenta] = await bd.insert(cuentas).values({ nombre: 'Cuenta de prueba' }).returning();
   const [usuario] = await bd

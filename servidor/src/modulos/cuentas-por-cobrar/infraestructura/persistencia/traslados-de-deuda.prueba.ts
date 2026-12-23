@@ -6,10 +6,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { grupoConexiones } from '../../../core/base-datos/conexion.js';
 import { enTransaccionSegura } from '../../../core/compartido/pruebas/en-transaccion-segura.js';
-import { reciboDeCobroDto } from '../../aplicacion/dto/cobro.dto.js';
+import { reciboDelCobro } from '../../aplicacion/apoyo/cobros/detalle-del-cobro.js';
 import { MOTIVO_DEL_TRASLADO_DE_AJUSTE } from '../../dominio/traslado-de-deuda.js';
 import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
-import { aplicacionesDeAbonos } from './aplicaciones.tablas.js';
+import { aplicacionesDeAbonos, aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { castigos } from './castigos.tablas.js';
 import {
   cobradoPorClase,
@@ -19,7 +19,8 @@ import {
 } from './reportes-de-cartera.soporte.js';
 import { ConsultasDeCobrosDrizzle } from './consultas-de-cobros.drizzle.js';
 import { documentoDeCartera, insertarDocumento } from './cartera.soporte.js';
-import { aplicar, comprobante, recibo, trasladar } from './clases-de-cartera.soporte.js';
+import { comprobante, trasladar, valoresDeRecibo } from './clases-de-cartera.soporte.js';
+import { cobros } from './cobros.tablas.js';
 import {
   armarEscenario,
   comoPropietario,
@@ -44,12 +45,17 @@ const CORTES = ['2026-01-20', '2026-02-05', '2026-02-11', '2026-02-15', '2026-02
 const sembrar = async (cambios: Parameters<typeof documentoDeCartera>[1]) =>
   (await insertarDocumento(e, documentoDeCartera(e, cambios)))[0]!.id;
 
-/** Un cobro de la fecha con sus aplicaciones: el mismo monto a cada comprobante. */
+/** Un cobro de la fecha con sus aplicaciones, en una sola transacción como en la app: el mismo monto a cada comprobante. */
 async function cobrar(cargoIds: string[], monto: string, total: string): Promise<string> {
-  const comun = { clienteId: e.clienteId, fecha: '2026-02-01' };
-  const cobroId = await recibo(e, { ...comun, monto: total, clase: 'pago_de_control' });
-  for (const cargoId of cargoIds) await aplicar(e, { ...comun, cobroId, cargoId, monto });
-  return cobroId;
+  const comun = { empresaId: e.empresaId, clienteId: e.clienteId, fecha: '2026-02-01' };
+  const valores = await valoresDeRecibo(e, { ...comun, monto: total, clase: 'pago_de_control' });
+  return enTransaccionSegura(contextoDe(e, e.usuarioA), async (tx) => {
+    const [cobro] = await tx.insert(cobros).values(valores).returning();
+    for (const cargoId of cargoIds) {
+      await tx.insert(aplicacionesDeCobros).values({ ...comun, cobroId: cobro!.id, cargoId, monto });
+    }
+    return cobro!.id;
+  });
 }
 
 /** Cada comprobante de 100 recibe 30 de un cobro; el segundo, además, 5 de otro; el primero, 10 de una nota de abono. */
@@ -117,12 +123,7 @@ afterAll(async () => {
 });
 
 const reciboDe = (cobroId: string) =>
-  enTransaccionSegura(contextoDe(e, e.usuarioA), async () => {
-    const lecturas = new ConsultasDeCobrosDrizzle();
-    const fila = (await lecturas.buscar(cobroId))!;
-    const aplicaciones = await lecturas.aplicacionesDe(cobroId);
-    return reciboDeCobroDto(fila, { aplicaciones, retenciones: await lecturas.retencionesDe(cobroId) });
-  });
+  enTransaccionSegura(contextoDe(e, e.usuarioA), () => reciboDelCobro(new ConsultasDeCobrosDrizzle(), cobroId));
 
 const estadoAl = (corte: string | null) =>
   enTransaccionSegura(contextoDe(e, e.usuarioA), async () => {
@@ -161,8 +162,9 @@ describe('traslado de la deuda a la factura', () => {
 
     expect(await netos()).toEqual(netosAntes);
     expect([await reciboDe(cobroDeDosId), await reciboDe(cobroDeUnoId)]).toEqual(recibosAntes);
-    const { aplicaciones } = await reciboDe(cobroDeDosId);
+    const { aplicaciones, diferencias } = await reciboDe(cobroDeDosId);
     expect(aplicaciones.map(({ documento }) => documento).sort()).toEqual(['CV-000001', 'CV-000002']);
+    expect(diferencias).toEqual([expect.objectContaining({ documento: 'CV-000001', monto: '0.75', vigente: true })]);
   });
 
   it('los reportes de cartera dan ese mismo saldo a cada corte, sin el ajuste que se trasladó', async () => {

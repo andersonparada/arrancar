@@ -1,7 +1,4 @@
-/**
- * Hallazgos de la QA de punta a punta del aviso de pago (2026-11-18): lo que hoy no cumple lo esperado se deja
- * con `it.fails` para que la prueba avise cuando se corrija.
- */
+/** Hallazgos de la QA de punta a punta del aviso de pago (2026-11-18), ya corregidos. */
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import { AvisosDePrueba } from './soporte/cuentas-por-pagar-avisos.js';

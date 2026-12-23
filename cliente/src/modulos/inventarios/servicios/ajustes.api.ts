@@ -112,6 +112,12 @@ export class ApiAjustes {
     return this.http.subir<Ajuste>(`${RUTA}/${ajusteId}/lineas/${lineaId}/soporte`, archivo);
   }
 
+  /** El acta que llega después de aprobar: número y archivo de un faltante que quedó sin soporte. */
+  completarSoporte(linea: { ajusteId: string; lineaId: string; numero: string }, archivo: File) {
+    const ruta = `${RUTA}/${linea.ajusteId}/lineas/${linea.lineaId}/soporte-posterior`;
+    return this.http.subir<Ajuste>(ruta, archivo, { soporteNumero: linea.numero });
+  }
+
   abrirSoporte(ajusteId: string, lineaId: string) {
     return this.http.descargar(`${RUTA}/${ajusteId}/lineas/${lineaId}/soporte`);
   }

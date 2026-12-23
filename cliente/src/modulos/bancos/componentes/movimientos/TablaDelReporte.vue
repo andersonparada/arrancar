@@ -6,6 +6,7 @@ import { INSIGNIA_DE_APERTURA } from '../../composables/comunes/de-apertura';
 import { marcaDeReversion } from '../../composables/movimientos/estado-de-reversion';
 import { RouterLink } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { textosDelReporte } from '../../composables/movimientos/ligas-de-movimiento';
 import { destinoDeOrigenDelPago, textoDeOrigen } from '../../composables/movimientos/origen-y-causa';
 import {
   creditoDeFila,
@@ -111,6 +112,9 @@ const CLASE_DE_MARCA = {
                 {{ textoDeOrigen(fila) }}
               </RouterLink>
               <template v-else>{{ textoDeOrigen(fila) }}</template>
+            </p>
+            <p v-for="texto in textosDelReporte(fila.ligas)" :key="texto" class="text-xs text-tierra-500 no-underline">
+              {{ texto }}
             </p>
           </td>
           <td class="px-4 py-2.5">{{ formatearTexto(fila.beneficiario) }}</td>

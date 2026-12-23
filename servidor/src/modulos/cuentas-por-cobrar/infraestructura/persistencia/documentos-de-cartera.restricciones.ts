@@ -87,6 +87,9 @@ export const unicosEIndices = (t: T) => [
   uniqueIndex('documentos_venta_vigente_unico')
     .on(t.empresaId, t.ventaId)
     .where(sql`${t.estado} = 'vigente' and ${t.ventaId} is not null`),
+  uniqueIndex('documentos_saldo_inicial_unico')
+    .on(t.empresaId, t.clienteId, t.tipo, sql`coalesce(${t.serie}, '')`, t.numero)
+    .where(sql`${t.origen} = 'saldo_inicial' and ${t.estado} = 'vigente'`),
   index('documentos_cliente_idx').on(t.empresaId, t.clienteId),
   index('documentos_origen_idx').on(t.empresaId, t.origen),
   index('documentos_vencimiento_idx')

@@ -18,6 +18,7 @@ import { CorrelativosPostgres } from './correlativos-postgres.js';
 import { sql } from 'drizzle-orm';
 import { transaccionEnCurso, UnidadDeTrabajoPostgres } from './unidad-de-trabajo-postgres.js';
 import { bdPropietario } from '../../base-datos/sembrado-de-prueba.soporte.js';
+import { vaciarTablas } from '../../base-datos/vaciar-tablas.soporte.js';
 
 const CLAVE = 'bancos.notas_de_credito';
 const unidadDeTrabajo = new UnidadDeTrabajoPostgres(bd);
@@ -50,7 +51,7 @@ const numeroDe = (
 async function vaciarComoPropietario(): Promise<void> {
   const conexion = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
   await conexion.connect();
-  await conexion.query('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(conexion, ['core.cuentas', 'core.usuarios']);
   await conexion.end();
 }
 

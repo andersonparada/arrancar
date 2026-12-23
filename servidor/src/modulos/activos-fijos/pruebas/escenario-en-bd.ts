@@ -10,6 +10,7 @@ import { empresas } from '../../core/cuentas/infraestructura/persistencia/empres
 import { usuarios } from '../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { definicionesModulos } from '../../indice.js';
 import { clases } from '../infraestructura/persistencia/clases.tablas.js';
+import { vaciarTablas } from '../../core/base-datos/vaciar-tablas.soporte.js';
 
 /** El error de PostgreSQL de la causa: Drizzle envuelve el original en sus propias excepciones. */
 export async function errorDePostgres(operacion: Promise<unknown>): Promise<DatabaseError | undefined> {
@@ -93,7 +94,7 @@ async function crearCuentaConDosEmpresas(usuario: string) {
 /** Migra, limpia y arma la cuenta con sus dos empresas; `usuario` debe ser único entre las pruebas. */
 export async function prepararEscenarioEnBd(usuario: string): Promise<EscenarioEnBd> {
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
-  await comoPropietario('truncate core.cuentas, core.usuarios cascade');
+  await vaciarTablas(bdPropietario.$client, ['core.cuentas', 'core.usuarios']);
   const { cuentaId, usuarioId, empresaA1, empresaA2 } = await crearCuentaConDosEmpresas(usuario);
   const en = (empresaId: string): ContextoEmpresa => ({ empresaId, cuentaId, usuarioId });
   return {

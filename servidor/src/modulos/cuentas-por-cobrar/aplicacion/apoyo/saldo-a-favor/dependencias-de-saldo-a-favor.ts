@@ -10,6 +10,7 @@ import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.j
 import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { RepositorioDeCruces, SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
+import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 
 /** El recurso con que se audita quitar una aplicación, y el de los cruces. */
 export const RECURSO_DE_APLICACIONES_DE_COBROS = 'cuentas-por-cobrar.aplicaciones';
@@ -31,4 +32,5 @@ export interface DependenciasDeSaldoAFavor {
   publicadorEventos: PublicadorEventos;
   auditoria: Auditoria;
   reloj: Reloj;
+  cargaInicial: CargaInicial;
 }

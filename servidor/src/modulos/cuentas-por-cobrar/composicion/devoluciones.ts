@@ -10,6 +10,7 @@ import {
 import { RegistrarDevolucion } from '../aplicacion/casos-uso/devoluciones/registrar-devolucion.js';
 import { DevolucionesControlador } from '../http/devoluciones.controlador.js';
 import { rutasDeDevoluciones } from '../http/devoluciones.rutas.js';
+import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { EntornoDelCobroEnElSistema } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
 import { OrdenesDeDevolucionAlBancoEnMediador } from '../infraestructura/ordenes-de-devoluciones-en-mediador.js';
 import { AutorizacionesDeOperacionDrizzle } from '../infraestructura/persistencia/autorizaciones-de-operacion.drizzle.js';
@@ -40,6 +41,7 @@ function dependenciasDeDevolver() {
     consultas: new ConsultasDeDocumentosDrizzle(),
     banco: new OrdenesDeDevolucionAlBancoEnMediador(),
     entorno: new EntornoDelCobroEnElSistema(),
+    cargaInicial: new CargaInicialEnMediador(),
     autorizaciones: new AutorizacionesDeOperacionDrizzle(),
     clientes: { nombreDelCliente: (clienteId: string) => nombres.nombreDelCliente(clienteId) },
   };

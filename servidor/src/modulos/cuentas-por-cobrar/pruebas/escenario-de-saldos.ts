@@ -13,6 +13,7 @@ import { AutorizacionesEnMemoria, CobrosEnMemoria, RetencionesEnMemoria } from '
 import {
   AjustesEnMemoria,
   BancoDeDevolucionesEnMemoria,
+  CargaInicialEnMemoria,
   CrucesEnMemoria,
   DevolucionesEnMemoria,
   SaldosDeCobrosEnMemoria,
@@ -36,6 +37,7 @@ export class EscenarioDeSaldos {
   readonly auditoria = new AuditoriaEnMemoria();
   readonly publicador = new PublicadorEventosEnMemoria();
   readonly autorizaciones = new AutorizacionesEnMemoria();
+  readonly cargaInicial = new CargaInicialEnMemoria();
   bancosActivo = true;
   cajaEncendida = false;
   autorizacionDeOtraPersona = false;
@@ -47,6 +49,7 @@ export class EscenarioDeSaldos {
   comunes() {
     return {
       guardia: guardiaDePrueba(),
+      cargaInicial: this.cargaInicial,
       documentos: this.documentos,
       consultas: this.consultas,
       saldos: this.saldos,

@@ -58,7 +58,7 @@ describe('ajustes de los avisos de pago', () => {
     const nuevo = { ...ajustes, asunto: 'Nuevo {numero}' };
     expect((await a.e.propietario().put(RUTA, ajustes)).estado).toBe(200);
     const sql =
-      "select anterior from core.auditoria where recurso = 'cuentas-por-pagar.avisos-de-pago' and accion = 'configurar' and empresa_id = $1";
+      "select anterior from core.auditoria where recurso = 'cuentas-por-pagar.avisos-de-pago' and accion = 'configurar' and empresa_id = $1 order by creado_en";
     const { empresaId } = a.e.mundo.escenario.cuenta;
     const leer = () => comoPropietario<{ anterior: any }>(sql, [empresaId]);
     const previas = (await leer()).length;

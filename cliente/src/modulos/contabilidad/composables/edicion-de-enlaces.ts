@@ -120,7 +120,8 @@ export function filasDeRol(rol: RolDeEnlace, llaves: LlavesDelRol): FilaDeEnlace
 
 /** Cuántos registros conocidos del rol tienen enlace propio; un enlace huérfano no cubre nada. */
 const registrosCubiertos = (rol: RolDeEnlace, llaves: LlaveDeEnlace[]): number =>
-  llaves.filter((llave) => enlaceDe(rol, llave.llave)).length;
+  // Una llave con su propia regla sin enlace (`siFalta`) no cubre lo demás del rol: la general sigue haciendo falta.
+  llaves.filter((llave) => enlaceDe(rol, llave.llave) && siFaltaDe(rol, llave.llave) === undefined).length;
 
 /**
  * Cuántas cuentas faltan por elegir en un rol. Un rol opcional nunca falta (sin enlace se contabiliza con otra regla).

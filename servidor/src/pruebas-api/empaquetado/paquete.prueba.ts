@@ -1,7 +1,7 @@
-import { join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FUENTES } from './codigo-del-servidor.js';
-import { carpetaDelPaquete, RUTA_EMPAQUETADA, usarPaquete } from './paquete.js';
+import { carpetaDeLoCompilado, carpetaDelPaquete, RUTA_EMPAQUETADA, usarPaquete } from './paquete.js';
 
 const codigo = (cambios: Record<string, string> = {}): Map<string, string> =>
   new Map(Object.entries({ 'aplicacion.ts': 'export {};', 'modulos/a/suma.prueba.ts': 'it();', ...cambios }));
@@ -20,6 +20,14 @@ describe('carpetaDelPaquete', () => {
     ].map(carpetaDelPaquete);
     expect(new Set(carpetas).size).toBe(4);
     expect(carpetas[0]).toMatch(RUTA_EMPAQUETADA);
+  });
+});
+
+describe('carpetaDeLoCompilado', () => {
+  it('queda fuera del paquete: que exista no significa que el paquete ya esté armado', () => {
+    const paquete = carpetaDelPaquete(codigo());
+    expect(relative(paquete, carpetaDeLoCompilado(paquete))).toMatch(/^\.\./);
+    expect(dirname(carpetaDeLoCompilado(paquete))).toBe(dirname(paquete));
   });
 });
 

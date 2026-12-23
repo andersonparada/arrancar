@@ -1,7 +1,7 @@
-import { reciboDeCobroDto, type ReciboDeCobroDto } from '../../dto/cobro.dto.js';
+import type { ReciboDeCobroDto } from '../../dto/cobro.dto.js';
 import type { ConsultasDeCobros } from '../../puertos/puertos-de-cobros.js';
 import type { ReciboDeUnPago } from '../../puertos/puertos-de-pagos-en-caja.js';
-import { filaDelCobro } from '../cobros/detalle-del-cobro.js';
+import { reciboDelCobro } from '../cobros/detalle-del-cobro.js';
 
 /** Los recibos imprimibles, uno tras otro (la transacción tiene una sola conexión). */
 export async function recibosDe(
@@ -9,10 +9,6 @@ export async function recibosDe(
   recibos: readonly Pick<ReciboDeUnPago, 'cobroId'>[],
 ): Promise<ReciboDeCobroDto[]> {
   const dtos: ReciboDeCobroDto[] = [];
-  for (const { cobroId } of recibos) {
-    const fila = await filaDelCobro(lecturas, cobroId);
-    const aplicaciones = await lecturas.aplicacionesDe(cobroId);
-    dtos.push(reciboDeCobroDto(fila, { aplicaciones, retenciones: await lecturas.retencionesDe(cobroId) }));
-  }
+  for (const { cobroId } of recibos) dtos.push(await reciboDelCobro(lecturas, cobroId));
   return dtos;
 }

@@ -7,7 +7,14 @@ import type { CuentaDePrueba } from './escenarios.js';
 /** Crea una cuenta de detalle de balance (o de resultados) por la API y devuelve su id. */
 export async function crearCuentaDeDetalle(
   cliente: ClienteApi,
-  por: { codigo: string; nombre: string; resultados?: boolean; naturaleza?: 'deudora' | 'acreedora' },
+  por: {
+    codigo: string;
+    nombre: string;
+    resultados?: boolean;
+    naturaleza?: 'deudora' | 'acreedora';
+    /** Para los roles que solo admiten ciertos rubros; sin él, el de efectivo o el de gastos. */
+    rubro?: 'otros_activos';
+  },
 ): Promise<string> {
   const resultados = por.resultados ?? false;
   const respuesta = await cliente.post('/api/contabilidad/cuentas', {
@@ -16,8 +23,8 @@ export async function crearCuentaDeDetalle(
     esDeDetalle: true,
     naturaleza: por.naturaleza ?? 'deudora',
     tipo: resultados ? 'resultados' : 'balance',
-    rubro: resultados ? 'gastos_de_administracion' : 'efectivo',
-    claseDeFlujo: resultados ? 'operacion' : 'efectivo',
+    rubro: por.rubro ?? (resultados ? 'gastos_de_administracion' : 'efectivo'),
+    claseDeFlujo: resultados || por.rubro ? 'operacion' : 'efectivo',
   });
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
   return respuesta.cuerpo.id as string;

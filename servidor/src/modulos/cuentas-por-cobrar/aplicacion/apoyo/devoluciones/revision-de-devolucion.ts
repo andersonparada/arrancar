@@ -11,6 +11,7 @@ import {
   type MedioDeDevolucion,
 } from '../../../dominio/medios-de-devolucion.js';
 import { esEfectivoPorDepositar, exigirFechaDeSaldo, type CobroConSaldo } from '../../../dominio/saldo-a-favor.js';
+import { exigirDesdeElInicio } from '../fecha-desde-el-inicio.js';
 import type { DependenciasDeDevolver } from './dependencias-de-devoluciones.js';
 import { OrigenesDeDevolucion } from './origenes-de-devolucion.js';
 
@@ -69,12 +70,13 @@ export class RevisionDeLaDevolucion {
     exigirOrigenesValidos(origenes);
     const clienteNombre = await clientes.nombreDelCliente(pedido.clienteId);
     if (clienteNombre === null) throw new RecursoNoEncontrado('El cliente');
-    const { cobros, fechas } = await this.procedencia.revisar(pedido.clienteId, origenes);
+    const { cobros, fechas, hayInicial } = await this.procedencia.revisar(pedido.clienteId, origenes);
     const entrega = await this.medio(operador, pedido, { origenes, cobros });
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
     exigirFechaDeSaldo(fecha, hoy, fechas);
     exigirDineroYaLibre(fecha, await this.dependencias.liberaciones.ultima(origenes));
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, favorInicial: hayInicial });
     return { fecha, clienteNombre, motivo, recibidoPor, origenes, cobros, ...entrega };
   }
 

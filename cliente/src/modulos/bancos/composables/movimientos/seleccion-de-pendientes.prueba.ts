@@ -33,6 +33,23 @@ describe('pendientesDeClasificar', () => {
   });
 });
 
+describe('un pendiente con costos asignados', () => {
+  const conCostos = {
+    ...fila('costos', 'cheque', '3.00'),
+    puedeReclasificar: false,
+    ligas: [{ modulo: 'cultivos', clase: 'costos' as const, situacion: 'vigente' as const, documentos: [] }],
+  };
+  const todas = [...filas, conCostos];
+
+  it('sigue en la lista, pero «Marcar todo» lo salta', () => {
+    expect(pendientesDeClasificar(todas).map((f) => f.id)).toEqual(['a', 'b', 'c', 'costos']);
+    expect([...conTodosAlternados(todas, new Set())]).toEqual(['a', 'b', 'c']);
+    expect(todosMarcados(todas, new Set(['a', 'b', 'c']))).toBe(true);
+    expect(todosMarcados([conCostos], new Set())).toBe(false);
+    expect([...marcasVigentes(todas, new Set(['a', 'costos']))]).toEqual(['a']);
+  });
+});
+
 describe('marcar', () => {
   it('marca y desmarca uno sin tocar el conjunto original', () => {
     const original = new Set<string>();

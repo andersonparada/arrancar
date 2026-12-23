@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import '../../core/contratos/libro-de-ventas.contratos.js';
+import type { DependenciasDeAplicar } from '../aplicacion/apoyo/aplicaciones/dependencias-de-aplicaciones.js';
 import { AplicarAbono } from '../aplicacion/casos-uso/aplicaciones/aplicar-abono.js';
 import {
   ListarAplicacionesDeDocumento,
@@ -9,6 +10,7 @@ import {
 import { QuitarAplicacionDeAbono } from '../aplicacion/casos-uso/aplicaciones/quitar-aplicacion-de-abono.js';
 import { AplicacionesControlador } from '../http/aplicaciones.controlador.js';
 import { rutasDeAplicaciones } from '../http/aplicaciones.rutas.js';
+import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
 import { ConsultasDeAplicacionesDrizzle } from '../infraestructura/persistencia/consultas-de-aplicaciones.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
@@ -19,20 +21,16 @@ import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/
 import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
-/** Lo que comparten aplicar, quitar y leer las aplicaciones de abonos. */
-function piezas() {
-  const { auditoria, reloj } = dependenciasCompartidas();
-  return {
-    guardia: guardiaDeFunciones(),
-    auditoria,
-    reloj,
-    documentos: new RepositorioDeDocumentosDrizzle(),
-    aplicaciones: new RepositorioDeAplicacionesDrizzle(),
-    libro: new LibroDeVentasEnMediador(),
-    movimientos: new MovimientosDeDocumentosDrizzle(),
+/** Aplicar un abono a mano: además lee la carga inicial y desde cuándo quedó libre el dinero, por la fecha mínima. */
+function aplicarAbono(
+  comunes: Omit<DependenciasDeAplicar, 'consultas' | 'cargaInicial' | 'liberaciones'>,
+): AplicarAbono {
+  return new AplicarAbono({
+    ...comunes,
     consultas: new ConsultasDeDocumentosDrizzle(),
+    cargaInicial: new CargaInicialEnMediador(),
     liberaciones: new LiberacionesDeSaldoDrizzle(),
-  };
+  });
 }
 
 /**
@@ -40,8 +38,11 @@ function piezas() {
  * quitar una aplicación, ver las aplicaciones de un documento y los saldos a hoy o a una fecha de corte.
  */
 export function rutasDeAplicacionesComponidas(): FastifyPluginAsync {
-  const comunes = piezas();
-  const { guardia, documentos, reloj } = comunes;
+  const guardia = guardiaDeFunciones();
+  const { auditoria, reloj } = dependenciasCompartidas();
+  const documentos = new RepositorioDeDocumentosDrizzle();
+  const aplicaciones = new RepositorioDeAplicacionesDrizzle();
+  const libro = new LibroDeVentasEnMediador();
   const paraLeer = {
     guardia,
     documentos,
@@ -49,10 +50,12 @@ export function rutasDeAplicacionesComponidas(): FastifyPluginAsync {
     saldos: new SaldosAlCorteDrizzle(),
     reloj,
   };
+  const movimientos = new MovimientosDeDocumentosDrizzle();
+  const aplicar = aplicarAbono({ guardia, documentos, aplicaciones, libro, reloj });
   return rutasDeAplicaciones(
     new AplicacionesControlador({
-      aplicar: new AplicarAbono(comunes),
-      quitar: new QuitarAplicacionDeAbono(comunes),
+      aplicar,
+      quitar: new QuitarAplicacionDeAbono({ guardia, documentos, aplicaciones, movimientos, libro, auditoria }),
       listar: new ListarAplicacionesDeDocumento(paraLeer),
       saldos: new ObtenerSaldosDelCliente(paraLeer),
     }),

@@ -1,14 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import {
-  cobroDto,
-  reciboDeCobroDto,
-  type CobroConDetalleDto,
-  type CobroDto,
-  type ReciboDeCobroDto,
-} from '../../dto/cobro.dto.js';
+import { cobroDto, type CobroConDetalleDto, type CobroDto, type ReciboDeCobroDto } from '../../dto/cobro.dto.js';
 import type { FiltroDeCobros, PaginacionDeCobros } from '../../puertos/puertos-de-cobros.js';
 import type { DependenciasDeLeerCobros } from '../../apoyo/cobros/dependencias-de-cobros.js';
-import { detalleDelCobro, filaDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
+import { detalleDelCobro, reciboDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
 import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
 /** La lista de cobros, los más nuevos primero. */
@@ -55,9 +49,6 @@ export class ObtenerReciboDeCobro extends CasoDeUsoConFuncion<string, ReciboDeCo
   }
 
   protected async correr(operador: Operador, id: string): Promise<ReciboDeCobroDto> {
-    const { cobros } = this.dependencias;
-    const fila = await filaDelCobro(cobros, id);
-    const [aplicaciones, retenciones] = await Promise.all([cobros.aplicacionesDe(id), cobros.retencionesDe(id)]);
-    return reciboDeCobroDto(fila, { aplicaciones, retenciones });
+    return reciboDelCobro(this.dependencias.cobros, id);
   }
 }

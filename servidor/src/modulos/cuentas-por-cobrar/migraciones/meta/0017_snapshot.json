@@ -1,5 +1,5 @@
 {
-  "id": "8cb1af91-7c52-4d16-a7e3-e8c7b476a513",
+  "id": "e3cf009c-d84b-4d1c-89a0-4b00b7a831ef",
   "prevId": "01051a0b-2518-44b4-94ad-87472c8af9b3",
   "version": "7",
   "dialect": "postgresql",
@@ -655,6 +655,7 @@
             }
           ],
           "isUnique": false,
+          "where": "\"cuentas_por_cobrar\".\"aplicaciones_de_abonos\".\"vigente\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -955,6 +956,7 @@
             }
           ],
           "isUnique": false,
+          "where": "\"cuentas_por_cobrar\".\"aplicaciones_de_cobros\".\"vigente\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -11018,6 +11020,7 @@
             }
           ],
           "isUnique": false,
+          "where": "\"cuentas_por_cobrar\".\"retenciones_aplicadas\".\"vigente\"",
           "concurrently": false,
           "method": "btree",
           "with": {}

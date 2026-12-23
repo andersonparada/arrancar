@@ -210,11 +210,13 @@ declare module './mediador.contratos.js' {
     };
     /**
      * La fecha desde la que la empresa lleva su contabilidad en el sistema (`contabilidad.inicios.fecha`). Cultivos la usa
-     * para avisar al asignar un costo anterior al inicio. `null` si Contabilidad está apagada o la empresa no tiene inicio.
+     * para avisar al asignar un costo anterior al inicio y Activos fijos al devolver una línea descartada.
+     * `aperturaArmadaEn` (instante ISO) solo va con las aperturas armadas. `null` si Contabilidad está apagada o la
+     * empresa no tiene inicio.
      */
     'contabilidad.fecha_de_inicio': {
       datos: Record<string, never>;
-      respuesta: { fecha: string } | null;
+      respuesta: { fecha: string; aperturaArmadaEn?: string } | null;
     };
     /** Fase 2: base contable y fiscal por activo a la fecha. */
     'contabilidad.bases_fiscales_y_contables': {

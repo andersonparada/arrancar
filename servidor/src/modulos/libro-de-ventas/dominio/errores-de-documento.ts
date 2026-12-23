@@ -4,8 +4,10 @@ import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/do
 export class EmpresaSinDatosFiscales extends ReglaDeNegocioInfringida {
   readonly codigo = 'empresa_sin_datos_fiscales';
 
-  constructor() {
-    super('La empresa no tiene datos fiscales para ese mes: llénelos en Libro de compras antes de registrar ventas.');
+  /** `periodo`: el primer día del mes que falta (`AAAA-MM-DD`). */
+  constructor(periodo?: string) {
+    const mes = periodo ? `${periodo.slice(5, 7)}/${periodo.slice(0, 4)}` : 'ese mes';
+    super(`La empresa no tiene datos fiscales para ${mes}: llénelos en Libro de compras antes de registrar ventas.`);
   }
 }
 

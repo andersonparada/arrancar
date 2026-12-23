@@ -1,7 +1,7 @@
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { exigirDineroYaLibre, exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
+import { exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
 import { CargoYaAplicadoPorEsteCobro } from '../../../dominio/errores-de-saldos.js';
 import { SaldoAFavorAplicado } from '../../../dominio/eventos-de-saldo.js';
 import type { AplicacionACargo } from '../../../dominio/reparto-de-abono.js';
@@ -13,6 +13,7 @@ import {
   type CargoConDeuda,
   type CobroConSaldo,
 } from '../../../dominio/saldo-a-favor.js';
+import { exigirFechaDelSaldoAFavor } from '../../apoyo/fecha-desde-el-inicio.js';
 import { cargosConDeuda } from '../../apoyo/saldo-a-favor/cargos-para-saldo.js';
 import type { DependenciasDeSaldoAFavor } from '../../apoyo/saldo-a-favor/dependencias-de-saldo-a-favor.js';
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
@@ -75,7 +76,11 @@ export class AplicarSaldoAFavor extends CasoDeUsoConFuncion<PeticionDeSaldoAFavo
     const fecha = pedido.fecha ?? hoy;
     const emisiones = [...cargos.values()].map(({ documento }) => documento.fechaEmision);
     exigirFechaDeSaldo(fecha, hoy, [cobro.fecha, ...emisiones]);
-    exigirDineroYaLibre(fecha, await this.dependencias.liberaciones.ultima([{ cobroId: cobro.id, abonoId: null }]));
+    await exigirFechaDelSaldoAFavor(this.dependencias, operador, {
+      fecha,
+      cobro,
+      deudas: [...cargos.values()].map(({ documento }) => documento),
+    });
     return { cobro, cargos, lineas, fecha };
   }
 

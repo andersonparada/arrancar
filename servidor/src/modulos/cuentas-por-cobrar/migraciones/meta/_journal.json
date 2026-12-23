@@ -124,8 +124,22 @@
     {
       "idx": 17,
       "version": "7",
-      "when": 1798010730902,
-      "tag": "0017_cxc_7_indices_por_cargo",
+      "when": 1798013607289,
+      "tag": "0017_cxc_6_saldos_iniciales",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798013608289,
+      "tag": "0018_cxc_6_turnos_abiertos",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798034912815,
+      "tag": "0019_cxc_7_indices_por_cargo",
       "breakpoints": true
     }
   ]

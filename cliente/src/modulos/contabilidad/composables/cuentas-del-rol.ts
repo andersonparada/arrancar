@@ -7,7 +7,8 @@ const RUBROS_DE_INGRESOS = ['ingresos_ordinarios', 'otros_ingresos', 'ingresos_f
 /** Lo que admite la fila: lo propio de su llave, si el servidor lo trae; si no, lo del rol. */
 export function cuentasDeLaLlave(rol: RolDeEnlace, llave: string | null): CuentasDeLlave {
   const propia = llave === null ? undefined : rol.cuentasPorLlave?.[llave];
-  return propia ?? { soloRubros: rol.soloRubros, sinIngresos: false };
+  const delRol = { soloRubros: rol.soloRubros, sinIngresos: rol.sinIngresos, soloIngresos: rol.soloIngresos };
+  return propia ? { soloIngresos: rol.soloIngresos, ...propia } : delRol;
 }
 
 const esDeIngresos = ({ tipo, naturaleza, rubro }: Cuenta): boolean =>
@@ -15,9 +16,10 @@ const esDeIngresos = ({ tipo, naturaleza, rubro }: Cuenta): boolean =>
 
 /** Las cuentas que se ofrecen en la fila, para no dejar elegir una que el servidor va a rechazar. */
 export function cuentasDeLaFila(rol: RolDeEnlace, llave: string | null, cuentas: Cuenta[]): Cuenta[] {
-  const { soloRubros, sinIngresos } = cuentasDeLaLlave(rol, llave);
+  const { soloRubros, sinIngresos, soloIngresos } = cuentasDeLaLlave(rol, llave);
   return cuentas.filter(
     (cuenta) =>
+      (!soloIngresos || (cuenta.tipo === 'resultados' && cuenta.naturaleza === 'acreedora')) &&
       (!soloRubros || (cuenta.rubro !== null && soloRubros.includes(cuenta.rubro))) &&
       !(sinIngresos && esDeIngresos(cuenta)),
   );
@@ -25,7 +27,8 @@ export function cuentasDeLaFila(rol: RolDeEnlace, llave: string | null, cuentas:
 
 /** «Solo cuentas de: Inventarios, Otros activos.», o `null` si la fila admite cualquiera. */
 export function textoDeCuentasAdmitidas(rol: RolDeEnlace, llave: string | null): string | null {
-  const { soloRubros, sinIngresos } = cuentasDeLaLlave(rol, llave);
+  const { soloRubros, sinIngresos, soloIngresos } = cuentasDeLaLlave(rol, llave);
+  if (soloIngresos) return 'Solo cuentas de ingresos.';
   if (soloRubros) {
     const nombres = soloRubros.map(nombreDeRubro).sort((a, b) => a.localeCompare(b, 'es'));
     return `Solo cuentas de: ${nombres.join(', ')}.`;

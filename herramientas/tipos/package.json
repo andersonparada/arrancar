@@ -1,0 +1,8 @@
+{
+  "name": "tipos",
+  "private": true,
+  "description": "TypeScript 7 (compilador nativo), solo para revisar:rapido. En verificar y al construir manda el de la raíz.",
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}

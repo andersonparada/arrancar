@@ -11,6 +11,7 @@ import type {
 import type { LiberacionesDeSaldo } from '../../puertos/puertos-de-devoluciones.js';
 import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
+import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 
 /** El recurso con que se audita quitar una aplicación. */
 export const RECURSO_DE_APLICACIONES = 'cuentas-por-cobrar.aplicaciones-de-abonos';
@@ -24,6 +25,7 @@ export interface DependenciasDeAplicar {
   libro: LibroDeVentasProcesado;
   liberaciones: LiberacionesDeSaldo;
   reloj: Reloj;
+  cargaInicial: CargaInicial;
 }
 
 /** Lo que necesita quitar una aplicación. */

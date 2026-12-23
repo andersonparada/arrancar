@@ -45,6 +45,7 @@ const nota = (cambios = {}) =>
     fechaEmision: '2026-03-20',
     ...cambios,
   });
+import { CargaInicialEnMemoria } from '../../../pruebas/dobles-de-saldos.js';
 
 describe('AplicarAbonoRecibido: la nota se aplica sola a su factura', () => {
   const aplicador = () => new AplicarAbonoRecibido({ documentos, consultas, aplicaciones, libro });
@@ -92,6 +93,7 @@ describe('AplicarAbono: la aplicación a mano', () => {
       libro,
       reloj: new RelojFijo('2026-04-01'),
       liberaciones: { ultima: async () => liberadoEl },
+      cargaInicial: new CargaInicialEnMemoria(),
     });
 
   it('reparte el saldo libre del abono entre varios cargos del cliente, todo o nada', async () => {

@@ -62,7 +62,7 @@ interface Recibo {
 }
 
 /** Un recibo directo en efectivo, con la numeración de su clase (no es un saldo inicial: cuenta como cobrado). */
-export async function recibo(e: Escenario, { clienteId, monto, fecha, clase, cambios }: Recibo): Promise<string> {
+export async function valoresDeRecibo(e: Escenario, { clienteId, monto, fecha, clase, cambios }: Recibo) {
   const claseDeRecibo = clase ?? 'cobro';
   const documento = claseDeRecibo === 'cobro' ? 'recibo_de_cobro' : 'recibo_de_pago';
   const [numeracion] = await comoPropietario<{ id: string }>(
@@ -79,7 +79,11 @@ export async function recibo(e: Escenario, { clienteId, monto, fecha, clase, cam
     },
     ...cambios,
   };
-  return (await insertarCobro(e, cobroDeCartera(e, datos)))[0]!.id;
+  return cobroDeCartera(e, datos);
+}
+
+export async function recibo(e: Escenario, datos: Recibo): Promise<string> {
+  return (await insertarCobro(e, await valoresDeRecibo(e, datos)))[0]!.id;
 }
 
 interface Aplicacion {

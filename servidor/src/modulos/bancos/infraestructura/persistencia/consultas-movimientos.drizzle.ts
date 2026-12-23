@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableColumns, gt, gte, inArray, isNull, lte, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, gt, gte, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { exigirQueExista } from '../../../core/compartido/infraestructura/exigir-que-exista.js';
@@ -22,7 +22,10 @@ import {
 import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
 import { detallesDelMovimiento } from './detalles-del-movimiento.sql.js';
 import { cuentaConConciliacionesDe, hayCabeceraDeSaldoInicial, mesConciliadoDe } from './hechos-de-movimiento.js';
-import { mapeadorDeMovimiento } from './movimiento.mapeador.js';
+import { condicionesDe, enLaPartePrincipal, vigentesDe } from './condiciones-de-movimientos.js';
+import { aDtosDeMovimientos } from './movimientos-a-dto.js';
+import { LigasDeMovimientosEnMediador } from '../ligas-de-movimientos-en-mediador.js';
+import type { LigasDeMovimientos } from '../../aplicacion/puertos/ligas-de-movimientos.js';
 import { perfilDeLaCuenta } from './perfil-de-la-cuenta.drizzle.js';
 import { mesesDeConciliacionesAutorizadas } from './meses-de-conciliaciones.drizzle.js';
 import { movimientos } from './movimientos.tablas.js';
@@ -46,57 +49,27 @@ const columnas = {
   cuentaConConciliaciones: cuentaConConciliacionesDe(movimientos.cuentaBancariaId),
 };
 
-/** Los movimientos vigentes de una cuenta, sin contar uno (el que se corrige). */
-const vigentesDe = (cuentaBancariaId: string, excluir?: string, ...mas: SQL[]) =>
-  and(
-    eq(movimientos.cuentaBancariaId, cuentaBancariaId),
-    isNull(movimientos.anuladoEn),
-    excluir ? ne(movimientos.id, excluir) : undefined,
-    ...mas,
-  );
-
-/** El saldo «principal» de la cuenta (el del banco al corte o el global de antes): el que fija desde qué fecha se mueve. */
-const enLaPartePrincipal = inArray(movimientos.parteDeApertura, ['saldo_del_banco', 'saldo_global']);
-
-const condicionDeLaClase = (clase: FiltroDeMovimientos['clase']) => {
-  if (clase === 'saldosIniciales') return enLaPartePrincipal;
-  if (clase === 'notas')
-    return and(
-      ne(movimientos.tipo, 'cheque'),
-      eq(movimientos.saldoInicial, false),
-      isNull(movimientos.transferenciaId),
-    );
-  return undefined;
-};
-
-const condicionesDe = ({ cuentaBancariaId, desde, hasta, clase, conceptoId }: FiltroDeMovimientos) =>
-  and(
-    conceptoId ? eq(movimientos.conceptoId, conceptoId) : undefined,
-    cuentaBancariaId ? eq(movimientos.cuentaBancariaId, cuentaBancariaId) : undefined,
-    desde ? gte(movimientos.fecha, desde) : undefined,
-    hasta ? lte(movimientos.fecha, hasta) : undefined,
-    condicionDeLaClase(clase),
-  );
-
 export class ConsultasMovimientosDrizzle implements ConsultasMovimientos {
+  constructor(private readonly ligas: LigasDeMovimientos = new LigasDeMovimientosEnMediador()) {}
+
   async listar(filtro: FiltroDeMovimientos): Promise<MovimientoDto[]> {
     const filas = await this.consulta()
       .where(condicionesDe(filtro))
       .orderBy(desc(movimientos.fecha), desc(movimientos.creadoEn));
-    return filas.map(mapeadorDeMovimiento.aDto);
+    return aDtosDeMovimientos(filas, this.ligas);
   }
 
   async listarAscendente(filtro: FiltroDeMovimientos): Promise<MovimientoDto[]> {
     const filas = await this.consulta()
       .where(condicionesDe(filtro))
       .orderBy(asc(movimientos.fecha), asc(movimientos.creadoEn));
-    return filas.map(mapeadorDeMovimiento.aDto);
+    return aDtosDeMovimientos(filas, this.ligas);
   }
 
   async obtener(movimientoId: string): Promise<MovimientoDto> {
     const [fila] = await this.consulta().where(eq(movimientos.id, movimientoId));
     if (!fila) throw new RecursoNoEncontrado('El movimiento');
-    return mapeadorDeMovimiento.aDto(fila);
+    return (await aDtosDeMovimientos([fila], this.ligas))[0]!;
   }
 
   /** Lo elegido debe existir y ser de la empresa: la seguridad por filas oculta lo ajeno. */
@@ -185,7 +158,7 @@ export class ConsultasMovimientosDrizzle implements ConsultasMovimientos {
     const filas = await this.consulta().where(
       vigentesDe(cuentaBancariaId, undefined, gte(movimientos.fecha, desde), lte(movimientos.fecha, hasta)),
     );
-    return filas.map(mapeadorDeMovimiento.aDto);
+    return aDtosDeMovimientos(filas, this.ligas);
   }
 
   async resumenDeSinClasificar(filtro: FiltroDeMovimientos): Promise<ResumenDeSinClasificar> {
