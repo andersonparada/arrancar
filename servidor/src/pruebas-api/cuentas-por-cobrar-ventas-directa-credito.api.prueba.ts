@@ -81,6 +81,8 @@ describe('venta directa mixta de Q100.00 con Q30.00 en efectivo', () => {
     const cobrado = await e.dueno.get(`/api/${P}/reportes/cobrado-sin-caja-ni-banco?desde=${HOY}&hasta=${HOY}`);
     expect(cobrado.estado, JSON.stringify(cobrado.cuerpo)).toBe(200);
     expect(JSON.stringify(cobrado.cuerpo)).toContain('"30.00"');
+    // Lo que ya tiene recibo directo no sale otra vez como venta de contado sin caja (CXC-DG-A, hallazgo de VCJ-7).
+    expect(cobrado.cuerpo.contadoSinCaja).toMatchObject({ total: '0.00', ventas: [] });
   });
 
   it('un crédito sin pago no pide autorización', async () => {

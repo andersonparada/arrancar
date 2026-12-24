@@ -52,6 +52,13 @@ export async function movimientosDelRango({ desde, hasta }: Rango): Promise<Movi
 const DIA_DEL_DINERO = sql`case when p.creado_en = v.creado_en then v.fecha
   else (p.creado_en at time zone 'America/Guatemala')::date end`;
 
+/**
+ * El pago ya está en un recibo directo: el recibo nace en la misma transacción que su pago y nunca llena
+ * `pago_de_venta_id`. Se decide por pago y sin mirar su estado, no por venta.
+ */
+const tieneReciboDirecto = sql`exists (select 1 from cuentas_por_cobrar.cobros c
+  where c.empresa_id = p.empresa_id and c.venta_id = p.venta_id and c.forma = 'directo' and c.creado_en = p.creado_en)`;
+
 export async function contadoSinCaja({ desde, hasta }: Rango): Promise<ContadoSinCaja[]> {
   const { rows } = await transaccionEnCurso().execute<Record<string, unknown>>(sql`
     select (${DIA_DEL_DINERO})::text as fecha, coalesce(v.numero_impreso, v.numero::text) as numero,
@@ -64,7 +71,7 @@ export async function contadoSinCaja({ desde, hasta }: Rango): Promise<ContadoSi
     join cuentas_por_cobrar.ventas v on v.id = p.venta_id
     join cuentas_por_cobrar.medios_de_pago m on m.id = p.medio_id
     where p.clase_de_caja = 'directa'
-      and not exists (select 1 from cuentas_por_cobrar.cobros c where c.pago_de_venta_id = p.id)
+      and not ${tieneReciboDirecto}
       and ((${DIA_DEL_DINERO}) between ${desde}::date and ${hasta}::date
         or ((${DIA_DEL_DINERO}) < ${desde}::date and v.fecha_de_anulacion between ${desde}::date and ${hasta}::date))
     order by 1, v.anio_de_numero, v.numero`);

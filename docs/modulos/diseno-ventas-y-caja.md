@@ -9648,6 +9648,66 @@ Lo disponible se calcula ya sin el depósito que se reemplaza. Así no cambia un
 
 **Solo para su información:** el paso C (salidas y conteo) ya no frena la demo. Sí es obligatorio antes de la primera empresa que reciba efectivo o cheques sin caja.
 
+### CXC-DG-A: precisiones de `seguridad`, `contador-guatemala` y el representante (2026-12-23)
+
+_Rigen sobre los apartados 1 a 15 donde difieran. Donde los dos dictámenes difieren entre sí, se dice cuál se tomó._
+
+**Precisión a las reglas 2, 3 y 4 al corregir** (reemplaza la «Precisión a la regla 2» del apartado 4). Todo se mide con la
+reversa ya escrita. Del anterior: fecha `f0`, `monto_sin_recibo` `m0`, total `t0` y exceso `e0`; `f1` es la fecha nueva.
+`menorSaldo(a, b)` es el menor saldo de efectivo entre las dos fechas, incluidas (reemplaza a `disponibleDesde`).
+
+| | `f1 >= f0` | `f1 < f0` |
+|---|---|---|
+| Tope de `monto_sin_recibo` | `max(0, m0, min(resto(f1), resto(hoy), menorSaldo(f1, hoy)))` | `max(0, min(resto(f1), menorSaldo(f1, f0-1), max(m0, min(resto(hoy), menorSaldo(f0, hoy)))))` |
+| Disponible para el total | `max(0, menorSaldo(f1, hoy), t0 - e0)` | `max(0, min(menorSaldo(f1, f0-1), max(t0 - e0, menorSaldo(f0, hoy))))` |
+
+- **Mínimo de `monto_sin_recibo`:** `min(0, resto(f1))`. Además, si `f1 >= f0` y los recibos son los mismos, repetir `m0`
+  siempre se admite, aunque sea negativo (texto de `seguridad`, el más estricto de los dos).
+- `exceso_sobre_lo_guardado = max(0, total - disponible)`, y en un depósito nuevo el disponible es
+  `max(0, menorSaldo(fecha, hoy))`: el exceso nunca es mayor que el total. Corregir la boleta no borra un exceso.
+- `habia_sin_recibo` guarda `resto(f1)` sin piso.
+
+**Orden al corregir:** candados; bloquear el anterior y los recibos; decidir el caso y, si toca, gastar la autorización;
+anular aquí el anterior con la fecha de reversa ya decidida y soltar sus recibos; medir y validar el nuevo; registrar en
+Bancos la nota nueva y **después** anular la anterior con `fechaExacta`; comprobar la fecha que responde Bancos; guardar y
+ligar. Al revés, Bancos rechazaría por sobregiro lo que ya se gastó. Cualquier error deshace todo.
+
+**Autorización `corregir_deposito`:** es una anulación. Quien autoriza necesita `cobros.anular-deposito-de-efectivo` **y**
+`cobros.depositar-efectivo`, y se le exigen otra vez al usarla. La huella la calcula el servidor: versión, acción, depósito
+anterior, cuenta, fecha, fecha de la reversa, recibos ordenados con su monto, `monto_sin_recibo`, total, depositado, boleta,
+motivo de la diferencia y motivo de la corrección.
+
+**La lectura de la ventana al corregir** manda el depósito anterior y la fecha nueva, y recibe el tope calculado como si el
+anterior ya estuviera revertido; pide los dos permisos y no devuelve saldos, días ni conceptos. La ventana propone `m0`.
+(El contador proponía no pedir el número; se toma el texto de `seguridad`, que da la misma cifra que al guardar.)
+
+**Devoluciones:** un recibo con una devolución posterior al depósito se vuelve a depositar por el mismo monto, y
+`tieneReciboDepositadoDespues` solo cuenta los recibos de los que esa devolución sí sacó su efectivo.
+
+**«No se cobró»** (reemplaza el primer punto del apartado 5): quien vendió o cobró no la autoriza si otra persona activa de la
+empresa, incluida quien la pide, tiene el permiso. Si es la única, sí puede, y queda marcada. El veto rige si **al menos una
+parte** es `no_se_cobro`, sea la acción `anular_venta` o `devolver_otro_medio`, al pedir la autorización y al gastarla.
+
+#### Respuesta del representante del usuario (2026-12-23): depósito que se anota tarde (CXC-DG-A)
+
+_Contesta la pregunta 1 del apartado 14, que queda cerrada. El dueño puede revisarla y cambiarla._
+
+**Sí.** Un depósito con fecha anterior a hoy puede llevar ventas de contado y otros movimientos hasta el resto de su fecha,
+con motivo y en el reporte. No puede usar dinero que ya se llevó otro depósito posterior.
+
+| Tope de un depósito nuevo | Cálculo | Qué pide |
+|---|---|---|
+| De hoy | `max(0, min(resto(fecha), resto(hoy), menorSaldo(fecha, hoy)))` | Nada más |
+| De su fecha | `max(tope de hoy, min(resto(fecha), resto(d)))` para cada `d` posterior con un depósito vigente con `monto_sin_recibo > 0`; `resto(d)` al final del día, ya restado ese depósito | Motivo, y sale en el reporte |
+
+- Más arriba del segundo se rechaza; el mensaje dice hasta cuánto y, si lo limita un depósito posterior, sugiere revisarlo.
+- La parte que pasa del tope de hoy se guarda en `sobre_el_tope_de_hoy` (`numeric(14,2)`, `0`, `>= 0`). Es distinta del
+  exceso; el reporte las muestra por separado y no las suma. `motivo_de_exceso` es obligatorio si alguna es mayor que cero.
+- No pide otra persona. La ventana recibe solo el tope de hoy; si se escribe más con fecha anterior, pide el motivo.
+- Reporte «Depósitos anotados tarde»: fecha, día en que se anotó, monto, motivo y persona.
+- Al corregir rige la precisión de arriba; el nuevo conserva `min(sobre_el_tope_de_hoy anterior, max(0, monto_sin_recibo))`.
+- Para el paso C: el contador y `seguridad` dicen cómo un conteo o ajuste posterior limita este tope.
+
 ### CXC-DG-B: cómo quedó (2026-12-23)
 
 **Hecho.** Cobro directo en «Cobrar» (CXC-3f), dueños de cada empresa y devolución del dueño sin otra persona (CXC-4f),
