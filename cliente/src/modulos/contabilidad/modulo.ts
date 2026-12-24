@@ -74,6 +74,7 @@ export const moduloContabilidad: DefinicionModuloCliente = {
       clave: 'contabilidad',
       titulo: NOMBRE_CONTABILIDAD,
       icono: BookOpenCheck,
+      ordenEnInicio: 900,
       entradas: [
         {
           titulo: VENTANAS_CONTABILIDAD.inicio.titulo,
@@ -99,6 +100,7 @@ export const moduloContabilidad: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_CONTABILIDAD.partidas.titulo,
           ruta: '/contabilidad/partidas',
+          destacada: 1,
           icono: BookText,
           seccion: 'operacion',
           permiso: 'contabilidad.partidas.ver',

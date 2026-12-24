@@ -36,6 +36,7 @@ export const ENTRADAS_DE_COSECHA: EntradaMenu[] = [
   {
     titulo: VENTANAS_CULTIVOS.cosechas.titulo,
     ruta: '/cultivos/cosechas',
+    destacada: 2,
     icono: Warehouse,
     seccion: 'operacion',
     permiso: 'cultivos.cosechas.ver',

@@ -1,4 +1,4 @@
-import { computed } from 'vue';
+import { computed, type Ref } from 'vue';
 import { modulosCliente } from '@/modulos/indice';
 import { usarGuiaDeInicio } from '../almacenes/guia-de-inicio';
 import { usarSesion } from '../almacenes/sesion';
@@ -39,6 +39,11 @@ export function repartirGrupos(todos: GrupoDeLaGuia[], estado: EstadoDeLaGuia) {
   return { nuevos, visibles };
 }
 
+/** En Inicio solo sale lo que falta; lo completo se ve únicamente si la persona pidió la guía. */
+export function loQueSaleEnInicio(grupos: GrupoDeLaGuia[], pedida: boolean): GrupoDeLaGuia[] {
+  return pedida ? grupos : grupos.filter((grupo) => !grupo.lista);
+}
+
 /** Pide el avance al servidor al abrir Inicio, solo si hay algún paso que la persona pueda ver. */
 function usarAvance(sesion: Sesion) {
   const hayPasos = computed(
@@ -50,6 +55,23 @@ function usarAvance(sesion: Sesion) {
     'No se pudo revisar el avance de su puesta en marcha.',
   );
   return { hayPasos, ...carga };
+}
+
+type Guia = ReturnType<typeof usarGuiaDeInicio>;
+
+/** Lo que la persona puede hacer con la guía. */
+function decisiones(guia: Guia, todos: Ref<GrupoDeLaGuia[]>, nuevos: () => string[]) {
+  return {
+    ocultar: (grupo: string) =>
+      guia.ocultar(
+        grupo,
+        todos.value.map((g) => g.clave),
+      ),
+    verNuevos: () => guia.conocer(nuevos()),
+    omitir: guia.omitir,
+    reanudar: guia.reanudar,
+    cerrar: guia.cerrar,
+  };
 }
 
 /** La guía «Primeros pasos» de Inicio: qué grupos se ven, cuáles son nuevos y lo que la persona puede hacer con ellos. */
@@ -65,19 +87,19 @@ export function usarPrimerosPasos() {
       : juntarPasos(modulosCliente, entornoDeLaGuia(sesion, guia.estado, datos.value)),
   );
   const repartidos = computed(() => repartirGrupos(todos.value, guia.estado));
-  const nuevos = computed(() => repartidos.value.nuevos);
-  const claves = computed(() => todos.value.map((g) => g.clave));
+  const enInicio = (grupos: GrupoDeLaGuia[]) => loQueSaleEnInicio(grupos, guia.pedida);
+  const esNuevo = (grupo: GrupoDeLaGuia) => repartidos.value.nuevos.includes(grupo.clave);
 
   return {
-    grupos: computed(() => repartidos.value.visibles),
+    grupos: computed(() => enInicio(repartidos.value.visibles)),
+    pedida: computed(() => guia.pedida),
     /** Los avisos fiscales de todos los grupos, también de los ocultos: no dependen de lo que la persona oculte. */
     avisos: computed(() => todos.value.flatMap((grupo) => grupo.avisos)),
     nombresDeNuevos: computed(() =>
-      todos.value.filter((grupo) => nuevos.value.includes(grupo.clave)).map((grupo) => grupo.titulo),
+      enInicio(todos.value)
+        .filter(esNuevo)
+        .map((grupo) => grupo.titulo),
     ),
-    ocultar: (grupo: string) => guia.ocultar(grupo, claves.value),
-    verNuevos: () => guia.conocer(nuevos.value),
-    omitir: guia.omitir,
-    reanudar: guia.reanudar,
+    ...decisiones(guia, todos, () => repartidos.value.nuevos),
   };
 }

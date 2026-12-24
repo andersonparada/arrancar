@@ -32,6 +32,7 @@ export const ENTRADAS_DE_ESTADOS: EntradaMenu[] = DEFINICIONES.map((definicion) 
   icono: ICONOS[definicion.clave],
   seccion: 'reportes',
   permiso: PERMISO,
+  ...(definicion.clave === 'balance' && { destacada: 2 }),
 }));
 
 export const RUTAS_DE_ESTADOS: RouteRecordRaw[] = DEFINICIONES.map((definicion): RouteRecordRaw => ({

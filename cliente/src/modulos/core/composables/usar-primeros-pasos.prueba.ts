@@ -16,6 +16,7 @@ vi.mock('../servicios/sesion.api', () => ({ apiSesion: { obtener: obtenerSesion 
 
 const { usarPrimerosPasos, repartirGrupos } = await import('./usar-primeros-pasos');
 const { usarSesion } = await import('../almacenes/sesion');
+const { usarGuiaDeInicio } = await import('../almacenes/guia-de-inicio');
 const CLAVE = 'arrancar.guia.u1.e1';
 
 async function abrir(resumen = resumenDePrueba()) {
@@ -86,6 +87,35 @@ describe('usarPrimerosPasos', () => {
     expect(JSON.parse(almacen.datos.get(CLAVE) ?? '{}').omitidos).toEqual(['core.roles']);
     guia.reanudar('core.roles');
     expect(JSON.parse(almacen.datos.get(CLAVE) ?? '{}').omitidos).toEqual([]);
+  });
+});
+
+describe('la guía ya cumplida', () => {
+  const todoHecho = { pasos: avanceDePrueba.pasos.map((paso) => ({ ...paso, hecho: true })) };
+
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', almacenEnMemoria());
+    setActivePinia(createPinia());
+    avance.mockReset().mockResolvedValue(todoHecho);
+  });
+
+  it('no sale en Inicio, ni anunciada como paso nuevo', async () => {
+    const guia = await abrir();
+    expect(guia.grupos.value).toEqual([]);
+    expect(guia.nombresDeNuevos.value).toEqual([]);
+  });
+
+  it('«Guía de inicio» la muestra, y al salir de Inicio vuelve a esconderse', async () => {
+    const guia = await abrir();
+    usarGuiaDeInicio().abrir();
+    expect(guia.grupos.value.map((g) => g.clave)).toEqual(['configurar-empresa']);
+    guia.cerrar();
+    expect(guia.grupos.value).toEqual([]);
+  });
+
+  it('con un paso pendiente sigue a la vista', async () => {
+    avance.mockResolvedValue(avanceDePrueba);
+    expect((await abrir()).grupos.value).toHaveLength(1);
   });
 });
 

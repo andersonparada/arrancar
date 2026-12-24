@@ -81,6 +81,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
       clave: 'cuentas-por-cobrar',
       titulo: NOMBRE_CUENTAS_POR_COBRAR,
       icono: ShoppingCart,
+      ordenEnInicio: 300,
       entradas: [
         ...ENTRADAS_DE_VENTAS,
         ...ENTRADAS_DE_BANDEJAS,
@@ -90,6 +91,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_CUENTAS_POR_COBRAR.caja.titulo,
           ruta: '/cuentas-por-cobrar/caja',
+          destacada: 3,
           icono: Wallet,
           seccion: 'operacion',
           permiso: 'cuentas-por-cobrar.turnos.ver',
@@ -104,6 +106,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_CUENTAS_POR_COBRAR.documentos.titulo,
           ruta: '/cuentas-por-cobrar/documentos',
+          destacada: ({ funcionEncendida }) => (funcionEncendida?.('cuentas-por-cobrar.funciones.cartera') ? 2 : false),
           icono: FileClock,
           seccion: 'operacion',
           permiso: 'cuentas-por-cobrar.documentos.ver',

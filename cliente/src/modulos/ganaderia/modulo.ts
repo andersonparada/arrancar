@@ -90,6 +90,7 @@ export const moduloGanaderia: DefinicionModuloCliente = {
   menu: [
     {
       clave: 'ganaderia',
+      ordenEnInicio: 250,
       titulo: NOMBRE_GANADERIA,
       icono: Beef,
       entradas: [
@@ -124,6 +125,7 @@ export const moduloGanaderia: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_GANADERIA.hato.titulo,
           ruta: '/ganaderia/hato',
+          destacada: 1,
           icono: ClipboardList,
           seccion: 'operacion',
           permiso: 'ganaderia.animales.ver',

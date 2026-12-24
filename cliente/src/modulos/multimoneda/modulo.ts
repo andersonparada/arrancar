@@ -39,6 +39,7 @@ export const moduloMultimoneda: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_MULTIMONEDA.tiposDeCambio.titulo,
           ruta: '/multimoneda/tipos-de-cambio',
+          destacada: 1,
           icono: LineChart,
           seccion: 'reportes',
           permiso: 'multimoneda.tipos-de-cambio.ver',

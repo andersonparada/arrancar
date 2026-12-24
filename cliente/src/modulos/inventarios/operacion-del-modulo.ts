@@ -72,6 +72,7 @@ export const ENTRADAS_DE_OPERACION: EntradaMenu[] = [
   {
     titulo: VENTANAS_INVENTARIOS.existencias.titulo,
     ruta: '/inventarios/existencias',
+    destacada: 1,
     icono: PackageSearch,
     seccion: 'operacion',
     permiso: 'inventarios.existencias.ver',

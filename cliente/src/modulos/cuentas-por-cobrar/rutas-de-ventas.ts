@@ -106,6 +106,7 @@ export const ENTRADAS_DE_VENTAS: EntradaMenu[] = [
   {
     titulo: VENTANAS_CUENTAS_POR_COBRAR.mostrador.titulo,
     ruta: '/ventas-y-cobros/mostrador',
+    destacada: 1,
     icono: Store,
     seccion: 'operacion',
     permiso: 'cuentas-por-cobrar.ventas.crear',

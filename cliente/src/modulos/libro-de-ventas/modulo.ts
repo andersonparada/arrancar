@@ -114,6 +114,7 @@ export const moduloLibroDeVentas: DefinicionModuloCliente = {
       clave: 'libro-de-ventas',
       titulo: NOMBRE_LIBRO_DE_VENTAS,
       icono: ReceiptText,
+      ordenEnInicio: 600,
       entradas: [
         {
           titulo: VENTANA_DE_DOCUMENTOS.titulo,
@@ -132,6 +133,7 @@ export const moduloLibroDeVentas: DefinicionModuloCliente = {
         {
           titulo: VENTANA_DEL_LIBRO.titulo,
           ruta: '/libro-de-ventas/libro',
+          destacada: 1,
           icono: BookOpen,
           seccion: 'operacion',
           permiso: 'libro-de-ventas.libro.ver',

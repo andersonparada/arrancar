@@ -19,7 +19,7 @@ describe('almacén guia-de-inicio', () => {
     await usarSesion().cargar();
   });
 
-  it('guarda al ocultar y al omitir, y «Guía de inicio» (mostrarTodo) vuelve a mostrar los grupos', () => {
+  it('guarda al ocultar y al omitir, y «Guía de inicio» (abrir) vuelve a mostrar los grupos', () => {
     const guia = usarGuiaDeInicio();
     guia.ocultar('configurar-empresa', ['configurar-empresa']);
     guia.omitir('core.roles');
@@ -27,7 +27,7 @@ describe('almacén guia-de-inicio', () => {
       ocultos: ['configurar-empresa'],
       omitidos: ['core.roles'],
     });
-    guia.mostrarTodo();
+    guia.abrir();
     expect(guia.estado.ocultos).toEqual([]);
     expect(guia.estado.omitidos).toEqual(['core.roles']);
     expect(JSON.parse(almacen.datos.get('arrancar.guia.u1.e1') ?? '{}').ocultos).toEqual([]);

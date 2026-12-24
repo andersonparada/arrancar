@@ -17,7 +17,7 @@ const visible = computed(
 );
 
 async function abrir(): Promise<void> {
-  guia.mostrarTodo();
+  guia.abrir();
   await router.push('/');
 }
 </script>

@@ -28,6 +28,7 @@ export interface GrupoVisible {
    * opciones van directo bajo el grupo.
    */
   conSecciones: boolean;
+  ordenEnInicio?: number;
 }
 
 const ORDEN_DE_SECCIONES = Object.keys(SECCIONES_DEL_MENU) as SeccionMenu[];
@@ -63,8 +64,15 @@ function seccionesVisibles(grupo: GrupoMenu, filtro: FiltroMenu): SeccionVisible
 
 function grupoVisible(grupo: GrupoMenu, filtro: FiltroMenu): GrupoVisible {
   const secciones = seccionesVisibles(grupo, filtro);
-  const { clave, titulo, icono } = grupo;
-  return { clave, titulo, icono, secciones, conSecciones: secciones.length > 1 };
+  const { clave, titulo, icono, ordenEnInicio } = grupo;
+  return { clave, titulo, icono, ordenEnInicio, secciones, conSecciones: secciones.length > 1 };
+}
+
+/** Los grupos permitidos tal como cada módulo los ofrece: una pantalla que dos comparten sale en ambos. */
+export function gruposPermitidos(modulos: readonly DefinicionModuloCliente[], filtro: FiltroMenu): GrupoVisible[] {
+  return modulos
+    .flatMap((modulo) => modulo.menu.filter((grupo) => grupoPermitido(grupo, modulo.clave, filtro)))
+    .map((grupo) => grupoVisible(grupo, filtro));
 }
 
 /**
@@ -72,10 +80,7 @@ function grupoVisible(grupo: GrupoMenu, filtro: FiltroMenu): GrupoVisible {
  * secciones en orden. Los grupos y las secciones vacías no se muestran.
  */
 export function construirMenu(modulos: readonly DefinicionModuloCliente[], filtro: FiltroMenu): GrupoVisible[] {
-  const grupos = modulos
-    .flatMap((modulo) => modulo.menu.filter((grupo) => grupoPermitido(grupo, modulo.clave, filtro)))
-    .map((grupo) => grupoVisible(grupo, filtro));
-  return sinRepetidas(grupos).filter((grupo) => grupo.secciones.length > 0);
+  return sinRepetidas(gruposPermitidos(modulos, filtro)).filter((grupo) => grupo.secciones.length > 0);
 }
 
 /** Una pantalla que dos módulos ofrecen sale una sola vez, en el primer grupo. */

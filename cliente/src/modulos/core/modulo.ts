@@ -100,12 +100,14 @@ export const moduloCore: DefinicionModuloCliente = {
   menu: [
     {
       clave: 'cuenta',
+      ordenEnInicio: 9100,
       titulo: GRUPOS_CORE.cuenta,
       icono: CircleUserRound,
       entradas: [
         {
           titulo: VENTANAS_CORE.usuarios.titulo,
           ruta: '/usuarios',
+          destacada: 1,
           icono: Users,
           seccion: 'administracion',
           permiso: 'usuarios.ver',
@@ -137,11 +139,18 @@ export const moduloCore: DefinicionModuloCliente = {
     },
     {
       clave: 'soporte',
+      ordenEnInicio: 9200,
       titulo: GRUPOS_CORE.soporte,
       icono: LifeBuoy,
       soloSuperacceso: true,
       entradas: [
-        { titulo: VENTANAS_CORE.cuentas.menu, ruta: '/plataforma/cuentas', icono: Building, seccion: 'administracion' },
+        {
+          titulo: VENTANAS_CORE.cuentas.menu,
+          ruta: '/plataforma/cuentas',
+          icono: Building,
+          seccion: 'administracion',
+          destacada: 1,
+        },
         {
           titulo: VENTANAS_CORE.apariencia.titulo,
           ruta: '/plataforma/apariencia',

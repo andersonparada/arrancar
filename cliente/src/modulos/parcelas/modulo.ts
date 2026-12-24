@@ -85,6 +85,7 @@ export const moduloParcelas: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_PARCELAS.parcelas.titulo,
           ruta: '/parcelas/parcelas',
+          destacada: 1,
           icono: MapPinned,
           seccion: 'administracion',
           permiso: 'parcelas.parcelas.ver',
