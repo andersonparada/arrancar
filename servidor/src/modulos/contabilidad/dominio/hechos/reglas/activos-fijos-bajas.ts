@@ -8,6 +8,7 @@ import {
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
 import { glosaDe } from './glosas.js';
+import { nombreEnGlosa } from './nombres-en-glosas.js';
 
 export const RECURSO_DE_BAJAS_DE_ACTIVOS = 'activos-fijos.bajas';
 
@@ -52,7 +53,7 @@ export class ReglaDeActivoDadoDeBaja implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fecha,
-        glosa: glosaDe(`Baja de un activo fijo (${datos.causa})`),
+        glosa: glosaDe(`Baja de un activo fijo (${nombreEnGlosa(datos.causa)})`),
         origen: { modulo: RECURSO_DE_BAJAS_DE_ACTIVOS, documentoId: datos.bajaId },
         lineas,
       },

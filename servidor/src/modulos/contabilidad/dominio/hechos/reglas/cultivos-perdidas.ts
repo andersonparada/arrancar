@@ -4,6 +4,7 @@ import { MARCAS_DE_LINEA } from '../haber-del-origen.js';
 import { datosDelEvento, type EventoParaRegla, type PlanDeHecho, type ReglaDeHecho } from '../plan-de-hecho.js';
 import { debe, haber, lineaDelDestino, ORIGENES_DE_CULTIVOS, reversaDeCultivos } from './cultivos-comunes.js';
 import { glosaDe } from './glosas.js';
+import { nombreEnGlosa } from './nombres-en-glosas.js';
 
 type Perdida = EventosDominio['cultivos.perdida_registrada'];
 
@@ -31,7 +32,7 @@ export class ReglaDePerdidaRegistrada implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fecha,
-        glosa: glosaDe(`Pérdida agrícola por ${datos.causa.replaceAll('_', ' ')}`),
+        glosa: glosaDe(`Pérdida agrícola por ${nombreEnGlosa(datos.causa)}`),
         origen: { modulo: ORIGENES_DE_CULTIVOS.perdidas, documentoId: datos.perdidaId },
         lineas: [
           debe('perdidas_agricolas', monto, { llave: soporte, localidadId, ...marcaDe(datos) }),

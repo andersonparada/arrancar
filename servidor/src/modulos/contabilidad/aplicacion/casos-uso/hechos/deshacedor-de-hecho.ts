@@ -31,7 +31,7 @@ export interface Deshaciendo {
   origenCorregido: OrigenDePartida | null;
 }
 
-type Causa = { eventoId: string; nombre: string };
+type Causa = { eventoId: string };
 
 /** Aplica las cancelaciones y las correcciones: deshace lo contabilizado y asienta lo que haga falta. */
 export class DeshacedorDeHecho {
@@ -68,7 +68,7 @@ export class DeshacedorDeHecho {
     const { evento, plan, contexto } = datos;
     // Una corrección deshace lo último que haya; una anulación, solo lo que había cuando llegó.
     const numero = plan.tipo === 'cancelacion' ? evento.numero : undefined;
-    const causa = { eventoId: evento.id, nombre: evento.nombre, numero };
+    const causa = { eventoId: evento.id, numero };
     if (plan.tipo === 'cancelacion') await this.requisitos.exigir(plan.cancelacion, datos);
     if (plan.tipo === 'cancelacion') await this.defensa.exigirSinCosto(plan.cancelacion, datos);
     const aparte = await this.fueraDelCaminoDeSiempre(operador, datos);
@@ -92,7 +92,7 @@ export class DeshacedorDeHecho {
       (await this.posfechado.procesar(operador, anulando));
     // Lo que Cultivos asignó desde este origen se vuelve a planear también al corregir lo recogido.
     if (recogida && plan.tipo === 'correccion') {
-      const causa = { eventoId: evento.id, nombre: evento.nombre };
+      const causa = { eventoId: evento.id };
       await this.replaneador.replanear(operador, { origen: cancelacion.origen, causa, contexto });
     }
     return recogida ?? this.correccionReemplazada(datos);

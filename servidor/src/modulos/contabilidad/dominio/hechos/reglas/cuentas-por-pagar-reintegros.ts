@@ -8,6 +8,7 @@ import {
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
 import { glosaDe } from './glosas.js';
+import { nombreEnGlosa } from './nombres-en-glosas.js';
 
 export const RECURSO_DE_REINTEGROS = 'cuentas-por-pagar.reintegros';
 
@@ -37,7 +38,7 @@ export class ReglaDeReintegroRegistrado implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fecha,
-        glosa: glosaDe(`Reintegro ${datos.numero} del proveedor (${datos.forma})`),
+        glosa: glosaDe(`Reintegro ${datos.numero} del proveedor (${nombreEnGlosa(datos.forma)})`),
         origen: { modulo: RECURSO_DE_REINTEGROS, documentoId: datos.reintegroId },
         lineas: [lineaDelCobro(datos), { rol: 'proveedores', proveedorId: datos.proveedorId, debe: 0, haber: monto }],
       },
