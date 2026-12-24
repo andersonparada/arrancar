@@ -71,6 +71,8 @@ export interface PersonaDeLaPantalla {
   /** Viene marcada como presente; a los prestados a otra cuadrilla no se les marca. */
   presente: boolean;
   prestado: boolean;
+  /** Se contrató después del último día de la cuadrilla: no se marca solo. */
+  nuevo?: true;
   conSueldo: boolean;
   /** Tiene anotada una ausencia que cubre la fecha. */
   conAusencia: boolean;
@@ -97,6 +99,8 @@ export interface TarjetaDeLaPantalla {
   dondeTexto: string | null;
   /** La siembra y el lote con que se anotó; solo si la siembra sigue abierta. */
   lugar?: LugarDeTarjeta;
+  /** Aquel día, pudiendo elegir siembra, se escogió «Trabajo general». */
+  general?: true;
   modoDeCantidad: ModoDeCantidad | null;
   cadaUnoEnLoSuyo: boolean;
   /** Quiénes estaban en ella, sin cantidades ni horas. */
@@ -115,6 +119,8 @@ export interface FormaDeLaPantalla {
   tienePrecio: boolean;
   /** Su labor está enlazada con Cultivos: se puede anotar en una siembra. */
   enSiembra?: true;
+  /** A destajo: lo mayor que anotó la cuadrilla en los últimos días (por persona y del grupo). */
+  antes?: { porPersona: number; total: number; fecha: string };
 }
 
 export interface PantallaDelDiaDto {
@@ -126,6 +132,8 @@ export interface PantallaDelDiaDto {
   /** La cuadrilla ya tiene ese día una jornada sin nombres: no se puede anotar. */
   hayJornada: boolean;
   personas: PersonaDeLaPantalla[];
+  /** El último día en que alguien vino; nulo en el primer día de la cuadrilla. */
+  ultimoConGente: { fecha: string; personas: string[] } | null;
   /** Quienes venían antes y ya no están contratados. */
   omitidas: string[];
   tarjetas: TarjetaDeLaPantalla[];

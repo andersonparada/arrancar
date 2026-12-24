@@ -48,6 +48,8 @@ export interface FilaDeTarjeta extends FilaDelDetalle {
   /** `cultivos` si es de una siembra; va junto con `lugar`. */
   moduloDeRubro: 'cultivos' | null;
   lugar: LugarDeTarjeta | null;
+  /** Quien anotó escogió «Trabajo general» pudiendo elegir siembra: solo eso se propone como general. */
+  generalElegido: boolean;
 }
 
 export interface FilaDeRenglon extends FilaDelDetalle {
@@ -179,6 +181,10 @@ export interface PersonaPropuesta {
   prestado: boolean;
   /** `false`: ya no tiene condición vigente ese día. */
   contratado: boolean;
+  /** Se contrató después del último día de la cuadrilla. */
+  nuevo?: boolean;
+  /** No viene marcado aunque esté contratado: es nuevo, o no se sabe si es de esta cuadrilla. */
+  sinMarcar?: boolean;
 }
 
 export interface CuadrillaDeLaPropuesta {
@@ -188,7 +194,19 @@ export interface CuadrillaDeLaPropuesta {
   fecha: string;
 }
 
-export type FormaPropuesta = Omit<FormaDeLaPantalla, 'tienePrecio' | 'enSiembra'> & {
+export interface UltimoConGente {
+  fecha: string;
+  personas: string[];
+}
+
+export interface CantidadesDeAntes {
+  porPersona: number;
+  total: number;
+  /** El día del total mayor. */
+  fecha: string;
+}
+
+export type FormaPropuesta = Omit<FormaDeLaPantalla, 'tienePrecio' | 'enSiembra' | 'antes'> & {
   usaJornalDeLaPersona: boolean;
   laborId: string;
   /** El de su labor: una de administración o de ventas no se anota en una siembra. */
@@ -198,7 +216,11 @@ export type FormaPropuesta = Omit<FormaDeLaPantalla, 'tienePrecio' | 'enSiembra'
 export interface ConsultasDeLaPropuesta {
   /** La gente de los últimos cinco días anotados y las altas posteriores; sin días, la de su finca y grupo (§8.3). */
   personas(de: CuadrillaDeLaPropuesta): Promise<PersonaPropuesta[]>;
-  /** Las labores del último día anotado, sin cantidades ni horas y sin las formas inactivas. */
+  /** El último día en que alguien vino, para decir si vino la misma gente. */
+  ultimoConGente(de: CuadrillaDeLaPropuesta): Promise<UltimoConGente | null>;
+  /** Lo mayor anotado por forma a destajo desde `desde` y antes de la fecha, para avisar de una cantidad rara. */
+  cantidadesDeAntes(de: CuadrillaDeLaPropuesta, desde: string): Promise<Map<string, CantidadesDeAntes>>;
+  /** Las labores del último día que tuvo labores, sin cantidades ni horas y sin las formas inactivas. */
   tarjetas(de: CuadrillaDeLaPropuesta): Promise<TarjetaDeLaPantalla[]>;
   /** Las formas activas de labores activas, sin precios. */
   formas(): Promise<FormaPropuesta[]>;

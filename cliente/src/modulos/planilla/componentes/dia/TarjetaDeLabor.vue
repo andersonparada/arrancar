@@ -34,7 +34,10 @@ const lugar = computed(() => textoDelLugar(props.tarjeta, props.siembras, forma.
 </script>
 
 <template>
-  <li class="rounded-2xl bg-white ring-1 ring-tierra-200 dark:bg-tierra-800/60 dark:ring-tierra-700">
+  <li
+    :data-tarjeta="tarjeta.clave"
+    class="min-w-0 rounded-2xl bg-white ring-1 ring-tierra-200 dark:bg-tierra-800/60 dark:ring-tierra-700"
+  >
     <button
       type="button"
       class="flex min-h-14 w-full items-center gap-2 rounded-2xl px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-campo-500"

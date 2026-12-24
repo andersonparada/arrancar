@@ -31,6 +31,12 @@ const opcionesDeSiembra = computed(() => [
 const cerrada = computed(
   () => props.tarjeta.lugar && !props.siembras.some((s) => s.cicloId === props.tarjeta.lugar?.cicloId),
 );
+/** Con el texto con que se guardó se dice cuál era; sin él, solo que ya no está. */
+const textoDeLaCerrada = computed(() =>
+  props.tarjeta.dondeTexto && !props.tarjeta.faltaElLugar
+    ? `Se hizo en: ${props.tarjeta.dondeTexto} (ya está cerrado).`
+    : 'El lugar donde se hizo ya está cerrado.',
+);
 const lotes = computed(() => lugar.lotesDe(props.tarjeta.lugar, props.siembras));
 const opcionesDeLote = computed(() => [
   { valor: TODA, texto: 'Toda la siembra' },
@@ -45,15 +51,16 @@ const donde = computed({
 <template>
   <div class="space-y-3">
     <template v-if="enSiembra">
-      <p v-if="cerrada" class="text-sm">
-        Se hizo en: {{ lugar.textoDelLugar(tarjeta, siembras) }} (ya no está abierta).
-      </p>
-      <OpcionesEnFichas v-model="siembra" titulo="¿En qué siembra?" :opciones="opcionesDeSiembra" />
+      <p v-if="cerrada" class="text-sm">{{ textoDeLaCerrada }}</p>
+      <OpcionesEnFichas v-model="siembra" titulo="¿Dónde fue?" :opciones="opcionesDeSiembra" />
       <OpcionesEnFichas v-if="lotes.length > 1" v-model="lote" titulo="¿En qué lote?" :opciones="opcionesDeLote" />
     </template>
-    <div v-else-if="tarjeta.lugar" class="flex flex-wrap items-center justify-between gap-2 text-sm">
-      <p>Se hizo en: {{ lugar.textoDelLugar(tarjeta, siembras) }}</p>
-      <BotonBase variante="fantasma" pequeno @click="lugar.elegirSiembra(tarjeta, null)">
+    <div
+      v-else-if="tarjeta.lugar || tarjeta.faltaElLugar"
+      class="flex flex-wrap items-center justify-between gap-2 text-sm"
+    >
+      <p>{{ textoDeLaCerrada }}</p>
+      <BotonBase variante="fantasma" pequeno @click="lugar.dejarSinSiembra(tarjeta)">
         Dejar como trabajo general
       </BotonBase>
     </div>

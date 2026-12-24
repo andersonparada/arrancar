@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, lt } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { TarjetaDeLaPantalla } from '../../aplicacion/dto/dia-de-cuadrilla.dto.js';
 import type { CuadrillaDeLaPropuesta } from '../../aplicacion/puertos/puertos-de-dias.js';
@@ -6,13 +6,26 @@ import { diasDeCuadrilla } from './dias-de-cuadrilla.tablas.js';
 import { formasDeLabor, labores } from './labores.tablas.js';
 import { renglonesDelDia, tarjetasDelDia } from './tarjetas-del-dia.tablas.js';
 
-async function ultimoDia({ cuadrillaId, localidadId, fecha }: CuadrillaDeLaPropuesta): Promise<string | null> {
+/** El último día que tuvo labores: uno de «Nadie trabajó» no borra lo que se venía haciendo. */
+async function ultimoDia({ cuadrillaId, localidadId, fecha }: CuadrillaDeLaPropuesta) {
   const d = diasDeCuadrilla;
+  const t = tarjetasDelDia;
+  const conLabores = transaccionEnCurso()
+    .select({ id: t.id })
+    .from(t)
+    .innerJoin(renglonesDelDia, and(eq(renglonesDelDia.tarjetaId, t.id), eq(renglonesDelDia.vigente, true)))
+    .where(and(eq(t.diaId, d.id), eq(t.vigente, true)));
   const [fila] = await transaccionEnCurso()
     .select({ id: d.id })
     .from(d)
     .where(
-      and(eq(d.cuadrillaId, cuadrillaId), eq(d.localidadId, localidadId), eq(d.estado, 'vigente'), lt(d.fecha, fecha)),
+      and(
+        eq(d.cuadrillaId, cuadrillaId),
+        eq(d.localidadId, localidadId),
+        eq(d.estado, 'vigente'),
+        lt(d.fecha, fecha),
+        exists(conLabores),
+      ),
     )
     .orderBy(desc(d.fecha))
     .limit(1);
@@ -29,6 +42,7 @@ function filasDe(diaId: string) {
       orden: t.orden,
       dondeTexto: t.textoDelLugar,
       lugar: t.lugar,
+      generalElegido: t.generalElegido,
       modoDeCantidad: t.modoDeCantidad,
       cadaUnoEnLoSuyo: t.cadaUnoEnLoSuyo,
       persona: renglonesDelDia.trabajadorId,
@@ -43,12 +57,14 @@ function filasDe(diaId: string) {
 
 /** Las labores del último día, con su gente y sin cantidades. */
 export async function tarjetasDelUltimoDia(de: CuadrillaDeLaPropuesta): Promise<TarjetaDeLaPantalla[]> {
-  const diaId = await ultimoDia(de);
-  if (!diaId) return [];
+  const dia = await ultimoDia(de);
+  if (!dia) return [];
   const tarjetas = new Map<string, TarjetaDeLaPantalla>();
-  for (const { id, persona, lugar, ...tarjeta } of await filasDe(diaId)) {
+  for (const { id, persona, lugar, generalElegido, ...tarjeta } of await filasDe(dia)) {
     // Con lugar, el texto no se propone: lo arma Cultivos al anotar.
-    const actual = tarjetas.get(id) ?? { ...tarjeta, ...(lugar ? { lugar, dondeTexto: null } : {}), personas: [] };
+    const enLugar = lugar ? { lugar, dondeTexto: null } : {};
+    const general = generalElegido ? { general: true as const } : {};
+    const actual = tarjetas.get(id) ?? { ...tarjeta, ...enLugar, ...general, personas: [] };
     actual.personas.push(persona);
     tarjetas.set(id, actual);
   }

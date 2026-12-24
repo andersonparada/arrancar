@@ -3,13 +3,13 @@ import * as edicion from './edicion-del-dia';
 import { labores } from './labores-para-elegir';
 import { otrasLaboresDe, ordenAlAbrir } from './gente-de-la-labor';
 import { porId } from './reglas-del-dia';
-import { diaAnteriorAnotado, propuestos, siguienteDia } from './semana-del-dia';
+import { siguienteDia } from './semana-del-dia';
 import * as textos from './textos-del-dia';
 import { CORTE, LIMPIA, RIEGO, pantallaDePrueba } from './pantalla-de-prueba.soporte';
 
 const propuesta = () => edicion.diaPropuesto(pantallaDePrueba());
-const barra = (dia: edicion.DiaEnEdicion) =>
-  textos.textoDeLaBarra(dia, { refs: propuestos(pantallaDePrueba()), fecha: '2027-01-09' });
+const SABADO = { fecha: '2027-01-09', personas: ['ana', 'beto'] };
+const barra = (dia: edicion.DiaEnEdicion) => textos.textoDeLaBarra(dia, SABADO);
 
 describe('las sumas', () => {
   it('suma las cantidades y avisa las que faltan', () => {
@@ -43,17 +43,26 @@ describe('las sumas', () => {
 });
 
 describe('la barra y la semana', () => {
-  it('dice si es igual que el último día, o a quién le falta labor', () => {
+  it('compara con quienes vinieron de verdad el último día', () => {
     const dia = propuesta();
-    expect(barra(dia)).toBe('2 presentes, igual que el sábado 9');
-    edicion.tocarEnTarjeta(dia.tarjetas[0]!, 'beto');
-    expect(barra(dia)).toBe('1 de 2 con labor. Faltan: beto');
+    expect(barra(dia)).toEqual({ texto: '2 vinieron.', nota: 'La misma gente del sábado 9.' });
+    edicion.marcar(dia, dia.personas[1]!, 'falto');
+    expect(barra(dia)).toEqual({ texto: '1 vino, 1 faltó.', nota: 'El sábado 9 vinieron 2.' });
+    expect(textos.textoDeLaBarra(dia, null).nota).toBe('Es el primer día de esta cuadrilla: revise la lista.');
   });
 
-  it('toma el día anterior de la semana y no ofrece el futuro', () => {
-    expect(diaAnteriorAnotado(pantallaDePrueba())).toBe('2027-01-09');
+  it('dice quién quedó sin labor y no ofrece el futuro', () => {
+    const dia = propuesta();
+    edicion.tocarEnTarjeta(dia.tarjetas[0]!, 'beto');
+    expect(barra(dia)).toEqual({ texto: '1 sin labor: beto.' });
     expect(siguienteDia('2027-01-31', '2027-02-02')).toBe('2027-02-01');
     expect(siguienteDia('2027-02-02', '2027-02-02')).toBeNull();
+  });
+
+  it('dice cuándo quedó a medias, con la fecha solo si no fue hoy y sin doble punto', () => {
+    const guardado = new Date(2027, 0, 12, 20, 40).toISOString();
+    expect(textos.textoDelBorrador(guardado, new Date(2027, 0, 12))).toMatch(/a medias a las 8:40\s?p[^.]*.\s?m\.$/);
+    expect(textos.textoDelBorrador(guardado, new Date(2027, 0, 13))).toContain('el martes 12 a las');
   });
 });
 

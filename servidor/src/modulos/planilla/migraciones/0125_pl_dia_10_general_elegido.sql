@@ -1,0 +1,2 @@
+ALTER TABLE "planilla"."tarjetas_del_dia" ADD COLUMN "general_elegido" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "planilla"."tarjetas_del_dia" ADD CONSTRAINT "tarjetas_del_dia_general_valido" CHECK (not ("planilla"."tarjetas_del_dia"."general_elegido" and "planilla"."tarjetas_del_dia"."lugar" is not null));

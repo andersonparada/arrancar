@@ -31,6 +31,7 @@ export function notaDe(persona: PersonaDelDiaEnEdicion): string {
   const notas = [persona.nueva ? 'Se dará de alta al guardar' : persona.codigo];
   if (persona.yaAnotado >= 1) notas.push('ya tiene el día anotado');
   else if (persona.yaAnotado > 0) notas.push('ya tiene parte del día anotada');
+  if (persona.esNuevoEnLaFinca && persona.situacion === null) notas.push('Nuevo en la finca: ¿vino con usted?');
   if (persona.conAusencia) notas.push('tiene una ausencia anotada ese día');
   return notas.join(' · ');
 }

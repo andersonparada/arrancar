@@ -6,6 +6,9 @@ import { partesElegidas } from './partes-guardadas';
 
 const JORNADA_COMUN = 8;
 
+/** «3133.00» se escribe «3133»: así se corrige sin borrar decimales. */
+const sinCerosDeSobra = (numero: string | null): string => numero?.replace(/\.00$/, '').replace(/(\.\d)0$/, '$1') ?? '';
+
 const candadoDe = ({ enPlanilla }: api.PersonaGuardada): string | null =>
   enPlanilla ? `En la planilla del ${formatearFecha(enPlanilla.desde)} al ${formatearFecha(enPlanilla.hasta)}` : null;
 
@@ -28,7 +31,7 @@ function personaGuardada(
     situacion: guardada.situacion,
     medioDia: guardada.medioDia && !soloPorHora(dia, guardada.trabajadorId),
     causa: guardada.causaDelDiaIncompleto,
-    horasExtra: guardada.horasExtra ?? '',
+    horasExtra: sinCerosDeSobra(guardada.horasExtra),
     conSueldo: guardada.conSueldo,
     conAusencia: propuesta?.conAusencia ?? false,
     // Lo que ya tiene es este mismo día: no se cuenta dos veces.
@@ -63,14 +66,15 @@ function tarjetaGuardada(
     dondeTexto: guardada.dondeTexto ?? '',
     // Se reenvía tal cual: sin él, el servidor toma la labor como trabajo general y anula la de Cultivos.
     ...(guardada.lugar ? { lugar: guardada.lugar } : {}),
+    ...(guardada.general ? { general: true as const } : {}),
     modo: guardada.modoDeCantidad ?? 'por_persona',
-    total: guardada.totalDelGrupo ?? '',
+    total: sinCerosDeSobra(guardada.totalDelGrupo),
     renglones: guardada.renglones.map((r) => ({
       ref: r.persona,
       parte: elegida(posicion, r.persona),
       // Con «Total del grupo» es lo que repartió el servidor: se conserva para pasar a «Cada uno lo suyo» (§6.8).
-      cantidad: r.cantidad ?? '',
-      horas: r.horas ?? '',
+      cantidad: sinCerosDeSobra(r.cantidad),
+      horas: sinCerosDeSobra(r.horas),
     })),
   };
 }

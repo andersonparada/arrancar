@@ -150,6 +150,17 @@ function darPorGuardado(envio: Envio, preparado: Preparado, { diaId, avisos }: R
   envio.borrador.darPorGuardado();
 }
 
+/** La barra ya dice por qué no se guardó: un aviso flotante encima lo repetiría y seguiría ahí después. */
+function dejarSoloLaBarra({ fallo }: ReturnType<typeof usarRechazos>): void {
+  if (fallo.value?.tipo !== 'sesion') usarAvisos().cerrarErrores();
+}
+
+/** Lo que dijo el intento anterior ya no vale. */
+function olvidarElIntento({ fallo }: ReturnType<typeof usarRechazos>): void {
+  fallo.value = null;
+  usarAvisos().cerrarErrores();
+}
+
 /** Una petición con su clave. Si mientras tanto cambió la pantalla, lo que responda ya no es de ella y se descarta. */
 function usarGuardadoDelDia(envio: Envio) {
   const { estado, borrador, rechazo } = envio;
@@ -159,7 +170,7 @@ function usarGuardadoDelDia(envio: Envio) {
   async function mandar(sigue: () => boolean): Promise<void> {
     const preparado = prepararEnvio(estado, rechazo.motivo.value);
     const { contenido, enviado } = preparado;
-    rechazo.fallo.value = null;
+    olvidarElIntento(rechazo);
     const bien = await enviar(async () => {
       // El mismo contenido lleva la misma clave: un reintento no duplica el día.
       const respuesta = await entregar(envio, preparado, claves.para(contenido));
@@ -168,6 +179,7 @@ function usarGuardadoDelDia(envio: Envio) {
     });
     if (bien || !sigue()) return;
     rechazo.repartir(enviado, errores.value);
+    dejarSoloLaBarra(rechazo);
     borrador.encender();
   }
 
@@ -185,6 +197,7 @@ function usarImpedimento({ estado, rechazo }: Envio) {
     const falta = queImpideGuardar(
       { dia: estado.dia.value, formas: estado.formas.value },
       estado.pantalla.value?.fecha,
+      Boolean(estado.pantalla.value?.siembras?.length),
     );
     const sinMotivo = rechazo.pideMotivo.value && rechazo.motivo.value.trim().length < 10;
     return falta ?? (sinMotivo ? 'Escriba el motivo del cambio (al menos 10 letras).' : null);
@@ -201,6 +214,7 @@ export function usarEnvioDelDia(estado: EstadoDelDia, borrador: Borrador) {
   const impide = usarImpedimento(envio);
   watch(estado.pantalla, () => {
     resultado.value = null;
+    usarAvisos().cerrarErrores();
     rechazo.olvidar();
   });
 

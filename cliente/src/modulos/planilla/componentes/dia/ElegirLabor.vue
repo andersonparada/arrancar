@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { labores } from '../../composables/dia/labores-para-elegir';
@@ -11,6 +11,13 @@ const props = defineProps<{ formas: FormaDeLaPantalla[] }>();
 const emit = defineEmits<{ elegir: [forma: FormaDeLaPantalla] }>();
 const abierto = ref(false);
 const buscar = ref('');
+const raiz = ref<HTMLElement | null>(null);
+/** La lista se abre encima de la barra fija: se sube para que se vea. */
+async function alternar(): Promise<void> {
+  abierto.value = !abierto.value;
+  await nextTick();
+  if (abierto.value) raiz.value?.scrollIntoView?.({ block: 'start' });
+}
 const grupos = computed(() => labores(props.formas, buscar.value));
 
 function elegir(forma: FormaDeLaPantalla): void {
@@ -21,8 +28,8 @@ function elegir(forma: FormaDeLaPantalla): void {
 </script>
 
 <template>
-  <div class="space-y-2">
-    <BotonBase class="w-full" variante="secundario" :aria-expanded="abierto" @click="abierto = !abierto">
+  <div ref="raiz" class="scroll-mt-16 space-y-2">
+    <BotonBase class="w-full" variante="secundario" :aria-expanded="abierto" @click="alternar">
       {{ abierto ? 'Cerrar la lista de labores' : 'Agregar labor' }}
     </BotonBase>
     <div v-if="abierto" class="space-y-2 rounded-xl p-2 ring-1 ring-tierra-200 dark:ring-tierra-700">

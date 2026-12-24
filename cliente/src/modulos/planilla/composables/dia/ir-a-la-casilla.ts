@@ -8,3 +8,24 @@ export function irALaPrimeraCasillaMala(raiz: Pick<ParentNode, 'querySelector'> 
   casilla.scrollIntoView({ block: 'center' });
   casilla.focus({ preventScroll: true });
 }
+
+const casillaDecimal = 'input[inputmode="decimal"]';
+
+/** Al tocar una casilla de número se selecciona lo que tiene: lo que se escriba lo reemplaza, no se le pega. */
+export function seleccionarAlEntrar({ target }: Event): void {
+  if (!(target instanceof HTMLInputElement) || !target.matches(casillaDecimal)) return;
+  // Después del toque: si no, el navegador deja el cursor donde cayó el dedo.
+  requestAnimationFrame(() => target.select());
+}
+
+/** Lleva a la casilla de una persona en una labor, o a la primera vacía de la labor. */
+export function irALaCasillaDeLaLabor(raiz: ParentNode, { clave, ref }: { clave: number; ref?: string }): void {
+  const tarjeta = raiz.querySelector(`[data-tarjeta="${clave}"]`);
+  const casillas = [...(tarjeta?.querySelectorAll<HTMLInputElement>(casillaDecimal) ?? [])];
+  const casilla = ref
+    ? casillas.find((c) => c.dataset.persona === ref)
+    : (casillas.find((c) => c.value === '') ?? casillas[0]);
+  if (!casilla) return;
+  casilla.scrollIntoView?.({ block: 'center' });
+  casilla.focus({ preventScroll: true });
+}

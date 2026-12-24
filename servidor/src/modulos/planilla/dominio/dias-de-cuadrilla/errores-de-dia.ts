@@ -46,7 +46,7 @@ export const diaYaAnotado = ({ quien, hora }: AnotacionPrevia) =>
   new DiaNoSePuedeGuardar(
     'dia_ya_anotado',
     quien && hora
-      ? `Ese día ya lo anotó ${quien} a las ${hora}. Ábralo para corregirlo.`
+      ? `Ese día ya lo anotó ${quien} (${hora}). Ábralo para corregirlo.`
       : 'Esa cuadrilla ya tiene anotado ese día. Pida ayuda a la oficina.',
   );
 
@@ -97,7 +97,7 @@ export const motivoDeCorreccionRequerido = (porque: 'otra_persona' | 'planilla_c
   new DiaNoSePuedeGuardar(
     'motivo_de_correccion_requerido',
     porque === 'otra_persona'
-      ? 'Este día lo anotó otra persona: escriba por qué lo cambia.'
+      ? 'Este día lo anotó otra persona. Escriba por qué lo cambia.'
       : 'La planilla de esa fecha ya está calculada: escriba por qué cambia el día.',
   );
 

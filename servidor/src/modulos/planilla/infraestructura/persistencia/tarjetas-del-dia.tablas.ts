@@ -24,6 +24,8 @@ export const tarjetasDelDia = esquemaPlanilla.table(
     moduloDeRubro: text().$type<'cultivos'>(),
     lugar: jsonb().$type<LugarDeTarjeta>(),
     textoDelLugar: text(),
+    /** Se escogió «Trabajo general» habiendo siembras: solo así se vuelve a proponer sin preguntar. */
+    generalElegido: boolean().notNull().default(false),
     vigente: boolean().notNull().default(true),
     ...marcasDeTiempo,
     ...autoria,

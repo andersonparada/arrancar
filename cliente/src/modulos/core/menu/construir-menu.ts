@@ -72,10 +72,22 @@ function grupoVisible(grupo: GrupoMenu, filtro: FiltroMenu): GrupoVisible {
  * secciones en orden. Los grupos y las secciones vacías no se muestran.
  */
 export function construirMenu(modulos: readonly DefinicionModuloCliente[], filtro: FiltroMenu): GrupoVisible[] {
-  return modulos
+  const grupos = modulos
     .flatMap((modulo) => modulo.menu.filter((grupo) => grupoPermitido(grupo, modulo.clave, filtro)))
-    .map((grupo) => grupoVisible(grupo, filtro))
-    .filter((grupo) => grupo.secciones.length > 0);
+    .map((grupo) => grupoVisible(grupo, filtro));
+  return sinRepetidas(grupos).filter((grupo) => grupo.secciones.length > 0);
+}
+
+/** Una pantalla que dos módulos ofrecen sale una sola vez, en el primer grupo. */
+function sinRepetidas(grupos: GrupoVisible[]): GrupoVisible[] {
+  const vistas = new Set<string>();
+  const primeraVez = ({ ruta }: EntradaMenu) => !vistas.has(ruta) && Boolean(vistas.add(ruta));
+  return grupos.map((grupo) => {
+    const secciones = grupo.secciones
+      .map((seccion) => ({ ...seccion, entradas: seccion.entradas.filter(primeraVez) }))
+      .filter((seccion) => seccion.entradas.length > 0);
+    return { ...grupo, secciones, conSecciones: secciones.length > 1 };
+  });
 }
 
 const contiene = (ruta: string) => (entrada: EntradaMenu) =>

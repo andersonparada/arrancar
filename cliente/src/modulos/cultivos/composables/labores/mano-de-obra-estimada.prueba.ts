@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { CostosDelCiclo, ManoDeObraEstimada } from '../../servicios/labores.api';
-import { avisosDeLoEstimado, tresCifras } from './mano-de-obra-estimada';
+import { avisosDeLoEstimado, desgloseDeLoEstimado, tresCifras } from './mano-de-obra-estimada';
 
 const costos: CostosDelCiclo = { cicloId: 'c', costoReal: '100.00', filas: [] };
 const estimada: ManoDeObraEstimada = {
@@ -33,13 +33,20 @@ describe('las tres cifras del costo de la siembra', () => {
     expect([mano!.valor, total!.valor]).toEqual(['Sin calcular', 'Sin calcular']);
   });
 
+  it('sin con qué estimar, el desglose tampoco dice Q0.00', () => {
+    const sinNada = { salarial: '0.00', bonificacion: '0.00', cuotasPatronales: '0.00', prestaciones: '0.00' };
+    const partes = desgloseDeLoEstimado({ ...estimada, ...sinNada, total: null, totalConLoEstimado: null });
+
+    expect(partes.map(({ valor }) => valor).filter((valor) => valor.includes('0.00'))).toEqual([]);
+  });
+
   it('dice qué falta para confiar en la cifra', () => {
     expect(avisosDeLoEstimado(estimada)).toEqual(['Falta pagar en la planilla 2 labores.']);
     expect(avisosDeLoEstimado({ ...estimada, faltanCargas: true, laboresIncompletas: 1 })).toEqual([
       'Falta pagar en la planilla 2 labores.',
       'Faltan precios o cantidades en 1 labor.',
-      'Faltan las cargas: póngalas en la configuración de Cultivos.',
-      'Todavía no sirve para sacar un costo por caja.',
+      'Faltan los porcentajes de cuotas patronales y prestaciones: póngalos en la configuración de Cultivos.',
+      'Todavía no sirve para sacar un costo por unidad.',
     ]);
   });
 });

@@ -25,7 +25,7 @@ const cambiarModo = (modo: ModoDeCantidad) => escribirEnTarjeta(props.tarjeta, {
         :model-value="tarjeta.total"
         :etiqueta="`Total del grupo (${enPlural(forma.unidad ?? 'tarea', 2)})`"
         modo-de-entrada="decimal"
-        ayuda="El sistema lo reparte entre quienes están en la labor. Puede dejarlo en blanco y completarlo después."
+        ayuda="Se reparte entre los marcados abajo. Si no sabe el total, déjelo en blanco."
         :error="malEscrito(tarjeta.total) ? 'Escriba un número como 180 o 12.50.' : undefined"
         @update:model-value="cambiarTotal"
       />

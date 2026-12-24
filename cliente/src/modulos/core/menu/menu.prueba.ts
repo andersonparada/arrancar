@@ -191,3 +191,17 @@ describe('grupos y secciones abiertos', () => {
     expect([...abiertos.value].sort()).toEqual(['cuenta', 'soporte']);
   });
 });
+
+describe('una pantalla que ofrecen dos módulos', () => {
+  const entrada = { titulo: 'El día', ruta: '/dia', icono, seccion: 'operacion' as const };
+  const grupo = (clave: string) => ({
+    clave,
+    rutas: [],
+    menu: [{ clave, titulo: clave, icono, entradas: [entrada] }],
+  });
+
+  it('sale una sola vez, y el grupo que queda vacío no se muestra', () => {
+    const menu = construirMenu([grupo('cultivos'), grupo('planilla')], propietario);
+    expect(menu.map((g) => g.clave)).toEqual(['cultivos']);
+  });
+});

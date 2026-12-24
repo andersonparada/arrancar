@@ -3,7 +3,7 @@ import type { TarjetaEnEdicion } from './tipos-del-dia';
 
 /** En qué siembra y lote se hizo cada labor. Sin Vue; cambia la tarjeta en su sitio. */
 type Siembras = readonly api.SiembraParaLabores[];
-type Lugar = Pick<TarjetaEnEdicion, 'lugar' | 'faltaElLugar'>;
+type Lugar = Pick<TarjetaEnEdicion, 'lugar' | 'faltaElLugar' | 'general'>;
 
 const todaLaSiembra = (cicloId: string): api.LugarDeTarjeta => ({ cicloId, lugares: [] });
 
@@ -15,26 +15,38 @@ export function lugarInicial(forma: api.FormaDeLaPantalla, siembras: Siembras): 
 }
 
 /**
- * Lo que se propone del último día: la misma siembra y lote. Sin ellos, una labor de siembra no se da por general:
- * la pantalla no sabe si aquel día fue trabajo general o si todavía no se anotaba en siembras, así que se pregunta.
+ * Lo que se propone del último día: la misma siembra y lote, o el «Trabajo general» que se escogió. Sin eso, una labor
+ * de siembra no se da por general (pudo anotarse antes de poder elegirla), así que se pregunta.
  */
 export function lugarPropuesto(
-  lugar: api.LugarDeTarjeta | undefined,
+  { lugar, general }: Pick<api.TarjetaDeLaPantalla, 'lugar' | 'general'>,
   forma: api.FormaDeLaPantalla,
   siembras: Siembras,
 ): Lugar {
   if (lugar) return { lugar };
-  return forma.enSiembra && siembras.length ? { faltaElLugar: true } : {};
+  if (!forma.enSiembra || !siembras.length) return {};
+  return general ? { general: true } : { faltaElLugar: true };
 }
 
-/** Nulo: trabajo general. Volver a tocar la misma siembra conserva el lote. */
+/** Nulo: trabajo general, escogido entre las siembras. Volver a tocar la misma siembra conserva el lote. */
 export function elegirSiembra(tarjeta: TarjetaEnEdicion, cicloId: string | null): void {
   if (cicloId !== null && tarjeta.lugar?.cicloId === cicloId) return;
   // Lo escrito en «¿Dónde?» sigue valiendo si la labor se queda como general; el texto de una siembra, no.
   if (cicloId !== null || tarjeta.lugar) tarjeta.dondeTexto = '';
   tarjeta.faltaElLugar = false;
-  if (cicloId === null) delete tarjeta.lugar;
-  else tarjeta.lugar = todaLaSiembra(cicloId);
+  if (cicloId === null) {
+    delete tarjeta.lugar;
+    tarjeta.general = true;
+  } else {
+    delete tarjeta.general;
+    tarjeta.lugar = todaLaSiembra(cicloId);
+  }
+}
+
+/** La labor ya no se anota en siembras: se le quita la que tenía, sin que eso cuente como haber escogido. */
+export function dejarSinSiembra(tarjeta: TarjetaEnEdicion): void {
+  elegirSiembra(tarjeta, null);
+  delete tarjeta.general;
 }
 
 /** Nulo: toda la siembra. */
@@ -80,13 +92,14 @@ export function textoDelLugar(tarjeta: TarjetaEnEdicion, siembras: Siembras, enS
   return textoEnLaSiembra(lugar, siembras) ?? (dondeTexto || 'En una siembra');
 }
 
-export function lugarAEnviar({ lugar, faltaElLugar }: Lugar): { lugar?: api.LugarDelEnvio } {
+export function lugarAEnviar({ lugar, faltaElLugar, general }: Lugar): Pick<api.TarjetaDelEnvio, 'lugar' | 'general'> {
   if (faltaElLugar) return { lugar: { cicloId: null } };
-  return lugar ? { lugar } : {};
+  if (lugar) return { lugar };
+  return general ? { general: true } : {};
 }
 
-export function lugarDelBorrador(lugar: api.LugarDelEnvio | undefined): Lugar {
-  if (!lugar) return {};
+export function lugarDelBorrador({ lugar, general }: Pick<api.TarjetaDelEnvio, 'lugar' | 'general'>): Lugar {
+  if (!lugar) return general ? { general: true } : {};
   if (lugar.cicloId === null) return { faltaElLugar: true };
   return { lugar: { cicloId: lugar.cicloId, lugares: lugar.lugares ?? [] } };
 }

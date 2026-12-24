@@ -7,6 +7,8 @@ import type { FormaDeLaPantalla, ModoDeCantidad } from '../../servicios/dias-de-
 
 /** Una persona dentro de una labor, con su casilla solo cuando hay algo que escribir por ella. */
 const props = defineProps<{
+  /** La persona, para llevar hasta su casilla. */
+  persona?: string;
   nombre: string;
   otras: string;
   renglon: RenglonEnEdicion | null;
@@ -45,21 +47,22 @@ const que = computed(() => (campo.value === 'horas' ? 'Horas' : (props.forma.uni
     >
       <component :is="renglon ? Check : Plus" class="size-4 shrink-0" aria-hidden="true" />
       <span class="min-w-0">
-        <span class="block truncate text-sm font-medium">{{ nombre }}</span>
+        <span class="block text-sm font-medium break-words">{{ nombre }}</span>
         <span v-if="candado" class="block text-xs">{{ candado }}</span>
-        <span v-if="otras" class="block truncate text-xs text-tierra-600 dark:text-tierra-300">{{ otras }}</span>
+        <span v-if="otras" class="block text-xs break-words text-tierra-600 dark:text-tierra-300">{{ otras }}</span>
       </span>
     </button>
     <input
       v-if="renglon && campo"
       :value="renglon[campo]"
+      :data-persona="persona"
       inputmode="decimal"
       enterkeyhint="next"
       :aria-label="`${que} de ${nombre}`"
       :placeholder="que"
       :aria-invalid="malEscrito(renglon[campo])"
       :disabled="!!candado"
-      class="h-11 w-24 shrink-0 rounded-lg border-0 bg-white text-right text-base ring-1 ring-tierra-300 focus:ring-2 focus:ring-campo-500 aria-invalid:ring-red-500 dark:bg-tierra-800 dark:ring-tierra-600"
+      class="h-11 w-24 shrink-0 rounded-lg border-0 bg-white pr-3 text-right text-base ring-1 ring-tierra-300 focus:ring-2 focus:ring-campo-500 aria-invalid:ring-red-500 dark:bg-tierra-800 dark:ring-tierra-600"
       @input="escribir"
       @keydown.enter.prevent="$emit('siguiente', $event.target as HTMLElement)"
     />

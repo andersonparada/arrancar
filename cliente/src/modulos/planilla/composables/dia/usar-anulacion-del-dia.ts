@@ -1,5 +1,6 @@
 import { computed, ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiDiasDeCuadrilla } from '../../servicios/dias-de-cuadrilla.api';
 import type { DiaGuardado } from '../../servicios/dias-de-cuadrilla.tipos';
@@ -10,7 +11,8 @@ export function usarAnulacionDelDia(guardado: Ref<DiaGuardado | null>, recargar:
   const abierta = ref(false);
   const motivo = ref('');
   const { enviando, errores, enviar } = usarFormulario();
-  const resumen = computed(() => (guardado.value ? resumenDeAnulacion(guardado.value) : ''));
+  const { moduloActivo } = usarSesion();
+  const resumen = computed(() => (guardado.value ? resumenDeAnulacion(guardado.value, moduloActivo('cultivos')) : ''));
 
   function abrir(): void {
     motivo.value = '';

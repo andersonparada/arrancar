@@ -27,5 +27,6 @@ export function falloDelEnvio(error: unknown): FalloDelEnvio {
 export function avisoDeSesionVencida(guardadoEn: string | null): string {
   if (!guardadoEn) return 'Vuelva a entrar. Lo que escribió todavía no se había guardado.';
   const hora = new Date(guardadoEn).toLocaleTimeString('es-GT', { hour: 'numeric', minute: '2-digit' });
-  return `Vuelva a entrar. Lo último guardado en el borrador es de las ${hora}.`;
+  const texto = `Vuelva a entrar. Lo último guardado en el borrador es de las ${hora}`;
+  return texto.endsWith('.') ? texto : `${texto}.`;
 }

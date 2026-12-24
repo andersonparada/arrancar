@@ -53,6 +53,8 @@ export interface TarjetaEscrita {
   dondeTexto: string | null;
   /** Con `cicloId`, la labor se anota además en Cultivos; sin él, es trabajo general. */
   lugar?: LugarEscrito | null;
+  /** Se escogió «Trabajo general» habiendo siembras donde anotar la labor. */
+  general?: boolean | undefined;
   modoDeCantidad: ModoDeCantidad | null;
   totalDelGrupo: string | null;
   cadaUnoEnLoSuyo: boolean;

@@ -9,9 +9,10 @@ export type * from './tipos-del-dia';
 export const diaVacio = (): DiaEnEdicion => ({ nadieTrabajo: false, causaComun: null, personas: [], tarjetas: [] });
 
 export function personaDeLaLista(persona: api.PersonaDeLaPantalla): PersonaDelDiaEnEdicion {
-  const { presente, prestado, ...datos } = persona;
+  const { presente, prestado, nuevo, ...datos } = persona;
   return {
     ...datos,
+    ...(nuevo ? { esNuevoEnLaFinca: true as const } : {}),
     ref: persona.trabajadorId,
     // Quien ya tiene el día completo en otro lado no se marca solo: el servidor no lo aceptaría.
     situacion: presente && persona.yaAnotado < 1 ? 'presente' : null,
@@ -28,6 +29,8 @@ export function personaDeLaLista(persona: api.PersonaDeLaPantalla): PersonaDelDi
 /** La propuesta: la gente y las labores del último día, sin cantidades ni horas. */
 export function diaPropuesto(pantalla: api.PantallaDelDia): DiaEnEdicion {
   const personas = pantalla.personas.map(personaDeLaLista);
+  // El primer día se marca a mano: quien ya está anotado en otra parte queda al final.
+  if (pantalla.ultimoConGente === null) personas.sort((a, b) => a.yaAnotado - b.yaAnotado);
   const presentes = new Set(personas.filter((p) => p.situacion === 'presente').map((p) => p.ref));
   const formas = new Map(pantalla.formas.map((f) => [f.formaDeLaborId, f]));
   const tarjetas = [...pantalla.tarjetas]
@@ -36,7 +39,7 @@ export function diaPropuesto(pantalla: api.PantallaDelDia): DiaEnEdicion {
     .map((t, indice) => ({
       ...tarjetaNueva(indice + 1, formas.get(t.formaDeLaborId)!),
       dondeTexto: t.dondeTexto ?? '',
-      ...lugarPropuesto(t.lugar, formas.get(t.formaDeLaborId)!, pantalla.siembras ?? []),
+      ...lugarPropuesto(t, formas.get(t.formaDeLaborId)!, pantalla.siembras ?? []),
       modo: t.modoDeCantidad ?? formas.get(t.formaDeLaborId)!.cantidadPropuesta,
       renglones: t.personas.filter((ref) => presentes.has(ref)).map(renglonNuevo),
     }));

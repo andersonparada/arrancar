@@ -15,12 +15,18 @@ export const tresCifras = (costos: CostosDelCiclo, estimada: ManoDeObraEstimada)
   { nombre: 'Total con lo estimado (provisional)', valor: oSinCalcular(estimada.totalConLoEstimado) },
 ];
 
-export const desgloseDeLoEstimado = (estimada: ManoDeObraEstimada): CifraDeCosto[] => [
-  { nombre: 'Salario, con séptimo', valor: formatearMonto(estimada.salarial) },
-  { nombre: 'Bonificación incentivo', valor: formatearMonto(estimada.bonificacion) },
-  { nombre: 'Cuotas patronales', valor: formatearMonto(estimada.cuotasPatronales) },
-  { nombre: 'Prestaciones', valor: formatearMonto(estimada.prestaciones) },
-];
+/** Sin total no hay partes que mostrar; sin los porcentajes, cuotas y prestaciones no son «cero». */
+export function desgloseDeLoEstimado(estimada: ManoDeObraEstimada): CifraDeCosto[] {
+  const calculada = (monto: string) => oSinCalcular(estimada.total === null ? null : monto);
+  const deCargas = (monto: string) =>
+    estimada.total !== null && estimada.faltanCargas && Number(monto) === 0 ? 'Falta configurar' : calculada(monto);
+  return [
+    { nombre: 'Salario, con séptimo', valor: calculada(estimada.salarial) },
+    { nombre: 'Bonificación incentivo', valor: calculada(estimada.bonificacion) },
+    { nombre: 'Cuotas patronales', valor: deCargas(estimada.cuotasPatronales) },
+    { nombre: 'Prestaciones', valor: deCargas(estimada.prestaciones) },
+  ];
+}
 
 const labores = (cuantas: number) => `${cuantas} ${cuantas === 1 ? 'labor' : 'labores'}`;
 
@@ -30,7 +36,10 @@ export function avisosDeLoEstimado(estimada: ManoDeObraEstimada): string[] {
   const avisos: string[] = [];
   if (laboresPendientes) avisos.push(`Falta pagar en la planilla ${labores(laboresPendientes)}.`);
   if (laboresIncompletas) avisos.push(`Faltan precios o cantidades en ${labores(laboresIncompletas)}.`);
-  if (faltanCargas) avisos.push('Faltan las cargas: póngalas en la configuración de Cultivos.');
-  if (laboresIncompletas || faltanCargas) avisos.push('Todavía no sirve para sacar un costo por caja.');
+  if (faltanCargas)
+    avisos.push(
+      'Faltan los porcentajes de cuotas patronales y prestaciones: póngalos en la configuración de Cultivos.',
+    );
+  if (laboresIncompletas || faltanCargas) avisos.push('Todavía no sirve para sacar un costo por unidad.');
   return avisos;
 }

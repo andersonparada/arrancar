@@ -12,7 +12,7 @@ import type { Formas } from './reglas-del-dia';
 import type { FormaDeLaPantalla } from '../../servicios/dias-de-cuadrilla.tipos';
 
 export const NOMBRES_DE_CAUSA = {
-  acordado: 'Se fue o así se acordó',
+  acordado: 'Se fue antes o así quedamos',
   lluvia: 'Llovió',
   empresa: 'Faltó material o lo mandó la empresa',
 } as const;
@@ -59,6 +59,7 @@ export function sumaDeLaTarjeta(tarjeta: TarjetaEnEdicion, forma: FormaDeLaPanta
   if (!gente) return 'Sin personas todavía';
   if (forma.forma === 'destajo') return `${personasEn(gente)}, ${sumaDeCantidades(tarjeta, forma.unidad ?? 'tarea')}`;
   if (forma.forma === 'hora') {
+    if (tarjeta.renglones.every((r) => comoNumero(r.horas) === null)) return `${personasEn(gente)}, faltan las horas`;
     const horas = sumar(tarjeta.renglones.map((r) => r.horas));
     return `${personasEn(gente)}, ${horas} ${horas === 1 ? 'hora' : 'horas'} en total`;
   }
@@ -68,10 +69,22 @@ export function sumaDeLaTarjeta(tarjeta: TarjetaEnEdicion, forma: FormaDeLaPanta
 /** Lo que quedó guardado, para compararlo con el cuaderno: solo lo que de verdad se mandó. */
 export function sumasDelDia(dia: DiaEnEdicion, formas: Formas): string[] {
   if (dia.nadieTrabajo) return ['Nadie trabajó'];
-  return tarjetasQueViajan(dia).map((tarjeta) => {
+  const labores = tarjetasQueViajan(dia).map((tarjeta) => {
     const forma = formas.get(tarjeta.formaDeLaborId)!;
     return `${tituloDeTarjeta(forma)}: ${sumaDeLaTarjeta(tarjeta, forma)}`;
   });
+  return [asistenciaDe(dia), ...labores];
+}
+
+const vinieronN = (cuantos: number) => `${cuantos} ${cuantos === 1 ? 'vino' : 'vinieron'}`;
+
+/** Lo primero que se coteja con el cuaderno: cuántos vinieron y quién no. */
+function asistenciaDe(dia: DiaEnEdicion): string {
+  const conSituacion = (situacion: string) => dia.personas.filter((p) => p.situacion === situacion);
+  const lista = (texto: string, personas: PersonaDelDiaEnEdicion[]) =>
+    personas.length ? ` ${texto}: ${personas.map(nombreDe).join(', ')}.` : '';
+  const faltas = lista('Faltaron', conSituacion('falto'));
+  return `${vinieronN(presentes(dia).length)}.${faltas}${lista('Con permiso', conSituacion('permiso'))}`;
 }
 
 /** «Misma cantidad a todos», antes de aplicarlo: «4 personas × 45 = 180 cajas». */
@@ -82,43 +95,64 @@ export function resultadoDeRepetir(personas: number, texto: string, unidad: stri
   return `${personasEn(personas)} × ${cada} = ${total} ${enPlural(unidad, total)}`;
 }
 
-const algunos = (personas: PersonaDelDiaEnEdicion[]) => {
-  const nombres = personas.slice(0, 3).map(nombreDe).join(', ');
-  return personas.length > 3 ? `${nombres} y ${personas.length - 3} más` : nombres;
-};
+const enLista = (textos: string[]) =>
+  textos.length > 1 ? `${textos.slice(0, -1).join(', ')} y ${textos.at(-1)}` : (textos[0] ?? '');
 
-/** ¿Vino exactamente quien se proponía? (todos los de la lista marcados como al abrir) */
-function igualQueLaPropuesta(dia: DiaEnEdicion, propuestos: ReadonlySet<string>): boolean {
-  const vinieron = presentes(dia);
-  return vinieron.length === propuestos.size && vinieron.every((p) => propuestos.has(p.ref));
+export { enLista };
+
+const algunos = (personas: PersonaDelDiaEnEdicion[]) =>
+  personas.length > 3
+    ? `${personas.slice(0, 3).map(nombreDe).join(', ')} y ${personas.length - 3} más`
+    : enLista(personas.map(nombreDe));
+
+/** El último día en que alguien vino; nulo en el primer día de la cuadrilla. */
+type UltimoDia = { fecha: string; personas: readonly string[] } | null;
+
+export interface TextoDeLaBarra {
+  texto: string;
+  /** Con qué comparar, en gris debajo de la cuenta. */
+  nota?: string;
 }
 
-interface Propuesta {
-  refs: ReadonlySet<string>;
-  /** El último día anotado, si se sabe. */
-  fecha: string | null;
+/** Compara con quienes de verdad vinieron ese día, no con la propuesta. */
+function comparacionCon(dia: DiaEnEdicion, ultimo: UltimoDia): TextoDeLaBarra {
+  const vinieron = presentes(dia);
+  const cuenta = `${vinieronN(vinieron.length)}.`;
+  if (!ultimo) return { texto: cuenta, nota: 'Es el primer día de esta cuadrilla: revise la lista.' };
+  const antes = new Set(ultimo.personas);
+  if (vinieron.length === antes.size && vinieron.every((p) => antes.has(p.ref))) {
+    return { texto: cuenta, nota: `La misma gente del ${diaCorto(ultimo.fecha)}.` };
+  }
+  const faltas = dia.personas.filter((p) => p.situacion === 'falto').length;
+  const texto = faltas ? `${vinieronN(vinieron.length)}, ${faltas} ${faltas === 1 ? 'faltó' : 'faltaron'}.` : cuenta;
+  return { texto, nota: `El ${diaCorto(ultimo.fecha)} ${antes.size === 1 ? 'vino' : 'vinieron'} ${antes.size}.` };
 }
 
 /** La línea de la barra fija: cuántos vinieron y a quién le falta labor, sin ventana de confirmación. */
-export function textoDeLaBarra(dia: DiaEnEdicion, propuesta: Propuesta): string {
-  if (dia.nadieTrabajo) return 'Nadie trabajó';
-  const vinieron = presentes(dia).length;
-  const faltan = sinLabor(dia);
-  if (dia.tarjetas.length && faltan.length) {
-    return `${vinieron - faltan.length} de ${vinieron} con labor. Faltan: ${algunos(faltan)}`;
-  }
-  const texto = `${vinieron} ${vinieron === 1 ? 'presente' : 'presentes'}`;
-  const igual = propuesta.fecha && igualQueLaPropuesta(dia, propuesta.refs);
-  return igual ? `${texto}, igual que el ${diaCorto(propuesta.fecha!)}` : texto;
+export function textoDeLaBarra(dia: DiaEnEdicion, ultimo: UltimoDia): TextoDeLaBarra {
+  if (dia.nadieTrabajo) return { texto: 'Nadie trabajó' };
+  const sin = sinLabor(dia);
+  if (dia.tarjetas.length && sin.length) return { texto: `${sin.length} sin labor: ${algunos(sin)}.` };
+  return comparacionCon(dia, ultimo);
+}
+
+/** «Dejó este día a medias a las 8:40 p. m.», con la fecha solo si no fue hoy. */
+export function textoDelBorrador(guardadoEn: string, ahora = new Date()): string {
+  const cuando = new Date(guardadoEn);
+  const hora = cuando.toLocaleTimeString('es-GT', { hour: 'numeric', minute: '2-digit' });
+  const local = `${cuando.getFullYear()}-${cuando.getMonth() + 1}-${cuando.getDate()}`;
+  const esHoy = cuando.toDateString() === ahora.toDateString();
+  const texto = `Dejó este día a medias ${esHoy ? '' : `el ${diaCorto(local)} `}a las ${hora}`;
+  return texto.endsWith('.') ? texto : `${texto}.`;
 }
 
 /** Lo que va a pasar al anular, antes de confirmarlo. */
-export function resumenDeAnulacion(dia: {
-  fecha: string;
-  cuadrilla: string;
-  personas: unknown[];
-  tarjetas: unknown[];
-}) {
+export function resumenDeAnulacion(
+  dia: { fecha: string; cuadrilla: string; personas: unknown[]; tarjetas: { lugar?: unknown }[] },
+  conCultivos = false,
+) {
   const labores = `${dia.tarjetas.length} ${dia.tarjetas.length === 1 ? 'labor' : 'labores'}`;
-  return `Se anula el ${diaCorto(dia.fecha)} de ${dia.cuadrilla}: ${personasEn(dia.personas.length)} y ${labores}. Lo anotado deja de pagarse y la fecha queda libre para anotarla de nuevo.`;
+  const deCultivos =
+    conCultivos && dia.tarjetas.some((t) => t.lugar) ? ' También se anulan sus labores en Cultivos.' : '';
+  return `Se anula el ${diaCorto(dia.fecha)} de ${dia.cuadrilla}: ${personasEn(dia.personas.length)} y ${labores}. Lo anotado deja de pagarse y la fecha queda libre para anotarla de nuevo.${deCultivos}`;
 }

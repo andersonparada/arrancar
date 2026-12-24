@@ -49,7 +49,7 @@ function tarjetaDelBorrador(tarjeta: api.TarjetaDelEnvio, clave: number): Tarjet
     clave,
     formaDeLaborId: tarjeta.formaDeLaborId,
     dondeTexto: tarjeta.dondeTexto ?? '',
-    ...lugarDelBorrador(tarjeta.lugar),
+    ...lugarDelBorrador(tarjeta),
     modo: tarjeta.modoDeCantidad ?? 'por_persona',
     total: tarjeta.totalDelGrupo ?? '',
     renglones: tarjeta.renglones.map((r) => ({

@@ -8241,3 +8241,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — Ventas y cobros CXC-DG-A, programado con pendientes.** El dinero recibido sin caja se suma en un solo saldo; el depósito lleva las ventas de contado con su tope (y se puede anotar tarde con motivo), se
   corrige en una sola operación, y al anular una venta sin caja se anota con qué se regresó cada pago. Faltan detalles del reporte, parte de las pruebas con cifras, el navegador y la revisión de `seguridad` y
   `contador-guatemala`: `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG-A: cómo quedó».
+- **2026-12-23, PL-DIA-10 hecho.** Medido «El día de la cuadrilla» (tiempos de captura estimados, no de una persona) y corregido lo
+  que daba cifras malas o estorbaba: la propuesta ya no marca gente que no se sabe que vino, se avisa de una cantidad rara y tocar una
+  casilla reemplaza su contenido. Falta verlo en un teléfono. Detalle en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.16.

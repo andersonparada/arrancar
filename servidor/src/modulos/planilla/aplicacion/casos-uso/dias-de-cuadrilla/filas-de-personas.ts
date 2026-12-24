@@ -21,6 +21,7 @@ function filaDeLaPantalla(
     ...nombres.get(persona.trabajadorId)!,
     presente: vienePresente(persona),
     prestado: persona.prestado,
+    ...(persona.nuevo ? { nuevo: true as const } : {}),
     conAusencia: ausentes.has(persona.trabajadorId),
     conSueldo: condicion.tipoDePago === 'sueldo',
     yaAnotado: (registrado.get(persona.trabajadorId)?.dias ?? 0) / 10_000,

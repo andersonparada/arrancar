@@ -34,6 +34,13 @@ export async function darDeAltaVarias(
 export const nuevaCuadrilla = (cuenta: CuentaDePrueba, escenario: EscenarioDePlanilla) =>
   crearCuadrilla(cuenta, cuadrillaPropia(escenario));
 
+/** Como si hubiera entrado ese día: el alta de las pruebas siempre empieza el 2 de marzo. */
+export const moverElIngreso = (trabajadorId: string, fecha: string) =>
+  comoPropietario('update planilla.relaciones_laborales set fecha_de_inicio = $2 where trabajador_id = $1', [
+    trabajadorId,
+    fecha,
+  ]);
+
 /** Una labor con su forma de pago y, si se da, su precio general desde el inicio de las pruebas. */
 export async function crearForma(
   cuenta: CuentaDePrueba,

@@ -68,7 +68,7 @@ describe('la causa del día incompleto', () => {
     edicion.quitarTarjeta(dia, 1);
     const riego = edicion.agregarTarjeta(dia, RIEGO);
     edicion.tocarEnTarjeta(riego, 'ana');
-    expect(queImpideGuardar({ dia, formas })).toContain('Escriba cuántas horas en Riego');
+    expect(queImpideGuardar({ dia, formas })).toContain('Faltan las horas de Riego.');
     riego.renglones[0]!.horas = '5';
     expect(estaIncompleto(dia, dia.personas[0]!, formas)).toBe(true);
     riego.renglones[0]!.horas = '8';

@@ -57,6 +57,7 @@ const esquemaTarjeta = z.strictObject({
   orden: z.number().int().min(1).max(30),
   dondeTexto: textoOpcional(120),
   lugar: esquemaLugar.nullable().default(null),
+  general: z.boolean().optional(),
   modoDeCantidad: z.enum(MODOS_DE_CANTIDAD).nullable().default(null),
   totalDelGrupo: numeroDeDos
     .refine((v) => Number(v) > 0, 'El total es mayor que cero.')

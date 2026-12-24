@@ -10,6 +10,7 @@ const tarjeta = (id: string, cambios: object = {}) => ({
   textoDelLugar: null as string | null,
   lugar: { cicloId: 'c1', lugares: [lote('p1')] },
   cadaUnoEnLoSuyo: false,
+  generalElegido: false,
   orden: 1,
   modoDeCantidad: null,
   totalDelGrupo: null,

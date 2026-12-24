@@ -30,6 +30,8 @@ export interface PersonaDeLaPantalla {
   codigo: string;
   presente: boolean;
   prestado: boolean;
+  /** Se contrató después del último día de la cuadrilla: no viene marcado. */
+  nuevo?: true;
   conSueldo: boolean;
   conAusencia: boolean;
   /** Parte del día (0 a 1) que ya tiene anotada en otro lado. */
@@ -42,6 +44,8 @@ export interface TarjetaDeLaPantalla {
   orden: number;
   dondeTexto: string | null;
   lugar?: LugarDeTarjeta;
+  /** Aquel día, pudiendo elegir siembra, se escogió «Trabajo general». */
+  general?: true;
   modoDeCantidad: ModoDeCantidad | null;
   cadaUnoEnLoSuyo: boolean;
   personas: string[];
@@ -58,6 +62,8 @@ export interface FormaDeLaPantalla {
   tienePrecio: boolean;
   /** Se puede anotar en una siembra. */
   enSiembra?: true;
+  /** A destajo: lo mayor anotado por la cuadrilla en los últimos días, por persona y del grupo. */
+  antes?: { porPersona: number; total: number; fecha: string };
 }
 
 export interface BorradorDelDia {
@@ -73,6 +79,8 @@ export interface PantallaDelDia {
   diaId: string | null;
   hayJornada: boolean;
   personas: PersonaDeLaPantalla[];
+  /** El último día en que alguien vino; nulo en el primer día de la cuadrilla. */
+  ultimoConGente?: { fecha: string; personas: string[] } | null;
   omitidas: string[];
   tarjetas: TarjetaDeLaPantalla[];
   formas: FormaDeLaPantalla[];
@@ -100,6 +108,8 @@ export interface TarjetaDelEnvio {
   orden: number;
   dondeTexto: string | null;
   lugar?: LugarDelEnvio;
+  /** Se escogió «Trabajo general» habiendo siembras. */
+  general?: true;
   modoDeCantidad: ModoDeCantidad | null;
   totalDelGrupo: string | null;
   cadaUnoEnLoSuyo: boolean;
@@ -166,6 +176,8 @@ export interface TarjetaGuardada {
   descripcion: string;
   dondeTexto: string | null;
   lugar?: LugarDeTarjeta;
+  /** Se escogió «Trabajo general» habiendo siembras. */
+  general?: true;
   modoDeCantidad: ModoDeCantidad | null;
   totalDelGrupo: string | null;
   renglones: { persona: string; parte: string; horas: string | null; cantidad: string | null; pendiente: boolean }[];
