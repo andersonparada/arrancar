@@ -38,4 +38,16 @@ describe('lectura reservada de las líneas contables', () => {
     expect(lectores.length).toBeGreaterThan(0);
     for (const nombre of lectores) expect(leer(nombre), nombre).toContain('reservaLevantada');
   });
+
+  it('quien muestra el nombre del tercero lo une por el tercero visible o lo enmascara', () => {
+    const lectores = archivos.filter(
+      (nombre) => nombre !== 'lectura-reservada.ts' && leer(nombre).includes('terceros.nombreMostrar'),
+    );
+
+    expect(lectores.length).toBeGreaterThan(0);
+    for (const nombre of lectores) {
+      expect(leer(nombre), nombre).toContain('eq(terceros.id, terceroVisible)');
+      expect(leer(nombre), nombre).not.toContain('eq(terceros.id, lineasDePartida.terceroId)');
+    }
+  });
 });

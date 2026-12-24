@@ -30,6 +30,10 @@ describe('lo que el auxiliar no puede asignar', () => {
     expect(aviso).toMatch(/Q\s500\.00 al Debe y Q\s500\.00 al Haber/);
   });
 
+  it('dice que lo anterior se anula entre sí cuando el saldo quedó en cero', () => {
+    expect(avisoSinTercero(reporte({ haber: '0.00' }))).toMatch(/Debe y Haber que se anulan entre sí/);
+  });
+
   it('cuenta lo anterior al rango', () => {
     const solo = avisoSinTercero(reporte({ haber: '0.00', saldoAnterior: '-90.00' }));
     const ambos = avisoSinTercero(reporte({ saldoAnterior: '90.00' }));

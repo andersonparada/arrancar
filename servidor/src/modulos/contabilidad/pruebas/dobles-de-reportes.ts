@@ -74,7 +74,12 @@ export class AuxiliarFijo implements ConsultasDelAuxiliar {
   lineasFijas: LineaDeLibro[] = [];
 
   pide = false;
-  sumasSinTercero: SumasSinTercero = { inicialCentavos: 0, debeCentavos: 0, haberCentavos: 0 };
+  sumasSinTercero: SumasSinTercero = {
+    inicialCentavos: 0,
+    debeCentavos: 0,
+    haberCentavos: 0,
+    movidoAntesCentavos: 0,
+  };
   lineasSinTerceroFijas: LineaDeLibro[] = [];
 
   async pideTercero() {

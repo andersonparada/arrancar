@@ -133,6 +133,17 @@ describe('el auxiliar por tercero', () => {
   });
 });
 
+describe('el auxiliar y el Mayor con una línea reservada (CT-TER-A)', () => {
+  it('el embargo no sale como «sin tercero» y el total cuadra con el Mayor para los dos usuarios', async () => {
+    for (const lector of [sinPermiso, conPermiso]) {
+      const { cuerpo } = await auxiliarDe(lector);
+      expect(cuerpo).toMatchObject({ sinTercero: null, saldoFinal: '-20.00', saldoDelMayor: '-20.00' });
+    }
+    const buscado = await auxiliarDe(sinPermiso, `&terceroId=${juzgado}`);
+    expect(buscado.cuerpo).toMatchObject({ terceros: [], sinTercero: null });
+  });
+});
+
 describe('el mayor y el diario', () => {
   it('no llevan el beneficiario ni el expediente para quien no tiene el permiso', async () => {
     const mayor = await sinPermiso.get(

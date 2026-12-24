@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
   RUTA_DE_REPORTES,
+  partidaManual,
   prepararEscenarioDeReportes,
   type EscenarioDeReportes,
 } from './soporte/escenario-de-reportes.js';
@@ -147,5 +148,23 @@ describe('Auxiliar por tercero', () => {
     const auxiliar = await pedir('auxiliar-por-tercero', `desde=2026-01-01&hasta=2026-01-31&${cuenta()}`);
 
     expect(auxiliar).toMatchObject({ sinTercero: null, saldoDelMayor: '-1020.00' });
+  });
+
+  it('si lo sin tercero de antes del rango se anula entre sí, el renglón sale igual', async () => {
+    const { cuentas } = escenario;
+    await partidaManual(escenario, {
+      tipo: 'diario',
+      fecha: '2026-03-01',
+      glosa: 'Se salda el gasto',
+      referenciaDeRespaldo: 'Hoja de trabajo del contador',
+      lineas: [
+        { cuentaId: cuentas.iva, debe: '900.00', haber: '0' },
+        { cuentaId: cuentas.gasto, debe: '0', haber: '900.00' },
+      ],
+    });
+
+    const auxiliar = await pedir('auxiliar-por-tercero', `desde=2026-06-01&hasta=2026-06-30&cuentaId=${cuentas.gasto}`);
+
+    expect(auxiliar.sinTercero).toMatchObject({ saldoAnterior: '0.00', saldoFinal: '0.00', movimientos: [] });
   });
 });

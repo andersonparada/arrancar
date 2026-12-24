@@ -130,6 +130,16 @@ describe('VerAuxiliarPorTercero', () => {
     return { ...base, ver: new VerAuxiliarPorTercero(base.dependencias) };
   }
 
+  it('avisa de lo sin tercero de antes del rango aunque su Debe y su Haber se anulen', async () => {
+    const base = escenario();
+    const ceros = { inicialCentavos: 0, debeCentavos: 0, haberCentavos: 0 };
+    base.auxiliar.sumasSinTercero = { ...ceros, movidoAntesCentavos: 20000 };
+
+    const resultado = await base.ver.ejecutar(operador, { ...ENERO, cuentaId: 'proveedores' });
+
+    expect(resultado.sinTercero).toMatchObject({ saldoAnterior: '0.00', saldoFinal: '0.00', movimientos: [] });
+  });
+
   it('por tercero, con saldo anterior, movimientos y saldo final; omite al que no se movió', async () => {
     const { ver } = escenario();
 
@@ -145,7 +155,8 @@ describe('VerAuxiliarPorTercero', () => {
   });
 
   const sinTerceroDe = (base: ReturnType<typeof escenario>, debe: number, haber: number) => {
-    base.auxiliar.sumasSinTercero = { inicialCentavos: 0, debeCentavos: debe, haberCentavos: haber };
+    const sumas = { inicialCentavos: 0, debeCentavos: debe, haberCentavos: haber };
+    base.auxiliar.sumasSinTercero = { ...sumas, movidoAntesCentavos: 0 };
     base.saldos.movimientosFijos = [
       { cuentaId: 'proveedores', inicialCentavos: -10000, debeCentavos: debe, haberCentavos: 5000 + haber },
     ];

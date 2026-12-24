@@ -49,6 +49,10 @@ export function lineaDeLibro(fila: FilaDeLineaDeLibro): LineaDeLibro {
 export const inicialDe = (rango: RangoDeFechas): SQL<string> =>
   sql<string>`coalesce(sum(case when not (${desdeDelRango(rango)}) then ${lineasDePartida.debe} - ${lineasDePartida.haber} else 0 end), 0)`;
 
+/** Todo lo que se movió antes del rango, sin que el Debe reste al Haber. */
+export const movidoAntesDe = (rango: RangoDeFechas): SQL<string> =>
+  sql<string>`coalesce(sum(case when not (${desdeDelRango(rango)}) then ${lineasDePartida.debe} + ${lineasDePartida.haber} else 0 end), 0)`;
+
 const sumaDelRango = (columna: PgColumn, rango: RangoDeFechas): SQL<string> =>
   sql<string>`coalesce(sum(case when ${desdeDelRango(rango)} and ${hastaDelRango(rango)} then ${columna} else 0 end), 0)`;
 

@@ -20,6 +20,7 @@ import {
   haberDelRango,
   inicialDe,
   lineaDeLibro,
+  movidoAntesDe,
   ordenDelDiario,
 } from './sumas-de-reportes.js';
 
@@ -106,14 +107,22 @@ export class ConsultasDelAuxiliarDrizzle implements ConsultasDelAuxiliar {
 
   async sinTercero({ rango, cuentaId }: { rango: RangoDeFechas; cuentaId: string }): Promise<SumasSinTercero> {
     const [fila] = await transaccionEnCurso()
-      .select({ inicial: inicialDe(rango), debe: debeDelRango(rango), haber: haberDelRango(rango) })
+      .select({
+        inicial: inicialDe(rango),
+        debe: debeDelRango(rango),
+        haber: haberDelRango(rango),
+        movidoAntes: movidoAntesDe(rango),
+      })
       .from(lineasDePartida)
       .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
       .where(sinTerceroEnLaCuenta(cuentaId, rango.hasta));
+    // Una suma sin `group by` siempre devuelve una fila, con ceros si no hay líneas.
+    const { inicial, debe, haber, movidoAntes } = fila!;
     return {
-      inicialCentavos: aCentavos(fila?.inicial ?? '0'),
-      debeCentavos: aCentavos(fila?.debe ?? '0'),
-      haberCentavos: aCentavos(fila?.haber ?? '0'),
+      inicialCentavos: aCentavos(inicial),
+      debeCentavos: aCentavos(debe),
+      haberCentavos: aCentavos(haber),
+      movidoAntesCentavos: aCentavos(movidoAntes),
     };
   }
 
