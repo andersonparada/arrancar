@@ -87,6 +87,19 @@ export function hallazgoDeSoportesRetirados(cantidad: number): HallazgoDeCierre[
   ];
 }
 
+export function hallazgoDeReclasificaciones(cantidad: number): HallazgoDeCierre[] {
+  if (cantidad === 0) return [];
+  return [
+    {
+      codigo: 'reclasificaciones_de_ejercicio_anterior',
+      nivel: 'aviso',
+      mensaje:
+        `${plural(cantidad, 'movimiento de un año anterior cambió', 'movimientos de un año anterior cambiaron')} ` +
+        'de concepto: revise con su contador si debe rectificar la declaración de ISR de ese año.',
+    },
+  ];
+}
+
 export function hallazgoDeReversas(cantidad: number): HallazgoDeCierre[] {
   if (cantidad === 0) return [];
   return [

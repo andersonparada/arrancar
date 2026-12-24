@@ -1349,7 +1349,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-l** | **Pendiente; obligatorio antes del primer cliente en producción que use Activos fijos con Contabilidad.** Costo manual de un **activo del balance** con contrapartida de resultados (`planilla_de_obra`, `donacion_recibida`, `otra`) de un ejercicio anterior: anularlo carga `ajustes_de_ejercicios_anteriores`, no el gasto ni el ingreso de este año; registrarlo abona ajustes, para lo que el evento lleva la fecha propia del costo; pasarlo a otra obra no cambia. Registro y anulación, en el mismo paso. Pruebas: anulado en otro año; anulado y registrado otra vez, con fecha de cada año; pasado a otra obra en otro año y anulado después; en una mejora con varias procedencias; anterior al inicio contable; contrapartida de balance, sin cambio; versión 1, sin cambio. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-23): CT-ORI-g, costos manuales de un bien de control», punto 3 | backend | CT-ORI-g | — |
 | **CT-LOC** | **Hecho (2026-12-23; «CT-LOC hecho» al final, con decisiones y pendientes).** Las líneas de distinta localidad o departamento ya no se juntan ni se compensan entre sí en las partidas automáticas y de apertura. Sin migración. Es el primer commit de CT-ORI-m | backend | — | — |
 | **CT-ORI-m** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-m hecho», al final).** Reconocer lo ya contabilizado por la partida original y no por el enlace de hoy: (H1) una reclasificación de faltante o pérdida que se reprocesa ya en otro ejercicio no hace partida; (H2) el IVA ya declarado de una compra anulada va a `iva_por_rectificar` aunque el enlace haya cambiado; (H3) lo mismo con la nota de crédito que fue a «otros ingresos»; (H4) el soporte retirado vuelve desde la cuenta que lo recibió; (H5) el mensaje de cuenta inactiva dice cuál es y qué hacer; (H6) aviso de una cuenta sin enlace que quedó con saldo; (H8) el gasto reclasificado sale de la cuenta que lo recibió; (H9) el cierre sigue contando lo que quedó en la cuenta vieja; (H11) el recálculo de un costo corrige la cuenta que cargó la salida. Además, dos centros de costo de la misma cuenta ya no se juntan en una línea (es CT-LOC: se corrige una sola vez). Los centros de costo ya no se juntan en una línea: hecho en CT-LOC. Dictamen: «CT-ORI-m: dictamen (2026-12-23)»; diseño validado por `contador-guatemala`, con ajustes ya incorporados, y confirmado por el representante el 2026-12-23: «CT-ORI-m: diseño de datos (2026-12-23)», al final. **Se suma (2026-12-23, CT-ORI-h):** el enlace o la categoría del proveedor cambiados después de armar la apertura; la partida que anula algo recogido debe usar la cuenta que usó la apertura. Prueba: cambiar el enlace de la puente y el de Proveedores después de armar y anular la compra; las dos cuentas quedan en 0 | backend | CT-ORI-g, CT-FI, CT-ORI-h1 | — |
-| **CT-ORI-n** | **Pendiente; obligatorio antes del primer cliente en producción.** Reclasificar un movimiento bancario (H10): en el mismo ejercicio sale de la cuenta que de verdad se usó; en otro, de resultados a resultados no hay partida y queda el aviso, y entre resultados y balance la parte de resultados va a `ajustes_de_ejercicios_anteriores`. Regla del contador en «CT-ORI-m: diseño de datos (2026-12-23)», sección 4; el momento, confirmado por el representante el 2026-12-23: no es condición de la primera demo. Evalúa también el límite (b) de H8 | backend | CT-ORI-m | — |
+| **CT-ORI-n** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-n hecho», al final).** Reclasificar un movimiento bancario (H10): en el mismo ejercicio sale de la cuenta que de verdad se usó; en otro, de resultados a resultados no hay partida y queda el aviso, y entre resultados y balance la parte de resultados va a `ajustes_de_ejercicios_anteriores`. Regla del contador en «CT-ORI-m: diseño de datos (2026-12-23)», sección 4; el momento, confirmado por el representante el 2026-12-23: no es condición de la primera demo. Con él van los arreglos de la revisión de CT-ORI-m (orden de H11, fecha de los cargos y lo usado por documento) | backend | CT-ORI-m | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | **CT-INV-ac** (**hecho** 2026-12-22; ver «CT-INV-ac: hecho» al final) | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
 | **CT-INV-b** (**hecho** 2026-12-22, servidor; ver «CT-INV-b: hecho» y «CT-INV-b: respuesta del representante» al final) | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
@@ -9719,7 +9719,8 @@ H10 queda en CT-ORI-n.
 
 **Decisiones al programar.**
 
-- El diseño no deja preguntas abiertas sobre H11 ni sobre el punto 5; se programó lo recomendado.
+- El diseño no traía preguntas abiertas sobre el punto 5; se programó lo recomendado. Sobre H11 sí quedaba una por hacer al
+  contador, que la contestó al revisar el paso (abajo); el orden se corrigió en CT-ORI-n.
 - La contraria de algo recogido toma la cuenta de la partida de apertura del módulo que informó el rol, por rol y tercero o llave. Si no
   hay una sola cuenta que responda, sigue el enlace de hoy (`hechos/cuentas-de-la-apertura.ts`).
 - En la vuelta de otro ejercicio, la línea de ajustes se reconoce por su rol; ya no hace falta leer la historia de la compra para eso.
@@ -9740,12 +9741,76 @@ H10 queda en CT-ORI-n.
   cuadratura del primero lo marcará. La prueba de tipos cambiados fecha ahora la rebaja y la devolución el día de sus notas. **Falta que
   `contador-guatemala` y el representante confirmen que la regla rige también aquí.**
 
+**Respuesta de `contador-guatemala` sobre H11 (2026-12-24, en la revisión del paso).** El punto 5 no se prueba en la salida antes
+que la línea igual del reparto. Orden: (1) línea del mismo rol y llave, o su alternativa, en la salida; (2) lo mismo en el
+reparto; (3) solo si ninguno la tiene, el punto 5 en la salida; (4) el punto 5 en el reparto. Por qué: la línea exacta del reparto
+prueba dónde quedó ese flete y el punto 5 es una deducción; es lo que ya dice el diseño («si ahí no hay línea de esa función, el
+del propio reparto»). El mismo orden vale para lo de años anteriores. Es criterio contable, no regla de ley. **Caso:** faltante de
+Q1,000 en A, «con soporte» pasa de A a C2, un flete de Q100 sobre esa salida va a C2 y después baja Q40: queda A 1,000 y C2 60
+(antes, A 960 y C2 100). Programado en CT-ORI-n.
+
+**Respuesta de `contador-guatemala` sobre la regla de «Fecha» de H8 (2026-12-24).** **Sí rige** también para la devolución o la
+rebaja fechada antes que su nota de crédito: no se corrige en el mayor algo que todavía no estaba asentado, y así no se cruza de
+ejercicio. La diferencia entre el kardex y el mayor es de corte y se explica en la cuadratura. **Falta solo la confirmación del
+representante.**
+
 **Pendientes.**
 
-- CT-ORI-n (H10).
+- CT-ORI-n (H10). Hecho.
 - Al publicar, revisar que no haya líneas automáticas sin rol: las anteriores a la `0034` no lo tienen y quedan con error
   (`partida_sin_rol`) la anulación de un IVA ya declarado y la de un cheque de apertura ligado.
-- Contra PostgreSQL hay pruebas nuevas de las protecciones de las columnas, de H6 y de H11, y las de H1 pasan por las de soporte y
-  pérdidas; H2, H3, H4, H8 y la contraria con la cuenta de la apertura con el enlace cambiado solo están probados en memoria.
+- Contra PostgreSQL hay pruebas de las protecciones de las columnas, de H6 y de H11, y las de H1 pasan por las de soporte y
+  pérdidas. Las de H2, H3, H4, H8, H9, la contraria con la cuenta de la apertura, el cheque ligado y «otra empresa no ve las
+  líneas» se sumaron en CT-ORI-n.
 - Siguen las dos notas de «CT-LOC hecho»: el Debe del soporte completado o retirado no lleva centro de costo, y la vuelta de la puente en
   otro ejercicio lo pierde al pasar a ajustes o a otros ingresos.
+
+## CT-ORI-n hecho (2026-12-24, servidor)
+
+H10 y los arreglos de la revisión de CT-ORI-m. Migración `0035_ct_ori_n_aviso_de_reclasificacion` (solo suma el aviso
+`reclasificacion_de_ejercicio_anterior` al `check` de `hechos`). Sin pantallas, permisos, rutas ni configuración nuevos.
+
+**Qué hace.** `ReclasificadorDeMovimiento` completa la partida de `bancos.movimiento_reclasificado`: lo que sale se busca con la
+función de H8 en las partidas vigentes del movimiento. El año del movimiento es el de su partida más antigua y se compara con el
+del primer día abierto. La partida no queda antes que la del movimiento. En otro año, lo de resultados se compensa en una sola
+línea de `ajustes_de_ejercicios_anteriores` y lo de balance va a su cuenta. El cierre del mes avisa
+(`reclasificaciones_de_ejercicio_anterior`, nivel `aviso`, sin motivo) y el hecho guarda su texto.
+
+**En orden (revisión de CT-ORI-n).** Si un cambio de concepto anterior del mismo movimiento sigue sin hecho, `pendiente` o
+`con_error`, los que llegaron después esperan con `reclasificacion_anterior_por_contabilizar` y se reprocesan en orden de
+llegada. Sin esto, el primero, al reprocesarse al final, movía saldos a un concepto por el que el movimiento ya no pasaba.
+
+**Con las correcciones de la nota (revisión de CT-ORI-n).** Editar una nota también cambia su concepto, así que dos reglas
+más:
+
+- Un cambio de concepto espera igual a una corrección anterior del movimiento que sigue sin hecho, `pendiente` o `con_error`
+  (no a la que no cambia nada contable).
+- Si una corrección con cambio contable, o una baja, posterior al cambio de concepto ya quedó resuelta, el cambio viejo queda
+  `sin_partida`: la partida de la corrección ya trae el concepto final. Tampoco detiene a los que llegaron después.
+
+**De la revisión de CT-ORI-m.** Cada uno se reprodujo con una prueba antes de corregirlo.
+
+- H11: primero la línea igual en todos los documentos y después el punto 5 (respuesta del contador, en «CT-ORI-m hecho»).
+- H1: la fecha del cambio es la de la primera partida que tiene el cargo, no la primera del mismo año.
+- H11: lo ya usado se lleva por documento y cuenta; antes una salida le quitaba saldo a otra en la misma cuenta.
+
+**Decisiones al programar.**
+
+- De otro año, lo de balance que sale usa la **cuenta original** aunque el enlace haya cambiado, como dice el caso (d). En el mismo
+  año sigue el enlace de hoy si las dos son de balance (H8, punto 4). Si el saldo ya se había trasladado, la cuenta vieja queda
+  con saldo y H6 avisa. Conviene que `contador-guatemala` confirme la diferencia.
+- Sin cambio de cuenta (dos conceptos en la misma) no hay partida ni aviso, sea el año que sea.
+- El enlace de ajustes solo se exige si queda algo que ajustar: de resultados a resultados no se pide. El del concepto nuevo sí,
+  porque dice si es de balance o de resultados.
+- **Límite (b) de H8, evaluado: se queda.** Para saber que una línea pasó de un concepto a otro sin cambiar de cuenta habría que
+  guardar algo cuando no hay partida. El total es correcto y, con el punto 5, solo falla si el mismo rol tiene saldo en varias
+  cuentas.
+- **Límite nuevo:** la línea de ajustes no dice de qué concepto es. Una segunda reclasificación de lo que ya está en ajustes mira
+  el enlace de hoy de ese concepto: si entre las dos pasó de resultados a balance, saca de balance lo que estaba en ajustes.
+
+**Pendientes.**
+
+- `contador-guatemala`: la cuenta original del caso (d) y el texto del hecho y del cierre.
+- El representante confirma la regla de «Fecha» de H8 (en «CT-ORI-m hecho»).
+- Siguen de CT-ORI-m: revisar al publicar que no haya líneas automáticas sin rol, y las dos notas de «CT-LOC hecho».
+

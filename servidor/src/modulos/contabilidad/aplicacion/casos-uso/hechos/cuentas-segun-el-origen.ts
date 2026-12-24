@@ -72,8 +72,12 @@ export class CuentasSegunElOrigen {
   }
 
   /** Cada línea por la regla; la que no la dice queda como está. */
-  async completar(lineas: readonly LineaPlanificada[], partidas: readonly Partida[]): Promise<LineaPlanificada[]> {
-    const origen = await this.de(partidas, new Map());
+  async completar(
+    lineas: readonly LineaPlanificada[],
+    partidas: readonly Partida[],
+    opciones: Pick<OrigenDeLasLineas, 'conLaCuentaOriginal'> = {},
+  ): Promise<LineaPlanificada[]> {
+    const origen = { ...(await this.de(partidas, new Map())), ...opciones };
     const completas: LineaPlanificada[] = [];
     for (const linea of lineas) {
       const partes = miraElOrigen(linea) ? await this.repartir(linea, origen) : null;

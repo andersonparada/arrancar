@@ -82,9 +82,10 @@ export function lineasDeReclasificacion(datos: {
   despues: { conceptos: readonly ConceptoEnElEvento[]; marcado: boolean };
 }): LineaPlanificada[] {
   const enElDebe = !entraAlBanco(datos.tipo);
-  const quitar = datos.antes.conceptos.map((c) =>
-    lineaDelConcepto(c, { enElDebe: !enElDebe, marcado: datos.antes.marcado }),
-  );
+  const quitar = datos.antes.conceptos.map((c) => ({
+    ...lineaDelConcepto(c, { enElDebe: !enElDebe, marcado: datos.antes.marcado }),
+    sale: true,
+  }));
   const poner = datos.despues.conceptos.map((c) => lineaDelConcepto(c, { enElDebe, marcado: datos.despues.marcado }));
   return [...quitar, ...poner];
 }

@@ -1,0 +1,2 @@
+ALTER TABLE "contabilidad"."hechos" DROP CONSTRAINT "hechos_aviso_valido";--> statement-breakpoint
+ALTER TABLE "contabilidad"."hechos" ADD CONSTRAINT "hechos_aviso_valido" CHECK ("contabilidad"."hechos"."aviso_codigo" is null or "contabilidad"."hechos"."aviso_codigo" in ('nota_de_ejercicio_anterior', 'soporte_de_ejercicio_anterior', 'soporte_retirado_de_ejercicio_anterior', 'reclasificacion_de_ejercicio_anterior'));

@@ -246,6 +246,13 @@
       "when": 1798127538420,
       "tag": "0034_ct_ori_m_rol_de_la_linea",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798130730196,
+      "tag": "0035_ct_ori_n_aviso_de_reclasificacion",
+      "breakpoints": true
     }
   ]
 }

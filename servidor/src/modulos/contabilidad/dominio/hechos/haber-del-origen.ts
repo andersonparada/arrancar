@@ -18,6 +18,8 @@ export interface CargoVigente {
   departamentoId: string | null;
   /** El de la partida que lo cargó. */
   ejercicio: number;
+  /** La de la primera partida que lo cargó. */
+  fecha: string;
   funcion: FuncionDeLinea | null;
   centavos: number;
 }
@@ -25,6 +27,7 @@ export interface CargoVigente {
 /** Las líneas de una partida vigente del documento. */
 export interface LineasConEjercicio {
   ejercicio: number;
+  fecha: string;
   lineas: readonly LineaDePartida[];
 }
 
@@ -34,16 +37,19 @@ const claveDe = (linea: LineaDePartida, ejercicio: number) =>
 /**
  * El saldo por cuenta, centro de costo y ejercicio de las líneas con la marca, en las partidas vigentes del documento;
  * solo lo que sigue cargado.
+ * @param partidas de la más antigua a la más nueva.
  */
 export function cargadoPorElOrigen(partidas: readonly LineasConEjercicio[], marca: string): CargoVigente[] {
   const cargos = new Map<string, CargoVigente>();
-  for (const { ejercicio, lineas } of partidas)
+  for (const { ejercicio, fecha, lineas } of partidas)
     for (const linea of lineas.filter(({ descripcion }) => descripcion === marca)) {
       const { cuentaId, localidadId, departamentoId, debe, haber, rol, llave } = linea;
       const clave = claveDe(linea, ejercicio);
-      const centavos = (cargos.get(clave)?.centavos ?? 0) + debe - haber;
+      const previo = cargos.get(clave);
+      const centavos = (previo?.centavos ?? 0) + debe - haber;
       const funcion = rol ? { rol, llave } : null;
-      cargos.set(clave, { cuentaId, localidadId, departamentoId, ejercicio, funcion, centavos });
+      const desde = previo?.fecha ?? fecha;
+      cargos.set(clave, { cuentaId, localidadId, departamentoId, ejercicio, fecha: desde, funcion, centavos });
     }
   return [...cargos.values()].filter(({ centavos }) => centavos > 0);
 }
@@ -79,7 +85,7 @@ export function lineasDesdeElOrigen(
   const abonos = porAbonar(cargos, { montoCentavos: cargo.debe, destino });
   const total = abonos.reduce((suma, { centavos }) => suma + centavos, 0);
   if (total === 0) return [];
-  const haber = abonos.map(({ centavos, ejercicio: _ejercicio, ...cuenta }) => ({
+  const haber = abonos.map(({ centavos, ejercicio: _ejercicio, fecha: _fecha, ...cuenta }) => ({
     ...molde,
     ...cuenta,
     haber: centavos,
