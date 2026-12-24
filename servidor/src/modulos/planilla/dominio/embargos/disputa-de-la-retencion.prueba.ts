@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { medirRetenciones } from './disputa-de-la-retencion.js';
 import { comun, lineaRetenida, oficio, persona, posteriores, type Escenario, type Mes } from './retenciones.soporte.js';
 
+const REGLAS = { siempre: false };
 const medir = (escenario: Escenario, siempre = false) => medirRetenciones(persona(escenario), { siempre });
 
 const disputa = (escenario: Escenario, siempre = false) =>
@@ -77,17 +78,33 @@ describe('alimentos que llegan después de un embargo común', () => {
     {
       caso: 'pagado en el mes más reciente',
       diciembre: { pagadoLibre: 10_000 },
-      devuelto: 0,
       frenado: [30_000, 20_000],
     },
-    { caso: 'devuelto del más antiguo', diciembre: {}, devuelto: 10_000, frenado: [20_000, 30_000] },
-  ])('los atrasos no se gastan en lo ya $caso', ({ diciembre, devuelto, frenado: [enNoviembre, enDiciembre] }) => {
+  ])('los atrasos no se gastan en lo ya $caso', ({ diciembre, frenado: [enNoviembre, enDiciembre] }) => {
     const lineas = (['octubre', 'noviembre', 'diciembre'] as Mes[]).map((mes) =>
       lineaRetenida(mes, mes === 'diciembre' ? diciembre : {}),
     );
     const oficios = [oficio({ traeAtrasos: 'si', montoDeAtrasos: 50_000 })];
-    const medida = disputa({ lineas, ordenesDeHoy: CON_ALIMENTOS, oficios, devuelto });
+    const medida = disputa({ lineas, ordenesDeHoy: CON_ALIMENTOS, oficios });
     expect(medida).toEqual({ octubre: 0, noviembre: enNoviembre, diciembre: enDiciembre });
+  });
+
+  it('los atrasos tampoco se gastan en lo devuelto de una línea que sí alcanzan', () => {
+    const lineas = (['octubre', 'noviembre', 'diciembre'] as Mes[]).map((mes) => lineaRetenida(mes));
+    const oficios = [oficio({ traeAtrasos: 'si', montoDeAtrasos: 90_000 })];
+    const medida = disputa({ lineas, ordenesDeHoy: CON_ALIMENTOS, oficios, devuelto: 10_000 });
+    expect(medida).toEqual({ octubre: 20_000, noviembre: 30_000, diciembre: 30_000 });
+  });
+
+  it('unos alimentos cerrados antes de calcular que no corrieron también frenan por sus atrasos', () => {
+    const cerrados = { ...posteriores(), sinEfectoDesde: '2026-11-15' };
+    const escenario = noviembre({ traeAtrasos: 'si' });
+    expect(disputa({ ...escenario, ordenesDeHoy: [comun(), cerrados] })).toEqual({ noviembre: 30_000 });
+  });
+
+  it('sin medición guardada, unos alimentos que frenan detienen la línea entera', () => {
+    const medida = medirRetenciones({ ...persona(noviembre({ traeAtrasos: 'si' })), recibos: new Map() }, REGLAS);
+    expect(medida.get('noviembre')?.enDisputa).toBe(30_000);
   });
 
   it('con un cambio por autorizar rige la versión que más frena', () => {
@@ -130,5 +147,30 @@ describe('lo detenido y lo devuelto', () => {
   it('si la orden pide hoy menos de lo retenido, la diferencia queda en disputa', () => {
     const rebajada = { lineas: [lineaRetenida('noviembre')], ordenesDeHoy: [comun(20_000)] };
     expect(disputa(rebajada)).toEqual({ noviembre: 10_000 });
+  });
+});
+
+describe('lo pagado con liberación sigue contando como disputado', () => {
+  const liberado = (pagadoLiberado: number) => lineaRetenida('noviembre', { pagadoLiberado });
+  const conCifra = [oficio({ traeAtrasos: 'si', montoDeAtrasos: 50_000 })];
+
+  it('frenada por atrasos, pagar lo liberado no vuelve libre otro tanto', () => {
+    const escenario = { lineas: [liberado(20_000)], ordenesDeHoy: CON_ALIMENTOS, oficios: conCifra };
+    expect(disputa(escenario)).toEqual({ noviembre: 30_000 });
+  });
+
+  it('tampoco con una orden de no pagar, cuya cifra ya viene sin lo liberado', () => {
+    expect(disputa({ lineas: [liberado(10_000)], orden: { detenido: 20_000 } })).toEqual({ noviembre: 30_000 });
+    expect(disputa({ lineas: [liberado(10_000)], orden: { detieneTodo: true } })).toEqual({ noviembre: 30_000 });
+  });
+
+  it('una línea entregada entera con liberación no gasta los atrasos de las demás', () => {
+    const lineas = [lineaRetenida('noviembre'), lineaRetenida('diciembre', { pagadoLiberado: 30_000 })];
+    const escenario = { lineas, ordenesDeHoy: CON_ALIMENTOS, oficios: conCifra };
+    expect(disputa(escenario)).toEqual({ noviembre: 30_000, diciembre: 30_000 });
+  });
+
+  it('si ya no hay causa, la disputa es solo lo que salió liberado y el resto queda libre', () => {
+    expect(disputa({ lineas: [liberado(10_000)] })).toEqual({ noviembre: 10_000 });
   });
 });

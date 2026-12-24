@@ -65,14 +65,21 @@ describe('con muchas líneas en la empresa', () => {
       const [modelo] = filasDeRenglones(base, id, [{ monto: '0.01' }]);
       const renglones = lineas.map((linea) => ({ ...modelo, linea_de_recibo_id: linea }));
       const columnas = Object.keys(modelo!).join(', ');
-      return sql(
+      const escritos = await sql(
         `insert into planilla.renglones_de_pago_de_retencion (${columnas})
           select ${columnas} from jsonb_populate_recordset(null::planilla.renglones_de_pago_de_retencion, $1::jsonb)
           returning id`,
         [JSON.stringify(renglones)],
       );
+      const [{ leidas } = { leidas: '0' }] = await sql<{ leidas: string }>(
+        `select coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0) as leidas from pg_stat_xact_user_tables
+          where schemaname = 'planilla' and relname = 'lineas_de_recibo'`,
+      );
+      return { escritos, leidas: Number(leidas) };
     });
 
-    expect(pagados).toHaveLength(5000);
+    expect(pagados.escritos).toHaveLength(5000);
+    // Medir una vez por renglón leería millones de líneas; una vez por descuento, unas pocas por línea.
+    expect(pagados.leidas).toBeLessThan(200_000);
   }, 60_000);
 });
