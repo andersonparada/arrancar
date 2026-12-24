@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { motivosSinPagos } from './por-que-no-hay-que-pagar';
+import { motivosSinPagos, nadaEsperaPago } from './por-que-no-hay-que-pagar';
 
 const NADA = { porCompletar: 0, porAutorizar: 0, sinContrasena: 0 };
 
@@ -27,5 +27,12 @@ describe('por qué no hay a quién pagar', () => {
 
   it('sin nada detenido no inventa motivos', () => {
     expect(motivosSinPagos(NADA, () => true)).toEqual([]);
+  });
+
+  it('con los tres conteos en cero dice que nada espera pago, pero no antes de traerlos', () => {
+    const motivos = motivosSinPagos(NADA, () => true);
+
+    expect(nadaEsperaPago({ traido: true, motivos })).toBe(true);
+    expect(nadaEsperaPago({ traido: false, motivos })).toBe(false);
   });
 });

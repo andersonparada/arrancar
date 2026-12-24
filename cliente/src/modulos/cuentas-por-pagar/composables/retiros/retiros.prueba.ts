@@ -22,7 +22,7 @@ import {
   resumenDeReabrir,
   sePuedePagarConElRetiro,
 } from './ficha-de-retiro';
-import { opcionesDeCustodios, medioPorOmision } from './opciones-del-retiro';
+import { formaDeRetiroPropuesta, opcionesDeCustodios, medioPorOmision } from './opciones-del-retiro';
 import { opcionesParaElegirRetiro } from './opciones-de-retiros';
 import type { Usuario } from '@/modulos/core/servicios/usuarios.api';
 
@@ -231,5 +231,8 @@ describe('opciones', () => {
     expect(medioPorOmision('cheque', cuenta([{ chequeraId: 'c1', siguienteNumero: null }]))).toBe('');
     expect(medioPorOmision('nota_de_debito', cuenta([]))).toBe('b1');
     expect(medioPorOmision('cheque', null)).toBe('');
+    expect(formaDeRetiroPropuesta('cheque', cuenta([]))).toBe('nota_de_debito');
+    expect(formaDeRetiroPropuesta('cheque', cuenta([{ chequeraId: 'c1', siguienteNumero: 5 }]))).toBe('cheque');
+    expect(formaDeRetiroPropuesta('cheque', null)).toBe('cheque');
   });
 });
