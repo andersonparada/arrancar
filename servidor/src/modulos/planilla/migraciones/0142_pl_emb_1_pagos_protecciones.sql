@@ -246,24 +246,28 @@ REVOKE EXECUTE ON FUNCTION planilla.coincidencias_al_pagar(uuid, uuid[]) FROM PU
 GRANT EXECUTE ON FUNCTION planilla.coincidencias_al_pagar(uuid, uuid[]) TO arrancar_app;
 --> statement-breakpoint
 -- El saldo más bajo de lo retenido por entregar de un descuento, en una fecha y en cada fecha posterior con movimiento,
--- con las fechas con que llega a Contabilidad (A1). `por_aprobar` se cuenta como aprobada en su devengo; `por_anular`,
--- como anulada el `anulada_el`.
+-- con las fechas con que llega a Contabilidad (A1): la reversa de una planilla anulada nunca va antes de su devengo.
+-- `por_aprobar` se cuenta como aprobada en su devengo; `por_anular`, como anulada el `anulada_el`. Lee solo las líneas de
+-- la orden y las de sus reintegros, por sus índices: nunca todas las de la empresa.
 CREATE FUNCTION planilla.saldo_minimo(la_orden uuid, la_fecha date, por_aprobar uuid, por_anular uuid, anulada_el date)
 RETURNS numeric LANGUAGE sql STABLE SET search_path = pg_catalog, planilla, pg_temp
 AS $$
-  WITH lineas AS (
-    SELECT l.monto, l.novedad_id, l.descuento_programado_id, p.fecha_de_devengo AS devengo,
-           CASE WHEN p.id = por_anular THEN anulada_el WHEN p.estado = 'anulada' THEN p.fecha_de_anulacion END AS anulacion
-      FROM planilla.lineas_de_recibo l
-      JOIN planilla.recibos rc ON rc.id = l.recibo_id
+  WITH suyas AS (
+    SELECT l.recibo_id, l.monto FROM planilla.lineas_de_recibo l
+     WHERE l.descuento_programado_id = la_orden AND l.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+    UNION ALL
+    SELECT l.recibo_id, -l.monto FROM planilla.abonos_y_reintegros a
+      JOIN planilla.lineas_de_recibo l ON l.novedad_id = a.novedad_id AND l.empresa_id = a.empresa_id
+     WHERE a.descuento_id = la_orden AND a.tipo = 'reintegro' AND a.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+  ), en_planillas AS (
+    SELECT x.monto, p.fecha_de_devengo AS devengo,
+           CASE WHEN p.id = por_anular THEN greatest(anulada_el, p.fecha_de_devengo)
+                WHEN p.estado = 'anulada' THEN greatest(p.fecha_de_anulacion, p.fecha_de_devengo) END AS anulacion
+      FROM suyas x
+      JOIN planilla.recibos rc ON rc.id = x.recibo_id
       JOIN planilla.planillas p ON p.id = rc.planilla_id
-     WHERE l.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
-       AND ((p.estado IN ('aprobada', 'pagada') AND rc.vigente) OR (p.estado = 'anulada' AND p.aprobada_en IS NOT NULL)
-         OR (p.id = por_aprobar AND rc.vigente))
-  ), en_planilla AS (
-    SELECT x.monto, x.devengo, x.anulacion FROM planilla.abonos_y_reintegros a
-      JOIN lineas x ON x.novedad_id = a.novedad_id
-     WHERE a.descuento_id = la_orden AND a.tipo = 'reintegro'
+     WHERE (p.estado IN ('aprobada', 'pagada') AND rc.vigente) OR (p.estado = 'anulada' AND p.aprobada_en IS NOT NULL)
+        OR (p.id = por_aprobar AND rc.vigente)
   ), directos AS (
     SELECT a.monto, coalesce(a.fecha_de_pago, a.fecha) AS dia, a.estado, a.fecha_de_anulacion
       FROM planilla.abonos_y_reintegros a
@@ -274,19 +278,17 @@ AS $$
       JOIN planilla.pagos_de_retenciones g ON g.id = n.pago_id
      WHERE n.descuento_id = la_orden AND n.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
   ), movimientos (dia, delta) AS (
-    SELECT devengo, monto FROM lineas WHERE descuento_programado_id = la_orden
-    UNION ALL SELECT anulacion, -monto FROM lineas WHERE descuento_programado_id = la_orden AND anulacion IS NOT NULL
-    UNION ALL SELECT devengo, -monto FROM en_planilla
-    UNION ALL SELECT anulacion, monto FROM en_planilla WHERE anulacion IS NOT NULL
+    SELECT devengo, monto FROM en_planillas
+    UNION ALL SELECT anulacion, -monto FROM en_planillas WHERE anulacion IS NOT NULL
     UNION ALL SELECT dia, -monto FROM directos
     UNION ALL SELECT fecha_de_anulacion, monto FROM directos WHERE estado = 'anulado'
     UNION ALL SELECT fecha, -monto FROM pagados
     UNION ALL SELECT fecha_de_anulacion, monto FROM pagados WHERE estado = 'anulado'
-  ), cortes AS (
-    SELECT la_fecha AS dia UNION SELECT m.dia FROM movimientos m WHERE m.dia > la_fecha
+    UNION ALL SELECT la_fecha, 0
+  ), saldos AS (
+    SELECT m.dia, sum(sum(m.delta)) OVER (ORDER BY m.dia) AS saldo FROM movimientos m GROUP BY m.dia
   )
-  SELECT coalesce(min((SELECT coalesce(sum(m.delta), 0) FROM movimientos m WHERE m.dia <= c.dia)), 0)::numeric(14, 2)
-    FROM cortes c;
+  SELECT coalesce(min(c.saldo), 0)::numeric(14, 2) FROM saldos c WHERE c.dia >= la_fecha;
 $$;
 --> statement-breakpoint
 REVOKE EXECUTE ON FUNCTION planilla.saldo_minimo(uuid, date, uuid, uuid, date) FROM PUBLIC;
@@ -365,9 +367,11 @@ AS $$
     UNION SELECT unnest(ARRAY[g.fecha, g.fecha_de_anulacion]) FROM planilla.renglones_de_pago_de_retencion n
       JOIN planilla.pagos_de_retenciones g ON g.id = n.pago_id WHERE n.descuento_id IN (SELECT id FROM movidos)
   )
-  SELECT min(c.dia) FROM candidatas c, base b
-   WHERE c.dia >= b.dia AND NOT EXISTS (SELECT 1 FROM movidos m
-     WHERE planilla.saldo_minimo(m.id, c.dia, NULL, la_planilla, c.dia) < 0);
+  -- De la más temprana en adelante y se detiene en la primera que sirve (`OFFSET 0`: ordena antes de medir).
+  SELECT x.dia FROM (SELECT c.dia FROM candidatas c, base b WHERE c.dia >= b.dia ORDER BY c.dia OFFSET 0) x
+   WHERE NOT EXISTS (SELECT 1 FROM movidos m
+     WHERE planilla.saldo_minimo(m.id, x.dia, NULL, la_planilla, x.dia) < 0)
+   LIMIT 1;
 $$;
 --> statement-breakpoint
 REVOKE EXECUTE ON FUNCTION planilla.fecha_minima_para_anular_planilla(uuid) FROM PUBLIC;
@@ -1500,8 +1504,13 @@ BEGIN
              JOIN planilla.pagos_de_retenciones g ON g.id = x.pago_id WHERE x.linea_de_recibo_id = l.id)
        OR el_pago.fecha < (SELECT max(b.fecha_de_anulacion) FROM planilla.abonos_y_reintegros b
              WHERE b.descuento_id = n.descuento_id AND b.tipo = 'reintegro' AND b.estado = 'anulado'
-               AND NOT b.forma = 'por_banco')
-       OR planilla.menor_sin_entregar_desde(n.descuento_id, el_pago.fecha) < 0)) THEN
+               AND NOT b.forma = 'por_banco'))
+  ) OR EXISTS (
+    -- El saldo se mide una vez por descuento, no por renglón (`OFFSET 0`: que no baje la medición al recorrido).
+    SELECT 1 FROM (SELECT DISTINCT n.descuento_id FROM planilla.renglones_de_pago_de_retencion n
+                    WHERE n.pago_id = el_pago.id OFFSET 0) d
+     WHERE planilla.menor_sin_entregar_desde(d.descuento_id, el_pago.fecha) < 0
+  ) THEN
     RAISE EXCEPTION 'pago_con_fecha_invalida' USING ERRCODE = 'AR010';
   END IF;
 END;

@@ -16148,6 +16148,9 @@ otra. Si el descuento no es de la empresa, devuelve nulo.
 
 - La línea retenida suma en `fecha_de_devengo`. El pago resta en `fecha`, y el reintegro directo, en `coalesce(fecha_de_pago, fecha)`; anulados,
   vuelven en su `fecha_de_anulacion`. **El reintegro que va con la planilla resta en el devengo de esa planilla.**
+- **La reversa nunca va antes del devengo.** La anulación cuenta en la mayor de `fecha_de_anulacion` y `fecha_de_devengo`, como la fecha
+  del hecho en Contabilidad: una planilla anulada antes del fin de su período no deja deudora ninguna cuenta.
+- **Lee solo las líneas de la orden y las de sus reintegros**, por sus índices; el pago mide una vez por descuento, no por renglón.
 - **Cuenta las planillas aprobadas, pagadas y anuladas.** En una anulada, sus retenciones suman en `fecha_de_devengo` y restan en
   `planillas.fecha_de_anulacion`; sus reintegros, al revés. Contabilidad no borra esa partida: la reversa. *Ejemplo:* el 31 de enero se retienen
   Q100; una planilla del 15 de febrero los devuelve y se anula el 28. Un pago con fecha 20 de febrero deja el auxiliar deudor en Q100 hasta el 28.
