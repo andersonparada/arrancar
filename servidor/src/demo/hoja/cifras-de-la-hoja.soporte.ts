@@ -16,7 +16,7 @@ export const CIFRAS_DE_LA_FINCA = [
   '90 cajas: Q4,950.00<br>Saldo por cobrar Q7,500.00',
   'Dinero guardado Q4,950.00; después de la venta en vivo, Q9,900.00',
   'Banco al 21/12/2026: Q40,999.31',
-  'Por pagar Q10,000.00',
+  'Saldos por proveedor: Por pagar Q10,000.00',
   'Jornal de la finca: Q128.00 al día.',
   'semana del 07/12/2026',
 ];

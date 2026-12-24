@@ -71,7 +71,7 @@ function minutosDeImpuestos({ mes, impuestos, revision }: Cifras): Minuto[] {
       cifras: [`Retención ${quetzales(impuestos.retenciones)}`, `ISR ${quetzales(impuestos.isr)}`],
     },
     {
-      ...{ minutos: '10–12', usuario, abrir: `A: Planilla de ${delMes}: recibos y su partida` },
+      ...{ minutos: '10–12', usuario, abrir: `A: Planilla de ${delMes}: recibos y, en la misma ficha, «Ver partida»` },
       cifras: [`Líquido ${quetzales(revision.planilla)}`],
     },
     { minutos: '12–14', usuario, abrir: 'A: las tres partidas de ventas del mes' },
