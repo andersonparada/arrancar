@@ -235,6 +235,7 @@ lectores son de la sesión y ya irían por esas funciones; el riesgo restante es
 | **R-5** (documentos) | `CLAUDE.md` (Multiempresa y seguridad: privilegios en el migrador, tablas de `core` con RLS de escritura), `docs/PLAN.md` (bitácora) y `docs/ARQUITECTURA.md` | — | R-3 (o R-4) |
 | **R-6** (servidor, core; nuevo, 2026-12-23; **antes del primer cliente**; **hecho el 2026-12-23**, falta la revisión de `seguridad` del código y la suite completa antes de unir: «R-6: lo programado», al final) | Que nadie pueda correr código como el dueño de la base por medio de un tipo temporal. Lo demostró `seguridad` al revisar CXC-5: en una función `security definer` con `search_path = ''`, PostgreSQL busca los tipos primero en `pg_temp`; quien pueda ejecutar SQL como `arrancar_app` (inyección o credencial robada; por las rutas no se llega) crea un dominio `pg_temp.uuid` y su `check` corre como el dueño. (1) El migrador quita `temporary` a `public` en la base cada vez que corre, y la preparación de las bases de prueba lo hace en cada clon, porque ese privilegio no se copia de la plantilla. (2) Las funciones `security definer` quedan con `pg_temp` al final de su `search_path`, sin tocar migraciones ya escritas ni sumar una por módulo; el migrador se detiene si alguna da `execute` a `public`. (3) La prueba de inventario H-13 de la revisión del 2026-11-24 (VYC-S0 solo hizo la de las tablas): toda función `security definer` de los esquemas de la aplicación fija `search_path` terminado en `pg_temp`, no da `execute` a `public` y su permiso está declarado. (4) Dos migraciones cortas (`core` y `planilla`) fijan la ruta de los dos disparadores que no la tienen. **Diseñado y corregido el 2026-12-23** («R-6: diseño de datos», al final, con la respuesta del representante): la regla de la ruta alcanza también a las funciones corrientes que fijan su propio `search_path` y a **toda** función de disparador. Antes de unir: revisión de `seguridad` y suite completa | Como `arrancar_app`: `create temp table` y `create domain pg_temp.uuid` → `42501`, también en un clon y tras migrar dos veces; una función nueva que no cumpla hace fallar el inventario; lo que hoy usa tablas temporales (soporte de pruebas y Bancos `0011`) corre como el dueño | — |
 | **R-7** (infraestructura; nuevo, 2026-12-23; **obligatorio antes del primer cliente**) | Que el dueño de la base no sea superusuario y que su credencial no llegue a la app: rol `arrancar_dueno`, migraciones en un servicio aparte de un solo uso, siembra de `supergod` fuera del proceso de la app y respaldo con el rol nuevo. Alcance completo en la respuesta del representante, al final («Paso nuevo R-7»). **Revisión de `seguridad` antes de unirlo** | Migrar desde cero con `arrancar_dueno`; restaurar un respaldo y migrarlo encima; `rolsuper` y `rolbypassrls` en falso; el respaldo sale completo; la app arranca sin `DATABASE_URL_PROPIETARIO` | R-6 |
+| **SOP-1** (servidor, core y la clasificación de cada módulo; **hecho el 2026-12-23**, falta la revisión de `seguridad` del código y la parte de Ventas y cobros: «SOP-1: lo programado», al final) | Soporte consulta y configura, pero no registra, autoriza ni emite. Antes del primer cliente | Las del punto 10 de su diseño | — |
 
 ## 8. Convivencia con lo que está en curso
 
@@ -784,7 +785,7 @@ Se armó la aplicación de `149e7080` en una copia desechable, sin base de datos
 
 Se leyó el caso de uso de las diez y ninguno guarda (la vista previa crea y deshace; `cierre/propuesta` lo dice en su documentación). No se siguió cada dependencia hasta el SQL: quien programa lo confirma antes de poner la marca. `importar?ensayo=true` no se exceptúa: comparte ruta con el importar real.
 
-**Resultado:** antes de estos ajustes se midieron 487 escrituras rechazadas y 374 permitidas, de 861. Con ellos suben las rechazadas; **quien programa vuelve a medir** y anota la cifra aquí.
+**Resultado:** antes de estos ajustes se midieron 487 escrituras rechazadas y 374 permitidas, de 861. Con ellos suben las rechazadas. **Medido al programar (2026-12-23):** de las 861 escrituras, soporte recibe 403 en 510 y pasa en 351 (con la marca 20 de R-6).
 
 ### 3. Clasificación de los 850 permisos
 
@@ -1115,3 +1116,26 @@ _El dueño puede revisarla y cambiarla. D-1 no se responde aquí: es suya. Donde
 **Antes de unir:** `seguridad` confirma en su revisión del código las aperturas de `empresas.nit.corregir`, `parcelas.usos.*` y las tres rutas de la chequera.
 
 **Queda para el dueño:** D-1. Mientras no responda, `documentos.autorizar` y `documentos.autorizar-propios` siguen en `configura`. No frena SOP-1.
+
+## SOP-1: lo programado (2026-12-23)
+
+Dos commits de código y este de documentos, sin migraciones y sin cambios en el cliente. Donde contradiga lo anterior de SOP-1, vale esto.
+
+**Decisiones al programar**
+
+- **R-6 (la decidió el coordinador):** `POST /cultivos/ciclos/:cicloId/presupuesto/importar` lleva `soporte: 'nunca'` en sus dos guardias. Las marcas quedan en **20**: 10 de `consulta`, 4 de `configura` y 6 de `nunca`.
+- **Dos guardias marcadas en la misma petición:** la segunda conserva también el permiso que declaró la primera. Sin esto, en `jornadas-de-cuadrilla/:id/posibles-duplicados` se perdía `jornadas-de-cuadrilla.repartir`.
+- **Cuentas por pagar:** queda como hoy (D-1 sin respuesta): soporte autoriza, pero no registra, no paga y no anula.
+- La clasificación quedó como el punto 3 con la respuesta R-5: 262 de consulta, 263 que configuran y 325 solo de la empresa.
+- `bancos/modulo.ts` llegaba al límite de líneas: se quitó `dependeDe: []`, que es el predeterminado.
+- De las pruebas que ya existían solo cambiaron las cinco del punto 10.5: las demás que escriben como soporte configuran, cargan cifras de ley o administran cuentas.
+- Las pruebas nuevas son `soporte-en-las-rutas.prueba.ts`, `permisos-de-soporte.prueba.ts`, `guardia-de-soporte.prueba.ts` y los cinco archivos `pruebas-api/soporte-*`.
+
+**Pendientes**
+
+1. **Ventas y cobros, punto 7 y respuesta R-5 (falta; soporte todavía puede autoaprobarse al apagar funciones).** No se programó porque en esa rama el paso solo podía tocar la clasificación y las marcas de ruta de ese módulo (otro agente trabaja en él). En `cuentas-por-cobrar/aplicacion/funciones/preparador-de-autorizacion.ts`, en `resolver`, justo después de `SegundaPersona.resolver`: `if (autorizante.autoaprobada && operador.esSuperacceso) throw new AutorizacionRequerida();`. Con dos pruebas en `cambiar-funciones-autorizacion.prueba.ts`: soporte sin nadie más que autorice recibe `autorizacion_requerida` y la función sigue encendida; quien es de la empresa y está solo sigue autoaprobando.
+2. **`CLAUDE.md`, «Multiempresa y seguridad»** (lo pide el punto 9; no se editó porque lo debe autorizar el usuario). Texto propuesto: «**Soporte no opera:** un permiso nuevo que no termine en `.ver` ni `.exportar` se clasifica en `permisos-de-soporte.ts` de su módulo (`configura` o `soloEmpresa`); sin clasificar, soporte no lo usa y la prueba falla».
+3. **`diseno-ventas-y-caja.md` (puntos 32 y 33 y fila SOP-1) y `DONDE-QUEDAMOS.md`:** se actualizan al unir. Por HTTP, soporte recibe ahora `superacceso_no_opera` en vez de `superacceso_no_vende` y `superacceso_no_aprueba`.
+4. **Antes de unir:** `seguridad` confirma las aperturas de `empresas.nit.corregir`, `parcelas.usos.*` y las tres rutas de la chequera (preparar y probar el formato se prueban; `adoptar` solo se comprobó que no la niega el guardia).
+5. Siguen SOP-1b y SOP-1c (bloquean al primer cliente), D-1 (del dueño) y la limpieza de las rutas heredadas de saldo inicial de Bancos.
+

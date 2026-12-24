@@ -8211,3 +8211,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   del día ya no se anulan ni llevan jornales desde Cultivos y el costo de la siembra muestra tres cifras. La rentabilidad, la propuesta de
   cierre y el paso a producción avisan lo que falta de mano de obra. Sin probar en navegador. Decisiones y pendientes en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.15.
+- **2026-12-23 — Core SOP-1 (soporte consulta y configura, pero no opera).** Un guardia en `proteger()` niega a soporte toda escritura
+  que su módulo no marque como configuración (403 `superacceso_no_opera`; de 861 escrituras, rechaza 510). Cada módulo clasifica sus
+  permisos en `permisos-de-soporte.ts`; importar el presupuesto de un ciclo queda cerrado (R-6). Es una barrera parcial hasta SOP-1c.
+  Sin migraciones ni cambios en el cliente. **Falta** que apagar funciones de Ventas y cobros no autoapruebe a soporte y la revisión de
+  `seguridad`. Decisiones y pendientes en `docs/modulos/diseno-rls-de-core.md`, «SOP-1: lo programado».
+
