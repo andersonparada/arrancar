@@ -261,7 +261,14 @@ describe('las retenciones a terceros llevan a su beneficiario', () => {
   });
 
   it('aprobar con una retención sin beneficiario avisa sin bloquear ni mostrar cifras, y la cuadratura la señala', async () => {
-    await crearDescuento(cuenta.propietario, prestamoDe(escenario, { cuota: '30.00', montoTotal: '30.00' }));
+    const antiguo = await crearDescuento(
+      cuenta.propietario,
+      prestamoDe(escenario, { cuota: '30.00', montoTotal: '30.00' }),
+    );
+    // De antes de que el beneficiario fuera obligatorio.
+    await comoPropietario('update planilla.descuentos_programados set beneficiario_tercero_id = null where id = $1', [
+      antiguo.id,
+    ]);
     const planillaId = await planillaConDias(cuenta, { escenario, semana: semana++ });
     await cuenta.propietario.post(`/api/planilla/planillas/${planillaId}/calcular`, {});
 

@@ -12,6 +12,7 @@ import {
   EmbargoSinBeneficiario,
   EmbargosSinPermiso,
 } from '../../../dominio/errores-de-descuento.js';
+import { DescuentoSinBeneficiario } from '../../../dominio/errores-de-beneficiario.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import {
   esVisible,
@@ -144,9 +145,16 @@ function queAlcanza(solicitud: SolicitudDeDescuento) {
   };
 }
 
-/** Un embargo nuevo o corregido dice quién recibe lo retenido. @throws EmbargoSinBeneficiario */
-export function exigirBeneficiarioDelEmbargo(solicitud: SolicitudDeDescuento): void {
-  if (esEmbargo(solicitud.clase) && !solicitud.beneficiarioTerceroId) throw new EmbargoSinBeneficiario();
+const PARA_UN_TERCERO = new Set(['prestamo_de_tercero', 'cuota_sindical', 'otro_voluntario']);
+
+/**
+ * Lo que se retiene para un tercero, nuevo o corregido, dice quién lo recibe.
+ * @throws EmbargoSinBeneficiario o DescuentoSinBeneficiario
+ */
+export function exigirBeneficiario(solicitud: SolicitudDeDescuento): void {
+  if (solicitud.beneficiarioTerceroId) return;
+  if (esEmbargo(solicitud.clase)) throw new EmbargoSinBeneficiario();
+  if (PARA_UN_TERCERO.has(solicitud.clase)) throw new DescuentoSinBeneficiario();
 }
 
 export { esEmbargo };

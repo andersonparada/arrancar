@@ -23,6 +23,7 @@ import type {
   DescuentoSolicitado,
   EdicionDeDescuentoSolicitada,
   MotivoDeDescuentoSolicitado,
+  TerminacionDeDescuentoSolicitada,
   PagoDeAnticipoSolicitado,
   ParamsDeCondonacion,
   ParamsDescuento,
@@ -95,10 +96,10 @@ export class DescuentosControlador {
       vista: vistaDeDescuentosDe(solicitud),
     });
 
-  terminar = (solicitud: FastifyRequest<{ Params: ParamsDescuento; Body: MotivoDeDescuentoSolicitado }>) =>
+  terminar = (solicitud: FastifyRequest<{ Params: ParamsDescuento; Body: TerminacionDeDescuentoSolicitada }>) =>
     this.casosDeUso.terminar.ejecutar(operadorDe(solicitud), {
       descuentoId: solicitud.params.descuentoId,
-      motivo: solicitud.body.motivo,
+      ...solicitud.body,
       vista: vistaDeDescuentosDe(solicitud),
     });
 

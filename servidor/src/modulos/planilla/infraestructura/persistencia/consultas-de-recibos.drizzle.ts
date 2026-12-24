@@ -86,16 +86,12 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
       .where(eq(recibos.planillaId, planillaId))
       .orderBy(asc(recibos.numero), asc(lineasDeRecibo.id));
     const descuentos = await this.descuentosDeLasLineas(planillaId);
-    return filas.map(({ lineaId, ...fila }) => {
-      const delDescuento = descuentos.get(lineaId);
-      return {
-        ...fila,
-        monto: aCentavos(fila.monto),
-        descuentoId: delDescuento?.descuentoId ?? null,
-        beneficiarioTerceroId: delDescuento?.beneficiario ?? null,
-        claseDeDescuento: (delDescuento?.clase ?? null) as LineaParaElEvento['claseDeDescuento'],
-      };
-    });
+    const referencias = await referenciasDeEmbargo([...descuentos.values()].map(({ descuentoId }) => descuentoId));
+    return filas.map(({ lineaId, ...fila }) => ({
+      ...fila,
+      monto: aCentavos(fila.monto),
+      ...delDescuentoDe(descuentos.get(lineaId), referencias),
+    }));
   }
 
   /** Cada línea con su descuento: el suyo o, si la puso una condonación o un reintegro (novedad), el que la originó. */
@@ -186,6 +182,30 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
       totalProvisiones: fila.provisiones,
     };
   }
+}
+
+/** Lo que la línea toma de su descuento de origen para el evento contable. */
+function delDescuentoDe(delDescuento: DelDescuento | undefined, referencias: ReadonlyMap<string, string>) {
+  if (!delDescuento) return { descuentoId: null, beneficiarioTerceroId: null, claseDeDescuento: null };
+  return {
+    descuentoId: delDescuento.descuentoId,
+    beneficiarioTerceroId: delDescuento.beneficiario,
+    claseDeDescuento: delDescuento.clase as LineaParaElEvento['claseDeDescuento'],
+    referenciaDeEmbargo: referencias.get(delDescuento.descuentoId) ?? null,
+  };
+}
+
+/** La referencia guardada de cada embargo, sin depender del alcance de quien aprueba o anula. */
+async function referenciasDeEmbargo(ids: readonly string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const lista = sql.join(
+    ids.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
+  const { rows } = await transaccionEnCurso().execute<{ descuento_id: string; referencia: string }>(
+    sql`select * from planilla.referencias_de_embargo(array[${lista}]::uuid[])`,
+  );
+  return new Map(rows.map((fila) => [fila.descuento_id, fila.referencia]));
 }
 
 /** Lo que el recibo informa: la fila sin la empresa, el fin del período (ya lo dice la planilla), la vigencia ni las marcas. */

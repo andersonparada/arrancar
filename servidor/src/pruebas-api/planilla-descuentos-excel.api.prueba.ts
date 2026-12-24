@@ -31,6 +31,14 @@ const ENCABEZADOS = [
   'Número de constancia',
   'Fecha de constancia',
   'Beneficiario',
+  'Número del oficio',
+  'Fecha del oficio',
+  'Quién recibió el oficio',
+  'A quién manda entregar',
+  'Desde cuándo rigen',
+  'Manda cobrar atrasos',
+  'Alcanza lo ya retenido',
+  'Qué trae el oficio',
 ];
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
@@ -69,7 +77,8 @@ const fila = (cambios: Record<number, unknown> = {}) => {
     'Autorización del trabajador',
     'A-1',
     null,
-    null,
+    beneficiario,
+    ...Array(8).fill(null),
   ];
   Object.entries(cambios).forEach(([indice, valor]) => (base[Number(indice)] = valor));
   return base;
@@ -86,7 +95,14 @@ const deEmbargo = (cambios: Record<number, unknown> = {}) =>
     13: 'No',
     18: null,
     19: null,
-    21: beneficiario,
+    22: 'O-77',
+    23: new Date(Date.UTC(2026, 1, 18)),
+    24: 'Ana Pérez, administración',
+    25: 'Al beneficiario',
+    26: 'No lo dice',
+    27: 'No los ordena',
+    28: 'No lo dice',
+    29: 'Otra parte',
     ...cambios,
   });
 

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { RUTA_DE_DESCUENTOS as RUTA, VOLUNTARIO } from './planilla-descuentos.soporte.js';
+import { RUTA_DE_DESCUENTOS as RUTA, VOLUNTARIO, oficioDe, recibosDe } from './planilla-descuentos.soporte.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -24,8 +24,11 @@ let semanaActual = 0;
 const PERMISOS_BASE = ['planilla.planillas.ver', 'planilla.grupos-de-pago.ver-todos', 'empresas.localidades.ver-todas'];
 const DESCUENTOS = ['planilla.descuentos.ver', 'planilla.descuentos.crear', 'planilla.descuentos.editar'];
 
+const borrarLaCifra = () =>
+  comoPropietario(`delete from planilla.parametros_legales where fuente = 'Acuerdo de prueba'`, []);
+
 beforeAll(async () => {
-  await comoPropietario(`delete from planilla.parametros_legales where fuente = 'Acuerdo de prueba'`, []);
+  await borrarLaCifra();
   const alta = await entorno.soporte.post('/api/planilla/parametros', {
     clave: 'provision_indemnizacion_fiscal_pct',
     vigenteDesde: '2026-01-01',
@@ -56,9 +59,7 @@ beforeAll(async () => {
   });
 });
 
-afterAll(async () => {
-  await comoPropietario(`delete from planilla.parametros_legales where fuente = 'Acuerdo de prueba'`, []);
-});
+afterAll(borrarLaCifra);
 
 const prestamo = (cambios: Record<string, unknown> = {}) => ({
   trabajadorId: escenario.trabajadorId,
@@ -68,6 +69,7 @@ const prestamo = (cambios: Record<string, unknown> = {}) => ({
   montoTotal: '100.00',
   fechaDeInicio: '2026-03-02',
   ...VOLUNTARIO,
+  beneficiarioTerceroId: escenario.terceroId,
   ...cambios,
 });
 
@@ -82,6 +84,7 @@ const embargo = (cambios: Record<string, unknown> = {}) => ({
   fechaDeNotificacion: '2026-02-20',
   enLaLiquidacion: 'no_alcanza',
   beneficiarioTerceroId: escenario.terceroId,
+  ...oficioDe(cambios),
   ...cambios,
 });
 
@@ -112,19 +115,6 @@ const aprobar = (planillaId: string) =>
   aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, {
     motivoBajoMinimo: 'Acuerdo de la finca por temporada',
   });
-const recibosDe = async (planillaId: string) =>
-  (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planillaId}/recibos`)).cuerpo as Array<{
-    neto: string;
-    devengado: string;
-    avisos: Array<{ codigo: string }>;
-    lineas: Array<{
-      codigo: string;
-      monto: string;
-      pendienteNoDescontado: string;
-      descuentoProgramadoId: string | null;
-    }>;
-  }>;
-
 describe('registrar descuentos programados', () => {
   it('crea un préstamo con su concepto de sistema, deja el saldo y el rastro', async () => {
     const creado = await crear(prestamo());
@@ -150,15 +140,15 @@ describe('registrar descuentos programados', () => {
     expect(respuesta.cuerpo.error.codigo).toBe('descuento_invalido');
   });
 
-  it('un embargo nuevo exige beneficiario, también al editarlo; un préstamo no (CT arts. 96 y 97)', async () => {
+  it('un embargo nuevo exige beneficiario, también al editarlo; lo mismo un préstamo (CT arts. 96 y 97)', async () => {
     const nuevo = await cuenta.propietario.post(RUTA, embargo({ beneficiarioTerceroId: null }));
     const creado = await crear(embargo());
     const editado = await cuenta.propietario.put(`${RUTA}/${creado.id}`, embargo({ beneficiarioTerceroId: null }));
 
     expect([nuevo.cuerpo.error.codigo, editado.cuerpo.error.codigo]).toEqual(Array(2).fill('embargo_sin_beneficiario'));
-    const sinBeneficiario = await cuenta.propietario.post(RUTA, prestamo());
-    expect(sinBeneficiario.estado).toBe(201);
-    await Promise.all([anular(creado.id), anular(sinBeneficiario.cuerpo.id)]);
+    const sinBeneficiario = await cuenta.propietario.post(RUTA, prestamo({ beneficiarioTerceroId: null }));
+    expect(sinBeneficiario.cuerpo.error.codigo).toBe('descuento_sin_beneficiario');
+    await anular(creado.id);
   });
 
   it('el concepto debe ser de descuento y de la misma clase', async () => {
@@ -227,7 +217,7 @@ describe('descontar en la planilla', () => {
     const planillaId = await planillaConDias();
 
     await calcular(planillaId);
-    const [recibo] = await recibosDe(planillaId);
+    const [recibo] = await recibosDe(cuenta.propietario, planillaId);
 
     const linea = recibo!.lineas.find((l) => l.descuentoProgramadoId === creado.id)!;
     expect(linea.codigo).toBe('EMB_JUDICIAL');

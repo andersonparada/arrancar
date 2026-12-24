@@ -3,6 +3,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { crearTerceroDePrueba } from './soporte/escenario-de-contratos.js';
 import { crearDescuento, prestamoDe } from './planilla-descuentos.soporte.js';
 import { altaDeTrabajador, nuevaPersona, prepararEscenario } from './planilla-trabajadores.soporte.js';
 import type { EscenarioDeTrabajadores } from './planilla-trabajadores.soporte.js';
@@ -120,7 +121,9 @@ async function conNovedad(trabajadorId: string): Promise<void> {
 }
 
 async function conDescuento(trabajadorId: string): Promise<void> {
-  await crearDescuento(cuenta.propietario, prestamoDe({ trabajadorId } as never, { fechaDeInicio: '2026-12-02' }));
+  const terceroId = await crearTerceroDePrueba(cuenta.propietario, `Acreedor de ${trabajadorId.slice(-8)}`);
+  const escenarioDelPrestamo = { trabajadorId, terceroId } as never;
+  await crearDescuento(cuenta.propietario, prestamoDe(escenarioDelPrestamo, { fechaDeInicio: '2026-12-02' }));
 }
 
 const intentosDeEliminar = (trabajadorId: string) =>

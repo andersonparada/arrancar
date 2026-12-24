@@ -1,0 +1,127 @@
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type {
+  SolicitarConfirmacionDeAnulacion,
+  SolicitarQuitarAutorizacion,
+} from '../aplicacion/casos-uso/embargos/solicitar-sobre-lo-hecho.js';
+import type { AnularResolucion } from '../aplicacion/casos-uso/embargos/anular-resolucion.js';
+import type { ListarAutorizaciones } from '../aplicacion/casos-uso/embargos/listar-autorizaciones.js';
+import type { ObtenerAutorizacion } from '../aplicacion/casos-uso/embargos/obtener-autorizacion.js';
+import type { RegistrarResolucion } from '../aplicacion/casos-uso/embargos/registrar-resolucion.js';
+import type { ResolverAutorizacion } from '../aplicacion/casos-uso/embargos/resolver-autorizacion.js';
+import type { SolicitarDevolucion } from '../aplicacion/casos-uso/embargos/solicitar-devolucion.js';
+import { vistaDeDescuentosDe } from './descuentos.controlador.js';
+import type {
+  DecisionSolicitada,
+  DevolucionSolicitada,
+  FiltroDeAutorizaciones,
+  MotivoSolicitado,
+  ParamsDeAutorizacion,
+  ParamsDeOrden,
+  ParamsDeResolucion,
+  ResolucionSolicitada,
+} from './embargos.esquemas-http.js';
+
+export interface CasosDeUsoDeEmbargos {
+  registrarResolucion: RegistrarResolucion;
+  anularResolucion: AnularResolucion;
+  solicitarDevolucion: SolicitarDevolucion;
+  resolver: ResolverAutorizacion;
+  listar: ListarAutorizaciones;
+  obtener: ObtenerAutorizacion;
+  confirmarAnulacion: SolicitarConfirmacionDeAnulacion;
+  quitarAutorizacion: SolicitarQuitarAutorizacion;
+}
+
+/** Traduce las peticiones HTTP de las resoluciones y autorizaciones de embargos; no contiene reglas. */
+export class EmbargosControlador {
+  constructor(private readonly casosDeUso: CasosDeUsoDeEmbargos) {}
+
+  registrarResolucion = async (
+    solicitud: FastifyRequest<{ Params: ParamsDeOrden; Body: ResolucionSolicitada }>,
+    respuesta: FastifyReply,
+  ) => {
+    const { dejaDeRetenerDesde, ...resto } = solicitud.body;
+    const resolucion = await this.casosDeUso.registrarResolucion.ejecutar(operadorDe(solicitud), {
+      descuentoId: solicitud.params.descuentoId,
+      solicitud: { ...resto, dejaDeRetenerDesde: dejaDeRetenerDesde ?? null },
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+    return respuesta.status(201).send(resolucion);
+  };
+
+  anularResolucion = async (
+    solicitud: FastifyRequest<{ Params: ParamsDeResolucion; Body: MotivoSolicitado }>,
+    respuesta: FastifyReply,
+  ) => {
+    await this.casosDeUso.anularResolucion.ejecutar(operadorDe(solicitud), {
+      resolucionId: solicitud.params.resolucionId,
+      motivo: solicitud.body.motivo,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+    return respuesta.status(204).send();
+  };
+
+  solicitarDevolucion = async (
+    solicitud: FastifyRequest<{ Params: ParamsDeOrden; Body: DevolucionSolicitada }>,
+    respuesta: FastifyReply,
+  ) => {
+    const autorizacion = await this.casosDeUso.solicitarDevolucion.ejecutar(operadorDe(solicitud), {
+      descuentoId: solicitud.params.descuentoId,
+      solicitud: solicitud.body,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+    return respuesta.status(201).send(autorizacion);
+  };
+
+  confirmarAnulacion = async (
+    solicitud: FastifyRequest<{ Params: ParamsDeOrden; Body: MotivoSolicitado }>,
+    respuesta: FastifyReply,
+  ) => {
+    const autorizacion = await this.casosDeUso.confirmarAnulacion.ejecutar(operadorDe(solicitud), {
+      id: solicitud.params.descuentoId,
+      motivo: solicitud.body.motivo,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+    return respuesta.status(201).send(autorizacion);
+  };
+
+  quitarAutorizacion = async (
+    solicitud: FastifyRequest<{ Params: ParamsDeAutorizacion; Body: MotivoSolicitado }>,
+    respuesta: FastifyReply,
+  ) => {
+    const autorizacion = await this.casosDeUso.quitarAutorizacion.ejecutar(operadorDe(solicitud), {
+      id: solicitud.params.autorizacionId,
+      motivo: solicitud.body.motivo,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+    return respuesta.status(201).send(autorizacion);
+  };
+
+  resolver = (solicitud: FastifyRequest<{ Params: ParamsDeAutorizacion; Body: DecisionSolicitada }>) =>
+    this.casosDeUso.resolver.ejecutar(operadorDe(solicitud), {
+      autorizacionId: solicitud.params.autorizacionId,
+      estado: solicitud.body.decision === 'autorizar' ? 'autorizada' : 'rechazada',
+      motivo: solicitud.body.motivo,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+
+  retirar = (solicitud: FastifyRequest<{ Params: ParamsDeAutorizacion }>) =>
+    this.casosDeUso.resolver.ejecutar(operadorDe(solicitud), {
+      autorizacionId: solicitud.params.autorizacionId,
+      estado: 'retirada',
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+
+  obtener = (solicitud: FastifyRequest<{ Params: ParamsDeAutorizacion }>) =>
+    this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), {
+      autorizacionId: solicitud.params.autorizacionId,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+
+  listar = (solicitud: FastifyRequest<{ Querystring: FiltroDeAutorizaciones }>) =>
+    this.casosDeUso.listar.ejecutar(operadorDe(solicitud), {
+      estado: solicitud.query.estado ?? null,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+}
