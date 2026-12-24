@@ -45,6 +45,14 @@ const PASOS: Paso[] = [
   },
 ];
 
+/** Cuando ningún paso tiene documentos esperando: que no parezca que falta algo por hacer. */
+export const NADA_DETENIDO =
+  'No hay documentos por completar, por autorizar ni sin contraseña: nada está esperando pago.';
+
+/** Solo con los conteos ya traídos: mientras cargan o si fallaron no se afirma que no hay nada. */
+export const nadaEsperaPago = (conteo: { traido: boolean; motivos: readonly MotivoSinPagos[] }): boolean =>
+  conteo.traido && conteo.motivos.length === 0;
+
 /** Por qué no aparece ningún proveedor: cada paso con documentos detenidos, con su enlace si se puede dar. */
 export const motivosSinPagos = (
   detenidos: DocumentosDetenidos,

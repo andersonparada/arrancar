@@ -4,6 +4,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
   configurarEmpresa,
   consultar,
+  HOY,
   instalarDestinoFalso,
   nitValido,
   prepararEscenario,
@@ -75,5 +76,20 @@ describe('el tipo de la línea sale del concepto (la SAT no lo dice)', () => {
       [documentoId],
     );
     expect(lineas, JSON.stringify(respuesta.cuerpo)).toEqual([{ tipo: 'servicio' }]);
+  });
+
+  it('el alquiler registrado cae en «Servicios» en el libro y en el SAT-2237', async () => {
+    const consulta = `periodo=${HOY.slice(0, 7)}`;
+
+    const sat = await propietario().get(`/api/libro-de-compras/libro/sat-2237?${consulta}`);
+    const libro = await propietario().get(`/api/libro-de-compras/libro?${consulta}`);
+
+    expect(sat.estado, JSON.stringify(sat.cuerpo)).toBe(200);
+    const rubro = (clave: string) => sat.cuerpo.rubros.find((r: { clave: string }) => r.clave === clave).neto;
+    // El único documento registrado es el alquiler, de Q1,120.00.
+    expect(rubro('servicios')).toEqual({ base: '1000.00', iva: '120.00' });
+    expect(rubro('otras_compras')).toEqual({ base: '0.00', iva: '0.00' });
+    expect(libro.estado, JSON.stringify(libro.cuerpo)).toBe(200);
+    expect(libro.cuerpo.filas[0]).toMatchObject({ servicios: '1000.00', bienes: '0.00' });
   });
 });

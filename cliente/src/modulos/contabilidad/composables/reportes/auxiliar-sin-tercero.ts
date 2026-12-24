@@ -10,6 +10,9 @@ function montosDe({ debe, haber, saldoAnterior }: AuxiliarSinTercero): string {
     Number(debe) ? `${formatearMonto(debe)} al Debe` : '',
     Number(haber) ? `${formatearMonto(haber)} al Haber` : '',
   ].filter(Boolean);
+  if (!Number(saldoAnterior) && delRango.length === 0) {
+    return 'anteriores a este rango, con Debe y Haber que se anulan entre sí';
+  }
   if (!Number(saldoAnterior)) return `por ${delRango.join(' y ')}`;
   if (delRango.length === 0) return `anteriores a este rango, con un saldo de ${conLado(saldoAnterior)}`;
   return `por ${delRango.join(' y ')}, más un saldo anterior de ${conLado(saldoAnterior)}`;

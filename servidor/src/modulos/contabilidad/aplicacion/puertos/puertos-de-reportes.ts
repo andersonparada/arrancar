@@ -63,7 +63,10 @@ export interface SaldoDeTercero {
 }
 
 /** Lo que mueven en una cuenta las líneas sin tercero. */
-export type SumasSinTercero = Pick<SaldoDeTercero, 'inicialCentavos' | 'debeCentavos' | 'haberCentavos'>;
+export type SumasSinTercero = Pick<SaldoDeTercero, 'inicialCentavos' | 'debeCentavos' | 'haberCentavos'> & {
+  /** Debe más Haber anteriores al rango: se ve aunque se anulen y el saldo anterior quede en cero. */
+  movidoAntesCentavos: number;
+};
 
 export interface ConsultasDelAuxiliar {
   /** La cuenta está marcada con «Pide tercero». */

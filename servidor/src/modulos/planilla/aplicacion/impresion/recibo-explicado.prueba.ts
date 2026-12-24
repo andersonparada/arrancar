@@ -33,6 +33,8 @@ const bonificacion = (cambios: Partial<LineaImprimible> = {}) =>
 const sueldo = (cambios: Partial<LineaImprimible> = {}) =>
   lineaDePrueba({ origen: 'condicion', cantidad: '15.00', valor: '4200.00', monto: '2100.00', ...cambios });
 
+const SIN_PASAR_DEL_TOPE = 'Según sus días y su jornada, sin pasar de Q 250.00 al mes';
+
 const filaDe = (linea: LineaImprimible, recibo: Partial<ReciboImprimible> = {}) =>
   armarBoleta(reciboDePrueba({ ...recibo, lineas: [linea] }), { mostrarAportesPatronales: false, detalle: [] })
     .ingresos[0]!;
@@ -41,18 +43,36 @@ describe('el recibo de pago solo multiplica cuando la cuenta da el importe', () 
   it('el séptimo es un día, y la nota dice lo ganado entre el divisor', () => {
     expect(filaDe(septimo())).toMatchObject({
       detalle: '1 día × 131.58',
-      nota: 'Lo ganado en la semana, Q 789.48 ÷ 6',
+      nota: 'Semana del 02/03/2026: Q 789.48 ganados ÷ 6 días',
     });
   });
 
   it('si trabajó más días que el divisor, el séptimo es el promedio y la nota lo dice', () => {
     expect(filaDe(septimo({ cantidad: '7.00', monto: '112.78' }))).toMatchObject({
-      nota: 'Lo ganado en la semana, Q 789.48 ÷ 7 días',
+      nota: 'Semana del 02/03/2026: Q 789.48 ganados ÷ 7 días',
+    });
+  });
+
+  it('el séptimo proporcional no dice «1 día»', () => {
+    const cinco = septimo({ cantidad: '5.00', base: '640.00', monto: '106.67' });
+
+    expect(filaDe(cinco)).toMatchObject({ detalle: '', nota: 'Semana del 02/03/2026: Q 640.00 ganados ÷ 6 días' });
+  });
+
+  it('el promedio de días con más de dos decimales no es una diferencia, y no imprime una división que no da', () => {
+    const fraccionado = septimo({ cantidad: '5.63', valor: '5.0000', monto: '140.35' });
+
+    expect(filaDe(fraccionado)).toMatchObject({
+      detalle: '1 día × 140.35',
+      nota: 'Semana del 02/03/2026: promedio por día trabajado de Q 789.48 ganados',
     });
   });
 
   it('la complementaria que paga la diferencia no imprime una división que no da', () => {
-    expect(filaDe(septimo({ monto: '21.00' }))).toMatchObject({ detalle: '', nota: 'Diferencia de la semana' });
+    expect(filaDe(septimo({ monto: '21.00' }))).toMatchObject({
+      detalle: '',
+      nota: 'Completa el séptimo de la semana del 02/03/2026; una parte ya se pagó en otra planilla',
+    });
   });
 
   it('la bonificación son los días por lo que toca cada día', () => {
@@ -90,10 +110,10 @@ describe('el recibo de pago solo multiplica cuando la cuenta da el importe', () 
     });
   });
 
-  it('con el tope del mes dice que es lo que faltaba, sin multiplicar', () => {
+  it('cuando ninguna cuenta única la explica, no afirma por qué fue menos y no multiplica', () => {
     const recortada = bonificacion({ cantidad: '15.00', monto: '40.00' });
 
-    expect(filaDe(recortada)).toMatchObject({ detalle: '15 días', nota: 'Lo que faltaba del mes' });
+    expect(filaDe(recortada)).toMatchObject({ detalle: '15 días', nota: SIN_PASAR_DEL_TOPE });
   });
 
   it('dice «proporcional a su jornada» solo si las horas semanales dan el importe', () => {
@@ -108,7 +128,7 @@ describe('el recibo de pago solo multiplica cuando la cuenta da el importe', () 
   it('la jornada parcial pagada completa que llega al tope del mes no dice que es proporcional', () => {
     const quinta = bonificacion({ cantidad: '7.00', monto: '16.68' });
 
-    expect(filaDe(quinta, { horasSemanales: '22.0' })).toMatchObject({ nota: 'Lo que faltaba del mes' });
+    expect(filaDe(quinta, { horasSemanales: '22.0' })).toMatchObject({ nota: SIN_PASAR_DEL_TOPE });
     expect(filaDe(bonificacion(), { horasSemanales: '22.0' })).toMatchObject({ nota: 'Q 250.00 al mes ÷ 30 días' });
   });
 
@@ -123,7 +143,7 @@ describe('el recibo de pago solo multiplica cuando la cuenta da el importe', () 
     expect(filaDe(lineaDePrueba({ monto: '550.00' }))).toMatchObject({ detalle: '5.00 × 110.00' });
     expect(filaDe(lineaDePrueba({ monto: '500.00', motivoDeAjuste: 'Acuerdo' }))).toMatchObject({
       detalle: '',
-      nota: 'Monto ajustado',
+      nota: 'Monto ajustado por la empresa',
     });
   });
 
@@ -156,7 +176,10 @@ describe('el asueto en el recibo', () => {
 
   it('lo que completa a lo ya pagado sí es la diferencia de la semana', () => {
     for (const cantidad of ['1.00', '0.50']) {
-      expect(filaDe(asueto({ cantidad, monto: '4.20' }))).toMatchObject({ nota: 'Diferencia de la semana' });
+      expect(filaDe(asueto({ cantidad, monto: '4.20' }))).toMatchObject({
+        detalle: '',
+        nota: 'Completa el asueto de la semana del 02/03/2026; una parte ya se pagó en otra planilla',
+      });
     }
   });
 });

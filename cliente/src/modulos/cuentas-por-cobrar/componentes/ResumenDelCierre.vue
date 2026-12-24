@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CircleCheck } from 'lucide-vue-next';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import { textoDeLaDiferencia, type ResumenDeCierre } from '../composables/resumen-del-cierre';
+import type { ResumenDeCierre } from '../composables/resumen-del-cierre';
 
 /** El turno recién cerrado: lo contado queda a la vista, sin insinuar si cuadró a quien no puede ver el resultado. */
 defineProps<{ cierre: ResumenDeCierre }>();
@@ -20,10 +20,10 @@ defineProps<{ cierre: ResumenDeCierre }>();
       </div>
     </dl>
     <p class="text-sm text-tierra-600 dark:text-tierra-300">
-      <template v-if="cierre.diferencia === null">
+      <template v-if="cierre.resultado === null">
         Turno cerrado. El resultado lo revisa quien tiene ese permiso.
       </template>
-      <template v-else>Diferencia: {{ textoDeLaDiferencia(cierre.diferencia) }}.</template>
+      <template v-else>Resultado: {{ cierre.resultado }}.</template>
     </p>
   </TarjetaBase>
 </template>

@@ -34,7 +34,13 @@ const delDineroGuardado = ({ ventasYOtros, sinSalirEn30Dias }: EfectivoSinDeposi
 
 /** Que no queden recibos no dice que no haya dinero: las ventas de contado sin caja se depositan sin recibo. */
 function sinRecibosPendientes(ventasYOtros: string | undefined) {
-  if (Number(ventasYOtros ?? 0) > 0) {
+  if (Number(ventasYOtros ?? 0) < 0) {
+    return {
+      titulo: 'No hay recibos por depositar',
+      descripcion: `Pero «Ventas de contado y otros movimientos» está en negativo (${formatearMonto(ventasYOtros)}): revise los depósitos y movimientos registrados.`,
+    };
+  }
+  if (Number(ventasYOtros) > 0) {
     return {
       titulo: 'No hay recibos por depositar',
       descripcion: `Pero quedan ${formatearMonto(ventasYOtros)} de ventas de contado y otros movimientos que todavía no se han llevado al banco.`,

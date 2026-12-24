@@ -103,7 +103,7 @@ async function salir(): Promise<void> {
 
       <MenuLateral :grupos="grupos" :abiertos="abiertos" @alternar="alternar" />
 
-      <BotonDeGuia />
+      <BotonDeGuia @abierta="menuAbierto = false" />
 
       <div
         class="flex items-center gap-3 border-t border-marca-texto/10 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"

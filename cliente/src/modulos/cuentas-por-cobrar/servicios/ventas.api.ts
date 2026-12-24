@@ -145,7 +145,7 @@ export interface Venta {
   /** Vacía si quien mira no ve la bodega. */
   documentosDeInventario: DocumentoDeInventarioDeVenta[];
   vendidaPor: string;
-  /** El nombre de usuario de quien vendió; es lo que se imprime en el comprobante. */
+  /** El nombre y apellido de quien vendió; es lo que se imprime en el comprobante. */
   vendidaPorNombre: string;
   /** Solo en un pedido pendiente: la entrega exigirá elegir el motivo de control. */
   pideMotivoAlEntregar?: boolean;

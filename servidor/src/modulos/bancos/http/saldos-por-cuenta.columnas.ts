@@ -27,6 +27,8 @@ export interface FilaExportadaDeSaldos {
   observacion: string | null;
 }
 
+const SIN_CONCILIAR = 'Sin conciliar todavía';
+
 const OBSERVACION_DE_FONDOS = 'Fondos insuficientes para los posfechados';
 
 /** `mm/aaaa`, como se ve en pantalla. */
@@ -45,8 +47,9 @@ const deCuenta = (cuenta: SaldoDeCuentaDto): FilaExportadaDeSaldos => ({
   depositosEnTransito: cuenta.depositosEnTransito.monto,
   debitosEnTransito: cuenta.debitosEnTransito.monto,
   erroresDelBanco: cuenta.erroresDelBanco.monto,
-  saldoSegunBanco: cuenta.saldoSegunBanco,
-  ultimaConciliacion: mesEnTexto(cuenta.ultimaConciliacion),
+  // Sin ninguna conciliación la cifra no dice nada (un cero parece un descuadre): se dice que falta conciliar.
+  saldoSegunBanco: cuenta.ultimaConciliacion ? cuenta.saldoSegunBanco : null,
+  ultimaConciliacion: mesEnTexto(cuenta.ultimaConciliacion) ?? SIN_CONCILIAR,
   atrasada: cuenta.atrasada,
   observacion: cuenta.fondosInsuficientes ? OBSERVACION_DE_FONDOS : null,
 });

@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { VentaDto } from '../../dto/venta.dto.js';
 import type { MotivoAdmitido } from '../../../dominio/motivo-y-fecha-de-venta.js';
-import { pideMotivoNuevo } from '../../apoyo/ventas/fiscal-de-entrega.js';
+import { exigeMotivoAlEntregar } from '../../apoyo/ventas/fiscal-de-entrega.js';
 import type { ConsultasDeVentas, ConsultasParaVender } from '../../puertos/puertos-de-ventas.js';
 import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
@@ -28,6 +28,6 @@ export class ObtenerVenta extends CasoDeUsoConFuncion<string, VentaDto> {
       motivoDeControl: venta.motivoDeControl as MotivoAdmitido | null,
       inscritaAlVender: venta.inscritaAlVender ?? false,
     };
-    return { ...venta, pideMotivoAlEntregar: pideMotivoNuevo(pedido, inscrita) };
+    return { ...venta, pideMotivoAlEntregar: exigeMotivoAlEntregar(pedido, inscrita) };
   }
 }

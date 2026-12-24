@@ -14,7 +14,7 @@ import {
   solicitudDeRetiro,
   type EdicionDeRetiro,
 } from './edicion-de-retiro';
-import { medioPorOmision, nombreDelUsuario, opcionesDeCustodios } from './opciones-del-retiro';
+import { formaDeRetiroPropuesta, medioPorOmision, nombreDelUsuario, opcionesDeCustodios } from './opciones-del-retiro';
 
 /** Lo que la ventana recibe con `v-model`: lo escrito y si está abierta. */
 export type EdicionDeLaVentanaDeRetiro = EdicionDeRetiro & { abierta: boolean };
@@ -77,6 +77,7 @@ function usarEstadoDeLaVentana(catalogos: Catalogos) {
     edicion.value = { ...cerrada(), abierta: true };
     resultado.value = null;
     await catalogos.traer(edicion.value.fecha);
+    edicion.value.forma = formaDeRetiroPropuesta(edicion.value.forma, catalogos.medios.value);
     edicion.value.medio = medioPorOmision(edicion.value.forma, catalogos.medios.value);
   }
   const cerrar = (): void => {

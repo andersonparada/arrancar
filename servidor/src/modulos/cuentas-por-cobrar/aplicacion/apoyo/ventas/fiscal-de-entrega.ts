@@ -27,6 +27,12 @@ export const pideMotivoNuevo = (
   pedido.motivoDeControl === 'pedido_sin_entrega' ||
   (inscrita && (!pedido.inscritaAlVender || pedido.motivoDeControl === null));
 
+/** Si la pantalla debe exigir el motivo al entregar: solo a una empresa que hoy está inscrita (el servidor no lo pide si no). */
+export const exigeMotivoAlEntregar = (
+  pedido: Pick<PedidoPorEntregar, 'motivoDeControl' | 'inscritaAlVender'>,
+  inscrita: boolean,
+): boolean => inscrita && pideMotivoNuevo(pedido, inscrita);
+
 function motivoDe({ solicitud, pedido }: EntregaPorFechar, inscrita: boolean): MotivoDeControlPedido {
   if (!pideMotivoNuevo(pedido, inscrita)) {
     return { motivo: pedido.motivoDeControl, texto: pedido.motivoDeControlTexto };

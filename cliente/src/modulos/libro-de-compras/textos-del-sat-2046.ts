@@ -17,7 +17,7 @@ export const VENTANA_DEL_SAT_2046 = {
     'Las compras no van en el formulario. Guárdelas en el libro de compras como respaldo de su negocio; el formulario solo lleva lo que vendió.',
   calculoTitulo: 'El cálculo del impuesto',
   calculo:
-    'El impuesto es el 5 % de sus ventas del mes, menos las retenciones que le hicieron. Declárelo por cualquiera de los dos caminos de abajo.',
+    'El impuesto es el 5 % de sus ingresos brutos del mes (ventas y servicios), menos las constancias de retención del mes y el saldo de constancias que traiga del mes anterior. Declárelo por cualquiera de los dos caminos de abajo.',
   apoyo: 'Son cifras de apoyo para llenar el formulario; revíselas con su contador.',
   sinSat2046: 'Ese mes no se declara en el SAT-2046: el régimen que regía entonces usa otro formulario o ninguno.',
   sinVentas: 'No hay cifras de ventas para ese mes: no se muestran ingresos ni constancias.',

@@ -35,7 +35,9 @@ function auxiliarDeTercero(saldo: SaldoDeTercero, lineas: readonly LineaDeLibro[
   };
 }
 
-const saldoFinalDe = ({ inicialCentavos, debeCentavos, haberCentavos }: SumasSinTercero): number =>
+type Sumas = Pick<SaldoDeTercero, 'inicialCentavos' | 'debeCentavos' | 'haberCentavos'>;
+
+const saldoFinalDe = ({ inicialCentavos, debeCentavos, haberCentavos }: Sumas): number =>
   inicialCentavos + debeCentavos - haberCentavos;
 
 function auxiliarSinTercero(sumas: SumasSinTercero, lineas: readonly LineaDeLibro[]): AuxiliarSinTerceroDto {
@@ -51,7 +53,7 @@ function auxiliarSinTercero(sumas: SumasSinTercero, lineas: readonly LineaDeLibr
   };
 }
 
-const conSaldoOMovimiento = ({ inicialCentavos, debeCentavos, haberCentavos }: SumasSinTercero) =>
+const conSaldoOMovimiento = ({ inicialCentavos, debeCentavos, haberCentavos }: Sumas) =>
   inicialCentavos !== 0 || debeCentavos !== 0 || haberCentavos !== 0;
 
 /**
@@ -89,7 +91,7 @@ export class VerAuxiliarPorTercero {
     const { auxiliar } = this.dependencias;
     const datos = { rango: { desde: filtro.desde, hasta: filtro.hasta }, cuentaId: filtro.cuentaId };
     const sumas = await auxiliar.sinTercero(datos);
-    if (!conSaldoOMovimiento(sumas)) return null;
+    if (!conSaldoOMovimiento(sumas) && sumas.movidoAntesCentavos === 0) return null;
     const lineas = await auxiliar.lineasSinTercero({ ...datos, tope: TOPE_DE_LINEAS_DEL_REPORTE });
     return auxiliarSinTercero(sumas, lineas);
   }

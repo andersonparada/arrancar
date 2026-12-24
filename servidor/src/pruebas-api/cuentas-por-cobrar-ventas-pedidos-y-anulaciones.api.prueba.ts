@@ -168,6 +168,19 @@ describe('el pedido hasta su entrega', () => {
     });
   });
 
+  it('un «pedido sin entrega» de una empresa que ya no está inscrita no pide motivo', async () => {
+    const clienteId = await nuevoCliente(e, 'Ya No Inscrita');
+    await inscribir('5300002');
+    const pedido = await vender(e, deCien(e, '40.00', pedidoCon(clienteId, { motivoDeControl: 'pedido_sin_entrega' })));
+    await inscribir(null);
+
+    const abierto = await e.vendedor.get(`${VENTAS}/${pedido.id}`);
+    const entregado = await entregar(pedido.id);
+
+    expect(abierto.cuerpo.pideMotivoAlEntregar).toBe(false);
+    expect(entregado.estado, JSON.stringify(entregado.cuerpo)).toBe(200);
+  });
+
   it('en una empresa inscrita, tomar un pedido pide su permiso', async () => {
     const vendedor = await crearPersona(entorno, e, {
       nombres: 'Sofia',

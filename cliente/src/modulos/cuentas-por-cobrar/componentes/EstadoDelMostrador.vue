@@ -6,6 +6,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { comoAbrirElTurno } from '../composables/reglas-del-mostrador';
+import { accesoParaAbrir } from '../composables/turnos/edicion-de-turno';
 
 /**
  * Lo que se ve cuando todavía no se puede vender, con qué hacer: cargando, falló la carga, la persona no tiene caja o
@@ -24,7 +25,12 @@ defineEmits<{ reintentar: []; revisarTurno: [] }>();
 
 const sinCaja = computed(() => !props.cargando && !props.fallo && !props.hayCajas);
 const sinForma = computed(() => !props.cargando && !props.fallo && props.hayCajas && !props.hayFormas);
-const puedeVerTurnos = computed(() => usarSesion().puede('cuentas-por-cobrar.turnos.ver'));
+const sesion = usarSesion();
+const puedeVerTurnos = computed(() => sesion.puede('cuentas-por-cobrar.turnos.ver'));
+/** Ver los turnos no basta para abrirlos: sin el permiso se dice a quién pedírselo. */
+const puedeAbrirlo = computed(
+  () => puedeVerTurnos.value && accesoParaAbrir((permiso) => sesion.puede(permiso)) === 'completo',
+);
 </script>
 
 <template>
@@ -55,7 +61,7 @@ const puedeVerTurnos = computed(() => usarSesion().puede('cuentas-por-cobrar.tur
     v-else-if="sinTurno"
     :icono="DoorClosed"
     :titulo="`No hay un turno abierto en ${cajaNombre ?? 'esta caja'}`"
-    :descripcion="comoAbrirElTurno(puedeVerTurnos)"
+    :descripcion="comoAbrirElTurno(puedeAbrirlo)"
   >
     <RouterLink
       v-if="puedeVerTurnos"

@@ -32,7 +32,6 @@ const saludo = computed(() => {
       :grupos="guia.grupos.value"
       :nuevos="guia.nombresDeNuevos.value"
       :avisos="guia.avisos.value"
-      :desplegada="guia.pedida.value"
       @ocultar="guia.ocultar"
       @omitir="guia.omitir"
       @reanudar="guia.reanudar"

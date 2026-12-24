@@ -13,6 +13,7 @@ import ResumenDelCierre from '../componentes/ResumenDelCierre.vue';
 import ResumenDelTurno from '../componentes/ResumenDelTurno.vue';
 import SeccionEnTransito from '../componentes/SeccionEnTransito.vue';
 import VentanasDeLaCaja from '../componentes/VentanasDeLaCaja.vue';
+import { cierreALaVista } from '../composables/resumen-del-cierre';
 import { usarCaja } from '../composables/usar-caja';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
@@ -21,6 +22,7 @@ const caja = reactive(usarCaja());
 const bancosActivo = usarSesion().moduloActivo('bancos');
 const textos = VENTANAS_CUENTAS_POR_COBRAR.caja;
 const opcionesDeCajas = computed(() => opcionesDeRegistros(caja.datos.cajas, (c) => c.nombre, true));
+const cierre = computed(() => cierreALaVista(caja.arqueo.cierreReciente, caja.datos));
 const cajaElegida = computed({
   get: () => caja.datos.cajaId,
   set: (id) => void caja.datos.elegirCaja(id),
@@ -55,10 +57,7 @@ const cajaElegida = computed({
         :opciones="opcionesDeCajas"
         requerido
       />
-      <ResumenDelCierre
-        v-if="caja.arqueo.cierreReciente?.cajaId === caja.datos.cajaId && !caja.datos.turno"
-        :cierre="caja.arqueo.cierreReciente"
-      />
+      <ResumenDelCierre v-if="cierre" :cierre="cierre" />
       <EstadoVacio
         v-if="!caja.datos.cajaId"
         :icono="Wallet"
@@ -101,6 +100,7 @@ const cajaElegida = computed({
         <ListasDelTurno
           :movimientos="caja.datos.movimientos"
           :arqueos="caja.datos.arqueos"
+          :medios="caja.datos.catalogos.medios"
           :puede-ver-movimientos="caja.permisos.verMovimientos"
           :puede-ver-arqueos="caja.permisos.verArqueos"
           :puede-anular-movimientos="caja.permisos.anularMovimientos"

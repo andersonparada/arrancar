@@ -57,7 +57,7 @@ Lo comprobado en el código para escribirlo:
 
 ### 2.1 Guía «Primeros pasos» en Inicio
 
-**Qué ve el usuario.** Una tarjeta encima de «Accesos rápidos» en `PanelInicio.vue`:
+**Qué ve el usuario.** Una tarjeta encima de «Lo de todos los días» en `PanelInicio.vue`:
 
 ```
 Ponga en marcha su empresa                                  3 de 6 listos  [Ocultar]

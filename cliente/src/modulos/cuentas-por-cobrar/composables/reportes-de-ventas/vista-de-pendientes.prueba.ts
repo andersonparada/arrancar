@@ -24,6 +24,13 @@ describe('efectivo sin depositar sin recibos pendientes', () => {
     expect(sinDatos?.descripcion).not.toContain('ya se llevó al banco');
   });
 
+  it('en negativo no dice que todo se llevó al banco', () => {
+    const { sinDatos } = vistaDePendientes(reporte('-150.00'));
+
+    expect(sinDatos?.descripcion).toContain('en negativo');
+    expect(sinDatos?.descripcion).not.toContain('ya se llevó al banco');
+  });
+
   it('sin nada guardado lo dice', () => {
     expect(vistaDePendientes(reporte('0.00')).sinDatos?.titulo).toBe('No hay efectivo por depositar');
   });

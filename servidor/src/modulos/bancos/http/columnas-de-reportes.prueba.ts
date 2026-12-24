@@ -61,4 +61,22 @@ describe('aFilasExportadasDeSaldos', () => {
     expect(filas.find((fila) => fila.cuenta === 'Total Sobregiros bancarios (USD)')).toBeUndefined();
     expect(filas.find((fila) => fila.cuenta === 'Total Bancos')).toMatchObject({ moneda: null });
   });
+
+  it('una cuenta sin conciliar no exporta un saldo según el banco', () => {
+    const sinMonto = { monto: '0.00' };
+    const cuenta = {
+      saldoSegunBanco: '0.00',
+      ultimaConciliacion: null,
+      chequesEnCirculacion: sinMonto,
+      depositosEnTransito: sinMonto,
+      debitosEnTransito: sinMonto,
+      erroresDelBanco: sinMonto,
+    };
+    const conciliada = { ...cuenta, ultimaConciliacion: { anio: 2026, mes: 9 } };
+
+    const [sin, con] = aFilasExportadasDeSaldos({ ...reporte, cuentas: [cuenta, conciliada] } as never);
+
+    expect(sin).toMatchObject({ saldoSegunBanco: null, ultimaConciliacion: 'Sin conciliar todavía' });
+    expect(con).toMatchObject({ saldoSegunBanco: '0.00', ultimaConciliacion: '09/2026' });
+  });
 });

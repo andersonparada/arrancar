@@ -23,7 +23,7 @@ const AVISOS_FIJOS = [
 const RUBROS_CON_CREDITO = ['combustibles', 'activos_fijos', 'servicios', 'otras_compras'];
 
 const AVISO_DE_NETO_NEGATIVO =
-  'El neto de una casilla del crédito fiscal es negativo por notas de crédito sobre compras de meses anteriores: Declaraguate no admite negativos; consulte con su contador cómo declararlo.';
+  'El neto de una casilla del crédito fiscal es negativo por notas de crédito sobre compras de meses anteriores: el formulario no admite negativos; consulte con su contador cómo declararlo.';
 
 function avisosVariables(rubros: RubroDelSat2237[], proveedores: DetalleDeProveedores[]): string[] {
   const avisos: string[] = [];
