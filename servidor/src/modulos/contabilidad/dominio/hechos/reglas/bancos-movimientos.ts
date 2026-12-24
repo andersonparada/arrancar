@@ -67,8 +67,7 @@ export class ReglaDeMovimientoCorregido implements ReglaDeHecho {
     exigirComisionSinFactura(despues, contexto);
     const anterior = partidaDelMovimiento(antes, evento.nombre);
     const nueva = partidaDelMovimiento(despues, evento.nombre);
-    if (anterior && nueva && sinCambioContable(anterior, nueva))
-      return { tipo: 'sin_partida', fechaDelHecho: despues.fecha };
+    if (sinCambioContable(anterior, nueva)) return { tipo: 'sin_partida', fechaDelHecho: despues.fecha };
     const cancelacion = {
       fechaDelHecho: despues.fecha,
       origen: { modulo: RECURSO_DE_MOVIMIENTOS_DE_BANCOS, documentoId: despues.movimientoId },
@@ -82,8 +81,18 @@ export class ReglaDeMovimientoCorregido implements ReglaDeHecho {
 
 const igual = (a: object, b: object) => JSON.stringify(a) === JSON.stringify(b);
 
-function sinCambioContable(anterior: PartidaPlanificada, nueva: PartidaPlanificada): boolean {
+function sinCambioContable(anterior: PartidaPlanificada | null, nueva: PartidaPlanificada | null): boolean {
+  if (!anterior || !nueva) return false;
   return anterior.fechaDelHecho === nueva.fechaDelHecho && igual(anterior.lineas, nueva.lineas);
+}
+
+/**
+ * Si un `bancos.movimiento_corregido` no tocó nada contable (solo la referencia, por ejemplo): no asienta nada, así que
+ * tampoco reemplaza lo que asentó la corrección anterior.
+ */
+export function corrigeSinCambioContable(evento: EventoParaRegla): boolean {
+  const { antes, despues } = datosDelEvento<EventosDominio['bancos.movimiento_corregido']>(evento);
+  return sinCambioContable(partidaDelMovimiento(antes, evento.nombre), partidaDelMovimiento(despues, evento.nombre));
 }
 
 /**
