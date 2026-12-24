@@ -16,6 +16,8 @@ export interface EdicionDeDeposito {
   montoDepositado: string;
   motivoDeDiferencia: string;
   referencia: string;
+  /** Solo al corregir un depósito. */
+  motivoDeCorreccion: string;
 }
 
 export const edicionInicialDeDeposito = (): EdicionDeDeposito => ({
@@ -27,6 +29,7 @@ export const edicionInicialDeDeposito = (): EdicionDeDeposito => ({
   montoDepositado: '',
   motivoDeDiferencia: '',
   referencia: '',
+  motivoDeCorreccion: '',
 });
 
 /** Lo que suman los recibos marcados, en centavos. */

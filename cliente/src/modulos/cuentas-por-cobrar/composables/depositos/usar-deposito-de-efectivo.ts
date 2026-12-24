@@ -1,4 +1,4 @@
-import { computed, ref, watch, type Ref } from 'vue';
+import { computed, ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
@@ -8,20 +8,18 @@ import { usarVentanaDeAccion } from '../usar-ventana-de-accion';
 import { usarCuentasParaDepositar } from '../cobros/usar-datos-del-cobro';
 import {
   alternarRecibo,
-  diferenciaDelDeposito,
   edicionInicialDeDeposito,
   erroresDelDeposito,
   marcarOQuitarTodos,
   solicitudDeDeposito,
-  sinReciboEnCentavos,
-  sobreElTope,
   totalDelDeposito,
   totalMarcado,
   type EdicionDeDeposito,
 } from './edicion-de-deposito';
+import { usarSumas } from './usar-sumas-del-deposito';
 
 /** Trae el efectivo pendiente; si falla avisa y deja la lista vacía. */
-function usarPendientes() {
+export function usarPendientes() {
   const avisos = usarAvisos();
   const pendientes = ref<EfectivoSinDepositar | null>(null);
   const cargando = ref(false);
@@ -37,41 +35,6 @@ function usarPendientes() {
     }
   }
   return { pendientes, cargando, cargar, recibos: computed(() => pendientes.value?.recibos ?? []) };
-}
-
-/** El tope de lo que se deposita sin recibo con la fecha escrita; al cambiarla se vuelve a proponer entero. */
-function usarTope(edicion: Ref<EdicionDeDeposito>, abierta: Ref<boolean>) {
-  const tope = ref<number | null>(null);
-  async function proponer(): Promise<void> {
-    const texto = await apiDepositosDeEfectivo.tope(edicion.value.fecha || undefined).then(
-      ({ montoSinRecibo }) => montoSinRecibo,
-      () => '',
-    );
-    const centavos = sinReciboEnCentavos({ ...edicion.value, montoSinRecibo: texto });
-    tope.value = texto === '' ? null : centavos;
-    edicion.value.montoSinRecibo = tope.value ? texto : '';
-  }
-  watch(
-    () => edicion.value.fecha,
-    () => void (abierta.value && proponer()),
-  );
-  return { tope, proponer };
-}
-
-/** Lo que suma la ventana: los recibos marcados, el total, el tope y la diferencia. */
-function usarSumas(recibos: { value: ReciboPendiente[] }, ventana: ReturnType<typeof usarVentanaDelDeposito>) {
-  const { edicion } = ventana;
-  const marcado = computed(() => totalMarcado(recibos.value, edicion.value.cobroIds));
-  const total = computed(() => totalDelDeposito(edicion.value, marcado.value));
-  const { tope, proponer } = usarTope(edicion, ventana.abierta);
-  return {
-    marcado,
-    total,
-    tope,
-    proponer,
-    sobreElTope: computed(() => sobreElTope(edicion.value, tope.value)),
-    diferencia: computed(() => diferenciaDelDeposito(edicion.value, total.value)),
-  };
 }
 
 /** La ventana que pide los datos del depósito y los envía; el total de lo marcado sale de los recibos pendientes. */
@@ -98,7 +61,7 @@ export function usarDepositoDeEfectivo(alTerminar: () => unknown) {
   const datos = usarPendientes();
   const ventana = usarVentanaDelDeposito(datos.recibos, alTerminar);
   const edicion = ventana.edicion;
-  const { proponer, ...sumas } = usarSumas(datos.recibos, ventana);
+  const { proponer, ...sumas } = usarSumas(datos.recibos, ventana, (fecha) => apiDepositosDeEfectivo.tope(fecha));
   const marcados = (nuevos: string[]): void => void (edicion.value.cobroIds = nuevos);
   return {
     ...ventana,

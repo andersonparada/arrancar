@@ -1,3 +1,4 @@
+import type { SolicitudDeCorreccionDeDeposito } from './tipos-de-depositos';
 /** Lo que la API de Caja (Ventas y cobros) envía y recibe; el dinero viaja como texto. */
 import type { CobroDirectoPorAutorizar } from './tipos-de-cobro-directo';
 import type { SolicitudDeDevolucion } from './tipos-de-saldos';
@@ -150,7 +151,8 @@ export type AccionAutorizable =
   | 'anular_cobro_directo'
   | 'cobro_directo_sobre_tope'
   | 'devolver_saldo_directo'
-  | 'devolver_con_aprobacion';
+  | 'devolver_con_aprobacion'
+  | 'corregir_deposito';
 
 export interface AutorizacionSolicitada {
   cajaId: string;
@@ -161,6 +163,8 @@ export interface AutorizacionSolicitada {
   hashDeOperacion?: string | undefined;
   devolucion?: SolicitudDeDevolucion | undefined;
   cobroDirecto?: CobroDirectoPorAutorizar | undefined;
+  /** La corrección de un depósito tal como se va a hacer. */
+  correccionDeDeposito?: (SolicitudDeCorreccionDeDeposito & { depositoId: string }) | undefined;
 }
 
 export interface AutorizacionConcedida {

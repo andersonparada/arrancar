@@ -4,6 +4,7 @@ import type {
   DepositoDeEfectivo,
   EfectivoSinDepositar,
   PaginaDeDepositos,
+  SolicitudDeCorreccionDeDeposito,
   SolicitudDeDeposito,
 } from './tipos-de-depositos';
 
@@ -23,6 +24,15 @@ export class ApiDepositosDeEfectivo {
   /** Lo más que se puede depositar sin recibo con esa fecha; es un solo número, sin desglose. */
   tope(fecha?: string) {
     return this.http.obtener<{ montoSinRecibo: string }>(`${RUTA}/tope`, fecha ? { fecha } : {});
+  }
+
+  corregir(id: string, solicitud: SolicitudDeCorreccionDeDeposito) {
+    return this.http.crear<DepositoDeEfectivo>(`${RUTA}/${id}/corregir`, solicitud);
+  }
+
+  /** El tope al corregir, como si el depósito anterior ya estuviera revertido. */
+  topeDeCorreccion(id: string, fecha?: string) {
+    return this.http.obtener<{ montoSinRecibo: string }>(`${RUTA}/${id}/tope-de-correccion`, fecha ? { fecha } : {});
   }
 
   listar(pagina: number, limite: number) {

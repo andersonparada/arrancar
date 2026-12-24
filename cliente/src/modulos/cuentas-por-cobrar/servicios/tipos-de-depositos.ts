@@ -49,6 +49,9 @@ export interface DepositoDeEfectivo {
   excesoSobreLoGuardado: string;
   sobreElTopeDeHoy: string;
   motivoDeExceso: string | null;
+  /** Solo en el que corrige a otro. */
+  reemplazaAId: string | null;
+  motivoDeCorreccion: string | null;
   estado: EstadoDeDeposito;
   registradoPor: string | null;
   fechaDeAnulacion: string | null;
@@ -75,4 +78,9 @@ export interface SolicitudDeDeposito {
   montoDepositado: string;
   motivoDeDiferencia?: string;
   referencia?: string;
+}
+
+export interface SolicitudDeCorreccionDeDeposito extends SolicitudDeDeposito {
+  motivoDeCorreccion: string;
+  autorizacionId?: string;
 }

@@ -20,6 +20,8 @@ const deposito = (cambios: Partial<DepositoDeEfectivo> = {}): DepositoDeEfectivo
   excesoSobreLoGuardado: '0.00',
   sobreElTopeDeHoy: '0.00',
   motivoDeExceso: null,
+  reemplazaAId: null,
+  motivoDeCorreccion: null,
   estado: 'vigente',
   registradoPor: 'Ana',
   fechaDeAnulacion: null,

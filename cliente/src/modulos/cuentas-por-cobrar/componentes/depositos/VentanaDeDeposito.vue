@@ -14,6 +14,9 @@ import ListaDeRecibosPendientes from './ListaDeRecibosPendientes.vue';
 
 /** Depositar efectivo cobrado directo: recibos que se marcan, la cuenta, lo depositado y la diferencia explicada. */
 const props = defineProps<{
+  /** Al corregir cambian el título y el botón. */
+  titulo?: string;
+  textoDelBoton?: string;
   abierta: boolean;
   enviando: boolean;
   cargando: boolean;
@@ -42,7 +45,7 @@ const textoDeLaDiferencia = computed(() => {
 </script>
 
 <template>
-  <VentanaModal :abierta="abierta" :titulo="VENTANAS_DE_DEPOSITOS.ventana" @cerrar="emit('cerrar')">
+  <VentanaModal :abierta="abierta" :titulo="titulo ?? VENTANAS_DE_DEPOSITOS.ventana" @cerrar="emit('cerrar')">
     <form id="form-de-deposito" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
       <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ VENTANAS_DE_DEPOSITOS.resumenDeLaVentana }}</p>
       <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
@@ -116,6 +119,7 @@ const textoDeLaDiferencia = computed(() => {
           />
         </div>
       </template>
+      <slot />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
@@ -125,7 +129,7 @@ const textoDeLaDiferencia = computed(() => {
         :cargando="enviando"
         :deshabilitado="cargando || totalCentavos <= 0"
       >
-        Depositar
+        {{ textoDelBoton ?? 'Depositar' }}
       </BotonBase>
     </template>
   </VentanaModal>

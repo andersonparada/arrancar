@@ -53,6 +53,9 @@ export function detallesDeLaFichaDeDeposito(deposito: DepositoDeEfectivo): Detal
     ...detallesDeLaDiferencia(deposito),
     ...detallesDeLaAnulacion(deposito),
   );
+  if (deposito.motivoDeCorreccion) {
+    detalles.push({ etiqueta: 'Corrige a un depósito anterior', valor: deposito.motivoDeCorreccion, largo: true });
+  }
   if (deposito.registradoPor) detalles.push({ etiqueta: 'Registrado por', valor: deposito.registradoPor });
   return detalles;
 }
