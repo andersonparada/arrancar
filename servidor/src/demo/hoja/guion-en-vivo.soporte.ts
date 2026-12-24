@@ -5,9 +5,8 @@ import type { SesionesDeDemo, ClienteDeDemo } from '../cliente.js';
 import { CAJERA_DEL_COMERCIO, DUENO_DEL_COMERCIO } from '../comercio/datos.js';
 import * as vivo from '../comercio/en-vivo.js';
 import { q } from '../comunes.js';
-import { sumar } from '../comparar.js';
 import { CAPORAL_DE_LA_FINCA, DUENA_DE_LA_FINCA } from '../finca/datos.js';
-import { CAJAS_POR_CORTADOR } from '../finca/dias.js';
+import { CAJAS_POR_CORTADOR, horasDeRiego } from '../finca/dias.js';
 import { cortadores, pantallaDe } from './cuadrilla.js';
 
 const VENTAS = '/api/cuentas-por-cobrar';
@@ -112,16 +111,11 @@ async function pagarLaFacturaLista(dueno: ClienteDeDemo, proveedorId: string, fe
 }
 
 async function contarYCerrar(cajera: ClienteDeDemo, turnoId: string): Promise<void> {
-  const contado = vivo.FONDO_DEL_TURNO + vivo.totalDeLaVenta() - vivo.FALTANTE_AL_CONTAR;
-  const billetes = [20_000, 20_000, 5_000, 500];
-  if (sumar(billetes.map(q)) !== contado) throw new Error('Los billetes no dan lo que se cuenta.');
   await cajera.post(`${VENTAS}/turnos/${turnoId}/arqueos`, {
     clase: 'de_cierre',
-    conteo: [
-      { denominacion: '200.00', cantidad: 2 },
-      { denominacion: '50.00', cantidad: 1 },
-      { denominacion: '5.00', cantidad: 1 },
-    ],
+    conteo: vivo
+      .desgloseDeBilletes(vivo.contadoAlCerrar())
+      .map(({ denominacionCentavos, cantidad }) => ({ denominacion: q(denominacionCentavos), cantidad })),
     motivoDeDiferencia: 'Vuelto mal dado',
   });
   await cajera.post(`${VENTAS}/turnos/${turnoId}/cerrar`);
@@ -172,13 +166,12 @@ function tarjetasDelGuion({ personas, tarjetas, formas }: PantallaDeLaCuadrilla,
   return [...quedan, nueva];
 }
 
-const tarjetaAEnviar = ({ formaDeLaborId, lugar, personas, cajas, porHora }: Tarjeta, i: number) => ({
+const tarjetaAEnviar = ({ formaDeLaborId, lugar, personas, cajas, porHora }: Tarjeta, i: number, fecha: string) => ({
   ...{ formaDeLaborId, orden: i + 1, lugar: { cicloId: lugar!.cicloId, lugares: [] } },
   renglones: personas.map((persona, n) => ({
     persona,
     ...(cajas ? { cantidad: String(cajas[n]) } : {}),
-    // El riego se paga por hora: el día entero son ocho.
-    ...(porHora ? { horas: '8' } : {}),
+    ...(porHora ? { horas: String(horasDeRiego(fecha)) } : {}),
   })),
 });
 
@@ -195,6 +188,6 @@ export async function anotarElDiaDeLaFinca(sesiones: SesionesDeDemo, fecha: stri
     personas: pantalla.personas
       .filter(({ presente }) => presente)
       .map(({ trabajadorId }) => ({ ref: trabajadorId, trabajadorId, situacion: 'presente' })),
-    tarjetas: tarjetas.map(tarjetaAEnviar),
+    tarjetas: tarjetas.map((tarjeta, i) => tarjetaAEnviar(tarjeta, i, fecha)),
   });
 }

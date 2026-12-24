@@ -8287,3 +8287,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   factura de un mes cerrado registrada después (o su anulación) deja de ser «diferencia»: Cuadraturas y el cierre la muestran como asentada en
   otra fecha, con su detalle, y piden motivo solo por lo que no se explica. Montos del cierre con separador de miles y «acreedor»/«deudor»;
   «Sueldo del mes completo» en el recibo; la bandeja de DTE sin pendientes; tildes en «De dónde viene». Sin migraciones.
+- **2026-12-24 — DEMO-6k (guiones y hoja tras el segundo recorrido).** La hoja dice las horas de Riego, qué motivo de control elegir, los billetes del cierre, el nombre de cada empresa, cuál planilla abrir y cómo se paga si preguntan; no promete que T-1 suba en asueto o medio día; el estimado de T-1 se exige al centavo. Solo `servidor/src/demo` y documentos, sin migraciones. Detalle en `docs/modulos/diseno-empresas-de-ejemplo.md` (tabla de pasos).
