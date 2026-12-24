@@ -101,7 +101,9 @@ export class DarDeAltaCuenta {
     const rol = Rol.propietario(cuenta.id);
     await piezas.roles.agregar(rol);
     const dueno =
-      'existente' in propietario ? propietario.existente : await this.crearDueno(piezas, solicitud, propietario);
+      'existente' in propietario
+        ? await this.pedirContrasenaNueva(piezas, propietario.existente)
+        : await this.crearDueno(piezas, solicitud, propietario);
     await piezas.empresa.darAccesoAlPropietario({
       cuentaId: cuenta.id.valor,
       empresaId: empresa.id,
@@ -116,6 +118,17 @@ export class DarDeAltaCuenta {
     };
   }
 
+  /**
+   * El alta de la cuenta nueva termina cuando su propietario cambia la contraseña: a quien ya la tenía también se le
+   * pide, porque soporte no la conoce y así solo él puede terminarla (SOP-1c).
+   */
+  private async pedirContrasenaNueva({ usuarios }: PiezasDeAlta, existente: Usuario): Promise<Usuario> {
+    if (existente.esSuperacceso) return existente;
+    existente.exigirCambioDeContrasena();
+    await usuarios.actualizar(existente);
+    return existente;
+  }
+
   private async crearDueno(
     { usuarios, asignador }: PiezasDeAlta,
     { propietario }: SolicitudDeAlta,
@@ -127,6 +140,7 @@ export class DarDeAltaCuenta {
       apellidos: propietario.apellidos,
       correo: crearSiHayTexto(propietario.correo, Correo.crear),
       hashContrasena,
+      debeCambiarContrasena: true,
     });
     await usuarios.agregar(dueno);
     return dueno;

@@ -1,4 +1,5 @@
 import { auditarCambioDeEstado, type Auditoria } from '../../../compartido/aplicacion/auditoria.js';
+import { exigirAltaAbiertaParaSoporte, type EstadoDelAlta } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
 import { crearSiHayTexto } from '../../../compartido/dominio/objeto-valor.js';
@@ -16,6 +17,7 @@ interface Dependencias {
   empresas: AsignadorDeEmpresas;
   sesiones: CierreDeSesiones;
   auditoria: Auditoria;
+  alta: EstadoDelAlta;
 }
 
 export interface CambioDeUsuario {
@@ -44,6 +46,7 @@ export class ActualizarUsuario {
   async ejecutar(operador: Operador, { usuarioId, solicitud }: CambioDeUsuario): Promise<void> {
     const { unidadDeTrabajo, repositorio } = this.dependencias;
     await unidadDeTrabajo.ejecutar(operador, async () => {
+      await exigirAltaAbiertaParaSoporte(this.dependencias.alta, operador);
       const administrado = await usuarioDeLaCuenta(repositorio, usuarioId, operador);
       const anterior = datosVisibles(administrado.usuario);
       administrado.usuario.cambiar(cambiosDe(solicitud), administrado.pertenencia);

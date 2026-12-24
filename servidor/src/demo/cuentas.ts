@@ -21,12 +21,15 @@ function formulario({ nombre, nit, direccion, fiscal }: EmpresaDeDemo): object {
   return { nombre, nit, direccion, activa: true, secciones: { 'libro-de-compras': seccion } };
 }
 
+/** La que pone soporte: el propietario está obligado a cambiarla al entrar (SOP-1c). */
+const contrasenaInicialDe = (contrasena: string): string => `${contrasena}-inicial`;
+
 function darDeAlta(cuenta: CuentaDeDemo, { soporte, contrasena }: AltaDeCuentas): Promise<Alta> {
   const [{ nombre, nit }] = cuenta.empresas;
   return soporte.post<Alta>('/api/plataforma/cuentas', {
     nombreCuenta: cuenta.nombre,
     empresa: { nombre, nit },
-    propietario: { ...cuenta.propietario, contrasena },
+    propietario: { ...cuenta.propietario, contrasena: contrasenaInicialDe(contrasena) },
     modulos: cuenta.modulos,
     propietarioEsElDueno: true,
     motivoDeDueno: 'Cuenta de demostración.',
@@ -66,7 +69,9 @@ async function crearUsuarios(
 /** Soporte da de alta la cuenta y, desde ahí, todo lo hace su propietario, como lo haría en la pantalla. */
 export async function cargarCuenta(cuenta: CuentaDeDemo, alta: AltaDeCuentas): Promise<void> {
   const { empresa } = await enPaso(cuenta.nombre, 'alta de la cuenta', () => darDeAlta(cuenta, alta));
-  const dueno = await alta.sesiones.de(cuenta.propietario.usuario);
+  const dueno = await enPaso(cuenta.nombre, 'contraseña del propietario', () =>
+    alta.sesiones.estrenar(cuenta.propietario.usuario, contrasenaInicialDe(alta.contrasena)),
+  );
   // Con una sola empresa, pedir la sesión la deja activa.
   await enPaso(cuenta.nombre, 'sesión del propietario', () => dueno.get('/api/sesion'));
   const empresas = await enPaso(cuenta.nombre, 'empresas', () => crearEmpresas(cuenta, dueno, empresa.id));

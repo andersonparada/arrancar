@@ -1,9 +1,9 @@
-import { desc, eq, inArray, sql } from 'drizzle-orm';
+import { desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import type { BaseDatos } from '../../../base-datos/conexion.js';
 import { usuarios } from '../../../identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { nombreCompleto } from '../../../identidad/infraestructura/persistencia/consultas-usuarios.drizzle.js';
 import type { EntradaDeBitacoraDto } from '../../aplicacion/dto/entrada-de-bitacora.dto.js';
-import type { Bitacora, NuevaEntrada } from '../../aplicacion/puertos/bitacora.js';
+import type { Bitacora, FiltroDeAcciones, NuevaEntrada } from '../../aplicacion/puertos/bitacora.js';
 import { bitacoraSuperacceso } from './bitacora.tablas.js';
 
 /**
@@ -18,8 +18,8 @@ export class BitacoraDrizzle implements Bitacora {
     return fila!.id;
   }
 
-  async recientes(limite: number, acciones?: readonly string[]): Promise<EntradaDeBitacoraDto[]> {
-    const entradas = await this.consulta(limite, acciones);
+  async recientes(limite: number, filtro?: FiltroDeAcciones): Promise<EntradaDeBitacoraDto[]> {
+    const entradas = await this.consulta(limite, filtro);
     const nombres = await this.nombresDe(entradas.map((entrada) => entrada.empresaId));
     return entradas.map(({ empresaId, ...entrada }) => ({
       ...entrada,
@@ -27,7 +27,7 @@ export class BitacoraDrizzle implements Bitacora {
     }));
   }
 
-  private consulta(limite: number, acciones: readonly string[] | undefined) {
+  private consulta(limite: number, filtro: FiltroDeAcciones | undefined) {
     return this.bd
       .select({
         id: bitacoraSuperacceso.id,
@@ -40,7 +40,7 @@ export class BitacoraDrizzle implements Bitacora {
       })
       .from(bitacoraSuperacceso)
       .innerJoin(usuarios, eq(usuarios.id, bitacoraSuperacceso.usuarioId))
-      .where(acciones && inArray(bitacoraSuperacceso.accion, [...acciones]))
+      .where(filtro && (filtro.excluir ? notInArray : inArray)(bitacoraSuperacceso.accion, [...filtro.acciones]))
       .orderBy(desc(bitacoraSuperacceso.creadoEn))
       .limit(limite);
   }

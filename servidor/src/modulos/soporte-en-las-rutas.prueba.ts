@@ -1,7 +1,9 @@
 import Fastify, { type RouteOptions } from 'fastify';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { registrarRutas } from '../aplicacion.js';
 import { proteccionDe, type OpcionesProteccion } from './core/compartido/http/guardias.js';
+import { anotaElIntento } from './core/compartido/http/rastreo-de-escrituras.js';
 import { establecerRegistroModulos } from './core/modulos-sistema/registro-global.js';
 import { RegistroModulos } from './core/modulos-sistema/registro-modulos.js';
 import { definicionesModulos } from './indice.js';
@@ -60,6 +62,8 @@ interface Ruta {
   nombre: string;
   escribe: boolean;
   protecciones: OpcionesProteccion[];
+  /** Lleva el `preHandler` del rastro de soporte. */
+  anota: boolean;
 }
 
 let rutas: Ruta[];
@@ -67,9 +71,10 @@ let rutas: Ruta[];
 function rutaDe(opciones: RouteOptions, metodo: string): Ruta {
   const manejadores = [opciones.preHandler ?? []].flat();
   return {
-    nombre: `${metodo} ${opciones.url}`,
+    nombre: `${metodo} ${opciones.url.replace(/^\/api/, '')}`,
     escribe: metodo !== 'GET' && metodo !== 'HEAD',
     protecciones: manejadores.flatMap((manejador) => proteccionDe(manejador) ?? []),
+    anota: manejadores.some((manejador) => anotaElIntento(manejador)),
   };
 }
 
@@ -81,7 +86,8 @@ beforeAll(async () => {
   app.decorate('rateLimit', () => async () => undefined);
   const registradas: RouteOptions[] = [];
   app.addHook('onRoute', (ruta) => void registradas.push(ruta));
-  for (const modulo of definicionesModulos) if (modulo.rutas) await app.register(modulo.rutas);
+  // Las rutas reales, con el rastro tal como lo pone la aplicación.
+  await registrarRutas(app);
   await app.ready();
   rutas = registradas.flatMap((opciones) => [opciones.method].flat().map((metodo) => rutaDe(opciones, metodo)));
   await app.close();
@@ -123,5 +129,19 @@ describe('la regla de soporte en las rutas', () => {
     };
 
     expect(nombres(soloVer)).toEqual(SOLO_CON_VER);
+  });
+
+  it('toda escritura con guardia deja el rastro de soporte', () => {
+    const sinRastro = (ruta: Ruta) => ruta.escribe && ruta.protecciones.length > 0 && !ruta.anota;
+
+    expect(nombres(sinRastro)).toEqual([]);
+    expect(nombres((ruta) => ruta.escribe && ruta.anota).length).toBeGreaterThan(800);
+  });
+
+  it('solo la sesión y el cambio de la contraseña propia sirven con una contraseña pendiente', () => {
+    const conPendiente = (ruta: Ruta) =>
+      !ruta.nombre.startsWith('HEAD ') && ruta.protecciones.some((p) => p.conContrasenaPendiente);
+
+    expect(nombres(conPendiente)).toEqual(['GET /sesion', 'PUT /sesion/contrasena', 'PUT /sesion/empresa-activa']);
   });
 });

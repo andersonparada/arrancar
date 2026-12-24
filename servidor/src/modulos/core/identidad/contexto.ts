@@ -4,11 +4,13 @@ import { configuracion as ajustesDelServidor } from '../../../configuracion.js';
 import { permisosDeUsuario } from '../autorizacion/contexto.js';
 import { bd, type Ejecutor } from '../base-datos/conexion.js';
 import { registrarEntradaDeSoporte } from '../bitacora/contexto.js';
+import { AltaDeLaCuentaDrizzle } from '../cuentas/infraestructura/persistencia/alta-de-la-cuenta.drizzle.js';
 import type { DependenciasCompartidas } from '../compartido/aplicacion/dependencias-compartidas.js';
 import { usarValidadorDeSesion } from '../compartido/http/guardias.js';
 import { configuracion } from '../configuracion/contexto.js';
 import { AsignadorDeEmpresas } from './aplicacion/asignador-de-empresas.js';
 import { AsignadorDeNombreDeUsuario } from './aplicacion/asignador-de-nombre-de-usuario.js';
+import { ContrasenaAjena } from './aplicacion/contrasena-ajena.js';
 import { ActualizarUsuario } from './aplicacion/casos-uso/actualizar-usuario.js';
 import { AsignadorDePermisos } from './aplicacion/asignador-de-permisos.js';
 import { AsignarPermisosAUsuario } from './aplicacion/casos-uso/asignar-permisos-a-usuario.js';
@@ -33,6 +35,7 @@ import { UsuariosControlador } from './http/usuarios.controlador.js';
 import { rutasUsuarios } from './http/usuarios.rutas.js';
 import { CatalogoDeModulosEnRegistro } from './infraestructura/catalogo-de-modulos-en-registro.js';
 import { CatalogoDePermisosAsignablesEnRegistro } from './infraestructura/catalogo-de-permisos-asignables-en-registro.js';
+import { AvisoAlPropietarioPorCorreo } from './infraestructura/aviso-al-propietario.js';
 import { cifradorDeContrasenas } from './infraestructura/cifrador-argon2.js';
 import { AsignacionesDeUsuarioDrizzle } from './infraestructura/persistencia/asignaciones-de-usuario.drizzle.js';
 import { AccesosAEmpresasDrizzle } from './infraestructura/persistencia/accesos-a-empresas.drizzle.js';
@@ -87,35 +90,48 @@ export const limpiarSesionesVencidas = new LimpiarSesionesVencidas({ sesiones })
 
 function cambioDeContrasena(
   repositorio: RepositorioUsuariosDrizzle,
-  { unidadDeTrabajo, auditoria }: Pick<DependenciasCompartidas, 'unidadDeTrabajo' | 'auditoria'>,
+  { unidadDeTrabajo, auditoria, bandeja }: DependenciasCompartidas,
 ): CambiarContrasena {
   const piezas = { unidadDeTrabajo, repositorio, sesiones, auditoria, cifrador: cifradorDeContrasenas };
-  return new CambiarContrasena({ ...piezas, duenos: { esDuenoVigente } });
+  const propietarios = new AltaDeLaCuentaDrizzle();
+  const ajena = new ContrasenaAjena({ duenos: { esDuenoVigente }, propietarios });
+  return new CambiarContrasena({ ...piezas, ajena, propietarios, aviso: new AvisoAlPropietarioPorCorreo(bandeja) });
 }
 
-function controladorDeUsuarios({ unidadDeTrabajo, auditoria }: DependenciasCompartidas): UsuariosControlador {
-  const repositorio = new RepositorioUsuariosDrizzle();
+/** Lo que cambia usuarios: soporte solo lo hace durante el alta de la cuenta (SOP-1c). */
+function cambiosDeUsuarios(repositorio: RepositorioUsuariosDrizzle, compartidas: DependenciasCompartidas) {
+  const { unidadDeTrabajo, auditoria } = compartidas;
+  const alta = new AltaDeLaCuentaDrizzle();
   const asignador = new AsignadorDeNombreDeUsuario({ usuarios: repositorio });
-  const cifrador = cifradorDeContrasenas;
   const empresas = new AsignadorDeEmpresas({ accesos: new AccesosAEmpresasDrizzle(), auditoria });
   const asignaciones = new AsignacionesDeUsuarioDrizzle();
   const catalogo = new CatalogoDePermisosAsignablesEnRegistro();
   const permisos = new AsignadorDePermisos({ asignaciones, catalogo, auditoria });
+  const comunes = { unidadDeTrabajo, repositorio, auditoria, alta };
+  return {
+    crear: new CrearUsuario({ ...comunes, empresas, permisos, asignador, cifrador: cifradorDeContrasenas }),
+    actualizar: new ActualizarUsuario({ ...comunes, empresas, sesiones }),
+    asignarPermisos: new AsignarPermisosAUsuario({ unidadDeTrabajo, repositorio, asignador: permisos, alta }),
+    cambiarContrasena: cambioDeContrasena(repositorio, compartidas),
+  };
+}
+
+function controladorDeUsuarios(compartidas: DependenciasCompartidas): UsuariosControlador {
+  const { unidadDeTrabajo } = compartidas;
+  const repositorio = new RepositorioUsuariosDrizzle();
+  const asignador = new AsignadorDeNombreDeUsuario({ usuarios: repositorio });
   return new UsuariosControlador({
+    ...cambiosDeUsuarios(repositorio, compartidas),
     listar: new ListarUsuarios({ unidadDeTrabajo, consultas: new ConsultasUsuariosDrizzle() }),
     sugerirNombre: new SugerirNombreDeUsuario({ unidadDeTrabajo, asignador }),
-    crear: new CrearUsuario({ unidadDeTrabajo, repositorio, empresas, permisos, asignador, cifrador, auditoria }),
-    actualizar: new ActualizarUsuario({ unidadDeTrabajo, repositorio, empresas, sesiones, auditoria }),
-    cambiarContrasena: cambioDeContrasena(repositorio, { unidadDeTrabajo, auditoria }),
     obtenerPermisos: new ObtenerPermisosDeUsuario({
       unidadDeTrabajo,
       repositorio,
-      asignaciones,
-      catalogo,
+      asignaciones: new AsignacionesDeUsuarioDrizzle(),
+      catalogo: new CatalogoDePermisosAsignablesEnRegistro(),
       empresas: new EmpresasDeLaSesionDrizzle(bd),
       modulos: new CatalogoDeModulosEnRegistro(),
     }),
-    asignarPermisos: new AsignarPermisosAUsuario({ unidadDeTrabajo, repositorio, asignador: permisos }),
   });
 }
 

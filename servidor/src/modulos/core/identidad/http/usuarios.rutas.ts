@@ -44,7 +44,7 @@ function rutasDeCambio(app: Aplicacion, usuarios: UsuariosControlador): void {
   // Sin permiso: cambiar la propia contraseña no depende de los roles (pide la actual).
   app.put('/sesion/contrasena', {
     schema: { tags, body: esquemaCambioDeMiContrasena },
-    preHandler: proteger(),
+    preHandler: proteger({ conContrasenaPendiente: true }),
     handler: usuarios.cambiarMiContrasena,
   });
 }

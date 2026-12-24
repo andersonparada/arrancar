@@ -24,6 +24,7 @@ export class RepositorioSesionesDrizzle implements RepositorioSesiones, CierreDe
           usuario: usuarios.usuario,
           nombre: nombreCompleto,
           esSuperacceso: usuarios.esSuperacceso,
+          debeCambiarContrasena: usuarios.debeCambiarContrasena,
         },
       })
       .from(sesiones)

@@ -1,4 +1,7 @@
-/** Lo que queda en la bitácora de una petición de soporte: nunca el cuerpo ni los parámetros de la consulta. */
+/**
+ * Lo que queda en la bitácora de una petición de soporte: nunca el cuerpo ni los parámetros de la consulta, salvo el
+ * indicador de ensayo de una importación.
+ */
 export interface PeticionDeSoporte {
   usuarioId: string;
   empresaId: string | null;
@@ -9,6 +12,8 @@ export interface PeticionDeSoporte {
   permisos: string[];
   /** Los parámetros de la ruta: a qué registro apuntaba. */
   ids: unknown;
+  /** En una importación, si fue solo la revisión (`?ensayo=true`) o la que guarda. */
+  ensayo?: boolean;
 }
 
 export interface ResultadoDeIntento {

@@ -7,6 +7,8 @@ export const cuentas = esquemaCore.table('cuentas', {
   id: idPrimario(),
   nombre: text().notNull(),
   activa: boolean().notNull().default(true),
+  /** Cuándo el propietario cambió la contraseña que le puso soporte. Se llena una vez y nunca se vacía (SOP-1c). */
+  altaTerminadaEn: timestamp({ withTimezone: true }),
   ...marcasDeTiempo,
 });
 

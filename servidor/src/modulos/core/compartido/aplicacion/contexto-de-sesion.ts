@@ -3,6 +3,8 @@ export interface UsuarioSesion {
   usuario: string;
   nombre: string;
   esSuperacceso: boolean;
+  /** Soporte le puso la contraseña: no usa la aplicación hasta cambiarla. */
+  debeCambiarContrasena?: boolean;
 }
 
 export interface EmpresaSesion {

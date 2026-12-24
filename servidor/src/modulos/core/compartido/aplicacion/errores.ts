@@ -74,3 +74,23 @@ export class SuperaccesoNoOpera extends AccesoDenegado {
     super(mensaje);
   }
 }
+
+/** Después del alta, soporte no administra usuarios ni roles de la cuenta: solo recupera al propietario (SOP-1c). */
+export class SoporteSoloRecuperaAlPropietario extends AccesoDenegado {
+  override readonly codigo = 'soporte_solo_recupera_al_propietario';
+
+  constructor() {
+    super(
+      'La cuenta ya terminó su alta: soporte solo puede restablecer la contraseña del propietario. ' +
+        'Los usuarios, roles y permisos los administra la empresa.',
+    );
+  }
+}
+
+export class DebeCambiarLaContrasena extends AccesoDenegado {
+  override readonly codigo = 'debe_cambiar_la_contrasena';
+
+  constructor() {
+    super('Antes de continuar, cambie la contraseña que le dieron por una que solo usted conozca.');
+  }
+}

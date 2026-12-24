@@ -1,3 +1,4 @@
+import { exigirAltaAbiertaParaSoporte, type EstadoDelAlta } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
 import type { AsignadorDePermisos } from '../asignador-de-permisos.js';
@@ -9,6 +10,7 @@ interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioUsuarios;
   asignador: AsignadorDePermisos;
+  alta: EstadoDelAlta;
 }
 
 export interface AsignacionDeUsuario {
@@ -31,6 +33,7 @@ export class AsignarPermisosAUsuario {
   ejecutar(operador: Operador, { usuarioId, solicitud }: AsignacionDeUsuario): Promise<void> {
     const { unidadDeTrabajo, repositorio, asignador } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await exigirAltaAbiertaParaSoporte(this.dependencias.alta, operador);
       const { usuario, pertenencia } = await usuarioDeLaCuenta(repositorio, usuarioId, operador);
       usuario.exigirQueSePuedanCambiarSusAccesos(pertenencia);
       const persona = { usuarioId, usuario: usuario.instantanea().nombreDeUsuario.valor, cuentaId: operador.cuentaId };

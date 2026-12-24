@@ -34,6 +34,14 @@ export async function encenderLaCaja(empresaId: string): Promise<void> {
   ]);
 }
 
+/**
+ * Quita el cambio obligatorio de la contraseña que puso soporte, sin terminar el alta: así las pruebas usan al
+ * propietario y soporte sigue preparando la cuenta. El recorrido real está en `soporte-tras-el-alta.api.prueba.ts`.
+ */
+export async function darPorSuyaLaContrasena(usuario: string): Promise<void> {
+  await comoPropietario('update core.usuarios set debe_cambiar_contrasena = false where usuario = $1', [usuario]);
+}
+
 /** Da de alta una cuenta desde soporte e inicia sesión con su propietario. */
 export async function darDeAltaCuenta(entorno: EntornoApi, datos: DatosCuenta): Promise<CuentaDePrueba> {
   const alta = await entorno.soporte.post('/api/plataforma/cuentas', {
@@ -50,6 +58,7 @@ export async function darDeAltaCuenta(entorno: EntornoApi, datos: DatosCuenta): 
   });
   expect(alta.estado).toBe(201);
   if (datos.conCaja) await encenderLaCaja(alta.cuerpo.empresa.id);
+  await darPorSuyaLaContrasena(datos.usuario);
 
   const propietario = entorno.nuevoCliente();
   await propietario.iniciarSesion(datos.usuario, CONTRASENA_DE_PRUEBA);

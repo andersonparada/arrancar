@@ -9,9 +9,10 @@ let pasos: string[] = [];
 let falla: 'intento' | 'resultado' | null = null;
 
 const rastro: RastroDeSoporte = {
-  intento: async ({ metodo, ruta, ids }) => {
+  intento: async ({ metodo, ruta, ids, ensayo }) => {
     if (falla === 'intento') throw new Error('sin bitácora');
-    pasos.push(`intento ${metodo} ${ruta} ${JSON.stringify(ids)}`);
+    const conEnsayo = ensayo === undefined ? '' : ` ensayo=${ensayo}`;
+    pasos.push(`intento ${metodo} ${ruta} ${JSON.stringify(ids)}${conEnsayo}`);
     return 'i1';
   },
   resultado: async (_peticion, { intentoId, estado }) => {
@@ -49,6 +50,18 @@ describe('rastreo de las escrituras de soporte', () => {
     await app.inject({ method: 'POST', url: '/cosas/7', payload: { secreto: 'no se anota' } });
 
     expect(pasos).toEqual(['intento POST /cosas/:id {"id":"7"}', 'ejecuta', 'resultado i1 201']);
+  });
+
+  it('de la consulta solo anota si la importación era un ensayo', async () => {
+    const app = await aplicacion();
+
+    await app.inject({ method: 'POST', url: '/cosas/7?ensayo=true&nit=123' });
+    await app.inject({ method: 'POST', url: '/cosas/7?ensayo=false' });
+
+    expect(pasos.filter((paso) => paso.startsWith('intento'))).toEqual([
+      'intento POST /cosas/:id {"id":"7"} ensayo=true',
+      'intento POST /cosas/:id {"id":"7"} ensayo=false',
+    ]);
   });
 
   it('si no puede anotar el intento, no ejecuta', async () => {
