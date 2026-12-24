@@ -58,6 +58,7 @@ const lineas = computed(() => {
     <VentanaDeResolucion
       v-model:motivo="motivo"
       :abierta="!!hecho"
+      :codigo="hecho?.errorCodigo ?? null"
       :enviando="enviando"
       :errores="errores"
       @guardar="guardar"

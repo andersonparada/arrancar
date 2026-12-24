@@ -64,7 +64,10 @@ function usarVistaPrevia(fecha: () => string) {
 }
 
 /** Confirma con el resumen de lo que se va a armar y las arma; devuelve si quedaron armadas. */
-async function confirmarYArmar(vista: VistaPreviaDeAperturas | null, fecha: string): Promise<boolean> {
+async function confirmarYArmar(
+  vista: VistaPreviaDeAperturas | null,
+  { fecha, motivo }: { fecha: string; motivo: string },
+): Promise<boolean> {
   const avisos = usarAvisos();
   const confirmado = await avisos.confirmar({
     titulo: 'Armar las aperturas',
@@ -73,7 +76,7 @@ async function confirmarYArmar(vista: VistaPreviaDeAperturas | null, fecha: stri
   });
   if (!confirmado) return false;
   try {
-    await apiInicio.armarAperturas();
+    await apiInicio.armarAperturas(motivo.trim() || undefined);
     avisos.exito('Las aperturas quedaron armadas.');
     return true;
   } catch (error) {
@@ -111,7 +114,7 @@ function usarDecisiones(
  * ellas. `alArmar` recarga el inicio para que la pantalla muestre que ya quedaron.
  */
 export function usarAperturas(
-  fecha: () => string,
+  { fecha, motivo }: { fecha: () => string; motivo: Readonly<Ref<string>> },
   inicio: Readonly<Ref<InicioContable | null>>,
   alArmar: () => Promise<void>,
 ) {
@@ -122,7 +125,7 @@ export function usarAperturas(
   async function armar(): Promise<void> {
     armando.value = true;
     try {
-      if (!(await confirmarYArmar(previa.vista.value, fecha()))) return;
+      if (!(await confirmarYArmar(previa.vista.value, { fecha: fecha(), motivo: motivo.value }))) return;
       await alArmar();
       await previa.traer();
     } finally {

@@ -77,8 +77,6 @@ export class VistaPreviaDeAperturas {
   }
 
   private async resueltas(): Promise<VistaPreviaDeAperturasDto['resueltasAMano']> {
-    const inicio = await this.dependencias.inicios.obtener();
-    if (inicio?.tieneLaAperturaArmada) return { casos: [], aviso: null };
     const casos = (await this.dependencias.resueltas.listar()).map(descripcionDeLaResuelta);
     return { casos, aviso: casos.length > 0 ? REVISE_LO_RESUELTO : null };
   }

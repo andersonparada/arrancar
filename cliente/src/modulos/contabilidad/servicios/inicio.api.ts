@@ -56,6 +56,8 @@ export interface VistaPreviaDeAperturas {
   puente: { deLosModulos: string; delContador: string; diferencia: string; hayPartidaDelContador: boolean };
   /** Roles (llaves de rol) con saldos que aún no tienen cuenta enlazada. */
   sinEnlace: string[];
+  /** Lo que se marcó como resuelto a mano y la apertura nueva puede repetir; con casos, armar pide motivo. */
+  resueltasAMano?: { casos: string[]; aviso: string | null };
 }
 
 export class ApiInicio {
@@ -83,7 +85,7 @@ export class ApiInicio {
     }
   }
 
-  guardar(datos: InicioContable) {
+  guardar(datos: InicioContable & { motivo?: string }) {
     return this.http.reemplazar<InicioContable>('/contabilidad/inicio', datos);
   }
 
@@ -93,8 +95,8 @@ export class ApiInicio {
   }
 
   /** Arma las aperturas de los módulos de un inicio que quedó sin ellas. */
-  armarAperturas() {
-    return this.http.crear<InicioContable>('/contabilidad/inicio/aperturas');
+  armarAperturas(motivo?: string) {
+    return this.http.crear<InicioContable>('/contabilidad/inicio/aperturas', motivo ? { motivo } : undefined);
   }
 }
 
