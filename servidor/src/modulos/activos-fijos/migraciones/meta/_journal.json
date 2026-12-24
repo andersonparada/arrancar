@@ -141,6 +141,13 @@
       "when": 1798065387975,
       "tag": "0019_af_3d_descartes_recientes",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798127206091,
+      "tag": "0020_sop_1b_configuracion_permanente",
+      "breakpoints": true
     }
   ]
 }

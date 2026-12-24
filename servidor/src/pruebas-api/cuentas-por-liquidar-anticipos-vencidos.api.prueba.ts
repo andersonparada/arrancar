@@ -24,7 +24,11 @@ let conExcepcion: ClienteApi;
 let sinExcepcion: ClienteApi;
 
 const bloquear = async (valor: boolean) => {
-  const respuesta = await entorno.soporte.put(`/api/configuracion/${BLOQUEO}`, { nivel: 'empresa', valor });
+  const respuesta = await entorno.soporte.put(`/api/configuracion/${BLOQUEO}`, {
+    nivel: 'empresa',
+    valor,
+    motivo: 'Prueba',
+  });
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(204);
 };
 
@@ -52,7 +56,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await entorno.soporte.delete(`/api/configuracion/${BLOQUEO}?nivel=empresa`);
+  await entorno.soporte.delete(`/api/configuracion/${BLOQUEO}?nivel=empresa&motivo=Prueba`);
 });
 
 describe('con el bloqueo apagado (por omisión)', () => {

@@ -21,8 +21,9 @@ export const configuracionDeCuentasPorLiquidar: readonly DefinicionConfiguracion
       'Si está encendida, no se entrega un anticipo a quien tiene anticipos vencidos sin liquidar, salvo con el permiso de excepción y un motivo. Apagada, solo se avisa.',
     esquema: z.boolean(),
     predeterminado: false,
-    niveles: ['instalacion', 'empresa'],
+    niveles: ['empresa'],
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'cuentas-por-liquidar.gastos_sin_documento.permitidos',
@@ -30,7 +31,8 @@ export const configuracionDeCuentasPorLiquidar: readonly DefinicionConfiguracion
       'Si está encendida, se pueden registrar en un anticipo gastos sin documento (con concepto y motivo); apagada, todo gasto exige su documento del libro de compras.',
     esquema: z.boolean(),
     predeterminado: true,
-    niveles: ['instalacion', 'empresa'],
+    niveles: ['empresa'],
     publica: true,
+    auditada: true,
   }),
 ];

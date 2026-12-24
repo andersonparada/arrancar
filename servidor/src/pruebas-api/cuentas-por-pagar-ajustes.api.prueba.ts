@@ -146,13 +146,15 @@ describe('las causas', () => {
     const diferencia = (monto: string) => ajustar(contexto.notaPropia, { monto, causa: 'diferencia_menor' });
 
     try {
-      expect((await entorno.soporte.put(`/api/configuracion/${TOPE}`, { nivel: 'empresa', valor: 60 })).estado).toBe(
-        204,
-      );
+      expect(
+        (await entorno.soporte.put(`/api/configuracion/${TOPE}`, { nivel: 'empresa', valor: 60, motivo: 'Prueba' }))
+          .estado,
+      ).toBe(204);
       const conMas = await diferencia('60.00');
-      expect((await entorno.soporte.put(`/api/configuracion/${TOPE}`, { nivel: 'empresa', valor: 0 })).estado).toBe(
-        204,
-      );
+      expect(
+        (await entorno.soporte.put(`/api/configuracion/${TOPE}`, { nivel: 'empresa', valor: 0, motivo: 'Prueba' }))
+          .estado,
+      ).toBe(204);
       const apagada = await diferencia('1.00');
       const fichaConTope = await ficha(contexto.notaPropia);
 
@@ -160,7 +162,7 @@ describe('las causas', () => {
       expect(apagada.cuerpo.error.codigo).toBe('diferencia_menor_sobre_el_tope');
       expect(fichaConTope.topeDiferenciaMenor).toBe('0.00');
     } finally {
-      await entorno.soporte.delete(`/api/configuracion/${TOPE}?nivel=empresa`);
+      await entorno.soporte.delete(`/api/configuracion/${TOPE}?nivel=empresa&motivo=Prueba`);
     }
   });
 

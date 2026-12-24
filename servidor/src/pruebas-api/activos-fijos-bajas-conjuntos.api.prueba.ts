@@ -33,7 +33,11 @@ const bajaDe = (activoId: string) =>
 
 async function fijarPrimerMes(regla: 'mes_de_inicio' | 'mes_siguiente') {
   await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
-  const respuesta = await entorno.soporte.put(`/api/configuracion/${PRIMER_MES}`, { nivel: 'empresa', valor: regla });
+  const respuesta = await entorno.soporte.put(`/api/configuracion/${PRIMER_MES}`, {
+    nivel: 'empresa',
+    valor: regla,
+    motivo: 'Cambio de la prueba',
+  });
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(204);
 }
 

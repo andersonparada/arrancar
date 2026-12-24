@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { auditarCambioDeEstado } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { MonedaDeCuentaConMovimientos, MonedaDeCuentaConSolicitudesPendientes } from '../../errores-de-moneda.js';
@@ -42,37 +43,40 @@ export class ActualizarCuentaBancaria {
       await exigirPrincipalValida(this.dependencias, cuentaBancaria);
       await this.revisarLaMoneda(operador, { cuentaBancariaId, anterior, solicitud });
       await repositorio.guardar(cuentaBancaria);
-      await auditarCambioDeEstado(this.dependencias.auditoria, {
-        recurso: 'bancos.cuentas-bancarias',
-        registroId: cuentaBancariaId,
-        anterior,
-        activoAntes: anterior.activo,
-        activoDespues: solicitud.activo,
-      });
-      return consultas.obtener(cuentaBancariaId);
+      const actual = await consultas.obtener(cuentaBancariaId);
+      await this.auditar(anterior, actual);
+      return actual;
     });
   }
 
   /**
-   * Cambiar la moneda solo es posible sin movimientos y a una moneda ofrecida; queda en la auditoría como `corregir`, con
-   * la cuenta como estaba (§7.2 punto 1). Sin moneda en la solicitud se conserva la que tiene.
+   * Todo cambio de datos deja una sola entrada `corregir` con la ficha anterior, lo haga quien lo haga (SOP-1b); la
+   * inactivación y la reactivación dejan la suya.
    */
+  private async auditar(anterior: CuentaBancariaDto, actual: CuentaBancariaDto): Promise<void> {
+    const { auditoria } = this.dependencias;
+    const entrada = { recurso: 'bancos.cuentas-bancarias', registroId: anterior.id, anterior };
+    if (!isDeepStrictEqual(datosDe(anterior), datosDe(actual))) {
+      await auditoria.registrar({ ...entrada, accion: 'corregir' });
+    }
+    await auditarCambioDeEstado(auditoria, { ...entrada, activoAntes: anterior.activo, activoDespues: actual.activo });
+  }
+
+  /** Cambiar la moneda solo es posible sin movimientos y a una moneda ofrecida. Sin moneda se conserva la que tiene. */
   private async revisarLaMoneda(
     operador: Operador,
     { cuentaBancariaId, anterior, solicitud }: CambioDeCuentaBancaria & { anterior: CuentaBancariaDto },
   ): Promise<void> {
     const { moneda } = solicitud;
     if (moneda === undefined || moneda === anterior.moneda) return;
-    const { consultas, auditoria } = this.dependencias;
-    const uso = await consultas.usoDe(cuentaBancariaId);
+    const uso = await this.dependencias.consultas.usoDe(cuentaBancariaId);
     if (uso.movimientos) throw new MonedaDeCuentaConMovimientos();
     if (uso.solicitudesPendientes) throw new MonedaDeCuentaConSolicitudesPendientes();
     await exigirMonedaDisponible(this.dependencias, operador, moneda);
-    await auditoria.registrar({
-      recurso: 'bancos.cuentas-bancarias',
-      registroId: cuentaBancariaId,
-      accion: 'corregir',
-      anterior,
-    });
   }
+}
+
+/** Los datos que se editan: sin el estado, que se audita aparte, ni lo que se calcula al leer. */
+function datosDe({ activo: _activo, saldo: _saldo, bancoNombre: _banco, ...datos }: CuentaBancariaDto) {
+  return datos;
 }

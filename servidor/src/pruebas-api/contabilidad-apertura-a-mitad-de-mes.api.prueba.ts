@@ -169,7 +169,7 @@ describe('una baja del mes del inicio, antes de él, con cuota de ese mes', () =
     const alta = await darDeAlta('mitadconbaja');
     escenario = alta.escenario;
     const { propietario } = escenario.cuenta;
-    const regla = { nivel: 'empresa', valor: 'mes_siguiente' };
+    const regla = { nivel: 'empresa', valor: 'mes_siguiente', motivo: 'Cambio de la prueba' };
     exigir(await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: escenario.cuenta.empresaId }), 200);
     exigir(await entorno.soporte.put('/api/configuracion/activos-fijos.depreciacion.primer_mes', regla), 204);
     await comprarVehiculo(escenario, alta.vehiculosId);

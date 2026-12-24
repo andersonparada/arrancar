@@ -52,14 +52,16 @@ describe('configuración de inventarios (§10.4)', () => {
     ]);
   });
 
-  it('la aprobación de ajustes es auditada y solo de la empresa (AUD-1)', () => {
+  it('son auditadas y solo de la empresa la aprobación de ajustes (AUD-1), el sobrante y el conteo (SOP-1b)', () => {
     const auditadas = configuracionDeInventarios.filter((c) => c.auditada);
 
     expect(auditadas.map((c) => c.clave)).toEqual([
       'inventarios.ajustes.requiere_aprobacion',
       'inventarios.ajustes.aprobar_lo_propio',
+      'inventarios.ajustes.destino_del_sobrante',
+      'inventarios.conteos.bloquear_bodega',
     ]);
-    expect(auditadas.map((c) => c.niveles)).toEqual([['empresa'], ['empresa']]);
+    expect(auditadas.map((c) => c.niveles)).toEqual([['empresa'], ['empresa'], ['empresa'], ['empresa']]);
   });
 
   it('valida los valores de cada variable', () => {

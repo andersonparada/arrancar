@@ -53,6 +53,7 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
     predeterminado: 'otros_ingresos',
     niveles: ['empresa'],
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'inventarios.conteos.bloquear_bodega',
@@ -61,6 +62,7 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
     predeterminado: true,
     niveles: ['empresa'],
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'inventarios.vencimientos.dias_de_aviso',

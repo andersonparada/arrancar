@@ -76,13 +76,25 @@ describe('módulo de Cuentas por pagar', () => {
     expect([-1, 13, 1.5].map((v) => meses?.esquema.safeParse(v).success)).toEqual([false, false, false]);
   });
 
-  it('el tope de «Diferencia menor» es de Q25, de instalación y empresa, y acepta cero', () => {
+  it('los topes de diferencias son auditados y solo de la empresa; la tarjeta en quetzales, auditada (SOP-1b)', () => {
+    const auditadas = (moduloCuentasPorPagar.configuracion ?? []).filter((c) => c.auditada);
+    const niveles = Object.fromEntries(auditadas.map((c) => [c.clave, c.niveles]));
+
+    expect(niveles).toMatchObject({
+      'cuentas-por-pagar.ajustes.tope_diferencia_menor': ['empresa'],
+      'cuentas-por-pagar.pagos.tope_diferencia': ['empresa'],
+      'cuentas-por-pagar.diferencias.comparar_tope_en': ['empresa'],
+      'cuentas-por-pagar.pagos.tarjeta_en_quetzales_con_deuda_extranjera': ['instalacion', 'empresa'],
+    });
+  });
+
+  it('el tope de «Diferencia menor» es de Q25, solo de la empresa, y acepta cero', () => {
     const tope = configuracionDeCuentasPorPagar.find(
       ({ clave }) => clave === 'cuentas-por-pagar.ajustes.tope_diferencia_menor',
     );
 
     expect(tope?.predeterminado).toBe(25);
-    expect(tope?.niveles).toEqual(['instalacion', 'empresa']);
+    expect(tope?.niveles).toEqual(['empresa']);
     expect([0, 25, 100.5].map((v) => tope?.esquema.safeParse(v).success)).toEqual([true, true, true]);
     expect([-1, 10.005].map((v) => tope?.esquema.safeParse(v).success)).toEqual([false, false]);
   });

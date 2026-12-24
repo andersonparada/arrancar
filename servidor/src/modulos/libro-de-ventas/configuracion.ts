@@ -82,6 +82,7 @@ export const configuracionDeLibroDeVentas: DefinicionConfiguracion[] = [
     predeterminado: 'sin_cartera',
     niveles: ['empresa', 'instalacion'],
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'libro-de-ventas.anticipos.tratamiento',

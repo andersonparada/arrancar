@@ -79,6 +79,7 @@ export const configuracionDeActivosFijos: DefinicionConfiguracion[] = [
     predeterminado: 'mes_de_inicio',
     niveles: ['empresa', 'instalacion'],
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'activos-fijos.capitalizacion.umbral',

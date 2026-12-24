@@ -73,6 +73,10 @@ describe('configuración de Libro de ventas (§11.3)', () => {
     for (const variable of configuracionDeLibroDeVentas) expect(variable.niveles).not.toContain('cuenta');
   });
 
+  it('el destino de la venta a consumidor final es auditado (SOP-1b)', () => {
+    expect(definicion('libro-de-ventas.destino.consumidor_final').auditada).toBe(true);
+  });
+
   it('valida las tasas, los años del límite y las opciones', () => {
     expect(definicion('libro-de-ventas.ict.tasa_general').esquema.safeParse(101).success).toBe(false);
     expect(definicion('libro-de-ventas.ict.tasa_general').esquema.safeParse(1.5).success).toBe(true);
