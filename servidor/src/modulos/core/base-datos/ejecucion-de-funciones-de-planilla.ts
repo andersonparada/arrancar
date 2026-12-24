@@ -117,5 +117,6 @@ export const INTERNAS_DE_PLANILLA: readonly string[] = [
   'planilla.hay_dinero_que_los_alimentos_pueden_soltar(uuid,uuid)',
   'planilla.novedad_del_dia_cerrada(uuid[])',
   'planilla.planilla_cerrada_de(text,jsonb)',
+  'planilla.retenido_en_la_empresa(uuid)',
   'planilla.verificar_asistencia_del_dia(uuid)',
 ];

@@ -14746,6 +14746,12 @@ liberar sin otra autorización. Si faltó una, se anula la resolución y se regi
   la orden posterior y soltaba lo que frenaba la devolución de unos alimentos ya levantados. El dinero de alimentos
   privilegiados de la propia orden no cuenta por sí solo: ella no se frena a sí misma. Lo decide
   `planilla.hay_dinero_que_los_alimentos_pueden_soltar`, que usan `tipos_por_autorizar` y el disparador 5 (migración `0134`).
+- **La devolución registrada que todavía no sale** (corregido en la revisión, 2026-12-24): para decidir la segunda persona,
+  «dinero sin entregar» cuenta también los reintegros `por_pagar` y los que van en una planilla o un finiquito sin aprobar. El
+  reintegro nace restando lo retenido aunque el dinero siga en la empresa: con toda la devolución registrada, una persona
+  cambiaba la orden que la frenaba y luego se pagaba o aprobaba. Lo decide `planilla.retenido_en_la_empresa`, que usan las
+  tres preguntas de dinero, `terminar` y `anular` y el disparador 5 (migración `0135`). `retenido_sin_entregar` no cambia:
+  el tope del reintegro necesita que los siga restando.
 - **«Todavía cuenta»** es una sola regla, en la base (`planilla.orden_que_cuenta(descuento, desde)`), la misma de §43.5: la
   vigente; la cerrada que estuvo vigente en el período de inicio de la orden nueva o después; y la anulada sin una autorización
   `anular` autorizada. Mirar solo las vigentes abría un rodeo de una persona: anular A, registrar B con una fecha anterior y
