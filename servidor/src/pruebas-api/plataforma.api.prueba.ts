@@ -131,7 +131,7 @@ describe('cuentas suspendidas y bitácora', () => {
   it('registra en la bitácora cuando soporte entra a la empresa de un cliente', async () => {
     await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
 
-    const bitacora = await entorno.soporte.get('/api/plataforma/bitacora');
+    const bitacora = await entorno.soporte.get('/api/plataforma/bitacora?tipo=entradas');
 
     expect(bitacora.cuerpo[0]).toMatchObject({
       accion: 'entrada_empresa',

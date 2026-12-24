@@ -117,7 +117,7 @@ describe('cambiar la moneda de una cuenta', () => {
     });
 
     expect(editada).toMatchObject({ nombre: 'Otro nombre', moneda: 'USD' });
-    expect(casos.auditoria.entradas).toEqual([]);
+    expect(casos.auditoria.entradas).toMatchObject([{ accion: 'corregir', anterior: { moneda: 'USD' } }]);
   });
 
   it('la moneda nueva debe estar disponible', async () => {

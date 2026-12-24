@@ -25,8 +25,9 @@ export const configuracionDeCuentasPorPagar: readonly DefinicionConfiguracion[] 
       'Monto máximo (en quetzales) de un ajuste con causa «Diferencia menor» al dar de baja el saldo a favor de una nota de crédito. Con 0 esa causa no se puede usar.',
     esquema: z.number().nonnegative().multipleOf(0.01),
     predeterminado: 25,
-    niveles: ['instalacion', 'empresa'],
+    niveles: ['empresa'],
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'cuentas-por-pagar.pagos.tope_diferencia',
@@ -34,8 +35,9 @@ export const configuracionDeCuentasPorPagar: readonly DefinicionConfiguracion[] 
       'Monto máximo (en quetzales) de la diferencia de centavos que se da por saldada de un documento al pagarlo (solo redondeos: un descuento exige nota de crédito). Con 0 no se puede saldar ninguna.',
     esquema: z.number().nonnegative().multipleOf(0.01),
     predeterminado: 1,
-    niveles: ['instalacion', 'empresa'],
+    niveles: ['empresa'],
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'cuentas-por-pagar.diferencias.comparar_tope_en',
@@ -43,8 +45,9 @@ export const configuracionDeCuentasPorPagar: readonly DefinicionConfiguracion[] 
       'Con qué se compara el tope de una diferencia (de un ajuste «Diferencia menor» o al pagar): «quetzales» (por omisión) la pasa a quetzales al tipo del ajuste o del pago; «moneda_del_documento» la compara tal cual con el tope, sin convertir.',
     esquema: z.enum(COMPARADO_EN),
     predeterminado: 'quetzales',
-    niveles: ['instalacion', 'empresa'],
+    niveles: ['empresa'],
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'cuentas-por-pagar.tipos_de_cambio.pedir_confirmacion_del_tipo_anterior',
@@ -63,6 +66,7 @@ export const configuracionDeCuentasPorPagar: readonly DefinicionConfiguracion[] 
     predeterminado: true,
     niveles: ['instalacion', 'empresa'],
     publica: true,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'cuentas-por-pagar.contrasenas.leyenda',

@@ -22,7 +22,7 @@ import type { PermisosDelOperador } from '../../puertos/reapertura-de-activos-fi
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
 import {
-  exigirPermisosDeSaldoInicial,
+  exigirQuienCargaSaldoInicial,
   exigirRubrosActivos,
   FilasDelSaldoInicial,
   saldoCargado,
@@ -72,7 +72,7 @@ export class CargarSaldoInicialDelCiclo {
    * @throws CicloNoAbierto, CicloInvalido, SaldoInicialConCostoSalido, SaldoInicialDelRubroRepetido.
    */
   async ejecutar(operador: Operador, entrada: Entrada): Promise<SaldoInicialConAvisosDto> {
-    await exigirPermisosDeSaldoInicial(this.dependencias.permisos, operador);
+    await exigirQuienCargaSaldoInicial(this.dependencias.permisos, operador);
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.cargar(operador, entrada));
   }
 

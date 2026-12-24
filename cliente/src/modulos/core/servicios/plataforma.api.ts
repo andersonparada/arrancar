@@ -38,9 +38,14 @@ export interface ResultadoAltaCuenta {
   propietario: { id: string; usuario: string; existente: boolean };
 }
 
+/** Los filtros de la bitácora; sin ninguno, todas las entradas. */
+export type TipoDeEntradaBitacora = 'entradas' | 'escrituras' | 'rechazos';
+
 export interface EntradaBitacora {
   id: string;
   accion: string;
+  /** Lo que se anotó; en las escrituras de soporte, método, ruta y estado. */
+  detalle: unknown;
   direccionIp: string | null;
   creadoEn: string;
   usuarioNombre: string;
@@ -98,8 +103,9 @@ export class ApiPlataforma {
     return this.http.obtener<EstadoDeAlta>(`/plataforma/cuentas/${id}/estado-de-alta`);
   }
 
-  bitacora() {
-    return this.http.obtener<EntradaBitacora[]>('/plataforma/bitacora');
+  bitacora(tipo?: TipoDeEntradaBitacora) {
+    const consulta = tipo ? `?tipo=${tipo}` : '';
+    return this.http.obtener<EntradaBitacora[]>(`/plataforma/bitacora${consulta}`);
   }
 }
 

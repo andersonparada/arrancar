@@ -6,11 +6,11 @@ export interface EntradaDeSoporte {
   direccionIp: string | null;
 }
 
-/** Deja constancia de que soporte entró a una empresa de la que no es miembro. */
+/** Deja constancia de que soporte entró a una empresa, sea o no miembro de ella (SOP-1b). */
 export class RegistrarEntradaDeSoporte {
   constructor(private readonly dependencias: { bitacora: Bitacora }) {}
 
-  ejecutar(entrada: EntradaDeSoporte): Promise<void> {
-    return this.dependencias.bitacora.registrar({ ...entrada, accion: 'entrada_empresa' });
+  async ejecutar(entrada: EntradaDeSoporte): Promise<void> {
+    await this.dependencias.bitacora.registrar({ ...entrada, accion: 'entrada_empresa' });
   }
 }

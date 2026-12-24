@@ -62,6 +62,10 @@ describe('configuración de activos fijos (§10.4)', () => {
       expect(variable.niveles).not.toContain('cuenta');
   });
 
+  it('desde qué mes se deprecia es auditado: pide motivo al cambiarlo (SOP-1b)', () => {
+    expect(definicion('activos-fijos.depreciacion.primer_mes').auditada).toBe(true);
+  });
+
   it('el prefijo del código y el título de la responsiva llegan al cliente', () => {
     const publicas = configuracionDeActivosFijos.filter((c) => c.publica).map((c) => c.clave);
 

@@ -109,6 +109,7 @@ describe('el mes de la fecha de la división', () => {
     const regla = await entorno.soporte.put('/api/configuracion/activos-fijos.depreciacion.primer_mes', {
       nivel: 'empresa',
       valor: 'mes_siguiente',
+      motivo: 'Cambio de la prueba',
     });
     expect(regla.estado, JSON.stringify(regla.cuerpo)).toBe(204);
     const origen = await grupoEnUso(cuenta, claseId, { cantidad: 4, monto: '1200.00', inicioDeUso: '2026-10-05' });

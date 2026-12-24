@@ -1,4 +1,4 @@
-import { desc, eq, sql } from 'drizzle-orm';
+import { desc, eq, inArray, sql } from 'drizzle-orm';
 import type { BaseDatos } from '../../../base-datos/conexion.js';
 import { usuarios } from '../../../identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { nombreCompleto } from '../../../identidad/infraestructura/persistencia/consultas-usuarios.drizzle.js';
@@ -13,12 +13,22 @@ import { bitacoraSuperacceso } from './bitacora.tablas.js';
 export class BitacoraDrizzle implements Bitacora {
   constructor(private readonly bd: BaseDatos) {}
 
-  async registrar(entrada: NuevaEntrada): Promise<void> {
-    await this.bd.insert(bitacoraSuperacceso).values(entrada);
+  async registrar(entrada: NuevaEntrada): Promise<string> {
+    const [fila] = await this.bd.insert(bitacoraSuperacceso).values(entrada).returning({ id: bitacoraSuperacceso.id });
+    return fila!.id;
   }
 
-  async recientes(limite: number): Promise<EntradaDeBitacoraDto[]> {
-    const entradas = await this.bd
+  async recientes(limite: number, acciones?: readonly string[]): Promise<EntradaDeBitacoraDto[]> {
+    const entradas = await this.consulta(limite, acciones);
+    const nombres = await this.nombresDe(entradas.map((entrada) => entrada.empresaId));
+    return entradas.map(({ empresaId, ...entrada }) => ({
+      ...entrada,
+      empresaNombre: empresaId ? (nombres.get(empresaId) ?? null) : null,
+    }));
+  }
+
+  private consulta(limite: number, acciones: readonly string[] | undefined) {
+    return this.bd
       .select({
         id: bitacoraSuperacceso.id,
         accion: bitacoraSuperacceso.accion,
@@ -30,13 +40,9 @@ export class BitacoraDrizzle implements Bitacora {
       })
       .from(bitacoraSuperacceso)
       .innerJoin(usuarios, eq(usuarios.id, bitacoraSuperacceso.usuarioId))
+      .where(acciones && inArray(bitacoraSuperacceso.accion, [...acciones]))
       .orderBy(desc(bitacoraSuperacceso.creadoEn))
       .limit(limite);
-    const nombres = await this.nombresDe(entradas.map((entrada) => entrada.empresaId));
-    return entradas.map(({ empresaId, ...entrada }) => ({
-      ...entrada,
-      empresaNombre: empresaId ? (nombres.get(empresaId) ?? null) : null,
-    }));
   }
 
   /** Pasa por `core.nombres_de_empresas`: la lectura de `core.empresas` solo alcanza la cuenta de la transacción. */

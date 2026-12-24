@@ -35,6 +35,7 @@ const MARCADAS = {
     'POST /bancos/saldos-iniciales',
     'POST /contabilidad/periodos/:ejercicio/:mes/regenerar',
     'POST /cuentas-por-cobrar/devoluciones/:id/constancia',
+    'POST /cuentas-por-pagar/contrasenas/:id/impresiones',
     'POST /cultivos/ciclos/:cicloId/presupuesto/importar',
     'POST /cultivos/ciclos/:cicloId/producciones-esperadas/importar',
     'PUT /bancos/saldos-iniciales/global/:movimientoId',

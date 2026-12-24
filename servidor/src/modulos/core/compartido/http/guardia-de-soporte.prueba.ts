@@ -3,7 +3,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { establecerRegistroModulos } from '../../modulos-sistema/registro-global.js';
 import { RegistroModulos } from '../../modulos-sistema/registro-modulos.js';
 import type { ContextoDeSesion } from '../aplicacion/contexto-de-sesion.js';
+import type { PeticionDeSoporte } from '../aplicacion/rastro-de-soporte.js';
 import { proteger, usarValidadorDeSesion, type OpcionesProteccion } from './guardias.js';
+import { usarRastroDeSoporte } from './peticion-de-soporte.js';
 
 const PERMISOS = [
   'bancos.conceptos.ver',
@@ -16,8 +18,14 @@ const PERMISOS = [
 let esSuperacceso = true;
 let modulosActivos = new Set(['bancos']);
 const permisosDeLaSesion = new Set(PERMISOS);
+const rechazos: PeticionDeSoporte[] = [];
 
 beforeAll(() => {
+  usarRastroDeSoporte({
+    intento: async () => 'intento',
+    resultado: async () => undefined,
+    rechazo: async (peticion) => void rechazos.push(peticion),
+  });
   establecerRegistroModulos(
     new RegistroModulos([
       {
@@ -47,7 +55,14 @@ beforeAll(() => {
 
 /** Corre los `preHandler` de una ruta, uno tras otro, y devuelve los permisos con que queda la petición. */
 async function pedir(metodo: string, ...opciones: OpcionesProteccion[]): Promise<string[]> {
-  const solicitud = { method: metodo, cookies: { arrancar_sesion: 't' }, contexto: null } as unknown as FastifyRequest;
+  const solicitud = {
+    method: metodo,
+    cookies: { arrancar_sesion: 't' },
+    contexto: null,
+    ip: '10.0.0.1',
+    params: { id: 'registro' },
+    routeOptions: { url: '/api/bancos/notas/:id' },
+  } as unknown as FastifyRequest;
   for (const una of opciones) {
     const guardia = proteger(una) as unknown as (s: FastifyRequest, r: FastifyReply) => Promise<void>;
     await guardia(solicitud, {} as FastifyReply);
@@ -101,6 +116,27 @@ describe('guardia de soporte', () => {
       'bancos.notas.crear',
       'bancos.solicitudes.aprobar',
     ]);
+  });
+
+  it('cada rechazo, también el de un GET, es una sola entrada con la ruta y el permiso, sin el cuerpo', async () => {
+    rechazos.length = 0;
+    await expect(pedir('GET', { ...queConfigura, soporte: 'nunca' })).rejects.toMatchObject(noOpera);
+    await expect(pedir('POST', queConfigura, deLaEmpresa)).rejects.toMatchObject(noOpera);
+    await pedir('POST', queConfigura);
+
+    expect(rechazos.map((r) => [r.metodo, r.permisos])).toEqual([
+      ['GET', ['bancos.conceptos.crear']],
+      ['POST', ['bancos.notas.crear']],
+    ]);
+    expect(rechazos[0]).toEqual({
+      usuarioId: 'u',
+      empresaId: 'e',
+      direccionIp: '10.0.0.1',
+      metodo: 'GET',
+      ruta: '/api/bancos/notas/:id',
+      permisos: ['bancos.conceptos.crear'],
+      ids: { id: 'registro' },
+    });
   });
 
   it('a un usuario de la empresa no le cambia nada', async () => {

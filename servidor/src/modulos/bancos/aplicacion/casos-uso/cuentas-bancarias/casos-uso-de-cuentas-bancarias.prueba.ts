@@ -81,6 +81,31 @@ describe('cuentas bancarias', () => {
     await expect(invalido).rejects.toThrow(CuentaBancariaInvalido);
   });
 
+  it('cambiar los datos deja una sola entrada con la ficha anterior; guardar sin cambios, ninguna', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+    await casos.actualizar.ejecutar(operador, { cuentaBancariaId: creado.id, solicitud: solicitud() });
+
+    expect(auditoria.entradas).toEqual([]);
+
+    const otroNumero = solicitud({ numero: '999-1' });
+    await casos.actualizar.ejecutar(operador, { cuentaBancariaId: creado.id, solicitud: otroNumero });
+
+    expect(auditoria.entradas).toEqual([
+      { recurso: 'bancos.cuentas-bancarias', registroId: creado.id, accion: 'corregir', anterior: creado },
+    ]);
+  });
+
+  it('cambiar datos e inactivar a la vez deja la corrección y la inactivación', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+
+    await casos.actualizar.ejecutar(operador, {
+      cuentaBancariaId: creado.id,
+      solicitud: solicitud({ numero: '999-1', activo: false }),
+    });
+
+    expect(auditoria.acciones()).toEqual(['bancos.cuentas-bancarias:corregir', 'bancos.cuentas-bancarias:inactivar']);
+  });
+
   it('se inactiva sin perder sus datos', async () => {
     const creado = await casos.crear.ejecutar(operador, solicitud());
 

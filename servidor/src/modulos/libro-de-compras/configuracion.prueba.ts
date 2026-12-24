@@ -46,10 +46,13 @@ describe('configuración del libro de compras (§8)', () => {
     }
   });
 
-  it('el bloqueo de períodos declarados es auditado (AUD-1)', () => {
+  it('el bloqueo de períodos declarados (AUD-1) y el IDP en el ISR (SOP-1b) son auditados', () => {
     const auditadas = configuracionDelLibroDeCompras.filter((c) => c.auditada).map((c) => c.clave);
 
-    expect(auditadas).toEqual(['libro-de-compras.periodos.control_de_declarados']);
+    expect(auditadas).toEqual([
+      'libro-de-compras.retenciones_isr.incluye_idp',
+      'libro-de-compras.periodos.control_de_declarados',
+    ]);
   });
 
   it('el módulo las registra y el registro las encuentra por clave', () => {

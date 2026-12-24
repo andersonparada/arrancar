@@ -139,6 +139,7 @@ export const configuracionDelLibroDeCompras: DefinicionConfiguracion[] = [
     predeterminado: true,
     niveles: ['instalacion', 'empresa'],
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'libro-de-compras.periodos.control_de_declarados',
