@@ -134,7 +134,11 @@ const OFICINA: CuentaDeDemo = {
   ],
   propietario: persona('oficinacontadora', 6),
   roles: [{ nombre: 'Auxiliar', descripcion: 'Compras, ventas, Bancos y planilla.', permisos: AUXILIAR_DE_LA_OFICINA }],
-  empleados: [{ ...persona('oficinaauxiliar', 7), rol: 'Auxiliar', empresas: [0, 2] }],
+  empleados: [
+    { ...persona('oficinaauxiliar', 7), rol: 'Auxiliar', empresas: [0, 2] },
+    // En Llovizna (B) hay quien ayude a la contadora: cada quien entra solo a lo suyo.
+    { ...persona('oficinaayudante', 8), rol: 'Auxiliar', empresas: [1] },
+  ],
 };
 
 export const CUENTAS_DE_DEMO: readonly CuentaDeDemo[] = [FINCA, COMERCIO, OFICINA];

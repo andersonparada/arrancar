@@ -72,7 +72,8 @@ export const OFICINA_DE_LA_FINCA = [
   'cultivos.ciclos.ver',
   'cultivos.labores.ver',
   ...de('cultivos.cosechas', 'ver', 'crear'),
-];
+  // La finca es pequeño contribuyente y no retiene: no se le ofrecen retenciones ni constancias.
+].filter((permiso) => permiso !== 'libro-de-compras.retenciones.ver');
 
 /** Solo «El día de la cuadrilla», sin ver montos. Su finca y sus grupos se le asignan al cargarla. */
 export const CAPORAL = de('planilla.dias-de-cuadrilla', 'ver', 'crear', 'editar');
@@ -86,7 +87,6 @@ export const CAJERA = [
   'cuentas-por-cobrar.cajas.ver',
   'cuentas-por-cobrar.pagos.recibir',
   'cuentas-por-cobrar.productos.ver',
-  'cuentas-por-cobrar.menus.ver',
   'cuentas-por-cobrar.formas.ver',
   'cuentas-por-cobrar.medios-de-pago.ver',
 ];

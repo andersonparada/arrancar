@@ -38,6 +38,6 @@ describe('datos inventados', () => {
     expect(sinRepetidos(empresas.map(({ nit }) => nit))).toBe(true);
     const usuarios = CUENTAS_DE_DEMO.flatMap((c) => [c.propietario, ...c.empleados]).map((u) => u.usuario);
     expect(sinRepetidos(usuarios)).toBe(true);
-    expect(usuarios).toHaveLength(7);
+    expect(usuarios).toHaveLength(8);
   });
 });

@@ -32,8 +32,11 @@ function aplicar(cargos: Cargo[], monto: number): { cargoId: string; monto: stri
   });
 }
 
-export async function pagarAlProveedor(cliente: ClienteDeDemo, pago: PagoAProveedor): Promise<void> {
-  const { proveedorId, cuentaBancariaId, fecha, hasta, monto, autorizador = cliente } = pago;
+export type Contrasena = Pick<PagoAProveedor, 'proveedorId' | 'fecha' | 'hasta' | 'autorizador'>;
+
+/** Deja lo que se le debe completo, autorizado y en una contraseña: listo para pagar. */
+export async function dejarListoParaPagar(cliente: ClienteDeDemo, contrasena: Contrasena): Promise<Cargo[]> {
+  const { proveedorId, fecha, hasta, autorizador = cliente } = contrasena;
   const consulta = `${RUTA}/documentos?proveedorId=${proveedorId}&conSaldo=true&emitidosHasta=${hasta}&limite=200`;
   const { elementos } = await cliente.get<{ elementos: Cargo[] }>(consulta);
   const documentos = elementos.filter(({ saldo }) => aCentavos(saldo) > 0);
@@ -42,6 +45,12 @@ export async function pagarAlProveedor(cliente: ClienteDeDemo, pago: PagoAProvee
   if (nuevos.length > 0) await cliente.post(`${RUTA}/documentos/registrar`, { documentos: nuevos });
   await autorizador.post(`${RUTA}/documentos/autorizar`, { ids });
   await cliente.post(`${RUTA}/contrasenas`, { proveedorId, fecha, fechaDePago: fecha, documentos: ids });
+  return documentos;
+}
+
+export async function pagarAlProveedor(cliente: ClienteDeDemo, pago: PagoAProveedor): Promise<void> {
+  const { proveedorId, cuentaBancariaId, fecha, monto } = pago;
+  const documentos = await dejarListoParaPagar(cliente, pago);
   const total = documentos.reduce((suma, { saldo }) => suma + aCentavos(saldo), 0);
   await cliente.post(`${RUTA}/pagos`, {
     forma: 'nota_de_debito',

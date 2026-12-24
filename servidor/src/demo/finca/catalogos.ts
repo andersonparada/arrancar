@@ -17,8 +17,10 @@ const gasto = (nombre: string, tipo: 'bien' | 'servicio') => ({
   activo: true,
 });
 
+/** Lo que la finca paga por Bancos ya está en las labores o no es de ningún ciclo: no queda «sin asignar». */
 const egreso = (nombre: string) => ({
   nombre,
+  noAsignableAProduccion: true,
   aplicaA: 'debito',
   actividadDeFlujo: 'operacion',
   grupoDeFlujo: null,

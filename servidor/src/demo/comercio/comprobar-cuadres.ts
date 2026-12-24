@@ -79,6 +79,18 @@ async function comprobarMargenes(dueno: ClienteDeDemo, plan: PlanDelComercio, d:
   }
 }
 
+/** La factura del último mes espera en una contraseña: en vivo solo se paga. */
+async function comprobarListoParaPagar(dueno: ClienteDeDemo, plan: PlanDelComercio, d: Diferencias): Promise<void> {
+  const sueltos = (await leer.documentosPorPagar(dueno)).filter(({ estado }) => estado === 'pendiente');
+  d.exigir('hay facturas por completar', sueltos.length === 0);
+  const { elementos } = await dueno.get<{ elementos: { disponible: string; estado: string }[] }>(
+    '/api/cuentas-por-pagar/contrasenas?limite=200',
+  );
+  const disponible = sumar(elementos.filter(({ estado }) => estado === 'vigente').map((c) => c.disponible));
+  const deuda = aCentavos(await leer.porPagar(dueno, plan.dia));
+  d.monto('lo que espera en contraseñas contra lo que se debe', disponible, deuda);
+}
+
 /** Con el día de enero, el IGSS de diciembre ya salió. */
 async function comprobarElFinal(dueno: ClienteDeDemo, plan: PlanDelComercio, d: Diferencias): Promise<void> {
   const contado = await leer.contadoDelPeriodo(dueno, plan.fechaDeInicio, plan.dia);
@@ -93,5 +105,6 @@ export async function comprobarCuadres(dueno: ClienteDeDemo, plan: PlanDelComerc
   await comprobarInventario(dueno, plan, d);
   await comprobarNumeracion(dueno, d);
   await comprobarMargenes(dueno, plan, d);
+  await comprobarListoParaPagar(dueno, plan, d);
   await comprobarElFinal(dueno, plan, d);
 }

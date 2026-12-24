@@ -88,12 +88,16 @@ async function comprobarCostos(duena: ClienteDeDemo, d: Diferencias): Promise<vo
 
 interface Rentabilidad {
   filas: Record<'ciclo' | 'ingresos' | 'costoVendido' | 'ajusteVendido' | 'deterioroVendido' | 'margen', string>[];
+  secciones: { clave: string; filas: { concepto?: string }[] }[];
 }
 
 /** La cifra del guion: lo que se ve en Rentabilidad es la venta, el costo y lo que quedó. */
 async function comprobarGanancia(duena: ClienteDeDemo, plan: PlanDeLaFinca, d: Diferencias): Promise<void> {
   const periodo = `desde=${plan.inicio}&hasta=${plan.dia}`;
-  const { filas } = await duena.get<Rentabilidad>(`/api/cultivos/reportes/rentabilidad?${periodo}`);
+  const { filas, secciones } = await duena.get<Rentabilidad>(`/api/cultivos/reportes/rentabilidad?${periodo}`);
+  const sueltas = secciones.find(({ clave }) => clave === 'sin-asignar')?.filas ?? [];
+  const conceptos = [...new Set(sueltas.map(({ concepto }) => concepto))].join(', ');
+  d.exigir(`Rentabilidad tiene líneas sin asignar (${conceptos})`, sueltas.length === 0);
   for (const [codigo, producto] of SIEMBRAS_VENDIDAS) {
     const fila = filas.find(({ ciclo }) => ciclo === codigo);
     const de = (clave: keyof Rentabilidad['filas'][number]) => aCentavos(fila?.[clave] ?? '0');
