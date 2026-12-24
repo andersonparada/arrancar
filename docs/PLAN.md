@@ -8161,3 +8161,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   personas y 6 labores: unos 20 toques sobre un día propuesto y 60 el primer día, contados sin medir en celular. El servidor gana la lista
   de cuadrillas y la búsqueda de personas para el día (por revisar por `seguridad`). Corregir, reintento y pendientes son de PL-DIA-7b.
   Decisiones en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.8.
+- **2026-12-23 — Core ARC-1 (firma de la imagen antes de sharp; servidor).** Solo llega a sharp lo que empieza como JPEG, PNG o WebP: un SVG
+  grande, aunque se anuncie como PNG, ya no puede agotar la memoria (hallazgo A2 de `docs/modulos/seguridad-de-archivos.md`). El logo de
+  Apariencia no cambia. Sin migraciones. Falta la revisión de `seguridad`.
