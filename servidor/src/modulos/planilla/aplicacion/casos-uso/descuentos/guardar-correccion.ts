@@ -30,13 +30,22 @@ const AVISO_DEL_OFICIO: AvisoDePago = {
     'Corríjala cuando esté autorizada',
 };
 
+/** La fecha de oficio que tenía la orden; si no tenía ninguna (rellenada), sigue faltándole. */
+function fechaDeAntes({ orden }: DescuentoDto) {
+  const oficioFecha = orden?.oficioFecha ?? null;
+  return { oficioFecha, sigueSinFecha: oficioFecha === null && Boolean(orden?.porCompletar) };
+}
+
 /**
  * Si la recepción queda por autorizar, rige la de antes: una fecha de oficio posterior a ella no se guarda todavía.
  */
 function sinOficioPosterior(oficio: DatosDelOficio | null, { descuento, antes }: Correccion) {
   const recepcion = descuento.instantanea().fechaDeNotificacion;
-  if (!oficio?.oficioFecha || !recepcion || oficio.oficioFecha <= recepcion) return { oficio, avisos: [] };
-  return { oficio: { ...oficio, oficioFecha: antes.orden?.oficioFecha ?? null }, avisos: [AVISO_DEL_OFICIO] };
+  if (!oficio?.oficioFecha || !recepcion || oficio.oficioFecha <= recepcion) {
+    return { oficio, avisos: [], sigueSinFecha: false };
+  }
+  const { oficioFecha, sigueSinFecha } = fechaDeAntes(antes);
+  return { oficio: { ...oficio, oficioFecha }, avisos: [AVISO_DEL_OFICIO], sigueSinFecha };
 }
 
 /** Guarda lo que se puede y el oficio; lo que compite con otra orden queda por autorizar con su dato de antes. */
@@ -48,6 +57,8 @@ export async function guardarCorreccion(dependencias: Dependencias, correccion: 
   const { avisos, oficio: porGuardar, porCompletar } = await dejarPorAutorizar(solicitudes, pedido);
   const revisado = sinOficioPosterior(porGuardar, correccion);
   await descuentos.guardar(descuento);
-  if (revisado.oficio) await ordenes.corregir(antes.id, revisado.oficio, porCompletar);
+  if (revisado.oficio) {
+    await ordenes.corregir(antes.id, revisado.oficio, porCompletar || revisado.sigueSinFecha);
+  }
   return [...avisos, ...revisado.avisos];
 }
