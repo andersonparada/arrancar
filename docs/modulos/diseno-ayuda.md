@@ -95,8 +95,10 @@ Configurar la empresa
   «Hay pasos nuevos: Saldos iniciales. Ver». *(Respuesta del representante del usuario, 2026-12-15.)*
 - **Omitir no esconde para siempre.** Un paso omitido con «No lo necesito» se ve tachado y con «Volver a mostrar».
   *(Respuesta del representante del usuario, 2026-12-15.)*
-- **Lista.** Cuando todos los pasos quedan hechos u omitidos, el grupo se pliega solo a una línea: «Su empresa está
-  lista. Ver la guía».
+- **Lista.** Cuando todos los pasos quedan hechos u omitidos, el grupo ya no sale en Inicio (ni se anuncia como paso
+  nuevo); «Guía de inicio» del menú lo muestra abierto hasta que la persona sale de Inicio. Los avisos fiscales fijos
+  siguen saliendo. *(Respuesta del representante del usuario, 2026-12-24, primer recorrido de la demo; antes se plegaba
+  a una línea. La tarjeta va encima de «Lo de todos los días», que reemplazó a «Accesos rápidos».)*
 - **Grupos.** Por ahora solo «Configurar la empresa». Los siguientes («Saldos iniciales y cierre de carga»,
   «Bancos», «Contabilidad»…) se suman en AY-10 en adelante, sin cambiar la pieza.
 - **Expandible.** Cada paso pendiente se abre con «¿Por qué?», con 1 o 2 frases y la palabra del glosario si aplica.
