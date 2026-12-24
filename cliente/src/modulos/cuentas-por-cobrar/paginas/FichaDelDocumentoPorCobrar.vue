@@ -6,6 +6,7 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import CastigosDelDocumento from '../componentes/castigos/CastigosDelDocumento.vue';
+import NacioDelRechazo from '../componentes/NacioDelRechazo.vue';
 import AjustesDelDocumento from '../componentes/saldos/AjustesDelDocumento.vue';
 import VentanaDeVencimiento from '../componentes/VentanaDeVencimiento.vue';
 import { usarCastigosDelDocumento } from '../composables/castigos/usar-castigos-del-documento';
@@ -63,6 +64,7 @@ const volver = {
     </EncabezadoPagina>
 
     <DatosDelRegistro :detalles="detallesDeFicha(ficha)" />
+    <NacioDelRechazo :documento="ficha" />
     <section aria-labelledby="montos">
       <h2 id="montos" class="mb-2 text-sm font-semibold">Montos</h2>
       <DatosDelRegistro :detalles="detallesDeMontos(ficha)" />

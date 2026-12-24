@@ -122,6 +122,8 @@ export const NOMBRES_DE_TIPO: Record<string, string> = {
   recibo: 'Recibo',
   saldo_inicial: 'Saldo inicial',
   comprobante_interno: 'Comprobante de venta',
+  devolucion_por_cobrar: 'Dinero devuelto',
+  devolucion_por_cobrar_de_control: 'Dinero devuelto',
 };
 
 /** El nombre de un tipo de documento; uno que no se conozca es «Documento», nunca su código. */
@@ -135,7 +137,19 @@ export const NOMBRES_DE_ORIGEN: Record<string, string> = {
   saldo_inicial: 'Saldo inicial',
   venta_de_control: 'Venta de control',
   sin_auxiliar: 'Sin auxiliar',
+  cheque_rechazado: 'Cheque rechazado',
 };
+
+/** «A-123» o «12/2026»; lo devuelto de un cheque rechazado cita además su recibo: «12/2026 (recibo CV-88)». */
+export function numeroDeDocumento(documento: {
+  serie: string | null;
+  numero: string;
+  reciboDeOrigen?: string | null;
+}): string {
+  const { serie, numero, reciboDeOrigen } = documento;
+  const base = serie ? `${serie}-${numero}` : numero;
+  return reciboDeOrigen ? `${base} (recibo ${reciboDeOrigen})` : base;
+}
 
 export const AYUDA_DE_DIAS_DE_CREDITO =
   'Vacío es el plazo por omisión de la empresa; 0 es de contado. Cuenta desde la fecha de emisión.';

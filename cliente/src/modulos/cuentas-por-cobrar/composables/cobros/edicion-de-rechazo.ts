@@ -1,6 +1,12 @@
-import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
+import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { CobroConDetalle, SolicitudDeRechazo } from '../../servicios/tipos-de-cobros';
+import { NOMBRES_DE_MEDIO } from '../../textos-de-cobros';
+import type {
+  CobroConDetalle,
+  DevolucionDelRechazo,
+  MedioDeCobro,
+  SolicitudDeRechazo,
+} from '../../servicios/tipos-de-cobros';
 
 export const MAXIMO_DEL_MOTIVO_DE_RECHAZO = 300;
 
@@ -31,6 +37,8 @@ export interface SituacionDelRechazo {
   preguntaPorLaCaja?: boolean;
   /** En cuántos recibos salió este mismo cheque, según el servidor. */
   recibosDelCheque?: number;
+  /** Lo ya devuelto de ese cheque y lo que se le quedará debiendo al cliente. */
+  devuelto?: { devoluciones: DevolucionDelRechazo[]; deudaDespues: string };
 }
 
 export const MENSAJE_DEL_CHEQUE_EN_LA_CAJA =
@@ -110,6 +118,36 @@ function fraseDelBanco(edicion: EdicionDeRechazo, situacion: SituacionDelRechazo
   return edicion.debito === '' ? 'En el banco pasará lo que indique abajo.' : 'No se anota nada en el banco.';
 }
 
+const fraseDeLaDevolucion = ({ numero, fecha, medio, monto }: DevolucionDelRechazo): string => {
+  const comoSalio = (NOMBRES_DE_MEDIO[medio as MedioDeCobro] ?? medio).toLowerCase();
+  return `De este cheque ya se devolvieron ${formatearMonto(monto)} (devolución ${numero} del ${formatearFecha(fecha)}, ${comoSalio}).`;
+};
+
+/** Con dinero ya devuelto, cuánto se le quedará debiendo y por qué. */
+function frasesDeLoDevuelto({ devoluciones, deudaDespues }: NonNullable<SituacionDelRechazo['devuelto']>) {
+  const devuelto = devoluciones.reduce((suma, { monto }) => suma + (aCentavos(monto) ?? 0), 0);
+  const cubierto = (aCentavos(deudaDespues) ?? 0) - devuelto;
+  const delResto = cubierto > 0 ? `${formatearMonto(centavosATexto(cubierto))} de lo que cubrió y ` : '';
+  return [
+    ...devoluciones.map(fraseDeLaDevolucion),
+    `El cliente quedará debiendo ${formatearMonto(deudaDespues)}: ${delResto}${formatearMonto(centavosATexto(devuelto))} de lo devuelto.`,
+    'Si ese dinero no salió, anule primero la devolución.',
+  ];
+}
+
+/** Lo que vuelve a deberse y lo que deja de estar a favor. */
+function frasesDeLaDeuda(cobro: CobroPorResumir, { devuelto }: SituacionDelRechazo): string[] {
+  if (devuelto?.devoluciones.length) return frasesDeLoDevuelto(devuelto);
+  return hay(cobro.aplicado)
+    ? [`Las facturas que cubrió vuelven a deber ${formatearMonto(cobro.aplicado)} de este recibo.`]
+    : [];
+}
+
+const fraseDeLoQueEstabaAFavor = (cobro: CobroPorResumir, { devuelto }: SituacionDelRechazo): string[] =>
+  hay(cobro.saldoAFavor) && !devuelto?.devoluciones.length
+    ? [`Los ${formatearMonto(cobro.saldoAFavor)} que quedaron a favor del cliente dejan de contar.`]
+    : [];
+
 /** Lo que va a pasar al confirmar, una frase por consecuencia. */
 export function resumenDelRechazo(
   cobro: CobroPorResumir,
@@ -119,14 +157,12 @@ export function resumenDelRechazo(
   const frases = [`El cobro de ${formatearMonto(cobro.monto)} queda «Rechazado». Esto no se puede deshacer.`];
   const recibos = situacion.recibosDelCheque ?? 1;
   if (recibos > 1) frases.push(fraseDeLosRecibos(recibos));
-  if (hay(cobro.aplicado))
-    frases.push(`Las facturas que cubrió vuelven a deber ${formatearMonto(cobro.aplicado)} de este recibo.`);
+  frases.push(...frasesDeLaDeuda(cobro, situacion));
   if (hay(cobro.retenido))
     frases.push(
       `Las retenciones de ${formatearMonto(cobro.retenido)} se mantienen: el cliente debe solo el neto. Si no le va a retener, quítelas en esta ficha.`,
     );
-  if (hay(cobro.saldoAFavor))
-    frases.push(`Los ${formatearMonto(cobro.saldoAFavor)} que quedaron a favor del cliente dejan de contar.`);
+  frases.push(...fraseDeLoQueEstabaAFavor(cobro, situacion));
   const banco = fraseDelBanco(edicion, situacion);
   return banco ? [...frases, banco] : frases;
 }

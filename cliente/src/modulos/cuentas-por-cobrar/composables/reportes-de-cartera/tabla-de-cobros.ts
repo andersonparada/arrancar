@@ -137,12 +137,19 @@ function cifrasDeCobros({ totales }: CobrosRealizados) {
   ];
 }
 
+const notaDeLoDevuelto = ({ totales }: CobrosRealizados): string[] =>
+  totales.devueltoDeCheques === '0.00'
+    ? []
+    : [
+        `De lo cobrado, ${cifra('', totales.devueltoDeCheques).valor} es «Devuelto de cheques rechazados»: no es una venta.`,
+      ];
+
 export function tablaDeCobrosRealizados(reporte: CobrosRealizados): TablaDeCartera {
   const { cobros, anulados, excluido, clase, filtros, notas, apertura } = reporte;
   const fuera = excluido === null ? [] : [avisoDeExcluido(`${cifra('', excluido).valor} cobrados`)];
   return {
     lineas: [lineaDelPeriodo(reporte), filtros],
-    avisos: [...fuera, ...notas],
+    avisos: [...fuera, ...notas, ...notaDeLoDevuelto(reporte)],
     totales: cifrasDeCobros(reporte),
     // Sin filtro de clase, el monto del recibo ya es lo cobrado.
     columnas: COLUMNAS_DE_COBROS.filter(({ clave }) => clase !== 'todas' || clave !== 'deLaClase'),

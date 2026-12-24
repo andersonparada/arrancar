@@ -27,6 +27,10 @@ const cliente = (fila: { clienteNombre: string; clase: 'formal' | 'control' }) =
 
 export const lineaDelCorte = (corte: string): string => `Saldos al ${formatearFecha(corte)}`;
 
+/** La columna de lo devuelto de cheques rechazados sale solo si hay algo. */
+const columnaDeLoDevuelto = (total: string) =>
+  total === '0.00' ? [] : [dinero('devueltoDeCheques', 'Devuelto de cheques rechazados')];
+
 const porTramo = (montos: string[]) => Object.fromEntries(montos.map((monto, i) => [`tramo${i}`, monto]));
 
 function filasDeAntiguedad({ filas, totales }: Antiguedad): FilaDeCartera[] {
@@ -37,6 +41,7 @@ function filasDeAntiguedad({ filas, totales }: Antiguedad): FilaDeCartera[] {
     total: fila.total,
     aFavor: fila.aFavor,
     prescrito: fila.documentosQuePodrianEstarPrescritos ? fila.montoQuePodriaEstarPrescrito : null,
+    devueltoDeCheques: fila.devueltoDeCheques,
   }));
   const total = {
     cliente: 'Total',
@@ -44,6 +49,7 @@ function filasDeAntiguedad({ filas, totales }: Antiguedad): FilaDeCartera[] {
     total: totales.total,
     aFavor: totales.aFavor,
     prescrito: totales.montoQuePodriaEstarPrescrito,
+    devueltoDeCheques: totales.devueltoDeCheques,
   };
   return [...clientes, { celdas: total, esTotal: true }];
 }
@@ -65,6 +71,7 @@ export function tablaDeAntiguedad(reporte: Antiguedad): TablaDeCartera {
       ...tramos.map((titulo, i) => dinero(`tramo${i}`, titulo)),
       dinero('total', 'Total'),
       dinero('aFavor', 'A favor'),
+      ...columnaDeLoDevuelto(totales.devueltoDeCheques),
       ...(hayPrescritos ? [dinero('prescrito', 'Podría estar prescrito')] : []),
     ],
     secciones: [{ titulo: null, filas: filasDeAntiguedad(reporte) }],
@@ -78,6 +85,7 @@ const celdasDeSaldo = (fila: SaldoDeCliente) => ({
   vencido: fila.vencido,
   aFavor: fila.aFavor,
   neto: fila.neto,
+  devueltoDeCheques: fila.devueltoDeCheques,
 });
 
 function cifrasDeSaldos({ totales }: SaldosPorCliente) {
@@ -123,7 +131,7 @@ export function tablaDeSaldosPorCliente(reporte: SaldosPorCliente): TablaDeCarte
     lineas: [lineaDelCorte(corte), filtros],
     avisos: [...avisosDelFiltro(excluido), ...avisoDeCobradoDeMas(cobradoDeMas), ...notas, ...iniciales],
     totales: cifrasDeSaldos(reporte),
-    columnas: COLUMNAS_DE_SALDOS,
+    columnas: [...COLUMNAS_DE_SALDOS, ...columnaDeLoDevuelto(totales.devueltoDeCheques)],
     secciones: seccionesDeSaldos(filas),
     resumenes: [],
   };

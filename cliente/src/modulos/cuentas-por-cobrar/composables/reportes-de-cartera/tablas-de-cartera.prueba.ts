@@ -1,38 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dinero, formatearCeldaDeCartera, sinFilas } from './tabla-de-cartera';
+import { antiguedad, cliente, encabezado, sinDeMas } from './tablas-de-cartera.soporte';
 import { tablaDeSaldosAFavor } from './tabla-a-favor';
 import { tablaDeAnticipos } from './tabla-de-anticipos';
-import { tablaDeAntiguedad, tablaDeSaldosPorCliente } from './tablas-al-corte';
+import { tablaDeSaldosPorCliente } from './tablas-al-corte';
 import { tablaDeCobrosRealizados } from './tabla-de-cobros';
 import { tablaDeEstadoDeCuenta } from './tablas-del-periodo';
-
-const cliente = { clienteId: 'c1', clienteNombre: 'Ana', nit: null };
-
-const encabezado = { filtros: 'Cliente: todos', notas: [] };
-const sinDeMas = { documentos: 0, monto: '0.00' };
-
-const antiguedad = (prescrito: string) =>
-  tablaDeAntiguedad({
-    ...encabezado,
-    cobradoDeMas: sinDeMas,
-    corte: '2026-12-22',
-    excluido: { porCobrar: '10.00', aFavor: '0.00' },
-    avisoDePrescripcion: 'Podría estar prescrita.',
-    tramos: ['Sin vencer', '1 a 30 días'],
-    filas: [
-      {
-        ...cliente,
-        clase: 'formal',
-        porTramo: ['1.00', '2.00'],
-        total: '3.00',
-        aFavor: '0.00',
-        documentosQuePodrianEstarPrescritos: 0,
-        montoQuePodriaEstarPrescrito: '0.00',
-      },
-    ],
-    totales: { porTramo: ['1.00', '2.00'], total: '3.00', aFavor: '0.00', montoQuePodriaEstarPrescrito: prescrito },
-  });
 
 describe('tablas de los reportes de cartera', () => {
   // Los montos y las fechas salen con el formato de la empresa de la sesión.
@@ -67,8 +41,9 @@ describe('tablas de los reportes de cartera', () => {
       deudores: '0.00',
       acreedores: '5.00',
       deSaldosIniciales: '0.00',
+      devueltoDeCheques: '0.00',
     };
-    const fila = { porCobrar: '0.00', vencido: '0.00', aFavor: '5.00', neto: '-5.00' };
+    const fila = { porCobrar: '0.00', vencido: '0.00', aFavor: '5.00', neto: '-5.00', devueltoDeCheques: '0.00' };
     const base = { ...encabezado, cobradoDeMas: sinDeMas, corte: '2026-12-22', excluido: null, totales };
     const tabla = tablaDeSaldosPorCliente({
       ...base,
@@ -134,6 +109,7 @@ describe('tablas de los reportes de cartera', () => {
       aplicadoFormal: '10.00',
       aplicadoControl: '0.00',
       devuelto: '0.00',
+      devueltoDeCheques: '0.00',
       fechaDeBaja: '2026-12-03',
       estado: 'anulado' as const,
       motivoDeBaja: 'error',
@@ -154,6 +130,7 @@ describe('tablas de los reportes de cartera', () => {
         aplicadoFormal: '0.00',
         aplicadoControl: '0.00',
         devuelto: '0.00',
+        devueltoDeCheques: '0.00',
         saldoAFavorFormal: '0.00',
         saldoAFavorControl: '0.00',
         porForma: [],
@@ -188,7 +165,14 @@ describe('tablas de los reportes de cartera', () => {
       ...{ desde: '2026-01-01', hasta: '2026-01-31', clase: 'control', excluido: null, cobros: [], anulados: [] },
       ...encabezado,
       totales: {
-        ...{ cobrado: '0.00', retenido: '0.00', aplicadoFormal: '0.00', aplicadoControl: '0.00', devuelto: '0.00' },
+        ...{
+          cobrado: '0.00',
+          retenido: '0.00',
+          aplicadoFormal: '0.00',
+          aplicadoControl: '0.00',
+          devuelto: '0.00',
+          devueltoDeCheques: '0.00',
+        },
         ...{ saldoAFavorFormal: '0.00', saldoAFavorControl: '0.00' },
         ...{ porForma: [], porMedio: [], porCuentaBancaria: [] },
       },

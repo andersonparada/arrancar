@@ -1,13 +1,15 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DocumentoPorCobrar, EstadoDeDocumento } from '../servicios/tipos';
-import { nombreDelTipo, NOMBRES_DE_ORIGEN } from '../textos';
+import { nombreDelTipo, NOMBRES_DE_ORIGEN, numeroDeDocumento } from '../textos';
 
 type Tono = 'campo' | 'trigo' | 'tierra' | 'rojo';
 
-/** «Factura A-123» o «Nota de crédito 45». */
-export function tituloDeDocumento({ tipo, serie, numero }: Pick<DocumentoPorCobrar, 'tipo' | 'serie' | 'numero'>) {
-  return `${nombreDelTipo(tipo)} ${serie ? `${serie}-${numero}` : numero}`;
+type DocumentoPorNombrar = Pick<DocumentoPorCobrar, 'tipo' | 'serie' | 'numero' | 'reciboDeOrigen'>;
+
+/** «Factura A-123», «Nota de crédito 45» o «Dinero devuelto 12/2026 (recibo CV-88)». */
+export function tituloDeDocumento(documento: DocumentoPorNombrar) {
+  return `${nombreDelTipo(documento.tipo)} ${numeroDeDocumento(documento)}`;
 }
 
 export const textoDeEstado = (estado: EstadoDeDocumento): string =>
@@ -34,7 +36,7 @@ export function detallesDeFicha(documento: DocumentoPorCobrar): DetalleDeRegistr
   return [
     { etiqueta: 'Cliente', valor: documento.clienteNombre },
     { etiqueta: 'Tipo', valor: nombreDelTipo(documento.tipo) },
-    { etiqueta: 'Número', valor: documento.serie ? `${documento.serie}-${documento.numero}` : documento.numero },
+    { etiqueta: 'Número', valor: numeroDeDocumento({ serie: documento.serie, numero: documento.numero }) },
     { etiqueta: 'Origen', valor: NOMBRES_DE_ORIGEN[documento.origen] ?? documento.origen },
     { etiqueta: 'Fecha de emisión', valor: fechaODeGuion(documento.fechaEmision) },
     { etiqueta: 'Vencimiento', valor: fechaODeGuion(documento.vencimiento) },

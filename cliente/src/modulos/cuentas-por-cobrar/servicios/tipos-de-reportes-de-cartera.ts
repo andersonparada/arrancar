@@ -38,8 +38,16 @@ export interface Antiguedad extends EncabezadoDeCartera {
     aFavor: string;
     documentosQuePodrianEstarPrescritos: number;
     montoQuePodriaEstarPrescrito: string;
+    devueltoDeCheques: string;
   })[];
-  totales: { porTramo: string[]; total: string; aFavor: string; montoQuePodriaEstarPrescrito: string };
+  totales: {
+    porTramo: string[];
+    total: string;
+    aFavor: string;
+    montoQuePodriaEstarPrescrito: string;
+    /** De lo por cobrar, lo que se le había devuelto y el cheque rechazado volvió deuda. */
+    devueltoDeCheques: string;
+  };
 }
 
 export interface SaldoDeCliente extends ClienteDeCartera {
@@ -48,6 +56,7 @@ export interface SaldoDeCliente extends ClienteDeCartera {
   vencido: string;
   aFavor: string;
   neto: string;
+  devueltoDeCheques: string;
   posicion: 'deudor' | 'acreedor';
 }
 
@@ -64,6 +73,7 @@ export interface SaldosPorCliente extends EncabezadoDeCartera {
     deudores: string;
     acreedores: string;
     deSaldosIniciales: string;
+    devueltoDeCheques: string;
   };
 }
 

@@ -80,6 +80,32 @@ describe('rechazo de un cheque', () => {
   });
 });
 
+describe('el cheque del que ya se devolvió lo que sobraba', () => {
+  const cobro = { monto: '12000.00', aplicado: '10000.00', retenido: '0.00', saldoAFavor: '2000.00' };
+  const devolucion = { numero: '12/2026', fecha: '2026-12-15', medio: 'efectivo', monto: '2000.00' };
+  const conDevuelto = { ...situacion(), devuelto: { devoluciones: [devolucion], deudaDespues: '12000.00' } };
+
+  it('dice lo devuelto y todo lo que se le quedará debiendo, sin decir que algo deja de estar a favor', () => {
+    const texto = resumenDelRechazo(cobro, edicion({ debito: 'no' }), conDevuelto)
+      .join(' ')
+      .replace(/\s/g, ' ');
+
+    expect(texto).toContain('ya se devolvieron Q 2,000.00 (devolución 12/2026');
+    expect(texto).toContain('quedará debiendo Q 12,000.00: Q 10,000.00 de lo que cubrió y Q 2,000.00 de lo devuelto');
+    expect(texto).toContain('anule primero la devolución');
+    expect(texto).not.toContain('a favor del cliente');
+    expect(texto).not.toContain('vuelven a deber');
+  });
+
+  it('sin devoluciones dice lo de siempre', () => {
+    const sin = { ...situacion(), devuelto: { devoluciones: [], deudaDespues: '10000.00' } };
+    const texto = resumenDelRechazo(cobro, edicion(), sin).join(' ');
+
+    expect(texto).toContain('vuelven a deber');
+    expect(texto).toContain('a favor del cliente');
+  });
+});
+
 describe('cuántos recibos se rechazan', () => {
   it('lo dice el cheque y no el grupo del pago: con uno solo no habla de recibos', () => {
     const cobro = { monto: '90.00', aplicado: '90.00', retenido: '0.00', saldoAFavor: '0.00' };
