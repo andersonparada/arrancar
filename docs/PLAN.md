@@ -8446,3 +8446,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   aplicada se corrige por partes (oficio, recepción y entrega); el beneficiario encuentra también empresas; lo pedido se ve
   en la tarjeta; y las listas desplegables ya no quedan detrás de las ventanas (`docs/modulos/diseno-planilla.md` §43.14,
   «Cierre de las pantallas»).
+- **2026-12-24 — PL-EMB-1, textos del dictamen del abogado.** Las pantallas de embargos ya no dan por bueno lo que diga el
+  acreedor ni invitan a decidir el destino de lo retenido, y explican los atrasos; «No los ordena» con un monto total avisa
+  sin bloquear. El abogado confirmó que «No los ordena» no frena. Queda «No lo dice» en «A quién manda entregar», antes del
+  paso 5 (`docs/modulos/diseno-planilla.md` §43.14 y §43.15).

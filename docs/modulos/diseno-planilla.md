@@ -1512,7 +1512,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | PL-8g-R | Revertir con motivo una entrega marcada por error mientras el retiro esté abierto, en anticipos y recibos (§37.23, 2). Se suman de §37.29 (14): que la revisión de reintegros por pagar al aprobar bloquee las filas; `pg_temp` al final del `search_path` de las funciones `security definer` de la 0085; el aviso `cuota_del_igss_recortada` que queda viejo tras otro ajuste; el vale de 5 períodos o más que al volver a subir su línea pide una petición escrita; el aviso del reintegro de un descuento terminado, que sale solo al aprobar y puede nombrar a recontratados; las consultas una por fila (`repartidoDe`, anticipos del retiro, personas en la ficha); el papel imprimible de la entrega; al anular un reintegro por pagar con saldo cero el descuento queda vigente en cero; sin `pagar_reintegros` no se ofrece «con la planilla» cuando Bancos pide aprobación. **Antes del primer cliente** Se suma de §37.31 (6): el paso directo «Pasarlo al finiquito», una sola acción que anula el reintegro por pagar y lo registra con el finiquito en la misma operación, con motivo, auditoría y solo `planilla.descuentos.reintegrar`. | `arquitecto-de-datos`, `seguridad`, backend y frontend, `contador-guatemala`, `abogado-laboral-guatemala` | PL-8g | Pendiente |
 | PL-8dc | **Hecho en parte (2026-12-21), ver §38 y la respuesta del representante (correcciones de la revisión de Opus aplicadas); pendiente además `documento_repetido` (servidor):** subtipo y constancia de la deuda con el patrono, abonos en efectivo (lista, registrar, anular y constancia imprimible), vista previa del plan con el servidor y fuera la exigencia provisional de la autorización en la deuda; **pendiente** lo que el servidor de PL-8d aún no tiene (vale del período, reintegro, depósito de Bancos, condonaciones, entregas de anticipos, reportes). Las pantallas de PL-8d: subtipo y constancia, abono y reintegro, vale del período, vista previa del plan antes de confirmar el anticipo, reportes de condonados; quita la exigencia provisional de la autorización escrita en `deuda_con_el_patrono` | frontend | PL-8d, PL-8c | — |
 | **PL-8b** [**control al pagar el finiquito: hecho 2026-12-23** (migraciones `0121` y `0122`; `finiquito_con_embargo_sin_considerar`). **Decisiones:** al calcular se guarda en `planillas.embargos_considerados` la huella de cada embargo que entra (los campos que avisan al corregir; la fecha de inicio solo cuenta como fecha de la orden si no hay notificación); al pagar, por cualquier forma, se compara con la de hoy. Detiene también el embargo con línea que dejó de entrar o que se cerró por algo distinto de una planilla. Si cambian un dato de la retención, detiene aunque el monto resultara igual. Los finiquitos anteriores dan por considerado lo que tiene línea o no cambió desde el cálculo. La pantalla de pago recuerda la orden judicial y deja escrito por qué se detuvo. **Lo demás de esta fila pasó a PL-EMB (§43, 2026-12-24):** pago de la retención a un tercero, freno de lo que está en disputa, motivos reservados y referencia EMB- única en PL-EMB-1; línea manual reservada en PL-EMB-2. **El pago del ISR retenido ya existe** (`pagos_de_isr_retenido`, PL-10). **Pendiente:** un abono parcial a un embargo después de aprobar no detiene el pago; una orden registrada en el mismo instante del pago no se bloquea. **Requisito antes del primer cliente (revisión de Opus, 2026-12-23): una salida por persona.** Hoy la única salida es anular toda la planilla de finiquito, y no se puede si otra persona de ella ya cobró (`planilla_con_pagos`; si cobró de un retiro ya liquidado, su pago tampoco se anula: `pago_de_retiro_liquidado`) o si el mes del IGSS ya se presentó: a quien tiene la orden no se le puede pagar ni la parte no embargable, y el mensaje solo manda a consultar al abogado. Hace falta anular y volver a liquidar solo el recibo sin pagar, sin tocar los pagos de los demás ni la base del IGSS, que el embargo no cambia; la forma la define `arquitecto-de-datos` y la decide `representante-del-usuario` (opciones y preguntas, sin responder, en §40). `planilla-finiquito-embargo-dos-personas.api.prueba.ts` fija el bloqueo actual y se cambia con ese paso] | **Requisito de la novena revisión de PL-8f (2026-12-21, punto 4), antes de que un cliente use el finiquito con embargos:** bloquear el pago del finiquito si hay un embargo que entra en él y el recibo vigente se calculó sin considerarlo, o con datos de la orden que después cambiaron lo que se retiene; se decide con los datos al día del pago (no con la marca de auditoría), no bloquean `no_alcanza`, una orden ya considerada que dio Q0 ni un cambio que no altera lo retenido, y se resuelve anulando la aprobación y recalculando, sin botón para saltarlo. El control cubre también la orden cuyo inicio llega después de aprobar y antes de pagar (décima revisión, 2026-12-22). **Pendiente de la respuesta del 2026-12-21 (§34, requisito de este paso y antes de que una empresa real registre embargos):** la línea manual con el beneficiario de un embargo hereda la reserva (decisión 1; rechazo genérico sin `planilla.embargos.ver`; el índice y la forma de elegir la orden, de `arquitecto-de-datos`); `FiltroDeAuditoriaSensible` oculta también el `motivo` («Motivo reservado») y los campos de motivo de anular un embargo y reversar una partida reservada llevan la ayuda «No escriba datos del proceso ni nombres» (decisión 2); ampliar `lectura-reservada.prueba.ts` (todo `servidor/src`, `tercero_id` en `sql`, `select()` sin columnas sobre `lineasDePartida`, ningún `PartidaDto` armado desde la entidad) y la comparación del total del auxiliar con y sin permiso (decisión 3); el pago exige `planilla.embargos.ver` además del permiso de pagar y su línea lleva la misma reserva; el pago bloquea una retención sin beneficiario (decisión 5). **Antes de la primera empresa real:** referencia EMB- única por empresa y su formato (HMAC con secreto de la instalación o número por empresa), de `arquitecto-de-datos` (decisión 4). **Regla fija (§34.2 punto 3): el pago de una retención a un tercero exige el beneficiario (servidor), en embargos, `prestamo_de_tercero`, `cuota_sindical` y `otro_voluntario`.** `PagarRetencionATercero`: diseño en §43 (PL-EMB-1). El pago del ISR retenido se hizo en PL-10 | backend | PL-8, PL-9 | Modelo de datos: **hecho** (§43); falta la revisión de `seguridad` y programarlo |
-| **PL-EMB-1** | **Diseñado (§43, 2026-12-24); pasos 1 a 3c programados (2026-12-24, detalle en §43.14). Obligatorio antes del primer cliente con Planilla.** Datos del oficio, medición de lo que está en disputa al calcular y al pagar, pago de lo que no lo está (embargos, cuotas y préstamos de terceros), liberación con resolución a favor de la misma orden, levantamiento, cierre de los demás reintegros de embargos, autorización única de segunda persona, informes al juzgado, anulación y partidas. 11 pasos (§43.14); los tres primeros cierran un hueco de hoy: se puede reintegrar todo lo retenido de un embargo vigente | backend, frontend, QA | PL-8b, PL-ORD, PL-9 | Dos preguntas al representante antes del paso 5 (§43.15) |
+| **PL-EMB-1** | **Diseñado (§43, 2026-12-24); pasos 1 a 3c programados y textos del dictamen del abogado (A1 a A10) hechos (2026-12-24, detalle en §43.14). Obligatorio antes del primer cliente con Planilla.** Datos del oficio, medición de lo que está en disputa al calcular y al pagar, pago de lo que no lo está (embargos, cuotas y préstamos de terceros), liberación con resolución a favor de la misma orden, levantamiento, cierre de los demás reintegros de embargos, autorización única de segunda persona, informes al juzgado, anulación y partidas. 11 pasos (§43.14); los tres primeros cierran un hueco de hoy: se puede reintegrar todo lo retenido de un embargo vigente | backend, frontend, QA | PL-8b, PL-ORD, PL-9 | Dos preguntas al representante antes del paso 5 (§43.15) |
 | **PL-EMB-2** | **Pendiente de diseño; obligatorio antes del primer cliente con Planilla.** Reasignación a otra orden, lugar o monto fijado por el juez (con «La resolución no la menciona»), ampliación y sustitución con la fecha heredada, recálculo al levantar una orden, devolución de lo retenido de más, hora como desempate, beneficiario completado con reclasificación, archivos protegidos, reporte a una fecha de corte y reserva en líneas contables manuales | `arquitecto-de-datos`, `seguridad`, backend y frontend | PL-EMB-1 |  |
 | **PL-EMB-3** | **Pendiente de diseño.** Consignación propia y cheque para embargos. Antes del primer cliente con Planilla basta la guía escrita de consignación, validada por el contador y el abogado | `arquitecto-de-datos`, `contador-guatemala`, `abogado-laboral-guatemala`, backend y frontend | PL-EMB-2, PL-CHQ y reserva del nombre en Bancos | consulta a un litigante (escalada al dueño) |
 | **PL-CHQ** | **Hecho (2026-12-24)** en sueldos, retiros, anticipos y reintegros; **PL-CHQ-b** revisa lo que quedó entre dos meses. Un cheque anulado sin movimiento inverso debe cancelar su partida y no reversarla en la fecha de anulación (`formaSegunBancos`). Alcanza sueldos, anticipos, reintegros y retiros (§43.13, contador C3) | backend, `contador-guatemala` | PL-CT |  |
@@ -15375,6 +15375,7 @@ corrigen en ese mismo commit.
 | 3c **(hecho, 2026-12-24)** | Pantalla 1: formulario del embargo con los datos nuevos, resoluciones, devolución y bandeja | frontend | Lógica pura; alimentos con y sin atrasos; separar en dos órdenes; móvil |
 | 1 a 3, cierre del servidor **(hecho, 2026-12-24)** | Migración A5 (`0136`); lo visto en pantalla: aviso del levantamiento que ya rige, nombre del concepto en el recibo, solicitudes pendientes por orden, mensajes de la fecha y de las dos órdenes | backend | `planilla-embargos-cierre*.api.prueba.ts` |
 | 1 a 3, cierre de las pantallas **(hecho, 2026-12-24)** | Puntos 1 a 6 y 8 a 13 de lo visto en pantalla (ver «Cierre de las pantallas») | frontend | `correccion-de-la-orden`, `aviso-de-busqueda` y `panel-flotante.prueba.ts`; listas y Escape comprobados en Chromium a 1366 y 360 px |
+| 1 a 3, textos **(hecho, 2026-12-24)** | Textos A1 a A10 del dictamen del abogado y aviso de monto total con «No los ordena», que no bloquea (ver «Textos del dictamen del abogado»). Sin migraciones | frontend | `textos-del-dictamen.prueba.ts`; comprobado en Chromium a 1366 y 360 px |
 | 4 | Migraciones B y medición al calcular, planilla y finiquito; el tercero de los eventos sale de `beneficiario_acreditado_id` | backend | Q700/Q700; ajuste arriba y abajo; tres órdenes; **B anterior sin confirmar, con A ya vigente: en la línea de B, Q300 seguros y Q400 en disputa; en la de A, cero; igual con la solicitud pendiente, retirada y rechazada**; cambio de recepción que mueve la clase: cuenta en las dos; `terminar` por autorizar: lo nuevo de esa orden queda frenado; bajar la cuota o correr el inicio antes de calcular: sigue frenado; con la solicitud de bajar o cerrar los alimentos pendiente, lo que el común retendría de más queda frenado; prueba estática del lector único; el recibo no la muestra en API, PDF ni Excel; lo retenido no cambia en ninguna prueba existente |
 | 5 | Migraciones C, lista, medición al pagar con los alimentos posteriores, pago, comprobante y anulación; anular planilla; aviso de Bancos. Declara los permisos `retenciones.ver`, `.pagar` y `.anular`, y las configuraciones `separacion_al_pagar` y `freno_por_alimentos_posteriores` | backend | Doble envío; dos pagos, y pago con reintegro, a la vez; **la línea de B sin confirmar paga Q300 y no Q700, en los tres estados de la solicitud**; pagar una cuota al sindicato y luego reintegrarla: rechazado, también con el reintegro `por_pagar`; **enero pagado, febrero retenido y un reintegro con fecha de enero: rechazado; igual un pago con fecha pasada tras un reintegro, y si el negativo cae en un día posterior**; enero pagado, febrero sin pagar y un reintegro: anular febrero, rechazado; anular por error, confirmar, registrar de nuevo y pagar; orden con `creado_por` o `receptor_fijado_por` nulos: bloquea la parte sin disputa; alta de otra orden mientras se paga; orden que aparece después; recibo sin medir; línea fuera del alcance; quien registró, aprobó o fijó el receptor; aprobación de Bancos encendida, y con la consulta fallando: bloquea; `sin_banco` con Bancos encendido y `transferencia` con Bancos apagado: rechazados; nombre del tercero cambiado; **entrega, cuenta o tercero acreditado distintos de los de la orden o la línea, por SQL: rechazado; anular un pago después de un `cambiar_entrega`: se puede**; orden recién llegada con fecha de pago pasada; fecha del pago anterior a la fecha de pago de la planilla; pagar de nuevo o anular la planilla antes de la reversa, también la de un reintegro; anulación con `misma_fecha` y el mes abierto: pago y evento con la fecha del inverso; **con el mes del pago cerrado: `fechaExacta`, y la misma fecha abierta en banco, pago y evento**; anular la planilla sin `embargos.ver`: texto neutro. **Alimentos posteriores:** cada fila de la tabla de §43.5; Q900 y Q500 de atrasos: Q400 pagables y Q500 frenados; recibidos el 20 de diciembre y que rigen desde el 1 de noviembre: alcanzan los dos meses; aclarar el oficio con segunda persona suelta lo frenado; `siempre` |
 | 6 | Liberación: solicitar, autorizar, retirar y pagar | backend | Orden no nombrada sigue frenada; favorece a otra: rechazada; nueva orden entre autorizar y pagar; cambiar el receptor o el nombre del tercero después de autorizar deja de servir; quien autoriza no paga, tampoco con `avisar` ni siendo superacceso; **con dos usuarios, X registra la orden y fija el receptor, Y autoriza y X paga**; `excepcion` en lo liberado: rechazada; lo detenido por una `no_pagar` solo sale con una resolución posterior |
@@ -15586,6 +15587,32 @@ Pendiente:
 - Recorrer las pantallas completas en el navegador con datos; revisión de textos (`abogado-laboral-guatemala`) y de
   `seguridad`.
 
+#### Textos del dictamen del abogado (PL-EMB-1, 2026-12-24)
+
+Sin permisos, rutas ni migraciones. No cambian importes. Los diez textos quedaron como los da el dictamen (§43.15).
+
+Decisiones:
+
+- **A3:** la confirmación de que llegó del juzgado se pide también en «Dice qué hacer con lo retenido». Es un control de la
+  pantalla, como el del levantamiento: el servidor no la recibe.
+- **Señal de contradicción:** unos alimentos con «No los ordena» y un monto total escrito muestran un aviso bajo la
+  pregunta de los atrasos. No impide guardar.
+- **A9:** una resolución que manda no entregar dice hoy «lo que alcance no se devuelve»; todavía no hay entrega que frenar.
+- **A10:** con solo el alta recibida antes que otra, «La orden ya retiene; falta confirmar su fecha de recepción»; mezclada
+  con otra solicitud, «La orden ya retiene; lo demás todavía no rige».
+- En el servidor solo cambiaron dos textos: el aviso `alimentos_por_separar` (A4) y el rechazo de la devolución (A8).
+
+Pendiente:
+
+- **A2 es provisional:** falta «No lo dice» en «A quién manda entregar». Pide migración y decisión del representante (§43.15,
+  pregunta 1 del dictamen), antes del paso 5.
+- **Paso 5:** A9 pasa a «no se entrega ni se devuelve»; el aviso al pagar con una orden de alimentos posterior y la prueba
+  propuesta por el abogado (§43.15).
+- Las preguntas 2 y 3 del dictamen, sin responder. `seguridad` debe ver el control de A3.
+- Los cambios recomendados, no indispensables, del dictamen (§3 del dictamen) no se hicieron: el comienzo de los avisos de
+  terminación, el aviso de levantamiento de la planilla, el nuevo total del oficio (pantalla y `OficioConNuevoTotal`) y el
+  texto de terminado por fin de la relación.
+
 ### 43.15 Preguntas y respuestas
 
 Las dos preguntas que estaban abiertas quedaron respondidas: quién paga lo liberado y qué frenan unos alimentos que llegan después
@@ -15645,13 +15672,59 @@ También decidió que, si la devolución sale con la planilla o el finiquito, ba
 el aviso del medio real sin Bancos salga también en la revisión del cierre contable (paso 7), y que el reporte a una fecha de corte
 siga en PL-EMB-2.
 
+#### Dictamen del abogado (2026-12-24): «No los ordena» y textos de los pasos 1 a 3
+
+**Correcto con ajustes. «No los ordena» no frena: confirmado**; rectifica su propuesta de frenar cuando el oficio calla. Una
+orden de alimentos posterior con ese dato no frena, **por ese dato**, el pago de lo ya retenido para otra orden.
+
+| Fundamento | Fuente | Certeza |
+|---|---|---|
+| La prioridad es de los embargos por alimentos: presentes y de los seis meses anteriores. Nada dice de lo retenido y no entregado | CT art. 97 | Alta; media-alta en el silencio |
+| Se retiene lo que comunica el oficio: si no manda cobrar atrasos, no hay embargo de atrasos que cumplir | CPCyM art. 307 y lectura suya | Media-alta |
+| La preferencia se resuelve antes del pago, mediante tercería ante el juez, no por sospecha del patrono | CPCyM arts. 551 y 552 y lectura suya | Media |
+| Frenar por silencio detendría pagos ordenados por otro juez, sin orden que lo respalde | Opinión | Media-alta |
+
+No halló sentencia del caso exacto; la consulta legal escalada al dueño sigue en pie.
+
+**Condiciones para el paso 5**
+
+1. «No los ordena» solo quita la causa «atrasos». Siguen frenando por su cuenta: que rijan desde ese período o antes (con
+   «No lo dice», el período en que se recibió y los siguientes), que el inicio no esté claro, que alcance lo ya retenido, una
+   orden de no pagar y la orden por completar o con cambios por autorizar (`hubo_otro_embargo`, migración `0133`, ya lo hace).
+2. La opción significa una sola cosa: se leyó todo el oficio y no manda cobrar pensiones vencidas, lo diga o calle. Si las
+   menciona sin mandarlo con claridad, es «No está claro» (ayuda ya escrita).
+3. Señal de contradicción: «No los ordena» con monto total avisa sin bloquear (hecha).
+4. Cambiar de «Sí» o «No está claro» a «No los ordena» con dinero retenido pide segunda persona, que sabe que suelta dinero.
+5. Aviso al pagar: «Después de retener este dinero llegó una orden de alimentos. Según lo anotado de su oficio, no alcanza
+   este pago. Revise el oficio antes de entregar: si menciona pensiones vencidas o dinero ya retenido, no pague y corrija la
+   orden.»
+
+Prueba propuesta: común retenido en noviembre; alimentos recibidos en diciembre que rigen desde el 1 de enero, con «No los
+ordena» y sin alcanzar lo retenido: noviembre se paga con aviso. Con «No está claro», se frena.
+
+**Textos:** A1 a A10, obligatorios antes de que un cliente use Planilla (hechos, §43.14). Los más serios: A1 (no dar por
+bueno lo que diga el acreedor), A2 (no obligar a decir a quién se entrega si el oficio calla) y A3 (no invitar a decidir el
+destino de lo retenido). No corrió pruebas.
+
+**Preguntas para el representante, con la recomendación del abogado (sin responder)**
+
+1. ¿Se agrega «No lo dice» a «A quién manda entregar»? Sí, antes del paso 5: la orden retiene y su dinero no se paga hasta
+   aclararlo. Para `arquitecto-de-datos`: valor `no_lo_dice` en `entrega_ordenada`, sin receptor ni cuenta, y rechazo en
+   `PagarRetencion`.
+2. ¿Terminar un embargo exige siempre la resolución? Sí, desde el paso 5, sin cambiar el cierre automático ni el del finiquito.
+3. ¿Se avisa de la firmeza también en «Dice qué hacer con lo retenido» cuando ordena devolver? Sí, solo como aviso.
+
+**Sin confirmar:** jurisprudencia sobre alimentos posteriores y dinero retenido y la práctica de los juzgados; si «embargo»,
+para los seis meses, es la fecha del decreto o la de la notificación (el sistema usa la recepción, criterio propio); y el
+cotejo con el Diario de Centro América (leyó WIPO Lex).
+
 #### Falta confirmar
 
 | Quién | Qué | Antes de |
 |---|---|---|
 | `seguridad` | Visto bueno del diseño corregido | Paso 1 |
 | `seguridad` | Que en lo liberado baste impedir el pago a quien autorizó, aunque pague quien fijó el receptor | Migración C (paso 5) |
-| `abogado-laboral-guatemala` | Que «No los ordena» no frene. Él proponía que un oficio que calla sobre los atrasos sí frenara; el representante dejó el freno solo para «No está claro» | Paso 5 |
+| `abogado-laboral-guatemala` | Que «No los ordena» no frene. **Confirmado (2026-12-24)**, con las condiciones de su dictamen | Paso 5 |
 
 #### Respondidas por `seguridad` (2026-12-24)
 
