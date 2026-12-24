@@ -285,7 +285,9 @@ indemnización).
   la actividad agrícola.
   **[C14, dictamen del contador, 2026-12-23]** Leyó el Decreto 17-72, art. 28, numeral 2: en el sector agropecuario la tasa va solo sobre
   trabajadores permanentes (más de un año sin interrupción) y exonera a la empresa con menos de 10. Depende de cada empresa, no de la
-  actividad sola: **la semilla sigue en `true`** y cada una lo apaga con su motivo. Sin confirmar: si el IRTRA exceptúa a las fincas.
+  actividad sola: **la semilla sigue en `true`** y cada una lo apaga con su motivo. **IRTRA en fincas:** según un
+  boletín sobre el Acuerdo 3-2024 de su Junta Directiva, la agricultura y la ganadería no están afectas; falta leer el texto oficial. El motor no lo puede apagar por empresa: paso propuesto PL-IRTRA
+  (`diseno-empresas-de-ejemplo.md`, punto 18).
 - **[S3] Solo soporte agrega.** `politicasDeSoloAgregarEnLaInstalacion()` deja insertar a cualquier transacción de
   `arrancar_app` (`withCheck true`), y como la lectura toma la versión mayor, una sola fila insertada desde la transacción de
   una cuenta cambiaría la tasa del IGSS o el mínimo de **todas** las cuentas (CWE-284, OWASP A01). Por eso estas tablas

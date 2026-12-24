@@ -8251,3 +8251,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — DEMO-1 (órdenes, bases y cuentas de la demo).** `npm run demo:cargar|comprobar|reponer|servir|borrar -w servidor`: base propia `arrancar_demo` (y su copia), barreras B1 a B7, calendario, datos inventados y las tres cuentas
   vacías con sus empresas, régimen, roles y siete usuarios, todo por la API y comprobado. `DEMO_CONTRASENA` en el `.env`. Celular por cable: `adb reverse tcp:3110 tcp:3110` en Windows (lo explica `demo:servir`). **Pendiente del dueño:** probarlo
   en un celular real.
+- **2026-12-23 — DEMO, cifras revisadas.** Contador, agrónomo y abogado laboral: finca sin IRTRA (M-1 gana 8,193.72; banco 27,823.63), Bono 14 de la cuadrilla en julio, cosecha del maíz en noviembre, asuetos y pagos de enero. Comercio y
+  oficina no cambian. Se propone el paso PL-IRTRA (casilla por empresa) antes de la finca. Detalle en `docs/modulos/diseno-empresas-de-ejemplo.md`, punto 18.
