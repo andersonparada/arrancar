@@ -58,7 +58,7 @@ const estados = [{ valor: null, texto: 'Sin dato' }, ...opcionesPorTexto(OPCIONE
         :error="errores.numeroDeAfiliacion"
       />
       <p class="text-xs text-tierra-600 dark:text-tierra-300">
-        El DPI se completa en Terceros, en la ficha de la persona. Cuando todo esté completo, la marca de datos
+        El DPI se completa en Clientes, en la ficha de la persona. Cuando todo esté completo, la marca de datos
         incompletos se quita sola.
       </p>
     </form>

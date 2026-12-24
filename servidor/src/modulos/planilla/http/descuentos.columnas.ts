@@ -145,9 +145,11 @@ export const columnasDeDescuentos = (opciones: {
   ...columnasDeLaConstancia,
 ];
 
-/** Lo que solo se escribe al exportar: cuánto se ha descontado, lo que falta y cómo va. */
+/** Lo que solo se escribe al exportar: lo descontado, abonado y reintegrado, lo que falta y cómo va. */
 export const columnasDeDescuentosSoloAlExportar: Columna[] = [
   { clave: 'descontado', titulo: 'Descontado', requerido: false, tipo: 'decimal' },
+  { clave: 'abonado', titulo: 'Abonado', requerido: false, tipo: 'decimal' },
+  { clave: 'reintegrado', titulo: 'Reintegrado', requerido: false, tipo: 'decimal' },
   { clave: 'saldo', titulo: 'Saldo', requerido: false, tipo: 'decimal' },
   { clave: 'estado', titulo: 'Estado', requerido: false, tipo: 'lista', opciones: ESTADOS },
 ];

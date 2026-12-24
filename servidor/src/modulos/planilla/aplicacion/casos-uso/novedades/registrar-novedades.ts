@@ -1,3 +1,4 @@
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Intervencion } from '../../puertos/puertos-de-planillas.js';
 import { DatoInvalido } from '../../../../core/compartido/dominio/errores.js';
@@ -75,7 +76,7 @@ export class RegistrarNovedades {
     await this.dependencias.novedades.agregarVarias(creadas);
     await this.anotarYAuditar(operador, { creadas, planillaId });
     const { consultas } = this.dependencias;
-    return Promise.all(creadas.map(async (n) => proyectarMontosDeNovedad(await consultas.obtener(n.id.valor), vista)));
+    return unoPorUno(creadas, async (n) => proyectarMontosDeNovedad(await consultas.obtener(n.id.valor), vista));
   }
 
   private async planillaBorrador(planillaId: string | null): Promise<Readonly<PropiedadesDePlanilla> | null> {

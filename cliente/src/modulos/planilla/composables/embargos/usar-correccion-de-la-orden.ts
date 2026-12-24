@@ -8,6 +8,7 @@ import { fechaDeHoy } from '../cifras/fecha-de-hoy';
 import { mostrarAdvertencias } from '../descuentos/avisos-de-descuentos';
 import { edicionDe } from '../descuentos/edicion-de-descuento';
 import {
+  entregaEnElOficio,
   entregaPorEnviar,
   erroresDeLaCorreccion,
   mensajeDeLaCorreccion,
@@ -30,8 +31,14 @@ interface Contexto {
   recargar: () => Promise<void>;
 }
 
+/** La entrega que no se ve se lee al guardar: otra persona pudo autorizar un cambio con la ventana abierta. */
+async function enviarOficio(id: string, correccion: CorreccionDeLaOrden) {
+  const descuento = entregaEnElOficio(correccion.descuento) ? correccion.descuento : await apiDescuentos.obtener(id);
+  return apiEmbargos.completarOficio(id, oficioPorEnviar({ ...correccion, descuento }));
+}
+
 const ENVIOS = {
-  oficio: (id: string, c: CorreccionDeLaOrden) => apiEmbargos.completarOficio(id, oficioPorEnviar(c)),
+  oficio: enviarOficio,
   recepcion: (id: string, c: CorreccionDeLaOrden) => apiEmbargos.corregirRecepcion(id, recepcionPorEnviar(c)),
   entrega: (id: string, c: CorreccionDeLaOrden) => apiEmbargos.cambiarEntrega(id, entregaPorEnviar(c)),
 };
@@ -122,9 +129,14 @@ export function usarCorreccionDeLaOrden({ nombreDe, recargar }: Contexto) {
   const guardado = usarGuardado(ventana, recargar);
   usarParteLimpia(ventana, guardado.errores);
 
+  let abriendo = false;
+
   async function abrir(elegido: Descuento): Promise<void> {
+    if (abriendo) return;
+    abriendo = true;
     guardado.errores.value = {};
     const descuento = await traerOrden(avisos, elegido.id);
+    abriendo = false;
     if (!descuento) return;
     ventana.value = ventanaPara(descuento, nombreDe(descuento.trabajadorId) || 'la persona');
     // La resolución es opcional: si no se puede traer la lista, se corrige sin nombrarla.

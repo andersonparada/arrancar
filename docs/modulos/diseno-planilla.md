@@ -14862,7 +14862,7 @@ antes el caso de uso, y detrás, un disparador con `AR010` y su código.
 | 7 | `proteger_quien_paga`, diferido, en pagos y renglones | Dos listas separadas (§43.6): la parte sin disputa revisa a registrador, aprobador y quien fijó el receptor; la liberada, **solo a quien autorizó la liberación** (§43.15, respuesta 1; `seguridad` lo confirma antes de la migración C). Un pago con las dos partes pasa las dos listas. **Un dato nulo bloquea** como si fuera quien paga: la comparación es `dato is null or dato = pagador`, también en órdenes antiguas. `is not distinct from` sola no sirve: nulo contra un usuario da falso y dejaría pagar. Rechaza `excepcion` en un pago con renglones liberados o con el receptor cambiado con autorización |
 | 8 | `proteger_abono_o_reintegro` (cambia) | Reintegro de embargo sin `devolver` autorizada, que pase de su monto **o de lo devolvible hoy** (§43.7), por cheque, con fecha anterior a la mínima o **con otra orden que hoy alcance ese dinero** (se repite `hubo_otro_embargo`): rechazado al insertar **y** al pasar de `por_pagar` a `vigente`. Cierra a la vez la forma directa, la de Bancos, la de la planilla y la del finiquito. **Quien autorizó la `devolver` no registra ni paga ese reintegro** por ninguna forma: `creado_por` al insertar y `pagado_por` al insertar o al pasar a `vigente` no pueden ser `resuelta_por`; un dato nulo bloquea, y el modo `avisar` de los anticipos no lo exceptúa |
 | 9 | `proteger_planilla_con_retenciones`, en `planillas` | No se anula con pagos de retención vigentes ni con liberaciones solicitadas o autorizadas, ni con fecha anterior a la última anulación de un pago de sus líneas |
-| 10 | `proteger_aprobacion_con_devolucion`, en `planillas` | No se aprueba una planilla o un finiquito que lleva la devolución de un embargo si otra orden ya alcanza ese dinero |
+| 10 | `proteger_aprobacion_con_devolucion`, en `planillas` | No se aprueba una planilla o un finiquito que lleva la devolución de un embargo si otra orden ya alcanza ese dinero. Solo mide al aprobar: volver de pagada a aprobada al anular un pago no lo dispara (migración `0137`) |
 | 11 | `verificar_tope_del_reintegro`, diferido, en `abonos_y_reintegros` | En **todo** lo que se retiene para un tercero (embargo, cuota sindical, préstamo de tercero, otro voluntario), al insertar un reintegro y al pasar de `por_pagar` a `vigente`: `retenido_sin_entregar` ≥ 0. Desde la migración C, también rechaza la fecha anterior a la última anulación de un pago al tercero de ese descuento y la que deje el pasivo negativo en algún día (`menor_sin_entregar_desde` < 0) |
 
 `proteger_descuento_aplicado` se cambia lo mínimo: las dos fechas dejan de contar como «lo escrito» **solo** cuando existe la
@@ -15376,6 +15376,7 @@ corrigen en ese mismo commit.
 | 1 a 3, cierre del servidor **(hecho, 2026-12-24)** | Migración A5 (`0136`); lo visto en pantalla: aviso del levantamiento que ya rige, nombre del concepto en el recibo, solicitudes pendientes por orden, mensajes de la fecha y de las dos órdenes | backend | `planilla-embargos-cierre*.api.prueba.ts` |
 | 1 a 3, cierre de las pantallas **(hecho, 2026-12-24)** | Puntos 1 a 6 y 8 a 13 de lo visto en pantalla (ver «Cierre de las pantallas») | frontend | `correccion-de-la-orden`, `aviso-de-busqueda` y `panel-flotante.prueba.ts`; listas y Escape comprobados en Chromium a 1366 y 360 px |
 | 1 a 3, textos **(hecho, 2026-12-24)** | Textos A1 a A10 del dictamen del abogado y aviso de monto total con «No los ordena», que no bloquea (ver «Textos del dictamen del abogado»). Sin migraciones | frontend | `textos-del-dictamen.prueba.ts`; comprobado en Chromium a 1366 y 360 px |
+| 1 a 3, restos **(hecho, 2026-12-24)** | Sin migración. Lo visto en pantalla la segunda vez, los errores menores de las revisiones y lo que SOP-1b, PG-9 y SOP-1e dejaron en Planilla (ver «Restos de los pasos 1 a 3») | backend y frontend | `planilla-embargos-restos.api.prueba.ts` |
 | 4 | Migraciones B y medición al calcular, planilla y finiquito; el tercero de los eventos sale de `beneficiario_acreditado_id` | backend | Q700/Q700; ajuste arriba y abajo; tres órdenes; **B anterior sin confirmar, con A ya vigente: en la línea de B, Q300 seguros y Q400 en disputa; en la de A, cero; igual con la solicitud pendiente, retirada y rechazada**; cambio de recepción que mueve la clase: cuenta en las dos; `terminar` por autorizar: lo nuevo de esa orden queda frenado; bajar la cuota o correr el inicio antes de calcular: sigue frenado; con la solicitud de bajar o cerrar los alimentos pendiente, lo que el común retendría de más queda frenado; prueba estática del lector único; el recibo no la muestra en API, PDF ni Excel; lo retenido no cambia en ninguna prueba existente |
 | 5 | Migraciones C, lista, medición al pagar con los alimentos posteriores, pago, comprobante y anulación; anular planilla; aviso de Bancos. Declara los permisos `retenciones.ver`, `.pagar` y `.anular`, y las configuraciones `separacion_al_pagar` y `freno_por_alimentos_posteriores` | backend | Doble envío; dos pagos, y pago con reintegro, a la vez; **la línea de B sin confirmar paga Q300 y no Q700, en los tres estados de la solicitud**; pagar una cuota al sindicato y luego reintegrarla: rechazado, también con el reintegro `por_pagar`; **enero pagado, febrero retenido y un reintegro con fecha de enero: rechazado; igual un pago con fecha pasada tras un reintegro, y si el negativo cae en un día posterior**; enero pagado, febrero sin pagar y un reintegro: anular febrero, rechazado; anular por error, confirmar, registrar de nuevo y pagar; orden con `creado_por` o `receptor_fijado_por` nulos: bloquea la parte sin disputa; alta de otra orden mientras se paga; orden que aparece después; recibo sin medir; línea fuera del alcance; quien registró, aprobó o fijó el receptor; aprobación de Bancos encendida, y con la consulta fallando: bloquea; `sin_banco` con Bancos encendido y `transferencia` con Bancos apagado: rechazados; nombre del tercero cambiado; **entrega, cuenta o tercero acreditado distintos de los de la orden o la línea, por SQL: rechazado; anular un pago después de un `cambiar_entrega`: se puede**; orden recién llegada con fecha de pago pasada; fecha del pago anterior a la fecha de pago de la planilla; pagar de nuevo o anular la planilla antes de la reversa, también la de un reintegro; anulación con `misma_fecha` y el mes abierto: pago y evento con la fecha del inverso; **con el mes del pago cerrado: `fechaExacta`, y la misma fecha abierta en banco, pago y evento**; anular la planilla sin `embargos.ver`: texto neutro. **Alimentos posteriores:** cada fila de la tabla de §43.5; Q900 y Q500 de atrasos: Q400 pagables y Q500 frenados; recibidos el 20 de diciembre y que rigen desde el 1 de noviembre: alcanzan los dos meses; aclarar el oficio con segunda persona suelta lo frenado; `siempre` |
 | 6 | Liberación: solicitar, autorizar, retirar y pagar | backend | Orden no nombrada sigue frenada; favorece a otra: rechazada; nueva orden entre autorizar y pagar; cambiar el receptor o el nombre del tercero después de autorizar deja de servir; quien autoriza no paga, tampoco con `avisar` ni siendo superacceso; **con dos usuarios, X registra la orden y fija el receptor, Y autoriza y X paga**; `excepcion` en lo liberado: rechazada; lo detenido por una `no_pagar` solo sale con una resolución posterior |
@@ -15398,7 +15399,7 @@ corrigen en ese mismo commit.
 #### Paso 1 programado (2026-12-24)
 
 Migraciones `0128_pl_emb_1_tablas` (generada) y `0129_pl_emb_1_protecciones`. Ningún caso de uso cambia. Pruebas:
-`pruebas-api/planilla-embargos-base.api.prueba.ts`. **Los pasos 2, 3a, 3b y 3c no están programados.**
+`pruebas-api/planilla-embargos-base.api.prueba.ts`. Los demás pasos se programaron después (tabla de arriba).
 
 Decisiones al programar:
 
@@ -15612,6 +15613,45 @@ Pendiente:
 - Los cambios recomendados, no indispensables, del dictamen (§3 del dictamen) no se hicieron: el comienzo de los avisos de
   terminación, el aviso de levantamiento de la planilla, el nuevo total del oficio (pantalla y `OficioConNuevoTotal`) y el
   texto de terminado por fin de la relación.
+
+#### Restos de los pasos 1 a 3 (2026-12-24)
+
+Sin migración, permisos ni rutas nuevas, y sin cambiar importes.
+
+Decisiones al programar:
+
+- El recibo en pantalla usa el `nombreDelConcepto` de la API. A quien ve embargos, cada línea y el aviso del finiquito le
+  dicen el expediente; a quien no, el aviso de cada orden le sale una sola vez.
+- El Excel de descuentos suma «Abonado» y «Reintegrado», para que el total, lo descontado y el saldo cuadren.
+- Una resolución anulada se sigue listando, con su motivo, y no sirve para terminar, devolver ni cambiar la entrega. La que
+  se registró en otra orden lo dice.
+- `orden_nombrada_en_levantamiento`: la planilla avisa cuando un levantamiento de otra ficha nombra, **sin favorecerla**, una
+  orden que sigue vigente. No la da por levantada («nombrar no es levantar»): manda revisarlo. A quien no ve embargos, el
+  texto neutro.
+- No se autoriza una recepción anterior a la fecha del oficio que se completó mientras esperaba
+  (`autorizacion_desactualizada`). La auditoría enmascara la cuenta de entrega también en lo pedido.
+- Al terminar solo queda elegido un levantamiento de la misma ficha. Al corregir el oficio de una orden completa, la entrega
+  se lee otra vez al guardar.
+- «Terceros» pasa a «Clientes», como se llama la sección en el menú.
+- `planilla.calculo.dias_por_mes` y `planilla.pagos.permitir_cobro_al_custodio`: auditadas y solo de empresa (SOP-1b).
+  Planilla ya no lanza consultas a la vez (PG-9) y sus rutas con `:usuarioId` lo pasan a minúsculas (SOP-1e).
+- Las pruebas que necesitan la planilla de hoy la piden a `semanaDeHoy()` (hora de Guatemala). Con el reloj adelantado al
+  31 de diciembre y a enero de 2027 pasan las tres que lo admiten; `planilla-embargos-reintegro-sin-salir` no se puede
+  simular, porque la base sigue con la fecha de hoy.
+
+Pendiente:
+
+- El aviso de la orden nombrada no se puede dar por atendido: sigue mientras esa orden esté vigente y la planilla la retenga.
+- El servidor todavía acepta terminar una orden con un levantamiento que solo la nombra: falta decidir si «nombrar no es
+  levantar» vale también ahí.
+- `PUT …/oficio` sigue recibiendo la entrega en una orden completa: la ventana la relee al guardar, pero otro cliente podría
+  pedir volver a la anterior (queda por autorizar y a la vista).
+- `embargo_sin_orden` lo usan dos rechazos; una sola persona puede cambiar `trae_atrasos` o el alcance de unos alimentos sin
+  aplicar cuando lo retenido es de otros alimentos con prioridad; con dos órdenes levantadas sobre el mismo dinero no se
+  devuelve hasta PL-EMB-2.
+- Siguen sin prueba propia la devolución en un finiquito sin aprobar, la orden común posterior única con `fechaDeInicio`
+  cambiada y completar la fecha del oficio de una orden rellenada después de autorizar su recepción.
+- Ver en el navegador, a 360 px y en modo oscuro; revisión de textos (`abogado-laboral-guatemala`) y de `seguridad`.
 
 ### 43.15 Preguntas y respuestas
 

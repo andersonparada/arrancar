@@ -8450,3 +8450,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   acreedor ni invitan a decidir el destino de lo retenido, y explican los atrasos; «No los ordena» con un monto total avisa
   sin bloquear. El abogado confirmó que «No los ordena» no frena. Queda «No lo dice» en «A quién manda entregar», antes del
   paso 5 (`docs/modulos/diseno-planilla.md` §43.14 y §43.15).
+- **2026-12-24 — PL-EMB-1, restos de los pasos 1 a 3.** El recibo muestra el nombre del concepto y el expediente, el Excel
+  de descuentos trae lo abonado y reintegrado, las resoluciones anuladas siguen a la vista y la planilla avisa del
+  levantamiento anotado en otra orden. Planilla cierra lo que le quedaba de SOP-1b (dos variables auditadas y solo de
+  empresa), PG-9 y SOP-1e. Sin migración ni cambios de importes (`docs/modulos/diseno-planilla.md` §43.14, «Restos de los
+  pasos 1 a 3»).

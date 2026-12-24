@@ -24,9 +24,17 @@ const yaLevantada = (personas: readonly string[]): AvisoDePago => ({
     'retiene. Termine la orden, o pídalo, y vuelva a calcular',
 });
 
+const nombrada = (personas: readonly string[]): AvisoDePago => ({
+  codigo: 'orden_nombrada_en_levantamiento',
+  detalle:
+    `Un levantamiento registrado en otra orden nombra también un embargo de ${personas.join(' y ')} que sigue ` +
+    'vigente: esta planilla todavía le retiene. Revise sus resoluciones; si el juzgado levantó también este, ' +
+    'regístrelo en esa orden, termínela y vuelva a calcular',
+});
+
 /**
  * Lo que se avisa al calcular y antes de aprobar para no retener de más: un levantamiento por autorizar, o uno cuya fecha
- * ya llegó con la orden todavía vigente. Quien no ve embargos recibe un solo texto neutro, sin nombre, cantidad ni la
+ * ya llegó con la orden todavía vigente (registrado en ella, o en otra que la nombra). Quien no ve embargos recibe un solo texto neutro, sin nombre, cantidad ni la
  * palabra embargo (§43.6).
  */
 export async function avisosDeLevantamientos(
@@ -35,7 +43,11 @@ export async function avisosDeLevantamientos(
 ): Promise<AvisoDePago[]> {
   const pendiente = await descuentos.hayLevantamientoPorAutorizar(planillaId);
   const personas = await descuentos.personasConOrdenLevantada(planillaId, hoy);
-  if (!pendiente && personas.length === 0) return [];
-  if (verEmbargos !== true) return [NEUTRO];
-  return [...(pendiente ? [porAutorizar] : []), ...(personas.length > 0 ? [yaLevantada(personas)] : [])];
+  const enOtra = await descuentos.personasNombradasEnOtroLevantamiento(planillaId, hoy);
+  const avisos = [
+    ...(pendiente ? [porAutorizar] : []),
+    ...(personas.length > 0 ? [yaLevantada(personas)] : []),
+    ...(enOtra.length > 0 ? [nombrada(enOtra)] : []),
+  ];
+  return avisos.length === 0 || verEmbargos === true ? avisos : [NEUTRO];
 }

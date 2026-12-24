@@ -1,3 +1,4 @@
+import { unoPorUno } from '../../core/compartido/aplicacion/concurrencia.js';
 import { asuetosConMinimo, conLosDiasPrevios } from './asuetos-de-la-persona.js';
 import type { AsuetoDePlanilla } from '../dominio/asuetos-de-planilla.js';
 import type { EscalonDeSuspension } from '../dominio/cifras.js';
@@ -167,8 +168,8 @@ export class ArmadorDeEntradas {
   ): Promise<ComunDeLaPlanilla> {
     const { cifras, calendario, datosPatronales } = this.dependencias;
     const patronales = (await datosPatronales.obtener()) ?? DATOS_PATRONALES_POR_OMISION;
-    const delAnio = await Promise.all(
-      aniosDelPeriodo(conLosDiasPrevios(planilla)).map((anio) => calendario.asuetosDelAnio(anio)),
+    const delAnio = await unoPorUno(aniosDelPeriodo(conLosDiasPrevios(planilla)), (anio) =>
+      calendario.asuetosDelAnio(anio),
     );
     return {
       parametros: await parametrosDeCalculo(cifras, { planilla, configuracion }),

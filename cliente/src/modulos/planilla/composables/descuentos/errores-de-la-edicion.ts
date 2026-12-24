@@ -46,7 +46,7 @@ function erroresDelEmbargo(edicion: EdicionDeDescuento): Record<string, string> 
   return { ...errores, ...erroresEnLaLiquidacion(edicion), ...erroresDelOficio(edicion, esAlimentos) };
 }
 
-const SIN_BENEFICIARIO = 'Elija quién recibe lo descontado. Si no está, regístrelo antes en Terceros.';
+const SIN_BENEFICIARIO = 'Elija quién recibe lo descontado. Si no está, regístrelo antes en Clientes.';
 
 function erroresDelBeneficiario(edicion: EdicionDeDescuento): Record<string, string> {
   const falta = camposDeLaClase(edicion.clase).tieneBeneficiario && !edicion.beneficiarioTerceroId;

@@ -16,6 +16,7 @@ describe('buscar en Terceros', () => {
 
   it('dice cuando no hay resultados y no estorba cuando sí', () => {
     expect(avisoDeBusqueda('coop', 0)).toContain('No hay resultados para «coop»');
+    expect(avisoDeBusqueda('coop', 0)).toContain('en Clientes');
     expect(avisoDeBusqueda('c', 0)).toContain('2 letras');
     expect(avisoDeBusqueda('', 0)).toBeNull();
     expect(avisoDeBusqueda('coop', 2)).toBeNull();

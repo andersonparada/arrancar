@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   RepositorioDeResoluciones,
@@ -23,6 +23,7 @@ const aResolucion = (fila: Fila, otrasOrdenes: ResolucionRegistrada['otrasOrdene
   montoAlcanzado: fila.montoAlcanzado,
   notas: fila.notas,
   anulada: fila.anuladaEn !== null,
+  motivoDeAnulacion: fila.motivoDeAnulacion,
   otrasOrdenes,
 });
 
@@ -30,7 +31,7 @@ export class RepositorioDeResolucionesDrizzle implements RepositorioDeResolucion
   /** La primera ubicación es la de la ficha; las demás, las otras órdenes que nombra, en el mismo orden. */
   async agregar(resolucion: ResolucionRegistrada, ubicaciones: readonly UbicacionDeOrden[]): Promise<void> {
     const [propia, ...otras] = ubicaciones;
-    const { otrasOrdenes, anulada: _anulada, descuentoId: _descuentoId, numero, ...datos } = resolucion;
+    const { otrasOrdenes, anulada: _a, motivoDeAnulacion: _m, descuentoId: _d, numero, ...datos } = resolucion;
     await transaccionEnCurso()
       .insert(resolucionesDeEmbargos)
       .values({ ...datos, ...propia!, numero, sinNumero: numero === null });
@@ -76,12 +77,7 @@ export class RepositorioDeResolucionesDrizzle implements RepositorioDeResolucion
     const filas = await transaccionEnCurso()
       .select({ id: resolucionesDeEmbargos.id })
       .from(resolucionesDeEmbargos)
-      .where(
-        and(
-          isNull(resolucionesDeEmbargos.anuladaEn),
-          or(eq(resolucionesDeEmbargos.descuentoId, descuentoId), inArray(resolucionesDeEmbargos.id, nombrada)),
-        ),
-      )
+      .where(or(eq(resolucionesDeEmbargos.descuentoId, descuentoId), inArray(resolucionesDeEmbargos.id, nombrada)))
       .orderBy(desc(resolucionesDeEmbargos.recibidaEl), desc(resolucionesDeEmbargos.creadoEn));
     const resoluciones: ResolucionRegistrada[] = [];
     for (const { id } of filas) resoluciones.push((await this.obtener(id))!);

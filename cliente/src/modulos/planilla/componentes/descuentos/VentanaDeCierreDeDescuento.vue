@@ -79,6 +79,7 @@ const resumen = computed(() =>
         :resoluciones="edicion.resoluciones"
         :requerida="edicion.pideResolucion"
         :puede-registrar="puedeRegistrarResolucion"
+        :descuento-id="edicion.descuento!.id"
         @registrar="emit('resoluciones')"
       />
       <ul class="list-disc space-y-1 pl-5 text-sm text-tierra-700 dark:text-tierra-200">

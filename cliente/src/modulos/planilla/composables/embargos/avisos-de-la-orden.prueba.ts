@@ -5,6 +5,7 @@ import {
   avisoDeReduccion,
   motivoDelCierre,
   ORDEN_REDUCIDA_O_ACLARADA,
+  resolucionPreelegida,
   resolucionQueTermina,
 } from './avisos-de-la-orden';
 import { datosDeResolucion, resolucionVacia } from './edicion-de-resolucion';
@@ -16,6 +17,7 @@ const levantamiento = () => ({ ...resolucionVacia('2026-12-24'), numero: 'L-1', 
 const resolucion = (id: string, tipo: 'levantamiento' | 'reduccion_o_aclaracion', descuentoId = 'o1') => ({
   ...datosDeResolucion({ ...levantamiento(), tipo }),
   ...{ id, descuentoId, sirveParaTerminar: true, rigeDesdeLaFecha: null, sirveParaDevolver: false },
+  ...{ anulada: false, motivoDeAnulacion: null },
 });
 const resumenCon = (...resoluciones: ResumenDeResoluciones['resoluciones']): ResumenDeResoluciones => ({
   resoluciones,
@@ -48,5 +50,22 @@ describe('qué resolución deja terminar la orden', () => {
 
     expect(resolucionQueTermina(resumen, 'o1')?.id).toBe('r3');
     expect(resolucionQueTermina(resumenCon(resolucion('r2', 'levantamiento', 'o2')), 'o1')).toBeNull();
+  });
+
+  it('al terminar solo queda elegido el levantamiento de la ficha, si es uno', () => {
+    const reduccion = resolucion('r1', 'reduccion_o_aclaracion');
+    const ajena = resolucion('r2', 'levantamiento', 'o2');
+    const propia = resolucion('r3', 'levantamiento');
+
+    expect(resolucionPreelegida([reduccion, ajena, propia], 'o1')).toBe('r3');
+    expect(resolucionPreelegida([reduccion], 'o1')).toBeNull();
+    expect(resolucionPreelegida([ajena], 'o1')).toBeNull();
+    expect(resolucionPreelegida([propia, resolucion('r4', 'levantamiento')], 'o1')).toBeNull();
+  });
+
+  it('una reducción anulada ya no se avisa', () => {
+    const anulada = { ...resolucion('r1', 'reduccion_o_aclaracion'), anulada: true };
+
+    expect(avisoDeReduccion(resumenCon(anulada), vigente)).toBeNull();
   });
 });

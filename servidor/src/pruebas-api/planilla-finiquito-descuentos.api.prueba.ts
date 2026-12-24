@@ -131,6 +131,9 @@ describe('finiquito con descuentos programados (PL-8f)', () => {
     expect(Number(recibo.neto)).toBe(76.38);
     const codigos = recibo.avisos.map(({ codigo }) => codigo);
     expect(codigos).toContain('embargo_activo_en_terminacion');
+    expect(recibo.avisos.filter(({ codigo }) => codigo === 'embargo_activo_en_terminacion')).toMatchObject([
+      { detalle: alimentos.id, expediente: expect.any(String) },
+    ]);
     expect(codigos).toContain('saldo_de_deuda_sin_cubrir');
     await descartarFiniquito(id);
     await anularDescuento(alimentos.id);

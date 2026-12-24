@@ -32,13 +32,12 @@ export class ConsultasParaImprimirDrizzle implements ConsultasParaImprimir {
     const lista = await this.recibosDeLaPlanilla.listar(planillaId);
     if (lista.length === 0) return [];
     const idsDeDescuentos = sinRepetir(lista.flatMap((recibo) => recibo.lineas.flatMap(descuentoDeLaLinea)));
-    const [codigos, puestos, datosDeConceptos, expedientes, deTerceros] = await Promise.all([
-      this.codigosDeTrabajadores(sinRepetir(lista.map((recibo) => recibo.trabajadorId))),
-      this.puestosDeCondiciones(sinRepetir(lista.map((recibo) => recibo.condicionId))),
-      this.datosDeConceptos(sinRepetir(lista.flatMap((recibo) => recibo.lineas.map((linea) => linea.conceptoId)))),
-      this.expedientesDeEmbargos(idsDeDescuentos),
-      this.nombresDeTerceros(idsDeDescuentos),
-    ]);
+    const codigos = await this.codigosDeTrabajadores(sinRepetir(lista.map((recibo) => recibo.trabajadorId)));
+    const puestos = await this.puestosDeCondiciones(sinRepetir(lista.map((recibo) => recibo.condicionId)));
+    const idsDeConceptos = lista.flatMap((recibo) => recibo.lineas.map((linea) => linea.conceptoId));
+    const datosDeConceptos = await this.datosDeConceptos(sinRepetir(idsDeConceptos));
+    const expedientes = await this.expedientesDeEmbargos(idsDeDescuentos);
+    const deTerceros = await this.nombresDeTerceros(idsDeDescuentos);
     return lista.map((recibo) => ({
       ...recibo,
       codigoDelTrabajador: codigos.get(recibo.trabajadorId) ?? '',

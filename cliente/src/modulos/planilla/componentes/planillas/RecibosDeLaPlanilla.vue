@@ -16,7 +16,6 @@ const props = defineProps<{
   /** En un finiquito calculado: cada recibo y la lista ofrecen las constancias de liquidación. */
   puedeConstancia?: boolean;
   imprimiendo?: boolean;
-  nombreDelConcepto: (conceptoId: string, codigo: string) => string;
 }>();
 const emit = defineEmits<{ ajustar: [recibo: Recibo, linea: LineaDeRecibo]; constancia: [trabajadorId?: string] }>();
 
@@ -61,7 +60,6 @@ const visibles = computed(() => buscarRecibos(props.recibos, texto.value));
           :puede-ajustar="puedeAjustar"
           :puede-constancia="puedeConstancia"
           :imprimiendo="imprimiendo"
-          :nombre-del-concepto="nombreDelConcepto"
           @ajustar="(linea) => emit('ajustar', recibo, linea)"
           @constancia="emit('constancia', recibo.trabajadorId)"
         />

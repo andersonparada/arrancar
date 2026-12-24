@@ -68,6 +68,11 @@ export interface CierreDeDescuentos {
   /** De quién son las órdenes vigentes que la planilla retiene con un levantamiento que ya rige a `hoy`. */
   personasConOrdenLevantada(planillaId: string, hoy: string): Promise<string[]>;
   /**
+   * De quién son las órdenes vigentes que la planilla retiene y que solo nombra un levantamiento, ya vigente, registrado
+   * en otra orden (sin favorecerlas).
+   */
+  personasNombradasEnOtroLevantamiento(planillaId: string, hoy: string): Promise<string[]>;
+  /**
    * De quién son los reintegros por pagar de las personas de un finiquito, según si su descuento sigue vigente (bloquea) o
    * ya terminó (solo avisa). Solo los nombres que el usuario puede ver.
    */

@@ -11,7 +11,12 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { RUTA_DE_DESCUENTOS, crearDescuento, planillaConDias, prestamoDe } from './planilla-descuentos.soporte.js';
-import { RUTA_DE_PLANILLAS, prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
+import {
+  RUTA_DE_PLANILLAS,
+  prepararPlanilla,
+  type EscenarioDePlanilla,
+  semanaDeHoy,
+} from './planilla-planillas.soporte.js';
 import { PERMISOS_DE_PAGOS, fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 import { prepararEscenario } from './planilla-trabajadores.soporte.js';
 
@@ -167,8 +172,6 @@ const reintegrar = async (descuentoId: string) => {
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
   return respuesta.cuerpo.id as string;
 };
-
-const semanaDeHoy = () => Math.floor((Date.now() - Date.UTC(2026, 2, 2)) / (7 * 86_400_000));
 
 describe('las funciones que protegen dinero', () => {
   it('una planilla calculada antes del reintegro no se aprueba sin recalcular, ni se anula la que lo respalda', async () => {

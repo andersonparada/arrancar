@@ -82,6 +82,8 @@ export interface AvisoDeRecibo {
   causa?: string;
   /** Con `cuota_del_mes_con_faltante`: lo que falta de la cuota; no llega sin ver embargos o montos. */
   monto?: string;
+  /** Con `embargo_activo_en_terminacion`: de qué expediente es; solo llega a quien ve embargos. */
+  expediente?: string;
   /** A qué ficha ir para corregir lo que dice el aviso. */
   enlace?: { trabajadorId: string };
 }
@@ -98,6 +100,8 @@ export interface LineaDeRecibo {
   id: string;
   conceptoId: string;
   codigo: string;
+  /** El nombre que el recibo imprime; no hace falta ver los conceptos para tenerlo. */
+  nombreDelConcepto: string;
   tipo: TipoDeLinea;
   naturaleza: string;
   cantidad: string | null;
@@ -108,6 +112,8 @@ export interface LineaDeRecibo {
   novedadId: string | null;
   /** El descuento programado que la originó (embargo, anticipo, préstamo…). */
   descuentoProgramadoId: string | null;
+  /** En un embargo, el expediente de su orden; solo llega a quien ve embargos. */
+  expedienteDelEmbargo?: string | null;
   /** Préstamo de tercero u otro voluntario sin monto total: no hay saldo que limite un ajuste a mano. */
   sinSaldoConocido?: boolean;
   motivoDeAjuste: string | null;

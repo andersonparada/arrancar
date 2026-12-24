@@ -26,6 +26,12 @@ export function semana(n: number): { desde: string; hasta: string } {
   return { desde: lunes.toISOString().slice(0, 10), hasta: domingo.toISOString().slice(0, 10) };
 }
 
+/** La semana del escenario (`semana(n)`) que cubre hoy en Guatemala, sea del año que sea. */
+export function semanaDeHoy(): number {
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala' }).format(new Date());
+  return Math.floor((Date.parse(hoy) - Date.parse(semana(0).desde)) / (7 * 86_400_000));
+}
+
 /** Los conceptos de ley (se siembran al listar) y uno de monto fijo para las novedades de monto. */
 async function conceptosDeLaEmpresa(cuenta: CuentaDePrueba): Promise<EscenarioDePlanilla['conceptos']> {
   const lista = (await cuenta.propietario.get('/api/planilla/conceptos')).cuerpo as Array<{

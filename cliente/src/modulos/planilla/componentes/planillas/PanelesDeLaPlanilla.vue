@@ -22,7 +22,6 @@ const { planilla, acciones } = props.ficha;
       :puede-ajustar="ficha.puedeAjustar.value"
       :puede-constancia="ficha.puedeImprimirConstancias.value"
       :imprimiendo="ficha.imprimiendo.value"
-      :nombre-del-concepto="ficha.nombreDelConcepto"
       @ajustar="(recibo, linea) => ficha.ajuste.abrir(ficha.abrirAjuste(recibo, linea))"
       @constancia="ficha.imprimirConstancias"
     />

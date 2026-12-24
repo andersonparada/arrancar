@@ -11,8 +11,6 @@ import { establecerRegistroModulos } from './core/modulos-sistema/registro-globa
 import { RegistroModulos } from './core/modulos-sistema/registro-modulos.js';
 import { definicionesModulos } from './indice.js';
 
-/** Pendiente: Planilla no se tocó en SOP-1e. Solo se quita de aquí, no se agrega. */
-const PENDIENTES = ['/planilla/'];
 const MAYUSCULAS = '5F0D3A52-33A7-4D19-8C51-0B4A3A9B0C11';
 const PARAMETRO = /:(\w*[uU]suarioId)\b/g;
 
@@ -51,7 +49,6 @@ beforeAll(async () => {
 describe('el id de usuario en las rutas', () => {
   it('llega en minúsculas', () => {
     const sinNormalizar = parametros
-      .filter(({ ruta }) => !PENDIENTES.some((pendiente) => ruta.startsWith(pendiente)))
       .filter(({ esquema }) => esquema?.safeParse(MAYUSCULAS).data !== MAYUSCULAS.toLowerCase())
       .map(({ ruta }) => ruta);
 

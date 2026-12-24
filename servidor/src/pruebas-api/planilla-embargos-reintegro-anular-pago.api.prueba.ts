@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { RUTA_DE_DESCUENTOS, crearDescuento, embargoDe } from './planilla-descuentos.soporte.js';
-import { RUTA_DE_PLANILLAS, crearPlanillaDeLaSemana } from './planilla-planillas.soporte.js';
+import { RUTA_DE_PLANILLAS, crearPlanillaDeLaSemana, semanaDeHoy } from './planilla-planillas.soporte.js';
 import { RUTA_DE_PAGOS, darCuentaBancaria, estadoDe } from './planilla-pagos.soporte.js';
 import {
   aprobar,
@@ -18,9 +18,6 @@ import {
 import { devolvibleDe } from './planilla-embargos-correcciones.soporte.js';
 
 const entorno = usarEntornoApi();
-
-/** La semana del escenario que cubre hoy: ahí entra la novedad de una devolución recién registrada. */
-const SEMANA_DE_HOY = Math.floor((Date.now() - Date.UTC(2026, 2, 2, 6)) / (7 * 86_400_000));
 
 const ALIMENTOS_CON_ATRASOS = {
   clase: 'embargo_alimentos',
@@ -44,7 +41,7 @@ beforeAll(async () => {
   await darCuentaBancaria(cuenta, escenario.trabajadorId);
   await base.configurar('planilla.descuentos.forma_de_reintegro', 'en_planilla');
   await autorizarDevolver(base, '40.00');
-  planillaId = (await crearPlanillaDeLaSemana(cuenta, escenario, SEMANA_DE_HOY)).id;
+  planillaId = (await crearPlanillaDeLaSemana(cuenta, escenario, semanaDeHoy())).id;
   expect((await reintegrarEmbargo(base)).estado).toBe(201);
   await calcular(base, planillaId);
   expect((await aprobar(base, planillaId)).estado).toBe(200);

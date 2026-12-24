@@ -63,6 +63,17 @@ async function sigueElMismoNombre(
   return nuevo.receptor_ordenado === (await ordenes.nombreDelBeneficiario(antes.id));
 }
 
+/**
+ * El oficio pudo completarse mientras la recepción esperaba: no puede quedar con fecha posterior a la que se autoriza. La
+ * transacción entera se deshace.
+ */
+async function exigirOficioNoPosterior(consultas: DependenciasDeEmbargos['consultas'], descuentoId: string) {
+  const { fechaDeNotificacion, orden } = await consultas.obtener(descuentoId);
+  if (orden?.oficioFecha && fechaDeNotificacion && orden.oficioFecha > fechaDeNotificacion) {
+    throw new AutorizacionDesactualizada();
+  }
+}
+
 /** Escribe los datos autorizados, si la orden sigue como la vio quien los pidió. */
 async function corregirLaOrden(dependencias: DependenciasDeEmbargos, { operador, autorizacion, motivo }: Pedido) {
   const { reglas, consultas, auditoria, ordenes } = dependencias;
@@ -71,6 +82,7 @@ async function corregirLaOrden(dependencias: DependenciasDeEmbargos, { operador,
   if (!(await sigueComoSePidio(dependencias, autorizacion, antes))) throw new AutorizacionDesactualizada();
   await reglas.aplicar(descuentoId, cambio!.nuevo);
   await ordenes.darPorCompletaSiYaEsta(descuentoId);
+  if ('fecha_de_notificacion' in cambio!.nuevo) await exigirOficioNoPosterior(consultas, descuentoId);
   await auditoria.registrar({
     recurso: RECURSO_DE_DESCUENTOS,
     registroId: descuentoId,

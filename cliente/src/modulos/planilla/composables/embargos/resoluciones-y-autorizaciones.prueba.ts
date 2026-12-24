@@ -112,6 +112,8 @@ describe('lo que ve quien pide o autoriza', () => {
     ...datosDeResolucion({ ...levantamiento(), firmeza: 'no_consta', otras: { o2: 'favorece', o3: 'nombra' } }),
     id: 'r1',
     descuentoId: 'o1',
+    anulada: false,
+    motivoDeAnulacion: null,
   };
   const orden = (id: string, expediente: string) => ({ id, expediente, clase: 'embargo_alimentos' }) as Descuento;
   const ordenes = { orden: orden('o1', 'E-1'), otrasOrdenes: [orden('o2', 'E-2'), orden('o3', 'E-3')] };
