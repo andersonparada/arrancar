@@ -6,6 +6,7 @@ const plural = (n: number, uno: string, varios: string): string => `${n} ${n ===
 export function sugerenciaDeLaPlanilla(
   planilla: Pick<Planilla, 'estado' | 'tipo'> | null,
   porRevisar: number,
+  puedeAprobar: boolean,
 ): string | null {
   if (!planilla) return null;
   const esFiniquito = planilla.tipo === 'finiquito';
@@ -18,7 +19,14 @@ export function sugerenciaDeLaPlanilla(
   if (porRevisar) {
     return `Hay ${plural(porRevisar, 'recibo', 'recibos')} con avisos por revisar antes de aprobar.`;
   }
+  return revisionPendiente(esFiniquito, puedeAprobar);
+}
+
+/** Calculada y sin avisos: quien no puede aprobar no recibe la orden de hacerlo. */
+function revisionPendiente(esFiniquito: boolean, puedeAprobar: boolean): string {
+  const queRevisar = esFiniquito ? 'Revise el cómputo de cada prestación y los recibos' : 'Revise los recibos';
+  if (!puedeAprobar) return `${queRevisar}. Falta que la apruebe otra persona.`;
   return esFiniquito
-    ? 'Revise el cómputo de cada prestación y los recibos, y apruebe la planilla. Después imprima las constancias para la firma.'
-    : 'Revise los recibos y apruebe la planilla.';
+    ? `${queRevisar}, y apruebe la planilla. Después imprima las constancias para la firma.`
+    : `${queRevisar} y apruebe la planilla.`;
 }

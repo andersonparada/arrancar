@@ -54,6 +54,7 @@ function usarPermisosDeLaFicha(
   return {
     veMontos,
     veNovedades: sesion.puede('planilla.novedades.ver'),
+    puedeAprobar: veMontos && sesion.puede('planilla.planillas.aprobar'),
     puedePagar: computed(() => Boolean(acciones.value?.pagar) && veMontos && sesion.puede('planilla.pagos.pagar')),
     puedeAjustar: computed(
       () => Boolean(acciones.value?.ajustarLineas) && veMontos && sesion.puede('planilla.planillas.ajustar-linea'),
@@ -121,7 +122,9 @@ export function usarFichaDePlanilla(planillaId: string) {
   const router = useRouter();
   const impresion = usarImpresionDePlanilla();
   return {
-    sugerencia: computed(() => sugerenciaDeLaPlanilla(datos.planilla.value, datos.porRevisar.value)),
+    sugerencia: computed(() =>
+      sugerenciaDeLaPlanilla(datos.planilla.value, datos.porRevisar.value, permisos.puedeAprobar),
+    ),
     imprimiendo: impresion.imprimiendo,
     imprimirConstancias: (trabajadorId?: string) => impresion.imprimirConstancias(planillaId, trabajadorId),
     irAPagar: () => router.push({ name: 'planilla.planillas.pagar', params: { planillaId } }),

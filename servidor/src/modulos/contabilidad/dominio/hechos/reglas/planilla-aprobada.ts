@@ -27,7 +27,7 @@ export class ReglaDePlanillaAprobada implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fechaDeDevengo,
-        glosa: glosaDe(`Planilla ${datos.anio}-${datos.numero} (${datos.tipo})`),
+        glosa: glosaDe(`Planilla ${datos.numero}-${datos.anio} (${datos.tipo})`),
         origen: { modulo: RECURSO_DE_PLANILLAS, documentoId: datos.planillaId },
         lineas,
       },
@@ -47,7 +47,7 @@ export class ReglaDePlanillaAnulada implements ReglaDeHecho {
         fechaDelHecho: datos.fechaDeAnulacion,
         origen: { modulo: RECURSO_DE_PLANILLAS, documentoId: datos.planillaId },
         cancelacion: { forma: 'reversar' },
-        motivo: `Planilla ${datos.anio}-${datos.numero} anulada`,
+        motivo: `Planilla ${datos.numero}-${datos.anio} anulada`,
       },
     };
   }

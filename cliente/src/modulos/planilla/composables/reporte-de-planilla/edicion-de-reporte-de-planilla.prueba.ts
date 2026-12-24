@@ -79,8 +79,8 @@ describe('orden y etiqueta de las planillas', () => {
 
 describe('impresión según el estado', () => {
   it('avisa solo si la planilla no es definitiva o está anulada', () => {
-    expect(avisoDeImpresion('borrador')).toContain('vista previa');
-    expect(avisoDeImpresion('calculada')).toContain('vista previa');
+    expect(avisoDeImpresion('borrador')).toContain('«PROYECTO»');
+    expect(avisoDeImpresion('calculada')).toContain('«PROYECTO»');
     expect(avisoDeImpresion('anulada')).toContain('anulada');
     expect(avisoDeImpresion('aprobada')).toBeNull();
     expect(avisoDeImpresion('pagada')).toBeNull();

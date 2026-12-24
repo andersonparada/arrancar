@@ -63,7 +63,7 @@ export function etiquetaDePlanilla(
 export function avisoDeImpresion(estado: EstadoDePlanilla): string | null {
   if (estado === 'anulada') return 'Esta planilla está anulada: sus recibos no se pueden imprimir.';
   if (estado === 'borrador' || estado === 'calculada') {
-    return 'Esta planilla todavía no está aprobada: si la empresa permite imprimirla así, los recibos saldrán marcados como «vista previa» y no sirven para pagar ni firmar.';
+    return 'Esta planilla todavía no está aprobada: si la empresa permite imprimirla así, los recibos saldrán marcados como «PROYECTO» y no sirven para pagar ni firmar.';
   }
   return null;
 }
