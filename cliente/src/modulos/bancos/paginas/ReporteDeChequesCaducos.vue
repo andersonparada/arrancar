@@ -60,7 +60,7 @@ const exportar = (): Promise<void> => intercambio.exportar(filtroDeLaConsulta(fi
       v-else-if="!reporte.cheques.length"
       :icono="Hourglass"
       titulo="No hay cheques caducos"
-      descripcion="Ningún cheque emitido y sin cobrar pasa del plazo con este filtro. Prueba con menos meses o con otra cuenta."
+      descripcion="Ningún cheque emitido y sin cobrar pasa del plazo con este filtro. Pruebe con menos meses o con otra cuenta."
     />
     <template v-else>
       <ResumenDeChequesCaducos :reporte="reporte" />

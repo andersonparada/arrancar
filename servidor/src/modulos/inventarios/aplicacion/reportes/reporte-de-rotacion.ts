@@ -4,6 +4,9 @@ import type { VistaDelKardex } from '../dto/documento.dto.js';
 import type { CasoDeReporte, DependenciasDeReportes } from './dependencias-de-reportes.js';
 import {
   cocienteConDosDecimales,
+  contado,
+  DIAS,
+  MESES,
   diasDeInventario,
   diasEntre,
   nombreDelTipo,
@@ -103,8 +106,8 @@ function armar(
     clave: 'rotacion',
     titulo: 'Rotación y obsolescencia',
     encabezado: [
-      { etiqueta: 'Período', valor: `${filtros.desde} al ${filtros.hasta} (${dias} días)` },
-      { etiqueta: 'Sin movimiento desde', valor: `${limite} (${meses} meses)` },
+      { etiqueta: 'Período', valor: `${filtros.desde} al ${filtros.hasta} (${contado(dias, DIAS)})` },
+      { etiqueta: 'Sin movimiento desde', valor: `${limite} (${contado(meses, MESES)})` },
     ],
     avisos: avisosSegunLaVista(vista, [
       'Las salidas son las ventas, los consumos y las salidas especiales, menos lo devuelto; los traslados, los ajustes y las devoluciones a proveedor no cuentan.',

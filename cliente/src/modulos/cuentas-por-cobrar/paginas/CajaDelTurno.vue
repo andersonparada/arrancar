@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue';
-import { LockOpen, Store, Wallet } from 'lucide-vue-next';
+import { Store, Wallet } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -8,6 +8,7 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { opcionesDeRegistros } from '@/modulos/core/utilidades/edicion';
 import AccionesDelTurno from '../componentes/AccionesDelTurno.vue';
+import CajaSinTurno from '../componentes/CajaSinTurno.vue';
 import ListasDelTurno from '../componentes/ListasDelTurno.vue';
 import ResumenDelCierre from '../componentes/ResumenDelCierre.vue';
 import ResumenDelTurno from '../componentes/ResumenDelTurno.vue';
@@ -71,20 +72,11 @@ const cajaElegida = computed({
       >
         Cargando el turno…
       </p>
-      <EstadoVacio
+      <CajaSinTurno
         v-else-if="!caja.datos.turno"
-        :icono="LockOpen"
-        titulo="Esta caja no tiene un turno abierto"
-        descripcion="Cuando se abra un turno podrá registrar movimientos, hacer arqueos y cerrarlo."
-      >
-        <BotonBase
-          v-if="caja.datos.turnoParaReabrir && caja.permisos.reabrir"
-          variante="secundario"
-          @click="caja.motivo.reabrirTurno(caja.datos.turnoParaReabrir)"
-        >
-          Reabrir el turno {{ caja.datos.turnoParaReabrir.numero }}
-        </BotonBase>
-      </EstadoVacio>
+        :turno-para-reabrir="caja.permisos.reabrir ? caja.datos.turnoParaReabrir : null"
+        @reabrir="caja.motivo.reabrirTurno($event)"
+      />
       <template v-else>
         <ResumenDelTurno :turno="caja.datos.turno" :resumen="caja.datos.resumen" />
         <AccionesDelTurno

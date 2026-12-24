@@ -9,6 +9,13 @@ export const textoDeCosto = deMillonesimas;
 
 export const nombreDelTipo = (tipo: TipoDeInventario): string => ETIQUETA_DE_TIPO_DE_INVENTARIO[tipo];
 
+/** «1 día», «30 días»: el número con su palabra en singular o plural. */
+export const contado = (cantidad: number, [singular, plural]: readonly [string, string]): string =>
+  `${cantidad} ${cantidad === 1 ? singular : plural}`;
+
+export const DIAS = ['día', 'días'] as const;
+export const MESES = ['mes', 'meses'] as const;
+
 export const siONo = (valor: boolean): string => (valor ? 'Sí' : 'No');
 
 /** Un cociente `a / b` con dos decimales (`b` mayor que cero), sin coma flotante. */
