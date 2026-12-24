@@ -10,10 +10,11 @@ export const COSECHAS_APARTE: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.cosechas.pedir_parcela',
     descripcion:
-      'Si al registrar una cosecha se pide de qué parcela salió: «opcional» deja contestar «No sé / varias parcelas»; «obligatoria» no acepta la cosecha sin parcela; «no_pedir» no la pregunta, y entonces la renta en porcentaje de un ciclo con varias parcelas sale por área sembrada. No cambia las cosechas ya anotadas.',
+      'Si al registrar una cosecha se pide de qué parcela salió: «opcional» deja contestar «No sé / varias parcelas»; «obligatoria» no acepta la cosecha sin parcela; «no_pedir» no la pregunta, y entonces la renta en porcentaje de un ciclo con varias parcelas sale por área sembrada. Si el ciclo tiene una sola parcela, se anota sola. No cambia las cosechas ya anotadas. No use «obligatoria» si alguna cosecha llega revuelta de varias parcelas, como el tabaco de la galera: obligaría a inventar el dato.',
     esquema: z.enum(['opcional', 'obligatoria', 'no_pedir']),
     predeterminado: 'opcional',
-    niveles: ['empresa'],
+    niveles: ['cuenta', 'empresa'],
+    auditada: true,
     publica: true,
   }),
   definirConfiguracion({

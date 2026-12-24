@@ -1,5 +1,6 @@
 import type { ClaseDeCiclo } from '../../dominio/reglas-de-clase.js';
 import type { UnidadDeSuperficie } from '../../dominio/superficie.js';
+import type { BaseDeLaCosecha } from '../../dominio/base-de-la-cosecha.js';
 
 /** Una parcela de un ciclo tal como la ve el usuario; el área va en m² con dos decimales. */
 export interface ParcelaDeCicloDto {
@@ -44,6 +45,8 @@ export interface CicloDto {
   estado: 'planificado' | 'en_curso' | 'cerrado' | 'anulado';
   fechaDeCierre: string | null;
   saldoInicialEn: string | null;
+  /** La base con que se reparte la renta en porcentaje; nula hasta la primera cosecha. */
+  baseDeLaCosecha: BaseDeLaCosecha | null;
   observaciones: string | null;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;

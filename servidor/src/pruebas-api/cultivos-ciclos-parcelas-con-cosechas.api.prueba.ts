@@ -69,7 +69,9 @@ describe('quitar del ciclo una parcela con cosechas', () => {
 
     expect(editado.estado).toBe(422);
     expect(editado.cuerpo.error.codigo).toBe('parcela_con_cosechas');
-    expect(editado.cuerpo.error.mensaje).toContain('La parcela PCC-2 tiene cosechas registradas');
+    expect(editado.cuerpo.error.mensaje).toMatch(
+      /La parcela PCC-2 · .+ ya tiene cosechas en este ciclo, vigentes o anuladas, y no se puede quitar/,
+    );
   });
 
   it('con la cosecha anulada tampoco: la historia no se desliga', async () => {

@@ -187,6 +187,40 @@ describe('la renta en porcentaje con la parcela anotada', () => {
   });
 });
 
+describe('pedir_parcela', () => {
+  const guardar = (nivel: string) =>
+    entorno.soporte.put('/api/configuracion/cultivos.cosechas.pedir_parcela', {
+      ...{ nivel, valor: 'opcional', motivo: 'Prueba' },
+    });
+
+  it('se fija por cuenta o por empresa, con motivo, y no por instalación', async () => {
+    await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.siembras.cuenta.empresaId });
+    const sinMotivo = await entorno.soporte.put('/api/configuracion/cultivos.cosechas.pedir_parcela', {
+      ...{ nivel: 'empresa', valor: 'opcional' },
+    });
+
+    expect((await guardar('empresa')).estado).toBe(204);
+    expect((await guardar('cuenta')).estado).toBe(204);
+    expect((await guardar('instalacion')).estado).not.toBe(204);
+    expect(sinMotivo.estado).not.toBe(204);
+  });
+
+  it('con no_pedir y varias parcelas, la que llega por la API se valida y se guarda', async () => {
+    const { a, cicloId } = await cicloDeDosParcelas();
+    const ajena = (await cicloDeDosParcelas()).a;
+    await configurar('cultivos.cosechas.pedir_parcela', 'no_pedir');
+
+    const sin = await cosechar(cicloId, '5');
+    const con = await cosechar(cicloId, '5', a);
+    const deOtroCiclo = await cosechar(cicloId, '5', ajena);
+    await configurar('cultivos.cosechas.pedir_parcela', 'opcional');
+
+    expect(sin.cuerpo.parcelaId).toBeNull();
+    expect(con.cuerpo.parcelaId).toBe(a);
+    expect(deOtroCiclo.estado).toBe(400);
+  });
+});
+
 describe('dos contratos seguidos sobre la misma parcela', () => {
   it('anotar, cerrar y anular usan el mismo tope', async () => {
     const { a, b, cicloId, contratoId } = await cicloDeDosParcelas('2026-05-31');

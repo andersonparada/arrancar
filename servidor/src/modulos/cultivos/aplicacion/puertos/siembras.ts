@@ -102,5 +102,8 @@ export interface ReferenciasDeSiembras {
   /** Cuáles de esas parcelas tienen labores en el ciclo. */
   parcelasConLabores(cicloId: string, parcelaIds: readonly string[]): Promise<string[]>;
   /** Los códigos de esas parcelas que tienen cosechas en el ciclo, vigentes o anuladas. */
-  parcelasConCosechas(cicloId: string, parcelaIds: readonly string[]): Promise<Array<string | null>>;
+  parcelasConCosechas(
+    cicloId: string,
+    parcelaIds: readonly string[],
+  ): Promise<Array<{ codigo: string; nombre: string } | null>>;
 }

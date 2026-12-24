@@ -144,8 +144,10 @@ describe('DividirCiclo', () => {
 
   it('una parcela con cosechas, aunque estén anuladas, no sale del origen', async () => {
     (
-      a.dependencias.referencias as unknown as { parcelasConCosechas: () => Promise<Array<string | null>> }
-    ).parcelasConCosechas = async () => ['PAR-2'];
+      a.dependencias.referencias as unknown as {
+        parcelasConCosechas: () => Promise<Array<{ codigo: string; nombre: string }>>;
+      }
+    ).parcelasConCosechas = async () => [{ codigo: 'PAR-2', nombre: 'El alto' }];
 
     await expect(
       dividir({ parcelas: [{ parcelaId: PARCELA_2, cantidad: '1000', unidad: 'm2', varasPorLadoDeCuerda: null }] }),

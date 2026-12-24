@@ -119,6 +119,15 @@ describe('la base de la renta en porcentaje', () => {
     expect(calcular(dos, { cosechas: [...cosechas, cosecha('a', '50')] }).total).toBe(antes);
   });
 
+  it('límite conocido: con área sembrada, agregar otra parcela baja la base de lo ya cosechado', () => {
+    const sola = { parcelas: [parcela('a', 1)], cosechas: [cosecha('a', '100')], base: 'area_sembrada' as const };
+    const conOtra = { ...sola, parcelas: [parcela('a', 1), parcela('x', 1)] };
+
+    expect(tope('25', calcular(uno, sola).total)).toBe('25.0000');
+    expect(tope('25', calcular(uno, conOtra).total)).toBe('12.5000');
+    expect(calcular(uno, { ...conOtra, base: 'parcela_anotada' }).total).toBe('100.0000');
+  });
+
   it('sin cosechas del artículo la base es nula', () => {
     expect(calcular(uno, { cosechas: [] }).total).toBeNull();
   });
@@ -183,9 +192,17 @@ describe('la parcela de la cosecha', () => {
     expect(parcelaDeLaCosecha({ ...dosParcelas, pedir: 'no_pedir' })).toBeNull();
   });
 
-  it('obligatoria la rechaza, salvo que el ciclo tenga una sola parcela', () => {
+  it('obligatoria la rechaza en un ciclo de varias', () => {
     expect(() => parcelaDeLaCosecha({ ...dosParcelas, pedir: 'obligatoria' })).toThrow('Diga de qué parcela');
-    expect(parcelaDeLaCosecha({ pedir: 'obligatoria', parcelaId: null, parcelasDelCiclo: ['a'] })).toBe('a');
+  });
+
+  it('la única parcela del ciclo se anota con las tres opciones', () => {
+    for (const pedir of ['opcional', 'obligatoria', 'no_pedir'] as const)
+      expect(parcelaDeLaCosecha({ pedir, parcelaId: null, parcelasDelCiclo: ['a'] })).toBe('a');
+  });
+
+  it('con no_pedir, la que llegue se valida y se guarda', () => {
+    expect(parcelaDeLaCosecha({ ...dosParcelas, parcelaId: 'b', pedir: 'no_pedir' })).toBe('b');
   });
 
   it('una parcela ajena al ciclo no se acepta', () => {

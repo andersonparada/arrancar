@@ -76,6 +76,7 @@ describe('ciclos para elegir al registrar una labor', () => {
       nombre: 'Maíz de primera',
       localidadId: expect.any(String),
       estado: 'planificado',
+      baseDeLaCosecha: null,
       parcelas: [
         {
           parcelaId: expect.any(String),
@@ -85,7 +86,8 @@ describe('ciclos para elegir al registrar una labor', () => {
         },
       ],
     });
-    expect(Object.keys(ciclo).sort()).toEqual(['codigo', 'estado', 'id', 'localidadId', 'nombre', 'parcelas']);
+    const campos = ['baseDeLaCosecha', 'codigo', 'estado', 'id', 'localidadId', 'nombre', 'parcelas'];
+    expect(Object.keys(ciclo).sort()).toEqual(campos);
   });
 
   it('el propietario ve los abiertos de todas sus localidades y nunca los de otra cuenta', async () => {

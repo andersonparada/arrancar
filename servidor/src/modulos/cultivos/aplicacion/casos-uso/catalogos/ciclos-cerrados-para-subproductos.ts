@@ -21,11 +21,13 @@ export function ciclosCerradosParaSubproductos(
   ciclos: readonly CicloDto[],
   ventana: { hoy: string; dias: number },
 ): CicloCerradoParaSubproductoDto[] {
-  return ciclos.flatMap(({ id, codigo, nombre, localidadId, estado, fechaDeCierre, parcelas }) =>
-    estado === 'cerrado' && fechaDeCierre !== null && diasEntre(fechaDeCierre, ventana.hoy) <= ventana.dias
-      ? [{ id, codigo, nombre, localidadId, fechaDeCierre, parcelas: parcelasParaElegir(parcelas) }]
-      : [],
-  );
+  return ciclos.flatMap(({ estado, fechaDeCierre, ...ciclo }) => {
+    if (estado !== 'cerrado' || fechaDeCierre === null || diasEntre(fechaDeCierre, ventana.hoy) > ventana.dias)
+      return [];
+    const { id, codigo, nombre, localidadId, baseDeLaCosecha } = ciclo;
+    const parcelas = parcelasParaElegir(ciclo.parcelas);
+    return [{ id, codigo, nombre, localidadId, fechaDeCierre, baseDeLaCosecha, parcelas }];
+  });
 }
 
 /** De los productos de un ciclo cerrado solo se ofrecen los subproductos: lo demás pide reabrir el ciclo. */

@@ -63,6 +63,7 @@ function paraLabor(todos: CicloDto[]): CicloParaLaborDto[] {
             nombre: c.nombre,
             localidadId: c.localidadId,
             estado: c.estado,
+            baseDeLaCosecha: c.baseDeLaCosecha,
             parcelas: parcelasParaElegir(c.parcelas),
           },
         ]
