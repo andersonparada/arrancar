@@ -31,15 +31,14 @@ function compilarCliente(): void {
  * API y PWA juntas, solo en este equipo y sin lo que hace `principal.ts` (correo, Banguat, depuraciones). Retiene
  * una conexión a la base para que reponer y borrar se nieguen mientras está abierta.
  */
-export async function servir({ entorno, avisar }: Orden): Promise<void> {
-  const bases = new BasesDeDemo(entorno);
+export async function servir({ entorno, avisar }: Orden, bases = new BasesDeDemo(entorno)): Promise<void> {
   await bases.exigirSoloDeDemo(NOMBRES_DE_CUENTAS_DE_DEMO, [BASE_DE_DEMO]);
   await exigirCargada(bases);
   if (!existsSync(RUTA_DE_INSTALACION)) throw new BarreraDeDemo('Falta la configuración: repita demo:cargar.');
   compilarCliente();
   aplicarEntorno(entorno, 'development');
-  const { construirAplicacion } = await import('./en-la-base.js');
-  const app = await construirAplicacion();
+  const { construirAplicacionDeDemo } = await import('./en-la-base.js');
+  const app = await construirAplicacionDeDemo();
   const soltar = await bases.retener(BASE_DE_DEMO);
   await app.listen({ port: PUERTO_DE_DEMO, host: '127.0.0.1' });
   const cerrar = () => void Promise.all([app.close(), soltar()]).then(() => process.exit(0));

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { aplicarEntorno, BarreraDeDemo, conBase, exigirBaseDeDemo, leerEntorno } from './entorno.js';
+import {
+  aplicarEntorno,
+  BarreraDeDemo,
+  conBase,
+  exigirAplicacionEnLaDemo,
+  exigirBaseDeDemo,
+  leerEntorno,
+} from './entorno.js';
 
 const VARIABLES = {
   NODE_ENV: 'development',
@@ -49,6 +56,18 @@ describe('las bases y las variables de la demo', () => {
     expect(exigirBaseDeDemo('arrancar_demo_copia')).toBe('arrancar_demo_copia');
     for (const ajena of ['arrancar', 'arrancar_demo_2', 'postgres', 'ARRANCAR_DEMO', '']) {
       expect(() => exigirBaseDeDemo(ajena)).toThrow(BarreraDeDemo);
+    }
+  });
+
+  it('B3: la aplicación ya configurada apunta a la base de trabajo en sus dos conexiones', () => {
+    const demo = 'postgres://a:x@localhost:5433/arrancar_demo';
+    const conLasDos = (DATABASE_URL?: string, DATABASE_URL_PROPIETARIO?: string) => () =>
+      exigirAplicacionEnLaDemo({ DATABASE_URL, DATABASE_URL_PROPIETARIO });
+    expect(conLasDos(demo, demo)).not.toThrow();
+    const ajenas = [conBase(demo, 'arrancar'), conBase(demo, 'arrancar_demo_copia'), `${demo}?database=arrancar`];
+    for (const ajena of [...ajenas, undefined]) {
+      expect(conLasDos(ajena, demo)).toThrow(BarreraDeDemo);
+      expect(conLasDos(demo, ajena)).toThrow(BarreraDeDemo);
     }
   });
 

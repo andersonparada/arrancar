@@ -52,6 +52,23 @@ export function exigirBaseDeDemo(base: string): BaseDeDemo {
   return conocida;
 }
 
+/**
+ * B3 al momento de escribir: la configuración que la aplicación **ya leyó** apunta, en sus dos conexiones, a la
+ * base de trabajo de la demo. No depende de que las importaciones hayan ocurrido en el orden correcto.
+ * @throws BarreraDeDemo
+ */
+export function exigirAplicacionEnLaDemo(direcciones: {
+  DATABASE_URL?: string | undefined;
+  DATABASE_URL_PROPIETARIO?: string | undefined;
+}): void {
+  for (const nombre of ['DATABASE_URL', 'DATABASE_URL_PROPIETARIO'] as const) {
+    const url = direcciones[nombre];
+    const { pathname, search } = new URL(url && URL.canParse(url) ? url : 'postgres://falta');
+    if (pathname === `/${BASE_DE_DEMO}` && search === '') continue;
+    throw new BarreraDeDemo(`La aplicación no quedó apuntando a ${BASE_DE_DEMO} (${nombre}): no se toca nada.`);
+  }
+}
+
 /** B2: la conexión es de este equipo y no trae parámetros, que podrían cambiar el servidor o la base. */
 function servidorLocalDe(nombre: string, url: string | undefined): string {
   if (!url || !URL.canParse(url)) throw new BarreraDeDemo(`Falta ${nombre} en el .env o no es una dirección válida.`);

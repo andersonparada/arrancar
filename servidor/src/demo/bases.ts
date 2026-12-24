@@ -23,9 +23,23 @@ async function conConexion<T>(
   }
 }
 
+/** Los nombres de las cuentas de una base, con una conexión de solo lectura; ninguna si todavía no tiene tablas. */
+export async function cuentasEnLaBase(connectionString: string): Promise<string[]> {
+  const configuracion = { connectionString, options: '-c default_transaction_read_only=on' };
+  return conConexion(configuracion, async (conexion) => {
+    const tabla = await conexion.query<{ hay: boolean }>(`select to_regclass('core.cuentas') is not null as hay`);
+    if (!tabla.rows[0]?.hay) return [];
+    const { rows } = await conexion.query<{ nombre: string }>('select nombre from core.cuentas');
+    return rows.map(({ nombre }) => nombre);
+  });
+}
+
 /** Crea, copia y borra las dos bases de la demo. Es el único SQL que escribe la demo. */
 export class BasesDeDemo {
-  constructor(private readonly entorno: EntornoDeDemo) {}
+  constructor(
+    private readonly entorno: EntornoDeDemo,
+    private readonly leerCuentas = cuentasEnLaBase,
+  ) {}
 
   async existe(base: BaseDeDemo): Promise<boolean> {
     return this.administrar(async (conexion) => {
@@ -79,17 +93,8 @@ export class BasesDeDemo {
     });
   }
 
-  private async cuentasDe(base: BaseDeDemo): Promise<string[]> {
-    const configuracion = {
-      connectionString: conBase(this.entorno.urlDePropietario, exigirBaseDeDemo(base)),
-      options: '-c default_transaction_read_only=on',
-    };
-    return conConexion(configuracion, async (conexion) => {
-      const tabla = await conexion.query<{ hay: boolean }>(`select to_regclass('core.cuentas') is not null as hay`);
-      if (!tabla.rows[0]?.hay) return [];
-      const { rows } = await conexion.query<{ nombre: string }>('select nombre from core.cuentas');
-      return rows.map(({ nombre }) => nombre);
-    });
+  private cuentasDe(base: BaseDeDemo): Promise<string[]> {
+    return this.leerCuentas(conBase(this.entorno.urlDePropietario, exigirBaseDeDemo(base)));
   }
 
   private administrar<T>(trabajo: (conexion: pg.Client) => Promise<T>): Promise<T> {

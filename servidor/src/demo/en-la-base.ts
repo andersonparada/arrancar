@@ -7,13 +7,22 @@ import { sembrarSuperacceso } from '../modulos/core/identidad/sembrar-superacces
 import { definicionesModulos } from '../modulos/indice.js';
 import { cargarDemo, comprobar } from './carga.js';
 import { SesionesDeDemo } from './cliente.js';
+import { exigirAplicacionEnLaDemo } from './entorno.js';
 
-/**
- * Lo que necesita la aplicación ya configurada: solo se importa **después** de `aplicarEntorno`, porque al
- * importarse lee las variables y abre el grupo de conexiones.
+/*
+ * Lo que necesita la aplicación ya configurada: este archivo solo se importa **después** de `aplicarEntorno`,
+ * porque al importarse se leen las variables y se crea el grupo de conexiones. Cada entrada comprueba a qué base
+ * quedó apuntando antes de armar la aplicación o escribir.
  */
+
+/** @throws BarreraDeDemo si la configuración leída no es la de la demo. */
+export async function construirAplicacionDeDemo(): ReturnType<typeof construirAplicacion> {
+  exigirAplicacionEnLaDemo(configuracion);
+  return construirAplicacion();
+}
+
 async function conLaAplicacion(trabajo: (app: Awaited<ReturnType<typeof construirAplicacion>>) => Promise<void>) {
-  const app = await construirAplicacion();
+  const app = await construirAplicacionDeDemo();
   try {
     await app.ready();
     await trabajo(app);
@@ -23,10 +32,9 @@ async function conLaAplicacion(trabajo: (app: Awaited<ReturnType<typeof construi
   }
 }
 
-export { construirAplicacion };
-
 /** Migra, siembra un soporte con una contraseña que nadie conoce, carga y comprueba. */
 export async function cargarEnLaBase(contrasena: string): Promise<void> {
+  exigirAplicacionEnLaDemo(configuracion);
   const soporte = { usuario: 'soportedemo', contrasena: randomBytes(24).toString('base64url') };
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
   await conLaAplicacion(async (app) => {
