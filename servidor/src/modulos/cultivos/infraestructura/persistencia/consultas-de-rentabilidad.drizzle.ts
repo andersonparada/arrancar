@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { FilaDeReporte } from '../../aplicacion/dto/reporte.dto.js';
+import type { CicloDelReporte, FilaDeReporte } from '../../aplicacion/dto/reporte.dto.js';
 import type { FiltroDeRentabilidad } from '../../aplicacion/puertos/reportes.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { filasDe, periodoDe } from './lectura-de-reportes.js';
@@ -39,7 +39,7 @@ const CIFRAS_DE_CADA_CICLO = sql`
 
 const rentabilidad = (filtro: FiltroDeRentabilidad) => sql`
   with ${periodoDe(filtro)}, ${CON_LOTES}, ${ventasDeLosLotes(filtro.tasaDeIva)}, ${AJUSTE_DEL_CIERRE},
-  ${existenciaEstimada(filtro.incluyeTransito)}, ${ciclosDeRentabilidad(filtro.incluyeTransito)}
+  ${existenciaEstimada(filtro.incluyeTransito)}, ${ciclosDeRentabilidad(filtro)}
   select c.codigo as ciclo, cu.nombre as cultivo, lo.nombre as localidad,
          ${INGRESOS}::numeric(14, 2)::text as ingresos, coalesce(v.costo, 0)::numeric(14, 2)::text as costo_vendido,
          coalesce(j.vendido, 0)::numeric(14, 2)::text as ajuste_vendido, ${MARGEN}::numeric(14, 2)::text as margen,
@@ -68,6 +68,10 @@ export class ConsultasDeRentabilidad {
   rentabilidad = (filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]> => filasDe(rentabilidad(filtro));
   rentabilidadPorParcela = (filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]> =>
     filasDe(rentabilidadPorParcela(filtro));
+  cicloDelReporte = async (cicloId: string): Promise<CicloDelReporte | null> => {
+    const consulta = sql`select id, codigo || ' · ' || nombre as nombre from cultivos.ciclos where id = ${cicloId}::uuid`;
+    return (await transaccionEnCurso().execute<CicloDelReporte & Record<string, unknown>>(consulta)).rows[0] ?? null;
+  };
   hayVentasDeLotes = async (): Promise<boolean> =>
     (await transaccionEnCurso().execute<{ hay: boolean }>(HAY_VENTAS_DE_LOTES)).rows[0]!.hay;
 }

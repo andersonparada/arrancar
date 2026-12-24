@@ -1,7 +1,13 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { CambioDeLaFicha } from '../../servicios/planillas.api';
-import { esCambioDeDinero, ordenarCambios, textoDelCambio } from './cambios-de-la-ficha';
+import {
+  esCambioDeDinero,
+  fraseDeLaUltimaAprobada,
+  ordenarCambios,
+  textoDelCambio,
+  textoParaVerLosCambios,
+} from './cambios-de-la-ficha';
 
 const cambio = (papel: CambioDeLaFicha['papel'], en: string) => ({ papel, en }) as CambioDeLaFicha;
 
@@ -33,5 +39,17 @@ describe('cambios de la ficha', () => {
     expect(anotado.sujeto).toBe('Carga');
     expect(anotado.accion).toContain('30 persona(s)');
     expect(precio).toMatchObject({ sujeto: 'Corte', accion: expect.stringContaining('Puso el precio') });
+  });
+
+  it('no repite el punto cuando la hora ya lo trae', () => {
+    expect(fraseDeLaUltimaAprobada('24/12/2026 12:36 a. m.')).toBe('Aprobada el 24/12/2026 12:36 a. m.');
+    expect(fraseDeLaUltimaAprobada('24/12/2026 00:36')).toBe('Aprobada el 24/12/2026 00:36.');
+  });
+
+  it('la lista plegada dice cuántos cambios hay y cuántos mueven dinero', () => {
+    const cambios = [cambio('cambio_de_cuenta', ''), cambio('novedad', ''), cambio('calculo', '')];
+
+    expect(textoParaVerLosCambios(cambios)).toBe('Ver los 3 cambios (1 mueve dinero)');
+    expect(textoParaVerLosCambios([cambio('novedad', '')])).toBe('Ver el cambio');
   });
 });

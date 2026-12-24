@@ -39,10 +39,7 @@ const nota = (ciclos: string[], redactar: (lista: string) => string): string[] =
 const notasDe = ({ soloGastado, sinValorNeto, trasladados, cerrados, conPerdida }: CiclosConNota): string[] => [
   LEYENDA_DEL_DETERIORO,
   ...nota(soloGastado, (l) => `Sin presupuesto: solo lo gastado (${l}).`),
-  ...nota(
-    sinValorNeto,
-    (l) => `Sin precio para revisar el valor neto (sin_precio_para_valor_neto), o sin producción esperada: ${l}.`,
-  ),
+  ...nota(sinValorNeto, (l) => `Sin precio para revisar el valor neto, o sin producción esperada: ${l}.`),
   ...nota(trasladados, (l) => `Ya trasladados a Activos fijos, su deterioro se revisa allí: ${l}.`),
   ...nota(
     cerrados,

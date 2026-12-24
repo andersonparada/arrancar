@@ -7,10 +7,12 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import FiltroDePeriodo from '@/modulos/core/componentes/reportes/FiltroDePeriodo.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import FiltroDeCiclo from '../componentes/reportes/FiltroDeCiclo.vue';
 import ReporteArmadoDeCultivos from '../componentes/reportes/ReporteArmadoDeCultivos.vue';
 import { ayudaDelReporte } from '../composables/reportes/ayuda-de-reportes';
 import {
   puedeExportarReportes,
+  REPORTE_POR_CICLO,
   reporteDeLaClave,
   reportesVisibles,
 } from '../composables/reportes/catalogo-de-reportes';
@@ -21,10 +23,11 @@ const sesion = usarSesion();
 const puede = (permiso: string): boolean => sesion.puede(permiso);
 const definicion = computed(() => reporteDeLaClave(props.clave));
 const disponible = computed(() => reportesVisibles(puede).some((r) => r.clave === props.clave));
-const { periodo, reporte, cargando, error, errorDeFechas, generar, elegirPeriodo } = usarReporteDeCultivos(
+const { periodo, cicloId, reporte, cargando, error, errorDeFechas, generar, elegirPeriodo } = usarReporteDeCultivos(
   toRef(props, 'clave'),
   disponible,
 );
+const porCiclo = computed(() => props.clave === REPORTE_POR_CICLO && puede('cultivos.ciclos.ver'));
 const { exportando, exportar } = usarExcelDeCultivos(reporte);
 const puedeExportar = computed(() => puedeExportarReportes(puede));
 const volver = { texto: 'Reportes de cultivos', ruta: '/cultivos/reportes' };
@@ -71,6 +74,7 @@ const imprimir = (): void => window.print();
       descripcion="Este reporte lleva cifras de dinero. Pida a quien administra los roles el permiso «Ver costos» de Cultivos."
     />
     <template v-else>
+      <FiltroDeCiclo v-if="porCiclo" v-model="cicloId" @elegir="generar" />
       <FiltroDePeriodo
         v-model="periodo"
         :error="errorDeFechas"

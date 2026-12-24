@@ -33,6 +33,11 @@ export interface SeccionDeReporte {
   subtotales?: SubtotalesDeSeccion;
 }
 
+/** Lo que se pide: el período y, solo en la rentabilidad, un ciclo. */
+export interface PedidoDeReporte extends Periodo {
+  cicloId?: string;
+}
+
 /** Un reporte de la sección Reportes de Cultivos, tal como lo arma el servidor. */
 export interface ReporteDeCultivos {
   clave: string;
@@ -40,6 +45,8 @@ export interface ReporteDeCultivos {
   empresa: { nombre: string; nit: string | null };
   desde: string;
   hasta: string;
+  /** Falta si el reporte es de todos los ciclos. */
+  ciclo?: { id: string; nombre: string };
   columnas: ColumnaDeReporte[];
   filas: FilaDeReporte[];
   totales: FilaDeReporte | null;
@@ -51,12 +58,12 @@ export interface ReporteDeCultivos {
 export class ApiReportesDeCultivos {
   constructor(private readonly http: ClienteHttp) {}
 
-  obtener(clave: string, periodo: Periodo) {
-    return this.http.obtener<ReporteDeCultivos>(`/cultivos/reportes/${clave}`, { ...periodo });
+  obtener(clave: string, pedido: PedidoDeReporte) {
+    return this.http.obtener<ReporteDeCultivos>(`/cultivos/reportes/${clave}`, { ...pedido });
   }
 
-  exportar(clave: string, periodo: Periodo) {
-    return this.http.descargar(`/cultivos/reportes/${clave}/exportar`, { ...periodo });
+  exportar(clave: string, pedido: PedidoDeReporte) {
+    return this.http.descargar(`/cultivos/reportes/${clave}/exportar`, { ...pedido });
   }
 }
 

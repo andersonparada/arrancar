@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import type { FiltroDeRentabilidad } from '../../aplicacion/puertos/reportes.js';
 import { conAjusteEnElPeriodo } from './ajuste-del-cierre.sql.js';
 
 /** Sin cerrar a `hasta` o cerrado dentro del período; lo demás, solo si algo pasó en él. */
@@ -22,7 +23,8 @@ const conProducto = (incluyeTransito: boolean) => sql`exists (
  * `p`, `lotes_p`, `existencia_p` y `venta_p`. El cierre y el ajuste se saben por las tablas de Cultivos, no por los
  * documentos de Inventarios que el usuario quizá no ve.
  */
-export const ciclosDeRentabilidad = (incluyeTransito: boolean) => sql`ciclos_r as (
+export const ciclosDeRentabilidad = ({ incluyeTransito, cicloId }: FiltroDeRentabilidad) => sql`ciclos_r as (
   select c.id as ciclo_id from cultivos.ciclos c cross join p
    where c.id in (select ciclo_id from lotes_p)
+     ${cicloId === undefined ? sql`` : sql`and c.id = ${cicloId}::uuid`}
      and (${SIN_CERRAR_O_CERRADO_EN_EL_PERIODO} or ${CON_MOVIMIENTO_EN_EL_PERIODO} or ${conProducto(incluyeTransito)}))`;

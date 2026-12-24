@@ -4,8 +4,9 @@ import { deCentavosEnteros, numeroDeTexto } from '../../dominio/calculo/dinero.j
 import { entre } from '../../dominio/calculo/fraccion.js';
 import { textoDePrecio } from '../../dominio/calculo/piso-de-la-hora-extra.js';
 import type { DetalleDeNovedad, LineaImprimible } from '../dto/impresion.dto.js';
-import { filaDe, sinCerosDeSobra, type FilaDeBoleta } from './fila-de-boleta.js';
-import { ddmmaaaa } from './marcas-del-impreso.js';
+import { cantidadEscrita, explicarGrupo, sinCerosDeSobra, type RenglonAgrupado } from './explicacion-de-la-linea.js';
+import type { FilaDeBoleta } from './fila-de-boleta.js';
+import { ddmmaaaaConBarras } from './marcas-del-impreso.js';
 
 /** Una fila del detalle de lo trabajado: una novedad pagada (CT art. 27). */
 export interface FilaTrabajada {
@@ -43,19 +44,6 @@ function conDetalle(lineas: LineaImprimible[], detalle: DetalleDeNovedad[]): Lin
   });
 }
 
-const enPlural = (cuantos: number, uno: string): string =>
-  `${sinCerosDeSobra(cuantos.toFixed(2)).replace(/\.00$/, '')} ${uno}${cuantos === 1 ? '' : 's'}`;
-
-const sumaDeCantidades = (lineas: readonly LineaConDetalle[]): number =>
-  lineas.reduce((suma, { linea }) => suma + Math.round(Number(linea.cantidad ?? 0) * 100), 0) / 100;
-
-/** Cuánto junta un grupo: los días o las horas sumadas; del destajo, en cuántos días se hizo. */
-function cuantoJunta(grupo: readonly LineaConDetalle[]): string {
-  const { clase } = grupo[0]!.detalle;
-  if (clase === 'unidades') return enPlural(new Set(grupo.map(({ detalle }) => detalle.fecha)).size, 'día');
-  return enPlural(sumaDeCantidades(grupo), clase === 'dias' ? 'día' : 'hora');
-}
-
 const sumaDeMontos = (lineas: readonly LineaImprimible[]): string =>
   montoParaElPdf(lineas.reduce((suma, linea) => suma + aCentavos(linea.monto ?? '0'), 0));
 
@@ -76,14 +64,29 @@ function filaDelGrupo(grupo: LineaImprimible[], trabajadas: Map<string, LineaCon
   const [primera] = grupo as [LineaImprimible];
   const base = { descripcion: primera.nombreDelConcepto, monto: sumaDeMontos(grupo), detalle: '' };
   if (primera.fecha !== null) return { ...base, nota: `(${fechasEnPalabras(grupo.map((l) => l.fecha!))})` };
-  return { ...base, detalle: cuantoJunta(grupo.map((linea) => trabajadas.get(linea.id)!)) };
+  return { ...base, ...explicarGrupo(grupo.map((linea) => renglonDe(trabajadas.get(linea.id)!))) };
+}
+
+/** Lo que la línea aporta a la cuenta de su fila: cuánto, de qué unidad, a qué precio y cuánto se pagó. */
+function renglonDe(par: LineaConDetalle): RenglonAgrupado {
+  const { cantidad, monto } = par.linea;
+  return {
+    cantidad: cantidad ?? '0',
+    precio: precioDe(par),
+    unidad: comoSeDice(par).sePagaPor,
+    monto: aCentavos(monto ?? '0'),
+  };
 }
 
 /**
  * Los ingresos con una sola fila por concepto para lo trabajado y los complementos, en el lugar de la primera de sus
  * líneas; lo demás (condición, séptimo, montos) sale como está.
  */
-export function ingresosAgrupados(lineas: LineaImprimible[], detalle: DetalleDeNovedad[]): FilaDeBoleta[] {
+export function ingresosAgrupados(
+  lineas: LineaImprimible[],
+  detalle: DetalleDeNovedad[],
+  filaSuelta: (linea: LineaImprimible) => FilaDeBoleta,
+): FilaDeBoleta[] {
   const trabajadas = new Map(
     conDetalle(lineas, detalle)
       .filter(({ detalle: { pagadaAparte } }) => !pagadaAparte)
@@ -96,7 +99,7 @@ export function ingresosAgrupados(lineas: LineaImprimible[], detalle: DetalleDeN
     grupos.set(llave, [...(grupos.get(llave) ?? []), linea]);
   }
   return [...grupos].map(([llave, grupo]) =>
-    llave.startsWith('concepto:') ? filaDelGrupo(grupo, trabajadas) : filaDe(grupo[0]!),
+    llave.startsWith('concepto:') ? filaDelGrupo(grupo, trabajadas) : filaSuelta(grupo[0]!),
   );
 }
 
@@ -135,9 +138,9 @@ function precioDe(par: LineaConDetalle): string {
 
 function filaTrabajada(par: LineaConDetalle): FilaTrabajada {
   const { linea, detalle } = par;
-  const comun = { fecha: ddmmaaaa(detalle.fecha), importe: montoParaElPdf(aCentavos(linea.monto ?? '0')) };
+  const comun = { fecha: ddmmaaaaConBarras(detalle.fecha), importe: montoParaElPdf(aCentavos(linea.monto ?? '0')) };
   if (detalle.pagadaAparte) return { ...comun, labores: [PAGADA_APARTE], sePagaPor: '', cantidad: '', precio: '' };
-  const cantidad = linea.cantidad === null ? '' : sinCerosDeSobra(linea.cantidad).replace(/\.00$/, '');
+  const cantidad = linea.cantidad === null ? '' : cantidadEscrita(linea.cantidad);
   return { ...comun, ...comoSeDice(par), cantidad, precio: precioDe(par) };
 }
 
@@ -151,7 +154,7 @@ function notasDeLosCortes(detalle: readonly DetalleDeNovedad[]): string[] {
   for (const { fecha, causa, parte } of detalle) {
     if (causa === null || causa === 'acordado' || parte === null || Number(parte) >= 1) continue;
     const cuanto = Number(parte) === 0.5 ? 'Medio día' : 'Día incompleto';
-    notas.set(fecha, `${ddmmaaaa(fecha)}: ${cuanto} pagado completo ${CORTES[causa]}.`);
+    notas.set(fecha, `${ddmmaaaaConBarras(fecha)}: ${cuanto} pagado completo ${CORTES[causa]}.`);
   }
   return [...notas].sort().map(([, nota]) => nota);
 }

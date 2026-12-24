@@ -49,3 +49,13 @@ export function textoDelCambio(cambio: CambioDeLaFicha): { sujeto: string; accio
     accion: `Repartió la jornada del ${formatearFecha(reparto.fecha)}: ${reparto.personas} persona(s)${altas}`,
   };
 }
+
+/** La frase termina en un solo punto, también cuando la hora ya trae el suyo («12:36 a. m.»). */
+export const fraseDeLaUltimaAprobada = (cuando: string): string => `Aprobada el ${cuando.replace(/\.$/, '')}.`;
+
+/** Lo que dice la lista plegada: cuántos cambios hay y cuántos de ellos mueven dinero. */
+export function textoParaVerLosCambios(cambios: CambioDeLaFicha[]): string {
+  const base = cambios.length === 1 ? 'Ver el cambio' : `Ver los ${cambios.length} cambios`;
+  const deDinero = cambios.filter(esCambioDeDinero).length;
+  return deDinero === 0 ? base : `${base} (${deDinero} ${deDinero === 1 ? 'mueve' : 'mueven'} dinero)`;
+}

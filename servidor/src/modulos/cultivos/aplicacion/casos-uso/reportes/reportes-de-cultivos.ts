@@ -31,6 +31,7 @@ export interface SolicitudDeReporte {
   /** Sin fechas: del primero de enero del año de hoy a hoy. */
   desde?: string;
   hasta?: string;
+  cicloId?: string;
   vista: VistaDeReporte;
 }
 
@@ -57,22 +58,33 @@ interface PedidoDeArmado {
   exportando?: boolean;
 }
 
+/** El ciclo pedido, si el reporte admite filtrar por él. @throws RecursoNoEncontrado si el operador no lo ve. */
+async function cicloDe(dependencias: DependenciasDeReportes, definicion: DefinicionDeReporte, cicloId?: string) {
+  if (cicloId === undefined || definicion.admiteCiclo !== true) return undefined;
+  const ciclo = await dependencias.consultas.cicloDelReporte(cicloId);
+  if (ciclo === null) throw new RecursoNoEncontrado('El ciclo');
+  return ciclo;
+}
+
 /** Lee y arma el reporte con lo que el usuario ve. @throws SinPermisoDeCostos, RecursoNoEncontrado, RangoDeReporteInvalido */
 async function armar(dependencias: DependenciasDeReportes, pedido: PedidoDeArmado): Promise<ReporteTabular> {
   const { operador, solicitud, exportando = false } = pedido;
   const { vista } = solicitud;
   const definicion = definicionDe(solicitud.clave);
   if (definicion.conMontos && !vista.verCostos) throw new SinPermisoDeCostos();
-  const filtro = await periodoDe(dependencias, operador, solicitud);
+  const periodo = await periodoDe(dependencias, operador, solicitud);
   return dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-    const reporte = armarReporte({
+    const ciclo = await cicloDe(dependencias, definicion, solicitud.cicloId);
+    const filtro = { ...periodo, ...(ciclo && { cicloId: ciclo.id }) };
+    const armado = armarReporte({
       definicion,
       lectura: await definicion.leer(dependencias, { operador, filtro, vista }),
       empresa: await dependencias.empresa.datos(operador),
-      filtro,
+      filtro: periodo,
       verCostos: vista.verCostos,
       notas: notasDeAlcance(definicion, vista),
     });
+    const reporte = { ...armado, ...(ciclo && { ciclo }) };
     if (exportando) await auditarExportacion(dependencias, reporte);
     return reporte;
   });
@@ -84,7 +96,13 @@ async function auditarExportacion(dependencias: DependenciasDeReportes, reporte:
     recurso: 'cultivos.reportes',
     registroId: crypto.randomUUID(),
     accion: 'exportar',
-    anterior: { reporte: reporte.clave, desde: reporte.desde, hasta: reporte.hasta, filas: reporte.filas.length },
+    anterior: {
+      reporte: reporte.clave,
+      desde: reporte.desde,
+      hasta: reporte.hasta,
+      filas: reporte.filas.length,
+      ...(reporte.ciclo && { ciclo: reporte.ciclo.nombre }),
+    },
   });
 }
 

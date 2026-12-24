@@ -19,6 +19,8 @@ export interface LineaImprimible extends LineaDeReciboDto {
 export interface ReciboImprimible extends Omit<ReciboDto, 'lineas'> {
   codigoDelTrabajador: string;
   nombreDelPuesto: string;
+  /** Las horas por semana si la condición es de jornada parcial: con ellas la bonificación puede ser proporcional. */
+  horasSemanales?: string | null;
   lineas: LineaImprimible[];
 }
 

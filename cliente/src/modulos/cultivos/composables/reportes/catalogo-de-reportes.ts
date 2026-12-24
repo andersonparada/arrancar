@@ -59,6 +59,9 @@ export const CATALOGO_DE_REPORTES_DE_CULTIVOS: readonly DefinicionDeReportePanta
   ]),
 ];
 
+/** El único que se puede pedir de un solo ciclo. */
+export const REPORTE_POR_CICLO = 'rentabilidad';
+
 /** El reporte de esa clave; `undefined` si la dirección trae una que no existe. */
 export const reporteDeLaClave = (clave: string): DefinicionDeReportePantalla | undefined =>
   CATALOGO_DE_REPORTES_DE_CULTIVOS.find((reporte) => reporte.clave === clave);

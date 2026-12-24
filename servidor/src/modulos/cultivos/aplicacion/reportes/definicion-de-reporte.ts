@@ -30,6 +30,8 @@ export interface DefinicionDeReporte {
   sumar: string[];
   notas: string[];
   alcances?: AlcanceAjeno[];
+  /** Se puede pedir de un solo ciclo; en los demás reportes el filtro se ignora. */
+  admiteCiclo?: boolean;
   leer(fuentes: FuentesDeReporte, pedido: PedidoDeLectura): Promise<LecturaDeReporte>;
 }
 

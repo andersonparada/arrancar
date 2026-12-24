@@ -2,7 +2,13 @@ import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { FiltroDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
 import type { ConsultasDeReportes } from '../puertos/reportes.js';
 import { avisoDePorDescargar } from './aviso-de-por-descargar.js';
-import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
+import {
+  columna,
+  NOTA_DE_ALCANCE,
+  type DefinicionDeReporte,
+  type FuentesDeReporte,
+  type PedidoDeLectura,
+} from './definicion-de-reporte.js';
 import { lineasQueSeOfrecen, seccionesDeLineasSinAsignar } from './secciones-comunes.js';
 import { leyendaDeBodegas, sinAjustesParciales } from './cifras-por-bodega.js';
 import { NOTA_DEL_DETERIORO, seccionPorParcela } from './seccion-por-parcela.js';
@@ -53,12 +59,25 @@ async function ventasYNotas(
   return { ventas, notas: [...(falta ? [NOTA_SIN_LA_MANO_DE_OBRA_DEL_DIA] : []), ...notasDeVentas] };
 }
 
+export const NOTA_CON_FILTRO_DE_CICLO = 'Quite el filtro de ciclo para ver lo que sigue sin asignar.';
+
+/** Lo del período sin cargar a un ciclo no es de ninguno: con el filtro, en su lugar va la nota. */
+async function loSinAsignar({ consultas }: FuentesDeReporte, { filtro, vista }: PedidoDeLectura) {
+  if (filtro.cicloId !== undefined) {
+    const ofrece = seccionesDeLineasSinAsignar([], vista).length > 0;
+    return { secciones: [], notas: ofrece ? [NOTA_CON_FILTRO_DE_CICLO] : [] };
+  }
+  const filas = await consultas.lineasSinAsignar(filtro, lineasQueSeOfrecen(vista));
+  return { secciones: seccionesDeLineasSinAsignar(filas, vista), notas: [] };
+}
+
 /** Rentabilidad por ciclo: lo vendido de los lotes del ciclo contra su costo, con lo que sigue en bodega aparte. */
 export const rentabilidad: DefinicionDeReporte = {
   clave: 'rentabilidad',
   titulo: 'Rentabilidad por ciclo',
   conMontos: true,
   alcances: ['bodegas', 'cajas'],
+  admiteCiclo: true,
   columnas: COLUMNAS_POR_CICLO,
   sumar: ['ingresos', 'costoVendido', 'ajusteVendido', 'deterioroVendido', 'margen', 'ajusteOtras', 'deterioroOtros'],
   notas: [
@@ -74,7 +93,7 @@ export const rentabilidad: DefinicionDeReporte = {
     const [filas, porParcela, sinAsignar] = await Promise.all([
       consultas.rentabilidad(pedido),
       consultas.rentabilidadPorParcela(pedido),
-      consultas.lineasSinAsignar(filtro, lineasQueSeOfrecen(vista)),
+      loSinAsignar({ consultas, parametros }, { operador, filtro, vista }),
     ]);
     const { ventas, notas } = await ventasYNotas({ consultas, parametros }, { operador, filtro, vista });
     const delCiclo = sinAjustesParciales(filas, CON_EL_AJUSTE, vista);
@@ -82,13 +101,13 @@ export const rentabilidad: DefinicionDeReporte = {
       columnas: columnasSegunVentas(COLUMNAS_POR_CICLO, ventas),
       filas: delCiclo.filas,
       sinTotal: delCiclo.vaciadas,
-      notas: [...notas, ...sinTransito(vista), ...leyendaDeBodegas(vista), ...delCiclo.leyenda],
+      notas: [...notas, ...sinTransito(vista), ...leyendaDeBodegas(vista), ...delCiclo.leyenda, ...sinAsignar.notas],
       secciones: [
         seccionPorParcela(porParcela, {
           ...{ unidad, vista, ventas },
           pideLaParcela: await parametros.pideLaParcela(operador),
         }),
-        ...seccionesDeLineasSinAsignar(sinAsignar, vista),
+        ...sinAsignar.secciones,
       ],
     };
   },

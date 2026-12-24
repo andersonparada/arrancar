@@ -46,6 +46,16 @@ function detallesDelDia(labor: Labor, conPlanilla: boolean): DetalleDeRegistro[]
 const cantidadCon = ({ unidades, unidad }: Labor): string =>
   [formatearCantidad(unidades!), unidad].filter(Boolean).join(' ');
 
+/**
+ * La mano de obra del día que entra como estimada. Todavía no se sabe si esas labores ya se pagaron: solo se dice de
+ * dónde sale la cifra y dónde se ve el pago. Solo llega con Planilla activa (sin ella el servidor no estima nada).
+ */
+export function textoDeLoEstimadoDelDia(cuantas: number): string {
+  const labores = `${cuantas} ${cuantas === 1 ? 'labor' : 'labores'}`;
+  const pago = cuantas === 1 ? 'ya se pagó' : 'ya se pagaron';
+  return `La mano de obra de ${labores} de El día de la cuadrilla sale aquí como estimada. Si ${pago} se ve en Planilla.`;
+}
+
 /** Lo que muestra la tarjeta de una labor; el costo solo aparece si el servidor lo mandó (quien ve costos). */
 export function resumenDeLabor(labor: Labor, conPlanilla = false): DetalleDeRegistro[] {
   const pago = esDelDia(labor) && conPlanilla ? ' · Lo paga Planilla' : '';

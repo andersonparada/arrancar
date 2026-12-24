@@ -15,6 +15,9 @@ import {
 const COLUMNAS_POR_PARCELA = [
   columna('ciclo', 'Ciclo'),
   columna('parcela', 'Parcela'),
+  // Delante del dinero: es la cifra que se busca y en una pantalla de 1366 px debe verse sin desplazarse.
+  columna('cosechado', 'Cosechado (principal, gestión)', 'cantidad'),
+  columna('costoPorUnidad', 'Costo por unidad cosechada (gestión)', 'dinero'),
   columna('superficie', 'Superficie sembrada', 'cantidad'),
   columna('ingresos', 'Ingresos realizados', 'dinero'),
   columna('costoVendido', 'Costo de lo vendido', 'dinero'),
@@ -27,8 +30,6 @@ const COLUMNAS_POR_PARCELA = [
   columna('costoAcumulado', 'Costo acumulado del ciclo (gestión)', 'dinero'),
   columna('perdidaRegistrada', 'Pérdida registrada (gestión)', 'dinero'),
   columna('costoNeto', 'Costo neto: acumulado menos pérdida (gestión)', 'dinero'),
-  columna('cosechado', 'Cosechado (principal, gestión)', 'cantidad'),
-  columna('costoPorUnidad', 'Costo por unidad cosechada (gestión)', 'dinero'),
 ];
 
 /** El dinero que se suma por parcela: ni la superficie, ni lo cosechado (mezcla unidades), ni el costo por unidad. */

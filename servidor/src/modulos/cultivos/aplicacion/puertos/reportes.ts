@@ -1,6 +1,6 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeReporte } from '../../dominio/unidad-de-reporte.js';
-import type { EmpresaDelReporte, FilaDeReporte, FiltroDeReporte } from '../dto/reporte.dto.js';
+import type { CicloDelReporte, EmpresaDelReporte, FilaDeReporte, FiltroDeReporte } from '../dto/reporte.dto.js';
 
 /** El período con lo que algunos reportes necesitan además: el % de cuotas o el umbral con que se estima o se señala. */
 export interface FiltroConParametro extends FiltroDeReporte {
@@ -42,6 +42,8 @@ export interface ConsultasDeReportes {
   perdidas(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   rentabilidad(filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]>;
   rentabilidadPorParcela(filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]>;
+  /** El ciclo por el que se filtra, si el operador lo ve. */
+  cicloDelReporte(cicloId: string): Promise<CicloDelReporte | null>;
   /** Si en alguna siembra viva del período hay labores anotadas en «El día de la cuadrilla»: su pago no está en el costo. */
   hayLaboresDelDia(filtro: FiltroDeReporte): Promise<boolean>;
   /** Si algún lote cosechado tiene una salida por venta, de cualquier fecha y sin importar la caja (solo las bodegas). */

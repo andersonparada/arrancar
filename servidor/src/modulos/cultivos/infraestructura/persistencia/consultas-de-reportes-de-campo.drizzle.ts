@@ -115,7 +115,8 @@ const laboresDelDia = (filtro: FiltroDeReporte) => sql`
   select exists (
     select 1 from cultivos.labores l join cultivos.ciclos c on c.id = l.ciclo_id, p
      where l.estado = 'vigente' and l.origen_de_jornales = 'planilla' and l.fecha <= p.hasta
-       and (c.fecha_de_cierre is null or c.fecha_de_cierre >= p.desde)) as hay`;
+       and (c.fecha_de_cierre is null or c.fecha_de_cierre >= p.desde)
+       ${filtro.cicloId === undefined ? sql`` : sql`and c.id = ${filtro.cicloId}::uuid`}) as hay`;
 
 /** Los reportes de la operación de campo: insumos, jornales, pérdidas, rendimientos y registro de aplicaciones. */
 export class ConsultasDeReportesDeCampo {

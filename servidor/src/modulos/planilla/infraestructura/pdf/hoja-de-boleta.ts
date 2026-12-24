@@ -1,7 +1,7 @@
 import type { Boleta, FilaDeBoleta } from '../../aplicacion/impresion/boleta-de-pago.js';
 import type { EmpresaParaImprimir, PlanillaParaImprimir } from '../../aplicacion/dto/impresion.dto.js';
 import type { PincelDelPdf } from '../../../core/impresion/pdf/pincel-del-pdf.js';
-import { MARCA_DE_PROYECTO } from '../../aplicacion/impresion/marcas-del-impreso.js';
+import { ddmmaaaaConBarras, MARCA_DE_PROYECTO, nitConGuion } from '../../aplicacion/impresion/marcas-del-impreso.js';
 import { dibujarLoTrabajado } from './detalle-en-la-boleta.js';
 
 /** Carta vertical, en puntos. */
@@ -50,13 +50,19 @@ export class HojaDeBoleta {
     this.firma();
   }
 
+  /** El formato es del recibo de pago; la constancia (la que trae título) se reimprime como se emitió. */
+  private comoSeEscribe(valor: string, formato: (valor: string) => string): string {
+    return this.datos.titulo === undefined ? formato(valor) : valor;
+  }
+
   private paginaNueva(): void {
     const { pincel, datos } = this;
     pincel.documento.addPage();
     if (datos.vistaPrevia) this.marcaDeAgua();
     const { empresa, planilla, boleta, rotulo } = datos;
     pincel.texto(empresa.nombre, { x: MARGEN, y: MARGEN, ancho: 330 }, { tamano: 12, negrita: true, maximo: 100 });
-    pincel.texto(`NIT: ${empresa.nit ?? 'sin NIT'}`, { x: MARGEN, y: MARGEN + 16, ancho: 330 }, { tamano: 8 });
+    const nit = empresa.nit === null ? 'sin NIT' : this.comoSeEscribe(empresa.nit, nitConGuion);
+    pincel.texto(`NIT: ${nit}`, { x: MARGEN, y: MARGEN + 16, ancho: 330 }, { tamano: 8 });
     const derecha = { x: MARGEN + 330, ancho: ANCHO - 330 };
     pincel.texto(
       datos.titulo ?? 'RECIBO DE PAGO',
@@ -104,8 +110,9 @@ export class HojaDeBoleta {
     const { planilla } = this.datos;
     this.par('Trabajador', `${trabajador.nombre} (${trabajador.codigo})`);
     this.par('Puesto', trabajador.puesto);
-    this.par('Período', `${planilla.desde} al ${planilla.hasta} · Grupo ${planilla.grupo}`);
-    this.par('Fecha de pago', `${planilla.fechaDePago} · Días pagados: ${diasPagados}`);
+    const fecha = (valor: string) => this.comoSeEscribe(valor, ddmmaaaaConBarras);
+    this.par('Período', `${fecha(planilla.desde)} al ${fecha(planilla.hasta)} · Grupo ${planilla.grupo}`);
+    this.par('Fecha de pago', `${fecha(planilla.fechaDePago)} · Días pagados: ${diasPagados}`);
     this.y += 6;
   }
 

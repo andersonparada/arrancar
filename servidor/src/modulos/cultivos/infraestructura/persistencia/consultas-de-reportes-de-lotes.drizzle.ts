@@ -58,10 +58,14 @@ const ventasDeControlSinRegularizar = (filtro: FiltroDeReporte) => sql`
 
 /**
  * Las ventas que todavía no salen del inventario y que, al salir, entrarán en estos reportes: las reconoce por el lote
- * guardado en la línea o, si no tiene, por el artículo. Cuenta solo las cajas que el usuario ve.
+ * guardado en la línea o, si no tiene, por el artículo. Con el filtro de ciclo, solo los lotes y artículos de él.
+ * Cuenta solo las cajas que el usuario ve.
  */
 const ventasPorDescargar = (filtro: FiltroDeReporte) => sql`
   with ${periodoDe(filtro)}, ${CON_LOTES},
+  lotes_del_filtro as (
+    select lote_id, articulo_id from lotes_p
+    ${filtro.cicloId === undefined ? sql`` : sql`where ciclo_id = ${filtro.cicloId}::uuid`}),
   pendiente_p as (
     select v.id, l.total * v.tipo_de_cambio as monto
       from cuentas_por_cobrar.lineas_de_venta l
@@ -70,8 +74,8 @@ const ventasPorDescargar = (filtro: FiltroDeReporte) => sql`
        and v.fecha_de_entrega between p.desde and p.hasta
        and case when exists (select 1 from cuentas_por_cobrar.lotes_de_linea_de_venta t where t.linea_id = l.id)
                 then exists (select 1 from cuentas_por_cobrar.lotes_de_linea_de_venta t
-                               join lotes_p lp on lp.lote_id = t.lote_id where t.linea_id = l.id)
-                else l.articulo_id in (select articulo_id from lotes_p) end)
+                               join lotes_del_filtro lp on lp.lote_id = t.lote_id where t.linea_id = l.id)
+                else l.articulo_id in (select articulo_id from lotes_del_filtro) end)
   select count(distinct id)::text as ventas, coalesce(round(sum(monto), 2), 0)::text as total from pendiente_p`;
 
 /** Los ciclos que siguen abiertos a `hasta` con ventas de sus lotes en el período: su costo provisional ya salió. */

@@ -57,17 +57,17 @@ describe('el recibo con el detalle de lo trabajado', () => {
       [detalleDe({ novedadId: 'n1' }), detalleDe({ novedadId: 'n2', fecha: '2026-01-14' })],
     );
 
-    expect(ingresos).toEqual([{ descripcion: 'Destajo', detalle: '2 días', monto: '240.00' }]);
+    expect(ingresos).toEqual([{ descripcion: 'Destajo', detalle: '120 cajas × 2.00', monto: '240.00' }]);
     expect(trabajado?.filas).toEqual([
       {
-        fecha: '12-01-2026',
+        fecha: '12/01/2026',
         labores: ['Corte'],
         sePagaPor: 'caja',
         cantidad: '60',
         precio: '2.00',
         importe: '120.00',
       },
-      expect.objectContaining({ fecha: '14-01-2026' }),
+      expect.objectContaining({ fecha: '14/01/2026' }),
     ]);
   });
 
@@ -83,7 +83,7 @@ describe('el recibo con el detalle de lo trabajado', () => {
       ],
     );
 
-    expect(ingresos.map(({ detalle }) => detalle)).toEqual(['0.50 días', '2 horas']);
+    expect(ingresos.map(({ detalle }) => detalle)).toEqual(['0.50 días', '2 horas extra × 24.00']);
     expect(trabajado?.filas.map((fila) => [fila.labores, fila.sePagaPor])).toEqual([
       [['Ensarte', 'Limpia'], 'día'],
       [[], 'hora extra'],
@@ -161,7 +161,7 @@ describe('el recibo con el detalle de lo trabajado', () => {
       ],
     );
 
-    expect(trabajado?.notas).toEqual(['13-01-2026: Día incompleto pagado completo porque la empresa cortó el día.']);
+    expect(trabajado?.notas).toEqual(['13/01/2026: Día incompleto pagado completo porque la empresa cortó el día.']);
   });
 
   it('sin detalle, como la constancia, las líneas salen una por una', () => {
