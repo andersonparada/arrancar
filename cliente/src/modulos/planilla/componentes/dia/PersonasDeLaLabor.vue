@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import * as edicion from '../../composables/dia/edicion-del-dia';
 import { avisoDeCombinacion } from '../../composables/dia/combinacion-del-dia';
 import { ordenAlAbrir, otrasLaboresDe } from '../../composables/dia/gente-de-la-labor';
+import { partesPosibles } from '../../composables/dia/partes-del-dia';
 import type { Formas } from '../../composables/dia/reglas-del-dia';
 import RenglonDePersona from './RenglonDePersona.vue';
 
@@ -16,9 +17,11 @@ const gente = computed(() => {
   const nuevas = [...presentes.keys()].filter((ref) => !orden.value.includes(ref));
   return [...conocidas, ...nuevas].map((ref) => presentes.get(ref)!);
 });
-const quedan = computed(() => edicion.sinLabor(props.dia).length);
+const quedan = computed(() => edicion.porRepartir(props.dia).length);
 const forma = computed(() => props.formas.get(props.tarjeta.formaDeLaborId)!);
 const lista = ref<HTMLElement | null>(null);
+const partesDe = (persona: edicion.PersonaDelDiaEnEdicion) =>
+  partesPosibles({ dia: props.dia, persona, tarjeta: props.tarjeta, formas: props.formas });
 const renglonDe = (ref: string) => props.tarjeta.renglones.find((r) => r.ref === ref) ?? null;
 
 /** Con «Siguiente» en el teclado del celular se pasa a la casilla de la persona que sigue. */
@@ -43,7 +46,10 @@ function siguiente(desde: HTMLElement): void {
         :aviso="renglonDe(persona.ref) ? avisoDeCombinacion(dia, persona, formas) : null"
         :forma="forma"
         :modo="tarjeta.modo"
-        @tocar="edicion.tocarEnTarjeta(tarjeta, persona.ref)"
+        :candado="persona.candado"
+        :partes="renglonDe(persona.ref) && !persona.candado ? partesDe(persona) : []"
+        @parte="edicion.elegirParte(renglonDe(persona.ref)!, $event)"
+        @tocar="edicion.tocarEnTarjeta(tarjeta, persona.ref, dia)"
         @escribir="(campo, valor) => edicion.escribirEnRenglon(renglonDe(persona.ref)!, campo, valor)"
         @siguiente="siguiente"
       />

@@ -5,15 +5,18 @@ import { apiDiasDeCuadrilla } from '../../servicios/dias-de-cuadrilla.api';
 import type { RespuestaDelDia } from '../../servicios/dias-de-cuadrilla.tipos';
 import { usarClaveDeEnvio } from '../novedades/clave-de-envio';
 import { personaAEnviar } from '../trabajadores/edicion-de-alta-rapida';
-import { nombreDe, tarjetasQueViajan, type PersonaDelDiaEnEdicion } from './edicion-del-dia';
+import { nombreDe, type PersonaDelDiaEnEdicion } from './edicion-del-dia';
 import { contenidoDelDia, quienesViajan } from './envio-del-dia';
 import { erroresDeLasNuevasDelDia, rechazosDelDia, type LoEnviado } from './errores-del-envio';
+import { avisoDeSesionVencida, falloDelEnvio, type FalloDelEnvio } from './fallos-del-envio';
 import { queImpideGuardar } from './impedimentos-del-dia';
+import { tarjetasOrdenadas } from './orden-del-dia';
 import { sumasDelDia } from './textos-del-dia';
 import type { EstadoDelDia } from './usar-borrador-del-dia';
 
 export interface ResultadoDelDiaGuardado {
   fecha: string;
+  correccion: boolean;
   sumas: string[];
   avisos: RespuestaDelDia['avisos'];
 }
@@ -22,6 +25,7 @@ interface Borrador {
   apagar: () => Promise<void>;
   encender: () => void;
   darPorGuardado: () => void;
+  guardadoEn?: () => string | null;
 }
 
 /** Antes de dar de alta: si alguien nuevo se parece a alguien registrado, se pregunta (no lo impide). */
@@ -42,16 +46,47 @@ async function sigueConDuplicados(personas: PersonaDelDiaEnEdicion[]): Promise<b
 }
 
 /** Lo que se manda y sus sumas se toman antes de enviar: la respuesta habla de eso, no de lo que haya después. */
-function prepararEnvio({ pantalla, dia, formas }: EstadoDelDia) {
+function prepararEnvio({ pantalla, dia, formas, guardado }: EstadoDelDia, motivo: string) {
   const { cuadrilla, localidadId, fecha } = pantalla.value!;
-  const consulta = { cuadrillaId: cuadrilla.id, localidadId, fecha };
-  const contenido = { ...consulta, ...contenidoDelDia({ dia: dia.value, formas: formas.value }) };
-  const enviado = {
+  const delDia = contenidoDelDia({ dia: dia.value, formas: formas.value });
+  const abierto = guardado?.value ?? null;
+  const contenido = abierto
+    ? { ...delDia, version: abierto.version, motivo: motivo.trim() || null }
+    : { ...delDia, cuadrillaId: cuadrilla.id, localidadId, fecha };
+  const enviado: LoEnviado = {
     personas: quienesViajan(dia.value),
-    labores: tarjetasQueViajan(dia.value),
+    labores: tarjetasOrdenadas(dia.value),
     formas: formas.value,
+    mostradas: dia.value.personas,
   };
-  return { fecha, contenido, enviado, sumas: sumasDelDia(dia.value, formas.value) };
+  return { fecha, abierto, contenido, enviado, sumas: sumasDelDia(dia.value, formas.value) };
+}
+
+type Preparado = ReturnType<typeof prepararEnvio>;
+
+function mandarAlServidor({ abierto, contenido }: Preparado, claveDeIdempotencia: string) {
+  const envio = { ...contenido, claveDeIdempotencia };
+  return abierto ? apiDiasDeCuadrilla.corregir(abierto.id, envio as never) : apiDiasDeCuadrilla.guardar(envio as never);
+}
+
+/** Los rechazos de personas nuevas, en la posición en que se ven sus fichas. */
+const erroresEnSusFichas = (errores: Ref<Record<string, string>>, enviado: Ref<LoEnviado>) =>
+  computed(() => erroresDeLasNuevasDelDia(errores.value, enviado.value.personas, enviado.value.mostradas));
+
+/** Por qué no se guardó y, si el servidor lo pide, el motivo del cambio. */
+function usarFallo() {
+  return { fallo: ref<FalloDelEnvio | null>(null), motivo: ref(''), pideMotivo: ref(false) };
+}
+
+type Rechazo = ReturnType<typeof usarFallo> & { errores: Ref<Record<string, string>>; rechazos: Ref<string[]> };
+
+/** Al cambiar de día nada de lo anterior sigue a la vista. */
+function olvidarRechazo({ errores, rechazos, fallo, motivo, pideMotivo }: Rechazo): void {
+  errores.value = {};
+  rechazos.value = [];
+  fallo.value = null;
+  motivo.value = '';
+  pideMotivo.value = false;
 }
 
 /** Los rechazos del servidor: los de personas nuevas en su casilla y los demás en la barra, hasta que se corrija. */
@@ -59,19 +94,22 @@ function usarRechazos({ dia }: EstadoDelDia) {
   const formulario = usarFormulario();
   const enviado = shallowRef<LoEnviado>({ personas: [], labores: [], formas: new Map() });
   const rechazos = ref<string[]>([]);
-  watch(dia, () => (rechazos.value = []), { deep: true });
+  const { fallo, motivo, pideMotivo } = usarFallo();
+  watch(dia, () => ((rechazos.value = []), (fallo.value = null)), { deep: true });
   return {
     formulario,
     rechazos,
-    erroresDeAltas: computed(() => erroresDeLasNuevasDelDia(formulario.errores.value, enviado.value.personas)),
+    fallo,
+    motivo,
+    pideMotivo,
+    erroresDeAltas: erroresEnSusFichas(formulario.errores, enviado),
     repartir(mandado: LoEnviado, errores: Record<string, string>): void {
       enviado.value = mandado;
       rechazos.value = rechazosDelDia(errores, mandado);
+      // Si ya se dice campo por campo, no se repite el mensaje general.
+      if (rechazos.value.length && fallo.value?.tipo === 'corregir') fallo.value = null;
     },
-    olvidar(): void {
-      formulario.errores.value = {};
-      rechazos.value = [];
-    },
+    olvidar: () => olvidarRechazo({ errores: formulario.errores, rechazos, fallo, motivo, pideMotivo }),
   };
 }
 
@@ -82,20 +120,51 @@ interface Envio {
   rechazo: ReturnType<typeof usarRechazos>;
 }
 
+function anotarFallo({ borrador, rechazo }: Envio, error: unknown): void {
+  const fallo = falloDelEnvio(error);
+  rechazo.fallo.value = fallo;
+  if (fallo.tipo === 'motivo') rechazo.pideMotivo.value = true;
+  if (fallo.tipo === 'sesion') usarAvisos().error(avisoDeSesionVencida(borrador.guardadoEn?.() ?? null));
+}
+
+/** La tira de la semana se entera sin volver a traer la pantalla. */
+function marcarEnLaSemana({ pantalla }: EstadoDelDia, fecha: string, diaId: string): void {
+  const dia = pantalla.value?.semana.find((d) => d.fecha === fecha);
+  if (dia) dia.diaId = diaId;
+}
+
+async function entregar(envio: Envio, preparado: Preparado, clave: string): Promise<RespuestaDelDia> {
+  try {
+    return await mandarAlServidor(preparado, clave);
+  } catch (error) {
+    anotarFallo(envio, error);
+    throw error;
+  }
+}
+
+/** Lo que se ve al guardar bien; si hay otro día en la pantalla, ya no es de ella. */
+function darPorGuardado(envio: Envio, preparado: Preparado, { diaId, avisos }: RespuestaDelDia): void {
+  const { fecha, abierto, sumas } = preparado;
+  marcarEnLaSemana(envio.estado, fecha, diaId);
+  envio.resultado.value = { fecha, correccion: Boolean(abierto), sumas, avisos };
+  envio.borrador.darPorGuardado();
+}
+
 /** Una petición con su clave. Si mientras tanto cambió la pantalla, lo que responda ya no es de ella y se descarta. */
-function usarGuardadoDelDia({ estado, borrador, resultado, rechazo }: Envio) {
+function usarGuardadoDelDia(envio: Envio) {
+  const { estado, borrador, rechazo } = envio;
   const { errores, enviar } = rechazo.formulario;
   const claves = usarClaveDeEnvio();
 
   async function mandar(sigue: () => boolean): Promise<void> {
-    const { fecha, contenido, enviado, sumas } = prepararEnvio(estado);
+    const preparado = prepararEnvio(estado, rechazo.motivo.value);
+    const { contenido, enviado } = preparado;
+    rechazo.fallo.value = null;
     const bien = await enviar(async () => {
-      const dia = { ...contenido, claveDeIdempotencia: claves.para(contenido) };
-      const { avisos } = await apiDiasDeCuadrilla.guardar(dia);
+      // El mismo contenido lleva la misma clave: un reintento no duplica el día.
+      const respuesta = await entregar(envio, preparado, claves.para(contenido));
       claves.olvidar();
-      if (!sigue()) return;
-      resultado.value = { fecha, sumas, avisos };
-      borrador.darPorGuardado();
+      if (sigue()) darPorGuardado(envio, preparado, respuesta);
     });
     if (bien || !sigue()) return;
     rechazo.repartir(enviado, errores.value);
@@ -110,13 +179,26 @@ function usarGuardadoDelDia({ estado, borrador, resultado, rechazo }: Envio) {
   };
 }
 
-/** Guardado sencillo: el botón se bloquea y repetir el mismo contenido no duplica el día. */
+/** Lo que falta antes de enviar, incluido el motivo cuando el servidor ya lo pidió. */
+function usarImpedimento({ estado, rechazo }: Envio) {
+  return computed(() => {
+    const falta = queImpideGuardar(
+      { dia: estado.dia.value, formas: estado.formas.value },
+      estado.pantalla.value?.fecha,
+    );
+    const sinMotivo = rechazo.pideMotivo.value && rechazo.motivo.value.trim().length < 10;
+    return falta ?? (sinMotivo ? 'Escriba el motivo del cambio (al menos 10 letras).' : null);
+  });
+}
+
+/** Guardar el día o la corrección: el botón se bloquea y repetir el mismo contenido no duplica. */
 export function usarEnvioDelDia(estado: EstadoDelDia, borrador: Borrador) {
   const resultado = ref<ResultadoDelDiaGuardado | null>(null);
   const guardando = ref(false);
   const rechazo = usarRechazos(estado);
-  const guardarElDia = usarGuardadoDelDia({ estado, borrador, resultado, rechazo });
-  const impide = computed(() => queImpideGuardar({ dia: estado.dia.value, formas: estado.formas.value }));
+  const envio = { estado, borrador, resultado, rechazo };
+  const guardarElDia = usarGuardadoDelDia(envio);
+  const impide = usarImpedimento(envio);
   watch(estado.pantalla, () => {
     resultado.value = null;
     rechazo.olvidar();
@@ -132,6 +214,6 @@ export function usarEnvioDelDia(estado: EstadoDelDia, borrador: Borrador) {
     }
   }
 
-  const { rechazos, erroresDeAltas } = rechazo;
-  return { guardando, impide, resultado, guardar, erroresDeAltas, rechazos };
+  const { rechazos, erroresDeAltas, fallo, motivo, pideMotivo } = rechazo;
+  return { guardando, impide, resultado, guardar, erroresDeAltas, rechazos, fallo, motivo, pideMotivo };
 }

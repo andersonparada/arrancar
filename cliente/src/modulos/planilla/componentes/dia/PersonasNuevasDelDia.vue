@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Departamento, Municipio } from '@/modulos/core/servicios/geografia.api';
-import { quitarPersona, type DiaEnEdicion } from '../../composables/dia/edicion-del-dia';
+import { nombreDe, quitarPersona, type DiaEnEdicion } from '../../composables/dia/edicion-del-dia';
 import type { DatosParaAltasDelDia } from '../../servicios/dias-de-cuadrilla.tipos';
 import PrimerDiaDeLaPersona from '../jornadas/PrimerDiaDeLaPersona.vue';
 import FilaDePersonaRapida from '../trabajadores/FilaDePersonaRapida.vue';
@@ -23,6 +23,7 @@ const nuevas = () => dia.value.personas.filter((p) => p.nueva);
       <FilaDePersonaRapida
         v-model="persona.nueva!"
         :numero="indice + 1"
+        :titulo="persona.nueva!.nombres.trim() ? nombreDe(persona) : undefined"
         :posicion="indice"
         :errores="errores"
         :departamentos="departamentos"

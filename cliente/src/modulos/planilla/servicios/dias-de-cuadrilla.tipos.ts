@@ -94,7 +94,7 @@ export interface TarjetaDelEnvio {
   modoDeCantidad: ModoDeCantidad | null;
   totalDelGrupo: string | null;
   cadaUnoEnLoSuyo: boolean;
-  renglones: { persona: string; parte: null; horas: string | null; cantidad: string | null }[];
+  renglones: { persona: string; parte: string | null; horas: string | null; cantidad: string | null }[];
 }
 
 export interface ContenidoDelDia {
@@ -122,3 +122,93 @@ export interface DatosParaAltasDelDia {
   altasConJornadasAnteriores: 'avisar' | 'bloquear';
   diaAtrasado: boolean;
 }
+
+/** Una corrección: el día completo (la cuadrilla, la finca y la fecha no cambian), con la versión que se abrió. */
+export interface CorreccionPorGuardar extends ContenidoDelDia {
+  claveDeIdempotencia: string;
+  version: number;
+  motivo: string | null;
+}
+
+export interface PlanillaQueLaTomo {
+  desde: string;
+  hasta: string;
+  estado: string;
+}
+
+export interface PersonaGuardada {
+  asistenciaId: string;
+  trabajadorId: string;
+  nombre: string;
+  codigo: string;
+  situacion: SituacionDelDia;
+  parte: string;
+  medioDia: boolean;
+  causaDelDiaIncompleto: CausaDelDiaIncompleto | null;
+  horasExtra: string | null;
+  conSueldo: boolean;
+  /** Con valor, no se puede cambiar desde el día. */
+  enPlanilla: PlanillaQueLaTomo | null;
+}
+
+export interface TarjetaGuardada {
+  formaDeLaborId: string;
+  orden: number;
+  descripcion: string;
+  dondeTexto: string | null;
+  modoDeCantidad: ModoDeCantidad | null;
+  totalDelGrupo: string | null;
+  renglones: { persona: string; parte: string; horas: string | null; cantidad: string | null; pendiente: boolean }[];
+}
+
+/** Un día ya guardado: nunca precios ni importes. */
+export interface DiaGuardado {
+  id: string;
+  cuadrillaId: string;
+  cuadrilla: string;
+  localidadId: string;
+  fecha: string;
+  version: number;
+  nadieTrabajo: boolean;
+  personasQueNoVe: number;
+  personas: PersonaGuardada[];
+  tarjetas: TarjetaGuardada[];
+}
+
+export type CausaDeRevision =
+  'descanso_o_asueto' | 'horas_sobre_el_maximo' | 'horas_en_labor_peligrosa' | 'extra_con_tarea';
+
+export interface PrecioPendiente {
+  formaDeLaborId: string;
+  labor: string;
+  forma: FormaDePago;
+  unidad: string | null;
+  localidadId: string;
+  personas: number;
+  cantidad: string | null;
+  desde: string;
+}
+
+export interface PorAtender {
+  tipo: 'sin_cantidad' | 'sin_jornal' | 'sin_labor' | 'por_revisar';
+  diaId: string;
+  cuadrilla: string;
+  fecha: string;
+  asistenciaId: string;
+  trabajadorId: string;
+  nombre: string;
+  revisionId: string | null;
+  causa: CausaDeRevision | null;
+  horas: string | null;
+}
+
+export interface PendientesDeDias {
+  precios: PrecioPendiente[];
+  porAtender: PorAtender[];
+}
+
+/** «Se pagó aparte» señala el monto que ya existe o escribe el concepto y el monto. */
+export type AtencionPorGuardar =
+  | { atencion: 'pagada_como_extra'; motivo: string }
+  | { atencion: 'pagada_aparte'; motivo: string; novedadId: string }
+  | { atencion: 'pagada_aparte'; motivo: string; conceptoId: string; monto: string };

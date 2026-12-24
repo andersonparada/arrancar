@@ -23,8 +23,32 @@ export class ApiDiasDeCuadrilla {
     return this.http.crear<tipos.RespuestaDelDia>(RUTA, dia);
   }
 
-  guardarBorrador(consulta: tipos.ConsultaDelDia, contenido: tipos.ContenidoDelDia) {
-    const cuerpo = { ...consulta, contenido, versionBase: null };
+  obtener(diaId: string) {
+    return this.http.obtener<tipos.DiaGuardado>(`${RUTA}/${diaId}`);
+  }
+
+  corregir(diaId: string, correccion: tipos.CorreccionPorGuardar) {
+    return this.http.reemplazar<tipos.RespuestaDelDia>(`${RUTA}/${diaId}`, correccion);
+  }
+
+  anular(diaId: string, motivo: string) {
+    return this.http.crear<tipos.RespuestaDelDia>(`${RUTA}/${diaId}/anular`, { motivo });
+  }
+
+  pendientes() {
+    return this.http.obtener<tipos.PendientesDeDias>(`${RUTA}/pendientes`);
+  }
+
+  atender(revisionId: string, atencion: tipos.AtencionPorGuardar) {
+    return this.http.crear<tipos.RespuestaDelDia>(`${RUTA}/revisiones/${revisionId}/atender`, atencion);
+  }
+
+  sinTrabajo(asistenciaId: string, motivo: string) {
+    return this.http.crear<tipos.RespuestaDelDia>(`${RUTA}/asistencias/${asistenciaId}/sin-trabajo`, { motivo });
+  }
+
+  guardarBorrador(consulta: tipos.ConsultaDelDia, contenido: tipos.ContenidoDelDia, versionBase: number | null = null) {
+    const cuerpo = { ...consulta, contenido, versionBase };
     return this.http.reemplazar<{ guardadoEn: string }>(`${RUTA}/borrador`, cuerpo);
   }
 

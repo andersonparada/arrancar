@@ -38,7 +38,14 @@ function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio'
         <BotonBase variante="secundario" pequeno @click="edicion.alternarMedioDiaParaTodos(dia)">
           {{ edicion.todosDeMedioDia(dia) ? 'Todo el día para todos' : 'Medio día para todos' }}
         </BotonBase>
-        <BotonBase variante="fantasma" pequeno @click="dia.nadieTrabajo = true">Nadie trabajó</BotonBase>
+        <BotonBase
+          v-if="!dia.personas.some((p) => p.candado)"
+          variante="fantasma"
+          pequeno
+          @click="dia.nadieTrabajo = true"
+        >
+          Nadie trabajó
+        </BotonBase>
       </div>
       <div v-if="incompletos" class="space-y-2 rounded-xl bg-trigo-300/30 p-3" :role="pendiente ? 'alert' : undefined">
         <p class="font-medium">¿Por qué fue medio día?</p>

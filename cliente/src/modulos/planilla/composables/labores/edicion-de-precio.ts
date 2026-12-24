@@ -22,18 +22,20 @@ export interface PrecioAPoner {
   forma: Pick<FormaDeLabor, 'id' | 'forma' | 'unidad' | 'variante'>;
   localidadId: string | null;
   hoy: string;
+  /** Desde cuándo se propone que rija (lo pendiente más viejo); sin él, hoy. */
+  desde?: string;
 }
 
 const UNIDAD_DE_LA_FORMA = { dia: 'por día', hora: 'por hora', destajo: '' } as const;
 
-export function edicionDePrecio({ labor, forma, localidadId, hoy }: PrecioAPoner): EdicionDePrecio {
+export function edicionDePrecio({ labor, forma, localidadId, hoy, desde }: PrecioAPoner): EdicionDePrecio {
   return {
     formaDeLaborId: forma.id,
     labor: `${labor} · ${tituloDeForma(forma).toLowerCase()}`,
     unidad: forma.forma === 'destajo' ? `por ${forma.unidad ?? 'unidad'}` : UNIDAD_DE_LA_FORMA[forma.forma],
     localidadId,
     precio: '',
-    vigenteDesde: hoy,
+    vigenteDesde: desde ?? hoy,
     motivo: '',
     acuerdoFirmadoEn: '',
   };

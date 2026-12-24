@@ -110,7 +110,7 @@ describe('el borrador', () => {
     expect(contenido.personas.at(-1)!.personaNueva).toEqual({ nombres: 'Carlos', apellidos: '' });
     const vuelta = diaDelBorrador(pantallaDePrueba(), contenido);
     expect(vuelta.personas.map((p) => p.situacion)).toEqual(['presente', 'permiso', null, null, 'presente']);
-    expect(vuelta.tarjetas[0]!.renglones).toEqual([{ ref: 'ana', cantidad: '7', horas: '' }]);
+    expect(vuelta.tarjetas[0]!.renglones).toEqual([{ ref: 'ana', parte: null, cantidad: '7', horas: '' }]);
     expect(contenidoDeBorrador(vuelta, formas)).toEqual(contenido);
   });
 });

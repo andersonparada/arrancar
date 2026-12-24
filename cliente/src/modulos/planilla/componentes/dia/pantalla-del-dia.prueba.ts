@@ -2,7 +2,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, h, type Component } from 'vue';
 import { createPinia } from 'pinia';
 import { renderToString } from 'vue/server-renderer';
+import { diaGuardadoDePrueba } from '../../composables/dia/dia-guardado.soporte';
+import { diaGuardadoEnEdicion } from '../../composables/dia/dia-guardado';
 import * as edicion from '../../composables/dia/edicion-del-dia';
+import { tiraDeLaSemana } from '../../composables/dia/semana-del-dia';
 import { CORTE, LIMPIA, pantallaDePrueba } from '../../composables/dia/pantalla-de-prueba.soporte';
 import { porId } from '../../composables/dia/reglas-del-dia';
 import { usarPantallaDelDia } from '../../composables/dia/usar-pantalla-del-dia';
@@ -11,6 +14,7 @@ import EncabezadoDelDia from './EncabezadoDelDia.vue';
 import FormularioDelDia from './FormularioDelDia.vue';
 import PersonasNuevasDelDia from './PersonasNuevasDelDia.vue';
 import TarjetaDeLabor from './TarjetaDeLabor.vue';
+import TiraDeLaSemana from './TiraDeLaSemana.vue';
 
 const formas = porId([CORTE, LIMPIA]);
 const pintar = (componente: Component, datos: Record<string, unknown>) =>
@@ -104,5 +108,48 @@ describe('las piezas de «El día de la cuadrilla»', () => {
       municipiosDe: () => [],
     });
     expect(html).toContain('Ese día no vale.');
+  });
+
+  const carlosConRechazo = async (errores: Record<string, string>) => {
+    const dia = propuesta();
+    const vecindad = { departamentoCodigo: '05', municipioCodigo: '01' };
+    edicion.agregarNueva(dia, { nombres: 'Carlos', vecindad, horasDeJornada: 8 });
+    return pintar(PersonasNuevasDelDia, {
+      modelValue: dia,
+      datos: { vigenteDesde: '2027-01-01' },
+      fecha: '2027-01-12',
+      errores,
+      departamentos: [],
+      municipiosDe: () => [],
+    });
+  };
+
+  it('la ficha de la persona nueva lleva el nombre escrito', async () => {
+    const html = await carlosConRechazo({});
+    expect(html).toContain('Carlos');
+    expect(html).not.toContain('Persona 1');
+  });
+
+  it('la primera casilla marcada de la ficha, a la que va el foco, es la del primer dato malo', async () => {
+    const html = await carlosConRechazo({ 'personas.0.sexo': 'Elija el sexo.', 'personas.0.nit': 'NIT malo.' });
+    // `querySelector` toma la primera marca del documento (`CASILLA_MALA`).
+    const primera = html.search(/aria-invalid="true"|data-error-de-casilla/);
+    expect(primera).toBeGreaterThan(html.indexOf('Apellidos'));
+    expect(primera).toBeLessThan(html.indexOf('NIT (opcional)'));
+  });
+
+  it('quien ya está en una planilla sale con su período y sin poder tocarse', async () => {
+    const dia = diaGuardadoEnEdicion({ ...pantallaDePrueba(), diaId: 'dia' }, diaGuardadoDePrueba());
+    const html = await pintar(AsistenciaDelDia, { modelValue: dia, formas });
+    expect(html).toContain('En la planilla del');
+    expect(html).toContain('disabled');
+    expect(html).not.toContain('Nadie trabajó');
+  });
+
+  it('la tira de la semana se lee con lector de pantalla', async () => {
+    const dias = tiraDeLaSemana(pantallaDePrueba(), new Set());
+    const html = await pintar(TiraDeLaSemana, { dias });
+    expect(html).toContain('aria-label="Sábado 9, completo"');
+    expect(html).toContain('aria-current="date"');
   });
 });

@@ -25,14 +25,17 @@ export interface LoEnviado {
   personas: readonly PersonaDelDiaEnEdicion[];
   labores: readonly TarjetaEnEdicion[];
   formas: Formas;
+  /** Las personas nuevas en el orden en que se ven, que no es el orden en que viajan. */
+  mostradas?: readonly PersonaDelDiaEnEdicion[];
 }
 
 /** Los errores de una persona nueva, con la posición que entiende su formulario (`personas.N.campo`). */
 export function erroresDeLasNuevasDelDia(
   errores: Record<string, string>,
   enviadas: readonly PersonaDelDiaEnEdicion[],
+  mostradas: readonly PersonaDelDiaEnEdicion[] = enviadas,
 ): Record<string, string> {
-  const nuevas = enviadas.filter((p) => p.nueva);
+  const nuevas = mostradas.filter((p) => p.nueva);
   const salida: Record<string, string> = {};
   for (const [campo, mensaje] of Object.entries(errores)) {
     const hallado = DE_PERSONA.exec(campo);

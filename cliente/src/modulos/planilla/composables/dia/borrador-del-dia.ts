@@ -49,6 +49,7 @@ function tarjetaDelBorrador(tarjeta: api.TarjetaDelEnvio, clave: number): Tarjet
     total: tarjeta.totalDelGrupo ?? '',
     renglones: tarjeta.renglones.map((r) => ({
       ...renglonNuevo(r.persona),
+      parte: r.parte === null ? null : Number(r.parte),
       cantidad: r.cantidad ?? '',
       horas: r.horas ?? '',
     })),
@@ -56,7 +57,7 @@ function tarjetaDelBorrador(tarjeta: api.TarjetaDelEnvio, clave: number): Tarjet
 }
 
 /** La causa más repetida vuelve a ser la de todos, para que se vea marcada y se pueda cambiar de un toque. */
-function conCausaComun(dia: DiaEnEdicion): DiaEnEdicion {
+export function conCausaComun(dia: DiaEnEdicion): DiaEnEdicion {
   const causas = dia.personas.flatMap((p) => p.causa ?? []);
   const veces = (causa: api.CausaDelDiaIncompleto) => causas.filter((c) => c === causa).length;
   const causaComun = [...causas].sort((a, b) => veces(b) - veces(a))[0] ?? null;

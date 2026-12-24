@@ -1,4 +1,5 @@
 import { nombreDe, type TarjetaEnEdicion } from './edicion-del-dia';
+import { loQueFaltaDeLasNuevas } from './faltantes-de-nuevas';
 import { quienesViajan, type Contexto } from './envio-del-dia';
 import { malEscrito, MAXIMO_DE_HORAS, numeroAEnviar, pasaDeUnDia } from './numeros-del-dia';
 import { sinCausa, vaPorHora } from './reglas-del-dia';
@@ -50,12 +51,12 @@ function totalSinGente(contexto: Contexto): string | null {
 }
 
 /** Lo que hay que arreglar antes de guardar, dicho para corregirlo; nulo si se puede. */
-export function queImpideGuardar(contexto: Contexto): string | null {
+export function queImpideGuardar(contexto: Contexto, fecha?: string): string | null {
   const { dia, formas } = contexto;
   if (dia.nadieTrabajo) return null;
   if (!quienesViajan(dia).length) return 'Marque quién vino, o diga que nadie trabajó.';
-  const sinNombre = dia.personas.find((p) => p.nueva && !p.nueva.nombres.trim());
-  if (sinNombre) return 'Escriba el nombre de la persona nueva o quítela.';
+  const sinDatos = loQueFaltaDeLasNuevas(dia, fecha);
+  if (sinDatos) return sinDatos;
   if (sinCausa(dia, formas).length) return 'Diga por qué fue medio día.';
   return faltaLaHora(contexto) ?? totalSinGente(contexto) ?? loMalEscrito(contexto) ?? demasiadasHoras(contexto);
 }

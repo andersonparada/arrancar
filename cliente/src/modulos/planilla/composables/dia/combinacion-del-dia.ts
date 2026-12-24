@@ -37,8 +37,8 @@ function problemaDe(suyo: LoSuyo, conSueldo: boolean): string | null {
 }
 
 /**
- * Avisa junto a la persona, al armar sus labores, que el día quizá no se pueda guardar así (la pantalla todavía no
- * reparte las partes a mano). No impide nada: quien decide es el servidor.
+ * Avisa junto a la persona, al armar sus labores, que el día quizá no se pueda guardar así, se elijan o no las partes.
+ * No impide nada: quien decide es el servidor.
  */
 export function avisoDeCombinacion(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion, formas: Formas): string | null {
   if (persona.situacion !== 'presente') return null;

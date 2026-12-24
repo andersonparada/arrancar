@@ -1,8 +1,10 @@
 import { computed, ref, watch, type Ref } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiDiasDeCuadrilla, type CuadrillaParaElDia } from '../../servicios/dias-de-cuadrilla.api';
-import type { ConsultaDelDia, PantallaDelDia } from '../../servicios/dias-de-cuadrilla.tipos';
+import type { ConsultaDelDia, DiaGuardado, PantallaDelDia } from '../../servicios/dias-de-cuadrilla.tipos';
 import { hoyEnIso } from '../labores/formatos';
+import { diaGuardadoEnEdicion, formasDelDia } from './dia-guardado';
 import { diaPropuesto, diaVacio, type DiaEnEdicion } from './edicion-del-dia';
 import { hayIncompletos, porId } from './reglas-del-dia';
 
@@ -45,15 +47,25 @@ interface Destino {
   dia: Ref<DiaEnEdicion>;
   cargando: Ref<boolean>;
   fallo: Ref<string | null>;
+  /** El día que ya está anotado, para corregirlo; nulo en uno nuevo o sin permiso de verlo. */
+  guardado: Ref<DiaGuardado | null>;
+  veDias: boolean;
+}
+
+async function pedir(actual: ConsultaDelDia, veDias: boolean) {
+  const traida = await apiDiasDeCuadrilla.pantalla(actual);
+  const guardado = traida.diaId && veDias ? await apiDiasDeCuadrilla.obtener(traida.diaId) : null;
+  return { traida, guardado, dia: guardado ? diaGuardadoEnEdicion(traida, guardado) : diaPropuesto(traida) };
 }
 
 async function traer(actual: ConsultaDelDia, destino: Destino, vigente: () => boolean): Promise<void> {
   destino.cargando.value = true;
   try {
-    const traida = await apiDiasDeCuadrilla.pantalla(actual);
+    const { traida, guardado, dia } = await pedir(actual, destino.veDias);
     if (!vigente()) return;
     localStorage.setItem(ULTIMA_CUADRILLA, actual.cuadrillaId);
-    destino.dia.value = diaPropuesto(traida);
+    destino.dia.value = dia;
+    destino.guardado.value = guardado;
     destino.pantalla.value = traida;
   } catch (error) {
     if (vigente()) destino.fallo.value = error instanceof Error ? error.message : 'No se pudo abrir el día.';
@@ -62,7 +74,9 @@ async function traer(actual: ConsultaDelDia, destino: Destino, vigente: () => bo
   }
 }
 
-const esLaDe = (pantalla: PantallaDelDia, actual: ConsultaDelDia | null): boolean =>
+/** ¿La pantalla ya es la de lo elegido? Entonces no hace falta traerla. */
+const esLaDe = (pantalla: PantallaDelDia | null, actual: ConsultaDelDia | null): boolean =>
+  pantalla !== null &&
   actual?.cuadrillaId === pantalla.cuadrilla.id &&
   actual.localidadId === pantalla.localidadId &&
   actual.fecha === pantalla.fecha;
@@ -77,10 +91,10 @@ function usarCambioDeDia(destino: Destino, eleccion: Eleccion, antes: () => Prom
   const { consulta } = eleccion;
   let turno = 0;
 
-  return async function cargar(): Promise<void> {
+  return async function cargar(forzar = false): Promise<void> {
     const mio = ++turno;
     const abierta = destino.pantalla.value;
-    if (abierta && esLaDe(abierta, consulta.value)) return void (destino.cargando.value = false);
+    if (!forzar && esLaDe(abierta, consulta.value)) return void (destino.cargando.value = false);
     destino.cargando.value = true;
     const seDeja = await antes();
     if (mio !== turno) return;
@@ -102,20 +116,29 @@ function usarPropuesta(eleccion: Eleccion, antes: () => Promise<boolean>) {
     dia: ref(diaVacio()),
     cargando: ref(false),
     fallo: ref(null),
+    guardado: ref(null),
+    veDias: usarSesion().puede('planilla.dias-de-cuadrilla.ver'),
   };
   const cargar = usarCambioDeDia(destino, eleccion, antes);
-  watch(() => JSON.stringify(eleccion.consulta.value), cargar);
+  watch(
+    () => JSON.stringify(eleccion.consulta.value),
+    () => cargar(),
+  );
   return { ...destino, recargar: cargar };
 }
 
 export function usarDiaDeCuadrilla(antes: () => Promise<boolean>) {
   const eleccion = usarEleccion();
   const propuesta = usarPropuesta(eleccion, antes);
-  const formas = computed(() => porId(propuesta.pantalla.value?.formas ?? []));
+  const lista = computed(() => {
+    const pantalla = propuesta.pantalla.value;
+    return pantalla ? formasDelDia(pantalla, propuesta.guardado.value) : [];
+  });
+  const formas = computed(() => porId(lista.value));
   // La causa de todos vale mientras alguien la necesite: quien quede incompleto después se vuelve a preguntar.
   watch(
     () => hayIncompletos(propuesta.dia.value, formas.value),
     (hay) => !hay && (propuesta.dia.value.causaComun = null),
   );
-  return { ...eleccion, ...propuesta, formas };
+  return { ...eleccion, ...propuesta, formas, lista };
 }

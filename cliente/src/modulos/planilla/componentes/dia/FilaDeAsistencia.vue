@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { ChevronDown } from 'lucide-vue-next';
+import { ChevronDown, Lock } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { nombreDe, type PersonaDelDiaEnEdicion } from '../../composables/dia/edicion-del-dia';
 import { estadoDe, notaDe } from '../../composables/dia/estado-de-la-persona';
@@ -42,20 +42,23 @@ const elegida = computed(() => {
     <button
       type="button"
       class="flex min-h-12 w-full items-center gap-2 rounded-xl px-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-campo-500"
-      :aria-expanded="abierta"
+      :aria-expanded="abierta && !persona.candado"
+      :disabled="!!persona.candado"
       @click="emit('abrir')"
     >
       <span class="min-w-0 flex-1">
         <span class="block truncate font-medium">{{ nombreDe(persona) }}</span>
         <span class="block truncate text-xs text-tierra-600 dark:text-tierra-300">{{ notaDe(persona) }}</span>
+        <span v-if="persona.candado" class="block text-xs">{{ persona.candado }}</span>
       </span>
       <span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium" :class="estado.clase">
         {{ estado.texto }}
       </span>
-      <ChevronDown class="size-4 shrink-0 text-tierra-500" :class="abierta && 'rotate-180'" aria-hidden="true" />
+      <Lock v-if="persona.candado" class="size-4 shrink-0 text-tierra-500" aria-hidden="true" />
+      <ChevronDown v-else class="size-4 shrink-0 text-tierra-500" :class="abierta && 'rotate-180'" aria-hidden="true" />
     </button>
     <p v-if="aviso" class="mx-3 mb-2 rounded-lg bg-trigo-300/40 p-2 text-xs dark:bg-trigo-500/20">{{ aviso }}</p>
-    <div v-if="abierta" class="space-y-2 px-3 pb-3">
+    <div v-if="abierta && !persona.candado" class="space-y-2 px-3 pb-3">
       <OpcionesDelDia
         :etiqueta="`¿Vino ${nombreDe(persona)}?`"
         :opciones="OPCIONES"
