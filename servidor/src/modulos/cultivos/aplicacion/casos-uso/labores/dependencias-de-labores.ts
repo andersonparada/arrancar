@@ -84,7 +84,7 @@ export function publicarDevengo(
 /** Compensa el devengo publicado cuando se anula la labor. */
 export function publicarAnulacion(
   { publicadorDeEventos }: Pick<DependenciasDeLabores, 'publicadorDeEventos'>,
-  datos: ReturnType<typeof datosDeEventoDeJornales>,
+  datos: ReturnType<typeof datosDeEventoDeJornales> & { anteriorAlInicio: boolean },
 ): Promise<void> {
   return publicadorDeEventos.publicar([new JornalesAnulados(datos)]);
 }

@@ -10,6 +10,7 @@ import {
   insigniaDePeriodo,
   mesTerminado,
   motivoCompleto,
+  motivoPropuesto,
   nombreDelPeriodo,
   puedeReabrirse,
   resultadoDeRegeneracion,
@@ -145,5 +146,19 @@ describe('debeRevisarseDeNuevo', () => {
     for (const codigo of ['periodo_ya_cerrado', 'mes_anterior_abierto', 'periodo_definitivo', 'mes_sin_terminar'])
       expect(debeRevisarseDeNuevo(codigo)).toBe(false);
     expect(debeRevisarseDeNuevo(undefined)).toBe(false);
+  });
+});
+
+describe('motivo propuesto', () => {
+  it('junta lo que proponen los hallazgos sin repetir', () => {
+    const conMotivo = (texto: string) => ({ ...hallazgo('pide_motivo'), motivoPropuesto: texto });
+
+    expect(motivoPropuesto([conMotivo('Uno.'), hallazgo('aviso'), conMotivo('Uno.'), conMotivo('Dos.')])).toBe(
+      'Uno. Dos.',
+    );
+  });
+
+  it('sin propuestas queda vacío', () => {
+    expect(motivoPropuesto([hallazgo('aviso')])).toBe('');
   });
 });

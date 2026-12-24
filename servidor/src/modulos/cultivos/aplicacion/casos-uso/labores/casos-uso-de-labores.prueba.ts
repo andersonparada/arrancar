@@ -232,6 +232,7 @@ describe('AnularLabor', () => {
     expect(auxiliar.filas[1]).toMatchObject({ esReversa: true });
     expect((auxiliar.filas[0]?.montoCentavos ?? 0) + (auxiliar.filas[1]?.montoCentavos ?? 0)).toBe(0);
     expect(publicador.nombres()).toEqual(['cultivos.jornales_devengados', 'cultivos.jornales_anulados']);
+    expect(publicador.publicados.at(-1)?.datos).toMatchObject({ anteriorAlInicio: false });
     expect(auditoria.entradas[0]).toMatchObject({ accion: 'anular', motivo: 'Se anotó dos veces' });
     expect((auditoria.entradas[0]?.anterior as { costoDeJornales: string }).costoDeJornales).toBe('500.00');
   });

@@ -10,6 +10,8 @@ export interface HallazgoDeCierre {
   nivel: NivelDeHallazgo;
   /** Texto final para el usuario. */
   mensaje: string;
+  /** El motivo que se sugiere al cerrar; quien cierra lo puede cambiar. */
+  motivoPropuesto?: string;
 }
 
 /** Una cifra del mes, tal como se guarda con el cierre. */

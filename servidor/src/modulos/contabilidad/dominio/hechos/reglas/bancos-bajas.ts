@@ -93,3 +93,25 @@ export class ReglaDeMovimientoEliminado implements ReglaDeHecho {
     };
   }
 }
+
+/**
+ * Se anuló un cheque posfechado de la carga inicial que ya no es de ningún pago. Sin partida de origen: si la
+ * contabilidad tiene el banco rebajado por él, lo devuelve `AnulacionDelPosfechado`.
+ */
+export class ReglaDeChequePosfechadoAnulado implements ReglaDeHecho {
+  readonly nombres = ['bancos.cheque_posfechado_anulado'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    exigirVersionUno(evento);
+    const datos = datosDelEvento<EventosDominio['bancos.cheque_posfechado_anulado']>(evento);
+    return {
+      tipo: 'cancelacion',
+      cancelacion: {
+        fechaDelHecho: datos.fecha,
+        origen: deMovimiento(datos.movimientoId),
+        cancelacion: cancelacionDe(datos.forma),
+        motivo: 'Cheque de apertura anulado en Bancos',
+      },
+    };
+  }
+}

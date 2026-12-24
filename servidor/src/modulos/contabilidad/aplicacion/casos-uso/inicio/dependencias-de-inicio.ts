@@ -14,7 +14,12 @@ import { fechaCorta } from '../impresion/formato-de-impresion.js';
 /** Las aperturas de los módulos que el inicio arma o cancela (casos de uso de `casos-uso/apertura`). */
 export interface AperturasDelInicio {
   armar: { ejecutar(operador: Operador, inicio: InicioContable): Promise<number> };
-  cancelar: { ejecutar(operador: Operador, datos: { inicio: InicioContable; motivo: string }): Promise<number> };
+  cancelar: {
+    ejecutar(
+      operador: Operador,
+      datos: { inicio: InicioContable; motivo: string; fechaNueva?: string },
+    ): Promise<number>;
+  };
 }
 
 /** Fija el marco del ejercicio del inicio al iniciar (casos de uso de `casos-uso/marcos`). */

@@ -51,8 +51,7 @@ export class GeneradorDePartida {
 
   private async armar(plan: PartidaPlanificada, compartido: Compartido): Promise<Partida | null> {
     const { operador, eventoId, armador } = compartido;
-    if (plan.soloConPartidaVigente && (await this.dependencias.origenes.vigentesDe(plan.origen)).length === 0)
-      return null;
+    if (plan.soloConPartidaVigente && !(await this.tienePartidaPropia(plan))) return null;
     const armadas = await armador.armar(plan.lineas);
     const lineas = plan.soloSiCambiaDeCuenta ? compensarLineas(armadas) : armadas;
     if (lineas.length === 0) return null;
@@ -66,6 +65,12 @@ export class GeneradorDePartida {
       lineas,
       deLoRecogido: plan.deLoRecogido,
     });
+  }
+
+  /** Las que corrigen lo que trae la apertura no cuentan: lo recogido no se reclasifica. */
+  private async tienePartidaPropia({ origen }: PartidaPlanificada): Promise<boolean> {
+    const vigentes = await this.dependencias.origenes.vigentesDe(origen);
+    return vigentes.some((partida) => !partida.instantanea().deLoRecogido);
   }
 
   private async diaAbierto(fecha: string, { dias }: Compartido): Promise<string> {

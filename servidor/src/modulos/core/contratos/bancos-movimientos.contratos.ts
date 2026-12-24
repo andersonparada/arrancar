@@ -89,6 +89,23 @@ export interface DatosDeTransferenciaAnulada {
   motivo: string;
 }
 
+/**
+ * Se anuló en Bancos un cheque posfechado de la carga inicial que no es de ningún módulo (nunca se ligó a un pago o ya se
+ * desligó). No publica los demás eventos de movimientos porque es de la carga, pero la contabilidad puede tener el banco
+ * rebajado por él.
+ */
+export interface DatosDeChequePosfechadoAnulado {
+  empresaId: string;
+  movimientoId: string;
+  cuentaBancariaId: string;
+  forma: FormaDeAnulacion;
+  /** La fecha del inverso o, sin inverso, la de la anulación. */
+  fecha: string;
+  /** La del cheque. */
+  fechaOriginal: string;
+  montoCentavos: number;
+}
+
 /** Por qué desapareció el movimiento: se eliminó una nota limpia, se blanqueó un cheque o se eliminó su transferencia. */
 export type CausaDeEliminacion = 'eliminacion' | 'cheque_blanqueado' | 'transferencia_eliminada';
 
@@ -138,5 +155,6 @@ declare module '../eventos/bus-eventos.js' {
     'bancos.movimiento_eliminado': DatosDeMovimientoEliminado;
     'bancos.movimiento_corregido': DatosDeMovimientoCorregido;
     'bancos.movimiento_reclasificado': DatosDeMovimientoReclasificado;
+    'bancos.cheque_posfechado_anulado': DatosDeChequePosfechadoAnulado;
   }
 }

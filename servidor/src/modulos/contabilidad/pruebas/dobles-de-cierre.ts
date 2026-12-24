@@ -1,3 +1,4 @@
+import type { CorregidoDespues } from '../dominio/cierre/lo-corregido-despues.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { PropositoDeSaldos, RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
 import type { Reprocesador } from '../aplicacion/casos-uso/cierre/dependencias-de-cierre.js';
@@ -190,6 +191,12 @@ export class ConsultasDelCierreFijas implements ConsultasDelCierre {
 
   async manualesEnCuentasDeControl(): Promise<number> {
     return this.manuales;
+  }
+
+  corregidos: CorregidoDespues[] = [];
+
+  async corregidoDespuesDe(): Promise<CorregidoDespues[]> {
+    return this.corregidos;
   }
 }
 

@@ -38,6 +38,8 @@ export interface PagoPorGuardar {
   /** Solo en efectivo: los avisos de bancarización ya resueltos y si se usó la excepción (se publica en el evento). */
   avisosDeEfectivo?: string[];
   sinBancarizar?: boolean;
+  /** Solo en el cheque de apertura: ya tuvo un pago que se desligó. */
+  chequeYaDesligado?: boolean;
 }
 
 export interface PagoYSusEventos {
@@ -107,6 +109,7 @@ function pagoGuardado(
     estado: 'vigente',
     anulacion: null,
     ...delPedido(por),
+    chequeYaDesligado: por.chequeYaDesligado ?? false,
     lineas,
     avisos,
   };

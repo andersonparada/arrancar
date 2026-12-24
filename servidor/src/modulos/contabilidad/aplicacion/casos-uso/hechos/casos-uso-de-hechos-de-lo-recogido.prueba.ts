@@ -15,8 +15,8 @@ beforeEach(async () => {
   e.enlaces.enlazar('concepto_bancario', e.cuentasDeHechos.gasto.id, 'concepto-1');
 });
 
-const armar = async (fecha: string) =>
-  (await e.inicios.obtener())!.marcarIniciada({ en: new Date(fecha), por: 'u', modulos: ['bancos'] });
+const armar = async (fecha: string, modulos = ['bancos']) =>
+  (await e.inicios.obtener())!.marcarIniciada({ en: new Date(fecha), por: 'u', modulos });
 
 const concepto = { conceptoId: 'concepto-1', claveDeSistema: null, actividadDeFlujo: 'operacion' };
 
@@ -52,9 +52,11 @@ async function recogida(armada: string | null = '2026-01-20') {
   if (armada) await armar(armada);
 }
 
-describe('anular lo recogido sin una regla que arme la partida', () => {
+describe('anular lo recogido sin saber dónde quedó', () => {
   it('queda con error y a la vista, con el monto, sin asentar nada; marcarlo resuelto lo audita', async () => {
-    await recogida();
+    await recogida(null);
+    // Bancos no informó al armar: ninguna línea va a una cuenta que la apertura haya traído.
+    await armar('2026-01-20', []);
     const baja = anulada('2026-03-05');
 
     await e.avisar(baja);
@@ -90,8 +92,9 @@ describe('anular lo recogido sin una regla que arme la partida', () => {
     expect(await e.reprocesar()).toMatchObject({ revisados: 0 });
   });
 
-  it('una nota corregida después de armar no asienta la nota entera otra vez', async () => {
-    await recogida();
+  it('una nota corregida cuando Bancos no informó al armar queda por revisar', async () => {
+    await recogida(null);
+    await armar('2026-01-20', []);
     const corregida = eventoRegistrado('bancos.movimiento_corregido', {
       antes: nota(),
       despues: nota({ montoCentavos: 150_000, conceptos: [{ ...concepto, montoCentavos: 150_000 }] }),

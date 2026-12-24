@@ -3,6 +3,7 @@ import type {
   DatosDeDocumentoRegistrado,
   LineaDeDocumentoRegistrado,
 } from '../../../../core/contratos/libro-de-compras.contratos.js';
+import { nombreDeModulo } from '../modulos-que-informan.js';
 import type { CandidataDeContraria } from '../partida-contraria.js';
 import type { LineaPlanificada } from '../plan-de-hecho.js';
 import { numeroDeDocumento } from './glosas.js';
@@ -15,12 +16,6 @@ export interface SituacionDeLaCompra {
 }
 
 type Lado = 'debe' | 'haber';
-
-const NOMBRES_DE_MODULO: Record<string, string> = {
-  'cuentas-por-pagar': 'Cuentas por pagar',
-  'caja-chica': 'Caja chica',
-  'cuentas-por-liquidar': 'Cuentas por liquidar',
-};
 
 const enLado = (lado: Lado, monto: number) => (lado === 'debe' ? { debe: monto, haber: 0 } : { debe: 0, haber: monto });
 
@@ -36,7 +31,7 @@ function deLaDeuda(datos: DatosDeDocumentoRegistrado, lado: Lado): CandidataDeCo
     : { rol: 'documentos_por_asignar', documentoId: datos.documentoId };
   const que = esDeuda ? 'Deuda con el proveedor' : 'Documento por asignar';
   const sinInformar =
-    `${que} que ${NOMBRES_DE_MODULO[datos.destino]} no informó en la apertura: ${nombreDe(datos)}. ` +
+    `${que} que ${nombreDeModulo(datos.destino)} no informó en la apertura: ${nombreDe(datos)}. ` +
     `Se salda contra la cuenta donde el contador dejó ${esDeuda ? 'esa deuda' : 'ese saldo'}`;
   return {
     linea: { ...base, ...enLado(lado, datos.totalCentavos - retenido) },

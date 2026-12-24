@@ -1,6 +1,7 @@
 import { and, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import type {
   AnticiposPorLiquidarAlCorte,
   ConsultasParaContabilidad,
@@ -32,6 +33,13 @@ const aDocumentosSinAsignar = (fila: FilaSinAsignar = FILA_VACIA): DocumentosSin
 
 const vigenteAlCorte = (corte: string) => or(eq(gastos.estado, 'vigente'), gt(gastos.fechaDeAnulacion, corte));
 
+/** En la bandeja al corte: aún sin asignar, o asignado con una fecha posterior a él habiendo sido emitido antes. */
+const sinAsignarAlCorte = (corte: string) =>
+  or(
+    and(isNull(gastos.anticipoId), lte(gastos.fecha, corte)),
+    and(isNotNull(gastos.anticipoId), gt(gastos.fecha, corte), lte(documentos.fechaEmision, corte)),
+  );
+
 /**
  * Las cifras que Cuentas por liquidar da a Contabilidad. Las tablas tienen seguridad por empresa: quien pregunta ve lo
  * de la empresa de su transacción.
@@ -60,18 +68,19 @@ export class ConsultasParaContabilidadDrizzle implements ConsultasParaContabilid
   }
 
   async documentosSinAsignar(corte: string): Promise<DocumentosSinAsignarAlCorte> {
-    const atrasado = sql`${gastos.fecha} <= (${corte}::date - 30)`;
+    // El asignado con fecha posterior al corte seguía sin asignar ese día: cuenta desde su emisión.
+    const fecha = sql`case when ${gastos.anticipoId} is null then ${gastos.fecha} else ${documentos.fechaEmision} end`;
+    const atrasado = sql`${fecha} <= (${corte}::date - 30)`;
     const [fila] = await transaccionEnCurso()
       .select({
         saldo: sql<string>`coalesce(sum(case when ${gastos.resta} then ${gastos.monto} else -${gastos.monto} end), 0)::text`,
         cantidad: sql<number>`count(*)::int`,
         atrasados: sql<number>`(count(*) filter (where ${atrasado}))::int`,
-        desde: sql<string | null>`to_char(min(${gastos.fecha}) filter (where ${atrasado}), 'YYYY-MM-DD')`,
+        desde: sql<string | null>`to_char(min(${fecha}) filter (where ${atrasado}), 'YYYY-MM-DD')`,
       })
       .from(gastos)
-      .where(
-        and(isNull(gastos.anticipoId), eq(gastos.clase, 'documento'), lte(gastos.fecha, corte), vigenteAlCorte(corte)),
-      );
+      .leftJoin(documentos, eq(documentos.id, gastos.documentoDeCompraId))
+      .where(and(eq(gastos.clase, 'documento'), sinAsignarAlCorte(corte), vigenteAlCorte(corte)));
     return aDocumentosSinAsignar(fila);
   }
 

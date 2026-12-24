@@ -25,13 +25,15 @@ interface DatosDeLaAnulacion {
   efecto?: string | null;
   motivo?: string | null;
   volvioALaBandeja?: boolean;
+  /** Lo dice Cultivos: la labor es anterior al inicio de la empresa y su módulo la olvida en todos los cortes. */
+  anteriorAlInicio?: boolean;
 }
 
 const sinInverso = ({ anulacionEnBancos, forma }: DatosDeLaAnulacion): boolean =>
   anulacionEnBancos === 'sin_inverso' || forma === 'sin_inverso';
 
 /** Se desligó un cheque de apertura: el pago se anula sin tocar el banco y con la fecha del pago. */
-const desligado = (nombre: string, { anulacionEnBancos, efecto }: DatosDeLaAnulacion): boolean =>
+export const desligado = (nombre: string, { anulacionEnBancos, efecto }: DatosDeLaAnulacion): boolean =>
   nombre === 'cuentas-por-pagar.pago_anulado' && anulacionEnBancos === null && efecto === 'banco';
 
 /** El día en que de verdad se anuló o corrigió: el del evento o, si trae otro, el de Guatemala en que ocurrió. */
@@ -42,10 +44,11 @@ export function diaDeLaAnulacion(evento: EventoParaRegla, fechaDelEvento: string
 }
 
 /** Cómo cuenta su módulo lo anulado; sin otra cosa, hasta el día antes de anularlo. */
-export function claseDeLaAnulacion(evento: EventoParaRegla): ClaseDeAnulacion {
+export function claseDeLaAnulacion(evento: Pick<EventoParaRegla, 'nombre' | 'datos'>): ClaseDeAnulacion {
   const datos = evento.datos as DatosDeLaAnulacion;
   const devuelto = datos.motivo === 'devuelto_a_la_bandeja' || datos.volvioALaBandeja === true;
-  return RETROACTIVOS.has(evento.nombre) || sinInverso(datos) || devuelto ? 'retroactiva' : 'por_fecha';
+  const olvidado = sinInverso(datos) || devuelto || desligado(evento.nombre, datos) || datos.anteriorAlInicio === true;
+  return RETROACTIVOS.has(evento.nombre) || olvidado ? 'retroactiva' : 'por_fecha';
 }
 
 /** Activos fijos ya impide deshacer lo que recogió la apertura (CT-ORI-c): sus bajas siguen como siempre. */
@@ -56,6 +59,7 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   ...['movimiento_anulado', 'movimiento_corregido', 'movimiento_eliminado', 'transferencia_anulada'].map(
     (nombre) => `bancos.${nombre}`,
   ),
+  'bancos.cheque_posfechado_anulado',
   ...['arqueo_anulado', 'cambio_de_monto_anulado', 'comprobante_quitado', 'reposicion_anulada'].map(
     (nombre) => `caja-chica.${nombre}`,
   ),
@@ -83,4 +87,59 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
     (nombre) => `planilla.${nombre}`,
   ),
   'planilla.retiro_anulado',
+];
+
+/** El alta que una anulación deja sin partida cuando se cancela, y con qué se reconoce que anuló y no devolvió. */
+export interface AltaQueSeAnula {
+  alta: string;
+  anulacion: string;
+  /** El dato que identifica el documento en los dos eventos. */
+  llave: string;
+  /** Sin ella, toda anulación cuenta: lo devuelto a la bandeja lo trae la apertura sin asignar y no se cuenta. */
+  soloSi?: { dato: string; valor: string };
+}
+
+/** Lo que el módulo que informa cuenta por fecha: registrado tarde y anulado, la apertura nueva lo trae. */
+export const ALTAS_QUE_SE_ANULAN: readonly AltaQueSeAnula[] = [
+  // Con inverso, Bancos cuenta el original hasta la fecha del inverso; sin él lo olvida y no hay nada que volver a hacer.
+  {
+    alta: 'bancos.movimiento_registrado',
+    anulacion: 'bancos.movimiento_anulado',
+    llave: 'movimientoId',
+    soloSi: { dato: 'forma', valor: 'con_inverso' },
+  },
+  {
+    alta: 'bancos.transferencia_registrada',
+    anulacion: 'bancos.transferencia_anulada',
+    llave: 'transferenciaId',
+    soloSi: { dato: 'forma', valor: 'con_inverso' },
+  },
+  // Cultivos cuenta la labor hasta que se anula; la anterior al inicio de la empresa la olvida y no se asienta nada.
+  { alta: 'cultivos.jornales_devengados', anulacion: 'cultivos.jornales_anulados', llave: 'laborId' },
+  {
+    alta: 'libro-de-compras.documento_registrado',
+    anulacion: 'libro-de-compras.documento_anulado',
+    llave: 'documentoId',
+  },
+  {
+    alta: 'caja-chica.comprobante_asignado',
+    anulacion: 'caja-chica.comprobante_quitado',
+    llave: 'comprobanteId',
+    soloSi: { dato: 'motivo', valor: 'anulado' },
+  },
+  {
+    alta: 'cuentas-por-liquidar.gasto_asignado',
+    anulacion: 'cuentas-por-liquidar.gasto_quitado',
+    llave: 'gastoId',
+    soloSi: { dato: 'volvioALaBandeja', valor: 'false' },
+  },
+];
+
+/**
+ * Las anulaciones que, deshechas sus partidas al rearmar la apertura, se vuelven a evaluar en vez de quedar como
+ * anteriores al inicio: la apertura nueva trae lo que anularon.
+ */
+export const SE_VUELVEN_A_ASENTAR: readonly string[] = [
+  ...ALTAS_QUE_SE_ANULAN.map(({ anulacion }) => anulacion),
+  'cuentas-por-pagar.ajuste_anulado',
 ];

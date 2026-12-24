@@ -6,6 +6,7 @@ import type { FormaDeAnulacion } from '../../core/contratos/bancos.contratos.js'
 import { MONEDA_BASE } from '../../core/monedas/dominio/moneda.js';
 import { aCentavos } from '../dominio/centavos.js';
 import {
+  ChequePosfechadoAnulado,
   MovimientoAnulado,
   MovimientoCorregido,
   MovimientoEliminado,
@@ -33,6 +34,10 @@ export interface TransferenciaConNotas {
   origen: MovimientoDto;
   destino: MovimientoDto;
 }
+
+/** De la carga inicial y sin módulo dueño: lo de Cuentas por pagar lo contabiliza ese módulo. */
+const esPosfechadoSinOrigen = ({ parteDeApertura, moduloDeOrigen, moneda }: MovimientoDto): boolean =>
+  parteDeApertura === 'cheque_posfechado' && moduloDeOrigen === null && moneda === MONEDA_BASE;
 
 /**
  * Publica a Contabilidad los eventos de movimientos de Bancos (diseño §4.3), dentro de la transacción de quien los
@@ -76,6 +81,7 @@ export class EventosDeMovimientos {
   }
 
   async anulado(operador: Operador, original: MovimientoDto, detalle: DetalleDeAnulacion): Promise<void> {
+    if (esPosfechadoSinOrigen(original)) return this.posfechadoAnulado(operador, original, detalle);
     if (!this.aplica(original)) return;
     const evento = new MovimientoAnulado({
       empresaId: operador.empresaId,
@@ -87,6 +93,23 @@ export class EventosDeMovimientos {
       montoCentavos: aCentavos(original.monto),
       inversoId: detalle.inversoId,
       motivo: detalle.motivo,
+    });
+    await this.publicador.publicar([evento]);
+  }
+
+  private async posfechadoAnulado(
+    operador: Operador,
+    cheque: MovimientoDto,
+    { forma, fecha }: DetalleDeAnulacion,
+  ): Promise<void> {
+    const evento = new ChequePosfechadoAnulado({
+      empresaId: operador.empresaId,
+      movimientoId: cheque.id,
+      cuentaBancariaId: cheque.cuentaBancariaId,
+      forma,
+      fecha,
+      fechaOriginal: cheque.fecha,
+      montoCentavos: aCentavos(cheque.monto),
     });
     await this.publicador.publicar([evento]);
   }

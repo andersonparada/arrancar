@@ -8,11 +8,15 @@ import type {
 import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
 import { estadoDeLaCancelacion } from './anotaciones-de-hecho.js';
 import { AnulacionDeLoRecogido } from './anulacion-de-lo-recogido.js';
+import { AnulacionDelChequeLigado } from './anulacion-del-cheque-ligado.js';
+import { AnulacionDelPosfechado } from './anulacion-del-posfechado.js';
+import { CORRECCION } from './asentador-de-contraria.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import { DefensaDelOrigen } from './defensa-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import type { GeneradorDeHecho, Generado } from './generador-de-hecho.js';
+import { reemplazadaDespues } from './lo-posterior-de-la-nota.js';
 import { ReplaneadorDeAsignaciones } from './replaneador-de-asignaciones.js';
 import { RequisitosDeCancelacion } from './requisitos-de-cancelacion.js';
 import { partidaPorLaApertura } from './salida-de-la-apertura.js';
@@ -37,6 +41,8 @@ export class DeshacedorDeHecho {
   private readonly defensa: DefensaDelOrigen;
   private readonly requisitos: RequisitosDeCancelacion;
   private readonly loRecogido: AnulacionDeLoRecogido;
+  private readonly chequeLigado: AnulacionDelChequeLigado;
+  private readonly posfechado: AnulacionDelPosfechado;
 
   constructor(
     private readonly dependencias: DependenciasDeHechos,
@@ -48,6 +54,8 @@ export class DeshacedorDeHecho {
     this.defensa = new DefensaDelOrigen(dependencias.pendientes);
     this.requisitos = new RequisitosDeCancelacion(dependencias);
     this.loRecogido = new AnulacionDeLoRecogido(dependencias);
+    this.chequeLigado = new AnulacionDelChequeLigado(dependencias);
+    this.posfechado = new AnulacionDelPosfechado(dependencias);
   }
 
   /** En línea, un período cerrado veta la cancelación antes de anotar nada. */
@@ -58,18 +66,43 @@ export class DeshacedorDeHecho {
 
   async deshacer(operador: Operador, datos: Deshaciendo): Promise<Generado> {
     const { evento, plan, contexto } = datos;
-    const causa = { eventoId: evento.id, nombre: evento.nombre };
+    // Una corrección deshace lo último que haya; una anulación, solo lo que había cuando llegó.
+    const numero = plan.tipo === 'cancelacion' ? evento.numero : undefined;
+    const causa = { eventoId: evento.id, nombre: evento.nombre, numero };
     if (plan.tipo === 'cancelacion') await this.requisitos.exigir(plan.cancelacion, datos);
     if (plan.tipo === 'cancelacion') await this.defensa.exigirSinCosto(plan.cancelacion, datos);
-    if (!plan.cancelacion.siLoRecogioLaApertura) {
-      const recogida = await this.loRecogido.procesar(operador, { ...datos, cancelacion: plan.cancelacion });
-      if (recogida) return recogida;
-    }
+    const aparte = await this.fueraDelCaminoDeSiempre(operador, datos);
+    if (aparte) return aparte;
     const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
     if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);
     if (plan.tipo === 'correccion') return this.corregir(operador, { ...datos, plan, causa });
     return this.terminarLaCancelacion(operador, { ...datos, plan, causa, deshechas });
+  }
+
+  /** Lo que la apertura trajo y la corrección vieja ya reemplazada; `null` si sigue el camino de siempre. */
+  private async fueraDelCaminoDeSiempre(operador: Operador, datos: Deshaciendo): Promise<Generado | null> {
+    const { plan, contexto, evento } = datos;
+    const { cancelacion } = plan;
+    if (cancelacion.siLoRecogioLaApertura) return null;
+    const anulando = { ...datos, cancelacion };
+    const recogida =
+      (await this.loRecogido.procesar(operador, anulando)) ??
+      (await this.chequeLigado.procesar(operador, anulando)) ??
+      (await this.posfechado.procesar(operador, anulando));
+    // Lo que Cultivos asignó desde este origen se vuelve a planear también al corregir lo recogido.
+    if (recogida && plan.tipo === 'correccion') {
+      const causa = { eventoId: evento.id, nombre: evento.nombre };
+      await this.replaneador.replanear(operador, { origen: cancelacion.origen, causa, contexto });
+    }
+    return recogida ?? this.correccionReemplazada(datos);
+  }
+
+  /** Una corrección que algo posterior ya reemplazó no deshace ni asienta nada (al rearmar o regenerar). */
+  private async correccionReemplazada({ evento, plan }: Deshaciendo): Promise<Generado | null> {
+    if (evento.nombre !== CORRECCION) return null;
+    const reemplazada = await reemplazadaDespues(this.dependencias, evento, plan.cancelacion.origen);
+    return reemplazada ? { estado: 'sin_partida', reprocesar: [] } : null;
   }
 
   private async terminarLaCancelacion(

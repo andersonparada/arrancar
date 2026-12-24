@@ -8,11 +8,14 @@ import { ContabilizadorDePartida } from '../partidas/contabilizador-de-partida.j
 import { RECURSO_DE_PARTIDAS } from '../partidas/dependencias-de-partidas.js';
 import { AjustadorDeReversa } from './ajustador-de-reversa.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
+import { vigentesDelMomento } from './partidas-del-momento.js';
 
 /** El evento que deshace la partida: su id y su nombre (el motivo que queda en la partida y en la auditoría). */
 export interface CausaDeLaCancelacion {
   eventoId: string;
   nombre: string;
+  /** El orden de llegada del evento: lo que nació de uno posterior no se deshace con él. */
+  numero?: number;
 }
 
 /**
@@ -31,11 +34,9 @@ export class CanceladorDePartidas {
 
   /** @throws PeriodoContableCerrado o PeriodoDefinitivo si hay que anular una partida cuyo período ya no admite cambios. */
   async exigirSinVeto(plan: CancelacionPlanificada): Promise<void> {
-    const { cancelacion, origen } = plan;
+    const { cancelacion } = plan;
     if (cancelacion.forma !== 'cancelar' || cancelacion.sinVeto) return;
-    for (const partida of await this.dependencias.origenes.vigentesDe(origen)) {
-      (await this.periodoDe(partida)).exigirAbierto();
-    }
+    for (const partida of await this.propiasDe(plan)) (await this.periodoDe(partida)).exigirAbierto();
   }
 
   /** @returns cuántas partidas se anularon o se reversaron (cero: el hecho no tenía partida que deshacer). */
@@ -43,9 +44,15 @@ export class CanceladorDePartidas {
     operador: Operador,
     datos: { plan: CancelacionPlanificada; causa: CausaDeLaCancelacion },
   ): Promise<number> {
-    const vigentes = await this.dependencias.origenes.vigentesDe(datos.plan.origen);
+    const vigentes = await this.propiasDe(datos.plan, datos.causa.numero);
     for (const partida of vigentes) await this.deshacer(operador, { partida, ...datos });
     return vigentes.length;
+  }
+
+  /** La que quitó lo que recogió la apertura se queda: solo la anula un rearme (CT-ORI-h). */
+  private async propiasDe({ origen }: CancelacionPlanificada, numero?: number): Promise<Partida[]> {
+    const vigentes = await vigentesDelMomento(this.dependencias, origen, numero);
+    return vigentes.filter((partida) => !partida.instantanea().deLoRecogido);
   }
 
   /** Las de algo que recogió la apertura se reversan aunque su mes siga abierto, y quedan marcadas (CT-ORI-h). */
@@ -106,8 +113,10 @@ export class CanceladorDePartidas {
 
   private async ajustesDe(partida: Partida, plan: CancelacionPlanificada) {
     const declarado = plan.cancelacion.ajustes?.periodoDeclarado ?? false;
+    const { bancoALaTransitoria, transitoriaAlBanco } = plan.cancelacion.ajustes ?? {};
     const cerrados = await this.dependencias.calendario.ejerciciosCerrados();
-    return { ivaDeUnaDeclaracion: declarado, ejercicioCerrado: cerrados.has(partida.ejercicio) };
+    const ejercicioCerrado = cerrados.has(partida.ejercicio);
+    return { ivaDeUnaDeclaracion: declarado, ejercicioCerrado, bancoALaTransitoria, transitoriaAlBanco };
   }
 
   private periodoDe(partida: Partida) {

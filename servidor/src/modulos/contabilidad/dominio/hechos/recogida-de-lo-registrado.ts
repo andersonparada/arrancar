@@ -1,0 +1,96 @@
+import { informanteDe } from './auxiliares-de-la-apertura.js';
+import { nombreDeModulo } from './modulos-que-informan.js';
+import type { CandidataDeContraria } from './partida-contraria.js';
+import type { LineaPlanificada, PartidaPlanificada } from './plan-de-hecho.js';
+
+/** Lo que hace falta saber además de las partidas que el documento habría tenido. */
+export interface SituacionDeLoRegistrado {
+  /** El módulo dueño de lo que está por asignar (Caja chica o Cuentas por liquidar). */
+  destino: string;
+  /** Se desligó un cheque de apertura: el cheque sigue en el banco. */
+  desligado: boolean;
+}
+
+const DESLIGADO = 'Pago desligado de un cheque de apertura que sigue en el banco. Se salda al clasificar el cheque';
+
+const MOVIMIENTO =
+  'Movimiento bancario que la apertura ya incluía. Se salda contra el gasto o contra ajustes de ejercicios anteriores';
+
+const DESCRIPCIONES: Partial<Record<LineaPlanificada['rol'], string>> = {
+  puente_de_apertura: 'Pago que la apertura ya incluía. Se salda contra Puente de apertura',
+  cuenta_bancaria: MOVIMIENTO,
+  concepto_bancario: MOVIMIENTO,
+  pagos_por_aplicar: MOVIMIENTO,
+  isr_sobre_intereses: MOVIMIENTO,
+};
+
+function descripcionDe(rol: LineaPlanificada['rol'], glosa: string): string {
+  return (
+    DESCRIPCIONES[rol] ??
+    `${glosa}, que la apertura ya incluía. Se salda contra el gasto o, si es de otro ejercicio, contra ajustes de ejercicios anteriores`
+  );
+}
+
+/** Lo que dice una línea cuyo saldo nadie puso en la apertura porque su módulo no informó. */
+function sinInformar(rol: LineaPlanificada['rol'], { destino }: SituacionDeLoRegistrado, glosa: string) {
+  const informante = informanteDe(rol);
+  const modulo = informante.tipo === 'destino' ? destino : informante.tipo === 'modulo' ? informante.modulo : null;
+  if (modulo === null) return undefined;
+  return (
+    `${glosa}: ${nombreDeModulo(modulo)} no informó este saldo en la apertura. ` +
+    'Se salda contra la cuenta donde el contador dejó ese saldo'
+  );
+}
+
+const porRegularizar = (
+  linea: LineaPlanificada,
+  { glosa, situacion }: { glosa: string; situacion: SituacionDeLoRegistrado },
+) => ({
+  concepto: `${linea.rol}:${linea.llave ?? ''}`,
+  descripcion: descripcionDe(linea.rol, glosa),
+  sinInformar: sinInformar(linea.rol, situacion, glosa),
+});
+
+function candidata(
+  original: LineaPlanificada,
+  datos: { glosa: string; situacion: SituacionDeLoRegistrado },
+): CandidataDeContraria {
+  const linea = { ...original, debe: original.haber, haber: original.debe, descripcion: null };
+  const delCheque = datos.situacion.desligado && linea.rol === 'cuenta_bancaria';
+  const transitoria = porRegularizar(linea, datos);
+  return {
+    linea,
+    fueraDeSuCuenta: delCheque,
+    porRegularizar: delCheque ? { ...transitoria, descripcion: DESLIGADO } : transitoria,
+  };
+}
+
+/** Las líneas que quitan lo que la apertura trajo: las de las partidas que habría tenido el documento, al revés. */
+export function candidatasDeLoRegistrado(
+  partidas: readonly PartidaPlanificada[],
+  situacion: SituacionDeLoRegistrado,
+): CandidataDeContraria[] {
+  return partidas.flatMap(({ glosa, lineas }) => lineas.map((linea) => candidata(linea, { glosa, situacion })));
+}
+
+const DIFERENCIA =
+  'Diferencia de una nota bancaria que la apertura ya incluía. ' +
+  'Se salda contra el gasto o contra ajustes de ejercicios anteriores';
+
+/**
+ * Para medir una corrección contra lo que trae la apertura (CT-ORI-h): lo recogido al revés y la nota como quedó, al
+ * derecho. Juntas y netas por cuenta son solo la diferencia.
+ */
+export function candidatasDeLaCorreccion(
+  { recogidas, nueva }: { recogidas: readonly PartidaPlanificada[]; nueva: PartidaPlanificada },
+  situacion: SituacionDeLoRegistrado,
+): CandidataDeContraria[] {
+  const quedan = nueva.lineas.map((linea) => ({
+    linea: { ...linea, descripcion: null },
+    porRegularizar: porRegularizar(linea, { glosa: nueva.glosa, situacion }),
+  }));
+  return [...candidatasDeLoRegistrado(recogidas, situacion), ...quedan].map((una) => ({
+    ...una,
+    porRegularizar: { ...una.porRegularizar, descripcion: DIFERENCIA },
+  }));
+}

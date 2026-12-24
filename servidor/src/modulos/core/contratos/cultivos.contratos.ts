@@ -31,6 +31,11 @@ export interface DatosDeJornales extends BaseDeEventoDeCultivos {
   prestacionesCentavos: number;
   cuotasPatronalesCentavos: number;
   cargaLaboralCentavos: number;
+  /**
+   * Solo al anular: la labor es anterior a la fecha de inicio de la empresa, así que Cultivos deja de contarla en todos
+   * los cortes y Contabilidad no espera verla hasta el día de la anulación.
+   */
+  anteriorAlInicio?: boolean;
 }
 
 /** Un insumo de la aplicación con el tipo de inventario del artículo: Contabilidad usa el inventario de ese tipo (§9.3). */

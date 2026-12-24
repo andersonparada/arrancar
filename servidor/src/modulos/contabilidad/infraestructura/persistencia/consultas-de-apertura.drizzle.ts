@@ -20,11 +20,11 @@ import { terceroVisible } from './lectura-reservada.js';
 import { partidas } from './partidas.tablas.js';
 import {
   comoAnteriorAlInicio,
-  comprasAnuladasSinPartida,
-  tardiasAnuladas,
+  altasAnuladasSinPartida,
   conSuHecho,
   loRegistradoTarde,
   moduloQueInforma,
+  tardiasAnuladas,
 } from './registradas-tarde.sql.js';
 import type { RepositorioPartidasDrizzle } from './repositorio-partidas.drizzle.js';
 
@@ -103,7 +103,7 @@ export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
   }
 
   anuladasSinPartida(fechaDeInicio: string): Promise<AnuladaSinPartida[]> {
-    return comprasAnuladasSinPartida(fechaDeInicio);
+    return altasAnuladasSinPartida(fechaDeInicio);
   }
 
   tardiasAnuladas(): Promise<TardiaAnulada[]> {

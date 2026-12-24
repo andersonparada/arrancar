@@ -123,6 +123,9 @@ export class RevisorDeCuentas {
         ? await this.dependencias.consultas.manualesEnCuentasDeControl(clave)
         : 0,
       registrosTardios: hayDiferencias ? await this.dependencias.consultas.registrosTardios(clave) : 0,
+      corregidos: hayDiferencias
+        ? await this.dependencias.consultas.corregidoDespuesDe(fechasDeClave(clave).hasta)
+        : [],
     };
     return hallazgosDeCuadratura(resultado, { etiquetas, explicaciones });
   }

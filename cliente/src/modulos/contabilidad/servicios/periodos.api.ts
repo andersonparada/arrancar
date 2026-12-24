@@ -32,6 +32,8 @@ export interface Hallazgo {
   codigo: string;
   nivel: 'pide_motivo' | 'aviso';
   mensaje: string;
+  /** El motivo que el servidor sugiere para cerrar; se puede cambiar. */
+  motivoPropuesto?: string;
 }
 
 export interface CifraDeCierre {

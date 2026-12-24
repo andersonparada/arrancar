@@ -43,6 +43,8 @@ export interface PartidaPlanificada {
   glosa: string;
   origen: OrigenDePartida;
   lineas: LineaPlanificada[];
+  /** Las líneas si el hecho, anterior al inicio, se registra con la apertura ya armada; sin ellas, las mismas. */
+  lineasSiLlegaTarde?: LineaPlanificada[];
   /**
    * Una reclasificación entre cuentas: las líneas con la misma cuenta se compensan y, si no queda nada (los conceptos
    * nuevo y viejo van a la misma cuenta), no hay partida.
@@ -80,6 +82,10 @@ export interface PartidaPlanificada {
 export interface AjustesDeReversa {
   /** El IVA ya se usó en una declaración presentada: la reversa no lo acredita, va a `iva_por_rectificar`. */
   periodoDeclarado: boolean;
+  /** Lo que salió del banco sigue fuera de él (cheque desligado): la reversa no lo devuelve, va a la transitoria. */
+  bancoALaTransitoria?: boolean;
+  /** Lo que un cheque ligado tarde llevó a la transitoria vuelve al banco: el id de su cuenta bancaria. */
+  transitoriaAlBanco?: string;
 }
 
 /** Cómo se deshace lo ya contabilizado de un origen. */
@@ -269,7 +275,8 @@ function partidaDesdeElInicio(
   evento: EventoParaRegla,
 ): PlanDePartida | null {
   if (!despuesDeArmar(evento, contexto)) return null;
-  return { tipo: 'partida', partida: { ...plan.partida, fechaDelHecho: contexto.fechaDeInicio } };
+  const lineas = plan.partida.lineasSiLlegaTarde ?? plan.partida.lineas;
+  return { tipo: 'partida', partida: { ...plan.partida, lineas, fechaDelHecho: contexto.fechaDeInicio } };
 }
 
 type PlanDeVarias = Extract<PlanDeHecho, { tipo: 'partidas' | 'en_espera' }>;

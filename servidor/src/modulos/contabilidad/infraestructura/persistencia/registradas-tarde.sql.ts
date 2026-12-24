@@ -1,11 +1,16 @@
-import { and, eq, inArray, lt, notExists, or, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, lt, notExists, or, isNull, sql, type SQLWrapper } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { DatosDeDocumentoRegistrado } from '../../../core/contratos/libro-de-compras.contratos.js';
 import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { AnuladaSinPartida, TardiaAnulada } from '../../aplicacion/puertos/puertos-de-apertura.js';
 import type { HechoPorAnotar } from '../../aplicacion/puertos/puertos-de-hechos.js';
-import { ALTA_DE_LA_COMPRA, ANULACION_DE_LA_COMPRA } from '../../dominio/hechos/reglas/libro-de-compras-registrado.js';
+import {
+  ALTAS_QUE_SE_ANULAN,
+  SE_VUELVEN_A_ASENTAR,
+  type AltaQueSeAnula,
+} from '../../dominio/hechos/anulaciones-de-lo-recogido.js';
+import { ALTA_DE_LA_COMPRA } from '../../dominio/hechos/reglas/libro-de-compras-registrado.js';
 import { hechos } from './hechos.tablas.js';
 import { partidas } from './partidas.tablas.js';
 
@@ -57,64 +62,100 @@ export function loRegistradoTarde(fechaDeInicio: string) {
       and(inArray(partidas.id, tardias), anterior),
       and(
         inArray(partidas.reversaDeId, tardias),
-        // La compra registrada tarde y anulada entra en la apertura nueva: su reversa se vuelve a hacer como contraria.
-        or(anterior, inArray(hechos.nombre, [DEVUELTO_A_CONSTRUCCION, ANULACION_DE_LA_COMPRA])),
+        // Lo registrado tarde y anulado entra en la apertura nueva: su reversa se vuelve a hacer como contraria.
+        or(anterior, inArray(hechos.nombre, [DEVUELTO_A_CONSTRUCCION, ...SE_VUELVEN_A_ASENTAR])),
       ),
     ),
   );
 }
 
-/** Las altas y sus anulaciones: el mismo documento en el registro de eventos del core. */
-const alta = alias(registroDeEventos, 'alta');
-const anulacion = alias(registroDeEventos, 'anulacion');
-const suAnulacion = alias(hechos, 'su_anulacion');
-
-const delMismoDocumento = and(
-  eq(anulacion.nombre, ANULACION_DE_LA_COMPRA),
-  sql`${anulacion.datos} ->> 'documentoId' = ${alta.datos} ->> 'documentoId'`,
-);
-
-/** El alta contabilizada de una compra anterior al inicio sin ninguna partida vigente. */
-function altaSinPartida(fechaDeInicio: string) {
+/** El alta contabilizada de algo anterior al inicio sin ninguna partida vigente. */
+function altaSinPartida(nombre: string, fechaDeInicio: string) {
   const suPartida = transaccionEnCurso()
     .select({ uno: partidas.id })
     .from(partidas)
     .where(and(eq(partidas.hechoEventoId, hechos.eventoId), eq(partidas.estado, 'contabilizada')));
   return and(
-    eq(hechos.nombre, ALTA_DE_LA_COMPRA),
+    eq(hechos.nombre, nombre),
     eq(hechos.estado, 'contabilizado'),
     lt(hechos.fechaDelHecho, fechaDeInicio),
     notExists(suPartida),
   );
 }
 
+/** Las altas y sus anulaciones: el mismo documento en el registro de eventos del core. */
+const alta = alias(registroDeEventos, 'alta');
+const anulacion = alias(registroDeEventos, 'anulacion');
+const intermedia = alias(registroDeEventos, 'intermedia');
+const suAnulacion = alias(hechos, 'su_anulacion');
+
+const delDocumento = (datos: SQLWrapper, llave: string) => sql`${datos} ->> ${llave} = ${alta.datos} ->> ${llave}`;
+
 /**
- * Las altas de compras anteriores al inicio, contabilizadas, que ya no tienen partida vigente porque al anularlas se
- * anuló (error de captura con su mes abierto). La apertura nueva las trae hasta el día en que se anularon.
+ * La primera salida del documento después de su alta, y solo si fue una anulación: quien se devolvió y se asignó otra vez
+ * tiene otra alta.
  */
-export async function comprasAnuladasSinPartida(fechaDeInicio: string): Promise<AnuladaSinPartida[]> {
-  const destino = sql<string | null>`${alta.datos} ->> 'destino'`;
-  const filas = await transaccionEnCurso()
-    .select({ hecho: hechos, anulacionEventoId: anulacion.id, destino })
-    .from(hechos)
-    .innerJoin(alta, eq(alta.id, hechos.eventoId))
-    .innerJoin(anulacion, delMismoDocumento)
-    .innerJoin(suAnulacion, and(eq(suAnulacion.eventoId, anulacion.id), eq(suAnulacion.estado, 'contabilizado')))
-    .where(altaSinPartida(fechaDeInicio));
-  return filas.map(({ hecho, anulacionEventoId, destino: modulo }) => ({
-    alta: comoAnteriorAlInicio(hecho),
-    anulacionEventoId,
-    moduloQueInforma: modulo ?? 'libro-de-compras',
-  }));
+function suPrimeraSalida({ anulacion: nombre, llave, soloSi }: AltaQueSeAnula) {
+  const antes = transaccionEnCurso()
+    .select({ uno: intermedia.id })
+    .from(intermedia)
+    .where(
+      and(
+        eq(intermedia.nombre, nombre),
+        delDocumento(intermedia.datos, llave),
+        gt(intermedia.numero, alta.numero),
+        lt(intermedia.numero, anulacion.numero),
+      ),
+    );
+  return and(
+    eq(anulacion.nombre, nombre),
+    delDocumento(anulacion.datos, llave),
+    gt(anulacion.numero, alta.numero),
+    soloSi && sql`${anulacion.datos} ->> ${soloSi.dato} = ${soloSi.valor}`,
+    notExists(antes),
+  );
 }
 
-/** La anulación del mismo documento, esté como esté en la bandeja. */
-const anulacionDelAlta = () =>
-  transaccionEnCurso()
+async function anuladasDe(par: AltaQueSeAnula, fechaDeInicio: string): Promise<AnuladaSinPartida[]> {
+  // En una compra informa el saldo su destino; en lo demás, el módulo del alta.
+  const informa = sql<string>`coalesce(${alta.datos} ->> 'destino', split_part(${alta.nombre}, '.', 1))`;
+  const filas = await transaccionEnCurso()
+    .select({ hecho: hechos, anulacionEventoId: anulacion.id, moduloQueInforma: informa })
+    .from(hechos)
+    .innerJoin(alta, eq(alta.id, hechos.eventoId))
+    .innerJoin(anulacion, suPrimeraSalida(par))
+    .innerJoin(suAnulacion, and(eq(suAnulacion.eventoId, anulacion.id), eq(suAnulacion.estado, 'contabilizado')))
+    .where(altaSinPartida(par.alta, fechaDeInicio));
+  return filas.map(({ hecho, ...resto }) => ({ alta: comoAnteriorAlInicio(hecho), ...resto }));
+}
+
+/**
+ * Las altas anteriores al inicio, contabilizadas, que ya no tienen partida vigente porque al anularlas se anuló (error de
+ * captura con su mes abierto, o un comprobante o gasto anulado). La apertura nueva las trae hasta el día en que se
+ * anularon.
+ */
+export async function altasAnuladasSinPartida(fechaDeInicio: string): Promise<AnuladaSinPartida[]> {
+  const anuladas: AnuladaSinPartida[] = [];
+  for (const par of ALTAS_QUE_SE_ANULAN) anuladas.push(...(await anuladasDe(par, fechaDeInicio)));
+  return anuladas;
+}
+
+/** La anulación del mismo documento, esté como esté en la bandeja, con el mismo criterio que usa la apertura nueva. */
+function anulacionDelAlta() {
+  const deCadaPar = ALTAS_QUE_SE_ANULAN.map((par) =>
+    and(
+      eq(alta.nombre, par.alta),
+      eq(anulacion.nombre, par.anulacion),
+      delDocumento(anulacion.datos, par.llave),
+      par.soloSi && sql`${anulacion.datos} ->> ${par.soloSi.dato} = ${par.soloSi.valor}`,
+    ),
+  );
+  return transaccionEnCurso()
     .select({ uno: anulacion.id })
     .from(anulacion)
-    .innerJoin(alta, and(eq(alta.id, hechos.eventoId), eq(alta.nombre, ALTA_DE_LA_COMPRA)))
-    .where(delMismoDocumento);
+    .innerJoin(alta, eq(alta.id, hechos.eventoId))
+    .where(and(gt(anulacion.numero, alta.numero), or(...deCadaPar)));
+}
 
 /**
  * Los hechos que quedaron como anteriores al inicio porque al cancelar la apertura se anuló su partida registrada tarde.
