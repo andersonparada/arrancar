@@ -63,16 +63,14 @@ export class ConsultasDeFondosDrizzle implements ConsultasDeFondos {
     if (filtro.localidadId) condiciones.push(eq(fondos.localidadId, filtro.localidadId));
     const donde = and(...condiciones);
     const bd = transaccionEnCurso();
-    const [filas, [total]] = await Promise.all([
-      bd
-        .select()
-        .from(fondos)
-        .where(donde)
-        .orderBy(asc(fondos.nombre), asc(fondos.id))
-        .limit(filtro.limite)
-        .offset((filtro.pagina - 1) * filtro.limite),
-      bd.select({ total: count() }).from(fondos).where(donde),
-    ]);
+    const filas = await bd
+      .select()
+      .from(fondos)
+      .where(donde)
+      .orderBy(asc(fondos.nombre), asc(fondos.id))
+      .limit(filtro.limite)
+      .offset((filtro.pagina - 1) * filtro.limite);
+    const [total] = await bd.select({ total: count() }).from(fondos).where(donde);
     return { filas: filas.map(aFondo), total: total?.total ?? 0 };
   }
 

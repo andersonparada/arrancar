@@ -33,7 +33,8 @@ export class ObtenerCorreosDeProveedor {
       const tercero = await repositorio.buscarDeProveedor(proveedorId);
       if (!tercero) throw new RecursoNoEncontrado('El proveedor');
       const terceroId = tercero.id.valor;
-      const [datos, personas] = await Promise.all([consultas.obtener(terceroId), contactos.listarDeTercero(terceroId)]);
+      const datos = await consultas.obtener(terceroId);
+      const personas = await contactos.listarDeTercero(terceroId);
       return {
         terceroId,
         nombre: datos.nombreMostrar,

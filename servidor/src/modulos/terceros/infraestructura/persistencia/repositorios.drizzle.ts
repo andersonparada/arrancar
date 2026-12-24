@@ -23,10 +23,8 @@ export class RepositorioTercerosDrizzle implements RepositorioTerceros {
     const tx = transaccionEnCurso();
     const [fila] = await tx.select().from(terceros).where(eq(terceros.id, id.valor));
     if (!fila) return null;
-    const [[cliente], [proveedor]] = await Promise.all([
-      tx.select().from(clientes).where(eq(clientes.terceroId, id.valor)),
-      tx.select().from(proveedores).where(eq(proveedores.terceroId, id.valor)),
-    ]);
+    const [cliente] = await tx.select().from(clientes).where(eq(clientes.terceroId, id.valor));
+    const [proveedor] = await tx.select().from(proveedores).where(eq(proveedores.terceroId, id.valor));
     return mapeadorDeTercero.aEntidad(fila, { cliente, proveedor });
   }
 

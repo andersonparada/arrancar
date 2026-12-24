@@ -8,6 +8,7 @@ import type {
   FilaDeSaldoDto,
 } from '../../dto/saldos-al-corte.dto.js';
 import type { TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 /** El tipo de una moneda a una fecha de corte, o `null` si no hay un tipo utilizable. */
 export interface TipoAlCorte {
@@ -75,7 +76,7 @@ export class EquivalentesAlCorte {
   }
 
   conEquivalentesDeSaldo(moneda: string, filas: readonly FilaDeSaldoDto[]): Promise<FilaDeSaldoDto[]> {
-    return Promise.all(filas.map((fila) => this.conEquivalenteDeSaldo(moneda, fila)));
+    return unoPorUno(filas, (fila) => this.conEquivalenteDeSaldo(moneda, fila));
   }
 
   /** Las monedas sin tipo al corte, para avisarlo. */

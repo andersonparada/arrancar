@@ -53,7 +53,8 @@ export class ReintentarCorreo {
 
   private async exigirCupo(direcciones: string[]): Promise<void> {
     const { repositorio, parametros } = this.dependencias;
-    const [uso, topes] = await Promise.all([repositorio.reservarCupo(direcciones), parametros.topes()]);
+    const uso = await repositorio.reservarCupo(direcciones);
+    const topes = await parametros.topes();
     verificarCupos(uso, topes, direcciones);
   }
 }

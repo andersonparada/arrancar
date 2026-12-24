@@ -6,11 +6,9 @@ import type { FactoresDeSuperficie, UnidadDeSuperficie } from '../dominio/superf
 /** Lee de la configuración por niveles las unidades de superficie que define Parcelas (su `dependeDe`). */
 export class ConfiguracionDeSuperficiesEnConfiguracion implements ConfiguracionDeSuperficies {
   async factores(operador: Operador): Promise<FactoresDeSuperficie> {
-    const [metrosPorVara, varasCuadradasPorManzana, varasCuadradasPorCaballeria] = await Promise.all([
-      this.leer(operador, 'parcelas.unidades.metros_por_vara'),
-      this.leer(operador, 'parcelas.unidades.varas_cuadradas_por_manzana'),
-      this.leer(operador, 'parcelas.unidades.varas_cuadradas_por_caballeria'),
-    ]);
+    const metrosPorVara = await this.leer(operador, 'parcelas.unidades.metros_por_vara');
+    const varasCuadradasPorManzana = await this.leer(operador, 'parcelas.unidades.varas_cuadradas_por_manzana');
+    const varasCuadradasPorCaballeria = await this.leer(operador, 'parcelas.unidades.varas_cuadradas_por_caballeria');
     return { metrosPorVara, varasCuadradasPorManzana, varasCuadradasPorCaballeria };
   }
 

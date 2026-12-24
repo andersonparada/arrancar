@@ -79,11 +79,9 @@ export class ArmadorDelAviso {
   async preparar(operador: Operador, pagoId: string): Promise<AvisoPreparado> {
     const { comprobantes, correos, empresa: datosDeLaEmpresa, configuracion } = this.dependencias;
     const comprobante = await comprobantes.ejecutar(operador, pagoId);
-    const [ajustes, empresa, delProveedor] = await Promise.all([
-      configuracion.de(operador),
-      datosDeLaEmpresa.obtener(operador),
-      correos.obtener(operador, comprobante.proveedor.id),
-    ]);
+    const ajustes = await configuracion.de(operador);
+    const empresa = await datosDeLaEmpresa.obtener(operador);
+    const delProveedor = await correos.obtener(operador, comprobante.proveedor.id);
     const posibles = destinatariosPosibles(delProveedor);
     const sinCorreo = posibles.some((p) => p.utilizable) ? null : SIN_CORREO_PARA_AVISOS;
     return {

@@ -3,6 +3,7 @@ import type { ContratoDeRenta } from '../../../../core/contratos/parcelas.contra
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import { ultimaCosecha, type ArticuloCosechado } from '../../../dominio/lo-cosechado.js';
 import type { ContratosDeRenta, RentasDelCiclo } from '../../puertos/renta-en-especie.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 export interface EntradaDeContratosDelCierre {
   ciclo: Ciclo;
@@ -51,7 +52,7 @@ export class ContratosDelCierre {
     const deLasParcelas = await contratos.enEspecieDeParcelas(operador, { parcelaIds, fecha: desde, hasta });
     const conocidos = new Set(deLasParcelas.map((contrato) => contrato.contratoId));
     const conDevengos = (await rentas.contratosConDevengos(ciclo.id.valor)).filter((id) => !conocidos.has(id));
-    const demas = await Promise.all(conDevengos.map((id) => contratos.obtener(operador, id, parcelaIds)));
+    const demas = await unoPorUno(conDevengos, (id) => contratos.obtener(operador, id, parcelaIds));
     return [...deLasParcelas, ...demas];
   }
 }

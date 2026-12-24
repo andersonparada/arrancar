@@ -24,11 +24,9 @@ export async function detalleDelCobro(
   avisos: string[] = [],
 ): Promise<CobroConDetalleDto> {
   const fila = await filaDelCobro(consultas, id);
-  const [aplicaciones, retenciones, ajustes] = await Promise.all([
-    consultas.aplicacionesDe(id),
-    consultas.retencionesDe(id),
-    consultas.ajustesDe(id),
-  ]);
+  const aplicaciones = await consultas.aplicacionesDe(id);
+  const retenciones = await consultas.retencionesDe(id);
+  const ajustes = await consultas.ajustesDe(id);
   return {
     ...cobroDto(fila),
     aplicaciones: aplicaciones.map(lineaDeCobroDto),

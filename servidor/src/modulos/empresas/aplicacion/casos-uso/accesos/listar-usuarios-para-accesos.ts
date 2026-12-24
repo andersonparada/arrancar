@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UsuarioParaAccesosDto } from '../../dto/accesos-a-localidades.dto.js';
 import { veTodasLasLocalidades } from '../../ve-todas-las-localidades.js';
 import type { DependenciasDeAccesos } from './dependencias-de-accesos.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 type Dependencias = Pick<DependenciasDeAccesos, 'unidadDeTrabajo' | 'asignaciones' | 'permisosDeUsuario'>;
 
@@ -13,13 +14,11 @@ export class ListarUsuariosParaAccesos {
     const { unidadDeTrabajo, asignaciones, permisosDeUsuario } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const miembros = await asignaciones.miembros();
-      return Promise.all(
-        miembros.map(async (miembro) => {
-          const asignadas = await permisosDeUsuario.enCuenta(miembro.usuarioId, operador.cuentaId);
-          const roles = asignadas.roles.map((rol) => rol.nombre).sort((a, b) => a.localeCompare(b, 'es'));
-          return { ...miembro, roles, veTodas: veTodasLasLocalidades(asignadas) };
-        }),
-      );
+      return unoPorUno(miembros, async (miembro) => {
+        const asignadas = await permisosDeUsuario.enCuenta(miembro.usuarioId, operador.cuentaId);
+        const roles = asignadas.roles.map((rol) => rol.nombre).sort((a, b) => a.localeCompare(b, 'es'));
+        return { ...miembro, roles, veTodas: veTodasLasLocalidades(asignadas) };
+      });
     });
   }
 }

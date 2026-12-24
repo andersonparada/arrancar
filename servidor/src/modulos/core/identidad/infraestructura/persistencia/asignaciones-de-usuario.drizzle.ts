@@ -18,17 +18,15 @@ type Persona = { usuarioId: string; cuentaId: string };
 export class AsignacionesDeUsuarioDrizzle implements AsignacionesDeUsuario {
   async rolesDeLaCuenta(cuentaId: string): Promise<Map<string, RolConPermisos>> {
     const tx = transaccionEnCurso();
-    const [filas, permisos] = await Promise.all([
-      tx
-        .select({ rolId: roles.id, nombre: roles.nombre, accesoTotal: roles.accesoTotal })
-        .from(roles)
-        .where(eq(roles.cuentaId, cuentaId)),
-      tx
-        .select({ rolId: rolPermisos.rolId, permiso: rolPermisos.permiso })
-        .from(rolPermisos)
-        .innerJoin(roles, eq(roles.id, rolPermisos.rolId))
-        .where(eq(roles.cuentaId, cuentaId)),
-    ]);
+    const filas = await tx
+      .select({ rolId: roles.id, nombre: roles.nombre, accesoTotal: roles.accesoTotal })
+      .from(roles)
+      .where(eq(roles.cuentaId, cuentaId));
+    const permisos = await tx
+      .select({ rolId: rolPermisos.rolId, permiso: rolPermisos.permiso })
+      .from(rolPermisos)
+      .innerJoin(roles, eq(roles.id, rolPermisos.rolId))
+      .where(eq(roles.cuentaId, cuentaId));
     const conPermisos = filas.map((fila) => ({
       ...fila,
       permisos: permisos.filter((p) => p.rolId === fila.rolId).map((p) => p.permiso),
@@ -38,16 +36,14 @@ export class AsignacionesDeUsuarioDrizzle implements AsignacionesDeUsuario {
 
   async delUsuario(usuarioId: string, cuentaId: string): Promise<AsignacionesPorId> {
     const tx = transaccionEnCurso();
-    const [rolesDelUsuario, directos] = await Promise.all([
-      tx
-        .select({ rolId: usuarioRoles.rolId })
-        .from(usuarioRoles)
-        .where(and(eq(usuarioRoles.usuarioId, usuarioId), eq(usuarioRoles.cuentaId, cuentaId))),
-      tx
-        .select({ permiso: usuarioPermisos.permiso })
-        .from(usuarioPermisos)
-        .where(and(eq(usuarioPermisos.usuarioId, usuarioId), eq(usuarioPermisos.cuentaId, cuentaId))),
-    ]);
+    const rolesDelUsuario = await tx
+      .select({ rolId: usuarioRoles.rolId })
+      .from(usuarioRoles)
+      .where(and(eq(usuarioRoles.usuarioId, usuarioId), eq(usuarioRoles.cuentaId, cuentaId)));
+    const directos = await tx
+      .select({ permiso: usuarioPermisos.permiso })
+      .from(usuarioPermisos)
+      .where(and(eq(usuarioPermisos.usuarioId, usuarioId), eq(usuarioPermisos.cuentaId, cuentaId)));
     return { rolIds: rolesDelUsuario.map((r) => r.rolId), permisos: directos.map((p) => p.permiso) };
   }
 

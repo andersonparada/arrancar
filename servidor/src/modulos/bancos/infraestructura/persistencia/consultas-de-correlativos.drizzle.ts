@@ -68,7 +68,8 @@ export class ConsultasDeCorrelativosDrizzle implements ConsultasDeCorrelativos {
   private async rangoDe({ clave, anio, siguiente }: typeof correlativos.$inferSelect): Promise<RangoDeCorrelativo> {
     const fuente = FUENTES_DE_NUMEROS[clave]!;
     const ultimo = siguiente - 1;
-    const [emitidos, huecos] = await Promise.all([fuente.emitidos(anio), fuente.huecos(anio, ultimo)]);
+    const emitidos = await fuente.emitidos(anio);
+    const huecos = await fuente.huecos(anio, ultimo);
     return { clave, anio, ultimo, emitidos, huecos };
   }
 }

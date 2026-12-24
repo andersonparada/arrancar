@@ -18,11 +18,9 @@ async function unidadDe(
   configuracion: DependenciasDeSuperficie['configuracion'],
   operador: Operador,
 ): Promise<UnidadParaMostrar> {
-  const [unidad, factores, varasPorLadoDeCuerda] = await Promise.all([
-    configuracion.unidadParaMostrar(operador),
-    configuracion.factores(operador),
-    configuracion.varasPorLadoDeCuerda(operador),
-  ]);
+  const unidad = await configuracion.unidadParaMostrar(operador);
+  const factores = await configuracion.factores(operador);
+  const varasPorLadoDeCuerda = await configuracion.varasPorLadoDeCuerda(operador);
   return { unidad, factores, varasPorLadoDeCuerda };
 }
 

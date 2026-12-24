@@ -140,6 +140,12 @@ export function transaccionEnCurso(): Transaccion {
 }
 ```
 
+**Una consulta a la vez (PG-9).** La transacción tiene una sola conexión y `pg` (desde la 9) no admite dos consultas
+a la vez sobre ella. En `servidor/src/modulos/` está prohibido `Promise.all`, `allSettled` y `any` (ESLint): se espera
+una consulta tras otra, y una lista se recorre con `unoPorUno` (`core/compartido/aplicacion/concurrencia.ts`). Solo si
+como mucho uno de dos trabajos consulta la base (cifrar, procesar una imagen) se usa `aLaVezSinCompartirConexion`.
+La regla no alcanza a las pruebas; Planilla es la única excepción de código, hasta que se corrija.
+
 ### 4.1.1 Defensa en profundidad de las tablas de `core`
 
 Diseño y razones: `docs/modulos/diseno-rls-de-core.md`. Cubre errores de programación, no una inyección de SQL.

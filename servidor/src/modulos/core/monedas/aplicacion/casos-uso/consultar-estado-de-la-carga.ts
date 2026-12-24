@@ -46,11 +46,9 @@ export class ConsultarEstadoDeLaCarga {
   async ejecutar(opciones: { limite: number; moneda?: string | undefined }): Promise<EstadoDeLaCarga> {
     const { bitacora, reloj, cerrojo } = this.dependencias;
     const hoy = await reloj.hoy();
-    const [monedas, consultas, enCurso] = await Promise.all([
-      bitacora.monedasConCodigo(),
-      bitacora.ultimasConsultas(opciones),
-      cerrojo.estaTomado(),
-    ]);
+    const monedas = await bitacora.monedasConCodigo();
+    const consultas = await bitacora.ultimasConsultas(opciones);
+    const enCurso = await cerrojo.estaTomado();
     const series: EstadoDeLaSerie[] = [];
     for (const moneda of monedas) series.push(await this.estadoDe(moneda, hoy));
     return { hoy, enCurso, series, consultas };

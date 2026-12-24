@@ -11,6 +11,7 @@ import {
   type DependenciasDeEdicion,
 } from '../../apoyo/documentos/dependencias-de-documentos.js';
 import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 interface Dependencias extends DependenciasDeEdicion {
   auditoria: Auditoria;
@@ -47,7 +48,7 @@ export class RegistrarContrasenaDelCliente extends CasoDeUsoConFuncion<
     const contrasena = validarContrasena(pedido.contrasena, guardados);
     await this.auditarLasCorregidas(guardados);
     await documentos.guardarContrasena(ids, contrasena);
-    return Promise.all(ids.map((id) => dtoDelDocumento(this.dependencias, operador, id)));
+    return unoPorUno(ids, (id) => dtoDelDocumento(this.dependencias, operador, id));
   }
 
   private async cargar(ids: readonly string[]): Promise<DocumentoPorCobrar[]> {

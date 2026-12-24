@@ -9,6 +9,7 @@ import { reaperturas } from '../saldo-reabierto.js';
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type { LibroDeVentasProcesado, RepositorioDeAplicaciones } from '../../puertos/puertos-de-aplicaciones.js';
 import type { RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 interface Dependencias {
   documentos: RepositorioDeDocumentos;
@@ -57,9 +58,10 @@ export class AplicarAbonoRecibido implements AplicadorDeAbonoRecibido {
 
   private conSaldo(cargos: readonly DocumentoPorCobrar[]) {
     const { consultas } = this.dependencias;
-    return Promise.all(
-      cargos.map(async ({ id }) => ({ id, saldoCentavos: (await consultas.buscar(id))?.saldoCentavos ?? 0 })),
-    );
+    return unoPorUno(cargos, async ({ id }) => ({
+      id,
+      saldoCentavos: (await consultas.buscar(id))?.saldoCentavos ?? 0,
+    }));
   }
 
   /**

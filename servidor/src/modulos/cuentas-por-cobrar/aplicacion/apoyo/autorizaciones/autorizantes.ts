@@ -13,6 +13,7 @@ import type { ConsultasDeAccesosACajas } from '../../puertos/puertos-de-cajas.js
 import type { ConsultasDeAutorizantes, PerdidaDeAcceso } from '../../puertos/puertos-de-autorizaciones.js';
 import { tienePermiso } from '../../tiene-permiso.js';
 import { veTodasLasCajas } from '../../ve-todas-las-cajas.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 interface Dependencias {
   accesos: ConsultasDeAccesosACajas;
@@ -107,15 +108,15 @@ export class Autorizantes {
   private async otrasQuePuedenAutorizar(contexto: Contexto, usuarioIds: string[]): Promise<string[]> {
     const sinVeto = usuarioIds.filter((usuarioId) => !contexto.regla.vetados?.includes(usuarioId));
     const conPermiso = await this.conElPermiso(contexto, sinVeto);
-    const usan = await Promise.all(conPermiso.map((usuarioId) => this.usaLaCaja(contexto, usuarioId)));
+    const usan = await unoPorUno(conPermiso, (usuarioId) => this.usaLaCaja(contexto, usuarioId));
     return conPermiso.filter((_, posicion) => usan[posicion]);
   }
 
   private async conElPermiso({ operador, regla }: Contexto, usuarioIds: string[]): Promise<string[]> {
     const { permiso } = regla;
     if (!permiso) return [];
-    const asignaciones = await Promise.all(
-      usuarioIds.map((usuarioId) => this.dependencias.permisosDeUsuario.enCuenta(usuarioId, operador.cuentaId)),
+    const asignaciones = await unoPorUno(usuarioIds, (usuarioId) =>
+      this.dependencias.permisosDeUsuario.enCuenta(usuarioId, operador.cuentaId),
     );
     return usuarioIds.filter((_, posicion) => tienePermiso(asignaciones[posicion]!, permiso));
   }

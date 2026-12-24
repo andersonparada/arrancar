@@ -18,10 +18,8 @@ export async function nombresDeUbicaciones(
   ubicaciones: UbicacionesEnEmpresas,
   filas: readonly FilaConUbicacion[],
 ): Promise<NombresDeUbicaciones> {
-  const [localidades, departamentos] = await Promise.all([
-    ubicaciones.localidades(sinRepetir(filas.map((fila) => fila.localidadId))),
-    ubicaciones.departamentos(sinRepetir(filas.map((fila) => fila.departamentoId))),
-  ]);
+  const localidades = await ubicaciones.localidades(sinRepetir(filas.map((fila) => fila.localidadId)));
+  const departamentos = await ubicaciones.departamentos(sinRepetir(filas.map((fila) => fila.departamentoId)));
   const por = (lista: readonly { id: string; nombre: string }[]) => (id: string | null) =>
     lista.find((elemento) => elemento.id === id)?.nombre ?? null;
   return { localidad: por(localidades), departamento: por(departamentos) };

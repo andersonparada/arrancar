@@ -57,11 +57,9 @@ export class ConfiguracionDeGanaderiaEnConfiguracion implements ConfiguracionDeG
 
   async topesDeIndicadores({ cuentaId, empresaId }: Operador): Promise<TopesDeIndicadores> {
     const leer = (clave: string) => configuracion.lector.obtener<number>(clave, { cuentaId, empresaId });
-    const [diasMaximosDeIntervalo, diasMaximosAbiertos, diasDeAlerta] = await Promise.all([
-      leer('ganaderia.indicadores.dias_maximos_de_intervalo'),
-      leer('ganaderia.indicadores.dias_maximos_abiertos'),
-      leer('ganaderia.indicadores.dias_abiertos_alerta'),
-    ]);
+    const diasMaximosDeIntervalo = await leer('ganaderia.indicadores.dias_maximos_de_intervalo');
+    const diasMaximosAbiertos = await leer('ganaderia.indicadores.dias_maximos_abiertos');
+    const diasDeAlerta = await leer('ganaderia.indicadores.dias_abiertos_alerta');
     return { diasMaximosDeIntervalo, diasMaximosAbiertos, diasDeAlerta };
   }
 

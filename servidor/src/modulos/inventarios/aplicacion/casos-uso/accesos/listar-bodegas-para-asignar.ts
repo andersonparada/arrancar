@@ -12,7 +12,8 @@ export class ListarBodegasParaAsignar {
   ejecutar(operador: Operador): Promise<BodegaParaAsignarDto[]> {
     const { unidadDeTrabajo, consultas, asignaciones } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const [bodegas, accesos] = await Promise.all([consultas.listar(), asignaciones.todas()]);
+      const bodegas = await consultas.listar();
+      const accesos = await asignaciones.todas();
       return bodegas.map(({ id, codigo, nombre, localidadNombre, activo }) => ({
         id,
         codigo,

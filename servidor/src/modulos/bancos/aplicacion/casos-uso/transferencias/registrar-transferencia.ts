@@ -118,10 +118,8 @@ export class RegistrarTransferencia {
 
   private async exigirCuentasActivas(solicitud: SolicitudDeTransferencia): Promise<void> {
     const { consultasMovimientos } = this.dependencias;
-    const [origenActiva, destinoActiva] = await Promise.all([
-      consultasMovimientos.cuentaEstaActiva(solicitud.cuentaOrigenId),
-      consultasMovimientos.cuentaEstaActiva(solicitud.cuentaDestinoId),
-    ]);
+    const origenActiva = await consultasMovimientos.cuentaEstaActiva(solicitud.cuentaOrigenId);
+    const destinoActiva = await consultasMovimientos.cuentaEstaActiva(solicitud.cuentaDestinoId);
     if (!origenActiva || !destinoActiva) throw new CuentaBancariaInactiva();
   }
 
@@ -157,10 +155,8 @@ export class RegistrarTransferencia {
     solicitud: SolicitudDeTransferencia,
   ): Promise<{ nombreOrigen: string; nombreDestino: string }> {
     const { consultasCuentasBancarias } = this.dependencias;
-    const [nombreOrigen, nombreDestino] = await Promise.all([
-      consultasCuentasBancarias.nombreDe(solicitud.cuentaOrigenId),
-      consultasCuentasBancarias.nombreDe(solicitud.cuentaDestinoId),
-    ]);
+    const nombreOrigen = await consultasCuentasBancarias.nombreDe(solicitud.cuentaOrigenId);
+    const nombreDestino = await consultasCuentasBancarias.nombreDe(solicitud.cuentaDestinoId);
     return { nombreOrigen, nombreDestino };
   }
 

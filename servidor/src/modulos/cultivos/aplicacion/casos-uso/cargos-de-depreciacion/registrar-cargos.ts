@@ -21,6 +21,7 @@ import {
   type DependenciasDeCargos,
 } from './dependencias-de-cargos.js';
 import { PreparadorDeCargo, type CargoPreparado, type ContextoDeCargo } from './preparar-cargo.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 /**
  * Los cargos pedidos en orden de activo: dos personas cargando a la vez toman los candados en el mismo orden. Dentro de
@@ -66,7 +67,7 @@ export class RegistrarCargosDeDepreciacion {
       const ids = await this.registrar(operador, { contexto, cargos: enOrdenDeCandados(solicitud.cargos) });
       const delInicio = await avisosDelInicioContable(this.dependencias, { operador, mes: solicitud.mes });
       const avisos = [...avisosDeFecha(fecha), ...delInicio];
-      return Promise.all(ids.map(async (id) => ({ ...(await consultas.obtener(id)), avisos })));
+      return unoPorUno(ids, async (id) => ({ ...(await consultas.obtener(id)), avisos }));
     });
   }
 

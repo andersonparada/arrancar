@@ -8345,3 +8345,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   declarado, notas, soportes y actas, gastos reclasificados, recálculos y lo recogido por la apertura. El cierre sigue
   avisando del saldo de una cuenta que perdió su enlace. Queda por confirmar que la devolución o rebaja fechada antes que su
   nota quede con la fecha de la nota (`docs/modulos/diseno-contabilidad.md`, «CT-ORI-m hecho»).
+- **2026-12-24 — PG-9: una consulta a la vez en cada transacción.** Se quitaron los `Promise.all` de los módulos del
+  servidor (en el mismo orden, sin juntar consultas) y ESLint los prohíbe desde ahora; queda Planilla como única
+  excepción anotada, porque otro paso trabaja ahí. Con un detector temporal sobre `pg`, las cargas de la demo (finca,
+  comercio y oficina) solo lanzan consultas a la vez desde Planilla (`docs/DONDE-QUEDAMOS.md`, PG-9). Sin migración.

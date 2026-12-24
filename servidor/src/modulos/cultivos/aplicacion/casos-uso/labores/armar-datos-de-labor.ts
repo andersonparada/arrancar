@@ -19,6 +19,7 @@ import {
 import type { SolicitudDeLabor, SolicitudDeTrabajador, VistaDeCostos } from '../../dto/labor.dto.js';
 import type { ParametrosDeJornalesDeLaEmpresa, ReferenciasDeLabores } from '../../puertos/labores.js';
 import type { ConfiguracionDeJornales, FechaDeInicioDeLaEmpresa } from '../../puertos/labores.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 /** Lo que el armado entrega: los datos de la labor y lo que hace falta para auditar la tarifa. */
 export interface LaborArmada {
@@ -141,7 +142,7 @@ export class ArmadorDeDatosDeLabor {
   }
 
   private trabajadores(escritos: readonly SolicitudDeTrabajador[]): Promise<DatosDeTrabajador[]> {
-    return Promise.all(escritos.map((escrito) => this.trabajador(escrito)));
+    return unoPorUno(escritos, (escrito) => this.trabajador(escrito));
   }
 
   private async trabajador(escrito: SolicitudDeTrabajador): Promise<DatosDeTrabajador> {

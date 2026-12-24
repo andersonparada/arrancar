@@ -70,11 +70,9 @@ export class ConsultasTercerosDrizzle implements ConsultasTerceros {
 
   async obtenerFicha(terceroId: string): Promise<FichaDeTerceroDto> {
     const tercero = await this.obtener(terceroId);
-    const [contactos, cliente, proveedor] = await Promise.all([
-      this.contactos.listarDeTercero(terceroId),
-      this.papelDeCliente(terceroId),
-      this.papelDeProveedor(terceroId),
-    ]);
+    const contactos = await this.contactos.listarDeTercero(terceroId);
+    const cliente = await this.papelDeCliente(terceroId);
+    const proveedor = await this.papelDeProveedor(terceroId);
     return { ...tercero, contactos, cliente, proveedor };
   }
 

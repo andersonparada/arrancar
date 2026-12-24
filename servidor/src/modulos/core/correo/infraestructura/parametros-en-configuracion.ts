@@ -16,12 +16,10 @@ export class ParametrosEnConfiguracion implements ParametrosDeCorreo {
   }
 
   async topes(): Promise<TopesDeCorreo> {
-    const [porHoraPorCuenta, porDiaPorCuenta, porDiaPorDestinatario, porHoraDeLaInstalacion] = await Promise.all([
-      this.leer(CLAVES_DE_CORREO.topePorHoraPorCuenta),
-      this.leer(CLAVES_DE_CORREO.topePorDiaPorCuenta),
-      this.leer(CLAVES_DE_CORREO.topePorDiaPorDestinatario),
-      this.leer(CLAVES_DE_CORREO.topePorHoraDeLaInstalacion),
-    ]);
+    const porHoraPorCuenta = await this.leer(CLAVES_DE_CORREO.topePorHoraPorCuenta);
+    const porDiaPorCuenta = await this.leer(CLAVES_DE_CORREO.topePorDiaPorCuenta);
+    const porDiaPorDestinatario = await this.leer(CLAVES_DE_CORREO.topePorDiaPorDestinatario);
+    const porHoraDeLaInstalacion = await this.leer(CLAVES_DE_CORREO.topePorHoraDeLaInstalacion);
     return { porHoraPorCuenta, porDiaPorCuenta, porDiaPorDestinatario, porHoraDeLaInstalacion };
   }
 
@@ -30,10 +28,8 @@ export class ParametrosEnConfiguracion implements ParametrosDeCorreo {
   }
 
   async conservacion(): Promise<{ diasDelContenido: number; mesesDeLosMetadatos: number }> {
-    const [diasDelContenido, mesesDeLosMetadatos] = await Promise.all([
-      this.leer(CLAVES_DE_CORREO.diasDeConservacionDelContenido),
-      this.leer(MESES_DE_AUDITORIA),
-    ]);
+    const diasDelContenido = await this.leer(CLAVES_DE_CORREO.diasDeConservacionDelContenido);
+    const mesesDeLosMetadatos = await this.leer(MESES_DE_AUDITORIA);
     return { diasDelContenido, mesesDeLosMetadatos };
   }
 }

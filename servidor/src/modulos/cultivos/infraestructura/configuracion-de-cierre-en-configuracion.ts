@@ -7,11 +7,11 @@ export class ConfiguracionDeCierreEnConfiguracion implements ConfiguracionDeCier
   async metodoVigente(operador: { cuentaId: string; empresaId: string }): Promise<Omit<MetodoDelCierre, 'origen'>> {
     const { cuentaId, empresaId } = operador;
     const leer = <T>(clave: string) => configuracion.lector.obtener<T>(clave, { cuentaId, empresaId });
-    const [coproductoAparte, subproductoAparte, sinProduccionEsperada] = await Promise.all([
-      leer<MetodoDelCierre['coproductoAparte']>('cultivos.cosechas.coproducto_aparte'),
-      leer<MetodoDelCierre['subproductoAparte']>('cultivos.cosechas.subproducto_aparte'),
-      leer<MetodoDelCierre['sinProduccionEsperada']>('cultivos.cosechas.sin_produccion_esperada'),
-    ]);
+    const coproductoAparte = await leer<MetodoDelCierre['coproductoAparte']>('cultivos.cosechas.coproducto_aparte');
+    const subproductoAparte = await leer<MetodoDelCierre['subproductoAparte']>('cultivos.cosechas.subproducto_aparte');
+    const sinProduccionEsperada = await leer<MetodoDelCierre['sinProduccionEsperada']>(
+      'cultivos.cosechas.sin_produccion_esperada',
+    );
     return { coproductoAparte, subproductoAparte, sinProduccionEsperada };
   }
 

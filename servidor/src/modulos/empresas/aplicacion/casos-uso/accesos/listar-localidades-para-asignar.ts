@@ -12,7 +12,8 @@ export class ListarLocalidadesParaAsignar {
   ejecutar(operador: Operador): Promise<LocalidadParaAsignarDto[]> {
     const { unidadDeTrabajo, consultas, asignaciones } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const [localidades, accesos] = await Promise.all([consultas.listar(), asignaciones.todas()]);
+      const localidades = await consultas.listar();
+      const accesos = await asignaciones.todas();
       return localidades.map(({ id, codigo, nombre, tipoNombre, activo }) => ({
         id,
         codigo,

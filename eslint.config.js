@@ -38,6 +38,27 @@ const RESTRICCIONES_POR_CAPA = {
   },
 };
 
+/**
+ * Una transacción tiene una sola conexión y `pg` (desde la 9) no admite dos consultas a la vez sobre ella (PG-9): en los
+ * módulos del servidor nada se lanza en paralelo. Ver `core/compartido/aplicacion/concurrencia.ts`.
+ */
+const SIN_CONSULTAS_A_LA_VEZ = {
+  files: ['servidor/src/modulos/**/*.ts'],
+  // Las pruebas y sus dobles no abren transacciones. Única excepción de código: Planilla todavía tiene consultas en paralelo (pendiente de PG-9). Quitar al corregirlas.
+  ignores: ['**/*.prueba.ts', '**/*.soporte.ts', '**/pruebas/**', 'servidor/src/modulos/planilla/**'],
+  rules: {
+    'no-restricted-properties': [
+      'error',
+      ...['all', 'allSettled', 'any'].map((property) => ({
+        object: 'Promise',
+        property,
+        message:
+          'Dos consultas no pueden ir a la vez en la conexión de una transacción: espérelas una tras otra o use `unoPorUno` (`core/compartido/aplicacion/concurrencia.ts`).',
+      })),
+    ],
+  },
+};
+
 const modulos = readdirSync('servidor/src/modulos', { withFileTypes: true })
   .filter((entrada) => entrada.isDirectory())
   .map((entrada) => entrada.name);
@@ -231,6 +252,7 @@ export default tseslint.config(
 
   ...reglasDeDependencias(),
   COMPONENTES_SIN_SERVICIOS,
+  SIN_CONSULTAS_A_LA_VEZ,
 
   prettier,
 );

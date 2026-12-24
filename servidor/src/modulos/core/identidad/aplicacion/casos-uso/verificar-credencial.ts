@@ -5,6 +5,7 @@ import type { CifradorDeContrasenas } from '../puertos/cifrador-de-contrasenas.j
 import type { LimiteDeIntentos } from '../puertos/limite-de-intentos.js';
 import type { RepositorioUsuarios } from '../puertos/repositorio-usuarios.js';
 import type { CredencialAVerificar, VerificadorDeCredencial } from '../puertos/verificador-de-credencial.js';
+import { aLaVezSinCompartirConexion } from '../../../compartido/aplicacion/concurrencia.js';
 
 interface Dependencias {
   usuarios: RepositorioUsuarios;
@@ -65,10 +66,10 @@ export class VerificarCredencial implements VerificadorDeCredencial {
   /** @returns el id del usuario, o `null` si no sirve por cualquier motivo. */
   private async comprobar(credencial: CredencialAVerificar): Promise<string | null> {
     const usuario = await this.buscar(credencial.usuario);
-    const [coincide, pertenece] = await Promise.all([
+    const [coincide, pertenece] = await aLaVezSinCompartirConexion(
       this.dependencias.cifrador.coincide(usuario?.instantanea().hashContrasena ?? null, credencial.contrasena),
       usuario ? credencial.perteneceALaEmpresa(usuario.id.valor) : false,
-    ]);
+    );
     return usuario && coincide && pertenece && this.puedeAutorizar(usuario) ? usuario.id.valor : null;
   }
 

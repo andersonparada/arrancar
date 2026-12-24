@@ -37,13 +37,11 @@ function condicionesDe(filtro: FiltroDeDocumentos, hoy: string): (SQL | undefine
 export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
   async listar(filtro: FiltroDeDocumentos, { pagina, limite }: PaginacionDeDocumentos, hoy: string) {
     const donde = and(...condicionesDe(filtro, hoy));
-    const [filas, [total]] = await Promise.all([
-      this.seleccionar(donde)
-        .orderBy(desc(documentos.fechaEmision), desc(documentos.creadoEn))
-        .limit(limite)
-        .offset((pagina - 1) * limite),
-      transaccionEnCurso().select({ total: count() }).from(documentos).where(donde),
-    ]);
+    const filas = await this.seleccionar(donde)
+      .orderBy(desc(documentos.fechaEmision), desc(documentos.creadoEn))
+      .limit(limite)
+      .offset((pagina - 1) * limite);
+    const [total] = await transaccionEnCurso().select({ total: count() }).from(documentos).where(donde);
     return { filas: filas.map(aFila), total: total?.total ?? 0 };
   }
 

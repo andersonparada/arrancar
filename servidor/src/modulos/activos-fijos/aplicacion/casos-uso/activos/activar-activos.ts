@@ -15,6 +15,7 @@ import { exigirMesAbierto } from '../traslados/dependencias-de-traslados.js';
 import type { DependenciasDeUso } from './dependencias-de-uso.js';
 import { planearUso } from './plan-de-uso.js';
 import { UbicadorAlPonerEnUso } from './ubicar-al-poner-en-uso.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 /** Lo que se pide poner disponible: los activos, la fecha y parámetros de cada uno, y la ubicación común. */
 export interface PedidoDeActivar {
@@ -107,7 +108,7 @@ export class ActivadorDeActivos {
     for (const activo of activos) eventos.push(await this.ponerUno(activo, contexto));
     const { fechaDeInicioDeUso: fecha, ubicacion } = pedido;
     if (ubicacion) eventos.push(...(await this.ubicador.ubicar({ operador, activos, fecha, ubicacion })));
-    const fichas = await Promise.all(pedido.activoIds.map((id) => consultas.obtener(id)));
+    const fichas = await unoPorUno(pedido.activoIds, (id) => consultas.obtener(id));
     return { fichas, eventos };
   }
 

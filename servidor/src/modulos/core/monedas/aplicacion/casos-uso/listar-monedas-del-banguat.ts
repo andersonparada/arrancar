@@ -30,7 +30,8 @@ export class ListarMonedasDelBanguat {
 
   async ejecutar(): Promise<OpcionDelBanguat[]> {
     const { catalogo, delBanguat, excluidos } = this.dependencias;
-    const [ofrecidas, monedas] = await Promise.all([delBanguat.listar(), catalogo.listar()]);
+    const ofrecidas = await delBanguat.listar();
+    const monedas = await catalogo.listar();
     const duenas = new Map(monedas.filter((m) => m.codigoBanguat !== null).map((m) => [m.codigoBanguat, m.codigo]));
     return ofrecidas.map((moneda) => ({
       ...moneda,

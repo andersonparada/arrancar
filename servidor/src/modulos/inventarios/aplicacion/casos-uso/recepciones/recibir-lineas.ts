@@ -13,6 +13,7 @@ import { RegistradorDeDocumento, type ResultadoDeRegistro } from '../../kardex/r
 import { ResolutorDeRenglones, type RenglonesResueltos } from '../../kardex/resolutor-de-renglones.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
 import type { DependenciasDeRecepciones } from './dependencias-de-recepciones.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 /** Lo que dejó el registro de las recepciones: sus planes, sus resultados y los artículos que usan. */
 interface DocumentosRecibidos {
@@ -87,16 +88,14 @@ export class RecibirLineas {
     operador: Operador,
     { registros, planes, articulos }: DocumentosRecibidos,
   ): Promise<DocumentoDto[]> {
-    return Promise.all(
-      registros.map(async ({ documento }, indice) => {
-        const plan = planes[indice]!;
-        const delUmbral = await this.umbral.avisos(operador, { renglones: plan.renglones, articulos });
-        return {
-          ...(await this.dependencias.consultas.documento(documento.id)),
-          avisos: [...plan.avisos, ...delUmbral],
-        };
-      }),
-    );
+    return unoPorUno(registros, async ({ documento }, indice) => {
+      const plan = planes[indice]!;
+      const delUmbral = await this.umbral.avisos(operador, { renglones: plan.renglones, articulos });
+      return {
+        ...(await this.dependencias.consultas.documento(documento.id)),
+        avisos: [...plan.avisos, ...delUmbral],
+      };
+    });
   }
 
   private async lineasDelLibro(lineaIds: readonly string[]): Promise<Map<string, LineaDeCompra>> {

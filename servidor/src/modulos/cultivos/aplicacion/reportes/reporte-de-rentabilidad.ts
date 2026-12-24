@@ -93,11 +93,9 @@ export const rentabilidad: DefinicionDeReporte = {
     const unidad = await parametros.unidadDeSuperficie(operador);
     const tasaDeIva = await parametros.tasaDeIva(operador);
     const pedido = { ...filtro, unidad, tasaDeIva, incluyeTransito: vista.veTodasLasBodegas };
-    const [filas, porParcela, sinAsignar] = await Promise.all([
-      consultas.rentabilidad(pedido),
-      consultas.rentabilidadPorParcela(pedido),
-      loSinAsignar({ consultas, parametros }, { operador, filtro, vista }),
-    ]);
+    const filas = await consultas.rentabilidad(pedido);
+    const porParcela = await consultas.rentabilidadPorParcela(pedido);
+    const sinAsignar = await loSinAsignar({ consultas, parametros }, { operador, filtro, vista });
     const { ventas, notas } = await ventasYNotas({ consultas, parametros }, { operador, filtro, vista });
     const delCiclo = sinAjustesParciales(filas, CON_EL_AJUSTE, vista);
     return {

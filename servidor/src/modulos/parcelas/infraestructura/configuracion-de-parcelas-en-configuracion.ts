@@ -11,11 +11,12 @@ import type { FactoresDeSuperficie } from '../dominio/superficie.js';
 /** Lee de la configuración por niveles (empresa, instalación) lo que Parcelas necesita. */
 export class ConfiguracionDeParcelasEnConfiguracion implements ConfiguracionDeParcelas {
   async factores(operador: Operador): Promise<FactoresDeSuperficie> {
-    const [metrosPorVara, varasCuadradasPorManzana, varasCuadradasPorCaballeria] = await Promise.all([
-      this.leer<number>(operador, 'parcelas.unidades.metros_por_vara'),
-      this.leer<number>(operador, 'parcelas.unidades.varas_cuadradas_por_manzana'),
-      this.leer<number>(operador, 'parcelas.unidades.varas_cuadradas_por_caballeria'),
-    ]);
+    const metrosPorVara = await this.leer<number>(operador, 'parcelas.unidades.metros_por_vara');
+    const varasCuadradasPorManzana = await this.leer<number>(operador, 'parcelas.unidades.varas_cuadradas_por_manzana');
+    const varasCuadradasPorCaballeria = await this.leer<number>(
+      operador,
+      'parcelas.unidades.varas_cuadradas_por_caballeria',
+    );
     return { metrosPorVara, varasCuadradasPorManzana, varasCuadradasPorCaballeria };
   }
 
@@ -32,10 +33,8 @@ export class ConfiguracionDeParcelasEnConfiguracion implements ConfiguracionDePa
   }
 
   async umbralesDeInscripcion(operador: Operador): Promise<UmbralesDeInscripcion> {
-    const [mesesParaInscribir, mesesDeAnticipo] = await Promise.all([
-      this.leer<number>(operador, 'parcelas.contratos.meses_para_inscribir'),
-      this.leer<number>(operador, 'parcelas.contratos.meses_de_anticipo_para_inscribir'),
-    ]);
+    const mesesParaInscribir = await this.leer<number>(operador, 'parcelas.contratos.meses_para_inscribir');
+    const mesesDeAnticipo = await this.leer<number>(operador, 'parcelas.contratos.meses_de_anticipo_para_inscribir');
     return { mesesParaInscribir, mesesDeAnticipo };
   }
 

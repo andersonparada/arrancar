@@ -9,13 +9,11 @@ const aCentesimas = (valor: number | null): number | null => (valor === null ? n
 /** Lee de la configuración por niveles lo que la empresa fijó para sus jornales (`cultivos.jornales.*`). */
 export class ConfiguracionDeJornalesEnConfiguracion implements ConfiguracionDeJornales {
   async obtener(destino: Destino): Promise<ParametrosDeJornalesDeLaEmpresa> {
-    const [tarifa, bonificacion, prestaciones, cuotas, minimo] = await Promise.all([
-      this.leer<number | null>('cultivos.jornales.tarifa_diaria', destino),
-      this.leer<number | null>('cultivos.jornales.bonificacion_diaria', destino),
-      this.leer<number>('cultivos.jornales.factor_de_prestaciones', destino),
-      this.leer<number>('cultivos.jornales.factor_de_cuotas_patronales', destino),
-      this.leer<number | null>('cultivos.jornales.salario_minimo_agricola_diario', destino),
-    ]);
+    const tarifa = await this.leer<number | null>('cultivos.jornales.tarifa_diaria', destino);
+    const bonificacion = await this.leer<number | null>('cultivos.jornales.bonificacion_diaria', destino);
+    const prestaciones = await this.leer<number>('cultivos.jornales.factor_de_prestaciones', destino);
+    const cuotas = await this.leer<number>('cultivos.jornales.factor_de_cuotas_patronales', destino);
+    const minimo = await this.leer<number | null>('cultivos.jornales.salario_minimo_agricola_diario', destino);
     return {
       tarifaCentavos: aCentesimas(tarifa),
       bonificacionCentavos: aCentesimas(bonificacion),

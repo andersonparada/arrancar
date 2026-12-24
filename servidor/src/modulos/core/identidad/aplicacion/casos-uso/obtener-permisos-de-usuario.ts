@@ -26,10 +26,8 @@ export class ObtenerPermisosDeUsuario {
     const { unidadDeTrabajo, repositorio, asignaciones } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await usuarioDeLaCuenta(repositorio, usuarioId, operador);
-      const [deLaCuenta, delUsuario] = await Promise.all([
-        asignaciones.rolesDeLaCuenta(operador.cuentaId),
-        asignaciones.delUsuario(usuarioId, operador.cuentaId),
-      ]);
+      const deLaCuenta = await asignaciones.rolesDeLaCuenta(operador.cuentaId);
+      const delUsuario = await asignaciones.delUsuario(usuarioId, operador.cuentaId);
       const roles = delUsuario.rolIds
         .flatMap((id) => deLaCuenta.get(id) ?? [])
         .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));

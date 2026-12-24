@@ -62,10 +62,8 @@ async function lineasDe(ids: readonly string[]) {
 export async function reposicionesDelPeriodoDe(filtro: FiltroDePeriodo): Promise<ReposicionDeReporte[]> {
   const filas = await reposicionesConRespaldo(filtro);
   if (filas.length === 0) return [];
-  const [lineas, deFondos] = await Promise.all([
-    lineasDe(filas.map(({ reposicion }) => reposicion.id)),
-    nombresDeFondos([...new Set(filas.map(({ reposicion }) => reposicion.fondoId))]),
-  ]);
+  const lineas = await lineasDe(filas.map(({ reposicion }) => reposicion.id));
+  const deFondos = await nombresDeFondos([...new Set(filas.map(({ reposicion }) => reposicion.fondoId))]);
   return filas.map(({ reposicion, referencia, numero }) => ({
     reposicion: aReposicion(reposicion),
     fondoNombre: deFondos.get(reposicion.fondoId) ?? '',

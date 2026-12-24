@@ -125,12 +125,10 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
   async buscar(documentoId: string, bloquear: boolean): Promise<DocumentoGuardadoDeVenta | null> {
     const fila = await filaDe(documentoId, bloquear);
     if (!fila) return null;
-    const [lineas, notas, retenciones, liquidaciones] = await Promise.all([
-      lineasDe(documentoId),
-      notasDe(documentoId),
-      retencionesDe(documentoId),
-      liquidacionesDe(documentoId),
-    ]);
+    const lineas = await lineasDe(documentoId);
+    const notas = await notasDe(documentoId);
+    const retenciones = await retencionesDe(documentoId);
+    const liquidaciones = await liquidacionesDe(documentoId);
     const hechos = {
       anulado: fila.estado === 'anulado',
       procesadoEnElDestino: fila.procesadoEnDestinoEn !== null,

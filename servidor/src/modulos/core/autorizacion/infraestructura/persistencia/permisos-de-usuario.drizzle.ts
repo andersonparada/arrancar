@@ -32,10 +32,8 @@ export class PermisosDeUsuarioDrizzle implements PermisosDeUsuario {
   constructor(private readonly bd: BaseDatos) {}
 
   async enCuenta(usuarioId: string, cuentaId: string): Promise<AsignacionesDelUsuario> {
-    const [filas, directos] = await Promise.all([
-      this.filasDeRoles(usuarioId, cuentaId),
-      this.directos(usuarioId, cuentaId),
-    ]);
+    const filas = await this.filasDeRoles(usuarioId, cuentaId);
+    const directos = await this.directos(usuarioId, cuentaId);
     return { roles: agruparRoles(filas), directos };
   }
 

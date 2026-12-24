@@ -42,11 +42,9 @@ export class ParametrosDeReportesEnConfiguracion implements ParametrosDeReportes
   }
 
   async unidadDeSuperficie(operador: Operador): Promise<UnidadDeReporte> {
-    const [unidad, factores, varas] = await Promise.all([
-      this.leer<UnidadDeSuperficie>('parcelas.unidades.unidad_para_mostrar', operador),
-      this.superficies.factores(operador),
-      this.superficies.varasPorLadoDeCuerda(operador),
-    ]);
+    const unidad = await this.leer<UnidadDeSuperficie>('parcelas.unidades.unidad_para_mostrar', operador);
+    const factores = await this.superficies.factores(operador);
+    const varas = await this.superficies.varasPorLadoDeCuerda(operador);
     return unidadDeReporte(unidad, factores, varas);
   }
 }

@@ -37,7 +37,8 @@ const filasDeProveedores = (terceroIds: string[]) =>
 /** Los papeles de varios terceros de una vez, con su id, la clase y el nombre de la categoría. */
 export async function papelesDe(terceroIds: string[]): Promise<PapelesEnListado> {
   if (terceroIds.length === 0) return { clientes: new Map(), proveedores: new Map() };
-  const [deClientes, deProveedores] = await Promise.all([filasDeClientes(terceroIds), filasDeProveedores(terceroIds)]);
+  const deClientes = await filasDeClientes(terceroIds);
+  const deProveedores = await filasDeProveedores(terceroIds);
   return {
     clientes: new Map(deClientes.map(({ terceroId, ...cliente }) => [terceroId, cliente])),
     proveedores: new Map(deProveedores.map(({ terceroId, ...proveedor }) => [terceroId, proveedor])),

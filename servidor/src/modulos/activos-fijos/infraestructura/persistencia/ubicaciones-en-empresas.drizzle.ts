@@ -28,7 +28,8 @@ export class UbicacionesEnEmpresas implements LectorDeUbicaciones {
   }
 
   async activas(): Promise<UbicacionesDto> {
-    const [localidades, departamentos] = await Promise.all([this.localidades(null), this.departamentos(null)]);
+    const localidades = await this.localidades(null);
+    const departamentos = await this.departamentos(null);
     const activa = <T extends { activo: boolean }>(fila: T) => fila.activo;
     return {
       localidades: localidades.filter(activa).map(({ id, codigo, nombre }) => ({ id, codigo, nombre })),

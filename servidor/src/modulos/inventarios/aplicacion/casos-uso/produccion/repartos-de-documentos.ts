@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { OrdenesEntreModulos } from '../../../../core/contratos/mediador.contratos.js';
 import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
 import type { DependenciasDeProduccion } from './dependencias-de-produccion.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 type Orden = OrdenesEntreModulos['inventarios.repartos_de_documentos'];
 
@@ -11,7 +12,7 @@ export class RepartosDeDocumentos {
 
   ejecutar(operador: Operador, { documentoIds }: Orden['datos']): Promise<Orden['respuesta']> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const porDocumento = await Promise.all(documentoIds.map((id) => this.delDocumento(id)));
+      const porDocumento = await unoPorUno(documentoIds, (id) => this.delDocumento(id));
       return { repartos: porDocumento.flat() };
     });
   }

@@ -41,10 +41,8 @@ export const conciliacionDeInsumos: DefinicionDeReporte = {
     'Una diferencia distinta de cero es insumo que salió a producción desde Cultivos sin aplicarse a un ciclo, o al revés. Las salidas son las de clase «salida a producción» de las bodegas que usted ve cuyo documento nació en Cultivos; las salidas de insumos hechas fuera de Cultivos no cuentan.',
   ],
   async leer({ consultas }, { filtro }) {
-    const [filas, otras] = await Promise.all([
-      consultas.conciliacionDeInsumos(filtro),
-      consultas.otrasSalidasDeInsumos(filtro),
-    ]);
+    const filas = await consultas.conciliacionDeInsumos(filtro);
+    const otras = await consultas.otrasSalidasDeInsumos(filtro);
     return { filas, secciones: [seccionDeOtrasSalidas(otras)] };
   },
 };

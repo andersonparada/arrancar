@@ -40,11 +40,9 @@ export async function umbralesDeLaEspecie(
   operador: Operador,
   especie: Especie,
 ): Promise<UmbralesDeCategoria> {
-  const [dias, hembra, macho] = await Promise.all([
-    configuracion.parametro(operador, 'diasDeDestete'),
-    configuracion.parametro(operador, 'mesesHembraDeReemplazo'),
-    configuracion.parametro(operador, 'mesesMachoReproductor'),
-  ]);
+  const dias = await configuracion.parametro(operador, 'diasDeDestete');
+  const hembra = await configuracion.parametro(operador, 'mesesHembraDeReemplazo');
+  const macho = await configuracion.parametro(operador, 'mesesMachoReproductor');
   return {
     diasDeDestete: parametroDeEspecie('diasDeDestete', especie, dias),
     mesesHembraDeReemplazo: parametroDeEspecie('mesesHembraDeReemplazo', especie, hembra),
