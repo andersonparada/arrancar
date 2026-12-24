@@ -7,7 +7,7 @@ import type { DependenciasDeApertura } from './dependencias-de-apertura.js';
 /** Lo que cancelar anularía: las aperturas de los módulos y lo registrado tarde. */
 interface PorCancelar {
   vigentes: readonly Partida[];
-  tardias: readonly RegistradaTarde[];
+  tardias: readonly Pick<RegistradaTarde, 'moduloQueInforma'>[];
 }
 
 /** @throws AperturaDeModuloApagado si está apagado un módulo cuyo saldo está en la apertura: al armar otra vez no respondería. */

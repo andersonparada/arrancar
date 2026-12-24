@@ -9412,12 +9412,13 @@ Programados el motor, las compras y notas, las dos puentes, el rearme, el rechaz
 - El monto no se muestra en Planilla ni en líneas de lectura reservada.
 - La partida contraria de un módulo apagado nombra a ese módulo, como pide el dictamen.
 - La lista de lo resuelto a mano dice el módulo y la fecha, sin montos; la vista previa la muestra siempre que haya casos, también con la apertura armada, porque cambiar el inicio la arma otra vez.
-- Al rearmar, la compra registrada tarde y anulada anula su partida y su reversa.
+- Al rearmar, la compra registrada tarde y anulada queda como recogida: su alta pasa a `anterior_al_inicio` y su anulación a
+  `pendiente`, para asentar la contraria. Vale si su partida se reversó (se anulan las dos, y las reversas de sus salidas
+  de la puente) o si se anuló (`anuladasSinPartida`, que exige activo el módulo que la informa).
 
 #### Pendientes
 
 - Pruebas de la sección 10 que no se escribieron: las diez filas de cifras una por una, las notas, Inventarios (descartar y anular, y el caso del 20/01 con F = 01/02), capitalización parcial, compra sin crédito `con_error` por la API, borrar la cuenta, eliminar con Contabilidad apagada o con la carga reabierta, F = E, regenerar febrero y marzo por la API y el detalle visible módulo por módulo.
-- Al rearmar, el alta registrada tarde cuya partida se **anuló** sigue `contabilizado` en vez de `anterior_al_inicio` (no cambia cifras).
 - Las anulaciones que se asientan con un plan distinto de cancelación o corrección no pasan por el detalle visible: revisarlo al programar h2.
 - Visto al probar: descartar después de armar la línea de una compra registrada antes de iniciar la contabilidad queda `con_error` («espera a que su documento de origen se contabilice») hasta reprocesar.
 - h2 y h3.
