@@ -1,4 +1,5 @@
 /** Lo que se hace en vivo en el guion del comercio, y lo que cambian las cifras con eso. Dinero en centavos. */
+import { DENOMINACIONES_EN_CENTAVOS } from '../../modulos/cuentas-por-cobrar/dominio/conteo-de-efectivo.js';
 import { ARTICULOS, type ArticuloDelComercio } from './datos.js';
 
 export const FONDO_DEL_TURNO = 20_000;
@@ -25,6 +26,26 @@ export const articuloDe = (codigo: string): ArticuloDelComercio =>
 
 export const totalDeLaVenta = (): number =>
   VENTA_EN_VIVO.reduce((total, { codigo, cantidad }) => total + articuloDe(codigo).precio * cantidad, 0);
+
+/** Lo que la cajera cuenta al cerrar: el fondo y lo vendido, menos el faltante. */
+export const contadoAlCerrar = (): number => FONDO_DEL_TURNO + totalDeLaVenta() - FALTANTE_AL_CONTAR;
+
+export interface Billete {
+  denominacionCentavos: number;
+  cantidad: number;
+}
+
+/** Con qué billetes se escribe ese total: la pantalla de cierre cuenta por denominación y no tiene campo de total. */
+export function desgloseDeBilletes(centavos: number): Billete[] {
+  const billetes: Billete[] = [];
+  let falta = centavos;
+  for (const denominacionCentavos of DENOMINACIONES_EN_CENTAVOS) {
+    const cantidad = Math.floor(falta / denominacionCentavos);
+    if (cantidad > 0) billetes.push({ denominacionCentavos, cantidad });
+    falta -= cantidad * denominacionCentavos;
+  }
+  return billetes;
+}
 
 /** La compra con su IVA y lo que entra a la bodega. */
 export function compraEnVivo(): { total: number; aBodega: number } {

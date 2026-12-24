@@ -23,6 +23,7 @@ import { activar } from '../oficina/empresa.js';
 import { CIFRAS_DE_LA_FINCA, CIFRAS_DE_LA_OFICINA, CIFRAS_DEL_COMERCIO } from './cifras-de-la-hoja.soporte.js';
 import { costoDeT1 } from './finca-cifras.js';
 import { anotarElDiaDeLaFinca, hacerElGuionDelComercio, registrarElDelArrendante } from './guion-en-vivo.soporte.js';
+import { pagarEnEfectivo, PLANILLAS } from './retiro-en-vivo.soporte.js';
 import { armarHoja } from './hoja.js';
 import { subidaDeT1 } from './subida-de-t1.js';
 
@@ -63,10 +64,20 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la hoja de la reunión con la de
     const antes = await costoDeT1(duena);
     await anotarElDiaDeLaFinca(sesiones, calendario.dia);
     const despues = await costoDeT1(duena);
-    // Las cargas se redondean sobre el total de la siembra: puede moverse un centavo.
-    expect(Math.abs(despues.estimado! - antes.estimado! - subidaDeT1(8))).toBeLessThanOrEqual(2);
+    expect(antes).toMatchObject({ estimado: 12_971_912, total: 16_753_722 });
+    expect(despues.estimado! - antes.estimado!).toBe(subidaDeT1(8));
     expect(despues.total! - antes.total!).toBe(despues.estimado! - antes.estimado!);
     expect(despues.registrado).toBe(antes.registrado);
+  }, 60_000);
+
+  it('si preguntan, la semana que se aprueba en vivo se paga con «Retirar efectivo»', async () => {
+    const duena = await sesiones.de(DUENA_DE_LA_FINCA);
+    const planillas = await duena.get<{ id: string; estado: string; totalNeto: string }[]>(PLANILLAS);
+    const semana = planillas.find(({ estado }) => estado === 'calculada')!;
+    await duena.post(`${PLANILLAS}/${semana.id}/aprobar`, {});
+    await expect(pagarEnEfectivo(duena, { planillaId: semana.id, monto: semana.totalNeto, fecha: hoy })).resolves.toBe(
+      'pagada',
+    );
   }, 60_000);
 
   it('al hacer en vivo lo del comercio quedan las cifras de «después»', async () => {

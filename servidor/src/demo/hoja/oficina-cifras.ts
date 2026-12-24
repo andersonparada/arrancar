@@ -61,6 +61,8 @@ export interface Comparada {
 
 export interface RevisionDeA {
   planilla: number;
+  /** `4-2026`: la ordinaria del último mes, como la nombra Planilla. */
+  numeroDePlanilla: string;
   diferencias: number;
   comparadas: Comparada[];
   dteSinRegistrar: number;
@@ -70,8 +72,10 @@ export interface RevisionDeA {
 export async function revisionDeA(cliente: ClienteDeDemo, plan: PlanDeLaOficina): Promise<RevisionDeA> {
   const { desde, hasta } = plan.meses[plan.meses.length - 1]!;
   const planillas =
-    await cliente.get<{ id: string; complementaA: string | null; desde: string }[]>('/api/planilla/planillas');
-  const { id } = planillas.find((una) => una.complementaA === null && una.desde === desde)!;
+    await cliente.get<{ id: string; numero: number; anio: number; complementaA: string | null; desde: string }[]>(
+      '/api/planilla/planillas',
+    );
+  const { id, numero, anio } = planillas.find((una) => una.complementaA === null && una.desde === desde)!;
   const recibos = await cliente.get<{ neto: string }[]>(`/api/planilla/planillas/${id}/recibos`);
   const reporte = await cuadraturasAl(cliente, hasta);
   const pendientes = await cliente.get<{ total: number }>('/api/libro-de-compras/dte-recibidos?estado=pendiente');
@@ -79,6 +83,7 @@ export async function revisionDeA(cliente: ClienteDeDemo, plan: PlanDeLaOficina)
   const { firmantes } = await cliente.get<{ firmantes: RevisionDeA['firmantes'] }>(balance);
   return {
     firmantes,
+    numeroDePlanilla: `${numero}-${anio}`,
     comparadas: reporte.comparadas,
     planilla: sumar(recibos.map(({ neto }) => neto)),
     diferencias: reporte.diferencias.length,

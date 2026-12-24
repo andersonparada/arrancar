@@ -5,6 +5,7 @@ import * as vivo from '../comercio/en-vivo.js';
 import type { PlanDelComercio } from '../comercio/plan.js';
 import type { CifrasDeLaHoja, Producto } from './comercio-cifras.js';
 import { fechaCorta, quetzales } from './formato.js';
+import { ELEGIR_MOTIVO } from './motivo.js';
 import type { Minuto } from './seccion.js';
 
 /** El margen de un producto después de la venta en vivo, si se vende en ella. */
@@ -24,6 +25,15 @@ const ventaEnTexto = vivo.VENTA_EN_VIVO.map(
   ({ codigo, cantidad }) => `${cantidad} de ${vivo.articuloDe(codigo).nombre}`,
 ).join(' y ');
 
+/** `2 de Q200, 1 de Q50 y 1 de Q5 = Q455.00`. */
+function billetesEnTexto(centavos: number): string {
+  const partes = vivo
+    .desgloseDeBilletes(centavos)
+    .map(({ denominacionCentavos, cantidad }) => `${cantidad} de Q${denominacionCentavos / 100}`);
+  const lista = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes.join('');
+  return `${lista} = ${quetzales(centavos)}`;
+}
+
 function deVentas(): Minuto[] {
   const fondo = quetzales(vivo.FONDO_DEL_TURNO);
   const venta = quetzales(vivo.totalDeLaVenta());
@@ -31,7 +41,7 @@ function deVentas(): Minuto[] {
     { minutos: '0–1', usuario: DUENO_DEL_COMERCIO, abrir: 'Inicio' },
     {
       ...{ minutos: '1–6', usuario: CAJERA_DEL_COMERCIO },
-      abrir: `Turnos de caja: abrir con ${fondo}. Mostrador: ${ventaEnTexto}, en efectivo, con vuelto`,
+      abrir: `Turnos de caja: abrir con ${fondo}. Mostrador: ${ventaEnTexto}, en efectivo, con vuelto. ${ELEGIR_MOTIVO}`,
       cifras: [`Total ${venta}`],
     },
     { minutos: '6–8', usuario: DUENO_DEL_COMERCIO, abrir: 'Kardex del artículo vendido, desde la fecha de abajo' },
@@ -82,7 +92,7 @@ function deMargenYCierre(cifras: CifrasDeLaHoja, { fechaDeInicio, dia }: PlanDel
         usuario: CAJERA_DEL_COMERCIO,
         abrir: 'Caja: contar y cerrar el turno (ella no ve lo esperado)',
       },
-      cifras: [`Cuenta ${quetzales(esperado - vivo.FALTANTE_AL_CONTAR)}`],
+      cifras: [`Cuenta ${billetesEnTexto(vivo.contadoAlCerrar())}`],
     },
     {
       ...{ minutos: '16–17', usuario: DUENO_DEL_COMERCIO, abrir: 'Cierres de caja' },

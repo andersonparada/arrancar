@@ -17,6 +17,10 @@ const LABORES_DEL_TABACO: readonly [hasta: string, labor: string][] = [
 export const CAJAS_POR_CORTADOR = [23, 23, 22, 22] as const;
 const HORAS_DE_RIEGO = 8;
 
+/** Las horas de riego de un día: el medio día es por la mañana, y quien riega lo hace la mitad. */
+export const horasDeRiego = (fecha: string): number =>
+  jornadaDe(fecha, FIESTAS_DE_LA_FINCA) === 'medio_dia' ? HORAS_DE_RIEGO / 2 : HORAS_DE_RIEGO;
+
 export interface TarjetaDelDia {
   labor: string;
   lote: Lote;
@@ -40,8 +44,7 @@ function tabaco(plan: PlanDeLaFinca, fecha: string): string {
 
 /** El día del corte, los cuatro primeros cortan papaya; siempre, el último riega y los demás van al tabaco. */
 function tarjetasDe(plan: PlanDeLaFinca, fecha: string, hayCorte: boolean): TarjetaDelDia[] {
-  // El medio día es por la mañana: quien riega lo hace cuatro horas.
-  const horas = jornadaDe(fecha, FIESTAS_DE_LA_FINCA) === 'medio_dia' ? HORAS_DE_RIEGO / 2 : HORAS_DE_RIEGO;
+  const horas = horasDeRiego(fecha);
   const cortadores = hayCorte ? CAJAS_POR_CORTADOR.length : 0;
   const tarjetas: TarjetaDelDia[] = [
     { labor: tabaco(plan, fecha), lote: 'T-1', personas: tramo(cortadores, 11 - cortadores) },
