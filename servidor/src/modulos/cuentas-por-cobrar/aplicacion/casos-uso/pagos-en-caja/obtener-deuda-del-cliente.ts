@@ -11,7 +11,7 @@ import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 function cargoPendiente({ documento, saldoCentavos }: DocumentoConSaldo, hoy: string): CargoPendienteDto {
   return {
     id: documento.id,
-    clase: claseDeReciboDe(documento.origen) === 'cobro' ? 'formal' : 'control',
+    clase: claseDeReciboDe(documento) === 'cobro' ? 'formal' : 'control',
     documento: etiquetaDe(documento),
     fecha: documento.fechaEmision,
     vencimiento: documento.vencimiento,

@@ -14,6 +14,19 @@ export const aperturaVacia = (): EdicionDeApertura => ({ montos: {}, motivo: '',
 interface Cargo {
   id: string;
   saldo: string;
+  tipo: string;
+}
+
+export const AVISO_DE_DOS_CLASES =
+  'Las facturas y los cargos sin factura van en registros separados. Guarde primero unos y después los otros.';
+
+/** Con qué se cobra cada documento: «Otro cargo» no tiene factura. */
+export const claseDeApertura = (tipo: string): string => (tipo === 'otro_cargo' ? 'Sin factura' : 'Con factura');
+
+/** Verdadero si lo marcado mezcla facturas y cargos sin factura. */
+export function mezclaClases(montos: Record<string, string>, cargos: readonly Cargo[]): boolean {
+  const marcadas = cargos.filter(({ id }) => id in montos).map(({ tipo }) => claseDeApertura(tipo));
+  return new Set(marcadas).size > 1;
 }
 
 const centavos = (texto: string): number => aCentavos(String(texto).trim()) ?? 0;
@@ -41,6 +54,7 @@ export function erroresDeApertura(edicion: EdicionDeApertura, cargos: readonly C
     else if (monto > centavos(saldo)) errores[id] = `No puede pasar de ${formatearMonto(saldo)}.`;
   }
   if (Object.keys(edicion.montos).length === 0) errores.documentos = 'Marque al menos un documento.';
+  else if (mezclaClases(edicion.montos, cargos)) errores.documentos = AVISO_DE_DOS_CLASES;
   if (!edicion.motivo.trim()) errores.motivo = 'Escriba el motivo: queda registrado en la auditoría.';
   return errores;
 }

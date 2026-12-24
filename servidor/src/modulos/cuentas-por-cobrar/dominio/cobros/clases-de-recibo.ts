@@ -1,4 +1,5 @@
-import type { DocumentoPorCobrar, OrigenDeDocumento } from '../documento-por-cobrar.js';
+import { esDeControl } from '../clase-del-cargo.js';
+import type { DocumentoPorCobrar } from '../documento-por-cobrar.js';
 import type { AplicacionACargo } from '../reparto-de-abono.js';
 import { ClaseDelSaldoObligatoria, RecibosDeDosClases } from './errores-de-pagos-en-caja.js';
 
@@ -8,9 +9,9 @@ export type ClaseDeRecibo = 'cobro' | 'pago_de_control';
 /** El orden en que se toman los números y se guardan los recibos de un mismo pago (§25.4). */
 const ORDEN_DE_CLASES: readonly ClaseDeRecibo[] = ['cobro', 'pago_de_control'];
 
-/** Lo vendido con una forma de control se ampara con recibo de pago; lo demás, con recibo de cobro (§6.3). */
-export const claseDeReciboDe = (origen: OrigenDeDocumento): ClaseDeRecibo =>
-  origen === 'venta_de_control' ? 'pago_de_control' : 'cobro';
+/** Lo que no tiene factura (venta de control y «Otro cargo») lleva recibo de pago; lo demás, recibo de cobro (§6.3). */
+export const claseDeReciboDe = (cargo: Pick<DocumentoPorCobrar, 'tipo'>): ClaseDeRecibo =>
+  esDeControl(cargo) ? 'pago_de_control' : 'cobro';
 
 /**
  * La clase del recibo de un cobro de oficina, que es uno solo: la de sus cargos y, sin cargos (un anticipo), la que se
@@ -19,10 +20,10 @@ export const claseDeReciboDe = (origen: OrigenDeDocumento): ClaseDeRecibo =>
  * @throws ClaseDelSaldoObligatoria si no hay cargos y no se eligió.
  */
 export function claseUnicaDeRecibo(
-  cargos: Iterable<Pick<DocumentoPorCobrar, 'origen'>>,
+  cargos: Iterable<Pick<DocumentoPorCobrar, 'tipo'>>,
   elegida?: ClaseDeRecibo,
 ): ClaseDeRecibo {
-  const clases = new Set([...cargos].map(({ origen }) => claseDeReciboDe(origen)));
+  const clases = new Set([...cargos].map(claseDeReciboDe));
   if (clases.size > 1) throw new RecibosDeDosClases();
   const clase = clases.values().next().value ?? elegida;
   if (!clase) throw new ClaseDelSaldoObligatoria();
@@ -46,7 +47,7 @@ export interface ParteDelPago {
 export interface PagoPorRepartir {
   montoCentavos: number;
   lineas: readonly AplicacionACargo[];
-  cargos: ReadonlyMap<string, { documento: Pick<DocumentoPorCobrar, 'origen'> }>;
+  cargos: ReadonlyMap<string, { documento: Pick<DocumentoPorCobrar, 'tipo'> }>;
   /** En qué clase de recibo queda lo que no se aplica; obligatoria si no se puede deducir. */
   claseDelSaldo: ClaseDeRecibo | undefined;
 }
@@ -54,7 +55,7 @@ export interface PagoPorRepartir {
 function lineasPorClase({ lineas, cargos }: PagoPorRepartir): Map<ClaseDeRecibo, AplicacionACargo[]> {
   const porClase = new Map<ClaseDeRecibo, AplicacionACargo[]>();
   for (const linea of lineas) {
-    const clase = claseDeReciboDe(cargos.get(linea.cargoId)!.documento.origen);
+    const clase = claseDeReciboDe(cargos.get(linea.cargoId)!.documento);
     porClase.set(clase, [...(porClase.get(clase) ?? []), linea]);
   }
   return porClase;

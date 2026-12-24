@@ -68,7 +68,8 @@ const actualizar = (id: string, monto: string): void => {
         Un recibo de una venta de control paga documentos fiscales (y al revés) solo con «Cruzar», que pide motivo.
       </p>
       <p v-else class="mt-2">
-        Una nota de una venta de control solo se aplica a ventas de control, y una nota fiscal, a documentos fiscales.
+        Una nota corrige una factura: no rebaja una venta de control ni «Otro cargo (sin factura)». Aplíquela a una
+        factura o devuélvala al cliente.
       </p>
       <ul class="mt-1 list-disc pl-5">
         <li v-for="factura in incompatibles" :key="factura.id">{{ tituloDeDocumento(factura) }}</li>

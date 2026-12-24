@@ -7,7 +7,7 @@ const NOMBRES_DE_TIPOS: Record<TipoDeSaldoInicial, string> = {
   factura: 'Factura',
   factura_cambiaria: 'Factura cambiaria',
   nota_de_debito: 'Nota de débito',
-  otro_cargo: 'Otro cargo',
+  otro_cargo: 'Otro cargo (sin factura)',
   nota_de_credito: 'Nota de crédito',
   nota_de_abono: 'Nota de abono',
   saldo_a_favor: 'Saldo a favor (anticipo o pago de más)',
@@ -32,7 +32,14 @@ const columnaDelCliente = (clientes: () => Promise<OpcionDeReferencia[]>): Colum
 });
 
 const COLUMNAS_DEL_SALDO: Columna[] = [
-  { clave: 'tipo', titulo: 'Tipo', requerido: true, tipo: 'lista', opciones: NOMBRES_DE_TIPOS },
+  {
+    clave: 'tipo',
+    titulo: 'Tipo',
+    requerido: true,
+    tipo: 'lista',
+    opciones: NOMBRES_DE_TIPOS,
+    sinonimos: { 'Otro cargo': 'otro_cargo' },
+  },
   texto('serie', 'Serie'),
   texto('numero', 'Número'),
   texto('referencia', 'Referencia del sistema anterior'),
@@ -65,6 +72,8 @@ export const NOTAS_DE_SALDOS_INICIALES = [
   'Cliente: escríbalo como está en Clientes o con su NIT.',
   'Fechas: día/mes/año con el año de cuatro cifras. Si deja vacío el vencimiento de un cargo, se usa el plazo del cliente.',
   'Total: el del documento. Saldo pendiente: lo que faltaba cobrar de él.',
+  'Otro cargo (sin factura): lo que el cliente debe y no tiene factura, como una venta fiada del cuaderno. Si hay factura, elija Factura.',
+  'Si ya acordó con el cliente descontar una nota de una deuda sin factura antes de la fecha de inicio, cargue las dos ya rebajadas.',
   'No reste la retención que el cliente todavía no le ha descontado: se registra al cobrar.',
   'Saldo a favor (anticipo o pago de más): solo cliente, fecha en que se recibió, saldo pendiente, «Documento que entregará por la venta» (obligatorio: dice a qué ventas se podrá aplicar ese dinero; no se imprime recibo) y, si quiere, la referencia.',
 ];

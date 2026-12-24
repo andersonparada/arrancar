@@ -1,3 +1,4 @@
+import { esDeControl } from '../../dominio/clase-del-cargo.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { etiquetaDe } from '../../dominio/documento-por-cobrar.js';
 import type { ResumenDeSaldo } from '../../dominio/saldos.js';
@@ -79,7 +80,7 @@ function dtoDeSaldo({ documento, saldoCentavos }: DocumentoConSaldo, corte: stri
     vencimiento: documento.vencimiento,
     total: deCentavos(documento.totalCentavos),
     saldo: deCentavos(saldoCentavos),
-    deControl: documento.origen === 'venta_de_control',
+    deControl: esDeControl(documento),
     vencido: documento.clase === 'cargo' && documento.vencimiento !== null && documento.vencimiento < corte,
   };
 }

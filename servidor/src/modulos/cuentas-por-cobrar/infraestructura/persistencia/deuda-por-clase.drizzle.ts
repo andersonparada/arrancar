@@ -1,8 +1,9 @@
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DeudaPorClase } from '../../aplicacion/puertos/puertos-de-cobros.js';
 import type { ClaseDeRecibo } from '../../dominio/cobros/clases-de-recibo.js';
+import { TIPOS_DE_CONTROL } from '../../dominio/clase-del-cargo.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
 import { documentoCuentaAlCorte, saldoSql } from './saldos.sql.js';
 
@@ -17,7 +18,7 @@ export class DeudaPorClaseDrizzle implements DeudaPorClase {
         and(
           eq(documentos.clienteId, clienteId),
           eq(documentos.clase, 'cargo'),
-          (deControl ? eq : ne)(documentos.origen, 'venta_de_control'),
+          (deControl ? inArray : notInArray)(documentos.tipo, [...TIPOS_DE_CONTROL]),
           documentoCuentaAlCorte(null),
         ),
       );

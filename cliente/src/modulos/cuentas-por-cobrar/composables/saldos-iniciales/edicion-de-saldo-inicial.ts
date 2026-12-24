@@ -28,6 +28,17 @@ export const AYUDA_DE_CLASE_DEL_SALDO =
 export const AYUDA_DE_SALDO_PENDIENTE =
   'Lo que faltaba cobrar (o aplicar) al corte. No reste la retención que el cliente todavía no le ha descontado: se registra al cobrar.';
 
+/** La ayuda que acompaña al tipo elegido, si tiene una. */
+export function ayudaDelTipo(tipo: TipoDeSaldoInicial): string | undefined {
+  if (tipo === 'otro_cargo') {
+    return 'Lo que el cliente debe y no tiene factura, como una venta fiada del cuaderno. Si hay factura, elija Factura.';
+  }
+  if (tipo === 'nota_de_credito' || tipo === 'nota_de_abono') {
+    return 'Si ya acordó con el cliente descontar esta nota de una deuda sin factura antes de la fecha de inicio, cargue las dos ya rebajadas.';
+  }
+  return undefined;
+}
+
 /** Qué es cada tipo en la cartera, para mostrar solo los campos que lleva. */
 export const esSaldoAFavorInicial = (tipo: TipoDeSaldoInicial): boolean => tipo === 'saldo_a_favor';
 export const esCargoInicial = (tipo: TipoDeSaldoInicial): boolean =>
