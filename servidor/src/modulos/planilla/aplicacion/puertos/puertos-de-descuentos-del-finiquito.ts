@@ -57,3 +57,14 @@ export interface LectorDeOrdinarioDeLaVentana {
     dias: number,
   ): Promise<Map<string, OrdinarioDeLaVentana>>;
 }
+
+/** Lo que el finiquito consideró de cada embargo y lo que hay al pagarlo (PL-8b). */
+export interface EmbargosDelFiniquito {
+  /** Al calcular un finiquito, guarda la huella de los embargos que entran; en otra planilla no hace nada. */
+  anotarConsiderados(planillaId: string): Promise<void>;
+  /**
+   * Los recibos de finiquito con un embargo que entra y no se consideró, o que cambió lo que se retiene. No depende de la
+   * localidad ni del grupo de quien paga.
+   */
+  recibosSinConsiderar(reciboIds: readonly string[]): Promise<string[]>;
+}

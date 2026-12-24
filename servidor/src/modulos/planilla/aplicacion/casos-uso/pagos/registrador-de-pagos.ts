@@ -4,6 +4,7 @@ import type { DatosDelPagoEnElEvento } from '../../../../core/contratos/planilla
 import { PagoAnulado, PagoRegistrado } from '../../../dominio/pagos/eventos-de-pago.js';
 import type { PagoDePlanilla, ReciboPorPagar } from '../../../dominio/pagos/datos-de-pago.js';
 import { exigirIdsDeRecibos, exigirReciboPagable } from '../../../dominio/pagos/reglas-de-pago.js';
+import { FiniquitoConEmbargoSinConsiderar } from '../../../dominio/pagos/errores-de-embargo-al-pagar.js';
 import type { PagoPorGuardar } from '../../puertos/puertos-de-pagos.js';
 import { planillaParaModificar } from '../planillas/dependencias-de-planillas.js';
 import { RECURSO_DE_PAGOS, type DependenciasDePagos } from './dependencias-de-pagos.js';
@@ -46,7 +47,8 @@ export class RegistradorDePagos {
   /**
    * Los recibos pedidos, en el orden en que se pidieron, con el candado de su planilla y de cada recibo y ya revisados:
    * una vez, de planilla aprobada, vigentes y con algo que pagar.
-   * @throws RecibosDelPagoInvalidos, RecursoNoEncontrado, ReciboYaPagado o ReciboNoPagable.
+   * @throws RecibosDelPagoInvalidos, RecursoNoEncontrado, ReciboYaPagado, ReciboNoPagable o
+   *   FiniquitoConEmbargoSinConsiderar.
    */
   async recibosPagables(ids: readonly string[]): Promise<ReciboPorPagar[]> {
     exigirIdsDeRecibos(ids);
@@ -58,7 +60,16 @@ export class RegistradorDePagos {
     const porId = new Map(encontrados.map((recibo) => [recibo.reciboId, recibo]));
     const pedidos = ids.map((id) => porId.get(id)!);
     pedidos.forEach(exigirReciboPagable);
+    await this.exigirEmbargosConsiderados(pedidos);
     return pedidos;
+  }
+
+  /** Con los datos de hoy: la orden que llegó o cambió después de calcular el finiquito detiene su pago. */
+  private async exigirEmbargosConsiderados(pedidos: readonly ReciboPorPagar[]): Promise<void> {
+    const sin = await this.dependencias.embargosDelFiniquito.recibosSinConsiderar(pedidos.map((r) => r.reciboId));
+    if (sin.length === 0) return;
+    const nombres = pedidos.filter((r) => sin.includes(r.reciboId)).map((r) => r.nombreDelTrabajador);
+    throw new FiniquitoConEmbargoSinConsiderar([...new Set(nombres)]);
   }
 
   /** Guarda el pago, pasa a pagadas las planillas que ya no tienen recibos pendientes y deja el rastro y el evento. */

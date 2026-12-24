@@ -49,6 +49,7 @@ import { RepositorioDeAbonosDrizzle } from '../infraestructura/persistencia/repo
 import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
 import { PoliticasDePagosEnConfiguracion } from '../infraestructura/politicas-de-pagos-en-configuracion.js';
 import { lectorDeCifras } from './cifras.js';
+import { EmbargosDelFiniquitoDrizzle } from '../infraestructura/persistencia/embargos-del-finiquito.drizzle.js';
 
 /**
  * Raíz de composición de los pagos y retiros de efectivo. También atiende el aviso de Bancos antes de cambiar el
@@ -96,6 +97,7 @@ function dependenciasDePagos(): DependenciasDePagos {
     eventos: compartidas.publicadorDeEventos,
     politicasContables: new PoliticasContablesEnConfiguracion(new VigenciasDeProvisionesDrizzle()),
     operaciones: new RegistroDeOperacionesDrizzle(),
+    embargosDelFiniquito: new EmbargosDelFiniquitoDrizzle(),
   };
 }
 

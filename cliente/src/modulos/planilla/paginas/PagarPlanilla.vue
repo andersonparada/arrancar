@@ -10,6 +10,7 @@ import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { numeroDePlanilla } from '../composables/planillas/edicion-de-planilla';
 import { usarPagarPlanilla } from '../composables/pagos/usar-pagar-planilla';
+import AvisoDeEmbargoAlPagar from '../componentes/pagos/AvisoDeEmbargoAlPagar.vue';
 import FormasDePago from '../componentes/pagos/FormasDePago.vue';
 import MedioDelPago from '../componentes/pagos/MedioDelPago.vue';
 import RecibosParaPagar from '../componentes/pagos/RecibosParaPagar.vue';
@@ -50,6 +51,7 @@ const total = computed(() =>
       descripcion="Se paga una planilla aprobada. Si ya lo está, todos sus recibos ya tienen su pago."
     />
     <form v-else id="form-pago" class="space-y-5" @submit.prevent="pago.pagar">
+      <AvisoDeEmbargoAlPagar :es-finiquito="planilla.tipo === 'finiquito'" :bloqueo="pago.bloqueo.value" />
       <FormasDePago v-model="edicion.forma" :formas="pago.formas" />
       <TarjetaBase class="space-y-4">
         <MedioDelPago

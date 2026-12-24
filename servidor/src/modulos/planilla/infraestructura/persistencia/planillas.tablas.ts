@@ -3,6 +3,7 @@ import {
   date,
   foreignKey,
   integer,
+  jsonb,
   numeric,
   smallint,
   text,
@@ -67,6 +68,11 @@ export const planillas = esquemaPlanilla.table(
     totalAportes: dinero(),
     totalProvisiones: dinero(),
     localidadId: uuid(),
+    /**
+     * Solo en un finiquito: la huella de cada embargo que el cálculo consideró (`planilla.anotar_embargos_considerados`).
+     * Al pagar se compara con la de hoy. La entidad y el DTO no la llevan.
+     */
+    embargosConsiderados: jsonb().$type<Record<string, string>>(),
     ...marcasDeTiempo,
     ...autoria,
   },

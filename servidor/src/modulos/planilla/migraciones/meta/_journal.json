@@ -813,6 +813,20 @@
       "when": 1798070813323,
       "tag": "0115_pl_8f_b_candado_de_descuentos",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1798070815282,
+      "tag": "0116_pl_8b_embargos_considerados",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1798070817169,
+      "tag": "0117_pl_8b_funciones",
+      "breakpoints": true
     }
   ]
 }

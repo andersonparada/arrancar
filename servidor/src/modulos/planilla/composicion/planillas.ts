@@ -60,6 +60,7 @@ import { ArmadorDeDescuentosDelFiniquito } from '../aplicacion/armador-de-descue
 import { DepartamentosDeLocalidadesDrizzle } from '../infraestructura/persistencia/departamentos-de-localidades.drizzle.js';
 import { PoliticasDeDescuentosDelFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-descuentos-del-finiquito-en-configuracion.js';
 import { CierreDeEmbargosDrizzle } from '../infraestructura/persistencia/cierre-de-embargos.drizzle.js';
+import { EmbargosDelFiniquitoDrizzle } from '../infraestructura/persistencia/embargos-del-finiquito.drizzle.js';
 import { SinAutorizacionDeAnticipos } from '../infraestructura/sin-autorizacion-de-anticipos.js';
 import { controladorDeNovedades } from './novedades.js';
 import { rutasDeNovedadesEnExcelComponidas } from './novedades-excel.js';
@@ -151,6 +152,7 @@ function cierreDeDescuentos() {
     descuentos: new RepositorioDeDescuentosDrizzle(),
     consultasDeDescuentos: new ConsultasDeDescuentosDrizzle(),
     embargosAlTerminar: new CierreDeEmbargosDrizzle(),
+    embargosDelFiniquito: new EmbargosDelFiniquitoDrizzle(),
     politicasDeEmbargos: new PoliticasDeDescuentosDelFiniquitoEnConfiguracion(),
   };
 }

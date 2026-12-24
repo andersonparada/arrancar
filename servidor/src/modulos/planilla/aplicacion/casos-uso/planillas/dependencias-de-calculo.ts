@@ -12,6 +12,7 @@ import type { PoliticasDeLaPlanilla } from '../../puertos/puertos-de-calculo.js'
 import type { CierreDeDescuentos, ConsultasDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
 import type {
   CierreDeEmbargosAlTerminar,
+  EmbargosDelFiniquito,
   PoliticasDeDescuentosDelFiniquito,
 } from '../../puertos/puertos-de-descuentos-del-finiquito.js';
 import type { RegistroDeIntervinientes } from '../../puertos/puertos-de-planillas.js';
@@ -43,6 +44,8 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   consultasDeDescuentos: Pick<ConsultasDeDescuentos, 'obtener' | 'nombreDelTrabajador'>;
   /** Terminar los embargos al aprobar un finiquito, si la empresa lo pide (PL-8f). */
   embargosAlTerminar: CierreDeEmbargosAlTerminar;
+  /** Lo que el finiquito consideró de cada embargo, para revisarlo al pagar (PL-8b). */
+  embargosDelFiniquito: Pick<EmbargosDelFiniquito, 'anotarConsiderados'>;
   politicasDeEmbargos: Pick<PoliticasDeDescuentosDelFiniquito, 'alTerminarLaRelacion'>;
   /** Las jornadas de cuadrilla que la planilla todavía no paga (PL-CU). */
   jornadas: JornadasAlAprobar;

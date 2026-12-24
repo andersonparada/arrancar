@@ -9,7 +9,8 @@ const enIso = (fecha: Date | null) => fecha?.toISOString() ?? null;
 
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
 export const mapeadorDePlanilla = {
-  aEntidad({ id, empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...campos }: Fila): Planilla {
+  aEntidad({ id, empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...guardado }: Fila): Planilla {
+    const { embargosConsiderados, ...campos } = guardado;
     return Planilla.reconstruir({
       ...campos,
       id: Identificador.desde(id),
@@ -33,6 +34,7 @@ export const mapeadorDePlanilla = {
       actualizadoEn,
       creadoPor,
       actualizadoPor,
+      embargosConsiderados,
       ...resto
     } = fila;
     return {

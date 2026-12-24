@@ -8154,3 +8154,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h: diseño (2026-12-23)».
 - **2026-12-23 — Planilla PL-8f-B (candado de descuentos al aprobar).** Dos planillas aprobadas a la vez ya no descuentan dos veces el
   mismo saldo: la aprobación bloquea los descuentos en orden de id y el control del saldo rige en toda planilla. Migración Planilla `0115`.
+- **2026-12-23 — Planilla PL-8b (control al pagar el finiquito).** No se paga un finiquito con un embargo que no se consideró o que
+  cambió lo que se retiene: se anula la planilla y se calcula otra. No hay forma de saltarlo. Migraciones Planilla `0116` y `0117`. Del
+  paso PL-8b sigue pendiente pagar las retenciones a terceros. Decisiones en `docs/modulos/diseno-planilla.md`, fila PL-8b.

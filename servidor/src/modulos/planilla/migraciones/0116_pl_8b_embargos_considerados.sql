@@ -1,0 +1,1 @@
+ALTER TABLE "planilla"."planillas" ADD COLUMN "embargos_considerados" jsonb;

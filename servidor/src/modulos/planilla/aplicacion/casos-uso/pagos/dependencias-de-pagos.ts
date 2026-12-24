@@ -25,6 +25,7 @@ import type {
 } from '../../puertos/puertos-de-pagos.js';
 import type { RepositorioDePlanillas } from '../../puertos/puertos-de-planillas.js';
 import type { PoliticasContables } from '../../puertos/puertos-de-provisiones.js';
+import type { EmbargosDelFiniquito } from '../../puertos/puertos-de-descuentos-del-finiquito.js';
 
 /** Lo que usan los casos de uso de pagos y retiros. */
 export interface DependenciasDePagos {
@@ -45,6 +46,7 @@ export interface DependenciasDePagos {
   /** Con el detalle por trabajador, los eventos de pago llevan el tercero de cada recibo (PL-CT). */
   politicasContables: PoliticasContables;
   operaciones: RegistroDeOperaciones;
+  embargosDelFiniquito: Pick<EmbargosDelFiniquito, 'recibosSinConsiderar'>;
 }
 
 export const RECURSO_DE_PAGOS = 'planilla.pagos';
