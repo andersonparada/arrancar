@@ -56,7 +56,6 @@ export class GeneradorDeHecho {
   private readonly salidas: ResolutorDeSalidas;
   private readonly inversor: InversorDeSalida;
   private readonly altaPendiente: BuscadorDeAltaPendiente;
-  private readonly corrector: CorrectorDelRecalculo;
   private readonly reclasificador: ReclasificadorDelGasto;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
@@ -66,7 +65,6 @@ export class GeneradorDeHecho {
     this.salidas = new ResolutorDeSalidas(dependencias);
     this.inversor = new InversorDeSalida(dependencias);
     this.altaPendiente = new BuscadorDeAltaPendiente(dependencias);
-    this.corrector = new CorrectorDelRecalculo(dependencias);
     this.reclasificador = new ReclasificadorDelGasto(dependencias);
   }
 
@@ -92,12 +90,13 @@ export class GeneradorDeHecho {
 
   private async completarTodas(pedido: Pedido): Promise<Completadas> {
     const completadas: Completadas = { planes: [], omitidas: [], yaAsentadas: 0 };
+    const corrector = await CorrectorDelRecalculo.para(this.dependencias, pedido.partidas);
     for (const plan of pedido.partidas) {
       if (pedido.reproceso && (await this.yaAsentada(plan, pedido))) {
         completadas.yaAsentadas += 1;
         continue;
       }
-      const resuelta = await this.completar(plan, pedido);
+      const resuelta = await this.completar(plan, { hecho: pedido, corrector });
       completadas.detalle ??= resuelta.detalle;
       if ('partida' in resuelta) completadas.planes.push(resuelta.partida);
       else completadas.omitidas.push(resuelta);
@@ -105,11 +104,14 @@ export class GeneradorDeHecho {
     return completadas;
   }
 
-  private async completar(plan: PartidaPlanificada, hecho: Hecho): Promise<Resuelta> {
+  private async completar(
+    plan: PartidaPlanificada,
+    { hecho, corrector }: { hecho: Hecho; corrector: CorrectorDelRecalculo },
+  ): Promise<Resuelta> {
     if (plan.inversaDe) return this.inversor.completar(plan, hecho);
     if (plan.salidaDePuente) return this.salidas.completar(plan, hecho);
     if (plan.haberDelOrigen) return this.reclasificador.completar(plan, hecho);
-    const corregida = await this.corrector.completar(plan, hecho);
+    const corregida = await corrector.completar(plan);
     return { partida: await this.cuentasDelOrigen.aplicar(await this.resolutor.completar(corregida, hecho)) };
   }
 

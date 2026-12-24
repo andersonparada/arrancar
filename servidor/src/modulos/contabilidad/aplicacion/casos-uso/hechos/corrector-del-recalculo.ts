@@ -1,10 +1,9 @@
 import type { ParteDeLinea } from '../../../dominio/hechos/cuenta-segun-el-origen.js';
 import type { LineaPlanificada, OrigenDePartida, PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { Partida } from '../../../dominio/partida.js';
-import { BuscadorDelOrigen } from './buscador-del-origen.js';
 import { CuentasSegunElOrigen, miraElOrigen, porAntiguedad } from './cuentas-segun-el-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
-import { laMayor, type Hecho } from './salida-resuelta.js';
+import { laMayor } from './salida-resuelta.js';
 
 /** Lo que se comparte entre las líneas de una partida que corrige. */
 interface Correccion {
@@ -14,30 +13,65 @@ interface Correccion {
 
 const corrige = (linea: LineaPlanificada) => !!linea.corrigeA && miraElOrigen(linea);
 
+const claveDe = ({ modulo, documentoId }: OrigenDePartida) => `${modulo}|${documentoId}`;
+
+/** Los documentos cuyas partidas hay que leer para corregir: el propio de cada plan y donde se busca cada línea. */
+const documentosDe = (planes: readonly PartidaPlanificada[]): OrigenDePartida[] => {
+  const conCorreccion = planes.filter((plan) => plan.lineas.some(corrige));
+  const todos = conCorreccion.flatMap((plan) => [plan.origen, ...plan.lineas.flatMap(({ corrigeA = [] }) => corrigeA)]);
+  return [...new Map(todos.map((documento) => [claveDe(documento), documento])).values()];
+};
+
+function porDocumento(partidas: readonly Partida[]): Map<string, Partida[]> {
+  const grupos = new Map<string, Partida[]>();
+  for (const partida of partidas) {
+    const { origenModulo, origenDocumentoId, deLoRecogido } = partida.instantanea();
+    if (deLoRecogido) continue;
+    const clave = claveDe({ modulo: origenModulo!, documentoId: origenDocumentoId! });
+    grupos.set(clave, [...(grupos.get(clave) ?? []), partida]);
+  }
+  return grupos;
+}
+
 /**
  * El recálculo de un costo corrige la cuenta que de verdad cargó la salida o el reparto (CT-ORI-m, H11). Solo mira las
  * partidas del ejercicio en que cae; si ahí no hay nada, la diferencia es de este año y va por el enlace de hoy, salvo
- * lo que un año anterior cargó a una cuenta de balance y hoy iría a resultados.
+ * lo que un año anterior cargó a una cuenta de balance y hoy iría a resultados. Uno por evento: lee todo de una vez.
  */
 export class CorrectorDelRecalculo {
-  private readonly buscador: BuscadorDelOrigen;
   private readonly cuentas: CuentasSegunElOrigen;
+  private readonly dias = new Map<string, string>();
 
-  constructor(private readonly dependencias: DependenciasDeHechos) {
-    this.buscador = new BuscadorDelOrigen(dependencias);
+  private constructor(
+    private readonly dependencias: DependenciasDeHechos,
+    private readonly vigentes: ReadonlyMap<string, Partida[]>,
+  ) {
     this.cuentas = new CuentasSegunElOrigen(dependencias);
   }
 
-  async completar(plan: PartidaPlanificada, hecho: Hecho): Promise<PartidaPlanificada> {
+  static async para(
+    dependencias: DependenciasDeHechos,
+    planes: readonly PartidaPlanificada[],
+  ): Promise<CorrectorDelRecalculo> {
+    const documentos = documentosDe(planes);
+    const partidas = documentos.length > 0 ? await dependencias.origenes.vigentesDeVarios(documentos) : [];
+    return new CorrectorDelRecalculo(dependencias, porDocumento(partidas));
+  }
+
+  async completar(plan: PartidaPlanificada): Promise<PartidaPlanificada> {
     if (!plan.lineas.some(corrige)) return plan;
-    const principales = await this.buscador.principales(plan.origen, hecho.contexto);
-    const noAntesDe = porAntiguedad(principales)[0]?.fecha;
-    const desde = laMayor(plan.fechaDelHecho, noAntesDe ?? '');
-    const dia = await this.dependencias.calendario.primerDiaAbierto(desde);
+    const noAntesDe = porAntiguedad(this.vigentes.get(claveDe(plan.origen)) ?? [])[0]?.fecha;
+    const dia = await this.diaAbierto(laMayor(plan.fechaDelHecho, noAntesDe ?? ''));
     const correccion = { ejercicio: Number(dia.slice(0, 4)), usado: new Map<string, number>() };
     const lineas: LineaPlanificada[] = [];
     for (const linea of plan.lineas) lineas.push(...(await this.completarLinea(linea, correccion)));
     return { ...plan, lineas, noAntesDe };
+  }
+
+  private async diaAbierto(fecha: string): Promise<string> {
+    const dia = this.dias.get(fecha) ?? (await this.dependencias.calendario.primerDiaAbierto(fecha));
+    this.dias.set(fecha, dia);
+    return dia;
   }
 
   private async completarLinea(linea: LineaPlanificada, correccion: Correccion): Promise<LineaPlanificada[]> {
@@ -57,8 +91,7 @@ export class CorrectorDelRecalculo {
     documento: OrigenDePartida,
     { usado, cuales }: Correccion & { cuales: (partida: Partida) => boolean },
   ): Promise<ParteDeLinea[] | null> {
-    const vigentes = await this.dependencias.origenes.vigentesDe(documento);
-    const partidas = vigentes.filter((partida) => cuales(partida) && !partida.instantanea().deLoRecogido);
+    const partidas = (this.vigentes.get(claveDe(documento)) ?? []).filter(cuales);
     if (partidas.length === 0) return null;
     return this.cuentas.repartir(linea, await this.cuentas.de(partidas, usado));
   }

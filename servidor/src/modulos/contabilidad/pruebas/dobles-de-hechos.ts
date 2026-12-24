@@ -108,6 +108,10 @@ export class ProveedoresEnMemoria implements ProveedoresParaPartidas {
 export class OrigenesEnMemoria implements PartidasDeOrigen {
   constructor(private readonly partidas: PartidasEnMemoria) {}
 
+  async vigentesDeVarios(origenes: readonly OrigenDePartida[]): Promise<Partida[]> {
+    return (await Promise.all(origenes.map((origen) => this.vigentesDe(origen)))).flat();
+  }
+
   async vigentesDe(origen: OrigenDePartida): Promise<Partida[]> {
     const todas = this.partidas.todas();
     const reversadas = new Set(todas.flatMap((p) => p.instantanea().reversaDeId?.valor ?? []));

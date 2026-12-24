@@ -142,10 +142,12 @@ describe('anular o registrar con el tipo cambiado', () => {
     await cambiarTipo(articuloId);
     await entrar(articuloId, ['5', '60.00'], 12);
     const rebaja = await nota(h.e, compra.documentoId, 10);
-    ok(await rebajar(h.e, { lineaId: rebaja.lineaIds[0]!, monto: '10.00', dias: 3 }));
+    // Las notas son de hoy: lo que las usa no puede quedar antes que ellas (CT-ORI-m, H8, «Fecha»).
+    ok(await rebajar(h.e, { lineaId: rebaja.lineaIds[0]!, monto: '10.00', dias: 0 }));
     const devolucion = await nota(h.e, compra.documentoId, 20);
 
-    ok(await devolver(h.e, { lineaId: devolucion.lineaIds[0]!, entradaId: compra.entradaId, cantidad: '2' }));
+    const devuelta = { lineaId: devolucion.lineaIds[0]!, entradaId: compra.entradaId, cantidad: '2', dias: 0 };
+    ok(await devolver(h.e, devuelta));
     // Una entrada atrasada recalcula todo lo anterior, devolución incluida.
     await entrar(articuloId, ['10', '300.00'], 18);
   });

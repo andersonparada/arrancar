@@ -20,9 +20,15 @@ export const porAntiguedad = (partidas: readonly Partida[]): Partida[] =>
 /** Las que ya traen su cuenta, y las de proveedores (su llave sale del proveedor), no se miran en el origen. */
 export const miraElOrigen = ({ cuentaId, proveedorId }: LineaPlanificada) => !cuentaId && !proveedorId;
 
-/** Carga lo que la regla de CT-ORI-m necesita saber del origen: el tipo de cada cuenta y el enlace de hoy. */
+type TipoDeCuenta = 'balance' | 'resultados';
+
+/**
+ * Carga lo que la regla de CT-ORI-m necesita saber del origen: el tipo de cada cuenta y el enlace de hoy. Recuerda lo que
+ * ya leyó, así que **no se guarda de un evento al siguiente**: los enlaces cambian y cada empresa tiene los suyos.
+ */
 export class CuentasSegunElOrigen {
   private readonly armador: ArmadorDeLineas;
+  private readonly tipos = new Map<string, TipoDeCuenta>();
 
   constructor(private readonly dependencias: Dependencias) {
     this.armador = new ArmadorDeLineas(dependencias.enlaces, dependencias.proveedores);
@@ -38,18 +44,23 @@ export class CuentasSegunElOrigen {
     }
   }
 
-  async tipoDe(cuentaId: string): Promise<'balance' | 'resultados' | undefined> {
-    const [cuenta] = await this.dependencias.cuentas.buscarVarias([cuentaId]);
-    return cuenta?.tipo;
+  async tipoDe(cuentaId: string): Promise<TipoDeCuenta | undefined> {
+    await this.leerTipos([cuentaId]);
+    return this.tipos.get(cuentaId);
   }
 
   /** Las líneas de esas partidas listas para la regla; `usado` se comparte entre las líneas de una misma partida. */
   async de(partidas: readonly Partida[], usado: Map<string, number>): Promise<OrigenDeLasLineas> {
     const lineas = porAntiguedad(partidas).flatMap((partida) => partida.lineas);
-    const ids = [...new Set(lineas.map(({ cuentaId }) => cuentaId))];
-    const cuentas = await this.dependencias.cuentas.buscarVarias(ids);
-    const tipos = new Map(cuentas.map((cuenta) => [cuenta.id.valor, cuenta.tipo]));
-    return { lineas, usado, tipoDe: (id) => tipos.get(id) };
+    await this.leerTipos(lineas.map(({ cuentaId }) => cuentaId));
+    return { lineas, usado, tipoDe: (id) => this.tipos.get(id) };
+  }
+
+  private async leerTipos(ids: readonly string[]): Promise<void> {
+    const faltan = [...new Set(ids)].filter((id) => !this.tipos.has(id));
+    if (faltan.length === 0) return;
+    for (const cuenta of await this.dependencias.cuentas.buscarVarias(faltan))
+      this.tipos.set(cuenta.id.valor, cuenta.tipo);
   }
 
   /** La línea según el origen, o `null` si el origen no dice nada de ella. */

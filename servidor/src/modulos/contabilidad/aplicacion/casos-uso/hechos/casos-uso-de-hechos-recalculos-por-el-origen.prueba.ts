@@ -1,11 +1,12 @@
 /** CT-ORI-m, H11: un recálculo corrige la cuenta que de verdad cargó la salida o el reparto. */
 import { beforeEach, describe, expect, it } from 'vitest';
+import { ProcesarEventos } from './procesar-eventos.js';
 import {
   armarEscenarioDeInventarios,
   deInventarios,
   renglon,
 } from '../../../pruebas/escenario-de-hechos-de-inventarios.soporte.js';
-import { eventoRegistrado } from '../../../pruebas/escenario-de-hechos.soporte.js';
+import { eventoRegistrado, operador } from '../../../pruebas/escenario-de-hechos.soporte.js';
 import { saldoDe } from '../../../pruebas/saldos-de-partidas.soporte.js';
 
 let e: Awaited<ReturnType<typeof armarEscenarioDeInventarios>>;
@@ -178,5 +179,25 @@ describe('H11: el recálculo y el enlace que cambió', () => {
     await e.avisar(insumoRecalculado(10_000));
 
     expect([saldoDe(e, v1), saldoDe(e, v2), saldoDe(e, enProceso)]).toEqual([0, 0, 10_000]);
+  });
+
+  it('el mismo proceso usa el enlace de cada momento: no se queda con uno que ya cambió', async () => {
+    // Como en el servidor: un solo procesador atiende todos los eventos, de todas las empresas.
+    const procesador = new ProcesarEventos(e.dependencias);
+    const avisar = async (evento: ReturnType<typeof recalculo>) => {
+      e.pendientes.eventos.push(evento);
+      await procesador.ejecutar(operador, [evento]);
+    };
+    const b1 = await cuentaDe('1.9', 'balance');
+    enlazarGasto(b1);
+    await e.avisar(consumo('salida-1', '2026-12-01'));
+    enlazarGasto(await cuentaDe('2.6', 'resultados'));
+    await avisar(recalculo(-20_000, '2027-02-01'));
+    const b2 = await cuentaDe('1.8', 'balance');
+    enlazarGasto(b2);
+
+    await avisar(recalculo(-10_000, '2027-02-10'));
+
+    expect([saldoDe(e, b1), saldoDe(e, b2)]).toEqual([80_000, -10_000]);
   });
 });

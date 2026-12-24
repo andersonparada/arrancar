@@ -43,12 +43,15 @@ function conElLado(plan: PartidaPlanificada, lado: Lado, lineas: LineaPlanificad
 export class ResolutorDelOrigen {
   private readonly buscador: BuscadorDelOrigen;
   private readonly historia: LectorDeHistoria;
-  private readonly segunElOrigen: CuentasSegunElOrigen;
 
   constructor(private readonly dependencias: Dependencias) {
     this.buscador = new BuscadorDelOrigen(dependencias);
     this.historia = new LectorDeHistoria(dependencias);
-    this.segunElOrigen = new CuentasSegunElOrigen(dependencias);
+  }
+
+  /** Una por consulta: recuerda los enlaces que lee y este caso de uso vive lo que el servidor. */
+  private get segunElOrigen(): CuentasSegunElOrigen {
+    return new CuentasSegunElOrigen(this.dependencias);
   }
 
   /** @throws OrigenPorContabilizar si el origen aún no se contabiliza (caso C). */
@@ -89,10 +92,11 @@ export class ResolutorDelOrigen {
   ): Promise<LineaPlanificada[]> {
     if (!segun.conservarBalance) return segun.ejercicioAnterior;
     const originales = plan.lineas.filter((linea) => esDelLado(linea, segun.lado ?? 'haber'));
-    const origen = await this.segunElOrigen.de(todas, new Map());
+    const cuentas = this.segunElOrigen;
+    const origen = await cuentas.de(todas, new Map());
     const lineas: LineaPlanificada[] = [];
     for (const [indice, original] of originales.entries()) {
-      const partes = miraElOrigen(original) ? await this.segunElOrigen.repartir(original, origen) : null;
+      const partes = miraElOrigen(original) ? await cuentas.repartir(original, origen) : null;
       const alterna = segun.ejercicioAnterior[indice]!;
       lineas.push(...(await this.porTipoDelOrigen(partes, { original, alterna })));
     }
