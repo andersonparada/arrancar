@@ -25,6 +25,11 @@ export const ETIQUETAS_DE_FINIQUITO_EMBARGOS_Y_CONTABILIDAD: EtiquetasDeConfigur
     excluyentes: 'Excluyentes: solo alimentos',
   },
   'planilla.embargos.rotulo_en_boleta': { generico: '«Embargo judicial»', concepto: 'Nombre del concepto' },
+  'planilla.embargos.freno_por_alimentos_posteriores': {
+    segun_la_orden: 'Según lo que diga la orden',
+    siempre: 'Siempre',
+  },
+  'planilla.embargos.separacion_al_pagar': { bloquear: 'Bloquear', avisar: 'Permitir con motivo' },
   'planilla.embargos.bases_permitidas': {
     literal: 'Base embargable (literal)',
     total_con_piso: 'Sin bajar del salario mínimo',

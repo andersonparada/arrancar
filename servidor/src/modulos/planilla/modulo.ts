@@ -35,6 +35,7 @@ import { rutasDeLabores } from './composicion/labores.js';
 import { permisosDeDias } from './permisos-de-dias.js';
 import { rutasDeDias } from './composicion/dias-de-cuadrilla.js';
 import { atenderElCostoEstimado } from './composicion/costo-estimado.js';
+import { rutasDeRetencionesComponidas } from './composicion/retenciones.js';
 import { rutasDeEmbargosComponidas } from './composicion/embargos.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
@@ -195,6 +196,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDeLosReportesDePlanilla(),
     rutasDeDescuentosComponidas(),
     rutasDeEmbargosComponidas(),
+    rutasDeRetencionesComponidas(),
     rutasDeLabores(),
     rutasDeDias(),
     atenderElCostoEstimado(),

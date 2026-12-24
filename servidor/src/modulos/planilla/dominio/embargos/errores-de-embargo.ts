@@ -111,7 +111,20 @@ export class ResolucionRequerida extends ReglaDeNegocioInfringida {
   readonly codigo = 'resolucion_requerida';
 
   constructor() {
-    super('Para terminar este descuento registre la resolución que lo ordena y elíjala: lo autoriza otra persona.');
+    super(
+      'Para terminar un embargo, registre y elija la resolución del juzgado que manda dejar de retener. No basta lo que digan el trabajador o el acreedor, ni que la deuda parezca pagada. Si la orden se registró por error, use la opción de error de registro.',
+    );
+  }
+}
+
+/** Nombrar una orden no la levanta: solo la termina una resolución registrada en ella. */
+export class ResolucionDeOtraOrden extends ReglaDeNegocioInfringida {
+  readonly codigo = 'resolucion_de_otra_orden';
+
+  constructor() {
+    super(
+      'Esta resolución está registrada en otra orden. Si también manda dejar de retener por esta, regístrela aquí; puede repetir el número.',
+    );
   }
 }
 

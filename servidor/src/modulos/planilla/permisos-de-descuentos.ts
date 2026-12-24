@@ -31,6 +31,20 @@ export const permisosDeDescuentos: DefinicionPermiso[] = [
       'Autorizar o rechazar lo que otra persona pide sobre un embargo (también pide ver embargos y ver montos)',
   },
   {
+    clave: 'planilla.retenciones.ver',
+    descripcion:
+      'Ver lo retenido para terceros que está por entregar (sin ver montos no salen cifras y sin ver embargos, los embargos)',
+  },
+  {
+    clave: 'planilla.retenciones.pagar',
+    descripcion:
+      'Pagar a terceros lo retenido y anotar su comprobante (también pide ver montos y, en embargos, ver embargos)',
+  },
+  {
+    clave: 'planilla.retenciones.anular',
+    descripcion: 'Anular un pago de lo retenido (en embargos, además ver embargos)',
+  },
+  {
     clave: 'planilla.retenciones.solicitar_liberacion',
     descripcion:
       'Pedir que se devuelva al trabajador lo retenido de un embargo levantado (también pide ver embargos y ver montos)',

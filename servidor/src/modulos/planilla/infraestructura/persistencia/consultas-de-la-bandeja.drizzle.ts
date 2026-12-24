@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { nombreCompleto } from '../../../core/identidad/infraestructura/persistencia/consultas-usuarios.drizzle.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -22,6 +22,8 @@ async function ordenes(ids: string[]) {
       juzgado: descuentosProgramados.juzgado,
       expediente: descuentosProgramados.expediente,
       trabajadorNombre: terceros.nombreMostrar,
+      registradaPor: descuentosProgramados.creadoPor,
+      retenidoSinEntregar: sql<string>`planilla.retenido_sin_entregar(${descuentosProgramados.id})::text`,
     })
     .from(descuentosProgramados)
     .innerJoin(trabajadores, eq(trabajadores.id, descuentosProgramados.trabajadorId))
@@ -51,18 +53,22 @@ export class ConsultasDeLaBandejaDrizzle implements ConsultasDeLaBandeja {
   async contexto(autorizaciones: readonly AutorizacionDeEmbargo[]): Promise<Map<string, ContextoDeAutorizacion>> {
     if (autorizaciones.length === 0) return new Map();
     const deOrden = await ordenes(unicos(autorizaciones.map((a) => a.descuentoId)));
-    const usuariosDe = await nombres(unicos(autorizaciones.flatMap((a) => [a.solicitadaPor, a.resueltaPor])));
+    const personas = autorizaciones.flatMap((a) => [a.solicitadaPor, a.resueltaPor]);
+    const registraron = [...deOrden.values()].map((orden) => orden.registradaPor);
+    const usuariosDe = await nombres(unicos([...personas, ...registraron]));
     const autores = await registradores(unicos(autorizaciones.map((a) => a.resolucionId)));
     return new Map(
-      autorizaciones.map((a) => [
-        a.id,
-        {
-          ...deOrden.get(a.descuentoId)!,
+      autorizaciones.map((a) => {
+        const { registradaPor, ...orden } = deOrden.get(a.descuentoId)!;
+        const contexto = {
+          ...orden,
+          ordenRegistradaPorNombre: registradaPor ? (usuariosDe.get(registradaPor) ?? null) : null,
           solicitadaPorNombre: usuariosDe.get(a.solicitadaPor) ?? '',
           resueltaPorNombre: a.resueltaPor ? (usuariosDe.get(a.resueltaPor) ?? null) : null,
           resolucionRegistradaPor: a.resolucionId ? (autores.get(a.resolucionId) ?? null) : null,
-        },
-      ]),
+        };
+        return [a.id, contexto];
+      }),
     );
   }
 }

@@ -1,3 +1,4 @@
+import type { RetencionesDeLaPlanilla } from '../../puertos/puertos-de-retenciones-de-la-planilla.js';
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
@@ -51,6 +52,8 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   jornadas: JornadasAlAprobar;
   /** Lo que los días de cuadrilla todavía deben (PL-DIA). */
   diasDeCuadrilla: DiasAlAprobar;
+  /** Lo retenido para terceros que aprobar y anular no pueden dejar sin respaldo (§43). */
+  retenciones: RetencionesDeLaPlanilla;
 }
 
 /** Calcular, aprobar y ajustar tocan dinero de las personas: exigen ver montos (§10.1). @throws MontosSinPermiso */

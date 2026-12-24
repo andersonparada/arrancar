@@ -3,8 +3,9 @@
  * el aviso del levantamiento registrado en otra orden, el expediente en el recibo y la fecha del oficio al autorizar.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { levantamiento } from './soporte/devolucion-de-embargo.js';
+import { PERMISOS_PARA_AUTORIZAR, levantamiento } from './soporte/devolucion-de-embargo.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { RUTA_DE_DESCUENTOS, planillaConDias } from './planilla-descuentos.soporte.js';
 import { RUTA_DE_PLANILLAS } from './planilla-planillas.soporte.js';
 import {
@@ -35,10 +36,15 @@ describe('una resolución anulada', () => {
     const registrada = await base.cuenta.propietario.post(rutaDeResoluciones(base.embargoId), levantamiento());
     const motivo = 'Se registró en la orden equivocada';
 
-    const anulada = await base.cuenta.propietario.post(
-      `/api/planilla/resoluciones-de-embargos/${registrada.cuerpo.id}/anular`,
-      { motivo },
-    );
+    // Con dinero retenido la anula otra persona, no quien la registró.
+    const otra = await crearUsuarioConPermisos(entorno, base.cuenta, {
+      nombres: 'Segunda',
+      apellidos: 'De resoluciones',
+      permisos: [...PERMISOS_PARA_AUTORIZAR, 'planilla.descuentos.editar'],
+    });
+    const anulada = await otra.post(`/api/planilla/resoluciones-de-embargos/${registrada.cuerpo.id}/anular`, {
+      motivo,
+    });
 
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBeLessThan(300);
     const resumen = await resolucionesDe(base.embargoId);
@@ -67,7 +73,11 @@ describe('un levantamiento registrado en otra orden que nombra esta', () => {
   it('la planilla avisa sin darlo por hecho', async () => {
     const registrada = await base.cuenta.propietario.post(
       rutaDeResoluciones(otraId),
-      levantamiento({ numero: 'L-9', otrasOrdenes: [{ descuentoId: base.embargoId, favorecida: false }] }),
+      levantamiento({
+        numero: 'L-9',
+        favoreceAEsta: false,
+        otrasOrdenes: [{ descuentoId: base.embargoId, favorecida: false }],
+      }),
     );
     expect(registrada.estado, JSON.stringify(registrada.cuerpo)).toBe(201);
     const planillaId = await planillaConDias(base.cuenta, { escenario: base.escenario, semana: 1 });

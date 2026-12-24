@@ -22,6 +22,7 @@ import { cerrarLosDescuentos, exigirDescuentosAlDia, exigirDescuentosDentroDelSa
 import { ArmadorDelEventoDeLaPlanilla } from './datos-del-evento.js';
 import { exigirDiasParaAprobar } from '../../../dominio/dias-de-cuadrilla/dias-al-aprobar.js';
 import { exigirJornadasRepartidas } from './jornadas-al-aprobar.js';
+import { exigirReintegrosConFecha } from './retenciones-al-aprobar.js';
 
 /** Lo que los recibos piden revisar, como lo decide la aprobación. */
 const hallazgosParaDecidir = (conteo: ConteoDeHallazgos): HallazgosDeLosRecibos => ({
@@ -51,7 +52,7 @@ export class AprobarPlanilla {
     const { unidadDeTrabajo, planillas, consultas, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const planilla = await planillaParaModificar(planillas, datos.planillaId);
-      await this.exigirAprobable(planilla);
+      await this.exigirAprobable(planilla, datos.vista);
       await this.anotarLosCambiosPosteriores(planilla.instantanea().id.valor, datos.vista);
       const decision = await this.decidir(operador, planilla.instantanea(), datos.solicitud);
       planilla.aprobar({ usuarioId: operador.usuarioId, en: new Date() }, decision);
@@ -86,13 +87,14 @@ export class AprobarPlanilla {
   }
 
   /** Calculada, con su original vigente (si es complementaria), con el alcance completo de quien aprueba y con los descuentos al día. */
-  private async exigirAprobable(planilla: Planilla): Promise<void> {
+  private async exigirAprobable(planilla: Planilla, vista: VistaDeMontos): Promise<void> {
     planilla.exigirCalculada();
     await exigirOriginalVigente(this.dependencias.planillas, planilla.instantanea());
     await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea().mesDeSeguridadSocial);
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
     // Antes que el cambio de descuentos: registrar un reintegro también los cambia y este mensaje dice qué hacer.
     await this.exigirSinReintegrosPorPagar(planilla.instantanea());
+    await exigirReintegrosConFecha(this.dependencias, { planillaId: planilla.id.valor, vista });
     // El candado va antes de mirar los descuentos: quien aprueba a la vez otra planilla de los mismos espera aquí.
     await this.dependencias.descuentos.bloquearLosDeLaPlanilla(planilla.id.valor);
     await exigirDescuentosAlDia(this.dependencias, planilla.id.valor);

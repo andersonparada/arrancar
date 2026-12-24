@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
-import { formatearFechaHora } from '@/modulos/core/utilidades/formato';
+import { formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { detallesDeLaOrden, detallesDeLaResolucion } from '../../composables/embargos/detalles-de-autorizacion';
 import { avisoDeFirmeza } from '../../composables/embargos/edicion-de-resolucion';
 import {
@@ -67,6 +67,10 @@ const aviso = computed(() => avisoDeFirmeza(solicitud.value.tipo, props.detalle.
     </section>
     <section class="space-y-2">
       <h3 class="font-semibold">La orden</h3>
+      <p v-if="solicitud.tipo === 'terminar_por_error'">
+        La registró {{ solicitud.ordenRegistradaPorNombre ?? 'alguien que no consta' }}. Retenido sin entregar:
+        {{ formatearMonto(solicitud.retenidoSinEntregar) }}.
+      </p>
       <DatosDelRegistro :detalles="detallesDeLaOrden(detalle.orden, solicitud.trabajadorNombre)" />
     </section>
     <OtrasOrdenes :ordenes="detalle.otrasOrdenes" />
