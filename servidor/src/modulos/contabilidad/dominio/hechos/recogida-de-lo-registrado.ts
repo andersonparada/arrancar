@@ -13,10 +13,15 @@ export interface SituacionDeLoRegistrado {
 
 const DESLIGADO = 'Pago desligado de un cheque de apertura que sigue en el banco. Se salda al clasificar el cheque';
 
+const MOVIMIENTO =
+  'Movimiento bancario que la apertura ya incluía. Se salda contra el gasto o contra ajustes de ejercicios anteriores';
+
 const DESCRIPCIONES: Partial<Record<LineaPlanificada['rol'], string>> = {
   puente_de_apertura: 'Pago que la apertura ya incluía. Se salda contra Puente de apertura',
-  cuenta_bancaria:
-    'Movimiento bancario que la apertura ya incluía. Se salda contra el gasto o contra ajustes de ejercicios anteriores',
+  cuenta_bancaria: MOVIMIENTO,
+  concepto_bancario: MOVIMIENTO,
+  pagos_por_aplicar: MOVIMIENTO,
+  isr_sobre_intereses: MOVIMIENTO,
 };
 
 function descripcionDe(rol: LineaPlanificada['rol'], glosa: string): string {

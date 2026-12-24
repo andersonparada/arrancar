@@ -8,16 +8,23 @@ import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { LineasEnLaPuente } from './lineas-en-la-puente.js';
 import type { Recogido } from './lo-recogido-por-la-apertura.js';
 
-/** La anulación que ya sabe armar su contraria y el evento que dejó lo recogido como está. */
-const ALTA_DE_CADA_ANULACION: Record<string, string> = {
-  'cuentas-por-pagar.pago_anulado': 'cuentas-por-pagar.pago_registrado',
-  'cuentas-por-pagar.reintegro_anulado': 'cuentas-por-pagar.reintegro_registrado',
-  'cuentas-por-pagar.ajuste_anulado': 'cuentas-por-pagar.ajuste_registrado',
-  'cuentas-por-pagar.retiro_anulado': 'cuentas-por-pagar.retiro_registrado',
-  'cuentas-por-pagar.retiro_reabierto': 'cuentas-por-pagar.retiro_liquidado',
-  'caja-chica.comprobante_quitado': 'caja-chica.comprobante_asignado',
-  'cuentas-por-liquidar.gasto_quitado': 'cuentas-por-liquidar.gasto_asignado',
-  'inventarios.documento_anulado': 'inventarios.entrada_registrada',
+/** La anulación que ya sabe armar su contraria y los eventos que pueden haber dejado lo recogido como está. */
+const ALTAS_DE_CADA_ANULACION: Record<string, readonly string[]> = {
+  'bancos.movimiento_anulado': ['bancos.movimiento_registrado', 'bancos.movimiento_corregido'],
+  'bancos.movimiento_eliminado': [
+    'bancos.movimiento_registrado',
+    'bancos.movimiento_corregido',
+    'bancos.transferencia_registrada',
+  ],
+  'bancos.transferencia_anulada': ['bancos.transferencia_registrada'],
+  'cuentas-por-pagar.pago_anulado': ['cuentas-por-pagar.pago_registrado'],
+  'cuentas-por-pagar.reintegro_anulado': ['cuentas-por-pagar.reintegro_registrado'],
+  'cuentas-por-pagar.ajuste_anulado': ['cuentas-por-pagar.ajuste_registrado'],
+  'cuentas-por-pagar.retiro_anulado': ['cuentas-por-pagar.retiro_registrado'],
+  'cuentas-por-pagar.retiro_reabierto': ['cuentas-por-pagar.retiro_liquidado'],
+  'caja-chica.comprobante_quitado': ['caja-chica.comprobante_asignado'],
+  'cuentas-por-liquidar.gasto_quitado': ['cuentas-por-liquidar.gasto_asignado'],
+  'inventarios.documento_anulado': ['inventarios.entrada_registrada'],
 };
 
 const ALTA_DE_LA_COMPRA = 'libro-de-compras.documento_registrado';
@@ -38,7 +45,8 @@ export class ContrariasDeLoRecogido {
     const { nombre } = anulando.evento;
     if (nombre === 'libro-de-compras.documento_anulado' && recogido.evento.nombre === ALTA_DE_LA_COMPRA)
       return this.deLaCompra(anulando, recogido);
-    if (ALTA_DE_CADA_ANULACION[nombre] !== recogido.evento.nombre || !esRecepcion(recogido.evento)) return null;
+    if (!ALTAS_DE_CADA_ANULACION[nombre]?.includes(recogido.evento.nombre) || !esRecepcion(recogido.evento))
+      return null;
     return deLoRegistrado(anulando, recogido);
   }
 

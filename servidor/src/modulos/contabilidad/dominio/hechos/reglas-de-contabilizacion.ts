@@ -52,6 +52,7 @@ import { ReglaDeMarcaDeInventarioCambiada } from './reglas/libro-de-compras-marc
 import {
   ReglaDeMovimientoAnulado,
   ReglaDeMovimientoEliminado,
+  ReglaDeChequePosfechadoAnulado,
   ReglaDeTransferenciaAnulada,
 } from './reglas/bancos-bajas.js';
 import {
@@ -67,6 +68,7 @@ const reglasDeBancos = (): ReglaDeHecho[] => [
   new ReglaDeMovimientoReclasificado(),
   new ReglaDeMovimientoAnulado(),
   new ReglaDeMovimientoEliminado(),
+  new ReglaDeChequePosfechadoAnulado(),
   new ReglaDeTransferenciaRegistrada(),
   new ReglaDeTransferenciaAnulada(),
 ];

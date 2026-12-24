@@ -25,6 +25,8 @@ interface DatosDeLaAnulacion {
   efecto?: string | null;
   motivo?: string | null;
   volvioALaBandeja?: boolean;
+  /** Lo dice Cultivos: la labor es anterior al inicio de la empresa y su módulo la olvida en todos los cortes. */
+  anteriorAlInicio?: boolean;
 }
 
 const sinInverso = ({ anulacionEnBancos, forma }: DatosDeLaAnulacion): boolean =>
@@ -45,7 +47,7 @@ export function diaDeLaAnulacion(evento: EventoParaRegla, fechaDelEvento: string
 export function claseDeLaAnulacion(evento: Pick<EventoParaRegla, 'nombre' | 'datos'>): ClaseDeAnulacion {
   const datos = evento.datos as DatosDeLaAnulacion;
   const devuelto = datos.motivo === 'devuelto_a_la_bandeja' || datos.volvioALaBandeja === true;
-  const olvidado = sinInverso(datos) || devuelto || desligado(evento.nombre, datos);
+  const olvidado = sinInverso(datos) || devuelto || desligado(evento.nombre, datos) || datos.anteriorAlInicio === true;
   return RETROACTIVOS.has(evento.nombre) || olvidado ? 'retroactiva' : 'por_fecha';
 }
 
@@ -57,6 +59,7 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   ...['movimiento_anulado', 'movimiento_corregido', 'movimiento_eliminado', 'transferencia_anulada'].map(
     (nombre) => `bancos.${nombre}`,
   ),
+  'bancos.cheque_posfechado_anulado',
   ...['arqueo_anulado', 'cambio_de_monto_anulado', 'comprobante_quitado', 'reposicion_anulada'].map(
     (nombre) => `caja-chica.${nombre}`,
   ),
@@ -98,6 +101,19 @@ export interface AltaQueSeAnula {
 
 /** Lo que el módulo que informa cuenta por fecha: registrado tarde y anulado, la apertura nueva lo trae. */
 export const ALTAS_QUE_SE_ANULAN: readonly AltaQueSeAnula[] = [
+  // Con inverso, Bancos cuenta el original hasta la fecha del inverso; sin él lo olvida y no hay nada que volver a hacer.
+  {
+    alta: 'bancos.movimiento_registrado',
+    anulacion: 'bancos.movimiento_anulado',
+    llave: 'movimientoId',
+    soloSi: { dato: 'forma', valor: 'con_inverso' },
+  },
+  {
+    alta: 'bancos.transferencia_registrada',
+    anulacion: 'bancos.transferencia_anulada',
+    llave: 'transferenciaId',
+    soloSi: { dato: 'forma', valor: 'con_inverso' },
+  },
   {
     alta: 'libro-de-compras.documento_registrado',
     anulacion: 'libro-de-compras.documento_anulado',

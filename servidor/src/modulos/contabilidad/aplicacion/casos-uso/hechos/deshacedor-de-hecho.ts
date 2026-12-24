@@ -9,6 +9,7 @@ import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.j
 import { estadoDeLaCancelacion } from './anotaciones-de-hecho.js';
 import { AnulacionDeLoRecogido } from './anulacion-de-lo-recogido.js';
 import { AnulacionDelChequeLigado } from './anulacion-del-cheque-ligado.js';
+import { AnulacionDelPosfechado } from './anulacion-del-posfechado.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import { DefensaDelOrigen } from './defensa-del-origen.js';
@@ -39,6 +40,7 @@ export class DeshacedorDeHecho {
   private readonly requisitos: RequisitosDeCancelacion;
   private readonly loRecogido: AnulacionDeLoRecogido;
   private readonly chequeLigado: AnulacionDelChequeLigado;
+  private readonly posfechado: AnulacionDelPosfechado;
 
   constructor(
     private readonly dependencias: DependenciasDeHechos,
@@ -51,6 +53,7 @@ export class DeshacedorDeHecho {
     this.requisitos = new RequisitosDeCancelacion(dependencias);
     this.loRecogido = new AnulacionDeLoRecogido(dependencias);
     this.chequeLigado = new AnulacionDelChequeLigado(dependencias);
+    this.posfechado = new AnulacionDelPosfechado(dependencias);
   }
 
   /** En línea, un período cerrado veta la cancelación antes de anotar nada. */
@@ -81,7 +84,8 @@ export class DeshacedorDeHecho {
     if (cancelacion.siLoRecogioLaApertura) return null;
     const anulando = { ...datos, cancelacion };
     const recogida = await this.loRecogido.procesar(operador, anulando);
-    return recogida ?? this.chequeLigado.procesar(operador, anulando);
+    if (recogida) return recogida;
+    return (await this.chequeLigado.procesar(operador, anulando)) ?? this.posfechado.procesar(operador, anulando);
   }
 
   private async terminarLaCancelacion(

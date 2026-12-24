@@ -1,5 +1,6 @@
 import type { DatosDePartidaDeAperturaAnulada } from '../../core/contratos/bancos.contratos.js';
 import type {
+  DatosDeChequePosfechadoAnulado,
   DatosDeMovimientoAnulado,
   DatosDeMovimientoCorregido,
   DatosDeMovimientoEliminado,
@@ -42,6 +43,15 @@ export class MovimientoAnulado extends EventoDominio<DatosDeMovimientoAnulado> {
   readonly nombre = 'bancos.movimiento_anulado';
 
   constructor(datos: DatosDeMovimientoAnulado) {
+    super(datos);
+  }
+}
+
+/** Se anuló un cheque posfechado de la carga inicial que no es de ningún módulo. */
+export class ChequePosfechadoAnulado extends EventoDominio<DatosDeChequePosfechadoAnulado> {
+  readonly nombre = 'bancos.cheque_posfechado_anulado';
+
+  constructor(datos: DatosDeChequePosfechadoAnulado) {
     super(datos);
   }
 }
