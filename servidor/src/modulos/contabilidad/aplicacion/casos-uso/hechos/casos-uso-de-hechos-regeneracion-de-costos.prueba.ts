@@ -66,7 +66,7 @@ describe.each([
     await esperado(fecha);
   });
 
-  /** La partida replaneada es de la corrección: regenerar el mes del costo la rehace, y con ella lo que le siguió. */
+  /** La partida replaneada es del costo: regenerar su mes la rehace sin tocar lo posterior de la nota. */
   it('al regenerar el mes del costo no pierde un cambio de concepto de un mes posterior', async () => {
     s.e.enlaces.enlazar('concepto_bancario', s.cuentas.transitoria, 'concepto-2');
     s.e.enlaces.enlazar('ajustes_de_ejercicios_anteriores', s.e.cuentasDeHechos.reversa.id);

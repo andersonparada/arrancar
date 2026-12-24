@@ -9827,7 +9827,7 @@ de un mes posterior: el hecho quedaba `contabilizado` sin partida y regenerar es
 | Anulaciones y bajas (`CanceladorDePartidas`) | No lo toca: solo deshacen lo de hechos anteriores a ellas |
 | Contraria de lo recogido y cheque ligado anulado | Igual: miden contra lo que había cuando llegaron |
 | Correcciones (nota bancaria y saldo inicial) | Deshacen lo último que haya, también lo posterior: aquí estaba la pérdida |
-| Replaneo de costos asignados por una corrección | Se rehace en el mismo acto; no se pierde |
+| Replaneo de costos asignados por una corrección | Se rehace en el mismo acto, salvo los que llegaron después de un cambio de concepto aún por rehacer: esos vuelven a pendientes |
 
 **Decisiones al programar.**
 
@@ -9838,6 +9838,19 @@ de un mes posterior: el hecho quedaba `contabilizado` sin partida y regenerar es
 - Si el mes posterior está cerrado, su partida se reversa (como toda corrección) y la nueva va al primer día abierto. En la
   aplicación los meses se cierran en orden, así que no se puede regenerar uno anterior a un cerrado; el caso se probó igual.
 - En otro año, el cambio rehecho sigue la regla de H10: de resultados a resultados no hay partida y queda el aviso.
+
+**Costos asignados (revisión del paso).**
+
+- Un costo que llegó **después** de un cambio de concepto sin contabilizar (devuelto por la corrección, anulado por la
+  regeneración del mismo mes o con error) no se planea antes que él: su partida se reversa, vuelve a `pendiente` y se rehace en
+  orden de llegada. Si el cambio no se puede rehacer, el costo queda `con_error`
+  (`reclasificacion_anterior_por_contabilizar`), igual que un cambio posterior. La misma espera vale en línea para todo lo que
+  sale de las cuentas de un movimiento.
+- La partida replaneada de un costo es del **hecho de la asignación**, no de la corrección: regenerar su mes rehace solo el
+  costo.
+- Al reprocesar una corrección cuya partida de la nota sigue vigente (se regeneró otro mes, por ejemplo el de una reversa),
+  no se deshace ni se repite, y lo posterior y los costos no se tocan: así no se reversa en el año nuevo una nota de un
+  ejercicio cerrado.
 
 **Pendientes.**
 
