@@ -11,6 +11,8 @@ import { hayPasosPosibles } from '../ayuda/juntar-pasos';
 const sesion = usarSesion();
 const guia = usarGuiaDeInicio();
 const router = useRouter();
+/** En el celular, estando ya en Inicio la ruta no cambia: el menú se entera por aquí para cerrarse. */
+const emit = defineEmits<{ abierta: [] }>();
 
 const visible = computed(
   () => sesion.config('core.ayuda.mostrar_primeros_pasos', true) === true && hayPasosPosibles(modulosCliente, sesion),
@@ -19,6 +21,8 @@ const visible = computed(
 async function abrir(): Promise<void> {
   guia.abrir();
   await router.push('/');
+  emit('abierta');
+  globalThis.scrollTo?.(0, 0);
 }
 </script>
 

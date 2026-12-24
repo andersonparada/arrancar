@@ -27,11 +27,10 @@ const grupo = (pasos: PasoVisible[], extra: Partial<GrupoDeLaGuia> = {}): GrupoD
 });
 
 describe('GuiaDePrimerosPasos', () => {
-  it('pedida desde el menú, un grupo listo sale abierto', async () => {
+  it('un grupo listo (solo llega al pedir la guía) sale abierto', async () => {
     const listo = grupo([paso('a', 'hecho')], { lista: true, listos: 1, total: 1 });
-    const html = await pintar(GuiaDePrimerosPasos, { grupos: [listo], nuevos: [], desplegada: true });
+    const html = await pintar(GuiaDePrimerosPasos, { grupos: [listo], nuevos: [] });
     expect(html).toContain('Listo: </span>Paso a');
-    expect(html).not.toContain('Ver la guía');
   });
 
   it('muestra el avance, el botón de ocultar y cada paso con su estado para lector de pantalla', async () => {
@@ -72,16 +71,6 @@ describe('GuiaDePrimerosPasos', () => {
     expect(html).not.toContain('href="/roles"');
   });
 
-  it('un grupo listo se pliega a una línea con «Ver la guía»', async () => {
-    const html = await pintar(GuiaDePrimerosPasos, {
-      grupos: [grupo([paso('a', 'hecho')], { lista: true, listos: 1, total: 1 })],
-      nuevos: [],
-    });
-    expect(html).toContain('su empresa está lista');
-    expect(html).toContain('Ver la guía');
-    expect(html).not.toContain('Paso a');
-  });
-
   it('un grupo nuevo se anuncia en una línea con «Ver»', async () => {
     const html = await pintar(GuiaDePrimerosPasos, { grupos: [], nuevos: ['Saldos iniciales'] });
     expect(html).toContain('Hay pasos nuevos: Saldos iniciales.');
@@ -114,22 +103,16 @@ describe('GuiaDePrimerosPasos', () => {
     });
     const completo = grupo([paso('a', 'hecho')], { lista: true, listos: 1, total: 1 });
 
-    it('con un aviso visible, el grupo completo no dice «lista» y manda a revisar el aviso', async () => {
+    it('el aviso se ve junto al grupo completo', async () => {
       const html = await pintar(GuiaDePrimerosPasos, { grupos: [completo], nuevos: [], avisos: [aviso] });
       expect(html).toContain('Arrancar no conoce su régimen.');
-      expect(html).toContain('pasos completos. Revise el aviso de arriba.');
-      expect(html).not.toContain('está lista');
+      expect(html).toContain('Listo: </span>Paso a');
     });
 
     it('el aviso se ve con todos los grupos ocultos y sin botón de ocultarlo', async () => {
       const html = await pintar(GuiaDePrimerosPasos, { grupos: [], nuevos: [], avisos: [aviso] });
       expect(html).toContain('Arrancar no conoce su régimen.');
       expect(html).not.toContain('>Ocultar<');
-    });
-
-    it('sin avisos y con todo hecho dice «su empresa está lista»', async () => {
-      const html = await pintar(GuiaDePrimerosPasos, { grupos: [completo], nuevos: [], avisos: [] });
-      expect(html).toContain('su empresa está lista');
     });
   });
 });
