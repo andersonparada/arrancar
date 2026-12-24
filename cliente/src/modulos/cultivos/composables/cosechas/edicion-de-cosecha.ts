@@ -15,6 +15,8 @@ export interface RenglonEnEdicion extends MedicionEscrita {
 /** Lo que muestra el formulario de registrar una cosecha. */
 export interface EdicionDeCosecha {
   cicloId: string | null;
+  /** La parcela elegida; nula es «No sé / varias parcelas». */
+  parcelaId: string | null;
   fecha: string;
   bodegaId: string | null;
   observaciones: string;
@@ -41,6 +43,7 @@ export const cosechaNueva = (
   inicial: { cicloId?: string | null; bodegaId?: string | null } = {},
 ): EdicionDeCosecha => ({
   cicloId: inicial.cicloId ?? null,
+  parcelaId: null,
   fecha,
   bodegaId: inicial.bodegaId ?? null,
   observaciones: '',
@@ -83,6 +86,7 @@ export const renglonesEscritos = (edicion: EdicionDeCosecha): RenglonEnEdicion[]
 /** Lo que se manda al servidor. */
 export const datosDeCosecha = (edicion: EdicionDeCosecha): DatosDeCosecha => ({
   cicloId: edicion.cicloId ?? '',
+  parcelaId: edicion.parcelaId,
   fecha: edicion.fecha,
   bodegaId: edicion.bodegaId ?? '',
   observaciones: textoONulo(edicion.observaciones),

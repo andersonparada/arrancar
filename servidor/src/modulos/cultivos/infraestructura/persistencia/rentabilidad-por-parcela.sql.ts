@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { FiltroDeRentabilidad } from '../../aplicacion/puertos/reportes.js';
 import { AJUSTE_DEL_CIERRE } from './ajuste-del-cierre.sql.js';
 import { ciclosDeRentabilidad } from './ciclos-de-rentabilidad.sql.js';
+import { pendienteDeParcela, UNICA_PARCELA } from './cosecha-sin-parcela.sql.js';
 import { filasPorParcela, SIN_PARCELA } from './filas-por-parcela.sql.js';
 import { ORIGENES_DE_CARGO_SQL, periodoDe } from './lectura-de-reportes.js';
 import { CON_LOTES } from './lotes-del-ciclo.sql.js';
@@ -9,9 +10,11 @@ import { ventasDeLosLotes } from './ventas-de-los-lotes.sql.js';
 
 /** De qué parcelas salió cada lote: lo cosechado de cada una (sin parcela, la fila lleva la parcela en nulo). */
 const PESO_DEL_LOTE = sql`peso_del_lote_p as (
-  select rc.lote_id, c.parcela_id, sum(rc.cantidad) as cantidad,
+  select rc.lote_id, coalesce(c.parcela_id, un.parcela_id) as parcela_id, sum(rc.cantidad) as cantidad,
          sum(sum(rc.cantidad)) over (partition by rc.lote_id) as total
-    from cultivos.renglones_de_cosecha rc join cultivos.cosechas c on c.id = rc.cosecha_id, p
+    from cultivos.renglones_de_cosecha rc
+    join cultivos.cosechas c on c.id = rc.cosecha_id
+    left join unica_p un on un.ciclo_id = c.ciclo_id, p
    where c.estado = 'vigente' and rc.lote_id is not null and c.fecha <= p.hasta
    group by 1, 2)`;
 
@@ -64,8 +67,10 @@ venta_pp as (
 
 /** Lo cosechado del principal por parcela hasta `hasta` (sin parcela, la fila lleva la parcela en nulo). */
 const COSECHA_POR_PARCELA = sql`cosecha_pp as (
-  select c.ciclo_id, c.parcela_id, sum(rc.cantidad) as cantidad
-    from cultivos.renglones_de_cosecha rc join cultivos.cosechas c on c.id = rc.cosecha_id, p
+  select c.ciclo_id, coalesce(c.parcela_id, un.parcela_id) as parcela_id, sum(rc.cantidad) as cantidad
+    from cultivos.renglones_de_cosecha rc
+    join cultivos.cosechas c on c.id = rc.cosecha_id
+    left join unica_p un on un.ciclo_id = c.ciclo_id, p
    where c.estado = 'vigente' and rc.papel = 'principal' and c.fecha <= p.hasta
      and c.ciclo_id in (select ciclo_id from ciclos_r)
    group by 1, 2)`;
@@ -113,11 +118,12 @@ perdida_pp as (
 /** La rentabilidad por parcela de los ciclos con lotes: gestión, con las mismas cifras de lo vendido que la del ciclo. */
 export const rentabilidadPorParcela = (filtro: FiltroDeRentabilidad) => sql`
   with ${periodoDe(filtro)}, ${CON_LOTES}, ${ventasDeLosLotes(filtro.tasaDeIva)}, ${AJUSTE_DEL_CIERRE},
-  ${ciclosDeRentabilidad(filtro.incluyeTransito)}, ${PESO_DEL_LOTE}, ${SUPERFICIE_DEL_CICLO}, ${CIFRAS_DEL_LOTE},
+  ${ciclosDeRentabilidad(filtro.incluyeTransito)}, ${UNICA_PARCELA},
+  ${pendienteDeParcela(sql`c.fecha <= p.hasta`)}, ${PESO_DEL_LOTE}, ${SUPERFICIE_DEL_CICLO}, ${CIFRAS_DEL_LOTE},
   ${PARTE_POR_PARCELA}, ${VENTA_POR_PARCELA}, ${COSECHA_POR_PARCELA}, ${COSTO_POR_PARCELA}, ${COSTO_REPARTIDO},
   ${PARTES_DE_PERDIDA}
   select ciclo, parcela, superficie, ingresos, costo_vendido, ajuste_vendido, deterioro_vendido, margen, con_ajuste,
-         costo_directo,
-         costo_repartido, costo_acumulado, perdida_registrada, costo_neto, cosechado, costo_por_unidad, marca
+         costo_directo, costo_repartido, costo_acumulado, perdida_registrada, costo_neto, cosechado, costo_por_unidad,
+         marca, con_pendiente, unidades_distintas, con_renta
     from (${filasPorParcela(filtro.unidad.m2PorUnidad)} union all ${SIN_PARCELA}) x
    order by ciclo, orden, parcela`;

@@ -32,6 +32,10 @@ export class ParametrosDeReportesEnConfiguracion implements ParametrosDeReportes
     return String(await this.leer<number>('libro-de-compras.iva.tasa', operador));
   }
 
+  async pideLaParcela(operador: Operador): Promise<boolean> {
+    return (await this.leer<string>('cultivos.cosechas.pedir_parcela', operador)) !== 'no_pedir';
+  }
+
   async unidadDeSuperficie(operador: Operador): Promise<UnidadDeReporte> {
     const [unidad, factores, varas] = await Promise.all([
       this.leer<UnidadDeSuperficie>('parcelas.unidades.unidad_para_mostrar', operador),

@@ -1,3 +1,5 @@
+import type { BaseDeLaCosecha } from '../../dominio/base-de-la-cosecha.js';
+import type { PedirParcela } from '../../dominio/parcela-de-la-cosecha.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { Cosecha, CosechaId } from '../../dominio/cosecha.js';
 import type { PapelDeProducto } from '../../dominio/productos-de-cultivo.js';
@@ -100,6 +102,10 @@ export interface ParametrosDeCosecha {
   subproductoTrasCierre: 'rechazar' | 'costo_cero' | 'otros_ingresos';
   /** Hasta cuántos días después del cierre se reciben subproductos del ciclo. */
   diasSubproductoTrasCierre: number;
+  /** Si la cosecha pide de qué parcela salió. */
+  pedirParcela: PedirParcela;
+  /** La base de la renta en porcentaje que el ciclo copia con su primera cosecha. */
+  baseDeLaCosecha: BaseDeLaCosecha;
 }
 
 /** Los roles de Contabilidad que reciben un subproducto de un ciclo cerrado como otros ingresos. */

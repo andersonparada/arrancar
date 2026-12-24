@@ -19,6 +19,7 @@ import {
 } from './dobles-de-asignaciones.js';
 import { ConfiguracionDeAsignacionesFija, FechaDeInicioContableFija } from './dobles-de-aviso-de-inicio.soporte.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from './dobles-de-labores.js';
+import { conCubiertasDe, RentasDelCicloEnMemoria } from './dobles-de-rentas-del-cierre.js';
 import { ConfiguracionDeRentaFija, CosechadoFijo } from './dobles-de-renta.soporte.js';
 import { BolsaFija } from './dobles-de-repartos.js';
 import type { SolicitudDeRentaEnEspecie, VistaDeAsignaciones } from '../aplicacion/dto/asignacion.dto.js';
@@ -41,9 +42,9 @@ export const TODO: VistaDeAsignaciones = {
 export class ContratosFijos implements ContratosDeRenta {
   constructor(public contrato: ContratoDeRenta | null) {}
 
-  async obtener(): Promise<ContratoDeRenta> {
+  async obtener(_operador: unknown, _contratoId: string, parcelaIds: string[] = []): Promise<ContratoDeRenta> {
     if (!this.contrato) throw new RecursoNoEncontrado('El contrato');
-    return this.contrato;
+    return conCubiertasDe(this.contrato, parcelaIds);
   }
 
   async enEspecieDeParcelas(): Promise<ContratoDeRenta[]> {
@@ -138,7 +139,8 @@ export function armarEscenario() {
     configuracionDeAvisos: new ConfiguracionDeAsignacionesFija(),
     referencias: new ReferenciasDeAsignacionesEnMemoria([RUBRO], [LOCALIDAD], [ARTICULO]),
     contratos,
-    cosechado: new CosechadoFijo(),
+    cosechado: Object.assign(new CosechadoFijo(), { articulo: ARTICULO }),
+    rentas: new RentasDelCicloEnMemoria(),
     configuracion: new ConfiguracionDeRentaFija(),
     bolsa: new BolsaFija(),
   };

@@ -13,6 +13,8 @@ export interface CicloParaLabor {
   nombre: string;
   localidadId: string;
   estado: 'planificado' | 'en_curso';
+  /** La que copió el ciclo con su primera cosecha; nula si aún no tiene. */
+  baseDeLaCosecha: 'parcela_anotada' | 'area_sembrada' | null;
   parcelas: Array<{ parcelaId: string; parcelaCodigo: string; parcelaNombre: string; areaSembradaM2: string }>;
 }
 
@@ -31,6 +33,9 @@ export interface CicloCerradoParaSubproducto {
   nombre: string;
   localidadId: string;
   fechaDeCierre: string;
+  /** Para decir de qué parcela salió el subproducto. */
+  parcelas: CicloParaLabor['parcelas'];
+  baseDeLaCosecha: CicloParaLabor['baseDeLaCosecha'];
 }
 
 /** Los productos del ciclo en curso (de su destino o sin destino), ya sin repetir artículo. */

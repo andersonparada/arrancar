@@ -164,16 +164,16 @@ export class ReferenciasDeSiembrasDrizzle implements ReferenciasDeSiembras {
     return [...new Set(ids)];
   }
 
-  /** Revisa sobre las cosechas: una parcela que el usuario no ve también cuenta, sin su código (nulo). */
-  async parcelasConCosechas(cicloId: string, parcelaIds: readonly string[]): Promise<Array<string | null>> {
+  /** Revisa sobre las cosechas: una parcela que el usuario no ve también cuenta, sin sus datos (nula). */
+  async parcelasConCosechas(cicloId: string, parcelaIds: readonly string[]) {
     if (parcelaIds.length === 0) return [];
     const filas = await transaccionEnCurso()
-      .selectDistinct({ codigo: parcelas.codigo })
+      .selectDistinct({ codigo: parcelas.codigo, nombre: parcelas.nombre })
       .from(cosechas)
       .leftJoin(parcelas, eq(parcelas.id, cosechas.parcelaId))
       .where(and(eq(cosechas.cicloId, cicloId), inArray(cosechas.parcelaId, [...parcelaIds])))
       .orderBy(parcelas.codigo);
-    return filas.map((fila) => fila.codigo);
+    return filas.map(({ codigo, nombre }) => (codigo === null || nombre === null ? null : { codigo, nombre }));
   }
 
   async asociadosAbiertosDe(cicloId: string): Promise<AsociadoAbierto[]> {

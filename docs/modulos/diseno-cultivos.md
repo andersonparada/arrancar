@@ -1333,6 +1333,8 @@ pide Libro de compras o Bancos. Falta la revisión de `agronomo-guatemala`.
 | **CT-ORI-q** | **Pendiente; antes del primer cliente que use Cultivos con Contabilidad.** La partida automática al anular lo que recogió la apertura en Cultivos, salvo las labores (van en CT-ORI-h3): cargos, asignaciones, repartos, pérdidas, aplicaciones, cosechas, cierres y rentas. Mientras tanto queda `con_error`, visible. Lo anterior al inicio de la empresa sigue la regla de CU-9d. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | backend | CT-ORI-h3 | — |
 | **CU-5dec** | **Hecho (2026-12-23; «CU-5dec hecho»).** Pantallas de CU-5de, **en la misma tanda que el servidor**. Contrato: elegir el artículo y la unidad de Inventarios según `parcelas.contratos.pedir_articulo` (el artículo propone el producto y la unidad base; sin Inventarios, solo el texto; el formulario manda siempre lo que el contrato ya tenía, aunque esté inactivo o no se muestre) y verlos en la ficha. Devengar: propone el artículo del contrato antes que el de la última renta, pide confirmar si es otro y, en porcentaje, nombra la unidad base del artículo en vez de «unidades». Asignaciones: la cantidad y el valor con su unidad, y el porcentaje pactado. Además (respuesta del 2026-12-22): confirmar la misma unidad al editar el contrato (`confirmarMismaUnidad`); en el cierre, el producto usado, la confirmación por contrato (`confirmarArticuloDistinto`) y la salida cuando la empresa bloquea; en un contrato en porcentaje, la ayuda «Si no elige, la renta se calcula con el producto principal de cada siembra»; y en el servidor, que `unidad_de_renta_distinta` salga solo en la primera renta del contrato con ese artículo y no cada mes. Además (respuesta del 2026-12-23, punto 7): el cierre registra el mismo precio que propone (también sin `cultivos.costos.ver`, sin mostrarlo), y quitar del catálogo un producto con cosechas en ciclos abiertos avisa. Obligatorio antes del primer cliente que use Parcelas o Cultivos | frontend | CU-5de | — |
 | **CU-5dp** | **Pendiente. Obligatorio antes del primer cliente con renta en porcentaje.** Calidades y varios productos (el contrato dice si paga de un producto o de toda la cosecha; las calidades de un mismo producto cuentan juntas; tope, saldo y único por contrato, ciclo y artículo; valuación por promedio ponderado o por calidad, la elige el diseño); lo que falta de renta al cerrar con `a_la_cosecha` lo propone el cierre y se puede bajar con motivo (`ajuste_al_cerrar`); e Inventarios deja de cambiar la unidad base de un artículo con renta devengada. Lo diseña `arquitecto-de-datos` y lo validan `contador-guatemala` y `agronomo-guatemala`; después de CU-7h y CU-5f | backend | CU-5de, CU-7h | — |
+| CU-5dec | Pantallas de CU-5de, **en la misma tanda que el servidor**. Contrato: elegir el artículo y la unidad de Inventarios según `parcelas.contratos.pedir_articulo` (el artículo propone el producto y la unidad base; sin Inventarios, solo el texto; el formulario manda siempre lo que el contrato ya tenía, aunque esté inactivo o no se muestre) y verlos en la ficha. Devengar: propone el artículo del contrato antes que el de la última renta, pide confirmar si es otro y, en porcentaje, nombra la unidad base del artículo en vez de «unidades». Asignaciones: la cantidad y el valor con su unidad, y el porcentaje pactado. Además (respuesta del 2026-12-22): confirmar la misma unidad al editar el contrato (`confirmarMismaUnidad`); en el cierre, el producto usado, la confirmación por contrato (`confirmarArticuloDistinto`) y la salida cuando la empresa bloquea; en un contrato en porcentaje, la ayuda «Si no elige, la renta se calcula con el producto principal de cada siembra»; y en el servidor, que `unidad_de_renta_distinta` salga solo en la primera renta del contrato con ese artículo y no cada mes. Además (respuesta del 2026-12-23, punto 7): el cierre registra el mismo precio que propone (también sin `cultivos.costos.ver`, sin mostrarlo), y quitar del catálogo un producto con cosechas en ciclos abiertos avisa. Obligatorio antes del primer cliente que use Parcelas o Cultivos | frontend | CU-5de | — |
+| **CU-5dp** | **Pendiente. Obligatorio antes del primer cliente con renta en porcentaje.** Calidades y varios productos (el contrato dice si paga de un producto o de toda la cosecha; las calidades de un mismo producto cuentan juntas; qué productos entran se elige por contrato: «solo el principal», «principal y calidades» o «todos», y sirve de prueba que 100 kg de primera y 60 de segunda al 20 % son 32 kg sobre toda la cosecha (hoy salen 20); tope, saldo y único por contrato, ciclo y artículo; valuación por promedio ponderado o por calidad, la elige el diseño); lo que falta de renta al cerrar con `a_la_cosecha` lo propone el cierre y se puede bajar con motivo (`ajuste_al_cerrar`); e Inventarios deja de cambiar la unidad base de un artículo con renta devengada. Lo diseña `arquitecto-de-datos` y lo validan `contador-guatemala` y `agronomo-guatemala`; después de CU-7h y CU-5f | backend | CU-5de, CU-7h | — |
 | **CU-5dpc** | **Pendiente.** Pantallas de CU-5dp | frontend | CU-5dp | — |
 | CU-5c | **Hecho (2026-12-09; decisiones al final).** Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
 | **CU-6** | **Hecho (servidor, 2026-12-09; decisiones al final).** Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
@@ -1356,9 +1358,10 @@ pide Libro de compras o Bancos. Falta la revisión de `agronomo-guatemala`.
 | **CU-AR** | **Hecho (servidor y cliente, 2026-12-23; CU-P25 = a, aceptada por el dueño; «CU-AR hecho» al final, con decisiones y pendientes; migraciones de Cultivos `0071` y `0072`).** Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior. Revisión de Opus corregida (2026-12-23; «CU-AR: respuesta del representante a la revisión»). **Pendientes, no frenan la unión:** antes de la primera empresa en producción que use Cultivos, pantalla para abrir los documentos reemplazados (ruta del módulo, `.anular`, misma RLS); junto con INV-SF y sin contradecir CU-P25, corregir un acta declarada por error con el ciclo cerrado; core, quitar la consulta (`?…`) de la dirección que se registra (lleva la referencia del acta y el número del soporte); core, antes de producción, la cuota de archivos por cuenta (`seguridad-de-archivos.md`); mejora: confirmar el soporte sin volver a subir el archivo | backend + frontend | CU-7 | CU-P25 |
 | **CU-10** | **Hecho (servidor, 2026-12-21; «CU-10 hecho» al final, con decisiones y pendientes; migración `0055`, la parcela de la cosecha). Hallazgos de la revisión de Opus corregidos el 2026-12-21 (tercera revisión: corte por bodegas y rentabilidad por parcela con el costo de lo vendido, ver «CU-10: hallazgos de la tercera revisión»; pendiente: CU-10c muestra leyendas y columnas de gestión; cuarta revisión, la pérdida restada del costo de cada parcela, en «CU-10: hallazgos de la cuarta revisión»; pendiente: CU-10c muestra «Pérdida registrada», «Costo neto» y «Pérdida total»; confirmado en «CU-10: confirmación del corte por bodegas y de la rentabilidad por parcela»); quinta revisión corregida (pérdidas y traslados fuera del deterioro, aviso tras pérdida, tope común de reportes, exportar pide ver y ventas de control pide `ventas.ver`; ver «CU-10: hallazgos de la quinta revisión»; pendiente de `seguridad`: el límite por reporte de Planilla y si exportar pide ver en los demás módulos): ver «CU-10: hallazgos de la revisión de Opus» y «CU-10: hallazgos de la segunda revisión de Opus» (deterioro con el principal del destino, parcelas con cosechas, conciliación por localidad y «Otras salidas de estos insumos»; pendiente: ajustes y conteos en esa sección): ingresos de la rentabilidad sin IVA y en quetzales, devoluciones, superficie en la unidad de la empresa, rendimientos y rentabilidad por parcela, ciclos abiertos con cosecha vendida, conciliación solo de Cultivos, deterioro posible y sus pruebas. sexta revisión corregida (la diferencia del cierre sobre lo vendido entra al margen; ver «CU-10: hallazgos de la sexta revisión»; pendientes: CU-10c y CU-CT-b). Pendientes de este paso: la rentabilidad resta las notas de crédito sin devolución cuando llegue VCJ-14; la prueba con un tipo de cambio distinto de 1 cuando Ventas acepte otra moneda; la pantalla de la cosecha con su parcela (CU-7c/CU-8c).**  Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. Séptima revisión corregida (sin «Deterioro posible» en ciclos cerrados a `hasta`, migración `0055`; ver «CU-10: hallazgos de la séptima revisión»; pendientes: CU-10c y la columna «Deterioro del cierre» en CU-CT-b). Octava revisión corregida (en tránsito interno en el balance y en la existencia estimada, «Cosecha sin parcela», ciclos que salen, deterioro del período, totales de las secciones, notas sin números de norma; ver «CU-10: hallazgos de la octava revisión»; pendientes: CU-10c, CU-7h e Inventarios). | backend | CU-9 | CU-P26, CU-P30 |
 | **CU-10c** | **Hecho (cliente y subtotal del servidor, 2026-12-22; «CU-10c hecho» al final, con decisiones y pendientes; sin migraciones).** Pantallas de reportes; muestra lo recibido tras el cierre que pasa del umbral (pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8) y, en la rentabilidad por parcela, las columnas «Pérdida registrada» y «Costo neto» y la marca «Pérdida total»; además, los avisos de alcance, las leyendas de las cifras vacías, las columnas de gestión y la marca «Sin cosecha» (ver «CU-10: confirmación del corte por bodegas y de la rentabilidad por parcela»); de la quinta revisión: la nota de pérdidas y la leyenda nueva del deterioro, la ayuda del campo de producción esperada («Después de una pérdida, corríjala con lo que espera cosechar del área que quedó»), la sección de ventas de control sin permiso y ofrecer exportar solo con `.ver` y `.exportar`; de la sexta revisión: las dos columnas de ajuste del cierre, la marca «Costo provisional», las notas y las leyendas, y en la ayuda «Para ver el resultado completo de un ciclo, elija un período que incluya sus ventas y su cierre»; de la séptima revisión: la celda vacía y la nota de cerrados, y en la ayuda de «Deterioro posible» «Si ya no va a gastar más, cierre el ciclo o corrija el presupuesto»; de la octava revisión: la columna «En tránsito interno» con sus notas y leyenda, la marca «Cosecha sin parcela», el título «Deterioro reconocido en el período», la fila de total de las secciones con su rótulo (la API ya trae `totales` y `rotuloDeTotales` por sección) y el subtotal por ciclo en la sección por parcela, solo para ciclos con más de una parcela (servidor, pantalla y Excel) | frontend + backend (subtotal) | CU-10 | — |
-| **CU-7h** | **Programado en la rama `worktree-wf_b1f4f159-003-232`, sin unir. Diseño ajustado y decidido el 2026-12-23 («CU-7h: diseño», al final): faltan sus commits 1 a 6; no se une sin el 4 (reportes).** La parcela al registrar la cosecha (octava revisión de CU-10, punto 11): con una sola parcela se llena sola y queda a la vista; con varias, selector con «No sé / varias parcelas»; clave `cultivos.cosechas.pedir_parcela` = `opcional` (predeterminado), `obligatoria` (sin «No sé» y el servidor rechaza) o `no_pedir`; no se rellenan cosechas ya anotadas. Renta en porcentaje con la parcela anotada, clave `cultivos.renta_en_especie.base_de_la_cosecha` copiada al ciclo, un solo cálculo para anotar, cerrar y anular, y un solo redondeo. Costo por unidad y rendimiento por parcela vacíos y marcados si parte de la cosecha no trae parcela | backend + frontend | CU-10, CU-8c | — |
+| **CU-7h** | **Hecho (2026-12-23; «CU-7h hecho» al final, con decisiones y pendientes; migraciones `0075` y `0076`).** La parcela al registrar la cosecha (octava revisión de CU-10, punto 11): con una sola parcela se guarda siempre; con varias, selector con «No sé / varias parcelas»; `cultivos.cosechas.pedir_parcela` (cuenta y empresa, auditada) = `opcional`, `obligatoria` o `no_pedir`; no se rellenan cosechas ya anotadas. Renta en porcentaje con la parcela anotada (`cultivos.renta_en_especie.base_de_la_cosecha`, copiada al ciclo). Costo por unidad y rendimiento por parcela vacíos y marcados si parte de la cosecha no trae parcela | backend + frontend | CU-10, CU-8c | — |
 | **CU-7i** | **Pendiente; después de la demo y antes del primer cliente que compare parcelas o pague renta en porcentaje.** Completar la parcela de una cosecha anotada sin ella: solo de vacía a una parcela del ciclo, con el ciclo abierto, permiso propio, motivo y auditoría; se rechaza si alguna renta ya anotada de otro contrato quedaría sobre su tope. Filtro «Sin parcela» en la lista. Definir cómo se corrige una parcela equivocada, también con el producto ya vendido y cuando el ciclo se creó con la parcela que no era (hoy no sale ni anulando la cosecha). Estudiar «varias: ¿cuáles?». Ayuda al crear el ciclo: «Si quiere comparar pantes, elija aquí los pantes y no el terreno completo». Validan `contador-guatemala` y `seguridad`; `agronomo-guatemala` revisa el aviso de la parcela con pérdida total | backend + frontend | CU-7h | — |
 | **CU-7j** | **Pendiente; después de la demo y antes del primer cliente con renta en especie.** (1) En la rentabilidad por parcela, la renta en especie y su ajuste solo entre las parcelas donde manda su contrato: en porcentaje, con los pesos de cosecha de la renta; en cantidad fija, por área sembrada. (2) Agregar, quitar o cambiar el área de una parcela con cosecha ya repartida por área: se avisa, y se rechaza solo si una renta vigente queda sobre su tope (no con `estimado_mensual_con_ajuste`). (3) Contratos parciales sobre la misma parcela: cómo se dividen la cosecha y el aviso al anotar y al cerrar. Decisiones 5 a 7 de la respuesta del 2026-12-23. Lo diseña `arquitecto-de-datos` y lo validan `contador-guatemala` y `agronomo-guatemala`; se coordina con CU-5dp | backend + frontend | CU-7h | — |
+| **CU-8r** | **Pendiente; después de la demo y antes del primer cliente que use Cultivos con renta en especie.** Cerrar un ciclo sin ver los contratos: recorte de la propuesta, el resultado, el cierre guardado y los errores; clave `cultivos.renta_en_especie.cerrar_sin_ver_contratos` (`pedir_revision` de fábrica); bajar, confirmar o valuar la renta pide `parcelas.contratos.ver`. Diseño validado por `seguridad` y `contador-guatemala` | backend + frontend | CU-7h, CU-5dec | — |
 | Inventarios (fuera de Cultivos) | Revisar con `contador-guatemala` `lecturas-de-existencias-valuadas.drizzle.ts`: depende del valor actual de `inventarios.traslados.con_transito` y busca la entrada con la seguridad del usuario (a quien solo ve el origen le mostraría en tránsito lo ya recibido). CU-10 no copió esa consulta tal cual | backend | — | — |
 | **CU-CT** | Reglas de Contabilidad de §9.3 (con el destino de lo salido en el cierre y el inventario del insumo en la variación). Pendiente de CU-10 (sexta revisión), para **CU-CT-c**: el reparto exacto por salida del ajuste del cierre, que la rentabilidad pasa a usar, y separar el deterioro de lo ya vendido. Hecho en CU-CT-b (pedido por la séptima revisión de CU-10): columna «Deterioro del cierre» en la hoja de costo (servidor y pantalla; de `deterioro_del_ciclo` neto de reversas hasta `hasta`, en positivo; `0.00` si cerró sin deterioro y vacío sin cierre a esa fecha; solo con `cultivos.costos.ver`) y que la nota de ciclos cerrados remita a ella | backend | CU-0c, CU-8, CU-6f | — |
 | **CU-CT-a** | **Hecho (servidor, 2026-12-21; «CU-CT-a hecho» al final, con decisiones y pendientes; migración de Cultivos `0056` (renumerada al traer CU-9, CU-8c y CU-10) y de Contabilidad `0019`).** Reglas de Contabilidad de §9.3 que no dependen de Inventarios: jornales con `prestaciones_por_pagar` y `cuotas_patronales_por_pagar` (sin `cargas_laborales_por_pagar`) y `jornalesSinIgssCentavos`; depreciación con `localidadId` en el Haber y, al anular por la reapertura de Activos fijos, con la fecha del cargo; asignaciones con la partición del IVA no acreditable y la regla del ejercicio cerrado; reparto de la bolsa; renta en especie con el arrendador; pérdida con llave por soporte (`con_acta` / `sin_acta`); ajustes de división a y desde variación. Corrige CU-7f (P2): el rol `otros_ingresos_de_subproductos` reemplaza la cuenta configurada. **Corregido (2026-12-21, «CU-CT: hallazgos de la revisión»):** el Haber del costo asignado sigue la regla A/B/C con la partida real del origen (evento con `origenDocumentoId`, sin `fechaDelOrigen`). **Segunda revisión (2026-12-21, «CU-CT: segunda revisión hecho»):** el ejercicio se compara con la fecha de efecto de las partidas, el estado del origen se busca por la llave exacta, `sin_partida` va a la transitoria, pruebas de API con PostgreSQL y el aviso de servidor (pregunta `contabilidad.fecha_de_inicio` y clave `cultivos.asignaciones.avisar_origen_anterior_al_inicio`, empresa e instalación, `true`). **Tercera revisión (2026-12-21, «CU-CT: tercera revisión hecho»):** el replaneo respeta el inicio de la contabilidad y los roles `otros_ingresos` y `apertura_por_regularizar` salen en la pantalla de enlaces con sus módulos. **Cuarta revisión (2026-12-21, «CU-CT: cuarta revisión hecho»):** el Haber de la depreciación cargada sigue la regla A/B/C con el cierre del mes, una cancelación anterior al inicio deshace la partida vigente, el aviso de anterior al inicio cubre los cargos por depreciación y el cliente ya no pide la cuenta de otros ingresos. **Pendiente:** CT-ORI; al volver a encender Cultivos, avisar de las asignaciones vigentes con el origen anulado; en los reportes fiscales, el abono a `otros_ingresos` por un gasto de un ejercicio anterior (depreciación y costo asignado) es reclasificación, no venta ni renta bruta, sin IVA ni FEL; cotejar los artículos 21, 23, 25 y 35 del Decreto 10-2012 y las secciones 13.8 y 17.18 de la NIIF para las Pymes con el texto oficial (`contador-guatemala`; mientras tanto no se muestran en pantalla); la anulación o eliminación del origen con Cultivos apagado quedó decidida (se bloquea; paso CT-ORI) | backend | CU-0c, CU-6f, CU-7f | — |
@@ -3180,7 +3183,7 @@ Migraciones `0042_cu8_cierres_de_ciclo` (tabla `cultivos.cierres_de_ciclo`, con 
 
 1. **Tope en el valor neto.** El tope de cada renglón es su valor neto realizable, sin piso en el costo provisional. Si el costo final queda por debajo del provisional, sale como `rebaja_de_costo`; lo que no cabe se suma a `deterioroCentavos`. El deterioro queda en el auxiliar con su origen propio `deterioro_del_ciclo` (separado de `liquidacion`) y se guarda en el cierre. CU-CT lo llevará a una cuenta de gasto configurada por empresa. Prueba de dominio obligatoria: provisional mayor que el valor neto.
 2. **Pérdida total.** Un ciclo con pérdidas y sin cosecha puede cerrarse; su saldo después de las pérdidas va a `deterioro_del_ciclo`. `ciclo_sin_cosecha` solo si no hay cosecha ni pérdida.
-3. **AnularCosecha** usa `revisorDeRenta()`. Si sin esa cosecha lo devengado pasa del % por lo que queda cosechado (solo `a_la_cosecha`), se rechaza con `CosechaConRentaDevengada`: «Ya se devengó renta sobre esta cosecha: registre primero la cosecha corregida o anule o baje estos devengos», con la lista de devengos. Con `estimado_mensual_con_ajuste` no se revisa.
+3. **AnularCosecha** usa `revisorDeRenta()`. Si sin esa cosecha lo devengado pasa del % por lo que queda cosechado (solo `a_la_cosecha`), se rechaza con `CosechaConRentaDevengada`: «Ya se devengó renta sobre esta cosecha: registre primero la cosecha corregida o anule o baje estos devengos», con la lista de devengos. Con `estimado_mensual_con_ajuste` no se revisa. (El texto del rechazo cambió: ver «CU-7h: hallazgos de la revisión», punto 2.)
 4. **Renta `estimado_mensual_con_ajuste` al cerrar.** Por cada contrato en porcentaje de las parcelas del ciclo, con o sin devengos: diferencia = % por lo cosechado en las parcelas del contrato menos lo devengado (cosechado nulo es 0, así todo lo devengado es exceso). *Exceso*: el cierre genera un devengo de ajuste negativo, en la misma transacción y antes de liquidar, valuado al valor unitario promedio de los devengos del contrato. *Faltante*: el cierre propone un devengo positivo por toda la diferencia; quien cierra puede bajarlo con motivo (auditado); nunca pasa del tope. El ajuste se muestra antes de confirmar, con los avisos, lleva la fecha del cierre y no modifica meses anteriores. Reabrir lo anula. El faltante o contrato sin devengo se valúa con la misma regla del devengo mensual, a la fecha del cierre (lo confirma el contador). Configuración `cultivos.renta_en_especie.ajuste_al_cerrar` = `automatico` (por omisión) o `exigir_manual` (rechaza el cierre mientras haya diferencia y lista los contratos); niveles cuenta y empresa, `auditada: true`. No hay «solo avisar».
 5. **Reparto en dos niveles (NIIF 13.10).** Entre artículos por la suma de cantidad por precio copiado; dentro de cada artículo por cantidad en unidad base (mismo costo unitario). Un solo artículo se reparte por cantidad aunque no tenga precio. Con varios artículos y un precio faltante: primero el precio en finca que anota quien cierra (se guarda en el cierre), si no el del catálogo con el aviso `precio_de_referencia_del_catalogo`, si no se rechaza: «Anote el precio de referencia de X para repartir el costo». Nunca por costo provisional.
 6. **IniciarProduccion** rechaza la fecha si hay labores, aplicaciones, cargos, asignaciones o cosechas del ciclo de formación posteriores a ella; el error las lista y dice «Pase estos movimientos a la campaña o elija una fecha posterior».
@@ -4373,7 +4376,7 @@ Dictámenes: el contador y el agrónomo dicen «correcto con ajustes» y coincid
 4. **Vista sin valores ni precios.**
    - Sin `cultivos.costos.ver` se ocultan el valor de mercado y el precio en finca.
    - Ese usuario sí puede cerrar: el servidor valúa con último devengo y luego precio de referencia (cambia en CU-5dec: punto 7 de la respuesta de CU-5de del 2026-12-23).
-   - También puede bajar la renta hasta 0 con motivo, porque es una cantidad y queda auditada.
+   - También puede bajar la renta hasta 0 con motivo, porque es una cantidad y queda auditada. (Cambia en CU-8r para quien no ve contratos: respuesta del 2026-12-23 sobre CU-7h, punto 6.)
    - No se exige `costos.ver` para cerrar.
    - No se configura: lo decide el permiso de cada rol.
 5. **Decisión 9 (devengo antiguo).** Se queda en CU-8c, con una mini-corrección del servidor.
@@ -9693,7 +9696,7 @@ La rama salió de `f411483c`, antes de PA-DIVa, PA-DIVb, CU-5dec y CU-AR. **Unir
 | Asunto | Dictamen |
 |---|---|
 | Forma de `cultivos.renglones_cosechados_del_ciclo(uuid)` | **Aprobada como está**: devuelve artículo, parcela (nula si no se anotó), fecha, papel y cantidad. Es la única lectura de lo cosechado para la renta. Conserva `security definer`, `search_path` vacío, filtro de la empresa activa y `execute` solo para `arrancar_app`. Hay que borrarla y crearla, porque cambia lo que devuelve |
-| Número de las migraciones | **`0073` y `0074`.** En `union-c` la `0069` y la `0070` ya son de otros pasos y la última es la `0072`. Ninguna de las 40 ramas recientes revisadas tiene una `0073` |
+| Número de las migraciones | **`0075` y `0076`.** En `union-c` la `0069` y la `0070` ya son de otros pasos y la última es la `0074`. Ninguna de las 40 ramas recientes revisadas tiene una `0075` |
 | Funciones sin uso | `cosechado_del_articulo` y `cosechado_del_articulo_por_fecha` se quedan; las quita CU-5dp, que ya lo tiene encargado. `ciclo_con_cosechas` **sí se usa** (`costos-para-dividir.drizzle.ts`) y no se borra |
 
 #### 2. Reglas exactas
@@ -9728,7 +9731,7 @@ La rama salió de `f411483c`, antes de PA-DIVa, PA-DIVb, CU-5dec y CU-AR. **Unir
 | `0073_cu7h_base_de_la_cosecha` | `cultivos.ciclos.base_de_la_cosecha text null`, con el check `ciclos_base_de_la_cosecha_valida` (`parcela_anotada`, `area_sembrada`). Nula mientras el ciclo no tenga cosechas |
 | `0074_cu7h_cosechado_por_parcela` | Relleno con `area_sembrada` en los ciclos que ya tienen cosechas, vigentes o anuladas; disparador `ciclos_base_de_la_cosecha_fija`; la función del punto 1 borrada y creada con sus permisos |
 
-- **Cómo se regeneran:** se borran los SQL y las instantáneas `0069` y `0070` de la rama, se deja el `_journal.json` de `union-c`, se corre `bd:generar` para la `0073` y se crea la `0074` con `--custom`, pegando el SQL ya revisado. No se resuelven a mano los JSON.
+- **Cómo se regeneran:** se borran los SQL y las instantáneas `0069` y `0070` de la rama, se deja el `_journal.json` de `union-c`, se corre `bd:generar` para la `0075` y se crea la `0076` con `--custom`, pegando el SQL ya revisado. No se resuelven a mano los JSON.
 - **Bases que ya aplicaron la `0069` o la `0070` de la rama:** solo las de prueba de ese prefijo; se borran. Antes de unir se comprueba, solo leyendo, que la de desarrollo no tenga la columna.
 - **Lo que no cambia:** `cosechas.parcela_id` y su llave a `parcelas_de_ciclos` existen desde la `0055`. Sin tablas, políticas RLS ni índices nuevos: la función filtra por `ciclo_id`. `base_de_la_cosecha` se suma a las columnas actualizables de `cultivos.ciclos` en `restricciones-de-cultivos.ts`.
 - **Permisos y Excel:** sin permisos nuevos. Cosechas es operación: no importa ni exporta.
@@ -9808,7 +9811,7 @@ Además de los del punto 4 y de los que ya trae la rama:
 - **Servidor, registro:** `dominio/parcela-de-la-cosecha.ts`, `configuracion-de-cosechas.ts`, `dominio/errores-de-labores.ts`, `casos-uso/ciclos/exigir-parcelas-sin-cosechas.ts`, su puerto en `puertos/siembras.ts` y `referencias-de-siembras.drizzle.ts` (nombre de la parcela), y el catálogo de ciclos con su DTO (`baseDeLaCosecha`).
 - **Servidor, reportes:** `filas-por-parcela.sql.ts`, `rentabilidad-por-parcela.sql.ts`, `rendimientosPorParcela` en `consultas-de-reportes-de-campo.drizzle.ts`, `reporte-de-rentabilidad.ts`, `reporte-de-rendimientos.ts`, `subtotales-por-ciclo.ts`, y `puertos/reportes.ts` con `parametros-de-reportes-en-configuracion.ts` (leer `pedir_parcela`).
 - **Servidor, aviso:** `dominio/cosechas-por-contrato.ts`, `base-del-contrato.ts` y `cuenta-de-la-renta.ts`.
-- **Migraciones:** `0073` y `0074`; los ajustes no agregan otra.
+- **Migraciones:** `0075` y `0076`; los ajustes no agregan otra.
 - **Cliente:** `composables/cosechas/parcela-de-la-cosecha.ts`, `usar-parcela-de-cosecha.ts`, `usar-registro-de-cosecha.ts`, `componentes/cosechas/ParcelaDeCosecha.vue` y `servicios/catalogos-de-cultivos.api.ts`. La tabla de reportes toma las columnas y los subtotales de la API; se comprueba, no se espera cambio.
 - **Documentos:** este archivo, `docs/PLAN.md` (bitácora) y `docs/DONDE-QUEDAMOS.md`, que hoy dice que el paso espera al arquitecto, pero no que ya está programado ni en qué rama.
 
@@ -9816,7 +9819,7 @@ Además de los del punto 4 y de los que ya trae la rama:
 
 En la rama `worktree-wf_b1f4f159-003-232`, no en una nueva:
 
-1. Traer `union-c`, resolver el punto 4 y regenerar las migraciones como `0073` y `0074`. En este mismo commit van la cobertura con `cubiertas`, los dobles, las pruebas de la rama que chocan y la limpieza de dependencias: sin la cobertura compila y da cifras malas.
+1. Traer `union-c`, resolver el punto 4 y regenerar las migraciones como `0075` y `0076`. En este mismo commit van la cobertura con `cubiertas`, los dobles, las pruebas de la rama que chocan y la limpieza de dependencias: sin la cobertura compila y da cifras malas.
 2. Pruebas de la renta sobre divisiones (punto 8, grupo A) y las cantidades del aviso por días (ajuste e).
 3. Registro en el servidor: la única parcela siempre guardada, el nivel y la descripción de `pedir_parcela`, el mensaje de `parcela_con_cosechas`, la base en los catálogos y la prueba del límite con `area_sembrada`.
 4. Reportes: ajuste a, completo. **Obligatorio: la rama no se une sin él.**
@@ -9881,7 +9884,7 @@ Pruebas de CU-10 que cambian a propósito:
 | Ayuda de la renta: ciclo con `area_sembrada`; con `parcela_anotada`; sin base, según la empresa; sin permiso de contratos | No sale; sale; según la empresa; no sale |
 | «Otra igual» tras anotar P-07 | Parcela en «No sé», botón «La misma: P-07» y el producto único propuesto |
 | 40 pantes en el celular | P-2 antes de P-10; al escribir «7» se encuentra P-07 |
-| Migración `0074` | Con cosechas: `area_sembrada`; sin cosechas: nula |
+| Migración `0076` | Con cosechas: `area_sembrada`; sin cosechas: nula |
 | Cambiar la base ya fijada con SQL directo | La rechaza el disparador |
 | La función desde otra empresa | Cero filas; sin `execute` para `public` |
 
@@ -10044,3 +10047,364 @@ El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada s
 - Se aplica su criterio: no cambiar registros hechos, avisar cuando el riesgo es bajo y bloquear solo donde se mueve dinero.
 - CU-7i y CU-7j van después de la demo: no hay clientes, y lo que falta queda avisado en pantalla o anotado como límite.
 - **No se escala al dueño:** no hay gasto, nada es irreversible, no cambia una decisión suya y no hay desacuerdo legal. Si una renta solo en porcentaje es «cierta y determinada» (Código Civil, art. 1880) sigue pendiente con un abogado civil, sin frenar.
+
+## CU-7h: la renta en porcentaje y la parcela anotada en la cosecha
+
+#### Respuesta del representante del usuario (2026-12-23), CU-7h: la renta en porcentaje y la parcela anotada en la cosecha
+
+El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y no se le escala nada. El representante leyó el diseño y el código; no ejecutó pruebas.
+
+**Resumen de los dictámenes**
+
+Los dos dan «correcto con ajustes» y coinciden en el fondo: la parcela anotada manda, y el área queda solo para lo que no trae parcela.
+
+- **`agronomo-guatemala`:**
+  - El trato es por lote y por dueño, y dos lotes de igual área no rinden igual.
+  - No se puede exigir siempre la parcela: el tabaco se revuelve en la galera y el maíz en el viaje.
+  - Hay fincas que pactan ir «al parejo» por área, y por eso pide dejar esa opción.
+- **`contador-guatemala`:**
+  - El dato medido va antes que la estimación. Manda lo pactado (Código Civil, arts. 1519, 1593 y 1599), así que ninguna de las dos formas puede quedar fija para todas las empresas.
+  - Pide copiar la base al ciclo, para que un cambio a media temporada no deje rentas ya anotadas sobre el tope.
+- **Los dos** encontraron las mismas dos fallas en el código de hoy (decisión 4).
+- **Ninguno** encontró una norma guatemalteca que diga cómo repartir una cosecha revuelta. Es práctica y criterio profesional.
+
+**Decisiones**
+
+1. **La renta en porcentaje usa la parcela anotada.**
+   - Aplica solo a `especie_porcentaje`. La renta en cantidad fija, también «por cosecha», no cambia. La aparcería sigue sin anotarse como renta.
+   - La cosecha anotada cuenta **entera** para los contratos de esa parcela que rigen ese día, y nada para las demás parcelas.
+   - Si ninguno rige, va al último contrato vencido de esa parcela, con el aviso `cosecha_fuera_de_contrato`, como hoy.
+   - Anotada en tierra propia, no genera renta para nadie ni avisa.
+   - En un ciclo de una sola parcela, toda la cosecha es de ella aunque no la traiga anotada. No es una estimación.
+
+2. **Cosechas con y sin parcela en el mismo ciclo: se decide cosecha por cosecha, no por ciclo.**
+   - La que no trae parcela se reparte por área sembrada entre **todas** las parcelas del ciclo, con las mismas reglas de vigencia. Las dos partes se suman.
+   - No se bloquea ni se avisa de más: el rigor se pide al registrar, con `pedir_parcela = obligatoria`. Bloquear el cierre dejaría sin salida a quien ya vendió esa cosecha.
+   - Se descartan tres alternativas:
+     - volver todo el ciclo a área porque falta una parcela;
+     - repartir lo no anotado solo entre las parcelas sin cosecha;
+     - repartirlo según lo ya anotado.
+   - Con la regla elegida, registrar una cosecha nueva nunca baja la base de otro contrato.
+
+   Ejemplo: A = 2 mz (contrato 1, 20 %), B = 1 mz (contrato 2, 25 %) y C = 1 mz propia. Cosecha: 60 qq anotados en A, 30 en B y 40 sin parcela.
+
+   | Base | A / B / C | Renta 1 / 2 |
+   |---|---|---|
+   | `parcela_anotada` | 80 / 40 / 10 | 16 / 10 qq |
+   | `area_sembrada` (como hoy) | 65 / 32.5 / 32.5 | 13 / 8.125 qq |
+
+3. **Configuración**
+
+   | Clave | Valores | Predeterminado | Nivel |
+   |---|---|---|---|
+   | **`cultivos.renta_en_especie.base_de_la_cosecha`** (nueva) | `parcela_anotada`; `area_sembrada` (todo por área, aunque haya parcela) | `parcela_anotada` | Cuenta y empresa, `auditada: true` |
+   | `cultivos.cosechas.pedir_parcela` (ya decidida) | `opcional`, `obligatoria`, `no_pedir` | `opcional` | Empresa, sin cambio |
+
+   - **La base se copia al ciclo en su primera cosecha** y ya no cambia, igual que la configuración de CU-7f, aunque se anulen todas sus cosechas.
+   - **Ciclos que ya tengan alguna cosecha al migrar (vigente o anulada):** quedan en `area_sembrada`, que es la base con que se calcularon. No se rellenan parcelas ni se recalculan ciclos cerrados. Aquí se sigue al contador y no al agrónomo, que proponía aplicar la base nueva a los ciclos abiertos.
+   - La descripción de `pedir_parcela` dice que, con `no_pedir`, la renta en porcentaje de un ciclo con varias parcelas sale por área.
+   - **Queda fijo, porque es aritmética o control:**
+     - el porcentaje del contrato;
+     - la vigencia revisada parcela por parcela;
+     - que cada cosecha se reparta una sola vez entre las parcelas;
+     - que lo no anotado vaya por área.
+   - **Base por contrato:** es lo ideal, porque una empresa puede tener los dos tratos. Queda pendiente en Parcelas, con el valor «como la empresa». No frena CU-7h.
+
+4. **Dos fallas de hoy que se corrigen en este paso**
+   - **Un solo cálculo.** Al anotar la renta se toma todo el ciclo por área sin mirar la vigencia (`cosechadoEnLasParcelasDelContrato`); al cerrar y al anular una cosecha sí se mira (`cosechadoDelContrato`). Así se puede aceptar una renta que después impide el cierre. Queda una sola función de dominio para los tres usos.
+   - **Un solo redondeo.** Hoy el cierre trunca por día y por parcela, y un tope de 20.0000 puede salir 19.9999. Primero se suma todo y se trunca una sola vez, al final, por contrato. La parte anotada entra exacta.
+   - Al anular una cosecha, solo cuentan los contratos cuya base baja con esa anulación. El exceso previo de otro contrato no la frena.
+   - Qué parcelas cubre un contrato se pregunta en **un solo lugar**, para que PA-DIV (el contrato del terreno cubre sus divisiones) lo cambie ahí. El paso que se una después incluye la prueba de una cosecha anotada en una división cuyo contrato está en el terreno.
+
+5. **Avisos y pantalla**
+   - **`cosecha_repartida_por_area`** sale solo si hubo cosecha repartida por área y el contrato cubre algunas de las parcelas del ciclo, no todas. Dice las cantidades: «De 130 qq, 40 no dicen de qué parcela salieron y se repartieron por área. Al contrato 1 le tocan 60 anotados y 20 estimados». Con `area_sembrada` dice que la empresa eligió repartir todo por área.
+   - **Al anotar la renta y al cerrar** se muestra la cuenta de cada contrato: «Anotado en sus parcelas 60 + repartido por área 20 = 80; el 20 % es 16». Es el respaldo para el dueño de la tierra.
+   - **Contrato sin cosecha en sus parcelas:** el tope es 0 y el mensaje lo explica: «Aún no hay cosecha anotada en las parcelas de este contrato».
+   - **Aviso de renta sin anotar** (`renta_en_especie_sin_devengar`): en porcentaje sale solo si la base de **ese** contrato es mayor que cero.
+   - **Al registrar la cosecha:**
+     - con varias parcelas no se preselecciona ninguna, porque la elección mueve la renta;
+     - con «No sé / varias parcelas» sale una ayuda que no bloquea: «Si sabe de qué parcela salió, anótela: con eso se calcula lo de cada parcela». Solo quien ve los contratos lee además que de eso depende la renta. Al caporal no se le muestran contratos, dueños ni porcentajes;
+     - si un viaje trae fruta de dos parcelas y se sabe cuánto de cada una, se registran dos cosechas.
+   - Los textos nuevos usan «anotar la renta», no «devengar» (respuesta del 2026-12-23 sobre las palabras de finca).
+
+6. **Pasar del tope cuando hay cosecha sin parcela: no, tampoco con confirmación.**
+   - Se mantiene la regla del 2026-12-14: la renta no pasa del porcentaje de la cosecha. No se sigue la propuesta del agrónomo de subirla hasta el máximo posible con motivo.
+   - Si alguien sabe que esos quintales salieron de A, lo correcto es anotar la parcela y no subir la renta. Así la renta, el costo y la rentabilidad por parcela dicen lo mismo.
+   - Mientras no exista CU-7i, si el producto sigue en bodega se registra la cosecha con su parcela y se anula la anterior. Si ya salió, rige lo estimado. Es una limitación conocida.
+
+7. **Completar después la parcela de una cosecha anotada con «No sé»: sí, en un paso nuevo, CU-7i.**
+   - Solo de vacía a una parcela del ciclo, nunca de una parcela a otra. Con el ciclo abierto, permiso propio, motivo y auditoría.
+   - Se rechaza si alguna renta ya anotada de otro contrato quedaría sobre su tope.
+   - No contradice «no se deduce ni se rellena la parcela»: aquí la anota una persona que lo sabe y queda rastro.
+   - Antes de programarlo, `contador-guatemala` y `seguridad` validan el diseño, porque quien anota la parcela mueve lo que se le paga al dueño de la tierra.
+   - Va después de la demo y antes del primer cliente que pague renta en porcentaje. No entra en la lista cerrada: hoy el reparto se avisa como estimado.
+
+**Datos** (los números y el detalle los fija `arquitecto-de-datos`)
+- Función nueva que devuelva fecha, `parcela_id` (puede ser nula) y cantidad, con las protecciones de `cosechado_del_articulo_por_fecha`: empresa activa y sin el alcance de bodegas.
+- Columna en `cultivos.ciclos` con la base copiada, nula mientras no haya cosechas, con su check y su relleno.
+
+**Pruebas antes de unir**
+
+| Caso | Resultado |
+|---|---|
+| El ejemplo de la decisión 2 con `parcela_anotada` | 16 y 10; las bases suman 130 |
+| El mismo con `area_sembrada` | 13 y 8.125 |
+| A (10 %) y B propia, 1 mz cada una: A 40, B 70 y 10 sin parcela | Base de A 45, renta 4.5 |
+| Nada anotado | Como hoy, salvo la vigencia y el redondeo corregidos |
+| Todo anotado en tierra propia | Renta 0, sin aviso de reparto ni de renta sin anotar |
+| Un contrato que cubre todas las parcelas | Base igual al total con las dos opciones, sin aviso |
+| Ciclo de una sola parcela, cosecha sin parcela | Base igual al total, sin aviso |
+| Cosecha anotada en B con su contrato vencido y A vigente | Solo B recibe la base, con su aviso |
+| Dos contratos seguidos sobre la misma parcela | El mismo tope al anotar, al cerrar y al anular |
+| Tres cortes de 100 qq, una parcela con 1/3 del área, 20 % | Se anotan 20.0000 y el cierre no da exceso |
+| Contrato sobre 3 parcelas iguales, 100 qq, 10 % | Tope 10.0000 |
+| Un corte nuevo anotado en A | No baja la base de B |
+| Anular una cosecha con parcela | Solo revisa los contratos de esa parcela |
+| Cambiar la clave con el ciclo ya cosechado | El ciclo conserva su base |
+| Ciclo con cosechas antes de migrar | Queda en `area_sembrada` |
+| Cosecha registrada por quien no ve contratos | No recibe contrato, dueño ni porcentaje |
+
+**Por qué**
+- El dueño casi siempre sigue al especialista cuando trae argumentos, y aquí los dos coinciden en el fondo.
+- La renta ya se evalúa parcela por parcela (respuesta del 2026-12-15). El área se usaba porque las cosechas no llevaban parcela, y esa razón ya no existe.
+- La rentabilidad por parcela (CU-10) ya usa primero la parcela anotada y después la superficie. Con otra regla, dos pantallas del mismo ciclo darían cifras distintas.
+- Aplica su criterio: avisar en vez de bloquear cuando el riesgo es bajo, no cambiar registros ni cierres ya hechos y dar una opción por empresa cuando existen las dos prácticas.
+- Las dos fallas de la decisión 4 entran ahora porque tocan la misma función y pueden impedir un cierre legítimo.
+
+**Pendientes con dueño**
+- **CU-7i (fila nueva en §16):** completar la parcela de una cosecha anotada sin ella (decisión 7). Backend y frontend; depende de CU-7h.
+- **Parcelas:** elegir la base por contrato, con la clave de la empresa como valor inicial.
+- **`agronomo-guatemala`, con CU-7i:** si conviene avisar cuando una parcela con pérdida total recibe parte de lo repartido por área. Mientras tanto no se resta el área perdida, porque una pérdida registrada tarde bajaría topes ya usados.
+- **Abogado civil, sin bloquear:** si una renta pactada solo en porcentaje cumple con ser «cierta y determinada» (Código Civil, art. 1880). El contador leyó el artículo en una copia, no en el Diario Oficial. No se muestra nada de esto en pantalla.
+
+**Para la tabla de §16, fila CU-7h:** agregar «renta en porcentaje con la parcela anotada, clave `cultivos.renta_en_especie.base_de_la_cosecha` copiada al ciclo, un solo cálculo para anotar, cerrar y anular, y un solo redondeo; ver la respuesta del 2026-12-23». Quitar «`agronomo-guatemala` y `contador-guatemala` revisan…», porque ya está cumplido.
+
+### CU-7h hecho (2026-12-23, servidor)
+
+**Qué quedó**
+
+- **Un solo cálculo.** `dominio/cosechas-por-contrato.ts` (`cosechadoDelContrato`), usado por `CalculoDeLaBase` para anotar la renta, cerrar, anular una cosecha y el aviso de renta sin anotar. Trunca una sola vez por contrato. Desapareció `cosechadoEnLasParcelasDelContrato`.
+- **Cobertura del contrato** en `dominio/cobertura-de-contrato.ts`.
+- **Migraciones de Cultivos `0062`** (columna `ciclos.base_de_la_cosecha` y su check) **y `0063`** (relleno con `area_sembrada`, disparador que impide cambiar la base ya fijada y la función `cosechado_del_articulo_por_parcela`). La columna se sumó a las que `arrancar_app` puede actualizar (`restricciones-de-cultivos.ts`).
+- **Claves** `cultivos.renta_en_especie.base_de_la_cosecha` y `cultivos.cosechas.pedir_parcela`, las dos públicas.
+- **Avisos** `cuenta_de_la_renta` (nuevo) y `cosecha_repartida_por_area`, al anotar la renta (respuesta de la asignación) y en la propuesta y el cierre.
+
+La decisión 5 de la lista siguiente ya no vale (respuesta sobre los hallazgos de la revisión, punto 4): el aviso de renta sin anotar no depende del producto principal.
+
+**Decisiones del programador**
+
+1. Con `obligatoria` y un ciclo de una sola parcela, el servidor no rechaza la cosecha sin parcela: la llena con esa. Con `opcional` y `no_pedir` no rellena nada (la pantalla la manda y el cálculo ya la toma como de ella).
+2. Con `no_pedir` el servidor acepta una parcela si llega.
+3. El tope 0 se explica con «Aún no hay cosecha anotada en las parcelas de este contrato» con cualquiera de las dos bases.
+4. Los ciclos cerrados que aún reciben subproductos (catálogo) llevan ahora sus `parcelas`, para poder elegirla.
+5. El aviso de renta sin anotar en porcentaje no sale si el cultivo no tiene producto principal, porque no hay artículo con qué calcular la base.
+6. Las funciones `cosechado_del_articulo` y `cosechado_del_articulo_por_fecha` quedan en la base sin uso.
+
+**Pendientes**
+
+- **PA-DIV:** al unirse, probar una cosecha anotada en una división cuyo contrato está en el terreno. La regla de mezcla de ciclo y bolsa (`vida-de-renta.ts`) lee todavía la lista de parcelas del contrato.
+- Los de la respuesta: CU-7i, la base por contrato en Parcelas, el aviso por parcela con pérdida total y el art. 1880.
+
+### CU-7h hecho (2026-12-23, cliente)
+
+- **Registrar cosecha:** el campo «Parcela de la que salió» va bajo el ciclo. Con varias parcelas se elige por nombre y no se preselecciona ninguna; con una sola se muestra y se manda; con `no_pedir` no aparece ni se manda. Sirve también para los ciclos cerrados que reciben subproductos.
+- **«No sé / varias parcelas»** es como arranca el campo con `opcional` (un toque menos en el campo); con `obligatoria` la primera opción es «Elija la parcela» y la pantalla no deja guardar sin ella. La frase sobre la renta solo la lee quien tiene `parcelas.contratos.ver`.
+- **«Otra igual»** no repite la parcela elegida: el siguiente viaje puede ser de otra.
+- **Renta en especie:** al anotarla, la cuenta del contrato y lo repartido por área quedan en una ventana («Cuenta de la renta anotada») hasta cerrarla; los demás avisos siguen como emergentes. En el cierre ya salen con los avisos de la propuesta y del resultado.
+
+#### Respuesta del representante del usuario (2026-12-23), CU-7h: hallazgos de la revisión
+
+El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala. Sale de los dictámenes de `agronomo-guatemala` y `contador-guatemala` y de leer el diseño y el código de la rama y de la integración. El representante no ejecutó pruebas.
+
+| Asunto | Decisión | Configurable por empresa | ¿Frena la unión? |
+|---|---|---|---|
+| 1. La parcela anotada no se ve | Se muestra en cuatro lugares | Nada nuevo; sigue `cultivos.cosechas.pedir_parcela` | **Sí** |
+| 2. Mensaje al anular una cosecha con renta anotada | Dos textos, según vea o no los contratos | Nada: lo gobierna el permiso | **Sí** |
+| 3. Prueba de quien no ve contratos | Se escribe en este paso | Nada | **Sí** |
+| 4. De qué producto sale la renta (silo y grano) | La regla de CU-5de; no se crea otra | Nada nuevo; sigue `cultivos.renta_en_especie.articulo_distinto` | **Sí** |
+| 5. Avisos nuevos de este paso al cerrar | Solo para quien ve los contratos | Nada | **Sí** |
+| 6. Lo demás del cierre para quien no ve contratos | Paso nuevo, CU-8r | `cultivos.renta_en_especie.cerrar_sin_ver_contratos` (nueva, `pedir_revision` de fábrica) | No |
+| 7. Renta con calidades y varios productos | CU-5dp, que ya existe | Se define ahí | No |
+
+**Resumen de los dictámenes**
+
+Los dos dan «correcto con ajustes» y piden corregir los hallazgos antes de unir.
+
+- **`agronomo-guatemala`:**
+  - El pesador se da cuenta del error al leer lo que acaba de guardar. La papaya suele salir el mismo día, y después ya no se puede anular.
+  - El consejo «registre primero la cosecha corregida» falla si lo equivocado fue la parcela: el producto queda dos veces en bodega y la anulación sigue rechazada.
+  - Silo y grano son productos distintos, con unidad y precio distintos.
+  - El aviso no debe callar cuando solo se cosechó segunda.
+- **`contador-guatemala`:**
+  - La regla de la renta está bien. El hallazgo 4 es el más serio: con 200 toneladas de silo al 20 % se deben 40, y el sistema podía decir 0 sin avisar. Quedarían de menos la deuda y el costo.
+  - Los datos del contrato no van a quien no lo ve.
+  - Encontró el mismo problema en el cierre: quien no ve contratos puede confirmar ajustes que cambian la deuda con el dueño de la tierra.
+- **Fuentes:** ninguno encontró una norma guatemalteca que ordene mostrar la parcela o reservar los datos del contrato. Es práctica y control interno. El art. 1880 del Código Civil se leyó en una copia no oficial y no se cita en pantalla.
+- **Diferencias, y qué queda:**
+
+| Punto | Propuesta | Queda |
+|---|---|---|
+| Orden para elegir el producto | Los dos: el de la última renta, luego el principal del destino y luego el principal sin destino | **La regla de CU-5de.** Los dictámenes se hicieron sobre una rama que no la trae; ella mira antes el artículo del contrato y lo que de verdad se cosechó |
+| Texto al anular, para quien no ve contratos | Agrónomo: pide no registrarla otra vez. Contador: manda a la administración | **Los dos juntos** |
+
+**Antes de corregir**
+
+- La rama sale de un `main` sin CU-5de. Se trae primero la integración, donde ya están `elegirProductoDeLaRenta`, `principalDelDestino`, `precioDeCatalogo` y `renglones_cosechados_del_ciclo`. No se escribe otra regla sobre el código viejo.
+- Las migraciones `0062` y `0063` de este paso se vuelven a generar detrás de las de la integración, que va en la `0068`.
+- Lo cosechado se lee de **una sola** función, con la parcela y el papel de cada renglón. Hoy habría dos: `cosechado_del_articulo_por_parcela` (CU-7h) y `renglones_cosechados_del_ciclo` (CU-5de). La forma la decide `arquitecto-de-datos`.
+
+**1. La parcela anotada se ve**
+
+*Dónde:* «Cosecha registrada» (arriba, junto a la bodega), la tarjeta de la lista, el panel del ciclo y la ventana de anular.
+
+| Caso | Texto |
+|---|---|
+| La cosecha trae parcela | «Parcela: código · nombre» |
+| El ciclo tiene una sola parcela y la cosecha no la trae | Esa misma parcela: el cálculo ya la toma como suya (decisión 1) |
+| El ciclo tiene varias y la cosecha no la trae | «Sin parcela anotada» |
+| Lo mismo, con `pedir_parcela = no_pedir` | Nada |
+
+- El servidor manda el código y el nombre, también en ciclos cerrados y en cosechas anuladas.
+- La ve quien ve la cosecha. No menciona contrato, dueño ni renta.
+- El filtro «Sin parcela» de la lista va con CU-7i.
+
+**2. Anular una cosecha con renta anotada**
+
+La regla no cambia y el rechazo es igual para todos: no ver contratos no permite saltárselo. «Ve contratos» es tener `parcelas.contratos.ver` con Parcelas activo. El recorte lo hace el servidor.
+
+| Quién anula | Texto | `detalles` |
+|---|---|---|
+| No ve contratos | «No se puede anular esta cosecha porque ya se usó en las cuentas del ciclo. Avise a la administración y no la registre otra vez mientras tanto.» | Vacío |
+| Ve contratos | «Ya se anotó renta con esta cosecha. Sin ella, el {porcentaje} % del contrato {número} sería {tope} {unidad} de {producto}, y ya hay {anotado} anotados ({mm/aaaa}: {cantidad}; …). Si va a corregir la cantidad, registre primero la cosecha correcta en la misma parcela y después anule esta. Si lo que está mal es la parcela, anule antes esa renta, corrija la cosecha y vuelva a anotar la renta.» | Los de hoy, más número de contrato, producto y unidad; nunca montos |
+
+- El código sigue siendo `cosecha_con_renta_devengada`. Lo reservado es el trato, no que la tierra sea alquilada.
+- Esto reemplaza el texto del 2026-12-15 (CU-8, punto 3). La lista de lo permitido en `detalles` (S-3 y S-4) se conserva y solo suma los tres datos de la tabla.
+
+**3. Pruebas de quien no ve contratos**
+
+El usuario tiene `cultivos.cosechas.ver`, `.crear` y `.anular`, sin `parcelas.contratos.ver`. La parcela A tiene contrato al 20 %. Se revisa el **cuerpo completo** de cada respuesta, no solo el mensaje.
+
+| Caso | Resultado |
+|---|---|
+| Registra 100 qq en A y otra cosecha sin parcela | 201. No aparece contrato, dueño ni porcentaje. La parcela sí se ve |
+| Anula la cosecha de A con 20 qq de renta anotados, con `a_la_cosecha` | 422, el texto corto y `detalles` vacío. La cosecha y la existencia no cambian |
+| Lo mismo, por quien sí ve contratos | 422 con la cuenta completa, sin montos |
+| Anula una cosecha que no baja la base de ningún contrato con renta | Se anula |
+| El segundo caso, con `estimado_mensual_con_ajuste` | Se anula; el cierre ajusta |
+
+**4. De qué producto sale la renta**
+
+- **Cierre y anulación:** rige P-3 de CU-5de (respuestas del 2026-12-22 y 2026-12-23). Si el contrato ya tiene renta en el ciclo, manda el artículo de la última. Si no, el del contrato, si se cosechó. Si tampoco, lo que se cosechó, como dice el punto 3 de la respuesta del 2026-12-23; el principal del destino de hoy solo desempata.
+- «Lo cosechado para ese contrato» se calcula ahora con la parcela anotada (decisiones 1 y 2 de CU-7h), también al elegir el producto.
+- **Vida del ciclo:** llega a la última cosecha de **cualquier** producto, como ya estaba decidido.
+- **Precio propuesto:** el del destino del ciclo, con `precioDeCatalogo`.
+- **Aviso de renta sin anotar** (`renta_en_especie_sin_devengar`): no elige producto. Sale si hubo alguna cosecha que cuente para ese contrato, sin contar subproductos, salvo que sean el artículo del contrato. Así no calla con silo, con segunda ni cuando falta el principal.
+- Deja de valer la decisión 5 del programador en «CU-7h hecho (servidor)»: el aviso ya no depende de que el cultivo tenga producto principal.
+- **La cuenta de la renta** (`cuenta_de_la_renta`) nombra el producto y empieza como los demás avisos: «Julio Pérez, contrato 3, Silo: anotado en sus parcelas 160 + repartido por área 40 = 200; el 20 % es 40».
+  - Si no hubo cosecha que cuente para el contrato: «Julio Pérez, contrato 3: no hay cosecha en sus parcelas».
+  - Si hay varios productos y no se sabe cuál, no se muestra una cuenta en cero: basta el aviso de CU-5de que los nombra.
+
+| Prueba | Resultado |
+|---|---|
+| Cultivo con principal de Grano y principal de Silo, guardados en los dos órdenes; ciclo de Silo, 200 t, 20 %, contrato sin artículo | Sale el aviso; al cerrar, base 200, renta 40 t de silo y precio del silo |
+| El mismo cultivo, ciclo de Grano, 100 qq | Base 100, renta 20, precio del grano |
+| Contrato con artículo maíz y ciclo de Silo | Sale el aviso; al cerrar rige `articulo_distinto` |
+| Un solo principal sin destino | Como hoy |
+| Solo se cosechó segunda en la parcela del contrato | Sale el aviso |
+| Solo se cosechó en la parcela de otro contrato | No sale |
+| Solo hubo subproductos y no son el artículo del contrato | No sale |
+
+**5. Al cerrar, en este paso**
+
+`cuenta_de_la_renta` y `cosecha_repartida_por_area` salen en la propuesta y en el resultado del cierre solo a quien ve contratos. Lleva su prueba con un usuario que cierra sin verlos.
+
+**6. Paso nuevo, CU-8r: cerrar un ciclo sin ver los contratos**
+
+Es anterior a CU-7h. `cultivos.ciclos.cerrar` no pide ver contratos, pero la propuesta muestra arrendante, número y porcentaje, y deja bajar o confirmar la renta. Se sigue la opción b del contador.
+
+- **Qué ve quien no ve contratos.** Ni en la propuesta, ni en el resultado, ni en el cierre guardado, ni en los errores aparecen arrendante, contrato, porcentaje, tope o cantidades de renta. En su lugar sale: «Este ciclo tiene renta que se paga con cosecha: pida que la revise quien lleva los contratos.»
+- **Qué puede hacer.** Si el cierre no cambia ninguna renta, cierra con ese aviso. Si la cambia, decide la clave nueva `cultivos.renta_en_especie.cerrar_sin_ver_contratos` (cuenta y empresa, `auditada: true`):
+
+| Valor | Efecto |
+|---|---|
+| `pedir_revision` (predeterminado) | No cierra: «Este ciclo tiene renta que se ajusta al cerrar. Debe cerrarlo alguien que pueda ver los contratos.» |
+| `aplicar_calculado` | Cierra con el ajuste que calcula el sistema, sin mostrarlo |
+
+- **Queda fijo.** Bajar la renta, confirmar otro producto o escribir su valor pide ver contratos. Nadie decide sobre lo que no ve, y anotar renta ya lo exige. Si la renta pasa del tope o falta resolver el producto, tampoco se cierra con `aplicar_calculado`.
+- Cambia, solo para quien no ve contratos, el punto 4 de la respuesta del representante del 2026-12-21 («Vista sin valores ni precios»), que dejaba bajar la renta con motivo. No es una decisión del dueño.
+- **Plazo:** después de la demo y antes del primer cliente que use Cultivos con renta en especie. No entra en la lista cerrada: no da cifras malas ni pierde datos, y solo afecta a quien ya tiene permiso de cerrar.
+- `seguridad` y `contador-guatemala` validan el diseño antes de programarlo. `seguridad` revisa también qué se ve al reabrir el ciclo.
+
+**7. Calidades y varios productos**
+
+Ya está en CU-5dp, obligatorio antes del primer cliente con renta en porcentaje. Al diseñarlo se toma en cuenta lo del contador: qué productos entran se elige por contrato («solo el principal», «principal y calidades» o «todos»). Su ejemplo sirve de prueba: 100 kg de primera y 60 de segunda al 20 % son 32 kg si el trato es sobre toda la cosecha, y hoy salen 20.
+
+**Por qué**
+
+- El dueño casi siempre sigue al especialista cuando trae argumentos, y los dos coinciden en el fondo.
+- Al dueño le importa el trabajo diario: el caporal debe ver lo que guardó y leer un mensaje que le diga qué hacer.
+- Parcelas ya separa los permisos para que «el encargado de la finca vea sus potreros sin ver lo que la empresa paga de renta» (`diseno-parcelas.md` §10.1).
+- Lo del producto ya estaba decidido en CU-5de. Una segunda regla volvería a dar cifras distintas para el mismo ciclo.
+- Se bloquea solo donde se mueve dinero: en el cierre, el ajuste de la renta cambia una deuda con un tercero.
+
+**Pendientes con responsable**
+
+| Asunto | Responsable | Cuándo |
+|---|---|---|
+| Una sola lectura de lo cosechado, y el número de las migraciones | `arquitecto-de-datos` | Antes de unir CU-7h |
+| CU-8r | `seguridad` y `contador-guatemala` | Antes del primer cliente con renta en especie |
+| Corregir una parcela **equivocada** cuando el producto ya se vendió. La decisión 7 solo permite completar una vacía y no cambia por ahora: rige lo anotado, como limitación conocida | `contador-guatemala` y `seguridad`, al validar CU-7i | Con CU-7i |
+| Filtro «Sin parcela» en la lista de cosechas | CU-7i | Con CU-7i |
+
+**Otros textos por corregir**
+
+- **§16, fila CU-7h:** pasa a «En corrección» hasta que estén los puntos 1 a 5. Los números de sus migraciones cambian.
+- **§16, fila CU-7i:** sumar el filtro «Sin parcela» y la pregunta sobre la parcela equivocada.
+- **§16, fila nueva CU-8r:** «**Pendiente; después de la demo y antes del primer cliente que use Cultivos con renta en especie.** Cerrar un ciclo sin ver los contratos: recorte de la propuesta, el resultado, el cierre guardado y los errores; clave `cultivos.renta_en_especie.cerrar_sin_ver_contratos` (`pedir_revision` de fábrica); bajar, confirmar o valuar la renta pide `parcelas.contratos.ver`. Diseño validado por `seguridad` y `contador-guatemala`. Backend y frontend; depende de CU-7h y CU-5dec».
+- **§16, fila CU-5dp:** sumar las tres opciones por contrato y el ejemplo de 100 y 60 kg.
+- **«CU-7h hecho (servidor)»:** quitar el pendiente del mensaje `cosecha_con_renta_devengada`, que queda resuelto aquí, y anotar que la decisión 5 del programador ya no vale.
+- **Respuesta del 2026-12-15 (CU-8, punto 3):** remitir al punto 2.
+- **Respuesta del 2026-12-21 («Vista sin valores ni precios», punto 4):** remitir al punto 6.
+- **`docs/PLAN.md`** (bitácora) y **`docs/DONDE-QUEDAMOS.md`** (CU-7h en corrección; CU-8r en «Obligatorio antes del primer cliente», con Cultivos).
+
+**No se escala al dueño:** no hay gasto, nada es irreversible, no cambia una decisión suya y no hay desacuerdo legal entre los especialistas.
+
+### CU-7h: corrección de la revisión (2026-12-23, servidor y cliente)
+
+Aplicados los puntos 1 a 5 de la respuesta anterior, sobre la integración (con CU-5de). Migraciones regeneradas: `0069` (columna de la base en el ciclo) y `0070` (relleno, disparador y la lectura única).
+
+- **Una sola lectura de lo cosechado:** `renglones_cosechados_del_ciclo` devuelve ahora también la parcela (`0070` la borra y la crea de nuevo); `cosechado_del_articulo_por_parcela` ya no existe. Una sola cuenta, `baseDelContrato`, sirve para anotar, cerrar y avisar.
+- **Decisiones del programador** (revisar): (1) la forma de la lectura la escogió el programador, la más simple: falta que la confirme `arquitecto-de-datos`; (2) si el ciclo no tiene ninguna cosecha no se muestra cuenta; «no hay cosecha en sus parcelas» sale cuando hubo cosechas y ninguna cuenta para el contrato; (3) las cantidades del mensaje al anular van sin ceros sobrantes; (4) la unidad del mensaje es la unidad base del artículo.
+- **Queda para otro paso:** CU-8r (lo demás del cierre para quien no ve contratos, incluidos los errores y los ajustes), CU-7i (parcela vacía o equivocada y filtro «Sin parcela») y CU-5dp (calidades y varios productos).
+
+
+### CU-7h: dictamen pendiente de `arquitecto-de-datos`
+
+**CU-7h no se une sin él** (tabla «Pendientes con responsable» de la respuesta anterior). La revisión de Opus leyó la `0070` y no encontró fallas, pero no reemplaza al dictamen. Se anota aquí, y la fila de §16 pasa a «Hecho» solo entonces.
+
+Debe decidir:
+
+1. **La forma de la lectura única:** `cultivos.renglones_cosechados_del_ciclo(uuid)` suma `parcela_id` y agrupa por artículo, parcela, fecha y papel; la usa solo `CosechadoParaRentaDrizzle`. La `0070` la borra y la crea de nuevo, con los mismos permisos.
+2. **El número de las migraciones:** `0069` y `0070`, detrás de la `0068` (al 2026-12-23, ni `integracion` ni `union-c` tienen una `0069`). Si al unir ya existe, se vuelven a generar detrás.
+
+Si pide otra forma, va en una migración regenerada antes de unir.
+
+### CU-7h hecho (2026-12-23)
+
+Se unió la rama `worktree-wf_b1f4f159-003-232` sobre `union-c` y se hicieron los commits del punto 7. Las migraciones quedan como `0073_cu7h_base_de_la_cosecha` y `0074_cu7h_cosechado_por_parcela`.
+
+**Decisiones al programar**
+
+- `cultivos.cosechas.pedir_parcela` es **auditada** (pide motivo), por decisión del coordinador; su nivel es cuenta y empresa.
+- El mensaje al quitar una parcela con cosechas la nombra y dice que cuentan también las anuladas; a quien no la ve no se la nombra.
+- «La misma: P-07» recuerda la parcela mientras la pantalla siga abierta; no se guarda en el aparato ni en el servidor.
+- «Otra igual» propone de nuevo el único producto principal (antes el segundo viaje quedaba sin producto).
+- Los datos que solo sirven para armar notas del reporte (renta en especie, cosecha sin parcela, unidades distintas) viajan ocultos por fila, sin otra consulta.
+- Un ciclo no admite dos principales sin destino: la prueba de unidades distintas lo simula en la base.
+
+**Pendientes**
+
+- Revisión de Opus sobre el commit de la unión y el de reportes.
+- Antes de unir a `main`: comprobar, solo leyendo, que la base de desarrollo no tenga ya la columna de la rama con la numeración anterior (`0069` y `0070`).
+- Probar en el navegador y en celular, con 20 a 40 pantes, el orden y la búsqueda del selector, «La misma» y los dos reportes.
+- Después, en sus pasos: CU-7i, CU-7j, CU-8r y CU-5dp. Siguen los límites del punto 10.

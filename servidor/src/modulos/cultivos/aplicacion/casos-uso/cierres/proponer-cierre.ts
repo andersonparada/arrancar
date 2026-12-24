@@ -16,6 +16,7 @@ import type {
 } from '../../dto/cierre.dto.js';
 import { cicloParaLeer } from '../ciclos/dependencias-de-ciclos.js';
 import type { DependenciasDeCierres } from './dependencias-de-cierres.js';
+import { avisosParaVer } from './avisos-para-ver.js';
 import { preciosDeLaPropuesta } from './precios-de-la-propuesta.js';
 import { FechaDelCierre } from './fecha-del-cierre.js';
 import { PreparadorDelCierre, type CierrePreparado } from './preparar-cierre.js';
@@ -44,12 +45,13 @@ export class ProponerCierre {
     const { unidadDeTrabajo, ciclos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const ciclo = await cicloParaLeer(ciclos, entrada.cicloId);
-      const { verCostos } = entrada.vista;
+      const { vista } = entrada;
+      const { verCostos } = vista;
       try {
         const preparado = await this.preparador.preparar(operador, { ciclo, solicitud: entrada.solicitud, verCostos });
         const fechaSugerida = await this.fechas.sugerida(operador, { ciclo, ultima: preparado.ultima });
         const preciosDeReferencia = await preciosDeLaPropuesta(this.dependencias.costos, { preparado, verCostos });
-        return { ...propuestaDe(preparado, verCostos), preciosDeReferencia, fechaSugerida, rechazoDeFecha: null };
+        return { ...propuestaDe(preparado, vista), preciosDeReferencia, fechaSugerida, rechazoDeFecha: null };
       } catch (error) {
         if (!esRechazoDeFecha(error)) throw error;
         return this.conLaFechaRechazada(operador, { ciclo, solicitud: entrada.solicitud, error });
@@ -85,9 +87,10 @@ const esRechazoDeFecha = (error: unknown): error is ErrorEsperado =>
 /** La propuesta que se muestra: sin `costos.ver` los montos, los valores y los precios salen nulos. */
 function propuestaDe(
   preparado: CierrePreparado,
-  verCostos: boolean,
+  vista: VistaDeCierres,
 ): Omit<PropuestaDeCierreDto, 'fechaSugerida' | 'rechazoDeFecha' | 'preciosDeReferencia'> {
   const { liquidacion, ajustesDeRenta, fecha, avisos, diasParaDevengoAntiguo } = preparado;
+  const { verCostos } = vista;
   const monto = (centavos: number) => (verCostos ? deCentavos(centavos) : null);
   return {
     fecha,
@@ -96,7 +99,7 @@ function propuestaDe(
     deterioro: monto(liquidacion.deterioroCentavos),
     ajustesDeRenta: ajustesDeRenta.map((ajuste) => ajusteParaVer(ajuste, verCostos)),
     diasParaDevengoAntiguo,
-    avisos,
+    avisos: avisosParaVer(avisos, vista),
   };
 }
 

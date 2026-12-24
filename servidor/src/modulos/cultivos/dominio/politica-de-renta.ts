@@ -1,3 +1,5 @@
+import type { BaseDeLaCosecha } from './base-de-la-cosecha.js';
+
 /** Cómo la empresa quiere la renta en especie (`cultivos.renta_en_especie.*`, a nivel de empresa). */
 export interface PoliticaDeRenta {
   /** La fecha contable del mes: su último día (sin pasar de hoy) o su primer día. */
@@ -14,6 +16,8 @@ export interface PoliticaDeRenta {
   articuloDistinto: 'avisar' | 'bloquear';
   /** Días desde el último devengo de un contrato a partir de los cuales el cierre propone un precio más reciente; 0 apaga el aviso. */
   diasParaDevengoAntiguo: number;
+  /** Con qué se calcula lo cosechado de cada contrato; el ciclo copia la suya con su primera cosecha. */
+  baseDeLaCosecha: BaseDeLaCosecha;
 }
 
 /** Un aviso de la renta: no impide registrarla. */

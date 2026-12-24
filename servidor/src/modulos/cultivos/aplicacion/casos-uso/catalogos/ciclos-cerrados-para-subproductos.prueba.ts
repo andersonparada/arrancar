@@ -10,6 +10,7 @@ const ciclo = (cambios: Partial<CicloDto>) =>
     localidadId: 'l',
     estado: 'cerrado',
     fechaDeCierre: '2026-09-01',
+    parcelas: [],
     ...cambios,
   }) as CicloDto;
 

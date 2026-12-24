@@ -65,8 +65,7 @@ export class RegistrarCosecha {
       const ciclo = await cicloParaCosechar(ciclos, solicitud.cicloId);
       const hoy = await reloj.hoy(operador);
       const vigentes = await configuracion.obtener(operador);
-      const { bloquearPorCarencia } = vigentes;
-      const preparada = await this.preparador.preparar({ operador, ciclo, solicitud, hoy, bloquearPorCarencia });
+      const preparada = await this.preparador.preparar({ operador, ciclo, solicitud, hoy, ...vigentes });
       ciclo.exigirHechoAnteriorAlOcupanteNuevo(solicitud.fecha);
       const costeo = await this.costear({ operador, ciclo, solicitud, preparada, hoy, vigentes });
       const { costeada, fijada } = costeo;

@@ -39,3 +39,19 @@ export function cuentaDeRentaEnPorcentaje(
     diferenciaEnDiezmilesimas: tope - devengado,
   };
 }
+
+type CuentasConContrato = ReadonlyArray<{ cuenta: Pick<CuentaDeRentaEnPorcentaje, 'contratoId' | 'tope'> }>;
+
+/**
+ * El exceso que causa anular una cosecha: solo cuentan los contratos cuyo tope baja con esa anulación; el exceso que ya
+ * tenía otro contrato no la frena.
+ */
+export function excesoPorLaAnulacion<T extends CuentaDeRentaEnPorcentaje>(
+  antes: CuentasConContrato,
+  excesos: readonly T[],
+): T | undefined {
+  return excesos.find((exceso) => {
+    const previa = antes.find(({ cuenta }) => cuenta.contratoId === exceso.contratoId);
+    return previa !== undefined && cantidadEnDiezmilesimas(exceso.tope) < cantidadEnDiezmilesimas(previa.cuenta.tope);
+  });
+}

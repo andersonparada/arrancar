@@ -7,7 +7,6 @@ import {
 } from './errores-de-renta-en-especie.js';
 import type { AvisoDeRenta, PoliticaDeRenta } from './politica-de-renta.js';
 import { cantidadEnDiezmilesimas, dependeDeLaCosecha } from './renta-en-especie.js';
-import { mandaEnElRango } from './tierra-del-contrato.js';
 import type { CicloDeRenta, RentaDelContrato } from './vida-de-renta.js';
 
 /**
@@ -91,28 +90,6 @@ export function aTexto(diezmilesimas: bigint): string {
 export function porcentajeDe(porcentaje: string, base: bigint): bigint {
   const [enteros = '0', decimales = ''] = porcentaje.split('.');
   return (base * BigInt(enteros + decimales.padEnd(2, '0').slice(0, 2))) / 10000n;
-}
-
-/**
- * Lo cosechado en las parcelas del contrato: la parte del área del ciclo en que manda durante la vida del ciclo, porque
- * las cosechas no llevan parcela. Nulo si el ciclo no tiene cosechas; sin área sembrada se toma todo.
- */
-export function cosechadoEnLasParcelasDelContrato(
-  cosechado: string | null,
-  entrada: {
-    contrato: ContratoDeRenta;
-    parcelas: ReadonlyArray<{ parcelaId: string; areaSembradaCentesimas: number }>;
-    /** De la siembra al cierre; sin extremo, sin límite por ese lado. */
-    vida: { desde: string | null; hasta: string | null };
-  },
-): string | null {
-  if (cosechado === null) return null;
-  const total = entrada.parcelas.reduce((suma, parcela) => suma + parcela.areaSembradaCentesimas, 0);
-  const delContrato = entrada.parcelas
-    .filter((parcela) => mandaEnElRango(entrada.contrato, parcela.parcelaId, entrada.vida))
-    .reduce((suma, parcela) => suma + parcela.areaSembradaCentesimas, 0);
-  if (total === 0) return cosechado;
-  return aTexto((cantidadEnDiezmilesimas(cosechado) * BigInt(delContrato)) / BigInt(total));
 }
 
 function totalConLaNueva(entrada: {

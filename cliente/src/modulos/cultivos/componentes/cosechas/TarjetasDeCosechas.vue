@@ -4,11 +4,13 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import { resumenDeCosecha, tituloDeCosecha } from '../../composables/cosechas/detalles-de-cosecha';
+import { usarPedirParcela } from '../../composables/cosechas/usar-pedir-parcela';
 import type { Cosecha } from '../../servicios/cosechas.api';
 
 /** Las cosechas como tarjetas (aptas para el celular), con «Anular» a quien puede y mientras la cosecha siga vigente. */
 defineProps<{ cosechas: Cosecha[]; cargando: boolean; hayFiltros: boolean }>();
 const emit = defineEmits<{ anular: [cosecha: Cosecha] }>();
+const pedirParcela = usarPedirParcela();
 </script>
 
 <template>
@@ -27,7 +29,7 @@ const emit = defineEmits<{ anular: [cosecha: Cosecha] }>();
     <li v-for="cosecha in cosechas" :key="cosecha.id">
       <TarjetaDeRegistro
         :titulo="tituloDeCosecha(cosecha)"
-        :detalles="resumenDeCosecha(cosecha)"
+        :detalles="resumenDeCosecha(cosecha, pedirParcela())"
         permiso="cultivos.cosechas.anular"
         :inactivo="false"
         :insignia="cosecha.estado === 'anulada' ? 'Anulada' : undefined"

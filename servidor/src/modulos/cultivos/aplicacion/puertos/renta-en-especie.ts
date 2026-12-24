@@ -1,6 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { ContratoDeRenta } from '../../../core/contratos/parcelas.contratos.js';
-import type { CosechaDelDia } from '../../dominio/cosechas-por-contrato.js';
 import type { RenglonCosechado } from '../../dominio/lo-cosechado.js';
 import type { PoliticaDeRenta } from '../../dominio/politica-de-renta.js';
 import type { AvisoDeRentaEnEspecie } from '../../dominio/aviso-de-renta-en-especie.js';
@@ -50,15 +49,9 @@ export interface RentasDeContrato {
 
 /** Lo cosechado de un ciclo, leído sin el alcance de bodegas: el tope de la renta en porcentaje no depende de lo que el usuario ve. */
 export interface CosechadoParaRenta {
-  /** Si el ciclo tiene alguna cosecha vigente, aunque su costo sea cero. */
-  hayCosechas(cicloId: string): Promise<boolean>;
-  /** Lo cosechado y vigente del artículo en el ciclo (unidad base, cuatro decimales); nulo si el ciclo no tiene cosechas. */
-  delArticulo(entrada: { cicloId: string; articuloId: string }): Promise<string | null>;
-  /** Lo cosechado y vigente del artículo en el ciclo, día por día (cuatro decimales), del más antiguo al más reciente. */
-  porFecha(entrada: { cicloId: string; articuloId: string }): Promise<CosechaDelDia[]>;
   /**
    * Los renglones de todas las cosechas vigentes del ciclo (de cualquier valuación, también las recibidas tras el
-   * cierre), sumados por artículo, día y papel.
+   * cierre), sumados por artículo, día, parcela anotada y papel. La única lectura de lo cosechado para la renta.
    */
   delCiclo(cicloId: string): Promise<RenglonCosechado[]>;
 }

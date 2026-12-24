@@ -1,0 +1,2 @@
+ALTER TABLE "cultivos"."ciclos" ADD COLUMN "base_de_la_cosecha" text;--> statement-breakpoint
+ALTER TABLE "cultivos"."ciclos" ADD CONSTRAINT "ciclos_base_de_la_cosecha_valida" CHECK ("cultivos"."ciclos"."base_de_la_cosecha" is null or "cultivos"."ciclos"."base_de_la_cosecha" in ('parcela_anotada', 'area_sembrada'));

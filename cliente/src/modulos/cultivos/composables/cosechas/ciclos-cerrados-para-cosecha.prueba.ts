@@ -14,6 +14,7 @@ const abierto = (id: string, nombre: string, estado: CicloParaLabor['estado'] = 
   nombre,
   localidadId: 'l1',
   estado,
+  baseDeLaCosecha: null,
   parcelas: [],
 });
 const cerrado = (id: string, nombre: string, fechaDeCierre = '2026-11-30'): CicloCerradoParaSubproducto => ({
@@ -22,6 +23,8 @@ const cerrado = (id: string, nombre: string, fechaDeCierre = '2026-11-30'): Cicl
   nombre,
   localidadId: 'l1',
   fechaDeCierre,
+  baseDeLaCosecha: null,
+  parcelas: [],
 });
 
 describe('ciclos para registrar una cosecha', () => {

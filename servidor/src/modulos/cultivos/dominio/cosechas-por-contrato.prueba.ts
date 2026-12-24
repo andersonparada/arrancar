@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cosechadoDelContrato } from './cosechas-por-contrato.js';
+import { cosechadoDelContrato, type EntradaDeLaBase } from './cosechas-por-contrato.js';
 import { contrato } from './reglas-de-renta.soporte.js';
 
 const tramos = (parcelaIds: string[], desde: string, hasta: string | null = null) =>
@@ -15,27 +15,33 @@ const parcelas = [
   { parcelaId: 'p2', areaSembradaCentesimas: 1000 },
 ];
 const cosechas = [
-  { fecha: '2026-09-15', cantidad: '50.0000' },
-  { fecha: '2026-11-10', cantidad: '30.0000' },
+  { parcelaId: null, fecha: '2026-09-15', cantidad: '50.0000' },
+  { parcelaId: null, fecha: '2026-11-10', cantidad: '30.0000' },
 ];
+
+/** La cuenta con la base predeterminada; de ella, el total y lo que cayó fuera de contrato. */
+function cuenta(contratoPorContar: Parameters<typeof cosechadoDelContrato>[0], entrada: Omit<EntradaDeLaBase, 'base'>) {
+  const { total, fuera } = cosechadoDelContrato(contratoPorContar, { ...entrada, base: 'parcela_anotada' });
+  return { total, fuera };
+}
 
 describe('lo cosechado que cuenta para cada contrato', () => {
   it('cada contrato cuenta las cosechas de los días en que manda', () => {
-    expect(cosechadoDelContrato(viejo, { cosechas, parcelas })).toEqual({ total: '50.0000', fuera: [] });
-    expect(cosechadoDelContrato(nuevo, { cosechas, parcelas })).toEqual({ total: '30.0000', fuera: [] });
+    expect(cuenta(viejo, { cosechas, parcelas })).toEqual({ total: '50.0000', fuera: [] });
+    expect(cuenta(nuevo, { cosechas, parcelas })).toEqual({ total: '30.0000', fuera: [] });
   });
 
   it('un contrato que empieza después de la última cosecha tiene base cero', () => {
-    const resultado = cosechadoDelContrato(nuevo, { cosechas: [cosechas[0]!], parcelas });
+    const resultado = cuenta(nuevo, { cosechas: [cosechas[0]!], parcelas });
 
     expect(resultado).toEqual({ total: '0.0000', fuera: [] });
   });
 
   it('lo cosechado cuando ya no regía, pero todavía manda, cuenta y se avisa', () => {
-    const tarde = [{ fecha: '2027-12-01', cantidad: '20.0000' }];
+    const tarde = [{ parcelaId: null, fecha: '2027-12-01', cantidad: '20.0000' }];
 
-    expect(cosechadoDelContrato(viejo, { cosechas: tarde, parcelas })).toEqual({ total: '0.0000', fuera: [] });
-    expect(cosechadoDelContrato(nuevo, { cosechas: tarde, parcelas })).toEqual({
+    expect(cuenta(viejo, { cosechas: tarde, parcelas })).toEqual({ total: '0.0000', fuera: [] });
+    expect(cuenta(nuevo, { cosechas: tarde, parcelas })).toEqual({
       total: '20.0000',
       fuera: [
         { fecha: '2027-12-01', contratoId: 'nuevo', numero: 2, parcelaId: 'p1' },
@@ -44,22 +50,55 @@ describe('lo cosechado que cuenta para cada contrato', () => {
     });
   });
 
-  it('un contrato prorrogado sigue rigiendo sin aviso; sin cosechas la base es nula', () => {
+  it('una cosecha anterior a todos los contratos no se carga a ninguno', () => {
+    const temprano = [{ parcelaId: null, fecha: '2025-12-01', cantidad: '20.0000' }];
+
+    expect(cuenta(viejo, { cosechas: temprano, parcelas })).toEqual({ total: '0.0000', fuera: [] });
+  });
+
+  it('un contrato prorrogado o sin fin sigue rigiendo; sin cosechas la base es nula', () => {
     const prorrogado = contrato({ prorrogaAutomatica: true, fechaDeFin: '2026-10-31' });
 
-    expect(cosechadoDelContrato(prorrogado, { cosechas, parcelas })).toEqual({ total: '80.0000', fuera: [] });
-    expect(cosechadoDelContrato(prorrogado, { cosechas: [], parcelas }).total).toBeNull();
+    expect(cuenta(prorrogado, { cosechas, parcelas }).total).toBe('80.0000');
+    expect(cuenta(prorrogado, { cosechas: [], parcelas }).total).toBeNull();
   });
 
   it('un contrato terminado antes de tiempo deja de regir el día de su terminación', () => {
     const terminado = contrato({ estado: 'terminado', fechaDeTerminacion: '2026-09-01', fechaDeFin: '2026-12-31' });
 
-    expect(cosechadoDelContrato(terminado, { cosechas: [cosechas[0]!], parcelas })).toEqual({
+    expect(cuenta(terminado, { cosechas: [cosechas[0]!], parcelas })).toEqual({
       total: '50.0000',
       fuera: [
         { fecha: '2026-09-15', contratoId: 'c1', numero: 1, parcelaId: 'p1' },
         { fecha: '2026-09-15', contratoId: 'c1', numero: 1, parcelaId: 'p2' },
       ],
+    });
+  });
+
+  it('con dos parcelas, la vencida de una recibe su parte y su aviso aunque la otra siga vigente', () => {
+    const a = contrato({
+      contratoId: 'a',
+      numero: 1,
+      parcelaIds: ['p1'],
+      fechaDeInicio: '2026-01-01',
+      fechaDeFin: '2027-12-31',
+    });
+    const b = contrato({
+      contratoId: 'b',
+      numero: 2,
+      parcelaIds: ['p2'],
+      fechaDeInicio: '2026-01-01',
+      fechaDeFin: '2026-10-31',
+    });
+    const entrada = {
+      cosechas: [{ parcelaId: null, fecha: '2026-11-15', cantidad: '100.0000' }],
+      parcelas,
+    };
+
+    expect(cuenta(a, entrada)).toEqual({ total: '50.0000', fuera: [] });
+    expect(cuenta(b, entrada)).toEqual({
+      total: '50.0000',
+      fuera: [{ fecha: '2026-11-15', contratoId: 'b', numero: 2, parcelaId: 'p2' }],
     });
   });
 
@@ -70,7 +109,7 @@ describe('lo cosechado que cuenta para cada contrato', () => {
     ];
     const soloP2 = contrato({ parcelaIds: ['p2'] });
 
-    const resultado = cosechadoDelContrato(soloP2, { cosechas: [cosechas[0]!], parcelas: grande });
+    const resultado = cuenta(soloP2, { cosechas: [cosechas[0]!], parcelas: grande });
 
     expect(resultado.total).toBe('12.5000');
   });
@@ -78,7 +117,7 @@ describe('lo cosechado que cuenta para cada contrato', () => {
   it('una parcela sin contrato (tierra propia) no cuenta para nadie ni avisa', () => {
     const soloP1 = contrato({ parcelaIds: ['p1'] });
 
-    const resultado = cosechadoDelContrato(soloP1, { cosechas: [cosechas[0]!], parcelas });
+    const resultado = cuenta(soloP1, { cosechas: [cosechas[0]!], parcelas });
 
     expect(resultado).toEqual({ total: '25.0000', fuera: [] });
   });

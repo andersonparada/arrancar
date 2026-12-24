@@ -1,3 +1,4 @@
+import { avisosParaVer } from './avisos-para-ver.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
@@ -64,7 +65,7 @@ export class CerrarCiclo {
     const cierre = await consultas.obtener(cierreId);
     await this.auditar(cicloId, { ciclo: anterior, cierre });
     await this.anunciar(operador, { ciclo, cierre, preparado, ajuste, idsDeAjustes, desglose });
-    return { cierre: cierreParaVer(cierre, vista), avisos: preparado.avisos };
+    return { cierre: cierreParaVer(cierre, vista), avisos: avisosParaVer(preparado.avisos, vista) };
   }
 
   /** Marca el ciclo cerrado, pide a Inventarios el ajuste de cada entrada, comprueba que cuadre y lo desglosa por salida. */

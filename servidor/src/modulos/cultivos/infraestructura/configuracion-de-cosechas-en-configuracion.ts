@@ -18,9 +18,9 @@ export class ConfiguracionDeCosechasEnConfiguracion implements ConfiguracionDeCo
         leer<ParametrosDeCosecha['sinProduccionEsperada']>('cultivos.cosechas.sin_produccion_esperada'),
         leer<boolean>('cultivos.cosechas.avisar_costo_sin_absorber'),
       ]);
-    const tras = await this.trasElCierre(leer);
     return {
-      ...tras,
+      ...(await this.trasElCierre(leer)),
+      ...(await this.deLaParcela(leer)),
       costoProvisional,
       bloquearPorCarencia: carencia,
       coproductoAparte,
@@ -29,6 +29,15 @@ export class ConfiguracionDeCosechasEnConfiguracion implements ConfiguracionDeCo
       sinProduccionEsperada: sinProduccion,
       avisarCostoSinAbsorber: avisarCosto,
     };
+  }
+
+  /** Si se pide la parcela de la cosecha y con qué base sale la renta en porcentaje. */
+  private async deLaParcela(leer: <T>(clave: string) => Promise<T>) {
+    const [pedirParcela, baseDeLaCosecha] = await Promise.all([
+      leer<ParametrosDeCosecha['pedirParcela']>('cultivos.cosechas.pedir_parcela'),
+      leer<ParametrosDeCosecha['baseDeLaCosecha']>('cultivos.renta_en_especie.base_de_la_cosecha'),
+    ]);
+    return { pedirParcela, baseDeLaCosecha };
   }
 
   /** Lo que la empresa fijó para los subproductos que llegan con el ciclo cerrado. */

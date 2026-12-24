@@ -104,12 +104,10 @@ export class ParcelaConLabores extends ReglaDeNegocioInfringida {
 export class ParcelaConCosechas extends ReglaDeNegocioInfringida {
   readonly codigo = 'parcela_con_cosechas';
 
-  /** Sin código, el usuario no ve la parcela. */
-  constructor(codigoDeParcela: string | null) {
-    const cual = codigoDeParcela === null ? 'Una parcela que usted no ve' : `La parcela ${codigoDeParcela}`;
-    super(
-      `${cual} tiene cosechas registradas (también cuentan las anuladas); anule o mueva las vigentes. Las anuladas guardan la historia y no se pueden desligar.`,
-    );
+  /** Nula si el usuario no ve la parcela. */
+  constructor(parcela: { codigo: string; nombre: string } | null) {
+    const cual = parcela === null ? 'Una parcela que usted no ve' : `La parcela ${parcela.codigo} · ${parcela.nombre}`;
+    super(`${cual} ya tiene cosechas en este ciclo, vigentes o anuladas, y no se puede quitar.`);
   }
 }
 

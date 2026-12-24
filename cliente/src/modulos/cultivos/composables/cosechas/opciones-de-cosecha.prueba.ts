@@ -92,7 +92,7 @@ describe('opciones de la cosecha', () => {
   });
 
   it('solo ofrece los ciclos en curso, por nombre', () => {
-    const base = { localidadId: 'l', parcelas: [] };
+    const base = { localidadId: 'l', parcelas: [], baseDeLaCosecha: null };
     const opciones = opcionesDeCiclosParaCosecha([
       { ...base, id: '1', codigo: 'B', nombre: 'Frijol', estado: 'en_curso' },
       { ...base, id: '2', codigo: 'A', nombre: 'Maíz', estado: 'planificado' },

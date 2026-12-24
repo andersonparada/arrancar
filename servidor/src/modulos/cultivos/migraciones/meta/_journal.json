@@ -526,6 +526,20 @@
       "when": 1798072060537,
       "tag": "0074_pl_dia_8a_funciones_de_labores",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798074608521,
+      "tag": "0075_cu7h_base_de_la_cosecha",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798074609521,
+      "tag": "0076_cu7h_cosechado_por_parcela",
+      "breakpoints": true
     }
   ]
 }

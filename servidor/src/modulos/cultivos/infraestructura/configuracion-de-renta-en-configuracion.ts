@@ -3,7 +3,7 @@ import { configuracion } from '../../core/configuracion/contexto.js';
 import type { ConfiguracionDeRenta } from '../aplicacion/puertos/renta-en-especie.js';
 import type { PoliticaDeRenta } from '../dominio/politica-de-renta.js';
 
-/** Lee de la configuración por niveles las seis variables de la renta en especie (`cultivos.renta_en_especie.*`). */
+/** Lee de la configuración por niveles las variables de la renta en especie (`cultivos.renta_en_especie.*`). */
 export class ConfiguracionDeRentaEnConfiguracion implements ConfiguracionDeRenta {
   async politica({ cuentaId, empresaId }: Operador): Promise<PoliticaDeRenta> {
     const destino = { cuentaId, empresaId };
@@ -18,10 +18,10 @@ export class ConfiguracionDeRentaEnConfiguracion implements ConfiguracionDeRenta
         leer<PoliticaDeRenta['articuloDistinto']>('articulo_distinto'),
         leer<number>('dias_para_devengo_antiguo'),
       ]);
-    const diasParaDevengoAntiguo = dias;
     return {
       ...{ fechaContable, topePorCosecha, porcentaje, ajusteAlCerrar, fueraDeLaVidaDelCiclo, articuloDistinto },
-      diasParaDevengoAntiguo,
+      diasParaDevengoAntiguo: dias,
+      baseDeLaCosecha: await leer<PoliticaDeRenta['baseDeLaCosecha']>('base_de_la_cosecha'),
     };
   }
 }

@@ -9,7 +9,12 @@ import type { UnidadDeArticulo } from '../../../dominio/reglas-de-articulo-de-re
 import type { PoliticaDeRenta } from '../../../dominio/politica-de-renta.js';
 import { fechaContableDelReparto } from '../../../dominio/reglas-de-reparto.js';
 import type { AvisoDeAsignacion, SolicitudDeRentaEnEspecie } from '../../dto/asignacion.dto.js';
-import type { ConfiguracionDeRenta, ContratosDeRenta, CosechadoParaRenta } from '../../puertos/renta-en-especie.js';
+import type {
+  ConfiguracionDeRenta,
+  ContratosDeRenta,
+  CosechadoParaRenta,
+  RentasDelCiclo,
+} from '../../puertos/renta-en-especie.js';
 import { RevisorDeRentaEnEspecie, type RentaRevisada } from './revisar-renta-en-especie.js';
 import type { AsignacionPreparada } from './preparar-asignacion.js';
 import { DestinoDeAsignacion } from './destino-de-asignacion.js';
@@ -18,6 +23,8 @@ import type { DependenciasDeAsignaciones } from './dependencias-de-asignaciones.
 export type DependenciasDeRentaEnEspecie = DependenciasDeAsignaciones & {
   contratos: ContratosDeRenta;
   cosechado: CosechadoParaRenta;
+  /** Los devengos del ciclo, para saber qué contratos entran en la cuenta de lo cosechado. */
+  rentas: RentasDelCiclo;
   configuracion: ConfiguracionDeRenta;
 };
 

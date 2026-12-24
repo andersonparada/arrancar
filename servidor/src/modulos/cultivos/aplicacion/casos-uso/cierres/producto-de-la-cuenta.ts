@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { ContratoDeRenta } from '../../../../core/contratos/parcelas.contratos.js';
+import type { BaseDeLaCosecha } from '../../../dominio/base-de-la-cosecha.js';
 import { cosechadoDelContrato } from '../../../dominio/cosechas-por-contrato.js';
 import type { ArticuloCosechado } from '../../../dominio/lo-cosechado.js';
 import type { HechosDeLaRenta } from '../../../dominio/avisos-de-renta-al-cerrar.js';
@@ -24,6 +25,8 @@ export interface EntradaDelProducto {
   cosechas: ReadonlyMap<string, ArticuloCosechado>;
   ultimo: DevengoDeRenta | undefined;
   politica: PoliticaDeRenta;
+  /** La base que usa el ciclo para repartir lo cosechado entre parcelas. */
+  base: BaseDeLaCosecha;
 }
 
 export interface ProductoDeLaCuenta {
@@ -36,9 +39,10 @@ export interface ProductoDeLaCuenta {
 }
 
 /** Los artículos cosechados para el contrato (en sus parcelas y en su vigencia), con el papel con que se cosecharon. */
-function cosechadosPara({ contrato, parcelas, cosechas }: EntradaDelProducto): Map<string, PapelDeProducto> {
+function cosechadosPara(entrada: EntradaDelProducto): Map<string, PapelDeProducto> {
+  const { contrato, parcelas, cosechas, base } = entrada;
   const conCosecha = [...cosechas].filter(([, { dias }]) => {
-    const { total } = cosechadoDelContrato(contrato, { cosechas: dias, parcelas });
+    const { total } = cosechadoDelContrato(contrato, { cosechas: dias, parcelas, base });
     return total !== null && cantidadEnDiezmilesimas(total) > 0n;
   });
   return new Map(conCosecha.map(([articuloId, { papel }]) => [articuloId, papel]));

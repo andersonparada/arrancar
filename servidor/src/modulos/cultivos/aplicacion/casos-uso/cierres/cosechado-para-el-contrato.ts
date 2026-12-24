@@ -1,27 +1,25 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { ContratoDeRenta } from '../../../../core/contratos/parcelas.contratos.js';
-import { cosechadoDelContrato, type CosechaDelDia } from '../../../dominio/cosechas-por-contrato.js';
+import type { BaseDeLaCosecha } from '../../../dominio/base-de-la-cosecha.js';
+import { baseDelContrato } from '../../../dominio/base-del-contrato.js';
+import type { CosechaDelDia } from '../../../dominio/cosechas-por-contrato.js';
 import type { ParcelaDeCiclo } from '../../../dominio/parcelas-de-siembra.js';
 import type { AvisoDeCierre } from '../../dto/cierre.dto.js';
 import type { ParcelasVisibles } from '../../puertos/siembras.js';
+import { avisosDeLaBase } from './avisos-de-la-base.js';
 import { fechaLegible } from './resumen-de-renta-del-contrato.js';
 
 interface Entrada {
   fecha: string;
   contrato: ContratoDeRenta;
+  /** Lo cosechado del producto de la cuenta. */
   cosechas: readonly CosechaDelDia[];
   parcelas: readonly ParcelaDeCiclo[];
+  base: BaseDeLaCosecha;
+  hayCosechas: boolean;
+  producto: { nombre: string; unidad: string };
 }
-
-const avisoRepartida = (contrato: ContratoDeRenta): AvisoDeCierre => ({
-  codigo: 'cosecha_repartida_por_area',
-  mensaje: `La cosecha del ciclo se repartió entre sus parcelas por el área sembrada para calcular la renta del contrato ${contrato.numero}.`,
-});
-
-/** La cosecha se anota al ciclo entero: con varias parcelas, al contrato le toca la parte de las suyas. */
-const repartidaEntreParcelas = (parcelas: readonly ParcelaDeCiclo[], contrato: ContratoDeRenta): boolean =>
-  parcelas.length > 1 && parcelas.some(({ parcelaId }) => contrato.cubiertas.some((c) => c.parcelaId === parcelaId));
 
 /** Lo cosechado de un producto que cuenta para un contrato, con lo que hay que avisar de ese reparto. */
 export class CosechadoParaElContrato {
@@ -29,15 +27,15 @@ export class CosechadoParaElContrato {
   constructor(private readonly nombres?: ParcelasVisibles) {}
 
   /**
-   * Parcela por parcela y dentro de la vigencia; nulo si el ciclo no tiene cosechas del producto. Lo que cayó fuera de
-   * todo contrato de una parcela se avisa.
+   * Parcela por parcela y dentro de la vigencia; nulo si el ciclo no tiene cosechas. Se explica la cuenta y se avisa lo
+   * que cayó fuera de todo contrato de una parcela.
    */
   async de(operador: Operador, entrada: Entrada): Promise<{ cosechado: string | null; avisos: AvisoDeCierre[] }> {
-    const { contrato, cosechas, parcelas, fecha } = entrada;
-    const { total, fuera } = cosechadoDelContrato(contrato, { cosechas, parcelas });
-    const avisos = await this.avisosDeFuera(operador, { fuera, fecha });
-    if (total !== null && repartidaEntreParcelas(parcelas, contrato)) avisos.push(avisoRepartida(contrato));
-    return { cosechado: total, avisos };
+    const { contrato, producto, fecha } = entrada;
+    const base = baseDelContrato(contrato, entrada);
+    const fuera = await this.avisosDeFuera(operador, { fuera: base.fuera, fecha });
+    const cuenta = avisosDeLaBase(contrato, { base, unidad: producto.unidad, producto: producto.nombre });
+    return { cosechado: base.total, avisos: [...fuera, ...cuenta] };
   }
 
   private async avisosDeFuera(

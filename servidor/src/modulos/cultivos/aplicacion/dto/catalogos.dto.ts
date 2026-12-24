@@ -1,3 +1,4 @@
+import type { CicloDto } from './ciclo.dto.js';
 import type { CultivoDto } from './cultivo.dto.js';
 import type { DestinoDto } from './destino.dto.js';
 import type { RubroDto } from './rubro.dto.js';
@@ -27,6 +28,8 @@ export interface CicloParaLaborDto {
   nombre: string;
   localidadId: string;
   estado: 'planificado' | 'en_curso';
+  /** La que copió el ciclo con su primera cosecha; nula si aún no tiene: rige la de la empresa. */
+  baseDeLaCosecha: CicloDto['baseDeLaCosecha'];
   parcelas: Array<{ parcelaId: string; parcelaCodigo: string; parcelaNombre: string; areaSembradaM2: string }>;
 }
 
@@ -45,6 +48,9 @@ export interface CicloCerradoParaSubproductoDto {
   nombre: string;
   localidadId: string;
   fechaDeCierre: string;
+  /** Para decir de qué parcela salió el subproducto. */
+  parcelas: CicloParaLaborDto['parcelas'];
+  baseDeLaCosecha: CicloDto['baseDeLaCosecha'];
 }
 
 /** Los productos que da el cultivo de un ciclo en curso, en el destino del ciclo o sin destino, sin repetir artículo. */

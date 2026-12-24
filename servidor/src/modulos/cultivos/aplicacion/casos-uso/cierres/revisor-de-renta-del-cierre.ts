@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { ContratoDeRenta } from '../../../../core/contratos/parcelas.contratos.js';
 import type { CuentaParaAjustar } from '../../../dominio/ajuste-de-renta-al-cerrar.js';
 import type { HechosDeLaRenta } from '../../../dominio/avisos-de-renta-al-cerrar.js';
+import type { BaseDeLaCosecha } from '../../../dominio/base-de-la-cosecha.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import { cosechadoPorArticulo, type ArticuloCosechado } from '../../../dominio/lo-cosechado.js';
 import type { PoliticaDeRenta } from '../../../dominio/politica-de-renta.js';
@@ -36,7 +37,14 @@ export interface CuentasDeRentaDelCiclo {
   /** Todos los contratos en porcentaje del ciclo (con devengos o sin ellos), con lo que hace falta para ajustarlos. */
   cuentas: CuentaParaAjustar[];
   /** Contratos cuya renta pasa del % de la cosecha. */
-  excesos: Array<CuentaConDiferencia & { numeroDeContrato: number; devengos: DevengoDeRenta[] }>;
+  excesos: Array<
+    CuentaConDiferencia & {
+      numeroDeContrato: number;
+      devengos: DevengoDeRenta[];
+      articuloNombre: string;
+      unidad: string;
+    }
+  >;
   /** Contratos con renta devengada por debajo del % de la cosecha. */
   faltantes: CuentaConDiferencia[];
   /** Lo que hay que decir de cada contrato, en el orden de `cuentas`. */
@@ -103,16 +111,19 @@ export class RevisorDeRentaDelCierre {
 
   /** La cuenta del contrato en el ciclo y lo que hace falta para ajustarla; nula si no se sabe qué artículo se cosecha. */
   private async cuentaDe(operador: Operador, entrada: EntradaDeCuenta) {
-    const { ciclo, contrato, cosechas, delCultivo } = entrada;
+    const { ciclo, contrato, delCultivo } = entrada;
     const delContrato = { cicloId: ciclo.id.valor, contratoId: contrato.contratoId };
     const devengos = await this.dependencias.rentas.devengosDelContrato(delContrato);
     const { cantidad, montoCentavos, ultimo } = resumenDe(devengos);
     const { parcelas, destinoId } = ciclo.instantanea();
-    const producto = await this.producto.de(operador, { ...entrada, parcelas, destinoId, ultimo });
+    const base = ciclo.baseDeLaCosecha ?? entrada.politica.baseDeLaCosecha;
+    const producto = await this.producto.de(operador, { ...entrada, parcelas, destinoId, ultimo, base });
     if (producto === null) return null;
     const { articuloId } = producto;
-    const { cosechado, avisos } = await this.cosechadoDe(operador, { ...entrada, articuloId, cosechas });
-    // Con varios productos para escoger la renta queda en cero: el aviso los nombra.
+    const calculo = await this.cosechadoDe(operador, { ...entrada, articuloId, base });
+    const { cosechado } = calculo;
+    // Con varios productos para escoger la renta queda en cero: el aviso los nombra y no se muestra la cuenta.
+    const avisos = producto.situacion === 'varios' ? [] : calculo.avisos;
     const paraElTope = producto.situacion === 'varios' ? null : cosechado;
     const cuenta = cuentaDeRentaEnPorcentaje(contrato, { devengado: cantidad, cosechado: paraElTope });
     if (cuenta === null) return null;
@@ -120,12 +131,24 @@ export class RevisorDeRentaDelCierre {
     const resumen = { ultimo, montoCentavos, precio };
     const paraAjustar = await this.paraAjustar({ cuenta, contrato, producto, resumen });
     const hechos = await this.hechosDe({ contrato, producto, paraAjustar, cosechado: paraElTope ?? '0' });
-    return { cuenta, paraAjustar, hechos, avisos, extra: { numeroDeContrato: contrato.numero, devengos } };
+    const { articuloNombre, unidad } = paraAjustar;
+    const extra = { numeroDeContrato: contrato.numero, devengos, articuloNombre, unidad };
+    return { cuenta, paraAjustar, hechos, avisos, extra };
   }
 
-  private cosechadoDe(operador: Operador, entrada: EntradaDeCuenta & { articuloId: string }) {
-    const cosechas = entrada.cosechas.get(entrada.articuloId)?.dias ?? [];
-    return this.cosechado.de(operador, { ...entrada, cosechas, parcelas: entrada.ciclo.instantanea().parcelas });
+  private async cosechadoDe(
+    operador: Operador,
+    entrada: EntradaDeCuenta & { articuloId: string; base: BaseDeLaCosecha },
+  ) {
+    const { articuloId, cosechas } = entrada;
+    const producto = await this.dependencias.rentas.descripcionDeArticulo(articuloId);
+    return this.cosechado.de(operador, {
+      ...entrada,
+      cosechas: cosechas.get(articuloId)?.dias ?? [],
+      parcelas: entrada.ciclo.instantanea().parcelas,
+      hayCosechas: cosechas.size > 0,
+      producto,
+    });
   }
 
   /** Lo que hace falta para ajustar la cuenta: el rubro, el artículo rotulado y los valores de referencia. */

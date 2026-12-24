@@ -148,20 +148,28 @@ describe('por parcela y por rendimiento', () => {
       expect.objectContaining({
         ...{ ciclo: 'LOT-CIC', parcela: 'PL-1', superficie: '0.5000', ingresos: '37.50' },
         ...{ costoVendido: '3.00', margen: '34.50', costoDirecto: '0.00', costoRepartido: '10.00' },
-        ...{ costoAcumulado: '10.00', cosechado: '50.0000', costoPorUnidad: '0.20' },
-        marca: 'Costo provisional; Ingreso repartido por superficie; Costo repartido por superficie',
+        ...{ costoAcumulado: '10.00', cosechado: '50.0000', costoPorUnidad: null },
+        marca: expect.stringMatching(
+          /^Costo provisional; Ingreso repartido por superficie; Costo repartido por superficie; Parte de la cosecha sin parcela \(50 de 100 .+\)$/,
+        ),
       }),
       expect.objectContaining({
         ...{ ciclo: 'LOT-CIC', parcela: 'PL-2', ingresos: '12.50', costoVendido: '1.00', margen: '11.50' },
         ...{ costoDirecto: '10.00', costoRepartido: '10.00', costoAcumulado: '20.00', cosechado: '0.0000' },
-        costoPorUnidad: null,
+        ...{ costoPorUnidad: null, marca: expect.stringContaining('Cosecha sin parcela (50 de 100 ') },
       }),
       expect.objectContaining({ parcela: 'Sin parcela', cosechado: '50.0000', margen: null, costoPorUnidad: null }),
     ]);
     expect(porParcela.subtotales?.filas).toEqual([
       expect.objectContaining({
         ...{ ciclo: 'LOT-CIC', parcela: 'Subtotal del ciclo', ingresos: '50.00', costoVendido: '4.00' },
-        ...{ margen: reportado.filas[0]!.margen, costoAcumulado: '30.00', superficie: null, costoPorUnidad: null },
+        ...{
+          margen: reportado.filas[0]!.margen,
+          costoAcumulado: '30.00',
+          superficie: null,
+          cosechado: '100.0000',
+          costoPorUnidad: '0.30',
+        },
       }),
     ]);
     const margenes = porParcela.filas.reduce((suma, fila) => suma + Number(fila.margen ?? 0), 0);
@@ -177,8 +185,8 @@ describe('por parcela y por rendimiento', () => {
     ]);
     const porParcela = rendimientos.secciones.find((s) => s.clave === 'por-parcela')!;
     expect(porParcela.filas).toEqual([
-      expect.objectContaining({ parcela: 'PL-1', superficie: '0.5000', cosechado: '50.0000', rendimiento: '100.00' }),
-      expect.objectContaining({ parcela: 'PL-2', superficie: '0.5000', cosechado: '0.0000', rendimiento: '0.00' }),
+      expect.objectContaining({ parcela: 'PL-1', superficie: '0.5000', cosechado: '50.0000', rendimiento: null }),
+      expect.objectContaining({ parcela: 'PL-2', superficie: '0.5000', cosechado: '0.0000', rendimiento: null }),
       expect.objectContaining({ parcela: 'Sin parcela', superficie: null, cosechado: '50.0000', rendimiento: null }),
     ]);
   });

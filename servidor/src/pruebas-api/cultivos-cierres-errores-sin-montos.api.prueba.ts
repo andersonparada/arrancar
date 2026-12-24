@@ -95,7 +95,13 @@ beforeAll(async () => {
   contraparteId = await crearTerceroDePrueba(propietario(), 'Dueño de la Tierra, S. A.');
   sinCostos = await crearUsuarioConPermisos(entorno, e.siembras.cuenta, {
     ...{ nombres: 'Sinmontos', apellidos: 'Errores' },
-    permisos: ['cultivos.ciclos.ver', 'cultivos.ciclos.cerrar', 'cultivos.cosechas.ver', 'cultivos.cosechas.anular'],
+    permisos: [
+      'cultivos.ciclos.ver',
+      'cultivos.ciclos.cerrar',
+      'cultivos.cosechas.ver',
+      'cultivos.cosechas.anular',
+      'parcelas.contratos.ver',
+    ],
   });
   const usuarioId = (await sinCostos.get('/api/sesion')).cuerpo.usuario.id as string;
   await propietario().put(`/api/empresas/localidades/accesos/${usuarioId}`, { localidadIds: [e.siembras.localidadId] });

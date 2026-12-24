@@ -13,6 +13,7 @@ import type { ConsultasRubros } from '../../puertos/consultas-rubros.js';
 import type { SiembraDeCatalogos } from '../../puertos/semillas-de-cultivos.js';
 import type { ConsultasTiposDeLabor } from '../../puertos/consultas-tipos-de-labor.js';
 import type { ConsultasVariedades } from '../../puertos/consultas-variedades.js';
+import { parcelasParaElegir } from './parcelas-para-elegir.js';
 import type { CatalogoDeCerradosParaSubproductos } from './ciclos-cerrados-para-subproductos.js';
 
 /** Qué listas pide quien llama: cada una exige el permiso de la ventana que la usa. */
@@ -62,12 +63,8 @@ function paraLabor(todos: CicloDto[]): CicloParaLaborDto[] {
             nombre: c.nombre,
             localidadId: c.localidadId,
             estado: c.estado,
-            parcelas: c.parcelas.map(({ parcelaId, parcelaCodigo, parcelaNombre, areaSembradaM2 }) => ({
-              parcelaId,
-              parcelaCodigo,
-              parcelaNombre,
-              areaSembradaM2,
-            })),
+            baseDeLaCosecha: c.baseDeLaCosecha,
+            parcelas: parcelasParaElegir(c.parcelas),
           },
         ]
       : [],

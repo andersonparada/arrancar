@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { FilaDeReporte, FiltroDeReporte } from '../../aplicacion/dto/reporte.dto.js';
 import type { FiltroConParametro, FiltroConSuperficie } from '../../aplicacion/puertos/reportes.js';
 import { filasDe, periodoDe } from './lectura-de-reportes.js';
+import { rendimientosPorParcela } from './rendimientos-por-parcela.sql.js';
 import { conciliacionDeInsumos, otrasSalidasDeInsumos } from './conciliacion-de-insumos.sql.js';
 import { unidadDeCosechaDe } from './unidad-de-cosecha.sql.js';
 
@@ -84,31 +85,6 @@ const rendimientos = (filtro: FiltroConSuperficie) => sql`
     left join (select ciclo_id, sum(area_sembrada_m_2) as m2 from cultivos.parcelas_de_ciclos group by 1) a
       on a.ciclo_id = ci.id
    order by 1, cu.nombre, ci.codigo`;
-
-/** Lo cosechado de cada parcela del ciclo; lo que se cosechó sin decir de qué parcela sale en «Sin parcela», sin repartir. */
-const rendimientosPorParcela = (filtro: FiltroConSuperficie) => sql`
-  with ${periodoDe(filtro)},
-  cosecha_p as (
-    select c.ciclo_id, c.parcela_id, sum(rc.cantidad) as cantidad
-      from cultivos.renglones_de_cosecha rc join cultivos.cosechas c on c.id = rc.cosecha_id, p
-     where c.estado = 'vigente' and rc.papel = 'principal' and c.fecha between p.desde and p.hasta
-     group by 1, 2),
-  filas_p as (
-    select ciclo_id, parcela_id from cosecha_p
-    union
-    select pc.ciclo_id, pc.parcela_id from cultivos.parcelas_de_ciclos pc where pc.ciclo_id in (select ciclo_id from cosecha_p))
-  select ci.codigo as ciclo, coalesce(pa.codigo, 'Sin parcela') as parcela,
-         round(pc.area_sembrada_m_2 / ${filtro.unidad.m2PorUnidad}::numeric, 4)::text as superficie,
-         round(pc.area_sembrada_m_2 / 10000, 4)::text as hectareas, round(coalesce(co.cantidad, 0), 4)::text as cosechado,
-         ${unidadDeCosechaDe('ci')} as unidad_de_cosecha,
-         round(coalesce(co.cantidad, 0) / nullif(pc.area_sembrada_m_2 / ${filtro.unidad.m2PorUnidad}::numeric, 0), 2)::text
-           as rendimiento
-    from filas_p x
-    join cultivos.ciclos ci on ci.id = x.ciclo_id
-    left join cosecha_p co on co.ciclo_id = x.ciclo_id and co.parcela_id is not distinct from x.parcela_id
-    left join cultivos.parcelas_de_ciclos pc on pc.ciclo_id = x.ciclo_id and pc.parcela_id = x.parcela_id
-    left join parcelas.parcelas pa on pa.id = x.parcela_id
-   order by ci.codigo, x.parcela_id is null, pa.codigo`;
 
 const registroDeAplicaciones = (filtro: FiltroDeReporte) => sql`
   with ${periodoDe(filtro)}

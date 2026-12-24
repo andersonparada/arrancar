@@ -18,7 +18,7 @@ import {
   AvisosDeRentaDelCicloEnMediador,
   ContratosDeRentaEnMediador,
 } from '../infraestructura/renta-en-especie-en-mediador.js';
-import { ConsultasCiclosDrizzle } from '../infraestructura/persistencia/consultas-ciclos.drizzle.js';
+import { ConfiguracionDeRentaEnConfiguracion } from '../infraestructura/configuracion-de-renta-en-configuracion.js';
 import { FechaDeInicioEnMediador } from '../infraestructura/fecha-de-inicio-en-mediador.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { ConsultasDeLaboresDrizzle } from '../infraestructura/persistencia/consultas-de-labores.drizzle.js';
@@ -47,7 +47,8 @@ function dependenciasDeLabores(): DependenciasDeLabores {
 
 function avisosDeRenta({ reloj }: DependenciasDeLabores) {
   return new AvisosDeRentaDelCicloEnMediador({
-    ciclos: new ConsultasCiclosDrizzle(),
+    ciclos: new RepositorioCiclosDrizzle(),
+    politica: new ConfiguracionDeRentaEnConfiguracion(),
     contratos: new ContratosDeRentaEnMediador(),
     cosechado: new CosechadoParaRentaDrizzle(),
     reloj,

@@ -62,15 +62,16 @@ describe('la marca «Cosecha sin parcela»', () => {
     }
   });
 
-  it('con una parcela cosechada y además cosecha sin parcela, solo la otra lleva la marca', async () => {
+  it('con una parcela cosechada y además cosecha sin parcela, cada una dice cuál es su caso', async () => {
     const caso = await nuevoCaso(x, PRODUCTO, 2);
     await gastar(x, caso, { monto: '100' });
     await cosechar(x, caso, caso.parcelas[0]);
     await cosechar(x, caso);
 
     const [primera, segunda] = deCadaParcela(await porParcela(caso), caso);
-    expect(primera!.marca ?? '').not.toContain('Cosecha sin parcela');
-    expect(segunda!.marca).toContain('Cosecha sin parcela');
+    expect(primera!.marca).toContain('Parte de la cosecha sin parcela (100 de 200 ');
+    expect(segunda!.marca).toContain('Cosecha sin parcela (100 de 200 ');
+    expect([primera!.costoPorUnidad, segunda!.costoPorUnidad]).toEqual([null, null]);
   });
 
   it('la parcela perdida por completo y sin ventas sigue siendo «Pérdida total»', async () => {

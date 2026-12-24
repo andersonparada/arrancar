@@ -53,6 +53,21 @@ export const mermaPropuesta = (productos: ProductoParaCosechar[], articuloId: st
   productos.find((producto) => producto.articuloId === articuloId)?.mermaNormalPct ?? '';
 
 /**
+ * Pone el único principal y su merma en el primer renglón, si aún no tiene producto. La merma va aquí porque
+ * `proponerMermas` no ve el cambio cuando el renglón nuevo de «Otra igual» repite la clave y el producto del anterior.
+ */
+export function proponerPrincipal(
+  renglones: { articuloId: string | null; mermaNormalPct: string }[],
+  productos: ProductoParaCosechar[],
+): void {
+  const [primero] = renglones;
+  const principal = principalUnico(productos);
+  if (!primero || primero.articuloId || !principal) return;
+  primero.articuloId = principal.articuloId;
+  primero.mermaNormalPct = mermaPropuesta(productos, principal.articuloId);
+}
+
+/**
  * Propone la merma del producto solo a los renglones que ya estaban y cambiaron de producto, siguiéndolos por su clave:
  * agregar, quitar o reordenar renglones no toca la merma que quien anota ya corrigió.
  */
