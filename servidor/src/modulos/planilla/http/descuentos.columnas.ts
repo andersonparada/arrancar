@@ -35,11 +35,21 @@ const CONSTANCIAS = {
   solicitud_del_sindicato: 'Solicitud del sindicato o la cooperativa',
   autorizacion_del_trabajador: 'Autorización del trabajador',
 };
+const ORIGENES = { cedula: 'Cédula', sello: 'Sello', correo: 'Correo', declaracion: 'Declaración' };
+const ENTREGAS = { al_beneficiario: 'Al beneficiario', a_una_cuenta: 'A una cuenta', al_juzgado: 'Al juzgado' };
+const EXPEDIENTE = { solo_el_aumento: 'Solo el aumento', otra_parte: 'Otra parte', nuevo_total: 'El nuevo total' };
+const INICIOS = { fecha: 'Desde una fecha', no_lo_dice: 'No lo dice', no_esta_claro: 'No está claro' };
+const ATRASOS = { si: 'Sí', no_los_ordena: 'No los ordena', no_esta_claro: 'No está claro' };
+const ALCANCES = { si: 'Sí', no: 'No', no_lo_dice: 'No lo dice' };
 const ESTADOS = { vigente: 'Vigente', terminado: 'Terminado', anulado: 'Anulado' };
 
 /** La ayuda de las columnas que dependen de la clase del descuento. */
 export const NOTAS_DE_DESCUENTOS = [
-  'Embargos: el juzgado, el expediente, la fecha en que la empresa recibió la orden y el beneficiario (quien recibe lo retenido) son obligatorios; los demás descuentos no los llevan.',
+  'Embargos: el juzgado, el expediente, la fecha en que la empresa recibió la orden, el número del oficio (o «Oficio sin número»), su fecha, quién lo recibió y a quién manda entregar son obligatorios; los demás descuentos no los llevan.',
+  'Beneficiario (quien recibe lo retenido): obligatorio en embargos, préstamos de terceros, cuotas sindicales y otros voluntarios.',
+  'Entrega: «A una cuenta» pide la cuenta y el titular; «Al juzgado», el juzgado que recibe; «Al beneficiario» no pide nada más. La hora se escribe como 14:30 y lleva de dónde sale.',
+  'Embargos por alimentos: desde cuándo rigen, si mandan cobrar atrasos (con «Alimentos atrasados desde») y si alcanzan lo ya retenido a otros embargos.',
+  'Si ya hay una orden vigente con el mismo expediente, diga si el oficio trae solo el aumento u otra parte; no registre el nuevo total.',
   'Cuota: el monto de cada planilla (o el tope del mes); Porcentaje: solo con la forma «Porcentaje de la base». Se escribe uno u otro.',
   'Embargos: «En la liquidación» es obligatoria y se lee de la orden del juzgado; el monto solo va con «Monto ordenado».',
   'Los descuentos voluntarios (préstamo, cuota sindical y otros) exigen marcar que consta la autorización escrita.',
@@ -89,6 +99,32 @@ const columnasDeLaOrden = (terceros: () => Promise<OpcionDeReferencia[]>): Colum
   { clave: 'alcanzaIndemnizacion', titulo: 'Alcanza la indemnización', requerido: false, tipo: 'siNo' },
 ];
 
+const lista = (clave: string, titulo: string, opciones: Record<string, string>): Columna => ({
+  clave,
+  titulo,
+  requerido: false,
+  tipo: 'lista',
+  opciones,
+});
+
+const columnasDelOficio: Columna[] = [
+  { clave: 'oficioNumero', titulo: 'Número del oficio', requerido: false, tipo: 'texto' },
+  { clave: 'oficioSinNumero', titulo: 'Oficio sin número', requerido: false, tipo: 'siNo' },
+  { clave: 'oficioFecha', titulo: 'Fecha del oficio', requerido: false, tipo: 'fecha' },
+  { clave: 'recibidaPor', titulo: 'Quién recibió el oficio', requerido: false, tipo: 'texto' },
+  { clave: 'recibidaALas', titulo: 'Hora en que se recibió', requerido: false, tipo: 'texto' },
+  lista('origenDeLaHora', 'De dónde sale la hora', ORIGENES),
+  lista('entregaOrdenada', 'A quién manda entregar', ENTREGAS),
+  { clave: 'receptorOrdenado', titulo: 'Juzgado o titular que recibe', requerido: false, tipo: 'texto' },
+  { clave: 'cuentaDeEntrega', titulo: 'Cuenta de entrega', requerido: false, tipo: 'texto' },
+  lista('queTraeElOficio', 'Qué trae el oficio', EXPEDIENTE),
+  lista('inicioSegunElOficio', 'Desde cuándo rigen', INICIOS),
+  { clave: 'rigeDesde', titulo: 'Rigen desde', requerido: false, tipo: 'fecha' },
+  lista('traeAtrasos', 'Manda cobrar atrasos', ATRASOS),
+  { clave: 'montoDeAtrasos', titulo: 'Monto de atrasos', requerido: false, tipo: 'decimal' },
+  lista('alcanzaLoRetenido', 'Alcanza lo ya retenido', ALCANCES),
+];
+
 const columnasDeLaConstancia: Columna[] = [
   { clave: 'subtipoDeDeuda', titulo: 'Subtipo de deuda', requerido: false, tipo: 'lista', opciones: SUBTIPOS },
   { clave: 'constanciaTipo', titulo: 'Tipo de constancia', requerido: false, tipo: 'lista', opciones: CONSTANCIAS },
@@ -105,6 +141,7 @@ export const columnasDeDescuentos = (opciones: {
 }): Columna[] => [
   ...columnasDelDescuento(opciones.personas),
   ...columnasDeLaOrden(opciones.terceros),
+  ...columnasDelOficio,
   ...columnasDeLaConstancia,
 ];
 

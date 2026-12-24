@@ -15,6 +15,7 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-descuentos.js';
 import { NATURALEZA_DE_CLASE, type ClaseDeDescuento } from '../../dominio/datos-de-descuento.js';
 import type { UbicacionDeDescuento } from '../../dominio/descuento-programado.js';
+import { RepositorioDeOrdenesDrizzle } from './repositorio-de-ordenes.drizzle.js';
 import { sumasDeAbonosPorDescuento } from './abonos-de-descuentos.drizzle.js';
 import { diasDeRegistroDeLaEntrega, publicoSuSalida } from './correccion-de-anticipos.drizzle.js';
 import { condonados, entregasVigentes, seDevuelvenConElFiniquito } from './anexos-de-descuentos.drizzle.js';
@@ -66,6 +67,7 @@ async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
   const nombres = await nombresDeBeneficiarios(filas);
   const dias = await diasDeRegistroDeLaEntrega(filas);
   const conCondonacion = await condonados(ids);
+  const ordenes = await new RepositorioDeOrdenesDrizzle().deDescuentos(ids);
   return filas.map((fila) => {
     const entrega = entregas.get(fila.id);
     return {
@@ -75,6 +77,7 @@ async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
       beneficiario: beneficiarioDe(fila, nombres),
       diaDeRegistroDeLaEntrega: dias.get(fila.id) ?? null,
       condonado: conCondonacion.has(fila.id),
+      orden: ordenes.get(fila.id) ?? null,
     };
   });
 }

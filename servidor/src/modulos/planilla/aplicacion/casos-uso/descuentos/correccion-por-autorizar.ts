@@ -1,5 +1,7 @@
 import { esEmbargo, type DatosDeDescuento } from '../../../dominio/datos-de-descuento.js';
 import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
+import type { DatosDelOficio } from '../../../dominio/embargos/datos-de-orden.js';
+import type { OrdenDeEmbargoDto } from '../../dto/orden-de-embargo.dto.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { TipoDeAutorizacion } from '../../../dominio/embargos/datos-de-autorizacion.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
@@ -46,30 +48,84 @@ function cambioDe(antes: DatosDeDescuento, despues: DatosDeDescuento, campos: re
   return { anterior: columnasDe(antes, distintos), nuevo: columnasDe(despues, distintos) };
 }
 
-/**
- * Tras corregir un embargo: lo que compite con otra orden vuelve al dato de antes y queda solicitado; lo demás se guarda.
- * @returns el aviso de que queda por autorizar, o nada.
- */
-export async function dejarPorAutorizar(
-  solicitudes: SolicitudesDeEmbargo,
-  { descuento, antes, motivo }: { descuento: DescuentoProgramado; antes: DatosDeDescuento; motivo?: string | null },
-): Promise<AvisoDePago[]> {
-  const pedido = descuento.instantanea();
-  if (!esEmbargo(pedido.clase)) return [];
-  const id = pedido.id.valor;
-  const todos = Object.keys(COLUMNAS) as Campo[];
-  const tipos = await solicitudes.reglas.tiposPorAutorizar(id, columnasDe(pedido, todos));
-  const orden = {
+/** Los atrasos como estaban; una orden sin completar se sigue midiendo como poco clara (§43.3 a). */
+function atrasosDeAntes(antes: DatosDeDescuento, orden: OrdenDeEmbargoDto | null) {
+  const supuestos = antes.alimentosAtrasadosDesde === null ? ('no_esta_claro' as const) : ('si' as const);
+  return { traeAtrasos: orden?.traeAtrasos ?? supuestos, montoDeAtrasos: orden?.montoDeAtrasos ?? null };
+}
+
+/** El cambio de los atrasos son dos tablas: la fecha, del descuento, y lo demás, de la orden. */
+function cambioConLosAtrasos(
+  cambio: { anterior: ColumnasDeLaOrden; nuevo: ColumnasDeLaOrden },
+  orden: { antes: OrdenDeEmbargoDto | null; pedida: DatosDelOficio },
+) {
+  const columnas = [
+    ['trae_atrasos', 'traeAtrasos'],
+    ['monto_de_atrasos', 'montoDeAtrasos'],
+  ] as const;
+  for (const [columna, campo] of columnas) {
+    const anterior = orden.antes?.[campo] ?? null;
+    if (anterior === orden.pedida[campo]) continue;
+    cambio.anterior[columna] = anterior;
+    cambio.nuevo[columna] = orden.pedida[campo];
+  }
+  return cambio;
+}
+
+interface Correccion {
+  descuento: DescuentoProgramado;
+  antes: DatosDeDescuento;
+  motivo?: string | null | undefined;
+  oficio: DatosDelOficio | null;
+  ordenAnterior: OrdenDeEmbargoDto | null;
+}
+
+/** Lo común de cada solicitud: la orden, dónde está y por qué. */
+function datosDeLaSolicitud(pedido: ReturnType<DescuentoProgramado['instantanea']>, motivo?: string | null) {
+  return {
     empresaId: pedido.empresaId.valor,
-    descuentoId: id,
+    descuentoId: pedido.id.valor,
     localidadId: pedido.localidadId,
     grupoDePagoId: pedido.grupoDePagoId,
     motivo: motivoValido(motivo ?? '') ?? 'Corrección de un embargo que compite con otra orden',
   };
+}
+
+/** Pide una autorización por tipo y deja el dato de antes. */
+async function pedirCadaTipo(
+  solicitudes: SolicitudesDeEmbargo,
+  correccion: Correccion,
+  tipos: readonly TipoDeAutorizacion[],
+): Promise<DatosDelOficio> {
+  const { descuento, antes, motivo, ordenAnterior } = correccion;
+  const pedido = descuento.instantanea();
+  const orden = datosDeLaSolicitud(pedido, motivo);
+  let oficio = correccion.oficio!;
   for (const tipo of tipos) {
     const campos = CAMPOS_DEL_TIPO[tipo] ?? [];
     descuento.conservar(Object.fromEntries(campos.map((campo) => [campo, antes[campo]])));
-    await solicitudes.pedir({ ...orden, tipo, cambio: cambioDe(antes, pedido, campos) });
+    let cambio = cambioDe(antes, pedido, campos);
+    if (tipo === 'corregir_alimentos_atrasados') {
+      cambio = cambioConLosAtrasos(cambio, { antes: ordenAnterior, pedida: oficio });
+      oficio = { ...oficio, ...atrasosDeAntes(antes, ordenAnterior) };
+    }
+    await solicitudes.pedir({ ...orden, tipo, cambio });
   }
-  return tipos.length > 0 ? [AVISO_POR_AUTORIZAR] : [];
+  return oficio;
+}
+
+/**
+ * Tras corregir un embargo: lo que compite con otra orden vuelve al dato de antes y queda solicitado; lo demás se guarda.
+ * @returns el aviso de que queda por autorizar, o nada, y el oficio que se puede guardar ya.
+ */
+export async function dejarPorAutorizar(
+  solicitudes: SolicitudesDeEmbargo,
+  correccion: Correccion,
+): Promise<{ avisos: AvisoDePago[]; oficio: DatosDelOficio | null }> {
+  const pedido = correccion.descuento.instantanea();
+  if (!esEmbargo(pedido.clase)) return { avisos: [], oficio: null };
+  const todos = Object.keys(COLUMNAS) as Campo[];
+  const tipos = await solicitudes.reglas.tiposPorAutorizar(pedido.id.valor, columnasDe(pedido, todos));
+  const oficio = await pedirCadaTipo(solicitudes, correccion, tipos);
+  return { avisos: tipos.length > 0 ? [AVISO_POR_AUTORIZAR] : [], oficio };
 }

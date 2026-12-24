@@ -75,6 +75,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.recibos_de_los_pagos(uuid[])',
   'planilla.recibos_por_pagar_de_la_planilla(uuid)',
   'planilla.registrado_en_la_fecha(uuid[],date,uuid,uuid)',
+  'planilla.referencias_de_embargo(uuid[])',
   'planilla.reintegros_de_la_planilla(uuid)',
   'planilla.reintegros_por_pagar_al(date)',
   'planilla.reintegros_por_pagar_en_el_finiquito(uuid)',

@@ -20,6 +20,12 @@ export const PROTECCIONES_DE_EMBARGOS: Readonly<Record<string, string>> = {
   resolucion_de_otra_orden: 'La resolución no nombra esta orden o está anulada.',
   cambio_sin_autorizar: 'Este cambio de un descuento necesita la autorización de otra persona.',
   alta_anterior_sin_solicitar: 'Esta fecha necesita la confirmación de otra persona.',
+  embargo_sin_orden: 'Todo embargo lleva los datos de su oficio.',
+  orden_incompleta: 'Faltan datos del oficio del embargo.',
+  datos_de_alimentos_no_concuerdan: 'Lo que dice de los alimentos no concuerda con la clase o con los atrasos.',
+  datos_de_alimentos_sin_autorizar:
+    'Hay dinero de otro embargo sin entregar: cambiar lo que dicen estos alimentos necesita otra persona y todavía no se puede desde aquí.',
+  entrega_sin_autorizar: 'La orden ya se aplicó: cambiar a quién se entrega necesita la autorización de otra persona.',
   autoria_de_embargo_fija: 'Quién registró el descuento no cambia.',
   reintegro_excede_lo_retenido: 'El reintegro pasa de lo retenido que todavía no se ha entregado.',
 };

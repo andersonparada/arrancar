@@ -113,6 +113,7 @@ describe('lo que la orden manda retener del finiquito', () => {
       montoTotal: '100.00',
       fechaDeInicio: '2026-03-02',
       autorizacionEscrita: true,
+      beneficiarioTerceroId: escenario.terceroId,
       constanciaTipo: 'autorizacion_del_trabajador',
       constanciaFecha: '2026-03-01',
       enLaLiquidacion: 'no_alcanza',

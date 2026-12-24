@@ -17,3 +17,34 @@ export type AtrasosDelOficio = (typeof ATRASOS_DEL_OFICIO)[number];
 
 export const ALCANCES_DE_LO_RETENIDO = ['si', 'no', 'no_lo_dice'] as const;
 export type AlcanceDeLoRetenido = (typeof ALCANCES_DE_LO_RETENIDO)[number];
+
+/** Lo que se puede contestar sobre el mismo expediente; «el nuevo total» siempre se rechaza (§43.6). */
+export const RESPUESTAS_SOBRE_EL_EXPEDIENTE = [...CONTENIDOS_DEL_OFICIO, 'nuevo_total'] as const;
+export type RespuestaSobreElExpediente = (typeof RESPUESTAS_SOBRE_EL_EXPEDIENTE)[number];
+
+/** Los datos del oficio de un embargo, como se guardan. */
+export interface DatosDelOficio {
+  oficioNumero: string | null;
+  oficioSinNumero: boolean;
+  oficioFecha: string | null;
+  /** Nombre y puesto de quien recibió el oficio. */
+  recibidaPor: string | null;
+  /** La hora es solo prueba: no ordena ni libera. */
+  recibidaALas: string | null;
+  origenDeLaHora: OrigenDeLaHora | null;
+  entregaOrdenada: EntregaOrdenada | null;
+  /** Con `al_beneficiario` lo pone la base: el nombre del tercero. */
+  receptorOrdenado: string | null;
+  cuentaDeEntrega: string | null;
+  queTraeElOficio: ContenidoDelOficio | null;
+  inicioSegunElOficio: InicioSegunElOficio | null;
+  rigeDesde: string | null;
+  traeAtrasos: AtrasosDelOficio | null;
+  montoDeAtrasos: string | null;
+  alcanzaLoRetenido: AlcanceDeLoRetenido | null;
+}
+
+/** Lo que se escribe del oficio; todo opcional porque los demás descuentos no lo llevan. */
+export type SolicitudDeOficio = {
+  [Campo in Exclude<keyof DatosDelOficio, 'oficioSinNumero' | 'queTraeElOficio'>]?: DatosDelOficio[Campo] | undefined;
+} & { oficioSinNumero?: boolean | undefined; queTraeElOficio?: RespuestaSobreElExpediente | null | undefined };

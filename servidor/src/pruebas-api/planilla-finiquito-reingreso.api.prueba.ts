@@ -42,7 +42,11 @@ const descuento = (cambios: Record<string, unknown>) =>
     autorizacionEscrita: true,
     ...(cambios.clase === 'deuda_con_el_patrono' ? CONSTANCIA_DE_PRESTAMO : {}),
     ...(cambios.clase === 'prestamo_de_tercero'
-      ? { constanciaTipo: 'autorizacion_del_trabajador', constanciaFecha: '2026-03-01' }
+      ? {
+          constanciaTipo: 'autorizacion_del_trabajador',
+          constanciaFecha: '2026-03-01',
+          beneficiarioTerceroId: contabilidad.escenario.terceroId,
+        }
       : {}),
     ...cambios,
   });

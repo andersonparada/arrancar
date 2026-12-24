@@ -9,6 +9,7 @@ import {
   SolicitarConfirmacionDeAnulacion,
   SolicitarQuitarAutorizacion,
 } from '../aplicacion/casos-uso/embargos/solicitar-sobre-lo-hecho.js';
+import { AuditoriaDeDescuentos } from '../aplicacion/auditoria-de-descuentos.js';
 import { segundaPersonaDeEmbargos } from './solicitudes-de-embargo.js';
 import { EmbargosControlador } from '../http/embargos.controlador.js';
 import { rutasDeEmbargos } from '../http/embargos.rutas.js';
@@ -18,7 +19,8 @@ import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/
 
 /** Raíz de composición de las resoluciones y autorizaciones de embargos (PL-EMB). */
 export function rutasDeEmbargosComponidas(): FastifyPluginAsyncZod {
-  const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
+  const { unidadDeTrabajo, auditoria: rastro, reloj } = dependenciasCompartidas();
+  const auditoria = new AuditoriaDeDescuentos(rastro);
   const dependencias = {
     ...segundaPersonaDeEmbargos(auditoria),
     unidadDeTrabajo,

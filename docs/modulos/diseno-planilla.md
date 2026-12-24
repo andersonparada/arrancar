@@ -15348,7 +15348,7 @@ corrigen en ese mismo commit.
 | # | Paso | Quién | Pruebas principales |
 |---|---|---|---|
 | 1 **(hecho, 2026-12-24)** | Migración A: tablas, RLS, privilegios clasificados, funciones y disparadores de las tablas nuevas. Ningún caso de uso cambia | backend | Autorización insertada ya `autorizada`: rechazada; la misma persona no autoriza; quien anuló no confirma su anulación; `cambio` con columnas de otro tipo: rechazado; `creado_por` escrito a mano o nulo: lo pone la base; nombrar otra orden en una resolución ya creada: rechazado; `orden_que_cuenta` con vigente, cerrada antes y después, anulada sin confirmar y confirmada; otra empresa y otra localidad |
-| 2 | Migración A2; alta, edición, datos del oficio y de los alimentos, mismo expediente, Excel, registros y auditoría; los eventos leen la referencia guardada. Los ayudantes de prueba (`embargoDe`) pasan a dar el oficio | backend | La referencia vieja no cambia; orden anterior retiene y queda por autorizar; **anular A, registrar B con fecha anterior y volver a registrar A, todo una persona: B exige `alta_anterior`**, y lo mismo corrigiendo la fecha de B; cambiar lo que pide deja el dato de antes, y una sola persona que baja la cuota o corre el inicio por SQL: `AR010`, también entre alimentos y un común; `receptor_fijado_por` escrito a mano: lo pone la base; X pone el receptor, Y completa la hora y sigue X; «nuevo total» rechazado; atrasos de más de seis meses: aviso de separar; `trae_atrasos` que no concuerda con la fecha: rechazado; cuota, préstamo de tercero u otro voluntario sin beneficiario, por formulario y por Excel: rechazado; sin `embargos.ver` no se ve ni en auditoría |
+| 2 **(hecho, 2026-12-24)** | Migración A2; alta, edición, datos del oficio y de los alimentos, mismo expediente, Excel, registros y auditoría; los eventos leen la referencia guardada. Los ayudantes de prueba (`embargoDe`) pasan a dar el oficio | backend | La referencia vieja no cambia; orden anterior retiene y queda por autorizar; **anular A, registrar B con fecha anterior y volver a registrar A, todo una persona: B exige `alta_anterior`**, y lo mismo corrigiendo la fecha de B; cambiar lo que pide deja el dato de antes, y una sola persona que baja la cuota o corre el inicio por SQL: `AR010`, también entre alimentos y un común; `receptor_fijado_por` escrito a mano: lo pone la base; X pone el receptor, Y completa la hora y sigue X; «nuevo total» rechazado; atrasos de más de seis meses: aviso de separar; `trae_atrasos` que no concuerda con la fecha: rechazado; cuota, préstamo de tercero u otro voluntario sin beneficiario, por formulario y por Excel: rechazado; sin `embargos.ver` no se ve ni en auditoría |
 | 3a | Migración A3; resoluciones, bandeja de autorizaciones, fechas, entrega, alcance y cierre. Declara `planilla.embargos.autorizar` y `planilla.retenciones.solicitar_liberacion`, clasificados para soporte | backend | `nuevo` distinto de lo cambiado: `AR010`; **una sola persona termina o anula los alimentos habiendo un común: `AR010`**; cierre con causa `planilla` y una planilla ajena, sin aprobar o sin esa persona: rechazado; el cierre automático y el del finiquito siguen igual; orden vieja se termina; solicitud desactualizada; confirmar una anulación por error con otra persona; con dinero común sin entregar, cambiar desde cuándo rigen los alimentos o sus atrasos queda por autorizar |
 | 3b | Migración A4; levantamiento, devolución y **cierre de los demás reintegros**; aviso y rechazo neutros al aprobar. Corrige las tres pruebas que hoy reintegran un embargo vigente (`planilla-reintegros-anulacion`, `contabilidad-hechos-abonos-de-planilla` y `contabilidad-planilla-reintegros-y-deudas`) | backend | Reintegrar una orden vigente por cada forma: rechazado; `por_pagar` antiguo; levantar con otra orden: frenado; `no_lo_dice`; otra orden entre autorizar y entregar, por transferencia, con la planilla y con el finiquito: rechazado; autorizar devolver Q500, anular la planilla que los retuvo y registrar el reintegro: rechazado, y también al pagar; **quien autorizó la `devolver` la registra o la paga, por cada forma y con `avisar`: rechazado; quien la solicitó, sí puede**; cheque: rechazado; fecha anterior al devengo o a la autorización; aprobar sin `embargos.ver`: aviso y rechazo neutros |
 | 3c | Pantalla 1: formulario del embargo con los datos nuevos | frontend | Lógica pura; alimentos con y sin atrasos; separar en dos órdenes; móvil |
@@ -15426,10 +15426,36 @@ Decisiones al programar:
   retenido sin entregar). La terminación directa sigue como estaba.
 - Si lo autorizado cambia lo que se retiene frente a un finiquito, la marca del finiquito queda en la auditoría al autorizar.
 
-**Falta para unir:** el paso 2 completo (datos del oficio y de alimentos en alta, edición y Excel, relleno de las órdenes que ya
-existen, beneficiario obligatorio y referencia guardada en los eventos); del 3a, `cambiar_entrega`, `corregir_alcance` y
-`CompletarDatosDelOficio`, que dependen del paso 2, y corregir fechas de una orden ya aplicada; y el 3c (pantallas). Sin el 3c
-la pantalla no permite elegir la resolución: un embargo que necesita autorización no se puede terminar desde ella.
+**Falta para unir** (con el paso 2 hecho): del 3a, `cambiar_entrega`, `corregir_alcance` y `CompletarDatosDelOficio`, y
+corregir fechas de una orden ya aplicada; y el 3c (pantallas).
+
+#### Paso 2 programado (2026-12-24)
+
+Migración `0132_pl_emb_1_ordenes` (las 0128 a 0131 no cambian): relleno de `ordenes_de_embargo`, disparador 4 con la fila
+exigida (`embargo_sin_orden`, `orden_incompleta`, `datos_de_alimentos_no_concuerdan`), `anotar_quien_fijo_el_beneficiario` y
+`planilla.referencias_de_embargo`. Alta, edición y Excel piden los datos del oficio y de los alimentos; los préstamos de
+tercero, las cuotas sindicales y los otros voluntarios nuevos exigen beneficiario; los eventos usan la referencia guardada.
+La carga de la demo no registra retenciones a terceros: no cambió. Pruebas: `datos-del-oficio.prueba.ts`,
+`planilla-embargos-oficio.api.prueba.ts` y `planilla-embargos-ordenes.api.prueba.ts`.
+
+Decisiones al programar:
+
+- Los datos del oficio van sueltos en la API y en quince columnas nuevas del Excel, no anidados.
+- «Qué trae el oficio» se exige cuando hay otra orden vigente con el mismo expediente; al editar sin cambiar el expediente no
+  se vuelve a preguntar.
+- Completar una orden rellenada pide todos los datos del oficio a la vez.
+- El aviso `alimentos_de_mas_de_seis_meses` pasó a llamarse `alimentos_por_separar` (§43.4), sin duplicarlo.
+- La hora de registro del descuento es la de cada fila (`clock_timestamp()`): con la de la transacción, los embargos
+  importados juntos perdían su orden.
+- El nombre del receptor se corta a 150 caracteres.
+
+Queda pendiente:
+
+- La pantalla actual no manda los datos del oficio: hasta el 3c no se puede registrar un embargo desde ella, ni las otras
+  retenciones a terceros si su formulario no ofrece el beneficiario.
+- Una orden rellenada que ya se aplicó no se puede completar, y con dinero común sin entregar la base rechaza cambiar los
+  datos de alimentos (`datos_de_alimentos_sin_autorizar`), hasta el resto del 3a.
+- El aviso de una retención antigua sin beneficiario ya aplicada en otra planilla no tiene todavía cómo corregirse.
 
 ### 43.15 Preguntas y respuestas
 

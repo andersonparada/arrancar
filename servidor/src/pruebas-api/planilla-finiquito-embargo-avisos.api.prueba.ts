@@ -212,8 +212,8 @@ describe('avisos de lo escrito en la orden', () => {
     const embargo = await registrado(cuerpo);
     const corregido = await escena.cuenta.propietario.put(`${RUTA_DE_DESCUENTOS}/${embargo.id}`, cuerpo);
 
-    expect(embargo.codigos).toEqual(['alimentos_de_mas_de_seis_meses']);
-    expect(corregido.cuerpo.advertencias.map((a: Advertencia) => a.codigo)).toEqual(['alimentos_de_mas_de_seis_meses']);
+    expect(embargo.codigos).toEqual(['alimentos_por_separar']);
+    expect(corregido.cuerpo.advertencias.map((a: Advertencia) => a.codigo)).toEqual(['alimentos_por_separar']);
   });
 });
 

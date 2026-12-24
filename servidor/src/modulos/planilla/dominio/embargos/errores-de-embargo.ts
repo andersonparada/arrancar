@@ -1,5 +1,16 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
+import { DescuentoInvalido } from '../errores-de-descuento.js';
+
+/** Nunca se registra el nuevo total encima de la orden vigente: se registra solo la diferencia (§43.6). */
+export class OficioConNuevoTotal extends DescuentoInvalido {
+  override readonly codigo = 'oficio_con_nuevo_total';
+
+  constructor(diferencia: string | null) {
+    const cuanto = diferencia === null ? 'solo lo que aumenta' : `solo la diferencia: ${diferencia}`;
+    super(`Ya hay una orden vigente con ese expediente. No registre el nuevo total; registre ${cuanto}.`);
+  }
+}
 
 export class ResolucionInvalida extends DatoInvalido {
   readonly codigo = 'resolucion_invalida';

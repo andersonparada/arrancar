@@ -8350,3 +8350,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y registrar una orden anterior quedan por autorizar cuando hay otra orden que compite o dinero retenido (migración 0131), y al
   aprobar la planilla se avisa del levantamiento pendiente. **Faltan el paso 2, lo del 3a que depende de él y las pantallas (3c):
   PL-EMB-1 sigue sin estar para unir**; detalle en `docs/modulos/diseno-planilla.md` §43.14.
+- **2026-12-24 — PL-EMB-1, paso 2 (datos del oficio).** El alta, la edición y el Excel de un embargo piden los datos del
+  oficio y de los alimentos; los embargos que ya existían quedan marcados «por completar», sin inventar datos; toda retención
+  a terceros nueva lleva beneficiario y Contabilidad recibe la referencia guardada (migración `0132` de Planilla). **Faltan
+  el resto del 3a y las pantallas (3c): PL-EMB-1 sigue sin estar para unir**, y la pantalla actual no registra embargos
+  hasta el 3c (`docs/modulos/diseno-planilla.md` §43.14).

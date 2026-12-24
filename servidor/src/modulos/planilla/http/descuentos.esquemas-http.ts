@@ -22,6 +22,33 @@ import {
   SUBTIPOS_DE_DEUDA,
   TIPOS_DE_CONSTANCIA,
 } from '../dominio/datos-de-descuento.js';
+import {
+  ALCANCES_DE_LO_RETENIDO,
+  ATRASOS_DEL_OFICIO,
+  ENTREGAS_ORDENADAS,
+  INICIOS_SEGUN_EL_OFICIO,
+  ORIGENES_DE_LA_HORA,
+  RESPUESTAS_SOBRE_EL_EXPEDIENTE,
+} from '../dominio/embargos/datos-de-orden.js';
+
+/** Los datos del oficio de un embargo; el dominio exige los que correspondan a la clase. */
+const camposDelOficio = {
+  oficioNumero: textoOpcional(60),
+  oficioSinNumero: z.boolean().default(false),
+  oficioFecha: fechaOpcional(),
+  recibidaPor: textoOpcional(150),
+  recibidaALas: textoOpcional(8),
+  origenDeLaHora: opcionOpcional(ORIGENES_DE_LA_HORA),
+  entregaOrdenada: opcionOpcional(ENTREGAS_ORDENADAS),
+  receptorOrdenado: textoOpcional(150),
+  cuentaDeEntrega: textoOpcional(60),
+  queTraeElOficio: opcionOpcional(RESPUESTAS_SOBRE_EL_EXPEDIENTE),
+  inicioSegunElOficio: opcionOpcional(INICIOS_SEGUN_EL_OFICIO),
+  rigeDesde: fechaOpcional(),
+  traeAtrasos: opcionOpcional(ATRASOS_DEL_OFICIO),
+  montoDeAtrasos: decimalOpcional(2),
+  alcanzaLoRetenido: opcionOpcional(ALCANCES_DE_LO_RETENIDO),
+};
 
 /** Forma de un descuento programado; las reglas (cuota, embargo, autorización) las revisa el dominio. */
 export const esquemaDescuento = z.object({
@@ -49,6 +76,7 @@ export const esquemaDescuento = z.object({
   constanciaTipo: opcionOpcional(TIPOS_DE_CONSTANCIA),
   constanciaNumero: textoOpcional(60),
   constanciaFecha: fechaOpcional(),
+  ...camposDelOficio,
 });
 
 /** Editar lleva además el motivo, obligatorio cuando baja el monto total (es condonar); lo revisa el dominio. */

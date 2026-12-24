@@ -21,7 +21,8 @@ import {
   revisarAumentoDeDeuda,
 } from './avisos-de-descuento.js';
 import type { SolicitudesDeEmbargo } from '../embargos/solicitudes-de-embargo.js';
-import { dejarPorAutorizar } from './correccion-por-autorizar.js';
+import { guardarCorreccion } from './guardar-correccion.js';
+import type { RepositorioDeOrdenesDeEmbargo } from '../../puertos/puertos-de-ordenes.js';
 import { exigirCambioDeSubtipo } from './cambio-de-subtipo.js';
 import { informarDeudaPorDanos, type DependenciasDeDeudaPorDanos } from './deuda-por-danos.js';
 import { registrarCondonacion, type DependenciasDeCondonacion } from './registrar-condonacion.js';
@@ -31,7 +32,7 @@ import {
   datosDeDescuento,
   descuentoBloqueado,
   esEmbargo,
-  exigirBeneficiarioDelEmbargo,
+  exigirBeneficiario,
   exigirPermisosDeEscritura,
   RECURSO_DE_DESCUENTOS,
   type DependenciasDeDescuentos,
@@ -45,6 +46,7 @@ export type DependenciasDeEdicionDeDescuentos = DependenciasDeDescuentos &
   DependenciasDeCondonacion &
   DependenciasDeDeudaPorDanos & {
     solicitudes: SolicitudesDeEmbargo;
+    ordenes: RepositorioDeOrdenesDeEmbargo;
     politicas: PoliticasDeAnticipos;
     entregas: RepositorioDeEntregas;
   };
@@ -81,13 +83,13 @@ export class EditarDescuento {
   ejecutar(operador: Operador, datos: Datos): Promise<DescuentoDto & { advertencias: AvisoDePago[] }> {
     const { solicitud, vista } = datos;
     exigirPermisosDeEscritura(vista, esEmbargo(solicitud.clase));
-    exigirBeneficiarioDelEmbargo(solicitud);
+    exigirBeneficiario(solicitud);
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.corregir(operador, datos));
   }
 
   private async corregir(operador: Operador, datos: Datos): Promise<DescuentoDto & { advertencias: AvisoDePago[] }> {
     const { descuentoId, solicitud, vista } = datos;
-    const { descuentos, consultas, solicitudes } = this.dependencias;
+    const { consultas } = this.dependencias;
     const { descuento, escrito, antes } = await this.leerEditable(operador, datos);
     const deSubtipo = exigirCambioDeSubtipo(antes, solicitud, datos.motivo);
     const condonado = descuento.corregir(
@@ -96,8 +98,7 @@ export class EditarDescuento {
     );
     const advertencias = [...deSubtipo, ...(await this.revisar(operador, { ...datos, antes, condonado }))];
     descuento.ubicar(await this.ubicacion(solicitud, antes));
-    advertencias.push(...(await dejarPorAutorizar(solicitudes, { descuento, antes: escrito, motivo: datos.motivo })));
-    await descuentos.guardar(descuento);
+    advertencias.push(...(await guardarCorreccion(this.dependencias, { ...datos, descuento, escrito, antes })));
     const embargo = await this.avisosDeLaCorreccion(operador, antes);
     await this.informarElAumento(operador, { antes, solicitud });
     if (condonado > 0) await this.condonarLaDiferencia(operador, { antes, condonado, motivo: datos.motivo });

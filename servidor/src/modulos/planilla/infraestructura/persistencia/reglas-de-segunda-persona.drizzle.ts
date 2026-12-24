@@ -3,6 +3,9 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { ColumnasDeLaOrden, ReglasDeSegundaPersona } from '../../aplicacion/puertos/puertos-de-embargos.js';
 import type { TipoDeAutorizacion } from '../../dominio/embargos/datos-de-autorizacion.js';
 
+/** Las columnas de un cambio autorizado que viven en `ordenes_de_embargo` y no en el descuento. */
+const DE_LA_ORDEN = new Set(['trae_atrasos', 'monto_de_atrasos']);
+
 const comoJson = (columnas: ColumnasDeLaOrden) => sql`${JSON.stringify(columnas)}::jsonb`;
 
 /** Las preguntas a las funciones de la base que también usan sus disparadores. */
@@ -29,20 +32,36 @@ export class ReglasDeSegundaPersonaDrizzle implements ReglasDeSegundaPersona {
 
   async siguenIguales(descuentoId: string, anterior: ColumnasDeLaOrden): Promise<boolean> {
     const { rows } = await transaccionEnCurso().execute<{ iguales: boolean }>(sql`
-      select coalesce(bool_and(planilla.mismo_valor(to_jsonb(d) -> a.key, a.value)), true) as iguales
-        from planilla.descuentos_programados d, jsonb_each(${comoJson(anterior)}) a
+      select coalesce(bool_and(planilla.mismo_valor((coalesce(to_jsonb(o), '{}') || to_jsonb(d)) -> a.key, a.value)), true) as iguales
+        from planilla.descuentos_programados d
+        left join planilla.ordenes_de_embargo o on o.descuento_id = d.id,
+             jsonb_each(${comoJson(anterior)}) a
        where d.id = ${descuentoId}::uuid`);
     return rows[0]?.iguales === true;
   }
 
   async aplicar(descuentoId: string, nuevo: ColumnasDeLaOrden): Promise<void> {
-    const columnas = sql.join(
-      Object.keys(nuevo).map((columna) => sql`${sql.identifier(columna)} = n.${sql.identifier(columna)}`),
-      sql`, `,
-    );
-    await transaccionEnCurso().execute(sql`
-      update planilla.descuentos_programados d set ${columnas}, actualizado_en = now()
-        from jsonb_populate_record(null::planilla.descuentos_programados, ${comoJson(nuevo)}) n
-       where d.id = ${descuentoId}::uuid`);
+    const columnas = Object.keys(nuevo);
+    const delDescuento = columnas.filter((columna) => !DE_LA_ORDEN.has(columna));
+    const deLaOrden = columnas.filter((columna) => DE_LA_ORDEN.has(columna));
+    const destino = { nuevo, descuentoId };
+    if (delDescuento.length > 0) await escribir('descuentos_programados', delDescuento, { ...destino, llave: 'id' });
+    if (deLaOrden.length > 0) await escribir('ordenes_de_embargo', deLaOrden, { ...destino, llave: 'descuento_id' });
   }
+}
+
+async function escribir(
+  tabla: string,
+  columnas: readonly string[],
+  { nuevo, descuentoId, llave }: { nuevo: ColumnasDeLaOrden; descuentoId: string; llave: string },
+): Promise<void> {
+  const asignaciones = sql.join(
+    columnas.map((columna) => sql`${sql.identifier(columna)} = n.${sql.identifier(columna)}`),
+    sql`, `,
+  );
+  const destino = sql`planilla.${sql.identifier(tabla)}`;
+  await transaccionEnCurso().execute(sql`
+    update ${destino} d set ${asignaciones}, actualizado_en = now()
+      from jsonb_populate_record(null::${destino}, ${comoJson(nuevo)}) n
+     where d.${sql.identifier(llave)} = ${descuentoId}::uuid`);
 }
