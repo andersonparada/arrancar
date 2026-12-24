@@ -8206,3 +8206,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pasos (A, B y C). Reemplaza el diseño de CXC-4d que quedó sin unir (`76657a68`). Preguntas abiertas en `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG: diseño (2026-12-23)».
 - **2026-12-23 — CXC-DG, diseño ajustado con el contador, `seguridad`, la revisión del código y el representante.** Se deposita un solo monto (cambia D-1), con «Corregir depósito»; al dueño lo nombra solo soporte y solo
   se salta la segunda persona al devolver; el conteo es a ciegas y lleva ajuste. CXC-DG-C pasa a obligatorio antes de la primera empresa que reciba efectivo o cheques sin caja. Nacen CXC-DG-D y CXC-DG-E (nombres propuestos).
+- **2026-12-23 — Ventas y cobros CXC-DG-B, programado.** El cobro directo se hace en «Cobrar»; soporte nombra a los dueños de cada empresa (y el alta lo pregunta); el dueño puede devolver sin otra persona
+  escribiendo otra vez su contraseña, solo con fecha de hoy; y cada devolución tiene su constancia para firmar y la marca «Hoja firmada archivada». Falta probar en el navegador. Decisiones y pendientes en
+  `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG-B: cómo quedó».
