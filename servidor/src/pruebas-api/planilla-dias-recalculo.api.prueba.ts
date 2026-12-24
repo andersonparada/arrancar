@@ -21,12 +21,14 @@ async function formaDelDeshije(cuerpo: Record<string, unknown>): Promise<string>
   const labores = (await e.cuenta.propietario.get('/api/planilla/labores')).cuerpo as {
     id: string;
     nombre: string;
-    formas: { id: string; forma: string }[];
+    formas: { id: string; forma: string; unidad: string | null }[];
   }[];
   const labor = labores.find(({ nombre }) => nombre === 'Deshije')!;
   const creada = await e.cuenta.propietario.post(`/api/planilla/labores/${labor.id}/formas`, cuerpo);
   expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
-  return (creada.cuerpo.formas as { id: string; forma: string }[]).find(({ forma }) => forma === cuerpo.forma)!.id;
+  const formas = creada.cuerpo.formas as { id: string; forma: string; unidad: string | null }[];
+  // Puede haber varias formas a destajo: la unidad las distingue.
+  return formas.find(({ forma, unidad }) => forma === cuerpo.forma && unidad === (cuerpo.unidad ?? unidad))!.id;
 }
 
 async function ponerPrecio(formaDeLaborId: string, precio: string): Promise<void> {
@@ -181,5 +183,34 @@ describe('el costo estimado sigue a lo que se paga', () => {
 
     expect(marcada.estado, JSON.stringify(marcada.cuerpo)).toBe(200);
     expect(await estimado()).toEqual(antes);
+  }, 60_000);
+
+  it('al poner el precio, lo que ya tenía cantidad entra al costo sin corregir ningún día', async () => {
+    const forma = await formaDelDeshije({ forma: 'destajo', unidad: 'manojo' });
+    const [una, otra] = [e.gente[2]!, e.gente[3]!];
+    const antes = await estimado();
+    for (const fecha of ['2026-05-25', '2026-05-26']) {
+      const tarjeta = dias.tarjeta(forma, [una, otra], {
+        lugar: cultivos.enLaSiembra(e.cicloId, e.lotes[0]),
+        renglones: [
+          { persona: una, cantidad: '45' },
+          { persona: otra, cantidad: '60' },
+        ],
+      });
+      const personas = [dias.presente(una), dias.presente(otra)];
+      const datos = { cuadrillaId: e.cuadrillaId, fecha, personas, tarjetas: [tarjeta] };
+      await guardado(e.cuenta.propietario, dias.cuerpoDelDia(e.escenario, datos));
+    }
+    expect(await estimado()).toEqual({ ...antes, laboresIncompletas: 2 });
+
+    await ponerPrecio(forma, '4');
+
+    // Por fecha (45 + 60) × 4 = 420, ambos sobre el jornal, y 490 con el séptimo. Cuatro días de persona más de bonificación.
+    expect(await estimado()).toEqual({
+      salarial: '1930.00',
+      bonificacion: '68.06',
+      total: '1998.06',
+      laboresIncompletas: 0,
+    });
   }, 60_000);
 });
