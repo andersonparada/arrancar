@@ -1,3 +1,4 @@
+import { anioConNumero } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
@@ -110,7 +111,7 @@ export class TrasladarActivos {
       origen: activo,
       cantidad: pedida,
       fecha,
-      motivo: `Traslado parcial, boleta ${anioDeNumero}-${String(numero).padStart(4, '0')}`,
+      motivo: `Traslado parcial, boleta ${anioConNumero(anioDeNumero, String(numero).padStart(4, '0'))}`,
       causa: 'traslado',
     });
     eventos.push(parte.evento);

@@ -23,7 +23,7 @@ describe('mensaje de error de los meses', () => {
   });
 
   it('un valor inválido dice cómo corregirlo', () => {
-    expect(errorDeMeses('0')).toBe('Escribe un número entero de meses entre 1 y 120, o déjalo vacío.');
+    expect(errorDeMeses('0')).toBe('Escriba un número entero de meses entre 1 y 120, o déjelo vacío.');
   });
 });
 

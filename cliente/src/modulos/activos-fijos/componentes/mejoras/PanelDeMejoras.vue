@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { anioConNumero } from '@/modulos/core/utilidades/numero-con-anio';
 import { Hammer, Plus } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -36,7 +37,7 @@ const emit = defineEmits<{ registrar: []; anular: [mejora: Mejora] }>();
     <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
       <li v-for="mejora in mejoras" :key="mejora.id">
         <TarjetaDeRegistro
-          :titulo="`${formatearMonto(mejora.monto)} · ${mejora.anioDeNumero}-${String(mejora.numero).padStart(4, '0')}`"
+          :titulo="`${formatearMonto(mejora.monto)} · ${anioConNumero(mejora.anioDeNumero, String(mejora.numero).padStart(4, '0'))}`"
           :detalles="detallesDeMejora(mejora)"
           permiso="activos-fijos.mejoras.anular"
           :insignia="mejora.estado === 'anulada' ? 'Anulada' : undefined"

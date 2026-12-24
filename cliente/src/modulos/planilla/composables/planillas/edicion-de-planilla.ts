@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import type {
   DatosDeAprobacion,
   DatosDePlanillaNueva,
@@ -56,7 +57,7 @@ export function accionesDeLaPlanilla(planilla: Pick<Planilla, 'estado' | 'tipo'>
 
 /** El texto de un período: «5-2026». */
 export const numeroDePlanilla = (planilla: Pick<Planilla, 'numero' | 'anio'>): string =>
-  `${planilla.numero}-${planilla.anio}`;
+  numeroConAnio(planilla.numero, planilla.anio);
 
 /** Lo que se escribe al crear una planilla. */
 export interface EdicionDePlanillaNueva {

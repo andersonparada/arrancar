@@ -140,6 +140,7 @@ const origenes = [
         <CampoTexto
           v-model="edicion.monto"
           :etiqueta="textos.monto"
+          modo-de-entrada="decimal"
           requerido
           sin-correccion
           placeholder="0.00"
@@ -148,6 +149,7 @@ const origenes = [
         <CampoTexto
           v-model="edicion.porcentaje"
           :etiqueta="textos.porcentaje"
+          modo-de-entrada="decimal"
           sin-correccion
           placeholder="15"
           :error="errores.porcentaje"

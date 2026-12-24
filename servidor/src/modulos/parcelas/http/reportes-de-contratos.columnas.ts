@@ -1,3 +1,4 @@
+import { numeroConAnio } from '../../core/compartido/dominio/numero-con-anio.js';
 import type { Columna } from '../../core/intercambio/aplicacion/columnas.js';
 import type { ReporteDeCalendarioDeRentasDto, ReporteDeContratosDto } from '../aplicacion/dto/reportes.dto.js';
 import { dinero, entero, fecha, NOTA_DE_ALCANCE, ROTULOS, rotulo, siNo, texto } from './columnas-de-reporte.js';
@@ -51,7 +52,7 @@ const SIN_CONTRATO: FilaExportadaDeContrato = {
   iusiACargoDe: null,
 };
 
-const numeroDelContrato = (numero: number, anio: number) => `${numero}/${anio}`;
+const numeroDelContrato = (numero: number, anio: number) => numeroConAnio(numero, anio, '/');
 
 const filaDeContrato = (fila: ReporteDeContratosDto['filas'][number]): FilaExportadaDeContrato => ({
   numero: numeroDelContrato(fila.numero, fila.anio),

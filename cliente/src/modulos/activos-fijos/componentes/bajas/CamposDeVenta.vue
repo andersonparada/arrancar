@@ -29,6 +29,7 @@ const edicion = defineModel<EdicionDeBaja>({ required: true });
       <CampoTexto
         v-model="edicion.precio"
         etiqueta="Precio sin IVA"
+        modo-de-entrada="decimal"
         requerido
         paso="any"
         ayuda="Es lo que cuenta como ingreso de la venta. Pequeño contribuyente: el total de la factura."
@@ -69,6 +70,7 @@ const edicion = defineModel<EdicionDeBaja>({ required: true });
         <CampoTexto
           v-model="edicion.costoFiscal"
           etiqueta="Costo fiscal"
+          modo-de-entrada="decimal"
           requerido
           paso="any"
           :error="errores['costoFiscalDelContador.monto']"

@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import type {
   FilaDeContratoDeReporte,
   FilaDeRentaDeReporte,
@@ -97,7 +98,7 @@ function filaDeContrato(fila: FilaDeContratoDeReporte, formatos: Formatos): Fila
   return {
     id: fila.contratoId,
     celdas: {
-      contrato: `${fila.numero}/${fila.anio}`,
+      contrato: numeroConAnio(fila.numero, fila.anio, '/'),
       contraparte: fila.contraparte,
       clase: etiquetaDe(ETIQUETAS_DE_CLASE, fila.clase),
       lado: fila.lado === 'recibido' ? 'Recibido' : 'Otorgado',
@@ -135,7 +136,7 @@ function filaDeCuota(fila: FilaDeRentaDeReporte, formatos: Formatos): FilaDeVist
     id: fila.cuotaId,
     celdas: {
       vencimiento: formatos.fecha(fila.vencimiento),
-      contrato: `${fila.contratoNumero}/${fila.contratoAnio}`,
+      contrato: numeroConAnio(fila.contratoNumero, fila.contratoAnio, '/'),
       contraparte: fila.contraparte,
       lado: fila.lado === 'recibido' ? 'Recibido' : 'Otorgado',
       localidad: fila.localidadNombre,

@@ -27,7 +27,7 @@ export function mesesEscritos(texto: string): number | undefined {
 /** Un mensaje si lo escrito en meses no sirve (vacío sí sirve: usa el plazo de la empresa). */
 export function errorDeMeses(texto: string): string | undefined {
   if (texto.trim() === '' || mesesEscritos(texto) !== undefined) return undefined;
-  return `Escribe un número entero de meses entre ${MESES_MINIMOS} y ${MESES_MAXIMOS}, o déjalo vacío.`;
+  return `Escriba un número entero de meses entre ${MESES_MINIMOS} y ${MESES_MAXIMOS}, o déjelo vacío.`;
 }
 
 /** Lo que se manda al servidor: solo lo que se eligió y sirve filtra. */

@@ -23,9 +23,9 @@ import { LecturasDeLibroYSemestralDrizzle } from '../infraestructura/persistenci
 import {
   LecturasDeAjustesDelReporteDrizzle,
   LecturasDeConsumosDrizzle,
-  LecturasDeRotacionDrizzle,
   LecturasDeVencimientosDrizzle,
 } from '../infraestructura/persistencia/lecturas-de-periodo.drizzle.js';
+import { LecturasDeRotacionDrizzle } from '../infraestructura/persistencia/lecturas-de-rotacion.drizzle.js';
 import { RepositorioDeCierresDrizzle } from '../infraestructura/persistencia/repositorio-de-cierres.drizzle.js';
 
 function dependenciasDeReportes(): DependenciasDeReportes {

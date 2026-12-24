@@ -34,6 +34,8 @@ export interface EdicionDeLineaDeAjuste {
   soporteNumero: string;
   costoTotal: string;
   observacion: string;
+  /** Lo que contestó el servidor sobre el costo de un sobrante; sin respuesta todavía, no se pide. */
+  referenciaDeCosto?: 'hay' | 'no_hay';
 }
 
 export interface EdicionDeAjuste {

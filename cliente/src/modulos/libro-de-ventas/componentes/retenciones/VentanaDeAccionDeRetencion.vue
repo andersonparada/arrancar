@@ -58,6 +58,7 @@ const formulario = 'form-accion-de-retencion';
         v-if="edicion.accion === 'ajustar'"
         v-model="edicion.monto"
         :etiqueta="VENTANA_DE_AJUSTE.monto"
+        modo-de-entrada="decimal"
         requerido
         sin-correccion
         placeholder="0.00"

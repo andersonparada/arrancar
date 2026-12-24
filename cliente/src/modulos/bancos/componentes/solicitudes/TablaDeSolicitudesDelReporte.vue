@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import { formatearFecha, formatearFechaHora, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
 import { NOMBRE_DE_ESTADO, NOMBRE_DE_TIPO } from '../../composables/solicitudes/detalles-de-solicitud';
 import { textoDeTiempo } from '../../composables/solicitudes/filtros-del-reporte-de-solicitudes';
@@ -34,7 +35,7 @@ const destino = (fila: FilaDelReporteDeSolicitudes): string =>
       </thead>
       <tbody class="divide-y divide-tierra-100 dark:divide-tierra-700">
         <tr v-for="fila in filas" :key="`${fila.anioDeNumero}-${fila.numero}`">
-          <td class="px-4 py-2.5 whitespace-nowrap">{{ fila.numero }}/{{ fila.anioDeNumero }}</td>
+          <td class="px-4 py-2.5 whitespace-nowrap">{{ numeroConAnio(fila.numero, fila.anioDeNumero, '/') }}</td>
           <td class="px-4 py-2.5 whitespace-nowrap">{{ NOMBRE_DE_TIPO[fila.tipo] }}</td>
           <td class="px-4 py-2.5 whitespace-nowrap">{{ formatearFecha(fila.fecha) }}</td>
           <td class="px-4 py-2.5">

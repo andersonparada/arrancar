@@ -1,3 +1,4 @@
+import { anioConNumero } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import '../../../../core/contratos/planilla.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import { HechoIncompleto } from '../errores-de-hechos.js';
@@ -52,7 +53,7 @@ export class ReglaDePagoDePlanillaRegistrado implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fecha,
-        glosa: glosaDe(`Pago ${datos.anio}-${datos.numero} de planilla (${nombreEnGlosa(datos.forma)})`),
+        glosa: glosaDe(`Pago ${anioConNumero(datos.anio, datos.numero)} de planilla (${nombreEnGlosa(datos.forma)})`),
         origen: { modulo: RECURSO_DE_PAGOS_DE_PLANILLA, documentoId: datos.pagoId },
         lineas: [...debeDeSueldos(datos.recibos), haberDelPago(datos, evento.nombre)],
       },
@@ -72,7 +73,7 @@ export class ReglaDePagoDePlanillaAnulado implements ReglaDeHecho {
         fechaDelHecho: datos.fechaDeAnulacion,
         origen: { modulo: RECURSO_DE_PAGOS_DE_PLANILLA, documentoId: datos.pagoId },
         cancelacion: { forma: 'reversar' },
-        motivo: `Pago ${datos.anio}-${datos.numero} de planilla anulado`,
+        motivo: `Pago ${anioConNumero(datos.anio, datos.numero)} de planilla anulado`,
       },
     };
   }
@@ -90,7 +91,7 @@ export class ReglaDeRetiroDePlanillaAbierto implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fecha,
-        glosa: glosaDe(`Retiro de efectivo ${datos.anio}-${datos.numero} para planilla`),
+        glosa: glosaDe(`Retiro de efectivo ${anioConNumero(datos.anio, datos.numero)} para planilla`),
         origen: { modulo: RECURSO_DE_RETIROS_DE_PLANILLA, documentoId: datos.retiroId },
         lineas: [
           { rol: 'efectivo_para_planilla', debe: datos.montoCentavos, haber: 0 },
@@ -113,7 +114,7 @@ export class ReglaDeRetiroDePlanillaAnulado implements ReglaDeHecho {
         fechaDelHecho: datos.fechaDeAnulacion,
         origen: { modulo: RECURSO_DE_RETIROS_DE_PLANILLA, documentoId: datos.retiroId },
         cancelacion: { forma: 'reversar' },
-        motivo: `Retiro ${datos.anio}-${datos.numero} de planilla anulado`,
+        motivo: `Retiro ${anioConNumero(datos.anio, datos.numero)} de planilla anulado`,
       },
     };
   }
@@ -157,7 +158,7 @@ export class ReglaDeRetiroDePlanillaLiquidado implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fecha,
-        glosa: glosaDe(`Liquidación del retiro ${datos.anio}-${datos.numero} de planilla`),
+        glosa: glosaDe(`Liquidación del retiro ${anioConNumero(datos.anio, datos.numero)} de planilla`),
         origen: { modulo: RECURSO_DE_LIQUIDACIONES_DE_PLANILLA, documentoId: datos.retiroId },
         lineas: [
           ...deposito,

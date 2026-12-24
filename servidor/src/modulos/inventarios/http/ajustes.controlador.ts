@@ -4,6 +4,7 @@ import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.
 import type { AprobarAjuste } from '../aplicacion/casos-uso/ajustes/aprobar-ajuste.js';
 import type { ListarAjustes, ObtenerAjuste } from '../aplicacion/casos-uso/ajustes/obtener-y-listar-ajustes.js';
 import type { RechazarAjuste, AnularAjuste } from '../aplicacion/casos-uso/ajustes/rechazar-y-anular-ajuste.js';
+import type { ConsultarReferenciaDeCosto } from '../aplicacion/casos-uso/ajustes/referencia-de-costo.js';
 import type { RegistrarAjuste } from '../aplicacion/casos-uso/ajustes/registrar-ajuste.js';
 import type {
   AbrirSoporteDeAjuste,
@@ -16,6 +17,7 @@ import type {
   MotivoDeAjusteSolicitado,
   ParamsAjuste,
   ParamsLineaDeAjuste,
+  ReferenciaDeCostoSolicitada,
 } from './ajustes.esquemas-http.js';
 import { vistaDe, vistaDelAjusteDe } from './vista-de-la-solicitud.js';
 
@@ -28,6 +30,7 @@ export interface CasosDeUsoDeAjustes {
   obtener: ObtenerAjuste;
   subirSoporte: SubirSoporteDeAjuste;
   abrirSoporte: AbrirSoporteDeAjuste;
+  referenciaDeCosto: ConsultarReferenciaDeCosto;
 }
 
 /** El soporte se muestra en el navegador, sin guardarse en caché y con un nombre que arma el servidor. */
@@ -51,6 +54,9 @@ export class AjustesControlador {
     );
     return respuesta.status(201).send(ajuste);
   };
+
+  referenciaDeCosto = (solicitud: FastifyRequest<{ Querystring: ReferenciaDeCostoSolicitada }>) =>
+    this.casosDeUso.referenciaDeCosto.ejecutar(operadorDe(solicitud), solicitud.query);
 
   aprobar = (solicitud: FastifyRequest<{ Params: ParamsAjuste }>) =>
     this.casosDeUso.aprobar.ejecutar(operadorDe(solicitud), solicitud.params.ajusteId, vistaDe(solicitud));

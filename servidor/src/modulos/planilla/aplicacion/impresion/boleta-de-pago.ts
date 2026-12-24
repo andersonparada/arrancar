@@ -1,3 +1,4 @@
+import { numeroConAnio } from '../../../core/compartido/dominio/numero-con-anio.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
 import type { DetalleDeNovedad, LineaImprimible, ReciboImprimible } from '../dto/impresion.dto.js';
@@ -88,7 +89,7 @@ const montoDe = (cifra: string | null): string => montoParaElPdf(aCentavos(cifra
 export function armarBoleta(recibo: ReciboImprimible, opciones: OpcionesDeBoleta): Boleta {
   const fila = filaSegun(recibo, opciones);
   return {
-    numero: `${recibo.numero}-${recibo.anio}`,
+    numero: numeroConAnio(recibo.numero, recibo.anio),
     trabajador: {
       nombre: recibo.nombreDelTrabajador,
       codigo: recibo.codigoDelTrabajador,

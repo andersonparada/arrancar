@@ -1,3 +1,4 @@
+import { anioConNumero } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import {
   abrirDocumentoAdjunto,
@@ -82,7 +83,7 @@ export class AbrirComprobanteDeMovimiento extends CasoDeUsoConFuncion<string, Do
     return abrirDocumentoAdjunto(documentos, {
       archivoId: movimiento.fotoArchivoId,
       recurso: RECURSO_DE_MOVIMIENTOS,
-      nombre: `comprobante-${movimiento.anioDeNumero}-${movimiento.numero}`,
+      nombre: `comprobante-${anioConNumero(movimiento.anioDeNumero, movimiento.numero)}`,
       descripcion: 'El movimiento no tiene comprobante.',
     });
   }

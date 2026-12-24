@@ -35,17 +35,29 @@ export interface DatosDelCostoDelSobrante {
   costoManual: bigint | null;
 }
 
+/** Lo que hace falta saber para decir si el artículo ya tiene un costo con que valorar un sobrante. */
+export type DatosDeLaReferencia = Pick<DatosDelCostoDelSobrante, 'metodo' | 'fecha' | 'movimientos' | 'entradas'>;
+
+/** Lo que hay antes del sobrante: el saldo, la última entrada con costo real y si con eso basta. */
+function referenciaDelSobrante({ metodo, fecha, movimientos, entradas }: DatosDeLaReferencia) {
+  const posicion = posicionDeUnSobrante(fecha);
+  const estado = estadoDelArticuloAntesDe(movimientos, posicion);
+  const costoDeLaUltimaEntrada = costoAjustadoDeLaUltimaEntrada(entradas, posicion);
+  const conPromedio = metodo === 'promedio_ponderado' && estado.cantidad > 0n;
+  return { estado, costoDeLaUltimaEntrada, hay: conPromedio || costoDeLaUltimaEntrada !== undefined };
+}
+
+/** Con referencia, el costo de un sobrante lo pone el método y lo que se escriba a mano no se usa. */
+export const hayCostoDeReferencia = (datos: DatosDeLaReferencia): boolean => referenciaDelSobrante(datos).hay;
+
 /**
  * El costo en centavos con que entra un sobrante (V-5, §7.4): con promedio y existencia, el promedio vigente; con PEPS
  * o sin existencia, el costo ajustado de la última entrada con costo real. Sin ninguna, el que se escribió a mano.
  * @throws CostoManualRequerido si no hay referencia ni costo escrito.
  */
 export function costoDelSobrante(datos: DatosDelCostoDelSobrante): bigint {
-  const posicion = posicionDeUnSobrante(datos.fecha);
-  const estado = estadoDelArticuloAntesDe(datos.movimientos, posicion);
-  const costoDeLaUltimaEntrada = costoAjustadoDeLaUltimaEntrada(datos.entradas, posicion);
-  const conPromedio = datos.metodo === 'promedio_ponderado' && estado.cantidad > 0n;
-  if (!conPromedio && costoDeLaUltimaEntrada === undefined) {
+  const { estado, costoDeLaUltimaEntrada, hay } = referenciaDelSobrante(datos);
+  if (!hay) {
     if (datos.costoManual === null) throw new CostoManualRequerido();
     return datos.costoManual;
   }

@@ -172,6 +172,17 @@ describe('sobrantes (V-5)', () => {
     await anularAjuste(aprobador, registrado.id);
   });
 
+  it('con referencia no guarda el costo escrito, que al aprobar se ignoraría (3C4)', async () => {
+    const referencia = await propietario().get(
+      `/api/inventarios/ajustes/costo-de-referencia?articuloId=${e.articuloId}&fecha=2026-03-05`,
+    );
+    const registrado = (await ajusteDe('1.05', { costoTotal: '0.50' })).cuerpo;
+
+    expect(referencia.cuerpo).toEqual({ hayReferencia: true });
+    expect(registrado.lineas[0].costoTotal).toBeNull();
+    await rechazarAjuste(aprobador, registrado.id, 'Solo era la prueba');
+  });
+
   it('una línea con la causa que no corresponde a su signo se rechaza', async () => {
     const respuesta = await ajusteDe('10', { causa: 'robo_o_hurto' });
 

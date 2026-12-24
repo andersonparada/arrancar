@@ -1,3 +1,4 @@
+import { numeroConAnio } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { DocumentoDeVentaYaLigado, VentaSinDocumentoLigado } from '../../../dominio/errores-de-salidas.js';
@@ -61,7 +62,9 @@ export class LigarDocumentoDeVenta {
     const otra = await this.dependencias.repositorio.buscarPorDocumento(solicitud.modulo, documentoId);
     if (!otra || otra.id.valor === ventaId) return;
     const { numero, anioDeNumero } = otra.instantanea();
-    throw new DocumentoDeVentaYaLigado(`El documento ya respalda la venta de ganado ${numero}/${anioDeNumero}.`);
+    throw new DocumentoDeVentaYaLigado(
+      `El documento ya respalda la venta de ganado ${numeroConAnio(numero, anioDeNumero, '/')}.`,
+    );
   }
 }
 

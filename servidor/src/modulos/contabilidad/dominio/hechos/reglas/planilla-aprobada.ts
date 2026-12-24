@@ -1,3 +1,4 @@
+import { numeroConAnio } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import '../../../../core/contratos/planilla.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import { datosDelEvento, type EventoParaRegla, type PlanDeHecho, type ReglaDeHecho } from '../plan-de-hecho.js';
@@ -27,7 +28,7 @@ export class ReglaDePlanillaAprobada implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fechaDeDevengo,
-        glosa: glosaDe(`Planilla ${datos.numero}-${datos.anio} (${datos.tipo})`),
+        glosa: glosaDe(`Planilla ${numeroConAnio(datos.numero, datos.anio)} (${datos.tipo})`),
         origen: { modulo: RECURSO_DE_PLANILLAS, documentoId: datos.planillaId },
         lineas,
       },
@@ -47,7 +48,7 @@ export class ReglaDePlanillaAnulada implements ReglaDeHecho {
         fechaDelHecho: datos.fechaDeAnulacion,
         origen: { modulo: RECURSO_DE_PLANILLAS, documentoId: datos.planillaId },
         cancelacion: { forma: 'reversar' },
-        motivo: `Planilla ${datos.numero}-${datos.anio} anulada`,
+        motivo: `Planilla ${numeroConAnio(datos.numero, datos.anio)} anulada`,
       },
     };
   }

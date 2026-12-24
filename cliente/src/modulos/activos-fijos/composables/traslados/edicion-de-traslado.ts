@@ -1,3 +1,4 @@
+import { anioConNumero } from '@/modulos/core/utilidades/numero-con-anio';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { DatosDeTraslado } from '../../servicios/traslados.api';
@@ -109,7 +110,8 @@ export function datosDeTraslado(
 }
 
 /** El número de la boleta como se imprime: año y correlativo (`2027-0012`). */
-export const numeroDeBoleta = (numero: number, anio: number): string => `${anio}-${String(numero).padStart(4, '0')}`;
+export const numeroDeBoleta = (numero: number, anio: number): string =>
+  anioConNumero(anio, String(numero).padStart(4, '0'));
 
 function nombreDeLugar(id: string | null, nombre: string | null, sin: string): string {
   if (nombre) return nombre;

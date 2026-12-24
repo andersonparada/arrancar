@@ -6,11 +6,7 @@ import { columna } from './definicion-de-reporte.js';
 import type { SeccionLeida } from './lectura-de-reporte.js';
 import { subtotalesPorCiclo } from './subtotales-por-ciclo.js';
 import { columnasConUnidad } from './superficie-de-reporte.js';
-import {
-  columnasSegunVentas,
-  NOTA_DEL_CUADRE_DEL_DETERIORO,
-  type VentasDelReporte,
-} from './ventas-de-la-rentabilidad.js';
+import { columnasSegunVentas, type VentasDelReporte } from './ventas-de-la-rentabilidad.js';
 
 const COLUMNAS_POR_PARCELA = [
   columna('ciclo', 'Ciclo'),
@@ -45,10 +41,6 @@ const TOTALES_POR_PARCELA = [
   'perdidaRegistrada',
   'costoNeto',
 ];
-
-/** Qué es el deterioro: va en las dos secciones. */
-export const NOTA_DEL_DETERIORO =
-  'Deterioro es el costo que el precio de venta no alcanza a cubrir. No es producto dañado ni merma.';
 
 const NOTA_DEL_MARGEN_POR_PARCELA =
   'Es información de gestión, no contable. El margen realizado de cada parcela es su ingreso del período menos el costo de lo vendido del período, menos el ajuste del cierre sobre lo vendido y menos el deterioro de lo vendido, repartidos con los mismos pesos: la parcela de la cosecha del lote y, si no se sabe, la superficie sembrada (marca «repartido por superficie»). La suma por parcela es el margen del ciclo de este reporte.';
@@ -109,7 +101,6 @@ export function seccionPorParcela(porParcela: FilaDeReporte[], pedido: PedidoDeL
   };
 }
 
+/** Qué es el deterioro y por qué puede no cuadrar lo dice una sola vez el reporte, no cada sección. */
 const notasFijas = (ventas: VentasDelReporte): string[] =>
-  ventas.seMuestran
-    ? [NOTA_DEL_MARGEN_POR_PARCELA, ...notasPorParcela(ventas), NOTA_DEL_DETERIORO, NOTA_DEL_CUADRE_DEL_DETERIORO]
-    : notasPorParcela(ventas);
+  ventas.seMuestran ? [NOTA_DEL_MARGEN_POR_PARCELA, ...notasPorParcela(ventas)] : notasPorParcela(ventas);

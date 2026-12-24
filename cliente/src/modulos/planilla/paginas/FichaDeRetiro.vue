@@ -61,7 +61,7 @@ const CONSECUENCIAS = [
       </BotonBase>
     </EncabezadoPagina>
 
-    <AvisosDelPago :avisos="ficha.avisos.value" titulo="El servidor avisa" />
+    <AvisosDelPago :avisos="ficha.avisos.value" />
     <DatosDelRegistro :detalles="detallesDeLaFichaDeRetiro(retiro)" />
     <AvisoDeEntregas :pendientes="ficha.porFirmar.value" />
     <PlanillasParaRepartir

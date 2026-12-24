@@ -33,6 +33,8 @@ export const esquemaAjuste = z.object({
   lineas: z.array(linea).min(1, 'Agregue al menos una línea.').max(MAXIMO_DE_LINEAS_DE_AJUSTE),
 });
 
+export const esquemaReferenciaDeCosto = z.object({ articuloId: z.uuid(), fecha: fechaObligatoria() });
+
 export const esquemaMotivoDeAjuste = z.object({ motivo: textoObligatorio(300) });
 
 export const esquemaParamsAjuste = z.object({ ajusteId: z.uuid() });
@@ -47,6 +49,7 @@ export const esquemaFiltrosDeAjustes = z.object({
 });
 
 export type AjusteSolicitado = z.infer<typeof esquemaAjuste>;
+export type ReferenciaDeCostoSolicitada = z.infer<typeof esquemaReferenciaDeCosto>;
 export type MotivoDeAjusteSolicitado = z.infer<typeof esquemaMotivoDeAjuste>;
 export type ParamsAjuste = z.infer<typeof esquemaParamsAjuste>;
 export type ParamsLineaDeAjuste = z.infer<typeof esquemaParamsLineaDeAjuste>;

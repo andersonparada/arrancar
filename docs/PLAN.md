@@ -8291,3 +8291,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — DEMO-6l (la hoja que se sigue sin adivinar, tercer recorrido).** La hoja de la reunión escribe, por minuto, el camino del menú, los botones,
   campos, a quién elegir y qué escribir; dice al principio si ese día sirve para enseñar; corrige lo que sube T-1 en medio asueto y dónde está el dinero
   guardado. Una prueba del cliente revisa que los nombres citados sigan en las pantallas. Sin migraciones ni cambios de la aplicación.
+- **2026-12-24 — DEMO-6m (tercer recorrido).** La rotación de Inventarios cuenta las ventas y las salidas a producción,
+  netas de lo devuelto; el sobrante pide costo solo si no hay con qué valorarlo; validación sin palabras técnicas y «.5» en
+  los campos de dinero; los números sin año ya no escriben «0-» ni «-0»; y arreglos de pantalla e impresión (libros,
+  rentabilidad, caja, planilla y modo oscuro). Sin migraciones ni cambios de importes.

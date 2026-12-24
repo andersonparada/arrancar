@@ -1,3 +1,4 @@
+import { numeroConAnio } from '../../../core/compartido/dominio/numero-con-anio.js';
 import PDFDocument from 'pdfkit';
 import { Semaforo } from '../../../core/compartido/infraestructura/semaforo.js';
 import { PincelDelPdf } from '../../../core/impresion/pdf/pincel-del-pdf.js';
@@ -27,7 +28,7 @@ function documentoNuevo(datos: DatosDelPdfDeRecibos): PDFKit.PDFDocument {
     margins: { top: 0, left: 0, bottom: 0, right: 0 },
     autoFirstPage: false,
     info: {
-      Title: `${datos.constancia ? 'Constancias de liquidación' : 'Recibos'} de la planilla ${planilla.numero}-${planilla.anio}`,
+      Title: `${datos.constancia ? 'Constancias de liquidación' : 'Recibos'} de la planilla ${numeroConAnio(planilla.numero, planilla.anio)}`,
       Author: textoParaElPdf(empresa.nombre, 100),
       Subject: 'Documento de la planilla (no es un documento tributario)',
       Creator: 'Arrancar',

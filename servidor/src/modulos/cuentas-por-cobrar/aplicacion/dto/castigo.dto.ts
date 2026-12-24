@@ -1,3 +1,4 @@
+import { numeroConAnio } from '../../../core/compartido/dominio/numero-con-anio.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { avisosDelCastigo, avisosDeLaRecuperacion, type DatosDelAviso } from '../../dominio/avisos-de-castigo.js';
 import { recuperadoDe, type Recuperacion } from '../../dominio/castigo.js';
@@ -72,7 +73,7 @@ export function castigoDto(
     castigo;
   return {
     ...resto,
-    numero: `${numero}/${anioDeNumero}`,
+    numero: numeroConAnio(numero, anioDeNumero, '/'),
     documento: etiquetaDe({ serie, numero: numeroDelDocumento, reciboDeOrigen, tipo: castigo.tipoDelDocumento }),
     monto: deCentavos(montoCentavos),
     recuperado: deCentavos(recuperado),

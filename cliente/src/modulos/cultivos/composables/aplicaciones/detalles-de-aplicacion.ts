@@ -1,10 +1,11 @@
+import { anioConNumero } from '@/modulos/core/utilidades/numero-con-anio';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Aplicacion, RenglonDeAplicacion } from '../../servicios/aplicaciones.api';
 
 /** El número que ve el operador: «2026-3» para la aplicación 3 del año. */
 export const numeroDeAplicacion = (aplicacion: Pick<Aplicacion, 'anio' | 'numero'>): string =>
-  `${aplicacion.anio}-${aplicacion.numero}`;
+  anioConNumero(aplicacion.anio, aplicacion.numero);
 
 /** Los insumos en una línea: «Urea 2.5, Abono 1». */
 export const insumosEnUnaLinea = (renglones: RenglonDeAplicacion[]): string =>

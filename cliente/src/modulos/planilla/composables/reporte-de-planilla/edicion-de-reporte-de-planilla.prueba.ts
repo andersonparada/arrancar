@@ -20,6 +20,7 @@ const columna = (codigo: string, tipo: ColumnaDelReporte['tipo']): ColumnaDelRep
 });
 const planilla = (id: string, numero: number, hasta: string): PlanillaDeLista => ({
   id,
+  tipo: 'ordinaria',
   numero,
   anio: 2026,
   grupoDePagoId: 'g',
@@ -69,7 +70,7 @@ describe('orden y etiqueta de las planillas', () => {
 
   it('la etiqueta lleva número, grupo, período y estado', () => {
     const texto = etiquetaDePlanilla(planilla('a', 5, '2026-12-07'), 'Semanal', (v) => v.slice(5));
-    expect(texto).toBe('5-2026 · Semanal · del 12-01 al 12-07 · Calculada');
+    expect(texto).toBe('5-2026 · Ordinaria · Semanal · del 12-01 al 12-07 · Calculada');
   });
 
   it('sin nombre de grupo lo omite', () => {

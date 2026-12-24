@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import { computed, onMounted, ref, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
@@ -103,7 +104,7 @@ function resumenDe(edicion: EdicionDeTraslado, lotes: LoteParaMover[], opciones:
 async function mostrarResultado(resultado: ResultadoDeTraslado, ir: () => Promise<unknown>): Promise<void> {
   const avisos = usarAvisos();
   const { numero, anioDeNumero } = resultado.traslado;
-  avisos.exito(`Traslado ${numero}/${anioDeNumero} registrado.`);
+  avisos.exito(`Traslado ${numeroConAnio(numero, anioDeNumero, '/')} registrado.`);
   resultado.avisos.forEach((aviso) => avisos.info(aviso.mensaje));
   await ir();
 }

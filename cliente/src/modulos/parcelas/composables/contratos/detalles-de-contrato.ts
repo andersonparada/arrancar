@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearCantidad, formatearFecha, formatearMonto, formatearOpcion } from '@/modulos/core/utilidades/formato';
 import type { Contrato, EstadoDeContrato, FormaDeRenta } from '../../servicios/contratos.api';
@@ -90,7 +91,7 @@ export const textoDeVigencia = (contrato: Contrato): string =>
 
 /** El nombre corto de un contrato en listas y títulos: «Contrato 3-2026». */
 export const nombreDeContrato = (contrato: Pick<Contrato, 'numero' | 'anioDeNumero'>): string =>
-  `Contrato ${contrato.numero}-${contrato.anioDeNumero}`;
+  `Contrato ${numeroConAnio(contrato.numero, contrato.anioDeNumero)}`;
 
 /** Lo que muestra la tarjeta de un contrato en una lista. */
 export const resumenDeContrato = (contrato: Contrato): DetalleDeRegistro[] => [

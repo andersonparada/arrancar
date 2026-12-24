@@ -14,7 +14,7 @@ function hechos(tipo: 'castigo' | 'recuperacion', { desde, hasta, clienteId }: F
   const union = tipo === 'castigo' ? 'k.id = h.id' : 'k.id = h.castigo_id';
   const baja = sql.raw(diaDeGuatemala('h.anulado_en'));
   return sql`
-    select h.id, ${tipo} as tipo, k.numero || '/' || k.anio_de_numero as numero, h.fecha::text as fecha, k.fecha::text as fecha_del_castigo,
+    select h.id, ${tipo} as tipo, concat_ws('/', k.numero, nullif(k.anio_de_numero, 0)) as numero, h.fecha::text as fecha, k.fecha::text as fecha_del_castigo,
       ${sql.raw(claseSegunTipo('d.tipo'))} as clase,
       ${sql.raw(etiquetaDelDocumento('d'))} as documento, k.causa, k.regimen_isr_de_la_empresa as regimen,
       h.monto::text as monto, h.motivo, case when h.id = k.id then k.respaldo end as respaldo,

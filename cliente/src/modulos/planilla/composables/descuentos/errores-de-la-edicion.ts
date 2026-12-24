@@ -7,7 +7,7 @@ import { erroresEnLaLiquidacion } from './edicion-en-la-liquidacion';
 const ES_DECIMAL = /^\d+(\.\d{1,2})?$/;
 const ES_PORCENTAJE = /^\d{1,3}(\.\d{1,4})?$/;
 const FALTA = 'Este dato es obligatorio.';
-const MONTO = 'Escriba un monto con hasta dos decimales, por ejemplo 250.50.';
+const MONTO = 'Escriba un monto mayor que cero, con hasta dos decimales, por ejemplo 250.50.';
 
 function errorDelPorcentaje(edicion: EdicionDeDescuento): Record<string, string> {
   const valor = decimal(edicion.porcentaje);

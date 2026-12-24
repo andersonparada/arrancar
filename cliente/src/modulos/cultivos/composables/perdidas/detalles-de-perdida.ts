@@ -1,3 +1,4 @@
+import { anioConNumero } from '@/modulos/core/utilidades/numero-con-anio';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Perdida } from '../../servicios/perdidas.api';
@@ -5,7 +6,7 @@ import { CAUSAS_DE_PERDIDA, SOPORTES_DE_PERDIDA } from './opciones-de-perdida';
 
 /** El número que ve el operador: «2026-2» para la pérdida 2 del año. */
 export const numeroDePerdida = (perdida: Pick<Perdida, 'anio' | 'numero'>): string =>
-  `${perdida.anio}-${perdida.numero}`;
+  anioConNumero(perdida.anio, perdida.numero);
 
 /** El título de la tarjeta: la causa y el número. */
 export const tituloDePerdida = (perdida: Perdida): string =>

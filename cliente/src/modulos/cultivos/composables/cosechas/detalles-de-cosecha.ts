@@ -1,3 +1,4 @@
+import { anioConNumero } from '@/modulos/core/utilidades/numero-con-anio';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Cosecha, RenglonDeCosecha } from '../../servicios/cosechas.api';
@@ -6,7 +7,7 @@ import { parcelaAnotada, SIN_PARCELA_ANOTADA, type PedirParcela } from './parcel
 
 /** El número que ve el operador: «2026-3» para la cosecha 3 del año. */
 export const numeroDeCosecha = (cosecha: Pick<Cosecha, 'anio' | 'numero'>): string =>
-  `${cosecha.anio}-${cosecha.numero}`;
+  anioConNumero(cosecha.anio, cosecha.numero);
 
 /** El título de la tarjeta: la cosecha y su número. */
 export const tituloDeCosecha = (cosecha: Cosecha): string => `Cosecha ${numeroDeCosecha(cosecha)}`;

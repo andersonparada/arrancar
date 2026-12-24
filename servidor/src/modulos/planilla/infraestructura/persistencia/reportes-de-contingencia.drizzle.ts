@@ -66,7 +66,7 @@ function sinIgss(): SQL {
 
 function bajoElMinimo({ desde, hasta }: FiltroDeReporte): SQL {
   return sql`select 'salario_bajo_el_minimo', ${NULO_DE_PERSONA}, null::text, pl.desde::text,
-      'Planilla ' || pl.numero || '-' || pl.anio || ' aprobada con salario bajo el mínimo o días sin completar: '
+      'Planilla ' || concat_ws('-', pl.numero, nullif(pl.anio, 0)) || ' aprobada con salario bajo el mínimo o días sin completar: '
         || pl.motivo_bajo_minimo, null::numeric
     from planilla.planillas pl
     where pl.motivo_bajo_minimo is not null and pl.estado in ('aprobada', 'pagada')

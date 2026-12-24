@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import { computed, ref, watch, type Ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
@@ -175,7 +176,7 @@ export function usarPagarPlanilla(planillaId: string) {
 function nombreDelMedio(edicion: EdicionDePago, catalogos: { medios: Medios; retiros: Retiro[] }): string {
   if (edicion.forma === 'retiro') {
     const retiro = catalogos.retiros.find((r) => r.id === edicion.retiroId);
-    return retiro ? `${retiro.numero}-${retiro.anio} (custodio ${retiro.custodio})` : 'el retiro';
+    return retiro ? `${numeroConAnio(retiro.numero, retiro.anio)} (custodio ${retiro.custodio})` : 'el retiro';
   }
   const opciones =
     edicion.forma === 'transferencia' ? catalogos.medios.opcionesDeCuentas : catalogos.medios.opcionesDeChequeras;

@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Pago, Retiro } from '../../servicios/pagos.tipos';
@@ -7,8 +8,9 @@ import {
   NOMBRES_DE_FORMA_DE_RETIRO,
 } from './textos-de-pagos';
 
-export const numeroDelPago = (pago: Pick<Pago, 'numero' | 'anio'>): string => `${pago.numero}-${pago.anio}`;
-export const numeroDelRetiro = (retiro: Pick<Retiro, 'numero' | 'anio'>): string => `${retiro.numero}-${retiro.anio}`;
+export const numeroDelPago = (pago: Pick<Pago, 'numero' | 'anio'>): string => numeroConAnio(pago.numero, pago.anio);
+export const numeroDelRetiro = (retiro: Pick<Retiro, 'numero' | 'anio'>): string =>
+  numeroConAnio(retiro.numero, retiro.anio);
 
 const conMonto = (etiqueta: string, monto: string | null): DetalleDeRegistro[] =>
   monto === null ? [] : [{ etiqueta, valor: formatearMonto(monto) }];

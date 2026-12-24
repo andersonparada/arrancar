@@ -29,7 +29,8 @@ const cifras = computed(() => {
         <dt class="text-xs text-tierra-500">{{ cifra.etiqueta }}</dt>
         <dd class="mt-0.5 tabular-nums">{{ formatearMonto(cifra.valor) }}</dd>
       </div>
-      <div class="col-span-2 min-w-0 rounded-lg bg-campo-100 p-2 sm:col-span-1 dark:bg-campo-900">
+      <!-- Dos columnas siempre: en la vista previa la tarjeta es angosta y el monto se salía del recuadro. -->
+      <div class="col-span-2 min-w-0 rounded-lg bg-campo-100 p-2 dark:bg-campo-900">
         <dt class="text-xs text-campo-800 dark:text-campo-200">Neto a pagar</dt>
         <dd class="mt-0.5 text-base font-semibold tabular-nums">{{ formatearMonto(ficha.netoAPagar) }}</dd>
       </div>

@@ -14,7 +14,7 @@ export const movimientosDelCargoSql = (cargoId: string): SQL => sql`
   join cuentas_por_cobrar.documentos n on n.id = a.abono_id
   where a.cargo_id = ${cargoId} and a.vigente
   union
-  select 'castigo ' || k.numero || '/' || k.anio_de_numero from cuentas_por_cobrar.castigos k
+  select 'castigo ' || concat_ws('/', k.numero, nullif(k.anio_de_numero, 0)) from cuentas_por_cobrar.castigos k
   where k.cargo_id = ${cargoId} and k.estado = 'vigente'
   union
   select 'una diferencia menor perdonada' from cuentas_por_cobrar.ajustes_de_saldo j

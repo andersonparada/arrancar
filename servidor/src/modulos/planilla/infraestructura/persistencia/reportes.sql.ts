@@ -16,7 +16,7 @@ export const TRABAJADOR_Y_TERCERO = sql.raw(
 );
 
 /** El número de la planilla como se muestra: `3-2026`. */
-export const NUMERO_DE_PLANILLA = sql.raw(`pl.numero::text || '-' || pl.anio::text`);
+export const NUMERO_DE_PLANILLA = sql.raw(`concat_ws('-', pl.numero, nullif(pl.anio, 0))`);
 
 /** Los recibos vigentes de planillas cerradas cuya fecha (la columna que se indica) cae en el período. */
 export const recibosVigentesEn = (columna: string, { desde, hasta }: FiltroDeReporte): SQL =>

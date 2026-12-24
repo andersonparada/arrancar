@@ -87,7 +87,7 @@ export function anticiposSinConstancia({ desde, hasta }: FiltroDeReporte): Promi
 export function anticiposPorPagar({ hasta }: FiltroDeReporte): Promise<FilaDeReporte[]> {
   return leerFilas(sql`
     select ${dia('d.creado_en')}::text as fecha, te.nombre_mostrar as trabajador,
-      r.numero::text || '-' || r.anio::text as retiro,
+      concat_ws('-', r.numero, nullif(r.anio, 0)) as retiro,
       (least(${hasta}::date, (now() at time zone 'America/Guatemala')::date) - ${dia('d.creado_en')})::int as dias,
       d.monto_total as monto
     from planilla.descuentos_programados d ${DEL_DESCUENTO}

@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { fechaDeHoy } from '../cifras/fecha-de-hoy';
@@ -37,7 +38,7 @@ export function usarFiniquitoNuevo(grupos: () => GrupoDePago[]) {
         textoConfirmar: 'Crear planilla',
       }),
     enviar: (edicion) => apiPlanillas.crearFiniquito(datosDeFiniquitoNuevo(edicion)),
-    exito: (planilla) => `Planilla de finiquito ${planilla.numero}-${planilla.anio} creada.`,
+    exito: (planilla) => `Planilla de finiquito ${numeroConAnio(planilla.numero, planilla.anio)} creada.`,
     alTerminar: (planilla) => {
       void router.push({ name: 'planilla.planillas.ficha', params: { planillaId: planilla.id } });
     },

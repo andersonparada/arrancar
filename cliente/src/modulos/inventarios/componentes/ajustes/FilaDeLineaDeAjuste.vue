@@ -143,14 +143,22 @@ function elegirTipo(valor: string | null | undefined): void {
         :error="campo('movimientoDeOrigenId')"
       />
       <CampoTexto
-        v-if="linea.causa === 'sobrante' && verCostos"
+        v-if="linea.causa === 'sobrante' && verCostos && linea.referenciaDeCosto === 'no_hay'"
         v-model="linea.costoTotal"
-        etiqueta="Costo total (Q), solo si no hay entradas de referencia"
+        etiqueta="Costo total (Q)"
+        ayuda="El artículo todavía no tiene un costo con qué valorar lo que sobra."
         tipo="number"
         paso="any"
+        requerido
         :error="campo('costoTotal')"
       />
     </div>
+    <p
+      v-if="linea.causa === 'sobrante' && linea.referenciaDeCosto === 'hay'"
+      class="text-sm text-tierra-600 dark:text-tierra-300"
+    >
+      El costo lo pone el sistema al aprobar; no hay que escribirlo.
+    </p>
     <p v-if="ayudaDeLaCausa" class="text-sm text-tierra-600 dark:text-tierra-300" role="note">{{ ayudaDeLaCausa }}</p>
     <p
       v-if="linea.causa === 'error_de_registro' && !puedeVerSalidas"

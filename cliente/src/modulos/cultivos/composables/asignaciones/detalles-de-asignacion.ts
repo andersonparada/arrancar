@@ -1,3 +1,4 @@
+import { anioConNumero } from '@/modulos/core/utilidades/numero-con-anio';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import {
   formatearCantidad,
@@ -37,7 +38,7 @@ export function comoSeEmpiezaAAsignar(moduloActivo: ModuloActivo): string {
 
 /** El número que ve el operador: «2026-3» para la asignación 3 del año. */
 export const numeroDeAsignacion = (asignacion: Pick<Asignacion, 'anio' | 'numero'>): string =>
-  `${asignacion.anio}-${asignacion.numero}`;
+  anioConNumero(asignacion.anio, asignacion.numero);
 
 const sinRepetir = (valores: Array<string | null | undefined>): string[] =>
   valores.filter((valor): valor is string => !!valor);

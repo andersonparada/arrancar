@@ -1,3 +1,4 @@
+import { numeroConAnio } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { avisosDeCuenta, type AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { ReciboPorPagar } from '../../../dominio/pagos/datos-de-pago.js';
@@ -34,6 +35,9 @@ export function avisosDeBancos(mensajes: readonly string[], aprobadores: number)
   if (aprobadores > 0) avisos.push({ codigo: 'requiere_aprobacion_en_bancos', detalle: `${aprobadores}` });
   return avisos;
 }
+
+const beneficiarioDe = ({ numero, anio }: { numero: number; anio: number }): string =>
+  `Planilla - pago ${numeroConAnio(numero, anio, '/')}`;
 
 /**
  * Paga recibos aprobados con **una** nota de débito de Bancos por el total (concepto «Pago de planilla»), a la cuenta de
@@ -126,7 +130,7 @@ export class PagarPorTransferencia {
   ) {
     const { bancos } = this.dependencias;
     const { solicitud, recibos, reservado, montoCentavos, fecha } = datos;
-    const orden = { beneficiario: `Planilla - pago ${reservado.numero}/${reservado.anio}`, montoCentavos, fecha };
+    const orden = { beneficiario: beneficiarioDe(reservado), montoCentavos, fecha };
     const decision = await bancos.evaluarAprobacion(operador, { ...orden, tipo: 'nota_de_debito' });
     const aviso = await exigirQuienAproboNoPaga(this.dependencias, { operador, recibos, decision });
     const nota = await bancos.registrarNota(operador, {

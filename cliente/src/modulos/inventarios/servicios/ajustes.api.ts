@@ -99,6 +99,11 @@ export class ApiAjustes {
     return this.http.obtener<Ajuste>(`${RUTA}/${id}`);
   }
 
+  /** Si el artículo ya tiene con qué valorar un sobrante de esa fecha: entonces no se pide su costo. */
+  referenciaDeCosto(articuloId: string, fecha: string) {
+    return this.http.obtener<{ hayReferencia: boolean }>(`${RUTA}/costo-de-referencia`, { articuloId, fecha });
+  }
+
   registrar(datos: DatosDeAjuste) {
     return this.http.crear<Ajuste>(RUTA, datos);
   }

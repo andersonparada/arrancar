@@ -1215,7 +1215,7 @@ dependencia que elija Activos fijos (AF-12c), revisada por `seguridad`.
 | **Reporte semestral (SAT)** | Corte 30-jun o 31-dic (mes cerrado obligatorio): columnas de la plantilla oficial (V-4), con el número de autorización y los folios. Aviso si la empresa no está en el régimen sobre las utilidades a esa fecha (no la obliga) | Semestre |
 | **Detalle para el Libro de inventarios** | Apertura (saldos iniciales) y cada cierre anual: artículo, cantidad, costo unitario, valor, totales por tipo; espacio para firmas del comerciante y el contador | Año |
 | **Artículos por vencer** | Lotes con vencimiento dentro de N días o vencidos, con existencia por bodega | Días, bodega |
-| **Rotación y obsolescencia** | Salidas del período ÷ existencia media, días de inventario, artículos sin movimiento en N meses (apoyo al VNR) | Período, bodega |
+| **Rotación y obsolescencia** | Salidas del período ÷ existencia media, días de inventario, artículos sin movimiento en N meses (apoyo al VNR). Son salidas las ventas, los consumos (también a producción y a obra) y las salidas especiales, **netas de anulaciones y devoluciones**; no los traslados, los ajustes ni las devoluciones a proveedor (DEMO-6m, 3C1: antes las ventas no contaban porque el reporte es anterior a ellas, no por decisión) | Período, bodega |
 | **Consumos por destino** | Salidas por concepto de gasto, localidad, departamento y activo fijo | Período |
 | **Ajustes y faltantes** | Por causa, con soporte sí o no y si requiere factura (FEL anotada o pendiente) | Período, bodega |
 | **Cuadre del kardex** | Existencias de la caché contra la suma de movimientos; valor de `saldos_de_articulos` contra el último saldo; capas contra saldo. Debe salir vacío (control técnico para soporte y auditoría) | — |

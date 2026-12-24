@@ -1,3 +1,4 @@
+import { numeroConAnio } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import type { PagadoAlProveedorEnElMes } from '../../../../core/contratos/libro-de-compras.contratos.js';
 import type { ConsultasDePagos } from '../../puertos/puertos-de-pagos.js';
 
@@ -16,7 +17,7 @@ export class ResponderPagadoAlProveedor {
     return {
       efectivoCentavos: suma(enEfectivo),
       bancarizadoCentavos: suma(pagos) - suma(enEfectivo),
-      comprobantes: pagos.map(({ numero, anioDeNumero }) => `Recibo ${numero}/${anioDeNumero}`),
+      comprobantes: pagos.map(({ numero, anioDeNumero }) => `Recibo ${numeroConAnio(numero, anioDeNumero, '/')}`),
     };
   }
 }

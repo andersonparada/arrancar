@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { CuotaDeLaLista, EstadoDeCuota, FiltrosDeCuotas, LadoDeContrato } from '../../servicios/rentas.api';
 
@@ -100,7 +101,7 @@ export function descripcionDeLaRenta(cuota: CuotaDeLaLista): string {
 }
 
 export const nombreDelContrato = (cuota: Pick<CuotaDeLaLista, 'contratoNumero' | 'contratoAnio'>): string =>
-  `${cuota.contratoNumero}-${cuota.contratoAnio}`;
+  numeroConAnio(cuota.contratoNumero, cuota.contratoAnio);
 
 /** Una línea que identifica la cuota en una ventana o una confirmación. */
 export const resumenDeLaCuota = (cuota: CuotaDeLaLista): string =>

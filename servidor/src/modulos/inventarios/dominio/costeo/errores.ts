@@ -38,7 +38,7 @@ export class CostoManualRequerido extends DatoInvalido {
   readonly codigo = 'costo_manual_requerido';
 
   constructor() {
-    super('El artículo no tiene costo de referencia: escriba el costo unitario del sobrante.');
+    super('El artículo no tiene costo de referencia: escriba el costo total del sobrante.');
   }
 }
 

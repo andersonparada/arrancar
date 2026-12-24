@@ -10,17 +10,13 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type {
   ConsumoPorDestino,
   FiltrosDePeriodo,
-  FiltrosDeRotacionALeer,
   LecturasDeAjustesDelReporte,
   LecturasDeConsumos,
-  LecturasDeRotacion,
   LecturasDeVencimientos,
   LineaDeAjusteDelReporte,
   LoteAlVencer,
-  MovimientoDeRotacion,
 } from '../../aplicacion/reportes/puertos-de-reportes.js';
 import { aCentavosEnteros, aDiezmilesimas } from '../../dominio/decimales.js';
-import type { TipoDeInventario } from '../../dominio/tipos-de-inventario.js';
 
 const y = (condiciones: SQL[]): SQL => (condiciones.length ? sql`and ${sql.join(condiciones, sql` and `)}` : sql``);
 
@@ -62,56 +58,6 @@ export class LecturasDeVencimientosDrizzle implements LecturasDeVencimientos {
       bodegaNombre: fila.bodega,
       cantidad: aDiezmilesimas(fila.cantidad),
     }));
-  }
-}
-
-type FilaDeRotacion = {
-  codigo: string;
-  nombre: string;
-  tipo_de_inventario: TipoDeInventario;
-  inicial: string;
-  final: string;
-  salidas: string;
-  costo: string;
-  ultimo: string | null;
-};
-
-const DEL_CONSUMO = sql`m.tipo = 'salida' and d.clase in ('salida_por_consumo', 'salida_especial')`;
-
-const consultaDeRotacion = ({ desde, hasta, bodegaId, conTraslados }: FiltrosDeRotacionALeer): SQL => sql`
-  select a.codigo, a.nombre, a.tipo_de_inventario,
-    coalesce(sum(m.cantidad) filter (where m.fecha < ${desde}::date), 0) as inicial,
-    coalesce(sum(m.cantidad) filter (where m.fecha <= ${hasta}::date), 0) as final,
-    coalesce(-sum(m.cantidad) filter (where ${DEL_CONSUMO} and m.fecha >= ${desde}::date), 0) as salidas,
-    coalesce(-sum(m.costo_total) filter (where ${DEL_CONSUMO} and m.fecha >= ${desde}::date), 0) as costo,
-    max(m.fecha)::text as ultimo
-  from inventarios.movimientos m
-  join inventarios.documentos d on d.id = m.documento_id
-  join inventarios.articulos a on a.id = m.articulo_id
-  join inventarios.bodegas b on b.id = m.bodega_id
-  where m.vigente and m.fecha <= ${hasta}::date and m.tipo <> 'valor' and (${conTraslados} or m.tipo <> 'traslado')
-    ${y(bodegaDe(sql`m.bodega_id`, bodegaId))}
-  group by a.id, a.codigo, a.nombre, a.tipo_de_inventario
-  order by a.codigo`;
-
-const aMovimientoDeRotacion = (fila: FilaDeRotacion): MovimientoDeRotacion => ({
-  articuloCodigo: fila.codigo,
-  articuloNombre: fila.nombre,
-  tipoDeInventario: fila.tipo_de_inventario,
-  existenciaInicial: aDiezmilesimas(fila.inicial),
-  existenciaFinal: aDiezmilesimas(fila.final),
-  salidas: aDiezmilesimas(fila.salidas),
-  costoDeLasSalidas: aCentavosEnteros(fila.costo),
-  ultimoMovimiento: fila.ultimo,
-});
-
-/**
- * Lo que cada artículo hizo en el período, de los movimientos vigentes unidos a sus documentos (R-3). Las salidas son las
- * de los consumos y las salidas especiales; los traslados cuentan en las existencias de cada bodega.
- */
-export class LecturasDeRotacionDrizzle implements LecturasDeRotacion {
-  async movimientosDelPeriodo(filtros: FiltrosDeRotacionALeer): Promise<MovimientoDeRotacion[]> {
-    return (await ejecutar<FilaDeRotacion>(consultaDeRotacion(filtros))).map(aMovimientoDeRotacion);
   }
 }
 

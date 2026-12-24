@@ -2,7 +2,7 @@ import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import { sumarDias } from '../../../core/calendario/dominio/fecha-iso.js';
 import type { VistaDelKardex } from '../dto/documento.dto.js';
 import type { CasoDeReporte, DependenciasDeReportes } from './dependencias-de-reportes.js';
-import { diasEntre, textoDeCantidad } from './formatos-de-reporte.js';
+import { diasEntre, textoDeCantidad, contado, DIAS } from './formatos-de-reporte.js';
 import type { LoteAlVencer } from './puertos-de-reportes.js';
 import { avisosSegunLaVista, columnaDe, filaDe, type FilaDeReporte, type ReporteDto } from './reporte.js';
 
@@ -60,7 +60,7 @@ export class ReporteDeArticulosPorVencer implements CasoDeReporte<FiltrosDelRepo
         titulo: 'Artículos por vencer',
         encabezado: [
           { etiqueta: 'Hoy', valor: hoy },
-          { etiqueta: 'Vencen hasta', valor: `${limite} (${dias} días)` },
+          { etiqueta: 'Vencen hasta', valor: `${limite} (${contado(dias, DIAS)})` },
         ],
         avisos: avisosSegunLaVista(vista),
         columnas: COLUMNAS,
