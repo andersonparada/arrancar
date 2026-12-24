@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { CostosDelCiclo, ManoDeObraEstimada } from '../../servicios/labores.api';
-import { avisosDeLoEstimado, tresCifras } from './mano-de-obra-estimada';
+import { avisosDeLoEstimado, desgloseDeLoEstimado, tresCifras } from './mano-de-obra-estimada';
 
 const costos: CostosDelCiclo = { cicloId: 'c', costoReal: '100.00', filas: [] };
 const estimada: ManoDeObraEstimada = {
@@ -31,6 +31,14 @@ describe('las tres cifras del costo de la siembra', () => {
     const [, mano, total] = tresCifras(costos, { ...estimada, total: null, totalConLoEstimado: null });
 
     expect([mano!.valor, total!.valor]).toEqual(['Sin calcular', 'Sin calcular']);
+  });
+
+  // Pendiente de corregir (visto al medir PL-DIA-10): al corregirlo, `it.fails` avisa y se cambia por `it`.
+  it.fails('sin con qué estimar, el desglose tampoco dice Q0.00', () => {
+    const sinNada = { salarial: '0.00', bonificacion: '0.00', cuotasPatronales: '0.00', prestaciones: '0.00' };
+    const partes = desgloseDeLoEstimado({ ...estimada, ...sinNada, total: null, totalConLoEstimado: null });
+
+    expect(partes.map(({ valor }) => valor).filter((valor) => valor.includes('0.00'))).toEqual([]);
   });
 
   it('dice qué falta para confiar en la cifra', () => {
