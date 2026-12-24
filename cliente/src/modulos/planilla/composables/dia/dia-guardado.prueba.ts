@@ -39,6 +39,19 @@ describe('corregir un día guardado', () => {
     expect(dia.tarjetas).toHaveLength(1);
   });
 
+  it('quien se quita del día no viaja ni queda en sus labores', () => {
+    const dia = diaGuardadoEnEdicion(pantalla, diaGuardadoDePrueba());
+
+    edicion.sacarDelDia(
+      dia,
+      dia.personas.find((p) => p.ref === 'ana')!,
+    );
+    const { personas, tarjetas } = contenidoDelDia({ dia, formas });
+
+    expect(personas.map((p) => p.ref)).toEqual(['beto']);
+    expect(tarjetas[0]!.renglones.map((r) => r.persona)).toEqual(['beto']);
+  });
+
   it('las demás de la propuesta quedan sin marcar, para poder agregarlas', () => {
     const dia = diaGuardadoEnEdicion(pantalla, diaGuardadoDePrueba());
 

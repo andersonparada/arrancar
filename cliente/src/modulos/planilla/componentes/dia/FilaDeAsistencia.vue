@@ -26,6 +26,7 @@ const emit = defineEmits<{
   causa: [valor: CausaDelDiaIncompleto];
   extra: [horas: string];
   quitar: [];
+  sacar: [];
 }>();
 
 const OPCIONES = { vino: 'Vino', medio: 'Medio día', falto: 'Faltó', permiso: 'Pidió permiso' };
@@ -81,6 +82,9 @@ const elegida = computed(() => {
         @update:model-value="emit('extra', $event)"
       />
       <BotonBase v-if="persona.nueva" variante="fantasma" pequeno @click="emit('quitar')">Quitar de la lista</BotonBase>
+      <BotonBase v-else-if="persona.situacion" variante="fantasma" pequeno @click="emit('sacar')">
+        No estaba: quitarlo del día
+      </BotonBase>
     </div>
   </li>
 </template>

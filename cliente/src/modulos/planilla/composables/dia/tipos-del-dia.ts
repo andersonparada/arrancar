@@ -1,0 +1,50 @@
+import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
+import type { PersonaEnEdicion } from '../trabajadores/edicion-de-alta-rapida';
+
+/** El día mientras se anota. */
+export interface PersonaDelDiaEnEdicion {
+  /** Su ficha, o `nueva-N` si todavía no la tiene. */
+  ref: string;
+  trabajadorId: string | null;
+  nombre: string;
+  codigo: string;
+  /** Nula: un prestado que todavía no se marcó; no viaja. */
+  situacion: api.SituacionDelDia | null;
+  medioDia: boolean;
+  /** La suya; nula usa la que se respondió para todos. */
+  causa: api.CausaDelDiaIncompleto | null;
+  horasExtra: string;
+  conSueldo: boolean;
+  conAusencia: boolean;
+  yaAnotado: number;
+  horasDeJornada: number;
+  nueva: PersonaEnEdicion | null;
+  primerDia: string;
+  motivoDelPrimerDia: string;
+  /** Ya está en una planilla: se ve, pero no se cambia. Dice en cuál. */
+  candado: string | null;
+}
+
+export interface RenglonEnEdicion {
+  ref: string;
+  /** La parte del día que se eligió a mano (1, 0.5 o 0.25); nula: la reparte el servidor. */
+  parte: number | null;
+  cantidad: string;
+  horas: string;
+}
+
+export interface TarjetaEnEdicion {
+  clave: number;
+  formaDeLaborId: string;
+  dondeTexto: string;
+  modo: api.ModoDeCantidad;
+  total: string;
+  renglones: RenglonEnEdicion[];
+}
+
+export interface DiaEnEdicion {
+  nadieTrabajo: boolean;
+  causaComun: api.CausaDelDiaIncompleto | null;
+  personas: PersonaDelDiaEnEdicion[];
+  tarjetas: TarjetaEnEdicion[];
+}

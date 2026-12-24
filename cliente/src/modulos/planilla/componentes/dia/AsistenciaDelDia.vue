@@ -72,6 +72,7 @@ function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio'
           @causa="persona.causa = $event"
           @extra="persona.horasExtra = $event"
           @quitar="edicion.quitarPersona(dia, persona.ref)"
+          @sacar="edicion.sacarDelDia(dia, persona)"
         />
       </ul>
     </template>

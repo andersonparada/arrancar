@@ -1490,7 +1490,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-6a | **Hecho (2026-12-23), ver §19.8.** Corregir y anular, con las personas que no se ven y el motivo solo cuando toca | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-6b | **Hecho (2026-12-23), ver §19.9.** Completar precios pendientes, atender revisiones y «No se le dio trabajo» | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-7a | **Hecho (2026-12-23), ver §19.10.** Pantalla del día en celular y escritorio, sin Cultivos: quién vino, causa, horas de más, labores, «Total del grupo» y sumas | Cliente | PL-DIA-5b | Demo, bloque 1 |
-| PL-DIA-7b | Elegir las partes por labor (`partesPosibles`), envío, reintento, borrador, tira de la semana, corregir, alta de personas; pendientes y su atención en la planilla; precios pendientes; menú del caporal | Cliente | PL-DIA-4, PL-DIA-6a, PL-DIA-6b, PL-DIA-7a | Demo, bloque 1 |
+| PL-DIA-7b | **Hecho (2026-12-23), ver §19.11.** Elegir las partes por labor (`partesPosibles`), envío, reintento, borrador, tira de la semana, corregir, alta de personas; pendientes y su atención en la planilla; precios pendientes; menú del caporal | Cliente | PL-DIA-4, PL-DIA-6a, PL-DIA-6b, PL-DIA-7a | Demo, bloque 1 |
 | PL-DIA-8a | Cultivos: columnas, orden de lugares (siembra y un lote), orden de registrar labores, cambiar gente conservando la labor, enlace de tipos de labor, reportes de jornales y DPI fuera; «De Planilla» y su fecha solo por instalación, y el rechazo `siembra_se_anota_en_cultivos` | Servidor | PL-DIA-6a, CC-3, CU-CT-c, CU-5de | Demo, bloque 1 |
 | PL-DIA-8b | Costo estimado con cargas por renglón pendiente, rechazo del cierre de siembra e impedimento al apagar Planilla. Caso 33 | Servidor | PL-DIA-8a | Demo, bloque 1 |
 | PL-DIA-9 | Siembra y lote en la pantalla, entrada en el menú de Cultivos y las tres cifras de costo en la siembra | Cliente | PL-DIA-7b, PL-DIA-8b | Demo, bloque 1 |
@@ -1957,6 +1957,46 @@ Pendientes:
 - La fecha propuesta es hoy; «la última cuadrilla que anotó este usuario» se recuerda en el equipo, no en el servidor.
 - Entrada en el menú de Cultivos, siembra y lote: PL-DIA-9. «Vino unas horas», «Hoy no le tocaba» y dos fincas: PL-DIA-19.
 - **No se probó en un navegador**: faltan la revisión visual en celular y en modo oscuro, el teclado y el foco (PL-DIA-10).
+
+### 19.11 PL-DIA-7b, hecho (2026-12-23)
+
+Solo cliente; sin migraciones ni rutas nuevas (une el servidor de 6a y 6b con la pantalla de 7a).
+
+Decisiones:
+
+- **Corregir** se hace con la misma pantalla: un día ya anotado se abre con lo guardado. Sin permiso de editar, o con personas que no
+  se ven, se muestra solo para leerlo. Quien ya está en una planilla sale con candado y su período; su labor no se quita ni cambia de
+  lugar ni de total. «No estaba: quitarlo del día» saca a una persona sin anotarle falta.
+- **El motivo** se pide cuando el servidor lo pide, en la barra de guardar; la pantalla no adivina cuándo.
+- **Anular** abre una ventana con el resumen y el motivo; no se ofrece si alguien está en una planilla.
+- **Envío:** sin señal o con el servidor caído, «Todavía no se ha guardado» y «Reintentar», con la misma clave. Con el día ya anotado,
+  cambiado o la clave repetida, «Abrir y comparar» muestra lo guardado sin borrar lo escrito. Con la sesión vencida se dice la hora
+  del último borrador y no se pregunta nada más.
+- **Borrador al corregir:** lleva la versión del día; si el día cambió, el borrador viejo no se ofrece.
+- **Tira de la semana:** lleno, a medias (algo por completar o atender) o vacío, con forma y texto además del color. Un toque abre el día.
+- **Partes del día:** «Todo el día», «Medio día» y «Un rato» aparecen solo cuando la persona está en dos o más labores que ocupan el día,
+  y solo las que el servidor aceptaría (`partes-del-dia.ts`, la misma cuenta que `partirElDia`). Sin elegir, reparte el servidor.
+  «Un rato» solo en las de tarea: en las de día depende de los precios, que la pantalla no conoce. Al cambiar de labores se olvida lo
+  elegido.
+- **Persona nueva:** la barra dice qué falta («Carlos: faltan el apellido y el sexo») antes de enviar, y la ficha lleva el nombre escrito.
+- **Personas y renglones viajan siempre por nombre**, para que el reparto de un total no cambie entre guardados.
+- **Pendientes** en la ficha de la planilla (ordinaria, no anulada): los de su período, con «Abrir el día» (`/planilla/dia?dia=`), «Ver su
+  ficha», «Atender», «No se le dio trabajo» y «Poner precio». Lo que advierte el servidor al atender (`pago_bajo_lo_de_ley`,
+  `pago_sin_comprobar`, `pago_de_otra_fecha`) queda a la vista hasta cerrar la ventana.
+- **Precios pendientes** también arriba de «Labores y precios»; la vigencia se propone desde lo más viejo pendiente.
+- **Menú:** «Jornadas de cuadrilla» pasa a «Contratistas y gente sin nombre»; «Asistencia del día» sale del menú y se abre desde las
+  novedades de la planilla. Rutas y permisos no cambian.
+- El caso de la meta (30 personas, 6 labores) no suma toques a los de §19.10: nada de esto aparece en el camino corriente.
+
+Pendientes:
+
+- **No se probó en un navegador:** celular, modo oscuro, teclado y foco quedan para PL-DIA-10, igual que el tiempo real de captura.
+- Los pendientes de una planilla se filtran por fecha, no por grupo de pago: el servidor no lo manda.
+- La línea «Medios días que paga la empresa» (§6.4): el servidor todavía no la da.
+- El aviso de asueto o descanso al abrir, el precio en la tarjeta, los últimos lugares usados y las labores recientes primero (§11.2):
+  la pantalla del servidor no los trae.
+- «Asistencia del día» solo se alcanza desde las novedades de una planilla; si la oficina la necesita sin planilla, falta otra entrada.
+- La entrada en el menú de Cultivos, siembra y lote: PL-DIA-9.
 
 ---
 

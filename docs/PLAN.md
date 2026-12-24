@@ -8133,3 +8133,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   personas y 6 labores: unos 20 toques sobre un día propuesto y 60 el primer día, contados sin medir en celular. El servidor gana la lista
   de cuadrillas y la búsqueda de personas para el día (por revisar por `seguridad`). Corregir, reintento y pendientes son de PL-DIA-7b.
   Decisiones en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.10.
+- **2026-12-23 — Planilla PL-DIA-7b (corregir, reintentar y atender el día de la cuadrilla; cliente).** El día se corrige y se anula en la misma
+  pantalla, un envío que falla se reintenta sin duplicar, la semana se ve de un vistazo, los pendientes se atienden desde la planilla y los
+  precios pendientes se ponen ahí o en «Labores y precios». «Jornadas de cuadrilla» pasa a «Contratistas y gente sin nombre» y «Asistencia
+  del día» sale del menú. Sin probar en navegador. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.11.
