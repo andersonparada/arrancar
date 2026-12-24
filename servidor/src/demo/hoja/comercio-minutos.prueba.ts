@@ -18,6 +18,10 @@ describe('los minutos del comercio', () => {
     expect(texto).toContain('Mientras se conecta el certificador, la factura se emite aparte');
   });
 
+  it('mandan revisar el artículo al recibir la compra en bodega', () => {
+    expect(texto).toContain('Revise que diga Cemento (saco) y ponga 10');
+  });
+
   it('traen el desglose en billetes de lo que se cuenta al cerrar', () => {
     expect(texto).toContain('Cuenta 2 de Q200, 1 de Q50 y 1 de Q5 = Q455.00');
   });

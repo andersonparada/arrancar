@@ -63,6 +63,7 @@ function deCobro(cifras: CifrasDeLaHoja): Minuto {
 
 function deCompra(cifras: CifrasDeLaHoja): Minuto {
   const antes = quetzales(cifras.porPagar);
+  const { codigo, cantidad } = vivo.COMPRA_EN_VIVO;
   const { total } = vivo.compraEnVivo();
   const despues = quetzales(vivo.despuesDelGuion(cifras).porPagar);
   return {
@@ -72,6 +73,7 @@ function deCompra(cifras: CifrasDeLaHoja): Minuto {
     cifras: [
       `Por pagar antes: ${antes}`,
       `La compra nueva: ${quetzales(total)}; con ella, ${quetzales(cifras.porPagar + total)}`,
+      `Al recibirla en bodega: Revise que diga ${vivo.articuloDe(codigo).nombre} y ponga ${cantidad}`,
       `Se paga la factura lista, ${antes}; queda por pagar ${despues}, la compra nueva`,
     ],
   };

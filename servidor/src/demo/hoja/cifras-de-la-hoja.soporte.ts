@@ -17,7 +17,8 @@ export const CIFRAS_DE_LA_FINCA = [
   '90 cajas: Q4,950.00<br>Saldo por cobrar Q7,500.00',
   'Dinero guardado Q4,950.00; después de la venta en vivo, Q9,900.00',
   'Banco al 21/12/2026: Q40,999.31',
-  'Por pagar Q10,000.00',
+  'Bancos; después Cuentas por pagar, Reportes, «Saldos por proveedor»',
+  'Saldos por proveedor: Por pagar Q10,000.00',
   'Jornal de la finca: Q128.00 al día.',
   'semana del 07/12/2026',
 ];
@@ -30,6 +31,7 @@ export const CIFRAS_DEL_COMERCIO = [
   'Se cobran Q1,000.00 de Constructora Cedral (ejemplo) por transferencia; quedan Q23,560.00',
   'Por pagar antes: Q20,048.00<br>La compra nueva: Q806.40; con ella, Q20,854.40',
   'Se paga la factura lista, Q20,048.00; queda por pagar Q806.40',
+  'Al recibirla en bodega: Revise que diga Cemento (saco) y ponga 10',
   'El cemento deja Q8,462.18',
   'Cemento (saco): Q8,462.18; después de la venta en vivo, Q8,487.82',
   'Foco: Q1,862.11; después de la venta en vivo, Q1,879.04',

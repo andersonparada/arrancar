@@ -61,11 +61,15 @@ function minutosDeDinero({ dinero }: CifrasDeLaFinca, plan: PlanDeLaFinca): Minu
       cifras: [`${cajas} cajas: ${quetzales(monto)}`, `Saldo por cobrar ${quetzales(dinero.porCobrar)}`],
     },
     {
-      ...{ minutos: '17–18', usuario: DUENA_DE_LA_FINCA, abrir: 'Bancos y Por pagar' },
+      ...{
+        minutos: '17–18',
+        usuario: DUENA_DE_LA_FINCA,
+        abrir: 'Bancos; después Cuentas por pagar, Reportes, «Saldos por proveedor»',
+      },
       cifras: [
         `Dinero guardado ${quetzales(dinero.guardado)}; después de la venta en vivo, ${quetzales(dinero.guardado + monto)}`,
         `Banco al ${fechaCorta(plan.dia)}: ${quetzales(dinero.banco)} (la venta en vivo no lo mueve)`,
-        `Por pagar ${quetzales(dinero.porPagar)}`,
+        `Saldos por proveedor: Por pagar ${quetzales(dinero.porPagar)}`,
       ],
     },
   ];

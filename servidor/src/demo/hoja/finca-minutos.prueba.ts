@@ -46,6 +46,12 @@ describe('los minutos de la finca', () => {
     expect(texto).toContain('AVISO: hoy no es día completo');
   });
 
+  it('dicen en qué reporte se lee lo que se debe', () => {
+    const texto = textoDe('2027-01-04');
+    expect(texto).toContain('Cuentas por pagar, Reportes, «Saldos por proveedor»');
+    expect(texto).toContain('Saldos por proveedor: Por pagar Q0.00');
+  });
+
   it('dicen qué motivo de control elegir al vender', () => {
     expect(textoDe('2027-01-04')).toContain('elija «Pendiente de factura electrónica»');
   });
