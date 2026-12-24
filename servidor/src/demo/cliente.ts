@@ -1,0 +1,97 @@
+import type { FastifyInstance } from 'fastify';
+
+export type AplicacionDeDemo = Pick<FastifyInstance, 'inject'>;
+type Metodo = 'GET' | 'POST' | 'PUT';
+
+interface Respuesta {
+  statusCode: number;
+  body: string;
+  headers: Record<string, unknown>;
+  cookies: { name: string; value: string }[];
+}
+
+interface ErrorDeApi {
+  error?: { codigo?: string; mensaje?: string; detalles?: { campo?: string; mensaje?: string }[] };
+}
+
+const COOKIE_DE_SESION = 'arrancar_sesion';
+const DEMASIADAS = 429;
+const INTENTOS = 10;
+const ESPERA_POR_OMISION_EN_SEGUNDOS = 60;
+
+/** La primera respuesta inesperada detiene la carga. No lleva contraseñas, cookies ni el cuerpo enviado. */
+export class FalloDeDemo extends Error {}
+
+function fallo(ruta: string, { statusCode, body }: Respuesta): FalloDeDemo {
+  const { error } = (body.startsWith('{') ? JSON.parse(body) : {}) as ErrorDeApi;
+  const detalles = Array.isArray(error?.detalles) ? error.detalles : [];
+  const campos = detalles.map((detalle) => `${detalle.campo}: ${detalle.mensaje}`).join('; ');
+  const causa = [error?.codigo, error?.mensaje, campos].filter(Boolean).join(' · ');
+  return new FalloDeDemo(`${ruta} respondió ${statusCode}. ${causa}`);
+}
+
+const esperarMs = (ms: number): Promise<void> => new Promise((listo) => setTimeout(listo, ms));
+
+/** Navegador de la demo: guarda la cookie y habla con la aplicación por las mismas rutas que la pantalla. */
+export class ClienteDeDemo {
+  private cookie: string | null = null;
+
+  constructor(
+    private readonly app: AplicacionDeDemo,
+    private readonly esperar: (ms: number) => Promise<void> = esperarMs,
+  ) {}
+
+  async iniciarSesion(usuario: string, contrasena: string): Promise<void> {
+    await this.post('/api/autenticacion/iniciar-sesion', { usuario, contrasena });
+  }
+
+  get<Cuerpo>(url: string): Promise<Cuerpo> {
+    return this.enviar<Cuerpo>('GET', url);
+  }
+
+  post<Cuerpo>(url: string, cuerpo?: object): Promise<Cuerpo> {
+    return this.enviar<Cuerpo>('POST', url, cuerpo);
+  }
+
+  put<Cuerpo>(url: string, cuerpo?: object): Promise<Cuerpo> {
+    return this.enviar<Cuerpo>('PUT', url, cuerpo);
+  }
+
+  /** Ante un 429, que no procesó nada, espera lo que pide la respuesta y reintenta. */
+  private async enviar<Cuerpo>(method: Metodo, url: string, payload?: object): Promise<Cuerpo> {
+    for (let intento = 1; ; intento += 1) {
+      const respuesta = await this.pedir(method, url, payload);
+      if (respuesta.statusCode < 400) return (respuesta.body ? JSON.parse(respuesta.body) : null) as Cuerpo;
+      if (respuesta.statusCode !== DEMASIADAS || intento >= INTENTOS) throw fallo(`${method} ${url}`, respuesta);
+      const segundos = Number(respuesta.headers['retry-after']) || ESPERA_POR_OMISION_EN_SEGUNDOS;
+      await this.esperar(segundos * 1000);
+    }
+  }
+
+  private async pedir(method: Metodo, url: string, payload?: object): Promise<Respuesta> {
+    const headers: Record<string, string> = this.cookie ? { cookie: `${COOKIE_DE_SESION}=${this.cookie}` } : {};
+    const respuesta = (await this.app.inject({ method, url, payload, headers })) as unknown as Respuesta;
+    const nueva = respuesta.cookies.find(({ name }) => name === COOKIE_DE_SESION);
+    if (nueva) this.cookie = nueva.value || null;
+    return respuesta;
+  }
+}
+
+/** Una sesión por usuario: cada uno inicia sesión una sola vez, porque el inicio admite 10 intentos por minuto. */
+export class SesionesDeDemo {
+  private readonly abiertas = new Map<string, ClienteDeDemo>();
+
+  constructor(
+    private readonly app: AplicacionDeDemo,
+    private readonly contrasena: string,
+  ) {}
+
+  async de(usuario: string): Promise<ClienteDeDemo> {
+    const abierta = this.abiertas.get(usuario);
+    if (abierta) return abierta;
+    const cliente = new ClienteDeDemo(this.app);
+    await cliente.iniciarSesion(usuario, this.contrasena);
+    this.abiertas.set(usuario, cliente);
+    return cliente;
+  }
+}
