@@ -11,6 +11,7 @@ import type {
   ResolutorDeEnlaces,
 } from '../../puertos/puertos-de-hechos.js';
 import type { CargaInicial } from '../../puertos/carga-inicial.js';
+import type { LlavesDeEnlaceDeLosModulos } from '../../puertos/enlaces.js';
 import type { RepartosDeInventarios } from '../../puertos/repartos-de-inventarios.js';
 
 /** Lo que usan los casos de uso de los hechos: las partidas, los enlaces y la bandeja. */
@@ -28,6 +29,8 @@ export interface DependenciasDeHechos extends Pick<
   pendientes: EventosPorProcesar;
   repartos: RepartosDeInventarios;
   cargaInicial: CargaInicial;
+  /** Con qué nombre se conoce la llave de un enlace que falta. */
+  llaves: LlavesDeEnlaceDeLosModulos;
 }
 
 export interface DependenciasDeConsultaDeHechos {

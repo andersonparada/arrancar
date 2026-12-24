@@ -169,7 +169,7 @@ describe('H5: una cuenta inactiva que usó la partida original', () => {
 
     expect(e.hechos.de(baja.id)?.errorDetalle).toBe(
       `La cuenta ${gasto.codigo} ${gasto.instantanea().nombre} está inactiva y la usó la partida original. ` +
-        'Reactívela y vuelva a procesar. Si al final queda con saldo, trasládelo.',
+        'Reactívela y pulse «Volver a procesar» en «Hechos sin partida». Si al final queda con saldo, trasládelo.',
     );
   });
 });

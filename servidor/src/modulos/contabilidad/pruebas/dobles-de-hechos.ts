@@ -1,6 +1,8 @@
 import { clasificacionesDelEvento, EVENTOS_DE_CLASIFICACION } from '../dominio/hechos/movimientos-de-la-linea.js';
 import { LLAVES_DEL_DOCUMENTO } from '../aplicacion/puertos/puertos-de-hechos.js';
-import type { RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import type { LlaveDeEnlace, RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
+import type { LlavesDeEnlaceDeLosModulos } from '../aplicacion/puertos/enlaces.js';
 import type {
   CalendarioContable,
   DatosDeProveedor,
@@ -211,5 +213,14 @@ export class EventosEnMemoria implements EventosPorProcesar {
         const hecho = this.hechos.de(evento.id);
         return !hecho || hecho.estado === 'pendiente' || hecho.estado === 'con_error';
       });
+  }
+}
+
+/** Las llaves que ofrecen los módulos, las que la prueba ponga por rol. */
+export class LlavesDeEnlaceEnMemoria implements LlavesDeEnlaceDeLosModulos {
+  readonly porRol = new Map<RolDeCuenta, LlaveDeEnlace[]>();
+
+  async de(_operador: Operador, rol: RolDeCuenta): Promise<LlaveDeEnlace[]> {
+    return this.porRol.get(rol) ?? [];
   }
 }

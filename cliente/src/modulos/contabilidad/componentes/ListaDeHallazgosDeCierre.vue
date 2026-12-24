@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CircleAlert, TriangleAlert } from 'lucide-vue-next';
+import { RouterLink } from 'vue-router';
 import type { Hallazgo } from '../servicios/periodos.api';
 import { hallazgosOrdenados } from '../composables/logica-de-cierre';
 
@@ -29,6 +30,14 @@ defineProps<{ hallazgos: Hallazgo[] }>();
           hallazgo.nivel === 'pide_motivo' ? 'Pide motivo para cerrar: ' : 'Aviso: '
         }}</span>
         {{ hallazgo.mensaje }}
+        <RouterLink
+          v-if="hallazgo.codigo === 'hechos_sin_partida'"
+          v-permiso="'contabilidad.reportes.ver'"
+          :to="{ name: 'contabilidad.reportes.hechos' }"
+          class="block underline"
+        >
+          Ir a «Hechos sin partida»
+        </RouterLink>
       </p>
     </li>
   </ul>

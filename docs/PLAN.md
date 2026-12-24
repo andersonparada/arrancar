@@ -8398,3 +8398,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   rutas de accesos por usuario pasan el id a minúsculas (Planilla pendiente), y se arreglan la bitácora en celular y
   varios textos. Core `0051`. Decisiones y pendientes en `docs/modulos/diseno-rls-de-core.md`, «SOP-1e: lo
   programado». Falta la revisión de `seguridad`, verlo en el navegador y la suite completa.
+- **2026-12-24 (Contabilidad CT-REP)**: «Hechos sin partida» tiene el botón «Volver a procesar», que dice cuántos
+  entraron y cuántos siguen con error. El motivo de una cuenta sin enlazar nombra el rol y el concepto (no su
+  identificador) y lleva a «Enlaces contables», y los avisos que pedían volver a procesar nombran el botón. Sin
+  migraciones (`docs/modulos/diseno-contabilidad.md`, «CT-REP hecho»).

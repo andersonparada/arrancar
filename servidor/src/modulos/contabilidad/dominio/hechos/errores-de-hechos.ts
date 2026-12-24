@@ -1,12 +1,36 @@
 import { ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
 import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
+import { DEFINICIONES_DE_ROLES } from '../roles-de-enlace.js';
+
+/** El botón de «Hechos sin partida»; los motivos que piden volver a procesar lo nombran igual. */
+const VOLVER_A_PROCESAR = 'pulse «Volver a procesar» en «Hechos sin partida»';
+
+/** Qué falta enlazar, con nombres: nunca el identificador del registro de la llave. */
+function enlaceQueFalta(rol: RolDeCuenta, llave: string | null, nombreDeLlave?: string): string {
+  const { nombre, nombreDeLlave: clase } = DEFINICIONES_DE_ROLES[rol];
+  const base = `Falta enlazar una cuenta contable al rol «${nombre}»`;
+  if (!llave || !clase) return `${base}.`;
+  if (!nombreDeLlave) return `${base}, que se elige por ${clase.toLowerCase()}.`;
+  // «rol «Concepto bancario» para «X» (concepto bancario)» diría dos veces lo mismo.
+  const aclaracion = clase.toLowerCase() === nombre.toLowerCase() ? '' : ` (${clase.toLowerCase()})`;
+  return `${base} para «${nombreDeLlave}»${aclaracion}.`;
+}
 
 /** Una línea de la partida usa un rol que la empresa no ha enlazado a una cuenta. El hecho queda con error visible. */
 export class FaltaEnlace extends ReglaDeNegocioInfringida {
   readonly codigo = 'falta_enlace';
 
-  constructor(rol: RolDeCuenta, llave: string | null) {
-    super(`Falta enlazar una cuenta contable al rol «${rol}»${llave ? ` (llave ${llave})` : ''}.`, { rol, llave });
+  readonly rol: RolDeCuenta;
+
+  readonly llave: string | null;
+
+  constructor(rol: RolDeCuenta, llave: string | null, nombreDeLlave?: string) {
+    super(`${enlaceQueFalta(rol, llave, nombreDeLlave)} Elíjala en «Enlaces contables» y ${VOLVER_A_PROCESAR}.`, {
+      rol,
+      llave,
+    });
+    this.rol = rol;
+    this.llave = llave;
   }
 }
 
@@ -37,10 +61,8 @@ export class AltaPorContabilizar extends ReglaDeNegocioInfringida {
 
   constructor(nombre: string) {
     super(
-      `El evento ${nombre} cancela un documento cuyo alta aún no se contabiliza; se vuelve a procesar tras el alta.`,
-      {
-        nombre,
-      },
+      `El evento ${nombre} cancela un documento cuyo alta aún no se contabiliza; cuando el alta esté, ${VOLVER_A_PROCESAR}.`,
+      { nombre },
     );
   }
 }
@@ -52,11 +74,11 @@ export interface EsperaDelOrigen {
   fecha: string;
 }
 
-const EN_EL_CIERRE = 'Después revise el cierre del mes: ahí se vuelven a procesar.';
+const DESPUES_DE_CORREGIR = `Después ${VOLVER_A_PROCESAR}.`;
 
 const CAMBIO_EN_ESPERA =
   'Este movimiento tiene una corrección o un cambio de concepto anterior sin contabilizar. Corrija lo que le falta ' +
-  'y revise el cierre del mes: ahí se vuelven a procesar, en el orden en que se hicieron.';
+  `y ${VOLVER_A_PROCESAR}: entran en el orden en que se hicieron.`;
 
 function loQueEspera({ esCosto, fecha }: EsperaDelOrigen): string {
   const [anio, mes, dia] = fecha.split('-');
@@ -64,7 +86,7 @@ function loQueEspera({ esCosto, fecha }: EsperaDelOrigen): string {
   return (
     `${este} espera a que se contabilice un cambio anterior (corrección o cambio de concepto) del movimiento bancario ` +
     `del que salió, del ${dia}/${mes}/${anio}. Corrija primero ese hecho, que también está en «Hechos sin partida»; ` +
-    `${este.toLowerCase()} no necesita cambios. ${EN_EL_CIERRE}`
+    `${este.toLowerCase()} no necesita cambios. ${DESPUES_DE_CORREGIR}`
   );
 }
 
@@ -152,9 +174,10 @@ export class OrigenPorContabilizar extends ReglaDeNegocioInfringida {
   readonly codigo = 'origen_por_contabilizar';
 
   constructor(nombre: string) {
-    super(`El evento ${nombre} espera a que su documento de origen se contabilice; se vuelve a procesar después.`, {
-      nombre,
-    });
+    super(
+      `El evento ${nombre} espera a que su documento de origen se contabilice; cuando lo esté, ${VOLVER_A_PROCESAR}.`,
+      { nombre },
+    );
   }
 }
 
@@ -190,7 +213,7 @@ export class OrigenConCostoAsignado extends ReglaDeNegocioInfringida {
 
   constructor(nombre: string) {
     super(
-      `El evento ${nombre} cancela un documento con un costo asignado a un cultivo, o un mes con cargos por depreciación, todavía vigentes. Anule primero la asignación o el cargo en Cultivos y vuelva a procesar.`,
+      `El evento ${nombre} cancela un documento con un costo asignado a un cultivo, o un mes con cargos por depreciación, todavía vigentes. Anule primero la asignación o el cargo en Cultivos y ${VOLVER_A_PROCESAR}.`,
       { nombre },
     );
   }
@@ -220,7 +243,7 @@ export class HechoNoSeResuelveAMano extends ReglaDeNegocioInfringida {
   readonly codigo = 'hecho_no_se_resuelve_a_mano';
 
   constructor() {
-    super('Ese hecho no se marca resuelto a mano: corrija su causa y vuelva a procesar.');
+    super(`Ese hecho no se marca resuelto a mano: corrija su causa y ${VOLVER_A_PROCESAR}.`);
   }
 }
 

@@ -56,13 +56,13 @@ function estadoDe({ omitidas, yaAsentadas }: Completadas, hechas: boolean[]): Es
   return todasDeLaApertura ? 'anterior_al_inicio' : 'sin_partida';
 }
 
-/** Completa las partidas de un evento y las asienta todas en el mismo punto de guardado. */
 /** Qué aguarda y de cuándo es el cambio que lo frena. */
 const esperaDe = (evento: EventoParaRegla, anterior: EventoParaRegla) => ({
   esCosto: evento.nombre.startsWith('cultivos.'),
   fecha: fechaLocalEn(anterior.ocurridoEn, ZONA_HORARIA_POR_OMISION),
 });
 
+/** Completa las partidas de un evento y las asienta todas en el mismo punto de guardado. */
 export class GeneradorDeHecho {
   private readonly generador: GeneradorDePartida;
   private readonly resolutor: ResolutorDelOrigen;
