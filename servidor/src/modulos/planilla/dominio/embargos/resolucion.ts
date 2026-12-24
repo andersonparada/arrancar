@@ -59,11 +59,14 @@ const ORDENAN_CESAR: readonly TipoDeResolucion[] = ['levantamiento', 'reduccion_
 /** ¿Es de las que mandan dejar de retener? */
 export const ordenaCesar = ({ tipo }: Pick<DatosDeResolucion, 'tipo'>): boolean => ORDENAN_CESAR.includes(tipo);
 
-/** ¿Manda dejar de retener y la fecha que dice ya llegó? */
-export const yaMandaCesar = (
+/**
+ * ¿Levanta la orden y la fecha que dice ya llegó? Solo entonces se puede decir que el juzgado manda dejar de retener:
+ * una reducción o aclaración sirve de sustento para terminar (§43.6), pero la orden sigue en pie.
+ */
+export const yaLevanta = (
   { tipo, dejaDeRetenerDesde }: Pick<DatosDeResolucion, 'tipo' | 'dejaDeRetenerDesde'>,
   hoy: string,
-): boolean => ordenaCesar({ tipo }) && (dejaDeRetenerDesde === null || dejaDeRetenerDesde <= hoy);
+): boolean => tipo === 'levantamiento' && (dejaDeRetenerDesde === null || dejaDeRetenerDesde <= hoy);
 
 /**
  * Terminar un embargo lo ordena un levantamiento, o una reducción o aclaración, y desde la fecha que diga.

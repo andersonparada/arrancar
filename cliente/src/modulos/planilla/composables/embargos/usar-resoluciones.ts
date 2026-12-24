@@ -103,7 +103,8 @@ export function usarResoluciones({ nombreDe, alCambiar, alTerminar }: Contexto) 
 
   const cerrar = () => (ventana.value = cerrada());
   const terminarLaOrden = (): void => {
-    const resolucion = resolucionQueTermina(datos.resumen.value);
+    const { descuento } = ventana.value;
+    const resolucion = descuento && resolucionQueTermina(datos.resumen.value, descuento.id);
     if (resolucion) terminar?.(resolucion);
   };
   return { ventana, ...datos, registro, anulacion, devolucion, abrir, cerrar, terminarLaOrden };

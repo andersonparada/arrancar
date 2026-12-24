@@ -3,7 +3,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiDescuentos, type Descuento, type DescuentoConAdvertencias } from '../../servicios/descuentos.api';
-import { motivoDelLevantamiento } from '../embargos/avisos-de-la-orden';
+import { motivoDelCierre } from '../embargos/avisos-de-la-orden';
 import type { ResolucionQueTermina } from '../embargos/usar-resoluciones';
 import {
   ENLACE_A_LA_BANDEJA,
@@ -78,7 +78,7 @@ function usarAperturas(edicion: Ref<EdicionDeCierre>, { nombreDe, bancosActivo }
     const yaEsta = abierta && accion === 'terminar' && edicion.value.descuento?.id === descuento.id;
     if (!yaEsta) abrir('terminar', descuento);
     edicion.value.resolucionId = resolucion.id;
-    edicion.value.motivo ||= motivoDelLevantamiento(resolucion);
+    edicion.value.motivo ||= motivoDelCierre(resolucion);
   };
   return { abrir, terminarPor };
 }

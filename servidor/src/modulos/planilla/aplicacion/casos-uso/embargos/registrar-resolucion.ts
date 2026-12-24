@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { resolucionValida, yaMandaCesar, type DatosDeResolucion } from '../../../dominio/embargos/resolucion.js';
+import { resolucionValida, yaLevanta, type DatosDeResolucion } from '../../../dominio/embargos/resolucion.js';
 import { ResolucionInvalida } from '../../../dominio/embargos/errores-de-embargo.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { ResolucionRegistrada, UbicacionDeOrden } from '../../puertos/puertos-de-embargos.js';
@@ -23,8 +23,8 @@ export class RegistrarResolucion {
 
   /**
    * Registra lo que comunicó el juzgado desde la ficha de una orden, con las demás órdenes que nombra. No mueve dinero ni
-   * cambia la orden. Queda en la auditoría. Si ya manda dejar de retener, `terminacion` dice cómo terminar la orden en
-   * el mismo paso: hasta que se termine, la planilla la sigue reteniendo.
+   * cambia la orden. Queda en la auditoría. Si es un levantamiento que ya rige, `terminacion` dice cómo terminar la
+   * orden en el mismo paso: hasta que se termine, la planilla la sigue reteniendo.
    * @throws EmbargosSinPermiso, MontosSinPermiso, RecursoNoEncontrado o ResolucionInvalida.
    */
   ejecutar(operador: Operador, datos: Datos) {
@@ -36,7 +36,7 @@ export class RegistrarResolucion {
   }
 
   private async terminacion(operador: Operador, resolucion: ResolucionRegistrada): Promise<FormaDeTerminar | null> {
-    if (!yaMandaCesar(resolucion, await this.dependencias.reloj.hoy(operador))) return null;
+    if (!yaLevanta(resolucion, await this.dependencias.reloj.hoy(operador))) return null;
     return formaDeTerminar(this.dependencias, resolucion.descuentoId);
   }
 

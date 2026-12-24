@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Descuento } from '../../servicios/descuentos.tipos';
 import type { Autorizacion, Resolucion, ResumenDeResoluciones } from '../../servicios/embargos.tipos';
-import { motivoDelLevantamiento } from './avisos-de-la-orden';
+import { motivoDelCierre } from './avisos-de-la-orden';
 import { errorDeLaNota, preguntaDe } from './decision-de-autorizacion';
 import { detallesDeLaResolucion } from './detalles-de-autorizacion';
 import { devolucionNueva, erroresDeDevolucion, resumenDeLaDevolucion } from './edicion-de-devolucion';
@@ -165,7 +165,7 @@ describe('los avisos de una orden', () => {
 
   it('terminar por lo que mandó el juzgado trae el motivo escrito', () => {
     const levantada = { tipo: 'levantamiento' as const, numero: 'L-1', fecha: '2026-12-05' };
-    expect(motivoDelLevantamiento(levantada)).toContain('manda dejar de retener');
-    expect(motivoDelLevantamiento(levantada).length).toBeGreaterThanOrEqual(10);
+    expect(motivoDelCierre(levantada)).toContain('manda dejar de retener');
+    expect(motivoDelCierre(levantada).length).toBeGreaterThanOrEqual(10);
   });
 });

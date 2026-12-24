@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { DevolucionAutorizada } from '../../../dominio/embargos/devolucion.js';
-import { ordenaCesar, ordenaDevolver } from '../../../dominio/embargos/resolucion.js';
+import { ordenaCesar, ordenaDevolver, yaLevanta } from '../../../dominio/embargos/resolucion.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { SolicitudPendiente } from '../../dto/solicitud-pendiente.dto.js';
 import type { ResolucionRegistrada } from '../../puertos/puertos-de-embargos.js';
@@ -22,7 +22,7 @@ export interface ResolucionDeLaOrden extends ResolucionRegistrada {
 
 export interface ResumenDeResoluciones {
   resoluciones: ResolucionDeLaOrden[];
-  /** Cómo terminar hoy la orden que alguna resolución manda dejar de retener; nulo si nada lo manda o ya se pidió. */
+  /** Cómo terminar hoy la orden que un levantamiento de su ficha deja sin efecto; nulo si no lo hay o ya se pidió. */
   terminacion: FormaDeTerminar | null;
   /** Lo pedido sobre la orden que espera a otra persona. */
   pendientes: SolicitudPendiente[];
@@ -94,10 +94,11 @@ export class ListarResoluciones {
       usuarioId: operador.usuarioId,
       yaPedida: pendientes.some(({ tipo }) => tipo === 'devolver'),
     };
-    const sirve = conPermiso.some(({ sirveParaTerminar }) => sirveParaTerminar);
+    // Nombrar no es levantar: solo cuenta el levantamiento registrado en la ficha de esta orden.
+    const levantada = todas.some((r) => r.descuentoId === descuentoId && yaLevanta(r, hoy));
     return {
       resoluciones: conPermiso,
-      terminacion: sirve ? await formaDeTerminar(this.dependencias, descuentoId) : null,
+      terminacion: levantada ? await formaDeTerminar(this.dependencias, descuentoId) : null,
       pendientes,
       retenidoPorOtraOrden: await devoluciones.retenidoPorOtraOrden(descuentoId),
       ...cifras(medidas),

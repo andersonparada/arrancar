@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ordenaDevolver, resolucionValida, type DatosDeResolucion } from './resolucion.js';
+import { ordenaDevolver, resolucionValida, yaLevanta, type DatosDeResolucion } from './resolucion.js';
 
 const levantamiento: DatosDeResolucion = {
   tipo: 'levantamiento',
@@ -34,5 +34,15 @@ describe('la resolución del juzgado', () => {
     expect(() => resolucionValida({ ...levantamiento, ...cambios }, '2026-03-20')).toThrow(
       expect.objectContaining({ codigo: 'resolucion_invalida' }),
     );
+  });
+});
+
+describe('lo que levanta una orden', () => {
+  it('solo el levantamiento, y desde la fecha que diga', () => {
+    const desde = { tipo: 'levantamiento' as const, dejaDeRetenerDesde: '2026-03-20' };
+
+    expect(yaLevanta(desde, '2026-03-20')).toBe(true);
+    expect(yaLevanta(desde, '2026-03-19')).toBe(false);
+    expect(yaLevanta({ tipo: 'reduccion_o_aclaracion', dejaDeRetenerDesde: null }, '2026-03-20')).toBe(false);
   });
 });

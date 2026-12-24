@@ -38,7 +38,12 @@ const { edicion, errores, enviando } = registro;
         <CamposDeResolucion v-model="edicion" :errores="errores" :otras="otras" />
       </form>
       <template v-else-if="resumen">
-        <AvisosDeLaOrden :resumen="resumen" :puede-terminar="puedeRegistrar" @terminar="pantalla.terminarLaOrden" />
+        <AvisosDeLaOrden
+          :resumen="resumen"
+          :descuento="ventana.descuento"
+          :puede-terminar="puedeRegistrar"
+          @terminar="pantalla.terminarLaOrden"
+        />
         <ListaDeResoluciones
           :resoluciones="resumen.resoluciones"
           :anulacion="anulacion"
