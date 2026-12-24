@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { useId } from 'vue';
-import { errorDeNumeroEscrito } from '@/modulos/core/utilidades/numero-escrito';
+import { errorDeCifra } from '@/modulos/core/utilidades/cifra-escrita';
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { Minus, Plus } from 'lucide-vue-next';
 
 /** Cuántas personas fueron, con botones grandes para el celular o escribiendo el número. */
@@ -10,9 +11,12 @@ const emit = defineEmits<{ cambiar: [personas: number] }>();
 const id = useId();
 const boton =
   'flex size-12 shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-tierra-300 disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none dark:bg-tierra-900 dark:ring-tierra-600';
+/** Personas completas y hasta el tope: nada se recorta por su cuenta. */
+const errorDePersonas = (texto: string): string | null =>
+  errorDeCifra(texto, 0) ?? (Number(sinMiles(texto)) > props.tope ? `Son como máximo ${props.tope} personas.` : null);
 /** Lo mal escrito no cambia la cuenta: la casilla lo explica y no deja guardar. */
 const escribir = (texto: string) => {
-  if (!errorDeNumeroEscrito(texto)) emit('cambiar', Number(texto));
+  if (!errorDePersonas(texto)) emit('cambiar', Number(texto));
 };
 </script>
 
@@ -34,6 +38,7 @@ const escribir = (texto: string) => {
         :valor="personas"
         etiqueta="Personas"
         modo-de-entrada="numeric"
+        :revisar="errorDePersonas"
         class="h-12 w-20 rounded-xl border-0 bg-white text-center text-xl font-semibold ring-1 ring-tierra-300 focus:ring-2 focus:ring-campo-500 dark:bg-tierra-800 dark:ring-tierra-600"
         :aria-invalid="!!error"
         @cambiar="escribir"

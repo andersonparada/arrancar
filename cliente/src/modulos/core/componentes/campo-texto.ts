@@ -11,6 +11,11 @@ export interface PropsDeCampo {
   paso?: string;
   /** Teclado que ofrece el celular (p. ej. `decimal` para cantidades escritas como texto). */
   modoDeEntrada?: 'text' | 'decimal' | 'numeric' | 'search';
+  /**
+   * En un campo de número, lo que además debe cumplir lo escrito (sin signo, tantos decimales…): devuelve qué corregir.
+   * Se ve bajo el campo y, mientras se vea, no se puede guardar.
+   */
+  revisar?: (escrito: string) => string | null;
 }
 
 export interface PropsDeCampoDeTexto extends PropsDeCampo {

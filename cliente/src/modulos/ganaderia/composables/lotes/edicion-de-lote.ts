@@ -1,3 +1,4 @@
+import { errorDeCifra } from '@/modulos/core/utilidades/cifra-escrita';
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDeEdicionDeLote, DatosDeLote, FinalidadDeLote, FichaDeLote } from '../../servicios/lotes.api';
@@ -54,12 +55,15 @@ const metaParaEditar = (kilos: string | null, unidad: UnidadDePeso, decimales: n
   return String(Number(valor.toFixed(decimales)));
 };
 
-/** Lo escrito en la unidad de la empresa, en kilos con los decimales dados; `null` si está vacío. */
+/**
+ * Lo escrito en la unidad de la empresa, en kilos con los decimales dados; `null` si está vacío. Lo que no sirve tal como
+ * está (negativo, decimales de más) viaja igual: el servidor lo rechaza en vez de guardar otra cifra.
+ */
 const metaEnKilos = (texto: string | number, unidad: UnidadDePeso, decimales: number): string | null => {
   const escrito = textoONulo(texto);
   if (escrito === null) return null;
   const valor = Number(sinMiles(String(escrito)));
-  if (!Number.isFinite(valor)) return String(escrito);
+  if (errorDeCifra(escrito, decimales)) return String(escrito);
   return (unidad === 'lb' ? valor / LIBRAS_POR_KILO : valor).toFixed(decimales);
 };
 

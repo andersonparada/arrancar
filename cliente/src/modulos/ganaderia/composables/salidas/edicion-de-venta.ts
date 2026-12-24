@@ -46,7 +46,7 @@ function erroresDePesoYPrecio(
 ): Record<string, string> {
   const errores: Record<string, string> = {};
   if (edicion.pesoTotal.trim() && enKilos(edicion.pesoTotal) === null)
-    errores.pesoTotal = 'Escriba el peso como un número mayor que cero, o déjelo vacío.';
+    errores.pesoTotal = 'Escriba el peso como un número mayor que cero, con hasta 2 decimales, o déjelo vacío.';
   if (estaMalEscrito(edicion.precioPorKg, 4))
     errores.precioPorKg = 'Escriba el precio por kilo como un número mayor que cero, con hasta 4 decimales.';
   if (estaMalEscrito(edicion.precioTotal, 2))

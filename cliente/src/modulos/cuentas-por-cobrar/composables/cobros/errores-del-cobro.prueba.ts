@@ -90,3 +90,14 @@ describe('errores del cobro', () => {
     expect(erroresDelCobro(conRetencion, cargos)).toEqual({});
   });
 });
+
+describe('monto recibido mal escrito (5N1)', () => {
+  it.each(['1950.001', '1000.555', '1.000.50', '-5', '300,00'])(
+    '«%s» se explica en su campo, no como «cobra de más»',
+    (monto) => {
+      const { monto: error } = erroresDelCobro(edicion({ aplicado: { '1': '100.00' }, monto }), cargos);
+      expect(error).toBeTruthy();
+      expect(error).not.toContain('más de lo que recibió');
+    },
+  );
+});

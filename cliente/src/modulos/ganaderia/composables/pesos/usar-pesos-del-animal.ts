@@ -33,7 +33,7 @@ function usarVentanaDePesaje(animalId: string, unidad: Unidad, recargar: () => P
   async function guardar(): Promise<void> {
     const datos = datosDeEdicionDePesaje(edicion.value, unidad.unidad.value);
     if (!datos) {
-      errores.value = { pesoKg: 'Escriba el peso como un número mayor que cero.' };
+      errores.value = { pesoKg: 'Escriba el peso como un número mayor que cero, con hasta 2 decimales.' };
       return;
     }
     const id = edicion.value.id;

@@ -2,7 +2,7 @@
 import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { Minus, Plus } from 'lucide-vue-next';
 import { useId } from 'vue';
-import { sumarMedio } from '../../composables/labores/edicion-de-labor';
+import { errorDeJornales, sumarMedio } from '../../composables/labores/edicion-de-labor';
 
 /** Jornales con botones grandes de medio en medio (−/+); también se puede escribir el número. */
 defineProps<{ etiqueta: string; ayuda?: string; error?: string }>();
@@ -28,6 +28,7 @@ const clasesDelBoton =
         :id="id"
         :valor="modelo"
         :etiqueta="etiqueta"
+        :revisar="errorDeJornales"
         :aria-invalid="!!error"
         :aria-describedby="error || ayuda ? `${id}-nota` : undefined"
         class="h-12 min-w-0 flex-1 rounded-xl border-0 bg-white text-center text-xl font-semibold tabular-nums ring-1 ring-tierra-200 focus:ring-2 focus:ring-campo-500 aria-invalid:ring-red-500 dark:bg-tierra-800 dark:ring-tierra-700"

@@ -95,3 +95,10 @@ describe('otra igual', () => {
     expect(siguiente.renglones).toEqual([{ clave: 1, existencia: null, cantidad: '' }]);
   });
 });
+
+describe('una cantidad de insumo con decimales de más (NUM-2)', () => {
+  it('no se redondea: pide corregirla', () => {
+    const renglones = [{ clave: 1, existencia: 'a1|', cantidad: '1.00005' }];
+    expect(faltaParaGuardar(completa({ renglones }), contexto)).toContain('4 decimales');
+  });
+});

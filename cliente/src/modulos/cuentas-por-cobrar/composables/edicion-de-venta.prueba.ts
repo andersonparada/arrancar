@@ -107,3 +107,11 @@ describe('lote de la línea', () => {
     expect(lineasPedidas(ponerLote(lineas, 'p', 'l1'))[0]).toMatchObject({ loteId: 'l1' });
   });
 });
+
+describe('más y menos sobre una cantidad mal escrita (NUM-2)', () => {
+  it.each(['1,5', '1.00001'])('«%s» no se reemplaza ni quita el renglón', (cantidad) => {
+    const lineas = ponerCantidad(agregarAlCarrito([], gaseosa), 'g', cantidad);
+    expect(sumarCantidad(lineas, 'g', 1)[0]?.cantidad).toBe(cantidad);
+    expect(sumarCantidad(lineas, 'g', -1)[0]?.cantidad).toBe(cantidad);
+  });
+});

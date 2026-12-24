@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   datosDeLabor,
+  errorDeJornales,
   faltaParaGuardar,
   jornalesConIgssDeLaLabor,
   jornalesDeLaLabor,
@@ -156,5 +157,28 @@ describe('jornales que se anotan en El día de la cuadrilla', () => {
 
     expect(datos).toMatchObject({ jornales: '0.00', jornalesConIgss: '0.00', tarifa: null, trabajadores: [] });
     expect(datos.areaTrabajadaM2).toBe('500');
+  });
+});
+
+describe('jornales que no son medios o son negativos (NUM-2)', () => {
+  it.each([
+    ['1.3', 'de medio en medio'],
+    ['-2', 'signo menos'],
+    ['1,5', 'la coma solo separa miles'],
+    ['10001', 'máximo es 10,000'],
+  ])('«%s» no se redondea: no deja guardar y dice por qué', (escrito, motivo) => {
+    expect(errorDeJornales(escrito)).toContain(motivo);
+    expect(faltaParaGuardar(completa({ jornales: escrito }))).toContain(motivo);
+    expect(faltaParaGuardar(completa({ jornalesConIgss: escrito }))).toContain('Jornales con IGSS');
+  });
+
+  it('en el detalle dice de qué trabajador es', () => {
+    const trabajadores = [{ ...trabajadorNuevo(1), jornaleroId: 'j1', jornales: '1.3' }];
+    expect(faltaParaGuardar(completa({ conDetalle: true, trabajadores }))).toMatch(/^Jornales de 1: /);
+  });
+
+  it('los botones no reemplazan lo mal escrito', () => {
+    expect(sumarMedio('1.3', 1)).toBe('1.3');
+    expect(sumarMedio('-2', -1)).toBe('-2');
   });
 });

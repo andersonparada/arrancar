@@ -63,3 +63,13 @@ describe('renglones de un documento', () => {
     expect(sinRenglonesVacios([renglonNuevo(), renglonNuevo('a1')])).toHaveLength(1);
   });
 });
+
+describe('escanear sobre una cantidad mal escrita (NUM-2)', () => {
+  it.each(['1,5', '1.00005', '-2'])('«%s» no se reemplaza ni se redondea', (cantidad) => {
+    expect(agregarLeido([renglonNuevo('a1', cantidad)], 'a1')[0]?.cantidad).toBe(cantidad);
+  });
+
+  it('con coma de miles bien puesta suma', () => {
+    expect(agregarLeido([renglonNuevo('a1', '1,000')], 'a1')[0]?.cantidad).toBe('1001');
+  });
+});

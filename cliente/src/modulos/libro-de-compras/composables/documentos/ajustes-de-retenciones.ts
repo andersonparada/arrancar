@@ -16,7 +16,8 @@ const aCentavos = (monto: string): number => Math.round(Number(monto) * 100);
 /** El monto escrito difiere del propuesto: solo entonces es un ajuste (y pide motivo). */
 export function cambiaLoPropuesto(ajuste: AjusteEnEdicion, retencion: RetencionDeDocumento): boolean {
   const monto = montoEnTexto(ajuste.monto);
-  return monto !== null && aCentavos(monto) !== aCentavos(retencion.montoPropuesto);
+  // Se compara lo escrito tal cual: redondeado, «10.001» parecería «10.00» y se omitiría sin aviso.
+  return monto !== null && Number(monto) !== Number(retencion.montoPropuesto);
 }
 
 /** Falta el motivo de un ajuste que sí cambia el monto. */

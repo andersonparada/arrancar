@@ -1,4 +1,6 @@
+import { errorDeCifra } from '@/modulos/core/utilidades/cifra-escrita';
 import { numeroONulo, textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { DatosDeLabor } from '../../servicios/labores.api';
 
 /** Los jornales se cuentan de medio en medio; el tope es el del servidor (10,000 jornales). */
@@ -53,17 +55,30 @@ export const otraIgual = (anterior: EdicionDeLabor): EdicionDeLabor => ({
   tipoDeLaborId: anterior.tipoDeLaborId,
 });
 
-/** Los medios jornales de un texto (`"2.5"` son 5); lo que no es número o es negativo cuenta como cero. */
-export function mediosDeTexto(texto: string | number): number {
-  const valor = Math.round(Number(textoDeEdicion(texto)) * 2);
-  return Number.isFinite(valor) && valor > 0 ? Math.min(valor, MAXIMO_DE_MEDIOS) : 0;
+const DE_MEDIO_EN_MEDIO = 'Los jornales van de medio en medio (1, 1.5, 2): corrija la cifra.';
+const PASA_DEL_TOPE = 'Son demasiados jornales: el máximo es 10,000.';
+
+const mediosLeidos = (texto: string | number): number => Number(sinMiles(textoDeEdicion(texto).trim())) * 2;
+
+/** Qué corregir en unos jornales escritos; `null` si están vacíos o sirven tal como están. */
+export function errorDeJornales(texto: string | number): string | null {
+  const malEscrito = errorDeCifra(texto, 20);
+  if (malEscrito) return malEscrito;
+  const medios = mediosLeidos(texto);
+  if (!Number.isInteger(medios)) return DE_MEDIO_EN_MEDIO;
+  return medios > MAXIMO_DE_MEDIOS ? PASA_DEL_TOPE : null;
 }
+
+/** Los medios jornales de un texto (`"2.5"` son 5). Lo que no sirve no cuenta: se avisa con `errorDeJornales`. */
+export const mediosDeTexto = (texto: string | number): number => (errorDeJornales(texto) ? 0 : mediosLeidos(texto));
 
 /** Los medios como texto corto: `5` → `"2.5"`, `4` → `"2"`. */
 export const textoDeMedios = (medios: number): string => String(medios / 2);
 
 /** Sube o baja de medio en medio, sin bajar de cero ni pasar del tope. */
 export function sumarMedio(valor: string | number, cambio: 1 | -1): string {
+  // Lo mal escrito no se reemplaza con un toque: se corrige en la casilla.
+  if (errorDeJornales(valor)) return String(valor);
   return textoDeMedios(Math.min(Math.max(mediosDeTexto(valor) + cambio, 0), MAXIMO_DE_MEDIOS));
 }
 
@@ -129,12 +144,26 @@ export const sinJornales = (edicion: EdicionDeLabor): EdicionDeLabor => ({
   tarifa: '',
 });
 
+/** Los jornales escritos que no se pueden guardar tal como están, con dónde están. */
+function jornalesMalEscritos(edicion: EdicionDeLabor): string | null {
+  const escritos: [string, string][] = edicion.conDetalle
+    ? edicion.trabajadores.map(({ jornales }, indice) => [`Jornales de ${indice + 1}`, jornales])
+    : [
+        ['Jornales', edicion.jornales],
+        ['Jornales con IGSS', edicion.jornalesConIgss],
+      ];
+  const malo = escritos.find(([, texto]) => errorDeJornales(texto));
+  return malo ? `${malo[0]}: ${errorDeJornales(malo[1])}` : null;
+}
+
 /** Lo que falta para poder guardar, en palabras del operador; vacío si ya se puede. */
 export function faltaParaGuardar(edicion: EdicionDeLabor): string | null {
   if (!edicion.cicloId) return 'Elija el ciclo.';
   if (!edicion.tipoDeLaborId) return 'Elija la labor.';
   if (edicion.conDetalle && edicion.trabajadores.some(({ jornaleroId }) => !jornaleroId))
     return 'Elija el jornalero de cada renglón o quite el renglón.';
+  const malEscritos = jornalesMalEscritos(edicion);
+  if (malEscritos) return malEscritos;
   if (edicion.conDetalle && edicion.trabajadores.some(({ jornales }) => mediosDeTexto(jornales) === 0))
     return 'Cada trabajador lleva al menos medio jornal.';
   return null;

@@ -1,3 +1,4 @@
+import { REVISE_LOS_CAMPOS } from '../compartido/avisos-del-formulario';
 import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
@@ -28,7 +29,7 @@ async function confirmarYEnviar(
   const faltantes = revisar();
   formulario.errores.value = faltantes;
   if (Object.keys(faltantes).length) {
-    avisos.error('Revise los campos marcados: falta información para guardar.');
+    avisos.error(REVISE_LOS_CAMPOS);
     return;
   }
   if (!(await avisos.confirmar({ titulo, mensaje: resumen(), textoConfirmar: 'Registrar' }))) return;

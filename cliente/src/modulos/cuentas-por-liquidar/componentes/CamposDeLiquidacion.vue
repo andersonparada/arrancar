@@ -14,6 +14,7 @@ import {
   type EdicionDeLiquidacion,
 } from '../composables/liquidacion/edicion-de-liquidacion';
 import type { MediosParaElegir } from '../servicios/opciones.api';
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import CamposDeLoNoLiquidado from './CamposDeLoNoLiquidado.vue';
 
@@ -89,6 +90,7 @@ const hoy = fechaDeHoy();
             tipo="number"
             paso="0.01"
             :error="errores.devuelto"
+            :revisar="errorDeMonto"
             @update:model-value="$emit('devuelto', String($event ?? ''))"
           />
           <CampoTexto
@@ -96,6 +98,8 @@ const hoy = fechaDeHoy();
             etiqueta="Queda sin liquidar"
             tipo="number"
             paso="0.01"
+            :error="errores.noLiquidado"
+            :revisar="errorDeMonto"
             @update:model-value="$emit('noLiquidado', String($event ?? ''))"
           />
         </div>
@@ -105,9 +109,11 @@ const hoy = fechaDeHoy();
           role="status"
         >
           {{
-            cuadre.cuadra
-              ? 'Cuadra con lo que falta por justificar.'
-              : `Faltan ${formatearMonto(cuadre.faltaRepartir)} por repartir.`
+            cuadre.malEscrito
+              ? 'Revise las cifras marcadas: así no se puede cuadrar.'
+              : cuadre.cuadra
+                ? 'Cuadra con lo que falta por justificar.'
+                : `Faltan ${formatearMonto(cuadre.faltaRepartir)} por repartir.`
           }}
         </p>
       </fieldset>

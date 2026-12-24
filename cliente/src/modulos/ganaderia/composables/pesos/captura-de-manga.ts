@@ -82,7 +82,8 @@ export function datosDePesadaDeManga(
 /** Lo que falta para poder tocar «Siguiente», dicho como una instrucción; vacío si ya se puede. */
 export function queFaltaParaPesar(animal: AnimalParaPesar | null, peso: string, unidad: UnidadDePeso): string {
   if (!animal) return 'Escriba el arete y elija el animal.';
-  if (pesoEscritoEnKilos(peso, unidad) === null) return `Escriba el peso en ${unidad === 'lb' ? 'libras' : 'kilos'}.`;
+  if (pesoEscritoEnKilos(peso, unidad) === null)
+    return `Escriba el peso en ${unidad === 'lb' ? 'libras' : 'kilos'}, con hasta 2 decimales.`;
   return '';
 }
 

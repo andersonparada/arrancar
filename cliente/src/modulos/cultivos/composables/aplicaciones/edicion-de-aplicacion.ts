@@ -1,3 +1,4 @@
+import { errorDeCifra } from '@/modulos/core/utilidades/cifra-escrita';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDeAplicacion } from '../../servicios/aplicaciones.api';
 import {
@@ -141,6 +142,8 @@ function faltaEnLosInsumos(edicion: EdicionDeAplicacion): string | null {
   if (escritos.some(({ existencia }) => !existencia)) return 'Elija el insumo de cada renglón o quite el renglón.';
   if (escritos.some(({ cantidad }) => numeroDeCantidad(cantidad) === null))
     return 'Escriba la cantidad de cada insumo, mayor que cero.';
+  const conDecimalesDeMas = escritos.map(({ cantidad }) => errorDeCifra(cantidad, 4)).find(Boolean);
+  if (conDecimalesDeMas) return `Revise la cantidad de un insumo. ${conDecimalesDeMas}`;
   const claves = escritos.map(({ existencia }) => existencia);
   return new Set(claves).size < claves.length
     ? 'Un insumo está repetido: junte las cantidades en un solo renglón.'

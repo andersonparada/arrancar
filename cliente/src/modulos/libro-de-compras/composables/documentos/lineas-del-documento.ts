@@ -1,3 +1,4 @@
+import { pasaDeDecimales } from '@/modulos/core/utilidades/cifra-escrita';
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ConceptoDeGasto } from '../../servicios/conceptos-de-gasto.api';
@@ -52,13 +53,13 @@ export function lineaVacia(): LineaEnEdicion {
 }
 
 /**
- * Un monto escrito como texto con la cantidad de decimales pedida (`12,5` → `12.50`); `null` si está vacío o no es
- * un número.
+ * Un monto escrito como texto con la cantidad de decimales pedida (`12.5` → `12.50`); `null` si está vacío o no es un
+ * número. **Nunca redondea**: con decimales de más viaja tal como se escribió y el servidor lo rechaza.
  */
 export function montoEnTexto(valor: Valor, decimales = 2): string | null {
   const texto = textoONulo(typeof valor === 'string' ? sinMiles(valor) : valor);
   if (texto === null || !Number.isFinite(Number(texto))) return null;
-  return Number(texto).toFixed(decimales);
+  return pasaDeDecimales(texto, decimales) ? texto : Number(texto).toFixed(decimales);
 }
 
 const aCentavos = (valor: Valor): number => Math.round(Number(montoEnTexto(valor) ?? 0) * 100);

@@ -8305,3 +8305,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   ya no montan renglones ni cortan encabezados, la partida se muestra con el Debe primero y con su registro de origen, y
   la hoja de la demo explica lo que faltaba. Sin migraciones ni cambios de importes
   (`docs/modulos/diseno-empresas-de-ejemplo.md`, DEMO-6n).
+- **2026-12-24 — NUM-2 (montos y cantidades mal escritos).** En el cliente, un negativo, un decimal de más o un jornal
+  que no es medio ya no valen cero ni se redondean: se explican bajo el campo y no se envía nada. Sin cambios en el
+  servidor ni migraciones (`docs/modulos/diseno-empresas-de-ejemplo.md`, NUM-2).

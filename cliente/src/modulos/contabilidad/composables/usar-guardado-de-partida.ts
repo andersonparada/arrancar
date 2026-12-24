@@ -7,6 +7,7 @@ import { apiPartidas, type Partida } from '../servicios/partidas.api';
 import {
   datosDePartida,
   lineasConDatos,
+  montoMalEscrito,
   textoDeCentavos,
   totalesDe,
   type PartidaEnFormulario,
@@ -32,11 +33,15 @@ export function resumenDeSalida(formulario: PartidaEnFormulario, salida: 'enviar
   return `${lineasConDatos(formulario)} líneas por ${total}. ${efecto}`;
 }
 
-function confirmarSalida(
+/** Con un monto mal escrito no se guarda nada; enviar o contabilizar, además, se confirman. */
+async function puedeSalir(
   avisos: ReturnType<typeof usarAvisos>,
   formulario: PartidaEnFormulario,
-  salida: 'enviar' | 'contabilizar',
+  salida: SalidaDelFormulario,
 ): Promise<boolean> {
+  const malEscrito = montoMalEscrito(formulario.lineas);
+  if (malEscrito) avisos.error(malEscrito);
+  if (malEscrito || salida === 'borrador') return !malEscrito;
   const titulo = TITULOS[salida];
   return avisos.confirmar({ titulo, mensaje: resumenDeSalida(formulario, salida), textoConfirmar: titulo });
 }
@@ -66,8 +71,7 @@ export function usarGuardadoDePartida(partidaId: string | null, formulario: Ref<
   }
 
   const guardar = async (salida: SalidaDelFormulario): Promise<void> => {
-    if (salida === 'borrador' || (await confirmarSalida(avisos, formulario.value, salida)))
-      await guardarYSeguir(salida);
+    if (await puedeSalir(avisos, formulario.value, salida)) await guardarYSeguir(salida);
   };
 
   return { enviando, errores, guardar };

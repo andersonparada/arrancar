@@ -110,3 +110,10 @@ describe('resumen de las acciones del lote', () => {
     );
   });
 });
+
+describe('metas con decimales de más o negativas (NUM-2)', () => {
+  it('viajan como se escribieron para que el servidor las rechace', () => {
+    const datos = datosDeEdicionDeLote({ ...edicionDeLote(lote), pesoMeta: '350.555', gdpMeta: '-1' });
+    expect([datos.pesoMetaKg, datos.gdpMetaKg]).toEqual(['350.555', '-1']);
+  });
+});

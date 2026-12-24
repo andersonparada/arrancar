@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { h, nextTick } from 'vue';
 import SaldoTranscrito from './SaldoTranscrito.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import { avisar, montarCampo, teclear } from '@/modulos/core/componentes/campo.soporte';
+import { avisar, montarCampo, teclear, type CampoFalso } from '@/modulos/core/componentes/campo.soporte';
 import { primerNumeroMalEscrito } from '@/modulos/core/utilidades/numeros-mal-escritos';
 import type { Conciliacion } from '../../servicios/conciliaciones.api';
 
@@ -30,5 +30,20 @@ describe('saldo transcrito del estado de cuenta', () => {
     teclear(campo!, '1,250.50');
     await nextTick();
     expect(primerNumeroMalEscrito()).toBeNull();
+  });
+
+  it('el aviso se quita en cuanto se corrige, sin salir del campo', async () => {
+    setActivePinia(createPinia());
+    usarSesion().puede = () => true;
+    const formularios: CampoFalso[] = [];
+    const [campo] = montarCampo({ render: () => h(SaldoTranscrito, { conciliacion }) }, formularios);
+    teclear(campo!, '100.555');
+    for (const oyente of formularios[0]!.oyentes.submit ?? []) oyente({ preventDefault: () => undefined });
+    await nextTick();
+    expect(campo!.invalido).toBe(true);
+    avisar(campo!, 'focus');
+    teclear(campo!, '100.55');
+    await nextTick();
+    expect(campo!.invalido).toBe(false);
   });
 });

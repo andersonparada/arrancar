@@ -67,6 +67,7 @@ const tipos = [{ valor: '', texto: 'Según el concepto' }, ...opcionesDeLista(TI
         <CampoTexto
           v-model="linea.otrosImpuestos"
           etiqueta="Otros impuestos"
+          modo-de-entrada="decimal"
           sin-correccion
           :error="errores.otrosImpuestos"
         />

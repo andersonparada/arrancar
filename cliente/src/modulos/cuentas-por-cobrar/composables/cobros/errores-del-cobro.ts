@@ -1,3 +1,4 @@
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { CargoParaCobrar, RetencionPorDescontar } from '../../servicios/tipos-de-cobros';
 import { pideClaseDelAnticipo, resumenDelCobro, type EdicionDeCobro } from './edicion-de-cobro';
@@ -104,6 +105,9 @@ export function erroresDelCobro(
 /** Lo recibido contra lo aplicado: que haya con qué cobrar y que no se cobre de más. */
 function erroresDelDinero(edicion: EdicionDeCobro): Errores {
   const errores: Errores = {};
+  // Un monto mal escrito se explica tal cual: comparar contra él daría un motivo que no es.
+  const malEscrito = edicion.forma === 'solo_retenciones' ? null : errorDeMonto(edicion.monto);
+  if (malEscrito) return { monto: malEscrito };
   const resumen = resumenDelCobro(edicion);
   const conRetenciones = edicion.retencionesElegidas.length + edicion.retencionesNuevas.length > 0;
   if (edicion.forma === 'solo_retenciones' && !conRetenciones) {

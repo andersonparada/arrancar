@@ -134,7 +134,7 @@ export function erroresDeCompra(
     ...erroresDeLlegada(edicion, potreroObligatorio),
   };
   if (edicion.pesoTotal.trim() && enKilos(edicion.pesoTotal) === null)
-    errores.pesoTotal = 'Escriba el peso como un número mayor que cero, o déjelo vacío.';
+    errores.pesoTotal = 'Escriba el peso como un número mayor que cero, con hasta 2 decimales, o déjelo vacío.';
   if (estaMalEscrito(edicion.precioTotal, 2))
     errores.precioTotal = 'Escriba el precio como un número mayor que cero, con hasta 2 decimales, o déjelo vacío.';
   if (edicion.precioTotal.trim() && edicion.precioIncluyeIva === null)

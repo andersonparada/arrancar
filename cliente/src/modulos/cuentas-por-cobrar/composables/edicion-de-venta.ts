@@ -119,7 +119,10 @@ export function sumarCantidad(
 ): LineaDelCarrito[] {
   return lineas.flatMap((linea) => {
     if (linea.productoId !== productoId) return [linea];
-    const actual = cantidadEnDiezmilesimas(linea.cantidad) ?? 0;
+    const leida = cantidadEnDiezmilesimas(linea.cantidad);
+    // Lo mal escrito no se reemplaza (ni se quita el renglón) con un toque: se corrige en su casilla.
+    if (leida === null && linea.cantidad.trim() !== '' && Number(sinMiles(linea.cantidad)) !== 0) return [linea];
+    const actual = leida ?? 0;
     const nueva = actual + delta * 10_000;
     return nueva > 0 ? [{ ...linea, cantidad: cantidadComoTexto(nueva) }] : [];
   });

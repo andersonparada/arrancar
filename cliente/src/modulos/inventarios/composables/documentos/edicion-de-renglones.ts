@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { RenglonSolicitado } from '../../servicios/documentos.api';
 import type { Articulo } from '../../servicios/articulos.api';
@@ -75,13 +76,15 @@ export function articuloDeCodigo(articulos: Articulo[], leido: string): Articulo
 /**
  * Agrega el artículo leído: si ya hay un renglón suyo sin cantidad escrita o con cantidad, suma 1; si no, crea uno
  * con cantidad 1. Así escanear tres veces el mismo código da cantidad 3. Cambia la cantidad del mismo renglón (no una copia): quien lo
- * esté inicializando (lote, unidad) sigue escribiendo en el renglón que se ve.
+ * esté inicializando (lote, unidad) sigue escribiendo en el renglón que se ve. Una cantidad mal escrita no se toca:
+ * se queda a la vista, con su error, para corregirla.
  */
 export function agregarLeido(renglones: EdicionDeRenglon[], articuloId: string): EdicionDeRenglon[] {
   const existente = renglones.find((renglon) => renglon.articuloId === articuloId && renglon.unidadId === null);
   if (!existente) return [...renglones, renglonNuevo(articuloId, '1')];
-  const actual = Number(existente.cantidad);
-  const siguiente = Number.isFinite(actual) && existente.cantidad !== '' ? actual + 1 : 1;
+  const vacia = String(existente.cantidad).trim() === '';
+  if (!vacia && !esCantidadPositiva(existente.cantidad)) return [...renglones];
+  const siguiente = vacia ? 1 : Number(sinMiles(String(existente.cantidad))) + 1;
   existente.cantidad = String(Math.round(siguiente * 10000) / 10000);
   return [...renglones];
 }

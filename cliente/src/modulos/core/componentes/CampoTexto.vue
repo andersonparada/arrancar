@@ -40,6 +40,7 @@ const errorDelServidor = usarErrorDescartable(
 const numero = usarErrorDeNumero(
   () => (esDeNumero.value ? enLaCasilla.value : ''),
   () => props.etiqueta,
+  (texto) => props.revisar?.(texto) ?? null,
 );
 const errorVisible = computed(() => errorDelServidor.value ?? numero.error.value ?? contador.value?.error ?? undefined);
 

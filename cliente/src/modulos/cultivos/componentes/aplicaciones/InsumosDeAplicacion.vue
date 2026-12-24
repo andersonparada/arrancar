@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeCifra } from '@/modulos/core/utilidades/cifra-escrita';
 import { Plus, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -29,6 +30,8 @@ const opcionesDe = (renglon: InsumoEnEdicion) =>
     renglones.value.filter((otro) => otro.clave !== renglon.clave).map(({ existencia }) => existencia),
   );
 const dosis = (valor: number): string => formatearCantidad(valor, undefined, 4);
+/** La cantidad de un insumo lleva hasta cuatro decimales. */
+const errorDeCantidad = (texto: string) => errorDeCifra(texto, 4);
 </script>
 
 <template>
@@ -56,6 +59,7 @@ const dosis = (valor: number): string => formatearCantidad(valor, undefined, 4);
           v-model="renglon.cantidad"
           :etiqueta="`Cantidad${vistas.get(renglon.clave)?.unidad ? ` (${vistas.get(renglon.clave)?.unidad})` : ''}`"
           modo-de-entrada="decimal"
+          :revisar="errorDeCantidad"
           :error="errores[`renglones.${indice}.cantidad`]"
         />
         <div v-if="vistas.get(renglon.clave)" class="space-y-1 text-sm" aria-live="polite">

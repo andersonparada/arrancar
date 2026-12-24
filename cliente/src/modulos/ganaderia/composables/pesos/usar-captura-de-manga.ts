@@ -85,7 +85,7 @@ function usarGuardadoDePesada(
     if (!jornada.value || !turno.elegido.value) return false;
     const datos = datosDeLaPesada({ jornada: jornada.value, turno, entrada }, unidad.unidad.value);
     if (!datos) {
-      errores.value = { pesoKg: 'Escriba el peso como un número mayor que cero.' };
+      errores.value = { pesoKg: 'Escriba el peso como un número mayor que cero, con hasta 2 decimales.' };
       return false;
     }
     const pesada = await registrarPesada(enviar, datos, turno.texto.value);

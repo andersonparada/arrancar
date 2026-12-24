@@ -8,6 +8,8 @@ import {
   faltaParaCuadrar,
   formularioDePartida,
   hoyEnTexto,
+  lineaEnBlanco,
+  montoMalEscrito,
   lineaQueCuadra,
   lineaVacia,
   partidaNueva,
@@ -120,5 +122,25 @@ describe('período 13', () => {
     expect(datosDePartida(base).periodo13).toBe(true);
     expect(datosDePartida({ ...base, fecha: '2026-12-30' }).periodo13).toBe(false);
     expect(datosDePartida({ ...base, tipo: 'diario' }).periodo13).toBe(false);
+  });
+});
+
+describe('un monto que no se puede guardar tal como está (NUM-2)', () => {
+  it.each(['-500', '100.555', '1,5'])('«%s» no suma ni se redondea, y se dice en qué línea está', (escrito) => {
+    const lineas = [conLinea('10', ''), conLinea(escrito, '')];
+    expect(centavosDe(escrito)).toBe(0);
+    expect(montoMalEscrito(lineas)).toMatch(/^Revise el Debe de la línea 2\. /);
+    expect(montoMalEscrito([conLinea('', escrito)])).toMatch(/^Revise el Haber de la línea 1\. /);
+  });
+
+  it('un renglón sin cuenta ni detalle con «-500» no se omite sin aviso', () => {
+    const suelto = { ...lineaVacia(), debe: '-500' };
+    expect(lineaEnBlanco(suelto)).toBe(false);
+    expect(montoMalEscrito([suelto])).toContain('signo menos');
+    expect(lineaEnBlanco({ ...lineaVacia(), debe: '0.00' })).toBe(true);
+  });
+
+  it('lo bien escrito pasa exacto', () => {
+    expect(montoMalEscrito([conLinea('1,000.50', ''), conLinea('', '1000.5')])).toBeNull();
   });
 });

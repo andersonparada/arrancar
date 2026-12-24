@@ -20,7 +20,12 @@ describe('dinero de una línea', () => {
   });
 
   it('rechaza lo que no es una cantidad', () => {
-    for (const texto of ['', 'abc', '12.345', '-5', '1,250.00', '12.', '.5']) expect(centavosDe(texto)).toBeNull();
+    for (const texto of ['', 'abc', '12.345', '-5', '1,5', '1,00', '12.', '.5']) expect(centavosDe(texto)).toBeNull();
+  });
+
+  it('entiende la coma de miles bien puesta', () => {
+    expect([centavosDe('1,250.00'), centavosDe('Q 1,000')]).toEqual([125000, 100000]);
+    expect(erroresLocalesDeLinea(conTotal('1,000.00', { otrosImpuestos: '1,000' }), true)).toEqual({});
   });
 
   it('da formato con dos decimales sin errores de punto flotante', () => {

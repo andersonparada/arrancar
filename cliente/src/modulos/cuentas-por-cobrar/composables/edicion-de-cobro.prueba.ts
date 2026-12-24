@@ -77,3 +77,17 @@ describe('lo que se manda', () => {
     ]);
   });
 });
+
+describe('efectivo mal escrito en el mostrador (5N2)', () => {
+  const pago = (cambios: object) => ({ ...pagoVacio(1, 'e', 30000), ...cambios });
+
+  it('una coma decimal no se presenta como que no alcanza', () => {
+    const problema = problemaDelCobro([pago({ recibido: '300,00' })], medios);
+    expect(problema).toContain('la coma solo separa miles');
+    expect(problema).not.toContain('no alcanza');
+  });
+
+  it('el monto mal escrito dice qué tiene', () => {
+    expect(problemaDelCobro([pago({ monto: '300.001' })], medios)).toContain('2 decimales');
+  });
+});

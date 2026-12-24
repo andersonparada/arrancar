@@ -65,7 +65,8 @@ function erroresDeLasCrias(crias: EdicionDeCria[], unidad: UnidadDePeso): Record
   crias.forEach((cria, indice) => {
     if (!cria.sexo) errores[`crias.${indice}.sexo`] = 'Elija si es macho o hembra.';
     if (cria.peso.trim() && pesoEscritoEnKilos(cria.peso, unidad) === null) {
-      errores[`crias.${indice}.pesoAlNacerKg`] = 'Escriba el peso como un número mayor que cero o déjelo vacío.';
+      errores[`crias.${indice}.pesoAlNacerKg`] =
+        'Escriba el peso como un número mayor que cero, con hasta 2 decimales o déjelo vacío.';
     }
   });
   return errores;

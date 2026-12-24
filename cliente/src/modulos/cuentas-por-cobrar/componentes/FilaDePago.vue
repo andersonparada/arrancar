@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { X } from 'lucide-vue-next';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
@@ -43,10 +44,10 @@ const enMonto = (centavos: number) => formatearMonto(centavosATexto(centavos));
         <X class="size-5" aria-hidden="true" />
       </button>
     </div>
-    <CampoTexto v-model="pago.monto" etiqueta="Monto (Q)" modo-de-entrada="decimal" requerido />
+    <CampoTexto v-model="pago.monto" etiqueta="Monto (Q)" modo-de-entrada="decimal" requerido :revisar="errorDeMonto" />
 
     <template v-if="medio?.esEfectivo">
-      <CampoTexto v-model="pago.recibido" etiqueta="Recibe (Q)" modo-de-entrada="decimal" />
+      <CampoTexto v-model="pago.recibido" etiqueta="Recibe (Q)" modo-de-entrada="decimal" :revisar="errorDeMonto" />
       <div v-if="billetes.length > 0" class="flex flex-wrap gap-2" role="group" aria-label="Billetes sugeridos">
         <button
           v-for="billete in billetes"

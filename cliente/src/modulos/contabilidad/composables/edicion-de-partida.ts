@@ -1,4 +1,4 @@
-import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
+import { centavosDeMonto, errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDePartida, LineaAEnviar, Partida, TipoDePartida } from '../servicios/partidas.api';
 
@@ -36,10 +36,12 @@ const LINEAS_AL_EMPEZAR = 2;
 let contador = 0;
 const claveNueva = (): string => `linea-${++contador}`;
 
-/** Los centavos de lo escrito en un campo de monto; lo vacío o ilegible vale cero. */
+/**
+ * Los centavos de lo escrito en un campo de monto, para sumar. Lo que no se puede leer tal como está (negativo, tercer
+ * decimal) no suma: se marca bajo el campo y `montoMalEscrito` no deja guardar.
+ */
 export function centavosDe(texto: string | number | null | undefined): number {
-  const numero = Number(sinMiles(textoDeEdicion(texto).trim()));
-  return Number.isFinite(numero) && numero > 0 ? Math.round(numero * 100) : 0;
+  return centavosDeMonto(texto) ?? 0;
 }
 
 /** Centavos como texto con dos decimales, el formato que acepta la API: `150050` pasa a `1500.50`. */
@@ -93,9 +95,24 @@ export function formularioDePartida(partida: Partida): PartidaEnFormulario {
   };
 }
 
+/** Vacío o cero; lo mal escrito sí es algo escrito, para que su renglón no se omita sin aviso. */
+const sinMonto = (texto: string): boolean => centavosDeMonto(texto) === 0;
+
 /** Una línea sin cuenta, sin montos y sin descripción es un renglón en blanco que no se manda. */
 export const lineaEnBlanco = (linea: LineaEnFormulario): boolean =>
-  !linea.cuentaId && !centavosDe(linea.debe) && !centavosDe(linea.haber) && !linea.descripcion.trim();
+  !linea.cuentaId && sinMonto(linea.debe) && sinMonto(linea.haber) && !linea.descripcion.trim();
+
+const errorDeLaLinea = (linea: LineaEnFormulario, numero: number): string | null => {
+  const debe = errorDeMonto(linea.debe);
+  if (debe) return `Revise el Debe de la línea ${numero}. ${debe}`;
+  const haber = errorDeMonto(linea.haber);
+  return haber ? `Revise el Haber de la línea ${numero}. ${haber}` : null;
+};
+
+/** El primer monto que no se puede guardar tal como está escrito, o `null`. */
+export function montoMalEscrito(lineas: LineaEnFormulario[]): string | null {
+  return lineas.reduce<string | null>((aviso, linea, indice) => aviso ?? errorDeLaLinea(linea, indice + 1), null);
+}
 
 function lineaParaLaApi(linea: LineaEnFormulario): LineaAEnviar {
   return {

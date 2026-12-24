@@ -1,3 +1,4 @@
+import { errorDeCifra } from '@/modulos/core/utilidades/cifra-escrita';
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 
 /** Libras que tiene un kilogramo (`docs/modulos/diseno-ganaderia.md` §7). */
@@ -20,10 +21,11 @@ export const pesoParaMostrar = (kilos: number, unidad: UnidadDePeso): number =>
   unidad === 'lb' ? kilosALibras(kilos) : redondear(kilos);
 
 /**
- * Lo que el operador escribió, en la unidad que la empresa usa, convertido a kilos (como se guarda). Acepta coma o punto
- * decimal; devuelve `null` si no es un número mayor que cero.
+ * Lo que el operador escribió, en la unidad que la empresa usa, convertido a kilos (como se guarda). Devuelve `null` si
+ * no es un número mayor que cero o trae más de dos decimales: no se redondea lo escrito (la coma solo separa miles).
  */
 export function pesoEscritoEnKilos(texto: string, unidad: UnidadDePeso): number | null {
+  if (errorDeCifra(texto)) return null;
   const valor = Number(sinMiles(texto.trim()));
   if (!texto.trim() || !Number.isFinite(valor) || valor <= 0) return null;
   return unidad === 'lb' ? librasAKilos(valor) : redondear(valor);

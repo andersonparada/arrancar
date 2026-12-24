@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { ref, watch } from 'vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
@@ -32,6 +33,7 @@ watch(
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CampoNumero
           v-model="edicion.ivaDeLaFel"
+          :revisar="errorDeMonto"
           paso="any"
           :etiqueta="`IVA que dice la FEL (${marcaDeMoneda(edicion.moneda)})`"
           ayuda="Si lo escribe, el cálculo se ajusta a ese IVA (hasta unos pocos centavos de diferencia)."

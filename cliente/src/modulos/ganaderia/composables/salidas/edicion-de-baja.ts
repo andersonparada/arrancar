@@ -67,7 +67,7 @@ export function erroresDeBaja(edicion: EdicionDeBaja): Record<string, string> {
   if (!edicion.fecha) errores.fecha = 'Escriba la fecha de la baja.';
   if (!edicion.tipo) errores.tipo = 'Elija cómo salió el animal.';
   if (edicion.peso.trim() && numeroPositivoONulo(edicion.peso, 2) === null)
-    errores.peso = 'Escriba el peso como un número mayor que cero.';
+    errores.peso = 'Escriba el peso como un número mayor que cero, con hasta 2 decimales.';
   return errores;
 }
 

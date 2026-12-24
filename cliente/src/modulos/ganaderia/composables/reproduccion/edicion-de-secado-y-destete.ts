@@ -67,7 +67,7 @@ function erroresDelDestete(edicion: EdicionDeDestete, unidad: UnidadDePeso, hoy:
   const fecha = errorDeFecha(edicion.fecha, hoy);
   if (fecha) errores.fecha = fecha;
   if (edicion.peso.trim() && kilosDelDestete(edicion, unidad) === null) {
-    errores.pesoKg = 'Escriba el peso como un número mayor que cero o déjelo vacío.';
+    errores.pesoKg = 'Escriba el peso como un número mayor que cero, con hasta 2 decimales o déjelo vacío.';
   }
   if (!edicion.animal) errores.animalId = 'Elija la cría.';
   return errores;

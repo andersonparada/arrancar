@@ -1,3 +1,4 @@
+import { centavosDeMonto, errorDeCifra, errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type {
   Anticipo,
@@ -86,30 +87,35 @@ export interface Cuadre {
   reembolsa: string | null;
   faltaRepartir: string;
   cuadra: boolean;
+  /** Alguna de las dos cifras no se puede usar tal como está escrita: así no hay cuadre. */
+  malEscrito: boolean;
   hayDevuelto: boolean;
   hayNoLiquidado: boolean;
 }
 
 export function cuadreDeLaLiquidacion(edicion: EdicionDeLiquidacion, anticipo: DatosDelAnticipo): Cuadre {
   const faltan = porJustificarEnCentavos(anticipo);
-  const devuelto = centavosDe(edicion.devuelto) ?? 0;
-  const noLiquidado = centavosDe(edicion.noLiquidado) ?? 0;
+  const devuelto = centavosDeMonto(edicion.devuelto);
+  const noLiquidado = centavosDeMonto(edicion.noLiquidado);
   if (faltan < 0) {
     return {
       reembolsa: textoDeCentavos(-faltan),
       faltaRepartir: '0.00',
       cuadra: true,
+      malEscrito: false,
       hayDevuelto: false,
       hayNoLiquidado: false,
     };
   }
-  const resta = faltan - devuelto - noLiquidado;
+  const malEscrito = devuelto === null || noLiquidado === null;
+  const resta = faltan - (devuelto ?? 0) - (noLiquidado ?? 0);
   return {
     reembolsa: null,
     faltaRepartir: textoDeCentavos(resta),
-    cuadra: resta === 0,
-    hayDevuelto: devuelto > 0,
-    hayNoLiquidado: noLiquidado > 0,
+    cuadra: !malEscrito && resta === 0,
+    malEscrito,
+    hayDevuelto: (devuelto ?? 0) > 0,
+    hayNoLiquidado: (noLiquidado ?? 0) > 0,
   };
 }
 
@@ -118,7 +124,7 @@ function erroresDeLoNoLiquidado(edicion: EdicionDeLiquidacion): Record<string, s
   if (!edicion.destino) errores.destinoDeNoLiquidado = 'Diga qué se hace con lo no liquidado.';
   const cuotas = Number(edicion.cuotas);
   if (edicion.destino === 'cobrar' && !(Number.isInteger(cuotas) && cuotas >= 1)) {
-    errores.cuotas = 'Escriba en cuántas cuotas se cobra.';
+    errores.cuotas = errorDeCifra(edicion.cuotas, 0) ?? 'Escriba en cuántas cuotas se cobra.';
   }
   if (!edicion.motivoDeNoLiquidado.trim()) errores.motivoDeNoLiquidado = 'Escriba por qué queda algo sin liquidar.';
   return errores;
@@ -129,11 +135,21 @@ function erroresDeLaFecha(fecha: string, hoy: string): Record<string, string> {
   return fecha > hoy ? { fecha: 'La liquidación no puede tener fecha futura.' } : {};
 }
 
-function erroresDelDinero(edicion: EdicionDeLiquidacion, cuadre: Cuadre): Record<string, string> {
-  const errores: Record<string, string> = {};
-  if (!cuadre.cuadra) {
-    errores.devuelto = `Lo devuelto más lo no liquidado debe sumar lo que falta por justificar; faltan ${cuadre.faltaRepartir} por repartir.`;
+/** Las dos cifras que se reparten: cada una con lo que tiene mal escrito o, si se leen, la suma que no cuadra. */
+function erroresDelReparto(edicion: EdicionDeLiquidacion, cuadre: Cuadre): Record<string, string> {
+  if (cuadre.cuadra) return {};
+  if (!cuadre.malEscrito) {
+    return {
+      devuelto: `Lo devuelto más lo no liquidado debe sumar lo que falta por justificar; faltan ${cuadre.faltaRepartir} por repartir.`,
+    };
   }
+  const devuelto = errorDeMonto(edicion.devuelto);
+  const noLiquidado = errorDeMonto(edicion.noLiquidado);
+  return { ...(devuelto ? { devuelto } : {}), ...(noLiquidado ? { noLiquidado } : {}) };
+}
+
+function erroresDelDinero(edicion: EdicionDeLiquidacion, cuadre: Cuadre): Record<string, string> {
+  const errores = erroresDelReparto(edicion, cuadre);
   if (cuadre.hayDevuelto && !edicion.cuentaDelDeposito) {
     errores.cuentaBancariaId = 'Escoja la cuenta donde se deposita lo devuelto.';
   }
@@ -180,8 +196,9 @@ const parteDeLoNoLiquidado = (edicion: EdicionDeLiquidacion): Partial<SolicitudD
   motivoDeNoLiquidado: edicion.motivoDeNoLiquidado.trim(),
 });
 
+/** Solo se llega aquí sin errores, así que lo que aplica siempre se puede leer. */
 const montoOCero = (monto: string, aplica: boolean): string =>
-  aplica ? textoDeCentavos(centavosDe(monto) ?? 0) : '0.00';
+  aplica ? textoDeCentavos(centavosDeMonto(monto) ?? 0) : '0.00';
 
 /** El cuerpo que recibe el servidor: solo lo que aplica a lo que se hace. */
 export function solicitudDeLiquidacion(

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { computed } from 'vue';
 import { RotateCcw } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -66,6 +67,7 @@ function dejarLoPropuesto(): void {
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <CampoNumero
             v-model="ajuste.monto"
+            :revisar="errorDeMonto"
             paso="any"
             etiqueta="Monto a retener (Q)"
             requerido

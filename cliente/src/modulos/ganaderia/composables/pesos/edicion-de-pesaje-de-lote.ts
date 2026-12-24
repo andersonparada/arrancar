@@ -70,6 +70,7 @@ export function promedioEscrito(edicion: EdicionDePesajeDeLote, unidad: UnidadDe
 /** Lo que falta para guardar, dicho como instrucción; vacío si ya se puede. */
 export function queFaltaDelPesajeDeLote(edicion: EdicionDePesajeDeLote, unidad: UnidadDePeso): string {
   if (cabezasEscritas(edicion.cabezasPesadas) === null) return 'Escriba cuántas cabezas se pesaron.';
-  if (pesoEscritoEnKilos(edicion.pesoTotal, unidad) === null) return 'Escriba el peso total de esas cabezas.';
+  if (pesoEscritoEnKilos(edicion.pesoTotal, unidad) === null)
+    return 'Escriba el peso total de esas cabezas, con hasta 2 decimales.';
   return '';
 }

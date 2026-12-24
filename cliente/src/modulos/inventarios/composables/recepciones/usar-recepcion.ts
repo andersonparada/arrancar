@@ -1,3 +1,4 @@
+import { REVISE_LOS_CAMPOS } from '../compartido/avisos-del-formulario';
 import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
@@ -26,7 +27,7 @@ function usarGuardadoDeRecepcion(edicion: Ref<EdicionDeRecepcion>, bodegas: Ref<
 
   async function guardar(alTerminar: () => Promise<void>): Promise<void> {
     errores.value = erroresDeRecepcion(edicion.value);
-    if (Object.keys(errores.value).length) return avisos.error('Revise los campos marcados: falta información.');
+    if (Object.keys(errores.value).length) return avisos.error(REVISE_LOS_CAMPOS);
     const bodega = bodegas.value.find((opcion) => opcion.valor === edicion.value.bodegaId)?.texto ?? '';
     const mensaje = resumenDeRecepcion(edicion.value, bodega);
     if (!(await avisos.confirmar({ titulo: 'Recibir mercadería', mensaje, textoConfirmar: 'Recibir' }))) return;

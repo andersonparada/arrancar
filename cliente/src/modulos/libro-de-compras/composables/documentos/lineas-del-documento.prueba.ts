@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { RetencionDeDocumento } from '../../servicios/documentos.api';
+import { ajustesParaElCuerpo } from './ajustes-de-retenciones';
 import type { ConceptoDeGasto } from '../../servicios/conceptos-de-gasto.api';
 import {
   ajustarTipoDeLinea,
@@ -225,5 +227,25 @@ describe('erroresLocalesDeLinea', () => {
     expect(erroresLocalesDeLinea({ ...base, otrosImpuestos: '-1' }).otrosImpuestos).toBe(
       'El monto no puede ser negativo.',
     );
+  });
+});
+
+describe('nunca redondea (NUM-2)', () => {
+  it('con decimales de más manda lo escrito, para que el servidor lo rechace', () => {
+    expect(montoEnTexto('100.555')).toBe('100.555');
+    expect(montoEnTexto(100.555)).toBe('100.555');
+    expect(montoEnTexto('1.2345', 3)).toBe('1.2345');
+    expect(montoEnTexto('100.550')).toBe('100.55');
+    expect(montoEnTexto('1,000.005')).toBe('1000.005');
+  });
+});
+
+describe('ajuste de una retención con decimales de más (NUM-2)', () => {
+  it('no se toma como igual a lo propuesto: viaja tal cual para que el servidor lo rechace', () => {
+    const retencion = { regla: 'iva', montoPropuesto: '10.00', base: '100.00' } as RetencionDeDocumento;
+    const ajustes = { iva: { monto: '10.001', motivo: 'prueba' } };
+    expect(ajustesParaElCuerpo(ajustes, [retencion], false)).toEqual([
+      { regla: 'iva', monto: '10.001', motivo: 'prueba' },
+    ]);
   });
 });

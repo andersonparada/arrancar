@@ -235,3 +235,23 @@ describe('la hoja impresa', () => {
     expect(autorizacionDelDescuento(anticipoDeEjemplo())).toBeNull();
   });
 });
+
+describe('cifras de la liquidación que no se pueden leer (NUM-2)', () => {
+  it.each(['-5', '100.555', '1,5'])('«%s» en «Queda sin liquidar» no vale cero: no cuadra y se explica', (escrito) => {
+    const edicion = conDeposito({ noLiquidado: escrito });
+    expect(cuadreDeLaLiquidacion(edicion, FALTAN_300)).toMatchObject({ cuadra: false, malEscrito: true });
+    const errores = erroresDeLaLiquidacion(edicion, FALTAN_300, HOY);
+    expect(errores.noLiquidado).toBeTruthy();
+    expect(errores.devuelto).toBeUndefined();
+  });
+
+  it('lo mismo en lo devuelto', () => {
+    const errores = erroresDeLaLiquidacion(conDeposito({ devuelto: '300.001' }), FALTAN_300, HOY);
+    expect(errores.devuelto).toContain('2 decimales');
+  });
+
+  it('las cuotas con decimales se explican', () => {
+    const edicion = conDeposito({ devuelto: '200', noLiquidado: '100', destino: 'cobrar', cuotas: '2.5' });
+    expect(erroresDeLaLiquidacion(edicion, FALTAN_300, HOY).cuotas).toContain('número entero');
+  });
+});

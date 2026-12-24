@@ -1,3 +1,4 @@
+import { REVISE_LOS_CAMPOS } from '../compartido/avisos-del-formulario';
 import { computed, ref, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
@@ -29,7 +30,7 @@ function usarRegistroDeAjuste(edicion: Ref<EdicionDeAjuste>, nombreDeLaBodega: (
 
   async function guardar(): Promise<void> {
     errores.value = erroresDeAjuste(edicion.value);
-    if (Object.keys(errores.value).length) return avisos.error('Revise los campos marcados: falta información.');
+    if (Object.keys(errores.value).length) return avisos.error(REVISE_LOS_CAMPOS);
     const mensaje = resumenDeAjuste(edicion.value, nombreDeLaBodega());
     if (!(await avisos.confirmar({ titulo: 'Registrar ajuste', mensaje, textoConfirmar: 'Registrar' }))) return;
     let registrado: Ajuste | null = null;

@@ -30,6 +30,8 @@ const guardado = computed(() => saldoSegunElEmisor(props.conciliacion.saldoEstad
 const texto = ref(guardado.value ?? '');
 const formatoInvalido = ref(false);
 watch(guardado, (saldo) => (texto.value = saldo ?? ''));
+// Al corregir, el aviso de la vez anterior ya no vale: se vuelve a revisar al salir del campo o al guardar.
+watch(texto, () => (formatoInvalido.value = false), { flush: 'sync' });
 
 const editable = computed(
   () =>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { computed, ref, watch } from 'vue';
 import { Info } from 'lucide-vue-next';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
@@ -89,6 +90,7 @@ watch(conDebitos, (hay) => hay && (debitosAbiertos.value = true), { immediate: t
         />
         <CampoNumero
           v-model="factura.total"
+          :revisar="errorDeMonto"
           paso="any"
           etiqueta="Total de la factura (Q)"
           requerido
@@ -96,6 +98,7 @@ watch(conDebitos, (hay) => hay && (debitosAbiertos.value = true), { immediate: t
         />
         <CampoNumero
           v-model="factura.iva"
+          :revisar="errorDeMonto"
           paso="any"
           etiqueta="IVA de la factura (Q)"
           requerido
@@ -154,12 +157,14 @@ watch(conDebitos, (hay) => hay && (debitosAbiertos.value = true), { immediate: t
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <CampoNumero
             v-model="factura.debitosAnterioresTotal"
+            :revisar="errorDeMonto"
             paso="any"
             etiqueta="Total de esas notas de débito (Q)"
             :error="error('notasDeDebitoAnterioresTotal')"
           />
           <CampoNumero
             v-model="factura.debitosAnterioresIva"
+            :revisar="errorDeMonto"
             paso="any"
             etiqueta="IVA de esas notas de débito (Q)"
             :error="error('notasDeDebitoAnterioresIva')"

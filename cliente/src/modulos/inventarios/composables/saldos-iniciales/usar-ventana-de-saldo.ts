@@ -1,3 +1,4 @@
+import { REVISE_LOS_CAMPOS } from '../compartido/avisos-del-formulario';
 import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
@@ -111,7 +112,7 @@ export function usarVentanaDeSaldo({ recargar }: Contexto) {
 
   async function guardar(agregarOtro: boolean): Promise<void> {
     errores.value = erroresDeSaldo(edicion.value, base.reglas.value);
-    if (Object.keys(errores.value).length) return void avisos.error('Revise los campos marcados: falta información.');
+    if (Object.keys(errores.value).length) return void avisos.error(REVISE_LOS_CAMPOS);
     const { id, bodegaId } = edicion.value;
     const datos = datosDeSaldo(edicion.value, base.reglas.value);
     if (id && !(await avisos.confirmar({ titulo: 'Corregir saldo inicial', mensaje: MENSAJE_DE_CORREGIR }))) return;

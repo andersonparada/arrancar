@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import type { LineaEnEdicion } from '../../composables/documentos/lineas-del-documento';
@@ -18,6 +19,7 @@ const linea = defineModel<LineaEnEdicion>({ required: true });
     <CampoNumero
       v-if="linea.escribeIdp"
       v-model="linea.idpEscrito"
+      :revisar="errorDeMonto"
       class="sm:max-w-xs"
       paso="any"
       etiqueta="IDP de la factura (Q)"

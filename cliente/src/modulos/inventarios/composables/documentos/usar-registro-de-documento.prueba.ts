@@ -23,7 +23,7 @@ describe('usarRegistroDeDocumento', () => {
     });
 
     expect(avisos.avisos.map((aviso) => aviso.mensaje)).toEqual([
-      'Revise los campos marcados: falta información para guardar.',
+      'Revise los campos marcados: hay datos que faltan o están mal escritos.',
     ]);
   });
 });

@@ -97,6 +97,7 @@ const ayuda = computed(() => {
       etiqueta="IVA que dice la nota"
       requerido
       tipo="text"
+      modo-de-entrada="decimal"
       sin-correccion
       ayuda="Cópielo de la nota. Escriba 0 si no lleva IVA."
       :error="errores.ivaDelDte"

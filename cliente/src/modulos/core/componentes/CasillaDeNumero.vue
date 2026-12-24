@@ -8,7 +8,13 @@ import { conCeroAntesDelPunto, sinMiles } from '../utilidades/numero-escrito';
  * al `<input>`. Entiende la coma de miles igual que `CampoTexto` y, si está mal escrito, lo dice debajo.
  */
 defineOptions({ inheritAttrs: false });
-const props = defineProps<{ valor: string | number; etiqueta: string; modoDeEntrada?: 'decimal' | 'numeric' }>();
+const props = defineProps<{
+  valor: string | number;
+  etiqueta: string;
+  modoDeEntrada?: 'decimal' | 'numeric';
+  /** Lo que además debe cumplir lo escrito; devuelve qué corregir. */
+  revisar?: (escrito: string) => string | null;
+}>();
 const emit = defineEmits<{ escribir: [texto: string]; cambiar: [texto: string] }>();
 const atributos = useAttrs();
 const id = useId();
@@ -23,6 +29,7 @@ watch(
 const numero = usarErrorDeNumero(
   () => escrito.value,
   () => props.etiqueta,
+  (texto) => props.revisar?.(texto) ?? null,
 );
 
 function alEscribir(evento: Event): void {

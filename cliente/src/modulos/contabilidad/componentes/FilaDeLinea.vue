@@ -3,6 +3,7 @@ import { X } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { computed } from 'vue';
 import { centroDeLinea, conCentro } from '../composables/opciones-de-partida';
 import { conMonto, type LineaEnFormulario } from '../composables/edicion-de-partida';
@@ -45,6 +46,7 @@ const centro = computed({
       />
       <CampoTexto
         :model-value="linea.debe"
+        :revisar="errorDeMonto"
         etiqueta="Debe"
         tipo="number"
         paso="0.01"
@@ -53,6 +55,7 @@ const centro = computed({
       />
       <CampoTexto
         :model-value="linea.haber"
+        :revisar="errorDeMonto"
         etiqueta="Haber"
         tipo="number"
         paso="0.01"

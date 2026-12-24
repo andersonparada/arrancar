@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { computed } from 'vue';
 import { ChevronRight } from 'lucide-vue-next';
 import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
@@ -23,6 +24,7 @@ const abierto = computed(() => !!props.errores.otrosImpuestos || Number(linea.va
     <div class="grid grid-cols-1 gap-3 px-3 pt-1 pb-3 sm:grid-cols-2">
       <CampoNumero
         v-model="linea.otrosImpuestos"
+        :revisar="errorDeMonto"
         paso="any"
         :etiqueta="`Otros impuestos (tasa municipal, turismo, timbre…) (${marcaDeMoneda(moneda)})`"
         ayuda="Si la factura trae un impuesto que no es IVA ni IDP, escríbalo aquí. Ya está incluido en el total y no paga IVA."

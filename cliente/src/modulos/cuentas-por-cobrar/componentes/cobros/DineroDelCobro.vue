@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { EdicionDeCobro } from '../../composables/cobros/edicion-de-cobro';
@@ -35,6 +36,7 @@ const sugerido = computed(() => (props.aplicadoCentavos > 0 ? centavosATexto(pro
           : 'Escriba cuánto dinero entregó el cliente.'
       "
       :error="errores.monto"
+      :revisar="errorDeMonto"
     />
     <CampoTexto
       v-model="edicion.fecha"

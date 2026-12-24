@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeCifra, errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { computed, watch } from 'vue';
 import { Trash2 } from 'lucide-vue-next';
@@ -62,6 +63,8 @@ function elegirConcepto(id: string | null | undefined): void {
     props.conceptos.find((concepto) => concepto.id === id),
   );
 }
+/** Los galones llevan hasta tres decimales. */
+const errorDeGalones = (texto: string) => errorDeCifra(texto, 3);
 </script>
 
 <template>
@@ -96,6 +99,7 @@ function elegirConcepto(id: string | null | undefined): void {
         />
         <CampoNumero
           v-model="linea.total"
+          :revisar="errorDeMonto"
           paso="any"
           :etiqueta="`Total con IVA (${marcaDeMoneda(moneda)})`"
           requerido
@@ -103,6 +107,7 @@ function elegirConcepto(id: string | null | undefined): void {
         />
         <CampoNumero
           v-model="linea.exento"
+          :revisar="errorDeMonto"
           paso="any"
           :etiqueta="`De ese total, exento (${marcaDeMoneda(moneda)})`"
           ayuda="Solo si una parte no paga IVA."
@@ -147,6 +152,7 @@ function elegirConcepto(id: string | null | undefined): void {
           />
           <CampoNumero
             v-model="linea.galones"
+            :revisar="errorDeGalones"
             paso="any"
             etiqueta="Galones"
             :requerido="!linea.escribeIdp"

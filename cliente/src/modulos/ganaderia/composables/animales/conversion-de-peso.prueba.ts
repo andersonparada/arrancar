@@ -35,3 +35,11 @@ describe('conversión de peso', () => {
     expect(unidadDePesoValida(undefined)).toBe('lb');
   });
 });
+
+describe('un peso con decimales de más (NUM-2)', () => {
+  it('no se redondea: no se acepta', () => {
+    expect(pesoEscritoEnKilos('12.345', 'kg')).toBeNull();
+    expect(pesoEscritoEnKilos('992.085', 'lb')).toBeNull();
+    expect(pesoEscritoEnKilos('12.340', 'kg')).toBe(12.34);
+  });
+});

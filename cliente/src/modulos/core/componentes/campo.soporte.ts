@@ -9,6 +9,8 @@ export interface CampoFalso {
   etiqueta: string;
   value: string;
   type?: string;
+  /** El `aria-invalid` que el componente puso. */
+  invalido?: boolean;
   oyentes: Record<string, Array<(evento: unknown) => void>>;
   addEventListener: (nombre: string, oyente: (evento: unknown) => void) => void;
   removeEventListener: () => void;
@@ -29,13 +31,14 @@ function campoFalso(etiqueta: string): CampoFalso {
 
 /** Los `oninput` que Vue pone por `patchProp` se suman a los que se ponen con `addEventListener`. */
 function ponerPropiedad(...[nodo, clave, , valor]: [CampoFalso, string, unknown, unknown]): void {
-  const evento = { onInput: 'input', onFocus: 'focus', onBlur: 'blur' }[clave];
+  const evento = { onInput: 'input', onFocus: 'focus', onBlur: 'blur', onSubmit: 'submit' }[clave];
   if (evento) nodo.addEventListener(evento, valor as (evento: unknown) => void);
   else if (clave === 'value') nodo.value = valor === null || valor === undefined ? '' : String(valor);
   else if (clave === 'type') nodo.type = String(valor);
+  else if (clave === 'aria-invalid') nodo.invalido = valor === true || valor === 'true';
 }
 
-export function montarCampo(componente: Component): CampoFalso[] {
+export function montarCampo(componente: Component, formularios: CampoFalso[] = []): CampoFalso[] {
   const campos: CampoFalso[] = [];
   const { createApp } = createRenderer<CampoFalso, CampoFalso>({
     patchProp: ponerPropiedad,
@@ -44,6 +47,7 @@ export function montarCampo(componente: Component): CampoFalso[] {
     createElement: (etiqueta) => {
       const nodo = campoFalso(etiqueta);
       if (etiqueta === 'input') campos.push(nodo);
+      if (etiqueta === 'form') formularios.push(nodo);
       return nodo;
     },
     createText: () => campoFalso('#texto'),

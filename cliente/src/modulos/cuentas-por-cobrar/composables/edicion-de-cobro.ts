@@ -1,4 +1,5 @@
 /** Lógica pura de la ventana de cobro: filas de pago, restante, vuelto y lo que se manda al servidor. */
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { PagoPedido } from '../servicios/ventas.api';
 
@@ -64,6 +65,8 @@ export function sugerenciasDeRecibido(montoEnCentavos: number): number[] {
 
 /** Lo que falta de una fila de efectivo: lo recibido, si lo escribió, debe alcanzar para el monto. */
 function problemaDelEfectivo(pago: PagoEnEdicion): string | null {
+  const malEscrito = errorDeMonto(pago.recibido);
+  if (malEscrito) return `Revise «Recibe»: ${malEscrito}`;
   const faltaRecibido = pago.recibido.trim() && vueltoDelPago(pago) === null;
   return faltaRecibido ? 'Lo que recibe en efectivo no alcanza para el monto de esa fila.' : null;
 }
@@ -76,6 +79,8 @@ function problemaDeLaReferencia(pago: PagoEnEdicion, medio: MedioParaCobrar): st
 
 function problemaDeUnPago(pago: PagoEnEdicion, medio: MedioParaCobrar | undefined): string | null {
   if (!medio) return 'Elija el medio de pago de cada fila.';
+  const malEscrito = errorDeMonto(pago.monto);
+  if (malEscrito) return `Revise el monto de ${medio.nombre}: ${malEscrito}`;
   const monto = aCentavos(pago.monto);
   if (monto === null || monto <= 0) return `Escriba cuánto se cobra con ${medio.nombre}.`;
   return problemaDeLaReferencia(pago, medio) ?? (medio.esEfectivo ? problemaDelEfectivo(pago) : null);

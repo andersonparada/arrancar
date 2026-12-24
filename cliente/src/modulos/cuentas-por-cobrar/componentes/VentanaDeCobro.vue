@@ -104,6 +104,10 @@ const cobrar = () => !problema.value && emit('cobrar', formulario.datos());
       <BotonBase tipo="submit" form="formulario-de-cobro" :cargando="cobrando" :deshabilitado="!!problema">
         {{ boton }}
       </BotonBase>
+      <!-- En el celular el motivo queda bajo los botones; arriba ya se anuncia, aquí solo se ve. -->
+      <p v-if="problema" class="text-center text-sm text-red-700 sm:hidden dark:text-red-400" aria-hidden="true">
+        {{ problema }}
+      </p>
       <p v-if="vuelto !== null" class="text-center text-xl font-bold tabular-nums sm:hidden">
         Vuelto: {{ enMonto(vuelto) }}
       </p>

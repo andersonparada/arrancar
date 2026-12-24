@@ -1,4 +1,5 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { ClaseFiscal, DatosDeLinea, TipoDeLinea } from '../../servicios/documentos.api';
 
 /** Lo que se escribe en cada línea; el dinero queda como texto hasta enviarlo. `clave` identifica la fila al quitarla. */
@@ -34,7 +35,7 @@ const FORMATO_DE_DINERO = /^\d{1,12}(\.\d{1,2})?$/;
 
 /** El dinero escrito (`1234.5`) en centavos, o `null` si no es una cantidad con a lo sumo dos decimales. */
 export function centavosDe(texto: string): number | null {
-  const limpio = texto.trim();
+  const limpio = sinMiles(texto).trim();
   if (!FORMATO_DE_DINERO.test(limpio)) return null;
   const [enteros = '0', decimales = ''] = limpio.split('.');
   return Number(enteros) * 100 + Number(decimales.padEnd(2, '0'));

@@ -1,5 +1,6 @@
+import { centavosDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
-import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import type {
   AnticipoSolicitado,
   FormaDeCobro,
@@ -96,7 +97,8 @@ export interface ResumenDelCobro {
   aplicaDeMas: boolean;
 }
 
-const centavosDe = (texto: string): number => aCentavos(texto) ?? 0;
+/** Para sumar y mostrar: lo mal escrito no suma (se explica bajo su campo y no se envía). */
+const centavosDe = (texto: string): number => centavosDeMonto(texto) ?? 0;
 
 /** Un anticipo sin facturas ni retenciones: no hay de dónde deducir el recibo y hay que elegirlo (§24.8-I). */
 export const pideClaseDelAnticipo = (edicion: EdicionDeCobro, resumen: ResumenDelCobro): boolean =>

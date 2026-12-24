@@ -52,6 +52,7 @@ const destinos = computed(() => [
             v-model="edicion.ivaDelDte"
             etiqueta="IVA según el DTE"
             tipo="text"
+            modo-de-entrada="decimal"
             ayuda="Solo si el DTE trae un IVA distinto del calculado (por centavos)."
             :error="errores.ivaDelDte"
           />
