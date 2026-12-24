@@ -108,10 +108,19 @@ function delAsueto(linea: LineaConCantidad): Explicacion {
 const factorDeLaJornada = (horasSemanales: string): number =>
   Math.min(1, Number(horasSemanales) / HORAS_SEMANALES_DE_REFERENCIA);
 
+/**
+ * La línea guarda la cantidad con dos decimales y el motor paga con la fracción exacta (5.83 es 35/6): la cuenta
+ * rehecha puede alejarse hasta media centésima de día, más el medio centavo del redondeo del importe.
+ */
+function daConLaCantidadGuardada(linea: LineaConCantidad, centavosPorDia: number): boolean {
+  const holgura = Math.max(1, centavosPorDia * 0.005 + 0.5);
+  return Math.abs(centavosPorDia * Number(linea.cantidad) - montoDe(linea)) <= holgura;
+}
+
 /** El divisor del mes con el que la bonificación por ese factor da el importe de la línea. */
 function divisorQueDa(linea: LineaConCantidad, factor: number): number | undefined {
-  const porTodoElMes = (Number(aEscalado(linea.valor!)!) / 100) * Number(linea.cantidad) * factor;
-  return DIVISORES_DE_LA_BONIFICACION.find((dias) => Math.abs(porTodoElMes / dias - montoDe(linea)) <= 1);
+  const mensual = (Number(aEscalado(linea.valor!)!) / 100) * factor;
+  return DIVISORES_DE_LA_BONIFICACION.find((dias) => daConLaCantidadGuardada(linea, mensual / dias));
 }
 
 /** Fue menos que lo de sus días: por la jornada solo si esa cuenta da el importe; si no, fue el tope del mes. */
@@ -135,9 +144,7 @@ function deLaBonificacion(linea: LineaConCantidad, horasSemanales: string | null
 /** El sueldo y los montos por mes: el salario pactado entre los días de su unidad, por los días pagados. */
 function delSalario(linea: LineaConCantidad): Explicacion | null {
   const salario = Math.round(Number(linea.valor) * 100);
-  const hallado = DIVISORES_DEL_SALARIO.find(
-    ([dias]) => Math.abs((salario * Number(linea.cantidad)) / dias - montoDe(linea)) <= 1,
-  );
+  const hallado = DIVISORES_DEL_SALARIO.find(([dias]) => daConLaCantidadGuardada(linea, salario / dias));
   if (hallado === undefined) return null;
   const [dias, cadaCuanto] = hallado;
   return { detalle: conSuUnidad(linea.cantidad, 'día'), nota: `${quetzales(salario)} ${cadaCuanto} ÷ ${dias} días` };

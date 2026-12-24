@@ -62,6 +62,34 @@ describe('el recibo de pago solo multiplica cuando la cuenta da el importe', () 
     });
   });
 
+  it.each([
+    ['1.17', '9.72'],
+    ['2.33', '19.44'],
+    ['4.67', '38.89'],
+    ['5.83', '48.61'],
+  ])('los %s días de una semana incompleta no son un tope del mes', (cantidad, monto) => {
+    expect(filaDe(bonificacion({ cantidad, monto }))).toMatchObject({
+      detalle: `${cantidad} días`,
+      nota: 'Q 250.00 al mes ÷ 30 días',
+    });
+  });
+
+  it('a media jornada, los días con fracción siguen siendo «proporcional a su jornada»', () => {
+    const proporcional = bonificacion({ cantidad: '5.83', monto: '24.31' });
+
+    expect(filaDe(proporcional, { horasSemanales: '22.0' })).toMatchObject({
+      detalle: '5.83 días',
+      nota: 'Proporcional a su jornada',
+    });
+  });
+
+  it('el sueldo de días con fracción también dice de dónde sale', () => {
+    expect(filaDe(sueldo({ cantidad: '5.83', monto: '816.67' }))).toMatchObject({
+      detalle: '5.83 días',
+      nota: 'Q 4,200.00 al mes ÷ 30 días',
+    });
+  });
+
   it('con el tope del mes dice que es lo que faltaba, sin multiplicar', () => {
     const recortada = bonificacion({ cantidad: '15.00', monto: '40.00' });
 
