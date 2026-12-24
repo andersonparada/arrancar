@@ -2,6 +2,9 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type * as altas from '../aplicacion/casos-uso/dias-de-cuadrilla/altas-de-apoyo.js';
+import type { AnularDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/anular-dia.js';
+import type { CorregirDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/corregir-dia.js';
+import type { ObtenerDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/ver-el-dia.js';
 import type * as borradores from '../aplicacion/casos-uso/dias-de-cuadrilla/borradores.js';
 import type { GuardarDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/guardar-dia.js';
 import type { PrepararDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/preparar-dia.js';
@@ -9,6 +12,9 @@ import type * as esquemas from './dias-de-cuadrilla.esquemas-http.js';
 import { vistaDelTrabajadorDe } from './trabajadores.controlador.js';
 
 export interface CasosDeUsoDeDias {
+  obtener: ObtenerDiaDeCuadrilla;
+  corregir: CorregirDiaDeCuadrilla;
+  anular: AnularDiaDeCuadrilla;
   preparar: PrepararDiaDeCuadrilla;
   guardar: GuardarDiaDeCuadrilla;
   guardarBorrador: borradores.GuardarBorradorDelDia;
@@ -22,6 +28,12 @@ export interface CasosDeUsoDeDias {
 const PERMISO_DE_DAR_DE_ALTA = 'planilla.trabajadores.crear';
 
 type Con<Query = unknown, Body = unknown> = FastifyRequest<{ Querystring: Query; Body: Body }>;
+type DeUnDia<Body = unknown> = FastifyRequest<{ Params: { id: string }; Body: Body }>;
+
+const permisosDelDia = (solicitud: FastifyRequest) => ({
+  puedeDarDeAlta: contextoDe(solicitud).permisos.has(PERMISO_DE_DAR_DE_ALTA),
+  vista: vistaDelTrabajadorDe(solicitud),
+});
 
 export class DiasDeCuadrillaControlador {
   constructor(private readonly casos: CasosDeUsoDeDias) {}
@@ -30,13 +42,21 @@ export class DiasDeCuadrillaControlador {
     this.casos.preparar.ejecutar(operadorDe(solicitud), solicitud.query);
 
   guardar = async (solicitud: Con<unknown, esquemas.DiaSolicitado>, respuesta: FastifyReply) => {
-    const permisos = {
-      puedeDarDeAlta: contextoDe(solicitud).permisos.has(PERMISO_DE_DAR_DE_ALTA),
-      vista: vistaDelTrabajadorDe(solicitud),
-    };
-    const datos = { solicitud: solicitud.body, permisos };
+    const datos = { solicitud: solicitud.body, permisos: permisosDelDia(solicitud) };
     return respuesta.status(201).send(await this.casos.guardar.ejecutar(operadorDe(solicitud), datos));
   };
+
+  obtener = (solicitud: DeUnDia) => this.casos.obtener.ejecutar(operadorDe(solicitud), solicitud.params.id);
+
+  corregir = (solicitud: DeUnDia<esquemas.CorreccionSolicitada>) =>
+    this.casos.corregir.ejecutar(operadorDe(solicitud), {
+      diaId: solicitud.params.id,
+      solicitud: solicitud.body,
+      permisos: permisosDelDia(solicitud),
+    });
+
+  anular = (solicitud: DeUnDia<esquemas.AnulacionSolicitada>) =>
+    this.casos.anular.ejecutar(operadorDe(solicitud), { diaId: solicitud.params.id, motivo: solicitud.body.motivo });
 
   guardarBorrador = (solicitud: Con<unknown, esquemas.BorradorSolicitado>) =>
     this.casos.guardarBorrador.ejecutar(operadorDe(solicitud), solicitud.body);

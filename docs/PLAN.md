@@ -8152,3 +8152,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y h3, más **CT-ORI-s** (IVA de un mes declarado) y **CT-ORI-t** (compra anulada en un mes posterior), antes del primer cliente; **CT-ORI-p**, **q** y
   **r**, por módulo. Al leer el código se corrigió el caso del cheque anulado sin inverso, que relee el contador. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h: diseño (2026-12-23)».
+- **2026-12-23 — Planilla PL-DIA-6a (corregir y anular el día de la cuadrilla; servidor).** El día se abre, se corrige reemplazando solo lo
+  distinto y se anula, con rastro. Lo que ya está en una planilla no cambia; quien no ve a alguien del día no lo toca; el motivo se pide solo a
+  quien corrige lo de otro o con la planilla ya calculada; con el finiquito aprobado se guarda y se avisa. Decisiones y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.8.

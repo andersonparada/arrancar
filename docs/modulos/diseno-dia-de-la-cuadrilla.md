@@ -912,6 +912,7 @@ Los que lee el caporal no usan palabras de oficina («complementaria», «borrad
 | `descanso_o_asueto` | Es día de descanso o asueto: se paga con recargo. Quedó anotado y lo revisa la oficina. |
 | `horas_por_revisar` | Las horas extra de Juan quedaron anotadas. La oficina las revisa antes de pagarlas. |
 | `se_pagara_aparte` | Esto se pagará aparte, en otra planilla: la del 15 al 20 de enero ya está cerrada. |
+| `ya_no_se_pagara` | La planilla del 15 al 20 de enero ya está cerrada: lo que quitó no estaba en ella y ya no se pagará. |
 | `planilla_por_recalcular` | La planilla del 15 al 20 de enero ya está calculada: avise a la oficina para que la calcule de nuevo. |
 | `tareas_en_novedades` | La oficina ya le anotó 14 cajas a Juan ese día. Revise que no sean las mismas. |
 | `de_otro_grupo` | Juan cobra con otro grupo de pago. |
@@ -1486,7 +1487,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-4 | **Hecho (2026-12-23), ver §19.5.** Pantallas «Labores y precios», con «Precios que ya no alcanzan» y «hacen falta 11 cajas» | Cliente | PL-DIA-3 | Demo, bloque 1 |
 | PL-DIA-5a (se une con 5b) | **Hecho (2026-12-23), ver §19.6.** Las seis tablas del día con sus funciones y disparadores; preparar y guardar, con causa por persona, horas extra, total del grupo y cruce con jornadas. Casos 25 y 28 | Servidor | PL-DIA-2a, PL-DIA-3 | Demo, bloque 1 |
 | PL-DIA-5b (se une con 5a), **hecho** (§19.7) | Clave con contenido, borrador, alta de personas desde el día, pendientes (también la cantidad en blanco) y revisiones; bloqueo al calcular y aprobar; los dos papeles de intervinientes. Casos 29 a 31, sin el recargo | Servidor | PL-DIA-5a | Demo, bloque 1 |
-| PL-DIA-6a | Corregir y anular, con las personas que no se ven y el motivo solo cuando toca | Servidor | PL-DIA-5b | Demo, bloque 1 |
+| PL-DIA-6a | **Hecho (2026-12-23), ver §19.8.** Corregir y anular, con las personas que no se ven y el motivo solo cuando toca | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-6b | Completar precios pendientes, atender revisiones y «No se le dio trabajo» | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-7a | Pantalla del día en celular y escritorio, sin Cultivos: quién vino, causa, horas de más, labores, «Total del grupo» y sumas | Cliente | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-7b | Envío, reintento, borrador, tira de la semana, corregir, alta de personas; pendientes y su atención en la planilla; precios pendientes; menú del caporal | Cliente | PL-DIA-4, PL-DIA-6a, PL-DIA-6b, PL-DIA-7a | Demo, bloque 1 |
@@ -1837,6 +1838,41 @@ Pendientes:
 - Si el mismo día tiene un medio día anotado a mano en «Novedades» y otro medio cortado en el día de la cuadrilla, el libro puede
   contar de menos.
 - Revisar la pantalla del recibo en el navegador (no se levantó la aplicación).
+
+### 19.8 PL-DIA-6a, hecho (2026-12-23)
+
+Migración `planilla/0115` (`pagos_del_dia`, `con_finiquito_aprobado` y `registrado_en_la_fecha` sin las horas extra del día que se corrige).
+Rutas nuevas: `GET`, `PUT /planilla/dias-de-cuadrilla/:id` y `POST …/:id/anular`.
+
+Decisiones:
+
+- **Abrir un día** (`GET`) entra aquí porque sin él no se puede corregir. Trae personas y labores, a quien ya está en una planilla con su
+  período, las revisiones y `personasQueNoVe`; nunca precios ni importes. Reenviarlo tal cual no cambia nada.
+- **El `PUT` lleva el día completo** sin cuadrilla, finca ni fecha (son las del día), con `version`, clave y `motivo`. Sin cambios, responde la
+  misma versión y no deja rastro.
+- **Qué es «lo distinto»:** una tarjeta es la misma si conserva labor, texto del lugar y «cada uno en lo suyo»; orden y total cambian sobre
+  ella. Una persona se reemplaza si cambia lo escrito o, si no está en una planilla, también con qué se le paga (así se completa un pendiente
+  que ya se puede pagar).
+- **En una planilla** es cualquiera que la haya tomado (calculada, aprobada o pagada): `persona_en_planilla`, con el período y la salida
+  (devolver a borrador o complementaria). Anular el día también se rechaza.
+- **Motivo** (10 a 300): obligatorio al anular; al corregir, solo si corrige otra persona o hay una planilla calculada, aprobada o pagada de esa
+  fecha para el grupo del día o el de alguien que está en él, incluido a quien se quita. Con la planilla cerrada y sin
+  anotar nada nuevo, el aviso es `ya_no_se_pagara` en vez de `se_pagara_aparte`.
+- **A quién no ve:** si el día tiene más personas que las que quien corrige ve, o una novedad que no ve, `dia_fuera_de_alcance`.
+- **Finiquito aprobado:** se guarda y se avisa (`finiquito_aprobado`), tanto al anotar como al corregir; no se rechaza, porque lo trabajado se
+  debe (§1.2). Lo anotado no entra en ese finiquito.
+- **Auditoría:** `corregir` y `anular` guardan el día como estaba, sin precios ni importes, así que `planilla.dias-de-cuadrilla` **no** es un
+  recurso sensible.
+- La ficha de aprobación ya no devuelve el identificador de un día que el usuario no ve.
+
+Pendientes:
+
+- Listar días (`GET /planilla/dias-de-cuadrilla`): la pantalla usa la tira de la semana; lo necesita el paso que traiga la lista.
+- El reparto de «Total del grupo» sigue el orden de la lista: si la pantalla (PL-DIA-7b) la manda en otro orden que al guardar, las centésimas
+  sobrantes cambian de persona. Debe mandarla siempre por nombre.
+- Si a alguien de un día se le termina la relación con fecha anterior al día, al corregir sin quitarlo responde `persona_sin_condicion`.
+- El finiquito aprobado no se recalcula solo: la oficina lo atiende con el aviso.
+- Completar precios, atender revisiones y «No se le dio trabajo»: PL-DIA-6b.
 
 ---
 

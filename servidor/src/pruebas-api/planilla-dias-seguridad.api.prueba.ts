@@ -180,6 +180,10 @@ describe('seguridad del día', () => {
     expect(deOtroUsuario[5]).toBe(0);
 
     const planillaId = (await crearPlanillaDeLaSemana(de.cuenta, de.escenario, 1)).id;
+    const [diaSinPrecio] = await comoPropietario<{ id: string }>(
+      'select id from planilla.dias_de_cuadrilla where cuadrilla_id = $1',
+      [cuadrillaId],
+    );
     const funciones = [
       { sql: 'select * from planilla.dias_pendientes_de_la_planilla($1)', parametros: [planillaId] },
       { sql: 'select * from planilla.intervinientes_de_los_dias($1)', parametros: [planillaId] },
@@ -188,6 +192,15 @@ describe('seguridad del día', () => {
         sql: `select * from planilla.dias_trabajados_en_la_semana($1::uuid[], '2026-03-01', '2026-03-31')`,
         parametros: [[persona]],
       },
+      {
+        sql: `select * from planilla.dias_sin_completar_para_finiquito($1::uuid[], array['2026-03-31']::date[])`,
+        parametros: [[persona]],
+      },
+      {
+        sql: `select * from planilla.con_finiquito_aprobado($1::uuid[], '2026-03-15')`,
+        parametros: [[persona]],
+      },
+      { sql: 'select * from planilla.pagos_del_dia($1)', parametros: [diaSinPrecio!.id] },
     ];
     for (const funcion of funciones) expect(await comoAplicacion(otraEmpresa, funcion)).toEqual([]);
     const [pendientes] = await comoAplicacion<{ n: string }>(propia, {

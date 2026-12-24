@@ -13,21 +13,30 @@ export interface DatosDeLosAvisos {
   posiblesDuplicados: string[];
   condiciones: Map<string, CondicionDelDia>;
   planillas: PlanillaDeLaFecha[];
+  /** Al corregir sin anotar nada nuevo: con la planilla cerrada no hay nada que pagar aparte. */
+  soloQuita?: boolean;
   grupoDelDia: string;
   fecha: string;
 }
 
-function dePlanillas(planillas: PlanillaDeLaFecha[]): AvisoDelDia[] {
+const PAGO_APARTE = {
+  codigo: 'se_pagara_aparte',
+  mensaje: 'Esto se pagará aparte, en otra planilla: la de esa fecha ya está cerrada.',
+};
+
+const YA_NO_SE_PAGA = {
+  codigo: 'ya_no_se_pagara',
+  mensaje: 'La planilla de esa fecha ya está cerrada: lo que quitó no estaba en ella y ya no se pagará.',
+};
+
+function dePlanillas({ planillas, soloQuita }: DatosDeLosAvisos): AvisoDelDia[] {
   const estados = new Set(planillas.map(({ estado }) => estado));
   const avisos: AvisoDelDia[] = [];
   if (estados.has('calculada')) {
     const mensaje = 'La planilla de esa fecha ya está calculada: avise a la oficina para que la calcule de nuevo.';
     avisos.push({ codigo: 'planilla_por_recalcular', mensaje });
   }
-  if (estados.has('aprobada') || estados.has('pagada')) {
-    const mensaje = 'Esto se pagará aparte, en otra planilla: la de esa fecha ya está cerrada.';
-    avisos.push({ codigo: 'se_pagara_aparte', mensaje });
-  }
+  if (estados.has('aprobada') || estados.has('pagada')) avisos.push(soloQuita ? YA_NO_SE_PAGA : PAGO_APARTE);
   return avisos;
 }
 
@@ -89,6 +98,24 @@ async function deTareas(
   });
 }
 
+/** El finiquito ya aprobado no toma este día: se guarda igual, porque el trabajo se hizo, y se avisa (§1.2). */
+async function deFiniquitos(
+  { consultas }: DependenciasDeDias,
+  { planes, fecha }: DatosDeLosAvisos,
+): Promise<AvisoDelDia[]> {
+  const presentes = presentesDe(planes);
+  const liquidados = await consultas.conFiniquitoAprobado(
+    presentes.map(({ trabajadorId }) => trabajadorId),
+    fecha,
+  );
+  return presentes
+    .filter(({ trabajadorId }) => liquidados.has(trabajadorId))
+    .map(({ nombre }) => ({
+      codigo: 'finiquito_aprobado',
+      mensaje: `${nombre} ya tiene aprobado su finiquito: lo que se anote de ese día no entra en él. Avise a la oficina.`,
+    }));
+}
+
 /** Lo que conviene saber y no detiene el guardado (§9.3). */
 export async function avisosDelDia(
   dependencias: DependenciasDeDias,
@@ -101,10 +128,11 @@ export async function avisosDelDia(
     .map(({ nombre }) => ({ codigo: 'de_otro_grupo', mensaje: `${nombre} cobra con otro grupo de pago.` }));
   return [
     ...avisosDePendientes(datos.planes),
+    ...(await deFiniquitos(dependencias, datos)),
     ...(await deAusencias(dependencias, datos)),
     ...deDuplicados(datos),
     ...deOtroGrupo,
-    ...dePlanillas(datos.planillas),
+    ...dePlanillas(datos),
     ...(await deAtraso(dependencias, operador, datos.fecha)),
     ...(await deTareas(dependencias, datos)),
   ];

@@ -16,17 +16,18 @@ export interface FormasDelDia {
   precios: PrecioVigente[];
 }
 
-/** Las formas de las tarjetas, tomadas antes de leer sus precios (§5.3). */
+/** Las formas de las tarjetas, tomadas antes de leer sus precios (§5.3); las que el día ya tenía valen aunque estén inactivas. */
 export async function leerFormas(
   { consultas, precios }: DependenciasDeDias,
   { tarjetas }: Pick<dia.DiaEscrito, 'tarjetas'>,
+  delDia: ReadonlySet<string> = new Set(),
 ): Promise<FormasDelDia> {
   const ids = [...new Set(tarjetas.map(({ formaDeLaborId }) => formaDeLaborId))];
   const formas = await consultas.tomarFormas(ids);
   for (const id of ids) {
     const forma = formas.get(id);
     if (!forma) throw new RecursoNoEncontrado('La labor');
-    if (!forma.activa) throw diaInvalido(`«${forma.labor}» está inactiva: elija otra labor.`);
+    if (!forma.activa && !delDia.has(id)) throw diaInvalido(`«${forma.labor}» está inactiva: elija otra labor.`);
   }
   return { formas, precios: await precios.vigentes(ids) };
 }
@@ -43,7 +44,7 @@ interface PersonasLeidas {
 export async function leerPersonas(
   dependencias: DependenciasDeDias,
   operador: Operador,
-  { personas, fecha }: dia.DiaEscrito,
+  { personas, fecha, sinDia }: dia.DiaEscrito & { sinDia: string },
 ): Promise<PersonasLeidas> {
   const { consultas, novedades, sembrar } = dependencias;
   const ids = personas.map(({ trabajadorId }) => trabajadorId);
@@ -55,7 +56,7 @@ export async function leerPersonas(
   if (sinCondicion) {
     throw personaSinCondicion(nombres.get(sinCondicion)?.nombre ?? 'Una persona que usted no ve', fecha);
   }
-  const registrado = await consultas.registrado(ids, fecha);
+  const registrado = await consultas.registrado(ids, fecha, sinDia);
   const descansos = await descansosDelDia(dependencias, condiciones, fecha);
   return { condiciones, nombres, registrado, descansos, conceptos: await consultas.conceptosDelDia() };
 }

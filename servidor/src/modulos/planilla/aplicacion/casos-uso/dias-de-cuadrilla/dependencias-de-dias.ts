@@ -1,3 +1,4 @@
+import type { CorreccionDeDias } from '../../puertos/puertos-de-correccion-de-dias.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { LectorDeCifras } from '../../lector-de-cifras.js';
@@ -11,6 +12,10 @@ import type { ConsultasDeJornadas, RepositorioDeCuadrillas } from '../../puertos
 import type { ConsultasDeUbicacion } from '../../puertos/puertos-de-la-ficha.js';
 import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
 import type { SembrarConceptosDeLey } from '../conceptos/sembrar-conceptos-de-ley.js';
+
+export interface DependenciasDeCorreccion extends DependenciasDeDias {
+  correccion: CorreccionDeDias;
+}
 
 export interface DependenciasDeDias extends DependenciasDeLasAltas {
   calendario: Pick<CalendarioLaboralDePlanilla, 'asuetosDelAnio'>;

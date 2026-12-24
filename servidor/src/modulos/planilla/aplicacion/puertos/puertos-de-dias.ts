@@ -138,8 +138,10 @@ export interface ConsultasDeDias {
   /** Toma primero las labores y después las formas: un cambio de precio espera a que se guarde el día. */
   tomarFormas(formaIds: string[]): Promise<Map<string, FormaLeida>>;
   conceptosDelDia(): Promise<{ jornal: string; horasExtra: string }>;
-  /** Lo que cada persona ya tiene ese día en cualquier lado (§6.6). */
-  registrado(trabajadorIds: string[], fecha: string): Promise<Map<string, RegistradoEnElDia>>;
+  /** Lo que cada persona ya tiene ese día en cualquier lado (§6.6), sin contar el día `sinDia`. */
+  registrado(trabajadorIds: string[], fecha: string, sinDia?: string): Promise<Map<string, RegistradoEnElDia>>;
+  /** Quienes ya tienen aprobado el finiquito de la relación que cubre la fecha. */
+  conFiniquitoAprobado(trabajadorIds: string[], fecha: string): Promise<Set<string>>;
   /** Quienes tienen anotada una ausencia que cubre la fecha (vacaciones, permiso, suspensión…). */
   conAusencia(trabajadorIds: string[], fecha: string): Promise<Set<string>>;
   /** Cuántos días trabajó cada quien entre las dos fechas, en cualquier lado. */

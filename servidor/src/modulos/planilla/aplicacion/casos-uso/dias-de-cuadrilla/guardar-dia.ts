@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirEnvioCoherente } from '../../../dominio/dias-de-cuadrilla/forma-del-envio.js';
 import type { PermisosDelDia, RespuestaDeDia, SolicitudDeDia } from '../../dto/dia-de-cuadrilla.dto.js';
@@ -8,11 +7,8 @@ import type { DependenciasDeDias } from './dependencias-de-dias.js';
 import { nuevoId } from './filas-del-dia.js';
 import { leerFormas } from './leer-para-guardar.js';
 import { vinieronComoSeProponia } from './propuesta-del-dia.js';
+import { resumenDe } from './resumen-del-envio.js';
 import { anotacionDe, cuadrillaDelDia, exigirQueSePuedaAnotar, type CuadrillaDelDia } from './revisar-el-dia.js';
-
-/** La huella de lo enviado sin la clave: con la misma clave, otro contenido no se da por guardado. */
-const resumenDe = ({ claveDeIdempotencia, ...contenido }: SolicitudDeDia): string =>
-  createHash('sha256').update(JSON.stringify(contenido)).digest('hex');
 
 export class GuardarDiaDeCuadrilla {
   constructor(private readonly dependencias: DependenciasDeDias) {}
@@ -30,8 +26,9 @@ export class GuardarDiaDeCuadrilla {
     const { unidadDeTrabajo, operaciones } = this.dependencias;
     const { empresaId, usuarioId } = operador;
     const identidad = { empresaId, usuarioId, clave: solicitud.claveDeIdempotencia, operacion: 'dia_de_cuadrilla' };
+    const { claveDeIdempotencia, ...contenido } = solicitud;
     return unidadDeTrabajo.ejecutar(operador, () =>
-      ejecutarUnaVez(operaciones, { ...identidad, resumen: resumenDe(solicitud) }, () =>
+      ejecutarUnaVez(operaciones, { ...identidad, resumen: resumenDe(contenido) }, () =>
         this.guardar(operador, { solicitud, permisos }),
       ),
     );

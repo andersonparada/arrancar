@@ -64,6 +64,15 @@ describe('quien anotó en otra finca', () => {
     const planilla = await crearPlanillaDeLaSemana(de.cuenta, de.escenario, 1);
 
     await calculada(calcula, planilla.id);
+    const ruta = `${RUTA_DE_PLANILLAS}/${planilla.id}/cambios-desde-la-ultima`;
+    const delDia = async (cliente: ClienteApi) =>
+      ((await cliente.get(ruta)).cuerpo.cambios as { papel: string; referenciaId: string | null }[]).filter(
+        ({ papel }) => papel === 'dia_de_cuadrilla',
+      );
+    const sinVerlo = await delDia(aprueba);
+    expect(sinVerlo.length).toBeGreaterThan(0);
+    expect(sinVerlo.map(({ referenciaId }) => referenciaId)).toEqual(sinVerlo.map(() => null));
+    expect((await delDia(de.cuenta.propietario)).every(({ referenciaId }) => referenciaId !== null)).toBe(true);
     const deQuienAnoto = await aprobar(de.cuenta.propietario, planilla.id);
     const aprobada = await aprobar(aprueba, planilla.id);
 

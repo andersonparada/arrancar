@@ -22,6 +22,13 @@ export async function conAusencia(trabajadorIds: string[], fecha: string): Promi
   return new Set(filas.map(({ id }) => id));
 }
 
+export async function conFiniquitoAprobado(trabajadorIds: string[], fecha: string): Promise<Set<string>> {
+  if (trabajadorIds.length === 0) return new Set();
+  const { rows } = await transaccionEnCurso().execute<{ trabajador_id: string }>(sql`
+    select trabajador_id from planilla.con_finiquito_aprobado(${sql.param(trabajadorIds)}::uuid[], ${fecha}::date)`);
+  return new Set(rows.map((f) => f.trabajador_id));
+}
+
 /** Los días con trabajo de cada quien, en toda la empresa: la función no dice dónde ni en qué. */
 export async function diasTrabajados(
   trabajadorIds: string[],

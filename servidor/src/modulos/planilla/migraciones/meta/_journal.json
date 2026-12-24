@@ -806,6 +806,13 @@
       "when": 1798069672077,
       "tag": "0114_pl_dia_11_recibo_y_libro",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1798071748508,
+      "tag": "0115_pl_dia_6a_corregir_y_anular",
+      "breakpoints": true
     }
   ]
 }

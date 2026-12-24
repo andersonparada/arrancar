@@ -3,6 +3,10 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { AltaRapidaDeTrabajadores } from '../aplicacion/casos-uso/alta-rapida/alta-rapida-de-trabajadores.js';
 import { SembrarConceptosDeLey } from '../aplicacion/casos-uso/conceptos/sembrar-conceptos-de-ley.js';
 import * as altas from '../aplicacion/casos-uso/dias-de-cuadrilla/altas-de-apoyo.js';
+import { AnularDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/anular-dia.js';
+import { CorregirDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/corregir-dia.js';
+import type { DependenciasDeCorreccion } from '../aplicacion/casos-uso/dias-de-cuadrilla/dependencias-de-dias.js';
+import { ObtenerDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/ver-el-dia.js';
 import * as borradores from '../aplicacion/casos-uso/dias-de-cuadrilla/borradores.js';
 import { GuardarDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/guardar-dia.js';
 import { PrepararDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/preparar-dia.js';
@@ -10,6 +14,7 @@ import type { PersonaPorRevisar } from '../aplicacion/dto/datos-para-el-reparto.
 import { DiasDeCuadrillaControlador } from '../http/dias-de-cuadrilla.controlador.js';
 import { rutasDiasDeCuadrilla } from '../http/dias-de-cuadrilla.rutas.js';
 import { ConsultasDeUbicacionDrizzle } from '../infraestructura/persistencia/adaptadores-de-la-ficha.drizzle.js';
+import { CorreccionDeDiasDrizzle } from '../infraestructura/persistencia/correccion-de-dias.drizzle.js';
 import { ConsultasDeDiasDrizzle } from '../infraestructura/persistencia/consultas-de-dias.drizzle.js';
 import { ConsultasDeJornadasDrizzle } from '../infraestructura/persistencia/consultas-de-jornadas.drizzle.js';
 import { ConsultasDeLaPropuestaDrizzle } from '../infraestructura/persistencia/consultas-de-la-propuesta.drizzle.js';
@@ -40,12 +45,13 @@ function dependenciasDeLasAltas() {
   };
 }
 
-function dependenciasDeDias(): altas.DependenciasDeApoyo {
+function dependenciasDeDias(): altas.DependenciasDeApoyo & DependenciasDeCorreccion {
   const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
   const politica = new PoliticaDeTrabajadoresEnConfiguracion();
   return {
     ...dependenciasDeLasAltas(),
     ...repositoriosDelDia(),
+    correccion: new CorreccionDeDiasDrizzle(),
     unidadDeTrabajo,
     auditoria,
     reloj,
@@ -86,8 +92,11 @@ function repositoriosDelDia() {
   };
 }
 
-function casosDeLosDias(dependencias: altas.DependenciasDeApoyo) {
+function casosDeLosDias(dependencias: altas.DependenciasDeApoyo & DependenciasDeCorreccion) {
   return {
+    obtener: new ObtenerDiaDeCuadrilla(dependencias),
+    corregir: new CorregirDiaDeCuadrilla(dependencias),
+    anular: new AnularDiaDeCuadrilla(dependencias),
     preparar: new PrepararDiaDeCuadrilla(dependencias),
     guardar: new GuardarDiaDeCuadrilla(dependencias),
     guardarBorrador: new borradores.GuardarBorradorDelDia(dependencias),

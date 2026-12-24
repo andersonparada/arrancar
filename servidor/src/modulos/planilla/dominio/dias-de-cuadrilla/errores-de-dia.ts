@@ -44,3 +44,44 @@ export function personaConMasDeUnDia(nombre: string, yaTiene: number): DiaNoSePu
     `${nombre} ya tiene ${lleva} anotado ese día. ${yaTiene === 5000 ? 'Aquí solo cabe otro medio.' : cabe}`,
   );
 }
+
+export const diaAnulado = () => new DiaNoSePuedeGuardar('dia_no_editable', 'Ese día ya está anulado.');
+
+export const diaCambiado = () =>
+  new DiaNoSePuedeGuardar(
+    'dia_cambiado',
+    'Alguien cambió este día mientras usted lo corregía. Lo suyo sigue aquí: ábralo de nuevo y compare.',
+  );
+
+export const diaFueraDeAlcance = () =>
+  new DiaNoSePuedeGuardar(
+    'dia_fuera_de_alcance',
+    'Este día tiene personas que usted no puede ver. Pida que lo corrija alguien con acceso a su grupo.',
+  );
+
+export interface PlanillaQueLaTomo {
+  desde: string;
+  hasta: string;
+  estado: string;
+}
+
+const enDiaMesAnio = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const personaEnPlanilla = (nombre: string, { desde, hasta, estado }: PlanillaQueLaTomo) => {
+  const salida =
+    estado === 'calculada'
+      ? 'La oficina debe devolver la planilla a borrador para corregirlo.'
+      : 'Se corrige en una planilla complementaria.';
+  return new DiaNoSePuedeGuardar(
+    'persona_en_planilla',
+    `${nombre} ya está en la planilla del ${enDiaMesAnio(desde)} al ${enDiaMesAnio(hasta)}. ${salida}`,
+  );
+};
+
+export const motivoDeCorreccionRequerido = (porque: 'otra_persona' | 'planilla_calculada') =>
+  new DiaNoSePuedeGuardar(
+    'motivo_de_correccion_requerido',
+    porque === 'otra_persona'
+      ? 'Este día lo anotó otra persona: escriba por qué lo cambia.'
+      : 'La planilla de esa fecha ya está calculada: escriba por qué cambia el día.',
+  );
