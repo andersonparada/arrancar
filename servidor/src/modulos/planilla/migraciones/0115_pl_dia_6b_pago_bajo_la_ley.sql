@@ -1,0 +1,1 @@
+ALTER TABLE "planilla"."revisiones_del_dia" ADD COLUMN "bajo_lo_de_ley" boolean DEFAULT false NOT NULL;

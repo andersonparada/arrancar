@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { precioQueRige, type PrecioVigente } from './reglas-de-precio.js';
 import { RelatoDePrecios } from './relato-de-precios.js';
-import { revisarPrecioNuevo, type LoQueHayDelPrecio } from './revision-de-precio.js';
+import { revisarPrecioNuevo, vigenciaSiguiente, type LoQueHayDelPrecio } from './revision-de-precio.js';
 
 const precio = (valor: string, desde: string, cambios: Partial<PrecioVigente> = {}): PrecioVigente => ({
   id: `${valor}-${desde}`,
@@ -59,6 +59,15 @@ describe('las reglas de un precio nuevo', () => {
   it('rechaza una fecha con trabajo anotado y propone el día siguiente', () => {
     const conTrabajo = hay({ ultimoDiaConPrecio: '2026-12-31' });
     expect(() => revisarPrecioNuevo(nuevo('12', '2026-12-31'), conTrabajo)).toThrow('2027-01-01');
+  });
+
+  it('lo nuevo llega hasta el siguiente precio del mismo destino, y sin sitio libre lo dice', () => {
+    const propios = [precio('10', '2026-03-10'), precio('11', '2026-03-05', { localidadId: 'finca' })];
+    expect(vigenciaSiguiente(nuevo('10', '2026-03-08'), propios)).toBe('2026-03-10');
+    expect(vigenciaSiguiente(nuevo('10', '2026-03-10'), propios)).toBeNull();
+
+    const pagadoHastaElSiguiente = hay({ propios, ultimoDiaConPrecio: '2026-03-09' });
+    expect(() => revisarPrecioNuevo(nuevo('10', '2026-03-08'), pagadoHastaElSiguiente)).toThrow('ya rige otro precio');
   });
 
   it('no deja esconder una rebaja poniendo antes un precio más alto', () => {

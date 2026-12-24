@@ -8,6 +8,7 @@ import type { RelatoDePrecios } from './relato-de-precios.js';
 const MOTIVO_MINIMO = 10;
 
 export interface LoQueHayDelPrecio extends lineas.PreciosQueSeMiden {
+  /** El último día pagado con precio en ese destino antes de `vigenciaSiguiente`. */
   ultimoDiaConPrecio: string | null;
   relato: RelatoDePrecios;
 }
@@ -23,13 +24,23 @@ export interface RevisionDelPrecio {
 const delMismoDestino = (nuevo: PrecioVigente, { propios }: LoQueHayDelPrecio) =>
   propios.filter((p) => p.localidadId === nuevo.localidadId);
 
+/** Desde cuándo rige el siguiente precio del mismo destino: hasta ahí llega el nuevo. Nulo si no lo hay. */
+export function vigenciaSiguiente(nuevo: PrecioVigente, propios: readonly PrecioVigente[]): string | null {
+  const despues = propios
+    .filter((p) => p.localidadId === nuevo.localidadId && p.vigenteDesde > nuevo.vigenteDesde)
+    .map((p) => p.vigenteDesde);
+  return despues.sort()[0] ?? null;
+}
+
+/** Hacia atrás solo entra si no cambia nada ya pagado: ningún día con precio entre su fecha y la vigencia siguiente. */
 function exigirFechaLibre(nuevo: PrecioVigente, hay: LoQueHayDelPrecio): void {
   const { ultimoDiaConPrecio } = hay;
   if (delMismoDestino(nuevo, hay).some((p) => p.vigenteDesde === nuevo.vigenteDesde)) {
     throw new PrecioRepetido();
   }
   if (ultimoDiaConPrecio !== null && nuevo.vigenteDesde <= ultimoDiaConPrecio) {
-    throw new PrecioConTrabajoAnotado(sumarDias(ultimoDiaConPrecio, 1));
+    const libre = sumarDias(ultimoDiaConPrecio, 1);
+    throw new PrecioConTrabajoAnotado(libre, vigenciaSiguiente(nuevo, hay.propios));
   }
 }
 

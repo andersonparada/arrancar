@@ -25,12 +25,16 @@ async function guardado(cuerpo: unknown) {
   return respuesta.cuerpo as { diaId: string; avisos: { codigo: string }[] };
 }
 
-const ponerPrecio = (cliente: ClienteApi, formaDeLaborId: string, precio: string) =>
+const ponerPrecio = (
+  cliente: ClienteApi,
+  formaDeLaborId: string,
+  { precio, vigenteDesde = '2026-03-02' }: { precio: string; vigenteDesde?: string },
+) =>
   cliente.post('/api/planilla/precios-de-labor', {
     formaDeLaborId,
     localidadId: null,
     precio,
-    vigenteDesde: '2026-03-02',
+    vigenteDesde,
     motivo: 'Precio de la temporada',
     acuerdoFirmadoEn: null,
   });
@@ -60,7 +64,7 @@ describe('completar lo pendiente', () => {
     expect(antes.precios.find((p) => p.formaDeLaborId === forma)).toMatchObject({ personas: 2, cantidad: '5.00' });
     expect(antes.porAtender).toContainEqual(expect.objectContaining({ tipo: 'sin_cantidad' }));
 
-    const puesto = await ponerPrecio(de.cuenta.propietario, forma, '7.50');
+    const puesto = await ponerPrecio(de.cuenta.propietario, forma, { precio: '7.50' });
 
     expect(puesto.estado, JSON.stringify(puesto.cuerpo)).toBe(201);
     expect(codigos(puesto.cuerpo)).toContain('pendientes_completados');
@@ -105,7 +109,7 @@ describe('completar lo pendiente', () => {
       localidadIds: [de.escenario.localidadId],
     });
 
-    const puesto = await ponerPrecio(deUnaFinca, forma, '3');
+    const puesto = await ponerPrecio(deUnaFinca, forma, { precio: '3' });
 
     expect(puesto.estado, JSON.stringify(puesto.cuerpo)).toBe(201);
     expect(codigos(puesto.cuerpo)).toEqual(expect.arrayContaining(['pendientes_fuera_de_alcance']));
@@ -131,6 +135,35 @@ describe('completar lo pendiente', () => {
       porHora,
     );
   });
+});
+
+describe('el precio hacia atrás', () => {
+  it('entra para lo que sigue pendiente, sin tocar lo ya pagado desde el precio siguiente', async () => {
+    const forma = await dias.crearForma(de.cuenta, { forma: 'destajo', unidad: 'caja' });
+    const persona = de.gente[6]!;
+    const anotar = async (fecha: string, cantidad: string) =>
+      guardado(
+        dia({
+          cuadrillaId: await nueva(),
+          fecha,
+          personas: [dias.presente(persona)],
+          tarjetas: [dias.tarjeta(forma, [persona], { renglones: [{ persona, cantidad }] })],
+        }),
+      );
+    const pagado = await anotar('2026-03-06', '2');
+    const pendiente = await anotar('2026-03-05', '3');
+    expect((await ponerPrecio(de.cuenta.propietario, forma, { precio: '8', vigenteDesde: '2026-03-06' })).estado).toBe(
+      201,
+    );
+    expect(await atencion.novedadesDelDia(pendiente.diaId)).toEqual([]);
+
+    const haciaAtras = await ponerPrecio(de.cuenta.propietario, forma, { precio: '7', vigenteDesde: '2026-03-05' });
+
+    expect(haciaAtras.estado, JSON.stringify(haciaAtras.cuerpo)).toBe(201);
+    expect(codigos(haciaAtras.cuerpo)).toContain('pendientes_completados');
+    expect(await atencion.novedadesDelDia(pendiente.diaId)).toMatchObject([{ precio: '7.0000' }]);
+    expect(await atencion.novedadesDelDia(pagado.diaId)).toMatchObject([{ precio: '8.0000' }]);
+  }, 60_000);
 });
 
 describe('lo que se cuenta sin ver', () => {

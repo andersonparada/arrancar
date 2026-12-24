@@ -38,6 +38,7 @@ export const revisionesDelDia = esquemaPlanilla.table(
     atendidaPor: uuid(),
     motivo: text(),
     novedadId: uuid(),
+    bajoLoDeLey: boolean().notNull().default(false),
     vigente: boolean().notNull().default(true),
     ...marcasDeTiempo,
     ...autoria,

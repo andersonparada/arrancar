@@ -53,7 +53,12 @@ export class AtencionDeDiasDrizzle implements puertos.AtencionDeDias {
 
   async lugarDelMinimo(trabajadorId: string, fecha: string): Promise<puertos.LugarDelMinimo | null> {
     const [fila] = await transaccionEnCurso()
-      .select({ actividad: condiciones.actividad, departamento: localidades.departamentoCodigo })
+      .select({
+        actividad: condiciones.actividad,
+        departamento: localidades.departamentoCodigo,
+        salarioBase: condiciones.salarioBase,
+        unidadDelSalario: condiciones.unidadDelSalario,
+      })
       .from(condiciones)
       .innerJoin(relacionesLaborales, conSuRelacion)
       .innerJoin(localidades, eq(localidades.id, condiciones.localidadId))

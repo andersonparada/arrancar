@@ -37,6 +37,7 @@ export const RESTRICCIONES_DE_DIAS_DE_CUADRILLA: Readonly<Record<string, Restric
     'atendida_por',
     'motivo',
     'novedad_id',
+    'bajo_lo_de_ley',
   ),
   /** Un borrador no es un registro: se guarda, se cambia y se borra. */
   'planilla.borradores_del_dia': null,

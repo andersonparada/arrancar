@@ -4,6 +4,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { usuarioDeLocalidades } from './planilla-cuadrillas-revision.soporte.js';
+import * as atencion from './planilla-dias-atencion.soporte.js';
 import * as dias from './planilla-dias.soporte.js';
 import { RUTA_DE_PLANILLAS, crearPlanillaDeLaSemana, novedadDeDias } from './planilla-planillas.soporte.js';
 import { prepararEscenario } from './planilla-trabajadores.soporte.js';
@@ -197,5 +198,46 @@ describe('finiquito con días de cuadrilla', () => {
       id,
     ]);
     expect(estado?.estado).toBe('calculada');
+  }, 90_000);
+
+  it('lo que se paga aparte después de calcular obliga a calcular de nuevo antes de aprobar', async () => {
+    const persona = de.gente[8]!;
+    const DOMINGO = '2026-03-22';
+    const { id: semana } = await crearPlanillaDeLaSemana(de.cuenta, de.escenario, 2);
+    const novedades = [novedadDeDias({ ...de.escenario, trabajadorId: persona }, '2026-03-16')];
+    await de.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${semana}/novedades`, { novedades });
+    await calculada(de.cuenta.propietario, semana);
+    expect((await aprobar(aprobador, semana)).estado).toBe(200);
+    await terminarEl(persona, DOMINGO);
+    const finiquito = await de.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {
+      grupoDePagoId: de.escenario.grupoDePagoId,
+      desde: DOMINGO,
+      hasta: DOMINGO,
+    });
+    const id = finiquito.cuerpo.id as string;
+    await calculada(de.cuenta.propietario, id);
+    await anotar({ fecha: DOMINGO, persona, forma: de.formas.porDia });
+    const [revision] = await comoPropietario<{ id: string }>(
+      `select id from planilla.revisiones_del_dia where trabajador_id = $1 and vigente`,
+      [persona],
+    );
+    const atendida = await atencion.atender(de.cuenta.propietario, revision!.id, {
+      atencion: 'pagada_aparte',
+      conceptoId: de.escenario.conceptos.bono,
+      monto: '260',
+    });
+    expect(atendida.estado, JSON.stringify(atendida.cuerpo)).toBe(200);
+
+    const sinCalcular = await aprobar(aprobador, id);
+    await calculada(de.cuenta.propietario, id);
+    const recalculada = await aprobar(aprobador, id);
+
+    expect(sinCalcular.cuerpo.error?.codigo, JSON.stringify(sinCalcular.cuerpo)).toBe('dias_sin_calcular');
+    expect(recalculada.estado, JSON.stringify(recalculada.cuerpo)).toBe(200);
+    const [monto] = await comoPropietario<{ planilla_id: string }>(
+      `select planilla_id from planilla.novedades where trabajador_id = $1 and clase = 'monto'`,
+      [persona],
+    );
+    expect(monto!.planilla_id).toBe(id);
   }, 90_000);
 });

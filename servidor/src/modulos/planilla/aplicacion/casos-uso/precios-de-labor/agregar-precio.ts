@@ -5,7 +5,7 @@ import { FormaDeLaborInactiva, FormaNoLlevaPrecio } from '../../../dominio/error
 import type { FormaDeLabor } from '../../../dominio/forma-de-labor.js';
 import type { PrecioVigente } from '../../../dominio/reglas-de-precio.js';
 import type { RelatoDePrecios } from '../../../dominio/relato-de-precios.js';
-import { revisarPrecioNuevo, type RevisionDelPrecio } from '../../../dominio/revision-de-precio.js';
+import { revisarPrecioNuevo, vigenciaSiguiente, type RevisionDelPrecio } from '../../../dominio/revision-de-precio.js';
 import type { PrecioConAvisos, SolicitudDePrecio, VistaDeLabores } from '../../dto/labor.dto.js';
 import { avisosDelPrecioNuevo } from './avisos-del-precio-nuevo.js';
 import { bloquearFormaDePrecio } from './bloquear-forma-de-precio.js';
@@ -103,9 +103,10 @@ export class AgregarPrecioDeLabor {
     const { uso, reloj } = this.dependencias;
     const nuevo = { ...solicitud, id: Identificador.nuevo().valor };
     const relato = await relatoDePrecios(this.dependencias, vista);
+    const seMiden = await preciosQueSeMiden(this.dependencias, forma, await reloj.hoy(operador));
     const revision = revisarPrecioNuevo(nuevo, {
-      ...(await preciosQueSeMiden(this.dependencias, forma, await reloj.hoy(operador))),
-      ultimoDiaConPrecio: await uso.ultimoDiaConPrecio(nuevo.formaDeLaborId, nuevo.localidadId),
+      ...seMiden,
+      ultimoDiaConPrecio: await uso.ultimoDiaConPrecio(nuevo, vigenciaSiguiente(nuevo, seMiden.propios)),
       relato,
     });
     return { solicitud, nuevo, revision, relato };

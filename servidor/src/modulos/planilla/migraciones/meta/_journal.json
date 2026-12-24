@@ -806,6 +806,20 @@
       "when": 1798070115006,
       "tag": "0114_pl_dia_6b_completar_pendientes",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1798071085991,
+      "tag": "0115_pl_dia_6b_pago_bajo_la_ley",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1798071089830,
+      "tag": "0116_pl_dia_6b_precio_atras_y_finiquito",
+      "breakpoints": true
     }
   ]
 }

@@ -1875,6 +1875,15 @@ Pendiente:
 - El recargo del asueto trabajado: PL-ASU. Mientras tanto se paga con «Se pagó aparte».
 - `sin_jornal` se resuelve dando el jornal en la condición y guardando de nuevo el día; no lo completa un precio.
 
+Hallazgos de la revisión, corregidos (2026-12-23):
+
+- **Precio hacia atrás (§5.3):** se admite cuando no cambia nada ya pagado, es decir, cuando ningún día con precio de ese destino cae entre su
+  fecha y la vigencia siguiente. Así se completa lo anotado tarde sin anular ni volver a crear la forma.
+- **«Se pagó aparte»:** solo con conceptos de salario (ordinario, extraordinario o bonificación voluntaria). Si el monto es menor que horas × 1.5 ×
+  la mayor entre la hora mínima y la del jornal pactado (CT arts. 121 y 128), se guarda, se avisa y queda en la contingencia
+  (`trabajo_pagado_bajo_lo_de_ley`); sin mínimo cargado se avisa que no se comprobó. Un monto señalado de otra fecha también se avisa.
+- **Finiquito:** un monto nacido de un día que el finiquito calculado no tomó obliga a calcularlo de nuevo (`dias_sin_calcular`).
+
 ## 20. Límites de este diseño
 
 - Solo se leyó código y documentos, y se recalcularon las cifras de §17 con un guion aparte. No se corrieron pruebas, `tsc` ni consultas a la base; lo marcado [D] hay que probarlo.

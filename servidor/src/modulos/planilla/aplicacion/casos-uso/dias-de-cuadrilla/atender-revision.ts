@@ -4,7 +4,8 @@ import { revisionYaAtendida } from '../../../dominio/dias-de-cuadrilla/errores-d
 import type { RespuestaDeDia } from '../../dto/dia-de-cuadrilla.dto.js';
 import { abrirParaLaOficina } from './cambio-de-la-oficina.js';
 import type { DependenciasDeAtencion } from './dependencias-de-dias.js';
-import { pagarAparte, pagarComoExtra, type PagoAparte, type PorPagar } from './pago-de-la-revision.js';
+import { pagarAparte, type PagoAparte, type PagoHecho } from './pago-aparte.js';
+import { pagarComoExtra, type PorPagar } from './pago-de-la-revision.js';
 
 export type SolicitudDeAtencion = { revisionId: string; motivo: string } & (
   { atencion: 'pagada_como_extra' } | { atencion: 'pagada_aparte'; pago: PagoAparte }
@@ -28,19 +29,23 @@ export class AtenderRevisionDelDia {
       });
       const revision = dia.leido.detalle.revisiones.find((r) => r.id === solicitud.revisionId)!;
       if (revision.estado !== 'pendiente') throw revisionYaAtendida();
-      const novedadId = await this.pagar(operador, solicitud, { revision, dia });
+      const { avisos, ...pagado } = await this.pagar(operador, solicitud, { revision, dia });
       await this.dependencias.atencion.atender(revision.id, {
         atencion: solicitud.atencion,
         motivo: solicitud.motivo,
         usuarioId: operador.usuarioId,
-        novedadId,
+        ...pagado,
       });
-      return dia.cerrar(solicitud.motivo);
+      const respuesta = await dia.cerrar(solicitud.motivo);
+      return { ...respuesta, avisos: [...avisos, ...respuesta.avisos] };
     });
   }
 
-  private pagar(operador: Operador, solicitud: SolicitudDeAtencion, porPagar: PorPagar): Promise<string> {
-    if (solicitud.atencion === 'pagada_como_extra') return pagarComoExtra(this.dependencias, operador, porPagar);
+  private async pagar(operador: Operador, solicitud: SolicitudDeAtencion, porPagar: PorPagar): Promise<PagoHecho> {
+    if (solicitud.atencion === 'pagada_como_extra') {
+      const novedadId = await pagarComoExtra(this.dependencias, operador, porPagar);
+      return { novedadId, bajoLoDeLey: false, avisos: [] };
+    }
     return pagarAparte(this.dependencias, operador, { ...porPagar, pago: solicitud.pago });
   }
 }

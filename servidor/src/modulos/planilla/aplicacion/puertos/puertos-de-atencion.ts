@@ -1,5 +1,6 @@
 import type { PorAtenderDto, PrecioPendienteDto } from '../dto/pendientes-de-dias.dto.js';
 import type * as dia from '../../dominio/dias-de-cuadrilla/datos-del-dia.js';
+import type { UnidadDelSalario } from '../../dominio/datos-de-puesto.js';
 import type { RenglonGuardado } from '../../dominio/dias-de-cuadrilla/completar-pendientes.js';
 import type { ActividadDeSalarioMinimo } from '../../dominio/salario-minimo.js';
 
@@ -20,11 +21,16 @@ export interface AtencionGuardada {
   motivo: string;
   usuarioId: string;
   novedadId: string;
+  /** El pago quedó por debajo de lo que manda la ley: la contingencia lo sigue mostrando. */
+  bajoLoDeLey: boolean;
 }
 
 export interface LugarDelMinimo {
   actividad: ActividadDeSalarioMinimo;
   departamento: string | null;
+  /** El jornal o sueldo pactado; nulos en quien va por destajo. */
+  salarioBase: string | null;
+  unidadDelSalario: UnidadDelSalario | null;
 }
 
 /** Un renglón que espera su precio, de un día vigente. */

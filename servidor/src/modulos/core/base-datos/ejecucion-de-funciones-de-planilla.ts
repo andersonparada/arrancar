@@ -88,7 +88,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.ubicar_descuentos_de(uuid,uuid,uuid)',
   'planilla.ubicar_novedades_de_descuentos(uuid,boolean)',
   'planilla.ubicar_protecciones_de(uuid,uuid,uuid)',
-  'planilla.ultimo_dia_con_precio(uuid,uuid)',
+  'planilla.ultimo_dia_con_precio(uuid,uuid,date)',
 ];
 
 export const INTERNAS_DE_PLANILLA: readonly string[] = [

@@ -1,7 +1,7 @@
 import type { ActividadDeSalarioMinimo } from '../../dominio/salario-minimo.js';
 import type { FormaDeLabor, FormaDeLaborId } from '../../dominio/forma-de-labor.js';
 import type { Labor, LaborId } from '../../dominio/labor.js';
-import type { PrecioVigente } from '../../dominio/reglas-de-precio.js';
+import type { DestinoDelPrecio, PrecioVigente } from '../../dominio/reglas-de-precio.js';
 import type { LaborDto, PrecioDeLaborDto, SolicitudDePrecio } from '../dto/labor.dto.js';
 
 /** Guarda y recupera labores y sus formas. La seguridad por empresa (RLS) limita lo que se ve. */
@@ -47,7 +47,11 @@ export interface RepositorioDePrecios {
 export interface UsoDeLabores {
   formaEnUso(formaId: string): Promise<boolean>;
   precioEnUso(precioId: string): Promise<boolean>;
-  ultimoDiaConPrecio(formaId: string, localidadId: string | null): Promise<string | null>;
+  /** El último día pagado con precio en ese destino antes de `antesDe` (nulo: sin límite). */
+  ultimoDiaConPrecio(
+    destino: Pick<DestinoDelPrecio, 'formaDeLaborId' | 'localidadId'>,
+    antesDe: string | null,
+  ): Promise<string | null>;
 }
 
 export interface ConceptoDeForma {

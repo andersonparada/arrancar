@@ -172,6 +172,18 @@ function trabajoPorRevisar({ hasta }: FiltroDeReporte): SQL {
     group by t.id, te.nombre_mostrar`;
 }
 
+/** Lo que se atendió pagando menos de lo que manda la ley: la diferencia se sigue debiendo. */
+function trabajoPagadoBajoLoDeLey({ hasta }: FiltroDeReporte): SQL {
+  return sql`select 'trabajo_pagado_bajo_lo_de_ley', t.id, te.nombre_mostrar, min(d.fecha)::text,
+      ${texto('trabajo_pagado_bajo_lo_de_ley')} || ' ' || count(distinct d.fecha)::text || ' día(s).', null::numeric
+    from planilla.revisiones_del_dia v
+    join planilla.dias_de_cuadrilla d on d.id = v.dia_id and d.estado = 'vigente'
+    join planilla.trabajadores t on t.id = v.trabajador_id
+    join terceros.terceros te on te.id = t.tercero_id
+    where v.vigente and v.bajo_lo_de_ley and d.fecha <= ${hasta}::date
+    group by t.id, te.nombre_mostrar`;
+}
+
 /** Lo que el cálculo provisionó de cuotas omitidas (C16): solo existe si la empresa eligió provisionarlas. */
 function provisionDeCuotas(filtro: FiltroDeReporte): SQL {
   return sql`select 'provision_de_cuotas_omitidas', t.id, te.nombre_mostrar, min(r.periodo_desde)::text,
@@ -200,6 +212,7 @@ export function contingenciaDePlanilla(
     avisosDeRecibos(filtro),
     diasSinCompletar(filtro),
     trabajoPorRevisar(filtro),
+    trabajoPagadoBajoLoDeLey(filtro),
     ...(opciones.provisionar ? [provisionDeCuotas(filtro)] : []),
   ];
   return leerFilas(sql`select * from (${sql.join(

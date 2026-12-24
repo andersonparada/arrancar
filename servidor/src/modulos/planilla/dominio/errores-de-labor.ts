@@ -56,8 +56,12 @@ export class RebajaHaciaAtras extends ReglaDeNegocioInfringida {
 export class PrecioConTrabajoAnotado extends ReglaDeNegocioInfringida {
   readonly codigo = 'precio_con_trabajo_anotado';
 
-  constructor(desde: string) {
-    super(`Ya hay trabajo anotado con precio desde esa fecha: ponga el precio desde el ${desde}.`, { desde });
+  constructor(desde: string, siguiente: string | null = null) {
+    const salida =
+      siguiente !== null && desde >= siguiente
+        ? `desde el ${siguiente} ya rige otro precio y antes todo está pagado.`
+        : `ponga el precio desde el ${desde}.`;
+    super(`Ya hay trabajo anotado con precio desde esa fecha: ${salida}`, { desde });
   }
 }
 

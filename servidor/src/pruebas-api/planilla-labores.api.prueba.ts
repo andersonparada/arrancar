@@ -219,7 +219,7 @@ describe('precios', () => {
       const anulacion = await cuenta.propietario.post(`${PRECIOS}/${puesto.id}/anular`, { motivo: 'mal puesto' });
       expect(anulacion.cuerpo.error.codigo).toBe('precio_de_labor_en_uso');
     });
-    await conFuncion('ultimo_dia_con_precio(uuid,uuid)', `select date '${fecha(10)}'`, async () => {
+    await conFuncion('ultimo_dia_con_precio(uuid,uuid,date)', `select date '${fecha(10)}'`, async () => {
       const alza = await cuenta.propietario.post(PRECIOS, precio(formaId, { precio: '20' }));
       expect(alza.cuerpo.error).toMatchObject({ codigo: 'precio_con_trabajo_anotado', detalles: { desde: fecha(11) } });
     });
