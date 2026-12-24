@@ -22,6 +22,7 @@ import { interpretarErrorDePostgres } from './modulos/core/compartido/infraestru
 import { crearManejadorDeErrores } from './modulos/core/compartido/http/manejador-errores.js';
 import { busEventos } from './modulos/core/eventos/bus-eventos.js';
 import { respuestaDeLimiteExcedido } from './modulos/core/compartido/http/limite-de-solicitudes.js';
+import { rastrearEscrituras } from './modulos/core/compartido/http/rastreo-de-escrituras.js';
 import { establecerRegistroModulos } from './modulos/core/modulos-sistema/registro-global.js';
 import { RegistroModulos } from './modulos/core/modulos-sistema/registro-modulos.js';
 import { definicionesModulos } from './modulos/indice.js';
@@ -126,6 +127,7 @@ async function registrarDocumentacion(app: FastifyInstance): Promise<void> {
 async function registrarRutas(app: FastifyInstance): Promise<void> {
   await app.register(
     async (api) => {
+      rastrearEscrituras(api);
       for (const modulo of definicionesModulos) {
         if (modulo.rutas) await api.register(modulo.rutas);
       }

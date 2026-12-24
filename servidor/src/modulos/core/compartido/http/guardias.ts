@@ -4,6 +4,7 @@ import type { ValidadorDeSesion } from '../aplicacion/contexto-de-sesion.js';
 import { AccesoDenegado, NoAutenticado, SuperaccesoNoOpera } from '../aplicacion/errores.js';
 import { FaltaLaEmpresaActiva } from './contexto-de-la-solicitud.js';
 import { escribirCookieSesion, leerCookieSesion } from './cookie-de-sesion.js';
+import { peticionDeSoporte, rastroDeSoporte } from './peticion-de-soporte.js';
 
 let validadorDeSesion: ValidadorDeSesion | null = null;
 
@@ -99,7 +100,7 @@ const esLectura = (metodo: string) => metodo === 'GET' || metodo === 'HEAD';
 /**
  * Soporte consulta y configura, pero no registra ni autoriza (SOP-1): en toda escritura **niega por omisión** y, si la
  * deja pasar, le quita de la petición los permisos que son solo de la empresa, para que un caso de uso que los lea
- * (autorizar lo propio, aprobar) los vea ausentes.
+ * (autorizar lo propio, aprobar) los vea ausentes. Cada rechazo queda en la bitácora (SOP-1b).
  */
 export class GuardiaDeSoporte extends Guardia {
   constructor(private readonly opciones: Pick<OpcionesProteccion, 'permiso' | 'soporte'>) {
@@ -109,10 +110,16 @@ export class GuardiaDeSoporte extends Guardia {
   protected async verificar(solicitud: FastifyRequest): Promise<void> {
     const contexto = solicitud.contexto;
     if (!contexto?.usuario.esSuperacceso) return;
-    if (this.opciones.soporte === 'nunca') throw new SuperaccesoNoOpera();
+    if (this.opciones.soporte === 'nunca') await this.rechazar(solicitud);
     if (esLectura(solicitud.method)) return;
-    if (!this.pasa()) throw new SuperaccesoNoOpera();
+    if (!this.pasa()) await this.rechazar(solicitud);
     solicitud.contexto = { ...contexto, permisos: this.recortar(solicitud, contexto.permisos) };
+  }
+
+  private async rechazar(solicitud: FastifyRequest): Promise<never> {
+    const { permiso } = this.opciones;
+    await rastroDeSoporte().rechazo(peticionDeSoporte(solicitud, permiso ? [permiso] : []));
+    throw new SuperaccesoNoOpera();
   }
 
   private pasa(): boolean {

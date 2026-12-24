@@ -1,17 +1,16 @@
-import { apiPlataforma, type EntradaBitacora } from '../../servicios/plataforma.api';
+import { ref, watch } from 'vue';
+import { apiPlataforma, type EntradaBitacora, type TipoDeEntradaBitacora } from '../../servicios/plataforma.api';
 import { usarCarga } from '../usar-carga';
+import { detalleDeLaEntrada } from './entrada-de-bitacora';
 
-const ACCIONES: Record<string, string> = { entrada_empresa: 'Entró a la empresa' };
-
-/** Lo que dice la bitácora con palabras; una acción nueva sin traducir se muestra con su código. */
-export const nombreDeLaAccion = (accion: string) => ACCIONES[accion] ?? accion;
-
-/** Las entradas recientes de soporte a empresas ajenas. */
+/** Las entradas recientes de lo que hace soporte, todas o las de un filtro. */
 export function usarBitacora() {
-  const { datos: entradas } = usarCarga<EntradaBitacora[]>(
-    () => apiPlataforma.bitacora(),
+  const filtro = ref<TipoDeEntradaBitacora | ''>('');
+  const { datos: entradas, cargar } = usarCarga<EntradaBitacora[]>(
+    () => apiPlataforma.bitacora(filtro.value || undefined),
     [],
     'No se pudo cargar la bitácora.',
   );
-  return { entradas };
+  watch(filtro, cargar);
+  return { entradas, filtro, detalleDeLaEntrada };
 }

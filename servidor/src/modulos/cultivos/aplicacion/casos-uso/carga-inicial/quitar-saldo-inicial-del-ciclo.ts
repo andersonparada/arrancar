@@ -5,7 +5,7 @@ import type { SaldoInicialCargadoDto, SolicitudDeMotivo } from '../../dto/saldo-
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
 import type { DependenciasDeSaldoInicial } from './cargar-saldo-inicial-del-ciclo.js';
 import {
-  exigirPermisosDeSaldoInicial,
+  exigirQuienCargaSaldoInicial,
   fechaDeInicioParaCorregir,
   FilasDelSaldoInicial,
   saldoVigenteDe,
@@ -33,7 +33,7 @@ export class QuitarSaldoInicialDelCiclo {
    * @throws CicloNoAbierto, CicloSinSaldoInicial, SaldoInicialConCostoSalido.
    */
   async ejecutar(operador: Operador, entrada: Entrada): Promise<SaldoInicialCargadoDto> {
-    await exigirPermisosDeSaldoInicial(this.dependencias.permisos, operador);
+    await exigirQuienCargaSaldoInicial(this.dependencias.permisos, operador);
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.quitar(operador, entrada));
   }
 

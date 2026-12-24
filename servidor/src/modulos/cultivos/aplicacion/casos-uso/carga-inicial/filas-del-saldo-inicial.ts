@@ -1,4 +1,4 @@
-import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { RecursoNoEncontrado, SuperaccesoNoOpera } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
@@ -37,6 +37,16 @@ export interface FilasDelCiclo {
 export async function exigirPermisosDeSaldoInicial(permisos: PermisosDelOperador, operador: Operador): Promise<void> {
   if (!(await permisos.tiene(operador, PERMISO_DE_COSTOS))) throw new SinPermisoDeCostos();
   if (!(await permisos.tiene(operador, PERMISO_DE_CARGA))) throw new SinPermisoParaCargarSaldoInicial();
+}
+
+/**
+ * Lo mismo, para quien va a escribir el saldo: soporte no, aunque además tenga un rol en la cuenta (importar ciclos con
+ * costo al corte pasa por una ruta que sí puede usar).
+ * @throws SuperaccesoNoOpera, SinPermisoDeCostos, SinPermisoParaCargarSaldoInicial
+ */
+export async function exigirQuienCargaSaldoInicial(permisos: PermisosDelOperador, operador: Operador): Promise<void> {
+  if (operador.esSuperacceso) throw new SuperaccesoNoOpera();
+  await exigirPermisosDeSaldoInicial(permisos, operador);
 }
 
 /**

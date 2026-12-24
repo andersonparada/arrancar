@@ -67,7 +67,8 @@ function rutasDeImpresion(app: FastifyInstance, controlador: ContrasenasControla
   });
   app.post(`${RUTA}/:id/impresiones`, {
     schema: { tags, params: esquemaParamsDeContrasena },
-    preHandler: ver,
+    // Gasta el original, como la constancia de devolución: soporte no (SOP-1b).
+    preHandler: proteger({ permiso: 'cuentas-por-pagar.contrasenas.ver', soporte: 'nunca' }),
     handler: controlador.registrarImpresion,
   });
 }

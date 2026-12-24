@@ -26,15 +26,13 @@ export class CambiarEmpresaActiva {
     const acceso = await this.dependencias.resolutor.resolver(contexto.usuario, empresaId);
     if (!acceso) throw new RecursoNoEncontrado('La empresa');
     await this.dependencias.sesiones.fijarEmpresaActiva(contexto.sesionId, empresaId);
-    await this.anotarSiEsSoporteEnEmpresaAjena(contexto, { empresaId, direccionIp });
+    await this.anotarSiEsSoporte(contexto, { empresaId, direccionIp });
     return { ...contexto, ...acceso };
   }
 
-  /** Las entradas de soporte a empresas donde no es miembro quedan en la bitácora. */
-  private async anotarSiEsSoporteEnEmpresaAjena(contexto: ContextoDeSesion, eleccion: EmpresaElegida): Promise<void> {
-    const { usuario } = contexto;
+  /** Cada entrada de soporte a una empresa queda en la bitácora, aunque sea miembro de ella (SOP-1b). */
+  private async anotarSiEsSoporte({ usuario }: ContextoDeSesion, eleccion: EmpresaElegida): Promise<void> {
     if (!usuario.esSuperacceso) return;
-    const esMiembro = await this.dependencias.empresas.esMiembro(usuario.id, eleccion.empresaId);
-    if (!esMiembro) await this.dependencias.bitacora.registrarEntrada({ usuarioId: usuario.id, ...eleccion });
+    await this.dependencias.bitacora.registrarEntrada({ usuarioId: usuario.id, ...eleccion });
   }
 }
