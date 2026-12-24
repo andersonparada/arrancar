@@ -90,12 +90,14 @@ export const moduloEmpresas: DefinicionModuloCliente = {
   menu: [
     {
       clave: 'empresas',
+      ordenEnInicio: 9000,
       titulo: NOMBRE_EMPRESAS,
       icono: Building2,
       entradas: [
         {
           titulo: VENTANAS_EMPRESAS.empresas.titulo,
           ruta: '/empresas',
+          destacada: 1,
           icono: Building2,
           seccion: 'administracion',
           permiso: 'empresas.ver',

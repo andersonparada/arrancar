@@ -76,6 +76,7 @@ export const ENTRADAS_DE_OPERACION: EntradaMenu[] = [
   {
     titulo: VENTANAS_PLANILLA.diaDeCuadrilla.titulo,
     ruta: '/planilla/dia',
+    destacada: 1,
     icono: CalendarDays,
     seccion: 'operacion',
     permiso: 'planilla.dias-de-cuadrilla.crear',
@@ -83,6 +84,7 @@ export const ENTRADAS_DE_OPERACION: EntradaMenu[] = [
   {
     titulo: VENTANAS_PLANILLA.planillas.titulo,
     ruta: '/planilla/planillas',
+    destacada: 2,
     icono: Receipt,
     seccion: 'operacion',
     permiso: 'planilla.planillas.ver',

@@ -119,6 +119,7 @@ export const moduloCultivos: DefinicionModuloCliente = {
       clave: 'cultivos',
       titulo: NOMBRE_CULTIVOS,
       icono: Sprout,
+      ordenEnInicio: 200,
       entradas: [
         ...ENTRADAS_DE_CAMPO,
         ...ENTRADAS_DE_COSECHA,
@@ -167,6 +168,7 @@ export const moduloCultivos: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_CULTIVOS.ciclos.titulo,
           ruta: '/cultivos/ciclos',
+          destacada: 1,
           icono: CalendarRange,
           seccion: 'administracion',
           permiso: 'cultivos.ciclos.ver',

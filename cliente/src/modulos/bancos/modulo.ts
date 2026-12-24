@@ -128,6 +128,7 @@ export const moduloBancos: DefinicionModuloCliente = {
       clave: 'bancos',
       titulo: NOMBRE_BANCOS,
       icono: Landmark,
+      ordenEnInicio: 800,
       entradas: [
         {
           titulo: VENTANAS_BANCOS.bancos.titulo,
@@ -139,6 +140,7 @@ export const moduloBancos: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_BANCOS.cuentasBancarias.titulo,
           ruta: '/bancos/cuentas-bancarias',
+          destacada: 1,
           icono: WalletCards,
           seccion: 'administracion',
           permiso: 'bancos.cuentas-bancarias.ver',

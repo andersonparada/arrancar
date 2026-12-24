@@ -119,10 +119,12 @@ export const moduloLibroDeCompras: DefinicionModuloCliente = {
       clave: 'libro-de-compras',
       titulo: NOMBRE_LIBRO_DE_COMPRAS,
       icono: ReceiptText,
+      ordenEnInicio: 500,
       entradas: [
         {
           titulo: VENTANA_DE_DOCUMENTOS.titulo,
           ruta: '/libro-de-compras/documentos',
+          destacada: 1,
           icono: FileText,
           seccion: 'operacion',
           permiso: 'libro-de-compras.documentos.ver',
@@ -130,6 +132,7 @@ export const moduloLibroDeCompras: DefinicionModuloCliente = {
         {
           titulo: VENTANA_DE_LA_SAT.titulo,
           ruta: '/libro-de-compras/dte-recibidos',
+          destacada: 2,
           icono: FileDown,
           seccion: 'operacion',
           permiso: 'libro-de-compras.documentos.importar',

@@ -118,6 +118,7 @@ export const moduloCajaChica: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_CAJA_CHICA.fondos.titulo,
           ruta: '/caja-chica/fondos',
+          destacada: 1,
           icono: Landmark,
           seccion: 'operacion',
           permiso: 'caja-chica.fondos.ver',

@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { RouterLink } from 'vue-router';
-import { modulosCliente } from '@/modulos/indice';
+import { computed, onUnmounted } from 'vue';
 import { usarSesion } from '../almacenes/sesion';
 import GuiaDePrimerosPasos from '../componentes/GuiaDePrimerosPasos.vue';
+import TarjetasDeAcceso from '../componentes/inicio/TarjetasDeAcceso.vue';
+import TodasLasPantallas from '../componentes/inicio/TodasLasPantallas.vue';
+import { usarAccesosDeInicio } from '../composables/usar-accesos-de-inicio';
 import { usarPrimerosPasos } from '../composables/usar-primeros-pasos';
-import { construirMenu } from '../menu/construir-menu';
 
 const sesion = usarSesion();
 const guia = usarPrimerosPasos();
+const accesos = usarAccesosDeInicio();
+onUnmounted(guia.cerrar);
 
 const saludo = computed(() => {
   const hora = new Date().getHours();
@@ -16,16 +18,6 @@ const saludo = computed(() => {
   if (hora < 19) return 'Buenas tardes';
   return 'Buenas noches';
 });
-
-/** Las mismas opciones del menú, en tarjetas. */
-const accesos = computed(() =>
-  construirMenu(modulosCliente, {
-    moduloActivo: sesion.moduloActivo,
-    puede: sesion.puede,
-    funcionEncendida: sesion.funcionEncendida,
-    esSuperacceso: sesion.esSuperacceso,
-  }).flatMap((grupo) => grupo.secciones.flatMap((seccion) => seccion.entradas)),
-);
 </script>
 
 <template>
@@ -40,23 +32,18 @@ const accesos = computed(() =>
       :grupos="guia.grupos.value"
       :nuevos="guia.nombresDeNuevos.value"
       :avisos="guia.avisos.value"
+      :desplegada="guia.pedida.value"
       @ocultar="guia.ocultar"
       @omitir="guia.omitir"
       @reanudar="guia.reanudar"
       @ver-nuevos="guia.verNuevos"
     />
 
-    <h2 class="mt-8 mb-3 text-sm font-semibold tracking-wider text-tierra-500 uppercase">Accesos rápidos</h2>
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      <RouterLink
-        v-for="acceso in accesos"
-        :key="acceso.ruta"
-        :to="acceso.ruta"
-        class="flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-tierra-200/70 transition hover:ring-campo-400 dark:bg-tierra-800/60 dark:ring-tierra-700"
-      >
-        <component :is="acceso.icono" class="size-6 text-campo-700 dark:text-campo-300" aria-hidden="true" />
-        <span class="text-sm font-medium">{{ acceso.titulo }}</span>
-      </RouterLink>
-    </div>
+    <TarjetasDeAcceso
+      v-if="accesos.tarjetas.length"
+      :titulo="accesos.bloques.length ? 'Lo de todos los días' : 'Sus pantallas'"
+      :accesos="accesos.tarjetas"
+    />
+    <TodasLasPantallas v-if="accesos.bloques.length" :modulos="accesos.bloques" />
   </div>
 </template>

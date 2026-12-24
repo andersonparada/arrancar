@@ -35,6 +35,7 @@ export const moduloCuentasPorLiquidar: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_CUENTAS_POR_LIQUIDAR.anticiposPorLiquidar.titulo,
           ruta: '/cuentas-por-liquidar/reportes/anticipos-por-liquidar',
+          destacada: 1,
           icono: Hourglass,
           seccion: 'reportes',
           permiso: PERMISO_DE_REPORTES,

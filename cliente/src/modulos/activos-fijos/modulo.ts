@@ -111,6 +111,7 @@ export const moduloActivosFijos: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_ACTIVOS_FIJOS.activos.titulo,
           ruta: '/activos-fijos/activos',
+          destacada: 1,
           icono: Package,
           seccion: 'operacion',
           permiso: 'activos-fijos.activos.ver',

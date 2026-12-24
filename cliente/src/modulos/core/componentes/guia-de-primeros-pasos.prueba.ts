@@ -27,6 +27,13 @@ const grupo = (pasos: PasoVisible[], extra: Partial<GrupoDeLaGuia> = {}): GrupoD
 });
 
 describe('GuiaDePrimerosPasos', () => {
+  it('pedida desde el menú, un grupo listo sale abierto', async () => {
+    const listo = grupo([paso('a', 'hecho')], { lista: true, listos: 1, total: 1 });
+    const html = await pintar(GuiaDePrimerosPasos, { grupos: [listo], nuevos: [], desplegada: true });
+    expect(html).toContain('Listo: </span>Paso a');
+    expect(html).not.toContain('Ver la guía');
+  });
+
   it('muestra el avance, el botón de ocultar y cada paso con su estado para lector de pantalla', async () => {
     const html = await pintar(GuiaDePrimerosPasos, {
       grupos: [grupo([paso('a', 'hecho'), paso('b', 'pendiente'), paso('c', 'desconocido', { ruta: undefined })])],

@@ -127,6 +127,7 @@ export const moduloCuentasPorPagar: DefinicionModuloCliente = {
       clave: 'cuentas-por-pagar',
       titulo: NOMBRE_CUENTAS_POR_PAGAR,
       icono: HandCoins,
+      ordenEnInicio: 700,
       entradas: [
         {
           titulo: VENTANAS_CUENTAS_POR_PAGAR.bandeja.titulo,
@@ -138,6 +139,7 @@ export const moduloCuentasPorPagar: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_CUENTAS_POR_PAGAR.documentos.titulo,
           ruta: '/cuentas-por-pagar/documentos',
+          destacada: 1,
           icono: FileClock,
           seccion: 'operacion',
           permiso: 'cuentas-por-pagar.documentos.ver',

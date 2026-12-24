@@ -21,6 +21,11 @@ export interface EntradaMenu extends RequisitoDeModulos {
   requiereFuncion?: string | readonly string[];
   /** Una condición propia de la pantalla que no es «un módulo»: por ejemplo, que quede alguna forma de hacerla. */
   disponible?: (filtro: { moduloActivo: (clave: string) => boolean; puede: (permiso: string) => boolean }) => boolean;
+  /**
+   * Pantalla principal de su módulo para «Lo de todos los días» de Inicio: 1 es la primera. De cada módulo salen
+   * a lo sumo las dos primeras que la persona pueda ver; una tercera solo entra si otra no se ve.
+   */
+  destacada?: number | ((filtro: { funcionEncendida?: (clave: string) => boolean }) => number | false);
 }
 
 /** Grupo plegable del menú; normalmente uno por módulo, con el nombre que ve el usuario. */
@@ -30,6 +35,8 @@ export interface GrupoMenu {
   icono: Component;
   /** Solo para soporte; no depende de los módulos contratados. */
   soloSuperacceso?: boolean;
+  /** Turno del módulo al repartir las tarjetas de Inicio (menor primero); sin él, va después, en el orden del menú. */
+  ordenEnInicio?: number;
   entradas: EntradaMenu[];
 }
 

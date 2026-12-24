@@ -8,7 +8,13 @@ import PasoDeLaGuia from './PasoDeLaGuia.vue';
  * La tarjeta «Ponga en marcha su empresa» de Inicio: un bloque por grupo, con su avance. Un grupo listo se pliega a
  * una línea. Solo presenta: avisa lo que la persona decide (ocultar, omitir, volver a mostrar, ver los grupos nuevos).
  */
-const props = defineProps<{ grupos: GrupoDeLaGuia[]; nuevos: string[]; avisos?: PasoVisible[] }>();
+const props = defineProps<{
+  grupos: GrupoDeLaGuia[];
+  nuevos: string[];
+  avisos?: PasoVisible[];
+  /** La persona pidió la guía: los grupos completos salen abiertos. */
+  desplegada?: boolean;
+}>();
 defineEmits<{ ocultar: [grupo: string]; omitir: [paso: string]; reanudar: [paso: string]; verNuevos: [] }>();
 
 const id = useId();
@@ -44,7 +50,7 @@ const boton =
     </div>
 
     <div v-for="grupo in grupos" :key="grupo.clave" class="mt-4">
-      <div v-if="grupo.lista && !abiertos[grupo.clave]" class="flex flex-wrap items-center gap-2">
+      <div v-if="grupo.lista && !desplegada && !abiertos[grupo.clave]" class="flex flex-wrap items-center gap-2">
         <CircleCheck class="size-5 text-campo-700 dark:text-campo-300" aria-hidden="true" />
         <p v-if="hayAvisos" class="font-medium">{{ grupo.titulo }}: pasos completos. Revise el aviso de arriba.</p>
         <p v-else class="font-medium">{{ grupo.titulo }}: su empresa está lista.</p>

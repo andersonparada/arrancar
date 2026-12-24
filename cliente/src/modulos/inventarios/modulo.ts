@@ -36,6 +36,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
       clave: 'inventarios',
       titulo: NOMBRE_INVENTARIOS,
       icono: Warehouse,
+      ordenEnInicio: 400,
       entradas: [
         ...ENTRADAS_DE_CATALOGOS,
         ...ENTRADAS_DE_OPERACION,
