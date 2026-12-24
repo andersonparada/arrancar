@@ -8,6 +8,9 @@ import { comprobarCuenta } from './comprobar-cuentas.js';
 import { CUENTAS_DE_DEMO } from './cuentas-datos.js';
 import { cargarCuenta } from './cuentas.js';
 import { cargarFinca } from './finca/cargar.js';
+import { cargarOficina } from './oficina/cargar.js';
+import { comprobarOficina } from './oficina/comprobar.js';
+import { AUXILIAR, CONTADORA } from './oficina/datos.js';
 import { comprobarFinca } from './finca/comprobar.js';
 import { CAPORAL_DE_LA_FINCA, DUENA_DE_LA_FINCA, OFICINA_DE_LA_FINCA } from './finca/datos.js';
 
@@ -28,8 +31,33 @@ export async function comprobar(sesiones: SesionesDeDemo, calendario?: Calendari
   if (calendario) {
     diferencias.push(...(await comprobarComercio(await sesiones.de(DUENO_DEL_COMERCIO), calendario)));
     diferencias.push(...(await comprobarFinca(await sesiones.de(DUENA_DE_LA_FINCA), calendario)));
+    diferencias.push(...(await comprobarOficina(await sesiones.de(CONTADORA), calendario)));
   }
   if (diferencias.length > 0) throw new FalloDeDemo(`La comprobación no pasa:\n${diferencias.join('\n')}`);
+}
+
+interface Cargadores {
+  sesiones: SesionesDeDemo;
+  soporte: ClienteDeDemo;
+  contrasena: string;
+}
+
+/** El comercio, la finca y la oficina, en ese orden. */
+async function cargarLasEmpresas(
+  { sesiones, soporte, contrasena }: Cargadores,
+  calendario: CalendarioDeLaDemo,
+): Promise<void> {
+  const dueno = await sesiones.de(DUENO_DEL_COMERCIO);
+  const cajera = await sesiones.de(CAJERA_DEL_COMERCIO);
+  await cargarComercio({ dueno, cajera, soporte }, calendario);
+  const finca = {
+    duena: await sesiones.de(DUENA_DE_LA_FINCA),
+    oficina: await sesiones.de(OFICINA_DE_LA_FINCA),
+    caporal: await sesiones.de(CAPORAL_DE_LA_FINCA),
+  };
+  await cargarFinca({ ...finca, soporte, contrasena }, calendario);
+  const contadora = await sesiones.de(CONTADORA);
+  await cargarOficina({ contadora, auxiliar: await sesiones.de(AUXILIAR), soporte }, calendario);
 }
 
 /**
@@ -47,17 +75,7 @@ export async function cargarDemo(
   for (const cuenta of CUENTAS_DE_DEMO) {
     await cargarCuenta(cuenta, { soporte, sesiones, contrasena: credenciales.contrasena });
   }
-  if (calendario) {
-    const dueno = await sesiones.de(DUENO_DEL_COMERCIO);
-    const cajera = await sesiones.de(CAJERA_DEL_COMERCIO);
-    await cargarComercio({ dueno, cajera, soporte }, calendario);
-    const finca = {
-      duena: await sesiones.de(DUENA_DE_LA_FINCA),
-      oficina: await sesiones.de(OFICINA_DE_LA_FINCA),
-      caporal: await sesiones.de(CAPORAL_DE_LA_FINCA),
-    };
-    await cargarFinca({ ...finca, soporte, contrasena: credenciales.contrasena }, calendario);
-  }
+  if (calendario) await cargarLasEmpresas({ sesiones, soporte, contrasena: credenciales.contrasena }, calendario);
   await comprobar(sesiones, calendario);
   return sesiones;
 }

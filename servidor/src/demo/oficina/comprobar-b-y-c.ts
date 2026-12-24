@@ -1,0 +1,41 @@
+/** B, con contabilidad y sin retenciones; C, solo libros y Bancos. */
+import { BANCO_FINAL_DE_C, bancoDeBAlCierre, SALDOS_DE_B } from './cifras.js';
+import { comprobarBanco } from './comprobar-comunes.js';
+import { comprobarFinDeMes, comprobarHechos, type Control, type SaldosEsperados } from './comprobar-contabilidad.js';
+import { retencionesDe } from './comprobar-libros.js';
+import type { MesDeLaOficina, PlanDeLaOficina } from './plan.js';
+
+function saldosDelMes(mes: MesDeLaOficina): SaldosEsperados {
+  return [
+    ['Bancos', bancoDeBAlCierre(mes)],
+    ['Clientes', SALDOS_DE_B.clientes],
+    ['Proveedores', SALDOS_DE_B.proveedores],
+    ['IVA crédito fiscal', 0],
+    ['IVA débito fiscal', 0],
+    ['IVA por pagar', SALDOS_DE_B.ivaPorPagar],
+    ['ISR por pagar', mes.esUltimo ? SALDOS_DE_B.isrDelAnio : 0],
+    ['Puente de apertura', 0],
+    ['Ventas', SALDOS_DE_B.ventasDelMes * (mes.posicion + 1)],
+  ];
+}
+
+export async function comprobarB(control: Control, plan: PlanDeLaOficina): Promise<void> {
+  const banco = bancoDeBAlCierre(plan.meses[plan.meses.length - 1]!);
+  await comprobarBanco(control, { dia: plan.dia, banco, porPagar: SALDOS_DE_B.proveedores });
+  for (const mes of plan.meses) {
+    await comprobarFinDeMes(control, mes.hasta, saldosDelMes(mes));
+    const retenido = await retencionesDe(control, mes.mes);
+    control.diferencias.monto(`retenciones de ${mes.mes}`, retenido, 0);
+  }
+  await comprobarHechos(control);
+}
+
+export async function comprobarC(control: Control, plan: PlanDeLaOficina): Promise<void> {
+  await comprobarBanco(control, { dia: plan.dia, banco: BANCO_FINAL_DE_C, porPagar: 0 });
+  // Sin contabilidad iniciada la ruta responde «no encontrado».
+  const sinContabilidad = await control.cliente.get('/api/contabilidad/inicio').then(
+    () => false,
+    (error: unknown) => String(error).includes('404'),
+  );
+  control.diferencias.exigir('tiene contabilidad iniciada y no debía', sinContabilidad);
+}
