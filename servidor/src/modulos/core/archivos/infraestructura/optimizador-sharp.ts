@@ -9,10 +9,9 @@ import type {
   OptimizadorDeImagenes,
 } from '../aplicacion/puertos/optimizador-de-imagenes.js';
 import {
-  esHeicPorCabecera,
+  exigirFirmaDeFoto,
   exigirFormatoDeFoto,
   exigirTamanoDeFoto,
-  FotoHeicNoAceptada,
   ImagenDemasiadoGrande,
   ImagenIlegible,
 } from '../dominio/imagen.js';
@@ -22,8 +21,9 @@ const TRABAJOS_A_LA_VEZ = 2;
 sharp.concurrency(1);
 
 /**
- * Lee la imagen una sola vez (formato real, tamaño y decodificación) y de ella saca la
- * foto y la miniatura. Además de reducirla, corrige la orientación con que la guardó la
+ * Solo llega a sharp lo que empieza como JPEG, PNG o WebP. Lee la imagen una sola vez
+ * (formato real, tamaño antes de decodificar y decodificación) y de ella saca la foto y
+ * la miniatura. Además de reducirla, corrige la orientación con que la guardó la
  * cámara. La salida es un WebP nuevo: no arrastra EXIF, GPS ni datos pegados al final.
  */
 export class OptimizadorSharp implements OptimizadorDeImagenes {
@@ -34,7 +34,7 @@ export class OptimizadorSharp implements OptimizadorDeImagenes {
   }
 
   private async procesar(contenido: Buffer, medidas: MedidasDeImagen): Promise<ImagenesOptimizadas> {
-    if (esHeicPorCabecera(contenido)) throw new FotoHeicNoAceptada();
+    exigirFirmaDeFoto(contenido);
     try {
       const entrada = sharp(contenido, { limitInputPixels: LIMITE_DE_PIXELES, failOn: 'error' });
       const { format, compression, width, height } = await entrada.metadata();

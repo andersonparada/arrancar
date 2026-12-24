@@ -8152,3 +8152,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y h3, más **CT-ORI-s** (IVA de un mes declarado) y **CT-ORI-t** (compra anulada en un mes posterior), antes del primer cliente; **CT-ORI-p**, **q** y
   **r**, por módulo. Al leer el código se corrigió el caso del cheque anulado sin inverso, que relee el contador. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h: diseño (2026-12-23)».
+- **2026-12-23 — Core ARC-1 (firma de la imagen antes de sharp; servidor).** Solo llega a sharp lo que empieza como JPEG, PNG o WebP: un SVG
+  grande, aunque se anuncie como PNG, ya no puede agotar la memoria (hallazgo A2 de `docs/modulos/seguridad-de-archivos.md`). El logo de
+  Apariencia no cambia. Sin migraciones. Falta la revisión de `seguridad`.

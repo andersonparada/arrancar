@@ -10,6 +10,16 @@ const MARCAS_HEIC = ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis'];
 /** Cada imagen se guarda en dos tamaños: el normal para verla y la miniatura para listados. */
 export type VarianteDeImagen = 'original' | 'miniatura';
 
+/** Primeros bytes de los únicos formatos que llegan al decodificador; WebP es un RIFF que dice `WEBP` en el byte 8. */
+const FIRMAS_DE_FOTO = [
+  [{ desde: 0, bytes: Buffer.from([0xff, 0xd8, 0xff]) }],
+  [{ desde: 0, bytes: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) }],
+  [
+    { desde: 0, bytes: Buffer.from('RIFF') },
+    { desde: 8, bytes: Buffer.from('WEBP') },
+  ],
+];
+
 export class FormatoDeImagenNoAceptado extends DatoInvalido {
   readonly codigo = 'formato_de_imagen_no_aceptado';
 
@@ -51,9 +61,22 @@ export class DemasiadasSubidas extends DemasiadasSolicitudes {
 }
 
 /** Una foto de iPhone en HEIC se reconoce por la marca de su cabecera, sin decodificarla. */
-export function esHeicPorCabecera(contenido: Buffer): boolean {
+function esHeicPorCabecera(contenido: Buffer): boolean {
   if (contenido.length < 12 || contenido.toString('latin1', 4, 8) !== 'ftyp') return false;
   return MARCAS_HEIC.includes(contenido.toString('latin1', 8, 12));
+}
+
+/**
+ * Se revisa antes de entregar el archivo al decodificador: un SVG (aunque diga ser PNG) puede
+ * agotar la memoria con solo abrirlo.
+ * @throws FotoHeicNoAceptada si es HEIC.
+ * @throws FormatoDeImagenNoAceptado si no empieza como JPEG, PNG ni WebP.
+ */
+export function exigirFirmaDeFoto(contenido: Buffer): void {
+  if (esHeicPorCabecera(contenido)) throw new FotoHeicNoAceptada();
+  const coincide = ({ desde, bytes }: { desde: number; bytes: Buffer }) =>
+    contenido.subarray(desde, desde + bytes.length).equals(bytes);
+  if (!FIRMAS_DE_FOTO.some((partes) => partes.every(coincide))) throw new FormatoDeImagenNoAceptado();
 }
 
 /**

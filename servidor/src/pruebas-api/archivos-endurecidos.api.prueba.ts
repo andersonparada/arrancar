@@ -23,6 +23,16 @@ describe('fotos: el formato real manda, no el tipo que dice el cliente', () => {
     expect(respuesta.cuerpo.error.codigo).toBe('formato_de_imagen_no_aceptado');
   });
 
+  it.each(['image/png', 'image/svg+xml'])('un SVG enorme anunciado como %s se rechaza', async (tipoMime) => {
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="100000" height="100000"><rect width="1" height="1"/></svg>';
+
+    const respuesta = await subir({ nombreArchivo: 'foto.png', tipoMime, contenido: Buffer.from(svg) });
+
+    expect(respuesta.estado).toBe(400);
+    expect(respuesta.cuerpo.error.codigo).toBe('formato_de_imagen_no_aceptado');
+  });
+
   it.each(['gif', 'tiff', 'avif'] as const)('%s se rechaza aunque se anuncie como JPEG', async (formato) => {
     const base = { create: { width: 32, height: 32, channels: 3 as const, background: '#123456' } };
     const contenido = await sharp(base).toFormat(formato).toBuffer();
@@ -56,8 +66,11 @@ describe('fotos: el formato real manda, no el tipo que dice el cliente', () => {
     expect(respuesta.cuerpo.error.codigo).toBe('imagen_demasiado_grande');
   });
 
-  it('una foto normal sigue funcionando y se guarda como WebP', async () => {
-    const respuesta = await subir(await crearImagenPng(300, 200));
+  it.each(['jpeg', 'png', 'webp'] as const)('una foto %s se acepta y se guarda', async (formato) => {
+    const base = await crearImagenPng(300, 200);
+    const contenido = await sharp(base.contenido).toFormat(formato).toBuffer();
+
+    const respuesta = await subir({ nombreArchivo: `foto.${formato}`, tipoMime: `image/${formato}`, contenido });
 
     expect(respuesta.estado).toBe(201);
   });

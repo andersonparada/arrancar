@@ -21,7 +21,7 @@ export class DocumentoNoAceptado extends DatoInvalido {
   }
 }
 
-/** Un archivo que no se pudo leer como foto (por ejemplo, un texto con extensión `.pdf`) ni empieza como PDF. */
+/** Un archivo que empieza como foto pero no se puede leer (está dañado). */
 export class DocumentoIlegible extends DatoInvalido {
   readonly codigo = 'documento_ilegible';
 
