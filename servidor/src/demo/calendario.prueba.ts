@@ -63,10 +63,11 @@ describe('los demás días', () => {
     },
   );
 
-  it('corta papaya el mismo día de la semana en que se enseña', () => {
+  it('corta papaya cada lunes y no carga el de la semana en que se enseña', () => {
     const viernes = cortesDePapaya(de('2027-01-15'));
-    expect(viernes.at(-1)).toBe('2027-01-08');
-    expect(viernes[0]).toBe('2026-09-11');
+    expect(viernes.at(-1)).toBe('2027-01-04');
+    expect(viernes.slice(0, 17)).toEqual(cortesDePapaya(de('2027-01-04')));
+    expect(viernes.map(diaDeLaSemana).every((dia) => dia === 1)).toBe(true);
   });
 
   it('anota los días ya trabajados de la semana en curso', () => {

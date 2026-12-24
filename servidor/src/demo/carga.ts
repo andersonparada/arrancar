@@ -7,6 +7,9 @@ import { CAJERA_DEL_COMERCIO, DUENO_DEL_COMERCIO } from './comercio/datos.js';
 import { comprobarCuenta } from './comprobar-cuentas.js';
 import { CUENTAS_DE_DEMO } from './cuentas-datos.js';
 import { cargarCuenta } from './cuentas.js';
+import { cargarFinca } from './finca/cargar.js';
+import { comprobarFinca } from './finca/comprobar.js';
+import { CAPORAL_DE_LA_FINCA, DUENA_DE_LA_FINCA, OFICINA_DE_LA_FINCA } from './finca/datos.js';
 
 export interface CredencialesDeCarga {
   soporte: { usuario: string; contrasena: string };
@@ -24,6 +27,7 @@ export async function comprobar(sesiones: SesionesDeDemo, calendario?: Calendari
   for (const cuenta of CUENTAS_DE_DEMO) diferencias.push(...(await comprobarCuenta(cuenta, sesiones)));
   if (calendario) {
     diferencias.push(...(await comprobarComercio(await sesiones.de(DUENO_DEL_COMERCIO), calendario)));
+    diferencias.push(...(await comprobarFinca(await sesiones.de(DUENA_DE_LA_FINCA), calendario)));
   }
   if (diferencias.length > 0) throw new FalloDeDemo(`La comprobación no pasa:\n${diferencias.join('\n')}`);
 }
@@ -47,6 +51,12 @@ export async function cargarDemo(
     const dueno = await sesiones.de(DUENO_DEL_COMERCIO);
     const cajera = await sesiones.de(CAJERA_DEL_COMERCIO);
     await cargarComercio({ dueno, cajera, soporte }, calendario);
+    const finca = {
+      duena: await sesiones.de(DUENA_DE_LA_FINCA),
+      oficina: await sesiones.de(OFICINA_DE_LA_FINCA),
+      caporal: await sesiones.de(CAPORAL_DE_LA_FINCA),
+    };
+    await cargarFinca({ ...finca, soporte, contrasena: credenciales.contrasena }, calendario);
   }
   await comprobar(sesiones, calendario);
   return sesiones;

@@ -1,4 +1,4 @@
-/** Lo que entra: el cobro de lo fiado, por transferencia, y el depósito del efectivo del mostrador. */
+/** El cobro de lo fiado, por transferencia. */
 import { randomUUID } from 'node:crypto';
 import { aCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
 import { q, type Tienda } from './tienda.js';
@@ -33,21 +33,4 @@ export async function cobrarLoFiado(
       claveDeIdempotencia: randomUUID(),
     });
   }
-}
-
-/**
- * Deposita todo el efectivo del mostrador que todavía está guardado. Son ventas sin cliente, que no dejan recibo: la
- * aplicación dice cuánto hay a esa fecha.
- */
-export async function depositarElEfectivo({ actores, cuentaBancariaId }: Tienda, fecha: string): Promise<void> {
-  const ruta = `${RUTA}/depositos-de-efectivo/tope?fecha=${fecha}`;
-  const { montoSinRecibo } = await actores.dueno.get<{ montoSinRecibo: string }>(ruta);
-  if (aCentavos(montoSinRecibo) <= 0) return;
-  await actores.dueno.post(`${RUTA}/depositos-de-efectivo`, {
-    cuentaBancariaId,
-    fecha,
-    montoSinRecibo,
-    montoDepositado: montoSinRecibo,
-    referencia: `Boleta del ${fecha}`,
-  });
 }

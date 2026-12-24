@@ -2,7 +2,7 @@
 import type { CalendarioDeLaDemo } from '../calendario.js';
 import type { ClienteDeDemo } from '../cliente.js';
 import { enPaso } from '../paso.js';
-import { Diferencias } from './comparar.js';
+import { Diferencias } from '../comparar.js';
 import { comprobarCuadres } from './comprobar-cuadres.js';
 import { comprobarMeses } from './comprobar-meses.js';
 import { EMPRESA_DEL_COMERCIO } from './datos.js';

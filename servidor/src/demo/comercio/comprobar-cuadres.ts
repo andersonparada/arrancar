@@ -1,10 +1,11 @@
 /** Los cuadres que no dependen del mes: Bancos, por pagar, por cobrar, inventario, numeración y lo que no debe haber. */
-import { aCentavos, efectoEnCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
+import { aCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
 import type { ClienteDeDemo } from '../cliente.js';
 import { cifrasDelComercio, margenesPorProducto } from './cifras.js';
-import { sumar, type Diferencias } from './comparar.js';
+import { sumar, type Diferencias } from '../comparar.js';
+import { comprobarNumeracion, saldosPorDia } from '../cuadres.js';
 import { ARTICULOS, EGRESOS_DEL_MES } from './datos.js';
-import * as leer from './lecturas.js';
+import * as leer from '../lecturas.js';
 import type { PlanDelComercio } from './plan.js';
 
 const CONCEPTOS_ESPERADOS = [
@@ -16,16 +17,6 @@ const CONCEPTOS_ESPERADOS = [
   'Cuotas de IGSS, IRTRA e INTECAP',
   'Aguinaldo',
 ];
-
-/** El saldo al cierre de cada día, del primero al último. */
-function saldosPorDia(filas: leer.Movimiento[]): number[] {
-  const porFecha = new Map<string, number>();
-  for (const { fecha, tipo, monto } of filas) {
-    porFecha.set(fecha, (porFecha.get(fecha) ?? 0) + efectoEnCentavos(tipo, monto));
-  }
-  let saldo = 0;
-  return [...porFecha].sort(([a], [b]) => a.localeCompare(b)).map(([, efecto]) => (saldo += efecto));
-}
 
 async function comprobarBancos(dueno: ClienteDeDemo, d: Diferencias): Promise<void> {
   const filas = await leer.movimientos(dueno);
@@ -76,14 +67,6 @@ async function comprobarInventario(dueno: ClienteDeDemo, plan: PlanDelComercio, 
   }
   const { lineas } = await dueno.get<{ lineas: unknown[] }>('/api/cuentas-por-cobrar/por-descargar');
   d.exigir('hay mercadería por descargar', lineas.length === 0);
-}
-
-async function comprobarNumeracion(dueno: ClienteDeDemo, d: Diferencias): Promise<void> {
-  const { totales, secciones } = await leer.reporteDeVentas(dueno, 'continuidad-de-numeracion');
-  const faltantes = totales.find(({ clave }) => clave === 'faltantes')?.valor;
-  d.exigir('faltan números en la numeración', Number(faltantes) === 0);
-  const porRevisar = secciones.find(({ clave }) => clave === 'por-revisar')?.filas ?? [];
-  d.exigir('hay documentos por revisar en la numeración', porRevisar.length === 0);
 }
 
 async function comprobarMargenes(dueno: ClienteDeDemo, plan: PlanDelComercio, d: Diferencias): Promise<void> {

@@ -3,9 +3,9 @@ import { aCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
 import { sumarDias } from '../../modulos/core/calendario/dominio/fecha-iso.js';
 import type { ClienteDeDemo } from '../cliente.js';
 import { cifrasDelComercio, type CifrasDelMes } from './cifras.js';
-import { sumar, type Diferencias } from './comparar.js';
+import { sumar, type Diferencias } from '../comparar.js';
 import { EGRESOS_DEL_MES, SERVICIOS_AL_MES, TOPE_DEL_COBRO_DIRECTO } from './datos.js';
-import * as leer from './lecturas.js';
+import * as leer from '../lecturas.js';
 import type { MesDelComercio, PlanDelComercio } from './plan.js';
 
 interface MesPorComprobar {

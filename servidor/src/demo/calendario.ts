@@ -126,10 +126,13 @@ export function diasDeLaSemanaEnCurso({ dia }: CalendarioDeLaDemo, fiestas = FIE
   );
 }
 
-/** Los cortes de papaya ya hechos: uno por semana, el mismo día de la semana en que se enseña. */
+/**
+ * Los cortes de papaya ya hechos: uno cada lunes, desde el primero de septiembre hasta la semana anterior al día en
+ * que se enseña. El de esa semana no se carga: se corta en vivo, el día de la demo.
+ */
 export function cortesDePapaya({ lunesBase, dia }: CalendarioDeLaDemo, fiestas = FIESTAS_DE_LA_FINCA): string[] {
   const cortes: string[] = [];
-  const primero = sumarDias(lunesBase, desdeElLunes(dia) - DIAS_DEL_PRIMER_CORTE_ANTES);
-  for (let fecha = primero; fecha < dia; fecha = sumarDias(fecha, 7)) cortes.push(habil(fecha, fiestas));
+  const primero = sumarDias(lunesBase, -DIAS_DEL_PRIMER_CORTE_ANTES);
+  for (let fecha = primero; fecha < lunesDe(dia); fecha = sumarDias(fecha, 7)) cortes.push(habil(fecha, fiestas));
   return cortes;
 }

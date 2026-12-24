@@ -16,6 +16,8 @@ const COMPRAS = [
   'libro-de-compras.periodos.ver',
   ...de('cuentas-por-pagar.documentos', 'ver', 'registrar', 'autorizar'),
   ...de('cuentas-por-pagar.pagos', 'ver', 'emitir'),
+  // El pago a un proveedor sale de una contraseña de pago.
+  ...de('cuentas-por-pagar.contrasenas', 'ver', 'crear'),
   'cuentas-por-pagar.reportes-de-saldos.ver',
 ];
 
@@ -45,6 +47,11 @@ export const OFICINA_DE_LA_FINCA = [
   ...BANCOS,
   ...CALCULAR_PLANILLA,
   ...de('planilla.pagos', 'ver', 'pagar'),
+  // Ella registra las fichas y los precios: quien los registra no puede aprobar la planilla, y aprueba la dueña.
+  'planilla.trabajadores.crear',
+  'planilla.puestos.ver',
+  ...de('planilla.precios-de-labor', 'ver', 'crear'),
+  'planilla.labores.ver',
   'planilla.dias-de-cuadrilla.ver',
   ...de('cuentas-por-cobrar.ventas', 'ver', 'crear', 'vender-control', 'vender-sin-turno', 'credito', 'retrofechar'),
   ...de('cuentas-por-cobrar.cobros', 'ver', 'crear', 'directo', 'depositar-efectivo'),
