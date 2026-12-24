@@ -71,7 +71,7 @@ describe('devolver con cheque o nota de débito cuando Bancos lleva aprobaciones
     for (const cuerpo of [devolucion('300.00'), devolucion('30.00', { beneficiario: 'Otra Persona' })]) {
       const respuesta = await e.propietario.post(`${RUTA}/devoluciones`, cuerpo);
       expect(respuesta.cuerpo.error.codigo).toBe('devolucion_requiere_otra_persona');
-      expect(respuesta.cuerpo.error.detalles.resumen).toContain('Para devolver Q');
+      expect(respuesta.cuerpo.error.detalles.resumen).toContain('Se van a devolver Q');
     }
   });
 

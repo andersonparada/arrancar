@@ -33,7 +33,8 @@ const dinero = (centavos: number): string => formatearMonto(centavosATexto(centa
     <VentanaModal :abierta="nuevo.abierta.value" titulo="Perdonar diferencia menor" @cerrar="nuevo.cerrar">
       <form id="form-de-diferencia" class="space-y-4" novalidate @submit.prevent="nuevo.guardar">
         <p class="text-sm" role="note">
-          La factura deja de deber este monto sin que entre dinero. Se puede perdonar hasta {{ dinero(maximo) }}.
+          La factura deja de deber este monto sin que entre dinero. No rebaja la venta ni su IVA. Se puede perdonar
+          hasta {{ dinero(maximo) }}.
         </p>
         <CampoTexto
           v-model="nuevo.edicion.value.monto"

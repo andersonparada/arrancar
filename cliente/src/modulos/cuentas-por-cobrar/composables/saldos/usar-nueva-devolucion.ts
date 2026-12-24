@@ -70,7 +70,8 @@ interface Envio {
 function pedirALaOtraPersona(segunda: SegundaPersona, solicitud: SolicitudDeDevolucion) {
   return (rechazo: ErrorApi) => {
     const { accion, resumen } = rechazo.detalles as PeticionDelServidor;
-    return segunda.pedir({ accion, monto: null, devolucion: solicitud, resumen: `${rechazo.message} ${resumen}` });
+    const pedido = { accion, monto: null, devolucion: solicitud };
+    return segunda.pedir({ ...pedido, resumen: 'registrar esta devolución', detalle: `${rechazo.message} ${resumen}` });
   };
 }
 

@@ -92,6 +92,7 @@ async function registrar(): Promise<void> {
       v-model="segunda.edicion.value"
       :abierta="segunda.abierta.value"
       :resumen="segunda.operacion.value?.resumen ?? ''"
+      :detalle="segunda.operacion.value?.detalle"
       :mensaje="segunda.mensaje.value"
       :enviando="segunda.enviando.value"
       @cerrar="segunda.cancelar"

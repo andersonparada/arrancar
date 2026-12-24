@@ -15,6 +15,8 @@ export interface OperacionPorAutorizar {
   devolucion?: SolicitudDeDevolucion | undefined;
   /** Qué va a pasar, en una frase para quien autoriza. */
   resumen: string;
+  /** Los datos que escribe el servidor para quien autoriza. */
+  detalle?: string | undefined;
 }
 
 /** Quien pidió la acción cerró la ventana sin que otra persona autorizara. */
@@ -44,7 +46,7 @@ async function conceder(estado: ReturnType<typeof crearEstado>): Promise<string 
   mensaje.value = '';
   try {
     // El resumen es solo para la pantalla: no viaja.
-    const { resumen: _resumen, ...pedido } = operacion.value;
+    const { resumen: _resumen, detalle: _detalle, ...pedido } = operacion.value;
     return (await apiCaja.autorizar({ ...pedido, ...edicion.value })).autorizacionId;
   } catch (error) {
     mensaje.value = error instanceof Error ? error.message : 'No se pudo comprobar la autorización. Intente de nuevo.';

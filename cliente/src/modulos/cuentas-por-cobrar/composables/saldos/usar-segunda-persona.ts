@@ -11,6 +11,7 @@ export interface PeticionDeSegundaPersona {
   devolucion?: SolicitudDeDevolucion;
   /** Qué va a pasar, en una frase para quien autoriza. */
   resumen: string;
+  detalle?: string;
 }
 
 /**

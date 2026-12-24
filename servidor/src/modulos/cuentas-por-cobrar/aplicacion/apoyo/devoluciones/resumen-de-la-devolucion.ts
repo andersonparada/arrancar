@@ -58,7 +58,7 @@ export async function resumenDeLaDevolucion(
   const aNombre = conMovimiento ? ` a nombre de ${pedido.beneficiario ?? revisada.clienteNombre}` : '';
   const cuenta = await cuentaDe(dependencias, operador, datos);
   return (
-    `Para devolver Q${deCentavos(total)} con ${NOMBRES[revisada.medio]}${cuenta}${aNombre}, con fecha ` +
+    `Se van a devolver Q${deCentavos(total)} con ${NOMBRES[revisada.medio]}${cuenta}${aNombre}, con fecha ` +
     `${legible(revisada.fecha)}. Cliente: ${revisada.clienteNombre}. Recibe: ${revisada.recibidoPor}. ` +
     `Sale de: ${await origenesDe(dependencias, datos)}. Motivo: ${revisada.motivo}.`
   );
