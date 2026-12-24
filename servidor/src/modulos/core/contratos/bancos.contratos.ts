@@ -7,6 +7,7 @@
  */
 
 import type { ClaveDeConceptoDePlanilla } from './bancos-conceptos-de-planilla.contratos.js';
+import './bancos-conciliacion.contratos.js';
 
 /** El documento de otro módulo que originó un movimiento (sin llave foránea: vive en otro esquema). */
 export interface OrigenDeMovimientoContrato {
@@ -190,11 +191,6 @@ declare module './mediador.contratos.js' {
         anioDeNumero: number;
         avisos: AvisoDeBancos[];
       } & MonedaDelMovimiento;
-    };
-    /** Anula un movimiento que creó el módulo que lo pide (cheque a la antigua o con inverso, nota con inverso); no le devuelve el aviso. */
-    'bancos.anular_movimiento_de_origen': {
-      datos: { origen: OrigenDeMovimientoContrato; movimientoId: string; motivo: string; fecha?: string };
-      respuesta: { forma: FormaDeAnulacion; inversoId: string | null };
     };
     /**
      * Fija (reemplaza) el reparto por concepto de un movimiento con origen del módulo que lo pide o de una nota marcada

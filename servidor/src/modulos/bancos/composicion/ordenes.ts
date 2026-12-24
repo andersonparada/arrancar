@@ -6,6 +6,7 @@ import { EmitirCheque } from '../aplicacion/casos-uso/cheques/emitir-cheque.js';
 import { AnularMovimiento } from '../aplicacion/casos-uso/movimientos/anular-movimiento.js';
 import { CrearMovimiento } from '../aplicacion/casos-uso/movimientos/crear-movimiento.js';
 import { AnularMovimientoDeOrigen } from '../aplicacion/casos-uso/ordenes/anular-movimiento-de-origen.js';
+import { ConsultarConciliadaHasta } from '../aplicacion/casos-uso/ordenes/consultar-conciliada-hasta.js';
 import { DesligarChequeDeApertura } from '../aplicacion/casos-uso/ordenes/desligar-cheque-de-apertura.js';
 import { DesligarPagoSustitutoDeApertura } from '../aplicacion/casos-uso/ordenes/desligar-pago-sustituto-de-apertura.js';
 import { LigarChequeDeApertura } from '../aplicacion/casos-uso/ordenes/ligar-cheque-de-apertura.js';
@@ -59,6 +60,7 @@ function atenderOrdenes(): void {
   });
   mediador.atender(MODULO, 'bancos.evaluar_aprobacion', (datos, operador) => evaluar.ejecutar(operador, datos));
   atenderControlDeAprobacion(deCheques.unidadDeTrabajo);
+  atenderConciliadaHasta(deNotas);
   atenderChequesDeApertura(deNotas);
 }
 
@@ -67,6 +69,11 @@ function atenderControlDeAprobacion(unidadDeTrabajo: UnidadDeTrabajo): void {
   const politica = new PoliticaDeAprobacionesEnConfiguracion();
   const control = new ConsultarControlDeAprobacion({ unidadDeTrabajo, politica });
   mediador.atender(MODULO, 'bancos.control_de_aprobacion', (datos, operador) => control.ejecutar(operador, datos));
+}
+
+function atenderConciliadaHasta({ unidadDeTrabajo, consultas }: ReturnType<typeof dependenciasDeNotas>): void {
+  const conciliada = new ConsultarConciliadaHasta({ unidadDeTrabajo, consultas });
+  mediador.atender(MODULO, 'bancos.conciliada_hasta', (datos, operador) => conciliada.ejecutar(operador, datos));
 }
 
 function atenderChequesDeApertura(deNotas: ReturnType<typeof dependenciasDeNotas>): void {

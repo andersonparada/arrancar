@@ -32,17 +32,19 @@ export class AnularMovimientoDeOrigen {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await this.anular(operador, datos);
       const anulado = await consultas.obtener(datos.movimientoId);
-      if (anulado.anuladoEn) return { forma: 'sin_inverso', inversoId: null };
+      if (anulado.anuladoEn) return { forma: 'sin_inverso', inversoId: null, fecha: anulado.fecha };
       const inverso = await this.dependencias.repositorio.buscarInversoDe(Identificador.desde(datos.movimientoId));
-      return { forma: 'con_inverso', inversoId: inverso?.id.valor ?? null };
+      const fecha = inverso?.instantanea().fecha ?? anulado.fecha;
+      return { forma: 'con_inverso', inversoId: inverso?.id.valor ?? null, fecha };
     });
   }
 
-  private async anular(operador: Operador, { origen, movimientoId, motivo, fecha }: Orden['datos']): Promise<void> {
+  private async anular(operador: Operador, datos: Orden['datos']): Promise<void> {
+    const { origen, movimientoId, motivo, fecha, fechaExacta } = datos;
     const { consultas, anularCheque, anularMovimiento } = this.dependencias;
     const movimiento = await consultas.obtener(movimientoId);
     const rotulado = `Anulado desde ${nombreDelModulo(origen.modulo)}: ${motivo}`;
-    const pedido = { motivo: rotulado, fecha, pedidoPor: origen };
+    const pedido = { motivo: rotulado, fecha, fechaExacta, pedidoPor: origen };
     if (movimiento.chequeId) await anularCheque.ejecutar(operador, { ...pedido, chequeId: movimiento.chequeId });
     else await anularMovimiento.ejecutar(operador, { ...pedido, movimientoId });
   }

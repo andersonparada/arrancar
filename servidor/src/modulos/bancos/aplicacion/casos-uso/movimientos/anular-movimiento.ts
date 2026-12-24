@@ -19,6 +19,8 @@ interface AnulacionDeMovimiento {
   motivo: string;
   /** La fecha del inverso; la escribe el usuario, por omisión hoy. No puede ser anterior a la del original. */
   fecha?: string;
+  /** Solo por una orden: se usa la `fecha` pedida o se rechaza, sin aplicar «misma fecha». */
+  fechaExacta?: true | undefined;
   /** El módulo de origen que pide la anulación por una orden: no recibe su propio aviso (CP4). */
   pedidoPor?: OrigenDeMovimiento;
 }
@@ -68,12 +70,12 @@ export class AnularMovimiento {
     solicitud: AnulacionDeMovimiento,
     apertura?: ModoDeApertura,
   ): Promise<MovimientoDto> {
-    const { movimientoId, motivo, fecha, pedidoPor } = solicitud;
+    const { movimientoId, motivo, pedidoPor } = solicitud;
     const { repositorio, consultas, reglas, correlativos } = this.dependencias;
     const movimiento = await movimientoExistente(repositorio, movimientoId);
     if (!apertura) movimiento.exigirClase(false);
     const anterior = await consultas.obtener(movimientoId);
-    const fechaDelInverso = await this.fechaDelInverso(operador, anterior, { fecha, deLaApertura: !!apertura });
+    const fechaDelInverso = await this.fechaPedida(operador, anterior, { ...solicitud, deLaApertura: !!apertura });
     await this.revisarAntesDeAnular(operador, anterior, { motivo, fecha: fechaDelInverso, pedidoPor });
     const inverso = await this.revertir(operador, movimiento, { motivo, fecha: fechaDelInverso, apertura });
     const { cuentaBancariaId } = movimiento.instantanea();
@@ -145,6 +147,15 @@ export class AnularMovimiento {
     });
   }
 
+  /** La fecha exacta que pide otro módulo o, sin ella, la que resulte de `fechaDelInverso`. */
+  private async fechaPedida(
+    operador: Operador,
+    original: MovimientoDto,
+    { fecha, fechaExacta, deLaApertura }: AnulacionDeMovimiento & { deLaApertura: boolean },
+  ): Promise<string> {
+    return fechaExacta && fecha ? fecha : this.fechaDelInverso(operador, original, { fecha, deLaApertura });
+  }
+
   /**
    * Por omisión, la fecha del inverso es la que escribió el usuario (hoy si no escribió ninguna).
    * Con `bancos.anulaciones.misma_fecha` activa y el mes del original sin conciliar, se usa la
@@ -153,7 +164,7 @@ export class AnularMovimiento {
   private async fechaDelInverso(
     operador: Operador,
     original: MovimientoDto,
-    { fecha, deLaApertura }: { fecha?: string; deLaApertura: boolean },
+    { fecha, deLaApertura }: { fecha?: string | undefined; deLaApertura: boolean },
   ): Promise<string> {
     const { consultas, politicaDeMismaFecha, reloj, reglas } = this.dependencias;
     if (deLaApertura) {
