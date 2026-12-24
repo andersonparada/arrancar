@@ -237,6 +237,7 @@ lectores son de la sesión y ya irían por esas funciones; el riesgo restante es
 | **R-7** (infraestructura; nuevo, 2026-12-23; **obligatorio antes del primer cliente**) | Que el dueño de la base no sea superusuario y que su credencial no llegue a la app: rol `arrancar_dueno`, migraciones en un servicio aparte de un solo uso, siembra de `supergod` fuera del proceso de la app y respaldo con el rol nuevo. Alcance completo en la respuesta del representante, al final («Paso nuevo R-7»). **Revisión de `seguridad` antes de unirlo** | Migrar desde cero con `arrancar_dueno`; restaurar un respaldo y migrarlo encima; `rolsuper` y `rolbypassrls` en falso; el respaldo sale completo; la app arranca sin `DATABASE_URL_PROPIETARIO` | R-6 |
 | **SOP-1** (servidor, core y la clasificación de cada módulo; **hecho el 2026-12-23**, falta la revisión de `seguridad` del código y la parte de Ventas y cobros: «SOP-1: lo programado», al final) | Soporte consulta y configura, pero no registra, autoriza ni emite. Antes del primer cliente | Las del punto 10 de su diseño | — |
 | **SOP-1b** (servidor, core, cuatro módulos y la pantalla de la bitácora; **hecho el 2026-12-24** salvo las dos variables de Planilla, falta la revisión de `seguridad` del código y la suite completa: «SOP-1b: lo programado», al final) | Rastro completo de soporte, variables auditadas y ficha anterior de las cuentas bancarias. Antes del primer cliente | Las de «SOP-1b: lo programado» | SOP-1 |
+| **SOP-1c** (servidor, core, y las pantallas del cambio obligatorio, los avisos de la cuenta y la bitácora; **hecho el 2026-12-24**, falta la revisión de `seguridad` y la suite completa. Decisiones y pendientes: «SOP-1c: cierre del paso», al final) | Soporte no suplanta a nadie después del alta. Antes del primer cliente | «SOP-1c: lo programado» y «SOP-1c: cierre del paso» | SOP-1b |
 
 ## 8. Convivencia con lo que está en curso
 
@@ -861,7 +862,7 @@ soporte?: 'consulta' | 'configura' | 'nunca';
 | SOP-1 | Ninguna | — |
 | SOP-1b, rastro | Ninguna: `core.bitacora_superacceso` ya tiene `accion`, `detalle`, `empresa_id` y `direccion_ip` | — |
 | SOP-1b, variables | `insert` de `<módulo>.configuracion` en `core.recursos_de_auditoria_permanente`, solo donde falta. Bancos, Planilla, Inventarios y los libros de compras y de ventas ya lo tienen | Cuentas por pagar `0020`, Cuentas por liquidar `0004`, Activos fijos `0020` |
-| SOP-1c | `core.usuarios.debe_cambiar_contrasena boolean not null default false` y `core.cuentas.alta_terminada_en timestamptz` nula (punto 12) | La siguiente libre de core (`0044` y `0045` ya se usaron) |
+| SOP-1c | `core.usuarios.debe_cambiar_contrasena boolean not null default false` y `core.cuentas.alta_terminada_en timestamptz` nula (punto 12) | Core `0046` (columnas y llave de la bitácora) y `0047` (cuentas existentes y disparador) |
 
 Quien une confirma el número contra la rama de integración.
 
@@ -982,7 +983,7 @@ Nada de esto da cifras malas ni pierde datos, porque no hay clientes. **SOP-1b y
 | Paso | Qué lleva |
 |---|---|
 | **SOP-1b** (H-3 y H-5; **hecho el 2026-12-24**, salvo Planilla) | Rastro completo de soporte, variables auditadas y ficha anterior de las cuentas bancarias. Detalle abajo |
-| **SOP-1c** (H-2, suplantación) | Después del alta, soporte solo recupera al propietario (R-2). Detalle abajo |
+| **SOP-1c** (H-2, suplantación; **hecho el 2026-12-24**) | Después del alta, soporte solo recupera al propietario (R-2). Detalle abajo y en «SOP-1c: lo programado» |
 | Sin paso | Ocultar a soporte los botones que recibirán 403 (el mensaje del servidor basta), una política en la base de datos y el autorizante propio de `funciones/segunda-persona.ts` |
 
 **SOP-1b, detalle**
@@ -1181,3 +1182,99 @@ Rastro completo de soporte, variables auditadas y ficha anterior de las cuentas 
 1. **Planilla (otro agente trabajaba ahí; antes del primer cliente):** `planilla.calculo.dias_por_mes` pasa a `auditada` («en este paso, sin falta») y `planilla.pagos.permitir_cobro_al_custodio` también. `planilla.configuracion` ya es permanente: basta `auditada: true` y ajustar las pruebas que las cambien sin motivo.
 2. Revisión de `seguridad` del código y suite completa.
 3. De SOP-1 sigue faltando la prueba en que soporte adopte de verdad una versión nueva de chequera.
+
+## SOP-1c: lo programado (2026-12-24)
+
+Soporte no suplanta a nadie después del alta. Migraciones: core `0046` (`usuarios.debe_cambiar_contrasena`, `cuentas.alta_terminada_en` y la llave de la bitácora con `restrict`) y `0047` (las cuentas que ya había quedan con el alta terminada; un disparador impide reabrirla). Donde contradiga el punto 12, vale esto.
+
+**El alta**
+
+- **Termina** cuando el propietario del alta cambia **él mismo** su contraseña; quien tenga acceso total, solo si la cuenta no tiene propietario del alta. Se anota una vez y no se reabre, tampoco al recuperarlo.
+- **Propietario que ya era usuario** (de otra cuenta): el alta de la cuenta nueva le enciende el cambio obligatorio, para que solo él pueda terminarla.
+- **Contraseña temporal:** toda la que pone soporte (alta, usuario nuevo o restablecimiento) obliga a cambiarla por una distinta. Mientras tanto solo responden `GET /sesion`, `PUT /sesion/empresa-activa` y `PUT /sesion/contrasena` (`403 debe_cambiar_la_contrasena` en lo demás). La que la empresa pone a sus usuarios no obliga.
+
+**Después del alta**
+
+- Soporte no crea ni edita usuarios, no asigna roles ni permisos y no crea, edita ni elimina roles (`403 soporte_solo_recupera_al_propietario`). Lo demás de SOP-1 no cambia.
+- **Recuperar al propietario:** solo su contraseña, con motivo, auditoría (`recuperacion`, `avisadoPorCorreo`) y cambio obligatorio. A quién recupera: ver «SOP-1c: cierre del paso».
+- **Aviso:** correo `core.aviso_de_contrasena` a la dirección que el propietario tenga registrada, al terminar el alta y en cada recuperación. Soporte no lo puede cancelar y, después del alta, no puede cambiar esa dirección. Sin dirección válida, se recupera igual y la auditoría dice que no se avisó.
+
+**De la revisión de SOP-1b**
+
+- La entrada a una empresa se anota **antes** de fijarla en la sesión.
+- Borrar al usuario de soporte lo impide la base mientras tenga rastro.
+- La escritura lleva `ensayo: true|false` cuando la consulta lo trae (es lo único que se anota de la consulta).
+- La pantalla muestra los ids, el permiso, el número del intento y suma el filtro «Otras».
+- Pruebas sobre las rutas reales: toda escritura con guardia lleva el rastro; `GET` con `'nunca'` deja su rechazo; soporte adopta una versión nueva de chequera.
+
+**Decisiones al programar** (ninguna pasó por `seguridad` ni por el representante)
+
+- El guardia no ve el alta: la regla vive en los casos de uso, así que ese rechazo queda en la bitácora como intento y resultado 403.
+- Las pruebas de API dan por cambiada la contraseña temporal en `darDeAltaCuenta`, sin terminar el alta; el recorrido real está en `soporte-tras-el-alta.api.prueba.ts`. La carga de la demo sí la cambia como lo haría el propietario.
+- La siembra `--demo` pasa por el mismo alta: el usuario `demo` cambia su contraseña la primera vez.
+
+**Pendientes**
+
+1. **`seguridad`:** confirmar el correo como medio y qué hacer sin dirección. Soporte configura el servidor de correo de la instalación, así que podría impedir que salga; y la dirección del propietario la escribe soporte durante el alta.
+2. Resuelto en parte (ver abajo): soporte recupera a quien es propietario en todas sus cuentas.
+3. Soporte conserva durante y después del alta las asignaciones de registros (localidades, bodegas, cajas) y la creación de empresas: no dan acceso a la sesión de nadie.
+4. La pantalla de Usuarios y de Roles todavía ofrece a soporte los botones que recibirán 403 (como en SOP-1).
+5. Siguen pendientes las dos variables de Planilla de SOP-1b.
+
+### Correcciones de la revisión de SOP-1c (2026-12-24)
+
+Donde contradigan lo anterior, valen. Migración: core `0048` (`cuentas.propietario_del_alta_id` y `propietario_ya_existia`, que la aplicación no puede cambiar).
+
+- **Soporte no le quita el acceso total al propietario** durante el alta (`403 acceso_del_propietario_protegido`).
+- **Contraseñas al terminar el alta.** En la misma transacción dejan de servir las de todos los demás usuarios de la cuenta, **aunque ya las hayan cambiado** (soporte pudo ser quien entró primero con la temporal), con auditoría `anuladaAlTerminarElAlta` y cierre de sus sesiones; la empresa les pone otra y el aviso al propietario lo dice. Desde el cierre del paso, sin excepción para quien trabaja en otra cuenta. Ninguna de las dos verificaciones de segunda persona acepta una temporal.
+- **Dueño que soporte no recupera** (nombrado después del alta): lo restablece quien tenga acceso total en la cuenta, con motivo, auditoría (`deDuenoPorLaEmpresa`), aviso por correo y cambio obligatorio.
+- **Propietario con varias cuentas.** Soporte lo recupera solo si es propietario en todas (y todas están activas), con aviso y auditoría en cada una. A quien ya era usuario, el cambio obligatorio se le pide solo al entrar a la cuenta nueva (`contrasenaPendienteSoloAqui`); en las demás sigue trabajando.
+
+### Respuesta del representante del usuario (2026-12-24): SOP-1c
+
+_El dueño puede revisarla y cambiarla. Donde contradiga lo anterior de SOP-1c, manda esta respuesta. Reemplaza «Caso sin salida que queda» y los dos «Riesgos que quedan para `seguridad`»._
+
+- **Fin del alta.** Lo termina solo el propietario del alta al cambiar su contraseña; quien tenga acceso total, únicamente si la cuenta no tiene propietario del alta. Se anulan las contraseñas de todos los demás, sin plazo de vencimiento.
+- **A quién recupera soporte.** Solo a quien hoy tiene acceso total y además es el propietario del alta, o recibió ese acceso de la empresa después del alta, o lo tenía desde el alta y alguien de la empresa con acceso total le puso contraseña después. A los demás, también a los dueños nombrados durante el alta, los restablece quien tenga acceso total en la cuenta, con motivo, auditoría, aviso y cambio obligatorio.
+- **Avisos.** El fin del alta y cada recuperación se avisan por correo y dentro de la aplicación a todos los de acceso total, en cada cuenta afectada. El aviso queda hasta que cada uno marca «Entendido»; no bloquea, y soporte no lo oculta ni lo marca por otro. El de recuperación dice a quién, cuándo, el motivo, cuándo terminó el alta y la recuperación anterior.
+- **Lista de personas.** El aviso de fin del alta muestra a quién se le abrió la cuenta, quiénes tienen acceso total y quiénes son dueños. No se confirma uno por uno: ponerle contraseña a alguien es confirmarlo.
+- **Dos cuentas.** Un usuario existente solo puede ser propietario de una cuenta nueva si soporte lo puede recuperar en todas las que ya tiene; si no, se crea otro usuario. Si después queda como empleado en alguna, esa empresa le quita el acceso a su cuenta y, si sigue ahí, le crea otro usuario. Si una de sus cuentas está inactiva, soporte la reactiva para recuperarlo y el mensaje lo dice.
+- **Sin interruptor:** es un control sobre soporte (R-2).
+- **Queda para el dueño, E-1 (no frena SOP-1c):** qué se exige para devolver la cuenta cuando nadie de la empresa puede entrar y soporte no puede recuperar a nadie. Recomendación: un procedimiento fuera de la aplicación, a cargo del dueño del producto, con documentos que revise un abogado.
+
+### SOP-1c: cierre del paso (2026-12-24)
+
+Migraciones: core `0049` (`avisos_de_la_cuenta` y `contrasenas_puestas_por_la_empresa`) y `0050` (`core.soporte_puede_recuperar`, `core.puede_abrirsele_otra_cuenta` y sus disparadores).
+
+**Decisiones al programar**
+
+- **La regla de a quién recupera soporte** vive en `core.soporte_puede_recuperar`; la usan el restablecimiento y el alta de otra cuenta. Exige acceso total hoy.
+- **«Alguien de la empresa le puso contraseña»** tiene tabla propia (`core.contrasenas_puestas_por_la_empresa`, por cuenta y usuario). La fecha y el autor los pone un disparador, que rechaza a soporte, a uno mismo y a quien no tenga acceso total.
+- **Se anulan todos**, también quien trabaja en otra cuenta: con la comprobación del alta ese caso ya no puede nacer.
+- **El usuario de soporte no puede ser propietario de una cuenta** (`422 soporte_no_es_propietario`): dejaba la cuenta sin propietario del alta y devolvía la puerta del usuario inventado con acceso total.
+- **Cuenta inactiva al cambiar la contraseña:** queda con el alta abierta y se marca para pedir el cambio al entrar (`propietario_ya_existia`, que ahora la aplicación puede encender y la base no deja apagar).
+- **Carrera del fin del alta:** la comprobación «alta abierta» lee la cuenta con `for share`.
+- **Avisos:** el aviso dentro de la aplicación y el correo van a todos los de acceso total y al afectado. Lo que restablece la empresa se avisa como antes, solo al afectado y por correo. La lista de personas se calcula al mostrarla (incluye a quien se haya sumado después) y acompaña a los dos avisos. «Recuperación anterior» es la última de la cuenta.
+
+**Caminos revisados como quien ataca con soporte.** Usuario inventado con acceso total (no termina el alta, se anula y no se recupera); dueño nombrado durante el alta (no se recupera); otra cuenta a nombre del usuario estrenado (se rechaza); cuenta a nombre de soporte (se rechaza); quitar al usuario de la empresa antes del fin del alta (no hay camino para devolverlo); anotar en la base la confirmación o marcar avisos (la base lo rechaza).
+
+**Riesgos que quedan para `seguridad`**
+
+- Soporte conoce la temporal del propietario antes que él: puede estrenarla, terminar el alta como si fuera él y crear desde esa sesión usuarios con acceso total. También puede volver a poner la temporal (el segundo cambio ya no es obligado) o entregar otra, así que no basta con que «la temporal deje de servir». La defensa es lo que se le dice al cliente: **«si al entrar la primera vez, o después de que soporte le restableció la contraseña, no se le pide cambiarla, alguien ya entró con ella: cámbiela y avise»** (ayuda, correo y aviso), más el aviso que sigue a la vista y la recuperación siguiente, que muestra cuándo terminó el alta y quién tiene acceso total.
+- Después de recuperar al propietario, soporte puede entrar como él, marcar sus avisos o ponerle contraseña a otro, que queda recuperable. Marcarlos ya no los oculta (ver «SOP-1c: correcciones de la segunda revisión»).
+
+### SOP-1c: correcciones de la segunda revisión (2026-12-24)
+
+Donde contradigan lo anterior, valen. Sin migración.
+
+- **Toda escritura de usuarios, roles y permisos**, sea quien sea el operador, toma la cuenta (`for share`) antes de leer y vuelve a comprobar que la contraseña de quien la pide siga vigente (`403 debe_cambiar_la_contrasena`). El cambio de la propia toma sus cuentas en exclusiva desde el principio. La fila que se va a escribir se lee bloqueada, editar un usuario no escribe la contraseña y el fin del alta se anota con la hora en que de verdad ocurre.
+- **«Entendido» no hace desaparecer** el aviso del fin del alta ni el de una recuperación hasta 30 días después de ocurridos: queda en una línea con qué pasó, a quién, cuándo y cuándo se marcó. Los 30 días los propuso la revisión y **falta que los confirme el representante del usuario**. El plazo lo pone la consulta del servidor; el disparador ya fija la hora del «Entendido» una sola vez.
+- **El correo nunca impide cambiar una contraseña:** sale en tandas de 10, en un punto de guardado; lo que no cabe en el cupo no se envía y la auditoría dice `avisadoPorCorreo: false`.
+
+**Pendientes**
+
+1. Revisión de `seguridad` (sobre todo la letra de la contraseña puesta por la empresa y las dos funciones nuevas) y suite completa.
+2. E-1, del dueño. D-1 no cambia.
+3. Las cuentas anteriores a SOP-1c no tienen propietario del alta: soporte solo recupera en ellas a quien cumpla las otras dos condiciones. No hay clientes.
+4. Las pantallas de Usuarios y de Roles todavía ofrecen a soporte botones que responderán 403.
+5. Siguen las dos variables de Planilla de SOP-1b. Ver en el navegador los avisos y el cambio obligatorio.

@@ -10,7 +10,8 @@ const LIMITE_DE_INTENTOS = { rateLimit: { max: 10, timeWindow: '1 minute' } };
 
 export function rutasSesion(sesion: SesionControlador): FastifyPluginAsyncZod {
   return async (app) => {
-    const conSesion = proteger({ requiereEmpresa: false });
+    // Quien debe cambiar su contraseña todavía ve su sesión y elige empresa: el cambio se hace dentro de una.
+    const conSesion = proteger({ requiereEmpresa: false, conContrasenaPendiente: true });
     app.post('/autenticacion/iniciar-sesion', {
       schema: { tags, body: esquemaInicioSesion },
       config: LIMITE_DE_INTENTOS,

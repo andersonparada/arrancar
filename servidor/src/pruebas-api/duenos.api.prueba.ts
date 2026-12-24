@@ -25,6 +25,8 @@ const reiniciar = (quien: ClienteApi, cuerpo: object) =>
 
 beforeAll(async () => {
   cuenta = await darDeAltaCuenta(entorno, { nombre: 'Duenos', usuario: 'duena' });
+  // El dueño estrena la suya y termina el alta: lo que la empresa crea después conserva su contraseña (SOP-1c).
+  await estrenarLaDelPropietario();
   administrador = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Admin',
     apellidos: 'Usuarios',
@@ -33,6 +35,16 @@ beforeAll(async () => {
   duenoId = await idDe('duena');
   await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
 });
+
+async function estrenarLaDelPropietario(): Promise<void> {
+  const cambio = await cuenta.propietario.put('/api/sesion/contrasena', {
+    contrasena: CONTRASENA_DE_PRUEBA,
+    contrasenaActual: CONTRASENA_DE_PRUEBA,
+  });
+  expect(cambio.estado, JSON.stringify(cambio.cuerpo)).toBe(204);
+  await cuenta.propietario.iniciarSesion('duena', CONTRASENA_DE_PRUEBA);
+  await cuenta.propietario.get('/api/sesion');
+}
 
 describe('dueños de la empresa', () => {
   it('el alta exige contestar y, si es el dueño, con qué se comprobó, y lo nombra en la primera empresa', async () => {

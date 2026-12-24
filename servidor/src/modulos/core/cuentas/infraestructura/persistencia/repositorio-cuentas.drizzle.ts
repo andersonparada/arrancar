@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import type { Ejecutor } from '../../../base-datos/conexion.js';
 import { Identificador, type CuentaId } from '../../../compartido/dominio/identificador.js';
-import type { RepositorioCuentas } from '../../aplicacion/puertos/repositorio-cuentas.js';
+import type { PropietarioDelAlta, RepositorioCuentas } from '../../aplicacion/puertos/repositorio-cuentas.js';
 import { Cuenta } from '../../dominio/cuenta.js';
 import { cuentaModulos, cuentas } from './cuentas.tablas.js';
 
@@ -19,9 +19,12 @@ export class RepositorioCuentasDrizzle implements RepositorioCuentas {
       : null;
   }
 
-  async agregar(cuenta: Cuenta): Promise<void> {
+  async agregar(cuenta: Cuenta, propietario?: PropietarioDelAlta): Promise<void> {
     const { id, nombre, activa } = cuenta.instantanea();
-    await this.ejecutor().insert(cuentas).values({ id: id.valor, nombre, activa });
+    const delAlta = { propietarioDelAltaId: propietario?.usuarioId, propietarioYaExistia: propietario?.yaExistia };
+    await this.ejecutor()
+      .insert(cuentas)
+      .values({ id: id.valor, nombre, activa, ...delAlta });
   }
 
   async actualizar(cuenta: Cuenta): Promise<void> {

@@ -9766,6 +9766,10 @@ representante.**
 - Siguen las dos notas de «CT-LOC hecho»: el Debe del soporte completado o retirado no lleva centro de costo, y la vuelta de la puente en
   otro ejercicio lo pierde al pasar a ajustes o a otros ingresos.
 
+**Respuesta del representante del usuario (2026-12-24): fecha de la devolución o rebaja anterior a su nota de crédito.** Confirmado, como dictaminó `contador-guatemala`: la partida lleva la fecha de la nota y el kardex conserva la suya. No es configurable. La cuadratura presenta la diferencia entre meses como diferencia de corte, con el documento y las dos fechas, no como un error. _El dueño puede revisarla y cambiarla._
+
+_Mejora de texto pendiente (no frena):_ hoy las partidas conciliatorias (`conciliatorias.ts`) dejan fuera los hechos de kárdex, así que la cuadratura no presenta todavía esta diferencia como de corte.
+
 ## CT-ORI-n hecho (2026-12-24, servidor)
 
 H10 y los arreglos de la revisión de CT-ORI-m. Migración `0035_ct_ori_n_aviso_de_reclasificacion` (solo suma el aviso
@@ -9812,7 +9816,7 @@ más:
 **Pendientes.**
 
 - `contador-guatemala`: la cuenta original del caso (d) y el texto del hecho y del cierre.
-- El representante confirma la regla de «Fecha» de H8 (en «CT-ORI-m hecho»).
+- ~~El representante confirma la regla de «Fecha» de H8~~: confirmada el 2026-12-24 (al final de «CT-ORI-m hecho»).
 - Siguen de CT-ORI-m: revisar al publicar que no haya líneas automáticas sin rol, y las dos notas de «CT-LOC hecho».
 
 ## CT-ORI-u hecho (2026-12-24, servidor)

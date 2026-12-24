@@ -8365,3 +8365,24 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   misma corrida, sobre lo que la corrección deje. Las anulaciones nunca tocaban lo posterior (`docs/modulos/diseno-contabilidad.md`,
   «CT-ORI-u hecho»). En la revisión: un costo asignado después de un cambio de concepto se rehace después de él, su partida
   replaneada es del hecho de la asignación y regenerar otro mes no repite la nota que la corrección ya asentó.
+- **2026-12-24 — Core SOP-1c (soporte no suplanta después del alta).** El alta termina cuando el propietario cambia la
+  contraseña que le puso soporte; desde ahí soporte no crea usuarios ni da permisos y solo recupera al propietario, con
+  motivo, aviso por correo y cambio obligatorio al entrar. Las cuentas que ya había quedan con el alta terminada. Se
+  cerraron además los menores de la revisión de SOP-1b. Migraciones `core/0046` y `0047`. Falta la revisión de
+  `seguridad` (`docs/modulos/diseno-rls-de-core.md`, «SOP-1c: lo programado»).
+- **2026-12-24 — Core SOP-1c, correcciones de su revisión.** El fin del alta ya no depende del rol del propietario; las
+  temporales pendientes se anulan al terminarla; a un dueño que soporte no recupera lo restablece quien tenga acceso
+  total; y soporte recupera a un propietario de varias cuentas si lo es en todas. Migración `core/0048`. Tres decisiones
+  quedan para el representante (mismo documento).
+- **2026-12-24 — Core SOP-1c, el fin del alta no depende de la marca.** Al terminarla dejan de servir las contraseñas de
+  todos los demás usuarios de la cuenta, aunque ya las hayan cambiado, porque soporte pudo estrenarlas; salvo la propia
+  de quien trabaja también en otra cuenta. Quedan dos riesgos para `seguridad` en el mismo documento.
+- **2026-12-24 — Core SOP-1c, segunda revisión.** Ninguna escritura de usuarios se cuela mientras termina el alta; marcar
+  «Entendido» no oculta el aviso antes de 30 días (por confirmar con el representante) y el correo ya no puede impedir un
+  cambio de contraseña (`docs/modulos/diseno-rls-de-core.md`).
+- **2026-12-24 — Core SOP-1c, cerrado.** Solo el propietario del alta la termina; soporte recupera únicamente a quien hoy
+  tiene acceso total y es ese propietario, o lo recibió de la empresa después del alta, o la empresa le puso contraseña
+  después. A un usuario existente solo se le abre otra cuenta si es recuperable en las que tiene. El fin del alta y cada
+  recuperación se avisan dentro de la aplicación y por correo a todos los de acceso total. Migraciones `core/0049` y
+  `0050`. Respuesta del representante en `docs/modulos/diseno-rls-de-core.md`; queda para el dueño qué exigir para
+  devolver una cuenta sin nadie que pueda entrar (E-1). Falta la revisión de `seguridad`.

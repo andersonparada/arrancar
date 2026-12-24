@@ -28,6 +28,7 @@ import { ConsultasCuentasDrizzle } from './infraestructura/persistencia/consulta
 import { EmpresaInicialDrizzle } from './infraestructura/persistencia/empresa-inicial.drizzle.js';
 import { RepositorioCuentasDrizzle } from './infraestructura/persistencia/repositorio-cuentas.drizzle.js';
 import { TransaccionDeModulosPostgres } from './infraestructura/persistencia/transaccion-de-modulos-postgres.js';
+import { UsuariosRecuperablesDrizzle } from './infraestructura/persistencia/usuarios-recuperables.drizzle.js';
 import { TransaccionDeAltaPostgres } from './infraestructura/persistencia/transaccion-de-alta-postgres.js';
 
 const catalogo = new CatalogoDeModulosEnRegistro();
@@ -42,6 +43,7 @@ function piezasDeAltaEn(tx: Transaccion): PiezasDeAlta {
     usuarios: usuarios.repositorio,
     asignador: usuarios.asignador,
     duenos: new NombramientoEnElAlta(tx),
+    recuperables: new UsuariosRecuperablesDrizzle(tx),
   };
 }
 

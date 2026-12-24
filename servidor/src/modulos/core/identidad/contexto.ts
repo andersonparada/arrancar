@@ -4,11 +4,15 @@ import { configuracion as ajustesDelServidor } from '../../../configuracion.js';
 import { permisosDeUsuario } from '../autorizacion/contexto.js';
 import { bd, type Ejecutor } from '../base-datos/conexion.js';
 import { registrarEntradaDeSoporte } from '../bitacora/contexto.js';
+import { AltaDeLaCuentaDrizzle } from '../cuentas/infraestructura/persistencia/alta-de-la-cuenta.drizzle.js';
 import type { DependenciasCompartidas } from '../compartido/aplicacion/dependencias-compartidas.js';
 import { usarValidadorDeSesion } from '../compartido/http/guardias.js';
 import { configuracion } from '../configuracion/contexto.js';
 import { AsignadorDeEmpresas } from './aplicacion/asignador-de-empresas.js';
 import { AsignadorDeNombreDeUsuario } from './aplicacion/asignador-de-nombre-de-usuario.js';
+import { ContrasenaAjena } from './aplicacion/contrasena-ajena.js';
+import { FinDelAlta } from './aplicacion/fin-del-alta.js';
+import { RestablecimientoDeContrasena } from './aplicacion/restablecimiento-de-contrasena.js';
 import { ActualizarUsuario } from './aplicacion/casos-uso/actualizar-usuario.js';
 import { AsignadorDePermisos } from './aplicacion/asignador-de-permisos.js';
 import { AsignarPermisosAUsuario } from './aplicacion/casos-uso/asignar-permisos-a-usuario.js';
@@ -33,6 +37,14 @@ import { UsuariosControlador } from './http/usuarios.controlador.js';
 import { rutasUsuarios } from './http/usuarios.rutas.js';
 import { CatalogoDeModulosEnRegistro } from './infraestructura/catalogo-de-modulos-en-registro.js';
 import { CatalogoDePermisosAsignablesEnRegistro } from './infraestructura/catalogo-de-permisos-asignables-en-registro.js';
+import { CorreoDeContrasenaEnBandeja } from './infraestructura/correo-de-contrasena.js';
+import { AvisosDeLaCuentaDrizzle } from './infraestructura/persistencia/avisos-de-la-cuenta.drizzle.js';
+import { PersonasDeLaCuentaDrizzle } from './infraestructura/persistencia/personas-de-la-cuenta.drizzle.js';
+import { AvisoALaCuenta } from './aplicacion/aviso-a-la-cuenta.js';
+import { EntenderAviso } from './aplicacion/casos-uso/entender-aviso.js';
+import { ListarAvisosDeLaCuenta } from './aplicacion/casos-uso/listar-avisos-de-la-cuenta.js';
+import { AvisosControlador } from './http/avisos.controlador.js';
+import { rutasAvisos } from './http/avisos.rutas.js';
 import { cifradorDeContrasenas } from './infraestructura/cifrador-argon2.js';
 import { AsignacionesDeUsuarioDrizzle } from './infraestructura/persistencia/asignaciones-de-usuario.drizzle.js';
 import { AccesosAEmpresasDrizzle } from './infraestructura/persistencia/accesos-a-empresas.drizzle.js';
@@ -87,35 +99,57 @@ export const limpiarSesionesVencidas = new LimpiarSesionesVencidas({ sesiones })
 
 function cambioDeContrasena(
   repositorio: RepositorioUsuariosDrizzle,
-  { unidadDeTrabajo, auditoria }: Pick<DependenciasCompartidas, 'unidadDeTrabajo' | 'auditoria'>,
+  { unidadDeTrabajo, auditoria, bandeja }: DependenciasCompartidas,
 ): CambiarContrasena {
-  const piezas = { unidadDeTrabajo, repositorio, sesiones, auditoria, cifrador: cifradorDeContrasenas };
-  return new CambiarContrasena({ ...piezas, duenos: { esDuenoVigente } });
+  const piezas = { unidadDeTrabajo, repositorio, auditoria, cifrador: cifradorDeContrasenas };
+  const propietarios = new AltaDeLaCuentaDrizzle();
+  const correo = new CorreoDeContrasenaEnBandeja({ bandeja, unidadDeTrabajo });
+  const aviso = new AvisoALaCuenta({ correo, avisos: new AvisosDeLaCuentaDrizzle(), repositorio });
+  return new CambiarContrasena({
+    ...piezas,
+    sesiones,
+    propietarios,
+    empresas: new EmpresasDeLaSesionDrizzle(bd),
+    ajena: new ContrasenaAjena({ unidadDeTrabajo, duenos: { esDuenoVigente }, propietarios }),
+    finDelAlta: new FinDelAlta({ ...piezas, propietarios, aviso }),
+    restablecimiento: new RestablecimientoDeContrasena({ unidadDeTrabajo, auditoria, aviso }),
+  });
 }
 
-function controladorDeUsuarios({ unidadDeTrabajo, auditoria }: DependenciasCompartidas): UsuariosControlador {
-  const repositorio = new RepositorioUsuariosDrizzle();
+/** Lo que cambia usuarios: soporte solo lo hace durante el alta de la cuenta (SOP-1c). */
+function cambiosDeUsuarios(repositorio: RepositorioUsuariosDrizzle, compartidas: DependenciasCompartidas) {
+  const { unidadDeTrabajo, auditoria } = compartidas;
+  const alta = new AltaDeLaCuentaDrizzle();
   const asignador = new AsignadorDeNombreDeUsuario({ usuarios: repositorio });
-  const cifrador = cifradorDeContrasenas;
   const empresas = new AsignadorDeEmpresas({ accesos: new AccesosAEmpresasDrizzle(), auditoria });
   const asignaciones = new AsignacionesDeUsuarioDrizzle();
   const catalogo = new CatalogoDePermisosAsignablesEnRegistro();
   const permisos = new AsignadorDePermisos({ asignaciones, catalogo, auditoria });
+  const comunes = { unidadDeTrabajo, repositorio, auditoria, alta };
+  return {
+    crear: new CrearUsuario({ ...comunes, empresas, permisos, asignador, cifrador: cifradorDeContrasenas }),
+    actualizar: new ActualizarUsuario({ ...comunes, empresas, sesiones }),
+    asignarPermisos: new AsignarPermisosAUsuario({ unidadDeTrabajo, repositorio, asignador: permisos, alta }),
+    cambiarContrasena: cambioDeContrasena(repositorio, compartidas),
+  };
+}
+
+function controladorDeUsuarios(compartidas: DependenciasCompartidas): UsuariosControlador {
+  const { unidadDeTrabajo } = compartidas;
+  const repositorio = new RepositorioUsuariosDrizzle();
+  const asignador = new AsignadorDeNombreDeUsuario({ usuarios: repositorio });
   return new UsuariosControlador({
+    ...cambiosDeUsuarios(repositorio, compartidas),
     listar: new ListarUsuarios({ unidadDeTrabajo, consultas: new ConsultasUsuariosDrizzle() }),
     sugerirNombre: new SugerirNombreDeUsuario({ unidadDeTrabajo, asignador }),
-    crear: new CrearUsuario({ unidadDeTrabajo, repositorio, empresas, permisos, asignador, cifrador, auditoria }),
-    actualizar: new ActualizarUsuario({ unidadDeTrabajo, repositorio, empresas, sesiones, auditoria }),
-    cambiarContrasena: cambioDeContrasena(repositorio, { unidadDeTrabajo, auditoria }),
     obtenerPermisos: new ObtenerPermisosDeUsuario({
       unidadDeTrabajo,
       repositorio,
-      asignaciones,
-      catalogo,
+      asignaciones: new AsignacionesDeUsuarioDrizzle(),
+      catalogo: new CatalogoDePermisosAsignablesEnRegistro(),
       empresas: new EmpresasDeLaSesionDrizzle(bd),
       modulos: new CatalogoDeModulosEnRegistro(),
     }),
-    asignarPermisos: new AsignarPermisosAUsuario({ unidadDeTrabajo, repositorio, asignador: permisos }),
   });
 }
 
@@ -155,11 +189,22 @@ function controladorDeSesion({ unidadDeTrabajo }: DependenciasCompartidas): Sesi
   });
 }
 
+function controladorDeAvisos({ unidadDeTrabajo }: DependenciasCompartidas): AvisosControlador {
+  const avisos = new AvisosDeLaCuentaDrizzle();
+  const personas = new PersonasDeLaCuentaDrizzle(unidadDeTrabajo);
+  return new AvisosControlador({
+    listar: new ListarAvisosDeLaCuenta({ unidadDeTrabajo, avisos, personas }),
+    entender: new EntenderAviso({ unidadDeTrabajo, avisos }),
+  });
+}
+
 /** Raíz de composición del contexto de identidad: usuarios de la cuenta y sesiones. */
 export function componerIdentidad(compartidas: DependenciasCompartidas): FastifyPluginAsync {
   const usuarios = rutasUsuarios(controladorDeUsuarios(compartidas));
   const sesion = rutasSesion(controladorDeSesion(compartidas));
+  const avisos = rutasAvisos(controladorDeAvisos(compartidas));
   return async (app) => {
+    await app.register(avisos);
     await app.register(sesion);
     await app.register(usuarios);
   };

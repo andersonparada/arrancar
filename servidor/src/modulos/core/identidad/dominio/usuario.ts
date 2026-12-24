@@ -19,7 +19,14 @@ export interface PropiedadesDeUsuario extends DatosPersonales {
   /** Soporte de Arrancar: entra a cualquier empresa y no pertenece a ninguna cuenta. */
   esSuperacceso: boolean;
   activo: boolean;
+  /** La contraseña se la puso soporte: debe cambiarla antes de usar la aplicación. */
+  debeCambiarContrasena: boolean;
 }
+
+type DatosDeRegistroDeUsuario = Omit<
+  PropiedadesDeUsuario,
+  'id' | 'activo' | 'esSuperacceso' | 'debeCambiarContrasena'
+> & { debeCambiarContrasena?: boolean };
 
 /** Qué relación tiene el usuario con quien lo administra. */
 export interface Pertenencia {
@@ -36,12 +43,14 @@ export class Usuario extends RaizAgregado<UsuarioId> {
     super(propiedades.id);
   }
 
-  static registrar(datos: Omit<PropiedadesDeUsuario, 'id' | 'activo' | 'esSuperacceso'>): Usuario {
-    return new Usuario({ ...datos, id: Identificador.nuevo(), activo: true, esSuperacceso: false });
+  static registrar({ debeCambiarContrasena = false, ...datos }: DatosDeRegistroDeUsuario): Usuario {
+    const nuevo = { id: Identificador.nuevo<'Usuario'>(), activo: true, esSuperacceso: false };
+    return new Usuario({ ...datos, ...nuevo, debeCambiarContrasena });
   }
 
-  static registrarSoporte(datos: Omit<PropiedadesDeUsuario, 'id' | 'activo' | 'esSuperacceso'>): Usuario {
-    return new Usuario({ ...datos, id: Identificador.nuevo(), activo: true, esSuperacceso: true });
+  static registrarSoporte(datos: DatosDeRegistroDeUsuario): Usuario {
+    const nuevo = { id: Identificador.nuevo<'Usuario'>(), activo: true, esSuperacceso: true };
+    return new Usuario({ debeCambiarContrasena: false, ...datos, ...nuevo });
   }
 
   static reconstruir(propiedades: PropiedadesDeUsuario): Usuario {
@@ -67,16 +76,36 @@ export class Usuario extends RaizAgregado<UsuarioId> {
     if (pertenencia.esElMismo) throw new NoPuedeCambiarseASiMismo();
   }
 
-  /** @throws UsuarioDeVariasCuentas si trabaja para otra cuenta y no es él quien la cambia. */
-  cambiarContrasena(hashContrasena: string, pertenencia: Pertenencia): void {
+  /** La próxima vez que entre tendrá que cambiar su contraseña. */
+  exigirCambioDeContrasena(): void {
+    this.propiedades = { ...this.propiedades, debeCambiarContrasena: true };
+  }
+
+  /**
+   * La pone otro sin conocer la anterior y hay que cambiarla al entrar, trabaje donde trabaje. Quien la usa ya
+   * comprobó que puede: la recuperación por soporte y la anulación de las temporales al terminar el alta.
+   */
+  ponerContrasenaTemporal(hashContrasena: string): void {
+    this.propiedades = { ...this.propiedades, hashContrasena, debeCambiarContrasena: true };
+  }
+
+  /**
+   * @param temporal si la pone soporte: el usuario tendrá que cambiarla.
+   * @throws UsuarioDeVariasCuentas si trabaja para otra cuenta y no es él quien la cambia.
+   */
+  cambiarContrasena(hashContrasena: string, pertenencia: Pertenencia, temporal = false): void {
     if (!pertenencia.soloEnEstaCuenta && !pertenencia.esElMismo) {
       throw new UsuarioDeVariasCuentas('Este usuario también pertenece a otra cuenta; debe cambiarla él mismo.');
     }
-    this.propiedades = { ...this.propiedades, hashContrasena };
+    this.propiedades = { ...this.propiedades, hashContrasena, debeCambiarContrasena: temporal };
   }
 
   get esSuperacceso(): boolean {
     return this.propiedades.esSuperacceso;
+  }
+
+  get debeCambiarContrasena(): boolean {
+    return this.propiedades.debeCambiarContrasena;
   }
 
   get activo(): boolean {

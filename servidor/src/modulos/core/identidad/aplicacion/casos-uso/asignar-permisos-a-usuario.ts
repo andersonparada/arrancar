@@ -1,3 +1,9 @@
+import {
+  conservandoElAccesoDelPropietario,
+  exigirQuePuedaAdministrar,
+  type AccesoDelPropietarioDelAlta,
+  type EstadoDelAlta,
+} from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
 import type { AsignadorDePermisos } from '../asignador-de-permisos.js';
@@ -9,6 +15,7 @@ interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioUsuarios;
   asignador: AsignadorDePermisos;
+  alta: EstadoDelAlta & AccesoDelPropietarioDelAlta;
 }
 
 export interface AsignacionDeUsuario {
@@ -29,12 +36,13 @@ export class AsignarPermisosAUsuario {
    * @throws RolAjeno o PermisoDesconocido si algún rol o permiso no es válido.
    */
   ejecutar(operador: Operador, { usuarioId, solicitud }: AsignacionDeUsuario): Promise<void> {
-    const { unidadDeTrabajo, repositorio, asignador } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, asignador, alta } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await exigirQuePuedaAdministrar(alta, operador);
       const { usuario, pertenencia } = await usuarioDeLaCuenta(repositorio, usuarioId, operador);
       usuario.exigirQueSePuedanCambiarSusAccesos(pertenencia);
       const persona = { usuarioId, usuario: usuario.instantanea().nombreDeUsuario.valor, cuentaId: operador.cuentaId };
-      await asignador.reemplazar(persona, solicitud);
+      await conservandoElAccesoDelPropietario(alta, operador, () => asignador.reemplazar(persona, solicitud));
     });
   }
 }

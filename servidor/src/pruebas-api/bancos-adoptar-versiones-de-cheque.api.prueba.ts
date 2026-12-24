@@ -1,4 +1,5 @@
 /** IC-15: adoptar versiones de la base, ajuste fino de la chequera, prueba por huella e impresión con huella. */
+import { soporteEn } from './soporte/soporte-no-opera.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -143,6 +144,20 @@ describe('la base directa de la chequera', () => {
     expect((await e.propietario.get(`${CHEQUERAS}/${chequera}/formato`)).cuerpo.probado).toBe(false);
     expect(vieja.estado).toBe(409);
     expect(deOtra.estado).toBe(404);
+    expect((await auditoriaDe(chequera)).map((a) => a.accion)).toEqual(['adoptar']);
+  });
+
+  it('soporte adopta de verdad la versión nueva: es parte de dejar lista la impresión', async () => {
+    const base = await crearBase('porsoporte');
+    const chequera = await e.crearChequera(7401, 7410, 'SO');
+    await e.propietario.patch(`${CHEQUERAS}/${chequera}/formato`, { formatoDeChequeId: null, plantillaDeCheque: base });
+    const v2 = await publicar(base, 1, 4);
+    const soporte = await soporteEn(entorno, e.cuenta.empresaId);
+
+    const adoptada = await soporte.post(`${CHEQUERAS}/${chequera}/adoptar`, {});
+
+    expect(adoptada.estado, JSON.stringify(adoptada.cuerpo)).toBe(200);
+    expect(adoptada.cuerpo).toMatchObject({ versionDePlantilla: v2 });
     expect((await auditoriaDe(chequera)).map((a) => a.accion)).toEqual(['adoptar']);
   });
 });

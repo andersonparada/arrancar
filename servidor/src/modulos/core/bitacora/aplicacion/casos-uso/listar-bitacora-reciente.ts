@@ -1,14 +1,22 @@
 import type { EntradaDeBitacoraDto } from '../dto/entrada-de-bitacora.dto.js';
-import type { Bitacora } from '../puertos/bitacora.js';
+import type { Bitacora, FiltroDeAcciones } from '../puertos/bitacora.js';
 
 const ENTRADAS_A_MOSTRAR = 200;
 
-/** Los filtros de la pantalla, para que las escrituras no tapen las entradas a empresas. */
+const ENTRADAS = ['entrada_empresa'];
+const ESCRITURAS = ['escritura', 'escritura_resultado'];
+const RECHAZOS = ['escritura_rechazada'];
+
+/**
+ * Los filtros de la pantalla, para que las escrituras no tapen lo demás. «Otras» es todo lo que no cae en los tres
+ * primeros: las acciones propias de cada área (el servidor de correo, las cifras de ley, las consultas entre cuentas).
+ */
 export const TIPOS_DE_ENTRADA = {
-  entradas: ['entrada_empresa'],
-  escrituras: ['escritura', 'escritura_resultado'],
-  rechazos: ['escritura_rechazada'],
-} as const;
+  entradas: { acciones: ENTRADAS },
+  escrituras: { acciones: ESCRITURAS },
+  rechazos: { acciones: RECHAZOS },
+  otras: { acciones: [...ENTRADAS, ...ESCRITURAS, ...RECHAZOS], excluir: true },
+} as const satisfies Record<string, FiltroDeAcciones>;
 
 export type TipoDeEntrada = keyof typeof TIPOS_DE_ENTRADA;
 

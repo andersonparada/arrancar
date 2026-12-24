@@ -33,6 +33,8 @@ const CON_RLS = [
   'intentos_de_correos',
   'tipos_de_cambio',
   'consultas_al_banguat',
+  'avisos_de_la_cuenta',
+  'contrasenas_puestas_por_la_empresa',
 ];
 
 const TODOS = ['delete', 'insert', 'select', 'update'];

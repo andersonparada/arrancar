@@ -39,12 +39,12 @@ export interface ResultadoAltaCuenta {
 }
 
 /** Los filtros de la bitácora; sin ninguno, todas las entradas. */
-export type TipoDeEntradaBitacora = 'entradas' | 'escrituras' | 'rechazos';
+export type TipoDeEntradaBitacora = 'entradas' | 'escrituras' | 'rechazos' | 'otras';
 
 export interface EntradaBitacora {
   id: string;
   accion: string;
-  /** Lo que se anotó; en las escrituras de soporte, método, ruta y estado. */
+  /** Lo que se anotó; en las escrituras de soporte, método, ruta, permisos, ids y estado. */
   detalle: unknown;
   direccionIp: string | null;
   creadoEn: string;

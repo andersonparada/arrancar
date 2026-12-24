@@ -1,38 +1,19 @@
 import type { FastifyReply, FastifyRequest, preHandlerAsyncHookHandler } from 'fastify';
 import { obtenerRegistroModulos } from '../../modulos-sistema/registro-global.js';
-import type { ValidadorDeSesion } from '../aplicacion/contexto-de-sesion.js';
-import { AccesoDenegado, NoAutenticado, SuperaccesoNoOpera } from '../aplicacion/errores.js';
+import { contrasenaPendiente, type ValidadorDeSesion } from '../aplicacion/contexto-de-sesion.js';
+import { AccesoDenegado, DebeCambiarLaContrasena, NoAutenticado } from '../aplicacion/errores.js';
 import { FaltaLaEmpresaActiva } from './contexto-de-la-solicitud.js';
 import { escribirCookieSesion, leerCookieSesion } from './cookie-de-sesion.js';
-import { peticionDeSoporte, rastroDeSoporte } from './peticion-de-soporte.js';
+import { Guardia } from './guardia.js';
+import { GuardiaDeSoporte, type MarcaDeSoporte } from './guardia-de-soporte.js';
+
+export { Guardia, GuardiaDeSoporte, type MarcaDeSoporte };
 
 let validadorDeSesion: ValidadorDeSesion | null = null;
 
 /** Identidad lo entrega al armarse; así el núcleo no depende de cómo se guardan las sesiones. */
 export function usarValidadorDeSesion(validador: ValidadorDeSesion): void {
   validadorDeSesion = validador;
-}
-
-/**
- * Eslabón de la cadena de verificación de una petición (patrón Chain of Responsibility).
- * Cada guardia valida una sola condición y, si se cumple, pasa al siguiente eslabón;
- * si no, corta la cadena lanzando un error.
- */
-export abstract class Guardia {
-  private siguiente: Guardia | null = null;
-
-  /** Enlaza el siguiente eslabón y lo devuelve para poder encadenar llamadas. */
-  enlazar(siguiente: Guardia): Guardia {
-    this.siguiente = siguiente;
-    return siguiente;
-  }
-
-  async manejar(solicitud: FastifyRequest, respuesta: FastifyReply): Promise<void> {
-    await this.verificar(solicitud, respuesta);
-    await this.siguiente?.manejar(solicitud, respuesta);
-  }
-
-  protected abstract verificar(solicitud: FastifyRequest, respuesta: FastifyReply): Promise<void>;
 }
 
 /** Valida la cookie de sesión y deja el contexto del usuario en la petición. */
@@ -46,6 +27,14 @@ export class GuardiaAutenticacion extends Guardia {
     if (sesion.renovadaHasta) escribirCookieSesion(respuesta, token, sesion.renovadaHasta);
     solicitud.tokenSesion = token;
     solicitud.contexto = sesion.contexto;
+  }
+}
+
+/** Con una contraseña que le puso otro, solo puede ver su sesión y cambiarla (SOP-1c). */
+export class GuardiaContrasenaPropia extends Guardia {
+  protected async verificar(solicitud: FastifyRequest): Promise<void> {
+    const { contexto } = solicitud;
+    if (contexto && contrasenaPendiente(contexto)) throw new DebeCambiarLaContrasena();
   }
 }
 
@@ -86,57 +75,6 @@ export class GuardiaPermiso extends Guardia {
   }
 }
 
-/**
- * Cómo trata soporte una ruta, cuando su permiso no basta para decidirlo: `consulta` (un POST que solo calcula),
- * `configura` (deja lista la cuenta) o `nunca` (se le niega en todos los métodos, también GET).
- */
-export type MarcaDeSoporte = 'consulta' | 'configura' | 'nunca';
-
-/** Los permisos que ya declararon las guardias marcadas de la misma petición: otra guardia no los quita. */
-const declaradosPorMarca = new WeakMap<FastifyRequest, Set<string>>();
-
-const esLectura = (metodo: string) => metodo === 'GET' || metodo === 'HEAD';
-
-/**
- * Soporte consulta y configura, pero no registra ni autoriza (SOP-1): en toda escritura **niega por omisión** y, si la
- * deja pasar, le quita de la petición los permisos que son solo de la empresa, para que un caso de uso que los lea
- * (autorizar lo propio, aprobar) los vea ausentes. Cada rechazo queda en la bitácora (SOP-1b).
- */
-export class GuardiaDeSoporte extends Guardia {
-  constructor(private readonly opciones: Pick<OpcionesProteccion, 'permiso' | 'soporte'>) {
-    super();
-  }
-
-  protected async verificar(solicitud: FastifyRequest): Promise<void> {
-    const contexto = solicitud.contexto;
-    if (!contexto?.usuario.esSuperacceso) return;
-    if (this.opciones.soporte === 'nunca') await this.rechazar(solicitud);
-    if (esLectura(solicitud.method)) return;
-    if (!this.pasa()) await this.rechazar(solicitud);
-    solicitud.contexto = { ...contexto, permisos: this.recortar(solicitud, contexto.permisos) };
-  }
-
-  private async rechazar(solicitud: FastifyRequest): Promise<never> {
-    const { permiso } = this.opciones;
-    await rastroDeSoporte().rechazo(peticionDeSoporte(solicitud, permiso ? [permiso] : []));
-    throw new SuperaccesoNoOpera();
-  }
-
-  private pasa(): boolean {
-    const { permiso, soporte } = this.opciones;
-    if (soporte) return true;
-    return permiso !== undefined && obtenerRegistroModulos().soportePuede(permiso);
-  }
-
-  private recortar(solicitud: FastifyRequest, permisos: ReadonlySet<string>): Set<string> {
-    const declarados = declaradosPorMarca.get(solicitud) ?? new Set<string>();
-    const { permiso, soporte } = this.opciones;
-    if (soporte && permiso) declaradosPorMarca.set(solicitud, declarados.add(permiso));
-    const registro = obtenerRegistroModulos();
-    return new Set([...permisos].filter((clave) => registro.soportePuede(clave) || declarados.has(clave)));
-  }
-}
-
 export interface OpcionesProteccion {
   /** Exige una empresa activa en la sesión. Por defecto es `true`. */
   requiereEmpresa?: boolean;
@@ -148,6 +86,8 @@ export interface OpcionesProteccion {
    * sección fiscal de Empresas, que es de Libro de compras pero se lee con `empresas.ver`).
    */
   modulo?: string;
+  /** La ruta sirve a quien todavía debe cambiar su contraseña (la sesión y el cambio mismo). */
+  conContrasenaPendiente?: boolean;
   /** Excepción de la ruta a la regla de soporte (`GuardiaDeSoporte`). */
   soporte?: MarcaDeSoporte;
 }
@@ -158,7 +98,7 @@ const opcionesDeCadaGuardia = new WeakMap<object, OpcionesProteccion>();
 export const proteccionDe = (manejador: object): OpcionesProteccion | undefined => opcionesDeCadaGuardia.get(manejador);
 
 /**
- * Arma la cadena de guardias de una ruta: autenticación → superacceso → empresa → módulo → soporte → permiso.
+ * Arma la cadena de guardias de una ruta: autenticación → contraseña propia → superacceso → empresa → módulo → soporte → permiso.
  * @example { preHandler: proteger({ permiso: 'usuarios.crear' }) }
  */
 export function proteger(opciones: OpcionesProteccion = {}): preHandlerAsyncHookHandler {
@@ -171,6 +111,7 @@ export function proteger(opciones: OpcionesProteccion = {}): preHandlerAsyncHook
 
 function guardiasEnOrden(opciones: OpcionesProteccion): [Guardia, ...Guardia[]] {
   const guardias: [Guardia, ...Guardia[]] = [new GuardiaAutenticacion()];
+  if (!opciones.conContrasenaPendiente) guardias.push(new GuardiaContrasenaPropia());
   if (opciones.soloSuperacceso) guardias.push(new GuardiaSuperacceso());
   if (opciones.requiereEmpresa ?? !opciones.soloSuperacceso) guardias.push(new GuardiaEmpresaActiva());
   if (opciones.modulo) guardias.push(new GuardiaModulo(opciones.modulo));

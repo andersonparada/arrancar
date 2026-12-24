@@ -1,5 +1,5 @@
 import { Rol } from '../../../autorizacion/dominio/rol.js';
-import { DatoInvalido } from '../../../compartido/dominio/errores.js';
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../compartido/dominio/errores.js';
 import { crearSiHayTexto } from '../../../compartido/dominio/objeto-valor.js';
 import { Correo } from '../../../compartido/dominio/objetos-valor/correo.js';
 import type { CifradorDeContrasenas } from '../../../identidad/aplicacion/puertos/cifrador-de-contrasenas.js';
@@ -9,6 +9,7 @@ import { Usuario } from '../../../identidad/dominio/usuario.js';
 import { Cuenta } from '../../dominio/cuenta.js';
 import type { CuentaDadaDeAltaDto, SolicitudDeAlta } from '../dto/cuenta.dto.js';
 import type { CatalogoDeModulos } from '../puertos/catalogo-de-modulos.js';
+import type { PropietarioDelAlta } from '../puertos/repositorio-cuentas.js';
 import type { PiezasDeAlta, TransaccionDeAlta } from '../puertos/transaccion-de-alta.js';
 
 export class FaltaLaContrasenaDelPropietario extends DatoInvalido {
@@ -18,6 +19,22 @@ export class FaltaLaContrasenaDelPropietario extends DatoInvalido {
     super('Indique la contraseña inicial del propietario.', [
       { campo: 'propietario.contrasena', mensaje: 'Obligatoria para un usuario nuevo.' },
     ]);
+  }
+}
+
+export class SoporteNoEsPropietario extends ReglaDeNegocioInfringida {
+  readonly codigo = 'soporte_no_es_propietario';
+
+  constructor() {
+    super('El usuario de soporte no puede ser propietario de una cuenta. Escriba el de una persona de la empresa.');
+  }
+}
+
+export class UsuarioDeOtraEmpresaSinSerPropietario extends ReglaDeNegocioInfringida {
+  readonly codigo = 'usuario_de_otra_empresa_sin_ser_propietario';
+
+  constructor() {
+    super('Este usuario trabaja en otra empresa donde no es propietario. Cree un usuario nuevo para esta cuenta.');
   }
 }
 
@@ -40,6 +57,14 @@ function resumenDe(dueno: Usuario, propietario: Propietario): CuentaDadaDeAltaDt
 }
 
 /**
+ * El alta termina cuando este cambia su contraseña (SOP-1c). A quien ya era usuario se le pide al entrar a la cuenta
+ * nueva, porque soporte no la conoce y así solo él puede terminarla.
+ */
+function delAlta(dueno: Usuario, propietario: Propietario): PropietarioDelAlta {
+  return { usuarioId: dueno.id.valor, yaExistia: 'existente' in propietario };
+}
+
+/**
  * Da de alta a un suscriptor (patrón Facade): la cuenta, su primera empresa, el
  * rol Propietario, el usuario dueño y los módulos contratados, en una sola
  * transacción. Solo soporte la usa; por eso aquí sí se reutiliza un usuario
@@ -59,6 +84,7 @@ export class DarDeAltaCuenta {
     const cuenta = Cuenta.registrar(solicitud.nombreCuenta);
     const origen = { cuentaId: cuenta.id.valor, usuarioId: usuarioDeSoporte };
     return this.dependencias.transaccion.ejecutar(origen, async (piezas) => {
+      await this.exigirRecuperable(piezas, propietario);
       const alta = await this.registrar(piezas, { solicitud, propietario, cuenta });
       await this.nombrarDueno(piezas, alta, { solicitud, usuarioDeSoporte });
       return alta;
@@ -75,6 +101,18 @@ export class DarDeAltaCuenta {
     if (!propietarioEsElDueno || !motivoDeDueno || !usuarioDeSoporte) return;
     const nombramiento = { empresaId: empresa.id, usuarioId: propietario.id, motivo: motivoDeDueno };
     await duenos.nombrar({ ...nombramiento, designadoPor: usuarioDeSoporte });
+  }
+
+  /**
+   * Abrirle otra cuenta a alguien que soporte no puede recuperar en las que ya tiene lo sacaría de la anulación del
+   * fin del alta y lo dejaría sin quien le restablezca la contraseña (SOP-1c). Una cuenta a nombre de soporte se
+   * quedaría sin propietario del alta, y cualquiera con acceso total podría terminarla.
+   */
+  private async exigirRecuperable({ recuperables }: PiezasDeAlta, propietario: Propietario): Promise<void> {
+    if (!('existente' in propietario)) return;
+    if (propietario.existente.esSuperacceso) throw new SoporteNoEsPropietario();
+    const puede = await recuperables.puedeAbrirseleOtraCuenta(propietario.existente.id.valor);
+    if (!puede) throw new UsuarioDeOtraEmpresaSinSerPropietario();
   }
 
   private exigirModulosContratables(modulos: string[]): void {
@@ -96,12 +134,13 @@ export class DarDeAltaCuenta {
     piezas: PiezasDeAlta,
     { solicitud, propietario, cuenta }: { solicitud: SolicitudDeAlta; propietario: Propietario; cuenta: Cuenta },
   ): Promise<CuentaDadaDeAltaDto> {
-    await piezas.cuentas.agregar(cuenta);
+    // El dueño va antes: la cuenta nace apuntando a él.
+    const dueno =
+      'existente' in propietario ? propietario.existente : await this.crearDueno(piezas, solicitud, propietario);
+    await piezas.cuentas.agregar(cuenta, delAlta(dueno, propietario));
     const empresa = await piezas.empresa.registrar(cuenta.id.valor, solicitud.empresa);
     const rol = Rol.propietario(cuenta.id);
     await piezas.roles.agregar(rol);
-    const dueno =
-      'existente' in propietario ? propietario.existente : await this.crearDueno(piezas, solicitud, propietario);
     await piezas.empresa.darAccesoAlPropietario({
       cuentaId: cuenta.id.valor,
       empresaId: empresa.id,
@@ -127,6 +166,7 @@ export class DarDeAltaCuenta {
       apellidos: propietario.apellidos,
       correo: crearSiHayTexto(propietario.correo, Correo.crear),
       hashContrasena,
+      debeCambiarContrasena: true,
     });
     await usuarios.agregar(dueno);
     return dueno;

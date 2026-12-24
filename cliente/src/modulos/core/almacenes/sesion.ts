@@ -13,6 +13,7 @@ function lecturasDelResumen(resumen: Ref<ResumenSesion | null>) {
     empresa: computed(() => resumen.value?.empresa ?? null),
     autenticado: computed(() => resumen.value !== null),
     esSuperacceso: computed(() => resumen.value?.usuario.esSuperacceso ?? false),
+    debeCambiarContrasena: computed(() => resumen.value?.usuario.debeCambiarContrasena ?? false),
     empresasDisponibles: computed(() => resumen.value?.empresasDisponibles ?? []),
     /** Los roles del usuario en una sola línea, o `null` si no hay empresa activa. */
     rolNombre: computed(() => {

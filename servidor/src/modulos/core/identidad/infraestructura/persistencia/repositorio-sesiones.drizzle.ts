@@ -1,4 +1,4 @@
-import { and, eq, gt, lt } from 'drizzle-orm';
+import { and, eq, gt, lt, sql } from 'drizzle-orm';
 import type { BaseDatos } from '../../../base-datos/conexion.js';
 import type { CierreDeSesiones } from '../../aplicacion/puertos/cierre-de-sesiones.js';
 import type { NuevaSesion, RepositorioSesiones, SesionVigente } from '../../aplicacion/puertos/repositorio-sesiones.js';
@@ -24,6 +24,11 @@ export class RepositorioSesionesDrizzle implements RepositorioSesiones, CierreDe
           usuario: usuarios.usuario,
           nombre: nombreCompleto,
           esSuperacceso: usuarios.esSuperacceso,
+          debeCambiarContrasena: usuarios.debeCambiarContrasena,
+          cuentasPorEstrenar: sql<string[]>`array(
+            select c.id from core.cuentas c
+             where c.propietario_del_alta_id = "usuarios"."id"
+               and c.propietario_ya_existia and c.alta_terminada_en is null)`,
         },
       })
       .from(sesiones)

@@ -1,6 +1,7 @@
 import type { Auditoria } from '../../../compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
+import { exigirQuePuedaAdministrar, type EstadoDelAlta } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
 import { AccesoDenegado } from '../../../compartido/aplicacion/errores.js';
 import { crearSiHayTexto } from '../../../compartido/dominio/objeto-valor.js';
 import { Correo } from '../../../compartido/dominio/objetos-valor/correo.js';
@@ -20,6 +21,7 @@ interface Dependencias {
   asignador: AsignadorDeNombreDeUsuario;
   cifrador: CifradorDeContrasenas;
   auditoria: Auditoria;
+  alta: EstadoDelAlta;
 }
 
 /**
@@ -37,6 +39,7 @@ export class CrearUsuario {
    * @throws EmpresaRepetida, EmpresaAjena, RolAjeno o PermisoDesconocido si algún dato no es válido.
    * @throws AccesoDenegado si pide roles o permisos sin poder asignarlos.
    * @throws RecursoDuplicado si el nombre de usuario escrito ya está en uso.
+   * @throws SoporteSoloRecuperaAlPropietario si soporte lo intenta después del alta.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeUsuario): Promise<{ id: string; usuario: string }> {
     const { unidadDeTrabajo, repositorio, asignador, cifrador } = this.dependencias;
@@ -44,12 +47,14 @@ export class CrearUsuario {
     if (rolIds.length + permisos.length > 0 && !solicitud.puedeAsignarPermisos) throw new AccesoDenegado();
     const hashContrasena = await cifrador.cifrar(solicitud.contrasena);
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await exigirQuePuedaAdministrar(this.dependencias.alta, operador);
       const usuario = Usuario.registrar({
         nombreDeUsuario: await asignador.paraNuevo(solicitud),
         nombres: solicitud.nombres,
         apellidos: solicitud.apellidos,
         correo: crearSiHayTexto(solicitud.correo, Correo.crear),
         hashContrasena,
+        debeCambiarContrasena: operador.esSuperacceso,
       });
       await repositorio.agregar(usuario);
       const nombre = usuario.instantanea().nombreDeUsuario.valor;

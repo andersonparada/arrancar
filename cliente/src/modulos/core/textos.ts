@@ -51,6 +51,11 @@ export const VENTANAS_CORE = {
   iniciarSesion: { titulo: 'Iniciar sesión' },
   elegirEmpresa: { titulo: 'Elegir empresa' },
   sinPermiso: { titulo: 'Sin acceso' },
+  cambiarContrasena: {
+    titulo: 'Cambie su contraseña',
+    descripcion: 'Le pusieron una contraseña temporal. Antes de continuar, elija una que solo usted conozca.',
+    descripcionDeCuentaNueva: 'Le abrieron una cuenta nueva. Antes de trabajar en ella, cambie su contraseña.',
+  },
   usuarios: {
     titulo: 'Usuarios',
     descripcion: 'Personas de esta cuenta: a qué empresas entran y, con sus roles y permisos, qué pueden hacer.',
@@ -100,6 +105,6 @@ export const VENTANAS_CORE = {
   bitacora: {
     titulo: 'Bitácora de soporte',
     menu: 'Bitácora',
-    descripcion: 'Cada vez que alguien con superacceso entra a una empresa ajena queda registrado aquí.',
+    descripcion: 'Lo que hace soporte: a qué empresas entra, qué cambia, qué se le niega y lo demás que queda anotado.',
   },
 } as const;

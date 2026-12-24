@@ -38,7 +38,7 @@ beforeAll(async () => {
   cuenta = await darDeAltaCuenta(entorno, {
     nombre: 'Sop rastro',
     usuario: 'propietariosoprastro',
-    modulos: ['bancos'],
+    modulos: ['bancos', 'terceros', 'planilla'],
   });
   const bancoId = (await cuenta.propietario.post('/api/bancos/bancos', banco)).cuerpo.id as string;
   const creada = await cuenta.propietario.post('/api/bancos/cuentas-bancarias', datos('111-1', bancoId));
@@ -77,6 +77,19 @@ describe('el rastro de soporte', () => {
     expect(nunca.map((fila) => fila.accion)).toEqual(['escritura_rechazada']);
   });
 
+  it('una lectura que soporte nunca hace también deja su rechazo', async () => {
+    const soporte = await soporteEn(entorno, cuenta.empresaId);
+    const pagoId = crypto.randomUUID();
+
+    const anotadas = await desde(async () => {
+      const respuesta = await soporte.get(`/api/planilla/pagos/${pagoId}/archivo-de-banca`);
+      expect(respuesta.estado).toBe(403);
+    });
+
+    expect(anotadas.map((fila) => fila.accion)).toEqual(['escritura_rechazada']);
+    expect(anotadas[0]!.detalle).toMatchObject({ metodo: 'GET', ids: { pagoId } });
+  });
+
   it('cubre las rutas solo de soporte y no anota lo que hace la empresa', async () => {
     const modulo = `/api/plataforma/cuentas/${cuenta.cuentaId}/modulos/terceros`;
 
@@ -97,6 +110,18 @@ describe('el rastro de soporte', () => {
     expect(await accionesDe('entradas')).toEqual(['entrada_empresa']);
     expect(await accionesDe('rechazos')).toEqual(['escritura_rechazada']);
     expect(await accionesDe('escrituras')).toEqual(['escritura', 'escritura_resultado']);
+    await comoPropietario(
+      `insert into core.bitacora_superacceso (usuario_id, accion)
+       select id, 'correo.servidor.probar' from core.usuarios where es_superacceso`,
+      [],
+    );
+    expect(await accionesDe('otras')).toEqual(['correo.servidor.probar']);
+  });
+
+  it('borrar al usuario de soporte no se lleva su rastro: la base lo impide', async () => {
+    await expect(comoPropietario('delete from core.usuarios where es_superacceso', [])).rejects.toMatchObject({
+      code: '23503',
+    });
   });
 });
 

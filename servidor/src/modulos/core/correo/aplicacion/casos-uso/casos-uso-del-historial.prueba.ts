@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { RecursoNoEncontrado } from '../../../compartido/aplicacion/errores.js';
+import { RecursoNoEncontrado, SuperaccesoNoOpera } from '../../../compartido/aplicacion/errores.js';
 import {
   AuditoriaEnMemoria,
   UnidadDeTrabajoEnMemoria,
@@ -66,6 +66,15 @@ describe('CancelarCorreo', () => {
       motivo: 'Pago anulado',
     });
     expect(JSON.stringify(auditoria.entradas[0]?.anterior)).not.toContain('Texto');
+  });
+
+  it('soporte no cancela el aviso al propietario de que cambió su contraseña', async () => {
+    const { unidadDeTrabajo, historial, auditoria } = preparar(correoDePrueba({ tipo: 'core.aviso_de_contrasena' }));
+    const soporte = operadorDePrueba({ esSuperacceso: true });
+
+    await expect(
+      new CancelarCorreo({ unidadDeTrabajo, historial, auditoria }).ejecutar(soporte, 'correo-1', 'Que no salga'),
+    ).rejects.toBeInstanceOf(SuperaccesoNoOpera);
   });
 
   it.each(['enviado', 'enviando', 'fallido', 'cancelado'] as const)('no cancela uno %s', async (estado) => {

@@ -24,5 +24,6 @@ export function conAvisoDeConsultaLenta(unidad: UnidadDeTrabajo): UnidadDeTrabaj
     consultar: (contexto, trabajo) => unidad.consultar(contexto, trabajo).catch(traducir),
     aislar: (trabajo) => unidad.aislar(trabajo),
     ejecutarEnEmpresaNueva: (empresaId, trabajo) => unidad.ejecutarEnEmpresaNueva(empresaId, trabajo),
+    ejecutarEnOtraCuenta: (contexto, trabajo) => unidad.ejecutarEnOtraCuenta(contexto, trabajo),
   };
 }

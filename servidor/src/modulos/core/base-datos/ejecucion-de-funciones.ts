@@ -30,6 +30,8 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'core.estado_de_alta_de_la_cuenta(uuid,text[])',
   'core.nombres_de_empresas(uuid[])',
   'core.pertenencia_del_usuario(uuid,uuid)',
+  // SOP-1c: cruza las cuentas de una persona; exige superacceso y solo responde sí o no.
+  'core.puede_abrirsele_otra_cuenta(uuid)',
   'core.reservar_cupo_de_correo(text[])',
   'core.resolver_correo(uuid,text,text,text[],integer)',
   'core.resumen_de_cuentas()',

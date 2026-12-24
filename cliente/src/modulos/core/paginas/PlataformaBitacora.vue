@@ -40,7 +40,10 @@ const { entradas, filtro, detalleDeLaEntrada } = usarBitacora();
             <td class="px-4 py-3 whitespace-nowrap">{{ formatearFechaHora(entrada.creadoEn) }}</td>
             <td class="px-4 py-3">{{ entrada.usuarioNombre }}</td>
             <td class="px-4 py-3">{{ nombreDeLaAccion(entrada.accion) }}</td>
-            <td class="px-4 py-3 font-mono text-xs">{{ detalleDeLaEntrada(entrada.detalle) || '—' }}</td>
+            <td class="px-4 py-3 font-mono text-xs">
+              <p v-for="linea in detalleDeLaEntrada(entrada)" :key="linea" class="break-all">{{ linea }}</p>
+              <p v-if="!detalleDeLaEntrada(entrada).length">—</p>
+            </td>
             <td class="px-4 py-3">{{ entrada.empresaNombre ?? '—' }}</td>
             <td class="px-4 py-3 font-mono text-xs">{{ entrada.direccionIp ?? '—' }}</td>
           </tr>

@@ -323,6 +323,41 @@
       "when": 1798077426200,
       "tag": "0045_cxc_dg_b_funciones_de_duenos",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798130758676,
+      "tag": "0046_sop_1c_alta_y_contrasena",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798130760621,
+      "tag": "0047_sop_1c_alta_terminada",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798132912583,
+      "tag": "0048_sop_1c_propietario_del_alta",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798134373810,
+      "tag": "0049_sop_1c_avisos_y_contrasenas",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798134468214,
+      "tag": "0050_sop_1c_recuperacion",
+      "breakpoints": true
     }
   ]
 }

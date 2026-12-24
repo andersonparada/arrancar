@@ -1,4 +1,5 @@
 import { eq, inArray, sql } from 'drizzle-orm';
+import { empresas, empresaUsuarios } from '../../../cuentas/infraestructura/persistencia/empresas.tablas.js';
 import type { Ejecutor } from '../../../base-datos/conexion.js';
 import { transaccionEnCurso } from '../../../compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PertenenciaEnCuentas, RepositorioUsuarios } from '../../aplicacion/puertos/repositorio-usuarios.js';
@@ -17,6 +18,11 @@ export class RepositorioUsuariosDrizzle implements RepositorioUsuarios {
 
   async buscar(id: UsuarioId): Promise<Usuario | null> {
     const [fila] = await this.ejecutor().select().from(usuarios).where(eq(usuarios.id, id.valor));
+    return fila ? mapeadorDeUsuario.aEntidad(fila) : null;
+  }
+
+  async buscarParaModificar(id: UsuarioId): Promise<Usuario | null> {
+    const [fila] = await this.ejecutor().select().from(usuarios).where(eq(usuarios.id, id.valor)).for('no key update');
     return fila ? mapeadorDeUsuario.aEntidad(fila) : null;
   }
 
@@ -42,18 +48,27 @@ export class RepositorioUsuariosDrizzle implements RepositorioUsuarios {
     return { enLaCuenta: rows[0]?.en_la_cuenta ?? false, otrasCuentas: rows[0]?.otras_cuentas ?? 0 };
   }
 
+  async idsDeLaCuenta(cuentaId: string): Promise<string[]> {
+    const filas = await this.ejecutor()
+      .selectDistinct({ id: empresaUsuarios.usuarioId })
+      .from(empresaUsuarios)
+      .innerJoin(empresas, eq(empresas.id, empresaUsuarios.empresaId))
+      .where(eq(empresas.cuentaId, cuentaId));
+    return filas.map((fila) => fila.id);
+  }
+
   async agregar(usuario: Usuario): Promise<void> {
     await this.ejecutor().insert(usuarios).values(mapeadorDeUsuario.aFila(usuario));
   }
 
   async actualizar(usuario: Usuario): Promise<void> {
-    const {
-      id,
-      usuario: _nombreDeUsuario,
-      esSuperacceso: _esSuperacceso,
-      ...cambios
-    } = mapeadorDeUsuario.aFila(usuario);
-    await this.ejecutor().update(usuarios).set(cambios).where(eq(usuarios.id, id));
+    const { id, nombres, apellidos, correo, activo } = mapeadorDeUsuario.aFila(usuario);
+    await this.ejecutor().update(usuarios).set({ nombres, apellidos, correo, activo }).where(eq(usuarios.id, id));
+  }
+
+  async actualizarContrasena(usuario: Usuario): Promise<void> {
+    const { id, hashContrasena, debeCambiarContrasena } = mapeadorDeUsuario.aFila(usuario);
+    await this.ejecutor().update(usuarios).set({ hashContrasena, debeCambiarContrasena }).where(eq(usuarios.id, id));
   }
 
   async registrarAcceso(id: UsuarioId): Promise<void> {

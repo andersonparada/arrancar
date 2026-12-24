@@ -111,6 +111,15 @@ export class SesionesDeDemo {
     private readonly contrasena: string,
   ) {}
 
+  /** El primer ingreso de un propietario: cambia la contraseña que le puso soporte y vuelve a entrar con la suya. */
+  async estrenar(usuario: string, inicial: string): Promise<ClienteDeDemo> {
+    const cliente = new ClienteDeDemo(this.app);
+    await cliente.iniciarSesion(usuario, inicial);
+    await cliente.get('/api/sesion');
+    await cliente.put('/api/sesion/contrasena', { contrasena: this.contrasena, contrasenaActual: inicial });
+    return this.de(usuario);
+  }
+
   async de(usuario: string): Promise<ClienteDeDemo> {
     const abierta = this.abiertas.get(usuario);
     if (abierta) return abierta;

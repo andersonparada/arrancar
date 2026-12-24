@@ -1,3 +1,4 @@
+import { exigirQuePuedaAdministrar, type EstadoDelAlta } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../compartido/dominio/identificador.js';
@@ -10,6 +11,7 @@ import type { RepositorioRoles } from '../puertos/repositorio-roles.js';
 interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioRoles;
+  alta: EstadoDelAlta;
   catalogo: CatalogoDePermisos;
 }
 
@@ -24,6 +26,7 @@ export class CrearRol {
     const { unidadDeTrabajo, repositorio, catalogo } = this.dependencias;
     const rol = Rol.crear(Identificador.desde(operador.cuentaId), datosDeRol(solicitud, catalogo));
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await exigirQuePuedaAdministrar(this.dependencias.alta, operador);
       await repositorio.agregar(rol);
       return { id: rol.id.valor };
     });

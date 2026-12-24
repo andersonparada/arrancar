@@ -10,6 +10,7 @@ import { rutasDuenos } from './http/duenos.rutas.js';
 import { DuenosDeEmpresasDrizzle } from './infraestructura/persistencia/duenos-de-empresas.drizzle.js';
 import { EmpresasDeLaCuentaDrizzle } from './infraestructura/persistencia/empresas-de-la-cuenta.drizzle.js';
 import { bd } from '../base-datos/conexion.js';
+import { AltaDeLaCuentaDrizzle } from '../cuentas/infraestructura/persistencia/alta-de-la-cuenta.drizzle.js';
 import type { DependenciasCompartidas } from '../compartido/aplicacion/dependencias-compartidas.js';
 import { ActualizarRol } from './aplicacion/casos-uso/actualizar-rol.js';
 import { CrearRol } from './aplicacion/casos-uso/crear-rol.js';
@@ -49,12 +50,13 @@ export function componerAutorizacion(compartidas: DependenciasCompartidas) {
   const { unidadDeTrabajo, auditoria } = compartidas;
   const repositorio = new RepositorioRolesDrizzle();
   const catalogo = new CatalogoDePermisosEnRegistro();
+  const alta = new AltaDeLaCuentaDrizzle();
   const controlador = new RolesControlador({
     listar: new ListarRoles({ consultas: consultasRoles }),
     listarPermisos: new ListarPermisosAsignables({ catalogo }),
-    crear: new CrearRol({ unidadDeTrabajo, repositorio, catalogo }),
-    actualizar: new ActualizarRol({ unidadDeTrabajo, repositorio, catalogo, auditoria }),
-    eliminar: new EliminarRol({ unidadDeTrabajo, repositorio, auditoria }),
+    crear: new CrearRol({ unidadDeTrabajo, repositorio, catalogo, alta }),
+    actualizar: new ActualizarRol({ unidadDeTrabajo, repositorio, catalogo, auditoria, alta }),
+    eliminar: new EliminarRol({ unidadDeTrabajo, repositorio, auditoria, alta }),
   });
   const rutas = [rutasRoles(controlador), rutasDuenos(controladorDeDuenos(compartidas))];
   return async (app: FastifyInstance) => {

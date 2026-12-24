@@ -18,6 +18,7 @@ export const mapeadorDeUsuario = {
       hashContrasena: fila.hashContrasena,
       esSuperacceso: fila.esSuperacceso,
       activo: fila.activo,
+      debeCambiarContrasena: fila.debeCambiarContrasena,
     });
   },
 

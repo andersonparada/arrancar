@@ -73,9 +73,12 @@ export class VerificarCredencial implements VerificadorDeCredencial {
     return usuario && coincide && pertenece && this.puedeAutorizar(usuario) ? usuario.id.valor : null;
   }
 
-  /** Soporte no autoriza operaciones de una empresa y un usuario inactivo tampoco. */
+  /**
+   * Soporte no autoriza operaciones de una empresa, un usuario inactivo tampoco, y una contraseña temporal no prueba
+   * quién la escribe: la conoce quien la puso (SOP-1c).
+   */
   private puedeAutorizar(usuario: Usuario): boolean {
-    return usuario.activo && !usuario.esSuperacceso;
+    return usuario.activo && !usuario.esSuperacceso && !usuario.debeCambiarContrasena;
   }
 
   /** Un nombre mal escrito no existe: se responde igual que a un usuario desconocido. */

@@ -1,8 +1,9 @@
 import type { ContextoEmpresa } from '../../../compartido/aplicacion/contexto-empresa.js';
-import type {
-  ContextoDeSesion,
-  EmpresaSesion,
-  UsuarioSesion,
+import {
+  contrasenaPendiente,
+  type ContextoDeSesion,
+  type EmpresaSesion,
+  type UsuarioSesion,
 } from '../../../compartido/aplicacion/contexto-de-sesion.js';
 import type { ConfiguracionPublica, ValoresDeSesionDeModulos } from '../puertos/contextos-vecinos.js';
 import type { EmpresasDeLaSesion } from '../puertos/empresas-de-la-sesion.js';
@@ -17,7 +18,10 @@ interface Dependencias {
 
 /** Lo que el navegador necesita para armar la aplicación. */
 export interface ResumenDeSesionDto {
-  usuario: UsuarioSesion;
+  usuario: Omit<UsuarioSesion, 'cuentasPorEstrenar'> & {
+    /** El cambio de contraseña solo se pide en esta cuenta: en las demás puede seguir trabajando. */
+    contrasenaPendienteSoloAqui?: true;
+  };
   empresa: EmpresaSesion | null;
   roles: string[];
   modulosActivos: string[];
@@ -42,7 +46,7 @@ export class ObtenerResumenDeSesion {
         ? await this.dependencias.cambiarEmpresa.ejecutar(contexto, { empresaId: unica.id, direccionIp })
         : contexto;
     return {
-      usuario: final.usuario,
+      usuario: usuarioDelResumen(final),
       empresa: final.empresa,
       roles: [...final.roles],
       modulosActivos: [...final.modulosActivos],
@@ -64,6 +68,12 @@ export class ObtenerResumenDeSesion {
     );
     return { ...publicos, ...deModulos };
   }
+}
+
+function usuarioDelResumen(contexto: ContextoDeSesion): ResumenDeSesionDto['usuario'] {
+  const { cuentasPorEstrenar: _cuentas, ...usuario } = contexto.usuario;
+  if (usuario.debeCambiarContrasena || !contrasenaPendiente(contexto)) return usuario;
+  return { ...usuario, debeCambiarContrasena: true, contrasenaPendienteSoloAqui: true };
 }
 
 function contextoDeEmpresa(

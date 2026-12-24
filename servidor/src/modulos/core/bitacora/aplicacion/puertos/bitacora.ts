@@ -8,10 +8,16 @@ export interface NuevaEntrada {
   direccionIp: string | null;
 }
 
+/** Las entradas con esas acciones o, con `excluir`, todas las demás. */
+export interface FiltroDeAcciones {
+  acciones: readonly string[];
+  excluir?: boolean;
+}
+
 /** Registro de lo que hace soporte (superacceso) en cuentas ajenas; nunca se modifica. */
 export interface Bitacora {
   /** @returns el id de la entrada. */
   registrar(entrada: NuevaEntrada): Promise<string>;
-  /** Las más nuevas primero; con `acciones`, solo esas. */
-  recientes(limite: number, acciones?: readonly string[]): Promise<EntradaDeBitacoraDto[]>;
+  /** Las más nuevas primero. */
+  recientes(limite: number, filtro?: FiltroDeAcciones): Promise<EntradaDeBitacoraDto[]>;
 }
