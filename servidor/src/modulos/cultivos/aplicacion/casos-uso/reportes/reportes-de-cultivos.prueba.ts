@@ -66,6 +66,7 @@ const dependencias: DependenciasDeReportes = {
     umbralDeSubproducto: async () => '10',
     tasaDeIva: async () => '12',
     pideLaParcela: async () => true,
+    usaPlanilla: async () => false,
     avisarProduccionTrasPerdida: async () => true,
     unidadDeSuperficie: async () => unidadDePrueba,
   },

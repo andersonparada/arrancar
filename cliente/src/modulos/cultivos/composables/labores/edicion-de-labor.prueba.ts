@@ -8,6 +8,8 @@ import {
   mediosDeTexto,
   nombresSinIgss,
   otraIgual,
+  seAnotanEnElDia,
+  sinJornales,
   sumarMedio,
   textoDeMedios,
   trabajadorNuevo,
@@ -139,5 +141,20 @@ describe('aviso de IGSS', () => {
       { clave: 3, jornaleroId: 'b', jornales: '1' },
     ];
     expect(nombresSinIgss(trabajadores, jornaleros)).toEqual(['Beto']);
+  });
+});
+
+describe('jornales que se anotan en El día de la cuadrilla', () => {
+  it('rigen desde la fecha de la instalación', () => {
+    expect(seAnotanEnElDia('2027-01-01', '2027-01-01')).toBe(true);
+    expect(seAnotanEnElDia('2026-12-31', '2027-01-01')).toBe(false);
+    expect(seAnotanEnElDia('2027-01-01', null)).toBe(false);
+  });
+
+  it('la labor viaja sin jornales ni tarifa y conserva la máquina y el área', () => {
+    const datos = datosDeLabor(sinJornales(completa({ jornales: '3', tarifa: '100', areaTrabajadaM2: '500' })));
+
+    expect(datos).toMatchObject({ jornales: '0.00', jornalesConIgss: '0.00', tarifa: null, trabajadores: [] });
+    expect(datos.areaTrabajadaM2).toBe('500');
   });
 });

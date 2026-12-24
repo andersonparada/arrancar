@@ -116,6 +116,19 @@ export function datosDeLabor(edicion: EdicionDeLabor): DatosDeLabor {
   };
 }
 
+/** Desde la fecha en que se anotan en «El día de la cuadrilla», aquí solo van la máquina y el área. */
+export const seAnotanEnElDia = (fecha: string, desde: string | null): boolean => desde !== null && fecha >= desde;
+
+/** La labor sin jornales ni tarifa, conservando lo demás. */
+export const sinJornales = (edicion: EdicionDeLabor): EdicionDeLabor => ({
+  ...edicion,
+  jornales: '0',
+  jornalesConIgss: '0',
+  conDetalle: false,
+  trabajadores: [],
+  tarifa: '',
+});
+
 /** Lo que falta para poder guardar, en palabras del operador; vacío si ya se puede. */
 export function faltaParaGuardar(edicion: EdicionDeLabor): string | null {
   if (!edicion.cicloId) return 'Elija el ciclo.';

@@ -37,6 +37,10 @@ export interface TarjetaEnEdicion {
   clave: number;
   formaDeLaborId: string;
   dondeTexto: string;
+  /** La siembra donde se hizo; sin ella, es trabajo general. */
+  lugar?: api.LugarDeTarjeta;
+  /** Hay varias siembras y todavía no se ha dicho cuál (o que fue trabajo general). */
+  faltaElLugar?: boolean;
   modo: api.ModoDeCantidad;
   total: string;
   renglones: RenglonEnEdicion[];

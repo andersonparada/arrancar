@@ -43,6 +43,10 @@ export interface Labor {
   motivoDeAnulacion: string | null;
   trabajadores: TrabajadorDeLabor[];
   avisos: AvisoDeLabor[];
+  /** `planilla`: se anotó en «El día de la cuadrilla»; se corrige allí. */
+  origenDeJornales?: 'cultivos' | 'planilla';
+  unidad?: string | null;
+  unidades?: string | null;
 }
 
 /** Un trabajador al registrar: se elige del catálogo de jornaleros. */
@@ -99,6 +103,20 @@ export interface CostoDelCiclo {
   esReversa: boolean;
 }
 
+/** La mano de obra anotada en «El día de la cuadrilla» que todavía no es costo: estimada y por confirmar. */
+export interface ManoDeObraEstimada {
+  salarial: string;
+  bonificacion: string;
+  cuotasPatronales: string;
+  prestaciones: string;
+  /** Nulo si no hay con qué estimar. */
+  total: string | null;
+  totalConLoEstimado: string | null;
+  faltanCargas: boolean;
+  laboresPendientes: number;
+  laboresIncompletas: number;
+}
+
 /** Una recomendación sobre el costo (p. ej. la renta en especie que falta devengar). */
 export interface AvisoDeCostos {
   codigo: string;
@@ -113,6 +131,8 @@ export interface CostosDelCiclo {
   filas: CostoDelCiclo[];
   /** Solo para quien ve los contratos de Parcelas. */
   avisos?: AvisoDeCostos[];
+  /** Nula o ausente: no hay nada de Planilla que estimar. */
+  manoDeObraEstimada?: ManoDeObraEstimada | null;
 }
 
 const RUTA = '/cultivos/labores';

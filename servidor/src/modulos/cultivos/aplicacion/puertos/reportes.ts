@@ -42,6 +42,8 @@ export interface ConsultasDeReportes {
   perdidas(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   rentabilidad(filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]>;
   rentabilidadPorParcela(filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]>;
+  /** Si en alguna siembra viva del período hay labores anotadas en «El día de la cuadrilla»: su pago no está en el costo. */
+  hayLaboresDelDia(filtro: FiltroDeReporte): Promise<boolean>;
   /** Si algún lote cosechado tiene una salida por venta, de cualquier fecha y sin importar la caja (solo las bodegas). */
   hayVentasDeLotes(): Promise<boolean>;
   rendimientos(filtro: FiltroConSuperficie): Promise<FilaDeReporte[]>;
@@ -72,6 +74,8 @@ export interface ParametrosDeReportes {
   tasaDeIva(operador: Operador): Promise<string>;
   /** Falso con `cultivos.cosechas.pedir_parcela` = `no_pedir`: explica por qué hay cosecha sin parcela. */
   pideLaParcela(operador: Operador): Promise<boolean>;
+  /** Si la cuenta usa Planilla; sin ella no se nombra nada de «El día de la cuadrilla». */
+  usaPlanilla(operador: Operador): Promise<boolean>;
   /** La unidad de superficie de la empresa (`parcelas.unidades.unidad_para_mostrar`) con sus factores de conversión. */
   unidadDeSuperficie(operador: Operador): Promise<UnidadDeReporte>;
 }

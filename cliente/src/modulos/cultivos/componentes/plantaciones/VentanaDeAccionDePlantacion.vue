@@ -9,7 +9,7 @@ import AvisosDelPaso from '../cierres/AvisosDelPaso.vue';
 
 /** Pasar a producción, anular el inicio o retirar: dice lo que pasa, pide la fecha o el motivo y muestra los avisos al terminar. */
 const props = defineProps<{ acciones: ReturnType<typeof usarAccionesDePlantacion>; plantacion: string }>();
-const { edicion, avisosDelPaso, errores } = props.acciones;
+const { edicion, avisosDelPaso, errores, laboresPendientes } = props.acciones;
 const textos = computed(() => TEXTOS_DE_ACCION[edicion.value.accion]);
 const terminada = computed(() => avisosDelPaso.value !== null);
 </script>
@@ -22,6 +22,15 @@ const terminada = computed(() => avisosDelPaso.value !== null);
     </div>
     <form v-else id="form-accion-plantacion" class="space-y-4" novalidate @submit.prevent="acciones.guardar">
       <p class="text-sm">«{{ plantacion }}»: {{ textos.resumen }}</p>
+      <p
+        v-if="laboresPendientes"
+        class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+        role="status"
+      >
+        A la formación le falta la mano de obra de {{ laboresPendientes }}
+        {{ laboresPendientes === 1 ? 'labor' : 'labores' }}: no se podrá pasar a producción mientras Planilla no la
+        pague.
+      </p>
       <CampoTexto
         v-if="textos.pideFecha"
         v-model="edicion.fecha"

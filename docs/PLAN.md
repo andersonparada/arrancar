@@ -8206,3 +8206,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pasos (A, B y C). Reemplaza el diseño de CXC-4d que quedó sin unir (`76657a68`). Preguntas abiertas en `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG: diseño (2026-12-23)».
 - **2026-12-23 — CXC-DG, diseño ajustado con el contador, `seguridad`, la revisión del código y el representante.** Se deposita un solo monto (cambia D-1), con «Corregir depósito»; al dueño lo nombra solo soporte y solo
   se salta la segunda persona al devolver; el conteo es a ciegas y lleva ajuste. CXC-DG-C pasa a obligatorio antes de la primera empresa que reciba efectivo o cheques sin caja. Nacen CXC-DG-D y CXC-DG-E (nombres propuestos).
+- **2026-12-23 — Cultivos PL-DIA-9 (siembra y lote en «El día de la cuadrilla»; cliente y lo mínimo del servidor).** Cada labor dice en qué
+  siembra y lote se hizo (con una sola siembra, sin ningún toque), Cultivos tiene su entrada al día, se traen sus labores a Planilla, las
+  del día ya no se anulan ni llevan jornales desde Cultivos y el costo de la siembra muestra tres cifras. La rentabilidad, la propuesta de
+  cierre y el paso a producción avisan lo que falta de mano de obra. Sin probar en navegador. Decisiones y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.15.

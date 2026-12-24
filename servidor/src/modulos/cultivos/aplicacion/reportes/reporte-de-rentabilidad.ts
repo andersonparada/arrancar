@@ -1,3 +1,4 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { FiltroDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
 import type { ConsultasDeReportes } from '../puertos/reportes.js';
 import { avisoDePorDescargar } from './aviso-de-por-descargar.js';
@@ -40,6 +41,18 @@ async function ventasDelPeriodo(consultas: ConsultasDeReportes, filtro: FiltroDe
   return { ventas, notasDeVentas: [...ventas.notas, ...avisoDePorDescargar(pendientes)] };
 }
 
+export const NOTA_SIN_LA_MANO_DE_OBRA_DEL_DIA = 'No incluye la mano de obra anotada en El día de la cuadrilla.';
+
+/** Las ventas y sus notas; delante, que falta el pago de las siembras que anotan sus jornales en Planilla (§10.3). */
+async function ventasYNotas(
+  { consultas, parametros }: Pick<Parameters<DefinicionDeReporte['leer']>[0], 'consultas' | 'parametros'>,
+  { operador, filtro, vista }: { operador: Operador; filtro: FiltroDeReporte; vista: VistaDeReporte },
+) {
+  const { ventas, notasDeVentas } = await ventasDelPeriodo(consultas, filtro, vista);
+  const falta = (await parametros.usaPlanilla(operador)) && (await consultas.hayLaboresDelDia(filtro));
+  return { ventas, notas: [...(falta ? [NOTA_SIN_LA_MANO_DE_OBRA_DEL_DIA] : []), ...notasDeVentas] };
+}
+
 /** Rentabilidad por ciclo: lo vendido de los lotes del ciclo contra su costo, con lo que sigue en bodega aparte. */
 export const rentabilidad: DefinicionDeReporte = {
   clave: 'rentabilidad',
@@ -63,13 +76,13 @@ export const rentabilidad: DefinicionDeReporte = {
       consultas.rentabilidadPorParcela(pedido),
       consultas.lineasSinAsignar(filtro, lineasQueSeOfrecen(vista)),
     ]);
-    const { ventas, notasDeVentas } = await ventasDelPeriodo(consultas, filtro, vista);
+    const { ventas, notas } = await ventasYNotas({ consultas, parametros }, { operador, filtro, vista });
     const delCiclo = sinAjustesParciales(filas, CON_EL_AJUSTE, vista);
     return {
       columnas: columnasSegunVentas(COLUMNAS_POR_CICLO, ventas),
       filas: delCiclo.filas,
       sinTotal: delCiclo.vaciadas,
-      notas: [...notasDeVentas, ...sinTransito(vista), ...leyendaDeBodegas(vista), ...delCiclo.leyenda],
+      notas: [...notas, ...sinTransito(vista), ...leyendaDeBodegas(vista), ...delCiclo.leyenda],
       secciones: [
         seccionPorParcela(porParcela, {
           ...{ unidad, vista, ventas },

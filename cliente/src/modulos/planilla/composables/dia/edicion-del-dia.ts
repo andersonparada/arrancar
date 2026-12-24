@@ -1,4 +1,5 @@
 import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
+import { lugarInicial, lugarPropuesto } from './lugar-del-dia';
 import type { DiaEnEdicion, PersonaDelDiaEnEdicion, RenglonEnEdicion, TarjetaEnEdicion } from './tipos-del-dia';
 import { personaNueva, type PersonaEnEdicion } from '../trabajadores/edicion-de-alta-rapida';
 
@@ -35,6 +36,7 @@ export function diaPropuesto(pantalla: api.PantallaDelDia): DiaEnEdicion {
     .map((t, indice) => ({
       ...tarjetaNueva(indice + 1, formas.get(t.formaDeLaborId)!),
       dondeTexto: t.dondeTexto ?? '',
+      ...lugarPropuesto(t.lugar, formas.get(t.formaDeLaborId)!, pantalla.siembras ?? []),
       modo: t.modoDeCantidad ?? formas.get(t.formaDeLaborId)!.cantidadPropuesta,
       renglones: t.personas.filter((ref) => presentes.has(ref)).map(renglonNuevo),
     }));
@@ -87,9 +89,13 @@ export function escribirEnRenglon(
 
 export const elegirParte = (renglon: RenglonEnEdicion, parte: number | null): void => void (renglon.parte = parte);
 
-export function agregarTarjeta(dia: DiaEnEdicion, forma: api.FormaDeLaPantalla): TarjetaEnEdicion {
+export function agregarTarjeta(
+  dia: DiaEnEdicion,
+  forma: api.FormaDeLaPantalla,
+  siembras: readonly api.SiembraParaLabores[] = [],
+): TarjetaEnEdicion {
   const clave = Math.max(0, ...dia.tarjetas.map((t) => t.clave)) + 1;
-  const tarjeta = tarjetaNueva(clave, forma);
+  const tarjeta = { ...tarjetaNueva(clave, forma), ...lugarInicial(forma, siembras) };
   dia.tarjetas.push(tarjeta);
   return tarjeta;
 }

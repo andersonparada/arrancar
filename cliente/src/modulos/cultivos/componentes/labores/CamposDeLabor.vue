@@ -2,6 +2,7 @@
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { RouterLink } from 'vue-router';
 import { formatearCantidad } from '@/modulos/core/utilidades/formato';
 import type { usarRegistroDeLabor } from '../../composables/labores/usar-registro-de-labor';
 import { hoyEnIso } from '../../composables/siembra/fechas';
@@ -12,7 +13,7 @@ import SelectorDeJornales from './SelectorDeJornales.vue';
 
 /** Los campos de una labor, en una columna y en el orden en que se piensan: ciclo, fecha, labor, jornales. */
 const props = defineProps<{ registro: ReturnType<typeof usarRegistroDeLabor> }>();
-const { edicion, errores, jornales, conIgss } = props.registro;
+const { edicion, errores, jornales, conIgss, enElDia } = props.registro;
 const hoy = hoyEnIso();
 </script>
 
@@ -40,7 +41,14 @@ const hoy = hoyEnIso();
       :error="errores.parcelaId"
     />
 
-    <fieldset class="space-y-4">
+    <p v-if="enElDia" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">
+      Los jornales de esa fecha se anotan en «El día de la cuadrilla».
+      <RouterLink v-if="registro.puedeAbrirElDia" :to="{ name: 'planilla.dia' }" class="underline">
+        Abrir El día de la cuadrilla
+      </RouterLink>
+      Aquí puede anotar la máquina y el área trabajada.
+    </p>
+    <fieldset v-else class="space-y-4">
       <legend class="mb-2 text-sm font-medium text-tierra-700 dark:text-tierra-200">Jornales</legend>
       <CampoInterruptor
         v-if="registro.puedeDetallar"
@@ -75,7 +83,7 @@ const hoy = hoyEnIso();
       v-model="edicion"
       :errores="errores"
       :maquinas="registro.puedeElegirMaquina ? registro.opcionesDeMaquinas.value : null"
-      :puede-cambiar-tarifa="registro.puedeCambiarTarifa"
+      :puede-cambiar-tarifa="registro.puedeCambiarTarifa && !enElDia"
     />
   </div>
 </template>

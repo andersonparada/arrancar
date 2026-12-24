@@ -1,5 +1,6 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import type { Jornalero } from '../../servicios/jornaleros.api';
 import { apiLabores, type Labor } from '../../servicios/labores.api';
@@ -12,6 +13,8 @@ import {
   laborNueva,
   nombresSinIgss,
   otraIgual,
+  seAnotanEnElDia,
+  sinJornales,
   trabajadorNuevo,
   type EdicionDeLabor,
 } from './edicion-de-labor';
@@ -44,18 +47,18 @@ function usarDetalleDeTrabajadores(edicion: Ref<EdicionDeLabor>, jornaleros: Ref
 }
 
 /** Guardar la labor: revisa lo que falta, la manda y deja a la vista la labor registrada; «otra igual» vuelve a empezar. */
-function usarGuardadoDeLabor(edicion: Ref<EdicionDeLabor>) {
+function usarGuardadoDeLabor(edicion: Ref<EdicionDeLabor>, aEnviar: () => EdicionDeLabor) {
   const { enviando, errores, enviar } = usarFormulario();
   const registrada = ref<Labor | null>(null);
 
   async function guardar(): Promise<void> {
-    const falta = faltaParaGuardar(edicion.value);
+    const falta = faltaParaGuardar(aEnviar());
     if (falta) {
       errores.value = { general: falta };
       return;
     }
     await enviar(async () => {
-      registrada.value = await apiLabores.registrar(datosDeLabor(edicion.value));
+      registrada.value = await apiLabores.registrar(datosDeLabor(aEnviar()));
     });
   }
 
@@ -64,6 +67,18 @@ function usarGuardadoDeLabor(edicion: Ref<EdicionDeLabor>) {
     registrada.value = null;
   };
   return { registrada, enviando, errores, guardar, otraIgual: otraIgualQueLaAnterior };
+}
+
+/** Con los jornales en «El día de la cuadrilla», lo que se haya escrito de ellos no viaja. */
+function usarOrigenDeJornales(edicion: Ref<EdicionDeLabor>) {
+  const { config, puede } = usarSesion();
+  const desde = config<string | null>('cultivos.jornales.de_planilla_desde', null);
+  const enElDia = computed(() => seAnotanEnElDia(edicion.value.fecha, desde));
+  return {
+    enElDia,
+    puedeAbrirElDia: puede('planilla.dias-de-cuadrilla.crear'),
+    aEnviar: () => (enElDia.value ? sinJornales(edicion.value) : edicion.value),
+  };
 }
 
 /**
@@ -80,10 +95,12 @@ export function usarRegistroDeLabor() {
   });
   watch(cicloElegido, () => (edicion.value.parcelaId = null));
 
+  const origen = usarOrigenDeJornales(edicion);
   return {
     ...referencias,
+    ...origen,
     ...usarDetalleDeTrabajadores(edicion, referencias.jornaleros),
-    ...usarGuardadoDeLabor(edicion),
+    ...usarGuardadoDeLabor(edicion, origen.aEnviar),
     edicion,
   };
 }

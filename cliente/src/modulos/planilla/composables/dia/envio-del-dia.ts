@@ -1,6 +1,7 @@
 import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
 import { personaAEnviar } from '../trabajadores/edicion-de-alta-rapida';
 import { type DiaEnEdicion, type PersonaDelDiaEnEdicion, type TarjetaEnEdicion } from './edicion-del-dia';
+import { lugarAEnviar } from './lugar-del-dia';
 import { horasAEnviar, numeroAEnviar } from './numeros-del-dia';
 import { porNombre, tarjetasOrdenadas } from './orden-del-dia';
 import { causaDe, estaIncompleto, vaPorHora, type Formas } from './reglas-del-dia';
@@ -48,6 +49,7 @@ function tarjetaDelEnvio({ formas }: Contexto, tarjeta: TarjetaEnEdicion, orden:
     formaDeLaborId: tarjeta.formaDeLaborId,
     orden,
     dondeTexto: tarjeta.dondeTexto.trim() || null,
+    ...lugarAEnviar(tarjeta),
     modoDeCantidad: esDestajo ? tarjeta.modo : null,
     totalDelGrupo: delGrupo ? numeroAEnviar(tarjeta.total) : null,
     cadaUnoEnLoSuyo: false,

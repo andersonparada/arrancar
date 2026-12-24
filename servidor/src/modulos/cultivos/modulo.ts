@@ -31,6 +31,7 @@ import { rutasDeCargaInicial } from './composicion/carga-inicial.js';
 import { rutasDeLosReportesDeCultivos } from './composicion/reportes.js';
 import { atenderElDiaDeCuadrilla } from './composicion/dia-de-cuadrilla.js';
 import { configuracionDeCultivos } from './configuracion.js';
+import { valoresDeSesionDeJornales } from './composicion/valores-de-sesion.js';
 import { PERMISOS_DE_LABORES } from './permisos-de-labores.js';
 import { PERMISOS_DE_PERDIDAS } from './permisos-de-perdidas.js';
 // generador: importaciones
@@ -169,6 +170,7 @@ export const moduloCultivos: DefinicionModulo = {
     // generador: permisos
   ],
   configuracion: conEtiquetas(configuracionDeCultivos, ETIQUETAS_DE_CULTIVOS),
+  valoresDeSesion: valoresDeSesionDeJornales,
   rutas: rutasDelModulo([
     rutasDeRubros(),
     rutasDeTiposDeLabor(),

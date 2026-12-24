@@ -1,4 +1,14 @@
-import { ClipboardList, FlaskConical, Inbox, ListChecks, Split, Tractor, TrendingDown, Wheat } from 'lucide-vue-next';
+import {
+  CalendarDays,
+  ClipboardList,
+  FlaskConical,
+  Inbox,
+  ListChecks,
+  Split,
+  Tractor,
+  TrendingDown,
+  Wheat,
+} from 'lucide-vue-next';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import type { RouteRecordRaw } from 'vue-router';
 import { CON_COSTOS_POR_ASIGNAR } from './composables/asignaciones/detalles-de-asignacion';
@@ -110,6 +120,15 @@ export const ENTRADAS_DE_CAMPO: EntradaMenu[] = [
     icono: Tractor,
     seccion: 'operacion',
     algunPermiso: PERMISOS_DE_REGISTRAR_EN_CAMPO,
+  },
+  // La misma pantalla de Planilla (§11.1): Cultivos no importa nada de ella.
+  {
+    titulo: VENTANAS_CULTIVOS.diaDeCuadrilla.titulo,
+    ruta: '/planilla/dia',
+    icono: CalendarDays,
+    seccion: 'operacion',
+    permiso: 'planilla.dias-de-cuadrilla.crear',
+    requiereModulo: 'planilla',
   },
   {
     titulo: VENTANAS_CULTIVOS.labores.titulo,

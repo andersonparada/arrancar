@@ -1,4 +1,7 @@
+import type { LugarDelEnvio, LugarDeTarjeta, SiembraParaLabores } from './dias-de-cuadrilla-lugares.tipos';
 import type { PersonaDeAltaRapida } from './trabajadores.api';
+
+export type * from './dias-de-cuadrilla-lugares.tipos';
 
 export type SituacionDelDia = 'presente' | 'falto' | 'permiso';
 export type CausaDelDiaIncompleto = 'acordado' | 'lluvia' | 'empresa';
@@ -38,6 +41,7 @@ export interface TarjetaDeLaPantalla {
   formaDeLaborId: string;
   orden: number;
   dondeTexto: string | null;
+  lugar?: LugarDeTarjeta;
   modoDeCantidad: ModoDeCantidad | null;
   cadaUnoEnLoSuyo: boolean;
   personas: string[];
@@ -52,6 +56,8 @@ export interface FormaDeLaPantalla {
   seSumaAlDia: boolean;
   cantidadPropuesta: ModoDeCantidad;
   tienePrecio: boolean;
+  /** Se puede anotar en una siembra. */
+  enSiembra?: true;
 }
 
 export interface BorradorDelDia {
@@ -70,6 +76,8 @@ export interface PantallaDelDia {
   omitidas: string[];
   tarjetas: TarjetaDeLaPantalla[];
   formas: FormaDeLaPantalla[];
+  /** Las siembras abiertas de la finca; no viene si no hay ninguna donde anotar. */
+  siembras?: SiembraParaLabores[];
   borrador: BorradorDelDia | null;
   semana: { fecha: string; diaId: string | null }[];
 }
@@ -91,6 +99,7 @@ export interface TarjetaDelEnvio {
   formaDeLaborId: string;
   orden: number;
   dondeTexto: string | null;
+  lugar?: LugarDelEnvio;
   modoDeCantidad: ModoDeCantidad | null;
   totalDelGrupo: string | null;
   cadaUnoEnLoSuyo: boolean;
@@ -156,6 +165,7 @@ export interface TarjetaGuardada {
   orden: number;
   descripcion: string;
   dondeTexto: string | null;
+  lugar?: LugarDeTarjeta;
   modoDeCantidad: ModoDeCantidad | null;
   totalDelGrupo: string | null;
   renglones: { persona: string; parte: string; horas: string | null; cantidad: string | null; pendiente: boolean }[];

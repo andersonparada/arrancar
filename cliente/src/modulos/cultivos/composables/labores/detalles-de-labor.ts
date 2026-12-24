@@ -32,13 +32,29 @@ export function costoTotalDeLabor(labor: Pick<Labor, 'costoDeJornales' | 'cargaL
   return centavosATexto((aCentavos(labor.costoDeJornales) ?? 0) + (aCentavos(labor.cargaLaboral ?? '0') ?? 0));
 }
 
+/** Anotada en «El día de la cuadrilla»: desde Cultivos no se anula ni lleva dinero. */
+export const esDelDia = (labor: Pick<Labor, 'origenDeJornales'>): boolean => labor.origenDeJornales === 'planilla';
+
+/** Lo propio de una labor del día. Sin Planilla activa no se nombra nada de ella. */
+function detallesDelDia(labor: Labor, conPlanilla: boolean): DetalleDeRegistro[] {
+  if (!esDelDia(labor)) return [];
+  const cantidad = labor.unidades ? [{ etiqueta: 'Cantidad', valor: cantidadCon(labor) }] : [];
+  if (!conPlanilla) return cantidad;
+  return [...cantidad, { etiqueta: 'Se anotó en', valor: 'El día de la cuadrilla: corríjala allí', largo: true }];
+}
+
+const cantidadCon = ({ unidades, unidad }: Labor): string =>
+  [formatearCantidad(unidades!), unidad].filter(Boolean).join(' ');
+
 /** Lo que muestra la tarjeta de una labor; el costo solo aparece si el servidor lo mandó (quien ve costos). */
-export function resumenDeLabor(labor: Labor): DetalleDeRegistro[] {
+export function resumenDeLabor(labor: Labor, conPlanilla = false): DetalleDeRegistro[] {
+  const pago = esDelDia(labor) && conPlanilla ? ' · Lo paga Planilla' : '';
   const detalles: DetalleDeRegistro[] = [
     { etiqueta: 'Ciclo', valor: labor.cicloCodigo },
     { etiqueta: 'Fecha', valor: formatearFecha(labor.fecha) },
-    { etiqueta: 'Jornales', valor: formatearCantidad(labor.jornales) },
+    { etiqueta: 'Jornales', valor: `${formatearCantidad(labor.jornales)}${pago}` },
     { etiqueta: 'Parcela', valor: labor.parcelaCodigo ?? 'Todo el ciclo' },
+    ...detallesDelDia(labor, conPlanilla),
   ];
   const costo = costoTotalDeLabor(labor);
   if (costo !== null) detalles.push({ etiqueta: 'Costo', valor: formatearMonto(costo) });

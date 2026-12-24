@@ -1,3 +1,4 @@
+import { mismoLugar } from './lugar-del-dia';
 import type { DiaEnEdicion, TarjetaEnEdicion } from './tipos-del-dia';
 
 /**
@@ -9,7 +10,8 @@ export function sobreLasGuardadas(escritas: TarjetaEnEdicion[], base: DiaEnEdici
   const libres = [...base.tarjetas];
   const tomar = (tarjeta: TarjetaEnEdicion) => {
     const deLaForma = libres.filter((g) => g.formaDeLaborId === tarjeta.formaDeLaborId);
-    const par = deLaForma.find((g) => g.dondeTexto === tarjeta.dondeTexto) ?? deLaForma[0];
+    const delLugar = (g: TarjetaEnEdicion) => mismoLugar(g, tarjeta);
+    const par = deLaForma.find(delLugar) ?? deLaForma[0];
     if (par) libres.splice(libres.indexOf(par), 1);
     return par;
   };

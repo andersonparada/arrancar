@@ -5,11 +5,14 @@ import type { AjusteDeRentaPropuesto } from '../../../dominio/ajuste-de-renta-al
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import {
   FechaDeCierreAnterior,
+  FaltaLaManoDeObra,
   FechaDeCierreCerrada,
   MovimientoPosteriorAlCierre,
 } from '../../../dominio/errores-de-cierres.js';
+import { laboresSinPagar } from '../../../dominio/mano-de-obra-estimada.js';
 import type {
   AjusteDeRentaDto,
+  AvisoDeCierre,
   PropuestaDeCierreDto,
   SolicitudDeCierre,
   VistaDeCierres,
@@ -51,12 +54,28 @@ export class ProponerCierre {
         const preparado = await this.preparador.preparar(operador, { ciclo, solicitud: entrada.solicitud, verCostos });
         const fechaSugerida = await this.fechas.sugerida(operador, { ciclo, ultima: preparado.ultima });
         const preciosDeReferencia = await preciosDeLaPropuesta(this.dependencias.costos, { preparado, verCostos });
-        return { ...propuestaDe(preparado, vista), preciosDeReferencia, fechaSugerida, rechazoDeFecha: null };
+        const propuesta = propuestaDe(preparado, vista);
+        const avisos = [...propuesta.avisos, ...(await this.avisoDeManoDeObra(operador, entrada.cicloId))];
+        return { ...propuesta, avisos, preciosDeReferencia, fechaSugerida, rechazoDeFecha: null };
       } catch (error) {
         if (!esRechazoDeFecha(error)) throw error;
         return this.conLaFechaRechazada(operador, { ciclo, solicitud: entrada.solicitud, error });
       }
     });
+  }
+
+  /** Se avisa al proponer lo que el cierre va a rechazar: labores del día que Planilla no ha pagado (§10.3). */
+  private async avisoDeManoDeObra(operador: Operador, cicloId: string): Promise<AvisoDeCierre[]> {
+    const labores = await this.dependencias.manoDeObra.delCiclo(operador, cicloId);
+    const pendientes = laboresSinPagar(labores ?? []);
+    if (pendientes === 0) return [];
+    const { codigo, message } = new FaltaLaManoDeObra(pendientes, 'siembra');
+    return [
+      {
+        codigo: codigo as 'falta_la_mano_de_obra',
+        mensaje: `${message} No se puede cerrar mientras Planilla no la pague.`,
+      },
+    ];
   }
 
   /**
