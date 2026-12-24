@@ -145,7 +145,7 @@ describe('anular por error un anticipo', () => {
     const completo = {
       ...otro,
       trabajadorId: 't2',
-      monto: '300,5',
+      monto: '300.5',
       pagador: 'Ana López',
       constancia: 'firma' as const,
     };

@@ -53,7 +53,7 @@ describe('datos de ejemplo', () => {
 
   it('reparte lo escrito por clase de dato, sin `param.` en la clave y con punto decimal', () => {
     const solicitud = solicitudDePrueba('x', campos, {
-      salario_base: ' 3500,50 ',
+      salario_base: ' 3500.50 ',
       'param.igss_laboral_pct': '4.83',
       BONO: '',
     });
@@ -73,7 +73,7 @@ describe('datos de ejemplo', () => {
   it('avisa un número mal escrito pero no un campo vacío', () => {
     expect(errorDeDatoDeEjemplo('')).toBeNull();
     expect(errorDeDatoDeEjemplo('3500.50')).toBeNull();
-    expect(errorDeDatoDeEjemplo('3,5')).toBeNull();
+    expect(errorDeDatoDeEjemplo('3.5')).toBeNull();
     expect(errorDeDatoDeEjemplo('mil')).toContain('número');
     expect(errorDeDatoDeEjemplo('1.23456')).toContain('4 decimales');
   });

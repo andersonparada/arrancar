@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDePrecio, FormaDeLabor } from '../../servicios/labores.tipos';
 import { lugarDelPrecio, tituloDeForma, type Formatos } from './detalles-de-labor';
@@ -41,13 +42,9 @@ export function edicionDePrecio({ labor, forma, localidadId, hoy, desde }: Preci
   };
 }
 
-/** Grupos de miles bien formados: «1,200», «1,200,000.50». Un cero delante no agrupa: «0,125» es un decimal. */
-const CON_MILES = /^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/;
-
-/** El precio escrito como lo entiende el servidor: la coma de miles sobra y cualquier otra es el decimal. */
+/** El precio escrito como lo entiende el servidor: sin las comas de miles; una coma mal puesta se rechaza. */
 export function precioEscrito(valor: string): string {
-  const texto = textoDeEdicion(valor).trim();
-  return CON_MILES.test(texto) ? texto.replaceAll(',', '') : texto.replace(',', '.');
+  return sinMiles(textoDeEdicion(valor).trim());
 }
 
 /** El motivo y la fecha del acuerdo solo viajan cuando el servidor ya los pidió. */

@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { useId } from 'vue';
+import { errorDeNumeroEscrito } from '@/modulos/core/utilidades/numero-escrito';
 import { Minus, Plus } from 'lucide-vue-next';
 
 /** Cuántas personas fueron, con botones grandes para el celular o escribiendo el número. */
@@ -8,7 +10,10 @@ const emit = defineEmits<{ cambiar: [personas: number] }>();
 const id = useId();
 const boton =
   'flex size-12 shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-tierra-300 disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none dark:bg-tierra-900 dark:ring-tierra-600';
-const escribir = (evento: Event) => emit('cambiar', Number((evento.target as HTMLInputElement).value));
+/** Lo mal escrito no cambia la cuenta: la casilla lo explica y no deja guardar. */
+const escribir = (texto: string) => {
+  if (!errorDeNumeroEscrito(texto)) emit('cambiar', Number(texto));
+};
 </script>
 
 <template>
@@ -24,13 +29,14 @@ const escribir = (evento: Event) => emit('cambiar', Number((evento.target as HTM
       >
         <Minus class="size-5" aria-hidden="true" />
       </button>
-      <input
+      <CasillaDeNumero
         :id="id"
-        :value="personas"
-        inputmode="numeric"
+        :valor="personas"
+        etiqueta="Personas"
+        modo-de-entrada="numeric"
         class="h-12 w-20 rounded-xl border-0 bg-white text-center text-xl font-semibold ring-1 ring-tierra-300 focus:ring-2 focus:ring-campo-500 dark:bg-tierra-800 dark:ring-tierra-600"
         :aria-invalid="!!error"
-        @change="escribir"
+        @cambiar="escribir"
       />
       <button
         type="button"

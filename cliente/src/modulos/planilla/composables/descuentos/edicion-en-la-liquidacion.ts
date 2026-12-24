@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { Descuento, FormaDeDescuento, MedidaEnLaLiquidacion } from '../../servicios/descuentos.tipos';
 
@@ -72,7 +73,7 @@ export function erroresEnLaLiquidacion(
     return { enLaLiquidacion: 'Esta opción solo sirve cuando la orden se descuenta con tope por mes.' };
   }
   if (edicion.enLaLiquidacion !== 'monto_ordenado') return {};
-  const monto = textoONulo(edicion.montoEnLaLiquidacion.replace(',', '.'));
+  const monto = textoONulo(sinMiles(edicion.montoEnLaLiquidacion));
   if (monto === null) return { montoEnLaLiquidacion: 'Escriba el monto que la orden manda retener del finiquito.' };
   return ES_MONTO.test(monto) && Number(monto) > 0
     ? {}
@@ -85,7 +86,7 @@ export function datosEnLaLiquidacion(edicion: EdicionEnLaLiquidacion, esEmbargo:
   const campos = camposDeLaMedida(edicion, esAlimentos);
   return {
     enLaLiquidacion: edicion.enLaLiquidacion,
-    montoEnLaLiquidacion: campos.pideMonto ? textoONulo(edicion.montoEnLaLiquidacion.replace(',', '.')) : null,
+    montoEnLaLiquidacion: campos.pideMonto ? textoONulo(sinMiles(edicion.montoEnLaLiquidacion)) : null,
     alcanzaIndemnizacion: campos.pideIndemnizacion && edicion.alcanzaIndemnizacion,
   };
 }

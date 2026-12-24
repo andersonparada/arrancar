@@ -1,3 +1,5 @@
+import { primerNumeroMalEscrito } from '../utilidades/numeros-mal-escritos';
+
 export interface ErrorCampo {
   campo: string;
   mensaje: string;
@@ -57,6 +59,12 @@ interface CuerpoDeError {
   error?: { codigo?: string; mensaje?: string; detalles?: unknown };
 }
 
+/** Con un número mal escrito a la vista no se envía nada: podía guardarse como cero o vacío. */
+function impedirNumeroMalEscrito(): void {
+  const mensaje = primerNumeroMalEscrito();
+  if (mensaje) throw new ErrorApi(400, { codigo: 'numero_mal_escrito', mensaje });
+}
+
 /** Habla con la API del servidor; todas las rutas son relativas a `/api`. */
 export class ClienteHttp {
   private alPerderSesion: () => void = () => {};
@@ -114,6 +122,7 @@ export class ClienteHttp {
   }
 
   private async enviar<T>(peticion: Peticion): Promise<T> {
+    if (peticion.metodo !== 'GET') impedirNumeroMalEscrito();
     const respuesta = await this.llamar(peticion);
     if (respuesta.status === 204) return undefined as T;
     const datos: unknown = await respuesta.json().catch((error: unknown) => {

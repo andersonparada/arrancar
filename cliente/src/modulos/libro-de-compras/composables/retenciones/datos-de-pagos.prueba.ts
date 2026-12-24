@@ -28,8 +28,10 @@ describe('dinero en centavos', () => {
     expect(sumarMontos(['0.10', '0.20'])).toBe('0.30');
   });
 
-  it('acepta coma decimal y rechaza lo que no es importe', () => {
-    expect(aCentavos('12,5')).toBe(1250);
+  it('entiende la coma de miles y no adivina una coma mal puesta, ni lo que no es importe', () => {
+    expect(aCentavos('1,000.00')).toBe(100000);
+    expect(aCentavos('1,5')).toBeNull();
+    expect(aCentavos('12.5')).toBe(1250);
     expect(aCentavos('abc')).toBeNull();
     expect(aCentavos('')).toBeNull();
     expect(deCentavos(-5)).toBe('-0.05');
@@ -67,7 +69,7 @@ describe('revisión del pago', () => {
 
   it('un pago completo no tiene errores y los accesorios son opcionales', () => {
     expect(revisarPago(bueno)).toEqual({});
-    expect(revisarPago({ ...bueno, multa: '5', intereses: '0', mora: '1,25' })).toEqual({});
+    expect(revisarPago({ ...bueno, multa: '5', intereses: '0', mora: '1.25' })).toEqual({});
   });
 
   it('dice qué falta y cómo corregirlo', () => {
@@ -100,7 +102,7 @@ describe('revisión del pago', () => {
   });
 
   it('arma el cuerpo con los cuatro montos y observaciones vacías como nulas', () => {
-    expect(cuerpoDelPago({ ...bueno, documentoDePago: ' B-1 ', impuesto: '20,5', mora: '3' })).toEqual({
+    expect(cuerpoDelPago({ ...bueno, documentoDePago: ' B-1 ', impuesto: '20.5', mora: '3' })).toEqual({
       fechaDePago: '2026-10-15',
       documentoDePago: 'B-1',
       impuesto: '20.50',

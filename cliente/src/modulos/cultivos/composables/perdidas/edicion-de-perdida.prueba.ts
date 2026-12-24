@@ -83,7 +83,7 @@ describe('datosDePerdida', () => {
 
   it('por monto manda el monto y no el porcentaje', () => {
     const edicion = completa();
-    Object.assign(edicion, { modo: 'monto', monto: '1500,50' });
+    Object.assign(edicion, { modo: 'monto', monto: '1500.50' });
     expect(datosDePerdida(edicion, contexto)).toMatchObject({ monto: '1500.50', porcentaje: null });
   });
 });

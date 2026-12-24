@@ -3,6 +3,7 @@
  * el servidor. Es una estimación para mostrar y para pedir el pago; el servidor vuelve a calcular todo con sus precios
  * (S-09) y es quien decide si la venta cumple las reglas.
  */
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { LineaPedida, TipoDeDescuento } from '../servicios/ventas.api';
 
@@ -36,7 +37,7 @@ const FORMATO_DE_PORCENTAJE = /^\d{1,3}(\.\d{1,2})?$/;
 
 /** La cantidad escrita en diezmilésimas, o `null` si no es un número positivo con hasta 4 decimales. */
 export function cantidadEnDiezmilesimas(texto: string): number | null {
-  const limpio = texto.trim();
+  const limpio = sinMiles(texto).trim();
   if (!FORMATO_DE_CANTIDAD.test(limpio)) return null;
   const [enteros = '0', decimales = ''] = limpio.split('.');
   const valor = Number(enteros) * 10_000 + Number(decimales.padEnd(4, '0'));
@@ -58,7 +59,7 @@ export function importeBruto(precioEnCentavos: number, cantidadEnDiez: number): 
 }
 
 function porcentajeEnCentesimas(texto: string): number | null {
-  const limpio = texto.trim();
+  const limpio = sinMiles(texto).trim();
   if (!FORMATO_DE_PORCENTAJE.test(limpio)) return null;
   const [enteros = '0', decimales = ''] = limpio.split('.');
   const centesimas = Number(enteros) * 100 + Number(decimales.padEnd(2, '0'));

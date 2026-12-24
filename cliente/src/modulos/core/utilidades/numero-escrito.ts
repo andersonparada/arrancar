@@ -1,10 +1,33 @@
+/** Una cifra como se escribe en Guatemala: con «Q» delante y la coma cada tres cifras, si se quiere. */
+const CON_ADORNOS = /^\s*(-?)\s*(?:Q\s*)?(-?)((?:[1-9]\d{0,2}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)\s*$/i;
+
+const NUMERO_LIMPIO = /^-?(\d+(\.\d*)?|\.\d+)$/;
+
 /**
- * Lo escrito en un campo de número, como lo entregaba el `v-model` de Vue: el número, o el texto tal cual si todavía no
- * lo es (vacío, sobre todo).
+ * Lo escrito sin la «Q», los espacios ni las comas de miles BIEN puestas («Q 1,000.00» es «1000.00»). Lo demás queda
+ * igual: una coma mal puesta («1,5», «1,00», «10,00.5») no se adivina, y la validación la rechaza.
  */
+export function sinMiles(escrito: string): string {
+  const partes = CON_ADORNOS.exec(escrito);
+  if (!partes || (partes[1] && partes[2])) return escrito;
+  return `${partes[1] || partes[2]}${partes[3]!.replaceAll(',', '')}`;
+}
+
+export const COMA_MAL_PUESTA =
+  'Use el punto para los decimales; la coma solo separa miles, cada tres cifras: 1,000.50 o 1000.50.';
+export const NO_ES_UN_NUMERO = 'Escriba solo el número, con punto para los decimales: 1000.50.';
+
+/** Qué decirle a quien escribió algo que no se puede leer como número; `null` si está vacío o se entiende. */
+export function errorDeNumeroEscrito(escrito: string | number | null | undefined): string | null {
+  const texto = String(escrito ?? '').trim();
+  if (texto === '' || NUMERO_LIMPIO.test(sinMiles(texto))) return null;
+  return texto.includes(',') ? COMA_MAL_PUESTA : NO_ES_UN_NUMERO;
+}
+
+/** El número que declara un formulario, o el texto tal cual si todavía no lo es (vacío o mal escrito). */
 export const numeroEscrito = (texto: string): number | string => {
-  const numero = Number.parseFloat(texto);
-  return Number.isNaN(numero) ? texto : numero;
+  const limpio = sinMiles(texto).trim();
+  return NUMERO_LIMPIO.test(limpio) ? Number(limpio) : texto;
 };
 
 /**

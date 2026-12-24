@@ -1,14 +1,16 @@
-/** Cantidades y horas como las acepta el servidor: hasta dos decimales, con punto o coma. */
-const NUMERO = /^\d{1,8}([.,]\d{1,2})?$/;
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
+
+/** Cantidades y horas como las acepta el servidor: hasta dos decimales, con punto (la coma solo separa miles). */
+const NUMERO = /^\d{1,8}(\.\d{1,2})?$/;
 
 export const comoNumero = (texto: string): number | null => {
-  const limpio = texto.trim();
-  return NUMERO.test(limpio) && Number(limpio.replace(',', '.')) > 0 ? Number(limpio.replace(',', '.')) : null;
+  const limpio = sinMiles(texto.trim());
+  return NUMERO.test(limpio) && Number(limpio) > 0 ? Number(limpio) : null;
 };
 
 /** El texto que se manda: nulo si está vacío o no es un número mayor que cero. */
 export const numeroAEnviar = (texto: string): string | null =>
-  comoNumero(texto) === null ? null : texto.trim().replace(',', '.');
+  comoNumero(texto) === null ? null : sinMiles(texto.trim());
 
 /** El tope de horas de un día que acepta el servidor. */
 export const MAXIMO_DE_HORAS = 24;

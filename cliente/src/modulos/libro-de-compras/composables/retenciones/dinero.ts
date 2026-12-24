@@ -1,6 +1,8 @@
-/** Pasa un monto en texto («1250.50») a centavos enteros; `null` si no es un importe. Acepta la coma decimal. */
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
+
+/** Pasa un monto en texto («1250.50») a centavos enteros; `null` si no es un importe. Entiende la coma de miles. */
 export function aCentavos(monto: string | number | null | undefined): number | null {
-  const partes = /^(-?)(\d+)(?:[.,](\d{1,2}))?$/.exec(String(monto ?? '').trim());
+  const partes = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(sinMiles(String(monto ?? '').trim()));
   if (!partes) return null;
   const [, signo, enteros, decimales = ''] = partes;
   const centavos = Number(enteros) * 100 + Number(decimales.padEnd(2, '0'));

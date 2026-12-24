@@ -30,7 +30,7 @@ describe('edición de la aplicación sanitaria', () => {
   });
 
   it('con bodega y cantidad manda la descarga; con la mitad, dice qué falta', () => {
-    const lleno = { ...lista(), descarga: { ...descargaVacia(), bodegaId: 'b1', cantidad: '0,5' } };
+    const lleno = { ...lista(), descarga: { ...descargaVacia(), bodegaId: 'b1', cantidad: '0.5' } };
     expect(datosDeAplicacion(lleno, 'a1', 'c')?.descarga).toEqual({ bodegaId: 'b1', cantidad: '0.5' });
     expect(datosDeAplicacion(lista(), 'a1', 'c')?.descarga).toBeNull();
     expect(erroresDeAplicacion({ ...lista(), descarga: { ...descargaVacia(), bodegaId: 'b1' } })).toHaveProperty(
@@ -54,8 +54,9 @@ describe('edición de la aplicación sanitaria', () => {
     expect(erroresDeAplicacion({ ...lista(), dosis: '0' })).toHaveProperty('dosis');
   });
 
-  it('acepta la coma decimal y manda la dosis con punto', () => {
-    const datos = datosDeAplicacion({ ...lista(), dosis: '2,5' }, 'a1', 'clave-1');
+  it('manda la dosis con punto y sin comas de miles', () => {
+    expect(datosDeAplicacion({ ...lista(), dosis: '1,000' }, 'a1', 'c')).toMatchObject({ dosis: '1000' });
+    const datos = datosDeAplicacion({ ...lista(), dosis: '2.5' }, 'a1', 'clave-1');
     expect(datos).toMatchObject({ animalId: 'a1', dosis: '2.5', unidadDeDosis: 'ml', claveDeCaptura: 'clave-1' });
   });
 

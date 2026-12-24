@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DatosDeAnticipoCorrecto, Descuento, DineroDeLaCaja } from '../../servicios/descuentos.tipos';
@@ -63,7 +64,7 @@ export function caminoEnLugarDeAnular(dinero: RespuestaDeLaCaja | null): string 
   return null;
 }
 
-const decimal = (texto: string): string => texto.trim().replace(',', '.');
+const decimal = (texto: string): string => sinMiles(texto.trim());
 const esMonto = (texto: string): boolean => /^\d+(\.\d{1,2})?$/.test(texto) && Number(texto) > 0;
 const MONTO = 'Escriba un monto con hasta dos decimales, por ejemplo 500.00.';
 

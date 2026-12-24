@@ -11,7 +11,7 @@ import {
 
 function completa(): EdicionDeCosecha {
   const edicion = cosechaNueva('2026-12-15', { cicloId: 'c1', bodegaId: 'b1' });
-  Object.assign(edicion.renglones[0]!, { articuloId: 'a1', cantidad: '25,5', mermaNormalPct: '2' });
+  Object.assign(edicion.renglones[0]!, { articuloId: 'a1', cantidad: '25.5', mermaNormalPct: '2' });
   return edicion;
 }
 

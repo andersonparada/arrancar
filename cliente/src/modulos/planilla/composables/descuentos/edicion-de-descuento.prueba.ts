@@ -69,10 +69,10 @@ describe('erroresDeDescuento', () => {
     const porcentaje = nueva({ clase: 'cuota_sindical', forma: 'porcentaje', ...CON_PAPEL });
     expect(erroresDeDescuento({ ...porcentaje, porcentaje: '0' }).porcentaje).toBeDefined();
     expect(erroresDeDescuento({ ...porcentaje, porcentaje: '101' }).porcentaje).toBeDefined();
-    expect(erroresDeDescuento({ ...porcentaje, porcentaje: '12,5' })).toEqual({});
+    expect(erroresDeDescuento({ ...porcentaje, porcentaje: '12.5' })).toEqual({});
     const cuota = nueva({ clase: 'cuota_sindical', ...CON_PAPEL });
     expect(erroresDeDescuento({ ...cuota, cuota: '12.345' }).cuota).toBeDefined();
-    expect(erroresDeDescuento({ ...cuota, cuota: '12,50' })).toEqual({});
+    expect(erroresDeDescuento({ ...cuota, cuota: '12.50' })).toEqual({});
   });
 });
 
@@ -81,7 +81,7 @@ describe('datosDelDescuento', () => {
     const datos = datosDelDescuento(
       nueva({
         clase: 'anticipo',
-        cuota: '100,00',
+        cuota: '100.00',
         porcentaje: '10',
         juzgado: 'Juzgado 1',
         incluyeBonificacion: true,

@@ -1,3 +1,4 @@
+import { errorDeNumeroEscrito } from '@/modulos/core/utilidades/numero-escrito';
 import { computed, reactive, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -116,8 +117,10 @@ function usarAccionesDelCobro(datos: DatosDelCobro, registro: ReturnType<typeof 
   const avisos = usarAvisos();
   const { edicion, entorno, cuenta, resumen } = datos;
   const repartir = (): void => {
-    if (resumen.value.recibidoCentavos <= 0)
-      return avisos.error('Escriba primero el monto recibido y después reparta.');
+    if (resumen.value.recibidoCentavos <= 0) {
+      const malEscrito = errorDeNumeroEscrito(edicion.monto);
+      return avisos.error(malEscrito ?? 'Escriba primero el monto recibido y después reparta.');
+    }
     edicion.aplicado = aplicarAlMasViejo(cuenta.cargos.value, resumen.value.recibidoCentavos);
   };
   const cobrarOtro = (): void => {

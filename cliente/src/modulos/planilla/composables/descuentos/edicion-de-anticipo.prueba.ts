@@ -34,7 +34,7 @@ describe('erroresDeAnticipo', () => {
   });
 
   it('un anticipo completo no tiene errores', () => {
-    const anticipo = { ...anticipoNuevo('ana'), monto: '500', cuota: '100,00', cuentaBancariaId: 'c1' };
+    const anticipo = { ...anticipoNuevo('ana'), monto: '500', cuota: '100.00', cuentaBancariaId: 'c1' };
     expect(erroresDeAnticipo(anticipo)).toEqual({});
   });
 });
@@ -44,7 +44,7 @@ describe('datosDelAnticipo', () => {
     const datos = datosDelAnticipo(
       {
         ...anticipoNuevo('ana'),
-        monto: '500,50',
+        monto: '500.50',
         forma: 'cheque',
         chequeraId: 'q1',
         cuentaBancariaId: 'c1',
@@ -77,7 +77,7 @@ describe('planillasDelAnticipo', () => {
   it('cuenta las planillas que lleva descontarlo', () => {
     expect(planillasDelAnticipo('500', '100')).toBe(5);
     expect(planillasDelAnticipo('500', '300')).toBe(2);
-    expect(planillasDelAnticipo('500,00', '99,99')).toBe(6);
+    expect(planillasDelAnticipo('500.00', '99.99')).toBe(6);
   });
 
   it('sin monto o sin cuota no se sabe', () => {

@@ -9,11 +9,11 @@ describe('control lechero de una hembra', () => {
   it('pide litros entre 0.01 y 9,999.99', () => {
     expect(erroresDeControl(controlNuevo('2026-12-01')).litros).toBeDefined();
     expect(erroresDeControl({ ...controlNuevo('2026-12-01'), litros: '10000' }).litros).toBeDefined();
-    expect(erroresDeControl({ ...controlNuevo('2026-12-01'), litros: '12,5' })).toEqual({});
+    expect(erroresDeControl({ ...controlNuevo('2026-12-01'), litros: '12.5' })).toEqual({});
   });
 
   it('manda los litros con dos decimales y sin forzado mientras el servidor no lo pida', () => {
-    const edicion = { ...controlNuevo('2026-12-01'), litros: '12,5', motivoDeForzado: 'texto olvidado' };
+    const edicion = { ...controlNuevo('2026-12-01'), litros: '12.5', motivoDeForzado: 'texto olvidado' };
     expect(datosDeControl(edicion)).toEqual({
       fecha: '2026-12-01',
       litros: '12.50',

@@ -98,8 +98,9 @@ describe('lo que se manda al servidor', () => {
     });
   });
 
-  it('acepta la coma decimal en el total', () => {
-    expect(datosDeConstancia({ ...llena(), total: '150,50' }).total).toBe('150.50');
+  it('manda el total sin las comas de miles', () => {
+    expect(datosDeConstancia({ ...llena(), total: '1,150.50' }).total).toBe('1150.50');
+    expect(datosDeConstancia({ ...llena(), total: '150.50' }).total).toBe('150.50');
   });
 });
 

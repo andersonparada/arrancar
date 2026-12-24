@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type {
   ClaseDeDescuento,
@@ -140,7 +141,7 @@ export const edicionComoOtroIgual = (
   };
 };
 
-export const decimal = (texto: string): string | null => textoONulo(texto.replace(',', '.'));
+export const decimal = (texto: string): string | null => textoONulo(sinMiles(texto));
 
 type DatosPropiosDeLaClase = Omit<
   DatosDeDescuento,

@@ -19,7 +19,7 @@ const conNueva = () => {
 describe('lo que se manda al guardar', () => {
   it('no manda a los prestados sin marcar y deja en blanco la cantidad que no se escribió', () => {
     const dia = propuesta();
-    dia.tarjetas[0]!.renglones[0]!.cantidad = '12,5';
+    dia.tarjetas[0]!.renglones[0]!.cantidad = '12.5';
     const contenido = contenidoDelDia({ dia, formas });
     expect(contenido.personas.map((p) => p.ref)).toEqual(['ana', 'beto']);
     expect(contenido.tarjetas[0]!.renglones.map((r) => r.cantidad)).toEqual(['12.5', null]);

@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Abono, DatosDeReintegro, Descuento } from '../../servicios/descuentos.tipos';
@@ -99,7 +100,7 @@ export const reintegroNuevo = (datos: {
 });
 
 const ES_DECIMAL = /^\d+(\.\d{1,2})?$/;
-const montoDe = (texto: string): string => texto.trim().replace(',', '.');
+const montoDe = (texto: string): string => sinMiles(texto.trim());
 
 function errorDelMonto(edicion: EdicionDeReintegro): string | null {
   const monto = montoDe(edicion.monto);

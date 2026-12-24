@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDeCosecha, DatosDeProductoCosechado } from '../../servicios/cosechas.api';
 import { numeroDeCantidad } from '../aplicaciones/calculos-de-aplicacion';
@@ -61,7 +62,7 @@ export const otraCalidad = (anterior: RenglonEnEdicion, clave: number): RenglonE
 /** «Otra igual»: conserva ciclo, fecha y bodega; los productos vuelven a empezar. */
 export const otraIgual = (anterior: EdicionDeCosecha): EdicionDeCosecha => cosechaNueva(anterior.fecha, anterior);
 
-const comoDecimal = (texto: string): string | null => textoONulo(texto)?.replace(',', '.') ?? null;
+const comoDecimal = (texto: string): string | null => textoONulo(sinMiles(texto));
 
 /** Lo que se manda de un producto: por volumen no va la cantidad (se calcula) y en los demás no van volumen ni densidad. */
 export function datosDeProducto(renglon: RenglonEnEdicion): DatosDeProductoCosechado {

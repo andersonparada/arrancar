@@ -40,7 +40,7 @@ const turno = (id: string, cajaId: string, abiertoEn: string): Turno => ({
 describe('revisar el fondo inicial', () => {
   it('acepta enteros y decimales, y los deja con dos decimales', () => {
     expect(revisarFondo('500')).toEqual({ fondo: '500.00' });
-    expect(revisarFondo(' 500,5 ')).toEqual({ fondo: '500.50' });
+    expect(revisarFondo(' 500.5 ')).toEqual({ fondo: '500.50' });
     expect(revisarFondo(0)).toEqual({ fondo: '0.00' });
   });
 
@@ -49,7 +49,9 @@ describe('revisar el fondo inicial', () => {
     expect(revisarFondo(null)).toHaveProperty('error');
     expect(revisarFondo('-5').error).toContain('solo con números');
     expect(revisarFondo('1.234').error).toContain('dos decimales');
-    expect(revisarFondo('Q10').error).toBeDefined();
+    expect(revisarFondo('10Q').error).toBeDefined();
+    expect(revisarFondo('1,5').error).toBeDefined();
+    expect(revisarFondo('Q1,000.00')).toEqual({ fondo: '1000.00' });
   });
 });
 

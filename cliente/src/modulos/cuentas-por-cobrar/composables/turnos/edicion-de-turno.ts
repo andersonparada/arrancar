@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { Caja } from '../../servicios/cajas.api';
 import type { Turno } from '../../servicios/turnos.api';
@@ -5,16 +6,16 @@ import type { Turno } from '../../servicios/turnos.api';
 /** Resultado de revisar el fondo escrito: el monto con dos decimales o lo que hay que corregir. */
 export type FondoRevisado = { fondo: string; error?: undefined } | { fondo?: undefined; error: string };
 
-const FONDO_VALIDO = /^\d{1,12}([.,]\d{1,2})?$/;
+const FONDO_VALIDO = /^\d{1,12}(\.\d{1,2})?$/;
 
 /** El fondo con el que se abre la caja: un monto de cero o más, con hasta dos decimales (el servidor lo vuelve a revisar). */
 export function revisarFondo(texto: string | number | null): FondoRevisado {
-  const escrito = String(texto ?? '').trim();
+  const escrito = sinMiles(String(texto ?? '').trim());
   if (!escrito) return { error: 'Escriba el fondo inicial; si la caja abre sin efectivo, escriba 0.' };
   if (!FONDO_VALIDO.test(escrito)) {
     return { error: 'Escriba el fondo solo con números y hasta dos decimales, por ejemplo 500 o 500.50.' };
   }
-  return { fondo: Number(escrito.replace(',', '.')).toFixed(2) };
+  return { fondo: Number(escrito).toFixed(2) };
 }
 
 /**

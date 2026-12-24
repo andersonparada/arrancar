@@ -15,8 +15,10 @@ function conCampos(tabla: Parameters<typeof cifraNueva>[0], campos: Partial<Edic
 }
 
 describe('cifras de la ley: edición', () => {
-  it('acepta la coma decimal y la manda con punto', () => {
-    expect(decimalDe(' 4,83 ')).toBe('4.83');
+  it('entiende la coma de miles y no adivina una coma mal puesta', () => {
+    expect(decimalDe('1,000.50')).toBe('1000.50');
+    expect(decimalDe('4,83')).toBe('4,83');
+    expect(decimalDe(' 4.83 ')).toBe('4.83');
   });
 
   it('una cifra vacía dice qué falta, campo por campo', () => {
@@ -27,7 +29,7 @@ describe('cifras de la ley: edición', () => {
   it('una cifra completa no tiene errores y se manda con el valor limpio', () => {
     const edicion = conCampos('parametros', {
       clave: 'igss_laboral_pct',
-      valor: '4,83',
+      valor: '4.83',
       vigenteDesde: '2027-01-01',
       fuente: ' Acuerdo 1 ',
     });
@@ -73,7 +75,7 @@ describe('cifras de la ley: edición', () => {
     const edicion = conCampos('suspension', { vigenteDesde: '2027-01-01', fuente: 'CT art. 67' });
     edicion.escalones = [
       { antiguedadMinimaMeses: '2', comparacion: 'mayor', mesesCubiertos: '1', porcentaje: '50' },
-      { antiguedadMinimaMeses: '6', comparacion: 'mayor_o_igual', mesesCubiertos: '2', porcentaje: '50,5' },
+      { antiguedadMinimaMeses: '6', comparacion: 'mayor_o_igual', mesesCubiertos: '2', porcentaje: '50.5' },
     ];
     expect(erroresDeCifra(edicion)).toEqual({});
     expect(cuerposDeCifra(edicion)).toHaveLength(2);

@@ -120,7 +120,7 @@ describe('lo que se manda al servidor', () => {
   });
 
   it('de un saldo inicial manda el cliente, la referencia limpia y la fecha', () => {
-    const datos = datosDeRetencionInformada({ ...deSaldoInicial(), porcentaje: '15,5', motivo: ' nota ' });
+    const datos = datosDeRetencionInformada({ ...deSaldoInicial(), porcentaje: '15.5', motivo: ' nota ' });
     expect(datos).toMatchObject({
       documentoId: null,
       clienteId: 'c1',

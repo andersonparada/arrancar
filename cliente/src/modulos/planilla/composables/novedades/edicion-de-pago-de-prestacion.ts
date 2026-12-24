@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { Concepto } from '../../servicios/conceptos.api';
 import type { DatosDeNovedad } from '../../servicios/novedades.api';
 import { periodoPropuesto, type PrestacionAnual } from './periodo-de-prestacion';
@@ -49,7 +50,7 @@ export function conPeriodoPropuesto(edicion: EdicionDePago, prestacion: Prestaci
   return { ...edicion, periodo: periodoPropuesto(prestacion, edicion.fecha) };
 }
 
-const FORMA_DEL_MONTO = /^\d{1,12}([.,]\d{1,2})?$/;
+const FORMA_DEL_MONTO = /^\d{1,12}(\.\d{1,2})?$/;
 
 /** Lo que falta o está mal, por campo, antes de molestar al servidor. */
 export function problemasDelPago(edicion: EdicionDePago, prestacion: PrestacionAnual | null): Record<string, string> {
@@ -71,7 +72,7 @@ export function datosDelPago(edicion: EdicionDePago): DatosDeNovedad {
     fecha: edicion.fecha,
     clase: 'monto',
     conceptoId: edicion.conceptoId,
-    monto: edicion.monto.trim().replace(',', '.'),
+    monto: sinMiles(edicion.monto.trim()),
     periodoDePrestacion: edicion.periodo,
     observaciones: edicion.observaciones.trim() || null,
   };

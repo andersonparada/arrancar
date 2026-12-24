@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { PruebaDeFormulaSolicitada, UsosDeFormula } from '../../servicios/conceptos.api';
 import { PARAMETROS_DE_FORMULA, VARIABLES_DE_FORMULA } from './vocabulario-de-formula';
 
@@ -65,7 +66,7 @@ export function solicitudDePrueba(
   const solicitud: PruebaDeFormulaSolicitada = { formulaTexto, variables: {}, parametros: {}, conceptos: {} };
   const destino = { variable: 'variables', parametro: 'parametros', concepto: 'conceptos' } as const;
   for (const campo of campos) {
-    const valor = (valores[campo.nombre] ?? '').trim().replace(',', '.');
+    const valor = sinMiles((valores[campo.nombre] ?? '').trim());
     if (valor !== '') solicitud[destino[campo.tipo]][campo.clave] = valor;
   }
   return solicitud;
@@ -77,11 +78,11 @@ export function valoresVigentes(valores: ValoresDePrueba, campos: CampoDePrueba[
   return Object.fromEntries(Object.entries(valores).filter(([nombre]) => nombres.has(nombre)));
 }
 
-const NUMERO_DE_EJEMPLO = /^-?\d+([.,]\d{1,4})?$/;
+const NUMERO_DE_EJEMPLO = /^-?\d+(\.\d{1,4})?$/;
 
 /** Un dato de ejemplo mal escrito, para avisarlo antes de mandarlo; vacío no es error (aún no se escribe). */
 export function errorDeDatoDeEjemplo(valor: string): string | null {
-  const texto = valor.trim();
+  const texto = sinMiles(valor.trim());
   if (texto === '' || NUMERO_DE_EJEMPLO.test(texto)) return null;
   return 'Escriba un número con hasta 4 decimales, por ejemplo 3500.50.';
 }

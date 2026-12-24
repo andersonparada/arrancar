@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ConceptoDeGasto } from '../../servicios/conceptos-de-gasto.api';
 import type { LineaSolicitada } from '../../servicios/registro-de-documentos.api';
@@ -55,7 +56,7 @@ export function lineaVacia(): LineaEnEdicion {
  * un número.
  */
 export function montoEnTexto(valor: Valor, decimales = 2): string | null {
-  const texto = textoONulo(typeof valor === 'string' ? valor.replace(',', '.') : valor);
+  const texto = textoONulo(typeof valor === 'string' ? sinMiles(valor) : valor);
   if (texto === null || !Number.isFinite(Number(texto))) return null;
   return Number(texto).toFixed(decimales);
 }

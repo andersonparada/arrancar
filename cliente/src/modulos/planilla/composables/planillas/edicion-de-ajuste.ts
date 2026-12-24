@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { DatosDeAjusteDeLinea, LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
 
 /** El ajuste de una línea de un recibo: qué línea, cuánto vale hoy y qué se escribe. */
@@ -67,7 +68,7 @@ export function ajusteDe(recibo: Recibo, linea: LineaDeRecibo, nombreDelConcepto
   };
 }
 
-const FORMA_DEL_MONTO = /^\d{1,12}([.,]\d{1,2})?$/;
+const FORMA_DEL_MONTO = /^\d{1,12}(\.\d{1,2})?$/;
 
 /** Lo que falta en el papel del pago anticipado, solo cuando el servidor lo pidió. */
 function problemaDeLaPeticion({ pidePeticion, peticionDePagoAnticipado }: EdicionDeAjuste): Record<string, string> {
@@ -77,11 +78,10 @@ function problemaDeLaPeticion({ pidePeticion, peticionDePagoAnticipado }: Edicio
 
 export function problemasDeAjuste(edicion: EdicionDeAjuste): Record<string, string> {
   const problemas: Record<string, string> = {};
-  const monto = edicion.monto.trim();
+  const monto = sinMiles(edicion.monto.trim());
   if (!FORMA_DEL_MONTO.test(monto))
     problemas.monto = 'Escriba el monto en quetzales, con hasta dos decimales. Ejemplo: 125.50';
-  else if (monto.replace(',', '.') === edicion.montoActual)
-    problemas.monto = 'El monto es el mismo: escriba el nuevo valor.';
+  else if (monto === edicion.montoActual) problemas.monto = 'El monto es el mismo: escriba el nuevo valor.';
   if (!edicion.motivo.trim()) problemas.motivo = 'Escriba por qué se cambia el monto.';
   else if (edicion.motivo.trim().length > 300) problemas.motivo = 'El motivo lleva hasta 300 letras.';
   return { ...problemas, ...problemaDeLaPeticion(edicion) };
@@ -90,7 +90,7 @@ export function problemasDeAjuste(edicion: EdicionDeAjuste): Record<string, stri
 export function datosDeAjuste(edicion: EdicionDeAjuste): DatosDeAjusteDeLinea {
   const peticion = edicion.peticionDePagoAnticipado.trim();
   return {
-    monto: edicion.monto.trim().replace(',', '.'),
+    monto: sinMiles(edicion.monto.trim()),
     motivo: edicion.motivo.trim(),
     ...(peticion ? { peticionDePagoAnticipado: peticion } : {}),
   };

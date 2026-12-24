@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { Minus, Plus } from 'lucide-vue-next';
 import { useId } from 'vue';
 import { sumarMedio } from '../../composables/labores/edicion-de-labor';
@@ -23,14 +24,14 @@ const clasesDelBoton =
       >
         <Minus class="size-5" aria-hidden="true" />
       </button>
-      <input
+      <CasillaDeNumero
         :id="id"
-        v-model="modelo"
-        type="text"
-        inputmode="decimal"
+        :valor="modelo"
+        :etiqueta="etiqueta"
         :aria-invalid="!!error"
         :aria-describedby="error || ayuda ? `${id}-nota` : undefined"
         class="h-12 min-w-0 flex-1 rounded-xl border-0 bg-white text-center text-xl font-semibold tabular-nums ring-1 ring-tierra-200 focus:ring-2 focus:ring-campo-500 aria-invalid:ring-red-500 dark:bg-tierra-800 dark:ring-tierra-700"
+        @escribir="modelo = $event"
       />
       <button
         type="button"

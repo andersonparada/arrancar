@@ -74,7 +74,7 @@ describe('datos de una pesada', () => {
   const contexto = { fecha: '2026-12-01', jornadaId: 'j1', unidad: 'lb' as const, clave: 'clave-1' };
 
   it('convierte las libras escritas a kilos y manda la clave de captura', () => {
-    const datos = datosDePesadaDeManga({ animalId: 'a', peso: '440,92', metodo: 'bascula' }, contexto);
+    const datos = datosDePesadaDeManga({ animalId: 'a', peso: '440.92', metodo: 'bascula' }, contexto);
     expect(datos).toMatchObject({ animalId: 'a', pesoKg: '200.00', jornadaId: 'j1', claveDeCaptura: 'clave-1' });
   });
 

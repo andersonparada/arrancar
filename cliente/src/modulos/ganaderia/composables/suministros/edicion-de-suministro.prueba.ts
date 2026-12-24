@@ -51,13 +51,13 @@ describe('edición del suministro de alimento', () => {
 
   it('los kilos son opcionales, pero si se escriben deben servir', () => {
     expect(erroresDeSuministro(llena({ kilos: '' }))).toEqual({});
-    expect(erroresDeSuministro(llena({ kilos: '138,5' }))).toEqual({});
+    expect(erroresDeSuministro(llena({ kilos: '138.5' }))).toEqual({});
     expect(erroresDeSuministro(llena({ kilos: '0' }))).toHaveProperty('kilos');
     expect(kilosDeSuministro('1.234')).toBeNull();
   });
 
   it('arma los datos con el artículo y el lote de inventario del alimento elegido', () => {
-    const datos = datosDeSuministro(llena({ existencia: 'a2|l9', cantidad: '2,5', kilos: '115' }), [concentrado, sal]);
+    const datos = datosDeSuministro(llena({ existencia: 'a2|l9', cantidad: '2.5', kilos: '115' }), [concentrado, sal]);
     expect(datos).toEqual({
       fecha: '2026-12-10',
       articuloId: 'a2',

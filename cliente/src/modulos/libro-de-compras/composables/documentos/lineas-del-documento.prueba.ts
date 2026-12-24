@@ -31,8 +31,10 @@ describe('montoEnTexto', () => {
     expect(montoEnTexto('3', 3)).toBe('3.000');
   });
 
-  it('acepta la coma decimal', () => {
-    expect(montoEnTexto('12,5')).toBe('12.50');
+  it('entiende la coma de miles y no adivina una coma mal puesta', () => {
+    expect(montoEnTexto('Q 1,000')).toBe('1000.00');
+    expect(montoEnTexto('1,5')).toBeNull();
+    expect(montoEnTexto('12.5')).toBe('12.50');
   });
 
   it('lo vacío o que no es número queda en null', () => {
@@ -113,7 +115,7 @@ describe('lineaCompleta y lineaParaElCuerpo', () => {
     const base = { ...lineaVacia(), conceptoId: 'c-1', total: 100, esCombustible: true };
     expect(lineaCompleta(base)).toBe(false);
     expect(lineaCompleta({ ...base, combustibleId: 'g-1' })).toBe(false);
-    expect(lineaCompleta({ ...base, combustibleId: 'g-1', galones: '8,5' })).toBe(true);
+    expect(lineaCompleta({ ...base, combustibleId: 'g-1', galones: '8.5' })).toBe(true);
   });
 
   it('el cuerpo lleva los galones con tres decimales y el exento solo si se escribió', () => {
@@ -124,7 +126,7 @@ describe('lineaCompleta y lineaParaElCuerpo', () => {
       exento: '20',
       esCombustible: true,
       combustibleId: 'g-1',
-      galones: '8,5',
+      galones: '8.5',
     };
     expect(lineaParaElCuerpo(linea)).toEqual({
       conceptoId: 'c-1',
@@ -157,7 +159,7 @@ describe('otros impuestos', () => {
   const base = { ...lineaVacia(), conceptoId: 'c-1', total: '112' };
 
   it('van como monto en la línea, y vacío es nulo', () => {
-    expect(lineaParaElCuerpo({ ...base, otrosImpuestos: '5,5' })?.otrosImpuestos).toBe('5.50');
+    expect(lineaParaElCuerpo({ ...base, otrosImpuestos: '5.5' })?.otrosImpuestos).toBe('5.50');
     expect(lineaParaElCuerpo(base)?.otrosImpuestos).toBeNull();
   });
 

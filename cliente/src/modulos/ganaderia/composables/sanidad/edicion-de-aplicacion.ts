@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDeAplicacion, UnidadDeDosisDeAplicacion, ViaDeAplicacion } from '../../servicios/aplicaciones.api';
 import type { ProductoParaAplicar } from '../../servicios/catalogos.api';
@@ -76,7 +77,7 @@ const esEnteroDeDias = (texto: string): boolean => {
   return Number.isInteger(numero) && numero >= 0 && numero <= MAXIMO_DE_DIAS_DE_RETIRO;
 };
 
-const dosisEscrita = (texto: string): number => Number(texto.trim().replace(',', '.'));
+const dosisEscrita = (texto: string): number => Number(sinMiles(texto.trim()));
 
 /** El error de la dosis y su unidad (van juntas), con el campo donde se muestra. */
 function errorDeDosis(edicion: EdicionDeAplicacion): Record<string, string> {

@@ -16,7 +16,7 @@ describe('lo que el embargo retiene en el finiquito', () => {
     expect(erroresDeDescuento(base).montoEnLaLiquidacion).toContain('monto');
     expect(erroresDeDescuento({ ...base, montoEnLaLiquidacion: '0' }).montoEnLaLiquidacion).toBeDefined();
     expect(erroresDeDescuento({ ...base, montoEnLaLiquidacion: '10.555' }).montoEnLaLiquidacion).toBeDefined();
-    expect(erroresDeDescuento({ ...base, montoEnLaLiquidacion: '1500,50' })).toEqual({});
+    expect(erroresDeDescuento({ ...base, montoEnLaLiquidacion: '1500.50' })).toEqual({});
   });
 
   it('«lo que falta del mes» solo se acepta con tope por mes', () => {
@@ -30,7 +30,7 @@ describe('lo que el embargo retiene en el finiquito', () => {
       nueva({
         ...orden,
         enLaLiquidacion: 'monto_ordenado',
-        montoEnLaLiquidacion: '1500,50',
+        montoEnLaLiquidacion: '1500.50',
         alcanzaIndemnizacion: true,
       }),
     );

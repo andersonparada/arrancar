@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import type { ParteEnEdicion } from '../../composables/jornadas/edicion-de-reparto';
 import {
   errorDeLaPersonaEntera,
@@ -55,12 +56,12 @@ const estilo = (elegido: boolean) =>
       </div>
       <label v-if="hayUnidades" class="text-xs text-tierra-600 dark:text-tierra-300">
         Unidades ({{ unidad ?? 'unidad' }})
-        <input
-          v-model="parte.unidades"
-          inputmode="decimal"
-          :aria-label="`Unidades de ${etiqueta}`"
+        <CasillaDeNumero
+          :valor="parte.unidades"
+          :etiqueta="`Unidades de ${etiqueta}`"
           :aria-invalid="Boolean(errores?.unidades)"
           class="mt-0.5 block min-h-11 w-28 rounded-lg border border-tierra-300 bg-white p-2 text-base text-tierra-900 dark:border-tierra-600 dark:bg-tierra-900 dark:text-white"
+          @escribir="parte.unidades = $event"
         />
       </label>
     </div>

@@ -1,3 +1,5 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
+
 /** Quita los ceros que sobran de una cantidad decimal del servidor: «24.00000000» es «24». */
 export function sinCerosFinales(valor: string | null | undefined): string {
   if (!valor) return '';
@@ -28,10 +30,10 @@ export function sumarDecimales(valores: (string | null)[], decimales: number): s
 
 /** ¿Es un número positivo escrito como cantidad (hasta 4 decimales)? Para revisar antes de enviar. */
 export const esCantidadPositiva = (valor: string | number | null | undefined): boolean => {
-  const texto = String(valor ?? '').trim();
+  const texto = sinMiles(String(valor ?? '').trim());
   return /^\d+(\.\d{1,4})?$/.test(texto) && Number(texto) > 0;
 };
 
 /** ¿Es un monto válido (cero o más, hasta 2 decimales)? */
 export const esMontoValido = (valor: string | number | null | undefined): boolean =>
-  /^\d+(\.\d{1,2})?$/.test(String(valor ?? '').trim());
+  /^\d+(\.\d{1,2})?$/.test(sinMiles(String(valor ?? '').trim()));

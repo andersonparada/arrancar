@@ -33,9 +33,9 @@ describe('pesaje de un animal', () => {
     });
   });
 
-  it('un peso vacío no se envía y la condición con coma se normaliza', () => {
+  it('un peso vacío no se envía y la condición se manda como se escribió', () => {
     expect(datosDeEdicionDePesaje(pesajeNuevo('2026-12-01'), 'kg')).toBeNull();
-    const edicion = { ...pesajeNuevo('2026-12-01'), peso: '300', condicionCorporal: '3,5' };
+    const edicion = { ...pesajeNuevo('2026-12-01'), peso: '300', condicionCorporal: '3.5' };
     expect(datosDeEdicionDePesaje(edicion, 'kg')?.condicionCorporal).toBe('3.5');
   });
 });
@@ -53,7 +53,7 @@ describe('pesaje de un lote', () => {
   });
 
   it('manda kilos y rechaza cabezas que no son un entero positivo', () => {
-    const edicion = { ...pesajeDeLoteNuevo(10, '2026-12-01'), pesoTotal: '4409,24', observaciones: ' ' };
+    const edicion = { ...pesajeDeLoteNuevo(10, '2026-12-01'), pesoTotal: '4409.24', observaciones: ' ' };
     expect(datosDePesajeDeLote(edicion, 'lb')).toEqual({
       fecha: '2026-12-01',
       cabezasPesadas: 10,

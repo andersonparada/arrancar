@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Abono, DatosDeAbono, Descuento } from '../../servicios/descuentos.tipos';
@@ -89,7 +90,7 @@ export const AYUDA_PARA_NO_DESCONTAR_DOS_VECES =
   'Registre el abono antes de aprobar la próxima planilla para no descontarlo otra vez.';
 
 const ES_DECIMAL = /^\d+(\.\d{1,2})?$/;
-const montoDe = (texto: string): string => texto.trim().replace(',', '.');
+const montoDe = (texto: string): string => sinMiles(texto.trim());
 
 /** El abono no puede pasar del saldo: es un tope duro (si cobrara de más sería un descuento indebido). */
 function excedeElSaldo(edicion: EdicionDeAbono, monto: string): boolean {

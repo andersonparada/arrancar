@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { DatosDeProduccionEsperada, ProduccionEsperada } from '../../servicios/producciones-esperadas.api';
 import type { ProductoDeCultivo } from '../../servicios/productos-de-cultivo.api';
 import { numeroDeCantidad } from '../aplicaciones/calculos-de-aplicacion';
@@ -12,7 +13,7 @@ export interface FilaDeProduccion {
   cantidad: string;
 }
 
-const FORMA_DE_CANTIDAD = /^\d{1,10}([.,]\d{1,4})?$/;
+const FORMA_DE_CANTIDAD = /^\d{1,10}(\.\d{1,4})?$/;
 
 /** Los coproductos del cultivo que el ciclo da: los que no cuentan en la producción y son de su destino o de ninguno. */
 export function coproductosDelCiclo(productos: ProductoDeCultivo[], destinoId: string | null): ProductoDeCultivo[] {
@@ -59,7 +60,7 @@ export function filasDeProduccion(
 export const datosDeProducciones = (filas: FilaDeProduccion[]): DatosDeProduccionEsperada[] =>
   filas
     .filter(({ cantidad }) => cantidad.trim())
-    .map(({ articuloId, cantidad }) => ({ articuloId, cantidad: cantidad.trim().replace(',', '.') }));
+    .map(({ articuloId, cantidad }) => ({ articuloId, cantidad: sinMiles(cantidad.trim()) }));
 
 /** Lo que falta para poder guardar, en palabras del operador; `null` si ya se puede. */
 export function faltaParaGuardar(filas: FilaDeProduccion[]): string | null {

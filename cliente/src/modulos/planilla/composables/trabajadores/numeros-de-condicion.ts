@@ -1,10 +1,10 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ConceptoEnEdicion } from '../puestos/edicion-de-puesto';
 import type { DatosDeCondicion } from '../../servicios/trabajadores.api';
 
-/** El número escrito con punto decimal (el teclado del celular puede dar coma); vacío es `null`. */
-export const decimalONulo = (texto: string | null | undefined): string | null =>
-  textoONulo(texto)?.replace(',', '.') ?? null;
+/** El número escrito sin comas de miles; vacío es `null`. Una coma mal puesta queda y el servidor la rechaza. */
+export const decimalONulo = (texto: string | null | undefined): string | null => textoONulo(sinMiles(texto ?? ''));
 
 /** ¿Es el mismo número? Vacío y vacío son iguales; «4000» y «4000.00» también. */
 export function mismoNumero(a: string | null | undefined, b: string | null | undefined): boolean {

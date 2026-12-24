@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { DatosDeDescarga } from '../../servicios/aplicaciones.api';
 import type { BodegaParaDescargar, ExistenciaParaDescargar } from '../../servicios/referencias-de-inventario.api';
@@ -21,7 +22,7 @@ export const descargaVacia = (): EdicionDeDescarga => ({
 
 const MAXIMO_DE_DECIMALES = 3;
 
-const escrita = (texto: string): string => texto.trim().replace(',', '.');
+const escrita = (texto: string): string => sinMiles(texto.trim());
 
 /** La cantidad escrita, como número, si es mayor que cero y trae hasta tres decimales; si no, `null`. */
 export function cantidadDeDescarga(texto: string): number | null {

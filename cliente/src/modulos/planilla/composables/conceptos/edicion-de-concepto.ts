@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { numeroONulo, textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { BaseDePorcentaje, Concepto, DatosDeConcepto, FormaDeCalculo } from '../../servicios/conceptos.api';
 import { tipoDeNaturaleza } from './naturalezas';
@@ -152,7 +153,7 @@ export function edicionDe(concepto: Concepto): EdicionDeConcepto {
 const siAplica = <T>(aplica: boolean, valor: T, vacio: T): T => (aplica ? valor : vacio);
 
 /** El valor escrito con punto decimal (el teclado del celular puede dar coma); vacío es `null`. */
-const decimalONulo = (texto: string): string | null => textoONulo(texto)?.replace(',', '.') ?? null;
+const decimalONulo = (texto: string): string | null => textoONulo(sinMiles(texto));
 
 /** Un concepto de ley (o que calcula el motor) no cambia sus datos protegidos desde esta pantalla. */
 const esDeSistema = (edicion: EdicionDeConcepto): boolean =>

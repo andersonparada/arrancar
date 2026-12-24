@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { computed } from 'vue';
 import { Check, Plus } from 'lucide-vue-next';
 import type { RenglonEnEdicion } from '../../composables/dia/edicion-del-dia';
@@ -26,7 +27,7 @@ const emit = defineEmits<{
   siguiente: [casilla: HTMLElement];
   parte: [valor: number | null];
 }>();
-const escribir = (evento: Event) => emit('escribir', campo.value!, (evento.target as HTMLInputElement).value);
+const escribir = (texto: string) => emit('escribir', campo.value!, texto);
 
 const campo = computed(() => {
   if (props.forma.forma === 'hora') return 'horas' as const;
@@ -52,18 +53,17 @@ const que = computed(() => (campo.value === 'horas' ? 'Horas' : (props.forma.uni
         <span v-if="otras" class="block text-xs break-words text-tierra-600 dark:text-tierra-300">{{ otras }}</span>
       </span>
     </button>
-    <input
+    <CasillaDeNumero
       v-if="renglon && campo"
-      :value="renglon[campo]"
+      :valor="renglon[campo]"
       :data-persona="persona"
-      inputmode="decimal"
       enterkeyhint="next"
-      :aria-label="`${que} de ${nombre}`"
+      :etiqueta="`${que} de ${nombre}`"
       :placeholder="que"
       :aria-invalid="malEscrito(renglon[campo])"
       :disabled="!!candado"
       class="h-11 w-24 shrink-0 rounded-lg border-0 bg-white pr-3 text-right text-base ring-1 ring-tierra-300 focus:ring-2 focus:ring-campo-500 aria-invalid:ring-red-500 dark:bg-tierra-800 dark:ring-tierra-600"
-      @input="escribir"
+      @escribir="escribir"
       @keydown.enter.prevent="$emit('siguiente', $event.target as HTMLElement)"
     />
     <div

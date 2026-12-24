@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { Minus, Percent, Plus, Trash2 } from 'lucide-vue-next';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
@@ -33,7 +34,7 @@ const botonDeCantidad =
         · descuento {{ enMonto(descuentoDeLinea(linea)) }}
       </span>
     </p>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <button
         type="button"
         :class="botonDeCantidad"
@@ -42,12 +43,11 @@ const botonDeCantidad =
       >
         <Minus class="size-5" aria-hidden="true" />
       </button>
-      <input
-        :value="linea.cantidad"
-        inputmode="decimal"
-        :aria-label="`Cantidad de ${linea.nombre}`"
+      <CasillaDeNumero
+        :valor="linea.cantidad"
+        :etiqueta="`Cantidad de ${linea.nombre}`"
         class="h-11 w-20 rounded-lg border-0 bg-white text-center text-base tabular-nums ring-1 ring-tierra-200 focus:ring-2 focus:ring-campo-500 dark:bg-tierra-800 dark:ring-tierra-700"
-        @change="$emit('cantidad', ($event.target as HTMLInputElement).value)"
+        @cambiar="$emit('cantidad', $event)"
       />
       <button
         type="button"

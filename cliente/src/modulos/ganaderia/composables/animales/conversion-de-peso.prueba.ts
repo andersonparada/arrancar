@@ -18,8 +18,10 @@ describe('conversión de peso', () => {
     expect(pesoParaMostrar(450, 'kg')).toBe(450);
   });
 
-  it('lo escrito en libras se guarda en kilos y acepta coma decimal', () => {
-    expect(pesoEscritoEnKilos('992,08', 'lb')).toBe(450);
+  it('lo escrito en libras se guarda en kilos; entiende la coma de miles y no adivina una coma mal puesta', () => {
+    expect(pesoEscritoEnKilos('1,000', 'kg')).toBe(1000);
+    expect(pesoEscritoEnKilos('1,5', 'kg')).toBeNull();
+    expect(pesoEscritoEnKilos('992.08', 'lb')).toBe(450);
     expect(pesoEscritoEnKilos(' 450.5 ', 'kg')).toBe(450.5);
   });
 

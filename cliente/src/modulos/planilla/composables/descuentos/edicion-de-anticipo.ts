@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type {
   DatosDeAnticipo,
@@ -131,7 +132,7 @@ const datosSinMedio = (clave: string): Omit<DatosDePagoDeAnticipo, 'forma'> => (
 
 /** Cómo se descuenta: un vale no lleva cuota ni autorización, porque se cobra en la planilla de su período. */
 const planElegido = (edicion: EdicionDeAnticipo) => ({
-  cuota: edicion.valeDelPeriodo ? null : textoONulo(edicion.cuota.replace(',', '.')),
+  cuota: edicion.valeDelPeriodo ? null : textoONulo(sinMiles(edicion.cuota)),
   porcentaje: null,
   autorizacionEscrita: !edicion.valeDelPeriodo && edicion.autorizacionEscrita,
   ...(edicion.valeDelPeriodo ? { valeDelPeriodo: true } : {}),
@@ -140,14 +141,14 @@ const planElegido = (edicion: EdicionDeAnticipo) => ({
 export const datosDelAnticipo = (edicion: EdicionDeAnticipo, clave: string): DatosDeAnticipo => ({
   ...(edicion.paraQueOtroPague ? datosSinMedio(clave) : datosDelPago(edicion, clave)),
   trabajadorId: edicion.trabajadorId ?? '',
-  monto: edicion.monto.trim().replace(',', '.'),
+  monto: sinMiles(edicion.monto.trim()),
   ...planElegido(edicion),
   motivo: textoONulo(edicion.motivo),
 });
 
 /** Lo que el servidor necesita para calcular el plan: monto, cuota y si la persona lo pidió por escrito. */
 export const datosDelPlan = (edicion: EdicionDeAnticipo): DatosDePlanDeAnticipo => ({
-  monto: edicion.monto.trim().replace(',', '.'),
+  monto: sinMiles(edicion.monto.trim()),
   ...planElegido(edicion),
 });
 
@@ -173,7 +174,7 @@ function erroresDelEfectivo(pago: EdicionDelPago): Record<string, string> {
 
 /** Un vale no lleva cuota; en los demás, si se escribe, debe ser un monto. */
 function errorDeLaCuota(edicion: EdicionDeAnticipo): Record<string, string> {
-  const cuota = edicion.valeDelPeriodo ? '' : edicion.cuota.trim().replace(',', '.');
+  const cuota = edicion.valeDelPeriodo ? '' : sinMiles(edicion.cuota.trim());
   return cuota && (!ES_DECIMAL.test(cuota) || Number(cuota) <= 0) ? { cuota: MONTO } : {};
 }
 
@@ -181,7 +182,7 @@ function errorDeLaCuota(edicion: EdicionDeAnticipo): Record<string, string> {
 export function erroresDeAnticipo(edicion: EdicionDeAnticipo): Record<string, string> {
   const errores: Record<string, string> = {};
   if (!edicion.trabajadorId) errores.trabajadorId = 'Elija la persona.';
-  const monto = edicion.monto.trim().replace(',', '.');
+  const monto = sinMiles(edicion.monto.trim());
   if (!ES_DECIMAL.test(monto) || Number(monto) <= 0) errores.monto = MONTO;
   Object.assign(errores, errorDeLaCuota(edicion));
   return { ...errores, ...(edicion.paraQueOtroPague ? {} : erroresDelPago(edicion)) };
@@ -189,8 +190,8 @@ export function erroresDeAnticipo(edicion: EdicionDeAnticipo): Record<string, st
 
 /** Cuántas planillas llevaría descontarlo con esa cuota, para que el operador lo vea antes de guardar; `null` si no se sabe. */
 export function planillasDelAnticipo(monto: string, cuota: string): number | null {
-  const total = Number(monto.replace(',', '.'));
-  const parte = Number(cuota.replace(',', '.'));
+  const total = Number(sinMiles(monto));
+  const parte = Number(sinMiles(cuota));
   if (!(total > 0) || !(parte > 0)) return null;
   return Math.ceil(Math.round(total * 100) / Math.round(parte * 100));
 }

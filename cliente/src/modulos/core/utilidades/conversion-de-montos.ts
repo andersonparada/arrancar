@@ -3,6 +3,8 @@
  * en centavos, tipo escalado × 10⁸, redondeo desde la mitad alejándose de cero). Sin Vue.
  */
 
+import { sinMiles } from './numero-escrito';
+
 const ESCALA = 8;
 const FACTOR = 10n ** BigInt(ESCALA);
 const FORMATO_DE_TIPO = /^(\d{1,8})(?:\.(\d{1,8}))?$/;
@@ -10,7 +12,7 @@ const FORMATO_DE_MONTO = /^(-)?(\d+)(?:\.(\d{1,2}))?$/;
 
 /** El tipo de cambio escrito (`7.64489`) como entero × 10⁸, o `null` si no es un decimal positivo válido. */
 export function tipoEscalado(texto: string): bigint | null {
-  const partes = FORMATO_DE_TIPO.exec(texto.trim());
+  const partes = FORMATO_DE_TIPO.exec(sinMiles(texto).trim());
   if (!partes) return null;
   const escalado = BigInt(partes[1]! + (partes[2] ?? '').padEnd(ESCALA, '0'));
   return escalado > 0n ? escalado : null;
@@ -18,7 +20,7 @@ export function tipoEscalado(texto: string): bigint | null {
 
 /** Un monto de texto (`1234.5`) en centavos enteros, o `null` si no tiene el formato (hasta 2 decimales). */
 export function aCentavos(texto: string): number | null {
-  const partes = FORMATO_DE_MONTO.exec(texto.trim());
+  const partes = FORMATO_DE_MONTO.exec(sinMiles(texto).trim());
   if (!partes) return null;
   const centavos = Number(`${partes[2]}${(partes[3] ?? '').padEnd(2, '0')}`);
   if (!Number.isSafeInteger(centavos)) return null;

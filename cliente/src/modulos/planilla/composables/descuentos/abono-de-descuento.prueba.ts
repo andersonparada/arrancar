@@ -73,13 +73,13 @@ describe('abonos de un descuento', () => {
     const vacio = abonoNuevo(descuento(), 'Ana');
     const errores = erroresDeAbono({ ...vacio, motivo: '' });
     expect(Object.keys(errores).sort()).toEqual(['monto', 'motivo', 'recibidoPor']);
-    expect(erroresDeAbono({ ...vacio, monto: '150,50', recibidoPor: 'Luis Pérez' })).toEqual({});
+    expect(erroresDeAbono({ ...vacio, monto: '150.50', recibidoPor: 'Luis Pérez' })).toEqual({});
     expect(erroresDeAbono({ ...vacio, monto: '0', recibidoPor: 'Luis' }).monto).toBeDefined();
     expect(erroresDeAbono({ ...vacio, monto: '10', recibidoPor: 'Lu' }).recibidoPor).toBeDefined();
   });
 
   it('manda el monto con punto, la fecha vacía como nula y los textos sin espacios', () => {
-    const edicion = { ...abonoNuevo(descuento(), 'Ana'), monto: ' 150,5 ', recibidoPor: ' Luis ' };
+    const edicion = { ...abonoNuevo(descuento(), 'Ana'), monto: ' 150.5 ', recibidoPor: ' Luis ' };
     expect(datosDelAbono(edicion)).toEqual({
       monto: '150.5',
       fecha: null,

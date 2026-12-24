@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDePartida, LineaAEnviar, Partida, TipoDePartida } from '../servicios/partidas.api';
 
@@ -37,7 +38,7 @@ const claveNueva = (): string => `linea-${++contador}`;
 
 /** Los centavos de lo escrito en un campo de monto; lo vacío o ilegible vale cero. */
 export function centavosDe(texto: string | number | null | undefined): number {
-  const numero = Number(textoDeEdicion(texto).trim().replace(/,/g, ''));
+  const numero = Number(sinMiles(textoDeEdicion(texto).trim()));
   return Number.isFinite(numero) && numero > 0 ? Math.round(numero * 100) : 0;
 }
 

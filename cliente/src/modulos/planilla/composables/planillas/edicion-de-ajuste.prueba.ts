@@ -40,13 +40,13 @@ describe('ajuste de una línea', () => {
     const edicion = ajusteDe(recibo, linea('2', 'ingreso', '250.00'), 'Salario');
     expect(Object.keys(problemasDeAjuste(edicion))).toEqual(['monto', 'motivo']);
     expect(problemasDeAjuste({ ...edicion, monto: 'mucho', motivo: 'x' }).monto).toMatch(/dos decimales/);
-    expect(problemasDeAjuste({ ...edicion, monto: '260,5', motivo: 'Pago acordado' })).toEqual({});
+    expect(problemasDeAjuste({ ...edicion, monto: '260.5', motivo: 'Pago acordado' })).toEqual({});
   });
 
   it('manda el monto con punto y el motivo sin espacios sobrantes', () => {
     const edicion = {
       ...ajusteDe(recibo, linea('2', 'ingreso'), 'Salario'),
-      monto: ' 260,5 ',
+      monto: ' 260.5 ',
       motivo: ' Pago acordado ',
     };
     expect(datosDeAjuste(edicion)).toEqual({ monto: '260.5', motivo: 'Pago acordado' });

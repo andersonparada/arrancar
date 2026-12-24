@@ -53,7 +53,7 @@ describe('lo que se manda del pago', () => {
     ...pagoNuevo('2026-12-15'),
     trabajadorId: 't1',
     conceptoId: 'a',
-    monto: '1250,50',
+    monto: '1250.50',
     periodo: '2025-12-01',
   };
 

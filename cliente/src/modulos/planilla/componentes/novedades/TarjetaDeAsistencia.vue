@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { computed } from 'vue';
 import { Lock } from 'lucide-vue-next';
 import { marcasQueAplican } from '../../composables/novedades/cobro-por-dia';
@@ -64,18 +65,20 @@ function elegir(marca: Marca): void {
       <div class="grid grid-cols-2 gap-2">
         <label class="text-xs text-tierra-600 dark:text-tierra-300">
           Horas extra
-          <input
-            v-model="fila.extras.horas"
-            inputmode="decimal"
+          <CasillaDeNumero
+            :valor="fila.extras.horas"
+            etiqueta="Horas extra"
             class="mt-0.5 block min-h-11 w-full rounded-lg border border-tierra-300 bg-white p-2 text-base text-tierra-900 dark:border-tierra-600 dark:bg-tierra-900 dark:text-white"
+            @escribir="fila.extras.horas = $event"
           />
         </label>
         <label class="text-xs text-tierra-600 dark:text-tierra-300">
           Unidades
-          <input
-            v-model="fila.extras.unidades"
-            inputmode="decimal"
+          <CasillaDeNumero
+            :valor="fila.extras.unidades"
+            etiqueta="Unidades"
             class="mt-0.5 block min-h-11 w-full rounded-lg border border-tierra-300 bg-white p-2 text-base text-tierra-900 dark:border-tierra-600 dark:bg-tierra-900 dark:text-white"
+            @escribir="fila.extras.unidades = $event"
           />
         </label>
       </div>

@@ -8,8 +8,10 @@ import {
 } from './edicion-de-numeros';
 
 describe('numeroPositivoONulo', () => {
-  it('acepta punto y coma decimal y respeta los decimales', () => {
-    expect(numeroPositivoONulo('12,5', 2)).toBe('12.5');
+  it('respeta los decimales; entiende la coma de miles y no adivina una coma mal puesta', () => {
+    expect(numeroPositivoONulo('1,000.50', 2)).toBe('1000.50');
+    expect(numeroPositivoONulo('10,00.5', 2)).toBeNull();
+    expect(numeroPositivoONulo('12.5', 2)).toBe('12.5');
     expect(numeroPositivoONulo('12.345', 2)).toBeNull();
   });
   it('rechaza vacío, cero y texto', () => {

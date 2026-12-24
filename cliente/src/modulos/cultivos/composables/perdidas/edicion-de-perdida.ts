@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ParcelaDeCiclo } from '../../servicios/ciclos.api';
 import type { CausaDePerdida, DatosDePerdida, SoporteDePerdida } from '../../servicios/perdidas.api';
@@ -93,7 +94,7 @@ export function metrosDeUnaParte(parcela: ParcelaEnEdicion, edicion: EdicionDePe
 
 const afectadas = (edicion: EdicionDePerdida) => edicion.parcelas.filter(({ elegida }) => elegida);
 
-const comoDecimal = (texto: string): string | null => textoONulo(texto)?.replace(',', '.') ?? null;
+const comoDecimal = (texto: string): string | null => textoONulo(sinMiles(texto));
 
 /** Lo perdido según el modo elegido: el porcentaje o el monto, uno solo. */
 const loPerdidoParaEnviar = (edicion: EdicionDePerdida) =>

@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { CuerpoDeCifra, EscalonDeSuspension, TablaDeCifra } from '../../servicios/cifras-de-la-ley.api';
 import { numeroLimpio } from './tarjetas-de-cifras';
 
@@ -85,8 +86,8 @@ export const escalonesDesde = (vigentes: EscalonDeSuspension[]): EscalonEditable
       porcentaje: numeroLimpio(e.porcentaje),
     }));
 
-/** Acepta la coma decimal que escribe mucha gente y la manda con punto. */
-export const decimalDe = (texto: string): string => texto.trim().replace(',', '.');
+/** Sin las comas de miles; una coma mal puesta se queda y la rechaza la revisión. */
+export const decimalDe = (texto: string): string => sinMiles(texto.trim());
 
 const esDecimal = (texto: string, decimales: number): boolean =>
   new RegExp(`^\\d+(\\.\\d{1,${decimales}})?$`).test(decimalDe(texto));

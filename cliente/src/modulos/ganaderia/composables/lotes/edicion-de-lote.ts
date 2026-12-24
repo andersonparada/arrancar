@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDeEdicionDeLote, DatosDeLote, FinalidadDeLote, FichaDeLote } from '../../servicios/lotes.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
@@ -57,7 +58,7 @@ const metaParaEditar = (kilos: string | null, unidad: UnidadDePeso, decimales: n
 const metaEnKilos = (texto: string | number, unidad: UnidadDePeso, decimales: number): string | null => {
   const escrito = textoONulo(texto);
   if (escrito === null) return null;
-  const valor = Number(String(escrito).replace(',', '.'));
+  const valor = Number(sinMiles(String(escrito)));
   if (!Number.isFinite(valor)) return String(escrito);
   return (unidad === 'lb' ? valor / LIBRAS_POR_KILO : valor).toFixed(decimales);
 };

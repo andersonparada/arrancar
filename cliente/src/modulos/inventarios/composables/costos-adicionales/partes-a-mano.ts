@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 
 /** Lo que importa del costo adicional para repartir a mano. */
@@ -9,7 +10,7 @@ interface Reparto {
 
 /** Un texto de dinero como centavos enteros; `0` si no se puede leer. */
 export const aCentavos = (valor: string | number | null | undefined): number => {
-  const numero = Math.round(Number(String(valor ?? '').trim()) * 100);
+  const numero = Math.round(Number(sinMiles(String(valor ?? '').trim())) * 100);
   return Number.isFinite(numero) ? numero : 0;
 };
 

@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { ConsultaDeDocumentos, DocumentoEnLista, TipoDeDocumento } from '../../servicios/documentos.api';
 import type { DatosDeRetencionInformada, ReglaInformable } from '../../servicios/retenciones.api';
 import { NOMBRES_DE_REGLAS_INFORMABLES } from '../../textos-de-retenciones';
@@ -129,7 +130,7 @@ export function erroresDeRetencionInformada(
   return errores;
 }
 
-const sinComa = (texto: string): string => texto.trim().replace(',', '.');
+const sinComa = (texto: string): string => sinMiles(texto.trim());
 
 /** Lo que se manda al servidor: de un documento va solo el documento; de un saldo inicial, el cliente y los datos de la factura. */
 export function datosDeRetencionInformada(edicion: EdicionDeRetencionInformada): DatosDeRetencionInformada {

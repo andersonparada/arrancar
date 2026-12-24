@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { aCentavos, deCentavos, sumarMontos } from './dinero';
 
 describe('dinero en centavos', () => {
-  it('pasa texto a centavos, con coma decimal y signo', () => {
+  it('pasa texto a centavos, con signo; entiende la coma de miles y no adivina una coma mal puesta', () => {
+    expect(aCentavos('Q1,000.00')).toBe(100000);
+    expect(aCentavos('10,00.5')).toBeNull();
     expect(aCentavos('1250.50')).toBe(125050);
-    expect(aCentavos('12,5')).toBe(1250);
+    expect(aCentavos('12.5')).toBe(1250);
     expect(aCentavos('-3')).toBe(-300);
     expect(aCentavos('abc')).toBeNull();
   });

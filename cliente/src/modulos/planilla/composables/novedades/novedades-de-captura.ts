@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { Concepto } from '../../servicios/conceptos.api';
 import type { DatosDeNovedad, MotivoDeAusencia } from '../../servicios/novedades.api';
 
@@ -34,18 +35,18 @@ export const MOTIVOS_DE_AUSENCIA: Record<MotivoDeAusencia, string> = {
   suspension_sin_cobertura_igss: 'Suspensión sin cobertura del IGSS',
 };
 
-const FORMA_DE_CANTIDAD = /^\d{1,8}([.,]\d{1,2})?$/;
+const FORMA_DE_CANTIDAD = /^\d{1,8}(\.\d{1,2})?$/;
 
 /** La cantidad escrita con punto decimal, o `null` si está vacía. */
 export function cantidadEscrita(texto: string): string | null {
-  const limpio = texto.trim().replace(',', '.');
+  const limpio = sinMiles(texto.trim());
   return limpio === '' ? null : limpio;
 }
 
 /** Una cantidad escrita es válida si es un número mayor que cero con hasta dos decimales (vacía no es un error). */
 export function cantidadEsValida(texto: string): boolean {
-  const limpio = texto.trim();
-  return limpio === '' || (FORMA_DE_CANTIDAD.test(limpio) && Number(limpio.replace(',', '.')) > 0);
+  const limpio = sinMiles(texto.trim());
+  return limpio === '' || (FORMA_DE_CANTIDAD.test(limpio) && Number(limpio) > 0);
 }
 
 /** Los conceptos activos que sirven para una forma de cálculo, por nombre. Es solo una ayuda: el servidor decide si sirve. */

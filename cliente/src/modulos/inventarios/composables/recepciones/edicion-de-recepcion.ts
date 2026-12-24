@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { esCantidadPositiva, esMontoValido, sumarDecimales } from '../compartido/cantidades';
@@ -119,7 +120,7 @@ export const datosDeRecepcion = (edicion: EdicionDeRecepcion): DatosDeRecepcion 
   renglones: edicion.renglones.map(renglonSolicitado),
 });
 
-const aCentavos = (valor: string): number => Math.round(Number(valor) * 100);
+const aCentavos = (valor: string): number => Math.round(Number(sinMiles(valor)) * 100);
 
 /** Lo que se recibe de cada línea, sumando todos sus renglones. */
 function recibidoPorLinea(renglones: EdicionDeRenglonRecibido[]): Map<string, string> {

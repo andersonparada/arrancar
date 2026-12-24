@@ -29,9 +29,11 @@ const puesto = {
 const delPuesto = () => ({ ...copiarDelPuesto(condicionVacia(), puesto), grupoDePagoId: 'G1', localidadId: 'L1' });
 
 describe('edición de la condición', () => {
-  it('compara números sin importar los ceros ni la coma', () => {
+  it('compara números sin importar los ceros ni las comas de miles', () => {
+    expect(mismoNumero('3,000', '3000')).toBe(true);
+    expect(mismoNumero('3,5', '3.5')).toBe(false);
     expect(mismoNumero('3000.00', '3000')).toBe(true);
-    expect(mismoNumero('3000,50', '3000.5')).toBe(true);
+    expect(mismoNumero('3000.50', '3000.5')).toBe(true);
     expect(mismoNumero('3000', '3100')).toBe(false);
     expect(mismoNumero('', null)).toBe(true);
   });

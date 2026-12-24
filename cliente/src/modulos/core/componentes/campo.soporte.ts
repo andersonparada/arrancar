@@ -29,7 +29,8 @@ function campoFalso(etiqueta: string): CampoFalso {
 
 /** Los `oninput` que Vue pone por `patchProp` se suman a los que se ponen con `addEventListener`. */
 function ponerPropiedad(...[nodo, clave, , valor]: [CampoFalso, string, unknown, unknown]): void {
-  if (clave === 'onInput') nodo.addEventListener('input', valor as (evento: unknown) => void);
+  const evento = { onInput: 'input', onFocus: 'focus', onBlur: 'blur' }[clave];
+  if (evento) nodo.addEventListener(evento, valor as (evento: unknown) => void);
   else if (clave === 'value') nodo.value = valor === null || valor === undefined ? '' : String(valor);
   else if (clave === 'type') nodo.type = String(valor);
 }
@@ -60,4 +61,9 @@ export function montarCampo(componente: Component): CampoFalso[] {
 export function teclear(campo: CampoFalso, texto: string): void {
   campo.value = texto;
   for (const oyente of campo.oyentes.input ?? []) oyente({ target: campo });
+}
+
+/** Como el navegador al entrar en el campo o salir de él. */
+export function avisar(campo: CampoFalso, evento: 'focus' | 'blur'): void {
+  for (const oyente of campo.oyentes[evento] ?? []) oyente({ target: campo });
 }

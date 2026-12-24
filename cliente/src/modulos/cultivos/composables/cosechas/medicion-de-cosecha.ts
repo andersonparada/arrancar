@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { numeroDeCantidad } from '../aplicaciones/calculos-de-aplicacion';
 import type { MetodoDeMedicion } from '../../servicios/cosechas.api';
 
@@ -33,7 +34,7 @@ export interface VistaDeMedicion {
 /** Un porcentaje escrito (0 a 100); vacío es cero y lo inválido es `null`. */
 export function porcentajeEscrito(texto: string): number | null {
   if (!texto.trim()) return 0;
-  const valor = Number(texto.trim().replace(',', '.'));
+  const valor = Number(sinMiles(texto.trim()));
   return Number.isFinite(valor) && valor >= 0 && valor <= 100 ? valor : null;
 }
 

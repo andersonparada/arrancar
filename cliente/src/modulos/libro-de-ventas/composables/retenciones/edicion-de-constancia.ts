@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { problemaDelDocumento, type ReglasDeDocumento } from '@/modulos/core/utilidades/documentos';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
@@ -128,7 +129,7 @@ export function datosDeConstancia(edicion: EdicionDeConstancia): DatosDeConstanc
     impuesto: edicion.impuesto,
     numero: edicion.numero.trim(),
     fecha: edicion.fecha,
-    total: edicion.total.trim().replace(',', '.'),
+    total: sinMiles(edicion.total.trim()),
     retencionIds: edicion.retenciones.map((retencion) => retencion.id),
     ...mesPorEnviar(edicion),
   };

@@ -12,7 +12,7 @@ describe('edición del saldo inicial', () => {
 
   it('solo se mandan los montos escritos, con punto decimal', () => {
     const edicion = edicionNueva('t1');
-    edicion.montos.provisionBono14 = ' 250,5 ';
+    edicion.montos.provisionBono14 = ' 250.5 ';
     expect(montosEscritos(edicion)).toEqual({ provisionBono14: '250.5' });
     expect(datosParaCargar(edicion)).toMatchObject({ trabajadorId: 't1', provisionBono14: '250.5' });
   });

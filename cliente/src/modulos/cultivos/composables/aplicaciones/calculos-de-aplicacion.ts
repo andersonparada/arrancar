@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { FactoresDeSuperficie } from '../superficie/edicion-de-superficie';
 
 /** Los m² de una hectárea. */
@@ -9,7 +10,7 @@ export const metrosPorManzana = (factores: FactoresDeSuperficie): number =>
 
 /** La cifra escrita como número; vacío o inválido es `null`. */
 export function numeroDeCantidad(texto: string | number): number | null {
-  const valor = Number(String(texto).trim().replace(',', '.'));
+  const valor = Number(sinMiles(String(texto).trim()));
   return String(texto).trim() !== '' && Number.isFinite(valor) && valor > 0 ? valor : null;
 }
 

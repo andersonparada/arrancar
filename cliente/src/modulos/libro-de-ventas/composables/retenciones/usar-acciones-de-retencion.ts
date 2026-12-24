@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { computed, ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { quitarErrorAlCambiar, usarFormulario } from '@/modulos/core/composables/usar-formulario';
@@ -21,8 +22,7 @@ const EXITOS: Record<AccionDeRetencion, string> = {
 
 function pedir(edicion: EdicionDeAccion, retencion: RetencionRecibida) {
   const motivo = edicion.motivo.trim();
-  if (edicion.accion === 'ajustar')
-    return apiRetenciones.ajustar(retencion.id, edicion.monto.trim().replace(',', '.'), motivo);
+  if (edicion.accion === 'ajustar') return apiRetenciones.ajustar(retencion.id, sinMiles(edicion.monto.trim()), motivo);
   if (edicion.accion === 'periodo') return apiRetenciones.cambiarPeriodo(retencion.id, `${edicion.periodo}-01`, motivo);
   return apiRetenciones.anular(retencion.id, motivo);
 }

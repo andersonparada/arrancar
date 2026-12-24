@@ -2,7 +2,8 @@
 import { computed, ref, useId } from 'vue';
 import { contadorDeCaracteres } from '../utilidades/contador-de-caracteres';
 import { usarErrorDescartable } from '../composables/usar-formulario';
-import { conCeroAntesDelPunto, textoDeLaCasilla, textoNormalizado } from '../utilidades/numero-escrito';
+import { usarErrorDeNumero } from '../composables/usar-numero-escrito';
+import { conCeroAntesDelPunto, sinMiles, textoDeLaCasilla, textoNormalizado } from '../utilidades/numero-escrito';
 import { mensajeDeValidacionNativa } from '../utilidades/validacion-nativa';
 import type { PropsDeCampoDeTexto } from './campo-texto';
 
@@ -14,14 +15,19 @@ const props = defineProps<PropsDeCampoDeTexto>();
  * `@input`); quien de verdad quiere un número usa `CampoNumero`. Con `tipo="number"` el texto se entrega normalizado
  * («.5» como «0.5»), y los de texto con teclado decimal (dinero, cantidades) reciben el cero antes del punto; la casilla
  * no se reescribe mientras se teclea.
+ *
+ * Los dos se dibujan como texto: el `<input type="number">` del navegador no deja escribir «1,000.00» y entrega vacío.
+ * La coma de miles bien puesta se quita de lo entregado; lo mal escrito se entrega tal cual y se explica bajo el campo.
  */
 const modelo = defineModel<string | null>();
 const id = useId();
 const escrito = ref('');
+const esDeNumero = computed(() => props.tipo === 'number' || props.modoDeEntrada === 'decimal');
 /** Lo que recibe el formulario de lo tecleado. */
 function entrega(texto: string): string {
-  if (props.tipo === 'number') return textoNormalizado(texto);
-  return props.modoDeEntrada === 'decimal' ? conCeroAntesDelPunto(texto) : texto;
+  if (!esDeNumero.value) return texto;
+  const limpio = sinMiles(texto);
+  return props.tipo === 'number' ? textoNormalizado(limpio) : conCeroAntesDelPunto(limpio);
 }
 const enLaCasilla = computed(() => textoDeLaCasilla(modelo.value, { escrito: escrito.value, entrega }));
 const contador = computed(() =>
@@ -31,7 +37,11 @@ const errorDelServidor = usarErrorDescartable(
   () => props.error,
   () => modelo.value,
 );
-const errorVisible = computed(() => errorDelServidor.value ?? contador.value?.error ?? undefined);
+const numero = usarErrorDeNumero(
+  () => (esDeNumero.value ? enLaCasilla.value : ''),
+  () => props.etiqueta,
+);
+const errorVisible = computed(() => errorDelServidor.value ?? numero.error.value ?? contador.value?.error ?? undefined);
 
 /** Cambia el texto de la burbuja del navegador (sale en su idioma) por uno en español; se limpia al escribir. */
 function alInvalidar(evento: Event): void {
@@ -67,9 +77,9 @@ function alEscribir(evento: Event): void {
       v-else
       :id="id"
       :value="enLaCasilla"
-      :type="tipo ?? 'text'"
+      :type="tipo === 'number' ? 'text' : (tipo ?? 'text')"
       :step="paso"
-      :inputmode="modoDeEntrada"
+      :inputmode="modoDeEntrada ?? (tipo === 'number' ? 'decimal' : undefined)"
       :max="maximo"
       :required="requerido"
       :placeholder="placeholder"
@@ -84,6 +94,9 @@ function alEscribir(evento: Event): void {
       class="rounded-lg border-0 bg-white px-3 py-2.5 text-base ring-1 ring-tierra-200 placeholder:text-tierra-400 read-only:bg-tierra-100 read-only:text-tierra-600 focus:ring-2 focus:ring-campo-500 aria-invalid:ring-red-500 sm:text-sm dark:bg-tierra-800 dark:ring-tierra-700 dark:read-only:bg-tierra-900"
       @invalid="alInvalidar"
       @input="alEscribir"
+      @focus="numero.alEntrar"
+      @blur="numero.alSalir"
+      @keydown.enter="numero.alSalir"
     />
     <p v-if="errorVisible" :id="`${id}-nota`" class="text-sm text-red-700 dark:text-red-400">{{ errorVisible }}</p>
     <p v-else-if="ayuda" :id="`${id}-nota`" class="text-xs text-tierra-500">{{ ayuda }}</p>

@@ -22,8 +22,10 @@ const base = (cambios: Partial<EdicionDeOrdeno> = {}): EdicionDeOrdeno => ({
 });
 
 describe('litros', () => {
-  it('lee decimales con punto o coma y rechaza lo que no es un número', () => {
-    expect(aCentilitros('12,5')).toBe(1250);
+  it('entiende la coma de miles y no adivina una coma mal puesta', () => {
+    expect(aCentilitros('1,000.5')).toBe(100050);
+    expect(aCentilitros('1,00')).toBeNull();
+    expect(aCentilitros('12.5')).toBe(1250);
     expect(aCentilitros(' 0.07 ')).toBe(7);
     expect(aCentilitros('')).toBeNull();
     expect(aCentilitros('1.234')).toBeNull();

@@ -70,7 +70,7 @@ describe('filasDeProduccion', () => {
 
 describe('datosDeProducciones y faltaParaGuardar', () => {
   const filas = [
-    { articuloId: 'a1', nombre: 'Frijol', unidad: 'quintal', cantidad: '20,5' },
+    { articuloId: 'a1', nombre: 'Frijol', unidad: 'quintal', cantidad: '20.5' },
     { articuloId: 'a2', nombre: 'Ayote', unidad: 'quintal', cantidad: '  ' },
   ];
 

@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoDeEdicion } from '@/modulos/core/utilidades/edicion';
 import type {
   DatosDeSaldoInicial,
@@ -59,7 +60,7 @@ export function edicionDe(saldo: SaldoInicial): EdicionDeSaldo {
 export function montosEscritos(edicion: EdicionDeSaldo): Partial<DatosDeSaldoInicial> {
   const datos: Partial<DatosDeSaldoInicial> = {};
   for (const { clave } of TODOS_LOS_CAMPOS) {
-    const texto = edicion.montos[clave].trim().replace(',', '.');
+    const texto = sinMiles(edicion.montos[clave].trim());
     if (texto) datos[clave] = texto;
   }
   return datos;

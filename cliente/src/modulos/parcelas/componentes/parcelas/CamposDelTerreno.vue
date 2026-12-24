@@ -15,6 +15,7 @@ const edicion = defineModel<EdicionDeParcela>({ required: true });
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CampoNumero
           v-model="edicion.latitud"
+          modo-de-entrada="text"
           etiqueta="Latitud"
           paso="any"
           ayuda="En Guatemala va entre 13.5 y 18, por ejemplo 14.634915."
@@ -22,6 +23,7 @@ const edicion = defineModel<EdicionDeParcela>({ required: true });
         />
         <CampoNumero
           v-model="edicion.longitud"
+          modo-de-entrada="text"
           etiqueta="Longitud"
           paso="any"
           ayuda="En Guatemala es negativa, entre -92.3 y -88.2, por ejemplo -90.506882."

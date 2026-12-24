@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
@@ -56,7 +57,7 @@ export function opcionesDeAlimentos(existencias: ExistenciaParaDescargar[]): Opc
 
 /** Los kilos escritos, como número mayor que cero con hasta dos decimales; `null` si no sirven. */
 export function kilosDeSuministro(texto: string): number | null {
-  const limpio = texto.trim().replace(',', '.');
+  const limpio = sinMiles(texto.trim());
   if (!/^\d+(\.\d{1,2})?$/.test(limpio)) return null;
   return Number(limpio) > 0 ? Number(limpio) : null;
 }
@@ -86,8 +87,8 @@ export function datosDeSuministro(
     fecha: edicion.fecha,
     articuloId: alimento.articuloId,
     bodegaId: edicion.bodegaId,
-    cantidad: edicion.cantidad.trim().replace(',', '.'),
-    kilos: edicion.kilos.trim() ? edicion.kilos.trim().replace(',', '.') : null,
+    cantidad: sinMiles(edicion.cantidad.trim()),
+    kilos: edicion.kilos.trim() ? sinMiles(edicion.kilos.trim()) : null,
     loteId: alimento.loteId,
     observaciones: textoONulo(edicion.observaciones),
   };
@@ -100,7 +101,7 @@ export function resumenDeSuministro(
 ): string {
   const { alimento, bodega, lote } = contexto;
   if (!alimento || cantidadDeDescarga(edicion.cantidad) === null) return '';
-  const cantidad = formatearCantidadDeInventario(edicion.cantidad.replace(',', '.'), alimento.unidadBaseNombre);
+  const cantidad = formatearCantidadDeInventario(sinMiles(edicion.cantidad), alimento.unidadBaseNombre);
   const destino = lote ? ` al lote ${lote}` : ' al lote';
   return `Se darán ${cantidad} de ${alimento.articuloNombre}${destino} y se descontarán de la bodega ${bodega ?? 'elegida'}.`;
 }

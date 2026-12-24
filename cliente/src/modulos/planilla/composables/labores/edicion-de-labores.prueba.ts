@@ -33,13 +33,19 @@ describe('lo que viaja al servidor', () => {
     expect(datos.usaJornalDeLaPersona).toBe(true);
   });
 
-  it('la coma seguida de tres cifras es de miles; si no, es el decimal', () => {
+  it('la coma de miles sobra; una mal puesta viaja tal cual y el servidor la rechaza', () => {
+    const mal = {
+      ...edicionDePrecio({ labor: 'Chapeo', forma: porCaja, localidadId: null, hoy: '2026-12-23' }),
+      precio: '12,50',
+    };
+    expect(datosDePrecio(mal, false).precio).toBe('12,50');
+    expect(resumenDelPrecio(mal, null, formatos)).toBeNull();
     const base = edicionDePrecio({ labor: 'Chapeo', forma: porCaja, localidadId: null, hoy: '2026-12-23' });
     const casos = [
       ['1,200', '1200'],
       ['1,200.50', '1200.50'],
-      ['12,50', '12.50'],
-      ['0,125', '0.125'],
+      ['12.50', '12.50'],
+      ['0.125', '0.125'],
     ];
     for (const [escrito, leido] of casos) {
       const edicion = { ...base, precio: escrito! };
@@ -48,10 +54,10 @@ describe('lo que viaja al servidor', () => {
     }
   });
 
-  it('el motivo solo viaja cuando el servidor lo pidió, y la coma es decimal', () => {
+  it('el motivo solo viaja cuando el servidor lo pidió', () => {
     const edicion = {
       ...edicionDePrecio({ labor: 'Corte', forma: porCaja, localidadId: null, hoy: '2026-12-23' }),
-      precio: '12,50',
+      precio: '12.50',
       motivo: 'acuerdo con la cuadrilla',
     };
     expect(datosDePrecio(edicion, false)).toMatchObject({ precio: '12.50', motivo: null });

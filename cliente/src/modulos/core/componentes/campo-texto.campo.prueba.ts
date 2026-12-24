@@ -35,7 +35,8 @@ describe('CampoTexto con tipo="number" (2F1)', () => {
     teclear(campo, '11013.66');
     await nextTick();
     expect(valor.value).toBe('11013.66');
-    expect(campo.type).toBe('number');
+    // Se dibuja como texto: el campo de número del navegador no deja escribir «1,000.00» y entrega vacío.
+    expect(campo.type).toBe('text');
     teclear(campo, '0');
     expect(valor.value).toBe('0');
     teclear(campo, '-5');

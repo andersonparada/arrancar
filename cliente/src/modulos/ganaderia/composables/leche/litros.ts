@@ -1,3 +1,5 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
+
 /**
  * Los litros se escriben como texto («12.5», «12,50»). Para sumar sin errores de decimales se trabaja en centilitros
  * enteros, igual que el servidor.
@@ -5,7 +7,7 @@
 
 /** Un número de litros escrito con hasta dos decimales; `null` si no lo es (vacío no es un número). */
 export function aCentilitros(texto: string): number | null {
-  const limpio = texto.trim().replace(',', '.');
+  const limpio = sinMiles(texto.trim());
   if (!/^\d+(\.\d{1,2})?$/.test(limpio)) return null;
   return Math.round(Number(limpio) * 100);
 }

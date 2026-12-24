@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDeEdicionDePesaje, MetodoDePesaje, Pesaje } from '../../servicios/pesajes.api';
 import { pesoEscritoEnKilos, pesoParaMostrar, type UnidadDePeso } from '../animales/conversion-de-peso';
@@ -49,6 +50,6 @@ export function datosDeEdicionDePesaje(edicion: EdicionDePesaje, unidad: UnidadD
     fecha: edicion.fecha,
     pesoKg: kilos.toFixed(2),
     metodo: edicion.metodo,
-    condicionCorporal: textoONulo(edicion.condicionCorporal)?.replace(',', '.') ?? null,
+    condicionCorporal: textoONulo(sinMiles(edicion.condicionCorporal)),
   };
 }

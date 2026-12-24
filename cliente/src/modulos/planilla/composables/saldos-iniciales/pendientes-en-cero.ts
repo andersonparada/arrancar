@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { ConfirmacionesDePendienteEnCero } from '../../servicios/saldos-iniciales.api';
 import type { EdicionDeSaldo } from './edicion-de-saldo';
 
@@ -20,7 +21,7 @@ const PRESTACIONES: PrestacionConPendiente[] = ['aguinaldo', 'bono14'];
 
 /** El pendiente está en Q0: vacío o cero (el servidor toma lo vacío como cero). */
 export function pendienteEnCero(edicion: EdicionDeSaldo, prestacion: PrestacionConPendiente): boolean {
-  const texto = edicion.montos[CLAVE_DEL_MONTO[prestacion]].trim().replace(',', '.');
+  const texto = sinMiles(edicion.montos[CLAVE_DEL_MONTO[prestacion]].trim());
   return texto === '' || Number(texto) === 0;
 }
 

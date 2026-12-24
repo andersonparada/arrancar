@@ -1,3 +1,5 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
+
 /** Libras que tiene un kilogramo (`docs/modulos/diseno-ganaderia.md` §7). */
 export const LIBRAS_POR_KILO = 2.20462;
 
@@ -22,7 +24,7 @@ export const pesoParaMostrar = (kilos: number, unidad: UnidadDePeso): number =>
  * decimal; devuelve `null` si no es un número mayor que cero.
  */
 export function pesoEscritoEnKilos(texto: string, unidad: UnidadDePeso): number | null {
-  const valor = Number(texto.trim().replace(',', '.'));
+  const valor = Number(sinMiles(texto.trim()));
   if (!texto.trim() || !Number.isFinite(valor) || valor <= 0) return null;
   return unidad === 'lb' ? librasAKilos(valor) : redondear(valor);
 }

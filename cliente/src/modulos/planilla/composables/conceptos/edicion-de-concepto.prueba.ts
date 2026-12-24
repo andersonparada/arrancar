@@ -90,7 +90,7 @@ describe('edición de conceptos', () => {
       formaDeCalculo: 'porcentaje' as const,
       baseDePorcentaje: 'conceptos' as const,
       conceptosBaseIds: ['a', 'b'],
-      valor: '3,5',
+      valor: '3.5',
     };
     expect(datosDeConcepto(edicion)).toMatchObject({ valor: '3.5', conceptosBaseIds: ['a', 'b'] });
   });

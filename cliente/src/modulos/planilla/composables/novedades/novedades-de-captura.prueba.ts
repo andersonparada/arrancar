@@ -32,9 +32,9 @@ describe('novedadesDeUnaPersona', () => {
     expect(falta?.conceptoId).toBeUndefined();
   });
 
-  it('suma horas y unidades escritas con coma o punto, y deja fuera las vacías', () => {
+  it('suma horas y unidades, y deja fuera las vacías', () => {
     const novedades = novedadesDeUnaPersona(
-      { ...base, marca: 'dia', extras: { horas: '2,5', unidades: '' } },
+      { ...base, marca: 'dia', extras: { horas: '2.5', unidades: '' } },
       conceptos,
     );
     expect(novedades.map((n) => n.clase)).toEqual(['dias', 'horas']);
@@ -47,8 +47,10 @@ describe('novedadesDeUnaPersona', () => {
 });
 
 describe('cantidades escritas', () => {
-  it('acepta coma decimal, rechaza ceros y letras', () => {
-    expect(cantidadEscrita(' 3,25 ')).toBe('3.25');
+  it('entiende la coma de miles y no adivina una coma mal puesta, ceros ni letras', () => {
+    expect(cantidadEsValida('1,000')).toBe(true);
+    expect(cantidadEsValida('1,5')).toBe(false);
+    expect(cantidadEscrita(' 3.25 ')).toBe('3.25');
     expect(cantidadEscrita('  ')).toBeNull();
     expect(cantidadEsValida('')).toBe(true);
     expect(cantidadEsValida('2.5')).toBe(true);

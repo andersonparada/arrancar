@@ -1,6 +1,8 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
+
 /** Pasa un monto escrito («1250.5»; un campo numérico entrega un número) a centavos enteros; `null` si no es un importe válido. */
 export function centavosDe(monto: string | number): number | null {
-  const partes = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(monto).trim());
+  const partes = /^(\d+)(?:\.(\d{1,2}))?$/.exec(sinMiles(String(monto)).trim());
   if (!partes) return null;
   return Number(partes[1]) * 100 + Number((partes[2] ?? '').padEnd(2, '0'));
 }

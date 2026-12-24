@@ -27,7 +27,7 @@ describe('destetar', () => {
   });
 
   it('con peso lo convierte a kilos desde la unidad de la empresa', () => {
-    const edicion = { ...desteteNuevo(animal, '2026-12-01'), peso: '440,92', metodo: 'cinta' as const };
+    const edicion = { ...desteteNuevo(animal, '2026-12-01'), peso: '440.92', metodo: 'cinta' as const };
     expect(datosDeDestete(edicion, 'lb', '2026-12-01')).toMatchObject({
       datos: { pesoKg: '200.00', metodoDelPeso: 'cinta' },
     });

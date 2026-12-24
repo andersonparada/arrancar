@@ -90,8 +90,9 @@ describe('edición de puestos', () => {
     expect(datosDePuesto({ ...edicion, jornada: 'parcial' }, true).horasSemanales).toBe('20');
   });
 
-  it('acepta la coma decimal del teclado del celular', () => {
-    const edicion: EdicionDePuesto = { ...edicionDe(cortador), salarioBase: '110,50' };
+  it('manda el salario sin las comas de miles', () => {
+    expect(datosDePuesto({ ...edicionDe(cortador), salarioBase: '3,500.00' }, true).salarioBase).toBe('3500.00');
+    const edicion: EdicionDePuesto = { ...edicionDe(cortador), salarioBase: '110.50' };
     expect(datosDePuesto(edicion, true).salarioBase).toBe('110.50');
   });
 

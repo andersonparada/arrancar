@@ -30,8 +30,10 @@ describe('dosis por manzana', () => {
     expect(recomendadaPorManzana(null, factores)).toBeNull();
   });
 
-  it('acepta la coma decimal y rechaza lo que no es positivo', () => {
-    expect(numeroDeCantidad('2,5')).toBe(2.5);
+  it('entiende la coma de miles y no adivina una coma mal puesta, y rechaza lo que no es positivo', () => {
+    expect(numeroDeCantidad('1,000')).toBe(1000);
+    expect(numeroDeCantidad('1,5')).toBeNull();
+    expect(numeroDeCantidad('2.5')).toBe(2.5);
     expect(numeroDeCantidad('0')).toBeNull();
     expect(numeroDeCantidad('abc')).toBeNull();
   });

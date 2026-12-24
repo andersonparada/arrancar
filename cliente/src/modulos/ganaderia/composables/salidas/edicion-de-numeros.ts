@@ -1,3 +1,5 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
+
 /**
  * Lo que comparten los formularios de compras, ventas y bajas para escribir pesos, precios y fechas de guía: los
  * campos son texto y el servidor recibe `null` en lo vacío.
@@ -5,7 +7,7 @@
 
 /** Un número mayor que cero con hasta `decimales` decimales, con punto; `null` si el texto no sirve o está vacío. */
 export function numeroPositivoONulo(texto: string, decimales: number): string | null {
-  const limpio = texto.trim().replace(',', '.');
+  const limpio = sinMiles(texto.trim());
   const patron = new RegExp(`^\\d{1,12}(\\.\\d{1,${decimales}})?$`);
   return patron.test(limpio) && Number(limpio) > 0 ? limpio : null;
 }

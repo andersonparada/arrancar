@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import { unidadSegunElTipo } from './opciones-de-puesto';
 import type { Concepto } from '../../servicios/conceptos.api';
@@ -91,7 +92,7 @@ export function edicionDe(puesto: Puesto): EdicionDePuesto {
 }
 
 /** El número escrito con punto decimal (el teclado del celular puede dar coma); vacío es `null`. */
-const decimalONulo = (texto: string): string | null => textoONulo(texto)?.replace(',', '.') ?? null;
+const decimalONulo = (texto: string): string | null => textoONulo(sinMiles(texto));
 
 /**
  * Lo que se manda al servidor. El destajo no lleva salario ni unidad; sin salario no hay unidad; las horas solo van con

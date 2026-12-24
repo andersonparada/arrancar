@@ -1,3 +1,4 @@
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import type { PlanDeAnticipo } from '../../servicios/descuentos.tipos';
@@ -29,7 +30,7 @@ export function resumenDelRegistroPorPagar(datos: {
 }): string {
   const { persona, monto, cuota, autorizacionEscrita } = datos;
   const partes = [
-    `Se registra un anticipo de ${formatearMonto(monto.replace(',', '.'))} para ${persona} y queda por pagar; lo paga quien tenga permiso de pagar anticipos. Se descontará cuando se entregue.`,
+    `Se registra un anticipo de ${formatearMonto(sinMiles(monto))} para ${persona} y queda por pagar; lo paga quien tenga permiso de pagar anticipos. Se descontará cuando se entregue.`,
   ];
   const plan = textoDelPlan({ monto, cuota, autorizacionEscrita, plan: datos.plan });
   if (plan) partes.push(plan);
@@ -54,7 +55,7 @@ export function resumenDelPagoDeAnticipo(datos: {
 }): string {
   const { persona, monto, pago, medios, cuota, autorizacionEscrita } = datos;
   const partes = [
-    `Se entrega ${formatearMonto(monto.replace(',', '.'))} a ${persona} ${textoDelMedio(pago, medios)}.`,
+    `Se entrega ${formatearMonto(sinMiles(monto))} a ${persona} ${textoDelMedio(pago, medios)}.`,
     pago.forma === 'efectivo_sin_banco'
       ? 'Sin banco no hay otro control: pida que la persona firme o ponga huella, y guarde ese papel.'
       : `Forma de pago: ${NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO[pago.forma].toLowerCase()}; queda registrada en el libro de bancos.`,
@@ -92,7 +93,7 @@ function textoDelPlan(datos: {
   if (plan) return textoDelPlanDelServidor(plan);
   const planillas = cuota ? planillasDelAnticipo(monto, cuota) : null;
   if (planillas !== null) {
-    return `Se descuenta en ${planillas} ${planillas === 1 ? 'planilla' : 'planillas'}, a ${formatearMonto(cuota!.replace(',', '.'))} cada una.`;
+    return `Se descuenta en ${planillas} ${planillas === 1 ? 'planilla' : 'planillas'}, a ${formatearMonto(sinMiles(cuota!))} cada una.`;
   }
   if (autorizacionEscrita === undefined) return '';
   return autorizacionEscrita

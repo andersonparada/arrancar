@@ -38,8 +38,10 @@ describe('descuento de Inventarios al aplicar', () => {
     expect(erroresDeDescarga({ ...descargaVacia(), bodegaId: 'b1', cantidad: '2' })).toEqual({});
   });
 
-  it('acepta coma, hasta tres decimales y exige mayor que cero', () => {
-    expect(cantidadDeDescarga('0,25')).toBe(0.25);
+  it('hasta tres decimales, mayor que cero; entiende la coma de miles y no adivina una coma mal puesta', () => {
+    expect(cantidadDeDescarga('1,000')).toBe(1000);
+    expect(cantidadDeDescarga('1,5')).toBeNull();
+    expect(cantidadDeDescarga('0.25')).toBe(0.25);
     expect(cantidadDeDescarga('0.0001')).toBeNull();
     expect(cantidadDeDescarga('0')).toBeNull();
     expect(cantidadDeDescarga('-1')).toBeNull();
@@ -47,7 +49,7 @@ describe('descuento de Inventarios al aplicar', () => {
   });
 
   it('manda la cantidad con punto', () => {
-    expect(descargaParaEnviar({ ...descargaVacia(), bodegaId: 'b1', cantidad: ' 0,5 ' })).toEqual({
+    expect(descargaParaEnviar({ ...descargaVacia(), bodegaId: 'b1', cantidad: ' 0.5 ' })).toEqual({
       bodegaId: 'b1',
       cantidad: '0.5',
     });
@@ -55,7 +57,7 @@ describe('descuento de Inventarios al aplicar', () => {
 
   it('el total del lote se calcula sin errores de decimales', () => {
     expect(cantidadTotalDeDescarga('0.1', 3)).toBe(0.3);
-    expect(cantidadTotalDeDescarga('0,125', 40)).toBe(5);
+    expect(cantidadTotalDeDescarga('0.125', 40)).toBe(5);
     expect(cantidadTotalDeDescarga('x', 40)).toBeNull();
   });
 
@@ -75,7 +77,7 @@ describe('descuento de Inventarios al aplicar', () => {
   });
 
   it('dice cuánto sale en total y de qué bodega, antes de aplicar', () => {
-    const descarga = { ...descargaVacia(), bodegaId: 'b1', cantidad: '0,5' };
+    const descarga = { ...descargaVacia(), bodegaId: 'b1', cantidad: '0.5' };
     const datos = { animales: 12, bodega: 'Central', unidad: 'frasco' };
     expect(textoDeDescuento(descarga, datos)).toBe('Se descontarán 6 frasco de la bodega «Central» de Inventarios.');
     expect(textoDeDescuento(descargaVacia(), datos)).toBe('');

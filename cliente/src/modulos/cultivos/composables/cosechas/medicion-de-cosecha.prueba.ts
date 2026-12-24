@@ -22,9 +22,9 @@ describe('toneladasDeVolumen', () => {
 });
 
 describe('porcentajeEscrito', () => {
-  it('vacío es cero y acepta coma decimal', () => {
+  it('vacío es cero y lee el decimal con punto', () => {
     expect(porcentajeEscrito('')).toBe(0);
-    expect(porcentajeEscrito('2,5')).toBe(2.5);
+    expect(porcentajeEscrito('2.5')).toBe(2.5);
   });
 
   it('rechaza lo que no va de 0 a 100', () => {

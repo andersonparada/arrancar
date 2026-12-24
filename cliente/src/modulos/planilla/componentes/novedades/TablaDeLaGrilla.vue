@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { ref } from 'vue';
 import { Lock } from 'lucide-vue-next';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
@@ -144,12 +145,11 @@ function alPulsarUnaTecla(evento: KeyboardEvent, posicion: { fila: number; colum
           </td>
           <td class="p-2 text-center tabular-nums">{{ resumenDeLaFila(celdas, persona.id).dias }}</td>
           <td class="p-1">
-            <input
-              :value="campoDe(persona.id).horas"
-              inputmode="decimal"
+            <CasillaDeNumero
+              :valor="campoDe(persona.id).horas"
               class="w-16 rounded-md border border-tierra-300 bg-white p-1.5 text-center dark:border-tierra-600 dark:bg-tierra-900"
-              :aria-label="`Horas extra de ${persona.nombre}`"
-              @input="escribir(persona.id, 'horas', ($event.target as HTMLInputElement).value)"
+              :etiqueta="`Horas extra de ${persona.nombre}`"
+              @escribir="escribir(persona.id, 'horas', $event)"
             />
             <span
               v-if="extrasRegistrados[persona.id]?.horas"
@@ -159,12 +159,11 @@ function alPulsarUnaTecla(evento: KeyboardEvent, posicion: { fila: number; colum
             </span>
           </td>
           <td class="p-1">
-            <input
-              :value="campoDe(persona.id).unidades"
-              inputmode="decimal"
+            <CasillaDeNumero
+              :valor="campoDe(persona.id).unidades"
               class="w-16 rounded-md border border-tierra-300 bg-white p-1.5 text-center dark:border-tierra-600 dark:bg-tierra-900"
-              :aria-label="`Unidades de ${persona.nombre}`"
-              @input="escribir(persona.id, 'unidades', ($event.target as HTMLInputElement).value)"
+              :etiqueta="`Unidades de ${persona.nombre}`"
+              @escribir="escribir(persona.id, 'unidades', $event)"
             />
             <span
               v-if="extrasRegistrados[persona.id]?.unidades"

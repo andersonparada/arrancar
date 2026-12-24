@@ -55,7 +55,7 @@ describe('reintegros', () => {
   });
 
   it('con la planilla no manda medio; por Bancos manda solo el de su forma', () => {
-    const base = { ...nuevo(), monto: ' 10,5 ', motivo: 'Se cobró dos veces' };
+    const base = { ...nuevo(), monto: ' 10.5 ', motivo: 'Se cobró dos veces' };
     expect(datosDelReintegro(base)).toEqual({ monto: '10.5', fecha: null, motivo: 'Se cobró dos veces' });
     const cheque = { ...base, porBancos: true, forma: 'cheque' as const, chequeraId: 'h1', cuentaBancariaId: 'c1' };
     expect(datosDelReintegro(cheque)).toMatchObject({ forma: 'cheque', chequeraId: 'h1', cuentaBancariaId: null });

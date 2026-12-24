@@ -42,6 +42,7 @@ const titulo = computed(() => {
       <p v-if="edicion.separando" class="text-sm text-tierra-600 dark:text-tierra-300">{{ AYUDA_DE_SEPARAR }}</p>
       <CampoNumero
         v-model="edicion.saldoSegunEstadoDeCuenta"
+        modo-de-entrada="text"
         :etiqueta="`Saldo según el estado de cuenta al ${formatearFecha(corte)}`"
         paso="any"
         requerido
@@ -56,6 +57,7 @@ const titulo = computed(() => {
       />
       <CampoNumero
         v-model="edicion.saldoSegunLibrosAnteriores"
+        modo-de-entrada="text"
         :etiqueta="moneda === 'GTQ' ? ETIQUETA_DE_LIBROS_ANTERIORES : `${ETIQUETA_DE_LIBROS_ANTERIORES} (en quetzales)`"
         paso="any"
         :ayuda="AYUDA_DE_LIBROS_ANTERIORES"
