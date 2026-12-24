@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { LogIn } from 'lucide-vue-next';
+import { motivoDeSalida } from '../acceso/motivo-de-salida';
 import { usarApariencia } from '../almacenes/apariencia';
 import { usarSesion } from '../almacenes/sesion';
 import LogoAplicacion from '../componentes/LogoAplicacion.vue';
@@ -21,6 +22,7 @@ const contrasena = ref('');
 async function entrar(): Promise<void> {
   const exito = await enviar(() => sesion.iniciarSesion(usuario.value, contrasena.value));
   if (!exito) return;
+  motivoDeSalida.anotar(null);
   const destino = typeof ruta.query.volver === 'string' && ruta.query.volver.startsWith('/') ? ruta.query.volver : '/';
   await router.replace(destino);
 }
@@ -36,6 +38,9 @@ async function entrar(): Promise<void> {
       </div>
 
       <form class="space-y-4 rounded-2xl bg-white p-6 shadow-xl dark:bg-tierra-900" @submit.prevent="entrar">
+        <p v-if="motivoDeSalida.leer()" class="rounded-lg bg-trigo-300/40 p-3 text-sm" role="alert">
+          {{ motivoDeSalida.leer() }}
+        </p>
         <CampoTexto
           v-model="usuario"
           etiqueta="Usuario"

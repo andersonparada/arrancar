@@ -41,9 +41,10 @@ function faltaElLugar(contexto: Contexto, hayDondeElegir: boolean): string | nul
   const tarjeta = contexto.dia.tarjetas.find((t) => t.faltaElLugar && t.renglones.length);
   if (!tarjeta) return null;
   const titulo = tituloEn(contexto, tarjeta);
-  return hayDondeElegir
-    ? `Diga dónde se hizo ${titulo}: elija la siembra o «Trabajo general».`
-    : `${titulo}: el lugar donde se hizo ya está cerrado. Toque «Dejar como trabajo general» o avise a la oficina.`;
+  if (hayDondeElegir) return `Diga dónde se hizo ${titulo}: elija la siembra o «Trabajo general».`;
+  // Con lugar, el suyo se cerró; sin él, nunca se dijo.
+  const porque = tarjeta.lugar ? 'el lugar donde se hizo ya está cerrado' : 'falta decir dónde y no hay qué elegir';
+  return `${titulo}: ${porque}. Toque «Dejar como trabajo general» o avise a la oficina.`;
 }
 
 /** Un total escrito en una labor sin gente no se pagaría a nadie. */

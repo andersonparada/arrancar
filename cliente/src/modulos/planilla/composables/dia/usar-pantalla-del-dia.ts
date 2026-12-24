@@ -25,12 +25,15 @@ const vecindadDe = ({ cuadrilla }: Base) => ({
 
 /** Lo que dice la barra fija y qué día se ofrece después de guardar. */
 function usarResumen(base: Base, envio: ReturnType<typeof usarEnvioDelDia>) {
-  const barra = computed(() => textoDeLaBarra(base.dia.value, base.pantalla.value?.ultimoConGente ?? null));
+  const barra = computed(() => {
+    const { ultimoConGente = null, gentePosteriorDesde } = base.pantalla.value ?? {};
+    return textoDeLaBarra(base.dia.value, ultimoConGente, gentePosteriorDesde);
+  });
   const primerDia = computed(() => base.pantalla.value?.ultimoConGente === null && !base.guardado.value);
   const siguiente = computed(() =>
     envio.resultado.value ? siguienteDia(envio.resultado.value.fecha, hoyEnIso()) : null,
   );
-  return { barra, primerDia, siguiente, captura: usarAvisosDeCaptura(base.dia, base.formas) };
+  return { barra, primerDia, siguiente, captura: usarAvisosDeCaptura(base.dia, base.formas, envio.impide) };
 }
 
 /** Un enlace desde los pendientes (`?dia=…`) abre ese día: su cuadrilla, su finca y su fecha. */

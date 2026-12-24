@@ -8244,3 +8244,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, PL-DIA-10 hecho.** Medido «El día de la cuadrilla» (tiempos de captura estimados, no de una persona) y corregido lo
   que daba cifras malas o estorbaba: la propuesta ya no marca gente que no se sabe que vino, se avisa de una cantidad rara y tocar una
   casilla reemplaza su contenido. Falta verlo en un teléfono. Detalle en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.16.
+- **2026-12-23, PL-DIA-10b hecho.** Corregida la segunda medición de «El día de la cuadrilla»: ya no se pierde el toque en celular, la
+  barra es corta, con fecha atrasada se propone la gente sin marcar, la falta se guarda al marcarla y la sesión vencida lo dice y
+  vuelve al día. Falta verlo en un teléfono. Detalle en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.17.

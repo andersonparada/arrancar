@@ -20,6 +20,12 @@ export function textoDeLasHoras(dia: DiaEnEdicion, formas: Formas): string | nul
   return nombres.length ? `Faltan las horas de ${enLista(nombres)}.` : null;
 }
 
+/** A dónde lleva «Poner las horas»: solo cuando las horas son lo que impide guardar. */
+export function destinoDeLasHoras(impide: string | null, dia: DiaEnEdicion, formas: Formas) {
+  const [primera] = sinHoras(dia, formas);
+  return primera && impide === textoDeLasHoras(dia, formas) ? { clave: primera.clave } : null;
+}
+
 function faltaLaCantidad(tarjeta: TarjetaEnEdicion): boolean {
   if (!tarjeta.renglones.length) return false;
   if (tarjeta.modo === 'total_del_grupo') return comoNumero(tarjeta.total) === null;

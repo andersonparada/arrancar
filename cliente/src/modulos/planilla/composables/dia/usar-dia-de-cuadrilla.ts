@@ -5,6 +5,7 @@ import { apiDiasDeCuadrilla, type CuadrillaParaElDia } from '../../servicios/dia
 import type { ConsultaDelDia, DiaGuardado, PantallaDelDia } from '../../servicios/dias-de-cuadrilla.tipos';
 import { hoyEnIso } from '../labores/formatos';
 import { diaGuardadoEnEdicion, formasDelDia } from './dia-guardado';
+import { tomarElDia } from './dia-por-seguir';
 import { diaPropuesto, diaVacio, type DiaEnEdicion } from './edicion-del-dia';
 import { hayIncompletos, porId } from './reglas-del-dia';
 
@@ -42,6 +43,18 @@ function usarEnlazado(carga: ReturnType<typeof usarCarga<CuadrillaParaElDia[]>>,
   return { enlazado, diaCerrado, dejarElEnlace };
 }
 
+/** La última cuadrilla y hoy; o el día que quedó a medias cuando venció la sesión. */
+function usarCuadrillaYFecha(lista: Ref<CuadrillaParaElDia[]>) {
+  const pendiente = tomarElDia();
+  const cuadrillaId = ref<string | null>(null);
+  const fecha = ref(pendiente?.fecha ?? hoyEnIso());
+  watch(lista, (cuadrillas) => {
+    const suya = cuadrillas.find((c) => c.id === pendiente?.cuadrillaId)?.id;
+    cuadrillaId.value ??= suya ?? cuadrillaInicial(cuadrillas);
+  });
+  return { cuadrillaId, fecha };
+}
+
 /** Qué se está anotando: la cuadrilla (y con ella la finca) y la fecha. */
 function usarEleccion() {
   const carga = usarCarga(
@@ -49,9 +62,7 @@ function usarEleccion() {
     [] as CuadrillaParaElDia[],
     'No se pudieron traer las cuadrillas.',
   );
-  const cuadrillaId = ref<string | null>(null);
-  const fecha = ref(hoyEnIso());
-  watch(carga.datos, (lista) => (cuadrillaId.value ??= cuadrillaInicial(lista)));
+  const { cuadrillaId, fecha } = usarCuadrillaYFecha(carga.datos);
   const cuadrilla = computed(() => carga.datos.value.find((c) => c.id === cuadrillaId.value) ?? null);
   const delEnlace = usarEnlazado(carga, cuadrillaId);
   const consulta = computed<ConsultaDelDia | null>(() =>

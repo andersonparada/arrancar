@@ -50,6 +50,7 @@ export class PrepararDiaDeCuadrilla {
         ...personas,
         tarjetas: tarjetasQueSeProponen(tarjetas, lugares),
         ultimoConGente: await this.ultimoConGente(de, personas.personas),
+        gentePosteriorDesde: await this.dependencias.propuesta.gentePosteriorDesde(de),
         ...(lugares.siembras.length > 0 ? { siembras: lugares.siembras } : {}),
         formas: await this.formas(de, lugares),
         semana: await this.semana(de),

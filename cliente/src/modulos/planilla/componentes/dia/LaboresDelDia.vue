@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import * as edicion from '../../composables/dia/edicion-del-dia';
+import { mostrarLaTarjeta } from '../../composables/dia/ir-a-la-casilla';
 import type { Formas } from '../../composables/dia/reglas-del-dia';
 import type { FormaDeLaPantalla, SiembraParaLabores } from '../../servicios/dias-de-cuadrilla.tipos';
 import ElegirLabor from './ElegirLabor.vue';
@@ -20,8 +21,12 @@ const abierta = ref<number | null>(null);
 const hayFormas = computed(() => props.lista.length > 0);
 
 function abrir(clave: number | null): void {
-  if (abierta.value !== null && abierta.value !== clave) emit('cerrada');
+  const anterior = abierta.value;
+  if (anterior !== null && anterior !== clave) emit('cerrada');
   abierta.value = clave;
+  const vista = clave ?? anterior;
+  if (vista !== null && vista !== anterior) void nextTick(() => mostrarLaTarjeta(vista, 'start'));
+  else if (vista !== null && clave === null) void nextTick(() => mostrarLaTarjeta(vista, 'nearest'));
 }
 defineExpose({ abrir });
 const agregar = (forma: FormaDeLaPantalla) => abrir(edicion.agregarTarjeta(dia.value, forma, props.siembras).clave);
