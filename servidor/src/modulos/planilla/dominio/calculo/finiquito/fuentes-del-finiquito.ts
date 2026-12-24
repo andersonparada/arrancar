@@ -45,6 +45,11 @@ export class FuentesDelFiniquito {
     return new FuentesDelFiniquito(disponible, { aguinaldo, bono14: disponible.anual - aguinaldo }, new Map());
   }
 
+  /** Con lo que quedaba por fuente según la medición guardada; aguinaldo y Bono 14 ya no se distinguen. */
+  static desde(restante: Disponible): FuentesDelFiniquito {
+    return new FuentesDelFiniquito({ ...restante }, { aguinaldo: restante.anual, bono14: 0 }, new Map());
+  }
+
   copia(): FuentesDelFiniquito {
     return new FuentesDelFiniquito({ ...this.disponible }, { ...this.anual }, new Map(this.repartos));
   }

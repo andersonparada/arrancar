@@ -1,0 +1,81 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { medirRetenciones } from '../../../dominio/embargos/disputa-de-la-retencion.js';
+import { estadoDeLaLinea, type EstadoDeLaLinea } from '../../../dominio/embargos/partes-de-la-retencion.js';
+import type { LineaRetenida, MotivoDeAviso, RetencionesDeUnaPersona } from '../../../dominio/embargos/retencion.js';
+import type {
+  AprobacionesDeNotas,
+  LectorDeRetenciones,
+  PoliticasDeRetenciones,
+  PresentacionDeLaLinea,
+} from '../../puertos/puertos-de-retenciones.js';
+
+export interface DependenciasDelEstado {
+  lector: LectorDeRetenciones;
+  politicas: PoliticasDeRetenciones;
+  aprobaciones: AprobacionesDeNotas;
+}
+
+export interface LineaConEstado {
+  linea: LineaRetenida;
+  presentacion: PresentacionDeLaLinea;
+  estado: EstadoDeLaLinea;
+  avisos: MotivoDeAviso[];
+}
+
+export interface EstadoDeLasRetenciones {
+  lineas: LineaConEstado[];
+  /** Detrás de algún beneficiario hay líneas que no se ven. */
+  incompleto: boolean;
+  /** Bancos exige aprobar las notas: la separación de funciones no admite excepción. */
+  sinExcepcion: boolean;
+}
+
+interface Reglas {
+  siempre: boolean;
+  conExcepcion: boolean;
+}
+
+function lineasDe(
+  persona: RetencionesDeUnaPersona,
+  presentaciones: ReadonlyMap<string, PresentacionDeLaLinea>,
+  { siempre, conExcepcion }: Reglas,
+): LineaConEstado[] {
+  const medidas = medirRetenciones(persona, { siempre });
+  return persona.lineas.map((linea) => {
+    const medida = medidas.get(linea.lineaId)!;
+    const orden = persona.ordenes.get(linea.descuentoId);
+    const estado = estadoDeLaLinea(linea, { medida, orden, reglas: { conExcepcion } });
+    return { linea, presentacion: presentaciones.get(linea.lineaId)!, estado, avisos: medida.avisos };
+  });
+}
+
+function faltanLineas(
+  presentaciones: ReadonlyMap<string, PresentacionDeLaLinea>,
+  deVerdad: ReadonlyMap<string, number>,
+): boolean {
+  const visibles = new Map<string, number>();
+  for (const { beneficiarioId } of presentaciones.values()) {
+    if (beneficiarioId !== null) visibles.set(beneficiarioId, (visibles.get(beneficiarioId) ?? 0) + 1);
+  }
+  return [...deVerdad].some(([id, total]) => total > (visibles.get(id) ?? 0));
+}
+
+/**
+ * Lo retenido con cuánto se puede pagar hoy, medido otra vez: lo usan igual la lista y el pago, para que la pantalla no
+ * prometa lo que el pago rechaza. Corre dentro de la unidad de trabajo de quien lo llama.
+ */
+export async function estadoDeLasRetenciones(
+  { lector, politicas, aprobaciones }: DependenciasDelEstado,
+  operador: Operador,
+  { conEmbargos }: { conEmbargos: boolean },
+): Promise<EstadoDeLasRetenciones> {
+  const leidas = await lector.leer({ conEmbargos });
+  const siempre = await politicas.frenaSiempreLosAlimentos(operador);
+  const sinExcepcion = await aprobaciones.encendidas(operador);
+  const reglas = { siempre, conExcepcion: false };
+  return {
+    lineas: leidas.personas.flatMap((persona) => lineasDe(persona, leidas.lineas, reglas)),
+    incompleto: faltanLineas(leidas.lineas, leidas.lineasPorBeneficiario),
+    sinExcepcion,
+  };
+}

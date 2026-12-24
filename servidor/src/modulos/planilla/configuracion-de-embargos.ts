@@ -42,6 +42,16 @@ export const configuracionDeEmbargos: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.embargos.freno_por_alimentos_posteriores',
+    descripcion:
+      'Cuándo una orden de alimentos que llega después frena lo ya retenido de un embargo común: según lo que diga su oficio o siempre.',
+    esquema: z.enum(['segun_la_orden', 'siempre']),
+    predeterminado: 'segun_la_orden',
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.embargos.bases_permitidas',
     descripcion: 'El tope de la instalación: qué valores de la base de los embargos puede elegir una empresa.',
     esquema: z.array(z.enum(BASES)).min(1),
