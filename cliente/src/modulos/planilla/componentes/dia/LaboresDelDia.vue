@@ -3,12 +3,17 @@ import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import * as edicion from '../../composables/dia/edicion-del-dia';
 import type { Formas } from '../../composables/dia/reglas-del-dia';
-import type { FormaDeLaPantalla } from '../../servicios/dias-de-cuadrilla.tipos';
+import type { FormaDeLaPantalla, SiembraParaLabores } from '../../servicios/dias-de-cuadrilla.tipos';
 import ElegirLabor from './ElegirLabor.vue';
 import TarjetaDeLabor from './TarjetaDeLabor.vue';
 
 /** Las labores del día. Solo una abierta a la vez; al cerrarla se avisa para guardar el borrador. */
-const props = defineProps<{ formas: Formas; lista: FormaDeLaPantalla[]; puedeConfigurar: boolean }>();
+const props = defineProps<{
+  formas: Formas;
+  lista: FormaDeLaPantalla[];
+  siembras: SiembraParaLabores[];
+  puedeConfigurar: boolean;
+}>();
 const emit = defineEmits<{ cerrada: [] }>();
 const dia = defineModel<edicion.DiaEnEdicion>({ required: true });
 const abierta = ref<number | null>(null);
@@ -18,7 +23,7 @@ function abrir(clave: number | null): void {
   if (abierta.value !== null) emit('cerrada');
   abierta.value = clave;
 }
-const agregar = (forma: FormaDeLaPantalla) => abrir(edicion.agregarTarjeta(dia.value, forma).clave);
+const agregar = (forma: FormaDeLaPantalla) => abrir(edicion.agregarTarjeta(dia.value, forma, props.siembras).clave);
 function quitar(clave: number): void {
   edicion.quitarTarjeta(dia.value, clave);
   abrir(null);
@@ -43,6 +48,7 @@ function quitar(clave: number): void {
           :tarjeta="tarjeta"
           :dia="dia"
           :formas="formas"
+          :siembras="siembras"
           :abierta="abierta === tarjeta.clave"
           @alternar="abrir(abierta === tarjeta.clave ? null : tarjeta.clave)"
           @quitar="quitar(tarjeta.clave)"

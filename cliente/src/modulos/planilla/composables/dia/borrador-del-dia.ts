@@ -11,6 +11,7 @@ import {
   type TarjetaEnEdicion,
 } from './edicion-del-dia';
 import { contenidoDelDia, quienesViajan } from './envio-del-dia';
+import { lugarDelBorrador } from './lugar-del-dia';
 import { porId, type Formas } from './reglas-del-dia';
 import { sobreLasGuardadas } from './tarjetas-del-borrador';
 
@@ -48,6 +49,7 @@ function tarjetaDelBorrador(tarjeta: api.TarjetaDelEnvio, clave: number): Tarjet
     clave,
     formaDeLaborId: tarjeta.formaDeLaborId,
     dondeTexto: tarjeta.dondeTexto ?? '',
+    ...lugarDelBorrador(tarjeta.lugar),
     modo: tarjeta.modoDeCantidad ?? 'por_persona',
     total: tarjeta.totalDelGrupo ?? '',
     renglones: tarjeta.renglones.map((r) => ({

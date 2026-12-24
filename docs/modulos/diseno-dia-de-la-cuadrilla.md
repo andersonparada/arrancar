@@ -1493,7 +1493,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-7b | **Hecho (2026-12-23), ver §19.14.** Elegir las partes por labor (`partesPosibles`), envío, reintento, borrador, tira de la semana, corregir, alta de personas; pendientes y su atención en la planilla; precios pendientes; menú del caporal | Cliente | PL-DIA-4, PL-DIA-6a, PL-DIA-6b, PL-DIA-7a | Demo, bloque 1 |
 | PL-DIA-8a | **Hecho (2026-12-23), ver §19.9.** Cultivos: columnas, orden de lugares (siembra y un lote), orden de registrar labores, cambiar gente conservando la labor, enlace de tipos de labor, reportes de jornales y DPI fuera; «De Planilla» y su fecha solo por instalación, y el rechazo `siembra_se_anota_en_cultivos` | Servidor | PL-DIA-6a, CC-3, CU-CT-c, CU-5de | Demo, bloque 1 |
 | PL-DIA-8b | **Hecho (2026-12-23), ver §19.10.** Costo estimado con cargas por renglón pendiente, rechazo del cierre de siembra e impedimento al apagar Planilla. Caso 33 | Servidor | PL-DIA-8a | Demo, bloque 1 |
-| PL-DIA-9 | Siembra y lote en la pantalla, entrada en el menú de Cultivos y las tres cifras de costo en la siembra | Cliente | PL-DIA-7b, PL-DIA-8b | Demo, bloque 1 |
+| PL-DIA-9 | **Hecho (2026-12-23), ver §19.15.** Siembra y lote en la pantalla, entrada en el menú de Cultivos y las tres cifras de costo en la siembra | Cliente | PL-DIA-7b, PL-DIA-8b | Demo, bloque 1 |
 | PL-DIA-11 | **Hecho (2026-12-23), ver §19.8.** Recibo con detalle por fecha y labor; horas en el libro de salarios. Primero en recortarse de la demo; obligatorio antes del cliente | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-10 | Medición en celular, diez cuadrillas a la vez y revisión de pantallas por el agrónomo | Pruebas | PL-DIA-9 | Demo, bloque 1 |
 | PL-DIA-9b | «Cada uno en lo suyo», cantidad por área y selector de pantes y cables en el día; medir la bananera | Servidor y cliente | PL-DIA-10, CC-8, CC-8b | Demo, bloque 2 |
@@ -2131,6 +2131,37 @@ Pendientes:
 - La entrada en el menú de Cultivos, siembra y lote: PL-DIA-9.
 
 ---
+
+### 19.15 PL-DIA-9, hecho (2026-12-23)
+
+Pantallas, sin migraciones ni permisos nuevos. Del servidor, cuatro cosas que faltaban: `enSiembra` no sale en labores de
+administración o ventas; la propuesta de cierre suma el aviso `falta_la_mano_de_obra`; la rentabilidad dice «No incluye la mano de
+obra anotada en El día de la cuadrilla» (con Planilla activa y labores del día en una siembra sin cerrar antes del período); y la
+sesión lleva `cultivos.jornales.de_planilla_desde`.
+
+Decisiones:
+
+- **Una sola siembra no cuesta ningún toque:** viene elegida, «Toda la siembra». Con varias, la labor nueva dice «Falta decir dónde»
+  y no se guarda hasta elegir la siembra o «Trabajo general» (un toque). No se adivina por la labor anterior.
+- El **lote** se ofrece solo si la siembra tiene más de uno. La propuesta repite la siembra y el lote de la última vez.
+- La siembra y el lote son **fichas** (radios de verdad, con teclado), por nombre; dos con el mismo nombre llevan su código.
+- `lugar` se reenvía siempre al corregir, aunque la siembra esté cerrada o Cultivos apagado. En el borrador, `lugar` con `cicloId`
+  nulo y sin `lugares` dice que todavía falta elegir.
+- Una labor con siembra guardada que ya no se anota en siembras (cambió su destino) ofrece «Dejar como trabajo general».
+- **«Traer las labores de Cultivos»** pide confirmación y dice cuántas creó y enlazó.
+- En Cultivos: entrada «El día de la cuadrilla» (con Planilla activa); las labores del día no ofrecen anular y dicen dónde se
+  corrigen; desde `origen_desde`, «Registrar labor» no pide jornales ni tarifa.
+- **Tres cifras** en la pestaña Costos de la siembra, con el desglose plegado y lo que falta para confiar en ellas.
+- **Paso a producción:** la ventana avisa las labores pendientes a quien ve costos (usa la consulta de costos del ciclo de
+  formación); a los demás se lo dice el rechazo del servidor.
+
+Pendientes:
+
+- **No se probó en un navegador:** celular, modo oscuro, teclado, foco y el tiempo de captura quedan para PL-DIA-10.
+- La ventana de anular el día no dice que también se anulan las labores en Cultivos.
+- El resumen de solo lectura de un día y el resultado de «Guardado» no muestran el número de la labor que nació en Cultivos.
+- Varios lugares por labor y zonas (cable, válvula): CC-7, CC-8 y CC-8b.
+
 
 ---
 

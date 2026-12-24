@@ -64,6 +64,7 @@ watch(
         v-model="dia"
         :formas="formas"
         :lista="datos!.formas"
+        :siembras="datos!.siembras ?? []"
         :puede-configurar="puedeVerLabores"
         @cerrada="borrador.guardarAhora"
       />

@@ -9,6 +9,7 @@ import { detallesDeLaTarjeta, filtrarLabores } from './detalles-de-labor';
 import { FORMATOS, hoyEnIso } from './formatos';
 import { preciosCortos } from './precios-cortos';
 import { usarVentanaDeLabor } from './usar-ventana-de-labor';
+import { usarTraerDeCultivos } from './usar-traer-de-cultivos';
 import { usarVentanaDePrecio } from './usar-ventana-de-precio';
 
 const SIN_LABORES: Labor[] = [];
@@ -52,5 +53,6 @@ export function usarLabores() {
     ...usarBusqueda(lista.datos),
     ventanaDeLabor: usarVentanaDeLabor(irALaFicha),
     ventanaDePrecio: usarVentanaDePrecio(recargar),
+    traer: usarTraerDeCultivos(recargar),
   };
 }

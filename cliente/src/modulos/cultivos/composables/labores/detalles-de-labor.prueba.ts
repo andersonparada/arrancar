@@ -39,3 +39,18 @@ describe('costo de una labor', () => {
     expect(resumenDeAnulacionDeLabor(labor)).toContain('260.15');
   });
 });
+
+describe('una labor anotada en El día de la cuadrilla', () => {
+  const delDia = { ...labor, origenDeJornales: 'planilla' as const, unidades: '180.00', unidad: 'caja' };
+  const valores = (conPlanilla: boolean) => resumenDeLabor(delDia, conPlanilla).map(({ valor }) => String(valor));
+
+  it('dice quién la paga y dónde se corrige', () => {
+    expect(valores(true).join('|')).toContain('Lo paga Planilla');
+    expect(valores(true).join('|')).toContain('corríjala allí');
+    expect(valores(true).join('|')).toContain('180.00 caja');
+  });
+
+  it('sin Planilla no nombra nada de ella', () => {
+    expect(valores(false).join('|')).not.toMatch(/Planilla|cuadrilla/);
+  });
+});

@@ -191,6 +191,8 @@ export interface CuadrillaDeLaPropuesta {
 export type FormaPropuesta = Omit<FormaDeLaPantalla, 'tienePrecio' | 'enSiembra'> & {
   usaJornalDeLaPersona: boolean;
   laborId: string;
+  /** El de su labor: una de administración o de ventas no se anota en una siembra. */
+  destinoDelCosto: string | null;
 };
 
 export interface ConsultasDeLaPropuesta {

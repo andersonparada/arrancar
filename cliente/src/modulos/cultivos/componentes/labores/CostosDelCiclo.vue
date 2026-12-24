@@ -6,6 +6,7 @@ import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/format
 import { nombreDeOrigen } from '../../composables/labores/costos-del-ciclo';
 import type { usarCostosDelCiclo } from '../../composables/labores/usar-costos-del-ciclo';
 import AvisosDelCosto from './AvisosDelCosto.vue';
+import CostoConLoEstimado from './CostoConLoEstimado.vue';
 
 /** La pestaña Costos: el costo real del ciclo, lo que suma cada origen y cada fila del auxiliar (nunca se borra: anular suma una fila contraria). */
 const props = defineProps<{ auxiliar: ReturnType<typeof usarCostosDelCiclo> }>();
@@ -22,13 +23,14 @@ const { visibles, cuantosOcultos } = props.auxiliar.avisos;
   />
   <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
   <EstadoVacio
-    v-else-if="!costos.filas.length"
+    v-else-if="!costos.filas.length && !costos.manoDeObraEstimada"
     :icono="Coins"
     titulo="Todavía no hay costos"
     descripcion="Cada labor con jornales que se registre en este ciclo suma aquí su costo."
   />
   <div v-else class="space-y-4">
-    <TarjetaBase>
+    <CostoConLoEstimado v-if="costos.manoDeObraEstimada" :costos="costos" :estimada="costos.manoDeObraEstimada" />
+    <TarjetaBase v-if="costos.filas.length">
       <p class="text-xs text-tierra-500">Costo real del ciclo</p>
       <p class="text-2xl font-semibold tabular-nums">{{ formatearMonto(costos.costoReal) }}</p>
       <dl class="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
@@ -39,6 +41,7 @@ const { visibles, cuantosOcultos } = props.auxiliar.avisos;
       </dl>
     </TarjetaBase>
     <ul
+      v-if="costos.filas.length"
       class="divide-y divide-tierra-200 rounded-2xl bg-white ring-1 ring-tierra-200/70 dark:divide-tierra-700 dark:bg-tierra-800/60 dark:ring-tierra-700"
       aria-label="Detalle de los costos"
     >

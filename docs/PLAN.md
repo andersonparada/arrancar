@@ -8187,3 +8187,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pantalla, un envío que falla se reintenta sin duplicar, la semana se ve de un vistazo, los pendientes se atienden desde la planilla y los
   precios pendientes se ponen ahí o en «Labores y precios». «Jornadas de cuadrilla» pasa a «Contratistas y gente sin nombre» y «Asistencia
   del día» sale del menú. Sin probar en navegador. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.11.
+- **2026-12-23 — Cultivos PL-DIA-9 (siembra y lote en «El día de la cuadrilla»; cliente y lo mínimo del servidor).** Cada labor dice en qué
+  siembra y lote se hizo (con una sola siembra, sin ningún toque), Cultivos tiene su entrada al día, se traen sus labores a Planilla, las
+  del día ya no se anulan ni llevan jornales desde Cultivos y el costo de la siembra muestra tres cifras. La rentabilidad, la propuesta de
+  cierre y el paso a producción avisan lo que falta de mano de obra. Sin probar en navegador. Decisiones y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.15.

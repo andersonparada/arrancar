@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Inbox, Plus, SearchX } from 'lucide-vue-next';
+import { Inbox, Plus, SearchX, Sprout } from 'lucide-vue-next';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -19,11 +19,22 @@ const puedeCrear = usarSesion().puede('planilla.labores.crear');
 const pantalla = usarLabores();
 const { preciosPendientes, labores, visibles, cortos, cargando, texto, conInactivas, ventanaDeLabor: nueva } = pantalla;
 const precio = pantalla.ventanaDePrecio;
+const traer = pantalla.traer;
 </script>
 
 <template>
   <div>
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion">
+      <BotonBase
+        v-if="traer.ofrecido"
+        v-permiso="'planilla.labores.crear'"
+        variante="secundario"
+        :icono="Sprout"
+        :cargando="traer.trayendo.value"
+        @click="traer.traer"
+      >
+        Traer las labores de Cultivos
+      </BotonBase>
       <BotonBase v-permiso="'planilla.labores.crear'" :icono="Plus" @click="nueva.abrir(null)">
         {{ ventana.nuevo }}
       </BotonBase>

@@ -42,6 +42,12 @@ function demasiadasHoras(contexto: Contexto): string | null {
   return persona ? `Las horas de más de ${nombreDe(persona)} ${tope}.` : null;
 }
 
+/** Con varias siembras hay que decir cuál, o que fue trabajo general: no se adivina. */
+function faltaElLugar(contexto: Contexto): string | null {
+  const tarjeta = contexto.dia.tarjetas.find((t) => t.faltaElLugar && t.renglones.length);
+  return tarjeta ? `Diga dónde se hizo ${tituloEn(contexto, tarjeta)}: elija la siembra o «Trabajo general».` : null;
+}
+
 /** Un total escrito en una labor sin gente no se pagaría a nadie. */
 function totalSinGente(contexto: Contexto): string | null {
   const tarjeta = contexto.dia.tarjetas.find(
@@ -49,6 +55,9 @@ function totalSinGente(contexto: Contexto): string | null {
   );
   return tarjeta ? `Diga quiénes hicieron ${tituloEn(contexto, tarjeta)}, o quite la labor.` : null;
 }
+
+const enLasLabores = (contexto: Contexto): string | null =>
+  faltaElLugar(contexto) ?? faltaLaHora(contexto) ?? totalSinGente(contexto);
 
 /** Lo que hay que arreglar antes de guardar, dicho para corregirlo; nulo si se puede. */
 export function queImpideGuardar(contexto: Contexto, fecha?: string): string | null {
@@ -58,5 +67,5 @@ export function queImpideGuardar(contexto: Contexto, fecha?: string): string | n
   const sinDatos = loQueFaltaDeLasNuevas(dia, fecha);
   if (sinDatos) return sinDatos;
   if (sinCausa(dia, formas).length) return 'Diga por qué fue medio día.';
-  return faltaLaHora(contexto) ?? totalSinGente(contexto) ?? loMalEscrito(contexto) ?? demasiadasHoras(contexto);
+  return enLasLabores(contexto) ?? loMalEscrito(contexto) ?? demasiadasHoras(contexto);
 }

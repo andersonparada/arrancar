@@ -22,11 +22,15 @@ export const tarjetasQueSeProponen = (
 ): dto.TarjetaDeLaPantalla[] =>
   tarjetas.filter(({ lugar }) => !lugar || siembras.some(({ cicloId }) => cicloId === lugar.cicloId));
 
+/** Su costo no es de campo: el día no la anota en una siembra (§5.1). */
+const DESTINOS_SIN_SIEMBRA: readonly (string | null)[] = ['administracion', 'ventas'];
+
 /** Lo que de la forma ve la pantalla: nunca su labor ni cómo se le pone precio. */
 export function formaDeLaPantalla(
-  { usaJornalDeLaPersona: _, laborId, ...forma }: FormaPropuesta,
+  { usaJornalDeLaPersona: _, laborId, destinoDelCosto, ...forma }: FormaPropuesta,
   { siembras, tiposDeLaborEnlazados }: LugaresParaLabores,
 ): Omit<dto.FormaDeLaPantalla, 'tienePrecio'> {
   const enlazada = tiposDeLaborEnlazados.some(({ laborDePlanillaId }) => laborDePlanillaId === laborId);
-  return { ...forma, ...(siembras.length > 0 && enlazada ? { enSiembra: true as const } : {}) };
+  const seOfrece = siembras.length > 0 && enlazada && !DESTINOS_SIN_SIEMBRA.includes(destinoDelCosto);
+  return { ...forma, ...(seOfrece ? { enSiembra: true as const } : {}) };
 }

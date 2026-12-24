@@ -55,6 +55,10 @@ export const VENTANAS_CULTIVOS = {
     titulo: 'Campo',
     descripcion: 'Registre lo que se hizo hoy en el campo, rápido y desde el celular.',
   },
+  /** La pantalla es de Planilla; aquí solo se ofrece la entrada. */
+  diaDeCuadrilla: {
+    titulo: 'El día de la cuadrilla',
+  },
   registrarLabor: {
     titulo: 'Registrar labor',
     descripcion: 'Qué se hizo, en qué ciclo y cuántos jornales.',
