@@ -1348,7 +1348,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-k** | **Hecho dentro de CT-FI (A6, 2026-12-23; validado por `contador-guatemala`, P-4).** Incluye la nota que sale de la puente de Activos fijos (descartada como gasto o llevada a bien de control). La nota de crédito de una compra anterior que está en el Libro de compras rebaja el gasto, y no va a otros ingresos, si el ejercicio de la factura no está cerrado (E-2). Compara la fecha de efecto de la factura (la mayor entre su emisión y el inicio de la empresa); si es del sistema anterior, su emisión; se compara el **año** con el del inicio contable (ya hecho en INV-5d). Vale para toda nota, no solo de inventario (`libro-de-compras-registrado.ts`, `libro-de-compras-marca.ts`). La prueba 9 de INV-5d cambia aquí: gasto 800.00 y otros ingresos 0.00. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver `diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d», punto 7. Falta un dato en el evento: `marca_de_inventario_cambiada` solo trae la emisión y no dice si la factura está en el Libro o es del sistema anterior (`diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año», punto 4). CT-ORI-i y CT-ORI-j son otros pasos | backend | INV-5d | — |
 | **CT-ORI-l** | **Pendiente; obligatorio antes del primer cliente en producción que use Activos fijos con Contabilidad.** Costo manual de un **activo del balance** con contrapartida de resultados (`planilla_de_obra`, `donacion_recibida`, `otra`) de un ejercicio anterior: anularlo carga `ajustes_de_ejercicios_anteriores`, no el gasto ni el ingreso de este año; registrarlo abona ajustes, para lo que el evento lleva la fecha propia del costo; pasarlo a otra obra no cambia. Registro y anulación, en el mismo paso. Pruebas: anulado en otro año; anulado y registrado otra vez, con fecha de cada año; pasado a otra obra en otro año y anulado después; en una mejora con varias procedencias; anterior al inicio contable; contrapartida de balance, sin cambio; versión 1, sin cambio. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-23): CT-ORI-g, costos manuales de un bien de control», punto 3 | backend | CT-ORI-g | — |
 | **CT-LOC** | **Hecho (2026-12-23; «CT-LOC hecho» al final, con decisiones y pendientes).** Las líneas de distinta localidad o departamento ya no se juntan ni se compensan entre sí en las partidas automáticas y de apertura. Sin migración. Es el primer commit de CT-ORI-m | backend | — | — |
-| **CT-ORI-m** | **Pendiente; obligatorio antes del primer cliente en producción.** Reconocer lo ya contabilizado por la partida original y no por el enlace de hoy: (H1) una reclasificación de faltante o pérdida que se reprocesa ya en otro ejercicio no hace partida; (H2) el IVA ya declarado de una compra anulada va a `iva_por_rectificar` aunque el enlace haya cambiado; (H3) lo mismo con la nota de crédito que fue a «otros ingresos»; (H4) el soporte retirado vuelve desde la cuenta que lo recibió; (H5) el mensaje de cuenta inactiva dice cuál es y qué hacer; (H6) aviso de una cuenta sin enlace que quedó con saldo; (H8) el gasto reclasificado sale de la cuenta que lo recibió; (H9) el cierre sigue contando lo que quedó en la cuenta vieja; (H11) el recálculo de un costo corrige la cuenta que cargó la salida. Además, dos centros de costo de la misma cuenta ya no se juntan en una línea (es CT-LOC: se corrige una sola vez). Los centros de costo ya no se juntan en una línea: hecho en CT-LOC. Dictamen: «CT-ORI-m: dictamen (2026-12-23)»; diseño validado por `contador-guatemala`, con ajustes ya incorporados, y confirmado por el representante el 2026-12-23: «CT-ORI-m: diseño de datos (2026-12-23)», al final. **Se suma (2026-12-23, CT-ORI-h):** el enlace o la categoría del proveedor cambiados después de armar la apertura; la partida que anula algo recogido debe usar la cuenta que usó la apertura. Prueba: cambiar el enlace de la puente y el de Proveedores después de armar y anular la compra; las dos cuentas quedan en 0 | backend | CT-ORI-g, CT-FI, CT-ORI-h1 | — |
+| **CT-ORI-m** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-m hecho», al final).** Reconocer lo ya contabilizado por la partida original y no por el enlace de hoy: (H1) una reclasificación de faltante o pérdida que se reprocesa ya en otro ejercicio no hace partida; (H2) el IVA ya declarado de una compra anulada va a `iva_por_rectificar` aunque el enlace haya cambiado; (H3) lo mismo con la nota de crédito que fue a «otros ingresos»; (H4) el soporte retirado vuelve desde la cuenta que lo recibió; (H5) el mensaje de cuenta inactiva dice cuál es y qué hacer; (H6) aviso de una cuenta sin enlace que quedó con saldo; (H8) el gasto reclasificado sale de la cuenta que lo recibió; (H9) el cierre sigue contando lo que quedó en la cuenta vieja; (H11) el recálculo de un costo corrige la cuenta que cargó la salida. Además, dos centros de costo de la misma cuenta ya no se juntan en una línea (es CT-LOC: se corrige una sola vez). Los centros de costo ya no se juntan en una línea: hecho en CT-LOC. Dictamen: «CT-ORI-m: dictamen (2026-12-23)»; diseño validado por `contador-guatemala`, con ajustes ya incorporados, y confirmado por el representante el 2026-12-23: «CT-ORI-m: diseño de datos (2026-12-23)», al final. **Se suma (2026-12-23, CT-ORI-h):** el enlace o la categoría del proveedor cambiados después de armar la apertura; la partida que anula algo recogido debe usar la cuenta que usó la apertura. Prueba: cambiar el enlace de la puente y el de Proveedores después de armar y anular la compra; las dos cuentas quedan en 0 | backend | CT-ORI-g, CT-FI, CT-ORI-h1 | — |
 | **CT-ORI-n** | **Pendiente; obligatorio antes del primer cliente en producción.** Reclasificar un movimiento bancario (H10): en el mismo ejercicio sale de la cuenta que de verdad se usó; en otro, de resultados a resultados no hay partida y queda el aviso, y entre resultados y balance la parte de resultados va a `ajustes_de_ejercicios_anteriores`. Regla del contador en «CT-ORI-m: diseño de datos (2026-12-23)», sección 4; el momento, confirmado por el representante el 2026-12-23: no es condición de la primera demo. Evalúa también el límite (b) de H8 | backend | CT-ORI-m | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | **CT-INV-ac** (**hecho** 2026-12-22; ver «CT-INV-ac: hecho» al final) | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
@@ -8421,7 +8421,7 @@ No hay tablas nuevas.
 - **Sin llave foránea a `enlaces`:** el enlace se puede cambiar o quitar; la línea debe sobrevivirle.
 - **Sin índice nuevo:** se lee siempre por partida (`lineas_de_partida_numero_unico`) o por cuenta (`lineas_de_partida_mayor_idx`).
 - **RLS, privilegios y disparadores:** sin cambio. Rigen `aislamiento_por_empresa` y `lineas_solo_en_borrador`; Contabilidad no está en `RESTRICCIONES_DE_PRIVILEGIOS`.
-- **Migración:** una, `ct_ori_m_rol_de_la_linea`, prevista `0032`. Agrega dos columnas nulas y dos `check`. Si otra rama toma el número, se regenera al integrar.
+- **Migración:** una, `ct_ori_m_rol_de_la_linea`, quedó como `0034_ct_ori_m_rol_de_la_linea`. Agrega dos columnas nulas y dos `check`. Si otra rama toma el número, se regenera al integrar.
 - **Permisos, Excel, impresos y DTO:** sin cambio. El rol no se muestra. Tampoco cambia la auditoría: no hay borrados nuevos.
 
 #### Qué guarda cada línea
@@ -9261,7 +9261,7 @@ Contra PostgreSQL. Con E el 01/01/2027 y F el 01/02/2027, salvo donde se diga. *
 
 | Paso | Efecto |
 |---|---|
-| **CT-ORI-m** | Va después. Sus columnas `rol` y `llave` se llenan solas, porque la partida pasa por `ArmadorDeLineas`. Su migración, prevista `0032`, pasa a `0034`. Suma el caso del enlace cambiado después de armar |
+| **CT-ORI-m** | Va después. Sus columnas `rol` y `llave` se llenan solas, porque la partida pasa por `ArmadorDeLineas`. Su migración quedó en la `0034`. Suma el caso del enlace cambiado después de armar |
 | **CT-ORI-n** | Reclasificar un movimiento recogido sigue sin partida. Comparte `reglas/bancos-movimientos.ts`: va después de h3 |
 | **CT-ORI-i** | Sin cruce, salvo la vista previa de la apertura |
 | **CT-ORI-j y CT-ORI-t** | Cambian `costoSql` y la cancelación de lo que tiene partida propia. Entre los dos queda una sola regla |
@@ -9711,3 +9711,39 @@ A puede ir sola. B1 a B3 van juntos a producción: sin B3, lo registrado en un m
 5. ¿Repartir un depósito entre varios clientes queda aparte? **Recomiendo sí.**
 
 **Mientras A no esté unida**, en la demo no se abre el Auxiliar por tercero con la cuenta Clientes, ni en la empresa A ni en la B.
+
+## CT-ORI-m hecho (2026-12-24, servidor y textos del cliente)
+
+H1 a H6, H8, H9, H11 y el caso sumado por CT-ORI-h (la contraria usa la cuenta de la apertura). Migración `0034_ct_ori_m_rol_de_la_linea`.
+H10 queda en CT-ORI-n.
+
+**Decisiones al programar.**
+
+- El diseño no deja preguntas abiertas sobre H11 ni sobre el punto 5; se programó lo recomendado.
+- La contraria de algo recogido toma la cuenta de la partida de apertura del módulo que informó el rol, por rol y tercero o llave. Si no
+  hay una sola cuenta que responda, sigue el enlace de hoy (`hechos/cuentas-de-la-apertura.ts`).
+- En la vuelta de otro ejercicio, la línea de ajustes se reconoce por su rol; ya no hace falta leer la historia de la compra para eso.
+- En H11 la fecha mínima es la de la partida vigente más antigua del documento propio, sin separar las accesorias: ninguna es anterior a
+  la principal.
+- Los enlaces que se leen para decidir de qué cuenta sale algo se recuerdan **solo dentro de un evento**. El procesador vive lo que el
+  servidor y hay enlaces por empresa: guardarlos más tiempo usaba el de antes, o el de otra empresa (hay prueba).
+- El recálculo lee las partidas de todos sus documentos de una vez (`vigentesDeVarios`): las consultas no crecen con las salidas.
+
+**Cambia respecto de antes.**
+
+- El acta o el soporte de algo de otro año cuyo gasto quedó en la contabilidad **de este año** ahora sí lo mueve (H1). La pantalla y la
+  respuesta de Cultivos siguen avisando que la pérdida es de un año anterior.
+- **Por la regla de «Fecha» de H8, la devolución o la rebaja fechada antes que su nota de crédito queda con la fecha de la nota.** El
+  kardex la tiene en su día, así que entre las dos fechas el auxiliar y el mayor difieren por ese monto, y si caen en meses distintos la
+  cuadratura del primero lo marcará. La prueba de tipos cambiados fecha ahora la rebaja y la devolución el día de sus notas. **Falta que
+  `contador-guatemala` y el representante confirmen que la regla rige también aquí.**
+
+**Pendientes.**
+
+- CT-ORI-n (H10).
+- Al publicar, revisar que no haya líneas automáticas sin rol: las anteriores a la `0034` no lo tienen y la anulación de un IVA ya
+  declarado de una de ellas queda con error (`partida_sin_rol`).
+- Contra PostgreSQL hay pruebas nuevas de las protecciones de las columnas, de H6 y de H11, y las de H1 pasan por las de soporte y
+  pérdidas; H2, H3, H4, H8 y la contraria con la cuenta de la apertura con el enlace cambiado solo están probados en memoria.
+- Siguen las dos notas de «CT-LOC hecho»: el Debe del soporte completado o retirado no lleva centro de costo, y la vuelta de la puente en
+  otro ejercicio lo pierde al pasar a ajustes o a otros ingresos.

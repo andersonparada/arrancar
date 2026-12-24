@@ -8334,3 +8334,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (no se anula la planilla antes que un pago anulado en otro mes; el pago anulado sin inverso guarda su propia fecha) y
   el retiro de Cuentas por pagar y su liquidación reabierta en otro mes (se anula con inverso; migración
   `cuentas-por-pagar/0019`).
+- **2026-12-24 — CT-ORI-m (lo ya contabilizado se corrige por la partida original).** Cada línea guarda su rol y su llave
+  (migración `contabilidad/0034`) y las correcciones salen de la cuenta que de verdad se usó, no de la enlazada hoy: IVA ya
+  declarado, notas, soportes y actas, gastos reclasificados, recálculos y lo recogido por la apertura. El cierre sigue
+  avisando del saldo de una cuenta que perdió su enlace. Queda por confirmar que la devolución o rebaja fechada antes que su
+  nota quede con la fecha de la nota (`docs/modulos/diseno-contabilidad.md`, «CT-ORI-m hecho»).
