@@ -12,8 +12,15 @@ export const EXCEPCIONES: Record<string, Record<string, string[]>> = {
     'cultivos/componentes/cargos/VentanaDeAnulacionDeCargo.vue': ['activos-fijos'],
     'cultivos/composables/asignaciones/detalles-de-asignacion.ts': ['bancos', 'libro-de-compras'],
     'cultivos/composables/cargos/detalles-de-cargo.ts': ['activos-fijos'],
+    'cultivos/composables/labores/detalles-de-labor.ts': ['planilla'],
     'cultivos/composables/configuracion/reglas-de-subproducto-tras-cierre.ts': ['contabilidad'],
     'cultivos/composables/plantaciones/acciones-de-plantacion.ts': ['activos-fijos'],
+  },
+  // Solo se leen con Cultivos activo (`usarTraerDeCultivos().ofrecido`).
+  'PL-DIA-9: labores de Cultivos en Planilla': {
+    'planilla/composables/labores/traer-de-cultivos.ts': ['cultivos'],
+    'planilla/composables/labores/usar-traer-de-cultivos.ts': ['cultivos'],
+    'planilla/paginas/ListaDeLabores.vue': ['cultivos'],
   },
   // Revisadas en MOD-VIS-4: estas son legítimas (solo se leen con ese módulo activo o rotulan un dato ya guardado).
   'MOD-VIS-4: Inventarios y Ventas y cobros': {

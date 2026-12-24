@@ -111,7 +111,7 @@ describe('menú y rutas con módulos apagados', () => {
         '/cuentas-por-cobrar/sin-cartera',
         '/cuentas-por-cobrar/turnos',
       ],
-      cultivos: ['/cultivos/asignar-costos', '/cultivos/depreciacion', ...deInventarios],
+      cultivos: ['/cultivos/asignar-costos', '/cultivos/depreciacion', ...deInventarios, '/planilla/dia'],
       ganaderia: ['/ganaderia/alimento'],
       inventarios: deInventarios,
       multimoneda: ['/multimoneda/diferencial', '/multimoneda/por-revisar'],

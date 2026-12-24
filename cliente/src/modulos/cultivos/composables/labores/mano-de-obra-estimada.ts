@@ -28,7 +28,7 @@ const labores = (cuantas: number) => `${cuantas} ${cuantas === 1 ? 'labor' : 'la
 export function avisosDeLoEstimado(estimada: ManoDeObraEstimada): string[] {
   const { faltanCargas, laboresIncompletas, laboresPendientes } = estimada;
   const avisos: string[] = [];
-  if (laboresPendientes) avisos.push(`Falta que Planilla pague ${labores(laboresPendientes)}.`);
+  if (laboresPendientes) avisos.push(`Falta pagar en la planilla ${labores(laboresPendientes)}.`);
   if (laboresIncompletas) avisos.push(`Faltan precios o cantidades en ${labores(laboresIncompletas)}.`);
   if (faltanCargas) avisos.push('Faltan las cargas: póngalas en la configuración de Cultivos.');
   if (laboresIncompletas || faltanCargas) avisos.push('Todavía no sirve para sacar un costo por caja.');
