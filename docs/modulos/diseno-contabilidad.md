@@ -9589,6 +9589,8 @@ Reglas:
 
 ### 5. CT-TER-B: tablas y migración
 
+**Condiciones de seguridad (revisión de DEMO-6f, 2026-12-24), obligatorias antes del primer cliente con embargos:** (1) la glosa de un movimiento suelto a la cuenta de retenciones a terceros no lleva el beneficiario ni el concepto, porque hoy los junta; (2) el tercero de una línea que caiga en la cuenta del rol `retenciones_a_terceros_por_pagar` sale siempre con su reserva (P-14).
+
 **Migración de Bancos `0053_ct_ter_tercero_del_movimiento`.** Revisado el 2026-12-24 en todas las ramas locales y carpetas de trabajo: el último número de Bancos es 0052 y nadie usa 0053. **Contabilidad no necesita migración** (0034 sigue libre). Confirmar el número al programar.
 
 | Tabla | Columna | Restricciones e índice |
