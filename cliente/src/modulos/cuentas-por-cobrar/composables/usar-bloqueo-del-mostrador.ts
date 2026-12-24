@@ -101,6 +101,8 @@ export function usarBloqueoDelMostrador(opciones: { pausado: () => boolean; alCa
     });
     if (!entro) return;
     desbloquear(bloqueado);
+    // Con la contraseña por cambiar, la aplicación ya salió del mostrador.
+    if (sesion.debeCambiarContrasena) return;
     if (sesion.usuario?.id !== anterior) opciones.alCambiarDeUsuario();
     reiniciar();
   }
