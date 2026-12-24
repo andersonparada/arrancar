@@ -20,7 +20,7 @@ export type * from './planillas.tipos';
 /** Lo mínimo de una planilla para elegirla en una lista (lo que usa el reporte). */
 export type PlanillaDeLista = Pick<
   Planilla,
-  'id' | 'numero' | 'anio' | 'grupoDePagoId' | 'desde' | 'hasta' | 'fechaDePago' | 'estado' | 'totalNeto'
+  'id' | 'tipo' | 'numero' | 'anio' | 'grupoDePagoId' | 'desde' | 'hasta' | 'fechaDePago' | 'estado' | 'totalNeto'
 >;
 
 const RUTA = '/planilla/planillas';

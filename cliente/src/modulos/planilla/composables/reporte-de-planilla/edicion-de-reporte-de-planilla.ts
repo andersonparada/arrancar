@@ -1,4 +1,5 @@
 import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
+import { nombreDelTipoDePlanilla } from '../planillas/detalles-de-planilla';
 import type { ColumnaDelReporte, FilaDelReporte, TipoDeConcepto } from '../../servicios/reporte-de-planilla.api';
 import type { EstadoDePlanilla, PlanillaDeLista } from '../../servicios/planillas.api';
 
@@ -45,7 +46,7 @@ export function ordenarPlanillas(planillas: PlanillaDeLista[]): PlanillaDeLista[
   return [...planillas].sort((a, b) => b.hasta.localeCompare(a.hasta) || b.numero - a.numero);
 }
 
-/** El texto del selector: «5-2026 · Semanal · del 01/12/2026 al 07/12/2026 · Calculada». */
+/** El texto del selector: «5-2026 · Ordinaria · Semanal · del 01/12/2026 al 07/12/2026 · Calculada». */
 export function etiquetaDePlanilla(
   planilla: PlanillaDeLista,
   nombreDelGrupo: string | undefined,
@@ -53,6 +54,7 @@ export function etiquetaDePlanilla(
 ): string {
   const partes = [
     numeroConAnio(planilla.numero, planilla.anio),
+    nombreDelTipoDePlanilla(planilla.tipo),
     nombreDelGrupo,
     `del ${fecha(planilla.desde)} al ${fecha(planilla.hasta)}`,
     NOMBRES_DE_ESTADO[planilla.estado],

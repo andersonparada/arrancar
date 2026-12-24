@@ -53,6 +53,12 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Con el modo oscuro, los controles propios del navegador (el icono del calendario, las listas y las barras de
+     desplazamiento) también se dibujan para fondo oscuro. Al imprimir vuelve a claro. */
+  html.oscuro {
+    color-scheme: dark;
+  }
+
   body {
     @apply bg-tierra-50 text-tierra-900 antialiased dark:bg-tierra-900 dark:text-tierra-100;
   }

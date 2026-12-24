@@ -8,8 +8,11 @@ const rutaDeFuente = (archivo: string) =>
 const REGULAR = 'regular';
 const NEGRITA = 'negrita';
 const TAMANO_MINIMO = 4;
-/** Debajo de esto, lo que no se recorta se parte en dos renglones en vez de seguir achicándose. */
-const TAMANO_DE_UN_RENGLON = 5;
+/** Lo que no se recorta deja este aire antes de la columna siguiente; si no cabe así, va en dos renglones. */
+const AIRE_DEL_DATO = 3;
+/** Separación entre los dos renglones de un dato partido, y cuánto sube el primero para que quepan en la fila. */
+const PASO_DEL_RENGLON = 5;
+const SUBIDA_DEL_PRIMERO = 1.5;
 const SIN_GLIFO = '?';
 
 interface FuenteConGlifos {
@@ -31,7 +34,7 @@ export interface Estilo {
   /** Los números nunca se recortan: si no caben, se achican. */
   numero?: boolean;
   color?: string;
-  /** Un dato que no puede salir incompleto (el número de un documento): se achica y, si hace falta, va en dos renglones. */
+  /** Un dato que no puede salir incompleto (el número de un documento): va en dos renglones con la misma letra. */
   completo?: boolean;
 }
 
@@ -78,24 +81,22 @@ export class PincelDelPdf {
       : [this.recortadoAlAncho(texto, ancho, tamano), tamano];
   }
 
-  /** Dibuja todo el texto: a su tamaño, más chico o, como último recurso, en dos renglones pequeños. */
+  /**
+   * Dibuja todo el texto, sin pegarse a la columna siguiente: en un renglón o en dos, con la misma letra que los demás.
+   * Solo se achica si ni partido cabe.
+   */
   private entero(texto: string, caja: Caja, estilo: Required<Pick<Estilo, 'tamano' | 'alinear'>>): void {
     const { tamano, alinear } = estilo;
+    const ancho = caja.ancho - AIRE_DEL_DATO;
     this.doc.fontSize(tamano);
-    const cabe = Math.min(tamano, (tamano * caja.ancho) / this.doc.widthOfString(texto));
-    const renglones = cabe >= TAMANO_DE_UN_RENGLON ? [texto] : enDosRenglones(texto);
-    const medido = renglones.length === 1 ? cabe : this.tamanoDeLosRenglones(renglones, caja.ancho);
-    this.doc.fontSize(medido);
-    renglones.forEach((renglon, indice) => {
-      const opciones = { width: caja.ancho, align: alinear, lineBreak: false };
-      this.doc.text(renglon, caja.x, caja.y + indice * TAMANO_DE_UN_RENGLON, opciones);
-    });
-  }
-
-  private tamanoDeLosRenglones(renglones: string[], ancho: number): number {
-    this.doc.fontSize(TAMANO_DE_UN_RENGLON);
+    const renglones = this.doc.widthOfString(texto) <= ancho ? [texto] : enDosRenglones(texto);
     const mayor = Math.max(...renglones.map((renglon) => this.doc.widthOfString(renglon)));
-    return Math.min(TAMANO_DE_UN_RENGLON, (TAMANO_DE_UN_RENGLON * ancho) / mayor);
+    this.doc.fontSize(Math.min(tamano, (tamano * ancho) / mayor));
+    const primero = renglones.length === 1 ? caja.y : caja.y - SUBIDA_DEL_PRIMERO;
+    renglones.forEach((renglon, indice) => {
+      const opciones = { width: ancho, align: alinear, lineBreak: false };
+      this.doc.text(renglon, caja.x, primero + indice * PASO_DEL_RENGLON, opciones);
+    });
   }
 
   /** Un título fijo del programa (no del usuario) que puede ocupar varias líneas dentro de su columna. */
