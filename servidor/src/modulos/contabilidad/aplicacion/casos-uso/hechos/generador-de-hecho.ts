@@ -21,6 +21,8 @@ import type { Hecho, Omitida, Resuelta } from './salida-resuelta.js';
 
 export interface Generado {
   estado: EstadoDeHecho;
+  /** Una corrección de lo recogido por la apertura asentó en este acto la nota como quedó. */
+  asentoLaNotaNueva?: boolean;
   /** Si quedó sin partida y hay algo que revisar, por qué. */
   motivo?: string;
   /** El texto de un aviso, que se guarda aunque haya partida. */

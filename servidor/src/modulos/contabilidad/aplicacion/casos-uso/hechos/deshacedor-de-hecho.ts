@@ -123,8 +123,9 @@ export class DeshacedorDeHecho {
       (await this.loRecogido.procesar(operador, anulando)) ??
       (await this.chequeLigado.procesar(operador, anulando)) ??
       (await this.posfechado.procesar(operador, anulando));
-    // Lo que Cultivos asignó desde este origen se vuelve a planear también al corregir lo recogido.
-    if (recogida && plan.tipo === 'correccion') {
+    // Lo que Cultivos asignó desde este origen se vuelve a planear solo si aquí se asentó la nota como quedó: rehacer la
+    // contraria no cambia lo que dice el origen, y replanear movería el costo (quizá de un ejercicio ya cerrado).
+    if (recogida?.asentoLaNotaNueva) {
       await this.replanear(operador, datos, { origen: cancelacion.origen, causa: { eventoId: evento.id } });
     }
     return recogida ?? this.correccionReemplazada(datos);

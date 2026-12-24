@@ -8,6 +8,7 @@ import {
   nota,
   type BancosRecogidos,
 } from '../../../pruebas/escenario-de-bancos-recogidos.soporte.js';
+import { delMovimiento } from '../../../pruebas/escenario-de-costo-asignado.soporte.js';
 import { regenerar } from '../../../pruebas/regeneracion.soporte.js';
 import { saldoDe } from '../../../pruebas/saldos-de-partidas.soporte.js';
 
@@ -53,5 +54,91 @@ describe.each([
     expect(e.hechos.de(cambio.id)?.estado).toBe('contabilizado');
     expect(saldoDe(e, e.cuentasDeHechos.iva.id)).toBe(100_000);
     expect(saldoDe(e, e.cuentasDeHechos.gasto.id)).toBe(0);
+  });
+});
+
+async function enlazarCultivos() {
+  const crear = async (codigo: string, nombre: string) => (await e.crearDetalle({ codigo, nombre })).id;
+  const cuentas = { enProceso: await crear('1.7', 'Cultivos en proceso'), otros: await crear('1.8', 'Otros ingresos') };
+  e.enlaces.enlazar('cultivos_en_proceso', cuentas.enProceso, 'maiz');
+  e.enlaces.enlazar('otros_ingresos', cuentas.otros);
+  e.enlaces.enlazar('iva_no_acreditable', await crear('1.3', 'IVA no acreditable'));
+  e.enlaces.enlazar('ajustes_de_ejercicios_anteriores', e.cuentasDeHechos.reversa.id);
+  return cuentas;
+}
+
+const original = () => nota({ montoCentavos: 112_000 });
+const comoQuedo = () => nota({ montoCentavos: 112_000, fecha: '2026-12-15' });
+
+async function registrarYArmar() {
+  await e.avisar(e.evento('bancos.movimiento_registrado', original(), '2025-12-10T12:00:00Z'));
+  await e.armar();
+}
+
+/** La contraria queda en enero de 2027 y la nota como quedó, en diciembre de 2026. */
+async function corregirFecha() {
+  const datos = { movimientoId: 'mov-1', antes: original(), despues: comoQuedo() };
+  await e.avisar(e.evento('bancos.movimiento_corregido', datos, '2027-01-05T12:00:00Z'));
+}
+
+async function asignarCosto() {
+  const costo = delMovimiento({ fecha: '2026-12-20' }).datos;
+  await e.avisar(e.evento('cultivos.costo_asignado', costo, '2027-01-06T12:00:00Z'));
+}
+
+async function prepararConCosto() {
+  const cuentas = await enlazarCultivos();
+  await registrarYArmar();
+  await corregirFecha();
+  await asignarCosto();
+  return cuentas;
+}
+
+const delCosto = () => e.partidasAutomaticas().filter((p) => p.instantanea().origenModulo === 'cultivos.asignaciones');
+
+describe.each([
+  ['el ejercicio cerrado', [12, 13]],
+  ['solo el mes cerrado', [12]],
+])('regenerar el mes de la contraria con un costo de la nota y %s', (_, cerrados) => {
+  it('no toca el costo ni mueve resultados', async () => {
+    const cuentas = await prepararConCosto();
+    for (const mes of cerrados) e.periodos.poner(2026, mes, 'cerrado');
+    const antes = delCosto();
+
+    const { anuladas, reproceso } = await regenerar(e, 2027, 1);
+
+    expect(anuladas).toBe(1);
+    expect(reproceso).toMatchObject({ conError: 0 });
+    expect(delCosto()).toEqual(antes);
+    expect(antes).toHaveLength(1);
+    expect(saldoDe(e, cuentas.enProceso)).toBe(112_000);
+    expect(saldoDe(e, e.cuentasDeHechos.reversa.id)).toBe(0);
+    expect(saldoDe(e, cuentas.otros)).toBe(0);
+  });
+});
+
+describe('el costo asignado desde una nota que la apertura incluía', () => {
+  it('asignado antes de la corrección, sale del gasto cuando ella asienta la nota', async () => {
+    const cuentas = await enlazarCultivos();
+    await registrarYArmar();
+    await asignarCosto();
+
+    await corregirFecha();
+
+    expect(saldoDe(e, cuentas.enProceso)).toBe(112_000);
+    expect(saldoDe(e, e.cuentasDeHechos.gasto.id)).toBe(0);
+  });
+
+  it('regenerar el mes de una corrección ya reemplazada tampoco lo toca', async () => {
+    await prepararConCosto();
+    const despues = nota({ montoCentavos: 112_000, fecha: '2026-12-16' });
+    const datos = { movimientoId: 'mov-1', antes: comoQuedo(), despues };
+    await e.avisar(e.evento('bancos.movimiento_corregido', datos, '2027-02-05T12:00:00Z'));
+    e.periodos.poner(2026, 13, 'cerrado');
+    const antes = delCosto();
+
+    await regenerar(e, 2027, 1);
+
+    expect(delCosto()).toEqual(antes);
   });
 });

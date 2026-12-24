@@ -9851,6 +9851,8 @@ de un mes posterior: el hecho quedaba `contabilizado` sin partida y regenerar es
 - Al reprocesar una corrección cuya partida de la nota sigue vigente (se regeneró otro mes, por ejemplo el de una reversa),
   no se deshace ni se repite, y lo posterior y los costos no se tocan: así no se reversa en el año nuevo una nota de un
   ejercicio cerrado.
+- Con una nota que la apertura incluía vale lo mismo: los costos asignados solo se replanean en el acto que asienta la
+  nota como quedó. Regenerar el mes de su contraria la rehace sola.
 
 **Pendientes.**
 
