@@ -63,3 +63,13 @@ describe('terminar un embargo', () => {
     expect(erroresDelCierre({ ...terminar, accion: 'anular' })).toEqual({});
   });
 });
+
+describe('terminar por error de registro', () => {
+  it('no pide resolución', () => {
+    const embargo = { clase: 'embargo_comun' } as Descuento;
+    const cierre = cierreAbierto('terminar', embargo, { persona: '' });
+    const motivo = 'Se registró dos veces la orden';
+
+    expect(erroresDelCierre({ ...cierre, motivo, porErrorDeRegistro: true })).toEqual({});
+  });
+});

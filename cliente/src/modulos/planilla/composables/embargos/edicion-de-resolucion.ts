@@ -44,7 +44,9 @@ export function avisoDeFirmeza(
   resolucion: Pick<Resolucion, 'firmeza'> | null,
 ): string | null {
   const riesgo = RIESGOS_SIN_FIRMEZA[tipo];
-  if (!riesgo || resolucion?.firmeza !== 'no_consta') return null;
+  // Una resolución de devolver que no dice nada de la firmeza se trata como «No consta».
+  const firmeza = resolucion?.firmeza ?? (tipo === 'devolver' && resolucion ? 'no_consta' : null);
+  if (!riesgo || firmeza !== 'no_consta') return null;
   return `No consta que la resolución esté firme: ${riesgo}`;
 }
 

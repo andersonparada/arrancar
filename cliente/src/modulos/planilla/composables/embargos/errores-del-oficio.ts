@@ -1,5 +1,6 @@
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { preguntaQueTrae, type EdicionDelOficio } from './edicion-del-oficio';
+import { pideReceptor } from './textos-del-oficio';
 
 /** Lo del descuento que pesa al revisar el oficio. */
 export interface OrdenQueSeRevisa extends EdicionDelOficio {
@@ -31,7 +32,7 @@ const delOficio = (e: OrdenQueSeRevisa): Regla[] => [
 ];
 
 function deLaEntrega(e: OrdenQueSeRevisa): Regla[] {
-  const conTexto = e.entregaOrdenada !== null && e.entregaOrdenada !== 'al_beneficiario';
+  const conTexto = pideReceptor(e.entregaOrdenada);
   return [
     ['entregaOrdenada', !e.entregaOrdenada, 'Diga a quién manda entregar el oficio.'],
     ['receptorOrdenado', conTexto && !entre(e.receptorOrdenado, 3, 150), 'Escriba el juzgado o el titular.'],

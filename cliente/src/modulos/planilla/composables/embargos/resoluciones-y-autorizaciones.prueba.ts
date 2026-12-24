@@ -15,6 +15,8 @@ import {
 } from './edicion-de-resolucion';
 import { mensajeDelCierre, mensajeDelGuardado, quedaPorAutorizar } from './resultado-por-autorizar';
 import { efectoDeAutorizar, lineasDelCambio, porQueNoLaResuelve } from './textos-de-autorizaciones';
+import { casillaDeAutorizar } from './textos-de-autorizaciones';
+import { pideReceptor } from './textos-del-oficio';
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -192,5 +194,26 @@ describe('firmeza y a quién favorece', () => {
     expect(datosDeResolucion({ ...nombra, favoreceAEsta: 'si' }).favoreceAEsta).toBe(true);
     expect(datosDeResolucion({ ...nombra, tipo: 'no_pagar' }).favoreceAEsta).toBe(false);
     expect(datosDeResolucion(levantamiento()).favoreceAEsta).toBeNull();
+  });
+});
+
+describe('«No lo dice» y el error de registro', () => {
+  it('pide la casilla al terminar por error, y al salir de «No lo dice» sin resolución', () => {
+    const cambio = { anterior: { entrega_ordenada: 'no_lo_dice' }, nuevo: { entrega_ordenada: 'al_juzgado' } };
+
+    expect(casillaDeAutorizar({ tipo: 'terminar_por_error', cambio: null, resolucionId: null })).toContain('oficio');
+    expect(casillaDeAutorizar({ tipo: 'cambiar_entrega', cambio, resolucionId: null })).not.toBeNull();
+    expect(casillaDeAutorizar({ tipo: 'cambiar_entrega', cambio, resolucionId: 'r1' })).toBeNull();
+    expect(casillaDeAutorizar({ tipo: 'terminar', cambio: null, resolucionId: 'r1' })).toBeNull();
+  });
+
+  it('«No lo dice» no lleva juzgado ni titular', () => {
+    expect(pideReceptor('no_lo_dice')).toBe(false);
+    expect(pideReceptor('al_juzgado')).toBe(true);
+  });
+
+  it('una resolución de devolver sin firmeza avisa como si no constara', () => {
+    expect(avisoDeFirmeza('devolver', { firmeza: null })).toContain('No consta');
+    expect(avisoDeFirmeza('terminar', { firmeza: null })).toBeNull();
   });
 });

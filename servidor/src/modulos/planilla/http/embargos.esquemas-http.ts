@@ -53,6 +53,7 @@ export const esquemaDevolucion = z.object({ resolucionId: z.uuid(), monto: monto
 export const esquemaDecision = z.object({
   decision: z.enum(['autorizar', 'rechazar']),
   motivo: z.string().trim().max(300).optional(),
+  revisoElDocumento: z.boolean().optional(),
 });
 export const esquemaMotivoDeAnulacion = z.object({ motivo: textoObligatorio(300) });
 export const esquemaFiltroDeAutorizaciones = z.object({ estado: z.enum(ESTADOS_DE_AUTORIZACION).optional() });

@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { AutorizacionDesactualizada } from '../../../dominio/embargos/errores-de-embargo.js';
+import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
 import type { DescuentoDto } from '../../dto/descuento.dto.js';
 import { avisosDelEmbargo, cambiaLaRetencion } from '../descuentos/avisos-del-embargo.js';
 import type { AutorizacionDeEmbargo, ColumnasDeLaOrden } from '../../puertos/puertos-de-embargos.js';
@@ -9,28 +10,38 @@ import type { DependenciasDeEmbargos } from './dependencias-de-embargos.js';
 
 type Pedido = { operador: Operador; autorizacion: AutorizacionDeEmbargo; motivo: string };
 
+/** Cómo queda la orden según lo pedido: con su resolución, por error de registro o anulada. */
+async function cerrar(
+  { consultas, reloj }: DependenciasDeEmbargos,
+  { operador, autorizacion: { tipo, descuentoId, resolucionId }, motivo }: Pedido,
+  { descuento, antes }: { descuento: DescuentoProgramado; antes: DescuentoDto },
+) {
+  if (tipo === 'terminar') return descuento.terminar(motivo, { causa: 'manual', abonoId: null, resolucionId });
+  if (tipo === 'terminar_por_error') {
+    return descuento.terminar(motivo, { causa: 'error_de_registro', abonoId: null });
+  }
+  if ((await consultas.tieneAplicaciones(descuentoId)) || hayReintegroPorPagar(antes)) {
+    throw new AutorizacionDesactualizada();
+  }
+  descuento.anular(motivo, { fecha: await reloj.hoy(operador), usuarioId: operador.usuarioId });
+}
+
 /** Termina o anula la orden, como lo haría a mano quien lo pidió. */
 async function cerrarLaOrden(dependencias: DependenciasDeEmbargos, { operador, autorizacion, motivo }: Pedido) {
-  const { descuentos, consultas, reloj, auditoria } = dependencias;
+  const { descuentos, consultas, auditoria } = dependencias;
   const { descuentoId, tipo } = autorizacion;
   const descuento = await descuentoBloqueado(descuentos, descuentoId);
   const antes = await consultas.obtener(descuentoId);
   if (antes.estado !== 'vigente') throw new AutorizacionDesactualizada();
-  if (tipo === 'terminar') {
-    descuento.terminar(motivo, { causa: 'manual', abonoId: null, resolucionId: autorizacion.resolucionId });
-  } else {
-    if ((await consultas.tieneAplicaciones(descuentoId)) || hayReintegroPorPagar(antes)) {
-      throw new AutorizacionDesactualizada();
-    }
-    descuento.anular(motivo, { fecha: await reloj.hoy(operador), usuarioId: operador.usuarioId });
-  }
+  await cerrar(dependencias, { operador, autorizacion, motivo }, { descuento, antes });
   await descuentos.guardar(descuento);
-  const accion = tipo === 'terminar' ? ('cerrar' as const) : ('anular' as const);
+  const accion = tipo === 'anular' ? ('anular' as const) : ('cerrar' as const);
+  const anterior = tipo === 'terminar_por_error' ? { ...antes, porErrorDeRegistro: true } : antes;
   await auditoria.registrar({
     recurso: RECURSO_DE_DESCUENTOS,
     registroId: descuentoId,
     accion,
-    anterior: antes,
+    anterior,
     motivo,
   });
 }
@@ -112,6 +123,7 @@ export async function aplicarAutorizacion(dependencias: DependenciasDeEmbargos, 
   const { tipo, cambio, dejaSinEfectoAId } = pedido.autorizacion;
   if (dejaSinEfectoAId) return dependencias.autorizaciones.dejarSinEfecto(dejaSinEfectoAId);
   if (!cambio) return;
-  if (tipo === 'terminar' || tipo === 'anular') return cerrarLaOrden(dependencias, pedido);
+  if (tipo === 'terminar' || tipo === 'anular' || tipo === 'terminar_por_error')
+    return cerrarLaOrden(dependencias, pedido);
   return corregirLaOrden(dependencias, pedido);
 }

@@ -1638,3 +1638,21 @@ SELECT planilla.rellenar_quien_autorizo_la_entrega();
 SET CONSTRAINTS ALL IMMEDIATE;
 --> statement-breakpoint
 ALTER TABLE planilla.ordenes_de_embargo ENABLE TRIGGER proteger_entrega_ordenada;
+--> statement-breakpoint
+-- B3: retirar no baja el piso de lo que se calculó mientras la solicitud estaba pedida; rechazarla, sí. ¿Hay algo así?
+CREATE FUNCTION planilla.frenado_mientras_estaba_pedida(la_autorizacion uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, planilla, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM planilla.autorizaciones_de_embargos a
+      JOIN planilla.descuentos_programados d ON d.id = a.descuento_id
+      JOIN planilla.descuentos_programados o ON o.trabajador_id = d.trabajador_id AND o.empresa_id = d.empresa_id
+       AND o.clase IN ('embargo_alimentos', 'embargo_comun')
+      JOIN planilla.lineas_de_recibo l ON l.descuento_programado_id = o.id
+     WHERE a.id = la_autorizacion AND a.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+       AND l.creado_en > a.creado_en AND l.monto_en_disputa > 0);
+$$;
+--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION planilla.frenado_mientras_estaba_pedida(uuid) FROM PUBLIC;
+--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION planilla.frenado_mientras_estaba_pedida(uuid) TO arrancar_app;

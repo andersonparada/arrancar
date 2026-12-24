@@ -14,12 +14,17 @@ import {
 
 export type DecisionDeAutorizacion = 'autorizada' | 'rechazada' | 'retirada';
 
+/** Las solicitudes cuya autorización puede llevar la casilla. */
+const CON_CASILLA: readonly string[] = ['liberar', 'terminar_por_error', 'cambiar_entrega'];
+
 const ACCION = { autorizada: 'autorizar', rechazada: 'descartar', retirada: 'anular' } as const;
 
 type Datos = {
   autorizacionId: string;
   estado: DecisionDeAutorizacion;
   motivo?: string | null | undefined;
+  /** La casilla de quien autoriza: revisó la resolución o el oficio. */
+  revisoElDocumento?: boolean | undefined;
   vista: VistaDeDescuentos;
 };
 
@@ -39,7 +44,7 @@ export class ResolverAutorizacion {
 
   private async resolver(
     operador: Operador,
-    { autorizacionId, estado, motivo }: Datos,
+    { autorizacionId, estado, motivo, revisoElDocumento }: Datos,
   ): Promise<AutorizacionDeEmbargo> {
     const { autorizaciones, devoluciones, auditoria } = this.dependencias;
     const vista = await autorizaciones.obtener(autorizacionId);
@@ -48,7 +53,8 @@ export class ResolverAutorizacion {
     const antes = (await autorizaciones.obtener(autorizacionId))!;
     if (estado === 'autorizada') await this.medirOtraVez(antes);
     const escrito = motivoValido(motivo);
-    await autorizaciones.resolver(autorizacionId, { estado, motivo: escrito });
+    const marcada = estado === 'autorizada' && revisoElDocumento === true && CON_CASILLA.includes(antes.tipo);
+    await autorizaciones.resolver(autorizacionId, { estado, motivo: escrito, documentoRevisado: marcada || null });
     if (estado === 'autorizada') {
       await aplicarAutorizacion(this.dependencias, { operador, autorizacion: antes, motivo: antes.motivo });
     }

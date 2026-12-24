@@ -93,7 +93,12 @@ export interface RepositorioDeAutorizaciones {
   obtener(autorizacionId: string): Promise<AutorizacionDeEmbargo | null>;
   listar(estado: EstadoDeAutorizacion | null): Promise<AutorizacionDeEmbargo[]>;
   /** Autorizada, rechazada o retirada: quién y cuándo los pone la base. */
-  resolver(autorizacionId: string, datos: { estado: EstadoDeAutorizacion; motivo: string | null }): Promise<void>;
+  resolver(
+    autorizacionId: string,
+    datos: { estado: EstadoDeAutorizacion; motivo: string | null; documentoRevisado: boolean | null },
+  ): Promise<void>;
+  /** ¿Algo calculado mientras estaba pedida quedó en disputa? Retirarla no lo suelta; rechazarla, sí. */
+  frenadoMientrasEstabaPedida(autorizacionId: string): Promise<boolean>;
   dejarSinEfecto(autorizacionId: string): Promise<void>;
   /** ¿Hay una solicitud de ese tipo para la orden esperando respuesta? */
   hayPendiente(descuentoId: string, tipo: TipoDeAutorizacion): Promise<boolean>;
@@ -128,6 +133,9 @@ export interface ContextoDeAutorizacion {
   juzgado: string | null;
   expediente: string | null;
   solicitadaPorNombre: string;
+  /** Quién registró la orden y lo retenido de ella que no se ha entregado: lo ve quien va a decidir. */
+  ordenRegistradaPorNombre: string | null;
+  retenidoSinEntregar: string;
   resueltaPorNombre: string | null;
   /** El usuario que registró la resolución que la sustenta. */
   resolucionRegistradaPor: string | null;

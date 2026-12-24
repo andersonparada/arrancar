@@ -6,6 +6,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import {
   NOMBRES_DE_DESTINO,
   NOMBRES_DE_FIRMEZA,
+  avisoDeFirmeza,
   camposDeResolucion,
   destinosDe,
   type EdicionDeResolucion,
@@ -23,6 +24,11 @@ const destinos = computed(() =>
 );
 const firmezas = opcionesDe(NOMBRES_DE_FIRMEZA);
 const pideFirmeza = computed(() => camposDeResolucion(edicion.value.tipo).pideFirmeza);
+const aviso = computed(() =>
+  edicion.value.destinoDeLoRetenido === 'devolver_al_trabajador' && edicion.value.firmeza === 'no_consta'
+    ? avisoDeFirmeza('devolver', edicion.value)
+    : null,
+);
 const firmezaRequerida = computed(
   () => esLevantamiento.value || edicion.value.destinoDeLoRetenido === 'devolver_al_trabajador',
 );
@@ -56,6 +62,7 @@ const firmezaRequerida = computed(
       ayuda="Si el oficio no lo dice, elija «No consta». No impide devolver."
       :error="errores.firmeza"
     />
+    <p v-if="aviso" role="alert" class="text-sm text-amber-800 dark:text-amber-200">{{ aviso }}</p>
     <CampoInterruptor
       v-model="edicion.llegoDelJuzgado"
       etiqueta="Confirmo que la comunicación llegó del juzgado"

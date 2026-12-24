@@ -21,7 +21,7 @@ function delOficio({ orden }: Descuento): DetalleDeRegistro[] {
   return [
     dato('Oficio', `${orden.oficioNumero ?? 'sin número'} del ${formatearFecha(orden.oficioFecha)}`),
     dato('Recibió', formatearTexto(orden.recibidaPor)),
-    dato('Se entrega', `${entrega}: ${formatearTexto(orden.receptorOrdenado)}`, true),
+    dato('Se entrega', orden.receptorOrdenado ? `${entrega}: ${orden.receptorOrdenado}` : entrega, true),
   ];
 }
 

@@ -33,7 +33,10 @@ interface Contexto {
 /** Envía el cierre. */
 function llamarAlServidor(actual: EdicionDeCierre, id: string): Promise<DescuentoConAdvertencias> {
   if (actual.accion === 'anular') return apiDescuentos.anular(id, datosDeAnulacion(actual));
-  return apiDescuentos.terminar(id, actual.motivo.trim(), actual.resolucionId);
+  const respaldo = actual.porErrorDeRegistro
+    ? { porErrorDeRegistro: true }
+    : { resolucionId: actual.resolucionId ?? undefined };
+  return apiDescuentos.terminar(id, actual.motivo.trim(), respaldo);
 }
 
 /** Dice lo que de verdad pasó: solicitado no es terminado ni anulado. */

@@ -120,6 +120,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.lineas_de_la_retencion(uuid,uuid)',
   'planilla.nombre_para_entregar(uuid)',
   'planilla.pagos_de_retencion_sin_efectivo(date,date)',
+  'planilla.frenado_mientras_estaba_pedida(uuid)',
 ];
 
 export const INTERNAS_DE_PLANILLA: readonly string[] = [

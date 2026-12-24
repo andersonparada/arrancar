@@ -6,6 +6,8 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import {
   CAUSAS_DE_ANULACION,
+  ANTES_DEL_ERROR_DE_REGISTRO,
+  AYUDA_DEL_ERROR_DE_REGISTRO,
   TEXTOS_DE_CIERRE,
   pideCausa,
   preguntaPorLaCaja,
@@ -73,8 +75,18 @@ const resumen = computed(() =>
         :opciones-de-personas="opcionesDePersonas.filter((p) => p.valor !== edicion.descuento?.trabajadorId)"
         :puede-entregar="puedeEntregar"
       />
+      <div v-if="eligeResolucion(edicion)" class="space-y-1">
+        <label class="flex min-h-11 items-center gap-2 text-sm">
+          <input v-model="edicion.porErrorDeRegistro" type="checkbox" class="size-4" />
+          La orden está mal registrada (error de registro)
+        </label>
+        <template v-if="edicion.porErrorDeRegistro">
+          <p class="text-sm">{{ AYUDA_DEL_ERROR_DE_REGISTRO }}</p>
+          <p class="text-sm">{{ ANTES_DEL_ERROR_DE_REGISTRO }}</p>
+        </template>
+      </div>
       <ElegirResolucion
-        v-if="eligeResolucion(edicion)"
+        v-if="eligeResolucion(edicion) && !edicion.porErrorDeRegistro"
         v-model="edicion.resolucionId"
         :resoluciones="edicion.resoluciones"
         :error="errores.resolucionId"

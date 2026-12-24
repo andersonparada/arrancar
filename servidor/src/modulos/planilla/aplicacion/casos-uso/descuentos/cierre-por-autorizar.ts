@@ -41,7 +41,8 @@ async function resolucionDelCierre(
   { operador, descuento, resolucionId }: Cierre,
 ): Promise<string | null> {
   const { id, estado } = descuento.instantanea();
-  if (estado !== 'terminado') return null;
+  // Por error de registro no hay resolución que lo respalde.
+  if (estado !== 'terminado' || descuento.instantanea().cierre?.causa === 'error_de_registro') return null;
   if (!resolucionId) throw new ResolucionRequerida();
   const resolucion = await resolucionDeLaOrden(resoluciones, { resolucionId, descuentoId: id.valor });
   if (resolucion.descuentoId !== id.valor) throw new ResolucionDeOtraOrden();
@@ -64,7 +65,8 @@ export async function cierrePorAutorizar(
   const orden = cierre.descuento.instantanea();
   if (!esEmbargo(orden.clase)) return [];
   const nuevo = { estado: orden.estado, causa_del_cierre: orden.cierre?.causa ?? null };
-  const tipo = TIPOS[orden.estado as keyof typeof TIPOS];
+  const porError = nuevo.causa_del_cierre === 'error_de_registro';
+  const tipo = porError ? 'terminar_por_error' : TIPOS[orden.estado as keyof typeof TIPOS];
   const tipos = await dependencias.solicitudes.reglas.tiposPorAutorizar(orden.id.valor, nuevo);
   const resolucionId = await resolucionDelCierre(dependencias, cierre);
   if (!tipos.includes(tipo)) return [];

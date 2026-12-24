@@ -2,7 +2,7 @@
 import type { ClaseDeDescuento, Descuento } from './descuentos.tipos';
 
 export type OrigenDeLaHora = 'cedula' | 'sello' | 'correo' | 'declaracion';
-export type EntregaOrdenada = 'al_beneficiario' | 'a_una_cuenta' | 'al_juzgado';
+export type EntregaOrdenada = 'al_beneficiario' | 'a_una_cuenta' | 'al_juzgado' | 'no_lo_dice';
 export type RespuestaSobreElExpediente = 'solo_el_aumento' | 'otra_parte' | 'nuevo_total';
 export type InicioSegunElOficio = 'fecha' | 'no_lo_dice' | 'no_esta_claro';
 export type AtrasosDelOficio = 'si' | 'no_los_ordena' | 'no_esta_claro';
@@ -108,7 +108,8 @@ export type TipoDeAutorizacion =
   | 'alta_anterior'
   | 'terminar'
   | 'anular'
-  | 'quitar_autorizacion';
+  | 'quitar_autorizacion'
+  | 'terminar_por_error';
 export type EstadoDeAutorizacion = 'solicitada' | 'autorizada' | 'rechazada' | 'retirada' | 'sin_efecto';
 
 /** Algo pedido sobre una orden que todavía espera a otra persona. */
@@ -137,6 +138,11 @@ export interface Autorizacion {
   juzgado: string | null;
   expediente: string | null;
   solicitadaPorNombre: string;
+  /** Quién registró la orden y lo retenido de ella que no se ha entregado. */
+  ordenRegistradaPorNombre: string | null;
+  retenidoSinEntregar: string;
+  /** Si la retira quien la pidió, lo calculado mientras tanto sigue frenado. */
+  retirarDejaFrenado: boolean;
   resueltaPorNombre: string | null;
   esMia: boolean;
   registreLaResolucion: boolean;
