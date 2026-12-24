@@ -8311,6 +8311,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — NUM-2b (lo que la pantalla mostró de NUM-2).** Ninguna sección plegable se cierra mientras se escribe
   (antes «12.75» se guardaba como «12.70»), el aviso ya no deja la casilla sin ancho y nada mal escrito cuenta como cero
   en arqueos, sumas ni cobros. Solo cliente (`docs/modulos/diseno-empresas-de-ejemplo.md`, NUM-2b).
+- **2026-12-24 — NUM-2c (lo que la pantalla mostró de NUM-2b).** Ningún total ni aviso sale de una cifra mal escrita
+  (dice que hay cifras por revisar), los campos que faltaban lo explican al salir, el mensaje se va al corregir y el ajuste
+  de inventario cabe en 360 px. Solo cliente (`docs/modulos/diseno-empresas-de-ejemplo.md`, NUM-2c).
 - **2026-12-24 — PL-CHQ (cheque anulado sin movimiento inverso).** Al anular en Planilla un pago de sueldos, un retiro, un
   anticipo o un reintegro hechos con cheque que Bancos anula sin inverso, Contabilidad cancela la partida original en vez
   de reversarla el día de la anulación: antes el banco quedaba descuadrado entre los dos meses. Sin migraciones
