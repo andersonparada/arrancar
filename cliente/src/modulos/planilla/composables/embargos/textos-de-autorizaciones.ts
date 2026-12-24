@@ -40,9 +40,20 @@ const EFECTOS: Record<TipoDeAutorizacion, string> = {
   quitar_autorizacion: 'La devolución autorizada deja de valer: ese dinero no se podrá reintegrar con ella.',
 };
 
+const EFECTOS_CON_MONTO: Partial<Record<TipoDeAutorizacion, (monto: string) => string>> = {
+  devolver: (monto) =>
+    `Se podrán devolver ${monto} a la persona. Después lo registra en «Reintegros» una persona distinta de usted.`,
+  liberar: (monto) => `Se podrán pagar ${monto} que estaban frenados.`,
+  quitar_autorizacion: (monto) =>
+    `La devolución de ${monto} deja de valer: ese dinero no se podrá reintegrar con ella.`,
+};
+
 /** Lo que pasa si se autoriza, en una frase con el monto si lo lleva. */
-export const efectoDeAutorizar = ({ tipo, monto }: Pick<Autorizacion, 'tipo' | 'monto'>): string =>
-  monto ? `${formatearMonto(monto)}. ${EFECTOS[tipo]}` : EFECTOS[tipo];
+export function efectoDeAutorizar({ tipo, monto }: Pick<Autorizacion, 'tipo' | 'monto'>): string {
+  if (!monto) return EFECTOS[tipo];
+  const escrito = formatearMonto(monto);
+  return EFECTOS_CON_MONTO[tipo]?.(escrito) ?? `${escrito}. ${EFECTOS[tipo]}`;
+}
 
 type Formato = (valor: unknown) => string;
 
@@ -102,3 +113,6 @@ export function porQueNoLaResuelve(solicitud: Pick<Autorizacion, 'esMia' | 'regi
   if (solicitud.registreLaResolucion) return 'Usted registró la resolución que la sustenta: la autoriza otra persona.';
   return null;
 }
+
+export const YA_NO_HAY_QUE_DEVOLVER =
+  'Ya no hay ese dinero retenido: se anuló la planilla que lo retuvo u otra orden lo alcanza. No se podrá devolver.';

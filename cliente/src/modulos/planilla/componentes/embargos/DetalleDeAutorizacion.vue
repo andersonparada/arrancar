@@ -4,7 +4,11 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import { formatearFechaHora } from '@/modulos/core/utilidades/formato';
 import { detallesDeLaOrden, detallesDeLaResolucion } from '../../composables/embargos/detalles-de-autorizacion';
 import { avisoDeFirmeza } from '../../composables/embargos/edicion-de-resolucion';
-import { efectoDeAutorizar, lineasDelCambio } from '../../composables/embargos/textos-de-autorizaciones';
+import {
+  efectoDeAutorizar,
+  lineasDelCambio,
+  YA_NO_HAY_QUE_DEVOLVER,
+} from '../../composables/embargos/textos-de-autorizaciones';
 import type { DetalleDeAutorizacion } from '../../servicios/embargos.tipos';
 import OtrasOrdenes from './OtrasOrdenes.vue';
 
@@ -19,6 +23,9 @@ const aviso = computed(() => avisoDeFirmeza(solicitud.value.tipo, props.detalle.
   <div class="space-y-4 text-sm">
     <p class="rounded-xl bg-trigo-300/30 p-3 dark:bg-trigo-500/10">
       <span class="font-semibold">Si se autoriza:</span> {{ efectoDeAutorizar(solicitud) }}
+    </p>
+    <p v-if="solicitud.sinDineroQueDevolver" role="alert" class="text-amber-800 dark:text-amber-200">
+      {{ YA_NO_HAY_QUE_DEVOLVER }}
     </p>
     <p
       v-if="aviso"

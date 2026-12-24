@@ -1,6 +1,6 @@
 import type { EstadoDeLaPersona } from './descuentos-del-servidor.tipos';
 import type { AccionPosible, DatosParaCorregir } from './descuentos-del-servidor.tipos';
-import type { DatosDelOficio, OrdenDeEmbargo } from './embargos.tipos';
+import type { DatosDelOficio, OrdenDeEmbargo, SolicitudPendiente } from './embargos.tipos';
 import type { AvisoDePago, ConstanciaDeEntrega } from './pagos.tipos';
 
 export const CLASES_DE_DESCUENTO = [
@@ -64,6 +64,8 @@ export interface Descuento extends DatosParaCorregir, EstadoDeLaPersona {
   /** El beneficiario por su nombre, como lo manda el servidor. */
   beneficiario?: { id: string; nombre: string } | null;
   orden?: OrdenDeEmbargo | null;
+  /** Lo pedido sobre un embargo que espera a otra persona (solo en la lista y la ficha). */
+  solicitudesPendientes?: SolicitudPendiente[];
   /** Lo que hoy se puede hacer según el servidor, con el motivo de cada bloqueo. */
   acciones?: AccionPosible[];
   autorizacionEscrita: boolean;

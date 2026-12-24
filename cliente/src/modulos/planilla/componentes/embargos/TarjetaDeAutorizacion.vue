@@ -6,6 +6,7 @@ import { formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/fo
 import {
   NOMBRES_DE_ESTADO_DE_AUTORIZACION,
   TITULOS_DE_AUTORIZACION,
+  YA_NO_HAY_QUE_DEVOLVER,
 } from '../../composables/embargos/textos-de-autorizaciones';
 import type { Autorizacion } from '../../servicios/embargos.tipos';
 
@@ -30,6 +31,7 @@ const emit = defineEmits<{ ver: [] }>();
       Pidió {{ solicitud.solicitadaPorNombre }}, {{ formatearFechaHora(solicitud.solicitadaEn) }}
     </p>
     <p class="wrap-break-word">{{ solicitud.motivo }}</p>
+    <p v-if="solicitud.sinDineroQueDevolver" class="text-amber-800 dark:text-amber-200">{{ YA_NO_HAY_QUE_DEVOLVER }}</p>
     <div class="mt-auto flex justify-end">
       <BotonBase variante="secundario" pequeno @click="emit('ver')">
         {{ solicitud.estado === 'solicitada' ? 'Revisar' : 'Ver' }}

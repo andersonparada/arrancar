@@ -8426,3 +8426,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   el nombre del concepto del recibo, desde qué fecha se puede devolver y por qué queda retenido lo de dos órdenes; un
   embargo no cambia de persona ni de clase (migración `0136` de Planilla). **Faltan las pantallas**; detalle en
   `docs/modulos/diseno-planilla.md` §43.14.
+- **2026-12-24 — PL-EMB-1, cierre de las pantallas.** Al levantar una orden se ofrece terminarla ahí mismo; una orden ya
+  aplicada se corrige por partes (oficio, recepción y entrega); el beneficiario encuentra también empresas; lo pedido se ve
+  en la tarjeta; y las listas desplegables ya no quedan detrás de las ventanas (`docs/modulos/diseno-planilla.md` §43.14,
+  «Cierre de las pantallas»).

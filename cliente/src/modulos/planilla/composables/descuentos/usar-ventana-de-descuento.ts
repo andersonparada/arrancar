@@ -66,7 +66,8 @@ async function enviarPreguntando(edicion: Ref<EdicionDeDescuento>): Promise<Avis
   try {
     return await enviarAlServidor(edicion.value);
   } catch (error) {
-    if (error instanceof ErrorApi && error.codigo === FALTA_QUE_TRAE) edicion.value.preguntarQueTrae = true;
+    if (error instanceof ErrorApi && error.codigo === FALTA_QUE_TRAE)
+      edicion.value.expedientePreguntado = edicion.value.expediente;
     throw error;
   }
 }

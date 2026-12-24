@@ -23,8 +23,8 @@ export interface EdicionDelOficio {
   receptorOrdenado: string;
   cuentaDeEntrega: string;
   queTraeElOficio: RespuestaSobreElExpediente | null;
-  /** El servidor dijo que hay otra orden vigente con ese expediente: se pregunta qué trae. */
-  preguntarQueTrae: boolean;
+  /** El expediente del que el servidor dijo que ya hay otra orden vigente: solo con él se pregunta qué trae. */
+  expedientePreguntado: string | null;
   inicioSegunElOficio: InicioSegunElOficio | null;
   rigeDesde: string;
   traeAtrasos: AtrasosDelOficio | null;
@@ -46,7 +46,7 @@ export const oficioVacio = (): EdicionDelOficio => ({
   receptorOrdenado: '',
   cuentaDeEntrega: '',
   queTraeElOficio: null,
-  preguntarQueTrae: false,
+  expedientePreguntado: null,
   inicioSegunElOficio: null,
   rigeDesde: '',
   traeAtrasos: null,
@@ -54,8 +54,15 @@ export const oficioVacio = (): EdicionDelOficio => ({
   alcanzaLoRetenido: null,
 });
 
+/** ¿Hay que decir qué trae el oficio? Al cambiar el expediente la pregunta deja de tener sentido. */
+export const preguntaQueTrae = ({
+  expedientePreguntado,
+  expediente,
+}: Pick<EdicionDelOficio, 'expedientePreguntado'> & { expediente: string }): boolean =>
+  expedientePreguntado !== null && expedientePreguntado.trim() === expediente.trim();
+
 /** Lo guardado de la orden; una orden anterior a estos datos llega vacía para completarla. */
-export function oficioDe(orden: OrdenDeEmbargo | null | undefined): EdicionDelOficio {
+export function oficioDe(orden: OrdenDeEmbargo | null | undefined, expediente: string | null = null): EdicionDelOficio {
   if (!orden) return oficioVacio();
   return {
     oficioNumero: textoDeEdicion(orden.oficioNumero),
@@ -68,7 +75,7 @@ export function oficioDe(orden: OrdenDeEmbargo | null | undefined): EdicionDelOf
     receptorOrdenado: textoDeEdicion(orden.receptorOrdenado),
     cuentaDeEntrega: textoDeEdicion(orden.cuentaDeEntrega),
     queTraeElOficio: orden.queTraeElOficio,
-    preguntarQueTrae: orden.queTraeElOficio !== null,
+    expedientePreguntado: orden.queTraeElOficio === null ? null : (expediente ?? ''),
     inicioSegunElOficio: orden.inicioSegunElOficio,
     rigeDesde: textoDeEdicion(orden.rigeDesde),
     traeAtrasos: orden.traeAtrasos,
@@ -96,7 +103,10 @@ const deLosAlimentos = (e: EdicionDelOficio, esAlimentos: boolean) => {
 };
 
 /** Lo que se manda del oficio de un embargo. */
-export function datosDelOficio(edicion: EdicionDelOficio, esAlimentos: boolean): DatosDelOficio {
+export function datosDelOficio(
+  edicion: EdicionDelOficio & { expediente: string },
+  esAlimentos: boolean,
+): DatosDelOficio {
   const hora = textoONulo(edicion.recibidaALas);
   return {
     oficioNumero: edicion.oficioSinNumero ? null : textoONulo(edicion.oficioNumero),
@@ -106,7 +116,7 @@ export function datosDelOficio(edicion: EdicionDelOficio, esAlimentos: boolean):
     recibidaALas: hora,
     origenDeLaHora: hora ? edicion.origenDeLaHora : null,
     ...deLaEntrega(edicion),
-    queTraeElOficio: edicion.queTraeElOficio,
+    queTraeElOficio: preguntaQueTrae(edicion) ? edicion.queTraeElOficio : null,
     ...deLosAlimentos(edicion, esAlimentos),
   };
 }

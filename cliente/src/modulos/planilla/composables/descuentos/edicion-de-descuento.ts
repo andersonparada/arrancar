@@ -72,7 +72,7 @@ const partesVacias = () => ({ ...enLaLiquidacionVacia(), ...constanciaVacia(), .
 const partesDe = (descuento: Descuento) => ({
   ...enLaLiquidacionDe(descuento),
   ...constanciaDe(descuento),
-  ...oficioDe(descuento.orden),
+  ...oficioDe(descuento.orden, descuento.expediente),
 });
 
 /** La ventana abierta para un descuento nuevo; `fecha` es hoy y `trabajadorId` ya viene si se abre desde la ficha. */

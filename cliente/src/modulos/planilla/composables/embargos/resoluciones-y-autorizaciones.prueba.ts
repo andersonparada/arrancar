@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Descuento } from '../../servicios/descuentos.tipos';
 import type { Autorizacion, Resolucion, ResumenDeResoluciones } from '../../servicios/embargos.tipos';
+import { motivoDelLevantamiento } from './avisos-de-la-orden';
 import { errorDeLaNota, preguntaDe } from './decision-de-autorizacion';
 import { detallesDeLaResolucion } from './detalles-de-autorizacion';
 import { devolucionNueva, erroresDeDevolucion, resumenDeLaDevolucion } from './edicion-de-devolucion';
@@ -13,7 +14,7 @@ import {
   resolucionVacia,
 } from './edicion-de-resolucion';
 import { mensajeDelCierre, mensajeDelGuardado, quedaPorAutorizar } from './resultado-por-autorizar';
-import { lineasDelCambio, porQueNoLaResuelve } from './textos-de-autorizaciones';
+import { efectoDeAutorizar, lineasDelCambio, porQueNoLaResuelve } from './textos-de-autorizaciones';
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -71,6 +72,9 @@ describe('la devolución', () => {
     porSolicitar: '500.00',
     porReintegrar: '0.00',
     autorizadoPorUsted: false,
+    terminacion: null,
+    pendientes: [],
+    retenidoPorOtraOrden: false,
   };
 
   it('propone lo que el servidor dice y no deja pasarse', () => {
@@ -145,7 +149,23 @@ describe('lo que ve quien pide o autoriza', () => {
       porSolicitar: '500.00',
       porReintegrar: '0.00',
       autorizadoPorUsted: false,
+      terminacion: null,
+      pendientes: [],
+      retenidoPorOtraOrden: false,
     };
     expect(resumenDeLaDevolucion(devolucionNueva(resumen), 'Juan', resumen)).toContain('No consta');
+  });
+});
+
+describe('los avisos de una orden', () => {
+  it('el monto a autorizar se dice dentro de la frase', () => {
+    const efecto = efectoDeAutorizar({ tipo: 'devolver', monto: '120.00' });
+    expect(efecto).toMatch(/^Se podrán devolver Q\s?120\.00 a la persona\./);
+  });
+
+  it('terminar por lo que mandó el juzgado trae el motivo escrito', () => {
+    const levantada = { tipo: 'levantamiento' as const, numero: 'L-1', fecha: '2026-12-05' };
+    expect(motivoDelLevantamiento(levantada)).toContain('manda dejar de retener');
+    expect(motivoDelLevantamiento(levantada).length).toBeGreaterThanOrEqual(10);
   });
 });

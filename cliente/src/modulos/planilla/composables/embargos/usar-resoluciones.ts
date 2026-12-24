@@ -1,12 +1,13 @@
-import { ref } from 'vue';
+import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiDescuentos, type Descuento } from '../../servicios/descuentos.api';
-import { apiEmbargos, type ResumenDeResoluciones } from '../../servicios/embargos.api';
+import { apiEmbargos, type Resolucion, type ResumenDeResoluciones } from '../../servicios/embargos.api';
+import { resolucionQueTermina } from './avisos-de-la-orden';
 import { camposDeLaClase } from '../descuentos/campos-de-la-clase';
 import { NOMBRES_DE_CLASE } from '../descuentos/textos-de-descuentos';
 import { usarAnulacionDeResolucion } from './usar-anulacion-de-resolucion';
 import { usarDevolucion } from './usar-devolucion';
-import { usarRegistroDeResolucion } from './usar-registro-de-resolucion';
+import { usarRegistroDeResolucion, type PartesDelRegistro } from './usar-registro-de-resolucion';
 
 export interface VentanaDeLaOrden {
   abierta: boolean;
@@ -18,7 +19,11 @@ interface Contexto {
   nombreDe: (trabajadorId: string) => string;
   /** La lista de resoluciones cambió: quien tenga la orden abierta en otra ventana la vuelve a traer. */
   alCambiar: () => Promise<void>;
+  /** Terminar la orden por lo que mandó esa resolución; `null` para quien no puede. */
+  alTerminar: ((descuento: Descuento, resolucion: ResolucionQueTermina) => void) | null;
 }
+
+export type ResolucionQueTermina = Pick<Resolucion, 'id' | 'tipo' | 'numero' | 'fecha'>;
 
 const cerrada = (): VentanaDeLaOrden => ({ abierta: false, descuento: null, persona: '' });
 
@@ -56,19 +61,36 @@ function usarDatosDeLaOrden(ventana: { value: VentanaDeLaOrden }) {
   return { resumen, otras, cargando, cargar, limpiar };
 }
 
+/** Registrar una resolución, anularla y pedir la devolución; las tres refrescan lo que se ve. */
+function usarAccionesDeLaVentana(partes: {
+  ventana: Ref<VentanaDeLaOrden>;
+  resumen: Ref<ResumenDeResoluciones | null>;
+  cargar: () => Promise<void>;
+  alCambiar: () => Promise<void>;
+  terminar: PartesDelRegistro['terminar'];
+}) {
+  const { ventana, resumen, terminar } = partes;
+  const despues = async (): Promise<void> => {
+    await partes.cargar();
+    devolucion.reiniciar();
+    await partes.alCambiar();
+  };
+  const comunes = { ventana, resumen, despues };
+  const devolucion = usarDevolucion(comunes);
+  const registro = usarRegistroDeResolucion({ ...comunes, terminar });
+  return { registro, devolucion, anulacion: usarAnulacionDeResolucion(comunes) };
+}
+
 /** Las resoluciones de una orden de embargo: verlas, registrar una, anularla y pedir la devolución. */
-export function usarResoluciones({ nombreDe, alCambiar }: Contexto) {
+export function usarResoluciones({ nombreDe, alCambiar, alTerminar }: Contexto) {
   const ventana = ref<VentanaDeLaOrden>(cerrada());
   const datos = usarDatosDeLaOrden(ventana);
-  const despues = async (): Promise<void> => {
-    await datos.cargar();
-    devolucion.reiniciar();
-    await alCambiar();
-  };
-  const partes = { ventana, resumen: datos.resumen, despues };
-  const registro = usarRegistroDeResolucion(partes);
-  const anulacion = usarAnulacionDeResolucion(partes);
-  const devolucion = usarDevolucion(partes);
+  const terminar =
+    alTerminar && ((resolucion: ResolucionQueTermina) => alTerminar(ventana.value.descuento!, resolucion));
+  const { registro, anulacion, devolucion } = usarAccionesDeLaVentana({
+    ...{ ventana, resumen: datos.resumen, cargar: datos.cargar },
+    ...{ alCambiar, terminar },
+  });
 
   async function abrir(descuento: Descuento): Promise<void> {
     datos.limpiar();
@@ -80,5 +102,9 @@ export function usarResoluciones({ nombreDe, alCambiar }: Contexto) {
   }
 
   const cerrar = () => (ventana.value = cerrada());
-  return { ventana, ...datos, registro, anulacion, devolucion, abrir, cerrar };
+  const terminarLaOrden = (): void => {
+    const resolucion = resolucionQueTermina(datos.resumen.value);
+    if (resolucion) terminar?.(resolucion);
+  };
+  return { ventana, ...datos, registro, anulacion, devolucion, abrir, cerrar, terminarLaOrden };
 }

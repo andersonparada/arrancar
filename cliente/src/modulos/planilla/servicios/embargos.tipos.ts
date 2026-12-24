@@ -27,6 +27,14 @@ export interface DatosDelOficio {
   alcanzaLoRetenido: AlcanceDeLoRetenido | null;
 }
 
+export interface EntregaPorEnviar {
+  entregaOrdenada: EntregaOrdenada | null;
+  receptorOrdenado: string | null;
+  cuentaDeEntrega: string | null;
+  resolucionId: string | null;
+  motivo: string;
+}
+
 /** La orden guardada: lo del oficio, su referencia y si falta completarla. */
 export interface OrdenDeEmbargo extends DatosDelOficio {
   referencia: string;
@@ -70,6 +78,18 @@ export interface ResumenDeResoluciones {
   porSolicitar: string;
   porReintegrar: string;
   autorizadoPorUsted: boolean;
+  /** Cómo terminar hoy la orden que una resolución manda dejar de retener; `null` si nada lo manda. */
+  terminacion: FormaDeTerminar | null;
+  pendientes: SolicitudPendiente[];
+  /** Parte de lo retenido la alcanza otra orden, o una de no pagar: no se puede devolver. */
+  retenidoPorOtraOrden: boolean;
+}
+
+export type FormaDeTerminar = 'directa' | 'por_autorizar';
+
+/** Lo que responde registrar una resolución. */
+export interface ResolucionConTerminacion extends Resolucion {
+  terminacion: FormaDeTerminar | null;
 }
 
 export type TipoDeAutorizacion =
@@ -85,6 +105,15 @@ export type TipoDeAutorizacion =
   | 'anular'
   | 'quitar_autorizacion';
 export type EstadoDeAutorizacion = 'solicitada' | 'autorizada' | 'rechazada' | 'retirada' | 'sin_efecto';
+
+/** Algo pedido sobre una orden que todavía espera a otra persona. */
+export interface SolicitudPendiente {
+  id: string;
+  tipo: TipoDeAutorizacion;
+  /** El monto de una devolución; `null` en lo demás o sin ver montos. */
+  monto: string | null;
+  solicitadaEn: string;
+}
 
 export interface Autorizacion {
   id: string;
@@ -107,6 +136,8 @@ export interface Autorizacion {
   esMia: boolean;
   registreLaResolucion: boolean;
   sePuedeQuitar: boolean;
+  /** Una devolución que ya no tiene de dónde salir: lo retenido bajó (planilla anulada u otra orden). */
+  sinDineroQueDevolver?: boolean;
 }
 
 export interface DetalleDeAutorizacion {

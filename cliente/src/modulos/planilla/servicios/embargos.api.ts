@@ -4,9 +4,12 @@ import type {
   DatosDeResolucion,
   DetalleDeAutorizacion,
   EstadoDeAutorizacion,
-  Resolucion,
+  ResolucionConTerminacion,
   ResumenDeResoluciones,
+  DatosDelOficio,
+  EntregaPorEnviar,
 } from './embargos.tipos';
+import type { DescuentoConAdvertencias } from './descuentos.tipos';
 
 export type * from './embargos.tipos';
 
@@ -22,7 +25,7 @@ export class ApiEmbargos {
   }
 
   registrarResolucion(descuentoId: string, datos: DatosDeResolucion) {
-    return this.http.crear<Resolucion>(`${DE_LA_ORDEN}/${descuentoId}/resoluciones`, datos);
+    return this.http.crear<ResolucionConTerminacion>(`${DE_LA_ORDEN}/${descuentoId}/resoluciones`, datos);
   }
 
   anularResolucion(resolucionId: string, motivo: string) {
@@ -31,6 +34,22 @@ export class ApiEmbargos {
 
   solicitarDevolucion(descuentoId: string, datos: { resolucionId: string; monto: string; motivo: string }) {
     return this.http.crear<unknown>(`${DE_LA_ORDEN}/${descuentoId}/devoluciones`, datos);
+  }
+
+  /** Completa o corrige los datos del oficio, también en una orden aplicada. */
+  completarOficio(
+    descuentoId: string,
+    datos: DatosDelOficio & { alimentosAtrasadosDesde: string | null; motivo: string | null },
+  ) {
+    return this.http.reemplazar<DescuentoConAdvertencias>(`${DE_LA_ORDEN}/${descuentoId}/oficio`, datos);
+  }
+
+  cambiarEntrega(descuentoId: string, datos: EntregaPorEnviar) {
+    return this.http.reemplazar<DescuentoConAdvertencias>(`${DE_LA_ORDEN}/${descuentoId}/entrega`, datos);
+  }
+
+  corregirRecepcion(descuentoId: string, datos: { fechaDeNotificacion: string; motivo: string }) {
+    return this.http.reemplazar<DescuentoConAdvertencias>(`${DE_LA_ORDEN}/${descuentoId}/recepcion`, datos);
   }
 
   autorizaciones(estado: EstadoDeAutorizacion | null) {

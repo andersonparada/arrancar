@@ -144,14 +144,20 @@ describe('anular un reintegro', () => {
 
 describe('reintegrar un embargo', () => {
   const embargo = () => descuento({ clase: 'embargo_comun' });
+  const resumen = { porReintegrar: '0.00', autorizadoPorUsted: false, pendientes: [], retenidoPorOtraOrden: false };
 
   it('el máximo es el que dice el servidor y, sin nada, explica por qué', () => {
-    const autorizado = reintegroDeEmbargo(embargo(), { porReintegrar: '40.00', autorizadoPorUsted: false });
+    const autorizado = reintegroDeEmbargo(embargo(), { ...resumen, porReintegrar: '40.00' });
     expect(maximoAReintegrar(autorizado.descuento)).toBe(40);
     expect(autorizado.avisoDeEmbargo).toBeNull();
-    const sinNada = reintegroDeEmbargo(embargo(), { porReintegrar: '0.00', autorizadoPorUsted: false });
+    const sinNada = reintegroDeEmbargo(embargo(), resumen);
     expect(sinNada.avisoDeEmbargo).toContain('otra persona');
-    const mio = reintegroDeEmbargo(embargo(), { porReintegrar: '0.00', autorizadoPorUsted: true });
+    const mio = reintegroDeEmbargo(embargo(), { ...resumen, autorizadoPorUsted: true });
     expect(mio.avisoDeEmbargo).toContain('Usted autorizó');
+  });
+
+  it('dos órdenes sobre el mismo dinero: explica la salida y no manda a registrar otra resolución', () => {
+    const frenado = reintegroDeEmbargo(embargo(), { ...resumen, retenidoPorOtraOrden: true });
+    expect(frenado.avisoDeEmbargo).toContain('Pida instrucciones al juzgado');
   });
 });

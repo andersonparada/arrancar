@@ -87,10 +87,10 @@ function lineasAlAnular(descuento: Descuento, tratamientos: TratamientosDeCondon
   return [perdon ? SOLO_SIN_DESCONTAR : LINEA_DE_ANULAR, perdon, movimiento];
 }
 
-/** Lo que se le explica a quien va a terminar o anular: qué pasa con lo ya descontado y con el saldo. */
 const LINEA_DE_SEGUNDA_PERSONA =
   'Si la persona tiene otra orden o dinero retenido, no se hace de inmediato: queda solicitado, lo autoriza otra persona y mientras tanto sigue vigente.';
 
+/** Lo que se le explica a quien va a terminar o anular: qué pasa con lo ya descontado y con el saldo. */
 export function resumenDelCierre(
   descuento: Descuento,
   accion: AccionDeCierre,

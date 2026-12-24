@@ -1,8 +1,9 @@
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
-import type { EdicionDelOficio } from './edicion-del-oficio';
+import { preguntaQueTrae, type EdicionDelOficio } from './edicion-del-oficio';
 
 /** Lo del descuento que pesa al revisar el oficio. */
 export interface OrdenQueSeRevisa extends EdicionDelOficio {
+  expediente: string;
   fechaDeNotificacion: string;
   alimentosAtrasadosDesde: string;
 }
@@ -16,7 +17,7 @@ const entre = (texto: string, minimo: number, maximo: number): boolean =>
   texto.trim().length >= minimo && texto.trim().length <= maximo;
 
 const delOficio = (e: OrdenQueSeRevisa): Regla[] => [
-  ['queTraeElOficio', e.preguntarQueTrae && !e.queTraeElOficio, 'Diga qué trae este oficio.'],
+  ['queTraeElOficio', preguntaQueTrae(e) && !e.queTraeElOficio, 'Diga qué trae este oficio.'],
   ['oficioNumero', !e.oficioSinNumero && !e.oficioNumero.trim(), 'Escriba el número o marque que no trae.'],
   ['oficioFecha', !e.oficioFecha, 'Escriba la fecha del oficio.'],
   [

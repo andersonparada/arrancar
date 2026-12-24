@@ -7,6 +7,7 @@ import type { PermisosDeAbonos } from './abono-de-descuento';
 import { usarAbonos } from './usar-abonos';
 import { usarCondonaciones } from './usar-condonaciones';
 import { usarCierreDeDescuento } from './usar-cierre-de-descuento';
+import { usarCorreccionDeLaOrden } from '../embargos/usar-correccion-de-la-orden';
 import { usarResoluciones } from '../embargos/usar-resoluciones';
 import { usarListaDeDescuentos } from './usar-lista-de-descuentos';
 import { usarPermisosDeDescuentos } from './usar-permisos-de-descuentos';
@@ -19,10 +20,32 @@ const permisosDeAbonosDe = (
   bancosActivo: boolean,
 ): PermisosDeAbonos => ({ verMontos: permisos.verMontos, abonar: permisos.abonar, bancosActivo });
 
+/** Lo que se hace sobre un descuento ya registrado: abonos permitidos, condonaciones y corrección de la orden. */
+const usarSobreElSaldo = (contexto: Parameters<typeof usarCondonaciones>[0], permisosDeAbonos: PermisosDeAbonos) => ({
+  permisosDeAbonos,
+  condonaciones: usarCondonaciones(contexto),
+  correccionDeOrden: usarCorreccionDeLaOrden(contexto),
+});
+
 /** Terminar o anular, y las resoluciones que se registran desde ahí o desde la tarjeta. */
-function usarCierreConResoluciones(contexto: Parameters<typeof usarCondonaciones>[0], bancosActivo: boolean) {
+function usarCierreConResoluciones(
+  contexto: Parameters<typeof usarCondonaciones>[0],
+  { bancosActivo, editar }: { bancosActivo: boolean; editar: boolean },
+) {
   const cierre = usarCierreDeDescuento({ ...contexto, bancosActivo });
-  const resoluciones = usarResoluciones({ nombreDe: contexto.nombreDe, alCambiar: cierre.cargarResoluciones });
+  const resoluciones: ReturnType<typeof usarResoluciones> = usarResoluciones({
+    nombreDe: contexto.nombreDe,
+    alCambiar: async () => {
+      await cierre.cargarResoluciones();
+      await contexto.recargar();
+    },
+    alTerminar: editar
+      ? (descuento, resolucion) => {
+          resoluciones.cerrar();
+          cierre.terminarPor(descuento, resolucion);
+        }
+      : null,
+  });
   return { cierre, resoluciones };
 }
 
@@ -37,7 +60,7 @@ export function usarDescuentos(fija: { id: string; nombre: string } | null = nul
   const contexto = { trabajadorId: fija?.id ?? null, nombreDe: lista.personas.nombreDe, recargar: lista.recargar };
   const permisosDeAbonos = permisosDeAbonosDe(permisos, medios.bancosActivo);
   const accionesDe = (descuento: Descuento) => accionesDeDescuento(descuento, permisos, permisosDeAbonos);
-  const delCierre = usarCierreConResoluciones(contexto, medios.bancosActivo);
+  const delCierre = usarCierreConResoluciones(contexto, { ...permisos, bancosActivo: medios.bancosActivo });
 
   return {
     ...lista,
@@ -49,8 +72,7 @@ export function usarDescuentos(fija: { id: string; nombre: string } | null = nul
     pago: usarVentanaDePagoDeAnticipo(contexto, medios),
     ...delCierre,
     abonos: usarAbonos(contexto, medios),
-    permisosDeAbonos,
-    condonaciones: usarCondonaciones(contexto),
+    ...usarSobreElSaldo(contexto, permisosDeAbonos),
     reintegros: usarReintegros({ ...contexto, puedePagar: permisos.pagarReintegros }, medios),
     intercambio: usarIntercambio(apiDescuentos.intercambio, lista.recargar),
     puedeExcel: computed(() => permisos.verMontos && permisos.verEmbargos),

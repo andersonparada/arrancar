@@ -61,7 +61,11 @@ const sinMedios = computed(() => {
         etiqueta="Fecha"
         tipo="date"
         :maximo="hoy"
-        ayuda="Vacía: hoy."
+        :ayuda="
+          esEmbargo
+            ? 'Vacía: hoy. No puede ser anterior a lo que devuelve ni al día en que se autorizó.'
+            : 'Vacía: hoy.'
+        "
         :error="errores.fecha"
       />
     </div>

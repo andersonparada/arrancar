@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import { tituloDeResolucion } from '../../composables/embargos/edicion-de-resolucion';
+import { avisoDeFirmeza, tituloDeResolucion } from '../../composables/embargos/edicion-de-resolucion';
 import type { ResolucionDeLaOrden } from '../../servicios/embargos.tipos';
 
 /** La resolución que ordena terminar. Se ofrecen las que el servidor dice que sirven. */
@@ -29,6 +29,9 @@ const opciones = computed(() => [
     }))
     .sort((a, b) => a.texto.localeCompare(b.texto, 'es')),
 ]);
+const aviso = computed(() =>
+  avisoDeFirmeza('terminar', props.resoluciones.find(({ id }) => id === elegida.value) ?? null),
+);
 </script>
 
 <template>
@@ -41,6 +44,7 @@ const opciones = computed(() => [
       :error="requerida && !elegida ? 'Elija la resolución, o regístrela primero.' : undefined"
       ayuda="Hace falta si la persona tiene otra orden o dinero retenido; entonces otra persona lo autoriza."
     />
+    <p v-if="aviso" role="alert" class="text-sm text-amber-800 dark:text-amber-200">{{ aviso }}</p>
     <BotonBase v-if="puedeRegistrar" variante="secundario" pequeno @click="emit('registrar')">
       Registrar resolución
     </BotonBase>

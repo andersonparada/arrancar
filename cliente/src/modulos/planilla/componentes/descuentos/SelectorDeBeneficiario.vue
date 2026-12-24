@@ -3,10 +3,10 @@ import { toRef, watch } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import { usarBuscadorDePersonas } from '../../composables/trabajadores/usar-buscador-de-personas';
 
-/** A quién se le entrega lo descontado (la madre en una pensión, una cooperativa…): se busca en Terceros por nombre. Opcional. */
+/** A quién se le entrega lo descontado (la madre en una pensión, un banco, un sindicato…): se busca en Terceros. */
 defineProps<{ etiqueta: string; ayuda?: string; error?: string }>();
 const elegido = defineModel<string | null>({ required: true });
-const { opciones, buscar, recordarElegida } = usarBuscadorDePersonas(toRef(elegido));
+const { opciones, aviso, buscar, recordarElegida } = usarBuscadorDePersonas(toRef(elegido), { conEmpresas: true });
 watch(elegido, recordarElegida);
 </script>
 
@@ -16,7 +16,9 @@ watch(elegido, recordarElegida);
       v-model="elegido"
       :etiqueta="etiqueta"
       :opciones="opciones"
+      requerido
       busqueda-en-servidor
+      :aviso-en-lista="aviso"
       :error="error"
       texto-vacio="Escriba el nombre para buscar"
       @buscar="buscar"

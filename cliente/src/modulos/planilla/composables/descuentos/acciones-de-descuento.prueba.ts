@@ -34,6 +34,7 @@ describe('accionesDeDescuento', () => {
       reintegros: false,
       condonaciones: false,
       resoluciones: false,
+      corregirOrden: false,
       bloqueos: [],
     });
   });
@@ -49,6 +50,7 @@ describe('accionesDeDescuento', () => {
       reintegros: false,
       condonaciones: false,
       resoluciones: false,
+      corregirOrden: false,
       bloqueos: [],
     });
   });
@@ -65,6 +67,7 @@ describe('accionesDeDescuento', () => {
         reintegros: false,
         condonaciones: false,
         resoluciones: false,
+        corregirOrden: false,
         bloqueos: [],
       });
     }

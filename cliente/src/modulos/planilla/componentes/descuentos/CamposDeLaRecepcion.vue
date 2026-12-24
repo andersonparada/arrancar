@@ -5,7 +5,11 @@ import type { EdicionDeDescuento } from '../../composables/descuentos/edicion-de
 import { NOMBRES_DE_ORIGEN_DE_LA_HORA, opcionesDe } from '../../composables/embargos/textos-del-oficio';
 
 /** Cuándo y quién recibió el oficio; la hora es solo prueba. */
-defineProps<{ errores: Record<string, string> }>();
+defineProps<{
+  errores: Record<string, string>;
+  /** La fecha de recepción de una orden aplicada se corrige por aparte. */
+  sinFecha?: boolean;
+}>();
 const edicion = defineModel<EdicionDeDescuento>({ required: true });
 const origenes = opcionesDe(NOMBRES_DE_ORIGEN_DE_LA_HORA);
 </script>
@@ -14,6 +18,7 @@ const origenes = opcionesDe(NOMBRES_DE_ORIGEN_DE_LA_HORA);
   <fieldset class="space-y-3">
     <legend class="text-sm font-semibold">Cómo se recibió</legend>
     <CampoTexto
+      v-if="!sinFecha"
       v-model="edicion.fechaDeNotificacion"
       etiqueta="Fecha en que se recibió la orden"
       tipo="date"

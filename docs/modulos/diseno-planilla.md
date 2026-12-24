@@ -15374,6 +15374,7 @@ corrigen en ese mismo commit.
 | 3b **(hecho, 2026-12-24)** | Migración A4; levantamiento, devolución y **cierre de los demás reintegros**; aviso y rechazo neutros al aprobar. Corrige las tres pruebas que hoy reintegran un embargo vigente (`planilla-reintegros-anulacion`, `contabilidad-hechos-abonos-de-planilla` y `contabilidad-planilla-reintegros-y-deudas`) | backend | Reintegrar una orden vigente por cada forma: rechazado; `por_pagar` antiguo; levantar con otra orden: frenado; `no_lo_dice`; otra orden entre autorizar y entregar, por transferencia, con la planilla y con el finiquito: rechazado; autorizar devolver Q500, anular la planilla que los retuvo y registrar el reintegro: rechazado, y también al pagar; **quien autorizó la `devolver` la registra o la paga, por cada forma y con `avisar`: rechazado; quien la solicitó, sí puede**; cheque: rechazado; fecha anterior al devengo o a la autorización; aprobar sin `embargos.ver`: aviso y rechazo neutros |
 | 3c **(hecho, 2026-12-24)** | Pantalla 1: formulario del embargo con los datos nuevos, resoluciones, devolución y bandeja | frontend | Lógica pura; alimentos con y sin atrasos; separar en dos órdenes; móvil |
 | 1 a 3, cierre del servidor **(hecho, 2026-12-24)** | Migración A5 (`0136`); lo visto en pantalla: aviso del levantamiento que ya rige, nombre del concepto en el recibo, solicitudes pendientes por orden, mensajes de la fecha y de las dos órdenes | backend | `planilla-embargos-cierre*.api.prueba.ts` |
+| 1 a 3, cierre de las pantallas **(hecho, 2026-12-24)** | Puntos 1 a 6 y 8 a 13 de lo visto en pantalla (ver «Cierre de las pantallas») | frontend | `correccion-de-la-orden`, `aviso-de-busqueda` y `panel-flotante.prueba.ts`; listas y Escape comprobados en Chromium a 1366 y 360 px |
 | 4 | Migraciones B y medición al calcular, planilla y finiquito; el tercero de los eventos sale de `beneficiario_acreditado_id` | backend | Q700/Q700; ajuste arriba y abajo; tres órdenes; **B anterior sin confirmar, con A ya vigente: en la línea de B, Q300 seguros y Q400 en disputa; en la de A, cero; igual con la solicitud pendiente, retirada y rechazada**; cambio de recepción que mueve la clase: cuenta en las dos; `terminar` por autorizar: lo nuevo de esa orden queda frenado; bajar la cuota o correr el inicio antes de calcular: sigue frenado; con la solicitud de bajar o cerrar los alimentos pendiente, lo que el común retendría de más queda frenado; prueba estática del lector único; el recibo no la muestra en API, PDF ni Excel; lo retenido no cambia en ninguna prueba existente |
 | 5 | Migraciones C, lista, medición al pagar con los alimentos posteriores, pago, comprobante y anulación; anular planilla; aviso de Bancos. Declara los permisos `retenciones.ver`, `.pagar` y `.anular`, y las configuraciones `separacion_al_pagar` y `freno_por_alimentos_posteriores` | backend | Doble envío; dos pagos, y pago con reintegro, a la vez; **la línea de B sin confirmar paga Q300 y no Q700, en los tres estados de la solicitud**; pagar una cuota al sindicato y luego reintegrarla: rechazado, también con el reintegro `por_pagar`; **enero pagado, febrero retenido y un reintegro con fecha de enero: rechazado; igual un pago con fecha pasada tras un reintegro, y si el negativo cae en un día posterior**; enero pagado, febrero sin pagar y un reintegro: anular febrero, rechazado; anular por error, confirmar, registrar de nuevo y pagar; orden con `creado_por` o `receptor_fijado_por` nulos: bloquea la parte sin disputa; alta de otra orden mientras se paga; orden que aparece después; recibo sin medir; línea fuera del alcance; quien registró, aprobó o fijó el receptor; aprobación de Bancos encendida, y con la consulta fallando: bloquea; `sin_banco` con Bancos encendido y `transferencia` con Bancos apagado: rechazados; nombre del tercero cambiado; **entrega, cuenta o tercero acreditado distintos de los de la orden o la línea, por SQL: rechazado; anular un pago después de un `cambiar_entrega`: se puede**; orden recién llegada con fecha de pago pasada; fecha del pago anterior a la fecha de pago de la planilla; pagar de nuevo o anular la planilla antes de la reversa, también la de un reintegro; anulación con `misma_fecha` y el mes abierto: pago y evento con la fecha del inverso; **con el mes del pago cerrado: `fechaExacta`, y la misma fecha abierta en banco, pago y evento**; anular la planilla sin `embargos.ver`: texto neutro. **Alimentos posteriores:** cada fila de la tabla de §43.5; Q900 y Q500 de atrasos: Q400 pagables y Q500 frenados; recibidos el 20 de diciembre y que rigen desde el 1 de noviembre: alcanzan los dos meses; aclarar el oficio con segunda persona suelta lo frenado; `siempre` |
 | 6 | Liberación: solicitar, autorizar, retirar y pagar | backend | Orden no nombrada sigue frenada; favorece a otra: rechazada; nueva orden entre autorizar y pagar; cambiar el receptor o el nombre del tercero después de autorizar deja de servir; quien autoriza no paga, tampoco con `avisar` ni siendo superacceso; **con dos usuarios, X registra la orden y fija el receptor, Y autoriza y X paga**; `excepcion` en lo liberado: rechazada; lo detenido por una `no_pagar` solo sale con una resolución posterior |
@@ -15553,11 +15554,33 @@ Decisiones al programar:
 
 Pendiente:
 
-- Las pantallas de todo lo anterior (buscador de beneficiario con instituciones, listas detrás de la ventana, ficha de la
-  orden y lo demás de «En pantalla»).
+- Las pantallas de todo lo anterior: **hechas** (ver «Cierre de las pantallas»).
 - Una sola persona puede cambiar `trae_atrasos` o el alcance de unos alimentos sin aplicar cuando lo retenido es de otros
   alimentos con prioridad (sigue la letra de §43.3 c): se cierra junto con lo abierto de las fechas.
 - El código `embargo_sin_orden` lo usan dos rechazos distintos.
+
+#### Cierre de las pantallas (2026-12-24)
+
+Solo cliente, sin permisos, rutas ni migraciones. Decisiones de interfaz:
+
+- **Levantamiento:** al registrar una resolución que ya manda dejar de retener se ofrece terminar la orden ahí mismo (o
+  pedirlo, si lo autoriza otra persona), con la resolución elegida y el motivo escrito. La ventana de resoluciones lo sigue
+  diciendo mientras la orden esté vigente, y la ficha de la planilla y su aprobación muestran las advertencias.
+- **Orden ya aplicada:** botón «Corregir datos de la orden» con tres partes (oficio, fecha de recepción y entrega), cada una
+  con su ruta. No ofrece juzgado, expediente, lo retenido ni beneficiario, y ningún texto manda terminar la orden. La entrega
+  no se ofrece sin completar el oficio, ni una parte que ya está pedida. Adelanta esa parte de la ficha de la orden (paso 9).
+- **Beneficiario:** busca personas y empresas, es obligatorio en toda retención a un tercero y dice cuando no encuentra.
+- **Pendientes a la vista:** la tarjeta y las resoluciones dicen qué espera autorización y no vuelven a ofrecerlo.
+- **Componentes comunes:** las listas quedan sobre las ventanas apiladas, se abren hacia arriba si no caben y Escape cierra
+  solo la lista.
+
+Pendiente:
+
+- El resto de la ficha de la orden (paso 9) y el botón «Confirmar la anulación por error».
+- El punto 7 (quien no ve embargos, o los conceptos, ve códigos en el recibo en pantalla) no entró en este paso.
+- El mensaje de la fecha mínima de una devolución solo se conoce al intentar registrarla.
+- Recorrer las pantallas completas en el navegador con datos; revisión de textos (`abogado-laboral-guatemala`) y de
+  `seguridad`.
 
 ### 43.15 Preguntas y respuestas
 

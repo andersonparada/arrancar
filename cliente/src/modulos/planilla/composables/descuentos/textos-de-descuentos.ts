@@ -8,6 +8,7 @@ import type {
   FormaDePagoDeAnticipo,
 } from '../../servicios/descuentos.tipos';
 import { NOMBRES_DE_CONSTANCIA, NOMBRES_DE_SUBTIPO } from './constancia-de-descuento';
+import { detallesDelTercero } from './detalles-del-embargo';
 import { planillasDelAnticipo } from './edicion-de-anticipo';
 import { NOMBRES_DE_MEDIDA } from './edicion-en-la-liquidacion';
 
@@ -110,8 +111,9 @@ export function detallesDeDescuento(descuento: Descuento, nombreDePersona: strin
   if (cobro) detalles.push({ etiqueta: 'Cobro', valor: cobro });
   if (descuento.montoTotal !== null) detalles.push(...detallesDeSaldo(descuento));
   detalles.push(...detallesDeLaDeuda(descuento));
-  if (descuento.juzgado) detalles.push({ etiqueta: 'Juzgado', valor: descuento.juzgado });
+  if (descuento.juzgado) detalles.push({ etiqueta: 'Juzgado', valor: descuento.juzgado, largo: true });
   if (descuento.expediente) detalles.push({ etiqueta: 'Expediente', valor: descuento.expediente });
+  detalles.push(...detallesDelTercero(descuento));
   detalles.push(...detallesDelFiniquito(descuento));
   detalles.push(...detallesDeLaSituacion(descuento));
   if (descuento.motivo) detalles.push({ etiqueta: 'Motivo', valor: descuento.motivo, largo: true });

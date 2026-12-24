@@ -5,6 +5,7 @@ import { erroresDelOficio, type OrdenQueSeRevisa } from './errores-del-oficio';
 const comun = (cambios: Partial<OrdenQueSeRevisa> = {}): OrdenQueSeRevisa => ({
   ...oficioVacio(),
   fechaDeNotificacion: '2026-10-05',
+  expediente: 'E-1',
   alimentosAtrasadosDesde: '',
   oficioNumero: 'O-15',
   oficioFecha: '2026-10-01',
@@ -49,7 +50,9 @@ describe('erroresDelOficio', () => {
   });
 
   it('cuando el servidor pregunta qué trae el oficio, hay que contestar', () => {
-    expect(erroresDelOficio(comun({ preguntarQueTrae: true }), false)).toHaveProperty('queTraeElOficio');
+    expect(erroresDelOficio(comun({ expedientePreguntado: 'E-1', expediente: 'E-1' }), false)).toHaveProperty(
+      'queTraeElOficio',
+    );
   });
 });
 
@@ -85,5 +88,14 @@ describe('atrasosPorSeparar', () => {
     expect(atrasosPorSeparar('2026-04-04', '2026-10-05')).toBe(true);
     expect(atrasosPorSeparar('2026-04-05', '2026-10-05')).toBe(false);
     expect(atrasosPorSeparar('', '2026-10-05')).toBe(false);
+  });
+});
+
+describe('la pregunta de qué trae el oficio', () => {
+  it('se va al cambiar el expediente y no se manda la respuesta', () => {
+    const otro = comun({ expedientePreguntado: 'E-1', expediente: 'E-2', queTraeElOficio: 'otra_parte' });
+    expect(erroresDelOficio({ ...otro, queTraeElOficio: null }, false)).toEqual({});
+    expect(datosDelOficio(otro, false).queTraeElOficio).toBeNull();
+    expect(datosDelOficio({ ...otro, expediente: 'E-1' }, false).queTraeElOficio).toBe('otra_parte');
   });
 });

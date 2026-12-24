@@ -4,7 +4,6 @@ import type {
   DatosDeAnulacion,
   DatosDeAprobacion,
   DatosDePlanillaNueva,
-  ComputoDeFiniquito,
   FichaDeAprobacion,
   FiltroDePlanillas,
   Planilla,
@@ -14,6 +13,7 @@ import type {
   SugerenciaDePlanilla,
 } from './planillas.tipos';
 import type { JornadasDeLaPlanilla } from './jornadas.tipos';
+import type { ComputoDeFiniquito } from './planillas-computos.tipos';
 
 export type * from './planillas.tipos';
 

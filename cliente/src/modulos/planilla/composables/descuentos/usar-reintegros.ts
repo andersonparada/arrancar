@@ -50,14 +50,40 @@ const nuevoPara = (
     chequeraId: unicaOpcion(medios.opcionesDeChequeras.value),
   });
 
-/** Envía el reintegro; si Bancos pide aprobación, la ventana pasa a ofrecer devolverlo con la planilla. */
-async function registrar(edicion: Ref<EdicionDeReintegro>, descuentoId: string) {
+/** El código con que el servidor dice desde qué fecha se puede devolver lo retenido de un embargo. */
+const FECHA_ANTERIOR = 'devolucion_con_fecha_anterior';
+
+/**
+ * Envía el reintegro; si Bancos pide aprobación, la ventana pasa a ofrecer devolverlo con la planilla. Un rechazo por
+ * la fecha se deja además junto al campo, con la fecha desde la que sí se puede.
+ */
+async function registrar(edicion: Ref<EdicionDeReintegro>, descuentoId: string, marcarFecha: (texto: string) => void) {
   try {
     return await apiDescuentos.reintegrar(descuentoId, datosDelReintegro(edicion.value));
   } catch (error) {
     if (error instanceof ErrorApi && error.codigo === REINTEGRO_PIDE_APROBACION) edicion.value.pideAprobacion = true;
+    if (error instanceof ErrorApi && error.codigo === FECHA_ANTERIOR) marcarFecha(error.message);
     throw error;
   }
+}
+
+/** Manda el reintegro y, si lo rechazan por la fecha, lo marca en su campo; devuelve si se registró. */
+async function enviarElReintegro(
+  partes: {
+    edicion: Ref<EdicionDeReintegro>;
+    formulario: ReturnType<typeof usarFormulario>;
+    avisos: ReturnType<typeof usarAvisos>;
+  },
+  descuentoId: string,
+): Promise<boolean> {
+  const { edicion, formulario, avisos } = partes;
+  let deLaFecha = '';
+  const bien = await formulario.enviar(async () => {
+    const { advertencias } = await registrar(edicion, descuentoId, (texto) => (deLaFecha = texto));
+    mostrarAdvertencias(avisos, advertencias);
+  });
+  if (!bien && deLaFecha) formulario.errores.value = { fecha: deLaFecha };
+  return bien;
 }
 
 /** Registrar un reintegro: se revisa, se confirma con lo que va a pasar y se envía. */
@@ -73,8 +99,7 @@ function usarRegistro(edicion: Ref<EdicionDeReintegro>, medios: Medios, alTermin
     const mensaje = resumenDelReintegro(actual, medioElegido(medios, actual));
     const opciones = { titulo: 'Confirmar el reintegro', mensaje, textoConfirmar: 'Registrar reintegro' };
     if (!(await avisos.confirmar(opciones))) return;
-    const enviar = async () => mostrarAdvertencias(avisos, (await registrar(edicion, id)).advertencias);
-    if (!(await formulario.enviar(enviar))) return;
+    if (!(await enviarElReintegro({ edicion, formulario, avisos }, id))) return;
     await alTerminar('Reintegro registrado.');
     edicion.value.pideAprobacion = edicion.value.conLaPlanilla = false;
     edicion.value.monto = '';

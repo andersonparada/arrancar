@@ -65,6 +65,7 @@ const sinNada = computed(
           @reintegros="pantalla.reintegros.abrir(descuento)"
           @condonaciones="pantalla.condonaciones.abrir(descuento)"
           @resoluciones="pantalla.resoluciones.abrir(descuento)"
+          @corregir-orden="pantalla.correccionDeOrden.abrir(descuento)"
           @otro-igual="pantalla.descuento.abrirComoOtroIgual(descuento)"
         />
       </li>

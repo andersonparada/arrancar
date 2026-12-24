@@ -3,6 +3,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { NOMBRES_DE_CLASE } from '../../composables/descuentos/textos-de-descuentos';
 import type { usarResoluciones } from '../../composables/embargos/usar-resoluciones';
+import AvisosDeLaOrden from './AvisosDeLaOrden.vue';
 import CamposDeResolucion from './CamposDeResolucion.vue';
 import ListaDeResoluciones from './ListaDeResoluciones.vue';
 import PedirDevolucion from './PedirDevolucion.vue';
@@ -37,6 +38,7 @@ const { edicion, errores, enviando } = registro;
         <CamposDeResolucion v-model="edicion" :errores="errores" :otras="otras" />
       </form>
       <template v-else-if="resumen">
+        <AvisosDeLaOrden :resumen="resumen" :puede-terminar="puedeRegistrar" @terminar="pantalla.terminarLaOrden" />
         <ListaDeResoluciones
           :resoluciones="resumen.resoluciones"
           :anulacion="anulacion"

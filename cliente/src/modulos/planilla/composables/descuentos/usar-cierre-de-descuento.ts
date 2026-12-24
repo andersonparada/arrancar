@@ -3,6 +3,8 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiDescuentos, type Descuento, type DescuentoConAdvertencias } from '../../servicios/descuentos.api';
+import { motivoDelLevantamiento } from '../embargos/avisos-de-la-orden';
+import type { ResolucionQueTermina } from '../embargos/usar-resoluciones';
 import {
   ENLACE_A_LA_BANDEJA,
   QUEDA_POR_AUTORIZAR,
@@ -63,19 +65,36 @@ async function confirmarMontoMenor(avisos: ReturnType<typeof usarAvisos>, edicio
   return !mensaje || avisos.confirmar({ titulo: 'El monto es menor', mensaje });
 }
 
+/** Las formas de abrir la ventana: desde la tarjeta, o para terminar por lo que mandó el juzgado. */
+function usarAperturas(edicion: Ref<EdicionDeCierre>, { nombreDe, bancosActivo }: Contexto, alAbrir: () => void) {
+  const abrir = (accion: AccionDeCierre, descuento: Descuento): void => {
+    const persona = nombreDe(descuento.trabajadorId);
+    edicion.value = cierreAbierto(accion, descuento, { persona, bancosActivo });
+    alAbrir();
+  };
+  /** Deja elegida la resolución y el motivo escrito; si la ventana ya está en esa orden, no pierde lo escrito. */
+  const terminarPor = (descuento: Descuento, resolucion: ResolucionQueTermina): void => {
+    const { abierta, accion } = edicion.value;
+    const yaEsta = abierta && accion === 'terminar' && edicion.value.descuento?.id === descuento.id;
+    if (!yaEsta) abrir('terminar', descuento);
+    edicion.value.resolucionId = resolucion.id;
+    edicion.value.motivo ||= motivoDelLevantamiento(resolucion);
+  };
+  return { abrir, terminarPor };
+}
+
 /** Terminar o anular un descuento con su motivo; el servidor decide si procede (permisos, condonación, planillas). */
-export function usarCierreDeDescuento({ nombreDe, recargar, bancosActivo }: Contexto) {
+export function usarCierreDeDescuento(contexto: Contexto) {
+  const { recargar } = contexto;
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
   const edicion = ref<EdicionDeCierre>(cierreCerrado());
   const { tratamientos } = usarConfiguracionDeDescuentos();
   const cargarResoluciones = usarResolucionesDelCierre(edicion);
-
-  const abrir = (accion: AccionDeCierre, descuento: Descuento): void => {
+  const aperturas = usarAperturas(edicion, contexto, () => {
     errores.value = {};
-    edicion.value = cierreAbierto(accion, descuento, { persona: nombreDe(descuento.trabajadorId), bancosActivo });
     void cargarResoluciones();
-  };
+  });
 
   async function guardar(): Promise<void> {
     const { descuento, accion } = edicion.value;
@@ -90,5 +109,5 @@ export function usarCierreDeDescuento({ nombreDe, recargar, bancosActivo }: Cont
   }
 
   const cerrar = () => (edicion.value.abierta = false);
-  return { edicion, enviando, errores, tratamientos, abrir, guardar, cargarResoluciones, cerrar };
+  return { edicion, enviando, errores, tratamientos, ...aperturas, guardar, cargarResoluciones, cerrar };
 }
