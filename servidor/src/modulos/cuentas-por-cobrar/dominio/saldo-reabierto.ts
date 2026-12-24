@@ -19,10 +19,6 @@ export function exigirDesdeQueCabe(fecha: string, reabiertoEl: string | null): v
 export const avisoDeReapertura = (reabiertoEl: string): string =>
   `El saldo de este documento se reabrió el ${legible(reabiertoEl)}. El cobro conserva su fecha y se aplica desde ese día; antes sale como saldo a favor.`;
 
-/** Lo que se dice antes de guardar cuando lo que reabre el saldo es una recuperación posterior al pago. */
-export const avisoDeRecuperacionPosterior = (cobrado: string, recuperado: string): string =>
-  `El cliente pagó el ${legible(cobrado)} y la recuperación tiene fecha ${legible(recuperado)}. Si corresponde, anule la recuperación y regístrela con la fecha del pago.`;
-
 /** La empresa pide no registrar cobros con fecha anterior al día en que se reabrió el saldo. */
 export class CobroAntesDeLaReapertura extends ReglaDeNegocioInfringida {
   readonly codigo = 'cobro_antes_de_la_reapertura';

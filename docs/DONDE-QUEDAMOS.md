@@ -279,10 +279,8 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Navegador (pruebas-qa): hoja de costo con la columna nueva, y enlaces en celular y modo oscuro.
 - **Menor de VCJ-4i:** recogido en VCJ-6 (2026-12-23). Vender dos lotes del mismo artículo en una venta quedó en **VCJ-6b**.
 - **Menor de CXC-3b (paso nuevo CXC-3b-R, cuando VCJ-8 esté en `main`; toca los mismos archivos):**
-  - Si el primer envío de un pago quedó sin respuesta y el reintento recibe 401 o 403, la pantalla se desbloquea aunque el pago pudo entrar
-    (`usar-envio-del-pago.ts`). Es lo más importante de la lista.
-  - La reimpresión sale como «ORIGINAL: CLIENTE» sin la marca «Reimpresión»; un anticipo con recibo FEL y clase `pago_de_control` imprime serie y
-    autorización, que §4.6 y CV-18 prohíben; la caja acepta por la API otra clase para el sobrante (`clases-de-recibo.ts`).
+  - **CXC-3b-R se hizo en parte (2026-12-23):** lo que sigue abierto de esta lista y de «Menor de CXC-4» está en `diseno-ventas-y-caja.md`,
+    «CXC-3b-R: decisiones y pendientes».
   - Los pagos del turno se leen con tres consultas por recibo y la lista se corta en 200 sin avisar; el orden de los candados al numerar dos recibos no es
     el de §25.4; un medio propio que no es efectivo no se ofrece y no se explica; comentario viejo de `RegularizacionConCastigo`; prueba del servidor de
     `pideReferencia` en efectivo. Para VCJ-9: la factura no puede ser anterior a los comprobantes que sustituye (`traslado-de-deuda.ts`).
@@ -300,11 +298,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Pruebas: aislamiento entre dos empresas de la misma cuenta; que la retención de un saldo inicial no entre en el ISR mensual; el código del error al usar el
     documento de otro cliente.
 - **Menor de CXC-4 (lo recoge CXC-3b-R, salvo lo que nombra a otro paso):**
-  - Candados: `AnularDevolucion` no bloquea los recibos de origen antes de ver si ya se depositaron, y `saleDeSuRecibo` compara `creado_en` (inicio de la
-    transacción); `AnularAjuste` y `AnularCobro` bloquean en distinto orden: conviene bloquear los cargos por id antes de leer los ajustes.
   - Anular un cobro directo de un día anterior pide `pagos.anular-turno-cerrado` a quien anula, pero no a quien autoriza; en ventas, a los dos.
-  - **Decidido (representante, 2026-12-22):** con las aprobaciones de Bancos encendidas, otra persona autoriza la devolución con cheque o nota de débito.
-    Puntos 11 a 16 al final de `diseno-ventas-y-caja.md`, corregidos con el visto bueno del contador y de seguridad; lo programa CXC-3b-R, sin esperar al dueño.
   - **El dueño respondió (2026-12-23):** (1) devolver dinero recibido sin caja ni banco: «si es el dueño puede hacerlo sin problema»; un empleado solo, no. Falta diseñar en CXC-4f cómo se
     sabe quién es el dueño (`diseno-ventas-y-caja.md`, punto 17). (2) Retención de IVA de clientes privados: **mes de la factura**. LV-9 ya sale con `factura` como predeterminado y sus pruebas lo dicen.
   - **Pregunta para el dueño, sin prisa:** si depositar menos de lo cobrado debe pedir a otra persona desde el primer día. Recomendado: no, basta el motivo (lo que decidió el 2 de diciembre).
@@ -323,9 +317,6 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - **Al unir CXC-5 (hecho, 2026-12-23):** unido con `integracion-b` y con VCJ-8; sus migraciones son `0023` y `0024` de Ventas y cobros (la función solo se
     reescribe con `create or replace`) y `seguridad` ya revisó `turno_con_el_cheque`. Las reglas de unión quedaron programadas y probadas (ver «CXC-5:
     reglas de unión con VCJ-8, programadas» en el diseño). Falta decidir la forma de `cobro_anulado` (ahí mismo, antes de VCJ-12).
-  - **CXC-3b-R, antes del primer cliente:** el recibo lee en vivo el nombre del cliente y el de quien recibió; si se editan, la reimpresión cambia. Copiar
-    `nombre_del_cliente` y `recibido_por` en `cobros` al registrarlo, como ya hace la venta (lo diseña `arquitecto-de-datos`). Y una prueba de API que
-    reimprima un recibo de la caja después de usar su saldo.
   - **VCJ-17:** el cobro de una venta que se certifica debe nacer en la misma transacción que su cargo; si no, el recibo dirá «Anticipo».
   - **VCJ-12:** `cobro_anulado` ya dice lo que revierte; falta decidir su forma ante el saldo aplicado después (nota del diseño) y contabilizar el
     anticipo aplicado al entregar por un solo aviso (`saldo_a_favor_aplicado` o `venta_entregada.anticiposAplicados`).

@@ -8152,3 +8152,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y h3, más **CT-ORI-s** (IVA de un mes declarado) y **CT-ORI-t** (compra anulada en un mes posterior), antes del primer cliente; **CT-ORI-p**, **q** y
   **r**, por módulo. Al leer el código se corrigió el caso del cheque anulado sin inverso, que relee el contador. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h: diseño (2026-12-23)».
+- **2026-12-23, CXC-3b-R (hecho en parte).** Saldos reabiertos, reintento de un pago sin respuesta, reimpresión, otra persona al devolver con cheque o nota cuando
+  Bancos lleva aprobaciones, candados, anticipo y sobrante, y motivo en los controles de ventas y caja. Lo que falta, en
+  `docs/modulos/diseno-ventas-y-caja.md`, «CXC-3b-R: decisiones y pendientes».
+
