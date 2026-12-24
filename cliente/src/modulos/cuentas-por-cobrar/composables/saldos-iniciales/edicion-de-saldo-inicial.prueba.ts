@@ -121,6 +121,37 @@ describe('el anticipo de un saldo a favor', () => {
     expect(erroresDeSaldoInicial(favor, INICIO)).toMatchObject({ anticipoDe: 'Diga si es un anticipo.' });
   });
 
+  it('al corregir uno guardado como «ninguno» se vuelve a pedir; uno de bien o de servicio conserva su respuesta', () => {
+    const guardado = {
+      id: 's2',
+      tipo: 'saldo_a_favor' as const,
+      clienteId: 'c1',
+      clienteNombre: 'Ana',
+      serie: null,
+      numero: null,
+      referencia: null,
+      fechaEmision: '2025-12-01',
+      vencimiento: null,
+      total: '1500.00',
+      saldoPendiente: '1500.00',
+      saldoActual: '1500.00',
+      contrasenaDelCliente: null,
+      fechaDeContrasena: null,
+      fechaProbableDePago: null,
+      claseDelSaldoAFavor: 'cobro' as const,
+      anticipoDe: 'ninguno' as const,
+      fechaPactadaDePrestacion: null,
+      autorizacionDelAnticipo: null,
+      serieDelAnticipo: null,
+      numeroDelAnticipo: null,
+    };
+    const edicion = edicionDeSaldoInicial(guardado);
+    expect(edicion.anticipoDe).toBeNull();
+    expect(erroresDeSaldoInicial(edicion, INICIO)).toEqual({ anticipoDe: 'Diga si es un anticipo.' });
+    expect(edicionDeSaldoInicial({ ...guardado, anticipoDe: 'bien' }).anticipoDe).toBe('bien');
+    expect(edicionDeSaldoInicial({ ...guardado, anticipoDe: 'servicio' }).anticipoDe).toBe('servicio');
+  });
+
   it('el de un servicio pide la fecha pactada y la envía; los demás no la envían', () => {
     const servicio = { ...favor, anticipoDe: 'servicio' as const };
     expect(erroresDeSaldoInicial(servicio, INICIO)).toHaveProperty('fechaPactadaDePrestacion');

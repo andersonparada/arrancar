@@ -39,9 +39,11 @@ const CAMPOS_DEL_SERVICIO = [
 
 type AnticipoGuardado = { [campo in keyof CamposDeAnticipoInicial]: string | null };
 
+/** Al corregir: «ninguno» es la naturaleza sin guardar (también la que quedó sin decir al importar), así que se vuelve a pedir. */
 export function camposDeAnticipoInicial(saldo: AnticipoGuardado): CamposDeAnticipoInicial {
   const escritos = Object.fromEntries(CAMPOS_DEL_SERVICIO.map((campo) => [campo, saldo[campo] ?? '']));
-  return { ...anticipoInicialVacio(), ...escritos, anticipoDe: saldo.anticipoDe as AnticipoDe | null };
+  const anticipoDe = saldo.anticipoDe === 'ninguno' ? null : (saldo.anticipoDe as AnticipoDe | null);
+  return { ...anticipoInicialVacio(), ...escritos, anticipoDe };
 }
 
 /** Lo que se envía: los datos del servicio solo si el anticipo es de un servicio. */
