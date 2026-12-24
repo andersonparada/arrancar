@@ -51,6 +51,14 @@ function fichaYEdicion(papel: PapelTercero): RouteRecordRaw[] {
   ];
 }
 
+/** Ver terceros sirve también para elegir cliente: el menú de proveedores pide además trabajar con ellos. */
+const PERMISOS_DE_PROVEEDORES = [
+  'proveedores.crear',
+  'proveedores.editar',
+  'libro-de-compras.documentos.ver',
+  'cuentas-por-pagar.documentos.ver',
+];
+
 /** Clientes y proveedores tienen las mismas cuatro pantallas; cambia el papel que reciben. */
 const rutasDelPapel = (papel: PapelTercero) => [...listaYAlta(papel), ...fichaYEdicion(papel)];
 
@@ -90,6 +98,7 @@ export const moduloTerceros: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_TERCEROS.clientes.titulo,
           ruta: '/clientes',
+          destacada: 1,
           icono: ShoppingCart,
           seccion: 'administracion',
           permiso: 'terceros.ver',
@@ -100,6 +109,7 @@ export const moduloTerceros: DefinicionModuloCliente = {
           icono: Briefcase,
           seccion: 'administracion',
           permiso: 'terceros.ver',
+          algunPermiso: PERMISOS_DE_PROVEEDORES,
         },
         {
           titulo: VENTANAS_TERCEROS.categorias.titulo,
@@ -107,6 +117,7 @@ export const moduloTerceros: DefinicionModuloCliente = {
           icono: Tags,
           seccion: 'administracion',
           permiso: 'terceros.ver',
+          algunPermiso: PERMISOS_DE_PROVEEDORES,
         },
       ],
     },

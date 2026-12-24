@@ -22,5 +22,7 @@ export const entradasDePlazos: EntradaMenu[] = [
     icono: CalendarClock,
     seccion: 'administracion',
     permiso: 'terceros.ver',
+    // Con solo `terceros.ver` (una cajera) los plazos de crédito no son asunto suyo.
+    ademasPermisos: ['cuentas-por-pagar.documentos.ver'],
   },
 ];
