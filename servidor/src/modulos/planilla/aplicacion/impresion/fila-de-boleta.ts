@@ -30,7 +30,7 @@ export function filaDe(linea: LineaImprimible): FilaDeBoleta {
 }
 
 /** La fila de una línea en el recibo de pago: la multiplicación solo si da el importe, con su nota si no. */
-export const filaDelRecibo = (linea: LineaImprimible, jornadaParcial: boolean): FilaDeBoleta => ({
+export const filaDelRecibo = (linea: LineaImprimible, horasSemanales: string | null): FilaDeBoleta => ({
   ...filaDe(linea),
-  ...explicarLinea(linea, jornadaParcial),
+  ...explicarLinea(linea, horasSemanales),
 });

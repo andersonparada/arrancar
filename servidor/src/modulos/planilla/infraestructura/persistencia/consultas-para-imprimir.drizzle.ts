@@ -19,7 +19,7 @@ interface DatosDelConcepto {
 
 interface DatosDeLaCondicion {
   puesto: string;
-  jornada: string;
+  horasSemanales: string | null;
 }
 
 const sinRepetir = (ids: string[]): string[] => [...new Set(ids)];
@@ -43,7 +43,7 @@ export class ConsultasParaImprimirDrizzle implements ConsultasParaImprimir {
       ...recibo,
       codigoDelTrabajador: codigos.get(recibo.trabajadorId) ?? '',
       nombreDelPuesto: puestos.get(recibo.condicionId)?.puesto ?? '',
-      jornadaParcial: puestos.get(recibo.condicionId)?.jornada === 'parcial',
+      horasSemanales: puestos.get(recibo.condicionId)?.horasSemanales ?? null,
       lineas: recibo.lineas.map((linea) => lineaImprimible(linea, { datosDeConceptos, expedientes, deTerceros })),
     }));
   }
@@ -101,10 +101,20 @@ export class ConsultasParaImprimirDrizzle implements ConsultasParaImprimir {
 
   private async puestosDeCondiciones(ids: string[]): Promise<Map<string, DatosDeLaCondicion>> {
     const filas = await transaccionEnCurso()
-      .select({ id: condiciones.id, puesto: condiciones.nombreDelPuesto, jornada: condiciones.jornada })
+      .select({
+        id: condiciones.id,
+        puesto: condiciones.nombreDelPuesto,
+        jornada: condiciones.jornada,
+        horas: condiciones.horasSemanales,
+      })
       .from(condiciones)
       .where(inArray(condiciones.id, ids));
-    return new Map(filas.map((fila) => [fila.id, fila]));
+    return new Map(
+      filas.map(({ id, puesto, jornada, horas }) => [
+        id,
+        { puesto, horasSemanales: jornada === 'parcial' ? horas : null },
+      ]),
+    );
   }
 
   private async datosDeConceptos(ids: string[]): Promise<Map<string, DatosDelConcepto>> {

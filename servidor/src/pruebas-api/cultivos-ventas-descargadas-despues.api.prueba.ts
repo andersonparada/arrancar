@@ -4,7 +4,13 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { armarEscenarioDeLotes, type EscenarioDeLotes } from './soporte/escenario-de-lotes-vendidos.js';
 import { descargar, lineaPendiente, ventaDelLote } from './soporte/escenario-de-lotes-a-la-venta.js';
-import { leerReporte } from './soporte/escenario-de-reportes-de-cultivos.js';
+import { crearParcelaSembrable, cuerpoDeCiclo, RUTA_DE_CICLOS } from './soporte/escenario-de-ciclos.js';
+import {
+  leerReporte,
+  PERIODO_DE_REPORTES,
+  RUTA_DE_REPORTES,
+  type ReporteLeido,
+} from './soporte/escenario-de-reportes-de-cultivos.js';
 import {
   articuloALaVenta,
   crearProducto,
@@ -49,6 +55,30 @@ const costoEnElKardex = async (lineaId: string, articuloId: string) => {
   return Number(fila!.costo);
 };
 
+/** El aviso de ventas por descargar de la rentabilidad filtrada por un ciclo. */
+const avisoDelCiclo = async (cicloId: string) => {
+  const respuesta = await x.propietario.get(
+    `${RUTA_DE_REPORTES}/rentabilidad?${PERIODO_DE_REPORTES}&cicloId=${cicloId}`,
+  );
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+  return (respuesta.cuerpo as ReporteLeido).notas.find((n) => n.startsWith('Falta'));
+};
+
+/** Otro ciclo de maíz en una parcela aparte, sin ninguna cosecha. */
+const cicloSinCosecha = async () => {
+  const parcelaId = await crearParcelaSembrable(x.siembras, { codigo: 'PL-3', uso: 'cultivo_anual' });
+  const ciclo = await x.propietario.post(RUTA_DE_CICLOS, cuerpoDeCiclo(x.siembras, parcelaId, { codigo: 'OTR-CIC' }));
+  expect(ciclo.estado, JSON.stringify(ciclo.cuerpo)).toBe(201);
+  return ciclo.cuerpo.id as string;
+};
+
+const quitarElLote = (ventaId: string) =>
+  comoPropietario(
+    `delete from cuentas_por_cobrar.lotes_de_linea_de_venta t using cuentas_por_cobrar.lineas_de_venta l
+      where l.id = t.linea_id and l.venta_id = $1`,
+    [ventaId],
+  );
+
 describe('maíz vendido sin existencia y descargado después', () => {
   it('avisa lo que falta y, al descargarlo, entra una sola vez en la rentabilidad y en lo por facturar', async () => {
     const otro = await articuloALaVenta(e, 0);
@@ -80,5 +110,24 @@ describe('maíz vendido sin existencia y descargado después', () => {
     expect(Number(despues.costo) - Number(antes.costo)).toBeCloseTo(costoDeLaSalida, 2);
     expect(despues.aviso).toBeUndefined();
     expect(porFacturar.filas.filter((f) => f.total === '1010.00')).toHaveLength(1);
+  });
+
+  it('con el filtro de ciclo no avisa la venta pendiente de otro, ni por lote ni por artículo', async () => {
+    const otroCiclo = await cicloSinCosecha();
+    const productoId = await crearProducto(e, { articuloId: x.maizId });
+    const vender = async () => {
+      const venta = ventaDelLote(e, { productoId, loteId: x.loteId, cantidad: 500 });
+      const vendida = await e.vendedor.post(VENTAS, venta);
+      expect(vendida.estado, JSON.stringify(vendida.cuerpo)).toBe(201);
+      expect(estados(vendida.cuerpo)).toEqual(['pendiente']);
+      return vendida.cuerpo.id as string;
+    };
+
+    await vender();
+    // La segunda se queda sin lote guardado: el reporte la reconoce solo por el artículo.
+    await quitarElLote(await vender());
+
+    expect(await avisoDelCiclo(x.cicloId)).toContain('Faltan 2 ventas por Q10,000.00');
+    expect(await avisoDelCiclo(otroCiclo)).toBeUndefined();
   });
 });

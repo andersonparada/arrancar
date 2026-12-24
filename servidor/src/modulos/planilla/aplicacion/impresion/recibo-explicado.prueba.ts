@@ -62,11 +62,26 @@ describe('el recibo de pago solo multiplica cuando la cuenta da el importe', () 
     });
   });
 
-  it('con el tope del mes o la jornada parcial dice por qué fue menos, sin multiplicar', () => {
+  it('con el tope del mes dice que es lo que faltaba, sin multiplicar', () => {
     const recortada = bonificacion({ cantidad: '15.00', monto: '40.00' });
 
     expect(filaDe(recortada)).toMatchObject({ detalle: '15 días', nota: 'Lo que faltaba del mes' });
-    expect(filaDe(recortada, { jornadaParcial: true })).toMatchObject({ nota: 'Proporcional a su jornada' });
+  });
+
+  it('dice «proporcional a su jornada» solo si las horas semanales dan el importe', () => {
+    const proporcional = bonificacion({ cantidad: '15.00', monto: '62.50' });
+
+    expect(filaDe(proporcional, { horasSemanales: '22.0' })).toMatchObject({
+      detalle: '15 días',
+      nota: 'Proporcional a su jornada',
+    });
+  });
+
+  it('la jornada parcial pagada completa que llega al tope del mes no dice que es proporcional', () => {
+    const quinta = bonificacion({ cantidad: '7.00', monto: '16.68' });
+
+    expect(filaDe(quinta, { horasSemanales: '22.0' })).toMatchObject({ nota: 'Lo que faltaba del mes' });
+    expect(filaDe(bonificacion(), { horasSemanales: '22.0' })).toMatchObject({ nota: 'Q 250.00 al mes ÷ 30 días' });
   });
 
   it('el sueldo mensual no dice «15 × 4,200.00»', () => {
@@ -90,6 +105,31 @@ describe('el recibo de pago solo multiplica cuando la cuenta da el importe', () 
     expect(armarBoleta(recibo, { mostrarAportesPatronales: false }).ingresos).toEqual([
       { descripcion: 'Séptimo día', detalle: '6.00 × 6.00', monto: '131.58' },
     ]);
+  });
+});
+
+const asueto = (cambios: Partial<LineaImprimible>) =>
+  septimo({ nombreDelConcepto: 'Asueto pagado', valor: null, cantidad: '1.00', base: '131.59', ...cambios });
+
+describe('el asueto en el recibo', () => {
+  it('entero o de medio día, multiplica cuando la cuenta da el importe', () => {
+    expect(filaDe(asueto({ monto: '131.59' }))).toMatchObject({ detalle: '1 día × 131.59' });
+    expect(filaDe(asueto({ cantidad: '0.50', base: '131.58', monto: '65.79' }))).toMatchObject({
+      detalle: '0.50 días × 131.58',
+    });
+  });
+
+  it('el medio día a un centavo de la cuenta no es una diferencia de la semana', () => {
+    expect(filaDe(asueto({ cantidad: '0.50', monto: '65.79' }))).toMatchObject({
+      detalle: '0.50 días',
+      nota: 'Medio día de Q 131.59',
+    });
+  });
+
+  it('lo que completa a lo ya pagado sí es la diferencia de la semana', () => {
+    for (const cantidad of ['1.00', '0.50']) {
+      expect(filaDe(asueto({ cantidad, monto: '4.20' }))).toMatchObject({ nota: 'Diferencia de la semana' });
+    }
   });
 });
 

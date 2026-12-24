@@ -25,6 +25,9 @@ const DIVISORES_DEL_SALARIO = [
 /** Los días con que el motor divide la bonificación: 30, o los del mes si es más corto. */
 const DIVISORES_DE_LA_BONIFICACION = [30, 29, 28] as const;
 
+/** Horas semanales de la jornada diurna: contra ellas prorratea el motor la bonificación parcial. */
+const HORAS_SEMANALES_DE_REFERENCIA = 44;
+
 /** `110.0000` se lee `110.00`; los demás decimales se conservan. */
 export const sinCerosDeSobra = (cifra: string): string => cifra.replace(/(\.\d\d)00$/, '$1');
 
@@ -87,29 +90,46 @@ function delSeptimo(linea: LineaConCantidad): Explicacion {
   return { detalle: '', nota: 'Diferencia de la semana' };
 }
 
-/** El asueto: su parte del día por lo que vale el día. */
+/**
+ * El asueto: su parte del día por lo que vale el día. El día se guarda redondeado al centavo, así que la mitad puede
+ * quedar un centavo lejos de lo pagado sin que haya ninguna diferencia.
+ */
 function delAsueto(linea: LineaConCantidad): Explicacion {
-  const diario = montoParaElPdf(aCentavos(linea.base!)).replaceAll(',', '');
-  if (centavosDeLaCuenta(linea.cantidad, diario) === montoDe(linea)) {
-    return { detalle: porPrecio(linea.cantidad, 'día', diario) };
-  }
-  return { detalle: conSuUnidad(linea.cantidad, 'día'), nota: 'Diferencia de la semana' };
+  const centavosDelDia = aCentavos(linea.base!);
+  const diario = (centavosDelDia / 100).toFixed(2);
+  const cuenta = centavosDeLaCuenta(linea.cantidad, diario)!;
+  if (cuenta === montoDe(linea)) return { detalle: porPrecio(linea.cantidad, 'día', diario) };
+  const esMedioDia = Number(linea.cantidad) < 1 && Math.abs(cuenta - montoDe(linea)) === 1;
+  const nota = esMedioDia ? `Medio día de ${quetzales(centavosDelDia)}` : 'Diferencia de la semana';
+  return { detalle: conSuUnidad(linea.cantidad, 'día'), nota };
+}
+
+/** La parte de la bonificación que toca a una jornada parcial, si la empresa la paga proporcional. */
+const factorDeLaJornada = (horasSemanales: string): number =>
+  Math.min(1, Number(horasSemanales) / HORAS_SEMANALES_DE_REFERENCIA);
+
+/** El divisor del mes con el que la bonificación por ese factor da el importe de la línea. */
+function divisorQueDa(linea: LineaConCantidad, factor: number): number | undefined {
+  const porTodoElMes = (Number(aEscalado(linea.valor!)!) / 100) * Number(linea.cantidad) * factor;
+  return DIVISORES_DE_LA_BONIFICACION.find((dias) => Math.abs(porTodoElMes / dias - montoDe(linea)) <= 1);
+}
+
+/** Fue menos que lo de sus días: por la jornada solo si esa cuenta da el importe; si no, fue el tope del mes. */
+function porQueFueMenos(linea: LineaConCantidad, horasSemanales: string | null): string {
+  const porLaJornada = horasSemanales !== null && divisorQueDa(linea, factorDeLaJornada(horasSemanales)) !== undefined;
+  return porLaJornada ? 'Proporcional a su jornada' : 'Lo que faltaba del mes';
 }
 
 /** La bonificación: días por lo que toca cada día; si no da, por qué fue menos. */
-function deLaBonificacion(linea: LineaConCantidad, jornadaParcial: boolean): Explicacion {
-  const mensual = aEscalado(linea.valor!)!;
-  const monto = montoDe(linea);
+function deLaBonificacion(linea: LineaConCantidad, horasSemanales: string | null): Explicacion {
   const solo = conSuUnidad(linea.cantidad, 'día');
-  for (const dias of DIVISORES_DE_LA_BONIFICACION) {
-    const exacto = (Number(mensual) / 100 / dias) * Number(linea.cantidad);
-    if (Math.abs(exacto - monto) > 1) continue;
-    const diario = (Number(dividirRedondeando(mensual, BigInt(dias))) / 10_000).toFixed(4);
-    const da = centavosDeLaCuenta(linea.cantidad, diario) === monto;
-    const detalle = da ? porPrecio(linea.cantidad, 'día', diario) : solo;
-    return { detalle, nota: `${quetzales(Number(mensual) / 100)} al mes ÷ ${dias} días` };
-  }
-  return { detalle: solo, nota: jornadaParcial ? 'Proporcional a su jornada' : 'Lo que faltaba del mes' };
+  const dias = divisorQueDa(linea, 1);
+  if (dias === undefined) return { detalle: solo, nota: porQueFueMenos(linea, horasSemanales) };
+  const mensual = aEscalado(linea.valor!)!;
+  const diario = (Number(dividirRedondeando(mensual, BigInt(dias))) / 10_000).toFixed(4);
+  const da = centavosDeLaCuenta(linea.cantidad, diario) === montoDe(linea);
+  const detalle = da ? porPrecio(linea.cantidad, 'día', diario) : solo;
+  return { detalle, nota: `${quetzales(Number(mensual) / 100)} al mes ÷ ${dias} días` };
 }
 
 /** El sueldo y los montos por mes: el salario pactado entre los días de su unidad, por los días pagados. */
@@ -140,20 +160,20 @@ const esDeLaSemana = (linea: LineaImprimible): boolean =>
   linea.origen === 'sistema' && linea.semanaDesde !== null && linea.base !== null;
 
 /** La cuenta de la línea que nadie tocó, según de dónde sale su importe. */
-function segunSuClase(linea: LineaConCantidad, jornadaParcial: boolean): Explicacion {
+function segunSuClase(linea: LineaConCantidad, horasSemanales: string | null): Explicacion {
   if (esDeLaSemana(linea)) return linea.valor === null ? delAsueto(linea) : delSeptimo(linea);
   if (linea.valor === null) return tal(linea);
   if (linea.naturaleza === 'bonificacion_incentivo' && linea.origen === 'sistema') {
-    return deLaBonificacion(linea, jornadaParcial);
+    return deLaBonificacion(linea, horasSemanales);
   }
   return daElImporte(linea) ? tal(linea) : sinPrecioPorUnidad(linea);
 }
 
 /** Qué se escribe junto al importe de una línea que no se agrupa. */
-export function explicarLinea(linea: LineaImprimible, jornadaParcial: boolean): Explicacion {
+export function explicarLinea(linea: LineaImprimible, horasSemanales: string | null): Explicacion {
   if (linea.cantidad === null) return { detalle: '' };
   const conCantidad = linea as LineaConCantidad;
-  if (linea.motivoDeAjuste === null) return segunSuClase(conCantidad, jornadaParcial);
+  if (linea.motivoDeAjuste === null) return segunSuClase(conCantidad, horasSemanales);
   return daElImporte(conCantidad) ? tal(conCantidad) : { detalle: '', nota: 'Monto ajustado' };
 }
 

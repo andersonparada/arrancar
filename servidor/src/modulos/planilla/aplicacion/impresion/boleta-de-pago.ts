@@ -42,7 +42,7 @@ type FilaDeLaLinea = (linea: LineaImprimible) => FilaDeBoleta;
 
 /** Solo el recibo de pago (el que trae el detalle) explica sus cuentas; la constancia conserva su texto. */
 function filaSegun(recibo: ReciboImprimible, { detalle }: OpcionesDeBoleta): FilaDeLaLinea {
-  return detalle === undefined ? filaDe : (linea) => filaDelRecibo(linea, recibo.jornadaParcial === true);
+  return detalle === undefined ? filaDe : (linea) => filaDelRecibo(linea, recibo.horasSemanales ?? null);
 }
 
 function filasDe(lineas: LineaImprimible[], fila: FilaDeLaLinea, conReparto = false): FilaDeBoleta[] {
