@@ -148,9 +148,9 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     **Unidos en `union-c` (18:15):** **PL-RANGO** (Planilla `0113`), **MOD-VIS-3**, **PL-DIA-11** (Planilla `0114`) y los diseños de **CT-ORI-h** (parte en h1, h2 y h3) y **CU-7h** (se sigue desde `worktree-wf_b1f4f159-003-232`). Planilla en verde: 3,237 pruebas del servidor y 798 del cliente.
     **Nuevo, antes del primer cliente con Planilla: PL-SEPT.** El séptimo todavía se puede pagar dos veces al cambiar de grupo de pago si la semanal no está aprobada, si el cambio cae a media semana o si los grupos empiezan la semana en otro día (`diseno-dia-de-la-cuadrilla.md` §26). El recibo avisa. En la demo no se cambia a nadie de grupo a media semana.
     **LISTA DE LA DEMO, con nombres (2026-12-23, 18:15).** Es la que manda; se tacha aquí:
-    - *Cuadrilla (8):* PL-DIA-6a, 6b, 7a, 7b, 8a, 8b, 9 y 10.
+    - *Cuadrilla (6):* PL-DIA-6b, 7b, 8a, 8b, 9 y 10 (6a, Planilla `0115`, y 7a, unidos en `union-c` a las 18:30; 6b, 7b, 8a y 8b en marcha, `wf_96c479e7-a86`).
     - *Antes de cualquier cliente (15):* CXC-3b-R, CXC-3e, CXC-3f, CXC-4d, CXC-4e, CXC-4g, CXC-5d, CXC-6d, SOP-1, ARC-1, CT-ORI-h, CT-ORI-i, PL-8b, PL-8f-B y CU-7h.
-    - **Total: 23.** No cuentan los que solo hacen falta antes del primer cliente **que use** cierta función: VCJ-6b, CXC-5v, CXC-5t, AF-3e, CT-ORI-j, l, m, n, p, q, r, s y t, INV-OBR, INV-5e, INV-5f, CU-5f, CU-5g, CU-5gc, CU-7i, CU-7j, CU-9c, AUD-1b, PL-SEPT, PL-DESC-b, PL-DESC-c y los demás del plan.
+    - **Total: 21.** No cuentan los que solo hacen falta antes del primer cliente **que use** cierta función: VCJ-6b, CXC-5v, CXC-5t, AF-3e, CT-ORI-j, l, m, n, p, q, r, s y t, INV-OBR, INV-5e, INV-5f, CU-5f, CU-5g, CU-5gc, CU-7i, CU-7j, CU-9c, AUD-1b, PL-SEPT, PL-DESC-b, PL-DESC-c y los demás del plan.
     - Pregunta al dueño: si la demo espera a los 15 o solo a la cuadrilla y a las empresas de ejemplo.
     **Unidos en `union-c` después (15:25), publicados con la s48:** PL-DIA-2b (Planilla `0106`), PA-DIVa (sin migración), PL-DIA-4 (pantallas de labores y precios), VCJ-6 (Ventas y cobros `0025` a `0027`), CXC-8
     (castigos), CU-AR (Cultivos `0071` y `0072`) y CT-ORI-g (Contabilidad `0031`, Activos fijos `0017` y `0018`). Al unir CT-ORI-g, un solo `GeneradorDeHecho` arma las partidas de cada hecho (absorbió a `PartidasDelHecho`) y
