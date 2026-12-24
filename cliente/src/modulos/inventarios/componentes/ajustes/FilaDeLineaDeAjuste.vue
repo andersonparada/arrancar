@@ -87,7 +87,7 @@ function elegirTipo(valor: string | null | undefined): void {
         @click="emit('quitar')"
       />
     </div>
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <CampoSelector
         :model-value="linea.tipo"
         etiqueta="¿Qué pasó?"
@@ -120,7 +120,7 @@ function elegirTipo(valor: string | null | undefined): void {
         :error="campo('unidadId')"
       />
     </div>
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <CampoSelector
         v-model="linea.causa"
         etiqueta="Causa"

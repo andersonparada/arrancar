@@ -1,6 +1,7 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { usarFaltaQueSeCorrige } from '@/modulos/core/composables/usar-revision-que-se-corrige';
 import { apiAplicaciones, type Aplicacion } from '../../servicios/aplicaciones.api';
 import type { CamposRecientes } from '../../servicios/labores.api';
 import { hoyEnIso } from '../siembra/fechas';
@@ -70,12 +71,10 @@ function usarGuardadoDeAplicacion(edicion: Ref<EdicionDeAplicacion>, contexto: R
   const { enviando, errores, enviar } = usarFormulario();
   const registrada = ref<Aplicacion | null>(null);
 
+  const revisar = usarFaltaQueSeCorrige(errores, () => faltaParaGuardar(edicion.value, contexto.value));
+
   async function guardar(): Promise<void> {
-    const falta = faltaParaGuardar(edicion.value, contexto.value);
-    if (falta) {
-      errores.value = { general: falta };
-      return;
-    }
+    if (!revisar()) return;
     await enviar(async () => {
       registrada.value = await apiAplicaciones.registrar(datosDeAplicacion(edicion.value, contexto.value));
     });

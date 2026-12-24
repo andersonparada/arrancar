@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { errorDeCifra } from '@/modulos/core/utilidades/cifra-escrita';
 import { opcionesDeLista, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { NOMBRES_DE_FINALIDAD, type EdicionDeLote } from '../../composables/lotes/edicion-de-lote';
 import type { UnidadDePeso } from '../../composables/animales/conversion-de-peso';
@@ -20,6 +21,8 @@ const props = defineProps<{
 }>();
 const edicion = defineModel<EdicionDeLote>({ required: true });
 
+const errorDePesoMeta = (escrito: string) => errorDeCifra(escrito, 2);
+const errorDeGananciaMeta = (escrito: string) => errorDeCifra(escrito, 3);
 const esNuevo = computed(() => edicion.value.id === null);
 const especies = computed(() => opcionesDeLista(opcionesDeEspecie(props.habilitadas, edicion.value.especie), false));
 const nombreDeFinca = computed(
@@ -84,6 +87,7 @@ const nombreDeFinca = computed(
         <CampoNumero
           v-model="edicion.pesoMeta"
           :etiqueta="`Peso meta (${unidad})`"
+          :revisar="errorDePesoMeta"
           paso="any"
           modo-de-entrada="decimal"
           :error="errores.pesoMetaKg"
@@ -91,6 +95,7 @@ const nombreDeFinca = computed(
         <CampoNumero
           v-model="edicion.gdpMeta"
           :etiqueta="`Ganancia diaria meta (${unidad} por día)`"
+          :revisar="errorDeGananciaMeta"
           paso="any"
           modo-de-entrada="decimal"
           ayuda="Por animal; por ejemplo 0.8."

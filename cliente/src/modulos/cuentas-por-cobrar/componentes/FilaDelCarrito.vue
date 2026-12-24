@@ -5,7 +5,7 @@ import { Minus, Percent, Plus, Trash2 } from 'lucide-vue-next';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { descuentoDeLinea, totalDeLinea, type LineaDelCarrito } from '../composables/edicion-de-venta';
+import { descuentoDeLinea, lineaPorRevisar, totalDeLinea, type LineaDelCarrito } from '../composables/edicion-de-venta';
 import type { DetalleDeLinea } from '../composables/lineas-contra-existencia';
 
 /** Una línea del carrito: cantidad con + y −, también escrita (para libras o litros), descuento y quitar. */
@@ -27,11 +27,16 @@ const botonDeCantidad =
   <li class="space-y-2 py-3">
     <div class="flex items-start justify-between gap-2">
       <p class="min-w-0 break-words font-medium">{{ linea.nombre }}</p>
-      <p class="shrink-0 font-semibold tabular-nums">{{ enMonto(totalDeLinea(linea)) }}</p>
+      <p class="shrink-0 font-semibold tabular-nums">
+        {{ lineaPorRevisar(linea) ? 'Por revisar' : enMonto(totalDeLinea(linea)) }}
+      </p>
     </div>
     <p class="text-xs text-tierra-600 dark:text-tierra-300">
       {{ enMonto(linea.precioEnCentavos) }} cada uno
-      <span v-if="descuentoDeLinea(linea) > 0" class="font-medium text-campo-800 dark:text-campo-300">
+      <span
+        v-if="!lineaPorRevisar(linea) && descuentoDeLinea(linea) > 0"
+        class="font-medium text-campo-800 dark:text-campo-300"
+      >
         · descuento {{ enMonto(descuentoDeLinea(linea)) }}
       </span>
     </p>

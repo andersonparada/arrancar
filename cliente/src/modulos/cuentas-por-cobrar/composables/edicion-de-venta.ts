@@ -89,12 +89,22 @@ export interface TotalesDelCarrito {
   subtotal: number;
   descuento: number;
   total: number;
+  /** Alguna cantidad o descuento no se entiende: no hay total que mostrar. */
+  porRevisar?: true;
+}
+
+/** La cantidad o el descuento de la línea no se pueden leer tal como están. */
+export function lineaPorRevisar({ cantidad, descuento }: LineaDelCarrito): boolean {
+  if (cantidadEnDiezmilesimas(cantidad) === null) return true;
+  if (!descuento) return false;
+  return (descuento.tipo === 'monto' ? aCentavos(descuento.valor) : porcentajeEnCentesimas(descuento.valor)) === null;
 }
 
 export function totalesDelCarrito(lineas: readonly LineaDelCarrito[]): TotalesDelCarrito {
   const subtotal = lineas.reduce((suma, linea) => suma + brutoDeLinea(linea), 0);
   const descuento = lineas.reduce((suma, linea) => suma + descuentoDeLinea(linea), 0);
-  return { subtotal, descuento, total: subtotal - descuento };
+  const totales: TotalesDelCarrito = { subtotal, descuento, total: subtotal - descuento };
+  return lineas.some(lineaPorRevisar) ? { ...totales, porRevisar: true } : totales;
 }
 
 /** Suma uno a la cantidad del producto, o lo agrega con cantidad 1. */
@@ -186,6 +196,12 @@ export function lineasPedidas(lineas: readonly LineaDelCarrito[]): LineaPedida[]
     descuento: descuento ? { tipo: descuento.tipo, valor: descuento.valor.trim() } : null,
   }));
 }
+
+/** El total a la vista: con una cifra mal escrita no se calcula. */
+export const textoDelTotal = (
+  { total, porRevisar }: TotalesDelCarrito,
+  enMonto: (centavos: number) => string,
+): string => (porRevisar ? 'Hay cifras por revisar' : enMonto(total));
 
 /** La barra del celular cuenta renglones, no unidades: por eso dice «productos». */
 export const productosEnLaVenta = (renglones: number): string =>

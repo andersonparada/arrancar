@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
@@ -67,6 +68,7 @@ const avisoFijo = computed(
       <CampoTexto
         v-model="edicion.monto"
         etiqueta="Monto a asignar (Q)"
+        :revisar="errorDeMonto"
         modo-de-entrada="decimal"
         requerido
         ayuda="Puede asignar una parte y el resto después, a otro ciclo."

@@ -29,6 +29,8 @@ export interface Totales {
   /** En centavos, para sumar sin errores de redondeo. */
   debe: number;
   haber: number;
+  /** Algún monto está mal escrito: con él no hay sumas ni cuadre que mostrar. */
+  porRevisar?: true;
 }
 
 const LINEAS_AL_EMPEZAR = 2;
@@ -139,18 +141,20 @@ export function datosDePartida(formulario: PartidaEnFormulario): DatosDePartida 
 }
 
 export function totalesDe(lineas: LineaEnFormulario[]): Totales {
-  return lineas.reduce(
+  const suma = lineas.reduce(
     (suma, linea) => ({ debe: suma.debe + centavosDe(linea.debe), haber: suma.haber + centavosDe(linea.haber) }),
     { debe: 0, haber: 0 },
   );
+  return montoMalEscrito(lineas) ? { ...suma, porRevisar: true } : suma;
 }
 
 /** La partida cuadra cuando lo que se debe es igual a lo que se abona y no es cero. */
-export const cuadra = ({ debe, haber }: Totales): boolean => debe > 0 && debe === haber;
+export const cuadra = ({ debe, haber, porRevisar }: Totales): boolean => !porRevisar && debe > 0 && debe === haber;
 
 /** Lo que falta para cuadrar, y de qué lado: `debe` si falta cargar, `haber` si falta abonar. */
-export function faltaParaCuadrar({ debe, haber }: Totales): { lado: 'debe' | 'haber'; centavos: number } | null {
-  if (debe === haber) return null;
+export function faltaParaCuadrar(totales: Totales): { lado: 'debe' | 'haber'; centavos: number } | null {
+  const { debe, haber, porRevisar } = totales;
+  if (porRevisar || debe === haber) return null;
   return debe > haber ? { lado: 'haber', centavos: debe - haber } : { lado: 'debe', centavos: haber - debe };
 }
 

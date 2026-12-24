@@ -57,6 +57,8 @@ export interface CuentaDeLaVenta {
   total: number;
   pagado: number;
   conCliente: boolean;
+  /** Hay un monto mal escrito: no se calcula lo que falta ni lo que se cobra. */
+  porRevisar?: boolean;
 }
 
 /** Cuánto queda por cubrir hoy; solo una venta de contado que se entrega exige el total. */
@@ -84,22 +86,25 @@ export function problemaDeLaCondicion(cuenta: CuentaDeLaVenta): string | null {
 }
 
 /** Qué dice el botón que registra, con lo que se cobra hoy ya formateado. */
-export function textoDelBoton({ esPedido, condicion }: EleccionDeCondicion, pagado: number, monto: string): string {
-  if (esPedido) return pagado > 0 ? `Registrar pedido y cobrar ${monto}` : 'Registrar pedido';
+export function textoDelBoton(
+  { esPedido, condicion }: EleccionDeCondicion,
+  pagado: number,
+  monto: string | null,
+): string {
+  if (esPedido) return pagado > 0 && monto ? `Registrar pedido y cobrar ${monto}` : 'Registrar pedido';
   if (condicion === 'credito') return 'Vender al crédito';
-  return `Cobrar ${monto}`;
+  return monto ? `Cobrar ${monto}` : 'Cobrar';
 }
 
 /** Qué va a pasar, en frases, con los montos ya formateados por `enMonto`. */
 export function resumenDeLaCondicion(cuenta: CuentaDeLaVenta, enMonto: (centavos: number) => string): string[] {
-  const { eleccion, total, pagado } = cuenta;
+  const { eleccion, total, pagado, porRevisar } = cuenta;
   const falta = Math.max(total - pagado, 0);
+  const conCifras = (frases: string[]) => (porRevisar ? ['Hay cifras por revisar.'] : frases);
   if (eleccion.esPedido) {
     const despues = eleccion.condicion === 'contado' ? 'Al entregar se cobran' : 'Al entregar quedará debiendo';
-    return [
-      'Es un pedido: no sale del inventario hasta entregarlo.',
-      ...(falta > 0 ? [`${despues} ${enMonto(falta)}.`] : []),
-    ];
+    const deuda = falta > 0 ? [`${despues} ${enMonto(falta)}.`] : [];
+    return ['Es un pedido: no sale del inventario hasta entregarlo.', ...conCifras(deuda)];
   }
-  return eleccion.condicion === 'contado' ? [] : [`El cliente quedará debiendo ${enMonto(falta)}.`];
+  return eleccion.condicion === 'contado' ? [] : conCifras([`El cliente quedará debiendo ${enMonto(falta)}.`]);
 }

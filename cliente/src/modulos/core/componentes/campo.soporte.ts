@@ -19,6 +19,9 @@ export interface CampoFalso {
   addEventListener: (nombre: string, oyente: (evento: unknown) => void) => void;
   removeEventListener: () => void;
   setCustomValidity: () => void;
+  /** Una ventana busca dentro de sí dónde poner el foco: aquí no hay nada que enfocar. */
+  querySelector: () => null;
+  style: Record<string, string>;
 }
 
 function campoFalso(etiqueta: string): CampoFalso {
@@ -30,6 +33,8 @@ function campoFalso(etiqueta: string): CampoFalso {
     addEventListener: (nombre, oyente) => void (oyentes[nombre] ??= []).push(oyente),
     removeEventListener: () => undefined,
     setCustomValidity: () => undefined,
+    querySelector: () => null,
+    style: {},
   };
 }
 
@@ -48,6 +53,13 @@ function ponerPropiedad(...[nodo, clave, , valor]: [CampoFalso, string, unknown,
   const evento = EVENTOS[clave];
   if (evento) nodo.addEventListener(evento, valor as (evento: unknown) => void);
   else PROPIEDADES[clave]?.(nodo, valor);
+}
+
+const montados: Array<() => void> = [];
+
+/** Quita lo montado, para que sus campos dejen de contar en la siguiente prueba. */
+export function desmontarCampos(): void {
+  montados.splice(0).forEach((desmontar) => desmontar());
 }
 
 export function montarCampo(
@@ -77,8 +89,12 @@ export function montarCampo(
     setElementText: (nodo, texto) => void (nodo.texto = texto),
     parentNode: () => null,
     nextSibling: () => null,
+    // Adonde una ventana (`Teleport`) lleva su contenido.
+    querySelector: () => campoFalso('body'),
   });
-  createApp(componente).mount(campoFalso('raiz'));
+  const aplicacion = createApp(componente);
+  aplicacion.mount(campoFalso('raiz'));
+  montados.push(() => aplicacion.unmount());
   return campos;
 }
 

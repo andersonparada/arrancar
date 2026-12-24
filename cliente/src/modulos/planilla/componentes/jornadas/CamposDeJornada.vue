@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { errorDeCifra } from '@/modulos/core/utilidades/cifra-escrita';
 import { opcionesDeRegistros } from '@/modulos/core/utilidades/edicion';
 import type { EdicionDeJornada } from '../../composables/jornadas/edicion-de-jornada';
 import type { CuadrillaParaAnotar, OpcionesDeJornada } from '../../servicios/jornadas.api';
@@ -63,6 +64,7 @@ function alCambiarJornales(valor: string | number | null | undefined): void {
         :model-value="edicion.jornales"
         etiqueta="Jornales"
         modo-de-entrada="decimal"
+        :revisar="errorDeCifra"
         ayuda="Días y medios días de todos."
         :error="errores.jornales"
         @update:model-value="alCambiarJornales"
@@ -72,6 +74,7 @@ function alCambiarJornales(valor: string | number | null | undefined): void {
         v-model="edicion.unidades"
         :etiqueta="`Unidades (${cuadrilla.unidad}, opcional)`"
         modo-de-entrada="decimal"
+        :revisar="errorDeCifra"
         :error="errores.unidades"
       />
     </div>

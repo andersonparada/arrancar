@@ -29,6 +29,7 @@ function usarListasConPermiso() {
   return {
     puedeVerMaquinas,
     puedeDetallar: sesion.puede('cultivos.jornaleros.ver'),
+    puedeRegistrarJornaleros: sesion.puede('cultivos.jornaleros.crear'),
     puedeCambiarTarifa: sesion.puede('cultivos.labores.cambiar-tarifa') && sesion.puede('cultivos.costos.ver'),
     jornaleros: listaSiPuede(sesion.puede('cultivos.jornaleros.ver'), () => apiJornaleros.listar(), SIN_JORNALEROS),
     activos: listaSiPuede(puedeVerMaquinas, () => apiActivosParaLabores.listar(), SIN_ACTIVOS),

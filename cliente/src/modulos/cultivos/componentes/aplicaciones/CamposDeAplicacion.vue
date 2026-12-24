@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
+import { errorDeCifra } from '@/modulos/core/utilidades/cifra-escrita';
 import { formatearCantidad, formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { usarRegistroDeAplicacion } from '../../composables/aplicaciones/usar-registro-de-aplicacion';
 import { hoyEnIso } from '../../composables/siembra/fechas';
@@ -15,6 +16,8 @@ const { edicion, errores } = props.registro;
 const hoy = hoyEnIso();
 const { m2, hectarea, manzana, cuerda } = OPCIONES_DE_UNIDAD;
 const unidades = opcionesDeLista({ manzana, cuerda, hectarea, m2 }, false);
+/** El área admite cuatro decimales (en manzanas u otra unidad se convierte a m²). */
+const errorDeArea = (escrito: string) => errorDeCifra(escrito, 4);
 const sinLabor = computed(() => !edicion.value.laborId);
 </script>
 
@@ -64,6 +67,7 @@ const sinLabor = computed(() => !edicion.value.laborId);
         v-model="edicion.areaCifra"
         etiqueta="Cuánto"
         modo-de-entrada="decimal"
+        :revisar="errorDeArea"
         :error="errores.areaTratadaM2"
       />
       <CampoSelector v-model="edicion.areaUnidad" etiqueta="En" :opciones="unidades" />

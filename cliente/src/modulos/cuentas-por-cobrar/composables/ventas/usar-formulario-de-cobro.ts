@@ -116,24 +116,40 @@ function empezarAlAbrir(
   });
 }
 
+/** La cuenta de la venta: lo que se paga hoy, a quién y si alguna cifra está mal escrita. */
+function usarCuenta(entradas: EntradasDelCobro, { eleccion, cliente, filas }: Partes) {
+  return computed(() => {
+    const conPagos = llevaPagos(eleccion.value);
+    return {
+      eleccion: eleccion.value,
+      total: entradas.total(),
+      pagado: conPagos ? filas.pagado.value : 0,
+      conCliente: cliente.clienteId.value !== null,
+      porRevisar: conPagos && filas.porRevisar.value,
+    };
+  });
+}
+
 /** La cuenta de la venta y lo primero que hay que corregir. */
 function usarRevision(entradas: EntradasDelCobro, partes: Partes, problemaDelMotivo: () => string | null) {
-  const { eleccion, cliente, filas, anticipo } = partes;
-  const pagadoHoy = computed(() => (llevaPagos(eleccion.value) ? filas.pagado.value : 0));
-  const cuenta = computed(() => ({
-    eleccion: eleccion.value,
-    total: entradas.total(),
-    pagado: pagadoHoy.value,
-    conCliente: cliente.clienteId.value !== null,
-  }));
-  const pideAnticipo = computed(() => conAnticipo(eleccion.value, pagadoHoy.value));
+  const { eleccion, filas, anticipo } = partes;
+  const cuenta = usarCuenta(entradas, partes);
+  // Con una cifra mal escrita la sección del anticipo no se cierra.
+  const pideAnticipo = computed(() => {
+    const { pagado, porRevisar } = cuenta.value;
+    return conAnticipo(eleccion.value, pagado) || (eleccion.value.esPedido && porRevisar);
+  });
   const faltaDelAnticipo = () =>
     pideAnticipo.value ? (Object.values(erroresDelAnticipo(anticipo.value))[0] ?? null) : null;
+  const delPago = () => (llevaPagos(eleccion.value) ? filas.problema() : null);
+  const sinPedido = () => (eleccion.value.esPedido ? null : entradas.problemaSinPedido());
   const problema = computed(
     () =>
+      // Lo mal escrito se explica antes que nada: comparar contra esa cifra daría un motivo que no es.
+      (cuenta.value.porRevisar ? delPago() : null) ??
       problemaDeLaCondicion(cuenta.value) ??
-      (eleccion.value.esPedido ? null : entradas.problemaSinPedido()) ??
-      (llevaPagos(eleccion.value) ? filas.problema() : null) ??
+      sinPedido() ??
+      delPago() ??
       faltaDelAnticipo() ??
       problemaDelMotivo(),
   );

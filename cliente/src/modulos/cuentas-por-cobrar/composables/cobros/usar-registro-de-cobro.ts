@@ -1,6 +1,7 @@
 import { ref, type ComputedRef, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { usarRevisionQueSeCorrige } from '@/modulos/core/composables/usar-revision-que-se-corrige';
 import type {
   CargoParaCobrar,
   ClienteParaCobrar,
@@ -73,9 +74,10 @@ export function usarRegistroDeCobro(edicion: EdicionDeCobro, elegibles: Elegible
   const resultado = ref<CobroConDetalle | null>(null);
   const { enviarLoEscrito, segunda, otroCobro } = usarEnvioDelCobro(edicion, elegibles);
 
+  const revisar = usarRevisionQueSeCorrige(errores, () => erroresDeLoElegido(edicion, elegibles));
+
   async function registrar(): Promise<boolean> {
-    errores.value = erroresDeLoElegido(edicion, elegibles);
-    if (Object.keys(errores.value).length > 0) return false;
+    if (!revisar()) return false;
     const aceptado = await avisos.confirmar({
       titulo: 'Confirmar el cobro',
       mensaje: mensajeDeConfirmacion(edicion, elegibles),

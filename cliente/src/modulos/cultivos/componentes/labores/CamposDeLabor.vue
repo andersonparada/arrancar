@@ -62,6 +62,7 @@ const hoy = hoyEnIso();
         v-model="edicion.trabajadores"
         :jornaleros="registro.jornaleros.value"
         :sin-igss="registro.sinIgss.value"
+        :puede-registrar="registro.puedeRegistrarJornaleros"
         @agregar="registro.agregarTrabajador"
         @quitar="registro.quitarTrabajador"
       />
@@ -75,7 +76,10 @@ const hoy = hoyEnIso();
         />
       </template>
       <p class="text-sm font-medium" aria-live="polite">
-        Total: {{ formatearCantidad(jornales) }} jornales, {{ formatearCantidad(conIgss) }} en el IGSS.
+        <template v-if="registro.porRevisar.value">Total: hay cifras por revisar.</template>
+        <template v-else>
+          Total: {{ formatearCantidad(jornales) }} jornales, {{ formatearCantidad(conIgss) }} en el IGSS.
+        </template>
       </p>
     </fieldset>
 

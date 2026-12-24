@@ -9,7 +9,9 @@ const props = defineProps<{ totales: Totales }>();
 const monto = (centavos: number): string => formatearMonto(textoDeCentavos(centavos));
 const falta = computed(() => faltaParaCuadrar(props.totales));
 const cuadrada = computed(() => cuadra(props.totales));
+const cifra = (centavos: number): string => (props.totales.porRevisar ? 'por revisar' : monto(centavos));
 const mensaje = computed(() => {
+  if (props.totales.porRevisar) return 'Hay cifras por revisar: corrija los montos marcados.';
   if (cuadrada.value) return 'La partida cuadra.';
   if (!falta.value) return 'Escriba los montos del Debe y del Haber.';
   const lado = falta.value.lado === 'debe' ? 'Debe' : 'Haber';
@@ -29,11 +31,11 @@ const mensaje = computed(() => {
     <dl class="flex flex-wrap justify-end gap-x-8 gap-y-1 tabular-nums">
       <div class="flex gap-2">
         <dt>Debe</dt>
-        <dd class="font-semibold">{{ monto(totales.debe) }}</dd>
+        <dd class="font-semibold">{{ cifra(totales.debe) }}</dd>
       </div>
       <div class="flex gap-2">
         <dt>Haber</dt>
-        <dd class="font-semibold">{{ monto(totales.haber) }}</dd>
+        <dd class="font-semibold">{{ cifra(totales.haber) }}</dd>
       </div>
     </dl>
     <p class="mt-2 flex items-center justify-end gap-2" role="status" aria-live="polite">

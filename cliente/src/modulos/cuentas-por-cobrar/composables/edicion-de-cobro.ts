@@ -1,5 +1,5 @@
 /** Lógica pura de la ventana de cobro: filas de pago, restante, vuelto y lo que se manda al servidor. */
-import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
+import { centavosDeMonto, errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { PagoPedido } from '../servicios/ventas.api';
 
@@ -36,8 +36,17 @@ export function restantePorCobrar(totalEnCentavos: number, pagos: readonly PagoE
   return totalEnCentavos - cubierto;
 }
 
-/** El vuelto de una fila de efectivo; `null` si no escribió lo recibido o no alcanza. */
+/** Algún monto de las filas está mal escrito: con él no se suma ni se calcula nada. */
+export const hayPagosPorRevisar = (pagos: readonly PagoEnEdicion[]): boolean =>
+  pagos.some(({ monto, recibido }) => errorDeMonto(monto) !== null || errorDeMonto(recibido) !== null);
+
+/** Lo que suman las filas, en centavos; una cifra mal escrita no suma (ver `hayPagosPorRevisar`). */
+export const pagadoDe = (pagos: readonly PagoEnEdicion[]): number =>
+  pagos.reduce((suma, pago) => suma + (centavosDeMonto(pago.monto) ?? 0), 0);
+
+/** El vuelto de una fila de efectivo; `null` si no escribió lo recibido, no alcanza o hay una cifra mal escrita. */
 export function vueltoDelPago(pago: PagoEnEdicion): number | null {
+  if (hayPagosPorRevisar([pago])) return null;
   const recibido = aCentavos(pago.recibido);
   const monto = aCentavos(pago.monto);
   if (recibido === null || monto === null || recibido < monto) return null;
@@ -46,6 +55,7 @@ export function vueltoDelPago(pago: PagoEnEdicion): number | null {
 
 /** El vuelto de todos los pagos en efectivo; `null` mientras ninguno diga con cuánto le pagan. */
 export function vueltoTotal(pagos: readonly PagoEnEdicion[]): number | null {
+  if (hayPagosPorRevisar(pagos)) return null;
   const vueltos = pagos.map(vueltoDelPago).filter((vuelto): vuelto is number => vuelto !== null);
   return vueltos.length > 0 ? vueltos.reduce((suma, vuelto) => suma + vuelto, 0) : null;
 }

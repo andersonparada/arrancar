@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { Inbox } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -90,6 +91,7 @@ const estaElegida = (id: string): boolean => props.elegidas.includes(id);
               :etiqueta="`Parte de ${entrada.articuloNombre} (Q)`"
               tipo="number"
               paso="any"
+              :revisar="errorDeMonto"
             />
           </div>
         </li>

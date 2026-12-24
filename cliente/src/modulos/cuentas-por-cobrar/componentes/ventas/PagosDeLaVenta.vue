@@ -4,7 +4,7 @@ import { Plus } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { MedioParaCobrar, PagoEnEdicion } from '../../composables/edicion-de-cobro';
+import { hayPagosPorRevisar, type MedioParaCobrar, type PagoEnEdicion } from '../../composables/edicion-de-cobro';
 import FilaDePago from '../FilaDePago.vue';
 
 /**
@@ -15,6 +15,7 @@ const props = defineProps<{ medios: MedioParaCobrar[]; tope: number; pagado: num
 const pagos = defineModel<PagoEnEdicion[]>({ required: true });
 const emit = defineEmits<{ agregar: [monto: number] }>();
 const restante = computed(() => props.tope - props.pagado);
+const porRevisar = computed(() => hayPagosPorRevisar(pagos.value));
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(Math.abs(centavos)));
 </script>
 
@@ -32,12 +33,15 @@ const enMonto = (centavos: number) => formatearMonto(centavosATexto(Math.abs(cen
       variante="secundario"
       class="w-full"
       :icono="Plus"
-      :deshabilitado="restante <= 0"
+      :deshabilitado="porRevisar || restante <= 0"
       @click="emit('agregar', restante)"
     >
       Agregar otro medio
     </BotonBase>
-    <p v-if="exacto && restante !== 0" role="status" class="text-sm font-medium text-red-700 dark:text-red-400">
+    <p v-if="porRevisar" role="status" class="text-sm font-medium text-red-700 dark:text-red-400">
+      Hay cifras por revisar: no se calcula lo que falta.
+    </p>
+    <p v-else-if="exacto && restante !== 0" role="status" class="text-sm font-medium text-red-700 dark:text-red-400">
       {{
         restante > 0
           ? `Faltan ${enMonto(restante)} por cubrir.`

@@ -115,3 +115,14 @@ describe('«Poner las horas»', () => {
     expect(destinoDeLasHoras(null, dia, formas)).toBeNull();
   });
 });
+
+describe('con una cifra mal escrita', () => {
+  it('no dice a la vez que falta y que se puede guardar, ni suma', () => {
+    const dia = conCantidades('-5', '');
+
+    expect(textoDeLasCantidades(dia, formas)).toBeNull();
+    expect(sumaDeLaTarjeta(dia.tarjetas[0]!, formas.get(dia.tarjetas[0]!.formaDeLaborId)!)).toContain(
+      'hay cifras por revisar',
+    );
+  });
+});

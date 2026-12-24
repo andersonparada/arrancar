@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { computed } from 'vue';
+import { errorDeLaCasilla } from '../../composables/dia/numeros-del-dia';
 import { Lock } from 'lucide-vue-next';
 import { marcasQueAplican } from '../../composables/novedades/cobro-por-dia';
 import { textoDeExtrasRegistrados } from '../../composables/novedades/extras-registrados';
@@ -68,6 +69,7 @@ function elegir(marca: Marca): void {
           <CasillaDeNumero
             :valor="fila.extras.horas"
             etiqueta="Horas extra"
+            :revisar="errorDeLaCasilla"
             class="mt-0.5 block min-h-11 w-full rounded-lg border border-tierra-300 bg-white p-2 text-base text-tierra-900 dark:border-tierra-600 dark:bg-tierra-900 dark:text-white"
             @escribir="fila.extras.horas = $event"
           />
@@ -77,6 +79,7 @@ function elegir(marca: Marca): void {
           <CasillaDeNumero
             :valor="fila.extras.unidades"
             etiqueta="Unidades"
+            :revisar="errorDeLaCasilla"
             class="mt-0.5 block min-h-11 w-full rounded-lg border border-tierra-300 bg-white p-2 text-base text-tierra-900 dark:border-tierra-600 dark:bg-tierra-900 dark:text-white"
             @escribir="fila.extras.unidades = $event"
           />

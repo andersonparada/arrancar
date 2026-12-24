@@ -97,11 +97,15 @@ function usarCuentaDeLaEntrega({ carga, filas, elegidos }: Eleccion) {
   const cobrado = computed(() => (seCobra.value ? filas.pagado.value : 0));
   const problema = computed(() => {
     if (!venta.value) return null;
+    if (seCobra.value && filas.porRevisar.value) return filas.problema();
     const { lineas } = carga.datos.value;
     const cuenta = { cobrado: cobrado.value, lineas, elegidos: elegidos.value, cobro: cobro.value };
     return problemaDeLaEntrega(venta.value, cuenta) ?? (cobrado.value > 0 ? filas.problema() : null);
   });
-  const textoDelBoton = computed(() => (venta.value ? textoDeEntregar(venta.value, cobrado.value) : ''));
+  const textoDelBoton = computed(() => {
+    if (!venta.value) return '';
+    return seCobra.value && filas.porRevisar.value ? 'Entregar el pedido' : textoDeEntregar(venta.value, cobrado.value);
+  });
   return { venta, cobro, seCobra, falta, cobrado, problema, textoDelBoton };
 }
 

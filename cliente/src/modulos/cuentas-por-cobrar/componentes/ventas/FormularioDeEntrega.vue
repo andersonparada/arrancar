@@ -5,7 +5,7 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearCantidadDeInventario, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { CreditoDelCliente } from '../../servicios/mostrador.api';
-import type { MedioParaCobrar, PagoEnEdicion } from '../../composables/edicion-de-cobro';
+import { hayPagosPorRevisar, type MedioParaCobrar, type PagoEnEdicion } from '../../composables/edicion-de-cobro';
 import type { LineaConLote } from '../../composables/ventas/edicion-de-entrega';
 import type { MotivoDeControl as Motivo, Venta } from '../../servicios/ventas.api';
 import MotivoDeControl from './MotivoDeControl.vue';
@@ -31,7 +31,10 @@ const motivoTexto = defineModel<string>('motivoTexto', { required: true });
 defineEmits<{ agregar: [monto: number] }>();
 
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(centavos));
-const quedaDebiendo = computed(() => (props.venta.condicion === 'contado' ? 0 : props.falta - props.cobrado));
+const porRevisar = computed(() => props.seCobra && hayPagosPorRevisar(pagos.value));
+const quedaDebiendo = computed(() =>
+  props.venta.condicion === 'contado' || porRevisar.value ? 0 : props.falta - props.cobrado,
+);
 const vence = (fecha: string | null, vencido: boolean) =>
   fecha ? ` · ${vencido ? 'Vencido el' : 'vence'} ${formatearFecha(fecha)}` : '';
 const opcionesDe = (linea: LineaConLote) =>

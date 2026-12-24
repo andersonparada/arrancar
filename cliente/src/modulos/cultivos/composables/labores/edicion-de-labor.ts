@@ -145,7 +145,7 @@ export const sinJornales = (edicion: EdicionDeLabor): EdicionDeLabor => ({
 });
 
 /** Los jornales escritos que no se pueden guardar tal como están, con dónde están. */
-function jornalesMalEscritos(edicion: EdicionDeLabor): string | null {
+export function jornalesMalEscritos(edicion: EdicionDeLabor): string | null {
   const escritos: [string, string][] = edicion.conDetalle
     ? edicion.trabajadores.map(({ jornales }, indice) => [`Jornales de ${indice + 1}`, jornales])
     : [

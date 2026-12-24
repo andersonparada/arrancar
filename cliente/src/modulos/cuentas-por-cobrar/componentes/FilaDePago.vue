@@ -3,8 +3,8 @@ import { computed } from 'vue';
 import { X } from 'lucide-vue-next';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
-import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import { centavosDeMonto, errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
+import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   sugerenciasDeRecibido,
@@ -24,7 +24,7 @@ defineEmits<{ quitar: [] }>();
 const opciones = computed(() => props.medios.map((medio) => ({ valor: medio.id, texto: medio.nombre })));
 const medio = computed(() => props.medios.find((candidato) => candidato.id === pago.value.medioId) ?? null);
 const vuelto = computed(() => vueltoDelPago(pago.value));
-const billetes = computed(() => sugerenciasDeRecibido(aCentavos(pago.value.monto) ?? 0));
+const billetes = computed(() => sugerenciasDeRecibido(centavosDeMonto(pago.value.monto) ?? 0));
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(centavos));
 </script>
 

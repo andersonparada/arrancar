@@ -50,7 +50,10 @@ const formulario = usarFormularioDeCobro({
 const { eleccion, anticipo, cliente, filas, motivo, motivoTexto, cuenta, pideAnticipo, problema } = formulario;
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(Math.abs(centavos)));
 const resumen = computed(() => resumenDeLaCondicion(cuenta.value, enMonto));
-const boton = computed(() => textoDelBoton(eleccion.value, cuenta.value.pagado, enMonto(cuenta.value.pagado)));
+const boton = computed(() => {
+  const { pagado, porRevisar } = cuenta.value;
+  return textoDelBoton(eleccion.value, pagado, porRevisar ? null : enMonto(pagado));
+});
 /** En el celular el vuelto queda bajo los botones: se repite junto a ellos, para decirlo antes de cobrar. */
 const vuelto = computed(() => (llevaPagos(eleccion.value) ? vueltoTotal(filas.pagos.value) : null));
 const cobrar = () => !problema.value && emit('cobrar', formulario.datos());

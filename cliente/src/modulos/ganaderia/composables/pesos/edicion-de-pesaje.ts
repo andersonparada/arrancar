@@ -1,3 +1,4 @@
+import { errorDeCifra } from '@/modulos/core/utilidades/cifra-escrita';
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDeEdicionDePesaje, MetodoDePesaje, Pesaje } from '../../servicios/pesajes.api';
@@ -41,6 +42,17 @@ export const pesajeParaCorregir = (pesaje: Pesaje, unidad: UnidadDePeso): Edicio
   metodo: pesaje.metodo,
   condicionCorporal: pesaje.condicionCorporal ?? '',
 });
+
+/** Qué corregir en un peso escrito: sin signo y con hasta dos decimales. */
+export const errorDePeso = (escrito: string): string | null => errorDeCifra(escrito, 2);
+
+/** Qué corregir en la condición corporal: de 1 a 5, con un decimal; vacía es válida. */
+export function errorDeCondicionCorporal(escrito: string): string | null {
+  const malEscrito = errorDeCifra(escrito, 1);
+  if (malEscrito || !escrito.trim()) return malEscrito;
+  const valor = Number(sinMiles(escrito.trim()));
+  return valor >= 1 && valor <= 5 ? null : 'La condición corporal va de 1 a 5.';
+}
 
 /** Lo que se manda al servidor, con el peso convertido a kilos; `null` si el peso escrito no sirve. */
 export function datosDeEdicionDePesaje(edicion: EdicionDePesaje, unidad: UnidadDePeso): DatosDeEdicionDePesaje | null {

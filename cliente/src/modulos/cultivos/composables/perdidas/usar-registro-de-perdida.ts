@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { usarFaltaQueSeCorrige } from '@/modulos/core/composables/usar-revision-que-se-corrige';
 import type { CicloParaLabor } from '../../servicios/catalogos-de-cultivos.api';
 import { apiPerdidas, type Perdida } from '../../servicios/perdidas.api';
 import { opcionesDeCiclosParaCosecha } from '../cosechas/opciones-de-cosecha';
@@ -40,12 +41,10 @@ function usarGuardado(edicion: { value: EdicionDePerdida }, contexto: { value: C
   const { enviando, errores, enviar } = usarFormulario();
   const registrada = ref<Perdida | null>(null);
 
+  const revisar = usarFaltaQueSeCorrige(errores, () => faltaParaGuardar(edicion.value, contexto.value));
+
   async function guardar(): Promise<void> {
-    const falta = faltaParaGuardar(edicion.value, contexto.value);
-    if (falta) {
-      errores.value = { general: falta };
-      return;
-    }
+    if (!revisar()) return;
     await enviar(async () => {
       registrada.value = await apiPerdidas.registrar(datosDePerdida(edicion.value, contexto.value));
     });

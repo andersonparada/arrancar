@@ -1,13 +1,20 @@
 import { computed, ref } from 'vue';
-import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
-import { pagoVacio, problemaDelCobro, type MedioParaCobrar, type PagoEnEdicion } from '../edicion-de-cobro';
+import {
+  hayPagosPorRevisar,
+  pagadoDe,
+  pagoVacio,
+  problemaDelCobro,
+  type MedioParaCobrar,
+  type PagoEnEdicion,
+} from '../edicion-de-cobro';
 
 /** Las filas de pago de una venta o de una entrega: agregar, quitar, cuánto suman y qué corregir. */
 export function usarPagosDeLaVenta(medios: () => MedioParaCobrar[]) {
   const pagos = ref<PagoEnEdicion[]>([]);
   let siguiente = 1;
   const efectivo = () => medios().find((medio) => medio.esEfectivo) ?? medios()[0] ?? null;
-  const pagado = computed(() => pagos.value.reduce((suma, pago) => suma + (aCentavos(pago.monto) ?? 0), 0));
+  const pagado = computed(() => pagadoDe(pagos.value));
+  const porRevisar = computed(() => hayPagosPorRevisar(pagos.value));
 
   /** Deja una sola fila en efectivo con ese monto; `0` la deja vacía para escribirlo. */
   function reiniciar(monto: number): void {
@@ -20,5 +27,5 @@ export function usarPagosDeLaVenta(medios: () => MedioParaCobrar[]) {
   }
 
   const problema = () => problemaDelCobro(pagos.value, medios());
-  return { pagos, pagado, reiniciar, agregar, problema };
+  return { pagos, pagado, porRevisar, reiniciar, agregar, problema };
 }

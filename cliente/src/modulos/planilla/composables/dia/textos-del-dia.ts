@@ -1,4 +1,4 @@
-import { comoNumero } from './numeros-del-dia';
+import { comoNumero, malEscrito } from './numeros-del-dia';
 import {
   nombreDe,
   presentes,
@@ -53,10 +53,18 @@ function sumaDeCantidades(tarjeta: TarjetaEnEdicion, unidad: string): string {
   return faltan ? `${texto}; falta lo de ${personasEn(faltan)}` : texto;
 }
 
+/** Las cifras con que se suma la tarjeta, según se pague por destajo o por hora. */
+function cifrasDeLaTarjeta(tarjeta: TarjetaEnEdicion, { forma }: FormaDeLaPantalla): string[] {
+  if (forma === 'hora') return tarjeta.renglones.map((r) => r.horas);
+  if (forma !== 'destajo') return [];
+  return tarjeta.modo === 'total_del_grupo' ? [tarjeta.total] : tarjeta.renglones.map((r) => r.cantidad);
+}
+
 /** Lo que la tarjeta muestra siempre: «4 personas, 180 cajas en total». Evita pagarle a cada uno el total. */
 export function sumaDeLaTarjeta(tarjeta: TarjetaEnEdicion, forma: FormaDeLaPantalla): string {
   const gente = tarjeta.renglones.length;
   if (!gente) return 'Sin personas todavía';
+  if (cifrasDeLaTarjeta(tarjeta, forma).some(malEscrito)) return `${personasEn(gente)}, hay cifras por revisar`;
   if (forma.forma === 'destajo') return `${personasEn(gente)}, ${sumaDeCantidades(tarjeta, forma.unidad ?? 'tarea')}`;
   if (forma.forma === 'hora') {
     if (tarjeta.renglones.every((r) => comoNumero(r.horas) === null)) return `${personasEn(gente)}, faltan las horas`;

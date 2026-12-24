@@ -1,6 +1,7 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { usarFaltaQueSeCorrige } from '@/modulos/core/composables/usar-revision-que-se-corrige';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiCosechas, type Cosecha } from '../../servicios/cosechas.api';
 import { hoyEnIso } from '../siembra/fechas';
@@ -83,11 +84,12 @@ function usarGuardado(edicion: Ref<EdicionDeCosecha>, parcela: ReturnType<typeof
   const registrada = ref<Cosecha | null>(null);
   const subproductoConCicloCerrado = ref(false);
 
+  const revisar = usarFaltaQueSeCorrige(errores, () => parcela.faltaLaParcela() ?? faltaParaGuardar(edicion.value));
+
   async function guardar(): Promise<void> {
     subproductoConCicloCerrado.value = false;
     let rechazo: string | null = null;
-    const falta = parcela.faltaLaParcela() ?? faltaParaGuardar(edicion.value);
-    if (falta) return void (errores.value = { general: falta });
+    if (!revisar()) return;
     const fallo = {
       cerrado: (cerrado: boolean) => (subproductoConCicloCerrado.value = cerrado),
       mensaje: (mensaje: string | null) => (rechazo = mensaje),

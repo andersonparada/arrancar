@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { ref } from 'vue';
+import { errorDeLaCasilla } from '../../composables/dia/numeros-del-dia';
 import { Lock } from 'lucide-vue-next';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import {
@@ -144,11 +145,12 @@ function alPulsarUnaTecla(evento: KeyboardEvent, posicion: { fila: number; colum
             </button>
           </td>
           <td class="p-2 text-center tabular-nums">{{ resumenDeLaFila(celdas, persona.id).dias }}</td>
-          <td class="p-1">
+          <td class="p-1 [&_[data-nota-de-casilla]]:min-w-36">
             <CasillaDeNumero
               :valor="campoDe(persona.id).horas"
               class="w-16 rounded-md border border-tierra-300 bg-white p-1.5 text-center dark:border-tierra-600 dark:bg-tierra-900"
               :etiqueta="`Horas extra de ${persona.nombre}`"
+              :revisar="errorDeLaCasilla"
               @escribir="escribir(persona.id, 'horas', $event)"
             />
             <span
@@ -158,11 +160,12 @@ function alPulsarUnaTecla(evento: KeyboardEvent, posicion: { fila: number; colum
               Ya: {{ extrasRegistrados[persona.id]?.horas }}
             </span>
           </td>
-          <td class="p-1">
+          <td class="p-1 [&_[data-nota-de-casilla]]:min-w-36">
             <CasillaDeNumero
               :valor="campoDe(persona.id).unidades"
               class="w-16 rounded-md border border-tierra-300 bg-white p-1.5 text-center dark:border-tierra-600 dark:bg-tierra-900"
               :etiqueta="`Unidades de ${persona.nombre}`"
+              :revisar="errorDeLaCasilla"
               @escribir="escribir(persona.id, 'unidades', $event)"
             />
             <span

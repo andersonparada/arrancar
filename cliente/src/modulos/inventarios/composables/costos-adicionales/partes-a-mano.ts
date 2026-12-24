@@ -1,3 +1,4 @@
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 
@@ -27,6 +28,9 @@ export const faltaPorRepartir = (reparto: Reparto): number => aCentavos(reparto.
 
 /** «Falta repartir Q10.00», «Sobran Q2.00» o «Repartido por completo», para quien escribe las partes. */
 export function estadoDelReparto(reparto: Reparto): string {
+  if ([reparto.monto, ...partesDeLasElegidas(reparto)].some((cifra) => errorDeMonto(cifra) !== null)) {
+    return 'Hay cifras por revisar.';
+  }
   const falta = faltaPorRepartir(reparto);
   if (falta === 0) return 'Repartido por completo.';
   return falta > 0 ? `Falta repartir ${formatearMonto(falta / 100)}.` : `Sobran ${formatearMonto(-falta / 100)}.`;

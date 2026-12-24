@@ -4,7 +4,12 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { productosEnLaVenta, type LineaDelCarrito, type TotalesDelCarrito } from '../composables/edicion-de-venta';
+import {
+  productosEnLaVenta,
+  textoDelTotal,
+  type LineaDelCarrito,
+  type TotalesDelCarrito,
+} from '../composables/edicion-de-venta';
 import type { EstadoDeProducto } from '../composables/existencias-del-mostrador';
 import type { DetalleDeLinea } from '../composables/lineas-contra-existencia';
 import type { ProductoDelMostrador } from '../servicios/mostrador.api';
@@ -42,6 +47,7 @@ const emit = defineEmits<{
 }>();
 
 const hojaAbierta = ref(false);
+const enMonto = (centavos: number) => formatearMonto(centavosATexto(centavos));
 const cobrar = () => {
   hojaAbierta.value = false;
   emit('cobrar');
@@ -88,7 +94,7 @@ const cobrar = () => {
         <span class="block text-xs text-tierra-600 dark:text-tierra-300"
           >{{ productosEnLaVenta(lineas.length) }} · Ver venta</span
         >
-        <span class="block text-xl font-bold tabular-nums">{{ formatearMonto(centavosATexto(totales.total)) }}</span>
+        <span class="block text-xl font-bold tabular-nums">{{ textoDelTotal(totales, enMonto) }}</span>
       </button>
       <BotonBase class="px-6 py-3 text-base" :deshabilitado="!puedeCobrar || !!problema" @click="cobrar"
         >Cobrar</BotonBase

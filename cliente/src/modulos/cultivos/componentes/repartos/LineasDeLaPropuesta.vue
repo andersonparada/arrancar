@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { NOMBRES_DE_BASE } from '../../composables/repartos/detalles-de-reparto';
 import type { PropuestaDeReparto } from '../../servicios/repartos.api';
@@ -35,6 +36,7 @@ const montos = defineModel<Record<string, string>>({ required: true });
           v-model="montos[linea.cicloId]"
           :etiqueta="`Monto de ${linea.cicloCodigo} (Q)`"
           modo-de-entrada="decimal"
+          :revisar="errorDeMonto"
         />
       </li>
     </ul>
@@ -43,7 +45,7 @@ const montos = defineModel<Record<string, string>>({ required: true });
     </p>
     <p class="text-sm" role="status">
       Va a gasto (no lo absorbe ningún ciclo):
-      <strong>{{ noAbsorbido === null ? '—' : formatearMonto(noAbsorbido) }}</strong>
+      <strong>{{ noAbsorbido === null ? 'hay cifras por revisar' : formatearMonto(noAbsorbido) }}</strong>
     </p>
     <p
       v-for="aviso in propuesta.avisos"

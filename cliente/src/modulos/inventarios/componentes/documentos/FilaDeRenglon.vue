@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeCantidad, errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -58,6 +59,7 @@ function elegirArticulo(valor: string | null | undefined): void {
       <CampoTexto
         v-model="renglon.cantidad"
         etiqueta="Cantidad"
+        :revisar="errorDeCantidad"
         tipo="number"
         paso="any"
         requerido
@@ -74,6 +76,7 @@ function elegirArticulo(valor: string | null | undefined): void {
         v-if="conCosto"
         v-model="renglon.costoTotal"
         etiqueta="Costo total (Q)"
+        :revisar="errorDeMonto"
         tipo="number"
         paso="any"
         :error="errores[`renglones.${indice}.costoTotal`]"

@@ -2,6 +2,7 @@ import { computed, ref, watch, type Ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { usarFaltaQueSeCorrige } from '@/modulos/core/composables/usar-revision-que-se-corrige';
 import type { Jornalero } from '../../servicios/jornaleros.api';
 import { apiLabores, type Labor } from '../../servicios/labores.api';
 import { hoyEnIso } from '../siembra/fechas';
@@ -10,6 +11,7 @@ import {
   faltaParaGuardar,
   jornalesConIgssDeLaLabor,
   jornalesDeLaLabor,
+  jornalesMalEscritos,
   laborNueva,
   nombresSinIgss,
   otraIgual,
@@ -41,6 +43,7 @@ function usarDetalleDeTrabajadores(edicion: Ref<EdicionDeLabor>, jornaleros: Ref
       if (conDetalle && edicion.value.trabajadores.length === 0) agregar();
     },
     jornales: computed(() => jornalesDeLaLabor(edicion.value) / 2),
+    porRevisar: computed(() => jornalesMalEscritos(edicion.value) !== null),
     conIgss: computed(() => jornalesConIgssDeLaLabor(edicion.value, afiliados.value) / 2),
     sinIgss: computed(() => nombresSinIgss(edicion.value.trabajadores, jornaleros.value)),
   };
@@ -51,12 +54,10 @@ function usarGuardadoDeLabor(edicion: Ref<EdicionDeLabor>, aEnviar: () => Edicio
   const { enviando, errores, enviar } = usarFormulario();
   const registrada = ref<Labor | null>(null);
 
+  const revisar = usarFaltaQueSeCorrige(errores, () => faltaParaGuardar(aEnviar()));
+
   async function guardar(): Promise<void> {
-    const falta = faltaParaGuardar(aEnviar());
-    if (falta) {
-      errores.value = { general: falta };
-      return;
-    }
+    if (!revisar()) return;
     await enviar(async () => {
       registrada.value = await apiLabores.registrar(datosDeLabor(aEnviar()));
     });

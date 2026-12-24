@@ -1,5 +1,5 @@
 import type { TarjetaEnEdicion } from './edicion-del-dia';
-import { comoNumero } from './numeros-del-dia';
+import { comoNumero, malEscrito } from './numeros-del-dia';
 import type { Formas } from './reglas-del-dia';
 import { enLista, enPlural } from './textos-del-dia';
 import type { DiaEnEdicion } from './tipos-del-dia';
@@ -32,9 +32,14 @@ function faltaLaCantidad(tarjeta: TarjetaEnEdicion): boolean {
   return tarjeta.renglones.some((r) => comoNumero(r.cantidad) === null);
 }
 
+const hayNumerosMalEscritos = (dia: DiaEnEdicion): boolean =>
+  dia.personas.some((p) => malEscrito(p.horasExtra)) ||
+  dia.tarjetas.some((t) => [t.total, ...t.renglones.flatMap((r) => [r.cantidad, r.horas])].some(malEscrito));
+
 /** Las cantidades en blanco se pueden guardar, pero se dice antes: detienen la planilla después. */
 export function textoDeLasCantidades(dia: DiaEnEdicion, formas: Formas): string | null {
-  if (dia.nadieTrabajo) return null;
+  // Con un número mal escrito manda «Revise los números»: decir que se puede guardar lo contradiría.
+  if (dia.nadieTrabajo || hayNumerosMalEscritos(dia)) return null;
   const faltan = dia.tarjetas.flatMap((t) => {
     const forma = formas.get(t.formaDeLaborId);
     if (forma?.forma !== 'destajo' || !faltaLaCantidad(t)) return [];
