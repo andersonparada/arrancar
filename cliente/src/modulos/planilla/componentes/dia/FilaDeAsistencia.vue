@@ -19,6 +19,8 @@ const props = defineProps<{
   porHora: boolean;
   /** Sus labores quizá no se puedan guardar juntas. */
   aviso?: string | null;
+  /** Sin marcar en un primer día: el toque dice que vino, sin abrir nada. */
+  directo?: boolean;
 }>();
 const emit = defineEmits<{
   abrir: [];
@@ -30,6 +32,10 @@ const emit = defineEmits<{
 }>();
 
 const OPCIONES = { vino: 'Vino', medio: 'Medio día', falto: 'Faltó', permiso: 'Pidió permiso' };
+const marcaDirecta = computed(
+  () => (props.directo || props.persona.esNuevoEnLaFinca) && !props.persona.situacion && props.persona.yaAnotado < 1,
+);
+const tocar = () => (marcaDirecta.value ? emit('eleccion', 'vino') : emit('abrir'));
 const estado = computed(() => estadoDe(props.persona, props.incompleta ? props.causa : null));
 const elegida = computed(() => {
   const { situacion, medioDia } = props.persona;
@@ -45,11 +51,11 @@ const elegida = computed(() => {
       class="flex min-h-12 w-full items-center gap-2 rounded-xl px-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-campo-500"
       :aria-expanded="abierta && !persona.candado"
       :disabled="!!persona.candado"
-      @click="emit('abrir')"
+      @click="tocar"
     >
       <span class="min-w-0 flex-1">
-        <span class="block truncate font-medium">{{ nombreDe(persona) }}</span>
-        <span class="block truncate text-xs text-tierra-600 dark:text-tierra-300">{{ notaDe(persona) }}</span>
+        <span class="block font-medium break-words">{{ nombreDe(persona) }}</span>
+        <span class="block text-xs break-words text-tierra-600 dark:text-tierra-300">{{ notaDe(persona) }}</span>
         <span v-if="persona.candado" class="block text-xs">{{ persona.candado }}</span>
       </span>
       <span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium" :class="estado.clase">
@@ -83,7 +89,7 @@ const elegida = computed(() => {
       />
       <BotonBase v-if="persona.nueva" variante="fantasma" pequeno @click="emit('quitar')">Quitar de la lista</BotonBase>
       <BotonBase v-else-if="persona.situacion" variante="fantasma" pequeno @click="emit('sacar')">
-        No estaba: quitarlo del día
+        No es de esta cuadrilla: quitarlo de hoy
       </BotonBase>
     </div>
   </li>

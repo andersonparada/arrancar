@@ -40,6 +40,7 @@ function siguiente(desde: HTMLElement): void {
       <RenglonDePersona
         v-for="persona in gente"
         :key="persona.ref"
+        :persona="persona.ref"
         :nombre="edicion.nombreDe(persona)"
         :otras="otrasLaboresDe(dia, { ref: persona.ref, tarjeta, formas })"
         :renglon="renglonDe(persona.ref)"

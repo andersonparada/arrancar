@@ -14,7 +14,10 @@ const props = defineProps<{
 const cuadrillaId = defineModel<string | null>('cuadrillaId', { required: true });
 const fecha = defineModel<string>('fecha', { required: true });
 const opciones = computed(() =>
-  props.cuadrillas.map((c) => ({ valor: c.id, texto: `${c.nombre} · ${c.localidadNombre}` })),
+  // «Cuadrilla 2» antes que «Cuadrilla 10».
+  [...props.cuadrillas]
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true }))
+    .map((c) => ({ valor: c.id, texto: `${c.nombre} · ${c.localidadNombre}` })),
 );
 const escrita = computed({
   get: () => fecha.value,

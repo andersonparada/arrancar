@@ -18,12 +18,11 @@ describe('corregir un día guardado', () => {
     const { personas, tarjetas } = contenidoDelDia({ dia, formas });
 
     expect(personas.map((p) => p.trabajadorId)).toEqual(['ana', 'beto']);
-    expect(tarjetas[0]!.renglones).toEqual(
-      [
-        { persona: 'ana', parte: null, horas: null, cantidad: '7' },
-        { persona: 'beto', parte: null, horas: null, cantidad: '9' },
-      ].map((r) => ({ ...r, cantidad: `${r.cantidad}.00` })),
-    );
+    // Las cantidades se muestran y vuelven sin los decimales de sobra: es el mismo número.
+    expect(tarjetas[0]!.renglones).toEqual([
+      { persona: 'ana', parte: null, horas: null, cantidad: '7' },
+      { persona: 'beto', parte: null, horas: null, cantidad: '9' },
+    ]);
   });
 
   it('quien ya está en una planilla no se puede cambiar, ni quitar su labor', () => {

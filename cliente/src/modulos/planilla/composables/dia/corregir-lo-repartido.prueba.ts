@@ -104,7 +104,7 @@ describe('corregir un «Total del grupo»', () => {
 
     edicion.escribirEnTarjeta(tarjeta, { modo: 'por_persona' });
 
-    expect(cantidades()).toEqual(['90.00', '90.00']);
+    expect(cantidades()).toEqual(['90', '90']);
   });
 
   it('si cambia el total o la gente, lo repartido ya no vale', () => {

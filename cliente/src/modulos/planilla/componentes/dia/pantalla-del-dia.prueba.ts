@@ -62,6 +62,23 @@ describe('las piezas de «El día de la cuadrilla»', () => {
     expect(html).not.toContain('type="submit"');
   });
 
+  it('la tarjeta dice «Trabajo general» solo donde se pudo elegir una siembra', async () => {
+    const dia = propuesta();
+    const tarjeta = { ...dia.tarjetas[0], dondeTexto: '' };
+    const siembras = [{ cicloId: 'c', codigo: 'M', nombre: 'Maíz', cultivo: 'Maíz', texto: 'Maíz', parcelas: [] }];
+    const conSiembra = porId([{ ...CORTE, enSiembra: true }]);
+    const datos = { tarjeta, dia, siembras, abierta: false };
+    expect(await pintar(TarjetaDeLabor, { ...datos, formas: conSiembra })).toContain('Trabajo general');
+    expect(await pintar(TarjetaDeLabor, { ...datos, formas })).not.toContain('Trabajo general');
+  });
+
+  it('en un primer día lo dice y ofrece marcar a todos', async () => {
+    const dia = propuesta();
+    const html = await pintar(AsistenciaDelDia, { modelValue: dia, formas, primerDia: true });
+    expect(html).toContain('Primer día de esta cuadrilla. Toque a quienes vinieron.');
+    expect(html).toContain('Marcar a todos');
+  });
+
   it('la causa sigue a la vista y marcada después de responderla', async () => {
     const dia = propuesta();
     edicion.alternarMedioDiaParaTodos(dia);

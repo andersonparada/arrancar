@@ -33,8 +33,7 @@ describe('las tres cifras del costo de la siembra', () => {
     expect([mano!.valor, total!.valor]).toEqual(['Sin calcular', 'Sin calcular']);
   });
 
-  // Pendiente de corregir (visto al medir PL-DIA-10): al corregirlo, `it.fails` avisa y se cambia por `it`.
-  it.fails('sin con qué estimar, el desglose tampoco dice Q0.00', () => {
+  it('sin con qué estimar, el desglose tampoco dice Q0.00', () => {
     const sinNada = { salarial: '0.00', bonificacion: '0.00', cuotasPatronales: '0.00', prestaciones: '0.00' };
     const partes = desgloseDeLoEstimado({ ...estimada, ...sinNada, total: null, totalConLoEstimado: null });
 
@@ -46,8 +45,8 @@ describe('las tres cifras del costo de la siembra', () => {
     expect(avisosDeLoEstimado({ ...estimada, faltanCargas: true, laboresIncompletas: 1 })).toEqual([
       'Falta pagar en la planilla 2 labores.',
       'Faltan precios o cantidades en 1 labor.',
-      'Faltan las cargas: póngalas en la configuración de Cultivos.',
-      'Todavía no sirve para sacar un costo por caja.',
+      'Faltan los porcentajes de cuotas patronales y prestaciones: póngalos en la configuración de Cultivos.',
+      'Todavía no sirve para sacar un costo por unidad.',
     ]);
   });
 });

@@ -8222,3 +8222,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   copia sí, con leyenda. La revisión del cierre de la carga y la vista previa avisan además del módulo apagado que solo tenía registros
   tardíos y de la compra tardía con líneas de activo fijo o de inventario de un módulo apagado. Sin migración. Decisiones y pendientes en
   `docs/modulos/diseno-contabilidad.md`, «CT-ORI-i hecho (2026-12-23)».
+- **2026-12-23, PL-DIA-10 hecho.** Medido «El día de la cuadrilla» (tiempos de captura estimados, no de una persona) y corregido lo
+  que daba cifras malas o estorbaba: la propuesta ya no marca gente que no se sabe que vino, se avisa de una cantidad rara y tocar una
+  casilla reemplaza su contenido. Falta verlo en un teléfono. Detalle en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.16.

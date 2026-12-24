@@ -20,9 +20,10 @@ const abierta = ref<number | null>(null);
 const hayFormas = computed(() => props.lista.length > 0);
 
 function abrir(clave: number | null): void {
-  if (abierta.value !== null) emit('cerrada');
+  if (abierta.value !== null && abierta.value !== clave) emit('cerrada');
   abierta.value = clave;
 }
+defineExpose({ abrir });
 const agregar = (forma: FormaDeLaPantalla) => abrir(edicion.agregarTarjeta(dia.value, forma, props.siembras).clave);
 function quitar(clave: number): void {
   edicion.quitarTarjeta(dia.value, clave);

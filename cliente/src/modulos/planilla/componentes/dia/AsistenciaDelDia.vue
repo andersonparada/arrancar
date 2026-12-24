@@ -9,10 +9,12 @@ import FilaDeAsistencia from './FilaDeAsistencia.vue';
 import OpcionesDelDia from './OpcionesDelDia.vue';
 
 /** ¿Quién vino? Todos presentes como se propuso; solo se toca a quien es distinto. */
-const props = defineProps<{ formas: reglas.Formas }>();
+const props = defineProps<{ formas: reglas.Formas; primerDia?: boolean }>();
 const dia = defineModel<edicion.DiaEnEdicion>({ required: true });
 const abierta = ref<string | null>(null);
 const incompletos = computed(() => reglas.hayIncompletos(dia.value, props.formas));
+const sinMarcar = computed(() => dia.value.personas.filter((p) => !p.situacion && p.yaAnotado < 1));
+const marcarATodos = () => sinMarcar.value.forEach((p) => edicion.marcar(dia.value, p, 'presente'));
 const pendiente = computed(() => reglas.sinCausa(dia.value, props.formas).length > 0);
 
 function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio' | 'falto' | 'permiso'): void {
@@ -26,7 +28,7 @@ function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio'
     <h2 id="titulo-quien-vino" class="text-lg font-semibold">
       ¿Quién vino?
       <span class="font-normal text-tierra-600 dark:text-tierra-300">
-        {{ edicion.presentes(dia).length }} de {{ dia.personas.length }}
+        {{ dia.nadieTrabajo ? 'Nadie' : `${edicion.presentes(dia).length} de ${dia.personas.length}` }}
       </span>
     </h2>
     <p v-if="dia.nadieTrabajo" class="rounded-xl bg-trigo-300/30 p-3 text-sm" role="status">
@@ -34,7 +36,13 @@ function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio'
       <BotonBase variante="secundario" pequeno @click="dia.nadieTrabajo = false">No, sí trabajaron</BotonBase>
     </p>
     <template v-else>
+      <p v-if="primerDia && sinMarcar.length" class="rounded-xl bg-trigo-300/30 p-3 text-sm" role="status">
+        Primer día de esta cuadrilla. Toque a quienes vinieron.
+      </p>
       <div class="flex flex-wrap gap-2">
+        <BotonBase v-if="primerDia && sinMarcar.length" variante="secundario" pequeno @click="marcarATodos">
+          Marcar a todos
+        </BotonBase>
         <BotonBase variante="secundario" pequeno @click="edicion.alternarMedioDiaParaTodos(dia)">
           {{ edicion.todosDeMedioDia(dia) ? 'Todo el día para todos' : 'Medio día para todos' }}
         </BotonBase>
@@ -67,6 +75,7 @@ function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio'
           :causa="reglas.causaDe(dia, persona)"
           :aviso="avisoDeCombinacion(dia, persona, formas)"
           :por-hora="reglas.vaPorHora(dia, persona.ref, formas)"
+          :directo="primerDia"
           @abrir="abierta = abierta === persona.ref ? null : persona.ref"
           @eleccion="elegir(persona, $event)"
           @causa="persona.causa = $event"

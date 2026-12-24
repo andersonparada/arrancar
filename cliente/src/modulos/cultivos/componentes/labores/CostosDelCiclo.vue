@@ -31,8 +31,11 @@ const { visibles, cuantosOcultos } = props.auxiliar.avisos;
   <div v-else class="space-y-4">
     <CostoConLoEstimado v-if="costos.manoDeObraEstimada" :costos="costos" :estimada="costos.manoDeObraEstimada" />
     <TarjetaBase v-if="costos.filas.length">
-      <p class="text-xs text-tierra-500">Costo real del ciclo</p>
-      <p class="text-2xl font-semibold tabular-nums">{{ formatearMonto(costos.costoReal) }}</p>
+      <!-- Con lo estimado arriba, la cifra ya está dicha: aquí solo de dónde sale. -->
+      <p class="text-xs text-tierra-500">Costo registrado{{ costos.manoDeObraEstimada ? ', por origen' : '' }}</p>
+      <p v-if="!costos.manoDeObraEstimada" class="text-2xl font-semibold tabular-nums">
+        {{ formatearMonto(costos.costoReal) }}
+      </p>
       <dl class="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
         <div v-for="total in totales" :key="total.origen" class="flex justify-between gap-2">
           <dt class="text-tierra-600 dark:text-tierra-300">{{ total.nombre }}</dt>

@@ -1497,7 +1497,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-8c | **Hecho (2026-12-23), ver §19.12.** El costo estimado sigue a lo que la oficina cambia después: completar precios y atender revisiones | Servidor | PL-DIA-6b, PL-DIA-8b | Demo, bloque 1 |
 | PL-DIA-9 | **Hecho (2026-12-23), ver §19.15.** Siembra y lote en la pantalla, entrada en el menú de Cultivos y las tres cifras de costo en la siembra | Cliente | PL-DIA-7b, PL-DIA-8b | Demo, bloque 1 |
 | PL-DIA-11 | **Hecho (2026-12-23), ver §19.8.** Recibo con detalle por fecha y labor; horas en el libro de salarios. Primero en recortarse de la demo; obligatorio antes del cliente | Servidor | PL-DIA-5b | Demo, bloque 1 |
-| PL-DIA-10 | Medición en celular, diez cuadrillas a la vez y revisión de pantallas por el agrónomo | Pruebas | PL-DIA-9 | Demo, bloque 1 |
+| PL-DIA-10 | **Hecho (2026-12-23), ver §19.16.** Medición en celular, diez cuadrillas a la vez, revisión de pantallas por el agrónomo y sus correcciones | Pruebas | PL-DIA-9 | Demo, bloque 1 |
 | PL-DIA-9b | «Cada uno en lo suyo», cantidad por área y selector de pantes y cables en el día; medir la bananera | Servidor y cliente | PL-DIA-10, CC-8, CC-8b | Demo, bloque 2 |
 | PL-RANGO | **Hecho (2026-12-23), ver §26.** Los rangos de fechas que no se aplicaban en funciones SQL y el séptimo pagado dos veces al pasar de semanal a quincenal | Servidor | PL-DESC-a | Demo, bloque 1 |
 | PL-ASU | Trabajo en asueto y descanso con 50 % más, para jornal, hora y destajo; convierte lo pendiente. Caso 29 | Servidor y cliente | PL-DIA-6b, pregunta 4 | Cliente con Planilla |
@@ -2044,6 +2044,71 @@ Pendientes:
 - PL-11b: lo pagado aparte deja de estar pendiente cuando la novedad de su revisión esté en una planilla aprobada (§10.4).
 
 ---
+
+### 19.16 PL-DIA-10, hecho (2026-12-23)
+
+Se midió, el `agronomo-guatemala` revisó las pantallas (veredicto: correcto con ajustes) y se corrigió lo que daba cifras malas,
+estorbaba la captura o él pedía antes de la demo. Sin migraciones ni permisos nuevos. **Las correcciones no se han visto en un
+navegador ni en un teléfono.**
+
+#### Tiempos frente a las metas (§16)
+
+La medición fue **antes** de las correcciones, en Chromium sin pantalla. Los toques, dígitos y el desplazamiento se **contaron**; los
+tiempos de captura son **estimados** (1.5 s por toque conocido, 3 s por buscar un nombre entre 30, 0.5 s por dígito, 1 s por alto de
+pantalla; 5 s por persona en cantidades). Ninguna persona real lo midió ni se comparó con la hoja. No presentarlos como medidos.
+
+| Flujo | Contado | Estimado de captura, con sistema | Meta | Resultado estimado |
+|---|---|---|---|---|
+| Día repetido | 15 toques, 8 dígitos, unos 16 altos | 52 s (75 s con carga en frío) | 1 min | Cumple con la aplicación ya cargada |
+| Propuesta, 30 personas, 6 labores, 2 faltan | 19 toques, 8 dígitos | 1 min | 3 min | Cumple |
+| Desde cero | 57 toques, 8 dígitos, unos 26 altos | 2.5 a 2.7 min | 4 min | Cumple (con la cuadrilla en grupo propio) |
+| Cantidad distinta por persona (30) | 36 toques, 60 dígitos | 2.7 a 3 min | 5 min | Cumple |
+| Bananera con pantes propios | No se midió | | 5 min | PL-DIA-9b |
+
+Medido del sistema (red lenta simulada: 2 s de latencia y 50 kB/s, sin caché; 5 intentos, mediana y peor): carga en frío hasta elegir
+cuadrilla **22.8 s y 23.3 s**; elegir cuadrilla **2.4 s y 2.6 s**; guardar **4.85 s y 4.89 s**; doble toque, una petición.
+Diez cuadrillas guardando a la vez **por la API** (no diez navegadores), tres rondas: mediana 0.9 a 1.5 s, peor 2.0 s; 30 respuestas
+201, cifras y dinero revisados, sin duplicados ni bloqueos mutuos.
+
+Con las correcciones, el primer día de una cuadrilla que comparte finca y grupo pide **un toque por persona** (o «Marcar a todos»):
+el «desde cero» medido no lo incluye.
+
+#### Decisiones
+
+- **Primer día:** todos marcados solo si es la única cuadrilla propia abierta de su finca y grupo; si hay más, nadie. Quien se
+  contrató después del último día con gente sale sin marcar («Nuevo en la finca»). En ambos, un toque dice «Vino». Sustituye lo que
+  §8.3 proponía. Recomendación del agrónomo (pregunta 1); **la confirma `representante-del-usuario`**.
+- Las labores propuestas son las del último día **que tuvo labores**. Con Cultivos apagado vienen sin lugar. La que ayer quedó
+  general (habiendo siembras ese día) vuelve como «Trabajo general» y no pregunta.
+- La barra compara con quienes **vinieron de verdad** el último día con gente, en gris debajo de la cuenta.
+- **Cantidad rara:** más de 3 veces lo mayor de esa labor en la cuadrilla en 30 días (por persona, o el total del grupo); sin
+  historia, por persona, más de 5 veces la mediana del grupo, desde 3 cantidades. Pregunta, no impide.
+- Tocar una casilla de número selecciona su contenido; lo guardado se muestra sin decimales de sobra.
+- En celular la barra deja de estar fija mientras se escribe un número. Una pantalla que ofrecen dos módulos sale una vez en el menú.
+- Las cantidades en blanco se dicen antes de guardar; las horas faltantes, todas juntas y con un botón que lleva a la primera.
+
+#### Pendientes
+
+Antes de la demo:
+
+- Ver las correcciones en un **teléfono real** a 360 px: nombres largos, teclado abierto, selección al tocar y modo oscuro.
+- Datos del guion (agrónomo): ensarte es del tabaco y no del maíz; unidad de corte del tabaco (confirmarla con el papá del dueño);
+  «Corte · por caja» en una siembra de papaya; deshije en tabaco, no en maíz; cuadrillas con nombre propio; cargas configuradas antes
+  de enseñar costos.
+- Preguntas para `representante-del-usuario`: la 1 (arriba); ¿proponer las 8 horas de la jornada en labores por hora? (el agrónomo
+  dice que sí; destajo nunca); ¿nota «Faltó ayer»?
+
+Antes del primer cliente:
+
+- Menos desplazamiento: lista de gente compacta e «Ir a las labores». Guardar el borrador al marcar una falta (hoy, recargar antes de
+  15 s la pierde). Primera carga con mala señal, con la aplicación instalada. Límite de inicios de sesión para varios caporales en la
+  misma red (dio 429, sin medir el límite). Cerrar el menú de la persona al elegir y foco en las horas extra.
+- Marcar para la oficina la cantidad rara confirmada. La historia incluye una cantidad mal escrita que ya se guardó, y sube el tope.
+  Sin historia, el total del grupo no se compara.
+- Filtro dentro de la lista en el primer día (hoy, «Marcar a todos» y «Agregar a alguien»).
+- Medir con un caporal real contra su cuaderno (cinco intentos, mediana y peor).
+
+Después: fecha en día/mes en un teléfono en español; explicar los símbolos de la tira.
 
 ## 20. Límites de este diseño
 

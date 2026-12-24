@@ -37,7 +37,7 @@ function aplicar(): void {
         modo-de-entrada="decimal"
         @keydown.enter.prevent="aplicar"
       />
-      <BotonBase variante="secundario" :deshabilitado="!resultado" @click="aplicar">Poner a todos</BotonBase>
+      <BotonBase variante="secundario" :deshabilitado="!resultado" @click="aplicar">Ponerles lo mismo</BotonBase>
     </div>
     <p class="text-xs text-tierra-600 dark:text-tierra-300" aria-live="polite">{{ resultado }}</p>
   </div>

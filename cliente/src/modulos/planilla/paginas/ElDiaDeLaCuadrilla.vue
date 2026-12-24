@@ -12,6 +12,7 @@ import TiraDeLaSemana from '../componentes/dia/TiraDeLaSemana.vue';
 import VentanaDeAnulacion from '../componentes/dia/VentanaDeAnulacion.vue';
 import VentanaDeComparacion from '../componentes/dia/VentanaDeComparacion.vue';
 import { usarPantallaDelDia } from '../composables/dia/usar-pantalla-del-dia';
+import { hoyEnIso } from '../composables/labores/formatos';
 import { VENTANAS_PLANILLA } from '../textos';
 
 const pantallaDelDia = usarPantallaDelDia();
@@ -55,6 +56,12 @@ const elegirDia = (dia: string) => (dia === fecha.value ? recargarEntero() : (fe
       <TiraDeLaSemana v-if="semana.length" :dias="semana" :bloqueada="encabezadoBloqueado" @elegir="elegirDia" />
       <p v-if="!cuadrillaId" :class="nota">Elija la cuadrilla para ver quién vino.</p>
       <p v-else-if="!fecha" :class="nota" role="status">Falta la fecha: elija el día que va a anotar.</p>
+      <AvisoDeFallo
+        v-else-if="fecha > hoyEnIso()"
+        mensaje="Ese día todavía no llega."
+        accion="Ir a hoy"
+        @reintentar="fecha = hoyEnIso()"
+      />
       <p v-else-if="cargando" class="text-sm text-tierra-600" role="status">Cargando el día…</p>
       <AvisoDeFallo v-else-if="fallo" :mensaje="fallo" @reintentar="recargar()" />
       <ResultadoDelDia

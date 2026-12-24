@@ -15,6 +15,8 @@ export interface PersonaDelDiaEnEdicion {
   causa: api.CausaDelDiaIncompleto | null;
   horasExtra: string;
   conSueldo: boolean;
+  /** Contratado después del último día de la cuadrilla. */
+  esNuevoEnLaFinca?: true;
   conAusencia: boolean;
   yaAnotado: number;
   horasDeJornada: number;

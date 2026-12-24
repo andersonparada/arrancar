@@ -6,7 +6,8 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { hoyEnIso } from '../labores/formatos';
 import { seEscribe } from './dia-guardado';
 import { textoDeLaBarra } from './textos-del-dia';
-import { diaAnteriorAnotado, propuestos, siguienteDia } from './semana-del-dia';
+import { siguienteDia } from './semana-del-dia';
+import { usarAvisosDeCaptura } from './usar-avisos-de-captura';
 import { usarAltasDelDia } from './usar-altas-del-dia';
 import { usarAnulacionDelDia } from './usar-anulacion-del-dia';
 import { usarBorradorDelDia } from './usar-borrador-del-dia';
@@ -24,15 +25,12 @@ const vecindadDe = ({ cuadrilla }: Base) => ({
 
 /** Lo que dice la barra fija y qué día se ofrece después de guardar. */
 function usarResumen(base: Base, envio: ReturnType<typeof usarEnvioDelDia>) {
-  const barra = computed(() => {
-    const pantalla = base.pantalla.value;
-    if (!pantalla) return '';
-    return textoDeLaBarra(base.dia.value, { refs: propuestos(pantalla), fecha: diaAnteriorAnotado(pantalla) });
-  });
+  const barra = computed(() => textoDeLaBarra(base.dia.value, base.pantalla.value?.ultimoConGente ?? null));
+  const primerDia = computed(() => base.pantalla.value?.ultimoConGente === null && !base.guardado.value);
   const siguiente = computed(() =>
     envio.resultado.value ? siguienteDia(envio.resultado.value.fecha, hoyEnIso()) : null,
   );
-  return { barra, siguiente };
+  return { barra, primerDia, siguiente, captura: usarAvisosDeCaptura(base.dia, base.formas) };
 }
 
 /** Un enlace desde los pendientes (`?dia=…`) abre ese día: su cuadrilla, su finca y su fecha. */
