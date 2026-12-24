@@ -8334,3 +8334,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (no se anula la planilla antes que un pago anulado en otro mes; el pago anulado sin inverso guarda su propia fecha) y
   el retiro de Cuentas por pagar y su liquidación reabierta en otro mes (se anula con inverso; migración
   `cuentas-por-pagar/0019`).
+- **2026-12-24 — Core SOP-1b (rastro de soporte, variables auditadas y ficha de las cuentas).** Cada escritura de soporte
+  se anota antes de ejecutarse y luego su resultado; cada rechazo y cada entrada a una empresa, aunque sea miembro. La
+  bitácora se filtra por tipo. Once variables pasan a pedir motivo (cinco, además, solo de empresa) y todo cambio de una
+  cuenta bancaria guarda la ficha anterior. Migraciones `cuentas-por-pagar/0020`, `cuentas-por-liquidar/0004` y
+  `activos-fijos/0020`. Quedan las dos variables de Planilla (`dias_por_mes` y `permitir_cobro_al_custodio`), antes del
+  primer cliente (`docs/modulos/diseno-rls-de-core.md`, «SOP-1b: lo programado»).

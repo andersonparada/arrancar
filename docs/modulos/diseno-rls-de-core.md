@@ -236,6 +236,7 @@ lectores son de la sesión y ya irían por esas funciones; el riesgo restante es
 | **R-6** (servidor, core; nuevo, 2026-12-23; **antes del primer cliente**; **hecho el 2026-12-23**, falta la revisión de `seguridad` del código y la suite completa antes de unir: «R-6: lo programado», al final) | Que nadie pueda correr código como el dueño de la base por medio de un tipo temporal. Lo demostró `seguridad` al revisar CXC-5: en una función `security definer` con `search_path = ''`, PostgreSQL busca los tipos primero en `pg_temp`; quien pueda ejecutar SQL como `arrancar_app` (inyección o credencial robada; por las rutas no se llega) crea un dominio `pg_temp.uuid` y su `check` corre como el dueño. (1) El migrador quita `temporary` a `public` en la base cada vez que corre, y la preparación de las bases de prueba lo hace en cada clon, porque ese privilegio no se copia de la plantilla. (2) Las funciones `security definer` quedan con `pg_temp` al final de su `search_path`, sin tocar migraciones ya escritas ni sumar una por módulo; el migrador se detiene si alguna da `execute` a `public`. (3) La prueba de inventario H-13 de la revisión del 2026-11-24 (VYC-S0 solo hizo la de las tablas): toda función `security definer` de los esquemas de la aplicación fija `search_path` terminado en `pg_temp`, no da `execute` a `public` y su permiso está declarado. (4) Dos migraciones cortas (`core` y `planilla`) fijan la ruta de los dos disparadores que no la tienen. **Diseñado y corregido el 2026-12-23** («R-6: diseño de datos», al final, con la respuesta del representante): la regla de la ruta alcanza también a las funciones corrientes que fijan su propio `search_path` y a **toda** función de disparador. Antes de unir: revisión de `seguridad` y suite completa | Como `arrancar_app`: `create temp table` y `create domain pg_temp.uuid` → `42501`, también en un clon y tras migrar dos veces; una función nueva que no cumpla hace fallar el inventario; lo que hoy usa tablas temporales (soporte de pruebas y Bancos `0011`) corre como el dueño | — |
 | **R-7** (infraestructura; nuevo, 2026-12-23; **obligatorio antes del primer cliente**) | Que el dueño de la base no sea superusuario y que su credencial no llegue a la app: rol `arrancar_dueno`, migraciones en un servicio aparte de un solo uso, siembra de `supergod` fuera del proceso de la app y respaldo con el rol nuevo. Alcance completo en la respuesta del representante, al final («Paso nuevo R-7»). **Revisión de `seguridad` antes de unirlo** | Migrar desde cero con `arrancar_dueno`; restaurar un respaldo y migrarlo encima; `rolsuper` y `rolbypassrls` en falso; el respaldo sale completo; la app arranca sin `DATABASE_URL_PROPIETARIO` | R-6 |
 | **SOP-1** (servidor, core y la clasificación de cada módulo; **hecho el 2026-12-23**, falta la revisión de `seguridad` del código y la parte de Ventas y cobros: «SOP-1: lo programado», al final) | Soporte consulta y configura, pero no registra, autoriza ni emite. Antes del primer cliente | Las del punto 10 de su diseño | — |
+| **SOP-1b** (servidor, core, cuatro módulos y la pantalla de la bitácora; **hecho el 2026-12-24** salvo las dos variables de Planilla, falta la revisión de `seguridad` del código y la suite completa: «SOP-1b: lo programado», al final) | Rastro completo de soporte, variables auditadas y ficha anterior de las cuentas bancarias. Antes del primer cliente | Las de «SOP-1b: lo programado» | SOP-1 |
 
 ## 8. Convivencia con lo que está en curso
 
@@ -859,8 +860,8 @@ soporte?: 'consulta' | 'configura' | 'nunca';
 |---|---|---|
 | SOP-1 | Ninguna | — |
 | SOP-1b, rastro | Ninguna: `core.bitacora_superacceso` ya tiene `accion`, `detalle`, `empresa_id` y `direccion_ip` | — |
-| SOP-1b, variables | `insert` de `<módulo>.configuracion` en `core.recursos_de_auditoria_permanente`, solo donde falta. Bancos, Planilla, Inventarios y los libros de compras y de ventas ya lo tienen | Cuentas por pagar `0019`, Cuentas por liquidar `0004`, Activos fijos `0020` |
-| SOP-1c | `core.usuarios.debe_cambiar_contrasena boolean not null default false` y `core.cuentas.alta_terminada_en timestamptz` nula (punto 12) | Core `0044` |
+| SOP-1b, variables | `insert` de `<módulo>.configuracion` en `core.recursos_de_auditoria_permanente`, solo donde falta. Bancos, Planilla, Inventarios y los libros de compras y de ventas ya lo tienen | Cuentas por pagar `0020`, Cuentas por liquidar `0004`, Activos fijos `0020` |
+| SOP-1c | `core.usuarios.debe_cambiar_contrasena boolean not null default false` y `core.cuentas.alta_terminada_en timestamptz` nula (punto 12) | La siguiente libre de core (`0044` y `0045` ya se usaron) |
 
 Quien une confirma el número contra la rama de integración.
 
@@ -980,7 +981,7 @@ Nada de esto da cifras malas ni pierde datos, porque no hay clientes. **SOP-1b y
 
 | Paso | Qué lleva |
 |---|---|
-| **SOP-1b** (H-3 y H-5) | Rastro completo de soporte, variables auditadas y ficha anterior de las cuentas bancarias. Detalle abajo |
+| **SOP-1b** (H-3 y H-5; **hecho el 2026-12-24**, salvo Planilla) | Rastro completo de soporte, variables auditadas y ficha anterior de las cuentas bancarias. Detalle abajo |
 | **SOP-1c** (H-2, suplantación) | Después del alta, soporte solo recupera al propietario (R-2). Detalle abajo |
 | Sin paso | Ocultar a soporte los botones que recibirán 403 (el mensaje del servidor basta), una política en la base de datos y el autorizante propio de `funciones/segunda-persona.ts` |
 
@@ -1147,3 +1148,36 @@ Dos commits de código y este de documentos, sin migraciones y sin cambios en el
    - Límite de la prueba de rutas: una importación nueva que cambie registros existentes con un permiso de `configura` no se detecta sola; se mira a mano.
 5. Siguen SOP-1b y SOP-1c (bloquean al primer cliente), D-1 (del dueño) y la limpieza de las rutas heredadas de saldo inicial de Bancos.
 
+## SOP-1b: lo programado (2026-12-24)
+
+Rastro completo de soporte, variables auditadas y ficha anterior de las cuentas bancarias. Migraciones: Cuentas por pagar `0020`, Cuentas por liquidar `0004` y Activos fijos `0020`, las tres solo suman `<módulo>.configuracion` a `core.recursos_de_auditoria_permanente`. Donde contradiga el punto 12, vale esto.
+
+**Rastro**
+
+- **Intento:** lo anota un `preHandler` que `rastrearEscrituras` (`core/compartido/http/rastreo-de-escrituras.ts`) pone **después** de todas las guardias de cada ruta: solo lo lleva lo que se va a ejecutar. Si no se puede anotar, no se ejecuta.
+- **Resultado:** se anota al armar la respuesta (`onSend`), antes de que salga. Si falla, la operación ya se hizo: se responde igual y el error va al registro.
+- **Rechazo:** lo anota `GuardiaDeSoporte`, una sola entrada (`escritura_rechazada`), también en los `GET` con `'nunca'`.
+- **Qué no deja rechazo:** lo que niega un caso de uso después del guardia (concepto sin aprobación, saldo inicial de Cultivos) queda como intento y resultado 403. Lo que se detiene antes del guardia o de ejecutar (datos mal formados, módulo apagado, sin permiso de la ruta) no se anota: no es un rechazo de la regla de soporte y no se ejecuta nada.
+- **Qué lleva:** método, ruta declarada, permisos de la ruta, parámetros de la ruta, empresa activa e IP. Nunca el cuerpo ni la consulta.
+- **Se anota toda escritura de soporte**, también los `POST` que solo calculan y los de la sesión con guardia (cambiar de empresa, su contraseña, subir un archivo). Cerrar sesión e iniciar sesión no llevan guardia y no se anotan.
+- **Entradas a empresas:** se anotan siempre, aunque soporte sea miembro.
+- **Pantalla:** «Bitácora» suma la columna «Detalle» y el filtro «Mostrar» (todo, entradas a empresas, operaciones y operaciones negadas; `GET /plataforma/bitacora?tipo=`). El filtro lo aplica el servidor, así las 200 entradas son del tipo pedido.
+
+**Variables**
+
+- Auditadas y **solo de empresa:** `cuentas-por-pagar.ajustes.tope_diferencia_menor`, `.pagos.tope_diferencia`, `.diferencias.comparar_tope_en`, `cuentas-por-liquidar.anticipos.bloquear_con_vencidos` y `.gastos_sin_documento.permitidos`. Si un archivo de instalación todavía trae alguna, el servidor no arranca y dice cuál quitar.
+- Auditadas, con los niveles que tenían: `libro-de-compras.retenciones_isr.incluye_idp`, `activos-fijos.depreciacion.primer_mes`, `inventarios.ajustes.destino_del_sobrante`, `inventarios.conteos.bloquear_bodega`, `cuentas-por-pagar.pagos.tarjeta_en_quetzales_con_deuda_extranjera` y `libro-de-ventas.destino.consumidor_final` (seis de las «otras siete»).
+- La pantalla de configuración ya pide el motivo a toda variable `auditada`; no cambió.
+
+**Cuentas bancarias:** todo cambio de datos deja una sola entrada `corregir` con la ficha anterior (se comparan los datos sin el estado, el saldo ni el nombre del banco). Si además se inactiva o reactiva, queda también esa entrada.
+
+**Lo que SOP-1 dejó para este paso**
+
+- Cargar, corregir y quitar el saldo inicial de un ciclo rechazan a soporte aunque tenga un rol en la cuenta (`exigirQuienCargaSaldoInicial`), también al importar ciclos con costo al corte.
+- `POST /cuentas-por-pagar/contrasenas/:id/impresiones` lleva `soporte: 'nunca'`, como la constancia de devolución: gasta el original. Son 23 marcas. La pantalla todavía ofrece el botón a soporte y muestra el rechazo.
+
+**Pendientes**
+
+1. **Planilla (otro agente trabajaba ahí; antes del primer cliente):** `planilla.calculo.dias_por_mes` pasa a `auditada` («en este paso, sin falta») y `planilla.pagos.permitir_cobro_al_custodio` también. `planilla.configuracion` ya es permanente: basta `auditada: true` y ajustar las pruebas que las cambien sin motivo.
+2. Revisión de `seguridad` del código y suite completa.
+3. De SOP-1 sigue faltando la prueba en que soporte adopte de verdad una versión nueva de chequera.
