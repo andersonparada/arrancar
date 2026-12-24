@@ -16,8 +16,15 @@ interface VentanaConEdicion {
   abierta: Ref<boolean>;
 }
 
-/** El tope de lo que se deposita sin recibo con la fecha escrita; al cambiarla se vuelve a proponer entero. */
-function usarTope(edicion: Ref<EdicionDeDeposito>, abierta: Ref<boolean>, pedirTope: PedirTope) {
+/** `rellenaAlCambiarFecha` es falso al corregir: la ventana conserva lo que el depósito llevaba sin recibo. */
+export interface OpcionesDeTope {
+  pedirTope: PedirTope;
+  rellenaAlCambiarFecha?: boolean;
+}
+
+/** El tope de lo que se deposita sin recibo con la fecha escrita; al cambiarla se vuelve a pedir. */
+function usarTope({ edicion, abierta }: VentanaConEdicion, opciones: OpcionesDeTope) {
+  const { pedirTope, rellenaAlCambiarFecha = true } = opciones;
   const tope = ref<number | null>(null);
   async function proponer(rellenar = true): Promise<void> {
     const texto = await pedirTope(edicion.value.fecha || undefined).then(
@@ -30,17 +37,17 @@ function usarTope(edicion: Ref<EdicionDeDeposito>, abierta: Ref<boolean>, pedirT
   }
   watch(
     () => edicion.value.fecha,
-    () => void (abierta.value && proponer()),
+    () => void (abierta.value && proponer(rellenaAlCambiarFecha)),
   );
   return { tope, proponer };
 }
 
 /** Lo que suma la ventana: los recibos marcados, el total, el tope y la diferencia. */
-export function usarSumas(recibos: { value: ReciboPendiente[] }, ventana: VentanaConEdicion, pedirTope: PedirTope) {
+export function usarSumas(recibos: { value: ReciboPendiente[] }, ventana: VentanaConEdicion, opciones: OpcionesDeTope) {
   const { edicion } = ventana;
   const marcado = computed(() => totalMarcado(recibos.value, edicion.value.cobroIds));
   const total = computed(() => totalDelDeposito(edicion.value, marcado.value));
-  const { tope, proponer } = usarTope(edicion, ventana.abierta, pedirTope);
+  const { tope, proponer } = usarTope(ventana, opciones);
   return {
     marcado,
     total,

@@ -18,7 +18,7 @@ import {
   type EdicionDeDeposito,
 } from './edicion-de-deposito';
 import { usarPendientes } from './usar-deposito-de-efectivo';
-import { usarSumas } from './usar-sumas-del-deposito';
+import { usarSumas, type OpcionesDeTope } from './usar-sumas-del-deposito';
 
 /** Envía la corrección; si el servidor dice que la autoriza otra persona, la pide y repite. */
 function enviarCorreccion(
@@ -60,8 +60,11 @@ function usarVentanaDeCorreccion(
   return { ventana, segunda };
 }
 
-const topeAlCorregir = (deposito: () => DepositoConRecibos | null) => (fecha?: string) =>
-  apiDepositosDeEfectivo.topeDeCorreccion(deposito()!.id, fecha);
+/** Al cambiar la fecha solo se vuelve a pedir el tope: lo que el depósito llevaba sin recibo no se toca. */
+const topeAlCorregir = (deposito: () => DepositoConRecibos | null): OpcionesDeTope => ({
+  pedirTope: (fecha) => apiDepositosDeEfectivo.topeDeCorreccion(deposito()!.id, fecha),
+  rellenaAlCambiarFecha: false,
+});
 
 /** Vigente y con los dos permisos: anular un depósito y depositar. */
 function sePuedeCorregir(deposito: DepositoConRecibos | null): boolean {

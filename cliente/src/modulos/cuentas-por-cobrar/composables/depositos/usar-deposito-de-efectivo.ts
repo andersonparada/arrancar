@@ -50,6 +50,9 @@ function usarVentanaDelDeposito(recibos: { value: ReciboPendiente[] }, alTermina
   });
 }
 
+/** Al depositar, cambiar la fecha vuelve a proponer el tope entero. */
+const topeDelDia = { pedirTope: (fecha?: string) => apiDepositosDeEfectivo.tope(fecha) };
+
 /**
  * La ventana «Depositar efectivo»: trae los recibos de efectivo cobrados directo que siguen pendientes, deja marcar
  * uno o varios, y muestra lo que suman y la diferencia contra lo depositado. Solo se ofrece con Bancos activo y el
@@ -61,7 +64,7 @@ export function usarDepositoDeEfectivo(alTerminar: () => unknown) {
   const datos = usarPendientes();
   const ventana = usarVentanaDelDeposito(datos.recibos, alTerminar);
   const edicion = ventana.edicion;
-  const { proponer, ...sumas } = usarSumas(datos.recibos, ventana, (fecha) => apiDepositosDeEfectivo.tope(fecha));
+  const { proponer, ...sumas } = usarSumas(datos.recibos, ventana, topeDelDia);
   const marcados = (nuevos: string[]): void => void (edicion.value.cobroIds = nuevos);
   return {
     ...ventana,
