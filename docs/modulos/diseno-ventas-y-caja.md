@@ -9772,3 +9772,26 @@ y la constancia para firmar con «Hoja firmada archivada» (la parte de CXC-4d d
 - Probar las pantallas en el navegador y la impresión de la constancia en hoja carta.
 - El reporte y el saldo único se completan con CXC-DG-A.
 
+### CXC-TOPE. Respuesta del representante del usuario (2026-12-23): quién cambia el tope del cobro directo
+
+_El dueño puede revisarla y cambiarla. No espera nada de él._
+
+**Decisión.** `cuentas-por-cobrar.cobros.tope_directo` lo cambia la propia empresa en «Controles de ventas y caja», con `controles.configurar`. Soporte conserva la ruta general, con motivo.
+
+**Por qué.** S-23 (§14.4) ya decidió que los controles de empresa de Ventas van por esa ruta y que solo los de instalación son de soporte. Este tope nació después (§24.8-E) y quedó fuera de la pantalla. La respuesta del dueño «si es el dueño puede hacerlo sin problema» trata de **devolver** dinero recibido sin caja ni banco (CXC-4f) y no se usa aquí: los cobros sobre el tope siguen igual.
+
+**Límites**
+
+- Subir `cobros.tope_directo` o `movimientos.tope_de_gasto` pide a otra persona con `controles.configurar`. Si nadie más lo tiene, queda autoaprobado, con el bloqueo de 30 días de VU-P8: la misma regla de apagar la caja. Bajarlos solo pide motivo.
+- Motivo obligatorio y rastro permanente, como hoy. Vale para los cobros y gastos que se registren después.
+- «Cobrado sin caja ni banco» muestra el tope del cobro directo vigente y su último cambio: quién, cuándo, de cuánto a cuánto, por qué y si fue autoaprobado.
+- Ayuda del campo: «Hasta este monto, un cobro sin caja ni banco no pide a otra persona. Con 0, siempre se pide. Un monto alto equivale a quitar el control».
+- `devoluciones.tope_de_caja_sin_autorizacion` (punto 14) nace con la misma regla.
+
+**Predeterminado:** Q0.00, siempre con segunda persona. **Configurable:** el tope, por empresa, y quién tiene `controles.configurar`. **Fijo:** el motivo, el rastro y la segunda persona al subirlo; si se pudieran apagar, quien cobra se quitaría el control solo. Es control interno, no una exigencia de ley.
+
+**Paso CXC-TOPE** (servidor y pantalla; `seguridad` lo revisa): **antes del primer cliente que use Ventas y cobros**. No entra en la lista cerrada de la demo: no da cifras malas, no pierde datos ni abre un hueco. La demo sigue poniendo Q5,000.00 por soporte, con motivo.
+
+**Pruebas:** quien tiene `cobros.directo` sin `controles.configurar` recibe 403; subir sin motivo o sin la otra persona se rechaza y no cambia nada; la única persona con el permiso queda autoaprobada, salvo durante el bloqueo; bajar no pide a nadie; el tope de una empresa no cambia el de otra de la misma cuenta.
+
+**Después, con AUD-2:** `ajustes.tope_diferencia_menor` pasa a `auditada` y a esta pantalla. La pantalla general «Configuración» sigue siendo solo de soporte (`PLAN.md` §3.5 y §3.6).
