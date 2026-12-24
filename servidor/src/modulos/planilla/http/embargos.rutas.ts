@@ -87,8 +87,8 @@ function rutasDeAutorizaciones(controlador: EmbargosControlador): FastifyPluginA
     app.post(`${RUTA}/:autorizacionId/retirar`, {
       schema: { tags, params: esquemaParamsDeAutorizacion },
       // Quien pidió terminar o corregir puede no tener el permiso de solicitar liberaciones; la base deja retirar solo
-      // a quien solicitó.
-      preHandler: proteger({ permiso: 'planilla.embargos.ver' }),
+      // a quien solicitó. Soporte nunca solicita, así que tampoco retira.
+      preHandler: proteger({ permiso: 'planilla.embargos.ver', soporte: 'nunca' }),
       handler: controlador.retirar,
     });
   };

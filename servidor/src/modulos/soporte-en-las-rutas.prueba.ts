@@ -40,6 +40,7 @@ const MARCADAS = {
     'POST /cuentas-por-pagar/contrasenas/:id/impresiones',
     'POST /cultivos/ciclos/:cicloId/presupuesto/importar',
     'POST /cultivos/ciclos/:cicloId/producciones-esperadas/importar',
+    'POST /planilla/autorizaciones-de-embargos/:autorizacionId/retirar',
     'PUT /bancos/saldos-iniciales/global/:movimientoId',
   ],
 };
@@ -56,6 +57,7 @@ const SOLO_CON_VER = [
   'POST /cuentas-por-cobrar/devoluciones/:id/constancia',
   'POST /cuentas-por-pagar/contrasenas/:id/impresiones',
   'POST /cultivos/catalogos/aviso-de-ganado',
+  'POST /planilla/autorizaciones-de-embargos/:autorizacionId/retirar',
   'POST /planilla/conceptos/probar-formula',
 ];
 
