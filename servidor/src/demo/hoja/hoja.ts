@@ -1,0 +1,29 @@
+/**
+ * La hoja para la reunión: las cifras que cita cada guion, leídas de la demo ya cargada, con los usuarios y qué abrir
+ * en cada minuto. Solo lee; a la contadora le cambia la empresa activa.
+ */
+import type { CalendarioDeLaDemo } from '../calendario.js';
+import type { SesionesDeDemo } from '../cliente.js';
+import { DUENO_DEL_COMERCIO } from '../comercio/datos.js';
+import { DUENA_DE_LA_FINCA } from '../finca/datos.js';
+import { CONTADORA } from '../oficina/datos.js';
+import { enPaso } from '../paso.js';
+import { seccionDelComercio } from './comercio.js';
+import { seccionDeLaFinca } from './finca.js';
+import { seccionDeLaOficina } from './oficina.js';
+import { hojaEnTexto, type SeccionDeLaHoja } from './seccion.js';
+
+const SECCIONES = [
+  ['finca', DUENA_DE_LA_FINCA, seccionDeLaFinca],
+  ['comercio', DUENO_DEL_COMERCIO, seccionDelComercio],
+  ['oficina', CONTADORA, seccionDeLaOficina],
+] as const;
+
+export async function armarHoja(sesiones: SesionesDeDemo, calendario: CalendarioDeLaDemo): Promise<string> {
+  const secciones: SeccionDeLaHoja[] = [];
+  for (const [nombre, usuario, armar] of SECCIONES) {
+    const cliente = await sesiones.de(usuario);
+    secciones.push(await enPaso(nombre, 'hoja de la reunión', () => armar(cliente, calendario)));
+  }
+  return hojaEnTexto(calendario, secciones);
+}

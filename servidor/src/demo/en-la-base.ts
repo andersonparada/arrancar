@@ -10,7 +10,8 @@ import { definicionesModulos } from '../modulos/indice.js';
 import type { CalendarioDeLaDemo } from './calendario.js';
 import { cargarDemo, comprobar } from './carga.js';
 import { SesionesDeDemo } from './cliente.js';
-import { CARPETA_DE_DEMO, exigirAplicacionEnLaDemo } from './entorno.js';
+import { CARPETA_DE_DEMO, exigirAplicacionEnLaDemo, RUTA_DE_LA_HOJA } from './entorno.js';
+import { armarHoja } from './hoja/hoja.js';
 import { libroDeCuentas } from './oficina/nomenclatura.js';
 
 /*
@@ -36,14 +37,15 @@ async function conLaAplicacion(trabajo: (app: Awaited<ReturnType<typeof construi
   }
 }
 
-/** Migra, siembra un soporte con una contraseña que nadie conoce, carga y comprueba. */
+/** Migra, siembra un soporte con una contraseña que nadie conoce, carga, comprueba y escribe la hoja de cifras. */
 export async function cargarEnLaBase(contrasena: string, calendario: CalendarioDeLaDemo): Promise<void> {
   exigirAplicacionEnLaDemo(configuracion);
   const soporte = { usuario: 'soportedemo', contrasena: randomBytes(24).toString('base64url') };
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
   await conLaAplicacion(async (app) => {
     await sembrarSuperacceso({ ...soporte, urlDelPropietario: configuracion.DATABASE_URL_PROPIETARIO! });
-    await cargarDemo(app, { soporte, contrasena }, calendario);
+    const sesiones = await cargarDemo(app, { soporte, contrasena }, calendario);
+    await writeFile(RUTA_DE_LA_HOJA, await armarHoja(sesiones, calendario));
     // La nomenclatura que se importó a la oficina queda a mano, para enseñarla o reutilizarla.
     await writeFile(resolve(CARPETA_DE_DEMO, 'nomenclatura-de-la-oficina.xlsx'), await libroDeCuentas());
   });

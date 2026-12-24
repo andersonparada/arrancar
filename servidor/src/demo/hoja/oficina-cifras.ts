@@ -1,0 +1,72 @@
+/** Las cifras del guion de la oficina, leídas con su contadora empresa por empresa. */
+import { aCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
+import type { ClienteDeDemo } from '../cliente.js';
+import { Diferencias, sumar } from '../comparar.js';
+import { retencionesDe } from '../oficina/comprobar-libros.js';
+import { patrimonioAl, type Control } from '../oficina/comprobar-contabilidad.js';
+import { cuadraturasAl, utilidadNeta } from '../oficina/lecturas.js';
+import type { PlanDeLaOficina } from '../oficina/plan.js';
+import { saldoEnLibros } from '../lecturas.js';
+
+interface LibroDeVentas {
+  resumen: { debitoFiscalDelPeriodo: string };
+}
+
+interface LibroDeCompras {
+  resumen: { creditoFiscalDelPeriodo: string };
+}
+
+export interface ImpuestosDelMes {
+  iva: number;
+  retenciones: number;
+  isr: number;
+}
+
+export async function impuestosDelMes(cliente: ClienteDeDemo, mes: string): Promise<ImpuestosDelMes> {
+  const ventas = await cliente.get<LibroDeVentas>(`/api/libro-de-ventas/libro/${mes}`);
+  const compras = await cliente.get<LibroDeCompras>(`/api/libro-de-compras/libro?periodo=${mes}`);
+  const isr = await cliente.get<{ impuestoDelPagoDirecto: string }>(`/api/libro-de-ventas/isr-mensual/${mes}`);
+  const control: Control = { cliente, diferencias: new Diferencias('hoja') };
+  return {
+    iva: aCentavos(ventas.resumen.debitoFiscalDelPeriodo) - aCentavos(compras.resumen.creditoFiscalDelPeriodo),
+    retenciones: await retencionesDe(control, mes),
+    isr: aCentavos(isr.impuestoDelPagoDirecto),
+  };
+}
+
+export interface CierreDeEmpresa {
+  banco: number;
+  resultado: number;
+  patrimonio: number;
+}
+
+export async function cierreDe(cliente: ClienteDeDemo, plan: PlanDeLaOficina): Promise<CierreDeEmpresa> {
+  const { hasta } = plan.meses[plan.meses.length - 1]!;
+  const control: Control = { cliente, diferencias: new Diferencias('hoja') };
+  return {
+    banco: sumar(await saldoEnLibros(cliente, plan.dia)),
+    resultado: await utilidadNeta(cliente, plan.fechaDeInicio, hasta),
+    patrimonio: await patrimonioAl(control, hasta),
+  };
+}
+
+export interface RevisionDeA {
+  planilla: number;
+  diferencias: number;
+  dteSinRegistrar: number;
+}
+
+export async function revisionDeA(cliente: ClienteDeDemo, plan: PlanDeLaOficina): Promise<RevisionDeA> {
+  const { desde, hasta } = plan.meses[plan.meses.length - 1]!;
+  const planillas =
+    await cliente.get<{ id: string; complementaA: string | null; desde: string }[]>('/api/planilla/planillas');
+  const { id } = planillas.find((una) => una.complementaA === null && una.desde === desde)!;
+  const recibos = await cliente.get<{ neto: string }[]>(`/api/planilla/planillas/${id}/recibos`);
+  const reporte = await cuadraturasAl(cliente, hasta);
+  const pendientes = await cliente.get<{ total: number }>('/api/libro-de-compras/dte-recibidos?estado=pendiente');
+  return {
+    planilla: sumar(recibos.map(({ neto }) => neto)),
+    diferencias: reporte.diferencias.length,
+    dteSinRegistrar: pendientes.total,
+  };
+}

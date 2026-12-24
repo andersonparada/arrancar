@@ -10,6 +10,7 @@ import {
   BASE_DE_DEMO,
   BASES_DE_DEMO,
   type EntornoDeDemo,
+  RUTA_DE_LA_HOJA,
 } from './entorno.js';
 
 export type Avisar = (mensaje: string) => void;
@@ -45,6 +46,7 @@ export async function cargar({ entorno, dia, avisar }: Orden, recursos = recurso
   const hoy = fechaLocalEn(new Date(), ZONA_HORARIA_POR_OMISION);
   const calendario = calendarioDeLaDemo(dia ?? hoy, hoy);
   const bases = await basesRevisadas(recursos);
+  const inicio = Date.now();
   if (calendario.aviso) avisar(`AVISO: ${calendario.aviso}`);
   await bases.borrar(BASE_DE_COPIA);
   await bases.recrear(BASE_DE_DEMO);
@@ -53,7 +55,9 @@ export async function cargar({ entorno, dia, avisar }: Orden, recursos = recurso
   const { cargarEnLaBase } = await import('./en-la-base.js');
   await cargarEnLaBase(entorno.contrasena, calendario);
   await bases.copiar(BASE_DE_DEMO, BASE_DE_COPIA);
-  avisar(`Demo cargada y comprobada (día ${calendario.dia}, lunes base ${calendario.lunesBase}).`);
+  const segundos = Math.round((Date.now() - inicio) / 1000);
+  avisar(`Demo cargada y comprobada en ${segundos} s (día ${calendario.dia}, lunes base ${calendario.lunesBase}).`);
+  avisar(`Hoja para la reunión: ${RUTA_DE_LA_HOJA}`);
 }
 
 export async function exigirCargada(bases: BasesDeDemo): Promise<void> {
