@@ -1,6 +1,11 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import { exigirDineroYaLibre } from '../../dominio/aplicacion-de-abono.js';
-import { exigirFechaDesdeElInicio, hayDeSaldoInicial, type LoQueSeMueve } from '../../dominio/fecha-de-inicio.js';
+import {
+  exigirFechaDesdeElInicio,
+  hayDeSaldoInicial,
+  mueveAlgo,
+  type LoQueSeMueve,
+} from '../../dominio/fecha-de-inicio.js';
 import type { LiberacionesDeSaldo } from '../puertos/puertos-de-devoluciones.js';
 import type { CargaInicial } from '../puertos/puertos-de-saldos-iniciales.js';
 
@@ -10,7 +15,7 @@ export async function exigirDesdeElInicio(
   operador: Operador,
   { fecha, ...mueve }: LoQueSeMueve & { fecha: string },
 ): Promise<void> {
-  if (!mueve.deudaInicial && !mueve.favorInicial && !mueve.dineroSinDocumento && !mueve.venta) return;
+  if (!mueveAlgo(mueve)) return;
   exigirFechaDesdeElInicio(fecha, await cargaInicial.obtener(operador), mueve);
 }
 

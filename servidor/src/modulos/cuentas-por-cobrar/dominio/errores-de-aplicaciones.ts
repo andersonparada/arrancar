@@ -17,6 +17,18 @@ abstract class DatoDeAplicacionInvalido extends DatoInvalido {
   }
 }
 
+/** Una nota de crédito o de abono corrige una factura: «Otro cargo» no la tiene (CXC-6d A). */
+export class NotaSinFacturaQueCorregir extends DatoDeAplicacionInvalido {
+  readonly codigo = 'nota_sin_factura_que_corregir';
+
+  constructor(indice: number) {
+    super(
+      'Esta nota corrige una factura. Aplíquela a una factura o devuélvala al cliente.',
+      `aplicaciones.${indice}.cargoId`,
+    );
+  }
+}
+
 export class CargoNoDisponible extends DatoDeAplicacionInvalido {
   readonly codigo = 'cargo_no_disponible';
 

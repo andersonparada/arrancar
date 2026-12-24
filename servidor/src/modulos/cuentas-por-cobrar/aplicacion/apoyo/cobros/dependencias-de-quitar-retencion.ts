@@ -7,6 +7,7 @@ import type { LibroDeVentasProcesado } from '../../puertos/puertos-de-aplicacion
 import type { ConsultasDeCobros, RetencionesDelLibro } from '../../puertos/puertos-de-cobros.js';
 import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
+import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** Lo que necesita quitar una retención aplicada. */
@@ -24,4 +25,5 @@ export interface DependenciasDeQuitarRetencion {
   publicadorEventos: PublicadorEventos;
   auditoria: Auditoria;
   reloj: Reloj;
+  cargaInicial: CargaInicial;
 }

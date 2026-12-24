@@ -227,8 +227,19 @@ export interface RetencionPorDescontar {
   documentoId: string | null;
   /** Solo en las de un saldo inicial, que no traen documento. */
   referenciaDeSaldoInicial: string | null;
+  regla: string;
   nombreDeLaRegla: string;
   monto: string;
+  /** El saldo inicial al que estuvo aplicada la última vez. */
+  antecedente?: AntecedenteDeRetencion;
+}
+
+export interface AntecedenteDeRetencion {
+  retencionId: string;
+  tipoDelDocumento: string;
+  fechaDelDocumento: string;
+  /** Ese saldo se anuló (se corrigió o se eliminó). */
+  anulado: boolean;
 }
 
 export interface CuentaParaDepositar {

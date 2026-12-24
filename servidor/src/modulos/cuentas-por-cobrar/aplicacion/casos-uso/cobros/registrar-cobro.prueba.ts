@@ -63,7 +63,11 @@ describe('cobro con depósito', () => {
     await expect(aplicar(cargo.id, '50.00', '40.00')).rejects.toMatchObject({ codigo: 'aplicacion_excede_el_cobro' });
     const ajeno = e.documentos.sembrar({ clienteId: crypto.randomUUID() });
     await expect(aplicar(ajeno.id, '1.00')).rejects.toMatchObject({ codigo: 'cargo_no_disponible' });
-    const deControl = e.documentos.sembrar({ clienteId: e.cliente, origen: 'venta_de_control' });
+    const deControl = e.documentos.sembrar({
+      clienteId: e.cliente,
+      origen: 'venta_de_control',
+      tipo: 'comprobante_interno',
+    });
     const mezcla = [cargo, deControl].map(({ id }) => ({ cargoId: id, monto: '1.00' }));
     await expect(e.caso().ejecutar(operador, e.pedido({ aplicaciones: mezcla }))).rejects.toMatchObject({
       codigo: 'recibos_de_dos_clases',
@@ -84,7 +88,12 @@ describe('cobro con depósito', () => {
 
 describe('cobro de un comprobante de control en la oficina', () => {
   it('sale con recibo de pago, numerado aparte, y con la deuda de control antes y después', async () => {
-    const comprobante = { origen: 'venta_de_control', documentoId: null, totalCentavos: 5000 } as const;
+    const comprobante = {
+      origen: 'venta_de_control',
+      tipo: 'comprobante_interno',
+      documentoId: null,
+      totalCentavos: 5000,
+    } as const;
     const cargo = e.documentos.sembrar({ clienteId: e.cliente, ...comprobante });
     e.deudas.deudas.set('pago_de_control', 8000);
     const recibo = await e

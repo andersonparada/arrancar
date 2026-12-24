@@ -28,7 +28,12 @@ function armar(conCastigo = false) {
     sustituyeCargos: async () => false,
   };
   const traslado = new TrasladoDeLaDeuda({ documentos, traslados: puerto, auditoria });
-  const cargo = documentos.sembrar({ clienteId: cliente, origen: 'venta_de_control', totalCentavos: 5000 });
+  const cargo = documentos.sembrar({
+    clienteId: cliente,
+    origen: 'venta_de_control',
+    tipo: 'comprobante_interno',
+    totalCentavos: 5000,
+  });
   const factura = {
     clienteId: cliente,
     clase: 'cargo',

@@ -3,6 +3,8 @@ import type { ClaseDelCargo } from './castigo.js';
 /** Lo que se sabe de la venta y de la empresa para advertir qué efecto fiscal tiene. */
 export interface DatosDelAviso {
   clase: ClaseDelCargo;
+  /** El tipo del cargo: «Otro cargo» no supone una venta. */
+  tipo: string;
   /** La empresa está inscrita en el IVA. */
   inscrita: boolean;
   /** El régimen de ISR que rige la fecha del castigo; `no_aplica` o `sin_datos` si no hay uno. */
@@ -22,6 +24,12 @@ export const NOMBRES_DE_REGIMEN: Readonly<Record<string, string>> = {
 const DE_CONTROL = {
   inscrita: 'No lo trate como deducible mientras la venta no esté documentada y declarada; consulte a su contador.',
   noInscrita: 'Solo control.',
+};
+
+/** «Otro cargo» tampoco tiene factura, pero no se sabe si fue una venta. */
+const DE_OTRO_CARGO = {
+  inscrita: 'No lo trate como deducible mientras no esté documentado y declarado; consulte a su contador.',
+  noInscrita: DE_CONTROL.noInscrita,
 };
 
 const SIN_VUELTA = 'El castigo no cambia el Libro de ventas ni devuelve el impuesto ya declarado por esta factura.';
@@ -46,7 +54,9 @@ const dondeSeRegistra = ({ libroDeComprasActivo }: DatosDelAviso): string =>
     ? 'Regístrelo al editar la empresa, en «Datos fiscales del libro de compras».'
     : 'Se registra en Libro de compras; pida a soporte que lo active.';
 
-const deControl = ({ inscrita }: DatosDelAviso): string[] => [DE_CONTROL[inscrita ? 'inscrita' : 'noInscrita']];
+const deControl = ({ inscrita, tipo }: DatosDelAviso): string[] => [
+  (tipo === 'otro_cargo' ? DE_OTRO_CARGO : DE_CONTROL)[inscrita ? 'inscrita' : 'noInscrita'],
+];
 
 function delRegimen(datos: DatosDelAviso, textos: typeof AL_CASTIGAR): string {
   if (datos.regimenIsr === 'utilidades') return textos.utilidades;

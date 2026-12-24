@@ -1,3 +1,4 @@
+import { esDeControl } from './clase-del-cargo.js';
 import type { Cobro } from './cobros/cobro.js';
 import { etiquetaDe, fechaDeEfecto, porqueNoAntes, type DocumentoPorCobrar } from './documento-por-cobrar.js';
 import {
@@ -48,9 +49,6 @@ export const esEfectivoPorDepositar = (cobro: CobroConSaldo): boolean =>
   cobro.estado === 'vigente' &&
   cobro.depositoDeEfectivoId === null;
 
-export const esCargoDeControl = (documento: Pick<DocumentoPorCobrar, 'origen'>): boolean =>
-  documento.origen === 'venta_de_control';
-
 /**
  * El recibo tiene algo a favor que usar. @throws CobroSinSaldoAFavor si no está vigente, es de la cuenta de apertura (no
  * entró dinero) o no le queda nada libre.
@@ -71,12 +69,12 @@ export function exigirCargoDelSaldo(clienteId: string, documento: DocumentoPorCo
 
 /** Aplicar sin cruce exige la misma clase (§24.8-I). @throws ClasesDistintasSinCruce */
 export function exigirMismaClase(cobro: CobroConSaldo, cargo: DocumentoPorCobrar, indice: number): void {
-  if (cobro.esDeControl !== esCargoDeControl(cargo)) throw new ClasesDistintasSinCruce(etiquetaDe(cargo), indice);
+  if (cobro.esDeControl !== esDeControl(cargo)) throw new ClasesDistintasSinCruce(etiquetaDe(cargo), indice);
 }
 
 /** El cruce solo existe entre clases distintas. @throws CruceInnecesario */
 export function exigirClasesDistintas(cobro: CobroConSaldo, cargo: DocumentoPorCobrar): void {
-  if (cobro.esDeControl === esCargoDeControl(cargo)) throw new CruceInnecesario();
+  if (cobro.esDeControl === esDeControl(cargo)) throw new CruceInnecesario();
 }
 
 export interface CargoConDeuda {

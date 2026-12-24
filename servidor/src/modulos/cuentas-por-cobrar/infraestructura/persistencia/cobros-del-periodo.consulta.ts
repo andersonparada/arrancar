@@ -7,6 +7,7 @@ import { clientes } from '../../../terceros/infraestructura/persistencia/cliente
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { FiltroDeCobrosRealizados } from '../../aplicacion/puertos/puertos-de-reportes-de-cartera.js';
 import type { CobroDelPeriodo } from '../../dominio/reportes-de-cartera/cobros-realizados.js';
+import { condicionDeControl, TIPO_DEL_DOCUMENTO } from './clase-del-documento.sql.js';
 import { cobros } from './cobros.tablas.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
 import { columnasDeApertura } from './detalle-de-apertura.sql.js';
@@ -24,7 +25,7 @@ const aplicadoA = (clase: 'formal' | 'control', corte: SQL) => sql<string>`coale
   select sum(a.monto) from cuentas_por_cobrar.aplicaciones_de_cobros a
   join ${documentos} on ${documentos.id} = a.cargo_id
   where a.cobro_id = ${cobros.id} and ${documentoCuentaAlCorte(corte)}
-    and ${sql.raw(clase === 'control' ? '' : 'not ')}(${documentos.origen} = 'venta_de_control')
+    and ${sql.raw(clase === 'control' ? '' : 'not ')}(${sql.raw(condicionDeControl(TIPO_DEL_DOCUMENTO))})
     and ${vigenteAlCorte({ alias: 'a', fecha: 'a.fecha', baja: BAJA_DEL_COBRO }, corte)}), 0)::text`;
 
 /**

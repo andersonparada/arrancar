@@ -8211,3 +8211,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   del día ya no se anulan ni llevan jornales desde Cultivos y el costo de la siembra muestra tres cifras. La rentabilidad, la propuesta de
   cierre y el paso a producción avisan lo que falta de mano de obra. Sin probar en navegador. Decisiones y pendientes en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.15.
+- **2026-12-23 — Ventas y cobros CXC-6d, partes A a D (servidor y pantallas; sin migraciones).** «Otro cargo» es una deuda sin factura: recibo de pago,
+  sin notas ni retención, y no liquida un anticipo de servicio. La fecha de inicio no se mueve si al nuevo corte se debía una venta, el cierre avisa las
+  ya pagadas y nada reabre una deuda con fecha anterior. El saldo a favor inicial dice si es anticipo de un bien o de un servicio. La retención que ya
+  estaba anotada no se informa otra vez al corregir su saldo. Faltan E, F y los nombres del estado de cuenta.

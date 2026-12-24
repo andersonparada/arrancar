@@ -6,6 +6,7 @@ import { ACCION_DE_ANULAR_DIRECTO, hashDeAnulacionDeCobro } from '../../../domin
 import { AnulacionDirectaSinSegundaPersona } from '../../../dominio/errores-de-saldos.js';
 import type { CobroConSaldo } from '../../../dominio/saldo-a-favor.js';
 import { bloquearCargosDe } from '../../apoyo/cobros/candados-del-recibo.js';
+import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
 import { deshacerYAvisar } from '../../apoyo/cobros/anular-un-recibo.js';
 import type { DependenciasDeAnularCobro } from '../../apoyo/cobros/dependencias-de-anulacion.js';
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
@@ -35,12 +36,14 @@ export class AnularCobro extends CasoDeUsoConFuncion<PeticionDeAnulacionDeCobro,
 
   /**
    * @throws MotivoInvalido, RecursoNoEncontrado, CobroNoVigente, CobroDeCaja, CobroNoSeAnulaAqui, CobroDepositado,
-   * CobroConDevoluciones, AnulacionDeUnDiaAnterior, AnulacionDirectaSinSegundaPersona, BancosNoDisponible
+   * CobroConDevoluciones, AnulacionDeUnDiaAnterior, AnulacionDirectaSinSegundaPersona, BancosNoDisponible,
+   * FechaAnteriorAlInicio
    */
   protected async correr(operador: Operador, pedido: PeticionDeAnulacionDeCobro): Promise<CobroConDetalleDto> {
     const motivo = motivoValido(pedido.motivo);
     const fecha = await this.dependencias.reloj.hoy(operador);
     const cobro = await this.anulable(pedido, fecha);
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha: fecha, reabreSaldo: true });
     // Los cargos se bloquean antes de leer lo que cuelga de ellos, como al anular un ajuste.
     await bloquearCargosDe(this.dependencias, [cobro.id]);
     const autorizacionId = await this.exigirSegundaPersona(operador, cobro, pedido.autorizacionId);

@@ -9,6 +9,7 @@ import type {
   LineaDeDevolucionDelReporte,
   SaldosDelEfectivoDirecto,
 } from '../../aplicacion/puertos/puertos-del-efectivo-directo.js';
+import { claseDelCargo } from '../../dominio/castigo.js';
 import { cobros } from './cobros.tablas.js';
 import { devoluciones, devolucionesDeSaldo } from './devoluciones.tablas.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
@@ -66,7 +67,7 @@ const columnas = {
   recibo: sql<string>`coalesce(${cobros.numeroImpreso},
     nullif(concat_ws('-', ${documentosDeCartera.serie}, ${documentosDeCartera.numero}), ''), 'sin número')`,
   fechaDelRecibo: sql<string>`coalesce(${cobros.fecha}, ${documentosDeCartera.fechaEmision})::text`,
-  origenDeLaNota: documentosDeCartera.origen,
+  tipoDeLaNota: documentosDeCartera.tipo,
   medio: devoluciones.medio,
   referencia: sql<string | null>`coalesce(${devoluciones.referencia}, ${movimientosDeBancos.referencia})`,
   monto: devolucionesDeSaldo.monto,
@@ -118,11 +119,11 @@ export class ConsultasDelEfectivoDirectoDrizzle implements ConsultasDelEfectivoD
       .where(delRango(rango))
       .orderBy(asc(devoluciones.fecha), asc(devoluciones.anioDeNumero), asc(devoluciones.numero));
     const control = await controlDeDevoluciones([...new Set(filas.map(({ devolucionId }) => devolucionId))]);
-    return filas.map(({ monto, origenDeLaNota, ...fila }) => ({
+    return filas.map(({ monto, tipoDeLaNota, ...fila }) => ({
       ...fila,
       ...control.get(fila.devolucionId)!,
       montoCentavos: aCentavos(monto),
-      clases: origenDeLaNota ? [origenDeLaNota === 'venta_de_control' ? 'control' : 'formal'] : [],
+      clases: tipoDeLaNota ? [claseDelCargo({ tipo: tipoDeLaNota })] : [],
     }));
   }
 

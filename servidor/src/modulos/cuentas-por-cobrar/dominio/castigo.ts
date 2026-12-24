@@ -1,4 +1,5 @@
 import type { CausaDeCastigo } from './causas-de-castigo.js';
+import { esDeControl } from './clase-del-cargo.js';
 import { etiquetaDe, type DocumentoPorCobrar } from './documento-por-cobrar.js';
 import { CargoNoDisponible, FechaDeAplicacionInvalida } from './errores-de-aplicaciones.js';
 import {
@@ -41,8 +42,8 @@ export interface Recuperacion {
 
 export type RecuperacionNueva = Omit<Recuperacion, 'estado'>;
 
-export const claseDelCargo = ({ origen }: Pick<DocumentoPorCobrar, 'origen'>): ClaseDelCargo =>
-  origen === 'venta_de_control' ? 'control' : 'formal';
+export const claseDelCargo = (cargo: Pick<DocumentoPorCobrar, 'tipo'>): ClaseDelCargo =>
+  esDeControl(cargo) ? 'control' : 'formal';
 
 const sumaVigente = (recuperaciones: readonly Recuperacion[]): number =>
   recuperaciones.filter((r) => r.estado === 'vigente').reduce((suma, r) => suma + r.montoCentavos, 0);

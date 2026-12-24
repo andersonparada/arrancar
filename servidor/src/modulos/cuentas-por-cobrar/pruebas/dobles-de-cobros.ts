@@ -1,3 +1,4 @@
+import type { AntecedenteDeRetencion } from '../dominio/cobros/retencion-parecida.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type {
   ReglaDeRetencionRecibida,
@@ -134,6 +135,12 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
 
   async retencionesDelCargo(cargoId: string): Promise<string[]> {
     return this.retenciones.filter((r) => r.cargoId === cargoId).map(({ retencionId }) => retencionId);
+  }
+
+  antecedentes: AntecedenteDeRetencion[] = [];
+
+  async antecedentesDeRetenciones(): Promise<AntecedenteDeRetencion[]> {
+    return this.antecedentes;
   }
 
   async delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]> {

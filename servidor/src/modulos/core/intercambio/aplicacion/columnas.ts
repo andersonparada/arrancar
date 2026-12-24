@@ -27,6 +27,8 @@ export type Columna =
   | (ComunDeColumna & {
       tipo: 'lista';
       opciones: Readonly<Record<string, string>>;
+      /** Otros textos que se aceptan al importar (texto → valor), p. ej. el nombre que la opción tenía antes. */
+      sinonimos?: Readonly<Record<string, string>>;
       /** Valor de la lista → módulo que necesita; la plantilla no ofrece los de un módulo apagado. */
       modulosDeOpciones?: Readonly<Record<string, string>>;
     })

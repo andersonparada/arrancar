@@ -13,6 +13,7 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { ListarCobros, ObtenerCobro, ObtenerReciboDeCobro } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
 import { NotasDeBancosParaCajaDrizzle } from '../infraestructura/persistencia/notas-de-bancos-para-caja.drizzle.js';
 import { AtenderMovimientoPorCambiar } from '../aplicacion/casos-uso/cobros/atender-movimiento-por-cambiar.js';
+import { ListarAntecedentesDeRetenciones } from '../aplicacion/casos-uso/cobros/listar-antecedentes-de-retenciones.js';
 import { ObtenerClaseDeReciboSugerida } from '../aplicacion/casos-uso/cobros/obtener-clase-de-recibo-sugerida.js';
 import { RegistrarChequeRechazado } from '../aplicacion/casos-uso/cobros/registrar-cheque-rechazado.js';
 import { PrepararRechazo } from '../aplicacion/casos-uso/cobros/preparar-rechazo.js';
@@ -106,6 +107,7 @@ function dependenciasDeRechazar(lecturas: ConsultasDeCobrosDrizzle) {
     banco: new BancoDelRechazoEnMediador(),
     libro: new LibroDeVentasEnMediador(),
     entorno: new EntornoDelCobroEnElSistema(),
+    cargaInicial: new CargaInicialEnMediador(),
   };
 }
 
@@ -169,6 +171,7 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
       listar: new ListarCobros(paraLeer),
       obtener: new ObtenerCobro(paraLeer),
       recibo: new ObtenerReciboDeCobro(paraLeer),
+      antecedentes: new ListarAntecedentesDeRetenciones({ guardia, cobros: new RepositorioDeCobrosDrizzle() }),
       claseSugerida: new ObtenerClaseDeReciboSugerida({ guardia, formas: new ClasesDeFormasDrizzle() }),
       reporteDeDirectos: new ReporteDeCobrosDirectos({
         ...paraLeer,

@@ -4,6 +4,7 @@ import { esAplicacionAutomatica, motivoValido } from '../../../dominio/aplicacio
 import { AplicacionNoVigente, AplicacionAutomaticaNoSeQuita } from '../../../dominio/errores-de-aplicaciones.js';
 import { dtoDeAplicacion } from '../../dto/aplicaciones.dto.js';
 import type { AplicacionDeAbono } from '../../puertos/puertos-de-aplicaciones.js';
+import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
 import { documentoBloqueado } from '../../apoyo/documentos/dependencias-de-documentos.js';
 import {
   RECURSO_DE_APLICACIONES,
@@ -33,12 +34,15 @@ export class QuitarAplicacionDeAbono extends CasoDeUsoConFuncion<PeticionParaQui
    * @throws MotivoInvalido si falta el motivo o pasa de 300 caracteres.
    * @throws RecursoNoEncontrado si la aplicación no existe.
    * @throws AplicacionNoVigente si ya se quitó.
+   * @throws FechaAnteriorAlInicio si la fecha de inicio es posterior a hoy.
    * @throws AplicacionAutomaticaNoSeQuita si es la de la nota a la factura que corrige.
    */
   protected async correr(operador: Operador, { aplicacionId, motivo }: PeticionParaQuitar): Promise<void> {
     const motivoLimpio = motivoValido(motivo);
     const { aplicaciones, auditoria } = this.dependencias;
     const aplicacion = await this.bloqueada(aplicacionId);
+    const fecha = await this.dependencias.reloj.hoy(operador);
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, reabreSaldo: true });
     await auditoria.registrar({
       recurso: RECURSO_DE_APLICACIONES,
       registroId: aplicacionId,

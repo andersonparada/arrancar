@@ -6,6 +6,13 @@ import type {
   SolicitudDeSaldoInicial,
   TipoDeSaldoInicial,
 } from '../../servicios/tipos-de-saldos-iniciales';
+import {
+  anticipoInicialVacio,
+  camposDeAnticipoInicial,
+  datosDeAnticipoInicial,
+  erroresDeAnticipoInicial,
+  type CamposDeAnticipoInicial,
+} from './anticipo-de-saldo-inicial';
 import { nombreDelTipo } from '../../textos';
 
 export const NOMBRES_DE_TIPO_INICIAL: Record<TipoDeSaldoInicial, string> = {
@@ -28,12 +35,23 @@ export const AYUDA_DE_CLASE_DEL_SALDO =
 export const AYUDA_DE_SALDO_PENDIENTE =
   'Lo que faltaba cobrar (o aplicar) al corte. No reste la retención que el cliente todavía no le ha descontado: se registra al cobrar.';
 
+/** La ayuda que acompaña al tipo elegido, si tiene una. */
+export function ayudaDelTipo(tipo: TipoDeSaldoInicial): string | undefined {
+  if (tipo === 'otro_cargo') {
+    return 'Lo que el cliente debe y no tiene factura, como una venta fiada del cuaderno. Si hay factura, elija Factura.';
+  }
+  if (tipo === 'nota_de_credito' || tipo === 'nota_de_abono') {
+    return 'Si ya acordó con el cliente descontar esta nota de una deuda sin factura antes de la fecha de inicio, cargue las dos ya rebajadas.';
+  }
+  return undefined;
+}
+
 /** Qué es cada tipo en la cartera, para mostrar solo los campos que lleva. */
 export const esSaldoAFavorInicial = (tipo: TipoDeSaldoInicial): boolean => tipo === 'saldo_a_favor';
 export const esCargoInicial = (tipo: TipoDeSaldoInicial): boolean =>
   ['factura', 'factura_cambiaria', 'nota_de_debito', 'otro_cargo'].includes(tipo);
 
-export interface EdicionDeSaldoInicial {
+export interface EdicionDeSaldoInicial extends CamposDeAnticipoInicial {
   id: string | null;
   clienteId: string | null;
   tipo: TipoDeSaldoInicial;
@@ -65,6 +83,7 @@ export const saldoInicialVacio = (clienteId: string | null = null): EdicionDeSal
   fechaDeContrasena: '',
   fechaProbableDePago: '',
   claseDelSaldoAFavor: null,
+  ...anticipoInicialVacio(),
 });
 
 const CAMPOS_OPCIONALES = [
@@ -85,6 +104,7 @@ export function edicionDeSaldoInicial(saldo: SaldoInicial): EdicionDeSaldoInicia
     ...escritos,
     ...{ id, clienteId, tipo, fechaEmision, total, saldoPendiente },
     claseDelSaldoAFavor: saldo.claseDelSaldoAFavor,
+    ...camposDeAnticipoInicial(saldo),
   };
 }
 
@@ -114,9 +134,9 @@ export function datosDeSaldoInicial(edicion: EdicionDeSaldoInicial): SolicitudDe
     saldoPendiente: monto(edicion.saldoPendiente),
     ...opcional('referencia', edicion.referencia),
   };
-  return esSaldoAFavorInicial(edicion.tipo)
-    ? { ...comunes, ...(edicion.claseDelSaldoAFavor ? { claseDelSaldoAFavor: edicion.claseDelSaldoAFavor } : {}) }
-    : { ...comunes, ...datosDelDocumento(edicion) };
+  if (!esSaldoAFavorInicial(edicion.tipo)) return { ...comunes, ...datosDelDocumento(edicion) };
+  const clase = edicion.claseDelSaldoAFavor ? { claseDelSaldoAFavor: edicion.claseDelSaldoAFavor } : {};
+  return { ...comunes, ...clase, ...datosDeAnticipoInicial(edicion) };
 }
 
 const positivo = (texto: string): boolean => (aCentavos(monto(texto)) ?? 0) > 0;
@@ -147,10 +167,9 @@ export function erroresDeSaldoInicial(edicion: EdicionDeSaldoInicial, fechaDeIni
   if (!esSaldoAFavorInicial(edicion.tipo) && !edicion.numero.trim()) errores.numero = 'Escriba el número.';
   const fecha = errorDeFecha(edicion.fechaEmision, fechaDeInicio);
   if (fecha) errores.fechaEmision = fecha;
-  if (esSaldoAFavorInicial(edicion.tipo) && !edicion.claseDelSaldoAFavor) {
-    errores.claseDelSaldoAFavor = 'Diga qué documento entregará por la venta.';
-  }
-  return errores;
+  if (!esSaldoAFavorInicial(edicion.tipo)) return errores;
+  if (!edicion.claseDelSaldoAFavor) errores.claseDelSaldoAFavor = 'Diga qué documento entregará por la venta.';
+  return { ...errores, ...erroresDeAnticipoInicial(edicion) };
 }
 
 /** «Factura A-123», o el nombre del tipo si no lleva número. */

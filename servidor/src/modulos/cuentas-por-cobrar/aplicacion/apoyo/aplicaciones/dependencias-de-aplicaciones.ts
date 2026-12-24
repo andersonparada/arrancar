@@ -38,6 +38,8 @@ export interface DependenciasDeQuitar {
   movimientos: MovimientosDeDocumentos;
   libro: LibroDeVentasProcesado;
   auditoria: Auditoria;
+  reloj: Reloj;
+  cargaInicial: CargaInicial;
 }
 
 /** Lo que necesita leer aplicaciones y saldos. */

@@ -14,6 +14,7 @@ import { debitarElCheque } from '../../apoyo/cobros/debito-del-cheque.js';
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
 import type { DependenciasDeRechazar } from '../../apoyo/cobros/dependencias-de-rechazos.js';
 import { RastroDelRechazo } from '../../apoyo/cobros/rastro-del-rechazo.js';
+import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
 import { avisosDelRechazo } from '../../apoyo/cobros/avisos-del-rechazo.js';
 import { anularLoConcedido, type ReciboConSusAplicaciones } from '../../apoyo/cobros/concesiones-del-rechazo.js';
 import { soltarCargo } from '../../apoyo/saldo-a-favor/soltar-cargo.js';
@@ -57,6 +58,7 @@ export class RegistrarChequeRechazado extends CasoDeUsoConFuncion<PeticionDeRech
     const motivo = motivoValido(pedido.motivo);
     const recibos = await this.recibosBloqueados(pedido.cobroId);
     const fecha = fechaDelRechazo(recibos, pedido.fecha, await this.dependencias.reloj.hoy(operador));
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, reabreSaldo: true });
     const responsable = await this.dependencias.rechazos.responsableDelTurnoConElCheque(recibos.map(({ id }) => id));
     exigirSalidaDeLaCaja(responsable, pedido.yaSalioDeLaCaja);
     const movimientoDeRechazoId = await this.debitar(operador, { pedido, recibos, fecha });

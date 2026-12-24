@@ -25,6 +25,7 @@ export async function revisarLaCarga(
     ? {
         clientes: await consultas.sumasPorCliente(),
         vencidos: await consultas.vencidosAntesDe(limiteDeVencidos(fechaDeInicio)),
+        ventasPagadas: await consultas.ventasPagadasAntesDe(fechaDeInicio),
       }
     : null;
   const turnosAbiertos = activas.caja ? await consultas.turnosAbiertos(fechaDeInicio) : null;

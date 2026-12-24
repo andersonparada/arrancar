@@ -4,6 +4,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { CastigoDelPeriodo } from '../../dominio/reportes-de-cartera/castigos.js';
 import type { Rango } from '../../dominio/reportes-de-cartera/rango.js';
 import { regimenQueRige } from '../empresa-del-castigo.js';
+import { claseSegunTipo } from './clase-del-documento.sql.js';
 import { diaDeGuatemala } from './saldos.sql.js';
 
 /** Los hechos de una tabla (`h`) junto a su castigo (`k`), con fecha en el rango o anulados dentro de él. */
@@ -13,7 +14,7 @@ function hechos(tipo: 'castigo' | 'recuperacion', { desde, hasta, clienteId }: F
   const baja = sql.raw(diaDeGuatemala('h.anulado_en'));
   return sql`
     select h.id, ${tipo} as tipo, k.numero || '/' || k.anio_de_numero as numero, h.fecha::text as fecha, k.fecha::text as fecha_del_castigo,
-      case when d.origen = 'venta_de_control' then 'control' else 'formal' end as clase,
+      ${sql.raw(claseSegunTipo('d.tipo'))} as clase,
       concat_ws('-', d.serie, d.numero) as documento, k.causa, k.regimen_isr_de_la_empresa as regimen,
       h.monto::text as monto, h.motivo, case when h.id = k.id then k.respaldo end as respaldo,
       case when h.estado = 'anulado' then ${baja}::text end as baja,

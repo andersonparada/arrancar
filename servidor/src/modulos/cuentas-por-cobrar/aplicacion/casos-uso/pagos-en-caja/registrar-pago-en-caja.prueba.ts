@@ -113,7 +113,13 @@ const pedido = (
 });
 
 const deControl = () =>
-  e.documentos.sembrar({ clienteId: e.cliente, origen: 'venta_de_control', documentoId: null, totalCentavos: 5000 });
+  e.documentos.sembrar({
+    clienteId: e.cliente,
+    origen: 'venta_de_control',
+    tipo: 'comprobante_interno',
+    documentoId: null,
+    totalCentavos: 5000,
+  });
 
 describe('pago en caja (§6.3)', () => {
   it('un pago mixto deja dos movimientos y dos recibos agrupados, cada uno con su deuda', async () => {

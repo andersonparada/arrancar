@@ -14,7 +14,7 @@ interface Dependencias {
 /**
  * Escucha `empresas.fecha_de_inicio_por_cambiar`, dentro de la transacción de Empresas: ningún saldo inicial puede
  * quedar con fecha igual o posterior a la nueva, ni con un valor distinto al cargado en el nuevo corte, ni puede haber
- * dinero a favor recibido en Arrancar antes de ella. Vale también con la cartera apagada: lo cargado sigue ahí.
+ * dinero a favor recibido en Arrancar antes de ella ni una venta que se debiera en ese corte. Vale también con la cartera apagada: lo cargado sigue ahí.
  */
 export class ValidarFechaDeInicio extends CasoDeUsoConFuncion<{ fechaDeInicio: string }, void> {
   readonly requisito = exento('Solo lee y puede rechazar el cambio; no escribe en la cartera');

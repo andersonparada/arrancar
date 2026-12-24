@@ -51,12 +51,15 @@ function leerSiNo(celda: unknown): Lectura {
 }
 
 /** Una opción de lista se puede escribir con su texto ("Hembra") o su valor ("hembra"). */
-function leerOpcion(celda: unknown, opciones: Readonly<Record<string, string>>): Lectura {
+function leerOpcion(celda: unknown, columna: Extract<Columna, { tipo: 'lista' }>): Lectura {
+  const { opciones, sinonimos = {} } = columna;
   const buscado = normalizar(textoDe(celda));
   const encontrada = Object.entries(opciones).find(([clave, texto]) =>
     [clave, texto].map(normalizar).includes(buscado),
   );
-  return encontrada ? valor(encontrada[0]) : error(`Use una de estas opciones: ${Object.values(opciones).join(', ')}.`);
+  const sinonimo = Object.entries(sinonimos).find(([texto]) => normalizar(texto) === buscado);
+  const clave = encontrada?.[0] ?? sinonimo?.[1];
+  return clave ? valor(clave) : error(`Use una de estas opciones: ${Object.values(opciones).join(', ')}.`);
 }
 
 function leerReferencia(celda: unknown, opciones: OpcionDeReferencia[], titulo: string): Lectura {
@@ -78,7 +81,7 @@ const LECTORES: Record<TipoDeColumna, Lector> = {
   decimal: leerDecimal,
   fecha: leerFecha,
   siNo: leerSiNo,
-  lista: (celda, columna) => leerOpcion(celda, columna.tipo === 'lista' ? columna.opciones : {}),
+  lista: (celda, columna) => leerOpcion(celda, columna as Extract<Columna, { tipo: 'lista' }>),
   referencia: (celda, columna, opciones) => leerReferencia(celda, opciones, columna.titulo),
 };
 

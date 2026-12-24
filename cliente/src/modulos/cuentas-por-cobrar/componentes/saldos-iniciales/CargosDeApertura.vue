@@ -3,7 +3,13 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { alternarCargo, marcarTodos } from '../../composables/saldos-iniciales/edicion-de-apertura';
+import {
+  alternarCargo,
+  AVISO_DE_DOS_CLASES,
+  claseDeApertura,
+  marcarTodos,
+  mezclaClases,
+} from '../../composables/saldos-iniciales/edicion-de-apertura';
 import { nombreDelTipo } from '../../textos';
 import type { CargoConOrigen } from '../../servicios/saldos-iniciales.api';
 
@@ -21,7 +27,10 @@ const nombre = ({ tipo, serie, numero }: CargoConOrigen) =>
       <BotonBase variante="secundario" pequeno @click="montos = marcarTodos(props.cargos)">Marcar todos</BotonBase>
       <BotonBase variante="fantasma" pequeno @click="montos = {}">Quitar marcas</BotonBase>
     </div>
-    <p v-if="errores.documentos" class="text-sm text-red-700 dark:text-red-400" role="alert">
+    <p v-if="mezclaClases(montos, cargos)" class="text-sm text-red-700 dark:text-red-400" role="alert">
+      {{ AVISO_DE_DOS_CLASES }}
+    </p>
+    <p v-else-if="errores.documentos" class="text-sm text-red-700 dark:text-red-400" role="alert">
       {{ errores.documentos }}
     </p>
     <TarjetaBase v-for="cargo in cargos" :key="cargo.id" class="grid gap-3 sm:grid-cols-2 sm:items-center">
@@ -35,7 +44,8 @@ const nombre = ({ tipo, serie, numero }: CargoConOrigen) =>
         <span>
           <span class="block font-semibold">{{ nombre(cargo) }}</span>
           <span class="block text-sm text-tierra-600 dark:text-tierra-300">
-            {{ formatearFecha(cargo.fechaEmision) }} · debe {{ formatearMonto(cargo.saldo) }}
+            {{ formatearFecha(cargo.fechaEmision) }} · {{ claseDeApertura(cargo.tipo) }} · debe
+            {{ formatearMonto(cargo.saldo) }}
           </span>
         </span>
       </label>

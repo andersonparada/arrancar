@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirLineasValidas, motivoValido } from '../../../dominio/aplicacion-de-abono.js';
+import { claseUnicaDeRecibo } from '../../../dominio/cobros/clases-de-recibo.js';
 import { exigirSoloSaldosIniciales, fechaDeLaApertura } from '../../../dominio/cobros/apertura.js';
 import type { CobroDeApertura } from '../../../dominio/cobros/cobro.js';
 import { CorrijaElSaldoInicial } from '../../../dominio/cobros/errores-de-apertura.js';
@@ -57,7 +58,7 @@ export class AplicarACuentaDeApertura extends CasoDeUsoConFuncion<PeticionDeAper
 
   /**
    * @throws MotivoInvalido, FechaDeInicioSinRegistrar, FechaDeCobroInvalida, SoloSaldosIniciales,
-   * CorrijaElSaldoInicial y las reglas de cargos y montos.
+   * CorrijaElSaldoInicial, RecibosDeDosClases y las reglas de cargos y montos.
    */
   protected async correr(operador: Operador, pedido: PeticionDeApertura): Promise<CobroConDetalleDto> {
     const revisado = await this.revisar(operador, pedido);
@@ -78,7 +79,9 @@ export class AplicarACuentaDeApertura extends CasoDeUsoConFuncion<PeticionDeAper
     const elegida = fechaDeLaApertura({ cargaCerrada: cerrada, fechaDeInicio, fecha: pedido.fecha, hoy });
     const indices = new Map(lineas.map(({ cargoId }, indice) => [cargoId, indice]));
     const cargos = await this.cargos.cargar(pedido.clienteId, indices);
-    exigirSoloSaldosIniciales([...cargos.values()].map(({ documento }) => documento));
+    const documentos = [...cargos.values()].map(({ documento }) => documento);
+    exigirSoloSaldosIniciales(documentos);
+    claseUnicaDeRecibo(documentos);
     exigirQueCabenEnCadaCargo(cargos, { lineas, retenciones: [] });
     if (!cerrada) await this.exigirMovimientos(cargos);
     const fecha = await this.fechaEnQueCabe(lineas, { cerrada, fecha: elegida, hoy });
@@ -107,7 +110,8 @@ export class AplicarACuentaDeApertura extends CasoDeUsoConFuncion<PeticionDeAper
     }
   }
 
-  private async armar(clienteId: string, { fecha, lineas, motivo }: Revisado): Promise<CobroDeApertura> {
+  private async armar(clienteId: string, { fecha, lineas, motivo, cargos }: Revisado): Promise<CobroDeApertura> {
+    const claseDeRecibo = claseUnicaDeRecibo([...cargos.values()].map(({ documento }) => documento));
     const { numero, anio } = await this.dependencias.correlativos.siguiente(CORRELATIVO_DE_COBROS_INTERNOS, fecha);
     return {
       id: crypto.randomUUID(),
@@ -124,7 +128,7 @@ export class AplicarACuentaDeApertura extends CasoDeUsoConFuncion<PeticionDeAper
       referencia: null,
       bancoDelCheque: null,
       anticipo: null,
-      claseDeRecibo: 'cobro',
+      claseDeRecibo,
       grupoDePagoId: null,
       saldoAnteriorCentavos: null,
       saldoNuevoCentavos: null,

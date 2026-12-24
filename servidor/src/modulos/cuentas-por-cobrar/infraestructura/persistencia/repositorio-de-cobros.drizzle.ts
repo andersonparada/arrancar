@@ -12,11 +12,12 @@ import type {
 import type { Cobro, CobroDeApertura, CobroNuevo } from '../../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../../dominio/cobros/lineas-del-cobro.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
+import { antecedentesDeRetenciones } from './antecedentes-de-retenciones.sql.js';
 import { cobros } from './cobros.tablas.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
 
 /** Las columnas del anticipo, en plano; sin anticipo, todas nulas. */
-function columnasDelAnticipo(anticipo: CobroNuevo['anticipo']) {
+export function columnasDelAnticipo(anticipo: CobroNuevo['anticipo']) {
   if (anticipo === null) {
     return {
       naturalezaDeAnticipo: null,
@@ -122,6 +123,8 @@ export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
       );
     return filas.map(({ id }) => id);
   }
+
+  antecedentesDeRetenciones = antecedentesDeRetenciones;
 
   async notaLigada(movimientoId: string): Promise<boolean> {
     const filas = await transaccionEnCurso()

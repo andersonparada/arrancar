@@ -12,6 +12,7 @@ import type {
 import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { AnulacionesEnBancos, RepositorioDeDevoluciones } from '../../puertos/puertos-de-devoluciones.js';
 import type { RepositorioDeCruces, SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
+import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 export interface DependenciasDeAnularCobro {
@@ -31,6 +32,7 @@ export interface DependenciasDeAnularCobro {
   publicadorEventos: PublicadorEventos;
   auditoria: Auditoria;
   reloj: Reloj;
+  cargaInicial: CargaInicial;
 }
 
 /** Lo que hace falta para deshacer un cobro ya revisado; lo usan la anulación de un cobro, de un recibo y de una venta. */

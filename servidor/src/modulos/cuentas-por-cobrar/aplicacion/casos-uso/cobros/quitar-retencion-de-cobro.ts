@@ -10,6 +10,7 @@ import { anularElAjuste } from '../../apoyo/ajustes/anular-el-ajuste.js';
 import { avisosDeLaRetencionQuitada } from '../../apoyo/cobros/avisos-de-la-retencion-quitada.js';
 import type { DependenciasDeQuitarRetencion } from '../../apoyo/cobros/dependencias-de-quitar-retencion.js';
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
+import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
 import { documentoBloqueado } from '../../apoyo/documentos/dependencias-de-documentos.js';
 import { soltarCargo } from '../../apoyo/saldo-a-favor/soltar-cargo.js';
 import type { CobroConDetalleDto } from '../../dto/cobro.dto.js';
@@ -42,11 +43,13 @@ export class QuitarRetencionDeCobro extends CasoDeUsoConFuncion<PeticionParaQuit
     super(dependencias.guardia);
   }
 
-  /** @throws MotivoInvalido, RecursoNoEncontrado, CobroNoVigente, RetencionNoVigente, UltimaRetencionDeSuRecibo */
+  /** @throws MotivoInvalido, RecursoNoEncontrado, CobroNoVigente, RetencionNoVigente, UltimaRetencionDeSuRecibo,
+   * FechaAnteriorAlInicio */
   protected async correr(operador: Operador, pedido: PeticionParaQuitarRetencion): Promise<CobroConDetalleDto> {
     const motivo = motivoValido(pedido.motivo);
     const { cobro, retencion } = await this.bloqueada(pedido.retencionAplicadaId);
     const fecha = await this.dependencias.reloj.hoy(operador);
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, reabreSaldo: true });
     const retiro = { cobro, retencion, motivo, fecha };
     const { regla } = await this.leida(retiro);
     await this.auditar(retiro);

@@ -39,6 +39,7 @@ const caso = () =>
     publicadorEventos: escenario.publicador,
     auditoria: escenario.auditoria,
     reloj: new RelojFijo(HOY_DE_PRUEBA),
+    cargaInicial: escenario.cargaInicial,
   });
 
 /** Un recibo registrado con su retención, y ese mismo recibo visto por los saldos. */

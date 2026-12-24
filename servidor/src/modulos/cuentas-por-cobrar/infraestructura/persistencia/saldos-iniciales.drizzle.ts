@@ -1,5 +1,5 @@
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
-import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import {
   contextoEnCurso,
   transaccionEnCurso,
@@ -12,11 +12,13 @@ import type {
   RepositorioDeSaldosIniciales,
   SaldoAFavorPorGuardar,
 } from '../../aplicacion/puertos/puertos-de-saldos-iniciales.js';
-import type { DocumentoInicial, TipoDeSaldoInicial } from '../../dominio/saldos-iniciales/saldo-inicial.js';
+import type { DocumentoInicial } from '../../dominio/saldos-iniciales/saldo-inicial.js';
 import { cobros } from './cobros.tablas.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
+import { columnasDelAnticipo } from './repositorio-de-cobros.drizzle.js';
 import { saldoSql } from './saldos.sql.js';
 import { aplicadoDelCobro, devueltoDelCobro } from './saldos-de-cobros.drizzle.js';
+import { filaDeDocumento, filaDeSaldoAFavor } from './saldos-iniciales.filas.js';
 
 const documentoVigente = and(eq(documentos.origen, 'saldo_inicial'), eq(documentos.estado, 'vigente'));
 const cobroVigente = and(eq(cobros.forma, 'saldo_inicial'), eq(cobros.estado, 'vigente'));
@@ -44,54 +46,6 @@ const movimientosDe = (id: string): SQL => sql`select
   or exists (select 1 from cuentas_por_cobrar.documentos d where d.documento_afectado_id = ${id} and d.estado = 'vigente')
   as hay`;
 
-interface DocumentoLeido {
-  documento: typeof documentos.$inferSelect;
-  clienteNombre: string;
-  saldo: string;
-}
-
-function filaDeDocumento({ documento: d, clienteNombre, saldo }: DocumentoLeido): FilaDeSaldoInicial {
-  const { id, clienteId, serie, numero, referencia, fechaEmision, vencimiento } = d;
-  const { contrasenaDelCliente, fechaDeContrasena, fechaProbableDePago } = d;
-  return {
-    ...{ id, clienteId, clienteNombre, serie, numero, referencia, fechaEmision, vencimiento },
-    ...{ contrasenaDelCliente, fechaDeContrasena, fechaProbableDePago },
-    tipo: d.tipo as TipoDeSaldoInicial,
-    totalCentavos: aCentavos(d.total),
-    saldoAlInicioCentavos: aCentavos(d.saldoAlInicio ?? d.total),
-    saldoActualCentavos: aCentavos(saldo),
-    claseDelSaldoAFavor: null,
-  };
-}
-
-interface SaldoAFavorLeido {
-  cobro: typeof cobros.$inferSelect;
-  clienteNombre: string;
-  libre: string;
-}
-
-function filaDeSaldoAFavor({ cobro, clienteNombre, libre }: SaldoAFavorLeido): FilaDeSaldoInicial {
-  const montoCentavos = aCentavos(cobro.monto);
-  return {
-    id: cobro.id,
-    tipo: 'saldo_a_favor',
-    clienteId: cobro.clienteId,
-    clienteNombre,
-    serie: null,
-    numero: null,
-    referencia: cobro.referencia,
-    fechaEmision: cobro.fecha,
-    vencimiento: null,
-    totalCentavos: montoCentavos,
-    saldoAlInicioCentavos: montoCentavos,
-    saldoActualCentavos: aCentavos(libre),
-    contrasenaDelCliente: null,
-    fechaDeContrasena: null,
-    fechaProbableDePago: null,
-    claseDelSaldoAFavor: cobro.claseDeRecibo,
-  };
-}
-
 /** Los saldos iniciales: documentos de origen `saldo_inicial` y cobros de forma `saldo_inicial` (RLS por empresa). */
 export class SaldosInicialesDrizzle implements RepositorioDeSaldosIniciales {
   async agregarDocumento(documento: DocumentoInicial): Promise<string> {
@@ -104,7 +58,7 @@ export class SaldosInicialesDrizzle implements RepositorioDeSaldosIniciales {
   }
 
   async agregarSaldoAFavor(saldo: SaldoAFavorPorGuardar): Promise<void> {
-    const { id, clienteId, claseDeRecibo, referencia, numero } = saldo;
+    const { id, clienteId, claseDeRecibo, referencia, numero, anticipo } = saldo;
     const { empresaId } = contextoEnCurso();
     await transaccionEnCurso()
       .insert(cobros)
@@ -119,6 +73,7 @@ export class SaldosInicialesDrizzle implements RepositorioDeSaldosIniciales {
         forma: 'saldo_inicial',
         fecha: saldo.fechaEmision,
         monto: deCentavos(saldo.montoCentavos),
+        ...columnasDelAnticipo(anticipo),
       });
   }
 
