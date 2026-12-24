@@ -59,21 +59,22 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   ...['arqueo_anulado', 'cambio_de_monto_anulado', 'comprobante_quitado', 'reposicion_anulada'].map(
     (nombre) => `caja-chica.${nombre}`,
   ),
-  ...['anticipo_anulado', 'gasto_quitado'].map((nombre) => `cuentas-por-liquidar.${nombre}`),
-  ...['ajuste_anulado', 'documento_anulado', 'pago_anulado', 'reintegro_anulado', 'retiro_anulado'].map(
+  ...['anticipo_anulado', 'anticipo_reabierto', 'gasto_quitado'].map((nombre) => `cuentas-por-liquidar.${nombre}`),
+  ...['ajuste_anulado', 'documento_anulado', 'pago_anulado', 'reintegro_anulado'].map(
     (nombre) => `cuentas-por-pagar.${nombre}`,
   ),
+  ...['retiro_anulado', 'retiro_reabierto'].map((nombre) => `cuentas-por-pagar.${nombre}`),
   ...['ajuste_de_renta_anulado', 'aplicacion_anulada', 'asignacion_anulada', 'cargo_de_depreciacion_anulado'].map(
     (nombre) => `cultivos.${nombre}`,
   ),
   ...['cosecha_anulada', 'inicio_de_produccion_anulado', 'perdida_anulada', 'renta_en_especie_anulada'].map(
     (nombre) => `cultivos.${nombre}`,
   ),
-  'cultivos.reparto_anulado',
+  ...['ciclo_reabierto', 'jornales_anulados', 'reparto_anulado'].map((nombre) => `cultivos.${nombre}`),
   ...['deterioro_anulado', 'documento_anulado', 'saldo_inicial_corregido', 'saldo_inicial_eliminado'].map(
     (nombre) => `inventarios.${nombre}`,
   ),
-  'libro-de-compras.documento_anulado',
+  ...['documento_anulado', 'documento_eliminado'].map((nombre) => `libro-de-compras.${nombre}`),
   'multimoneda.cierre_cambiario_anulado',
   ...['abono_anulado', 'anticipo_anulado', 'condonacion_anulada', 'deuda_anulada', 'pago_anulado'].map(
     (nombre) => `planilla.${nombre}`,
