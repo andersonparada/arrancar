@@ -1,5 +1,9 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { MesesYaImpresos, PuenteDeAperturaSinCuadrar } from '../../../dominio/impresion/errores-de-impresion.js';
+import {
+  AperturaSinArmar,
+  MesesYaImpresos,
+  PuenteDeAperturaSinCuadrar,
+} from '../../../dominio/impresion/errores-de-impresion.js';
 import { exigirContinuidad } from '../../../dominio/impresion/continuidad-de-impresion.js';
 import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
 import {
@@ -12,23 +16,30 @@ import { fechasDelRango } from './lector-de-libros.js';
 import type { DependenciasDeImpresion } from './dependencias-de-impresion.js';
 import { monto } from './formato-de-impresion.js';
 
-type Dependencias = Pick<DependenciasDeImpresion, 'periodos' | 'impresiones' | 'puente'>;
+type Dependencias = Pick<DependenciasDeImpresion, 'inicios' | 'periodos' | 'impresiones' | 'puente'>;
 
 /**
- * Lo que debe cumplirse para imprimir en definitivo: los meses cerrados, que esos meses no estén ya impresos con folios
+ * Lo que debe cumplirse para imprimir en definitivo: la apertura armada (CT-ORI-i), los meses cerrados, que esos meses no estén ya impresos con folios
  * vigentes en el mismo libro, que sigan el orden cronológico del libro (sin saltar meses sin imprimir) y, en Inventarios y Estados Financieros, la puente de apertura en cero (P-4 = sí).
  */
 export class ReglasDeImpresionDefinitiva {
   constructor(private readonly dependencias: Dependencias) {}
 
-  /** @throws PeriodoSinCerrarParaImprimir, MesesYaImpresos, PuenteDeAperturaSinCuadrar */
+  /** @throws AperturaSinArmar, PeriodoSinCerrarParaImprimir, MesesYaImpresos, PuenteDeAperturaSinCuadrar */
   async exigir(datos: { solicitud: SolicitudDeLibro; fechaDeInicio: string }): Promise<void> {
     const { solicitud, fechaDeInicio } = datos;
+    if (await this.aperturaSinArmar()) throw new AperturaSinArmar();
     const meses = mesesDeLaSolicitud(solicitud, fechaDeInicio);
     exigirMesesCerrados(meses, await this.dependencias.periodos.listar());
     await this.exigirSinCruce(solicitud);
     await this.exigirContinuidad({ solicitud, primeroPedido: meses[0]!, fechaDeInicio });
     await this.exigirPuenteEnCero(solicitud);
+  }
+
+  /** Sin armar, a los libros les pueden faltar los saldos iniciales de los módulos. */
+  async aperturaSinArmar(): Promise<boolean> {
+    const inicio = await this.dependencias.inicios.obtener('compartido');
+    return !inicio?.tieneLaAperturaArmada;
   }
 
   /** El saldo de la puente al fin del rango, o 0 si el libro no lo pide. */

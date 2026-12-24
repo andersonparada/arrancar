@@ -8,10 +8,9 @@ import {
 } from '../../../dominio/apertura.js';
 import type { AperturaDeModuloDto, VistaPreviaDeAperturasDto } from '../../dto/apertura.dto.js';
 import { descripcionDeLaResuelta, REVISE_LO_RESUELTO } from '../../anulaciones-resueltas.js';
-import { avisoDeAperturaCancelada } from '../../revision-de-apertura.js';
 import { ArmadorDeLineasDeApertura } from './armador-de-lineas-de-apertura.js';
 import { aperturasDeLosModulos, type DependenciasDeApertura } from './dependencias-de-apertura.js';
-import { aperturasQueNoSeArmaran } from './modulos-apagados.js';
+import { perdidasDeModulosApagados, type PerdidaDeModulo } from './modulos-apagados.js';
 
 function desgloseADto({ rol, llave, etiqueta, cargaInicialCentavos, totalCentavos }: CuentaDelDesglose) {
   return {
@@ -41,10 +40,21 @@ function aDto(apertura: AperturaDeModulo): AperturaDeModuloDto {
   };
 }
 
-/** Una entrada sin saldos por cada módulo apagado cuya apertura se canceló: la pantalla muestra su pendiente. */
-function perdidaADto({ modulo, nombreDelModulo }: { modulo: string; nombreDelModulo: string }): AperturaDeModuloDto {
-  const pendientes = [avisoDeAperturaCancelada('armar la apertura')];
-  return { modulo, nombreDelModulo, saldoNeto: '0.00', lineas: [], pendientes, desglose: null };
+/** Una entrada sin saldos por cada módulo apagado del que algo no entrará: la pantalla muestra sus pendientes. */
+function perdidasADto(perdidas: readonly PerdidaDeModulo[]): AperturaDeModuloDto[] {
+  const porModulo = new Map<string, AperturaDeModuloDto>();
+  for (const { modulo, nombreDelModulo, aviso } of perdidas) {
+    const entrada = porModulo.get(modulo) ?? {
+      modulo,
+      nombreDelModulo,
+      saldoNeto: '0.00',
+      lineas: [],
+      pendientes: [],
+      desglose: null,
+    };
+    porModulo.set(modulo, { ...entrada, pendientes: [...entrada.pendientes, aviso] });
+  }
+  return [...porModulo.values()];
 }
 
 /**
@@ -85,6 +95,7 @@ export class VistaPreviaDeAperturas {
   private async perdidas(operador: Operador): Promise<AperturaDeModuloDto[]> {
     const inicio = await this.dependencias.inicios.obtener();
     if (inicio?.tieneLaAperturaArmada) return [];
-    return (await aperturasQueNoSeArmaran(this.dependencias, operador)).map(perdidaADto);
+    const antesDe = 'armar la apertura';
+    return perdidasADto(await perdidasDeModulosApagados(this.dependencias, operador, { antesDe, conTardias: true }));
   }
 }

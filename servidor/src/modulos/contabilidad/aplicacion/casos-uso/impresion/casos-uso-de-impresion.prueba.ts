@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  AperturaSinArmar,
   FoliosHabilitadosInsuficientes,
   MesesYaImpresos,
   PeriodoSinCerrarParaImprimir,
@@ -230,4 +231,45 @@ describe('AnularImpresion', () => {
       codigo: 'impresion_ya_anulada',
     });
   });
+});
+
+describe('con la apertura sin armar (CT-ORI-i)', () => {
+  const libros = [
+    solicitudDelDiario(),
+    solicitudDelDiario({ libro: 'mayor' }),
+    solicitudDelDiario({ libro: 'estados_financieros' }),
+    solicitudDelDiario({ libro: 'inventarios', desdeMes: 1, hastaMes: 13 }),
+  ];
+  const desarmar = async () => {
+    const inicio = (await escenario.inicios.obtener())!;
+    inicio.desmarcarIniciada();
+    await escenario.inicios.guardar(inicio);
+  };
+
+  beforeEach(async () => {
+    await cerrarMeses(escenario, 12, true);
+    await desarmar();
+  });
+
+  it.each(libros)('$libro no se imprime en definitivo, sin gastar folios ni dejar meses definitivos', async (libro) => {
+    await expect(escenario.imprimir.ejecutar(operador, libro)).rejects.toThrow(AperturaSinArmar);
+
+    expect(escenario.impresiones.filas).toHaveLength(0);
+    expect((await escenario.obtenerFolios.ejecutar(operador, libro.libro)).ultimoFolio).toBe(0);
+    expect([...escenario.periodos.filas.values()].some((p) => p.estado === 'definitivo')).toBe(false);
+  });
+
+  // La copia de los Estados Financieros necesita los estados armados: el doble no los trae.
+  it.each(libros.filter(({ libro }) => libro !== 'estados_financieros'))(
+    'la copia de $libro sí sale, con su leyenda aunque la puente tenga saldo',
+    async (libro) => {
+      escenario.puente.saldo = 250_000;
+
+      await escenario.copia.ejecutar(operador, libro);
+
+      expect(escenario.generador.pedidos[0]!.leyenda).toBe(
+        'La apertura de la contabilidad no está armada: a este libro le pueden faltar los saldos iniciales de los módulos.',
+      );
+    },
+  );
 });

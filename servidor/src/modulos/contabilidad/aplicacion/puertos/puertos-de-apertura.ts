@@ -1,3 +1,4 @@
+import type { DatosDeDocumentoRegistrado } from '../../../core/contratos/libro-de-compras.contratos.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { PropositoDeSaldos, SaldosDeAuxiliares } from '../../../core/contratos/contabilidad.contratos.js';
 import type { Partida } from '../../dominio/partida.js';
@@ -66,6 +67,11 @@ export interface ConsultasDeApertura {
   registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]>;
   /** Las altas de compras anteriores al inicio cuya partida se anuló junto con la compra: no queda partida que anular. */
   anuladasSinPartida(fechaDeInicio: string): Promise<AnuladaSinPartida[]>;
+  /**
+   * Los hechos anteriores al inicio cuya partida registrada tarde se anuló al cancelar la apertura, sin las compras ya
+   * anuladas: al armar otra vez solo vuelven si su módulo responde.
+   */
+  tardiasAnuladas(): Promise<TardiaAnulada[]>;
   /** Las reversas vigentes de esas partidas, bloqueadas hasta el fin de la transacción. */
   reversasDe(partidas: readonly Partida[]): Promise<Partida[]>;
   /**
@@ -86,6 +92,14 @@ export interface RegistradaTarde {
   hecho: HechoPorAnotar;
   /** El módulo que informa ese saldo en la apertura: el de la partida o, en una compra, su destino. */
   moduloQueInforma: string;
+}
+
+/** Un hecho registrado tarde que dejó de estar en la contabilidad. */
+export interface TardiaAnulada {
+  eventoId: string;
+  moduloQueInforma: string;
+  /** Los datos del alta, si el hecho es una compra o nota del libro. */
+  compra: DatosDeDocumentoRegistrado | null;
 }
 
 /** Una compra anterior al inicio, anulada sin que quedara partida: su alta ya como anterior al inicio y su anulación. */

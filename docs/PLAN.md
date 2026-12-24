@@ -8195,3 +8195,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   posterior; al armar otra vez se anula y se vuelve a hacer; no se puede eliminar; lo que aún no tiene regla queda visible y se marca como
   resuelto, y armar con casos resueltos pide motivo. Migraciones `0032` y `0033` de Contabilidad. Pendientes: h2, h3 y las pruebas que lista
   `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h1 hecho (2026-12-23)».
+- **2026-12-23, CT-ORI-i hecho.** Con la apertura contable sin armar no se imprime ningún libro en definitivo (`apertura_sin_armar`); la
+  copia sí, con leyenda. La revisión del cierre de la carga y la vista previa avisan además del módulo apagado que solo tenía registros
+  tardíos y de la compra tardía con líneas de activo fijo o de inventario de un módulo apagado. Sin migración. Decisiones y pendientes en
+  `docs/modulos/diseno-contabilidad.md`, «CT-ORI-i hecho (2026-12-23)».

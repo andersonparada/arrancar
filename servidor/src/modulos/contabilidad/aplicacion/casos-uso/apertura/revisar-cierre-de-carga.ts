@@ -8,7 +8,7 @@ import { revisionDeLaApertura } from '../../revision-de-apertura.js';
 import { ArmadorDeLineasDeApertura } from './armador-de-lineas-de-apertura.js';
 import { aperturasDeLosModulos, type DependenciasDeApertura } from './dependencias-de-apertura.js';
 import { inicioDesfasadoDeLaCarga } from './inicio-segun-la-carga.js';
-import { aperturasQueNoSeArmaran } from './modulos-apagados.js';
+import { perdidasDeModulosApagados } from './modulos-apagados.js';
 
 /** Con él, cerrar la carga (que arma otra vez) pide un motivo. */
 const hallazgoDeResueltas = (resueltas: readonly AnulacionResueltaAMano[]): HallazgoDeCierre => ({
@@ -50,7 +50,10 @@ export class RevisarCierreDeCarga {
       cuadre: cuadreDeLaPuente(aperturas, delContador),
       sinEnlace: await this.sinEnlace(armador, aperturas),
       fechaDeLaCargaSiDifiere: inicioDesfasadoDeLaCarga(inicio, fechaDeLaCarga) ? fechaDeLaCarga : null,
-      aperturasPerdidas: await aperturasQueNoSeArmaran(this.dependencias, operador),
+      perdidas: await perdidasDeModulosApagados(this.dependencias, operador, {
+        antesDe: 'cerrar la carga',
+        conTardias: !inicio.tieneLaAperturaArmada,
+      }),
     });
     const resueltas = await this.dependencias.resueltas.listar();
     if (resueltas.length === 0 || inicio.tieneLaAperturaArmada) return revision;

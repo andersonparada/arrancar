@@ -5,6 +5,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type {
   AnuladaSinPartida,
+  TardiaAnulada,
   ConsultasDeApertura,
   LineaDeAperturaDelContador,
   PartidaDelContador,
@@ -20,6 +21,7 @@ import { partidas } from './partidas.tablas.js';
 import {
   comoAnteriorAlInicio,
   comprasAnuladasSinPartida,
+  tardiasAnuladas,
   conSuHecho,
   loRegistradoTarde,
   moduloQueInforma,
@@ -102,6 +104,10 @@ export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
 
   anuladasSinPartida(fechaDeInicio: string): Promise<AnuladaSinPartida[]> {
     return comprasAnuladasSinPartida(fechaDeInicio);
+  }
+
+  tardiasAnuladas(): Promise<TardiaAnulada[]> {
+    return tardiasAnuladas();
   }
 
   async reversasDe(originales: readonly Partida[]): Promise<Partida[]> {
