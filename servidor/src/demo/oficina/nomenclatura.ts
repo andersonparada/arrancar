@@ -88,7 +88,10 @@ const ENCABEZADOS = [
 
 const si = (cumple: boolean): string => (cumple ? 'Sí' : 'No');
 
-/** Lo que sale del grupo de la cuenta (su primer dígito). */
+/** Activo corriente y pasivo corriente. */
+const GRUPOS_CORRIENTES = ['1.1.', '2.1.'];
+
+/** Lo que sale del grupo de la cuenta (su código). */
 function clasificacionDe({ codigo, rubro }: CuentaDeLaNomenclatura) {
   const grupo = codigo[0]!;
   const resultados = grupo >= '4';
@@ -98,14 +101,16 @@ function clasificacionDe({ codigo, rubro }: CuentaDeLaNomenclatura) {
     flujo: rubro === 'efectivo' ? 'efectivo' : 'operacion',
     conFlujo: rubro !== null && !resultados,
     tratamiento: rubro !== null && resultados ? 'deducible' : 'no_aplica',
+    // El balance general separa corriente de no corriente solo por este dato.
+    corriente: rubro !== null && GRUPOS_CORRIENTES.some((inicio) => codigo.startsWith(inicio)),
   };
 }
 
 function filaDe(cuenta: CuentaDeLaNomenclatura): Celda[] {
   const { codigo, nombre, rubro, pideTercero = false } = cuenta;
-  const { naturaleza, tipo, flujo, conFlujo, tratamiento } = clasificacionDe(cuenta);
+  const { naturaleza, tipo, flujo, conFlujo, tratamiento, corriente } = clasificacionDe(cuenta);
   return [
-    ...[codigo, nombre, si(rubro !== null), naturaleza, tipo, rubro ?? '', 'No', conFlujo ? flujo : ''],
+    ...[codigo, nombre, si(rubro !== null), naturaleza, tipo, rubro ?? '', si(corriente), conFlujo ? flujo : ''],
     ...['No', si(pideTercero), 'No', 'No', tratamiento, 'Sí'],
   ];
 }

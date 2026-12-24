@@ -50,9 +50,27 @@ export async function comprobarHechos({ cliente, diferencias }: Control): Promis
   diferencias.exigir(`hechos sin partida: ${faltan.join(', ')}`, faltan.length === 0);
 }
 
-export async function patrimonioAl({ cliente }: Control, corte: string): Promise<number> {
-  const { totalPatrimonio } = await cliente.get<{ totalPatrimonio: { actual: string } }>(
-    `/api/contabilidad/reportes/balance-general?corte=${corte}`,
-  );
+interface BalanceGeneral {
+  secciones: { clave: string; nombre: string; actual: string }[];
+  totalPatrimonio: { actual: string };
+}
+
+const balanceGeneralAl = ({ cliente }: Control, corte: string): Promise<BalanceGeneral> =>
+  cliente.get<BalanceGeneral>(`/api/contabilidad/reportes/balance-general?corte=${corte}`);
+
+export async function patrimonioAl(control: Control, corte: string): Promise<number> {
+  const { totalPatrimonio } = await balanceGeneralAl(control, corte);
   return aCentavos(totalPatrimonio.actual);
+}
+
+const SECCIONES_NO_CORRIENTES = ['activo_no_corriente', 'pasivo_no_corriente'];
+
+/** A y B no tienen nada a más de doce meses: lo que salga como no corriente es una cuenta mal clasificada. */
+export async function comprobarSinNoCorriente(control: Control, corte: string): Promise<void> {
+  const { secciones } = await balanceGeneralAl(control, corte);
+  for (const clave of SECCIONES_NO_CORRIENTES) {
+    const seccion = secciones.find((una) => una.clave === clave);
+    if (!seccion) control.diferencias.exigir(`al balance general le falta la sección ${clave}`, false);
+    else control.diferencias.monto(`${seccion.nombre} al ${corte}`, aCentavos(seccion.actual), 0);
+  }
 }

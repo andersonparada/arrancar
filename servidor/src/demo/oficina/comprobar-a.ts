@@ -8,6 +8,7 @@ import { comprobarBanco } from './comprobar-comunes.js';
 import {
   comprobarFinDeMes,
   comprobarHechos,
+  comprobarSinNoCorriente,
   patrimonioAl,
   type Control,
   type SaldosEsperados,
@@ -70,6 +71,7 @@ async function comprobarPatrimonio(control: Control, plan: PlanDeLaOficina): Pro
   const patrimonio = (await patrimonioAl(control, hasta)) + prestaciones;
   const que = 'patrimonio antes de las provisiones laborales';
   control.diferencias.monto(que, patrimonio, SALDOS_DE_A.patrimonioAntesDeProvisiones);
+  await comprobarSinNoCorriente(control, hasta);
 }
 
 export async function comprobarA(control: Control, plan: PlanDeLaOficina): Promise<void> {

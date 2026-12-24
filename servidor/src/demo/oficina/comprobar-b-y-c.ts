@@ -1,7 +1,13 @@
 /** B, con contabilidad y sin retenciones; C, solo libros y Bancos. */
 import { BANCO_FINAL_DE_C, bancoDeBAlCierre, SALDOS_DE_B } from './cifras.js';
 import { comprobarBanco } from './comprobar-comunes.js';
-import { comprobarFinDeMes, comprobarHechos, type Control, type SaldosEsperados } from './comprobar-contabilidad.js';
+import {
+  comprobarFinDeMes,
+  comprobarHechos,
+  comprobarSinNoCorriente,
+  type Control,
+  type SaldosEsperados,
+} from './comprobar-contabilidad.js';
 import { retencionesDe } from './comprobar-libros.js';
 import type { MesDeLaOficina, PlanDeLaOficina } from './plan.js';
 
@@ -20,13 +26,15 @@ function saldosDelMes(mes: MesDeLaOficina): SaldosEsperados {
 }
 
 export async function comprobarB(control: Control, plan: PlanDeLaOficina): Promise<void> {
-  const banco = bancoDeBAlCierre(plan.meses[plan.meses.length - 1]!);
+  const ultimo = plan.meses[plan.meses.length - 1]!;
+  const banco = bancoDeBAlCierre(ultimo);
   await comprobarBanco(control, { dia: plan.dia, banco, porPagar: SALDOS_DE_B.proveedores });
   for (const mes of plan.meses) {
     await comprobarFinDeMes(control, mes.hasta, saldosDelMes(mes));
     const retenido = await retencionesDe(control, mes.mes);
     control.diferencias.monto(`retenciones de ${mes.mes}`, retenido, 0);
   }
+  await comprobarSinNoCorriente(control, ultimo.hasta);
   await comprobarHechos(control);
 }
 
