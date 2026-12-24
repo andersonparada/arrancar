@@ -5,9 +5,10 @@ import { CUENTAS_DE_DEMO } from '../cuentas-datos.js';
 import { CAPORAL_DE_LA_FINCA, DUENA_DE_LA_FINCA, OFICINA_DE_LA_FINCA } from '../finca/datos.js';
 import { planDeLaFinca, type PlanDeLaFinca } from '../finca/plan.js';
 import * as leer from './finca-cifras.js';
-import { lineasDeLaCuadrilla, propuestaDeLaCuadrilla, type Propuesta } from './cuadrilla.js';
+import { lineasDeLaCuadrilla, propuestaDeLaCuadrilla, quedanEn, type Propuesta } from './cuadrilla.js';
 import { fechaCorta, quetzales } from './formato.js';
 import { usuariosDe, type Minuto, type SeccionDeLaHoja } from './seccion.js';
+import { subidaDeT1 } from './subida-de-t1.js';
 
 interface Cifras {
   m1: leer.GananciaDeM1;
@@ -33,7 +34,20 @@ function minutosDeCampo(cifras: Cifras, plan: PlanDeLaFinca): Minuto[] {
   ];
 }
 
-function minutosDeSiembras({ m1, t1, dinero }: Cifras): Minuto[] {
+/** T-1 sube al guardar el día en vivo (minutos 1 a 6): se dan las dos cifras. */
+function cifrasDeT1({ t1, cuadrilla }: Cifras): string[] {
+  const subida = subidaDeT1(quedanEn(cuadrilla, 'T-1'));
+  const despues = (antes: number | null) => quetzales(antes === null ? null : antes + subida);
+  return [
+    `Registrado ${quetzales(t1.registrado)}`,
+    `Al guardar el día, el estimado y el total suben ${quetzales(subida)}`,
+    `Estimado de la cuadrilla, antes de guardarlo ${quetzales(t1.estimado)}; después ${despues(t1.estimado)}`,
+    `Total, antes ${quetzales(t1.total)}; después ${despues(t1.total)}`,
+  ];
+}
+
+function minutosDeSiembras(cifras: Cifras): Minuto[] {
+  const { m1, dinero } = cifras;
   const porQuintal = (total: number) => quetzales(Math.round(total / m1.quintales));
   return [
     {
@@ -47,11 +61,7 @@ function minutosDeSiembras({ m1, t1, dinero }: Cifras): Minuto[] {
     },
     {
       ...{ minutos: '13–14', usuario: DUENA_DE_LA_FINCA, abrir: 'Ciclos, T-1' },
-      cifras: [
-        `Registrado ${quetzales(t1.registrado)}`,
-        `Estimado de la cuadrilla ${quetzales(t1.estimado)}`,
-        `Total ${quetzales(t1.total)}`,
-      ],
+      cifras: cifrasDeT1(cifras),
     },
   ];
 }

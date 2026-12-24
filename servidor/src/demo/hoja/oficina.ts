@@ -16,6 +16,8 @@ import { usuariosDe, type Minuto, type SeccionDeLaHoja } from './seccion.js';
 
 interface Cifras {
   mes: string;
+  /** La fecha de inicio de la empresa A. */
+  inicio: string;
   /** El último día del último mes cargado. */
   corte: string;
   impuestos: leer.ImpuestosDelMes;
@@ -36,7 +38,7 @@ async function cifrasDe(contadora: ClienteDeDemo, calendario: CalendarioDeLaDemo
   const bancoDeC = sumar(await saldoEnLibros(contadora, calendario.dia));
   await enLaEmpresa(EMPRESA_A.nombre);
   return {
-    ...{ mes, corte, b, bancoDeC },
+    ...{ mes, corte, b, bancoDeC, inicio: planA.fechaDeInicio },
     impuestos: await leer.impuestosDelMes(contadora, mes),
     revision: await leer.revisionDeA(contadora, planA),
     a: await leer.cierreDe(contadora, planA),
@@ -84,17 +86,20 @@ function documentoDelArrendante(): string[] {
   ];
 }
 
-function cifrasDelBalance({ a, corte }: Cifras): string[] {
+function cifrasDelBalance({ a, corte, inicio }: Cifras): string[] {
   const { total, iva } = RECIBIDOS.find(({ proveedor }) => proveedor === 'arrendante')!;
   return [
-    `Poner fecha de corte ${fechaCorta(corte)} (abre con la de hoy)`,
+    `Balance general: poner fecha de corte ${fechaCorta(corte)} (abre con la de hoy)`,
+    `Estado de resultados: poner del ${fechaCorta(inicio)} al ${fechaCorta(corte)} (abre del 1 de enero a hoy)`,
     `Con ese corte: resultado ${quetzales(a.resultado)}, patrimonio ${quetzales(a.patrimonio)}; el documento registrado en vivo no los cambia`,
     `Con la fecha de hoy: patrimonio ${quetzales(a.patrimonioHoy)} antes de registrarlo y ${quetzales(a.patrimonioHoy - (total - iva))} después`,
   ];
 }
 
-function cifrasDeLasCuadraturas({ diferencias, comparadas }: leer.RevisionDeA): string[] {
+function cifrasDeLasCuadraturas({ corte, revision }: Cifras): string[] {
+  const { diferencias, comparadas } = revision;
   return [
+    `Poner corte ${fechaCorta(corte)} (abre con la de hoy)`,
     diferencias === 0 ? 'Diferencia cero' : `${diferencias} diferencias`,
     ...comparadas.map(
       ({ cuenta, auxiliares, mayor }) =>
@@ -104,13 +109,13 @@ function cifrasDeLasCuadraturas({ diferencias, comparadas }: leer.RevisionDeA): 
 }
 
 function minutosDeCierre(cifras: Cifras): Minuto[] {
-  const { mes, revision, b, bancoDeC } = cifras;
+  const { mes, b, bancoDeC } = cifras;
   const usuario = CONTADORA;
   const delMes = nombreDelMes(mes);
   return [
     {
       ...{ minutos: '14–16', usuario, abrir: `A: Cuadraturas y revisión de ${delMes}` },
-      cifras: cifrasDeLasCuadraturas(revision),
+      cifras: cifrasDeLasCuadraturas(cifras),
     },
     {
       ...{ minutos: '16–18', usuario, abrir: 'A: Balance general, estado de resultados e impresión de libros' },

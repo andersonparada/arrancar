@@ -12,6 +12,7 @@ import { calendarioDeLaDemo } from '../calendario.js';
 import { cargarDemo } from '../carga.js';
 import type { ClienteDeDemo, SesionesDeDemo } from '../cliente.js';
 import { DUENO_DEL_COMERCIO } from '../comercio/datos.js';
+import { DUENA_DE_LA_FINCA } from '../finca/datos.js';
 import { Diferencias, sumar } from '../comparar.js';
 import { cargarInstalacionDeLaDemo } from '../instalacion.soporte.js';
 import * as leer from '../lecturas.js';
@@ -20,8 +21,10 @@ import { patrimonioAl } from '../oficina/comprobar-contabilidad.js';
 import { CONTADORA, EMPRESA_A } from '../oficina/datos.js';
 import { activar } from '../oficina/empresa.js';
 import { CIFRAS_DE_LA_FINCA, CIFRAS_DE_LA_OFICINA, CIFRAS_DEL_COMERCIO } from './cifras-de-la-hoja.soporte.js';
-import { hacerElGuionDelComercio, registrarElDelArrendante } from './guion-en-vivo.soporte.js';
+import { costoDeT1 } from './finca-cifras.js';
+import { anotarElDiaDeLaFinca, hacerElGuionDelComercio, registrarElDelArrendante } from './guion-en-vivo.soporte.js';
 import { armarHoja } from './hoja.js';
+import { subidaDeT1 } from './subida-de-t1.js';
 
 const entorno = usarEntornoApi();
 const calendario = calendarioDeLaDemo('2026-12-21', '2026-12-21');
@@ -54,6 +57,17 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la hoja de la reunión con la de
     dueno.get<{ secciones: { filas: Record<string, string>[] }[] }>(
       `/api/cuentas-por-cobrar/reportes/cierres-de-caja?desde=${hoy}&hasta=${hoy}`,
     );
+
+  it('al guardar en vivo el día de la cuadrilla, T-1 sube lo que dice la hoja', async () => {
+    const duena = await sesiones.de(DUENA_DE_LA_FINCA);
+    const antes = await costoDeT1(duena);
+    await anotarElDiaDeLaFinca(sesiones, calendario.dia);
+    const despues = await costoDeT1(duena);
+    // Las cargas se redondean sobre el total de la siembra: puede moverse un centavo.
+    expect(Math.abs(despues.estimado! - antes.estimado! - subidaDeT1(8))).toBeLessThanOrEqual(2);
+    expect(despues.total! - antes.total!).toBe(despues.estimado! - antes.estimado!);
+    expect(despues.registrado).toBe(antes.registrado);
+  }, 60_000);
 
   it('al hacer en vivo lo del comercio quedan las cifras de «después»', async () => {
     await hacerElGuionDelComercio(sesiones, hoy);

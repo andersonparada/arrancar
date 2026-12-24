@@ -16,21 +16,24 @@ export interface Propuesta {
   tarjetas: { labor: string; lote: string; personas: string[] }[];
 }
 
-interface Pantalla {
+export interface Pantalla {
   personas: { trabajadorId: string; nombre: string; presente: boolean }[];
   tarjetas: { formaDeLaborId: string; lugar?: { cicloId: string }; personas: string[] }[];
-  formas: { formaDeLaborId: string; labor: string }[];
+  formas: { formaDeLaborId: string; labor: string; forma: string }[];
 }
 
-interface Cuadrilla {
+export interface Cuadrilla {
   id: string;
   localidadId: string;
 }
 
-async function pantallaDe(caporal: ClienteDeDemo, dia: string): Promise<Pantalla> {
+export async function pantallaDe(caporal: ClienteDeDemo, dia: string): Promise<Pantalla & { cuadrilla: Cuadrilla }> {
   const [cuadrilla] = await caporal.get<Cuadrilla[]>(`${RUTA}/cuadrillas`);
   const { id, localidadId } = cuadrilla!;
-  return caporal.get<Pantalla>(`${RUTA}/pantalla?cuadrillaId=${id}&localidadId=${localidadId}&fecha=${dia}`);
+  const pantalla = await caporal.get<Pantalla>(
+    `${RUTA}/pantalla?cuadrillaId=${id}&localidadId=${localidadId}&fecha=${dia}`,
+  );
+  return { ...pantalla, cuadrilla: cuadrilla! };
 }
 
 export async function propuestaDeLaCuadrilla(
@@ -58,6 +61,13 @@ export const cortadores = (): string[] =>
   });
 
 const tarjetaEnTexto = (cuantos: number, labor: string, lote: string): string => `${cuantos} en ${labor} (${lote})`;
+
+/** Quienes quedan anotados en esa siembra: los propuestos menos los que se pasan al corte de papaya. */
+export function quedanEn({ tarjetas }: Propuesta, lote: string): number {
+  const propuestos = tarjetas.filter((una) => una.lote === lote).flatMap(({ personas }) => personas);
+  const corte = new Set(cortadores());
+  return propuestos.filter((nombre) => !corte.has(nombre)).length;
+}
 
 /** Las líneas del minuto 1 a 6. La primera labor propuesta es la del tabaco, de la que salen los del corte. */
 export function lineasDeLaCuadrilla({ personas, tarjetas }: Propuesta): string[] {

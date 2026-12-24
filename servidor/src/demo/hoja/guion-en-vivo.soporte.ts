@@ -1,4 +1,4 @@
-/** Lo que se hace en vivo en los guiones del comercio y de la oficina, por las mismas rutas que las pantallas. */
+/** Lo que se hace en vivo en los tres guiones, por las mismas rutas que las pantallas. */
 import { randomUUID } from 'node:crypto';
 import { aCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
 import type { SesionesDeDemo, ClienteDeDemo } from '../cliente.js';
@@ -6,6 +6,9 @@ import { CAJERA_DEL_COMERCIO, DUENO_DEL_COMERCIO } from '../comercio/datos.js';
 import * as vivo from '../comercio/en-vivo.js';
 import { q } from '../comunes.js';
 import { sumar } from '../comparar.js';
+import { CAPORAL_DE_LA_FINCA, DUENA_DE_LA_FINCA } from '../finca/datos.js';
+import { CAJAS_POR_CORTADOR } from '../finca/dias.js';
+import { cortadores, pantallaDe } from './cuadrilla.js';
 
 const VENTAS = '/api/cuentas-por-cobrar';
 const PAGAR = '/api/cuentas-por-pagar';
@@ -149,5 +152,49 @@ export async function registrarElDelArrendante(contadora: ClienteDeDemo, nombreD
     ...solicitud,
     destino: 'cuentas-por-pagar',
     fechaRecepcion: solicitud['fechaEmision'],
+  });
+}
+
+type PantallaDeLaCuadrilla = Awaited<ReturnType<typeof pantallaDe>>;
+type Tarjeta = PantallaDeLaCuadrilla['tarjetas'][number] & { cajas?: readonly number[]; porHora?: boolean };
+
+/** Las tarjetas propuestas sin los cortadores y, después, el corte de papaya en P-1 con ellos. */
+function tarjetasDelGuion({ personas, tarjetas, formas }: PantallaDeLaCuadrilla, cicloDeP1: string): Tarjeta[] {
+  const corte = cortadores().map((nombre) => personas.find((uno) => uno.nombre === nombre)!.trabajadorId);
+  const formaDe = (nombre: string) => formas.find(({ labor }) => labor === nombre)!.formaDeLaborId;
+  const quedan = tarjetas.map((una) => ({
+    ...una,
+    personas: una.personas.filter((id) => !corte.includes(id)),
+    porHora: formas.some((f) => f.formaDeLaborId === una.formaDeLaborId && f.forma === 'hora'),
+  }));
+  const formaDeLaborId = formaDe('Corte de papaya');
+  const nueva = { formaDeLaborId, lugar: { cicloId: cicloDeP1 }, personas: corte, cajas: CAJAS_POR_CORTADOR };
+  return [...quedan, nueva];
+}
+
+const tarjetaAEnviar = ({ formaDeLaborId, lugar, personas, cajas, porHora }: Tarjeta, i: number) => ({
+  ...{ formaDeLaborId, orden: i + 1, lugar: { cicloId: lugar!.cicloId, lugares: [] } },
+  renglones: personas.map((persona, n) => ({
+    persona,
+    ...(cajas ? { cantidad: String(cajas[n]) } : {}),
+    // El riego se paga por hora: el día entero son ocho.
+    ...(porHora ? { horas: '8' } : {}),
+  })),
+});
+
+/** «El día de la cuadrilla» del minuto 1 a 6: lo propuesto, menos los que cortan, y el corte de papaya. */
+export async function anotarElDiaDeLaFinca(sesiones: SesionesDeDemo, fecha: string): Promise<void> {
+  const caporal = await sesiones.de(CAPORAL_DE_LA_FINCA);
+  const duena = await sesiones.de(DUENA_DE_LA_FINCA);
+  const pantalla = await pantallaDe(caporal, fecha);
+  const ciclos = await duena.get<{ id: string; codigo: string }[]>('/api/cultivos/ciclos');
+  const tarjetas = tarjetasDelGuion(pantalla, ciclos.find(({ codigo }) => codigo === 'P-1')!.id);
+  await caporal.post('/api/planilla/dias-de-cuadrilla', {
+    ...{ claveDeIdempotencia: randomUUID(), cuadrillaId: pantalla.cuadrilla.id },
+    ...{ localidadId: pantalla.cuadrilla.localidadId, fecha },
+    personas: pantalla.personas
+      .filter(({ presente }) => presente)
+      .map(({ trabajadorId }) => ({ ref: trabajadorId, trabajadorId, situacion: 'presente' })),
+    tarjetas: tarjetas.map(tarjetaAEnviar),
   });
 }
