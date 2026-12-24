@@ -3,9 +3,7 @@
  * primero quitando del tabaco y después agregando al corte.
  */
 import type { ClienteDeDemo } from '../cliente.js';
-import { FIESTAS_DE_LA_FINCA, jornadaDe } from '../calendario.js';
-import { CAJAS_DE_UN_CORTE } from '../finca/datos.js';
-import { CAJAS_POR_CORTADOR, horasDeRiego } from '../finca/dias.js';
+import { CAJAS_POR_CORTADOR } from '../finca/dias.js';
 import { PRIMERA_PERSONA } from '../finca/personal.js';
 import { personaDeDemo } from '../identidades.js';
 
@@ -64,43 +62,13 @@ export const cortadores = (): string[] =>
     return `${nombres} ${apellidos}`;
   });
 
-const tarjetaEnTexto = (cuantos: number, labor: string, lote: string): string => `${cuantos} en ${labor} (${lote})`;
-
-/** Quienes quedan anotados en esa siembra: los propuestos menos los que se pasan al corte de papaya. */
-export function quedanEn({ tarjetas }: Propuesta, lote: string): number {
-  const propuestos = tarjetas.filter((una) => una.lote === lote).flatMap(({ personas }) => personas);
+/** Quienes quedan anotados en esa siembra (los propuestos menos los que se pasan al corte), por día y por hora. */
+export function quedanEn({ tarjetas }: Propuesta, lote: string): { porDia: number; porHora: number } {
   const corte = new Set(cortadores());
-  return propuestos.filter((nombre) => !corte.has(nombre)).length;
-}
-
-/** La pantalla propone las labores por hora sin horas, y sin ellas no deja guardar. */
-function pasosFinales({ tarjetas }: Propuesta, dia: string): string {
-  const porHora = tarjetas.filter((una) => una.porHora).map(({ labor }) => labor);
-  return porHora.length > 0
-    ? `3) Poner ${horasDeRiego(dia)} horas a ${porHora.join(' y a ')} y «Guardar»`
-    : '3) «Guardar»';
-}
-
-/** Las líneas del minuto 1 a 6. La primera labor propuesta es la del tabaco, de la que salen los del corte. */
-export function lineasDeLaCuadrilla(propuesta: Propuesta, dia: string): string[] {
-  const { personas, tarjetas } = propuesta;
-  const corte = cortadores();
-  const [tabaco, ...otras] = tarjetas;
-  if (!tabaco) return ['La pantalla no propone ninguna labor: se anota a mano'];
-  const quedan = [
-    tarjetaEnTexto(tabaco.personas.length - corte.length, tabaco.labor, tabaco.lote),
-    ...otras.map((una) => tarjetaEnTexto(una.personas.length, una.labor, una.lote)),
-    tarjetaEnTexto(corte.length, 'Corte de papaya', 'P-1'),
-  ];
-  const cajas = corte.map((nombre, i) => `${nombre} ${CAJAS_POR_CORTADOR[i]}`).join(', ');
-  return [
-    ...(jornadaDe(dia, FIESTAS_DE_LA_FINCA) === 'completa'
-      ? []
-      : ['AVISO: hoy no es día completo de trabajo en el campo']),
-    `Propone: ${personas} personas; ${tarjetas.map((una) => tarjetaEnTexto(una.personas.length, una.labor, una.lote)).join(', ')}`,
-    `1) Quitar de ${tabaco.labor} a ${corte.join(', ')}`,
-    `2) Agregar Corte de papaya en P-1 con ellos, en cajas: ${cajas}`,
-    pasosFinales(propuesta, dia),
-    `Debe quedar: ${quedan.join(', ')}; ${CAJAS_DE_UN_CORTE} cajas`,
-  ];
+  const cuantos = (porHora: boolean) =>
+    tarjetas
+      .filter((una) => una.lote === lote && una.porHora === porHora)
+      .flatMap(({ personas }) => personas)
+      .filter((nombre) => !corte.has(nombre)).length;
+  return { porDia: cuantos(false), porHora: cuantos(true) };
 }

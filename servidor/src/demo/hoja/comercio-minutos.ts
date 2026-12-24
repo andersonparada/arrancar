@@ -1,58 +1,60 @@
-/** Los minutos del guion del comercio, cada uno con sus cifras antes y después de lo que se hace en vivo. */
+/** Los minutos del guion del comercio, cada uno con sus cifras antes y después de lo que se hace en vivo. Puro. */
 import { aCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
 import { CAJERA_DEL_COMERCIO, DUENO_DEL_COMERCIO } from '../comercio/datos.js';
 import * as vivo from '../comercio/en-vivo.js';
 import type { PlanDelComercio } from '../comercio/plan.js';
-import type { CifrasDeLaHoja, Producto } from './comercio-cifras.js';
+import type { CifrasDeLaHoja } from './comercio-cifras.js';
+import { minutoDeCompra } from './comercio-minutos-de-compra.js';
+import { minutosDeMargenYCierre } from './comercio-minutos-de-cierre.js';
 import { fechaCorta, quetzales } from './formato.js';
 import { ELEGIR_MOTIVO } from './motivo.js';
+import { menu } from './pantallas.js';
 import type { Minuto } from './seccion.js';
 
-/** El margen de un producto después de la venta en vivo, si se vende en ella. */
-function margenDespues({ producto, margen }: Producto): number | null {
-  const vendido = vivo.VENTA_EN_VIVO.find(({ codigo }) => vivo.articuloDe(codigo).nombre === producto);
-  if (!vendido) return null;
-  return aCentavos(margen) + vivo.margenDeLaLinea(vivo.articuloDe(vendido.codigo), vendido.cantidad);
-}
-
-function margenEnTexto(uno: Producto): string {
-  const despues = margenDespues(uno);
-  const antes = `${uno.producto}: ${quetzales(aCentavos(uno.margen))}`;
-  return despues === null ? antes : `${antes}; después de la venta en vivo, ${quetzales(despues)}`;
-}
-
 const ventaEnTexto = vivo.VENTA_EN_VIVO.map(
-  ({ codigo, cantidad }) => `${cantidad} de ${vivo.articuloDe(codigo).nombre}`,
+  ({ codigo, cantidad }) => `${vivo.articuloDe(codigo).nombre}, ${cantidad}`,
 ).join(' y ');
 
-/** `2 de Q200, 1 de Q50 y 1 de Q5 = Q455.00`. */
-function billetesEnTexto(centavos: number): string {
-  const partes = vivo
-    .desgloseDeBilletes(centavos)
-    .map(({ denominacionCentavos, cantidad }) => `${cantidad} de Q${denominacionCentavos / 100}`);
-  const lista = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes.join('');
-  return `${lista} = ${quetzales(centavos)}`;
-}
+const BILLETE_DE_CIEN = 10_000;
 
-function deVentas(): Minuto[] {
+function minutoDeLaVenta(): Minuto {
   const fondo = quetzales(vivo.FONDO_DEL_TURNO);
-  const venta = quetzales(vivo.totalDeLaVenta());
-  return [
-    { minutos: '0–1', usuario: DUENO_DEL_COMERCIO, abrir: 'Inicio' },
-    {
-      ...{ minutos: '1–6', usuario: CAJERA_DEL_COMERCIO },
-      abrir: `Turnos de caja: abrir con ${fondo}. Mostrador: ${ventaEnTexto}, en efectivo, con vuelto. ${ELEGIR_MOTIVO}`,
-      cifras: [`Total ${venta}`],
-    },
-    { minutos: '6–8', usuario: DUENO_DEL_COMERCIO, abrir: 'Kardex del artículo vendido, desde la fecha de abajo' },
-  ];
+  const total = vivo.totalDeLaVenta();
+  const recibe = Math.ceil(total / BILLETE_DE_CIEN) * BILLETE_DE_CIEN;
+  return {
+    ...{ minutos: '1–6', usuario: CAJERA_DEL_COMERCIO, titulo: 'Abrir la caja y vender' },
+    pasos: [
+      `Abra el ${menu('turnos')} y toque «Abrir turno». «Caja»: Caja del mostrador; «Fondo inicial»: ${fondo}; toque «Abrir turno».`,
+      `Abra el ${menu('mostrador')}. «Caja»: Caja del mostrador; «Forma de venta»: Mostrador.`,
+      `Toque estos productos y ponga la cantidad: ${ventaEnTexto}. Toque «Cobrar».`,
+      ELEGIR_MOTIVO,
+      `En «Medio de pago» deje efectivo; en «Recibe (Q)» escriba ${quetzales(recibe)} y toque «Cobrar».`,
+    ],
+    cifras: [`Total ${quetzales(total)}; vuelto ${quetzales(recibe - total)}`],
+  };
 }
 
-function deCobro(cifras: CifrasDeLaHoja): Minuto {
+function minutoDelKardex({ fechaDeInicio }: PlanDelComercio): Minuto {
+  const [primero] = vivo.VENTA_EN_VIVO;
+  return {
+    ...{ minutos: '6–8', usuario: DUENO_DEL_COMERCIO, titulo: 'El Kardex de lo que se vendió' },
+    pasos: [
+      `Abra el ${menu('existencias')} y toque la tarjeta ${vivo.articuloDe(primero!.codigo).nombre}.`,
+      `En el Kardex, en «Desde» ponga ${fechaCorta(fechaDeInicio)}.`,
+    ],
+  };
+}
+
+function minutoDeCobro(cifras: CifrasDeLaHoja): Minuto {
   const { monto, cliente } = vivo.COBRO_EN_VIVO;
   const quedan = quetzales(vivo.despuesDelGuion(cifras).porCobrar);
   return {
-    ...{ minutos: '8–11', usuario: DUENO_DEL_COMERCIO, abrir: 'Por cobrar y Antigüedad de saldos; cobrar en «Cobrar»' },
+    ...{ minutos: '8–11', usuario: DUENO_DEL_COMERCIO, titulo: 'Quién debe, y cobrarle a uno' },
+    pasos: [
+      `Abra el ${menu('porCobrar')}; después ${menu('saldosPorCliente')} (cuánto debe cada uno) y ${menu('antiguedad')}; toque «Ver reporte» si no sale solo.`,
+      `Abra el ${menu('cobrar')}. «Cliente que pagó»: ${cliente}. «Monto recibido»: ${quetzales(monto)}. «Medio»: «Transferencia». «Cuenta donde se depositó»: Cuenta de la ferretería.`,
+      'Toque «Repartir desde la más vieja» (sin eso lo toma como anticipo y lo rechaza) y luego «Registrar el cobro».',
+    ],
     cifras: [
       `Por cobrar: ${quetzales(cifras.porCobrar)}`,
       ...cifras.deudores.map((uno) => `${uno.clienteNombre}: ${quetzales(aCentavos(uno.porCobrar))}`),
@@ -61,51 +63,14 @@ function deCobro(cifras: CifrasDeLaHoja): Minuto {
   };
 }
 
-function deCompra(cifras: CifrasDeLaHoja): Minuto {
-  const antes = quetzales(cifras.porPagar);
-  const { codigo, cantidad } = vivo.COMPRA_EN_VIVO;
-  const { total } = vivo.compraEnVivo();
-  const despues = quetzales(vivo.despuesDelGuion(cifras).porPagar);
-  return {
-    ...{ minutos: '11–14', usuario: DUENO_DEL_COMERCIO },
-    abrir:
-      'Ingreso de facturas (la compra de abajo), su entrada a bodega y «Nuevo pago» de la factura que ya está lista',
-    cifras: [
-      `Por pagar antes: ${antes}`,
-      `La compra nueva: ${quetzales(total)}; con ella, ${quetzales(cifras.porPagar + total)}`,
-      `Al recibirla en bodega: Revise que diga ${vivo.articuloDe(codigo).nombre} y ponga ${cantidad}`,
-      `Se paga la factura lista, ${antes}; queda por pagar ${despues}, la compra nueva`,
-    ],
-  };
-}
-
-function deMargenYCierre(cifras: CifrasDeLaHoja, { fechaDeInicio, dia }: PlanDelComercio): Minuto[] {
-  const cemento = cifras.productos.find(({ producto }) => producto.startsWith('Cemento'))!;
-  const esperado = vivo.FONDO_DEL_TURNO + vivo.totalDeLaVenta();
-  return [
-    {
-      ...{ minutos: '14–16', usuario: DUENO_DEL_COMERCIO },
-      abrir: `Ventas por producto, del ${fechaCorta(fechaDeInicio)} al ${fechaCorta(dia)}`,
-      cifras: [`El cemento deja ${quetzales(aCentavos(cemento.margen))}`, ...cifras.productos.map(margenEnTexto)],
-    },
-    {
-      ...{
-        minutos: '16–17',
-        usuario: CAJERA_DEL_COMERCIO,
-        abrir: 'Caja: contar y cerrar el turno (ella no ve lo esperado)',
-      },
-      cifras: [`Cuenta ${billetesEnTexto(vivo.contadoAlCerrar())}`],
-    },
-    {
-      ...{ minutos: '16–17', usuario: DUENO_DEL_COMERCIO, abrir: 'Cierres de caja' },
-      cifras: [`Esperado ${quetzales(esperado)}; diferencia -${quetzales(vivo.FALTANTE_AL_CONTAR)}`],
-    },
-  ];
-}
-
 export const minutosDelComercio = (cifras: CifrasDeLaHoja, plan: PlanDelComercio): Minuto[] => [
-  ...deVentas(),
-  deCobro(cifras),
-  deCompra(cifras),
-  ...deMargenYCierre(cifras, plan),
+  {
+    ...{ minutos: '0–1', usuario: DUENO_DEL_COMERCIO, titulo: 'La portada' },
+    pasos: ['Entre a la aplicación con ese usuario y quédese en «Inicio».'],
+  },
+  minutoDeLaVenta(),
+  minutoDelKardex(plan),
+  minutoDeCobro(cifras),
+  minutoDeCompra(cifras, plan),
+  ...minutosDeMargenYCierre(cifras, plan),
 ];

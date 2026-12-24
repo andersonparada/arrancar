@@ -22,17 +22,26 @@ describe('la hoja para la reunión', () => {
     expect(auxiliar).not.toContain('Llovizna');
   });
 
-  it('avisa que un ensayo no sirve para enseñar y pone cada minuto en su fila', () => {
-    const seccion = {
-      titulo: 'Finca',
-      usuarios: ['`fincaduena`'],
-      minutos: [{ minutos: '0–1', usuario: 'fincaduena', abrir: 'Inicio | portada', cifras: ['Q1.00', 'Q2.00'] }],
-      aMano: [],
-    };
-    const texto = hojaEnTexto({ dia: '2026-12-21', aviso: 'No sirve para enseñar.' }, [seccion]);
-    expect(texto).toContain('**AVISO: No sirve para enseñar.**');
-    expect(texto).toContain('| 0–1 | `fincaduena` | Inicio / portada | Q1.00<br>Q2.00 |');
-    expect(texto).not.toContain('A mano:');
-    expect(hojaEnTexto({ dia: '2027-01-04', aviso: null }, [])).not.toContain('AVISO');
+  const seccion = {
+    titulo: 'Finca',
+    usuarios: ['`fincaduena`'],
+    minutos: [
+      { minutos: '0–1', usuario: 'fincaduena', titulo: 'La portada', pasos: ['Uno.', 'Dos.'], cifras: ['Q1.00'] },
+    ],
+    aMano: [],
+  };
+
+  it('pone cada minuto con su lista corta de pasos y de cifras', () => {
+    const texto = hojaEnTexto({ dia: '2027-01-04', aviso: null }, [seccion]);
+    expect(texto).toContain('### Min. 0–1 · La portada (`fincaduena`)\n\n1. Uno.\n2. Dos.\n\nCifras:\n\n- Q1.00');
+    expect(texto).not.toContain('A mano');
+  });
+
+  it('dice al principio si ese día sirve para enseñar', () => {
+    const si = hojaEnTexto({ dia: '2027-01-04', aviso: null }, []);
+    const no = hojaEnTexto({ dia: '2026-12-21', aviso: 'Los meses quedan fuera de época.' }, []);
+    expect(si).toContain('**SÍ sirve para enseñar: la demo se cargó para el 04/01/2027.**');
+    expect(no).toContain('**NO sirve para enseñar. Los meses quedan fuera de época.**');
+    expect(no.indexOf('NO sirve')).toBeLessThan(no.indexOf('Cómo leerla'));
   });
 });

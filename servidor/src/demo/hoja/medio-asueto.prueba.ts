@@ -1,0 +1,59 @@
+/**
+ * A pedido, fuera de la suite común (punto 14): `DEMO_COMPLETA=1 npm run probar:cola -w servidor --
+ * src/demo/hoja/medio-asueto.prueba.ts`. Lo que la hoja dice que sube T-1 en medio asueto y en asueto es lo que sube en
+ * la aplicación.
+ */
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { CREDENCIALES_SOPORTE } from '../../pruebas-api/soporte/base-datos-de-prueba.js';
+import { usarEntornoApi } from '../../pruebas-api/soporte/entorno-api.js';
+import { calendarioDeLaDemo } from '../calendario.js';
+import { cargarDemo } from '../carga.js';
+import type { SesionesDeDemo } from '../cliente.js';
+import { DUENA_DE_LA_FINCA } from '../finca/datos.js';
+import { cargarInstalacionDeLaDemo } from '../instalacion.soporte.js';
+import { costoDeT1 } from './finca-cifras.js';
+import { anotarElDiaDeLaFinca } from './guion-en-vivo.soporte.js';
+import { armarHoja } from './hoja.js';
+import { subidaDeT1 } from './subida-de-t1.js';
+
+const [MEDIO_ASUETO, ASUETO] = ['2026-12-24', '2026-12-25'];
+const EN_T1 = { porDia: 7, porHora: 1 };
+const entorno = usarEntornoApi();
+const calendario = calendarioDeLaDemo(MEDIO_ASUETO, MEDIO_ASUETO);
+const reloj = (dia: string) => new Date(`${dia}T15:00:00Z`);
+
+describe.skipIf(!process.env['DEMO_COMPLETA'])('la demo en asueto', () => {
+  let sesiones: SesionesDeDemo;
+  let hoja: string;
+
+  beforeAll(async () => {
+    // Solo el reloj: las esperas siguen siendo de verdad.
+    vi.useFakeTimers({ toFake: ['Date'], now: reloj(MEDIO_ASUETO) });
+    cargarInstalacionDeLaDemo(calendario);
+    const credenciales = { soporte: CREDENCIALES_SOPORTE, contrasena: 'contrasena-de-la-demo' };
+    sesiones = await cargarDemo(entorno.app, credenciales, calendario);
+    hoja = await armarHoja(sesiones, calendario);
+  }, 600_000);
+
+  afterAll(() => {
+    vi.useRealTimers();
+  });
+
+  const sube = async (dia: string): Promise<number> => {
+    const duena = await sesiones.de(DUENA_DE_LA_FINCA);
+    const antes = await costoDeT1(duena);
+    await anotarElDiaDeLaFinca(sesiones, dia);
+    return (await costoDeT1(duena)).estimado! - antes.estimado!;
+  };
+
+  it('en medio asueto T-1 sube solo lo de quien regó por la mañana, como dice la hoja', async () => {
+    expect(hoja).toContain('**NO sirve para enseñar.');
+    expect(hoja).toContain('suben Q110.31');
+    expect(await sube(MEDIO_ASUETO)).toBe(subidaDeT1(EN_T1, MEDIO_ASUETO));
+  }, 120_000);
+
+  it('en asueto entero no sube', async () => {
+    vi.setSystemTime(reloj(ASUETO));
+    expect(await sube(ASUETO)).toBe(subidaDeT1(EN_T1, ASUETO));
+  }, 120_000);
+});

@@ -65,7 +65,7 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la hoja de la reunión con la de
     await anotarElDiaDeLaFinca(sesiones, calendario.dia);
     const despues = await costoDeT1(duena);
     expect(antes).toMatchObject({ estimado: 12_971_912, total: 16_753_722 });
-    expect(despues.estimado! - antes.estimado!).toBe(subidaDeT1(8));
+    expect(despues.estimado! - antes.estimado!).toBe(subidaDeT1({ porDia: 7, porHora: 1 }, calendario.dia));
     expect(despues.total! - antes.total!).toBe(despues.estimado! - antes.estimado!);
     expect(despues.registrado).toBe(antes.registrado);
   }, 60_000);

@@ -1,16 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { minutosDeLaOficina, type CifrasDeLaOficina } from './oficina-minutos.js';
+import { CIFRAS_DE_EJEMPLO_DE_LA_OFICINA } from './cifras-de-ejemplo.soporte.js';
+import { minutosDeLaOficina } from './oficina-minutos.js';
 
-const cierre = { banco: 3_300_000, resultado: 1_200_000, patrimonio: 3_700_000, patrimonioHoy: 3_700_000 };
-const cifras: CifrasDeLaOficina = {
-  ...{ mes: '2026-12', inicio: '2026-09-01', inicioDeB: '2026-09-01', corte: '2026-12-31', dia: '2027-01-04' },
-  ...{ a: cierre, b: cierre, bancoDeC: 3_310_000, impuestos: { iva: 0, retenciones: 0, isr: 0 } },
-  revision: {
-    ...{ planilla: 1_020_734, numeroDePlanilla: '4-2026', diferencias: 0, comparadas: [], dteSinRegistrar: 3 },
-    firmantes: { representante: null, contador: null },
-  },
-};
-const texto = JSON.stringify(minutosDeLaOficina(cifras));
+const texto = JSON.stringify(minutosDeLaOficina(CIFRAS_DE_EJEMPLO_DE_LA_OFICINA));
 
 describe('los minutos de la oficina', () => {
   it('nombran cada empresa con su letra', () => {
@@ -26,5 +18,17 @@ describe('los minutos de la oficina', () => {
   it('dicen cuál planilla elegir y que su partida se abre desde la ficha', () => {
     expect(texto).toContain('elija la ordinaria 4-2026, no la complementaria');
     expect(texto).toContain('en la misma ficha, «Ver partida»');
+  });
+
+  it('escriben los tres nombres de las partidas y cómo se buscan', () => {
+    expect(texto).toContain('en «Buscar por glosa» escriba 2026-12');
+    expect(texto).toContain('Ventas de 2026-12; Liquidación del IVA de 2026-12; ISR de 2026-12');
+  });
+
+  it('usan los nombres de las pantallas', () => {
+    expect(texto).toContain('«DTE de la SAT»');
+    expect(texto).toContain('«Abrir en el formulario»');
+    expect(texto).toContain('«Revisar y cerrar»');
+    expect(texto).toContain('menú «Libro de ventas» › «Operación» › «Datos para el ISR mensual»');
   });
 });

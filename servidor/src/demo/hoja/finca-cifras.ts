@@ -61,13 +61,15 @@ export interface Nomina {
   /** El jornal de la primera ficha, como está en su condición vigente; `null` si no tiene. */
   jornal: number | null;
   /** La semana calculada que se aprueba en vivo; `null` si no hay. */
-  semana: { desde: string; hasta: string; neto: number } | null;
+  semana: { numero: number; anio: number; desde: string; hasta: string; neto: number } | null;
   /** El lunes de la semana más reciente que paga un asueto. */
   semanaConAsueto: string | null;
 }
 
 interface Semana {
   id: string;
+  numero: number;
+  anio: number;
   desde: string;
   hasta: string;
   estado: string;

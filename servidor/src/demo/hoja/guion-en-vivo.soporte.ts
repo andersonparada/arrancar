@@ -163,7 +163,8 @@ function tarjetasDelGuion({ personas, tarjetas, formas }: PantallaDeLaCuadrilla,
   }));
   const formaDeLaborId = formaDe('Corte de papaya');
   const nueva = { formaDeLaborId, lugar: { cicloId: cicloDeP1 }, personas: corte, cajas: CAJAS_POR_CORTADOR };
-  return [...quedan, nueva];
+  // Si la pantalla ya propone el corte del día anterior, su tarjeta queda vacía al sacar a los cortadores.
+  return [...quedan.filter((una) => una.personas.length > 0), nueva];
 }
 
 const tarjetaAEnviar = ({ formaDeLaborId, lugar, personas, cajas, porHora }: Tarjeta, i: number, fecha: string) => ({
@@ -175,6 +176,18 @@ const tarjetaAEnviar = ({ formaDeLaborId, lugar, personas, cajas, porHora }: Tar
   })),
 });
 
+/** Quien regó menos de su jornada lleva el motivo que la pantalla pide, el mismo que dice la hoja. */
+function personasAEnviar({ personas }: PantallaDeLaCuadrilla, tarjetas: Tarjeta[], fecha: string) {
+  const porHoras = new Set(tarjetas.filter((una) => una.porHora).flatMap((una) => una.personas));
+  const conMotivo = horasDeRiego(fecha) < 8;
+  return personas
+    .filter(({ presente }) => presente)
+    .map(({ trabajadorId }) => ({
+      ...{ ref: trabajadorId, trabajadorId, situacion: 'presente' },
+      ...(conMotivo && porHoras.has(trabajadorId) ? { causaDelDiaIncompleto: 'acordado' } : {}),
+    }));
+}
+
 /** «El día de la cuadrilla» del minuto 1 a 6: lo propuesto, menos los que cortan, y el corte de papaya. */
 export async function anotarElDiaDeLaFinca(sesiones: SesionesDeDemo, fecha: string): Promise<void> {
   const caporal = await sesiones.de(CAPORAL_DE_LA_FINCA);
@@ -185,9 +198,7 @@ export async function anotarElDiaDeLaFinca(sesiones: SesionesDeDemo, fecha: stri
   await caporal.post('/api/planilla/dias-de-cuadrilla', {
     ...{ claveDeIdempotencia: randomUUID(), cuadrillaId: pantalla.cuadrilla.id },
     ...{ localidadId: pantalla.cuadrilla.localidadId, fecha },
-    personas: pantalla.personas
-      .filter(({ presente }) => presente)
-      .map(({ trabajadorId }) => ({ ref: trabajadorId, trabajadorId, situacion: 'presente' })),
+    personas: personasAEnviar(pantalla, tarjetas, fecha),
     tarjetas: tarjetas.map((tarjeta, i) => tarjetaAEnviar(tarjeta, i, fecha)),
   });
 }

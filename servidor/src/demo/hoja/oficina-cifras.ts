@@ -66,6 +66,8 @@ export interface RevisionDeA {
   diferencias: number;
   comparadas: Comparada[];
   dteSinRegistrar: number;
+  /** El nombre del proveedor individual que alquila: su documento se registra en vivo. */
+  arrendante: string;
   firmantes: { representante: string | null; contador: string | null };
 }
 
@@ -81,7 +83,9 @@ export async function revisionDeA(cliente: ClienteDeDemo, plan: PlanDeLaOficina)
   const pendientes = await cliente.get<{ total: number }>('/api/libro-de-compras/dte-recibidos?estado=pendiente');
   const balance = `/api/contabilidad/reportes/balance-general?corte=${hasta}`;
   const { firmantes } = await cliente.get<{ firmantes: RevisionDeA['firmantes'] }>(balance);
+  const proveedores = await cliente.get<{ nombreMostrar: string; tipo: string }[]>('/api/terceros?papel=proveedor');
   return {
+    arrendante: proveedores.find(({ tipo }) => tipo === 'individual')!.nombreMostrar,
     firmantes,
     numeroDePlanilla: `${numero}-${anio}`,
     comparadas: reporte.comparadas,

@@ -5,12 +5,12 @@ import { sumar } from '../comparar.js';
 import { CUENTAS_DE_DEMO } from '../cuentas-datos.js';
 import { saldoEnLibros } from '../lecturas.js';
 import { empresasDeLaOficina } from '../oficina/cargar.js';
-import { AUXILIAR, CONTADORA, EMPRESA_A, EMPRESA_B, EMPRESA_C } from '../oficina/datos.js';
+import { CONTADORA, EMPRESA_A, EMPRESA_B, EMPRESA_C } from '../oficina/datos.js';
 import { activar } from '../oficina/empresa.js';
 import { planDeLaOficina } from '../oficina/plan.js';
-import { fechaCorta, quetzales } from './formato.js';
+import { aManoDeLaOficina } from './oficina-a-mano.js';
 import * as leer from './oficina-cifras.js';
-import { conLetra, minutosDeLaOficina, type CifrasDeLaOficina } from './oficina-minutos.js';
+import { minutosDeLaOficina, type CifrasDeLaOficina } from './oficina-minutos.js';
 import { usuariosDe, type SeccionDeLaHoja } from './seccion.js';
 
 async function cifrasDe(contadora: ClienteDeDemo, calendario: CalendarioDeLaDemo): Promise<CifrasDeLaOficina> {
@@ -42,12 +42,6 @@ export async function seccionDeLaOficina(
     titulo: 'Oficina contable (20 minutos)',
     usuarios: usuariosDe(cuenta),
     minutos: minutosDeLaOficina(cifras),
-    aMano: [
-      `\`${AUXILIAR}\` solo entra a las empresas que se le dieron.`,
-      `Banco de ${conLetra(EMPRESA_A)} al ${fechaCorta(calendario.dia)}: ${quetzales(cifras.a.banco)}.`,
-      `Firmas del balance: ${cifras.revision.firmantes.representante} y ${cifras.revision.firmantes.contador}.`,
-      'Si preguntan por la impresión de libros: «El programa le recuerda lo que falta».',
-      `En ${conLetra(EMPRESA_B)} y ${conLetra(EMPRESA_C)} no se abre Planilla ni los formularios que no aplican: los módulos se activan por cuenta.`,
-    ],
+    aMano: aManoDeLaOficina(cifras),
   };
 }
