@@ -8380,7 +8380,12 @@ Hecho:
 
 - Lo que rebaja un saldo reabierto cuenta desde el día en que cabe; el cobro avisa o se bloquea (`cobros.fecha_anterior_a_una_anulacion`) y lo demás se rechaza.
   La aplicación automática de una nota toma la fecha en que cabe.
-- Un 401 o 403 en el reintento de un pago sin respuesta no desbloquea la pantalla.
+- Un 401 o 403 en el reintento de un pago sin respuesta no desbloquea la pantalla. Como un 401 además saca a iniciar sesión, el pago sin
+  confirmar se guarda con su clave en `sessionStorage` antes de enviarlo (por usuario y empresa) y «Cobro en caja» lo recupera; se borra al
+  confirmarse, rechazarse o descartarse. No sobrevive a cerrar la pestaña.
+- Cuenta de apertura sobre un saldo reabierto: no entra dinero, así que nunca deja saldo a favor. Con la carga cerrada se rechaza la fecha
+  anterior al día en que cabe; con la carga abierta, donde la fecha no se elige, el registro entero (no solo su aplicación) lleva ese día, también
+  el de los demás cargos del mismo registro. **Por confirmar con `representante-del-usuario`.**
 - El recibo guarda el nombre del cliente y de quien recibió (disparador de la base) y la reimpresión dice «Reimpresión». No hay bitácora de impresiones: es
   reimpresión todo lo que no se abre desde el resultado del cobro recién hecho.
 - Devolver con cheque o nota de débito con la aprobación de Bancos encendida pide otra persona (puntos 11 a 13 y 15). El servidor calcula la huella y el monto

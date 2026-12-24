@@ -11,7 +11,7 @@ import type { AplicacionACargo } from '../../../dominio/reparto-de-abono.js';
 import { CargosDelCobro } from '../../apoyo/cobros/cargos-del-cobro.js';
 import { RECURSO_DE_COBROS } from '../../apoyo/cobros/dependencias-de-cobros.js';
 import type { DependenciasDeApertura } from '../../apoyo/cobros/dependencias-de-apertura.js';
-import { reaperturas } from '../../apoyo/saldo-reabierto.js';
+import { exigirQueYaCaben, reaperturas } from '../../apoyo/saldo-reabierto.js';
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
 import { lineasEnCentavos } from '../../apoyo/cobros/peticion-de-cobro.js';
 import { CORRELATIVO_DE_COBROS_INTERNOS } from '../../apoyo/saldos-iniciales/dependencias-de-saldos-iniciales.js';
@@ -26,9 +26,13 @@ export interface PeticionDeApertura {
   fecha?: string | undefined;
 }
 
+interface Elegida {
+  cerrada: boolean;
+  fecha: string;
+  hoy: string;
+}
+
 interface Revisado {
-  /** Las líneas con el día desde el que cuentan: el del cobro o, si el saldo se reabrió, el primero en que caben. */
-  fechadas: Array<AplicacionACargo & { fecha: string }>;
   motivo: string;
   fecha: string;
   lineas: AplicacionACargo[];
@@ -59,7 +63,7 @@ export class AplicarACuentaDeApertura extends CasoDeUsoConFuncion<PeticionDeAper
     const revisado = await this.revisar(operador, pedido);
     const cobro = await this.armar(pedido.clienteId, revisado);
     await this.guardar(cobro, revisado);
-    await this.dependencias.publicadorEventos.publicar([evento(operador, cobro, revisado.fechadas)]);
+    await this.dependencias.publicadorEventos.publicar([evento(operador, cobro, revisado.lineas)]);
     return detalleDelCobro(this.dependencias.lecturas, cobro.id);
   }
 
@@ -71,18 +75,29 @@ export class AplicarACuentaDeApertura extends CasoDeUsoConFuncion<PeticionDeAper
     const { fechaDeInicio, cerrada } = await cargaInicial.obtener(operador);
     if (fechaDeInicio === null) throw new FechaDeInicioSinRegistrar();
     const hoy = await reloj.hoy(operador);
-    const fecha = fechaDeLaApertura({ cargaCerrada: cerrada, fechaDeInicio, fecha: pedido.fecha, hoy });
+    const elegida = fechaDeLaApertura({ cargaCerrada: cerrada, fechaDeInicio, fecha: pedido.fecha, hoy });
     const indices = new Map(lineas.map(({ cargoId }, indice) => [cargoId, indice]));
     const cargos = await this.cargos.cargar(pedido.clienteId, indices);
     exigirSoloSaldosIniciales([...cargos.values()].map(({ documento }) => documento));
     exigirQueCabenEnCadaCargo(cargos, { lineas, retenciones: [] });
     if (!cerrada) await this.exigirMovimientos(cargos);
-    const reabiertos = await reaperturas(this.dependencias.cabida, lineas, hoy);
-    const fechadas = lineas.map((linea) => {
-      const desde = reabiertos.get(linea.cargoId);
-      return { ...linea, fecha: desde !== undefined && desde > fecha ? desde : fecha };
-    });
-    return { motivo, fecha, lineas, cargos, fechadas };
+    const fecha = await this.fechaEnQueCabe(lineas, { cerrada, fecha: elegida, hoy });
+    return { motivo, fecha, lineas, cargos };
+  }
+
+  /**
+   * En un saldo reabierto, con la carga cerrada se rechaza la fecha anterior al día en que cabe. Con la carga abierta la
+   * fecha no se elige: el registro entero lleva ese día, porque un recibo anterior a su aplicación saldría a favor del
+   * cliente sin que haya entrado dinero.
+   */
+  private async fechaEnQueCabe(lineas: AplicacionACargo[], { cerrada, fecha, hoy }: Elegida): Promise<string> {
+    const { cabida } = this.dependencias;
+    if (cerrada) {
+      await exigirQueYaCaben(cabida, lineas, { fecha, hoy });
+      return fecha;
+    }
+    const reabiertos = await reaperturas(cabida, lineas, hoy);
+    return [fecha, ...reabiertos.values()].sort().at(-1)!;
   }
 
   private async exigirMovimientos(cargos: ReadonlyMap<string, CargoParaCobrar>): Promise<void> {
@@ -117,10 +132,13 @@ export class AplicarACuentaDeApertura extends CasoDeUsoConFuncion<PeticionDeAper
     };
   }
 
-  private async guardar(cobro: CobroDeApertura, { fechadas, cargos, motivo }: Revisado): Promise<void> {
+  private async guardar(cobro: CobroDeApertura, { lineas, cargos, motivo, fecha }: Revisado): Promise<void> {
     const { cobros, auditoria } = this.dependencias;
     await cobros.agregar(cobro);
-    await cobros.agregarAplicaciones(cobro, fechadas);
+    await cobros.agregarAplicaciones(
+      cobro,
+      lineas.map((linea) => ({ ...linea, fecha })),
+    );
     const anterior = [...cargos.values()].map(({ documento, saldoCentavos }) => ({ ...documento, saldoCentavos }));
     await auditoria.registrar({
       recurso: RECURSO_DE_COBROS,
@@ -132,7 +150,7 @@ export class AplicarACuentaDeApertura extends CasoDeUsoConFuncion<PeticionDeAper
   }
 }
 
-const evento = (operador: Operador, cobro: CobroDeApertura, fechadas: Revisado['fechadas']): CobroRegistrado =>
+const evento = (operador: Operador, cobro: CobroDeApertura, lineas: readonly AplicacionACargo[]): CobroRegistrado =>
   new CobroRegistrado({
     cobroId: cobro.id,
     empresaId: operador.empresaId,
@@ -143,7 +161,7 @@ const evento = (operador: Operador, cobro: CobroDeApertura, fechadas: Revisado['
     montoCentavos: cobro.montoCentavos,
     movimientoId: null,
     destinoDelDinero: destinoDelDinero(cobro),
-    aplicaciones: fechadas,
+    aplicaciones: lineas.map(({ cargoId, montoCentavos }) => ({ cargoId, montoCentavos, fecha: cobro.fecha })),
     retenciones: [],
     saldoAFavorCentavos: 0,
     esAnticipo: false,
