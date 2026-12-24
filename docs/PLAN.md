@@ -8355,3 +8355,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   a terceros nueva lleva beneficiario y Contabilidad recibe la referencia guardada (migración `0132` de Planilla). **Faltan
   el resto del 3a y las pantallas (3c): PL-EMB-1 sigue sin estar para unir**, y la pantalla actual no registra embargos
   hasta el 3c (`docs/modulos/diseno-planilla.md` §43.14).
+- **2026-12-24 — PL-EMB-1, paso 3a terminado (y el 3b del servidor).** Cambiar la entrega, la recepción y los datos del
+  oficio, también en órdenes aplicadas; detalle de la solicitud para quien autoriza; termina solo una resolución que ordene
+  cesar y ya rija; con dinero retenido de cualquier embargo, las fechas las cambian dos personas; y los alimentos que llegan
+  después ya no frenan lo común de períodos en que no regían. **Falta el 3c (pantallas): PL-EMB-1 sigue sin estar para
+  unir**; detalle en `docs/modulos/diseno-planilla.md` §43.14.
