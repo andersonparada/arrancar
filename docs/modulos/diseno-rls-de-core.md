@@ -707,3 +707,411 @@ Se conservan las demás pruebas del grupo: la del clon sin migrar y la de detene
 1. Corregir la prueba y cerrarla como dice la decisión 3.
 2. Revisión completa del código por `seguridad`.
 3. Suite completa del coordinador y unir.
+
+## SOP-1: diseño (2026-12-23)
+
+Soporte (el superacceso) consulta y configura, pero no registra, aprueba, autoriza ni emite lo que mueve dinero o mercadería. Sale del punto 33 de VCJ-8 y de la fila SOP-1 de `diseno-ventas-y-caja.md`, con el inventario de `seguridad`. **Ajustado el mismo día** con los dos dictámenes y la respuesta del representante (al final); el punto 14 dice qué cambió y qué se descartó.
+
+**Resumen**
+
+- La regla vive en `proteger()`: un guardia nuevo mira a soporte en toda escritura (lo que no es GET) y **niega por omisión**.
+- Cada módulo clasifica sus permisos en un archivo propio. Una prueba falla si un permiso o una ruta queda sin clasificar.
+- **SOP-1 no lleva migraciones ni toca datos.** Son tres commits. El cliente no cambia.
+- **Es una barrera parcial hasta SOP-1c:** soporte todavía puede crear un usuario, o cambiar la contraseña de uno, y operar con él. **SOP-1b y SOP-1c bloquean al primer cliente.**
+- Cuentas por pagar: `documentos.autorizar` queda abierto hasta que el dueño responda. Cerrarlo es mover dos palabras y ajustar una prueba.
+- La siembra, las pruebas que llaman casos de uso y la configuración inicial siguen funcionando.
+
+### 1. Lo que hay hoy (medido en el código)
+
+Se armó la aplicación de `149e7080` en una copia desechable, sin base de datos, y se listaron sus rutas y permisos.
+
+| Dato | Cantidad |
+|---|---|
+| Permisos declarados | 850 |
+| Rutas de escritura | 861 |
+| … con permiso en `proteger` | 827 |
+| … con módulo y sin permiso (el permiso se revisa después) | 9 |
+| … solo de soporte (`soloSuperacceso`) | 20 |
+| … de la sesión y de archivos | 5 |
+
+`ResolutorDeAcceso` da a soporte todos los permisos y `GuardiaPermiso` no lo distingue. Lo confirmado del dictamen: H-1 (la cadena registrar, autorizar y pagar), H-4 y las relecturas casuales de permisos.
+
+**Precisiones al dictamen, tras leer el código:**
+
+| Punto | Lo que hay | Efecto en el diseño |
+|---|---|---|
+| Saldos iniciales | Las rutas actuales de Bancos y las de Cuentas por pagar, Ventas y cobros, Planilla, Inventarios y Activos fijos ya rechazan crear, corregir y eliminar con la carga cerrada | No hace falta que el guardia pregunte por la carga: basta dejar abiertos esos permisos. La excepción son las heredadas de Bancos, abajo |
+| `bancos.saldos-iniciales.anular` | Funciona también con la carga **cerrada** y crea el movimiento inverso | Se cierra: es un movimiento |
+| `POST /bancos/saldos-iniciales` y `PUT` y `DELETE /bancos/saldos-iniciales/global/:movimientoId` (heredadas, `saldos-globales.rutas.ts`) | Ninguna mira si la carga está cerrada. Con ella cerrada, soporte podía poner, cambiar o quitar el saldo de una cuenta | Se cierran a soporte con `'nunca'`. El cliente ya no las usa: guarda con `PUT /bancos/saldos-iniciales/:cuentaBancariaId`, que sí exige la carga abierta |
+| `cobros/apertura` y `pagos/apertura` | Las dos rebajan un saldo sin dinero y siguen funcionando con la carga cerrada | Se cierran |
+| Saldo inicial de un ciclo de Cultivos | Sí exige la carga abierta. Soporte ya no puede hoy, por una relectura casual | Se cierra a propósito: no cambia el resultado y el mensaje pasa a ser claro |
+| `inventarios.metodo-de-costeo.elegir` | Sin método elegido no se carga ningún saldo inicial de inventario | Queda abierto, aunque el dictamen lo cerraba. `cambiar` sí se cierra |
+| `planilla.cuadrillas.editar` | Con `tarifaDesde`, `EditarCuadrilla` lleva la tarifa nueva a las jornadas ya hechas | Se cierra: cambia lo que se debe |
+| `POST /contabilidad/periodos/:ejercicio/:mes/regenerar` | Usa `contabilidad.hechos.reprocesar`, pero anula las partidas automáticas del mes y las rehace con los enlaces de hoy | Se cierra la ruta con `'nunca'`; el permiso sigue abierto para `hechos/reprocesar`, que no anula nada |
+| `bancos.cuentas-bancarias.editar` | Solo se audita el cambio de estado y el de moneda; cambiar el número o el banco no guarda el valor anterior | Se cierra. En SOP-1b se audita todo cambio de datos |
+| Cuentas bancarias de proveedores | Las tablas de Terceros no guardan ninguna | No hay nada que cerrar. Las de trabajadores van con `trabajadores.*`, que se cierra |
+
+### 2. Reglas exactas
+
+**Quién:** todo usuario con `es_superacceso`, aunque sea miembro de la empresa o tenga un rol en la cuenta. **Cuándo:** en cualquier método distinto de GET y HEAD. La marca `'nunca'` rechaza en todos los métodos, también GET y HEAD.
+
+| Clase del permiso | Cómo se declara | Soporte al escribir |
+|---|---|---|
+| **Consulta** | Sola: la clave termina en `.ver` o `.exportar` | Pasa |
+| **Configura** | En la lista del módulo | Pasa |
+| **Solo de la empresa** | En la lista del módulo | 403 `superacceso_no_opera` |
+| **Sin clasificar** | — | 403 igual, y la prueba falla |
+
+1. **Orden de los guardias:** sesión → superacceso → empresa → módulo → **soporte** → permiso. Un módulo apagado responde como hoy.
+2. **Escritura con módulo y sin permiso:** se rechaza, salvo que la ruta diga lo contrario. Cubre 8 de las 9: pagar en Cuentas por pagar, solicitar y cancelar en Bancos y cinco de Ventas y cobros.
+3. **Varios permisos en una ruta:** basta que uno sea solo de la empresa para rechazar.
+4. **Permisos secundarios:** en una escritura permitida, el guardia deja en `contexto.permisos` los de consulta, los de configuración y, si la ruta lleva `'consulta'` o `'configura'`, **el permiso que esa misma guardia declara**; sin esto, `GuardiaPermiso` la rechazaría después. Así `documentos.autorizar-propios` (si se cierra), `bancos.solicitudes.aprobar` y cualquier otro que se lea del contexto cuentan como ausentes. Se arma un `Set` nuevo; el original no se modifica. En un GET no se quita nada: muchas pantallas leen con el permiso de escribir.
+   - **Rutas con dos `proteger`:** cada uno vuelve a validar la sesión y rehace el contexto, así que cada uno recorta. La marca va en **los dos**; si no, el segundo rechaza. Es el caso de las dos `posibles-duplicados`.
+   - **Prohibido** un `proteger()` sin permiso después de otro en una escritura: devolvería los permisos completos. Lo impide la prueba 10.2.
+5. **Rutas sin permiso ni módulo** (sesión, contraseña propia, `POST /archivos`) y las de `soloSuperacceso`: no llevan este guardia.
+6. **Mensaje:** «Soporte consulta y configura, pero no registra ni autoriza operaciones: debe hacerlo un usuario de la empresa.» Familia `AccesoDenegado`, 403.
+7. **Sin interruptor.** Lo controlaría el mismo a quien limita (criterio del punto 32).
+
+8. **Lo que el guardia no ve** se resuelve en su caso de uso (punto 7): el concepto de Bancos que no pide aprobación y la autoaprobación al apagar funciones de Ventas y cobros.
+
+**Excepciones, escritas en la ruta** (opción nueva `soporte` de `proteger`; 19 rutas):
+
+| Valor | Efecto | Rutas |
+|---|---|---|
+| `'consulta'` | Pasa: es un POST que solo calcula | 10: `bancos/notas/sugerir-concepto`, `bancos/cheques/sugerir-concepto`, `libro-de-compras/documentos/calcular`, `libro-de-compras/dte-recibidos/vista-previa` (siempre deshace), `cuentas-por-cobrar/lotes-vencidos/venta`, `…/entrega` y `…/descarga`, `cultivos/ciclos/:id/cierre/propuesta`, `planilla/jornadas-de-cuadrilla/:id/posibles-duplicados` y `planilla/dias-de-cuadrilla/posibles-duplicados` |
+| `'configura'` | Pasa | 4: `PUT bancos/saldos-iniciales/:cuentaBancariaId` (no declara permiso; revisa crear o editar) y tres de la chequera, que dejan lista la impresión: `PATCH bancos/chequeras/:chequeraId/formato`, `POST …/probado` y `POST …/adoptar` |
+| `'nunca'` | Rechaza siempre | 5: `GET planilla/pagos/:id/archivo-de-banca` (es el instrumento de pago, con las cuentas completas), las tres heredadas de saldo inicial de Bancos y `POST contabilidad/periodos/:ejercicio/:mes/regenerar` |
+
+Se leyó el caso de uso de las diez y ninguno guarda (la vista previa crea y deshace; `cierre/propuesta` lo dice en su documentación). No se siguió cada dependencia hasta el SQL: quien programa lo confirma antes de poner la marca. `importar?ensayo=true` no se exceptúa: comparte ruta con el importar real.
+
+**Resultado:** antes de estos ajustes se midieron 487 escrituras rechazadas y 374 permitidas, de 861. Con ellos suben las rechazadas; **quien programa vuelve a medir** y anota la cifra aquí.
+
+### 3. Clasificación de los 850 permisos
+
+262 son de consulta, 263 configuran y 325 son solo de la empresa (mientras D-1 no se responda). La tabla da los que **configuran**; el resto que no termina en `.ver` ni `.exportar` es solo de la empresa. «CRUD» es crear, editar, eliminar e importar.
+
+| Módulo | Consulta / configura / empresa | Configura |
+|---|---|---|
+| Núcleo | 4 / 14 / 0 | Todos: `usuarios`, `roles`, `correos`, `correo.servidor`, `configuracion` |
+| Empresas | 11 / 23 / 2 | `empresas` (crear, editar, importar), `empresas.nit.corregir`, `tipos-de-localidad`, `departamentos` e `inmuebles` (CRUD), `localidades` (CRUD, asignar, ver-todas), `carga-inicial.ver-cierres` |
+| Terceros | 4 / 12 / 0 | Todos |
+| Bancos | 31 / 18 / 22 | `bancos` (crear, editar, importar), `cuentas-bancarias` y `chequeras` (crear, importar), `saldos-iniciales` y `conceptos` (CRUD), `formatos-de-cheque` (crear, editar, eliminar) |
+| Libro de compras | 14 / 10 / 12 | `conceptos-de-gasto` y `combustibles` (crear, editar, importar), `vigencias-de-combustible` (CRUD) |
+| Cuentas por pagar | 14 / 8 / 26 | `saldos-iniciales` (CRUD), `avisos-de-pago.configurar`, `condiciones.importar` y, **mientras responde el dueño**, `documentos.autorizar` y `documentos.autorizar-propios` |
+| Caja chica | 3 / 2 / 17 | `fondos.asignar`, `fondos.ver-todos` |
+| Cuentas por liquidar | 3 / 0 / 7 | — |
+| Activos fijos | 10 / 8 / 24 | `clases` y `saldos-iniciales` (CRUD) |
+| Inventarios | 21 / 26 / 30 | `unidades`, `categorias`, `articulos` y `saldos-iniciales` (CRUD), `bodegas` (CRUD, asignar, ver-todas), `metodo-de-costeo.elegir`, `autorizaciones-del-libro` (crear, editar, eliminar) |
+| Multimoneda | 4 / 0 / 0 | — |
+| Parcelas | 9 / 13 / 7 | `tipos-de-parcela` y `parcelas` (CRUD), `mediciones` (crear, anular), `usos` (crear, eliminar, importar) |
+| Libro de ventas | 8 / 4 / 13 | `conceptos-de-ingreso` (CRUD) |
+| Contabilidad | 11 / 7 / 14 | `cuentas` (CRUD), `enlaces` (editar, importar), `hechos.reprocesar` |
+| Ventas y cobros | 29 / 39 / 53 | `cajas` (CRUD, asignar, ver-todas), `medios-de-pago`, `conceptos-de-caja` y `saldos-iniciales` (CRUD), `productos` (CRUD, vender-sin-control), `menus` (crear, editar, eliminar), `formas` (crear, editar, eliminar, configurar-control), `numeraciones` (crear, editar, eliminar, fijar-inicio), `controles.configurar`, `funciones.configurar`, `arqueos.ver-esperado`, `reportes-de-ventas` (ver-control, ver-faltantes-por-persona) |
+| Ganadería | 28 / 19 / 37 | `fierros`, `razas` y `productos-sanitarios` (CRUD), `lotes` (crear, eliminar, importar), `establecimientos` (crear, editar, eliminar), `potreros.editar` |
+| Cultivos | 24 / 25 / 23 | `rubros`, `tipos-de-labor`, `jornaleros`, `cultivos` y `plantaciones` (CRUD), `ciclos` (crear, eliminar, importar), `datos-de-insumos` (editar, importar) |
+| Planilla | 34 / 35 / 38 | `datos-patronales.editar`, `conceptos` (CRUD, ajustar-afectaciones), `fiestas-locales`, `asuetos-de-empresa` y `puestos` (CRUD), `cuadrillas` (crear, eliminar, importar), `grupos-de-pago` (CRUD, asignar, ver-todos), `labores` (crear, editar, eliminar), `saldos-iniciales` (CRUD), `parametros.gestionar` |
+
+- **Criterio para lo que no mueve dinero de forma directa** (pesajes, leche, reproducción, sanidad): también es de la empresa. Es la operación del día, no configuración; además, un parto da de alta un animal. Por eso se cierran `ganaderia.lotes.editar` (mueve animales) y `cultivos.ciclos.editar` (registra la siembra y lleva el presupuesto).
+- **Aceptado a propósito:** `parcelas.usos.*` queda abierto, aunque abre y cierra períodos de uso. Es parte de dejar cargada la finca y no mueve dinero.
+- **`contabilidad.hechos.reprocesar` queda abierto a propósito:** contabiliza lo que la empresa ya registró y quedó pendiente o con error.
+- **Configuración inicial:** soporte puede dar de alta la cuenta, la empresa y sus usuarios, encender módulos, y cargar catálogos y saldos iniciales. Cerrar la carga, iniciar la contabilidad, registrar trabajadores e importar el hato lo hace el propietario, que existe desde el alta: `darDeAltaCuenta` lo exige.
+- **Lo que no usan las rutas** (`ventas.importar`, `dte.*`, `regularizaciones.*`) ya queda clasificado como solo de la empresa.
+
+### 4. Dónde vive
+
+**Opciones**
+
+| Opción | A favor | En contra |
+|---|---|---|
+| A. Un campo `soporte` en cada permiso | Todo en la misma línea | 588 líneas cambiadas en más de 30 archivos, que tocan varias ramas; muchos salen de funciones que arman permisos |
+| **B. Una lista por módulo, en archivo nuevo (recomendada)** | Archivos nuevos, sin conflictos; se lee de una vez qué puede soporte; mover una palabra cambia la regla | Hay que mirar dos archivos al agregar un permiso; la prueba lo recuerda |
+| C. Quitar los permisos en `ResolutorDeAcceso` | Una sola línea | Rompe las consultas que usan el permiso de escribir y el mostrador (punto 32) |
+| D. Revisar en los casos de uso | Cubre llamadas sin HTTP | Es una regla por caso de uso; rompe las pruebas que siembran con `esSuperacceso: true`; el mediador ya arma operadores sin esa marca |
+| E. Política en la base de datos | Última defensa | La regla es por acción, no por fila: habría que partir políticas en decenas de tablas. Se aplaza |
+
+```ts
+// core/modulos-sistema/definicion-modulo.ts
+/** Acciones por recurso, con la clave completa del recurso: `{ 'bancos.conceptos': ['crear', 'editar'] }`. */
+export type AccionesPorRecurso = Readonly<Record<string, readonly string[]>>;
+
+export interface PermisosDeSoporte {
+  configura: AccionesPorRecurso;
+  soloEmpresa: AccionesPorRecurso;
+}
+// en DefinicionModulo:
+permisosDeSoporte?: PermisosDeSoporte;
+
+// core/compartido/http/guardias.ts, en OpcionesProteccion:
+soporte?: 'consulta' | 'configura' | 'nunca';
+```
+
+- **Al arrancar** (`verificarDeclaracion`): falla si la lista nombra un permiso que el módulo no declara, uno que termina en `.ver` o `.exportar`, o uno repetido en las dos.
+- **Lo que falta clasificar no detiene el arranque:** se niega a soporte y lo señala la prueba. Así un olvido nunca afecta a la empresa.
+- **`RegistroModulos.soportePuede(permiso)`** responde sí o no; el mapa se arma una vez.
+- **`proteccionDe(manejador)`** devuelve las opciones con que se armó una guardia (un `WeakMap` en `guardias.ts`). Solo lo usa la prueba que recorre las rutas.
+
+### 5. Datos y migraciones
+
+**SOP-1: ninguna.** No cambian tablas, RLS, índices, privilegios, roles guardados ni permisos asignados. Lo que soporte haya registrado antes se conserva con su autor.
+
+| Paso | Migración | Número siguiente hoy |
+|---|---|---|
+| SOP-1 | Ninguna | — |
+| SOP-1b, rastro | Ninguna: `core.bitacora_superacceso` ya tiene `accion`, `detalle`, `empresa_id` y `direccion_ip` | — |
+| SOP-1b, variables | `insert` de `<módulo>.configuracion` en `core.recursos_de_auditoria_permanente`, solo donde falta. Bancos, Planilla, Inventarios y los libros de compras y de ventas ya lo tienen | Cuentas por pagar `0019`, Cuentas por liquidar `0004`, Activos fijos `0020` |
+| SOP-1c | `core.usuarios.debe_cambiar_contrasena boolean not null default false` y `core.cuentas.alta_terminada_en timestamptz` nula (punto 12) | Core `0044` |
+
+Quien une confirma el número contra la rama de integración.
+
+### 6. Cuentas por pagar: listo para las dos respuestas
+
+Está acordado que «Quien registra no autoriza, salvo Propietario y superacceso» (`cuentas-por-pagar.md`). Cambiarlo es del dueño.
+
+| Respuesta | Cambio en `cuentas-por-pagar/permisos-de-soporte.ts` | Resultado |
+|---|---|---|
+| **Sin respuesta, o c) «sigue igual»** | Ninguno: las dos acciones están en `configura` | Soporte autoriza lo propio y lo ajeno, pero no registra, no paga y no anula |
+| **a) «No autoriza» (recomendada)** | `autorizar` y `autorizar-propios` pasan a `soloEmpresa`; se corrige la decisión acordada | 403 `superacceso_no_opera` |
+| b) «Solo lo ajeno» | Solo `autorizar-propios` pasa a `soloEmpresa` | Autoriza lo ajeno; lo propio responde como a quien no tiene ese permiso |
+
+La cadena de H-1 ya queda cortada en los tres casos, porque registrar y pagar se cierran. El Propietario conserva su excepción.
+
+### 7. Las reglas que ya existen
+
+- **`superacceso_no_vende` y `superacceso_no_aprueba`** se conservan en sus casos de uso como segunda defensa, con sus pruebas unitarias. Por HTTP responde antes el guardia, así que el código que ve la pantalla pasa a ser `superacceso_no_opera`. El punto 32 cambia en eso; ningún archivo del cliente usa esos códigos.
+- **Conciliaciones (H-4):** se quita la excepción de `Conciliacion.autorizar`. Quien elabora no autoriza, sea quien sea. `QuienAutoriza` deja de llevar `esSuperacceso`.
+- **Rechazar solicitudes de Bancos:** usa `solicitudes.aprobar`, así que se cierra, como pedía A-7. `puedeRechazar`, `puedeCancelar` y `puedeRegistrarReferencia` responden `false` a soporte para no ofrecer el botón.
+- **Conceptos de Bancos (Q-A9):** decidir si un concepto pide aprobación exige `solicitudes.aprobar`, que el recorte le quita a soporte. Al crear con `pideAprobacion: false`, o al cambiar ese valor en cualquier sentido, `exigirQuienAprueba` responde a soporte con `superacceso_no_opera` y «Decidir si un concepto pide aprobación le toca a un usuario de la empresa». A los demás les responde como hoy. Lo demás del concepto sí lo edita.
+- **Funciones de Ventas y cobros:** `PUT /cuentas-por-cobrar/funciones` sigue abierta. En `PreparadorDeAutorizacion.resolver`, si quien pide es soporte y el resultado sería `autoaprobada`, se rechaza con `autorizacion_requerida`. El conteo queda a nombre de soporte (`contadoPor`), pero siempre autorizado por alguien de la empresa.
+- **Separación de funciones de los abonos (Planilla):** no exime a soporte y se conserva como segunda defensa.
+- **Relecturas casuales (H-6):** no se tocan; el guardia responde antes con un mensaje claro.
+
+### 8. Archivos que cambian
+
+| Archivo (`servidor/src/modulos/`) | Cambio |
+|---|---|
+| `core/modulos-sistema/definicion-modulo.ts` | Los dos tipos y `permisosDeSoporte` |
+| `core/modulos-sistema/permisos-de-soporte.ts` (nuevo) | Clasificar una clave y validar las listas |
+| `core/modulos-sistema/declaracion-de-modulos.ts`, `registro-modulos.ts` | Validar al arrancar; `soportePuede` |
+| `core/compartido/http/guardias.ts` | Opción `soporte`, `GuardiaDeSoporte`, `proteccionDe` (si pasa de 200 líneas, el guardia va en archivo aparte) |
+| `core/compartido/aplicacion/errores.ts` | `SuperaccesoNoOpera` |
+| `<módulo>/permisos-de-soporte.ts` (17 nuevos: todos menos Multimoneda, que solo consulta) y una línea en cada `modulo.ts` | La clasificación del punto 3 |
+| Archivos de rutas de Bancos, Libro de compras, Ventas y cobros, Cultivos, Planilla y Contabilidad | Las 19 marcas del punto 2 (nuevos frente al primer diseño: `saldos-globales.rutas.ts`, `chequeras.rutas.ts` y `periodos.rutas.ts`) |
+| `bancos/dominio/conciliacion.ts`, `autorizar-conciliacion.ts`, `acciones-de-solicitud.ts`, `rechazar-solicitud.ts` (comentario) | Punto 7 |
+| `bancos/aplicacion/casos-uso/conceptos/cambio-de-aprobacion.ts` y quienes lo llaman | Mensaje y código para soporte |
+| `cuentas-por-cobrar/aplicacion/funciones/preparador-de-autorizacion.ts` | Soporte nunca queda como autoaprobado |
+| `pruebas-api/soporte-no-opera.api.prueba.ts` y `core/modulos-sistema/permisos-de-soporte.prueba.ts` (nuevos) | Punto 10 |
+
+El generador no cambia: al crear un recurso, la prueba nombra los permisos que faltan por clasificar.
+
+### 9. Commits de SOP-1, en orden
+
+1. **Núcleo: la regla y la clasificación.** Tipos, validación, guardia, las 17 listas, las 19 marcas, las pruebas de los puntos 10.1 a 10.4 y el ajuste de las cuatro pruebas de API del punto 10.5. Va junto: sin las listas, el guardia negaría también configurar.
+2. **Soporte no se autoriza a sí mismo.** En Bancos: conciliación, botones de la solicitud y conceptos sin aprobación. En Ventas y cobros: apagar funciones. Con sus pruebas.
+3. **Documentos:** bitácora de `PLAN.md`; `CLAUDE.md` («Multiempresa y seguridad»: un permiso nuevo se clasifica en `permisos-de-soporte.ts`); puntos 32 y 33 y fila SOP-1 de `diseno-ventas-y-caja.md`; `DONDE-QUEDAMOS.md`.
+
+### 10. Pruebas
+
+**1. Clasificación (unitaria, recorre `definicionesModulos`).** Todo permiso que no termine en `.ver` ni `.exportar` está en una de las dos listas, y solo en una. Con un permiso inventado `bancos.prueba.crear`, falla y lo nombra.
+
+**2. Rutas (registra las de todos los módulos en un Fastify, como `planilla-montos-contrato.api.prueba.ts`).** Compara contra listas exactas, no contra totales, para que las ramas en curso no la rompan:
+- las 19 rutas con marca `soporte`, cada una con su valor;
+- las 5 sin permiso, módulo ni `soloSuperacceso`;
+- las 3 escrituras con solo permisos `.ver`: `POST cuentas-por-pagar/contrasenas/:id/impresiones`, `POST cultivos/catalogos/aviso-de-ganado` y `POST planilla/conceptos/probar-formula`.
+
+Una ruta nueva de esas clases falla hasta que alguien la decida. Además, en toda ruta con varios `proteger`: si uno lleva marca, la llevan todos con el mismo valor; y ninguna escritura tiene después de otro un `proteger()` sin permiso.
+
+**3. Guardia (unitaria).** Soporte: GET pasa con permiso de la empresa; POST configura pasa; POST de la empresa, POST sin clasificar y POST con módulo y sin permiso dan `superacceso_no_opera`; `'nunca'` rechaza un GET; dos permisos con uno de la empresa se rechaza; `'nunca'` rechaza también un HEAD; en una escritura permitida `contexto.permisos` no trae `bancos.solicitudes.aprobar`, y el `Set` original queda igual; con `'configura'` y un permiso de la empresa pasa y conserva solo ese; con dos `proteger` seguidos el recorte se mantiene hasta el final. Un usuario de la empresa: todo como hoy. Módulo apagado: su mensaje de siempre.
+
+**4. API, con cifras.** En cada caso, soporte recibe 403 con el código exacto y no quedan filas nuevas; después el propietario envía **el mismo cuerpo** y pasa.
+
+| Módulo | Caso | Tras soporte | Tras el propietario |
+|---|---|---|---|
+| Cuentas por pagar (H-1) | Factura de Q1,120.00; la cuenta del banco tiene Q5,000.00 | Registrar el documento: 403, 0 documentos. Lo registra el propietario; soporte lo autoriza (sigue abierto) y paga: 403, saldo Q5,000.00 y deuda Q1,120.00 | Saldo Q3,880.00 y deuda Q0.00 |
+| Bancos | Nota de débito de Q250.00 sobre Q5,000.00 | Q5,000.00 | Q4,750.00 |
+| Bancos | Rechazar una solicitud de Q250.00 | Sigue `solicitada` | `rechazada` (otra persona) |
+| Ventas y cobros | Abrir turno con fondo de Q200.00 | 0 turnos | 1 turno, Q200.00 |
+| Caja chica | Fondo de Q1,000.00 | 0 fondos | 1 fondo |
+| Contabilidad | Partida manual de Q500.00 al debe y al haber | 0 partidas | 1 partida |
+| Inventarios | Entrada de 10 unidades a Q12.50 | Existencia 0 | 10 unidades, Q125.00 |
+| Planilla | Descuento programado de Q100.00; `GET archivo-de-banca` de un pago | 0 descuentos; 403 sin archivo | 1 descuento; 200 |
+| Bancos, carga cerrada | Saldo inicial heredado: `POST` de Q50,000.00 en una cuenta nueva; `PUT` y `DELETE` sobre uno de Q5,000.00 | 403 en las tres; la nueva sigue en Q0.00 y la otra en Q5,000.00 | No se compara: la limpieza de esas rutas va aparte (punto 14) |
+| Bancos | Cambiar el número de una cuenta; inactivar una chequera | Mismo número; sigue activa | Número nuevo; inactiva |
+| Planilla | Cuadrilla con 20 jornadas de una persona a Q100.00; tarifa Q150.00 con `tarifaDesde` del primer día | Siguen en Q100.00: Q2,000.00 | Q150.00: Q3,000.00 |
+| Contabilidad | `regenerar` un mes abierto, después de cambiar un enlace | Las mismas partidas vigentes, con sus ids | Las anteriores anuladas y otras nuevas |
+| Ganadería y Cultivos | Agregar un animal a un lote; registrar la siembra de un ciclo | 0 cambios | Cambia |
+| Activos fijos y Ganadería | Venta de un activo y de un animal: solo el 403 y 0 filas | — | Ya lo prueban sus archivos |
+
+**Lo que sigue pasando con soporte:** listar y exportar pagos (200); cambiar una variable (204); crear un concepto bancario (201); saldo inicial de Q5,000.00 con la carga abierta (pasa) y con la carga cerrada (el error de siempre del módulo, no `superacceso_no_opera`); alta de cuenta y siembra `--demo`. Y además:
+
+- **Las diez rutas `'consulta'`, una por una:** 200 y las mismas filas antes y después en las tablas del módulo. Sirve también para ver si el recorte le quita a alguna un permiso que lee por dentro (por ejemplo, `libro-de-compras.retenciones.ajustar`).
+- **`hechos/reprocesar`:** un hecho de Q500.00 con error por falta de enlace y otro ya contabilizado de Q300.00. Soporte enlaza y reprocesa: queda una partida nueva de Q500.00 y la de Q300.00 es la misma.
+- **NIT:** soporte lo corrige con motivo y pasa, con su entrada en la auditoría; sin motivo, el 400 de siempre.
+- **Concepto de Bancos:** crear uno que pide aprobación, 201. Con `pideAprobacion: false`, al crear o al cambiarlo, 403 `superacceso_no_opera` y sin cambio.
+- **Chequera:** asignar el formato, marcarlo probado y adoptar versión pasan.
+
+**Unitarias:** apagar una función como soporte sin nadie más que pueda autorizar da `autorizacion_requerida`; el Propietario solo sigue autoaprobando como hoy. `aplicarSeparacionDelAbono` con `esSuperacceso: true` y `bloquear` rechaza con `AbonaQuienRegistroOPago`.
+
+**5. Pruebas actuales que cambian.** Se buscaron en `servidor/src` todas las escrituras hechas con la sesión de soporte:
+
+| Archivo | Cambio |
+|---|---|
+| `cuentas-por-cobrar-ventas-superacceso.api.prueba.ts`, `cuentas-por-cobrar-ventas-fecha-de-inicio.api.prueba.ts`, `bancos-aprobaciones-aprobar.api.prueba.ts` | El código esperado pasa a `superacceso_no_opera` |
+| `planilla-abonos-separacion.api.prueba.ts`, «el superacceso también se compara» | Ya no puede registrar el descuento: queda en que recibe 403. La regla pasa a la unitaria `separacion-del-abono.prueba.ts` |
+| `casos-uso-de-conciliaciones.prueba.ts`, «el superacceso (soporte) sí puede autorizar» | Se invierte: rechaza con `AutorizaQuienElaboro` |
+
+Las demás cambian de empresa, configuran, cargan cifras de ley o administran cuentas, y siguen pasando. Es una lectura del código: se confirma al correrlas. No se encontró ninguna que escriba como soporte en los permisos y rutas cerrados con este ajuste. Quien programa corre las cinco de la tabla, las nuevas y las de `configuracion`, `plataforma`, `roles-y-permisos` y `puesta-en-marcha`; la suite completa es del coordinador.
+
+### 11. Convivencia con los pasos en curso
+
+| Paso | Qué cuidar |
+|---|---|
+| **CXC-3b-R** (Ventas y cobros `0028` a `0031`) | **Ya unido a integración.** Marcó `auditada` las variables de Ventas y cobros. Quien une SOP-1 verifica que `/configuracion/:clave` pide el motivo en las que cubre «Controles de ventas y caja», y que la contraseña puesta por otra persona se revisa en toda autorización |
+| **CT-ORI-h1** (Contabilidad `0032` y `0033`) | **Ya unido a integración.** Cambió `contabilidad/modulo.ts` e `inicio.rutas.ts`; ahí SOP-1 solo agrega la línea nueva del módulo |
+| **PL-DIA-7b** (ya unido) y siguientes | Tocan `dias-de-cuadrilla.rutas.ts`: conservar la marca de `posibles-duplicados` en sus dos `proteger` |
+| CXC-3e, 3f, 4d, 4e, 4g, 5d, 6d | Si agregan permisos o rutas, la prueba los nombra al unir; van en `soloEmpresa` |
+| Empresas de ejemplo de la demo | Su carga se hace con el propietario de cada empresa, no con soporte. En la demo tampoco se opera con `supergod` |
+
+Antes de programar, la rama de SOP-1 se pone al día con integración: este diseño se midió sobre `149e7080`, antes de esas uniones.
+
+### 12. Lo que se aplaza
+
+Nada de esto da cifras malas ni pierde datos, porque no hay clientes. **SOP-1b y SOP-1c bloquean al primer cliente:** sin ellos no se da de alta a ninguno.
+
+| Paso | Qué lleva |
+|---|---|
+| **SOP-1b** (H-3 y H-5) | Rastro completo de soporte, variables auditadas y ficha anterior de las cuentas bancarias. Detalle abajo |
+| **SOP-1c** (H-2, suplantación) | Después del alta, soporte solo recupera al propietario (R-2). Detalle abajo |
+| Sin paso | Ocultar a soporte los botones que recibirán 403 (el mensaje del servidor basta), una política en la base de datos y el autorizante propio de `funciones/segunda-persona.ts` |
+
+**SOP-1b, detalle**
+
+- **Qué se anota** en `core.bitacora_superacceso`: cada escritura de soporte, incluidas las `soloSuperacceso`; cada rechazo, incluidos los `GET` con `'nunca'`; y cada entrada a una empresa, **aunque soporte sea miembro** (hoy `cambiar-empresa-activa.ts` no la anota en ese caso).
+- **Cómo:** primero el intento (`escritura`), antes de ejecutar; si no se puede anotar, no se ejecuta. Al responder, su resultado (`escritura_resultado`, con el código HTTP y el id del intento en `detalle`), porque el guardia corre antes de saber cómo termina. El rechazo es una sola entrada (`escritura_rechazada`). La bitácora solo se agrega: el intento no se actualiza. Un intento sin resultado significa que el proceso se cortó.
+- **Qué lleva:** método, ruta, permiso e ids, **nunca el cuerpo**.
+- **Pantalla:** «Bitácora» muestra 200 entradas. Se agregan los nombres nuevos y un filtro, para que las entradas a empresas no queden tapadas.
+- **Variables que pasan a `auditada` y solo del nivel empresa:** `cuentas-por-pagar.ajustes.tope_diferencia_menor`, `.pagos.tope_diferencia` y `.diferencias.comparar_tope_en`, y `cuentas-por-liquidar.anticipos.bloquear_con_vencidos` y `.gastos_sin_documento.permitidos`. Estaban en AUD-2, «Después»; se adelantan porque hoy soporte las cambia sin motivo.
+- **`planilla.calculo.dias_por_mes` pasa a `auditada`** en este paso, sin falta. Es el divisor del salario.
+- **Otras siete, si no obligan a partir el paso** (si obligan, van justo después y antes del primer cliente): `planilla.pagos.permitir_cobro_al_custodio`, `libro-de-compras.retenciones_isr.incluye_idp`, `activos-fijos.depreciacion.primer_mes`, `inventarios.ajustes.destino_del_sobrante`, `inventarios.conteos.bloquear_bodega`, `cuentas-por-pagar.pagos.tarjeta_en_quetzales_con_deuda_extranjera` y `libro-de-ventas.destino.consumidor_final`.
+- **Cuidado con el nivel instalación:** una variable `auditada` solo se cambia con empresa activa (`NivelNoPermitido`). `dias_por_mes` y cinco de las siete (todas menos las dos de Inventarios) hoy también se fijan para la instalación. El valor que ya tenga la instalación se sigue leyendo; no se borra ni se copia.
+- **Cuentas bancarias:** todo cambio de datos deja una sola entrada `corregir` con la ficha anterior, lo haga quien lo haga. Un cambio de moneda no la duplica.
+
+**SOP-1c, lo que debe resolver su diseño**
+
+- **El alta no se deduce de `debe_cambiar_contrasena`.** Recuperar al propietario vuelve a encender esa marca y reabriría el alta: soporte podría crear usuarios otra vez. Por eso el fin del alta se guarda aparte, en `core.cuentas.alta_terminada_en`. Se llena una sola vez, cuando el propietario cambia la contraseña que le puso soporte, y nunca se vacía.
+- **Datos existentes:** la migración pone `now()` en las cuentas que ya hay, para que ninguna quede con el alta abierta por descuido.
+- **Privilegios:** la columna se suma a `actualizarSolo` de `core.cuentas` en `privilegios-restringidos.ts`. Un disparador impide cambiarla cuando ya tiene valor.
+- **El primer ingreso no basta como control:** soporte conoce la contraseña y podría hacerlo él. El aviso al propietario por un medio que soporte no controle es parte del paso; `seguridad` define cuál y qué se hace si no hay correo.
+
+### 13. Preguntas abiertas
+
+**Para el dueño** (cambia una decisión suya; no frena SOP-1):
+
+- **D-1.** En Cuentas por pagar usted acordó: «Quien registra no autoriza, salvo Propietario y superacceso». ¿Soporte deja de autorizar documentos por pagar?
+  - **a) Sí, del todo (recomendada).** Autorizar aprueba una deuda para pago y eso le toca a la empresa. El Propietario conserva su excepción, así que un negocio de una sola persona sigue igual.
+  - **b) Solo lo ajeno.** Soporte autoriza lo que registró otra persona, pero no lo propio.
+  - **c) Sigue como hoy.** Soporte autoriza todo, aunque con SOP-1 ya no registra documentos nuevos ni los paga.
+
+  Mientras no responda, vale c. El punto 6 dice qué cambia con cada respuesta.
+
+**Para `representante-del-usuario`** (no frena SOP-1):
+
+- **R-6.** `POST /cultivos/ciclos/:cicloId/presupuesto/importar` usa `cultivos.ciclos.importar`, que R-5 deja abierto. Así, soporte no puede cambiar el presupuesto a mano, pero sí traerlo de Excel, aunque R-5 cierra `ciclos.editar` porque «llevan el presupuesto». ¿Se cierra esa ruta con `'nunca'`? **Recomendación: sí,** por coherencia; importar ciclos sigue abierto. Serían 20 marcas. Mientras no responda, queda abierta, como dice R-5: no mueve dinero ni existencias.
+
+**Respondidas:** R-1 a R-5, al final de esta sección.
+
+**Para `seguridad`, antes de unir:** confirmar en el código las aperturas de `empresas.nit.corregir`, `parcelas.usos.*` y las tres rutas de la chequera.
+
+### 14. Qué se hizo con cada observación
+
+**Aceptadas y ya en los puntos 1 a 12**
+
+| Observación | Dónde quedó |
+|---|---|
+| Tres rutas heredadas de saldo inicial de Bancos con la carga cerrada (las dos revisiones) | Puntos 1, 2 y 10.4 |
+| `cuadrillas.editar` y `regenerar` | Puntos 1, 2, 3 y 10.4 |
+| Editar cuentas bancarias y chequeras | Puntos 1 a 3; la auditoría de la ficha, en SOP-1b |
+| `lotes.editar` y `ciclos.editar` | Punto 3 |
+| NIT abierto; concepto sin aprobación cerrado, con mensaje propio | Puntos 3, 7 y 10 |
+| Soporte nunca queda como autoaprobado | Punto 7 |
+| `puedeRegistrarReferencia` | Punto 7 |
+| Marca en los dos `proteger`, `Set` nuevo, HEAD, prueba de cada ruta `'consulta'` | Puntos 2 y 10 |
+| Prueba unitaria de la separación del abono | Punto 10.5 |
+| Rastro y variables de SOP-1b; suplantación en SOP-1c; las dos bloquean al primer cliente | Punto 12 |
+
+**Descartadas o aplazadas, y por qué**
+
+| Observación | Decisión | Motivo |
+|---|---|---|
+| Unir `'consulta'` y `'configura'` en un solo valor, porque las dos dejan pasar | Descartada | Prometen cosas distintas. `'consulta'` afirma que la ruta no guarda nada, y la prueba 10.4 lo exige para toda ruta que la lleve. Con un solo valor, esa promesa quedaría en un comentario que nadie comprueba |
+| Cerrar todo `hechos.reprocesar` | Descartada (R-5) | Reprocesar solo contabiliza lo que la empresa ya registró. Lo peligroso era regenerar, que se cierra por ruta. Lleva prueba con cifras |
+| Dejar abiertas la edición de cuentas y chequeras | Descartada (R-4) | Cambiar el número de una cuenta hoy no guarda el valor anterior |
+| Dejar cerrado el NIT, con el campo de solo lectura para soporte | Descartada (R-5) | Estorba el alta; no mueve dinero, exige motivo y queda auditado |
+| Cerrar `parcelas.usos.*` | Descartada (R-5) | Es carga de la finca y no mueve dinero |
+| Que las rutas heredadas exijan la carga abierta a **todos** los usuarios | Aplazada | Cambia una regla de la empresa, no la de soporte. Con `'nunca'`, soporte ya queda fuera |
+
+**Precisión a la respuesta R-1:** dice que lo de las rutas heredadas «queda anotado para BS-5», pero BS-5 ya se programó (2026-11-18), y por eso el cliente no las usa. Queda como **limpieza de Bancos, paso propio:** quitar las tres rutas y pasar a la ruta nueva las pruebas que las usen. Mientras tanto, un usuario de la empresa con el permiso todavía puede cambiar ese saldo con la carga cerrada si llama a la API directamente. Conviene hacerlo antes del primer cliente.
+
+#### SOP-1: Respuesta del representante del usuario (2026-12-23)
+
+_El dueño puede revisarla y cambiarla. D-1 no se responde aquí: es suya. Donde contradiga los puntos 1 a 13, manda esta respuesta._
+
+**R-1. Saldos iniciales: sí, mientras la carga esté abierta.**
+- La carga la cierra la empresa. Soporte no la cierra ni la reabre.
+- `POST /bancos/saldos-iniciales` y `PUT` y `DELETE /bancos/saldos-iniciales/global/:movimientoId` llevan `soporte: 'nunca'`, porque no revisan si la carga está cerrada. El cliente actual no las usa. Se quita el «riesgo menor» del punto 1.
+- Que esas rutas exijan la carga abierta a todos los usuarios, o se eliminen, queda anotado para BS-5.
+- El saldo inicial de Cultivos sigue cerrado a soporte. En Planilla, la empresa registra antes a sus trabajadores.
+
+**R-2. Usuarios y contraseñas: después del alta, soporte solo recupera al propietario (SOP-1c).**
+- **Durante el alta:** soporte crea la cuenta, el propietario, los demás usuarios y sus roles.
+- **El alta termina** cuando el propietario cambia la contraseña que le puso soporte. Desde ahí, la empresa crea usuarios, cambia contraseñas y asigna roles y permisos. Soporte ya no lo hace, ni para sí mismo.
+- **Recuperar al propietario:** con motivo, auditoría y cambio obligatorio de la contraseña en el primer ingreso. Se le avisa por un medio que soporte no controle; `seguridad` define cuál y qué se hace si no tiene correo.
+- No se agrega un interruptor.
+- Hasta SOP-1c queda como hoy, porque no hay clientes. El resumen del diseño debe decir que, mientras tanto, SOP-1 es una barrera parcial.
+
+**R-3. Soporte no rechaza solicitudes de pago de Bancos.**
+- `puedeRechazar`, `puedeCancelar` y `puedeRegistrarReferencia` le responden `false`.
+
+**R-4. Cuentas bancarias y chequeras: soporte las crea e importa, pero no las edita.**
+- `bancos.cuentas-bancarias.editar` y `bancos.chequeras.editar` pasan a `soloEmpresa`. Si soporte se equivoca al crear una, la corrige el propietario.
+- Tres rutas de la chequera llevan `soporte: 'configura'`: `PATCH …/formato`, `POST …/probado` y `POST …/adoptar`. Inactivar y reactivar quedan cerradas.
+- En una ruta marcada así, el recorte de `contexto.permisos` conserva el permiso que la propia ruta declara. Si no, `GuardiaPermiso` la rechazaría después.
+- En SOP-1b, todo cambio de datos de una cuenta bancaria guarda en la auditoría la ficha anterior, lo haga quien lo haga.
+
+**R-5. Otros permisos que señalaron los especialistas.**
+
+| Permiso o ruta | Decisión |
+|---|---|
+| `planilla.cuadrillas.editar` (incluye cerrar y reabrir) | `soloEmpresa`: puede cambiar la tarifa de jornadas ya hechas. Crear, importar y eliminar siguen abiertos |
+| `POST /contabilidad/periodos/:ejercicio/:mes/regenerar` | `soporte: 'nunca'`: anula y rehace las partidas automáticas del mes |
+| `POST /contabilidad/hechos/reprocesar` | Abierto a propósito: contabiliza lo que la empresa ya registró y quedó pendiente o con error, sin anular nada. Lleva prueba con cifras |
+| `empresas.nit.corregir` | `configura`: exige motivo y queda auditado |
+| Concepto de Bancos con `pideAprobacion: false`, al crear o editar | Cerrado a soporte, por Q-A9. Puede crear conceptos que sí piden aprobación. El rechazo dice que ese cambio lo hace la empresa |
+| `ganaderia.lotes.editar` y `cultivos.ciclos.editar` | `soloEmpresa`: mueven animales, registran la siembra y llevan el presupuesto. Crear, importar y eliminar siguen como en el punto 3 |
+| `parcelas.usos.*` | Siguen en `configura`: son parte de dejar cargada la finca y no mueven dinero |
+| `PUT /cuentas-por-cobrar/funciones` | Sigue abierta, pero un cambio de soporte nunca queda `autoaprobada`: si nadie más de la empresa puede autorizar, se rechaza |
+
+**Cifras por corregir en el diseño**
+- La clasificación queda en 262 de consulta, 263 que configuran y 325 solo de la empresa, mientras D-1 no se responda.
+- Las marcas de ruta pasan de 12 a 19: las tres heredadas, `regenerar` y las tres de la chequera.
+- El reparto 487/374 se vuelve a medir al programar.
+
+**Pruebas que se agregan**
+1. Las tres rutas heredadas con la carga cerrada: 403 a soporte y saldo sin cambio.
+2. Cambiar la tarifa con `tarifaDesde`: 403 a soporte y jornadas iguales. El propietario envía el mismo cuerpo y cambia.
+3. `regenerar`: 403 y las mismas partidas vigentes. `reprocesar`: contabiliza lo pendiente y no toca lo demás.
+4. Soporte corrige el NIT con motivo y pasa; sin motivo, el 400 de siempre.
+5. Concepto con `pideAprobacion: false`: rechazado a soporte al crear y al editar.
+6. Editar una cuenta bancaria e inactivar una chequera: 403. Asignar el formato: pasa.
+7. Las diez rutas `'consulta'`: 200 y cero filas nuevas en cada una.
+8. Rutas con dos `proteger`: el recorte se mantiene hasta el final, y ninguna escritura lleva después un `proteger()` sin permiso.
+9. `aplicarSeparacionDelAbono` no exime a soporte (unitaria).
+
+**SOP-1b y SOP-1c bloquean al primer cliente.** SOP-1b recoge estos ajustes:
+- Anotar siempre, aunque soporte sea miembro de la empresa.
+- Cubrir las escrituras `soloSuperacceso` y los `GET` rechazados.
+- Anotar el intento y luego su resultado.
+- Hacer `auditada` la variable `planilla.calculo.dias_por_mes`. Las otras siete que nombró `seguridad` también entran, si no exigen partir el paso; si lo exigen, van justo después y antes del primer cliente.
+
+**Antes de unir:** `seguridad` confirma en su revisión del código las aperturas de `empresas.nit.corregir`, `parcelas.usos.*` y las tres rutas de la chequera.
+
+**Queda para el dueño:** D-1. Mientras no responda, `documentos.autorizar` y `documentos.autorizar-propios` siguen en `configura`. No frena SOP-1.
