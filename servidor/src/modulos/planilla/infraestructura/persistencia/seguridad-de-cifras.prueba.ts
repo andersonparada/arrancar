@@ -136,11 +136,20 @@ describe('la semilla 2026', () => {
     expect(await cuenta('salarios_minimos')).toBe(6);
     expect(await cuenta('circunscripciones')).toBe(22);
     expect(await cuenta('escala_de_suspension_sin_igss')).toBe(3);
-    expect(await cuenta('parametros_legales')).toBe(22);
+    expect(await cuenta('parametros_legales')).toBe(23);
     const { rows } = await propietario.query<{ valor: string }>(
       `select valor from planilla.parametros_legales where clave = 'igss_laboral_pct' and vigente_desde = '2026-01-01'`,
     );
     expect(rows).toEqual([{ valor: '4.8300' }, { valor: '4.8300' }]);
+  });
+
+  it('PL-PROV: se carga el 8.33 % de la provisión de indemnización para que una empresa nueva pueda calcular', async () => {
+    const { rows } = await propietario.query(
+      `select valor from planilla.parametros_legales
+        where clave = 'provision_indemnizacion_fiscal_pct' and vigente_desde = '2026-01-01' and version = 1`,
+    );
+
+    expect(rows).toEqual([{ valor: '8.3300' }]);
   });
 
   it('PL-CR: el límite común del embargo se llama embargo_comun_max_pct y ya no existe el nombre viejo', async () => {
