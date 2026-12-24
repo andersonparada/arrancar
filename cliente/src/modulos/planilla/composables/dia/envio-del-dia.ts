@@ -1,12 +1,8 @@
 import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
 import { personaAEnviar } from '../trabajadores/edicion-de-alta-rapida';
-import {
-  tarjetasQueViajan,
-  type DiaEnEdicion,
-  type PersonaDelDiaEnEdicion,
-  type TarjetaEnEdicion,
-} from './edicion-del-dia';
+import { type DiaEnEdicion, type PersonaDelDiaEnEdicion, type TarjetaEnEdicion } from './edicion-del-dia';
 import { horasAEnviar, numeroAEnviar } from './numeros-del-dia';
+import { porNombre, tarjetasOrdenadas } from './orden-del-dia';
 import { causaDe, estaIncompleto, vaPorHora, type Formas } from './reglas-del-dia';
 
 export interface Contexto {
@@ -14,9 +10,12 @@ export interface Contexto {
   formas: Formas;
 }
 
-/** Los que viajan: quienes tienen situación (un prestado sin marcar no), en el orden de la lista. */
-export const quienesViajan = (dia: DiaEnEdicion): PersonaDelDiaEnEdicion[] =>
-  dia.nadieTrabajo ? [] : dia.personas.filter((p) => p.situacion !== null);
+/** Los que viajan: quienes tienen situación (un prestado sin marcar no), por nombre. */
+export function quienesViajan(dia: DiaEnEdicion): PersonaDelDiaEnEdicion[] {
+  if (dia.nadieTrabajo) return [];
+  const orden = porNombre(dia);
+  return dia.personas.filter((p) => p.situacion !== null).sort((a, b) => orden.get(a.ref)! - orden.get(b.ref)!);
+}
 
 function datosDe({ dia, formas }: Contexto, persona: PersonaDelDiaEnEdicion) {
   const presente = persona.situacion === 'presente';
@@ -54,7 +53,7 @@ function tarjetaDelEnvio({ formas }: Contexto, tarjeta: TarjetaEnEdicion, orden:
     cadaUnoEnLoSuyo: false,
     renglones: tarjeta.renglones.map((r) => ({
       persona: r.ref,
-      parte: null,
+      parte: r.parte === null ? null : String(r.parte),
       horas: forma.forma === 'hora' ? horasAEnviar(r.horas) : null,
       cantidad: esDestajo && !delGrupo ? numeroAEnviar(r.cantidad) : null,
     })),
@@ -65,11 +64,11 @@ function tarjetaDelEnvio({ formas }: Contexto, tarjeta: TarjetaEnEdicion, orden:
  * Lo que se manda al guardar: una labor sin nadie no viaja. El borrador pasa todas las labores, para no perder lo
  * escrito en ellas. Con «nadie trabajó» se conservan en la pantalla (por si fue un toque equivocado) y no viajan.
  */
-export function contenidoDelDia(contexto: Contexto, labores = tarjetasQueViajan(contexto.dia)): api.ContenidoDelDia {
+export function contenidoDelDia(contexto: Contexto, labores?: TarjetaEnEdicion[]): api.ContenidoDelDia {
   const { dia } = contexto;
   return {
     nadieTrabajo: dia.nadieTrabajo,
     personas: quienesViajan(dia).map((p) => personaDelEnvio(contexto, p)),
-    tarjetas: labores.map((t, i) => tarjetaDelEnvio(contexto, t, i + 1)),
+    tarjetas: tarjetasOrdenadas(dia, labores).map((t, i) => tarjetaDelEnvio(contexto, t, i + 1)),
   };
 }

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import type { FalloDelEnvio } from '../../composables/dia/fallos-del-envio';
 import { diaCorto } from '../../composables/dia/textos-del-dia';
 
 /** Siempre a la vista: cuántos, qué día y qué falta. Sin ventana de confirmación. */
@@ -11,8 +13,13 @@ defineProps<{
   sinBorrador: boolean;
   /** Lo que el servidor no aceptó, diciendo de quién es. */
   rechazos?: string[];
+  /** Por qué no se guardó, cuando no es de una casilla. */
+  fallo?: FalloDelEnvio | null;
+  correccion?: boolean;
+  pideMotivo?: boolean;
 }>();
-defineEmits<{ guardar: [] }>();
+const motivo = defineModel<string>('motivo', { default: '' });
+defineEmits<{ guardar: []; comparar: [] }>();
 </script>
 
 <template>
@@ -24,9 +31,26 @@ defineEmits<{ guardar: [] }>();
     <ul v-if="rechazos?.length" class="max-h-32 overflow-y-auto text-sm text-red-700 dark:text-red-400" role="alert">
       <li v-for="rechazo in rechazos" :key="rechazo">No se guardó. {{ rechazo }}</li>
     </ul>
+    <div v-if="fallo" class="space-y-2 text-sm text-red-700 dark:text-red-400" role="alert">
+      <p>{{ fallo.mensaje }}</p>
+      <BotonBase v-if="fallo.tipo === 'reintentar'" variante="secundario" pequeno @click="$emit('guardar')">
+        Reintentar
+      </BotonBase>
+      <BotonBase v-if="fallo.tipo === 'comparar'" variante="secundario" pequeno @click="$emit('comparar')">
+        Abrir y comparar
+      </BotonBase>
+    </div>
+    <CampoTexto
+      v-if="pideMotivo"
+      :model-value="motivo"
+      etiqueta="Motivo del cambio"
+      requerido
+      :longitud-maxima="300"
+      @update:model-value="motivo = String($event ?? '')"
+    />
     <p v-if="sinBorrador" class="text-xs text-tierra-600 dark:text-tierra-300">Borrador sin guardar.</p>
     <BotonBase class="min-h-12 w-full" :cargando="enviando" :deshabilitado="!!impide" @click="$emit('guardar')">
-      Guardar {{ diaCorto(fecha) }}
+      {{ correccion ? 'Guardar cambios' : `Guardar ${diaCorto(fecha)}` }}
     </BotonBase>
   </div>
 </template>

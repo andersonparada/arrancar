@@ -3,7 +3,12 @@ import { computed } from 'vue';
 import { ChevronDown, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import { escribirEnTarjeta, type DiaEnEdicion, type TarjetaEnEdicion } from '../../composables/dia/edicion-del-dia';
+import {
+  escribirEnTarjeta,
+  tieneCandado,
+  type DiaEnEdicion,
+  type TarjetaEnEdicion,
+} from '../../composables/dia/edicion-del-dia';
 import type { Formas } from '../../composables/dia/reglas-del-dia';
 import { sumaDeLaTarjeta, tituloDeTarjeta } from '../../composables/dia/textos-del-dia';
 import CantidadesDeLaLabor from './CantidadesDeLaLabor.vue';
@@ -13,6 +18,8 @@ import PersonasDeLaLabor from './PersonasDeLaLabor.vue';
 const props = defineProps<{ tarjeta: TarjetaEnEdicion; dia: DiaEnEdicion; formas: Formas; abierta: boolean }>();
 const emit = defineEmits<{ alternar: []; quitar: [] }>();
 const forma = computed(() => props.formas.get(props.tarjeta.formaDeLaborId)!);
+/** Con alguien ya en una planilla, la labor, su lugar y su total no se mueven. */
+const bloqueada = computed(() => tieneCandado(props.dia, props.tarjeta));
 const donde = computed({
   get: () => props.tarjeta.dondeTexto,
   set: (valor: string | number | null) => escribirEnTarjeta(props.tarjeta, { dondeTexto: String(valor ?? '') }),
@@ -40,11 +47,21 @@ const donde = computed({
       <p v-if="!forma.tienePrecio" class="rounded-lg bg-trigo-300/30 p-2 text-sm">
         Falta el precio de esta labor: quedará anotada y la oficina lo pone.
       </p>
-      <CantidadesDeLaLabor :tarjeta="tarjeta" :forma="forma" />
+      <fieldset :disabled="bloqueada" class="min-w-0">
+        <legend class="sr-only">Cantidades</legend>
+        <CantidadesDeLaLabor :tarjeta="tarjeta" :dia="dia" :forma="forma" />
+      </fieldset>
       <PersonasDeLaLabor :tarjeta="tarjeta" :dia="dia" :formas="formas" />
-      <CampoTexto v-model="donde" etiqueta="¿Dónde? (opcional)" :longitud-maxima="120" />
+      <fieldset :disabled="bloqueada" class="min-w-0">
+        <legend class="sr-only">Lugar</legend>
+        <CampoTexto v-model="donde" etiqueta="¿Dónde? (opcional)" :longitud-maxima="120" />
+      </fieldset>
+      <p v-if="bloqueada" class="text-xs">Tiene gente que ya está en una planilla: no se puede quitar ni cambiar.</p>
       <div class="flex justify-between gap-2">
-        <BotonBase variante="fantasma" pequeno :icono="Trash2" @click="emit('quitar')">Quitar labor</BotonBase>
+        <BotonBase v-if="!bloqueada" variante="fantasma" pequeno :icono="Trash2" @click="emit('quitar')">
+          Quitar labor
+        </BotonBase>
+        <span v-else />
         <BotonBase variante="secundario" pequeno @click="emit('alternar')">Listo</BotonBase>
       </div>
     </div>

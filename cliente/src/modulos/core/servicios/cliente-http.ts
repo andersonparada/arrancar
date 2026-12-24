@@ -43,7 +43,15 @@ interface Peticion {
   ruta: string;
   consulta?: Consulta;
   cuerpo?: unknown;
+  /** Se corta a los tantos milisegundos, como si no hubiera señal. */
+  limiteMs?: number;
 }
+
+/** Para lo que no puede quedarse esperando con mala señal. */
+export type OpcionesDeEnvio = Pick<Peticion, 'limiteMs'>;
+
+const sinConexion = () =>
+  new ErrorApi(0, { codigo: 'sin_conexion', mensaje: 'No hay conexión con el servidor. Revise su internet.' });
 
 interface CuerpoDeError {
   error?: { codigo?: string; mensaje?: string; detalles?: unknown };
@@ -64,12 +72,12 @@ export class ClienteHttp {
     return this.enviar<T>({ metodo: 'GET', ruta, consulta });
   }
 
-  crear<T>(ruta: string, cuerpo?: unknown): Promise<T> {
-    return this.enviar<T>({ metodo: 'POST', ruta, cuerpo });
+  crear<T>(ruta: string, cuerpo?: unknown, opciones?: OpcionesDeEnvio): Promise<T> {
+    return this.enviar<T>({ metodo: 'POST', ruta, cuerpo, ...opciones });
   }
 
-  reemplazar<T>(ruta: string, cuerpo?: unknown): Promise<T> {
-    return this.enviar<T>({ metodo: 'PUT', ruta, cuerpo });
+  reemplazar<T>(ruta: string, cuerpo?: unknown, opciones?: OpcionesDeEnvio): Promise<T> {
+    return this.enviar<T>({ metodo: 'PUT', ruta, cuerpo, ...opciones });
   }
 
   modificar<T>(ruta: string, cuerpo?: unknown): Promise<T> {
@@ -108,12 +116,16 @@ export class ClienteHttp {
   private async enviar<T>(peticion: Peticion): Promise<T> {
     const respuesta = await this.llamar(peticion);
     if (respuesta.status === 204) return undefined as T;
-    const datos: unknown = await respuesta.json().catch(() => null);
+    const datos: unknown = await respuesta.json().catch((error: unknown) => {
+      // El límite también corta la lectura: una respuesta a medias no es una respuesta vacía.
+      if (error instanceof DOMException) throw sinConexion();
+      return null;
+    });
     if (!respuesta.ok) throw this.errorDe(respuesta.status, datos as CuerpoDeError | null);
     return datos as T;
   }
 
-  private async llamar({ metodo, ruta, consulta, cuerpo }: Peticion): Promise<Response> {
+  private async llamar({ metodo, ruta, consulta, cuerpo, limiteMs }: Peticion): Promise<Response> {
     const esFormulario = cuerpo instanceof FormData;
     try {
       return await fetch(this.url(ruta, consulta), {
@@ -121,12 +133,10 @@ export class ClienteHttp {
         credentials: 'same-origin',
         headers: cuerpo && !esFormulario ? { 'Content-Type': 'application/json' } : undefined,
         body: esFormulario ? cuerpo : cuerpo ? JSON.stringify(cuerpo) : undefined,
+        signal: limiteMs ? AbortSignal.timeout(limiteMs) : undefined,
       });
     } catch {
-      throw new ErrorApi(0, {
-        codigo: 'sin_conexion',
-        mensaje: 'No hay conexión con el servidor. Revise su internet.',
-      });
+      throw sinConexion();
     }
   }
 

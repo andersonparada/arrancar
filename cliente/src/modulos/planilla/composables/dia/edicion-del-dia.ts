@@ -1,50 +1,10 @@
 import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
+import type { DiaEnEdicion, PersonaDelDiaEnEdicion, RenglonEnEdicion, TarjetaEnEdicion } from './tipos-del-dia';
 import { personaNueva, type PersonaEnEdicion } from '../trabajadores/edicion-de-alta-rapida';
 
-/** El día mientras se anota. Las funciones de este archivo lo cambian en su sitio; no hay Vue aquí. */
-export interface PersonaDelDiaEnEdicion {
-  /** Su ficha, o `nueva-N` si todavía no la tiene. */
-  ref: string;
-  trabajadorId: string | null;
-  nombre: string;
-  codigo: string;
-  /** Nula: un prestado que todavía no se marcó; no viaja. */
-  situacion: api.SituacionDelDia | null;
-  medioDia: boolean;
-  /** La suya; nula usa la que se respondió para todos. */
-  causa: api.CausaDelDiaIncompleto | null;
-  horasExtra: string;
-  conSueldo: boolean;
-  conAusencia: boolean;
-  yaAnotado: number;
-  horasDeJornada: number;
-  nueva: PersonaEnEdicion | null;
-  primerDia: string;
-  motivoDelPrimerDia: string;
-}
+export type * from './tipos-del-dia';
 
-export interface RenglonEnEdicion {
-  ref: string;
-  cantidad: string;
-  horas: string;
-}
-
-export interface TarjetaEnEdicion {
-  clave: number;
-  formaDeLaborId: string;
-  dondeTexto: string;
-  modo: api.ModoDeCantidad;
-  total: string;
-  renglones: RenglonEnEdicion[];
-}
-
-export interface DiaEnEdicion {
-  nadieTrabajo: boolean;
-  causaComun: api.CausaDelDiaIncompleto | null;
-  personas: PersonaDelDiaEnEdicion[];
-  tarjetas: TarjetaEnEdicion[];
-}
-
+/** Las funciones de este archivo cambian el día en su sitio; no hay Vue aquí. */
 export const diaVacio = (): DiaEnEdicion => ({ nadieTrabajo: false, causaComun: null, personas: [], tarjetas: [] });
 
 export function personaDeLaLista(persona: api.PersonaDeLaPantalla): PersonaDelDiaEnEdicion {
@@ -60,6 +20,7 @@ export function personaDeLaLista(persona: api.PersonaDeLaPantalla): PersonaDelDi
     nueva: null,
     primerDia: '',
     motivoDelPrimerDia: '',
+    candado: null,
   };
 }
 
@@ -89,17 +50,42 @@ export const tarjetaNueva = (clave: number, forma: api.FormaDeLaPantalla): Tarje
   renglones: [],
 });
 
-export const renglonNuevo = (ref: string): RenglonEnEdicion => ({ ref, cantidad: '', horas: '' });
+export const renglonNuevo = (ref: string): RenglonEnEdicion => ({ ref, parte: null, cantidad: '', horas: '' });
+
+/** Al cambiar en cuántas labores está alguien, lo que se había partido a mano deja de valer. */
+export function olvidarPartes(dia: DiaEnEdicion, refs: readonly string[]): void {
+  for (const renglon of dia.tarjetas.flatMap((t) => t.renglones)) {
+    if (refs.includes(renglon.ref)) renglon.parte = null;
+  }
+}
+
+/** Con «Total del grupo», las cantidades de cada quien salen del reparto: si cambia el total o la gente, ya no valen. */
+function vaciarReparto(tarjeta: TarjetaEnEdicion): void {
+  if (tarjeta.modo !== 'total_del_grupo') return;
+  for (const renglon of tarjeta.renglones) renglon.cantidad = '';
+}
 
 /** Lo que se escribe en la labor misma: dónde, cómo se cuenta y el total. */
-export const escribirEnTarjeta = (
+export function escribirEnTarjeta(
   tarjeta: TarjetaEnEdicion,
   cambios: Partial<Pick<TarjetaEnEdicion, 'dondeTexto' | 'modo' | 'total'>>,
-): void => void Object.assign(tarjeta, cambios);
+): void {
+  const otroTotal = cambios.total !== undefined && cambios.total !== tarjeta.total;
+  Object.assign(tarjeta, cambios);
+  if (otroTotal) vaciarReparto(tarjeta);
+}
 
-export const escribirEnRenglon = (renglon: RenglonEnEdicion, campo: 'cantidad' | 'horas', valor: string): void => {
-  renglon[campo] = valor;
-};
+/** Con otras horas, las partes que se habían elegido esa persona dejan de valer. */
+export function escribirEnRenglon(
+  dia: DiaEnEdicion,
+  renglon: RenglonEnEdicion,
+  cambios: Partial<Pick<RenglonEnEdicion, 'cantidad' | 'horas'>>,
+): void {
+  if (cambios.horas !== undefined && cambios.horas !== renglon.horas) olvidarPartes(dia, [renglon.ref]);
+  Object.assign(renglon, cambios);
+}
+
+export const elegirParte = (renglon: RenglonEnEdicion, parte: number | null): void => void (renglon.parte = parte);
 
 export function agregarTarjeta(dia: DiaEnEdicion, forma: api.FormaDeLaPantalla): TarjetaEnEdicion {
   const clave = Math.max(0, ...dia.tarjetas.map((t) => t.clave)) + 1;
@@ -108,14 +94,25 @@ export function agregarTarjeta(dia: DiaEnEdicion, forma: api.FormaDeLaPantalla):
   return tarjeta;
 }
 
-export const quitarTarjeta = (dia: DiaEnEdicion, clave: number): void => {
+export const tieneCandado = (dia: DiaEnEdicion, tarjeta: TarjetaEnEdicion): boolean =>
+  dia.personas.some((p) => p.candado !== null && tarjeta.renglones.some((r) => r.ref === p.ref));
+
+export function quitarTarjeta(dia: DiaEnEdicion, clave: number): void {
+  const quitada = dia.tarjetas.find((t) => t.clave === clave);
+  if (!quitada || tieneCandado(dia, quitada)) return;
+  olvidarPartes(
+    dia,
+    quitada.renglones.map((r) => r.ref),
+  );
   dia.tarjetas = dia.tarjetas.filter((t) => t.clave !== clave);
-};
+}
 
 /** Un toque pone a la persona en la labor y el siguiente la quita. */
-export function tocarEnTarjeta(tarjeta: TarjetaEnEdicion, ref: string): void {
+export function tocarEnTarjeta(tarjeta: TarjetaEnEdicion, ref: string, dia?: DiaEnEdicion): void {
+  if (dia) olvidarPartes(dia, [ref]);
   const esta = tarjeta.renglones.some((r) => r.ref === ref);
   tarjeta.renglones = esta ? tarjeta.renglones.filter((r) => r.ref !== ref) : [...tarjeta.renglones, renglonNuevo(ref)];
+  vaciarReparto(tarjeta);
 }
 
 export const presentes = (dia: DiaEnEdicion): PersonaDelDiaEnEdicion[] =>
@@ -131,30 +128,51 @@ export const tarjetasQueViajan = (dia: DiaEnEdicion): TarjetaEnEdicion[] =>
 export const sinLabor = (dia: DiaEnEdicion): PersonaDelDiaEnEdicion[] =>
   presentes(dia).filter((p) => tarjetasDe(dia, p.ref).length === 0);
 
+/** A quienes todavía se les puede dar labor: los que no tienen y no están ya en una planilla. */
+export const porRepartir = (dia: DiaEnEdicion): PersonaDelDiaEnEdicion[] =>
+  sinLabor(dia).filter((p) => p.candado === null);
+
 /** «Todos los que quedan»: quienes vinieron y todavía no tienen ninguna labor. */
 export function agregarLosQueQuedan(dia: DiaEnEdicion, tarjeta: TarjetaEnEdicion): void {
-  tarjeta.renglones.push(...sinLabor(dia).map((p) => renglonNuevo(p.ref)));
+  const quedan = porRepartir(dia);
+  if (!quedan.length) return;
+  tarjeta.renglones.push(...quedan.map((p) => renglonNuevo(p.ref)));
+  vaciarReparto(tarjeta);
 }
 
 /** Quien deja de estar presente sale de las labores y pierde lo que solo aplica a quien vino. */
 export function marcar(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion, situacion: api.SituacionDelDia): void {
+  if (persona.candado !== null) return;
   persona.situacion = situacion;
   if (situacion === 'presente') return;
   persona.medioDia = false;
   persona.causa = null;
   persona.horasExtra = '';
-  for (const tarjeta of dia.tarjetas) tarjeta.renglones = tarjeta.renglones.filter((r) => r.ref !== persona.ref);
+  for (const tarjeta of tarjetasDe(dia, persona.ref)) {
+    tarjeta.renglones = tarjeta.renglones.filter((r) => r.ref !== persona.ref);
+    vaciarReparto(tarjeta);
+  }
+}
+
+/** «No estaba ese día»: queda sin marcar y no viaja; al corregir, con eso sale del día. */
+export function sacarDelDia(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion): void {
+  if (persona.candado !== null) return;
+  marcar(dia, persona, 'falto');
+  olvidarPartes(dia, [persona.ref]);
+  persona.situacion = null;
 }
 
 export function ponerMedioDia(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion, medioDia: boolean): void {
+  if (persona.candado !== null) return;
   marcar(dia, persona, 'presente');
+  olvidarPartes(dia, [persona.ref]);
   persona.medioDia = medioDia;
   if (!medioDia) persona.causa = null;
 }
 
 /** Todos los presentes van de medio día: la siguiente pulsación los devuelve al día entero. */
 export const todosDeMedioDia = (dia: DiaEnEdicion): boolean => {
-  const vinieron = presentes(dia);
+  const vinieron = presentes(dia).filter((p) => p.candado === null);
   return vinieron.length > 0 && vinieron.every((p) => p.medioDia);
 };
 
@@ -204,6 +222,7 @@ export const personaSinFicha = (nueva: PersonaEnEdicion, horasDeJornada: number)
   nueva,
   primerDia: '',
   motivoDelPrimerDia: '',
+  candado: null,
 });
 
 export function quitarPersona(dia: DiaEnEdicion, ref: string): void {

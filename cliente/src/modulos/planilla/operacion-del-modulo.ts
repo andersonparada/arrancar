@@ -1,4 +1,4 @@
-import { CalendarDays, ClipboardCheck, HandCoins, PenLine, Receipt } from 'lucide-vue-next';
+import { CalendarDays, HandCoins, PenLine, Receipt } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import { VENTANAS_PLANILLA } from './textos';
@@ -86,13 +86,6 @@ export const ENTRADAS_DE_OPERACION: EntradaMenu[] = [
     icono: Receipt,
     seccion: 'operacion',
     permiso: 'planilla.planillas.ver',
-  },
-  {
-    titulo: VENTANAS_PLANILLA.asistenciaDeCuadrilla.titulo,
-    ruta: '/planilla/asistencia',
-    icono: ClipboardCheck,
-    seccion: 'operacion',
-    permiso: 'planilla.novedades.crear',
   },
   {
     titulo: VENTANAS_PLANILLA.pagos.titulo,

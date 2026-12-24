@@ -117,7 +117,7 @@ export const VENTANAS_PLANILLA = {
     editar: 'Editar cuadrilla',
   },
   jornadas: {
-    titulo: 'Jornadas de cuadrilla',
+    titulo: 'Contratistas y gente sin nombre',
     descripcion: 'Lo que hizo cada cuadrilla en el día. Repártalo entre las personas para que se les pague.',
     nueva: 'Anotar jornada',
     repartir: 'Repartir la jornada',

@@ -8,6 +8,7 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import ConceptosDeLaCaptura from '../componentes/novedades/ConceptosDeLaCaptura.vue';
+import EnlaceAAsistencia from '../componentes/novedades/EnlaceAAsistencia.vue';
 import PincelDeLaGrilla from '../componentes/novedades/PincelDeLaGrilla.vue';
 import TablaDeLaGrilla from '../componentes/novedades/TablaDeLaGrilla.vue';
 import { numeroDePlanilla } from '../composables/planillas/edicion-de-planilla';
@@ -35,7 +36,9 @@ const enBorrador = computed(() => planilla.value?.estado === 'borrador');
       :titulo="VENTANAS_PLANILLA.capturaDeNovedades.titulo"
       :descripcion="`Planilla ${numeroDePlanilla(planilla)} · del ${formatearFecha(planilla.desde)} al ${formatearFecha(planilla.hasta)}`"
       :volver="volver"
-    />
+    >
+      <EnlaceAAsistencia />
+    </EncabezadoPagina>
     <EstadoVacio
       v-if="!enBorrador"
       :icono="Undo2"

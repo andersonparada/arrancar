@@ -5,17 +5,19 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
+import PreciosPendientes from '../componentes/dias-pendientes/PreciosPendientes.vue';
 import FiltrosDeLabores from '../componentes/labores/FiltrosDeLabores.vue';
 import PreciosQueNoAlcanzan from '../componentes/labores/PreciosQueNoAlcanzan.vue';
 import VentanaDeLabor from '../componentes/labores/VentanaDeLabor.vue';
 import VentanaDePrecio from '../componentes/labores/VentanaDePrecio.vue';
+import { precioAPoner } from '../composables/dias-pendientes/precio-a-poner';
 import { usarLabores } from '../composables/labores/usar-labores';
 import { VENTANAS_PLANILLA } from '../textos';
 
 const ventana = VENTANAS_PLANILLA.labores;
 const puedeCrear = usarSesion().puede('planilla.labores.crear');
 const pantalla = usarLabores();
-const { labores, visibles, cortos, cargando, texto, conInactivas, ventanaDeLabor: nueva } = pantalla;
+const { preciosPendientes, labores, visibles, cortos, cargando, texto, conInactivas, ventanaDeLabor: nueva } = pantalla;
 const precio = pantalla.ventanaDePrecio;
 </script>
 
@@ -26,6 +28,8 @@ const precio = pantalla.ventanaDePrecio;
         {{ ventana.nuevo }}
       </BotonBase>
     </EncabezadoPagina>
+
+    <PreciosPendientes :precios="preciosPendientes" class="mb-4" @poner="precio.abrir(precioAPoner($event))" />
 
     <PreciosQueNoAlcanzan
       v-if="cortos.length"

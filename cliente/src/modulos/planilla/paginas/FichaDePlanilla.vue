@@ -4,6 +4,7 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import PendientesDeLaPlanilla from '../componentes/dias-pendientes/PendientesDeLaPlanilla.vue';
 import AccionesDeLaPlanilla from '../componentes/planillas/AccionesDeLaPlanilla.vue';
 import PanelesDeLaPlanilla from '../componentes/planillas/PanelesDeLaPlanilla.vue';
 import PestanasDeLaPlanilla from '../componentes/planillas/PestanasDeLaPlanilla.vue';
@@ -62,6 +63,12 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: 
       :recibos="ficha.recibos.value.length"
     />
 
+    <PendientesDeLaPlanilla
+      v-if="planilla.tipo !== 'finiquito' && planilla.estado !== 'anulada'"
+      :desde="planilla.desde"
+      :hasta="planilla.hasta"
+      @cambio="ficha.recargar"
+    />
     <PestanasDeLaPlanilla v-model="pestana" :pestanas="ficha.pestanas.value" />
     <PanelesDeLaPlanilla :ficha="ficha" :pestana="pestana" />
     <VentanasDeLaPlanilla :ficha="ficha" />

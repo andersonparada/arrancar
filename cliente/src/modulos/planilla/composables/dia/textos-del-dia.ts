@@ -111,3 +111,14 @@ export function textoDeLaBarra(dia: DiaEnEdicion, propuesta: Propuesta): string 
   const igual = propuesta.fecha && igualQueLaPropuesta(dia, propuesta.refs);
   return igual ? `${texto}, igual que el ${diaCorto(propuesta.fecha!)}` : texto;
 }
+
+/** Lo que va a pasar al anular, antes de confirmarlo. */
+export function resumenDeAnulacion(dia: {
+  fecha: string;
+  cuadrilla: string;
+  personas: unknown[];
+  tarjetas: unknown[];
+}) {
+  const labores = `${dia.tarjetas.length} ${dia.tarjetas.length === 1 ? 'labor' : 'labores'}`;
+  return `Se anula el ${diaCorto(dia.fecha)} de ${dia.cuadrilla}: ${personasEn(dia.personas.length)} y ${labores}. Lo anotado deja de pagarse y la fecha queda libre para anotarla de nuevo.`;
+}

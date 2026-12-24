@@ -7,6 +7,13 @@ export type * from './dias-de-cuadrilla.tipos';
 
 const RUTA = '/planilla/dias-de-cuadrilla';
 
+/**
+ * Con mala señal una petición puede quedarse minutos sin fallar. El día se da por no enviado a los 25 segundos (el
+ * reintento lleva la misma clave); el borrador y la pregunta por parecidos, que van antes, esperan menos.
+ */
+export const LIMITE_DEL_DIA_MS = 25_000;
+export const LIMITE_DE_APOYO_MS = 8_000;
+
 /** El día de la cuadrilla: preparar la pantalla, guardar el día y lo que ayuda a armarlo. */
 export class ApiDiasDeCuadrilla {
   constructor(private readonly http: ClienteHttp) {}
@@ -20,12 +27,38 @@ export class ApiDiasDeCuadrilla {
   }
 
   guardar(dia: tipos.DiaPorGuardar) {
-    return this.http.crear<tipos.RespuestaDelDia>(RUTA, dia);
+    return this.http.crear<tipos.RespuestaDelDia>(RUTA, dia, { limiteMs: LIMITE_DEL_DIA_MS });
   }
 
-  guardarBorrador(consulta: tipos.ConsultaDelDia, contenido: tipos.ContenidoDelDia) {
-    const cuerpo = { ...consulta, contenido, versionBase: null };
-    return this.http.reemplazar<{ guardadoEn: string }>(`${RUTA}/borrador`, cuerpo);
+  obtener(diaId: string) {
+    return this.http.obtener<tipos.DiaGuardado>(`${RUTA}/${diaId}`);
+  }
+
+  corregir(diaId: string, correccion: tipos.CorreccionPorGuardar) {
+    const opciones = { limiteMs: LIMITE_DEL_DIA_MS };
+    return this.http.reemplazar<tipos.RespuestaDelDia>(`${RUTA}/${diaId}`, correccion, opciones);
+  }
+
+  anular(diaId: string, motivo: string) {
+    return this.http.crear<tipos.RespuestaDelDia>(`${RUTA}/${diaId}/anular`, { motivo });
+  }
+
+  pendientes() {
+    return this.http.obtener<tipos.PendientesDeDias>(`${RUTA}/pendientes`);
+  }
+
+  atender(revisionId: string, atencion: tipos.AtencionPorGuardar) {
+    return this.http.crear<tipos.RespuestaDelDia>(`${RUTA}/revisiones/${revisionId}/atender`, atencion);
+  }
+
+  sinTrabajo(asistenciaId: string, motivo: string) {
+    return this.http.crear<tipos.RespuestaDelDia>(`${RUTA}/asistencias/${asistenciaId}/sin-trabajo`, { motivo });
+  }
+
+  guardarBorrador(consulta: tipos.ConsultaDelDia, contenido: tipos.ContenidoDelDia, versionBase: number | null = null) {
+    const cuerpo = { ...consulta, contenido, versionBase };
+    const opciones = { limiteMs: LIMITE_DE_APOYO_MS };
+    return this.http.reemplazar<{ guardadoEn: string }>(`${RUTA}/borrador`, cuerpo, opciones);
   }
 
   descartarBorrador(consulta: tipos.ConsultaDelDia) {
@@ -45,7 +78,8 @@ export class ApiDiasDeCuadrilla {
   }
 
   posiblesDuplicados(personas: PersonaDeAltaRapida[]) {
-    return this.http.crear<{ posibles: boolean[] }>(`${RUTA}/posibles-duplicados`, { personas });
+    const opciones = { limiteMs: LIMITE_DE_APOYO_MS };
+    return this.http.crear<{ posibles: boolean[] }>(`${RUTA}/posibles-duplicados`, { personas }, opciones);
   }
 }
 

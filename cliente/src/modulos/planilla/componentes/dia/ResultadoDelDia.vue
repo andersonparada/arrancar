@@ -6,8 +6,10 @@ import type { ResultadoDelDiaGuardado } from '../../composables/dia/usar-envio-d
 
 /** «Guardado», las sumas para revisarlas contra el cuaderno y el día que sigue. */
 const props = defineProps<{ resultado: ResultadoDelDiaGuardado; siguiente: string | null }>();
-defineEmits<{ seguir: [fecha: string] }>();
-const titulo = computed(() => `Guardado el ${diaCorto(props.resultado.fecha)}`);
+defineEmits<{ seguir: [fecha: string]; abrir: [] }>();
+const titulo = computed(
+  () => `${props.resultado.correccion ? 'Cambios guardados del' : 'Guardado el'} ${diaCorto(props.resultado.fecha)}`,
+);
 </script>
 
 <template>
@@ -22,5 +24,6 @@ const titulo = computed(() => `Guardado el ${diaCorto(props.resultado.fecha)}`);
     <BotonBase v-if="siguiente" class="w-full" @click="$emit('seguir', siguiente)">
       Seguir con el {{ diaCorto(siguiente) }}
     </BotonBase>
+    <BotonBase class="w-full" variante="fantasma" @click="$emit('abrir')">Abrir lo guardado</BotonBase>
   </section>
 </template>

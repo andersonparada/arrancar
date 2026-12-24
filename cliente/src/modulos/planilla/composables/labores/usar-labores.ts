@@ -2,6 +2,7 @@ import { computed, ref, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
+import { usarPendientes } from '../dias-pendientes/usar-pendientes';
 import { apiLabores } from '../../servicios/labores.api';
 import type { Labor, PrecioQueNoAlcanza } from '../../servicios/labores.tipos';
 import { detallesDeLaTarjeta, filtrarLabores } from './detalles-de-labor';
@@ -38,7 +39,11 @@ export function usarLabores() {
   );
   const irALaFicha = (labor: Labor) => router.push({ name: 'planilla.labores.ficha', params: { laborId: labor.id } });
 
+  const pendientes = usarPendientes();
+  const recargar = () => Promise.all([lista.cargar(), cortos.cargar(), pendientes.cargar()]);
+
   return {
+    preciosPendientes: computed(() => pendientes.textosDePrecios.value(pendientes.datos.value.precios)),
     labores: lista.datos,
     cargando: lista.cargando,
     fallo: lista.fallo,
@@ -46,6 +51,6 @@ export function usarLabores() {
     cortos: computed(() => preciosCortos(cortos.datos.value, hoyEnIso(), FORMATOS)),
     ...usarBusqueda(lista.datos),
     ventanaDeLabor: usarVentanaDeLabor(irALaFicha),
-    ventanaDePrecio: usarVentanaDePrecio(async () => Promise.all([lista.cargar(), cortos.cargar()])),
+    ventanaDePrecio: usarVentanaDePrecio(recargar),
   };
 }

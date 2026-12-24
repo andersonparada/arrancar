@@ -15,6 +15,7 @@ import PersonasNuevasDelDia from './PersonasNuevasDelDia.vue';
  */
 const props = defineProps<{ pantalla: ReturnType<typeof usarPantallaDelDia> }>();
 const { dia, formas, altas, envio, borrador, barra, pantalla: datos, puedeVerLabores } = props.pantalla;
+const { guardado, comparacion } = props.pantalla;
 
 const raiz = ref<HTMLElement | null>(null);
 // Se espera a que termine de guardar: mientras tanto el contenido está `inert` y no toma el foco.
@@ -68,13 +69,18 @@ watch(
       />
     </div>
     <BarraDeGuardar
+      v-model:motivo="envio.motivo.value"
       :texto="barra"
       :fecha="datos!.fecha"
       :impide="envio.impide.value"
       :enviando="envio.guardando.value"
       :rechazos="envio.rechazos.value"
       :sin-borrador="borrador.sinGuardar.value"
+      :fallo="envio.fallo.value"
+      :correccion="!!guardado"
+      :pide-motivo="envio.pideMotivo.value"
       @guardar="envio.guardar"
+      @comparar="comparacion.comparar"
     />
   </div>
 </template>

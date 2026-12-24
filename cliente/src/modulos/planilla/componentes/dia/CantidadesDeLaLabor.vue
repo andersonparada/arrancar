@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import { escribirEnTarjeta, type TarjetaEnEdicion } from '../../composables/dia/edicion-del-dia';
+import { escribirEnTarjeta, type DiaEnEdicion, type TarjetaEnEdicion } from '../../composables/dia/edicion-del-dia';
 import { malEscrito } from '../../composables/dia/numeros-del-dia';
 import { enPlural } from '../../composables/dia/textos-del-dia';
 import type { FormaDeLaPantalla, ModoDeCantidad } from '../../servicios/dias-de-cuadrilla.tipos';
@@ -8,7 +8,7 @@ import OpcionesDelDia from './OpcionesDelDia.vue';
 import RepetirATodos from './RepetirATodos.vue';
 
 /** A destajo: cada uno lo suyo o un total que reparte el sistema. Por hora, las mismas horas de un solo golpe. */
-const props = defineProps<{ tarjeta: TarjetaEnEdicion; forma: FormaDeLaPantalla }>();
+const props = defineProps<{ tarjeta: TarjetaEnEdicion; dia: DiaEnEdicion; forma: FormaDeLaPantalla }>();
 const MODOS: Record<ModoDeCantidad, string> = { por_persona: 'Cada uno lo suyo', total_del_grupo: 'Total del grupo' };
 
 const cambiarTotal = (valor: string | number | null | undefined) =>
@@ -36,6 +36,7 @@ const cambiarModo = (modo: ModoDeCantidad) => escribirEnTarjeta(props.tarjeta, {
         (forma.forma === 'hora' || (forma.forma === 'destajo' && tarjeta.modo === 'por_persona'))
       "
       :tarjeta="tarjeta"
+      :dia="dia"
       :forma="forma"
     />
   </div>

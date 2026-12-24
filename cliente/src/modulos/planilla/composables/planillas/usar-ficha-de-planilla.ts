@@ -127,6 +127,7 @@ export function usarFichaDePlanilla(planillaId: string) {
     irAPagar: () => router.push({ name: 'planilla.planillas.pagar', params: { planillaId } }),
     cargando: carga.cargando,
     fallo: carga.fallo,
+    recargar: carga.recargar,
     ...datos,
     ...permisos,
     pestanas: usarPestanas(datos, permisos.veNovedades),

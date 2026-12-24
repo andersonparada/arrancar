@@ -8145,7 +8145,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   fecha, labor, forma, cantidad, precio e importe; los complementos dicen sus fechas y los días cortados por la lluvia o la empresa
   se anotan. El libro de salarios lleva los días de verdad trabajados y, a destajo, las horas cuando se conocen. Por confirmar: «Se
   pagó aparte» va en su renglón, sin labor. Migración Planilla `0113`. Decisiones y pendientes en
-  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.8.
 - **2026-12-23, CT-ORI-h: diseño corregido y aprobado.** Con los dictámenes de `contador-guatemala` y de la revisión técnica y la respuesta del
   representante a P-1 a P-7. Anular algo que recogió la apertura lleva su partida, que al rearmar se anula y se vuelve a hacer; lo que el motor aún
   no sepa resolver queda visible en todos los módulos desde h1. Tres columnas nuevas y un disparador en Contabilidad (`0032` y `0033`). Pasos: h1, h2
@@ -8156,11 +8155,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   distinto y se anula, con rastro. Lo que ya está en una planilla no cambia; quien no ve a alguien del día no lo toca; el motivo se pide solo a
   quien corrige lo de otro o con la planilla ya calculada; con el finiquito aprobado se guarda y se avisa. Decisiones y pendientes en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.8.
-- **2026-12-23 — Planilla PL-DIA-7a (pantalla «El día de la cuadrilla»).** En celular y escritorio, sin Cultivos: quién vino, por qué fue
-  medio día, horas de más, labores escritas una sola vez, «Total del grupo», sumas, altas de personas nuevas y borrador. Meta de 30
-  personas y 6 labores: unos 20 toques sobre un día propuesto y 60 el primer día, contados sin medir en celular. El servidor gana la lista
-  de cuadrillas y la búsqueda de personas para el día (por revisar por `seguridad`). Corregir, reintento y pendientes son de PL-DIA-7b.
-  Decisiones en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.8.
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.8.
 - **2026-12-23 — Core ARC-1 (firma de la imagen antes de sharp; servidor).** Solo llega a sharp lo que empieza como JPEG, PNG o WebP: un SVG
   grande, aunque se anuncie como PNG, ya no puede agotar la memoria (hallazgo A2 de `docs/modulos/seguridad-de-archivos.md`). El logo de
   Apariencia no cambia. Sin migraciones. Falta la revisión de `seguridad`.
@@ -8183,3 +8178,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — Planilla PL-8b (control al pagar el finiquito).** No se paga un finiquito con un embargo que no se consideró o que
   cambió lo que se retiene: se anula la planilla y se calcula otra. No hay forma de saltarlo. Migraciones Planilla `0121` y `0122`. Del
   paso PL-8b sigue pendiente pagar las retenciones a terceros. Decisiones en `docs/modulos/diseno-planilla.md`, fila PL-8b.
+- **2026-12-23 — Planilla PL-DIA-7a (pantalla «El día de la cuadrilla»).** En celular y escritorio, sin Cultivos: quién vino, por qué fue
+  medio día, horas de más, labores escritas una sola vez, «Total del grupo», sumas, altas de personas nuevas y borrador. Meta de 30
+  personas y 6 labores: unos 20 toques sobre un día propuesto y 60 el primer día, contados sin medir en celular. El servidor gana la lista
+  de cuadrillas y la búsqueda de personas para el día (por revisar por `seguridad`). Corregir, reintento y pendientes son de PL-DIA-7b.
+  Decisiones en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.10.
+- **2026-12-23 — Planilla PL-DIA-7b (corregir, reintentar y atender el día de la cuadrilla; cliente).** El día se corrige y se anula en la misma
+  pantalla, un envío que falla se reintenta sin duplicar, la semana se ve de un vistazo, los pendientes se atienden desde la planilla y los
+  precios pendientes se ponen ahí o en «Labores y precios». «Jornadas de cuadrilla» pasa a «Contratistas y gente sin nombre» y «Asistencia
+  del día» sale del menú. Sin probar en navegador. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.11.

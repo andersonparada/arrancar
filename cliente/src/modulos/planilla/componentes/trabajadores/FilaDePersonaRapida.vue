@@ -15,6 +15,8 @@ import CamposDeVecindad from './CamposDeVecindad.vue';
  */
 const props = defineProps<{
   numero: number;
+  /** Con nombre ya escrito, la ficha se llama así en vez de «Persona N». */
+  titulo?: string;
   posicion: number;
   errores: Record<string, string>;
   departamentos: Departamento[];
@@ -34,14 +36,14 @@ const erroresDeVecindad = (): Record<string, string> => ({
 
 <template>
   <fieldset class="space-y-3 rounded-xl p-3 ring-1 ring-tierra-200 dark:ring-tierra-700">
-    <legend class="sr-only">Persona {{ numero }}</legend>
+    <legend class="sr-only">{{ titulo ?? `Persona ${numero}` }}</legend>
     <div class="flex items-center justify-between gap-2">
-      <p class="text-sm font-semibold">Persona {{ numero }}</p>
+      <p class="text-sm font-semibold">{{ titulo ?? `Persona ${numero}` }}</p>
       <BotonBase
         variante="fantasma"
         pequeno
         :icono="Trash2"
-        :aria-label="`Quitar a la persona ${numero}`"
+        :aria-label="`Quitar a ${titulo ?? `la persona ${numero}`}`"
         @click="$emit('quitar')"
       />
     </div>
