@@ -11,6 +11,14 @@ function llaveDe(linea: LineaPlanificada, proveedor: DatosDeProveedor | undefine
 
 const tieneMonto = (linea: LineaPlanificada) => linea.debe > 0 || linea.haber > 0;
 
+type CuentaHallada = { cuentaId: string; rol: LineaSinNumerar['rol']; llave: string | null };
+
+/** Lo que guarda una línea cuya cuenta ya se conocía. */
+function funcionConocida(linea: LineaPlanificada, llave: string | null): Pick<CuentaHallada, 'rol' | 'llave'> {
+  if (linea.funcion === undefined) return { rol: linea.rol, llave };
+  return linea.funcion ?? { rol: null, llave: null };
+}
+
 /**
  * Convierte las líneas por rol de una regla en líneas con su cuenta: busca el enlace de cada rol (con su llave, o el
  * general), la alternativa si el rol es opcional y no está enlazado, y el tercero del proveedor. Las líneas de monto
@@ -26,8 +34,8 @@ export class ArmadorDeLineas {
   ) {}
 
   /** La cuenta que tocaría a una línea, sin armarla. @throws FaltaEnlace */
-  cuentaDeLinea(linea: LineaPlanificada): Promise<string> {
-    return this.cuentaDe(linea, llaveDe(linea, undefined));
+  async cuentaDeLinea(linea: LineaPlanificada): Promise<string> {
+    return (await this.cuentaDe(linea, llaveDe(linea, undefined))).cuentaId;
   }
 
   async armar(lineas: readonly LineaPlanificada[]): Promise<LineaSinNumerar[]> {
@@ -44,9 +52,9 @@ export class ArmadorDeLineas {
     proveedores: ReadonlyMap<string, DatosDeProveedor>,
   ): Promise<LineaSinNumerar> {
     const proveedor = this.proveedorDe(linea, proveedores);
-    const cuentaId = await this.cuentaDe(linea, llaveDe(linea, proveedor));
+    const hallada = await this.cuentaDe(linea, llaveDe(linea, proveedor));
     return lineaSinNumerar(linea, {
-      cuentaId,
+      ...hallada,
       terceroId: proveedor?.terceroId ?? linea.terceroId ?? null,
     });
   }
@@ -61,16 +69,20 @@ export class ArmadorDeLineas {
     return proveedor;
   }
 
-  /** Busca el enlace de la línea y, si no existe, el de su alternativa (el rol opcional que cae al costo). */
-  private async cuentaDe(linea: LineaPlanificada, llave: string | null): Promise<string> {
-    if (linea.cuentaId) return linea.cuentaId;
+  /**
+   * Busca el enlace de la línea y, si no existe, el de su alternativa (el rol opcional que cae al costo). Devuelve
+   * también el rol y la llave que respondieron.
+   */
+  private async cuentaDe(linea: LineaPlanificada, llave: string | null): Promise<CuentaHallada> {
+    if (linea.cuentaId) return { cuentaId: linea.cuentaId, ...funcionConocida(linea, llave) };
     const propia = await this.buscar(linea, llave);
-    if (propia) return propia;
+    if (propia) return { cuentaId: propia, rol: linea.rol, llave };
     const { alternativa } = linea;
     if (!alternativa) throw new FaltaEnlace(linea.rol, llave);
-    const respaldo = await this.buscar(alternativa, alternativa.llave ?? null);
-    if (respaldo) return respaldo;
-    throw new FaltaEnlace(alternativa.rol, alternativa.llave ?? null);
+    const suya = alternativa.llave ?? null;
+    const respaldo = await this.buscar(alternativa, suya);
+    if (respaldo) return { cuentaId: respaldo, rol: alternativa.rol, llave: suya };
+    throw new FaltaEnlace(alternativa.rol, suya);
   }
 
   private async buscar(
@@ -85,7 +97,7 @@ export class ArmadorDeLineas {
 
 function lineaSinNumerar(
   linea: LineaPlanificada,
-  datos: { cuentaId: string; terceroId: string | null },
+  datos: CuentaHallada & { terceroId: string | null },
 ): LineaSinNumerar {
   return {
     ...datos,

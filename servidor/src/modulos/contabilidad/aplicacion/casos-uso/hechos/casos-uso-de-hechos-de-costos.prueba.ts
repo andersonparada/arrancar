@@ -145,7 +145,7 @@ describe('las accesorias de un origen', () => {
     );
 
     expect(e.partidasAutomaticas()).toHaveLength(2);
-    expect(partidas?.map((p) => p.instantanea().hechoEventoId)).toEqual([alta.id]);
+    expect(partidas?.principales.map((p) => p.instantanea().hechoEventoId)).toEqual([alta.id]);
   });
 });
 

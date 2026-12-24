@@ -17,11 +17,15 @@ interface Pedido {
   conserva: LoQueSeConserva | null;
 }
 
-/** La línea con sus cuentas, terceros y montos, del otro lado. El rol no se usa: la cuenta ya se conoce. */
+/**
+ * La línea con sus cuentas, terceros y montos, del otro lado. El `rol` de la línea planificada no se usa (la cuenta ya
+ * se conoce): lo que guarda es la función de la original.
+ */
 function alReves(linea: LineaDePartida): LineaPlanificada {
   const { cuentaId, terceroId, localidadId, departamentoId, cuentaBancariaId, documentoId, descripcion } = linea;
   return {
     rol: 'puente_compras_de_activos',
+    funcion: linea.rol ? { rol: linea.rol, llave: linea.llave } : null,
     cuentaId,
     terceroId,
     localidadId,

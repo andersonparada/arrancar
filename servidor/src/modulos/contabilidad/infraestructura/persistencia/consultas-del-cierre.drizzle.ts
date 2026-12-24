@@ -1,9 +1,25 @@
-import { and, between, count, eq, exists, inArray, isNotNull, isNull, lt, lte, or, sql, sum } from 'drizzle-orm';
+import {
+  and,
+  between,
+  count,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  notExists,
+  or,
+  sql,
+  sum,
+} from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { ConsultasDelCierre, ResumenDelMes } from '../../aplicacion/puertos/puertos-de-cierre.js';
+import type { ConsultasDelCierre, CuentaSinEnlace, ResumenDelMes } from '../../aplicacion/puertos/puertos-de-cierre.js';
 import type { ClaveDePeriodo } from '../../dominio/periodo.js';
+import { enlaces } from './enlaces.tablas.js';
 import { hechos } from './hechos.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { partidas } from './partidas.tablas.js';
@@ -121,13 +137,28 @@ export class ConsultasDelCierreDrizzle implements ConsultasDelCierre {
     return contarHechosConAviso(clave, aviso);
   }
 
+  async cuentasSinEnlaceConRol(clave: ClaveDePeriodo): Promise<CuentaSinEnlace[]> {
+    const tx = transaccionEnCurso();
+    const enlazada = tx
+      .select({ uno: sql`1` })
+      .from(enlaces)
+      .where(eq(enlaces.cuentaId, lineasDePartida.cuentaId));
+    const filas = await tx
+      .selectDistinct({ cuentaId: lineasDePartida.cuentaId, rol: lineasDePartida.rol })
+      .from(lineasDePartida)
+      .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
+      .where(and(hastaElPeriodo(clave), isNotNull(lineasDePartida.rol), notExists(enlazada)));
+    return filas.map(({ cuentaId, rol }) => ({ cuentaId, rol: rol! }));
+  }
+
   reversasEnCuentas(clave: ClaveDePeriodo, cuentaIds: readonly string[]): Promise<number> {
-    if (cuentaIds.length === 0) return Promise.resolve(0);
+    const porRol = inArray(lineasDePartida.rol, ['ajustes_de_ejercicios_anteriores', 'iva_por_rectificar']);
+    const laLinea = cuentaIds.length === 0 ? porRol : or(inArray(lineasDePartida.cuentaId, [...cuentaIds]), porRol);
     const conLinea = exists(
       transaccionEnCurso()
         .select({ uno: sql`1` })
         .from(lineasDePartida)
-        .where(and(eq(lineasDePartida.partidaId, partidas.id), inArray(lineasDePartida.cuentaId, [...cuentaIds]))),
+        .where(and(eq(lineasDePartida.partidaId, partidas.id), laLinea)),
     );
     return contar(
       transaccionEnCurso()

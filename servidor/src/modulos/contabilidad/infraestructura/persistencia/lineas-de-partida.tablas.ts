@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, foreignKey, index, numeric, smallint, text, unique, uuid, type PgColumn } from 'drizzle-orm/pg-core';
+import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { departamentos } from '../../../empresas/infraestructura/persistencia/departamentos.tablas.js';
@@ -26,6 +27,8 @@ const columnasDeLineas = {
   documentoId: uuid(),
   permisoDeLectura: text(),
   referenciaReservada: text(),
+  rol: text().$type<RolDeCuenta>(),
+  llave: text(),
   localidadId: uuid(),
   departamentoId: uuid(),
   ...marcasDeTiempo,
@@ -93,5 +96,7 @@ export const lineasDePartida = esquemaContabilidad.table('lineas_de_partida', co
     'lineas_de_partida_descripcion_larga',
     sql`${t.descripcion} is null or char_length(btrim(${t.descripcion})) between 1 and 300`,
   ),
+  check('lineas_de_partida_llave_con_rol', sql`${t.llave} is null or ${t.rol} is not null`),
+  check('lineas_de_partida_rol_y_llave_llenos', sql`${t.rol} <> '' and ${t.llave} <> ''`),
   politicaPorEmpresa(),
 ]);

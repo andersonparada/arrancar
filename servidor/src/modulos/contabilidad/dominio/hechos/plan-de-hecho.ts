@@ -36,10 +36,23 @@ export interface LineaPlanificada {
   alternativa?: { rol: RolDeCuenta; llave?: string | null };
   /** La cuenta ya conocida (la que usó la partida de su origen o la que se deshace): no se busca por el rol. */
   cuentaId?: string;
+  /**
+   * Lo que la línea guarda cuando la cuenta ya es conocida y no es el `rol` de arriba (CT-ORI-m): los de la línea de
+   * donde salió. `null`: la original no guardaba ninguno.
+   */
+  funcion?: FuncionDeLinea | null;
+}
+
+/** El rol y la llave del enlace que dio la cuenta de una línea. */
+export interface FuncionDeLinea {
+  rol: RolDeCuenta;
+  llave: string | null;
 }
 
 export interface PartidaPlanificada {
   fechaDelHecho: string;
+  /** La partida no se asienta antes de esta fecha: la de la que corrige (CT-ORI-m). */
+  noAntesDe?: string;
   glosa: string;
   origen: OrigenDePartida;
   lineas: LineaPlanificada[];

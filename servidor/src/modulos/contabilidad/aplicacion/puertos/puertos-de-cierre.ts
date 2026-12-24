@@ -1,7 +1,7 @@
 import type { Conciliatoria, CorteDeConciliatorias } from '../../dominio/cierre/conciliatorias.js';
 import type { CorregidoDespues } from '../../dominio/cierre/lo-corregido-despues.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
-import type { AvisoDeCierreDeModulo } from '../../../core/contratos/contabilidad.contratos.js';
+import type { AvisoDeCierreDeModulo, RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import type { AvisoDelHecho } from '../../dominio/hechos/plan-de-hecho.js';
 import type { Partida } from '../../dominio/partida.js';
 import type { ClaveDePeriodo, EstadoDePeriodo, MotivoDePeriodoDefinitivo, Periodo } from '../../dominio/periodo.js';
@@ -84,6 +84,11 @@ export interface NumeracionDelDiario {
   quitarNumeros(clave: ClaveDePeriodo): Promise<number>;
 }
 
+export interface CuentaSinEnlace {
+  cuentaId: string;
+  rol: RolDeCuenta;
+}
+
 /** Totales del mes para las cifras de la revisión. */
 export interface ResumenDelMes {
   partidas: number;
@@ -106,7 +111,15 @@ export interface ConsultasDelCierre {
   registrosTardios(clave: ClaveDePeriodo): Promise<number>;
   /** Los hechos del mes (por la fecha de su partida o, sin ella, por la del hecho) con el aviso de una nota antigua. */
   hechosConAviso(clave: ClaveDePeriodo, aviso: AvisoDelHecho): Promise<number>;
-  /** Reversas contabilizadas del mes que mueven alguna de esas cuentas. */
+  /**
+   * Las cuentas que hoy no tienen ningún enlace pero tienen líneas contabilizadas hasta el período a las que un rol les
+   * dio su cuenta: lo que quedó en la cuenta vieja (CT-ORI-m, H6 y H9).
+   */
+  cuentasSinEnlaceConRol(clave: ClaveDePeriodo): Promise<CuentaSinEnlace[]>;
+  /**
+   * Reversas contabilizadas del mes que mueven alguna de esas cuentas, o una línea de ajustes de ejercicios anteriores o
+   * de IVA por rectificar, aunque su cuenta ya no esté enlazada.
+   */
   reversasEnCuentas(clave: ClaveDePeriodo, cuentaIds: readonly string[]): Promise<number>;
   /** Partidas manuales del mes que movieron cuentas de control (marca `es_conciliatoria`). */
   manualesEnCuentasDeControl(clave: ClaveDePeriodo): Promise<number>;

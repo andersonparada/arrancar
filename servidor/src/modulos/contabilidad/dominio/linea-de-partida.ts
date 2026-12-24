@@ -1,3 +1,4 @@
+import type { RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
 import { PartidaDescuadrada, PartidaInvalida } from './errores-de-partida.js';
 
 /** Cuántas líneas admite una partida escrita a mano. */
@@ -28,6 +29,12 @@ export interface LineaDePartida {
   cuentaBancariaId: string | null;
   activoId: string | null;
   documentoId: string | null;
+  /**
+   * El rol y la llave del enlace que le dio su cuenta (CT-ORI-m): para saber qué era la línea se lee esto, nunca el
+   * enlace de hoy. Nulos en lo que escribe una persona.
+   */
+  rol: RolDeCuenta | null;
+  llave: string | null;
   /** Si la línea es una lectura reservada: el permiso que levanta la reserva y la referencia que ven los demás (P-14). */
   permisoDeLectura?: string | null;
   referenciaReservada?: string | null;
@@ -66,6 +73,8 @@ function lineaValida(datos: DatosDeLinea, numero: number): LineaDePartida {
     cuentaBancariaId: null,
     activoId: null,
     documentoId: null,
+    rol: null,
+    llave: null,
   };
 }
 

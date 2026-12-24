@@ -38,10 +38,11 @@ export const auxiliaresDeLinea = (linea: LineaSinNumerar) => [
   linea.referenciaReservada,
 ];
 
+/** Dos funciones que comparten cuenta no se juntan (CT-ORI-m): se perdería una. */
 const llaveDeLinea = (linea: LineaSinNumerar) =>
-  [...auxiliaresDeLinea(linea), linea.debe > 0 ? 'debe' : 'haber'].join('|');
+  [...auxiliaresDeLinea(linea), linea.rol, linea.llave, linea.debe > 0 ? 'debe' : 'haber'].join('|');
 
-/** Junta las líneas iguales (misma cuenta, tercero, centro de costo, auxiliares y lado), quita las de monto cero y las numera. */
+/** Junta las líneas iguales (mismo rol y llave, cuenta, tercero, centro de costo, auxiliares y lado), quita las de monto cero y las numera. */
 export function consolidarLineas(lineas: readonly LineaSinNumerar[]): LineaDePartida[] {
   const juntas = new Map<string, LineaSinNumerar>();
   for (const linea of lineas.filter(({ debe, haber }) => debe > 0 || haber > 0)) {

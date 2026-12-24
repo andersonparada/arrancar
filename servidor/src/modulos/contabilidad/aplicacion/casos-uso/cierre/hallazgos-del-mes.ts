@@ -2,7 +2,7 @@ import type { AvisoDeCierreDeModulo } from '../../../../core/contratos/contabili
 import { etiquetaDeClave } from '../../../dominio/cierre/calendario-de-cierre.js';
 import type { HallazgoDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
 import { MES_DE_CIERRE, type ClaveDePeriodo } from '../../../dominio/periodo.js';
-import { saldoLegible } from '../../../dominio/cierre/saldo-legible.js';
+import { montoEnTexto, saldoLegible } from '../../../dominio/cierre/saldo-legible.js';
 
 const plural = (cantidad: number, uno: string, varios: string) => `${cantidad} ${cantidad === 1 ? uno : varios}`;
 
@@ -163,4 +163,16 @@ export function hallazgoDelCorteDeProveedores({ mes }: ClaveDePeriodo): Hallazgo
         'factura de diciembre que llega con diciembre cerrado se registra en enero.',
     },
   ];
+}
+
+/** Una cuenta que ya no está enlazada y se quedó con saldo (CT-ORI-m, H6): solo aviso. */
+export function hallazgoDeCuentaSinEnlace(cuenta: string, saldoCentavos: number): HallazgoDeCierre {
+  const lado = saldoCentavos < 0 ? 'acreedor' : 'deudor';
+  return {
+    codigo: 'cuenta_sin_enlace_con_saldo',
+    nivel: 'aviso',
+    mensaje:
+      `La cuenta ${cuenta} ya no está enlazada y quedó con un saldo ${lado} de ` +
+      `${montoEnTexto(Math.abs(saldoCentavos))}. Si corresponde, trasládelo con una partida.`,
+  };
 }

@@ -24,6 +24,8 @@ export function aLineaDeDominio(fila: FilaDeLinea): LineaDePartida {
     documentoId: fila.documentoId,
     permisoDeLectura: fila.permisoDeLectura,
     referenciaReservada: fila.referenciaReservada,
+    rol: fila.rol,
+    llave: fila.llave,
   };
 }
 

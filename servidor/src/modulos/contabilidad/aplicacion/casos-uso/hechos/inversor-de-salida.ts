@@ -63,9 +63,10 @@ export class InversorDeSalida {
   }
 
   /** Las partidas de la compra; `null` si la recogió la apertura. */
-  private partidasDeLaCompra({ inversa, hecho }: Vuelta): Promise<Partida[] | null> {
+  private async partidasDeLaCompra({ inversa, hecho }: Vuelta): Promise<Partida[] | null> {
     const origen = { modulo: RECURSO_DE_DOCUMENTOS_DE_COMPRA, documentoId: inversa.compra!.documentoId };
-    return this.buscador.partidas({ origen, ejercicioAnterior: [], recogidoPorLaApertura: [] }, hecho);
+    const halladas = await this.buscador.partidas({ origen, ejercicioAnterior: [], recogidoPorLaApertura: [] }, hecho);
+    return halladas?.principales ?? null;
   }
 
   private async alReves(

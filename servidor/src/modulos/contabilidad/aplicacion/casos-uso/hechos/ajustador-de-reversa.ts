@@ -1,4 +1,4 @@
-import { FaltaEnlace } from '../../../dominio/hechos/errores-de-hechos.js';
+import { FaltaEnlace, PartidaSinRol } from '../../../dominio/hechos/errores-de-hechos.js';
 import type { RolDeCuenta } from '../../../../core/contratos/contabilidad.contratos.js';
 import type { LineaDePartida } from '../../../dominio/linea-de-partida.js';
 import type { LineaSinNumerar } from '../../../dominio/partida-automatica.js';
@@ -17,6 +17,9 @@ export interface AjustesDeLaReversa {
   transitoriaAlBanco?: string;
 }
 
+const BANCO = 'cuenta_bancaria';
+const TRANSITORIA = 'apertura_por_regularizar';
+
 const sinAjustes = (ajustes: AjustesDeLaReversa) => !ajustes.ivaDeUnaDeclaracion && !ajustes.ejercicioCerrado;
 
 const CHEQUE_ANULADO =
@@ -32,6 +35,7 @@ export class AjustadorDeReversa {
     private readonly cuentas: Pick<CuentasParaPartidas, 'buscarVarias'>,
   ) {}
 
+  /** @throws PartidaSinRol si el IVA ya se declaró y la partida no dice cuál línea es. */
   async invertir(original: readonly LineaDePartida[], ajustes: AjustesDeLaReversa): Promise<LineaSinNumerar[]> {
     const alReves = original.map(({ numero: _numero, ...linea }) => ({
       ...linea,
@@ -40,15 +44,29 @@ export class AjustadorDeReversa {
     }));
     const inversas = await this.conElBanco(alReves, ajustes);
     if (sinAjustes(ajustes)) return inversas;
-    const iva = ajustes.ivaDeUnaDeclaracion ? await this.cuentaDe('iva_credito_fiscal') : null;
-    const resultados = ajustes.ejercicioCerrado ? await this.cuentasDeResultados(original) : new Set<string>();
-    const rectificar = iva ? await this.cuentaDe('iva_por_rectificar') : null;
-    const anteriores = resultados.size > 0 ? await this.cuentaDe('ajustes_de_ejercicios_anteriores') : null;
-    return inversas.map((linea) => {
-      if (rectificar && linea.cuentaId === iva) return { ...linea, cuentaId: rectificar };
-      if (anteriores && resultados.has(linea.cuentaId)) return { ...linea, cuentaId: anteriores };
-      return linea;
-    });
+    const sinIva = ajustes.ivaDeUnaDeclaracion ? await this.aRectificar(inversas) : inversas;
+    return ajustes.ejercicioCerrado ? this.aAjustes(sinIva) : sinIva;
+  }
+
+  /** El crédito fiscal ya declarado se reconoce por lo que dice su línea, no por el enlace de hoy (CT-ORI-m, H2). */
+  private async aRectificar(lineas: LineaSinNumerar[]): Promise<LineaSinNumerar[]> {
+    if (lineas.some(({ rol }) => !rol)) throw new PartidaSinRol();
+    if (lineas.every(({ rol }) => rol !== 'iva_credito_fiscal')) return lineas;
+    const cuentaId = await this.cuentaDe('iva_por_rectificar');
+    return lineas.map((linea) =>
+      linea.rol === 'iva_credito_fiscal' ? { ...linea, cuentaId, rol: 'iva_por_rectificar', llave: null } : linea,
+    );
+  }
+
+  private async aAjustes(lineas: LineaSinNumerar[]): Promise<LineaSinNumerar[]> {
+    const aparte = (linea: LineaSinNumerar) => linea.rol !== 'iva_por_rectificar';
+    const resultados = await this.cuentasDeResultados(lineas.filter(aparte));
+    if (resultados.size === 0) return lineas;
+    const rol = 'ajustes_de_ejercicios_anteriores';
+    const cuentaId = await this.cuentaDe(rol);
+    return lineas.map((linea) =>
+      aparte(linea) && resultados.has(linea.cuentaId) ? { ...linea, cuentaId, rol, llave: null } : linea,
+    );
   }
 
   private conElBanco(lineas: LineaSinNumerar[], ajustes: AjustesDeLaReversa): Promise<LineaSinNumerar[]> {
@@ -60,7 +78,14 @@ export class AjustadorDeReversa {
     const transitoria = await this.cuentaDe('apertura_por_regularizar');
     const cuentaId = await this.cuentaDe('cuenta_bancaria', cuentaBancariaId);
     return lineas.map((linea) =>
-      linea.cuentaId === transitoria ? { ...linea, cuentaId, cuentaBancariaId, descripcion: CHEQUE_ANULADO } : linea,
+      linea.cuentaId === transitoria
+        ? {
+            ...linea,
+            ...{ cuentaId, cuentaBancariaId, descripcion: CHEQUE_ANULADO },
+            rol: BANCO,
+            llave: cuentaBancariaId,
+          }
+        : linea,
     );
   }
 
@@ -68,7 +93,14 @@ export class AjustadorDeReversa {
     if (lineas.every(({ cuentaBancariaId }) => !cuentaBancariaId)) return lineas;
     const cuentaId = await this.cuentaDe('apertura_por_regularizar');
     return lineas.map((linea) =>
-      linea.cuentaBancariaId ? { ...linea, cuentaId, cuentaBancariaId: null, descripcion: PAGO_DESLIGADO } : linea,
+      linea.cuentaBancariaId
+        ? {
+            ...linea,
+            ...{ cuentaId, cuentaBancariaId: null, descripcion: PAGO_DESLIGADO },
+            rol: TRANSITORIA,
+            llave: null,
+          }
+        : linea,
     );
   }
 
@@ -78,7 +110,7 @@ export class AjustadorDeReversa {
     return cuenta;
   }
 
-  private async cuentasDeResultados(lineas: readonly LineaDePartida[]): Promise<Set<string>> {
+  private async cuentasDeResultados(lineas: readonly LineaSinNumerar[]): Promise<Set<string>> {
     const ids = [...new Set(lineas.map(({ cuentaId }) => cuentaId))];
     const cuentas = await this.cuentas.buscarVarias(ids);
     return new Set(cuentas.filter((cuenta) => cuenta.tipo === 'resultados').map((cuenta) => cuenta.id.valor));

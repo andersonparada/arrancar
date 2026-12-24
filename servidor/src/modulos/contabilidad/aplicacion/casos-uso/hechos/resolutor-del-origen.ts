@@ -1,7 +1,9 @@
 import type { AvisoDelHecho, LineaPlanificada, PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { DependenciaDelOrigen } from '../../../dominio/hechos/dependencia-del-origen.js';
 import type { Partida } from '../../../dominio/partida.js';
-import { ArmadorDeLineas } from './armador-de-lineas.js';
+import { CuentasSegunElOrigen, miraElOrigen, porAntiguedad } from './cuentas-segun-el-origen.js';
+import type { ParteDeLinea } from '../../../dominio/hechos/cuenta-segun-el-origen.js';
+import { laMayor } from './salida-resuelta.js';
 import { BuscadorDelOrigen, type HechoQueDepende } from './buscador-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { LectorDeHistoria } from './lector-de-historia.js';
@@ -13,6 +15,13 @@ type Dependencias = Pick<
 >;
 
 type Lado = NonNullable<DependenciaDelOrigen['lado']>;
+
+interface Reemplazo {
+  lineas: LineaPlanificada[];
+  aviso?: AvisoDelHecho;
+  motivoSinPartida?: string;
+  noAntesDe?: string;
+}
 
 const esDelLado = (linea: LineaPlanificada, lado: Lado) => (lado === 'haber' ? linea.haber : linea.debe) > 0;
 
@@ -34,10 +43,12 @@ function conElLado(plan: PartidaPlanificada, lado: Lado, lineas: LineaPlanificad
 export class ResolutorDelOrigen {
   private readonly buscador: BuscadorDelOrigen;
   private readonly historia: LectorDeHistoria;
+  private readonly segunElOrigen: CuentasSegunElOrigen;
 
   constructor(private readonly dependencias: Dependencias) {
     this.buscador = new BuscadorDelOrigen(dependencias);
     this.historia = new LectorDeHistoria(dependencias);
+    this.segunElOrigen = new CuentasSegunElOrigen(dependencias);
   }
 
   /** @throws OrigenPorContabilizar si el origen aún no se contabiliza (caso C). */
@@ -45,62 +56,85 @@ export class ResolutorDelOrigen {
     const { segunElOrigen } = plan;
     if (!segunElOrigen) return plan;
     const resuelto = await this.lineasSegun(plan, { segun: segunElOrigen, hecho });
-    if (!resuelto.lineas) return plan;
     const completa = conElLado(plan, segunElOrigen.lado ?? 'haber', resuelto.lineas);
-    return { ...completa, aviso: resuelto.aviso, motivoSinPartida: resuelto.motivoSinPartida };
+    const { aviso, motivoSinPartida, noAntesDe } = resuelto;
+    return { ...completa, aviso, motivoSinPartida, noAntesDe };
   }
 
   /** Las líneas que reemplazan al lado que depende del origen; `null` si queda el de la regla. */
   private async lineasSegun(
     plan: PartidaPlanificada,
     { segun, hecho }: { segun: DependenciaDelOrigen; hecho: HechoQueDepende },
-  ): Promise<{ lineas: LineaPlanificada[] | null; aviso?: AvisoDelHecho; motivoSinPartida?: string }> {
+  ): Promise<Reemplazo> {
     const partidas = await this.buscador.partidas(segun, hecho);
     if (!partidas) return { lineas: segun.recogidoPorLaApertura, motivoSinPartida: segun.motivoSiLaRecogioLaApertura };
-    const delOrigen = Math.min(...partidas.map((partida) => partida.ejercicio));
-    const ejercicio = await this.ejercicioDondeQueda(plan.fechaDelHecho);
-    if (delOrigen < ejercicio) {
-      const lineas = segun.historia
-        ? await lineasPorHistoria(this.historia, {
-            ...{ plan, historia: segun.historia, hecho },
-            ...{ ejercicio, ejercicioDeLaCompra: delOrigen },
-          })
-        : await this.deEjercicioAnterior(plan, segun);
-      return { lineas, aviso: segun.avisoDeEjercicioAnterior };
-    }
-    return { lineas: await this.delMismoEjercicio(segun, partidas) };
+    const noAntesDe = porAntiguedad(partidas.principales)[0]!.fecha;
+    const delOrigen = Math.min(...partidas.principales.map((partida) => partida.ejercicio));
+    const ejercicio = await this.ejercicioDondeQueda(laMayor(plan.fechaDelHecho, noAntesDe));
+    if (delOrigen >= ejercicio)
+      return { noAntesDe, lineas: await this.delMismoEjercicio(plan, { segun, todas: partidas.todas }) };
+    const lineas = segun.historia
+      ? await lineasPorHistoria(this.historia, {
+          ...{ plan, historia: segun.historia, hecho },
+          ...{ ejercicio, ejercicioDeLaCompra: delOrigen },
+        })
+      : await this.deEjercicioAnterior(plan, { segun, todas: partidas.todas });
+    return { noAntesDe, lineas, aviso: segun.avisoDeEjercicioAnterior };
   }
 
+  /** De otro año, solo lo que fue de balance vuelve a su cuenta: nunca se abona un gasto que este año no tuvo. */
   private async deEjercicioAnterior(
     plan: PartidaPlanificada,
-    segun: DependenciaDelOrigen,
+    { segun, todas }: { segun: DependenciaDelOrigen; todas: readonly Partida[] },
   ): Promise<LineaPlanificada[]> {
     if (!segun.conservarBalance) return segun.ejercicioAnterior;
     const originales = plan.lineas.filter((linea) => esDelLado(linea, segun.lado ?? 'haber'));
-    const armador = new ArmadorDeLineas(this.dependencias.enlaces, this.dependencias.proveedores);
+    const origen = await this.segunElOrigen.de(todas, new Map());
     const lineas: LineaPlanificada[] = [];
     for (const [indice, original] of originales.entries()) {
-      const [cuenta] = await this.dependencias.cuentas.buscarVarias([await armador.cuentaDeLinea(original)]);
-      lineas.push(cuenta?.tipo === 'balance' ? original : segun.ejercicioAnterior[indice]!);
+      const partes = miraElOrigen(original) ? await this.segunElOrigen.repartir(original, origen) : null;
+      const alterna = segun.ejercicioAnterior[indice]!;
+      lineas.push(...(await this.porTipoDelOrigen(partes, { original, alterna })));
     }
     return lineas;
   }
 
-  /** En el mismo ejercicio queda la regla, salvo que el origen haya abonado la cuenta alterna. */
-  private async delMismoEjercicio(
-    { siElOrigenAbono }: DependenciaDelOrigen,
-    partidas: readonly Partida[],
-  ): Promise<LineaPlanificada[] | null> {
-    if (!siElOrigenAbono) return null;
-    const cuentaId = await this.dependencias.enlaces.cuentaDe(siElOrigenAbono.rol, siElOrigenAbono.llave ?? null);
-    const laAbono = partidas.some(({ lineas }) =>
-      lineas.some((linea) => linea.cuentaId === cuentaId && linea.haber > 0),
+  private async porTipoDelOrigen(
+    partes: ParteDeLinea[] | null,
+    { original, alterna }: { original: LineaPlanificada; alterna: LineaPlanificada },
+  ): Promise<LineaPlanificada[]> {
+    if (!partes) {
+      const hoy = await this.segunElOrigen.hoy(original);
+      return [hoy && (await this.segunElOrigen.tipoDe(hoy)) === 'balance' ? original : alterna];
+    }
+    return partes.map(({ linea, tipoDelOrigen }) =>
+      tipoDelOrigen === 'balance' ? linea : { ...alterna, debe: linea.debe, haber: linea.haber },
     );
-    return laAbono ? siElOrigenAbono.lineas : null;
+  }
+
+  /**
+   * En el mismo ejercicio queda la regla (o la alterna si el origen abonó esa función), y cada línea sale de la cuenta
+   * que la recibió.
+   */
+  private async delMismoEjercicio(
+    plan: PartidaPlanificada,
+    { segun, todas }: { segun: DependenciaDelOrigen; todas: readonly Partida[] },
+  ): Promise<LineaPlanificada[]> {
+    const { siElOrigenAbono, lado = 'haber' } = segun;
+    const laAbono =
+      siElOrigenAbono &&
+      todas.some(({ lineas }) =>
+        lineas.some(
+          (linea) =>
+            linea.rol === siElOrigenAbono.rol && linea.llave === (siElOrigenAbono.llave ?? null) && linea.haber > 0,
+        ),
+      );
+    const delLado = laAbono ? siElOrigenAbono.lineas : plan.lineas.filter((linea) => esDelLado(linea, lado));
+    return this.segunElOrigen.completar(delLado, todas);
   }
 
   /** El año de la fecha en que la partida de la asignación queda de verdad (el primer día abierto). */
-  private async ejercicioDondeQueda(fechaDelHecho: string): Promise<number> {
-    return Number((await this.dependencias.calendario.primerDiaAbierto(fechaDelHecho)).slice(0, 4));
+  private async ejercicioDondeQueda(fecha: string): Promise<number> {
+    return Number((await this.dependencias.calendario.primerDiaAbierto(fecha)).slice(0, 4));
   }
 }
