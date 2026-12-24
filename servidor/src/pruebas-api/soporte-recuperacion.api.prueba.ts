@@ -85,7 +85,10 @@ describe('el usuario con acceso total que soporte inventa y estrena durante el a
     expect((await propietario.get('/api/sesion/avisos')).cuerpo.avisos).toHaveLength(1);
 
     expect((await propietario.post(ruta)).estado).toBe(204);
-    expect((await propietario.get('/api/sesion/avisos')).cuerpo).toEqual({ avisos: [], personas: null });
+    // Sigue a la vista, reducido y con la hora en que se marcó; la lista de personas ya no.
+    const marcado = (await propietario.get('/api/sesion/avisos')).cuerpo;
+    expect(marcado).toMatchObject({ personas: null, avisos: [{ suceso: 'fin_del_alta' }] });
+    expect(marcado.avisos[0].entendidoEn).not.toBeNull();
   });
 });
 

@@ -1,13 +1,21 @@
-import { and, desc, eq, isNull, max, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, max, or, sql } from 'drizzle-orm';
 import { usuarioRoles } from '../../../autorizacion/infraestructura/persistencia/permisos-de-usuario.tablas.js';
 import { roles } from '../../../autorizacion/infraestructura/persistencia/roles.tablas.js';
 import { transaccionEnCurso } from '../../../compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { cuentas } from '../../../cuentas/infraestructura/persistencia/cuentas.tablas.js';
 import type { AvisoDeLaCuentaDto } from '../../aplicacion/dto/aviso.dto.js';
 import type { AvisosDeLaCuenta, NuevoAviso } from '../../aplicacion/puertos/avisos-de-la-cuenta.js';
+import { DIAS_A_LA_VISTA_DE_UN_AVISO } from '../../dominio/plazo-del-aviso.js';
 import { avisosDeLaCuenta } from './avisos.tablas.js';
 import { nombreCompleto } from './consultas-usuarios.drizzle.js';
 import { usuarios } from './usuarios.tablas.js';
+
+/** Sin marcar, o marcado pero dentro del plazo. */
+const todaviaALaVista = () =>
+  or(
+    isNull(avisosDeLaCuenta.entendidoEn),
+    sql`${avisosDeLaCuenta.ocurridoEn} > now() - make_interval(days => ${DIAS_A_LA_VISTA_DE_UN_AVISO})`,
+  );
 
 export class AvisosDeLaCuentaDrizzle implements AvisosDeLaCuenta {
   async registrar(cuentaId: string, aviso: NuevoAviso, destinatarios: readonly string[]): Promise<void> {
@@ -39,17 +47,12 @@ export class AvisosDeLaCuentaDrizzle implements AvisosDeLaCuenta {
         ocurridoEn: avisosDeLaCuenta.ocurridoEn,
         altaTerminadaEn: cuentas.altaTerminadaEn,
         recuperacionAnteriorEn: avisosDeLaCuenta.recuperacionAnteriorEn,
+        entendidoEn: avisosDeLaCuenta.entendidoEn,
       })
       .from(avisosDeLaCuenta)
       .innerJoin(usuarios, eq(usuarios.id, avisosDeLaCuenta.sobreUsuarioId))
       .innerJoin(cuentas, eq(cuentas.id, avisosDeLaCuenta.cuentaId))
-      .where(
-        and(
-          eq(avisosDeLaCuenta.cuentaId, cuentaId),
-          eq(avisosDeLaCuenta.usuarioId, usuarioId),
-          isNull(avisosDeLaCuenta.entendidoEn),
-        ),
-      )
+      .where(and(eq(avisosDeLaCuenta.cuentaId, cuentaId), eq(avisosDeLaCuenta.usuarioId, usuarioId), todaviaALaVista()))
       .orderBy(desc(avisosDeLaCuenta.ocurridoEn));
   }
 

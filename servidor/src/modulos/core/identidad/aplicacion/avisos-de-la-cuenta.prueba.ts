@@ -86,6 +86,8 @@ describe('«Entendido» y la lista de personas', () => {
     expect((await lista([operador.usuarioId], [pendiente])).personas).toEqual(personas);
     expect((await lista([], [pendiente])).personas).toBeNull();
     expect((await lista([operador.usuarioId], [])).personas).toBeNull();
+    const marcado = { ...pendiente, entendidoEn: new Date() };
+    expect((await lista([operador.usuarioId], [marcado])).personas).toBeNull();
   });
 
   it('soporte no marca nada, y nadie marca el de otro', async () => {

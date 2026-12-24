@@ -11,6 +11,7 @@ export interface AvisosDeLaCuenta {
   /** Un aviso por destinatario, con la fecha de la recuperación anterior de la cuenta. */
   registrar(cuentaId: string, aviso: NuevoAviso, destinatarios: readonly string[]): Promise<void>;
   conAccesoTotal(cuentaId: string): Promise<string[]>;
+  /** Los no marcados y, marcados o no, los que todavía están en su plazo. */
   pendientesDe(cuentaId: string, usuarioId: string): Promise<AvisoDeLaCuentaDto[]>;
   /** @returns `false` si no es suyo o no existe. */
   entender(avisoId: string, usuarioId: string): Promise<boolean>;

@@ -9,6 +9,8 @@ export interface AvisoDeLaCuenta {
   ocurridoEn: string;
   altaTerminadaEn: string | null;
   recuperacionAnteriorEn: string | null;
+  /** Ya marcado: sigue a la vista, reducido, mientras dure su plazo. */
+  entendidoEn: string | null;
 }
 
 export interface PersonasDeLaCuenta {

@@ -11,12 +11,14 @@ export interface UsuarioAdministrado {
   otrasCuentas: number;
 }
 
+type Lector = Pick<RepositorioUsuarios, 'buscar' | 'pertenenciaEn'>;
+
 /**
  * El usuario, si trabaja en alguna empresa de la cuenta del operador.
  * @throws RecursoNoEncontrado si no existe, es de soporte o no trabaja en la cuenta.
  */
 export async function usuarioDeLaCuenta(
-  repositorio: RepositorioUsuarios,
+  repositorio: Lector,
   usuarioId: string,
   operador: Operador,
 ): Promise<UsuarioAdministrado> {
@@ -33,6 +35,19 @@ export async function usuarioDeLaCuenta(
       soloEnEstaCuenta: trabajaEnLaCuenta.otrasCuentas === 0,
     },
   };
+}
+
+/** `usuarioDeLaCuenta` con la fila bloqueada, para quien va a escribir en ella. */
+export function usuarioParaModificar(
+  repositorio: RepositorioUsuarios,
+  usuarioId: string,
+  operador: Operador,
+): Promise<UsuarioAdministrado> {
+  const bloqueando: Lector = {
+    buscar: (id) => repositorio.buscarParaModificar(id),
+    pertenenciaEn: (id, cuentaId) => repositorio.pertenenciaEn(id, cuentaId),
+  };
+  return usuarioDeLaCuenta(bloqueando, usuarioId, operador);
 }
 
 /** El usuario al que se le cambian empresas, roles o permisos, tal como queda en la auditoría. */

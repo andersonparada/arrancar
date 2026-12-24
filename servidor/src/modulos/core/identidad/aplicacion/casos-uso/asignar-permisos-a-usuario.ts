@@ -1,6 +1,6 @@
 import {
   conservandoElAccesoDelPropietario,
-  exigirAltaAbiertaParaSoporte,
+  exigirQuePuedaAdministrar,
   type AccesoDelPropietarioDelAlta,
   type EstadoDelAlta,
 } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
@@ -38,7 +38,7 @@ export class AsignarPermisosAUsuario {
   ejecutar(operador: Operador, { usuarioId, solicitud }: AsignacionDeUsuario): Promise<void> {
     const { unidadDeTrabajo, repositorio, asignador, alta } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      await exigirAltaAbiertaParaSoporte(alta, operador);
+      await exigirQuePuedaAdministrar(alta, operador);
       const { usuario, pertenencia } = await usuarioDeLaCuenta(repositorio, usuarioId, operador);
       usuario.exigirQueSePuedanCambiarSusAccesos(pertenencia);
       const persona = { usuarioId, usuario: usuario.instantanea().nombreDeUsuario.valor, cuentaId: operador.cuentaId };

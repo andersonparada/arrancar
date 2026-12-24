@@ -1260,8 +1260,16 @@ Migraciones: core `0049` (`avisos_de_la_cuenta` y `contrasenas_puestas_por_la_em
 
 **Riesgos que quedan para `seguridad`**
 
-- Soporte conoce la temporal del propietario antes que él: puede estrenarla, terminar el alta como si fuera él y crear desde esa sesión usuarios con acceso total. La defensa es que la temporal deja de servirle al propietario real y que la recuperación siguiente le muestra cuándo terminó el alta y quién tiene acceso total.
-- Después de recuperar al propietario, soporte puede entrar como él y ponerle contraseña a otro, que queda recuperable, o marcar los avisos del recuperado. Queda el aviso de la recuperación a los demás y «ya hubo otra» en el siguiente.
+- Soporte conoce la temporal del propietario antes que él: puede estrenarla, terminar el alta como si fuera él y crear desde esa sesión usuarios con acceso total. También puede volver a poner la temporal (el segundo cambio ya no es obligado) o entregar otra, así que no basta con que «la temporal deje de servir». La defensa es lo que se le dice al cliente: **«si al entrar la primera vez, o después de que soporte le restableció la contraseña, no se le pide cambiarla, alguien ya entró con ella: cámbiela y avise»** (ayuda, correo y aviso), más el aviso que sigue a la vista y la recuperación siguiente, que muestra cuándo terminó el alta y quién tiene acceso total.
+- Después de recuperar al propietario, soporte puede entrar como él, marcar sus avisos o ponerle contraseña a otro, que queda recuperable. Marcarlos ya no los oculta (ver «SOP-1c: correcciones de la segunda revisión»).
+
+### SOP-1c: correcciones de la segunda revisión (2026-12-24)
+
+Donde contradigan lo anterior, valen. Sin migración.
+
+- **Toda escritura de usuarios, roles y permisos**, sea quien sea el operador, toma la cuenta (`for share`) antes de leer y vuelve a comprobar que la contraseña de quien la pide siga vigente (`403 debe_cambiar_la_contrasena`). El cambio de la propia toma sus cuentas en exclusiva desde el principio. La fila que se va a escribir se lee bloqueada, editar un usuario no escribe la contraseña y el fin del alta se anota con la hora en que de verdad ocurre.
+- **«Entendido» no hace desaparecer** el aviso del fin del alta ni el de una recuperación hasta 30 días después de ocurridos: queda en una línea con qué pasó, a quién, cuándo y cuándo se marcó. Los 30 días los propuso la revisión y **falta que los confirme el representante del usuario**. El plazo lo pone la consulta del servidor; el disparador ya fija la hora del «Entendido» una sola vez.
+- **El correo nunca impide cambiar una contraseña:** sale en tandas de 10, en un punto de guardado; lo que no cabe en el cupo no se envía y la auditoría dice `avisadoPorCorreo: false`.
 
 **Pendientes**
 

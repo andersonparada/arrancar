@@ -18,7 +18,7 @@ const { lista, personas, puedeVerUsuarios, entender } = usarAvisosDeLaCuenta();
     <div v-for="aviso in lista" :key="aviso.id" class="flex flex-wrap items-start gap-3">
       <ShieldAlert class="mt-0.5 size-5 shrink-0 text-trigo-500" aria-hidden="true" />
       <AvisoDeContrasena :aviso="aviso" class="min-w-0 flex-1 basis-60" />
-      <BotonBase variante="secundario" @click="entender(aviso.id)">Entendido</BotonBase>
+      <BotonBase v-if="!aviso.entendidoEn" variante="secundario" @click="entender(aviso.id)">Entendido</BotonBase>
     </div>
     <PersonasDeLaCuenta v-if="personas" :personas="personas" />
     <RouterLink

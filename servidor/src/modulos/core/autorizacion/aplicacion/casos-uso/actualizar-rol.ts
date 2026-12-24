@@ -1,7 +1,7 @@
 import type { Auditoria } from '../../../compartido/aplicacion/auditoria.js';
 import {
   conservandoElAccesoDelPropietario,
-  exigirAltaAbiertaParaSoporte,
+  exigirQuePuedaAdministrar,
   type AccesoDelPropietarioDelAlta,
   type EstadoDelAlta,
 } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
@@ -39,7 +39,7 @@ export class ActualizarRol {
     const { unidadDeTrabajo, repositorio, catalogo } = this.dependencias;
     const datos = datosDeRol(solicitud, catalogo);
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      await exigirAltaAbiertaParaSoporte(this.dependencias.alta, operador);
+      await exigirQuePuedaAdministrar(this.dependencias.alta, operador);
       const rol = await rolDeLaCuenta(repositorio, rolId, operador);
       const antes = rol.instantanea();
       rol.cambiar(datos, await repositorio.usoDe(rol));

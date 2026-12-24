@@ -1,39 +1,18 @@
 import { eq } from 'drizzle-orm';
 import { empresas } from '../../cuentas/infraestructura/persistencia/empresas.tablas.js';
 import type { BandejaDeSalida } from '../../correo/aplicacion/bandeja-de-salida.js';
+import { CupoDeCorreosAgotado } from '../../correo/dominio/errores-de-la-bandeja.js';
+import { MAXIMO_DE_DESTINATARIOS } from '../../correo/dominio/destinatarios-de-correo.js';
+import type { MensajePorEncolar } from '../../correo/aplicacion/bandeja-de-salida.js';
 import { TIPO_DE_AVISO_DE_CONTRASENA } from '../../correo/aplicacion/tipos-de-correo.js';
 import { DireccionDeEnvio } from '../../correo/dominio/direccion-de-envio.js';
 import type { Operador } from '../../compartido/aplicacion/operador.js';
+import type { UnidadDeTrabajo } from '../../compartido/aplicacion/unidad-de-trabajo.js';
 import { transaccionEnCurso } from '../../compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { valorDe } from '../../compartido/dominio/objeto-valor.js';
 import type { AvisoDeContrasena, CorreoDeContrasena } from '../aplicacion/puertos/aviso-al-propietario.js';
 import type { Usuario } from '../dominio/usuario.js';
-
-const PLANTILLAS = {
-  recuperacion: {
-    asunto: 'Soporte restableció una contraseña de su cuenta',
-    mensaje:
-      'Soporte restableció la contraseña del usuario {usuario}. Motivo anotado: {motivo}\n\n' +
-      'Entre a la aplicación y revise el aviso. Si nadie de la empresa lo pidió, avise de inmediato a quien le ' +
-      'instaló la aplicación.',
-  },
-  restablecida_por_la_empresa: {
-    asunto: 'Se restableció su contraseña',
-    mensaje:
-      'Alguien con acceso total en su cuenta restableció la contraseña del usuario {usuario}. Motivo anotado: ' +
-      '{motivo}\n\nSi usted no lo pidió, avise de inmediato a quien le instaló la aplicación.',
-  },
-  fin_del_alta: {
-    asunto: 'Terminó el alta de su cuenta',
-    mensaje:
-      'El usuario {usuario} cambió la contraseña que le puso soporte y con eso terminó el alta. Desde ahora soporte ' +
-      'no crea usuarios, no da permisos y solo puede restablecer la contraseña de quien tiene acceso total, con un ' +
-      'aviso como este.\n\n' +
-      'Las contraseñas de los demás usuarios dejaron de servir. Entre a la aplicación y revise que conozca a cada ' +
-      'persona: no le ponga contraseña a quien no conozca, quítele el acceso.\n\n' +
-      'Si nadie de la empresa hizo este cambio, avise de inmediato a quien le instaló la aplicación.',
-  },
-} as const;
+import { PLANTILLAS } from './plantillas-de-contrasena.js';
 
 /** La dirección de cada usuario que tenga una a la que se pueda enviar. */
 function direccionesDe(usuarios: readonly Usuario[]) {
@@ -54,23 +33,83 @@ async function nombreDeLaEmpresa(empresaId: string): Promise<string> {
   return fila!.nombre;
 }
 
+type DestinatarioDeUsuario = ReturnType<typeof direccionesDe>[number];
+
+/** Un envío por dirección, con todos los usuarios que la usan, en tandas que la bandeja acepta. */
+function enTandas(direcciones: readonly DestinatarioDeUsuario[]): DestinatarioDeUsuario[][][] {
+  const porDireccion = new Map<string, DestinatarioDeUsuario[]>();
+  for (const uno of direcciones) {
+    const llave = uno.direccion.toLowerCase();
+    porDireccion.set(llave, [...(porDireccion.get(llave) ?? []), uno]);
+  }
+  const todas = [...porDireccion.values()];
+  const tandas = Math.ceil(todas.length / MAXIMO_DE_DESTINATARIOS);
+  return Array.from({ length: tandas }, (_, i) =>
+    todas.slice(i * MAXIMO_DE_DESTINATARIOS, (i + 1) * MAXIMO_DE_DESTINATARIOS),
+  );
+}
+
+interface Dependencias {
+  bandeja: Pick<BandejaDeSalida, 'encolar'>;
+  unidadDeTrabajo: Pick<UnidadDeTrabajo, 'aislar'>;
+  nombreDeLaEmpresa?: (empresaId: string) => Promise<string>;
+}
+
+type MensajeSinDestinatarios = Omit<MensajePorEncolar, 'destinatarios'>;
+
 /**
  * El aviso por correo, el único medio que ya está fuera de la aplicación. Sale con la unidad de trabajo y soporte no
- * lo puede cancelar. A quien no tiene una dirección a la que se pueda enviar no le llega: queda dicho en la auditoría.
+ * lo puede cancelar. A quien no tiene una dirección a la que se pueda enviar, o no le alcanza el cupo, no le llega:
+ * queda dicho en la auditoría. El correo nunca impide cambiar una contraseña.
  */
 export class CorreoDeContrasenaEnBandeja implements CorreoDeContrasena {
-  constructor(private readonly bandeja: Pick<BandejaDeSalida, 'encolar'>) {}
+  constructor(private readonly dependencias: Dependencias) {}
 
   async enviar(operador: Operador, aviso: AvisoDeContrasena, usuarios: readonly Usuario[]): Promise<Set<string>> {
-    const destinatarios = direccionesDe(usuarios);
-    if (destinatarios.length === 0) return new Set();
+    const direcciones = direccionesDe(usuarios);
+    const enviados = new Set<string>();
+    if (direcciones.length === 0) return enviados;
+    const mensaje = await this.mensajeDe(operador, aviso);
+    for (const tanda of enTandas(direcciones)) {
+      for (const uno of await this.encolarTanda(operador, mensaje, tanda)) enviados.add(uno.origenId);
+    }
+    return enviados;
+  }
+
+  /** Si la tanda no cabe en el cupo, va de una en una: el tope de un destinatario no calla a los demás. */
+  private async encolarTanda(
+    operador: Operador,
+    mensaje: MensajeSinDestinatarios,
+    tanda: DestinatarioDeUsuario[][],
+  ): Promise<DestinatarioDeUsuario[]> {
+    const destinatarios = tanda.map((usuarios) => usuarios[0]!);
+    if (await this.encolar(operador, { ...mensaje, destinatarios })) return tanda.flat();
+    if (tanda.length === 1) return [];
+    const enviados: DestinatarioDeUsuario[] = [];
+    for (const una of tanda) enviados.push(...(await this.encolarTanda(operador, mensaje, [una])));
+    return enviados;
+  }
+
+  /** @returns si entró en la bandeja; en un punto de guardado, para que el rechazo no deshaga el cambio. */
+  private async encolar(operador: Operador, mensaje: MensajePorEncolar): Promise<boolean> {
+    const { bandeja, unidadDeTrabajo } = this.dependencias;
+    try {
+      await unidadDeTrabajo.aislar(() => bandeja.encolar(operador, mensaje));
+      return true;
+    } catch (error) {
+      if (error instanceof CupoDeCorreosAgotado) return false;
+      throw error;
+    }
+  }
+
+  private async mensajeDe(operador: Operador, aviso: AvisoDeContrasena): Promise<MensajeSinDestinatarios> {
     const { id, nombreDeUsuario } = aviso.usuario.instantanea();
-    await this.bandeja.encolar(operador, {
+    const buscarNombre = this.dependencias.nombreDeLaEmpresa ?? nombreDeLaEmpresa;
+    return {
       tipo: TIPO_DE_AVISO_DE_CONTRASENA,
       origen: { recurso: 'core.usuarios', registroId: id.valor },
-      empresa: await nombreDeLaEmpresa(operador.empresaId),
+      empresa: await buscarNombre(operador.empresaId),
       responderA: null,
-      destinatarios,
       plantilla: {
         ...PLANTILLAS[aviso.suceso],
         marcadoresDelAsunto: [],
@@ -78,7 +117,6 @@ export class CorreoDeContrasenaEnBandeja implements CorreoDeContrasena {
         valores: { usuario: nombreDeUsuario.valor, motivo: aviso.suceso === 'fin_del_alta' ? '' : aviso.motivo },
       },
       adjunto: null,
-    });
-    return new Set(destinatarios.map((destinatario) => destinatario.origenId));
+    };
   }
 }

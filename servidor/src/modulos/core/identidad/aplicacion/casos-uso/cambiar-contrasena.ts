@@ -1,3 +1,4 @@
+import { exigirOperadorVigente } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
 import type { Auditoria } from '../../../compartido/aplicacion/auditoria.js';
 import type { ContextoEmpresa } from '../../../compartido/aplicacion/contexto-empresa.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
@@ -14,7 +15,7 @@ import type { EmpresasDeLaSesion } from '../puertos/empresas-de-la-sesion.js';
 import type { PropietariosDeLaCuenta } from '../puertos/propietarios-de-la-cuenta.js';
 import type { RepositorioUsuarios } from '../puertos/repositorio-usuarios.js';
 import type { RestablecimientoDeContrasena } from '../restablecimiento-de-contrasena.js';
-import { usuarioDeLaCuenta, type UsuarioAdministrado } from '../usuario-de-la-cuenta.js';
+import { usuarioParaModificar, type UsuarioAdministrado } from '../usuario-de-la-cuenta.js';
 
 interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
@@ -74,16 +75,30 @@ export class CambiarContrasena {
   /** @returns a quiénes más hay que cerrarles la sesión. */
   private async cambiar(operador: Operador, cambio: Cambio): Promise<string[]> {
     const { repositorio, auditoria } = this.dependencias;
-    const administrado = await usuarioDeLaCuenta(repositorio, cambio.nueva.usuarioId, operador);
+    await this.tomarLasCuentas(operador, cambio);
+    const administrado = await usuarioParaModificar(repositorio, cambio.nueva.usuarioId, operador);
     const { usuario, pertenencia } = administrado;
     const clase = await this.revisar(operador, administrado, cambio);
     this.asignar(operador, administrado, { clase, hashContrasena: cambio.hashContrasena });
-    await repositorio.actualizar(usuario);
+    await repositorio.actualizarContrasena(usuario);
     await this.anotarLaDeLaEmpresa(operador, clase, usuario);
     const { consecuencias, anulados } = await this.consecuenciasDe(operador, usuario, { ...cambio, clase });
     const detalle = { porSiMismo: pertenencia.esElMismo, ...consecuencias };
     await auditarContrasena(auditoria, { usuario, motivo: cambio.nueva.motivo, detalle });
     return anulados;
+  }
+
+  /**
+   * Antes de leer al usuario. Quien cambia la suya no se revisa aquí: la contraseña actual, comprobada con la fila ya
+   * bloqueada, dice si la que tenía sigue sirviendo.
+   */
+  private async tomarLasCuentas(operador: Operador, { nueva, otras }: Cambio): Promise<void> {
+    const { propietarios } = this.dependencias;
+    if (nueva.usuarioId !== operador.usuarioId) {
+      await exigirOperadorVigente(propietarios, operador);
+      return;
+    }
+    await propietarios.bloquearParaElCambioPropio([operador.cuentaId, ...otras.map((otra) => otra.cuentaId)]);
   }
 
   /** Soporte no cuenta: la base ni siquiera le deja escribirlo. */

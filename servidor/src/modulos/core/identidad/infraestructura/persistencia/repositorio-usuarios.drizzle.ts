@@ -21,6 +21,11 @@ export class RepositorioUsuariosDrizzle implements RepositorioUsuarios {
     return fila ? mapeadorDeUsuario.aEntidad(fila) : null;
   }
 
+  async buscarParaModificar(id: UsuarioId): Promise<Usuario | null> {
+    const [fila] = await this.ejecutor().select().from(usuarios).where(eq(usuarios.id, id.valor)).for('no key update');
+    return fila ? mapeadorDeUsuario.aEntidad(fila) : null;
+  }
+
   async buscarPorNombre(nombre: NombreDeUsuario): Promise<Usuario | null> {
     const [fila] = await this.ejecutor().select().from(usuarios).where(eq(usuarios.usuario, nombre.valor));
     return fila ? mapeadorDeUsuario.aEntidad(fila) : null;
@@ -57,13 +62,13 @@ export class RepositorioUsuariosDrizzle implements RepositorioUsuarios {
   }
 
   async actualizar(usuario: Usuario): Promise<void> {
-    const {
-      id,
-      usuario: _nombreDeUsuario,
-      esSuperacceso: _esSuperacceso,
-      ...cambios
-    } = mapeadorDeUsuario.aFila(usuario);
-    await this.ejecutor().update(usuarios).set(cambios).where(eq(usuarios.id, id));
+    const { id, nombres, apellidos, correo, activo } = mapeadorDeUsuario.aFila(usuario);
+    await this.ejecutor().update(usuarios).set({ nombres, apellidos, correo, activo }).where(eq(usuarios.id, id));
+  }
+
+  async actualizarContrasena(usuario: Usuario): Promise<void> {
+    const { id, hashContrasena, debeCambiarContrasena } = mapeadorDeUsuario.aFila(usuario);
+    await this.ejecutor().update(usuarios).set({ hashContrasena, debeCambiarContrasena }).where(eq(usuarios.id, id));
   }
 
   async registrarAcceso(id: UsuarioId): Promise<void> {

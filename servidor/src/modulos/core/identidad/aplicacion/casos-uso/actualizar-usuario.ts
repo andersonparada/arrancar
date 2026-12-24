@@ -1,5 +1,5 @@
 import { auditarCambioDeEstado, type Auditoria } from '../../../compartido/aplicacion/auditoria.js';
-import { exigirAltaAbiertaParaSoporte, type EstadoDelAlta } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
+import { exigirQuePuedaAdministrar, type EstadoDelAlta } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
 import { crearSiHayTexto } from '../../../compartido/dominio/objeto-valor.js';
@@ -9,7 +9,7 @@ import type { AsignadorDeEmpresas } from '../asignador-de-empresas.js';
 import type { SolicitudDeCambioDeUsuario } from '../dto/usuario.dto.js';
 import type { CierreDeSesiones } from '../puertos/cierre-de-sesiones.js';
 import type { RepositorioUsuarios } from '../puertos/repositorio-usuarios.js';
-import { usuarioDeLaCuenta, type UsuarioAdministrado } from '../usuario-de-la-cuenta.js';
+import { usuarioParaModificar, type UsuarioAdministrado } from '../usuario-de-la-cuenta.js';
 
 interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
@@ -46,8 +46,8 @@ export class ActualizarUsuario {
   async ejecutar(operador: Operador, { usuarioId, solicitud }: CambioDeUsuario): Promise<void> {
     const { unidadDeTrabajo, repositorio } = this.dependencias;
     await unidadDeTrabajo.ejecutar(operador, async () => {
-      await exigirAltaAbiertaParaSoporte(this.dependencias.alta, operador);
-      const administrado = await usuarioDeLaCuenta(repositorio, usuarioId, operador);
+      await exigirQuePuedaAdministrar(this.dependencias.alta, operador);
+      const administrado = await usuarioParaModificar(repositorio, usuarioId, operador);
       const anterior = datosVisibles(administrado.usuario);
       administrado.usuario.cambiar(cambiosDe(solicitud), administrado.pertenencia);
       await repositorio.actualizar(administrado.usuario);

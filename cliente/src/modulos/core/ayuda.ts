@@ -21,6 +21,13 @@ export const AYUDA_CORE = {
       'Pulse «Cambiar» y vuelva a iniciar sesión con la nueva.',
       'Si le abrieron una cuenta nueva y ya usaba la aplicación, escriba su contraseña actual, o siga en otra de sus empresas.',
     ],
+    preguntas: [
+      {
+        pregunta: '¿Y si no me pide cambiarla?',
+        respuesta:
+          'La primera vez, y después de que soporte le restableció la contraseña, la aplicación siempre pide cambiarla. Si no lo pide, alguien ya entró con ella: cámbiela y avise.',
+      },
+    ],
   },
   usuarios: {
     para: 'Las personas que entran a su cuenta. Para cada una decide a qué empresas entra y, con sus roles, qué puede hacer.',
@@ -35,6 +42,11 @@ export const AYUDA_CORE = {
         pregunta: 'Le di acceso y no ve las localidades. ¿Qué hago?',
         respuesta:
           'Algunos registros se asignan uno por uno: asígneselos desde Localidades, con el botón «Accesos», o dele el permiso de ver todas.',
+      },
+      {
+        pregunta: 'Soporte me dio una contraseña y al entrar no me pidió cambiarla. ¿Es normal?',
+        respuesta:
+          'No. La primera vez, y después de que soporte le restableció la contraseña, siempre se pide cambiarla. Alguien ya entró con ella: cámbiela y avise.',
       },
       {
         pregunta: '¿Por qué un usuario nuevo no ve nada?',

@@ -9,7 +9,10 @@ interface Dependencias {
   personas: PersonasDeLaCuenta;
 }
 
-/** Los avisos que el usuario aún no dio por entendidos en la cuenta activa, con las personas que debe revisar. */
+/**
+ * Los avisos a la vista del usuario en la cuenta activa (los que no dio por entendidos y los recientes aunque sí), con
+ * las personas que debe revisar mientras tenga alguno sin marcar.
+ */
 export class ListarAvisosDeLaCuenta {
   constructor(private readonly dependencias: Dependencias) {}
 
@@ -18,7 +21,8 @@ export class ListarAvisosDeLaCuenta {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const pendientes = await avisos.pendientesDe(operador.cuentaId, operador.usuarioId);
       const puedeVerlas =
-        pendientes.length > 0 && (await avisos.conAccesoTotal(operador.cuentaId)).includes(operador.usuarioId);
+        pendientes.some((aviso) => !aviso.entendidoEn) &&
+        (await avisos.conAccesoTotal(operador.cuentaId)).includes(operador.usuarioId);
       return { avisos: pendientes, personas: puedeVerlas ? await personas.de(operador) : null };
     });
   }

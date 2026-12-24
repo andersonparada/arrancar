@@ -103,7 +103,7 @@ function cambioDeContrasena(
 ): CambiarContrasena {
   const piezas = { unidadDeTrabajo, repositorio, auditoria, cifrador: cifradorDeContrasenas };
   const propietarios = new AltaDeLaCuentaDrizzle();
-  const correo = new CorreoDeContrasenaEnBandeja(bandeja);
+  const correo = new CorreoDeContrasenaEnBandeja({ bandeja, unidadDeTrabajo });
   const aviso = new AvisoALaCuenta({ correo, avisos: new AvisosDeLaCuentaDrizzle(), repositorio });
   return new CambiarContrasena({
     ...piezas,

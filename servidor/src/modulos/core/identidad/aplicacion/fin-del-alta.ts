@@ -80,11 +80,11 @@ export class FinDelAlta {
   /** @returns si se anuló. */
   private async anular(usuarioId: string): Promise<boolean> {
     const { repositorio, cifrador, auditoria } = this.dependencias;
-    const usuario = (await repositorio.buscar(Identificador.desde(usuarioId)))!;
+    const usuario = (await repositorio.buscarParaModificar(Identificador.desde(usuarioId)))!;
     if (usuario.esSuperacceso) return false;
     // Un valor que nadie conoce: la que había deja de servir.
     usuario.ponerContrasenaTemporal(await cifrador.cifrar(randomUUID()));
-    await repositorio.actualizar(usuario);
+    await repositorio.actualizarContrasena(usuario);
     const detalle = { porSiMismo: false, anuladaAlTerminarElAlta: true };
     await auditarContrasena(auditoria, { usuario, detalle });
     return true;

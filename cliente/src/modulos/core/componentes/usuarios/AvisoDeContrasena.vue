@@ -6,7 +6,12 @@ defineProps<{ aviso: AvisoDeLaCuenta }>();
 </script>
 
 <template>
-  <div v-if="aviso.suceso === 'fin_del_alta'">
+  <p v-if="aviso.entendidoEn">
+    {{ aviso.suceso === 'fin_del_alta' ? 'Terminó el alta de su cuenta' : 'Soporte restableció una contraseña' }} el
+    {{ formatearFechaHora(aviso.ocurridoEn) }}. Usuario: {{ aviso.sobre }}. Marcado como entendido el
+    {{ formatearFechaHora(aviso.entendidoEn) }}.
+  </p>
+  <div v-else-if="aviso.suceso === 'fin_del_alta'">
     <p class="font-semibold">Terminó el alta de su cuenta el {{ formatearFechaHora(aviso.ocurridoEn) }}</p>
     <p>
       {{ aviso.sobre }} cambió la contraseña que le puso soporte. Revise que conozca a cada persona. Sus contraseñas
@@ -27,5 +32,6 @@ defineProps<{ aviso: AvisoDeLaCuenta }>();
       </template>
     </p>
     <p>Si nadie de la empresa lo pidió, avise de inmediato a quien le instaló la aplicación.</p>
+    <p>Si al entrar después de ese cambio no se le pidió poner una contraseña nueva, alguien ya entró: cámbiela.</p>
   </div>
 </template>

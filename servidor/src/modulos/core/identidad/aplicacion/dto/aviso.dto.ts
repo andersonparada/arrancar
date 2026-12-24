@@ -7,6 +7,8 @@ export interface AvisoDeLaCuentaDto {
   ocurridoEn: Date;
   altaTerminadaEn: Date | null;
   recuperacionAnteriorEn: Date | null;
+  /** Cuándo se marcó; el aviso sigue a la vista, reducido, hasta que pasa su plazo. */
+  entendidoEn: Date | null;
 }
 
 export interface PersonasDeLaCuentaDto {

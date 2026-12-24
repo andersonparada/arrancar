@@ -36,7 +36,7 @@ function usarPendientes() {
 
 /**
  * Los avisos del fin del alta y de las recuperaciones de contraseña de la cuenta activa. Se piden al entrar y al
- * cambiar de empresa; quedan fijos hasta marcar «Entendido».
+ * cambiar de empresa; quedan fijos hasta marcar «Entendido» y, ya marcados, reducidos mientras dure su plazo.
  */
 export function usarAvisosDeLaCuenta() {
   const sesion = usarSesion();

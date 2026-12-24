@@ -24,6 +24,8 @@ function regla({ terminada = false, propietarioEn = [], dueno = false, accesoTot
       soportePuedeRecuperar: async (_usuario, cuentaId) => propietarioEn.includes(cuentaId),
       tieneAccesoTotal: async () => accesoTotal,
       debeEstrenarAlguna: async () => false,
+      tieneContrasenaPendiente: async () => false,
+      bloquearParaElCambioPropio: async () => undefined,
       terminarLasDelPropietario: async () => [],
       anotarContrasenaDeLaEmpresa: async () => undefined,
     },

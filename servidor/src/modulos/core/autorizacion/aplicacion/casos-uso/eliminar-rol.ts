@@ -1,5 +1,5 @@
 import type { Auditoria } from '../../../compartido/aplicacion/auditoria.js';
-import { exigirAltaAbiertaParaSoporte, type EstadoDelAlta } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
+import { exigirQuePuedaAdministrar, type EstadoDelAlta } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
 import type { RepositorioRoles } from '../puertos/repositorio-roles.js';
@@ -22,7 +22,7 @@ export class EliminarRol {
   ejecutar(operador: Operador, rolId: string): Promise<void> {
     const { unidadDeTrabajo, repositorio, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      await exigirAltaAbiertaParaSoporte(this.dependencias.alta, operador);
+      await exigirQuePuedaAdministrar(this.dependencias.alta, operador);
       const rol = await rolDeLaCuenta(repositorio, rolId, operador);
       rol.exigirQueSePuedaEliminar(await repositorio.usoDe(rol));
       await repositorio.eliminar(rol);

@@ -9,6 +9,8 @@ export interface PropietariosDeLaCuenta extends EstadoDelAlta {
   soportePuedeRecuperar(usuarioId: string, cuentaId: string): Promise<boolean>;
   tieneAccesoTotal(usuarioId: string, cuentaId: string): Promise<boolean>;
   debeEstrenarAlguna(usuarioId: string): Promise<boolean>;
+  /** Toma las cuentas en exclusiva hasta el final de la transacción, antes de leer al usuario. */
+  bloquearParaElCambioPropio(cuentaIds: readonly string[]): Promise<void>;
   /** @returns las cuentas, de las indicadas, cuya alta terminó. */
   terminarLasDelPropietario(usuarioId: string, cuentaIds: readonly string[]): Promise<string[]>;
   /** La empresa, con acceso total y el alta terminada, le puso contraseña: desde ahí soporte lo puede recuperar. */

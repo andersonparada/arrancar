@@ -1,7 +1,7 @@
 import type { Auditoria } from '../../../compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
-import { exigirAltaAbiertaParaSoporte, type EstadoDelAlta } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
+import { exigirQuePuedaAdministrar, type EstadoDelAlta } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
 import { AccesoDenegado } from '../../../compartido/aplicacion/errores.js';
 import { crearSiHayTexto } from '../../../compartido/dominio/objeto-valor.js';
 import { Correo } from '../../../compartido/dominio/objetos-valor/correo.js';
@@ -47,7 +47,7 @@ export class CrearUsuario {
     if (rolIds.length + permisos.length > 0 && !solicitud.puedeAsignarPermisos) throw new AccesoDenegado();
     const hashContrasena = await cifrador.cifrar(solicitud.contrasena);
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      await exigirAltaAbiertaParaSoporte(this.dependencias.alta, operador);
+      await exigirQuePuedaAdministrar(this.dependencias.alta, operador);
       const usuario = Usuario.registrar({
         nombreDeUsuario: await asignador.paraNuevo(solicitud),
         nombres: solicitud.nombres,
