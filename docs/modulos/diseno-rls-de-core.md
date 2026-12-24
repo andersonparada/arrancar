@@ -1181,7 +1181,7 @@ Rastro completo de soporte, variables auditadas y ficha anterior de las cuentas 
 
 **Pendientes**
 
-1. **Planilla (otro agente trabajaba ahí; antes del primer cliente):** `planilla.calculo.dias_por_mes` pasa a `auditada` («en este paso, sin falta») y `planilla.pagos.permitir_cobro_al_custodio` también. `planilla.configuracion` ya es permanente: basta `auditada: true` y ajustar las pruebas que las cambien sin motivo.
+1. **Planilla: hecho el 2026-12-24** (restos de PL-EMB-1). `planilla.calculo.dias_por_mes` y `planilla.pagos.permitir_cobro_al_custodio` son auditadas y solo de empresa; `planilla.configuracion` ya era permanente.
 2. Revisión de `seguridad` del código y suite completa.
 3. De SOP-1 sigue faltando la prueba en que soporte adopte de verdad una versión nueva de chequera.
 
