@@ -8206,3 +8206,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   anulación ya no deshace lo registrado después; un comprobante o gasto registrado tarde y anulado cuenta una sola vez al rearmar; y anular un
   cheque de apertura ligado contra la transitoria devuelve el dinero al banco. Pendientes: h3 (que incluye el cheque desligado y anulado solo
   desde Bancos) y las pruebas que lista `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h2 hecho (2026-12-23)».
+- **2026-12-23, CT-ORI-h3 hecho.** Anular o eliminar en Bancos (incluidas las transferencias y los cheques de apertura) y anular una labor de
+  Cultivos que la apertura traía asienta su partida con la fecha de la anulación; corregir una nota bancaria recogida asienta solo la
+  diferencia. Sin migraciones; evento nuevo `bancos.cheque_posfechado_anulado`. Decisiones y pendientes en
+  `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h3 hecho (2026-12-23)».
