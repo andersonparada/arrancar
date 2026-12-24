@@ -9510,3 +9510,195 @@ Bancos (anular, eliminar, transferencias y corregir notas) y la anulación de la
 
 - **Precisión:** una corrección posterior que no cambia nada contable (solo la referencia u observaciones) **no** reemplaza a la anterior (`corrigeSinCambioContable`).
 - **Al unir con CT-ORI-i:** el aviso de lo registrado tarde de un módulo apagado (`tardiasAnuladas`) usa la lista `ALTAS_QUE_SE_ANULAN` y ya no nombra vales, gastos, movimientos ni labores anulados. Un movimiento de Bancos anulado sin inverso todavía se nombra (aviso de más).
+
+## CT-TER: el cobro por Bancos no llega al auxiliar del cliente (diseño, 2026-12-24)
+
+Parte del dictamen del contador del 2026-12-24. Sale de leer el código; no se corrieron pruebas ni la demo. Rutas bajo `servidor/src/modulos/`, salvo las que dicen otra cosa.
+
+### 1. Resumen
+
+- **Qué pasa:** un cobro registrado como nota de Bancos abona Clientes **sin decir de qué cliente es**. El Auxiliar por tercero deja fuera ese abono sin avisar y presenta como saldo del cliente todo lo facturado. En la empresa A de la demo muestra 179,200.00 y el mayor dice 44,800.00.
+- **Qué está bien:** el diario, el mayor, el balance de comprobación, el balance general y los resultados.
+- **Se parte en dos:** **CT-TER-A**, que el auxiliar muestre lo que no tiene tercero (sin migración), y **CT-TER-B**, que la nota y el cheque lleven tercero (una migración de Bancos).
+
+**¿Cumple la regla de la lista cerrada de la demo?**
+
+| Parte | Cifras equivocadas | Datos perdidos | Hueco de seguridad | Va a |
+|---|---|---|---|---|
+| **CT-TER-A** | **Sí:** el saldo por cliente y el total del reporte no son lo que se debe, y nada lo dice | No | No | **Lista cerrada**, antes de DEMO-6 |
+| **CT-TER-B** | No, una vez hecha A: el reporte ya dice que falta asignar y cuánto, y cuadra con el mayor | No: el dato nunca se pidió | No | **«Después»**, antes del primer cliente que lleve Contabilidad sin Ventas y cobros |
+
+A solo cumple la regla si cambia también el **nombre** del saldo (punto 4): con un renglón al pie y el mismo «Saldo final», 112,000.00 se seguiría leyendo como deuda del cliente.
+
+### 2. Causa en el código
+
+| Dónde | Qué hace |
+|---|---|
+| `bancos/http/notas.esquemas-http.ts:13-34` y `cheques.esquemas-http.ts` (`esquemaEmisionDeCheque`) | No piden tercero; `beneficiario` es texto libre |
+| `bancos/infraestructura/persistencia/movimientos.tablas.ts` y `solicitudes.tablas.ts` | No hay columna donde guardarlo |
+| `core/contratos/bancos-movimientos.contratos.ts:22-40` y `:130-147` | Ni el movimiento ni la reclasificación lo llevan en el evento |
+| `contabilidad/dominio/hechos/reglas/bancos-lineas.ts:29-37` | `lineaDelConcepto` arma la línea sin `terceroId`. **El motor ya lo admite** (`plan-de-hecho.ts:25`, `armador-de-lineas.ts:50`): solo falta pasarlo |
+| `contabilidad/aplicacion/casos-uso/partidas/contabilizador-de-partida.ts:64` | Una partida automática solo revisa que la cuenta sea de detalle y activa; «Pide tercero» (`dominio/reglas-de-lineas.ts:36`) se exige solo en las escritas a mano |
+| `contabilidad/infraestructura/persistencia/consultas-del-auxiliar.drizzle.ts:56` y `:86` | El `innerJoin` con terceros y el `isNotNull` descartan la línea **sin avisar** |
+| `contabilidad/aplicacion/casos-uso/reportes/ver-auxiliar-por-tercero.ts:52` | Suma solo los terceros mostrados y no lo compara con el mayor |
+| `cliente/src/modulos/contabilidad/paginas/reportes/ReporteDelAuxiliar.vue:89` | Lo presenta como «Saldo final» |
+
+Pasa igual al revés con Proveedores, sin Cuentas por pagar activo, y con anticipos, préstamos y socios que se muevan por un concepto bancario. Con Cuentas por pagar activo está bien: el pago lleva `proveedorId`.
+
+### 3. Opciones para decir de quién es el cobro
+
+A va en las dos: las líneas sin tercero pueden venir de cualquier módulo.
+
+| | **Opción 1: el tercero va en el movimiento de Bancos** | **Opción 2: se asigna en Contabilidad** |
+|---|---|---|
+| Cómo | `tercero_id` opcional en la nota y el cheque; viaja en el evento y sale en la línea del concepto | Desde el renglón «Sin tercero» se elige el cliente y se crea una partida de la misma cuenta, de «sin tercero» a «con tercero» |
+| Costo | Una migración de Bancos, el contrato, las reglas, dos formularios y una ruta para asignar. Seis pasos | Una tabla de asignaciones (contabilidad `0034`), una partida nueva que pueda dejar una línea sin tercero aunque la cuenta lo pida, y su deshacer. Unos cuatro pasos |
+| A favor | Se captura una vez, donde se conoce el dato. Corregir, anular y reprocesar siguen solos | Sirve para cualquier módulo y podría repartir un depósito entre varios clientes. No toca Bancos |
+| En contra | Un tercero por movimiento | **Doble captura** en cada cobro. Si después se anula o corrige la nota, su partida se deshace y la asignación queda suelta: el cliente aparecería abonado por un cobro que ya no existe. Evitarlo obliga a ligar cada asignación con la vida de la nota |
+
+**Recomendada: A y después la opción 1.** La 2 parece más barata, pero cambia un auxiliar incompleto por uno que se descuadra en silencio al anular. El depósito de varios clientes se resuelve hoy sin código: un concepto enlazado a «Depósitos por identificar» y una partida que lo reparta.
+
+Descartado: adivinar el cliente por el texto del beneficiario, un concepto por cliente, y quitar «Pide tercero».
+
+### 4. CT-TER-A: el auxiliar dice lo que falta
+
+**Sin tablas, sin migración, sin permisos nuevos** (`contabilidad.reportes.ver`).
+
+`AuxiliarPorTerceroDto` conserva sus campos y suma:
+
+| Campo | Qué es |
+|---|---|
+| `pideTercero` | Si la cuenta lo pide; decide si el renglón es un aviso o solo información |
+| `sinTercero` | `null` si no hay; si no, `saldoAnterior`, `debe`, `haber`, `saldoFinal`, `movimientos` y `movimientosOmitidos` |
+| `saldoDelMayor` | El saldo de la cuenta al final del rango, con `ConsultasDeSaldos.movimientos`: consulta aparte, para que sea una comprobación y no la misma suma |
+
+Reglas:
+
+1. **Sin tercero** es `tercero_id is null` en la tabla, **nunca** `terceroVisible is null`: una línea con el tercero reservado (P-14) saldría como «sin tercero» para quien no tiene el permiso. Esa línea conserva su renglón «Beneficiario de embargo (reservado)».
+2. Sin filtro, suma de terceros + sin tercero = saldo del mayor. Si no cuadra, es un error del programa y la prueba falla.
+3. Con filtro de tercero se siguen viendo el renglón, el aviso y el saldo del mayor, pero no se presenta la suma, porque faltan los demás.
+4. **Nombre del saldo:** si la cuenta pide tercero y `sinTercero` tiene debe, haber o saldo, los renglones dicen «Saldo asignado» en vez de «Saldo final», y arriba va: «Hay movimientos sin tercero por Q134,400.00 al Haber. El saldo de cada tercero puede no ser lo que debe o se le debe.» Se nombran el Debe y el Haber por separado y nunca solo el saldo: dos montos opuestos lo dejarían en cero.
+5. Una cuenta que no pide tercero (Bancos, por ejemplo) muestra el renglón sin aviso. El aviso saldría siempre y se dejaría de leer.
+6. El detalle sin tercero tiene **su propio tope**. Si lo pasa, se muestran los totales y «vea el detalle en el Mayor», sin `ReporteDemasiadoGrande`: hoy una cuenta con muchas líneas sin tercero responde bien y no debe empezar a fallar.
+7. La impresión lleva lo mismo que la pantalla. El reporte no tiene Excel hoy; si se agrega, incluye el renglón.
+8. El estado vacío («Ningún tercero tiene saldo ni movimiento») solo sale si tampoco hay líneas sin tercero.
+
+**Índices:** basta `lineas_de_partida_mayor_idx (cuenta_id, partida_id)`, el que ya usa el Mayor. **RLS:** la de siempre por empresa; la consulta sin tercero no une con `terceros`.
+
+`lectura-reservada.prueba.ts` solo deja nombrar `lineasDePartida.terceroId` con `isNotNull` o en el `innerJoin`: hay que admitir también `isNull`, y nada más.
+
+### 5. CT-TER-B: tablas y migración
+
+**Migración de Bancos `0053_ct_ter_tercero_del_movimiento`.** Revisado el 2026-12-24 en todas las ramas locales y carpetas de trabajo: el último número de Bancos es 0052 y nadie usa 0053. **Contabilidad no necesita migración** (0034 sigue libre). Confirmar el número al programar.
+
+| Tabla | Columna | Restricciones e índice |
+|---|---|---|
+| `bancos.movimientos` | `tercero_id uuid` **nula**, FK a `terceros.terceros(id)` sin borrado en cascada | Check `movimientos_tercero_solo_suelto`: `tercero_id is null or (transferencia_id is null and not saldo_inicial and parte_de_apertura is null)`. Índice parcial `movimientos_tercero_idx (empresa_id, tercero_id, fecha) where tercero_id is not null` |
+| `bancos.solicitudes` | `tercero_id uuid` **nula**, misma FK | Check `solicitudes_tercero_segun_tipo`: `tercero_id is null or tipo <> 'transferencia'`. Índice parcial `solicitudes_tercero_idx (empresa_id, tercero_id) where tercero_id is not null` |
+
+- **Módulo:** `moduloBancos` declara `usaTablasDe: ['terceros']`. Terceros no depende de nadie, así que no hay ciclo. No pasa a `dependeDe`: Bancos se usa sin Clientes y proveedores.
+- **RLS:** sin políticas nuevas; las dos tablas siguen con `politicaPorEmpresa()`. **Ojo:** el tercero es de la **cuenta** y una FK no pasa por RLS, así que por sí sola aceptaría el id de otra cuenta suscriptora. El caso de uso lo busca dentro de la unidad de trabajo, donde sí rige `politicaPorCuenta()`, y responde «no encontrado». Es lo mismo que hacen las líneas de partida (`VerificadorDeAuxiliares`) y Planilla con el custodio.
+- **Tercero inactivo:** no se elige de nuevo, pero un movimiento que ya lo tiene lo conserva al corregirlo.
+- **Con origen de otro módulo:** no hay check, a propósito. Una nota suelta puede ligarse después a un documento (`bancos.ligar_nota_de_credito_al_origen`, `ligar_pago_sustituto_de_apertura`) y un check haría fallar esa orden. El usuario no puede poner tercero a lo que ya tiene origen: lo rechaza el dominio.
+- **Datos existentes:** la columna nace nula y no se llena sola (punto 8). Agregarla no reescribe la tabla.
+
+### 6. CT-TER-B: contratos y reglas
+
+**Evento** (`bancos-movimientos.contratos.ts`), sin subir la versión, porque los campos son opcionales y un evento guardado sin ellos equivale a nulo:
+
+- `DatosDeMovimientoEnElEvento.terceroId?: string | null` (registrado y corregido).
+- `DatosDeMovimientoReclasificado.terceroAntes?` y `terceroDespues?`.
+
+**Reglas de Contabilidad:**
+
+| Caso | Qué pasa |
+|---|---|
+| Línea del concepto | Lleva el tercero, incluido cada concepto de un desglose |
+| Banco e ISR de intereses | Nunca |
+| Nota marcada para Cuentas por pagar (`pagos_por_aplicar`) | **Nunca**, aunque el evento lo traiga: ese módulo la compensa sin tercero al aplicarla y quedaría abierta. Marcar la nota limpia su tercero |
+| Corregir solo el tercero | Ya cuenta como cambio contable: `sinCambioContable` compara las líneas. Con los dos eventos sin tercero el resultado debe ser idéntico al de hoy |
+| Reclasificar | Quita con `terceroAntes` y pone con `terceroDespues`. `compensarLineas` ya separa por tercero |
+| Anular | El inverso de Bancos hereda el tercero (`datos-del-inverso.ts`). La reversa contable copia las líneas de la partida, así que debería conservarlo: **se confirma con prueba** |
+| Moneda extranjera | Se guarda, pero no llega a Contabilidad: hoy esos movimientos no publican evento (MM-E) |
+
+**Fecha al asignar solo el tercero.** Reclasificar se asienta con la fecha de **hoy**. Para el tercero eso no sirve: un cobro de diciembre asignado en enero dejaría mal el auxiliar al 31 de diciembre, que es el que se integra al cierre. Propuesta: si los conceptos no cambian y solo cambia el tercero, la fecha del hecho es `fechaOriginal`, que ya viaja en el evento. `primerDiaAbierto` la deja ahí si el mes está abierto y, si está cerrado, la pasa al primer día abierto. Los saldos de las cuentas no cambian en ninguna fecha. **Lo confirma el contador** (punto 11).
+
+**Pregunta nueva al mediador** (para avisar al capturar): `contabilidad.conceptos_que_piden_tercero`, datos `{ conceptoIds }`, respuesta `{ conceptoIds } | null`: los que están enlazados a una cuenta con «Pide tercero». `null` con Contabilidad apagada; entonces no hay aviso.
+
+### 7. CT-TER-B: uso, permisos, auditoría y Excel
+
+- **Capturar:** campo opcional «Cliente, proveedor u otro» en la nota y el cheque. Solo con el módulo `terceros` activo y con `terceros.ver`, que es lo que pide la lista. No cambia el beneficiario ni al revés.
+- **Omitido no es vacío:** `terceroId` ausente conserva el que había; `null` lo quita. Si no, quien no ve el campo lo borraría al corregir la referencia.
+- **Asignar después:** `POST /bancos/notas/asignar-tercero` y `POST /bancos/cheques/asignar-tercero`, con `asignaciones: [{ movimientoId, terceroId | null }]`, de 1 a 200, sin repetir y todo o nada. **Funciona en meses conciliados** porque no toca dinero ni fecha del movimiento. Es un caso de uso aparte: `ReclasificadorDeUnMovimiento` sale sin hacer nada cuando el concepto no cambia (línea 56). Publica `bancos.movimiento_reclasificado`.
+- **Rechaza:** lo que tiene origen, transferencias, saldo inicial, partidas de apertura, lo marcado para Cuentas por pagar, inversos, y lo anulado o revertido (su partida y su reversa ya se compensan).
+- **Avisar, no bloquear:** al guardar en un concepto que pide tercero sin ponerlo, sale un aviso. La revisión del cierre suma el hallazgo `lineas_sin_tercero`, nivel `aviso`: cuenta, cantidad, Debe y Haber por cuenta que pide tercero. No impide cerrar ni pide motivo.
+- **Aprobaciones:** la solicitud guarda el tercero, el aprobador lo ve y `EjecutorDeSolicitud` lo pasa al cheque o la nota. Cambiarlo después no pide otra aprobación, porque no cambia el monto ni el beneficiario aprobado.
+
+| Acción | Permiso (todos existen) |
+|---|---|
+| Capturar | `bancos.notas.crear`, `bancos.cheques.emitir` |
+| Corregir la nota y asignar en notas | `bancos.notas.editar` |
+| Asignar en cheques | `bancos.cheques.reclasificar` |
+| Ver el nombre | El de ver el movimiento, como hoy el beneficiario |
+
+**Sin permisos ni configuración nuevos**, así que no hay migración de permisos. **Auditoría:** cada asignación deja `corregir` en `bancos.movimientos` con el movimiento como estaba y el motivo «Tercero: de «…» a «…»». **Excel:** notas y cheques son operación, sin Excel. El reporte de movimientos suma la columna «Tercero» en pantalla y al exportar.
+
+### 8. Lo ya registrado sin tercero
+
+- **No se llena solo.** El único rastro es texto libre, y equivocarse abona a otro cliente.
+- **Con A** se ve cuánto es y qué movimientos son. **Con B** se asigna por lotes desde Bancos, también en meses conciliados.
+- **Mes contable cerrado:** la asignación cae en el primer día abierto y el auxiliar de los meses cerrados no cambia. Para cambiarlo hay que reabrir el período.
+- **Anterior al inicio de la contabilidad:** no genera partida (`soloConPartidaVigente`). El tercero de esos saldos va en las líneas de la apertura.
+- **Eventos viejos:** se reprocesan como hoy, sin tercero, y la asignación posterior se aplica en su orden.
+- **Base de desarrollo** (solo lectura, 2026-12-24): 10 movimientos de Bancos y ninguna línea en cuentas que piden tercero. No hay clientes. La demo se vuelve a cargar.
+
+### 9. Pruebas
+
+**A**
+1. Caso de uso: terceros + sin tercero = mayor; con filtro; solo líneas sin tercero; cuenta que no pide tercero; Debe y Haber opuestos con saldo cero, que igual avisa.
+2. Tope del detalle sin tercero: totales correctos y `movimientosOmitidos`, sin error.
+3. API: una nota de crédito a Clientes, con saldo anterior al rango y dentro de él; otra empresa no ve nada.
+4. **P-14** (`contabilidad-embargos-reservados`): sin el permiso, el embargo sigue en su renglón reservado y **no** en «Sin tercero»; el total cuadra con el mayor en los dos usuarios.
+5. Cliente: «Saldo asignado», aviso y estado vacío.
+
+**B**
+1. Reglas: nota, cheque, desglose, intereses y marcada; evento viejo sin el campo con las mismas líneas de hoy.
+2. Corregir solo el tercero; corregir solo la referencia, que no asienta nada; reclasificar concepto y tercero a la vez; marcar una nota que tenía tercero.
+3. Asignar: mes conciliado, mes contable abierto (fecha original), mes cerrado (primer día abierto), ejercicio cerrado, quitarlo, y anular después (cliente y «sin tercero» en cero).
+4. Seguridad: tercero de **otra cuenta** en crear, corregir, asignar y solicitar responde «no encontrado» y no guarda nada; sin permiso, 403.
+5. Corregir sin mandar `terceroId` lo conserva; ligar al origen una nota que tiene tercero no falla.
+6. Tablas: los dos checks. Solicitud aprobada que llega con tercero al movimiento y a la partida.
+7. Con `terceros` o `contabilidad` apagados, Bancos funciona igual que hoy.
+8. Demo: por cliente, A 112,000.00 / 84,000.00 / 28,000.00 y 67,200.00 / 50,400.00 / 16,800.00; B, 13,440.00 en total; y nada sin tercero en Clientes. `demo/oficina/catalogos.ts:73` guarda el id del **papel** de cliente, no el del tercero: hay que guardar los dos.
+
+### 10. Orden y tamaño
+
+Un commit por paso.
+
+| Paso | Qué | Tamaño |
+|---|---|---|
+| **A1** | Servidor: consulta sin tercero, saldo del mayor, DTO y pruebas | Chico (unos 8 archivos) |
+| **A2** | Pantalla e impresión. En la demo, comprobar que A muestra 134,400.00 sin tercero y cuadra con el mayor | Chico (unos 5 archivos) |
+| **B1** | Migración 0053, dominio, notas (crear y corregir), evento y reglas | Mediano |
+| **B2** | Cheques y solicitudes de aprobación | Mediano |
+| **B3** | Asignar en lote (notas y cheques) y su fecha contable | Mediano |
+| **B4** | Pregunta al mediador, hallazgo del cierre y columna del reporte de movimientos | Chico |
+| **B5** | Pantallas: campo, aviso, asignar y enlace desde «Sin tercero» | Mediano |
+| **B6** | La demo manda el tercero y compara por cliente en A y B | Chico |
+
+A puede ir sola. B1 a B3 van juntos a producción: sin B3, lo registrado en un mes conciliado no se puede arreglar.
+
+**Fuera de este paso:** repartir un depósito entre varios clientes, saldo por factura y antigüedad (Ventas y cobros). VCJ-12 debe poner el tercero en su línea de Clientes desde el principio.
+
+### 11. Preguntas abiertas
+
+**Para `contador-guatemala`:**
+1. Al asignar solo el tercero, ¿la partida lleva la fecha original si el mes sigue abierto? **Recomiendo sí** (punto 6). Su dictamen pide usar reclasificar, que hoy asienta con la fecha del día.
+
+**Para `representante-del-usuario`:**
+2. ¿A entra antes de DEMO-6 y B queda en «Después»? **Recomiendo sí** (punto 1).
+3. ¿B cubre notas y cheques de una vez? **Recomiendo sí:** es la misma columna y arregla Proveedores.
+4. Sin tercero en una cuenta que lo pide, ¿avisar o bloquear? **Recomiendo avisar:** el dinero ya entró al banco.
+5. ¿Repartir un depósito entre varios clientes queda aparte? **Recomiendo sí.**
+
+**Mientras A no esté unida**, en la demo no se abre el Auxiliar por tercero con la cuenta Clientes, ni en la empresa A ni en la B.
