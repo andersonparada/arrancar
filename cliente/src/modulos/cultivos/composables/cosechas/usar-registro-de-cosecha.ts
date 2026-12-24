@@ -15,7 +15,7 @@ import {
 } from './edicion-de-cosecha';
 import { mensajeDeSubproductoTrasCierre } from './errores-de-subproducto';
 import { vistaDeMedicion } from './medicion-de-cosecha';
-import { bodegaPropuesta, principalUnico, proponerMermas } from './opciones-de-cosecha';
+import { bodegaPropuesta, proponerMermas, proponerPrincipal } from './opciones-de-cosecha';
 import { usarParcelaDeCosecha } from './usar-parcela-de-cosecha';
 import { usarReferenciasDeCosecha } from './usar-referencias-de-cosecha';
 
@@ -71,6 +71,12 @@ async function mandar(edicion: EdicionDeCosecha, fallo: FalloDeSubproducto): Pro
   }
 }
 
+/** «Otra igual»: deja de mostrar la registrada y vuelve a empezar con el mismo ciclo, fecha y bodega. */
+function empezarOtraIgual(edicion: Ref<EdicionDeCosecha>, registrada: Ref<Cosecha | null>): void {
+  edicion.value = otraIgual(edicion.value);
+  registrada.value = null;
+}
+
 /** Guardar la cosecha: revisa lo que falta, la manda y deja a la vista la registrada; «otra igual» vuelve a empezar. */
 function usarGuardado(edicion: Ref<EdicionDeCosecha>, parcela: ReturnType<typeof usarParcelaDeCosecha>) {
   const { enviando, errores, enviar } = usarFormulario();
@@ -86,18 +92,19 @@ function usarGuardado(edicion: Ref<EdicionDeCosecha>, parcela: ReturnType<typeof
       cerrado: (cerrado: boolean) => (subproductoConCicloCerrado.value = cerrado),
       mensaje: (mensaje: string | null) => (rechazo = mensaje),
     };
+    const enviada = parcela.conParcela();
     const guardada = await enviar(async () => {
-      registrada.value = await mandar(parcela.conParcela(), fallo);
+      registrada.value = await mandar(enviada, fallo);
+      parcela.recordar(enviada);
     });
     // El texto del servidor queda en la pantalla (el aviso emergente desaparece solo).
     if (!guardada && rechazo) errores.value = { general: rechazo };
   }
 
-  const otraIgualQueLaAnterior = () => {
-    edicion.value = otraIgual(edicion.value);
-    registrada.value = null;
+  return {
+    ...{ registrada, enviando, errores, guardar, subproductoConCicloCerrado },
+    otraIgual: () => empezarOtraIgual(edicion, registrada),
   };
-  return { registrada, enviando, errores, guardar, subproductoConCicloCerrado, otraIgual: otraIgualQueLaAnterior };
 }
 
 /** Propone la bodega mientras no haya una elegida: la única que ve o la de su última cosecha de ese ciclo y producto. */
@@ -123,11 +130,10 @@ function usarPropuestas(edicion: Ref<EdicionDeCosecha>, referencias: ReturnType<
       edicion.value.renglones.forEach((renglon) => Object.assign(renglon, { articuloId: null }));
     },
   );
-  watch(referencias.productos, (productos) => {
-    const [primero] = edicion.value.renglones;
-    const principal = principalUnico(productos);
-    if (primero && !primero.articuloId && principal) primero.articuloId = principal.articuloId;
-  });
+  // También al empezar «Otra igual», que cambia la edición sin cambiar la lista de productos.
+  watch([referencias.productos, () => edicion.value], ([productos]) =>
+    proponerPrincipal(edicion.value.renglones, productos),
+  );
   watch(
     () => new Map(edicion.value.renglones.map(({ clave, articuloId }) => [clave, articuloId] as const)),
     (_nuevos, anteriores) => proponerMermas(edicion.value.renglones, anteriores, referencias.productos.value),
@@ -143,7 +149,7 @@ export function usarRegistroDeCosecha() {
   const referencias = usarReferenciasDeCosecha(computed(() => edicion.value.cicloId));
   usarPropuestas(edicion, referencias);
   usarBodegaPropuesta(edicion, referencias);
-  const parcela = usarParcelaDeCosecha(edicion, referencias.parcelas);
+  const parcela = usarParcelaDeCosecha(edicion, referencias.parcelas, referencias.baseDelCiclo);
   return {
     ...referencias,
     ...usarRenglones(edicion),

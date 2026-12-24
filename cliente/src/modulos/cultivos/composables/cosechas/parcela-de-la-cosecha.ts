@@ -12,6 +12,35 @@ export function parcelasDelCicloElegido(catalogos: CatalogosDeCultivos, cicloId:
   return ciclos.find(({ id }) => id === cicloId)?.parcelas ?? [];
 }
 
+/** Cómo se reparte la renta (`cultivos.renta_en_especie.base_de_la_cosecha`). */
+export type BaseDeLaCosecha = 'parcela_anotada' | 'area_sembrada';
+
+/** La base que el ciclo copió con su primera cosecha; nula si aún no tiene: rige la de la empresa. */
+export function baseDelCicloElegido(catalogos: CatalogosDeCultivos, cicloId: string | null): BaseDeLaCosecha | null {
+  const ciclos = [...catalogos.ciclosParaLabor, ...catalogos.ciclosCerradosParaSubproductos];
+  return ciclos.find(({ id }) => id === cicloId)?.baseDeLaCosecha ?? null;
+}
+
+/** La última parcela guardada en la pantalla, con su ciclo. */
+export interface UltimaParcela {
+  cicloId: string;
+  parcelaId: string;
+}
+
+/**
+ * El atajo «La misma: P-07», que no preselecciona nada: solo si el ciclo es el de la última guardada, la parcela sigue
+ * en él, se pide, hay entre cuáles elegir y no está ya elegida.
+ */
+export function laMismaParcela(
+  ultima: UltimaParcela | null,
+  actual: { cicloId: string | null; parcelas: ParcelaDeCosecha[]; pedir: PedirParcela; elegida: string | null },
+): { parcelaId: string; texto: string } | null {
+  if (!ultima || ultima.cicloId !== actual.cicloId || actual.pedir === 'no_pedir') return null;
+  if (actual.parcelas.length < 2 || actual.elegida === ultima.parcelaId) return null;
+  const parcela = actual.parcelas.find(({ parcelaId }) => parcelaId === ultima.parcelaId);
+  return parcela ? { parcelaId: parcela.parcelaId, texto: `La misma: ${parcela.parcelaCodigo}` } : null;
+}
+
 export const nombreDeParcela = ({ parcelaCodigo, parcelaNombre }: ParcelaDeCosecha): string =>
   `${parcelaCodigo} · ${parcelaNombre}`;
 
@@ -39,9 +68,11 @@ export function faltaDeLaParcela(
   return parcelaPorMandar(parcelas, pedir, elegida) ? null : 'Elija de qué parcela salió la cosecha.';
 }
 
-/** Las parcelas por nombre; la primera opción es «No sé», salvo que la empresa exija la parcela. */
+/** Las parcelas en orden natural por su código, que es lo que se lee primero (P-2 antes de P-10); la primera opción es «No sé», salvo que la empresa exija la parcela. */
 export function opcionesDeParcelas(parcelas: ParcelaDeCosecha[], pedir: PedirParcela): OpcionDeRegistro[] {
-  const ordenadas = [...parcelas].sort((a, b) => a.parcelaNombre.localeCompare(b.parcelaNombre, 'es'));
+  const ordenadas = [...parcelas].sort((a, b) =>
+    a.parcelaCodigo.localeCompare(b.parcelaCodigo, 'es', { numeric: true }),
+  );
   return [
     { valor: null, texto: pedir === 'obligatoria' ? 'Elija la parcela' : 'No sé / varias parcelas' },
     ...ordenadas.map((parcela) => ({ valor: parcela.parcelaId, texto: nombreDeParcela(parcela) })),
@@ -49,11 +80,12 @@ export function opcionesDeParcelas(parcelas: ParcelaDeCosecha[], pedir: PedirPar
 }
 
 /**
- * La ayuda de «No sé», que no impide guardar. La renta solo se menciona a quien puede ver los contratos: a quien pesa
- * no se le habla de contratos ni de dueños.
+ * La ayuda de «No sé», que no impide guardar. La renta solo se menciona a quien puede ver los contratos (a quien pesa no
+ * se le habla de contratos ni de dueños) y si la parcela anotada la cambia: con la base por área sembrada no.
  */
-export function ayudaSinParcela(veContratos: boolean): string {
-  const renta = veContratos ? ' De eso depende también la renta en porcentaje.' : '';
+export function ayudaSinParcela({ veContratos, base }: { veContratos: boolean; base: BaseDeLaCosecha }): string {
+  const conRenta = veContratos && base === 'parcela_anotada';
+  const renta = conRenta ? ' De eso depende también la renta en porcentaje.' : '';
   return (
     'Si sabe de qué parcela salió, anótela: con eso se calcula lo de cada parcela.' +
     `${renta} Si sabe cuánto trajo de cada una, registre una cosecha por parcela.`

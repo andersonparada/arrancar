@@ -48,6 +48,13 @@ export function principalUnico(productos: ProductoParaCosechar[]): ProductoParaC
   return principales.length === 1 ? (principales[0] ?? null) : null;
 }
 
+/** Pone el único principal en el primer renglón, si aún no tiene producto. */
+export function proponerPrincipal(renglones: { articuloId: string | null }[], productos: ProductoParaCosechar[]): void {
+  const [primero] = renglones;
+  const principal = principalUnico(productos);
+  if (primero && !primero.articuloId && principal) primero.articuloId = principal.articuloId;
+}
+
 /** La merma normal que el cultivo da a un producto, para proponerla al elegirlo; vacío si no tiene. */
 export const mermaPropuesta = (productos: ProductoParaCosechar[], articuloId: string | null): string =>
   productos.find((producto) => producto.articuloId === articuloId)?.mermaNormalPct ?? '';
