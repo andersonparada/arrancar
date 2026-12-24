@@ -49,6 +49,9 @@ describe('generar un recurso en el cliente', () => {
     const detalles = leer('composables/vacas/detalles-de-vaca.ts');
 
     expect(campos).toContain('<CampoTexto v-model="edicion.nacimiento" etiqueta="Nacimiento" tipo="date"');
+    // Lo que el formulario declara número va con `CampoNumero` (2F1): `CampoTexto` entrega texto y no compilaría.
+    expect(campos).toContain('<CampoNumero v-model="edicion.partos"');
+    expect(campos).toContain("import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';");
     expect(campos).toContain('<CampoInterruptor v-model="edicion.prenada" etiqueta="Preñada" />');
     expect(campos).toContain(':opciones="opcionesDeLista(OPCIONES_DE_RAZA, false)"');
     expect(leer('componentes/vacas/VentanaDeVaca.vue')).toContain('<CamposDeVaca v-model="edicion"');

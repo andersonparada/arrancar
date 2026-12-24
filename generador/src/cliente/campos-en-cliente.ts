@@ -9,7 +9,7 @@ export type FormaEnFormulario = 'texto' | 'numero' | 'siNo' | 'lista' | 'referen
 /** Cómo se escribe un tipo de campo en el cliente. */
 export interface CampoEnCliente {
   forma: FormaEnFormulario;
-  /** Atributos de `CampoTexto` además de etiqueta y modelo: `tipo="date"`, `multilinea`… */
+  /** Atributos de `CampoTexto` (o `CampoNumero`) además de etiqueta y modelo: `tipo="date"`, `multilinea`… */
   atributos: string;
   /** Cómo se muestra en la tarjeta: `formatearFecha(registro.nacimiento)`. `{}` es el valor. */
   detalle: string;
@@ -30,7 +30,7 @@ const texto = (atributos = ''): CampoEnCliente => ({
 /** Un campo de número; sin `paso="any"` el navegador solo acepta enteros. */
 const numero = (detalle: string, alServidor: [string, string], conDecimales: boolean): CampoEnCliente => ({
   forma: 'numero',
-  atributos: conDecimales ? 'tipo="number" paso="any"' : 'tipo="number"',
+  atributos: conDecimales ? 'paso="any"' : '',
   detalle,
   alServidor,
 });

@@ -5,7 +5,7 @@ import { esLista, funcionesUsadas, importacion, type CampoDelCliente } from './c
 
 const COMPONENTES_DE_CAMPO = {
   texto: 'CampoTexto',
-  numero: 'CampoTexto',
+  numero: 'CampoNumero',
   siNo: 'CampoInterruptor',
   lista: 'CampoSelector',
   referencia: 'CampoSelector',
@@ -22,7 +22,7 @@ function control(campo: CampoDelCliente): string {
     const opciones = `:opciones="opcionesDeLista(${campo.constanteDeOpciones}, ${!requerido})"`;
     return `<CampoSelector ${modelo} ${opciones}${error} />`;
   }
-  return `<CampoTexto ${modelo}${cliente.atributos ? ` ${cliente.atributos}` : ''}${error} />`;
+  return `<${COMPONENTES_DE_CAMPO[cliente.forma]} ${modelo}${cliente.atributos ? ` ${cliente.atributos}` : ''}${error} />`;
 }
 
 function importacionesDeLaVentana(campos: CampoDelCliente[], entidadClave: string, pluralClave: string): string {
