@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
 import { KeyRound, LogOut, Menu, X } from 'lucide-vue-next';
 import { modulosCliente } from '@/modulos/indice';
-import { RUTA_DE_CONTRASENA } from '../acceso/reglas-de-acceso';
+import { usarContrasenaPendiente } from '../acceso/usar-contrasena-pendiente';
 import { usarApariencia } from '../almacenes/apariencia';
 import { usarSesion } from '../almacenes/sesion';
 import AvisosDeLaCuenta from '../componentes/usuarios/AvisosDeLaCuenta.vue';
@@ -51,11 +51,7 @@ watch(
   () => (menuAbierto.value = false),
 );
 
-/** La pide una empresa a la que se cambió, también fuera del selector (el cambio de cajero del mostrador). */
-watch(
-  () => sesion.debeCambiarContrasena,
-  (debe) => debe && void router.replace({ name: RUTA_DE_CONTRASENA }),
-);
+usarContrasenaPendiente(sesion, router);
 
 async function salir(): Promise<void> {
   await sesion.cerrarSesion();

@@ -1,4 +1,4 @@
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -74,6 +74,12 @@ function usarEstadoDelBloqueo() {
   return bloqueado;
 }
 
+/** Con la contraseña pendiente la página ya se desmontó y su vigilante no quita la marca: se quita aquí. */
+function desbloquear(bloqueado: Ref<boolean>): void {
+  bloqueado.value = false;
+  quitarBloqueo(almacenDeBloqueo());
+}
+
 /**
  * Bloqueo del mostrador por inactividad y cambio rápido de usuario (§4.8): el celular suele ser compartido, y `vendida_por`
  * debe probar quién vendió. Volver o cambiar de persona pide usuario y contraseña; no hay clave corta aparte.
@@ -94,7 +100,7 @@ export function usarBloqueoDelMostrador(opciones: { pausado: () => boolean; alCa
       await sesion.cargar();
     });
     if (!entro) return;
-    bloqueado.value = false;
+    desbloquear(bloqueado);
     if (sesion.usuario?.id !== anterior) opciones.alCambiarDeUsuario();
     reiniciar();
   }
