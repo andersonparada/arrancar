@@ -6,6 +6,8 @@ dist/
 /servidor/almacenamiento/
 /servidor/almacenamiento-pruebas/
 /almacenamiento-pruebas/
+# Archivos y configuración propios de la demo (`npm run demo:cargar`).
+/servidor/almacenamiento-demo/
 coverage/
 *.log
 .DS_Store

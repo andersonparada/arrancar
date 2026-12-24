@@ -2,6 +2,7 @@
 **/dist
 servidor/almacenamiento
 servidor/almacenamiento-pruebas
+servidor/almacenamiento-demo
 .env
 .env.*
 .git
