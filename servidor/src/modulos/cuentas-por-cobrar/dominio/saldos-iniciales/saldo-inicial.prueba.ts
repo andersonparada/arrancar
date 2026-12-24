@@ -80,10 +80,26 @@ describe('cuenta de apertura', () => {
 describe('revisión del cierre de la carga', () => {
   const vencidos = { cantidad: 0, montoCentavos: 0 };
 
+  it.each([
+    { cantidad: 1, mensaje: 'Hay 1 venta fiada ya pagada antes de la fecha de inicio. No la cargue también' },
+    { cantidad: 3, mensaje: 'Hay 3 ventas fiadas ya pagadas antes de la fecha de inicio. No las cargue también' },
+  ])('avisa las ventas fiadas ya pagadas ($cantidad), que no deben cargarse otra vez', ({ cantidad, mensaje }) => {
+    const revision = revisionDeCierreDeVentasYCobros({
+      fechaDeInicio: INICIO,
+      saldos: { clientes: [], vencidos, ventasPagadas: cantidad },
+      turnosAbiertos: null,
+    });
+    expect(revision.hallazgos[0]).toMatchObject({
+      codigo: 'ventas_fiadas_ya_pagadas',
+      nivel: 'aviso',
+      mensaje: `${mensaje} en los saldos iniciales; lo cobrado ya debe estar en los saldos de caja y bancos.`,
+    });
+  });
+
   it('avisa los turnos abiertos y que no hay saldos, sin cifras de cartera apagada', () => {
     const conCartera = revisionDeCierreDeVentasYCobros({
       fechaDeInicio: INICIO,
-      saldos: { clientes: [], vencidos },
+      saldos: { clientes: [], vencidos, ventasPagadas: 0 },
       turnosAbiertos: { total: 2, sinAsignar: 1 },
     });
     expect(conCartera.hallazgos[0]!.mensaje).toBe(
@@ -105,7 +121,7 @@ describe('revisión del cierre de la carga', () => {
     ];
     const revision = revisionDeCierreDeVentasYCobros({
       fechaDeInicio: INICIO,
-      saldos: { clientes, vencidos },
+      saldos: { clientes, vencidos, ventasPagadas: 0 },
       turnosAbiertos: null,
     });
     const valores = Object.fromEntries(revision.cifras.map(({ clave, valor }) => [clave, valor]));

@@ -199,6 +199,8 @@ describe('QuitarAplicacionDeAbono', () => {
       movimientos,
       libro,
       auditoria,
+      reloj: new RelojFijo('2026-04-01'),
+      cargaInicial: new CargaInicialEnMemoria(),
     });
 
   async function aplicacionHecha() {

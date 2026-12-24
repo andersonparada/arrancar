@@ -27,6 +27,8 @@ export interface DatosDeLaRevision {
     clientes: SumasDelCliente[];
     /** Los cargos de saldo inicial que vencieron hace más de 12 meses al corte. */
     vencidos: { cantidad: number; montoCentavos: number };
+    /** Las ventas fiadas anteriores a la fecha de inicio que ya no se debían. */
+    ventasPagadas: number;
   } | null;
   /** `null` con la caja apagada. */
   turnosAbiertos: TurnosAbiertos | null;
@@ -48,10 +50,19 @@ const aviso = (codigo: string, mensaje: string): HallazgoDeCierre => ({
   registro: null,
 });
 
+/** Lo que ya se cobró de una venta anterior al inicio no se carga otra vez: ya está en los saldos de caja y bancos. */
+function avisoDeVentasPagadas(cantidad: number): HallazgoDeCierre[] {
+  if (cantidad === 0) return [];
+  const ventas = cantidad === 1 ? 'Hay 1 venta fiada ya pagada' : `Hay ${cantidad} ventas fiadas ya pagadas`;
+  const cargue = cantidad === 1 ? 'No la cargue' : 'No las cargue';
+  const mensaje = `${ventas} antes de la fecha de inicio. ${cargue} también en los saldos iniciales; lo cobrado ya debe estar en los saldos de caja y bancos.`;
+  return [aviso('ventas_fiadas_ya_pagadas', mensaje)];
+}
+
 function hallazgosDeSaldos({ fechaDeInicio, saldos }: DatosDeLaRevision): HallazgoDeCierre[] {
   if (!saldos) return [];
-  const { clientes, vencidos } = saldos;
-  const hallazgos: HallazgoDeCierre[] = [];
+  const { clientes, vencidos, ventasPagadas } = saldos;
+  const hallazgos: HallazgoDeCierre[] = avisoDeVentasPagadas(ventasPagadas);
   if (clientes.length === 0) {
     const corte = legible(sumarDias(fechaDeInicio, -1));
     const mensaje = `No hay ningún saldo inicial de clientes. Si le debían algo al ${corte}, cárguelo antes de cerrar.`;

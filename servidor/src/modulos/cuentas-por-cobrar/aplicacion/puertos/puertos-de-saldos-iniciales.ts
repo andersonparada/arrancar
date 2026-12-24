@@ -8,6 +8,13 @@ import type {
 import type { SumasDelCliente, TurnosAbiertos } from '../../dominio/saldos-iniciales/revision-de-cierre.js';
 import type { ClaseDeRecibo } from '../../dominio/cobros/clases-de-recibo.js';
 
+/** Lo primero que impide mover la fecha de inicio. */
+export interface LoQueImpideElCambio {
+  fecha: string;
+  /** Entre lo que lo impide hay una venta: se puede salir anulándola. */
+  incluyeVentas: boolean;
+}
+
 export interface EstadoDeLaCarga {
   /** `AAAA-MM-DD`, o `null` si la empresa todavía no la registró. */
   fechaDeInicio: string | null;
@@ -71,7 +78,9 @@ export interface ConsultasDeLaCarga {
   vencidosAntesDe(fecha: string): Promise<{ cantidad: number; montoCentavos: number }>;
   turnosAbiertos(antesDe: string): Promise<TurnosAbiertos>;
   /** La del primer movimiento que impide poner esa fecha de inicio (`null` si ninguno). */
-  primerMovimientoAntesDe(fechaDeInicio: string): Promise<string | null>;
+  primerMovimientoAntesDe(fechaDeInicio: string): Promise<LoQueImpideElCambio | null>;
+  /** Cuántas ventas fiadas anteriores a la fecha de inicio ya estaban pagadas el día anterior. */
+  ventasPagadasAntesDe(fechaDeInicio: string): Promise<number>;
   /** Cuántos saldos iniciales vigentes tienen fecha igual o posterior. */
   saldosDesde(fecha: string): Promise<number>;
 }

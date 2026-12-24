@@ -106,6 +106,7 @@ function dependenciasDeRechazar(lecturas: ConsultasDeCobrosDrizzle) {
     banco: new BancoDelRechazoEnMediador(),
     libro: new LibroDeVentasEnMediador(),
     entorno: new EntornoDelCobroEnElSistema(),
+    cargaInicial: new CargaInicialEnMediador(),
   };
 }
 

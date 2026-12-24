@@ -12,6 +12,7 @@ import { VentaInvalida } from '../../../dominio/errores-de-ventas.js';
 import { autorizarAnulacion } from '../../apoyo/autorizaciones/autorizar-anulacion.js';
 import type { DependenciasDeAnularRecibo } from '../../apoyo/recibos/dependencias-de-anular-recibo.js';
 import { DineroDelRecibo, type DineroDelPago } from '../../apoyo/recibos/dinero-del-recibo.js';
+import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
 import { anularUnRecibo } from '../../apoyo/cobros/anular-un-recibo.js';
 import { bloquearCargosDe, exigirDineroSinMover } from '../../apoyo/cobros/candados-del-recibo.js';
 import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
@@ -75,6 +76,7 @@ export class AnularRecibo extends CasoDeUsoConFuncion<SolicitudDeAnulacionDeReci
       throw new AccesoDenegado('Anular un recibo de un turno cerrado exige un permiso especial.');
     }
     const fecha = await this.dependencias.reloj.hoy(operador);
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, reabreSaldo: true });
     const anulacion = { operador, solicitud, recibos, motivo, fecha };
     const autorizadorId = await this.autorizar(anulacion, dinero);
     await this.dinero.devolver({

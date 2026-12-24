@@ -61,3 +61,14 @@ describe('fecha mínima desde el inicio', () => {
     );
   });
 });
+
+describe('lo que reabre una deuda antes de la fecha de inicio', () => {
+  const carga = { fechaDeInicio: '2026-02-01', cerrada: false };
+
+  it('se rechaza con anterioridad y se acepta desde la fecha de inicio', () => {
+    expect(() => exigirFechaDesdeElInicio('2026-01-25', carga, { reabreSaldo: true })).toThrow(
+      'La fecha no puede ser anterior al 01/02/2026 (fecha de inicio). Si ocurrió antes, elija una fecha de inicio anterior; si la carga ya está cerrada, hay que reabrirla.',
+    );
+    expect(() => exigirFechaDesdeElInicio('2026-02-01', carga, { reabreSaldo: true })).not.toThrow();
+  });
+});

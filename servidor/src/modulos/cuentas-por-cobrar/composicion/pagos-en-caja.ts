@@ -95,6 +95,7 @@ function dependenciasDeAnular() {
     catalogo: new CatalogoDeCajaDrizzle(),
     turnos: new RepositorioDeTurnosDrizzle(),
     partidas: new PartidasDelTurnoDrizzle(),
+    cargaInicial: new CargaInicialEnMediador(),
     ...dependenciasDeAutorizar(),
   };
 }

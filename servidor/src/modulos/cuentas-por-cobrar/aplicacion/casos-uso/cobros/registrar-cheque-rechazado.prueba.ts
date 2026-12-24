@@ -45,6 +45,7 @@ const caso = () =>
     banco,
     libro: escenario.libro,
     entorno: escenario.entorno,
+    cargaInicial: escenario.cargaInicial,
   });
 
 async function chequeDepositado() {

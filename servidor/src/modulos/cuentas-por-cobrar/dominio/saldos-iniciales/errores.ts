@@ -67,9 +67,12 @@ export class SaldoInicialPosteriorAlInicio extends ReglaDeNegocioInfringida {
 export class MovimientoAnteriorAlNuevoInicio extends ReglaDeNegocioInfringida {
   readonly codigo = 'movimiento_anterior_al_nuevo_inicio';
 
-  constructor(primera: string) {
+  constructor({ fecha, incluyeVentas }: { fecha: string; incluyeVentas: boolean }) {
+    const salida = incluyeVentas
+      ? ', o anule la venta si la va a cargar como saldo inicial. Si la anula, un reporte con corte entre la fecha de inicio y el día en que la anuló mostrará las dos deudas'
+      : '';
     super(
-      `Ventas y cobros tiene movimientos de saldos iniciales, o dinero a favor de clientes, desde el ${legible(primera)}: elija esa fecha o una anterior como fecha de inicio.`,
+      `Ventas y cobros tiene ventas fiadas con saldo, movimientos de saldos iniciales o dinero a favor de clientes desde el ${legible(fecha)}. Elija esa fecha o una anterior${salida}.`,
     );
   }
 }

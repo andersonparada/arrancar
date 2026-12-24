@@ -7,9 +7,7 @@ import {
   exigirRecuperableA,
   type Castigo,
 } from '../../../dominio/castigo.js';
-import type { DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import { RecuperacionRegistrada } from '../../../dominio/eventos-de-castigos.js';
-import { hayDeSaldoInicial } from '../../../dominio/fecha-de-inicio.js';
 import { datosDeLaRecuperacion } from '../../apoyo/castigos/datos-de-los-eventos.js';
 import type { DependenciasDeCastigos } from '../../apoyo/castigos/dependencias-de-castigos.js';
 import { bloquearCastigoVigente, leerCastigo } from '../../apoyo/castigos/leer-castigo.js';
@@ -47,7 +45,7 @@ export class RegistrarRecuperacion extends CasoDeUsoConFuncion<PeticionDeRecuper
     const montoCentavos = aCentavos(pedido.monto);
     const { castigos, libro, publicadorEventos } = this.dependencias;
     exigirMontoDeRecuperacion(castigo, montoCentavos, await castigos.recuperaciones([castigo.id]));
-    const fecha = await this.fechaDe(operador, pedido, { castigo, documento });
+    const fecha = await this.fechaDe(operador, pedido, { castigo });
     const nueva = { id: crypto.randomUUID(), castigoId: castigo.id, fecha, montoCentavos, motivo };
     const recuperacion = await castigos.agregarRecuperacion(nueva);
     if (documento.documentoId) await libro.marcar(operador, documento.documentoId, true);
@@ -59,15 +57,14 @@ export class RegistrarRecuperacion extends CasoDeUsoConFuncion<PeticionDeRecuper
   private async fechaDe(
     operador: Operador,
     pedido: PeticionDeRecuperacion,
-    { castigo, documento }: { castigo: Castigo; documento: DocumentoPorCobrar },
+    { castigo }: { castigo: Castigo },
   ): Promise<string> {
     const hoy = await this.dependencias.reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
     exigirFechaDeCastigo(fecha, hoy, [castigo.fecha]);
     const desde = await this.dependencias.cabida.enElCastigo(castigo.id, aCentavos(pedido.monto), hoy);
     exigirRecuperableA(fecha, desde);
-    const deudaInicial = hayDeSaldoInicial([documento]);
-    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, deudaInicial });
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, reabreSaldo: true });
     return fecha;
   }
 }
