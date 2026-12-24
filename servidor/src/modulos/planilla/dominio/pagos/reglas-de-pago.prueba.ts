@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ReciboPorPagar } from './datos-de-pago.js';
 import { avisosDeArchivoDeBanca, avisosDeBancarizacion, avisosDeCuenta } from './avisos-de-pago.js';
 import {
+  exigirCuentasCompletas,
   exigirFechaDePago,
   exigirIdsDeRecibos,
   exigirMotivoDePago,
@@ -99,5 +100,38 @@ describe('avisos de pago', () => {
 
     expect(avisosDeBancarizacion(recibos, null)).toEqual([]);
     expect(avisosDeBancarizacion(recibos, 500000)).toEqual([{ codigo: 'bancarizacion_por_recibo', detalle: 'Ana' }]);
+  });
+});
+
+describe('cuentas bancarias para transferir (2F4)', () => {
+  const cuenta = { banco: 'Banrural', numeroDeCuenta: '3012345678' };
+  const de = (nombre: string) => recibo({ reciboId: nombre, trabajadorId: nombre, nombreDelTrabajador: nombre });
+  const pagar =
+    (nombres: string[], con: string[] = []) =>
+    () =>
+      exigirCuentasCompletas(nombres.map(de), new Map(con.map((nombre) => [nombre, cuenta])));
+
+  it('devuelve la cuenta de cada recibo cuando todas están', () => {
+    expect(pagar(['Ana'], ['Ana'])()).toEqual([cuenta]);
+  });
+
+  it('nombra a todas las personas que faltan, por nombre, y dice cómo seguir', () => {
+    expect(pagar(['Berta', 'Carlos', 'Ana', 'Dora'], ['Dora'])).toThrow(
+      '3 personas no tienen cuenta bancaria registrada: Ana, Berta y Carlos. Pague en cheque o en efectivo, o registre sus cuentas.',
+    );
+  });
+
+  it('con una sola habla en singular y con más de tres cuenta el resto', () => {
+    expect(pagar(['Berta'])).toThrow(
+      'Berta no tiene cuenta bancaria registrada. Pague en cheque o en efectivo, o registre su cuenta.',
+    );
+    const doce = 'ABCDEFGHIJKL'.split('');
+    expect(pagar(doce)).toThrow('12 personas no tienen cuenta bancaria registrada: A, B, C y 9 más.');
+  });
+
+  it('no repite a quien tiene dos recibos, y una cuenta sin número no cuenta', () => {
+    const recibos = [de('Ana'), recibo({ reciboId: 'otro', trabajadorId: 'Ana', nombreDelTrabajador: 'Ana' })];
+    const sinNumero = new Map([['Ana', { banco: 'Banrural', numeroDeCuenta: null }]]);
+    expect(() => exigirCuentasCompletas(recibos, sinNumero)).toThrow('Ana no tiene cuenta bancaria registrada.');
   });
 });

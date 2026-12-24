@@ -1,8 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { avisosDeCuenta, type AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { ReciboPorPagar } from '../../../dominio/pagos/datos-de-pago.js';
-import { ReciboSinCuentaBancaria } from '../../../dominio/pagos/errores-de-pago.js';
-import { totalDeLosRecibos } from '../../../dominio/pagos/reglas-de-pago.js';
+import { exigirCuentasCompletas, totalDeLosRecibos } from '../../../dominio/pagos/reglas-de-pago.js';
 import type { PagoDto } from '../../dto/pago.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { CuentaBancariaDelTrabajador } from '../../puertos/puertos-de-pagos.js';
@@ -74,14 +73,10 @@ export class PagarPorTransferencia {
     );
   }
 
-  /** Cada persona debe tener su cuenta: sin ella no hay a dónde transferir. @throws ReciboSinCuentaBancaria */
+  /** Sin la cuenta de cada persona no hay a dónde transferir. @throws ReciboSinCuentaBancaria */
   private async cuentasCompletas(recibos: ReciboPorPagar[]): Promise<CuentaBancariaDelTrabajador[]> {
     const todas = await this.dependencias.consultas.cuentasDe(recibos.map(({ trabajadorId }) => trabajadorId));
-    return recibos.map((recibo) => {
-      const cuenta = todas.get(recibo.trabajadorId);
-      if (!cuenta?.banco || !cuenta.numeroDeCuenta) throw new ReciboSinCuentaBancaria(recibo.nombreDelTrabajador);
-      return cuenta;
-    });
+    return exigirCuentasCompletas(recibos, todas);
   }
 
   private async avisosDeLaCuenta(

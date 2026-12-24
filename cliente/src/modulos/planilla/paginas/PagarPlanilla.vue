@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CircleCheck, HandCoins } from 'lucide-vue-next';
-import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import { CircleCheck } from 'lucide-vue-next';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
@@ -11,6 +10,7 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { numeroDePlanilla } from '../composables/planillas/edicion-de-planilla';
 import { usarPagarPlanilla } from '../composables/pagos/usar-pagar-planilla';
 import AvisoDeEmbargoAlPagar from '../componentes/pagos/AvisoDeEmbargoAlPagar.vue';
+import BarraDePagar from '../componentes/pagos/BarraDePagar.vue';
 import FormasDePago from '../componentes/pagos/FormasDePago.vue';
 import MedioDelPago from '../componentes/pagos/MedioDelPago.vue';
 import RecibosParaPagar from '../componentes/pagos/RecibosParaPagar.vue';
@@ -82,17 +82,12 @@ const total = computed(() =>
       >
         {{ pago.excesoDelRetiro.value }}
       </p>
-      <div
-        class="sticky bottom-0 z-20 flex items-center justify-between gap-3 rounded-2xl bg-white/95 p-3 ring-1 ring-tierra-200 backdrop-blur dark:bg-tierra-900/95 dark:ring-tierra-700"
-      >
-        <p class="min-w-0 text-sm" aria-live="polite">
-          <strong>{{ edicion.recibos.length }}</strong> {{ edicion.recibos.length === 1 ? 'persona' : 'personas' }}
-          <template v-if="total"
-            >· <strong>{{ total }}</strong></template
-          >
-        </p>
-        <BotonBase tipo="submit" form="form-pago" :icono="HandCoins" :cargando="pago.enviando.value">Pagar</BotonBase>
-      </div>
+      <BarraDePagar
+        :personas="edicion.recibos.length"
+        :total="total"
+        :rechazo="pago.rechazo.value"
+        :enviando="pago.enviando.value"
+      />
     </form>
   </div>
 </template>

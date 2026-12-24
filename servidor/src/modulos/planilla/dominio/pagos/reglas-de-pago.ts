@@ -7,6 +7,7 @@ import {
   PagadorInvalido,
   RecibosDelPagoInvalidos,
   ReciboNoPagable,
+  ReciboSinCuentaBancaria,
   ReciboYaPagado,
 } from './errores-de-pago.js';
 
@@ -52,4 +53,22 @@ export function exigirPagador(texto: string | null | undefined): string {
   const limpio = texto?.trim() ?? '';
   if (limpio.length < 3 || limpio.length > 150) throw new PagadorInvalido();
   return limpio;
+}
+
+/**
+ * Para transferir, cada persona debe tener banco y número de cuenta. Devuelve la cuenta de cada recibo; si faltan, las
+ * nombra a todas juntas (cada persona una vez, por nombre).
+ * @throws ReciboSinCuentaBancaria
+ */
+export function exigirCuentasCompletas<Cuenta extends { banco: string | null; numeroDeCuenta: string | null }>(
+  recibos: readonly ReciboPorPagar[],
+  cuentas: ReadonlyMap<string, Cuenta>,
+): Cuenta[] {
+  const completa = ({ trabajadorId }: ReciboPorPagar): boolean => {
+    const cuenta = cuentas.get(trabajadorId);
+    return Boolean(cuenta?.banco && cuenta.numeroDeCuenta);
+  };
+  const faltan = new Map(recibos.filter((r) => !completa(r)).map((r) => [r.trabajadorId, r.nombreDelTrabajador]));
+  if (faltan.size > 0) throw new ReciboSinCuentaBancaria([...faltan.values()].sort((a, b) => a.localeCompare(b, 'es')));
+  return recibos.map(({ trabajadorId }) => cuentas.get(trabajadorId)!);
 }

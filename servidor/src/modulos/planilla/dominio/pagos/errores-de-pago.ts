@@ -1,4 +1,5 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
+import { quienesNoTienenCuenta } from './mensaje-sin-cuenta.js';
 
 /** El recibo ya tiene un pago vigente: se paga entero y una sola vez. */
 export class ReciboYaPagado extends ReglaDeNegocioInfringida {
@@ -23,12 +24,12 @@ export class RecibosDelPagoInvalidos extends DatoInvalido {
   readonly codigo = 'recibos_del_pago_invalidos';
 }
 
-/** Para transferir hace falta la cuenta bancaria de la persona. */
+/** Para transferir hace falta la cuenta bancaria de cada persona: se nombran todas las que faltan. */
 export class ReciboSinCuentaBancaria extends ReglaDeNegocioInfringida {
   readonly codigo = 'recibo_sin_cuenta_bancaria';
 
-  constructor(nombre: string) {
-    super(`${nombre} no tiene cuenta bancaria registrada: pague en cheque o en efectivo.`);
+  constructor(nombres: readonly string[]) {
+    super(quienesNoTienenCuenta(nombres));
   }
 }
 

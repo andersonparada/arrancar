@@ -97,7 +97,7 @@ function usarEnvioDelPago(contexto: ContextoDelEnvio) {
   const claves = usarClaveDeIntento();
   const resultado = ref<ResultadoDelPago | null>(null);
   const { edicion } = contexto;
-  const { bloqueo, vigilar } = usarBloqueoDelPago();
+  const { bloqueo, rechazo, vigilar } = usarBloqueoDelPago(() => [edicion.value.forma, edicion.value.recibos.join()]);
 
   async function pagar(): Promise<void> {
     errores.value = problemasDelPago(edicion.value);
@@ -115,7 +115,7 @@ function usarEnvioDelPago(contexto: ContextoDelEnvio) {
     await contexto.alTerminar();
     edicion.value = { ...edicion.value, recibos: [], constancias: {}, referencia: '' };
   }
-  return { enviando, errores, resultado, bloqueo, pagar };
+  return { enviando, errores, resultado, bloqueo, rechazo, pagar };
 }
 
 /** Después de ver el resultado, se vuelve a la lista con todos los que faltan elegidos. */
