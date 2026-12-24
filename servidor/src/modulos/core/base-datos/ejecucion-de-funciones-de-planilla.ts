@@ -114,6 +114,7 @@ export const INTERNAS_DE_PLANILLA: readonly string[] = [
   'planilla.fecha_minima_de_devolucion(uuid,numeric)',
   'planilla.hay_dinero_comun_sin_entregar(uuid)',
   'planilla.hay_dinero_de_embargo_sin_entregar(uuid)',
+  'planilla.hay_dinero_que_los_alimentos_pueden_soltar(uuid,uuid)',
   'planilla.novedad_del_dia_cerrada(uuid[])',
   'planilla.planilla_cerrada_de(text,jsonb)',
   'planilla.verificar_asistencia_del_dia(uuid)',

@@ -6,6 +6,20 @@ import { resolverSolicitud } from './soporte/devolucion-de-embargo.js';
 import { RUTA_DE_DESCUENTOS, oficioDe } from './planilla-descuentos.soporte.js';
 import type { EmbargoRetenido } from './planilla-embargos-reintegro.soporte.js';
 
+/** Lo que hoy se puede devolver al trabajador de la orden ya retenida, preguntado a la base. */
+export async function devolvibleDe(base: EmbargoRetenido): Promise<string> {
+  const [orden] = await comoPropietario<{ creado_por: string }>(
+    'select creado_por from planilla.descuentos_programados where id = $1',
+    [base.embargoId],
+  );
+  return comoUsuario({ cuenta: base.cuenta, usuarioId: orden!.creado_por }, async (sql) => {
+    const [fila] = await sql<{ monto: string }>('select planilla.devolvible_de_embargo($1, null) as monto', [
+      base.embargoId,
+    ]);
+    return fila!.monto;
+  });
+}
+
 export const MOTIVO_DE_LA_CORRECCION = 'El juzgado lo aclara en otro oficio';
 
 export interface Solicitud {

@@ -3,12 +3,16 @@
  * sola persona; y los que llegan después solo alcanzan lo común desde que rigen.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { comoPropietario } from './soporte/consultas-de-propietario.js';
-import { comoUsuario } from './soporte/transaccion-de-embargos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearDescuento, embargoDe } from './planilla-descuentos.soporte.js';
 import { prepararEmbargoRetenido, type EmbargoRetenido } from './planilla-embargos-reintegro.soporte.js';
-import { autorizada, avisosDe, herramientasDe, oficioCompleto } from './planilla-embargos-correcciones.soporte.js';
+import {
+  autorizada,
+  avisosDe,
+  devolvibleDe,
+  herramientasDe,
+  oficioCompleto,
+} from './planilla-embargos-correcciones.soporte.js';
 
 const entorno = usarEntornoApi();
 const ALIMENTOS = { clase: 'embargo_alimentos', expediente: '01234-2026-00007', fechaDeNotificacion: '2026-03-05' };
@@ -23,19 +27,6 @@ beforeAll(async () => {
 const alimentos = async (cambios: Record<string, unknown>) =>
   (await crearDescuento(base.cuenta.propietario, embargoDe(base.escenario, { ...ALIMENTOS, ...cambios }))).id;
 
-async function devolvible(): Promise<string> {
-  const [orden] = await comoPropietario<{ creado_por: string }>(
-    'select creado_por from planilla.descuentos_programados where id = $1',
-    [base.embargoId],
-  );
-  return comoUsuario({ cuenta: base.cuenta, usuarioId: orden!.creado_por }, async (sql) => {
-    const [fila] = await sql<{ monto: string }>('select planilla.devolvible_de_embargo($1, null) as monto', [
-      base.embargoId,
-    ]);
-    return fila!.monto;
-  });
-}
-
 const DESDE_ABRIL = { inicioSegunElOficio: 'fecha', rigeDesde: '2026-04-01', alcanzaLoRetenido: 'no' };
 
 describe('alimentos que llegan después de lo retenido', () => {
@@ -44,7 +35,7 @@ describe('alimentos que llegan después de lo retenido', () => {
   it('los que rigen desde un período posterior no alcanzan lo ya retenido', async () => {
     id = await alimentos(DESDE_ABRIL);
 
-    expect(await devolvible()).toBe('100.00');
+    expect(await devolvibleDe(base)).toBe('100.00');
   });
 
   it('cambiar desde cuándo rigen queda por autorizar y la base no lo deja directo', async () => {
@@ -57,13 +48,13 @@ describe('alimentos que llegan después de lo retenido', () => {
       /datos_de_alimentos_sin_autorizar/,
     );
     const [solicitud] = await uso.pendientes(id);
-    const antes = await devolvible();
+    const antes = await devolvibleDe(base);
     autorizada(await uso.autorizar(solicitud!.id));
 
     expect(avisosDe(pedido)).toContain('queda_por_autorizar');
     expect(solicitud!.tipo).toBe('corregir_alcance');
     expect(antes).toBe('100.00');
-    expect(await devolvible()).toBe('0.00');
+    expect(await devolvibleDe(base)).toBe('0.00');
   });
 
   it('los atrasos de un oficio con dinero común retenido quedan por autorizar', async () => {

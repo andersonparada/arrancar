@@ -8360,3 +8360,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cesar y ya rija; con dinero retenido de cualquier embargo, las fechas las cambian dos personas; y los alimentos que llegan
   después ya no frenan lo común de períodos en que no regían. **Falta el 3c (pantallas): PL-EMB-1 sigue sin estar para
   unir**; detalle en `docs/modulos/diseno-planilla.md` §43.14.
+- **2026-12-24 — PL-EMB-1, corrección de la revisión del paso 3a.** El alcance y los atrasos de unos alimentos tampoco los
+  cambia una sola persona cuando lo retenido es de otra orden de alimentos (migración `0134` de Planilla,
+  `docs/modulos/diseno-planilla.md` §43.3 c).
