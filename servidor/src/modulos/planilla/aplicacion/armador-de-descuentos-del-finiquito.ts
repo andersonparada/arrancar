@@ -1,3 +1,4 @@
+import type { OrdenParaMedir } from '../dominio/calculo/orden-para-medir.js';
 import type { ConceptoDeCalculo, DescuentoDeCalculo } from '../dominio/calculo/entrada.js';
 import { compararConElMinimo } from '../dominio/calculo/finiquito/minimo-del-finiquito.js';
 import type { DatosDeDescuentosDelFiniquito } from '../dominio/calculo/finiquito/tipos-de-descuentos.js';
@@ -41,6 +42,8 @@ export interface DatosParaLosDescuentos {
 interface ComunDeLasPersonas {
   hoy: string;
   programados: Map<string, DescuentoDeCalculo[]>;
+  /** Las órdenes de embargo que cuentan al medir lo que está en disputa, por relación. */
+  ordenes: Map<string, OrdenParaMedir[]>;
   minimos: Map<string, MinimoDeLey | null>;
   ventanas: Map<string, OrdinarioDeLaVentana>;
   /** Los topes de ley vigentes a la fecha de fin de cada persona, por esa fecha (§37.6). */
@@ -48,6 +51,26 @@ interface ComunDeLasPersonas {
   conceptoPorId: DatosDeDescuentosDelFiniquito['conceptoPorId'];
   politica: PoliticaDeDescuentosDelFiniquito;
 }
+
+/** Las órdenes que cuentan desde la fecha de fin de cada relación. */
+async function ordenesDeLasRelaciones(
+  lector: LectorDeDescuentosDeCalculo,
+  planilla: PlanillaParaLeer,
+  relaciones: readonly RelacionPorLiquidar[],
+): Promise<Map<string, OrdenParaMedir[]>> {
+  const resultado = new Map<string, OrdenParaMedir[]>();
+  for (const { trabajadorId, relacionId, fechaDeFin } of relaciones) {
+    const delCorte = { ...planilla, desde: fechaDeFin, hasta: fechaDeFin };
+    const leidas = await lector.ordenesDeEmbargo(delCorte, [trabajadorId]);
+    resultado.set(relacionId, leidas.get(trabajadorId) ?? []);
+  }
+  return resultado;
+}
+
+const descuentosDe = ({ programados, ordenes }: ComunDeLasPersonas, relacionId: string) => ({
+  descuentos: programados.get(relacionId) ?? [],
+  ordenesDeEmbargo: ordenes.get(relacionId) ?? [],
+});
 
 /** Si gana el mínimo o menos y si se pudo comparar: con salario diario equivalente por hora o a destajo (CT art. 96 a). */
 function delSalario(relacion: RelacionPorLiquidar, minimo: MinimoDeLey | null, ventana: OrdinarioDeLaVentana | null) {
@@ -74,7 +97,9 @@ export class ArmadorDeDescuentosDelFiniquito {
     const parametros = await parametrosDeLasRelaciones(this.dependencias.cifras, relaciones);
     const ventanas = await this.ventanas(relaciones, politica.diasParaSalarioEquivalente);
     const conceptoPorId = new Map(catalogo.map((concepto) => [concepto.id, concepto]));
-    const delasPersonas = { hoy: datos.hoy, programados, minimos, ventanas, parametros, conceptoPorId, politica };
+    const ordenes = await ordenesDeLasRelaciones(this.dependencias.descuentos, planilla, relaciones);
+    const leido = { programados, ordenes, minimos, ventanas, parametros };
+    const delasPersonas = { ...leido, hoy: datos.hoy, conceptoPorId, politica };
     const resultado = new Map<string, DatosDeDescuentosDelFiniquito>();
     for (const relacion of relaciones) {
       resultado.set(relacion.relacionId, await this.deLaRelacion(relacion, delasPersonas));
@@ -90,7 +115,7 @@ export class ArmadorDeDescuentosDelFiniquito {
     const minimo = comun.minimos.get(relacion.relacionId) ?? null;
     const { politica } = comun;
     return {
-      descuentos: comun.programados.get(relacion.relacionId) ?? [],
+      ...descuentosDe(comun, relacion.relacionId),
       fechaDeFin: relacion.fechaDeFin,
       fechaDelCalculo: comun.hoy > relacion.fechaDeFin ? comun.hoy : relacion.fechaDeFin,
       conceptoPorId: comun.conceptoPorId,

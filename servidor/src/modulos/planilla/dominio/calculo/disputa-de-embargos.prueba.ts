@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+import { NATURALEZAS } from '../naturalezas.js';
+import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
+import { conLaDisputaMedida } from './disputa-de-embargos.js';
+import { alimentos, descuento } from './embargos.soporte.js';
+import { calcularEmbargos } from './embargos.js';
+import { embargosFijadosDe, sinLosYaFijados } from './embargos-fijados.js';
+import { CATALOGO, conceptoDe } from './entrada-de-ejemplo.soporte.js';
+import type { DescuentoDeCalculo, ReglasDeEmbargo } from './entrada.js';
+import { lineaDe } from './lineas.js';
+import type { OrdenParaMedir } from './orden-para-medir.js';
+import type { LineaCalculada } from './salida.js';
+
+/* Devengado Q10,000.00 y 10 % de embargo común: entre los comunes caben Q1,000.00. */
+const SUELDO: LineaCalculada = lineaDe(
+  conceptoDe('vacaciones_compensadas', {
+    naturaleza: 'salario_ordinario',
+    afectaciones: NATURALEZAS.salario_ordinario.afectaciones,
+  }),
+  { monto: 1_000_000, origen: 'sistema' },
+);
+const MARGEN = { lineas: [SUELDO], disponible: 1_000_000, retenido: 0, noSuperaElMinimo: false };
+const PARAMETROS = {
+  embargoAlimentosMaxPct: '50',
+  embargoComunMaxPct: '10',
+  embargoAdicionalConAlimentosPct: '10',
+  embargoTotalMaxConAlimentosPct: '50',
+};
+
+const orden = (id: string, dia: string, cambios: Partial<DescuentoDeCalculo> = {}): DescuentoDeCalculo =>
+  descuento({ id, cuota: 70_000, fechaDeNotificacion: dia, registradoEn: `${dia} ${id}`, ...cambios });
+
+const medida = (dato: DescuentoDeCalculo, dudas: Partial<OrdenParaMedir> = {}): OrdenParaMedir => ({
+  descuento: dato,
+  pediria: null,
+  sinLugar: false,
+  conOtraFecha: null,
+  sinEfectoDesde: null,
+  ...dudas,
+});
+
+function contextoDe(
+  descuentos: DescuentoDeCalculo[],
+  ordenesDeEmbargo: OrdenParaMedir[],
+  embargos: ReglasDeEmbargo,
+): ContextoDeEmbargos {
+  return {
+    entrada: {
+      periodo: { desde: '2026-12-01', hasta: '2026-12-31' },
+      complementaria: false,
+      minimoDiario: null,
+      descuentos,
+      ordenesDeEmbargo,
+      parametros: PARAMETROS,
+      configuracion: { embargos },
+    },
+    conceptoPorId: new Map(CATALOGO.map((concepto) => [concepto.id, concepto])),
+  };
+}
+
+/** Lo retenido y lo que de ello está en disputa, por orden; `ajustes` son líneas fijadas a mano. */
+function medir(
+  descuentos: DescuentoDeCalculo[],
+  { ordenes = [] as OrdenParaMedir[], ajustes = {} as Record<string, number> } = {},
+) {
+  const contexto = contextoDe(descuentos, ordenes, {
+    base: 'literal',
+    combinacion: 'adicional',
+    fueraDeLoPermitido: false,
+  });
+  const fijas = descuentos.flatMap((d) => {
+    const monto = ajustes[d.id];
+    if (monto === undefined) return [];
+    const linea = lineaDe(conceptoDe('embargo_judicial'), {
+      monto,
+      origen: 'ajuste_manual',
+      descuentoProgramadoId: d.id,
+    });
+    return [linea];
+  });
+  const fijados = embargosFijadosDe(contexto, fijas);
+  const { lineas } = calcularEmbargos(sinLosYaFijados(contexto, fijas), { margen: MARGEN, fijados });
+  const medidas = conLaDisputaMedida(contexto, { margen: MARGEN, lineas: [...fijas, ...lineas] });
+  return Object.fromEntries(medidas.map((l) => [l.descuentoProgramadoId!, [l.monto, l.medicionDeEmbargo!.enDisputa]]));
+}
+
+describe('lo que está en disputa al calcular (§43.5)', () => {
+  it('dos órdenes del mismo día: a cada una, yendo de última, le queda lo seguro', () => {
+    expect(medir([orden('a', '2026-01-10'), orden('b', '2026-01-10')])).toEqual({
+      a: [70_000, 40_000],
+      b: [30_000, 0],
+    });
+  });
+
+  it('con fechas distintas y confirmadas no hay disputa', () => {
+    expect(medir([orden('a', '2026-01-05'), orden('b', '2026-01-10')])).toEqual({ a: [70_000, 0], b: [30_000, 0] });
+  });
+
+  it('subir a mano frena la diferencia y bajar no libera', () => {
+    const dos = [orden('a', '2026-01-05'), orden('b', '2026-01-10')];
+    expect(medir(dos, { ajustes: { a: 90_000 } })).toEqual({ a: [90_000, 20_000], b: [10_000, 0] });
+    expect(medir(dos, { ajustes: { a: 50_000 } })).toEqual({ a: [50_000, 0], b: [50_000, 20_000] });
+  });
+
+  it('tres órdenes del mismo día frenan lo que no le toca seguro a ninguna', () => {
+    const tres = ['a', 'b', 'c'].map((id) => orden(id, '2026-01-10', { cuota: 40_000 }));
+    expect(medir(tres)).toEqual({ a: [40_000, 20_000], b: [40_000, 20_000], c: [20_000, 0] });
+  });
+
+  it('una orden anterior sin confirmar se frena también ella, y no toca lo de la primera', () => {
+    const [a, b] = [orden('a', '2026-01-10'), orden('b', '2026-01-05')];
+    expect(medir([a, b], { ordenes: [medida(a), medida(b, { sinLugar: true })] })).toEqual({
+      a: [30_000, 0],
+      b: [70_000, 40_000],
+    });
+  });
+
+  it('una fecha en duda que mueve la clase cuenta en las dos y la orden se mide en la peor', () => {
+    const x = alimentos({
+      id: 'x',
+      cuota: 70_000,
+      fechaDeNotificacion: '2026-06-20',
+      alimentosAtrasadosDesde: '2026-01-01',
+    });
+    const y = orden('y', '2026-01-10');
+    const conOtraFecha = { ...x, fechaDeNotificacion: '2026-12-01' };
+    const ordenes = [medida(x, { sinLugar: true, conOtraFecha }), medida(y)];
+
+    expect(medir([x, y], { ordenes })).toEqual({ x: [70_000, 40_000], y: [70_000, 40_000] });
+  });
+
+  it('terminar por autorizar frena lo que la orden retiene desde que dejaría de retener', () => {
+    const dos = [orden('a', '2026-01-05'), orden('b', '2026-01-10')];
+    const ordenes = [medida(dos[0]!, { sinEfectoDesde: '2026-12-15' }), medida(dos[1]!)];
+
+    expect(medir(dos, { ordenes })).toEqual({ a: [70_000, 70_000], b: [30_000, 0] });
+    const despues = [medida(dos[0]!, { sinEfectoDesde: '2027-01-15' }), ordenes[1]!];
+    expect(medir(dos, { ordenes: despues })).toEqual({ a: [70_000, 0], b: [30_000, 0] });
+  });
+
+  it('bajar la cuota o correr el inicio, antes de calcular, frena lo que dejaría de retener', () => {
+    const a = orden('a', '2026-01-05');
+    const conPedido = (pediria: DescuentoDeCalculo) => medir([a], { ordenes: [medida(a, { pediria })] });
+
+    expect(conPedido({ ...a, cuota: 20_000 })).toEqual({ a: [70_000, 50_000] });
+    expect(conPedido({ ...a, fechaDeInicio: '2027-01-01' })).toEqual({ a: [70_000, 70_000] });
+  });
+
+  it('con un cambio de los alimentos pendiente, el común frena lo que retendría de más', () => {
+    const x = alimentos({ id: 'x', cuota: 10_000, fechaDeNotificacion: '2026-01-05' });
+    const y = orden('y', '2026-01-10');
+    const sinCambio = medir([x, y]);
+    const ordenes = [medida(x, { pediria: { ...x, cuota: 500_000 } }), medida(y)];
+
+    expect(sinCambio).toEqual({ x: [10_000, 0], y: [70_000, 0] });
+    expect(medir([x, y], { ordenes })).toEqual({ x: [10_000, 0], y: [70_000, 70_000] });
+  });
+
+  it('una orden cerrada que todavía cuenta va delante aunque ya no retenga', () => {
+    const cerrada = orden('z', '2026-01-02');
+    const a = orden('a', '2026-01-05');
+
+    expect(medir([a], { ordenes: [medida(cerrada), medida(a)] })).toEqual({ a: [70_000, 40_000] });
+  });
+});

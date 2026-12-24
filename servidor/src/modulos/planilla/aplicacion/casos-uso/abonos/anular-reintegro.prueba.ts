@@ -49,7 +49,11 @@ function armar(cambios: { dto?: DescuentoDto; condonado?: boolean; banco?: () =>
     unidadDeTrabajo: { ejecutar: (_: Operador, accion: () => Promise<unknown>) => accion() },
     auditoria: { registrar: async () => undefined },
     descuentos: { bloquear: async () => ({}) as DescuentoProgramado, guardar: async () => undefined },
-    consultas: { obtener: async () => cambios.dto ?? descuento(), terceroDelTrabajador: async () => 't' },
+    consultas: {
+      obtener: async () => cambios.dto ?? descuento(),
+      terceroDelTrabajador: async () => 't',
+      beneficiarioAcreditado: async () => null,
+    },
     abonos: { bloquear: async () => reintegro, anular: async (id: string) => void anulados.push(id) },
     condonaciones: { hayPosteriorA: async () => cambios.condonado ?? false },
     novedadesDeDescuentos: { laPagoUnaPlanilla: async () => false, retirar: async () => undefined },

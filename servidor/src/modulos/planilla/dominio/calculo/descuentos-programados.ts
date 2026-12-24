@@ -65,7 +65,12 @@ export function lineaDelDescuento(
     origen: 'descuento_programado',
     descuentoProgramadoId: descuento.id,
   });
-  return { ...linea, pendienteNoDescontado: montos.pendiente };
+  const beneficiario = descuento.beneficiarioTerceroId;
+  return {
+    ...linea,
+    pendienteNoDescontado: montos.pendiente,
+    ...(beneficiario ? { beneficiarioAcreditadoId: beneficiario } : {}),
+  };
 }
 
 /**

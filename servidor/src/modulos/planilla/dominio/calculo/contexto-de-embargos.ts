@@ -6,7 +6,7 @@ import type { ConceptoDeCalculo, DescuentoDeCalculo, EntradaDeCalculo, ReglasDeE
  * cumple con su `ContextoDeCalculo`; el finiquito (PL-8f) arma uno propio, sin tramos ni días: su período es la fecha de fin.
  */
 export interface ContextoDeEmbargos {
-  entrada: Pick<EntradaDeCalculo, 'periodo' | 'complementaria' | 'minimoDiario'> & {
+  entrada: Pick<EntradaDeCalculo, 'periodo' | 'complementaria' | 'minimoDiario' | 'ordenesDeEmbargo'> & {
     descuentos: readonly DescuentoDeCalculo[];
     parametros: Pick<
       EntradaDeCalculo['parametros'],

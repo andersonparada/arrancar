@@ -8,7 +8,8 @@ import { TRATAMIENTO_DE_AVISOS_DE_DESCUENTOS } from '../../dominio/calculo/aviso
 import type { BasesDelRecibo, LineaCalculada, RepartoPorFuente } from '../../dominio/calculo/salida.js';
 import type { TotalesDelRecibo } from '../../dominio/calculo/totales.js';
 import type { conceptos } from './conceptos.tablas.js';
-import type { lineasDeRecibo, RepartoPorFuenteGuardado } from './lineas-de-recibo.tablas.js';
+import type { FilaDeLineaDeRecibo, lineasDeRecibo, RepartoPorFuenteGuardado } from './lineas-de-recibo.tablas.js';
+import { medicionDelRecibo, origenDeLaLinea } from './medicion-de-disputa.mapeador.js';
 import type { AvisoDeRecibo, recibos } from './recibos.tablas.js';
 
 type FilaDeReciboNueva = typeof recibos.$inferInsert & { id: string; localidadId: string; grupoDePagoId: string };
@@ -70,6 +71,7 @@ export function filaDeRecibo(planilla: PlanillaParaLeer, datos: ReciboParaGuarda
     diasLaborados: recibo.diasLaborados,
     ...montosDelRecibo({ bases: recibo.bases, totales: recibo }),
     avisos: recibo.avisos,
+    ...medicionDelRecibo(recibo.lineas),
   };
 }
 
@@ -99,7 +101,7 @@ export function filaDeLinea(
     base: linea.base === null ? null : dinero(linea.base),
     monto: dinero(linea.monto),
     origen: linea.origen,
-    ...referenciasDe(linea),
+    ...origenDeLaLinea(linea),
     motivoDeAjuste: linea.motivoDeAjuste ?? null,
     pendienteNoDescontado: dinero(linea.pendienteNoDescontado),
     semanaDesde: linea.semanaDesde,
@@ -124,13 +126,7 @@ const prestacionDe = (
   repartoPorFuente: repartoAColumna(linea.repartoPorFuente),
 });
 
-/** De dónde viene la línea: la novedad o el descuento programado. */
-const referenciasDe = (linea: Pick<LineaCalculada, 'novedadId' | 'descuentoProgramadoId'>) => ({
-  novedadId: linea.novedadId,
-  descuentoProgramadoId: linea.descuentoProgramadoId,
-});
-
-const afectacionesDe = (linea: typeof lineasDeRecibo.$inferSelect): LineaCalculada['afectaciones'] => ({
+const afectacionesDe = (linea: FilaDeLineaDeRecibo): LineaCalculada['afectaciones'] => ({
   afectaSeguridadSocial: linea.afectaSeguridadSocial,
   afectaIsr: linea.afectaIsr,
   afectaIndemnizacion: linea.afectaIndemnizacion,
@@ -150,7 +146,9 @@ const pasaTalCual = ({
   repartoPorFuente,
   fecha,
   tiempoPerdido,
-}: typeof lineasDeRecibo.$inferSelect) => ({
+  beneficiarioAcreditadoId,
+}: FilaDeLineaDeRecibo) => ({
+  beneficiarioAcreditadoId,
   fecha,
   tiempoPerdido: tiempoPerdido === null ? null : aCentavos(tiempoPerdido),
   novedadId,
@@ -163,7 +161,7 @@ const pasaTalCual = ({
 
 /** Una línea leída de la base como la usa el dominio (en centavos, con el código del concepto). */
 export function lineaGuardada(fila: {
-  linea: typeof lineasDeRecibo.$inferSelect;
+  linea: FilaDeLineaDeRecibo;
   codigo: typeof conceptos.$inferSelect.codigo;
   claveDeSistema: typeof conceptos.$inferSelect.claveDeSistema;
 }): LineaGuardada {

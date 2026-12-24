@@ -1,0 +1,5 @@
+ALTER TABLE "planilla"."lineas_de_recibo" ADD COLUMN "monto_en_disputa" numeric(14, 2);--> statement-breakpoint
+ALTER TABLE "planilla"."lineas_de_recibo" ADD COLUMN "beneficiario_acreditado_id" uuid;--> statement-breakpoint
+ALTER TABLE "planilla"."recibos" ADD COLUMN "medicion_de_embargos" jsonb;--> statement-breakpoint
+ALTER TABLE "planilla"."lineas_de_recibo" ADD CONSTRAINT "lineas_de_recibo_disputa_valida" CHECK ("planilla"."lineas_de_recibo"."monto_en_disputa" is null or ("planilla"."lineas_de_recibo"."descuento_programado_id" is not null and "planilla"."lineas_de_recibo"."monto_en_disputa" between 0 and "planilla"."lineas_de_recibo"."monto"));--> statement-breakpoint
+ALTER TABLE "planilla"."lineas_de_recibo" ADD CONSTRAINT "lineas_de_recibo_acreditado_de_un_descuento" CHECK ("planilla"."lineas_de_recibo"."beneficiario_acreditado_id" is null or "planilla"."lineas_de_recibo"."descuento_programado_id" is not null);

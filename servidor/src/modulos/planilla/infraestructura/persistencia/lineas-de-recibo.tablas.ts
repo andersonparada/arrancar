@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { getTableColumns, sql } from 'drizzle-orm';
 import { boolean, check, date, index, jsonb, numeric, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
@@ -8,7 +8,7 @@ import type { Naturaleza, TipoDeConcepto } from '../../dominio/naturalezas.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
 import { esquemaPlanilla } from './esquema-planilla.tablas.js';
 import { llavesDeLineaDeRecibo } from './lineas-de-recibo.llaves.js';
-import { reglasDelComplemento, reglasDeLaPrestacion } from './lineas-de-recibo.restricciones.js';
+import { reglasDelComplemento, reglasDeLaPrestacion, reglasDeLaRetencion } from './lineas-de-recibo.restricciones.js';
 import { parametrosLegales } from './parametros-legales.tablas.js';
 
 /** De qué fuente salió lo que retuvo un embargo del finiquito, en dinero como texto con dos decimales. */
@@ -73,6 +73,10 @@ export const lineasDeRecibo = esquemaPlanilla.table(
     repartoPorFuente: jsonb().$type<RepartoPorFuenteGuardado>(),
     localidadId: uuid().notNull(),
     grupoDePagoId: uuid().notNull(),
+    /** Solo en los embargos: lo que no se puede entregar sin que alguien lo resuelva; nulo, no se midió (§43.3 e). */
+    montoEnDisputa: numeric({ precision: 14, scale: 2 }),
+    /** El tercero al que se le acreditó lo retenido; el beneficiario del descuento puede cambiar después. */
+    beneficiarioAcreditadoId: uuid(),
     ...marcasDeTiempo,
     ...autoria,
   },
@@ -96,8 +100,18 @@ export const lineasDeRecibo = esquemaPlanilla.table(
     ),
     ...reglasDeLaPrestacion(t),
     ...reglasDelComplemento(t),
+    ...reglasDeLaRetencion(t),
     politicaPorEmpresa(),
     politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),
     politicaPorAlcance(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id'),
   ],
 );
+
+/** Las columnas de una línea menos lo que está en disputa, que solo lee quien mide (§43.3 e). */
+export function columnasDeLaLinea() {
+  const { montoEnDisputa: _, ...columnas } = getTableColumns(lineasDeRecibo);
+  return columnas;
+}
+
+/** Una línea como la lee cualquiera que no mida. */
+export type FilaDeLineaDeRecibo = Omit<typeof lineasDeRecibo.$inferSelect, 'montoEnDisputa'>;

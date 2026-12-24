@@ -1,8 +1,10 @@
+import { getTableColumns } from 'drizzle-orm';
 import { boolean, date, integer, jsonb, numeric, smallint, text, uuid } from 'drizzle-orm/pg-core';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
+import type { DatosDeLaMedicion } from '../../dominio/calculo/orden-para-medir.js';
 import type { TipoDePlanilla } from '../../dominio/datos-de-planilla.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
 import { esquemaPlanilla } from './esquema-planilla.tablas.js';
@@ -72,6 +74,8 @@ export const recibos = esquemaPlanilla.table(
     provisiones: dinero(),
     avisos: jsonb().$type<AvisoDeRecibo[]>().notNull().default([]),
     estadoDePago: text().$type<'pendiente' | 'pagado' | 'sin_pago'>().notNull().default('pendiente'),
+    /** Con qué se midieron los embargos, para medir otra vez al pagar. Solo lo lee quien mide (§43.3 e). */
+    medicionDeEmbargos: jsonb().$type<DatosDeLaMedicion>(),
     ...marcasDeTiempo,
     ...autoria,
   },
@@ -84,3 +88,12 @@ export const recibos = esquemaPlanilla.table(
     politicaPorAlcance(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id'),
   ],
 );
+
+/** Las columnas del recibo menos la medición de los embargos, que solo lee quien mide (§43.3 e). */
+export function columnasDelRecibo() {
+  const { medicionDeEmbargos: _, ...columnas } = getTableColumns(recibos);
+  return columnas;
+}
+
+/** Un recibo como lo lee cualquiera que no mida. */
+export type FilaDeRecibo = Omit<typeof recibos.$inferSelect, 'medicionDeEmbargos'>;

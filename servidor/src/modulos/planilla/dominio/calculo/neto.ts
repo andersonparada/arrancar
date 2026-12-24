@@ -4,6 +4,7 @@ import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import { lineasDeOtrosDescuentos } from './descuentos-programados.js';
 import { baseSalarialDe, pisoDelPeriodo, type MargenDelRecibo } from './base-de-embargo.js';
 import { porcentajeDe } from './dinero.js';
+import { conLaDisputaMedida } from './disputa-de-embargos.js';
 import { calcularEmbargos, type ResultadoDeEmbargos } from './embargos.js';
 import { embargosFijadosDe, sinLosYaFijados, type EmbargoFijado } from './embargos-fijados.js';
 import type { DiasDelTramo } from './dias.js';
@@ -148,9 +149,10 @@ export function aplicarDescuentos(
   const embargos = calcularEmbargos(delRecibo, { margen, fijados });
   const datos = { pedidas, delEstado, margen, fijados, embargos };
   const otros = aplicarTrasLosEmbargos(datos, { delRecibo, contexto, aplicadas });
-  return [
+  const resultado = [
     ...lineas.map((linea) => aplicadas.get(linea) ?? linea),
     ...embargos.lineas,
     ...otros.map((linea) => aplicadas.get(linea) ?? linea),
   ];
+  return conLaDisputaMedida(contexto, { margen, lineas: resultado });
 }

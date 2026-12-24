@@ -1,3 +1,4 @@
+import type { OrdenParaMedir } from '../orden-para-medir.js';
 import type { ContextoDeEmbargos } from '../contexto-de-embargos.js';
 import type { ConceptoDeCalculo, DescuentoDeCalculo, ReglasDeEmbargo } from '../entrada.js';
 import type { AvisoDeRecibo, LineaCalculada } from '../salida.js';
@@ -16,6 +17,8 @@ export interface PoliticaDeDescuentosDelFiniquito {
 export interface DatosDeDescuentosDelFiniquito {
   /** Los descuentos vigentes de la persona, con su saldo y lo descontado en el mes de la fecha de fin. */
   descuentos: readonly DescuentoDeCalculo[];
+  /** Las órdenes de embargo que cuentan al medir lo que está en disputa (§43.5). */
+  ordenesDeEmbargo?: readonly OrdenParaMedir[];
   fechaDeFin: string;
   /** La fecha de cada novedad de monto, por su id: con ella hace fila un descuento sin descuento programado. */
   fechaDeNovedad?: ReadonlyMap<string, string>;
