@@ -3,9 +3,11 @@ import {
   AnticipoSinFactura,
   AnticipoSinNaturaleza,
   DteDeAnticipoDeUnBien,
+  DteDeAnticipoEnReciboDePago,
   DteDeAnticipoIncompleto,
   FechaPactadaObligatoria,
 } from './errores-de-anticipos.js';
+import type { ClaseDeRecibo } from './clases-de-recibo.js';
 import type { FormaDeCobroNuevo } from './cobro.js';
 
 export const NATURALEZAS_DE_ANTICIPO = ['bien', 'servicio'] as const;
@@ -85,6 +87,11 @@ export function revisarAnticipo(
   if (pedido.naturaleza === 'bien') exigirAnticipoDeUnBien(dte, tratamiento);
   else if (!pedido.fechaPactadaDePrestacion) throw new FechaPactadaObligatoria();
   return datosDelAnticipo(pedido, dte);
+}
+
+/** @throws DteDeAnticipoEnReciboDePago */
+export function exigirDteEnReciboDeCobro(anticipo: DatosDeAnticipo | null, clase: ClaseDeRecibo): void {
+  if (anticipo?.dte && clase === 'pago_de_control') throw new DteDeAnticipoEnReciboDePago();
 }
 
 const AVISO_DE_BIEN =
