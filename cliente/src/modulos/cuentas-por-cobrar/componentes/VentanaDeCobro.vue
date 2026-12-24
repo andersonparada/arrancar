@@ -58,6 +58,12 @@ const cobrar = () => !problema.value && emit('cobrar', formulario.datos());
   <VentanaModal :abierta="abierta" titulo="Cobrar" @cerrar="emit('cerrar')">
     <form id="formulario-de-cobro" class="space-y-4" @submit.prevent="cobrar">
       <p class="text-3xl font-bold tabular-nums" aria-live="polite">{{ enMonto(totalEnCentavos) }}</p>
+      <MotivoDeControl
+        v-if="motivoPedido"
+        v-model:motivo="motivo"
+        v-model:texto="motivoTexto"
+        :es-pedido="eleccion.esPedido"
+      />
       <ClienteDeLaVenta
         v-model:buscador="cliente.buscador.value"
         v-model:texto="cliente.busqueda.texto.value"
@@ -89,12 +95,6 @@ const cobrar = () => !problema.value && emit('cobrar', formulario.datos());
       <ul v-if="resumen.length > 0" class="rounded-lg bg-tierra-100 p-3 text-sm dark:bg-tierra-800" role="status">
         <li v-for="frase in resumen" :key="frase">{{ frase }}</li>
       </ul>
-      <MotivoDeControl
-        v-if="motivoPedido"
-        v-model:motivo="motivo"
-        v-model:texto="motivoTexto"
-        :es-pedido="eleccion.esPedido"
-      />
       <p v-if="problema" role="alert" class="text-sm text-red-700 dark:text-red-400">{{ problema }}</p>
     </form>
     <template #pie>

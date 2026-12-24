@@ -6,7 +6,7 @@ export interface TurnoDto {
   numero: number;
   anioDeNumero: number;
   responsableId: string;
-  /** Nombre de usuario de quien responde por el arqueo. */
+  /** Nombre de la persona que responde por el arqueo. */
   responsable: string;
   abiertoEn: string;
   cerradoEn: string | null;

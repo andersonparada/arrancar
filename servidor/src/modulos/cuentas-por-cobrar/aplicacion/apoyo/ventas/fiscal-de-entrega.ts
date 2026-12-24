@@ -20,7 +20,10 @@ export interface EntregaPorFechar {
  * «Pedido sin entrega» deja de valer al entregar, y una empresa que se inscribió después del pedido (o que lo tomó sin
  * motivo) también declara por qué es de control (CV-4).
  */
-const pideMotivoNuevo = (pedido: PedidoPorEntregar, inscrita: boolean): boolean =>
+export const pideMotivoNuevo = (
+  pedido: Pick<PedidoPorEntregar, 'motivoDeControl' | 'inscritaAlVender'>,
+  inscrita: boolean,
+): boolean =>
   pedido.motivoDeControl === 'pedido_sin_entrega' ||
   (inscrita && (!pedido.inscritaAlVender || pedido.motivoDeControl === null));
 

@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearCantidadDeInventario, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { CreditoDelCliente } from '../../servicios/mostrador.api';
 import type { MedioParaCobrar, PagoEnEdicion } from '../../composables/edicion-de-cobro';
 import type { LineaConLote } from '../../composables/ventas/edicion-de-entrega';
@@ -50,7 +50,9 @@ const elegir = (lineaId: string, loteId: string | null | undefined): void =>
   <TarjetaBase class="space-y-2">
     <ul class="divide-y divide-tierra-100 text-sm dark:divide-tierra-700">
       <li v-for="linea in venta.lineas" :key="linea.id" class="flex justify-between gap-2 py-1.5">
-        <span class="min-w-0 break-words">{{ linea.cantidad }} x {{ linea.descripcion }}</span>
+        <span class="min-w-0 break-words"
+          >{{ formatearCantidadDeInventario(linea.cantidad) }} x {{ linea.descripcion }}</span
+        >
       </li>
     </ul>
     <p class="flex justify-between font-semibold">
@@ -69,6 +71,9 @@ const elegir = (lineaId: string, loteId: string | null | undefined): void =>
       requerido
       @update:model-value="elegir(linea.lineaId, $event)"
     />
+  </TarjetaBase>
+  <TarjetaBase v-if="motivoPedido">
+    <MotivoDeControl v-model:motivo="motivo" v-model:texto="motivoTexto" :es-pedido="false" />
   </TarjetaBase>
   <TarjetaBase class="space-y-3">
     <template v-if="seCobra">
@@ -98,6 +103,5 @@ const elegir = (lineaId: string, loteId: string | null | undefined): void =>
       <dt>A favor sin aplicar</dt>
       <dd class="text-right tabular-nums">{{ formatearMonto(credito.saldoAFavor) }}</dd>
     </dl>
-    <MotivoDeControl v-if="motivoPedido" v-model:motivo="motivo" v-model:texto="motivoTexto" :es-pedido="false" />
   </TarjetaBase>
 </template>

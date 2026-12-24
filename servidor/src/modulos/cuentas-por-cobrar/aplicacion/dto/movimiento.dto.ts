@@ -27,6 +27,8 @@ export interface MovimientoDeCajaDto {
   movimientoRelacionadoId: string | null;
   estado: 'vigente' | 'anulada';
   creadoPor: string | null;
+  /** El nombre de quien lo registró, para mostrarlo en vez del id. */
+  creadoPorNombre: string | null;
   creadoEn: string;
 }
 

@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { textoDeLaDiferencia } from '../composables/resumen-del-cierre';
 import type { Arqueo } from '../servicios/tipos-de-caja';
 
 /** Un arqueo del turno: lo contado y, si la persona puede verlo, lo esperado y la diferencia. */
@@ -11,12 +12,6 @@ const props = defineProps<{ arqueo: Arqueo; puedeAnular: boolean }>();
 const emit = defineEmits<{ anular: [] }>();
 
 const anulado = computed(() => props.arqueo.estado === 'anulada');
-const diferenciaTexto = computed(() => {
-  const { diferencia } = props.arqueo;
-  if (diferencia === null) return 'Oculta (arqueo ciego)';
-  if (Number(diferencia) === 0) return 'Cuadra';
-  return `${Number(diferencia) < 0 ? 'Faltante' : 'Sobrante'} de ${formatearMonto(Math.abs(Number(diferencia)))}`;
-});
 const detalles = computed(() =>
   [
     { etiqueta: 'Contado', valor: formatearMonto(props.arqueo.efectivoContado) },
@@ -24,12 +19,12 @@ const detalles = computed(() =>
       etiqueta: 'Esperado',
       valor: props.arqueo.efectivoEsperado ? formatearMonto(props.arqueo.efectivoEsperado) : null,
     },
-    { etiqueta: 'Diferencia', valor: diferenciaTexto.value },
+    { etiqueta: 'Diferencia', valor: textoDeLaDiferencia(props.arqueo.diferencia) },
     {
       etiqueta: 'Cheques contados',
       valor: Number(props.arqueo.chequesContados) ? formatearMonto(props.arqueo.chequesContados) : null,
     },
-    { etiqueta: 'Hecho por', valor: props.arqueo.arqueadoPor },
+    { etiqueta: 'Hecho por', valor: props.arqueo.arqueadoPorNombre },
   ].filter((detalle) => detalle.valor),
 );
 </script>

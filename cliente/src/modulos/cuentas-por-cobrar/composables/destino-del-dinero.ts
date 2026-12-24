@@ -1,8 +1,7 @@
 /** Qué pasó con cada pago de una venta anulada, sin Vue. Lo que no se guardó, no se escribe. */
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import type { NumeroDeTurno, PagoDeVenta, Venta } from '../servicios/ventas.api';
-
-const elTurno = ({ numero, anioDeNumero }: NumeroDeTurno): string => `Turno ${numero}/${anioDeNumero}`;
+import type { PagoDeVenta, Venta } from '../servicios/ventas.api';
+import { tituloDeTurno } from './turnos/detalles-de-turno';
 
 const conReferencia = (texto: string, referencia: string | null | undefined): string =>
   referencia ? `${texto}, referencia ${referencia}` : texto;
@@ -23,10 +22,10 @@ export function destinoDelPago(pago: PagoDeVenta, { fechaDeAnulacion }: Pick<Ven
   const { devuelto, turno, vigente } = pago;
   if (pago.chequeRechazado) return 'Cheque rechazado: no se devuelve';
   if (devuelto) {
-    const texto = `Devuelto${elDia(devuelto.fecha)} en el ${elTurno(devuelto.turno)}`;
+    const texto = `Devuelto${elDia(devuelto.fecha)} en el ${tituloDeTurno(devuelto.turno)}`;
     return conReferencia(texto, devuelto.referencia);
   }
   if (vigente) return '';
-  if (turno) return `Anulado${elDia(fechaDeAnulacion)}: ya no cuenta en el ${elTurno(turno)}`;
+  if (turno) return `Anulado${elDia(fechaDeAnulacion)}: ya no cuenta en el ${tituloDeTurno(turno)}`;
   return devueltoEnLaDirecta(pago, fechaDeAnulacion);
 }

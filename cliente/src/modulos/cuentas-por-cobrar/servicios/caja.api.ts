@@ -2,12 +2,11 @@ import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-
 import type {
   Arqueo,
   ArqueoSolicitado,
+  CatalogosDeLaCaja,
   AutorizacionConcedida,
   AutorizacionSolicitada,
   Caja,
-  ConceptoDeCaja,
   Confirmacion,
-  MedioDePago,
   ConfirmacionDeDeposito,
   Movimiento,
   MovimientoSolicitado,
@@ -96,12 +95,9 @@ export class ApiCaja {
     return this.http.crear<AutorizacionConcedida>(`${RUTA}/autorizaciones`, datos);
   }
 
-  medios() {
-    return this.http.obtener<MedioDePago[]>(`${RUTA}/medios-de-pago`);
-  }
-
-  conceptos() {
-    return this.http.obtener<ConceptoDeCaja[]>(`${RUTA}/conceptos-de-caja`);
+  /** Medios de pago y conceptos activos, para quien opera la caja (sin el permiso de cada catálogo). */
+  catalogos() {
+    return this.http.obtener<CatalogosDeLaCaja>(`${RUTA}/caja/catalogos`);
   }
 }
 

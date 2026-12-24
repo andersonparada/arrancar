@@ -75,7 +75,7 @@ const titulos = { cuadra: 'Cuadra', faltante: 'Faltante', sobrante: 'Sobrante' }
           <strong class="tabular-nums">{{ formatearMonto(diferencia.monto) }}</strong>
         </p>
         <p v-else class="text-tierra-600 dark:text-tierra-300">
-          Arqueo ciego: no verá la diferencia hasta registrar el conteo.
+          Arqueo ciego: usted cuenta sin ver lo esperado; la diferencia la revisa el encargado.
         </p>
       </div>
       <CampoTexto
@@ -84,7 +84,9 @@ const titulos = { cuadra: 'Cuadra', faltante: 'Faltante', sobrante: 'Sobrante' }
         multilinea
         :longitud-maxima="300"
         :requerido="!!diferencia && diferencia.tipo !== 'cuadra'"
-        ayuda="Obligatorio si lo contado no coincide con lo esperado; queda registrado."
+        :ayuda="
+          diferencia ? 'Obligatorio si lo contado no coincide con lo esperado; queda registrado.' : 'Queda registrado.'
+        "
         :error="errores.motivoDeDiferencia"
       />
     </form>

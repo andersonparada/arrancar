@@ -105,6 +105,13 @@ function usarCuentaDeLaEntrega({ carga, filas, elegidos }: Eleccion) {
   return { venta, cobro, seCobra, falta, cobrado, problema, textoDelBoton };
 }
 
+/** El motivo de control que la entrega exige y todavía no se elige. */
+function problemaDelMotivo(pedido: boolean, { motivo, motivoTexto }: Eleccion): string | null {
+  if (!pedido) return null;
+  if (!motivo.value) return 'Elija el motivo por el que esta venta es de control.';
+  return motivo.value === 'otro' && !motivoTexto.value.trim() ? 'Escriba el detalle del motivo.' : null;
+}
+
 /** Lo que se manda al entregar. */
 function pedidoDe({ carga, filas, elegidos, motivo, motivoTexto }: Eleccion, cobrado: number) {
   return {
@@ -154,5 +161,9 @@ export function usarEntrega(ventaId: string) {
     alYaNoEstar: irALaFicha,
   });
 
-  return { ...eleccion, ...cuenta, ...envio, credito, puedeEntregarse: computed(() => pendiente(venta.value)) };
+  const motivoPedido = computed(() => envio.motivoPedido.value || !!venta.value?.pideMotivoAlEntregar);
+  const problema = computed(() => cuenta.problema.value ?? problemaDelMotivo(motivoPedido.value, eleccion));
+  const puedeEntregarse = computed(() => pendiente(venta.value));
+
+  return { ...eleccion, ...cuenta, ...envio, motivoPedido, problema, credito, puedeEntregarse };
 }

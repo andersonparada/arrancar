@@ -27,7 +27,7 @@ const venta: Venta = {
   causaDelDestino: null,
   documentosDeInventario: [],
   vendidaPor: '3f2a9c10-1111-4222-8333-444455556666',
-  vendidaPorUsuario: 'ana',
+  vendidaPorNombre: 'Ana Pérez',
   lineas: [
     {
       id: 'l1',
@@ -66,7 +66,11 @@ const venta: Venta = {
     },
   ],
 };
-const formato = { monto: (texto: string) => `Q${texto}`, fechaHora: () => '30/11/2026 09:00' };
+const formato = {
+  monto: (texto: string) => `Q${texto}`,
+  fechaHora: () => '30/11/2026 09:00',
+  cantidad: (texto: string) => String(Number(texto)),
+};
 const datos = { empresa: 'Comedor Los Pinos', titulo: 'Comprobante de venta', venta, reimpresion: false };
 
 describe('el texto del comprobante', () => {
@@ -115,6 +119,15 @@ describe('el texto del comprobante', () => {
   });
 });
 
+describe('las cantidades del comprobante', () => {
+  it('salen sin los ceros de sobra que manda el servidor', () => {
+    const lineas = [{ ...venta.lineas[0]!, cantidad: '90.0000' }];
+    const texto = textoDelComprobante({ ...datos, venta: { ...venta, lineas } }, formato).join('\n');
+
+    expect(texto).toContain('Desayuno: 90 x Q27.50');
+  });
+});
+
 describe('las palabras prohibidas', () => {
   it('encuentra factura, serie, DTE, autorización, certificación, IVA y NIT aunque lleven tilde o mayúsculas', () => {
     expect(palabrasProhibidasEn('Factura serie A, DTE, Autorización, Certificación, IVA 12%, NIT 123')).toEqual([
@@ -132,11 +145,11 @@ describe('las palabras prohibidas', () => {
     expect(palabrasProhibidasEn(LEYENDA_DE_CONTROL)).toEqual([]);
   });
 
-  it('dice quién atendió por su nombre de usuario, nunca por el id interno', () => {
+  it('dice quién atendió por el nombre de la persona, nunca por el id interno', () => {
     const texto = textoDelComprobante(datos, formato).join('\n');
 
-    expect(atendio(venta)).toBe('Atendió: ana');
-    expect(texto).toContain('Atendió: ana');
+    expect(atendio(venta)).toBe('Atendió: Ana Pérez');
+    expect(texto).toContain('Atendió: Ana Pérez');
     expect(texto).not.toContain(venta.vendidaPor);
   });
 });

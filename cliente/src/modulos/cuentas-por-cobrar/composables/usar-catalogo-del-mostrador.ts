@@ -13,17 +13,25 @@ export interface CatalogoDelMostrador {
   formas: FormaDelMostrador[];
   productos: ProductoDelMostrador[];
   medios: MedioDelMostrador[];
+  pideMotivoDeControl: boolean;
 }
 
-const VACIO: CatalogoDelMostrador = { cajas: [], formas: [], productos: [], medios: [] };
+const VACIO: CatalogoDelMostrador = {
+  cajas: [],
+  formas: [],
+  productos: [],
+  medios: [],
+  pideMotivoDeControl: false,
+};
 
 async function traerElCatalogo(): Promise<CatalogoDelMostrador> {
-  const { cajas, formas, productos, medios } = await apiMostrador.catalogo();
+  const { cajas, formas, productos, medios, pideMotivoDeControl } = await apiMostrador.catalogo();
   return {
     cajas: porNombre(cajas.filter((caja) => caja.activa)),
     formas,
     productos,
     medios: porNombre(medios.filter((medio) => medio.activo)),
+    pideMotivoDeControl,
   };
 }
 

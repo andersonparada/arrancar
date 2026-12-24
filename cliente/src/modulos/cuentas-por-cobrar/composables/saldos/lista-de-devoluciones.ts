@@ -18,7 +18,7 @@ export const consultaDeDevoluciones = (filtros: FiltrosDeDevoluciones, pagina: n
 });
 
 export const tituloDeDevolucion = ({ numero, anioDeNumero }: Pick<Devolucion, 'numero' | 'anioDeNumero'>): string =>
-  `Devolución ${numero}-${anioDeNumero}`;
+  anioDeNumero ? `Devolución ${numero}-${anioDeNumero}` : `Devolución ${numero}`;
 
 export const detallesDeDevolucion = (devolucion: Devolucion): DetalleDeRegistro[] => [
   { etiqueta: 'Cliente', valor: devolucion.clienteNombre },

@@ -64,11 +64,11 @@ describe('rechazar un traslado', () => {
 });
 
 describe('catálogos que fallan', () => {
-  it('marca que faltan y avisa con el texto dado', async () => {
-    const faltan = ref(false);
+  it('guarda por qué faltan y avisa agregando lo que aún se puede hacer', async () => {
+    const faltan = ref<string | null>(null);
     const falla = { catalogos: { faltan, traer: async () => Promise.reject(new Error('404')) } };
     expect(await traerCatalogosConAviso(falla as unknown as DatosDeLaCaja, 'Aviso propio')).toBe(false);
-    expect(faltan.value).toBe(true);
-    expect(mocks.error).toHaveBeenCalledWith('Aviso propio');
+    expect(faltan.value).toContain('No se pudieron traer');
+    expect(mocks.error).toHaveBeenCalledWith(`${faltan.value} Aviso propio`);
   });
 });

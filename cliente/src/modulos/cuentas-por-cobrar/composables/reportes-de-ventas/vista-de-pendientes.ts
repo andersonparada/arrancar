@@ -32,6 +32,20 @@ const delDineroGuardado = ({ ventasYOtros, sinSalirEn30Dias }: EfectivoSinDeposi
   ...(sinSalirEn30Dias === undefined ? [] : [cifra('No ha salido en 30 días', sinSalirEn30Dias)]),
 ];
 
+/** Que no queden recibos no dice que no haya dinero: las ventas de contado sin caja se depositan sin recibo. */
+function sinRecibosPendientes(ventasYOtros: string | undefined) {
+  if (Number(ventasYOtros ?? 0) > 0) {
+    return {
+      titulo: 'No hay recibos por depositar',
+      descripcion: `Pero quedan ${formatearMonto(ventasYOtros)} de ventas de contado y otros movimientos que todavía no se han llevado al banco.`,
+    };
+  }
+  return {
+    titulo: 'No hay efectivo por depositar',
+    descripcion: 'Todo lo cobrado en efectivo sin caja ya se llevó al banco.',
+  };
+}
+
 export function vistaDePendientes(reporte: EfectivoSinDepositar): VistaDeReporte {
   const { hoy, recibos, total } = reporte;
   const filas = filasDe(recibos, (recibo) => ({ ...recibo, antiguedad: TEXTO_DE_TRAMO[recibo.tramo] }));
@@ -40,10 +54,7 @@ export function vistaDePendientes(reporte: EfectivoSinDepositar): VistaDeReporte
     lineas: [lineaDelPeriodo(null, hoy)],
     parcial: false,
     avisos: [],
-    sinDatos: {
-      titulo: 'No hay efectivo por depositar',
-      descripcion: 'Todo lo cobrado en efectivo sin caja ya se llevó al banco.',
-    },
+    sinDatos: sinRecibosPendientes(reporte.ventasYOtros),
     totales: [
       cifra('Recibos sin depositar', total, true),
       ...delDineroGuardado(reporte),

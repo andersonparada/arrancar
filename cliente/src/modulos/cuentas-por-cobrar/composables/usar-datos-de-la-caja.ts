@@ -77,16 +77,17 @@ async function cargarTurno(estado: Estado, puede: Puede, numero: number): Promis
 function usarCatalogos() {
   const medios = ref<MedioDePago[]>([]);
   const conceptos = ref<ConceptoDeCaja[]>([]);
-  const faltan = ref(false);
+  /** Por qué no se tienen los catálogos; nulo si no falta nada. */
+  const faltan = ref<string | null>(null);
   let traidos = false;
 
   async function traer(): Promise<void> {
     if (traidos) return;
-    const [losMedios, losConceptos] = await Promise.all([apiCaja.medios(), apiCaja.conceptos()]);
-    medios.value = losMedios.filter((medio) => medio.activo).sort(porNombre);
-    conceptos.value = losConceptos.filter((concepto) => concepto.activo).sort(porNombre);
+    const catalogos = await apiCaja.catalogos();
+    medios.value = [...catalogos.medios].sort(porNombre);
+    conceptos.value = [...catalogos.conceptos].sort(porNombre);
     traidos = true;
-    faltan.value = false;
+    faltan.value = null;
   }
 
   return { medios, conceptos, faltan, traer };

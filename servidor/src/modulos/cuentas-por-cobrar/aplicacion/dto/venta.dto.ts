@@ -165,8 +165,12 @@ export interface VentaDto {
   /** Vacía si quien mira no ve la bodega. */
   documentosDeInventario: DocumentoDeInventarioDeVentaDto[];
   vendidaPor: string;
-  /** El nombre de usuario de quien vendió, para el comprobante; el id interno no se muestra. */
-  vendidaPorUsuario: string;
+  /** El nombre de la persona que vendió, para el comprobante; el id interno no se muestra. */
+  vendidaPorNombre: string;
+  /** Si la empresa estaba inscrita cuando se tomó; decide si la entrega vuelve a pedir el motivo de control. */
+  inscritaAlVender?: boolean;
+  /** Solo al abrir un pedido pendiente: la entrega exigirá elegir el motivo de control. */
+  pideMotivoAlEntregar?: boolean;
   lineas: LineaDeVentaDto[];
   pagos: PagoDeVentaDto[];
   /** Lo que quien registra, entrega o anula debe saber (mercadería, límite de crédito, anticipo). */

@@ -20,12 +20,14 @@ export interface DatosDelComprobante {
 export interface FormatosDelComprobante {
   monto: (texto: string) => string;
   fechaHora: (texto: string) => string;
+  /** Sin los ceros de sobra: «90», no «90.0000». */
+  cantidad: (texto: string) => string;
 }
 
 const sinCero = (texto: string): boolean => Number(texto) > 0;
 
 function lineaDeDetalle(linea: Venta['lineas'][number], formato: FormatosDelComprobante): string {
-  const importe = `${linea.cantidad} x ${formato.monto(linea.precioUnitario)} = ${formato.monto(linea.total)}`;
+  const importe = `${formato.cantidad(linea.cantidad)} x ${formato.monto(linea.precioUnitario)} = ${formato.monto(linea.total)}`;
   const descuento = sinCero(linea.descuento) ? ` (descuento ${formato.monto(linea.descuento)})` : '';
   return `${linea.descripcion}: ${importe}${descuento}`;
 }
@@ -36,8 +38,8 @@ function lineaDePago(pago: Venta['pagos'][number], formato: FormatosDelComproban
   return `${pago.medio}: ${formato.monto(pago.monto)}${recibido}${vuelto}`;
 }
 
-/** Quién vendió, por su nombre de usuario; el id interno nunca se imprime. */
-export const atendio = (venta: Pick<Venta, 'vendidaPorUsuario'>): string => `Atendió: ${venta.vendidaPorUsuario}`;
+/** Quién vendió, por el nombre de la persona; ni el id interno ni el usuario se imprimen. */
+export const atendio = (venta: Pick<Venta, 'vendidaPorNombre'>): string => `Atendió: ${venta.vendidaPorNombre}`;
 
 /** Lo que hay que decir de una venta que no es la de contado entregada. */
 export function marcasDeLaVenta({ condicion, entrega }: Pick<Venta, 'condicion' | 'entrega'>): string[] {

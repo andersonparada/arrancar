@@ -1,6 +1,7 @@
 import { and, desc, eq, type SQL } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { nombreCompleto } from '../../../core/identidad/infraestructura/persistencia/consultas-usuarios.drizzle.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import type { FiltroDeTurnos, TurnoDto } from '../../aplicacion/dto/turno.dto.js';
 import type { ConsultasDeTurnos } from '../../aplicacion/puertos/puertos-de-turnos.js';
@@ -17,7 +18,7 @@ const columnas = {
   numero: turnos.numero,
   anioDeNumero: turnos.anioDeNumero,
   responsableId: turnos.responsableId,
-  responsable: usuarios.usuario,
+  responsable: nombreCompleto,
   abiertoEn: turnos.abiertoEn,
   cerradoEn: turnos.cerradoEn,
   fechaDeOperacion: turnos.fechaDeOperacion,

@@ -55,6 +55,7 @@ export interface Movimiento {
   movimientoDeBancoId: string | null;
   estado: 'vigente' | 'anulada';
   creadoPor: string | null;
+  creadoPorNombre: string | null;
   creadoEn: string;
 }
 
@@ -96,6 +97,7 @@ export interface Arqueo {
   clase: 'parcial' | 'de_cierre';
   realizadoEn: string;
   arqueadoPor: string;
+  arqueadoPorNombre: string;
   efectivoContado: string;
   /** Nulo si el arqueo es ciego para quien lo ve. */
   efectivoEsperado: string | null;
@@ -103,6 +105,8 @@ export interface Arqueo {
   chequesContados: string;
   chequesEsperados: string | null;
   diferenciaDeCheques: string | null;
+  /** Lo declarado por tarjeta, transferencia y demás; lo esperado es nulo en un arqueo ciego. */
+  otrosMedios: { medioId: string; declarado: string; esperado: string | null }[];
   motivoDeDiferencia: string | null;
   eraCiego: boolean;
   estado: 'vigente' | 'anulada';
@@ -172,4 +176,9 @@ export interface AutorizacionConcedida {
   autorizadaPor: string;
   autoaprobada: boolean;
   expiraEn: string;
+}
+
+export interface CatalogosDeLaCaja {
+  medios: MedioDePago[];
+  conceptos: ConceptoDeCaja[];
 }

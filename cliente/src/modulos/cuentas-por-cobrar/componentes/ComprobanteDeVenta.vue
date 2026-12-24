@@ -6,7 +6,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { usarPapelImpreso } from '@/modulos/core/composables/usar-papel-impreso';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import { formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearCantidadDeInventario, formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   atendio,
   clienteDelComprobante,
@@ -46,7 +46,11 @@ const ancho = computed(() => (props.plantilla === 'media_carta' ? 'max-w-xl' : '
 const imprimir = () => window.print();
 
 async function compartir(): Promise<void> {
-  const formato = { monto: (texto: string) => formatearMonto(texto), fechaHora: formatearFechaHora };
+  const formato = {
+    monto: (texto: string) => formatearMonto(texto),
+    fechaHora: formatearFechaHora,
+    cantidad: (texto: string) => formatearCantidadDeInventario(texto),
+  };
   const texto = textoDelComprobante(
     { empresa: props.empresa, titulo: props.titulo, venta: props.venta, reimpresion: props.reimpresion },
     formato,
@@ -79,9 +83,9 @@ async function compartir(): Promise<void> {
         <li v-for="linea in lineasDelDetalle" :key="linea.id" class="flex justify-between gap-2 py-1.5">
           <span class="min-w-0 break-words">
             {{ linea.descripcion }}
-            <span class="block text-xs opacity-70"
-              >{{ linea.cantidad }} x {{ formatearMonto(linea.precioUnitario) }}</span
-            >
+            <span class="block text-xs opacity-70">
+              {{ formatearCantidadDeInventario(linea.cantidad) }} x {{ formatearMonto(linea.precioUnitario) }}
+            </span>
           </span>
           <span class="shrink-0 tabular-nums">{{ formatearMonto(linea.total) }}</span>
         </li>

@@ -1,6 +1,8 @@
-import { and, desc, eq, type SQL } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, type SQL } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { nombreCompleto } from '../../../core/identidad/infraestructura/persistencia/consultas-usuarios.drizzle.js';
+import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ArqueoDto, FiltroDeArqueos } from '../../aplicacion/dto/arqueo.dto.js';
 import type { ConsultasDeArqueos, OpcionesDeLecturaDeArqueos } from '../../aplicacion/puertos/puertos-de-arqueos.js';
@@ -11,7 +13,9 @@ import { arqueos } from './turnos.tablas.js';
 
 const LIMITE_DE_ARQUEOS = 200;
 
-type Fila = typeof arqueos.$inferSelect;
+type Fila = typeof arqueos.$inferSelect & { arqueadoPorNombre: string };
+
+const columnas = { ...getTableColumns(arqueos), arqueadoPorNombre: nombreCompleto };
 
 /** Lo contado: se muestra siempre, porque lo cuenta quien lo está viendo. */
 const contado = (fila: Fila) => ({
@@ -49,6 +53,7 @@ function aDto(fila: Fila, verEsperado: boolean): ArqueoDto {
     clase: fila.clase,
     realizadoEn: fila.realizadoEn.toISOString(),
     arqueadoPor: fila.arqueadoPor,
+    arqueadoPorNombre: fila.arqueadoPorNombre,
     ...contado(fila),
     ...esperado(fila, verEsperado || !fila.eraCiego),
     motivoDeDiferencia: fila.motivoDeDiferencia,
@@ -68,8 +73,9 @@ export class ConsultasDeArqueosDrizzle implements ConsultasDeArqueos {
     if (turnoId) condiciones.push(eq(arqueos.turnoId, turnoId));
     if (cajaId) condiciones.push(eq(arqueos.cajaId, cajaId));
     const filas = await transaccionEnCurso()
-      .select()
+      .select(columnas)
       .from(arqueos)
+      .innerJoin(usuarios, eq(usuarios.id, arqueos.arqueadoPor))
       .where(and(...condiciones))
       .orderBy(desc(arqueos.realizadoEn))
       .limit(LIMITE_DE_ARQUEOS);
@@ -77,7 +83,11 @@ export class ConsultasDeArqueosDrizzle implements ConsultasDeArqueos {
   }
 
   async obtener(arqueoId: string, { verEsperado }: OpcionesDeLecturaDeArqueos): Promise<ArqueoDto> {
-    const [fila] = await transaccionEnCurso().select().from(arqueos).where(eq(arqueos.id, arqueoId));
+    const [fila] = await transaccionEnCurso()
+      .select(columnas)
+      .from(arqueos)
+      .innerJoin(usuarios, eq(usuarios.id, arqueos.arqueadoPor))
+      .where(eq(arqueos.id, arqueoId));
     if (!fila) throw new RecursoNoEncontrado('El arqueo');
     return aDto(fila, verEsperado);
   }

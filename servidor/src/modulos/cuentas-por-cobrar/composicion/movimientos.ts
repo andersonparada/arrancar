@@ -14,6 +14,7 @@ import { ListarNotasParaConfirmar } from '../aplicacion/casos-uso/movimientos/li
 import { ListarMovimientos } from '../aplicacion/casos-uso/movimientos/listar-movimientos.js';
 import { ObtenerMovimiento } from '../aplicacion/casos-uso/movimientos/obtener-movimiento.js';
 import { RechazarMovimiento } from '../aplicacion/casos-uso/movimientos/rechazar-movimiento.js';
+import { ObtenerCatalogosDeLaCaja } from '../aplicacion/casos-uso/movimientos/obtener-catalogos-de-la-caja.js';
 import { RegistrarMovimiento } from '../aplicacion/casos-uso/movimientos/registrar-movimiento.js';
 import { OrdenDeDepositoDeCajaEnMediador } from '../infraestructura/ordenes-de-deposito-de-caja-en-mediador.js';
 import { NotasDeBancosParaCajaDrizzle } from '../infraestructura/persistencia/notas-de-bancos-para-caja.drizzle.js';
@@ -21,6 +22,11 @@ import { ComprobantesDeMovimientosControlador } from '../http/comprobantes-de-mo
 import { rutasDeComprobantes } from '../http/comprobantes-de-movimientos.rutas.js';
 import { MovimientosControlador } from '../http/movimientos.controlador.js';
 import { rutasMovimientos } from '../http/movimientos.rutas.js';
+import { rutasCatalogosDeLaCaja } from '../http/catalogos-de-la-caja.rutas.js';
+import { ConsultasConceptosDeCajaDrizzle } from '../infraestructura/persistencia/consultas-conceptos-de-caja.drizzle.js';
+import { ConsultasMediosDePagoDrizzle } from '../infraestructura/persistencia/consultas-medios-de-pago.drizzle.js';
+import { RepositorioConceptosDeCajaDrizzle } from '../infraestructura/persistencia/repositorio-conceptos-de-caja.drizzle.js';
+import { RepositorioMediosDePagoDrizzle } from '../infraestructura/persistencia/repositorio-medios-de-pago.drizzle.js';
 import { ComprasDeInventarioPendiente } from '../infraestructura/compras-de-inventario-pendiente.js';
 import { ComprobantesDeMovimientosDrizzle } from '../infraestructura/persistencia/comprobantes-de-movimientos.drizzle.js';
 import { ControlesDeCajaEnConfiguracion } from '../infraestructura/controles-de-caja.configuracion.js';
@@ -78,6 +84,17 @@ const casosDeUso = (dependencias: DependenciasDeMovimientos) => ({
   notasParaConfirmar: new ListarNotasParaConfirmar({ ...dependencias, guardia: guardiaDeFunciones() }),
 });
 
+const catalogosDeLaCaja = () =>
+  new ObtenerCatalogosDeLaCaja({
+    guardia: guardiaDeFunciones(),
+    permisosDeUsuario,
+    medios: { consultas: new ConsultasMediosDePagoDrizzle(), repositorio: new RepositorioMediosDePagoDrizzle() },
+    conceptos: {
+      consultas: new ConsultasConceptosDeCajaDrizzle(),
+      repositorio: new RepositorioConceptosDeCajaDrizzle(),
+    },
+  });
+
 /** Raíz de composición de los movimientos de caja y de sus comprobantes. */
 export function rutasDeMovimientos(): FastifyPluginAsyncZod {
   const dependencias = dependenciasDeMovimientos();
@@ -88,6 +105,7 @@ export function rutasDeMovimientos(): FastifyPluginAsyncZod {
   const movimientos = rutasMovimientos(new MovimientosControlador(casosDeUso(dependencias)));
   return async (app) => {
     await app.register(movimientos);
+    await app.register(rutasCatalogosDeLaCaja(catalogosDeLaCaja()));
     await app.register(rutasDeComprobantes(comprobantes));
   };
 }

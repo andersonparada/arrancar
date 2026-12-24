@@ -1,7 +1,8 @@
 import type { OrigenDeAjuste } from './ajuste.js';
+import type { ClaseDeDocumento } from './documento.js';
 
 /** Cómo se nombran en los reportes las clases de documento, los destinos y las causas de ajuste. */
-export const ETIQUETA_DE_CLASE_DE_DOCUMENTO: Readonly<Record<string, string>> = {
+export const ETIQUETA_DE_CLASE_DE_DOCUMENTO: Readonly<Record<ClaseDeDocumento, string>> = {
   saldo_inicial: 'Saldo inicial',
   entrada_manual: 'Entrada manual',
   salida_por_consumo: 'Salida por consumo',
@@ -13,6 +14,11 @@ export const ETIQUETA_DE_CLASE_DE_DOCUMENTO: Readonly<Record<string, string>> = 
   entrada_de_traslado: 'Entrada de traslado',
   salida_especial: 'Salida especial',
   ajuste: 'Ajuste',
+  salida_por_venta: 'Salida por venta',
+  devolucion_de_venta: 'Devolución de venta',
+  salida_a_produccion: 'Salida a producción',
+  entrada_de_produccion: 'Entrada de producción',
+  devolucion_de_obra: 'Devolución de obra',
 };
 
 export const ETIQUETA_DE_DESTINO: Readonly<Record<string, string>> = {

@@ -28,7 +28,7 @@ const detalles = computed(() =>
     { etiqueta: 'Concepto', valor: props.movimiento.concepto },
     { etiqueta: 'Referencia', valor: props.movimiento.referencia },
     { etiqueta: 'Registrado', valor: formatearFechaHora(props.movimiento.creadoEn) },
-    { etiqueta: 'Por', valor: props.movimiento.creadoPor },
+    { etiqueta: 'Por', valor: props.movimiento.creadoPorNombre },
   ].filter((detalle) => detalle.valor),
 );
 </script>

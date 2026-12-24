@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import {
   CAJAS,
   MOVIMIENTOS,
@@ -237,5 +238,40 @@ describe('anular un arqueo', () => {
     });
     expect((await anular(e.encargado, autorizacion)).cuerpo.error.codigo).toBe('arqueo_ya_anulado');
     expect((await arquear(turnoId)).estado).toBe(201);
+  });
+});
+
+describe('quien opera la caja y cómo se nombra a las personas', () => {
+  const CATALOGOS = '/api/cuentas-por-cobrar/caja/catalogos';
+
+  it('trae medios y conceptos a quien mueve dinero aunque no tenga el permiso de ver cada catálogo', async () => {
+    const respuesta = await e.ana.get(CATALOGOS);
+
+    expect((await e.ana.get('/api/cuentas-por-cobrar/conceptos-de-caja')).estado).toBe(403);
+    expect(respuesta.estado).toBe(200);
+    expect(respuesta.cuerpo.medios.map((m: { id: string }) => m.id)).toContain(e.efectivo);
+    expect(respuesta.cuerpo.conceptos.map((c: { id: string }) => c.id)).toContain(e.conceptoDeIngreso);
+  });
+
+  it('quien no mueve dinero ni cuenta no los recibe', async () => {
+    const mira = await crearUsuarioConPermisos(entorno, e.cuenta, {
+      nombres: 'Mira',
+      apellidos: 'Caja',
+      permisos: ['cuentas-por-cobrar.turnos.ver'],
+    });
+
+    expect((await mira.get(CATALOGOS)).estado).toBe(403);
+  });
+
+  it('turno, movimiento y arqueo dicen el nombre de la persona, no su usuario ni su id', async () => {
+    const { turnoId } = await turnoConIngreso('Caja con nombres');
+
+    const turno = await e.ana.get(`${TURNOS}/${turnoId}`);
+    const movimientos = await e.ana.get(`${MOVIMIENTOS}?turnoId=${turnoId}`);
+    const arqueo = await arquear(turnoId);
+
+    expect(turno.cuerpo.responsable).toBe('Ana Caja');
+    expect(movimientos.cuerpo[0].creadoPorNombre).toBe('Ana Caja');
+    expect(arqueo.cuerpo.arqueadoPorNombre).toBe('Ana Caja');
   });
 });

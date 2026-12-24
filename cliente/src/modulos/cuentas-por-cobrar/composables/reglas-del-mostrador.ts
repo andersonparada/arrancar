@@ -100,3 +100,9 @@ export const MOTIVOS_DE_CONTROL = [
 
 /** El motivo propio de un pedido; solo vale mientras no se entrega. */
 export const MOTIVO_DE_PEDIDO = { valor: 'pedido_sin_entrega', texto: 'Pedido que se entrega después' } as const;
+
+/** Dónde se abre el turno: en «Turnos de caja», no en «Cajas». Sin permiso para verlos, a quién pedírselo. */
+export const comoAbrirElTurno = (puedeVerTurnos: boolean): string =>
+  puedeVerTurnos
+    ? 'Abra el turno de la caja en «Turnos de caja», con su fondo inicial, y toque «Revisar de nuevo».'
+    : 'Pida a quien lleva las cajas que abra el turno en «Turnos de caja» y toque «Revisar de nuevo».';

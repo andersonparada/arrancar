@@ -1,18 +1,21 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { Info } from 'lucide-vue-next';
 import EncabezadoDeImpresion from '@/modulos/core/componentes/reportes/EncabezadoDeImpresion.vue';
-import { lineasDeEncabezado } from '../../composables/reportes/bloques-de-reporte';
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import { encabezadoLegible, lineasDeEncabezado } from '../../composables/reportes/bloques-de-reporte';
 import type { ReporteDeInventarios } from '../../servicios/reportes.api';
 
 /** Lo que dice el reporte antes de sus filas: encabezado (en papel, con la empresa), avisos y, al imprimir, las firmas. */
-defineProps<{ reporte: ReporteDeInventarios }>();
+const props = defineProps<{ reporte: ReporteDeInventarios }>();
+const encabezado = computed(() => encabezadoLegible(props.reporte.encabezado, formatearFecha));
 </script>
 
 <template>
   <div>
-    <EncabezadoDeImpresion :titulo="reporte.titulo" :lineas="lineasDeEncabezado(reporte.encabezado)" />
-    <dl v-if="reporte.encabezado.length" class="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm print:hidden">
-      <div v-for="linea in reporte.encabezado" :key="linea.etiqueta" class="flex gap-1.5">
+    <EncabezadoDeImpresion :titulo="reporte.titulo" :lineas="lineasDeEncabezado(encabezado)" />
+    <dl v-if="encabezado.length" class="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm print:hidden">
+      <div v-for="linea in encabezado" :key="linea.etiqueta" class="flex gap-1.5">
         <dt class="text-tierra-500 dark:text-tierra-300">{{ linea.etiqueta }}:</dt>
         <dd class="font-medium">{{ linea.valor }}</dd>
       </div>

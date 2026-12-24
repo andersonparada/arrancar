@@ -11,7 +11,7 @@ import type { Arqueo, TipoManual } from '../servicios/tipos-de-caja';
  * Lo que se hace con un turno abierto. Cada botón se ve solo con su permiso; si ya hay un arqueo de cierre vigente,
  * cerrar no pide contar otra vez.
  */
-defineProps<{ turnoId: string; cierreHecho: Arqueo | null; cerrando: boolean; sinCatalogos?: boolean }>();
+defineProps<{ turnoId: string; cierreHecho: Arqueo | null; cerrando: boolean; sinCatalogos?: string | null }>();
 const sesion = usarSesion();
 const conCartera = computed(() => sesion.config('cuentas-por-cobrar.funciones.cartera', false));
 const emit = defineEmits<{
@@ -38,8 +38,7 @@ const emit = defineEmits<{
         Registrar un movimiento de dinero
       </h2>
       <p v-if="sinCatalogos" class="text-sm text-tierra-600 dark:text-tierra-300" role="status">
-        Los medios de pago y conceptos de caja no están disponibles todavía, así que por ahora no se pueden registrar
-        movimientos. El arqueo y el cierre sí funcionan.
+        {{ sinCatalogos }} Por ahora no se pueden registrar movimientos; el arqueo y el cierre sí funcionan.
       </p>
       <div v-else class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <span v-for="tipo in TIPOS_DE_MOVIMIENTO" :key="tipo.tipo" v-permiso="tipo.permiso" class="contents">

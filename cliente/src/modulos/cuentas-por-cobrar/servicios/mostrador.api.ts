@@ -100,6 +100,8 @@ export interface CatalogoServido {
   formas: FormaDelMostrador[];
   productos: ProductoDelMostrador[];
   medios: MedioDelMostrador[];
+  /** La empresa está inscrita: cada venta de control declara su motivo. */
+  pideMotivoDeControl: boolean;
 }
 
 /** El crédito de un cliente; `limite` y `disponible` nulos si no tiene límite. */

@@ -9,6 +9,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { opcionesDeRegistros } from '@/modulos/core/utilidades/edicion';
 import AccionesDelTurno from '../componentes/AccionesDelTurno.vue';
 import ListasDelTurno from '../componentes/ListasDelTurno.vue';
+import ResumenDelCierre from '../componentes/ResumenDelCierre.vue';
 import ResumenDelTurno from '../componentes/ResumenDelTurno.vue';
 import SeccionEnTransito from '../componentes/SeccionEnTransito.vue';
 import VentanasDeLaCaja from '../componentes/VentanasDeLaCaja.vue';
@@ -53,6 +54,10 @@ const cajaElegida = computed({
         etiqueta="Caja"
         :opciones="opcionesDeCajas"
         requerido
+      />
+      <ResumenDelCierre
+        v-if="caja.arqueo.cierreReciente?.cajaId === caja.datos.cajaId && !caja.datos.turno"
+        :cierre="caja.arqueo.cierreReciente"
       />
       <EstadoVacio
         v-if="!caja.datos.cajaId"

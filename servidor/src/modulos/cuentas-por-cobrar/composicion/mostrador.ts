@@ -4,6 +4,7 @@ import { ListarFormas } from '../aplicacion/casos-uso/formas/listar-formas.js';
 import { ListarMediosDePago } from '../aplicacion/casos-uso/medios-de-pago/listar-medios-de-pago.js';
 import { ListarProductos } from '../aplicacion/casos-uso/productos/listar-productos.js';
 import { ListarTurnos } from '../aplicacion/casos-uso/turnos/listar-turnos.js';
+import { ObtenerDatosDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-datos-del-mostrador.js';
 import { ObtenerMenuDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-menu-del-mostrador.js';
 import { MostradorControlador } from '../http/mostrador.controlador.js';
 import { rutasMostrador } from '../http/mostrador.rutas.js';
@@ -12,6 +13,7 @@ import { ConsultasDeTurnosDrizzle } from '../infraestructura/persistencia/consul
 import { ConsultasFormasDrizzle } from '../infraestructura/persistencia/consultas-formas.drizzle.js';
 import { ConsultasMediosDePagoDrizzle } from '../infraestructura/persistencia/consultas-medios-de-pago.drizzle.js';
 import { ConsultasProductosDrizzle } from '../infraestructura/persistencia/consultas-productos.drizzle.js';
+import { ConsultasParaVenderDrizzle } from '../infraestructura/persistencia/consultas-para-vender.drizzle.js';
 import { MenusDrizzle } from '../infraestructura/persistencia/menus.drizzle.js';
 import { RepositorioMediosDePagoDrizzle } from '../infraestructura/persistencia/repositorio-medios-de-pago.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
@@ -31,6 +33,7 @@ export function rutasDelMostrador() {
         consultas: new ConsultasMediosDePagoDrizzle(),
         repositorio: new RepositorioMediosDePagoDrizzle(),
       }),
+      datos: new ObtenerDatosDelMostrador({ guardia, paraVender: new ConsultasParaVenderDrizzle() }),
       menu: new ObtenerMenuDelMostrador({ guardia, consultas: new MenusDrizzle(), reloj }),
     }),
   );

@@ -32,7 +32,7 @@ const contexto = computed(() => ({ puedeConfirmar: props.puedeConfirmar, bancosA
             <h3 class="font-semibold">{{ ETIQUETA_DEL_MOVIMIENTO[movimiento.tipo] }} #{{ movimiento.numero }}</h3>
             <p class="text-sm text-tierra-600 dark:text-tierra-300">
               {{ formatearFechaHora(movimiento.creadoEn)
-              }}<template v-if="movimiento.creadoPor"> · {{ movimiento.creadoPor }}</template>
+              }}<template v-if="movimiento.creadoPorNombre"> · {{ movimiento.creadoPorNombre }}</template>
             </p>
           </div>
           <div class="flex items-center gap-2">

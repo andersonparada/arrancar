@@ -146,7 +146,9 @@ export interface Venta {
   documentosDeInventario: DocumentoDeInventarioDeVenta[];
   vendidaPor: string;
   /** El nombre de usuario de quien vendió; es lo que se imprime en el comprobante. */
-  vendidaPorUsuario: string;
+  vendidaPorNombre: string;
+  /** Solo en un pedido pendiente: la entrega exigirá elegir el motivo de control. */
+  pideMotivoAlEntregar?: boolean;
   lineas: LineaDeVenta[];
   pagos: PagoDeVenta[];
   /** Lo que quien registra, entrega o anula debe saber (mercadería, límite de crédito, anticipo). */

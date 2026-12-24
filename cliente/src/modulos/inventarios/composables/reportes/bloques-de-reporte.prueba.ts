@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { FilaDeReporte } from '../../servicios/reportes.api';
-import { bloquesDeReporte, celdaVacia, esColumnaNumerica, lineasDeEncabezado } from './bloques-de-reporte';
+import {
+  bloquesDeReporte,
+  celdaVacia,
+  encabezadoLegible,
+  esColumnaNumerica,
+  lineasDeEncabezado,
+} from './bloques-de-reporte';
 
 const fila = (grupo: string | null, esTotal = false): FilaDeReporte => ({ grupo, esTotal, celdas: {} });
 
@@ -35,5 +41,18 @@ describe('ayudas de la tabla', () => {
 
   it('arma las líneas del encabezado de impresión', () => {
     expect(lineasDeEncabezado([{ etiqueta: 'Corte', valor: '30/06/2026' }])).toEqual(['Corte: 30/06/2026']);
+  });
+
+  it('pone las fechas del encabezado con el formato de la empresa y deja lo demás', () => {
+    const formatear = (fecha: string) => fecha.split('-').reverse().join('/');
+    const encabezado = [
+      { etiqueta: 'Período', valor: '2026-12-01 al hoy' },
+      { etiqueta: 'Calculado', valor: 'Del cierre de 2026-11' },
+    ];
+
+    expect(encabezadoLegible(encabezado, formatear).map((l) => l.valor)).toEqual([
+      '01/12/2026 al hoy',
+      'Del cierre de 2026-11',
+    ]);
   });
 });

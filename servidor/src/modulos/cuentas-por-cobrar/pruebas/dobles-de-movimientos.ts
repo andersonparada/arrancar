@@ -86,6 +86,7 @@ export class MovimientosEnMemoria implements RepositorioDeMovimientos, Consultas
       concepto: null,
       confirmadoEn: null,
       creadoPor: this.creadoPor,
+      creadoPorNombre: null,
       creadoEn: '2026-11-20T12:00:00.000Z',
     };
   }

@@ -9,6 +9,8 @@ export interface ArqueoDto {
   clase: ClaseDeArqueo;
   realizadoEn: string;
   arqueadoPor: string;
+  /** El nombre de quien contó, para mostrarlo en vez del id. */
+  arqueadoPorNombre: string;
   conteo: { denominacion: string; cantidad: number }[];
   efectivoContado: string;
   efectivoEsperado: string | null;

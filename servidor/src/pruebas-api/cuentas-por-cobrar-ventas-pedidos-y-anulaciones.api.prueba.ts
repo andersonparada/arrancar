@@ -148,6 +148,7 @@ describe('el pedido hasta su entrega', () => {
       [e.cuenta.empresaId],
     );
 
+    const abierto = await e.vendedor.get(`${VENTAS}/${pedido.id}`);
     const sinMotivo = await entregar(pedido.id);
     const conMotivo = await entregar(pedido.id, { motivoDeControl: 'contingencia' });
 
@@ -160,6 +161,7 @@ describe('el pedido hasta su entrega', () => {
     ]);
     await inscribir(null);
     expect(venta!.regimen_iva).toBe('pequeno_contribuyente');
+    expect(abierto.cuerpo.pideMotivoAlEntregar).toBe(true);
     expect(sinMotivo.cuerpo.error.codigo).toBe('motivo_de_control_obligatorio');
     expect(conMotivo.cuerpo).toMatchObject({
       ...{ numeroImpreso: pedido.numeroImpreso, total: pedido.total, motivoDeControl: 'contingencia' },

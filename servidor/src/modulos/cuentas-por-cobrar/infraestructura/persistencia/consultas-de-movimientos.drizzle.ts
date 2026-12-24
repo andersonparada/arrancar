@@ -1,5 +1,7 @@
 import { and, desc, eq, type SQL } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
+import { nombreCompleto } from '../../../core/identidad/infraestructura/persistencia/consultas-usuarios.drizzle.js';
+import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { FiltroDeMovimientos, MovimientoDeCajaDto } from '../../aplicacion/dto/movimiento.dto.js';
 import type { ConsultasDeMovimientos } from '../../aplicacion/puertos/puertos-de-movimientos.js';
@@ -31,6 +33,7 @@ const columnas = {
   movimientoRelacionadoId: m.movimientoRelacionadoId,
   estado: m.estado,
   creadoPor: m.creadoPor,
+  creadoPorNombre: nombreCompleto,
   creadoEn: m.creadoEn,
 };
 
@@ -65,6 +68,7 @@ export class ConsultasDeMovimientosDrizzle implements ConsultasDeMovimientos {
       .from(m)
       .innerJoin(mediosDePago, eq(mediosDePago.id, m.medioId))
       .leftJoin(conceptosDeCaja, eq(conceptosDeCaja.id, m.conceptoId))
+      .leftJoin(usuarios, eq(usuarios.id, m.creadoPor))
       .where(condicion)
       .orderBy(desc(m.creadoEn))
       .limit(limite);

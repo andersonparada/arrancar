@@ -183,7 +183,10 @@ describe('fechas: las pone el servidor', () => {
 
 describe('empresa inscrita: el motivo de control', () => {
   it('con NIT de contribuyente cada venta de control declara su motivo', async () => {
+    const mostrador = () => e.vendedor.get(`/api/${P}/mostrador`);
+    const antes = await mostrador();
     await comoPropietario(`update core.empresas set nit = '5300002' where id = $1`, [e.cuenta.empresaId]);
+    const inscrita = await mostrador();
 
     const sinMotivo = await e.vendedor.post(VENTAS, ventaDe(e));
     const otroSinTexto = await e.vendedor.post(VENTAS, ventaDe(e, { motivoDeControl: 'otro' }));
@@ -194,6 +197,9 @@ describe('empresa inscrita: el motivo de control', () => {
     );
     await comoPropietario(`update core.empresas set nit = null where id = $1`, [e.cuenta.empresaId]);
 
+    // El mostrador lo sabe antes del primer cobro, para mostrar el campo desde el principio.
+    expect(antes.cuerpo.pideMotivoDeControl).toBe(false);
+    expect(inscrita.cuerpo.pideMotivoDeControl).toBe(true);
     expect(sinMotivo.cuerpo.error.codigo).toBe('motivo_de_control_obligatorio');
     expect(otroSinTexto.estado).toBe(400);
     expect(buena.cuerpo).toMatchObject({ motivoDeControl: 'contingencia' });

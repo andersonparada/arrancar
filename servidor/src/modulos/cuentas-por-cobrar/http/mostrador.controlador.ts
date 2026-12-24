@@ -5,6 +5,7 @@ import type { ListarFormas } from '../aplicacion/casos-uso/formas/listar-formas.
 import type { ListarMediosDePago } from '../aplicacion/casos-uso/medios-de-pago/listar-medios-de-pago.js';
 import type { ListarProductos } from '../aplicacion/casos-uso/productos/listar-productos.js';
 import type { ListarTurnos } from '../aplicacion/casos-uso/turnos/listar-turnos.js';
+import type { ObtenerDatosDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-datos-del-mostrador.js';
 import type { ObtenerMenuDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-menu-del-mostrador.js';
 
 export interface CasosDeUsoDelMostrador {
@@ -14,6 +15,7 @@ export interface CasosDeUsoDelMostrador {
   productos: ListarProductos;
   medios: ListarMediosDePago;
   menu: ObtenerMenuDelMostrador;
+  datos: ObtenerDatosDelMostrador;
 }
 
 /** Lo que el mostrador lee con solo `ventas.crear`: reúne las listas; no contiene reglas de negocio. */
@@ -22,13 +24,14 @@ export class MostradorControlador {
 
   catalogo = async (solicitud: FastifyRequest) => {
     const operador = operadorDe(solicitud);
-    const { cajas, turnos, formas, productos, medios } = this.casosDeUso;
+    const { cajas, turnos, formas, productos, medios, datos } = this.casosDeUso;
     return {
       cajas: (await cajas.ejecutar(operador)).filter((caja) => caja.activa),
       turnosAbiertos: await turnos.ejecutar(operador, { cajaId: null, estado: 'abierto' }),
       formas: (await formas.ejecutar(operador)).filter((forma) => forma.activa),
       productos: (await productos.ejecutar(operador)).filter((producto) => producto.activo),
       medios: (await medios.ejecutar(operador)).filter((medio) => medio.activo),
+      ...(await datos.ejecutar(operador)),
     };
   };
 

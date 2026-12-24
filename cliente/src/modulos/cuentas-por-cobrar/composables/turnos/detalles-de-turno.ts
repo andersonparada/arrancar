@@ -2,8 +2,9 @@ import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Turno } from '../../servicios/turnos.api';
 
-/** El título de la tarjeta: número del turno dentro del año, por ejemplo «Turno 12/2026». */
-export const tituloDeTurno = (turno: Turno): string => `Turno ${turno.numero}/${turno.anioDeNumero}`;
+/** «Turno 12/2026», o «Turno 12» si la numeración no se reinicia cada año (año 0). */
+export const tituloDeTurno = ({ numero, anioDeNumero }: Pick<Turno, 'numero' | 'anioDeNumero'>): string =>
+  anioDeNumero ? `Turno ${numero}/${anioDeNumero}` : `Turno ${numero}`;
 
 /** Lo que muestra la tarjeta del turno, ya con formato. */
 export function detallesDeTurno(turno: Turno): DetalleDeRegistro[] {
