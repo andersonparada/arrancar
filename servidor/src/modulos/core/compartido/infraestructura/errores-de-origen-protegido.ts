@@ -39,6 +39,9 @@ const MENSAJES: Readonly<Record<string, (detalle: string) => string>> = {
   movimiento_en_la_apertura: (dia) =>
     `Este movimiento del ${dia} es anterior al inicio de la contabilidad y la apertura ya se armó, por eso no se ` +
     'puede deshacer. Consulte al contador cómo corregirlo.',
+  compra_incluida_en_la_apertura: () =>
+    'La apertura de la contabilidad ya incluye esta compra, por eso no se puede eliminar. Anúlela y escriba el ' +
+    'motivo: la contabilidad se corrige con la fecha de la anulación.',
   carga_con_apertura_armada: () =>
     'La contabilidad ya armó su apertura con los saldos de esta carga inicial y el módulo Contabilidad está ' +
     'apagado, por eso la carga no se puede reabrir. Pida a soporte que active Contabilidad. Después reabra la ' +

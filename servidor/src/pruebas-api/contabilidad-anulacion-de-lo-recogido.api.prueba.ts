@@ -5,6 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { hallazgosDeLaCuenta, partidasDelOrigen, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
 import {
@@ -51,6 +52,13 @@ async function movimiento(hacer: () => Promise<unknown>) {
 }
 
 describe('anular una compra que la apertura traía', () => {
+  it('no se puede eliminar: la apertura ya la incluye', async () => {
+    const respuesta = await p.e.cuenta.propietario.delete(`/api/libro-de-compras/documentos/${entera.documentoId}`);
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(422);
+    expect(respuesta.cuerpo.error.codigo).toBe('compra_incluida_en_la_apertura');
+  });
+
   it('quita la puente y el IVA, y deja en la transitoria la deuda que Cuentas por pagar no informó', async () => {
     const cambio = await movimiento(() => anular(entera.documentoId));
 
@@ -93,5 +101,9 @@ describe('anular una compra que la apertura traía', () => {
       expect(await saldos()).toEqual(despues);
       expect(await hallazgosDeLaCuenta(p.e.cuenta.propietario, PUENTE)).toEqual([]);
     }
+  });
+
+  it('borrar la empresa entera no lo impide', async () => {
+    await comoPropietario('delete from core.empresas where id = $1', [p.e.cuenta.empresaId]);
   });
 });
