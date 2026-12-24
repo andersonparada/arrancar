@@ -15346,7 +15346,7 @@ corrigen en ese mismo commit.
 
 | # | Paso | Quién | Pruebas principales |
 |---|---|---|---|
-| 1 | Migración A: tablas, RLS, privilegios clasificados, funciones y disparadores de las tablas nuevas. Ningún caso de uso cambia | backend | Autorización insertada ya `autorizada`: rechazada; la misma persona no autoriza; quien anuló no confirma su anulación; `cambio` con columnas de otro tipo: rechazado; `creado_por` escrito a mano o nulo: lo pone la base; nombrar otra orden en una resolución ya creada: rechazado; `orden_que_cuenta` con vigente, cerrada antes y después, anulada sin confirmar y confirmada; otra empresa y otra localidad |
+| 1 **(hecho, 2026-12-24)** | Migración A: tablas, RLS, privilegios clasificados, funciones y disparadores de las tablas nuevas. Ningún caso de uso cambia | backend | Autorización insertada ya `autorizada`: rechazada; la misma persona no autoriza; quien anuló no confirma su anulación; `cambio` con columnas de otro tipo: rechazado; `creado_por` escrito a mano o nulo: lo pone la base; nombrar otra orden en una resolución ya creada: rechazado; `orden_que_cuenta` con vigente, cerrada antes y después, anulada sin confirmar y confirmada; otra empresa y otra localidad |
 | 2 | Migración A2; alta, edición, datos del oficio y de los alimentos, mismo expediente, Excel, registros y auditoría; los eventos leen la referencia guardada. Los ayudantes de prueba (`embargoDe`) pasan a dar el oficio | backend | La referencia vieja no cambia; orden anterior retiene y queda por autorizar; **anular A, registrar B con fecha anterior y volver a registrar A, todo una persona: B exige `alta_anterior`**, y lo mismo corrigiendo la fecha de B; cambiar lo que pide deja el dato de antes, y una sola persona que baja la cuota o corre el inicio por SQL: `AR010`, también entre alimentos y un común; `receptor_fijado_por` escrito a mano: lo pone la base; X pone el receptor, Y completa la hora y sigue X; «nuevo total» rechazado; atrasos de más de seis meses: aviso de separar; `trae_atrasos` que no concuerda con la fecha: rechazado; cuota, préstamo de tercero u otro voluntario sin beneficiario, por formulario y por Excel: rechazado; sin `embargos.ver` no se ve ni en auditoría |
 | 3a | Migración A3; resoluciones, bandeja de autorizaciones, fechas, entrega, alcance y cierre. Declara `planilla.embargos.autorizar` y `planilla.retenciones.solicitar_liberacion`, clasificados para soporte | backend | `nuevo` distinto de lo cambiado: `AR010`; **una sola persona termina o anula los alimentos habiendo un común: `AR010`**; cierre con causa `planilla` y una planilla ajena, sin aprobar o sin esa persona: rechazado; el cierre automático y el del finiquito siguen igual; orden vieja se termina; solicitud desactualizada; confirmar una anulación por error con otra persona; con dinero común sin entregar, cambiar desde cuándo rigen los alimentos o sus atrasos queda por autorizar |
 | 3b | Migración A4; levantamiento, devolución y **cierre de los demás reintegros**; aviso y rechazo neutros al aprobar. Corrige las tres pruebas que hoy reintegran un embargo vigente (`planilla-reintegros-anulacion`, `contabilidad-hechos-abonos-de-planilla` y `contabilidad-planilla-reintegros-y-deudas`) | backend | Reintegrar una orden vigente por cada forma: rechazado; `por_pagar` antiguo; levantar con otra orden: frenado; `no_lo_dice`; otra orden entre autorizar y entregar, por transferencia, con la planilla y con el finiquito: rechazado; autorizar devolver Q500, anular la planilla que los retuvo y registrar el reintegro: rechazado, y también al pagar; **quien autorizó la `devolver` la registra o la paga, por cada forma y con `avisar`: rechazado; quien la solicitó, sí puede**; cheque: rechazado; fecha anterior al devengo o a la autorización; aprobar sin `embargos.ver`: aviso y rechazo neutros |
@@ -15369,6 +15369,30 @@ corrigen en ese mismo commit.
 - **Los pasos 5, 6 y 7 se unen juntos**: ningún pago llega a `main` sin su partida. En el 7, las reglas de los dos eventos y su
   lugar en `EVENTOS_DE_ANULACION` van en el mismo commit.
 - PL-EMB-2 y PL-EMB-3 necesitan su propio diseño; aquí solo se les deja el lugar.
+
+#### Paso 1 programado (2026-12-24)
+
+Migraciones `0128_pl_emb_1_tablas` (generada) y `0129_pl_emb_1_protecciones`. Ningún caso de uso cambia. Pruebas:
+`pruebas-api/planilla-embargos-base.api.prueba.ts`. **Los pasos 2, 3a, 3b y 3c no están programados.**
+
+Decisiones al programar:
+
+- `creado_por` es obligatorio en resoluciones, órdenes nombradas, autorizaciones e informes. En `ordenes_de_embargo` admite
+  nulo, porque el relleno del paso 2 copia el del descuento, que puede serlo.
+- `autorizaciones_de_embargos.linea_de_recibo_id` no tiene llave: el disparador 2 comprueba que la línea sea de la orden.
+- Los valores de `cambio` usan los nombres de las columnas; el dinero puede ir como texto (`planilla.mismo_valor` lo compara
+  por su valor).
+- La regla «anulada una resolución solo si ninguna autorización la usa» cuenta las solicitadas y autorizadas.
+- `bloquear_retenciones(ordenes, lineas)` y `orden_que_cuenta(descuento, desde_el)`: esos nombres de parámetro evitan el
+  choque con columnas que revisa `parametros-de-funciones`.
+
+Para el paso 2:
+
+- El relleno de las órdenes existentes inserta en `ordenes_de_embargo` sin usuario: debe desactivar
+  `fijar_autoria_de_embargo` y `proteger_entrega_ordenada` en esa migración.
+- `proteger_entrega_ordenada` conserva hoy `receptor_fijado_por` si la entrega no cambia; `anotar_quien_fijo_el_beneficiario`
+  necesita que respete lo que ella escribe (por ejemplo, con `pg_trigger_depth() > 1`).
+- El disparador 4 pide además, en alimentos sin `por_completar`, desde cuándo rigen, los atrasos y si alcanzan lo retenido.
 
 ### 43.15 Preguntas y respuestas
 

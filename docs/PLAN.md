@@ -8322,3 +8322,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   orden sin confirmar también se frena a sí misma; unos alimentos posteriores frenan lo común ya retenido solo si lo alcanzan;
   lo liberado lo paga cualquiera menos quien lo autorizó; y los pasos se reordenaron para que cada commit quede en verde. Falta
   el visto bueno de `seguridad`.
+- **2026-12-24 — PL-EMB-1, paso 1 (la base de los embargos).** Tablas del oficio, las resoluciones, las autorizaciones de
+  segunda persona y los informes al juzgado, con RLS por empresa, localidad y grupo, privilegios, disparadores y auditoría
+  permanente (migraciones `0128` y `0129` de Planilla). Todavía no cambia ningún caso de uso. **Faltan los pasos 2, 3a, 3b y
+  3c**; el diseño los une junto con el 1 (`docs/modulos/diseno-planilla.md` §43.14).
