@@ -2,6 +2,7 @@
  * CU-7h (`diseno-cultivos.md`, «CU-7h: diseño», grupo B): con parte de la cosecha sin parcela, el costo por unidad y el
  * rendimiento de cada parcela salen vacíos y marcados; el ciclo de una sola parcela la toma como suya.
  */
+import ExcelJS from 'exceljs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -124,6 +125,62 @@ describe('con parte de la cosecha sin parcela', () => {
     expect(noviembre.parcelas.map((f) => f.rendimiento)).not.toContain(null);
     expect(ambos.parcelas.map((f) => f.rendimiento)).toEqual([null, null, null]);
     expect(renta.parcelas.slice(0, 2).map((f) => f.costoPorUnidad)).toEqual([null, null]);
+  });
+});
+
+describe('lo que no vacía y lo que pesa más', () => {
+  it('lo que no es del principal no vacía aunque no traiga parcela', async () => {
+    const caso = await nuevoCaso(x, [...PRODUCTO, { papel: 'coproducto', precio: '1' }], 2);
+    await gastar(x, caso, { monto: '100' });
+    await cosechar(caso, '50', { parcelaId: caso.parcelas[0]! });
+    await cosechar(caso, '50', { parcelaId: caso.parcelas[1]! });
+    const rastrojo = await x.propietario.post('/api/cultivos/cosechas', {
+      ...{ cicloId: caso.cicloId, fecha: '2026-09-15', bodegaId: x.bodegaId, parcelaId: null },
+      renglones: [{ articuloId: caso.articulos[1], cantidad: '5', metodoDeMedicion: 'bascula' }],
+    });
+    expect(rastrojo.estado, JSON.stringify(rastrojo.cuerpo)).toBe(201);
+
+    const { parcelas } = await reporte('rendimientos', caso);
+
+    expect(parcelas.map((f) => [f.rendimiento !== null, f.marca])).toEqual([
+      [true, null],
+      [true, null],
+    ]);
+  });
+
+  it('la pérdida total de una parcela se dice antes que la cosecha sin parcela', async () => {
+    const caso = await casoDeDos();
+    await cosechar(caso, '50', { parcelaId: caso.parcelas[0]! });
+    await cosechar(caso, '10');
+    const [parcela] = await comoPropietario<{ area: string }>(
+      'select area_sembrada_m_2 as area from cultivos.parcelas_de_ciclos where ciclo_id = $1 and parcela_id = $2',
+      [caso.cicloId, caso.parcelas[1]],
+    );
+    const perdida = await x.propietario.post('/api/cultivos/perdidas', {
+      ...{ cicloId: caso.cicloId, fecha: '2026-09-15', causa: 'granizo', monto: '100' },
+      ...{ soporte: 'acta_notarial', referenciaDelSoporte: 'A-1' },
+      parcelas: [{ parcelaId: caso.parcelas[1], superficieM2: parcela!.area }],
+    });
+    expect(perdida.estado, JSON.stringify(perdida.cuerpo)).toBe(201);
+
+    const { parcelas } = await reporte('rentabilidad', caso);
+
+    expect(parcelas[1]!.marca).toContain('Pérdida total');
+    expect(parcelas[1]!.marca).not.toContain('sin parcela');
+  });
+
+  it('el Excel de rendimientos lleva la columna de la marca', async () => {
+    const periodo = 'desde=2026-01-01&hasta=2026-12-31';
+    const exportado = await x.propietario.get(`/api/cultivos/reportes/rendimientos/exportar?${periodo}`);
+    expect(exportado.estado).toBe(200);
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(exportado.cuerpo as unknown as ExcelJS.Buffer);
+
+    const celdas: string[] = [];
+    for (const hoja of libro.worksheets) hoja.eachRow((fila) => fila.eachCell((celda) => celdas.push(celda.text)));
+
+    expect(celdas).toContain('Cosecha anotada en la parcela');
+    expect(celdas).toContain('Observación');
   });
 });
 
