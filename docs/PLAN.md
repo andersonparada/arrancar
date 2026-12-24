@@ -8183,3 +8183,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — Planilla PL-8b (control al pagar el finiquito).** No se paga un finiquito con un embargo que no se consideró o que
   cambió lo que se retiene: se anula la planilla y se calcula otra. No hay forma de saltarlo. Migraciones Planilla `0121` y `0122`. Del
   paso PL-8b sigue pendiente pagar las retenciones a terceros. Decisiones en `docs/modulos/diseno-planilla.md`, fila PL-8b.
+- **2026-12-23 — CXC-DG (Ventas y cobros), diseño.** El dinero recibido sin caja ni banco tendrá un solo cálculo de saldo, y CXC-3e, 3f, 4d, 4e, 4f y 4g se programan en tres
+  pasos (A, B y C). Reemplaza el diseño de CXC-4d que quedó sin unir (`76657a68`). Preguntas abiertas en `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG: diseño (2026-12-23)».

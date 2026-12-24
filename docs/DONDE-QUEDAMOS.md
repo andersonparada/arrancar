@@ -203,6 +203,9 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     detienen a la hora lo que se queda dando vueltas. No se repartieron a los worktrees en marcha: los reciben al unirse.
   - **Paso nuevo CXC-4g:** dar salida al dinero guardado sin caja ni banco (al banco, a un gasto, al dueño, a un fondo de caja, otra). Lo pidió el diseño de
     CXC-4d; necesita su propio diseño con contador y seguridad, va detrás de CXC-3e y antes o junto con CXC-4e.
+  - **CXC-DG, diseñado (2026-12-23), sin programar:** CXC-3e, 3f, 4d, 4e, 4f y 4g quedan en tres pasos: **CXC-DG-A** (saldo y depósito), **CXC-DG-B** (cobro directo,
+    constancia y dueño) y **CXC-DG-C** (salidas y conteo; se propone que espere). Van después de unir CXC-3b-R. Antes de programar faltan las respuestas del
+    representante, `seguridad` y el contador: `diseno-ventas-y-caja.md`, «CXC-DG: diseño (2026-12-23)», apartado 14. CXC-3f no espera ninguna.
   - **Para retomar si se corta:** ver con `herramientas/avance.py <flujo>` en qué quedó cada paso, guardar lo de sus worktrees y escribir una tanda
     de continuación (`resumeFromRunId` repite pasos terminados). Las uniones se ensayan con `herramientas/ensayar.sh <rama…>`.
 - **INV-5d (2026-12-23):** hecho (la nota de una factura del mismo año ya va al gasto; pruebas 49 a 54 en verde). Listo para unirse con INV-5dc;
