@@ -8332,3 +8332,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   devoluciones se piden y autorizan por la API; no hay pantallas todavía. **Siguen faltando los pasos 2, el resto del 3a
   (terminar, anular y corregir con segunda persona), el aviso al aprobar del 3b y el 3c**, así que PL-EMB-1 no está para unir
   como paso completo (`docs/modulos/diseno-planilla.md` §43.14).
+- **2026-12-24 — PL-EMB-1, segunda persona sobre los embargos (paso 3a).** Terminar, anular, corregir lo que pide o las fechas
+  y registrar una orden anterior quedan por autorizar cuando hay otra orden que compite o dinero retenido (migración 0131), y al
+  aprobar la planilla se avisa del levantamiento pendiente. **Faltan el paso 2, lo del 3a que depende de él y las pantallas (3c):
+  PL-EMB-1 sigue sin estar para unir**; detalle en `docs/modulos/diseno-planilla.md` §43.14.

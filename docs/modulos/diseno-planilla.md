@@ -15410,9 +15410,25 @@ Decisiones al programar:
 - El día de la autorización se toma en la hora de Guatemala.
 - Las órdenes que nombra una resolución deben ser de la misma persona.
 
-**Falta para unir:** el paso 2; del 3a, las autorizaciones de fechas, entrega, alcance, lo que pide, `alta_anterior`,
-terminar, anular y `quitar_autorizacion` (hoy una sola persona todavía puede terminar, anular o bajar una orden que compite);
-del 3b, el aviso al aprobar con un levantamiento por autorizar; y el 3c.
+#### Paso 3a: segunda persona sobre los embargos (2026-12-24)
+
+Migración `0131_pl_emb_1_segunda_persona` (una sola, en lugar de A2 y A3): `planilla.tipos_por_autorizar`,
+`planilla.necesita_alta_anterior`, la autoría del embargo, `proteger_hecho_que_ordena` y la comprobación diferida del alta.
+Terminar, anular, corregir lo que pide o las fechas y registrar una orden anterior quedan solicitados y rige el dato de antes
+hasta que otra persona autoriza. Se suman `POST …/descuentos/:id/confirmar-anulacion`, `POST …/autorizaciones-de-embargos/:id/quitar`
+y el aviso al aprobar con un levantamiento por autorizar (3b). El cierre automático se comprueba contra la planilla, no por el
+texto del motivo.
+
+Decisiones al programar:
+
+- La resolución se exige al terminar solo cuando la terminación pide segunda persona (hay otra orden que compite o dinero
+  retenido sin entregar). La terminación directa sigue como estaba.
+- Si lo autorizado cambia lo que se retiene frente a un finiquito, la marca del finiquito queda en la auditoría al autorizar.
+
+**Falta para unir:** el paso 2 completo (datos del oficio y de alimentos en alta, edición y Excel, relleno de las órdenes que ya
+existen, beneficiario obligatorio y referencia guardada en los eventos); del 3a, `cambiar_entrega`, `corregir_alcance` y
+`CompletarDatosDelOficio`, que dependen del paso 2, y corregir fechas de una orden ya aplicada; y el 3c (pantallas). Sin el 3c
+la pantalla no permite elegir la resolución: un embargo que necesita autorización no se puede terminar desde ella.
 
 ### 43.15 Preguntas y respuestas
 

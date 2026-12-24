@@ -94,8 +94,6 @@ export interface ReglasDeSegundaPersona {
   tiposPorAutorizar(descuentoId: string, nuevo: ColumnasDeLaOrden): Promise<TipoDeAutorizacion[]>;
   /** ¿Queda antes que otra que todavía cuenta? */
   necesitaAltaAnterior(descuentoId: string): Promise<boolean>;
-  /** Las columnas como están hoy. */
-  columnas(descuentoId: string): Promise<ColumnasDeLaOrden>;
   /** ¿Siguen valiendo lo que decía la solicitud? */
   siguenIguales(descuentoId: string, anterior: ColumnasDeLaOrden): Promise<boolean>;
   /** Escribe las columnas autorizadas; la base vuelve a comparar. */

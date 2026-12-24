@@ -27,13 +27,6 @@ export class ReglasDeSegundaPersonaDrizzle implements ReglasDeSegundaPersona {
     return rows[0]?.necesita === true;
   }
 
-  async columnas(descuentoId: string): Promise<ColumnasDeLaOrden> {
-    const { rows } = await transaccionEnCurso().execute<{ fila: ColumnasDeLaOrden }>(
-      sql`select to_jsonb(d) as fila from planilla.descuentos_programados d where d.id = ${descuentoId}::uuid`,
-    );
-    return rows[0]?.fila ?? {};
-  }
-
   async siguenIguales(descuentoId: string, anterior: ColumnasDeLaOrden): Promise<boolean> {
     const { rows } = await transaccionEnCurso().execute<{ iguales: boolean }>(sql`
       select coalesce(bool_and(planilla.mismo_valor(to_jsonb(d) -> a.key, a.value)), true) as iguales
