@@ -15642,8 +15642,8 @@ Decisiones al programar:
 Pendiente:
 
 - El aviso de la orden nombrada no se puede dar por atendido: sigue mientras esa orden esté vigente y la planilla la retenga.
-- El servidor todavía acepta terminar una orden con un levantamiento que solo la nombra: falta decidir si «nombrar no es
-  levantar» vale también ahí.
+- El servidor todavía acepta terminar una orden con un levantamiento que solo la nombra. **Decidido:** «nombrar no es levantar» vale
+  también ahí; se cierra en el paso 5a (§43.16).
 - `PUT …/oficio` sigue recibiendo la entrega en una orden completa: la ventana la relee al guardar, pero otro cliente podría
   pedir volver a la anterior (queda por autorizar y a la vista).
 - `embargo_sin_orden` lo usan dos rechazos; una sola persona puede cambiar `trae_atrasos` o el alcance de unos alimentos sin
@@ -16537,13 +16537,6 @@ hace falta otra revisión completa.
 - Las horas de S1 son las de inicio de cada transacción: si calcular y resolver se cruzan exactamente, también depende de esa medida.
 - Si Y entrega el dinero y X lo registra, la base ve a X: `pagador` es texto libre.
 
-<!-- ================= En §43.14, «Restos de los pasos 1 a 3», pendiente «El servidor todavía acepta terminar una orden…»: reemplazar por la línea siguiente ================= -->
-
-- El servidor todavía acepta terminar una orden con un levantamiento que solo la nombra. **Decidido:** «nombrar no es levantar» vale
-  también ahí; se cierra en el paso 5a (§43.16).
-
-<!-- ================= Lo que sigue se pega dentro de §43.15 ================= -->
-
 #### Respuesta de `seguridad` (2026-12-24): quién paga lo liberado
 
 **Confirmada, con cuatro condiciones:** quien fijó el receptor no autoriza la liberación (C1); la autorización guarda lo que se vio y el
@@ -16668,7 +16661,7 @@ Se puede escribir la migración C, con el paso 4 ya unido. **Notas bajas (no det
 | N3 | Baja, texto | `resolucion_de_otra_orden` ya existe en `errores-de-embargos.ts` y dice «La resolución no nombra esta orden o está anulada». Al terminar sería falso, porque puede nombrarla | El caso de uso pone el texto de F al terminar. El texto general se queda para los demás tipos |
 | N4 | Baja, al programar | El disparador 3 pasa a rechazar en un embargo toda causa distinta de `manual` y `error_de_registro`, salvo el cierre automático. Es correcto: `RegistrarAbono` no admite embargos y `causaDelCierreManual` les da siempre `manual` | Sumar una prueba por SQL: cerrar un embargo con causa `abono` o `condonacion` se rechaza |
 
-## Qué cuidar al escribir C
+**Qué cuidar al escribir C**
 
 - Partir de la **última** versión de cada función, no de la primera. Las que más se prestan a error:
   - `tipos_por_autorizar`: `0135`
