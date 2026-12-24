@@ -1,13 +1,14 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { completarPendientes, type PersonaGuardada } from '../../../dominio/dias-de-cuadrilla/completar-pendientes.js';
 import { precioQueRige, type PrecioVigente } from '../../../dominio/reglas-de-precio.js';
-import { horasOrdinariasDelDia } from '../../../dominio/reglas-de-novedad.js';
 import type { Novedad } from '../../../dominio/novedad.js';
 import type * as atencion from '../../puertos/puertos-de-atencion.js';
 import type { ConsultasDeDias, CondicionDelDia } from '../../puertos/puertos-de-dias.js';
 import type { ConsultasDeJornadas } from '../../puertos/puertos-de-cuadrillas.js';
 import type { RepositorioDeNovedades } from '../../puertos/puertos-de-novedades.js';
 import type { RepositorioDePrecios } from '../../puertos/puertos-de-labores.js';
+import type { RecalcularEstimados } from '../dias-de-cuadrilla/recalcular-estimados.js';
+import { personaGuardada } from '../dias-de-cuadrilla/persona-guardada.js';
 import { novedadDelDia } from '../dias-de-cuadrilla/novedad-del-dia.js';
 
 const POR_PARTES = 500;
@@ -18,6 +19,7 @@ export interface DependenciasDeCompletar {
   precios: Pick<RepositorioDePrecios, 'vigentes'>;
   novedades: Pick<RepositorioDeNovedades, 'agregarVarias' | 'bloquearPersonas'>;
   jornadas: Pick<ConsultasDeJornadas, 'planillasDeLaFecha'>;
+  estimados: Pick<RecalcularEstimados, 'ejecutar'>;
 }
 
 export interface Completado {
@@ -60,21 +62,11 @@ const queEsperan = ({ renglones }: atencion.AsistenciaPorCompletar, formaDeLabor
     ),
   );
 
-const guardadaDe = (
-  { asistencia, condicion, precio }: ParaCompletar,
-  cuales: ReadonlySet<number>,
-): PersonaGuardada => ({
-  trabajadorId: asistencia.trabajadorId,
-  causa: asistencia.causa,
-  trabajada: asistencia.trabajada,
-  tipoDePago: asistencia.conSueldo ? 'sueldo' : condicion.tipoDePago === 'sueldo' ? 'destajo' : condicion.tipoDePago,
-  jornada: horasOrdinariasDelDia(condicion.jornada, condicion.horasSemanales),
-  horasQueEsperan: asistencia.horasQueEsperan,
-  renglones: asistencia.renglones.map((r, i) => ({
-    ...r,
-    precio: cuales.has(i) ? precio : r.precio === null ? null : { id: r.precioDeLaborId!, precio: r.precio },
-  })),
-});
+/** Lo guardado, con el precio que ahora rige en los renglones que lo esperaban. */
+function guardadaDe({ asistencia, condicion, precio }: ParaCompletar, cuales: ReadonlySet<number>): PersonaGuardada {
+  const guardada = personaGuardada(asistencia, condicion);
+  return { ...guardada, renglones: guardada.renglones.map((r, i) => (cuales.has(i) ? { ...r, precio } : r)) };
+}
 
 /** Las novedades de una persona y lo que queda escrito en sus renglones; en asueto o descanso no nace ninguna. */
 function completarUna(para: ParaCompletar, formaDeLaborId: string): Lote {
@@ -125,6 +117,7 @@ export class CompletarPendientesDePrecio {
     }
     const renglones = lotes.flatMap((l) => l.renglones);
     for (const parte of partes(renglones)) await pendientes.completar(parte);
+    await this.dependencias.estimados.ejecutar(operador, [...new Set(visibles.map((v) => v.asistenciaId))]);
     return { renglones: renglones.length, sinVer, enPlanillaCerrada: renglones.length > 0 && enPlanillaCerrada };
   }
 

@@ -34,6 +34,7 @@ import { RepositorioDeDatosPatronalesDrizzle } from '../infraestructura/persiste
 import { RepositorioDeLaboresDrizzle } from '../infraestructura/persistencia/repositorio-de-labores.drizzle.js';
 import { RepositorioDePreciosDeLaborDrizzle } from '../infraestructura/persistencia/repositorio-de-precios-de-labor.drizzle.js';
 import { lectorDeCifras } from './cifras.js';
+import { recalculoDeEstimados } from './costo-estimado.js';
 
 function dependenciasDeLabores(): DependenciasDePrecios {
   const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
@@ -56,6 +57,7 @@ function dependenciasDeLabores(): DependenciasDePrecios {
       precios: new RepositorioDePreciosDeLaborDrizzle(),
       novedades: new RepositorioDeNovedadesDrizzle(),
       jornadas: new ConsultasDeJornadasDrizzle(),
+      estimados: recalculoDeEstimados(),
     }),
   };
 }

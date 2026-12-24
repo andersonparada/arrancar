@@ -27,7 +27,7 @@ function causaDeTodas({ persona, partes }: PersonaPartida): CausaDeRevision | nu
 }
 
 /** Deja en las extra solo lo que cabe, primero las escritas aparte y después las de cada labor, en su orden. */
-function recortadas({ persona, partes }: PersonaPartida, caben: number): PersonaPartida {
+export function recortadas({ persona, partes }: PersonaPartida, caben: number): PersonaPartida {
   let libres = caben;
   const tomar = (horas: number) => {
     const toma = Math.min(horas, libres);

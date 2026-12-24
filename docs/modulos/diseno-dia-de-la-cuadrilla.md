@@ -1059,7 +1059,8 @@ dos veces:
 Cultivos suma `salarial × factor_de_prestaciones + salarialConIgss × factor_de_cuotas_patronales`. **Si un factor está en 0**, dice «Faltan las cargas: póngalas en la
 configuración» y no da costo por caja. Con algún renglón incompleto dice «Faltan precios o cantidades en 2 labores», nunca Q0.00, y tampoco hay costo por caja.
 
-**Lo que no trae**, y la pantalla lo dice: las horas extra por revisar y el trabajo en asueto o descanso.
+**Lo que no trae**, y la pantalla lo dice: las horas extra por revisar y el trabajo en asueto o descanso. Cuando la oficina los
+atiende, entran (PL-DIA-8c, §19.12).
 
 - **Se pregunta y no se copia:** al completar un precio, el estimado queda al día sin otra orden.
 - **Lo pendiente se mide por renglón, no por labor.** Una labor se puede pagar en dos planillas (gente de dos grupos, o una complementaria). Hasta PL-11b, todo
@@ -1487,12 +1488,13 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-4 | **Hecho (2026-12-23), ver §19.5.** Pantallas «Labores y precios», con «Precios que ya no alcanzan» y «hacen falta 11 cajas» | Cliente | PL-DIA-3 | Demo, bloque 1 |
 | PL-DIA-5a (se une con 5b) | **Hecho (2026-12-23), ver §19.6.** Las seis tablas del día con sus funciones y disparadores; preparar y guardar, con causa por persona, horas extra, total del grupo y cruce con jornadas. Casos 25 y 28 | Servidor | PL-DIA-2a, PL-DIA-3 | Demo, bloque 1 |
 | PL-DIA-5b (se une con 5a), **hecho** (§19.7) | Clave con contenido, borrador, alta de personas desde el día, pendientes (también la cantidad en blanco) y revisiones; bloqueo al calcular y aprobar; los dos papeles de intervinientes. Casos 29 a 31, sin el recargo | Servidor | PL-DIA-5a | Demo, bloque 1 |
-| PL-DIA-6a | **Hecho (2026-12-23), ver §19.12.** Corregir y anular, con las personas que no se ven y el motivo solo cuando toca | Servidor | PL-DIA-5b | Demo, bloque 1 |
+| PL-DIA-6a | **Hecho (2026-12-23), ver §19.15.** Corregir y anular, con las personas que no se ven y el motivo solo cuando toca | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-6b | **Hecho (2026-12-23), ver §19.11.** Completar precios pendientes, atender revisiones y «No se le dio trabajo» | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-7a | **Hecho (2026-12-23), ver §19.13.** Pantalla del día en celular y escritorio, sin Cultivos: quién vino, causa, horas de más, labores, «Total del grupo» y sumas | Cliente | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-7b | **Hecho (2026-12-23), ver §19.14.** Elegir las partes por labor (`partesPosibles`), envío, reintento, borrador, tira de la semana, corregir, alta de personas; pendientes y su atención en la planilla; precios pendientes; menú del caporal | Cliente | PL-DIA-4, PL-DIA-6a, PL-DIA-6b, PL-DIA-7a | Demo, bloque 1 |
 | PL-DIA-8a | **Hecho (2026-12-23), ver §19.9.** Cultivos: columnas, orden de lugares (siembra y un lote), orden de registrar labores, cambiar gente conservando la labor, enlace de tipos de labor, reportes de jornales y DPI fuera; «De Planilla» y su fecha solo por instalación, y el rechazo `siembra_se_anota_en_cultivos` | Servidor | PL-DIA-6a, CC-3, CU-CT-c, CU-5de | Demo, bloque 1 |
 | PL-DIA-8b | **Hecho (2026-12-23), ver §19.10.** Costo estimado con cargas por renglón pendiente, rechazo del cierre de siembra e impedimento al apagar Planilla. Caso 33 | Servidor | PL-DIA-8a | Demo, bloque 1 |
+| PL-DIA-8c | **Hecho (2026-12-23), ver §19.12.** El costo estimado sigue a lo que la oficina cambia después: completar precios y atender revisiones | Servidor | PL-DIA-6b, PL-DIA-8b | Demo, bloque 1 |
 | PL-DIA-9 | Siembra y lote en la pantalla, entrada en el menú de Cultivos y las tres cifras de costo en la siembra | Cliente | PL-DIA-7b, PL-DIA-8b | Demo, bloque 1 |
 | PL-DIA-11 | **Hecho (2026-12-23), ver §19.8.** Recibo con detalle por fecha y labor; horas en el libro de salarios. Primero en recortarse de la demo; obligatorio antes del cliente | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-10 | Medición en celular, diez cuadrillas a la vez y revisión de pantallas por el agrónomo | Pruebas | PL-DIA-9 | Demo, bloque 1 |
@@ -1871,7 +1873,7 @@ Pendientes:
 - El finiquito aprobado no se recalcula solo: la oficina lo atiende con el aviso.
 - Completar precios, atender revisiones y «No se le dio trabajo»: PL-DIA-6b.
 
-### 19.12 PL-DIA-6a, hecho (2026-12-23)
+### 19.15 PL-DIA-6a, hecho (2026-12-23)
 
 
 
@@ -1954,7 +1956,7 @@ Decisiones:
 
 Pendientes:
 
-- PL-DIA-6b debe recalcular los estimados al completar un precio o una cantidad y al atender una revisión.
+- PL-DIA-6b debe recalcular los estimados al completar un precio o una cantidad y al atender una revisión. **Hecho en PL-DIA-8c (§19.12).**
 - Los días guardados antes de la migración no tienen estimado y salen como incompletos.
 - El estimado queda como se guardó: cambiar la condición de la persona no lo recalcula.
 - El aviso «No incluye la mano de obra anotada en El día de la cuadrilla» de la rentabilidad (§10.3) no está hecho.
@@ -2011,6 +2013,37 @@ Hallazgos de la revisión, corregidos (2026-12-23):
 - **Finiquito:** un monto nacido de un día que el finiquito calculado no tomó obliga a calcularlo de nuevo (`dias_sin_calcular`).
 - **Extras en descanso o asueto:** las horas de ley de esa revisión son las de su jornada (en la proporción que vino) más las extra del día, escritas
   aparte o que pasan de la jornada en las labores por hora, menos las que esperan en su propia revisión de horas (CT arts. 121 y 128).
+
+### 19.12 PL-DIA-8c, hecho (2026-12-23)
+
+Solo servidor. Migraciones Planilla `0123` (`renglones_del_dia.pago_aparte_estimado`) y `0124`
+(`planilla.costo_estimado_de_labores` devuelve `aparte` en su propia columna). Sin rutas, permisos ni cambios en el contrato con
+Cultivos.
+
+- **Una sola regla.** El recálculo arma de lo guardado el mismo plan del día y lo pasa por la función con que estiman guardar y
+  corregir. Corre en la transacción de quien cambió el pago; lee y escribe por conjuntos (por fecha y por día, nunca por persona)
+  y actualiza todos los renglones en una sentencia.
+- **Completar un precio** recalcula a quienes lo esperaban donde quien lo pone ve. **La cantidad** se completa corrigiendo el
+  día, que ya estimaba.
+- **Horas pagadas como extra:** entran como hora extra, con el precio de la novedad que las paga y con su séptimo, igual que en la
+  planilla.
+- **Lo pagado aparte** es costo de las labores de esa persona ese día, por el monto escrito o señalado: en descanso o asueto,
+  según la parte del día de cada labor; las horas, en la labor donde quedaron, y las escritas aparte en la de mayor parte. Va **sin
+  séptimo ni bonificación**, porque la planilla no los calcula sobre un monto ni cuenta ese día como laborado. Las cargas sí se
+  suman (los conceptos que se admiten son de salario).
+- **«No se le dio trabajo» no carga costo a ninguna siembra:** es de quien no tiene ninguna labor, así que no hay a cuál
+  cargarlo. Lo mismo lo pagado aparte a quien no tiene labores. Queda en la planilla como costo de la finca.
+- En un asueto trabajado, el día de asueto en sí (que se paga se trabaje o no) no se carga a la siembra; el monto aparte, sí.
+- Cuadre probado con la planilla calculada de una semana: jornal 130, destajo 160, hora 160 más 150 de extra, séptimo 100 y 250
+  aparte en domingo (Q950.00), más Q29.17 de bonificación; la siembra estima lo mismo, Q979.17 sin cargas.
+
+Pendientes:
+
+- Lo atendido o completado antes de `0123` no se recalcula solo (no hay clientes todavía).
+- El factor de prestaciones se aplica también a lo extraordinario y estima un poco de más, como ya ocurría con las horas extra.
+- PL-11b: lo pagado aparte deja de estar pendiente cuando la novedad de su revisión esté en una planilla aprobada (§10.4).
+
+---
 
 ## 20. Límites de este diseño
 

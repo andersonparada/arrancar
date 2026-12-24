@@ -9,6 +9,7 @@ interface Fila extends Record<string, unknown> {
   con_sueldo: boolean;
   cotiza: boolean;
   salarial: string;
+  aparte: string;
   partes: string;
   pendientes: number;
   incompletos: number;
@@ -20,6 +21,7 @@ const aFila = (fila: Fila): FilaPendienteDeCosto => ({
   conSueldo: fila.con_sueldo,
   cotiza: fila.cotiza,
   salarialCentavos: aCentavos(fila.salarial),
+  aparteCentavos: aCentavos(fila.aparte),
   partes: Math.round(Number(fila.partes) * 10_000),
   pendientes: fila.pendientes,
   incompletos: fila.incompletos,
@@ -28,7 +30,7 @@ const aFila = (fila: Fila): FilaPendienteDeCosto => ({
 export class ConsultasDeCostoEstimadoDrizzle implements ConsultasDeCostoEstimado {
   async pendientes(localidadId: string, desde: string, hasta: string): Promise<FilaPendienteDeCosto[]> {
     const { rows } = await transaccionEnCurso().execute<Fila>(sql`
-      select labor_del_dia_id, fecha::text, con_sueldo, cotiza, salarial::text, partes::text, pendientes, incompletos
+      select labor_del_dia_id, fecha::text, con_sueldo, cotiza, salarial::text, aparte::text, partes::text, pendientes, incompletos
         from planilla.costo_estimado_de_labores(${localidadId}::uuid, ${desde}::date, ${hasta}::date)
        order by fecha, labor_del_dia_id`);
     return rows.map(aFila);

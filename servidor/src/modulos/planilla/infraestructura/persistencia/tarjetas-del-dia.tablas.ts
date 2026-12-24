@@ -52,6 +52,8 @@ export const renglonesDelDia = esquemaPlanilla.table(
     /** Los dos estimados los llena el costo estimado (PL-DIA-8b); ninguna respuesta del día los trae. */
     importeEstimado: numeric({ precision: 14, scale: 2 }),
     complementoEstimado: numeric({ precision: 14, scale: 2 }),
+    /** Su parte de lo que la oficina pagó con un monto aparte: no lleva séptimo. */
+    pagoAparteEstimado: numeric({ precision: 14, scale: 2 }),
     novedadId: uuid(),
     vigente: boolean().notNull().default(true),
     ...marcasDeTiempo,

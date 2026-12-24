@@ -97,7 +97,7 @@ export async function planearElDia(dependencias: DependenciasDeDias, operador: O
   const personas = armarPersonas(fichas.escrito, dia.formas, leido);
   const planes = await planear(dependencias, operador, { ...dia, personas, leido });
   exigirTopeDeUnDia(planes, leido);
-  const porEstimar = { fecha: dia.solicitud.fecha, planes, condiciones: leido.condiciones, formas: dia.formas };
+  const porEstimar = { fecha: dia.solicitud.fecha, planes, condiciones: leido.condiciones, formas: dia.formas.formas };
   const estimados = await estimarElDia(dependencias, operador, porEstimar);
   return { planillas, fichas, leido, planes, estimados };
 }

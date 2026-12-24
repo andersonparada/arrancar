@@ -27,6 +27,7 @@ export const RESTRICCIONES_DE_DIAS_DE_CUADRILLA: Readonly<Record<string, Restric
     'precio_pendiente',
     'importe_estimado',
     'complemento_estimado',
+    'pago_aparte_estimado',
     'novedad_id',
   ),
   'planilla.revisiones_del_dia': soloCambia(

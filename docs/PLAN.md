@@ -8195,3 +8195,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   posterior; al armar otra vez se anula y se vuelve a hacer; no se puede eliminar; lo que aún no tiene regla queda visible y se marca como
   resuelto, y armar con casos resueltos pide motivo. Migraciones `0032` y `0033` de Contabilidad. Pendientes: h2, h3 y las pruebas que lista
   `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h1 hecho (2026-12-23)».
+- **2026-12-23 — Planilla PL-DIA-8c (el costo estimado sigue a lo que se paga; servidor).** Completar un precio pendiente y atender
+  una revisión recalculan en la misma transacción el costo estimado de la siembra, con la misma regla de guardar y corregir. Lo
+  pagado aparte se carga sin séptimo ni bonificación; «No se le dio trabajo» no carga a ninguna siembra. Migraciones Planilla `0123`
+  y `0124`. Decisiones en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.12.

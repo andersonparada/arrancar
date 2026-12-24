@@ -1,8 +1,9 @@
 import type { TipoDePago } from '../datos-de-puesto.js';
 import type { CausaDelDiaIncompleto } from './datos-del-dia.js';
 import { novedadesDeLosRenglones, type ConceptosDelDia, type NovedadesDeLaPersona } from './novedades-de-la-persona.js';
-import { separarHoras, type PartesDeLaPersona } from './partes-del-dia.js';
-import type { PersonaDelDia, RenglonDeLaPersona } from './persona-del-dia.js';
+import { recortadas } from './horas-por-revisar.js';
+import { separarHoras } from './partes-del-dia.js';
+import type { PersonaDelDia, PersonaPartida, RenglonDeLaPersona } from './persona-del-dia.js';
 
 export type RenglonGuardado = Omit<RenglonDeLaPersona, 'tarjeta' | 'parte' | 'horasExtraDeLaLabor'> & {
   /** La guardada, en diezmilésimas. */
@@ -23,16 +24,25 @@ export interface PersonaGuardada {
   renglones: RenglonGuardado[];
 }
 
-/** Las horas de cada labor, sin las extra que esperan revisión (se recortan desde el final). */
-function partesDe({ renglones, jornada, trabajada, horasQueEsperan }: PersonaGuardada): PartesDeLaPersona {
+/**
+ * La persona y sus partes como salen de lo guardado, y las mismas sin las horas extra que esperan revisión, que se
+ * recortan desde el final (§6.3).
+ */
+export function partirLoGuardado(guardada: PersonaGuardada & { horasExtra?: number | null }) {
+  const { renglones, jornada, trabajada, horasQueEsperan, horasExtra = null } = guardada;
   const { ordinarias, extras } = separarHoras(renglones, jornada);
-  let libres = Math.max(0, extras.reduce((a, b) => a + b, 0) - horasQueEsperan);
-  const pagables = extras.map((extra) => {
-    const toma = Math.min(extra, libres);
-    libres -= toma;
-    return toma;
-  });
-  return { trabajada, partes: renglones.map(({ parte }) => parte), ordinarias, extras: pagables };
+  const persona = {
+    ...guardada,
+    situacion: 'presente',
+    medioDia: false,
+    horas: null,
+    horasExtra,
+    renglones: renglones.map((renglon, i) => ({ ...renglon, tarjeta: i, horasExtraDeLaLabor: extras[i]! })),
+  } as unknown as PersonaDelDia;
+  const partes = { trabajada, partes: renglones.map(({ parte }) => parte), ordinarias, extras };
+  const deExtra = (horasExtra ?? 0) + extras.reduce((a, b) => a + b, 0);
+  const partida: PersonaPartida = { persona, partes };
+  return { partida, pagable: recortadas(partida, Math.max(0, deExtra - horasQueEsperan)) };
 }
 
 /** Las novedades que ahora sí pueden nacer de las labores de `cuales` (posiciones en `renglones`). */
@@ -41,18 +51,7 @@ export function completarPendientes(
   conceptos: ConceptosDelDia,
   cuales: ReadonlySet<number>,
 ): NovedadesDeLaPersona {
-  const partes = partesDe(guardada);
-  const persona = {
-    ...guardada,
-    situacion: 'presente',
-    medioDia: false,
-    horas: null,
-    horasExtra: null,
-    renglones: guardada.renglones.map((renglon, i) => ({
-      ...renglon,
-      tarjeta: i,
-      horasExtraDeLaLabor: partes.extras[i]!,
-    })),
-  } as unknown as PersonaDelDia;
-  return novedadesDeLosRenglones({ persona, partes }, conceptos, cuales);
+  const { persona, partes } = partirLoGuardado(guardada).pagable;
+  const renglones = persona.renglones.map((r, i) => ({ ...r, horasExtraDeLaLabor: partes.extras[i]! }));
+  return novedadesDeLosRenglones({ persona: { ...persona, renglones }, partes }, conceptos, cuales);
 }

@@ -1,4 +1,19 @@
 import type { ReglasDelComplemento } from '../../dominio/calculo/complementos-de-la-fecha.js';
+import type { AsistenciaPorCompletar } from './puertos-de-atencion.js';
+
+/** Los estimados de un renglón, en centavos; nulos si no se saben (o, lo aparte, si no hubo). */
+export interface EstimadoGuardado {
+  id: string;
+  importe: number | null;
+  complemento: number | null;
+  aparte: number | null;
+}
+
+/** Lo que se lee y se escribe para volver a estimar días ya guardados. */
+export interface EstimadosGuardados {
+  asistencias(asistenciaIds: string[]): Promise<AsistenciaPorCompletar[]>;
+  escribir(estimados: EstimadoGuardado[]): Promise<void>;
+}
 
 /** Lo que la empresa configuró y entra en el costo estimado. */
 export interface ReglasDelEstimado extends ReglasDelComplemento {
@@ -18,6 +33,8 @@ export interface FilaPendienteDeCosto {
   cotiza: boolean;
   /** Pago directo y complementos de los renglones con estimado, en centavos. */
   salarialCentavos: number;
+  /** Lo que se pagó con un monto aparte: sin séptimo. */
+  aparteCentavos: number;
   /** Días (o su parte) de esos renglones, en diezmilésimas. */
   partes: number;
   pendientes: number;
