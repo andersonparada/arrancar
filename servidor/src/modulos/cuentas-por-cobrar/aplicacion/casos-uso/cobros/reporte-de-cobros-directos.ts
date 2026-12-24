@@ -32,7 +32,8 @@ export class ReporteDeCobrosDirectos extends CasoDeUsoConFuncion<Rango, ReporteD
     const devoluciones = await efectivo.devolucionesDelRango(rango);
     const conRecibo = devoluciones.flatMap(({ cobroId }) => (cobroId ? [cobroId] : []));
     const origenes = await cobros.origenDeVentaDe([...filas.map(({ cobro }) => cobro.id), ...conRecibo]);
-    const datos = { filas, devoluciones, origenes, ...(await this.saldosYMovimientos(rango)) };
+    const topeCentavos = await this.dependencias.configuracion.topeDelDirectoCentavos(operador);
+    const datos = { filas, devoluciones, origenes, topeCentavos, ...(await this.saldosYMovimientos(rango)) };
     return armarReporteDeDirectos(rango, { ...datos, ...(await this.contadoDe(operador, rango)) });
   }
 

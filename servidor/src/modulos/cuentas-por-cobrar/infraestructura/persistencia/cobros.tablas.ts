@@ -102,6 +102,9 @@ export const cobros = esquemaCuentasPorCobrar.table(
     autorizacionFelDeAnticipo: uuid(),
     serieDeAnticipo: text(),
     numeroDeAnticipo: text(),
+    /** Solo los registrados desde «Cobrar»; no cambian. */
+    claveDeIdempotencia: uuid(),
+    hashDelContenido: text(),
     ...marcasDeTiempo,
     ...autoria,
   },

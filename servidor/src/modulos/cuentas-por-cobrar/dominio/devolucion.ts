@@ -21,6 +21,14 @@ export interface Devolucion {
   referencia: string | null;
   /** Nulo solo en las devoluciones anteriores a que se pidiera. */
   recibidoPor: string | null;
+  /** Lo que se copia para la constancia; nulos en las anteriores a ella. */
+  nombreDelCliente: string | null;
+  registradaPorNombre: string | null;
+  entregadoPor: string | null;
+  /** La hizo el dueño, sin otra persona. */
+  laHizoElDueno: boolean;
+  /** Cuándo se marcó «Hoja firmada archivada»; nulo si falta. */
+  hojaArchivadaEn: Date | null;
   /** La autorización de la segunda persona, si el dinero salió de un cobro directo. */
   autorizacionId: string | null;
   /** El cheque o la nota de Bancos; nulo en lo que no pasa por Bancos. */
@@ -30,7 +38,9 @@ export interface Devolucion {
   origenes: OrigenDeDevolucion[];
 }
 
-export type DevolucionNueva = Omit<Devolucion, 'estado' | 'recibidoPor'> & { recibidoPor: string };
+export type DevolucionNueva = Omit<Devolucion, 'estado' | 'recibidoPor' | 'registradaPorNombre' | 'hojaArchivadaEn'> & {
+  recibidoPor: string;
+};
 
 /**
  * Hay líneas, cada una es un recibo **o** una nota (una sola vez) y su monto es mayor que cero.

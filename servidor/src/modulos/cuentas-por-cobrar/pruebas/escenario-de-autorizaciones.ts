@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
-import { AuditoriaEnMemoria, operadorDePrueba } from '../../core/compartido/pruebas/dobles-compartidos.js';
+import { AuditoriaEnMemoria, operadorDePrueba, RelojFijo } from '../../core/compartido/pruebas/dobles-compartidos.js';
 import { SolicitarAutorizacion } from '../aplicacion/casos-uso/autorizaciones/solicitar-autorizacion.js';
 import type { SolicitudDeAutorizacion } from '../aplicacion/dto/autorizacion.dto.js';
 import { Caja } from '../dominio/caja.js';
@@ -37,6 +37,8 @@ export class EscenarioDeAutorizaciones {
   private readonly solicitar = new SolicitarAutorizacion({
     guardia: guardiaDePrueba(),
     auditoria: this.auditoria,
+    reloj: new RelojFijo('2026-03-20'),
+    duenos: { elUsuarioPuedeActuarSolo: async () => false },
     verificador: this.verificador,
     cajas: this.cajas,
     accesos: this.accesos,

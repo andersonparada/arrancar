@@ -21,6 +21,7 @@ import {
   type CuadreDeValoresDto,
   type TotalesPorClaseDto,
 } from './armar-control-de-directos.js';
+import { directosQueJuntosPasan, type DirectosQueJuntosPasanDto } from './directos-juntos.js';
 
 export type { CuadreDeValoresDto };
 
@@ -69,6 +70,8 @@ export interface ReporteDeCobrosDirectosDto {
   /** Las ventas de contado de la caja directa, que no tienen recibo ni se pueden depositar todavía (VCJ-8b). */
   contadoSinCaja: ContadoSinCajaDto;
   control: ControlDeDirectosDto;
+  /** Varios del mismo cliente y día que juntos pasan del tope; se marcan, no se bloquean. */
+  juntosSobreElTope: DirectosQueJuntosPasanDto[];
   avisos: string[];
 }
 
@@ -85,6 +88,8 @@ export interface DatosDelReporte {
   diferencias: DiferenciasAlDepositar;
   /** Quien pide no ve las ventas directas de los demás. */
   parcial: boolean;
+  /** El tope del cobro directo de la empresa. */
+  topeCentavos: number;
 }
 
 const AVISO_DE_SALDO_NEGATIVO = 'Se ha devuelto más efectivo del que queda por depositar: cuente el dinero guardado.';
@@ -211,6 +216,7 @@ export function armarReporteDeDirectos(
     valoresPorDepositar: deCentavos(alFinal.porDepositarCentavos),
     contadoSinCaja: contadoDe(datos.contado, rango, datos.parcial),
     control: controlDe({ devoluciones, cobros: filas, diferencias, rango }),
+    juntosSobreElTope: directosQueJuntosPasan(delRango, datos.topeCentavos),
     avisos: avisosDe(datos, cuadre),
   };
 }

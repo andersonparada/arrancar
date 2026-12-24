@@ -73,7 +73,22 @@ export interface Devolucion {
   motivo: string;
   estado: 'vigente' | 'anulado';
   motivoDeAnulacion: string | null;
+  registradaPorNombre: string | null;
+  entregadoPor: string | null;
+  laHizoElDueno: boolean;
+  /** Cuándo se marcó la hoja firmada como archivada. */
+  hojaArchivadaEn: string | null;
+  hojaArchivadaPorNombre: string | null;
   origenes: OrigenDeDevolucion[];
+}
+
+/** La hoja que firma quien recibe el dinero devuelto. */
+export interface ConstanciaDeDevolucion extends Devolucion {
+  montoEnLetras: string;
+  nombreDelClienteEsElActual: boolean;
+  autorizadoPor: string | null;
+  anulada: boolean;
+  reimpresion: boolean;
 }
 
 export interface PaginaDeDevoluciones {
@@ -109,6 +124,8 @@ export interface SolicitudDeDevolucion {
   origenes: { cobroId?: string; abonoId?: string; monto: string }[];
   medio: MedioDeDevolucion;
   recibidoPor: string;
+  /** Si el dinero lo entregó otra persona. */
+  entregadoPor?: string;
   cuentaBancariaId?: string;
   chequeraId?: string;
   beneficiario?: string;

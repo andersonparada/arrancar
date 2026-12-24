@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { DevolucionesControlador } from './devoluciones.controlador.js';
 import {
+  esquemaHojaArchivada,
   esquemaListarDevoluciones,
   esquemaMotivo,
   esquemaParamsDeId,
@@ -14,6 +15,7 @@ const tags = ['Ventas y cobros'];
 export function rutasDeDevoluciones(controlador: DevolucionesControlador): FastifyPluginAsyncZod {
   return async (app) => {
     await app.register(lecturas(controlador));
+    await app.register(papeles(controlador));
     app.post('/cuentas-por-cobrar/devoluciones', {
       schema: { tags, body: esquemaRegistrarDevolucion },
       preHandler: proteger({ permiso: 'cuentas-por-cobrar.devoluciones.crear' }),
@@ -23,6 +25,22 @@ export function rutasDeDevoluciones(controlador: DevolucionesControlador): Fasti
       schema: { tags, params: esquemaParamsDeId, body: esquemaMotivo },
       preHandler: proteger({ permiso: 'cuentas-por-cobrar.devoluciones.anular' }),
       handler: controlador.anular,
+    });
+  };
+}
+
+/** La constancia para firmar (la ve quien ve la ficha) y la marca de la hoja archivada. */
+function papeles(controlador: DevolucionesControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    app.post('/cuentas-por-cobrar/devoluciones/:id/constancia', {
+      schema: { tags, params: esquemaParamsDeId },
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.ver' }),
+      handler: controlador.constancia,
+    });
+    app.put('/cuentas-por-cobrar/devoluciones/:id/hoja-archivada', {
+      schema: { tags, params: esquemaParamsDeId, body: esquemaHojaArchivada },
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.devoluciones.crear' }),
+      handler: controlador.archivarHoja,
     });
   };
 }

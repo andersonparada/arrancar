@@ -176,6 +176,7 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
       reporteDeDirectos: new ReporteDeCobrosDirectos({
         ...paraLeer,
         efectivo: new ConsultasDelEfectivoDirectoDrizzle(),
+        configuracion: new ConfiguracionDeCobrosEnElSistema(),
       }),
     }),
   );

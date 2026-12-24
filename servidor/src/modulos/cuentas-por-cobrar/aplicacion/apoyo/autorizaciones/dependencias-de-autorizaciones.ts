@@ -1,4 +1,6 @@
+import type { DuenosDeEmpresas } from '../../../../core/autorizacion/aplicacion/puertos/duenos-de-empresas.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import type { VerificadorDeCredencial } from '../../../../core/identidad/aplicacion/puertos/verificador-de-credencial.js';
 import type { AutorizacionesDeCaja, ConsultasDeAutorizantes } from '../../puertos/puertos-de-autorizaciones.js';
@@ -11,6 +13,7 @@ import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 export interface DependenciasDeAutorizaciones {
   guardia: GuardiaDeFunciones;
   auditoria: Auditoria;
+  reloj: Reloj;
   verificador: VerificadorDeCredencial;
   cajas: ConsultasDeCajas;
   accesos: ConsultasDeAccesosACajas;
@@ -19,6 +22,7 @@ export interface DependenciasDeAutorizaciones {
   permisosDeUsuario: PermisosDeUsuario;
   vencidos: PreparadorDeVencidos;
   devoluciones: PreparadorDeDevoluciones;
+  duenos: DuenosDeEmpresas;
 }
 
 /** El recurso con que se audita cada autorización, concedida o rechazada. */

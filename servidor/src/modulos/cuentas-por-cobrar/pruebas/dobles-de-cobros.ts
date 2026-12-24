@@ -143,6 +143,11 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
     return this.antecedentes;
   }
 
+  async reservarClave(clave: string) {
+    const previo = this.cobros.find((cobro) => (cobro as CobroNuevo).claveDeIdempotencia === clave);
+    return previo ? { id: previo.id, hashDelContenido: (previo as CobroNuevo).hashDelContenido! } : null;
+  }
+
   async delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]> {
     return this.cobros
       .filter((cobro) => cobro.movimientoId === movimientoId)

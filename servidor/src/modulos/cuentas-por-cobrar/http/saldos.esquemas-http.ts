@@ -52,6 +52,7 @@ export const esquemaRegistrarDevolucion = z.object({
   beneficiario: textoCorto(150).optional(),
   referencia: textoCorto(100).optional(),
   recibidoPor: textoCorto(150).optional(),
+  entregadoPor: textoCorto(150).optional(),
   noNegociable: z.boolean().optional(),
   autorizacionId: z.uuid().optional(),
 });
@@ -73,3 +74,6 @@ export type AnularCobroSolicitado = z.output<typeof esquemaAnularCobro>;
 export type RegistrarAjusteSolicitado = z.output<typeof esquemaRegistrarAjuste>;
 export type RegistrarDevolucionSolicitada = z.output<typeof esquemaRegistrarDevolucion>;
 export type ListarDevolucionesSolicitado = z.output<typeof esquemaListarDevoluciones>;
+
+export const esquemaHojaArchivada = z.object({ archivada: z.boolean() });
+export type HojaArchivadaSolicitada = z.infer<typeof esquemaHojaArchivada>;

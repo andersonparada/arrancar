@@ -13,8 +13,10 @@ import { diferenciasDelCobro, faltantePerdonable } from '../saldos/diferencia-me
 import { usarPermisosDeSaldos } from '../saldos/usar-permisos-de-saldos';
 import {
   avisoDelCobro,
+  ayudaDeEfectivo,
   ayudaDeRetenciones,
   formaInicial,
+  formasDelCobro,
   formasDisponibles,
   mediosDeLaForma,
   type EntornoDelCobro,
@@ -122,6 +124,7 @@ function usarAccionesDelCobro(datos: DatosDelCobro, registro: ReturnType<typeof 
     registro.resultado.value = null;
     Object.assign(edicion, edicionInicialDeCobro(null), { forma: formaDeApertura(entorno.value) });
     registro.errores.value = {};
+    registro.otroCobro();
   };
   return { repartir, cobrarOtro };
 }
@@ -129,11 +132,17 @@ function usarAccionesDelCobro(datos: DatosDelCobro, registro: ReturnType<typeof 
 /** Lo que se ofrece para cobrar y lo que se explica cuando algo no está. */
 function usarFormasOfrecidas({ entorno, cuenta }: DatosDelCobro) {
   return {
-    formas: computed(() => formasDisponibles(entorno.value)),
+    formas: computed(() => formasDelCobro(entorno.value)),
+    hayFormas: computed(() => formasDisponibles(entorno.value).length > 0),
     aviso: computed(() => avisoDelCobro(entorno.value)),
     ayudaDeRetenciones: computed(() => ayudaDeRetenciones(entorno.value, cuenta.cargos.value)),
   };
 }
+
+const usarRetencionesNuevas = (edicion: EdicionDeCobro) => ({
+  agregarRetencion: (cargoId: string | null = null) => edicion.retencionesNuevas.push(retencionNuevaVacia(cargoId)),
+  quitarRetencion: (indice: number) => edicion.retencionesNuevas.splice(indice, 1),
+});
 
 /** La pantalla «Cobrar»: lo escrito, lo que se puede elegir y el envío con su resumen de confirmación. */
 export function usarNuevoCobro(clienteInicial: string | null) {
@@ -156,8 +165,8 @@ export function usarNuevoCobro(clienteInicial: string | null) {
     ...datos,
     ...usarAccionesDelCobro(datos, registro),
     ...usarFormasOfrecidas(datos),
-    medios: computed(() => mediosDeLaForma(edicion.forma)),
-    agregarRetencion: (cargoId: string | null = null) => edicion.retencionesNuevas.push(retencionNuevaVacia(cargoId)),
-    quitarRetencion: (indice: number) => edicion.retencionesNuevas.splice(indice, 1),
+    medios: computed(() => mediosDeLaForma(edicion.forma, datos.entorno.value)),
+    ayudaDeEfectivo: computed(() => ayudaDeEfectivo(datos.entorno.value, edicion.forma)),
+    ...usarRetencionesNuevas(edicion),
   };
 }

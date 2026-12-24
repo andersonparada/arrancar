@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Caja } from '../../../dominio/caja.js';
 import { CobroDirectoNoDisponible, VentaInvalida } from '../../../dominio/errores-de-ventas.js';
 import { AutorizacionInvalida, AutorizacionRequerida } from '../../../dominio/errores-de-turnos.js';
+import { huellaDeLaVentaDirecta } from '../../../dominio/cobros/controles-del-directo.js';
 import { MedioDePago } from '../../../dominio/medio-de-pago.js';
 import { EscenarioDeVentasEnMemoria, P } from '../../../pruebas/escenario-de-ventas.js';
 import { hashDeAutorizacionDeVenta } from '../../apoyo/ventas/hashes-de-venta.js';
@@ -48,12 +49,9 @@ async function autorizacion(clave: string, montoEnCentavos: number) {
     empresaId: e.operador.empresaId,
     cajaId,
     accion: 'cobro_directo_sobre_tope',
-    hashDeOperacion: hashDeAutorizacionDeVenta({
-      accion: 'cobro_directo_sobre_tope',
-      cajaId,
-      referencia: clave,
-      montoEnCentavos,
-    }),
+    hashDeOperacion: huellaDeLaVentaDirecta(
+      hashDeAutorizacionDeVenta({ accion: 'cobro_directo_sobre_tope', cajaId, referencia: clave, montoEnCentavos }),
+    ),
     monto: (montoEnCentavos / 100).toFixed(2),
     solicitadaPor: e.operador.usuarioId,
     autorizadaPor: OTRO,

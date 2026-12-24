@@ -238,7 +238,12 @@ describe('lo de un cobro directo pide segunda persona', () => {
 
   async function cobrarSobreElTope(cuerpo: Record<string, unknown>): Promise<string> {
     const montoCentavos = Number(cuerpo.monto) * 100;
-    const hash = hashDelCobroDirecto({ clienteId: e.clienteId, montoCentavos, medio: 'efectivo', fecha: HOY });
+    const aplicaciones = (cuerpo.aplicaciones ?? []) as Array<{ cargoId: string; monto: string }>;
+    const documentos = aplicaciones.map(({ cargoId, monto }) => ({ cargoId, montoCentavos: Number(monto) * 100 }));
+    const hash = hashDelCobroDirecto({
+      ...{ clienteId: e.clienteId, montoCentavos, medio: 'efectivo', fecha: HOY },
+      documentos,
+    });
     const yo = await usuarioId(e.escenario.cuenta.usuario);
     const autorizacionId = await autorizar('cobro_directo_sobre_tope', hash, yo);
     const cobro = await e.cobrar({ ...cuerpo, autorizacionId });

@@ -1,3 +1,14 @@
+import type { FastifyInstance } from 'fastify';
+import { ListarDuenosDeLaEmpresa } from './aplicacion/casos-uso/duenos/listar-duenos-de-la-empresa.js';
+import { ListarDuenos } from './aplicacion/casos-uso/duenos/listar-duenos.js';
+import { ListarEmpresasDeLaCuenta } from './aplicacion/casos-uso/duenos/listar-empresas-de-la-cuenta.js';
+import { NombrarDueno } from './aplicacion/casos-uso/duenos/nombrar-dueno.js';
+import { RetirarDueno } from './aplicacion/casos-uso/duenos/retirar-dueno.js';
+import type { DuenosDeEmpresas } from './aplicacion/puertos/duenos-de-empresas.js';
+import { DuenosControlador } from './http/duenos.controlador.js';
+import { rutasDuenos } from './http/duenos.rutas.js';
+import { DuenosDeEmpresasDrizzle } from './infraestructura/persistencia/duenos-de-empresas.drizzle.js';
+import { EmpresasDeLaCuentaDrizzle } from './infraestructura/persistencia/empresas-de-la-cuenta.drizzle.js';
 import { bd } from '../base-datos/conexion.js';
 import type { DependenciasCompartidas } from '../compartido/aplicacion/dependencias-compartidas.js';
 import { ActualizarRol } from './aplicacion/casos-uso/actualizar-rol.js';
@@ -18,8 +29,24 @@ export const consultasRoles = new ConsultasRolesDrizzle(bd);
 /** La sesión calcula con esta pieza los permisos efectivos de cada usuario. */
 export const permisosDeUsuario = new PermisosDeUsuarioDrizzle(bd);
 
+/** Lo que los módulos preguntan sobre los dueños de una empresa. */
+export const duenosDeEmpresas: DuenosDeEmpresas = new DuenosDeEmpresasDrizzle();
+
+function controladorDeDuenos({ unidadDeTrabajo, auditoria }: DependenciasCompartidas): DuenosControlador {
+  const empresas = new EmpresasDeLaCuentaDrizzle(bd);
+  const piezas = { unidadDeTrabajo, repositorio: new DuenosDeEmpresasDrizzle(), empresas, auditoria };
+  return new DuenosControlador({
+    empresas: new ListarEmpresasDeLaCuenta(empresas),
+    listar: new ListarDuenos(piezas),
+    nombrar: new NombrarDueno(piezas),
+    retirar: new RetirarDueno(piezas),
+    deLaEmpresa: new ListarDuenosDeLaEmpresa(piezas),
+  });
+}
+
 /** Raíz de composición del contexto de autorización. */
-export function componerAutorizacion({ unidadDeTrabajo, auditoria }: DependenciasCompartidas) {
+export function componerAutorizacion(compartidas: DependenciasCompartidas) {
+  const { unidadDeTrabajo, auditoria } = compartidas;
   const repositorio = new RepositorioRolesDrizzle();
   const catalogo = new CatalogoDePermisosEnRegistro();
   const controlador = new RolesControlador({
@@ -29,5 +56,8 @@ export function componerAutorizacion({ unidadDeTrabajo, auditoria }: Dependencia
     actualizar: new ActualizarRol({ unidadDeTrabajo, repositorio, catalogo, auditoria }),
     eliminar: new EliminarRol({ unidadDeTrabajo, repositorio, auditoria }),
   });
-  return rutasRoles(controlador);
+  const rutas = [rutasRoles(controlador), rutasDuenos(controladorDeDuenos(compartidas))];
+  return async (app: FastifyInstance) => {
+    for (const grupo of rutas) await app.register(grupo);
+  };
 }

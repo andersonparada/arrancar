@@ -6,6 +6,7 @@ import BotonBase from '../BotonBase.vue';
 import CampoTexto from '../CampoTexto.vue';
 import VentanaModal from '../VentanaModal.vue';
 import CamposDelPropietario from './CamposDelPropietario.vue';
+import PreguntaDelDueno from './PreguntaDelDueno.vue';
 
 const props = defineProps<{ catalogo: EstadoModulo[]; errores: Record<string, string>; enviando: boolean }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
@@ -29,6 +30,7 @@ const contratables = computed(() => modulosContratables(props.catalogo));
         <CampoTexto v-model="alta.nit" etiqueta="NIT" :error="errores['empresa.nit']" />
       </fieldset>
       <CamposDelPropietario v-model="alta" :errores="errores" />
+      <PreguntaDelDueno v-model="alta" :errores="errores" />
       <fieldset v-if="contratables.length">
         <legend class="mb-2 text-sm font-semibold">Módulos contratados</legend>
         <label v-for="modulo in contratables" :key="modulo.clave" class="flex items-start gap-2.5 py-1.5">

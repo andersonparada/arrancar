@@ -215,6 +215,10 @@ export class DevolucionDirectaSinSegundaPersona extends ReglaDeNegocioInfringida
 export interface DetallesParaAutorizar {
   accion: 'devolver_saldo_directo' | 'devolver_con_aprobacion';
   resumen: string;
+  /** Quien registra es dueño y puede autorizarla él mismo, con su contraseña. */
+  puedeElDueno?: boolean;
+  /** Es dueño, pero así no puede solo: por qué. */
+  avisoDelDueno?: string;
 }
 
 export class DevolucionRequiereOtraPersona extends ReglaDeNegocioInfringida {

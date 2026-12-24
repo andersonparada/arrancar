@@ -152,6 +152,17 @@ export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
     return filas.length > 0;
   }
 
+  async reservarClave(clave: string): Promise<{ id: string; hashDelContenido: string } | null> {
+    const tx = transaccionEnCurso();
+    const llave = `cuentas-por-cobrar.cobro:${contextoEnCurso().empresaId}:${clave}`;
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${llave}, 0))`);
+    const [fila] = await tx
+      .select({ id: cobros.id, hashDelContenido: cobros.hashDelContenido })
+      .from(cobros)
+      .where(eq(cobros.claveDeIdempotencia, clave));
+    return fila ? { id: fila.id, hashDelContenido: fila.hashDelContenido! } : null;
+  }
+
   async delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]> {
     return transaccionEnCurso()
       .select({ id: cobros.id, numeroImpreso: cobros.numeroImpreso, estado: cobros.estado })

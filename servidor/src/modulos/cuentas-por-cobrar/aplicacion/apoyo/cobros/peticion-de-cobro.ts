@@ -44,6 +44,8 @@ export interface PeticionDeCobro {
   puedeAjustar?: boolean | undefined;
   /** Solo en un cobro directo sobre el tope: la autorización de la segunda persona. */
   autorizacionId?: string | undefined;
+  /** La genera la pantalla al abrir: repetirla con el mismo contenido responde el recibo ya creado. */
+  claveDeIdempotencia?: string | undefined;
   /** Si quien cobra tiene `cuentas-por-cobrar.cobros.directo`. */
   puedeCobrarDirecto: boolean;
 }

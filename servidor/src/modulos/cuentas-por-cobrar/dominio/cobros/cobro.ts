@@ -60,6 +60,9 @@ export type CobroNuevo = Omit<
   forma: FormaDeCobroNuevo;
   /** La venta de la que nace el recibo (su pago inicial o su anticipo). */
   ventaId?: string;
+  /** De un cobro de «Cobrar»: su clave y la huella de lo pedido, para que un reintento no cree otro recibo. */
+  claveDeIdempotencia?: string;
+  hashDelContenido?: string;
   /** Solo el dinero recibido en una caja: el movimiento (abono) o el pago de la venta del que nace. */
   caja?: { cajaId: string; movimientoDeCajaId: string } | { cajaId: string; pagoDeVentaId: string };
 };

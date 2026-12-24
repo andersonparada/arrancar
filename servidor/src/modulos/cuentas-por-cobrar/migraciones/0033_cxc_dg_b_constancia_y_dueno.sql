@@ -1,0 +1,11 @@
+ALTER TABLE "cuentas_por_cobrar"."devoluciones" ADD COLUMN "nombre_del_cliente" text;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones" ADD COLUMN "registrada_por_nombre" text;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones" ADD COLUMN "entregado_por" text;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones" ADD COLUMN "la_hizo_el_dueno" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones" ADD COLUMN "hoja_archivada_en" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones" ADD COLUMN "hoja_archivada_por" uuid;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones" ADD CONSTRAINT "devoluciones_hoja_archivada_por_usuarios_id_fk" FOREIGN KEY ("hoja_archivada_por") REFERENCES "core"."usuarios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones" ADD CONSTRAINT "devoluciones_nombre_del_cliente_largo" CHECK ("cuentas_por_cobrar"."devoluciones"."nombre_del_cliente" is null or char_length(btrim("cuentas_por_cobrar"."devoluciones"."nombre_del_cliente")) between 1 and 200);--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones" ADD CONSTRAINT "devoluciones_registrada_por_largo" CHECK ("cuentas_por_cobrar"."devoluciones"."registrada_por_nombre" is null or char_length(btrim("cuentas_por_cobrar"."devoluciones"."registrada_por_nombre")) between 1 and 150);--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones" ADD CONSTRAINT "devoluciones_entregado_por_largo" CHECK ("cuentas_por_cobrar"."devoluciones"."entregado_por" is null or char_length(btrim("cuentas_por_cobrar"."devoluciones"."entregado_por")) between 1 and 150);--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones" ADD CONSTRAINT "devoluciones_hoja_con_quien" CHECK (num_nulls("cuentas_por_cobrar"."devoluciones"."hoja_archivada_en", "cuentas_por_cobrar"."devoluciones"."hoja_archivada_por") in (0, 2));

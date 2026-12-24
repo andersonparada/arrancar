@@ -1,6 +1,7 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type {
   AjusteDeSaldo,
+  ConstanciaDeDevolucion,
   ConsultaDeDevoluciones,
   Devolucion,
   MediosParaDevolver,
@@ -64,6 +65,14 @@ export class ApiSaldos {
 
   anularDevolucion(id: string, motivo: string) {
     return this.http.crear<unknown>(`${RUTA}/devoluciones/${id}/anular`, { motivo });
+  }
+
+  constanciaDeDevolucion(id: string) {
+    return this.http.crear<ConstanciaDeDevolucion>(`${RUTA}/devoluciones/${id}/constancia`, {});
+  }
+
+  marcarHojaArchivada(id: string, archivada: boolean) {
+    return this.http.reemplazar<Devolucion>(`${RUTA}/devoluciones/${id}/hoja-archivada`, { archivada });
   }
 
   ajustesDelDocumento(documentoId: string) {

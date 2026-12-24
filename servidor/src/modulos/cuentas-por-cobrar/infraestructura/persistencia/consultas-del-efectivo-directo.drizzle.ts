@@ -73,6 +73,8 @@ const columnas = {
   monto: devolucionesDeSaldo.monto,
   motivo: devoluciones.motivo,
   recibidoPor: devoluciones.recibidoPor,
+  delDueno: devoluciones.laHizoElDueno,
+  hojaArchivada: sql<boolean>`${devoluciones.hojaArchivadaEn} is not null`,
   cobradoPor: nombreDe(cobros.creadoPor),
   registradoPor: nombreDe(devoluciones.creadoPor),
   autorizadoPor: nombreDe(sql`cuentas_por_cobrar.autorizadora_de_operacion(${devoluciones.autorizacionId})`),

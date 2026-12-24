@@ -9,8 +9,10 @@ const props = defineProps<{ formas: OpcionDeForma[] }>();
 const forma = defineModel<FormaDeCobro>({ required: true });
 const botones = ref<HTMLButtonElement[]>([]);
 
-async function moverCon(evento: KeyboardEvent, indice: number): Promise<void> {
-  const ultimo = props.formas.length - 1;
+async function moverCon(evento: KeyboardEvent, actual: number): Promise<void> {
+  const usables = props.formas.flatMap(({ apagada }, posicion) => (apagada ? [] : [posicion]));
+  const indice = usables.indexOf(actual);
+  const ultimo = usables.length - 1;
   const destinos: Record<string, number> = {
     ArrowRight: indice === ultimo ? 0 : indice + 1,
     ArrowLeft: indice === 0 ? ultimo : indice - 1,
@@ -20,9 +22,10 @@ async function moverCon(evento: KeyboardEvent, indice: number): Promise<void> {
   const destino = destinos[evento.key];
   if (destino === undefined) return;
   evento.preventDefault();
-  forma.value = props.formas[destino]!.valor;
+  const posicion = usables[destino]!;
+  forma.value = props.formas[posicion]!.valor;
   await nextTick();
-  botones.value[destino]?.focus();
+  botones.value[posicion]?.focus();
 }
 </script>
 
@@ -41,7 +44,8 @@ async function moverCon(evento: KeyboardEvent, indice: number): Promise<void> {
         role="tab"
         :aria-selected="forma === opcion.valor"
         :tabindex="forma === opcion.valor ? 0 : -1"
-        class="rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+        :disabled="!!opcion.apagada"
+        class="rounded-lg px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
         :class="
           forma === opcion.valor
             ? 'bg-white text-tierra-900 shadow-sm dark:bg-tierra-600 dark:text-white'
@@ -54,5 +58,8 @@ async function moverCon(evento: KeyboardEvent, indice: number): Promise<void> {
       </button>
     </div>
     <p class="mt-2 text-sm text-tierra-600 dark:text-tierra-300">{{ AYUDA_DE_FORMA[forma] }}</p>
+    <p v-for="opcion in formas.filter((una) => una.apagada)" :key="opcion.valor" class="mt-1 text-sm">
+      {{ opcion.texto }}: {{ opcion.apagada }}
+    </p>
   </div>
 </template>

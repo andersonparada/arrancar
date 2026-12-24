@@ -29,6 +29,7 @@ const CON_RLS = [
   'recursos_de_auditoria_permanente',
   'correos_salientes',
   'destinatarios_de_correos',
+  'duenos_de_empresas',
   'intentos_de_correos',
   'tipos_de_cambio',
   'consultas_al_banguat',

@@ -2,6 +2,7 @@
 import { CloudOff, Pencil } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
+import DuenosDeLaEmpresa from '@/modulos/core/componentes/DuenosDeLaEmpresa.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
@@ -32,6 +33,7 @@ const volver = { texto: 'Empresas', ruta: '/empresas' };
     </EncabezadoPagina>
 
     <DatosDelRegistro :detalles="detalles" />
+    <DuenosDeLaEmpresa :empresa-id="empresa.id" />
     <SeccionesEnLaFicha en="empresa" :registro-id="empresa.id" />
 
     <VentanaDeEmpresa

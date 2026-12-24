@@ -39,6 +39,7 @@ export const RESTRICCIONES_DE_PRIVILEGIOS: Readonly<Record<string, RestriccionDe
   },
   'core.cuentas': { sin: ['delete'], actualizarSolo: ['nombre', 'activa', 'actualizado_en'] },
   'core.cuenta_modulos': { sin: ['update'] },
+  'core.duenos_de_empresas': { sin: ['delete'], actualizarSolo: ['retirado_por', 'retirado_en', 'motivo_de_retiro'] },
   'core.empresa_usuarios': { sin: ['update'] },
   'core.usuarios': {
     sin: ['delete'],

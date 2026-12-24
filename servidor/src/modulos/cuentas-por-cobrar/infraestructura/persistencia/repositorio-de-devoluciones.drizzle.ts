@@ -22,6 +22,11 @@ export const devolucionDeFila = (fila: FilaDeDevolucion, origenes: OrigenDeDevol
   referencia: fila.referencia,
   recibidoPor: fila.recibidoPor,
   autorizacionId: fila.autorizacionId,
+  nombreDelCliente: fila.nombreDelCliente,
+  registradaPorNombre: fila.registradaPorNombre,
+  entregadoPor: fila.entregadoPor,
+  laHizoElDueno: fila.laHizoElDueno,
+  hojaArchivadaEn: fila.hojaArchivadaEn,
   movimientoId: fila.movimientoId,
   motivo: fila.motivo,
   estado: fila.estado,
@@ -39,11 +44,14 @@ async function origenesDe(devolucionId: string): Promise<OrigenDeDevolucion[]> {
 /** Las devoluciones y de qué saldo sale cada parte; la seguridad por empresa (RLS) limita las filas. */
 export class RepositorioDeDevolucionesDrizzle implements RepositorioDeDevoluciones {
   async agregar({ montoCentavos, origenes, ...nueva }: DevolucionNueva): Promise<void> {
-    const { empresaId } = contextoEnCurso();
+    const { empresaId, usuarioId } = contextoEnCurso();
     const tx = transaccionEnCurso();
     // La hora de ahora y no la del inicio de la transacción: se compara con la de los depósitos para saber cuál fue antes.
     const creadoEn = sql`clock_timestamp()`;
-    await tx.insert(devoluciones).values({ ...nueva, empresaId, monto: deCentavos(montoCentavos), creadoEn });
+    const registradaPorNombre = sql`(select nullif(trim(u.nombres || ' ' || u.apellidos), '') from core.usuarios u
+      where u.id = ${usuarioId}::uuid)`;
+    const propios = { empresaId, monto: deCentavos(montoCentavos), creadoEn, registradaPorNombre };
+    await tx.insert(devoluciones).values({ ...nueva, ...propios });
     await tx.insert(devolucionesDeSaldo).values(
       origenes.map(({ cobroId, abonoId, montoCentavos: centavos }) => ({
         empresaId,

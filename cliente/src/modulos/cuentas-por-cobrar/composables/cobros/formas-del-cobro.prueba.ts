@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { CargoParaCobrar } from '../../servicios/tipos-de-cobros';
 import {
   avisoDelCobro,
+  ayudaDeEfectivo,
   ayudaDeRetenciones,
   formaInicial,
+  formasDelCobro,
+  SIN_PERMISO_DE_DIRECTO,
   formasDisponibles,
   mediosDeLaForma,
   type EntornoDelCobro,
@@ -32,37 +35,41 @@ describe('formas del cobro', () => {
     expect(avisoDelCobro(entorno(sinLibro))).toBeNull();
   });
 
-  it('sin Bancos y con Libro de ventas solo retenciones, con aviso', () => {
+  it('sin Bancos y sin permiso del directo solo retenciones, y dice que falta el permiso', () => {
     expect(valores(sinBancos)).toEqual(['solo_retenciones']);
     expect(formaInicial(entorno(sinBancos))).toBe('solo_retenciones');
-    expect(avisoDelCobro(entorno(sinBancos))).toBe(
-      'Aquí solo puede anotar retenciones. La empresa no tiene activado cómo anotar aquí el dinero que paga un cliente.',
-    );
+    expect(avisoDelCobro(entorno(sinBancos))).toBe(`Aquí solo puede anotar retenciones. ${SIN_PERMISO_DE_DIRECTO}`);
+    const caja = entorno({ ...sinBancos, cajaEncendida: true });
+    expect(avisoDelCobro(caja)).toContain('Cobro en caja');
   });
 
-  it('sin Bancos ni Libro de ventas no hay ninguna forma y sale el aviso', () => {
-    const nada = entorno({ ...sinBancos, ...sinLibro });
-    expect(formasDisponibles(nada)).toEqual([]);
-    expect(formaInicial(nada)).toBeNull();
-    expect(avisoDelCobro(nada)).toBe(
-      'Todavía no se pueden anotar cobros aquí. La empresa no tiene activado cómo anotar aquí el dinero que paga un cliente. Tampoco se pueden descontar retenciones.',
-    );
-  });
-
-  it('con la caja encendida y sin Bancos manda a Cobro en caja', () => {
-    const caja = { ...sinBancos, cajaEncendida: true };
-    const enLaCaja = 'El dinero que paga un cliente se anota en Cobro en caja, con un turno abierto';
-    expect(avisoDelCobro(entorno(caja))).toBe(`Aquí solo puede anotar retenciones. ${enLaCaja}.`);
-    expect(avisoDelCobro(entorno({ ...caja, ...sinLibro }))).toBe(
-      `Todavía no se pueden anotar cobros aquí. ${enLaCaja}. Tampoco se pueden descontar retenciones.`,
-    );
-  });
-
-  it('el directo pide su permiso y cómo obtener la autorización de una segunda persona', () => {
-    expect(valores({ puedeCobrarDirecto: true })).toEqual(['deposito', 'solo_retenciones']);
-    const directo = { puedeCobrarDirecto: true, hayAutorizacionDeCaja: true };
+  it('el directo sale con Bancos y la caja apagada, o sin Bancos; con las dos cosas, no', () => {
+    const directo = { puedeCobrarDirecto: true };
     expect(valores(directo)).toEqual(['deposito', 'directo', 'solo_retenciones']);
+    expect(valores({ ...directo, cajaEncendida: true })).toEqual(['deposito', 'solo_retenciones']);
+    expect(valores({ ...directo, ...sinBancos, ...sinLibro })).toEqual(['directo']);
+    expect(valores({ ...directo, ...sinBancos, cajaEncendida: true })).toEqual(['directo', 'solo_retenciones']);
     expect(avisoDelCobro(entorno({ ...directo, ...sinBancos }))).toBeNull();
+  });
+
+  it('sin permiso, el directo se ve apagado y no cuenta como forma de cobrar', () => {
+    const solo = entorno({ ...sinBancos, ...sinLibro });
+    expect(formasDelCobro(solo)).toEqual([
+      expect.objectContaining({ valor: 'directo', apagada: SIN_PERMISO_DE_DIRECTO }),
+    ]);
+    expect(formasDisponibles(solo)).toEqual([]);
+    expect(formaInicial(solo)).toBeNull();
+    expect(avisoDelCobro(solo)).toContain(SIN_PERMISO_DE_DIRECTO);
+  });
+
+  it('los medios del directo dependen de la caja y de Bancos; con caja, se dice dónde va el efectivo', () => {
+    const medios = (cambios: Partial<EntornoDelCobro>) =>
+      mediosDeLaForma('directo', entorno(cambios)).map(({ valor }) => valor);
+    expect(medios({})).toEqual(['efectivo']);
+    expect(medios({ ...sinBancos, cajaEncendida: true })).not.toContain('efectivo');
+    expect(medios(sinBancos)).toHaveLength(4);
+    expect(ayudaDeEfectivo(entorno({ ...sinBancos, cajaEncendida: true }), 'directo')).toContain('Cobro en caja');
+    expect(ayudaDeEfectivo(entorno(sinBancos), 'directo')).toBeNull();
   });
 
   it('sin Libro de ventas explica las retenciones solo si el cliente debe algo que las admite', () => {

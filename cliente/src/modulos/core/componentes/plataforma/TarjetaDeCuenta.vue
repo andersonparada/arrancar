@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Blocks, ClipboardCheck } from 'lucide-vue-next';
+import { Blocks, ClipboardCheck, UserCheck } from 'lucide-vue-next';
 import type { CuentaPlataforma } from '../../servicios/plataforma.api';
 import { formatearFechaHora } from '../../utilidades/formato';
 import BotonBase from '../BotonBase.vue';
@@ -7,7 +7,7 @@ import InsigniaBase from '../InsigniaBase.vue';
 import TarjetaBase from '../TarjetaBase.vue';
 
 defineProps<{ cuenta: CuentaPlataforma }>();
-const emit = defineEmits<{ modulos: []; guia: []; cambiarEstado: [] }>();
+const emit = defineEmits<{ modulos: []; guia: []; duenos: []; cambiarEstado: [] }>();
 </script>
 
 <template>
@@ -25,6 +25,7 @@ const emit = defineEmits<{ modulos: []; guia: []; cambiarEstado: [] }>();
     </div>
     <div class="mt-auto flex flex-wrap justify-end gap-2">
       <BotonBase variante="secundario" pequeno :icono="ClipboardCheck" @click="emit('guia')">Guía de alta</BotonBase>
+      <BotonBase variante="secundario" pequeno :icono="UserCheck" @click="emit('duenos')">Dueños</BotonBase>
       <BotonBase variante="secundario" pequeno :icono="Blocks" @click="emit('modulos')">Módulos</BotonBase>
       <BotonBase variante="fantasma" pequeno @click="emit('cambiarEstado')">
         {{ cuenta.activa ? 'Suspender' : 'Reactivar' }}

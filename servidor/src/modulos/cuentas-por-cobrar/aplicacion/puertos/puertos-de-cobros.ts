@@ -149,6 +149,11 @@ export interface RepositorioDeCobros {
   notaLigada(movimientoId: string): Promise<boolean>;
   /** Hay otro cobro con ese recibo de anticipo. */
   dteDeAnticipoUsado(autorizacionFel: string): Promise<boolean>;
+  /**
+   * Deja a un solo caso de uso a la vez con esa clave hasta que termine su transacción y devuelve el cobro que ya la
+   * usó, si lo hay.
+   */
+  reservarClave(clave: string): Promise<{ id: string; hashDelContenido: string } | null>;
   /** Los cobros cuyo depósito, nota o rechazo es ese movimiento de Bancos, de cualquier estado. */
   delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]>;
 }

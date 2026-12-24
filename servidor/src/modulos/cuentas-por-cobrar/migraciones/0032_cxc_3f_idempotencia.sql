@@ -1,0 +1,4 @@
+ALTER TABLE "cuentas_por_cobrar"."cobros" ADD COLUMN "clave_de_idempotencia" uuid;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."cobros" ADD COLUMN "hash_del_contenido" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "cobros_clave_de_idempotencia_unica" ON "cuentas_por_cobrar"."cobros" USING btree ("empresa_id","clave_de_idempotencia") WHERE "cuentas_por_cobrar"."cobros"."clave_de_idempotencia" is not null;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."cobros" ADD CONSTRAINT "cobros_clave_con_huella" CHECK (("cuentas_por_cobrar"."cobros"."clave_de_idempotencia" is null) = ("cuentas_por_cobrar"."cobros"."hash_del_contenido" is null));
