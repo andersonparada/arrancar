@@ -8358,3 +8358,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   temporales pendientes se anulan al terminarla; a un dueño que soporte no recupera lo restablece quien tenga acceso
   total; y soporte recupera a un propietario de varias cuentas si lo es en todas. Migración `core/0048`. Tres decisiones
   quedan para el representante (mismo documento).
+- **2026-12-24 — Core SOP-1c, el fin del alta no depende de la marca.** Al terminarla dejan de servir las contraseñas de
+  todos los demás usuarios de la cuenta, aunque ya las hayan cambiado, porque soporte pudo estrenarlas; salvo la propia
+  de quien trabaja también en otra cuenta. Quedan dos riesgos para `seguridad` en el mismo documento.

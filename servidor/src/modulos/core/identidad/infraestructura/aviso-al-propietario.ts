@@ -26,6 +26,8 @@ const PLANTILLAS = {
     mensaje:
       'Se cambió la contraseña del usuario {usuario}. Desde ahora soporte no crea usuarios, no da permisos y solo ' +
       'puede restablecer la contraseña del propietario, con un aviso como este.\n\n' +
+      'Las contraseñas de los demás usuarios de su cuenta dejaron de servir: póngales una nueva y revise que ' +
+      'conozca a cada uno.\n\n' +
       'Si usted no hizo este cambio, avise de inmediato a quien le instaló la aplicación.',
   },
 } as const;

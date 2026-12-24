@@ -28,14 +28,17 @@ export interface CambioDelPropietario {
 
 export interface FinDelAltaProvocado {
   consecuencias: { terminoElAlta?: true; avisadoPorCorreo?: boolean };
-  /** A quienes se les anuló la contraseña temporal; hay que cerrar sus sesiones. */
+  /** A quienes se les anuló la contraseña; hay que cerrar sus sesiones. */
   anulados: string[];
 }
 
 /**
- * Lo que pasa cuando el propietario cambia su contraseña: termina el alta de sus cuentas y, en cada una, las
- * contraseñas temporales que nadie ha cambiado dejan de servir, porque soporte las conoce (SOP-1c). La empresa les pone
- * una nueva.
+ * Lo que pasa cuando el propietario cambia su contraseña: termina el alta de sus cuentas y, en cada una, dejan de
+ * servir las contraseñas de los demás usuarios, porque soporte las puso o pudo ponerlas, aunque ya las hayan cambiado
+ * (pudo ser él quien entró primero). La empresa les pone una nueva (SOP-1c).
+ *
+ * A quien trabaja también en otra cuenta solo se le anula la temporal pendiente: la que él cambió le sirve allá, y
+ * anulársela lo dejaría fuera.
  */
 export class FinDelAlta {
   constructor(private readonly dependencias: Dependencias) {}
@@ -60,19 +63,25 @@ export class FinDelAlta {
   }
 
   private async anularLasDe(cuentaId: string, propietarioId: string): Promise<string[]> {
-    const pendientes = await this.dependencias.repositorio.idsConContrasenaTemporalEn(cuentaId);
-    const ajenas = pendientes.filter((id) => id !== propietarioId);
-    for (const id of ajenas) await this.anular(id);
-    return ajenas;
+    const usuarios = await this.dependencias.repositorio.idsDeLaCuenta(cuentaId);
+    const anulados: string[] = [];
+    for (const id of usuarios.filter((id) => id !== propietarioId)) {
+      if (await this.anular(id, cuentaId)) anulados.push(id);
+    }
+    return anulados;
   }
 
-  private async anular(usuarioId: string): Promise<void> {
+  /** @returns si se anuló. */
+  private async anular(usuarioId: string, cuentaId: string): Promise<boolean> {
     const { repositorio, cifrador, auditoria } = this.dependencias;
     const usuario = (await repositorio.buscar(Identificador.desde(usuarioId)))!;
-    // Un valor que nadie conoce: la temporal deja de servir.
+    const { otrasCuentas } = await repositorio.pertenenciaEn(usuario.id, cuentaId);
+    if (usuario.esSuperacceso || (otrasCuentas > 0 && !usuario.debeCambiarContrasena)) return false;
+    // Un valor que nadie conoce: la que había deja de servir.
     usuario.ponerContrasenaTemporal(await cifrador.cifrar(randomUUID()));
     await repositorio.actualizar(usuario);
     const detalle = { porSiMismo: false, anuladaAlTerminarElAlta: true };
     await auditarContrasena(auditoria, { usuario, detalle });
+    return true;
   }
 }

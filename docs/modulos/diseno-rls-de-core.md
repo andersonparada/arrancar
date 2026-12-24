@@ -1226,10 +1226,15 @@ Soporte no suplanta a nadie después del alta. Migraciones: core `0046` (`usuari
 Donde contradigan lo anterior, valen. Migración: core `0048` (`cuentas.propietario_del_alta_id` y `propietario_ya_existia`, que la aplicación no puede cambiar).
 
 - **El fin del alta no depende del rol.** Termina cuando cambia su contraseña aquel a quien se le abrió la cuenta, o alguien con acceso total. Además, soporte no le puede quitar el acceso total al propietario (`403 acceso_del_propietario_protegido`).
-- **Temporales pendientes.** Al terminar el alta, en la misma transacción, las contraseñas temporales que nadie cambió en la cuenta dejan de servir (auditoría `anuladaAlTerminarElAlta`) y se cierran esas sesiones; la empresa pone otra. Ninguna de las dos verificaciones de segunda persona acepta una temporal.
+- **Contraseñas al terminar el alta.** En la misma transacción dejan de servir las de todos los demás usuarios de la cuenta, **aunque ya las hayan cambiado** (soporte pudo ser quien entró primero con la temporal), con auditoría `anuladaAlTerminarElAlta` y cierre de sus sesiones; la empresa les pone otra y el aviso al propietario lo dice. A quien trabaja también en otra cuenta solo se le anula la temporal pendiente: la que él cambió le sirve allá. Ninguna de las dos verificaciones de segunda persona acepta una temporal.
 - **Dueño que soporte no recupera** (nombrado después del alta): lo restablece quien tenga acceso total en la cuenta, con motivo, auditoría (`deDuenoPorLaEmpresa`), aviso por correo y cambio obligatorio.
 - **Propietario con varias cuentas.** Soporte lo recupera solo si es propietario en todas (y todas están activas), con aviso y auditoría en cada una. A quien ya era usuario, el cambio obligatorio se le pide solo al entrar a la cuenta nueva (`contrasenaPendienteSoloAqui`); en las demás sigue trabajando.
 
-**Para `representante-del-usuario`** (se eligió lo más simple y restrictivo): quién restablece al dueño (hoy, acceso total); si las temporales se anulan o se les pone un vencimiento (hoy, se anulan); y qué pasa con quien en alguna cuenta es solo empleado (hoy, soporte no lo toca).
+**Para `representante-del-usuario`** (se eligió lo más simple y restrictivo): quién restablece al dueño (hoy, acceso total); si al terminar el alta se anulan las contraseñas de los demás usuarios o, en vez de eso, se le muestran al propietario para que confirme cada uno y queden sin acceso mientras tanto (hoy, se anulan: es lo más simple); y qué pasa con quien en alguna cuenta es solo empleado (hoy, soporte no lo toca).
 
 **Caso sin salida que queda:** un empleado creado por soporte que todavía no había entrado y que soporte usó como propietario de una segunda cuenta: al terminar el alta de la primera su temporal se anula, y nadie se la puede reponer (la primera no puede por trabajar en dos cuentas; soporte, porque allí es empleado).
+
+**Riesgos que quedan para `seguridad`** (revisión del fin del alta, 2026-12-24):
+
+- Antes de que termine el alta, soporte puede estrenar un usuario y después abrir otra cuenta con él como propietario: por trabajar en dos cuentas conserva su contraseña. Cerrarlo pide quitarle el acceso a la primera cuenta, sin forma hoy de devolvérselo.
+- El alta también la termina quien tenga acceso total: si soporte crea un usuario así y lo estrena él, ese usuario conserva su contraseña y el aviso le llega a él y no al propietario.

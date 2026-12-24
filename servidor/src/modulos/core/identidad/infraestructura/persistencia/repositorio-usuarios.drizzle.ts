@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { empresas, empresaUsuarios } from '../../../cuentas/infraestructura/persistencia/empresas.tablas.js';
 import type { Ejecutor } from '../../../base-datos/conexion.js';
 import { transaccionEnCurso } from '../../../compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -43,13 +43,12 @@ export class RepositorioUsuariosDrizzle implements RepositorioUsuarios {
     return { enLaCuenta: rows[0]?.en_la_cuenta ?? false, otrasCuentas: rows[0]?.otras_cuentas ?? 0 };
   }
 
-  async idsConContrasenaTemporalEn(cuentaId: string): Promise<string[]> {
+  async idsDeLaCuenta(cuentaId: string): Promise<string[]> {
     const filas = await this.ejecutor()
-      .selectDistinct({ id: usuarios.id })
-      .from(usuarios)
-      .innerJoin(empresaUsuarios, eq(empresaUsuarios.usuarioId, usuarios.id))
+      .selectDistinct({ id: empresaUsuarios.usuarioId })
+      .from(empresaUsuarios)
       .innerJoin(empresas, eq(empresas.id, empresaUsuarios.empresaId))
-      .where(and(eq(empresas.cuentaId, cuentaId), eq(usuarios.debeCambiarContrasena, true)));
+      .where(eq(empresas.cuentaId, cuentaId));
     return filas.map((fila) => fila.id);
   }
 
