@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { CalendarioDeLaDemo } from './calendario.js';
 import { ClienteDeDemo, FalloDeDemo, SesionesDeDemo } from './cliente.js';
 import { cargarComercio } from './comercio/cargar.js';
+import { comprobarComercio } from './comercio/comprobar.js';
 import { CAJERA_DEL_COMERCIO, DUENO_DEL_COMERCIO } from './comercio/datos.js';
 import { comprobarCuenta } from './comprobar-cuentas.js';
 import { CUENTAS_DE_DEMO } from './cuentas-datos.js';
@@ -18,9 +19,12 @@ export interface CredencialesDeCarga {
  * ya cargada.
  * @throws FalloDeDemo con todas las diferencias.
  */
-export async function comprobar(sesiones: SesionesDeDemo): Promise<void> {
+export async function comprobar(sesiones: SesionesDeDemo, calendario?: CalendarioDeLaDemo): Promise<void> {
   const diferencias: string[] = [];
   for (const cuenta of CUENTAS_DE_DEMO) diferencias.push(...(await comprobarCuenta(cuenta, sesiones)));
+  if (calendario) {
+    diferencias.push(...(await comprobarComercio(await sesiones.de(DUENO_DEL_COMERCIO), calendario)));
+  }
   if (diferencias.length > 0) throw new FalloDeDemo(`La comprobación no pasa:\n${diferencias.join('\n')}`);
 }
 
@@ -44,6 +48,6 @@ export async function cargarDemo(
     const cajera = await sesiones.de(CAJERA_DEL_COMERCIO);
     await cargarComercio({ dueno, cajera, soporte }, calendario);
   }
-  await comprobar(sesiones);
+  await comprobar(sesiones, calendario);
   return sesiones;
 }
