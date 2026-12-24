@@ -14430,7 +14430,7 @@ código de concepto e id. `ordenEnRecibo` queda solo para imprimir.
 |---|---|---|
 | `embargos_del_mismo_dia` | Dos órdenes de la misma clase y fecha no caben completas y el orden decide el reparto | el código, sin datos |
 | `alimentos_sin_cabida` | Varias órdenes de alimentos no caben (el reparto es del juez, Código Civil art. 285) | aviso neutro |
-| `embargo_fijado_desplaza_prelacion` | Ahora ve también empates del mismo día | como antes |
+| `embargo_fijado_desplaza_prelacion` | Ahora ve también empates del mismo día; el texto habla del orden que usa la planilla entre embargos de la misma clase, no del orden de la ley, y si son del mismo día manda a consultar al juzgado | como antes |
 
 ### 42.3 Decisiones
 

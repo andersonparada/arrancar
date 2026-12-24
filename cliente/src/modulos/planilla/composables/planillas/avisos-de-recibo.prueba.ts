@@ -26,6 +26,14 @@ describe('avisos de los descuentos del finiquito', () => {
     }
   });
 
+  it('lo ajustado a mano no presenta como ley el orden que usa la planilla', () => {
+    const texto = textoDeAvisoDeRecibo('embargo_fijado_desplaza_prelacion');
+    expect(texto).not.toMatch(/\bley\b/);
+    expect(texto).toContain('otro de la misma clase');
+    expect(texto).toContain('la que se registró primero');
+    expect(texto).toContain('consulte al juzgado');
+  });
+
   it('dos embargos de una misma persona la nombran una sola vez', () => {
     const grupos = agruparAvisos([
       recibo('1', 'Ana', ['embargo_activo_en_terminacion', 'embargo_activo_en_terminacion']),

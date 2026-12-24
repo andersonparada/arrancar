@@ -25,7 +25,7 @@ export const TEXTOS_DE_AVISOS_DE_EMBARGOS: Record<string, TextoDeAviso> = {
   },
   embargo_fijado_desplaza_prelacion: {
     texto:
-      'Un embargo ajustado a mano quita lugar a otro descuento que va antes en el orden de la ley. Revise que el orden de lo retenido sea el correcto.',
+      'Un embargo ajustado a mano le quita lugar a otro de la misma clase que va antes en el orden que usa la planilla (la fecha en que la empresa recibió la orden y, si es la misma, la que se registró primero). Revise el monto; si las dos órdenes son del mismo día, consulte al juzgado antes de entregar lo retenido.',
     gravedad: 'revisar',
   },
   embargos_del_mismo_dia: {
