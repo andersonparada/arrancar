@@ -8243,3 +8243,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `contador-guatemala`: `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG-A: cómo quedó».
 - **2026-12-23 — DEMO (empresas de ejemplo), diseño.** Tres cuentas de ejemplo (finca, comercio y oficina contable) con cifras que cuadran, en una base aparte que se carga por la API, se comprueba sola y se borra entera; guiones de 17 a 20
   minutos y seis pasos (DEMO-1 a DEMO-6). Sin migraciones ni código todavía. Detalle y preguntas abiertas en `docs/modulos/diseno-empresas-de-ejemplo.md`.
+- **2026-12-23 — DEMO, diseño corregido.** Con los dictámenes del contador, el agrónomo, el abogado laboral y el arquitecto, y la decisión del representante: séptimo en los jornales anteriores a Planilla, aguinaldo pagado, retención e IVA en la oficina, una
+  empresa sobre utilidades, celular por cable USB y `--dia` de enero de 2027. INTECAP agrícola (C14) aclarado en `diseno-planilla.md`; la semilla no cambia.

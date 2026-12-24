@@ -4,7 +4,7 @@ Tres demostraciones: una finca, un comercio y una oficina contable. Contexto: `d
 
 ## DEMO: diseño (2026-12-23)
 
-**Estado:** diseñado, sin programar. Se leyó el código de `integracion-b` (`4bdf2fb0`). No se corrió la aplicación, ninguna prueba ni ninguna consulta a la base. Las cifras se calcularon aparte, con las mismas
+**Estado:** diseñado y corregido con los cuatro dictámenes y la decisión del representante (puntos 16 y 17); sin programar. Las tablas de los puntos 6, 7 y 8 se revisan una vez más antes de cargar datos. Se leyó el código de `integracion-b` (`4bdf2fb0`). No se corrió la aplicación, ninguna prueba ni ninguna consulta a la base. Las cifras se calcularon aparte, con las mismas
 fórmulas del código cuando se indica. Lo marcado **[M]** hay que medirlo o confirmarlo al programar.
 
 ### 1. En pocas palabras
@@ -13,20 +13,23 @@ fórmulas del código cuando se indica. Lo marcado **[M]** hay que medirlo o con
 - Borrar la demo es borrar esa base entera. Borrar filas no se puede: la auditoría no se borra y casi nada tiene eliminación.
 - **No hay migraciones, tablas, permisos ni configuración nueva.**
 - Solo la oficina lleva Contabilidad. La razón está en el punto 2 y manda sobre todo lo demás.
-- Seis pasos; tres se programan a la vez.
+- Seis pasos, uno a la vez.
 
 ### 2. Lo que el código no hace todavía y cambia la demo
 
 | # | Hecho comprobado en el código | Consecuencia |
 |---|---|---|
 | H1 | Contabilidad no tiene reglas para `libro-de-ventas.*` ni `cuentas-por-cobrar.*` (VCJ-12), y el costo de venta queda en espera (`REGLA_DE_VENTA_ACTIVA = false`) | Contabilidad junto con Ventas y cobros e Inventarios daría diferencias en Bancos e Inventario. **Finca y comercio van sin Contabilidad**, como ya decidió el representante (`estudio-modulos-apagados.md` §9) |
-| H2 | En la oficina, las facturas de venta tampoco generan partida | Las ventas se asientan con **una partida manual al mes**. Los cobros entran como notas de crédito de Bancos con un concepto enlazado a Clientes, que sí generan partida |
+| H2 | En la oficina, las facturas de venta tampoco generan partida | Las ventas se asientan con **tres partidas manuales al mes** (ventas, IVA e ISR). Los cobros entran como notas de crédito de Bancos con un concepto enlazado a Clientes, que sí generan partida |
 | H3 | Solo hay formas de venta de control; la certificación FEL es VCJ-9 | En una empresa inscrita, cada venta de control lleva motivo; se usa `pendiente_de_fel`. Una venta de control y una factura del Libro **nunca** son la misma venta: duplicaría la deuda |
 | H4 | Una factura del Libro de ventas no descarga inventario | En el comercio, la mercadería sale por el mostrador; por el Libro solo van **servicios** |
 | H5 | `cultivos.jornales.origen` y `origen_desde` solo existen por instalación (§10.3 de la cuadrilla) | La demo tiene su propio archivo de instalación. La siembra que enseña **ganancia** se trabaja antes de esa fecha |
 | H6 | No hay reloj simulable: `creado_en`, `vendida_en` y la auditoría dicen el día de la carga | El guion no abre auditoría, horas ni «registrado el». Simular el reloj se descarta: hay unos 180 `new Date()` y además `now()` en la base |
-| H7 | La planilla de aguinaldo y la de Bono 14 están reservadas (`TIPOS_DE_PLANILLA_ACTIVOS` solo trae ordinaria, complementaria y finiquito) | En enero lo van a preguntar. Se responde que la provisión se calcula y que el pago por lote viene después |
+| H7 | La planilla de aguinaldo y la de Bono 14 están reservadas (`TIPOS_DE_PLANILLA_ACTIVOS` solo trae ordinaria, complementaria y finiquito) | El aguinaldo se carga **persona por persona**, como novedad de una ordinaria o en una complementaria. Se dice que el pago por lote viene después |
 | H8 | Los turnos de caja son de hoy | El historial del comercio entra por la caja directa; el turno se abre en vivo |
+| H9 | `cuentas-por-cobrar.cobros.tope_directo` vale 0: todo cobro directo pide a una segunda persona | Se pone en 5,000.00 en la finca y el comercio, con motivo. Lo mayor lo autoriza otra persona durante la carga |
+| H10 | Anotar el corte de papaya en El día de la cuadrilla **no** crea la cosecha | Son dos registros. En vivo se registra la cosecha antes de venderla |
+| H11 | Las cifras legales de Planilla empiezan el 1-1-2026 | Ninguna carga, ni de prueba, puede tener planillas de 2025 |
 
 ### 3. Las tres cuentas
 
@@ -34,46 +37,63 @@ fórmulas del código cuando se indica. Lo marcado **[M]** hay que medirlo o con
 
 | | Finca | Comercio | Oficina contable |
 |---|---|---|---|
-| Cuenta y empresas | Finca Las Tres Ceibas (ejemplo) | Ferretería La Vereda (ejemplo) | Contaduría El Tamarindo (ejemplo), con tres empresas: **A** Distribuidora Jocotal, S.A.; **B** Servicios Llovizna, S.A.; **C** Librería Madrugada (todas «(ejemplo)») |
+| Cuenta y empresas | Finca Las Tres Ceibas (ejemplo) | Ferretería La Vereda (ejemplo) | Contaduría El Tamarindo (ejemplo), con tres empresas: **A** Mantenimientos Jocotal, S.A.; **B** Servicios Llovizna, S.A.; **C** Librería Madrugada (todas «(ejemplo)») |
+| Lugar | Zacapa, con el 8 de diciembre como fiesta local | Chiquimula | A en Chiquimula; B y C, también |
 | Persona | Individual | Jurídica | A y B jurídicas; C individual |
 | IVA | Pequeño contribuyente | General | A y B general; C pequeño contribuyente |
-| ISR | No aplica | Opcional simplificado | A y B opcional simplificado; C no aplica |
-| Agente de retención | No | No | No |
+| ISR | No aplica | Opcional simplificado | A opcional simplificado; **B sobre utilidades**; C no aplica |
+| Agente de retención del IVA | No | No | No |
+| Agente de retención del ISR | No | **Sí** | A y B **sí**; C no |
 | Módulos | terceros, parcelas, inventarios, cultivos, planilla, bancos, libro-de-compras, cuentas-por-pagar, cuentas-por-cobrar | terceros, inventarios, libro-de-compras, libro-de-ventas, cuentas-por-cobrar, cuentas-por-pagar, bancos | terceros, contabilidad, libro-de-compras, libro-de-ventas, cuentas-por-pagar, bancos, planilla |
 | Funciones de Ventas y cobros | Cartera, crédito y control de existencias; caja apagada | Las cuatro; la caja se enciende al final de la carga | No lleva |
 
 Los módulos se activan por cuenta. Por eso B y C ven Planilla, aunque no la usan.
+
+**Régimen de cada tercero.** Si se deja sin poner, el sistema puede proponer una retención que no está en las cifras.
+
+| Tercero | Régimen | Efecto |
+|---|---|---|
+| Arrendante de A | General, opcional simplificado, sujeto a retención | A le retiene 150.00 al mes (5 % de 3,000.00) |
+| Los demás proveedores de A, y todos los de B y la ferretería, con sus arrendantes | General, sobre utilidades | Sin retención |
+| Clientes de A y los tres clientes de servicio de la ferretería | `retiene_isr` en falso | Las dos empresas pagan su ISR directo, **con autorización de la SAT** (LAT, arts. 46 a 48; por cotejar) |
 
 **Configuración que se cambia** (todo lo demás queda de fábrica):
 
 | Dónde | Clave | Valor |
 |---|---|---|
 | Archivo de instalación | `cultivos.jornales.origen` | `planilla` |
-| Archivo de instalación | `cultivos.jornales.origen_desde` | `L0 − 63 días` (punto 5) |
-| Finca | `cultivos.jornales.tarifa_diaria` | 136.33 (jornal 128.00 + bonificación 8.33) |
-| Finca | `cultivos.jornales.bonificacion_diaria` | 8.33 |
+| Archivo de instalación | `cultivos.jornales.origen_desde` | 2-11-2026 (`LB − 63 días`, punto 5) |
+| Archivo de instalación | `libro-de-ventas.pequeno_contribuyente.limites_anuales` | `{ "2026": 500285, "2027": 540307.5 }`; el de 2027, por cotejar con el Diario Oficial |
+| Finca | `cultivos.jornales.tarifa_diaria` | 159.05: jornal 128.00 × 7/6 = 149.33, más bonificación 58.33 ÷ 6 = 9.72. **Incluye el séptimo** |
+| Finca | `cultivos.jornales.bonificacion_diaria` | 9.72 |
 | Finca | `cultivos.jornales.factor_de_prestaciones` | 30.55 |
-| Finca | `cultivos.jornales.factor_de_cuotas_patronales` | 12.67 |
+| Finca | `cultivos.jornales.factor_de_cuotas_patronales` | **11.67** (IGSS 10.67 e IRTRA 1; sin INTECAP) |
+| Finca, datos patronales | `aplicaIntecap` | Apagado. Motivo: «Menos de 10 trabajadores permanentes (Decreto 17-72, art. 28)» |
+| Finca y comercio | `cuentas-por-cobrar.cobros.tope_directo` | 5,000.00. Es auditada. Motivo: «Cubre la venta diaria; lo mayor lo autoriza otra persona» |
 
-- El jornal de 128.00 pasa el mínimo agrícola de 2026 (119.21) y el de 2027 (126.36) fuera del departamento de Guatemala. Así nadie cambia de pago en enero.
+- Son datos de la demo: **ningún valor de fábrica cambia**.
+- El código aplica los dos factores sobre `tarifa − bonificación` (`baseDelJornal`), que es lo que supone la tabla.
+- El jornal de 128.00 pasa el mínimo agrícola de 2026 (119.21) y el de 2027 (126.36) fuera del departamento de Guatemala. Los sueldos de 4,200.00 pasan el no agrícola de 2027 fuera de ese departamento (4,122.25), y por eso A y el comercio están en Chiquimula.
 - `core.correlativos.reinicio_anual` se queda apagado, como viene de fábrica. Encendido, cargar en enero una venta de diciembre pediría la autorización de una segunda persona, venta por venta.
-- El destino «Silo» nace inactivo sin Ganadería: el propietario de la finca lo activa. Es el camino previsto, no un atajo.
+- Sin Ganadería, el destino «Silo» nace inactivo y la labor «Corte para silo» no se sugiere. El cargador activa uno y crea la otra por las rutas de un usuario.
 
 **Usuarios y roles.** Los nombres de usuario son únicos en todo el servidor y solo llevan letras.
 
 | Cuenta | Usuario | Rol | Puede |
 |---|---|---|---|
-| Finca | `fincaduena` | Propietaria | Todo; aprueba planillas y retiros |
-| Finca | `fincaoficina` | Oficina | Compras, pagos, ventas, cobros, calcular planilla |
+| Finca | `fincaduena` | Propietaria | Todo; aprueba planillas y retiros, y autoriza las ventas de contado de más de 5,000.00 |
+| Finca | `fincaoficina` | Oficina | Compras, pagos, ventas, cobros, calcular planilla. **Carga el historial:** `ventas.retrofechar` y `ventas.vender-sin-turno` |
 | Finca | `fincacaporal` | Caporal | Solo El día de la cuadrilla de su finca, **sin ver montos** |
-| Comercio | `tiendadueno` | Propietario | Todo |
-| Comercio | `tiendacajera` | Cajera | Mostrador y su caja |
+| Comercio | `tiendadueno` | Propietario | Todo. Carga el historial |
+| Comercio | `tiendacajera` | Cajera | Mostrador y su caja. **Sin** permiso para fechas pasadas ni para vender sin turno |
 | Oficina | `oficinacontadora` | Propietaria | Todo, en las tres empresas |
 | Oficina | `oficinaauxiliar` | Auxiliar | Compras, ventas, Bancos y calcular planilla; solo entra a A y C |
 
+- Toda venta de un día anterior lleva el motivo «Venta anotada después, según el cuaderno del día». Se ve en la venta.
 - Quien calcula una planilla no la aprueba (`planilla.aprobacion.misma_persona` sigue apagada): por eso hay dos personas en la finca y en la oficina.
+- El caporal y quien lleva la oficina de la finca son familiares de la dueña, sin sueldo. Se dice si preguntan.
 - Soporte solo da de alta las cuentas y activa módulos. Desde SOP-1 no opera (`superacceso_no_opera`), y en la demostración no se usa `supergod`.
-- La contraseña sale de `DEMO_CONTRASENA` (mínimo 12 caracteres, obligatoria, nunca en el repositorio). Si un usuario nace obligado a cambiarla, el cargador la cambia por la ruta de siempre.
+- La contraseña sale de `DEMO_CONTRASENA` (mínimo 12 caracteres, obligatoria, nunca en el repositorio).
 
 ### 4. Nombres, NIT, DPI y cuentas ficticios
 
@@ -93,69 +113,105 @@ No se puede comprobar contra un registro que un número no sea de nadie, y no se
 
 ### 5. Fechas
 
-Todo parte del **día de la demo** (`--dia`, por omisión hoy) y de `L0`, el lunes de su semana. Una función pura da las fechas:
+`--dia` es el día en que se enseña (por omisión, hoy) y **nunca es posterior a hoy**: el servidor rechaza lo futuro y faltaría parte de diciembre. Una función pura calcula las fechas desde el **lunes base**, `LB`:
 
-- La finca va por semanas desde `L0`; el comercio y la oficina, por meses completos (`M−4` a `M−1`).
-- `habil(fecha)`: si cae en domingo, asueto o víspera con medio asueto, usa el día hábil anterior. Asuetos nacionales de `/planilla/parametros/asuetos/calendario`, más 24 y 31 de diciembre completos.
-- `semanaLimpia(lunes)`: sin asueto ni víspera de lunes a sábado. **Solo se calculan, aprueban y pagan semanas limpias.** En las demás se anotan los días trabajados y su planilla no se crea.
-- Nada lleva fecha posterior al día real en que se corre: el servidor rechaza ventas futuras y los días de cuadrilla son de hoy o antes. Con `--dia` hasta 7 días adelante, la carga llega hasta hoy.
+| `--dia` | `LB` | Para qué |
+|---|---|---|
+| Del 4 al 31 de enero de 2027, si es hábil | **4-1-2027, fijo** | Enseñar. La historia de 2026 y sus cifras no cambian con el día |
+| Cualquier otro día permitido | El lunes de su semana | Solo ensayo. Avisa en la terminal y en la hoja de cifras: «No sirve para enseñar: la siembra o los meses quedan fuera de época» |
 
-Las fechas de abajo son las del **lunes 4 de enero de 2027** (`L0` = 4 de enero). El calendario de siembra es creíble para una demo entre enero y febrero; en otra época, el tabaco y el maíz saldrían
-sembrados fuera de tiempo. Mover el calendario agrícola se aplaza.
+- La finca va por semanas desde `LB` (empieza en `LB − 217 días`, el 1 de junio). El comercio y la oficina van por los cuatro meses completos antes de `LB`.
+- **Si se enseña después del 4 de enero**, a la finca se le agregan las semanas ya terminadas, con sus días de cuadrilla y su corte, y los días hábiles de la semana en curso antes de `--dia`. Siempre queda **sin aprobar la última semana terminada**
+  y sin depositar el último corte. En las tres empresas se paga además lo de diciembre que ya venció en enero (IGSS, ISR y retenciones; los plazos los confirma `contador-guatemala`). Lo del 31 de diciembre no cambia.
+- **El corte de papaya cae el mismo día de la semana que `--dia`**: el guion corta papaya «hoy».
+- `habil(fecha)`: si cae en domingo, asueto nacional, **fiesta local de la empresa** o 24 o 31 de diciembre, usa el día hábil anterior. Los asuetos se leen de Planilla.
+- Nadie trabaja en domingo ni en asueto, y el asueto se paga (PL-DESC-a). El 24 y el 31 de diciembre se anota «Medio día», por la mañana.
+
+Las fechas de abajo son las del **lunes 4 de enero de 2027**.
 
 ### 6. La finca, mes a mes
 
-Finca en Zacapa. Lotes en manzanas: M-1 (8, maíz), S-1 (3, milpa para silo), T-1 (8, tabaco), P-1 (3, papaya). La empresa empieza a usar Arrancar el 1 de junio y **enciende Planilla el 2 de noviembre**. Así ningún jornal se
-anota dos veces y El día de la cuadrilla cubre todo lo que se paga por planilla.
+Finca en Zacapa. Lotes en manzanas: M-1 (8, maíz), S-1 (3, milpa para picar), T-1 (**5**, tabaco), P-1 (3, papaya sembrada en enero de 2026). La empresa empieza a usar Arrancar el 1 de junio y **enciende Planilla el 2 de noviembre**.
+Así ningún jornal se anota dos veces y El día de la cuadrilla cubre todo lo que se paga por planilla.
 
 | Mes | Qué pasa |
 |---|---|
-| Junio | Banco Q90,000.00. P-1 entra con saldo inicial de Q46,500.00 y su presupuesto. Se siembra M-1. Compras: insumos de maíz 15,560.00, mecanización 4,800.00 (asignada a M-1), insumos de papaya 3,600.00 |
-| Julio | Se siembra S-1 el 20: insumos 5,835.00 y mecanización 1,800.00 |
+| Junio | Banco Q150,000.00. P-1 entra con saldo inicial de Q46,500.00 y su presupuesto. Siembra de M-1 del 8 al 12 y primera abonada. Compras de M-1: insumos 19,000.00 y mecanización 4,800.00 |
+| Julio | Segunda abonada de M-1. Se siembra S-1 el 20: insumos 7,125.00 y mecanización 1,800.00. Riego de auxilio de M-1, 2,000.00 |
 | Agosto | Labores y aplicaciones |
-| Septiembre | Primer corte de papaya, miércoles 9. Desde ahí, un corte por semana: 90 cajas a Q55.00. Insumos 3,600.00. Dobla de la milpa |
-| Octubre | Corte para silo (54 t) y venta a un ganadero a Q350.00 la tonelada; picadora 2,700.00. Tapisca de M-1 del 26 al 30: **400 qq**. Mecanización del tabaco 6,400.00 |
-| Noviembre | Desde el 2, El día de la cuadrilla: 12 jornaleros. Trasplante de T-1; insumos 22,400.00 y papaya 3,600.00. Ventas de maíz: 160 qq de contado a un coyote y 140 qq al crédito a un intermediario |
-| Diciembre | Venta de los últimos 100 qq al crédito. El intermediario paga; el segundo comprador abona 10,000.00. Declaración del IGSS de noviembre. **Se cierra M-1 el 18** |
+| Septiembre | Primer corte de papaya el lunes 7, y de ahí uno por semana. Dobla de M-1 en la segunda quincena. Empieza el semillero de tabaco |
+| Octubre | Corte de S-1 entre el 12 y el 16 (**60 t**) y venta a un ganadero a Q350.00; picadora 2,700.00. Tapisca de M-1 del 26 al 31: **440 qq**; costales 1,540.00. Mecanización de T-1 6,400.00. El 31 termina la cuadrilla de temporada y se le pagan sus prestaciones |
+| Noviembre | Desde el 2, El día de la cuadrilla: 12 jornaleros. Trasplante de T-1 en la primera quincena; insumos 22,400.00. Desgrane de M-1, 2,640.00. Maíz: 200 qq de contado a un coyote (dos ventas) y 140 qq al crédito a un intermediario |
+| Diciembre | Venta de los últimos 100 qq al crédito. El intermediario paga 24,500.00; el segundo comprador abona 10,000.00. **Aguinaldo el 7.** El 8 es la fiesta de Zacapa. IGSS de noviembre. **Se cierra M-1 el 18** |
 | Enero | El día de la demo se anota en vivo |
+
+Cada mes, además: insumos de papaya 3,600.00; riego 1,200.00 hasta octubre y 2,400.00 desde noviembre, cuando también lleva T-1; y el 5 % de pequeño contribuyente sobre lo vendido el mes anterior.
+
+**Jornales antes de Planilla: 360, es decir 60 semanas completas de una persona.** Eran 362. El séptimo de la tarifa solo es exacto en semanas de seis días, y 362 no se divide entre seis. M-1 y S-1 conservan los suyos.
+
+| | Junio | Julio | Agosto | Septiembre | Octubre | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| M-1 | 66 | 42 | 14 | 14 | 40 | 176 |
+| S-1 | 0 | 14 | 10 | 0 | 12 | 36 |
+| P-1 | 18 | 16 | 30 | 28 | 26 | 118 |
+| T-1, semillero | 0 | 0 | 0 | 6 | 24 | 30 |
+| **Total** | 84 | 72 | 54 | 48 | 102 | **360** |
+
+- Bruto 57,258.00, menos 2,596.55 de cuota laboral: **54,661.45** netos. Se pagan **por quincena**, porque la ley no permite plazos mayores (Código de Trabajo, art. 92). Son notas de débito con el concepto «Jornales de campo».
+- IGSS e IRTRA de esos meses: 8,870.20, cada uno antes del día 20 del mes siguiente.
+- Prestaciones de la cuadrilla de temporada: **16,423.31**, el mismo 30.55 % que ya está en el costo. `abogado-laboral-guatemala` confirma el monto; sin indemnización serían 11,197.96. Los 12 de Planilla son otras personas.
 
 **M-1, la siembra que enseña ganancia** (toda su mano de obra es anterior al 2 de noviembre, con origen Cultivos):
 
 | Concepto | Cálculo | Q |
 |---|---|---:|
-| Jornales | 176 × 136.33 | 23,994.08 |
-| Prestaciones | 176 × 128.00 × 30.55 % | 6,882.30 |
-| Cuotas patronales | 176 × 128.00 × 12.67 % | 2,854.30 |
-| Insumos | 8 bolsas de semilla × 625 + 16 qq de 15-15-15 × 310 + 16 qq de urea × 295 + 16 L de herbicida × 55 | 15,560.00 |
+| Jornales, con séptimo | 176 × 159.05 | 27,992.80 |
+| Prestaciones | 176 × 149.33 × 30.55 % | 8,029.18 |
+| Cuotas patronales | 176 × 149.33 × 11.67 % | 3,067.12 |
+| Insumos | 8 bolsas de semilla × 625 + 24 qq de 15-15-15 × 310 + 16 qq de urea × 295 + 16 L de herbicida × 55 + insecticida 8 mz × 120 + 440 costales × 3.50 | 20,540.00 |
 | Mecanización | Factura asignada | 4,800.00 |
-| **Costo** | Q135.23 por quintal | **54,090.68** |
-| **Venta** | 400 qq × 175.00 | **70,000.00** |
-| **Ganancia** | 22.7 % | **15,909.32** |
+| Desgrane con máquina | 440 qq × 6.00 | 2,640.00 |
+| Riego de auxilio | Factura asignada | 2,000.00 |
+| **Costo** | Q156.98 por quintal | **69,069.10** |
+| **Venta** | 440 qq (55 por manzana) × 175.00 | **77,000.00** |
+| **Ganancia** | 10.3 % | **7,930.90** |
 
-El redondeo de las cargas es por labor: repartido en varias labores puede variar unos centavos. La prueba suma las labores reales con `costoDeLabor` y exige igualdad exacta contra esa suma, no contra la tabla.
-S-1 cierra casi a la par: costo 17,234.45, venta 18,900.00, ganancia 1,665.55. Sirve para mostrar una siembra que apenas sale.
+- Es la ganancia **antes del 5 % del IVA**, que son 3,850.00. No incluye renta de la tierra (es propia), administración ni el trabajo de la dueña.
+- El redondeo de las cargas es por labor: repartido en varias labores puede variar unos centavos. La prueba suma las labores reales con `costoDeLabor` y exige igualdad exacta contra esa suma, no contra la tabla.
+
+**S-1** cierra casi a la par: mano de obra 7,995.50 + insumos 7,125.00 + mecanización y picadora 4,500.00 = 19,620.50; venta 60 t × 350.00 = 21,000.00; ganancia **1,379.50**. El producto se llama «Maíz picado para silo (verde)»: se vende recién
+picado, sin fermentar y sin merma. No entra en el guion principal. **Se programa de última**, pero sus datos se cargan en su fecha, porque el kardex lo necesita; quitarla es quitar su tabla de datos.
+
+**P-1.** Cortes de 30, 40, 50, 60, 70 y 80 cajas y después 11 de 90: **1,320 cajas** a Q55.00. La caja es de 12 a 13 frutas medianas. **T-1.** Producción esperada: 150 qq de tabaco curado (30 por manzana). De T-1 y P-1 se enseñan las tres cifras
+(registrado, estimado y total), que dicen que no incluyen la mano de obra de la cuadrilla. **No se enseña su ganancia.**
 
 **Otras cifras al cerrar la carga:**
 
 | Cifra | Q | De dónde sale |
 |---|---:|---|
-| Ventas | 173,050.00 | Maíz 70,000 + silo 18,900 + papaya 17 × 4,950. Bajo el techo de 500,285 |
+| Ventas | 170,600.00 | Maíz 77,000 + maíz picado 21,000 + papaya 72,600. Bajo el techo de 2026 (500,285) |
+| 5 % de pequeño contribuyente | 8,530.00 | Septiembre 495.00, octubre 1,957.50, noviembre 4,212.50 y diciembre 1,865.00. Los tres primeros están pagados (6,665.00) |
 | Por cobrar | 7,500.00 | 17,500 − 10,000 |
 | Dinero guardado sin depositar | 4,950.00 | El último corte de papaya; los otros 16 se depositaron dos días después |
 | Por pagar | 10,000.00 | De los insumos de tabaco se pagaron 12,400 |
-| Jornales pagados antes de Planilla | 49,351.46 | 362 × 136.33: junio 84, julio 74, agosto 54, septiembre 50, octubre 100. Notas de débito con el concepto «Jornales de campo» |
 | Recibo semanal de quien fue seis días por jornal | 911.05 | 6 × 128.00 + séptimo 128.00 + bonificación 58.33 − IGSS 43.28 **[M]** |
-| Banco al final | 67,831.54 | **Solo si los 12 cobraran 911.05 en las seis semanas pagadas** y el IGSS de noviembre fuera 7,526.40. La comprobación usa los recibos reales |
+| IGSS e IRTRA de noviembre | 7,096.32 | 16.50 % de 43,008.00 (cuatro semanas) |
+| Aguinaldo al 30 de noviembre | 3,711.96 | 12 × 309.33 |
+| Banco al final | **26,855.96** | Con 911.05 para los 12 en las ocho semanas pagadas. La comprobación usa los recibos reales |
 
-- El saldo del banco nunca baja de Q25,903.04 (10 de septiembre) con esos supuestos.
-- Hay siete semanas limpias, del 2 de noviembre al 20 de diciembre. Seis quedan aprobadas y pagadas con retiro, reparto y constancia. **La séptima queda calculada y sin aprobar**, para aprobarla en vivo.
-- Las tres formas de pago: por día (limpia, trasplante), por hora (riego) y destajo (corte de papaya por caja). Cinco labores con el jornal, el precio por hora y el destajo ya puestos.
-- Seis días de ocho horas: es la jornada que supone el diseño de la cuadrilla; la confirma `abogado-laboral-guatemala` para trabajo agrícola.
-- T-1 y P-1 enseñan las tres cifras (registrado, estimado y total) y dicen que no incluyen la mano de obra de la cuadrilla. **No se enseña su ganancia.**
+- El banco nunca baja de **Q24,012.58** (7 de diciembre). El representante pidió al menos 15,000.00. Se empieza con 150,000.00 y no con menos para que el piso aguante aunque el corte, y con él su depósito, caiga otro día.
+- Quien corta papaya gana algo más que el jornal: por eso el banco real terminará unos Q650 abajo de la tabla.
+- **Semanas de planilla:** nueve, del 2 de noviembre al 3 de enero. Ocho quedan aprobadas y pagadas, hasta la del 21 al 27 de diciembre, con retiro, reparto y constancia. **La novena queda calculada y sin aprobar**, para aprobarla en vivo.
+- Las semanas del 8 de diciembre, de Navidad y de Año Nuevo deben dar también 911.05 a quien no faltó **[M]**. Si no lo dan, es un defecto de Planilla con su propio paso: no se ajustan los datos para taparlo.
+- **Aguinaldo:** novedad en la planilla ordinaria del 30 de noviembre al 6 de diciembre, pagada el 7, con su período de prestación (1-12-2025). El concepto no cotiza. **[M]** Si la ruta no lo permite, no se simula: queda provisionado y se dice.
+- **Formas de pago:** por día (trasplante; limpia hasta principios de diciembre; después capado y deshije), riego por hora a **Q16.00**, siempre de día, y corte de papaya a **Q6.50 la caja** con cuatro personas (90 cajas son 146.25 por persona, sobre el mínimo).
+  Cinco labores con esos precios ya puestos.
+- **Ficha de cada jornalero:** tiempo indefinido, fecha de ingreso, jornal, jornada diurna de ocho horas por seis días, afiliación al IGSS y fecha de nacimiento de un mayor de edad.
 
 ### 7. El comercio, mes a mes
 
-Vende materiales en el mostrador e instala. Seis artículos con existencia: cemento, varilla, pintura, cable, foco y llave.
+Ferretería en Chiquimula: vende materiales en el mostrador e instala. Seis artículos con existencia: cemento, varilla, pintura, cable, foco y llave. Trabajan **dos personas**, con 4,200.00 más 250.00 de bonificación cada una y 44 horas efectivas,
+pagadas como 48.
 
 Venta de un mes normal, con IVA: cemento 120 × 95, varilla 100 × 38, pintura 16 × 195, cable 8 × 420, foco 60 × 22 y llave 20 × 65 = **Q24,300.00**. Costo sin IVA (72, 28, 140, 310, 14 y 45): **Q17,900.00**. Cemento,
 varilla y llaves (16,500) se venden de contado; pintura, cable y focos (7,800), al crédito a dos clientes.
@@ -168,50 +224,80 @@ varilla y llaves (16,500) se venden de contado; pintura, cable y focos (7,800), 
 | Facturas de servicio (tres clientes) | 8,960 | 8,960 | 8,960 | 8,960 |
 | Costo de lo vendido | 17,900 | 17,900 | 26,850 | 35,800 |
 | Compra a 30 días, con IVA | 20,048 | 30,072 | 40,096 | 20,048 |
+| Sueldos líquidos | 8,494.28 | 8,494.28 | 8,494.28 | 8,494.28 |
+| IGSS, IRTRA e INTECAP del mes anterior | 1,470.00 | 1,470.00 | 1,470.00 | 1,470.00 |
+| Aguinaldo, antes del 15 | | | | 8,400.00 |
 | Existencia al final | 17,900 | 26,850 | 35,800 | **17,900** |
 | Por cobrar al final | 16,760 | 16,760 | 20,660 | **24,560** |
 | Por pagar al final | 20,048 | 30,072 | 40,096 | **20,048** |
-| Banco más dinero guardado | 61,100 | 63,392 | 63,910 | **66,554** |
+| Banco más dinero guardado | 58,135.72 | 57,463.44 | 55,017.16 | **46,296.88** |
 
-- Saldos iniciales al 1 de septiembre: banco 60,000.00; existencia 17,900.00; por cobrar 6,720.00; por pagar 11,200.00. Los dos últimos se saldan en septiembre.
-- Lo del crédito y las compras se paga el mes siguiente. Cada mes salen además alquiler 3,360.00, luz 560.00 y sueldos 7,000.00; los sueldos son nota de débito, porque la cuenta no lleva Planilla.
-- El efectivo se deposita cada semana. El del último día queda guardado: los medios se ven y la suma con el banco sigue siendo 66,554.00.
-- Ventas del mostrador: 133,650.00. Sin IVA, 119,330.36; costo 98,450.00; **ganancia bruta 20,880.36**.
-- Se reparten en unas 24 ventas al mes. La última lleva el resto, para que cantidades y totales den exacto.
+- Saldos iniciales al 1 de septiembre: banco 60,000.00; existencia 17,900.00; por cobrar 6,720.00; por pagar 11,200.00. Los dos últimos se saldan en septiembre. La empresa ya operaba: por eso en septiembre paga el IGSS de agosto, y el aguinaldo es
+  de año completo.
+- Lo del crédito y las compras se paga el mes siguiente. Cada mes salen además alquiler 3,360.00 y luz 560.00. Sueldos, IGSS y aguinaldo son notas de débito, porque la cuenta no lleva Planilla. La cuota de diciembre (1,470.00) se paga en enero.
+- El efectivo se deposita cada semana. El del último día queda guardado: los medios se ven y la suma con el banco sigue siendo 46,296.88.
+- Se reparten en unas 24 ventas al mes. La última lleva el resto, para que cantidades y totales den exacto. **Ninguna de contado pasa de Q5,000.00.** Lo del crédito se cobra por transferencia, que entra a Bancos.
 - Sin tarjeta (CXC-5t). Sin impuestos pagados: por eso el banco no se presenta como utilidad.
+
+**Margen del mostrador en los cuatro meses**, como sale en «Ventas por producto» (no hay una pantalla con la ganancia total). Vendido 133,650.00; sin IVA, 119,330.36; costo 98,450.00; diferencia 20,880.36.
+
+| Cemento | Varilla | Pintura | Cable | Foco | Llave |
+|---:|---:|---:|---:|---:|---:|
+| 8,462.14 | 3,260.71 | 3,001.43 | 2,860.00 | 1,862.14 | 1,433.93 |
+
+El IVA se redondea por venta: las cifras exactas las fija `datos.ts` con las líneas reales.
 
 ### 8. La oficina contable, mes a mes
 
-**Empresa A.** Contabilidad desde el 1 de septiembre, con apertura desde la carga: Bancos 80,000.00 contra Capital, que deja en cero el puente de apertura. Cada mes, de septiembre a diciembre:
+**Empresa A**, Mantenimientos Jocotal: presta servicios y no lleva inventario. **Inicia operaciones el 1 de septiembre**, con apertura desde la carga: Bancos 80,000.00 contra Capital, que deja en cero el puente de apertura. Cada mes, de septiembre a
+diciembre:
 
 | Hecho | Q | Cómo llega a Contabilidad |
 |---|---:|---|
-| Facturas de venta | 40,000.00 + IVA 4,800.00 | Libro de ventas y una partida manual mensual |
+| Facturas de venta | 40,000.00 + IVA 4,800.00 | Libro de ventas y la partida manual 1 |
 | Compras y gastos, alquiler incluido | 18,000.00 + IVA 2,160.00 | Solas, desde Libro de compras |
-| Cobro y pago de lo del mes anterior | 44,800.00 y 20,160.00 | Solos, desde Bancos y Cuentas por pagar |
+| De ellos, el alquiler | 3,000.00 + IVA 360.00, menos **150.00** de ISR retenido (5 %) | Sola; la retención se entera el mes siguiente |
+| Cobro de lo del mes anterior | 44,800.00 | Solo, desde Bancos |
+| Pago de lo del mes anterior | 20,010.00 a proveedores y 150.00 de retención | Solos, desde Cuentas por pagar y Bancos |
 | Planilla: dos personas, sueldos 4,200.00 y 6,000.00 más 250.00 de bonificación cada una | Líquido 10,207.34 | Sola |
 | Cuota laboral 492.66 y patronal 1,292.34 | 1,785.00 | Sola; se paga el mes siguiente |
-| IVA por pagar | 2,640.00 | En la partida manual; se paga el mes siguiente |
-| ISR opcional simplificado: 5 % de 30,000 y 7 % de 10,000 | 2,200.00 | En la partida manual; se paga el mes siguiente |
+| IVA por pagar | 2,640.00 | Partida manual 2; se paga el mes siguiente |
+| ISR opcional simplificado: 5 % de 30,000 y 7 % de 10,000 | 2,200.00 | Partida manual 3; se paga el mes siguiente |
+| Aguinaldo al 30 de noviembre, solo en diciembre | 2,543.01 (10,200 × 91 ÷ 365) | Sola, contra su provisión |
 
-Las dos personas entran el 1 de septiembre. Con cuatro meses de sueldo en el año, la retención de ISR esperada es cero **[M]**.
+**Las tres partidas manuales** llevan fecha del último día del mes y el Libro de ventas como respaldo:
+
+| # | Partida | Debe | Haber |
+|---|---|---|---|
+| 1 | Ventas del mes | Clientes 44,800.00, una línea por cliente con su tercero | Ventas 40,000.00 e IVA débito fiscal 4,800.00 |
+| 2 | Liquidación del IVA | IVA débito fiscal 4,800.00 | IVA crédito fiscal 2,160.00 e IVA por pagar 2,640.00 |
+| 3 | ISR del mes | Gasto de ISR 2,200.00 | ISR por pagar 2,200.00 |
+
+- Los pagos de impuestos en Bancos llevan conceptos enlazados a IVA por pagar, ISR por pagar y Retenciones de ISR por pagar. Con VCJ-12 solo se quita la partida 1.
+- **Aguinaldo:** la planilla de A es mensual y la de diciembre saldría tarde. Va en una **complementaria de noviembre** pagada antes del 15 de diciembre, creada antes de cerrar noviembre **[M]**. Vale lo mismo que en la finca si la ruta no lo permite.
+- Las dos personas entran el 1 de septiembre, con contrato escrito. Con cuatro meses de sueldo en el año, la retención de ISR esperada es cero **[M]**.
 
 | Saldo de A al final del mes | Septiembre | Octubre | Noviembre | Diciembre |
 |---|---:|---:|---:|---:|
-| Bancos | 69,792.66 | 77,600.32 | 85,407.98 | **93,215.64** |
+| Bancos | 69,792.66 | 77,600.32 | 85,407.98 | **90,672.63** |
 | Clientes | 44,800.00 | 44,800.00 | 44,800.00 | 44,800.00 |
-| Proveedores | 20,160.00 | 20,160.00 | 20,160.00 | 20,160.00 |
+| Proveedores | 20,010.00 | 20,010.00 | 20,010.00 | 20,010.00 |
+| Retenciones de ISR por pagar | 150.00 | 150.00 | 150.00 | 150.00 |
 
-En diciembre, el resultado acumulado **antes de provisiones laborales** es Q31,230.64 y el patrimonio, Q111,230.64. Es igual a 93,215.64 + 44,800.00 − 20,160.00 − 2,640.00 − 2,200.00 − 1,785.00. Las provisiones
-de aguinaldo, Bono 14, vacaciones e indemnización las calcula la aplicación y bajan los dos. Septiembre, octubre y noviembre quedan **cerrados**; diciembre queda listo para cerrar en vivo.
+En diciembre, el resultado acumulado **antes de provisiones laborales** es Q31,230.64 y el patrimonio, Q111,230.64. Es igual a 90,672.63 + 44,800.00 + 2,543.01 de provisión ya usada − 20,010.00 − 150.00 − 2,640.00 − 2,200.00 − 1,785.00. Las
+provisiones de aguinaldo, Bono 14, vacaciones e indemnización las calcula la aplicación y bajan los dos. Septiembre, octubre y noviembre quedan **cerrados**; diciembre queda listo para cerrar en vivo. Se cierra el **mes**, no el ejercicio.
 
-**Empresa B** (noviembre y diciembre, sin planilla): apertura 25,000.00. Cada mes vende 12,000.00 + 1,440.00 y gasta 4,000.00 + 480.00; IVA 960.00 e ISR 600.00. Bancos en diciembre: **32,400.00**. Resultado 14,800.00 y patrimonio
-39,800.00.
+**Bandeja de la SAT de A:** tres DTE recibidos ficticios de enero, importados y **sin registrar**, para el guion. Uno es del arrendante, con retención. Llevan fecha entre el 2 de enero y `--dia`, y no mueven diciembre.
+
+**Empresa B, sobre utilidades** (noviembre y diciembre, sin planilla): apertura 25,000.00. Cada mes vende 12,000.00 + 1,440.00 y gasta 4,000.00 + 480.00; IVA 960.00. En diciembre, provisión del ISR: 25 % de 16,000.00 = 4,000.00. Bancos
+**33,000.00**, resultado **12,000.00** y patrimonio **37,000.00** (33,000 + 13,440 − 4,480 − 960 − 4,000). El ISO no aplicaría por ser empresa nueva (Decreto 73-2008, por cotejar). Se carga de última.
 
 **Empresa C** (noviembre y diciembre): solo libros y Bancos, **sin iniciar Contabilidad**. Ventas 18,000.00 y compras 6,000.00 al mes, cuota de 900.00 pagada el mes siguiente. Banco: 10,000.00 al inicio y **33,100.00** al final.
 
-**Nomenclatura.** El sistema no trae una. El cargador importa por Excel unas 45 cuentas y sus enlaces, con las mismas rutas que usaría un contador. El archivo se queda en la carpeta de la demo; ofrecerlo como plantilla del producto
-es otra decisión.
+**Nomenclatura.** El sistema no trae una. El cargador importa por Excel unas 45 cuentas y sus enlaces, con las mismas rutas que usaría un contador. No pueden faltar: Bancos; Clientes con tercero; IVA crédito e IVA débito, separadas; Proveedores; IVA por
+pagar; ISR por pagar; Retenciones de ISR por pagar; Sueldos por pagar; Cuotas del IGSS por pagar; las cuatro provisiones laborales; Capital; Reserva legal; Resultados acumulados; Resultado del ejercicio; Puente de apertura; Ventas; Sueldos; Bonificación
+incentivo; Cuotas patronales; el gasto de cada prestación; Alquiler; Servicios; Honorarios; Gastos bancarios; y Gasto de ISR, en su propio renglón después del resultado de operación. El archivo se queda en la carpeta de la demo; ofrecerlo como plantilla del
+producto es otra decisión.
 
 ### 9. Cómo se carga
 
@@ -220,22 +306,26 @@ npm run demo:cargar -w servidor -- --dia 2027-01-04   # crea la base, migra, sie
 npm run demo:comprobar -w servidor                    # solo la comprobación, sin escribir
 npm run demo:reponer -w servidor                      # vuelve a dejarla recién cargada, desde su copia
 npm run demo:servir -w servidor                       # API y PWA juntas en :3110, con la base de la demo
-npm run demo:borrar -w servidor                       # borra las dos bases y las carpetas de archivos
+npm run demo:borrar -w servidor                       # borra las dos bases y la carpeta propia de la demo
 ```
 
 **Cómo funciona:**
 
-1. `entorno.ts` revisa las barreras y arma las variables **antes** de importar la aplicación: `DATABASE_URL` y `DATABASE_URL_PROPIETARIO` hacia `arrancar_demo`, `RUTA_ALMACENAMIENTO` y `RUTA_CONFIG_INSTALACION` en una carpeta propia que ignora Git. En
-   el proceso que carga va `NODE_ENV=test`, que hoy solo apaga el registro.
+1. `entorno.ts` revisa las barreras y arma las variables **antes** de importar la aplicación: `DATABASE_URL` y `DATABASE_URL_PROPIETARIO` hacia `arrancar_demo`, `RUTA_ALMACENAMIENTO` y `RUTA_CONFIG_INSTALACION` en una carpeta propia que ignora Git. También fija
+   `URL_PUBLICA=http://localhost:3110`, `PUERTO` y `RUTA_CLIENTE`, sin tomarlas del `.env` de desarrollo. En el proceso que carga va `NODE_ENV=test`, que hoy solo apaga el registro.
 2. Si la base existe, la borra y la crea otra vez, con el orden de `crearBase`: dueño, `grant connect` y `revoke temporary`. Migra y siembra el usuario de soporte.
 3. `construirAplicacion()` en el mismo proceso, y todo lo demás con `app.inject`: las mismas rutas, guardias, RLS y casos de uso que la pantalla. **Nada de SQL en los datos.** El único SQL es crear, copiar y borrar bases.
-4. Soporte da de alta la cuenta; después cada usuario inicia sesión **una vez** y reutiliza su cookie, porque el inicio de sesión admite 10 intentos por minuto. Las importaciones se quedan en 5 con su ensayo por minuto.
+4. Soporte da de alta la cuenta; después cada usuario inicia sesión **una vez** y reutiliza su cookie, porque el inicio de sesión admite 10 intentos por minuto. Las importaciones se quedan en 5 con su ensayo por minuto. Hay más topes (autorizaciones 20, reportes de
+   cartera 30, subidas 30, exportaciones 10): ante un **429**, que no procesó nada, `cliente.ts` espera lo que pide la respuesta y reintenta; es la única respuesta inesperada que no detiene la carga.
 5. Las tres empresas se cargan una tras otra y cada una en orden de fecha. El orden importa: el kardex y los correlativos lo necesitan.
-6. Corre la comprobación. **Solo si pasa**, copia la base a `arrancar_demo_copia` y también sus archivos; `demo:reponer` usa esa copia.
+6. Corre la comprobación. **Solo si pasa**, copia la base a `arrancar_demo_copia`; `demo:reponer` usa esa copia. No se copian archivos: la demo no lleva adjuntos.
 
+- **`demo:servir`** compila antes el cliente, o se detiene y dice cómo hacerlo: sin esa carpeta solo responde `/api`. No corre `principal.ts`: ni correo ni carga del Banguat. No usa `NODE_ENV=production`, para que la cookie sirva sin https.
+- **Reponer o borrar con la demo abierta:** PostgreSQL no copia ni borra una base en uso. La orden se niega y pide cerrar `demo:servir`.
+- **Las cargas completas no entran a la suite común.** Corren a pedido, con `demo:cargar`, que ya comprueba todo.
 - **Es repetible:** cantidades y nombres salen de tablas fijas, sin azar; dos cargas con el mismo `--dia` el mismo día real dan las mismas cifras. Los identificadores sí cambian.
 - **Si algo falla,** se detiene en la primera respuesta inesperada y dice empresa, paso, ruta y mensaje. No continúa a medias ni deja copia. No escribe contraseñas ni cookies.
-- **Cuánto tarda:** no se ha medido. La cuenta de solicitudes da unas 1,000 (finca 450, comercio 250, oficina 300), más crear y migrar la base. Meta: **menos de 10 minutos** la carga y menos de 1 la reposición **[M]**. No corre a la vez que
+- **Cuánto tarda:** no se ha medido. La cuenta de solicitudes da unas 1,100 (finca 500, comercio 280, oficina 320), más crear y migrar la base. Meta: **menos de 10 minutos** la carga y menos de 1 la reposición **[M]**. No corre a la vez que
   la suite completa.
 
 **Barreras contra producción.** Se revisan todas antes de abrir una conexión de escritura, y también al borrar:
@@ -243,11 +333,12 @@ npm run demo:borrar -w servidor                       # borra las dos bases y la
 | # | Se niega si |
 |---|---|
 | B1 | El `NODE_ENV` recibido es `production` |
-| B2 | El servidor de la base no es `localhost`, `127.0.0.1` ni `::1` |
-| B3 | El nombre de la base no es exactamente `arrancar_demo` o `arrancar_demo_copia`. Está fijo en el código; no hay opción para cambiarlo |
+| B2 | El servidor de `DATABASE_URL` **o** de `DATABASE_URL_PROPIETARIO` no es `localhost`, `127.0.0.1` ni `::1`, o las dos no llevan el mismo servidor y puerto |
+| B3 | El nombre de la base no es exactamente `arrancar_demo` o `arrancar_demo_copia`. Está fijo en el código, sin opción para cambiarlo, y se revisa en las dos direcciones |
 | B4 | La base ya existe y tiene alguna cuenta que no es de las tres |
 | B5 | Falta `DEMO_CONTRASENA` |
 | B6 | El código no está: `src/demo` queda fuera de `tsconfig.construccion.json`, así que **no llega a `dist` ni a la imagen**. Una prueba lo revisa |
+| B7 | La carpeta que se va a borrar no es la propia de la demo, con su ruta fija |
 
 B2 no distingue un túnel hacia un servidor real; B3 y B4 cubren ese caso.
 
@@ -259,72 +350,104 @@ Lee por la API con el propietario de cada empresa. Compara en centavos y con tol
 
 | Empresa | Qué se compara |
 |---|---|
-| Todas | Entradas menos salidas de cada cuenta contra el saldo de Bancos; por pagar contra documentos menos pagos; ningún saldo de banco negativo en ninguna fecha |
+| Todas | Entradas menos salidas de cada cuenta contra el saldo de Bancos; por pagar contra documentos menos pagos; ningún saldo de banco negativo en ninguna fecha, y el de la finca nunca bajo 15,000.00 |
 | Finca y comercio | `cuadre-del-kardex` sin diferencias; existencia por artículo = entradas − salidas, nunca negativa; nada «Por descargar» |
 | Finca y comercio | Continuidad de las numeraciones: sin faltantes ni documentos por revisar (se carga en orden de fecha) |
 | Finca y comercio | Por cobrar = ventas al crédito y facturas − cobros; `antiguedad` = `saldos-por-cliente`; depósitos de Ventas y cobros = sus movimientos en Bancos |
 | Finca | Cada planilla = suma de sus recibos; lo entregado = lo retirado; retiros abiertos, 0 |
 | Finca | Novedades de una semana pagada = las de sus días de cuadrilla: ni faltan ni sobran |
-| Finca | Costo de M-1 = labores + insumos + asignaciones; 400 qq cosechados = 400 vendidos; ganancia = venta − costo |
+| Finca | Costo de M-1 = labores + insumos + asignaciones; 440 qq cosechados = 440 vendidos; ganancia = venta − costo |
+| Finca | 5 % pagado de cada mes = 5 % de sus ventas; cuota del IGSS de noviembre = 16.50 % de su base |
+| Finca | Papaya: 1,320 cajas cosechadas = 1,320 vendidas; ningún corte en domingo ni asueto |
+| Finca | Semanas de planilla sin hueco; solo la última terminada está sin aprobar; aguinaldo pagado a los 12 antes del 15 de diciembre |
 | Finca | Ningún jornal con origen Cultivos desde `origen_desde`; ningún día de cuadrilla antes |
-| Comercio | Las cuatro columnas del punto 7, mes por mes |
+| Comercio | Las cuatro columnas del punto 7, mes por mes; ninguna venta de contado sobre 5,000.00 |
 | A y B | Cuadraturas a cada fin de mes: `cuadra: true`, sin diferencias, `sinEnlace` vacío y `pendientes` vacío |
 | A y B | Hechos sin partida: 0; balance de comprobación con Debe = Haber; puente de apertura en 0.00 |
-| A | Meses `M−4` a `M−2` cerrados; la revisión de `M−1`, sin hallazgos que impidan cerrar |
-| A | Libro de ventas del mes = haber de Ventas en su partida manual. **Es el único enlace hecho a mano y por eso se revisa aparte** |
+| A | Los tres primeros meses cerrados; la revisión del cuarto (diciembre), sin hallazgos que impidan cerrar |
+| A, cada mes | Ventas del mayor = Libro de ventas sin IVA. **Es un enlace hecho a mano y por eso se revisa aparte** |
+| A, cada mes | IVA débito y crédito en cero después de liquidar; IVA por pagar = datos del SAT-2237; ISR por pagar = «ISR mensual» del Libro de ventas |
+| A, cada mes | Retenciones por pagar = retenciones del Libro de compras; Clientes del mayor = facturas − cobros, cliente por cliente |
+| Comercio y B | Ninguna retención propuesta: todos sus proveedores van sobre utilidades |
+| A | Tres DTE de enero en la bandeja, sin registrar |
 | A | Líquidos y cuotas de Planilla = Sueldos y Cuotas por pagar en el mayor |
 
 Además imprime una hoja con las cifras que el guion menciona, para tenerla a mano en la reunión.
 
 ### 11. Los guiones
 
-Antes de cada reunión: `demo:reponer`, `demo:servir`, sesiones ya abiertas en dos ventanas y el celular en la misma red. Al celular no se le instala la PWA: el navegador solo lo permite con `https` o en la propia computadora.
+**Antes de cada reunión:** `demo:reponer`, `demo:servir` y sesiones ya abiertas en **dos perfiles del navegador** (o uno normal y uno privado), ninguno el de desarrollo: la cookie se llama igual en todos los puertos y una sesión cierra la otra.
+
+**Celular.** Por `http` a la dirección de la computadora **no funciona**: la página puede salir en blanco, el servidor rechaza un origen distinto de `URL_PUBLICA` y faltan funciones del navegador que usa la cuadrilla.
+
+1. **Por cable USB:** depuración USB activada y `adb reverse tcp:3110 tcp:3110` desde Windows. El celular abre `http://localhost:3110`, el mismo origen que la computadora. No necesita red ni certificado, tampoco en la finca.
+2. Si no funciona o es iPhone: https local con Caddy y su certificado instalado en el celular. Los dos equipos entran por esa dirección y `URL_PUBLICA` es esa.
+3. Último recurso: la ventana de la computadora a 360 px.
+
+DEMO-1 lo prueba en un celular real: iniciar sesión, ver los estilos y guardar **[M]**.
+
+**En las tres se dice abiertamente (D3):**
+
+- «Todavía faltan la factura electrónica, la contabilidad automática de las ventas y el pago por lote del aguinaldo y del Bono 14.»
+- «El sistema prepara los datos de las declaraciones; no las presenta.»
+
+En finca y comercio, además: «Este comprobante no sustituye la factura. Mientras se conecta el certificador, la factura se emite aparte.»
+
+**En las tres se evita:** `supergod`, la auditoría y las horas de registro, y cualquier dato real del cliente.
 
 #### Finca (18 minutos)
 
 | Min. | Pantalla | Qué se hace y se dice |
 |---:|---|---|
 | 0–1 | Inicio | «Esta finca siembra tabaco, milpa y papaya. Los datos son inventados.» |
-| 1–6 | **El día de la cuadrilla**, en el celular, como `fincacaporal` | Se anota **hoy**: 12 personas propuestas de la vez anterior, limpia por día, riego por hora y corte de papaya por caja. «Se escribe una vez: de aquí salen el pago y el costo.» El caporal no ve montos |
-| 6–9 | Planillas | La semana ya calculada: recibo con séptimo, bonificación e IGSS. La aprueba `fincaduena`. «Quien calcula no aprueba.» |
-| 9–13 | Ciclos → **M-1** → Rentabilidad | «Le costó Q135.23 el quintal, lo vendió a Q175.00 y le quedaron Q15,909.32.» |
-| 13–14 | Ciclos → T-1 | Costo registrado, estimado y total. «Va en curso; todavía no se habla de ganancia.» |
-| 14–17 | Venta de papaya a un coyote y Por cobrar | Venta de contado y el saldo de Q7,500.00 |
+| 1–6 | **El día de la cuadrilla**, en el celular, como `fincacaporal` | Se anota **hoy**: 12 personas propuestas de la vez anterior. T-1, capado o deshije por día; riego por hora; P-1, corte por caja. «Se escribe una vez: de aquí salen el pago y el costo. Cada persona recibe su recibo con días, séptimo, bonificación y descuentos.» El caporal no ve montos |
+| 6–9 | Planillas | La última semana terminada, ya calculada, con su asueto pagado: recibo con séptimo, bonificación e IGSS. La aprueba `fincaduena`. «Quien calcula no aprueba.» |
+| 9–13 | Ciclos → **M-1** → Rentabilidad | «Le costó Q156.98 el quintal, lo vendió a Q175.00 y le quedaron Q7,930.90: la ganancia de la siembra, antes del 5 % del IVA. No incluye renta de la tierra, administración ni el trabajo de la dueña.» |
+| 13–14 | Ciclos → T-1 | Costo registrado, estimado y total. «Va en curso; todavía no se habla de ganancia. Se registra igual si vende por contrato o a un intermediario.» |
+| 14–17 | Campo → **Cosecha**, venta de papaya a un coyote y Por cobrar | **Primero** se registra la cosecha de hoy, 90 cajas en P-1; después se venden de contado (4,950.00, sin segunda persona). La frase de la factura y el saldo de Q7,500.00 |
 | 17–18 | Bancos y Por pagar | Lo que hay y lo que se debe |
 
-**Se evita:** aprobar o pagar la semana de Navidad o Año Nuevo; anotar en domingo, asueto o sábado de medio día; «Vino unas horas»; horas extra en labores peligrosas o a destajo; cambiar a alguien de grupo; comida, montos fijos y comisiones;
-renta en especie; la ganancia de T-1 y P-1; vender varios lotes en una línea; cables y pantes.
+**Si preguntan:**
+
+- *«Yo pago menos de Q128.»* «La tarifa es de cada finca. Esta usa una que cumple el mínimo.»
+- *«No tengo a todos en el IGSS.»* «El programa lo registra y le avisa.» No se sugiere que omitirlo esté bien.
+- *Aguinaldo.* «Ya se pagó, antes del 15 de diciembre. Hoy se registra persona por persona; el pago por lote viene después.» Si no se pudo cargar: «La provisión está calculada; el pago por lote viene en la siguiente entrega y hoy se registra aparte».
+- *Libro de salarios.* No se dice que el recibo lo sustituye.
+
+**Se evita:** anotar en domingo, asueto o sábado de medio día; «Vino unas horas»; horas extra en labores peligrosas o a destajo; riego de noche; cambiar a alguien de grupo; comida, montos fijos y comisiones; renta en especie; la ganancia de T-1 y P-1;
+vender varios lotes en una línea; cables y pantes; decir que lo de S-1 es silo ya fermentado.
 
 #### Comercio (17 minutos)
 
 | Min. | Pantalla | Qué se hace y se dice |
 |---:|---|---|
 | 0–1 | Inicio | «Una ferretería que también instala.» |
-| 1–6 | Abrir turno y **Mostrador**, como `tiendacajera` | Venta con vuelto. «Este es un comprobante de control. La factura electrónica se conecta con su certificador; esa parte todavía no está lista.» |
+| 1–6 | Abrir turno y **Mostrador**, como `tiendacajera` | Venta con vuelto. «Este comprobante no sustituye la factura. Mientras se conecta el certificador, la factura se emite aparte.» |
 | 6–8 | Kardex del artículo vendido | La existencia bajó sola |
 | 8–11 | Por cobrar y Antigüedad de saldos | Quién debe los Q24,560.00; se cobra una parte |
 | 11–14 | Compra, recepción y Por pagar | De la factura del proveedor a la bodega y al pago |
-| 14–16 | Reportes de ventas | Noviembre y diciembre suben; ganancia bruta de Q20,880.36 en el mostrador |
+| 14–16 | **Ventas por producto** | Margen de cada artículo: el cemento deja Q8,462.14. Noviembre y diciembre se enseñan con dos consultas; no hay vista por mes |
 | 16–17 | Cierre de caja | Conteo y diferencia |
 
-**Se evita:** decir que emite FEL; la declaración o el IVA por pagar, porque las ventas de control no están en el Libro; tarjeta; «No se cobró»; prometer Contabilidad para sus ventas.
+**Se evita:** decir que emite FEL o que se puede vender sin factura; citar una «ganancia bruta» total, que no sale en pantalla; la declaración o el IVA por pagar, porque las ventas de control no están en el Libro; tarjeta; «No se cobró»; prometer
+Contabilidad para sus ventas.
 
 #### Oficina contable (20 minutos)
 
 | Min. | Pantalla | Qué se hace y se dice |
 |---:|---|---|
-| 0–2 | Cambio de empresa | «Tres clientes, cada uno con su régimen. Su auxiliar solo entra a los que usted le dé.» |
-| 2–6 | A: registrar una compra | IVA y su partida, al momento |
-| 6–9 | A: Planilla de diciembre | Recibos y su partida |
-| 9–11 | A: partida de ventas del mes | «Las compras, la planilla y el banco se contabilizan solos. **Las ventas, por ahora, con una partida al mes.**» |
-| 11–14 | Cuadraturas y revisión de diciembre | «Bancos, proveedores y planilla contra el mayor: diferencia cero.» |
-| 14–17 | Balance general y estado de resultados | Imprimir y exportar |
-| 17–18 | Cerrar diciembre | Solo si la revisión del ensayo salió limpia |
-| 18–20 | B y C | Otra contabilidad, y un pequeño contribuyente solo con libros |
+| 0–2 | Cambio de empresa y accesos | «Tres clientes, cada uno con su régimen. Su auxiliar solo entra a los que usted le dé.» |
+| 2–5 | A: **bandeja de la SAT** | Se registra el DTE del arrendante: IVA, retención y su partida, al momento |
+| 5–8 | A: Libros de compras y ventas y SAT-2237 | Diciembre: IVA de Q2,640.00. «Son los datos para declarar.» |
+| 8–10 | A: Retenciones e ISR mensual | Retención de Q150.00 e ISR de Q2,200.00 |
+| 10–12 | A: Planilla de diciembre | Recibos y su partida |
+| 12–14 | A: partidas de ventas del mes | «Las compras, la planilla y el banco se contabilizan solos. **Las ventas, por ahora, con tres partidas al mes.**» |
+| 14–16 | Cuadraturas y revisión de diciembre | «Bancos, proveedores y planilla contra el mayor: diferencia cero.» |
+| 16–18 | Balance general, estado de resultados e impresión de libros | Imprimir y exportar |
+| 18–19 | Cerrar diciembre | «Se cierra el mes, no el ejercicio.» Solo si la revisión del ensayo salió limpia |
+| 19–20 | B y C | Una sobre utilidades, y un pequeño contribuyente solo con libros |
 
-**Se evita:** decir que las ventas se contabilizan solas; registrar una compra sin destino (LC-DP); abrir Contabilidad en C; plantaciones sin Activos fijos. La compra en vivo lleva fecha de enero, para no mover diciembre.
-
-**En las tres se evita:** `supergod`, la auditoría y las horas de registro, el aguinaldo por lote y cualquier dato real del cliente.
+**Se evita:** decir que las ventas se contabilizan solas o que el sistema presenta declaraciones; registrar una compra sin destino (LC-DP); abrir Contabilidad en C; plantaciones sin Activos fijos.
 
 ### 12. Archivos
 
@@ -340,24 +463,26 @@ renta en especie; la ganancia de T-1 y P-1; vender varios lotes en una línea; c
 
 `src/pruebas-api/soporte` sirve de modelo, pero **no se importa**: usa `expect` y a veces SQL de propietario. Rigen los límites de siempre: funciones de 25 líneas y archivos de 200.
 
-**Migraciones:** ninguna. Si un paso descubriera que falta algo, los números libres hoy son Planilla `0125`, Cultivos `0077`, Contabilidad `0034`, Ventas y cobros `0038`, Inventarios `0039`, Bancos `0053`, Libro de compras `0048`, Libro de
+**Migraciones:** ninguna. Si un paso descubriera que falta algo, los números libres hoy son Planilla `0126`, Cultivos `0077`, Contabilidad `0034`, Ventas y cobros `0038`, Inventarios `0039`, Bancos `0053`, Libro de compras `0048`, Libro de
 ventas `0011` y core `0046`. **Un defecto de la aplicación no se arregla dentro de DEMO**: se anota y va en su propio paso.
 
 ### 13. Pasos
 
 | Paso | Qué | Depende | Commits |
 |---|---|---|---|
-| **DEMO-1** | Órdenes, barreras, bases, calendario, identidades, cliente y las tres cuentas vacías con sus usuarios | — | 1) barreras y bases; 2) calendario e identidades; 3) cuentas, roles y usuarios |
-| **DEMO-2** | Finca y su comprobación | 1 | 1) catálogos, parcelas y saldos iniciales; 2) siembras, compras y cosechas; 3) cuadrilla y planillas; 4) ventas y cobros; 5) comprobación |
+| **DEMO-1** | Órdenes, barreras, bases, `demo:servir`, **prueba con un celular real**, calendario, identidades, cliente y las tres cuentas vacías con sus usuarios | — | 1) barreras y bases; 2) servir y prueba del celular; 3) calendario e identidades; 4) cuentas, roles y usuarios |
 | **DEMO-3** | Comercio y su comprobación | 1 | 1) catálogos y saldos iniciales; 2) compras y ventas; 3) cobros, depósitos y caja; 4) comprobación |
-| **DEMO-4** | Oficina y su comprobación | 1 | 1) nomenclatura, enlaces y apertura; 2) meses de A; 3) B y C; 4) cierres y comprobación |
-| **DEMO-5** | Unir: las tres juntas, copia y reposición, `demo:servir`, hoja de cifras y tiempo medido | 2, 3 y 4 | 1) orden completa; 2) copia y servir |
+| **DEMO-2** | Finca y su comprobación | 1 y 3 | 1) catálogos, parcelas y saldos iniciales; 2) siembras, compras y cosechas; 3) cuadrilla, planillas y aguinaldo; 4) ventas, cobros e impuestos; 5) comprobación; 6) S-1 |
+| **DEMO-4** | Oficina y su comprobación | 1 y 2 | 1) nomenclatura, enlaces y apertura; 2) meses de A y su bandeja; 3) C; 4) cierres y comprobación; 5) B |
+| **DEMO-5** | Unir: las tres juntas, copia y reposición, hoja de cifras y tiempo medido | 2, 3 y 4 | 1) orden completa; 2) copia y hoja de cifras |
 | **DEMO-6** | Recorrido en el navegador y correcciones | 5 | Uno por pantalla corregida |
 
-- DEMO-2, 3 y 4 van **a la vez**: cada uno trabaja en su carpeta y con su base de pruebas. Lo programa `programador-backend` y lo revisa Opus. `contador-guatemala` valida los puntos 7 y 8 y los regímenes; `agronomo-guatemala`, el punto 6.
-- **Si hay que recortar:** primero la empresa B, después S-1, después el reparto por persona en las planillas pagadas. No se recortan las barreras ni la comprobación.
+- **Un paso a la vez**, en el orden de la tabla (comercio antes que finca) y sin quitar turno a PL-DIA-10b, CXC-5d y CXC-6d E y F. Lo programa `programador-backend` y lo revisa Opus.
+- **Antes de cargar datos,** una sola revisión de las tablas ya recalculadas: `contador-guatemala`, los puntos 7 y 8 y los impuestos del 6; `agronomo-guatemala`, el punto 6 y su guion; `abogado-laboral-guatemala`, las prestaciones de la cuadrilla de
+  temporada, los aguinaldos y las fiestas locales. No frena DEMO-1.
+- **Si hay que recortar:** primero S-1, después la empresa B, después el reparto por persona en las planillas pagadas. No se recortan las barreras ni la comprobación.
 
-**Recorrido en el navegador (DEMO-6, `pruebas-qa`):** los tres guiones completos, con los usuarios del guion y en su orden, cronometrados. Finca: el día de la cuadrilla en un celular real y con la pantalla a 360 px. En cada pantalla se
+**Recorrido en el navegador (DEMO-6, `pruebas-qa`):** los tres guiones completos, con los usuarios del guion y en su orden, cronometrados. Finca: el día de la cuadrilla en un celular real, por cable, y con la pantalla a 360 px. En cada pantalla se
 revisa que no salga un módulo apagado, un `Q0.00` donde falta un dato, un error en la consola ni texto cortado, y que las cifras sean las de la hoja. Al final se repone la base y se repite una vez, para probar que el segundo cliente ve lo mismo. MOD-VIS-8 (prueba
 por perfil) puede apoyarse en estas tres cuentas.
 
@@ -365,15 +490,22 @@ por perfil) puede apoyarse en estas tres cuentas.
 
 | Prueba | Espera |
 |---|---|
-| Barreras B1 a B5, cada una por separado | Error claro y **ninguna** conexión de escritura |
+| Barreras B1 a B5 y B7, cada una por separado y en las dos direcciones de la base | Error claro y **ninguna** conexión de escritura |
 | `tsconfig.construccion.json` | Excluye `src/demo`; nada fuera de esa carpeta la importa |
-| Calendario con `--dia 2027-01-04` | `L0` = 4-1-2027; origen = 2-11-2026; finca desde 1-6-2026; semanas limpias: 7, del 2-11 al 20-12 |
-| Calendario con 2 y 5 de enero, 1 de febrero y 29 de marzo de 2027 | Ningún hecho en domingo, asueto o víspera; ninguno después de hoy |
+| Calendario con `--dia 2027-01-04` | `LB` = 4-1-2027; origen = 2-11-2026; finca desde 1-6-2026; nueve semanas de planilla; 17 cortes, del 7-9 al 28-12 |
+| Calendario con 5, 8, 15 y 29 de enero de 2027 | Misma historia de 2026; las semanas agregadas; el corte en el día de la semana de `--dia`; una sola semana sin aprobar |
+| Calendario con 1 de febrero y 29 de marzo de 2027 | Avisa que es ensayo |
+| Todos los anteriores | Ningún hecho en domingo, asueto o fiesta local; solo medio día el 24 y el 31 de diciembre; ninguno después de `--dia` |
+| `--dia` posterior a hoy | Se niega |
 | Identidades | NIT y DPI válidos, sin repetidos y en sus rangos; razones sociales con «(ejemplo)» |
-| Tablas de datos, sin base | M-1: 54,090.68 y 15,909.32. Comercio, diciembre: 66,554 / 24,560 / 20,048 / 17,900. A, diciembre: 93,215.64 y 111,230.64. B: 32,400.00 y 39,800.00. C: 33,100.00 |
-| Cada empresa con PostgreSQL de pruebas | Carga completa y comprobación en verde |
+| Tablas de datos, sin base | Con el 4-1-2027. M-1: 69,069.10 y 7,930.90. S-1: 19,620.50 y 1,379.50. Finca: 26,855.96 y mínimo 24,012.58. Comercio, diciembre: 46,296.88 / 24,560 / 20,048 / 17,900. A, diciembre: 90,672.63 y 111,230.64. B: 33,000.00, 12,000.00 y 37,000.00. C: 33,100.00 |
+| Cada empresa con PostgreSQL de pruebas y `--dia 2026-12-21`, fijo. **A pedido, fuera de la suite común** | Carga completa y comprobación en verde, con las cifras propias de esa fecha |
+| `cliente.ts` ante un 429 | Espera y reintenta; con cualquier otro error, se detiene |
 | Comprobación con un dato alterado (un cobro de más, una partida de ventas de menos) | **Falla** y dice cuál cifra |
-| Cargar dos veces | Mismas cifras |
+| Cargar dos veces, a pedido | Mismas cifras |
+
+**Por qué el 21 de diciembre de 2026:** es una fecha ya pasada, así que la prueba no depende del reloj; su historia cabe entera en 2026, donde empiezan las cifras legales (H11), y cubre el aguinaldo de la finca y de A, la fiesta local y un asueto entre semana. No
+cubre la semana de Navidad ni la de Año Nuevo: esas se comprueban en la primera carga de enero.
 
 Las pruebas con base usan `BD_PRUEBAS` y su prefijo, no `arrancar_demo`: el cargador recibe la aplicación ya armada y no decide a qué base se conecta. `origen_desde` se pone allí como lo hacen hoy las pruebas de la cuadrilla con Cultivos.
 
@@ -381,25 +513,86 @@ Las pruebas con base usan `BD_PRUEBAS` y su prefijo, no `arrancar_demo`: el carg
 
 | Paso | Efecto |
 |---|---|
-| PL-DIA-10 | Cambia textos y pantallas de la cuadrilla. DEMO-2 usa la API; el guion y DEMO-6 esperan a que se una |
+| PL-DIA-10 (unido) y PL-DIA-10b | Cambian textos y pantallas de la cuadrilla. DEMO-2 usa la API; el guion y DEMO-6 esperan a que se una PL-DIA-10b |
 | CXC-5d y CXC-6d E y F | Tocan cobros y depósitos. DEMO-3 y la parte de ventas de DEMO-2 se programan ya y se vuelven a comprobar al unirlos |
 | PL-11b y PL-11c | Al pasar `origen` al nivel empresa, el archivo de instalación con esas claves **impide arrancar**. Ese paso debe cambiar aquí el archivo por la configuración de la empresa; la finca podrá entonces enseñar ganancia en T-1 |
-| VCJ-12 | Al contabilizar ventas y cobros, se quita la partida manual de A: dejarla duplicaría los ingresos |
+| VCJ-12 | Al contabilizar ventas y cobros, se quita la partida 1 de A (ventas); quedan la del IVA y la del ISR. Dejarla duplicaría los ingresos |
 | VCJ-9 | Cambia lo que se dice de la factura electrónica en el comercio |
 | SOP-1b y SOP-1c | Limitan más a soporte. No afectan: solo da de alta |
 | Cables y pantes (bloque 2) | Otra cuenta más adelante, con la misma base de trabajo |
 
-**Se aplaza sin riesgo para las cifras:** calendario agrícola según la época, cuarta empresa, archivos adjuntos, caja chica, activos fijos, conciliaciones bancarias, pago de impuestos en la finca y el comercio, demo en internet y simular el reloj.
+**Se aplaza sin riesgo para las cifras:** calendario agrícola según la época, cuarta empresa, archivos adjuntos, caja chica, activos fijos, conciliaciones bancarias, pago de impuestos en el comercio, demo en internet y simular el reloj.
 
-### 16. Preguntas abiertas
+### 16. Decisión del representante
 
-| # | Para | Pregunta | Recomendación | ¿Frena? |
-|---|---|---|---|---|
-| D1 | Dueño | ¿La demo se enseña en una computadora suya o en un servidor en internet que el cliente pueda probar solo? | En su computadora. En internet haría falta otra revisión de seguridad y las barreras B1 a B3 no lo permiten | No: DEMO-1 a 5 son iguales |
-| D2 | Dueño (ya anotada) | ¿La demo espera a PL-DIA-10, CXC-5d y CXC-6d E y F? | Programar DEMO ya; enseñar la finca y el comercio cuando se unan | No |
-| D3 | Representante | ¿Se dice abiertamente que la factura electrónica y la contabilidad de ventas faltan? | Sí, con las frases del punto 11. Callarlo se descubre en la primera semana | No |
-| D4 | Representante | El silo sin Ganadería está inactivo de fábrica. ¿La finca lo enseña? | Sí, como venta de forraje a un ganadero. Es lo primero que se recorta si estorba | No |
-| D5 | Contador | ¿Finca como pequeño contribuyente que vende a coyotes con comprobante de control `pendiente_de_fel`; comercio y empresa A en general con opcional simplificado? ¿El INTECAP aplica a la finca? | Sí a los regímenes. Si el INTECAP no aplica, la cuota de noviembre baja | DEMO-2 y DEMO-4, solo esos datos |
-| D6 | Contador | ¿La partida manual de ventas de A con IVA e ISR del mes está bien armada? | Sí; validar cuentas y nombres con la nomenclatura | DEMO-4 |
-| D7 | Agrónomo | ¿Son creíbles 50 qq por manzana a Q175, 22 jornales por manzana, 90 cajas semanales de papaya en 3 manzanas, 18 t de silo por manzana y el tabaco trasplantado en noviembre en Zacapa? | Ajustar las tablas de `datos.ts`; la comprobación recalcula todo | DEMO-2, solo esos datos |
-| D8 | Abogado laboral | ¿Seis días de ocho horas es la jornada correcta para los jornaleros agrícolas de la finca? | Sí; si no, cinco días y medio no sirve (el guion evita el sábado de medio día) y se pasa a cinco | DEMO-2, solo la cuadrilla |
+> **Respuesta del representante del usuario (2026-12-23)**
+>
+> **Decidido; el dueño puede cambiarlo.** Son datos de la demo: no cambian valores de fábrica ni reglas del programa.
+>
+> 1. **D3:** se dice abiertamente que faltan la factura electrónica, la contabilidad automática de ventas y el aguinaldo y Bono 14 por lote, y que el sistema prepara los datos de las declaraciones pero no las presenta. En finca y comercio: «Este comprobante no sustituye la factura. Mientras se conecta el certificador, la factura se emite aparte».
+> 2. **D4:** la finca activa «Silo» y vende «Maíz picado para silo (verde)» a un ganadero, sin merma de fermentación. Se carga al final, fuera del guion principal, y es lo primero que se recorta.
+> 3. **D5:** regímenes según el contador. Agente de retención del ISR: Sí en la ferretería, A y B; No en la finca y C. Del IVA: No en todas. INTECAP apagado en la finca (Decreto 17-72, art. 28), factor patronal 11.67. La finca paga su 5 % mensual. En `diseno-planilla.md`, C14 se anota con este dictamen; la semilla no cambia.
+> 4. **D6:** tres partidas mensuales (ventas, IVA e ISR), con las cuentas y comprobaciones del contador.
+> 5. **D7:** datos del agrónomo, con 55 qq de maíz por manzana. M-1: costo 69,069.10, venta 77,000.00, ganancia 7,930.90 antes del 5 % del IVA. S-1: 20 t por manzana. Papaya: 30 a 80 cajas en los seis primeros cortes y 90 en los 11 siguientes. Tabaco: 5 manzanas con semillero o pilones. Se agrega el riego.
+> 6. **D8:** seis días de ocho horas en la finca, en jornada diurna. En el comercio y la oficina, 44 horas pagadas como 48.
+> 7. **Jornales de junio a octubre:** con séptimo (tarifa 159.05, bonificación 9.72), netos de la cuota laboral y con pago mensual al IGSS. Esa cuadrilla fue de temporada, terminó el 31 de octubre y se le pagan sus prestaciones; el abogado laboral confirma el monto. Los 12 de Planilla son otras personas.
+> 8. **Planillas:** pagadas hasta la semana del 21 al 27 de diciembre; la del 28 de diciembre al 3 de enero se aprueba en vivo. Zacapa con fiesta local el 8 de diciembre. Los asuetos se pagan y nadie trabaja en ellos.
+> 9. **Aguinaldo:** se paga completo al 30 de noviembre, antes del 15 de diciembre, en la finca, el comercio y la empresa A. Si la ruta no lo permite, se dice que está provisionado y no que está al día.
+> 10. **Comercio:** en Chiquimula, dos personas de Q4,200.00 más Q250.00, con IGSS.
+> 11. **Oficina:** A es «Mantenimientos Jocotal, S.A. (ejemplo)», en Chiquimula, con retención de Q150.00 en el alquiler y pago directo del ISR autorizado. B pasa a utilidades: 33,000.00, 12,000.00 y 37,000.00. Rige el guion del contador, con tres DTE ficticios.
+> 12. **Ventas de contado:** `cobros.tope_directo` en Q5,000.00 en la finca y el comercio, con motivo; lo mayor pide a la segunda persona. La cajera no recibe permisos para fechas pasadas.
+> 13. **Fechas:** `--dia` nunca posterior a hoy; para enseñar, del 4 al 31 de enero de 2027; fuera de ahí, solo ensayo. Las pruebas usan una fecha pasada fija.
+> 14. **Celular:** cable USB, probado en DEMO-1; alternativa, https local. Dos perfiles del navegador.
+> 15. **Guion:** en el tabaco, capado o deshije; riego a Q16.00 la hora; papaya a Q6.50 la caja; se registra la cosecha de papaya antes de venderla. En el comercio se cita «Ventas por producto» y su Margen, no «ganancia bruta».
+> 16. **Orden:** DEMO-1, comercio, finca, oficina, DEMO-5 y DEMO-6, un paso a la vez y sin quitar turno a PL-DIA-10b, CXC-5d y CXC-6d E y F. Las cargas completas no entran a la suite común.
+> 17. **Los saldos de banco de los puntos 6, 7 y 8 se recalculan.** El banco inicial de la finca sube lo necesario para que nunca baje de Q15,000.00; no se quitan costos. Con las tablas recalculadas, el contador, el agrónomo y el abogado laboral las revisan una vez antes de cargar.
+>
+> **Queda para el dueño:** D1 y D2. Ninguna frena la programación.
+
+**Lo que decide el dueño** (ninguna frena):
+
+| # | Pregunta | Recomendación |
+|---|---|---|
+| D1 | ¿La demo se enseña en una computadora suya o en internet, para que el cliente la pruebe solo? | Su computadora. En internet habría que pagar un servidor y hacer otra revisión de seguridad; las barreras B1 a B3 no lo permiten |
+| D2 | ¿La demo espera a los tres pasos que faltan (PL-DIA-10b, CXC-5d y CXC-6d E y F)? | Programarla ya; enseñar la oficina cuando esté lista, la finca al unir los tres y el comercio al unir los dos de Ventas y cobros |
+
+**Solo él puede ayudar:**
+
+- Prestar un celular Android con su cable para DEMO-1.
+- Confirmar con su papá cinco datos sin fuente guatemalteca: precio de la tonelada de maíz picado, precio de la caja de papaya, jornales por manzana, fechas del tabaco y precios actuales del abono y el maíz.
+
+Si no hay respuesta, se sigue con lo decidido aquí.
+
+### 17. Dictámenes de los especialistas (2026-12-23)
+
+Los cuatro pidieron corregir. Lo aceptado ya está en los puntos anteriores; aquí queda lo que **no** se siguió y lo que se precisó al recalcular.
+
+**Descartado** (los números son los de la decisión del punto 16):
+
+| Propuesta | De | Por qué no |
+|---|---|---|
+| 50 qq por manzana en M-1 | Agrónomo | Con el séptimo y los costos que faltaban quedarían unos Q1,310.90. Se usan los 55 que él mismo ofreció, sin quitar costos (decisión 5) |
+| Finca en Gualán | Abogado | Las fuentes no coinciden en la fecha de su feria. Se queda en Zacapa y la fiesta local se registra y se enseña (decisión 8) |
+| Saltarse la semana del 8 de diciembre, o no anotar trabajo en las dos últimas | Agrónomo y arquitecto | PL-DESC-a ya paga el asueto. Se pagan todas menos la última terminada (decisión 8) |
+| Decir que el aguinaldo solo está provisionado | Contador | Manda la ley: se paga antes del 15 de diciembre. Su frase queda de reserva (decisión 9) |
+| Mantener el INTECAP en la finca | Abogado | El contador sí leyó el art. 28 del Decreto 17-72, y el abogado le dejó la decisión |
+| Quitar S-1 y la empresa B | Arquitecto | S-1 es el caso de la finca de referencia, y B es la única sobre utilidades. Se programan de últimas y son lo primero que se recorta (decisiones 2 y 11) |
+| Avisar solo fuera del 1 de enero al 15 de febrero | Agrónomo | Por la época alcanza, pero en febrero la oficina ya cruza dos ejercicios. Rige del 4 al 31 de enero (decisión 13) |
+| Destajo de papaya a Q4.50 | Abogado | El agrónomo propuso Q6.50 con cuatro personas, que pasa el mínimo con holgura (decisión 15) |
+| Incluir al caporal en la planilla | Abogado | Se usó su otra salida: es familiar de la dueña, sin sueldo (también lo decidió el representante) |
+| Insumos de papaya cada dos meses | Agrónomo | Era su mínimo. Se usa la compra mensual, que es la que prefiere |
+| Pilones de tabaco comprados | Agrónomo | Dio a elegir. Se carga el semillero como labor, con jornales que ya estaban, para no inventar otro precio |
+
+**Precisado al recalcular** (por revisar con las tablas):
+
+| Punto | Cambio | Motivo |
+|---|---|---|
+| Jornales antes de Planilla | 360 en lugar de 362 | El abogado pidió semanas completas. Bajan los de P-1 y T-1; M-1 y S-1 no cambian |
+| Su pago | Por quincena, no por mes | Es el mismo art. 92 que el abogado citó para noviembre |
+| Banco inicial de la finca | 150,000.00 | Lo pide la regla del representante de no bajar de 15,000.00 |
+| Fechas en enero | La historia de 2026 es fija y `--dia` solo agrega semanas | Si todo se corriera con `--dia`, cambiarían la época de siembra, el aguinaldo y las cifras de cada reunión |
+| Clientes de servicio de la ferretería | `retiene_isr` en falso y pago directo autorizado | Es el hallazgo 3 del contador en A, que también le aplica |
+| 24 y 31 de diciembre | Medio día trabajado por la mañana | El asueto de ley es desde el mediodía. Así nadie trabaja en él |
+
+**Por cotejar con el texto oficial antes de enseñarlo:** LAT, arts. 46 a 48; Ley del IVA, arts. 29, 34, 47 y 52; Decretos 76-78 y 73-2008; Acuerdos 256-2025 y 244-2026; límite de 2027 del pequeño contribuyente; IRTRA en fincas; y la fecha de la feria de
+Zacapa, con la municipalidad.
