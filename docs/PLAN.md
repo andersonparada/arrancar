@@ -8349,3 +8349,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   servidor (en el mismo orden, sin juntar consultas) y ESLint los prohíbe desde ahora; queda Planilla como única
   excepción anotada, porque otro paso trabaja ahí. Con un detector temporal sobre `pg`, las cargas de la demo (finca,
   comercio y oficina) solo lanzan consultas a la vez desde Planilla (`docs/DONDE-QUEDAMOS.md`, PG-9). Sin migración.
+- **2026-12-24 — Core SOP-1c (soporte no suplanta después del alta).** El alta termina cuando el propietario cambia la
+  contraseña que le puso soporte; desde ahí soporte no crea usuarios ni da permisos y solo recupera al propietario, con
+  motivo, aviso por correo y cambio obligatorio al entrar. Las cuentas que ya había quedan con el alta terminada. Se
+  cerraron además los menores de la revisión de SOP-1b. Migraciones `core/0046` y `0047`. Falta la revisión de
+  `seguridad` (`docs/modulos/diseno-rls-de-core.md`, «SOP-1c: lo programado»).
