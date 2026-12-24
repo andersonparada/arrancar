@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import EnlaceAPartida from '@/modulos/core/componentes/EnlaceAPartida.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import PendientesDeLaPlanilla from '../componentes/dias-pendientes/PendientesDeLaPlanilla.vue';
@@ -57,6 +58,7 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: 
       {{ ficha.sugerencia.value }}
     </p>
     <DatosDelRegistro :detalles="detallesDeLaFicha(planilla, ficha.nombreDelGrupo(planilla.grupoDePagoId))" />
+    <EnlaceAPartida :key="planilla.estado" origen="planilla.planillas" :documento-id="planillaId" />
     <TotalesDeLaPlanilla
       v-if="ficha.veMontos && planilla.totalNeto !== null"
       :planilla="planilla"

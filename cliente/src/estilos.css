@@ -23,10 +23,18 @@
   --color-campo-700: #2f5326;
   --color-campo-800: #1f4d2c;
   --color-campo-900: #16351f;
+  --color-campo-950: #0b1f12;
 
+  --color-trigo-50: #fdf9ed;
+  --color-trigo-100: #fbf1d3;
+  --color-trigo-200: #f6e4ac;
   --color-trigo-300: #f1d890;
   --color-trigo-400: #e9c46a;
   --color-trigo-500: #d9a93e;
+  --color-trigo-600: #a87d23;
+  --color-trigo-700: #835f1b;
+  --color-trigo-800: #6a4c19;
+  --color-trigo-900: #553d17;
 
   --color-tierra-50: #f6f4ee;
   --color-tierra-100: #ece8dc;

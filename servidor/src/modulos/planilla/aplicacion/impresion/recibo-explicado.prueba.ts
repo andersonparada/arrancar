@@ -139,6 +139,13 @@ describe('el recibo de pago solo multiplica cuando la cuenta da el importe', () 
     });
   });
 
+  it('pagado el mes entero dice que es el sueldo completo, sin una división que no da el importe', () => {
+    expect(filaDe(sueldo({ cantidad: '30.00', valor: '6000.00', monto: '6000.00' }))).toMatchObject({
+      detalle: '30 días',
+      nota: 'Sueldo del mes completo',
+    });
+  });
+
   it('la línea cuyo producto da el importe se queda como estaba, y la ajustada a mano lo dice', () => {
     expect(filaDe(lineaDePrueba({ monto: '550.00' }))).toMatchObject({ detalle: '5.00 × 110.00' });
     expect(filaDe(lineaDePrueba({ monto: '500.00', motivoDeAjuste: 'Acuerdo' }))).toMatchObject({

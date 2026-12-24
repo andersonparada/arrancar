@@ -44,6 +44,10 @@ function usarDatosDeLaFicha(carga: Carga) {
   };
 }
 
+/** Solo un finiquito ya calculado y vigente tiene constancias. */
+const tieneConstancias = (planilla: Planilla | null): boolean =>
+  planilla?.tipo === 'finiquito' && planilla.estado !== 'borrador' && planilla.estado !== 'anulada';
+
 /** Qué botones de la ficha puede usar quien mira: el estado de la planilla y sus permisos. */
 function usarPermisosDeLaFicha(
   acciones: ComputedRef<AccionesDeLaPlanilla | null>,
@@ -54,18 +58,13 @@ function usarPermisosDeLaFicha(
   return {
     veMontos,
     veNovedades: sesion.puede('planilla.novedades.ver'),
+    puedeAprobar: veMontos && sesion.puede('planilla.planillas.aprobar'),
     puedePagar: computed(() => Boolean(acciones.value?.pagar) && veMontos && sesion.puede('planilla.pagos.pagar')),
     puedeAjustar: computed(
       () => Boolean(acciones.value?.ajustarLineas) && veMontos && sesion.puede('planilla.planillas.ajustar-linea'),
     ),
     /** La constancia de liquidación lleva dinero: exige ver montos; solo existe una vez calculado el finiquito. */
-    puedeImprimirConstancias: computed(
-      () =>
-        veMontos &&
-        planilla.value?.tipo === 'finiquito' &&
-        planilla.value.estado !== 'borrador' &&
-        planilla.value.estado !== 'anulada',
-    ),
+    puedeImprimirConstancias: computed(() => veMontos && tieneConstancias(planilla.value)),
     puedeAnularNovedades: computed(
       () => Boolean(acciones.value?.capturarNovedades) && sesion.puede('planilla.novedades.crear'),
     ),
@@ -121,7 +120,9 @@ export function usarFichaDePlanilla(planillaId: string) {
   const router = useRouter();
   const impresion = usarImpresionDePlanilla();
   return {
-    sugerencia: computed(() => sugerenciaDeLaPlanilla(datos.planilla.value, datos.porRevisar.value)),
+    sugerencia: computed(() =>
+      sugerenciaDeLaPlanilla(datos.planilla.value, datos.porRevisar.value, permisos.puedeAprobar),
+    ),
     imprimiendo: impresion.imprimiendo,
     imprimirConstancias: (trabajadorId?: string) => impresion.imprimirConstancias(planillaId, trabajadorId),
     irAPagar: () => router.push({ name: 'planilla.planillas.pagar', params: { planillaId } }),

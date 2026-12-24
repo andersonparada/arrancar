@@ -76,7 +76,8 @@ export const ENTRADAS_DE_OPERACION: EntradaMenu[] = [
   {
     titulo: VENTANAS_PLANILLA.diaDeCuadrilla.titulo,
     ruta: '/planilla/dia',
-    destacada: 1,
+    // Solo se destaca donde hay campo: una oficina o un comercio no anota cuadrillas.
+    destacada: ({ moduloActivo }) => (moduloActivo('cultivos') || moduloActivo('ganaderia') ? 1 : false),
     icono: CalendarDays,
     seccion: 'operacion',
     permiso: 'planilla.dias-de-cuadrilla.crear',

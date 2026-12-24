@@ -8,6 +8,8 @@ const rutaDeFuente = (archivo: string) =>
 const REGULAR = 'regular';
 const NEGRITA = 'negrita';
 const TAMANO_MINIMO = 4;
+/** Debajo de esto, lo que no se recorta se parte en dos renglones en vez de seguir achicándose. */
+const TAMANO_DE_UN_RENGLON = 5;
 const SIN_GLIFO = '?';
 
 interface FuenteConGlifos {
@@ -29,6 +31,17 @@ export interface Estilo {
   /** Los números nunca se recortan: si no caben, se achican. */
   numero?: boolean;
   color?: string;
+  /** Un dato que no puede salir incompleto (el número de un documento): se achica y, si hace falta, va en dos renglones. */
+  completo?: boolean;
+}
+
+/** Parte por un guion cercano a la mitad y, si no lo hay, justo por la mitad. */
+function enDosRenglones(texto: string): string[] {
+  const letras = Array.from(texto);
+  const mitad = Math.ceil(letras.length / 2);
+  const guiones = letras.flatMap((letra, i) => (letra === '-' && Math.abs(i + 1 - mitad) <= mitad / 3 ? [i + 1] : []));
+  const corte = guiones.sort((a, b) => Math.abs(a - mitad) - Math.abs(b - mitad))[0] ?? mitad;
+  return [letras.slice(0, corte).join(''), letras.slice(corte).join('')];
 }
 
 /**
@@ -47,13 +60,42 @@ export class PincelDelPdf {
 
   texto(texto: string, caja: Caja, estilo: Estilo): void {
     const { doc } = this;
-    const { tamano, negrita = false, alinear = 'left', numero = false, color = '#000000' } = estilo;
+    const { tamano, negrita = false, alinear = 'left', color = '#000000' } = estilo;
     doc.font(negrita ? NEGRITA : REGULAR).fillColor(color);
     const limpio = this.conGlifos(textoParaElPdf(texto, estilo.maximo ?? 60));
-    const [visible, tamanoFinal] = numero
-      ? [limpio, this.tamanoQueCabe(limpio, caja.ancho, tamano)]
-      : [this.recortadoAlAncho(limpio, caja.ancho, tamano), tamano];
+    if (estilo.completo) {
+      this.entero(limpio, caja, { tamano, alinear });
+      return;
+    }
+    const [visible, tamanoFinal] = this.ajustado(limpio, caja.ancho, estilo);
     doc.fontSize(tamanoFinal).text(visible, caja.x, caja.y, { width: caja.ancho, align: alinear, lineBreak: false });
+  }
+
+  /** Lo que se escribe en un renglón y a qué tamaño: los números se achican y los textos se recortan. */
+  private ajustado(texto: string, ancho: number, { tamano, numero }: Estilo): [string, number] {
+    return numero
+      ? [texto, this.tamanoQueCabe(texto, ancho, tamano)]
+      : [this.recortadoAlAncho(texto, ancho, tamano), tamano];
+  }
+
+  /** Dibuja todo el texto: a su tamaño, más chico o, como último recurso, en dos renglones pequeños. */
+  private entero(texto: string, caja: Caja, estilo: Required<Pick<Estilo, 'tamano' | 'alinear'>>): void {
+    const { tamano, alinear } = estilo;
+    this.doc.fontSize(tamano);
+    const cabe = Math.min(tamano, (tamano * caja.ancho) / this.doc.widthOfString(texto));
+    const renglones = cabe >= TAMANO_DE_UN_RENGLON ? [texto] : enDosRenglones(texto);
+    const medido = renglones.length === 1 ? cabe : this.tamanoDeLosRenglones(renglones, caja.ancho);
+    this.doc.fontSize(medido);
+    renglones.forEach((renglon, indice) => {
+      const opciones = { width: caja.ancho, align: alinear, lineBreak: false };
+      this.doc.text(renglon, caja.x, caja.y + indice * TAMANO_DE_UN_RENGLON, opciones);
+    });
+  }
+
+  private tamanoDeLosRenglones(renglones: string[], ancho: number): number {
+    this.doc.fontSize(TAMANO_DE_UN_RENGLON);
+    const mayor = Math.max(...renglones.map((renglon) => this.doc.widthOfString(renglon)));
+    return Math.min(TAMANO_DE_UN_RENGLON, (TAMANO_DE_UN_RENGLON * ancho) / mayor);
   }
 
   /** Un título fijo del programa (no del usuario) que puede ocupar varias líneas dentro de su columna. */

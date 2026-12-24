@@ -1,6 +1,12 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { contadorDeCaracteres } from '@/modulos/core/utilidades/contador-de-caracteres';
-import { formatearFecha, formatearFechaHora, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
+import {
+  formatearFecha,
+  formatearFechaHora,
+  formatearMonto,
+  formatearTexto,
+  formatearNit,
+} from '@/modulos/core/utilidades/formato';
 import type { CambiosDeContrasena, FichaDeContrasena } from '../../servicios/tipos-de-contrasenas';
 import { errorDelMotivo } from '../reglas-de-acciones';
 import { hayMontoPositivo } from '../comprometido';
@@ -83,7 +89,7 @@ export const textoDeImpresion = (ficha: Pick<FichaDeContrasena, 'impresa' | 'imp
 export function detallesDeFichaDeContrasena(ficha: FichaDeContrasena): DetalleDeRegistro[] {
   return [
     { etiqueta: 'Proveedor', valor: ficha.proveedorNombre },
-    { etiqueta: 'NIT del proveedor', valor: formatearTexto(ficha.proveedorNit) },
+    { etiqueta: 'NIT del proveedor', valor: formatearNit(ficha.proveedorNit) || '—' },
     { etiqueta: 'Fecha de la contraseña', valor: formatearFecha(ficha.fecha) },
     { etiqueta: 'Pago prometido', valor: formatearFecha(ficha.fechaDePago) },
     { etiqueta: 'Impresión', valor: textoDeImpresion(ficha) },

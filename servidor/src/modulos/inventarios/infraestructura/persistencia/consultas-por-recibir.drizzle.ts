@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lte, not, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lte, not, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { conceptosDeGasto } from '../../../libro-de-compras/infraestructura/persistencia/conceptos-de-gasto.tablas.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
@@ -16,14 +16,28 @@ import {
   facturaDeLaNotaSql,
 } from './sql-de-lineas-de-compra.js';
 
-/** El artículo que se recibió la última vez con ese concepto de gasto y ese proveedor: el que se propone. */
-const articuloSugeridoSql = sql<string | null>`(select ${movimientos.articuloId} from ${movimientos}
+/** Un texto para comparar descripciones y nombres: sin mayúsculas ni espacios de sobra; vacío es nulo. */
+const comparable = (texto: SQLWrapper): SQL =>
+  sql`nullif(lower(btrim(regexp_replace(${texto}, '[[:space:]]+', ' ', 'g'))), '')`;
+
+/** Lo último que ese proveedor entregó con ese concepto y **esa misma descripción**: así le llama él a su producto. */
+const ultimoConLaDescripcionSql = sql`(select ${movimientos.articuloId} from ${movimientos}
   join ${lineasDeDocumento} as anterior on anterior.id = ${movimientos.lineaDeDocumentoDeCompraId}
   join ${documentos} as de_la_anterior on de_la_anterior.id = anterior.documento_id
+  join ${articulos} on ${articulos.id} = ${movimientos.articuloId} and ${articulos.activo}
   where ${movimientos.vigente} and ${movimientos.tipo} = 'entrada'
     and anterior.concepto_id = ${lineasDeDocumento.conceptoId}
     and de_la_anterior.proveedor_id = ${documentos.proveedorId}
+    and ${comparable(sql`anterior.descripcion`)} = ${comparable(lineasDeDocumento.descripcion)}
   order by ${movimientos.fecha} desc, ${movimientos.secuencia} desc limit 1)`;
+
+/** El artículo activo que se llama como dice la factura, solo si es uno (el nombre ya es único en la empresa). */
+const delMismoNombreSql = sql`(select (array_agg(${articulos.id}))[1] from ${articulos}
+  where ${articulos.activo} and ${comparable(articulos.nombre)} = ${comparable(lineasDeDocumento.descripcion)}
+  having count(*) = 1)`;
+
+/** El artículo que se propone; si la descripción no lo dice, ninguno: nunca «el último» solo por concepto y proveedor. */
+const articuloSugeridoSql = sql<string | null>`coalesce(${ultimoConLaDescripcionSql}, ${delMismoNombreSql})`;
 
 /** Documento vigente, línea que entra a la bandeja, sin descarte y con algo pendiente, más los filtros. */
 function condiciones(filtros: FiltrosDePorRecibir): SQL[] {

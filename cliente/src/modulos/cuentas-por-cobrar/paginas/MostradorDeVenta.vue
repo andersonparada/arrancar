@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import { usarAvisoAlSalir } from '@/modulos/core/composables/usar-aviso-al-salir';
 import AvisosDelDia from '../componentes/AvisosDelDia.vue';
 import EncabezadoDelMostrador from '../componentes/EncabezadoDelMostrador.vue';
 import EstadoDelMostrador from '../componentes/EstadoDelMostrador.vue';
@@ -15,6 +16,8 @@ const mostrador = usarMostrador();
 const { sesion, catalogo, puesto, carrito, cobro, bloqueo, dia, cajas, listo } = mostrador;
 const { existencia, menu, busqueda } = dia;
 const { cobroAbierto, productoConDescuento, nuevaVenta, esPedido } = mostrador;
+// Recargar o cerrar perdería la venta armada; ya cobrada, no se pregunta.
+usarAvisoAlSalir(() => carrito.lineas.value.length > 0 && !cobro.venta.value);
 </script>
 
 <template>

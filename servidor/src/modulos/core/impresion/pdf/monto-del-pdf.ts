@@ -6,6 +6,10 @@ export function montoParaElPdf(centavos: number): string {
   return `${signo}${enteros}.${String(absoluto % 100).padStart(2, '0')}`;
 }
 
+/** `2026-10-01` → `01/10/2026`; lo que no es una fecha queda como está. */
+export const fechaParaElPdf = (fecha: string): string =>
+  /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha.split('-').reverse().join('/') : fecha;
+
 export const MESES = [
   'enero',
   'febrero',

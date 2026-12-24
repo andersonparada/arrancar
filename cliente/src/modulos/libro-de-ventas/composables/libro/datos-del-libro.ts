@@ -36,6 +36,14 @@ export function repartoDeColumnas(libro: Pick<LibroDelPeriodo, 'columnas'>) {
   return { dinero, cantidadDeTexto: libro.columnas.length - dinero.length };
 }
 
+/**
+ * La columna del total, la que no se esconde al deslizar: «total» en el libro general e «ingresos» en los demás. No es la
+ * última, que es el anexo de notas de abono.
+ */
+export function campoDelTotal(columnas: LibroDelPeriodo['columnas']): string {
+  return columnas.some(({ campo }) => campo === 'total') ? 'total' : 'ingresos';
+}
+
 /** El mes anterior al de `hoy`, como `AAAA-MM`: el libro que se está por declarar. */
 export const periodoAnterior = (hoy: Date): string => mesDe(new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1));
 

@@ -8,6 +8,7 @@ import {
   type PaginaDeDteRecibidos,
 } from '../../servicios/dte-recibidos.api';
 import { anterioresPorOmision, conLasMarcasDeLaLista } from './anteriores-a-la-fecha-de-inicio';
+import { hayDteCargados } from './hay-dte-cargados';
 import { consultaDeLaBandeja, filtrosDeLaBandejaVacios, type FiltrosDeLaBandeja } from './datos-de-la-bandeja';
 
 /** Lo de la página que no son filas: el total, la fecha de inicio de la empresa y cuántas anteriores quedaron ocultas. */
@@ -23,11 +24,19 @@ function usarDatosDeLaPagina() {
   return { total, fechaDeInicio, anterioresOcultos, aplicar };
 }
 
+/** La página pedida y, si los pendientes salen vacíos, si alguna vez se cargó un DTE. */
+async function pedirPagina(estado: EstadoDeDte, consulta: ReturnType<typeof consultaDeLaBandeja>) {
+  const respuesta = await apiDteRecibidos.listar(consulta);
+  const hayDte = await hayDteCargados(estado, respuesta.total, () => apiDteRecibidos.listar({ limite: 1 }));
+  return { ...respuesta, hayDte };
+}
+
 /** Pide la página de filas; si llegan dos respuestas, solo vale la de la última petición. */
 function usarPeticionDeLaBandeja(estado: EstadoDeDte, filtros: FiltrosDeLaBandeja, pagina: { value: number }) {
   const avisos = usarAvisos();
   const filas = ref<DteRecibido[]>([]);
   const datos = usarDatosDeLaPagina();
+  const hayDte = ref(false);
   const cargando = ref(true);
   let ultimaPeticion = 0;
 
@@ -35,10 +44,11 @@ function usarPeticionDeLaBandeja(estado: EstadoDeDte, filtros: FiltrosDeLaBandej
     const peticion = ++ultimaPeticion;
     cargando.value = true;
     try {
-      const respuesta = await apiDteRecibidos.listar(consultaDeLaBandeja(estado, filtros, pagina.value));
+      const respuesta = await pedirPagina(estado, consultaDeLaBandeja(estado, filtros, pagina.value));
       if (peticion !== ultimaPeticion) return;
       filas.value = respuesta.elementos;
       datos.aplicar(respuesta);
+      hayDte.value = respuesta.hayDte;
     } catch (error) {
       if (peticion !== ultimaPeticion) return;
       avisos.error(error instanceof Error ? error.message : 'No se pudo cargar la bandeja.');
@@ -46,7 +56,7 @@ function usarPeticionDeLaBandeja(estado: EstadoDeDte, filtros: FiltrosDeLaBandej
     cargando.value = false;
   }
 
-  return { filas, ...datos, cargando, cargar };
+  return { filas, ...datos, hayDte, cargando, cargar };
 }
 
 /** Las filas de una pestaña de la bandeja: filtros, página y recarga cuando cambian. */

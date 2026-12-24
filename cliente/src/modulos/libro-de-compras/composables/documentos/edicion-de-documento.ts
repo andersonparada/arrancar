@@ -218,3 +218,12 @@ export function cuerpoDeDocumento(
     ...monedaParaElCuerpo(edicion.moneda, edicion.confirmarTipoAnterior),
   };
 }
+
+/**
+ * Cuándo el formulario marca la serie como obligatoria: la misma condición del servidor (lo que va en el libro y la
+ * factura especial).
+ */
+export const serieObligatoria = (
+  edicion: Pick<EdicionDeDocumento, 'muestraEnReportesSat'>,
+  esEspecial: boolean,
+): boolean => esEspecial || edicion.muestraEnReportesSat;

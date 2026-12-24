@@ -694,7 +694,9 @@ ventana de asignación (`operadorParaAsignar`), como Caja chica.
 - **Bandeja**: líneas con `es_inventario` de documentos **vigentes** (de cualquier destino de pago), cuyo costo recibido
   vigente ≠ `costoDeLinea`, sin descarte vigente; y notas de crédito sobre facturas con recepciones vigentes, aunque su
   línea no esté marcada (con la recepción propuesta). Muestra documento, proveedor, emisión, concepto, costo, recibido,
-  pendiente y el artículo propuesto (el último recibido de ese concepto y proveedor). Aviso en las líneas de documentos
+  pendiente y el artículo propuesto: el último recibido de ese proveedor con ese concepto **y la misma descripción** (sin
+  distinguir mayúsculas ni espacios de sobra); si no hay, el artículo activo que se llama como la descripción, si es uno
+  solo; si no, ninguno (nunca «el último» solo por concepto y proveedor; DEMO-6i, 2C1). Aviso en las líneas de documentos
   emitidos antes de la fecha de inicio («si ya estaba en el saldo inicial, descártela»).
 - `RecibirLineas` (`recepciones.crear`): `{ fecha, bodegaId, renglones: [{ lineaId, articuloId, loteId | loteNuevo,
   cantidad, unidadId, montoCentavos }] }`. Crea un documento `recepcion_de_compra` por bodega y documento del libro.

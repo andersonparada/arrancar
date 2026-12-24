@@ -248,4 +248,16 @@ describe('planilla aprobada (§9.3)', () => {
       },
     });
   });
+
+  it('la glosa y el motivo nombran la planilla como la nombra Planilla: número y año', () => {
+    const anulada = new ReglaDePlanillaAnulada().planear(
+      evento('planilla.planilla_anulada', { ...planilla({}), fechaDeAnulacion: '2026-12-10' }),
+    );
+
+    expect(anulada).toMatchObject({ cancelacion: { motivo: 'Planilla 3-2026 anulada' } });
+    const aprobada = new ReglaDePlanillaAprobada().planear(
+      evento('planilla.planilla_aprobada', planilla({ netos: [{ terceroId: 't', netoCentavos: 100 }] })),
+    );
+    expect(aprobada).toMatchObject({ partida: { glosa: expect.stringContaining('Planilla 3-2026 (') } });
+  });
 });
