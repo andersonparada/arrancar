@@ -283,6 +283,9 @@ indemnización).
   agrícolas. Ninguna bloquea un paso: son filas de la semilla y una casilla
   por empresa. **[C14]** Mientras no se confirme, `aplica_intecap` nace en `true` y la pantalla **no** sugiere la exención por
   la actividad agrícola.
+  **[C14, dictamen del contador, 2026-12-23]** Leyó el Decreto 17-72, art. 28, numeral 2: en el sector agropecuario la tasa va solo sobre
+  trabajadores permanentes (más de un año sin interrupción) y exonera a la empresa con menos de 10. Depende de cada empresa, no de la
+  actividad sola: **la semilla sigue en `true`** y cada una lo apaga con su motivo. Sin confirmar: si el IRTRA exceptúa a las fincas.
 - **[S3] Solo soporte agrega.** `politicasDeSoloAgregarEnLaInstalacion()` deja insertar a cualquier transacción de
   `arrancar_app` (`withCheck true`), y como la lectura toma la versión mayor, una sola fila insertada desde la transacción de
   una cuenta cambiaría la tasa del IGSS o el mínimo de **todas** las cuentas (CWE-284, OWASP A01). Por eso estas tablas
@@ -1619,7 +1622,7 @@ circunscripción por el departamento de la localidad.
 | C11 | M | Suspensión sin cobertura del IGSS: el patrono paga una parte (CT art. 67) | §3.8, §5.1 |
 | C12 | B | Embargos: base y combinación parametrizadas, lectura protectora; abogado antes de PL-8 | §3.10, §10.4, §16, P-14 |
 | C13 | Opinión | Comisión: se deja «no cuenta para el mínimo» con ayuda | §3.2 |
-| C14 | A | INTECAP agrícola sin confirmar: semilla en `true`, sin sugerir la exención | §3.4, §5.5 |
+| C14 | A | INTECAP agrícola: semilla en `true`, sin sugerir la exención. Regla confirmada el 2026-12-23 (Decreto 17-72, art. 28) | §3.4, §5.5 |
 | C15 | M | Exenciones de ISR en la LAT art. 70 (por confirmar) | §3.2, §18.1 |
 | C16 | Opinión | Opción por empresa de provisionar las cuotas omitidas | §3.5, §3.9, §9.3, §10.4, P-2 |
 

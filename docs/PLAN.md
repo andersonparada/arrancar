@@ -8244,3 +8244,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, PL-DIA-10 hecho.** Medido «El día de la cuadrilla» (tiempos de captura estimados, no de una persona) y corregido lo
   que daba cifras malas o estorbaba: la propuesta ya no marca gente que no se sabe que vino, se avisa de una cantidad rara y tocar una
   casilla reemplaza su contenido. Falta verlo en un teléfono. Detalle en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.16.
+- **2026-12-23 — DEMO (empresas de ejemplo), diseño.** Tres cuentas de ejemplo (finca, comercio y oficina contable) con cifras que cuadran, en una base aparte que se carga por la API, se comprueba sola y se borra entera; guiones de 17 a 20
+  minutos y seis pasos (DEMO-1 a DEMO-6). Sin migraciones ni código todavía. Detalle y preguntas abiertas en `docs/modulos/diseno-empresas-de-ejemplo.md`.
+- **2026-12-23 — DEMO, diseño corregido.** Con los dictámenes del contador, el agrónomo, el abogado laboral y el arquitecto, y la decisión del representante: séptimo en los jornales anteriores a Planilla, aguinaldo pagado, retención e IVA en la oficina, una
+  empresa sobre utilidades, celular por cable USB y `--dia` de enero de 2027. INTECAP agrícola (C14) aclarado en `diseno-planilla.md`; la semilla no cambia.
