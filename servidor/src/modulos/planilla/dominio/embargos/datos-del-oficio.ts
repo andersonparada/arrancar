@@ -50,10 +50,10 @@ function delOficio(s: SolicitudDeOficio, orden: OrdenDelOficio) {
 export function validarEntrega(s: SolicitudDeOficio) {
   const entregaOrdenada = s.entregaOrdenada ?? null;
   exigir(entregaOrdenada !== null, 'Diga a quién manda entregar el oficio.');
-  const alBeneficiario = entregaOrdenada === 'al_beneficiario';
-  const receptorOrdenado = alBeneficiario ? null : texto(s.receptorOrdenado);
+  const sinReceptor = entregaOrdenada === 'al_beneficiario' || entregaOrdenada === 'no_lo_dice';
+  const receptorOrdenado = sinReceptor ? null : texto(s.receptorOrdenado);
   const cuentaDeEntrega = entregaOrdenada === 'a_una_cuenta' ? texto(s.cuentaDeEntrega) : null;
-  exigir(alBeneficiario || largo(receptorOrdenado, 3, 150), 'Escriba el juzgado o el titular de la cuenta.');
+  exigir(sinReceptor || largo(receptorOrdenado, 3, 150), 'Escriba el juzgado o el titular de la cuenta.');
   exigir(entregaOrdenada !== 'a_una_cuenta' || largo(cuentaDeEntrega, 3, 60), 'Escriba la cuenta de entrega.');
   return { entregaOrdenada, receptorOrdenado, cuentaDeEntrega };
 }

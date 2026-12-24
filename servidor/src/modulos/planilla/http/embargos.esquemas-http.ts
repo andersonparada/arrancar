@@ -28,6 +28,8 @@ export const esquemaResolucion = z.object({
     .nullable()
     .default(null),
   notas: z.string().trim().max(300).nullable().default(null),
+  /** Si favorece a la orden de la ficha; se envía solo cuando nombra otras. */
+  favoreceAEsta: z.boolean().nullable().default(null),
   otrasOrdenes: z
     .array(z.object({ descuentoId: z.uuid(), favorecida: z.boolean() }))
     .max(20)

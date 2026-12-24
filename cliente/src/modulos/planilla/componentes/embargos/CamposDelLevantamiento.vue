@@ -22,6 +22,10 @@ const destinos = computed(() =>
     .sort((a, b) => a.texto.localeCompare(b.texto, 'es')),
 );
 const firmezas = opcionesDe(NOMBRES_DE_FIRMEZA);
+const pideFirmeza = computed(() => camposDeResolucion(edicion.value.tipo).pideFirmeza);
+const firmezaRequerida = computed(
+  () => esLevantamiento.value || edicion.value.destinoDeLoRetenido === 'devolver_al_trabajador',
+);
 </script>
 
 <template>
@@ -41,15 +45,17 @@ const firmezas = opcionesDe(NOMBRES_DE_FIRMEZA);
         tipo="date"
         ayuda="La fecha que diga la resolución. Vacía: desde que se recibió."
       />
-      <CampoSelector
-        v-model="edicion.firmeza"
-        etiqueta="¿Consta que está firme?"
-        requerido
-        texto-vacio="Elija"
-        :opciones="firmezas"
-        :error="errores.firmeza"
-      />
     </template>
+    <CampoSelector
+      v-if="pideFirmeza"
+      v-model="edicion.firmeza"
+      etiqueta="¿Consta que está firme?"
+      :requerido="firmezaRequerida"
+      texto-vacio="Elija"
+      :opciones="firmezas"
+      ayuda="Si el oficio no lo dice, elija «No consta». No impide devolver."
+      :error="errores.firmeza"
+    />
     <CampoInterruptor
       v-model="edicion.llegoDelJuzgado"
       etiqueta="Confirmo que la comunicación llegó del juzgado"

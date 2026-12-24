@@ -52,8 +52,8 @@ export function resolucionPreelegida(resoluciones: ResolucionDeLaOrden[], descue
 export const DE_OTRA_ORDEN = 'registrada en otra orden de la persona';
 
 export const RECUERDE_LA_OTRA_ORDEN =
-  'Si cambia lo que se retiene, registre después otra orden por lo que falta, con la fecha de recepción original. Si ' +
-  'la resolución solo aclara un dato, no termine la orden.';
+  'Esta resolución reduce o aclara la orden; no dice que termine todo. Registre hoy mismo la orden con lo que ahora ' +
+  'manda retener.';
 
 /** El levantamiento registrado en la ficha de la orden: nombrar no es levantar. */
 export const resolucionQueTermina = (

@@ -83,6 +83,8 @@ export const descuentosProgramados = esquemaPlanilla.table(
      * (§37.14). La única fuente para reabrir un descuento.
      */
     causaDelCierre: text().$type<CausaDelCierre>(),
+    /** La resolución con que se terminó a mano un embargo; no cambia después del cierre. */
+    resolucionDeCierreId: uuid(),
     /** El abono que lo cerró, si la causa es `abono`. */
     abonoQueCerroId: uuid(),
     formaDePago: text().$type<FormaDePagoDeAnticipo>(),

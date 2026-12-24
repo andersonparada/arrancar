@@ -171,3 +171,26 @@ describe('los avisos de una orden', () => {
     expect(motivoDelCierre(levantada).length).toBeGreaterThanOrEqual(10);
   });
 });
+
+describe('firmeza y a quién favorece', () => {
+  const sobreLoRetenido = () => ({ ...levantamiento(), tipo: 'sobre_lo_retenido' as const });
+
+  it('en «qué hacer con lo retenido» la firmeza se pide solo para devolver, y se envía si se dijo', () => {
+    const sinFirmeza = { ...sobreLoRetenido(), firmeza: null };
+    const devolver = { ...sinFirmeza, destinoDeLoRetenido: 'devolver_al_trabajador' as const };
+    const entregar = { ...sinFirmeza, destinoDeLoRetenido: 'entregar_al_acreedor' as const };
+
+    expect(erroresDeResolucion(devolver, HOY)).toHaveProperty('firmeza');
+    expect(erroresDeResolucion(entregar, HOY)).not.toHaveProperty('firmeza');
+    expect(datosDeResolucion({ ...entregar, firmeza: 'no_consta' }).firmeza).toBe('no_consta');
+  });
+
+  it('al nombrar otras órdenes hay que decir si favorece a la de la ficha', () => {
+    const nombra = { ...levantamiento(), otras: { o2: 'favorece' as const } };
+
+    expect(erroresDeResolucion(nombra, HOY)).toHaveProperty('favoreceAEsta');
+    expect(datosDeResolucion({ ...nombra, favoreceAEsta: 'si' }).favoreceAEsta).toBe(true);
+    expect(datosDeResolucion({ ...nombra, tipo: 'no_pagar' }).favoreceAEsta).toBe(false);
+    expect(datosDeResolucion(levantamiento()).favoreceAEsta).toBeNull();
+  });
+});

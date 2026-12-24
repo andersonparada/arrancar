@@ -17,7 +17,7 @@ async function cerrarLaOrden(dependencias: DependenciasDeEmbargos, { operador, a
   const antes = await consultas.obtener(descuentoId);
   if (antes.estado !== 'vigente') throw new AutorizacionDesactualizada();
   if (tipo === 'terminar') {
-    descuento.terminar(motivo, { causa: 'manual', abonoId: null });
+    descuento.terminar(motivo, { causa: 'manual', abonoId: null, resolucionId: autorizacion.resolucionId });
   } else {
     if ((await consultas.tieneAplicaciones(descuentoId)) || hayReintegroPorPagar(antes)) {
       throw new AutorizacionDesactualizada();

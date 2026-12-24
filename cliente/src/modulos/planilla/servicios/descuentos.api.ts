@@ -55,7 +55,7 @@ export class ApiDescuentos {
     return this.http.reemplazar<DescuentoConAdvertencias>(`${RUTA}/${id}`, datos);
   }
 
-  /** En un embargo, `resolucionId` es la que ordena terminar; el servidor dice cuándo hace falta. */
+  /** En un embargo, `resolucionId` es la que ordena terminar y siempre se envía. */
   terminar(id: string, motivo: string, resolucionId: string | null = null) {
     const cuerpo = { motivo, ...(resolucionId ? { resolucionId } : {}) };
     return this.http.crear<DescuentoConAdvertencias>(`${RUTA}/${id}/terminar`, cuerpo);

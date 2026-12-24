@@ -6,6 +6,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import {
   NOMBRES_DE_RESOLUCION,
   camposDeResolucion,
+  preguntaSiFavorece,
   type EdicionDeResolucion,
 } from '../../composables/embargos/edicion-de-resolucion';
 import { opcionesDe } from '../../composables/embargos/textos-del-oficio';
@@ -16,6 +17,10 @@ import OrdenesNombradas from './OrdenesNombradas.vue';
 defineProps<{ errores: Record<string, string>; otras: { id: string; texto: string }[] }>();
 const edicion = defineModel<EdicionDeResolucion>({ required: true });
 const tipos = opcionesDe(NOMBRES_DE_RESOLUCION);
+const FAVORECE: { valor: 'si' | 'no'; texto: string }[] = [
+  { valor: 'no', texto: 'No la favorece' },
+  { valor: 'si', texto: 'Sí la favorece' },
+];
 const campos = computed(() => camposDeResolucion(edicion.value.tipo));
 </script>
 
@@ -65,6 +70,15 @@ const campos = computed(() => camposDeResolucion(edicion.value.tipo));
       :error="errores.montoAlcanzado"
     />
     <OrdenesNombradas v-if="otras.length" v-model="edicion.otras" :otras="otras" />
+    <CampoSelector
+      v-if="preguntaSiFavorece(edicion)"
+      v-model="edicion.favoreceAEsta"
+      etiqueta="¿Favorece a la orden en la que la está registrando?"
+      requerido
+      texto-vacio="Elija según la resolución"
+      :opciones="FAVORECE"
+      :error="errores.favoreceAEsta"
+    />
     <CampoTexto v-model="edicion.notas" etiqueta="Notas (opcional)" multilinea :longitud-maxima="300" />
   </div>
 </template>

@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { esEmbargo } from '../../../dominio/datos-de-descuento.js';
 import { DescuentoInvalido } from '../../../dominio/errores-de-descuento.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { proyectarDescuento, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
@@ -24,7 +25,7 @@ export type DependenciasDeCierreDeDescuentos = DependenciasDeDescuentos &
 type Datos = {
   descuentoId: string;
   motivo: string;
-  /** La resolución que ordena terminar un embargo; se pide si queda por autorizar. */
+  /** La resolución que ordena terminar un embargo; sin ella no se termina. */
   resolucionId?: string | null | undefined;
   vista: VistaDeDescuentos;
 };
@@ -56,7 +57,9 @@ export class TerminarDescuento {
     const antes = await consultas.obtener(descuentoId);
     exigirPermisosDeCierre(vista, antes, false);
     const pendiente = revisarReintegroAlTerminar(antes, vista);
-    descuento.terminar(motivo, { causa: causaDelCierreManual(antes), abonoId: null });
+    const deEmbargo = esEmbargo(antes.clase);
+    const cierre = { causa: causaDelCierreManual(antes), abonoId: null, resolucionId: deEmbargo ? resolucionId : null };
+    descuento.terminar(motivo, cierre);
     const porAutorizar = await cierrePorAutorizar(this.dependencias, { operador, descuento, motivo, resolucionId });
     if (porAutorizar.length > 0) return { ...proyectarDescuento(antes, vista), advertencias: porAutorizar };
     const condonacion = await this.revisarCondonacion(operador, { antes, vista });

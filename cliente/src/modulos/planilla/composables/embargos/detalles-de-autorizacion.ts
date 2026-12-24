@@ -56,9 +56,10 @@ function ordenesQueNombra(resolucion: Resolucion, ordenes: OrdenesDeLaPersona): 
   const con = (favorecida: boolean) =>
     resolucion.otrasOrdenes.filter((una) => una.favorecida === favorecida).map((una) => una.descuentoId);
   const ficha = resolucion.descuentoId === ordenes.orden.id ? [] : [resolucion.descuentoId];
+  const favorecidaLaFicha = resolucion.favoreceAEsta ? [resolucion.descuentoId] : [];
   return [
     ...lista('Registrada en la orden', ficha),
-    ...lista('Favorece a', con(true)),
+    ...lista('Favorece a', [...favorecidaLaFicha, ...con(true)]),
     ...lista('Además nombra', con(false)),
   ];
 }

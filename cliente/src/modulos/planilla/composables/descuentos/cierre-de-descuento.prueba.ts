@@ -50,3 +50,16 @@ describe('la causa al anular una deuda', () => {
     expect(erroresDelCierre(edicion)).toEqual({});
   });
 });
+
+describe('terminar un embargo', () => {
+  const embargo = { clase: 'embargo_comun' } as Descuento;
+  const motivo = 'El juzgado levantó la orden';
+
+  it('pide siempre la resolución; anular no', () => {
+    const terminar = { ...cierreAbierto('terminar', embargo, { persona: '' }), motivo };
+
+    expect(erroresDelCierre(terminar)).toHaveProperty('resolucionId');
+    expect(erroresDelCierre({ ...terminar, resolucionId: 'r1' })).toEqual({});
+    expect(erroresDelCierre({ ...terminar, accion: 'anular' })).toEqual({});
+  });
+});

@@ -58,6 +58,8 @@ export interface DatosDeResolucion {
   firmeza: Firmeza | null;
   montoAlcanzado: string | null;
   notas: string | null;
+  /** Si favorece a la orden de su ficha; `null` si no nombra otras. */
+  favoreceAEsta: boolean | null;
   otrasOrdenes: { descuentoId: string; favorecida: boolean }[];
 }
 

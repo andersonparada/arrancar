@@ -9,6 +9,14 @@ import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { comoUsuario, insertar, usuarios, type Sql } from './soporte/transaccion-de-embargos.js';
 import { RUTA_DE_DESCUENTOS, crearDescuento, embargoDe } from './planilla-descuentos.soporte.js';
 import { prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
+import {
+  DEVOLVER_LO_RETENIDO,
+  LEVANTAMIENTO,
+  columnasDe,
+  resolucionEnLaBase,
+  solicitudEnLaBase,
+  type Orden,
+} from './planilla-embargos-base.soporte.js';
 
 const entorno = usarEntornoApi();
 const quien = usuarios();
@@ -16,43 +24,19 @@ let propia: CuentaDePrueba;
 let ajena: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
 
-interface Orden {
-  id: string;
-  localidadId: string;
-  grupoDePagoId: string;
-}
 let comun: Orden;
 let alimentos: Orden;
 
 const nueva = async (cambios: Record<string, unknown> = {}) =>
   (await crearDescuento(propia.propietario, embargoDe(escenario, cambios))) as unknown as Orden;
 
-const columnasDe = (orden: Orden) => ({
-  empresa_id: propia.empresaId,
-  descuento_id: orden.id,
-  localidad_id: orden.localidadId,
-  grupo_de_pago_id: orden.grupoDePagoId,
-});
+const columnas = (orden: Orden) => columnasDe(propia.empresaId, orden);
+const resolucion = (orden: Orden, cambios: Record<string, unknown> = {}) =>
+  resolucionEnLaBase(columnas(orden), cambios);
+const solicitud = (orden: Orden, cambios: Record<string, unknown> = {}) => solicitudEnLaBase(columnas(orden), cambios);
 
 const como = <T>(usuarioId: string | null, operacion: (sql: Sql) => Promise<T>) =>
   comoUsuario({ cuenta: propia, usuarioId }, operacion);
-
-const resolucion = (orden: Orden, cambios: Record<string, unknown> = {}) => ({
-  ...columnasDe(orden),
-  tipo: 'reparto',
-  sin_numero: true,
-  fecha: '2026-03-10',
-  recibida_el: '2026-03-12',
-  recibida_por: 'Ana Pérez, oficina',
-  ...cambios,
-});
-
-const solicitud = (orden: Orden, cambios: Record<string, unknown> = {}) => ({
-  ...columnasDe(orden),
-  tipo: 'alta_anterior',
-  motivo: 'La orden llegó antes que las otras',
-  ...cambios,
-});
 
 const solicitar = (usuarioId: string, orden: Orden, cambios: Record<string, unknown> = {}) =>
   como(usuarioId, (sql) => insertar<{ id: string }>(sql, 'autorizaciones_de_embargos', solicitud(orden, cambios)));
@@ -182,7 +166,7 @@ describe('las resoluciones', () => {
     const id = await como(quien.una, async (sql) => {
       const fila = await insertar<{ id: string }>(sql, 'resoluciones_de_embargos', resolucion(comun));
       await insertar(sql, 'ordenes_de_la_resolucion', {
-        ...columnasDe(alimentos),
+        ...columnas(alimentos),
         resolucion_id: fila.id,
         favorecida: true,
       });
@@ -192,7 +176,7 @@ describe('las resoluciones', () => {
     await expect(
       como(quien.una, (sql) =>
         insertar(sql, 'ordenes_de_la_resolucion', {
-          ...columnasDe(comun),
+          ...columnas(comun),
           resolucion_id: id,
           favorecida: false,
         }),
@@ -216,7 +200,9 @@ describe('las resoluciones', () => {
     await expect(anular(quien.una, noPagar.id)).rejects.toThrow(/resolucion_la_anula_otra_persona/);
     await expect(anular(quien.otra, noPagar.id)).resolves.toHaveLength(1);
 
-    const reparto = await registrar('reparto');
+    const reparto = await como(quien.una, (sql) =>
+      insertar<{ id: string }>(sql, 'resoluciones_de_embargos', resolucion(comun, DEVOLVER_LO_RETENIDO)),
+    );
     const orden = await nueva({ expediente: '01234-2026-00008' });
     await expect(
       solicitar(quien.una, orden, { tipo: 'devolver', resolucion_id: reparto.id, monto: '10.00' }),
@@ -231,11 +217,14 @@ describe('las órdenes que todavía cuentan', () => {
     const orden = await nueva({ expediente: '01234-2026-00009' });
     await expect(cuenta(orden, '2026-03-02')).resolves.toBe(true);
 
+    const { id } = await como(quien.una, (sql) =>
+      insertar<{ id: string }>(sql, 'resoluciones_de_embargos', resolucion(orden, LEVANTAMIENTO)),
+    );
     await comoPropietario(
       `update planilla.descuentos_programados
           set estado = 'terminado', causa_del_cierre = 'manual', motivo = 'Terminó la orden',
-              actualizado_en = '2026-03-15' where id = $1`,
-      [orden.id],
+              resolucion_de_cierre_id = $2, actualizado_en = '2026-03-15T12:00:00-06:00' where id = $1`,
+      [orden.id, id],
     );
 
     await expect(cuenta(orden, '2026-03-02')).resolves.toBe(true);

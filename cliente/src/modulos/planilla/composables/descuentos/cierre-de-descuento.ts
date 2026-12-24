@@ -36,15 +36,13 @@ export interface EdicionDeCierre {
   /** Solo al terminar un embargo: las resoluciones de la orden y la que se elige. */
   resoluciones: ResolucionDeLaOrden[];
   resolucionId: string | null;
-  /** El servidor dijo que para terminar hace falta la resolución que lo ordena. */
-  pideResolucion: boolean;
   /** Con Bancos activo se dice qué hacer con el efectivo que vuelve a la caja. */
   bancosActivo: boolean;
 }
 
-const sinResolucion = () => ({ resoluciones: [], resolucionId: null, pideResolucion: false });
+const sinResolucion = () => ({ resoluciones: [], resolucionId: null });
 
-/** Se elige resolución al terminar un embargo; el servidor dice cuándo hace falta. */
+/** Terminar un embargo pide siempre la resolución que lo ordena. */
 export const eligeResolucion = ({ accion, descuento }: Pick<EdicionDeCierre, 'accion' | 'descuento'>): boolean =>
   accion === 'terminar' && !!descuento && camposDeLaClase(descuento.clase).esEmbargo;
 
@@ -94,6 +92,9 @@ export function erroresDelCierre(edicion: EdicionDeCierre): Record<string, strin
   const problema = errorDelMotivo(edicion.motivo);
   return {
     ...(problema ? { motivo: problema } : {}),
+    ...(eligeResolucion(edicion) && !edicion.resolucionId
+      ? { resolucionId: 'Elija la resolución, o regístrela primero.' }
+      : {}),
     ...(pideCausa(edicion) && !edicion.causa ? { causa: 'Elija por qué se anula.' } : {}),
     ...(preguntaPorLaCaja(edicion) ? erroresPorError(edicion.porError, edicion.descuento!) : {}),
   };

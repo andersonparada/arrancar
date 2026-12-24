@@ -77,7 +77,7 @@ const resumen = computed(() =>
         v-if="eligeResolucion(edicion)"
         v-model="edicion.resolucionId"
         :resoluciones="edicion.resoluciones"
-        :requerida="edicion.pideResolucion"
+        :error="errores.resolucionId"
         :puede-registrar="puedeRegistrarResolucion"
         :descuento-id="edicion.descuento!.id"
         @registrar="emit('resoluciones')"

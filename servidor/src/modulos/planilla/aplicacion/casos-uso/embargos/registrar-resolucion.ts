@@ -14,7 +14,7 @@ import { formaDeTerminar, type FormaDeTerminar } from './forma-de-terminar.js';
 
 type Datos = {
   descuentoId: string;
-  solicitud: DatosDeResolucion & { otrasOrdenes: ResolucionRegistrada['otrasOrdenes'] };
+  solicitud: DatosDeResolucion & Pick<ResolucionRegistrada, 'favoreceAEsta' | 'otrasOrdenes'>;
   vista: VistaDeDescuentos;
 };
 
@@ -42,7 +42,8 @@ export class RegistrarResolucion {
 
   private async registrar(operador: Operador, { descuentoId, solicitud }: Datos): Promise<ResolucionRegistrada> {
     const { reloj, resoluciones, auditoria } = this.dependencias;
-    const { otrasOrdenes, ...escrito } = solicitud;
+    const { otrasOrdenes, favoreceAEsta, ...escrito } = solicitud;
+    await this.bloquear(descuentoId, { favoreceAEsta, otrasOrdenes });
     const ubicaciones = await this.ubicar(descuentoId, otrasOrdenes);
     const resolucion: ResolucionRegistrada = {
       ...resolucionValida(escrito, await reloj.hoy(operador)),
@@ -50,6 +51,7 @@ export class RegistrarResolucion {
       descuentoId,
       anulada: false,
       motivoDeAnulacion: null,
+      favoreceAEsta,
       otrasOrdenes,
     };
     await resoluciones.agregar(resolucion, ubicaciones);
@@ -60,6 +62,17 @@ export class RegistrarResolucion {
       anterior: { resolucion },
     });
     return resolucion;
+  }
+
+  /** El candado antes que nada: una orden de no pagar no se cruza con el pago que debe detener. */
+  private bloquear(
+    descuentoId: string,
+    { favoreceAEsta, otrasOrdenes }: Pick<ResolucionRegistrada, 'favoreceAEsta' | 'otrasOrdenes'>,
+  ): Promise<void> {
+    if ((favoreceAEsta !== null) !== otrasOrdenes.length > 0) {
+      throw new ResolucionInvalida('Diga si favorece a esta orden solo cuando nombra otras.');
+    }
+    return this.dependencias.solicitudes.reglas.bloquear(descuentoId, ...otrasOrdenes.map((otra) => otra.descuentoId));
   }
 
   /** La orden de la ficha y las que nombra, todas de la misma persona. */

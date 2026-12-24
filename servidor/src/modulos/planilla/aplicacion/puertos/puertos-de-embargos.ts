@@ -43,6 +43,8 @@ export interface ResolucionRegistrada extends DatosDeResolucion {
   descuentoId: string;
   anulada: boolean;
   motivoDeAnulacion: string | null;
+  /** Si favorece a la orden de su ficha; nulo si no nombra otras. */
+  favoreceAEsta: boolean | null;
   /** Las órdenes que nombra, además de la de su ficha. */
   otrasOrdenes: { descuentoId: string; favorecida: boolean }[];
 }
@@ -105,8 +107,8 @@ export type ColumnasDeLaOrden = Record<string, unknown>;
  * el caso de uso no la repite.
  */
 export interface ReglasDeSegundaPersona {
-  /** El candado de las retenciones (§43.4), antes de bloquear la fila del descuento. */
-  bloquear(descuentoId: string): Promise<void>;
+  /** El candado de las retenciones (§43.4), antes de bloquear la fila del descuento o la de la resolución. */
+  bloquear(...descuentoIds: string[]): Promise<void>;
   /** El candado de la persona antes de registrar una orden suya: dos altas a la vez no se verían entre sí. */
   bloquearPersona(trabajadorId: string): Promise<void>;
   /** Qué autorizaciones pide dejar la orden con esas columnas; vacío si se hace directo. */
