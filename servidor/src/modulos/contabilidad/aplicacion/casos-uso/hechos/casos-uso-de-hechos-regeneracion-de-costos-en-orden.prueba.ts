@@ -103,6 +103,7 @@ describe('si el cambio no se puede rehacer', () => {
     expect(s.e.hechos.de(eventos.costo.id)).toMatchObject({
       estado: 'con_error',
       errorCodigo: 'reclasificacion_anterior_por_contabilizar',
+      errorDetalle: expect.stringContaining('Este costo espera a que se contabilice un cambio anterior'),
     });
     expect(saldos()).toEqual([80_000, 0, 0, 0]);
 

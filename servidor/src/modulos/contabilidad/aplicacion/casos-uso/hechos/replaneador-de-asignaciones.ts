@@ -9,7 +9,7 @@ import { planDesdeElInicio } from '../../../dominio/hechos/plan-de-hecho.js';
 import { CanceladorDePartidas, type CausaDeLaCancelacion } from './cancelador-de-partidas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
-import { hayAnteriorPorContabilizar } from './lo-posterior-de-la-nota.js';
+import { anteriorPorContabilizar } from './lo-posterior-de-la-nota.js';
 import { ResolutorDelOrigen } from './resolutor-del-origen.js';
 
 const EVENTO_DE_COSTO_ASIGNADO = 'cultivos.costo_asignado';
@@ -76,7 +76,7 @@ export class ReplaneadorDeAsignaciones {
     { documentoId, desde }: { documentoId: string; desde?: number },
   ): Promise<boolean> {
     if (desde === undefined) return false;
-    return hayAnteriorPorContabilizar(this.dependencias, evento, { documentoId, desde: desde + 1 });
+    return !!(await anteriorPorContabilizar(this.dependencias, evento, { documentoId, desde: desde + 1 }));
   }
 
   /** @returns false si el costo ya no tenía partida (su asignación se anuló). */
