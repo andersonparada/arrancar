@@ -8185,3 +8185,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   paso PL-8b sigue pendiente pagar las retenciones a terceros. Decisiones en `docs/modulos/diseno-planilla.md`, fila PL-8b.
 - **2026-12-23 — CXC-DG (Ventas y cobros), diseño.** El dinero recibido sin caja ni banco tendrá un solo cálculo de saldo, y CXC-3e, 3f, 4d, 4e, 4f y 4g se programan en tres
   pasos (A, B y C). Reemplaza el diseño de CXC-4d que quedó sin unir (`76657a68`). Preguntas abiertas en `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG: diseño (2026-12-23)».
+- **2026-12-23 — CXC-DG, diseño ajustado con el contador, `seguridad`, la revisión del código y el representante.** Se deposita un solo monto (cambia D-1), con «Corregir depósito»; al dueño lo nombra solo soporte y solo
+  se salta la segunda persona al devolver; el conteo es a ciegas y lleva ajuste. CXC-DG-C pasa a obligatorio antes de la primera empresa que reciba efectivo o cheques sin caja. Nacen CXC-DG-D y CXC-DG-E (nombres propuestos).

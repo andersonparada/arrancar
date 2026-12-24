@@ -1945,12 +1945,14 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | CXC-3c | Cobrar, cobros, recibo | frontend | CXC-3 | — | — |
 | **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend y cliente — **hecho** (2026-12-22, migración `0013_cxc_3b_pago_en_caja`; ver «CXC-3b, decisiones y pendientes») | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
 | CXC-3b-R | **Pendiente.** Lo menor de la revisión de CXC-3b (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-3b»): primero, que un 401 o 403 en el reintento de un pago sin respuesta no desbloquee la pantalla; después, la marca «Reimpresión», el anticipo con recibo FEL en un recibo de control, la clase del sobrante por la API, la lista de pagos del turno y el orden de los candados. **Pendiente de CXC-4:** la devolución en efectivo desde un turno abierto (hoy se rechaza con `devolucion_en_efectivo_requiere_turno`) y lo menor de su revisión (lista en `docs/DONDE-QUEDAMOS.md`, «Menor de CXC-4»); **de VCJ-8:** «Dejar a favor» y devolver por otro medio al anular, reutilizando `aceptar_devolucion` y la revisión del efectivo. **Aprobaciones de Bancos en las devoluciones:** otra persona autoriza cuando la aprobación aplica, puntos 11 a 16 de la respuesta del representante, ya corregidos con el visto bueno del contador y de seguridad (al final); el servidor calcula la huella y el monto. Con él, la regla de la contraseña puesta por otro en toda autorización de Ventas y cobros, revisar de nuevo la autoaprobación al usar `anular_cobro_directo`, el motivo en «Controles de ventas y caja», la migración del check de acciones y `cuentas-por-cobrar.configuracion` en la auditoría permanente. **Anotado en LV-9:** `cobros.esquemas-http.ts` acepta `iva_tarjeta` y las dos reglas de factura especial, que Libro de ventas rechaza después; limitar ese esquema a las siete informables (la pantalla no las ofrece y no se guarda nada equivocado). **No espera al dueño** (punto 17); **de la segunda revisión de VCJ-8 (punto 16):** la entrada propia para deshacer la devolución de un saldo a favor y su texto en la tarjeta del movimiento. **Pendiente de CXC-7:** al registrar un cobro, o al aplicar o cruzar un saldo, con fecha anterior a la anulación de otro pago del mismo documento, avisar; variable `cuentas-por-cobrar.cobros.fecha_anterior_a_una_anulacion` (`avisar` por omisión o `bloquear`, empresa e instalación). Antes, `arquitecto-de-datos` y `contador-guatemala` definen «Cheques que quedan en la caja al cerrar» (punto 10 del cierre de CXC-5) **De VCJ-6:** `cuentas-por-cobrar.inventario.lote_vencido` pasa a `auditada` (con motivo) y la regla de la contraseña puesta por otra persona vale también al autorizar un vencido. | empresa e instalación). **De la revisión de CXC-8 (punto 1):** un movimiento sobre un saldo reabierto cuenta desde el día en que cabe, en cobros, retenciones, notas, cruces y diferencias, con su aviso (antes, dictamen de `arquitecto-de-datos` sobre la fecha de las retenciones); el aviso de la variable rige solo el cobro; `SubirComprobanteDeMovimiento` comprueba la caja antes de revisar el archivo. **Se termina antes de la demo y de VCJ-12** | backend + frontend | VCJ-8 (toca los mismos archivos) | — | — |
-| **CXC-3f** (nuevo, 2026-12-23) | Cobro directo en «Cobrar»: el servidor dice qué formas y medios admite la empresa (§24.8-E), y la pantalla pide ahí mismo a la otra persona cuando el cobro pasa del tope («CXC-6», segunda revisión, punto 11). **Pendiente; antes de la primera empresa en producción** | backend + frontend | CXC-6, CXC-3b-R | — | — |
+| **CXC-3f** (nuevo, 2026-12-23) | Cobro directo en «Cobrar»: el servidor dice qué formas y medios admite la empresa (§24.8-E), y la pantalla pide ahí mismo a la otra persona cuando el cobro pasa del tope («CXC-6», segunda revisión, punto 11). **Pendiente; se programa como CXC-DG-B. Antes de la primera empresa en producción** | backend + frontend | CXC-6, CXC-3b-R | — | — |
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro. **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c hecho** (pantallas, 2026-12-22; ver «CXC-4c: pantallas») | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
 | **CXC-4d** | **Pendiente; obligatorio antes del primer cliente. Se programa como CXC-DG-B y CXC-DG-C (ver «CXC-DG: diseño (2026-12-23)»).** Constancia de devolución para firmar, con foto en las autoaprobadas en efectivo; conteo mensual del efectivo y los cheques guardados; otra persona al depositar de menos, configurable y apagada (punto 19); plazo del bloqueo de VU-P8 configurable, mínimo 30 días (punto 20); y, según responda el dueño, `devoluciones.misma_persona` (punto 17). Ver el visto bueno del 2026-12-22, al final. Lo diseñan antes `arquitecto-de-datos`, `contador-guatemala` y `seguridad`, porque guarda el DPI de un tercero | backend + frontend | CXC-3b-R, VCJ-7 | — | Punto 17 (dueño) |
-| **CXC-DG-A** (nuevo, 2026-12-23) | **Pendiente.** CXC-3e: saldo único del dinero sin caja ni banco, depósito con las ventas de contado y con qué se regresó el dinero de una venta anulada. Absorbe VCJ-8b. Ver «CXC-DG: diseño (2026-12-23)», al final. **Antes de cualquier cliente** | backend + frontend | CXC-3b-R | — | `representante-del-usuario` y `seguridad` |
-| **CXC-DG-B** (nuevo, 2026-12-23) | **Pendiente.** CXC-3f, constancia para firmar (CXC-4d) y el dueño devuelve sin otra persona (CXC-4f). Ver «CXC-DG: diseño (2026-12-23)», al final. **Antes de cualquier cliente** | backend + frontend | CXC-3b-R; el reporte, CXC-DG-A | CXC-DG-A (solo CXC-3f) | `representante-del-usuario` y `seguridad`; CXC-3f no espera |
-| **CXC-DG-C** (nuevo, 2026-12-23) | **Pendiente.** CXC-4g (salidas) y CXC-4e (conteo) en «Dinero guardado». Ver «CXC-DG: diseño (2026-12-23)», al final. **Antes del primer cliente que guarde dinero sin Bancos o pague gastos con lo cobrado** (por confirmar) | backend + frontend | CXC-DG-A | — | `representante-del-usuario` y `contador-guatemala` |
+| **CXC-DG-A** (nuevo, 2026-12-23) | **Pendiente.** CXC-3e: saldo único del dinero sin caja ni banco, depósito con las ventas de contado en un solo monto, «Corregir depósito» y con qué se regresó el dinero de una venta anulada. Absorbe VCJ-8b. Ver «CXC-DG: diseño (2026-12-23)», al final. **Antes de cualquier cliente** | backend + frontend | CXC-3b-R (unido) | CXC-DG-B, salvo su reporte | `seguridad` y `contador-guatemala` releen los apartados 3 a 5 |
+| **CXC-DG-B** (nuevo, 2026-12-23) | **Pendiente; se puede programar.** CXC-3f con clave de idempotencia, constancia para firmar (CXC-4d) y el dueño devuelve sin otra persona (CXC-4f). Ver «CXC-DG: diseño (2026-12-23)», al final. **Antes de cualquier cliente** | backend + frontend | CXC-3b-R (unido); el reporte, CXC-DG-A | CXC-DG-A | — |
+| **CXC-DG-C** (nuevo, 2026-12-23) | **Pendiente.** CXC-4g (salidas) y CXC-4e (conteo y su ajuste) en «Dinero guardado». Ver «CXC-DG: diseño (2026-12-23)», al final. **Antes de la primera empresa que reciba efectivo o cheques sin caja, tenga o no Bancos;** se pregunta en la guía de alta y se programa enseguida después de A y B. La demo no lo espera | backend + frontend | CXC-DG-A | — | `seguridad` y `contador-guatemala` revisan el apartado 9 |
+| **CXC-DG-D** (nombre propuesto, 2026-12-23) | **Pendiente; primero, su diseño** (`arquitecto-de-datos` y `contador-guatemala`). Pagar jornales con lo cobrado cuando hay Bancos: hoy Planilla rechaza `efectivo_sin_banco`. **Antes del primer cliente que lo haga** | backend + frontend | CXC-DG-C | — | Diseño |
+| **CXC-DG-E** (nombre propuesto, 2026-12-23) | **Pendiente.** Al anular una venta de contado sin caja, devolver con cheque o nota de débito de Bancos. **Antes de la primera empresa con Bancos que venda de contado sin caja** | backend + frontend | CXC-DG-A | — | — |
 | **CXC-5** / CXC-5c | Cheque rechazado. Incluye quitar una retención aplicada, la pregunta por el cheque del turno abierto, los rechazados en «Cobrado sin caja ni banco», el mensaje de la devolución vigente y el evento completo (puntos 1, 3, 4, 5 y 6 de la respuesta); usa la función de fecha mínima de CXC-6 (se comprueba al unir); y el cierre del 2026-12-23 (puntos 9, 11 y 13); y la respuesta «CXC-5: la diferencia menor en el estado de cuenta de CXC-7» (2026-12-23) | backend y cliente — **hecho** (2026-12-22; unido con VCJ-8 y revisado el 2026-12-23; ver «CXC-5, decisiones y pendientes» y «CXC-5: reglas de unión con VCJ-8, programadas») | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | **CXC-5v** | **Pendiente.** Venta de contado pagada con cheque y salida del cheque de un turno abierto (puntos 2 y 3 de la respuesta); revisa `seguridad`. **Antes del primer cliente que reciba cheques en caja o mostrador**. Suma el punto 10 del cierre de CXC-5 (turno abierto de la caja donde está el cheque, con su candado) | backend + frontend | CXC-5, VCJ-8, VCJ-8a y la definición de «Cheques que quedan en la caja al cerrar» | — | `arquitecto-de-datos`, `seguridad` |
 | **CXC-5d** | **Pendiente.** Rechazo con una devolución ya entregada (punto 5 de la respuesta). **Antes del primer cliente** | backend + frontend | CXC-5 | — | `arquitecto-de-datos` |
@@ -1966,7 +1968,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | VCJ-12 | Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento; la retención sobre un saldo inicial abona Clientes por el total y carga Bancos (neto) e «IVA retenido por compensar»; su ISR va a «ISR por pagar» o a «ISR pagado en exceso» (CXC-6, punto 8); **de VCJ-8:** un pedido pendiente no asienta venta; el pago con `cobroId` lo asienta solo `cobro_registrado`; el costo, solo Inventarios; del combo, solo la línea padre; la `devolucion` de una anulación no lleva asiento propio; lo que se revierte sale de `aplicaciones` y `saldoAFavorCentavos`, nunca de `esAnticipo` (punto 29). **Condición (VCJ-4j):** `cuentas-por-cobrar` nunca entra en `MODULOS_QUE_ASIENTAN_SU_SALIDA`; la venta se activa con `REGLA_DE_VENTA_ACTIVA`; **de CXC-5:** asientos según el punto 8 de su respuesta, y preguntar al contador qué cuenta usa un cheque que ya salió de la caja sin débito y confirmar el IVA «no exigible» de un servicio de control sin factura; del cierre de la revisión de CXC-5: en qué período entra el asiento si el rechazo cae en un mes contable ya cerrado (sin cambiar reportes cerrados), y la conciliación contempla el rechazo con fecha anterior al día en que se quitó una aplicación **De VCJ-6:** la descarga posterior llega con la **línea** como origen, no con la venta; el cierre de Contabilidad también muestra las ventas sin costo. | backend | VCJ-9, CT-3, VCJ-4j, CXC-5v, CXC-5d | — | Contador (S-e, S-f) |
 | **VCJ-8a** | Alta rápida de cliente en el mostrador (`cuentas-por-cobrar.clientes.alta-rapida`) y límite de crédito de cliente nuevo (`credito.limite_de_cliente_nuevo`, Q0.00) | backend + frontend; revisa `seguridad` | VCJ-8 | — | Antes del primer cliente |
 | **VCJ-8b** | **Absorbido por CXC-DG-A.** Depositar el efectivo de las ventas directas de contado (hoy solo queda en `pagos_de_venta`); lo diseña `arquitecto-de-datos`; lo que se lee de `pagos_de_venta` siempre pide un período y, sin `cajas.ver-todas` ni la directa asignada, el total se marca PARCIAL | backend + frontend | VCJ-8 | — | Antes del primer cliente |
-| **SOP-1** | Soporte solo consulta y configura en lo que mueve dinero (VCJ-8, punto 33): inventario de `seguridad`, regla común del core y pruebas. **Antes del primer cliente** | backend | VCJ-8 | — | — |
+| **SOP-1** | Soporte solo consulta y configura en lo que mueve dinero (VCJ-8, punto 33): inventario de `seguridad`, regla común del core y pruebas. **De CXC-DG:** `seguridad` revisa si un administrador puede hacerse pasar por otra persona restableciendo su contraseña (volver a poner un plazo le toca al dueño). **Antes del primer cliente** | backend | VCJ-8 | — | — |
 | VCJ-13 | Trabajadores | backend + frontend | VCJ-8 | VCJ-14, VCJ-15 | — |
 | VCJ-14 | Devolución parcial (migración propia) | backend + frontend | VCJ-9, VCJ-6b | VCJ-13 | — |
 | VCJ-15 | Reconocimiento de deuda; intereses | backend + frontend | VCJ-8 | VCJ-13 | — |
@@ -8380,27 +8382,29 @@ bloqueo. Los puntos 3 y 4 son de CXC-FE. No se corrió en el navegador.
 ## CXC-DG: diseño (2026-12-23)
 
 _Diseño conjunto del dinero que se recibe **sin caja ni banco**: CXC-3e, CXC-3f, CXC-4d, CXC-4e y CXC-4g, más CXC-4f (el dueño devuelve
-sin segunda persona). Nada está programado. Parte del código de `union-c` (`149e7080`) y de la rama de CXC-3b-R
-(`worktree-wf_aee06f1e-e67-2`, `31c681fb`)._
+sin segunda persona). Nada está programado. Parte del código de `union-c` con CXC-3b-R ya unido (`e4b60279`)._
+
+_**Corregido el 2026-12-23** con los dictámenes de `contador-guatemala`, `seguridad` y la revisión del código, y con la respuesta del
+representante, copiada en el apartado 15. Si algo de los apartados 1 a 14 la contradice, manda la respuesta. Lo que no se adoptó de los
+dictámenes, y por qué, está en el apartado 14._
 
 **De dónde viene.** Hay un diseño anterior de CXC-3e, CXC-4d, CXC-4e y CXC-4g con respuesta del representante (puntos 21 a 28) que **nunca
-se unió**: commit `76657a68`, rama `worktree-wf_f84e9301-b30-1`. Esta sección lo sustituye. Lo que no se contradice aquí sigue valiendo; lo
-que se propone cambiar de esa respuesta está marcado con **[cambia]** y necesita su confirmación (apartado 14).
+se unió**: commit `76657a68`, rama `worktree-wf_f84e9301-b30-1`. Esta sección lo sustituye. Lo que no se contradice aquí sigue valiendo.
 
 ### 1. En corto
 
-- **Tres pasos en vez de cinco:**
-
 | Paso | Qué trae | Cuándo |
 |---|---|---|
-| **CXC-DG-A** | CXC-3e: el saldo único, el depósito con las ventas de contado y con qué se regresó el dinero de una venta anulada | Antes de cualquier cliente |
+| **CXC-DG-A** | CXC-3e: el saldo único, el depósito con las ventas de contado, corregir un depósito y con qué se regresó el dinero de una venta anulada | Antes de cualquier cliente |
 | **CXC-DG-B** | CXC-3f (cobro directo en «Cobrar»), la constancia para firmar (CXC-4d) y el dueño (CXC-4f) | Antes de cualquier cliente |
-| **CXC-DG-C** | CXC-4g (salidas) y el conteo (CXC-4e), en una sola página «Dinero guardado» | Puede esperar al primer cliente que guarde dinero sin Bancos, o que pague gastos con lo cobrado |
+| **CXC-DG-C** | CXC-4g (salidas) y CXC-4e (conteo y su ajuste), en una sola página «Dinero guardado» | Antes de la primera empresa que reciba efectivo o cheques sin caja, tenga o no Bancos. Se programa enseguida después de A y B; la demo no lo espera |
+| **CXC-DG-D** (nombre propuesto) | Pagar jornales con lo cobrado cuando hay Bancos | Antes del primer cliente que lo haga. Falta su diseño, con el contador |
 
 - **Por qué A no espera:** hoy «Valores por depositar» deja fuera las ventas de contado sin caja y no se guarda con qué se devolvió el
   dinero de una venta anulada. Lo segundo no se puede reconstruir después.
-- **Por qué C sí espera:** una salida y su fecha se pueden anotar después sin perder nada. Mientras tanto el saldo sin Bancos solo
-  crece; por eso el reporte lo dirá (apartado 4).
+- **Por qué C no puede esperar a cualquier cliente:** el conteo mensual es condición de VU-P2. Además, **con Bancos una salida no se puede anotar
+  después sin más:** quien gastó Q150.00 y depositó Q850.00 de Q1,000.00 ya dejó un faltante de Q150.00; si luego anota el gasto, resta dos veces.
+  Ese depósito se corrige (apartado 4); no se le agrega una salida encima.
 
 ### 2. Lo que ya está hecho y se quita
 
@@ -8409,176 +8413,246 @@ que se propone cambiar de esa respuesta está marcado con **[cambia]** y necesit
 | Reporte «Cobrado sin caja ni banco» en pantalla, impresión y Excel; faltantes y sobrantes al depositar; quién autorizó y autoaprobadas; lista de ventas de contado sin caja | VCJ-7 (hecho) |
 | Cheque directo rechazado en el cuadre | CXC-5 (hecho) |
 | Que una devolución no sea anterior al saldo que devuelve | CXC-7 (hecho) |
-| Huella y monto calculados por el servidor; contraseña puesta por otro no autoriza; controles `auditada` con motivo; `cuentas-por-cobrar.configuracion` permanente; nombre del cliente copiado en el recibo | CXC-3b-R (en su rama) |
+| Huella y monto calculados por el servidor en las devoluciones; contraseña puesta por otro no autoriza; controles `auditada` con motivo; `cuentas-por-cobrar.configuracion` permanente; nombre del cliente copiado en el recibo | CXC-3b-R (unido) |
 | Depositar el efectivo de las ventas directas (VCJ-8b) | Lo absorbe CXC-DG-A: VCJ-8b se cierra |
-| CXC-8 | No tocó este dinero |
 
 **Fallo de VCJ-7 que corrige A, visto al leer el código (falta probarlo).** `contadoSinCaja` descarta los pagos que ya tienen recibo con
 `cobros.pago_de_venta_id = p.id`, pero un recibo `directo` nunca llena esa columna (lo prohíbe `cobros_una_referencia_de_caja`); solo lleva
-`venta_id`. Un pedido sin caja con anticipo, o una venta sin caja con pago inicial y resto fiado, saldría como recibo **y** como contado sin
-caja. Se corrige con `not exists (… c.venta_id = v.id and c.forma = 'directo')`, sin mirar el estado del recibo.
+`venta_id`. Un pedido sin caja con anticipo, o una venta sin caja con pago inicial y resto fiado, saldría como recibo **y** como contado sin caja.
+
+**Se decide por pago, no por venta.** El recibo nace en la misma transacción que su pago, así que un pago ya está en un recibo si:
+
+```sql
+exists (select 1 from cuentas_por_cobrar.cobros c
+  where c.empresa_id = p.empresa_id and c.venta_id = p.venta_id and c.forma = 'directo' and c.creado_en = p.creado_en)
+```
+
+Sin mirar el estado del recibo. Descartar la venta entera perdería dinero: un pedido con anticipo en cheque que se rechaza y se paga en efectivo al
+entregar conserva el recibo rechazado, pero ese efectivo solo está en `pagos_de_venta`. La misma condición rige `venta` y `venta_anulada`.
 
 ### 3. Una sola pieza para el saldo
 
 **El saldo no se guarda: se suma.** Cada hecho deja un renglón con signo en su fecha, y su reversa otro en la fecha de la reversa. No hay
-tabla nueva de saldo que se pueda desincronizar. Un renglón es `(fecha, concepto, medio, monto)`, con `medio` = `efectivo` o `cheque`.
+tabla de saldo que se pueda desincronizar. Un renglón es `(fecha, concepto, medio, monto)`, con `medio` = `efectivo` o `cheque`.
 
 | Concepto | Signo y fecha | Sale de |
 |---|---|---|
 | `recibo` | + en `cobros.fecha` | `cobros` con `forma = 'directo'` y medio efectivo o cheque |
-| `recibo_anulado` | − en `fecha_de_anulacion` o `fecha_de_rechazo` | El mismo recibo. Baja el medio que diga `devuelto_con`; si es nulo, el medio con que entró |
-| `venta` | + en el día del dinero | `pagos_de_venta` de caja `directa` cuya venta **no** tiene recibos directos |
-| `venta_anulada` | − en `ventas.fecha_de_anulacion` | El mismo pago, según `devuelto_con` (apartado 5) |
+| `recibo_anulado` | − en `fecha_de_anulacion` o `fecha_de_rechazo` | El mismo recibo. Baja el medio que diga `devuelto_con` (apartado 5); si es nulo, el medio con que entró |
+| `venta` | + en el día del dinero | `pagos_de_venta` de caja `directa` **sin** recibo directo propio (apartado 2) |
+| `venta_anulada` | − en `ventas.fecha_de_anulacion` | El mismo pago, según `devuelto_con` |
 | `devolucion` / `devolucion_anulada` | − en su fecha, + en el día de su anulación (hora de Guatemala) | `devoluciones` con medio `efectivo` |
-| `deposito` / `deposito_anulado` | − en su fecha, + en su reversa (apartado 4) | `depositos_de_efectivo.total_de_recibos` |
+| `deposito` / `deposito_anulado` | − en su fecha, + en `fecha_de_reversa` (apartado 4) | `depositos_de_efectivo.total_de_recibos` |
 | `salida` / `salida_anulada` | − en su fecha, + en su anulación | `salidas_de_valores` (paso C) |
+| `ajuste` / `ajuste_anulado` | ± en la fecha de su conteo; al revés en su anulación | `ajustes_de_conteo` (paso C) |
 
-- **Día del dinero:** la misma definición de VCJ-7 (`DIA_DEL_DINERO`), que se muda a esta pieza y se importa.
+- **Día del dinero:** la definición de VCJ-7 (`DIA_DEL_DINERO`). El total sale de una función SQL y el detalle, de TypeScript, así que habrá **dos copias**
+  de esa regla y de «sin recibo». Una prueba compara, para quien ve toda la caja directa, la suma del detalle con la función en cada fecha y medio.
 - **Medios de una venta:** `es_efectivo` cuenta como efectivo; `clave_de_sistema = 'cheque'`, como cheque; lo demás no es dinero guardado.
-- **Saldo al corte F** = suma de los renglones con `fecha <= F`. **Cuadre de un período** = saldo del día anterior + renglones del período por
-  concepto = saldo final. Es la misma suma, así que cierra siempre y no hace falta `diferenciaPorRevisar`. Un hecho y su reversa el mismo día
-  suman cero.
-- **Un corte pasado no cambia** al anular hoy, porque la reversa cae hoy.
+- **Saldo al corte F** = suma de los renglones con `fecha <= F`. **Cuadre de un período** = saldo del día anterior + renglones por concepto = saldo final.
+  Cierra siempre y no hace falta `diferenciaPorRevisar`. Un hecho y su reversa el mismo día suman cero.
+- **Un corte pasado no cambia al anular hoy**, porque la reversa cae hoy. Sí cambia si se registra hoy algo **con fecha anterior** (depósito, devolución o
+  salida), si se corrige un depósito o si Bancos fecha el inverso atrás. El reporte lista aparte «Registrado después del corte con fecha anterior».
 - **Un cheque rechazado que ya había salido** (paso C) no resta otra vez.
-- **Una devolución que salga de un turno** (pendiente de CXC-3b-R) resta en la caja, no aquí: la condición será «sin turno».
+- **Una devolución que salga de un turno** (pendiente en CXC-3b-R2) resta en la caja, no aquí: la condición será «sin turno».
+- **No entra:** un documento anotado a mano en Libro de ventas como `valores_por_depositar`. Contabilidad sí lo cargará a esa cuenta: el reporte lleva una nota y,
+  desde VCJ-12, una línea de conciliación contra el mayor.
 
-**Dónde vive.** `infraestructura/persistencia/dinero-guardado.sql.ts` arma la unión de renglones, y `dinero-guardado.drizzle.ts` cumple el
-puerto `DineroGuardado` (`aplicacion/puertos/puerto-del-dinero-guardado.ts`):
+**Dónde vive.** `infraestructura/persistencia/dinero-guardado.sql.ts` arma la unión de renglones, y `dinero-guardado.drizzle.ts` cumple el puerto `DineroGuardado`
+(`aplicacion/puertos/puerto-del-dinero-guardado.ts`):
 
 ```ts
 interface DineroGuardado {
+  /** Un solo hecho que baja el saldo a la vez por empresa. Va antes que leerlo. */
+  bloquear(empresaId: string): Promise<void>;
   saldosAl(fecha: string): Promise<{ efectivoCentavos: number; chequesCentavos: number }>;
   porConcepto(rango: { desde: string; hasta: string }): Promise<RenglonPorConcepto[]>;
-  /** Lo más que puede salir con esa fecha: el menor saldo de efectivo entre la fecha y hoy. */
+  /** El menor saldo de efectivo entre la fecha y hoy; puede ser negativo. */
   disponibleDesde(fecha: string, hoy: string): Promise<number>;
-  /** Un solo depósito o salida a la vez por empresa. */
-  bloquear(empresaId: string): Promise<void>;
+  /** Efectivo guardado al día menos el neto de los recibos en efectivo pendientes ese mismo día. */
+  restoAl(fecha: string): Promise<number>;
+  /** El menor saldo de efectivo de los 30 días que terminan en el corte. */
+  minimoDe30Dias(corte: string): Promise<number>;
 }
 ```
 
-- La usan el reporte de directos, «Efectivo sin depositar», el depósito, las salidas y el conteo. Se borran `saldosAl`, `devolucionesDelRango`,
-  `cuentaConSuRecibo` y `movimientosDelRango` de las consultas de hoy. `efectivo-por-depositar.sql.ts` queda solo para el neto de **cada
-  recibo** (`quedaPorDepositar`).
-- `bloquear` usa `pg_advisory_xact_lock` con la llave `cuentas-por-cobrar.dinero-guardado:<empresa>`, **antes** de los candados de los
-  recibos, siempre en ese orden.
+- La usan el reporte de directos, «Efectivo sin depositar», el depósito, las salidas y el conteo. Se borran `saldosAl`, `devolucionesDelRango`, `cuentaConSuRecibo` y
+  `movimientosDelRango` de las consultas de hoy. `efectivo-por-depositar.sql.ts` queda solo para el neto de **cada recibo** (`quedaPorDepositar`), con versión a una fecha.
 
-**Ventas que el usuario no ve.** `pagos_de_venta` tiene alcance por caja y un saldo parcial sería falso. La parte de ventas sale de una
-función `security definer`:
+**El candado.** `bloquear` usa `pg_advisory_xact_lock` con la llave `cuentas-por-cobrar.dinero-guardado:<empresa>`. La base usa Read Committed: solo sirve si lo toma
+**todo lo que baja el saldo**, y si el saldo se lee ya con el candado puesto.
+
+| Lo toman | Desde |
+|---|---|
+| Depositar, anular y corregir un depósito; anular una venta directa; anular o rechazar un recibo directo; registrar o anular una devolución en efectivo sin turno | A |
+| Dar, anular y verificar una salida; contar; ajustar y anular un ajuste | C |
+
+- **Orden único:** candado de funciones, dinero guardado, venta, recibos, cargos, turno. En `AnularVenta` va **antes** de `bloquearParaAnular`: la clase de caja de la venta
+  no cambia y se lee sin candado para saber si hace falta. Lo mismo la forma del recibo.
+- Cobrar y vender no lo toman: solo suben el saldo.
+
+**Ventas que el usuario no ve.** `pagos_de_venta` tiene alcance por caja y un saldo parcial sería falso. La parte de ventas sale de una función `security definer`:
 
 ```sql
 cuentas_por_cobrar.ventas_del_dinero_guardado(p_desde date, p_hasta date)
   returns table (fecha date, concepto text, medio text, monto numeric)
 ```
 
-Devuelve sumas por día, concepto y medio: sin cliente, número de venta ni vendedor. La empresa sale de `app.empresa_id` y se filtra en cada
-unión; sin la variable no devuelve nada. Lleva `search_path = pg_catalog, pg_temp`, `row_security = off`, `revoke all … from public`, `grant
-execute … to arrancar_app` y su firma en `core/base-datos/ejecucion-de-funciones.ts`. `p_desde` nulo significa «desde siempre».
-
+- Devuelve sumas por día, concepto y medio: sin cliente, número de venta ni vendedor. `p_desde` nulo significa «desde siempre»; `p_hasta` es obligatorio.
+- `STABLE`, `search_path = pg_catalog, pg_temp`, `row_security = off`. La empresa sale de `app.empresa_id` y se filtra en cada unión **y también en el `exists` de recibos**. Sin la
+  variable, o con otra empresa, responde vacío.
+- `revoke all … from public` y `grant execute … to arrancar_app` en la misma migración, y su firma en `core/base-datos/ejecucion-de-funciones.ts`.
+- **La función no conoce permisos: los cuida cada ruta.** Quien solo tiene `cobros.depositar-efectivo` recibe **un único número** (apartado 4), sin días, conceptos ni medios. El
+  desglose y los saldos exigen `reportes-de-cartera.ver`. Quien solo cuenta no recibe ninguno. Residuo aceptado por `seguridad`: cambiando la fecha se puede deducir la venta de un día.
 - El **detalle** de las ventas (lista de VCJ-7) sigue por RLS y con su aviso PARCIAL. El **total** deja de ser parcial.
 
 ### 4. Depositar (CXC-3e)
 
-**Se depositan los recibos marcados más «Ventas de contado y otros movimientos», en un solo monto. [cambia D-1: antes, por día]**
+**Se depositan los recibos marcados más «Ventas de contado y otros movimientos», en un solo monto.** Cambia D-1, que lo hacía por día.
 
-- `resto` = efectivo guardado ese día − neto de los recibos en efectivo pendientes. Reúne ventas de contado menos lo devuelto y, con el paso C,
-  lo gastado. Puede ser negativo.
-- La ventana propone el resto completo y deja bajarlo. `total_de_recibos` = recibos marcados + `monto_sin_recibo`.
-
-| | Por día (D-1) | **Un monto (recomendada)** |
-|---|---|---|
-| Datos | Tabla nueva por día, con reparto | Una columna |
-| Lo devuelto o gastado | Hay que decidir a qué día se le resta | Se resta del resto, sin reglas |
-| Dejar para dar vuelto | Sí | Sí |
-| Saber de qué día es lo pendiente | Exacto | Calculado: sale primero lo más viejo |
+- `resto(F)` = efectivo guardado al día F − neto de los recibos en efectivo **pendientes ese mismo día F**. Reúne ventas de contado menos lo devuelto y, con el paso C, lo
+  gastado. Puede ser negativo.
+- `total_de_recibos` = recibos marcados + `monto_sin_recibo`. La ventana propone el tope completo y deja bajarlo.
 
 **Reglas, en el dominio (`deposito-de-efectivo.ts`):**
 
 1. Hace falta al menos un recibo o un `monto_sin_recibo` distinto de cero, y `total_de_recibos > 0`.
-2. `monto_sin_recibo` no pasa del resto. Tampoco baja de `min(0, resto)`: si no, se escondería un faltante.
-3. `total_de_recibos <= disponibleDesde(fecha, hoy)`. Mensaje: «Con fecha 14/12/2026 solo puede sacar Q500.00: después ya salió parte de ese
-   dinero». Las salidas usan la misma regla.
-4. La diferencia sigue como hoy: depositado − total, con motivo si no es cero. El dinero guardado baja por el **total**, no por lo depositado: el
-   faltante sale en su sección y no se queda flotando.
-5. Depositar pide la función Cartera solo si lleva recibos. Anular un depósito no pide ninguna.
-6. Los permisos no cambian: `cobros.depositar-efectivo` y `cobros.anular-deposito-de-efectivo`.
+2. **Tope de `monto_sin_recibo`:** el menor entre `resto(fecha)`, `resto(hoy)` y `disponibleDesde(fecha, hoy)`, y nunca menos de cero. Mirar solo la fecha dejaría llevarse el
+   dinero de un recibo pendiente. Mensaje: «Con fecha 14/12/2026 puede depositar hasta Q400.00 de ventas de contado y otros movimientos».
+3. **Si `resto(fecha)` es negativo**, `monto_sin_recibo` puede ir de ese resto a cero: así se deposita solo lo que hay. Más abajo se rechaza, porque escondería un faltante.
+4. **Los recibos marcados siempre se pueden depositar.** Si el total pasa de `disponibleDesde(fecha, hoy)`, se guarda la diferencia (`exceso_sobre_lo_guardado`), se pide el motivo y sale
+   en el reporte: «Se depositó Q300.00 más de lo que había guardado». El servidor mide esto siempre; nunca se omite.
+5. La diferencia sigue como hoy: depositado − total, con motivo si no es cero, sin otra persona. El dinero guardado baja por el **total**, no por lo depositado: el faltante sale en su
+   sección y no se queda flotando.
+6. El depósito guarda `habia_sin_recibo` (el resto de su fecha). Lo que se dejó es `habia_sin_recibo − monto_sin_recibo`: se calcula, no se repite en otra columna.
+7. **Funciones:** el requisito de `DepositarEfectivo` pasa de `requiere('cartera')` a `segunLaOperacion`: pide Cartera solo si lleva recibos. El de `AnularDepositoDeEfectivo`, a
+   `segunLaOperacion` sin exigir ninguna, y conserva el candado de funciones. Corregir sigue la regla de depositar.
+8. Los permisos no cambian: `cobros.depositar-efectivo` y `cobros.anular-deposito-de-efectivo`. Corregir pide los dos.
 
-**Volver a registrar un depósito anulado.** La ficha del anulado ofrece «Registrarlo de nuevo» con sus datos. El nuevo guarda `reemplaza_a_id`, y
-la reversa del anterior cuenta desde `greatest(su fecha, least(su fecha de anulación, la fecha del nuevo))`. Sin eso, un corte pasado lo restaría
-dos veces. Solo se reemplaza uno anulado, y una sola vez; si el nuevo también se anula, el tercero reemplaza al segundo.
+**El número único** que recibe la ventana: el tope de la regla 2 o, si el resto de la fecha es negativo, ese resto.
 
-**El saldo puede quedar negativo** si se devuelve efectivo que ya se había depositado, porque salió de otro lado. La devolución no se detiene;
-el reporte dice «Se devolvió Q x más de lo que había guardado».
+**El saldo puede quedar negativo** si se devuelve efectivo que ya se había depositado, porque salió de otro lado. La devolución no se detiene; el reporte dice «Se devolvió Q x más de lo que
+había guardado».
+
+**La fecha de la reversa la dice Bancos.** Con `bancos.anulaciones.misma_fecha` encendida y el mes sin conciliar, Bancos pone el inverso en la fecha del original aunque se le pida hoy
+(`anular-movimiento.ts`, `fechaDelInverso`). Si aquí se guardara hoy, entre las dos fechas el dinero no estaría ni guardado ni en el banco. Cambios en `bancos.anular_movimiento_de_origen`,
+que solo agregan:
+
+| Parte | Campo | Para qué |
+|---|---|---|
+| Respuesta | `fecha: string` | La fecha real del inverso (o la del original si se anuló sin inverso). Se guarda en `depositos_de_efectivo.fecha_de_reversa` |
+| Datos | `fechaExacta?: true` | Solo al corregir: Bancos usa la `fecha` pedida o rechaza, sin aplicar `misma_fecha`. Sin él, todo sigue igual para los demás módulos |
+
+**Corregir un depósito («Corregir depósito», en su ficha).** Una sola operación y una sola transacción: revierte el anterior en los dos lados, registra el nuevo y lo liga con
+`reemplaza_a_id`. Pide motivo. Como la reversa ya está escrita al medir el nuevo, las reglas 2 a 4 **ya lo calculan sin el depósito que se reemplaza**.
+
+| Caso | Fecha de la reversa y del nuevo | Otra persona |
+|---|---|---|
+| Misma fecha y mismo total; mes sin conciliar ni cerrar | La reversa, la original. El nuevo, la misma | No |
+| Cambia la fecha o el total; mes sin conciliar ni cerrar y sin conteo posterior | La reversa, la original. El nuevo, la suya | Sí, acción `corregir_deposito`. La única persona del negocio se autoaprueba y queda marcada |
+| Mes conciliado o cerrado, o cambia la fecha o el total con un conteo posterior | Hoy las dos. El motivo dice la fecha real | No |
+
+- **Conciliado:** pregunta nueva `bancos.conciliada_hasta` (`{ cuentaBancariaId }` → `{ conciliadaHasta: string | null }`). **Cerrado:** la que ya existe, `contabilidad.estado_de_la_fecha`; sin Contabilidad,
+  abierto. Se miran la cuenta y la fecha del anterior **y** las del nuevo.
+- **Conteo posterior:** uno con fecha igual o posterior a la menor de las dos fechas. En A todavía no hay conteos: el puerto responde «no» y C lo llena.
+- **Precisión a la regla 2.** Ese dinero ya había salido, así que en una corrección `resto(hoy)` y `disponibleDesde` no bajan de lo que llevaba el anterior:
+  - Si la fecha nueva no es anterior, `monto_sin_recibo` siempre puede llegar al del anterior: ningún saldo baja.
+  - Si es anterior, el tope es `min(resto(fecha), max(monto_sin_recibo del anterior, min(resto(hoy), disponibleDesde(fecha, hoy))))`.
+  - Sin esto, corregir el depósito del 15/12 el 10/01 se rechazaría por la devolución del 08/01, que no tiene que ver.
+- El anterior se bloquea (`for update`) y debe estar vigente, ser de la empresa y no haberse reemplazado. La huella de la autorización: versión, acción, depósito anterior, cuenta, fecha, recibos
+  ordenados, `monto_sin_recibo`, depositado y motivo.
+- El reporte lista toda corrección con el valor anterior y el nuevo.
+- **Un depósito ya anulado suelto no se corrige:** se registra uno nuevo con las reglas normales. La pantalla, al anular, ofrece antes «Corregir depósito».
 
 **Reportes**
 
 - «Valores por depositar» suma recibos y ventas, con efectivo y cheques separados.
-- «Efectivo sin depositar» agrega el renglón «Ventas de contado y otros movimientos», con su antigüedad: el resto se reparte entre las ventas más
-  nuevas. Un resto negativo va en su renglón, sin tramo.
-- Sección «Ventas de contado anuladas»: todas las del período, también las hechas y anuladas el mismo día, con medio, `devuelto_con`, quién
-  vendió, anuló y autorizó. «No se cobró» va aparte.
-- Sin Bancos y mientras no exista C: «Aquí no se resta lo que ya llevó al banco o gastó: todavía no hay dónde anotarlo».
+- «Efectivo sin depositar» agrega el renglón «Ventas de contado y otros movimientos» con su antigüedad **estimada**: el resto se reparte entre las ventas más nuevas. Un resto negativo va en su
+  renglón, sin tramo.
+- «Lo que no ha salido en los últimos 30 días»: el saldo mínimo de ese plazo. La antigüedad estimada siempre parece reciente; este dato muestra el dinero que nunca se deposita.
+- **Faltantes y sobrantes al depositar**, con el mismo criterio de fechas que el saldo: el depósito cuenta en su período y su reversa, en el suyo. Hoy `diferenciasAlDepositar` solo mira los vigentes, y el
+  faltante de diciembre desaparece al anular en enero. El cuadre muestra siempre: salió Q1,100.00 = depositado Q1,095.00 + faltante Q5.00. Se suman por persona al corte pedido.
+- «Ventas de contado anuladas»: todas las del período, también las hechas y anuladas el mismo día, con medio, `devuelto_con`, quién vendió, anuló y autorizó.
+- Sin C: «Aquí no se resta lo que ya llevó al banco o gastó: todavía no hay dónde anotarlo».
 - `reportes-de-cartera.exportar` y la impresión no cambian; el Excel suma las mismas filas.
+
+**Eventos.** El depósito, su anulación y su corrección publican total, depositado, diferencia, `montoSinRecibo`, cuenta, movimiento y fecha de reversa. Hoy el depósito no genera partida y nadie los escucha:
+los usará VCJ-12.
 
 ### 5. Anular una venta sin caja: con qué se regresó
 
 | `devuelto_con` | En pantalla | Qué baja |
 |---|---|---|
 | `efectivo` | Efectivo | El efectivo |
-| `mismo_cheque` | Su mismo cheque | Los cheques. Solo si entró con cheque y el recibo no se ha depositado ni sacado |
-| `otro` | Transferencia, tarjeta, cheque de la empresa u otro | Nada. Referencia obligatoria. Solo sin Bancos |
-| `no_se_cobro` | No se cobró: se registró por error | El medio con que se registró |
+| `mismo_cheque` | Su mismo cheque | Los cheques. Solo si entró con cheque |
+| `transferencia`, `tarjeta`, `cheque_de_la_empresa`, `otro` | Con ese nombre | Nada. Referencia obligatoria. Solo sin Bancos |
+| `no_se_cobro` | No se cobró | El medio con que se registró |
 
-- **Se contesta por forma de entrada** (efectivo, cheque, otro), no por pago. Así el pago y su recibo quedan iguales sin inventar una liga entre
-  ellos: se escribe en `pagos_de_venta.devuelto_con` y, si la venta tenía recibos directos, en `cobros.devuelto_con`.
-- La pantalla propone lo mismo con que entró y el nombre del cliente. `recibio` es obligatorio, salvo en `no_se_cobro`.
-- Con Bancos se admite `efectivo`, `mismo_cheque` y `no_se_cobro`. **Cheque o nota de débito de Bancos queda para después**: el evento, la aprobación y
-  el acumulado son de CXC-3b-R. Mientras, una venta pagada por transferencia **antes** de encender Bancos no se puede anular con dinero devuelto por
-  el banco; se dice en el error `devolucion_por_banco_no_disponible`.
-- **Autorización:** la acción es `anular_venta`; si algún medio cambia, `devolver_otro_medio`. Las dos piden
-  `ventas.anular-turno-cerrado` cuando la venta es de otro día (hoy `reglaDeLaSolicitud` solo lo hace con la primera). La huella la calcula el
-  servidor con venta, partes, referencia y quién recibe, con el patrón `conLaDevolucion` de CXC-3b-R.
-- **«Es efectivo» no cambia** después de crear el medio. Lo cuidan `MedioDePago.cambiarDatos` y un disparador. Mensaje: «Un medio de pago no cambia si es
-  efectivo: inactívelo y cree otro».
+- **Se contesta por pago.** Los de efectivo se agrupan en pantalla; los cheques van **uno por uno**, con número y banco. El servidor escribe `pagos_de_venta.devuelto_con` y, si el pago tiene recibo directo,
+  `cobros.devuelto_con` en el de la misma transacción con igual medio, monto, referencia y banco (dos iguales son intercambiables).
+- La pantalla propone lo mismo con que entró y el nombre del cliente. `recibio` es obligatorio, salvo si todo es `no_se_cobro`.
+- Un pago cuyo cheque se rechazó no se pregunta ni pierde vigencia: nunca entró (`conChequeRechazado`).
+- **Con Bancos** se admiten `efectivo`, `mismo_cheque` y `no_se_cobro`. Devolver con cheque o nota de débito de Bancos es un paso aparte, obligatorio antes de la primera empresa con Bancos que venda de contado sin
+  caja. Mientras, el error `devolucion_por_banco_no_disponible` dice: «Todavía no se puede anotar aquí un dinero devuelto por el banco». No sugiere anotar «efectivo».
 
-Contrato: `devolucion: { recibio?, partes: [{ entro: 'efectivo' | 'cheque' | 'otro', devueltoCon, referencia? }] }`. Con una caja de turnos sigue
-la forma actual.
+**«No se cobró»**
+
+- Quien vendió o cobró no la autoriza si hay otra persona con el permiso (va en `vetados` de la regla). El motivo es obligatorio.
+- Antes de la contraseña, la ventana dice: «Se declara que este dinero nunca entró», con el monto. Si el efectivo guardado no alcanza para esa parte, agrega: «Quizá ya se depositó».
+- El reporte da cantidad y total por vendedor y por quien autorizó, con las autoaprobadas aparte.
+
+**«Su mismo cheque».** Hasta que exista C, el reporte dice que el sistema no puede comprobar si el cheque seguía guardado. Con C, se rechaza si ese cheque ya salió.
+
+**Autorización: una sola por anulación.**
+
+- La acción es `anular_venta`. Si al menos una parte sale con otro medio, gana `devolver_otro_medio` para toda la anulación; `no_se_cobro` no es otro medio.
+- `devolver_otro_medio` pasa de `regla(...)` a `anulacion(...)`, para que al autoaprobarla responda `autoanulacion_no_permitida`. Las dos piden `ventas.anular-turno-cerrado` cuando la venta es de otro día:
+  se amplían `reglaDeLaSolicitud` y `autorizarAnulacion`.
+- **La huella la calcula el servidor:** versión, acción, caja, venta, total, partes (pago, monto, `devuelto_con`, referencia), quién recibe, motivo, destino de la mercadería con su causa, y si es de otro día. Hoy
+  `hashDeAutorizacionDeVenta` lleva la caja, el monto y la merma: no se pierden. La solicitud manda los datos y el servidor saca `delPasado`, el monto y la acción.
+- Quien autoriza ve esos datos antes de escribir su contraseña. Al usarla se revisan otra vez el permiso y la autoaprobación.
+
+**Eventos y auditoría.** `VentaAnulada` lleva `devueltoCon` en cada pago sin recibo, y `CobroAnulado`, el suyo (nulo: volvió como entró). Van en los contratos del core como campos opcionales, **sin el nombre de
+quien recibió**. La auditoría de la anulación guarda las partes, quién recibió, quién autorizó y si fue autoaprobada.
+
+**«Es efectivo» no cambia** después de crear el medio. Lo cuidan `MedioDePago.cambiarDatos` y un disparador. Mensaje: «Un medio de pago no cambia si es efectivo: inactívelo y cree otro».
+
+Contrato: `devolucion: { recibio?, partes: [{ pagoId, devueltoCon, referencia? }] }`. Con una caja de turnos sigue la forma actual.
 
 ### 6. Cobro directo en «Cobrar» (CXC-3f)
 
 Hoy «sin caja ni banco» nunca aparece: `formas-del-cobro.ts` exige `hayAutorizacionDeCaja` y nadie lo pasa.
 
-1. `GET /cuentas-por-cobrar/cobros/formas` (permiso `cobros.crear`) responde las formas y medios que admite la empresa, con `mediosDelDirecto`, el tope y
-   si el usuario tiene `cobros.directo`. El cliente deja de decidirlo.
-2. La solicitud de autorización lleva `cobroDirecto: { clienteId, monto, medio, fecha }`; el servidor calcula monto y huella con `hashDelCobroDirecto`. Se deja de
-   aceptar la huella del navegador para esa acción.
-3. Si el servidor responde que falta autorización, no guardó nada: la ventana la pide ahí mismo (`conAutorizacion`) y reenvía el mismo cobro, sin perder lo
-   escrito. El cobro de cartera no lleva clave de idempotencia; el botón queda ocupado hasta la respuesta, y la autorización sirve una sola vez.
-4. Sin permiso, la opción se ve apagada: «Su usuario no puede anotar cobros sin caja ni banco».
+1. **Sin ruta nueva.** Se quita `hayAutorizacionDeCaja` y `formas-del-cobro.ts` repite la regla corta de `mediosDelDirecto`, que solo depende de si la caja está encendida y Bancos activo; la sesión ya trae las dos. La usan
+   la pantalla **y el menú** (`cobros-del-modulo.ts`): si no, «Cobrar» seguiría oculto en la empresa sin Bancos ni Libro de ventas. El servidor valida siempre.
+2. La solicitud de autorización lleva `cobroDirecto: { clienteId, monto, medio, fecha, referencia, bancoDelCheque, documentos }`; el servidor calcula monto y huella con `hashDelCobroDirecto`, que suma la
+   referencia, el banco del cheque y los documentos con su monto, ordenados. Se deja de aceptar la huella del navegador para esa acción.
+3. **Clave de idempotencia**, como en `ventas`: la genera la pantalla al abrir y no cambia al reintentar. Con la misma clave y el mismo contenido, el servidor responde el recibo ya creado; con otro contenido, error. Sin
+   ella, una respuesta perdida crearía dos recibos. La autorización no entra en la huella del contenido.
+4. Si el servidor responde que falta autorización, no guardó nada: la ventana la pide ahí mismo (`conAutorizacion`) y reenvía el mismo cobro con su clave, sin perder lo escrito.
+5. Sin permiso, la opción se ve apagada: «Su usuario no puede anotar cobros sin caja ni banco».
+6. El reporte marca varios cobros directos del mismo cliente y día que juntos pasan del tope. No se bloquean.
 
-Sin migración.
+### 7. Constancia de devolución (CXC-4d)
 
-### 7. Constancia de devolución (CXC-4d) [cambia los puntos 18 y 25]
-
-- Hoja imprimible desde la ficha de la devolución: empresa, número, fecha, monto en números y letras, medio y referencia, de qué recibos sale, motivo, quién
-  entregó, quién autorizó y quién recibe. **En blanco, para llenar a mano:** «En calidad de», «Autorización con que recibe», DPI, firma, huella y testigo.
-- `devoluciones` copia `nombre_del_cliente` y `entregado_por` al registrarse: la hoja reimpresa no debe cambiar si se edita el cliente.
-- La ve quien tenga `cobros.ver`, como la ficha (no existe `devoluciones.ver`). Dice «Reimpresión» si no se abre recién registrada, y «ANULADA» si lo está.
-- **Se aplaza guardar el DPI y la foto firmada.** El papel firmado ya prueba la entrega; guardar datos personales obliga a resolver acceso, plazo y
-  borrado. No se pierde nada: el papel lo conserva la empresa. Tampoco hay entonces `devoluciones.documento_de_quien_recibe` ni
-  `devoluciones.pedir_foto_firmada`.
+- Hoja imprimible desde la ficha de la devolución: empresa, número, fecha, monto en números y letras, medio y referencia, de qué recibos sale, motivo, quién entregó, quién autorizó y quién recibe. **En blanco, para llenar
+  a mano:** «En calidad de», «Autorización con que recibe», DPI, firma, huella y testigo.
+- Dice «Constancia de control interno. No es factura ni nota de crédito». Siempre firma **una persona**; si el cliente es una empresa, la hoja pide en calidad de qué recibe.
+- `devoluciones` copia `nombre_del_cliente` y `registrada_por_nombre`, este último **siempre del usuario de la sesión**. Si el dinero lo entregó otra persona, se escribe en `entregado_por` y salen los dos.
+- La ve quien tenga `cobros.ver`, como la ficha. «Reimpresión» y «ANULADA» las decide **el servidor**. Responde con `Cache-Control: private, no-store`.
+- **Marca «Hoja firmada archivada»**, con quién y cuándo, para quien tenga `devoluciones.crear`. El reporte lista las que no la tienen, con las del dueño aparte. Avisa y no bloquea. Quitarla deja rastro.
+- No se guardan el DPI ni la foto. La foto vuelve a estudiarse si un empleado puede autoaprobarse una devolución o si un cliente la pide.
 
 ### 8. El dueño devuelve sin segunda persona (CXC-4f)
 
-**Respuesta del dueño:** «si es el dueño puede hacerlo sin problema»; un empleado solo, no.
-
-**Cómo se sabe quién es el dueño.** El sistema no tiene ese concepto.
+**Respuesta del dueño:** «si es el dueño puede hacerlo sin problema»; un empleado solo, no. El sistema no distingue al dueño: el rol Propietario del alta no lo prueba, porque se puede dar a otros.
 
 | Opción | A favor | En contra |
 |---|---|---|
 | Rol con acceso total | Ya existe | Un empleado de confianza también puede tenerlo; y «nada depende del tipo de rol» |
 | Permiso «devolver sin otra persona» | Simple | Quien administra roles se lo puede dar a sí mismo |
 | Columna en `core.empresa_usuarios` | Sin tabla nueva | Esas filas se borran y se vuelven a crear al editar accesos, y no admiten `update` |
-| **Tabla propia que solo escribe soporte (recomendada)** | Nadie se nombra a sí mismo; queda quién, cuándo y por qué | Hay que pedírselo a soporte |
+| **Tabla propia que solo escribe soporte (elegida)** | Nadie se nombra a sí mismo; queda quién, cuándo y por qué | Hay que pedírselo a soporte |
 
 `core.duenos_de_empresas` (migración de core `0044`):
 
@@ -8587,78 +8661,169 @@ Sin migración.
 | `id` | `uuid`, llave | no |
 | `empresa_id` | `uuid` → `core.empresas` | no |
 | `usuario_id` | `uuid` → `core.usuarios` | no |
-| `motivo` | `text`, 5 a 300 | no |
+| `motivo` | `text`, 5 a 300: quién lo pidió y con qué se comprobó (patente de comercio o nombramiento del representante legal) | no |
 | `designado_por`, `designado_en` | `uuid` → `core.usuarios`, `timestamptz` | no |
 | `retirado_por`, `retirado_en`, `motivo_de_retiro` | `uuid`, `timestamptz`, `text` | sí; las tres juntas o ninguna |
 
 - Único parcial `(empresa_id, usuario_id) where retirado_en is null`; índice en `usuario_id`. Puede haber varios dueños.
-- RLS: se lee dentro de la empresa activa; insertar y actualizar exige `core.transaccion_de_superacceso()`. En `privilegios-restringidos.ts`: sin `delete` y solo se
-  actualizan las tres de retiro.
-- Se administra en Soporte → la cuenta → la empresa (`soloSuperacceso`), con motivo y auditoría `core.duenos-de-empresas`, permanente.
-- Un superacceso no puede ser dueño. Deja de valer si el usuario se inactiva o pierde el acceso a la empresa; se comprueba al usarla.
+- **RLS.** Leer: la empresa activa **o** `core.transaccion_de_superacceso()`; si no, Soporte no vería la fila que acaba de crear. Insertar y actualizar: solo superacceso.
+- **Privilegios:** sin `delete`; solo se actualizan las tres de retiro.
+- **Disparador** (`before insert or update`): fija `designado_por` y `retirado_por` con el usuario de la transacción, exige que el nombrado no sea superacceso y trabaje en la empresa (`core.empresa_usuarios`), y solo deja
+  pasar el retiro de nulo a valor. En la siembra no hay usuario de la transacción: usa el que se le pasa, el de soporte.
+- **Auditoría** `core.duenos-de-empresas`, permanente. El caso de uso abre su unidad de trabajo con **la empresa que se administra** como activa, para que la entrada quede en ella.
+- Se administra en Soporte → la cuenta → la empresa (`soloSuperacceso`). La configuración de la empresa muestra los dueños vigentes sin poder editarlos.
+- **En el alta de la cuenta**, soporte contesta «¿Esta persona es el dueño o representante legal?», sin respuesta por omisión. Si es sí, `DarDeAltaCuenta` lo nombra en la primera empresa en la misma transacción, después de
+  darle acceso. La demo lo siembra. **En otra empresa de la cuenta** se nombra aparte.
 
-**Qué cambia.** Solo `devolver_saldo_directo`: si quien la registra es dueño vigente, no se pide autorización y la devolución guarda `la_hizo_el_dueno = true`.
-Sale en la ficha, la constancia y el reporte («Devoluciones hechas por el dueño sin otra persona»: cantidad y total). La aprobación de Bancos
-(`devolver_con_aprobacion`) y todo lo demás siguen igual. El dueño también puede autorizar a un empleado con su contraseña, como hoy.
+**Su contraseña solo la restablece soporte, con motivo.** Hoy quien administra puede ponerle una contraseña, entrar como él y cambiarla: `usaContrasenaPuestaPorOtro` solo mira el último cambio.
 
-El core lo ofrece como puerto `DuenosDeEmpresas.esDueno(empresaId, usuarioId)` en `core/autorizacion`; Ventas y cobros solo pregunta.
+- `CambiarContrasena` rechaza (`contrasena_de_dueno_solo_soporte`) si el usuario es dueño vigente **de cualquier empresa** y quien la cambia no es él ni soporte. Esa pregunta cruza empresas, así que sale de
+  `core.es_dueno_vigente(p_usuario_id uuid) returns boolean`: `security definer`, solo sí o no, declarada en `ejecucion-de-funciones.ts`.
+- La excepción vale desde que **él mismo** cambia su contraseña después de ser nombrado: el último `cambiar_contrasena` de la auditoría es suyo y posterior a `designado_en`. Si ese rastro no se ve (se depuró o se hizo desde otra
+  cuenta), se le pide otra persona: falla del lado seguro.
+- No hay bloqueo de 30 días: el dueño quitó ese plazo (§24.10-Z.2). La misma debilidad en las demás segundas personas pasa a SOP-1.
 
-### 9. Dinero guardado: salidas y conteo (CXC-4g y CXC-4e; paso C)
+**Qué cambia.** Solo `devolver_saldo_directo`, dinero recibido sin caja ni banco:
 
-Página «Dinero guardado» en la sección de operación: saldo de hoy, cheques, movimientos, «Dar salida» y «Contar». Sin Excel propio (operación); los reportes sí
-imprimen y exportan.
+- **Escribe otra vez su contraseña**, con una autorización de un solo uso (`autoaprobada`) ligada a la huella de la devolución y con el límite de intentos que ya tienen las autorizaciones. Una sesión abierta no basta.
+- **Solo con fecha de hoy.** Con fecha anterior: «Regístrela con fecha de hoy y escriba en el motivo qué día entregó el dinero, o pida a otra persona que la autorice».
+- Se comprueba **dentro de la transacción** de la devolución: dueño vigente, usuario activo y con acceso a la empresa. La fila se bloquea para que un retiro simultáneo no se cruce. `for share` aplica también la política de
+  `update`, que solo admite a soporte, así que lo hace una función: `core.dueno_vigente_de_la_transaccion() returns timestamptz` (`security definer`, sin parámetros: usa la empresa y el usuario de la transacción; responde
+  `designado_en` o nulo).
+- La devolución guarda `la_hizo_el_dueno = true`. Sale en la ficha, la constancia y el reporte («Devoluciones hechas por el dueño sin otra persona»: cantidad y total).
+- La aprobación de Bancos (`devolver_con_aprobacion`), los retiros, los gastos y los cobros sobre el tope siguen igual. El dueño también puede autorizar a un empleado, como hoy.
+
+El core lo ofrece como puerto `DuenosDeEmpresas` en `core/autorizacion`; Ventas y cobros solo pregunta.
+
+### 9. Dinero guardado: salidas, conteo y ajuste (CXC-4g y CXC-4e; paso C)
+
+_El contador y `seguridad` revisan este apartado antes de programar._
+
+Página «Dinero guardado» en la sección de operación: «Dar salida», «Contar» y los movimientos. El saldo, los cheques esperados y los totales **solo salen, también en la API, con `reportes-de-cartera.ver`**. Sin Excel
+propio (operación); los reportes sí imprimen y exportan.
 
 **Salidas**
 
-| Destino | Otra persona | Notas |
+| Destino | Otra persona | Qué pide |
 |---|---|---|
-| `banco` | No | Solo sin Bancos. Boleta obligatoria: deja prueba fuera del sistema |
-| `gasto` | Según `movimientos.tope_de_gasto` (acción `gasto`) | |
-| `pago_registrado` | Igual que `gasto` | «Pagué algo que ya está anotado» en Planilla o Compras. No es gasto nuevo: VCJ-12 solo moverá entre cuentas |
-| `dueno` | Siempre (acción `retiro`) | |
-| `otro` | Siempre (acción `retiro`) | También el fondo de una caja, mientras no tenga su destino |
+| `banco` | No al registrar; queda «por verificar» | Banco, cuenta y boleta |
+| `gasto` | Según `movimientos.tope_de_gasto` (acción `gasto`) | Concepto (`conceptos_de_caja` de gasto), tipo y número de comprobante |
+| `pago_registrado` | Igual que `gasto` | El pago o documento, elegido de una lista |
+| `dueno` | Siempre (acción `retiro`) | A quién y motivo. Nunca es gasto |
+| `fondo_de_caja` | Siempre (acción `retiro`) | La caja de turnos que lo recibe. Nunca es ingreso. La entrada en la caja se anota allí; ligarlas solas puede esperar |
+| `otro` | Siempre (acción `retiro`) | A quién y motivo |
 
-- La única persona del negocio se autoaprueba y queda marcada, con el bloqueo de 30 días de VU-P8, igual que en la caja.
-- Efectivo: monto hasta `disponibleDesde(fecha, hoy)`. Cheque: uno por fila, entero y vigente en la fecha.
-- Con Bancos valen `gasto`, `pago_registrado`, `dueno` y `otro`. Lo gastado baja el resto y por eso el siguiente depósito **no** sale como faltante.
-- Se anula con motivo; no se edita. Un recibo o venta cuyo cheque salió no se anula sin anular antes la salida.
+- Una salida lleva efectivo, cheques o las dos cosas: así una boleta ampara el efectivo y varios cheques. El efectivo no pasa de `disponibleDesde(fecha, hoy)`; cada cheque sale entero y una sola vez.
+- La huella: versión, acción, fecha, destino con sus datos, efectivo, cheques, monto, a quién y motivo. La única persona del negocio se autoaprueba y queda marcada, con el bloqueo de 30 días de VU-P8.
+- **Tope de gasto por día:** suma lo que **la persona** sacó ese día en `gasto` y `pago_registrado`, con el candado puesto. Si no, Q900.00 pasan como tres de Q300.00. Hoy `movimientos.tope_de_gasto` se declara con
+  `requiereModulo: 'bancos'`: hay que quitarlo, porque estas salidas existen sin Bancos.
+- Se anula con motivo y permiso propio; no se edita. Si pidió otra persona, anularla también (acción `anular_salida`). Un recibo o venta cuyo cheque salió no se anula sin anular antes la salida.
 - La pantalla avisa: «Si le devuelve dinero a un cliente, use Devolver».
-- No crea movimientos ni asientos. VCJ-12 decide las cuentas.
+- **Lo gastado baja el resto** y por eso el siguiente depósito no sale como faltante.
 
-**Conteo [cambia el punto 24].** Se escriben el efectivo y los cheques contados; la pantalla **nunca** muestra lo esperado antes de guardar. El servidor guarda lo
-esperado, la diferencia y, si la hay, pide el motivo una sola vez a quien tenga `reportes-de-cartera.ver`. La respuesta para los demás es igual cuadre o no. Fecha
-de hoy. No se edita ni se anula: se cuenta de nuevo y rige el último. Hasta el día 15 cierra el mes anterior: el 08/01/2027 cierra diciembre. Falta el del mes: solo avisa.
+**Llevar al banco**
+
+- Una boleta repetida en otra salida vigente de la misma cuenta se rechaza.
+- «Por verificar» hasta que **alguien distinto de quien la registró** la compare con el estado de cuenta. La única persona del negocio la verifica y queda marcada. No bloquea. El reporte da cantidad, total y antigüedad, con quién
+  la anotó y su boleta.
+- **Con Bancos** solo se ofrece para dinero llevado **antes** del inicio de la cuenta bancaria elegida: ese depósito ya está en su saldo inicial y «Depositar» lo sumaría otra vez. Al encender Bancos se pide un conteo (avisa, no bloquea).
+
+**Gasto**
+
+- «¿Tiene factura?» Con factura y Libro de compras activo, se registra allí y se paga como `pago_registrado`; la salida a `gasto` se rechaza. Sin ese módulo, se anota aquí con los datos de la factura.
+- Sin documento, se guarda y avisa que puede no ser deducible.
+- Desde el monto que la ley pide pagar por banco, avisa. Ya hay una variable de instalación, `libro-de-compras.bancarizacion.umbral`: se reutiliza y no se crea otra cifra. **No tiene vigencia**, que el representante pide (apartado 14).
+
+**«Pagué algo que ya está anotado» (`pago_registrado`)**
+
+- Solo admite pagos de Planilla con forma `efectivo_sin_banco` y documentos de Libro de compras cuyo destino no los paga: `procesado_en_destino_en` nulo y el módulo de destino apagado. Se rechazan los de Cuentas por pagar, Caja chica y
+  Cuentas por liquidar activos, y todo pago con movimiento o retiro bancario: esos ya sacan el dinero en otro lado.
+- La suma de las salidas vigentes de un pago o documento no pasa de su monto. El candado del dinero guardado ya las ordena.
+- La lista la da cada módulo por el mediador (`planilla.pagos_en_efectivo_sin_banco` y `libro-de-compras.documentos_sin_pagador`): número, fecha y pendiente, sin nombres de personas en Planilla. Así cada uno aplica su alcance.
+- **Anular el pago o el documento exige anular antes la salida.** Libro de compras ya avisa con `documento_por_anular`; Planilla necesita el aviso nuevo `planilla.pago_por_anular`. Una factura anulada por el emisor no se puede vetar: la
+  salida queda y el reporte la marca.
+- No es gasto nuevo: solo mueve entre cuentas.
+- **Con Bancos activo no hay cómo pagar jornales con lo cobrado:** Planilla rechaza `efectivo_sin_banco`. La pantalla lo dice y no pide anotar un depósito y un retiro que no ocurrieron. Lo resuelve CXC-DG-D.
+
+**Conteo**
+
+- Se escriben el efectivo y los cheques uno por uno (número, banco y monto); la pantalla **nunca** muestra lo esperado antes de guardar. Fecha de hoy. No se edita ni se anula: se cuenta de nuevo.
+- El servidor guarda lo esperado, la diferencia y si quien contó **podía ver lo esperado por otro lado** (`podia_ver_lo_esperado`: tiene `reportes-de-cartera.ver`, `cobros.depositar-efectivo` o `salidas-de-valores.crear`). La respuesta a
+  quien no puede ver el saldo es igual cuadre o no.
+- **Rige el último, pero todos quedan visibles**, con hora, persona y diferencia. Se avisa si uno nuevo cambia una diferencia anterior.
+- **Motivo:** solo si la diferencia cambió frente a la del conteo anterior, que se muestra a su lado y se calcula, sin columna. Si hay otra persona con `reportes-de-cartera.ver`, no lo escribe quien contó. Se escribe una vez.
+- Hasta el día 15 cierra el mes anterior: el 08/01/2027 cierra diciembre. El reporte muestra el saldo al 31/12 y lo que entró y salió hasta el día del conteo. Si falta el del mes, solo avisa.
+
+**Ajuste de conteo.** Sin él, una pérdida de Q10.00 sale en cada conteo y otra vez al depositar.
+
+- Tipos: `faltante`, `sobrante` y `saldo_inicial` (dinero que la empresa ya tenía al empezar: no es ingreso; solo antes de cualquier otro ajuste). Lleva motivo y otra persona (acción `ajustar_conteo`); la única del negocio se autoaprueba
+  y queda marcada.
+- El efectivo se asienta **por la diferencia exacta** del conteo y una sola vez. Los cheques, uno por uno. Lleva la fecha del conteo.
+- Solo se ajusta el **último** conteo, y si después no se registró un depósito con diferencia: ese faltante ya se asentó. En ese caso pide contar de nuevo. Así lo asienta el ajuste o el depósito, nunca los dos.
+- Se anula con motivo y otra persona. Un faltante no se descuenta solo del salario de nadie.
+
+**Contabilidad (VCJ-12).** Nada de esto crea movimientos ni asientos; los eventos de la salida y del ajuste llevan total, destino, documento y tipo.
+
+| Hecho | Debe | Haber |
+|---|---|---|
+| Cobrar | Valores por depositar | Clientes o Ventas |
+| Depositar | Bancos (depositado) y Faltantes | Valores por depositar (total). Un sobrante va al Haber |
+| Pago de Planilla sin banco | Caja general de planilla | Valores por depositar |
+| Compra sin destino | Documentos por asignar | Valores por depositar |
+| Al dueño | Retiro de capital (negocio individual) o cuenta por cobrar al socio (sociedad). Un reparto de utilidades lo define el contador | Valores por depositar |
+| Fondo de caja | Caja | Valores por depositar |
+| Saldo inicial | Valores por depositar | Apertura, sin duplicar la Caja que ya venga en esa partida |
 
 ### 10. Datos y migraciones
 
-Ventas y cobros termina en `0027`; CXC-3b-R trae `0028` a `0031`. **La siguiente es `0032`.** Core termina en `0043`; la siguiente es `0044`. El número final lo da el
-orden de unión.
+Ventas y cobros termina en `0031`: **la siguiente es `0032`**. Core termina en `0043`; la siguiente es `0044`. El número final lo da el orden de unión; CXC-3f puede entrar antes que A.
 
-**`0032_cxc_dg_a_dinero_guardado`** (generada, con el relleno puesto a mano antes de los checks, como hizo la `0022`)
+**`0032_cxc_dg_a_con_que_se_regreso`** (generada, con el relleno puesto a mano antes del check). Va en el mismo commit que el código que escribe la columna: si el check entrara antes, anular una venta sin caja fallaría.
 
 | Tabla | Columna | Tipo | Restricción |
 |---|---|---|---|
-| `pagos_de_venta` | `devuelto_con` | `text`, nula | Uno de los cuatro valores; `mismo_cheque` se valida en el dominio. Check: en caja `directa`, `not vigente` si y solo si `devuelto_con is not null`; fuera de ella, nula |
-| `cobros` | `devuelto_con` | `text`, nula | Solo con `forma = 'directo'` y `estado = 'anulado'`. Nula: volvió como entró |
-| `depositos_de_efectivo` | `monto_sin_recibo` | `numeric(14,2)`, no nula, `0` | — |
-| `depositos_de_efectivo` | `reemplaza_a_id` | `uuid`, nula | Llave `(reemplaza_a_id, empresa_id)` a la misma tabla; distinta de `id`; único parcial donde no es nula |
+| `pagos_de_venta` | `devuelto_con` | `text`, nula | Uno de los siete valores. Check: en caja `directa`, `not vigente` si y solo si `devuelto_con is not null`; fuera de ella, nula. Que `mismo_cheque` sea de un cheque y la referencia lo valida el dominio |
+| `cobros` | `devuelto_con` | `text`, nula | Uno de los siete. Solo con `forma = 'directo'` y `estado = 'anulado'`. Nula: volvió como entró |
+| `autorizaciones_de_caja` | `accion` | — | El check suma `corregir_deposito` |
 
-- **Datos existentes:** `update pagos_de_venta` de caja directa con `vigente = false`: `efectivo` si el medio es efectivo, `mismo_cheque` si es cheque, `otro` en lo
-  demás. Es lo que hoy supone el sistema. Los depósitos no cambian: `monto_sin_recibo = 0`. Corre como el dueño de la base, sin RLS (las tablas usan `enable`, no
-  `force`).
-- Hoy solo `anularPagos` quita la vigencia de un pago, al anular la venta; por eso el check no choca con otro caso.
-- `depositos_de_efectivo_montos_positivos` y `…_diferencia_cuadra` no cambian.
+- **Datos existentes:** `pagos_de_venta` de caja directa con `vigente = false`: `efectivo` si el medio es efectivo, `mismo_cheque` si es cheque, `otro` en lo demás, porque no se sabe con qué se devolvió. Corre como el dueño de la base,
+  sin RLS (las tablas usan `enable`, no `force`).
+- Hoy solo `anularPagos` quita la vigencia de un pago; por eso el check no choca con otro caso. `referencia_de_devolucion` y `recibio_la_devolucion` ya existen y se siguen usando.
 
-**`0033_cxc_dg_a_funciones`** (`--custom`): `ventas_del_dinero_guardado`; disparador en `medios_de_pago` con `core.proteger_columnas('es_efectivo', 'clave_de_sistema')`; protección
-de `devuelto_con` (solo pasa de nulo a un valor) y de las dos columnas nuevas del depósito.
+**`0033_cxc_dg_a_deposito`** (generada, con relleno). `depositos_de_efectivo` suma:
 
-En la lista de privilegios de Ventas y cobros, `actualizarSolo` suma `devuelto_con` en `pagos_de_venta` y en `cobros`. Las columnas del depósito no se actualizan.
+| Columna | Tipo | Restricción |
+|---|---|---|
+| `monto_sin_recibo` | `numeric(14,2)`, no nula, `0` | — |
+| `habia_sin_recibo` | `numeric(14,2)`, nula | Nula en los depósitos anteriores a este paso |
+| `exceso_sobre_lo_guardado` | `numeric(14,2)`, no nula, `0` | `>= 0` |
+| `motivo_de_exceso` | `text`, nula, hasta 300 | Obligatorio si y solo si el exceso es mayor que cero |
+| `fecha_de_reversa` | `date`, nula | Si y solo si está anulado; no anterior a `fecha` |
+| `reemplaza_a_id` | `uuid`, nula | Llave `(reemplaza_a_id, empresa_id)` a la misma tabla; distinta de `id`; único parcial donde no es nula |
+| `motivo_de_correccion` | `text`, nula, hasta 300 | Obligatorio si y solo si reemplaza a otro |
+| `autorizacion_id` | `uuid`, nula | Llave con `empresa_id`; índice parcial; solo si reemplaza a otro |
 
-**`0034_cxc_dg_b_devoluciones`** (generada): `devoluciones.nombre_del_cliente` (`text`, hasta 200), `devoluciones.entregado_por` (`text`, hasta 150) y `devoluciones.la_hizo_el_dueno`
-(`boolean`, no nula, `false`; check: no junto con `autorizacion_id` salvo que sea la de Bancos, que revisa el dominio). Las dos copias quedan nulas en lo ya registrado: la hoja
-usa entonces el nombre actual y lo dice. **Core `0044_duenos_de_empresas`**: apartado 8.
+- **Datos existentes:** `fecha_de_reversa` de los anulados = la fecha del inverso en `bancos.movimientos`; si no hay, `fecha_de_anulacion`. Lo demás, sus valores por omisión.
+- `depositos_de_efectivo_montos_positivos` y `…_diferencia_cuadra` no cambian. En una corrección, el motivo del exceso puede ser el mismo de la corrección.
 
-**`0035_cxc_dg_c_salidas_y_conteos`** (generada) y **`0036_…`** (`--custom`: protecciones, auditoría permanente y la función anterior sin cambios)
+**`0034_cxc_dg_a_funciones`** (`--custom`): `ventas_del_dinero_guardado`; disparador en `medios_de_pago` con `core.proteger_columnas('es_efectivo', 'clave_de_sistema')`; protección de `devuelto_con` y `fecha_de_reversa` (solo de nulo a un valor) y
+de las demás columnas nuevas del depósito. En los privilegios de Ventas y cobros, `actualizarSolo` suma `devuelto_con` (en las dos tablas) y `fecha_de_reversa`.
+
+**`0035_cxc_3f_idempotencia`** (generada). `cobros` suma `clave_de_idempotencia` (`uuid`) y `hash_del_contenido` (`text`, sha-256), nulas las dos o ninguna; único parcial `(empresa_id, clave_de_idempotencia)`. Los cobros existentes quedan nulos. No se
+actualizan.
+
+**`0036_cxc_dg_b_devoluciones`** (generada). `devoluciones` suma:
+
+| Columna | Tipo | Se actualiza |
+|---|---|---|
+| `nombre_del_cliente`, `registrada_por_nombre` | `text`, hasta 200 y 150, nulas (las ya registradas: la hoja usa el nombre actual y lo dice) | No |
+| `entregado_por` | `text`, hasta 150, nula: solo si entregó otra persona | No |
+| `la_hizo_el_dueno` | `boolean`, no nula, `false` | No. Qué autorización la acompaña lo cuida el dominio: un check no puede ver la acción, que está en otra tabla |
+| `hoja_archivada_en`, `hoja_archivada_por` | `timestamptz` y `uuid` → `core.usuarios`, nulas las dos o ninguna | Sí |
+
+**Core `0044_duenos_de_empresas`** (generada) y **`0045_…`** (`--custom`: disparador, `core.es_dueno_vigente`, `core.dueno_vigente_de_la_transaccion` y auditoría permanente): apartado 8.
+
+**`0037_cxc_dg_c_salidas_y_conteos`** (generada) y **`0038_…`** (`--custom`: protecciones, auditoría permanente y la unión de cheques)
 
 `salidas_de_valores`:
 
@@ -8666,55 +8831,72 @@ usa entonces el nombre actual y lo dice. **Core `0044_duenos_de_empresas`**: apa
 |---|---|---|
 | `id`, `empresa_id` | `uuid` | no |
 | `fecha` | `date` | no |
-| `medio` | `text`: `efectivo`, `cheque` | no |
-| `destino` | `text`: `banco`, `gasto`, `pago_registrado`, `dueno`, `otro` | no |
-| `monto` | `numeric(14,2)`, > 0 | no |
-| `cobro_id`, `pago_de_venta_id` | `uuid`, llaves con `empresa_id` | sí; exactamente una con cheque, ninguna con efectivo |
-| `referencia` | `text`, 100 | sí; obligatoria en `banco` y `pago_registrado` |
+| `destino` | `text`: `banco`, `gasto`, `pago_registrado`, `dueno`, `fondo_de_caja`, `otro` | no |
+| `efectivo`, `cheques` | `numeric(14,2)`, >= 0; la suma, > 0 | no |
+| `banco`, `cuenta`, `boleta` | `text`, 60, 40 y 60 | sí; las tres en `banco` y en ningún otro |
+| `cuenta_bancaria_id` | `uuid` → `bancos.cuentas_bancarias` | sí; solo en `banco`, con Bancos encendido |
+| `verificada_en`, `verificada_por` | `timestamptz`, `uuid` | sí; las dos o ninguna, solo en `banco` |
+| `concepto_id` | `uuid` → `conceptos_de_caja` | sí; obligatorio en `gasto` y solo ahí |
+| `tipo_de_comprobante`, `numero_de_comprobante` | `text`, (`factura`, `recibo`, `otro`, `ninguno`) y 60 | sí; el tipo es obligatorio en `gasto`; el número, si no es `ninguno` |
+| `pago_de_planilla_id`, `documento_de_compra_id` | `uuid`, llaves a `planilla.pagos` y `libro_de_compras.documentos` | sí; exactamente una en `pago_registrado` y ninguna en los demás |
+| `caja_id` | `uuid` → `cajas` | sí; obligatoria en `fondo_de_caja` y solo ahí |
 | `entregado_a`, `motivo` | `text`, 150 y 300 | no |
 | `autorizacion_id` | `uuid`, llave con `empresa_id` | sí |
-| `estado`, `fecha_de_anulacion` y columnas de anulación | como en `depositos_de_efectivo` | — |
+| `estado`, `fecha_de_anulacion`, `autorizacion_de_anulacion_id` y columnas de anulación | como en `depositos_de_efectivo` | — |
 | marcas y autoría | — | — |
 
-Índices: `(empresa_id, fecha)`; únicos parciales en `cobro_id` y en `pago_de_venta_id` `where estado = 'vigente'`; `autorizacion_id`. RLS `politicaPorEmpresa()`. Sin `delete`.
+- Todas las llaves van con `empresa_id` e índice (parcial donde la columna es nula). `usaTablasDe` suma `planilla`; no hay ciclo: Planilla solo usa las tablas de Bancos y Terceros.
+- Índices: `(empresa_id, fecha)`; único parcial `(empresa_id, banco, cuenta, boleta)` normalizados, `where destino = 'banco' and estado = 'vigente'`; `(empresa_id, creado_por, fecha)` para el tope del día.
 
-`conteos_de_valores`: `id`, `empresa_id`, `fecha`, `efectivo_contado`, `cheques_contados`, `efectivo_esperado`, `cheques_esperados` (`numeric(14,2)`, no nulas; contados >= 0),
-`diferencia_de_efectivo` y `diferencia_de_cheques` (check: contado − esperado), `contado_por` (`text`, 150), `motivo_de_diferencia` (`text`, 300, nula; se escribe una vez),
-marcas y autoría. Índice `(empresa_id, fecha desc, creado_en desc)`. RLS por empresa. Sin `delete`; solo se actualiza el motivo.
+`salidas_de_valores_cheques`: `id`, `empresa_id`, `salida_id`, `monto`, `vigente` y **exactamente uno** de `cobro_id`, `pago_de_venta_id` o `ajuste_id` (un cheque que entró por un ajuste). Único parcial en cada uno `where vigente`.
 
-**Permisos nuevos (C):** `cuentas-por-cobrar.salidas-de-valores.ver`, `.crear`, `.anular`; `cuentas-por-cobrar.conteos-de-valores.ver`, `.crear`. Nadie los recibe por migración. **Auditoría
-permanente:** `cuentas-por-cobrar.salidas-de-valores`. A y B no suman permisos ni variables de configuración.
+`conteos_de_valores`: `id`, `empresa_id`, `fecha`, `efectivo_contado`, `cheques_contados`, `efectivo_esperado`, `cheques_esperados` (`numeric(14,2)`, no nulas; contados >= 0), `diferencia_de_efectivo` y `diferencia_de_cheques` (check: contado − esperado),
+`contado_por` (`text`, 150), `podia_ver_lo_esperado` (`boolean`, no nula), `motivo_de_diferencia` (`text`, 300) y `motivo_escrito_por` (`uuid`), nulas las dos o ninguna; marcas y autoría. Índice `(empresa_id, fecha desc, creado_en desc)`. Solo se actualiza el
+motivo, de nulo a un valor. `conteos_de_valores_cheques`: `id`, `empresa_id`, `conteo_id`, `numero`, `banco`, `monto`.
+
+`ajustes_de_conteo`: `id`, `empresa_id`, `conteo_id`, `medio`, `tipo` (`faltante`, `sobrante`, `saldo_inicial`), `monto` (> 0), `cobro_id` y `pago_de_venta_id` (el cheque que falta), `cheque_contado_id` (el que sobra o ya se tenía), `motivo`, `autorizacion_id` (no nula),
+estado y columnas de anulación, marcas y autoría. Con `efectivo`, ninguna referencia a cheque; con `cheque`, exactamente una según el tipo. Únicos parciales `where estado = 'vigente'`: `(conteo_id) where medio = 'efectivo'` y uno por cada referencia a cheque. Que un cheque
+no salga por una salida **y** por un ajuste lo cuida el dominio, con el candado.
+
+Las cinco tablas llevan `politicaPorEmpresa()`, sin `delete`, y se clasifican en `privilegios-restringidos.ts`.
+
+**Permisos nuevos (C):** `cuentas-por-cobrar.salidas-de-valores.ver`, `.crear`, `.verificar`, `.anular`; `cuentas-por-cobrar.conteos-de-valores.ver`, `.crear`; `cuentas-por-cobrar.ajustes-de-conteo.crear`, `.anular`. Nadie los recibe por migración. El check de acciones suma
+`ajustar_conteo` y `anular_salida`. A y B no suman permisos ni variables.
+
+**Auditoría permanente:** en C, `cuentas-por-cobrar.salidas-de-valores`, `.conteos-de-valores` y `.ajustes-de-conteo`. A revisa que ya estén los recursos de depósitos, devoluciones, ventas y autorizaciones, y agrega en `0034` los que falten.
 
 ### 11. Archivos y orden de los commits
 
 Rutas dentro de `servidor/src/modulos/cuentas-por-cobrar/` y `cliente/src/modulos/cuentas-por-cobrar/`.
 
-**CXC-DG-A** (tras unir CXC-3b-R)
+**CXC-DG-A**
 
-1. Migraciones `0032` y `0033`; `*.tablas.ts` de pagos, cobros y depósitos; privilegios y `ejecucion-de-funciones.ts`.
-2. `dinero-guardado.sql.ts`, `dinero-guardado.drizzle.ts`, su puerto y su doble, con las cifras del apartado 12.
-3. Reporte: `reporte-de-cobros-directos.ts`, `armar-reporte-de-directos.ts`, `armar-control-de-directos.ts`, `movimientos-del-efectivo-directo.consulta.ts` (también el
-   doble conteo del apartado 2), `excel-de-efectivo.ts`; cliente `secciones-de-directos.ts` y `vista-de-directos.ts`.
-4. Depósito, servidor: `deposito-de-efectivo.ts`, `depositar-efectivo.ts`, `anular-deposito-de-efectivo.ts`, `leer-depositos.ts`, DTO y esquema (`cobroIds` puede ir vacío).
-5. Depósito, cliente: `edicion-de-deposito.ts`, `componentes/depositos/*`, ficha con «Registrarlo de nuevo».
-6. Anular venta, servidor: `anulacion-de-venta.ts`, `dinero-de-la-venta.ts`, `anular-venta.ts`, `reversion-de-cartera.ts`, `pagos-por-anular.drizzle.ts`, huella y regla en
-   `acciones-autorizables.ts`; `medio-de-pago.ts`.
-7. Anular venta, cliente: `anulacion-de-venta.ts` y su ventana; `CamposDeMedioDePago.vue`.
+1. **Anular venta, servidor:** `0032` con su escritura; `anulacion-de-venta.ts`, `dinero-de-la-venta.ts`, `anular-venta.ts`, `reversion-de-cartera.ts`, `pagos-por-anular.drizzle.ts`, huella en `hashes-de-venta.ts`, regla en `acciones-autorizables.ts` y
+   `autorizar-anulacion.ts`; `evento-de-anulacion.ts`, `pagos-de-los-eventos.ts` y los contratos.
+2. **Anular venta, cliente:** `anulacion-de-venta.ts` y su ventana. Va unido al 1: cambia el contrato.
+3. **Bancos:** `fecha` y `fechaExacta` en `bancos.anular_movimiento_de_origen`, y la pregunta `bancos.conciliada_hasta`.
+4. **Datos y pieza:** `0033` y `0034`; `dinero-guardado.sql.ts`, `dinero-guardado.drizzle.ts`, su puerto, su doble y `ejecucion-de-funciones.ts`; el candado en todos los que bajan el saldo. `medio-de-pago.ts` y `CamposDeMedioDePago.vue`.
+5. **Reporte:** `reporte-de-cobros-directos.ts`, `armar-reporte-de-directos.ts`, `armar-control-de-directos.ts`, `movimientos-del-efectivo-directo.consulta.ts` (doble conteo y faltantes por fecha), `excel-de-efectivo.ts`; cliente `secciones-de-directos.ts` y
+   `vista-de-directos.ts`.
+6. **Depósito, servidor:** `deposito-de-efectivo.ts`, `depositar-efectivo.ts`, `anular-deposito-de-efectivo.ts`, `leer-depositos.ts`, DTO, esquema (`cobroIds` puede ir vacío) y eventos.
+7. **Corregir depósito, servidor:** `corregir-deposito-de-efectivo.ts`, su ruta y su autorización.
+8. **Depósito, cliente:** `edicion-de-deposito.ts`, `componentes/depositos/*`, ficha con «Corregir depósito».
 
 **CXC-DG-B**
 
-1. CXC-3f, servidor: ruta `cobros/formas`, `cobroDirecto` en la solicitud.
-2. CXC-3f, cliente: `formas-del-cobro.ts`, `usar-nuevo-cobro.ts`, `usar-registro-de-cobro.ts`.
-3. Core `0044`, puerto `DuenosDeEmpresas`, casos de uso y pantalla de Soporte.
-4. `0034`, devolución por el dueño y reporte.
-5. Constancia en `FichaDeDevolucion.vue`.
+1. CXC-3f, servidor: `0035`, `cobroDirecto` en la solicitud, huella e idempotencia.
+2. CXC-3f, cliente: `formas-del-cobro.ts`, `cobros-del-modulo.ts` (menú), `usar-nuevo-cobro.ts`, `usar-registro-de-cobro.ts`.
+3. Core, servidor: `0044` y `0045`, puerto `DuenosDeEmpresas`, nombrar y retirar, `dar-de-alta-cuenta.ts`, `cambiar-contrasena.ts` y la siembra de la demo.
+4. Core, cliente: Soporte → la empresa, la pregunta del alta y los dueños en la configuración de la empresa.
+5. `0036`, devolución por el dueño y reporte. 6. Constancia en `FichaDeDevolucion.vue` y «Hoja firmada archivada».
 
 **CXC-DG-C**
 
-1. Migraciones `0035` y `0036`, y los renglones `salida` en la pieza.
-2. Salidas, servidor. 3. Conteo, servidor. 4. Página y menú. 5. Secciones en el reporte y su Excel.
+1. `0037` y `0038`; renglones `salida` y `ajuste` en la pieza.
+2. Listas y avisos de Planilla y Libro de compras.
+3. Salidas y verificación, servidor. 4. Conteo, servidor. 5. Ajuste, servidor; conteo posterior en «Corregir depósito». 6. Página y menú. 7. Secciones en el reporte y su Excel.
 
-B1 y B2 pueden ir en paralelo con A. B4 toca el mismo reporte que A3: va después.
+B1 a B4 pueden ir en paralelo con A. B5 toca el mismo reporte que A5: va después.
 
 ### 12. Pruebas con cifras
 
@@ -8732,9 +8914,9 @@ Se anula el 10/01/2027 (había 1,150.00 y 240.00), un caso a la vez:
 | Venta | Regresa con | Efectivo | Cheques |
 |---|---|---|---|
 | CV-1 (350.00, efectivo) | Efectivo | 800.00 | 240.00 |
-| CV-1 | Otro (transferencia) | 1,150.00 | 240.00 |
+| CV-1 | Transferencia | 1,150.00 | 240.00 |
 | CV-1 | No se cobró | 800.00 | 240.00 |
-| CV-2 (240.00, cheque) | Mismo cheque | 1,150.00 | 0.00 |
+| CV-2 (240.00, cheque) | Su mismo cheque | 1,150.00 | 0.00 |
 | CV-2 | Efectivo | 910.00 | 240.00 |
 | CV-3 (100.00, transferencia) | Efectivo | 1,050.00 | 240.00 |
 
@@ -8753,67 +8935,264 @@ En todos, el corte del 31/12 sigue en 1,990.00.
 | 21/01 | 200.00 | 0.00 | 200.00 |
 
 - Cuadre de enero: 950.00 + 700.00 − 450.00 − 1,000.00 = **200.00**. Faltante de diciembre: 5.00, una sola vez.
-- El 08/01, depositar RC-11 sin el resto (800.00) se rechaza: solo hay 500.00. Con −300.00 se admite por 500.00. Con −400.00 se rechaza (regla 2).
-- El 20/01, un depósito con fecha 14/12 de 600.00 se rechaza: lo más es 500.00.
-- El depósito del 15/12 se anula el 10/01 y se registra de nuevo con fecha 15/12: el corte del 31/12 sigue en 950.00. Sin `reemplaza_a_id` daría −150.00.
-- Dos personas depositan a la vez el mismo resto: una entra y la otra recibe el rechazo de la regla 3.
+- Al 31/12: guardado 950.00 + Bancos 1,095.00 + faltante 5.00 = 2,050.00.
+- El 08/01, depositar RC-11 (800.00) se admite con motivo: exceso 300.00 y saldo −300.00. Sin motivo se rechaza. Con `monto_sin_recibo` −300.00 deposita 500.00, sin exceso. Con −400.00 se rechaza (regla 3).
+- El 20/01, un depósito sin recibos con fecha 14/12: 400.00 pasa y 400.01 se rechaza, aunque el resto del 14/12 sea 750.00: lo demás es de RC-11.
+- El mínimo de 30 días es 500.00 al 20/01 y 200.00 al 31/01.
 
-**Además**
+**Venta devuelta con dinero de otro lado.** Contado de 500.00 ya depositado; se anula y se devuelven 500.00 del bolsillo del dueño: saldo −500.00. Entra RC-20 por 500.00: saldo 0.00. RC-20 se deposita con motivo y exceso 500.00.
+
+**Corregir, el 10/01, el depósito del 15/12** (después de anular CV-11; los demás casos parten de cero):
+
+| Qué cambia | Reversa | Nuevo | Guardado al 31/12 | Otra persona |
+|---|---|---|---|---|
+| La boleta | 15/12 | 15/12, 1,100.00 | 950.00 | No |
+| La fecha, al 14/12 | 15/12 | 14/12, 1,100.00 | 950.00 (y 950.00 ya el 14/12) | Sí |
+| El total: solo RC-10 | 15/12 | 15/12, 500.00 | 1,550.00 | Sí |
+| La boleta, con diciembre conciliado | 10/01 | 10/01, 1,100.00 | 950.00 | No |
+| El total, con un conteo del 08/01 (C) | 10/01 | 10/01, 500.00 | 950.00 | No |
+
+- En los cinco, la reversa tiene la misma fecha aquí y en Bancos, y guardado + Bancos + faltante = 2,050.00 al 31/12.
+- Anular sin corregir el 10/01: el 31/12 sigue en 950.00 y su faltante, en 5.00; enero lleva −5.00.
+- Con `bancos.anulaciones.misma_fecha` encendida y el mes sin conciliar, anular hoy deja `fecha_de_reversa` = 15/12.
+- Corregir dos veces a la vez el mismo depósito: entra una.
+
+**Candado (concurrencia real).** Hay 500.00: depositar 500.00 a la vez que otro anula una venta de 200.00, registra una devolución de 200.00 o anula otro depósito. El segundo lee el saldo del primero, sin bloqueo mutuo. Dos personas depositan el mismo
+`monto_sin_recibo`: una entra y la otra se rechaza por la regla 2.
+
+**Pagos y recibos**
 
 - Pedido sin caja de Q300.00 con anticipo de Q100.00 en efectivo y Q200.00 al entregar: el saldo sube 300.00, no 600.00, y no sale en «contado sin caja».
-- Quien no tiene la caja directa ve el mismo total y la lista marcada PARCIAL. La función, con otra empresa activa o sin ella, no devuelve nada de esta.
+- El mismo pedido con anticipo en **cheque de Q100.00 rechazado** y Q300.00 en efectivo al entregar: efectivo 300.00 y cheques 0.00.
+- Venta sin caja de Q300.00 con pago inicial de Q100.00 y Q200.00 fiados: 100.00. Anular una venta con dos medios que se devuelven distinto, y otra con dos cheques: uno vuelve y el otro no.
+- Relleno de la `0032` con ventas anuladas en efectivo, cheque y transferencia.
+- La suma del detalle es igual a la función en cada fecha y medio. Quien no tiene la caja directa ve el mismo total y la lista PARCIAL. La función, con otra empresa activa o sin ella, no devuelve nada.
+- Quien solo deposita recibe un número: la respuesta no trae saldo, días, conceptos ni medios.
+
+**Autorizaciones**
+
+- Cambiar de medio en una venta de ayer sin `ventas.anular-turno-cerrado`: rechazado. Una huella con otro `devuelto_con`, otra merma u otro motivo: rechazada. Autoaprobar `devolver_otro_medio` con otra persona disponible: `autoanulacion_no_permitida`.
+- «No se cobró»: quien vendió no la autoriza si hay otra persona; si es la única, sí, y queda marcada.
 - `es_efectivo` no cambia por la API ni con un `update` directo de `arrancar_app`.
-- Cambiar de medio en una venta de ayer sin `ventas.anular-turno-cerrado`: rechazado. Una huella con otro `devuelto_con`: rechazada.
-- **CXC-3f**, tope 500.00: 500.00 pasa y 500.01 pide otra persona. Tope 0.00: todos piden. Con Bancos, solo efectivo. Reintentar tras autorizar deja un recibo.
-- **El dueño** devuelve Q200.00 sin otra persona y queda marcado; un empleado, no; el dueño retirado, inactivo o sin acceso a la empresa, tampoco. Un administrador de
-  la cuenta no puede nombrar dueños, ni por la base. Con cheque y aprobación de Bancos, también al dueño se le pide.
-- **Salidas (C):** había 1,150.00 y se pagan 400.00 de jornales: quedan 750.00, y contar 750.00 da diferencia 0.00. En la Empresa B, un gasto de 150.00 el 16/12 deja resto 0.00 y el
-  depósito de RC-11 sale sin faltante. Dos salidas del mismo cheque: solo entra una.
+
+**Funciones y módulos apagados.** Con Cartera apagada: depositar solo ventas y anular un depósito con recibos, sí; depositar recibos, no. Con Bancos apagado, anular un depósito responde `BancosNoDisponible`. El reporte de una empresa que solo vende de contado
+sale completo. El Excel y la impresión llevan los totales nuevos. En el cliente: resto negativo, exceso y «Corregir depósito».
+
+**CXC-3f**, tope 500.00: 500.00 pasa y 500.01 pide otra persona. Tope 0.00: todos piden. Con Bancos, solo efectivo; con caja y Bancos, el directo no sale, tampoco en el menú; sin Bancos ni Libro de ventas, «Cobrar» sí sale. Reintentar sin respuesta deja un recibo. La misma
+clave con otro monto se rechaza.
+
+**El dueño**
+
+- Devuelve Q200.00 con su contraseña y queda marcado; con la sesión abierta y sin contraseña, no; con fecha de ayer, no. Un empleado, no; el dueño retirado, inactivo o sin acceso a la empresa, tampoco. Un retiro simultáneo no se cruza.
+- Un administrador le restablece la contraseña: rechazado, también desde otra empresa de la cuenta. La restablece soporte: no devuelve solo hasta cambiarla él.
+- Un administrador no puede nombrar dueños, ni por la base; soporte no puede nombrar a un superacceso ni a quien no trabaja en la empresa; nadie vuelve a poner nulas las columnas de retiro. Alta, retiro y lista se ven desde Soporte sin esa empresa activa.
+- Con cheque y aprobación de Bancos, también al dueño se le pide.
+
+**Paso C**
+
+- Había 1,150.00 y se pagan 400.00 de jornales: quedan 750.00, y contar 750.00 da diferencia 0.00. Una segunda salida de 1.00 por el mismo pago se rechaza. Anular ese pago en Planilla pide anular antes la salida.
+- En la Empresa B, un gasto de 150.00 el 16/12 deja resto 0.00, y RC-11 se deposita el 17/12 sin exceso ni faltante.
+- Tope de gasto 500.00: tres gastos de 300.00 de la misma persona el mismo día: el segundo ya pide otra persona.
+- Faltan 10.00 en diciembre y se ajustan: el conteo de enero da 0.00 y el depósito cuadra. Sin ajustar, enero vuelve a mostrar −10.00 y no pide motivo. Tras un depósito con diferencia, ese conteo ya no se ajusta.
+- Una empresa que empieza con 5,000.00 en mano: ajuste `saldo_inicial`, y el reporte no lo cuenta como ingreso ni sobrante.
+- Quien solo cuenta no recibe el saldo en ninguna respuesta de la página. Dos salidas del mismo cheque: entra una. La misma boleta y cuenta en otra salida vigente se rechaza; tras anular la primera, se admite. Quien la registró no la verifica si hay otra persona.
 
 ### 13. Convivencia y lo que se aplaza
 
 | Paso | Qué cuidar |
 |---|---|
-| **CXC-3b-R** | Se une **antes** que A y B. Toca `autorizacion.dto`, `usar-segunda-persona`, `depositar-efectivo` y la anulación de devoluciones. Su pendiente «otro medio al anular un cobro» puede usar `cobros.devuelto_con` |
-| **Efectivo desde un turno** (pendiente de CXC-3b-R) | Excluir esas devoluciones de la pieza |
-| **CXC-5v** | Un cheque de venta de contado rechazado baja como `recibo_anulado` |
+| **CXC-3b-R2** | Su pendiente «otro medio al anular un cobro» puede usar `cobros.devuelto_con`. Al sacar devoluciones desde un turno, excluirlas de la pieza |
+| **CXC-5v** | Un cheque de venta de contado rechazado baja como `recibo_anulado`; si no tiene recibo, necesita su propio renglón |
 | **CXC-5d** | Lo que se devolvió antes del rechazo ya está restado: no se resta otra vez |
 | **VCJ-9** | Una venta pasada a «ya depositado en la cuenta X» no es dinero guardado |
-| **VCJ-14** | La devolución parcial en efectivo suma un concepto a la pieza |
-| **VCJ-12** | Las cuentas de cada destino y la diferencia del conteo; `pago_registrado` no es gasto. Planilla `efectivo_sin_banco` abona hoy `caja_general_de_planilla` |
-| **SOP-1** | Soporte nombra dueños, pero no devuelve, deposita ni da salida |
+| **VCJ-14** | La devolución parcial en efectivo suma un concepto a la pieza y toma el candado |
+| **VCJ-12** | La tabla de cuentas del apartado 9, la conciliación contra el mayor y `pago_registrado`, que no es gasto |
+| **SOP-1** | Soporte nombra dueños y restablece su contraseña, pero no devuelve, deposita ni da salida. `seguridad` revisa si un administrador puede hacerse pasar por otra segunda persona |
 
-**Se aplaza sin dar cifras malas ni perder datos**
-
-| Qué | Por qué se puede | Cuándo |
+| Se aplaza | Mientras tanto | Cuándo |
 |---|---|---|
-| Otra persona al depositar de menos | El faltante, su motivo y quién depositó ya se guardan | Si el dueño lo pide |
-| Plazo del bloqueo configurable | 30 días es el valor y el mínimo | Cuando un cliente quiera más |
-| Exigir el conteo, variable a ciegas propia, hoja del conteo | Solo avisar no falsea nada | Con el primer cliente que cuente |
-| DPI y foto guardados | Queda el papel firmado | Primer cliente que lo pida, con abogado y `seguridad` |
-| Destino «fondo de una caja» | La salida va como `otro` y la entrada se anota en la caja | Con la primera empresa que use las dos cosas |
-| Cheques guardados al encender Bancos | Siguen visibles en «Valores por depositar» | Antes del primer cliente que encienda Bancos con cheques guardados |
-| Devolver con cheque o nota de Bancos al anular una venta | Se rechaza con un mensaje claro; no se anota nada falso | Con lo pendiente de CXC-3b-R |
+| Otra persona al depositar de menos (puntos 19 y 26) | Motivo y reporte por persona | Primer cliente que lo pida, o si el dueño lo decide |
+| Alargar el bloqueo de VU-P8 (20 y 27) | 30 días | Primer cliente que quiera más |
+| Exigir el conteo (28) | Solo avisa | Primer cliente que lo pida |
+| DPI y foto guardados | Papel firmado y «Hoja firmada archivada» | Primer cliente que lo pida, con abogado y `seguridad` |
+| Ligar solas la salida a `fondo_de_caja` y su entrada en la caja | Se anotan las dos | Con la primera empresa que use las dos cosas |
+| Cheques guardados al encender Bancos y llevados después | Siguen visibles en «Valores por depositar» | Antes del primer cliente que encienda Bancos con cheques guardados |
+| Devolver con cheque o nota de Bancos al anular una venta | Se rechaza con un mensaje claro | **Obligatorio antes de la primera empresa con Bancos que venda de contado sin caja** |
 
-### 14. Preguntas abiertas
+### 14. Lo que no se adoptó y lo que queda abierto
 
-**Para `representante-del-usuario`**
+**De los dictámenes, no se adoptó tal cual:**
 
-1. ¿Las ventas de contado se depositan con **un solo monto**, y no día por día? Cambia D-1. _Recomendado: sí._
-2. ¿Al dueño lo nombra solo soporte? _Recomendado: sí; si lo nombra un administrador, un empleado con ese acceso se nombra a sí mismo._
-3. ¿El dueño se salta la segunda persona solo al devolver, o también en retiros, gastos y cobros directos sobre el tope? _Recomendado: solo al devolver, que es lo que
-   contestó._
-4. ¿Basta el papel firmado y se aplazan el DPI y la foto? Cambia los puntos 18 y 25. _Recomendado: sí._
-5. ¿El conteo es siempre a ciegas, no se anula y rige el último? Cambia el punto 24. _Recomendado: sí._
-6. ¿Llevar el dinero al banco sin Bancos pide solo la boleta? _Recomendado: sí._
-7. ¿El paso C sale de la lista «antes de cualquier cliente»? _Recomendado: sí, y queda como obligatorio antes del primero que guarde dinero sin Bancos._
+| Qué se propuso | Quién | Qué se hace y por qué |
+|---|---|---|
+| Bloqueo de 30 días si otro le puso la contraseña al dueño | `seguridad` (6) | Solo soporte la restablece. Lo decidió el representante: el dueño ya quitó ese plazo |
+| Que el tope del total nunca se pase | `seguridad` (2) | Los recibos marcados siempre se depositan, con motivo y en el reporte (representante). La regla se mide siempre y el resultado se guarda |
+| Que `disponibleDesde` y el resto reciban el depósito que se reemplaza | Los tres | No hace falta el parámetro: la reversa se escribe antes de medir, en la misma transacción. El resultado es el mismo |
+| «Registrarlo de nuevo» sobre un depósito ya anulado, moviendo su reversa | Diseño anterior | Lo sustituye «Corregir depósito». Mover una reversa ya escrita dejaría a Bancos con otra fecha |
+| Guardar `modulo_de_origen` y `documento_id` en `pago_registrado` | Contador (7) | Dos llaves foráneas reales, una por módulo: la base impide apuntar a algo que no existe |
+| Todo gasto con factura, por Libro de compras | Contador (9) | Sin ese módulo se anota en la salida, con los datos de la factura (representante) |
+| Que la ruta `cobros/formas` diga qué formas hay | Diseño anterior | Se quita: la sesión ya lo sabe (revisión del código, 7) |
+| C obligatorio solo sin Bancos o si se gasta de lo cobrado | Los tres | Antes de cualquier empresa que reciba efectivo o cheques sin caja, por el conteo de VU-P2 (representante) |
 
-**Para `contador-guatemala`:** si `pago_registrado` alcanza para no duplicar jornales y compras, y si la constancia sin DPI guardado basta como respaldo.
+Todo lo demás se adoptó.
 
-**Para `seguridad`:** la función `ventas_del_dinero_guardado` (da a quien deposita el total de ventas de una caja que no ve); si «No se cobró» y «Su mismo cheque»
-necesitan más control que la autorización y la sección del reporte; y quién nombra al dueño.
+**Para releer**
+
+- **CXC-DG-A:** el contador y `seguridad`, solo los apartados 3 a 5. En especial la «Precisión a la regla 2» al corregir un depósito, que agregó este ajuste.
+- **CXC-DG-C:** el contador y `seguridad`, el apartado 9 y sus tablas, antes de programar.
+
+**Preguntas nuevas.** Ninguna bloquea B.
+
+1. **Representante (A; mientras no responda, rige el tope decidido).** Un depósito del 15/12 que se anota tarde, el 10/01, llevaba Q600.00 de ventas; por la devolución del 08/01 el resto de hoy es Q300.00, y el tope solo admite Q300.00. Los otros Q300.00
+   saldrían como un sobrante que no existió. ¿Se admite hasta el resto de la fecha del depósito, con motivo y en el reporte, igual que con los recibos? _Recomendado: sí._
+2. **Representante (C).** El monto desde el que se paga por banco ya existe para toda la instalación, sin vigencia, y lo usan otros módulos. ¿C lo reutiliza así y la vigencia se agrega después para todos? _Recomendado: sí; dos cifras distintas serían peor._
+3. **Contador (C).** Contabilidad abona `proveedores`, no `documentos_por_asignar`, si el destino del documento es Cuentas por pagar, aunque ese módulo esté apagado. Al pagar ese documento con lo cobrado, ¿se carga Proveedores? _Recomendado: sí, la misma cuenta que se
+   abonó._
 
 **Con el dueño, sin prisa (ya estaba):** si depositar de menos pide otra persona desde el primer día. _Recomendado: no._
 
-**Qué bloquea qué:** la pregunta 1 y la revisión de la función bloquean A; la 2, la 3 y la 4, la parte del dueño y la constancia de B; la 5, la 6 y el contador, C. CXC-3f no
-espera ninguna respuesta.
+**Qué se puede programar:** CXC-3f, ya. La parte del dueño y la constancia de B, ya, con los puntos 4 a 6 de la respuesta. A, después de la relectura. C, después de la suya.
+
+### 15. Respuesta del representante, tal cual
+
+#### Respuesta del representante del usuario (2026-12-23): CXC-DG
+
+_Cierra el apartado 14 y manda sobre los apartados 1 a 13 donde se contradigan. Sustituye los puntos 18, 21 y 23 a 28 de la respuesta anterior en lo que aquí se cambia. El dueño puede revisarla y cambiarla._
+
+**Qué se puede programar**
+
+- **CXC-DG-A:** cuando `arquitecto-de-datos` corrija el diseño con los puntos 1 a 3 y 9. `seguridad` y el contador releen solo esos puntos.
+- **CXC-DG-B:** CXC-3f puede empezar con el punto 8. La parte del dueño y la constancia, con los puntos 4 a 6.
+- **CXC-DG-C:** espera a que se ajuste el diseño con el punto 7. El contador y `seguridad` lo revisan antes de programar.
+- Se aceptan todos los hallazgos de los tres especialistas, con lo que aquí se precisa.
+
+**1. Depositar las ventas de contado: un solo monto (cambia D-1).**
+
+- Es más rápido, y lo devuelto o gastado se resta solo. Los tres especialistas lo aceptan.
+- La antigüedad de lo pendiente dice «estimada».
+- El depósito guarda cuánto había sin recibo y cuánto se dejó. «Efectivo sin depositar» muestra el saldo mínimo de los últimos 30 días, para que se note el dinero que nunca sale.
+- `monto_sin_recibo` no pasa del menor entre el resto de esa fecha y el de hoy.
+- **Los recibos marcados siempre se pueden depositar.** Si el total pasa de lo guardado, se pide motivo y sale en el reporte. Ese dinero sí entra al banco, y rechazarlo obligaría a anotar algo falso. Cambia la prueba del 08/01: RC-11 por Q800.00 se admite con motivo.
+- Quien solo deposita recibe un único número. El desglose pide `reportes-de-cartera.ver`.
+
+**2. Corregir un depósito.** Es una sola operación, y la reversa lleva la misma fecha en el dinero guardado y en Bancos.
+
+| Caso | Qué pasa |
+|---|---|
+| Misma fecha y mismo total; mes sin conciliar ni cerrar | La reversa lleva la fecha original |
+| Cambia la fecha o el total; mes sin conciliar ni cerrar y sin conteo posterior | Igual, pero lo autoriza otra persona. El reporte muestra el valor anterior y el nuevo. La única persona del negocio se autoaprueba y queda marcada |
+| Mes conciliado o cerrado, o cambio con un conteo posterior | La reversa y el depósito nuevo llevan fecha de hoy. El motivo dice la fecha real |
+
+Lo disponible se calcula ya sin el depósito que se reemplaza. Así no cambia un corte ya revisado.
+
+**3. Anular una venta sin caja (ajusta el punto 21).**
+
+- **Se guarda el medio exacto:** efectivo, su mismo cheque, transferencia, tarjeta, cheque de la empresa, otro o «No se cobró». Un «otro» para todo pierde un dato que después no se recupera.
+- Los eventos `VentaAnulada` y `CobroAnulado` llevan ese medio, sin el nombre de quien recibió.
+- **«No se cobró»:**
+  - Quien vendió o cobró no lo autoriza si hay otra persona con el permiso.
+  - El motivo es obligatorio.
+  - Quien autoriza lee antes de su contraseña: «Se declara que este dinero nunca entró».
+  - Si lo guardado no alcanza, se avisa que quizá ya se depositó.
+  - El reporte da cantidad y total por vendedor y por quien autorizó, con las autoaprobadas aparte.
+- **«Su mismo cheque»:**
+  - Se contesta cheque por cheque, con número y banco. Quién lo recibió es obligatorio.
+  - Hasta que exista C, el reporte dice que el sistema no puede comprobar si el cheque seguía guardado.
+- **Devolver con cheque o nota de débito de Bancos** se aplaza. Es obligatorio antes de la primera empresa con Bancos que venda de contado sin caja. Mientras tanto, el mensaje no sugiere anotar «efectivo» si no salió efectivo.
+
+**4. Quién es el dueño (CXC-4f).** Lo nombra solo soporte, con motivo y auditoría permanente.
+
+- **El motivo** dice quién lo pidió y con qué se comprobó: patente de comercio o nombramiento del representante legal.
+- **En el alta de la cuenta**, soporte contesta «¿Esta persona es el dueño o representante legal?». Si es sí, queda nombrada en la primera empresa en ese mismo acto. No es automático, porque quien abre la cuenta puede ser un empleado o el contador. La demo lo siembra.
+- **En otra empresa de la misma cuenta**, soporte lo nombra aparte.
+- Los dueños vigentes se ven en la configuración de la empresa, sin poder editarlos.
+- **Su contraseña solo la restablece soporte**, con motivo. No se agrega el bloqueo de 30 días: el dueño quitó ese plazo (§24.10-Z.2).
+- La excepción vale desde que él cambia su propia contraseña después de ser nombrado.
+
+**5. Qué puede hacer solo el dueño.** Únicamente devolver dinero recibido sin caja ni banco, que es lo que contestó. Retiros, gastos, cobros sobre el tope y aprobaciones de Bancos siguen igual.
+
+- Escribe otra vez su contraseña al devolver.
+- Vale solo con fecha de hoy. Con fecha anterior, el mensaje dice: «Regístrela con fecha de hoy y escriba en el motivo qué día entregó el dinero, o pida a otra persona que la autorice».
+- La marca, el reporte y la constancia se conservan.
+
+**6. Constancia (cambia los puntos 18 y 25).** Basta la hoja impresa y firmada, con el DPI a mano. No se guardan el DPI ni la foto.
+
+- Siempre firma una persona. Si el cliente es una empresa, dice en calidad de qué recibe.
+- La hoja dice «No es factura ni nota de crédito».
+- **Marca «Hoja firmada archivada»**, con quién y cuándo. El reporte lista las devoluciones que no la tienen, con las del dueño aparte. Avisa y no bloquea.
+- La foto vuelve a estudiarse si algún día un empleado puede autoaprobarse una devolución, o si un cliente la pide.
+
+**7. Dinero guardado (paso C).**
+
+- **Conteo (cambia el punto 24).**
+  - Siempre es a ciegas, no se edita ni se anula, y rige el último. Es fijo porque ver antes lo esperado le quita sentido, y a quien trabaja solo no le estorba: ve la diferencia al guardar.
+  - Quien cuenta no ve el saldo en esa página sin `reportes-de-cartera.ver`. El conteo guarda si esa persona podía verlo por otro lado.
+  - Todos los conteos quedan visibles, con hora, persona y diferencia. Se avisa si uno nuevo cambia una diferencia anterior.
+  - Si hay otra persona, el motivo no lo escribe quien contó. Se pide solo cuando la diferencia cambia.
+- **Ajuste de conteo (nuevo).**
+  - Tipos: faltante, sobrante o saldo inicial. Lleva motivo y otra persona; la única del negocio se autoaprueba y queda marcada.
+  - Se asienta por la diferencia de ese conteo y una sola vez, para que una pérdida de Q10.00 no salga tres veces.
+  - El dinero que la empresa ya tenía al empezar es saldo inicial, no ingreso.
+  - Un faltante no se descuenta solo del salario de nadie.
+- **Llevar al banco (empresa sin Bancos).**
+  - Se registra sin otra persona, para no detener el trabajo. Son obligatorios el banco, la cuenta y la boleta.
+  - Queda «por verificar» hasta que alguien distinto la compare con el estado de cuenta. La única persona del negocio la verifica y queda marcada.
+  - No bloquea. El reporte da cantidad, total y antigüedad de lo no verificado.
+  - Una boleta puede amparar el efectivo y varios cheques de una misma salida. Repetirla en otra salida vigente de la misma cuenta se rechaza.
+- **Gasto.**
+  - Pide concepto, y tipo y número de comprobante.
+  - Con factura y Libro de compras activo, se registra allí y se paga como «ya anotado». Sin ese módulo, se anota aquí con los datos de la factura.
+  - Sin documento, se guarda y avisa que puede no ser deducible.
+  - El monto desde el que la ley pide pagar por banco es un parámetro con vigencia que actualiza Soporte, no una cifra en el código.
+  - `movimientos.tope_de_gasto` suma lo que la persona sacó en el día.
+- **«Pagué algo que ya está anotado».**
+  - Se elige de una lista, nunca con texto libre, y no pasa de lo pendiente.
+  - Solo admite pagos de Planilla «en efectivo sin banco» y documentos de Libro de compras sin destino.
+- **Fondo de una caja:** su destino se crea desde el principio.
+- **Al encender Bancos** se pide un conteo. Se admite anotar lo llevado al banco antes de esa fecha.
+- **Paso nuevo, CXC-DG-D (nombre propuesto): pagar jornales con lo cobrado cuando hay Bancos.**
+  - Es común en una finca y hoy no hay cómo anotarlo.
+  - La pantalla dice que todavía no se puede. No pide registrar un depósito y un retiro que no ocurrieron.
+  - Es obligatorio antes del primer cliente que lo haga. Lo diseñan `arquitecto-de-datos` y `contador-guatemala`.
+
+**8. CXC-3f.** Lleva clave de idempotencia, aunque eso agregue una migración: con mala señal, un reintento crearía dos recibos. La huella suma la referencia y los documentos que se pagan. El reporte marca varios cobros del mismo cliente y día que juntos pasan del tope. No se bloquean.
+
+**9. Depósito con faltante.** No cambia lo que decidió el dueño el 2026-12-02: basta el motivo. El reporte suma los faltantes por persona y al corte pedido.
+
+**10. Cuándo va el paso C.** Sale de «antes de cualquier cliente». Queda como **obligatorio antes de la primera empresa que reciba efectivo o cheques sin caja, tenga o no Bancos**, porque el conteo mensual es condición de VU-P2.
+
+- Se pregunta en la guía de alta. Sin C, esa empresa no entra en producción.
+- Será lo normal en fincas y comercios, así que se programa enseguida después de A y B.
+- La demo no lo espera. Mientras no exista, el reporte lleva el aviso del apartado 4.
+
+**11. Lo que se aplaza de la respuesta anterior**
+
+| Punto | Mientras tanto | Cuándo |
+|---|---|---|
+| 19 y 26: otra persona al depositar de menos, a elección de cada empresa | Motivo y reporte por persona | Primer cliente que lo pida, o si el dueño lo decide |
+| 20 y 27: alargar el bloqueo | 30 días | Primer cliente que quiera más |
+| 28: exigir el conteo | Solo avisa, que ya era lo predeterminado | Primer cliente que lo pida |
+
+**Qué elige cada empresa y qué queda fijo**
+
+| Regla | Cómo queda |
+|---|---|
+| Desde qué gasto hace falta otra persona | Configurable; `0.00`, siempre |
+| Desde qué cobro directo hace falta otra persona | Configurable; `0.00`, siempre |
+| Quién deposita, anula, da salida, cuenta y ve reportes | Permisos por acción; nadie los recibe por migración |
+| Anotar con qué se regresó el dinero, conteo a ciegas, reporte que no se apaga y dueño nombrado por soporte | Fijo. Es control interno, no exigencia de ley |
+
+**Cambios en otros documentos**
+
+- `DONDE-QUEDAMOS.md`:
+  - Reemplazar CXC-3e, 3f, 4d, 4e y 4g por CXC-DG-A y CXC-DG-B en «Antes de cualquier cliente».
+  - Pasar CXC-DG-C a los obligatorios con condición, según el punto 10.
+  - Agregar CXC-DG-D y la devolución por Bancos al anular una venta, con su condición.
+- §24.5: las mismas filas.
+- SOP-1: `seguridad` revisa si un administrador puede hacerse pasar por otra persona restableciendo su contraseña. El reporte ya debe decir a quién le puso otro la contraseña en los últimos 30 días (punto 18). Volver a poner un plazo le tocaría al dueño.
+
+**Para el dueño** _(misma respuesta)_
+
+**Ninguna pregunta nueva.** Sigue la que ya tenía, sin prisa, y no frena nada: ¿depositar menos de lo cobrado debe pedir a otra persona desde el primer día? Recomiendo que no: ya decidió que basta el motivo, y ahora el faltante saldrá en el reporte por persona.
+
+**Solo para su información:** el paso C (salidas y conteo) ya no frena la demo. Sí es obligatorio antes de la primera empresa que reciba efectivo o cheques sin caja.
