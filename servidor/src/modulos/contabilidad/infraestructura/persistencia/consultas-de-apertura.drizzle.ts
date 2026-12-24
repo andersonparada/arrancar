@@ -69,7 +69,11 @@ function loRegistradoTarde(fechaDeInicio: string) {
     eq(hechos.estado, 'contabilizado'),
     or(
       and(inArray(partidas.id, tardias), anterior),
-      and(inArray(partidas.reversaDeId, tardias), or(anterior, eq(hechos.nombre, DEVUELTO_A_CONSTRUCCION))),
+      and(
+        inArray(partidas.reversaDeId, tardias),
+        // La compra registrada tarde y anulada tampoco entrará en la apertura nueva: su reversa sobra.
+        or(anterior, inArray(hechos.nombre, [DEVUELTO_A_CONSTRUCCION, 'libro-de-compras.documento_anulado'])),
+      ),
     ),
   );
 }
@@ -152,6 +156,20 @@ export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
       .innerJoin(hechos, conSuHecho)
       .where(and(eq(partidas.estado, 'contabilizada'), inArray(hechos.nombre, [...EVENTOS_DE_CLASIFICACION])))
       .orderBy(asc(partidas.numero));
+    return this.bloqueadas(filas);
+  }
+
+  async deLoRecogido(): Promise<Partida[]> {
+    const tx = transaccionEnCurso();
+    const susHechos = tx
+      .select({ id: partidas.hechoEventoId })
+      .from(partidas)
+      .where(and(eq(partidas.deLoRecogido, true), eq(partidas.estado, 'contabilizada')));
+    const filas = await tx
+      .select({ id: partidas.id })
+      .from(partidas)
+      .where(and(eq(partidas.estado, 'contabilizada'), inArray(partidas.hechoEventoId, susHechos)))
+      .orderBy(desc(sql`${partidas.reversaDeId} is not null`), asc(partidas.numero));
     return this.bloqueadas(filas);
   }
 

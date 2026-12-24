@@ -63,6 +63,8 @@ export class HechosEnMemoria implements RepositorioDeHechos {
     }
   }
 
+  async reabrirLasAnulaciones() {}
+
   async reabrirLosSinPartida(): Promise<void> {
     for (const [eventoId, hecho] of this.guardados) {
       if (!['anterior_al_inicio', 'sin_partida'].includes(hecho.estado)) continue;

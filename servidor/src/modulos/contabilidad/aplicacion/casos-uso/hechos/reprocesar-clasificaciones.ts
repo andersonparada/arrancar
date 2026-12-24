@@ -1,15 +1,19 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { EVENTOS_DE_ANULACION } from '../../../dominio/hechos/anulaciones-de-lo-recogido.js';
 import { EVENTOS_DE_CLASIFICACION } from '../../../dominio/hechos/movimientos-de-la-linea.js';
 import { cargarContextoDeReglas } from './contexto-de-reglas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { ProcesadorDeEvento } from './procesador-de-evento.js';
 
+const NOMBRES = [...EVENTOS_DE_CLASIFICACION, ...EVENTOS_DE_ANULACION];
+
 /** Cuántos eventos se leen por página. */
 const PAGINA = 200;
 
 /**
- * Vuelve a contabilizar las salidas de la puente que un rearme de la apertura dejó pendientes, en la misma transacción y
- * ya con la hora nueva de armado: lo que la apertura trae sale sin partida y lo que conserva la suya no se repite.
+ * Vuelve a contabilizar, en orden de llegada, las salidas de la puente y las anulaciones que un rearme de la apertura
+ * dejó pendientes, en la misma transacción y ya con la hora nueva de armado: lo que la apertura trae sale sin partida y
+ * lo que conserva la suya no se repite.
  */
 export class ReprocesarClasificaciones {
   private readonly procesador: ProcesadorDeEvento;
@@ -26,7 +30,7 @@ export class ReprocesarClasificaciones {
     let despuesDe = 0;
     for (;;) {
       const pagina = { limite: PAGINA, despuesDe };
-      const eventos = await this.dependencias.pendientes.pendientes(EVENTOS_DE_CLASIFICACION, pagina);
+      const eventos = await this.dependencias.pendientes.pendientes(NOMBRES, pagina);
       if (eventos.length === 0) return;
       for (const evento of eventos) {
         const hecho = await this.dependencias.hechos.buscarBloqueando(evento.id);

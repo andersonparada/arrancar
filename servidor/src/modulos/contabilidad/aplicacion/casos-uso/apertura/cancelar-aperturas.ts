@@ -35,6 +35,9 @@ export class CancelarAperturas {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await hechos.bloquearContabilizacion();
       await exigirMesesAbiertosDesde(this.dependencias.periodosDelCierre, datos.inicio.fecha);
+      // Lo que quitó algo de la apertura anterior se anula y se vuelve a hacer con lo que traiga la nueva.
+      await this.anularYDejarPendiente(operador, { partidas: await apertura.deLoRecogido(), motivo: datos.motivo });
+      await hechos.reabrirLasAnulaciones();
       // Se lee y se revisa todo antes de anular la primera.
       const vigentes = await apertura.aperturasDeModulos();
       const tardias = await apertura.registradasTarde(datos.inicio.fecha);
@@ -63,6 +66,13 @@ export class CancelarAperturas {
 
   private async anularLasClasificaciones(operador: Operador, motivo: string): Promise<void> {
     const partidas = await this.clasificaciones.porAnular();
+    await this.anularYDejarPendiente(operador, { partidas, motivo });
+  }
+
+  private async anularYDejarPendiente(
+    operador: Operador,
+    { partidas, motivo }: { partidas: readonly Partida[]; motivo: string },
+  ): Promise<void> {
     for (const partida of partidas) await this.anular(operador, { partida, motivo });
     const eventos = partidas.flatMap((partida) => partida.instantanea().hechoEventoId ?? []);
     await this.dependencias.hechos.volverAPendiente([...new Set(eventos)]);

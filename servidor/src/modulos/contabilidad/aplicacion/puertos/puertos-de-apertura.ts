@@ -69,6 +69,11 @@ export interface ConsultasDeApertura {
    * hasta el fin de la transacción.
    */
   clasificacionesDeCompras(): Promise<Partida[]>;
+  /**
+   * Las partidas vigentes de los hechos que quitaron algo recogido por la apertura (la contraria y lo que se reversó con
+   * ella), las reversas primero; bloqueadas hasta el fin de la transacción.
+   */
+  deLoRecogido(): Promise<Partida[]>;
 }
 
 /** Una partida de un hecho anterior al inicio que se contabilizó con la fecha del inicio, y ese hecho. */

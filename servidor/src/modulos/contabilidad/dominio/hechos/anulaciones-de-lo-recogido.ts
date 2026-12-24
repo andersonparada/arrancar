@@ -50,3 +50,36 @@ export function claseDeLaAnulacion(evento: EventoParaRegla): ClaseDeAnulacion {
 
 /** Activos fijos ya impide deshacer lo que recogió la apertura (CT-ORI-c): sus bajas siguen como siempre. */
 export const loCuidaSuModulo = (nombre: string): boolean => nombre.startsWith('activos-fijos.');
+
+/** Los que un rearme de la apertura vuelve a evaluar si quedaron pendientes: lo que trae la nueva puede ser otra cosa. */
+export const EVENTOS_DE_ANULACION: readonly string[] = [
+  ...['movimiento_anulado', 'movimiento_corregido', 'movimiento_eliminado', 'transferencia_anulada'].map(
+    (nombre) => `bancos.${nombre}`,
+  ),
+  ...['arqueo_anulado', 'cambio_de_monto_anulado', 'comprobante_quitado', 'reposicion_anulada'].map(
+    (nombre) => `caja-chica.${nombre}`,
+  ),
+  ...['anticipo_anulado', 'gasto_quitado'].map((nombre) => `cuentas-por-liquidar.${nombre}`),
+  ...['ajuste_anulado', 'documento_anulado', 'pago_anulado', 'reintegro_anulado', 'retiro_anulado'].map(
+    (nombre) => `cuentas-por-pagar.${nombre}`,
+  ),
+  ...['ajuste_de_renta_anulado', 'aplicacion_anulada', 'asignacion_anulada', 'cargo_de_depreciacion_anulado'].map(
+    (nombre) => `cultivos.${nombre}`,
+  ),
+  ...['cosecha_anulada', 'inicio_de_produccion_anulado', 'perdida_anulada', 'renta_en_especie_anulada'].map(
+    (nombre) => `cultivos.${nombre}`,
+  ),
+  'cultivos.reparto_anulado',
+  ...['deterioro_anulado', 'documento_anulado', 'saldo_inicial_corregido', 'saldo_inicial_eliminado'].map(
+    (nombre) => `inventarios.${nombre}`,
+  ),
+  'libro-de-compras.documento_anulado',
+  'multimoneda.cierre_cambiario_anulado',
+  ...['abono_anulado', 'anticipo_anulado', 'condonacion_anulada', 'deuda_anulada', 'pago_anulado'].map(
+    (nombre) => `planilla.${nombre}`,
+  ),
+  ...['pago_de_declaracion_anulado', 'pago_de_isr_anulado', 'planilla_anulada', 'reintegro_anulado'].map(
+    (nombre) => `planilla.${nombre}`,
+  ),
+  'planilla.retiro_anulado',
+];

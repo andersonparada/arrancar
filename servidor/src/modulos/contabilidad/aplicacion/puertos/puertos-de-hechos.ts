@@ -58,6 +58,11 @@ export interface RepositorioDeHechos {
   /** Devuelve los hechos de esos eventos a `pendiente` (sin error) para que el reproceso los vuelva a contabilizar. */
   volverAPendiente(eventoIds: readonly string[]): Promise<void>;
   /**
+   * Antes de armar otra vez, deja pendientes las anulaciones que dependen de lo que traiga la apertura: las que quedaron
+   * por revisar y las de compras sin partida que nadie resolvió a mano.
+   */
+  reabrirLasAnulaciones(): Promise<void>;
+  /**
    * Devuelve a `pendiente` los que quedaron `anterior_al_inicio` o `sin_partida`, salvo los resueltos a mano: se llama al
    * cambiar la fecha o el caso del inicio, que cambia lo que se contabiliza.
    */

@@ -9,6 +9,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
 import {
   armar,
+  carga,
   comprar,
   descartar,
   exigir,
@@ -76,5 +77,21 @@ describe('anular una compra que la apertura traía', () => {
 
   it('el mayor de la puente coincide con el auxiliar', async () => {
     expect(await hallazgosDeLaCuenta(p.e.cuenta.propietario, PUENTE)).toEqual([]);
+  });
+
+  it('al armar otra vez las trae y las vuelve a quitar: nada cuenta dos veces', async () => {
+    const cuentas = ['puente', 'iva', 'transitoria', 'gasto'] as const;
+    const saldos = () => Promise.all(cuentas.map((nombre) => saldoDeLaCuenta(p.cuentas[nombre])));
+    const [puente, iva, transitoria, gasto] = await saldos();
+    // Al rearmar, el descarte queda «antes de armar»: la línea ya no estaba en la puente y su Haber va a la transitoria.
+    const despues = [puente, iva, transitoria! - 1_000_000, gasto];
+
+    for (let vez = 0; vez < 2; vez += 1) {
+      exigir(await carga(p, 'reabrir'));
+      exigir(await carga(p, 'cerrar'));
+
+      expect(await saldos()).toEqual(despues);
+      expect(await hallazgosDeLaCuenta(p.e.cuenta.propietario, PUENTE)).toEqual([]);
+    }
   });
 });

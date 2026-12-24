@@ -139,7 +139,7 @@ describe('antes de armar: qué entra en la línea de la puente', () => {
     expect((await puente(p)) - antes).toBe(1_000_000);
   });
 
-  it('con el documento anulado antes de armar, la línea de ese costo es acreedora', async () => {
+  it('la compra anulada después del corte sigue en la apertura aunque todavía no se haya armado', async () => {
     const cambio = await enLaPrevia(async () => {
       const factura = await comprar(p);
       const { costoId } = await capitalizarLinea(p, {
@@ -157,7 +157,8 @@ describe('antes de armar: qué entra en la línea de la puente', () => {
       );
     });
 
-    expect(cambio).toBe(-1_000_000);
+    // Suma la compra, anulada en enero, y resta su costo de diciembre: la anulación la quita después de armar (CT-ORI-h).
+    expect(cambio).toBe(0);
   });
 
   it('la factura de enero llevada a una mejora de diciembre es acreedora y la salda su partida', async () => {
@@ -200,7 +201,7 @@ describe('antes de armar: qué entra en la línea de la puente', () => {
         'por Q 2,000.00.',
     );
     expect(modulo?.pendientes).toContain(
-      'La línea incluye Q 30,000.00 de costos capitalizados antes del inicio cuya compra ya no suma en la puente ' +
+      'La línea incluye Q 20,000.00 de costos capitalizados antes del inicio cuya compra ya no suma en la puente ' +
         '(factura posterior o anulada, o línea descartada o llevada a bien de control). Se cancela con la partida de ' +
         'la factura o de la anulación del costo; no la corrija a mano.',
     );
@@ -215,7 +216,8 @@ describe('la apertura armada y lo que se capitaliza después', () => {
     const antes = await puente(p);
     exigir(await armar(p));
     alArmar = (await puente(p)) - antes;
-    expect(alArmar).toBe(previa);
+    // La compra anulada antes de armar entra en la apertura y su contraria la quita enseguida (CT-ORI-h).
+    expect(alArmar).toBe(previa - 1_000_000);
   });
 
   const capitalizado = (lineaId: string, monto: string) =>
@@ -242,7 +244,8 @@ describe('la apertura armada y lo que se capitaliza después', () => {
     exigir(await carga(p, 'cerrar'));
 
     expect(await puente(p)).toBe(0);
-    expect(await saldoDeLaCuenta(p.cuentas.transitoria)).toBe(0);
+    // Lo único en la transitoria: la deuda de la compra anulada, que Cuentas por pagar (apagado) no informó.
+    expect(await saldoDeLaCuenta(p.cuentas.transitoria)).toBe(1_120_000);
   });
 
   it('la cuadratura informa la puente, aun en cero', async () => {

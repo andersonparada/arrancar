@@ -87,6 +87,10 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
     });
   }
 
+  async deLoRecogido(): Promise<Partida[]> {
+    return [];
+  }
+
   async clasificacionesDeCompras(): Promise<Partida[]> {
     return this.partidas.todas().filter((partida) => {
       const { hechoEventoId, estado } = partida.instantanea();

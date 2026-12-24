@@ -22,16 +22,16 @@ export interface ColumnasDeCompra {
 }
 
 /**
- * La recogió la apertura (efecto anterior al inicio contable, registrada antes de armar y todavía vigente al armar) y se
- * anuló después del corte.
+ * La recogió la apertura (efecto anterior al inicio contable y registrada antes de armar; sin armar todavía, todo cuenta
+ * como anterior) y se anuló un día posterior al corte.
  */
 function recogidaYAunNoAnulada(compra: ColumnasDeCompra, corte: CorteConAnuladas): SQL {
   const { inicioContable, alCorte, fechaDeInicio } = corte;
-  if (!inicioContable?.aperturaArmadaEn) return sql`false`;
-  const armada = sql`${inicioContable.aperturaArmadaEn.toISOString()}::timestamptz`;
+  if (!inicioContable) return sql`false`;
+  const armada = inicioContable.aperturaArmadaEn;
+  const antesDeArmar = armada ? sql`${compra.creadoEn} < ${armada.toISOString()}::timestamptz` : sql`true`;
   return sql`(greatest(${compra.fechaEmision}, ${fechaDeInicio}::date) < ${inicioContable.fecha}::date
-    and ${compra.creadoEn} < ${armada} and ${compra.anuladoEn} >= ${armada}
-    and (${compra.anuladoEn} at time zone 'America/Guatemala')::date > ${alCorte}::date)`;
+    and ${antesDeArmar} and (${compra.anuladoEn} at time zone 'America/Guatemala')::date > ${alCorte}::date)`;
 }
 
 /**
