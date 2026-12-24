@@ -1,7 +1,10 @@
 /** Los cuatro meses del comercio como una lista de hechos en orden de fecha: el kardex y los números lo piden. */
 import { diaDeLaSemana, sumarDias } from '../../modulos/core/calendario/dominio/fecha-iso.js';
-import { cobrarLoFiado, depositarElEfectivo } from './cobros.js';
-import { comprarMercaderia, pagarAlProveedor, registrarGasto } from './compras.js';
+import { enOrdenDeFecha, type Hecho as HechoDeDemo } from '../comunes.js';
+import { depositarElEfectivo } from '../depositos.js';
+import { pagarAlProveedor } from '../proveedores.js';
+import { cobrarLoFiado } from './cobros.js';
+import { comprarMercaderia, registrarGasto } from './compras.js';
 import { EGRESOS_DEL_MES, FACTOR_DE_COMPRA } from './datos.js';
 import { pagarEgreso } from './egresos.js';
 import { diaNumero, habilHasta, ultimoDia, type MesDelComercio, type PlanDelComercio } from './plan.js';
@@ -9,10 +12,11 @@ import type { Tienda } from './tienda.js';
 import { facturarServicios, vender } from './ventas.js';
 import { ventasDelMes } from './ventas-del-mes.js';
 
-export interface Hecho {
-  fecha: string;
-  hacer: (tienda: Tienda) => Promise<void>;
-}
+type Hecho = HechoDeDemo<Tienda>;
+
+/** El pago a un proveedor de la ferretería. */
+const pagar = (t: Tienda, proveedorId: string, { fecha, hasta }: { fecha: string; hasta: string }) =>
+  pagarAlProveedor(t.actores.dueno, { proveedorId, cuentaBancariaId: t.cuentaBancariaId, fecha, hasta });
 
 const DIA_DEL_AGUINALDO = 14;
 const DIA_DE_LAS_CUOTAS = 19;
@@ -24,7 +28,7 @@ function loDelMesAnterior(mes: MesDelComercio): Hecho[] {
   const pago = diaNumero(mes, 3);
   const cobro = diaNumero(mes, 6);
   return [
-    { fecha: pago, hacer: (t) => pagarAlProveedor(t, t.terceros.proveedores.mercaderia.id, { fecha: pago, hasta }) },
+    { fecha: pago, hacer: (t) => pagar(t, t.terceros.proveedores.mercaderia.id, { fecha: pago, hasta }) },
     { fecha: cobro, hacer: (t) => cobrarLoFiado(t, { fecha: cobro, antesDe }) },
   ];
 }
@@ -41,7 +45,7 @@ function gasto(mes: MesDelComercio, clase: 'alquiler' | 'luz', dia: number): Hec
       hacer: (t) => {
         const { arrendante, electrica } = t.terceros.proveedores;
         const proveedor = clase === 'alquiler' ? arrendante : electrica;
-        return pagarAlProveedor(t, proveedor.id, { fecha: pago, hasta: pago });
+        return pagar(t, proveedor.id, { fecha: pago, hasta: pago });
       },
     },
   ];
@@ -94,10 +98,13 @@ export function historiaDelComercio(plan: PlanDelComercio): Hecho[] {
   const { cuotasDeEnero } = plan;
   const hechos = [
     ...plan.meses.flatMap(hechosDelMes),
-    ...diasDeDeposito(plan).map((fecha) => ({ fecha, hacer: (t: Tienda) => depositarElEfectivo(t, fecha) })),
+    ...diasDeDeposito(plan).map((fecha) => ({
+      fecha,
+      hacer: (t: Tienda) => depositarElEfectivo(t.actores.dueno, { cuentaBancariaId: t.cuentaBancariaId, fecha }),
+    })),
     ...(cuotasDeEnero
       ? [{ fecha: cuotasDeEnero, hacer: (t: Tienda) => pagarEgreso(t, { fecha: cuotasDeEnero, clase: 'cuotas' }) }]
       : []),
   ];
-  return hechos.sort((a, b) => a.fecha.localeCompare(b.fecha));
+  return enOrdenDeFecha(hechos);
 }

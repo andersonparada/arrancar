@@ -1,5 +1,5 @@
 /** Lo que la comprobación lee del comercio, por las mismas rutas que las pantallas. */
-import type { ClienteDeDemo } from '../cliente.js';
+import type { ClienteDeDemo } from './cliente.js';
 
 const VENTAS = '/api/cuentas-por-cobrar';
 

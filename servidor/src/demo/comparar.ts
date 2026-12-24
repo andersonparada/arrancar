@@ -1,5 +1,5 @@
 /** Comparaciones de la comprobación: en centavos y con tolerancia cero. */
-import { aCentavos, deCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
+import { aCentavos, deCentavos } from '../modulos/core/compartido/dominio/centavos.js';
 
 /** Acumula lo que no coincide, con su cifra. */
 export class Diferencias {
