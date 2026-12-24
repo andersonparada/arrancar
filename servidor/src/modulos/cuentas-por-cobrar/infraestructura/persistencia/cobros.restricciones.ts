@@ -69,6 +69,8 @@ export type ColumnasDeCobro = Cols<
   | 'autorizacionFelDeAnticipo'
   | 'serieDeAnticipo'
   | 'numeroDeAnticipo'
+  | 'claveDeIdempotencia'
+  | 'hashDelContenido'
 >;
 type T = ColumnasDeCobro;
 
@@ -103,6 +105,7 @@ export const restriccionesDeReferencia = (t: T) => [
     sql`${t.comision} is null or (${t.forma} = 'tarjeta' and ${t.comision} >= 0)`,
   ),
   check('cobros_motivo_en_apertura', sql`${t.forma} <> 'cuenta_de_apertura' or ${t.motivo} is not null`),
+  check('cobros_clave_con_huella', sql`(${t.claveDeIdempotencia} is null) = (${t.hashDelContenido} is null)`),
   largoOpcional('cobros_motivo_largo', t.motivo, 300),
   largoOpcional('cobros_referencia_larga', t.referencia, 100),
   largoOpcional('cobros_banco_del_cheque_largo', t.bancoDelCheque, 60),

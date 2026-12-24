@@ -17,10 +17,11 @@ import { preparadorDeVencidos } from './lotes-vencidos.js';
 /** Raíz de composición de las autorizaciones de una segunda persona en la caja. */
 export function rutasDeAutorizaciones() {
   const guardia = guardiaDeFunciones();
-  const { auditoria } = dependenciasCompartidas();
+  const { auditoria, reloj } = dependenciasCompartidas();
   const solicitar = new SolicitarAutorizacion({
     guardia,
     auditoria,
+    reloj,
     permisosDeUsuario,
     verificador: verificadorDeCredencial,
     cajas: new ConsultasDeCajasDrizzle(),

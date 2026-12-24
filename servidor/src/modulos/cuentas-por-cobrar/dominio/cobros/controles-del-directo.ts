@@ -3,20 +3,32 @@ import { createHash } from 'node:crypto';
 /** La acción de `autorizaciones_de_caja` que ampara un cobro directo sobre el tope (§24.8-E, condición 2). */
 export const ACCION_DEL_COBRO_DIRECTO = 'cobro_directo_sobre_tope';
 
-/** Lo que la autorización de la segunda persona amarra: quién, cuánto, con qué y cuándo. */
+/** Lo que la autorización de la segunda persona amarra: quién, cuánto, con qué, cuándo y qué documentos paga. */
 export interface OperacionDeCobroDirecto {
   clienteId: string;
   montoCentavos: number;
   medio: string;
   fecha: string;
+  referencia?: string | null | undefined;
+  bancoDelCheque?: string | null | undefined;
+  documentos?: ReadonlyArray<{ cargoId: string; montoCentavos: number }>;
 }
 
+const limpio = (texto: string | null | undefined): string | null => texto?.trim() || null;
+
 /**
- * El sha-256 de la operación, que la segunda persona liga a su autorización de un solo uso. Quien emite la
- * autorización calcula este mismo texto, así que la autorización de un cobro no sirve para otro.
+ * El sha-256 de la operación, que la segunda persona liga a su autorización de un solo uso. Lo calcula siempre el
+ * servidor, al pedir la autorización y al gastarla, así que la autorización de un cobro no sirve para otro.
  */
-export function hashDelCobroDirecto({ clienteId, montoCentavos, medio, fecha }: OperacionDeCobroDirecto): string {
-  const texto = [ACCION_DEL_COBRO_DIRECTO, clienteId, montoCentavos, medio, fecha].join('|');
+export function hashDelCobroDirecto(operacion: OperacionDeCobroDirecto): string {
+  const { clienteId, montoCentavos, medio, fecha, documentos = [] } = operacion;
+  const texto = JSON.stringify([
+    ...[ACCION_DEL_COBRO_DIRECTO, 2, clienteId, montoCentavos, medio, fecha, limpio(operacion.referencia)],
+    medio === 'cheque' ? limpio(operacion.bancoDelCheque) : null,
+    documentos
+      .map(({ cargoId, montoCentavos: centavos }) => [cargoId, centavos] as const)
+      .sort(([a], [b]) => a.localeCompare(b)),
+  ]);
   return createHash('sha256').update(texto).digest('hex');
 }
 

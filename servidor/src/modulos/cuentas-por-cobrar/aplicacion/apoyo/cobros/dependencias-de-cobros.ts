@@ -62,4 +62,5 @@ export interface DependenciasDelReporteDeDirectos {
   guardia: GuardiaDeFunciones;
   cobros: Pick<ConsultasDeCobros, 'directosDelRango' | 'origenDeVentaDe'>;
   efectivo: ConsultasDelEfectivoDirecto;
+  configuracion: Pick<ConfiguracionDeCobros, 'topeDelDirectoCentavos'>;
 }

@@ -8,7 +8,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { EscenarioDeCobrosApi, RUTA_DE_CARTERA as RUTA } from './soporte/escenario-de-cobros.js';
-import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { CONTRASENA_DE_PRUEBA, crearUsuarioConPermisos } from './soporte/escenarios.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeCobrosApi;
@@ -65,7 +65,7 @@ describe('cobro solo con retenciones', () => {
 
 describe('cobro directo con Bancos activo y la caja apagada', () => {
   /** La autorización de una segunda persona (la emite VCJ-3b; aquí se siembra como el dueño de la base). */
-  async function autorizar(montoCentavos: number): Promise<string> {
+  async function autorizar(montoCentavos: number, cargoId: string): Promise<string> {
     const empresaId = e.escenario.cuenta.empresaId;
     const [usuario] = await comoPropietario<{ id: string }>('select id from core.usuarios where usuario = $1', [
       e.escenario.cuenta.usuario,
@@ -74,7 +74,10 @@ describe('cobro directo con Bancos activo y la caja apagada', () => {
       "select id from cuentas_por_cobrar.cajas where empresa_id = $1 and clase = 'directa'",
       [empresaId],
     );
-    const hash = hashDelCobroDirecto({ clienteId: e.clienteId, montoCentavos, medio: 'efectivo', fecha: HOY });
+    const hash = hashDelCobroDirecto({
+      ...{ clienteId: e.clienteId, montoCentavos, medio: 'efectivo', fecha: HOY },
+      documentos: [{ cargoId, montoCentavos }],
+    });
     const [fila] = await comoPropietario<{ id: string }>(
       `insert into cuentas_por_cobrar.autorizaciones_de_caja
          (empresa_id, caja_id, accion, hash_de_operacion, monto, solicitada_por, autorizada_por, autoaprobada, expira_en)
@@ -91,7 +94,7 @@ describe('cobro directo con Bancos activo y la caja apagada', () => {
     const cheque = await e.cobrar({ ...cuerpo, medio: 'cheque', referencia: '10', bancoDelCheque: 'Banrural' });
     expect(cheque.cuerpo.error.codigo).toBe('medio_de_cobro_no_admitido');
     expect((await e.cobrar(cuerpo)).cuerpo.error.codigo).toBe('cobro_directo_sin_segunda_persona');
-    const autorizacionId = await autorizar(40000);
+    const autorizacionId = await autorizar(40000, factura.id);
     const cobro = await e.cobrar({ ...cuerpo, autorizacionId });
     expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
     expect(cobro.cuerpo).toMatchObject({
@@ -170,5 +173,41 @@ describe('permisos', () => {
     });
     expect((await soloVer.post(`${RUTA}/cobros`, cuerpo)).estado).toBe(403);
     expect((await soloVer.get(`${RUTA}/cobros`)).estado).toBe(200);
+  });
+});
+
+describe('cobro directo desde «Cobrar»: autorización calculada por el servidor y reintento', () => {
+  it('autoriza el cobro tal como se va a registrar y un reintento con la misma clave no crea otro recibo', async () => {
+    const factura = await e.facturar('250.00');
+    const cuerpo = {
+      ...{ forma: 'directo', medio: 'efectivo', monto: '250.00', claveDeIdempotencia: crypto.randomUUID() },
+      aplicaciones: [{ cargoId: factura.id, monto: '250.00' }],
+    };
+    expect((await e.cobrar(cuerpo)).cuerpo.error.codigo).toBe('cobro_directo_sin_segunda_persona');
+    const caja = await e.propietario.get(`${RUTA}/autorizaciones/caja`);
+    const cobroDirecto = {
+      clienteId: e.clienteId,
+      monto: '250.00',
+      medio: 'efectivo',
+      documentos: cuerpo.aplicaciones,
+    };
+    const autorizacion = await e.propietario.post(`${RUTA}/autorizaciones`, {
+      ...{ cajaId: caja.cuerpo.cajaId, accion: 'cobro_directo_sobre_tope', cobroDirecto },
+      ...{ usuario: e.escenario.cuenta.usuario, contrasena: CONTRASENA_DE_PRUEBA },
+      // La huella y el monto del navegador se ignoran: los calcula el servidor.
+      ...{ monto: '1.00', hashDeOperacion: 'a'.repeat(64) },
+    });
+    expect(autorizacion.estado, JSON.stringify(autorizacion.cuerpo)).toBe(201);
+    const autorizacionId = autorizacion.cuerpo.autorizacionId;
+    const cobro = await e.cobrar({ ...cuerpo, autorizacionId });
+    expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
+    const reintento = await e.cobrar({ ...cuerpo, autorizacionId });
+    expect(reintento.cuerpo.id).toBe(cobro.cuerpo.id);
+    const otroContenido = await e.cobrar({ ...cuerpo, referencia: 'Otra' });
+    expect(otroContenido.cuerpo.error.codigo).toBe('clave_de_idempotencia_reutilizada');
+    const filas = await comoPropietario('select id from cuentas_por_cobrar.cobros where clave_de_idempotencia = $1', [
+      cuerpo.claveDeIdempotencia,
+    ]);
+    expect(filas).toHaveLength(1);
   });
 });

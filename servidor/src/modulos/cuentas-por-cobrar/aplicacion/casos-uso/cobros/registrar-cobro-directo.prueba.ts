@@ -39,7 +39,10 @@ describe('cobro directo (§24.8-E)', () => {
     const autorizacionId = crypto.randomUUID();
     e.autorizaciones.vigentes.set(autorizacionId, {
       accion: 'cobro_directo_sobre_tope',
-      hash: hashDelCobroDirecto({ clienteId: e.cliente, montoCentavos: 6000, medio: 'efectivo', fecha: HOY_DE_PRUEBA }),
+      hash: hashDelCobroDirecto({
+        ...{ clienteId: e.cliente, montoCentavos: 6000, medio: 'efectivo', fecha: HOY_DE_PRUEBA },
+        documentos: [{ cargoId: cargo.id, montoCentavos: 6000 }],
+      }),
     });
     const cobro = await llevar(autorizacionId);
     expect(cobro).toMatchObject({ forma: 'directo', medio: 'efectivo', monto: '60.00' });
@@ -68,6 +71,35 @@ describe('cobro directo (§24.8-E)', () => {
     e.configuracion.tope = 99999999;
     const cobro = await con({ medio: 'cheque', referencia: '0045', bancoDelCheque: 'Banrural' });
     expect(cobro).toMatchObject({ medio: 'cheque', referencia: '0045', bancoDelCheque: 'Banrural' });
+  });
+});
+
+describe('reintento del cobro (clave de idempotencia)', () => {
+  const anticipo = (claveDeIdempotencia: string, monto = '50.00') =>
+    e.pedido({
+      ...{ forma: 'directo', medio: 'efectivo', cuentaBancariaId: undefined, monto, claveDeIdempotencia },
+      anticipo: { naturaleza: 'bien' },
+    });
+
+  it('la misma clave con el mismo contenido responde el mismo recibo; con otro, es un error', async () => {
+    e.configuracion.tope = 10000;
+    const clave = crypto.randomUUID();
+    const primero = await e.caso().ejecutar(operador, anticipo(clave));
+    const reintento = await e.caso().ejecutar(operador, { ...anticipo(clave), autorizacionId: crypto.randomUUID() });
+    expect(reintento.id).toBe(primero.id);
+    expect(e.cobros.cobros).toHaveLength(1);
+    await expect(e.caso().ejecutar(operador, anticipo(clave, '51.00'))).rejects.toMatchObject({
+      codigo: 'clave_de_idempotencia_reutilizada',
+    });
+  });
+
+  it('lo que falló por falta de autorización no quedó guardado y se reenvía con la misma clave', async () => {
+    const clave = crypto.randomUUID();
+    await expect(e.caso().ejecutar(operador, anticipo(clave))).rejects.toMatchObject({
+      codigo: 'cobro_directo_sin_segunda_persona',
+    });
+    e.configuracion.tope = 10000;
+    await expect(e.caso().ejecutar(operador, anticipo(clave))).resolves.toMatchObject({ monto: '50.00' });
   });
 });
 
@@ -115,6 +147,7 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
       guardia: guardiaDePrueba(),
       cobros: e.cobros,
       efectivo,
+      configuracion: e.configuracion,
     }).ejecutar(operador, { desde: '2026-03-15', hasta: '2026-03-20' });
     expect(reporte).toMatchObject({ valoresPorDepositar: '140.00', efectivoYChequesDelPeriodo: '70.00' });
     expect(reporte.cobros).toHaveLength(1);
@@ -166,6 +199,7 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
       guardia: guardiaDePrueba(),
       cobros: e.cobros,
       efectivo,
+      configuracion: e.configuracion,
     }).ejecutar(operador, { desde: '2026-03-15', hasta: '2026-03-20' });
     expect(reporte).toMatchObject({ totalDevueltoEnEfectivo: '10.00', totalDevueltoPorOtrosMedios: '5.00' });
     expect(reporte.devoluciones.map(({ anulada, bajaElEfectivo }) => [anulada, bajaElEfectivo])).toEqual([

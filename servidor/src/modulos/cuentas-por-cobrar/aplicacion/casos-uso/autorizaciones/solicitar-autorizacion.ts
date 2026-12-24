@@ -15,6 +15,7 @@ import {
   type DependenciasDeAutorizaciones,
 } from '../../apoyo/autorizaciones/dependencias-de-autorizaciones.js';
 import { hashDeLaOperacion } from '../../apoyo/autorizaciones/hash-de-la-operacion.js';
+import { conElCobroDirecto } from '../../apoyo/autorizaciones/operacion-con-cobro-directo.js';
 import { conLaDevolucion } from '../../apoyo/autorizaciones/operacion-con-devolucion.js';
 import { conLoVencido } from '../../apoyo/autorizaciones/operacion-con-vencidos.js';
 
@@ -53,8 +54,8 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
   }
 
   protected async correr(operador: Operador, pedida: SolicitudDeAutorizacion): Promise<AutorizacionConcedidaDto> {
-    const solicitud = await conLoVencido(this.dependencias.vencidos, operador, pedida);
-    const { cajas, verificador } = this.dependencias;
+    const { cajas, verificador, vencidos, reloj } = this.dependencias;
+    const solicitud = await conElCobroDirecto(reloj, operador, await conLoVencido(vencidos, operador, pedida));
     const caja = await cajas.obtener(solicitud.cajaId);
     const autorizadorId = await verificador.verificar({
       usuario: solicitud.usuario,

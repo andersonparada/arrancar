@@ -14,6 +14,7 @@ import { fechasDeEfecto, type FechasDeEfecto } from '../../apoyo/cobros/fechas-d
 import { lineasEnCentavos, type PeticionDeCobro } from '../../apoyo/cobros/peticion-de-cobro.js';
 import { OrigenDelDinero } from '../../apoyo/cobros/origen-del-dinero.js';
 import type { NuevaAplicacionDeCobro } from '../../puertos/puertos-de-cobros.js';
+import { ReintentoDelCobro, type HuellaDelCobro } from '../../apoyo/cobros/reintento-del-cobro.js';
 import { RevisorDelCobro, type CobroRevisado } from '../../apoyo/cobros/revisor-del-cobro.js';
 import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
@@ -25,6 +26,7 @@ const conFechaDeEfecto = <L extends { cargoId: string }>(
 
 type CobroSinEstado = Omit<Cobro, 'estado' | 'depositoDeEfectivoId' | 'rechazo'>;
 type CobroPorGuardar = CobroRevisado & { diferencias: DiferenciaRevisada[]; efecto: FechasDeEfecto };
+type ConHuella = { huella: HuellaDelCobro };
 
 /**
  * Registra un cobro (§8.3 de cartera, §24.8-E y §24.10-F): el dinero que entregó un cliente, aplicado a sus cargos y
@@ -41,6 +43,7 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
   private readonly origen: OrigenDelDinero;
   private readonly directo: ControlesDelDirecto;
   private readonly ajustes: AjustesAlCobrar;
+  private readonly reintento: ReintentoDelCobro;
 
   constructor(private readonly dependencias: DependenciasDeCobrar) {
     super(dependencias.guardia);
@@ -48,20 +51,24 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     this.origen = new OrigenDelDinero(dependencias);
     this.directo = new ControlesDelDirecto(dependencias);
     this.ajustes = new AjustesAlCobrar(dependencias);
+    this.reintento = new ReintentoDelCobro(dependencias);
   }
 
   /**
    * @throws RecursoNoEncontrado si el cliente no existe; AccesoDenegado si cobra directo sin su permiso.
+   * @throws ClaveDeIdempotenciaReutilizada si la clave ya se usó con otro contenido.
    * @throws CobroAntesDeLaReapertura
    * @throws las reglas de cobros y anticipos (`dominio/cobros/errores-*`), las de aplicaciones y CobroDirectoSinSegundaPersona.
    */
   protected async correr(operador: Operador, pedido: PeticionDeCobro): Promise<CobroConDetalleDto> {
+    const { previo, huella } = await this.reintento.revisar(pedido);
+    if (previo) return previo;
     const lineas = lineasEnCentavos(pedido);
     exigirLineasValidas(lineas);
     const { publicadorEventos, lecturas } = this.dependencias;
     const revisado = await this.revisor.revisar(operador, pedido, lineas);
     const porGuardar = await this.fechar(operador, pedido, revisado);
-    const { cobro, evento } = await this.guardar(operador, pedido, porGuardar);
+    const { cobro, evento } = await this.guardar(operador, pedido, { ...porGuardar, huella });
     await publicadorEventos.publicar([evento]);
     await this.ajustes.guardar(operador, cobro, porGuardar.diferencias);
     return detalleDelCobro(lecturas, cobro.id, [...revisado.avisos, ...porGuardar.efecto.avisos]);
@@ -77,15 +84,18 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     return { ...revisado, diferencias, efecto };
   }
 
-  private async guardar(operador: Operador, pedido: PeticionDeCobro, revisado: CobroPorGuardar) {
+  private async guardar(operador: Operador, pedido: PeticionDeCobro, revisado: CobroPorGuardar & ConHuella) {
     const { cobros } = this.dependencias;
     const cobroId = crypto.randomUUID();
     const movimientoId = await this.movimientoDelCobro(operador, { pedido, revisado, cobroId });
     const { fecha, clase } = revisado;
     const numero = await this.dependencias.numerador.siguiente(operador, { fecha, clase, cajaId: null });
     const saldos = await this.saldosDelRecibo(pedido.clienteId, revisado);
-    const cobro: CobroNuevo = armarElCobro({ pedido, revisado, cobroId, movimientoId, numero, saldos });
-    if (pedido.forma === 'directo') await this.controlarElDirecto(operador, cobro, pedido);
+    const armado = armarElCobro({ pedido, revisado, cobroId, movimientoId, numero, saldos });
+    const cobro: CobroNuevo = { ...armado, ...revisado.huella };
+    if (pedido.forma === 'directo') {
+      await this.controlarElDirecto(operador, cobro, { pedido, lineas: revisado.lineas });
+    }
     await cobros.agregar(cobro);
     const aplicaciones = conFechaDeEfecto(revisado.efecto, revisado.lineas);
     await cobros.agregarAplicaciones(cobro, aplicaciones);
@@ -115,12 +125,20 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
   }
 
   /** Segunda persona sobre el tope y rastro de la creación (§24.8-E, condiciones 2 y 4). */
-  private async controlarElDirecto(operador: Operador, cobro: CobroNuevo, pedido: PeticionDeCobro): Promise<void> {
+  private async controlarElDirecto(
+    operador: Operador,
+    cobro: CobroNuevo,
+    { pedido, lineas }: { pedido: PeticionDeCobro; lineas: CobroRevisado['lineas'] },
+  ): Promise<void> {
+    const { clienteId, montoCentavos, medio, fecha, referencia, bancoDelCheque } = cobro;
     const operacion = {
-      clienteId: cobro.clienteId,
-      montoCentavos: cobro.montoCentavos,
-      medio: cobro.medio!,
-      fecha: cobro.fecha,
+      clienteId,
+      montoCentavos,
+      medio: medio!,
+      fecha,
+      referencia,
+      bancoDelCheque,
+      documentos: lineas,
     };
     await this.directo.exigirSegundaPersona(operador, { operacion, autorizacionId: pedido.autorizacionId });
     await this.directo.auditarLaCreacion(
