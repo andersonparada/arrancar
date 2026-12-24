@@ -8300,3 +8300,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   deudas, cuota sindical antes que préstamos y `ordenEnRecibo` solo para imprimir. Avisa de embargos del mismo día o de
   alimentos que no caben. Sin migraciones; la hora de recepción y el lugar que fije un juez quedan pendientes
   (`docs/modulos/diseno-planilla.md` §42).
+- **2026-12-24 — DEMO-6n (hallazgos del ensayo del 4 de enero).** En todo el cliente la coma de miles bien puesta se
+  entiende y la mal puesta se explica bajo el campo, sin enviar nada; el decimal es solo el punto. Los PDF de los libros
+  ya no montan renglones ni cortan encabezados, la partida se muestra con el Debe primero y con su registro de origen, y
+  la hoja de la demo explica lo que faltaba. Sin migraciones ni cambios de importes
+  (`docs/modulos/diseno-empresas-de-ejemplo.md`, DEMO-6n).
