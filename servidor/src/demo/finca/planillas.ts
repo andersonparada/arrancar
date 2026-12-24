@@ -76,32 +76,39 @@ interface PlanillaListada {
   estado: string;
 }
 
-/** Las cuotas del IGSS de un mes de planillas: las dos partes, tal como salieron en sus recibos. */
-export async function cuotasDelMes(finca: Finca, mes: string): Promise<number> {
+/** La cuota laboral y la patronal de esos recibos, tal como salieron. */
+export const cuotasDe = (recibos: Recibo[]): number =>
+  recibos
+    .flatMap((recibo) => recibo.lineas)
+    .filter(({ codigo }) => codigo === 'IGSS_LABORAL' || codigo === 'IGSS_PATRONAL')
+    .reduce((suma, { monto }) => suma + aCentavos(monto), 0);
+
+async function cuotasDelMes(finca: Finca, mes: string): Promise<number> {
   const planillas = await finca.actores.oficina.get<PlanillaListada[]>(RUTA);
   let total = 0;
   for (const planilla of planillas.filter((una) => una.mesDeSeguridadSocial.startsWith(mes))) {
     if (planilla.estado === 'calculada') continue;
-    const lineas = (await recibosDe(finca.actores.oficina, planilla.id)).flatMap((recibo) => recibo.lineas);
-    const cuotas = lineas.filter(({ codigo }) => codigo === 'IGSS_LABORAL' || codigo === 'IGSS_PATRONAL');
-    total += cuotas.reduce((suma, { monto }) => suma + aCentavos(monto), 0);
+    total += cuotasDe(await recibosDe(finca.actores.oficina, planilla.id));
   }
   return total;
 }
 
 /** El IGSS de noviembre se paga en diciembre; el de diciembre, solo si ya es su día de enero. */
-function cuotas(plan: PlanDeLaFinca): HechoDeDemo<Finca>[] {
+export function fechasDeCuotas(plan: PlanDeLaFinca): { mes: string; fecha: string }[] {
   const meses = [...new Set(plan.calendario.semanasDePlanilla.map(({ desde }) => sumarDias(desde, 6).slice(0, 7)))];
-  return meses.flatMap((mes) => {
-    const fecha = habil(`${sumarDias(`${mes}-28`, 4).slice(0, 7)}-19`, FIESTAS_DE_LA_FINCA);
-    if (fecha > plan.dia) return [];
-    const hacer = async (finca: Finca) => {
+  return meses
+    .map((mes) => ({ mes, fecha: habil(`${sumarDias(`${mes}-28`, 4).slice(0, 7)}-19`, FIESTAS_DE_LA_FINCA) }))
+    .filter(({ fecha }) => fecha <= plan.dia);
+}
+
+const cuotas = (plan: PlanDeLaFinca): HechoDeDemo<Finca>[] =>
+  fechasDeCuotas(plan).map(({ mes, fecha }) => ({
+    fecha,
+    hacer: async (finca) => {
       const monto = await cuotasDelMes(finca, mes);
       await pagarConNota(finca, { fecha, monto, concepto: 'cuotas', referencia: `IGSS de ${mes}` });
-    };
-    return [{ fecha, hacer }];
-  });
-}
+    },
+  }));
 
 export const hechosDeLasPlanillas = (plan: PlanDeLaFinca): HechoDeDemo<Finca>[] => [
   ...plan.calendario.semanasDePlanilla.map((semana, i) => hechoDe(plan, semana, i)),

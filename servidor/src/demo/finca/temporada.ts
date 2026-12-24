@@ -1,12 +1,11 @@
 /** De junio a octubre: las labores de la cuadrilla de temporada y lo que por ellas se paga. */
 import { enOrdenDeFecha, type Hecho as HechoDeDemo } from '../comunes.js';
 import { cuotasPorMes, netosPorQuincena, prestaciones, sabadoDe } from './cifras-de-temporada.js';
-import { LABORES_DE_TEMPORADA } from './datos.js';
+import { FECHA_DE_CORTE_DE_S1, LABORES_DE_TEMPORADA } from './datos.js';
 import type { Finca } from './finca.js';
 import { anotarLabor } from './labores.js';
 import { pagarConNota, type Egreso } from './notas.js';
 import type { PlanDeLaFinca } from './plan.js';
-import { FECHA_DE_CORTE_DE_S1 } from './s1.js';
 
 type Hecho = HechoDeDemo<Finca>;
 

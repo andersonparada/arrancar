@@ -9,7 +9,8 @@ export const CAPORAL_DE_LA_FINCA = 'fincacaporal';
 
 export const LUNES_DE_REFERENCIA = '2027-01-04';
 
-export const APERTURA_DE_BANCO = 15_000_000;
+/** Con 150,000.00 el banco bajaba del piso al enseñar desde el 18 de enero. */
+export const APERTURA_DE_BANCO = 17_000_000;
 export const TOPE_DEL_COBRO_DIRECTO = 500_000;
 
 export const JORNAL = 12_800;
@@ -59,7 +60,8 @@ export const LABORES_DE_TEMPORADA: readonly LaborDeTemporada[] = [
   [11, 'P-1', 'Fertilización', 6],
   [12, 'P-1', 'Control de malezas', 6],
   [13, 'P-1', 'Control de malezas', 12],
-  [14, 'P-1', 'Corte', 12],
+  [14, 'P-1', 'Corte', 2],
+  [14, 'P-1', 'Control de malezas', 10],
   [15, 'M-1', 'Dobla', 6],
   [15, 'P-1', 'Corte', 2],
   [15, 'T-1', 'Semillero', 4],
@@ -79,7 +81,19 @@ export const LABORES_DE_TEMPORADA: readonly LaborDeTemporada[] = [
   [21, 'T-1', 'Semillero', 4],
 ];
 
-export const TIPOS_DE_LABOR_PROPIOS = ['Dobla', 'Tapisca', 'Semillero', 'Corte para silo'] as const;
+/** Los tipos de labor que la cuadrilla usa y Cultivos no trae, con el rubro al que va su costo. */
+export const TIPOS_DE_LABOR_PROPIOS: readonly [nombre: string, rubro: string][] = [
+  ['Semillero', 'Siembra'],
+  ['Trasplante', 'Siembra'],
+  ['Dobla', 'Labores culturales'],
+  ['Limpia', 'Labores culturales'],
+  ['Calza', 'Labores culturales'],
+  ['Capado', 'Labores culturales'],
+  ['Deshije', 'Labores culturales'],
+  ['Tapisca', 'Cosecha'],
+  ['Corte para silo', 'Cosecha'],
+  ['Corte de papaya', 'Cosecha'],
+];
 
 /** Las cajas de cada corte de papaya; después de los seis primeros, 90. */
 export const CAJAS_DE_LOS_PRIMEROS_CORTES = [30, 40, 50, 60, 70, 80] as const;
@@ -146,6 +160,17 @@ export const SERVICIOS = {
 } as const;
 
 export const INSUMOS_DE_TABACO_PAGADOS = 1_000_000;
+
+export const TONELADAS_DE_S1 = 60;
+export const FECHA_DE_CORTE_DE_S1 = '2026-10-16';
+export const INSUMOS_DE_S1: readonly Renglon[] = [
+  ['SEM', 3, 62_500],
+  ['F15', 9, 31_000],
+  ['URE', 6, 29_500],
+  ['HER', 6, 5_500],
+  ['INS', 3, 12_000],
+];
+export const SERVICIOS_DE_S1 = { mecanizacion: 180_000, picadora: 270_000 } as const;
 
 export const PRESUPUESTO_DE_P1 = 4_800_000;
 export const SALDO_INICIAL_DE_P1 = 4_650_000;

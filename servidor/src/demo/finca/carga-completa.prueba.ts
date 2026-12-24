@@ -35,11 +35,13 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la carga completa de la finca', 
     const [cuenta] = await oficina.get<{ id: string }[]>('/api/bancos/cuentas-bancarias');
     const conceptos = await oficina.get<{ id: string; nombre: string }[]>('/api/bancos/conceptos');
     await oficina.post('/api/bancos/notas', {
-      ...{ cuentaBancariaId: cuenta!.id, tipo: 'debito', fecha: calendario.dia, monto: '20000.00' },
+      ...{ cuentaBancariaId: cuenta!.id, tipo: 'debito', fecha: calendario.dia, monto: '100.00' },
       ...{ referencia: 'Pago de más', beneficiario: null, observaciones: null },
       conceptoId: conceptos.find(({ nombre }) => nombre === 'Jornales de campo')!.id,
     });
     const diferencias = await comprobarFinca(duena, calendario);
-    expect(diferencias.join('\n')).toContain('el banco baja de 15,000.00');
+    const texto = diferencias.join('\n');
+    expect(texto).toContain(`en el banco, Jornales de campo del ${calendario.dia}: hay -100.00`);
+    expect(texto).toContain('saldo del banco');
   }, 60_000);
 });

@@ -12,9 +12,6 @@ const LOTES: readonly { codigo: Lote; manzanas: string; uso: string }[] = [
   { codigo: 'P-1', manzanas: '3', uso: 'cultivo_permanente' },
 ];
 
-/** Los tipos de labor que la cuadrilla de Planilla usa y Cultivos no trae. */
-const TIPOS_DE_LA_CUADRILLA = ['Trasplante', 'Limpia', 'Calza', 'Capado', 'Deshije', 'Corte de papaya'];
-
 export async function crearLocalidad(duena: ClienteDeDemo): Promise<string> {
   const tipos = await duena.get<{ id: string }[]>('/api/empresas/tipos-de-localidad');
   return crear(duena, '/api/empresas/localidades', {
@@ -58,9 +55,9 @@ const porNombre = (lista: Nombrado[]): Map<string, string> => new Map(lista.map(
 async function labores(duena: ClienteDeDemo): Promise<Pick<Siembras, 'rubros' | 'tipos'>> {
   const rubros = porNombre(await duena.get<Nombrado[]>('/api/cultivos/rubros'));
   const tipos = porNombre(await duena.get<Nombrado[]>('/api/cultivos/tipos-de-labor'));
-  const rubroId = rubros.get('Labores culturales')!;
-  for (const nombre of [...TIPOS_DE_LABOR_PROPIOS, ...TIPOS_DE_LA_CUADRILLA]) {
-    const nuevo = { nombre, rubroId, activo: true, esCosecha: nombre.startsWith('Corte') || nombre === 'Tapisca' };
+  for (const [nombre, rubro] of TIPOS_DE_LABOR_PROPIOS) {
+    const esCosecha = nombre.startsWith('Corte') || nombre === 'Tapisca';
+    const nuevo = { nombre, rubroId: rubros.get(rubro)!, activo: true, esCosecha };
     tipos.set(nombre, await crear(duena, '/api/cultivos/tipos-de-labor', nuevo));
   }
   return { rubros, tipos };

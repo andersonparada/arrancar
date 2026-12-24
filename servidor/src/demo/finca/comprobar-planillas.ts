@@ -30,7 +30,7 @@ interface Semana extends Planilla {
 const conceptos = (recibo: Recibo, codigos: readonly string[]) =>
   recibo.lineas.filter(({ codigo }) => codigos.includes(codigo));
 
-async function semanasCargadas(duena: ClienteDeDemo): Promise<Semana[]> {
+export async function semanasCargadas(duena: ClienteDeDemo): Promise<Semana[]> {
   const planillas = await duena.get<Planilla[]>(RUTA);
   const semanas: Semana[] = [];
   for (const planilla of [...planillas].sort((a, b) => a.desde.localeCompare(b.desde))) {
