@@ -96,4 +96,11 @@ export class PagosDeRetencionesDrizzle implements RepositorioDePagosDeRetencione
       .set({ estado: 'anulado', fechaDeAnulacion: fecha, motivoDeAnulacion: motivo })
       .where(eq(pagosDeRetenciones.id, id));
   }
+
+  async respaldaAlguno(movimientoId: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ respalda: boolean }>(
+      sql`select planilla.respalda_pago_de_retencion(${movimientoId}) as respalda`,
+    );
+    return rows[0]!.respalda;
+  }
 }

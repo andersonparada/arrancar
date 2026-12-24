@@ -8467,3 +8467,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   un embargo pide la resolución de su ficha, una orden mal registrada se termina por error de registro con otra persona y
   el oficio puede no decir a quién entregar (migraciones `0141` y `0142` de Planilla,
   `docs/modulos/diseno-planilla.md` §43.14, «Paso 5a programado»).
+- **2026-12-24 — PL-EMB-1, paso 5b.** Lo retenido que no está en disputa ya se lista, se paga (embargos, cuotas y
+  préstamos de terceros), lleva comprobante y se anula; la planilla, el reintegro y Bancos no dejan entregado más de lo
+  retenido. Permisos `planilla.retenciones.ver`, `.pagar` y `.anular`; configuraciones `separacion_al_pagar` y
+  `freno_por_alimentos_posteriores` (migración `0143` de Planilla). Sin pantalla todavía
+  (`docs/modulos/diseno-planilla.md` §43.14, «Paso 5b programado»).

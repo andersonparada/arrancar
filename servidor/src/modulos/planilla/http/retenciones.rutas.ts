@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { RetencionesControlador } from './retenciones.controlador.js';
 import {
+  esquemaAnulacionDePagoDeRetencion,
   esquemaComprobante,
   esquemaPagoDeRetencion,
   esquemaParamsDePagoDeRetencion,
@@ -17,10 +18,11 @@ const PAGOS = `${RETENCIONES}/pagos`;
 const guardias = () => ({
   ver: proteger({ permiso: 'planilla.retenciones.ver' }),
   pagar: proteger({ permiso: 'planilla.retenciones.pagar' }),
+  anular: proteger({ permiso: 'planilla.retenciones.anular' }),
 });
 
 function rutasDeLosPagos(app: Aplicacion, controlador: RetencionesControlador) {
-  const { ver, pagar } = guardias();
+  const { ver, pagar, anular } = guardias();
   const conId = { tags, params: esquemaParamsDePagoDeRetencion };
   app.post(PAGOS, { schema: { tags, body: esquemaPagoDeRetencion }, preHandler: pagar, handler: controlador.pagar });
   app.get(`${PAGOS}/:pagoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
@@ -28,6 +30,11 @@ function rutasDeLosPagos(app: Aplicacion, controlador: RetencionesControlador) {
     schema: { ...conId, body: esquemaComprobante },
     preHandler: pagar,
     handler: controlador.comprobante,
+  });
+  app.post(`${PAGOS}/:pagoId/anular`, {
+    schema: { ...conId, body: esquemaAnulacionDePagoDeRetencion },
+    preHandler: anular,
+    handler: controlador.anular,
   });
 }
 

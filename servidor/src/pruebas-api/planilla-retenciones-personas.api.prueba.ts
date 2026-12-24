@@ -121,5 +121,13 @@ describe('con Bancos apagado', () => {
     });
     expect(pago).toMatchObject({ forma: 'sin_banco', movimientoId: null, medioReal: 'cheque' });
     expect(pago.avisos.map(({ codigo }: { codigo: string }) => codigo)).toContain('salida_de_caja_por_pasar_al_banco');
+
+    const anulador = await usuarioDeRetenciones(entorno, {
+      base,
+      nombres: 'Anulador',
+      permisos: [...PERMISOS_DE_CAJERO, 'planilla.retenciones.anular'],
+    });
+    const anulado = await anulador.post(`${PAGOS}/${pago.id}/anular`, { motivo: 'Se anotó por equivocación' });
+    expect(JSON.stringify(anulado.cuerpo.avisos)).toContain('deshacer también esa partida');
   });
 });

@@ -1,11 +1,13 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { AnularPagoDeRetencion } from '../aplicacion/casos-uso/retenciones/anular-pago-de-retencion.js';
 import type { AnotarComprobante } from '../aplicacion/casos-uso/retenciones/anotar-comprobante.js';
 import type { ListarRetencionesPorEntregar } from '../aplicacion/casos-uso/retenciones/listar-retenciones-por-entregar.js';
 import type { ObtenerPagoDeRetencion } from '../aplicacion/casos-uso/retenciones/obtener-pago-de-retencion.js';
 import type { PagarRetencion } from '../aplicacion/casos-uso/retenciones/pagar-retencion.js';
 import { vistaDeDescuentosDe } from './descuentos.controlador.js';
 import type {
+  AnulacionDeRetencionSolicitada,
   ComprobanteSolicitado,
   PagoDeRetencionSolicitado,
   ParamsDePagoDeRetencion,
@@ -16,6 +18,7 @@ export interface CasosDeUsoDeRetenciones {
   pagar: PagarRetencion;
   obtener: ObtenerPagoDeRetencion;
   comprobante: AnotarComprobante;
+  anular: AnularPagoDeRetencion;
 }
 
 /** Traduce las peticiones HTTP de las retenciones; no contiene reglas. */
@@ -43,6 +46,13 @@ export class RetencionesControlador {
     this.casosDeUso.comprobante.ejecutar(operadorDe(solicitud), {
       pagoId: solicitud.params.pagoId,
       comprobante: solicitud.body,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+
+  anular = (solicitud: FastifyRequest<{ Params: ParamsDePagoDeRetencion; Body: AnulacionDeRetencionSolicitada }>) =>
+    this.casosDeUso.anular.ejecutar(operadorDe(solicitud), {
+      pagoId: solicitud.params.pagoId,
+      ...solicitud.body,
       vista: vistaDeDescuentosDe(solicitud),
     });
 }

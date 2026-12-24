@@ -2,6 +2,7 @@ import { SembrarConceptosDeLey } from '../aplicacion/casos-uso/conceptos/sembrar
 import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
 import { ConsultarJornadasDeLaPlanilla } from '../aplicacion/casos-uso/planillas/consultar-jornadas-de-la-planilla.js';
 import { rutasDeJornadasDeLaPlanilla } from '../http/jornadas-de-la-planilla.rutas.js';
+import { RetencionesDeLaPlanillaDrizzle } from '../infraestructura/persistencia/retenciones-de-la-planilla.drizzle.js';
 import { DiasAlAprobarDrizzle } from '../infraestructura/persistencia/dias-al-aprobar.drizzle.js';
 import { JornadasAlAprobarDrizzle } from '../infraestructura/persistencia/jornadas-al-aprobar.drizzle.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -154,6 +155,7 @@ function cierreDeDescuentos() {
     embargosAlTerminar: new CierreDeEmbargosDrizzle(),
     embargosDelFiniquito: new EmbargosDelFiniquitoDrizzle(),
     politicasDeEmbargos: new PoliticasDeDescuentosDelFiniquitoEnConfiguracion(),
+    retenciones: new RetencionesDeLaPlanillaDrizzle(),
   };
 }
 

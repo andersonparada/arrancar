@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
+import { AnularPagoDeRetencion } from '../aplicacion/casos-uso/retenciones/anular-pago-de-retencion.js';
 import { AnotarComprobante } from '../aplicacion/casos-uso/retenciones/anotar-comprobante.js';
 import type { DependenciasDeRetenciones } from '../aplicacion/casos-uso/retenciones/dependencias-de-retenciones.js';
 import { ListarRetencionesPorEntregar } from '../aplicacion/casos-uso/retenciones/listar-retenciones-por-entregar.js';
@@ -45,6 +46,7 @@ export function rutasDeRetencionesComponidas(): FastifyPluginAsyncZod {
       pagar: new PagarRetencion(dependencias),
       obtener: new ObtenerPagoDeRetencion(dependencias),
       comprobante: new AnotarComprobante(dependencias),
+      anular: new AnularPagoDeRetencion(dependencias),
     }),
   );
 }

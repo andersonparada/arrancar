@@ -63,4 +63,6 @@ export interface RepositorioDePagosDeRetenciones {
   porId(id: string): Promise<PagoRegistrado | null>;
   anotarComprobante(id: string, comprobante: { numero: string; fecha: string }): Promise<void>;
   anular(id: string, anulacion: { fecha: string; motivo: string }): Promise<void>;
+  /** Sin depender del alcance: ¿un pago vigente respalda ese movimiento de Bancos? */
+  respaldaAlguno(movimientoId: string): Promise<boolean>;
 }
