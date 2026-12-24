@@ -1,5 +1,4 @@
 import type { AtencionDeDias } from '../../puertos/puertos-de-atencion.js';
-import type { MinimosDeLabores } from '../../puertos/puertos-de-labores.js';
 import type { ConsultasDeNovedades } from '../../puertos/puertos-de-novedades.js';
 import type { CorreccionDeDias } from '../../puertos/puertos-de-correccion-de-dias.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
