@@ -78,9 +78,10 @@ export function usarEnvioDelPago(envio: Envio) {
   const sinConfirmar = ref<Solicitud | null>(null);
 
   async function mandar(solicitud: Solicitud): Promise<void> {
+    const esReintento = sinConfirmar.value !== null;
     const { pago, bien, fallo } = await intentar(solicitud);
     if (bien) resultado.value = pago;
-    const rechazado = !bien && esRechazoDefinitivo(fallo);
+    const rechazado = !bien && esRechazoDefinitivo(fallo, { esReintento });
     sinConfirmar.value = bien || rechazado ? null : solicitud;
     if (bien) olvidarLaClave();
     // Si el servidor lo rechazó, lo que se debe pudo cambiar (otra caja cobró): se vuelve a pedir.

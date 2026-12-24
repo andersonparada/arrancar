@@ -108,6 +108,19 @@ describe('cobro en caja', () => {
     expect(pantalla.sinConfirmar.value).toBeNull();
   });
 
+  it.each([401, 403])('un %i en el reintento no desbloquea: el primer envío pudo entrar', async (estado) => {
+    const pantalla = await pantallaConCliente();
+    api.registrar.mockRejectedValueOnce(new ErrorApi(0, { codigo: 'sin_conexion', mensaje: 'Sin conexión' }));
+    await pantalla.registrar();
+    api.registrar.mockRejectedValueOnce(new ErrorApi(estado, { codigo: 'no_autorizado', mensaje: 'Sin sesión' }));
+    await pantalla.registrar();
+    expect(pantalla.sinConfirmar.value).not.toBeNull();
+    api.registrar.mockResolvedValueOnce({ recibos: [], avisos: [] });
+    await pantalla.registrar();
+    const [primero, , tercero] = api.registrar.mock.calls;
+    expect(tercero![0]).toEqual(primero![0]);
+  });
+
   it('un pago sin confirmar solo se deja si el cajero lo pide a sabiendas', async () => {
     const pantalla = await pantallaConCliente();
     api.registrar.mockRejectedValueOnce(new ErrorApi(0, { codigo: 'sin_conexion', mensaje: 'Sin conexión' }));
