@@ -1,3 +1,4 @@
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
@@ -31,7 +32,8 @@ export class ListarGruposParaAsignar {
   ejecutar(operador: Operador): Promise<GrupoParaAsignarDto[]> {
     const { unidadDeTrabajo, consultas, asignaciones } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const [grupos, accesos] = await Promise.all([consultas.listar(), asignaciones.todas()]);
+      const grupos = await consultas.listar();
+      const accesos = await asignaciones.todas();
       return grupos.map(({ id, codigo, nombre, activo }) => ({
         id,
         codigo,
@@ -56,13 +58,11 @@ export class ListarUsuariosParaAccesos {
     const { unidadDeTrabajo, asignaciones, permisosDeUsuario } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const miembros = await asignaciones.miembros();
-      return Promise.all(
-        miembros.map(async (miembro) => {
-          const asignadas = await permisosDeUsuario.enCuenta(miembro.usuarioId, operador.cuentaId);
-          const roles = asignadas.roles.map((rol) => rol.nombre).sort((a, b) => a.localeCompare(b, 'es'));
-          return { ...miembro, roles, veTodos: veTodosLosGrupos(asignadas) };
-        }),
-      );
+      return unoPorUno(miembros, async (miembro) => {
+        const asignadas = await permisosDeUsuario.enCuenta(miembro.usuarioId, operador.cuentaId);
+        const roles = asignadas.roles.map((rol) => rol.nombre).sort((a, b) => a.localeCompare(b, 'es'));
+        return { ...miembro, roles, veTodos: veTodosLosGrupos(asignadas) };
+      });
     });
   }
 }

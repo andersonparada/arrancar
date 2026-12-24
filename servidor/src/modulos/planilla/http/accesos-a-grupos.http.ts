@@ -1,6 +1,7 @@
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { esquemaParamsDeUsuario } from '../../core/compartido/http/esquemas-comunes.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import { operadorParaAsignar } from '../../core/compartido/http/operador-para-asignar.js';
@@ -13,11 +14,10 @@ import type {
 import type { ReemplazarAccesosDeUsuario } from '../aplicacion/casos-uso/accesos/reemplazar-accesos-de-usuario.js';
 import { esquemaParamsGrupoDePago, type ParamsGrupoDePago } from './grupos-de-pago.esquemas-http.js';
 
-const esquemaParamsUsuario = z.object({ usuarioId: z.uuid() });
 /** El conjunto final de grupos de pago del usuario. */
 const esquemaAccesosDeUsuario = z.object({ grupoIds: z.array(z.uuid()).max(5000) });
 
-type ParamsUsuario = z.infer<typeof esquemaParamsUsuario>;
+type ParamsUsuario = z.infer<typeof esquemaParamsDeUsuario>;
 type AccesosSolicitados = z.infer<typeof esquemaAccesosDeUsuario>;
 
 export interface CasosDeUsoDeAccesos {
@@ -62,7 +62,7 @@ export function rutasAccesosAGrupos(controlador: AccesosAGruposControlador): Fas
   return async (app) => {
     const asignar = proteger({ permiso: 'planilla.grupos-de-pago.asignar' });
     const sinParametros = { schema: { tags: etiquetas }, preHandler: asignar };
-    const conUsuario = { tags: etiquetas, params: esquemaParamsUsuario };
+    const conUsuario = { tags: etiquetas, params: esquemaParamsDeUsuario };
 
     app.get(`${RUTA}/accesos/grupos`, { ...sinParametros, handler: controlador.listarGrupos });
     app.get(`${RUTA}/accesos/usuarios`, { ...sinParametros, handler: controlador.listarUsuarios });

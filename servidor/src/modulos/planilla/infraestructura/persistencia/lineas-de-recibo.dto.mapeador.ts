@@ -1,4 +1,5 @@
 import type { LineaDeReciboDto } from '../../aplicacion/dto/recibo.dto.js';
+import { esNaturalezaDeEmbargo } from '../../dominio/naturalezas.js';
 import type { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 
 export type FilaDeLinea = {
@@ -7,6 +8,7 @@ export type FilaDeLinea = {
   nombreDelConcepto: string;
   clase: string | null;
   montoTotal: string | null;
+  expediente: string | null;
 };
 
 const CLASES_DE_UN_TERCERO = new Set(['prestamo_de_tercero', 'otro_voluntario']);
@@ -40,6 +42,7 @@ export function lineaDto(fila: FilaDeLinea): LineaDeReciboDto {
     origen: linea.origen,
     novedadId: linea.novedadId,
     descuentoProgramadoId: linea.descuentoProgramadoId,
+    expedienteDelEmbargo: esNaturalezaDeEmbargo(linea.naturaleza) ? fila.expediente : null,
     motivoDeAjuste: linea.motivoDeAjuste,
     pendienteNoDescontado: linea.pendienteNoDescontado,
     montoAjustado: linea.montoAjustado,

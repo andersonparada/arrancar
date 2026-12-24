@@ -1,3 +1,4 @@
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
@@ -23,7 +24,7 @@ export class ListarAbonos {
       const descuento = await consultas.obtener(datos.descuentoId);
       if (!esVisible(descuento, datos.vista)) throw new RecursoNoEncontrado('El descuento');
       const lista = await abonos.listarDe(datos.descuentoId);
-      return Promise.all(lista.map((abono) => this.conSuPago(abono)));
+      return unoPorUno(lista, (abono) => this.conSuPago(abono));
     });
   }
 

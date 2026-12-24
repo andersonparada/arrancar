@@ -40,12 +40,13 @@ type Datos = { descuentoId: string; vista: VistaDeDescuentos };
 
 function conLoQuePermite(resolucion: ResolucionRegistrada, hoy: string): ResolucionDeLaOrden {
   const desde = resolucion.dejaDeRetenerDesde;
-  const rigeDespues = ordenaCesar(resolucion) && desde !== null && desde > hoy;
+  const cesa = !resolucion.anulada && ordenaCesar(resolucion);
+  const rigeDespues = cesa && desde !== null && desde > hoy;
   return {
     ...resolucion,
-    sirveParaTerminar: ordenaCesar(resolucion) && !rigeDespues,
+    sirveParaTerminar: cesa && !rigeDespues,
     rigeDesdeLaFecha: rigeDespues ? desde : null,
-    sirveParaDevolver: ordenaDevolver(resolucion),
+    sirveParaDevolver: !resolucion.anulada && ordenaDevolver(resolucion),
   };
 }
 
@@ -95,7 +96,7 @@ export class ListarResoluciones {
       yaPedida: pendientes.some(({ tipo }) => tipo === 'devolver'),
     };
     // Nombrar no es levantar: solo cuenta el levantamiento registrado en la ficha de esta orden.
-    const levantada = todas.some((r) => r.descuentoId === descuentoId && yaLevanta(r, hoy));
+    const levantada = todas.some((r) => !r.anulada && r.descuentoId === descuentoId && yaLevanta(r, hoy));
     return {
       resoluciones: conPermiso,
       terminacion: levantada ? await formaDeTerminar(this.dependencias, descuentoId) : null,

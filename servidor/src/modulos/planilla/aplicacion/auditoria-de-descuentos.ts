@@ -1,13 +1,21 @@
 import type { Auditoria, EntradaDeAuditoria } from '../../core/compartido/aplicacion/auditoria.js';
 import { enmascararCuenta } from './proyector-de-trabajadores.js';
 
-type ConOrden = { orden?: { cuentaDeEntrega?: string | null } | null };
+/** La cuenta de entrega, como la llama el DTO y como la llama una solicitud (columnas de la base). */
+const CUENTAS_DE_ENTREGA = new Set(['cuentaDeEntrega', 'cuenta_de_entrega']);
 
-/** La cuenta de entrega de un embargo no queda completa en la auditoría (§43.9). */
-function sinLaCuentaCompleta(anterior: unknown): unknown {
-  const orden = (anterior as ConOrden | null | undefined)?.orden;
-  if (!orden?.cuentaDeEntrega) return anterior;
-  return { ...(anterior as object), orden: { ...orden, cuentaDeEntrega: enmascararCuenta(orden.cuentaDeEntrega) } };
+const esObjetoSimple = (valor: unknown): valor is Record<string, unknown> =>
+  typeof valor === 'object' && valor !== null && Object.getPrototypeOf(valor) === Object.prototype;
+
+/**
+ * La cuenta de entrega de un embargo no queda completa en la auditoría (§43.9), esté donde esté: en la orden, en lo pedido
+ * (`cambio.anterior` y `cambio.nuevo`) o suelta.
+ */
+function sinLaCuentaCompleta(valor: unknown, clave = ''): unknown {
+  if (CUENTAS_DE_ENTREGA.has(clave) && typeof valor === 'string') return enmascararCuenta(valor);
+  if (Array.isArray(valor)) return valor.map((elemento) => sinLaCuentaCompleta(elemento));
+  if (!esObjetoSimple(valor)) return valor;
+  return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, sinLaCuentaCompleta(v, k)]));
 }
 
 /** La auditoría que usan los casos de uso de los descuentos y los embargos. */

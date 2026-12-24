@@ -1,3 +1,4 @@
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import {
   avisoDeAlcanceParcial,
@@ -28,7 +29,7 @@ export class ListarDeclaraciones {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const lista = await consultas.listar(datos.estado ? { estado: datos.estado } : {});
       const opciones = { ...datos, sinCifras: await alcanceRestringido(this.dependencias, operador) };
-      return Promise.all(lista.map((declaracion) => fichaDeLaDeclaracion(this.dependencias, declaracion, opciones)));
+      return unoPorUno(lista, (declaracion) => fichaDeLaDeclaracion(this.dependencias, declaracion, opciones));
     });
   }
 }
@@ -95,14 +96,12 @@ export class ConsultarAvisosDeDeclaraciones {
     const { pagosDeIsr, consultas, politicas } = this.dependencias;
     const por = await politicas.mesDeRetencionDelIsr(operador);
     const vigentes = (await pagosDeIsr.listar()).filter((pago) => pago.estado === 'vigente').slice(0, 12);
-    return Promise.all(
-      vigentes.map(async (pago) =>
-        avisoDeIsrConDiferencia({
-          mes: pago.mes,
-          retenidoCentavos: await consultas.isrRetenidoDelMes(pago.mes, por),
-          pagadoCentavos: pago.montoCentavos,
-        }),
-      ),
+    return unoPorUno(vigentes, async (pago) =>
+      avisoDeIsrConDiferencia({
+        mes: pago.mes,
+        retenidoCentavos: await consultas.isrRetenidoDelMes(pago.mes, por),
+        pagadoCentavos: pago.montoCentavos,
+      }),
     );
   }
 }

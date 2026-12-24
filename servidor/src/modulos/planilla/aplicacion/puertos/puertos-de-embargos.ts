@@ -42,6 +42,7 @@ export interface ResolucionRegistrada extends DatosDeResolucion {
   id: string;
   descuentoId: string;
   anulada: boolean;
+  motivoDeAnulacion: string | null;
   /** Las órdenes que nombra, además de la de su ficha. */
   otrasOrdenes: { descuentoId: string; favorecida: boolean }[];
 }
@@ -52,7 +53,7 @@ export interface RepositorioDeResoluciones {
   bloquear(resolucionId: string): Promise<ResolucionRegistrada | null>;
   anular(resolucionId: string, motivo: string): Promise<void>;
   obtener(resolucionId: string): Promise<ResolucionRegistrada | null>;
-  /** Las que no están anuladas y nombran la orden, la más reciente primero. */
+  /** Las que nombran la orden, también las anuladas (no sirven para nada), la más reciente primero. */
   deLaOrden(descuentoId: string): Promise<ResolucionRegistrada[]>;
 }
 
