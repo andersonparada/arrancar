@@ -27,5 +27,13 @@ export const filaDeLaOrden = async (descuentoId: string) => {
   return fila!;
 };
 
+/** La orden vuelve a como la deja el relleno de la migración: `por_completar` y sin los datos del oficio. */
+export async function dejarComoRellenada(descuentoId: string) {
+  await comoPropietario('delete from planilla.ordenes_de_embargo where descuento_id = $1', [descuentoId]);
+  await comoPropietario('alter table planilla.ordenes_de_embargo disable trigger user', []);
+  await comoPropietario('select planilla.rellenar_ordenes_de_embargo()', []);
+  await comoPropietario('alter table planilla.ordenes_de_embargo enable trigger user', []);
+}
+
 export const codigosDe = (cuerpo: { advertencias: Array<{ codigo: string }> }) =>
   cuerpo.advertencias.map((aviso) => aviso.codigo);

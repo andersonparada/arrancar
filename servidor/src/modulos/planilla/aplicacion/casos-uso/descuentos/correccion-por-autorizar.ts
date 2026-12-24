@@ -54,17 +54,20 @@ function atrasosDeAntes(antes: DatosDeDescuento, orden: OrdenDeEmbargoDto | null
   return { traeAtrasos: orden?.traeAtrasos ?? supuestos, montoDeAtrasos: orden?.montoDeAtrasos ?? null };
 }
 
-/** El cambio de los atrasos son dos tablas: la fecha, del descuento, y lo demás, de la orden. */
+/**
+ * El cambio de los atrasos son dos tablas: la fecha, del descuento, y lo demás, de la orden. El dato de antes es el que
+ * queda guardado mientras se autoriza, no el de la ficha: en una orden sin completar difieren.
+ */
 function cambioConLosAtrasos(
   cambio: { anterior: ColumnasDeLaOrden; nuevo: ColumnasDeLaOrden },
-  orden: { antes: OrdenDeEmbargoDto | null; pedida: DatosDelOficio },
+  orden: { guardada: ReturnType<typeof atrasosDeAntes>; pedida: DatosDelOficio },
 ) {
   const columnas = [
     ['trae_atrasos', 'traeAtrasos'],
     ['monto_de_atrasos', 'montoDeAtrasos'],
   ] as const;
   for (const [columna, campo] of columnas) {
-    const anterior = orden.antes?.[campo] ?? null;
+    const anterior = orden.guardada[campo];
     if (anterior === orden.pedida[campo]) continue;
     cambio.anterior[columna] = anterior;
     cambio.nuevo[columna] = orden.pedida[campo];
@@ -106,8 +109,9 @@ async function pedirCadaTipo(
     descuento.conservar(Object.fromEntries(campos.map((campo) => [campo, antes[campo]])));
     let cambio = cambioDe(antes, pedido, campos);
     if (tipo === 'corregir_alimentos_atrasados') {
-      cambio = cambioConLosAtrasos(cambio, { antes: ordenAnterior, pedida: oficio });
-      oficio = { ...oficio, ...atrasosDeAntes(antes, ordenAnterior) };
+      const guardada = atrasosDeAntes(antes, ordenAnterior);
+      cambio = cambioConLosAtrasos(cambio, { guardada, pedida: oficio });
+      oficio = { ...oficio, ...guardada };
     }
     await solicitudes.pedir({ ...orden, tipo, cambio });
   }

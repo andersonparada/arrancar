@@ -10,6 +10,7 @@ import {
   alimentosDe,
   codigosDe as codigos,
   crearEmbargoEn as crear,
+  dejarComoRellenada,
   empresasDeOficio,
   filaDeLaOrden,
 } from './planilla-embargos-oficio.soporte.js';
@@ -51,14 +52,8 @@ describe('las órdenes que ya existían', () => {
   it('se rellenan sin inventar datos, con la referencia que Contabilidad ya vio, y se completan al corregirlas', async () => {
     const propia = await nuevaEmpresa();
     const { id } = await propia.registrar();
-    await comoPropietario('delete from planilla.ordenes_de_embargo where descuento_id = $1', [id]);
-    const rellenar = async () => {
-      await comoPropietario('alter table planilla.ordenes_de_embargo disable trigger user', []);
-      await comoPropietario('select planilla.rellenar_ordenes_de_embargo()', []);
-      await comoPropietario('alter table planilla.ordenes_de_embargo enable trigger user', []);
-    };
 
-    await rellenar();
+    await dejarComoRellenada(id);
     const rellenada = await filaDeLaOrden(id);
     const huella = createHash('sha256').update(`embargo:${id}`).digest('hex').slice(0, 8).toUpperCase();
 
@@ -71,6 +66,24 @@ describe('las órdenes que ya existían', () => {
     expect(rellenada.receptor_fijado_por).toBe(rellenada.creado_por);
     await propia.corregir(id, {});
     expect(await filaDeLaOrden(id)).toMatchObject({ por_completar: false, referencia: `EMB-${huella}` });
+  });
+
+  it('completarla con atrasos habiendo otra orden deja una solicitud que sí se puede autorizar', async () => {
+    const propia = await nuevaEmpresa();
+    await propia.registrar(alimentosDe({ expediente: '8' }));
+    const { id } = await propia.registrar(alimentosDe());
+    await dejarComoRellenada(id);
+
+    await propia.corregir(id, alimentosDe({ alimentosAtrasadosDesde: '2026-01-01', montoDeAtrasos: '500' }));
+    const antes = await propia.ficha(id);
+    const pendiente = (await propia.pendientes(id)).find((s) => s.tipo === 'corregir_alimentos_atrasados');
+    const resuelta = await propia.autorizar(pendiente!.id);
+    const despues = await propia.ficha(id);
+
+    expect(antes.orden).toMatchObject({ traeAtrasos: 'no_esta_claro', montoDeAtrasos: null, porCompletar: false });
+    expect(resuelta.estado, JSON.stringify(resuelta.cuerpo)).toBe(200);
+    expect(despues).toMatchObject({ alimentosAtrasadosDesde: '2026-01-01' });
+    expect(despues.orden).toMatchObject({ traeAtrasos: 'si', montoDeAtrasos: '500.00' });
   });
 });
 
