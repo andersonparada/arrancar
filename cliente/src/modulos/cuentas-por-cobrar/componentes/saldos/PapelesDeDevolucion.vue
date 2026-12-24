@@ -9,7 +9,7 @@ import HojaDeConstancia from './HojaDeConstancia.vue';
 
 /** La constancia para firmar y la marca «Hoja firmada archivada» de una devolución. */
 const props = defineProps<{ devolucion: Devolucion; puedeMarcar: boolean; alCambiar: () => Promise<void> }>();
-const papeles = usarPapelesDeDevolucion(() => props.devolucion.id, props.alCambiar);
+const papeles = usarPapelesDeDevolucion(() => props.devolucion, props.alCambiar);
 const { hoja, ocupado, empresa } = papeles;
 </script>
 
