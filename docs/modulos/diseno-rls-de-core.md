@@ -238,6 +238,7 @@ lectores son de la sesión y ya irían por esas funciones; el riesgo restante es
 | **SOP-1** (servidor, core y la clasificación de cada módulo; **hecho el 2026-12-23**, falta la revisión de `seguridad` del código y la parte de Ventas y cobros: «SOP-1: lo programado», al final) | Soporte consulta y configura, pero no registra, autoriza ni emite. Antes del primer cliente | Las del punto 10 de su diseño | — |
 | **SOP-1b** (servidor, core, cuatro módulos y la pantalla de la bitácora; **hecho el 2026-12-24** salvo las dos variables de Planilla, falta la revisión de `seguridad` del código y la suite completa: «SOP-1b: lo programado», al final) | Rastro completo de soporte, variables auditadas y ficha anterior de las cuentas bancarias. Antes del primer cliente | Las de «SOP-1b: lo programado» | SOP-1 |
 | **SOP-1c** (servidor, core, y las pantallas del cambio obligatorio, los avisos de la cuenta y la bitácora; **hecho el 2026-12-24**, falta la revisión de `seguridad` y la suite completa. Decisiones y pendientes: «SOP-1c: cierre del paso», al final) | Soporte no suplanta a nadie después del alta. Antes del primer cliente | «SOP-1c: lo programado» y «SOP-1c: cierre del paso» | SOP-1b |
+| **SOP-1d** (servidor, core, las pantallas de Usuarios y Roles y los textos de CT-ORI-u; **hecho el 2026-12-24**, falta la revisión de `seguridad` y la suite completa: «SOP-1d: lo programado», al final) | Cierra lo que quedó de SOP-1c: la sesión abierta con la contraseña vieja, el tiempo del fin del alta, un tope a las escrituras de usuarios y que soporte no vea lo que se le va a negar. Antes del primer cliente | Las de «SOP-1d: lo programado» | SOP-1c |
 
 ## 8. Convivencia con lo que está en curso
 
@@ -1278,3 +1279,34 @@ Donde contradigan lo anterior, valen. Sin migración.
 3. Las cuentas anteriores a SOP-1c no tienen propietario del alta: soporte solo recupera en ellas a quien cumpla las otras dos condiciones. No hay clientes.
 4. Las pantallas de Usuarios y de Roles todavía ofrecen a soporte botones que responderán 403.
 5. Siguen las dos variables de Planilla de SOP-1b. Ver en el navegador los avisos y el cambio obligatorio.
+
+## SOP-1d: lo programado (2026-12-24)
+
+Sin migraciones. Donde contradiga lo anterior de SOP-1c, vale esto.
+
+**Decisiones al programar**
+
+- **Sesión y cambio de contraseña a la vez.** `RepositorioSesiones.abrir` guarda la sesión solo si el usuario sigue activo y con el mismo hash que se comprobó, con un candado compartido sobre su fila: si el cambio va primero, espera y ya no encuentra el hash (401, mismo mensaje); si va después, el cambio espera y luego cierra esa sesión. Prueba contra PostgreSQL: `sesion-contrasena-cambiada.api.prueba.ts`.
+- **Fin del alta.** Un solo hash inservible, calculado antes de abrir la transacción, para todos los anulados. Se calcula en todo cambio de la propia contraseña, termine o no un alta.
+- **Dos cuentas.** `soporte-carrera-dos-cuentas.api.prueba.ts` cubre los dos órdenes (la escritura en la segunda va primero; el cambio del propietario va primero): ninguno se interbloquea.
+- **Tope de escrituras de usuarios.** 60 por minuto por quien las hace, compartido entre crear, editar, permisos y contraseña de otro (`429 demasiados_cambios_de_usuarios`). No cuenta la propia contraseña ni las lecturas. Fijo.
+- **Lo que se le dice a soporte.** `GET /usuarios/alta-de-la-cuenta` (solo superacceso) responde `altaTerminada` y `recuperables`. Los candidatos salen de `core.soporte_puede_recuperar` en una sola consulta; solo a quien además trabaja en otras cuentas se le comprueba cada una, con la misma función que usa el restablecimiento, para no ofrecer lo que este rechaza. El usuario de soporte es el único que la consulta.
+- **Pantallas.** Lo que pide la respuesta de abajo. Además, «Roles y permisos» de un usuario (a la que se llega por la dirección aunque no haya botón) queda de solo lectura y lo explica. La ventana del restablecimiento se titula «Restablecer contraseña» y marca el motivo como obligatorio.
+- **Aviso marcado.** Los 30 días cuentan desde `entendido_en`.
+
+**Pendientes**
+
+1. Revisión de `seguridad` y suite completa.
+2. **Ver en el navegador** las pantallas de Usuarios, Roles y la ventana de restablecimiento como soporte, en celular y en modo oscuro: no se levantó la aplicación.
+3. El tope no alcanza a las rutas de roles (`/roles`), que también toman la cuenta un momento.
+4. E-1 y D-1 siguen siendo del dueño; siguen las dos variables de Planilla de SOP-1b.
+
+### Respuesta del representante del usuario (2026-12-24): SOP-1c, avisos marcados y pantallas de soporte
+
+_El dueño puede revisarla y cambiarla. Reemplaza lo dicho sobre los 30 días en «SOP-1c: correcciones de la segunda revisión» y resuelve su pendiente 4._
+
+- **Aviso marcado «Entendido».** El del fin del alta y el de una recuperación siguen a la vista, en una línea, 30 días **desde que se marcaron** (no desde que ocurrieron): así, marcar tarde un aviso viejo no lo hace desaparecer en el acto. Sin marcar, quedan completos y sin plazo. El plazo es fijo a propósito: es un control sobre soporte, que administra la configuración de la instalación (R-2, sin interruptor).
+- **Usuarios y Roles, para soporte con el alta terminada.** No se ofrecen los botones que el servidor rechazaría (crear y editar usuarios, roles y permisos; crear, editar y eliminar roles). Las listas se siguen viendo, con una sola explicación arriba: la empresa administra usuarios, roles y permisos. «Restablecer contraseña» sale solo en quien soporte puede recuperar; si no hay nadie, la pantalla lo dice. Es la misma regla de Bancos: lo que el servidor rechazaría no se ofrece y se explica.
+- El servidor manda si el alta terminó y a quién se puede recuperar, con `core.soporte_puede_recuperar`; el cliente no repite la regla. El 403 se mantiene. Con el alta abierta y para los usuarios de la empresa, nada cambia.
+- **Plazo:** antes del primer cliente; no frena la unión de SOP-1c.
+- E-1 y D-1 siguen siendo del dueño.
