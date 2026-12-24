@@ -57,7 +57,10 @@ describe('declaración de la función en cada caso de uso (§24.10-S2)', () => {
 
   it('cada clase declara su requisito con requiere, segunLaOperacion o exento, nunca vacío', () => {
     const sinRequisito = archivos.filter(
-      (archivo) => !/requisito\s*=\s*(requiere|exento|segunLaOperacion)\(/.test(readFileSync(archivo, 'utf8')),
+      (archivo) =>
+        !/requisito\s*=\s*(?:bajandoElDinero\(\s*)?(requiere|exento|segunLaOperacion)\(/.test(
+          readFileSync(archivo, 'utf8'),
+        ),
     );
 
     expect(sinRequisito).toEqual([]);

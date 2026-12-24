@@ -14,7 +14,7 @@ export interface AnulacionDeDepositoEnBancos {
   depositoId: string;
   movimientoId: string;
   motivo: string;
-  /** La fecha del inverso en Bancos (la de la anulación). */
+  /** La que se pide para el inverso; Bancos responde la que de verdad usó. */
   fecha: string;
 }
 
@@ -23,11 +23,13 @@ export interface OrdenesDeDepositoAlBanco {
   /** La nota de crédito «Cobros a clientes» con el depósito como origen. @throws BancosNoDisponible */
   registrar(operador: Operador, deposito: DepositoDeEfectivoPorRegistrar): Promise<{ movimientoId: string }>;
   /** Anula la nota con su inverso. @throws BancosNoDisponible */
-  anular(operador: Operador, anulacion: AnulacionDeDepositoEnBancos): Promise<void>;
+  anular(operador: Operador, anulacion: AnulacionDeDepositoEnBancos): Promise<{ fecha: string }>;
 }
 
 export interface AnulacionDelDeposito {
   fecha: string;
+  /** El día en que el dinero vuelve a estar guardado. */
+  fechaDeReversa: string;
   motivo: string;
 }
 

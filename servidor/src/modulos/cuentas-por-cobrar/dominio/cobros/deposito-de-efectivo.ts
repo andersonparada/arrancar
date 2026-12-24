@@ -34,6 +34,13 @@ export interface DepositoDeEfectivo {
   diferenciaCentavos: number;
   motivoDeDiferencia: string | null;
   referencia: string | null;
+  /** Lo depositado sin recibo: ventas de contado y otros movimientos. */
+  montoSinReciboCentavos: number;
+  /** El resto de su fecha al depositar; nulo en los depósitos anteriores a CXC-DG-A. */
+  habiaSinReciboCentavos: number | null;
+  excesoCentavos: number;
+  sobreElTopeCentavos: number;
+  motivoDeExceso: string | null;
   estado: 'vigente' | 'anulado';
   cobroIds: string[];
 }
@@ -69,7 +76,7 @@ export function exigirRecibosDepositables(
   pedidos: readonly string[],
   encontrados: readonly ReciboPorDepositar[],
 ): void {
-  if (pedidos.length === 0) throw new DepositoSinRecibos();
+  if (pedidos.length === 0) return;
   if (new Set(pedidos).size !== pedidos.length) throw new ReciboNoDepositable('hay un recibo repetido.');
   if (encontrados.length !== pedidos.length) throw new ReciboNoDepositable('algún recibo no existe en la empresa.');
   const moneda = encontrados[0]!.moneda;
@@ -79,18 +86,24 @@ export function exigirRecibosDepositables(
   }
 }
 
+/** @throws DepositoSinRecibos si no lleva recibos ni dinero sin recibo, o si el total no es mayor que cero. */
+export function totalDelDeposito(recibos: readonly ReciboPorDepositar[], montoSinReciboCentavos: number): number {
+  const total = recibos.reduce((suma, { montoCentavos }) => suma + montoCentavos, montoSinReciboCentavos);
+  if (total <= 0) throw new DepositoSinRecibos();
+  return total;
+}
+
 /**
- * Cuadra lo depositado contra la suma de los recibos: si no coincide hace falta el motivo; si coincide no lo lleva.
+ * Cuadra lo depositado contra el total (recibos más lo sin recibo): si no coincide hace falta el motivo; si coincide no lo lleva.
  * @throws DiferenciaDeDepositoSinMotivo, MotivoDeDiferenciaSobrante
  */
 export function cuadrarElDeposito(
-  recibos: readonly ReciboPorDepositar[],
+  totalDeRecibosCentavos: number,
   {
     montoDepositadoCentavos,
     motivoDeDiferencia,
   }: { montoDepositadoCentavos: number; motivoDeDiferencia?: string | undefined },
 ): CuadreDelDeposito {
-  const totalDeRecibosCentavos = recibos.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
   const diferenciaCentavos = montoDepositadoCentavos - totalDeRecibosCentavos;
   const motivo = motivoDeDiferencia?.trim() || null;
   if (diferenciaCentavos !== 0 && motivo === null) throw new DiferenciaDeDepositoSinMotivo(totalDeRecibosCentavos);

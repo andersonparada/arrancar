@@ -77,6 +77,10 @@ export class CandadoEnMemoria implements CandadoDeFunciones {
     this.orden.push('compartido');
   }
 
+  async tomarDelDineroGuardado(): Promise<void> {
+    this.orden.push('dinero-guardado');
+  }
+
   async tomarExclusivo(): Promise<void> {
     this.orden.push('exclusivo');
   }

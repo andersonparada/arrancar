@@ -12,6 +12,8 @@ export const ESPERA_DE_FUNCIONES_MS = 2_000;
 /** La clave lleva la empresa de la transacción: cada empresa tiene su propio candado (§24.10-S5, H-7). */
 const CLAVE = sql`hashtextextended('cuentas-por-cobrar.funciones:' || current_setting('app.empresa_id', true), 0)`;
 
+const CLAVE_DEL_DINERO = sql`hashtextextended('cuentas-por-cobrar.dinero-guardado:' || current_setting('app.empresa_id', true), 0)`;
+
 /**
  * El candado consultivo de las funciones de una empresa (precedente: `activos-fijos/.../cierres.drizzle.ts`). Es de
  * transacción: el compartido lo toma quien opera con una función y el exclusivo, quien las cambia. Como cada
@@ -21,6 +23,10 @@ const CLAVE = sql`hashtextextended('cuentas-por-cobrar.funciones:' || current_se
 export class CandadoDeFuncionesDrizzle implements CandadoDeFunciones {
   async tomarCompartido(): Promise<void> {
     await transaccionEnCurso().execute(sql`select pg_advisory_xact_lock_shared(${CLAVE})`);
+  }
+
+  async tomarDelDineroGuardado(): Promise<void> {
+    await transaccionEnCurso().execute(sql`select pg_advisory_xact_lock(${CLAVE_DEL_DINERO})`);
   }
 
   /** @throws FuncionesOcupadas si no lo consigue en `ESPERA_DE_FUNCIONES_MS`. */

@@ -34,7 +34,7 @@ import {
   type ResultadoDeReversion,
 } from '../../apoyo/ventas/reversion-de-descarga.js';
 import { RECURSO_DE_VENTAS, type DependenciasDeAnularVenta } from '../../apoyo/ventas/dependencias-de-ventas.js';
-import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
+import { bajandoElDinero, CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 
 export const PERMISO_ANULAR_TURNO_CERRADO = 'cuentas-por-cobrar.ventas.anular-turno-cerrado';
 const LARGO_MAXIMO_DEL_MOTIVO = 300;
@@ -58,8 +58,10 @@ interface Anulacion {
 }
 
 export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, VentaDto, AsignacionesDelUsuario> {
-  readonly requisito = segunLaOperacion(
-    'Anular una venta no exige una función (se puede aunque la caja se apague después), pero escribe en la caja y toma el candado',
+  readonly requisito = bajandoElDinero(
+    segunLaOperacion(
+      'Anular una venta no exige una función (se puede aunque la caja se apague después), pero escribe en la caja y toma el candado',
+    ),
   );
 
   private readonly reversion: ReversionDeDescarga;

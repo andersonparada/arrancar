@@ -35,6 +35,15 @@ export class MedioDePagoInvalido extends DatoInvalido {
 }
 
 /** Un medio de sistema no se inactiva, no cambia si cuenta como efectivo y no se elimina. */
+/** El saldo del dinero guardado se suma con lo que el medio dice hoy: cambiarlo movería el pasado. */
+export class EfectivoDelMedioFijo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'efectivo_del_medio_fijo';
+
+  constructor() {
+    super('Un medio de pago no cambia si es efectivo: inactívelo y cree otro.');
+  }
+}
+
 export class MedioDeSistemaProtegido extends ReglaDeNegocioInfringida {
   readonly codigo = 'medio_de_sistema_protegido';
 }
@@ -76,6 +85,7 @@ export class MedioDePago extends Entidad<MedioDePagoId> {
     if (claveDeSistema && (!nuevos.activo || nuevos.esEfectivo !== esEfectivo)) {
       throw new MedioDeSistemaProtegido('Un medio de pago de sistema no se inactiva ni cambia si es efectivo.');
     }
+    if (nuevos.esEfectivo !== esEfectivo) throw new EfectivoDelMedioFijo();
     this.propiedades = { ...this.propiedades, ...nuevos };
   }
 

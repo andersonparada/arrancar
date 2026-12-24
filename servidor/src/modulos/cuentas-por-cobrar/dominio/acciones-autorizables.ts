@@ -17,6 +17,7 @@ export const ACCIONES_AUTORIZABLES = [
   'retrofechar_a_anio_cerrado',
   'vender_lote_vencido',
   'devolver_con_aprobacion',
+  'corregir_deposito',
 ] as const;
 export type AccionAutorizable = (typeof ACCIONES_AUTORIZABLES)[number];
 
@@ -39,6 +40,7 @@ export const ACCIONES_SOLICITABLES = [
   'retrofechar_a_anio_cerrado',
   'vender_lote_vencido',
   'devolver_con_aprobacion',
+  'corregir_deposito',
 ] as const satisfies readonly AccionAutorizable[];
 export type AccionSolicitable = (typeof ACCIONES_SOLICITABLES)[number];
 
@@ -73,6 +75,11 @@ export const REGLAS_DE_ACCION: Readonly<Record<AccionSolicitable, ReglaDeAccion>
   anular_recibo: anulacion(`${P}.pagos.anular`),
   anular_arqueo: anulacion(`${P}.arqueos.anular`),
   anular_cobro_directo: anulacion(`${P}.cobros.anular`),
+  // Corregir pide los dos permisos, también a quien autoriza.
+  corregir_deposito: regla(`${P}.cobros.anular-deposito-de-efectivo`, {
+    esAnulacion: true,
+    exigencias: [[`${P}.cobros.depositar-efectivo`]],
+  }),
   retiro: regla(`${P}.movimientos.retirar`),
   gasto: regla(`${P}.movimientos.gastar`),
   descuento: regla(`${P}.ventas.descontar`),

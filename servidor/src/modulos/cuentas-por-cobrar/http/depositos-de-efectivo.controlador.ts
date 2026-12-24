@@ -2,6 +2,7 @@ import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AnularDepositoDeEfectivo } from '../aplicacion/casos-uso/depositos-de-efectivo/anular-deposito-de-efectivo.js';
+import type { ObtenerTopeDelDeposito } from '../aplicacion/casos-uso/depositos-de-efectivo/obtener-tope-del-deposito.js';
 import type { DepositarEfectivo } from '../aplicacion/casos-uso/depositos-de-efectivo/depositar-efectivo.js';
 import type {
   ListarDepositosDeEfectivo,
@@ -13,6 +14,7 @@ import type {
   DepositarEfectivoSolicitado,
   ListarDepositosSolicitado,
   ParamsDeDeposito,
+  TopeDelDepositoSolicitado,
 } from './depositos-de-efectivo.esquemas-http.js';
 
 export interface CasosDeUsoDeDepositos {
@@ -21,6 +23,7 @@ export interface CasosDeUsoDeDepositos {
   listar: ListarDepositosDeEfectivo;
   obtener: ObtenerDepositoDeEfectivo;
   pendientes: ReporteDeEfectivoSinDepositar;
+  tope: ObtenerTopeDelDeposito;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -40,6 +43,9 @@ export class DepositosDeEfectivoControlador {
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsDeDeposito }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.id);
+
+  tope = (solicitud: FastifyRequest<{ Querystring: TopeDelDepositoSolicitado }>) =>
+    this.casosDeUso.tope.ejecutar(operadorDe(solicitud), solicitud.query);
 
   pendientes = (solicitud: FastifyRequest) => this.verPendientes(operadorDe(solicitud));
 

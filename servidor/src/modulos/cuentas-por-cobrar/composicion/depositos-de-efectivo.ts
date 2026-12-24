@@ -8,10 +8,12 @@ import {
   ObtenerDepositoDeEfectivo,
   ReporteDeEfectivoSinDepositar,
 } from '../aplicacion/casos-uso/depositos-de-efectivo/leer-depositos.js';
+import { ObtenerTopeDelDeposito } from '../aplicacion/casos-uso/depositos-de-efectivo/obtener-tope-del-deposito.js';
 import { DepositosDeEfectivoControlador } from '../http/depositos-de-efectivo.controlador.js';
 import { rutasDeDepositosDeEfectivo } from '../http/depositos-de-efectivo.rutas.js';
 import { OrdenesDeDepositoAlBancoEnMediador } from '../infraestructura/ordenes-de-deposito-en-mediador.js';
 import { ConsultasDeDepositosDeEfectivoDrizzle } from '../infraestructura/persistencia/consultas-de-depositos-de-efectivo.drizzle.js';
+import { DineroGuardadoDrizzle } from '../infraestructura/persistencia/dinero-guardado.drizzle.js';
 import { RepositorioDeDepositosDeEfectivoDrizzle } from '../infraestructura/persistencia/repositorio-de-depositos-de-efectivo.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
@@ -30,6 +32,7 @@ export function rutasDeDepositosDeEfectivoComponidas(): FastifyPluginAsync {
     lecturas,
     depositos: new RepositorioDeDepositosDeEfectivoDrizzle(),
     banco: new OrdenesDeDepositoAlBancoEnMediador(),
+    dinero: new DineroGuardadoDrizzle(),
   };
   const paraLeer = { guardia, depositos: lecturas, reloj };
   return rutasDeDepositosDeEfectivo(
@@ -39,6 +42,7 @@ export function rutasDeDepositosDeEfectivoComponidas(): FastifyPluginAsync {
       listar: new ListarDepositosDeEfectivo(paraLeer),
       obtener: new ObtenerDepositoDeEfectivo(paraLeer),
       pendientes: new ReporteDeEfectivoSinDepositar(paraLeer),
+      tope: new ObtenerTopeDelDeposito({ guardia, reloj, dinero: paraEscribir.dinero }),
     }),
   );
 }

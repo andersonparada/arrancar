@@ -8,7 +8,7 @@ import {
   type DependenciasDeDepositar,
 } from '../../apoyo/depositos-de-efectivo/dependencias-de-depositos.js';
 import { detalleDelDeposito } from '../../apoyo/depositos-de-efectivo/detalle-del-deposito.js';
-import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
+import { bajandoElDinero, CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 
 /**
  * Anula un depósito de efectivo (§24.8-E): anula la nota en Bancos con su inverso y devuelve los recibos a pendientes de
@@ -19,7 +19,7 @@ export class AnularDepositoDeEfectivo extends CasoDeUsoConFuncion<
   { id: string; motivo: string },
   DepositoConRecibosDto
 > {
-  readonly requisito = requiere('cartera');
+  readonly requisito = bajandoElDinero(segunLaOperacion('Anular un depósito no pide ninguna función'));
 
   constructor(private readonly dependencias: DependenciasDeDepositar) {
     super(dependencias.guardia);
@@ -44,9 +44,10 @@ export class AnularDepositoDeEfectivo extends CasoDeUsoConFuncion<
       anterior: datosDeDepositoDto(deposito),
       motivo: texto,
     });
-    await banco.anular(operador, { depositoId: id, movimientoId: deposito.movimientoId, motivo: texto, fecha });
+    const { movimientoId } = deposito;
+    const reversa = await banco.anular(operador, { depositoId: id, movimientoId, motivo: texto, fecha });
     await depositos.soltarRecibos(id);
-    await depositos.marcarAnulado(id, { fecha, motivo: texto });
+    await depositos.marcarAnulado(id, { fecha, fechaDeReversa: reversa.fecha, motivo: texto });
     return detalleDelDeposito(this.dependencias.lecturas, id);
   }
 }

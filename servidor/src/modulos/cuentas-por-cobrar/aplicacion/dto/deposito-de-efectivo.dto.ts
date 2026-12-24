@@ -13,6 +13,11 @@ export interface DatosDeDepositoDto {
   diferencia: string;
   motivoDeDiferencia: string | null;
   referencia: string | null;
+  montoSinRecibo: string;
+  habiaSinRecibo: string | null;
+  excesoSobreLoGuardado: string;
+  sobreElTopeDeHoy: string;
+  motivoDeExceso: string | null;
   estado: string;
   cobroIds: string[];
 }
@@ -54,6 +59,11 @@ export function datosDeDepositoDto(deposito: DepositoDeEfectivo): DatosDeDeposit
     diferencia: deCentavos(deposito.diferenciaCentavos),
     motivoDeDiferencia: deposito.motivoDeDiferencia,
     referencia: deposito.referencia,
+    montoSinRecibo: deCentavos(deposito.montoSinReciboCentavos),
+    habiaSinRecibo: deposito.habiaSinReciboCentavos === null ? null : deCentavos(deposito.habiaSinReciboCentavos),
+    excesoSobreLoGuardado: deCentavos(deposito.excesoCentavos),
+    sobreElTopeDeHoy: deCentavos(deposito.sobreElTopeCentavos),
+    motivoDeExceso: deposito.motivoDeExceso,
     estado: deposito.estado,
     cobroIds: deposito.cobroIds,
   };

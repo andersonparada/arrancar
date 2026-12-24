@@ -6,10 +6,17 @@ import type { NombreDeFuncion } from '../dominio/funciones-de-empresa.js';
 import type { CandadoDeFunciones, FuncionesDeLaEmpresa } from './puertos/puertos-de-funciones.js';
 
 /** Lo que un caso de uso declara sobre las funciones de la empresa (§24.10-S2): necesita una, o está exento con su razón. */
-export type RequisitoDeFuncion =
+export type RequisitoDeFuncion = (
   | { tipo: 'funcion'; funcion: NombreDeFuncion }
   | { tipo: 'segun-operacion'; razon: string }
-  | { tipo: 'exento'; razon: string };
+  | { tipo: 'exento'; razon: string }
+) & { bajaElDinero?: true };
+
+/** Puede bajar el dinero guardado (CXC-DG-A): además toma su candado, después del de funciones y antes de leer filas. */
+export const bajandoElDinero = (requisito: RequisitoDeFuncion): RequisitoDeFuncion => ({
+  ...requisito,
+  bajaElDinero: true,
+});
 
 /**
  * El caso de uso escribe en caja, crédito o cartera pero decide qué función le toca según lo que pide: toma el candado
@@ -57,6 +64,7 @@ export class GuardiaDeFunciones {
     return this.dependencias.unidadDeTrabajo.ejecutar(contexto, async () => {
       if (requisito.tipo === 'funcion') await this.exigir(requisito.funcion);
       if (requisito.tipo === 'segun-operacion') await this.dependencias.candado.tomarCompartido();
+      if (requisito.bajaElDinero) await this.dependencias.candado.tomarDelDineroGuardado();
       return trabajo();
     });
   }
@@ -66,7 +74,8 @@ export class GuardiaDeFunciones {
     return this.dependencias.unidadDeTrabajo.consultar(contexto, trabajo);
   }
 
-  private async exigir(funcion: NombreDeFuncion): Promise<void> {
+  /** Para quien decide según la operación: exige la función con la transacción en curso. */
+  async exigir(funcion: NombreDeFuncion): Promise<void> {
     await this.dependencias.candado.tomarCompartido();
     const funciones = await this.dependencias.funciones.leer();
     if (!funciones) throw new FuncionesSinConfigurar();

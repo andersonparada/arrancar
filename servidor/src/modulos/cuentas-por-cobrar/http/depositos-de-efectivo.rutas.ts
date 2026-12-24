@@ -7,6 +7,7 @@ import {
   esquemaDepositarEfectivo,
   esquemaListarDepositos,
   esquemaParamsDeDeposito,
+  esquemaTopeDelDeposito,
 } from './depositos-de-efectivo.esquemas-http.js';
 import { hojaDePendientes } from './excel-de-efectivo.js';
 import { rutasDeReporteDeEfectivo, type ReporteDeEfectivo } from './reporte-de-efectivo.rutas.js';
@@ -43,10 +44,12 @@ function lecturas(controlador: DepositosDeEfectivoControlador): FastifyPluginAsy
       preHandler: ver,
       handler: controlador.listar,
     });
-    app.get(`${RUTA}/pendientes`, {
-      schema: { tags },
-      preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.depositar-efectivo' }),
-      handler: controlador.pendientes,
+    const depositar = proteger({ permiso: 'cuentas-por-cobrar.cobros.depositar-efectivo' });
+    app.get(`${RUTA}/pendientes`, { schema: { tags }, preHandler: depositar, handler: controlador.pendientes });
+    app.get(`${RUTA}/tope`, {
+      schema: { tags, querystring: esquemaTopeDelDeposito },
+      preHandler: depositar,
+      handler: controlador.tope,
     });
     app.get(`${RUTA}/:id`, {
       schema: { tags, params: esquemaParamsDeDeposito },

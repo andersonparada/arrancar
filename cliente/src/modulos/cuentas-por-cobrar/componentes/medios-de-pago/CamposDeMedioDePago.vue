@@ -22,8 +22,11 @@ const edicion = defineModel<EdicionDeMedioDePago>({ required: true });
       v-model="edicion.esEfectivo"
       etiqueta="Es efectivo"
       descripcion="Solo el efectivo cuenta en el arqueo de la caja."
-      :deshabilitado="edicion.esDeSistema"
+      :deshabilitado="edicion.id !== null"
     />
+    <p v-if="edicion.id !== null && !edicion.esDeSistema" class="text-sm text-tierra-600 dark:text-tierra-300">
+      Un medio de pago no cambia si es efectivo: inactívelo y cree otro.
+    </p>
     <CampoInterruptor
       v-model="edicion.pideReferencia"
       etiqueta="Pide referencia"

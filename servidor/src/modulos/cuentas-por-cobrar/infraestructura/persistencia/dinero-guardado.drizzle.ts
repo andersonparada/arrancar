@@ -1,0 +1,58 @@
+import { sql, type SQL } from 'drizzle-orm';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type {
+  DineroGuardado,
+  RenglonPorConcepto,
+  SaldosDelDinero,
+} from '../../aplicacion/puertos/puerto-del-dinero-guardado.js';
+import { recibosPendientesAl, renglonesHasta } from './dinero-guardado.sql.js';
+
+const filasDe = async (consulta: SQL): Promise<Array<Record<string, string>>> =>
+  (await transaccionEnCurso().execute<Record<string, string>>(consulta)).rows;
+
+const saldoEfectivo = (fecha: SQL) => sql`(select coalesce(sum(monto), 0) from renglones
+  where medio = 'efectivo' and fecha <= ${fecha})`;
+
+/** El dinero guardado sumado de sus renglones (RLS por empresa). */
+export class DineroGuardadoDrizzle implements DineroGuardado {
+  async saldosAl(fecha: string): Promise<SaldosDelDinero> {
+    const [fila] = await filasDe(sql`${renglonesHasta(fecha)} select
+      coalesce(sum(monto) filter (where medio = 'efectivo'), 0)::text as efectivo,
+      coalesce(sum(monto) filter (where medio = 'cheque'), 0)::text as cheques from renglones`);
+    return { efectivoCentavos: aCentavos(fila!['efectivo']!), chequesCentavos: aCentavos(fila!['cheques']!) };
+  }
+
+  async porConcepto({ desde, hasta }: { desde: string; hasta: string }): Promise<RenglonPorConcepto[]> {
+    const filas = await filasDe(sql`${renglonesHasta(hasta)}
+      select concepto, medio, sum(monto)::text as monto from renglones where fecha >= ${desde}::date
+      group by concepto, medio order by concepto, medio`);
+    return filas.map(({ concepto, medio, monto }) => ({
+      ...({ concepto, medio } as Pick<RenglonPorConcepto, 'concepto' | 'medio'>),
+      centavos: aCentavos(monto!),
+    }));
+  }
+
+  async menorSaldo(desde: string, hasta: string): Promise<number> {
+    const [fila] = await filasDe(sql`${renglonesHasta(hasta)},
+      dias as (select fecha, sum(monto) as neto from renglones where medio = 'efectivo' group by fecha),
+      corridos as (select fecha, sum(neto) over (order by fecha) as saldo from dias)
+      select least(${saldoEfectivo(sql`${desde}::date`)},
+        (select min(saldo) from corridos where fecha > ${desde}::date))::text as menor`);
+    return aCentavos(fila!['menor']!);
+  }
+
+  async restoAl(fecha: string): Promise<number> {
+    const [fila] = await filasDe(sql`${renglonesHasta(fecha)}
+      select (${saldoEfectivo(sql`${fecha}::date`)} - (${recibosPendientesAl(fecha)}))::text as resto`);
+    return aCentavos(fila!['resto']!);
+  }
+
+  async restosDeDepositosPosteriores(fecha: string): Promise<number[]> {
+    const dias = await filasDe(sql`select distinct fecha::text as fecha from cuentas_por_cobrar.depositos_de_efectivo
+      where estado = 'vigente' and monto_sin_recibo > 0 and fecha > ${fecha}::date order by 1`);
+    const restos: number[] = [];
+    for (const dia of dias) restos.push(await this.restoAl(dia['fecha']!));
+    return restos;
+  }
+}

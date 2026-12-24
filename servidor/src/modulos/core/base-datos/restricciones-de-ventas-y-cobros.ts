@@ -150,7 +150,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
   },
   'cuentas_por_cobrar.depositos_de_efectivo': {
     sin: ['delete'],
-    actualizarSolo: ['fecha_de_anulacion', ...ANULACION, ...SELLO],
+    actualizarSolo: ['fecha_de_anulacion', 'fecha_de_reversa', ...ANULACION, ...SELLO],
   },
   'cuentas_por_cobrar.depositos_de_efectivo_recibos': { sin: ['update', 'delete'] },
   'cuentas_por_cobrar.aplicaciones_de_cobros': { sin: ['delete'], actualizarSolo: ['vigente', ...SELLO] },

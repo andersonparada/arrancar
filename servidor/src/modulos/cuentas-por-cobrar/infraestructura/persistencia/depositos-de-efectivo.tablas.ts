@@ -12,6 +12,7 @@ import {
   soloQuetzales,
   type Cols,
 } from './compartido.js';
+import { autorizacionesDeCaja } from './autorizaciones-de-caja.tablas.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 
 export type EstadoDeDepositoDeEfectivo = 'vigente' | 'anulado';
@@ -31,6 +32,14 @@ type T = Cols<
   | 'tipoDeCambio'
   | 'estado'
   | 'fechaDeAnulacion'
+  | 'fechaDeReversa'
+  | 'montoSinRecibo'
+  | 'excesoSobreLoGuardado'
+  | 'sobreElTopeDeHoy'
+  | 'motivoDeExceso'
+  | 'reemplazaAId'
+  | 'motivoDeCorreccion'
+  | 'autorizacionId'
   | 'anuladoEn'
   | 'anuladoPor'
   | 'motivoDeAnulacion'
@@ -47,6 +56,16 @@ const llaves = (t: T) => [
     columns: [t.movimientoId, t.empresaId],
     foreignColumns: [movimientosDeBancos.id, movimientosDeBancos.empresaId],
   }),
+  foreignKey({
+    name: 'depositos_de_efectivo_reemplaza_a_fk',
+    columns: [t.reemplazaAId, t.empresaId],
+    foreignColumns: [t.id, t.empresaId],
+  }),
+  foreignKey({
+    name: 'depositos_de_efectivo_autorizacion_fk',
+    columns: [t.autorizacionId, t.empresaId],
+    foreignColumns: [autorizacionesDeCaja.id, autorizacionesDeCaja.empresaId],
+  }),
 ];
 
 const unicosEIndices = (t: T) => [
@@ -54,6 +73,35 @@ const unicosEIndices = (t: T) => [
   uniqueIndex('depositos_de_efectivo_movimiento_unico').on(t.movimientoId),
   index('depositos_de_efectivo_fecha_idx').on(t.empresaId, t.fecha),
   index('depositos_de_efectivo_cuenta_bancaria_idx').on(t.cuentaBancariaId),
+  uniqueIndex('depositos_de_efectivo_reemplaza_a_unico')
+    .on(t.reemplazaAId)
+    .where(sql`${t.reemplazaAId} is not null`),
+  index('depositos_de_efectivo_autorizacion_idx')
+    .on(t.autorizacionId)
+    .where(sql`${t.autorizacionId} is not null`),
+];
+
+/** Lo que agregó CXC-DG-A: la reversa, lo sin recibo, sus excesos y la corrección. */
+const restriccionesDelDineroSinRecibo = (t: T) => [
+  check(
+    'depositos_de_efectivo_fecha_de_reversa_coherente',
+    sql`(${t.estado} = 'anulado') = (${t.fechaDeReversa} is not null) and (${t.fechaDeReversa} is null or ${t.fechaDeReversa} >= ${t.fecha})`,
+  ),
+  check(
+    'depositos_de_efectivo_excesos_no_negativos',
+    sql`${t.excesoSobreLoGuardado} >= 0 and ${t.sobreElTopeDeHoy} >= 0`,
+  ),
+  check(
+    'depositos_de_efectivo_motivo_de_exceso',
+    sql`(${t.excesoSobreLoGuardado} > 0 or ${t.sobreElTopeDeHoy} > 0) = (${t.motivoDeExceso} is not null)`,
+  ),
+  check(
+    'depositos_de_efectivo_correccion_completa',
+    sql`(${t.reemplazaAId} is null) = (${t.motivoDeCorreccion} is null) and ${t.reemplazaAId} is distinct from ${t.id}
+      and (${t.autorizacionId} is null or ${t.reemplazaAId} is not null)`,
+  ),
+  largoOpcional('depositos_de_efectivo_motivo_de_exceso_largo', t.motivoDeExceso, 300),
+  largoOpcional('depositos_de_efectivo_motivo_de_correccion_largo', t.motivoDeCorreccion, 300),
 ];
 
 const restricciones = (t: T) => [
@@ -65,6 +113,7 @@ const restricciones = (t: T) => [
     'depositos_de_efectivo_fecha_de_anulacion_coherente',
     sql`(${t.estado} = 'anulado') = (${t.fechaDeAnulacion} is not null)`,
   ),
+  ...restriccionesDelDineroSinRecibo(t),
   largoOpcional('depositos_de_efectivo_motivo_de_diferencia_largo', t.motivoDeDiferencia, 300),
   largoOpcional('depositos_de_efectivo_referencia_larga', t.referencia, 100),
   soloQuetzales('depositos_de_efectivo_solo_quetzales', t),
@@ -96,6 +145,19 @@ export const depositosDeEfectivo = esquemaCuentasPorCobrar.table(
     ...columnasDeMoneda(),
     estado: text().$type<EstadoDeDepositoDeEfectivo>().notNull().default('vigente'),
     fechaDeAnulacion: date(),
+    /** El día en que el dinero vuelve a estar guardado: la fecha del inverso que responde Bancos. */
+    fechaDeReversa: date(),
+    /** Lo depositado sin recibo: ventas de contado y otros movimientos; negativo si se devolvió más de lo que había. */
+    montoSinRecibo: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    /** El resto de su fecha al depositar; nulo en los depósitos anteriores a CXC-DG-A. */
+    habiaSinRecibo: numeric({ precision: 14, scale: 2 }),
+    excesoSobreLoGuardado: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    /** Lo de un depósito anotado tarde que pasa del tope de hoy (no se suma con el exceso). */
+    sobreElTopeDeHoy: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    motivoDeExceso: text(),
+    reemplazaAId: uuid(),
+    motivoDeCorreccion: text(),
+    autorizacionId: uuid(),
     ...columnasDeAnulacion(),
     ...marcasDeTiempo,
     ...autoria,

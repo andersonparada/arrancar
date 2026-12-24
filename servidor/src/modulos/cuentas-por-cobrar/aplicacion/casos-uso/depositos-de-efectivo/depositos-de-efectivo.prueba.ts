@@ -83,6 +83,17 @@ describe('depositar efectivo', () => {
   });
 });
 
+describe('depositar dinero sin recibo', () => {
+  it('acepta ventas de contado sin ningún recibo y guarda lo que había', async () => {
+    e.dinero.resto = 40000;
+    const deposito = await depositar({ cobroIds: [], montoSinRecibo: '400.00', montoDepositado: '400.00' });
+    expect(deposito).toMatchObject({ montoSinRecibo: '400.00', habiaSinRecibo: '400.00', totalDeRecibos: '400.00' });
+    await expect(
+      depositar({ cobroIds: [], montoSinRecibo: '400.01', montoDepositado: '400.01' }),
+    ).rejects.toMatchObject({ codigo: 'sin_recibo_sobre_el_tope' });
+  });
+});
+
 describe('anular un depósito de efectivo', () => {
   const anular = (id: string, motivo = 'Boleta equivocada') =>
     new AnularDepositoDeEfectivo(e.dependencias()).ejecutar(operador, { id, motivo });

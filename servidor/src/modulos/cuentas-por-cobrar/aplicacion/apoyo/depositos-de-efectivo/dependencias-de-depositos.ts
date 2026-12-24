@@ -5,6 +5,7 @@ import type {
   OrdenesDeDepositoAlBanco,
   RepositorioDeDepositosDeEfectivo,
 } from '../../puertos/puertos-de-depositos.js';
+import type { DineroGuardado } from '../../puertos/puerto-del-dinero-guardado.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** El recurso con que se auditan los depósitos de efectivo. */
@@ -18,6 +19,7 @@ export interface DependenciasDeDepositar {
   depositos: RepositorioDeDepositosDeEfectivo;
   lecturas: ConsultasDeDepositosDeEfectivo;
   banco: OrdenesDeDepositoAlBanco;
+  dinero: DineroGuardado;
 }
 
 /** Lo que necesita leer depósitos y el efectivo pendiente. */

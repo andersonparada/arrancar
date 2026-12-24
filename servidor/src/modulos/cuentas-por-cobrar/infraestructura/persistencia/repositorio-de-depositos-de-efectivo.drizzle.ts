@@ -26,6 +26,11 @@ export function depositoDeFila(fila: typeof depositosDeEfectivo.$inferSelect, co
     diferenciaCentavos: aCentavos(fila.diferencia),
     motivoDeDiferencia: fila.motivoDeDiferencia,
     referencia: fila.referencia,
+    montoSinReciboCentavos: aCentavos(fila.montoSinRecibo),
+    habiaSinReciboCentavos: fila.habiaSinRecibo === null ? null : aCentavos(fila.habiaSinRecibo),
+    excesoCentavos: aCentavos(fila.excesoSobreLoGuardado),
+    sobreElTopeCentavos: aCentavos(fila.sobreElTopeDeHoy),
+    motivoDeExceso: fila.motivoDeExceso,
     estado: fila.estado,
     cobroIds,
   };
@@ -74,6 +79,11 @@ export class RepositorioDeDepositosDeEfectivoDrizzle implements RepositorioDeDep
         diferencia: deCentavos(deposito.diferenciaCentavos),
         motivoDeDiferencia: deposito.motivoDeDiferencia,
         referencia: deposito.referencia,
+        montoSinRecibo: deCentavos(deposito.montoSinReciboCentavos),
+        habiaSinRecibo: deposito.habiaSinReciboCentavos === null ? null : deCentavos(deposito.habiaSinReciboCentavos),
+        excesoSobreLoGuardado: deCentavos(deposito.excesoCentavos),
+        sobreElTopeDeHoy: deCentavos(deposito.sobreElTopeCentavos),
+        motivoDeExceso: deposito.motivoDeExceso,
         // La hora de ahora y no la del inicio de la transacción (ver `saleDeSuRecibo`).
         creadoEn: sql`clock_timestamp()`,
       });
@@ -117,13 +127,14 @@ export class RepositorioDeDepositosDeEfectivoDrizzle implements RepositorioDeDep
       .where(eq(cobros.depositoDeEfectivoId, depositoId));
   }
 
-  async marcarAnulado(depositoId: string, { fecha, motivo }: AnulacionDelDeposito): Promise<void> {
+  async marcarAnulado(depositoId: string, { fecha, fechaDeReversa, motivo }: AnulacionDelDeposito): Promise<void> {
     const { usuarioId } = contextoEnCurso();
     await transaccionEnCurso()
       .update(depositosDeEfectivo)
       .set({
         estado: 'anulado',
         fechaDeAnulacion: fecha,
+        fechaDeReversa,
         anuladoEn: sql`clock_timestamp()`,
         anuladoPor: usuarioId,
         motivoDeAnulacion: motivo,

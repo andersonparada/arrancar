@@ -253,6 +253,20 @@
       "when": 1798079927678,
       "tag": "0035_cxc_dg_a_con_que_se_regreso",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798080862049,
+      "tag": "0036_cxc_dg_a_deposito",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798080864865,
+      "tag": "0037_cxc_dg_a_funciones",
+      "breakpoints": true
     }
   ]
 }
