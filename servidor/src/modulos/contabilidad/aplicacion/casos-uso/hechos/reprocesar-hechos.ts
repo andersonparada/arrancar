@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
-import type { ContextoDeReglas } from '../../../dominio/hechos/plan-de-hecho.js';
+import type { ContextoDeReglas, EventoParaRegla } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { ResultadoDeReproceso } from '../../dto/hecho.dto.js';
 import { exigirInicioSegunLaCarga } from '../apertura/inicio-segun-la-carga.js';
 import { CompletadorDeCierre } from './completador-de-cierre.js';
@@ -68,12 +68,30 @@ export class ReprocesarHechos {
         despuesDe,
       });
       if (eventos.length === 0) break;
-      for (const evento of eventos) {
-        const completo = await this.completador.completar(operador, evento);
-        contar(resultado, await this.procesador.procesar(operador, completo, { reproceso: true, contexto }));
-      }
-      despuesDe = eventos[eventos.length - 1]?.numero ?? Number.MAX_SAFE_INTEGER;
+      despuesDe = await this.procesarPagina(operador, eventos, { contexto, resultado });
     }
     return resultado;
+  }
+
+  /**
+   * Se detiene si un evento devolvió a pendientes a otros posteriores, que pueden no venir en esta página.
+   *
+   * @returns el orden de llegada del último procesado.
+   */
+  private async procesarPagina(
+    operador: Operador,
+    eventos: readonly EventoParaRegla[],
+    { contexto, resultado }: { contexto: ContextoDeReglas; resultado: ResultadoDeReproceso },
+  ): Promise<number> {
+    let ultimo = Number.MAX_SAFE_INTEGER;
+    let devolvio = false;
+    const opciones = { reproceso: true, contexto, alDevolverPendientes: () => (devolvio = true) };
+    for (const evento of eventos) {
+      const completo = await this.completador.completar(operador, evento);
+      contar(resultado, await this.procesador.procesar(operador, completo, opciones));
+      ultimo = evento.numero ?? Number.MAX_SAFE_INTEGER;
+      if (devolvio) break;
+    }
+    return ultimo;
   }
 }

@@ -1350,6 +1350,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-LOC** | **Hecho (2026-12-23; «CT-LOC hecho» al final, con decisiones y pendientes).** Las líneas de distinta localidad o departamento ya no se juntan ni se compensan entre sí en las partidas automáticas y de apertura. Sin migración. Es el primer commit de CT-ORI-m | backend | — | — |
 | **CT-ORI-m** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-m hecho», al final).** Reconocer lo ya contabilizado por la partida original y no por el enlace de hoy: (H1) una reclasificación de faltante o pérdida que se reprocesa ya en otro ejercicio no hace partida; (H2) el IVA ya declarado de una compra anulada va a `iva_por_rectificar` aunque el enlace haya cambiado; (H3) lo mismo con la nota de crédito que fue a «otros ingresos»; (H4) el soporte retirado vuelve desde la cuenta que lo recibió; (H5) el mensaje de cuenta inactiva dice cuál es y qué hacer; (H6) aviso de una cuenta sin enlace que quedó con saldo; (H8) el gasto reclasificado sale de la cuenta que lo recibió; (H9) el cierre sigue contando lo que quedó en la cuenta vieja; (H11) el recálculo de un costo corrige la cuenta que cargó la salida. Además, dos centros de costo de la misma cuenta ya no se juntan en una línea (es CT-LOC: se corrige una sola vez). Los centros de costo ya no se juntan en una línea: hecho en CT-LOC. Dictamen: «CT-ORI-m: dictamen (2026-12-23)»; diseño validado por `contador-guatemala`, con ajustes ya incorporados, y confirmado por el representante el 2026-12-23: «CT-ORI-m: diseño de datos (2026-12-23)», al final. **Se suma (2026-12-23, CT-ORI-h):** el enlace o la categoría del proveedor cambiados después de armar la apertura; la partida que anula algo recogido debe usar la cuenta que usó la apertura. Prueba: cambiar el enlace de la puente y el de Proveedores después de armar y anular la compra; las dos cuentas quedan en 0 | backend | CT-ORI-g, CT-FI, CT-ORI-h1 | — |
 | **CT-ORI-n** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-n hecho», al final).** Reclasificar un movimiento bancario (H10): en el mismo ejercicio sale de la cuenta que de verdad se usó; en otro, de resultados a resultados no hay partida y queda el aviso, y entre resultados y balance la parte de resultados va a `ajustes_de_ejercicios_anteriores`. Regla del contador en «CT-ORI-m: diseño de datos (2026-12-23)», sección 4; el momento, confirmado por el representante el 2026-12-23: no es condición de la primera demo. Con él van los arreglos de la revisión de CT-ORI-m (orden de H11, fecha de los cargos y lo usado por documento) | backend | CT-ORI-m | — |
+| **CT-ORI-u** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-u hecho», al final).** Reprocesar una corrección (al regenerar un mes) ya no borra en silencio lo contabilizado después, en otro mes, sobre el mismo documento: esos hechos vuelven a pendientes y se rehacen en orden en la misma corrida. Antes del primer cliente en producción | backend | CT-ORI-n | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | **CT-INV-ac** (**hecho** 2026-12-22; ver «CT-INV-ac: hecho» al final) | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
 | **CT-INV-b** (**hecho** 2026-12-22, servidor; ver «CT-INV-b: hecho» y «CT-INV-b: respuesta del representante» al final) | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
@@ -8643,7 +8644,7 @@ Los casos (b) y (c) llevan aviso en el cierre, porque pueden pedir rectificar el
 |---|---|
 | Cuadraturas con el auxiliar de un módulo y saldo de la puente al imprimir | Comparan con la cuenta vigente a propósito; H6 avisa de la vieja |
 | Costo manual sin partida anterior (`hechos/vuelta-de-costo-manual.ts`) | No hay línea que leer |
-| `RegenerarPeriodo` | Usa a propósito los enlaces de hoy. Al regenerar varios meses se va en orden: una corrección de un mes posterior no se rehace sola |
+| `RegenerarPeriodo` | Usa a propósito los enlaces de hoy. Al regenerar varios meses se va en orden: una corrección de un mes posterior no se rehace sola. Lo que la corrección reprocesada deshace de un mes posterior sí vuelve a pendiente y se rehace (CT-ORI-u) |
 
 ### 5. Convivencia
 
@@ -9814,3 +9815,32 @@ más:
 - El representante confirma la regla de «Fecha» de H8 (en «CT-ORI-m hecho»).
 - Siguen de CT-ORI-m: revisar al publicar que no haya líneas automáticas sin rol, y las dos notas de «CT-LOC hecho».
 
+## CT-ORI-u hecho (2026-12-24, servidor)
+
+Sin migración. Regenerar el mes de una nota corregida anulaba, al reprocesar la corrección, la partida del cambio de concepto
+de un mes posterior: el hecho quedaba `contabilizado` sin partida y regenerar ese mes tampoco lo recuperaba.
+
+**Qué se revisó.** Lo que deshace partidas con `vigentesDelMomento`:
+
+| Camino | Lo posterior |
+|---|---|
+| Anulaciones y bajas (`CanceladorDePartidas`) | No lo toca: solo deshacen lo de hechos anteriores a ellas |
+| Contraria de lo recogido y cheque ligado anulado | Igual: miden contra lo que había cuando llegaron |
+| Correcciones (nota bancaria y saldo inicial) | Deshacen lo último que haya, también lo posterior: aquí estaba la pérdida |
+| Replaneo de costos asignados por una corrección | Se rehace en el mismo acto; no se pierde |
+
+**Decisiones al programar.**
+
+- Todo hecho posterior que pierde su partida al reprocesar una corrección vuelve a `pendiente` (`devolver-lo-posterior.ts`),
+  sea cual sea su nombre. No se conserva su partida: lo que sale debe seguir la cuenta que deje la corrección.
+- El reproceso corta la página y sigue desde la corrección, así el hecho devuelto va antes que los que llegaron después y en la
+  misma corrida. Si no se puede rehacer, queda `con_error`, a la vista.
+- Si el mes posterior está cerrado, su partida se reversa (como toda corrección) y la nueva va al primer día abierto. En la
+  aplicación los meses se cierran en orden, así que no se puede regenerar uno anterior a un cerrado; el caso se probó igual.
+- En otro año, el cambio rehecho sigue la regla de H10: de resultados a resultados no hay partida y queda el aviso.
+
+**Pendientes.**
+
+- Regenerar el mes del **alta** de una nota con otro enlace no rehace un cambio de concepto posterior: sigue sacando de la
+  cuenta anterior. No borra nada y es lo aceptado («al regenerar varios meses se va en orden»); si se quiere que se rehaga
+  solo, es una decisión aparte.

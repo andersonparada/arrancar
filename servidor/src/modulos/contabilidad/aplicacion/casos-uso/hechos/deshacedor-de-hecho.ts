@@ -14,6 +14,7 @@ import { CORRECCION } from './asentador-de-contraria.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import { DefensaDelOrigen } from './defensa-del-origen.js';
+import { devolverLoPosterior } from './devolver-lo-posterior.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import type { GeneradorDeHecho, Generado } from './generador-de-hecho.js';
 import { reemplazadaDespues } from './lo-posterior-de-la-nota.js';
@@ -29,6 +30,8 @@ export interface Deshaciendo {
   reproceso: boolean;
   /** El origen que este evento corrige, aunque el ajuste al inicio haya dejado el plan en cancelación. */
   origenCorregido: OrigenDePartida | null;
+  /** Avisa que devolvió a pendientes hechos posteriores: quien reprocesa los toma en la misma corrida. */
+  alDevolverPendientes?: () => void;
 }
 
 type Causa = { eventoId: string };
@@ -73,11 +76,19 @@ export class DeshacedorDeHecho {
     if (plan.tipo === 'cancelacion') await this.defensa.exigirSinCosto(plan.cancelacion, datos);
     const aparte = await this.fueraDelCaminoDeSiempre(operador, datos);
     if (aparte) return aparte;
-    const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
+    const deshechas = await this.deshacerPartidas(operador, datos, causa);
     if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);
     if (plan.tipo === 'correccion') return this.corregir(operador, { ...datos, plan, causa });
     return this.terminarLaCancelacion(operador, { ...datos, plan, causa, deshechas });
+  }
+
+  /** @returns cuántas partidas deshizo; los hechos posteriores que las perdieron quedan pendientes. */
+  private async deshacerPartidas(operador: Operador, datos: Deshaciendo, causa: Causa): Promise<number> {
+    const plan = datos.plan.cancelacion;
+    const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan, causa });
+    if (await devolverLoPosterior(this.dependencias, datos.evento, deshechas)) datos.alDevolverPendientes?.();
+    return deshechas.length;
   }
 
   /** Lo que la apertura trajo y la corrección vieja ya reemplazada; `null` si sigue el camino de siempre. */

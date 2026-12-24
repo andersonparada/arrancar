@@ -38,14 +38,14 @@ export class CanceladorDePartidas {
     for (const partida of await this.propiasDe(plan)) (await this.periodoDe(partida)).exigirAbierto();
   }
 
-  /** @returns cuántas partidas se anularon o se reversaron (cero: el hecho no tenía partida que deshacer). */
+  /** @returns las partidas que se anularon o se reversaron (ninguna: el hecho no tenía partida que deshacer). */
   async cancelar(
     operador: Operador,
     datos: { plan: CancelacionPlanificada; causa: CausaDeLaCancelacion },
-  ): Promise<number> {
+  ): Promise<readonly Partida[]> {
     const vigentes = await this.propiasDe(datos.plan, datos.causa.numero);
     for (const partida of vigentes) await this.deshacer(operador, { partida, ...datos });
-    return vigentes.length;
+    return vigentes;
   }
 
   /** La que quitó lo que recogió la apertura se queda: solo la anula un rearme (CT-ORI-h). */

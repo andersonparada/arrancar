@@ -135,3 +135,19 @@ describe('un cambio de concepto y una corrección de la misma nota', () => {
     expect(await saldosDelMovimiento(movimientoId)).toEqual({ '2.2': 0, '2.3': 0, '2.4': 100, '2.5': 0 });
   });
 });
+
+describe('regenerar el mes de una nota corregida y reclasificada después (CT-ORI-u)', () => {
+  it('rehace la corrección y el cambio de concepto del mes posterior', async () => {
+    const movimientoId = await crearNota();
+    const datos = { ...datosDeLaNota(conceptos.inicial), monto: '80.00' };
+    expect((await propietario().put(`/api/bancos/notas/${movimientoId}`, datos)).estado).toBe(200);
+    expect((await reclasificar(movimientoId, conceptos.final)).cuerpo).toMatchObject({ reclasificados: 1 });
+    const antes = await saldosDelMovimiento(movimientoId);
+
+    const regenerado = await propietario().post('/api/contabilidad/periodos/2026/2/regenerar', {});
+
+    expect(regenerado.cuerpo).toMatchObject({ reproceso: { conError: 0 } });
+    expect(antes).toEqual({ '2.2': 0, '2.3': 0, '2.4': 80, '2.5': 0 });
+    expect(await saldosDelMovimiento(movimientoId)).toEqual(antes);
+  });
+});

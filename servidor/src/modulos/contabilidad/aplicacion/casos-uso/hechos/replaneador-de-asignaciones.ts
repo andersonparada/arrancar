@@ -61,7 +61,7 @@ export class ReplaneadorDeAsignaciones {
       cancelacion: { forma: 'reversar' } as const,
       motivo: 'El origen del costo asignado se corrigió: se vuelve a planear',
     };
-    if ((await this.cancelador.cancelar(operador, { plan: cancelacion, causa })) === 0) return;
+    if ((await this.cancelador.cancelar(operador, { plan: cancelacion, causa })).length === 0) return;
     if (!nueva) return this.dejarAnteriorAlInicio(evento, datos.plan.fechaDelHecho);
     const partida = await this.resolutor.completar(nueva, { evento, contexto });
     await this.generador.generar(operador, { eventoId: causa.eventoId, planes: [partida] });
