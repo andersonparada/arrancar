@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { LISTAS_DE_LABORES } from '../../modulos/cultivos/dominio/labores-sugeridas.js';
 import { calendarioDeLaDemo } from '../calendario.js';
-import { comprasDeLaFinca, totalDe, type CompraDeInsumosDeLaFinca } from './compras-de-la-finca.js';
+import { comprasDeLaFinca, renglonesDe, totalDe, type CompraDeInsumosDeLaFinca } from './compras-de-la-finca.js';
 import { costoDeSiembra } from './costo-esperado.js';
 import { LABORES_DE_TEMPORADA, LUNES_DE_LA_TEMPORADA, TIPOS_DE_LABOR_PROPIOS } from './datos.js';
 import { planDeLaFinca } from './plan.js';
@@ -32,9 +32,25 @@ describe('las siembras de la finca', () => {
       ['2026-06-20', 'F15', 'Fertilización'],
       ['2026-07-11', 'URE', 'Fertilización'],
       ['2026-07-18', 'INS', 'Control fitosanitario'],
+      ['2026-08-15', 'INS', 'Control fitosanitario'],
     ]);
     const despues = aplicacionesDe('S1-1').filter(([, codigo]) => ['F15', 'URE', 'INS'].includes(codigo));
     expect(despues.map(([fecha]) => fecha)).toEqual(['2026-08-01', '2026-08-01', '2026-08-01']);
+  });
+
+  it('dan producto a cada fumigación de M-1, sin cambiar lo que dice la factura', () => {
+    const fumigaciones = aplicacionesDe('M1-1').filter(([, codigo]) => codigo === 'INS');
+    const semanas = LABORES_DE_TEMPORADA.filter(([, lote, tipo]) => lote === 'M-1' && tipo === 'Fumigación');
+    expect(fumigaciones).toHaveLength(semanas.length);
+    const m1 = comprasDeLaFinca().find((compra) => compra.numero === 'M1-1') as CompraDeInsumosDeLaFinca;
+    expect(renglonesDe(m1).filter(([codigo]) => codigo === 'INS')).toEqual([['INS', 8, 12_000]]);
+  });
+
+  it('llevan el fungicida de la papaya al control fitosanitario', () => {
+    expect(aplicacionesDe('P-2026-06').map(([, codigo, rubro]) => [codigo, rubro])).toEqual([
+      ['FPA', 'Fertilización'],
+      ['FUN', 'Control fitosanitario'],
+    ]);
   });
 
   it('ponen cada labor propia en el rubro que sugiere Cultivos', () => {

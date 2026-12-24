@@ -5,10 +5,12 @@ import {
   comprobarFinDeMes,
   comprobarHechos,
   comprobarSinNoCorriente,
+  patrimonioAl,
   type Control,
   type SaldosEsperados,
 } from './comprobar-contabilidad.js';
 import { retencionesDe } from './comprobar-libros.js';
+import { utilidadNeta } from './lecturas.js';
 import type { MesDeLaOficina, PlanDeLaOficina } from './plan.js';
 
 function saldosDelMes(mes: MesDeLaOficina): SaldosEsperados {
@@ -25,6 +27,13 @@ function saldosDelMes(mes: MesDeLaOficina): SaldosEsperados {
   ];
 }
 
+async function comprobarResultadoDeB(control: Control, plan: PlanDeLaOficina): Promise<void> {
+  const { hasta } = plan.meses[plan.meses.length - 1]!;
+  const resultado = await utilidadNeta(control.cliente, plan.fechaDeInicio, hasta);
+  control.diferencias.monto(`resultado al ${hasta}`, resultado, SALDOS_DE_B.resultado);
+  control.diferencias.monto(`patrimonio al ${hasta}`, await patrimonioAl(control, hasta), SALDOS_DE_B.patrimonio);
+}
+
 export async function comprobarB(control: Control, plan: PlanDeLaOficina): Promise<void> {
   const ultimo = plan.meses[plan.meses.length - 1]!;
   const banco = bancoDeBAlCierre(ultimo);
@@ -34,6 +43,7 @@ export async function comprobarB(control: Control, plan: PlanDeLaOficina): Promi
     const retenido = await retencionesDe(control, mes.mes);
     control.diferencias.monto(`retenciones de ${mes.mes}`, retenido, 0);
   }
+  await comprobarResultadoDeB(control, plan);
   await comprobarSinNoCorriente(control, ultimo.hasta);
   await comprobarHechos(control);
 }

@@ -59,6 +59,19 @@ export function cifrasDelComercio(): CifrasDelMes[] {
   });
 }
 
+/**
+ * El margen de cada producto en los cuatro meses, escrito como sale en «Ventas por producto» (punto 7). La
+ * comprobación compara contra estas cifras: si las tablas cambian, hay que cambiarlas a sabiendas.
+ */
+export const MARGENES_ESCRITOS: Readonly<Record<string, number>> = {
+  'Cemento (saco)': 846_218,
+  'Varilla de hierro': 326_068,
+  'Pintura (galón)': 300_136,
+  'Cable eléctrico (rollo)': 286_000,
+  Foco: 186_211,
+  'Llave de chorro': 143_411,
+};
+
 /** Las ventas de un producto en los cuatro meses, como las suma «Ventas por producto». */
 export interface MargenDeProducto {
   cobrado: number;

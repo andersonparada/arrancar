@@ -50,8 +50,14 @@ export interface CompraDeServicioDeLaFinca extends Compra {
 
 export type CompraDeLaFinca = CompraDeInsumosDeLaFinca | CompraDeServicioDeLaFinca;
 
-export const renglonesDe = ({ aplicaciones }: CompraDeInsumosDeLaFinca): Renglon[] =>
-  aplicaciones.flatMap(({ renglones }) => renglones);
+/** Lo que dice la factura: un renglón por artículo, aunque se aplique en varias veces. */
+export function renglonesDe({ aplicaciones }: CompraDeInsumosDeLaFinca): Renglon[] {
+  const porCodigo = new Map<string, Renglon>();
+  for (const [codigo, cantidad, precio] of aplicaciones.flatMap(({ renglones }) => renglones)) {
+    porCodigo.set(codigo, [codigo, (porCodigo.get(codigo)?.[1] ?? 0) + cantidad, precio]);
+  }
+  return [...porCodigo.values()];
+}
 
 export const totalDe = (compra: CompraDeLaFinca): number =>
   compra.clase === 'servicio'
@@ -79,7 +85,14 @@ const servicio = (datos: Omit<CompraDeServicioDeLaFinca, 'clase'>): CompraDeServ
   ...datos,
 });
 
-/** La semilla y el herbicida van con la siembra; el abono, en sus dos abonadas; el insecticida, cuando hay plaga. */
+/** Cada una de las dos fumigaciones de M-1 lleva la mitad del insecticida: media medida por manzana. */
+const MEDIO_INSECTICIDA: readonly Renglon[] = solo(INSUMOS_DE_M1, 'INS').map(([codigo, cantidad, precio]) => [
+  codigo,
+  cantidad / 2,
+  precio,
+]);
+
+/** La semilla y el herbicida van con la siembra; el abono, en sus dos abonadas; el insecticida, en cada fumigación. */
 const INSUMOS_DEL_MAIZ_DE_M1 = insumos({
   ...{ fecha: '2026-06-08', numero: 'M1-1', lote: 'M-1' },
   aplicaciones: [
@@ -87,7 +100,8 @@ const INSUMOS_DEL_MAIZ_DE_M1 = insumos({
     { fecha: '2026-06-08', rubro: 'Labores culturales', renglones: solo(INSUMOS_DE_M1, 'HER') },
     { fecha: '2026-06-20', rubro: 'Fertilización', renglones: solo(INSUMOS_DE_M1, 'F15') },
     { fecha: '2026-07-11', rubro: 'Fertilización', renglones: solo(INSUMOS_DE_M1, 'URE') },
-    { fecha: '2026-07-18', rubro: 'Control fitosanitario', renglones: solo(INSUMOS_DE_M1, 'INS') },
+    { fecha: '2026-07-18', rubro: 'Control fitosanitario', renglones: MEDIO_INSECTICIDA },
+    { fecha: '2026-08-15', rubro: 'Control fitosanitario', renglones: MEDIO_INSECTICIDA },
   ],
 });
 
@@ -148,6 +162,18 @@ function deT1(): CompraDeLaFinca[] {
 
 const MESES_DE_PAPAYA = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
 
+/** El abono va a la fertilización y el fungicida, al control fitosanitario. */
+function deLaPapaya(datos: Omit<DeInsumos, 'aplicaciones'>): CompraDeInsumosDeLaFinca {
+  const { fecha } = datos;
+  return insumos({
+    ...datos,
+    aplicaciones: [
+      { fecha, rubro: 'Fertilización', renglones: solo(INSUMOS_DE_PAPAYA, 'FPA') },
+      { fecha, rubro: 'Control fitosanitario', renglones: solo(INSUMOS_DE_PAPAYA, 'FUN') },
+    ],
+  });
+}
+
 /** Insumos de papaya cada mes; el riego, que desde noviembre lleva también el tabaco. */
 function deCadaMes(): CompraDeLaFinca[] {
   return MESES_DE_PAPAYA.flatMap((mes) => {
@@ -160,7 +186,7 @@ function deCadaMes(): CompraDeLaFinca[] {
         : [['P-1', SERVICIOS.riegoMensual]];
     const abono = { fecha: `${mes}-05`, numero: `P-${mes}`, lote: 'P-1' as const };
     const riego = { fecha: `${mes}-18`, numero: `R-${mes}`, descripcion: 'Riego del mes', rubro: 'Riego' };
-    return [alDia(abono, 'Fertilización', INSUMOS_DE_PAPAYA), servicio({ ...riego, reparto, proveedor: 'regante' })];
+    return [deLaPapaya(abono), servicio({ ...riego, reparto, proveedor: 'regante' })];
   });
 }
 

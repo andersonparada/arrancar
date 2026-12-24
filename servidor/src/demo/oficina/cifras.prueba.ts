@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calendarioDeLaDemo } from '../calendario.js';
 import { aguinaldoDe } from './aguinaldo.js';
-import { bancoDeAAlCierre, bancoDeAHoy, BANCO_FINAL_DE_C, bancoDeBAlCierre } from './cifras.js';
+import { bancoDeAAlCierre, bancoDeAHoy, BANCO_FINAL_DE_C, bancoDeBAlCierre, gastoDeAguinaldo } from './cifras.js';
 import { EMPRESA_A, EMPRESA_B, EMPRESA_C } from './datos.js';
 import { pagosDeEnero, planDeLaOficina } from './plan.js';
 
@@ -21,6 +21,11 @@ describe('las cifras escritas de la oficina', () => {
     expect(bancoDeAHoy(planCon('2027-01-15'))).toBe(8_832_263);
     expect(bancoDeAHoy(planCon('2027-01-20'))).toBe(8_653_763);
     expect(pagosDeEnero(planCon('2027-01-04'))).toEqual({ impuestos: null, cuotas: null });
+  });
+
+  it('el gasto de aguinaldo de A es 3,400.00 con diciembre y 3,409.32 de agosto a noviembre', () => {
+    expect(gastoDeAguinaldo(planCon('2027-01-04'))).toBe(340_000);
+    expect(gastoDeAguinaldo(planCon('2026-12-21'))).toBe(340_932);
   });
 
   it('B termina en 33,000.00 y C en 33,100.00', () => {

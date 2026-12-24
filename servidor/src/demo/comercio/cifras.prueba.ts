@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calendarioDeLaDemo, jornadaDe } from '../calendario.js';
-import { cifrasDelComercio, margenesPorProducto } from './cifras.js';
+import { cifrasDelComercio, MARGENES_ESCRITOS, margenesPorProducto } from './cifras.js';
 import { ARTICULOS, FIESTAS_DEL_COMERCIO, TOPE_DEL_COBRO_DIRECTO } from './datos.js';
 import { diasDeDeposito, historiaDelComercio } from './historia.js';
 import { planDelComercio } from './plan.js';
@@ -26,6 +26,11 @@ describe('las tablas del comercio', () => {
     const margenes = [...margenesPorProducto(plan).values()];
     const total = (clave: 'cobrado' | 'sinIva' | 'costo') => margenes.reduce((suma, m) => suma + m[clave], 0) / 100;
     expect([total('cobrado'), total('sinIva'), total('costo')]).toEqual([133650, 119330.44, 98450]);
+  });
+
+  it('las líneas de la carga dan los seis márgenes escritos', () => {
+    const calculados = [...margenesPorProducto(plan)].map(([nombre, m]) => [nombre, m.sinIva - m.costo]);
+    expect(Object.fromEntries(calculados)).toEqual(MARGENES_ESCRITOS);
   });
 
   it('las ventas de cada mes suman sus unidades y ninguna de contado pasa del tope', () => {

@@ -1,7 +1,7 @@
 /** La empresa A: mes por mes contra la tabla del punto 8, y lo que queda para el guion. */
 import { aCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
 import { codigoDe } from './nomenclatura.js';
-import { bancoDeAAlCierre, bancoDeAHoy, SALDOS_DE_A } from './cifras.js';
+import { bancoDeAAlCierre, bancoDeAHoy, gastoDeAguinaldo, GASTOS_DE_A, SALDOS_DE_A } from './cifras.js';
 import { aguinaldoDe } from './aguinaldo.js';
 import { comprobarCierres, comprobarNomina } from './comprobar-cierres.js';
 import { comprobarBanco } from './comprobar-comunes.js';
@@ -14,6 +14,7 @@ import {
   type SaldosEsperados,
 } from './comprobar-contabilidad.js';
 import { comprobarBandeja, comprobarLibrosDeA } from './comprobar-libros.js';
+import { balanceAl } from './lecturas.js';
 import type { MesDeLaOficina, PlanDeLaOficina } from './plan.js';
 
 const PRESTACIONES = ['Aguinaldo', 'Bono 14', 'Vacaciones', 'Indemnización'];
@@ -74,6 +75,15 @@ async function comprobarPatrimonio(control: Control, plan: PlanDeLaOficina): Pro
   await comprobarSinNoCorriente(control, hasta);
 }
 
+/** Cada cuenta de gasto por separado: así un cargo a la cuenta equivocada no se esconde en el resultado. */
+async function comprobarGastos({ cliente, diferencias }: Control, plan: PlanDeLaOficina): Promise<void> {
+  const { hasta } = plan.meses[plan.meses.length - 1]!;
+  const balance = await balanceAl(cliente, hasta);
+  for (const [cuenta, monto] of [...GASTOS_DE_A, ['Aguinaldo', gastoDeAguinaldo(plan)] as const]) {
+    diferencias.monto(`gasto de ${cuenta} al ${hasta}`, balance.saldo(cuenta), monto);
+  }
+}
+
 export async function comprobarA(control: Control, plan: PlanDeLaOficina): Promise<void> {
   const debe = { dia: plan.dia, banco: bancoDeAHoy(plan), porPagar: SALDOS_DE_A.proveedores };
   await comprobarBanco(control, debe);
@@ -83,6 +93,7 @@ export async function comprobarA(control: Control, plan: PlanDeLaOficina): Promi
   }
   await comprobarClientes(control, plan);
   await comprobarPatrimonio(control, plan);
+  await comprobarGastos(control, plan);
   await comprobarNomina(control, plan);
   await comprobarHechos(control);
   await comprobarCierres(control, plan);

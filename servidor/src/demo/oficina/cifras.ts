@@ -3,6 +3,7 @@
  * `datos.ts`: si la carga y la tabla se separan, la comprobación falla.
  */
 import { aguinaldoDe } from './aguinaldo.js';
+import { DIAS_DEL_ANIO, SUELDOS_DE_A } from './datos.js';
 import { pagosDeEnero, type MesDeLaOficina, type PlanDeLaOficina } from './plan.js';
 
 /** El saldo de Bancos al final de cada mes, sin contar el aguinaldo. */
@@ -31,7 +32,30 @@ export const SALDOS_DE_B = {
   ivaPorPagar: 96_000,
   isrDelAnio: 400_000,
   ventasDelMes: 1_200_000,
+  /** Al último cierre: 24,000.00 de ventas menos 8,000.00 de gastos y 4,000.00 de ISR. */
+  resultado: 1_200_000,
+  patrimonio: 3_700_000,
 };
+
+/**
+ * Las cuentas de gasto de A al último cierre, una por una, con sus cuatro meses; la de aguinaldo va aparte. Las
+ * provisiones de Bono 14 y vacaciones son lo que calcula Planilla; la de indemnización no se lleva.
+ */
+export const GASTOS_DE_A = [
+  ['Sueldos', 4_080_000],
+  ['Bonificación incentivo', 200_000],
+  ['Cuotas patronales', 516_936],
+  ['Bono 14', 340_000],
+  ['Vacaciones', 170_000],
+  ['Indemnización', 0],
+  ['Alquiler', 1_200_000],
+  ['Suministros', 4_000_000],
+  ['Servicios', 2_000_000],
+  ['Honorarios', 0],
+  ['Gastos bancarios', 0],
+  ['Pérdidas no deducibles', 0],
+  ['Gasto de ISR', 880_000],
+] as const;
 
 /** Lo que se paga de diciembre ya en enero: ISR y retención, y cuotas del IGSS. */
 const IMPUESTOS_DE_ENERO = 235_000;
@@ -57,3 +81,14 @@ export function bancoDeAHoy(plan: PlanDeLaOficina): number {
 }
 
 export const bancoDeBAlCierre = ({ posicion }: MesDeLaOficina): number => BANCOS_DE_B[posicion]!;
+
+/** Al cierre de diciembre: los 2,543.01 pagados y los 856.99 que ya van del período nuevo. */
+const AGUINALDO_CON_DICIEMBRE = 340_000;
+
+/** El gasto de aguinaldo de A: lo provisionado desde que entraron, que depende de si llega a diciembre. */
+export function gastoDeAguinaldo({ meses, fechaDeInicio }: PlanDeLaOficina): number {
+  const { mes, hasta } = meses[meses.length - 1]!;
+  if (mes.endsWith('-12')) return AGUINALDO_CON_DICIEMBRE;
+  const dias = (Date.parse(hasta) - Date.parse(fechaDeInicio)) / 86_400_000 + 1;
+  return Math.round((SUELDOS_DE_A.reduce((suma, sueldo) => suma + sueldo, 0) * dias) / DIAS_DEL_ANIO);
+}

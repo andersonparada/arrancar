@@ -35,3 +35,15 @@ export interface Cuadraturas {
 
 export const cuadraturasAl = (cliente: ClienteDeDemo, corte: string): Promise<Cuadraturas> =>
   cliente.get<Cuadraturas>(`/api/contabilidad/reportes/cuadraturas?corte=${corte}`);
+
+interface Utilidad {
+  clave: string;
+  actual: string;
+}
+
+/** La utilidad neta del rango, como la muestra el estado de resultados. En centavos. */
+export async function utilidadNeta(cliente: ClienteDeDemo, desde: string, hasta: string): Promise<number> {
+  const ruta = `/api/contabilidad/reportes/estado-de-resultados?desde=${desde}&hasta=${hasta}`;
+  const { utilidades } = await cliente.get<{ utilidades: Utilidad[] }>(ruta);
+  return aCentavos(utilidades.find(({ clave }) => clave === 'utilidad_neta')!.actual);
+}

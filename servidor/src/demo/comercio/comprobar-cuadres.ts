@@ -1,7 +1,7 @@
 /** Los cuadres que no dependen del mes: Bancos, por pagar, por cobrar, inventario, numeración y lo que no debe haber. */
 import { aCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
 import type { ClienteDeDemo } from '../cliente.js';
-import { cifrasDelComercio, margenesPorProducto } from './cifras.js';
+import { cifrasDelComercio, MARGENES_ESCRITOS, margenesPorProducto } from './cifras.js';
 import { sumar, type Diferencias } from '../comparar.js';
 import { comprobarNumeracion, saldosPorDia } from '../cuadres.js';
 import { ARTICULOS, EGRESOS_DEL_MES } from './datos.js';
@@ -72,10 +72,10 @@ async function comprobarInventario(dueno: ClienteDeDemo, plan: PlanDelComercio, 
 async function comprobarMargenes(dueno: ClienteDeDemo, plan: PlanDelComercio, d: Diferencias): Promise<void> {
   const desde = `${plan.fechaDeInicio}`;
   const { secciones } = await leer.reporteDeVentas(dueno, `ventas-por-producto?desde=${desde}&hasta=${plan.dia}`);
-  for (const [nombre, { cobrado, sinIva, costo }] of margenesPorProducto(plan)) {
+  for (const [nombre, { cobrado }] of margenesPorProducto(plan)) {
     const fila = secciones[0]?.filas.find((una) => una['producto'] === nombre) as Record<string, string> | undefined;
     d.monto(`cobrado de ${nombre}`, aCentavos(fila?.['ingreso'] ?? '0'), cobrado);
-    d.monto(`margen de ${nombre}`, aCentavos(fila?.['margen'] ?? '0'), sinIva - costo);
+    d.monto(`margen de ${nombre}`, aCentavos(fila?.['margen'] ?? '0'), MARGENES_ESCRITOS[nombre]!);
   }
 }
 
