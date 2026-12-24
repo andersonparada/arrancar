@@ -40,8 +40,7 @@ export function soltarColumnas(caja: HTMLElement): void {
 }
 
 /** Con la tabla sin deslizar, ninguna columna queda cortada a medias por la columna fija. */
-export function alinearColumnas(caja: HTMLElement): void {
-  soltarColumnas(caja);
+function ensancharAntesDeLaFija(caja: HTMLElement): void {
   const fija = caja.querySelector<HTMLElement>('thead th.sticky');
   if (!fija || caja.scrollWidth <= caja.clientWidth || getComputedStyle(fija).position !== 'sticky') return;
   const celdas = [...fija.parentElement!.children] as HTMLElement[];
@@ -51,4 +50,15 @@ export function alinearColumnas(caja: HTMLElement): void {
     caja.clientWidth - fija.offsetWidth,
   );
   if (ajuste) fijarAncho(antes[ajuste.indice]!, `${ajuste.ancho}px`);
+}
+
+/**
+ * Vuelve a medir desde los anchos naturales sin mover la vista: al soltar las columnas la tabla se encoge un momento y
+ * el navegador recorta lo deslizado, así que se repone al final.
+ */
+export function alinearColumnas(caja: HTMLElement): void {
+  const deslizado = caja.scrollLeft;
+  soltarColumnas(caja);
+  ensancharAntesDeLaFija(caja);
+  caja.scrollLeft = deslizado;
 }
