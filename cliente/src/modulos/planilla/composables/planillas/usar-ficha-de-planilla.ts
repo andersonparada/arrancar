@@ -44,6 +44,10 @@ function usarDatosDeLaFicha(carga: Carga) {
   };
 }
 
+/** Solo un finiquito ya calculado y vigente tiene constancias. */
+const tieneConstancias = (planilla: Planilla | null): boolean =>
+  planilla?.tipo === 'finiquito' && planilla.estado !== 'borrador' && planilla.estado !== 'anulada';
+
 /** Qué botones de la ficha puede usar quien mira: el estado de la planilla y sus permisos. */
 function usarPermisosDeLaFicha(
   acciones: ComputedRef<AccionesDeLaPlanilla | null>,
@@ -60,13 +64,7 @@ function usarPermisosDeLaFicha(
       () => Boolean(acciones.value?.ajustarLineas) && veMontos && sesion.puede('planilla.planillas.ajustar-linea'),
     ),
     /** La constancia de liquidación lleva dinero: exige ver montos; solo existe una vez calculado el finiquito. */
-    puedeImprimirConstancias: computed(
-      () =>
-        veMontos &&
-        planilla.value?.tipo === 'finiquito' &&
-        planilla.value.estado !== 'borrador' &&
-        planilla.value.estado !== 'anulada',
-    ),
+    puedeImprimirConstancias: computed(() => veMontos && tieneConstancias(planilla.value)),
     puedeAnularNovedades: computed(
       () => Boolean(acciones.value?.capturarNovedades) && sesion.puede('planilla.novedades.crear'),
     ),
