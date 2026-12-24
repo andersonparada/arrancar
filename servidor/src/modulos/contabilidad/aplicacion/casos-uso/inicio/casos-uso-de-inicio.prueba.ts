@@ -63,6 +63,7 @@ function casosDeUso() {
     cuentas,
     cargaInicial: carga,
     auditoria,
+    resueltas: { listar: async () => [] },
     hechos: { reabrirLosSinPartida: async () => {} },
     marco: new FijarMarcoDelEjercicio({ repositorio: marcos, configuracion: new MarcoPorOmisionFijo() }),
     aperturas: {
@@ -70,7 +71,7 @@ function casosDeUso() {
         ejecutar: async (_operador: unknown, inicio: InicioContable) => {
           if (falloAlArmar) throw falloAlArmar;
           pedidos.push(`armar ${inicio.fecha}`);
-          inicio.marcarIniciada({ en: new Date('2026-09-29T12:00:00Z'), por: 'usuario-1' });
+          inicio.marcarIniciada({ en: new Date('2026-09-29T12:00:00Z'), por: 'usuario-1', modulos: [] });
           return 1;
         },
       },

@@ -10,6 +10,7 @@ import type { DependenciasDeApertura } from '../aplicacion/casos-uso/apertura/de
 import { ReprocesarClasificaciones } from '../aplicacion/casos-uso/hechos/reprocesar-clasificaciones.js';
 import { RevisarCierreDeCarga } from '../aplicacion/casos-uso/apertura/revisar-cierre-de-carga.js';
 import { VistaPreviaDeAperturas } from '../aplicacion/casos-uso/apertura/vista-previa-de-aperturas.js';
+import { AnulacionesResueltasDrizzle } from '../infraestructura/persistencia/anulaciones-resueltas.drizzle.js';
 import { ModulosApagadosEnRegistro } from '../infraestructura/modulos-apagados-en-registro.js';
 import { EventosPorProcesarDrizzle } from '../infraestructura/persistencia/eventos-por-procesar.drizzle.js';
 import { dependenciasDeHechos } from './hechos.js';
@@ -45,6 +46,7 @@ export function dependenciasDeApertura(): DependenciasDeApertura {
     apertura: new ConsultasDeAperturaDrizzle(partidas),
     modulosApagados: new ModulosApagadosEnRegistro(),
     pendientes: new EventosPorProcesarDrizzle(),
+    resueltas: new AnulacionesResueltasDrizzle(),
     clasificaciones: new ReprocesarClasificaciones(dependenciasDeHechos()),
   };
 }

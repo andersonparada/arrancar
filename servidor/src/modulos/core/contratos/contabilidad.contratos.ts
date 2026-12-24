@@ -211,7 +211,13 @@ declare module './mediador.contratos.js' {
     /** Los saldos de cada módulo por rol y llave, a una fecha, para la apertura y las cuadraturas. */
     'contabilidad.saldos_de_auxiliares': {
       /** `diasDeAvisoDelPuente`: desde cuántos días sin recibir una compra es un pendiente (Inventarios). */
-      datos: { fecha: string; proposito: PropositoDeSaldos; diasDeAvisoDelPuente?: number };
+      datos: {
+        fecha: string;
+        proposito: PropositoDeSaldos;
+        diasDeAvisoDelPuente?: number;
+        /** Solo en la cuadratura: las compras cuya partida se reversó después de `fecha` (CT-ORI-h). */
+        comprasReversadasDespues?: string[];
+      };
       respuesta: SaldosDeAuxiliares | null;
     };
     /** Las llaves de un rol que el módulo ofrece (sus cuentas bancarias, conceptos, clases…). */

@@ -23,11 +23,7 @@ async function armarComposable(cerrada: boolean) {
   const inicio = ref({ fecha: '2026-02-01', iniciadaEn: null } as InicioContable);
   const alcance = effectScope();
   const resultado = alcance.run(() =>
-    usarAperturas(
-      () => '2026-02-01',
-      inicio,
-      async () => {},
-    ),
+    usarAperturas({ fecha: () => '2026-02-01', motivo: ref('') }, inicio, async () => {}),
   )!;
   await vi.waitFor(() => expect(resultado.esperaLaCarga.value).toBe(!cerrada));
   await nextTick();

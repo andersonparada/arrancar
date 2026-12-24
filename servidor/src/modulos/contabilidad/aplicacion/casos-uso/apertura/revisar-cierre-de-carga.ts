@@ -1,12 +1,22 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { RevisionDeCierreDeModulo } from '../../../../core/contratos/empresas.contratos.js';
+import type { HallazgoDeCierre, RevisionDeCierreDeModulo } from '../../../../core/contratos/empresas.contratos.js';
 import { cuadreDeLaPuente, type AperturaDeModulo } from '../../../dominio/apertura.js';
 import type { InicioContable } from '../../../dominio/inicio.js';
+import { avisoDeResueltas } from '../../anulaciones-resueltas.js';
+import type { AnulacionResueltaAMano } from '../../puertos/anulaciones-resueltas.js';
 import { revisionDeLaApertura } from '../../revision-de-apertura.js';
 import { ArmadorDeLineasDeApertura } from './armador-de-lineas-de-apertura.js';
 import { aperturasDeLosModulos, type DependenciasDeApertura } from './dependencias-de-apertura.js';
 import { inicioDesfasadoDeLaCarga } from './inicio-segun-la-carga.js';
 import { aperturasQueNoSeArmaran } from './modulos-apagados.js';
+
+/** Con él, cerrar la carga (que arma otra vez) pide un motivo. */
+const hallazgoDeResueltas = (resueltas: readonly AnulacionResueltaAMano[]): HallazgoDeCierre => ({
+  codigo: 'anulaciones_resueltas_a_mano',
+  nivel: 'pide_motivo',
+  mensaje: avisoDeResueltas(resueltas),
+  registro: null,
+});
 
 /**
  * Responde `empresas.revisar_cierre_de_carga` (antes de cerrar la carga inicial): con los saldos que dirían los módulos
@@ -34,7 +44,7 @@ export class RevisarCierreDeCarga {
     const armador = new ArmadorDeLineasDeApertura(enlaces);
     const aperturas = await aperturasDeLosModulos(this.dependencias, { operador, fechaDeInicio: inicio.fecha });
     const delContador = await apertura.partidaDelContador(await armador.puente());
-    return revisionDeLaApertura({
+    const revision = revisionDeLaApertura({
       fechaDeInicio: inicio.fecha,
       aperturas,
       cuadre: cuadreDeLaPuente(aperturas, delContador),
@@ -42,6 +52,9 @@ export class RevisarCierreDeCarga {
       fechaDeLaCargaSiDifiere: inicioDesfasadoDeLaCarga(inicio, fechaDeLaCarga) ? fechaDeLaCarga : null,
       aperturasPerdidas: await aperturasQueNoSeArmaran(this.dependencias, operador),
     });
+    const resueltas = await this.dependencias.resueltas.listar();
+    if (resueltas.length === 0 || inicio.tieneLaAperturaArmada) return revision;
+    return { ...revision, hallazgos: [...revision.hallazgos, hallazgoDeResueltas(resueltas)] };
   }
 
   private sinEnlace(armador: ArmadorDeLineasDeApertura, aperturas: readonly AperturaDeModulo[]): Promise<string[]> {

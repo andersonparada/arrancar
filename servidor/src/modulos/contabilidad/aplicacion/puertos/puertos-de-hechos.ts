@@ -20,6 +20,7 @@ export interface HechoGuardado {
   nombre: string;
   fechaDelHecho: string;
   errorCodigo: string | null;
+  aperturaVista?: Date | null;
 }
 
 /** Lo que se anota de un evento procesado. */
@@ -31,6 +32,8 @@ export interface HechoPorAnotar {
   errorCodigo?: string | null;
   errorDetalle?: string | null;
   avisoCodigo?: AvisoDelHecho | null;
+  /** Sin dato se conserva la que tenía. */
+  aperturaVista?: Date | null;
 }
 
 /** La bandeja de hechos de la empresa. La llave `(empresa, evento)` hace idempotente el procesamiento. */
@@ -54,6 +57,11 @@ export interface RepositorioDeHechos {
   ponerAviso(eventoId: string, aviso: AvisoDelHecho): Promise<void>;
   /** Devuelve los hechos de esos eventos a `pendiente` (sin error) para que el reproceso los vuelva a contabilizar. */
   volverAPendiente(eventoIds: readonly string[]): Promise<void>;
+  /**
+   * Antes de armar otra vez, deja pendientes las anulaciones que dependen de lo que traiga la apertura: las que quedaron
+   * por revisar y las de compras sin partida que nadie resolvió a mano.
+   */
+  reabrirLasAnulaciones(): Promise<void>;
   /**
    * Devuelve a `pendiente` los que quedaron `anterior_al_inicio` o `sin_partida`, salvo los resueltos a mano: se llama al
    * cambiar la fecha o el caso del inicio, que cambia lo que se contabiliza.
@@ -97,6 +105,8 @@ export interface EventosPorProcesar {
   pendientes(nombres: readonly string[], opciones: { limite: number; despuesDe?: number }): Promise<EventoParaRegla[]>;
   /** Los mismos eventos pendientes, sin límite, cuyos datos mencionan ese documento (la búsqueda es por su id). */
   pendientesDeDocumento(nombres: readonly string[], documentoId: string): Promise<EventoParaRegla[]>;
+  /** Los eventos de esos nombres cuyos datos mencionan ese documento, resueltos o no, en orden de llegada. */
+  queMencionan(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]>;
   /** Todos los eventos de esos nombres que llevan el documento en una de `LLAVES_DEL_DOCUMENTO`, resueltos o no, con el estado de su hecho (`null` si aún no lo tiene). */
   deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]>;
   /** Lo mismo para varios documentos en una sola consulta. */

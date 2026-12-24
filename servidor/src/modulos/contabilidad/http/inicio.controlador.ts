@@ -4,7 +4,7 @@ import type { VistaPreviaDeAperturas } from '../aplicacion/casos-uso/apertura/vi
 import type { ArmarAperturasDelInicio } from '../aplicacion/casos-uso/inicio/armar-aperturas-del-inicio.js';
 import type { GuardarInicio } from '../aplicacion/casos-uso/inicio/guardar-inicio.js';
 import type { ObtenerInicio } from '../aplicacion/casos-uso/inicio/obtener-inicio.js';
-import type { InicioSolicitado, VistaPreviaSolicitada } from './inicio.esquemas-http.js';
+import type { ArmadoSolicitado, InicioSolicitado, VistaPreviaSolicitada } from './inicio.esquemas-http.js';
 
 export interface CasosDeUsoDeInicio {
   obtener: ObtenerInicio;
@@ -22,7 +22,8 @@ export class InicioControlador {
   guardar = (solicitud: FastifyRequest<{ Body: InicioSolicitado }>) =>
     this.casosDeUso.guardar.ejecutar(operadorDe(solicitud), solicitud.body);
 
-  armarAperturas = (solicitud: FastifyRequest) => this.casosDeUso.armarAperturas.ejecutar(operadorDe(solicitud));
+  armarAperturas = (solicitud: FastifyRequest<{ Body: ArmadoSolicitado }>) =>
+    this.casosDeUso.armarAperturas.ejecutar(operadorDe(solicitud), solicitud.body?.motivo);
 
   vistaPrevia = (solicitud: FastifyRequest<{ Querystring: VistaPreviaSolicitada }>) =>
     this.casosDeUso.vistaPrevia.ejecutar(operadorDe(solicitud), solicitud.query.fecha);

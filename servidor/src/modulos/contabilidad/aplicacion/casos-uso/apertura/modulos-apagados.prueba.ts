@@ -42,6 +42,23 @@ describe('cancelar la apertura con un módulo apagado', () => {
     ).rejects.toThrow(AperturaDeModuloApagado);
   });
 
+  it('cuenta también el que informa una compra que se anuló sin dejar partida', async () => {
+    apagar('caja-chica');
+    e.apertura.anuladas.push({
+      alta: {
+        eventoId: 'alta',
+        nombre: 'libro-de-compras.documento_registrado',
+        fechaDelHecho: '2025-12-10',
+        estado: 'anterior_al_inicio',
+      },
+      anulacionEventoId: 'anulacion',
+      moduloQueInforma: 'caja-chica',
+    });
+
+    await expect(e.alReabrir.ejecutar(operador)).rejects.toThrow(AperturaDeModuloApagado);
+    expect(e.hechos.de('alta')).toBeUndefined();
+  });
+
   it('un módulo apagado sin saldos en la apertura no estorba', async () => {
     apagar('planilla');
 

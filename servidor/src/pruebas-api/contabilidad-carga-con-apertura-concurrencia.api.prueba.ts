@@ -30,6 +30,8 @@ async function armarSinConfirmar(empresa: carga.EmpresaConApertura) {
   const apertura = dependenciasDeApertura();
   const casos = new ArmarAperturasDelInicio({
     unidadDeTrabajo,
+    auditoria: dependenciasCompartidas().auditoria,
+    resueltas: apertura.resueltas,
     repositorio: new RepositorioIniciosDrizzle(),
     cargaInicial: new CargaInicialEnMediador(),
     aperturas: { armar: new ArmarAperturas(apertura), cancelar: new CancelarAperturas(apertura) },

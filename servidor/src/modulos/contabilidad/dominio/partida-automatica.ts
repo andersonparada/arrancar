@@ -20,6 +20,7 @@ export interface DatosDePartidaAutomatica {
   lineas: readonly LineaSinNumerar[];
   /** La partida que esta reversa deshace. */
   reversaDeId?: PartidaId;
+  deLoRecogido?: boolean;
 }
 
 /**
@@ -77,6 +78,7 @@ export function partidaAutomatica(datos: DatosDePartidaAutomatica): Partida {
     origenModulo: datos.origen.modulo,
     origenDocumentoId: datos.origen.documentoId,
     reversaDeId: datos.reversaDeId ?? null,
+    deLoRecogido: datos.deLoRecogido ?? false,
     lineas,
   });
 }

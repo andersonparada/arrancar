@@ -50,6 +50,7 @@ export async function armarEscenarioDeApertura() {
   base.enlaces.enlazar('retenciones_de_apertura', retenciones.id);
   const apertura = new AperturasEnMemoria(base.partidas, base.cuentas, base.hechos);
   const dependencias: DependenciasDeApertura = {
+    resueltas: { listar: async () => [] },
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     auditoria: base.auditoria,
     correlativos: new CorrelativosEnMemoria(true),

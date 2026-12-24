@@ -1,3 +1,5 @@
+import type { CorteConAnuladas } from '../../../core/base-datos/compras-en-la-puente.sql.js';
+
 /** Las compras cuya mercadería lleva demasiado sin recibirse: cuántas y desde cuándo (la más antigua). */
 export interface ComprasSinRecibir {
   cantidad: number;
@@ -5,14 +7,10 @@ export interface ComprasSinRecibir {
 }
 
 /** A qué fecha se mide el puente y desde cuándo empezó a operar la empresa (`null`: sin fecha de inicio). */
-export interface CorteDelPuente {
-  alCorte: string;
-  fechaDeInicio: string | null;
-}
+export type CorteDelPuente = CorteConAnuladas;
 
 /** A qué fecha se mide lo pendiente y hasta cuándo se emitió la compra. */
-export interface CortesDeComprasSinRecibir {
-  alCorte: string;
+export interface CortesDeComprasSinRecibir extends CorteConAnuladas {
   emitidasHasta: string;
 }
 

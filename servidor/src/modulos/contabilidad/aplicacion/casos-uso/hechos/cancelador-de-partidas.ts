@@ -48,16 +48,24 @@ export class CanceladorDePartidas {
     return vigentes.length;
   }
 
+  /** Las de algo que recogió la apertura se reversan aunque su mes siga abierto, y quedan marcadas (CT-ORI-h). */
+  async deshacerDeLoRecogido(
+    operador: Operador,
+    { partidas, ...datos }: { partidas: readonly Partida[]; plan: CancelacionPlanificada; causa: CausaDeLaCancelacion },
+  ): Promise<void> {
+    for (const partida of partidas) await this.deshacer(operador, { partida, ...datos, deLoRecogido: true });
+  }
+
   private async deshacer(
     operador: Operador,
-    datos: { partida: Partida; plan: CancelacionPlanificada; causa: CausaDeLaCancelacion },
+    datos: { partida: Partida; plan: CancelacionPlanificada; causa: CausaDeLaCancelacion; deLoRecogido?: boolean },
   ): Promise<void> {
     const { partida, plan, causa } = datos;
     const abierto = (await this.periodoDe(partida)).estaAbierto;
     const motivo = `${plan.motivo} (${causa.nombre})`;
     const anterior = partidaParaAuditoria(await this.dependencias.consultas.obtener(partida.id.valor));
     if (abierto && plan.cancelacion.forma === 'cancelar') await this.anular(operador, { partida, motivo });
-    else await this.reversar(operador, { partida, plan, causa });
+    else await this.reversar(operador, { partida, plan, causa, deLoRecogido: datos.deLoRecogido });
     await this.dependencias.auditoria.registrar({
       recurso: RECURSO_DE_PARTIDAS,
       registroId: partida.id.valor,
@@ -74,9 +82,9 @@ export class CanceladorDePartidas {
 
   private async reversar(
     operador: Operador,
-    datos: { partida: Partida; plan: CancelacionPlanificada; causa: CausaDeLaCancelacion },
+    datos: { partida: Partida; plan: CancelacionPlanificada; causa: CausaDeLaCancelacion; deLoRecogido?: boolean },
   ): Promise<void> {
-    const { partida, plan, causa } = datos;
+    const { partida, plan, causa, deLoRecogido } = datos;
     const original = partida.instantanea();
     const ajustes = await this.ajustesDe(partida, plan);
     const fechaDelHecho = plan.fechaDelHecho > original.fecha ? plan.fechaDelHecho : original.fecha;
@@ -89,6 +97,7 @@ export class CanceladorDePartidas {
       origen: plan.origen,
       lineas: await this.ajustador.invertir(original.lineas, ajustes),
       reversaDeId: partida.id,
+      deLoRecogido,
     });
     await this.contabilizador.revisar(reversa);
     await this.dependencias.partidas.agregar(reversa);

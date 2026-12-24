@@ -1,11 +1,9 @@
 import type { Partida } from '../../../dominio/partida.js';
 import { compraDeLaClasificacion, EVENTOS_DE_CLASIFICACION } from '../../../dominio/hechos/movimientos-de-la-linea.js';
 import type { EventoParaRegla } from '../../../dominio/hechos/plan-de-hecho.js';
+import { ALTA_DE_LA_COMPRA } from '../../../dominio/hechos/reglas/libro-de-compras-registrado.js';
 import type { RegistradaTarde } from '../../puertos/puertos-de-apertura.js';
 import type { DependenciasDeApertura } from './dependencias-de-apertura.js';
-
-/** El alta de una compra o nota en el libro: si quedó antes del inicio, la apertura la trae como esté al armar. */
-const ALTA_DE_LA_COMPRA = 'libro-de-compras.documento_registrado';
 
 interface Asentada {
   partida: Partida;

@@ -64,11 +64,20 @@ export interface ConsultasDeApertura {
    * construcción). Las reversas van primero. Con su hecho; bloqueadas hasta el fin de la transacción.
    */
   registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]>;
+  /** Las altas de compras anteriores al inicio cuya partida se anuló junto con la compra: no queda partida que anular. */
+  anuladasSinPartida(fechaDeInicio: string): Promise<AnuladaSinPartida[]>;
+  /** Las reversas vigentes de esas partidas, bloqueadas hasta el fin de la transacción. */
+  reversasDe(partidas: readonly Partida[]): Promise<Partida[]>;
   /**
    * Las partidas vigentes de los eventos que sacan costo de la puente de compras de activos o lo devuelven, bloqueadas
    * hasta el fin de la transacción.
    */
   clasificacionesDeCompras(): Promise<Partida[]>;
+  /**
+   * Las partidas vigentes de los hechos que quitaron algo recogido por la apertura (la contraria y lo que se reversó con
+   * ella), las reversas primero; bloqueadas hasta el fin de la transacción.
+   */
+  deLoRecogido(): Promise<Partida[]>;
 }
 
 /** Una partida de un hecho anterior al inicio que se contabilizó con la fecha del inicio, y ese hecho. */
@@ -76,5 +85,12 @@ export interface RegistradaTarde {
   partida: Partida;
   hecho: HechoPorAnotar;
   /** El módulo que informa ese saldo en la apertura: el de la partida o, en una compra, su destino. */
+  moduloQueInforma: string;
+}
+
+/** Una compra anterior al inicio, anulada sin que quedara partida: su alta ya como anterior al inicio y su anulación. */
+export interface AnuladaSinPartida {
+  alta: HechoPorAnotar;
+  anulacionEventoId: string;
   moduloQueInforma: string;
 }

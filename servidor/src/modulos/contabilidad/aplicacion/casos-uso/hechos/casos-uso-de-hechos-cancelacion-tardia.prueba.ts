@@ -14,7 +14,7 @@ beforeEach(async () => {
   e.enlaces.enlazar('cuenta_bancaria', e.banco.id, 'banco-1');
   e.enlaces.enlazar('concepto_bancario', e.cuentasDeHechos.gasto.id, 'concepto-1');
   // La apertura se armó antes de que ocurrieran los eventos: lo anterior al inicio que llega ahora se registra tarde.
-  (await e.inicios.obtener())!.marcarIniciada({ en: new Date('2000-01-01'), por: 'u' });
+  (await e.inicios.obtener())!.marcarIniciada({ en: new Date('2000-01-01'), por: 'u', modulos: [] });
 });
 
 const cuota = { activoId: 'activo-1', claseId: 'clase-1', libro: 'contable', montoCentavos: 50_000, ocioso: false };

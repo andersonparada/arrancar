@@ -26,6 +26,8 @@ export interface PropiedadesDePartida {
   origenModulo: string | null;
   origenDocumentoId: string | null;
   reversaDeId: PartidaId | null;
+  /** La contraria o la reversa de algo que recogió la apertura: al rearmar se anula y se vuelve a hacer. */
+  deLoRecogido: boolean;
   respaldoArchivoId: string | null;
   referenciaDeRespaldo: string | null;
   enviadaPor: string | null;
@@ -60,6 +62,7 @@ export const camposDeNuevaPartida = () =>
     origenModulo: null,
     origenDocumentoId: null,
     reversaDeId: null,
+    deLoRecogido: false,
     respaldoArchivoId: null,
     referenciaDeRespaldo: null,
     enviadaPor: null,

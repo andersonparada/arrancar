@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { TriangleAlert } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -19,11 +19,12 @@ import { VENTANAS_CONTABILIDAD } from '../textos';
 
 const sesion = usarSesion();
 const librosAtrasados = usarAvisosDeLibros();
-const i = usarInicio();
+const motivo = ref('');
+const i = usarInicio(motivo);
 const puedeEditar = computed(() => sesion.puede('contabilidad.inicio.editar'));
 const esNuevo = computed(() => i.datos.value.inicio === null);
 const inicioGuardado = computed(() => i.datos.value.inicio);
-const ap = usarAperturas(() => i.formulario.value.fecha, inicioGuardado, i.cargar);
+const ap = usarAperturas({ fecha: () => i.formulario.value.fecha, motivo }, inicioGuardado, i.cargar);
 const marcos = usarMarcos(inicioGuardado);
 </script>
 
@@ -74,6 +75,7 @@ const marcos = usarMarcos(inicioGuardado);
     </TarjetaBase>
     <PanelDeAperturas
       v-if="!i.cargando.value && !i.fallo.value"
+      v-model:motivo="motivo"
       :vista="ap.vista.value"
       :cargando="ap.cargando.value"
       :fallo="ap.fallo.value"

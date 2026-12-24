@@ -33,8 +33,8 @@ export class HechosEnMemoria implements RepositorioDeHechos {
   async buscarBloqueando(eventoId: string): Promise<HechoGuardado | null> {
     const hecho = this.guardados.get(eventoId);
     if (!hecho) return null;
-    const { estado, intentos, nombre, fechaDelHecho, errorCodigo = null } = hecho;
-    return { eventoId, estado, intentos, nombre, fechaDelHecho, errorCodigo };
+    const { estado, intentos, nombre, fechaDelHecho, errorCodigo = null, aperturaVista } = hecho;
+    return { eventoId, estado, intentos, nombre, fechaDelHecho, errorCodigo, aperturaVista };
   }
 
   async anotar(hecho: HechoPorAnotar): Promise<void> {
@@ -44,7 +44,8 @@ export class HechosEnMemoria implements RepositorioDeHechos {
 
   async resolver(hecho: HechoPorAnotar): Promise<void> {
     const previo = this.guardados.get(hecho.eventoId);
-    this.guardados.set(hecho.eventoId, { ...hecho, intentos: previo?.intentos ?? 1 });
+    const aperturaVista = hecho.aperturaVista ?? previo?.aperturaVista;
+    this.guardados.set(hecho.eventoId, { ...hecho, aperturaVista, intentos: previo?.intentos ?? 1 });
   }
 
   /** Lo que el contador debe revisar, por evento. */
@@ -61,6 +62,8 @@ export class HechosEnMemoria implements RepositorioDeHechos {
         this.guardados.set(eventoId, { ...previo, estado: 'pendiente', errorCodigo: null, errorDetalle: null });
     }
   }
+
+  async reabrirLasAnulaciones() {}
 
   async reabrirLosSinPartida(): Promise<void> {
     for (const [eventoId, hecho] of this.guardados) {
@@ -150,6 +153,10 @@ export class EventosEnMemoria implements EventosPorProcesar {
 
   async pendientesDeDocumento(nombres: readonly string[], documentoId: string): Promise<EventoParaRegla[]> {
     return this.sinResolver(nombres).filter((evento) => JSON.stringify(evento.datos).includes(documentoId));
+  }
+
+  async queMencionan(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]> {
+    return this.conEstado(nombres, (datos) => JSON.stringify(datos).includes(documentoId));
   }
 
   async deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]> {

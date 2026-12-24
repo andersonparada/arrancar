@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { errorDelMotivoDeResolucion, seResuelveAMano } from './resolucion-de-hecho';
+import { errorDelMotivoDeResolucion, resumenDeLaResolucion, seResuelveAMano } from './resolucion-de-hecho';
 
 describe('marcar resuelto un hecho', () => {
-  it('solo se ofrece en el anticipo de la apertura por revisar', () => {
+  it('se ofrece también en lo anulado que la apertura ya traía', () => {
+    const errorCodigo = 'anulacion_de_lo_recogido_por_revisar';
+
+    expect(seResuelveAMano({ origen: 'hecho', errorCodigo })).toBe(true);
+    expect(resumenDeLaResolucion(errorCodigo)).toContain('La apertura ya incluía');
+  });
+
+  it('solo se ofrece en lo que el contador atiende con su partida', () => {
     const errorCodigo = 'anticipo_anterior_al_inicio_por_revisar';
 
     expect(seResuelveAMano({ origen: 'hecho', errorCodigo })).toBe(true);

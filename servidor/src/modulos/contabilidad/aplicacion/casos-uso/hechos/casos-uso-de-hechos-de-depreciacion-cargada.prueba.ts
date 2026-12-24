@@ -24,7 +24,7 @@ beforeEach(async () => {
 
 /** La apertura se armó antes (lo anterior al inicio es «registrado tarde») o después de que ocurrieran los eventos. */
 const armarAperturaEn = async (fecha: string) =>
-  (await e.inicios.obtener())!.marcarIniciada({ en: new Date(fecha), por: 'u' });
+  (await e.inicios.obtener())!.marcarIniciada({ en: new Date(fecha), por: 'u', modulos: [] });
 
 const cuota = { activoId: 'activo-1', claseId: 'clase-1', libro: 'contable', montoCentavos: 50_000, ocioso: false };
 const cierre = (periodo: string) =>

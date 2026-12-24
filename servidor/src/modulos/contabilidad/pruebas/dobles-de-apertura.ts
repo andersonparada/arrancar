@@ -7,6 +7,7 @@ import type {
   ModulosApagados,
   PartidaDelContador,
   RegistradaTarde,
+  AnuladaSinPartida,
   SaldosDeLosModulos,
   SaldosDeUnModulo,
 } from '../aplicacion/puertos/puertos-de-apertura.js';
@@ -72,6 +73,9 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
     );
   }
 
+  /** Las que la prueba dice que se anularon sin dejar partida. */
+  readonly anuladas: AnuladaSinPartida[] = [];
+
   async aperturasDeModulos(): Promise<Partida[]> {
     return this.partidas.todas().filter((partida) => {
       const { tipo, origenModulo, estado } = partida.instantanea();
@@ -87,11 +91,27 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
     });
   }
 
+  async deLoRecogido(): Promise<Partida[]> {
+    return [];
+  }
+
   async clasificacionesDeCompras(): Promise<Partida[]> {
     return this.partidas.todas().filter((partida) => {
       const { hechoEventoId, estado } = partida.instantanea();
       const nombre = this.hechos.de(hechoEventoId ?? '')?.nombre;
       return estado === 'contabilizada' && (EVENTOS_DE_CLASIFICACION as readonly string[]).includes(nombre ?? '');
+    });
+  }
+
+  async anuladasSinPartida(): Promise<AnuladaSinPartida[]> {
+    return this.anuladas;
+  }
+
+  async reversasDe(originales: readonly Partida[]): Promise<Partida[]> {
+    const ids = new Set(originales.map((partida) => partida.id.valor));
+    return this.partidas.todas().filter((partida) => {
+      const { reversaDeId, estado } = partida.instantanea();
+      return estado === 'contabilizada' && reversaDeId !== null && ids.has(reversaDeId.valor);
     });
   }
 
@@ -104,8 +124,7 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
     const ids = new Set(tardias.map(({ partida }) => partida.id.valor));
     const reversas = contabilizadas.filter((registrada) => {
       const { reversaDeId } = registrada.partida.instantanea();
-      const sobra =
-        esAnterior(registrada) || registrada.hecho.nombre === 'activos-fijos.activo_devuelto_a_construccion';
+      const sobra = esAnterior(registrada) || SOBRAN_AUNQUE_SEAN_POSTERIORES.includes(registrada.hecho.nombre);
       return reversaDeId !== null && ids.has(reversaDeId.valor) && sobra;
     });
     return [...reversas, ...tardias];
@@ -121,6 +140,11 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
     });
   }
 }
+
+const SOBRAN_AUNQUE_SEAN_POSTERIORES = [
+  'activos-fijos.activo_devuelto_a_construccion',
+  'libro-de-compras.documento_anulado',
+];
 
 function esTardia(partida: Partida, fechaDeInicio: string): boolean {
   const { tipo, reversaDeId, fechaDelHecho } = partida.instantanea();

@@ -31,7 +31,7 @@ export const moduloContabilidad: DefinicionModulo = {
   dependeDe: ['terceros'],
   // Solo para los disparadores que impiden deshacer lo que recogió la apertura: reabrir un mes de depreciación (CT-ORI)
   // y anular una baja, una venta, una puesta en uso o un alta entregada por otro módulo (CT-ORI-c).
-  usaTablasDe: ['activos-fijos'],
+  usaTablasDe: ['activos-fijos', 'libro-de-compras'],
   avisoAlDesactivar:
     'Mientras esté apagada no habrá partidas ni veto, y los libros dejarán de estar al día: el Código Tributario ' +
     '(art. 94 num. 4) multa si las operaciones no se asientan en libros habilitados dentro de los 2 meses ' +

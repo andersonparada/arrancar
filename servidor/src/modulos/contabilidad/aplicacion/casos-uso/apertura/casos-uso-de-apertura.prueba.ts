@@ -208,19 +208,21 @@ describe('cancelar las aperturas de los módulos', () => {
     expect(e.auditoria.acciones()).toHaveLength(5);
   });
 
-  it('con una reversa de un hecho posterior al inicio anula la original y deja la reversa', async () => {
+  it('la compra anulada después del inicio: anula también su reversa y la anulación queda pendiente', async () => {
     const inicio = await e.inicio();
     await e.armar.ejecutar(operador, inicio);
     await e.avisar(facturaTardia());
-    await e.avisar(anulacionDe('2026-02-10'));
+    const anulacion = anulacionDe('2026-02-10');
+    await e.avisar(anulacion);
 
     await e.cancelar.ejecutar(operador, { inicio, motivo: 'x' });
 
     const estados = e.partidasAutomaticas().map((p) => [p.instantanea().reversaDeId !== null, p.instantanea().estado]);
     expect(estados).toEqual([
       [false, 'anulada'],
-      [true, 'contabilizada'],
+      [true, 'anulada'],
     ]);
+    expect(e.hechos.de(anulacion.id)?.estado).toBe('pendiente');
   });
 
   it('no toca lo registrado a tiempo, con fecha del inicio o posterior', async () => {

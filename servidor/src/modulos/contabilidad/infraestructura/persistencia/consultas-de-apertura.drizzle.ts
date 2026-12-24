@@ -1,78 +1,33 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type {
+  AnuladaSinPartida,
   ConsultasDeApertura,
   LineaDeAperturaDelContador,
   PartidaDelContador,
   RegistradaTarde,
 } from '../../aplicacion/puertos/puertos-de-apertura.js';
 import { EVENTOS_DE_CLASIFICACION } from '../../dominio/hechos/movimientos-de-la-linea.js';
-import type { HechoPorAnotar } from '../../aplicacion/puertos/puertos-de-hechos.js';
 import type { Partida, PartidaId } from '../../dominio/partida.js';
 import { hechos } from './hechos.tablas.js';
 import { cuentas } from './cuentas.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { terceroVisible } from './lectura-reservada.js';
 import { partidas } from './partidas.tablas.js';
+import {
+  comoAnteriorAlInicio,
+  comprasAnuladasSinPartida,
+  conSuHecho,
+  loRegistradoTarde,
+  moduloQueInforma,
+} from './registradas-tarde.sql.js';
 import type { RepositorioPartidasDrizzle } from './repositorio-partidas.drizzle.js';
 
 /** Las que escribe el contador: tipo apertura sin módulo de origen y todavía vigentes (no anuladas). */
 const delContador = and(eq(partidas.tipo, 'apertura'), isNull(partidas.origenModulo), ne(partidas.estado, 'anulada'));
-
-/** La partida y su hecho: vigente, de un hecho contabilizado cuya fecha real es anterior al inicio. */
-const deUnHechoAnterior = (fechaDeInicio: string) =>
-  and(
-    eq(partidas.estado, 'contabilizada'),
-    lt(hechos.fechaDelHecho, fechaDeInicio),
-    eq(hechos.estado, 'contabilizado'),
-  );
-
-/**
- * Al quitar de uso, el activo no guarda que estuvo en uso: la apertura nueva ya lo trae en construcción y la reversa de
- * una puesta en uso tardía sobra aunque su fecha sea posterior al inicio.
- */
-const DEVUELTO_A_CONSTRUCCION = 'activos-fijos.activo_devuelto_a_construccion';
-
-/** En una compra informa el saldo su destino (`cuentas-por-pagar`, `caja-chica`…), no Libro de compras. */
-const moduloQueInforma = sql<string>`coalesce(
-  (select ${registroDeEventos.datos} ->> 'destino' from ${registroDeEventos}
-    where ${registroDeEventos.id} = ${hechos.eventoId} and ${registroDeEventos.nombre} = 'libro-de-compras.documento_registrado'),
-  split_part(${partidas.origenModulo}, '.', 1))`;
-
-const conSuHecho = and(eq(hechos.empresaId, partidas.empresaId), eq(hechos.eventoId, partidas.hechoEventoId));
-
-/** Las automáticas que se contabilizaron en el inicio (aunque su fecha contable pasara a otro mes), sin las reversas. */
-const idsDeLasTardias = (fechaDeInicio: string) =>
-  transaccionEnCurso()
-    .select({ id: partidas.id })
-    .from(partidas)
-    .innerJoin(hechos, conSuHecho)
-    .where(
-      and(
-        deUnHechoAnterior(fechaDeInicio),
-        eq(partidas.tipo, 'automatica'),
-        isNull(partidas.reversaDeId),
-        eq(partidas.fechaDelHecho, fechaDeInicio),
-      ),
-    );
-
-/** Las tardías anteriores al inicio y las reversas de ellas que sobran al armar otra vez. */
-function loRegistradoTarde(fechaDeInicio: string) {
-  const tardias = idsDeLasTardias(fechaDeInicio);
-  const anterior = lt(hechos.fechaDelHecho, fechaDeInicio);
-  return and(
-    eq(partidas.estado, 'contabilizada'),
-    eq(hechos.estado, 'contabilizado'),
-    or(
-      and(inArray(partidas.id, tardias), anterior),
-      and(inArray(partidas.reversaDeId, tardias), or(anterior, eq(hechos.nombre, DEVUELTO_A_CONSTRUCCION))),
-    ),
-  );
-}
 
 /** Las tablas tienen seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
@@ -145,6 +100,21 @@ export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
     return filas.flatMap(({ modulo }) => modulo ?? []);
   }
 
+  anuladasSinPartida(fechaDeInicio: string): Promise<AnuladaSinPartida[]> {
+    return comprasAnuladasSinPartida(fechaDeInicio);
+  }
+
+  async reversasDe(originales: readonly Partida[]): Promise<Partida[]> {
+    if (originales.length === 0) return [];
+    const ids = originales.map((partida) => partida.id.valor);
+    const filas = await transaccionEnCurso()
+      .select({ id: partidas.id })
+      .from(partidas)
+      .where(and(eq(partidas.estado, 'contabilizada'), inArray(partidas.reversaDeId, ids)))
+      .orderBy(asc(partidas.numero));
+    return this.bloqueadas(filas);
+  }
+
   async clasificacionesDeCompras(): Promise<Partida[]> {
     const filas = await transaccionEnCurso()
       .select({ id: partidas.id })
@@ -152,6 +122,20 @@ export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
       .innerJoin(hechos, conSuHecho)
       .where(and(eq(partidas.estado, 'contabilizada'), inArray(hechos.nombre, [...EVENTOS_DE_CLASIFICACION])))
       .orderBy(asc(partidas.numero));
+    return this.bloqueadas(filas);
+  }
+
+  async deLoRecogido(): Promise<Partida[]> {
+    const tx = transaccionEnCurso();
+    const susHechos = tx
+      .select({ id: partidas.hechoEventoId })
+      .from(partidas)
+      .where(and(eq(partidas.deLoRecogido, true), eq(partidas.estado, 'contabilizada')));
+    const filas = await tx
+      .select({ id: partidas.id })
+      .from(partidas)
+      .where(and(eq(partidas.estado, 'contabilizada'), inArray(partidas.hechoEventoId, susHechos)))
+      .orderBy(desc(sql`${partidas.reversaDeId} is not null`), asc(partidas.numero));
     return this.bloqueadas(filas);
   }
 
@@ -170,9 +154,4 @@ export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
     }
     return encontradas;
   }
-}
-
-function comoAnteriorAlInicio(hecho: typeof hechos.$inferSelect): HechoPorAnotar {
-  const { eventoId, nombre, fechaDelHecho } = hecho;
-  return { eventoId, nombre, fechaDelHecho, estado: 'anterior_al_inicio' };
 }

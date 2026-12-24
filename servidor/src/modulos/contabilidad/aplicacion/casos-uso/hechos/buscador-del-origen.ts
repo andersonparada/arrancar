@@ -34,7 +34,9 @@ export class BuscadorDelOrigen {
    * @throws OrigenPorContabilizar si todavía no se contabiliza.
    */
   async partidas(segun: DependenciaDelOrigen, hecho: HechoQueDepende): Promise<Partida[] | null> {
-    const vigentes = await this.dependencias.origenes.vigentesDe(segun.origen);
+    // La que quitó lo recogido por la apertura no es el alta de nada.
+    const todas = await this.dependencias.origenes.vigentesDe(segun.origen);
+    const vigentes = todas.filter((partida) => !partida.instantanea().deLoRecogido);
     const cambio = await this.cambioPrevio(segun, hecho.evento);
     if (cambio) return this.delCambio(cambio, { vigentes, evento: hecho.evento });
     const principales = await this.sinAccesorias(segun.origen, { vigentes, contexto: hecho.contexto });

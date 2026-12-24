@@ -56,7 +56,7 @@ const confirmarCambio = (avisos: ReturnType<typeof usarAvisos>): Promise<boolean
   });
 
 /** El inicio de la contabilidad: traerlo, editarlo y guardarlo con las confirmaciones que pide cambiarlo. */
-export function usarInicio() {
+export function usarInicio(motivo: Readonly<Ref<string>>) {
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
   const formulario = ref<FormularioDeInicio>(inicioVacio());
@@ -70,7 +70,8 @@ export function usarInicio() {
   async function guardar(): Promise<void> {
     if (cambiaElInicio(datos.value.inicio, formulario.value) && !(await confirmarCambio(avisos))) return;
     const eraNueva = datos.value.inicio === null;
-    if (!(await enviar(() => apiInicio.guardar(datosDelInicio(formulario.value))))) return;
+    const extra = motivo.value.trim() ? { motivo: motivo.value.trim() } : {};
+    if (!(await enviar(() => apiInicio.guardar({ ...datosDelInicio(formulario.value), ...extra })))) return;
     avisos.exito(eraNueva ? 'La contabilidad quedó iniciada.' : 'Cambios guardados.');
     await cargar();
   }

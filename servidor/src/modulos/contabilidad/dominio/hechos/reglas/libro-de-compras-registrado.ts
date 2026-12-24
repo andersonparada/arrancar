@@ -13,6 +13,9 @@ import { glosaDe, numeroDeDocumento } from './glosas.js';
 import { esDeEjercicioCerrado, lineasDeCostoDeLaCompra, lineasDeCostoDeLaNota } from './libro-de-compras-lineas.js';
 
 export const RECURSO_DE_DOCUMENTOS_DE_COMPRA = 'libro-de-compras.documentos';
+/** El alta de una compra o nota en el libro, y su anulación. */
+export const ALTA_DE_LA_COMPRA = 'libro-de-compras.documento_registrado';
+export const ANULACION_DE_LA_COMPRA = 'libro-de-compras.documento_anulado';
 
 const NOMBRES_DE_TIPO: Record<string, string> = {
   nota_de_credito: 'Nota de crédito',

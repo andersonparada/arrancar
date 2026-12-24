@@ -8191,3 +8191,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Bancos lleva aprobaciones, candados, anticipo y sobrante, y motivo en los controles de ventas y caja. Lo que falta, en
   `docs/modulos/diseno-ventas-y-caja.md`, «CXC-3b-R: decisiones y pendientes».
 
+- **2026-12-23, CT-ORI-h1 hecho.** Anular una compra o nota que la apertura traía asienta su partida con la fecha de la anulación y reversa lo
+  posterior; al armar otra vez se anula y se vuelve a hacer; no se puede eliminar; lo que aún no tiene regla queda visible y se marca como
+  resuelto, y armar con casos resueltos pide motivo. Migraciones `0032` y `0033` de Contabilidad. Pendientes: h2, h3 y las pruebas que lista
+  `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h1 hecho (2026-12-23)».

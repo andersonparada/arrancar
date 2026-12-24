@@ -225,6 +225,20 @@
       "when": 1798059954578,
       "tag": "0031_ct_ori_g_costos_manuales_de_activos",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798071057606,
+      "tag": "0032_ct_ori_h_datos_de_la_apertura",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798073012276,
+      "tag": "0033_ct_ori_h_compra_en_la_apertura",
+      "breakpoints": true
     }
   ]
 }

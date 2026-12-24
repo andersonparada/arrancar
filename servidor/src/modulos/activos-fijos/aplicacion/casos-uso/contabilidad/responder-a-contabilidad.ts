@@ -27,6 +27,12 @@ const ROLES_POR_CLASE: readonly RolDeCuenta[] = ['activo_fijo', 'depreciacion_ac
 const llavesDeProcedencia = (): LlaveDeEnlace[] =>
   CONTRAPARTIDAS_DE_COSTO_MANUAL.map((llave) => ({ llave, nombre: ETIQUETA_DE_CONTRAPARTIDA[llave], activo: true }));
 
+interface PreguntaDeSaldos {
+  fecha: string;
+  proposito: PropositoDeSaldos;
+  comprasReversadasDespues?: string[];
+}
+
 /**
  * Responde a Contabilidad lo que Activos fijos sabe de su lado: las clases que se pueden enlazar
  * (`contabilidad.llaves_de_enlace`), el auxiliar al corte para la apertura y las cuadraturas, con sus avisos
@@ -55,7 +61,7 @@ export class ResponderAContabilidadDeActivosFijos {
 
   async saldos(
     operador: Operador,
-    { fecha, proposito }: { fecha: string; proposito: PropositoDeSaldos },
+    { fecha, proposito, comprasReversadasDespues }: PreguntaDeSaldos,
   ): Promise<SaldosDeAuxiliares> {
     const { consultas } = this.dependencias;
     const base = {
@@ -66,7 +72,7 @@ export class ResponderAContabilidadDeActivosFijos {
     if (proposito === 'cuadratura') {
       if (await consultas.depreciacionPendienteDelMes(fecha))
         base.pendientes.push(`La depreciación de ${fecha.slice(0, 7)} no está cerrada en Activos fijos.`);
-      const puente = await this.pendienteDeCapitalizar(operador, { fecha, proposito });
+      const puente = await this.pendienteDeCapitalizar(operador, { fecha, proposito, comprasReversadasDespues });
       base.lineas = [...(await this.lineasAlCorte(fecha)), ...lineasDeLaPuente(puente, { aunEnCero: true })];
       return base;
     }
@@ -79,7 +85,7 @@ export class ResponderAContabilidadDeActivosFijos {
     return base;
   }
 
-  private async pendienteDeCapitalizar(operador: Operador, corte: { fecha: string; proposito: PropositoDeSaldos }) {
+  private async pendienteDeCapitalizar(operador: Operador, corte: PreguntaDeSaldos) {
     const { carga, inicioContable, puente } = this.dependencias;
     const { fechaDeInicio } = await carga.obtener(operador);
     return puente.pendienteAl({ ...corte, fechaDeInicio, inicioContable: await inicioContable.obtener(operador) });

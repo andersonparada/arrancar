@@ -19,7 +19,7 @@ export async function armarEscenarioDeCostoAsignado() {
 
   /** La apertura se armó antes o después de que ocurrieran los eventos (el 2026-05-04). */
   const armarAperturaEn = async (fecha: string) =>
-    (await e.inicios.obtener())!.marcarIniciada({ en: new Date(fecha), por: 'u' });
+    (await e.inicios.obtener())!.marcarIniciada({ en: new Date(fecha), por: 'u', modulos: [] });
 
   /** El Haber (cuenta y monto) de la partida vigente del costo asignado. */
   const haberDelCosto = (): Array<[string, number]> => {

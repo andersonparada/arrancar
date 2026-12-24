@@ -18,6 +18,8 @@ export interface CorteDeLaPuente {
   proposito: PropositoDeSaldos;
   /** Para saber qué compras recogió la apertura; `null` sin Contabilidad activa o sin inicio. */
   inicioContable: InicioDeLaContabilidad | null;
+  /** Las compras anuladas cuya partida se reversó después de `fecha` (solo en la cuadratura). */
+  comprasReversadasDespues?: readonly string[];
 }
 
 /** El saldo de la puente de compras de activos, calculado del libro, los costos y los descartes (no se guarda). */

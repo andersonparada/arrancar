@@ -1,3 +1,4 @@
+import { mensajeDeReversaAjena, nombreDelMes, type ReversaAjena } from './reversa-en-otro-mes.js';
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
 
 /** Un mes anterior del mismo ejercicio sigue abierto: los meses se cierran en orden. */
@@ -85,10 +86,7 @@ export class MotivoDeReaperturaRequerido extends DatoInvalido {
 export class ReversaEnOtroPeriodo extends ReglaDeNegocioInfringida {
   readonly codigo = 'reversa_en_otro_periodo';
 
-  constructor(periodo: string) {
-    super(
-      `El período ${periodo} tiene partidas automáticas con su reversa en otro mes: no se regenera, porque la reversa quedaría sin su original.`,
-      { periodo },
-    );
+  constructor(periodo: string, ajenas: readonly ReversaAjena[]) {
+    super(mensajeDeReversaAjena(nombreDelMes(`${periodo}-01`), ajenas), { periodo });
   }
 }

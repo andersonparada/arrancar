@@ -64,6 +64,7 @@ export class GeneradorDePartida {
       glosa: plan.glosa,
       origen: plan.origen,
       lineas,
+      deLoRecogido: plan.deLoRecogido,
     });
   }
 

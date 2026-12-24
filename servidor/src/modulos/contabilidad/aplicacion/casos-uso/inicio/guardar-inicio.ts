@@ -3,6 +3,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { AperturaSinEnlace, InicioConPartidas, MascaraConCuentas } from '../../../dominio/errores.js';
 import { InicioContable } from '../../../dominio/inicio.js';
 import { MascaraDeCuentas } from '../../../dominio/mascara-de-cuentas.js';
+import { exigirMotivoParaArmar } from '../apertura/exigir-motivo-para-armar.js';
 import type { InicioDto, SolicitudDeInicio } from '../../dto/inicio.dto.js';
 import type { EstadoDeLaCarga } from '../../puertos/carga-inicial.js';
 import { exigirFechaSegunLaCarga, inicioADto, type DependenciasDeInicio } from './dependencias-de-inicio.js';
@@ -20,6 +21,9 @@ interface Guardado {
   solicitud: SolicitudDeInicio;
   carga: EstadoDeLaCarga | null;
 }
+
+/** El motivo es de la operación y no un dato del inicio. */
+const datosDelInicio = ({ motivo: _motivo, ...datos }: SolicitudDeInicio) => datos;
 
 export class GuardarInicio {
   constructor(private readonly dependencias: DependenciasDeInicio) {}
@@ -51,7 +55,7 @@ export class GuardarInicio {
   }
 
   private async iniciar(operador: Operador, { solicitud, carga }: Guardado): Promise<InicioDto> {
-    const inicio = InicioContable.crear(Identificador.desde(operador.empresaId), solicitud);
+    const inicio = InicioContable.crear(Identificador.desde(operador.empresaId), datosDelInicio(solicitud));
     await this.dependencias.repositorio.agregar(inicio);
     await this.dependencias.marco.ejecutar(operador, Number(solicitud.fecha.slice(0, 4)));
     if (carga?.cerrada) await this.armarSiSePuede(operador, inicio);
@@ -77,9 +81,10 @@ export class GuardarInicio {
     const anterior = inicioADto(inicio);
     if (MascaraDeCuentas.desde(solicitud.mascara).texto !== anterior.mascara && (await cuentas.hayCuentas()))
       throw new MascaraConCuentas();
+    if (carga?.cerrada) await exigirMotivoParaArmar(this.dependencias, { inicio, motivo: solicitud.motivo });
     if (carga && inicio.tieneLaAperturaArmada)
       await aperturas.cancelar.ejecutar(operador, { inicio, motivo: MOTIVO_DEL_CAMBIO });
-    inicio.cambiarDatos(solicitud);
+    inicio.cambiarDatos(datosDelInicio(solicitud));
     await repositorio.guardar(inicio);
     if (carga) await this.rehacerDesdeElCambio(operador, { inicio, anterior, carga });
     return inicioADto(inicio);

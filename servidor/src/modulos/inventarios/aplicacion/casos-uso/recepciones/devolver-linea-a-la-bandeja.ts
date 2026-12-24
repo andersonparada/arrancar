@@ -1,6 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { avisosDeLaDevolucion } from '../../../dominio/avisos-de-descarte.js';
-import { DescarteNoVigente, LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
+import {
+  CompraAnuladaNoSeDevuelve,
+  DescarteNoVigente,
+  LineaNoRecibible,
+} from '../../../dominio/errores-de-recepcion.js';
 import type { LineaDeCompra } from '../../../dominio/linea-de-compra.js';
 import type { DevolucionALaBandejaDto } from '../../dto/por-recibir.dto.js';
 import type { DescarteDeLinea } from '../../puertos/repositorio-de-descartes.js';
@@ -21,7 +25,7 @@ export class DevolverLineaALaBandeja {
    * inventario en el libro, en la misma transacción se la vuelve a poner (V-8); si el libro lo rechaza (documento
    * anulado, línea que mientras tanto se marcó como activo fijo), todo se deshace. La causa del descarte va con la orden:
    * de ella dependen las cuentas que se mueven. Devuelve los avisos, que no impiden nada.
-   * @throws DescarteNoVigente si la línea no está descartada.
+   * @throws DescarteNoVigente si la línea no está descartada y CompraAnuladaNoSeDevuelve si su documento está anulado.
    */
   ejecutar(operador: Operador, lineaId: string): Promise<DevolucionALaBandejaDto> {
     const { unidadDeTrabajo, lineas, descartes, reloj, notas } = this.dependencias;
@@ -31,6 +35,7 @@ export class DevolverLineaALaBandeja {
       const [linea] = await lineas.buscar([lineaId]);
       if (!descarte) throw new DescarteNoVigente();
       if (!linea) throw new LineaNoRecibible();
+      if (!linea.documentoVigente) throw new CompraAnuladaNoSeDevuelve();
       await this.ponerLaMarca(operador, { linea, descarte });
       const fecha = await reloj.hoy(operador);
       await descartes.devolver(descarte.id, { usuarioId: operador.usuarioId, ahora: new Date(), fecha });

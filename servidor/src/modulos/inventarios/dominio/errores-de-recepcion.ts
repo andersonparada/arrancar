@@ -9,6 +9,15 @@ export class LineaNoRecibible extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Devolverla a la bandeja la pondría en el puente sin compra que la respalde (CT-ORI-h). */
+export class CompraAnuladaNoSeDevuelve extends ReglaDeNegocioInfringida {
+  readonly codigo = 'compra_anulada';
+
+  constructor() {
+    super('La compra de esta línea está anulada, por eso no se puede devolver a la bandeja.');
+  }
+}
+
 /** La línea se apartó de la bandeja (era gasto): se devuelve a ella antes de recibirla. */
 export class LineaDescartada extends ReglaDeNegocioInfringida {
   readonly codigo = 'linea_descartada';

@@ -8,7 +8,8 @@ import { BuscadorDelOrigen } from './buscador-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { LectorDeHistoria } from './lector-de-historia.js';
 import { esDeGasto, lineasPorHistoria } from './lineas-por-historia.js';
-import { antesDeArmar, laMayor, type Hecho, type Resuelta } from './salida-resuelta.js';
+import { despuesDeArmar } from '../../../dominio/hechos/momento-de-la-apertura.js';
+import { laMayor, type Hecho, type Resuelta } from './salida-resuelta.js';
 
 const EVENTO_DE_CONCEPTO = 'activos-fijos.concepto_de_gasto_completado';
 
@@ -58,8 +59,8 @@ export class ResolutorDeSalidas {
   private async segunLaCompra(plan: PartidaPlanificada, segun: DependenciaDelOrigen, hecho: Hecho): Promise<Resuelta> {
     const partidas = await this.buscador.partidas(segun, hecho);
     const momento = segun.decideLaFecha!.momento;
-    const ocurrio = momento ? new Date(momento) : hecho.evento.ocurridoEn;
-    if (!partidas && antesDeArmar(ocurrio, hecho.contexto)) return { omitida: 'anterior_al_inicio' };
+    const ocurrio = momento ? { ocurridoEn: new Date(momento) } : hecho.evento;
+    if (!partidas && !despuesDeArmar(ocurrio, hecho.contexto)) return { omitida: 'anterior_al_inicio' };
     const fechaDelHecho = laMayor(plan.fechaDelHecho, hecho.contexto.fechaDeInicio);
     const fechada = { ...plan, fechaDelHecho, segunElOrigen: undefined };
     const lado = segun.lado!;

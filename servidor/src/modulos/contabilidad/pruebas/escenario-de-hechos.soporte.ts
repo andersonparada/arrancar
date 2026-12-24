@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { EventoRegistrado } from '../../core/contratos/core.contratos.js';
 import { CorrelativosEnMemoria, UnidadDeTrabajoEnMemoria } from '../../core/compartido/pruebas/dobles-compartidos.js';
+import { cargarContextoDeReglas } from '../aplicacion/casos-uso/hechos/contexto-de-reglas.js';
+import { ProcesadorDeEvento } from '../aplicacion/casos-uso/hechos/procesador-de-evento.js';
 import { ProcesarEventos } from '../aplicacion/casos-uso/hechos/procesar-eventos.js';
 import { ReprocesarHechos } from '../aplicacion/casos-uso/hechos/reprocesar-hechos.js';
 import type { DependenciasDeHechos } from '../aplicacion/casos-uso/hechos/dependencias-de-hechos.js';
@@ -90,13 +92,26 @@ export async function armarEscenarioDeHechos() {
     /** Guarda el evento en el «registro» (para el reproceso) y lo manda a procesar como el aviso. */
     avisar: async (...registrados: EventoRegistrado[]) => {
       eventos.eventos.push(...registrados);
-      await new ProcesarEventos(dependencias).ejecutar(operador, registrados);
+      const armada = (await base.inicios.obtener())?.armadaEn;
+      const previos = registrados.filter(({ ocurridoEn }) => armada && ocurridoEn < armada);
+      // Lo que ocurrió antes de armar se entregó, en la vida real, sin esta apertura a la vista: no cuenta como posterior.
+      for (const evento of previos) await entregarSinLaApertura(dependencias, evento);
+      const demas = registrados.filter((evento) => !previos.includes(evento));
+      await new ProcesarEventos(dependencias).ejecutar(operador, demas);
     },
     /** Deja el evento en el registro sin avisarlo (como si el aviso no hubiera llegado): lo recoge el reproceso. */
     pendientesDelRegistro: (...registrados: EventoRegistrado[]) => eventos.eventos.push(...registrados),
     reprocesar: () => new ReprocesarHechos(dependencias).ejecutar(operador),
     partidasAutomaticas: () => base.partidas.todas().filter((p) => p.instantanea().tipo === 'automatica'),
   };
+}
+
+async function entregarSinLaApertura(dependencias: DependenciasDeHechos, evento: EventoRegistrado): Promise<void> {
+  const carga = await dependencias.cargaInicial.obtener(operador);
+  const cargado = await cargarContextoDeReglas(dependencias, operador, carga);
+  if (!cargado) return;
+  const opciones = { reproceso: true, contexto: cargado.contexto };
+  await new ProcesadorDeEvento(dependencias).procesar(operador, evento, opciones);
 }
 
 /** Una factura de Q1,120.00 (con IVA) de `prov-1` por el concepto `concepto-1`. */

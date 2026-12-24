@@ -14,6 +14,7 @@ import {
 } from '../composables/aperturas-del-inicio';
 import type { VistaPreviaDeAperturas } from '../servicios/inicio.api';
 import DesgloseDeApertura from './DesgloseDeApertura.vue';
+import ResueltasAMano from './ResueltasAMano.vue';
 
 /**
  * Lo que llevaría la apertura de cada módulo con los saldos del día anterior al inicio y cómo quedaría la cuenta puente.
@@ -29,6 +30,8 @@ const props = defineProps<{
   esperaLaCarga: boolean;
   armando: boolean;
 }>();
+/** El motivo de armar otra vez con anulaciones resueltas a mano. */
+const motivo = defineModel<string>('motivo', { default: '' });
 defineEmits<{ armar: []; reintentar: [] }>();
 
 const vacia = computed(() => props.vista !== null && sinSaldos(props.vista));
@@ -107,6 +110,7 @@ const vacia = computed(() => props.vista !== null && sinSaldos(props.vista));
         <strong class="tabular-nums">{{ formatearMonto(vista.puente.diferencia) }}</strong>
       </p>
     </template>
+    <ResueltasAMano v-if="vista?.resueltasAMano?.casos.length" v-model="motivo" :resueltas="vista.resueltasAMano" />
     <p v-if="esperaLaCarga" class="mt-6 text-sm text-tierra-600 dark:text-tierra-300" role="status">
       La carga inicial sigue abierta: las aperturas se armarán solas cuando la cierre.
     </p>

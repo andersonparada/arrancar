@@ -1,8 +1,9 @@
-import { and, count, desc, eq, gte, inArray, lte, notLike, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, lte, notLike, or, sql, type SQL } from 'drizzle-orm';
 import {
   contextoEnCurso,
   transaccionEnCurso,
 } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { CODIGO_DE_LO_RECOGIDO_POR_REVISAR } from '../../dominio/hechos/errores-de-hechos.js';
 import { RESUELTO_A_MANO } from '../../dominio/hechos/estado-de-hecho.js';
 import type { AvisoDelHecho } from '../../dominio/hechos/plan-de-hecho.js';
 import type { FiltroDeHechos, PaginaDeHechosDto } from '../../aplicacion/dto/hecho.dto.js';
@@ -13,6 +14,8 @@ import type {
   RepositorioDeHechos,
 } from '../../aplicacion/puertos/puertos-de-hechos.js';
 import { hechos } from './hechos.tablas.js';
+
+const sinResolverAMano = notLike(sql`coalesce(${hechos.errorDetalle}, '')`, `${RESUELTO_A_MANO}%`);
 
 /**
  * Candado de contabilizar de la empresa (dura lo que la transacción). Todo el que contabiliza lo toma ANTES de leer el
@@ -43,6 +46,7 @@ export class RepositorioDeHechosDrizzle implements RepositorioDeHechos {
         nombre: hechos.nombre,
         fechaDelHecho: hechos.fechaDelHecho,
         errorCodigo: hechos.errorCodigo,
+        aperturaVista: hechos.aperturaVista,
       })
       .from(hechos)
       .where(eq(hechos.eventoId, eventoId));
@@ -79,16 +83,23 @@ export class RepositorioDeHechosDrizzle implements RepositorioDeHechos {
       .where(inArray(hechos.eventoId, [...eventoIds]));
   }
 
+  async reabrirLasAnulaciones(): Promise<void> {
+    const sinPartidaDeCompra = and(
+      eq(hechos.nombre, 'libro-de-compras.documento_anulado'),
+      inArray(hechos.estado, ['anterior_al_inicio', 'sin_partida']),
+      sinResolverAMano,
+    );
+    await transaccionEnCurso()
+      .update(hechos)
+      .set({ estado: 'pendiente', errorCodigo: null, errorDetalle: null, avisoCodigo: null })
+      .where(or(eq(hechos.errorCodigo, CODIGO_DE_LO_RECOGIDO_POR_REVISAR), sinPartidaDeCompra));
+  }
+
   async reabrirLosSinPartida(): Promise<void> {
     await transaccionEnCurso()
       .update(hechos)
       .set({ estado: 'pendiente', errorCodigo: null, errorDetalle: null, avisoCodigo: null })
-      .where(
-        and(
-          inArray(hechos.estado, ['anterior_al_inicio', 'sin_partida']),
-          notLike(sql`coalesce(${hechos.errorDetalle}, '')`, `${RESUELTO_A_MANO}%`),
-        ),
-      );
+      .where(and(inArray(hechos.estado, ['anterior_al_inicio', 'sin_partida']), sinResolverAMano));
   }
 
   private valoresDe(hecho: HechoPorAnotar) {
@@ -99,6 +110,7 @@ export class RepositorioDeHechosDrizzle implements RepositorioDeHechos {
       estado: hecho.estado,
       errorCodigo: hecho.errorCodigo ?? null,
       errorDetalle: hecho.errorDetalle ?? null,
+      aperturaVista: hecho.aperturaVista,
     };
   }
 }

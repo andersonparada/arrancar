@@ -18,7 +18,7 @@ beforeEach(async () => {
   e.enlaces.enlazar('gasto_de_depreciacion', e.cuentasDeHechos.gasto.id, 'clase-1');
   const acumulada = await e.crearDetalle({ codigo: '1.2', nombre: 'Depreciación acumulada' });
   e.enlaces.enlazar('depreciacion_acumulada', acumulada.id, 'clase-1');
-  (await e.inicios.obtener())!.marcarIniciada({ en: new Date('2000-01-01'), por: 'u' });
+  (await e.inicios.obtener())!.marcarIniciada({ en: new Date('2000-01-01'), por: 'u', modulos: [] });
 });
 
 /** Deja los eventos en el registro, numerados en su orden de llegada, y los reprocesa. */

@@ -29,3 +29,12 @@ export class AperturaSinAlcanceTotal extends ReglaDeNegocioInfringida {
     super(mensajes.join(' '));
   }
 }
+
+/** Hay anulaciones resueltas a mano que la apertura nueva puede repetir: quien arma dice por qué sigue. */
+export class MotivoParaArmarRequerido extends ReglaDeNegocioInfringida {
+  readonly codigo = 'motivo_para_armar_requerido';
+
+  constructor(aviso: string) {
+    super(`Escriba un motivo para armar la apertura. ${aviso}`);
+  }
+}

@@ -196,3 +196,22 @@ export class ConceptoDeGastoPendiente extends ReglaDeNegocioInfringida {
     super('Falta decir a qué gasto va. Complételo en Activos fijos, «Por capitalizar».');
   }
 }
+
+export const CODIGO_DE_LO_RECOGIDO_POR_REVISAR = 'anulacion_de_lo_recogido_por_revisar';
+
+/**
+ * Se anuló o corrigió algo que ya estaba en la apertura y no hay regla que arme la partida que lo quita (CT-ORI-h): la
+ * hace el contador y lo marca resuelto.
+ */
+export class AnulacionDeLoRecogidoPorRevisar extends ReglaDeNegocioInfringida {
+  readonly codigo = CODIGO_DE_LO_RECOGIDO_POR_REVISAR;
+
+  constructor(datos: { corregido: boolean; que: string; fecha: string; monto: string | null }) {
+    const [anio, mes, dia] = datos.fecha.split('-');
+    const monto = datos.monto ? `, por Q${datos.monto}` : '';
+    super(
+      `Se ${datos.corregido ? 'corrigió' : 'anuló'} «${datos.que}» del ${dia}/${mes}/${anio}${monto}, que ya estaba en ` +
+        'la apertura. Pida al contador una partida que lo corrija y después márquelo como resuelto.',
+    );
+  }
+}

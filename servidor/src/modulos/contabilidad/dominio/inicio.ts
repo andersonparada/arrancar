@@ -25,11 +25,15 @@ export interface DatosDeInicio extends FirmantesDelInicio {
 export interface ConstanciaDeApertura {
   iniciadaEn: Date | null;
   iniciadaPor: string | null;
+  /** Las claves de los módulos que respondieron al armar: un módulo activo sin saldos no arma partida. */
+  modulosDeLaApertura: string[] | null;
 }
 
 export interface PropiedadesDeInicio extends DatosDeInicio, ConstanciaDeApertura {
   empresaId: Identificador<'Empresa'>;
 }
+
+const SIN_APERTURA: ConstanciaDeApertura = { iniciadaEn: null, iniciadaPor: null, modulosDeLaApertura: null };
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -69,7 +73,7 @@ export class InicioContable {
 
   /** @throws InicioInvalido o MascaraInvalida si un dato no cumple. */
   static crear(empresaId: Identificador<'Empresa'>, datos: DatosDeInicio): InicioContable {
-    return new InicioContable({ ...datosValidos(datos), empresaId, iniciadaEn: null, iniciadaPor: null });
+    return new InicioContable({ ...datosValidos(datos), empresaId, ...SIN_APERTURA });
   }
 
   static reconstruir(propiedades: PropiedadesDeInicio): InicioContable {
@@ -82,13 +86,14 @@ export class InicioContable {
   }
 
   /** Deja constancia de que las aperturas de los módulos ya están armadas. */
-  marcarIniciada(constancia: { en: Date; por: string }): void {
-    this.propiedades = { ...this.propiedades, iniciadaEn: constancia.en, iniciadaPor: constancia.por };
+  marcarIniciada(constancia: { en: Date; por: string; modulos: readonly string[] }): void {
+    const { en, por, modulos } = constancia;
+    this.propiedades = { ...this.propiedades, iniciadaEn: en, iniciadaPor: por, modulosDeLaApertura: [...modulos] };
   }
 
   /** Las aperturas se cancelaron (se reabrió la carga o cambió el inicio): quedan por armar otra vez. */
   desmarcarIniciada(): void {
-    this.propiedades = { ...this.propiedades, iniciadaEn: null, iniciadaPor: null };
+    this.propiedades = { ...this.propiedades, ...SIN_APERTURA };
   }
 
   get tieneLaAperturaArmada(): boolean {
@@ -98,6 +103,11 @@ export class InicioContable {
   /** Cuándo se armaron las aperturas; `null` si están por armar. */
   get armadaEn(): Date | null {
     return this.propiedades.iniciadaEn;
+  }
+
+  /** Los módulos que respondieron al armar; vacío sin apertura armada. */
+  get modulosDeLaApertura(): ReadonlySet<string> {
+    return new Set(this.propiedades.modulosDeLaApertura);
   }
 
   get mascara(): MascaraDeCuentas {

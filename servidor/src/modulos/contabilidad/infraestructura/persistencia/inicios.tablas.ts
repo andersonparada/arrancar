@@ -23,6 +23,8 @@ export const inicios = esquemaContabilidad.table(
     plantilla: text(),
     iniciadaEn: timestamp({ withTimezone: true }),
     iniciadaPor: uuid(),
+    /** Las claves de los módulos que respondieron al armar: solo su saldo está en la apertura (CT-ORI-h). */
+    modulosDeLaApertura: text().array(),
     firmaRepresentante: text(),
     firmaContador: text(),
     registroDelContador: text(),
@@ -45,6 +47,7 @@ export const inicios = esquemaContabilidad.table(
       sql`${t.registroDelContador} is null or char_length(btrim(${t.registroDelContador})) between 1 and 30`,
     ),
     check('inicios_contador_completo', sql`(${t.firmaContador} is null) = (${t.registroDelContador} is null)`),
+    check('inicios_modulos_con_apertura', sql`${t.iniciadaEn} is null or ${t.modulosDeLaApertura} is not null`),
     politicaPorEmpresa(),
   ],
 );

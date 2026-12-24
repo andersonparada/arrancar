@@ -2,10 +2,15 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import { RESUMEN_DE_LA_RESOLUCION } from '../../composables/reportes/resolucion-de-hecho';
+import { resumenDeLaResolucion } from '../../composables/reportes/resolucion-de-hecho';
 
 /** Marcar resuelto un pendiente que se atendió a mano; el motivo queda a la vista y en la auditoría. */
-defineProps<{ abierta: boolean; enviando: boolean; errores: Record<string, string> }>();
+defineProps<{
+  abierta: boolean;
+  codigo: string | null;
+  enviando: boolean;
+  errores: Record<string, string>;
+}>();
 const motivo = defineModel<string>('motivo', { required: true });
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 </script>
@@ -13,7 +18,7 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 <template>
   <VentanaModal :abierta="abierta" titulo="Marcar resuelto" @cerrar="emit('cerrar')">
     <form id="form-resolucion" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
-      <p class="text-sm" role="note">{{ RESUMEN_DE_LA_RESOLUCION }}</p>
+      <p class="text-sm" role="note">{{ resumenDeLaResolucion(codigo) }}</p>
       <CampoTexto
         v-model="motivo"
         etiqueta="Motivo"

@@ -1,5 +1,6 @@
 import type { ErrorEsperado } from '../../../core/compartido/dominio/errores.js';
 import type { ReservaDeLecturaEnLinea, RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
+import { despuesDeArmar } from './momento-de-la-apertura.js';
 import type { CostoDependiente } from './costo-dependiente.js';
 import type { DependenciaDelOrigen } from './dependencia-del-origen.js';
 import type { HallazgoDeSalida, SalidaDePuente, VueltaDePuente } from './salidas-de-la-puente.js';
@@ -52,6 +53,8 @@ export interface PartidaPlanificada {
    * contabilidad (nunca tuvo partida) no se reclasifica; el hecho queda `sin_partida`.
    */
   soloConPartidaVigente?: boolean;
+  /** Quita lo que la apertura trajo: al rearmar se anula y se vuelve a hacer (CT-ORI-h). */
+  deLoRecogido?: boolean;
   /** Corrige o completa su origen, no es su alta: quien busca el alta de un documento la ignora. */
   accesoria?: boolean;
   /** El Haber por rol de caja usa la cuenta que abonó la partida vigente de ese origen; sin ella, la del enlace. */
@@ -183,6 +186,8 @@ export interface EventoParaRegla {
   ocurridoEn: Date;
   /** El orden de llegada al registro; sirve de cursor al reprocesar. */
   numero?: number;
+  /** La apertura armada con la que su hecho se procesó en línea (`despuesDeArmar`). */
+  aperturaVista?: Date | null;
 }
 
 /** Una estrategia por nombre de evento (patrón Strategy): decide qué hacer con él, sin tocar la base. */
@@ -263,7 +268,7 @@ function partidaDesdeElInicio(
   contexto: ContextoDeReglas,
   evento: EventoParaRegla,
 ): PlanDePartida | null {
-  if (!contexto.aperturaArmadaEn || evento.ocurridoEn < contexto.aperturaArmadaEn) return null;
+  if (!despuesDeArmar(evento, contexto)) return null;
   return { tipo: 'partida', partida: { ...plan.partida, fechaDelHecho: contexto.fechaDeInicio } };
 }
 
