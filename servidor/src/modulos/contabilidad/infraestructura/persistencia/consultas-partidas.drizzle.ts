@@ -1,4 +1,4 @@
-import { and, count, desc, eq, exists, gte, ilike, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, exists, gte, ilike, lte, ne, or, sql, type SQL, asc } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { FiltroDePartidas, PaginaDePartidasDto, PartidaDto } from '../../aplicacion/dto/partida.dto.js';
@@ -6,6 +6,7 @@ import type { ConsultasPartidas } from '../../aplicacion/puertos/puertos-de-part
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { cuentas } from './cuentas.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
+import { DEBE_ANTES_QUE_HABER } from './orden-de-las-lineas.js';
 import { reservaLevantada, terceroVisible } from './lectura-reservada.js';
 import { aDtoDePartida, aResumenDePartida } from './partida-dto.mapeador.js';
 import { partidas } from './partidas.tablas.js';
@@ -55,8 +56,11 @@ const condicionesDe = (filtro: FiltroDePartidas): (SQL | undefined)[] => [
   condicionDelTexto(filtro.texto),
 ];
 
-/** Las líneas con su cuenta y el nombre del tercero, que sale vacío si es una lectura reservada (P-14). */
-const lineasDe = (partidaId: string) =>
+/**
+ * Las líneas con su cuenta y el nombre del tercero, que sale vacío si es una lectura reservada (P-14). Un borrador sale
+ * como se escribió, para no cambiarle el orden al guardarlo otra vez; lo demás, con el Debe primero.
+ */
+const lineasDe = ({ id, estado }: { id: string; estado: string }) =>
   transaccionEnCurso()
     .select({
       linea: lineasDePartida,
@@ -68,8 +72,8 @@ const lineasDe = (partidaId: string) =>
     .from(lineasDePartida)
     .innerJoin(cuentas, eq(cuentas.id, lineasDePartida.cuentaId))
     .leftJoin(terceros, eq(terceros.id, terceroVisible))
-    .where(eq(lineasDePartida.partidaId, partidaId))
-    .orderBy(lineasDePartida.numero);
+    .where(eq(lineasDePartida.partidaId, id))
+    .orderBy(...(estado === 'borrador' ? [asc(lineasDePartida.numero)] : DEBE_ANTES_QUE_HABER));
 
 /** Lecturas de las partidas para pantallas: la lista con filtros y la ficha con sus líneas. */
 export class ConsultasPartidasDrizzle implements ConsultasPartidas {
@@ -90,7 +94,7 @@ export class ConsultasPartidasDrizzle implements ConsultasPartidas {
     const tx = transaccionEnCurso();
     const [fila] = await tx.select().from(partidas).where(eq(partidas.id, partidaId));
     if (!fila) throw new RecursoNoEncontrado('La partida');
-    const lineas = await lineasDe(partidaId);
+    const lineas = await lineasDe(fila);
     const [reversa] = await tx
       .select({ id: partidas.id })
       .from(partidas)

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import { formatearFecha, formatearFechaHora, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
 import { periodoDePartida } from '../composables/estado-de-partida';
+import { respaldoDeLaPartida } from '../composables/respaldo-de-partida';
 import type { Partida } from '../servicios/partidas.api';
 import { ESTADOS_DE_PARTIDA, TIPOS_DE_PARTIDA } from '../textos';
 
@@ -17,7 +18,7 @@ const detalles = computed(() => {
     { etiqueta: 'Fecha', valor: formatearFecha(p.fecha) },
     { etiqueta: 'Período', valor: periodoDePartida(p) },
     { etiqueta: 'Total', valor: formatearMonto(p.total) },
-    { etiqueta: 'Documento de respaldo', valor: formatearTexto(p.referenciaDeRespaldo) },
+    { etiqueta: 'Documento de respaldo', valor: respaldoDeLaPartida(p) },
     { etiqueta: 'Glosa', valor: p.glosa },
   ];
   if (p.aprobadaEn) base.push({ etiqueta: 'Aprobada', valor: formatearFechaHora(p.aprobadaEn) });

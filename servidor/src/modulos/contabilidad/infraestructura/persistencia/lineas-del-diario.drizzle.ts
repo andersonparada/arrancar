@@ -3,8 +3,9 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { LineaDelDiarioDto } from '../../aplicacion/dto/reporte.dto.js';
 import { cuentas } from './cuentas.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
+import { DEBE_ANTES_QUE_HABER } from './orden-de-las-lineas.js';
 
-/** Las líneas de las partidas del Diario, con el código y el nombre de su cuenta, por partida y en su orden. */
+/** Las líneas de las partidas del Diario, con el código y el nombre de su cuenta, por partida, el Debe primero. */
 export async function lineasDelDiarioDe(partidaIds: readonly string[]): Promise<Map<string, LineaDelDiarioDto[]>> {
   const porPartida = new Map<string, LineaDelDiarioDto[]>();
   if (partidaIds.length === 0) return porPartida;
@@ -22,7 +23,7 @@ export async function lineasDelDiarioDe(partidaIds: readonly string[]): Promise<
     .from(lineasDePartida)
     .innerJoin(cuentas, eq(cuentas.id, lineasDePartida.cuentaId))
     .where(inArray(lineasDePartida.partidaId, [...partidaIds]))
-    .orderBy(asc(lineasDePartida.partidaId), asc(lineasDePartida.numero));
+    .orderBy(asc(lineasDePartida.partidaId), ...DEBE_ANTES_QUE_HABER);
   for (const { partidaId, ...linea } of filas) {
     porPartida.set(partidaId, [...(porPartida.get(partidaId) ?? []), linea]);
   }

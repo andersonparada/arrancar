@@ -88,7 +88,7 @@ describe('contabilizar lo que Bancos hace sin origen', () => {
 
     const ficha = (await propietario().get(`${RUTA_DE_PARTIDAS}/${partida.id}`)).cuerpo;
     expect(ficha).toMatchObject({ estado: 'contabilizada', total: '100.00' });
-    expect(ficha.lineas.map((l: { cuentaCodigo: string }) => l.cuentaCodigo)).toEqual(['1.4', '2.2']);
+    expect(ficha.lineas.map((l: { cuentaCodigo: string }) => l.cuentaCodigo)).toEqual(['2.2', '1.4']); // el Debe primero (4O7)
 
     const eliminada = await propietario().delete(`/api/bancos/notas/${creada.cuerpo.id}`, { motivo: 'Duplicada' });
 

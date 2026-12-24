@@ -65,7 +65,7 @@ describe('anular y reversar por API', () => {
       glosa: `Reversa de la partida ${original.numero}: Monto equivocado`,
       reversaDeId: original.id,
     });
-    expect(reversa.cuerpo.lineas.map((l: { debe: string }) => l.debe)).toEqual(['0.00', '100.00']);
+    expect(reversa.cuerpo.lineas.map((l: { debe: string }) => l.debe)).toEqual(['100.00', '0.00']); // lo invertido se muestra con el Debe primero (4O7)
     expect((await duenio().get(`${RUTA}/${original.id}`)).cuerpo).toMatchObject({
       estado: 'contabilizada',
       reversadaPorId: reversa.cuerpo.id,
