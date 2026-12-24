@@ -8,6 +8,7 @@ import { NOMBRES_DE_CUENTAS_DE_DEMO } from './cuentas-datos.js';
 import {
   aplicarEntorno,
   BarreraDeDemo,
+  BASE_DE_COPIA,
   BASE_DE_DEMO,
   CARPETA_DEL_CLIENTE,
   PUERTO_DE_DEMO,
@@ -15,6 +16,7 @@ import {
   URL_DE_DEMO,
 } from './entorno.js';
 import { exigirCargada, type Orden } from './ordenes.js';
+import { exigirPuertoLibre } from './puerto.js';
 
 /** Compila la PWA sin revisar los tipos (eso es de la revisión): sin ella solo respondería `/api`. */
 function compilarCliente(): void {
@@ -34,7 +36,11 @@ function compilarCliente(): void {
 export async function servir({ entorno, avisar }: Orden, bases = new BasesDeDemo(entorno)): Promise<void> {
   await bases.exigirSoloDeDemo(NOMBRES_DE_CUENTAS_DE_DEMO, [BASE_DE_DEMO]);
   await exigirCargada(bases);
+  if (!(await bases.existe(BASE_DE_COPIA))) {
+    throw new BarreraDeDemo('La última carga quedó a medias: repita npm run demo:cargar -w servidor.');
+  }
   if (!existsSync(RUTA_DE_INSTALACION)) throw new BarreraDeDemo('Falta la configuración: repita demo:cargar.');
+  await exigirPuertoLibre(PUERTO_DE_DEMO);
   compilarCliente();
   aplicarEntorno(entorno, 'development');
   const { construirAplicacionDeDemo } = await import('./en-la-base.js');

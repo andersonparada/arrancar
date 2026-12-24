@@ -4,6 +4,7 @@
  */
 import { parseArgs } from 'node:util';
 import { leerEntorno } from './entorno.js';
+import { mensajeDeError } from './mensaje-de-error.js';
 import { borrar, cargar, comprobar, reponer, type Orden } from './ordenes.js';
 import { servir } from './servir.js';
 
@@ -21,6 +22,6 @@ async function ejecutar(): Promise<void> {
 try {
   await ejecutar();
 } catch (error) {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(mensajeDeError(error));
   process.exit(1);
 }

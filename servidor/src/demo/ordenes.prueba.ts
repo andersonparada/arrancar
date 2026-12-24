@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BasesDeDemo } from './bases.js';
 import { NOMBRES_DE_CUENTAS_DE_DEMO } from './cuentas-datos.js';
-import { BarreraDeDemo, BASE_DE_COPIA, BASE_DE_DEMO, type BaseDeDemo, type EntornoDeDemo } from './entorno.js';
+import { BASE_DE_COPIA, BASE_DE_DEMO, type BaseDeDemo, type EntornoDeDemo } from './entorno.js';
 import { borrar, cargar, comprobar, reponer, type Orden, type RecursosDeDemo } from './ordenes.js';
 import { servir } from './servir.js';
 
@@ -21,7 +21,8 @@ class BasesDeMentira extends BasesDeDemo {
   ) {
     super(entorno, async (url) => cuentas[new URL(url).pathname.slice(1) as BaseDeDemo] ?? []);
   }
-  override existe = async () => true;
+  faltantes: BaseDeDemo[] = [];
+  override existe = async (base: BaseDeDemo) => !this.faltantes.includes(base);
   override borrar = async (base: BaseDeDemo) => void this.escrituras.push(`borrar ${base}`);
   override recrear = async (base: BaseDeDemo) => void this.escrituras.push(`recrear ${base}`);
   override copiar = async (_origen: BaseDeDemo, destino: BaseDeDemo) => void this.escrituras.push(`copiar ${destino}`);
@@ -41,20 +42,30 @@ function recursosDeMentira(cuentas: Partial<Record<BaseDeDemo, string[]>>) {
   return { recursos, bases, escrituras: bases.escrituras };
 }
 
+/** El mensaje propio de B4: otra barrera que se dispare después no cuenta. */
+const B4 = /cuentas que no son de la demo/;
+
 const ORDENES = { cargar, comprobar, reponer, borrar };
 
 describe('B4: con una cuenta ajena ninguna orden escribe', () => {
   describe.each([BASE_DE_DEMO, BASE_DE_COPIA])('en %s', (base) => {
     it.each(Object.entries(ORDENES))('%s se niega', async (_nombre, ejecutar) => {
       const { recursos, escrituras } = recursosDeMentira({ [base]: ['Cliente real'] });
-      await expect(ejecutar(orden, recursos)).rejects.toThrow(BarreraDeDemo);
+      await expect(ejecutar(orden, recursos)).rejects.toThrow(B4);
       expect(escrituras).toEqual([]);
     });
   });
 
   it('servir se niega con ella en la base de trabajo, sin retenerla', async () => {
     const { bases, escrituras } = recursosDeMentira({ [BASE_DE_DEMO]: ['Cliente real'] });
-    await expect(servir(orden, bases)).rejects.toThrow(BarreraDeDemo);
+    await expect(servir(orden, bases)).rejects.toThrow(B4);
+    expect(escrituras).toEqual([]);
+  });
+
+  it('servir se niega si la carga quedó a medias (sin copia)', async () => {
+    const { bases, escrituras } = recursosDeMentira({});
+    bases.faltantes = [BASE_DE_COPIA];
+    await expect(servir(orden, bases)).rejects.toThrow('quedó a medias');
     expect(escrituras).toEqual([]);
   });
 
