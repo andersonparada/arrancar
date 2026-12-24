@@ -141,6 +141,9 @@ export function hojaDeCobrosRealizados(reporte: CobrosRealizadosDto): HojaDeRepo
     notas: [
       ...notasDelReporte(`Del ${desde} al ${hasta}.`, reporte, excluido === null ? null : `Q ${excluido} cobrados`),
       `Cobrado: Q ${totales.cobrado}.`,
+      ...(totales.devueltoDeCheques === '0.00'
+        ? []
+        : [`De lo cobrado, Q ${totales.devueltoDeCheques} es «Devuelto de cheques rechazados»: no es una venta.`]),
       `Aplicado a documentos formales Q ${totales.aplicadoFormal} y de control Q ${totales.aplicadoControl}.`,
       `Saldo a favor por clase de recibo: formal Q ${totales.saldoAFavorFormal}, control Q ${totales.saldoAFavorControl}.`,
       ...(apertura ? notasDeApertura(apertura) : []),

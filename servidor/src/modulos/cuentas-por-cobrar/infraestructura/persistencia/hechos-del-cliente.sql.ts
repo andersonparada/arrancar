@@ -27,12 +27,13 @@ const documentos = (clienteId: string): SQL => sql`
     ${sql.raw(ETIQUETA('d'))} as documento, ${sql.raw(CLASE_DEL_DOCUMENTO('d'))} as clase,
     case d.clase when 'cargo' then ${sql.raw(BASE)} else -${sql.raw(BASE)} end as monto,
     ${sql.raw(BAJA_DE_DOCUMENTO)} as baja
-  from cuentas_por_cobrar.documentos d where d.cliente_id = ${clienteId}
+  from cuentas_por_cobrar.documentos d where d.cliente_id = ${clienteId} and d.origen <> 'cheque_rechazado'
   union all
   select 's' || d.id, d.sustituido_el, 'sustitucion', ${sql.raw(ETIQUETA('d'))},
     ${sql.raw(CLASE_DEL_DOCUMENTO('d'))}, -${sql.raw(BASE)}, null::date
   from cuentas_por_cobrar.documentos d
-  where d.cliente_id = ${clienteId} and d.clase = 'cargo' and d.estado = 'sustituido'`;
+  where d.cliente_id = ${clienteId} and d.clase = 'cargo' and d.estado = 'sustituido'
+    and d.origen <> 'cheque_rechazado'`;
 
 const BAJA_DEL_COBRO = 'coalesce(c.fecha_de_anulacion, c.fecha_de_rechazo)';
 
@@ -54,10 +55,20 @@ const cobrosYRetenciones = (clienteId: string): SQL => sql`
 
 const BAJA = (alias: string) => `case ${alias}.estado when 'anulado' then ${diaDeGuatemala(`${alias}.anulado_en`)} end`;
 
+/**
+ * Lo devuelto de un cheque rechazado ya sale aquí; por eso su cargo no sale como documento. Si la devolución se anuló
+ * antes de registrar el rechazo (no nació cargo), deja de contar desde el rechazo, como el cheque en la cartera.
+ */
+const BAJA_DE_DEVOLUCION = `case p.estado when 'anulado' then
+  case when c.estado = 'rechazado'
+      and not exists (select 1 from cuentas_por_cobrar.documentos g where g.devolucion_de_saldo_id = v.id)
+    then least(${diaDeGuatemala('p.anulado_en')}, greatest(c.fecha_de_rechazo, p.fecha))
+    else ${diaDeGuatemala('p.anulado_en')} end end`;
+
 const devoluciones = (clienteId: string): SQL => sql`
   select 'v' || v.id, p.fecha, 'devolucion', p.numero || '/' || p.anio_de_numero,
     case when c.id is not null then ${sql.raw(CLASE_DEL_RECIBO)} else ${sql.raw(CLASE_DEL_DOCUMENTO('n'))} end,
-    v.monto, ${sql.raw(BAJA('p'))}
+    v.monto, ${sql.raw(BAJA_DE_DEVOLUCION)}
   from cuentas_por_cobrar.devoluciones_de_saldo v
   join cuentas_por_cobrar.devoluciones p on p.id = v.devolucion_id
   left join cuentas_por_cobrar.cobros c on c.id = v.cobro_id

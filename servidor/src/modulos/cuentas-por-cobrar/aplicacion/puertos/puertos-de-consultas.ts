@@ -10,6 +10,14 @@ export interface FilaDeDocumento {
   saldoCentavos: number;
 }
 
+/** De qué cheque y de qué devolución nació un cargo por lo devuelto. */
+export interface OrigenDeLoDevuelto {
+  cobroId: string;
+  recibo: string;
+  cheque: string | null;
+  devolucionId: string;
+}
+
 export interface FiltroDeDocumentos {
   clienteId?: string;
   clase?: ClaseDeDocumento;
@@ -33,6 +41,8 @@ export interface ConsultasDeDocumentos {
     hoy: string,
   ): Promise<{ filas: FilaDeDocumento[]; total: number }>;
   buscar(id: string): Promise<FilaDeDocumento | null>;
+  /** Nulo si el documento no nació de un cheque rechazado. */
+  origenDeLoDevuelto(documentoId: string): Promise<OrigenDeLoDevuelto | null>;
   /** Los cargos vigentes de ese documento de Libro de ventas, del más antiguo al más nuevo, sin bloquear. */
   cargosVigentesDelDocumento(documentoId: string): Promise<FilaDeDocumento[]>;
 }

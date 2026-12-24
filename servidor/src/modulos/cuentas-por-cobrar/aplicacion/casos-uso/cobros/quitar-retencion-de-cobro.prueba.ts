@@ -33,7 +33,11 @@ const caso = () =>
     retenciones: escenario.retenciones,
     lecturas: escenario.cobros,
     documentos: escenario.documentos,
-    movimientos: { tieneMovimientosVigentes: async () => false, soltarAplicacionesDelAbono: async () => 0 },
+    movimientos: {
+      tieneMovimientosVigentes: async () => false,
+      soltarAplicacionesDelAbono: async () => 0,
+      movimientosDelCargo: async () => [],
+    },
     libro: escenario.libro,
     ajustes,
     publicadorEventos: escenario.publicador,

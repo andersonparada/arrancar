@@ -1,7 +1,9 @@
 import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RechazoPorGuardar, RepositorioDeRechazos } from '../../aplicacion/puertos/puertos-de-rechazos.js';
+import type { LineaDevuelta } from '../../dominio/cobros/cargo-por-devolucion.js';
 import type { Cobro } from '../../dominio/cobros/cobro.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { cobroDeFila } from './cobro.mapeador.js';
@@ -25,14 +27,26 @@ export class RepositorioDeRechazosDrizzle implements RepositorioDeRechazos {
     return filas.map(cobroDeFila);
   }
 
-  async tienenDevoluciones(cobroIds: readonly string[]): Promise<boolean> {
+  async lineasDevueltas(cobroIds: readonly string[]): Promise<LineaDevuelta[]> {
     const filas = await transaccionEnCurso()
-      .select({ id: devolucionesDeSaldo.id })
+      .select({
+        lineaId: devolucionesDeSaldo.id,
+        devolucionId: devoluciones.id,
+        cobroId: devolucionesDeSaldo.cobroId,
+        numero: sql<string>`${devoluciones.numero} || '/' || ${devoluciones.anioDeNumero}`,
+        fecha: devoluciones.fecha,
+        medio: devoluciones.medio,
+        monto: devolucionesDeSaldo.monto,
+      })
       .from(devolucionesDeSaldo)
       .innerJoin(devoluciones, eq(devoluciones.id, devolucionesDeSaldo.devolucionId))
       .where(and(inArray(devolucionesDeSaldo.cobroId, [...cobroIds]), eq(devoluciones.estado, 'vigente')))
-      .limit(1);
-    return filas.length > 0;
+      .orderBy(asc(devoluciones.fecha), asc(devoluciones.anioDeNumero), asc(devoluciones.numero));
+    return filas.map(({ cobroId, monto, ...fila }) => ({
+      ...fila,
+      cobroId: cobroId!,
+      montoCentavos: aCentavos(monto),
+    }));
   }
 
   async cargosPagados(cobroIds: readonly string[]): Promise<string[]> {

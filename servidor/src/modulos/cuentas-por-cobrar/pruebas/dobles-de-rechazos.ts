@@ -6,12 +6,13 @@ import type {
   RechazoPorGuardar,
   RepositorioDeRechazos,
 } from '../aplicacion/puertos/puertos-de-rechazos.js';
+import type { LineaDevuelta } from '../dominio/cobros/cargo-por-devolucion.js';
 import type { Cobro } from '../dominio/cobros/cobro.js';
 import type { CobrosEnMemoria } from './dobles-de-cobros.js';
 
 /** El rechazo sobre los mismos cobros en memoria con que se registraron. */
 export class RechazosEnMemoria implements RepositorioDeRechazos {
-  conDevoluciones = false;
+  devueltas: LineaDevuelta[] = [];
   responsableDelTurno: string | null = null;
 
   constructor(private readonly cobros: CobrosEnMemoria) {}
@@ -24,8 +25,8 @@ export class RechazosEnMemoria implements RepositorioDeRechazos {
     );
   }
 
-  async tienenDevoluciones(): Promise<boolean> {
-    return this.conDevoluciones;
+  async lineasDevueltas(cobroIds: readonly string[]): Promise<LineaDevuelta[]> {
+    return this.devueltas.filter(({ cobroId }) => cobroIds.includes(cobroId));
   }
 
   async cargosPagados(cobroIds: readonly string[]): Promise<string[]> {

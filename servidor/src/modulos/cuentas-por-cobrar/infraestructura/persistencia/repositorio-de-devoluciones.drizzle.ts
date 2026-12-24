@@ -8,6 +8,7 @@ import type { Devolucion, DevolucionNueva, OrigenDeDevolucion } from '../../domi
 import type { RepositorioDeDevoluciones } from '../../aplicacion/puertos/puertos-de-devoluciones.js';
 import type { AnulacionConMotivo } from '../../aplicacion/puertos/puertos-de-saldo-a-favor.js';
 import { devoluciones, devolucionesDeSaldo } from './devoluciones.tablas.js';
+import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
 
 export type FilaDeDevolucion = typeof devoluciones.$inferSelect;
 
@@ -91,6 +92,15 @@ export class RepositorioDeDevolucionesDrizzle implements RepositorioDeDevolucion
         and x.estado = 'vigente' and x.creado_en > d.creado_en
       limit 1`);
     return rows.length > 0;
+  }
+
+  async cargosNacidos(id: string): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .select({ id: documentosDeCartera.id })
+      .from(documentosDeCartera)
+      .innerJoin(devolucionesDeSaldo, eq(devolucionesDeSaldo.id, documentosDeCartera.devolucionDeSaldoId))
+      .where(and(eq(devolucionesDeSaldo.devolucionId, id), eq(documentosDeCartera.estado, 'vigente')));
+    return filas.map((fila) => fila.id);
   }
 
   async tieneVigentesDelCobro(cobroId: string): Promise<boolean> {

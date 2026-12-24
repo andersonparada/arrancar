@@ -8,17 +8,16 @@ import {
   recibosDelCheque,
 } from '../../../dominio/cobros/cheque-rechazado.js';
 import type { Cobro } from '../../../dominio/cobros/cobro.js';
-import { CobroConDevoluciones } from '../../../dominio/cobros/errores-de-rechazo.js';
 import type { CobroConDetalleDto } from '../../dto/cobro.dto.js';
 import { debitarElCheque } from '../../apoyo/cobros/debito-del-cheque.js';
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
 import type { DependenciasDeRechazar } from '../../apoyo/cobros/dependencias-de-rechazos.js';
-import { RastroDelRechazo } from '../../apoyo/cobros/rastro-del-rechazo.js';
+import { RastroDelRechazo, type LoQuePasa } from '../../apoyo/cobros/rastro-del-rechazo.js';
 import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
+import { cargosPorNacer, crearCargos } from '../../apoyo/cobros/cargos-por-devolucion.js';
 import { avisosDelRechazo } from '../../apoyo/cobros/avisos-del-rechazo.js';
 import { anularLoConcedido, type ReciboConSusAplicaciones } from '../../apoyo/cobros/concesiones-del-rechazo.js';
 import { soltarCargo } from '../../apoyo/saldo-a-favor/soltar-cargo.js';
-import type { RechazoPorGuardar } from '../../puertos/puertos-de-rechazos.js';
 import { documentoBloqueado } from '../../apoyo/documentos/dependencias-de-documentos.js';
 import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
@@ -38,8 +37,9 @@ type Recibos = [Cobro, ...Cobro[]];
 /**
  * Registra el rechazo de un cheque cobrado (§8.5 de cartera, §24.8-E), en una sola transacción: el débito en Bancos,
  * las aplicaciones de dinero sin vigencia (los cargos vuelven a deber), las retenciones se quedan (V-7), los recibos
- * `rechazado`, auditoría y evento. Un cheque que salió en dos recibos se rechaza entero. No cobra recargo: ese es una
- * nota de débito aparte (VC-P11).
+ * `rechazado`, auditoría y evento. Un cheque que salió en dos recibos se rechaza entero. Lo que ya se le había devuelto
+ * de ese cheque sigue devuelto y se le cobra con un cargo (CXC-5d). No cobra recargo: ese es una nota de débito aparte
+ * (VC-P11).
  */
 export class RegistrarChequeRechazado extends CasoDeUsoConFuncion<PeticionDeRechazo, CobroConDetalleDto> {
   readonly requisito = requiere('cartera');
@@ -69,10 +69,11 @@ export class RegistrarChequeRechazado extends CasoDeUsoConFuncion<PeticionDeRech
       movimientoDeRechazoId,
       declaroQueSalioDeLaCaja: responsable !== null,
     };
-    await this.revertir(operador, recibos, rechazo);
+    const cargos = await cargosPorNacer(this.dependencias, recibos, fecha);
+    await this.revertir(operador, recibos, { rechazo, cargos });
     const detalle = await detalleDelCobro(this.dependencias.lecturas, pedido.cobroId, []);
     const conBancos = await this.dependencias.entorno.bancosActivo(operador);
-    return { ...detalle, avisos: avisosDelRechazo({ recibos, detalle, conBancos }) };
+    return { ...detalle, avisos: avisosDelRechazo({ recibos, detalle, conBancos, cargos }) };
   }
 
   /** El recibo pedido primero; los demás son del mismo pago. */
@@ -82,7 +83,6 @@ export class RegistrarChequeRechazado extends CasoDeUsoConFuncion<PeticionDeRech
     const pedido = delPago.find(({ id }) => id === cobroId);
     if (!pedido) throw new RecursoNoEncontrado('El cobro');
     const vigentes = recibosDelCheque(pedido, delPago);
-    if (await rechazos.tienenDevoluciones(vigentes.map(({ id }) => id))) throw new CobroConDevoluciones();
     return [pedido, ...vigentes.filter(({ id }) => id !== cobroId)];
   }
 
@@ -97,12 +97,13 @@ export class RegistrarChequeRechazado extends CasoDeUsoConFuncion<PeticionDeRech
   }
 
   /** Bloquea los cargos, deja rastro de cómo estaba todo, revierte y avisa a Libro de ventas. */
-  private async revertir(operador: Operador, recibos: Recibos, rechazo: RechazoPorGuardar): Promise<void> {
+  private async revertir(operador: Operador, recibos: Recibos, loQuePasa: LoQuePasa): Promise<void> {
+    const { rechazo, cargos } = loQuePasa;
     const { rechazos, documentos, publicadorEventos } = this.dependencias;
     const cargoIds = (await rechazos.cargosPagados(rechazo.cobroIds)).sort();
     for (const cargoId of cargoIds) await documentoBloqueado(documentos, cargoId);
     const conSusAplicaciones = await this.conSusAplicaciones(recibos);
-    const eventos = await this.rastro.dejar(operador, conSusAplicaciones, rechazo);
+    const eventos = await this.rastro.dejar(operador, conSusAplicaciones, loQuePasa);
     await rechazos.rechazar(operador, rechazo);
     const { motivo, fecha } = rechazo;
     const concedido = await anularLoConcedido(this.dependencias, operador, {
@@ -111,6 +112,7 @@ export class RegistrarChequeRechazado extends CasoDeUsoConFuncion<PeticionDeRech
       fecha,
     });
     for (const cargoId of cargoIds) await soltarCargo(this.dependencias, operador, cargoId);
+    await crearCargos(this.dependencias, cargos);
     await publicadorEventos.publicar([...eventos, ...concedido]);
   }
 

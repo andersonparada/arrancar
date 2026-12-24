@@ -38,7 +38,11 @@ const caso = () =>
     rechazos,
     lecturas: escenario.cobros,
     documentos: escenario.documentos,
-    movimientos: { tieneMovimientosVigentes: async () => conMovimientos, soltarAplicacionesDelAbono: async () => 0 },
+    movimientos: {
+      tieneMovimientosVigentes: async () => conMovimientos,
+      soltarAplicacionesDelAbono: async () => 0,
+      movimientosDelCargo: async () => [],
+    },
     anulaciones,
     ajustes,
     cruces,
@@ -93,14 +97,41 @@ describe('registrar un cheque rechazado', () => {
     expect(escenario.libro.ordenes).toEqual([]);
   });
 
-  it('no registra nada si de lo que sobró ya se devolvió dinero', async () => {
+  it('de lo ya devuelto nace un cargo, con su aviso, su auditoría y en el evento', async () => {
     const { cobro } = await chequeDepositado();
-    rechazos.conDevoluciones = true;
+    const linea = { lineaId: 'linea', devolucionId: 'devolucion', cobroId: cobro.id, numero: '12/2026' };
+    rechazos.devueltas = [{ ...linea, fecha: '2999-01-07', medio: 'efectivo', montoCentavos: 2000 }];
 
-    await expect(caso().ejecutar(operador, { cobroId: cobro.id, motivo: 'Sin fondos' })).rejects.toMatchObject({
-      codigo: 'cobro_con_devoluciones',
+    const rechazado = await caso().ejecutar(operador, { cobroId: cobro.id, motivo: 'Sin fondos' });
+
+    const cargo = escenario.documentos.lista.at(-1)!;
+    expect(cargo).toMatchObject({
+      tipo: 'devolucion_por_cobrar',
+      numero: '12/2026',
+      totalCentavos: 2000,
+      fechaEmision: '2999-01-07',
+      vencimiento: '2999-01-07',
     });
+    expect(rechazado.avisos?.[0]).toContain('El cliente debe además Q20.00 que ya se le habían devuelto');
+    expect(escenario.auditoria.entradas.at(-1)).toMatchObject({
+      anterior: { cargosPorLoDevuelto: [{ id: cargo.id, monto: '20.00' }] },
+    });
+    expect(escenario.publicador.publicados.at(-1)).toMatchObject({
+      datos: { devoluciones: [{ cargoId: cargo.id, montoCentavos: 2000, fecha: '2999-01-07' }] },
+    });
+  });
+
+  it('sin Bancos no hay débito y el cargo por lo devuelto nace igual', async () => {
+    const { cobro } = await chequeDepositado();
+    escenario.cobros.cobros[0]!.movimientoId = null;
+    escenario.entorno.bancos = false;
+    const linea = { lineaId: 'linea', devolucionId: 'devolucion', cobroId: cobro.id, numero: '1/2026' };
+    rechazos.devueltas = [{ ...linea, fecha: HOY_DE_PRUEBA, medio: 'efectivo', montoCentavos: 500 }];
+
+    await caso().ejecutar(operador, { cobroId: cobro.id, motivo: 'Sin fondos' });
+
     expect(banco.debitos).toEqual([]);
+    expect(escenario.documentos.lista.at(-1)).toMatchObject({ tipo: 'devolucion_por_cobrar', totalCentavos: 500 });
   });
 
   it('no se rechaza dos veces ni un cobro que no existe', async () => {

@@ -87,6 +87,8 @@ const cobro = (cambios: Partial<CobroDelPeriodo>): CobroDelPeriodo => ({
   aplicadoFormalCentavos: 600,
   aplicadoControlCentavos: 0,
   devueltoCentavos: 0,
+  devueltoDeChequesFormalCentavos: 0,
+  devueltoDeChequesControlCentavos: 0,
   fechaDeBaja: null,
   estado: 'vigente',
   motivoDeBaja: null,

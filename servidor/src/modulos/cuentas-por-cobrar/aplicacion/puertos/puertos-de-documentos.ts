@@ -4,7 +4,8 @@ import type { ContrasenaDelCliente } from '../../dominio/contrasena-del-cliente.
 
 /** Lo que llega de Libro de ventas; el resto (id, estado, origen) lo pone el repositorio. */
 export interface DocumentoNuevo {
-  documentoId: string;
+  /** El documento de Libro de ventas; nulo en lo que nace de un cheque rechazado. */
+  documentoId: string | null;
   tipo: string;
   clase: ClaseDeDocumento;
   clienteId: string;
@@ -18,7 +19,8 @@ export interface DocumentoNuevo {
   /** El vencimiento es el de los comprobantes que sustituye y puede ser anterior a la emisión (§6.4). */
   heredaVencimiento?: boolean;
   /** `sin_auxiliar`: viene de «Clientes sin auxiliar» con el id que ya conoce Libro de ventas. */
-  origen?: 'libro_de_ventas' | 'sin_auxiliar';
+  origen?: 'libro_de_ventas' | 'sin_auxiliar' | 'cheque_rechazado';
+  devolucionDeSaldoId?: string;
   /** El día del ingreso; va junto con el origen `sin_auxiliar`. */
   ingresadoEl?: string;
   id?: string;
@@ -70,6 +72,8 @@ export interface MovimientosDeDocumentos {
   tieneMovimientosVigentes(documento: Pick<DocumentoPorCobrar, 'id' | 'clase'>): Promise<boolean>;
   /** Un abono que se anula suelta sus aplicaciones: los cargos vuelven a deber. Devuelve cuántas soltó. */
   soltarAplicacionesDelAbono(abonoId: string): Promise<number>;
+  /** Con qué se movió un cargo, para decir qué anular primero: recibos, notas, castigos y diferencias menores. */
+  movimientosDelCargo(cargoId: string): Promise<string[]>;
 }
 
 /** Un ajuste de diferencia menor como estaba antes de pasar a la factura (§24.8-G); el dinero como texto. */

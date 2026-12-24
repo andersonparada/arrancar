@@ -69,6 +69,8 @@ export interface DatosDelCobroRechazado {
   aplicaciones: AplicacionDeCobroRegistrada[];
   saldoAFavorCentavos: number;
   esAnticipo: boolean;
+  /** Lo ya devuelto de este cheque que vuelve a deberse, con su cargo (CXC-5d). */
+  devoluciones: Array<{ devolucionId: string; cargoId: string; fecha: string; montoCentavos: number }>;
 }
 
 /** El cheque de un cobro fue rechazado. Se publica dentro de su transacción. */

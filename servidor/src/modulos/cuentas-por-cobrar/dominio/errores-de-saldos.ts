@@ -258,3 +258,11 @@ export class RetencionNoVigente extends ReglaDeNegocioInfringida {
     super('Esta retención ya no está aplicada.');
   }
 }
+
+export class DevolucionConCargoMovido extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_con_cargo_movido';
+
+  constructor(movimientos: readonly string[]) {
+    super(`Lo devuelto ya tiene movimientos: ${movimientos.join(', ')}. Anúlelos primero.`);
+  }
+}

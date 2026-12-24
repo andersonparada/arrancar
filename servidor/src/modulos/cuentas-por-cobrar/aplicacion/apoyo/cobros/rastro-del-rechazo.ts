@@ -1,8 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { CargoPorDevolucion } from '../../../dominio/cobros/cargo-por-devolucion.js';
 import { destinoAlRechazar } from '../../../dominio/cobros/cheque-rechazado.js';
 import { CobroRechazado } from '../../../dominio/cobros/eventos-de-cobros.js';
 import { datosDeCobroDto, lineaDeCobroDto, retencionDeCobroDto } from '../../dto/cobro.dto.js';
 import type { RechazoPorGuardar } from '../../puertos/puertos-de-rechazos.js';
+import { cargoEnLaAuditoria } from './cargos-por-devolucion.js';
 import { laMayor, type ReciboConSusAplicaciones } from './concesiones-del-rechazo.js';
 import { RECURSO_DE_COBROS } from './dependencias-de-cobros.js';
 import type { DependenciasDeRechazar } from './dependencias-de-rechazos.js';
@@ -15,17 +17,20 @@ export class RastroDelRechazo {
   async dejar(
     operador: Operador,
     recibos: readonly ReciboConSusAplicaciones[],
-    rechazo: RechazoPorGuardar,
+    { rechazo, cargos }: LoQuePasa,
   ): Promise<CobroRechazado[]> {
     const eventos: CobroRechazado[] = [];
-    for (const recibo of recibos) eventos.push(await this.deUnRecibo(operador, recibo, rechazo));
+    for (const recibo of recibos) {
+      const suyos = cargos.filter(({ cobroId }) => cobroId === recibo.recibo.id);
+      eventos.push(await this.deUnRecibo(operador, recibo, { rechazo, cargos: suyos }));
+    }
     return eventos;
   }
 
   private async deUnRecibo(
     operador: Operador,
     conSusAplicaciones: ReciboConSusAplicaciones,
-    rechazo: RechazoPorGuardar,
+    { rechazo, cargos }: LoQuePasa,
   ): Promise<CobroRechazado> {
     const { recibo } = conSusAplicaciones;
     const { auditoria, lecturas } = this.dependencias;
@@ -41,16 +46,21 @@ export class RastroDelRechazo {
         ...(rechazo.declaroQueSalioDeLaCaja ? { yaSalioDeLaCaja: true } : {}),
         aplicaciones: aplicaciones.map(lineaDeCobroDto),
         retenciones: retenciones.map(retencionDeCobroDto),
+        ...(cargos.length ? { cargosPorLoDevuelto: cargos.map(cargoEnLaAuditoria) } : {}),
       },
       motivo: rechazo.motivo,
     });
-    return eventoDelRechazo(operador, { ...conSusAplicaciones, rechazo });
+    return eventoDelRechazo(operador, { ...conSusAplicaciones, rechazo, cargos });
   }
 }
 
-interface ReciboRechazado extends ReciboConSusAplicaciones {
+/** El rechazo que se va a guardar y los cargos que nacen de lo devuelto. */
+export interface LoQuePasa {
   rechazo: RechazoPorGuardar;
+  cargos: readonly CargoPorDevolucion[];
 }
+
+type ReciboRechazado = ReciboConSusAplicaciones & LoQuePasa;
 
 function eventoDelRechazo(operador: Operador, datos: ReciboRechazado): CobroRechazado {
   const { recibo, rechazo } = datos;
@@ -74,5 +84,13 @@ function eventoDelRechazo(operador: Operador, datos: ReciboRechazado): CobroRech
     })),
     saldoAFavorCentavos: recibo.montoCentavos - aplicado,
     esAnticipo: recibo.anticipo !== null,
+    devoluciones: datos.cargos.map(devolucionDelEvento),
   });
 }
+
+const devolucionDelEvento = ({ devolucionId, id, fecha, montoCentavos }: CargoPorDevolucion) => ({
+  devolucionId,
+  cargoId: id,
+  fecha,
+  montoCentavos,
+});

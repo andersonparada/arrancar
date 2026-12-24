@@ -3,7 +3,7 @@ import type { DocumentoNuevo } from '../../aplicacion/puertos/puertos-de-documen
 import type { DocumentoPorCobrar } from '../../dominio/documento-por-cobrar.js';
 import type { documentosDeCartera } from './documentos-de-cartera.tablas.js';
 
-type Fila = typeof documentosDeCartera.$inferSelect;
+type Fila = typeof documentosDeCartera.$inferSelect & { reciboDeOrigen?: string | null };
 type FilaNueva = Omit<typeof documentosDeCartera.$inferInsert, 'empresaId'>;
 
 /** Convierte entre la fila de `documentos` y el documento del dominio (el dinero en centavos enteros). */
@@ -27,6 +27,8 @@ export const mapeadorDeDocumentoPorCobrar = {
       fechaDeContrasena: fila.fechaDeContrasena,
       fechaProbableDePago: fila.fechaProbableDePago,
       estado: fila.estado,
+      devolucionDeSaldoId: fila.devolucionDeSaldoId,
+      reciboDeOrigen: fila.reciboDeOrigen ?? null,
     };
   },
 

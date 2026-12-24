@@ -15,7 +15,12 @@ import {
   notasDelReporte,
   texto,
 } from './columnas-de-cartera.js';
+import type { Columna } from '../../core/intercambio/aplicacion/columnas.js';
 import type { HojaDeReporte } from './excel-de-reporte-de-cartera.js';
+
+/** Solo si hay algo: qué parte de lo por cobrar es dinero devuelto de cheques y no una venta. */
+const columnaDeLoDevuelto = (total: string): Columna[] =>
+  total === '0.00' ? [] : [dinero('devueltoDeCheques', 'Devuelto de cheques rechazados')];
 
 /** Antigüedad: una columna por tramo, según la configuración de la empresa. */
 type Corte = { corte: string; filtros: string; notas: string[] };
@@ -37,6 +42,7 @@ export function hojaDeAntiguedad(reporte: AntiguedadDto): HojaDeReporte {
     dinero('total', 'Total por cobrar'),
     dinero('aFavor', 'A favor del cliente'),
     dinero('montoQuePodriaEstarPrescrito', 'Podría estar prescrito'),
+    ...columnaDeLoDevuelto(totales.devueltoDeCheques),
   ];
   const celdas = (montos: string[]) => Object.fromEntries(montos.map((monto, i) => [`tramo${i}`, monto]));
   return {
@@ -63,6 +69,7 @@ export function hojaDeSaldosPorCliente(reporte: SaldosPorClienteDto): HojaDeRepo
       dinero('vencido', 'Vencido'),
       dinero('aFavor', 'A favor'),
       dinero('neto', 'Neto'),
+      ...columnaDeLoDevuelto(totales.devueltoDeCheques),
     ],
     filas: [...filas]
       .sort((a, b) => b.posicion.localeCompare(a.posicion))

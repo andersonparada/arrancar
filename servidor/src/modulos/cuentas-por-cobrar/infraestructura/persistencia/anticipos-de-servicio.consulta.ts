@@ -4,16 +4,27 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { AnticipoDeServicio } from '../../dominio/reportes-de-cartera/anticipos-sin-factura.js';
-import { condicionConFactura, condicionSinFactura, TIPO_DEL_DOCUMENTO } from './clase-del-documento.sql.js';
+import {
+  condicionConFactura,
+  condicionDeDevolucion,
+  condicionSinFactura,
+  TIPO_DEL_DOCUMENTO,
+} from './clase-del-documento.sql.js';
 import { cobros } from './cobros.tablas.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
 
+/** Qué cargos cuenta cada suma: lo devuelto de un cheque no es una venta y no liquida el anticipo. */
+const CONDICIONES = {
+  formal: condicionConFactura(TIPO_DEL_DOCUMENTO),
+  control: `${condicionSinFactura(TIPO_DEL_DOCUMENTO)} and not ${condicionDeDevolucion(TIPO_DEL_DOCUMENTO)}`,
+};
+
 /** Lo aplicado hoy a cargos con factura o a los que no la tienen (ventas de control y «Otro cargo»). */
-const aplicadoA = (condicion: 'formal' | 'control') => sql<string>`coalesce((
+const aplicadoA = (condicion: keyof typeof CONDICIONES) => sql<string>`coalesce((
   select sum(a.monto) from cuentas_por_cobrar.aplicaciones_de_cobros a
   join ${documentos} on ${documentos.id} = a.cargo_id
   where a.cobro_id = ${cobros.id} and a.vigente and ${documentos.estado} = 'vigente'
-    and ${sql.raw((condicion === 'formal' ? condicionConFactura : condicionSinFactura)(TIPO_DEL_DOCUMENTO))}), 0)::text`;
+    and ${sql.raw(CONDICIONES[condicion])}), 0)::text`;
 
 const devuelto = sql<string>`coalesce((
   select sum(v.monto) from cuentas_por_cobrar.devoluciones_de_saldo v

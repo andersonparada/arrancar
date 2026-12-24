@@ -150,6 +150,13 @@ export class DevolucionesEnMemoria implements RepositorioDeDevoluciones, Consult
     return this.lista.some((d) => d.estado === 'vigente' && d.origenes.some((o) => o.cobroId === cobroId));
   }
 
+  /** Los cargos nacidos de cada devolución al rechazarse un cheque. */
+  nacidos = new Map<string, string[]>();
+
+  async cargosNacidos(id: string): Promise<string[]> {
+    return this.nacidos.get(id) ?? [];
+  }
+
   depositadosDespues = new Set<string>();
 
   async tieneReciboDepositadoDespues(id: string): Promise<boolean> {

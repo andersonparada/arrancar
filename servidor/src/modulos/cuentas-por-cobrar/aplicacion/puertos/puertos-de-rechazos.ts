@@ -1,4 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { LineaDevuelta } from '../../dominio/cobros/cargo-por-devolucion.js';
 import type { Cobro } from '../../dominio/cobros/cobro.js';
 
 export interface RechazoPorGuardar {
@@ -13,8 +14,8 @@ export interface RechazoPorGuardar {
 export interface RepositorioDeRechazos {
   /** El cobro y los demás de su mismo pago, con las filas bloqueadas para este caso de uso; vacío si no existe. */
   bloquearElPago(cobroId: string): Promise<Cobro[]>;
-  /** Hay una devolución vigente de lo que sobró de alguno de esos cobros. */
-  tienenDevoluciones(cobroIds: readonly string[]): Promise<boolean>;
+  /** Las líneas vigentes de devoluciones que salieron del saldo a favor de esos cobros, sin bloquear la devolución. */
+  lineasDevueltas(cobroIds: readonly string[]): Promise<LineaDevuelta[]>;
   /** Los cargos que esos cobros pagan hoy, sin repetir. */
   cargosPagados(cobroIds: readonly string[]): Promise<string[]>;
   /**

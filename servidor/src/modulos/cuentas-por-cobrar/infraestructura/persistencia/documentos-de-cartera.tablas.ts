@@ -43,6 +43,8 @@ export const documentosDeCartera = esquemaCuentasPorCobrar.table(
     destino: text().notNull().default('cuentas-por-cobrar'),
     /** La venta de control de la que nace el cargo. */
     ventaId: uuid(),
+    /** La línea de devolución de la que nace lo que se cobra de un cheque rechazado. */
+    devolucionDeSaldoId: uuid(),
     clase: text().$type<ClaseDeDocumento>().notNull(),
     tipo: text().notNull(),
     clienteId: uuid().notNull(),

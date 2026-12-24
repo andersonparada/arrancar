@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, getTableColumns, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
@@ -7,8 +7,11 @@ import type {
   ConsultasDeDocumentos,
   FilaDeDocumento,
   FiltroDeDocumentos,
+  OrigenDeLoDevuelto,
   PaginacionDeDocumentos,
 } from '../../aplicacion/puertos/puertos-de-consultas.js';
+import { columnasDeDocumento } from './columnas-de-documento.js';
+import { origenDeLoDevueltoSql } from './origen-de-lo-devuelto.sql.js';
 import { mapeadorDeDocumentoPorCobrar } from './documento-por-cobrar.mapeador.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
 import { aplicadoSql, saldoSql } from './saldos.sql.js';
@@ -56,10 +59,17 @@ export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
     return filas.map(aFila);
   }
 
+  async origenDeLoDevuelto(documentoId: string): Promise<OrigenDeLoDevuelto | null> {
+    const { rows } = await transaccionEnCurso().execute<OrigenDeLoDevuelto & Record<string, unknown>>(
+      origenDeLoDevueltoSql(documentoId),
+    );
+    return rows[0] ?? null;
+  }
+
   private seleccionar(donde: SQL | undefined) {
     return transaccionEnCurso()
       .select({
-        ...getTableColumns(documentos),
+        ...columnasDeDocumento,
         clienteNombre: terceros.nombreMostrar,
         aplicadoTexto: sql<string>`(${aplicado})::text`,
         saldoTexto: sql<string>`(${saldo})::text`,
@@ -73,6 +83,7 @@ export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
 
 /** Una fila de `documentos` con lo que se calcula al leerla. */
 type FilaLeida = typeof documentos.$inferSelect & {
+  reciboDeOrigen: string | null;
   clienteNombre: string;
   aplicadoTexto: string;
   saldoTexto: string;

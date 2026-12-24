@@ -1,6 +1,6 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { DocumentoPorCobrar } from '../../dominio/documento-por-cobrar.js';
-import type { FilaDeDocumento } from '../puertos/puertos-de-consultas.js';
+import type { FilaDeDocumento, OrigenDeLoDevuelto } from '../puertos/puertos-de-consultas.js';
 
 /** El documento como viaja en la API y en la auditoría; el dinero va como texto con dos decimales. */
 export interface DatosDeDocumentoDto {
@@ -22,6 +22,8 @@ export interface DatosDeDocumentoDto {
   fechaDeContrasena: string | null;
   fechaProbableDePago: string | null;
   estado: string;
+  /** Solo lo devuelto de un cheque rechazado: el recibo de ese cheque. */
+  reciboDeOrigen: string | null;
 }
 
 /** Lo anterior con el cliente y lo que se calcula al leer. */
@@ -31,6 +33,8 @@ export interface DocumentoPorCobrarDto extends DatosDeDocumentoDto {
   saldo: string;
   /** Un cargo vigente con saldo cuyo vencimiento ya pasó. */
   vencido: boolean;
+  /** Solo en la ficha de lo devuelto de un cheque rechazado. */
+  loDevuelto?: OrigenDeLoDevuelto | null;
 }
 
 export function datosDeDocumentoDto(documento: DocumentoPorCobrar): DatosDeDocumentoDto {
@@ -52,6 +56,7 @@ export function datosDeDocumentoDto(documento: DocumentoPorCobrar): DatosDeDocum
     fechaDeContrasena: documento.fechaDeContrasena,
     fechaProbableDePago: documento.fechaProbableDePago,
     estado: documento.estado,
+    reciboDeOrigen: documento.reciboDeOrigen ?? null,
   };
 }
 

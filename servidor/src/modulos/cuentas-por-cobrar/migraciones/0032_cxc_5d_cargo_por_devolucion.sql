@@ -1,0 +1,9 @@
+ALTER TABLE "cuentas_por_cobrar"."documentos" DROP CONSTRAINT "documentos_origen_valido";--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."documentos" ADD COLUMN "devolucion_de_saldo_id" uuid;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones_de_saldo" ADD CONSTRAINT "devoluciones_de_saldo_id_cliente_unico" UNIQUE("id","empresa_id","cliente_id");--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."documentos" ADD CONSTRAINT "documentos_devolucion_fk" FOREIGN KEY ("devolucion_de_saldo_id","empresa_id","cliente_id") REFERENCES "cuentas_por_cobrar"."devoluciones_de_saldo"("id","empresa_id","cliente_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "documentos_devolucion_unico" ON "cuentas_por_cobrar"."documentos" USING btree ("devolucion_de_saldo_id") WHERE "cuentas_por_cobrar"."documentos"."devolucion_de_saldo_id" is not null;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."documentos" ADD CONSTRAINT "documentos_devolucion_segun_origen" CHECK (("cuentas_por_cobrar"."documentos"."origen" = 'cheque_rechazado') = ("cuentas_por_cobrar"."documentos"."devolucion_de_saldo_id" is not null));--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."documentos" ADD CONSTRAINT "documentos_tipo_de_cheque_rechazado" CHECK (("cuentas_por_cobrar"."documentos"."origen" = 'cheque_rechazado') = ("cuentas_por_cobrar"."documentos"."tipo" in ('devolucion_por_cobrar', 'devolucion_por_cobrar_de_control'))
+      and ("cuentas_por_cobrar"."documentos"."origen" <> 'cheque_rechazado' or "cuentas_por_cobrar"."documentos"."clase" = 'cargo'));--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."documentos" ADD CONSTRAINT "documentos_origen_valido" CHECK ("cuentas_por_cobrar"."documentos"."origen" in ('libro_de_ventas', 'saldo_inicial', 'venta_de_control', 'sin_auxiliar', 'cheque_rechazado'));

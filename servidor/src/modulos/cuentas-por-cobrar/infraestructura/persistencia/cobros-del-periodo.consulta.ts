@@ -7,7 +7,7 @@ import { clientes } from '../../../terceros/infraestructura/persistencia/cliente
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { FiltroDeCobrosRealizados } from '../../aplicacion/puertos/puertos-de-reportes-de-cartera.js';
 import type { CobroDelPeriodo } from '../../dominio/reportes-de-cartera/cobros-realizados.js';
-import { condicionDeControl, TIPO_DEL_DOCUMENTO } from './clase-del-documento.sql.js';
+import { condicionDeControl, condicionDeDevolucion, TIPO_DEL_DOCUMENTO } from './clase-del-documento.sql.js';
 import { cobros } from './cobros.tablas.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
 import { columnasDeApertura } from './detalle-de-apertura.sql.js';
@@ -20,12 +20,12 @@ const diaDeMedida = (hasta: string): SQL => sql`least(${hasta}::date, ${fechaDeB
 
 const BAJA_DEL_COBRO = 'cuentas_por_cobrar.cobros.fecha_de_rechazo, cuentas_por_cobrar.cobros.fecha_de_anulacion';
 
-/** Lo aplicado a cargos de una clase (un traslado deja viva solo la del cargo de ese día). */
-const aplicadoA = (clase: 'formal' | 'control', corte: SQL) => sql<string>`coalesce((
+/** Lo aplicado a cargos de una clase (un traslado deja viva solo la del cargo de ese día); o solo a lo devuelto. */
+const aplicadoA = (clase: 'formal' | 'control', corte: SQL, condicion = sql`true`) => sql<string>`coalesce((
   select sum(a.monto) from cuentas_por_cobrar.aplicaciones_de_cobros a
   join ${documentos} on ${documentos.id} = a.cargo_id
   where a.cobro_id = ${cobros.id} and ${documentoCuentaAlCorte(corte)}
-    and ${sql.raw(clase === 'control' ? '' : 'not ')}(${sql.raw(condicionDeControl(TIPO_DEL_DOCUMENTO))})
+    and ${sql.raw(clase === 'control' ? '' : 'not ')}(${sql.raw(condicionDeControl(TIPO_DEL_DOCUMENTO))}) and ${condicion}
     and ${vigenteAlCorte({ alias: 'a', fecha: 'a.fecha', baja: BAJA_DEL_COBRO }, corte)}), 0)::text`;
 
 /**
@@ -44,6 +44,14 @@ const devuelto = (corte: SQL) => sql<string>`coalesce((
   where v.cobro_id = ${cobros.id} and d.fecha <= ${corte}
     and (d.estado = 'vigente' or (d.anulado_en at time zone 'America/Guatemala')::date > ${corte})), 0)::text`;
 
+const DE_LO_DEVUELTO = sql.raw(condicionDeDevolucion(TIPO_DEL_DOCUMENTO));
+
+/** De lo aplicado, lo que fue a lo devuelto de cheques rechazados. */
+const aLoDevuelto = (corte: SQL) => ({
+  devueltoDeChequesFormal: aplicadoA('formal', corte, DE_LO_DEVUELTO),
+  devueltoDeChequesControl: aplicadoA('control', corte, DE_LO_DEVUELTO),
+});
+
 const columnas = (corte: SQL) => ({
   ...columnasDeApertura,
   id: cobros.id,
@@ -61,6 +69,7 @@ const columnas = (corte: SQL) => ({
   aplicadoFormal: aplicadoA('formal', corte),
   aplicadoControl: aplicadoA('control', corte),
   devuelto: devuelto(corte),
+  ...aLoDevuelto(corte),
   fechaDeBaja,
   estado: cobros.estado,
   motivoDeBaja: sql<string | null>`coalesce(${cobros.motivoDeAnulacion}, ${cobros.motivoDeRechazo})`,
@@ -91,13 +100,16 @@ const leer = (filtro: FiltroDeCobrosRealizados) =>
     .orderBy(asc(cobros.fecha), asc(cobros.anioDeNumero), asc(cobros.numero));
 
 function aCobro({ monto, retenido: r, aplicadoFormal, aplicadoControl, devuelto: d, ...fila }: Fila): CobroDelPeriodo {
+  const { devueltoDeChequesFormal, devueltoDeChequesControl, ...resto } = fila;
   return {
-    ...fila,
+    ...resto,
     montoCentavos: aCentavos(monto),
     retenidoCentavos: aCentavos(r),
     aplicadoFormalCentavos: aCentavos(aplicadoFormal),
     aplicadoControlCentavos: aCentavos(aplicadoControl),
     devueltoCentavos: aCentavos(d),
+    devueltoDeChequesFormalCentavos: aCentavos(devueltoDeChequesFormal),
+    devueltoDeChequesControlCentavos: aCentavos(devueltoDeChequesControl),
   };
 }
 

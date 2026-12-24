@@ -31,6 +31,8 @@ export interface RepositorioDeDevoluciones {
   /** Las que usan ese movimiento de Bancos, de cualquier estado. */
   delMovimiento(movimientoId: string): Promise<Array<{ estado: Devolucion['estado'] }>>;
   tieneVigentesDelCobro(cobroId: string): Promise<boolean>;
+  /** Los cargos que nacieron de sus líneas al rechazar un cheque. */
+  cargosNacidos(id: string): Promise<string[]>;
   /** Si algún recibo del que salió efectivo se depositó (por el resto) después de ella y el depósito sigue vigente. */
   tieneReciboDepositadoDespues(id: string): Promise<boolean>;
 }

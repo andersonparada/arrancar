@@ -1,3 +1,5 @@
+import { esDevolucionPorCobrar } from '../clase-del-cargo.js';
+
 /** La cartera de una empresa a una fecha de corte, tal como la leen los reportes. Dinero en centavos. */
 
 export const CLASES_DE_CARTERA = ['formal', 'control'] as const;
@@ -120,3 +122,10 @@ export function porClienteYClase(cartera: CarteraAlCorte) {
     (a, b) => a.clienteNombre.localeCompare(b.clienteNombre, 'es') || a.clase.localeCompare(b.clase),
   );
 }
+
+/** Lo por cobrar que es dinero devuelto de cheques rechazados: se muestra aparte para que no se tome por venta. */
+export const devueltoDeCheques = (documentos: readonly DocumentoAlCorte[]): number =>
+  sumar(
+    documentos.filter((documento) => esCargoPorCobrar(documento) && esDevolucionPorCobrar(documento)),
+    ({ saldoCentavos }) => saldoCentavos,
+  );

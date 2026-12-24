@@ -80,12 +80,12 @@ export class EscenarioDeCobrosApi {
   }
 
   /** Registra una factura en el libro (a crédito en la cartera) y la devuelve con su retención esperada si la hay. */
-  async facturar(total = '1120.00'): Promise<FacturaDePrueba> {
+  async facturar(total = '1120.00', cambios: Record<string, unknown> = {}): Promise<FacturaDePrueba> {
     this.consecutivo += 1;
     const lineas = [{ conceptoDeIngresoId: this.escenario.conceptoId, total }];
     const respuesta = await this.propietario.post(
       RUTA_LIBRO,
-      documentoDeVentaDePrueba(this.escenario, { serie: 'C', numero: String(this.consecutivo), lineas }),
+      documentoDeVentaDePrueba(this.escenario, { serie: 'C', numero: String(this.consecutivo), lineas, ...cambios }),
     );
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
     const libro = respuesta.cuerpo.documento.id as string;

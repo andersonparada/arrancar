@@ -1,9 +1,11 @@
+import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import type { Devolucion } from '../../../dominio/devolucion.js';
 import { DevolucionDeReciboDepositado, DevolucionYaAnulada } from '../../../dominio/errores-de-saldos.js';
 import { DevolucionAnulada } from '../../../dominio/eventos-de-saldo.js';
+import { anularCargos, cargosSinMovimientos } from '../../apoyo/devoluciones/cargos-de-la-devolucion.js';
 import {
   RECURSO_DE_DEVOLUCIONES,
   type DependenciasDeDevolver,
@@ -13,7 +15,8 @@ import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 /**
  * Anula una devolución: anula en Bancos el cheque o la nota y devuelve el saldo a favor a sus recibos y notas. Queda
- * anulada con su motivo y en la auditoría con lo que era; nunca se borra.
+ * anulada con su motivo y en la auditoría con lo que era; nunca se borra. Si de ella nacieron cargos al rechazarse un
+ * cheque (CXC-5d), se anulan con ella.
  */
 export class AnularDevolucion extends CasoDeUsoConFuncion<{ id: string; motivo: string }, DevolucionDto> {
   readonly requisito = requiere('cartera');
@@ -22,7 +25,10 @@ export class AnularDevolucion extends CasoDeUsoConFuncion<{ id: string; motivo: 
     super(dependencias.guardia);
   }
 
-  /** @throws MotivoInvalido, RecursoNoEncontrado, DevolucionYaAnulada, DevolucionDeReciboDepositado, BancosNoDisponible */
+  /**
+   * @throws MotivoInvalido, RecursoNoEncontrado, DevolucionYaAnulada, DevolucionDeReciboDepositado,
+   * DevolucionConCargoMovido, BancosNoDisponible
+   */
   protected async correr(operador: Operador, pedido: { id: string; motivo: string }): Promise<DevolucionDto> {
     const motivo = motivoValido(pedido.motivo);
     const { devoluciones, lecturas, publicadorEventos, reloj } = this.dependencias;
@@ -35,11 +41,13 @@ export class AnularDevolucion extends CasoDeUsoConFuncion<{ id: string; motivo: 
     if (efectivo && (await devoluciones.tieneReciboDepositadoDespues(devolucion.id))) {
       throw new DevolucionDeReciboDepositado();
     }
-    const fecha = await reloj.hoy(operador);
+    const cargos = await cargosSinMovimientos(this.dependencias, devolucion.id);
+    const fechaDeAnulacion = await reloj.hoy(operador);
     await this.auditar(devolucion.id, motivo);
-    await this.anularEnBancos(operador, devolucion, { motivo, fecha });
+    await this.anularEnBancos(operador, devolucion, { motivo, fecha: fechaDeAnulacion });
     await devoluciones.anular(devolucion.id, { anuladoPor: operador.usuarioId, motivo });
-    await publicadorEventos.publicar([evento(operador, devolucion, fecha)]);
+    const cargosAnulados = await anularCargos(this.dependencias, operador, { cargos, motivo });
+    await publicadorEventos.publicar([evento(operador, devolucion, { fechaDeAnulacion, cargosAnulados })]);
     return devolucionDto((await lecturas.buscar(pedido.id))!);
   }
 
@@ -70,7 +78,9 @@ export class AnularDevolucion extends CasoDeUsoConFuncion<{ id: string; motivo: 
   }
 }
 
-const evento = (operador: Operador, devolucion: Devolucion, fechaDeAnulacion: string): DevolucionAnulada =>
+type Baja = Pick<EventosDominio['cuentas-por-cobrar.devolucion_anulada'], 'fechaDeAnulacion' | 'cargosAnulados'>;
+
+const evento = (operador: Operador, devolucion: Devolucion, baja: Baja): DevolucionAnulada =>
   new DevolucionAnulada({
     empresaId: operador.empresaId,
     devolucionId: devolucion.id,
@@ -81,5 +91,5 @@ const evento = (operador: Operador, devolucion: Devolucion, fechaDeAnulacion: st
     referencia: devolucion.referencia,
     movimientoId: devolucion.movimientoId,
     origenes: devolucion.origenes,
-    fechaDeAnulacion,
+    ...baja,
   });

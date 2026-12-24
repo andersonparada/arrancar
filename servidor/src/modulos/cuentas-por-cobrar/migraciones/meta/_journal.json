@@ -225,6 +225,13 @@
       "when": 1798072497737,
       "tag": "0031_cxc_3br_controles_permanentes",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798079848168,
+      "tag": "0032_cxc_5d_cargo_por_devolucion",
+      "breakpoints": true
     }
   ]
 }

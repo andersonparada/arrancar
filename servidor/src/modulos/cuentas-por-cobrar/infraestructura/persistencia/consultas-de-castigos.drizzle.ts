@@ -1,3 +1,4 @@
+import { columnasDeDocumento } from './columnas-de-documento.js';
 import { and, count, desc, eq, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
@@ -19,6 +20,7 @@ interface Fila {
   serie: string | null;
   numeroDelDocumento: string;
   tipoDelDocumento: string;
+  reciboDeOrigen: string | null;
 }
 
 const aLeido = async ({ castigo, ...resto }: Fila): Promise<CastigoLeido> => ({
@@ -65,6 +67,7 @@ export class ConsultasDeCastigosDrizzle implements ConsultasDeCastigos {
         serie: documentos.serie,
         numeroDelDocumento: documentos.numero,
         tipoDelDocumento: documentos.tipo,
+        reciboDeOrigen: columnasDeDocumento.reciboDeOrigen,
       })
       .from(castigos)
       .innerJoin(documentos, eq(documentos.id, castigos.cargoId))

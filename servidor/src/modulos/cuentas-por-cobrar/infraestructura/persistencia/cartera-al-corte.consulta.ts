@@ -9,6 +9,7 @@ import type {
   ReciboAlCorte,
 } from '../../dominio/reportes-de-cartera/cartera-al-corte.js';
 import { claseSegunTipo, TIPO_DEL_DOCUMENTO } from './clase-del-documento.sql.js';
+import { etiquetaDelDocumento } from './etiqueta-del-documento.sql.js';
 import { cobros } from './cobros.tablas.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
 import { documentoCuentaAlCorte, saldoSql, vigenteAlCorte } from './saldos.sql.js';
@@ -42,7 +43,7 @@ const columnasDeDocumento = (corte: string) => ({
   clase: claseDelDocumento,
   origen: documentos.origen,
   tipo: documentos.tipo,
-  numero: sql<string>`concat_ws('-', ${documentos.serie}, ${documentos.numero})`,
+  numero: sql<string>`${sql.raw(etiquetaDelDocumento('cuentas_por_cobrar.documentos'))}`,
   fechaEmision: documentos.fechaEmision,
   vencimiento: documentos.vencimiento,
   total: documentos.total,

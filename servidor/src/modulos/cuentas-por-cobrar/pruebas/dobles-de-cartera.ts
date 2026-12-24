@@ -184,6 +184,10 @@ export class MovimientosEnMemoria implements MovimientosDeDocumentos {
     this.soltados.push(abonoId);
     return 1;
   }
+
+  async movimientosDelCargo(): Promise<string[]> {
+    return ['recibo RC-000002'];
+  }
 }
 
 export class ConsultasEnMemoria implements ConsultasDeDocumentos {
@@ -199,6 +203,10 @@ export class ConsultasEnMemoria implements ConsultasDeDocumentos {
     if (!documento) return null;
     const saldoCentavos = this.saldos.get(id) ?? (this.saldados.has(id) ? 0 : documento.totalCentavos);
     return { documento, clienteNombre: 'Cliente de prueba', aplicadoCentavos: 0, saldoCentavos };
+  }
+
+  async origenDeLoDevuelto(): Promise<null> {
+    return null;
   }
 
   async cargosVigentesDelDocumento(documentoId: string): Promise<FilaDeDocumento[]> {

@@ -68,11 +68,12 @@ export function castigoDto(
 ): CastigoDto {
   const propias = recuperaciones.filter((r) => r.castigoId === castigo.id);
   const recuperado = recuperadoDe(propias);
-  const { numero, anioDeNumero, montoCentavos, archivoId, serie, numeroDelDocumento, ...resto } = castigo;
+  const { numero, anioDeNumero, montoCentavos, archivoId, serie, numeroDelDocumento, reciboDeOrigen, ...resto } =
+    castigo;
   return {
     ...resto,
     numero: `${numero}/${anioDeNumero}`,
-    documento: etiquetaDe({ serie, numero: numeroDelDocumento }),
+    documento: etiquetaDe({ serie, numero: numeroDelDocumento, reciboDeOrigen, tipo: castigo.tipoDelDocumento }),
     monto: deCentavos(montoCentavos),
     recuperado: deCentavos(recuperado),
     tieneArchivo: archivoId !== null,

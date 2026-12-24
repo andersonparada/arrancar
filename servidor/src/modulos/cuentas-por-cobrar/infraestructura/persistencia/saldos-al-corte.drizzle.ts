@@ -3,6 +3,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DocumentoConSaldo, SaldosAlCorte } from '../../aplicacion/puertos/puertos-de-aplicaciones.js';
 import type { SaldosDeClientes } from '../../aplicacion/puertos/puertos-de-documentos.js';
+import { columnasDeDocumento } from './columnas-de-documento.js';
 import { mapeadorDeDocumentoPorCobrar } from './documento-por-cobrar.mapeador.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
 import { documentoCuentaAlCorte, saldoSql } from './saldos.sql.js';
@@ -15,7 +16,7 @@ import { documentoCuentaAlCorte, saldoSql } from './saldos.sql.js';
 export class SaldosAlCorteDrizzle implements SaldosAlCorte, SaldosDeClientes {
   async documentosDelCliente(clienteId: string, corte: string | null): Promise<DocumentoConSaldo[]> {
     const filas = await transaccionEnCurso()
-      .select({ documento: documentos, saldoTexto: sql<string>`(${saldoSql(corte)})::text` })
+      .select({ documento: columnasDeDocumento, saldoTexto: sql<string>`(${saldoSql(corte)})::text` })
       .from(documentos)
       .where(and(eq(documentos.clienteId, clienteId), documentoCuentaAlCorte(corte)))
       .orderBy(asc(documentos.fechaEmision), asc(documentos.creadoEn));
