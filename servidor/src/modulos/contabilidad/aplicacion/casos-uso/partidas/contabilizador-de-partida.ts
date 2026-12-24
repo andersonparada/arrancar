@@ -1,3 +1,4 @@
+import type { UsoDeCuenta } from '../../../dominio/errores.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
@@ -34,6 +35,13 @@ export async function cargarPartidaParaCambiar(
   return partida;
 }
 
+/** A mano solo se reversa o se escribe; lo automático lo pide el sistema. */
+function usoDe(partida: Partida): UsoDeCuenta {
+  const { tipo, reversaDeId } = partida.instantanea();
+  if (tipo === 'automatica') return 'automatica';
+  return reversaDeId ? 'reversa_manual' : 'escrita';
+}
+
 /**
  * Hace efectiva una partida: revisa que sus cuentas sigan recibiendo movimientos, deja su período abierto y
  * bloqueado, le da el siguiente número del año de su fecha y la guarda contabilizada. Lo comparten contabilizar,
@@ -61,7 +69,7 @@ export class ContabilizadorDePartida {
     const cuentas = await this.cuentasDe(...lista);
     const periodos = new Map<string, Partida>();
     for (const partida of lista) {
-      exigirCuentasDeMovimientos(partida.lineas, cuentas);
+      exigirCuentasDeMovimientos(partida.lineas, cuentas, usoDe(partida));
       const { ejercicio, mes } = partida.instantanea();
       periodos.set(`${ejercicio}-${mes}`, partida);
     }

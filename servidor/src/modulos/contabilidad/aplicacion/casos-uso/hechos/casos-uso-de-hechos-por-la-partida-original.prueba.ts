@@ -1,5 +1,7 @@
 /** CT-ORI-m, H2 y H3: lo ya contabilizado se reconoce por la línea original, no por el enlace de hoy. */
 import { beforeEach, describe, expect, it } from 'vitest';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { Cuenta } from '../../../dominio/cuenta.js';
 import {
   armarEscenarioDeInventarios,
   compra,
@@ -122,5 +124,22 @@ describe('H3: la nota que fue a «otros ingresos»', () => {
     expect(e.saldo('otros_ingresos')).toBe(0);
     expect(saldoDe(e, nueva)).toBe(0);
     expect(e.saldo('gasto_por_concepto')).toBe(gastoAntes);
+  });
+});
+
+describe('H5: una cuenta inactiva que usó la partida original', () => {
+  it('lo dice con su código y nombre, y qué hacer', async () => {
+    e.enlaces.enlazar('iva_por_rectificar', e.cuentasDeHechos.rectificar.id);
+    await e.avisar(factura());
+    const gasto = (await e.cuentas.buscar(Identificador.desde(e.cuentasDeHechos.gasto.id)))!;
+    await e.cuentas.guardar(Cuenta.reconstruir({ ...gasto.instantanea(), activo: false }));
+    const baja = anulacion('doc-1');
+
+    await e.avisar(baja);
+
+    expect(e.hechos.de(baja.id)?.errorDetalle).toBe(
+      `La cuenta ${gasto.codigo} ${gasto.instantanea().nombre} está inactiva y la usó la partida original. ` +
+        'Reactívela y vuelva a procesar. Si al final queda con saldo, trasládelo.',
+    );
   });
 });
