@@ -14,6 +14,9 @@ interface LineaDeResumen {
 const ALTO_DE_LINEA = 12;
 const ANCHO_DE_BLOQUE = 400;
 const SEGUNDO_BLOQUE = MARGEN + 450;
+/** El título va debajo del «Período» del encabezado, que termina hacia los 85 puntos. */
+const Y_DEL_TITULO = 92;
+const Y_DE_LOS_BLOQUES = Y_DEL_TITULO + 20;
 
 const titulo = (etiqueta: string): LineaDeResumen => ({ etiqueta, titulo: true });
 
@@ -45,7 +48,7 @@ export function bloqueDerecho({ resumen }: DatosDelPdfDelLibro): LineaDeResumen[
 
 function dibujarBloque(pincel: PincelDelPdf, lineas: LineaDeResumen[], x: number): void {
   lineas.forEach((linea, indice) => {
-    const y = 100 + indice * ALTO_DE_LINEA;
+    const y = Y_DE_LOS_BLOQUES + indice * ALTO_DE_LINEA;
     const negrita = linea.titulo === true;
     const caja = { x, y, ancho: ANCHO_DE_BLOQUE };
     pincel.texto(linea.etiqueta, caja, { tamano: 7.5, negrita, maximo: 120 });
@@ -55,7 +58,7 @@ function dibujarBloque(pincel: PincelDelPdf, lineas: LineaDeResumen[], x: number
 
 /** La hoja final del libro: el resumen mensual. */
 export function dibujarHojaDeResumen(pincel: PincelDelPdf, datos: DatosDelPdfDelLibro): void {
-  pincel.texto('Resumen mensual', { x: MARGEN, y: 80, ancho: 400 }, { tamano: 9, negrita: true });
+  pincel.texto('Resumen mensual', { x: MARGEN, y: Y_DEL_TITULO, ancho: 400 }, { tamano: 9, negrita: true });
   dibujarBloque(pincel, bloqueIzquierdo(datos), MARGEN);
   dibujarBloque(pincel, bloqueDerecho(datos), SEGUNDO_BLOQUE);
 }

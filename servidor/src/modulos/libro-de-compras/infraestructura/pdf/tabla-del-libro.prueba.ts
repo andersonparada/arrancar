@@ -17,6 +17,7 @@ interface Trazo {
 function pincelDoble(): { pincel: PincelDelPdf; trazos: Trazo[] } {
   const trazos: Trazo[] = [];
   const pincel = {
+    renglones: (texto: string) => [texto],
     texto: (texto: string, caja: Caja, estilo: Estilo) =>
       trazos.push({ tipo: 'texto', texto, x: caja.x, y: caja.y, estilo }),
     titulo: (texto: string, caja: Caja) => trazos.push({ tipo: 'titulo', texto, x: caja.x, y: caja.y }),

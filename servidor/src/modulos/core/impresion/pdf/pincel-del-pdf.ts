@@ -10,9 +10,11 @@ const NEGRITA = 'negrita';
 const TAMANO_MINIMO = 4;
 /** Lo que no se recorta deja este aire antes de la columna siguiente; si no cabe así, va en dos renglones. */
 const AIRE_DEL_DATO = 3;
-/** Separación entre los dos renglones de un dato partido, y cuánto sube el primero para que quepan en la fila. */
-const PASO_DEL_RENGLON = 5;
-const SUBIDA_DEL_PRIMERO = 1.5;
+/** Lo que hay entre los dos renglones de un dato partido, además del alto de la letra: sin esto se montan. */
+const ENTRE_RENGLONES = 0.5;
+
+/** Cuánto baja el segundo renglón de un dato partido escrito con esa letra. */
+export const pasoDeRenglon = (tamano: number): number => tamano + ENTRE_RENGLONES;
 const SIN_GLIFO = '?';
 
 interface FuenteConGlifos {
@@ -63,15 +65,27 @@ export class PincelDelPdf {
 
   texto(texto: string, caja: Caja, estilo: Estilo): void {
     const { doc } = this;
-    const { tamano, negrita = false, alinear = 'left', color = '#000000' } = estilo;
-    doc.font(negrita ? NEGRITA : REGULAR).fillColor(color);
-    const limpio = this.conGlifos(textoParaElPdf(texto, estilo.maximo ?? 60));
+    const { tamano, alinear = 'left' } = estilo;
+    const limpio = this.preparado(texto, estilo);
     if (estilo.completo) {
       this.entero(limpio, caja, { tamano, alinear });
       return;
     }
     const [visible, tamanoFinal] = this.ajustado(limpio, caja.ancho, estilo);
     doc.fontSize(tamanoFinal).text(visible, caja.x, caja.y, { width: caja.ancho, align: alinear, lineBreak: false });
+  }
+
+  /** En cuántos renglones saldrá un dato que no se recorta, para darle a la fila el alto que pide. */
+  renglones(texto: string, ancho: number, estilo: Estilo): string[] {
+    const limpio = this.preparado(texto, estilo);
+    this.doc.fontSize(estilo.tamano);
+    return this.doc.widthOfString(limpio) <= ancho - AIRE_DEL_DATO ? [limpio] : enDosRenglones(limpio);
+  }
+
+  /** Deja puesta la fuente y devuelve el texto limpio y solo con lo que la fuente tiene. */
+  private preparado(texto: string, { negrita, color = '#000000', maximo = 60 }: Estilo): string {
+    this.doc.font(negrita ? NEGRITA : REGULAR).fillColor(color);
+    return this.conGlifos(textoParaElPdf(texto, maximo));
   }
 
   /** Lo que se escribe en un renglón y a qué tamaño: los números se achican y los textos se recortan. */
@@ -90,18 +104,26 @@ export class PincelDelPdf {
     const ancho = caja.ancho - AIRE_DEL_DATO;
     this.doc.fontSize(tamano);
     const renglones = this.doc.widthOfString(texto) <= ancho ? [texto] : enDosRenglones(texto);
+    // Los dos renglones bajan desde el de la fila: la tabla ya le dio a la fila el alto de dos.
     const mayor = Math.max(...renglones.map((renglon) => this.doc.widthOfString(renglon)));
     this.doc.fontSize(Math.min(tamano, (tamano * ancho) / mayor));
-    const primero = renglones.length === 1 ? caja.y : caja.y - SUBIDA_DEL_PRIMERO;
     renglones.forEach((renglon, indice) => {
       const opciones = { width: ancho, align: alinear, lineBreak: false };
-      this.doc.text(renglon, caja.x, primero + indice * PASO_DEL_RENGLON, opciones);
+      this.doc.text(renglon, caja.x, caja.y + indice * pasoDeRenglon(tamano), opciones);
     });
   }
 
-  /** Un título fijo del programa (no del usuario) que puede ocupar varias líneas dentro de su columna. */
+  /**
+   * Un título fijo del programa (no del usuario) que puede ocupar varias líneas dentro de su columna. Si no cabe
+   * entero en su alto, se achica: un encabezado nunca sale cortado.
+   */
   titulo(texto: string, caja: Caja & { alto: number }, tamano: number): void {
     this.doc.font(NEGRITA).fillColor('#000000').fontSize(tamano);
+    let letra = tamano;
+    while (letra > TAMANO_MINIMO && this.doc.heightOfString(texto, { width: caja.ancho }) > caja.alto) {
+      letra -= 0.25;
+      this.doc.fontSize(letra);
+    }
     this.doc.text(texto, caja.x, caja.y, { width: caja.ancho, height: caja.alto, align: 'center', ellipsis: true });
   }
 
