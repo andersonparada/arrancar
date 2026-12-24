@@ -286,8 +286,8 @@ indemnización).
   **[C14, dictamen del contador, 2026-12-23]** Leyó el Decreto 17-72, art. 28, numeral 2: en el sector agropecuario la tasa va solo sobre
   trabajadores permanentes (más de un año sin interrupción) y exonera a la empresa con menos de 10. Depende de cada empresa, no de la
   actividad sola: **la semilla sigue en `true`** y cada una lo apaga con su motivo. **IRTRA en fincas:** según un
-  boletín sobre el Acuerdo 3-2024 de su Junta Directiva, la agricultura y la ganadería no están afectas; falta leer el texto oficial. El motor no lo puede apagar por empresa: paso propuesto PL-IRTRA
-  (`diseno-empresas-de-ejemplo.md`, punto 18).
+  boletín sobre el Acuerdo 3-2024 de su Junta Directiva, la agricultura y la ganadería no están afectas; falta leer el texto oficial. Cada empresa lo apaga con su motivo desde PL-IRTRA
+  (Planilla `0126`, 2026-12-23; `diseno-empresas-de-ejemplo.md`, punto 18). **PL-INTECAP**, pendiente: en el agro la tasa va solo sobre los permanentes.
 - **[S3] Solo soporte agrega.** `politicasDeSoloAgregarEnLaInstalacion()` deja insertar a cualquier transacción de
   `arrancar_app` (`withCheck true`), y como la lectura toma la versión mayor, una sola fila insertada desde la transacción de
   una cuenta cambiaría la tasa del IGSS o el mínimo de **todas** las cuentas (CWE-284, OWASP A01). Por eso estas tablas
@@ -489,7 +489,7 @@ Para cada trabajador con condición vigente en el período (si cambió de condic
    2, la proyección con parámetros por año. Todo patrono es agente de retención del ISR de sus asalariados, cualquiera que
    sea su régimen [C9]: no choca con la regla del proyecto de no suponer agente retenedor, que se refiere al IVA y al ISR de
    proveedores.
-7. **Aportes patronales** (si `cotiza_igss` [§22]): IGSS patronal, IRTRA e INTECAP (si `aplica_intecap`) sobre la misma base.
+7. **Aportes patronales** (si `cotiza_igss` [§22]): IGSS patronal, IRTRA (si `aplica_irtra`) e INTECAP (si `aplica_intecap`) sobre la misma base.
 8. **Provisiones** (todos, afiliados o no; D3): aguinaldo y bono 14 (1/12 de la base ordinaria), vacaciones (15/360 de la
    base de vacaciones) e indemnización según `planilla.provisiones.indemnizacion` (§10.4; D5); y, si la empresa lo eligió,
    las cuotas omitidas de los no afiliados [C16]. Lo que se paga después con esas naturalezas carga la provisión (§9.3) [C2].
@@ -822,6 +822,8 @@ en PL-23, no antes.
 | `fecha_de_inscripcion` | date | sí | Obligatoria con `inscrita` (check) [§22] |
 | `aplica_intecap` | boolean | no | default `true` (C14: la pantalla no sugiere la exención agrícola) |
 | `motivo_sin_intecap` | text | sí | 10–300; `aplica_intecap or motivo is not null` |
+| `aplica_irtra` | boolean | no | default `true` (PL-IRTRA: depende de la actividad; se avisa a la agrícola, no se apaga sola) |
+| `motivo_sin_irtra` | text | sí | 10–300; `aplica_irtra or motivo is not null` |
 | `actividad_predeterminada` | text | no | Misma lista que el mínimo; la propone a las condiciones |
 | `libro_de_salarios_autorizacion` | text | sí | Número de autorización del MINTRAB |
 
