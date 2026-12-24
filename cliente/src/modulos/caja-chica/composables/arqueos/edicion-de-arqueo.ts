@@ -1,3 +1,4 @@
+import { centavosDeMonto, errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ArqueoSolicitado, DestinoDelFaltante } from '../../servicios/tipos-de-arqueos';
 import { centavosDe, textoConSigno, textoDeCentavos } from '../dinero';
@@ -41,9 +42,8 @@ export function contadoEnCentavos(edicion: EdicionDeArqueo, denominaciones: read
   );
 }
 
-/** Lo que se escribió en «por cambiar» en centavos; vacío o inválido cuenta como cero. */
-export const valoresEnCentavos = (edicion: EdicionDeArqueo): number =>
-  centavosDe(textoDeEdicion(edicion.valoresPorCambiar)) ?? 0;
+/** Lo escrito en «por cambiar» en centavos; vacío es cero, y lo inválido también mientras `faltantes` lo señala. */
+export const valoresEnCentavos = (edicion: EdicionDeArqueo): number => centavosDeMonto(edicion.valoresPorCambiar) ?? 0;
 
 /** Lo que ve el arqueador mientras cuenta; el servidor lo calcula otra vez al registrar. */
 export interface ResultadoDelConteo {
@@ -77,6 +77,8 @@ export function faltantesDelArqueo(
   const faltantes: Record<string, string> = {};
   const cantidadesMalas = Object.values(edicion.cantidades).some((valor) => unidadesDe(valor) === null);
   if (cantidadesMalas) faltantes.conteo = 'Cuente unidades enteras: escriba solo números, de cero en adelante.';
+  const valoresMalos = errorDeMonto(edicion.valoresPorCambiar);
+  if (valoresMalos) faltantes.valoresPorCambiar = valoresMalos;
   if (edicion.comprobantesCompletos === null) {
     faltantes.comprobantesCompletos = 'Diga si los comprobantes del fondo están completos.';
   }

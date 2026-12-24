@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import type { EdicionDeArqueo, ResultadoDelConteo } from '../composables/arqueos/edicion-de-arqueo';
 import type { DestinoDelFaltante } from '../servicios/tipos-de-arqueos';
 import { MAXIMO_DEL_MOTIVO } from '../textos';
@@ -26,6 +27,7 @@ const destinos: { valor: DestinoDelFaltante; texto: string; ayuda: string }[] = 
       v-model="edicion.valoresPorCambiar"
       etiqueta="Cheques y valores por cambiar"
       paso="any"
+      :revisar="errorDeMonto"
       ayuda="Cheques recibidos o valores que el fondo todavía no ha cambiado en el banco. Cuentan junto con el efectivo."
       :error="errores.valoresPorCambiar"
     />

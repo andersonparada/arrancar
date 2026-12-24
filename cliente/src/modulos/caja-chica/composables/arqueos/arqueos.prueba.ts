@@ -58,6 +58,16 @@ describe('lo que falta para registrar el arqueo', () => {
     expect(Object.keys(faltantesDelArqueo(edicion, { tipo: 'sobrante' }))).toEqual(['motivoDeDiferencia']);
   });
 
+  it.each(['-50', '100.005', '1,5'])('rechaza «%s» en cheques y valores por cambiar', (escrito) => {
+    const edicion = { ...edicionDeArqueo(), comprobantesCompletos: true, valoresPorCambiar: escrito };
+    expect(Object.keys(faltantesDelArqueo(edicion, { tipo: 'cuadra' }))).toEqual(['valoresPorCambiar']);
+  });
+
+  it.each(['', '1,000.00', 1000])('acepta «%s» en cheques y valores por cambiar', (escrito) => {
+    const edicion = { ...edicionDeArqueo(), comprobantesCompletos: true, valoresPorCambiar: escrito };
+    expect(faltantesDelArqueo(edicion, { tipo: 'cuadra' })).toEqual({});
+  });
+
   it('rechaza una cantidad que no es un entero', () => {
     const edicion = { ...conteo({ '100.00': '1.5' }), comprobantesCompletos: true };
     expect(faltantesDelArqueo(edicion, { tipo: 'cuadra' })).toHaveProperty('conteo');
@@ -65,6 +75,15 @@ describe('lo que falta para registrar el arqueo', () => {
 });
 
 describe('cuerpo del arqueo', () => {
+  it.each([
+    ['', undefined],
+    ['1,000.00', '1000.00'],
+  ])('con «%s» por cambiar envía %s', (escrito, enviado) => {
+    const edicion = { ...edicionDeArqueo(), valoresPorCambiar: escrito };
+    const cuerpo = cuerpoDelArqueo(edicion, { denominaciones: propuesta.denominaciones, tipo: 'cuadra' });
+    expect(cuerpo.valoresPorCambiar).toBe(enviado);
+  });
+
   it('envía solo lo contado, en centavos', () => {
     const edicion = { ...conteo({ '100.00': 2, '50.00': '', '0.25': '4' }), comprobantesCompletos: true };
     expect(cuerpoDelArqueo(edicion, { denominaciones: propuesta.denominaciones, tipo: 'cuadra' })).toEqual({
