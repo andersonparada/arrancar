@@ -45,7 +45,7 @@ const emit = defineEmits<{ editar: []; eliminar: [] }>();
     <TarjetaBase class="flex h-full flex-col gap-3">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
-          <p class="truncate font-semibold">{{ titulo }}</p>
+          <p class="font-semibold break-words">{{ titulo }}</p>
           <slot name="destacado" />
         </div>
         <div class="flex shrink-0 items-center gap-2">

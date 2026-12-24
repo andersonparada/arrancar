@@ -4,7 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { MedioParaCobrar } from '../composables/edicion-de-cobro';
+import { vueltoTotal, type MedioParaCobrar } from '../composables/edicion-de-cobro';
 import type { DatosDelCobro } from '../composables/usar-cobro';
 import {
   condicionesDisponibles,
@@ -51,6 +51,8 @@ const { eleccion, anticipo, cliente, filas, motivo, motivoTexto, cuenta, pideAnt
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(Math.abs(centavos)));
 const resumen = computed(() => resumenDeLaCondicion(cuenta.value, enMonto));
 const boton = computed(() => textoDelBoton(eleccion.value, cuenta.value.pagado, enMonto(cuenta.value.pagado)));
+/** En el celular el vuelto queda bajo los botones: se repite junto a ellos, para decirlo antes de cobrar. */
+const vuelto = computed(() => (llevaPagos(eleccion.value) ? vueltoTotal(filas.pagos.value) : null));
 const cobrar = () => !problema.value && emit('cobrar', formulario.datos());
 </script>
 
@@ -102,6 +104,9 @@ const cobrar = () => !problema.value && emit('cobrar', formulario.datos());
       <BotonBase tipo="submit" form="formulario-de-cobro" :cargando="cobrando" :deshabilitado="!!problema">
         {{ boton }}
       </BotonBase>
+      <p v-if="vuelto !== null" class="text-center text-xl font-bold tabular-nums sm:hidden">
+        Vuelto: {{ enMonto(vuelto) }}
+      </p>
     </template>
   </VentanaModal>
 </template>

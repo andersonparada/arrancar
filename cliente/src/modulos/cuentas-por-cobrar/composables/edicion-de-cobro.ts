@@ -43,6 +43,12 @@ export function vueltoDelPago(pago: PagoEnEdicion): number | null {
   return recibido - monto;
 }
 
+/** El vuelto de todos los pagos en efectivo; `null` mientras ninguno diga con cuánto le pagan. */
+export function vueltoTotal(pagos: readonly PagoEnEdicion[]): number | null {
+  const vueltos = pagos.map(vueltoDelPago).filter((vuelto): vuelto is number => vuelto !== null);
+  return vueltos.length > 0 ? vueltos.reduce((suma, vuelto) => suma + vuelto, 0) : null;
+}
+
 /**
  * Billetes con los que el cliente suele pagar: el monto exacto y los siguientes redondeos que lo cubren, para llenar
  * «Recibe» con un toque.

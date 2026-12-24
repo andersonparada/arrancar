@@ -4,6 +4,7 @@ import { clasesOfrecidas } from './clases-ofrecidas';
 describe('clases de movimiento por las que se puede filtrar', () => {
   it('sin otros módulos quedan solo las de la bodega', () => {
     expect(Object.keys(clasesOfrecidas(() => false))).toEqual([
+      'saldo_inicial',
       'entrada_manual',
       'salida_por_consumo',
       'salida_de_traslado',

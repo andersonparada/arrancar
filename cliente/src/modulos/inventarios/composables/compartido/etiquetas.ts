@@ -11,6 +11,7 @@ import type { MetodoDeCosteo } from '../../servicios/metodo-de-costeo.api';
 
 /** Cómo se llama cada clase de documento en pantalla. */
 export const ETIQUETAS_DE_CLASE: Record<ClaseDeDocumento, string> = {
+  saldo_inicial: 'Saldo inicial',
   entrada_manual: 'Entrada',
   salida_por_consumo: 'Salida',
   recepcion_de_compra: 'Recepción de compra',

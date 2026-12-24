@@ -1,3 +1,4 @@
+import { hayAlgoEscrito } from './algo-escrito';
 import { computed, reactive, ref, watch, type Ref } from 'vue';
 import { onBeforeRouteLeave, useRoute } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
@@ -21,7 +22,7 @@ function preguntarAntesDeSalir(edicion: EdicionDeDocumento, registrado: Ref<bool
   const avisos = usarAvisos();
   let inicial = JSON.stringify(edicion);
   onBeforeRouteLeave(async () => {
-    if (registrado.value || JSON.stringify(edicion) === inicial) return true;
+    if (registrado.value || JSON.stringify(edicion) === inicial || !hayAlgoEscrito(edicion)) return true;
     return avisos.confirmar({
       titulo: '¿Salir sin registrar?',
       mensaje: 'Lo que escribió en este documento se perderá.',
