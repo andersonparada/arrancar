@@ -2,6 +2,7 @@
  * CXC-5d: el cheque se rechaza cuando lo que sobraba ya se le devolvió al cliente. La devolución sigue vigente y nace un
  * cargo por lo devuelto, que no es una venta.
  */
+import { numeroConAnio } from '../modulos/core/compartido/dominio/numero-con-anio.js';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -52,7 +53,7 @@ describe('rechazar un cheque del que ya se devolvió lo que sobró', () => {
       reciboDeOrigen: cobro.numeroImpreso,
     });
     expect(rechazo.cuerpo.avisos[0]).toBe(
-      `El cliente debe además Q2000.00 que ya se le habían devuelto: Dinero devuelto ${devolucion.numero}/${devolucion.anioDeNumero} (recibo ${cobro.numeroImpreso}).`,
+      `El cliente debe además Q2000.00 que ya se le habían devuelto: Dinero devuelto ${numeroConAnio(devolucion.numero, devolucion.anioDeNumero, '/')} (recibo ${cobro.numeroImpreso}).`,
     );
     expect(Number(await bancos())).toBe(antes - 12000);
     expect((await d.api.get(`${RUTA}/devoluciones/${devolucion.id}`)).cuerpo).toMatchObject({ estado: 'vigente' });

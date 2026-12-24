@@ -1,10 +1,11 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import type { Traslado } from '../../servicios/traslados.api';
 
 /** El número del traslado con su año, como se cita: `3/2026`. */
 export const numeroDeTraslado = (traslado: Pick<Traslado, 'numero' | 'anioDeNumero'>): string =>
-  `${traslado.numero}/${traslado.anioDeNumero}`;
+  numeroConAnio(traslado.numero, traslado.anioDeNumero, '/');
 
 /** Un nombre de finca; nulo cuando el operador no la ve (solo ve la otra punta del traslado). */
 const nombreDeFinca = (nombre: string | null) => nombre ?? 'Otra finca';

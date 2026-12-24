@@ -1,3 +1,4 @@
+import { anioConNumero } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import {
   abrirDocumentoAdjunto,
@@ -76,7 +77,7 @@ export class AbrirArchivoDeCastigo extends CasoDeUsoConFuncion<string, Documento
     return abrirDocumentoAdjunto(this.dependencias.archivos, {
       archivoId: castigo.archivoId,
       recurso: RECURSO_DE_CASTIGOS,
-      nombre: `castigo-${castigo.anioDeNumero}-${castigo.numero}`,
+      nombre: `castigo-${anioConNumero(castigo.anioDeNumero, castigo.numero)}`,
       descripcion: 'El castigo no tiene archivo de respaldo.',
     });
   }

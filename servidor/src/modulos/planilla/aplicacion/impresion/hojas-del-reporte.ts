@@ -1,3 +1,4 @@
+import { numeroConAnio } from '../../../core/compartido/dominio/numero-con-anio.js';
 import type { HojaSimple } from '../../../core/intercambio/aplicacion/puertos/libro-de-excel.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { ReporteDePlanilla, SumasDelReporte } from '../dto/impresion.dto.js';
@@ -39,7 +40,7 @@ function hojaDeLosDatos({ empresa, planilla }: ReporteDePlanilla): HojaSimple {
     filas: [
       ['Empresa', empresa.nombre],
       ['NIT', empresa.nit === null ? '' : nitConGuion(empresa.nit)],
-      ['Planilla', `${planilla.numero}-${planilla.anio}`],
+      ['Planilla', numeroConAnio(planilla.numero, planilla.anio)],
       ['Grupo de pago', planilla.grupo],
       ['Desde', ddmmaaaaConBarras(planilla.desde)],
       ['Hasta', ddmmaaaaConBarras(planilla.hasta)],

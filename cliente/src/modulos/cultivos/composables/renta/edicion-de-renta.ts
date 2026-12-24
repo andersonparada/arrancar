@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Asignacion, DatosDeRentaEnEspecie } from '../../servicios/asignaciones.api';
@@ -61,7 +62,7 @@ export interface NombresDeLaRenta {
 
 /** El número que ve el operador, igual que en Parcelas: «3-2026» para el contrato 3 del año. */
 export const numeroDeContrato = (contrato: Pick<ContratoParaRenta, 'anioDeNumero' | 'numero'>): string =>
-  `${contrato.numero}-${contrato.anioDeNumero}`;
+  numeroConAnio(contrato.numero, contrato.anioDeNumero);
 
 /**
  * Lo mismo que el servidor: cantidad (hasta 4 decimales) × valor (hasta 6), en centavos y con la mitad hacia arriba.

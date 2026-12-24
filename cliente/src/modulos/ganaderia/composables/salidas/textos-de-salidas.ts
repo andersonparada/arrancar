@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import type { CausaDeBaja, SoporteDeBaja, TipoDeBaja } from '../../servicios/bajas.api';
 import type { ClaseDeDocumento } from '../../servicios/documentos-de-respaldo.api';
 import type { ModuloDeDocumentoDeVenta } from '../../servicios/ventas.api';
@@ -79,4 +80,4 @@ export const AYUDA_POR_TIPO_DE_BAJA: Record<Exclude<TipoDeBaja, 'venta'>, string
 };
 
 /** Cómo se lee el número de una compra o una venta: «12/2026». */
-export const numeroDeSalida = (numero: number, anio: number): string => `${numero}/${anio}`;
+export const numeroDeSalida = (numero: number, anio: number): string => numeroConAnio(numero, anio, '/');

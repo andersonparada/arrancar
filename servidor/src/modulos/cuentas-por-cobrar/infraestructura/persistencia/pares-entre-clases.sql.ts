@@ -27,7 +27,7 @@ const DEL_COMPROBANTE = (origen: string) => `', del comprobante ' || ${ETIQUETA(
 const aplicacionesDeCobros = (clienteId: string): SQL => sql`
   select a.id, case when a.trasladada_de_id is null then 'cruce' else 'traslado' end as concepto,
     case when a.trasladada_de_id is null
-      then concat_ws(' · ', x.numero || '/' || x.anio_de_numero, 'recibo ' || ${sql.raw(RECIBO)}, ${sql.raw(ETIQUETA('d'))})
+      then concat_ws(' · ', concat_ws('/', x.numero, nullif(x.anio_de_numero, 0)), 'recibo ' || ${sql.raw(RECIBO)}, ${sql.raw(ETIQUETA('d'))})
       else 'recibo ' || ${sql.raw(RECIBO)} || ${sql.raw(DEL_COMPROBANTE('o'))} end as documento,
     ${sql.raw(CLASE_DEL_RECIBO)} as origen, ${sql.raw(CLASE_DEL_DOCUMENTO('d'))} as destino, a.monto,
     greatest(a.fecha, ${sql.raw(DIA_DE_ENTRADA('d'))}) as inicio,

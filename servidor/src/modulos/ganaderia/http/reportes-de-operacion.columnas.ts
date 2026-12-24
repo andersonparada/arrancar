@@ -1,3 +1,4 @@
+import { numeroConAnio } from '../../core/compartido/dominio/numero-con-anio.js';
 import type { BajasConSoporteDto } from '../aplicacion/casos-uso/reportes/bajas-con-soporte.js';
 import type { ComprasYVentasDto } from '../aplicacion/casos-uso/reportes/compras-y-ventas.js';
 import type { GananciaDePesoDto } from '../aplicacion/casos-uso/reportes/ganancia-de-peso.js';
@@ -145,7 +146,7 @@ const delaCompra = ({ compra }: KardexDelAnimalDto): LineaDeKardex[] =>
         {
           fecha: compra.compra.fecha,
           clase: 'Compra',
-          detalle: `${compra.compra.numero}/${compra.compra.anioDeNumero} a ${compra.compra.proveedor}: ${compra.lineas.length} línea(s) del libro, ${compra.documentos.length} documento(s)`,
+          detalle: `${numeroConAnio(compra.compra.numero, compra.compra.anioDeNumero, '/')} a ${compra.compra.proveedor}: ${compra.lineas.length} línea(s) del libro, ${compra.documentos.length} documento(s)`,
         },
       ]
     : [];

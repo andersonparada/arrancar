@@ -1,3 +1,4 @@
+import { anioConNumero } from '@/modulos/core/utilidades/numero-con-anio';
 import { problemaDelDocumento, type ReglasDeDocumento } from '@/modulos/core/utilidades/documentos';
 import type { Baja, CausaDeBaja, TipoDeActa } from '../../servicios/bajas.api';
 import { CAUSAS_DE_BAJA } from './edicion-de-baja';
@@ -23,7 +24,8 @@ export const problemaDelArchivoDeBaja = (archivo: Pick<File, 'type' | 'size' | '
   problemaDelDocumento(archivo, PDF_O_FOTO);
 
 /** `2026-0001`: el número del acta como se imprime. */
-export const numeroDelActa = (anio: number, numero: number): string => `${anio}-${String(numero).padStart(4, '0')}`;
+export const numeroDelActa = (anio: number, numero: number): string =>
+  anioConNumero(anio, String(numero).padStart(4, '0'));
 
 export const tituloDelActa = (causa: CausaDeBaja): string => (causa === 'venta' ? 'Acta de venta' : 'Acta de baja');
 

@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import type { PartidaDeOrigen } from '../servicios/partidas-de-origen.api';
 
 interface SesionQuePuede {
@@ -17,7 +18,7 @@ export interface EnlaceDePartida {
 /** «Ver partida»; si el documento tiene varias, cada una con su número para distinguirlas. */
 export function enlacesDePartidas(partidas: readonly PartidaDeOrigen[]): EnlaceDePartida[] {
   const conNumero = ({ numero, anioDeNumero }: PartidaDeOrigen): string =>
-    numero === null ? 'Ver partida en borrador' : `Ver partida ${numero}/${anioDeNumero}`;
+    numero === null ? 'Ver partida en borrador' : `Ver partida ${numeroConAnio(numero, anioDeNumero, '/')}`;
   return partidas.map((partida) => ({
     texto: partidas.length === 1 ? 'Ver partida' : conNumero(partida),
     destino: { name: 'contabilidad.partidas.ficha', params: { partidaId: partida.id } },

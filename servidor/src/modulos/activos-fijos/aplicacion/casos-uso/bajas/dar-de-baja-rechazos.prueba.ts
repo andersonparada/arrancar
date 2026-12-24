@@ -1,3 +1,4 @@
+import { anioConNumero } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { BajaInvalida } from '../../../dominio/errores-de-baja.js';
@@ -90,7 +91,8 @@ describe('DarDeBaja: lo que rechaza', () => {
 
     const [pedido] = e.separador.pedidos;
     expect(pedido).toMatchObject({ cantidad: 3, causa: 'baja', fecha: baja.fecha });
-    expect(pedido!.motivo).toContain(`${baja.anioDeNumero}-${String(baja.numero).padStart(4, '0')}`);
+    // Sin reinicio anual el acta no lleva año: nunca «0-0001» (3O5).
+    expect(pedido!.motivo).toContain(`acta ${anioConNumero(baja.anioDeNumero, String(baja.numero).padStart(4, '0'))}`);
     expect(baja.activo.id).not.toBe(sillas.id.valor);
     expect(sillas.instantanea()).toMatchObject({ cantidad: 27, estado: 'en_uso' });
     expect(e.activos.registros.get(baja.activo.id)!.instantanea()).toMatchObject({

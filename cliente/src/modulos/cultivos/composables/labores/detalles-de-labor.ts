@@ -1,3 +1,4 @@
+import { anioConNumero } from '@/modulos/core/utilidades/numero-con-anio';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
@@ -21,7 +22,7 @@ export const OPCIONES_DE_ORIGEN_DE_COSTO: Record<string, string> = {
 };
 
 /** El número que ve el operador: «2026-15» para la labor 15 del año. */
-export const numeroDeLabor = (labor: Pick<Labor, 'anio' | 'numero'>): string => `${labor.anio}-${labor.numero}`;
+export const numeroDeLabor = (labor: Pick<Labor, 'anio' | 'numero'>): string => anioConNumero(labor.anio, labor.numero);
 
 /**
  * El costo que el auxiliar carga y revierte: jornales más prestaciones y cuotas patronales (en centavos, sin errores de

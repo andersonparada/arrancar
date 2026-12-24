@@ -1,3 +1,4 @@
+import { numeroConAnio } from '../../../core/compartido/dominio/numero-con-anio.js';
 import type { Boleta, FilaDeBoleta } from '../../aplicacion/impresion/boleta-de-pago.js';
 import type { EmpresaParaImprimir, PlanillaParaImprimir } from '../../aplicacion/dto/impresion.dto.js';
 import type { PincelDelPdf } from '../../../core/impresion/pdf/pincel-del-pdf.js';
@@ -69,7 +70,7 @@ export class HojaDeBoleta {
       { ...derecha, y: MARGEN },
       { tamano: 12, negrita: true, alinear: 'right' },
     );
-    const numero = `No. ${boleta.numero} · Planilla ${planilla.numero}-${planilla.anio}`;
+    const numero = `No. ${boleta.numero} · Planilla ${numeroConAnio(planilla.numero, planilla.anio)}`;
     pincel.texto(numero, { ...derecha, y: MARGEN + 16 }, { tamano: 8, alinear: 'right' });
     pincel.texto(rotulo, { ...derecha, y: MARGEN + 28 }, { tamano: 8, negrita: true, alinear: 'right' });
     pincel.linea({ x: MARGEN, y: MARGEN + 44 }, ANCHO, 1);

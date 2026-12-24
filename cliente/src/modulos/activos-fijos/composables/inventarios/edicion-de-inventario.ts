@@ -1,3 +1,4 @@
+import { anioConNumero } from '@/modulos/core/utilidades/numero-con-anio';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
@@ -63,7 +64,7 @@ export function faltaConfirmarPendientes(edicion: EdicionDeCierre, conteo: Conte
 
 /** «Inventario 2027-0003», con el número como se imprime. */
 export const tituloDeInventario = (inventario: Pick<InventarioResumen, 'numero' | 'anioDeNumero'>): string =>
-  `Inventario ${inventario.anioDeNumero}-${String(inventario.numero).padStart(4, '0')}`;
+  `Inventario ${anioConNumero(inventario.anioDeNumero, String(inventario.numero).padStart(4, '0'))}`;
 
 export const dondeSeCuenta = (inventario: Pick<InventarioResumen, 'localidadNombre'>): string =>
   inventario.localidadNombre ?? 'Toda la empresa';

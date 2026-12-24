@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import type { ConstanciaDeEntrega, Pago, ReciboDelPago, Retiro } from '../../servicios/pagos.tipos';
 
 /** Los recibos de un pago de un retiro que aún esperan que la persona firme o ponga huella. */
@@ -25,7 +26,7 @@ export function gruposParaFirmar(pagos: readonly Pago[], retirosIds: ReadonlySet
     .filter((p) => p.estado === 'vigente' && p.retiroId !== null && retirosIds.has(p.retiroId))
     .map((p) => ({
       pagoId: p.id,
-      numero: `${p.numero}-${p.anio}`,
+      numero: numeroConAnio(p.numero, p.anio),
       retiroId: p.retiroId as string,
       pendientes: p.recibos
         .filter(esPendiente)

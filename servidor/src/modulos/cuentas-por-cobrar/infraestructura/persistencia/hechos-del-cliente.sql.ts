@@ -70,7 +70,7 @@ const BAJA_DE_DEVOLUCION = `case p.estado when 'anulado' then
     else ${diaDeGuatemala('p.anulado_en')} end end`;
 
 const devoluciones = (clienteId: string): SQL => sql`
-  select 'v' || v.id, p.fecha, 'devolucion', p.numero || '/' || p.anio_de_numero,
+  select 'v' || v.id, p.fecha, 'devolucion', concat_ws('/', p.numero, nullif(p.anio_de_numero, 0)),
     case when c.id is not null then ${sql.raw(CLASE_DEL_RECIBO)} else ${sql.raw(CLASE_DEL_DOCUMENTO('n'))} end,
     v.monto, ${sql.raw(BAJA_DE_DEVOLUCION)}
   from cuentas_por_cobrar.devoluciones_de_saldo v

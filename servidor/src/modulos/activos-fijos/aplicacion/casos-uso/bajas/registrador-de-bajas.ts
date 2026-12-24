@@ -1,3 +1,4 @@
+import { anioConNumero } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
@@ -97,7 +98,7 @@ export class RegistradorDeBajas {
     if (pedida > delActivo)
       throw new BajaInvalida(`${codigo} tiene ${delActivo} unidades: no se pueden dar de baja ${pedida}.`);
     if (pedida === delActivo) return original;
-    const numero = `${acta.anioDeNumero}-${String(acta.numero).padStart(4, '0')}`;
+    const numero = anioConNumero(acta.anioDeNumero, String(acta.numero).padStart(4, '0'));
     const porFaltante = solicitud.causa === 'faltante_de_inventario';
     const parte = await this.dependencias.separador.separar(operador, {
       origen: original,

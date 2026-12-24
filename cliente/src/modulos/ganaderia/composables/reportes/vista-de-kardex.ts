@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import type { KardexDelAnimal, SeccionDelKardex } from '../../servicios/reportes.api';
 import { pesoParaMostrar, type UnidadDePeso } from '../animales/conversion-de-peso';
 import { NOMBRES_DE_ORIGEN, NOMBRES_DE_PROPOSITO } from '../animales/textos-de-animales';
@@ -34,7 +35,10 @@ function deLaEntrada({ ficha, compra }: KardexDelAnimal): Linea[] {
   const alta = linea(ficha.fechaDeAlta, 'Alta', NOMBRES_DE_ORIGEN[ficha.origen]);
   if (!compra) return [alta];
   const { numero, anioDeNumero, proveedor, fecha } = compra.compra;
-  const detalle = unir(`N.º ${numero}/${anioDeNumero} a ${proveedor}`, `${compra.documentos.length} documento(s)`);
+  const detalle = unir(
+    `N.º ${numeroConAnio(numero, anioDeNumero, '/')} a ${proveedor}`,
+    `${compra.documentos.length} documento(s)`,
+  );
   return [alta, linea(fecha, 'Compra', detalle)];
 }
 

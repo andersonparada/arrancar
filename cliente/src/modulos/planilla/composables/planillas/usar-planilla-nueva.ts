@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import { ref, watch, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import type { GrupoDePago } from '../../servicios/grupos-de-pago.api';
@@ -43,7 +44,7 @@ export function usarPlanillaNueva(grupos: () => GrupoDePago[]) {
     cerrada: planillaNuevaCerrada,
     validar: problemasDePlanillaNueva,
     enviar: (edicion) => apiPlanillas.crear(datosDePlanillaNueva(edicion)),
-    exito: (planilla) => `Planilla ${planilla.numero}-${planilla.anio} creada.`,
+    exito: (planilla) => `Planilla ${numeroConAnio(planilla.numero, planilla.anio)} creada.`,
     alTerminar: (planilla) =>
       void router.push({ name: 'planilla.planillas.ficha', params: { planillaId: planilla.id } }),
   });

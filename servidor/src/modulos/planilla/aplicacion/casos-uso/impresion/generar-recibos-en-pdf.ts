@@ -1,3 +1,4 @@
+import { anioConNumero } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { DemasiadosRecibosParaElPdf, PlanillaNoImprimible } from '../../../dominio/errores-de-impresion.js';
@@ -47,7 +48,7 @@ export function recibosPedidos(
 }
 
 const nombreDelArchivo = (planilla: PlanillaParaImprimir, recibos: ReciboImprimible[]): string => {
-  const base = `${planilla.anio}-${planilla.numero}`;
+  const base = anioConNumero(planilla.anio, planilla.numero);
   const [unico] = recibos;
   return recibos.length === 1 && unico ? `recibo-${base}-${unico.numero}.pdf` : `recibos-${base}.pdf`;
 };

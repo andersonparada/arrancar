@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import type {
   FilaDeInmuebleDeReporte,
   PagadorDelIusi,
@@ -55,7 +56,7 @@ const avaluoDe = (valor: ValorDeReporte | null, formatos: Formatos): string =>
 function pagador(contrato: PagadorDelIusi): string {
   const clase = etiquetaDe(ETIQUETAS_DE_CLASE, contrato.clase);
   const quien = etiquetaDe(ETIQUETAS_DE_PAGADOR_DEL_IUSI, contrato.iusiACargoDe);
-  return `${quien} (${clase} ${contrato.contratoNumero}/${contrato.contratoAnio})`;
+  return `${quien} (${clase} ${numeroConAnio(contrato.contratoNumero, contrato.contratoAnio, '/')})`;
 }
 
 function filaDeInmueble(fila: FilaDeInmuebleDeReporte, formatos: Formatos): FilaDeVista {

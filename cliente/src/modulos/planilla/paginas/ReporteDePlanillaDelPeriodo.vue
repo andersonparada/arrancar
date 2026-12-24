@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import { computed } from 'vue';
 import { FileSpreadsheet, Printer } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -35,7 +36,7 @@ const aviso = computed(() => (reporte.value ? avisoDeImpresion(reporte.value.pla
 const lineasDeImpresion = computed(() => {
   const datos = reporte.value?.planilla;
   if (!datos) return [];
-  const periodo = `Planilla ${datos.numero}-${datos.anio} · ${datos.grupo} · ${NOMBRES_DE_ESTADO[datos.estado]}`;
+  const periodo = `Planilla ${numeroConAnio(datos.numero, datos.anio)} · ${datos.grupo} · ${NOMBRES_DE_ESTADO[datos.estado]}`;
   return [
     periodo,
     `Período: ${formatearFecha(datos.desde)} al ${formatearFecha(datos.hasta)} · Pago: ${formatearFecha(datos.fechaDePago)}`,

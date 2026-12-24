@@ -1,3 +1,4 @@
+import { anioConNumero } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { PlanillaSinRecibos } from '../../../dominio/errores-de-planilla.js';
 import { armarReporteDePlanilla } from '../../impresion/reporte-de-planilla.js';
@@ -49,7 +50,7 @@ export class ExportarReporteDePlanilla {
     const reporte = await armar(this.dependencias, operador, solicitud);
     const { anio, numero } = reporte.planilla;
     return {
-      nombre: `planilla-${anio}-${numero}.xlsx`,
+      nombre: `planilla-${anioConNumero(anio, numero)}.xlsx`,
       contenido: await this.dependencias.excel.escribirVarias(hojasDelReporte(reporte)),
     };
   }

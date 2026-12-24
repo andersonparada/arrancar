@@ -1,3 +1,4 @@
+import { numeroConAnio } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
@@ -84,7 +85,7 @@ export class GenerarArchivoDeBanca {
     const renglones = vigentes.map((recibo, i) => renglonDe(recibo, deHoy[i]));
     return {
       pagoId: pago.id,
-      numeroDelPago: `${pago.numero}/${pago.anio}`,
+      numeroDelPago: numeroConAnio(pago.numero, pago.anio, '/'),
       registros: renglones.length,
       total: deCentavos(pago.montoCentavos),
       renglones,

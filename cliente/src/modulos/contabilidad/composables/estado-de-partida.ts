@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import type { EstadoDePartida, Partida } from '../servicios/partidas.api';
 
 /** Lo que la pantalla necesita saber de quien opera y de la empresa para ofrecer acciones. */
@@ -76,7 +77,7 @@ export function accionesDePartida(partida: Partida, contexto: ContextoDeAcciones
 /** Cómo se nombra la partida en un título: «Partida 12/2026» o «Borrador» cuando todavía no tiene número. */
 export function nombreDePartida(partida: Pick<Partida, 'numero' | 'anioDeNumero' | 'estado'>): string {
   if (partida.numero === null) return partida.estado === 'por_aprobar' ? 'Partida por aprobar' : 'Borrador de partida';
-  return `Partida ${partida.numero}/${partida.anioDeNumero}`;
+  return `Partida ${numeroConAnio(partida.numero, partida.anioDeNumero, '/')}`;
 }
 
 /** El período contable de la partida: «Mayo 2026» no, sino «5/2026»; el mes 13 es el de cierre del ejercicio. */

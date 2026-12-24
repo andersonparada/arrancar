@@ -1,3 +1,4 @@
+import { numeroConAnio } from '../../core/compartido/dominio/numero-con-anio.js';
 import type { Columna } from '../../core/intercambio/aplicacion/columnas.js';
 import type {
   FilaDeInmuebleDeReporteDto,
@@ -73,7 +74,7 @@ const paga = ({
   iusiACargoDe,
   contraparte,
 }: FilaDeInmuebleDeReporteDto['pagadoresDelIusi'][number]) =>
-  `Contrato ${contratoNumero}/${contratoAnio} (${contraparte}): ${rotulo(ROTULOS.quienPagaElIusi, iusiACargoDe)}`;
+  `Contrato ${numeroConAnio(contratoNumero, contratoAnio, '/')} (${contraparte}): ${rotulo(ROTULOS.quienPagaElIusi, iusiACargoDe)}`;
 
 const datosDelInmueble = (fila: FilaDeInmuebleDeReporteDto) => ({
   inmueble: fila.nombre,

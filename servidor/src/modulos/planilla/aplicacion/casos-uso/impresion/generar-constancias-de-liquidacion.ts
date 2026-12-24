@@ -1,3 +1,4 @@
+import { numeroConAnio, anioConNumero } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ConstanciaSoloDeFiniquito } from '../../../dominio/errores-de-impresion.js';
 import type {
@@ -40,7 +41,7 @@ export class GenerarConstanciasDeLiquidacion {
       // El PDF se genera dentro de la transacción: si falla, la impresión no cuenta ni deja rastro (§26.2, condición b).
       const contenido = await this.dependencias.generador.generar(datos);
       const { anio, numero } = datos.planilla;
-      return { nombre: `constancias-${anio}-${numero}.pdf`, contenido };
+      return { nombre: `constancias-${anioConNumero(anio, numero)}.pdf`, contenido };
     });
   }
 
@@ -111,7 +112,7 @@ export class GenerarConstanciasDeLiquidacion {
       registroId: recibo.id,
       accion: 'imprimir',
       anterior: {
-        planilla: `${planilla.numero}-${planilla.anio}`,
+        planilla: numeroConAnio(planilla.numero, planilla.anio),
         recibo: recibo.numero,
         impresion: emision.impresiones,
         version: emision.versionDelTexto,

@@ -1,3 +1,4 @@
+import { anioConNumero } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirListaCompleta, exigirPeriodo } from '../../../dominio/errores-de-reportes.js';
 import { fincasDelReporte, type DependenciasDeReportes, type ReporteDeGanaderia } from './dependencias-de-reportes.js';
@@ -36,7 +37,7 @@ export interface GuiasDeMovilizacionDto {
 
 const MAXIMO_POR_CLASE = 2000;
 
-const numeroDe = (anio: number, numero: number): string => `${anio}-${numero}`;
+const numeroDe = (anio: number, numero: number): string => anioConNumero(anio, numero);
 
 /** Reporte «Guías de movilización» (§13): compras, ventas y traslados entre fincas, con y sin guía. */
 export class GuiasDeMovilizacionReporte implements ReporteDeGanaderia<FiltroDeGuias, GuiasDeMovilizacionDto> {

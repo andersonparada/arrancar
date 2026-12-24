@@ -1,3 +1,4 @@
+import { numeroConAnio } from '../../../core/compartido/dominio/numero-con-anio.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
 import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
@@ -133,7 +134,7 @@ function armarConstanciaCon(
     recibo.avisos.flatMap((aviso) =>
       AVISOS_DESTACADOS_V1.has(aviso.codigo) === destacados ? (datos.notaDe(aviso, recibo) ?? []) : [],
     );
-  const numero = datos.ordinaria === null ? '' : ` ${datos.ordinaria.numero}/${datos.ordinaria.anio}`;
+  const numero = datos.ordinaria === null ? '' : ` ${numeroConAnio(datos.ordinaria.numero, datos.ordinaria.anio, '/')}`;
   const salarios = `Los salarios, séptimos y asuetos hasta el ${datos.fechaDeFin} se pagan en la planilla ordinaria${numero} de su período.`;
   return {
     ...boleta,

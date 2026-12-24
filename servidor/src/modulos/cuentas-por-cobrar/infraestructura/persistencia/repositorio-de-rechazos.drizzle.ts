@@ -33,7 +33,7 @@ export class RepositorioDeRechazosDrizzle implements RepositorioDeRechazos {
         lineaId: devolucionesDeSaldo.id,
         devolucionId: devoluciones.id,
         cobroId: devolucionesDeSaldo.cobroId,
-        numero: sql<string>`${devoluciones.numero} || '/' || ${devoluciones.anioDeNumero}`,
+        numero: sql<string>`concat_ws('/', ${devoluciones.numero}, nullif(${devoluciones.anioDeNumero}, 0))`,
         fecha: devoluciones.fecha,
         medio: devoluciones.medio,
         monto: devolucionesDeSaldo.monto,

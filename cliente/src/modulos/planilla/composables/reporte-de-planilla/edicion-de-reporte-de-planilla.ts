@@ -1,3 +1,4 @@
+import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import type { ColumnaDelReporte, FilaDelReporte, TipoDeConcepto } from '../../servicios/reporte-de-planilla.api';
 import type { EstadoDePlanilla, PlanillaDeLista } from '../../servicios/planillas.api';
 
@@ -51,7 +52,7 @@ export function etiquetaDePlanilla(
   fecha: (valor: string) => string,
 ): string {
   const partes = [
-    `${planilla.numero}-${planilla.anio}`,
+    numeroConAnio(planilla.numero, planilla.anio),
     nombreDelGrupo,
     `del ${fecha(planilla.desde)} al ${fecha(planilla.hasta)}`,
     NOMBRES_DE_ESTADO[planilla.estado],
