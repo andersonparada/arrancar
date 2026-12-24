@@ -56,6 +56,7 @@ class RetirosDeLaPrueba {
             destinoDelFaltante: null,
             fechaDeAnulacion: null,
             motivoDeAnulacion: null,
+            fechaDeReaperturaEnOtroMes: null,
           },
           cuentaBancariaId: 'c1',
           numeroDelDocumento: 77,

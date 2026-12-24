@@ -8324,3 +8324,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   inverso, así las dos partidas se deshacen en el mismo mes (Planilla y Cuentas por pagar). Un mes cerrado en Contabilidad
   no se toca: `bancos.anulaciones.misma_fecha` no usa su fecha y ningún inverso la admite. El aviso al apagar Contabilidad
   advierte lo del cheque de un mes cerrado. Sin migraciones (`docs/modulos/diseno-planilla.md`, PL-CHQ-b).
+- **2026-12-24 — PL-CHQ-b, correcciones de la revisión.** Dos partidas encadenadas que faltaban: la planilla y su pago
+  (no se anula la planilla antes que un pago anulado en otro mes; el pago anulado sin inverso guarda su propia fecha) y
+  el retiro de Cuentas por pagar y su liquidación reabierta en otro mes (se anula con inverso; migración
+  `cuentas-por-pagar/0019`).

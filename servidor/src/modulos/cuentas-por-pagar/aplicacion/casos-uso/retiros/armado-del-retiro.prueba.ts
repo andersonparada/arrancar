@@ -24,6 +24,7 @@ const retiro = (cambios: Partial<RetiroDeEfectivo> = {}): RetiroDeEfectivo => ({
   destinoDelFaltante: null,
   fechaDeAnulacion: null,
   motivoDeAnulacion: null,
+  fechaDeReaperturaEnOtroMes: null,
   ...cambios,
 });
 

@@ -45,8 +45,8 @@ export interface RepositorioDeRetiros {
   anular(id: string, anulacion: AnulacionDeRetiro): Promise<void>;
   /** Lo deja `liquidado` con lo devuelto y el faltante. */
   liquidar(id: string, liquidacion: LiquidacionDeRetiro): Promise<void>;
-  /** Lo deja `abierto` otra vez y limpia la liquidación. */
-  reabrir(id: string): Promise<void>;
+  /** Lo deja `abierto` otra vez, limpia la liquidación y guarda la última reapertura hecha en otro mes. */
+  reabrir(id: string, fechaDeReaperturaEnOtroMes: string | null): Promise<void>;
 }
 
 /** Un pago en efectivo de un retiro, como se muestra en su ficha. */

@@ -53,9 +53,9 @@ export class AnularRetiro {
     return dto;
   }
 
-  /** Con un pago ya deshecho en otro mes, el retiro lleva inverso, en la fecha pedida (u hoy) y no antes que ese pago. */
+  /** Con un pago o la liquidación ya deshechos en otro mes, lleva inverso, en la fecha pedida (u hoy) y no antes. */
   private async anularEnBancos(operador: Operador, retiro: RetiroDeEfectivo, pedido: PeticionParaAnularRetiro) {
-    const ultima = await this.anulador.anulacionDePagosEnOtroMes(retiro.id);
+    const ultima = await this.anulador.deshechoEnOtroMes(retiro);
     const fecha = ultima ? (pedido.fecha ?? (await this.dependencias.reloj.hoy(operador))) : pedido.fecha;
     if (ultima) exigirNoAntesDeSusPagos(fecha!, ultima);
     return this.dependencias.bancos.anularMovimiento(operador, {

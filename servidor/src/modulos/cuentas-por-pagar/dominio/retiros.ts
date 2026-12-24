@@ -45,6 +45,8 @@ export interface RetiroDeEfectivo {
   destinoDelFaltante: DestinoDelFaltante | null;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
+  /** La última reapertura de la liquidación hecha en otro mes que ella; sobrevive a la reapertura (PL-CHQ-b). */
+  fechaDeReaperturaEnOtroMes: string | null;
 }
 
 /** Lo que queda por usar del retiro: el monto menos lo pagado en efectivo, lo devuelto y el faltante. */

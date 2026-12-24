@@ -30,6 +30,7 @@ const retiro = (estado: EstadoDeRetiro): RetiroDeEfectivo => ({
   destinoDelFaltante: null,
   fechaDeAnulacion: null,
   motivoDeAnulacion: null,
+  fechaDeReaperturaEnOtroMes: null,
 });
 
 describe('las reglas del estado del retiro', () => {

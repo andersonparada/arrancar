@@ -43,9 +43,18 @@ export class AnuladorDelRetiro {
     });
   }
 
-  /** La última anulación de los pagos del retiro deshechos en otro mes que el suyo (PL-CHQ-b); `null` si no hay. */
-  async anulacionDePagosEnOtroMes(retiroId: string): Promise<string | null> {
-    return ultimaAnulacionEnOtroMes(await this.dependencias.consultas.pagosDelRetiro(retiroId));
+  /**
+   * La última fecha en que se deshizo, en otro mes que el suyo, algo encadenado al retiro: un pago anulado o una
+   * liquidación reabierta (PL-CHQ-b). `null` si no hay.
+   */
+  async deshechoEnOtroMes(retiro: RetiroDeEfectivo): Promise<string | null> {
+    const dePagos = ultimaAnulacionEnOtroMes(await this.dependencias.consultas.pagosDelRetiro(retiro.id));
+    return (
+      [dePagos, retiro.fechaDeReaperturaEnOtroMes]
+        .filter((dia) => dia !== null)
+        .sort()
+        .at(-1) ?? null
+    );
   }
 
   async anular(operador: Operador, retiro: RetiroDeEfectivo, datos: DatosDeAnularElRetiro): Promise<EventoDominio[]> {

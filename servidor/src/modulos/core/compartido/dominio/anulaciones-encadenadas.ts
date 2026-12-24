@@ -28,7 +28,7 @@ export class RetiroAnuladoAntesQueSusPagos extends ReglaDeNegocioInfringida {
   constructor(ultima: string) {
     const [anio, mes, dia] = ultima.split('-');
     super(
-      `Un pago de este retiro se anuló en otro mes, el ${dia}/${mes}/${anio}: anule el retiro desde donde lo registró, con esa fecha o una posterior.`,
+      `Algo de este retiro (un pago o su liquidación) se deshizo en otro mes, el ${dia}/${mes}/${anio}: anule el retiro desde donde lo registró, con esa fecha o una posterior.`,
       { campo: 'fecha', desde: ultima },
     );
   }
