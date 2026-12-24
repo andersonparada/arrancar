@@ -1,0 +1,1 @@
+ALTER TABLE "planilla"."renglones_del_dia" ADD COLUMN "pago_aparte_estimado" numeric(14, 2);

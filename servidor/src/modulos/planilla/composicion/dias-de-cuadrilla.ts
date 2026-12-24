@@ -45,6 +45,7 @@ import { PoliticaDeTrabajadoresEnConfiguracion } from '../infraestructura/politi
 import { PoliticasDeCuadrillasEnConfiguracion } from '../infraestructura/politicas-de-cuadrillas-en-configuracion.js';
 import { ReglasDelEstimadoEnConfiguracion } from '../infraestructura/reglas-del-estimado-en-configuracion.js';
 import { calendarioLaboralDePlanilla, lectorDeCifras } from './cifras.js';
+import { recalculoDeEstimados } from './costo-estimado.js';
 import { dependenciasDeTrabajadores } from './trabajadores.js';
 
 /** Lo que hace falta para dar de alta desde el día, con las piezas de PL-CU. */
@@ -65,6 +66,7 @@ function dependenciasDeLaOficina() {
     atencion: new AtencionDeDiasDrizzle(),
     pendientesDeDias: new ConsultasDePendientesDrizzle(),
     conceptos: new ConsultasDeNovedadesDrizzle(),
+    estimados: recalculoDeEstimados(),
   };
 }
 

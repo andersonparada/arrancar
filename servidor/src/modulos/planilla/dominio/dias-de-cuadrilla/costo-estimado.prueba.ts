@@ -6,6 +6,7 @@ const fila = (laborDelDiaId: string, cambios: Partial<PendienteDeLaLabor> = {}):
   conSueldo: false,
   cotiza: true,
   salarialCentavos: 12636,
+  aparteCentavos: 0,
   partes: 10_000,
   pendientes: 1,
   incompletos: 0,

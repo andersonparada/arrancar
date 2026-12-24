@@ -2,6 +2,7 @@ import type { PorAtenderDto, PrecioPendienteDto } from '../dto/pendientes-de-dia
 import type * as dia from '../../dominio/dias-de-cuadrilla/datos-del-dia.js';
 import type { UnidadDelSalario } from '../../dominio/datos-de-puesto.js';
 import type { RenglonGuardado } from '../../dominio/dias-de-cuadrilla/completar-pendientes.js';
+import type { RevisionPagada } from '../../dominio/dias-de-cuadrilla/plan-guardado.js';
 import type { ActividadDeSalarioMinimo } from '../../dominio/salario-minimo.js';
 
 /** Lo que la oficina cambia de un día ya guardado al atenderlo (PL-DIA-6b). */
@@ -48,11 +49,13 @@ export interface RenglonDeAsistencia extends Omit<RenglonGuardado, 'precio'> {
   precio: string | null;
   precioDeLaborId: string | null;
   precioPendiente: boolean;
+  actividad: ActividadDeSalarioMinimo | null;
 }
 
 /** Lo vigente de una persona en un día, con sus labores en el orden de las tarjetas. */
 export interface AsistenciaPorCompletar {
   id: string;
+  diaId: string;
   trabajadorId: string;
   fecha: string;
   /** La del día: con ella rige el precio. */
@@ -64,6 +67,9 @@ export interface AsistenciaPorCompletar {
   enDescanso: boolean;
   /** Centésimas de las horas extra que están o estuvieron por revisar. */
   horasQueEsperan: number;
+  /** Las horas extra escritas aparte, en centésimas. */
+  horasExtra: number | null;
+  revisiones: RevisionPagada[];
   renglones: RenglonDeAsistencia[];
 }
 

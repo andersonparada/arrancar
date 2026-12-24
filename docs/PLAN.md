@@ -8183,3 +8183,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — Planilla PL-8b (control al pagar el finiquito).** No se paga un finiquito con un embargo que no se consideró o que
   cambió lo que se retiene: se anula la planilla y se calcula otra. No hay forma de saltarlo. Migraciones Planilla `0121` y `0122`. Del
   paso PL-8b sigue pendiente pagar las retenciones a terceros. Decisiones en `docs/modulos/diseno-planilla.md`, fila PL-8b.
+- **2026-12-23 — Planilla PL-DIA-8c (el costo estimado sigue a lo que se paga; servidor).** Completar un precio pendiente y atender
+  una revisión recalculan en la misma transacción el costo estimado de la siembra, con la misma regla de guardar y corregir. Lo
+  pagado aparte se carga sin séptimo ni bonificación; «No se le dio trabajo» no carga a ninguna siembra. Migraciones Planilla `0123`
+  y `0124`. Decisiones en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.12.

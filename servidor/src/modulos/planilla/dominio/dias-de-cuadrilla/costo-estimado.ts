@@ -10,6 +10,8 @@ export interface PendienteDeLaLabor {
   conSueldo: boolean;
   cotiza: boolean;
   salarialCentavos: number;
+  /** Lo pagado con un monto aparte: la planilla no le calcula séptimo. */
+  aparteCentavos: number;
   /** Diezmilésimas de día. */
   partes: number;
   pendientes: number;
@@ -41,7 +43,7 @@ const SIN_COSTO: Exacto = { salarial: CERO, conIgss: CERO, bonificacion: CERO, p
 /** El pago con su séptimo y la bonificación de lo trabajado y de su descanso; con sueldo, sin ninguno de los dos. */
 function sumarFila(exacto: Exacto, fila: PendienteDeLaLabor, divisor: number): Exacto {
   const conDescanso = fila.conSueldo ? fraccion(1) : fraccion(divisor + 1, divisor);
-  const salarial = por(fraccion(fila.salarialCentavos), conDescanso);
+  const salarial = sumar(por(fraccion(fila.salarialCentavos), conDescanso), fraccion(fila.aparteCentavos));
   const diaria = entre(fraccion(fila.bonificacionMensualCentavos), fraccion(DIAS_DE_LA_BONIFICACION));
   const bonificacion = por(por(diaria, fraccion(fila.partes, DIA_ENTERO)), conDescanso);
   return {

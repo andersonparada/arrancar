@@ -862,6 +862,20 @@
       "when": 1798074634193,
       "tag": "0122_pl_8b_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1798075001760,
+      "tag": "0123_pl_dia_8c_pago_aparte_estimado",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1798075005608,
+      "tag": "0124_pl_dia_8c_costo_con_lo_aparte",
+      "breakpoints": true
     }
   ]
 }

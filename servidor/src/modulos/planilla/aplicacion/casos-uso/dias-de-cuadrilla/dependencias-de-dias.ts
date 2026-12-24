@@ -1,3 +1,4 @@
+import type { RecalcularEstimados } from './recalcular-estimados.js';
 import type { AtencionDeDias } from '../../puertos/puertos-de-atencion.js';
 import type { ConsultasDeNovedades } from '../../puertos/puertos-de-novedades.js';
 import type { CorreccionDeDias } from '../../puertos/puertos-de-correccion-de-dias.js';
@@ -23,6 +24,8 @@ export interface DependenciasDeCorreccion extends DependenciasDeDias {
 
 export interface DependenciasDeAtencion extends DependenciasDeCorreccion {
   atencion: AtencionDeDias;
+  /** Vuelve a estimar el costo de quien se le cambió lo que se le paga. */
+  estimados: Pick<RecalcularEstimados, 'ejecutar'>;
   minimos: Pick<MinimosDeLabores, 'diario'>;
   conceptos: Pick<ConsultasDeNovedades, 'concepto'>;
   novedades: Pick<RepositorioDeNovedades, 'agregarVarias' | 'bloquearPersonas' | 'buscar'>;

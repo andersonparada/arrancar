@@ -36,6 +36,7 @@ export class AtenderRevisionDelDia {
         usuarioId: operador.usuarioId,
         ...pagado,
       });
+      await this.dependencias.estimados.ejecutar(operador, [revision.asistenciaId]);
       const respuesta = await dia.cerrar(solicitud.motivo);
       return { ...respuesta, avisos: [...avisos, ...respuesta.avisos] };
     });

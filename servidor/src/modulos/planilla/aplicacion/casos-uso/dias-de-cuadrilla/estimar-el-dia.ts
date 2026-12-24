@@ -9,13 +9,15 @@ import type { PlanDeLaPersona } from '../../../dominio/dias-de-cuadrilla/plan-de
 import type { ReglasDelEstimado } from '../../puertos/puertos-del-estimado.js';
 import type { CondicionDelDia, FormaLeida } from '../../puertos/puertos-de-dias.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
-import type { FormasDelDia } from './leer-para-guardar.js';
+
+export type DependenciasDelEstimado = Pick<DependenciasDeDias, 'cifras' | 'estimado' | 'minimos'>;
 
 export interface DiaPorEstimar {
   fecha: string;
   planes: PlanDeLaPersona[];
   condiciones: Map<string, CondicionDelDia>;
-  formas: FormasDelDia;
+  /** La actividad de la labor de cada forma, para su mínimo. */
+  formas: ReadonlyMap<string, Pick<FormaLeida, 'actividad'>>;
 }
 
 interface Cifras {
@@ -27,11 +29,11 @@ interface Cifras {
 
 /** El mayor de los mínimos de las labores de la persona; sin labor o sin actividad, el de su condición (§4.4). */
 async function minimoDe(
-  { minimos }: Pick<DependenciasDeDias, 'minimos'>,
+  { minimos }: Pick<DependenciasDelEstimado, 'minimos'>,
   { plan, condicion }: { plan: PlanDeLaPersona; condicion: CondicionDelDia },
   { dia, minimos: buscados }: Cifras,
 ): Promise<number | null> {
-  const suyas = plan.persona.renglones.map((r) => (dia.formas.formas.get(r.deLaForma.id) as FormaLeida).actividad);
+  const suyas = plan.persona.renglones.map((r) => dia.formas.get(r.deLaForma.id)!.actividad);
   const actividades = new Set((suyas.length ? suyas : [null]).map((a) => a ?? condicion.actividad));
   let mayor: number | null = null;
   for (const actividad of actividades) {
@@ -44,7 +46,7 @@ async function minimoDe(
 }
 
 async function estimarA(
-  dependencias: DependenciasDeDias,
+  dependencias: DependenciasDelEstimado,
   plan: PlanDeLaPersona,
   cifras: Cifras,
 ): Promise<EstimadoDelRenglon[]> {
@@ -62,7 +64,7 @@ async function estimarA(
 
 /** El estimado de cada renglón, por persona: se calcula al guardar y solo lo lee el costo de la siembra (§10.4). */
 export async function estimarElDia(
-  dependencias: DependenciasDeDias,
+  dependencias: DependenciasDelEstimado,
   operador: Operador,
   dia: DiaPorEstimar,
 ): Promise<Map<string, EstimadoDelRenglon[]>> {
