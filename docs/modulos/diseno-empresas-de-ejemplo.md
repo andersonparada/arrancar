@@ -88,12 +88,13 @@ paga directo sin autorización (art. 46).
 | Cuenta | Usuario | Rol | Puede |
 |---|---|---|---|
 | Finca | `fincaduena` | Propietaria | Todo; aprueba planillas y retiros, y autoriza las ventas de contado de más de 5,000.00 |
-| Finca | `fincaoficina` | Oficina | Compras, pagos, ventas, cobros, calcular planilla. **Carga el historial:** `ventas.retrofechar` y `ventas.vender-sin-turno` |
+| Finca | `fincaoficina` | Oficina | Compras, pagos, ventas, cobros, calcular planilla. **Carga el historial:** `ventas.retrofechar` y `ventas.vender-sin-turno`. **Sin** `libro-de-compras.retenciones.ver`: la finca no retiene (DEMO-6e) |
 | Finca | `fincacaporal` | Caporal | Solo El día de la cuadrilla de su finca, **sin ver montos** |
 | Comercio | `tiendadueno` | Propietario | Todo. Carga el historial |
-| Comercio | `tiendacajera` | Cajera | Mostrador y su caja. **Sin** permiso para fechas pasadas ni para vender sin turno |
+| Comercio | `tiendacajera` | Cajera | Mostrador y su caja. **Sin** permiso para fechas pasadas ni para vender sin turno, **sin** el Menú del día (DEMO-6e) |
 | Oficina | `oficinacontadora` | Propietaria | Todo, en las tres empresas |
 | Oficina | `oficinaauxiliar` | Auxiliar | Compras, ventas, Bancos y calcular planilla; solo entra a A y C |
+| Oficina | `oficinaayudante` | Auxiliar | Lo mismo, solo en B (DEMO-6e: sin un segundo miembro la guía de Inicio de B quedaba pendiente) |
 
 - Toda venta de un día anterior lleva el motivo «Venta anotada después, según el cuaderno del día». Se ve en la venta.
 - Quien calcula una planilla no la aprueba (`planilla.aprobacion.misma_persona` sigue apagada): por eso hay dos personas en la finca y en la oficina.
@@ -409,6 +410,10 @@ Lee por la API con el propietario de cada empresa. Compara en centavos y con tol
 | Todas, con `--dia` de enero | Los pagos del punto 5, solo los que ya tocan |
 | Comercio y B | Ninguna retención propuesta: todos sus proveedores van sobre utilidades |
 | A | Tres DTE de enero en la bandeja, sin registrar |
+| A | Auxiliar de Clientes: lo de cada cliente más lo «sin tercero» (lo cobrado, -134,400.00) = el mayor (44,800.00) (DEMO-6e) |
+| Finca | Rentabilidad sin «Líneas del período sin asignar»: los conceptos de egreso son no asignables (DEMO-6e) |
+| Comercio | La factura del último mes, autorizada y en contraseña; lo que espera en contraseñas = lo que se debe (DEMO-6e) |
+| Todas | La guía de Inicio de cada empresa sin pasos pendientes, salvo Localidades, que es opcional (DEMO-6e) |
 | A | Líquidos y cuotas de Planilla = Sueldos y Cuotas por pagar en el mayor |
 
 Además, `demo:cargar` escribe la hoja para la reunión (`servidor/almacenamiento-demo/hoja-para-la-reunion.md`) con las cifras que el guion menciona, leídas de la aplicación, los usuarios sin contraseñas y qué abrir en cada minuto.
@@ -436,17 +441,19 @@ En finca y comercio, además: «Este comprobante no sustituye la factura. Mientr
 
 **En las tres se evita:** `supergod`, la auditoría y las horas de registro, y cualquier dato real del cliente.
 
+**Desde DEMO-6e** (tras el primer recorrido) los guiones siguen la pantalla real y la hoja trae las cifras **antes y después** de lo que se hace en vivo. Inicio ya no trae todos los accesos sueltos: muestra «Lo de todos los días» y, cerrado por módulo, «Todas las pantallas».
+
 #### Finca (18 minutos)
 
 | Min. | Pantalla | Qué se hace y se dice |
 |---:|---|---|
 | 0–1 | Inicio | «Esta finca siembra tabaco, milpa y papaya. Los datos son inventados.» |
-| 1–6 | **El día de la cuadrilla**, en el celular, como `fincacaporal` | Se anota **hoy**: 12 personas propuestas de la vez anterior. T-1 por día: capado si se enseña del 4 al 15 de enero, deshije del 16 al 31; riego por hora; P-1, corte por caja. Son 7 en T-1, 1 en riego y 4 en el corte. «Se escribe una vez: de aquí salen el pago y el costo. Cada persona recibe su recibo con días, séptimo, bonificación y descuentos.» El caporal no ve montos |
+| 1–6 | **El día de la cuadrilla**, en el celular, como `fincacaporal` | Se anota **hoy**. Salen las 12 personas marcadas, 11 en el tabaco y 1 en riego: «La gente y lo que hacía ya vienen puestos; solo se anota lo que cambió». «Hoy toca corte»: **primero** se quitan del tabaco las cuatro que nombra la hoja y **después** se agrega Corte de papaya en P-1 con ellas y 23, 23, 22 y 22 cajas. Guardar: quedan 7, 1 y 4, y 90 cajas. En el orden contrario quedan en dos labores y se les parte el día. El caporal no ve montos |
 | 6–9 | Planillas | La última semana terminada, ya calculada: recibo con séptimo, bonificación e IGSS. Del 4 al 9 de enero trae su asueto pagado; del 11 en adelante, el asueto se enseña abriendo la del 28 de diciembre. La aprueba `fincaduena`. «Quien calcula no aprueba.» |
-| 9–13 | Ciclos → **M-1** → Rentabilidad | «Le costó Q156.38 el quintal, lo vendió a Q175.00 y ganó Q8,193.76, antes del 5 % del IVA; de esa venta todavía le deben Q7,500.00. No incluye renta de la tierra, administración ni el trabajo de la dueña.» |
-| 13–14 | Ciclos → T-1 | Costo registrado, estimado y total. «Va en curso; todavía no se habla de ganancia. Se registra igual si vende por contrato o a un intermediario.» |
-| 14–17 | Campo → **Cosecha**, venta de papaya a un coyote y Por cobrar | **Primero** se registra la cosecha de hoy, 90 cajas en P-1; después se venden de contado (4,950.00, sin segunda persona). La frase de la factura y el saldo de Q7,500.00 |
-| 17–18 | Bancos y Por pagar | Lo que hay y lo que se debe. Con la demo del 4 de enero, después de vender en vivo las 90 cajas: dinero guardado 9,900.00, el banco sin cambio (Q47,054.05) y por pagar 10,000.00 |
+| 9–13 | Ciclos → **M-1** → «Ver rentabilidad» | El reporte sale filtrado por el ciclo. «Le costó Q68,806.24, Q156.38 el quintal. Vendió 440 quintales en Q77,000.00, a Q175.00 cada uno, y ganó Q8,193.76, antes del 5 % del IVA; de esa venta todavía le deben Q7,500.00.» |
+| 13–14 | Ciclos → T-1 | Costo registrado, estimado y total. «Va en curso; todavía no se habla de ganancia.» |
+| 14–17 | **Cosecha**, venta de papaya a un coyote y Por cobrar | **Primero** la cosecha de hoy, 90 cajas en P-1, con «Cómo se midió: Conteo». Avisa que P-1 no tiene producción esperada y que el costo sale del acumulado: es lo esperado. Después se venden de contado (4,950.00, sin segunda persona) |
+| 17–18 | Bancos (Cuentas bancarias) y Por pagar | Lo que hay y lo que se debe |
 
 **Si preguntan:**
 
@@ -454,45 +461,66 @@ En finca y comercio, además: «Este comprobante no sustituye la factura. Mientr
 - *«No tengo a todos en el IGSS.»* «El programa lo registra y le avisa.» No se sugiere que omitirlo esté bien.
 - *Precio del maíz.* «Es un precio de ejemplo.»
 - *IRTRA e INTECAP.* «En esta finca no se pagan: la agricultura no está afecta al IRTRA y tiene menos de 10 trabajadores con más de un año. Cada empresa lo revisa con su contador.»
-- *Aguinaldo.* «Ya se pagó, antes del 15 de diciembre. Hoy se registra persona por persona; el pago por lote viene después.» Si no se pudo cargar: «La provisión está calculada; el pago por lote viene en la siguiente entrega y hoy se registra aparte».
+- *La papaya.* «Ya carga el costo de formarla y sigue cosechando; su resultado se ve al cerrar.»
+- *El SAT-2237.* «Es para el régimen general; el menú trae todos los formularios.» El SAT-2046 sí es el de la finca.
+- *Aguinaldo.* «Ya se pagó, antes del 15 de diciembre. Hoy se registra persona por persona; el pago por lote viene después.»
 - *Libro de salarios.* No se dice que el recibo lo sustituye.
+- *Las horas de registro.* «Los datos se cargaron juntos para la demostración.»
 
-**Se evita:** anotar en domingo, asueto o sábado de medio día; «Vino unas horas»; horas extra en labores peligrosas o a destajo; riego de noche; cambiar a alguien de grupo; comida, montos fijos y comisiones; renta en especie; la ganancia de T-1 y P-1;
-vender varios lotes en una línea; cables y pantes; decir que lo de S-1 es silo ya fermentado.
+**Se evita:** la rentabilidad sin filtro; anotar en domingo, asueto o sábado de medio día; «Vino unas horas»; horas extra en labores peligrosas o a destajo; riego de noche; cambiar a alguien de grupo; comida, montos fijos y comisiones; renta en especie; la ganancia de T-1 y P-1; vender varios lotes en una línea; cables y pantes; decir que lo de S-1 es silo ya fermentado.
 
 #### Comercio (17 minutos)
 
 | Min. | Pantalla | Qué se hace y se dice |
 |---:|---|---|
 | 0–1 | Inicio | «Una ferretería que también instala.» |
-| 1–6 | Abrir turno y **Mostrador**, como `tiendacajera` | Venta con vuelto. «Este comprobante no sustituye la factura. Mientras se conecta el certificador, la factura se emite aparte.» |
-| 6–8 | Kardex del artículo vendido | La existencia bajó sola |
-| 8–11 | Por cobrar y Antigüedad de saldos | Quién debe los Q24,560.00; se cobra una parte |
-| 11–14 | Compra, recepción y Por pagar | De la factura del proveedor a la bodega y al pago |
-| 14–16 | **Ventas por producto** | Margen de cada artículo: el cemento deja Q8,462.18. Noviembre y diciembre se enseñan con dos consultas; no hay vista por mes |
-| 16–17 | Cierre de caja | Conteo y diferencia |
+| 1–6 | Turnos de caja y **Mostrador**, como `tiendacajera` | Abrir turno con Q200.00. Vender 2 cementos y 3 focos (Q256.00) en efectivo, con vuelto. «Este comprobante no sustituye la factura. Mientras se conecta el certificador, la factura se emite aparte.» |
+| 6–8 | Kardex del artículo vendido | Se pone «desde» la fecha de inicio de la demo (la da la hoja). La existencia bajó sola |
+| 8–11 | Por cobrar, Antigüedad de saldos y **Cobrar** | Quién debe; se cobran Q1,000.00 de Constructora Cedral por transferencia, desde «Cobrar» |
+| 11–14 | Ingreso de facturas, entrada a bodega y **Nuevo pago** | Se registra la compra de ejemplo que la hoja trae para copiar (NIT, serie, número y autorización) y su entrada a bodega. Después se paga **la factura que ya estaba lista**, autorizada y en contraseña, por transferencia. «La compra nueva queda por pagar» |
+| 14–16 | **Ventas por producto** | Margen de cada artículo; la hoja da el de antes y el de después de la venta en vivo. Noviembre y diciembre se enseñan con dos consultas; no hay vista por mes |
+| 16–17 | Caja como `tiendacajera`; **Cierres de caja** como `tiendadueno` | La cajera cuenta Q455.00, Q1.00 de menos, y cierra: ve el resumen de lo contado, no lo esperado. El dueño abre el reporte: «Ella cuenta sin saber cuánto debía haber; usted ve la diferencia» |
 
-**Si preguntan por los impuestos:** «Esos pagos se dejaron fuera de la demo».
+**Si preguntan por los impuestos:** «Esos pagos se dejaron fuera de la demo». **Pedidos por entregar:** «Es para lo que se cobra hoy y se lleva mañana».
 
-**Se evita:** decir que emite FEL, que se puede vender sin factura o que la factura puede esperar (en ventas se emite al entregar: Ley del IVA, art. 34); presentar el banco como dinero libre; citar una «ganancia bruta» total, que no sale en pantalla; la declaración o el IVA por pagar, porque las ventas de control no están en el Libro; tarjeta; «No se cobró»; prometer
-Contabilidad para sus ventas.
+**Se evita:** decir que emite FEL, que se puede vender sin factura o que la factura puede esperar (en ventas se emite al entregar: Ley del IVA, art. 34); presentar el banco como dinero libre; citar una «ganancia bruta» total, que no sale en pantalla; la declaración o el IVA por pagar, porque las ventas de control no están en el Libro; tarjeta; «No se cobró»; prometer Contabilidad para sus ventas.
 
 #### Oficina contable (20 minutos)
 
 | Min. | Pantalla | Qué se hace y se dice |
 |---:|---|---|
 | 0–2 | Cambio de empresa y accesos | «Tres clientes, cada uno con su régimen. Su auxiliar solo entra a los que usted le dé.» |
-| 2–5 | A: **bandeja de la SAT** | Se registra el DTE del arrendante: IVA, retención y su partida, al momento |
-| 5–8 | A: Libros de compras y ventas y SAT-2237 | Diciembre: IVA de Q2,640.00. «Son los datos para declarar.» |
+| 2–5 | A: **bandeja de la SAT** | Se registra el DTE del arrendante: IVA y retención. Su partida se abre con «Ver partida», en la ficha del documento |
+| 5–8 | A: Libros de compras y ventas y SAT-2237 | Del último mes: IVA de Q2,640.00. «Son los datos para declarar.» |
 | 8–10 | A: Retenciones e ISR mensual | Retención de Q150.00 e ISR de Q2,200.00 |
-| 10–12 | A: Planilla de diciembre | Recibos y su partida |
+| 10–12 | A: Planilla del último mes | Recibos y su partida |
 | 12–14 | A: partidas de ventas del mes | «Las compras, la planilla y el banco se contabilizan solos. **Las ventas, por ahora, con tres partidas al mes.**» |
-| 14–16 | Cuadraturas y revisión de diciembre | «Bancos, proveedores y planilla contra el mayor: diferencia cero.» |
-| 16–18 | Balance general, estado de resultados e impresión de libros | Imprimir y exportar |
-| 18–19 | Cerrar diciembre | «Se cierra el mes, no el ejercicio.» Solo si la revisión del ensayo salió limpia |
-| 19–20 | B y C | Una sobre utilidades, y un pequeño contribuyente solo con libros |
+| 14–16 | Cuadraturas y revisión del último mes | Cada cuenta comparada: módulo, mayor y diferencia cero (Bancos, Proveedores y las provisiones de Planilla) |
+| 16–18 | Balance general, estado de resultados e impresión de libros | **Poner la fecha de corte** (el último día del último mes; la pantalla abre con la de hoy). Las firmas son ficticias, con «(ejemplo)». Imprimir y exportar. Si preguntan por los avisos de impresión: «El programa le recuerda lo que falta» |
+| 18–19 | Cerrar el último mes | «Se cierra el mes, no el ejercicio.» Solo si la revisión del ensayo salió limpia |
+| 19–20 | B y C | Una sobre utilidades, y un pequeño contribuyente solo con libros. No se abren Planilla ni los formularios que no aplican |
 
 **Se evita:** decir que las ventas se contabilizan solas o que el sistema presenta declaraciones; registrar una compra sin destino (LC-DP); abrir Contabilidad en C; plantaciones sin Activos fijos.
+
+#### Cifras con la demo del lunes 4 de enero de 2027 (DEMO-6e)
+
+Leídas de la hoja con el reloj adelantado, haciendo en vivo lo de los guiones (sondeo, no queda en el repositorio).
+
+| Guion | Antes | Después |
+|---|---|---|
+| Finca, cuadrilla | 11 en Capado y 1 en Riego (T-1) | 7, 1 y 4 en Corte de papaya (P-1), 90 cajas |
+| Finca, semana sin aprobar (28/12 al 3/1) | Q11,040.70 | |
+| Finca, T-1 | Registrado 37,818.10; estimado 124,424.46; total 162,242.56 | |
+| Finca, dinero guardado / banco / por pagar | 4,950.00 / 47,054.05 / 10,000.00 | 9,900.00 / sin cambio / sin cambio |
+| Comercio, por cobrar | 24,560.00 | 23,560.00 |
+| Comercio, por pagar | 20,048.00 (20,854.40 con la compra) | 806.40 |
+| Comercio, banco | 43,461.88 (más 2,835.00 guardados) | 24,413.88 |
+| Comercio, existencia en bodega | 17,900.00 | 18,434.00 |
+| Comercio, margen del cemento / del foco | 8,462.18 / 1,862.11 | 8,487.82 / 1,879.04 |
+| Comercio, cierre de caja | esperado 456.00 | contado 455.00, diferencia -1.00 |
+| Oficina, A con corte 31/12/2026 | resultado 22,730.64; patrimonio 102,730.64 | sin cambio |
+| Oficina, A con la fecha de hoy | patrimonio 102,730.64 | 99,730.64 |
+| Oficina, Cuadraturas de A | Bancos 90,672.63; Proveedores 20,010.00; provisiones 856.99, 3,400.00 y 1,700.00; diferencia cero | |
 
 ### 12. Archivos
 
@@ -526,6 +554,7 @@ ventas `0011` y core `0046`. **Un defecto de la aplicación no se arregla dentro
 | **DEMO-6b** | Correcciones del primer recorrido en Planilla, El día de la cuadrilla y Cultivos (F2, F3, F5, F6, F9, F10 y F14). **Hecho (2026-12-24)**. Decisiones: el recibo de pago multiplica solo si da el importe y si no escribe la cantidad y una nota (además de los tres textos acordados, «Monto ajustado», «Incluye el recargo de la hora extra» y el porcentaje de la suspensión); sus fechas van `dd/mm/aaaa` y el NIT con guion, también en el Excel de la planilla, y la constancia no cambia; la rentabilidad se filtra por ciclo (pantalla, papel, Excel y enlace «Ver rentabilidad» en la ficha, desde la siembra sin pasar de 366 días) y en «por parcela» lo cosechado y su costo por unidad van delante del dinero; la lista de cambios de la aprobación va plegada con su cantidad y cuántos mueven dinero. **Pendiente:** el abogado laboral lee los textos del recibo; F1 y F7 (guion, hoja y datos, DEMO-6e); F9 «Sin presupuesto», F14 en pantalla, F15, F16, F17 y O13 quedan para «Después» | 6 | Recibo, rentabilidad, aprobación |
 | **DEMO-6c** (hecho 2026-12-24) | Correcciones del recorrido en Libro de compras, Libro de ventas, Cuentas por pagar, Contabilidad y Bancos: O1, CT-TER-A, O3 a O6 y F11, O7 a O11, C5, C6, C11 y C18. Decisiones: el concepto da el tipo de la línea; el aviso legal de O7 no se toca; «Ver partida» solo en la ficha de la compra (las ventas no tienen ese enlace); la glosa lleva el concepto solo en movimientos nuevos; la tabla de los libros deja el total fijo y avisa que sigue a la derecha. Pendiente para DEMO-6e: datos y guion (C5, C11, O5, O11); los avisos de Cuadraturas que arma Planilla; el contador lee los textos del SAT-2046 y SAT-2237 | 1 | Uno |
 | **DEMO-6d** | Inicio y menús (F12, C14, O15, C12). **Hecho (2026-12-24)**. Decisiones: Inicio muestra «Lo de todos los días» (hasta 10 tarjetas con el nombre de su módulo) y «Todas las pantallas» (un bloque cerrado por módulo, con su cuenta y las secciones del menú); con 10 pantallas o menos salen todas como tarjetas; cada módulo marca sus principales en su menú (`destacada`, salen dos como máximo) y el turno entre módulos lo da `ordenEnInicio` (Planilla, Cultivos, Ganadería, Ventas y cobros, Inventarios, compras, ventas, por pagar, Bancos, Contabilidad y después los demás en el orden del menú, con Empresas, Cuenta y Soporte al final); «El día de la cuadrilla» cuenta para Planilla aunque el menú lo muestre en Cultivos; Por cobrar se destaca con la cartera encendida y, si no se ve, entra Caja; la guía completa no sale en Inicio (los avisos fiscales fijos sí) y «Guía de inicio» del menú la abre hasta salir de Inicio; en el menú, Proveedores y Categorías piden además un permiso de proveedores, compras o pagos, y Plazos pide ver documentos por pagar (rutas y permisos no cambian). Pendientes: F18 y O14 no llevan código (rol y guion; el menú según el régimen va después); en DEMO-6e, los roles de la demo (C8, C13, F18), dejar hechos con datos reales los pasos de la guía que falten y decir en el guion que Inicio ya no trae todos los accesos sueltos; falta verlo en el navegador a 360 px | 6 | 1) Inicio y guía; 2) menú de proveedores; 3) documentos |
+| **DEMO-6e** | Datos, roles, guiones y hoja (F1, F3, F6, F7, F17, F18, C5, C8, C9, C10, C11, C13, O2, O5, O7, O11, O12, la guía de Inicio y los menores de DEMO-5). **Hecho (2026-12-24)**, solo en `servidor/src/demo` y documentos, sin migraciones ni permisos nuevos. Decisiones: la factura del último mes queda autorizada y en contraseña con fecha del día; los cuatro conceptos de egreso de la finca son no asignables (con ellos Rentabilidad queda sin líneas sueltas, sin tocar el concepto de Planilla); `fincaoficina` sin retenciones y la cajera sin Menú del día; la cajera sigue **sin** `conceptos-de-caja.ver` (6a lo resolvió de otra forma); para la guía de B se agregó `oficinaayudante`; firmas ficticias en A y B; el guion sigue la pantalla real (Cuadraturas enseña las cuentas comparadas y la compra tiene «Ver partida»); la hoja lee la propuesta de la cuadrilla con el caporal, da antes y después, la compra para copiar, la fecha de corte y «sin dato» en vez de Q0.00; una prueba a pedido (`hoja/carga-completa.prueba.ts`) exige todas las cifras y hace en vivo lo del comercio y el documento del arrendante. Pendientes: (1) el costo estimado de T-1 cambia en un centavo entre dos cargas iguales (redondeo del reparto en Cultivos): la prueba no exige el último decimal; (2) Cuadraturas muestra Proveedores y las provisiones en negativo, como la pantalla; (3) cronometrar a 360 px el día de la cuadrilla y el resto del segundo recorrido en el navegador | 6a a 6d | 1) datos, roles y comprobación; 2) hoja; 3) documentos |
 
 - **Un paso a la vez**, en el orden de la tabla (comercio antes que finca) y sin quitar turno a PL-DIA-10b, CXC-5d y CXC-6d E y F. Lo programa `programador-backend` y lo revisa Opus.
 - **La revisión de las tablas ya se hizo** (`contador-guatemala`, `agronomo-guatemala` y `abogado-laboral-guatemala`): punto 18. Nada frena DEMO-1.
