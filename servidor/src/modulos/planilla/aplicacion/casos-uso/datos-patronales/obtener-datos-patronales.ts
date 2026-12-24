@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
-import { avisosDeInscripcion } from '../../../dominio/avisos-patronales.js';
+import { avisosDeInscripcion, avisosDeIrtra } from '../../../dominio/avisos-patronales.js';
 import { DATOS_PATRONALES_POR_OMISION, type DatosPatronales } from '../../../dominio/datos-patronales.js';
 import type { DatosPatronalesDto } from '../../dto/datos-patronales.dto.js';
 import type { RepositorioDeDatosPatronales } from '../../puertos/repositorio-de-datos-patronales.js';
@@ -22,7 +22,8 @@ interface Dependencias {
  */
 export function dtoDeDatosPatronales(datos: DatosPatronales | null, hayTrabajadores = true): DatosPatronalesDto {
   const vigentes = datos ?? DATOS_PATRONALES_POR_OMISION;
-  const avisos = hayTrabajadores ? avisosDeInscripcion(vigentes.estadoDeInscripcion) : [];
+  const deInscripcion = hayTrabajadores ? avisosDeInscripcion(vigentes.estadoDeInscripcion) : [];
+  const avisos = [...deInscripcion, ...avisosDeIrtra(vigentes)];
   return { ...vigentes, registrados: datos !== null, avisos };
 }
 

@@ -7,6 +7,8 @@ type Columnas = Record<
   | 'fechaDeTramite'
   | 'numeroPatronal'
   | 'fechaDeInscripcion'
+  | 'aplicaIrtra'
+  | 'motivoSinIrtra'
   | 'aplicaIntecap'
   | 'motivoSinIntecap'
   | 'actividadPredeterminada'
@@ -18,6 +20,7 @@ type Columnas = Record<
 export const reglasDeDatosPatronales = (t: Columnas) => [
   unique('datos_patronales_empresa_unica').on(t.empresaId),
   ...reglasDeLaInscripcion(t),
+  ...reglasDelIrtra(t),
   ...reglasDelIntecapYLosTextos(t),
 ];
 
@@ -31,6 +34,14 @@ const reglasDeLaInscripcion = (t: Columnas) => [
   check(
     'datos_patronales_inscrita_completa',
     sql`${t.estadoDeInscripcion} <> 'inscrita' or (${t.numeroPatronal} is not null and ${t.fechaDeInscripcion} is not null)`,
+  ),
+];
+
+const reglasDelIrtra = (t: Columnas) => [
+  check('datos_patronales_motivo_sin_irtra', sql`${t.aplicaIrtra} or ${t.motivoSinIrtra} is not null`),
+  check(
+    'datos_patronales_motivo_sin_irtra_valido',
+    sql`${t.motivoSinIrtra} is null or char_length(${t.motivoSinIrtra}) between 10 and 300`,
   ),
 ];
 

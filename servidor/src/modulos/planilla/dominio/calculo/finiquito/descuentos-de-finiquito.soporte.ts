@@ -10,7 +10,7 @@ import type { DatosDeDescuentosDelFiniquito } from './tipos-de-descuentos.js';
 
 export const CUOTAS: DatosDeCuotasDeFiniquito = {
   afiliadoIgss: false,
-  empresa: { estadoDeInscripcion: 'inscrita', aplicaIntecap: true },
+  empresa: { estadoDeInscripcion: 'inscrita', aplicaIrtra: true, aplicaIntecap: true },
   parametros: { igssLaboralPct: '4.8300', igssPatronalPct: '10.6700', irtraPct: '1.0000', intecapPct: '1.0000' },
   conceptos: CATALOGO,
 };

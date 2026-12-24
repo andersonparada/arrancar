@@ -48,7 +48,7 @@ export const JORNALES: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.jornales.factor_de_cuotas_patronales',
     descripcion:
-      'Porcentaje de cuotas patronales (IGSS, IRTRA e INTECAP) sobre el salario sin bonificación, solo para los trabajadores afiliados al IGSS. Referencia: 12.67. Lo fija la empresa con su contador.',
+      'Porcentaje de cuotas patronales (IGSS y, si la empresa los paga, IRTRA e INTECAP) sobre el salario sin bonificación, solo para los trabajadores afiliados al IGSS. Referencia: 10.67 solo con IGSS, 11.67 con IRTRA o INTECAP y 12.67 con ambos. Lo fija la empresa con su contador.',
     esquema: porcentaje,
     predeterminado: 0,
     niveles: ['empresa'],

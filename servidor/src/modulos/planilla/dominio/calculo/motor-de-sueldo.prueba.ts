@@ -136,7 +136,9 @@ describe('motor: días y tramos', () => {
 
 describe('motor: IGSS según la inscripción de la empresa (D22-19) y C16', () => {
   it('con la empresa no inscrita no retiene ni cotiza, aunque la persona tenga número de afiliación', () => {
-    const recibo = reciboDe(entradaDeEjemplo({ empresa: { estadoDeInscripcion: 'no_inscrita', aplicaIntecap: true } }));
+    const recibo = reciboDe(
+      entradaDeEjemplo({ empresa: { estadoDeInscripcion: 'no_inscrita', aplicaIrtra: true, aplicaIntecap: true } }),
+    );
 
     expect(recibo.cotizaIgss).toBe(false);
     expect(montoDe(recibo, 'IGSS_LABORAL')).toBe(0);
@@ -147,7 +149,9 @@ describe('motor: IGSS según la inscripción de la empresa (D22-19) y C16', () =
   });
 
   it('con la inscripción en trámite sí cotiza, con aviso', () => {
-    const recibo = reciboDe(entradaDeEjemplo({ empresa: { estadoDeInscripcion: 'en_tramite', aplicaIntecap: true } }));
+    const recibo = reciboDe(
+      entradaDeEjemplo({ empresa: { estadoDeInscripcion: 'en_tramite', aplicaIrtra: true, aplicaIntecap: true } }),
+    );
 
     expect(recibo.cotizaIgss).toBe(true);
     expect(montoDe(recibo, 'IGSS_LABORAL')).toBe(19_320);
@@ -158,7 +162,10 @@ describe('motor: IGSS según la inscripción de la empresa (D22-19) y C16', () =
     const base = entradaDeEjemplo();
     const trabajador = { ...base.trabajador, afiliadoIgss: false, numeroDeAfiliacion: null };
     const sinIgss = reciboDe({ ...base, trabajador });
-    const sinIntecap = reciboDe({ ...base, empresa: { estadoDeInscripcion: 'inscrita', aplicaIntecap: false } });
+    const sinIntecap = reciboDe({
+      ...base,
+      empresa: { estadoDeInscripcion: 'inscrita', aplicaIrtra: true, aplicaIntecap: false },
+    });
 
     expect(sinIgss.afiliadoIgss).toBe(false);
     expect(montoDe(sinIgss, 'IGSS_LABORAL')).toBe(0);
@@ -167,11 +174,30 @@ describe('motor: IGSS según la inscripción de la empresa (D22-19) y C16', () =
     expect(montoDe(sinIntecap, 'IRTRA')).toBe(4_000);
   });
 
+  it('sin IRTRA no hay su línea y lo demás queda igual; tampoco entra en las cuotas omitidas', () => {
+    const base = entradaDeEjemplo();
+    const sinIrtra = { estadoDeInscripcion: 'inscrita', aplicaIrtra: false, aplicaIntecap: true } as const;
+    const recibo = reciboDe({ ...base, empresa: sinIrtra });
+    const omitidas = reciboDe({
+      ...base,
+      empresa: { ...sinIrtra, estadoDeInscripcion: 'no_inscrita' },
+      configuracion: { ...base.configuracion, cuotasOmitidas: 'provisionar' },
+    });
+
+    expect(recibo.lineas.map(({ codigo }) => codigo)).not.toContain('IRTRA');
+    expect(montoDe(recibo, 'INTECAP')).toBe(4_000);
+    expect(montoDe(recibo, 'IGSS_PATRONAL')).toBe(montoDe(reciboDe(base), 'IGSS_PATRONAL'));
+    expect(montoDe(recibo, 'IGSS_LABORAL')).toBe(19_320);
+    expect(recibo.neto).toBe(reciboDe(base).neto);
+    expect(recibo.aportes).toBe(reciboDe(base).aportes - 4_000);
+    expect(montoDe(omitidas, 'PROV_CUOTAS_OM')).toBe(66_000);
+  });
+
   it('si la empresa elige provisionar, lo no cotizado se acumula: patronal, laboral, IRTRA e INTECAP (C16)', () => {
     const base = entradaDeEjemplo();
     const recibo = reciboDe({
       ...base,
-      empresa: { estadoDeInscripcion: 'no_inscrita', aplicaIntecap: true },
+      empresa: { estadoDeInscripcion: 'no_inscrita', aplicaIrtra: true, aplicaIntecap: true },
       configuracion: { ...base.configuracion, cuotasOmitidas: 'provisionar' },
     });
 

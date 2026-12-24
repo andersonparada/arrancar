@@ -11,7 +11,7 @@ import type {
   SuspensionDeCalculo,
 } from '../dominio/calculo/entrada.js';
 import { NADA_PAGADO } from '../dominio/calculo/ya-pagado.js';
-import { DATOS_PATRONALES_POR_OMISION } from '../dominio/datos-patronales.js';
+import { DATOS_PATRONALES_POR_OMISION, empresaDeCalculo } from '../dominio/datos-patronales.js';
 import type { Periodicidad } from '../dominio/datos-de-puesto.js';
 import { aniosDelPeriodo } from '../dominio/periodos-de-planilla.js';
 import type { MinimoDeLey } from '../dominio/salario-minimo.js';
@@ -173,7 +173,7 @@ export class ArmadorDeEntradas {
     return {
       parametros: await parametrosDeCalculo(cifras, { planilla, configuracion }),
       escala: await cifras.escalaDeSuspension(planilla.fechaDeDevengo),
-      empresa: { estadoDeInscripcion: patronales.estadoDeInscripcion, aplicaIntecap: patronales.aplicaIntecap },
+      empresa: empresaDeCalculo(patronales),
       asuetosDeLey: delAnio.flat(),
     };
   }

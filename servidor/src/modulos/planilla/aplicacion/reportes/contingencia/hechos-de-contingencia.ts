@@ -42,6 +42,7 @@ export interface ReciboSinCotizar {
   igssPatronalPct: string;
   irtraPct: string;
   intecapPct: string;
+  aplicaIrtra: boolean;
   aplicaIntecap: boolean;
 }
 

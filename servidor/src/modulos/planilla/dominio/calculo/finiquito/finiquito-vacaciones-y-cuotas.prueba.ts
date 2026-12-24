@@ -98,7 +98,7 @@ describe('finiquito: vacaciones de los años completos anteriores', () => {
   });
 });
 
-const EMPRESA = { estadoDeInscripcion: 'inscrita', aplicaIntecap: true } as const;
+const EMPRESA = { estadoDeInscripcion: 'inscrita', aplicaIrtra: true, aplicaIntecap: true } as const;
 const PARAMETROS = { igssLaboralPct: '4.8300', igssPatronalPct: '10.6700', irtraPct: '1.0000', intecapPct: '1.0000' };
 const CUOTAS: DatosDeCuotasDeFiniquito = {
   afiliadoIgss: true,
@@ -129,6 +129,14 @@ describe('finiquito: cuotas del IGSS sobre lo que cotiza', () => {
     expect(recibo.neto).toBe(10_000 - 483);
   });
 
+  it('sin IRTRA el finiquito no lo carga', () => {
+    const empresa = { ...EMPRESA, aplicaIrtra: false };
+    const recibo = reciboDeFiniquito({ cuotas: { ...CUOTAS, empresa }, lineas: [bonoQueCotiza()], avisos: [] });
+    expect(montoDe(recibo, 'irtra')).toBeUndefined();
+    expect(montoDe(recibo, 'igss_patronal')).toBe(1_067);
+    expect(montoDe(recibo, 'intecap')).toBe(100);
+  });
+
   it('el aguinaldo y el Bono 14 no cotizan: sin cuotas', () => {
     const aguinaldo = lineaDe(conceptoDe('aguinaldo'), { monto: 50_000, origen: 'sistema' });
     const recibo = reciboDeFiniquito({ cuotas: CUOTAS, lineas: [aguinaldo], avisos: [] });
@@ -152,7 +160,7 @@ describe('finiquito: cuotas del IGSS sobre lo que cotiza', () => {
     });
     expect(sinAfiliar.cotizaIgss).toBe(false);
     expect(sinAfiliar.lineas).toHaveLength(1);
-    const empresa = { estadoDeInscripcion: 'no_inscrita', aplicaIntecap: true } as const;
+    const empresa = { estadoDeInscripcion: 'no_inscrita', aplicaIrtra: true, aplicaIntecap: true } as const;
     const sinInscribir = reciboDeFiniquito({ cuotas: { ...CUOTAS, empresa }, lineas: [bonoQueCotiza()], avisos: [] });
     expect(sinInscribir.lineas).toHaveLength(1);
   });

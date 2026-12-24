@@ -14,6 +14,8 @@ const inscrita = {
   fechaDeTramite: null,
   numeroPatronal: '123456',
   fechaDeInscripcion: '2024-03-01',
+  aplicaIrtra: true,
+  motivoSinIrtra: null,
   aplicaIntecap: true,
   motivoSinIntecap: null,
   actividadPredeterminada: 'agricola',
@@ -41,12 +43,13 @@ describe('datos patronales por API', () => {
     expect(conTrabajador.cuerpo.avisos[0].codigo).toBe('empresa_no_inscrita_en_igss');
   });
 
-  it('se guardan, se leen sin avisos y dejan el rastro con el antes y el después', async () => {
+  it('se guardan, se leen y dejan el rastro con el antes y el después', async () => {
     const guardado = await cuenta.propietario.put(RUTA, inscrita);
 
     expect(guardado.estado).toBe(200);
     expect((await cuenta.propietario.get(RUTA)).cuerpo).toEqual(guardado.cuerpo);
-    expect(guardado.cuerpo).toMatchObject({ registrados: true, numeroPatronal: '123456', avisos: [] });
+    expect(guardado.cuerpo).toMatchObject({ registrados: true, numeroPatronal: '123456' });
+    expect(guardado.cuerpo.avisos.map((a: { codigo: string }) => a.codigo)).toEqual(['actividad_agricola_con_irtra']);
     const rastro = await comoPropietario<{ anterior: { antes: { registrados: boolean } } }>(
       "select anterior from core.auditoria where recurso = 'planilla.datos-patronales' and registro_id = $1",
       [cuenta.empresaId],
@@ -59,6 +62,18 @@ describe('datos patronales por API', () => {
     const respuesta = await cuenta.propietario.put(RUTA, { ...inscrita, numeroPatronal: null });
 
     expect(respuesta.estado).toBe(400);
+  });
+
+  it('sin IRTRA exige el motivo, lo guarda y quita el aviso', async () => {
+    const sinMotivo = await cuenta.propietario.put(RUTA, { ...inscrita, aplicaIrtra: false });
+    expect(sinMotivo.estado).toBe(400);
+
+    const motivoSinIrtra = 'Actividad agrícola, no afecta al impuesto de recreación';
+    const guardado = await cuenta.propietario.put(RUTA, { ...inscrita, aplicaIrtra: false, motivoSinIrtra });
+
+    expect(guardado.estado, JSON.stringify(guardado.cuerpo)).toBe(200);
+    expect(guardado.cuerpo).toMatchObject({ aplicaIrtra: false, motivoSinIrtra, aplicaIntecap: true, avisos: [] });
+    expect((await cuenta.propietario.get(RUTA)).cuerpo).toEqual(guardado.cuerpo);
   });
 
   it('otra cuenta sigue sin registrar', async () => {

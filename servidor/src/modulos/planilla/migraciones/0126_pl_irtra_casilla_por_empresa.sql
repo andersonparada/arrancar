@@ -1,0 +1,4 @@
+ALTER TABLE "planilla"."datos_patronales" ADD COLUMN "aplica_irtra" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "planilla"."datos_patronales" ADD COLUMN "motivo_sin_irtra" text;--> statement-breakpoint
+ALTER TABLE "planilla"."datos_patronales" ADD CONSTRAINT "datos_patronales_motivo_sin_irtra" CHECK ("planilla"."datos_patronales"."aplica_irtra" or "planilla"."datos_patronales"."motivo_sin_irtra" is not null);--> statement-breakpoint
+ALTER TABLE "planilla"."datos_patronales" ADD CONSTRAINT "datos_patronales_motivo_sin_irtra_valido" CHECK ("planilla"."datos_patronales"."motivo_sin_irtra" is null or char_length("planilla"."datos_patronales"."motivo_sin_irtra") between 10 and 300);

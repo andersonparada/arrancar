@@ -34,6 +34,8 @@ beforeAll(async () => {
     fechaDeTramite: null,
     numeroPatronal: '123456',
     fechaDeInscripcion: '2024-03-01',
+    aplicaIrtra: true,
+    motivoSinIrtra: null,
     aplicaIntecap: true,
     motivoSinIntecap: null,
     actividadPredeterminada: 'agricola',
@@ -166,6 +168,26 @@ describe('sueldo quincenal de Q2,000 (primera quincena de marzo)', () => {
       PROV_INDEMNIZ: '166.60',
     });
     expect(recibo.neto).toBe('1828.40');
+  });
+});
+
+describe('una empresa que no paga IRTRA', () => {
+  it('su recibo no lo lleva, con el resto de las cuotas y el neto iguales', async () => {
+    const escenario = await sueldoMensual('mensual');
+    const patronales = (await cuenta.propietario.get('/api/planilla/datos-patronales')).cuerpo;
+    const cambiar = async (cambios: object) => {
+      const { registrados, avisos, ...datos } = patronales;
+      const respuesta = await cuenta.propietario.put('/api/planilla/datos-patronales', { ...datos, ...cambios });
+      expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    };
+    await cambiar({ aplicaIrtra: false, motivoSinIrtra: 'Actividad agrícola, no afecta al impuesto' });
+
+    const recibo = await calcular(escenario, { desde: '2026-05-01', hasta: '2026-05-31' });
+    await cambiar({});
+
+    expect(montos(recibo).IRTRA).toBeUndefined();
+    expect(montos(recibo)).toMatchObject({ IGSS_PATRONAL: '426.80', INTECAP: '40.00', IGSS_LABORAL: '193.20' });
+    expect(recibo.neto).toBe('3656.80');
   });
 });
 
