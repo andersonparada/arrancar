@@ -4,13 +4,14 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import AutorizacionParaSubirTopes from '../componentes/controles/AutorizacionParaSubirTopes.vue';
 import CamposDeControles from '../componentes/controles/CamposDeControles.vue';
 import { usarControles } from '../composables/controles/usar-controles';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
 const ventana = VENTANAS_CUENTAS_POR_COBRAR.controles;
 const sesion = usarSesion();
-const { edicion, cargando, fallo, cargar, enviando, errores, guardar, motivo } = usarControles();
+const { edicion, cargando, fallo, cargar, enviando, errores, guardar, motivo, autorizacion, topes } = usarControles();
 </script>
 
 <template>
@@ -37,6 +38,12 @@ const { edicion, cargando, fallo, cargar, enviando, errores, guardar, motivo } =
           :error="errores.motivo"
         />
       </TarjetaBase>
+      <AutorizacionParaSubirTopes
+        v-if="autorizacion.pedida && topes.length"
+        v-model="autorizacion"
+        :topes="topes"
+        :errores="errores"
+      />
       <div class="flex justify-end gap-2">
         <BotonBase tipo="submit" :cargando="enviando">Guardar controles</BotonBase>
       </div>

@@ -1,17 +1,44 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { exigirControlesCoherentes, type ControlesDeVentas } from '../../../dominio/controles-de-ventas.js';
+import {
+  exigirControlesCoherentes,
+  topesSubidos,
+  type ControlesDeVentas,
+  type TopeSubido,
+} from '../../../dominio/controles-de-ventas.js';
 import type { DependenciasDeControles } from '../../apoyo/controles/dependencias-de-controles.js';
 import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
+import type { AutorizacionPrevia, Autorizante } from '../../funciones/segunda-persona.js';
+import type { CredencialDeSegundaPersona } from '../../puertos/puertos-de-autorizacion.js';
 
-/** Los controles escritos y, si se cambia uno auditado (topes, crédito, vencidos), por qué. */
-export type PeticionDeControles = ControlesDeVentas & { motivo?: string | undefined };
+/** Los controles escritos; el motivo, si cambia uno auditado; y quien autoriza, si se sube un tope. */
+export type PeticionDeControles = ControlesDeVentas & {
+  motivo?: string | undefined;
+  segundaPersona?: CredencialDeSegundaPersona | undefined;
+};
+
+/** Lo guardado; `autoaprobado` si se subió un tope sin otra persona porque nadie más tiene el permiso. */
+export type ControlesGuardados = ControlesDeVentas & { autoaprobado?: true };
+
+interface Cambio {
+  antes: ControlesDeVentas;
+  despues: ControlesDeVentas;
+  motivo: string | undefined;
+  subidos: TopeSubido[];
+  autorizante: Autorizante | null;
+}
 
 /**
  * Guarda los controles de ventas y caja de la empresa (`controles.configurar`, S-23). `configuracion.gestionar` es solo de
- * superacceso, así que los cambia esta ruta propia. Si algo cambia, audita `configurar` con el antes y el después, y
- * cada variable auditada deja además su rastro permanente con el motivo, todo en la misma transacción.
+ * superacceso, así que los cambia esta ruta propia. Subir el tope del cobro directo o el de gasto pide a otra persona con
+ * el mismo permiso (la regla de apagar la caja: sola, queda autoaprobada salvo en el bloqueo de VU-P8). Si algo cambia,
+ * audita `configurar` con el antes y el después, y cada variable auditada deja además su rastro permanente con el motivo,
+ * todo en la misma transacción. La credencial se verifica antes de abrirla: es lenta.
  */
-export class GuardarControles extends CasoDeUsoConFuncion<PeticionDeControles, ControlesDeVentas> {
+export class GuardarControles extends CasoDeUsoConFuncion<
+  PeticionDeControles,
+  ControlesGuardados,
+  AutorizacionPrevia | null
+> {
   readonly requisito = exento(
     'Catálogo de configuración: se mantiene aunque la función esté apagada, porque se prepara antes de encenderla',
   );
@@ -25,24 +52,56 @@ export class GuardarControles extends CasoDeUsoConFuncion<PeticionDeControles, C
     return { cuentaId, empresaId, usuarioId } as Operador;
   }
 
-  /** @throws ControlesInvalidos si no son coherentes; MotivoDeConfiguracionRequerido si falta el motivo. */
+  /** Verifica la credencial solo si, según lo guardado ahora, el cambio de verdad sube un tope. */
+  protected override async antesDeAbrir(operador: Operador, peticion: PeticionDeControles) {
+    const { motivo: _motivo, segundaPersona, ...controles } = peticion;
+    exigirControlesCoherentes(controles);
+    const { configuracion, autorizacion } = this.dependencias;
+    const topes = topesSubidos(await configuracion.de(operador), controles);
+    if (!topes.length) return null;
+    return autorizacion.preparar(operador, { accion: 'subir_tope', topes }, segundaPersona);
+  }
+
+  /**
+   * @throws ControlesInvalidos si no son coherentes; MotivoDeConfiguracionRequerido si falta el motivo.
+   * @throws AutorizacionRequerida, AutorizacionInvalida o AutoaprobacionBloqueada si se sube un tope.
+   */
   protected async correr(
     operador: Operador,
-    { motivo, ...controles }: PeticionDeControles,
-  ): Promise<ControlesDeVentas> {
-    const { auditoria, configuracion } = this.dependencias;
-    exigirControlesCoherentes(controles);
+    peticion: PeticionDeControles,
+    previa: AutorizacionPrevia | null,
+  ): Promise<ControlesGuardados> {
+    const { motivo, segundaPersona: _segunda, ...despues } = peticion;
+    const { candado, configuracion, autorizacion } = this.dependencias;
+    await candado.tomarExclusivo();
     const antes = await configuracion.de(operador);
-    if (JSON.stringify(antes) !== JSON.stringify(controles)) {
-      await auditoria.registrar({
-        recurso: 'cuentas-por-cobrar.controles',
-        registroId: operador.empresaId,
-        accion: 'configurar',
-        anterior: { antes, despues: controles },
-        motivo: motivo || null,
-      });
-    }
-    await configuracion.guardar(operador, controles, motivo);
-    return controles;
+    const subidos = topesSubidos(antes, despues);
+    const autorizante = subidos.length ? await autorizacion.resolver(operador, previa) : null;
+    await this.auditar(operador, { antes, despues, motivo, subidos, autorizante });
+    await configuracion.guardar(operador, despues, motivo);
+    return autorizante?.autoaprobada ? { ...despues, autoaprobado: true } : despues;
+  }
+
+  private async auditar(operador: Operador, cambio: Cambio): Promise<void> {
+    const { antes, despues, motivo, subidos, autorizante } = cambio;
+    if (JSON.stringify(antes) === JSON.stringify(despues)) return;
+    if (autorizante) await this.auditarAutorizacion(operador, subidos, autorizante);
+    const autorizacion = autorizante && { ...autorizante, topes: subidos.map(({ nombre }) => nombre) };
+    await this.dependencias.auditoria.registrar({
+      recurso: 'cuentas-por-cobrar.controles',
+      registroId: operador.empresaId,
+      accion: 'configurar',
+      anterior: { antes, despues, ...(autorizacion ? { autorizacion } : {}) },
+      motivo: motivo || null,
+    });
+  }
+
+  private auditarAutorizacion(operador: Operador, topes: TopeSubido[], autorizante: Autorizante): Promise<void> {
+    return this.dependencias.auditoria.registrar({
+      recurso: 'cuentas-por-cobrar.autorizaciones',
+      registroId: operador.empresaId,
+      accion: 'autorizar',
+      anterior: { accion: 'subir_tope', topes, solicitadaPor: operador.usuarioId, ...autorizante },
+    });
   }
 }

@@ -1,3 +1,4 @@
+import type { RastroDelTopeDirecto } from '../../puertos/puertos-de-controles.js';
 import type { DineroGuardado } from '../../puertos/puerto-del-dinero-guardado.js';
 import type { ConsultasDelEfectivoDirecto } from '../../puertos/puertos-del-efectivo-directo.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
@@ -65,4 +66,5 @@ export interface DependenciasDelReporteDeDirectos {
   efectivo: ConsultasDelEfectivoDirecto;
   dinero: DineroGuardado;
   configuracion: Pick<ConfiguracionDeCobros, 'topeDelDirectoCentavos'>;
+  rastroDelTope: RastroDelTopeDirecto;
 }

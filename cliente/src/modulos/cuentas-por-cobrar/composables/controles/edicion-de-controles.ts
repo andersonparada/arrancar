@@ -1,5 +1,5 @@
 import { numeroRequerido, textoDeEdicion } from '@/modulos/core/utilidades/edicion';
-import type { Controles } from '../../servicios/controles.api';
+import type { Controles, SolicitudDeControles } from '../../servicios/controles.api';
 
 export const OPCIONES_SIN_EXISTENCIA = {
   bloquear: 'No dejar vender: avisar que no hay existencia',
@@ -30,6 +30,7 @@ export interface EdicionDeControles {
   topeMaximoDeDescuento: string;
   /** Un campo `type="number"` entrega un número a Vue: puede ser texto o número. */
   topeDeGasto: string | number;
+  topeDeCobroDirecto: string | number;
   minutosDeBloqueo: string;
   sinExistencia: Controles['sinExistencia'];
   loteVencido: Controles['loteVencido'];
@@ -44,6 +45,7 @@ export const edicionDe = (controles: Controles): EdicionDeControles => ({
   topeDeDescuentoSinPermiso: textoDeEdicion(controles.topeDeDescuentoSinPermiso),
   topeMaximoDeDescuento: textoDeEdicion(controles.topeMaximoDeDescuento),
   topeDeGasto: textoDeEdicion(controles.topeDeGasto),
+  topeDeCobroDirecto: textoDeEdicion(controles.topeDeCobroDirecto),
   minutosDeBloqueo: textoDeEdicion(controles.minutosDeBloqueo),
   toleranciaDeCierre: textoDeEdicion(controles.toleranciaDeCierre),
 });
@@ -55,11 +57,54 @@ export const datosDeControles = (edicion: EdicionDeControles): Controles => ({
   topeMaximoDeDescuento: numeroRequerido(edicion.topeMaximoDeDescuento),
   minutosDeBloqueo: numeroRequerido(edicion.minutosDeBloqueo),
   topeDeGasto: textoDeEdicion(edicion.topeDeGasto).trim(),
+  topeDeCobroDirecto: textoDeEdicion(edicion.topeDeCobroDirecto).trim(),
   toleranciaDeCierre: textoDeEdicion(edicion.toleranciaDeCierre).trim(),
 });
 
-/** Lo que se manda al guardar: los controles y, si se escribió, el motivo del cambio. */
-export const solicitudDeControles = (edicion: EdicionDeControles, motivo: string): Controles & { motivo?: string } => ({
-  ...datosDeControles(edicion),
-  ...(motivo.trim() ? { motivo: motivo.trim() } : {}),
-});
+/** Lo que el usuario escribe cuando el servidor pide a otra persona para subir un tope. */
+export interface AutorizacionDeTope {
+  usuario: string;
+  contrasena: string;
+  /** El servidor la pidió: se muestran los campos. */
+  pedida: boolean;
+}
+
+export const autorizacionVacia = (): AutorizacionDeTope => ({ usuario: '', contrasena: '', pedida: false });
+
+/** Los códigos con los que el servidor pide a la otra persona, o dice que la escrita no sirve. */
+export const PIDE_SEGUNDA_PERSONA: readonly string[] = ['autorizacion_requerida', 'autorizacion_invalida'];
+
+export interface TopeQueSube {
+  etiqueta: string;
+  antes: string;
+  despues: string;
+}
+
+const TOPES = [
+  ['topeDeCobroDirecto', 'Cobro sin caja ni banco sin otra persona'],
+  ['topeDeGasto', 'Gasto que pide comprobante'],
+] as const;
+
+/** Los topes que están escritos más altos que lo guardado, para resumir qué se va a autorizar. */
+export function topesQueSuben(guardado: EdicionDeControles, edicion: EdicionDeControles): TopeQueSube[] {
+  return TOPES.filter(([campo]) => Number(edicion[campo]) > Number(guardado[campo])).map(([campo, etiqueta]) => ({
+    etiqueta,
+    antes: textoDeEdicion(guardado[campo]),
+    despues: textoDeEdicion(edicion[campo]).trim(),
+  }));
+}
+
+/** Lo que se manda al guardar: los controles, el motivo si se escribió y la segunda persona si se pidió. */
+export function solicitudDeControles(
+  edicion: EdicionDeControles,
+  motivo: string,
+  autorizacion: AutorizacionDeTope = autorizacionVacia(),
+): SolicitudDeControles {
+  const { pedida, usuario, contrasena } = autorizacion;
+  const conPersona = pedida && usuario.trim() && contrasena;
+  return {
+    ...datosDeControles(edicion),
+    ...(motivo.trim() ? { motivo: motivo.trim() } : {}),
+    ...(conPersona ? { segundaPersona: { usuario: usuario.trim(), contrasena } } : {}),
+  };
+}

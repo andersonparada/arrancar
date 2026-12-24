@@ -144,8 +144,8 @@ export class CarteraConSaldos extends ReglaDeNegocioInfringida {
 export class AutorizacionRequerida extends ReglaDeNegocioInfringida {
   readonly codigo = 'autorizacion_requerida';
 
-  constructor() {
-    super('Esto necesita la autorización de otra persona con permiso para configurar las funciones.');
+  constructor(mensaje = 'Esto necesita la autorización de otra persona con permiso para configurar las funciones.') {
+    super(mensaje);
   }
 }
 
@@ -164,9 +164,9 @@ export class AutorizacionInvalida extends ReglaDeNegocioInfringida {
 export class AutoaprobacionBloqueada extends ReglaDeNegocioInfringida {
   readonly codigo = 'autoaprobacion_bloqueada';
 
-  constructor(dias: number) {
+  constructor(dias: number, para = 'apagar esto') {
     super(
-      `En los últimos ${dias} días alguien perdió acceso o permisos. Para apagar esto se necesita la autorización de otra persona con permiso; si no la hay, espere a que pasen los ${dias} días.`,
+      `En los últimos ${dias} días alguien perdió acceso o permisos. Para ${para} se necesita la autorización de otra persona con permiso; si no la hay, espere a que pasen los ${dias} días.`,
       { dias },
     );
   }

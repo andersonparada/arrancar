@@ -8,7 +8,7 @@ import { unoPorUno } from '../../core/compartido/aplicacion/concurrencia.js';
 type NombreDeControl = keyof typeof CLAVES_DE_CONTROLES;
 
 /** Los montos se guardan como número en la configuración y viajan como texto con dos decimales. */
-const MONTOS: readonly NombreDeControl[] = ['topeDeGasto', 'toleranciaDeCierre'];
+const MONTOS: readonly NombreDeControl[] = ['topeDeGasto', 'topeDeCobroDirecto', 'toleranciaDeCierre'];
 const esMonto = (nombre: NombreDeControl) => MONTOS.includes(nombre);
 
 const aGuardado = (nombre: NombreDeControl, valor: unknown) =>

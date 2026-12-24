@@ -76,7 +76,8 @@ export class CambiarFunciones extends CasoDeUsoConFuncion<
     if (!hayCambios(cambios)) return null;
     exigirCoherencia(despues);
     if (!exigeSegundaPersona(cambios)) return null;
-    return autorizacion.preparar(operador, cambios, solicitud.segundaPersona);
+    const operacion = { accion: 'apagar_funcion', apaga: cambios.apaga };
+    return autorizacion.preparar(operador, operacion, solicitud.segundaPersona);
   }
 
   protected async correr(

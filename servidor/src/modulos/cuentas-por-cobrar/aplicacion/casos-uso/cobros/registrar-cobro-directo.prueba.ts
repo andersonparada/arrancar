@@ -150,6 +150,7 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
       efectivo,
       dinero: Object.assign(new DineroGuardadoEnMemoria(), { saldo: 14000 }),
       configuracion: e.configuracion,
+      rastroDelTope: { ultimoCambio: () => Promise.resolve(null) },
     }).ejecutar(operador, { desde: '2026-03-15', hasta: '2026-03-20' });
     expect(reporte).toMatchObject({ valoresPorDepositar: '140.00', efectivoYChequesDelPeriodo: '70.00' });
     expect(reporte.cobros).toHaveLength(1);
@@ -205,6 +206,7 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
       efectivo,
       dinero: new DineroGuardadoEnMemoria(),
       configuracion: e.configuracion,
+      rastroDelTope: { ultimoCambio: () => Promise.resolve(null) },
     }).ejecutar(operador, { desde: '2026-03-15', hasta: '2026-03-20' });
     expect(reporte).toMatchObject({ totalDevueltoEnEfectivo: '10.00', totalDevueltoPorOtrosMedios: '5.00' });
     expect(reporte.devoluciones.map(({ anulada, bajaElEfectivo }) => [anulada, bajaElEfectivo])).toEqual([

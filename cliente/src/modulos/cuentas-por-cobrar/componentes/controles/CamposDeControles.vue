@@ -13,7 +13,7 @@ import {
 } from '../../composables/controles/edicion-de-controles';
 
 /**
- * Los controles de ventas y caja, agrupados por lo que cuidan: descuentos, caja, mostrador, existencias y crédito. Los de
+ * Los controles de ventas y caja, agrupados por lo que cuidan: descuentos, cobro sin caja ni banco, caja, mostrador, existencias y crédito. Los de
  * caja solo salen con Bancos y los de existencias, con Inventarios; lo guardado se manda igual.
  */
 defineProps<{ errores: Record<string, string>; conBancos: boolean; conInventarios: boolean }>();
@@ -46,6 +46,20 @@ const edicion = defineModel<EdicionDeControles>({ required: true });
           :error="errores.topeMaximoDeDescuento"
         />
       </div>
+    </TarjetaBase>
+
+    <TarjetaBase class="space-y-4">
+      <h2 class="font-semibold">Cobro sin caja ni banco</h2>
+      <CampoNumero
+        v-model="edicion.topeDeCobroDirecto"
+        class="sm:max-w-xs"
+        etiqueta="Sin otra persona, hasta (Q)"
+        paso="any"
+        modo-de-entrada="decimal"
+        requerido
+        ayuda="Hasta este monto, un cobro sin caja ni banco no pide a otra persona. Con 0, siempre se pide. Un monto alto equivale a quitar el control."
+        :error="errores.topeDeCobroDirecto"
+      />
     </TarjetaBase>
 
     <TarjetaBase v-if="conBancos" class="space-y-4">

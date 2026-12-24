@@ -9,7 +9,7 @@ const valorSinSigno = decimalObligatorio(2).refine(
 );
 
 /** Otra persona con el permiso, que se identifica en el momento: no abre sesión. */
-const esquemaSegundaPersona = z.object({
+export const esquemaSegundaPersona = z.object({
   usuario: z.string().trim().min(1, 'Escriba el usuario.').max(60),
   contrasena: z.string().min(1, 'Escriba la contraseña.').max(200),
 });

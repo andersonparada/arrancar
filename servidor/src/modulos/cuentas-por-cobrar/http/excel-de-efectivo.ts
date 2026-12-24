@@ -1,18 +1,11 @@
-import type { Columna } from '../../core/intercambio/aplicacion/columnas.js';
 import type { ReporteDelDineroSinDepositarDto } from '../aplicacion/casos-uso/depositos-de-efectivo/leer-depositos.js';
 import type {
   ReporteDeCobrosDirectosDto,
   ReporteDeDirectosConDineroDto,
 } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
+import { columnas, dinero, fecha, siNo, texto } from './columnas-de-efectivo.js';
+import { notasDelTope } from './notas-del-tope.js';
 import type { HojaDeReporte } from './excel-de-reporte-de-cartera.js';
-
-type Tipo = 'texto' | 'entero' | 'decimal' | 'fecha' | 'siNo';
-const columnas = (tipo: Tipo, ...pares: [string, string][]): Columna[] =>
-  pares.map(([clave, titulo]) => ({ clave, titulo, tipo, requerido: false }));
-const texto = (...pares: [string, string][]) => columnas('texto', ...pares);
-const dinero = (...pares: [string, string][]) => columnas('decimal', ...pares);
-const fecha = (...pares: [string, string][]) => columnas('fecha', ...pares);
-const siNo = (...pares: [string, string][]) => columnas('siNo', ...pares);
 
 const COLUMNAS_DE_COBRO = [
   ...fecha(['fecha', 'Fecha']),
@@ -126,7 +119,15 @@ function notasDeDirectos(reporte: ReporteDeCobrosDirectosDto) {
   });
   const { total, anulado, neto } = contadoSinCaja;
   const contado = `Ventas de contado sin caja: ${total}; anulado en el período: ${anulado}; neto: ${neto}`;
-  return [`Del ${desde} al ${hasta}.`, ...avisos, ...lineas, contado, ...notasPorClase(reporte), ...revisar];
+  return [
+    `Del ${desde} al ${hasta}.`,
+    ...notasDelTope(reporte),
+    ...avisos,
+    ...lineas,
+    contado,
+    ...notasPorClase(reporte),
+    ...revisar,
+  ];
 }
 
 const hojasDeBajas = (reporte: ReporteDeCobrosDirectosDto) => [

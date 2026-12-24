@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { Controles } from '../../servicios/controles.api';
-import { datosDeControles, edicionDe, solicitudDeControles, OPCIONES_DE_LOTE_VENCIDO } from './edicion-de-controles';
+import {
+  datosDeControles,
+  edicionDe,
+  solicitudDeControles,
+  topesQueSuben,
+  OPCIONES_DE_LOTE_VENCIDO,
+} from './edicion-de-controles';
 
 const controles: Controles = {
   topeDeDescuentoSinPermiso: 5,
   topeMaximoDeDescuento: 20,
   topeDeGasto: '100.00',
+  topeDeCobroDirecto: '0.00',
   minutosDeBloqueo: 5,
   sinExistencia: 'descarga_pendiente',
   loteVencido: 'bloquear',
@@ -49,5 +56,28 @@ describe('las opciones de «Lotes vencidos»', () => {
       autorizar:
         'Dejar venderlos con la autorización de otra persona (alimento para animales, reproceso o reciclaje; nunca al público)',
     });
+  });
+});
+
+describe('subir un tope', () => {
+  const guardado = edicionDe(controles);
+
+  it('resume solo los que suben, de cuánto a cuánto', () => {
+    const edicion = { ...guardado, topeDeCobroDirecto: 500, topeDeGasto: '50' };
+
+    expect(topesQueSuben(guardado, edicion)).toEqual([
+      { etiqueta: 'Cobro sin caja ni banco sin otra persona', antes: '0.00', despues: '500' },
+    ]);
+  });
+
+  it('la segunda persona viaja solo si el servidor la pidió y está completa', () => {
+    const escrita = { usuario: ' encargado ', contrasena: 'x', pedida: true };
+
+    expect(solicitudDeControles(guardado, '', escrita).segundaPersona).toEqual({
+      usuario: 'encargado',
+      contrasena: 'x',
+    });
+    expect(solicitudDeControles(guardado, '', { ...escrita, pedida: false })).not.toHaveProperty('segundaPersona');
+    expect(solicitudDeControles(guardado, '', { ...escrita, contrasena: '' })).not.toHaveProperty('segundaPersona');
   });
 });

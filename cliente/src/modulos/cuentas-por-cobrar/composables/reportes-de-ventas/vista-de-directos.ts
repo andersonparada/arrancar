@@ -2,6 +2,7 @@ import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/format
 import { NOMBRES_DE_MEDIO } from '../../textos-de-cobros';
 import type { CobradoSinCajaNiBanco } from '../../servicios/reportes-de-ventas.api';
 import { cifra, dinero, texto } from '../reportes-de-cartera/tabla-de-cartera';
+import { lineasDelTope } from './lineas-del-tope';
 import { nombreDelValor } from './nombres-de-valores';
 import { seccionesDelDinero } from './secciones-del-dinero';
 import { seccionesDeDetalle } from './secciones-de-directos';
@@ -87,7 +88,7 @@ function lineaDelContado({ contadoSinCaja: { total, anulado, neto } }: CobradoSi
 export function vistaDeDirectos(reporte: CobradoSinCajaNiBanco): VistaDeReporte {
   return {
     titulo: 'Cobrado sin caja ni banco',
-    lineas: [lineaDelPeriodo(reporte.desde, reporte.hasta)],
+    lineas: [lineaDelPeriodo(reporte.desde, reporte.hasta), ...lineasDelTope(reporte.topeDirecto)],
     parcial: reporte.contadoSinCaja.parcial,
     avisos: [
       ...reporte.avisos,

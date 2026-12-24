@@ -5,7 +5,6 @@ import {
   AutorizacionInvalida,
   AutorizacionRequerida,
 } from '../../dominio/errores-de-funciones.js';
-import type { CambiosDeFunciones } from '../../dominio/funciones-de-empresa.js';
 import { exento, type GuardiaDeFunciones } from '../guardia-de-funciones.js';
 import type {
   CredencialDeSegundaPersona,
@@ -24,7 +23,12 @@ interface Dependencias {
   permiso: string;
   limite: LimiteDeFallosPorUsuario;
   auditoria: Auditoria;
+  /** Cómo se nombra lo que se autoriza, si no es apagar una función. */
+  textos?: { requerida: string; paraQue: string };
 }
+
+/** Lo que se quiere autorizar, tal como queda en la auditoría de un intento fallido. */
+export type OperacionPorAutorizar = { accion: string } & Record<string, unknown>;
 
 /** Días sin autoaprobar después de que alguien perdió acceso (§24.8-M.4). */
 export const DIAS_SIN_AUTOAPROBAR = 30;
@@ -40,7 +44,7 @@ export class PreparadorDeAutorizacion {
   /** @throws AutorizacionInvalida (y deja el fallo auditado) o DemasiadosIntentosDeAutorizacion. */
   async preparar(
     operador: Operador,
-    cambios: CambiosDeFunciones,
+    operacion: OperacionPorAutorizar,
     credencial?: CredencialDeSegundaPersona,
   ): Promise<AutorizacionPrevia> {
     const { segundaPersona, limite } = this.dependencias;
@@ -51,7 +55,7 @@ export class PreparadorDeAutorizacion {
       await this.exigirQueNoSeaReciente(operador, previa.autorizadaPor);
       return previa;
     } catch (error) {
-      if (error instanceof AutorizacionInvalida) await this.registrarFallo(operador, cambios, credencial.usuario);
+      if (error instanceof AutorizacionInvalida) await this.registrarFallo(operador, operacion, credencial.usuario);
       throw error;
     }
   }
@@ -69,17 +73,25 @@ export class PreparadorDeAutorizacion {
 
   /** Dentro de la transacción y con el candado tomado. */
   async resolver(operador: Operador, previa: AutorizacionPrevia | null): Promise<Autorizante> {
-    if (!previa) throw new AutorizacionRequerida();
-    const autorizante = SegundaPersona.resolver(operador.usuarioId, previa);
-    // Soporte no opera: alguien de la empresa tiene que autorizar lo que él apague.
-    if (autorizante.autoaprobada && operador.esSuperacceso) throw new AutorizacionRequerida();
-    if (autorizante.autoaprobada && (await this.dependencias.perdidas.huboPerdidaReciente(DIAS_SIN_AUTOAPROBAR))) {
-      throw new AutoaprobacionBloqueada(DIAS_SIN_AUTOAPROBAR);
+    const autorizante = this.quienAutoriza(operador, previa);
+    const { textos, perdidas } = this.dependencias;
+    if (autorizante.autoaprobada && (await perdidas.huboPerdidaReciente(DIAS_SIN_AUTOAPROBAR))) {
+      throw new AutoaprobacionBloqueada(DIAS_SIN_AUTOAPROBAR, textos?.paraQue);
     }
     return autorizante;
   }
 
-  private async registrarFallo(operador: Operador, cambios: CambiosDeFunciones, usuario: string): Promise<void> {
+  /** @throws AutorizacionRequerida si falta la otra persona. */
+  private quienAutoriza(operador: Operador, previa: AutorizacionPrevia | null): Autorizante {
+    const { textos } = this.dependencias;
+    if (!previa || (previa.hayOtras && !previa.autorizadaPor)) throw new AutorizacionRequerida(textos?.requerida);
+    const autorizante = SegundaPersona.resolver(operador.usuarioId, previa);
+    // Soporte no opera: alguien de la empresa tiene que autorizar lo que él apague o suba.
+    if (autorizante.autoaprobada && operador.esSuperacceso) throw new AutorizacionRequerida(textos?.requerida);
+    return autorizante;
+  }
+
+  private async registrarFallo(operador: Operador, operacion: OperacionPorAutorizar, usuario: string): Promise<void> {
     const { guardia, limite, auditoria } = this.dependencias;
     limite.registrarFallo(usuario);
     await guardia.ejecutar(operador, exento('Deja el fallo en su propia transacción; no usa funciones'), () =>
@@ -87,12 +99,7 @@ export class PreparadorDeAutorizacion {
         recurso: 'cuentas-por-cobrar.autorizaciones',
         registroId: operador.empresaId,
         accion: 'autorizar_fallida',
-        anterior: {
-          accion: 'apagar_funcion',
-          apaga: cambios.apaga,
-          solicitadaPor: operador.usuarioId,
-          usuarioIntentado: usuario.slice(0, 64),
-        },
+        anterior: { ...operacion, solicitadaPor: operador.usuarioId, usuarioIntentado: usuario.slice(0, 64) },
       }),
     );
   }
