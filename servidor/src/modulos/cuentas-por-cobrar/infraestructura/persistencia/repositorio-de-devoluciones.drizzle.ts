@@ -41,7 +41,9 @@ export class RepositorioDeDevolucionesDrizzle implements RepositorioDeDevolucion
   async agregar({ montoCentavos, origenes, ...nueva }: DevolucionNueva): Promise<void> {
     const { empresaId } = contextoEnCurso();
     const tx = transaccionEnCurso();
-    await tx.insert(devoluciones).values({ ...nueva, empresaId, monto: deCentavos(montoCentavos) });
+    // La hora de ahora y no la del inicio de la transacción: se compara con la de los depósitos para saber cuál fue antes.
+    const creadoEn = sql`clock_timestamp()`;
+    await tx.insert(devoluciones).values({ ...nueva, empresaId, monto: deCentavos(montoCentavos), creadoEn });
     await tx.insert(devolucionesDeSaldo).values(
       origenes.map(({ cobroId, abonoId, montoCentavos: centavos }) => ({
         empresaId,

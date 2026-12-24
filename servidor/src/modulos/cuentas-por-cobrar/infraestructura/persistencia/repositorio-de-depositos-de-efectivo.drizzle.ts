@@ -74,6 +74,8 @@ export class RepositorioDeDepositosDeEfectivoDrizzle implements RepositorioDeDep
         diferencia: deCentavos(deposito.diferenciaCentavos),
         motivoDeDiferencia: deposito.motivoDeDiferencia,
         referencia: deposito.referencia,
+        // La hora de ahora y no la del inicio de la transacción (ver `saleDeSuRecibo`).
+        creadoEn: sql`clock_timestamp()`,
       });
   }
 

@@ -29,6 +29,8 @@ export class AnularDevolucion extends CasoDeUsoConFuncion<{ id: string; motivo: 
     const devolucion = await devoluciones.bloquear(pedido.id);
     if (!devolucion) throw new RecursoNoEncontrado('La devolución');
     if (devolucion.estado === 'anulado') throw new DevolucionYaAnulada();
+    // Antes de mirar los depósitos: un depósito de esos recibos a la vez termina primero.
+    await this.bloquearRecibos(devolucion);
     const efectivo = devolucion.medio === 'efectivo';
     if (efectivo && (await devoluciones.tieneReciboDepositadoDespues(devolucion.id))) {
       throw new DevolucionDeReciboDepositado();
@@ -39,6 +41,12 @@ export class AnularDevolucion extends CasoDeUsoConFuncion<{ id: string; motivo: 
     await devoluciones.anular(devolucion.id, { anuladoPor: operador.usuarioId, motivo });
     await publicadorEventos.publicar([evento(operador, devolucion, fecha)]);
     return devolucionDto((await lecturas.buscar(pedido.id))!);
+  }
+
+  /** En orden de id, como al registrar, para no cruzarse con otra operación. */
+  private async bloquearRecibos({ origenes }: Devolucion): Promise<void> {
+    const cobroIds = origenes.flatMap(({ cobroId }) => (cobroId ? [cobroId] : []));
+    for (const cobroId of cobroIds.sort()) await this.dependencias.saldos.bloquear(cobroId);
   }
 
   private async auditar(id: string, motivo: string): Promise<void> {
