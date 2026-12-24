@@ -8308,3 +8308,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — NUM-2 (montos y cantidades mal escritos).** En el cliente, un negativo, un decimal de más o un jornal
   que no es medio ya no valen cero ni se redondean: se explican bajo el campo y no se envía nada. Sin cambios en el
   servidor ni migraciones (`docs/modulos/diseno-empresas-de-ejemplo.md`, NUM-2).
+- **2026-12-24 — PL-EMB (diseño de los embargos y del pago de retenciones a terceros).** Se parte en tres: PL-EMB-1 paga lo que
+  no está en disputa y frena lo demás hasta que haya resolución y segunda persona; PL-EMB-2 reasigna, amplía, sustituye y
+  devuelve lo retenido de más; PL-EMB-3 trae la consignación y el cheque. Los dos primeros, PL-CHQ y la guía de consignación
+  son obligatorios antes del primer cliente con Planilla. Solo documentos (`docs/modulos/diseno-planilla.md` §43).
