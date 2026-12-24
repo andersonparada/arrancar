@@ -223,6 +223,7 @@ export class AnularDescuento {
     const inverso = await this.anularEnBancos(operador, orden);
     const anulacion = {
       fechaDeAnulacion: inverso.fechaDelInverso ?? fecha,
+      anulacionEnBancos: inverso.forma,
       tipo: 'reversion' as const,
       saldoCondonadoCentavos: 0,
     };

@@ -169,6 +169,7 @@ async function informarLaReversa(
   if (aCentavos(antes.montoTotal ?? '0') <= 0) return;
   const anulacion = {
     fechaDeAnulacion: hoy,
+    anulacionEnBancos: null,
     tipo: 'reversion' as const,
     saldoCondonadoCentavos: 0,
     dineroDeLaCaja,

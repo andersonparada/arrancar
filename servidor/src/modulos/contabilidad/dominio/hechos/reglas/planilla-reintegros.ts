@@ -2,7 +2,7 @@ import '../../../../core/contratos/planilla.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import { HechoIncompleto } from '../errores-de-hechos.js';
 import { datosDelEvento, type EventoParaRegla, type PlanDeHecho, type ReglaDeHecho } from '../plan-de-hecho.js';
-import { lineaDeBanco } from './ayudas-de-reglas.js';
+import { formaSegunBancos, lineaDeBanco } from './ayudas-de-reglas.js';
 import { glosaDe } from './glosas.js';
 import { lineaDelRolDeOrigen } from './planilla-origen-de-descuentos.js';
 import { nombreEnGlosa } from './nombres-en-glosas.js';
@@ -40,7 +40,7 @@ export class ReglaDeReintegroDePlanillaRegistrado implements ReglaDeHecho {
   }
 }
 
-/** Anular un reintegro: reversa su partida, o, si iba con la planilla y no se había tomado, no hay nada que reversar. */
+/** Anular un reintegro: cancela o reversa su partida según Bancos; si iba con la planilla y no se había tomado, no hay. */
 export class ReglaDeReintegroDePlanillaAnulado implements ReglaDeHecho {
   readonly nombres = ['planilla.reintegro_anulado'] as const;
 
@@ -52,7 +52,7 @@ export class ReglaDeReintegroDePlanillaAnulado implements ReglaDeHecho {
       cancelacion: {
         fechaDelHecho: datos.fechaDeAnulacion,
         origen: { modulo: RECURSO_DE_REINTEGROS_DE_PLANILLA, documentoId: datos.movimientoDeDescuentoId },
-        cancelacion: { forma: 'reversar' },
+        cancelacion: formaSegunBancos(datos.anulacionEnBancos),
         motivo: 'Reintegro de un descuento anulado',
       },
     };

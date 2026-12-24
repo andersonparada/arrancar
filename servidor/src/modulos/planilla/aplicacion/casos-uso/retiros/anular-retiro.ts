@@ -1,3 +1,4 @@
+import type { AnulacionContable } from '../../../../core/contratos/planilla.contratos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { RetiroDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
 import { RetiroAnulado } from '../../../dominio/pagos/eventos-de-pago.js';
@@ -51,9 +52,9 @@ export class AnularRetiro {
       exigirRetiroSinPagos(pagos.length + (anticipos > 0 ? 1 : 0));
       const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
       const antes = await fichaDelRetiro(this.dependencias, retiro, { vista });
-      const contable = await this.anularEnBancos(operador, { retiro, motivo, fecha });
-      await this.dependencias.retiros.anular(retiro.id, { fecha: contable, motivo });
-      await this.dejarRastro(operador, { retiro, antes, motivo, fecha: contable });
+      const anulacion = await this.anularEnBancos(operador, { retiro, motivo, fecha });
+      await this.dependencias.retiros.anular(retiro.id, { fecha: anulacion.fechaDeAnulacion, motivo });
+      await this.dejarRastro(operador, { retiro, antes, motivo, anulacion });
       const avisos = await dejarRastroDeSeparacion(this.dependencias, { retiro, conflicto, motivo });
       return fichaDelRetiroPorId(this.dependencias, retiroId, { vista, avisos });
     });
@@ -67,11 +68,11 @@ export class AnularRetiro {
     return exigirQuienPuedeAnularRetiro({ conflicto, separacion });
   }
 
-  /** Ordena a Bancos anular el cheque o la nota y devuelve la fecha contable (la del inverso si lo hubo). */
+  /** Ordena a Bancos anular el cheque o la nota; la fecha contable es la del inverso si lo hubo. */
   private async anularEnBancos(
     operador: Operador,
     datos: { retiro: RetiroDePlanilla; motivo: string; fecha: string },
-  ): Promise<string> {
+  ): Promise<AnulacionContable> {
     const { retiro, motivo, fecha } = datos;
     const hecha = await this.dependencias.bancos.anularMovimiento(operador, {
       documentoId: retiro.id,
@@ -79,19 +80,19 @@ export class AnularRetiro {
       motivo: `Anulado desde Planilla: ${motivo}`,
       fecha,
     });
-    return hecha.fechaDelInverso ?? fecha;
+    return { fechaDeAnulacion: hecha.fechaDelInverso ?? fecha, anulacionEnBancos: hecha.forma };
   }
 
   private async dejarRastro(
     operador: Operador,
-    datos: { retiro: RetiroDePlanilla; antes: RetiroDto; motivo: string; fecha: string },
+    datos: { retiro: RetiroDePlanilla; antes: RetiroDto; motivo: string; anulacion: AnulacionContable },
   ): Promise<void> {
-    const { retiro, antes, motivo, fecha } = datos;
+    const { retiro, antes, motivo, anulacion } = datos;
     const { auditoria, eventos } = this.dependencias;
     const registro = { recurso: RECURSO_DE_RETIROS, registroId: retiro.id };
     await auditoria.registrar({ ...registro, accion: 'anular', anterior: antes, motivo });
     const base = await datosDelEventoDeRetiro(this.dependencias, { operador, retiro, fecha: retiro.fecha });
-    const datosDelEvento = { ...base, fechaDeAnulacion: fecha };
+    const datosDelEvento = { ...base, ...anulacion };
     await eventos.publicar([new RetiroAnulado(datosDelEvento)]);
   }
 }

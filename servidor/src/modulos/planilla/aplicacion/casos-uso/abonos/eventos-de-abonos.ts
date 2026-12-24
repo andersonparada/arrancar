@@ -1,3 +1,4 @@
+import type { AnulacionContable } from '../../../../core/contratos/planilla.contratos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
@@ -111,9 +112,10 @@ export async function publicarReintegroRegistrado(
 /** Publica `planilla.reintegro_anulado`. */
 export async function publicarReintegroAnulado(
   dependencias: DependenciasDeEventosDeAbonos,
-  datos: Datos & { fechaDeAnulacion: string },
+  datos: Datos & AnulacionContable,
 ): Promise<void> {
   const comunes = await datosComunes(dependencias, datos);
-  const evento = { ...datosDelReintegro(comunes, datos), fechaDeAnulacion: datos.fechaDeAnulacion };
+  const { fechaDeAnulacion, anulacionEnBancos } = datos;
+  const evento = { ...datosDelReintegro(comunes, datos), fechaDeAnulacion, anulacionEnBancos };
   await dependencias.eventos.publicar([new ReintegroAnuladoEnPlanilla(evento)]);
 }

@@ -44,6 +44,7 @@ const reintegro = {
 
 function armar(cambios: { dto?: DescuentoDto; condonado?: boolean; banco?: () => Promise<unknown> } = {}) {
   const anulados: string[] = [];
+  const publicados: { datos: object }[] = [];
   const dependencias = {
     unidadDeTrabajo: { ejecutar: (_: Operador, accion: () => Promise<unknown>) => accion() },
     auditoria: { registrar: async () => undefined },
@@ -53,14 +54,14 @@ function armar(cambios: { dto?: DescuentoDto; condonado?: boolean; banco?: () =>
     condonaciones: { hayPosteriorA: async () => cambios.condonado ?? false },
     novedadesDeDescuentos: { laPagoUnaPlanilla: async () => false, retirar: async () => undefined },
     bancos: {
-      anularMovimiento: cambios.banco ?? (async () => ({ fechaDelInverso: null })),
+      anularMovimiento: cambios.banco ?? (async () => ({ forma: 'sin_inverso', fechaDelInverso: null })),
       cuentaDelMovimiento: async () => null,
     },
     reloj: { hoy: async () => '2026-12-21' },
     periodos: { estadoDe: async () => ({ abierta: true, primerDiaAbierto: null, definitiva: false }) },
-    eventos: { publicar: async () => undefined },
+    eventos: { publicar: async (eventos: { datos: object }[]) => void publicados.push(...eventos) },
   } as unknown as DependenciasDeReintegros;
-  return { caso: new AnularReintegro(dependencias), anulados };
+  return { caso: new AnularReintegro(dependencias), anulados, publicados };
 }
 
 describe('anular un reintegro', () => {
@@ -86,6 +87,14 @@ describe('anular un reintegro', () => {
     await expect(intento).rejects.toMatchObject({ codigo: 'reintegro_sin_reversa_en_bancos' });
     await expect(intento).rejects.toThrow(/El cheque ya se cobró/);
     expect(anulados).toEqual([]);
+  });
+
+  it('informa a Contabilidad que Bancos lo anuló sin movimiento inverso', async () => {
+    const { caso, publicados } = armar();
+
+    await caso.ejecutar(operador, DATOS);
+
+    expect(publicados[0]?.datos).toMatchObject({ anulacionEnBancos: 'sin_inverso', fechaDeAnulacion: '2026-12-21' });
   });
 
   it.each(['planilla', 'abono', 'manual', 'finiquito', 'condonacion'])(

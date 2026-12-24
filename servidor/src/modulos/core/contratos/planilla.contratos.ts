@@ -100,6 +100,20 @@ export interface RelacionLiquidadaEnElEvento {
   tipoDeContrato: 'indefinido' | 'plazo_fijo' | 'obra_determinada';
 }
 
+/**
+ * Cómo anuló Bancos el movimiento: sin inverso, el movimiento «nunca existió» y Contabilidad cancela la partida; con
+ * inverso, la reversa con la fecha del inverso; `null` si el dinero no salió por Bancos. Los hechos guardados antes de
+ * PL-CHQ no lo traen y se reversan.
+ */
+export interface ComoLoAnuloBancos {
+  anulacionEnBancos: 'sin_inverso' | 'con_inverso' | null;
+}
+
+/** La fecha contable de la anulación y cómo anuló Bancos el movimiento. */
+export interface AnulacionContable extends ComoLoAnuloBancos {
+  fechaDeAnulacion: string;
+}
+
 interface DatosDeLaPlanillaEnElEvento {
   empresaId: string;
   planillaId: string;
@@ -233,18 +247,18 @@ declare module '../eventos/bus-eventos.js' {
     /** Se pagaron recibos (PL-9): el auxiliar de sueldos por pagar necesita el detalle por trabajador. */
     'planilla.pago_registrado': DatosDelPagoEnElEvento;
     /** Se anuló un pago: `fechaDeAnulacion` es la fecha contable de la reversa. */
-    'planilla.pago_anulado': DatosDelPagoEnElEvento & { fechaDeAnulacion: string };
+    'planilla.pago_anulado': DatosDelPagoEnElEvento & AnulacionContable;
     'planilla.retiro_abierto': DatosDelRetiroEnElEvento;
     /** Se liquidó el retiro: `sobranteCentavos` se depositó de vuelta y `faltanteCentavos` queda con su motivo. */
     'planilla.retiro_liquidado': DatosDelRetiroEnElEvento;
-    'planilla.retiro_anulado': DatosDelRetiroEnElEvento & { fechaDeAnulacion: string };
+    'planilla.retiro_anulado': DatosDelRetiroEnElEvento & AnulacionContable;
     /** El trabajador abonó a un anticipo o a una deuda con el patrono (PL-8d). */
     'planilla.abono_registrado': DatosDelAbonoEnElEvento;
     /** Se anuló un abono: `fechaDeAnulacion` es la fecha contable de la reversa. */
     'planilla.abono_anulado': DatosDelAbonoEnElEvento & { fechaDeAnulacion: string };
     /** Se registró un reintegro de lo descontado de más (PL-8d). */
     'planilla.reintegro_registrado': DatosDelReintegroEnElEvento;
-    'planilla.reintegro_anulado': DatosDelReintegroEnElEvento & { fechaDeAnulacion: string };
+    'planilla.reintegro_anulado': DatosDelReintegroEnElEvento & AnulacionContable;
     /** Se condonó un anticipo o una deuda con el patrono (PL-8d, A1). */
     'planilla.condonacion_registrada': DatosDeLaCondonacionEnElEvento;
     /** Se anuló por error de registro una condonación que había quedado pendiente de su contador (PL-8g). */
@@ -262,19 +276,19 @@ declare module '../eventos/bus-eventos.js' {
      * condonación. Contabilidad la deja como hecho pendiente visible hasta que el contador defina su tratamiento (salario
      * afecto a IGSS e ISR o gasto no deducible, PL-8c); no mueve la cuenta por cobrar.
      */
-    'planilla.anticipo_anulado': DatosDelAnticipoEnElEvento & {
-      fechaDeAnulacion: string;
-      tipo: 'reversion' | 'condonacion';
-      saldoCondonadoCentavos: number;
-      /**
-       * Solo al anular por error de registro un anticipo entregado sin Bancos: si el original lo recogió la apertura,
-       * Contabilidad hace la partida (a otra persona) o deja el pendiente (no salió). `fecha` es la de la entrega original.
-       */
-      dineroDeLaCaja?: 'no_salio' | 'a_otra_persona';
-      nombreDelTrabajador?: string;
-      /** El anticipo correcto, si el dinero salió a otra persona: las dos partidas se hacen o ninguna. */
-      corregidoEnDescuentoId?: string;
-    };
+    'planilla.anticipo_anulado': DatosDelAnticipoEnElEvento &
+      AnulacionContable & {
+        tipo: 'reversion' | 'condonacion';
+        saldoCondonadoCentavos: number;
+        /**
+         * Solo al anular por error de registro un anticipo entregado sin Bancos: si el original lo recogió la apertura,
+         * Contabilidad hace la partida (a otra persona) o deja el pendiente (no salió). `fecha` es la de la entrega original.
+         */
+        dineroDeLaCaja?: 'no_salio' | 'a_otra_persona';
+        nombreDelTrabajador?: string;
+        /** El anticipo correcto, si el dinero salió a otra persona: las dos partidas se hacen o ninguna. */
+        corregidoEnDescuentoId?: string;
+      };
     /** Se aprobó una planilla: Contabilidad registra el devengo y Cultivos recibe el costo. */
     'planilla.planilla_aprobada': DatosDeLaPlanillaEnElEvento;
     /** Se anuló una planilla aprobada: `fechaDeAnulacion` es la fecha contable de la reversa. */

@@ -9,7 +9,7 @@ import {
   type PlanDeHecho,
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
-import { lineaDeBanco } from './ayudas-de-reglas.js';
+import { formaSegunBancos, lineaDeBanco } from './ayudas-de-reglas.js';
 import { glosaDe } from './glosas.js';
 import { nombreEnGlosa } from './nombres-en-glosas.js';
 
@@ -61,7 +61,7 @@ export class ReglaDePagoDePlanillaRegistrado implements ReglaDeHecho {
   }
 }
 
-/** Anular un pago: la partida contraria con la fecha de la anulación. */
+/** Anular un pago: se cancela si Bancos no dejó inverso; si no, la partida contraria con la fecha de la anulación. */
 export class ReglaDePagoDePlanillaAnulado implements ReglaDeHecho {
   readonly nombres = ['planilla.pago_anulado'] as const;
 
@@ -72,7 +72,7 @@ export class ReglaDePagoDePlanillaAnulado implements ReglaDeHecho {
       cancelacion: {
         fechaDelHecho: datos.fechaDeAnulacion,
         origen: { modulo: RECURSO_DE_PAGOS_DE_PLANILLA, documentoId: datos.pagoId },
-        cancelacion: { forma: 'reversar' },
+        cancelacion: formaSegunBancos(datos.anulacionEnBancos),
         motivo: `Pago ${anioConNumero(datos.anio, datos.numero)} de planilla anulado`,
       },
     };
@@ -102,7 +102,7 @@ export class ReglaDeRetiroDePlanillaAbierto implements ReglaDeHecho {
   }
 }
 
-/** Anular un retiro sin pagos: la partida contraria con la fecha de la anulación. */
+/** Anular un retiro sin pagos: se cancela si Bancos no dejó inverso; si no, se reversa con la fecha de la anulación. */
 export class ReglaDeRetiroDePlanillaAnulado implements ReglaDeHecho {
   readonly nombres = ['planilla.retiro_anulado'] as const;
 
@@ -113,7 +113,7 @@ export class ReglaDeRetiroDePlanillaAnulado implements ReglaDeHecho {
       cancelacion: {
         fechaDelHecho: datos.fechaDeAnulacion,
         origen: { modulo: RECURSO_DE_RETIROS_DE_PLANILLA, documentoId: datos.retiroId },
-        cancelacion: { forma: 'reversar' },
+        cancelacion: formaSegunBancos(datos.anulacionEnBancos),
         motivo: `Retiro ${anioConNumero(datos.anio, datos.numero)} de planilla anulado`,
       },
     };

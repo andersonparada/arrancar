@@ -1,3 +1,4 @@
+import type { AnulacionContable } from '../../../../core/contratos/planilla.contratos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
@@ -87,8 +88,7 @@ export async function publicarAnticipoAnulado(
   datos: {
     operador: Operador;
     antes: DescuentoDto;
-    anulacion: {
-      fechaDeAnulacion: string;
+    anulacion: AnulacionContable & {
       tipo: 'reversion';
       saldoCondonadoCentavos: number;
       /** Solo al anular por error: lo que se respondió sobre la caja (§37.25, 5). */

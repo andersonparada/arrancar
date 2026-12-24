@@ -1,3 +1,4 @@
+import type { AnulacionContable } from '../../../../core/contratos/planilla.contratos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { DatosDelPagoEnElEvento } from '../../../../core/contratos/planilla.contratos.js';
@@ -102,11 +103,15 @@ export class RegistradorDePagos {
     }
   }
 
-  /** El evento de la anulación de un pago, con la fecha contable de la reversa. */
-  async eventoDeAnulacion(operador: Operador, pago: PagoDePlanilla, fechaDeAnulacion: string): Promise<PagoAnulado> {
+  /** El evento de la anulación de un pago, con la fecha contable de la reversa y cómo lo anuló Bancos. */
+  async eventoDeAnulacion(
+    operador: Operador,
+    pago: PagoDePlanilla,
+    anulacion: AnulacionContable,
+  ): Promise<PagoAnulado> {
     return new PagoAnulado({
       ...(await datosDelEventoDePago(this.dependencias, { operador, pago })),
-      fechaDeAnulacion,
+      ...anulacion,
     });
   }
 }

@@ -1,3 +1,4 @@
+import type { AnulacionContable } from '../../../../core/contratos/planilla.contratos.js';
 import { RecursoEnUso, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ReglaDeNegocioInfringida } from '../../../../core/compartido/dominio/errores.js';
@@ -50,14 +51,14 @@ export class AnularReintegro {
     if (reintegro.estado === 'anulado') throw new AbonoYaAnulado();
     await exigirReintegroAnulable(this.dependencias, { descuento: antes, reintegro });
     const fecha = await fechaDeOperacion(this.dependencias, operador, null);
-    const fechaDeAnulacion = await this.deshacerElPago(operador, { reintegro, motivo, fecha });
+    const anulacion = await this.deshacerElPago(operador, { reintegro, motivo, fecha });
     await abonos.anular(reintegroId, { fecha, motivo });
     await descuentos.guardar(descuento);
     const entrada = { recurso: RECURSO_DE_DESCUENTOS, registroId: descuentoId, motivo };
     await auditoria.registrar({ ...entrada, accion: 'anular', anterior: { reintegro: aAbonoDto(reintegro) } });
     // El que estaba por pagar nunca se informó a Contabilidad: no hay nada que reversar.
     if (reintegro.estado !== 'por_pagar') {
-      const evento = { operador, descuento: antes, movimiento: reintegro, fechaDeAnulacion };
+      const evento = { operador, descuento: antes, movimiento: reintegro, ...anulacion };
       await publicarReintegroAnulado(this.dependencias, evento);
     }
     const advertencias = avisosDeLoDeMas(await consultas.obtener(descuentoId), reintegro);
@@ -65,18 +66,19 @@ export class AnularReintegro {
     return { ...anulado, advertencias };
   }
 
-  /** @returns la fecha contable de la reversa: la del inverso de Bancos o la de hoy. */
+  /** @returns la fecha contable de la reversa (la del inverso de Bancos o la de hoy) y cómo lo anuló Bancos. */
   private async deshacerElPago(
     operador: Operador,
     datos: { reintegro: AbonoRegistrado; motivo: string; fecha: string },
-  ): Promise<string> {
+  ): Promise<AnulacionContable> {
     const { reintegro, motivo, fecha } = datos;
     const { novedadesDeDescuentos, bancos } = this.dependencias;
     if (reintegro.novedadId !== null) await novedadesDeDescuentos.retirar(reintegro.novedadId);
-    if (reintegro.movimientoId === null) return fecha;
+    if (reintegro.movimientoId === null) return { fechaDeAnulacion: fecha, anulacionEnBancos: null };
     try {
       const orden = { documentoId: reintegro.id, movimientoId: reintegro.movimientoId, motivo, fecha };
-      return (await bancos.anularMovimiento(operador, orden)).fechaDelInverso ?? fecha;
+      const { forma, fechaDelInverso } = await bancos.anularMovimiento(operador, orden);
+      return { fechaDeAnulacion: fechaDelInverso ?? fecha, anulacionEnBancos: forma };
     } catch (error) {
       if (error instanceof ReglaDeNegocioInfringida || error instanceof RecursoEnUso) {
         throw new ReintegroSinReversaEnBancos(error.message);

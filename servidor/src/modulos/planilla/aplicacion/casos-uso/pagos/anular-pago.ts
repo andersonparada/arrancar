@@ -1,3 +1,4 @@
+import type { AnulacionContable } from '../../../../core/contratos/planilla.contratos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirPagoAnulable } from '../../../dominio/pagos/reglas-de-retiro.js';
 import { exigirMotivoDePago } from '../../../dominio/pagos/reglas-de-pago.js';
@@ -55,29 +56,29 @@ export class AnularPago {
       await exigirAlcanceCompletoDelPago(this.dependencias.consultas, pago);
       const fecha = await fechaDeOperacion(this.dependencias, operador, datos.solicitud.fecha);
       const antes = await fichaParaAuditar(this.dependencias, pago);
-      const contable = await this.anularEnBancos(operador, { pago, motivo, fecha });
-      await this.dependencias.pagos.anular(pago.id, { fecha: contable, motivo });
+      const anulacion = await this.anularEnBancos(operador, { pago, motivo, fecha });
+      await this.dependencias.pagos.anular(pago.id, { fecha: anulacion.fechaDeAnulacion, motivo });
       await this.registrador.actualizarPlanillas(await this.planillasDe(pago), false);
       if (retiro) await this.desglose.fijar(operador, retiro);
-      await this.dejarRastro(operador, { pago, antes, motivo, fecha: contable });
+      await this.dejarRastro(operador, { pago, antes, motivo, anulacion });
       return fichaDelPagoPorId(this.dependencias, pago.id, { vista: datos.vista });
     });
   }
 
-  /** Si el pago salió por Bancos, lo anula allá y devuelve la fecha contable (la del inverso si lo hubo). */
+  /** Si el pago salió por Bancos, lo anula allá; la fecha contable es la del inverso si lo hubo. */
   private async anularEnBancos(
     operador: Operador,
     datos: { pago: PagoDePlanilla; motivo: string; fecha: string },
-  ): Promise<string> {
+  ): Promise<AnulacionContable> {
     const { pago, motivo, fecha } = datos;
-    if (pago.movimientoId === null) return fecha;
+    if (pago.movimientoId === null) return { fechaDeAnulacion: fecha, anulacionEnBancos: null };
     const hecha = await this.dependencias.bancos.anularMovimiento(operador, {
       documentoId: pago.id,
       movimientoId: pago.movimientoId,
       motivo: `Anulado desde Planilla: ${motivo}`,
       fecha,
     });
-    return hecha.fechaDelInverso ?? fecha;
+    return { fechaDeAnulacion: hecha.fechaDelInverso ?? fecha, anulacionEnBancos: hecha.forma };
   }
 
   private planillasDe(pago: PagoDePlanilla): Promise<string[]> {
@@ -86,9 +87,9 @@ export class AnularPago {
 
   private async dejarRastro(
     operador: Operador,
-    datos: { pago: PagoDePlanilla; antes: PagoDto; motivo: string; fecha: string },
+    datos: { pago: PagoDePlanilla; antes: PagoDto; motivo: string; anulacion: AnulacionContable },
   ): Promise<void> {
-    const { pago, antes, motivo, fecha } = datos;
+    const { pago, antes, motivo, anulacion } = datos;
     await this.dependencias.auditoria.registrar({
       recurso: RECURSO_DE_PAGOS,
       registroId: pago.id,
@@ -96,6 +97,6 @@ export class AnularPago {
       anterior: antes,
       motivo,
     });
-    await this.dependencias.eventos.publicar([await this.registrador.eventoDeAnulacion(operador, pago, fecha)]);
+    await this.dependencias.eventos.publicar([await this.registrador.eventoDeAnulacion(operador, pago, anulacion)]);
   }
 }

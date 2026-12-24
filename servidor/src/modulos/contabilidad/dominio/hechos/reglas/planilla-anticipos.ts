@@ -11,7 +11,7 @@ import {
   type ReglaDeHecho,
   type SiLoRecogioLaApertura,
 } from '../plan-de-hecho.js';
-import { lineaDeBanco } from './ayudas-de-reglas.js';
+import { formaSegunBancos, lineaDeBanco } from './ayudas-de-reglas.js';
 import { glosaDe } from './glosas.js';
 
 export const RECURSO_DE_ANTICIPOS_DE_PLANILLA = 'planilla.anticipos';
@@ -110,8 +110,8 @@ function siLoRecogioLaAperturaDe(datos: Anulado, origen: OrigenDePartida): SiLoR
 }
 
 /**
- * Anular un anticipo: si el dinero volvió por Bancos, la partida contraria con la fecha de la anulación (la original no se
- * toca). Una condonación (entregado sin devolución, o cerrado con saldo) queda como hecho pendiente visible hasta que el
+ * Anular un anticipo: si Bancos lo anuló sin inverso, su partida se cancela; si no, la partida contraria con la fecha de la
+ * anulación (la original no se toca). Una condonación (entregado sin devolución, o cerrado con saldo) queda como hecho pendiente visible hasta que el
  * contador decida su tratamiento: no mueve la cuenta por cobrar. Si el original lo recogió la apertura (sin partida), lo
  * anulado por error se corrige como dice `siLoRecogioLaApertura`.
  * @throws CondonacionDeAnticipoPendiente
@@ -131,7 +131,7 @@ export class ReglaDeAnticipoDePlanillaAnulado implements ReglaDeHecho {
       cancelacion: {
         fechaDelHecho: datos.fechaDeAnulacion,
         origen,
-        cancelacion: { forma: 'reversar' },
+        cancelacion: formaSegunBancos(datos.anulacionEnBancos),
         motivo: MOTIVO_DE_LA_ANULACION[datos.dineroDeLaCaja ?? 'por_bancos'],
         ...esperaAlCorrecto(datos),
         ...(siLoRecogioLaApertura && { siLoRecogioLaApertura }),
