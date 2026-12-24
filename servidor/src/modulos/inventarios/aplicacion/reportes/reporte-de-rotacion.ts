@@ -59,7 +59,7 @@ function filaDelArticulo(movimiento: MovimientoDeRotacion, dias: number, limiteS
     existenciaMedia: textoDeCantidad(media),
     salidas: textoDeCantidad(movimiento.salidas),
     costoDeLasSalidas: textoDeDinero(movimiento.costoDeLasSalidas),
-    rotacion: media > 0n ? cocienteConDosDecimales(movimiento.salidas, media) : null,
+    rotacion: media > 0n && movimiento.salidas >= 0n ? cocienteConDosDecimales(movimiento.salidas, media) : null,
     diasDeInventario: diasDeInventario(media, movimiento.salidas, dias),
     ultimoMovimiento: movimiento.ultimoMovimiento,
     sinMovimiento: siONo(sinMovimiento),
@@ -107,7 +107,7 @@ function armar(
       { etiqueta: 'Sin movimiento desde', valor: `${limite} (${meses} meses)` },
     ],
     avisos: avisosSegunLaVista(vista, [
-      'Las salidas son los consumos y las salidas especiales; los traslados, devoluciones y ajustes no cuentan.',
+      'Las salidas son las ventas, los consumos y las salidas especiales, menos lo devuelto; los traslados, los ajustes y las devoluciones a proveedor no cuentan.',
     ]),
     columnas: COLUMNAS,
     filas: movimientos.map((movimiento) => filaDelArticulo(movimiento, dias, limite)),
