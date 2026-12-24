@@ -8248,3 +8248,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   minutos y seis pasos (DEMO-1 a DEMO-6). Sin migraciones ni código todavía. Detalle y preguntas abiertas en `docs/modulos/diseno-empresas-de-ejemplo.md`.
 - **2026-12-23 — DEMO, diseño corregido.** Con los dictámenes del contador, el agrónomo, el abogado laboral y el arquitecto, y la decisión del representante: séptimo en los jornales anteriores a Planilla, aguinaldo pagado, retención e IVA en la oficina, una
   empresa sobre utilidades, celular por cable USB y `--dia` de enero de 2027. INTECAP agrícola (C14) aclarado en `diseno-planilla.md`; la semilla no cambia.
+- **2026-12-23 — DEMO, cifras revisadas.** Contador, agrónomo y abogado laboral: finca sin IRTRA (M-1 gana 8,193.72; banco 27,823.63), Bono 14 de la cuadrilla en julio, cosecha del maíz en noviembre, asuetos y pagos de enero. Comercio y
+  oficina no cambian. Se propone el paso PL-IRTRA (casilla por empresa) antes de la finca. Detalle en `docs/modulos/diseno-empresas-de-ejemplo.md`, punto 18.
