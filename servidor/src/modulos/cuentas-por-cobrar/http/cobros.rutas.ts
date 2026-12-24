@@ -10,6 +10,7 @@ import {
   esquemaQuitarRetencion,
   esquemaRangoDelReporte,
   esquemaRechazarCheque,
+  esquemaDelClienteDeRetenciones,
   esquemaRegistrarCobro,
   type RangoDelReporteSolicitado,
 } from './cobros.esquemas-http.js';
@@ -62,6 +63,11 @@ function acciones(controlador: CobrosControlador): FastifyPluginAsyncZod {
       schema: { tags },
       preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.crear' }),
       handler: controlador.claseSugerida,
+    });
+    app.get('/cuentas-por-cobrar/retenciones-de-cobros/antecedentes', {
+      schema: { tags, querystring: esquemaDelClienteDeRetenciones },
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.crear' }),
+      handler: controlador.antecedentesDeRetenciones,
     });
     app.post('/cuentas-por-cobrar/cobros', {
       schema: { tags, body: esquemaRegistrarCobro },

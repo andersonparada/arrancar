@@ -95,6 +95,7 @@ describe('carga de saldos iniciales', () => {
       total: null,
       saldoPendiente: '75',
       claseDelSaldoAFavor: 'cobro',
+      anticipoDe: 'ninguno',
     });
     expect(saldo.estado, JSON.stringify(saldo.cuerpo)).toBe(201);
     expect(saldo.cuerpo).toMatchObject({ claseDelSaldoAFavor: 'cobro', saldoActual: '75.00' });

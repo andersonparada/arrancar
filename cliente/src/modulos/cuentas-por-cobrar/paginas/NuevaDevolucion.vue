@@ -9,7 +9,7 @@ import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import DineroDeDevolucion from '../componentes/saldos/DineroDeDevolucion.vue';
 import OrigenesDeDevolucion from '../componentes/saldos/OrigenesDeDevolucion.vue';
-import VentanaDeAutorizacionDeCaja from '../componentes/VentanaDeAutorizacionDeCaja.vue';
+import VentanaDeSegundaPersona from '../componentes/VentanaDeSegundaPersona.vue';
 import { usarNuevaDevolucion } from '../composables/saldos/usar-nueva-devolucion';
 import { MAXIMO_DEL_MOTIVO } from '../textos';
 import { VENTANAS_DE_SALDOS } from '../textos-de-saldos';
@@ -20,7 +20,6 @@ const router = useRouter();
 const texto = (valor: unknown): string | null => (typeof valor === 'string' ? valor : null);
 const pantalla = usarNuevaDevolucion(texto(route.query.clienteId), texto(route.query.origen));
 const { clienteId, edicion, errores, saldo } = pantalla;
-const segunda = pantalla.segunda.ventana;
 const volver = { texto: VENTANAS_DE_SALDOS.devoluciones, ruta: { name: 'cuentas-por-cobrar.devoluciones' } };
 async function registrar(): Promise<void> {
   const creada = await pantalla.registrar();
@@ -88,15 +87,6 @@ async function registrar(): Promise<void> {
         </div>
       </div>
     </form>
-    <VentanaDeAutorizacionDeCaja
-      v-model="segunda.edicion.value"
-      :abierta="segunda.abierta.value"
-      :resumen="segunda.operacion.value?.resumen ?? ''"
-      :detalle="segunda.operacion.value?.detalle"
-      :mensaje="segunda.mensaje.value"
-      :enviando="segunda.enviando.value"
-      @cerrar="segunda.cancelar"
-      @autorizar="segunda.autorizar"
-    />
+    <VentanaDeSegundaPersona :autorizacion="pantalla.segunda.ventana" />
   </div>
 </template>

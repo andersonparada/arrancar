@@ -58,6 +58,11 @@ beforeAll(async () => {
   });
   expect(enlace.estado, JSON.stringify(enlace.cuerpo)).toBe(200);
   await partida(escenario, { tipo: 'diario', fecha: '2026-01-10', debe: '1.9', haber: '3.1', monto: '500.00' });
+  // Al cerrar la carga se arma la apertura (aquí sin saldos que llevar): sin ella no se imprime en definitivo.
+  const carga = await propietario().post(`/api/empresas/${escenario.cuenta.empresaId}/carga-inicial/cerrar`, {
+    motivo: 'Lista',
+  });
+  expect(carga.estado, JSON.stringify(carga.cuerpo)).toBe(200);
   await cerrarDesde(1, 3);
 });
 

@@ -33,6 +33,9 @@ export async function armarEscenarioDeImpresion() {
   const generador = new GeneradorDePdfFalso();
   const documentos = new DocumentosDePdfEnMemoria();
   const puente = new PuenteFija();
+  const inicio = (await base.inicios.obtener())!;
+  inicio.marcarIniciada({ en: new Date(), por: operador.usuarioId, modulos: [] });
+  await base.inicios.guardar(inicio);
   const dependencias: DependenciasDeImpresion = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     auditoria: base.auditoria,

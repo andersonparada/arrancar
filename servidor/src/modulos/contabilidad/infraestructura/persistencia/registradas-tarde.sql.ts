@@ -1,8 +1,9 @@
 import { and, eq, inArray, lt, notExists, or, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import type { DatosDeDocumentoRegistrado } from '../../../core/contratos/libro-de-compras.contratos.js';
 import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { AnuladaSinPartida } from '../../aplicacion/puertos/puertos-de-apertura.js';
+import type { AnuladaSinPartida, TardiaAnulada } from '../../aplicacion/puertos/puertos-de-apertura.js';
 import type { HechoPorAnotar } from '../../aplicacion/puertos/puertos-de-hechos.js';
 import { ALTA_DE_LA_COMPRA, ANULACION_DE_LA_COMPRA } from '../../dominio/hechos/reglas/libro-de-compras-registrado.js';
 import { hechos } from './hechos.tablas.js';
@@ -105,6 +106,36 @@ export async function comprasAnuladasSinPartida(fechaDeInicio: string): Promise<
     anulacionEventoId,
     moduloQueInforma: modulo ?? 'libro-de-compras',
   }));
+}
+
+/** La anulación del mismo documento, esté como esté en la bandeja. */
+const anulacionDelAlta = () =>
+  transaccionEnCurso()
+    .select({ uno: anulacion.id })
+    .from(anulacion)
+    .innerJoin(alta, and(eq(alta.id, hechos.eventoId), eq(alta.nombre, ALTA_DE_LA_COMPRA)))
+    .where(delMismoDocumento);
+
+/**
+ * Los hechos que quedaron como anteriores al inicio porque al cancelar la apertura se anuló su partida registrada tarde.
+ * Un hecho puede tener varias anuladas (un rearme tras otro): sale una vez.
+ */
+export async function tardiasAnuladas(): Promise<TardiaAnulada[]> {
+  const datos = sql<DatosDeDocumentoRegistrado | null>`(select ${registroDeEventos.datos} from ${registroDeEventos}
+    where ${registroDeEventos.id} = ${hechos.eventoId} and ${registroDeEventos.nombre} = ${ALTA_DE_LA_COMPRA})`;
+  return transaccionEnCurso()
+    .selectDistinctOn([hechos.eventoId], { eventoId: hechos.eventoId, moduloQueInforma, compra: datos })
+    .from(hechos)
+    .innerJoin(partidas, conSuHecho)
+    .where(
+      and(
+        eq(hechos.estado, 'anterior_al_inicio'),
+        eq(partidas.estado, 'anulada'),
+        eq(partidas.tipo, 'automatica'),
+        isNull(partidas.reversaDeId),
+        notExists(anulacionDelAlta()),
+      ),
+    );
 }
 
 export function comoAnteriorAlInicio(hecho: typeof hechos.$inferSelect): HechoPorAnotar {

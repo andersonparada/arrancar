@@ -83,6 +83,12 @@ const conMovimiento = computed(() => creaMovimiento(edicion.value.medio, props.m
       :longitud-maxima="150"
       :error="errores.recibidoPor"
     />
+    <CampoTexto
+      v-model="edicion.entregadoPor"
+      etiqueta="Quién entrega el dinero, si no es usted"
+      :longitud-maxima="150"
+      :error="errores.entregadoPor"
+    />
     <label v-if="conMovimiento && edicion.medio === 'cheque'" class="flex items-center gap-2 text-sm">
       <input v-model="edicion.noNegociable" type="checkbox" class="size-5 rounded accent-campo-700" />
       Cheque no negociable

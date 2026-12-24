@@ -4,6 +4,7 @@ import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import { AplicacionNoVigente } from '../../../dominio/errores-de-aplicaciones.js';
 import { CobroNoSeAnulaAqui, CobroNoVigente } from '../../../dominio/errores-de-saldos.js';
 import type { DependenciasDeSaldoAFavor } from '../../apoyo/saldo-a-favor/dependencias-de-saldo-a-favor.js';
+import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
 import { retirarAplicacion } from '../../apoyo/saldo-a-favor/retirar-aplicacion.js';
 import { soltarCargo } from '../../apoyo/saldo-a-favor/soltar-cargo.js';
 import type { AplicacionDeSaldo } from '../../puertos/puertos-de-saldo-a-favor.js';
@@ -26,10 +27,12 @@ export class QuitarAplicacionDeCobro extends CasoDeUsoConFuncion<PeticionParaQui
     super(dependencias.guardia);
   }
 
-  /** @throws MotivoInvalido, RecursoNoEncontrado, AplicacionNoVigente, CobroNoVigente, CobroNoSeAnulaAqui */
+  /** @throws MotivoInvalido, RecursoNoEncontrado, AplicacionNoVigente, CobroNoVigente, CobroNoSeAnulaAqui, FechaAnteriorAlInicio */
   protected async correr(operador: Operador, pedido: PeticionParaQuitarAplicacion): Promise<void> {
     const motivo = motivoValido(pedido.motivo);
     const aplicacion = await this.bloqueada(pedido.aplicacionId);
+    const fecha = await this.dependencias.reloj.hoy(operador);
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, reabreSaldo: true });
     const eventos = await retirarAplicacion(this.dependencias, operador, { aplicacion, motivo });
     await soltarCargo(this.dependencias, operador, aplicacion.cargoId);
     await this.dependencias.publicadorEventos.publicar(eventos);

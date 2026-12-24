@@ -32,6 +32,7 @@ export const solicitudDeFavor = (clienteId: string, cambios: Record<string, unkn
   fechaEmision: '2025-11-15',
   saldoPendiente: '100.00',
   claseDelSaldoAFavor: 'cobro',
+  anticipoDe: 'ninguno',
   ...cambios,
 });
 

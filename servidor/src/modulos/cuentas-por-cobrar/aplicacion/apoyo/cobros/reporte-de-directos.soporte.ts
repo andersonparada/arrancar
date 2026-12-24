@@ -25,6 +25,7 @@ export const BASE = {
   contado: [],
   diferencias: SIN_DIFERENCIAS,
   parcial: false,
+  topeCentavos: 0,
 };
 
 /** Un cobro directo como lo lee el reporte; sin `baja`, anulado antes del corte. */

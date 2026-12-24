@@ -11,6 +11,7 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-devoluciones.js';
 import { cobros } from './cobros.tablas.js';
 import { devoluciones, devolucionesDeSaldo } from './devoluciones.tablas.js';
+import { nombreDe } from './directos-del-rango.consulta.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
 import { devolucionDeFila, type FilaDeDevolucion } from './repositorio-de-devoluciones.drizzle.js';
 
@@ -36,15 +37,18 @@ interface FilaConCliente {
   devolucion: FilaDeDevolucion;
   clienteNombre: string;
   referenciaDeBancos: string | null;
+  hojaArchivadaPorNombre: string | null;
 }
 
-async function aLeida({ devolucion, clienteNombre, referenciaDeBancos }: FilaConCliente): Promise<DevolucionLeida> {
+async function aLeida(fila: FilaConCliente): Promise<DevolucionLeida> {
+  const { devolucion, clienteNombre, referenciaDeBancos, hojaArchivadaPorNombre } = fila;
   const detalle = await detalleDe(devolucion.id);
   return {
     ...devolucionDeFila(devolucion, detalle),
     referencia: devolucion.referencia ?? referenciaDeBancos,
     clienteNombre,
     detalle,
+    hojaArchivadaPorNombre,
     motivoDeAnulacion: devolucion.motivoDeAnulacion,
   };
 }
@@ -77,6 +81,7 @@ export class ConsultasDeDevolucionesDrizzle implements ConsultasDeDevoluciones {
         devolucion: devoluciones,
         clienteNombre: terceros.nombreMostrar,
         referenciaDeBancos: movimientosDeBancos.referencia,
+        hojaArchivadaPorNombre: nombreDe(devoluciones.hojaArchivadaPor),
       })
       .from(devoluciones)
       .leftJoin(movimientosDeBancos, eq(movimientosDeBancos.id, devoluciones.movimientoId))

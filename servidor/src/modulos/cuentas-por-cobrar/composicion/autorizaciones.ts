@@ -1,4 +1,4 @@
-import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
+import { duenosDeEmpresas, permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { verificadorDeCredencial } from '../../core/identidad/contexto.js';
 import { PreparadorDeDevolucion } from '../aplicacion/apoyo/devoluciones/preparador-de-devolucion.js';
@@ -17,11 +17,13 @@ import { preparadorDeVencidos } from './lotes-vencidos.js';
 /** Raíz de composición de las autorizaciones de una segunda persona en la caja. */
 export function rutasDeAutorizaciones() {
   const guardia = guardiaDeFunciones();
-  const { auditoria } = dependenciasCompartidas();
+  const { auditoria, reloj } = dependenciasCompartidas();
   const solicitar = new SolicitarAutorizacion({
     guardia,
     auditoria,
+    reloj,
     permisosDeUsuario,
+    duenos: duenosDeEmpresas,
     verificador: verificadorDeCredencial,
     cajas: new ConsultasDeCajasDrizzle(),
     accesos: new ConsultasDeAccesosACajasDrizzle(),

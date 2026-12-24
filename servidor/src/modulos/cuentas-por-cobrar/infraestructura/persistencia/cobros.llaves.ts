@@ -105,6 +105,9 @@ export const unicosDeCobro = (t: T) => [
   uniqueIndex('cobros_pago_de_venta_unico')
     .on(t.pagoDeVentaId)
     .where(sql`${t.estado} in ('vigente', 'rechazado') and ${t.pagoDeVentaId} is not null`),
+  uniqueIndex('cobros_clave_de_idempotencia_unica')
+    .on(t.empresaId, t.claveDeIdempotencia)
+    .where(sql`${t.claveDeIdempotencia} is not null`),
   uniqueIndex('cobros_dte_de_anticipo_unico')
     .on(t.empresaId, t.autorizacionFelDeAnticipo)
     .where(sql`${t.autorizacionFelDeAnticipo} is not null and ${t.estado} in ('vigente', 'rechazado')`),

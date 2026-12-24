@@ -26,6 +26,11 @@ export interface LoQueSeMueve {
   dineroSinDocumento?: boolean;
   /** Se registra una venta, un pedido con anticipo o una entrega. */
   venta?: VentaQueSeRegistra;
+  /**
+   * Devuelve saldo a una deuda: rechazar un cheque, recuperar un castigo, anular un cobro, un ajuste o un castigo, y
+   * quitar una aplicación o una retención. Anular la venta entera no: no deja deuda.
+   */
+  reabreSaldo?: boolean;
 }
 
 const legible = (fecha: string): string => fecha.split('-').reverse().join('/');
@@ -50,9 +55,13 @@ function mensajeDeVenta({ clase, hoy }: VentaQueSeRegistra, inicio: string, cerr
   return `Lo vendido antes del ${legible(inicio)} (fecha de inicio) no se registra como venta: ${LO_YA_VENDIDO[clase]}.${reabrir}`;
 }
 
-function mensajeDe({ deudaInicial, favorInicial, venta }: LoQueSeMueve, inicio: string, cerrada: boolean): string {
+function mensajeDe(mueve: LoQueSeMueve, inicio: string, cerrada: boolean): string {
+  const { deudaInicial, favorInicial, venta } = mueve;
   if (venta) return mensajeDeVenta(venta, inicio, cerrada);
   const antes = `La fecha no puede ser anterior al ${legible(inicio)} (fecha de inicio).`;
+  if (mueve.reabreSaldo) {
+    return `${antes} Si ocurrió antes, elija una fecha de inicio anterior; si la carga ya está cerrada, hay que reabrirla.`;
+  }
   const reabrir = cerrada ? PARA_CARGARLO : '';
   if (deudaInicial) {
     const salida = cerrada ? 'use la cuenta de apertura' : 'corríjalo o use la cuenta de apertura';
@@ -63,6 +72,10 @@ function mensajeDe({ deudaInicial, favorInicial, venta }: LoQueSeMueve, inicio: 
   return dineroSinDocumentoDe(inicio, reabrir);
 }
 
+/** Verdadero si la operación mueve algo que no puede moverse antes de la fecha de inicio. */
+export const mueveAlgo = ({ deudaInicial, favorInicial, dineroSinDocumento, venta, reabreSaldo }: LoQueSeMueve) =>
+  Boolean(deudaInicial || favorInicial || dineroSinDocumento || venta || reabreSaldo);
+
 export class FechaAnteriorAlInicio extends DatoInvalido {
   readonly codigo = 'fecha_anterior_al_inicio';
 
@@ -72,7 +85,8 @@ export class FechaAnteriorAlInicio extends DatoInvalido {
 }
 
 /**
- * Nada mueve un saldo inicial, ni recibe dinero sin documento, ni registra una venta o entrega, antes de la fecha de inicio (el propio día se acepta).
+ * Nada mueve un saldo inicial, ni reabre una deuda, ni recibe dinero sin documento, ni registra una venta o entrega,
+ * antes de la fecha de inicio (el propio día se acepta).
  * La fecha mínima de la operación es, además, la de lo que toca (emisión, recibo o nota), que revisa quien la registra.
  * Lo usan el cobro, el pago en caja, el saldo a favor, las notas, el cruce, la diferencia menor, la devolución, la venta
  * y la entrega.
@@ -80,8 +94,7 @@ export class FechaAnteriorAlInicio extends DatoInvalido {
  */
 export function exigirFechaDesdeElInicio(fecha: string, carga: CargaDeLaEmpresa, mueve: LoQueSeMueve): void {
   const { fechaDeInicio, cerrada } = carga;
-  const algo = mueve.deudaInicial || mueve.favorInicial || mueve.dineroSinDocumento || mueve.venta;
-  if (!algo || fechaDeInicio === null || fecha >= fechaDeInicio) return;
+  if (!mueveAlgo(mueve) || fechaDeInicio === null || fecha >= fechaDeInicio) return;
   throw new FechaAnteriorAlInicio(mueve, { fechaDeInicio, cerrada });
 }
 

@@ -4,6 +4,7 @@ import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import { AjusteNoVigente } from '../../../dominio/errores-de-saldos.js';
 import { anularElAjuste } from '../../apoyo/ajustes/anular-el-ajuste.js';
 import type { DependenciasDeAjustes } from '../../apoyo/ajustes/dependencias-de-ajustes.js';
+import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
 import { soltarCargo } from '../../apoyo/saldo-a-favor/soltar-cargo.js';
 import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
@@ -15,7 +16,7 @@ export class AnularAjuste extends CasoDeUsoConFuncion<{ id: string; motivo: stri
     super(dependencias.guardia);
   }
 
-  /** @throws MotivoInvalido, RecursoNoEncontrado, AjusteNoVigente */
+  /** @throws MotivoInvalido, RecursoNoEncontrado, AjusteNoVigente, FechaAnteriorAlInicio */
   protected async correr(operador: Operador, pedido: { id: string; motivo: string }): Promise<void> {
     const motivo = motivoValido(pedido.motivo);
     const { ajustes, documentos, publicadorEventos, reloj } = this.dependencias;
@@ -25,6 +26,7 @@ export class AnularAjuste extends CasoDeUsoConFuncion<{ id: string; motivo: stri
     const ajuste = await ajustes.bloquear(pedido.id);
     if (ajuste?.estado !== 'vigente') throw new AjusteNoVigente();
     const fecha = await reloj.hoy(operador);
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, reabreSaldo: true });
     const evento = await anularElAjuste(this.dependencias, operador, { ajuste, motivo, fecha });
     await soltarCargo(this.dependencias, operador, ajuste.documentoId);
     await publicadorEventos.publicar([evento]);

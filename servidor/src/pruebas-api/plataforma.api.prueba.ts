@@ -30,6 +30,7 @@ describe('alta de cuenta', () => {
     const respuesta = await entorno.soporte.post('/api/plataforma/cuentas', {
       nombreCuenta: 'Familia Ramírez',
       empresa: { nombre: 'Finca La Esperanza' },
+      propietarioEsElDueno: false,
       propietario: { nombres: 'Rosa', apellidos: 'Ramírez', contrasena: CONTRASENA_DE_PRUEBA },
     });
 
@@ -45,6 +46,7 @@ describe('alta de cuenta', () => {
     const respuesta = await entorno.soporte.post('/api/plataforma/cuentas', {
       nombreCuenta: 'Autoría del alta',
       empresa: { nombre: 'Finca Con Autor' },
+      propietarioEsElDueno: false,
       propietario: { nombres: 'Elena', apellidos: 'Autora', contrasena: CONTRASENA_DE_PRUEBA },
     });
 
@@ -65,6 +67,7 @@ describe('alta de cuenta', () => {
     const respuesta = await entorno.soporte.post('/api/plataforma/cuentas', {
       nombreCuenta: 'Sin contraseña',
       empresa: { nombre: 'Finca' },
+      propietarioEsElDueno: false,
       propietario: { nombres: 'Ana', apellidos: 'Sin Clave' },
     });
 
@@ -75,6 +78,7 @@ describe('alta de cuenta', () => {
     const respuesta = await entorno.soporte.post('/api/plataforma/cuentas', {
       nombreCuenta: 'Segunda cuenta de Pérez',
       empresa: { nombre: 'Parcela El Mirador' },
+      propietarioEsElDueno: false,
       propietario: { nombres: 'Otro', apellidos: 'Nombre', usuario: 'jperez' },
     });
 
@@ -86,6 +90,7 @@ describe('alta de cuenta', () => {
     const respuesta = await entorno.soporte.post('/api/plataforma/cuentas', {
       nombreCuenta: 'Con módulo inexistente',
       empresa: { nombre: 'Finca' },
+      propietarioEsElDueno: false,
       propietario: { nombres: 'Luis', apellidos: 'Prueba', contrasena: CONTRASENA_DE_PRUEBA },
       modulos: ['modulo_que_no_existe'],
     });

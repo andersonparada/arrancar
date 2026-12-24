@@ -29,6 +29,9 @@ export interface AltaCuenta {
     contrasena?: string;
   };
   modulos: string[];
+  /** Sin valor, el servidor pide la respuesta. */
+  propietarioEsElDueno?: boolean | undefined;
+  motivoDeDueno?: string | undefined;
 }
 
 export interface ResultadoAltaCuenta {

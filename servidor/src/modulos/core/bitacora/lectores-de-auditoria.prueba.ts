@@ -13,6 +13,9 @@ const ESCRITOR = 'core/compartido/infraestructura/auditoria-postgres.ts';
 
 /** Lectores que solo miran recursos sin datos sensibles (los `.soporte.ts` son solo de pruebas). */
 const LECTORES_DE_RECURSOS_ABIERTOS: Record<string, readonly string[]> = {
+  'core/autorizacion/infraestructura/persistencia/duenos-de-empresas.drizzle.ts': ['core.usuarios'],
+  // Solo escribe: el alta no tiene empresa todavía y no puede usar la auditoría de la unidad de trabajo.
+  'core/autorizacion/infraestructura/persistencia/nombramiento-en-el-alta.drizzle.ts': ['core.duenos-de-empresas'],
   'empresas/infraestructura/persistencia/historial-de-la-carga.drizzle.ts': ['empresas.cargas-iniciales'],
   'cultivos/infraestructura/persistencia/fotos-de-division.drizzle.ts': ['cultivos.divisiones-de-ciclo'],
   'cuentas-por-pagar/infraestructura/persistencia/documentos-revertidos.drizzle.ts': ['cuentas-por-pagar.documentos'],

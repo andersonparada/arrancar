@@ -6,7 +6,8 @@ import {
 } from '../../../dominio/errores-de-saldos.js';
 import { DevolucionRegistrada } from '../../../dominio/eventos-de-saldo.js';
 import type { DependenciasDeDevolver } from '../../apoyo/devoluciones/dependencias-de-devoluciones.js';
-import { ControlDeLaDevolucion } from '../../apoyo/devoluciones/control-de-la-devolucion.js';
+import { ControlDeLaDevolucion, type ControlPreparado } from '../../apoyo/devoluciones/control-de-la-devolucion.js';
+import { ExcepcionDelDueno } from '../../apoyo/devoluciones/excepcion-del-dueno.js';
 import { PagoDeLaDevolucion } from '../../apoyo/devoluciones/pago-de-la-devolucion.js';
 import {
   RevisionDeLaDevolucion,
@@ -30,12 +31,14 @@ export class RegistrarDevolucion extends CasoDeUsoConFuncion<PeticionDeDevolucio
   private readonly revision: RevisionDeLaDevolucion;
   private readonly pago: PagoDeLaDevolucion;
   private readonly control: ControlDeLaDevolucion;
+  private readonly dueno: ExcepcionDelDueno;
 
   constructor(private readonly dependencias: DependenciasDeDevolver) {
     super(dependencias.guardia);
     this.revision = new RevisionDeLaDevolucion(dependencias);
     this.pago = new PagoDeLaDevolucion(dependencias);
     this.control = new ControlDeLaDevolucion(dependencias);
+    this.dueno = new ExcepcionDelDueno(dependencias);
   }
 
   /**
@@ -45,37 +48,51 @@ export class RegistrarDevolucion extends CasoDeUsoConFuncion<PeticionDeDevolucio
    */
   protected async correr(operador: Operador, pedido: PeticionDeDevolucion): Promise<DevolucionDto> {
     const revisada = await this.revision.revisar(operador, pedido);
-    const autorizacionId = await this.exigirSegundaPersona(operador, pedido, revisada);
-    const devolucion = await this.guardar(operador, { pedido, revisada, autorizacionId });
+    const autorizada = await this.exigirSegundaPersona(operador, pedido, revisada);
+    const devolucion = await this.guardar(operador, { pedido, revisada, autorizada });
     await this.dependencias.publicadorEventos.publicar([evento(operador, devolucion)]);
     return devolucionDto((await this.dependencias.lecturas.buscar(devolucion.id))!);
   }
 
-  /** @returns la autorización que se usó; nulo si la puede registrar una sola persona. */
   private async exigirSegundaPersona(
     operador: Operador,
     pedido: PeticionDeDevolucion,
     revisada: DevolucionRevisada,
-  ): Promise<string | null> {
-    const { accion, hash, vetados } = await this.control.preparar(operador, pedido, revisada);
-    if (accion === null) return null;
-    const { autorizacionId } = pedido;
-    const consumida =
-      autorizacionId !== undefined &&
-      (await this.dependencias.autorizaciones.consumirDeOtraPersona(operador, {
-        autorizacionId,
-        accion,
-        hash,
-        distintaDe: vetados,
-      }));
-    if (consumida) return autorizacionId;
-    const detalles = { accion, resumen: await this.control.resumen(operador, pedido, revisada) };
-    if (accion === 'devolver_saldo_directo') throw new DevolucionDirectaSinSegundaPersona(detalles);
-    throw new DevolucionRequiereOtraPersona(detalles);
+  ): Promise<QuienAutorizo> {
+    const preparado = await this.control.preparar(operador, pedido, revisada);
+    if (preparado.accion === null) return { autorizacionId: null, laHizoElDueno: false };
+    const usada = await this.consumir(operador, pedido, { ...preparado, fecha: revisada.fecha });
+    if (usada) return usada;
+    throw await this.falta(operador, { pedido, revisada, accion: preparado.accion });
+  }
+
+  /** @returns nulo si no trae autorización o no le sirve. */
+  private async consumir(
+    operador: Operador,
+    { autorizacionId }: PeticionDeDevolucion,
+    { accion, hash, vetados, fecha }: ControlPreparado & { fecha: string },
+  ): Promise<QuienAutorizo | null> {
+    const { autorizaciones } = this.dependencias;
+    if (autorizacionId === undefined || accion === null) return null;
+    const deOtra = { autorizacionId, accion, hash, distintaDe: vetados };
+    if (await autorizaciones.consumirDeOtraPersona(operador, deOtra)) return { autorizacionId, laHizoElDueno: false };
+    const propia = { autorizacionId, accion, hash, fecha };
+    const delDueno = await this.dueno.consumir(operador, autorizaciones, propia);
+    return delDueno ? { autorizacionId, laHizoElDueno: true } : null;
+  }
+
+  private async falta(operador: Operador, faltante: Faltante): Promise<Error> {
+    const { pedido, revisada, accion } = faltante;
+    const resumen = await this.control.resumen(operador, pedido, revisada);
+    const delDueno = await this.dueno.detalles(operador, { accion, fecha: revisada.fecha });
+    const detalles = { accion, resumen, ...delDueno };
+    return accion === 'devolver_saldo_directo'
+      ? new DevolucionDirectaSinSegundaPersona(detalles)
+      : new DevolucionRequiereOtraPersona(detalles);
   }
 
   private async guardar(operador: Operador, datos: DatosPorGuardar): Promise<DevolucionNueva> {
-    const { pedido, revisada, autorizacionId } = datos;
+    const { pedido, revisada, autorizada } = datos;
     const { numerador, devoluciones } = this.dependencias;
     const { fecha, motivo, medio, recibidoPor, origenes, clienteNombre, bancosActivo } = revisada;
     const id = crypto.randomUUID();
@@ -87,8 +104,9 @@ export class RegistrarDevolucion extends CasoDeUsoConFuncion<PeticionDeDevolucio
     );
     const { numero, anio } = await numerador.siguiente(fecha);
     const nueva = { id, clienteId: pedido.clienteId, numero, anioDeNumero: anio, fecha, motivo };
-    const entrega = { medio, referencia: pedido.referencia ?? null, recibidoPor, autorizacionId };
-    const devolucion = { ...nueva, ...entrega, montoCentavos, movimientoId, origenes };
+    const entrega = { medio, referencia: pedido.referencia ?? null, recibidoPor, ...autorizada };
+    const copiados = { nombreDelCliente: clienteNombre, entregadoPor: pedido.entregadoPor ?? null };
+    const devolucion = { ...nueva, ...entrega, ...copiados, montoCentavos, movimientoId, origenes };
     await devoluciones.agregar(devolucion);
     return devolucion;
   }
@@ -97,7 +115,18 @@ export class RegistrarDevolucion extends CasoDeUsoConFuncion<PeticionDeDevolucio
 interface DatosPorGuardar {
   pedido: PeticionDeDevolucion;
   revisada: DevolucionRevisada;
+  autorizada: QuienAutorizo;
+}
+
+interface QuienAutorizo {
   autorizacionId: string | null;
+  laHizoElDueno: boolean;
+}
+
+interface Faltante {
+  pedido: PeticionDeDevolucion;
+  revisada: DevolucionRevisada;
+  accion: NonNullable<ControlPreparado['accion']>;
 }
 
 const evento = (operador: Operador, devolucion: DevolucionNueva): DevolucionRegistrada =>

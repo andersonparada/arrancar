@@ -28,8 +28,8 @@ const terminada = computed(() => avisosDelPaso.value !== null);
         role="status"
       >
         A la formación le falta la mano de obra de {{ laboresPendientes }}
-        {{ laboresPendientes === 1 ? 'labor' : 'labores' }}: no se podrá pasar a producción mientras Planilla no la
-        pague.
+        {{ laboresPendientes === 1 ? 'labor' : 'labores' }}: no se podrá pasar a producción mientras no se pague en la
+        planilla.
       </p>
       <CampoTexto
         v-if="textos.pideFecha"

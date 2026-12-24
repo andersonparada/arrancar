@@ -20,7 +20,7 @@ const revisar = () =>
     cuadre,
     sinEnlace: [],
     fechaDeLaCargaSiDifiere: null,
-    aperturasPerdidas: [],
+    perdidas: [],
   });
 
 describe('la revisión de la apertura con un módulo que reserva sus montos', () => {
@@ -39,7 +39,7 @@ describe('la revisión de la apertura con un módulo que reserva sus montos', ()
       cuadre: abierto,
       sinEnlace: [],
       fechaDeLaCargaSiDifiere: null,
-      aperturasPerdidas: [],
+      perdidas: [],
     }).cifras;
 
     expect(cifras.find(({ clave }) => clave === 'saldos_de_los_modulos')?.valor).toBe('7000.00');

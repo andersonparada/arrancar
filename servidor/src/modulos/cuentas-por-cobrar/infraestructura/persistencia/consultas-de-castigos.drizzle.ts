@@ -18,14 +18,14 @@ interface Fila {
   clienteNombre: string;
   serie: string | null;
   numeroDelDocumento: string;
-  origen: Parameters<typeof claseDelCargo>[0]['origen'];
+  tipoDelDocumento: string;
 }
 
-const aLeido = async ({ castigo, origen, ...resto }: Fila): Promise<CastigoLeido> => ({
+const aLeido = async ({ castigo, ...resto }: Fila): Promise<CastigoLeido> => ({
   ...castigoDeFila(castigo),
   ...resto,
   regimenIsr: await regimenQueRige(castigo.regimenIsrDeLaEmpresa, castigo.fecha),
-  clase: claseDelCargo({ origen }),
+  clase: claseDelCargo({ tipo: resto.tipoDelDocumento }),
   motivoDeAnulacion: castigo.motivoDeAnulacion,
 });
 
@@ -64,7 +64,7 @@ export class ConsultasDeCastigosDrizzle implements ConsultasDeCastigos {
         clienteNombre: terceros.nombreMostrar,
         serie: documentos.serie,
         numeroDelDocumento: documentos.numero,
-        origen: documentos.origen,
+        tipoDelDocumento: documentos.tipo,
       })
       .from(castigos)
       .innerJoin(documentos, eq(documentos.id, castigos.cargoId))

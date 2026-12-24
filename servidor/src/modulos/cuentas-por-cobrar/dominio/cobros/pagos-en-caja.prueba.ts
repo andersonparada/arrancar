@@ -3,8 +3,8 @@ import { claseSugerida, claseUnicaDeRecibo, fotoDeSaldos, repartirPorClase } fro
 import { datosDelMedioDeCaja, medioDeCobroDe, type MedioDeCajaParaCobrar } from './medios-de-caja.js';
 
 const cargos = new Map([
-  ['fiscal', { documento: { origen: 'libro_de_ventas' as const } }],
-  ['control', { documento: { origen: 'venta_de_control' as const } }],
+  ['fiscal', { documento: { tipo: 'factura' as const } }],
+  ['control', { documento: { tipo: 'comprobante_interno' as const } }],
 ]);
 const linea = (cargoId: string, montoCentavos: number) => ({ cargoId, montoCentavos });
 
@@ -42,11 +42,9 @@ describe('recibos de un pago (§6.3)', () => {
   it('un cobro de oficina es de una sola clase', () => {
     expect(() => claseUnicaDeRecibo([])).toThrow('lo que sobra');
     expect(claseUnicaDeRecibo([], 'pago_de_control')).toBe('pago_de_control');
-    expect(claseUnicaDeRecibo([{ origen: 'saldo_inicial' }], 'pago_de_control')).toBe('cobro');
-    expect(claseUnicaDeRecibo([{ origen: 'venta_de_control' }])).toBe('pago_de_control');
-    expect(() => claseUnicaDeRecibo([{ origen: 'venta_de_control' }, { origen: 'saldo_inicial' }])).toThrow(
-      'por separado',
-    );
+    expect(claseUnicaDeRecibo([{ tipo: 'factura' }], 'pago_de_control')).toBe('cobro');
+    expect(claseUnicaDeRecibo([{ tipo: 'comprobante_interno' }])).toBe('pago_de_control');
+    expect(() => claseUnicaDeRecibo([{ tipo: 'comprobante_interno' }, { tipo: 'factura' }])).toThrow('por separado');
   });
 
   it('la foto de saldos baja con lo abonado', () => {

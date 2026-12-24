@@ -25,6 +25,18 @@ export interface SolicitudDeAutorizacion {
    * monto, y los permisos que debe tener quien autoriza.
    */
   devolucion?: PeticionDeDevolucion | undefined;
+  /** Solo para un cobro directo de «Cobrar»: el cobro tal como se va a registrar; el servidor saca huella y monto. */
+  cobroDirecto?: CobroDirectoPorAutorizar | undefined;
+}
+
+export interface CobroDirectoPorAutorizar {
+  clienteId: string;
+  monto: string;
+  medio: string;
+  fecha?: string | undefined;
+  referencia?: string | undefined;
+  bancoDelCheque?: string | undefined;
+  documentos: Array<{ cargoId: string; monto: string }>;
 }
 
 export interface AutorizacionConcedidaDto {

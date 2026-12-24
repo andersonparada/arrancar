@@ -31,6 +31,10 @@ export interface SolicitudDeAlta {
     contrasena?: string | undefined;
   };
   modulos: string[];
+  /** Si el propietario es el dueño o representante legal: se nombra en la primera empresa. */
+  propietarioEsElDueno?: boolean;
+  /** Quién lo pidió y con qué se comprobó. */
+  motivoDeDueno?: string | undefined;
 }
 
 export interface CuentaDadaDeAltaDto {

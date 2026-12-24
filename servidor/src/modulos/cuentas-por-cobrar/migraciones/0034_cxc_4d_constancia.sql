@@ -1,0 +1,1 @@
+ALTER TABLE "cuentas_por_cobrar"."devoluciones" ADD COLUMN "constancia_emitida_en" timestamp with time zone;

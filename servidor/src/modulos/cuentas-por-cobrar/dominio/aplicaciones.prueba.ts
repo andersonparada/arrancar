@@ -132,11 +132,11 @@ describe('aplicación a mano', () => {
 
   it('un abono fiscal no se aplica a un cargo de control, ni al revés', () => {
     const fiscal = documento({ clase: 'abono', tipo: 'nota_de_credito' });
-    const control = documento({ origen: 'venta_de_control' });
+    const control = documento({ origen: 'venta_de_control', tipo: 'comprobante_interno' });
     expect(() => exigirCargoDisponible(fiscal, control, 0)).toThrowError(
       expect.objectContaining({ codigo: 'clases_distintas_sin_cruce' }) as Error,
     );
-    const abonoDeControl = documento({ clase: 'abono', origen: 'venta_de_control' });
+    const abonoDeControl = documento({ clase: 'abono', origen: 'venta_de_control', tipo: 'comprobante_interno' });
     expect(() => exigirCargoDisponible(abonoDeControl, documento(), 0)).toThrow();
     expect(() => exigirCargoDisponible(abonoDeControl, control, 0)).not.toThrow();
   });

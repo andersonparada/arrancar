@@ -131,10 +131,10 @@ describe('la diferencia de un cheque rechazado, a una fecha de corte', () => {
     { inicio: '2026-12-15', primero: '2026-12-01' },
     { inicio: '2026-12-18', primero: null },
   ])('sobre un saldo inicial, con inicio el $inicio el primer movimiento es $primero', async ({ inicio, primero }) => {
-    const fecha = await enTransaccionSegura(contextoDe(deDiciembre, deDiciembre.usuarioA), () =>
+    const impide = await enTransaccionSegura(contextoDe(deDiciembre, deDiciembre.usuarioA), () =>
       new ConsultasDeLaCargaDrizzle().primerMovimientoAntesDe(inicio),
     );
 
-    expect(fecha).toBe(primero);
+    expect(impide?.fecha ?? null).toBe(primero);
   });
 });

@@ -70,6 +70,22 @@ export const esquemaRegistrarCobro = z.object({
     .max(MAXIMO_DE_LINEAS)
     .default([]),
   autorizacionId: z.uuid().optional(),
+  /** La genera la pantalla al abrir y no cambia al reintentar: con ella un reintento no crea otro recibo. */
+  claveDeIdempotencia: z.uuid().optional(),
+});
+
+/** El cobro directo que otra persona va a autorizar: los mismos datos que se van a registrar. */
+export const esquemaCobroDirectoPorAutorizar = z.object({
+  clienteId: z.uuid(),
+  monto,
+  medio: z.enum(MEDIOS_DE_COBRO),
+  fecha: fechaObligatoria().optional(),
+  referencia: textoCorto(100).optional(),
+  bancoDelCheque: textoCorto(60).optional(),
+  documentos: z
+    .array(z.object({ cargoId: z.uuid(), monto }))
+    .max(MAXIMO_DE_LINEAS)
+    .default([]),
 });
 
 /** El rechazo del cheque: el motivo, la fecha del banco y, si no entró por Bancos, dónde lo debitaron. */
@@ -105,3 +121,5 @@ export type QuitarRetencionSolicitado = z.output<typeof esquemaQuitarRetencion>;
 export type ParamsDeRetencionAplicada = z.output<typeof esquemaParamsDeRetencionAplicada>;
 export type ListarCobrosSolicitado = z.output<typeof esquemaListarCobros>;
 export type RangoDelReporteSolicitado = z.output<typeof esquemaRangoDelReporte>;
+
+export const esquemaDelClienteDeRetenciones = z.object({ clienteId: z.uuid() });

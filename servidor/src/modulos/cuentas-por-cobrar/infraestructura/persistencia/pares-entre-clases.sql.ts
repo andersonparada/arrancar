@@ -1,4 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
+import { claseSegunTipo } from './clase-del-documento.sql.js';
 import { diaDeBajaDelAjuste, diaDeGuatemala } from './saldos.sql.js';
 
 /**
@@ -8,8 +9,7 @@ import { diaDeBajaDelAjuste, diaDeGuatemala } from './saldos.sql.js';
  * entrada del documento a la cartera, lo posterior, hasta que se quita, se anula o rechaza el recibo, o el documento deja de contar.
  */
 
-export const CLASE_DEL_DOCUMENTO = (alias: string) =>
-  `case when ${alias}.origen = 'venta_de_control' then 'control' else 'formal' end`;
+export const CLASE_DEL_DOCUMENTO = (alias: string) => claseSegunTipo(`${alias}.tipo`);
 export const CLASE_DEL_RECIBO = `case c.clase_de_recibo when 'pago_de_control' then 'control' else 'formal' end`;
 export const ETIQUETA = (alias: string) => `concat_ws('-', ${alias}.serie, ${alias}.numero)`;
 /** Desde qué día cuenta el documento en la cartera, como en `saldos.sql.ts`: el de su ingreso o el de su emisión. */

@@ -8,13 +8,13 @@ import type {
   DocumentoAlCorte,
   ReciboAlCorte,
 } from '../../dominio/reportes-de-cartera/cartera-al-corte.js';
+import { claseSegunTipo, TIPO_DEL_DOCUMENTO } from './clase-del-documento.sql.js';
 import { cobros } from './cobros.tablas.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
 import { documentoCuentaAlCorte, saldoSql, vigenteAlCorte } from './saldos.sql.js';
 import { cobroContabaAl } from './vigencia-al-corte.sql.js';
 
-const claseDelDocumento = sql<'formal' | 'control'>`case when ${documentos.origen} = 'venta_de_control'
-  then 'control' else 'formal' end`;
+const claseDelDocumento = sql<'formal' | 'control'>`${sql.raw(claseSegunTipo(TIPO_DEL_DOCUMENTO))}`;
 
 /**
  * El día del último dinero que el cliente entregó y que abonó a este cargo, contando lo que valía al corte. Cuenta la

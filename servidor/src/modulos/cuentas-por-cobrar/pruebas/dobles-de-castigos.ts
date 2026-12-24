@@ -68,7 +68,12 @@ export class CastigosEnMemoria implements RepositorioDeCastigos, ConsultasDeCast
 
   private leido(castigo: Castigo): CastigoLeido {
     const clase = 'formal' as const;
-    const datos = { clienteNombre: 'Distribuidora Quiroa', serie: 'A', numeroDelDocumento: '1' };
+    const datos = {
+      clienteNombre: 'Distribuidora Quiroa',
+      serie: 'A',
+      numeroDelDocumento: '1',
+      tipoDelDocumento: 'factura',
+    };
     return { ...castigo, ...datos, clase, motivoDeAnulacion: null };
   }
 }

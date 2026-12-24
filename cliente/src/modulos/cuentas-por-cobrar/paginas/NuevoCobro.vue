@@ -2,16 +2,16 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AvisoDeRequisito from '@/modulos/core/componentes/AvisoDeRequisito.vue';
-import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FraseDeQuien from '@/modulos/core/componentes/FraseDeQuien.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import AnticipoDelCobro from '../componentes/cobros/AnticipoDelCobro.vue';
 import ClaseDelSobrante from '../componentes/compartido/ClaseDelSobrante.vue';
 import BarraDelCobro from '../componentes/cobros/BarraDelCobro.vue';
+import ClienteYFormaDelCobro from '../componentes/cobros/ClienteYFormaDelCobro.vue';
+import VentanaDeSegundaPersona from '../componentes/VentanaDeSegundaPersona.vue';
 import CargosDelCobro from '../componentes/cobros/CargosDelCobro.vue';
 import DineroDelCobro from '../componentes/cobros/DineroDelCobro.vue';
-import PestanasDeFormaDeCobro from '../componentes/cobros/PestanasDeFormaDeCobro.vue';
 import ResultadoDelCobro from '../componentes/cobros/ResultadoDelCobro.vue';
 import RetencionesDelCobro from '../componentes/cobros/RetencionesDelCobro.vue';
 import { usarNuevoCobro } from '../composables/cobros/usar-nuevo-cobro';
@@ -41,23 +41,15 @@ const mensajesDeError = computed(() => Object.values(errores.value));
 
     <template v-else>
       <AvisoDeRequisito v-if="cobro.aviso.value" :mensaje="cobro.aviso.value" quien-lo-hace="soporte" />
-      <form v-if="cobro.formas.value.length > 0" class="space-y-4" novalidate @submit.prevent="cobro.registrar">
-        <TarjetaBase class="space-y-4">
-          <CampoSelector
-            v-model="edicion.clienteId"
-            etiqueta="Cliente que pagó"
-            :opciones="cobro.clientes.opciones.value"
-            :error="errores.clienteId"
-            requerido
-          />
-          <p
-            v-if="!cobro.clientes.cargando.value && cobro.clientes.clientes.value.length === 0"
-            class="text-sm text-tierra-600 dark:text-tierra-300"
-          >
-            Todavía no hay clientes activos. Registre uno en Clientes para poder cobrarle.
-          </p>
-          <PestanasDeFormaDeCobro v-model="edicion.forma" :formas="cobro.formas.value" />
-        </TarjetaBase>
+      <form v-if="cobro.hayFormas.value" class="space-y-4" novalidate @submit.prevent="cobro.registrar">
+        <ClienteYFormaDelCobro
+          v-model:cliente-id="edicion.clienteId"
+          v-model:forma="edicion.forma"
+          :clientes="cobro.clientes"
+          :formas="cobro.formas.value"
+          :ayuda="cobro.ayudaDeEfectivo.value"
+          :error="errores.clienteId"
+        />
 
         <template v-if="edicion.clienteId">
           <TarjetaBase v-if="!sinDinero">
@@ -123,5 +115,6 @@ const mensajesDeError = computed(() => Object.values(errores.value));
         </template>
       </form>
     </template>
+    <VentanaDeSegundaPersona :autorizacion="cobro.segunda.ventana" />
   </div>
 </template>

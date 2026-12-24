@@ -71,6 +71,8 @@ const { cambio } = contrasena;
     <VentanaDeContrasena
       v-model:contrasena="cambio.contrasena"
       v-model:contrasena-actual="cambio.contrasenaActual"
+      v-model:motivo="cambio.motivo"
+      :pide-motivo="contrasena.pideMotivo.value"
       :pide-la-actual="contrasena.esLaPropia.value"
       :abierta="cambio.abierta"
       :nombre="cambio.usuario ? nombreCompleto(cambio.usuario) : ''"

@@ -1,21 +1,40 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { AJUSTES_CON_SU_COBRO, ajusteAlCorte, estadoAlCorte, vigenteAlCorte } from './saldos.sql.js';
+import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
+import { AJUSTES_CON_SU_COBRO, ajusteAlCorte, estadoAlCorte, saldoSql, vigenteAlCorte } from './saldos.sql.js';
 import { cobroContabaAl } from './vigencia-al-corte.sql.js';
 
 /**
- * La fecha del primer movimiento que, al corte que quedaría con la nueva fecha de inicio (el día anterior), ya cambió lo
- * que se cargó como saldo inicial, o del primer dinero a favor recibido en Arrancar antes de ella. `null` si no hay.
- * Cuenta lo que contaba a ese corte: anular después no cambia los saldos de antes. Todo bajo la seguridad por empresa.
+ * La fecha de lo primero que, al corte que quedaría con la nueva fecha de inicio (el día anterior), impide el cambio:
+ * un movimiento sobre lo cargado como saldo inicial, dinero a favor recibido en Arrancar o una venta que se debía.
+ * `es_venta` dice si entre lo que lo impide hay una venta. `fecha` es nula si no hay nada. Los movimientos cuentan lo que
+ * contaba a ese corte: anular después no cambia los saldos de antes. Todo bajo la seguridad por empresa.
  */
 export function primerMovimientoAntesDe(fechaDeInicio: string): SQL {
   const corte = sql`(${fechaDeInicio}::date - 1)`;
-  return sql`select min(fecha)::text as fecha from (
-    ${aplicacionesSobreIniciales(corte)}
+  return sql`select min(fecha)::text as fecha, coalesce(bool_or(es_venta), false) as es_venta from (
+    select fecha, false as es_venta from (
+      ${aplicacionesSobreIniciales(corte)}
+      union all
+      ${bajasSobreIniciales(corte)}
+      union all
+      ${dineroAFavor(corte)}
+    ) cargado
     union all
-    ${bajasSobreIniciales(corte)}
-    union all
-    ${dineroAFavor(corte)}
+    ${ventasConSaldo(corte)}
   ) m`;
+}
+
+/**
+ * Las ventas (todo cargo que no es saldo inicial) emitidas hasta el corte que ese día se debían. Lo pagado después no las
+ * salva, y una venta anulada ya no impide el cambio (punto 28). No depende de que Libro de ventas esté activo.
+ */
+function ventasConSaldo(corte: SQL): SQL {
+  return sql`select ${documentos.fechaEmision} as fecha, true as es_venta from ${documentos}
+    where ${documentos.clase} = 'cargo' and ${documentos.origen} <> 'saldo_inicial'
+      and ${documentos.fechaEmision} <= ${corte}
+      and (${documentos.estado} = 'vigente'
+        or (${documentos.estado} = 'sustituido' and ${documentos.sustituidoEl} > ${corte}))
+      and ${saldoSql(corte)} > 0`;
 }
 
 const INICIALES = sql.raw(`(select id from cuentas_por_cobrar.documentos where origen = 'saldo_inicial'

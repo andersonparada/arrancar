@@ -28,8 +28,8 @@ export interface CobroConPosibleAnticipo {
 }
 
 /** Cada naturaleza pregunta solo lo que su aviso necesita. */
-async function avisosDe(
-  entorno: EntornoDelCobro,
+export async function avisosDe(
+  entorno: Pick<EntornoDelCobro, 'inscrita' | 'regimenGeneral'>,
   anticipo: DatosDeAnticipo,
   { operador, fecha }: { operador: Operador; fecha: string },
 ): Promise<string[]> {

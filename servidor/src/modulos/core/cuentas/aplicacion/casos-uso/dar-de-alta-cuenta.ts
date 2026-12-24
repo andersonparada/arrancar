@@ -58,9 +58,23 @@ export class DarDeAltaCuenta {
     const propietario = await this.propietarioDe(solicitud.propietario);
     const cuenta = Cuenta.registrar(solicitud.nombreCuenta);
     const origen = { cuentaId: cuenta.id.valor, usuarioId: usuarioDeSoporte };
-    return this.dependencias.transaccion.ejecutar(origen, (piezas) =>
-      this.registrar(piezas, { solicitud, propietario, cuenta }),
-    );
+    return this.dependencias.transaccion.ejecutar(origen, async (piezas) => {
+      const alta = await this.registrar(piezas, { solicitud, propietario, cuenta });
+      await this.nombrarDueno(piezas, alta, { solicitud, usuarioDeSoporte });
+      return alta;
+    });
+  }
+
+  /** Solo soporte nombra dueños: sin usuario (siembra sin soporte) no se nombra a nadie. */
+  private async nombrarDueno(
+    { duenos }: PiezasDeAlta,
+    { empresa, propietario }: CuentaDadaDeAltaDto,
+    { solicitud, usuarioDeSoporte }: { solicitud: SolicitudDeAlta; usuarioDeSoporte: string | null },
+  ): Promise<void> {
+    const { propietarioEsElDueno, motivoDeDueno } = solicitud;
+    if (!propietarioEsElDueno || !motivoDeDueno || !usuarioDeSoporte) return;
+    const nombramiento = { empresaId: empresa.id, usuarioId: propietario.id, motivo: motivoDeDueno };
+    await duenos.nombrar({ ...nombramiento, designadoPor: usuarioDeSoporte });
   }
 
   private exigirModulosContratables(modulos: string[]): void {

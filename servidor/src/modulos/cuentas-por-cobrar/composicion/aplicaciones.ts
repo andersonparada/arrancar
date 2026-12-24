@@ -1,7 +1,10 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import '../../core/contratos/libro-de-ventas.contratos.js';
-import type { DependenciasDeAplicar } from '../aplicacion/apoyo/aplicaciones/dependencias-de-aplicaciones.js';
+import type {
+  DependenciasDeAplicar,
+  DependenciasDeQuitar,
+} from '../aplicacion/apoyo/aplicaciones/dependencias-de-aplicaciones.js';
 import { AplicarAbono } from '../aplicacion/casos-uso/aplicaciones/aplicar-abono.js';
 import {
   ListarAplicacionesDeDocumento,
@@ -35,6 +38,10 @@ function aplicarAbono(
   });
 }
 
+function quitarAplicacion(comunes: Omit<DependenciasDeQuitar, 'cargaInicial'>) {
+  return new QuitarAplicacionDeAbono({ ...comunes, cargaInicial: new CargaInicialEnMediador() });
+}
+
 /**
  * Raíz de composición de las aplicaciones de abonos y de los saldos derivados de un cliente: aplicar un abono a mano,
  * quitar una aplicación, ver las aplicaciones de un documento y los saldos a hoy o a una fecha de corte.
@@ -57,7 +64,7 @@ export function rutasDeAplicacionesComponidas(): FastifyPluginAsync {
   return rutasDeAplicaciones(
     new AplicacionesControlador({
       aplicar,
-      quitar: new QuitarAplicacionDeAbono({ guardia, documentos, aplicaciones, movimientos, libro, auditoria }),
+      quitar: quitarAplicacion({ guardia, documentos, aplicaciones, movimientos, libro, auditoria, reloj }),
       listar: new ListarAplicacionesDeDocumento(paraLeer),
       saldos: new ObtenerSaldosDelCliente(paraLeer),
     }),

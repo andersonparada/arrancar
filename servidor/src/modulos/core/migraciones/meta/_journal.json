@@ -309,6 +309,20 @@
       "when": 1798054873021,
       "tag": "0043_vcj_7_auditoria_por_empresa",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798077424500,
+      "tag": "0044_cxc_dg_b_duenos",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798077426200,
+      "tag": "0045_cxc_dg_b_funciones_de_duenos",
+      "breakpoints": true
     }
   ]
 }

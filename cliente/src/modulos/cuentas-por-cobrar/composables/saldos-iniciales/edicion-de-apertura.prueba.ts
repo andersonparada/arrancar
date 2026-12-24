@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   alternarCargo,
   aperturaVacia,
+  AVISO_DE_DOS_CLASES,
   erroresDeApertura,
   marcarTodos,
   solicitudDeApertura,
@@ -11,8 +12,8 @@ import {
 import { diaDelCorte, motivoDeSoloLectura } from './estado-de-la-carga';
 
 const cargos = [
-  { id: 'a', saldo: '100.00' },
-  { id: 'b', saldo: '50.50' },
+  { id: 'a', saldo: '100.00', tipo: 'factura' },
+  { id: 'b', saldo: '50.50', tipo: 'factura_cambiaria' },
 ];
 
 beforeEach(() => setActivePinia(createPinia()));
@@ -29,6 +30,13 @@ describe('la cuenta de apertura', () => {
     expect(Object.keys(erroresDeApertura(aperturaVacia(), cargos)).sort()).toEqual(['documentos', 'motivo']);
     const errores = erroresDeApertura({ montos: { a: '100.01', b: '0' }, motivo: 'ya cobrado', fecha: '' }, cargos);
     expect(Object.keys(errores).sort()).toEqual(['a', 'b']);
+  });
+
+  it('no mezcla facturas con cargos sin factura', () => {
+    const conOtro = [...cargos, { id: 'c', saldo: '10.00', tipo: 'otro_cargo' }];
+    const mezcla = { montos: { a: '10', c: '10' }, motivo: 'ya cobrado', fecha: '' };
+    expect(erroresDeApertura(mezcla, conOtro)).toEqual({ documentos: AVISO_DE_DOS_CLASES });
+    expect(erroresDeApertura({ ...mezcla, montos: { c: '10' } }, conOtro)).toEqual({});
   });
 
   it('arma la solicitud sin fecha si no se escribió', () => {

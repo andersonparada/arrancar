@@ -8,16 +8,10 @@ import { dependenciasCompartidas } from '../modulos/core/compartido/infraestruct
 import { transaccionEnCurso } from '../modulos/core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { crearCuentaDeDetalle } from './soporte/contabilidad-de-modulos.js';
 import { DocumentosPorPagarDePrueba } from './soporte/cuentas-por-pagar.js';
-import {
-  aperturasDeModulos,
-  crearCuentasDeApertura,
-  empresaConModulosDeApertura,
-  iniciarContabilidadDeApertura,
-} from './soporte/escenario-de-apertura-api.js';
-import { enlazarRol } from './soporte/escenario-de-hechos-api.js';
+import { aperturasDeModulos, iniciarContabilidadDeApertura } from './soporte/escenario-de-apertura-api.js';
 import * as carga from './soporte/escenario-de-carga-y-modulos.js';
+import { empresaSinSaldos } from './soporte/escenario-de-compra-tardia.js';
 import { operadorDe } from './soporte/orden-de-activos-de-origen.js';
 
 const PAGAR = 'cuentas-por-pagar';
@@ -172,32 +166,9 @@ describe('un módulo que se apagó con la carga ya reabierta', () => {
   });
 });
 
-/** Contabilidad desde julio con la carga cerrada sin saldos, y los enlaces de una compra. */
-async function empresaSinSaldos(): Promise<carga.EmpresaConApertura> {
-  const empresa = await empresaConModulosDeApertura(entorno, 'ctcompratardia');
-  carga.esperar(await carga.cerrar(empresa));
-  carga.esperar(await iniciarContabilidadDeApertura(empresa, { caso: 'posterior', fecha: '2026-07-01' }));
-  const cuentas = await crearCuentasDeApertura(empresa);
-  const { propietario, conceptoId } = { ...empresa, ...empresa.escenario };
-  const mayor = { codigo: '2', nombre: 'Gastos', tipo: 'resultados', esDeDetalle: false, naturaleza: 'deudora' };
-  carga.esperar(await propietario.post('/api/contabilidad/cuentas', mayor), 201);
-  const iva = await crearCuentaDeDetalle(propietario, { codigo: '1.6', nombre: 'IVA crédito fiscal' });
-  const gasto = await crearCuentaDeDetalle(propietario, { codigo: '2.1', nombre: 'Medicinas', resultados: true });
-  const porPagar = await crearCuentaDeDetalle(propietario, { codigo: '1.7', nombre: 'Retenciones por pagar' });
-  for (const [rol, llave, cuentaId] of [
-    ['iva_credito_fiscal', null, iva],
-    ['gasto_por_concepto', conceptoId, gasto],
-    ['retencion_por_pagar', null, porPagar],
-  ] as const)
-    await enlazarRol(empresa.escenario, { rol, llave, cuentaId });
-  // Sin saldos no hay partida: armar deja el inicio con su apertura y lo que se registre después es tardío.
-  carga.esperar(await carga.armar(empresa));
-  return { ...empresa, cuentas };
-}
-
 describe('una compra registrada tarde', () => {
   it('nombra el módulo de destino aunque Libro de compras siga activo; activo, se rearma', async () => {
-    e = await empresaSinSaldos();
+    e = await empresaSinSaldos(entorno, 'ctcompratardia');
     await new DocumentosPorPagarDePrueba(e.escenario, '2026-05-10').registrar();
     const comprado = await carga.saldoDe(e, e.cuentas.proveedores);
     expect(comprado).not.toBe('0.00');

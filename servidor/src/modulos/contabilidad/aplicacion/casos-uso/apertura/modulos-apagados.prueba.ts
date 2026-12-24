@@ -7,7 +7,8 @@ import {
   saldosDeCuentasPorPagar,
 } from '../../../pruebas/escenario-de-apertura.soporte.js';
 import type { RegistradaTarde } from '../../puertos/puertos-de-apertura.js';
-import { aperturasQueNoSeArmaran, exigirModulosActivos } from './modulos-apagados.js';
+import { aperturasQueNoSeArmaran, exigirModulosActivos, perdidasDeModulosApagados } from './modulos-apagados.js';
+import type { DatosDeDocumentoRegistrado } from '../../../../core/contratos/libro-de-compras.contratos.js';
 
 type Escenario = Awaited<ReturnType<typeof armarEscenarioDeApertura>>;
 let e: Escenario;
@@ -79,6 +80,77 @@ describe('cancelar la apertura con un módulo apagado', () => {
     );
 
     expect(perdidas).toEqual([{ modulo: 'bancos', nombreDelModulo: 'Bancos' }]);
+  });
+});
+
+describe('lo registrado tarde de un módulo apagado, ya cancelada la apertura', () => {
+  const linea = (cambios: Record<string, unknown>) => ({
+    totalCentavos: 112_000,
+    ivaCentavos: 12_000,
+    ivaNoAcreditableCentavos: 0,
+    esActivoFijo: false,
+    conceptoId: 'c1',
+    ...cambios,
+  });
+  const compra = (lineas: unknown[], tipo = 'factura') => ({ tipo, lineas }) as unknown as DatosDeDocumentoRegistrado;
+  const tardia = (datos: DatosDeDocumentoRegistrado | null, moduloQueInforma = 'cuentas-por-pagar') => ({
+    eventoId: `e${e.apertura.tardiasCanceladas.length}`,
+    moduloQueInforma,
+    compra: datos,
+  });
+  const perdidas = async (conTardias = true) =>
+    perdidasDeModulosApagados({ modulosApagados: e.modulosApagados, apertura: e.apertura }, operador, {
+      antesDe: 'cerrar la carga',
+      conTardias,
+    });
+
+  beforeEach(async () => {
+    await e.alReabrir.ejecutar(operador);
+  });
+
+  it('nombra al que solo tenía registros tardíos; encendido, no', async () => {
+    e.apertura.tardiasCanceladas.push(tardia(null, 'caja-chica'));
+
+    expect(await perdidas()).toEqual([]);
+    e.modulosApagados.apagados.set('caja-chica', 'Caja chica');
+
+    expect(await perdidas()).toEqual([
+      expect.objectContaining({
+        nombreDelModulo: 'Caja chica',
+        codigo: 'apertura_de_modulo_apagado',
+        aviso: expect.stringContaining('se registró tarde'),
+      }),
+    ]);
+    expect(await perdidas(false)).toEqual([]);
+  });
+
+  it('el que ya se nombra por su apertura cancelada no se repite', async () => {
+    e.apertura.tardiasCanceladas.push(tardia(null, 'bancos'));
+    apagar('bancos');
+
+    expect(await perdidas()).toHaveLength(1);
+  });
+
+  it('avisa la compra tardía con líneas de activo fijo o de inventario, con su módulo y su monto', async () => {
+    e.apertura.tardiasCanceladas.push(
+      tardia(compra([linea({ esActivoFijo: true }), linea({ enPuenteDeInventario: true })])),
+      tardia(compra([linea({ esActivoFijo: true, totalCentavos: 56_000, ivaCentavos: 6_000 })], 'nota_de_credito')),
+    );
+    e.modulosApagados.apagados.set('activos-fijos', 'Activos fijos');
+    e.modulosApagados.apagados.set('inventarios', 'Inventarios');
+
+    const avisos = (await perdidas()).map((p) => [p.nombreDelModulo, p.codigo, p.aviso.match(/Q \d+\.\d{2}/)?.[0]]);
+
+    expect(avisos).toEqual([
+      ['Activos fijos', 'compra_tardia_de_modulo_apagado', 'Q 500.00'],
+      ['Inventarios', 'compra_tardia_de_modulo_apagado', 'Q 1000.00'],
+    ]);
+  });
+
+  it('una compra de gasto, o con el módulo encendido, no avisa', async () => {
+    e.apertura.tardiasCanceladas.push(tardia(compra([linea({})])), tardia(compra([linea({ esActivoFijo: true })])));
+
+    expect(await perdidas()).toEqual([]);
   });
 });
 

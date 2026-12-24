@@ -1,12 +1,13 @@
 import { computed, onMounted, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import type { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiSaldos } from '../../servicios/saldos.api';
 import type { Devolucion, MediosParaDevolver, SolicitudDeDevolucion } from '../../servicios/tipos-de-saldos';
 import { usarClientesDelCobro } from '../cobros/usar-datos-del-cobro';
 import { fechaDeHoy } from '../reglas-de-acciones';
 import { conAutorizacion } from '../usar-autorizacion';
+import { pedirAQuienAutoriza } from './pedir-autorizacion-de-devolucion';
 import {
   edicionDeDevolucionVacia,
   erroresDeDevolucion,
@@ -20,9 +21,7 @@ import {
 } from './edicion-de-devolucion';
 import { usarSugerencias } from './usar-sugerencias-de-devolucion';
 import { usarSaldoDelCliente } from './usar-saldo-del-cliente';
-import { usarSegundaPersona, type PeticionDeSegundaPersona, type SegundaPersona } from './usar-segunda-persona';
-
-type PeticionDelServidor = Pick<PeticionDeSegundaPersona, 'accion' | 'resumen'>;
+import { usarSegundaPersona, type SegundaPersona } from './usar-segunda-persona';
 
 /** Las cuentas y chequeras de Bancos, y si la empresa tiene Bancos y caja. */
 function usarMedios() {
@@ -66,20 +65,15 @@ interface Envio {
   bancosActivo: boolean;
 }
 
-/** Abre la ventana con lo que el servidor dice que se va a autorizar; `null` si se cerró sin autorizar. */
-function pedirALaOtraPersona(segunda: SegundaPersona, solicitud: SolicitudDeDevolucion) {
-  return (rechazo: ErrorApi) => {
-    const { accion, resumen } = rechazo.detalles as PeticionDelServidor;
-    const pedido = { accion, monto: null, devolucion: solicitud };
-    return segunda.pedir({ ...pedido, resumen: 'registrar esta devolución', detalle: `${rechazo.message} ${resumen}` });
-  };
-}
-
 /** Registra; si el servidor pide otra persona, la solicita y repite con su autorización. */
-function registrarConAutorizacion(segunda: SegundaPersona, solicitud: SolicitudDeDevolucion): Promise<Devolucion> {
+function registrarConAutorizacion(
+  segunda: SegundaPersona,
+  solicitud: SolicitudDeDevolucion,
+  usuario: string,
+): Promise<Devolucion> {
   return conAutorizacion(
     (autorizacionId) => apiSaldos.devolver(autorizacionId ? { ...solicitud, autorizacionId } : solicitud),
-    pedirALaOtraPersona(segunda, solicitud),
+    pedirAQuienAutoriza(segunda, solicitud, usuario),
   );
 }
 
@@ -114,6 +108,7 @@ function usarConfirmacion() {
 function usarEnvio(datos: Datos, quien: QuienDevuelve) {
   const avisos = usarAvisos();
   const segunda = usarSegundaPersona();
+  const sesion = usarSesion();
   const confirmar = usarConfirmacion();
   const { enviando, errores, enviar } = usarFormulario();
 
@@ -123,7 +118,9 @@ function usarEnvio(datos: Datos, quien: QuienDevuelve) {
     const solicitud = await confirmar(armar(datos, quien));
     if (!solicitud) return null;
     let creada: Devolucion | null = null;
-    const bien = await enviar(async () => (creada = await registrarConAutorizacion(segunda, solicitud)));
+    const bien = await enviar(
+      async () => (creada = await registrarConAutorizacion(segunda, solicitud, sesion.usuario?.usuario ?? '')),
+    );
     if (!bien) errores.value = erroresPorOrigen(errores.value, datos.edicion.value, datos.origenes.value);
     else avisos.exito('Devolución registrada.');
     return creada;

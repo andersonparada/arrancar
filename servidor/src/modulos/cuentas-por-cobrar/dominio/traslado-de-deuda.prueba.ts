@@ -6,6 +6,7 @@ const cargo = (id: string, cambios: Partial<DocumentoPorCobrar> = {}) =>
   ({
     id,
     origen: 'venta_de_control',
+    tipo: 'comprobante_interno',
     estado: 'vigente',
     clienteId: 'c',
     totalCentavos: 500,

@@ -1,5 +1,5 @@
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import { nombreDelTipo } from '../../textos';
+import { nombreEnElPapel } from '../../textos';
 import { NOMBRES_DE_FORMA, NOMBRES_DE_MEDIO } from '../../textos-de-cobros';
 import type { LineaDeCobro, ReciboDeCobro } from '../../servicios/tipos-de-cobros';
 
@@ -9,7 +9,7 @@ const suma = (lineas: LineaDeCobro[]): number =>
 /** «Ampara el pago de» una factura: el tipo, la serie y el número, y la autorización cuando la tiene. */
 export function textoDeLoQueAmpara(linea: Pick<LineaDeCobro, 'tipo' | 'documento' | 'autorizacionFel'>): string {
   // Una venta de control se cita solo por su número: nunca como factura ni con serie (§25.6).
-  const tipo = linea.tipo === 'comprobante_interno' ? 'No.' : nombreDelTipo(linea.tipo);
+  const tipo = linea.tipo === 'comprobante_interno' ? 'No.' : nombreEnElPapel(linea.tipo);
   const base = `${tipo} ${linea.documento}`;
   return linea.autorizacionFel ? `${base} · autorización ${linea.autorizacionFel}` : base;
 }

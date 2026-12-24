@@ -1,10 +1,16 @@
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import type { DatosDeAnticipo } from '../cobros/anticipos.js';
 import type { ClaseDeRecibo } from '../cobros/clases-de-recibo.js';
 import { ClaseDelSaldoObligatoria } from '../cobros/errores-de-pagos-en-caja.js';
 import type { ContrasenaDelCliente } from '../contrasena-del-cliente.js';
 import { validarContrasena } from '../contrasena-del-cliente.js';
 import type { ClaseDeDocumento } from '../documento-por-cobrar.js';
 import { exigirVencimientoValido } from '../vencimiento.js';
+import {
+  anticipoDelSaldo,
+  exigirSinDatosDeAnticipo,
+  type AnticipoDelSaldoPedido,
+} from './anticipo-del-saldo-inicial.js';
 import { DatoDeSaldoInicialInvalido, EmisionNoAnteriorAlInicio } from './errores.js';
 
 /** Los documentos que se pueden traer del sistema anterior y lo que cada uno es en la cartera. */
@@ -27,7 +33,7 @@ export const TIPOS_DE_SALDO: readonly TipoDeSaldoInicial[] = [
 ];
 
 /** Lo que se escribe para cargar un saldo inicial (formulario y Excel). Dinero como texto. */
-export interface SolicitudDeSaldoInicial {
+export interface SolicitudDeSaldoInicial extends AnticipoDelSaldoPedido {
   clienteId: string;
   tipo: TipoDeSaldoInicial;
   serie?: string | null | undefined;
@@ -67,6 +73,8 @@ export interface SaldoAFavorInicial {
   montoCentavos: number;
   referencia: string | null;
   claseDeRecibo: ClaseDeRecibo;
+  /** `null`: pago de más, sin control de prestación. */
+  anticipo: DatosDeAnticipo | null;
 }
 
 export type SaldoInicialPreparado = DocumentoInicial | SaldoAFavorInicial;
@@ -124,6 +132,7 @@ function documento(solicitud: SolicitudDeSaldoInicial, tipo: TipoDeDocumentoInic
   if ((solicitud.claseDelSaldoAFavor ?? null) !== null) {
     throw new DatoDeSaldoInicialInvalido('claseDelSaldoAFavor', 'Solo un saldo a favor lleva esa elección.');
   }
+  exigirSinDatosDeAnticipo(solicitud);
   const numero = texto(solicitud.numero);
   const serie = texto(solicitud.serie);
   if (numero === null) throw new DatoDeSaldoInicialInvalido('numero', 'Escriba el número del documento.');
@@ -169,6 +178,7 @@ function saldoAFavor(solicitud: SolicitudDeSaldoInicial): SaldoAFavorInicial {
     montoCentavos,
     referencia: texto(solicitud.referencia),
     claseDeRecibo,
+    anticipo: anticipoDelSaldo(solicitud, claseDeRecibo),
   };
 }
 

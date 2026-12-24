@@ -12,11 +12,12 @@ import type {
 import type { Cobro, CobroDeApertura, CobroNuevo } from '../../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../../dominio/cobros/lineas-del-cobro.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
+import { antecedentesDeRetenciones } from './antecedentes-de-retenciones.sql.js';
 import { cobros } from './cobros.tablas.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
 
 /** Las columnas del anticipo, en plano; sin anticipo, todas nulas. */
-function columnasDelAnticipo(anticipo: CobroNuevo['anticipo']) {
+export function columnasDelAnticipo(anticipo: CobroNuevo['anticipo']) {
   if (anticipo === null) {
     return {
       naturalezaDeAnticipo: null,
@@ -123,6 +124,8 @@ export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
     return filas.map(({ id }) => id);
   }
 
+  antecedentesDeRetenciones = antecedentesDeRetenciones;
+
   async notaLigada(movimientoId: string): Promise<boolean> {
     const filas = await transaccionEnCurso()
       .select({ id: cobros.id })
@@ -147,6 +150,17 @@ export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
       )
       .limit(1);
     return filas.length > 0;
+  }
+
+  async reservarClave(clave: string): Promise<{ id: string; hashDelContenido: string } | null> {
+    const tx = transaccionEnCurso();
+    const llave = `cuentas-por-cobrar.cobro:${contextoEnCurso().empresaId}:${clave}`;
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${llave}, 0))`);
+    const [fila] = await tx
+      .select({ id: cobros.id, hashDelContenido: cobros.hashDelContenido })
+      .from(cobros)
+      .where(eq(cobros.claveDeIdempotencia, clave));
+    return fila ? { id: fila.id, hashDelContenido: fila.hashDelContenido! } : null;
   }
 
   async delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]> {

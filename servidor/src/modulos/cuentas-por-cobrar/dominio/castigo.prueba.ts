@@ -3,7 +3,7 @@ import { avisosDelCastigo, avisosDeLaRecuperacion } from './avisos-de-castigo.js
 import { claseDelCargo, exigirMontoDeRecuperacion, type Castigo, type Recuperacion } from './castigo.js';
 
 describe('avisos según la clase del cargo (§24.8-G)', () => {
-  const formal = { clase: 'formal' as const, inscrita: true, libroDeComprasActivo: true };
+  const formal = { clase: 'formal' as const, tipo: 'factura', inscrita: true, libroDeComprasActivo: true };
   const SIN_VUELTA = 'El castigo no cambia el Libro de ventas ni devuelve el impuesto ya declarado por esta factura.';
   const SIN_EFECTO = 'No tiene efecto en el ISR en su régimen.';
 
@@ -30,15 +30,20 @@ describe('avisos según la clase del cargo (§24.8-G)', () => {
   });
 
   it('lo de control no se trata como deducible; sin inscripción es solo control', () => {
-    const datos = { clase: 'control' as const, regimenIsr: 'utilidades', libroDeComprasActivo: true };
+    const datos = {
+      clase: 'control' as const,
+      tipo: 'comprobante_interno',
+      regimenIsr: 'utilidades',
+      libroDeComprasActivo: true,
+    };
     expect(avisosDelCastigo({ ...datos, inscrita: true })[0]).toMatch(/no esté documentada y declarada/i);
     expect(avisosDelCastigo({ ...datos, inscrita: false })).toEqual(['Solo control.']);
     expect(avisosDeLaRecuperacion({ ...datos, inscrita: false })).toEqual(['Solo control.']);
   });
 
-  it('la clase sale del origen del cargo', () => {
-    expect(claseDelCargo({ origen: 'venta_de_control' })).toBe('control');
-    expect(claseDelCargo({ origen: 'saldo_inicial' })).toBe('formal');
+  it('la clase sale del tipo del cargo', () => {
+    expect(claseDelCargo({ tipo: 'comprobante_interno' })).toBe('control');
+    expect(claseDelCargo({ tipo: 'factura' })).toBe('formal');
   });
 });
 

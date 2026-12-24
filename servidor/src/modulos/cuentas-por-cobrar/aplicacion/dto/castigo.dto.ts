@@ -23,6 +23,7 @@ export interface CastigoDto {
   cargoId: string;
   documento: string;
   clase: string;
+  tipoDelDocumento: string;
   fecha: string;
   monto: string;
   recuperado: string;
@@ -50,7 +51,7 @@ export type EntornoDelAviso = Pick<DatosDelAviso, 'inscrita' | 'libroDeComprasAc
 
 function avisosDe(castigo: CastigoLeido, recuperado: number, entorno: EntornoDelAviso): string[] {
   if (castigo.estado !== 'vigente') return [];
-  const datos = { ...entorno, clase: castigo.clase, regimenIsr: castigo.regimenIsr };
+  const datos = { ...entorno, clase: castigo.clase, tipo: castigo.tipoDelDocumento, regimenIsr: castigo.regimenIsr };
   const avisos = [
     ...avisosDelCastigo(datos),
     ...(recuperado > 0 ? avisosDeLaRecuperacion(datos) : []),

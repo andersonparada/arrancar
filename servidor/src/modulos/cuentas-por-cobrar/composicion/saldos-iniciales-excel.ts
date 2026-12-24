@@ -2,7 +2,7 @@ import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import type { CrearSaldoInicial } from '../aplicacion/casos-uso/saldos-iniciales/crear-saldo-inicial.js';
 import type { ListarSaldosIniciales } from '../aplicacion/casos-uso/saldos-iniciales/leer-saldos-iniciales.js';
-import type { SaldoInicialDto } from '../aplicacion/dto/saldo-inicial.dto.js';
+import type { SaldoInicialDto, SaldoInicialGuardadoDto } from '../aplicacion/dto/saldo-inicial.dto.js';
 import {
   columnasDeSaldosIniciales,
   esquemaDeSaldoInicialEnExcel,
@@ -12,6 +12,14 @@ import type { SaldoInicialSolicitado } from '../http/saldos-iniciales.esquemas-h
 import { OpcionesDeClientesDrizzle } from '../infraestructura/persistencia/opciones-de-clientes.drizzle.js';
 
 const POR_PAGINA = 200;
+
+const SIN_DECIR_SI_ES_ANTICIPO =
+  'No dice si es un anticipo: entra como pago de más. Si es de un servicio, escríbalo para que salga en el control.';
+
+function avisosDeLaFila({ tipo, anticipoDe }: SaldoInicialSolicitado, { avisos }: SaldoInicialGuardadoDto) {
+  const sinDecir = tipo === 'saldo_a_favor' && !anticipoDe ? [SIN_DECIR_SI_ES_ANTICIPO] : [];
+  return [...sinDecir, ...avisos].map((mensaje) => ({ campo: 'anticipoDe', mensaje }));
+}
 
 /** El Excel de los saldos iniciales: cada fila pasa por `CrearSaldoInicial`, igual que el formulario. */
 export function intercambioDeSaldosIniciales(casos: { listar: ListarSaldosIniciales; crear: CrearSaldoInicial }) {
@@ -29,5 +37,6 @@ export function intercambioDeSaldosIniciales(casos: { listar: ListarSaldosInicia
       }
     },
     crear: (operador, solicitud) => casos.crear.ejecutar(operador, solicitud),
+    avisarDeFila: (solicitud, creado) => avisosDeLaFila(solicitud, creado as SaldoInicialGuardadoDto),
   });
 }

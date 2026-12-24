@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { decimalOpcional, textoObligatorio } from '../../core/compartido/http/esquemas-comunes.js';
+import { esquemaCobroDirectoPorAutorizar } from './cobros.esquemas-http.js';
 import { esquemaRegistrarDevolucion } from './saldos.esquemas-http.js';
 import { esquemaSalidaConVencidos } from './lotes-vencidos.esquemas-http.js';
 import { ACCIONES_SOLICITABLES } from '../dominio/acciones-autorizables.js';
@@ -20,6 +21,7 @@ export const esquemaSolicitarAutorizacion = z.object({
   delPasado: z.boolean().optional(),
   vencidos: esquemaSalidaConVencidos.optional(),
   devolucion: esquemaRegistrarDevolucion.omit({ autorizacionId: true }).optional(),
+  cobroDirecto: esquemaCobroDirectoPorAutorizar.optional(),
 });
 
 export type SolicitarAutorizacionSolicitado = z.infer<typeof esquemaSolicitarAutorizacion>;

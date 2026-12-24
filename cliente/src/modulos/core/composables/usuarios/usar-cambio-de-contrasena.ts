@@ -4,26 +4,51 @@ import { usarAvisos } from '../../almacenes/avisos';
 import { apiUsuarios, type Usuario } from '../../servicios/usuarios.api';
 import { usarFormulario } from '../usar-formulario';
 
+const sinCambio = () => ({
+  abierta: false,
+  usuario: null as Usuario | null,
+  contrasena: '',
+  contrasenaActual: '',
+  motivo: '',
+});
+
+interface CambioEscrito {
+  contrasena: string;
+  contrasenaActual: string;
+  motivo: string;
+}
+
+/** La actual solo viaja si cambia la suya; el motivo, solo si restablece la de otro. */
+function datosDelCambio({ contrasena, contrasenaActual, motivo }: CambioEscrito, esLaPropia: boolean) {
+  if (esLaPropia) return { contrasena, contrasenaActual };
+  return { contrasena, ...(motivo.trim() ? { motivo: motivo.trim() } : {}) };
+}
+
 /** La ventana para darle una contraseña nueva a un usuario (quien cambia la suya escribe la actual); cierra sus sesiones abiertas. */
 export function usarCambioDeContrasena() {
   const avisos = usarAvisos();
   const sesion = usarSesion();
   const { enviando, errores, enviar } = usarFormulario();
-  const cambio = reactive({ abierta: false, usuario: null as Usuario | null, contrasena: '', contrasenaActual: '' });
+  const cambio = reactive(sinCambio());
   const esLaPropia = computed(() => cambio.usuario !== null && cambio.usuario.id === sesion.usuario?.id);
 
   function abrir(usuario: Usuario): void {
-    Object.assign(cambio, { abierta: true, usuario, contrasena: '', contrasenaActual: '' });
+    Object.assign(cambio, sinCambio(), { abierta: true, usuario });
     errores.value = {};
   }
 
   async function guardar(): Promise<void> {
     const usuario = cambio.usuario;
-    const actual = esLaPropia.value ? cambio.contrasenaActual : undefined;
-    if (!usuario || !(await enviar(() => apiUsuarios.cambiarContrasena(usuario.id, cambio.contrasena, actual)))) return;
+    if (
+      !usuario ||
+      !(await enviar(() => apiUsuarios.cambiarContrasena(usuario.id, datosDelCambio(cambio, esLaPropia.value))))
+    )
+      return;
     avisos.exito('Contraseña cambiada. El usuario deberá volver a iniciar sesión.');
     cambio.abierta = false;
   }
 
-  return { cambio, esLaPropia, enviando, errores, abrir, guardar };
+  const pideMotivo = computed(() => sesion.esSuperacceso && !esLaPropia.value);
+
+  return { cambio, esLaPropia, pideMotivo, enviando, errores, abrir, guardar };
 }

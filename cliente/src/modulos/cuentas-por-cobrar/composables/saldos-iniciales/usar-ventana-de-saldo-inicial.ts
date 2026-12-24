@@ -65,8 +65,10 @@ export function usarVentanaDeSaldoInicial({ fechaDeInicio, clientes, recargar }:
     if (Object.keys(errores.value).length > 0) return void avisos.error('Revise los campos marcados.');
     if (!(await confirmado(edicion.value))) return;
     const { id, clienteId } = edicion.value;
-    if (!(await enviar(() => enviarSaldo(edicion.value)))) return;
+    let delServidor: string[] = [];
+    if (!(await enviar(async () => (delServidor = (await enviarSaldo(edicion.value)).avisos ?? [])))) return;
     avisos.exito(id ? 'Saldo inicial corregido.' : 'Saldo inicial agregado.');
+    delServidor.forEach((aviso) => avisos.info(aviso));
     if (agregarOtro && !id) abrir(saldoInicialVacio(clienteId));
     else abierta.value = false;
     await recargar();

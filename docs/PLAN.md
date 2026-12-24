@@ -8211,9 +8211,19 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   del día ya no se anulan ni llevan jornales desde Cultivos y el costo de la siembra muestra tres cifras. La rentabilidad, la propuesta de
   cierre y el paso a producción avisan lo que falta de mano de obra. Sin probar en navegador. Decisiones y pendientes en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.15.
+- **2026-12-23 — Ventas y cobros CXC-6d, partes A a D (servidor y pantallas; sin migraciones).** «Otro cargo» es una deuda sin factura: recibo de pago,
+  sin notas ni retención, y no liquida un anticipo de servicio. La fecha de inicio no se mueve si al nuevo corte se debía una venta, el cierre avisa las
+  ya pagadas y nada reabre una deuda con fecha anterior. El saldo a favor inicial dice si es anticipo de un bien o de un servicio. La retención que ya
+  estaba anotada no se informa otra vez al corregir su saldo. Faltan E, F y los nombres del estado de cuenta.
+- **2026-12-23 — Ventas y cobros CXC-DG-B, programado.** El cobro directo se hace en «Cobrar»; soporte nombra a los dueños de cada empresa (y el alta lo pregunta); el dueño puede devolver sin otra persona
+  escribiendo otra vez su contraseña, solo con fecha de hoy; y cada devolución tiene su constancia para firmar y la marca «Hoja firmada archivada». Falta probar en el navegador. Decisiones y pendientes en
+  `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG-B: cómo quedó».
+- **2026-12-23, CT-ORI-i hecho.** Con la apertura contable sin armar no se imprime ningún libro en definitivo (`apertura_sin_armar`); la
+  copia sí, con leyenda. La revisión del cierre de la carga y la vista previa avisan además del módulo apagado que solo tenía registros
+  tardíos y de la compra tardía con líneas de activo fijo o de inventario de un módulo apagado. Sin migración. Decisiones y pendientes en
+  `docs/modulos/diseno-contabilidad.md`, «CT-ORI-i hecho (2026-12-23)».
 - **2026-12-23 — Core SOP-1 (soporte consulta y configura, pero no opera).** Un guardia en `proteger()` niega a soporte toda escritura
-  que su módulo no marque como configuración (403 `superacceso_no_opera`; de 861 escrituras, rechaza 510). Cada módulo clasifica sus
+  que su módulo no marque como configuración (403 `superacceso_no_opera`; de 861 escrituras medidas al programar, rechazaba 510). Cada módulo clasifica sus
   permisos en `permisos-de-soporte.ts`; importar el presupuesto de un ciclo queda cerrado (R-6). Es una barrera parcial hasta SOP-1c.
-  Sin migraciones ni cambios en el cliente. **Falta** que apagar funciones de Ventas y cobros no autoapruebe a soporte y la revisión de
-  `seguridad`. Decisiones y pendientes en `docs/modulos/diseno-rls-de-core.md`, «SOP-1: lo programado».
-
+  Tras la revisión del código también se le niegan importar la producción esperada y emitir la constancia de una devolución, y ya no queda
+  autoaprobado al apagar funciones de Ventas y cobros. Sin migraciones ni cambios en el cliente. **Falta** la revisión de `seguridad`. Decisiones y pendientes en `docs/modulos/diseno-rls-de-core.md`, «SOP-1: lo programado».

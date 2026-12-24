@@ -21,6 +21,7 @@ export interface CastigoLeido extends Castigo {
   clienteNombre: string;
   serie: string | null;
   numeroDelDocumento: string;
+  tipoDelDocumento: string;
   clase: ClaseDelCargo;
   motivoDeAnulacion: string | null;
 }

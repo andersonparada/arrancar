@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Building, Plus } from 'lucide-vue-next';
+import { useTemplateRef } from 'vue';
 import BotonBase from '../componentes/BotonBase.vue';
 import EncabezadoPagina from '../componentes/EncabezadoPagina.vue';
 import EstadoVacio from '../componentes/EstadoVacio.vue';
+import DuenosDeLaCuenta from '../componentes/plataforma/DuenosDeLaCuenta.vue';
 import TarjetaDeCuenta from '../componentes/plataforma/TarjetaDeCuenta.vue';
 import VentanaDeAltaDeCuenta from '../componentes/plataforma/VentanaDeAltaDeCuenta.vue';
 import VentanaDeGuiaDeAlta from '../componentes/plataforma/VentanaDeGuiaDeAlta.vue';
@@ -18,6 +20,7 @@ const { alta, errores, enviando, abrir, darDeAlta } = usarAltaDeCuenta(cargar);
 const modulos = usarModulosDeCuenta();
 const { gestion } = modulos;
 const guia = usarGuiaDeAlta();
+const duenos = useTemplateRef<InstanceType<typeof DuenosDeLaCuenta>>('duenos');
 
 function cambiarModulosDesdeLaGuia(): void {
   const cuenta = guia.cuenta.value;
@@ -39,6 +42,7 @@ function cambiarModulosDesdeLaGuia(): void {
           :cuenta="cuenta"
           @modulos="modulos.abrir(cuenta)"
           @guia="guia.abrir(cuenta)"
+          @duenos="duenos?.abrir(cuenta)"
           @cambiar-estado="cambiarEstado(cuenta)"
         />
       </li>
@@ -62,6 +66,7 @@ function cambiarModulosDesdeLaGuia(): void {
       @modulos="cambiarModulosDesdeLaGuia"
       @entrar="guia.entrarALaEmpresa"
     />
+    <DuenosDeLaCuenta ref="duenos" />
     <VentanaDeModulos
       :abierta="gestion.abierta"
       :cuenta="gestion.cuenta?.nombre ?? ''"

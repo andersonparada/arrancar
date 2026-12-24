@@ -118,7 +118,7 @@ export const NOMBRES_DE_TIPO: Record<string, string> = {
   nota_de_credito: 'Nota de crédito',
   nota_de_debito: 'Nota de débito',
   nota_de_abono: 'Nota de abono',
-  otro_cargo: 'Otro cargo',
+  otro_cargo: 'Otro cargo (sin factura)',
   recibo: 'Recibo',
   saldo_inicial: 'Saldo inicial',
   comprobante_interno: 'Comprobante de venta',
@@ -126,6 +126,9 @@ export const NOMBRES_DE_TIPO: Record<string, string> = {
 
 /** El nombre de un tipo de documento; uno que no se conozca es «Documento», nunca su código. */
 export const nombreDelTipo = (tipo: string): string => NOMBRES_DE_TIPO[tipo] ?? 'Documento';
+
+/** En el recibo y en lo que se imprime o se envía al cliente, «(sin factura)» no va: puede ser falso y no hace falta. */
+export const nombreEnElPapel = (tipo: string): string => (tipo === 'otro_cargo' ? 'Otro cargo' : nombreDelTipo(tipo));
 
 export const NOMBRES_DE_ORIGEN: Record<string, string> = {
   libro_de_ventas: 'Libro de ventas',

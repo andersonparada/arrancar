@@ -26,6 +26,9 @@ const CONTROLES: [keyof CobradoSinCajaNiBanco['control'], string][] = [
   ['recibosAnuladosSinOtraPersona', 'Recibos anulados sin otra persona'],
   ['faltantesAlDepositar', 'Faltantes al depositar'],
   ['sobrantesAlDepositar', 'Sobrantes al depositar'],
+  ['devolucionesDelDueno', 'Devoluciones hechas por el dueño sin otra persona'],
+  ['sinHojaDelDueno', 'Sin hoja firmada archivada, del dueño'],
+  ['sinHojaDeLosDemas', 'Sin hoja firmada archivada, las demás'],
 ];
 
 const porClase = ({ totalesPorClase }: CobradoSinCajaNiBanco) =>

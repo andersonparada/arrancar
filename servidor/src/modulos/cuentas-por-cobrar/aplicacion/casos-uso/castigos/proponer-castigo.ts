@@ -72,6 +72,7 @@ export class ProponerCastigo extends CasoDeUsoConFuncion<PeticionDePropuesta, Pr
     return avisosDeLaPropuesta({
       ...(await entornoDelAviso(this.dependencias, operador)),
       clase: claseDelCargo(documento),
+      tipo: documento.tipo,
       regimenIsr: await this.dependencias.empresa.regimenIsr(operador.empresaId, fecha),
     });
   }

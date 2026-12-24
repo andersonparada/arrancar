@@ -23,6 +23,8 @@ export interface PeticionDeDevolucion extends DatosDelPago {
   origenes: Array<{ cobroId?: string | undefined; abonoId?: string | undefined; monto: string }>;
   /** Quién recibe el dinero. */
   recibidoPor?: string | undefined;
+  /** Si el dinero lo entregó otra persona que quien la registra. */
+  entregadoPor?: string | undefined;
   /** Si el dinero salió de un cobro directo: la autorización de una persona distinta de quien lo cobró. */
   autorizacionId?: string | undefined;
 }

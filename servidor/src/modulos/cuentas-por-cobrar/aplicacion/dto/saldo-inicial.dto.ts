@@ -12,6 +12,10 @@ export interface SaldoInicialDto extends Omit<
   saldoActual: string;
 }
 
+export interface SaldoInicialGuardadoDto extends SaldoInicialDto {
+  avisos: string[];
+}
+
 export interface PaginaDeSaldosInicialesDto {
   carga: EstadoDeLaCarga;
   /** La clase que se propone para un saldo a favor: solo si las formas de venta activas son de una sola. */

@@ -4,6 +4,7 @@ import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/p
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import type { PiezasParaAnularUnRecibo } from '../cobros/anular-un-recibo.js';
+import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 import type { RepositorioDeCajas } from '../../puertos/puertos-de-cajas.js';
 import type {
   CatalogoDeCaja,
@@ -28,4 +29,5 @@ export interface DependenciasDeAnularRecibo extends DependenciasDeAutorizarAnula
   cajas: RepositorioDeCajas;
   /** Lo que entra y sale del turno, para saber si alcanza el efectivo. */
   partidas: PartidasDelTurno;
+  cargaInicial: CargaInicial;
 }

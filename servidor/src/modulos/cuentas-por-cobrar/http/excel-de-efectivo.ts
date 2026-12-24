@@ -44,7 +44,7 @@ const COLUMNAS_DE_DEVOLUCION = [
   ...texto(['clase', 'Clase']),
   ...texto(['medio', 'Medio'], ['referencia', 'Referencia'], ['motivo', 'Motivo'], ['cobradoPor', 'Cobró']),
   ...texto(['recibidoPor', 'Recibió'], ['registradoPor', 'Registró'], ['autorizadoPor', 'Autorizó']),
-  ...siNo(['autoaprobada', 'Autoaprobada']),
+  ...siNo(['autoaprobada', 'Autoaprobada'], ['delDueno', 'Del dueño'], ['hojaArchivada', 'Hoja archivada']),
   ...fecha(['usuarioDesde', 'Autorizante: usuario desde']),
   ...texto(['dadoDeAltaPor', 'Autorizante: lo dio de alta']),
   ...siNo(['contrasenaPuestaPorOtro', 'Autorizante: otro le puso la contraseña (30 días)']),
@@ -75,6 +75,13 @@ const filaDeContado = (venta: ReporteDeCobrosDirectosDto['contadoSinCaja']['vent
   clase: nombreDeClases([venta.clase]),
 });
 
+const COLUMNAS_DE_JUNTOS = [
+  ...fecha(['fecha', 'Fecha']),
+  ...texto(['clienteNombre', 'Cliente'], ['recibos', 'Recibos']),
+  ...columnas('entero', ['cantidad', 'Cobros']),
+  ...dinero(['total', 'Total']),
+];
+
 const NOMBRES_DEL_CUADRE: Record<keyof ReporteDeCobrosDirectosDto['cuadre'], string> = {
   saldoAnterior: 'Saldo anterior',
   cobrado: 'Cobrado en efectivo y cheques',
@@ -94,6 +101,9 @@ const NOMBRES_DEL_CONTROL: Record<keyof ReporteDeCobrosDirectosDto['control'], s
   recibosAnuladosSinOtraPersona: 'Recibos anulados sin otra persona',
   faltantesAlDepositar: 'Faltantes al depositar',
   sobrantesAlDepositar: 'Sobrantes al depositar',
+  devolucionesDelDueno: 'Devoluciones hechas por el dueño sin otra persona',
+  sinHojaDelDueno: 'Sin hoja firmada archivada, del dueño',
+  sinHojaDeLosDemas: 'Sin hoja firmada archivada, las demás',
 };
 
 const notasPorClase = ({ totalesPorClase }: ReporteDeCobrosDirectosDto) =>
@@ -116,30 +126,40 @@ function notasDeDirectos(reporte: ReporteDeCobrosDirectosDto) {
   return [`Del ${desde} al ${hasta}.`, ...avisos, ...lineas, contado, ...notasPorClase(reporte), ...revisar];
 }
 
+const hojasDeBajas = (reporte: ReporteDeCobrosDirectosDto) => [
+  {
+    nombre: 'Anulados de antes',
+    columnas: COLUMNAS_DE_COBRO,
+    filas: reporte.anuladosDePeriodosAnteriores.map(filaDeCobro),
+  },
+  {
+    nombre: 'Rechazados de antes',
+    columnas: COLUMNAS_DE_COBRO,
+    filas: reporte.rechazadosDePeriodosAnteriores.map(filaDeCobro),
+  },
+];
+
+const hojasDelControl = (reporte: ReporteDeCobrosDirectosDto) => [
+  {
+    nombre: 'Juntos sobre el tope',
+    columnas: COLUMNAS_DE_JUNTOS,
+    filas: reporte.juntosSobreElTope.map((fila) => ({ ...fila })),
+  },
+  { nombre: 'Devoluciones', columnas: COLUMNAS_DE_DEVOLUCION, filas: reporte.devoluciones.map(filaDeDevolucion) },
+  {
+    nombre: 'Contado sin caja',
+    columnas: COLUMNAS_DE_CONTADO,
+    filas: reporte.contadoSinCaja.ventas.map(filaDeContado),
+  },
+];
+
 /** «Cobrado sin caja ni banco»: cobros, anulados y rechazados de antes, devoluciones y contado sin caja; el cuadre en «Notas». */
 export function hojaDeDirectos(reporte: ReporteDeCobrosDirectosDto): HojaDeReporte {
   return {
     columnas: COLUMNAS_DE_COBRO,
     filas: reporte.cobros.map(filaDeCobro),
     notas: notasDeDirectos(reporte),
-    hojasAdicionales: [
-      {
-        nombre: 'Anulados de antes',
-        columnas: COLUMNAS_DE_COBRO,
-        filas: reporte.anuladosDePeriodosAnteriores.map(filaDeCobro),
-      },
-      {
-        nombre: 'Rechazados de antes',
-        columnas: COLUMNAS_DE_COBRO,
-        filas: reporte.rechazadosDePeriodosAnteriores.map(filaDeCobro),
-      },
-      { nombre: 'Devoluciones', columnas: COLUMNAS_DE_DEVOLUCION, filas: reporte.devoluciones.map(filaDeDevolucion) },
-      {
-        nombre: 'Contado sin caja',
-        columnas: COLUMNAS_DE_CONTADO,
-        filas: reporte.contadoSinCaja.ventas.map(filaDeContado),
-      },
-    ],
+    hojasAdicionales: [...hojasDeBajas(reporte), ...hojasDelControl(reporte)],
   };
 }
 

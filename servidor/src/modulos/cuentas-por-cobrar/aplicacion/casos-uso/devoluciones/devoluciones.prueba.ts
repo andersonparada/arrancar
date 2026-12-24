@@ -124,6 +124,40 @@ describe('devolver un saldo a favor', () => {
   });
 });
 
+describe('el dueño devuelve sin otra persona (CXC-DG §8)', () => {
+  const deUnDirecto = () => [{ cobroId: directoEnEfectivo().id, monto: '5.00' }];
+
+  it('con su autorización queda marcada como suya, con la copia del cliente y quién entregó', async () => {
+    e.esDueno = true;
+    const origenes = deUnDirecto();
+    const autorizacionId = crypto.randomUUID();
+    const hecha = await devolver({ ...enEfectivo, origenes, autorizacionId, entregadoPor: 'Luis' });
+    expect(hecha).toMatchObject({ laHizoElDueno: true, entregadoPor: 'Luis', hojaArchivadaEn: null });
+  });
+
+  it('sin autorización se le pide la suya; con otra fecha, no puede solo y se dice por qué', async () => {
+    e.esDueno = true;
+    const origenes = deUnDirecto();
+    const viejo = e.recibo({ forma: 'directo', medio: 'efectivo', movimientoId: null, fecha: '2026-01-01' });
+    origenes[0] = { cobroId: viejo.id, monto: '5.00' };
+    await expect(devolver({ ...enEfectivo, origenes })).rejects.toMatchObject({
+      detalles: { puedeElDueno: true },
+    });
+    await expect(devolver({ ...enEfectivo, origenes, fecha: '2026-01-02' })).rejects.toMatchObject({
+      detalles: { avisoDelDueno: expect.stringContaining('fecha de hoy') },
+    });
+    const conLaSuya = { ...enEfectivo, origenes, fecha: '2026-01-02', autorizacionId: crypto.randomUUID() };
+    await expect(devolver(conLaSuya)).rejects.toMatchObject({ codigo: 'dueno_solo_con_fecha_de_hoy' });
+  });
+
+  it('quien no es dueño sigue necesitando a otra persona', async () => {
+    const origenes = deUnDirecto();
+    await expect(devolver({ ...enEfectivo, origenes, autorizacionId: crypto.randomUUID() })).rejects.toMatchObject({
+      codigo: 'devolucion_directa_sin_segunda_persona',
+    });
+  });
+});
+
 describe('anular una devolución', () => {
   it('no anula una en efectivo si el resto del recibo se depositó después', async () => {
     e.autorizacionDeOtraPersona = true;

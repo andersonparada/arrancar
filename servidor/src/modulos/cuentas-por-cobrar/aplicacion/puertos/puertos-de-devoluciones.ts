@@ -7,6 +7,17 @@ export interface DevolucionLeida extends Devolucion {
   /** De dónde sale cada parte, para mostrarla: el número del recibo o el documento. */
   detalle: Array<{ cobroId: string | null; abonoId: string | null; referencia: string; montoCentavos: number }>;
   motivoDeAnulacion: string | null;
+  /** Quién marcó la hoja firmada como archivada. */
+  hojaArchivadaPorNombre: string | null;
+}
+
+/** La constancia que firma quien recibe y la marca de su hoja archivada. */
+export interface PapelesDeDevoluciones {
+  autorizadoPor(autorizacionId: string): Promise<string | null>;
+  /** Deja constancia de que se abrió; devuelve si ya se había abierto antes. */
+  emitirConstancia(devolucionId: string): Promise<boolean>;
+  /** Con `null` quita la marca. */
+  marcarHoja(devolucionId: string, archivadaPor: string | null): Promise<void>;
 }
 
 export interface FiltroDeDevoluciones {
@@ -69,6 +80,8 @@ export interface OrdenesDeDevolucionAlBanco extends AnulacionesEnBancos {
 /** La autorización de una persona distinta de quien cobró (§24.8-E, condición 3): se usa una sola vez. */
 export interface AutorizacionesDeDevolucion {
   consumirDeOtraPersona(operador: Operador, autorizacion: AutorizacionDeOtraPersona): Promise<boolean>;
+  /** La que el dueño se dio a sí mismo escribiendo otra vez su contraseña (CXC-DG §8). */
+  consumirPropia(operador: Operador, autorizacion: { autorizacionId: string; hash: string }): Promise<boolean>;
 }
 
 export interface AutorizacionDeOtraPersona {

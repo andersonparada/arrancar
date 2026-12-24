@@ -61,12 +61,22 @@ async function sembrarSuperacceso(): Promise<void> {
   console.log(`Usuario de soporte creado: ${usuario}`);
 }
 
+/** Sin usuario de soporte configurado, la demo queda sin dueño nombrado. */
+async function idDeSoporte(): Promise<string | null> {
+  const usuario = configuracion.SUPERACCESO_USUARIO;
+  if (!usuario) return null;
+  const soporte = await usuariosSinTransaccion.buscarPorNombre(NombreDeUsuario.crear(usuario));
+  return soporte?.id.valor ?? null;
+}
+
 async function sembrarDemo(): Promise<void> {
   if (await usuariosSinTransaccion.buscarPorNombre(NombreDeUsuario.crear(USUARIO_DEMO))) {
     console.log('La cuenta demo ya existe.');
     return;
   }
-  await darDeAltaCuenta.ejecutar({
+  const solicitud = {
+    propietarioEsElDueno: true,
+    motivoDeDueno: 'Cuenta de demostración.',
     nombreCuenta: 'Familia Demo',
     empresa: { nombre: 'Empresa Demo', nit: null },
     propietario: {
@@ -77,7 +87,8 @@ async function sembrarDemo(): Promise<void> {
       contrasena: CONTRASENA_DEMO,
     },
     modulos: [],
-  });
+  };
+  await darDeAltaCuenta.ejecutar(solicitud, await idDeSoporte());
   console.log(`Cuenta demo creada: ${USUARIO_DEMO} / ${CONTRASENA_DEMO}`);
 }
 

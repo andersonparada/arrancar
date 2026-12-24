@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
+import { NombramientoEnElAlta } from '../autorizacion/infraestructura/persistencia/nombramiento-en-el-alta.drizzle.js';
 import { insertarRol } from '../autorizacion/infraestructura/persistencia/escritura-de-roles.js';
 import { bd, type Transaccion } from '../base-datos/conexion.js';
 import { ejecutorActual } from '../compartido/infraestructura/ejecutor-actual.js';
@@ -40,6 +41,7 @@ function piezasDeAltaEn(tx: Transaccion): PiezasDeAlta {
     roles: { agregar: (rol) => insertarRol(tx, rol) },
     usuarios: usuarios.repositorio,
     asignador: usuarios.asignador,
+    duenos: new NombramientoEnElAlta(tx),
   };
 }
 
