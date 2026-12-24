@@ -18,6 +18,7 @@ import { rutasDePartidas } from './composicion/partidas.js';
 import { rutasDePeriodos } from './composicion/periodos.js';
 import { rutasDeReportes } from './composicion/reportes.js';
 import { configuracionDeContabilidad } from './configuracion.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /**
@@ -36,6 +37,7 @@ export const moduloContabilidad: DefinicionModulo = {
     'Mientras esté apagada no habrá partidas ni veto, y los libros dejarán de estar al día: el Código Tributario ' +
     '(art. 94 num. 4) multa si las operaciones no se asientan en libros habilitados dentro de los 2 meses ' +
     'siguientes. Al reactivarla se contabiliza lo pendiente.',
+  permisosDeSoporte,
   permisos: [
     { clave: 'contabilidad.inicio.ver', descripcion: 'Ver el inicio de la contabilidad (fecha, máscara y firmantes)' },
     {

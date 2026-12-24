@@ -42,7 +42,8 @@ function rutasDeLasAcciones(app: Aplicacion, controlador: PeriodosControlador) {
   });
   app.post(`${CON_PERIODO}/regenerar`, {
     schema: { tags: etiquetas, params },
-    preHandler: proteger({ permiso: 'contabilidad.hechos.reprocesar' }),
+    // Anula las partidas automáticas del mes y las rehace: soporte no, aunque sí reprocese hechos.
+    preHandler: proteger({ permiso: 'contabilidad.hechos.reprocesar', soporte: 'nunca' }),
     handler: controlador.regenerar,
   });
 }

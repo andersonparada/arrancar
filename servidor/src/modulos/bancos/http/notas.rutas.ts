@@ -36,7 +36,7 @@ function rutasDeSugerencias(app: Aplicacion, controlador: NotasControlador) {
   });
   app.post(`${RUTA}/sugerir-concepto`, {
     schema: { tags: etiquetas, body: esquemaSugerenciaDeNota },
-    preHandler: proteger({ permiso: 'bancos.notas.crear' }),
+    preHandler: proteger({ permiso: 'bancos.notas.crear', soporte: 'consulta' }),
     handler: controlador.sugerirConcepto,
   });
 }

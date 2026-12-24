@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { proteger } from '../../core/compartido/http/guardias.js';
+import { proteger, type MarcaDeSoporte } from '../../core/compartido/http/guardias.js';
 import type { DiasDeCuadrillaControlador } from './dias-de-cuadrilla.controlador.js';
 import * as esquemas from './dias-de-cuadrilla.esquemas-http.js';
 import { limitarBorradores } from './limite-de-borradores.js';
@@ -10,8 +10,8 @@ type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 
 const RUTA = '/planilla/dias-de-cuadrilla';
 const etiquetas = ['Planilla'];
-const anotar = () => proteger({ permiso: 'planilla.dias-de-cuadrilla.crear' });
-const darDeAlta = () => proteger({ permiso: 'planilla.trabajadores.crear' });
+const anotar = (soporte?: MarcaDeSoporte) => proteger({ permiso: 'planilla.dias-de-cuadrilla.crear', soporte });
+const darDeAlta = (soporte?: MarcaDeSoporte) => proteger({ permiso: 'planilla.trabajadores.crear', soporte });
 
 /** Las de las personas nuevas piden, además, poder registrar trabajadores. */
 function rutasDeLasAltas(app: Aplicacion, controlador: DiasDeCuadrillaControlador) {
@@ -28,7 +28,7 @@ function rutasDeLasAltas(app: Aplicacion, controlador: DiasDeCuadrillaControlado
   // Busca en toda la empresa (CWE-204): solo quien puede dar de alta, y con límite por minuto.
   app.post(`${RUTA}/posibles-duplicados`, {
     schema: { tags: etiquetas, body: esquemas.esquemaDuplicadosDelDia },
-    preHandler: [anotar(), darDeAlta(), limitarDuplicados(app)],
+    preHandler: [anotar('consulta'), darDeAlta('consulta'), limitarDuplicados(app)],
     handler: controlador.posiblesDuplicados,
   });
 }

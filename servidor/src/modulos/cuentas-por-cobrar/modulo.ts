@@ -36,6 +36,7 @@ import { rutasDeReportesDeVentasComponidas } from './composicion/reportes-de-ven
 import { rutasDelMostrador } from './composicion/mostrador.js';
 import { rutasDeLotesVencidos } from './composicion/lotes-vencidos.js';
 import { responderElCierreDeInventarios, rutasDeLoPorDescargar } from './composicion/por-descargar.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /**
@@ -55,6 +56,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     'cuentas-por-cobrar': impedimentoDeVentas,
     inventarios: impedimentoDeInventarios,
   },
+  permisosDeSoporte,
   permisos: [
     ...PERMISOS_DE_CUENTAS_POR_COBRAR,
     // generador: permisos

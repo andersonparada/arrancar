@@ -47,6 +47,16 @@ describe('aplicarSeparacionDelAbono', () => {
     expect(abonar.registrar).not.toHaveBeenCalled();
   });
 
+  // Por HTTP soporte ya no llega aquí (SOP-1); la regla se conserva como segunda defensa.
+  it('tampoco exime a soporte', async () => {
+    const { dependencias: d } = dependencias('bloquear');
+    const operador = { ...OPERADOR, esSuperacceso: true } as Operador;
+
+    const resultado = aplicarSeparacionDelAbono(d, { operador, descuentoId: 'd-1', conflicto: AL_ABONAR, motivo: 'M' });
+
+    await expect(resultado).rejects.toBeInstanceOf(AbonaQuienRegistroOPago);
+  });
+
   it('con avisar devuelve el aviso y deja la entrada autorizar con los dos usuarios', async () => {
     const { resultado, registrar } = aplicar('avisar', AL_ANULAR);
 

@@ -108,7 +108,7 @@ describe('con inicio el 01/12/2026', () => {
       const venta = ventaDe(e, { ...deCien(e), ...conFecha(fecha), cajaId });
       const respuesta = await entorno.soporte.post(VENTAS, venta);
       expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(403);
-      expect(respuesta.cuerpo.error.codigo).toBe('superacceso_no_vende');
+      expect(respuesta.cuerpo.error.codigo).toBe('superacceso_no_opera');
     }
     expect(await rastro()).toEqual(antes);
   });

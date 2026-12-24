@@ -5,7 +5,7 @@ import { esquemaDeDescarga, esquemaDeEntrega, esquemaDeVenta } from './lotes-ven
 
 const etiquetas = ['Ventas y cobros'];
 const RUTA = '/cuentas-por-cobrar/lotes-vencidos';
-const permiso = (accion: string) => proteger({ permiso: `cuentas-por-cobrar.ventas.${accion}` });
+const permiso = (accion: string) => proteger({ permiso: `cuentas-por-cobrar.ventas.${accion}`, soporte: 'consulta' });
 
 /** Lo que se autorizaría, antes de pedir la contraseña; cada operación con el permiso de hacerla. */
 export function rutasLotesVencidos(controlador: LotesVencidosControlador): FastifyPluginAsyncZod {

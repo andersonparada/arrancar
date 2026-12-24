@@ -17,6 +17,7 @@ import { rutasDeOrigen } from './composicion/ordenes-de-origen.js';
 import { rutasDeReportes } from './composicion/reportes.js';
 import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
 import { rutasDeTraslados } from './composicion/traslados.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /** Control, capitalización y depreciación contable y fiscal de los bienes de la empresa. Ver `docs/modulos/activos-fijos.md`. */
@@ -25,6 +26,7 @@ export const moduloActivosFijos: DefinicionModulo = {
   nombre: 'Activos fijos',
   descripcion: 'Control, capitalización y depreciación contable y fiscal de los bienes de la empresa',
   dependeDe: ['libro-de-compras'],
+  permisosDeSoporte,
   permisos: [
     { clave: 'activos-fijos.clases.ver', descripcion: 'Ver clases de activos' },
     { clave: 'activos-fijos.clases.crear', descripcion: 'Registrar clases de activos' },

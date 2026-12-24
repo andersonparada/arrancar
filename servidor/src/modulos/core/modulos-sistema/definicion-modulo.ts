@@ -40,6 +40,20 @@ export interface DefinicionRecursoConAlcance {
   alcance: AlcanceDeRegistros;
 }
 
+/** Acciones por recurso, con la clave completa del recurso: `{ 'bancos.conceptos': ['crear', 'editar'] }`. */
+export type AccionesPorRecurso = Readonly<Record<string, readonly string[]>>;
+
+/**
+ * Clasificación de los permisos de escritura de un módulo para soporte (el superacceso). Lo que termina en `.ver` o
+ * `.exportar` es consulta y no se lista; lo que no está en ninguna lista se le niega.
+ */
+export interface PermisosDeSoporte {
+  /** Deja lista la cuenta: catálogos, accesos, saldos iniciales. Soporte puede usarlo. */
+  configura: AccionesPorRecurso;
+  /** Registra, aprueba, autoriza o emite: solo un usuario de la empresa. */
+  soloEmpresa: AccionesPorRecurso;
+}
+
 /** Dónde se puede fijar una variable de configuración. */
 export type NivelConfiguracion = 'instalacion' | 'cuenta' | 'empresa';
 
@@ -150,6 +164,8 @@ export interface DefinicionModulo {
    */
   impedimentosAlDesactivar?: Readonly<Record<string, (cuentaId: string) => Promise<string | null>>>;
   permisos: readonly DefinicionPermiso[];
+  /** Qué puede escribir soporte (`core/compartido/http/guardias.ts`). */
+  permisosDeSoporte?: PermisosDeSoporte;
   recursosConAlcance?: readonly DefinicionRecursoConAlcance[];
   /** Recursos auditados con datos sensibles (ver `DefinicionRecursoSensible`). */
   recursosSensibles?: readonly DefinicionRecursoSensible[];

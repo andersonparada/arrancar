@@ -6,6 +6,7 @@ import { rutasDeParcelas } from './composicion/parcelas.js';
 import { rutasDeReportesDeParcelas } from './composicion/reportes.js';
 import { rutasDeTiposDeParcela } from './composicion/tipos-de-parcela.js';
 import { configuracionDeParcelas } from './configuracion.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /** Las fincas y sus parcelas: superficie, uso y tenencia Ver `docs/modulos/parcelas.md`. */
@@ -16,6 +17,7 @@ export const moduloParcelas: DefinicionModulo = {
   dependeDe: ['terceros'],
   // Solo por las llaves del artículo y la unidad del contrato: Parcelas funciona igual con Inventarios apagado.
   usaTablasDe: ['inventarios'],
+  permisosDeSoporte,
   permisos: [
     { clave: 'parcelas.tipos-de-parcela.ver', descripcion: 'Ver tipos de parcela' },
     { clave: 'parcelas.tipos-de-parcela.crear', descripcion: 'Registrar tipos de parcela' },

@@ -1,4 +1,5 @@
 import type { DefinicionModulo } from './definicion-modulo.js';
+import { verificarPermisosDeSoporte } from './permisos-de-soporte.js';
 import { modulosNombrados, type RequisitoDeModulos } from './requisito-de-modulos.js';
 
 /**
@@ -104,6 +105,7 @@ export function verificarDeclaracion(modulo: DefinicionModulo, instalados: Reado
   verificarConfiguracion(modulo);
   verificarRecursosConAlcance(modulo);
   verificarRecursosSensibles(modulo);
+  verificarPermisosDeSoporte(modulo);
   verificarDependencias(modulo, instalados);
   verificarRequisitos(modulo, instalados);
 }

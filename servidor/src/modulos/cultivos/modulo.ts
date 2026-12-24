@@ -34,6 +34,7 @@ import { configuracionDeCultivos } from './configuracion.js';
 import { valoresDeSesionDeJornales } from './composicion/valores-de-sesion.js';
 import { PERMISOS_DE_LABORES } from './permisos-de-labores.js';
 import { PERMISOS_DE_PERDIDAS } from './permisos-de-perdidas.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /** Siembras, ciclos, labores, cosechas y costos por cultivo Ver `docs/modulos/cultivos.md`. */
@@ -57,6 +58,7 @@ export const moduloCultivos: DefinicionModulo = {
   impedimentosAlDesactivar: { planilla: impedimentoDePlanilla },
   // La labor guarda la gente que la hizo: su rastro solo lo ve quien ve costos (`diseno-dia-de-la-cuadrilla.md` §10.2).
   recursosSensibles: [{ recurso: 'cultivos.labores', permisoParaVer: 'cultivos.costos.ver' }],
+  permisosDeSoporte,
   permisos: [
     { clave: 'cultivos.rubros.ver', descripcion: 'Ver rubros' },
     { clave: 'cultivos.rubros.crear', descripcion: 'Registrar rubros' },

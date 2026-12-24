@@ -27,6 +27,7 @@ import { pasosDeEmpresas } from './infraestructura/puesta-en-marcha/pasos-de-emp
 import { intercambioDeEmpresas } from './composicion/intercambio-de-empresas.js';
 import { rutasDeDepartamentos } from './composicion/departamentos.js';
 import { rutasDeInmuebles } from './composicion/inmuebles.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /** El controlador de empresas con sus casos de uso, y lo que comparten las demás rutas del módulo. */
@@ -79,6 +80,7 @@ export const moduloEmpresas: DefinicionModulo = {
   nombre: 'Empresas',
   descripcion: 'Empresas de la cuenta y sus datos generales.',
   esencial: true,
+  permisosDeSoporte,
   permisos: [
     { clave: 'empresas.ver', descripcion: 'Ver las empresas de la cuenta' },
     { clave: 'empresas.crear', descripcion: 'Crear empresas' },

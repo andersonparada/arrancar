@@ -1,7 +1,7 @@
 /**
  * PL-8d (`docs/modulos/diseno-planilla.md` §37.14, decisión 12 de §37.11): `planilla.anticipos.separacion_de_funciones`
  * en los abonos en efectivo. Quien registró o pagó el descuento no registra el abono y quien registró un abono no lo anula;
- * con `avisar` se permite con aviso y la entrada `autorizar`, con `bloquear` no. El superacceso también se compara.
+ * con `avisar` se permite con aviso y la entrada `autorizar`, con `bloquear` no. Soporte no llega a registrar (SOP-1).
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
@@ -60,11 +60,8 @@ afterAll(async () => {
   await comoPropietario(`delete from planilla.parametros_legales where fuente = 'Acuerdo de separación de abonos'`, []);
 });
 
-const deudaDe = (cliente: ClienteApi = cuenta.propietario) =>
-  crearDescuento(
-    cliente,
-    prestamoDe(escenario, { clase: 'deuda_con_el_patrono', cuota: '40.00', montoTotal: '100.00' }),
-  );
+const deuda = () => prestamoDe(escenario, { clase: 'deuda_con_el_patrono', cuota: '40.00', montoTotal: '100.00' });
+const deudaDe = () => crearDescuento(cuenta.propietario, deuda());
 const abonar = (cliente: ClienteApi, descuentoId: string) =>
   cliente.post(`${RUTA}/${descuentoId}/abonos`, { monto: '10.00', recibidoPor: 'Marta López', motivo: MOTIVO });
 const anular = (cliente: ClienteApi, descuentoId: string, abonoId: string) =>
@@ -116,14 +113,15 @@ describe('registrar un abono en efectivo', () => {
     expect(await autorizaciones(descuento.id)).toEqual([]);
   });
 
-  it('el superacceso también se compara: quien registró como soporte no abona con bloquear', async () => {
-    await fijar('bloquear');
-    const descuento = await deudaDe(entorno.soporte);
+  it('soporte no registra el descuento que después podría abonar (SOP-1)', async () => {
+    await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
+    const antes = await comoPropietario('select count(*)::int n from planilla.descuentos_programados', []);
 
-    const respuesta = await abonar(entorno.soporte, descuento.id);
+    const respuesta = await entorno.soporte.post(RUTA, deuda());
 
-    expect(respuesta.estado).toBe(422);
-    expect(respuesta.cuerpo.error.codigo).toBe('abona_quien_registro_o_pago');
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(403);
+    expect(respuesta.cuerpo.error.codigo).toBe('superacceso_no_opera');
+    expect(await comoPropietario('select count(*)::int n from planilla.descuentos_programados', [])).toEqual(antes);
   });
 });
 

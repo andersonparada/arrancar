@@ -17,17 +17,17 @@ export function rutasDeSaldosGlobales(controlador: SaldosGlobalesControlador): F
   return async (app) => {
     app.post(RUTA, {
       schema: { tags: etiquetas, body: esquemaSaldoGlobal },
-      preHandler: proteger({ permiso: 'bancos.saldos-iniciales.crear' }),
+      preHandler: proteger({ permiso: 'bancos.saldos-iniciales.crear', soporte: 'nunca' }),
       handler: controlador.crear,
     });
     app.put(`${RUTA}/global/:movimientoId`, {
       schema: { ...conId, body: esquemaSaldoGlobal },
-      preHandler: proteger({ permiso: 'bancos.saldos-iniciales.editar' }),
+      preHandler: proteger({ permiso: 'bancos.saldos-iniciales.editar', soporte: 'nunca' }),
       handler: controlador.actualizar,
     });
     app.delete(`${RUTA}/global/:movimientoId`, {
       schema: { ...conId, body: esquemaEliminacion },
-      preHandler: proteger({ permiso: 'bancos.saldos-iniciales.eliminar' }),
+      preHandler: proteger({ permiso: 'bancos.saldos-iniciales.eliminar', soporte: 'nunca' }),
       handler: controlador.eliminar,
     });
   };

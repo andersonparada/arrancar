@@ -59,7 +59,8 @@ function rutasDeLectura(app: Aplicacion, controlador: ChequerasControlador) {
 function rutasDelFormato(app: Aplicacion, controlador: ChequerasControlador) {
   const ver = proteger({ permiso: 'bancos.chequeras.ver' });
   const verFormatos = proteger({ permiso: 'bancos.formatos-de-cheque.ver' });
-  const editar = proteger({ permiso: 'bancos.chequeras.editar' });
+  // Dejan lista la impresión de cheques, así que soporte puede hacerlo aunque no edite la chequera.
+  const preparar = proteger({ permiso: 'bancos.chequeras.editar', soporte: 'configura' });
   const conId = { tags: etiquetas, params: esquemaParamsChequera };
   app.get(`${RUTA}/:chequeraId/formato`, { schema: conId, preHandler: ver, handler: controlador.formato });
   app.get(`${RUTA}/:chequeraId/prueba`, {
@@ -70,15 +71,15 @@ function rutasDelFormato(app: Aplicacion, controlador: ChequerasControlador) {
   app.patch(`${RUTA}/:chequeraId/formato`, {
     schema: { ...conId, body: esquemaFormatoDeChequera },
     bodyLimit: LIMITE_DE_CUERPO_DE_FORMATO,
-    preHandler: editar,
+    preHandler: preparar,
     handler: controlador.asignarFormato,
   });
   app.post(`${RUTA}/:chequeraId/probado`, {
     schema: { ...conId, body: esquemaConfirmacionDePruebaDeChequera },
-    preHandler: editar,
+    preHandler: preparar,
     handler: controlador.marcarProbada,
   });
-  app.post(`${RUTA}/:chequeraId/adoptar`, { schema: conId, preHandler: editar, handler: controlador.adoptarVersion });
+  app.post(`${RUTA}/:chequeraId/adoptar`, { schema: conId, preHandler: preparar, handler: controlador.adoptarVersion });
 }
 
 /**

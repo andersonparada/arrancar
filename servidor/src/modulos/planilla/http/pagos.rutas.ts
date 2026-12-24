@@ -73,7 +73,8 @@ function rutasDeUnPago(app: Aplicacion, controlador: PagosControlador) {
   });
   app.get(`${PAGOS}/:pagoId/archivo-de-banca`, {
     schema: conId,
-    preHandler: pagar,
+    // El archivo es el instrumento de pago, con las cuentas completas: soporte tampoco lo descarga.
+    preHandler: proteger({ permiso: 'planilla.pagos.pagar', soporte: 'nunca' }),
     handler: controlador.archivoDeBanca,
   });
 }

@@ -7,6 +7,7 @@ import { rutasDeOpcionesComponidas } from './composicion/opciones.js';
 import { rutasDeReportesDeLiquidarComponidas } from './composicion/reportes.js';
 import { configuracionDeCuentasPorLiquidar } from './configuracion.js';
 import { PERMISOS_DE_CUENTAS_POR_LIQUIDAR } from './permisos.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /**
@@ -19,6 +20,7 @@ export const moduloCuentasPorLiquidar: DefinicionModulo = {
   descripcion:
     'Anticipos de dinero a una persona que debe justificarlos con documentos, con liquidación, devolución o reembolso',
   dependeDe: ['libro-de-compras', 'bancos', 'terceros'],
+  permisosDeSoporte,
   permisos: PERMISOS_DE_CUENTAS_POR_LIQUIDAR,
   configuracion: configuracionDeCuentasPorLiquidar,
   rutas: rutasDelModulo([

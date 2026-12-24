@@ -26,6 +26,7 @@ import { rutasDeConteos } from './composicion/conteos.js';
 import { permisosDeConteos } from './permisos-de-conteos.js';
 import { rutasDeReportes } from './composicion/reportes.js';
 import { permisosDeReportes } from './permisos-de-reportes.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
@@ -35,6 +36,7 @@ export const moduloGanaderia: DefinicionModulo = {
   descripcion: 'Hato, sanidad, reproducción y leche de ganado bovino y búfalos',
   dependeDe: ['parcelas'],
   usaTablasDe: ['libro-de-compras', 'inventarios'],
+  permisosDeSoporte,
   permisos: [
     { clave: 'ganaderia.fierros.ver', descripcion: 'Ver fierros' },
     { clave: 'ganaderia.fierros.crear', descripcion: 'Registrar fierros' },

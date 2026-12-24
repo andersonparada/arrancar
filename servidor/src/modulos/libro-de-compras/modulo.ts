@@ -20,6 +20,7 @@ import { rutasDePeriodosComponidas } from './composicion/periodos.js';
 import { rutasDeConstanciasPendientesComponidas } from './composicion/constancias-pendientes.js';
 import { respuestaDeLlavesDeEnlaceComponida } from './composicion/llaves-de-enlace.js';
 import { rutasDeRetencionesComponidas } from './composicion/retenciones.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /** Raíz de composición: el único lugar donde se eligen las implementaciones concretas. */
@@ -53,6 +54,7 @@ export const moduloLibroDeCompras: DefinicionModulo = {
   nombre: 'Libro de compras',
   descripcion: 'Registro fiscal de las compras: facturas, notas de credito, IDP y retenciones.',
   dependeDe: ['terceros'],
+  permisosDeSoporte,
   permisos: [
     { clave: 'libro-de-compras.conceptos-de-gasto.ver', descripcion: 'Ver conceptos de gasto' },
     { clave: 'libro-de-compras.conceptos-de-gasto.crear', descripcion: 'Registrar conceptos de gasto' },

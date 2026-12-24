@@ -27,7 +27,7 @@ export function rutasDeDocumentos(controlador: DocumentosControlador): FastifyPl
 
     app.post(`${RUTA}/calcular`, {
       schema: { tags, body: esquemaDocumentoParaCalcular },
-      preHandler: crear,
+      preHandler: proteger({ permiso: 'libro-de-compras.documentos.crear', soporte: 'consulta' }),
       handler: controlador.calcular,
     });
     app.post(RUTA, { schema: { tags, body: esquemaDocumento }, preHandler: crear, handler: controlador.registrar });

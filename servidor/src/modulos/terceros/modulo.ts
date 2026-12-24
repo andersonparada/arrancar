@@ -44,6 +44,7 @@ import {
   RepositorioContactosDrizzle,
   RepositorioTercerosDrizzle,
 } from './infraestructura/persistencia/repositorios.drizzle.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 
 /** Las implementaciones concretas de los puertos del módulo. */
 function crearPiezas() {
@@ -163,6 +164,7 @@ export const moduloTerceros: DefinicionModulo = {
   nombre: 'Clientes',
   descripcion: 'Clientes y proveedores de la cuenta: sus datos, contactos y papeles.',
   dependeDe: [],
+  permisosDeSoporte,
   permisos: [
     { clave: 'terceros.ver', descripcion: 'Ver clientes y proveedores' },
     { clave: 'terceros.crear', descripcion: 'Registrar clientes y proveedores, y agregar sus contactos' },

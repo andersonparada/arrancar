@@ -48,7 +48,8 @@ function rutasDeRegistro(app: App, controlador: DteRecibidosControlador): void {
   const limite = limitarConfirmaciones(app);
   app.post(`${RUTA}/vista-previa`, {
     schema: { tags, body: esquemaConfirmarDteRecibidos },
-    preHandler: [crear, limite],
+    // Crea y siempre deshace: no guarda nada.
+    preHandler: [proteger({ permiso: 'libro-de-compras.documentos.crear', soporte: 'consulta' }), limite],
     handler: controlador.vistaPrevia,
   });
   app.post(`${RUTA}/confirmar`, {

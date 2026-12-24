@@ -35,6 +35,7 @@ import { rutasDeLabores } from './composicion/labores.js';
 import { permisosDeDias } from './permisos-de-dias.js';
 import { rutasDeDias } from './composicion/dias-de-cuadrilla.js';
 import { atenderElCostoEstimado } from './composicion/costo-estimado.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /**
@@ -47,6 +48,7 @@ export const moduloPlanilla: DefinicionModulo = {
   descripcion: 'Sueldos, jornales, IGSS y prestaciones de los trabajadores de la empresa',
   dependeDe: ['terceros'],
   usaTablasDe: ['bancos'],
+  permisosDeSoporte,
   permisos: [
     { clave: 'planilla.parametros.ver', descripcion: 'Ver las cifras de la ley que usa la planilla' },
     {

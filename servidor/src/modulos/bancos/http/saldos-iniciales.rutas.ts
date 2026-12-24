@@ -58,7 +58,7 @@ function rutasDeLectura(app: Aplicacion, controlador: SaldosInicialesControlador
 function rutasDeLaCabecera(app: Aplicacion, controlador: SaldosInicialesControlador) {
   app.put(`${RUTA}/:cuentaBancariaId`, {
     schema: { ...conCuenta, body: esquemaGuardarSaldoInicial },
-    preHandler: [proteger({ modulo: 'bancos' }), crearOEditar],
+    preHandler: [proteger({ modulo: 'bancos', soporte: 'configura' }), crearOEditar],
     handler: controlador.guardar,
   });
   app.delete(`${RUTA}/:cuentaBancariaId`, {

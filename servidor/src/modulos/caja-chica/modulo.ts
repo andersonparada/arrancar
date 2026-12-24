@@ -15,6 +15,7 @@ import { rutasDeFondosComponidas } from './composicion/fondos.js';
 import { rutasDeReportesDeCajaChicaComponidas } from './composicion/reportes.js';
 import { rutasDeReposicionesComponidas } from './composicion/reposiciones.js';
 import { rutasDeValesProvisionalesComponidas } from './composicion/vales-provisionales.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /**
@@ -26,6 +27,7 @@ export const moduloCajaChica: DefinicionModulo = {
   nombre: 'Caja chica',
   descripcion: 'Fondos fijos de efectivo a cargo de un custodio para gastos menores, con reposición, arqueo y cierre',
   dependeDe: ['libro-de-compras', 'bancos'],
+  permisosDeSoporte,
   permisos: PERMISOS_DE_CAJA_CHICA,
   configuracion: conEtiquetas(configuracionDeCajaChica, ETIQUETAS_DE_CAJA_CHICA),
   recursosConAlcance: [

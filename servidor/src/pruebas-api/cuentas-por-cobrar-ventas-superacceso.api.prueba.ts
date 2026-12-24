@@ -42,7 +42,7 @@ async function soporteNoPuede(ruta: string, cuerpo: unknown) {
   const respuesta = await entorno.soporte.post(ruta, cuerpo);
 
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(403);
-  expect(respuesta.cuerpo.error.codigo).toBe('superacceso_no_vende');
+  expect(respuesta.cuerpo.error.codigo).toBe('superacceso_no_opera');
   expect(await rastro()).toEqual(antes);
 }
 

@@ -63,3 +63,14 @@ export class AccesoDenegado extends ErrorEsperado {
     super(mensaje, detalles);
   }
 }
+
+/** Soporte consulta y configura, pero no registra ni autoriza operaciones (SOP-1). */
+export class SuperaccesoNoOpera extends AccesoDenegado {
+  override readonly codigo: string = 'superacceso_no_opera';
+
+  constructor(
+    mensaje = 'Soporte consulta y configura, pero no registra ni autoriza operaciones: debe hacerlo un usuario de la empresa.',
+  ) {
+    super(mensaje);
+  }
+}

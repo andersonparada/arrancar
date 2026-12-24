@@ -149,7 +149,7 @@ describe('reglas de quien aprueba y concurrencia', () => {
     const respuesta = await entorno.soporte.post(`${RUTA}/${id}/aprobar`);
 
     expect(respuesta.estado).toBe(403);
-    expect(respuesta.cuerpo.error.codigo).toBe('superacceso_no_aprueba');
+    expect(respuesta.cuerpo.error.codigo).toBe('superacceso_no_opera');
   });
 
   it('sin el permiso de aprobar no se aprueba ni se rechaza', async () => {

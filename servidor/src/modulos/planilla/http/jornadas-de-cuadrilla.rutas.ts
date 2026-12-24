@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { proteger } from '../../core/compartido/http/guardias.js';
+import { proteger, type MarcaDeSoporte } from '../../core/compartido/http/guardias.js';
 import type { JornadasDeCuadrillaControlador } from './jornadas-de-cuadrilla.controlador.js';
 import {
   esquemaAnulacionDeJornada,
@@ -19,8 +19,8 @@ type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 const etiquetas = ['Planilla'];
 const RUTA = '/planilla/jornadas-de-cuadrilla';
 const conId = { tags: etiquetas, params: esquemaParamsJornada };
-const con = (accion: 'ver' | 'crear' | 'anular' | 'repartir') =>
-  proteger({ permiso: `planilla.jornadas-de-cuadrilla.${accion}` });
+const con = (accion: 'ver' | 'crear' | 'anular' | 'repartir', soporte?: MarcaDeSoporte) =>
+  proteger({ permiso: `planilla.jornadas-de-cuadrilla.${accion}`, soporte });
 
 function rutasDeConsulta(app: Aplicacion, controlador: JornadasDeCuadrillaControlador) {
   app.get(RUTA, {
@@ -52,7 +52,11 @@ function rutasDeLasAltas(app: Aplicacion, controlador: JornadasDeCuadrillaContro
   // Busca en toda la empresa (CWE-204): solo quien puede dar de alta, y con límite por minuto.
   app.post(`${RUTA}/:jornadaId/posibles-duplicados`, {
     schema: { ...conId, body: esquemaRevisionDeAltas },
-    preHandler: [con('repartir'), proteger({ permiso: 'planilla.trabajadores.crear' }), limitarDuplicados(app)],
+    preHandler: [
+      con('repartir', 'consulta'),
+      proteger({ permiso: 'planilla.trabajadores.crear', soporte: 'consulta' }),
+      limitarDuplicados(app),
+    ],
     handler: controlador.posiblesDuplicados,
   });
 }

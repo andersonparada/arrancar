@@ -36,6 +36,7 @@ import { atenderOrdenesDeProduccion } from './composicion/produccion.js';
 import { atenderOrdenesParaOtrosModulos } from './composicion/otros-modulos.js';
 import { atenderOrdenesDeVenta } from './composicion/ventas.js';
 import { atenderPreguntasDeContabilidad } from './composicion/contabilidad.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /** Existencias, kardex y costeo de la mercadería, materias primas y suministros de la empresa Ver `docs/modulos/inventarios.md`. */
@@ -45,6 +46,7 @@ export const moduloInventarios: DefinicionModulo = {
   descripcion: 'Existencias, kardex y costeo de la mercadería, materias primas y suministros de la empresa',
   dependeDe: [],
   usaTablasDe: ['libro-de-compras'],
+  permisosDeSoporte,
   permisos: [
     { clave: 'inventarios.unidades.ver', descripcion: 'Ver unidades de medida' },
     { clave: 'inventarios.unidades.crear', descripcion: 'Registrar unidades de medida' },

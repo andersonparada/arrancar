@@ -14,6 +14,7 @@ import { rutasDeReportesComponidas } from './composicion/reportes.js';
 import { rutasDeRetencionesComponidas } from './composicion/retenciones.js';
 import { rutasDeDatosFiscalesDeClienteComponidas } from './composicion/datos-fiscales-de-cliente.js';
 import { configuracionDeLibroDeVentas } from './configuracion.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /** Ventas, retenciones recibidas y libro de ventas de la empresa Ver `docs/modulos/libro-de-ventas.md`. */
@@ -23,6 +24,7 @@ export const moduloLibroDeVentas: DefinicionModulo = {
   descripcion: 'Ventas, retenciones recibidas y libro de ventas de la empresa',
   dependeDe: ['libro-de-compras'],
   usaTablasDe: ['bancos'],
+  permisosDeSoporte,
   permisos: [
     { clave: 'libro-de-ventas.conceptos-de-ingreso.ver', descripcion: 'Ver conceptos de ingreso' },
     { clave: 'libro-de-ventas.conceptos-de-ingreso.crear', descripcion: 'Registrar conceptos de ingreso' },

@@ -37,6 +37,7 @@ import { CONTROL_DE_LA_EMPRESA, configuracionDeAprobaciones } from './aprobacion
 import { permisosDeLasPartes } from './permisos-de-partes.js';
 import { rutasDeSolicitudes } from './composicion/solicitudes.js';
 import { configuracionDeImpresionDeCheques } from './impresion-de-cheques.modulo.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /** Cuentas bancarias, notas, cheques y conciliaciones de cada empresa. Ver `docs/modulos/bancos.md`. */
@@ -44,7 +45,7 @@ export const moduloBancos: DefinicionModulo = {
   clave: 'bancos',
   nombre: 'Bancos',
   descripcion: 'Cuentas bancarias, notas, cheques y conciliaciones de cada empresa.',
-  dependeDe: [],
+  permisosDeSoporte,
   permisos: [
     { clave: 'bancos.bancos.ver', descripcion: 'Ver bancos' },
     { clave: 'bancos.bancos.crear', descripcion: 'Registrar bancos' },

@@ -35,7 +35,7 @@ function rutasDeLectura(app: Aplicacion, controlador: ChequesControlador) {
 function rutasDeConcepto(app: Aplicacion, controlador: ChequesControlador) {
   app.post('/bancos/cheques/sugerir-concepto', {
     schema: { tags: etiquetas, body: esquemaSugerenciaDeCheque },
-    preHandler: proteger({ permiso: 'bancos.cheques.emitir' }),
+    preHandler: proteger({ permiso: 'bancos.cheques.emitir', soporte: 'consulta' }),
     handler: controlador.sugerirConcepto,
   });
   app.post('/bancos/cheques/reclasificar', {

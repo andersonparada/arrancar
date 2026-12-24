@@ -23,6 +23,7 @@ import { componerGeografia } from './geografia/contexto.js';
 import { componerCuentas } from './cuentas/contexto.js';
 import { componerAutorizacion } from './autorizacion/contexto.js';
 import { componerIdentidad } from './identidad/contexto.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 
 const rutas: FastifyPluginAsync = async (app) => {
   await app.register(componerCuentas());
@@ -44,6 +45,7 @@ export const moduloCore: DefinicionModulo = {
   nombre: 'Núcleo',
   descripcion: 'Usuarios, roles, permisos, configuración, archivos y la base multiempresa.',
   esencial: true,
+  permisosDeSoporte,
   permisos: [
     { clave: 'usuarios.ver', descripcion: 'Ver usuarios de la cuenta' },
     { clave: 'usuarios.crear', descripcion: 'Crear usuarios y asignarles empresas' },

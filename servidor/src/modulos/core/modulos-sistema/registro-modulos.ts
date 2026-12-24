@@ -2,6 +2,7 @@ import { FaltanDependenciasDelModulo, ModuloDesconocido, ModuloEnUso, ModuloEsen
 import { verificarDeclaracion } from './declaracion-de-modulos.js';
 import { verificarPuestaEnMarcha } from './declaracion-de-puesta-en-marcha.js';
 import type { DefinicionConfiguracion, DefinicionModulo, DefinicionPermiso } from './definicion-modulo.js';
+import { esDeConsulta, permisosQueConfigura } from './permisos-de-soporte.js';
 import { cumpleModulos, type RequisitoDeModulos } from './requisito-de-modulos.js';
 
 /**
@@ -11,9 +12,17 @@ import { cumpleModulos, type RequisitoDeModulos } from './requisito-de-modulos.j
 export class RegistroModulos {
   private readonly modulos = new Map<string, DefinicionModulo>();
 
+  private readonly configurables: ReadonlySet<string>;
+
   constructor(definiciones: readonly DefinicionModulo[]) {
     for (const definicion of definiciones) this.registrar(definicion);
     this.verificarDeclaraciones();
+    this.configurables = new Set(this.listar().flatMap(permisosQueConfigura));
+  }
+
+  /** Si soporte puede escribir con ese permiso: los de consulta y los que su módulo marca como de configuración. */
+  soportePuede(permiso: string): boolean {
+    return esDeConsulta(permiso) || this.configurables.has(permiso);
   }
 
   listar(): DefinicionModulo[] {

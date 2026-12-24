@@ -30,6 +30,7 @@ import { rutasDeRetirosComponidas } from './composicion/retiros.js';
 import { rutasDeSaldosInicialesComponidas } from './composicion/saldos-iniciales.js';
 import { configuracionDeCuentasPorPagar } from './configuracion.js';
 import { PERMISOS_DE_CUENTAS_POR_PAGAR } from './permisos.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
 // generador: importaciones
 
 /**
@@ -42,6 +43,7 @@ export const moduloCuentasPorPagar: DefinicionModulo = {
   descripcion:
     'Lo que cada empresa debe a sus proveedores: documentos, vencimientos, autorización, contraseñas y pagos',
   dependeDe: ['libro-de-compras', 'bancos'],
+  permisosDeSoporte,
   permisos: PERMISOS_DE_CUENTAS_POR_PAGAR,
   configuracion: conEtiquetas(configuracionDeCuentasPorPagar, ETIQUETAS_DE_CUENTAS_POR_PAGAR),
   rutas: rutasDelModulo([

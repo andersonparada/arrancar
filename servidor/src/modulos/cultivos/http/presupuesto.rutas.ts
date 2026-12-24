@@ -2,7 +2,7 @@ import type { FastifyReply } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../core/compartido/dominio/fecha-local.js';
-import { proteger } from '../../core/compartido/http/guardias.js';
+import { proteger, type MarcaDeSoporte } from '../../core/compartido/http/guardias.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { IntercambioDeRecurso } from '../../core/intercambio/aplicacion/intercambio-de-recurso.js';
 import { leerArchivoDeExcel } from '../../core/intercambio/http/leer-archivo-de-excel.js';
@@ -30,7 +30,10 @@ export const esquemaDeImportacion = z.object({ ensayo: z.enum(['true', 'false'])
 const conCiclo = { tags: etiquetas, params: esquemaParamsCiclo };
 
 /** El presupuesto es dinero: cada ruta exige el permiso del ciclo y además `costos.ver` (§10.1). */
-const permisos = (permiso: string) => [proteger({ permiso }), proteger({ permiso: 'cultivos.costos.ver' })];
+const permisos = (permiso: string, soporte?: MarcaDeSoporte) => [
+  proteger({ permiso, soporte }),
+  proteger({ permiso: 'cultivos.costos.ver', soporte }),
+];
 
 export function enviarExcel(respuesta: FastifyReply, nombre: string, contenido: Buffer) {
   return respuesta
@@ -66,7 +69,7 @@ function rutaDeImportar(app: Aplicacion, intercambioDe: IntercambioDePresupuesto
     `${RUTA}/importar`,
     {
       schema: { ...conCiclo, querystring: esquemaDeImportacion },
-      preHandler: [...permisos('cultivos.ciclos.importar'), limitarImportaciones(app)],
+      preHandler: [...permisos('cultivos.ciclos.importar', 'nunca'), limitarImportaciones(app)],
     },
     async (solicitud) =>
       intercambioDe(solicitud.params.cicloId).importar(operadorDe(solicitud), {
