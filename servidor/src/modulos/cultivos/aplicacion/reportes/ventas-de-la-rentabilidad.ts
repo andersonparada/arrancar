@@ -4,7 +4,7 @@ import type { VistaDeReporte } from '../dto/reporte.dto.js';
 const COLUMNAS_DE_VENTA = ['ingresos', 'costoVendido', 'ajusteVendido', 'deterioroVendido', 'margen'];
 
 /** Por qué el deterioro puede no coincidir con la partida. */
-export const NOTA_DEL_CUADRE_DEL_DETERIORO =
+const NOTA_DEL_CUADRE_DEL_DETERIORO =
   'Las devoluciones y las ventas de otro lote pueden hacer que estos montos no coincidan con la partida del cierre.';
 
 export const NOTAS_DE_LAS_VENTAS = [

@@ -11,12 +11,15 @@ import {
 } from './definicion-de-reporte.js';
 import { lineasQueSeOfrecen, seccionesDeLineasSinAsignar } from './secciones-comunes.js';
 import { leyendaDeBodegas, sinAjustesParciales } from './cifras-por-bodega.js';
-import { NOTA_DEL_DETERIORO, seccionPorParcela } from './seccion-por-parcela.js';
+import { seccionPorParcela } from './seccion-por-parcela.js';
 import { columnasSegunVentas, ventasDelReporte } from './ventas-de-la-rentabilidad.js';
 
 /** Sin el alcance total de bodegas, la existencia estimada no puede contar lo que va de una a otra. */
 const sinTransito = (vista: VistaDeReporte): string[] =>
   vista.veTodasLasBodegas ? [] : ['No incluye lo que viaja entre bodegas.'];
+
+const NOTA_DEL_DETERIORO =
+  'Deterioro es el costo que el precio de venta no alcanza a cubrir. No es producto dañado ni merma.';
 
 /** Las cifras que dependen de cómo se repartió el cierre entre las salidas. */
 const CON_EL_AJUSTE = ['ajusteVendido', 'deterioroVendido', 'margen', 'ajusteOtras', 'deterioroOtros'];
