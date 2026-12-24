@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
+import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import '../../core/contratos/contabilidad.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ResponderAContabilidadDePlanilla } from '../aplicacion/casos-uso/contabilidad/responder-a-contabilidad.js';
@@ -8,6 +9,7 @@ import { RepositorioDeProvisionesDrizzle } from '../infraestructura/persistencia
 import { RegimenDeIvaEnMediador } from '../infraestructura/regimen-de-iva-en-mediador.js';
 import { VigenciasDeProvisionesDrizzle } from '../infraestructura/persistencia/repositorio-de-vigencias-de-provisiones.drizzle.js';
 import { PoliticasContablesEnConfiguracion } from '../infraestructura/politicas-contables-en-configuracion.js';
+import { PermisoDeVerFichasEnAutorizacion } from '../infraestructura/permiso-de-ver-fichas-en-autorizacion.js';
 import { rutasDeSaldosIniciales } from './saldos-iniciales.js';
 
 /**
@@ -22,6 +24,7 @@ export function respuestasAContabilidadComponidas(): FastifyPluginAsync {
     consultas: new ConsultasParaContabilidadDrizzle(),
     vigencias,
     regimen: new RegimenDeIvaEnMediador(),
+    fichas: new PermisoDeVerFichasEnAutorizacion(permisosDeUsuario),
   });
   mediador.responder('planilla', 'contabilidad.saldos_de_auxiliares', (datos, operador) =>
     responder.saldos(operador, datos),

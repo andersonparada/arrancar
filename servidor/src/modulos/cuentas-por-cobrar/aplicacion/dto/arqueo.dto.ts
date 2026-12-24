@@ -19,7 +19,8 @@ export interface ArqueoDto {
   chequesContados: string;
   chequesEsperados: string | null;
   diferenciaDeCheques: string | null;
-  otrosMedios: { medioId: string; declarado: string; esperado: string | null }[];
+  /** `sinDeclarar`: el medio quedó en blanco (no se declaró cero). */
+  otrosMedios: { medioId: string; declarado: string; esperado: string | null; sinDeclarar: boolean }[];
   motivoDeDiferencia: string | null;
   eraCiego: boolean;
   estado: 'vigente' | 'anulada';

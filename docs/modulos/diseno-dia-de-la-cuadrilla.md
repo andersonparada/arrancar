@@ -1948,8 +1948,9 @@ Decisiones:
   reparte según lo que faltó en cada labor y nunca incluye el tiempo que cortó la empresa. Con algo pendiente en el día de la
   persona no se estima complemento.
 - El séptimo y la bonificación se suman al preguntar, con el divisor de la empresa y la bonificación vigente en cada fecha; se
-  redondean contra lo acumulado, así las labores suman el total redondeado una vez. Las cargas se calculan sobre el total de la
-  siembra.
+  redondean contra lo acumulado **de las labores de la siembra pedida** (Cultivos manda cuáles son y Planilla deja fuera las
+  demás antes de redondear, DEMO-6g), así suman su total redondeado una vez y no cambia con el orden de los id. Las cargas se
+  calculan sobre el total de la siembra.
 - Un renglón con estimado nulo y sin revisión de asueto o descanso cuenta como incompleto.
 - **El cierre mira todas las labores vigentes de la siembra que paga Planilla.** Con Planilla apagada no se revisa ni se nombra
   (MOD-VIS): sin el módulo ese costo ya no puede llegar y la siembra quedaría sin poder cerrarse.

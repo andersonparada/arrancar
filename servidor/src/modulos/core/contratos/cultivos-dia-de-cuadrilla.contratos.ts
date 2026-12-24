@@ -109,7 +109,8 @@ export interface CostoEstimadoDeLaborDePlanilla {
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     'planilla.costo_estimado_de_labores': {
-      datos: { localidadId: string; desde: string; hasta: string };
+      /** `laboresDelDia`: las de la siembra; solo ellas se redondean, para que su suma no dependa de las demás. */
+      datos: { localidadId: string; desde: string; hasta: string; laboresDelDia: string[] };
       respuesta: CostoEstimadoDeLaborDePlanilla[];
     };
     'cultivos.lugares_para_labores': { datos: { localidadId: string; fecha: string }; respuesta: LugaresParaLabores };

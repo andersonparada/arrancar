@@ -32,25 +32,41 @@ export function avisoDeVacacionesSinCargos(saldos: readonly SaldoDeProvision[], 
   ];
 }
 
-/** La indemnización que un finiquito dejó viva por su causa: el contador la resuelve en el ajuste del cierre. */
+const esIndemnizacionRetenida = (saldo: SaldoDeProvision, fecha: string): boolean =>
+  saldo.tipo === 'indemnizacion' &&
+  saldo.saldoCentavos > 0 &&
+  saldo.conFiniquito &&
+  saldo.fechaDeFin !== null &&
+  saldo.fechaDeFin <= fecha;
+
+function avisoConNombre(nombre: string, causaDeFin: string | null): string {
+  const causa = NOMBRE_DE_LA_CAUSA[causaDeFin ?? 'otra'] ?? 'causa desconocida';
+  return `Provisión de indemnización de ${nombre} retenida: causa ${causa}. El contador la resuelve en el ajuste del cierre.`;
+}
+
+/** Sin persona ni causa: solo cuántas son y dónde se resuelven. */
+function avisoSinNombres(cantidad: number): string[] {
+  if (cantidad === 0) return [];
+  const cuantas = cantidad === 1 ? '1 relación terminada' : `${cantidad} relaciones terminadas`;
+  return [
+    `Provisión de indemnización retenida de ${cuantas}. El contador la resuelve en el ajuste del cierre; de quién es se ve en Planilla, en Trabajadores.`,
+  ];
+}
+
+/**
+ * La indemnización que un finiquito dejó viva por su causa: el contador la resuelve en el ajuste del cierre. Solo se
+ * nombra a quien está en `nombres`, que trae las fichas que quien pregunta puede ver.
+ */
 export function avisosDeIndemnizacionRetenida(
   saldos: readonly SaldoDeProvision[],
   datos: { fecha: string; nombres: ReadonlyMap<string, string> },
 ): string[] {
-  return saldos
-    .filter(
-      (saldo) =>
-        saldo.tipo === 'indemnizacion' &&
-        saldo.saldoCentavos > 0 &&
-        saldo.conFiniquito &&
-        saldo.fechaDeFin !== null &&
-        saldo.fechaDeFin <= datos.fecha,
-    )
-    .map((saldo) => {
-      const causa = NOMBRE_DE_LA_CAUSA[saldo.causaDeFin ?? 'otra'] ?? 'causa desconocida';
-      const nombre = datos.nombres.get(saldo.terceroId) ?? 'una persona';
-      return `Provisión de indemnización de ${nombre} retenida: causa ${causa}. El contador la resuelve en el ajuste del cierre.`;
-    });
+  const retenidas = saldos.filter((saldo) => esIndemnizacionRetenida(saldo, datos.fecha));
+  const conNombre = retenidas.flatMap(({ terceroId, causaDeFin }) => {
+    const nombre = datos.nombres.get(terceroId);
+    return nombre === undefined ? [] : [avisoConNombre(nombre, causaDeFin)];
+  });
+  return [...conNombre, ...avisoSinNombres(retenidas.length - conNombre.length)];
 }
 
 /** Lo que dice la revisión del cierre mientras el mayor conserve saldo de provisiones que ya no se registran. */

@@ -67,6 +67,15 @@ describe('avisosDeIndemnizacionRetenida', () => {
     expect(avisos).toEqual([expect.stringContaining('indemnización de Ana Pérez retenida: causa despido sin causa')]);
   });
 
+  it('a las fichas que no se ven solo las cuenta, sin persona ni causa', () => {
+    const otra = { ...retenida, relacionId: 'r2', terceroId: 'p2' };
+
+    const avisos = avisosDeIndemnizacionRetenida([retenida, otra], { fecha: '2026-12-31', nombres: new Map() });
+
+    expect(avisos).toEqual([expect.stringContaining('retenida de 2 relaciones terminadas')]);
+    expect(avisos[0]).not.toContain('despido');
+  });
+
   it('ignora lo que aún no terminó o ya no tiene saldo', () => {
     const datos = { fecha: '2026-12-31', nombres: new Map<string, string>() };
 

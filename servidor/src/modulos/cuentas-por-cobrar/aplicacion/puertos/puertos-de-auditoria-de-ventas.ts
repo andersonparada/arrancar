@@ -8,6 +8,8 @@ export interface FiltroDeAuditoriaDeVentas extends Rango {
   recurso?: string | undefined;
   /** Sin ver todas las cajas: solo lo de las suyas y lo que hizo quien pide. */
   soloDe?: string | undefined;
+  /** Los permisos de quien pide que abren el contenido de los recursos sensibles. */
+  permisos: ReadonlySet<string>;
 }
 
 export interface ConsultasDeAuditoriaDeVentas {

@@ -23,7 +23,11 @@ const saldo = (cambios: Partial<SaldoDeProvision>): SaldoDeProvision => ({
   ...cambios,
 });
 
-function responder(saldos: SaldoDeProvision[], registrarProvisiones = true, sinBeneficiario = 0) {
+function responder(
+  saldos: SaldoDeProvision[],
+  registrarProvisiones = true,
+  { sinBeneficiario = 0, veFichas = true } = {},
+) {
   const pedidos: unknown[] = [];
   const responderA = new ResponderAContabilidadDePlanilla({
     provisiones: {
@@ -33,11 +37,12 @@ function responder(saldos: SaldoDeProvision[], registrarProvisiones = true, sinB
       leer: async () => ({ detalleDeProvisiones: 'por_trabajador', registrarProvisiones, especieConIva: 'no' }),
     } as never,
     consultas: {
-      nombresDeTerceros: async () => new Map([['p1', 'Ana Pérez']]),
+      nombresDeTrabajadoresALaVista: async () => new Map([['p1', 'Ana Pérez']]),
       retencionesSinBeneficiario: async () => sinBeneficiario,
     } as never,
     vigencias: { listar: async () => [], agregarCambio: async () => undefined },
     regimen: { regimenIva: async () => null },
+    fichas: { puedeVer: async () => veFichas },
   });
   return { responderA, pedidos };
 }
@@ -84,7 +89,7 @@ describe('lo que Planilla responde a Contabilidad', () => {
   });
 
   it('en la cuadratura avisa de las retenciones sin beneficiario, sin cifras, y en la apertura no', async () => {
-    const { responderA } = responder([saldo({})], true, 3);
+    const { responderA } = responder([saldo({})], true, { sinBeneficiario: 3 });
 
     const cuadratura = await responderA.saldos(operador, { fecha: '2027-02-28', proposito: 'cuadratura' });
     const apertura = await responderA.saldos(operador, { fecha: '2027-02-28', proposito: 'apertura' });
@@ -99,5 +104,25 @@ describe('lo que Planilla responde a Contabilidad', () => {
     const respuesta = await responderA.saldos(operador, { fecha: '2027-02-28', proposito: 'cuadratura' });
 
     expect(respuesta.pendientes.join(' ')).not.toContain('Retención sin beneficiario');
+  });
+
+  it.each([
+    [true, 'de Ana Pérez retenida: causa despido sin causa justificada'],
+    [false, 'retenida de 1 relación terminada'],
+  ])('con permiso de ver fichas %s dice «%s»', async (veFichas, esperado) => {
+    const retenida = saldo({
+      tipo: 'indemnizacion',
+      conFiniquito: true,
+      fechaDeFin: '2026-11-30',
+      causaDeFin: 'despido_injustificado',
+    });
+    const { responderA } = responder([retenida], true, { veFichas });
+
+    const respuesta = await responderA.saldos(operador, { fecha: '2026-12-31', proposito: 'cuadratura' });
+
+    const aviso = respuesta.pendientes.find((pendiente) => pendiente.includes('indemnización'));
+    expect(aviso).toContain(esperado);
+    expect(aviso?.includes('Ana')).toBe(veFichas);
+    expect(aviso?.includes('despido')).toBe(veFichas);
   });
 });

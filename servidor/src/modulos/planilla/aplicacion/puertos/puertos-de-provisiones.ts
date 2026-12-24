@@ -1,3 +1,4 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
 import type { MovimientoDeProvision, TipoDeProvision } from '../../dominio/provisiones/movimiento-de-provision.js';
 
@@ -117,8 +118,13 @@ export interface ConsultasParaContabilidad {
   localidadesParaEnlazar(): Promise<{ id: string; nombre: string; activo: boolean }[]>;
   /** Cuántas líneas de retención a terceros de planillas aprobadas, hasta esa fecha, no dicen a quién se entregan (A4). */
   retencionesSinBeneficiario(al: string): Promise<number>;
-  /** El nombre para mostrar de los terceros (sus trabajadores), por id. */
-  nombresDeTerceros(ids: readonly string[]): Promise<Map<string, string>>;
+  /** El nombre para mostrar de los trabajadores cuya ficha ve el usuario (RLS por alcance), por id de tercero. */
+  nombresDeTrabajadoresALaVista(terceroIds: readonly string[]): Promise<Map<string, string>>;
+}
+
+/** Si quien pregunta puede ver las fichas de los trabajadores, con su nombre y la causa de su salida. */
+export interface PermisoDeVerFichas {
+  puedeVer(operador: Operador): Promise<boolean>;
 }
 
 /** El régimen de IVA de la empresa en una fecha: `null` si no se puede leer (Compras apagado o sin datos fiscales). */

@@ -31,9 +31,11 @@ export class ManoDeObraEnMediador implements ManoDeObraDePlanilla {
     const suyas = await laboresDelCiclo(cicloId);
     if (suyas.length === 0) return null;
     const fechas = suyas.map(({ fecha }) => fecha).sort();
-    const pedido = { localidadId: suyas[0]!.localidadId, desde: fechas[0]!, hasta: fechas.at(-1)! };
-    const pendientes = await mediador.enviar(operador, 'planilla.costo_estimado_de_labores', pedido);
-    const ids = new Set(suyas.map(({ laborDelDiaId }) => laborDelDiaId));
-    return pendientes.filter(({ laborDelDiaId }) => ids.has(laborDelDiaId));
+    return mediador.enviar(operador, 'planilla.costo_estimado_de_labores', {
+      localidadId: suyas[0]!.localidadId,
+      desde: fechas[0]!,
+      hasta: fechas.at(-1)!,
+      laboresDelDia: suyas.map(({ laborDelDiaId }) => laborDelDiaId),
+    });
   }
 }

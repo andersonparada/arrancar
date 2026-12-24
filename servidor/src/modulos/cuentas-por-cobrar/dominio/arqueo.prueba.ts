@@ -132,7 +132,7 @@ describe('Arqueo: otros medios y anulación', () => {
 
     expect(arqueo.instantanea().otrosMedios).toEqual([
       { medioId: 'tarjeta', declaradoEnCentavos: 5000, esperadoEnCentavos: 0 },
-      { medioId: 'transf', declaradoEnCentavos: 0, esperadoEnCentavos: 900 },
+      { medioId: 'transf', declaradoEnCentavos: 0, esperadoEnCentavos: 900, sinDeclarar: true },
     ]);
   });
 

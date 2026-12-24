@@ -9,6 +9,7 @@ import type {
 import type { TipoDeProvision } from '../../../dominio/provisiones/movimiento-de-provision.js';
 import type {
   ConsultasParaContabilidad,
+  PermisoDeVerFichas,
   PoliticaContable,
   PoliticasContables,
   RegimenDeIvaDeLaEmpresa,
@@ -83,6 +84,7 @@ interface Dependencias {
   consultas: ConsultasParaContabilidad;
   vigencias: VigenciasDeProvisiones;
   regimen: RegimenDeIvaDeLaEmpresa;
+  fichas: PermisoDeVerFichas;
 }
 
 /**
@@ -126,23 +128,28 @@ export class ResponderAContabilidadDePlanilla {
     const { fecha, proposito, politica } = datos;
     const iva = await avisoDeEspecieConIva(this.dependencias.regimen, { operador, politica, fecha });
     const fijos = [AVISO_SIN_AUXILIAR, ...iva];
-    return proposito === 'apertura' ? fijos : [...fijos, ...(await this.avisosDeCuadratura(datos))];
+    return proposito === 'apertura' ? fijos : [...fijos, ...(await this.avisosDeCuadratura(operador, datos))];
   }
 
-  private async avisosDeCuadratura(datos: {
-    fecha: string;
-    politica: PoliticaContable;
-    saldos: SaldoDeProvision[];
-  }): Promise<string[]> {
+  private async avisosDeCuadratura(
+    operador: Operador,
+    datos: { fecha: string; saldos: SaldoDeProvision[] },
+  ): Promise<string[]> {
     const { fecha, saldos } = datos;
     const { consultas, vigencias } = this.dependencias;
-    const terceros = saldos.filter(({ tipo }) => tipo === 'indemnizacion').map(({ terceroId }) => terceroId);
     return [
       ...avisoDeVacacionesSinCargos(saldos, fecha),
       ...avisoDeRetencionesSinBeneficiario(await consultas.retencionesSinBeneficiario(fecha)),
-      ...avisosDeIndemnizacionRetenida(saldos, { fecha, nombres: await consultas.nombresDeTerceros(terceros) }),
+      ...avisosDeIndemnizacionRetenida(saldos, { fecha, nombres: await this.nombresALaVista(operador, saldos) }),
       ...avisoDeCambioFueraDelEjercicio(await vigencias.listar(), fecha),
     ];
+  }
+
+  /** Vacío sin permiso de Planilla: Contabilidad solo sabe cuántas son (§29 b). */
+  private async nombresALaVista(operador: Operador, saldos: readonly SaldoDeProvision[]) {
+    if (!(await this.dependencias.fichas.puedeVer(operador))) return new Map<string, string>();
+    const terceros = saldos.filter(({ tipo }) => tipo === 'indemnizacion').map(({ terceroId }) => terceroId);
+    return this.dependencias.consultas.nombresDeTrabajadoresALaVista(terceros);
   }
 
   /** Los conceptos son la llave del gasto y de los ajustes del neto; las cuotas y las localidades, de sus roles. */

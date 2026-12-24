@@ -106,7 +106,7 @@ export interface Arqueo {
   chequesEsperados: string | null;
   diferenciaDeCheques: string | null;
   /** Lo declarado por tarjeta, transferencia y demás; lo esperado es nulo en un arqueo ciego. */
-  otrosMedios: { medioId: string; declarado: string; esperado: string | null }[];
+  otrosMedios: { medioId: string; declarado: string; esperado: string | null; sinDeclarar?: boolean }[];
   motivoDeDiferencia: string | null;
   eraCiego: boolean;
   estado: 'vigente' | 'anulada';

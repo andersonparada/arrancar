@@ -49,8 +49,8 @@ export async function entradasDeAuditoria(filtro: FiltroDeAuditoriaDeVentas): Pr
        ${siFiltra('a.usuario_id', usuarioId)} ${siFiltra('a.accion', accion)}
        ${siFiltra('a.recurso', recurso && `${PREFIJO}${recurso}`)} ${alcance(filtro)}
      order by a.creado_en desc`);
-  // Ningún recurso de Ventas y cobros es sensible hoy; si alguno llega a serlo, aquí no se entrega sin su permiso.
+  // Turnos y arqueos guardan lo esperado: sin su permiso salen sin el detalle ni el motivo.
   return filtroDeAuditoria
-    .filtrar(filas as unknown as EntradaDeAuditoria[], new Set<string>())
+    .filtrar(filas as unknown as EntradaDeAuditoria[], filtro.permisos)
     .map((entrada) => ({ ...entrada, recurso: entrada.recurso.slice(PREFIJO.length) }));
 }

@@ -37,6 +37,7 @@ import { rutasDelMostrador } from './composicion/mostrador.js';
 import { rutasDeLotesVencidos } from './composicion/lotes-vencidos.js';
 import { responderElCierreDeInventarios, rutasDeLoPorDescargar } from './composicion/por-descargar.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
+import { RECURSOS_SENSIBLES_DE_VENTAS } from './recursos-sensibles.js';
 // generador: importaciones
 
 /**
@@ -70,6 +71,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
       alcance: ALCANCE_DE_CAJAS,
     },
   ],
+  recursosSensibles: RECURSOS_SENSIBLES_DE_VENTAS,
   configuracion: conEtiquetas(configuracionDeCuentasPorCobrar, ETIQUETAS_DE_CUENTAS_POR_COBRAR),
   valoresDeSesion: valoresDeSesionDeFunciones,
   rutas: rutasDelModulo([

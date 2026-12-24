@@ -18,17 +18,14 @@ const enCentavos = (monto: string | null): number => Math.round(Number(monto ?? 
 const nombreDelMedio = (medioId: string, medios: readonly MedioDePago[]): string =>
   medios.find((medio) => medio.id === medioId)?.nombre ?? 'Otro medio';
 
-/** Las diferencias que no son cero: efectivo, cheques y cada otro medio. */
-function diferenciasDe(arqueo: Arqueo, medios: readonly MedioDePago[]) {
-  const otros = arqueo.otrosMedios.map(({ medioId, declarado, esperado }) => ({
-    medio: nombreDelMedio(medioId, medios),
-    centavos: enCentavos(declarado) - enCentavos(esperado),
-  }));
-  return [
-    { medio: 'Efectivo', centavos: enCentavos(arqueo.diferencia) },
-    { medio: 'Cheques', centavos: enCentavos(arqueo.diferenciaDeCheques) },
-    ...otros,
-  ].filter(({ centavos }) => centavos !== 0);
+/** Lo que se dice de cada otro medio; en un arqueo parcial, el que quedó en blanco no es un faltante. */
+function otrosMediosQueNoCuadran({ clase, otrosMedios }: Arqueo, medios: readonly MedioDePago[]) {
+  return otrosMedios.flatMap(({ medioId, declarado, esperado, sinDeclarar }) => {
+    const centavos = enCentavos(declarado) - enCentavos(esperado);
+    if (centavos === 0) return [];
+    const texto = clase === 'parcial' && sinDeclarar ? 'sin declarar' : faltanteOSobrante(centavos).toLowerCase();
+    return [`${nombreDelMedio(medioId, medios)}: ${texto}`];
+  });
 }
 
 /**
@@ -37,11 +34,26 @@ function diferenciasDe(arqueo: Arqueo, medios: readonly MedioDePago[]) {
  */
 export function resultadoDelArqueo(arqueo: Arqueo, medios: readonly MedioDePago[]): string | null {
   if (arqueo.diferencia === null) return null;
-  const diferencias = diferenciasDe(arqueo, medios);
-  const [primera] = diferencias;
-  if (primera === undefined) return 'Cuadra';
-  if (diferencias.length === 1 && primera.medio === 'Efectivo') return faltanteOSobrante(primera.centavos);
-  return diferencias.map(({ medio, centavos }) => `${medio}: ${faltanteOSobrante(centavos).toLowerCase()}`).join('; ');
+  const efectivo = enCentavos(arqueo.diferencia);
+  const cheques = enCentavos(arqueo.diferenciaDeCheques);
+  const otros = [
+    ...(cheques === 0 ? [] : [`Cheques: ${faltanteOSobrante(cheques).toLowerCase()}`]),
+    ...otrosMediosQueNoCuadran(arqueo, medios),
+  ];
+  if (otros.length === 0) return efectivo === 0 ? 'Cuadra' : faltanteOSobrante(efectivo);
+  const delEfectivo = efectivo === 0 ? [] : [`Efectivo: ${faltanteOSobrante(efectivo).toLowerCase()}`];
+  return [...delEfectivo, ...otros].join('; ');
+}
+
+/** Lo que se le dice a quien va a cerrar: lo contado y lo que pasa después; el resultado solo si puede verlo. */
+export function mensajeDeCierre(turno: Turno | null, arqueo: Arqueo, medios: readonly MedioDePago[]): string {
+  const resultado = resultadoDelArqueo(arqueo, medios);
+  return (
+    `Se cierra el turno ${turno?.numero ?? ''} de la caja «${turno?.cajaNombre ?? ''}» con ` +
+    `${formatearMonto(arqueo.efectivoContado)} en efectivo contado.` +
+    `${resultado === null ? '' : ` Resultado del conteo: ${resultado}.`} ` +
+    'Después del cierre el turno no recibe ventas ni movimientos; solo se puede reabrir con permiso y motivo.'
+  );
 }
 
 /** El resumen se muestra mientras la caja elegida es la del turno recién cerrado y no se le ha abierto otro. */

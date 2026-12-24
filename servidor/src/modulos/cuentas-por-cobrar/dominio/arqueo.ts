@@ -19,6 +19,8 @@ export interface OtroMedioDelArqueo {
   medioId: string;
   declaradoEnCentavos: number;
   esperadoEnCentavos: number;
+  /** La persona dejó el medio en blanco: no es lo mismo que declarar cero. */
+  sinDeclarar?: true;
 }
 
 export interface PropiedadesDeArqueo {
@@ -60,11 +62,15 @@ export interface DatosParaRegistrarArqueo {
 /** Cada medio declarado con lo esperado de ese medio; un medio esperado y no declarado queda en cero. */
 function juntarOtrosMedios(declarados: readonly MedioDeclarado[], esperado: EsperadoDelTurno): OtroMedioDelArqueo[] {
   const ids = new Set([...declarados.map((d) => d.medioId), ...esperado.otrosMedios.map((e) => e.medioId)]);
-  return [...ids].map((medioId) => ({
-    medioId,
-    declaradoEnCentavos: declarados.find((d) => d.medioId === medioId)?.montoCentavos ?? 0,
-    esperadoEnCentavos: esperado.otrosMedios.find((e) => e.medioId === medioId)?.esperadoEnCentavos ?? 0,
-  }));
+  return [...ids].map((medioId) => {
+    const declarado = declarados.find((d) => d.medioId === medioId);
+    return {
+      medioId,
+      declaradoEnCentavos: declarado?.montoCentavos ?? 0,
+      esperadoEnCentavos: esperado.otrosMedios.find((e) => e.medioId === medioId)?.esperadoEnCentavos ?? 0,
+      ...(declarado ? {} : { sinDeclarar: true as const }),
+    };
+  });
 }
 
 /** Un conteo de la caja dentro de un turno, parcial o de cierre; el servidor recalcula todos los totales. */

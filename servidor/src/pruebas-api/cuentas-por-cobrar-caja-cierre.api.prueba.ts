@@ -233,7 +233,7 @@ describe('arqueo ciego (se oculta en la API, no solo en la pantalla)', () => {
     const delEncargado = await e.encargado.get(`${ARQUEOS}/${alta.cuerpo.id}`);
 
     expect([medios(alta.cuerpo), medios(lista.cuerpo[0]), medios(ficha.cuerpo)]).toEqual([[], [], []]);
-    expect(medios(delEncargado.cuerpo)).toEqual([{ medioId: e.tarjeta, declarado: '0.00', esperado: '25.00' }]);
+    expect(medios(delEncargado.cuerpo)).toMatchObject([{ medioId: e.tarjeta, esperado: '25.00', sinDeclarar: true }]);
   });
 });
 

@@ -8,6 +8,7 @@ import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { planillas } from './planillas.tablas.js';
 import { recibos } from './recibos.tablas.js';
+import { trabajadores } from './trabajadores.tablas.js';
 
 const NATURALEZAS_QUE_RETIENEN_PARA_TERCEROS = [
   'embargo_alimentos',
@@ -55,12 +56,14 @@ export class ConsultasParaContabilidadDrizzle implements ConsultasParaContabilid
     return fila?.total ?? 0;
   }
 
-  async nombresDeTerceros(ids: readonly string[]) {
-    if (ids.length === 0) return new Map<string, string>();
+  /** La ficha pasa por la seguridad por filas de `trabajadores`: fuera del alcance del usuario no hay nombre. */
+  async nombresDeTrabajadoresALaVista(terceroIds: readonly string[]) {
+    if (terceroIds.length === 0) return new Map<string, string>();
     const filas = await transaccionEnCurso()
       .select({ id: terceros.id, nombre: terceros.nombreMostrar })
-      .from(terceros)
-      .where(inArray(terceros.id, [...ids]));
+      .from(trabajadores)
+      .innerJoin(terceros, eq(terceros.id, trabajadores.terceroId))
+      .where(inArray(trabajadores.terceroId, [...terceroIds]));
     return new Map(filas.map(({ id, nombre }) => [id, nombre]));
   }
 }

@@ -45,6 +45,7 @@ const esperado = (fila: Fila, visible: boolean) => ({
       medioId: medio.medioId,
       declarado: deCentavos(medio.declaradoEnCentavos),
       esperado: visible ? deCentavos(medio.esperadoEnCentavos) : null,
+      sinDeclarar: medio.sinDeclarar ?? false,
     })),
 });
 

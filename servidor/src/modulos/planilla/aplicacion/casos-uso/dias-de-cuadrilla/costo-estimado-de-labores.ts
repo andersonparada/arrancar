@@ -8,6 +8,7 @@ export interface PedidoDeCostoEstimado {
   localidadId: string;
   desde: string;
   hasta: string;
+  laboresDelDia: string[];
 }
 
 interface Dependencias {
@@ -25,10 +26,12 @@ export class CostoEstimadoDeLabores {
 
   async ejecutar(
     operador: Operador,
-    { localidadId, desde, hasta }: PedidoDeCostoEstimado,
+    { localidadId, desde, hasta, laboresDelDia }: PedidoDeCostoEstimado,
   ): Promise<CostoEstimadoDeLabor[]> {
     const { consultas, estimado } = this.dependencias;
-    const filas = await consultas.pendientes(localidadId, desde, hasta);
+    const pedidas = new Set(laboresDelDia);
+    const todas = await consultas.pendientes(localidadId, desde, hasta);
+    const filas = todas.filter(({ laborDelDiaId }) => pedidas.has(laborDelDiaId));
     if (filas.length === 0) return [];
     const mensuales = await this.bonificaciones(filas.map(({ fecha }) => fecha));
     const conBonificacion = filas.map((fila) => ({ ...fila, bonificacionMensualCentavos: mensuales.get(fila.fecha)! }));

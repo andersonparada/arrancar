@@ -1,7 +1,13 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Arqueo, MedioDePago, Turno } from '../servicios/tipos-de-caja';
-import { cierreALaVista, resultadoDelArqueo, resumenDeCierre, type ResumenDeCierre } from './resumen-del-cierre';
+import {
+  cierreALaVista,
+  mensajeDeCierre,
+  resultadoDelArqueo,
+  resumenDeCierre,
+  type ResumenDeCierre,
+} from './resumen-del-cierre';
 
 const turno = {
   cajaId: 'c1',
@@ -72,6 +78,23 @@ describe('el resultado de quien sí lo puede ver', () => {
 
     expect(resultadoDelArqueo(sinTarjeta, medios)).toMatch(/^Tarjeta: faltante de .*40\.00$/);
     expect(resultadoDelArqueo(conCheques, medios)).toMatch(/^Cheques: sobrante de .*5\.00$/);
+  });
+
+  it('en un arqueo parcial un medio en blanco está sin declarar; en el de cierre, falta', () => {
+    const enBlanco = [{ medioId: 'tarjeta', declarado: '0.00', esperado: '40.00', sinDeclarar: true }];
+
+    const parcial = visto('0.00', { clase: 'parcial', otrosMedios: enBlanco });
+    const deCierre = visto('0.00', { clase: 'de_cierre', otrosMedios: enBlanco });
+
+    expect(resultadoDelArqueo(parcial, medios)).toBe('Tarjeta: sin declarar');
+    expect(resultadoDelArqueo(deCierre, medios)).toContain('Tarjeta: faltante');
+  });
+
+  it('antes de cerrar dice el resultado de todos los medios, y nada a quien cuenta a ciegas', () => {
+    const sinTarjeta = visto('0.00', { otrosMedios: [{ medioId: 'tarjeta', declarado: '0.00', esperado: '40.00' }] });
+
+    expect(mensajeDeCierre(turno, sinTarjeta, medios)).toContain('Resultado del conteo: Tarjeta: faltante');
+    expect(mensajeDeCierre(turno, arqueo, medios)).not.toContain('Resultado');
   });
 });
 
