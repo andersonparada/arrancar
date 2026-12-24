@@ -91,4 +91,22 @@ describe('lo que está en disputa en el finiquito (PL-EMB, §43.5)', () => {
 
     expect(disputaDe(recibo.lineas).find(([id]) => id === 'm')).toEqual(['m', 100_000, 100_000]);
   });
+
+  it('unos alimentos que no alcanzan la liquidación piden cero y aun así dejan a los comunes en el adicional', () => {
+    const x = deAlimentos('x', { enLaLiquidacion: 'no_alcanza' });
+    const comunes = ['a', 'b'].map((id) => ordenado(id, { montoEnLaLiquidacion: 70_000 }));
+    const lineas = [delSistema('vacaciones_compensadas', 1_000_000)];
+    const recibo = aplicarDescuentosDelFiniquito(lineas, datosDe([x, ...comunes]));
+
+    expect(disputaDe(recibo.lineas).filter(([id]) => id !== 'x')).toEqual([
+      ['a', 70_000, 40_000],
+      ['b', 30_000, 0],
+    ]);
+    expect(recibo.lineas.find((l) => l.medicionDeEmbargo)!.medicionDeEmbargo!.datos.ordenes).toContainEqual({
+      descuentoId: 'x',
+      pidio: 0,
+      corrio: true,
+      alimentos: 'si',
+    });
+  });
 });

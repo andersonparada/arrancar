@@ -125,11 +125,16 @@ export function retenerEnOrden(
     comunes: readonly DescuentoDeCalculo[];
     margen: MargenDelRecibo;
     fijados?: readonly EmbargoFijado[];
+    /** Corre en el recibo una orden de alimentos que no viene en la lista porque no pide nada. */
+    alimentosEnElRecibo?: boolean;
   },
 ): { retenido: Retenido; hayAlimentos: boolean } {
   const { alimentos, comunes, margen, fijados = [] } = datos;
   const retenido = retenidoInicial(margen, { fijados, fuentes: contexto.fuentes?.copia() ?? null });
-  const hayAlimentos = alimentos.length > 0 || fijados.some(({ descuento }) => esAlimentosVigentes(descuento));
+  const hayAlimentos =
+    datos.alimentosEnElRecibo === true ||
+    alimentos.length > 0 ||
+    fijados.some(({ descuento }) => esAlimentosVigentes(descuento));
   retenerAlimentos(contexto, retenido, { alimentos, margen });
   retenerComunes(contexto, retenido, { comunes, margen, hayAlimentos });
   return { retenido, hayAlimentos };

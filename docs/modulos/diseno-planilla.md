@@ -14933,6 +14933,10 @@ El orden de PL-ORD **no cambia**. Una función pura, `dominio/calculo/disputa-de
      la clase de cada una (una puede cambiar y la otra no). Con más de **16** órdenes por persona o más de **64**
      combinaciones no se mide y `seguro` es cero: todo lo retenido queda en disputa. Las órdenes que no piden nada en el recibo
      no cuentan para ningún tope, y la medición guardada dice cuál se pasó (`sinMedir`).
+   - **Alimentos que piden cero.** Una orden de alimentos que corre en el recibo (mensual ya cubierto, saldo en cero,
+     `no_alcanza` en el finiquito) cuenta como alimentos presentes, igual que al retener: el común se mide con el tope
+     adicional, o en nada con `excluyentes`. Si no se sabe si es de esa clase, se prueban los dos casos y queda lo menos.
+     La medición guarda de cada orden si corrió (`corrio`) y de qué clase es (`alimentos`: `si`, `no` o `en_duda`).
    - **Dos clases.** Si la fecha en duda puede mover la clase, la orden cuenta en las dos y ella se mide en la peor. No
      pasa solo con `corregir_alimentos_atrasados`: `esAlimentosVigentes` cuenta los seis meses desde la **recepción**, así que
      también con `corregir_recepcion` (se comparan la fecha de antes y la nueva) y con la `alta_anterior` de unos alimentos con
@@ -15683,7 +15687,8 @@ Decisiones al programar:
 - **El trabajo total está acotado** (el cálculo corre en el hilo que atiende a todas las empresas). Se miden como mucho
   **16 órdenes** por persona y **64 combinaciones**; pasado cualquiera de los dos, no se mide y todo lo retenido de la persona
   queda en disputa. Frena de más, nunca de menos. No cuentan para ninguno de los dos las órdenes que no piden nada en ese
-  recibo, ni hoy ni con lo pendiente autorizado. Lo que no retiene nada no se mide: su disputa es cero.
+  recibo, ni hoy ni con lo pendiente autorizado; las de alimentos que corren sí se tienen presentes al medir a los comunes
+  (§43.5). Lo que no retiene nada no se mide: su disputa es cero.
 - El peor caso medido (16 órdenes, 64 combinaciones, recibo de 25 líneas, máquina de 22 núcleos ocupada) fue de 77 ms por
   recibo en frío y 65 ms después, en planilla y finiquito. Con 30 órdenes llegaba a 130 ms y con 20 a 140 ms. Pasado el tope,
   con 1,000 órdenes tarda unos 2 ms.
@@ -15694,7 +15699,7 @@ Decisiones al programar:
   resolución, o al anular, todos los períodos.
 - En las líneas ajustadas a mano la disputa es lo fijado menos lo seguro.
 - `medicion_de_embargos` guarda, en centavos, el margen, la base con cada combinación de lo que alcanza una orden, el piso,
-  porcentajes, reglas, fuentes del finiquito y lo que pidió cada orden. Versión 1. `sinMedir` dice por qué no se midió
+  porcentajes, reglas, fuentes del finiquito y, de cada orden, lo que pidió, si corrió y de qué clase es. Versión 1. `sinMedir` dice por qué no se midió
   (`demasiadas_ordenes` o `demasiadas_combinaciones`) o es nulo, para explicárselo a quien paga.
 - El acreditado de la línea de una condonación o de un reintegro, y el de los eventos del reintegro, es el de la última
   retención aprobada; si ninguna lo dice, el beneficiario del descuento.

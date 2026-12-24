@@ -1,5 +1,7 @@
+import { alimentosSinPedir, presenciasDeAlimentos } from './alimentos-en-el-recibo.js';
 import type { MargenDelRecibo } from './base-de-embargo.js';
 import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
+import { embargosQueCorren } from './descuentos-programados.js';
 import { datosDeLaMedicion, loQuePide, type Medicion } from './datos-de-la-medicion.js';
 import { formasDe, supuestosPosibles, type Supuesto } from './dudas-de-la-orden.js';
 import { retenerEnOrden } from './embargos.js';
@@ -65,12 +67,16 @@ function retendria(medicion: Medicion, medida: OrdenParaMedir, supuesto: Supuest
   if (loQuePide(medicion, propia) === 0) return 0;
   const delante = lasDeDelante(medicion, medida, supuesto);
   const todas = [...delante, { ...propia, conceptoId: medida.descuento.conceptoId }];
-  const { retenido } = retenerEnOrden(contexto, {
+  const listas = {
     alimentos: todas.filter(esAlimentosVigentes),
     comunes: todas.filter((orden) => !esAlimentosVigentes(orden)),
     margen,
+  };
+  const montos = presenciasDeAlimentos(medicion, supuesto).map((alimentosEnElRecibo) => {
+    const { retenido } = retenerEnOrden(contexto, { ...listas, alimentosEnElRecibo });
+    return retenido.lineas.find((linea) => linea.descuentoProgramadoId === propia.id)?.monto ?? 0;
   });
-  return retenido.lineas.find((linea) => linea.descuentoProgramadoId === propia.id)?.monto ?? 0;
+  return Math.min(...montos);
 }
 
 /**
@@ -103,7 +109,10 @@ function conConceptoConocido(contexto: ContextoDeEmbargos, ordenes: OrdenParaMed
   }));
 }
 
-/** Las órdenes que piden algo en este recibo, hoy o si se autoriza lo pendiente: solo ellas se miden y cuentan. */
+/**
+ * Las órdenes que piden algo en este recibo, hoy o si se autoriza lo pendiente: solo ellas se miden y cuentan para los
+ * topes. De las demás que corren se conserva si son de alimentos.
+ */
 const lasQuePiden = (medicion: Medicion): OrdenParaMedir[] =>
   medicion.ordenes.filter((orden) => formasDe(orden).some((forma) => loQuePide(medicion, forma) > 0));
 
@@ -113,8 +122,10 @@ function medidorDe(medicion: Medicion) {
   const resultado = supuestosPosibles(piden);
   const sinMedir = typeof resultado === 'string' ? resultado : null;
   const supuestos = typeof resultado === 'string' ? null : resultado;
-  const medida = { ...medicion, ordenes: piden, lugares: lugaresDe(supuestos ?? []) };
   const medibles = new Set(piden);
+  const calladas = medicion.ordenes.filter((orden) => !medibles.has(orden) && medicion.corren.has(orden.descuento.id));
+  const sinPedir = alimentosSinPedir(calladas);
+  const medida = { ...medicion, ordenes: piden, lugares: lugaresDe(supuestos ?? []), sinPedir };
   const enDisputa = (orden: OrdenParaMedir, monto: number): number => {
     if (monto === 0) return 0;
     // La que no pide nada no tiene nada seguro: lo que retenga (fijado a mano) queda en disputa.
@@ -123,6 +134,13 @@ function medidorDe(medicion: Medicion) {
   };
   return { sinMedir, enDisputa };
 }
+
+/** Las órdenes que el cálculo tuvo presentes: las que corren y las que tienen línea, también la fijada a mano. */
+const presentesEn = (contexto: ContextoDeEmbargos, lineas: readonly LineaCalculada[]): ReadonlySet<string> =>
+  new Set([
+    ...embargosQueCorren(contexto).map(({ id }) => id),
+    ...lineas.flatMap(({ descuentoProgramadoId }) => descuentoProgramadoId ?? []),
+  ]);
 
 /**
  * Las líneas con lo que está en disputa en cada embargo: lo retenido (también lo ajustado a mano) menos lo que la orden
@@ -134,7 +152,9 @@ export function conLaDisputaMedida(
 ): LineaCalculada[] {
   const ordenes = conConceptoConocido(contexto, ordenesDe(contexto));
   if (ordenes.length === 0) return lineas;
-  const medicion: Medicion = { contexto, margen, ordenes, pedidos: new Map(), lugares: new Map() };
+  const corren = presentesEn(contexto, lineas);
+  const vacia = { pedidos: new Map(), lugares: new Map(), sinPedir: 'no' as const };
+  const medicion: Medicion = { contexto, margen, ordenes, corren, ...vacia };
   const { sinMedir, enDisputa } = medidorDe(medicion);
   const datos = datosDeLaMedicion(medicion, sinMedir);
   const porId = new Map(ordenes.map((orden) => [orden.descuento.id, orden]));

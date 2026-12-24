@@ -1,7 +1,8 @@
+import { claseDeAlimentos } from './alimentos-en-el-recibo.js';
 import { baseConMarcas, baseDelEmbargo, pisoDelPeriodo, type MargenDelRecibo } from './base-de-embargo.js';
 import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import type { DescuentoDeCalculo } from './entrada.js';
-import type { DatosDeLaMedicion, MotivoSinMedir, OrdenParaMedir } from './orden-para-medir.js';
+import type { ClaseEnElRecibo, DatosDeLaMedicion, MotivoSinMedir, OrdenParaMedir } from './orden-para-medir.js';
 import { pedidoDel } from './pedido-en-la-liquidacion.js';
 
 /** Con qué se mide: el recibo, su margen y todas las órdenes de la persona que cuentan. */
@@ -13,6 +14,10 @@ export interface Medicion {
   pedidos: Map<DescuentoDeCalculo, number>;
   /** El lugar de cada forma en el orden de los embargos. */
   lugares: ReadonlyMap<DescuentoDeCalculo, number>;
+  /** Las órdenes que corren en el recibo o tienen línea en él, pidan o no. */
+  corren: ReadonlySet<string>;
+  /** Lo que dicen de la presencia de alimentos las que corren y no piden nada. */
+  sinPedir: ClaseEnElRecibo;
 }
 
 /** Lo que la orden pide en este recibo; nada si todavía no empieza. */
@@ -40,6 +45,14 @@ function basesPosibles(margen: MargenDelRecibo): Record<string, number> {
   return bases;
 }
 
+/** Lo que de una orden se guarda: lo que pidió, si corrió en el recibo y de qué clase es. */
+const datosDeLaOrden = (medicion: Medicion, orden: OrdenParaMedir): DatosDeLaMedicion['ordenes'][number] => ({
+  descuentoId: orden.descuento.id,
+  pidio: loQuePide(medicion, orden.descuento),
+  corrio: medicion.corren.has(orden.descuento.id),
+  alimentos: claseDeAlimentos(orden),
+});
+
 /** La foto de con qué se midió el recibo, para medir otra vez al pagar (§43.3 e). */
 export function datosDeLaMedicion(medicion: Medicion, sinMedir: MotivoSinMedir | null): DatosDeLaMedicion {
   const { contexto, margen, ordenes } = medicion;
@@ -59,6 +72,6 @@ export function datosDeLaMedicion(medicion: Medicion, sinMedir: MotivoSinMedir |
     },
     reglas: { base: configuracion.embargos.base, combinacion: configuracion.embargos.combinacion },
     fuentes: contexto.fuentes ? { ...contexto.fuentes.restante() } : null,
-    ordenes: ordenes.map(({ descuento }) => ({ descuentoId: descuento.id, pidio: loQuePide(medicion, descuento) })),
+    ordenes: ordenes.map((orden) => datosDeLaOrden(medicion, orden)),
   };
 }

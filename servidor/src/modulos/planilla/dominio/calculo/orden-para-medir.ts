@@ -22,6 +22,9 @@ export interface OrdenParaMedir {
 /** Por qué no se midió y todo lo retenido de la persona quedó en disputa. */
 export type MotivoSinMedir = 'demasiadas_ordenes' | 'demasiadas_combinaciones';
 
+/** Si una orden es de alimentos con prioridad: `en_duda` si lo que está sin confirmar puede cambiarlo. */
+export type ClaseEnElRecibo = 'si' | 'no' | 'en_duda';
+
 /** Lo que de un recibo hace falta guardar para medir otra vez al pagar. Dinero en centavos. */
 export interface DatosDeLaMedicion {
   version: 1;
@@ -34,7 +37,8 @@ export interface DatosDeLaMedicion {
   parametros: Record<string, string>;
   reglas: { base: string; combinacion: string };
   fuentes: Record<string, number> | null;
-  ordenes: { descuentoId: string; pidio: number }[];
+  /** Las que corrieron en el recibo cuentan como alimentos presentes aunque no hayan pedido nada. */
+  ordenes: { descuentoId: string; pidio: number; corrio: boolean; alimentos: ClaseEnElRecibo }[];
 }
 
 export interface MedicionDeLaLinea {

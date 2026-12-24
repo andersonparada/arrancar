@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NATURALEZAS } from '../naturalezas.js';
-import { MARGEN, medida, medir, orden, PARAMETROS, SUELDO } from './disputa-de-embargos.soporte.js';
+import { lineasMedidas, MARGEN, medida, medir, orden, PARAMETROS, SUELDO } from './disputa-de-embargos.soporte.js';
 import { fechasPosibles } from './dudas-de-la-orden.js';
 import { alimentos } from './embargos.soporte.js';
 import { conceptoDe } from './entrada-de-ejemplo.soporte.js';
@@ -146,5 +146,51 @@ describe('dudas en varias órdenes: cada solicitud se autoriza sola (§43.5)', (
     const ordenes = [p.dudosa, q.dudosa, medida(m)];
 
     expect(medir([p.dato, q.dato, m], { ordenes, parametros })['m']).toEqual([100_000, 100_000]);
+  });
+});
+
+describe('alimentos que corren y en este recibo no piden nada (§43.5)', () => {
+  const parametros = { ...PARAMETROS, embargoComunMaxPct: '35' };
+  const cubiertos = alimentos({ id: 'x', forma: 'monto_mensual', cuota: 200_000, descontadoEnElMes: 200_000 });
+  const comunes = [orden('a', '2026-01-10'), orden('b', '2026-01-10')];
+  const DEL_MISMO_DIA = { a: [70_000, 40_000], b: [30_000, 0] };
+
+  it.each([
+    ['el mensual ya está cubierto', cubiertos],
+    ['el saldo está en cero', alimentos({ id: 'x', cuota: 200_000, saldo: 0 })],
+  ])('los comunes se miden con el tope adicional si %s', (_, x) => {
+    expect(medir([x, ...comunes], { parametros })).toEqual(DEL_MISMO_DIA);
+  });
+
+  it('la orden anterior sin confirmar tampoco cobra completa', () => {
+    const [a, b] = [orden('a', '2026-01-05'), orden('b', '2026-01-10')];
+    const ordenes = [medida(a, { sinLugar: true }), medida(b)];
+
+    expect(medir([cubiertos, a, b], { ordenes, parametros })).toEqual({ a: [70_000, 40_000], b: [30_000, 0] });
+  });
+
+  it('si no se sabe si son de alimentos o atrasos viejos, se toma el caso que menos deja seguro', () => {
+    const x = { ...cubiertos, alimentosAtrasadosDesde: '2020-01-01' };
+    const otrasFechas = fechasPosibles([x.fechaDeNotificacion], ['2026-01-01']);
+    const ordenes = [medida(x, { otrasFechas }), ...comunes.map((d) => medida(d))];
+
+    const lineas = lineasMedidas([x, ...comunes], { ordenes, parametros });
+
+    expect(lineas.map((l) => [l.monto, l.medicionDeEmbargo!.enDisputa])).toEqual([
+      [70_000, 40_000],
+      [70_000, 40_000],
+    ]);
+    expect(lineas[0]!.medicionDeEmbargo!.datos.ordenes[0]).toEqual({
+      descuentoId: 'x',
+      pidio: 0,
+      corrio: true,
+      alimentos: 'en_duda',
+    });
+  });
+
+  it('una orden de alimentos que todavía no empieza no cambia el tope', () => {
+    const x = alimentos({ id: 'x', fechaDeInicio: '2027-01-01' });
+
+    expect(medir([x, ...comunes], { parametros })).toEqual({ a: [70_000, 0], b: [70_000, 0] });
   });
 });
