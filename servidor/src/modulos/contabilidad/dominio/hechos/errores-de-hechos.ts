@@ -46,8 +46,9 @@ export class AltaPorContabilizar extends ReglaDeNegocioInfringida {
 }
 
 /**
- * Un cambio de concepto llegó mientras otro anterior, o una corrección del mismo movimiento, sigue sin contabilizar (CT-ORI-n): contabilizarlo
- * antes dejaría saldos en conceptos por los que el movimiento ya no pasa. Se reprocesan en el orden en que llegaron.
+ * Un cambio de concepto llegó mientras otro anterior, o una corrección del mismo movimiento, sigue sin contabilizar
+ * (CT-ORI-n): contabilizarlo antes dejaría saldos en conceptos por los que el movimiento ya no pasa. Se reprocesan en el
+ * orden en que llegaron.
  */
 export class ReclasificacionAnteriorPorContabilizar extends ReglaDeNegocioInfringida {
   readonly codigo = 'reclasificacion_anterior_por_contabilizar';

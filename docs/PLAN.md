@@ -8360,4 +8360,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   representante (`docs/modulos/diseno-contabilidad.md`, «CT-ORI-n hecho»).
   De su revisión: el cambio de concepto espera también a la corrección anterior de la nota que sigue sin contabilizar, y si
   una corrección o una baja posterior ya quedó resuelta, el cambio viejo queda sin partida.
-
+- **2026-12-24 — CT-ORI-u (regenerar un mes no borra lo posterior).** Al reprocesar una corrección, los hechos posteriores que
+  pierden su partida (un cambio de concepto de otro mes, también de otro año) vuelven a pendientes y se rehacen en orden en la
+  misma corrida, sobre lo que la corrección deje. Las anulaciones nunca tocaban lo posterior (`docs/modulos/diseno-contabilidad.md`,
+  «CT-ORI-u hecho»). En la revisión: un costo asignado después de un cambio de concepto se rehace después de él, su partida
+  replaneada es del hecho de la asignación y regenerar otro mes no repite la nota que la corrección ya asentó.

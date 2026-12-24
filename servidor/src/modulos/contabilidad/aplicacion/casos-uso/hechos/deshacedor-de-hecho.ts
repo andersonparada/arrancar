@@ -14,9 +14,10 @@ import { CORRECCION } from './asentador-de-contraria.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import { DefensaDelOrigen } from './defensa-del-origen.js';
+import { devolverLoPosterior } from './devolver-lo-posterior.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import type { GeneradorDeHecho, Generado } from './generador-de-hecho.js';
-import { reemplazadaDespues } from './lo-posterior-de-la-nota.js';
+import { esLaNotaNuevaDe, reemplazadaDespues } from './lo-posterior-de-la-nota.js';
 import { ReplaneadorDeAsignaciones } from './replaneador-de-asignaciones.js';
 import { RequisitosDeCancelacion } from './requisitos-de-cancelacion.js';
 import { partidaPorLaApertura } from './salida-de-la-apertura.js';
@@ -29,6 +30,8 @@ export interface Deshaciendo {
   reproceso: boolean;
   /** El origen que este evento corrige, aunque el ajuste al inicio haya dejado el plan en cancelación. */
   origenCorregido: OrigenDePartida | null;
+  /** Avisa que devolvió a pendientes hechos posteriores: quien reprocesa los toma en la misma corrida. */
+  alDevolverPendientes?: () => void;
 }
 
 type Causa = { eventoId: string };
@@ -71,18 +74,48 @@ export class DeshacedorDeHecho {
     const causa = { eventoId: evento.id, numero };
     if (plan.tipo === 'cancelacion') await this.requisitos.exigir(plan.cancelacion, datos);
     if (plan.tipo === 'cancelacion') await this.defensa.exigirSinCosto(plan.cancelacion, datos);
-    const aparte = await this.fueraDelCaminoDeSiempre(operador, datos);
+    const aparte = await this.porOtroCamino(operador, datos);
     if (aparte) return aparte;
-    const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
+    const deshechas = await this.deshacerPartidas(operador, datos, causa);
     if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);
     if (plan.tipo === 'correccion') return this.corregir(operador, { ...datos, plan, causa });
     return this.terminarLaCancelacion(operador, { ...datos, plan, causa, deshechas });
   }
 
+  /** Al regenerar otro mes, la partida que esta misma corrección asentó puede seguir: no se deshace ni se repite. */
+  private async notaYaAsentada({ evento, origenCorregido, reproceso }: Deshaciendo): Promise<boolean> {
+    if (!reproceso || !origenCorregido) return false;
+    const vigentes = await this.dependencias.origenes.vigentesDe(origenCorregido);
+    return vigentes.some((partida) => esLaNotaNuevaDe(partida, evento.id));
+  }
+
+  /** Solo vuelve a deshacer lo anterior que la regeneración dejó vigente; lo posterior y los costos no se tocan. */
+  private async deshacerSoloLoViejo(operador: Operador, { evento, plan }: Deshaciendo): Promise<Generado> {
+    const causa = { eventoId: evento.id, numero: evento.numero };
+    const datos = { plan: plan.cancelacion, causa, salvoLasPropias: true };
+    await this.canceladorDePartidas.cancelar(operador, datos);
+    return { estado: 'contabilizado', reprocesar: [] };
+  }
+
+  /** @returns cuántas partidas deshizo; los hechos posteriores que las perdieron quedan pendientes. */
+  private async deshacerPartidas(operador: Operador, datos: Deshaciendo, causa: Causa): Promise<number> {
+    const plan = datos.plan.cancelacion;
+    const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan, causa });
+    if (await devolverLoPosterior(this.dependencias, datos.evento, deshechas)) datos.alDevolverPendientes?.();
+    return deshechas.length;
+  }
+
+  /** Lo que no deshace como siempre; `null` si nada de eso aplica. */
+  private async porOtroCamino(operador: Operador, datos: Deshaciendo): Promise<Generado | null> {
+    const aparte = await this.fueraDelCaminoDeSiempre(operador, datos);
+    if (aparte) return aparte;
+    return (await this.notaYaAsentada(datos)) ? this.deshacerSoloLoViejo(operador, datos) : null;
+  }
+
   /** Lo que la apertura trajo y la corrección vieja ya reemplazada; `null` si sigue el camino de siempre. */
   private async fueraDelCaminoDeSiempre(operador: Operador, datos: Deshaciendo): Promise<Generado | null> {
-    const { plan, contexto, evento } = datos;
+    const { plan, evento } = datos;
     const { cancelacion } = plan;
     if (cancelacion.siLoRecogioLaApertura) return null;
     const anulando = { ...datos, cancelacion };
@@ -90,10 +123,10 @@ export class DeshacedorDeHecho {
       (await this.loRecogido.procesar(operador, anulando)) ??
       (await this.chequeLigado.procesar(operador, anulando)) ??
       (await this.posfechado.procesar(operador, anulando));
-    // Lo que Cultivos asignó desde este origen se vuelve a planear también al corregir lo recogido.
-    if (recogida && plan.tipo === 'correccion') {
-      const causa = { eventoId: evento.id };
-      await this.replaneador.replanear(operador, { origen: cancelacion.origen, causa, contexto });
+    // Lo que Cultivos asignó desde este origen se vuelve a planear solo si aquí se asentó la nota como quedó: rehacer la
+    // contraria no cambia lo que dice el origen, y replanear movería el costo (quizá de un ejercicio ya cerrado).
+    if (recogida?.asentoLaNotaNueva) {
+      await this.replanear(operador, datos, { origen: cancelacion.origen, causa: { eventoId: evento.id } });
     }
     return recogida ?? this.correccionReemplazada(datos);
   }
@@ -118,8 +151,7 @@ export class DeshacedorDeHecho {
     const partida = await partidaPorLaApertura(this.dependencias, cancelado);
     if (partida) return this.generadorDeHecho.generar(operador, { ...datos, partidas: [partida] });
     // La corrección quedó antes del inicio y sin partida nueva: el origen ya no tiene partida y sus costos cambian de Haber.
-    if (datos.origenCorregido)
-      await this.replaneador.replanear(operador, { origen: datos.origenCorregido, causa, contexto });
+    if (datos.origenCorregido) await this.replanear(operador, datos, { origen: datos.origenCorregido, causa });
     return { estado: estadoDeLaCancelacion(plan.cancelacion, deshechas, contexto.fechaDeInicio), reprocesar: [] };
   }
 
@@ -128,9 +160,18 @@ export class DeshacedorDeHecho {
     operador: Operador,
     datos: Deshaciendo & { plan: Extract<PlanDeHecho, { tipo: 'correccion' }>; causa: Causa },
   ): Promise<Generado> {
-    const { plan, contexto, causa } = datos;
+    const { plan, causa } = datos;
     const generado = await this.generadorDeHecho.generar(operador, { ...datos, partidas: [plan.partida] });
-    await this.replaneador.replanear(operador, { origen: plan.cancelacion.origen, causa, contexto });
+    await this.replanear(operador, datos, { origen: plan.cancelacion.origen, causa });
     return generado;
+  }
+
+  private async replanear(
+    operador: Operador,
+    { evento, contexto, alDevolverPendientes }: Deshaciendo,
+    pedido: { origen: OrigenDePartida; causa: Causa },
+  ): Promise<void> {
+    const datos = { ...pedido, contexto, desde: evento.numero };
+    if (await this.replaneador.replanear(operador, datos)) alDevolverPendientes?.();
   }
 }

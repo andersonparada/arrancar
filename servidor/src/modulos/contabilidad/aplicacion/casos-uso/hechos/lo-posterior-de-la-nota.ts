@@ -46,21 +46,28 @@ const DEJAN_CONCEPTOS: readonly string[] = [EVENTO_DE_RECLASIFICACION, CORRECCIO
 
 const SIN_CONTABILIZAR: readonly (EstadoDeHecho | null)[] = [null, 'pendiente', 'con_error'];
 
+/** Los que llegaron antes que el evento; sin su orden de llegada (en línea), todos los demás. */
+function anterioresA(todos: EventoConEstado[], { id, numero }: Pick<EventoParaRegla, 'id' | 'numero'>) {
+  if (numero !== undefined) return todos.filter(({ evento }) => evento.id !== id && (evento.numero ?? 0) < numero);
+  const posicion = todos.findIndex(({ evento }) => evento.id === id);
+  return posicion === -1 ? todos : todos.slice(0, posicion);
+}
+
 /**
  * Si un cambio de concepto o una corrección anterior de la nota sigue sin contabilizar y aún vale: no cuentan las
- * correcciones que no cambian nada contable ni lo que algo posterior ya reemplazó.
+ * correcciones que no cambian nada contable ni lo que algo posterior ya reemplazó. Con `desde`, solo los que llegaron
+ * después de ese orden.
  */
 export async function hayAnteriorPorContabilizar(
   { pendientes }: Pick<DependenciasDeHechos, 'pendientes'>,
-  { id }: Pick<EventoParaRegla, 'id'>,
-  { documentoId }: OrigenDePartida,
+  actual: Pick<EventoParaRegla, 'id' | 'numero'>,
+  { documentoId, desde = 0 }: Pick<OrigenDePartida, 'documentoId'> & { desde?: number },
 ): Promise<boolean> {
   const nombres = [EVENTO_DE_RECLASIFICACION, ...REEMPLAZAN];
   const todos = await pendientes.conDato(nombres, { llave: 'movimientoId', valor: documentoId });
-  const posicion = todos.findIndex(({ evento }) => evento.id === id);
-  const anteriores = posicion === -1 ? todos : todos.slice(0, posicion);
-  return anteriores.some(
+  return anterioresA(todos, actual).some(
     ({ evento, estado }) =>
+      (evento.numero ?? 0) >= desde &&
       SIN_CONTABILIZAR.includes(estado) &&
       DEJAN_CONCEPTOS.includes(evento.nombre) &&
       reemplaza(evento) &&

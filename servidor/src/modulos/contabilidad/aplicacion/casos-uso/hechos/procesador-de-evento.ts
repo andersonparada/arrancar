@@ -22,6 +22,8 @@ export interface OpcionesDeProceso {
   /** Un reproceso no veta: una cancelación en un período cerrado se convierte en reversa. */
   reproceso: boolean;
   contexto: ContextoDeReglas;
+  /** Se llama si al deshacer quedaron pendientes hechos posteriores (CT-ORI-u). */
+  alDevolverPendientes?: () => void;
 }
 
 /** Lo que se contabiliza de un evento: su plan ya ajustado al inicio. */
@@ -30,6 +32,7 @@ interface Contabilizacion {
   plan: PlanDeHecho;
   contexto: ContextoDeReglas;
   reproceso: boolean;
+  alDevolverPendientes?: () => void;
   /** El origen que este evento corrige, aunque el ajuste al inicio haya dejado el plan en cancelación. */
   origenCorregido: OrigenDePartida | null;
 }

@@ -77,9 +77,9 @@ export class CorreccionDeLoRecogido {
         candidatas: () => Promise.resolve(candidatasDeLoRegistrado(recogido.partidas, situacion)),
       });
     }
-    if (!asentada && !(await this.reemplazada(anulando)))
-      await this.generador.generar(operador, { eventoId: anulando.evento.id, planes: [nueva] });
-    return contabilizado;
+    if (asentada || (await this.reemplazada(anulando))) return contabilizado;
+    await this.generador.generar(operador, { eventoId: anulando.evento.id, planes: [nueva] });
+    return { ...contabilizado, asentoLaNotaNueva: true };
   }
 
   /** Las partidas de este mismo hecho que siguen vigentes. */

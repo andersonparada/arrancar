@@ -1,5 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
+import {
+  AltaPorContabilizar,
+  ReclasificacionAnteriorPorContabilizar,
+} from '../../../dominio/hechos/errores-de-hechos.js';
 import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import type { PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { HallazgoDeSalida } from '../../../dominio/hechos/salidas-de-la-puente.js';
@@ -9,6 +12,7 @@ import { CuentasDelOrigen } from './cuentas-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
 import { InversorDeSalida } from './inversor-de-salida.js';
+import { hayAnteriorPorContabilizar } from './lo-posterior-de-la-nota.js';
 import { ReclasificadorDeMovimiento } from './reclasificador-de-movimiento.js';
 import { ReclasificadorDelGasto } from './reclasificador-del-gasto.js';
 import { ResolutorDeSalidas } from './resolutor-de-salidas.js';
@@ -17,6 +21,8 @@ import type { Hecho, Omitida, Resuelta } from './salida-resuelta.js';
 
 export interface Generado {
   estado: EstadoDeHecho;
+  /** Una corrección de lo recogido por la apertura asentó en este acto la nota como quedó. */
+  asentoLaNotaNueva?: boolean;
   /** Si quedó sin partida y hay algo que revisar, por qué. */
   motivo?: string;
   /** El texto de un aviso, que se guarda aunque haya partida. */
@@ -118,8 +124,19 @@ export class GeneradorDeHecho {
     if (plan.salidaDePuente) return this.salidas.completar(plan, hecho);
     if (plan.haberDelOrigen) return this.reclasificador.completar(plan, hecho);
     if (plan.reclasificaElMovimiento) return this.movimientos.completar(plan, hecho);
+    await this.esperarLosCambiosDelOrigen(plan, hecho);
     const corregida = await corrector.completar(plan);
     return { partida: await this.cuentasDelOrigen.aplicar(await this.resolutor.completar(corregida, hecho)) };
+  }
+
+  /**
+   * Lo que sale de las cuentas de un movimiento espera a sus cambios de concepto anteriores: antes, no las diría.
+   *
+   * @throws ReclasificacionAnteriorPorContabilizar
+   */
+  private async esperarLosCambiosDelOrigen({ segunElOrigen }: PartidaPlanificada, { evento }: Hecho): Promise<void> {
+    if (segunElOrigen && (await hayAnteriorPorContabilizar(this.dependencias, evento, segunElOrigen.origen)))
+      throw new ReclasificacionAnteriorPorContabilizar();
   }
 
   /** Un reproceso no repite la partida que este evento ya tiene (al rearmar las aperturas se conservan algunas). */
