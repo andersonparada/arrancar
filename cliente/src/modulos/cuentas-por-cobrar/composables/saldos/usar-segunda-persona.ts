@@ -1,6 +1,7 @@
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiSaldos } from '../../servicios/saldos.api';
 import type { AccionAutorizable } from '../../servicios/tipos-de-caja';
+import type { CobroDirectoPorAutorizar } from '../../servicios/tipos-de-cobro-directo';
 import type { SolicitudDeDevolucion } from '../../servicios/tipos-de-saldos';
 import { usarAutorizacion } from '../usar-autorizacion';
 
@@ -9,6 +10,7 @@ export interface PeticionDeSegundaPersona {
   monto: string | null;
   hashDeOperacion?: string;
   devolucion?: SolicitudDeDevolucion;
+  cobroDirecto?: CobroDirectoPorAutorizar;
   /** Qué va a pasar, en una frase para quien autoriza. */
   resumen: string;
   detalle?: string;

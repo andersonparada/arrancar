@@ -131,6 +131,23 @@ const contado = (ventas: VentaSinCaja[]) =>
     referencia: v.referenciaDeDevolucion,
   }));
 
+const COLUMNAS_DE_JUNTOS = [
+  fecha('fecha', 'Fecha'),
+  texto('cliente', 'Cliente'),
+  texto('recibos', 'Recibos'),
+  texto('cantidad', 'Cobros'),
+  dinero('total', 'Total'),
+];
+
+const juntos = (lista: CobradoSinCajaNiBanco['juntosSobreElTope']) =>
+  filasDe(lista, (j) => ({
+    fecha: j.fecha,
+    cliente: j.clienteNombre,
+    recibos: j.recibos,
+    cantidad: String(j.cantidad),
+    total: j.total,
+  }));
+
 /** Los listados del reporte; los vacíos no salen. */
 export function seccionesDeDetalle(reporte: CobradoSinCajaNiBanco, enFecha: Fecha) {
   return [
@@ -145,6 +162,7 @@ export function seccionesDeDetalle(reporte: CobradoSinCajaNiBanco, enFecha: Fech
       COLUMNAS_DE_COBRO,
       cobros(reporte.rechazadosDePeriodosAnteriores, enFecha),
     ),
+    seccionDe('Mismo cliente y día: juntos pasan del tope', COLUMNAS_DE_JUNTOS, juntos(reporte.juntosSobreElTope)),
     seccionDe('Devoluciones', COLUMNAS_DE_DEVOLUCION, devoluciones(reporte.devoluciones, enFecha)),
     seccionDe('Ventas de contado sin caja', COLUMNAS_DE_CONTADO, contado(reporte.contadoSinCaja.ventas)),
   ].filter(({ tabla }) => tabla.secciones.some(({ filas }) => filas.length > 0));

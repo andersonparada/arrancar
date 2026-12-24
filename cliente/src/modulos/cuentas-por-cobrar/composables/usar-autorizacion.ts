@@ -2,6 +2,7 @@ import { ref } from 'vue';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiCaja } from '../servicios/caja.api';
 import type { AccionAutorizable } from '../servicios/tipos-de-caja';
+import type { CobroDirectoPorAutorizar } from '../servicios/tipos-de-cobro-directo';
 import type { SolicitudDeDevolucion } from '../servicios/tipos-de-saldos';
 
 /** Lo que se autoriza: la operación, para que la autorización sirva solo para ella. */
@@ -13,6 +14,8 @@ export interface OperacionPorAutorizar {
   hashDeOperacion?: string | undefined;
   /** La devolución tal como se va a registrar. */
   devolucion?: SolicitudDeDevolucion | undefined;
+  /** El cobro directo tal como se va a registrar. */
+  cobroDirecto?: CobroDirectoPorAutorizar | undefined;
   /** Qué va a pasar, en una frase para quien autoriza. */
   resumen: string;
   /** Los datos que escribe el servidor para quien autoriza. */
@@ -94,6 +97,7 @@ const PIDEN_AUTORIZACION = [
   'autorizacion_requerida',
   'devolucion_directa_sin_segunda_persona',
   'devolucion_requiere_otra_persona',
+  'cobro_directo_sin_segunda_persona',
 ];
 
 /**

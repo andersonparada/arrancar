@@ -196,6 +196,9 @@ export interface SolicitudDeCobro {
   anticipo?: AnticipoSolicitado;
   claseDelSaldoAFavor?: ClaseDeRecibo;
   diferenciasMenores?: { cargoId: string; monto: string }[];
+  /** La genera la pantalla al abrir y no cambia al reintentar. */
+  claveDeIdempotencia?: string;
+  autorizacionId?: string;
 }
 
 /** Un cliente para elegir a quién se le cobra. */

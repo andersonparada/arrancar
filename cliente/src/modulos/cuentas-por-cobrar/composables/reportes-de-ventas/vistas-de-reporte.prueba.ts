@@ -41,6 +41,7 @@ const directos = {
       rechazadoPor: 'Berta',
     },
   ],
+  juntosSobreElTope: [],
   totalesPorClase: {
     formal: { cobros: '0.00', contadoSinCaja: '0.00' },
     control: { cobros: '10.00', contadoSinCaja: '3.00' },

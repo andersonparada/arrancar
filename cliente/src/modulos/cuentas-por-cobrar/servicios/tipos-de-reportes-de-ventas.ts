@@ -115,4 +115,12 @@ export interface CobradoSinCajaNiBanco {
     sobrantesAlDepositar: CantidadYTotal;
   };
   avisos: string[];
+  /** Varios cobros directos del mismo cliente y día que juntos pasan del tope. */
+  juntosSobreElTope: {
+    clienteNombre: string;
+    fecha: string;
+    cantidad: number;
+    total: string;
+    recibos: string;
+  }[];
 }
