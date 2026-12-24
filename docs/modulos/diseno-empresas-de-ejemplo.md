@@ -74,7 +74,7 @@ paga directo sin autorización (art. 46).
 | Finca | `cultivos.jornales.factor_de_prestaciones` | 30.55 |
 | Finca | `cultivos.jornales.factor_de_cuotas_patronales` | **10.67** (solo IGSS; sin IRTRA ni INTECAP) |
 | Finca, datos patronales | `aplicaIntecap` | Apagado. Motivo: «Menos de 10 trabajadores permanentes, es decir, con más de un año sin interrupción (Decreto 17-72, art. 28)». Los 12 entraron el 2 de noviembre |
-| Finca, datos patronales | `aplicaIrtra` (**no existe**: lo agrega PL-IRTRA) | Apagado. Motivo: «Actividad agrícola, no afecta al impuesto del IRTRA (Acuerdo 3-2024 de su Junta Directiva)» |
+| Finca, datos patronales | `aplicaIrtra` (lo agregó PL-IRTRA) | Apagado. Motivo: «Actividad agrícola, no afecta al impuesto de recreación» (dictamen del contador, ajuste 4) |
 | Finca y comercio | `cuentas-por-cobrar.cobros.tope_directo` | 5,000.00. Es auditada. Motivo: «Cubre la venta diaria; lo mayor lo autoriza otra persona» |
 
 - Son datos de la demo: **ningún valor de fábrica cambia**.
@@ -506,7 +506,7 @@ Contabilidad para sus ventas.
 
 `src/pruebas-api/soporte` sirve de modelo, pero **no se importa**: usa `expect` y a veces SQL de propietario. Rigen los límites de siempre: funciones de 25 líneas y archivos de 200.
 
-**Migraciones:** ninguna. Si un paso descubriera que falta algo, los números libres hoy son Planilla `0126` (lo usaría PL-IRTRA), Cultivos `0077`, Contabilidad `0034`, Ventas y cobros `0038`, Inventarios `0039`, Bancos `0053`, Libro de compras `0048`, Libro de
+**Migraciones:** ninguna. Si un paso descubriera que falta algo, los números libres hoy son Planilla `0127` (PL-IRTRA usó el `0126`), Cultivos `0077`, Contabilidad `0034`, Ventas y cobros `0038`, Inventarios `0039`, Bancos `0053`, Libro de compras `0048`, Libro de
 ventas `0011` y core `0046`. **Un defecto de la aplicación no se arregla dentro de DEMO**: se anota y va en su propio paso.
 
 ### 13. Pasos
@@ -515,7 +515,7 @@ ventas `0011` y core `0046`. **Un defecto de la aplicación no se arregla dentro
 |---|---|---|---|
 | **DEMO-1** | Órdenes, barreras, bases, `demo:servir`, **prueba con un celular real**, calendario, identidades, cliente y las tres cuentas vacías con sus usuarios. **Hecho (2026-12-23), salvo el celular.** Decisiones: B2 rechaza además una conexión con parámetros; `demo:servir` compila la PWA con `vite build`, escucha solo en `127.0.0.1` y retiene una conexión, para que reponer y borrar se nieguen con ella abierta; soporte es `soportedemo`, con una contraseña al azar que no se guarda; el rol del dueño conserva el nombre «Propietario»; la sección fiscal rige «desde el inicio»; la siembra del superacceso pasó a `core/identidad/sembrar-superacceso.ts`. Pendientes: **prueba en un celular real (dueño)**, con `adb reverse tcp:3110 tcp:3110` desde Windows (lo explica `demo:servir`; desde Windows ya responde `localhost:3110`); en DEMO-2 y 3, asignar finca, grupos, cajas y bodegas a cada usuario, poner la configuración por empresa (tope directo, tarifas) y las funciones de Ventas y cobros, y revisar que quien autoriza como segunda persona pueda hacerlo recién creado y con la contraseña que le puso el dueño; las órdenes en `CLAUDE.md` las anota el coordinador | — | 1) barreras y bases; 2) servir y prueba del celular; 3) calendario e identidades; 4) cuentas, roles y usuarios |
 | **DEMO-3** | Comercio y su comprobación | 1 | 1) catálogos y saldos iniciales; 2) compras y ventas; 3) cobros, depósitos y caja; 4) comprobación |
-| **PL-IRTRA** | Paso de Planilla, fuera de DEMO: casilla `aplicaIrtra` por empresa (punto 18) | — | 1) servidor y migración; 2) pantalla |
+| **PL-IRTRA** | Paso de Planilla, fuera de DEMO: casilla `aplicaIrtra` por empresa (punto 18). **Hecho (2026-12-23).** Decisiones: igual que el INTECAP (nace encendida, sin vigencia; el motivo, de 10 a 300, solo se guarda apagada; el guardado exige `aplicaIrtra`); migración `0126`; apagada, no hay línea de IRTRA en recibos ni finiquitos ni entra en las cuotas omitidas; el aviso a la actividad agrícola sale de los datos patronales guardados, haya o no trabajadores, y no bloquea; quedan aclaradas las ayudas del factor de cuotas de Cultivos y de `param.irtra_pct` y `param.intecap_pct`. Pendientes: **confirmar el Acuerdo 3-2024 del IRTRA** (una persona, antes de enseñar la finca); las planillas y finiquitos calculados y sin aprobar conservan sus cifras hasta calcularse de nuevo (como con el INTECAP); la contingencia usa la casilla de hoy también para los períodos anteriores (como el INTECAP); DEMO-2 apaga la casilla de la finca | — | 1) servidor y migración; 2) pantalla |
 | **DEMO-2** | Finca y su comprobación | 1, 3 y PL-IRTRA | 1) catálogos, parcelas y saldos iniciales; 2) siembras, compras y cosechas; 3) cuadrilla, planillas y aguinaldo; 4) ventas, cobros e impuestos; 5) comprobación; 6) S-1 |
 | **DEMO-4** | Oficina y su comprobación | 1 y 2 | 1) nomenclatura, enlaces y apertura; 2) meses de A y su bandeja; 3) C; 4) cierres y comprobación; 5) B |
 | **DEMO-5** | Unir: las tres juntas, copia y reposición, hoja de cifras y tiempo medido | 2, 3 y 4 | 1) orden completa; 2) copia y hoja de cifras |

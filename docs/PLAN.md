@@ -8253,3 +8253,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   en un celular real.
 - **2026-12-23 — DEMO, cifras revisadas.** Contador, agrónomo y abogado laboral: finca sin IRTRA (M-1 gana 8,193.72; banco 27,823.63), Bono 14 de la cuadrilla en julio, cosecha del maíz en noviembre, asuetos y pagos de enero. Comercio y
   oficina no cambian. Se propone el paso PL-IRTRA (casilla por empresa) antes de la finca. Detalle en `docs/modulos/diseno-empresas-de-ejemplo.md`, punto 18.
+- **2026-12-23 — Planilla PL-IRTRA (casilla del IRTRA por empresa).** «La empresa paga IRTRA» en Datos patronales, con motivo al apagarla (migración `0126` de Planilla; nace encendida, así que las empresas de hoy no cambian). La respetan el recibo, el finiquito,
+  las cuotas omitidas y la contingencia; lo aprobado no se recalcula. Aviso a la actividad agrícola que la deja encendida. **Pendiente:** confirmar el Acuerdo 3-2024 del IRTRA antes de enseñar la finca; PL-INTECAP sigue para después de la demo. Detalle en
+  `docs/modulos/diseno-empresas-de-ejemplo.md`, punto 13.
