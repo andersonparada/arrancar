@@ -15,11 +15,14 @@ export type DependenciasDeCorregir = DependenciasDeDepositar &
     permisosDeUsuario: PermisosDeUsuario;
   };
 
-/** Quien autoriza corregir necesita poder anular un depósito y poder depositar. */
+/** Corregir, y autorizarlo, pide poder anular un depósito y poder depositar. */
 const PERMISOS_PARA_CORREGIR = [
   'cuentas-por-cobrar.cobros.anular-deposito-de-efectivo',
   'cuentas-por-cobrar.cobros.depositar-efectivo',
 ];
+
+export const puedeCorregirDepositos = (asignaciones: Parameters<typeof tienePermiso>[0]): boolean =>
+  PERMISOS_PARA_CORREGIR.every((permiso) => tienePermiso(asignaciones, permiso));
 
 /** La caja donde viven las autorizaciones de lo que no pasa por caja. */
 export async function cajaDirectaDe(cajas: Pick<ConsultasDeCajas, 'listar'>) {
@@ -49,6 +52,6 @@ export async function autorizarCorreccion(
     montoEnCentavos: plan.calculado.totalDeRecibosCentavos,
   });
   const suyos = await dependencias.permisosDeUsuario.enCuenta(autorizadaPor, operador.cuentaId);
-  if (!PERMISOS_PARA_CORREGIR.every((permiso) => tienePermiso(suyos, permiso))) throw new AutorizadorSinPermiso();
+  if (!puedeCorregirDepositos(suyos)) throw new AutorizadorSinPermiso();
   return autorizacionId;
 }

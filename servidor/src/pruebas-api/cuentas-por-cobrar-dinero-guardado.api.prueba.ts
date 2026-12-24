@@ -10,6 +10,7 @@ import { AUTORIZACIONES, autorizarVenta, P, VENTAS, ventaDe } from './ventas-y-c
 import { CONTRASENA_DE_PRUEBA } from './soporte/escenarios.js';
 import {
   anular,
+  auditoria,
   crearPersona,
   darCaja,
   deCien,
@@ -67,11 +68,15 @@ describe('depositar las ventas de contado sin caja', () => {
     expect(deposito.cuerpo).toMatchObject({
       totalDeRecibos: '150.00',
       montoSinRecibo: '150.00',
-      habiaSinRecibo: '200.00',
       excesoSobreLoGuardado: '0.00',
       sobreElTopeDeHoy: '0.00',
       recibos: [],
     });
+    // El resto que había es un saldo: queda en la auditoría y no sale en la API, que solo pide ver recibos.
+    expect(deposito.cuerpo).not.toHaveProperty('habiaSinRecibo');
+    expect((await e.dueno.get(DEPOSITOS)).cuerpo.filas[0]).not.toHaveProperty('habiaSinRecibo');
+    const rastro = await auditoria(deposito.cuerpo.id);
+    expect(rastro[0]?.anterior).toMatchObject({ habiaSinRecibo: '200.00' });
     expect(await tope()).toBe('50.00');
     expect((await depositar('50.01')).cuerpo.error.codigo).toBe('sin_recibo_sobre_el_tope');
 
@@ -125,6 +130,20 @@ describe('corregir un depósito', () => {
     expect(Number(await saldoGuardado())).toBe(antes - 150);
     expect((await corregir({})).cuerpo.error.codigo).toBe('deposito_ya_anulado');
     anterior = nuevo.cuerpo;
+  });
+
+  it('quien no puede corregir no mide nada al pedir la autorización', async () => {
+    // Quien solo vende no anula depósitos ni deposita.
+    const respuesta = await e.sinControl.post(AUTORIZACIONES, {
+      ...{ cajaId: e.cajaDirectaId, accion: 'corregir_deposito', usuario: otraPersona },
+      contrasena: CONTRASENA_DE_PRUEBA,
+      correccionDeDeposito: {
+        ...{ depositoId: anterior.id, cuentaBancariaId, motivoDeCorreccion: 'x', cobroIds: [] },
+        ...{ montoSinRecibo: '999999.00', montoDepositado: '999999.00' },
+      },
+    });
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(403);
+    expect(respuesta.cuerpo.error.codigo).toBe('sin_permiso');
   });
 
   it('cambiar el total pide la autorización de otra persona, ligada a esa corrección', async () => {

@@ -2,7 +2,7 @@ import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { DepositoDeEfectivo } from '../../dominio/cobros/deposito-de-efectivo.js';
 import type { FilaDeDeposito, ReciboDeUnDeposito, ReciboPendiente } from '../puertos/puertos-de-depositos.js';
 
-/** El depósito como viaja en la API y en la auditoría; el dinero va como texto con dos decimales. */
+/** El depósito como viaja en la API; el dinero va como texto con dos decimales. */
 export interface DatosDeDepositoDto {
   id: string;
   cuentaBancariaId: string;
@@ -14,7 +14,6 @@ export interface DatosDeDepositoDto {
   motivoDeDiferencia: string | null;
   referencia: string | null;
   montoSinRecibo: string;
-  habiaSinRecibo: string | null;
   excesoSobreLoGuardado: string;
   sobreElTopeDeHoy: string;
   motivoDeExceso: string | null;
@@ -62,7 +61,6 @@ export function datosDeDepositoDto(deposito: DepositoDeEfectivo): DatosDeDeposit
     motivoDeDiferencia: deposito.motivoDeDiferencia,
     referencia: deposito.referencia,
     montoSinRecibo: deCentavos(deposito.montoSinReciboCentavos),
-    habiaSinRecibo: deposito.habiaSinReciboCentavos === null ? null : deCentavos(deposito.habiaSinReciboCentavos),
     excesoSobreLoGuardado: deCentavos(deposito.excesoCentavos),
     sobreElTopeDeHoy: deCentavos(deposito.sobreElTopeCentavos),
     motivoDeExceso: deposito.motivoDeExceso,
@@ -71,6 +69,15 @@ export function datosDeDepositoDto(deposito: DepositoDeEfectivo): DatosDeDeposit
     estado: deposito.estado,
     cobroIds: deposito.cobroIds,
   };
+}
+
+/**
+ * El depósito como se guarda en la auditoría: además, el resto que había sin recibo. Es un saldo, por eso no sale en la
+ * API, que solo pide ver recibos.
+ */
+export function depositoAuditado(deposito: DepositoDeEfectivo) {
+  const habia = deposito.habiaSinReciboCentavos;
+  return { ...datosDeDepositoDto(deposito), habiaSinRecibo: habia === null ? null : deCentavos(habia) };
 }
 
 export function depositoDto(fila: FilaDeDeposito): DepositoDeEfectivoDto {

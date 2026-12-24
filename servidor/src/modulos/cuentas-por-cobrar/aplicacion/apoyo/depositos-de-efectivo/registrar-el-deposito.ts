@@ -5,7 +5,7 @@ import {
 } from '../../../dominio/cobros/deposito-de-efectivo.js';
 import { DatoDeCobroFaltante } from '../../../dominio/cobros/errores-de-cobros.js';
 import { ReciboNoDepositable } from '../../../dominio/cobros/errores-de-depositos.js';
-import { datosDeDepositoDto } from '../../dto/deposito-de-efectivo.dto.js';
+import { depositoAuditado } from '../../dto/deposito-de-efectivo.dto.js';
 import { RECURSO_DE_DEPOSITOS, type DependenciasDeDepositar } from './dependencias-de-depositos.js';
 
 /** Lo que llega de la pantalla o de la API; el dinero va como texto con dos decimales. */
@@ -72,7 +72,7 @@ export async function registrarElDeposito(
     cobroIds: pedido.cobroIds,
   };
   await guardarYLigar(depositos, deposito);
-  const anterior = datosDeDepositoDto(deposito);
+  const anterior = depositoAuditado(deposito);
   await auditoria.registrar({ recurso: RECURSO_DE_DEPOSITOS, registroId: id, accion: 'crear', anterior });
   return id;
 }

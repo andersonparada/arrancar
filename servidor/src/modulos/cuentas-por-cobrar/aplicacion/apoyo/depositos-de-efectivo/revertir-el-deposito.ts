@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { DepositoDeEfectivo } from '../../../dominio/cobros/deposito-de-efectivo.js';
-import { datosDeDepositoDto } from '../../dto/deposito-de-efectivo.dto.js';
+import { depositoAuditado } from '../../dto/deposito-de-efectivo.dto.js';
 import { RECURSO_DE_DEPOSITOS, type DependenciasDeDepositar } from './dependencias-de-depositos.js';
 
 export interface ReversaDeDeposito {
@@ -20,7 +20,7 @@ export async function revertirElDeposito(
   const hoy = await reloj.hoy(operador);
   await auditoria.registrar({
     ...{ recurso: RECURSO_DE_DEPOSITOS, registroId: id, accion: 'anular', motivo },
-    anterior: datosDeDepositoDto(deposito),
+    anterior: depositoAuditado(deposito),
   });
   const { fecha: fechaDeReversa } = await banco.anular(operador, {
     ...{ depositoId: id, movimientoId, motivo, fecha: fechaExacta ?? hoy },
