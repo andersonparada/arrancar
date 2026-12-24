@@ -31,6 +31,8 @@ export interface DocumentoPorCobrarDto extends DatosDeDocumentoDto {
   clienteNombre: string;
   aplicado: string;
   saldo: string;
+  /** Solo en un saldo inicial: lo cobrado o rebajado antes de la fecha de inicio; nulo en los demás. */
+  rebajadoAntesDelInicio: string | null;
   /** Un cargo vigente con saldo cuyo vencimiento ya pasó. */
   vencido: boolean;
   /** Solo en la ficha de lo devuelto de un cheque rechazado. */
@@ -60,7 +62,8 @@ export function datosDeDocumentoDto(documento: DocumentoPorCobrar): DatosDeDocum
   };
 }
 
-export function dtoDeFila({ documento, clienteNombre, aplicadoCentavos, saldoCentavos }: FilaDeDocumento, hoy: string) {
+export function dtoDeFila(fila: FilaDeDocumento, hoy: string) {
+  const { documento, clienteNombre, aplicadoCentavos, saldoCentavos, rebajadoAntesCentavos = null } = fila;
   const vencido =
     documento.estado === 'vigente' &&
     documento.clase === 'cargo' &&
@@ -72,6 +75,7 @@ export function dtoDeFila({ documento, clienteNombre, aplicadoCentavos, saldoCen
     clienteNombre,
     aplicado: deCentavos(aplicadoCentavos),
     saldo: deCentavos(saldoCentavos),
+    rebajadoAntesDelInicio: rebajadoAntesCentavos === null ? null : deCentavos(rebajadoAntesCentavos),
     vencido,
   } satisfies DocumentoPorCobrarDto;
 }

@@ -37,6 +37,8 @@ export interface DocumentoPorCobrar {
   aplicado: string;
   /** En un cargo, lo que falta cobrar; en un abono, lo que le queda libre. */
   saldo: string;
+  /** Solo en un saldo inicial: lo cobrado o rebajado antes de la fecha de inicio. */
+  rebajadoAntesDelInicio?: string | null;
   contrasenaDelCliente: string | null;
   fechaDeContrasena: string | null;
   fechaProbableDePago: string | null;

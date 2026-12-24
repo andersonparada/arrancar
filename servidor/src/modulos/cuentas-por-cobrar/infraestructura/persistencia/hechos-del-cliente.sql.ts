@@ -37,12 +37,16 @@ const documentos = (clienteId: string): SQL => sql`
 
 const BAJA_DEL_COBRO = 'coalesce(c.fecha_de_anulacion, c.fecha_de_rechazo)';
 
+/** `cobro_rechazado` avisa que su baja no es una anulación; quien lee lo separa en «Cobro» y «Cheque rechazado». */
+const CONCEPTO_DEL_COBRO = `case when c.forma = 'cuenta_de_apertura' then 'apertura'
+  when c.estado = 'rechazado' then 'cobro_rechazado' else 'cobro' end`;
+
 /** La retención baja un cargo: cuenta desde que ese cargo está en la cartera, aunque el recibo sea anterior. */
 const INICIO_DE_RETENCION = `greatest(c.fecha, ${DIA_DE_ENTRADA('d')})`;
 const BAJA_DE_RETENCION = `greatest(least(c.fecha_de_anulacion, ${diaDeGuatemala('r.actualizado_en')}), ${INICIO_DE_RETENCION})`;
 
 const cobrosYRetenciones = (clienteId: string): SQL => sql`
-  select 'c' || c.id, c.fecha, 'cobro', ${sql.raw(RECIBO)}, ${sql.raw(CLASE_DEL_RECIBO)}, -c.monto,
+  select 'c' || c.id, c.fecha, ${sql.raw(CONCEPTO_DEL_COBRO)}, ${sql.raw(RECIBO)}, ${sql.raw(CLASE_DEL_RECIBO)}, -c.monto,
     case when c.estado <> 'vigente' then ${sql.raw(BAJA_DEL_COBRO)} end
   from cuentas_por_cobrar.cobros c where c.cliente_id = ${clienteId} and c.monto > 0
   union all

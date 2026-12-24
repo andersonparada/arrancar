@@ -11,6 +11,8 @@ const CONCEPTOS = {
   nota: 'Nota',
   sustitucion: 'Sustituido por factura',
   cobro: 'Cobro',
+  apertura: 'Cuenta de apertura (sin dinero)',
+  rechazo: 'Cheque rechazado',
   retencion: 'Retención',
   cruce: 'Cruce de saldo',
   traslado: 'Abono trasladado del comprobante',
@@ -52,7 +54,7 @@ export function hojaDeEstadoDeCuenta(estado: EstadoDeCuentaDto): HojaDeReporte {
     ],
     filas: estado.lineas.map((linea) => ({
       ...conClase(linea),
-      concepto: `${linea.esAnulacion ? 'Anulación de: ' : ''}${CONCEPTOS[linea.concepto]}`,
+      concepto: `${linea.esAnulacion && linea.concepto !== 'rechazo' ? 'Anulación de: ' : ''}${CONCEPTOS[linea.concepto]}`,
     })),
     notas: notasDelEstado(estado),
   };

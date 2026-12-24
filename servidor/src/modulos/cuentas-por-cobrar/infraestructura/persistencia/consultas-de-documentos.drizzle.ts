@@ -105,6 +105,7 @@ function aFila({ clienteNombre, aplicadoTexto, saldoTexto, ...fila }: FilaLeida)
     documento: mapeadorDeDocumentoPorCobrar.aDominio(fila),
     clienteNombre,
     aplicadoCentavos: aCentavos(aplicadoTexto),
+    rebajadoAntesCentavos: fila.saldoAlInicio === null ? null : aCentavos(fila.total) - aCentavos(fila.saldoAlInicio),
     saldoCentavos: aCentavos(saldoTexto),
   };
 }

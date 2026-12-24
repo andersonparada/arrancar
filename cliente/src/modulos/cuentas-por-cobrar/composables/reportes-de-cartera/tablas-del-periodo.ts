@@ -17,6 +17,8 @@ const CONCEPTOS = {
   nota: 'Nota',
   sustitucion: 'Sustituido por factura',
   cobro: 'Cobro',
+  apertura: 'Cuenta de apertura (sin dinero)',
+  rechazo: 'Cheque rechazado',
   retencion: 'Retención',
   cruce: 'Cruce de saldo',
   traslado: 'Abono trasladado del comprobante',
@@ -40,7 +42,8 @@ const COLUMNAS_DEL_ESTADO = [
 function filasDelEstado({ desde, hasta, lineas, saldoAnterior, saldoFinal }: EstadoDeCuenta): FilaDeCartera[] {
   const movimientos = filasDe(lineas, (linea) => ({
     fecha: linea.fecha,
-    concepto: `${linea.esAnulacion ? 'Anulación de: ' : ''}${CONCEPTOS[linea.concepto]}`,
+    // La baja de un cheque rechazado no es una anulación: se llama por su nombre.
+    concepto: `${linea.esAnulacion && linea.concepto !== 'rechazo' ? 'Anulación de: ' : ''}${CONCEPTOS[linea.concepto]}`,
     documento: linea.documento,
     clase: NOMBRES_DE_CLASE[linea.clase],
     cargo: linea.cargo === '0.00' ? null : linea.cargo,

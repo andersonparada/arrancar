@@ -8,6 +8,8 @@ export interface FilaDeDocumento {
   aplicadoCentavos: number;
   /** En un cargo, lo que falta cobrar; en un abono, lo que le queda libre. */
   saldoCentavos: number;
+  /** Solo en un saldo inicial: lo que ya venía cobrado o rebajado cuando se cargó. */
+  rebajadoAntesCentavos?: number | null;
 }
 
 /** De qué cheque y de qué devolución nació un cargo por lo devuelto. */

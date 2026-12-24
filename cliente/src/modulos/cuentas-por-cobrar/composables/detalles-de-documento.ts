@@ -46,11 +46,19 @@ export function detallesDeFicha(documento: DocumentoPorCobrar): DetalleDeRegistr
   ];
 }
 
+/** En un saldo inicial, lo que ya venía cobrado o aplicado cuando se cargó; sin nada, no sale. */
+function detalleDeLoAnterior({ clase, rebajadoAntesDelInicio }: DocumentoPorCobrar): DetalleDeRegistro[] {
+  if (!rebajadoAntesDelInicio || rebajadoAntesDelInicio === '0.00') return [];
+  const hecho = clase === 'cargo' ? 'Cobrado o rebajado' : 'Aplicado';
+  return [{ etiqueta: `${hecho} antes de la fecha de inicio`, valor: formatearMonto(rebajadoAntesDelInicio) }];
+}
+
 /** Los montos de la ficha; en un abono, lo «aplicado» es lo que ya repartió entre cargos. */
 export function detallesDeMontos(documento: DocumentoPorCobrar): DetalleDeRegistro[] {
   const esCargo = documento.clase === 'cargo';
   return [
     { etiqueta: 'Total', valor: formatearMonto(documento.total) },
+    ...detalleDeLoAnterior(documento),
     { etiqueta: esCargo ? 'Cobrado o rebajado' : 'Aplicado a cargos', valor: formatearMonto(documento.aplicado) },
     { etiqueta: esCargo ? 'Saldo por cobrar' : 'Libre para aplicar', valor: formatearMonto(documento.saldo) },
   ];

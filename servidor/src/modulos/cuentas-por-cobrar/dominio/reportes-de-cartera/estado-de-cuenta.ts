@@ -5,6 +5,8 @@ export const CONCEPTOS_DEL_ESTADO = [
   'nota',
   'sustitucion',
   'cobro',
+  'apertura',
+  'rechazo',
   'retencion',
   'cruce',
   'traslado',

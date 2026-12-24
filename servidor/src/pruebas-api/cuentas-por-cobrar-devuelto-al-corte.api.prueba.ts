@@ -17,6 +17,10 @@ describe('lo devuelto de un cheque rechazado en los reportes', () => {
 
     expect(await d.deudaAl(haceDias(11))).toBe('0.00');
     expect(await d.deudaAl(haceDias(10))).toBe('12000.00');
+    const estado = await d.reporte(
+      `estado-de-cuenta?clienteId=${d.e.clienteId}&desde=${haceDias(60)}&mostrarAnulados=true`,
+    );
+    expect(estado.lineas).toContainEqual(expect.objectContaining({ concepto: 'rechazo', esAnulacion: true }));
     const saldos = await d.reporte(`saldos-por-cliente?clienteId=${d.e.clienteId}`);
     expect(saldos.totales).toMatchObject({ porCobrar: '12000.00', devueltoDeCheques: '2000.00' });
     expect((await d.reporte(`antiguedad?clienteId=${d.e.clienteId}`)).totales.devueltoDeCheques).toBe('2000.00');
