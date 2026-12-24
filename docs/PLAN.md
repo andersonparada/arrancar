@@ -8248,3 +8248,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   minutos y seis pasos (DEMO-1 a DEMO-6). Sin migraciones ni código todavía. Detalle y preguntas abiertas en `docs/modulos/diseno-empresas-de-ejemplo.md`.
 - **2026-12-23 — DEMO, diseño corregido.** Con los dictámenes del contador, el agrónomo, el abogado laboral y el arquitecto, y la decisión del representante: séptimo en los jornales anteriores a Planilla, aguinaldo pagado, retención e IVA en la oficina, una
   empresa sobre utilidades, celular por cable USB y `--dia` de enero de 2027. INTECAP agrícola (C14) aclarado en `diseno-planilla.md`; la semilla no cambia.
+- **2026-12-23 — DEMO-1 (órdenes, bases y cuentas de la demo).** `npm run demo:cargar|comprobar|reponer|servir|borrar -w servidor`: base propia `arrancar_demo` (y su copia), barreras B1 a B7, calendario, datos inventados y las tres cuentas
+  vacías con sus empresas, régimen, roles y siete usuarios, todo por la API y comprobado. `DEMO_CONTRASENA` en el `.env`. Celular por cable: `adb reverse tcp:3110 tcp:3110` en Windows (lo explica `demo:servir`). **Pendiente del dueño:** probarlo
+  en un celular real.
