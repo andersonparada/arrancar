@@ -21,6 +21,11 @@ export interface TrabajadorDeLaborDto {
   monto: string | null;
   prestaciones: string | null;
   cuotasPatronales: string | null;
+  /** Solo quien viene de Planilla: de él no hay DPI ni dinero. */
+  trabajadorId: string | null;
+  parte: string | null;
+  horas: string | null;
+  unidades: string | null;
 }
 
 /** Una labor tal como se ve en pantalla. El dinero va como texto y es nulo para quien no tiene `costos.ver`. */
@@ -55,6 +60,10 @@ export interface LaborDto {
   estado: 'vigente' | 'anulada';
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
+  /** `planilla`: se anotó en «El día de la cuadrilla», la paga Planilla y se corrige allí. */
+  origenDeJornales: 'cultivos' | 'planilla';
+  unidad: string | null;
+  unidades: string | null;
   trabajadores: TrabajadorDeLaborDto[];
   avisos: AvisoDeLabor[];
 }

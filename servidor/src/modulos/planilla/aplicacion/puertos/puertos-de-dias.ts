@@ -1,3 +1,5 @@
+import type { LugarDeTarjeta } from '../../dominio/dias-de-cuadrilla/lugar-de-la-tarjeta.js';
+import type { DestinoDeLabor } from '../../dominio/datos-de-labor.js';
 import type { Jornada, TipoDePago } from '../../dominio/datos-de-puesto.js';
 import type { FiestaParaAsuetos } from '../../dominio/asuetos-por-fiesta-local.js';
 import type * as dia from '../../dominio/dias-de-cuadrilla/datos-del-dia.js';
@@ -42,6 +44,9 @@ export interface FilaDeTarjeta extends FilaDelDetalle {
   totalDelGrupo: string | null;
   descripcion: string;
   textoDelLugar: string | null;
+  /** `cultivos` si es de una siembra; va junto con `lugar`. */
+  moduloDeRubro: 'cultivos' | null;
+  lugar: LugarDeTarjeta | null;
 }
 
 export interface FilaDeRenglon extends FilaDelDetalle {
@@ -118,6 +123,8 @@ export interface CondicionDelDia {
 }
 
 export interface FormaLeida extends FormaDelDia {
+  laborId: string;
+  destinoDelCosto: DestinoDeLabor | null;
   variante: string | null;
   activa: boolean;
 }
@@ -168,7 +175,10 @@ export interface CuadrillaDeLaPropuesta {
   fecha: string;
 }
 
-export type FormaPropuesta = Omit<FormaDeLaPantalla, 'tienePrecio'> & { usaJornalDeLaPersona: boolean };
+export type FormaPropuesta = Omit<FormaDeLaPantalla, 'tienePrecio' | 'enSiembra'> & {
+  usaJornalDeLaPersona: boolean;
+  laborId: string;
+};
 
 export interface ConsultasDeLaPropuesta {
   /** La gente de los últimos cinco días anotados y las altas posteriores; sin días, la de su finca y grupo (§8.3). */

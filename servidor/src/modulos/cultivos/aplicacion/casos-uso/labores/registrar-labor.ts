@@ -4,6 +4,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { avisosDeLabor } from '../../../dominio/avisos-de-labor.js';
 import { baseDelJornal } from '../../../dominio/carga-laboral.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
+import { jornalesSeAnotanEnElDia } from '../../../dominio/errores-de-labores-del-dia.js';
 import { Labor } from '../../../dominio/labor.js';
 import type { LaborDto, SolicitudDeLabor, VistaDeCostos } from '../../dto/labor.dto.js';
 import { ArmadorDeDatosDeLabor, type LaborArmada } from './armar-datos-de-labor.js';
@@ -47,6 +48,7 @@ export class RegistrarLabor {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const ciclo = await cicloAbiertoParaLabores(ciclos, solicitud.cicloId);
       const hoy = await reloj.hoy(operador);
+      await this.exigirQueAdmitaJornales(operador, solicitud);
       const armada = await this.armador.armar({ operador, ciclo, solicitud, vista, hoy });
       ciclo.exigirHechoAnteriorAlOcupanteNuevo(armada.datos.fecha);
       const numero = await correlativos.siguiente(CLAVE_DE_CORRELATIVO, armada.datos.fecha);
@@ -57,6 +59,13 @@ export class RegistrarLabor {
       const dto = await consultas.obtener(labor.id.valor);
       return laborParaVer({ ...dto, avisos: this.avisos(armada) }, vista);
     });
+  }
+
+  /** Desde la fecha en que se anotan en «El día de la cuadrilla», aquí solo van la máquina y el área. */
+  private async exigirQueAdmitaJornales(operador: Operador, { fecha, jornales }: SolicitudDeLabor): Promise<void> {
+    if (Number(jornales) === 0) return;
+    const desde = await this.dependencias.jornales.rigeDesde(operador);
+    if (desde !== null && fecha >= desde) throw jornalesSeAnotanEnElDia();
   }
 
   /** Guarda la labor, su fila del auxiliar, el ciclo en curso y el evento del devengo. */

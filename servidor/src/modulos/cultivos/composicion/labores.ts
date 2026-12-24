@@ -10,6 +10,7 @@ import { RegistrarLabor } from '../aplicacion/casos-uso/labores/registrar-labor.
 import { LaboresControlador } from '../http/labores.controlador.js';
 import { rutasLabores } from '../http/labores.rutas.js';
 import { ConfiguracionDeJornalesEnConfiguracion } from '../infraestructura/configuracion-de-jornales-en-configuracion.js';
+import { JornalesDePlanillaEnConfiguracion } from '../infraestructura/jornales-de-planilla-en-configuracion.js';
 import { CosechadoParaRentaDrizzle } from '../infraestructura/persistencia/cosechado-para-renta.drizzle.js';
 import {
   AvisosDeRentaDelCicloEnMediador,
@@ -38,6 +39,7 @@ function dependenciasDeLabores(): DependenciasDeLabores {
     referencias: new ReferenciasDeLaboresDrizzle(),
     configuracion: new ConfiguracionDeJornalesEnConfiguracion(),
     fechaDeInicio: new FechaDeInicioEnMediador(),
+    jornales: new JornalesDePlanillaEnConfiguracion(),
   };
 }
 

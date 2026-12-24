@@ -11,6 +11,7 @@ import type { RepositorioDeNovedades } from '../../puertos/puertos-de-novedades.
 import type { ConsultasDeJornadas, RepositorioDeCuadrillas } from '../../puertos/puertos-de-cuadrillas.js';
 import type { ConsultasDeUbicacion } from '../../puertos/puertos-de-la-ficha.js';
 import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
+import type { LaboresEnCultivos } from '../../puertos/labores-en-cultivos.js';
 import type { SembrarConceptosDeLey } from '../conceptos/sembrar-conceptos-de-ley.js';
 
 export interface DependenciasDeCorreccion extends DependenciasDeDias {
@@ -18,6 +19,7 @@ export interface DependenciasDeCorreccion extends DependenciasDeDias {
 }
 
 export interface DependenciasDeDias extends DependenciasDeLasAltas {
+  cultivos: LaboresEnCultivos;
   calendario: Pick<CalendarioLaboralDePlanilla, 'asuetosDelAnio'>;
   fiestas: LectorDeFiestas;
   borradores: puertos.RepositorioDeBorradores;

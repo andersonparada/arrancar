@@ -15,6 +15,7 @@ import { AnularPrecioDeLabor } from '../aplicacion/casos-uso/precios-de-labor/an
 import { ListarPreciosQueNoAlcanzan } from '../aplicacion/casos-uso/precios-de-labor/listar-precios-que-no-alcanzan.js';
 import { ListarPreciosDeLabor } from '../aplicacion/casos-uso/precios-de-labor/listar-precios.js';
 import type { DependenciasDePrecios } from '../aplicacion/casos-uso/precios-de-labor/dependencias-de-precios.js';
+import { TraerLaboresDeCultivos } from '../aplicacion/casos-uso/labores/traer-labores-de-cultivos.js';
 import { MinimosDeLaLey } from '../aplicacion/minimos-de-labores.js';
 import { FormasDeLaborControlador } from '../http/formas-de-labor.controlador.js';
 import { LaboresControlador } from '../http/labores.controlador.js';
@@ -22,6 +23,7 @@ import { rutasLabores } from '../http/labores.rutas.js';
 import { PreciosDeLaborControlador } from '../http/precios-de-labor.controlador.js';
 import { ConsultasDeLaboresDrizzle } from '../infraestructura/persistencia/consultas-de-labores.drizzle.js';
 import * as lecturas from '../infraestructura/persistencia/lecturas-de-labores.drizzle.js';
+import { LaboresEnCultivosPorMediador } from '../infraestructura/labores-en-cultivos-por-mediador.js';
 import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
 import { RepositorioDeDatosPatronalesDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-patronales.drizzle.js';
 import { RepositorioDeLaboresDrizzle } from '../infraestructura/persistencia/repositorio-de-labores.drizzle.js';
@@ -54,6 +56,7 @@ const casosDeLabores = (dependencias: DependenciasDePrecios) => ({
   inactivar: new InactivarLabor(dependencias),
   reactivar: new ReactivarLabor(dependencias),
   eliminar: new EliminarLabor(dependencias),
+  traerDeCultivos: new TraerLaboresDeCultivos({ ...dependencias, cultivos: new LaboresEnCultivosPorMediador() }),
 });
 
 const casosDeFormas = (dependencias: DependenciasDePrecios) => ({

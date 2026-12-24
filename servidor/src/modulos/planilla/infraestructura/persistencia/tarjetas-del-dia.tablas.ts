@@ -1,6 +1,7 @@
 import { boolean, jsonb, numeric, smallint, text, uuid, foreignKey } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo } from '../../../core/base-datos/columnas.js';
 import type { FormaDePagoDeLabor } from '../../dominio/datos-de-labor.js';
+import type { LugarDeTarjeta } from '../../dominio/dias-de-cuadrilla/lugar-de-la-tarjeta.js';
 import type * as datos from '../../dominio/dias-de-cuadrilla/datos-del-dia.js';
 import { asistenciasDelDia, diasDeCuadrilla, politicasDelDia, ubicacionDelDia } from './dias-de-cuadrilla.tablas.js';
 import { llaveAlDia } from './dias.restricciones.js';
@@ -20,8 +21,8 @@ export const tarjetasDelDia = esquemaPlanilla.table(
     modoDeCantidad: text().$type<datos.ModoDeCantidad>(),
     totalDelGrupo: numeric({ precision: 12, scale: 2 }),
     descripcion: text().notNull(),
-    moduloDeRubro: text(),
-    lugar: jsonb(),
+    moduloDeRubro: text().$type<'cultivos'>(),
+    lugar: jsonb().$type<LugarDeTarjeta>(),
     textoDelLugar: text(),
     vigente: boolean().notNull().default(true),
     ...marcasDeTiempo,

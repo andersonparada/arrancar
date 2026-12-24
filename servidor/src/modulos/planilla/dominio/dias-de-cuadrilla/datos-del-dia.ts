@@ -1,3 +1,5 @@
+import type { LugarEscrito } from './lugar-de-la-tarjeta.js';
+
 /** Lo que se guarda de El día de la cuadrilla (`docs/modulos/diseno-dia-de-la-cuadrilla.md` §7). */
 export const ESTADOS_DE_DIA = ['vigente', 'anulado'] as const;
 /** `no_le_tocaba` («Hoy no le tocaba») llega con PL-DIA-19; la base ya lo admite. */
@@ -49,6 +51,8 @@ export interface TarjetaEscrita {
   formaDeLaborId: string;
   orden: number;
   dondeTexto: string | null;
+  /** Con `cicloId`, la labor se anota además en Cultivos; sin él, es trabajo general. */
+  lugar?: LugarEscrito | null;
   modoDeCantidad: ModoDeCantidad | null;
   totalDelGrupo: string | null;
   cadaUnoEnLoSuyo: boolean;

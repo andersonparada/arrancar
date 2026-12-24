@@ -36,10 +36,27 @@ const esquemaRenglon = z.strictObject({
     .default(null),
 });
 
+const esquemaLugar = z.strictObject({
+  cicloId: z.uuid().nullable(),
+  /** Vacía: toda la siembra. Sin ella, falta decir en qué parte. */
+  lugares: z
+    .array(
+      z.strictObject({
+        tipo: z.enum(['parcela', 'zona']),
+        id: z.uuid(),
+        areaM2: numeroDeDos.nullable().default(null),
+        cantidad: numeroDeDos.nullable().default(null),
+      }),
+    )
+    .max(20)
+    .optional(),
+});
+
 const esquemaTarjeta = z.strictObject({
   formaDeLaborId: z.uuid(),
   orden: z.number().int().min(1).max(30),
   dondeTexto: textoOpcional(120),
+  lugar: esquemaLugar.nullable().default(null),
   modoDeCantidad: z.enum(MODOS_DE_CANTIDAD).nullable().default(null),
   totalDelGrupo: numeroDeDos
     .refine((v) => Number(v) > 0, 'El total es mayor que cero.')

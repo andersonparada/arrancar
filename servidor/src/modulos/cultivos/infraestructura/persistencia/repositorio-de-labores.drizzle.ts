@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioDeLabores } from '../../aplicacion/puertos/labores.js';
@@ -13,7 +13,10 @@ export class RepositorioDeLaboresDrizzle implements RepositorioDeLabores {
     const bd = transaccionEnCurso();
     const [fila] = await bd.select().from(labores).where(eq(labores.id, id.valor)).for('update');
     if (!fila) return null;
-    const trabajadores = await bd.select().from(trabajadoresDeLabor).where(eq(trabajadoresDeLabor.laborId, fila.id));
+    const trabajadores = await bd
+      .select()
+      .from(trabajadoresDeLabor)
+      .where(and(eq(trabajadoresDeLabor.laborId, fila.id), eq(trabajadoresDeLabor.vigente, true)));
     return mapeadorDeLabor.aEntidad(fila, trabajadores);
   }
 

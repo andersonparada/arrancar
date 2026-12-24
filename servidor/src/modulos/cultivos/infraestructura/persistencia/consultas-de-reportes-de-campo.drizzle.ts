@@ -5,31 +5,43 @@ import { filasDe, periodoDe } from './lectura-de-reportes.js';
 import { conciliacionDeInsumos, otrasSalidasDeInsumos } from './conciliacion-de-insumos.sql.js';
 import { unidadDeCosechaDe } from './unidad-de-cosecha.sql.js';
 
+// Lo anotado en «El día de la cuadrilla» no lleva dinero (lo paga Planilla) y sus jornales son la suma exacta de las
+// partes, redondeada al final.
 const jornales = (filtro: FiltroDeReporte) => sql`
-  with ${periodoDe(filtro)}
+  with ${periodoDe(filtro)},
+  labor_p as (
+    select l.*, l.origen_de_jornales = 'planilla' as del_dia from cultivos.labores l, p
+     where l.estado = 'vigente' and l.fecha between p.desde and p.hasta)
   select ci.codigo as ciclo, coalesce(pa.codigo, 'Todo el ciclo') as parcela, tl.nombre as labor,
          coalesce(t.nombre, 'Sin detalle de trabajadores') as trabajador,
-         sum(coalesce(t.jornales, l.jornales))::text as jornales,
-         sum(coalesce(t.monto, l.costo_de_jornales))::text as costo,
-         sum(coalesce(t.prestaciones + t.cuotas_patronales, l.carga_laboral))::text as carga_laboral,
-         sum(coalesce(t.monto + t.prestaciones + t.cuotas_patronales, l.costo_de_jornales + l.carga_laboral))::text as devengado
-    from cultivos.labores l
+         round(sum(coalesce(t.parte, t.jornales, l.jornales)), 2)::text as jornales,
+         sum(case when not l.del_dia then coalesce(t.monto, l.costo_de_jornales) end)::text as costo,
+         sum(case when not l.del_dia then coalesce(t.prestaciones + t.cuotas_patronales, l.carga_laboral) end)::text
+           as carga_laboral,
+         sum(case when not l.del_dia
+               then coalesce(t.monto + t.prestaciones + t.cuotas_patronales, l.costo_de_jornales + l.carga_laboral) end)::text
+           as devengado,
+         sum(coalesce(t.unidades, case when t.labor_id is null then l.unidades end))::text as unidades,
+         l.unidad, case when l.del_dia then 'Lo paga Planilla' end as pago
+    from labor_p l
     join cultivos.ciclos ci on ci.id = l.ciclo_id
     join cultivos.tipos_de_labor tl on tl.id = l.tipo_de_labor_id
     left join parcelas.parcelas pa on pa.id = l.parcela_id
-    left join cultivos.trabajadores_de_labor t on t.labor_id = l.id, p
-   where l.estado = 'vigente' and l.fecha between p.desde and p.hasta
-   group by ci.codigo, pa.codigo, tl.nombre, t.nombre
+    left join cultivos.trabajadores_de_labor t on t.labor_id = l.id and t.vigente
+   group by ci.codigo, pa.codigo, tl.nombre, t.nombre, l.unidad, l.del_dia
    order by ci.codigo, 2, tl.nombre, 4`;
 
-/** Los jornales de cada trabajador que no están en el IGSS (con detalle por renglón, o los de la labor sin detalle). */
+/**
+ * Los jornales de cada trabajador que no están en el IGSS (con detalle por renglón, o los de la labor sin detalle). Lo de
+ * «El día de la cuadrilla» no entra: su afiliación y su cuota son de Planilla.
+ */
 const SIN_IGSS = sql`sin_p as (
   select l.fecha, l.localidad_id, l.ciclo_id, coalesce(t.nombre, 'Sin detalle de trabajadores') as trabajador,
          greatest(coalesce(l.tarifa, 0) - l.bonificacion_diaria, 0) as base_diaria,
          case when t.labor_id is null then l.jornales - l.jornales_con_igss
               when t.afiliado_igss then 0 else t.jornales end as jornales
-    from cultivos.labores l left join cultivos.trabajadores_de_labor t on t.labor_id = l.id, p
-   where l.estado = 'vigente' and l.fecha between p.desde and p.hasta)`;
+    from cultivos.labores l left join cultivos.trabajadores_de_labor t on t.labor_id = l.id and t.vigente, p
+   where l.estado = 'vigente' and l.origen_de_jornales = 'cultivos' and l.fecha between p.desde and p.hasta)`;
 
 const jornalesSinIgss = (filtro: FiltroConParametro) => sql`
   with ${periodoDe(filtro)}, ${SIN_IGSS}

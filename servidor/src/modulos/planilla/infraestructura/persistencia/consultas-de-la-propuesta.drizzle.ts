@@ -20,6 +20,7 @@ export class ConsultasDeLaPropuestaDrizzle implements puertos.ConsultasDeLaPropu
     return transaccionEnCurso()
       .select({
         formaDeLaborId: f.id,
+        laborId: labores.id,
         labor: labores.nombre,
         variante: f.variante,
         forma: f.forma,

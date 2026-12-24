@@ -27,6 +27,16 @@ export interface DatosDeLasFilas {
   altas: Set<string>;
 }
 
+/** Trabajo general guarda lo escrito; lo de una siembra, su lugar, y el texto se le pone antes de guardar. */
+function lugarDe({
+  dondeTexto,
+  lugar,
+}: DiaEscrito['tarjetas'][number]): Pick<filas.FilaDeTarjeta, 'textoDelLugar' | 'lugar' | 'moduloDeRubro'> {
+  if (!lugar?.cicloId) return { textoDelLugar: dondeTexto?.trim() || null, lugar: null, moduloDeRubro: null };
+  const { cicloId, lugares = [] } = lugar;
+  return { textoDelLugar: null, lugar: { cicloId, lugares }, moduloDeRubro: 'cultivos' };
+}
+
 export function filasDeTarjetas({ escrito, dia, formas }: DatosDeLasFilas): filas.FilaDeTarjeta[] {
   return escrito.tarjetas.map((tarjeta) => {
     const { labor, forma, unidad } = formas.formas.get(tarjeta.formaDeLaborId)!;
@@ -40,7 +50,7 @@ export function filasDeTarjetas({ escrito, dia, formas }: DatosDeLasFilas): fila
       modoDeCantidad: tarjeta.modoDeCantidad,
       totalDelGrupo: tarjeta.totalDelGrupo,
       descripcion: `${labor} · ${como}`,
-      textoDelLugar: tarjeta.dondeTexto?.trim() || null,
+      ...lugarDe(tarjeta),
     };
   });
 }

@@ -5,6 +5,8 @@ import { ejecutarUnaVez } from '../../operacion-idempotente.js';
 import { avisosDelDia } from './avisos-del-dia.js';
 import type { DependenciasDeCorreccion } from './dependencias-de-dias.js';
 import { escribirLaCorreccion, hayCambios } from './escribir-la-correccion.js';
+import { ordenDeLaCorreccion } from './labores-de-la-correccion.js';
+import { enviarACultivos, ponerTextos } from './labores-en-siembras.js';
 import * as preparacion from './preparar-correccion.js';
 import { resumenDe } from './resumen-del-envio.js';
 import { proyectarDia } from './ver-el-dia.js';
@@ -55,9 +57,13 @@ export class CorregirDiaDeCuadrilla {
       return { diaId, version, avisos: [], labores: [] };
     }
     exigirMotivo(operador, preparada, solicitud.motivo);
+    await ponerTextos(this.dependencias, operador, { tarjetas: cambios.tarjetas.agregadas, fecha: leido.dia.fecha });
     await this.aplicar(preparada, solicitud.motivo);
+    const orden = ordenDeLaCorreccion(preparada, solicitud.motivo);
+    const { labores, avisos } = await enviarACultivos(this.dependencias, operador, orden);
     await this.descartarElBorrador(operador, preparada);
-    return { diaId, version: version + 1, avisos: await this.avisos(operador, preparada), labores: [] };
+    const delDia = await this.avisos(operador, preparada);
+    return { diaId, version: version + 1, avisos: [...delDia, ...avisos], labores };
   }
 
   /** Escribe lo distinto, sube la versión y deja en la auditoría el día como estaba. */

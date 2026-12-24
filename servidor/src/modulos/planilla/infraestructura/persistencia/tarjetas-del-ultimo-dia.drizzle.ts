@@ -28,6 +28,7 @@ function filasDe(diaId: string) {
       formaDeLaborId: t.formaDeLaborId,
       orden: t.orden,
       dondeTexto: t.textoDelLugar,
+      lugar: t.lugar,
       modoDeCantidad: t.modoDeCantidad,
       cadaUnoEnLoSuyo: t.cadaUnoEnLoSuyo,
       persona: renglonesDelDia.trabajadorId,
@@ -45,8 +46,9 @@ export async function tarjetasDelUltimoDia(de: CuadrillaDeLaPropuesta): Promise<
   const diaId = await ultimoDia(de);
   if (!diaId) return [];
   const tarjetas = new Map<string, TarjetaDeLaPantalla>();
-  for (const { id, persona, ...tarjeta } of await filasDe(diaId)) {
-    const actual = tarjetas.get(id) ?? { ...tarjeta, personas: [] };
+  for (const { id, persona, lugar, ...tarjeta } of await filasDe(diaId)) {
+    // Con lugar, el texto no se propone: lo arma Cultivos al anotar.
+    const actual = tarjetas.get(id) ?? { ...tarjeta, ...(lugar ? { lugar, dondeTexto: null } : {}), personas: [] };
     actual.personas.push(persona);
     tarjetas.set(id, actual);
   }

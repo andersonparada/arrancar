@@ -1,8 +1,10 @@
 import type { ConsultasDeDias, CuadrillaDeLaPropuesta, PersonaPropuesta } from '../../puertos/puertos-de-dias.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { LugaresParaLabores } from '../../../../core/contratos/cultivos-dia-de-cuadrilla.contratos.js';
 import { precioQueRige } from '../../../dominio/reglas-de-precio.js';
 import type * as dto from '../../dto/dia-de-cuadrilla.dto.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
+import { formaDeLaPantalla, lugaresDeLaPantalla, tarjetasQueSeProponen } from './siembras-de-la-pantalla.js';
 import { vienePresente } from './propuesta-del-dia.js';
 import { cuadrillaDelDia } from './revisar-el-dia.js';
 
@@ -45,15 +47,19 @@ export class PrepararDiaDeCuadrilla {
       const de = { cuadrillaId, localidadId, fecha, grupoDePagoId: cuadrilla.grupoDePagoId };
       const { consultas } = this.dependencias;
       const anotado = await consultas.anotado(cuadrillaId, localidadId, fecha);
+      const lugares = await lugaresDeLaPantalla(this.dependencias, operador, consulta);
+      const { tarjetas, ...personas } = await this.personasYTarjetas(de);
       return {
         cuadrilla: { id: cuadrillaId, nombre: cuadrilla.nombre },
         localidadId,
         fecha,
         diaId: anotado?.id ?? null,
         hayJornada: await consultas.hayJornada(cuadrillaId, localidadId, fecha),
-        ...(await this.personasYTarjetas(de)),
+        ...personas,
+        tarjetas: tarjetasQueSeProponen(tarjetas, lugares),
+        ...(lugares.siembras.length > 0 ? { siembras: lugares.siembras } : {}),
         borrador: await this.borrador(operador, consulta),
-        formas: await this.formas(consulta),
+        formas: await this.formas(consulta, lugares),
         semana: await this.semana(de),
       };
     });
@@ -100,13 +106,17 @@ export class PrepararDiaDeCuadrilla {
     };
   }
 
-  private async formas({ localidadId, fecha }: dto.ConsultaDeLaPantalla): Promise<dto.FormaDeLaPantalla[]> {
+  private async formas(
+    { localidadId, fecha }: dto.ConsultaDeLaPantalla,
+    lugares: LugaresParaLabores,
+  ): Promise<dto.FormaDeLaPantalla[]> {
     const { propuesta, precios } = this.dependencias;
     const formas = await propuesta.formas();
     const vigentes = await precios.vigentes(formas.map(({ formaDeLaborId }) => formaDeLaborId));
-    return formas.map(({ usaJornalDeLaPersona, ...forma }) => {
+    return formas.map((forma) => {
       const destino = { formaDeLaborId: forma.formaDeLaborId, localidadId, fecha };
-      return { ...forma, tienePrecio: usaJornalDeLaPersona || precioQueRige(vigentes, destino) !== null };
+      const tienePrecio = forma.usaJornalDeLaPersona || precioQueRige(vigentes, destino) !== null;
+      return { ...formaDeLaPantalla(forma, lugares), tienePrecio };
     });
   }
 

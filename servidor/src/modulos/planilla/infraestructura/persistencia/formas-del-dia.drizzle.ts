@@ -24,6 +24,8 @@ async function tomar(formaIds: string[]): Promise<void> {
 const columnas = {
   id: formasDeLabor.id,
   labor: labores.nombre,
+  laborId: labores.id,
+  destinoDelCosto: labores.destinoDelCosto,
   variante: formasDeLabor.variante,
   forma: formasDeLabor.forma,
   unidad: formasDeLabor.unidad,

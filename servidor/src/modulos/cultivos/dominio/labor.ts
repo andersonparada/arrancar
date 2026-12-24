@@ -36,6 +36,8 @@ export interface PropiedadesDeLabor extends Omit<DatosDeLabor, 'trabajadores'> {
   trabajadores: TrabajadorDeLabor[];
   estado: EstadoDeLabor;
   anulacion: AnulacionDeLabor | null;
+  /** La anotó «El día de la cuadrilla» de Planilla: se corrige allí. */
+  delDiaDeCuadrilla?: boolean;
 }
 
 /** El número consecutivo de la labor y el año al que pertenece. */
@@ -102,6 +104,10 @@ export class Labor extends Entidad<LaborId> {
 
   static reconstruir(propiedades: PropiedadesDeLabor): Labor {
     return new Labor(propiedades);
+  }
+
+  get esDelDiaDeCuadrilla(): boolean {
+    return this.propiedades.delDiaDeCuadrilla === true;
   }
 
   /** Lo que el auxiliar del ciclo carga por esta labor: el costo de los jornales y su carga laboral. */

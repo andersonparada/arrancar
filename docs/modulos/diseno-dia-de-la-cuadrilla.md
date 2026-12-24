@@ -1491,7 +1491,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-6b | Completar precios pendientes, atender revisiones y «No se le dio trabajo» | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-7a | Pantalla del día en celular y escritorio, sin Cultivos: quién vino, causa, horas de más, labores, «Total del grupo» y sumas | Cliente | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-7b | Envío, reintento, borrador, tira de la semana, corregir, alta de personas; pendientes y su atención en la planilla; precios pendientes; menú del caporal | Cliente | PL-DIA-4, PL-DIA-6a, PL-DIA-6b, PL-DIA-7a | Demo, bloque 1 |
-| PL-DIA-8a | Cultivos: columnas, orden de lugares (siembra y un lote), orden de registrar labores, cambiar gente conservando la labor, enlace de tipos de labor, reportes de jornales y DPI fuera; «De Planilla» y su fecha solo por instalación, y el rechazo `siembra_se_anota_en_cultivos` | Servidor | PL-DIA-6a, CC-3, CU-CT-c, CU-5de | Demo, bloque 1 |
+| PL-DIA-8a | **Hecho (2026-12-23), ver §19.9.** Cultivos: columnas, orden de lugares (siembra y un lote), orden de registrar labores, cambiar gente conservando la labor, enlace de tipos de labor, reportes de jornales y DPI fuera; «De Planilla» y su fecha solo por instalación, y el rechazo `siembra_se_anota_en_cultivos` | Servidor | PL-DIA-6a, CC-3, CU-CT-c, CU-5de | Demo, bloque 1 |
 | PL-DIA-8b | Costo estimado con cargas por renglón pendiente, rechazo del cierre de siembra e impedimento al apagar Planilla. Caso 33 | Servidor | PL-DIA-8a | Demo, bloque 1 |
 | PL-DIA-9 | Siembra y lote en la pantalla, entrada en el menú de Cultivos y las tres cifras de costo en la siembra | Cliente | PL-DIA-7b, PL-DIA-8b | Demo, bloque 1 |
 | PL-DIA-11 | **Hecho (2026-12-23), ver §19.8.** Recibo con detalle por fecha y labor; horas en el libro de salarios. Primero en recortarse de la demo; obligatorio antes del cliente | Servidor | PL-DIA-5b | Demo, bloque 1 |
@@ -1873,6 +1873,48 @@ Pendientes:
 - Si a alguien de un día se le termina la relación con fecha anterior al día, al corregir sin quitarlo responde `persona_sin_condicion`.
 - El finiquito aprobado no se recalcula solo: la oficina lo atiende con el aviso.
 - Completar precios, atender revisiones y «No se le dio trabajo»: PL-DIA-6b.
+
+### 19.9 PL-DIA-8a, hecho (2026-12-23)
+
+Migraciones `cultivos/0073` (columnas, llaves a Planilla y reglas) y `0074` (`cultivos.recalcular_gente_de_labor`,
+`cultivos.pasar_aplicaciones_de_labor` y el `on delete set null` del enlace). Las cuatro órdenes de §10.1 van por el mediador
+(`core/contratos/cultivos-dia-de-cuadrilla.contratos.ts`). Ruta nueva: `POST /planilla/labores/traer-de-cultivos` (permiso
+`planilla.labores.crear`). Sin permisos nuevos.
+
+Contrato para la pantalla (PL-DIA-9):
+
+- La tarjeta del envío admite `lugar: { cicloId, lugares: [{ tipo, id, areaM2, cantidad }] }`. Sin `cicloId` es trabajo general; sin
+  `lugares`, `falta_el_lugar`; vacío es toda la siembra. Con siembra, `dondeTexto` se ignora.
+- `GET …/pantalla` trae `siembras` (solo si hay dónde anotar), cada una con sus lotes y el texto con que se leerá, `enSiembra` en las formas
+  enlazadas y `lugar` en las tarjetas propuestas. `GET …/:id` devuelve `lugar` y **hay que reenviarlo**: sin él, la corrección la toma como
+  trabajo general y anula la labor.
+- La respuesta trae `labores: [{ numero, lugar }]` y, si hace falta, el aviso `aplicaciones_por_revisar`.
+
+Decisiones:
+
+- **El texto del lugar lo da Cultivos** en `lugares_para_labores` («Maíz de primera, L-1»), porque la tarjeta se guarda antes que la labor,
+  que la referencia.
+- **Misma tarjeta al corregir:** labor, lugar (siembra y lote, no el texto) y «cada uno en lo suyo». La que cambia de lugar se retira y su
+  reemplazo es la tarjeta nueva del mismo `orden`.
+- **`cambiarGente` y `retirar` se admiten siempre**, aunque después cambie el origen de los jornales; registrar exige origen, fecha, siembra
+  abierta y las reglas de fecha de las labores.
+- **Cultivos apagado:** anular o cambiar la gente de una tarjeta de siembra responde `cultivos_apagado`; una tarjeta de siembra nueva se
+  rechaza sin nombrar el módulo. Lo demás sigue.
+- **Planilla apagada:** `cultivos.jornales.origen` y `origen_desde` no se ofrecen (`requiereModulo`) y rige «Cultivos». Se quitó la
+  excepción de MOD-VIS que había para `origen`.
+- **Traer labores:** enlaza por nombre (sin mayúsculas ni tildes, recortado a 60) o crea la labor sin destino ni actividad, con una forma por
+  día con el jornal de la persona o, si el tipo sugiere unidad, a destajo; sin precio. Repetirlo no duplica.
+- **Sin dinero:** la labor de origen `planilla` responde `null` en tarifa, costo y carga; en el reporte «Jornales» sale con su cantidad y
+  «Lo paga Planilla»; no sale en «Jornales sin IGSS». `cultivos.labores` pasa a recurso sensible (`cultivos.costos.ver`).
+
+Pendientes:
+
+- PL-DIA-8b: costo estimado en la siembra, rechazo del cierre e impedimento al apagar Planilla. Hasta entonces la mano de obra del día no
+  aparece en los costos de la siembra.
+- PL-DIA-9: pantallas (elegir siembra y lote, reenviar `lugar`, botón «Traer las labores de Cultivos», y en Cultivos no ofrecer anular ni
+  jornales cuando no tocan; hoy el servidor lo rechaza con su mensaje).
+- Una sola parcela por labor; varios lugares y zonas, con CC-7 y CC-8.
+- Falta prueba de API de corregir o anular con la siembra ya cerrada.
 
 ---
 

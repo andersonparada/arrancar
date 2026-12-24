@@ -17,6 +17,7 @@ import type {
   ReferenciasDeLabores,
   RepositorioDeLabores,
 } from '../../puertos/labores.js';
+import type { JornalesDePlanilla } from '../../puertos/labores-del-dia.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 import { JornalesDevengados, JornalesAnulados } from '../../../dominio/eventos.js';
 
@@ -34,6 +35,7 @@ export interface DependenciasDeLabores {
   referencias: ReferenciasDeLabores;
   configuracion: ConfiguracionDeJornales;
   fechaDeInicio: FechaDeInicioDeLaEmpresa;
+  jornales: JornalesDePlanilla;
 }
 
 /**

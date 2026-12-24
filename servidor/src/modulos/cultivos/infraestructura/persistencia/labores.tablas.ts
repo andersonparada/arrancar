@@ -10,6 +10,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
@@ -20,6 +21,7 @@ import {
   restriccionesDeAnulacion,
   textoRecortado,
 } from '../../../core/base-datos/restricciones.js';
+import { tarjetasDelDia } from '../../../planilla/infraestructura/persistencia/tarjetas-del-dia.tablas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { activos } from '../../../activos-fijos/infraestructura/persistencia/activos.tablas.js';
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/accesos-a-localidades.tablas.js';
@@ -64,6 +66,11 @@ const columnas = {
   anuladoEn: timestamp({ withTimezone: true }),
   anuladoPor: uuid(),
   motivoDeAnulacion: text(),
+  // Lo anotado en «El día de la cuadrilla» (`diseno-dia-de-la-cuadrilla.md` §10.2): lo paga Planilla y aquí no cuesta.
+  origenDeJornales: text().$type<'cultivos' | 'planilla'>().notNull().default('cultivos'),
+  laborDelDiaId: uuid(),
+  unidad: text(),
+  unidades: numeric({ precision: 12, scale: 2 }),
   ...marcasDeTiempo,
   ...autoria,
 };
@@ -81,6 +88,32 @@ const llavesDelCiclo = (t: Columnas) => [
     columns: [t.cicloId, t.parcelaId, t.empresaId],
     foreignColumns: [parcelasDeCiclos.cicloId, parcelasDeCiclos.parcelaId, parcelasDeCiclos.empresaId],
   }),
+];
+
+const reglasDelDia = (t: Columnas) => [
+  check(
+    'labores_jornales_en_medios',
+    sql`${t.jornales} >= 0 and (${t.origenDeJornales} = 'planilla' or ${t.jornales} * 2 = trunc(${t.jornales} * 2))`,
+  ),
+  check(
+    'labores_tarifa_de_jornales',
+    sql`(${t.origenDeJornales} = 'planilla' or (${t.jornales} > 0) = (${t.tarifa} is not null)) and (${t.tarifa} is null or ${t.tarifa} >= 0)`,
+  ),
+  check('labores_origen_de_jornales_valido', sql`${t.origenDeJornales} in ('cultivos', 'planilla')`),
+  check(
+    'labores_del_dia_validas',
+    sql`(${t.origenDeJornales} = 'planilla') = (${t.laborDelDiaId} is not null) and (${t.origenDeJornales} <> 'planilla' or (${t.tarifa} is null and ${t.costoDeJornales} = 0 and ${t.cargaLaboral} = 0))`,
+  ),
+  check('labores_unidades_validas', sql`${t.unidades} is null or ${t.unidades} >= 0`),
+  foreignKey({
+    name: 'labores_labor_del_dia_fk',
+    columns: [t.laborDelDiaId, t.empresaId],
+    foreignColumns: [tarjetasDelDia.id, tarjetasDelDia.empresaId],
+  }),
+  // Impide anotar dos veces la misma tarjeta y admite una labor por siembra si un lugar cruza dos.
+  uniqueIndex('labores_labor_del_dia_unica')
+    .on(t.laborDelDiaId, t.cicloId)
+    .where(sql`${t.estado} = 'vigente'`),
 ];
 
 const llavesDeCatalogos = (t: Columnas) => [
@@ -114,11 +147,6 @@ const reglasDeCarga = (t: Columnas) => [
 ];
 
 const reglasDeJornales = (t: Columnas) => [
-  check('labores_jornales_en_medios', sql`${t.jornales} >= 0 and ${t.jornales} * 2 = trunc(${t.jornales} * 2)`),
-  check(
-    'labores_tarifa_de_jornales',
-    sql`(${t.jornales} > 0) = (${t.tarifa} is not null) and (${t.tarifa} is null or ${t.tarifa} >= 0)`,
-  ),
   check('labores_costo_calculado', sql`${t.costoDeJornales} = round(${t.jornales} * coalesce(${t.tarifa}, 0), 2)`),
   check(
     'labores_bonificacion_valida',
@@ -170,6 +198,7 @@ export const labores = esquemaCultivos.table('labores', columnas, (t) => [
   ...llavesDelCiclo(t),
   ...llavesDeCatalogos(t),
   ...reglas(t),
+  ...reglasDelDia(t),
   ...indices(t),
   politicaPorEmpresa(),
   politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),

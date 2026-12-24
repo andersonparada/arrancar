@@ -3,7 +3,7 @@ import { aCentavos, deCentavos } from '../../core/compartido/dominio/centavos.js
 import { textoDeMedios } from '../dominio/datos-de-labor.js';
 import type { Ciclo, CicloId } from '../dominio/ciclo.js';
 import type { Labor, LaborId } from '../dominio/labor.js';
-import type { LaborDto, CostosDelAuxiliarDto } from '../aplicacion/dto/labor.dto.js';
+import type { LaborDto, CostosDelAuxiliarDto, SolicitudDeLabor } from '../aplicacion/dto/labor.dto.js';
 import type {
   AuxiliarDeCostos,
   ConfiguracionDeJornales,
@@ -199,3 +199,18 @@ export class EnlacesDeOtrosIngresosFijos implements EnlacesDeOtrosIngresos {
     return this.faltan;
   }
 }
+
+/** La solicitud de una labor de cinco jornales, sin su ciclo ni su tipo. */
+export const SOLICITUD_DE_LABOR: Omit<SolicitudDeLabor, 'cicloId' | 'tipoDeLaborId'> = {
+  parcelaId: null,
+  fecha: '2026-05-10',
+  rubroId: null,
+  jornales: '5',
+  jornalesConIgss: null,
+  tarifa: null,
+  trabajadores: [],
+  activoFijoId: null,
+  horasDeMaquina: null,
+  areaTrabajadaM2: null,
+  observaciones: null,
+};

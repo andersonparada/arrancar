@@ -8156,3 +8156,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   distinto y se anula, con rastro. Lo que ya está en una planilla no cambia; quien no ve a alguien del día no lo toca; el motivo se pide solo a
   quien corrige lo de otro o con la planilla ya calculada; con el finiquito aprobado se guarda y se avisa. Decisiones y pendientes en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.8.
+- **2026-12-23 — Cultivos PL-DIA-8a (la labor del día de la cuadrilla en Cultivos; servidor).** La labor de una siembra se anota una vez, en
+  «El día de la cuadrilla», y nace en Cultivos sin dinero ni DPI; corregir solo la gente conserva la labor y cambiar de lugar la reemplaza,
+  con sus aplicaciones. «De Planilla» y su fecha se fijan solo por instalación; antes de esa fecha, o con un módulo apagado, cada uno sigue
+  como antes. Migraciones Cultivos `0073` y `0074`. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.9.
