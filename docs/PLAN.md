@@ -8311,4 +8311,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — PL-EMB (diseño de los embargos y del pago de retenciones a terceros).** Se parte en tres: PL-EMB-1 paga lo que
   no está en disputa y frena lo demás hasta que haya resolución y segunda persona; PL-EMB-2 reasigna, amplía, sustituye y
   devuelve lo retenido de más; PL-EMB-3 trae la consignación y el cheque. Los dos primeros, PL-CHQ y la guía de consignación
-  son obligatorios antes del primer cliente con Planilla. Solo documentos (`docs/modulos/diseno-planilla.md` §43).
+  son obligatorios antes del primer cliente con Planilla. Solo documentos (`docs/modulos/diseno-planilla.md` §43). Corregido tras
+  la revisión de `seguridad` y `contador-guatemala`: cambiar lo que pide una orden que compite también exige segunda persona, y
+  la devolución se revisa otra vez al entregar el dinero. Falta el visto bueno de `seguridad`.
