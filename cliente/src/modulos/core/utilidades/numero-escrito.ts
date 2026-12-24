@@ -13,3 +13,18 @@ export const numeroEscrito = (texto: string): number | string => {
  */
 export const textoDelNumero = (valor: number | string | null | undefined, escrito: string): string =>
   String(numeroEscrito(escrito)) === String(valor) ? escrito : String(valor ?? '');
+
+/**
+ * Lo escrito en un campo de número como el TEXTO que entiende cualquier validación: con el cero antes del punto («.5»
+ * es «0.5») y sin ceros decimales de sobra («1.500» es «1.5»). Lo que no es un número así escrito queda igual.
+ */
+export const textoNormalizado = (escrito: string): string => {
+  const partes = /^(-?)(\d*)(?:\.(\d*?)0*)?$/.exec(escrito);
+  if (!partes || !/\d/.test(escrito)) return escrito;
+  const [, signo, entera, fraccion] = partes;
+  return `${signo}${entera || '0'}${fraccion ? `.${fraccion}` : ''}`;
+};
+
+/** El texto de la casilla: lo tecleado mientras sea lo que se entregó, o el valor si lo cambió el formulario. */
+export const textoDeLaCasilla = (valor: string | null | undefined, escrito: string): string =>
+  textoNormalizado(escrito) === valor ? escrito : (valor ?? '');

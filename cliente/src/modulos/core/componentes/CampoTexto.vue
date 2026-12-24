@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue';
+import { computed, ref, useId } from 'vue';
 import { contadorDeCaracteres } from '../utilidades/contador-de-caracteres';
 import { usarErrorDescartable } from '../composables/usar-formulario';
+import { textoDeLaCasilla, textoNormalizado } from '../utilidades/numero-escrito';
 import { mensajeDeValidacionNativa } from '../utilidades/validacion-nativa';
 import type { PropsDeCampoDeTexto } from './campo-texto';
 
@@ -10,10 +11,13 @@ const props = defineProps<PropsDeCampoDeTexto>();
 /**
  * Siempre texto, también con `tipo="number"`: el `v-model` de Vue sobre un `<input type="number">` entregaba un NÚMERO
  * a un formulario que declara texto, y `.trim()` o `=== ''` fallaban. Por eso el campo se enlaza a mano (`:value` e
- * `@input`); quien de verdad quiere un número usa `CampoNumero`.
+ * `@input`); quien de verdad quiere un número usa `CampoNumero`. Con `tipo="number"` el texto se entrega normalizado
+ * («.5» como «0.5»), sin reescribir la casilla mientras se teclea.
  */
 const modelo = defineModel<string | null>();
 const id = useId();
+const escrito = ref('');
+const enLaCasilla = computed(() => textoDeLaCasilla(modelo.value, escrito.value));
 const contador = computed(() =>
   props.contar && props.longitudMaxima ? contadorDeCaracteres(modelo.value, props.longitudMaxima) : null,
 );
@@ -33,7 +37,8 @@ function alInvalidar(evento: Event): void {
 function alEscribir(evento: Event): void {
   const campo = evento.target as HTMLInputElement;
   campo.setCustomValidity('');
-  modelo.value = campo.value;
+  escrito.value = campo.value;
+  modelo.value = props.tipo === 'number' ? textoNormalizado(campo.value) : campo.value;
 }
 </script>
 
@@ -55,7 +60,7 @@ function alEscribir(evento: Event): void {
     <input
       v-else
       :id="id"
-      :value="modelo ?? ''"
+      :value="enLaCasilla"
       :type="tipo ?? 'text'"
       :step="paso"
       :inputmode="modoDeEntrada"
