@@ -1,9 +1,17 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { ResumenDeResoluciones } from '../../servicios/embargos.tipos';
-import { errorDeLaNota } from './decision-de-autorizacion';
-import { devolucionNueva, erroresDeDevolucion } from './edicion-de-devolucion';
-import { datosDeResolucion, destinosDe, erroresDeResolucion, resolucionVacia } from './edicion-de-resolucion';
+import type { Descuento } from '../../servicios/descuentos.tipos';
+import type { Autorizacion, Resolucion, ResumenDeResoluciones } from '../../servicios/embargos.tipos';
+import { errorDeLaNota, preguntaDe } from './decision-de-autorizacion';
+import { detallesDeLaResolucion } from './detalles-de-autorizacion';
+import { devolucionNueva, erroresDeDevolucion, resumenDeLaDevolucion } from './edicion-de-devolucion';
+import {
+  avisoDeFirmeza,
+  datosDeResolucion,
+  destinosDe,
+  erroresDeResolucion,
+  resolucionVacia,
+} from './edicion-de-resolucion';
 import { mensajeDelCierre, mensajeDelGuardado, quedaPorAutorizar } from './resultado-por-autorizar';
 import { lineasDelCambio, porQueNoLaResuelve } from './textos-de-autorizaciones';
 
@@ -92,5 +100,52 @@ describe('la bandeja', () => {
     expect(errorDeLaNota('autorizar', '')).toBeNull();
     expect(errorDeLaNota('rechazar', 'corta')).not.toBeNull();
     expect(errorDeLaNota('quitar', '')).not.toBeNull();
+  });
+});
+
+describe('lo que ve quien pide o autoriza', () => {
+  const resolucion: Resolucion = {
+    ...datosDeResolucion({ ...levantamiento(), firmeza: 'no_consta', otras: { o2: 'favorece', o3: 'nombra' } }),
+    id: 'r1',
+    descuentoId: 'o1',
+  };
+  const orden = (id: string, expediente: string) => ({ id, expediente, clase: 'embargo_alimentos' }) as Descuento;
+  const ordenes = { orden: orden('o1', 'E-1'), otrasOrdenes: [orden('o2', 'E-2'), orden('o3', 'E-3')] };
+  const valorDe = (etiqueta: string, de = ordenes) =>
+    detallesDeLaResolucion(resolucion, de).find((dato) => dato.etiqueta === etiqueta)?.valor;
+
+  it('la firmeza y las órdenes que nombra, diciendo cuál favorece', () => {
+    expect(valorDe('Firmeza')).toBe('No consta');
+    expect(valorDe('Favorece a')).toContain('E-2');
+    expect(valorDe('Favorece a')).not.toContain('E-3');
+    expect(valorDe('Además nombra')).toContain('E-3');
+    expect(valorDe('Registrada en la orden')).toBeUndefined();
+  });
+
+  it('al decidir sobre la favorecida dice que es esta y en cuál se registró', () => {
+    const desdeLaOtra = { orden: orden('o2', 'E-2'), otrasOrdenes: [orden('o1', 'E-1'), orden('o3', 'E-3')] };
+    expect(valorDe('Favorece a', desdeLaOtra)).toContain('Esta orden');
+    expect(valorDe('Registrada en la orden', desdeLaOtra)).toContain('E-1');
+  });
+
+  it('avisa al devolver o terminar sin que conste la firmeza, y no en lo demás', () => {
+    expect(avisoDeFirmeza('devolver', resolucion)).toContain('No consta');
+    expect(avisoDeFirmeza('terminar', resolucion)).toContain('retener');
+    expect(avisoDeFirmeza('cambiar_entrega', resolucion)).toBeNull();
+    expect(avisoDeFirmeza('devolver', { firmeza: 'consta' })).toBeNull();
+    expect(avisoDeFirmeza('devolver', null)).toBeNull();
+  });
+
+  it('las confirmaciones de pedir y de autorizar repiten el aviso', () => {
+    const solicitud = { tipo: 'devolver', monto: '500.00' } as Autorizacion;
+    expect(preguntaDe('autorizar', solicitud, resolucion).mensaje).toContain('No consta');
+    expect(preguntaDe('rechazar', solicitud, resolucion).mensaje).not.toContain('No consta');
+    const resumen: ResumenDeResoluciones = {
+      resoluciones: [{ ...resolucion, sirveParaTerminar: true, rigeDesdeLaFecha: null, sirveParaDevolver: true }],
+      porSolicitar: '500.00',
+      porReintegrar: '0.00',
+      autorizadoPorUsted: false,
+    };
+    expect(resumenDeLaDevolucion(devolucionNueva(resumen), 'Juan', resumen)).toContain('No consta');
   });
 });

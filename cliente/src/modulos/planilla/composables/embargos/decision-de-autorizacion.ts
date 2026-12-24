@@ -1,4 +1,5 @@
-import type { Autorizacion } from '../../servicios/embargos.tipos';
+import type { Autorizacion, Resolucion } from '../../servicios/embargos.tipos';
+import { avisoDeFirmeza } from './edicion-de-resolucion';
 import { TITULOS_DE_AUTORIZACION, efectoDeAutorizar } from './textos-de-autorizaciones';
 
 export type Decision = 'autorizar' | 'rechazar' | 'retirar' | 'quitar';
@@ -42,9 +43,12 @@ const DE_LA_DECISION: Record<Decision, (solicitud: Autorizacion) => Pregunta> = 
   }),
 };
 
-/** Lo que se confirma antes de resolver y lo que se dice después. */
-export const preguntaDe = (decision: Decision, solicitud: Autorizacion): Pregunta =>
-  DE_LA_DECISION[decision](solicitud);
+/** Lo que se confirma antes de resolver y lo que se dice después; al autorizar avisa si no consta la firmeza. */
+export function preguntaDe(decision: Decision, solicitud: Autorizacion, resolucion: Resolucion | null): Pregunta {
+  const pregunta = DE_LA_DECISION[decision](solicitud);
+  const aviso = decision === 'autorizar' ? avisoDeFirmeza(solicitud.tipo, resolucion) : null;
+  return aviso ? { ...pregunta, mensaje: `${pregunta.mensaje} ${aviso}` } : pregunta;
+}
 
 /** La nota es opcional al autorizar o rechazar, pero si se escribe debe decir algo; al quitar es obligatoria. */
 export function errorDeLaNota(decision: Decision, nota: string): string | null {

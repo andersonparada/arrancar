@@ -6,6 +6,7 @@ import type {
   DestinoDeLoRetenido,
   Firmeza,
   Resolucion,
+  TipoDeAutorizacion,
   TipoDeResolucion,
 } from '../../servicios/embargos.tipos';
 
@@ -30,6 +31,21 @@ export const NOMBRES_DE_FIRMEZA: Record<Firmeza, string> = {
   no_consta: 'No consta',
   ordena_cumplir_ya: 'Ordena cumplir de inmediato',
 };
+
+const RIESGOS_SIN_FIRMEZA: Partial<Record<TipoDeAutorizacion, string>> = {
+  devolver: 'si después se revoca, lo devuelto puede ser difícil de recuperar.',
+  terminar: 'si después se revoca, la orden ya habrá dejado de retener.',
+};
+
+/** El aviso para quien pide o autoriza con una resolución que no consta firme; avisa, no impide. */
+export function avisoDeFirmeza(
+  tipo: TipoDeAutorizacion,
+  resolucion: Pick<Resolucion, 'firmeza'> | null,
+): string | null {
+  const riesgo = RIESGOS_SIN_FIRMEZA[tipo];
+  if (!riesgo || resolucion?.firmeza !== 'no_consta') return null;
+  return `No consta que la resolución esté firme: ${riesgo}`;
+}
 
 export interface EdicionDeResolucion {
   tipo: TipoDeResolucion | null;

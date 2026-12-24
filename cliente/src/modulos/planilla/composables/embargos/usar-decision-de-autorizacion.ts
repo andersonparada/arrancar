@@ -52,7 +52,7 @@ export function usarDecisionDeAutorizacion(recargar: () => Promise<void>) {
     const solicitud = detalle.value?.autorizacion;
     errores.value = erroresDeLaNota(decision, nota.value);
     if (!solicitud || Object.keys(errores.value).length) return;
-    const { exito, ...pregunta } = preguntaDe(decision, solicitud);
+    const { exito, ...pregunta } = preguntaDe(decision, solicitud, detalle.value!.resolucion);
     if (!(await avisos.confirmar(pregunta))) return;
     const hecho = await enviar(() => llamar(decision, solicitud.id, nota.value.trim()));
     // Aunque falle (otra persona ya la resolvió, o cambió lo que decía), la lista se pone al día.

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import { formatearFechaHora } from '@/modulos/core/utilidades/formato';
 import { detallesDeLaOrden, detallesDeLaResolucion } from '../../composables/embargos/detalles-de-autorizacion';
+import { avisoDeFirmeza } from '../../composables/embargos/edicion-de-resolucion';
 import { efectoDeAutorizar, lineasDelCambio } from '../../composables/embargos/textos-de-autorizaciones';
 import type { DetalleDeAutorizacion } from '../../servicios/embargos.tipos';
 import OtrasOrdenes from './OtrasOrdenes.vue';
@@ -11,12 +12,20 @@ import OtrasOrdenes from './OtrasOrdenes.vue';
 const props = defineProps<{ detalle: DetalleDeAutorizacion }>();
 const solicitud = computed(() => props.detalle.autorizacion);
 const cambios = computed(() => lineasDelCambio(solicitud.value.cambio));
+const aviso = computed(() => avisoDeFirmeza(solicitud.value.tipo, props.detalle.resolucion));
 </script>
 
 <template>
   <div class="space-y-4 text-sm">
     <p class="rounded-xl bg-trigo-300/30 p-3 dark:bg-trigo-500/10">
       <span class="font-semibold">Si se autoriza:</span> {{ efectoDeAutorizar(solicitud) }}
+    </p>
+    <p
+      v-if="aviso"
+      role="alert"
+      class="rounded-xl bg-amber-100 p-3 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100"
+    >
+      {{ aviso }}
     </p>
     <p>
       Pidió <span class="font-semibold">{{ solicitud.solicitadaPorNombre }}</span
@@ -47,7 +56,7 @@ const cambios = computed(() => lineasDelCambio(solicitud.value.cambio));
     </table>
     <section v-if="detalle.resolucion" class="space-y-2">
       <h3 class="font-semibold">La resolución</h3>
-      <DatosDelRegistro :detalles="detallesDeLaResolucion(detalle.resolucion)" />
+      <DatosDelRegistro :detalles="detallesDeLaResolucion(detalle.resolucion, detalle)" />
     </section>
     <section class="space-y-2">
       <h3 class="font-semibold">La orden</h3>

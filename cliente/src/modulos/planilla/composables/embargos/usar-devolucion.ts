@@ -30,7 +30,7 @@ export function usarDevolucion({
     const { descuento, persona } = ventana.value;
     errores.value = erroresDeDevolucion(edicion.value, resumen.value?.porSolicitar ?? '0');
     if (!descuento || Object.keys(errores.value).length) return;
-    const mensaje = resumenDeLaDevolucion(edicion.value, persona);
+    const mensaje = resumenDeLaDevolucion(edicion.value, persona, resumen.value);
     if (!(await avisos.confirmar({ titulo: 'Pedir la devolución', mensaje }))) return;
     if (!(await enviar(() => apiEmbargos.solicitarDevolucion(descuento.id, datosDeDevolucion(edicion.value))))) return;
     avisos.exito('Devolución solicitada: todavía no se devuelve; la autoriza otra persona.', ENLACE_A_LA_BANDEJA);

@@ -1,9 +1,9 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearCantidad, formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
 import type { Descuento } from '../../servicios/descuentos.tipos';
-import type { Resolucion } from '../../servicios/embargos.tipos';
+import type { DetalleDeAutorizacion, Resolucion } from '../../servicios/embargos.tipos';
 import { NOMBRES_DE_CLASE, NOMBRES_DE_ESTADO } from '../descuentos/textos-de-descuentos';
-import { NOMBRES_DE_DESTINO, tituloDeResolucion } from './edicion-de-resolucion';
+import { NOMBRES_DE_DESTINO, NOMBRES_DE_FIRMEZA, tituloDeResolucion } from './edicion-de-resolucion';
 import { NOMBRES_DE_ENTREGA } from './textos-del-oficio';
 
 /** «Q300.00 por planilla», «10 % de la base» o «hasta Q500.00 al mes». */
@@ -40,7 +40,30 @@ export function detallesDeLaOrden(orden: Descuento, persona: string): DetalleDeR
   ];
 }
 
-export function detallesDeLaResolucion(resolucion: Resolucion): DetalleDeRegistro[] {
+type OrdenesDeLaPersona = Pick<DetalleDeAutorizacion, 'orden' | 'otrasOrdenes'>;
+
+function nombreDeLaOrden(id: string, { orden, otrasOrdenes }: OrdenesDeLaPersona): string {
+  const hallada = [orden, ...otrasOrdenes].find((una) => una.id === id);
+  if (!hallada) return 'Otra orden de la persona';
+  const nombre = `${NOMBRES_DE_CLASE[hallada.clase]}, expediente ${hallada.expediente ?? '—'}`;
+  return id === orden.id ? `Esta orden (${nombre})` : nombre;
+}
+
+/** Las órdenes que nombra además de la de su ficha, separando las que favorece; la de su ficha si es otra. */
+function ordenesQueNombra(resolucion: Resolucion, ordenes: OrdenesDeLaPersona): DetalleDeRegistro[] {
+  const lista = (etiqueta: string, ids: string[]) =>
+    ids.length ? [dato(etiqueta, ids.map((id) => nombreDeLaOrden(id, ordenes)).join('; '), true)] : [];
+  const con = (favorecida: boolean) =>
+    resolucion.otrasOrdenes.filter((una) => una.favorecida === favorecida).map((una) => una.descuentoId);
+  const ficha = resolucion.descuentoId === ordenes.orden.id ? [] : [resolucion.descuentoId];
+  return [
+    ...lista('Registrada en la orden', ficha),
+    ...lista('Favorece a', con(true)),
+    ...lista('Además nombra', con(false)),
+  ];
+}
+
+export function detallesDeLaResolucion(resolucion: Resolucion, ordenes: OrdenesDeLaPersona): DetalleDeRegistro[] {
   const destino = resolucion.destinoDeLoRetenido;
   return [
     dato('Resolución', tituloDeResolucion(resolucion), true),
@@ -50,6 +73,8 @@ export function detallesDeLaResolucion(resolucion: Resolucion): DetalleDeRegistr
       ? [dato('Deja de retener desde', formatearFecha(resolucion.dejaDeRetenerDesde))]
       : []),
     ...(destino ? [dato('Lo retenido', NOMBRES_DE_DESTINO[destino])] : []),
+    ...(resolucion.firmeza ? [dato('Firmeza', NOMBRES_DE_FIRMEZA[resolucion.firmeza])] : []),
+    ...ordenesQueNombra(resolucion, ordenes),
     ...(resolucion.notas ? [dato('Notas', resolucion.notas, true)] : []),
   ];
 }

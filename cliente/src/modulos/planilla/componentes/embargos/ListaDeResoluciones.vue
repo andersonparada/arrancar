@@ -2,7 +2,11 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import { NOMBRES_DE_DESTINO, tituloDeResolucion } from '../../composables/embargos/edicion-de-resolucion';
+import {
+  NOMBRES_DE_DESTINO,
+  NOMBRES_DE_FIRMEZA,
+  tituloDeResolucion,
+} from '../../composables/embargos/edicion-de-resolucion';
 import type { usarAnulacionDeResolucion } from '../../composables/embargos/usar-anulacion-de-resolucion';
 import type { ResolucionDeLaOrden } from '../../servicios/embargos.tipos';
 
@@ -32,6 +36,12 @@ const { anulando, motivo, errores, enviando } = props.anulacion;
       </p>
       <p v-if="resolucion.dejaDeRetenerDesde">
         Deja de retener desde el {{ formatearFecha(resolucion.dejaDeRetenerDesde) }}
+      </p>
+      <p
+        v-if="resolucion.firmeza"
+        :class="{ 'text-amber-800 dark:text-amber-200': resolucion.firmeza === 'no_consta' }"
+      >
+        Firmeza: {{ NOMBRES_DE_FIRMEZA[resolucion.firmeza] }}
       </p>
       <p v-if="resolucion.destinoDeLoRetenido">Lo retenido: {{ NOMBRES_DE_DESTINO[resolucion.destinoDeLoRetenido] }}</p>
       <p v-if="resolucion.destinoDeLoRetenido === 'no_lo_dice'" class="text-amber-800 dark:text-amber-200">

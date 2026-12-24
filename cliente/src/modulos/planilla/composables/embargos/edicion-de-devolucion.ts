@@ -1,6 +1,7 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { ResumenDeResoluciones } from '../../servicios/embargos.tipos';
+import { avisoDeFirmeza } from './edicion-de-resolucion';
 
 export interface EdicionDeDevolucion {
   resolucionId: string | null;
@@ -44,6 +45,14 @@ export const datosDeDevolucion = (edicion: EdicionDeDevolucion) => ({
   motivo: edicion.motivo.trim(),
 });
 
-/** Lo que se confirma antes de pedirla. */
-export const resumenDeLaDevolucion = (edicion: EdicionDeDevolucion, persona: string): string =>
-  `Se pide devolver ${formatearMonto(sinMiles(edicion.monto))} a ${persona}. Todavía no se devuelve nada: primero lo autoriza otra persona y después una distinta de quien autorizó lo registra en «Reintegros».`;
+/** Lo que se confirma antes de pedirla, con el aviso de la resolución elegida si no consta firme. */
+export function resumenDeLaDevolucion(
+  edicion: EdicionDeDevolucion,
+  persona: string,
+  resumen: ResumenDeResoluciones | null,
+): string {
+  const elegida = resumen?.resoluciones.find(({ id }) => id === edicion.resolucionId) ?? null;
+  const aviso = avisoDeFirmeza('devolver', elegida);
+  const mensaje = `Se pide devolver ${formatearMonto(sinMiles(edicion.monto))} a ${persona}. Todavía no se devuelve nada: primero lo autoriza otra persona y después una distinta de quien autorizó lo registra en «Reintegros».`;
+  return aviso ? `${mensaje} ${aviso}` : mensaje;
+}
