@@ -8,6 +8,7 @@ import { CREDENCIALES_SOPORTE } from '../../pruebas-api/soporte/base-datos-de-pr
 import { usarEntornoApi } from '../../pruebas-api/soporte/entorno-api.js';
 import { calendarioDeLaDemo } from '../calendario.js';
 import { cargarDemo } from '../carga.js';
+import { cargarInstalacionDeLaDemo } from '../instalacion.soporte.js';
 import type { ClienteDeDemo, SesionesDeDemo } from '../cliente.js';
 import { comprobarComercio } from './comprobar.js';
 import { CAJERA_DEL_COMERCIO, DUENO_DEL_COMERCIO } from './datos.js';
@@ -20,6 +21,7 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la carga completa del comercio',
   let dueno: ClienteDeDemo;
 
   beforeAll(async () => {
+    cargarInstalacionDeLaDemo(calendario);
     const credenciales = { soporte: CREDENCIALES_SOPORTE, contrasena: 'contrasena-de-la-demo' };
     sesiones = await cargarDemo(entorno.app, credenciales, calendario);
     dueno = await sesiones.de(DUENO_DEL_COMERCIO);
