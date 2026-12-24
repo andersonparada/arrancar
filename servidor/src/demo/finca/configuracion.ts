@@ -9,7 +9,7 @@ export const MOTIVO_SIN_INTECAP =
   'Menos de 10 trabajadores permanentes, es decir, con más de un año sin interrupción (Decreto 17-72, art. 28)';
 
 const VARIABLES: readonly [clave: string, valor: number | string, motivo: string][] = [
-  // Sin un porcentaje legal cargado para la provisión fiscal, ninguna planilla se puede calcular.
+  // Pequeño contribuyente: no deduce la reserva.
   ['planilla.provisiones.indemnizacion', 'ninguna', MOTIVO],
   ['cultivos.jornales.tarifa_diaria', TARIFA_DE_CULTIVOS / 100, MOTIVO],
   ['cultivos.jornales.bonificacion_diaria', BONIFICACION_DIARIA / 100, MOTIVO],
