@@ -170,7 +170,9 @@ export class EventosEnMemoria implements EventosPorProcesar {
   }
 
   async porIds(ids: readonly string[]): Promise<EventoParaRegla[]> {
-    return this.eventos.filter((evento) => ids.includes(evento.id));
+    return this.eventos
+      .map((evento, indice) => ({ ...evento, numero: indice + 1 }))
+      .filter((evento) => ids.includes(evento.id));
   }
 
   async conDato(nombres: readonly string[], dato: { llave: string; valor: string }): Promise<EventoConEstado[]> {

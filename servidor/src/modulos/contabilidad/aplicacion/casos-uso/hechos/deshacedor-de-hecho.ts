@@ -8,6 +8,7 @@ import type {
 import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
 import { estadoDeLaCancelacion } from './anotaciones-de-hecho.js';
 import { AnulacionDeLoRecogido } from './anulacion-de-lo-recogido.js';
+import { AnulacionDelChequeLigado } from './anulacion-del-cheque-ligado.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import { DefensaDelOrigen } from './defensa-del-origen.js';
@@ -37,6 +38,7 @@ export class DeshacedorDeHecho {
   private readonly defensa: DefensaDelOrigen;
   private readonly requisitos: RequisitosDeCancelacion;
   private readonly loRecogido: AnulacionDeLoRecogido;
+  private readonly chequeLigado: AnulacionDelChequeLigado;
 
   constructor(
     private readonly dependencias: DependenciasDeHechos,
@@ -48,6 +50,7 @@ export class DeshacedorDeHecho {
     this.defensa = new DefensaDelOrigen(dependencias.pendientes);
     this.requisitos = new RequisitosDeCancelacion(dependencias);
     this.loRecogido = new AnulacionDeLoRecogido(dependencias);
+    this.chequeLigado = new AnulacionDelChequeLigado(dependencias);
   }
 
   /** En línea, un período cerrado veta la cancelación antes de anotar nada. */
@@ -58,18 +61,27 @@ export class DeshacedorDeHecho {
 
   async deshacer(operador: Operador, datos: Deshaciendo): Promise<Generado> {
     const { evento, plan, contexto } = datos;
-    const causa = { eventoId: evento.id, nombre: evento.nombre };
+    // Una corrección deshace lo último que haya; una anulación, solo lo que había cuando llegó.
+    const numero = plan.tipo === 'cancelacion' ? evento.numero : undefined;
+    const causa = { eventoId: evento.id, nombre: evento.nombre, numero };
     if (plan.tipo === 'cancelacion') await this.requisitos.exigir(plan.cancelacion, datos);
     if (plan.tipo === 'cancelacion') await this.defensa.exigirSinCosto(plan.cancelacion, datos);
-    if (!plan.cancelacion.siLoRecogioLaApertura) {
-      const recogida = await this.loRecogido.procesar(operador, { ...datos, cancelacion: plan.cancelacion });
-      if (recogida) return recogida;
-    }
+    const recogida = await this.deLaApertura(operador, datos);
+    if (recogida) return recogida;
     const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
     if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);
     if (plan.tipo === 'correccion') return this.corregir(operador, { ...datos, plan, causa });
     return this.terminarLaCancelacion(operador, { ...datos, plan, causa, deshechas });
+  }
+
+  /** Lo que tiene que ver con lo que la apertura trajo; `null` si sigue el camino de siempre. */
+  private async deLaApertura(operador: Operador, datos: Deshaciendo): Promise<Generado | null> {
+    const { cancelacion } = datos.plan;
+    if (cancelacion.siLoRecogioLaApertura) return null;
+    const anulando = { ...datos, cancelacion };
+    const recogida = await this.loRecogido.procesar(operador, anulando);
+    return recogida ?? this.chequeLigado.procesar(operador, anulando);
   }
 
   private async terminarLaCancelacion(

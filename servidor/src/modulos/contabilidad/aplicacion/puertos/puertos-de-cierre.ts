@@ -1,3 +1,4 @@
+import type { CorregidoDespues } from '../../dominio/cierre/lo-corregido-despues.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { AvisoDeCierreDeModulo } from '../../../core/contratos/contabilidad.contratos.js';
 import type { AvisoDelHecho } from '../../dominio/hechos/plan-de-hecho.js';
@@ -108,6 +109,8 @@ export interface ConsultasDelCierre {
   reversasEnCuentas(clave: ClaveDePeriodo, cuentaIds: readonly string[]): Promise<number>;
   /** Partidas manuales del mes que movieron cuentas de control (marca `es_conciliatoria`). */
   manualesEnCuentasDeControl(clave: ClaveDePeriodo): Promise<number>;
+  /** Las correcciones de lo recogido por la apertura con fecha posterior al corte (CT-ORI-h). */
+  corregidoDespuesDe(corte: string): Promise<CorregidoDespues[]>;
 }
 
 /** Lo que los demás módulos activos quieren avisar de un mes (`contabilidad.revisar_cierre`). */

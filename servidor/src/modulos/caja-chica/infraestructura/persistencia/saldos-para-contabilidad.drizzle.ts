@@ -1,6 +1,7 @@
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import type {
   ConsultasParaContabilidad,
   DocumentosSinAsignarAlCorte,
@@ -23,6 +24,13 @@ const aDocumentosSinAsignar = (fila: FilaSinAsignar = FILA_VACIA): DocumentosSin
 
 const vigenteAlCorte = (corte: string) =>
   or(eq(comprobantes.estado, 'vigente'), gt(comprobantes.fechaDeAnulacion, corte));
+
+/** En la bandeja al corte: aún sin asignar, o asignado con una fecha posterior a él habiendo sido emitido antes. */
+const sinAsignarAlCorte = (corte: string) =>
+  or(
+    and(isNull(comprobantes.fondoId), lte(comprobantes.fecha, corte)),
+    and(isNotNull(comprobantes.fondoId), gt(comprobantes.fecha, corte), lte(documentos.fechaEmision, corte)),
+  );
 
 /**
  * Lo asignado a cada fondo y sin reponer al corte, con signo (las notas y los sobrantes restan). A diferencia del reporte de
@@ -64,23 +72,19 @@ export class ConsultasParaContabilidadDrizzle implements ConsultasParaContabilid
   }
 
   async documentosSinAsignar(corte: string): Promise<DocumentosSinAsignarAlCorte> {
-    const atrasado = sql`${comprobantes.fecha} <= (${corte}::date - 30)`;
+    // El asignado con fecha posterior al corte seguía sin asignar ese día: cuenta desde su emisión.
+    const fecha = sql`case when ${comprobantes.fondoId} is null then ${comprobantes.fecha} else ${documentos.fechaEmision} end`;
+    const atrasado = sql`${fecha} <= (${corte}::date - 30)`;
     const [fila] = await transaccionEnCurso()
       .select({
         saldo: sql<string>`coalesce(sum(case when ${comprobantes.resta} then ${comprobantes.monto} else -${comprobantes.monto} end), 0)::text`,
         cantidad: sql<number>`count(*)::int`,
         atrasados: sql<number>`(count(*) filter (where ${atrasado}))::int`,
-        desde: sql<string | null>`to_char(min(${comprobantes.fecha}) filter (where ${atrasado}), 'YYYY-MM-DD')`,
+        desde: sql<string | null>`to_char(min(${fecha}) filter (where ${atrasado}), 'YYYY-MM-DD')`,
       })
       .from(comprobantes)
-      .where(
-        and(
-          isNull(comprobantes.fondoId),
-          eq(comprobantes.clase, 'documento'),
-          lte(comprobantes.fecha, corte),
-          vigenteAlCorte(corte),
-        ),
-      );
+      .leftJoin(documentos, eq(documentos.id, comprobantes.documentoDeCompraId))
+      .where(and(eq(comprobantes.clase, 'documento'), sinAsignarAlCorte(corte), vigenteAlCorte(corte)));
     return aDocumentosSinAsignar(fila);
   }
 

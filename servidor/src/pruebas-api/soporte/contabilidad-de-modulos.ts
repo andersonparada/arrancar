@@ -132,3 +132,26 @@ export async function enlazarLoDelLibro(cliente: ClienteApi): Promise<void> {
   await enlazar('iva_credito_fiscal', '3.2', 'IVA por acreditar');
   await enlazar('gasto_por_concepto', '3.3', 'Gasto por concepto del libro');
 }
+
+/** El último día de cada mes desde el de `desde` hasta el anterior a hoy, y hoy. */
+function cortesDesde(desde: string): string[] {
+  const cortes: string[] = [];
+  const [anio, mes] = [Number(desde.slice(0, 4)), Number(desde.slice(5, 7))];
+  for (let siguiente = mes; ; siguiente += 1) {
+    const fin = new Date(Date.UTC(anio, siguiente, 0)).toISOString().slice(0, 10);
+    if (fin >= HOY) return [...cortes, HOY];
+    cortes.push(fin);
+  }
+}
+
+/** Las diferencias de la cuadratura de cada mes desde `desde`: la fecha de corte, la cuenta y por cuánto. */
+export async function diferenciasDeCadaMes(cliente: ClienteApi, desde: string): Promise<string[]> {
+  const encontradas: string[] = [];
+  for (const corte of cortesDesde(desde)) {
+    const respuesta = await cliente.get(`/api/contabilidad/reportes/cuadraturas?corte=${corte}`);
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    for (const { cuenta, diferencia } of respuesta.cuerpo.diferencias)
+      encontradas.push(`${corte} ${cuenta}: ${diferencia}`);
+  }
+  return encontradas;
+}

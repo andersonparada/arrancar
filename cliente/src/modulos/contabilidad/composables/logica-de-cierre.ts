@@ -91,6 +91,10 @@ export function contarHallazgos(hallazgos: readonly Hallazgo[]): { pidenMotivo: 
   return { pidenMotivo, avisos: hallazgos.length - pidenMotivo };
 }
 
+/** El motivo que proponen los hallazgos, sin repetir; vacío si ninguno propone. */
+export const motivoPropuesto = (hallazgos: readonly Hallazgo[]): string =>
+  [...new Set(hallazgos.flatMap((hallazgo) => hallazgo.motivoPropuesto ?? []))].join(' ').slice(0, 500);
+
 /** Las cifras de dinero llevan `total_` en su clave; las demás son conteos. */
 export const valorDeCifra = (cifra: CifraDeCierre): string =>
   cifra.clave.startsWith('total_') ? formatearMonto(cifra.valor) : cifra.valor;

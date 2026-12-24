@@ -3,12 +3,19 @@ import type { InicioContable } from '../../../dominio/inicio.js';
 import type { Partida } from '../../../dominio/partida.js';
 import { periodoDeFecha } from '../../../dominio/periodo.js';
 import { RECURSO_DE_PARTIDAS } from '../partidas/dependencias-de-partidas.js';
-import { ANULACION_DE_LA_COMPRA } from '../../../dominio/hechos/reglas/libro-de-compras-registrado.js';
+import { SE_VUELVEN_A_ASENTAR } from '../../../dominio/hechos/anulaciones-de-lo-recogido.js';
 import type { AnuladaSinPartida, RegistradaTarde } from '../../puertos/puertos-de-apertura.js';
 import type { DependenciasDeApertura } from './dependencias-de-apertura.js';
 import { exigirMesesAbiertosDesde } from './exigir-meses-abiertos.js';
 import { exigirModulosActivos } from './modulos-apagados.js';
 import { ClasificacionesDeCompras, esClasificacion } from './rearmar-clasificaciones.js';
+
+export interface PedidoDeCancelar {
+  inicio: InicioContable;
+  motivo: string;
+  /** La fecha a la que pasa el inicio, si la cancelación es por cambiarlo. */
+  fechaNueva?: string;
+}
 
 /**
  * Cancela (anula, con su rastro en la auditoría) las partidas de apertura de los módulos y deja el inicio por armar
@@ -16,8 +23,8 @@ import { ClasificacionesDeCompras, esClasificacion } from './rearmar-clasificaci
  * una apertura ya cerrado, lanza su error y quien llama se deshace (veto). También anula las partidas de hechos
  * anteriores al inicio que se registraron tarde (van con la fecha del inicio) y deja esos hechos como
  * `anterior_al_inicio`: al armar otra vez, los saldos al corte ya los incluyen y no se contarían dos veces. Con ellas se
- * anulan sus reversas anteriores al inicio, la de una puesta en uso que se quitó y la de una compra anulada, aunque sean
- * posteriores; la anulación de la compra queda pendiente para asentarse como la de una recogida.
+ * anulan sus reversas anteriores al inicio, la de una puesta en uso que se quitó y las de lo anulado, aunque sean
+ * posteriores; la anulación queda pendiente para asentarse como la de una recogida.
  */
 export class CancelarAperturas {
   private readonly clasificaciones: ClasificacionesDeCompras;
@@ -32,7 +39,7 @@ export class CancelarAperturas {
    * @throws PeriodoContableCerrado o PeriodoDefinitivo si el mes de alguna apertura ya no admite cambios.
    * @throws AperturaDeModuloApagado si un módulo cuyo saldo se anularía está apagado.
    */
-  ejecutar(operador: Operador, datos: { inicio: InicioContable; motivo: string }): Promise<number> {
+  ejecutar(operador: Operador, datos: PedidoDeCancelar): Promise<number> {
     const { unidadDeTrabajo, hechos, apertura, inicios } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await hechos.bloquearContabilizacion();
@@ -41,7 +48,7 @@ export class CancelarAperturas {
       await this.anularYDejarPendiente(operador, { partidas: await apertura.deLoRecogido(), motivo: datos.motivo });
       await hechos.reabrirLasAnulaciones();
       // Se lee y se revisa todo antes de anular la primera.
-      const { vigentes, tardias, anuladas } = await this.porCancelar(operador, datos.inicio.fecha);
+      const { vigentes, tardias, anuladas } = await this.porCancelar(operador, datos);
       for (const partida of vigentes) await this.anular(operador, { partida, motivo: datos.motivo });
       await this.anularTardias(operador, { tardias, motivo: datos.motivo });
       await this.devolverAContar(anuladas);
@@ -52,16 +59,19 @@ export class CancelarAperturas {
     });
   }
 
-  private async porCancelar(operador: Operador, fechaDeInicio: string) {
+  /** Al adelantar el inicio, las compras anuladas entre las dos fechas también quedan antes de él. */
+  private async porCancelar(operador: Operador, { inicio, fechaNueva }: PedidoDeCancelar) {
     const { apertura } = this.dependencias;
+    const fechaDeInicio = inicio.fecha;
+    const hasta = fechaNueva && fechaNueva > fechaDeInicio ? fechaNueva : fechaDeInicio;
     const vigentes = await apertura.aperturasDeModulos();
     const tardias = await apertura.registradasTarde(fechaDeInicio);
-    const anuladas = await apertura.anuladasSinPartida(fechaDeInicio);
+    const anuladas = await apertura.anuladasSinPartida(hasta);
     await exigirModulosActivos(this.dependencias, operador, { vigentes, tardias: [...tardias, ...anuladas] });
     return { vigentes, tardias, anuladas };
   }
 
-  /** La compra anulada entra en la apertura nueva: su alta queda antes del inicio y su anulación se asienta otra vez. */
+  /** Lo anulado entra en la apertura nueva: su alta queda antes del inicio y su anulación se asienta otra vez. */
   private async devolverAContar(anuladas: readonly AnuladaSinPartida[]): Promise<void> {
     const { hechos } = this.dependencias;
     for (const { alta } of anuladas) await hechos.resolver(alta);
@@ -69,8 +79,8 @@ export class CancelarAperturas {
   }
 
   /**
-   * Un hecho de salida de la puente que pierde alguna partida queda pendiente: puede tener otras que se conservan. La
-   * anulación de una compra también: la apertura nueva la trae y hay que asentar otra vez su contraria.
+   * Un hecho de salida de la puente que pierde alguna partida queda pendiente: puede tener otras que se conservan. Las
+   * anulaciones de `SE_VUELVEN_A_ASENTAR` también: la apertura nueva trae lo anulado y hay que asentar su contraria.
    */
   private async anularTardias(
     operador: Operador,
@@ -79,7 +89,7 @@ export class CancelarAperturas {
     const { hechos } = this.dependencias;
     for (const { partida, hecho } of await this.clasificaciones.sinLasClasificaciones(tardias)) {
       await this.anular(operador, { partida, motivo });
-      if (esClasificacion(hecho.nombre) || hecho.nombre === ANULACION_DE_LA_COMPRA)
+      if (esClasificacion(hecho.nombre) || SE_VUELVEN_A_ASENTAR.includes(hecho.nombre))
         await hechos.volverAPendiente([hecho.eventoId]);
       else await hechos.resolver(hecho);
     }

@@ -4,6 +4,7 @@ import type {
   ResultadoDeCuadratura,
   SaldoSinEnlace,
 } from '../../../dominio/cierre/cuadratura.js';
+import { explicacionDeLoCorregido, type CorregidoDespues } from '../../../dominio/cierre/lo-corregido-despues.js';
 import type { HallazgoDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
 
 const quetzales = (centavos: number) => `Q ${deCentavos(centavos)}`;
@@ -14,6 +15,8 @@ export interface ExplicacionesDeLaDiferencia {
   manualesEnCuentasDeControl: number;
   /** Partidas automáticas del mes de un ejercicio anterior. */
   registrosTardios: number;
+  /** Lo anterior al inicio que se corrigió después del corte (CT-ORI-h). */
+  corregidos: readonly CorregidoDespues[];
 }
 
 function explicacion({ manualesEnCuentasDeControl, registrosTardios }: ExplicacionesDeLaDiferencia): string {
@@ -29,13 +32,16 @@ function hallazgoDeDiferencia(
   contexto: { etiqueta: string; explicaciones: ExplicacionesDeLaDiferencia },
 ): HallazgoDeCierre {
   const { auxiliaresCentavos, mayorCentavos, diferenciaCentavos, modulos } = diferencia;
+  const corregido = explicacionDeLoCorregido(contexto.explicaciones.corregidos, diferencia);
   return {
+    ...(corregido ? { motivoPropuesto: corregido.motivoPropuesto } : {}),
     codigo: 'cuadratura_con_diferencia',
     nivel: 'pide_motivo',
     mensaje:
       `La cuenta ${contexto.etiqueta} no cuadra con ${modulos.join(', ')}: el mayor dice ${quetzales(mayorCentavos)} ` +
       `y los auxiliares ${quetzales(auxiliaresCentavos)} (diferencia de ${quetzales(diferenciaCentavos)}).` +
-      explicacion(contexto.explicaciones),
+      explicacion(contexto.explicaciones) +
+      (corregido?.texto ?? ''),
   };
 }
 

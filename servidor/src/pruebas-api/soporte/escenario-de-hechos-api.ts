@@ -42,14 +42,15 @@ export async function prepararEscenarioDeHechos(entorno: EntornoApi, usuario: st
 export async function iniciarContabilidad(
   escenario: EscenarioDeDocumentos,
   fecha = '2026-01-01',
+  caso = 'desde_la_carga',
 ): Promise<EscenarioDeHechos['cuentas']> {
   const { propietario } = escenario.cuenta;
   const inicio = await propietario.put('/api/contabilidad/inicio', {
     fecha,
-    caso: 'desde_la_carga',
+    caso,
     mascara: '9.9.99.99',
   });
-  expect(inicio.estado).toBe(200);
+  expect(inicio.estado, JSON.stringify(inicio.cuerpo)).toBe(200);
   const balance = { esDeDetalle: false, naturaleza: 'deudora', tipo: 'balance' };
   await crearCuenta(escenario, { codigo: '1', nombre: 'Activo', ...balance });
   await crearCuenta(escenario, { codigo: '2', nombre: 'Gastos', ...balance, tipo: 'resultados' });

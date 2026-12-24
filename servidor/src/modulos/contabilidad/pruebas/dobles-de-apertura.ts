@@ -11,6 +11,7 @@ import type {
   SaldosDeLosModulos,
   SaldosDeUnModulo,
 } from '../aplicacion/puertos/puertos-de-apertura.js';
+import { SE_VUELVEN_A_ASENTAR } from '../dominio/hechos/anulaciones-de-lo-recogido.js';
 import { EVENTOS_DE_CLASIFICACION } from '../dominio/hechos/movimientos-de-la-linea.js';
 import type { HechosEnMemoria } from './dobles-de-hechos.js';
 import type { Partida } from '../dominio/partida.js';
@@ -141,10 +142,7 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
   }
 }
 
-const SOBRAN_AUNQUE_SEAN_POSTERIORES = [
-  'activos-fijos.activo_devuelto_a_construccion',
-  'libro-de-compras.documento_anulado',
-];
+const SOBRAN_AUNQUE_SEAN_POSTERIORES = ['activos-fijos.activo_devuelto_a_construccion', ...SE_VUELVEN_A_ASENTAR];
 
 function esTardia(partida: Partida, fechaDeInicio: string): boolean {
   const { tipo, reversaDeId, fechaDelHecho } = partida.instantanea();

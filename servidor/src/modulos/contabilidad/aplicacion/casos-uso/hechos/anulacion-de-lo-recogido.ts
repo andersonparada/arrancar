@@ -13,7 +13,8 @@ import type {
   ContextoDeReglas,
   EventoParaRegla,
 } from '../../../dominio/hechos/plan-de-hecho.js';
-import { ContrariaDeLaCompra } from './contraria-de-la-compra.js';
+import { AsentadorDeContraria, type Contraria } from './asentador-de-contraria.js';
+import { ContrariasDeLoRecogido } from './contrarias-de-lo-recogido.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import type { Generado } from './generador-de-hecho.js';
 import { LoRecogidoPorLaApertura, type Recogido } from './lo-recogido-por-la-apertura.js';
@@ -36,11 +37,13 @@ export interface Anulando {
 export class AnulacionDeLoRecogido {
   private readonly recogido: LoRecogidoPorLaApertura;
 
-  private readonly compra: ContrariaDeLaCompra;
+  private readonly contrarias: ContrariasDeLoRecogido;
+  private readonly asentador: AsentadorDeContraria;
 
   constructor(dependencias: DependenciasDeHechos) {
     this.recogido = new LoRecogidoPorLaApertura(dependencias);
-    this.compra = new ContrariaDeLaCompra(dependencias);
+    this.contrarias = new ContrariasDeLoRecogido(dependencias);
+    this.asentador = new AsentadorDeContraria(dependencias);
   }
 
   /**
@@ -54,19 +57,25 @@ export class AnulacionDeLoRecogido {
     if (!recogido) return null;
     if (!contexto.aperturaArmadaEn) return sinLaApertura(evento);
     if (!laTraeTodavia(anulando)) return null;
-    if (!esCompraAnulada(evento, recogido)) throw porRevisar(anulando, recogido);
-    const dia = diaDeLaAnulacion(evento, cancelacion.fechaDelHecho);
-    const fecha = dia > contexto.fechaDeInicio ? dia : contexto.fechaDeInicio;
-    const datos = { ...anulando, recogido, fecha, porRevisar: () => porRevisar(anulando, recogido) };
-    await this.compra.asentar(operador, datos);
+    const contraria = this.contrarias.de(anulando, recogido);
+    if (!contraria) throw porRevisar(anulando, recogido);
+    await this.asentar(operador, anulando, { recogido, contraria });
     return { estado: 'contabilizado', reprocesar: [] };
   }
-}
 
-/** La única que hoy tiene regla: anular una compra o nota del libro (lo demás llega en los pasos siguientes). */
-const esCompraAnulada = (evento: EventoParaRegla, recogido: Recogido): boolean =>
-  evento.nombre === 'libro-de-compras.documento_anulado' &&
-  recogido.evento.nombre === 'libro-de-compras.documento_registrado';
+  /** Con la fecha de la anulación, nunca antes del inicio contable. */
+  private asentar(
+    operador: Operador,
+    anulando: Anulando,
+    { recogido, contraria }: { recogido: Recogido; contraria: Contraria },
+  ): Promise<void> {
+    const { evento, contexto, cancelacion } = anulando;
+    const dia = diaDeLaAnulacion(evento, cancelacion.fechaDelHecho);
+    const fecha = dia > contexto.fechaDeInicio ? dia : contexto.fechaDeInicio;
+    const datos = { ...anulando, fecha, porRevisar: () => porRevisar(anulando, recogido) };
+    return this.asentador.asentar(operador, datos, contraria);
+  }
+}
 
 /** Lo eliminado ya no estará en la apertura que se arme: no hay nada que esperar. */
 const sinLaApertura = ({ nombre }: EventoParaRegla): Generado | null =>

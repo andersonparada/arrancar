@@ -45,6 +45,7 @@ export interface PagoGuardado extends PagoParaElDto {
   usuarioId: string;
   /** Se pagó en efectivo sobre el umbral con la excepción de bancarización (Contabilidad lo marca sin deducción ni crédito). */
   sinBancarizar: boolean;
+  chequeYaDesligado?: boolean;
 }
 
 const sumaDe = (lineas: readonly LineaConRetencion[]): number =>
@@ -182,5 +183,6 @@ export function eventoDelPago(pago: PagoGuardado): PagoRegistrado {
     sinBancarizar: pago.sinBancarizar,
     efecto: efectoDelPago({ forma: pago.forma, conCargaCerrada: pago.conCargaCerrada }),
     aplicaciones: pago.lineas.map(aplicacionDelEvento),
+    ...(pago.chequeYaDesligado ? { chequeYaDesligado: true } : {}),
   });
 }
