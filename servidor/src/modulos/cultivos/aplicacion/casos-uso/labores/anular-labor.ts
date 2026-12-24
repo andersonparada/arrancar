@@ -2,6 +2,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
+import { laborDelDiaNoSeAnula } from '../../../dominio/errores-de-labores-del-dia.js';
 import type { Labor } from '../../../dominio/labor.js';
 import type { LaborDto, VistaDeCostos } from '../../dto/labor.dto.js';
 import {
@@ -22,6 +23,7 @@ export class AnularLabor {
    * @throws LaborDeCicloCerrado si el ciclo está cerrado o anulado.
    * @throws LaborYaAnulada si ya estaba anulada.
    * @throws LaborInvalida si falta el motivo.
+   * @throws LaborDelDiaRechazada si se anotó en «El día de la cuadrilla».
    */
   ejecutar(
     operador: Operador,
@@ -31,6 +33,7 @@ export class AnularLabor {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const labor = await repositorio.buscarBloqueando(Identificador.desde(entrada.laborId));
       if (!labor) throw new RecursoNoEncontrado('La labor');
+      if (labor.esDelDiaDeCuadrilla) throw laborDelDiaNoSeAnula();
       const ciclo = await cicloAbiertoParaLabores(ciclos, labor.instantanea().cicloId);
       const anterior = await consultas.obtener(entrada.laborId);
       const hoy = await reloj.hoy(operador);

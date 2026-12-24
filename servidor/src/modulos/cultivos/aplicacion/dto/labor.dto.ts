@@ -21,6 +21,11 @@ export interface TrabajadorDeLaborDto {
   monto: string | null;
   prestaciones: string | null;
   cuotasPatronales: string | null;
+  /** Solo quien viene de Planilla: de él no hay DPI ni dinero. */
+  trabajadorId: string | null;
+  parte: string | null;
+  horas: string | null;
+  unidades: string | null;
 }
 
 /** Una labor tal como se ve en pantalla. El dinero va como texto y es nulo para quien no tiene `costos.ver`. */
@@ -55,6 +60,10 @@ export interface LaborDto {
   estado: 'vigente' | 'anulada';
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
+  /** `planilla`: se anotó en «El día de la cuadrilla», la paga Planilla y se corrige allí. */
+  origenDeJornales: 'cultivos' | 'planilla';
+  unidad: string | null;
+  unidades: string | null;
   trabajadores: TrabajadorDeLaborDto[];
   avisos: AvisoDeLabor[];
 }
@@ -154,6 +163,23 @@ export interface CostosDelAuxiliarDto {
 }
 
 /** Los costos de un ciclo con los avisos de lo que todavía no incluye (R-11: la renta en especie sin devengar). */
+/** La mano de obra anotada en «El día de la cuadrilla» sin planilla aprobada: no está en el costo registrado. */
+export interface ManoDeObraDelCicloDto {
+  salarial: string;
+  bonificacion: string;
+  cuotasPatronales: string;
+  prestaciones: string;
+  /** Nulo si no hay con qué estimar. */
+  total: string | null;
+  totalConLoEstimado: string | null;
+  /** Algún factor de carga está en cero: no sirve para un costo por unidad. */
+  faltanCargas: boolean;
+  laboresPendientes: number;
+  /** Con renglones sin precio, sin jornal o sin cantidad. */
+  laboresIncompletas: number;
+}
+
 export interface CostosDelCicloDto extends CostosDelAuxiliarDto {
   avisos: AvisoDeRentaEnEspecie[];
+  manoDeObraEstimada: ManoDeObraDelCicloDto | null;
 }

@@ -1,5 +1,6 @@
 /**
- * CU-JOR: «De Planilla» no se puede elegir ni se ve mientras no exista el enlace (PL-11); lo ya guardado no estorba.
+ * CU-JOR: con Planilla, «De Planilla» no se elige ni se ve desde la empresa (solo por instalación, hasta PL-11c); lo ya
+ * guardado no estorba.
  */
 import { sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -13,7 +14,7 @@ const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 
 beforeAll(async () => {
-  ({ cuenta } = await armarEscenarioDeSiembras(entorno, 'propietariojornales'));
+  ({ cuenta } = await armarEscenarioDeSiembras(entorno, 'propietariojornales', ['planilla']));
   await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
 });
 

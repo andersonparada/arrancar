@@ -271,3 +271,14 @@ declare module '../eventos/bus-eventos.js' {
     'cultivos.ajuste_de_division_desde_variacion': DatosDeAjusteDeDivisionDesdeVariacion;
   }
 }
+
+/**
+ * Un lugar de una labor (contrato común con `diseno-centros-de-costo.md`): todos son parcelas o todos son zonas. Lo
+ * interpreta Cultivos; los demás módulos lo pasan tal cual. Las cantidades viajan como texto.
+ */
+export interface LugarDeLabor {
+  tipo: 'parcela' | 'zona';
+  id: string;
+  areaM2: string | null;
+  cantidad: string | null;
+}

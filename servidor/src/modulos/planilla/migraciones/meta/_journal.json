@@ -834,6 +834,13 @@
       "when": 1798074511075,
       "tag": "0118_pl_dia_6b_precio_atras_y_finiquito",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1798074532637,
+      "tag": "0119_pl_dia_8b_costo_estimado",
+      "breakpoints": true
     }
   ]
 }

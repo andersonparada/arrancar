@@ -9,11 +9,13 @@ import type * as puertos from '../../puertos/puertos-de-dias.js';
 import type { CalendarioLaboralDePlanilla } from '../../calendario-laboral-de-planilla.js';
 import type { LectorDeFiestas } from '../../puertos/puertos-de-calculo.js';
 import type { DependenciasDeLasAltas } from '../jornadas-de-cuadrilla/altas-del-reparto.js';
-import type { RepositorioDePrecios } from '../../puertos/puertos-de-labores.js';
+import type { LectorDeReglasDelEstimado } from '../../puertos/puertos-del-estimado.js';
+import type { MinimosDeLabores, RepositorioDePrecios } from '../../puertos/puertos-de-labores.js';
 import type { RepositorioDeNovedades } from '../../puertos/puertos-de-novedades.js';
 import type { ConsultasDeJornadas, RepositorioDeCuadrillas } from '../../puertos/puertos-de-cuadrillas.js';
 import type { ConsultasDeUbicacion } from '../../puertos/puertos-de-la-ficha.js';
 import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
+import type { LaboresEnCultivos } from '../../puertos/labores-en-cultivos.js';
 import type { SembrarConceptosDeLey } from '../conceptos/sembrar-conceptos-de-ley.js';
 
 export interface DependenciasDeCorreccion extends DependenciasDeDias {
@@ -28,6 +30,9 @@ export interface DependenciasDeAtencion extends DependenciasDeCorreccion {
 }
 
 export interface DependenciasDeDias extends DependenciasDeLasAltas {
+  cultivos: LaboresEnCultivos;
+  minimos: Pick<MinimosDeLabores, 'diario'>;
+  estimado: LectorDeReglasDelEstimado;
   calendario: Pick<CalendarioLaboralDePlanilla, 'asuetosDelAnio'>;
   fiestas: LectorDeFiestas;
   borradores: puertos.RepositorioDeBorradores;

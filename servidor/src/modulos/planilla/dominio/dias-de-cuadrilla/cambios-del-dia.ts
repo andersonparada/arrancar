@@ -1,9 +1,12 @@
+import { llaveDelLugar, type LugarDeTarjeta } from './lugar-de-la-tarjeta.js';
+
 /** Qué cambia al corregir un día (§8.2): solo se reemplaza lo distinto, por tarjeta y por persona. */
 
 export interface TarjetaComparable {
   id: string;
   formaDeLaborId: string;
   textoDelLugar: string | null;
+  lugar?: LugarDeTarjeta | null;
   cadaUnoEnLoSuyo: boolean;
   orden: number;
   modoDeCantidad: string | null;
@@ -38,8 +41,8 @@ export interface PersonaComparable {
 const numero = (texto: string | null) => (texto === null ? null : Number(texto));
 
 /** La labor y el lugar: lo que hace que una tarjeta sea la misma y conserve su fila. */
-const llaveDe = ({ formaDeLaborId, textoDelLugar, cadaUnoEnLoSuyo }: TarjetaComparable) =>
-  JSON.stringify([formaDeLaborId, textoDelLugar, cadaUnoEnLoSuyo]);
+const llaveDe = ({ formaDeLaborId, textoDelLugar, lugar, cadaUnoEnLoSuyo }: TarjetaComparable) =>
+  JSON.stringify([formaDeLaborId, lugar ? llaveDelLugar(lugar) : textoDelLugar, cadaUnoEnLoSuyo]);
 
 const mismosDatos = (a: TarjetaComparable, b: TarjetaComparable) =>
   a.orden === b.orden && a.modoDeCantidad === b.modoDeCantidad && numero(a.totalDelGrupo) === numero(b.totalDelGrupo);
@@ -65,7 +68,8 @@ export function emparejarTarjetas<T extends TarjetaComparable>(guardadas: T[], n
       continue;
     }
     libres.splice(libres.indexOf(suya), 1);
-    const conservada = { ...nueva, id: suya.id };
+    // El texto de una siembra se arma al anotarla: la que se conserva se queda con el suyo.
+    const conservada = { ...nueva, id: suya.id, ...(suya.lugar ? { textoDelLugar: suya.textoDelLugar } : {}) };
     cambios.escritas.push(conservada);
     if (!mismosDatos(suya, conservada)) cambios.cambiadas.push(conservada);
   }

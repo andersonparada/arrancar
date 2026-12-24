@@ -4,10 +4,13 @@ import { diaInvalido, personaConMasDeUnDia } from '../../../dominio/dias-de-cuad
 import { DIA_ENTERO } from '../../../dominio/dias-de-cuadrilla/partes-del-dia.js';
 import { armarPlanDelDia, type PlanDeLaPersona } from '../../../dominio/dias-de-cuadrilla/plan-del-dia.js';
 import type { PermisosDelDia, RespuestaDeDia, SolicitudDeDia } from '../../dto/dia-de-cuadrilla.dto.js';
+import type { FilaDeTarjeta } from '../../puertos/puertos-de-dias.js';
 import { fichasDelDia, type DiaConFichas } from './altas-del-dia.js';
 import { avisosDelDia } from './avisos-del-dia.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
 import { escribirElDia } from './escribir-el-dia.js';
+import { estimarElDia } from './estimar-el-dia.js';
+import * as siembras from './labores-en-siembras.js';
 import { filasDeLaPersona, filasDeTarjetas, type DatosDeLasFilas } from './filas-del-dia.js';
 import { armarPersonas, leerPersonas, type FormasDelDia } from './leer-para-guardar.js';
 import type { CuadrillaDelDia } from './revisar-el-dia.js';
@@ -84,6 +87,7 @@ function deLasPlanillas({ solicitud, cuadrilla }: DiaAbierto) {
 
 /** Toma las planillas, da de alta a las personas nuevas, toma a todas y reparte su día, sin escribir nada todavía. */
 export async function planearElDia(dependencias: DependenciasDeDias, operador: Operador, dia: DiaAbierto) {
+  siembras.exigirLugares(dia.solicitud, dia.formas);
   const planillas = await tomarPlanillas(dependencias, deLasPlanillas(dia));
   const fichas: DiaConFichas = await fichasDelDia(dependencias, operador, dia);
   const escrito = { ...fichas.escrito, sinDia: dia.diaId };
@@ -93,18 +97,32 @@ export async function planearElDia(dependencias: DependenciasDeDias, operador: O
   const personas = armarPersonas(fichas.escrito, dia.formas, leido);
   const planes = await planear(dependencias, operador, { ...dia, personas, leido });
   exigirTopeDeUnDia(planes, leido);
-  return { planillas, fichas, leido, planes };
+  const porEstimar = { fecha: dia.solicitud.fecha, planes, condiciones: leido.condiciones, formas: dia.formas };
+  const estimados = await estimarElDia(dependencias, operador, porEstimar);
+  return { planillas, fichas, leido, planes, estimados };
 }
 
 /** Los datos de los que salen las filas del día. */
 export function datosDeLasFilas(
   operador: Operador,
   { solicitud, cuadrilla, formas, diaId }: DiaAbierto,
-  { fichas, leido }: Awaited<ReturnType<typeof planearElDia>>,
+  { fichas, leido, estimados }: Awaited<ReturnType<typeof planearElDia>>,
 ): DatosDeLasFilas {
   const { localidadId } = solicitud;
   const dia = { empresaId: operador.empresaId, diaId, localidadId, grupoDePagoId: cuadrilla.grupoDePagoId };
-  return { escrito: fichas.escrito, dia, formas, condiciones: leido.condiciones, altas: fichas.altas };
+  const { escrito, altas } = fichas;
+  return { escrito, dia, formas, condiciones: leido.condiciones, altas, estimados };
+}
+
+function registrarEnCultivos(
+  dependencias: DependenciasDeDias,
+  operador: Operador,
+  { dia, tarjetas, gente }: { dia: DiaAbierto; tarjetas: FilaDeTarjeta[]; gente: siembras.GenteDeLasTarjetas },
+) {
+  const { fecha, localidadId } = dia.solicitud;
+  const orden = { diaId: dia.diaId, fecha, localidadId, cambiarGente: [], retirar: [] };
+  const nuevas = siembras.porRegistrar(tarjetas, { formas: dia.formas, gente });
+  return siembras.enviarACultivos(dependencias, operador, { ...orden, tarjetas: nuevas });
 }
 
 /** Anota el día entero: cada tabla se escribe de una vez. */
@@ -117,7 +135,10 @@ export async function anotarElDia(
   const datos = datosDeLasFilas(operador, dia, plan);
   const tarjetas = filasDeTarjetas(datos);
   const filas = plan.planes.map((p) => filasDeLaPersona(p, tarjetas, datos));
+  await siembras.ponerTextos(dependencias, operador, { tarjetas, fecha: dia.solicitud.fecha });
   await escribirElDia(dependencias, { tarjetas, filas });
+  const gente = { renglones: filas.flatMap((f) => f.renglones), nombres: plan.leido.nombres };
+  const enCultivos = await registrarEnCultivos(dependencias, operador, { dia, tarjetas, gente });
   const avisos = await avisosDelDia(dependencias, operador, {
     planes: plan.planes,
     condiciones: plan.leido.condiciones,
@@ -126,5 +147,5 @@ export async function anotarElDia(
     grupoDelDia: dia.cuadrilla.grupoDePagoId,
     posiblesDuplicados: plan.fichas.posiblesDuplicados,
   });
-  return { diaId: dia.diaId, version: 1, avisos, labores: [] };
+  return { diaId: dia.diaId, version: 1, avisos: [...avisos, ...enCultivos.avisos], labores: enCultivos.labores };
 }

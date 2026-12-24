@@ -47,11 +47,25 @@ function condiciones(filtros: FiltrosDeLabores): SQL[] {
 /** Un trabajador del detalle tal como lo ve quien tiene `costos.ver`. */
 function trabajadorADto(fila: typeof trabajadoresDeLabor.$inferSelect) {
   const { empresaId, laborId, localidadId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...datos } = fila;
-  return datos;
+  const { vigente: _, ...visibles } = datos;
+  return visibles;
 }
+
+const SIN_DINERO = {
+  tarifa: null,
+  costoDeJornales: null,
+  bonificacionDiaria: null,
+  factorDePrestaciones: null,
+  factorDeCuotasPatronales: null,
+  prestaciones: null,
+  cuotasPatronales: null,
+  cargaLaboral: null,
+};
 
 /** El dinero y los factores de la labor, tal como están guardados (el caso de uso los recorta si no hay `costos.ver`). */
 function dineroDe(l: typeof labores.$inferSelect) {
+  // Lo anotado en «El día de la cuadrilla» lo paga Planilla: aquí no hay cifras, ni siquiera en cero.
+  if (l.origenDeJornales === 'planilla') return SIN_DINERO;
   return {
     tarifa: l.tarifa,
     costoDeJornales: l.costoDeJornales,
@@ -66,6 +80,7 @@ function dineroDe(l: typeof labores.$inferSelect) {
 
 /** Los avisos que se pueden saber de lo guardado; el del salario mínimo es de la configuración de hoy y solo lo da el registro. */
 function avisosDe(l: typeof labores.$inferSelect) {
+  if (l.origenDeJornales === 'planilla') return [];
   return avisosDeLabor({
     medios: aCentavos(l.jornales) / 50,
     mediosConIgss: aCentavos(l.jornalesConIgss) / 50,
@@ -96,6 +111,9 @@ function datosDeLaborDe(l: typeof labores.$inferSelect) {
     estado: l.estado,
     fechaDeAnulacion: l.fechaDeAnulacion,
     motivoDeAnulacion: l.motivoDeAnulacion,
+    origenDeJornales: l.origenDeJornales,
+    unidad: l.unidad,
+    unidades: l.unidades,
   };
 }
 
@@ -177,9 +195,12 @@ export class ConsultasDeLaboresDrizzle implements ConsultasDeLabores {
       .select()
       .from(trabajadoresDeLabor)
       .where(
-        inArray(
-          trabajadoresDeLabor.laborId,
-          filas.map((fila) => fila.labor.id),
+        and(
+          inArray(
+            trabajadoresDeLabor.laborId,
+            filas.map((fila) => fila.labor.id),
+          ),
+          eq(trabajadoresDeLabor.vigente, true),
         ),
       )
       .orderBy(asc(trabajadoresDeLabor.nombre));

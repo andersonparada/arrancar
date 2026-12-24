@@ -1,4 +1,7 @@
-import type { Jornada, TipoDePago } from '../../dominio/datos-de-puesto.js';
+import type { ActividadDeSalarioMinimo } from '../../dominio/salario-minimo.js';
+import type { LugarDeTarjeta } from '../../dominio/dias-de-cuadrilla/lugar-de-la-tarjeta.js';
+import type { DestinoDeLabor } from '../../dominio/datos-de-labor.js';
+import type { Jornada, TipoDePago, UnidadDelSalario } from '../../dominio/datos-de-puesto.js';
 import type { FiestaParaAsuetos } from '../../dominio/asuetos-por-fiesta-local.js';
 import type * as dia from '../../dominio/dias-de-cuadrilla/datos-del-dia.js';
 import type { FormaDelDia } from '../../dominio/dias-de-cuadrilla/persona-del-dia.js';
@@ -42,6 +45,9 @@ export interface FilaDeTarjeta extends FilaDelDetalle {
   totalDelGrupo: string | null;
   descripcion: string;
   textoDelLugar: string | null;
+  /** `cultivos` si es de una siembra; va junto con `lugar`. */
+  moduloDeRubro: 'cultivos' | null;
+  lugar: LugarDeTarjeta | null;
 }
 
 export interface FilaDeRenglon extends FilaDelDetalle {
@@ -57,6 +63,9 @@ export interface FilaDeRenglon extends FilaDelDetalle {
   precio: string | null;
   precioDeLaborId: string | null;
   precioPendiente: boolean;
+  /** Los dos estimados del costo (PL-DIA-8b); nulos si falta un dato o el día lo revisa la oficina. */
+  importeEstimado: string | null;
+  complementoEstimado: string | null;
   novedadId: string | null;
 }
 
@@ -115,11 +124,22 @@ export interface CondicionDelDia {
   /** La fecha ancla de su grupo: de ella sale su semana de trabajo. */
   fechaAncla: string;
   esMadre: boolean;
+  /** Lo que sigue solo lo usa el costo estimado (PL-DIA-8b): ninguna respuesta del día lo trae. */
+  actividad: ActividadDeSalarioMinimo;
+  salarioBase: string | null;
+  unidadDelSalario: UnidadDelSalario | null;
+  /** El valor que la condición o el concepto por día dan al jornal; nulo si sale del salario. */
+  valorDelConceptoPorDia: string | null;
+  departamentoCodigo: string | null;
 }
 
 export interface FormaLeida extends FormaDelDia {
+  laborId: string;
+  destinoDelCosto: DestinoDeLabor | null;
   variante: string | null;
   activa: boolean;
+  /** La de la labor, para su mínimo; nula: la de la condición de la persona. */
+  actividad: ActividadDeSalarioMinimo | null;
 }
 
 export interface RegistradoEnElDia {
@@ -168,7 +188,10 @@ export interface CuadrillaDeLaPropuesta {
   fecha: string;
 }
 
-export type FormaPropuesta = Omit<FormaDeLaPantalla, 'tienePrecio'> & { usaJornalDeLaPersona: boolean };
+export type FormaPropuesta = Omit<FormaDeLaPantalla, 'tienePrecio' | 'enSiembra'> & {
+  usaJornalDeLaPersona: boolean;
+  laborId: string;
+};
 
 export interface ConsultasDeLaPropuesta {
   /** La gente de los últimos cinco días anotados y las altas posteriores; sin días, la de su finca y grupo (§8.3). */

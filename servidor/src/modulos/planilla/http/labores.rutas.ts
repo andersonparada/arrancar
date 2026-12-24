@@ -25,6 +25,11 @@ function rutasDeLasLabores(app: Aplicacion, controlador: LaboresControlador) {
   app.get(RUTA, { schema: { tags }, preHandler: ver, handler: controlador.listar });
   app.get(unaLabor, { schema: conLabor, preHandler: ver, handler: controlador.obtener });
   app.post(RUTA, { schema: { tags, body }, preHandler: puede('labores.crear'), handler: controlador.crear });
+  app.post(`${RUTA}/traer-de-cultivos`, {
+    schema: { tags },
+    preHandler: puede('labores.crear'),
+    handler: controlador.traerDeCultivos,
+  });
   app.put(unaLabor, { schema: { ...conLabor, body }, preHandler: editar, handler: controlador.editar });
   app.post(`${unaLabor}/inactivar`, { schema: conLabor, preHandler: editar, handler: controlador.inactivar });
   app.post(`${unaLabor}/reactivar`, { schema: conLabor, preHandler: editar, handler: controlador.reactivar });

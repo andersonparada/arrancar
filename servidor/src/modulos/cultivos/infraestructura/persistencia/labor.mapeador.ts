@@ -74,6 +74,7 @@ export const mapeadorDeLabor = {
         : null,
       areaTrabajadaCentesimas: nuloOCentavos(fila.areaTrabajadaM2),
       observaciones: fila.observaciones,
+      delDiaDeCuadrilla: fila.origenDeJornales === 'planilla',
       estado: fila.estado,
       anulacion:
         fila.estado === 'anulada' && fila.fechaDeAnulacion && fila.motivoDeAnulacion

@@ -1,4 +1,6 @@
 import type * as dia from '../../dominio/dias-de-cuadrilla/datos-del-dia.js';
+import type { SiembraParaLabores } from '../../../core/contratos/cultivos-dia-de-cuadrilla.contratos.js';
+import type { LugarDeTarjeta } from '../../dominio/dias-de-cuadrilla/lugar-de-la-tarjeta.js';
 import type { DatosParaLasAltasDto } from './datos-para-el-reparto.dto.js';
 import type { PersonaDeAltaRapida, VistaDelTrabajador } from './trabajador.dto.js';
 import type { FormaDePagoDeLabor } from '../../dominio/datos-de-labor.js';
@@ -93,6 +95,8 @@ export interface TarjetaDeLaPantalla {
   formaDeLaborId: string;
   orden: number;
   dondeTexto: string | null;
+  /** La siembra y el lote con que se anotó; solo si la siembra sigue abierta. */
+  lugar?: LugarDeTarjeta;
   modoDeCantidad: ModoDeCantidad | null;
   cadaUnoEnLoSuyo: boolean;
   /** Quiénes estaban en ella, sin cantidades ni horas. */
@@ -109,6 +113,8 @@ export interface FormaDeLaPantalla {
   cantidadPropuesta: ModoDeCantidad;
   /** `false`: falta el precio en esta finca; no se dice cuál es. */
   tienePrecio: boolean;
+  /** Su labor está enlazada con Cultivos: se puede anotar en una siembra. */
+  enSiembra?: true;
 }
 
 export interface PantallaDelDiaDto {
@@ -124,6 +130,8 @@ export interface PantallaDelDiaDto {
   omitidas: string[];
   tarjetas: TarjetaDeLaPantalla[];
   formas: FormaDeLaPantalla[];
+  /** Las siembras abiertas de la finca; no viene si no hay ninguna donde anotar. */
+  siembras?: SiembraParaLabores[];
   /** Lo que este usuario dejó sin terminar de ese día. */
   borrador: BorradorDeLaPantalla | null;
   /** Los últimos siete días, con el día anotado si lo hay. */

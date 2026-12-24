@@ -512,6 +512,20 @@
       "when": 1798059816748,
       "tag": "0072_cu_ar_archivo_de_la_perdida",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1798072038629,
+      "tag": "0073_pl_dia_8a_labores_del_dia",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798072060537,
+      "tag": "0074_pl_dia_8a_funciones_de_labores",
+      "breakpoints": true
     }
   ]
 }

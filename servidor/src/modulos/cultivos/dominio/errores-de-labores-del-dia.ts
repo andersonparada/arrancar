@@ -1,0 +1,41 @@
+import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+
+/** Algo de «El día de la cuadrilla» que Cultivos no admite; el mensaje lo lee quien anota en el campo. */
+export class LaborDelDiaRechazada extends ReglaDeNegocioInfringida {
+  constructor(
+    readonly codigo: string,
+    mensaje: string,
+  ) {
+    super(mensaje);
+  }
+}
+
+export const siembraSeAnotaEnCultivos = () =>
+  new LaborDelDiaRechazada(
+    'siembra_se_anota_en_cultivos',
+    'Las labores de esta siembra se anotan en Cultivos. Déjela como trabajo general o avise a la oficina.',
+  );
+
+export const laborSinEnlace = (labor: string) =>
+  new LaborDelDiaRechazada(
+    'labor_sin_enlace_con_cultivos',
+    `«${labor}» no está enlazada con Cultivos. Avise a la oficina, o anótela como trabajo general.`,
+  );
+
+export const siembraNoDisponible = (nombre: string, cerradaEl: string | null) =>
+  new LaborDelDiaRechazada(
+    'siembra_no_disponible',
+    `«${nombre}» ${cerradaEl ? `se cerró el ${cerradaEl.split('-').reverse().join('/')}` : 'ya no está abierta'}. Elija otra o déjelo como trabajo general.`,
+  );
+
+export const lugarNoAdmitido = (mensaje: string) => new LaborDelDiaRechazada('lugar_no_admitido', mensaje);
+
+/** El formulario de Cultivos, desde la fecha en que los jornales vienen de «El día de la cuadrilla». */
+export const jornalesSeAnotanEnElDia = () =>
+  new LaborDelDiaRechazada('jornales_se_anotan_en_el_dia', 'Los jornales se anotan en El día de la cuadrilla.');
+
+export const laborDelDiaNoSeAnula = () =>
+  new LaborDelDiaRechazada(
+    'labor_del_dia_de_cuadrilla',
+    'Esta labor se anotó en El día de la cuadrilla: corríjala allí.',
+  );

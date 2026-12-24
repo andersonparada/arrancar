@@ -15,6 +15,21 @@ export const diaInvalido = (mensaje: string) => new DiaNoSePuedeGuardar('dia_inv
 export const personaSinCondicion = (nombre: string, fecha: string) =>
   new DiaNoSePuedeGuardar('persona_sin_condicion', `${nombre} no estaba contratado el ${fecha}.`);
 
+export const faltaElLugar = (labor: string) =>
+  new DiaNoSePuedeGuardar('falta_el_lugar', `Falta decir dónde se hizo ${labor}.`);
+
+export const laborQueNoEsDeCampo = (labor: string) =>
+  new DiaNoSePuedeGuardar(
+    'labor_no_es_de_campo',
+    `«${labor}» no se anota en una siembra. Déjela como trabajo general.`,
+  );
+
+export const cultivosApagado = () =>
+  new DiaNoSePuedeGuardar(
+    'cultivos_apagado',
+    'Esta labor es de una siembra y Cultivos está apagado. Actívelo para corregirla.',
+  );
+
 export const cuadrillaConJornada = () =>
   new DiaNoSePuedeGuardar(
     'cuadrilla_con_jornada',

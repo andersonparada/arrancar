@@ -1,5 +1,6 @@
 import type * as dia from '../../dominio/dias-de-cuadrilla/datos-del-dia.js';
 import type { PlanillaQueLaTomo } from '../../dominio/dias-de-cuadrilla/errores-de-dia.js';
+import type { LugarDeTarjeta } from '../../dominio/dias-de-cuadrilla/lugar-de-la-tarjeta.js';
 import type { SolicitudDeDia } from './dia-de-cuadrilla.dto.js';
 
 export interface PersonaDelDiaGuardado {
@@ -31,6 +32,8 @@ export interface TarjetaDelDiaGuardado {
   orden: number;
   descripcion: string;
   dondeTexto: string | null;
+  /** Solo en una labor de una siembra: se reenvía tal cual al corregir. */
+  lugar?: LugarDeTarjeta;
   modoDeCantidad: dia.ModoDeCantidad | null;
   totalDelGrupo: string | null;
   cadaUnoEnLoSuyo: boolean;

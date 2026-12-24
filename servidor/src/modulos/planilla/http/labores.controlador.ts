@@ -6,6 +6,7 @@ import type { ListarLabores, ObtenerLabor } from '../aplicacion/casos-uso/labore
 import type { CrearLabor } from '../aplicacion/casos-uso/labores/crear-labor.js';
 import type { EditarLabor } from '../aplicacion/casos-uso/labores/editar-labor.js';
 import type { EliminarLabor } from '../aplicacion/casos-uso/labores/eliminar-labor.js';
+import type { TraerLaboresDeCultivos } from '../aplicacion/casos-uso/labores/traer-labores-de-cultivos.js';
 import type { VistaDeLabores } from '../aplicacion/dto/labor.dto.js';
 import type { LaborSolicitada, ParamsLabor } from './labores.esquemas-http.js';
 
@@ -23,6 +24,7 @@ export interface CasosDeUsoDeLabores {
   inactivar: InactivarLabor;
   reactivar: ReactivarLabor;
   eliminar: EliminarLabor;
+  traerDeCultivos: TraerLaboresDeCultivos;
 }
 
 type ConLabor = FastifyRequest<{ Params: ParamsLabor }>;
@@ -31,6 +33,8 @@ export class LaboresControlador {
   constructor(private readonly casos: CasosDeUsoDeLabores) {}
 
   listar = (solicitud: FastifyRequest) => this.casos.listar.ejecutar(operadorDe(solicitud), vistaDeLabores(solicitud));
+
+  traerDeCultivos = (solicitud: FastifyRequest) => this.casos.traerDeCultivos.ejecutar(operadorDe(solicitud));
 
   obtener = (solicitud: ConLabor) =>
     this.casos.obtener.ejecutar(operadorDe(solicitud), solicitud.params.laborId, vistaDeLabores(solicitud));

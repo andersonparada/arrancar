@@ -26,6 +26,7 @@ import {
   FechaDeInicioFija,
   LaboresEnMemoria,
   ReferenciasDeLaboresEnMemoria,
+  SOLICITUD_DE_LABOR,
 } from '../../../pruebas/dobles-de-labores.js';
 import { SinPermisoDeCostos } from '../../errores-de-costos.js';
 import type { SolicitudDeLabor, VistaDeCostos } from '../../dto/labor.dto.js';
@@ -101,23 +102,13 @@ beforeEach(() => {
     }),
     configuracion: new ConfiguracionDeJornalesFija(),
     fechaDeInicio: new FechaDeInicioFija(),
+    jornales: { rigeDesde: async () => null },
   };
 });
-
 const solicitud = (cambios: Partial<SolicitudDeLabor> = {}): SolicitudDeLabor => ({
+  ...SOLICITUD_DE_LABOR,
   cicloId: ciclo.id.valor,
-  parcelaId: null,
-  fecha: '2026-05-10',
   tipoDeLaborId: TIPO,
-  rubroId: null,
-  jornales: '5',
-  jornalesConIgss: null,
-  tarifa: null,
-  trabajadores: [],
-  activoFijoId: null,
-  horasDeMaquina: null,
-  areaTrabajadaM2: null,
-  observaciones: null,
   ...cambios,
 });
 
@@ -125,6 +116,13 @@ const registrar = (cambios: Partial<SolicitudDeLabor> = {}, vista: VistaDeCostos
   new RegistrarLabor(dependencias).ejecutar(operador, { solicitud: solicitud(cambios), vista });
 
 describe('RegistrarLabor', () => {
+  it('no admite jornales desde la fecha en que se anotan en el día de la cuadrilla', async () => {
+    dependencias = { ...dependencias, jornales: { rigeDesde: async () => '2026-05-10' } };
+
+    await expect(registrar({ fecha: '2026-05-10' })).rejects.toMatchObject({ codigo: 'jornales_se_anotan_en_el_dia' });
+    await expect(registrar({ fecha: '2026-05-09' })).resolves.toBeDefined();
+  });
+
   it('rechaza la labor anterior a la fecha de inicio de la empresa y no limita si aún no la tiene', async () => {
     dependencias = { ...dependencias, fechaDeInicio: new FechaDeInicioFija('2026-05-10') };
     await expect(registrar({ fecha: '2026-05-09' })).rejects.toBeInstanceOf(FechaDeLaborInvalida);
@@ -152,7 +150,6 @@ describe('RegistrarLabor', () => {
       jornales: '2',
       trabajadores: [{ jornaleroId: JORNALERO, nombre: null, dpi: null, jornales: '2', afiliadoIgss: null }],
     });
-
     expect(labor.jornalesConIgss).toBe('2.00');
   });
 
@@ -255,9 +252,12 @@ describe('AnularLabor', () => {
   });
 });
 
+const casoDeCostos = () =>
+  new ObtenerCostosDelCiclo(dependencias, { deCiclo: async () => [] }, { obtener: async () => null });
+
 describe('ObtenerCostosDelCiclo', () => {
   it('el auxiliar es dinero: sin costos.ver se niega aunque se llame sin pasar por la ruta', async () => {
-    const caso = new ObtenerCostosDelCiclo(dependencias, { deCiclo: async () => [] });
+    const caso = casoDeCostos();
 
     await expect(caso.ejecutar(operador, { cicloId: ciclo.id.valor, vista: SIN_COSTOS })).rejects.toBeInstanceOf(
       SinPermisoDeCostos,
@@ -267,7 +267,7 @@ describe('ObtenerCostosDelCiclo', () => {
   it('con costos.ver devuelve el costo real', async () => {
     await registrar();
 
-    const costos = await new ObtenerCostosDelCiclo(dependencias, { deCiclo: async () => [] }).ejecutar(operador, {
+    const costos = await casoDeCostos().ejecutar(operador, {
       cicloId: ciclo.id.valor,
       vista: TODO,
     });

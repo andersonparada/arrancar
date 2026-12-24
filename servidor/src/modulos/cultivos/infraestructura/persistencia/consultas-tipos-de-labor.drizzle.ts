@@ -11,7 +11,9 @@ import { rubros } from './rubros.tablas.js';
 
 const rubro = alias(rubros, 'rubro');
 
-const columnas = { ...getTableColumns(tiposDeLabor), rubroNombre: rubro.nombre };
+// El enlace con Planilla no es parte del tipo de labor que se ve ni se exporta.
+const { laborDePlanillaId: _enlace, ...propias } = getTableColumns(tiposDeLabor);
+const columnas = { ...propias, rubroNombre: rubro.nombre };
 
 export class ConsultasTiposDeLaborDrizzle implements ConsultasTiposDeLabor {
   async listar(): Promise<TipoDeLaborDto[]> {

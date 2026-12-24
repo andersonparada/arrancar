@@ -2,6 +2,7 @@ import type { DiaEscrito } from '../../../dominio/dias-de-cuadrilla/datos-del-di
 import { DIA_ENTERO } from '../../../dominio/dias-de-cuadrilla/partes-del-dia.js';
 import { precioQueFalta } from '../../../dominio/dias-de-cuadrilla/pendientes-del-dia.js';
 import { conSueldo } from '../../../dominio/dias-de-cuadrilla/persona-del-dia.js';
+import type { EstimadoDelRenglon } from '../../../dominio/dias-de-cuadrilla/estimado-de-los-renglones.js';
 import type { PlanDeLaPersona } from '../../../dominio/dias-de-cuadrilla/plan-del-dia.js';
 import type { Novedad } from '../../../dominio/novedad.js';
 import type * as filas from '../../puertos/puertos-de-dias.js';
@@ -17,6 +18,18 @@ export interface DatosDeLasFilas {
   condiciones: Map<string, filas.CondicionDelDia>;
   /** Quienes se dieron de alta con este día. */
   altas: Set<string>;
+  /** El costo estimado de los renglones de cada persona, en su orden. */
+  estimados: Map<string, EstimadoDelRenglon[]>;
+}
+
+/** Trabajo general guarda lo escrito; lo de una siembra, su lugar, y el texto se le pone antes de guardar. */
+function lugarDe({
+  dondeTexto,
+  lugar,
+}: DiaEscrito['tarjetas'][number]): Pick<filas.FilaDeTarjeta, 'textoDelLugar' | 'lugar' | 'moduloDeRubro'> {
+  if (!lugar?.cicloId) return { textoDelLugar: dondeTexto?.trim() || null, lugar: null, moduloDeRubro: null };
+  const { cicloId, lugares = [] } = lugar;
+  return { textoDelLugar: null, lugar: { cicloId, lugares }, moduloDeRubro: 'cultivos' };
 }
 
 export function filasDeTarjetas({ escrito, dia, formas }: DatosDeLasFilas): filas.FilaDeTarjeta[] {
@@ -32,7 +45,7 @@ export function filasDeTarjetas({ escrito, dia, formas }: DatosDeLasFilas): fila
       modoDeCantidad: tarjeta.modoDeCantidad,
       totalDelGrupo: tarjeta.totalDelGrupo,
       descripcion: `${labor} · ${como}`,
-      textoDelLugar: tarjeta.dondeTexto?.trim() || null,
+      ...lugarDe(tarjeta),
     };
   });
 }
@@ -72,6 +85,14 @@ interface Enlaces {
   novedades: Novedad[];
 }
 
+function estimadoDe(
+  { estimados }: DatosDeLasFilas,
+  { trabajadorId, posicion }: { trabajadorId: string; posicion: number },
+): Pick<filas.FilaDeRenglon, 'importeEstimado' | 'complementoEstimado'> {
+  const { importe, complemento } = estimados.get(trabajadorId)![posicion]!;
+  return { importeEstimado: enCentesimas(importe), complementoEstimado: enCentesimas(complemento) };
+}
+
 function renglonesDe(plan: PlanDeLaPersona, datos: DatosDeLasFilas, de: Enlaces): filas.FilaDeRenglon[] {
   return plan.persona.renglones.map((renglon, i) => {
     const { forma, unidad, usaJornalDeLaPersona } = renglon.deLaForma;
@@ -92,6 +113,7 @@ function renglonesDe(plan: PlanDeLaPersona, datos: DatosDeLasFilas, de: Enlaces)
       precioDeLaborId: renglon.precio?.id ?? null,
       precioPendiente: precioQueFalta(plan.persona, renglon) !== null,
       novedadId: pagada === null ? null : de.novedades[pagada]!.id.valor,
+      ...estimadoDe(datos, { trabajadorId: de.asistencia.trabajadorId, posicion: i }),
     };
   });
 }

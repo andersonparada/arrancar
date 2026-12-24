@@ -2,6 +2,7 @@ import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion
 import { ETIQUETAS_DE_CULTIVOS } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
+import { impedimentoDePlanilla } from './infraestructura/impedimentos-al-desactivar.js';
 import { rutasDeRubros } from './composicion/rubros.js';
 import { rutasDeTiposDeLabor } from './composicion/tipos-de-labor.js';
 import { rutasDeLaboresSugeridas } from './composicion/labores-sugeridas.js';
@@ -28,7 +29,9 @@ import { rutasDePerdidas } from './composicion/perdidas.js';
 import { rutasDeCargosDeDepreciacion } from './composicion/cargos-de-depreciacion.js';
 import { rutasDeCargaInicial } from './composicion/carga-inicial.js';
 import { rutasDeLosReportesDeCultivos } from './composicion/reportes.js';
+import { atenderElDiaDeCuadrilla } from './composicion/dia-de-cuadrilla.js';
 import { configuracionDeCultivos } from './configuracion.js';
+import { PERMISOS_DE_LABORES } from './permisos-de-labores.js';
 import { PERMISOS_DE_PERDIDAS } from './permisos-de-perdidas.js';
 // generador: importaciones
 
@@ -38,10 +41,21 @@ export const moduloCultivos: DefinicionModulo = {
   nombre: 'Cultivos',
   descripcion: 'Siembras, ciclos, labores, cosechas y costos por cultivo',
   dependeDe: ['parcelas', 'inventarios'],
-  usaTablasDe: ['terceros', 'libro-de-compras', 'bancos', 'activos-fijos', 'cuentas-por-cobrar', 'contabilidad'],
+  usaTablasDe: [
+    'terceros',
+    'libro-de-compras',
+    'bancos',
+    'activos-fijos',
+    'cuentas-por-cobrar',
+    'contabilidad',
+    'planilla',
+  ],
   avisoAlDesactivar:
     'Si hay costos asignados o cargos por depreciación vigentes, sus documentos de origen no se podrán anular hasta ' +
     'volver a activar Cultivos y anular esas asignaciones o cargos.',
+  impedimentosAlDesactivar: { planilla: impedimentoDePlanilla },
+  // La labor guarda la gente que la hizo: su rastro solo lo ve quien ve costos (`diseno-dia-de-la-cuadrilla.md` §10.2).
+  recursosSensibles: [{ recurso: 'cultivos.labores', permisoParaVer: 'cultivos.costos.ver' }],
   permisos: [
     { clave: 'cultivos.rubros.ver', descripcion: 'Ver rubros' },
     { clave: 'cultivos.rubros.crear', descripcion: 'Registrar rubros' },
@@ -110,19 +124,7 @@ export const moduloCultivos: DefinicionModulo = {
       clave: 'cultivos.ciclos.dividir',
       descripcion: 'Dividir un ciclo anual en dos destinos y deshacer la división (mueve costo entre ciclos)',
     },
-    { clave: 'cultivos.labores.ver', descripcion: 'Ver las labores de campo' },
-    { clave: 'cultivos.labores.crear', descripcion: 'Registrar labores de campo con sus jornales' },
-    { clave: 'cultivos.labores.anular', descripcion: 'Anular labores de campo' },
-    {
-      clave: 'cultivos.labores.cambiar-tarifa',
-      descripcion: 'Fijar una tarifa de jornal distinta de la de la empresa al registrar una labor',
-    },
-    { clave: 'cultivos.aplicaciones.ver', descripcion: 'Ver las aplicaciones de insumos y su registro fitosanitario' },
-    { clave: 'cultivos.aplicaciones.crear', descripcion: 'Registrar aplicaciones de insumos (salen de una bodega)' },
-    {
-      clave: 'cultivos.aplicaciones.anular',
-      descripcion: 'Anular aplicaciones de insumos (los insumos vuelven a la bodega)',
-    },
+    ...PERMISOS_DE_LABORES,
     {
       clave: 'cultivos.asignaciones.ver',
       descripcion: 'Ver la bandeja y las asignaciones de costos a ciclos y a la bolsa',
@@ -194,6 +196,7 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDeCargosDeDepreciacion(),
     rutasDeCargaInicial(),
     rutasDeLosReportesDeCultivos(),
+    atenderElDiaDeCuadrilla(),
     // generador: rutas
   ]),
 };

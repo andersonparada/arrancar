@@ -1,7 +1,18 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, foreignKey, index, numeric, text, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  numeric,
+  text,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
+import { trabajadores } from '../../../planilla/infraestructura/persistencia/trabajadores.tablas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/accesos-a-localidades.tablas.js';
 import { esquemaCultivos } from './esquema.tablas.js';
@@ -24,6 +35,12 @@ const columnas = {
   monto: numeric({ precision: 14, scale: 2 }).notNull(),
   prestaciones: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
   cuotasPatronales: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+  // Quien viene de Planilla: de él solo se copia el nombre. Al cambiar la gente de la labor, lo anterior deja de valer.
+  trabajadorId: uuid(),
+  parte: numeric({ precision: 5, scale: 4 }),
+  horas: numeric({ precision: 5, scale: 2 }),
+  unidades: numeric({ precision: 12, scale: 2 }),
+  vigente: boolean().notNull().default(true),
   ...marcasDeTiempo,
   ...autoria,
 };
@@ -41,12 +58,29 @@ const llaves = (t: Columnas) => [
     columns: [t.jornaleroId, t.empresaId],
     foreignColumns: [jornaleros.id, jornaleros.empresaId],
   }),
+  foreignKey({
+    name: 'trabajadores_de_labor_trabajador_fk',
+    columns: [t.trabajadorId, t.empresaId],
+    foreignColumns: [trabajadores.id, trabajadores.empresaId],
+  }),
+];
+
+const reglasDePlanilla = (t: Columnas) => [
+  check('trabajadores_de_labor_una_persona', sql`${t.jornaleroId} is null or ${t.trabajadorId} is null`),
+  check('trabajadores_de_labor_sin_dpi_de_planilla', sql`${t.trabajadorId} is null or ${t.dpi} is null`),
+  index('trabajadores_de_labor_trabajador_idx')
+    .on(t.trabajadorId)
+    .where(sql`${t.trabajadorId} is not null`),
+  uniqueIndex('trabajadores_de_labor_trabajador_unico')
+    .on(t.laborId, t.trabajadorId)
+    .where(sql`${t.vigente} and ${t.trabajadorId} is not null`),
 ];
 
 const reglas = (t: Columnas) => [
   check(
     'trabajadores_de_labor_jornales_validos',
-    sql`${t.jornales} > 0 and ${t.jornales} * 2 = trunc(${t.jornales} * 2)`,
+    // Lo de Planilla es una parte del día cualquiera, y 0 en lo que se suma al día.
+    sql`${t.jornales} >= 0 and (${t.trabajadorId} is not null or (${t.jornales} > 0 and ${t.jornales} * 2 = trunc(${t.jornales} * 2)))`,
   ),
   check(
     'trabajadores_de_labor_nombre_valido',
@@ -68,6 +102,7 @@ const reglas = (t: Columnas) => [
 export const trabajadoresDeLabor = esquemaCultivos.table('trabajadores_de_labor', columnas, (t) => [
   ...llaves(t),
   ...reglas(t),
+  ...reglasDePlanilla(t),
   index('trabajadores_de_labor_labor_idx').on(t.laborId),
   index('trabajadores_de_labor_jornalero_idx')
     .on(t.jornaleroId)

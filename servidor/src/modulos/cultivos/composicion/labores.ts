@@ -2,6 +2,8 @@ import '../../core/contratos/cultivos.contratos.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AnularLabor } from '../aplicacion/casos-uso/labores/anular-labor.js';
 import type { DependenciasDeLabores } from '../aplicacion/casos-uso/labores/dependencias-de-labores.js';
+import { ManoDeObraDelCiclo } from '../aplicacion/casos-uso/mano-de-obra/mano-de-obra-del-ciclo.js';
+import { ManoDeObraEnMediador } from '../infraestructura/mano-de-obra-en-mediador.js';
 import { ListarLabores } from '../aplicacion/casos-uso/labores/listar-labores.js';
 import { ObtenerCamposRecientes } from '../aplicacion/casos-uso/labores/obtener-campos-recientes.js';
 import { ObtenerCostosDelCiclo } from '../aplicacion/casos-uso/labores/obtener-costos-del-ciclo.js';
@@ -10,6 +12,7 @@ import { RegistrarLabor } from '../aplicacion/casos-uso/labores/registrar-labor.
 import { LaboresControlador } from '../http/labores.controlador.js';
 import { rutasLabores } from '../http/labores.rutas.js';
 import { ConfiguracionDeJornalesEnConfiguracion } from '../infraestructura/configuracion-de-jornales-en-configuracion.js';
+import { JornalesDePlanillaEnConfiguracion } from '../infraestructura/jornales-de-planilla-en-configuracion.js';
 import { CosechadoParaRentaDrizzle } from '../infraestructura/persistencia/cosechado-para-renta.drizzle.js';
 import {
   AvisosDeRentaDelCicloEnMediador,
@@ -38,6 +41,7 @@ function dependenciasDeLabores(): DependenciasDeLabores {
     referencias: new ReferenciasDeLaboresDrizzle(),
     configuracion: new ConfiguracionDeJornalesEnConfiguracion(),
     fechaDeInicio: new FechaDeInicioEnMediador(),
+    jornales: new JornalesDePlanillaEnConfiguracion(),
   };
 }
 
@@ -60,7 +64,11 @@ export function rutasDeLabores() {
       registrar: new RegistrarLabor(dependencias),
       anular: new AnularLabor(dependencias),
       recientes: new ObtenerCamposRecientes(dependencias),
-      costos: new ObtenerCostosDelCiclo(dependencias, avisosDeRenta(dependencias)),
+      costos: new ObtenerCostosDelCiclo(
+        dependencias,
+        avisosDeRenta(dependencias),
+        new ManoDeObraDelCiclo(new ManoDeObraEnMediador(), dependencias.configuracion),
+      ),
     }),
   );
 }

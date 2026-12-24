@@ -1,4 +1,4 @@
-import type { FilaDeReporte } from '../dto/reporte.dto.js';
+import type { ColumnaDeReporte, FilaDeReporte } from '../dto/reporte.dto.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
 import type { SeccionLeida } from './lectura-de-reporte.js';
 
@@ -49,6 +49,15 @@ export const conciliacionDeInsumos: DefinicionDeReporte = {
   },
 };
 
+/** Con labores de «El día de la cuadrilla» se ven sus cantidades y quién las paga, antes del dinero. */
+const conLoDelDia = (columnas: ColumnaDeReporte[]): ColumnaDeReporte[] => [
+  ...columnas.filter(({ tipo }) => tipo !== 'dinero'),
+  columna('unidades', 'Cantidad', 'cantidad'),
+  columna('unidad', 'Unidad'),
+  columna('pago', 'Pago'),
+  ...columnas.filter(({ tipo }) => tipo === 'dinero'),
+];
+
 /** Jornales devengados por ciclo, parcela, labor y trabajador; sin permiso de ver costos salen sin dinero. */
 export const jornales: DefinicionDeReporte = {
   clave: 'jornales',
@@ -69,7 +78,11 @@ export const jornales: DefinicionDeReporte = {
     NOTA_DE_ALCANCE,
     'Es lo devengado en las labores vigentes. Lo pagado y el saldo de jornales por pagar no salen en este reporte.',
   ],
-  leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.jornales(filtro) }),
+  async leer({ consultas }, { filtro }) {
+    const filas = await consultas.jornales(filtro);
+    if (!filas.some(({ pago }) => pago)) return { filas };
+    return { filas, columnas: conLoDelDia(jornales.columnas) };
+  },
 };
 
 /** Los jornales de quien no está en el IGSS y la cuota patronal que no se paga, estimada (no genera partida). */

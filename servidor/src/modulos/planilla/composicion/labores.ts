@@ -20,6 +20,7 @@ import { ConsultasDeDiasDrizzle } from '../infraestructura/persistencia/consulta
 import { ConsultasDeJornadasDrizzle } from '../infraestructura/persistencia/consultas-de-jornadas.drizzle.js';
 import { PendientesDePrecioDrizzle } from '../infraestructura/persistencia/pendientes-de-precio.drizzle.js';
 import { RepositorioDeNovedadesDrizzle } from '../infraestructura/persistencia/repositorio-de-novedades.drizzle.js';
+import { TraerLaboresDeCultivos } from '../aplicacion/casos-uso/labores/traer-labores-de-cultivos.js';
 import { MinimosDeLaLey } from '../aplicacion/minimos-de-labores.js';
 import { FormasDeLaborControlador } from '../http/formas-de-labor.controlador.js';
 import { LaboresControlador } from '../http/labores.controlador.js';
@@ -27,6 +28,7 @@ import { rutasLabores } from '../http/labores.rutas.js';
 import { PreciosDeLaborControlador } from '../http/precios-de-labor.controlador.js';
 import { ConsultasDeLaboresDrizzle } from '../infraestructura/persistencia/consultas-de-labores.drizzle.js';
 import * as lecturas from '../infraestructura/persistencia/lecturas-de-labores.drizzle.js';
+import { LaboresEnCultivosPorMediador } from '../infraestructura/labores-en-cultivos-por-mediador.js';
 import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
 import { RepositorioDeDatosPatronalesDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-patronales.drizzle.js';
 import { RepositorioDeLaboresDrizzle } from '../infraestructura/persistencia/repositorio-de-labores.drizzle.js';
@@ -66,6 +68,7 @@ const casosDeLabores = (dependencias: DependenciasDePrecios) => ({
   inactivar: new InactivarLabor(dependencias),
   reactivar: new ReactivarLabor(dependencias),
   eliminar: new EliminarLabor(dependencias),
+  traerDeCultivos: new TraerLaboresDeCultivos({ ...dependencias, cultivos: new LaboresEnCultivosPorMediador() }),
 });
 
 const casosDeFormas = (dependencias: DependenciasDePrecios) => ({

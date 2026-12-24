@@ -97,8 +97,14 @@ export interface EscenarioDelDia {
 }
 
 /** Una empresa con jornal de Q130, sin complemento ni provisión, 30 personas y una forma de pago de cada clase. */
-export async function prepararElDia(entorno: EntornoApi, nombre: string, usuario: string): Promise<EscenarioDelDia> {
-  const cuenta = await darDeAltaCuenta(entorno, { nombre, usuario, modulos: ['terceros', 'planilla'] });
+export async function prepararElDia(
+  entorno: EntornoApi,
+  nombre: string,
+  alta: string | { usuario: string; modulosAdemas: string[] },
+): Promise<EscenarioDelDia> {
+  const { usuario, modulosAdemas } = typeof alta === 'string' ? { usuario: alta, modulosAdemas: [] } : alta;
+  const modulos = ['terceros', 'planilla', ...modulosAdemas];
+  const cuenta = await darDeAltaCuenta(entorno, { nombre, usuario, modulos });
   const escenario = await prepararPlanilla(cuenta, { jornalDelPuesto: '130' });
   await apagarElComplemento(entorno, cuenta);
   await configurar({ entorno, cuenta }, 'planilla.provisiones.indemnizacion', 'ninguna');

@@ -1,0 +1,71 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import type { TipoDeLaborSinEnlace } from '../../../../core/contratos/cultivos-dia-de-cuadrilla.contratos.js';
+import { FormaDeLabor } from '../../../dominio/forma-de-labor.js';
+import { Labor } from '../../../dominio/labor.js';
+import { textoNormalizado } from '../../../dominio/texto-normalizado.js';
+import type { SolicitudDeForma } from '../../dto/labor.dto.js';
+import type { LaboresEnCultivos } from '../../puertos/labores-en-cultivos.js';
+import { datosDeLaForma } from './datos-de-la-forma.js';
+import type { DependenciasDeLabores } from './dependencias-de-labores.js';
+
+export type DependenciasDeTraer = DependenciasDeLabores & { cultivos: LaboresEnCultivos };
+
+/** El mayor largo del nombre de una labor de Planilla. */
+const MAXIMO_DEL_NOMBRE = 60;
+
+const nombreDeLabor = (nombre: string) => nombre.slice(0, MAXIMO_DEL_NOMBRE).trim();
+
+/** Por día con el jornal de cada quien, o a destajo en la unidad que el tipo de labor sugiere. Sin precio. */
+const formaPara = ({ unidadSugerida }: TipoDeLaborSinEnlace): SolicitudDeForma => ({
+  variante: null,
+  forma: unidadSugerida ? 'destajo' : 'dia',
+  unidad: unidadSugerida,
+  medida: null,
+  usaJornalDeLaPersona: !unidadSugerida,
+  seSumaAlDia: false,
+  cantidadPropuesta: 'por_persona',
+  m2PorUnidad: null,
+  conceptoId: null,
+  predeterminada: true,
+});
+
+export class TraerLaboresDeCultivos {
+  constructor(private readonly dependencias: DependenciasDeTraer) {}
+
+  /**
+   * Cada tipo de labor sin enlace queda enlazado con la labor del mismo nombre, que se crea si falta. Repetirlo no
+   * duplica nada.
+   * @throws ModuloNoDisponible con Cultivos apagado.
+   */
+  ejecutar(operador: Operador): Promise<{ creadas: number; enlazadas: number }> {
+    const { unidadDeTrabajo, cultivos, consultas } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const tipos = await cultivos.tiposSinEnlace(operador);
+      const porNombre = new Map((await consultas.listar()).map((l) => [textoNormalizado(l.nombre), l.id]));
+      const enlaces = [];
+      let creadas = 0;
+      for (const tipo of tipos) {
+        const llave = textoNormalizado(nombreDeLabor(tipo.nombre));
+        if (!porNombre.has(llave)) {
+          porNombre.set(llave, await this.crear(operador, tipo));
+          creadas += 1;
+        }
+        enlaces.push({ tipoDeLaborId: tipo.tipoDeLaborId, laborId: porNombre.get(llave)! });
+      }
+      const { enlazados } = await cultivos.enlazar(operador, enlaces);
+      return { creadas, enlazadas: enlazados };
+    });
+  }
+
+  private async crear(operador: Operador, tipo: TipoDeLaborSinEnlace): Promise<string> {
+    const { labores } = this.dependencias;
+    const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
+    const datos = { destinoDelCosto: null, actividad: null, construccionOMejora: false, peligrosa: false };
+    const labor = Labor.crear(empresaId, { ...datos, nombre: nombreDeLabor(tipo.nombre) });
+    await labores.agregar(labor);
+    const forma = await datosDeLaForma(this.dependencias, operador, { solicitud: formaPara(tipo), actual: null });
+    await labores.agregarForma(FormaDeLabor.crear({ empresaId, laborId: labor.id }, forma));
+    return labor.id.valor;
+  }
+}

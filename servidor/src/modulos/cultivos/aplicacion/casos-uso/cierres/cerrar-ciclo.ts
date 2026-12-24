@@ -7,6 +7,7 @@ import type { DesgloseDelCierre } from '../../../dominio/desglose-del-cierre.js'
 import { CicloCerrado } from '../../../dominio/eventos-de-cierres.js';
 import type { ResultadoDeCierreDto, SolicitudDeCierre, VistaDeCierres } from '../../dto/cierre.dto.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
+import { exigirManoDeObraCompleta } from '../mano-de-obra/exigir-mano-de-obra-completa.js';
 import { ajustesDeRentaDelCierre } from './eventos-de-ajuste-de-renta.js';
 import { ajustarEnInventarios, type AjusteEnInventarios } from './ajustar-en-inventarios.js';
 import { baseDeEventoDe, cierreParaVer, type DependenciasDeCierres } from './dependencias-de-cierres.js';
@@ -49,6 +50,7 @@ export class CerrarCiclo {
     const { cicloId, solicitud, vista } = entrada;
     const ciclo = await cicloExistente(this.dependencias.ciclos, cicloId);
     const anterior = await consultasDeCiclos.obtener(cicloId);
+    await exigirManoDeObraCompleta(this.dependencias.manoDeObra, operador, { cicloId, de: 'siembra' });
     const { verCostos } = vista;
     const preparado = await this.preparador.preparar(operador, { ciclo, solicitud, verCostos, alCerrar: true });
     exigirProductosResueltos(preparado);
