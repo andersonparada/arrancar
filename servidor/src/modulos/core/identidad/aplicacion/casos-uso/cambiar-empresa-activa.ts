@@ -25,8 +25,9 @@ export class CambiarEmpresaActiva {
   async ejecutar(contexto: ContextoDeSesion, { empresaId, direccionIp }: EmpresaElegida): Promise<ContextoDeSesion> {
     const acceso = await this.dependencias.resolutor.resolver(contexto.usuario, empresaId);
     if (!acceso) throw new RecursoNoEncontrado('La empresa');
-    await this.dependencias.sesiones.fijarEmpresaActiva(contexto.sesionId, empresaId);
+    // Primero se anota: si la bitácora falla, soporte no queda dentro de una empresa sin rastro.
     await this.anotarSiEsSoporte(contexto, { empresaId, direccionIp });
+    await this.dependencias.sesiones.fijarEmpresaActiva(contexto.sesionId, empresaId);
     return { ...contexto, ...acceso };
   }
 

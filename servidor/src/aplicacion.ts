@@ -124,7 +124,7 @@ async function registrarDocumentacion(app: FastifyInstance): Promise<void> {
 }
 
 /** Las rutas de todos los módulos instalados, bajo `/api`. */
-async function registrarRutas(app: FastifyInstance): Promise<void> {
+export async function registrarRutas(app: FastifyInstance): Promise<void> {
   await app.register(
     async (api) => {
       rastrearEscrituras(api);

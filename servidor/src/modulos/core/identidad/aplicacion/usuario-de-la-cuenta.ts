@@ -7,6 +7,8 @@ import type { RepositorioUsuarios } from './puertos/repositorio-usuarios.js';
 export interface UsuarioAdministrado {
   usuario: Usuario;
   pertenencia: Pertenencia;
+  /** En cuántas cuentas más trabaja. */
+  otrasCuentas: number;
 }
 
 /**
@@ -25,6 +27,7 @@ export async function usuarioDeLaCuenta(
   }
   return {
     usuario,
+    otrasCuentas: trabajaEnLaCuenta.otrasCuentas,
     pertenencia: {
       esElMismo: usuarioId === operador.usuarioId,
       soloEnEstaCuenta: trabajaEnLaCuenta.otrasCuentas === 0,

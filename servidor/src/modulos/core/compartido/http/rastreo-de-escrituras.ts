@@ -9,6 +9,10 @@ interface Intento {
 }
 
 const intentos = new WeakMap<FastifyRequest, Intento>();
+const anotadores = new WeakSet<object>();
+
+/** Si ese `preHandler` es el que anota el intento; la usa la prueba que recorre las rutas. */
+export const anotaElIntento = (manejador: object): boolean => anotadores.has(manejador);
 
 /** Corre después de todas las guardias de la ruta: solo llega aquí lo que de verdad se va a ejecutar. */
 function anotarIntento(permisos: string[]): preHandlerAsyncHookHandler {
@@ -23,7 +27,9 @@ function anotarIntento(permisos: string[]): preHandlerAsyncHookHandler {
 function agregarAlFinal(ruta: RouteOptions): void {
   const guardias = [ruta.preHandler ?? []].flat() as preHandlerAsyncHookHandler[];
   const permisos = guardias.flatMap((guardia) => proteccionDe(guardia)?.permiso ?? []);
-  ruta.preHandler = [...guardias, anotarIntento(permisos)];
+  const anotador = anotarIntento(permisos);
+  anotadores.add(anotador);
+  ruta.preHandler = [...guardias, anotador];
 }
 
 /** La operación ya se hizo: si el resultado no se puede anotar, queda el intento y el error en el registro. */

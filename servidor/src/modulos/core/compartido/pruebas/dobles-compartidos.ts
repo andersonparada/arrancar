@@ -37,6 +37,10 @@ export class UnidadDeTrabajoEnMemoria implements UnidadDeTrabajo {
     return trabajo();
   }
 
+  ejecutarEnOtraCuenta<Resultado>(_contexto: unknown, trabajo: () => Promise<Resultado>): Promise<Resultado> {
+    return trabajo();
+  }
+
   ejecutarEnEmpresaNueva<Resultado>(empresaId: string, trabajo: () => Promise<Resultado>): Promise<Resultado> {
     if (this.abiertas === 0) throw new ConsultaFueraDeUnidadDeTrabajo();
     if (this.empresasNuevas.includes(empresaId)) throw new EmpresaNoEsNueva();

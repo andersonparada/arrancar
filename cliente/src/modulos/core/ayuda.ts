@@ -14,6 +14,14 @@ export const AYUDA_CORE = {
     ],
     terminos: ['empresa', 'empresa-activa'],
   },
+  contrasenaObligatoria: {
+    para: 'Otra persona conoce la contraseña que le dieron. Hasta que ponga una que solo usted sepa, no puede usar la aplicación.',
+    pasos: [
+      'Escriba la contraseña que le dieron y, después, una nueva y distinta.',
+      'Pulse «Cambiar» y vuelva a iniciar sesión con la nueva.',
+      'Si le abrieron una cuenta nueva y ya usaba la aplicación, escriba su contraseña actual, o siga en otra de sus empresas.',
+    ],
+  },
   usuarios: {
     para: 'Las personas que entran a su cuenta. Para cada una decide a qué empresas entra y, con sus roles, qué puede hacer.',
     antes: [{ texto: 'Cree primero los roles.', ruta: '/roles', destino: 'Roles', permiso: 'roles.ver' }],

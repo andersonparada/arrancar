@@ -75,3 +75,14 @@ export class DemasiadosIntentosDeCredencial extends DemasiadasSolicitudes {
     super('Demasiados intentos fallidos. Espere unos minutos e inténtelo de nuevo.');
   }
 }
+
+/** La contraseña temporal que puso soporte no se puede repetir: la conoce otra persona. */
+export class ContrasenaRepetida extends DatoInvalido {
+  readonly codigo = 'contrasena_repetida';
+
+  constructor() {
+    super('La contraseña nueva debe ser distinta de la que le dieron.', [
+      { campo: 'contrasena', mensaje: 'Escriba una distinta de la actual.' },
+    ]);
+  }
+}

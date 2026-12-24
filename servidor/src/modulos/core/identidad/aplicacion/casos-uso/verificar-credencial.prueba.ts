@@ -11,11 +11,14 @@ const cifrador: CifradorDeContrasenas = {
   coincide: async (guardado, contrasena) => guardado === `hash:${contrasena}`,
 };
 
-function usuarioDe(cambios: { activo?: boolean; esSuperacceso?: boolean } = {}): Usuario {
+function usuarioDe(
+  cambios: { activo?: boolean; esSuperacceso?: boolean; debeCambiarContrasena?: boolean } = {},
+): Usuario {
   return {
     id: { valor: 'id-de-ana' },
     activo: cambios.activo ?? true,
     esSuperacceso: cambios.esSuperacceso ?? false,
+    debeCambiarContrasena: cambios.debeCambiarContrasena ?? false,
     instantanea: () => ({ hashContrasena: 'hash:secreta1' }),
   } as unknown as Usuario;
 }
@@ -81,6 +84,12 @@ describe('VerificarCredencial (A-13)', () => {
     await expect(verificar.verificar(credencial({ claveDeLimite: 'caja-2' }))).rejects.toBeInstanceOf(
       CredencialIncorrecta,
     );
+  });
+
+  it('una contraseña temporal no sirve para autorizar: la conoce quien la puso (SOP-1c)', async () => {
+    usuarioGuardado = usuarioDe({ debeCambiarContrasena: true });
+
+    await expect(verificar.verificar(credencial())).rejects.toBeInstanceOf(CredencialIncorrecta);
   });
 
   it('tras tres fallos bloquea al usuario en esa caja, incluso con la contraseña buena', async () => {

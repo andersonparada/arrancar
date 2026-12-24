@@ -8,7 +8,7 @@ defineProps<{
   abierta: boolean;
   nombre: string;
   pideLaActual: boolean;
-  /** Soporte dice por qué restablece: es obligatorio si la persona es dueña de una empresa. */
+  /** Soporte dice por qué restablece; a los demás se les pide cuando el servidor lo exige (un dueño). */
   pideMotivo?: boolean;
   errores: Record<string, string>;
   enviando: boolean;
@@ -47,10 +47,10 @@ const motivo = defineModel<string>('motivo');
         :error="errores.contrasena"
       />
       <CampoTexto
-        v-if="pideMotivo"
+        v-if="pideMotivo || errores.motivo || motivo"
         v-model="motivo"
         etiqueta="Motivo del restablecimiento"
-        ayuda="Obligatorio si es el dueño de una empresa."
+        ayuda="Obligatorio si es el propietario de la cuenta o el dueño de una empresa."
         :error="errores.motivo"
       />
     </form>

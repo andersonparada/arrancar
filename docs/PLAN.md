@@ -8360,4 +8360,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   representante (`docs/modulos/diseno-contabilidad.md`, «CT-ORI-n hecho»).
   De su revisión: el cambio de concepto espera también a la corrección anterior de la nota que sigue sin contabilizar, y si
   una corrección o una baja posterior ya quedó resuelta, el cambio viejo queda sin partida.
-
+- **2026-12-24 — Core SOP-1c (soporte no suplanta después del alta).** El alta termina cuando el propietario cambia la
+  contraseña que le puso soporte; desde ahí soporte no crea usuarios ni da permisos y solo recupera al propietario, con
+  motivo, aviso por correo y cambio obligatorio al entrar. Las cuentas que ya había quedan con el alta terminada. Se
+  cerraron además los menores de la revisión de SOP-1b. Migraciones `core/0046` y `0047`. Falta la revisión de
+  `seguridad` (`docs/modulos/diseno-rls-de-core.md`, «SOP-1c: lo programado»).
+- **2026-12-24 — Core SOP-1c, correcciones de su revisión.** El fin del alta ya no depende del rol del propietario; las
+  temporales pendientes se anulan al terminarla; a un dueño que soporte no recupera lo restablece quien tenga acceso
+  total; y soporte recupera a un propietario de varias cuentas si lo es en todas. Migración `core/0048`. Tres decisiones
+  quedan para el representante (mismo documento).
+- **2026-12-24 — Core SOP-1c, el fin del alta no depende de la marca.** Al terminarla dejan de servir las contraseñas de
+  todos los demás usuarios de la cuenta, aunque ya las hayan cambiado, porque soporte pudo estrenarlas; salvo la propia
+  de quien trabaja también en otra cuenta. Quedan dos riesgos para `seguridad` en el mismo documento.

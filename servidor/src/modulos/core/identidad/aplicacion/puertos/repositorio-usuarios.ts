@@ -18,4 +18,6 @@ export interface RepositorioUsuarios {
   actualizar(usuario: Usuario): Promise<void>;
   /** Anota que el usuario acaba de iniciar sesión. */
   registrarAcceso(id: UsuarioId): Promise<void>;
+  /** Quienes trabajan en alguna empresa de la cuenta. */
+  idsDeLaCuenta(cuentaId: string): Promise<string[]>;
 }

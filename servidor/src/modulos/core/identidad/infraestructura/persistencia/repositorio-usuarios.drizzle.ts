@@ -1,4 +1,5 @@
 import { eq, inArray, sql } from 'drizzle-orm';
+import { empresas, empresaUsuarios } from '../../../cuentas/infraestructura/persistencia/empresas.tablas.js';
 import type { Ejecutor } from '../../../base-datos/conexion.js';
 import { transaccionEnCurso } from '../../../compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PertenenciaEnCuentas, RepositorioUsuarios } from '../../aplicacion/puertos/repositorio-usuarios.js';
@@ -40,6 +41,15 @@ export class RepositorioUsuariosDrizzle implements RepositorioUsuarios {
       sql`select * from core.pertenencia_del_usuario(${id.valor}::uuid, ${cuentaId}::uuid)`,
     );
     return { enLaCuenta: rows[0]?.en_la_cuenta ?? false, otrasCuentas: rows[0]?.otras_cuentas ?? 0 };
+  }
+
+  async idsDeLaCuenta(cuentaId: string): Promise<string[]> {
+    const filas = await this.ejecutor()
+      .selectDistinct({ id: empresaUsuarios.usuarioId })
+      .from(empresaUsuarios)
+      .innerJoin(empresas, eq(empresas.id, empresaUsuarios.empresaId))
+      .where(eq(empresas.cuentaId, cuentaId));
+    return filas.map((fila) => fila.id);
   }
 
   async agregar(usuario: Usuario): Promise<void> {

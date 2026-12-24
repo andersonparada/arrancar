@@ -46,3 +46,15 @@ describe('Usuario', () => {
     expect(() => usuario.cambiar({}, deVariasCuentas)).not.toThrow();
   });
 });
+
+describe('la contraseña temporal de soporte', () => {
+  it('queda pendiente de cambiar hasta que el usuario pone la suya', () => {
+    const usuario = juan();
+
+    usuario.cambiarContrasena('de-soporte', deEstaCuenta, true);
+    const pendiente = usuario.debeCambiarContrasena;
+    usuario.cambiarContrasena('suya', elMismo);
+
+    expect([pendiente, usuario.debeCambiarContrasena]).toEqual([true, false]);
+  });
+});
