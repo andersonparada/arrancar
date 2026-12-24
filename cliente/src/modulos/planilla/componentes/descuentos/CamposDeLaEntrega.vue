@@ -18,6 +18,7 @@ const entregas = opcionesDe(NOMBRES_DE_ENTREGA);
       requerido
       texto-vacio="Elija según el oficio"
       :opciones="entregas"
+      ayuda="Lo que mande el oficio, no lo que pida el acreedor. Si solo manda retener y no dice a quién entregar, elija «Al juzgado» y pregúntele cómo hacerlo antes de entregar."
       :error="errores.entregaOrdenada"
     />
     <CampoTexto

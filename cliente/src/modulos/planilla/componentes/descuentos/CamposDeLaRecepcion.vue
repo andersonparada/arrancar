@@ -23,7 +23,7 @@ const origenes = opcionesDe(NOMBRES_DE_ORIGEN_DE_LA_HORA);
       etiqueta="Fecha en que se recibió la orden"
       tipo="date"
       requerido
-      ayuda="Cuenta el día en que la recibió el primer centro de trabajo, aunque a la oficina llegara después."
+      ayuda="Escriba el día en que la recibió el primer centro de trabajo, aunque a la oficina llegara después."
       :error="errores.fechaDeNotificacion"
     />
     <CampoTexto

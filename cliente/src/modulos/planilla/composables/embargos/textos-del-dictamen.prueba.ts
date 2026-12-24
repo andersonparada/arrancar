@@ -1,0 +1,68 @@
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Descuento } from '../../servicios/descuentos.tipos';
+import type { Autorizacion, SolicitudPendiente } from '../../servicios/embargos.tipos';
+import { ayudaDelCierre } from '../descuentos/cierre-de-descuento';
+import { vigenciaDeLoPendiente } from '../descuentos/detalles-del-embargo';
+import { resumenDelCierre } from '../descuentos/resumen-del-cierre';
+import { preguntaDe } from './decision-de-autorizacion';
+import { erroresDeResolucion, resolucionVacia, resumenDeLaResolucion } from './edicion-de-resolucion';
+import { totalQueContradiceLosAtrasos } from './edicion-del-oficio';
+
+const HOY = '2026-12-24';
+
+beforeEach(() => setActivePinia(createPinia()));
+
+describe('cerrar un embargo', () => {
+  it('no basta lo que diga el acreedor, y anular no es levantar', () => {
+    expect(ayudaDelCierre('terminar', 'embargo_alimentos')).toContain('debe comunicarlo el juzgado');
+    expect(ayudaDelCierre('anular', 'embargo_comun')).toContain('use «Terminar»');
+    expect(ayudaDelCierre('anular', 'prestamo_de_tercero')).not.toContain('juzgado');
+  });
+
+  it('lo ya retenido no es de la empresa', () => {
+    const orden = { clase: 'embargo_comun', saldo: null, montoTotal: null } as unknown as Descuento;
+    expect(resumenDelCierre(orden, 'terminar').join(' ')).toContain('no es de la empresa');
+  });
+
+  it('rechazar la terminación avisa que la orden sigue reteniendo', () => {
+    const solicitud = { tipo: 'terminar', trabajadorNombre: 'Juan' } as Autorizacion;
+    expect(preguntaDe('rechazar', solicitud, null).mensaje).toContain('sigue reteniendo');
+  });
+});
+
+describe('una resolución sobre lo retenido', () => {
+  const sobreLoRetenido = { ...resolucionVacia(HOY), tipo: 'sobre_lo_retenido' as const, fecha: HOY };
+
+  it('pide confirmar que llegó del juzgado y no ofrece «No lo dice» en su mensaje', () => {
+    const errores = erroresDeResolucion(sobreLoRetenido, HOY);
+    expect(errores).toHaveProperty('llegoDelJuzgado');
+    expect(errores.destinoDeLoRetenido).not.toContain('No lo dice');
+    expect(erroresDeResolucion({ ...sobreLoRetenido, tipo: 'levantamiento' }, HOY).destinoDeLoRetenido).toContain(
+      'No lo dice',
+    );
+  });
+
+  it('al registrar una de no entregar dice que la orden sigue reteniendo', () => {
+    const resumen = resumenDeLaResolucion({ ...sobreLoRetenido, tipo: 'no_pagar' });
+    expect(resumen).toContain('sigue reteniendo');
+    expect(resumen).not.toContain('no mueve dinero');
+    expect(resumenDeLaResolucion(sobreLoRetenido)).toContain('Si fija un plazo');
+  });
+});
+
+describe('avisos que no bloquean', () => {
+  it('avisa de un monto total con «No los ordena»', () => {
+    expect(totalQueContradiceLosAtrasos({ traeAtrasos: 'no_los_ordena', montoTotal: '5000' })).toBe(true);
+    expect(totalQueContradiceLosAtrasos({ traeAtrasos: 'no_los_ordena', montoTotal: ' ' })).toBe(false);
+    expect(totalQueContradiceLosAtrasos({ traeAtrasos: 'si', montoTotal: '5000' })).toBe(false);
+  });
+
+  it('no dice que no rige una orden que ya retiene', () => {
+    const alta = { tipo: 'alta_anterior' } as SolicitudPendiente;
+    const fin = { tipo: 'terminar' } as SolicitudPendiente;
+    expect(vigenciaDeLoPendiente([alta])).toContain('falta confirmar su fecha');
+    expect(vigenciaDeLoPendiente([alta, fin])).toBe('La orden ya retiene; lo demás todavía no rige.');
+    expect(vigenciaDeLoPendiente([fin])).toBe('Todavía no rige.');
+  });
+});

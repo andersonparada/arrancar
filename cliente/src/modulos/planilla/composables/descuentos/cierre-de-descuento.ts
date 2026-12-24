@@ -147,10 +147,19 @@ const AYUDA_DE_TERMINAR_CUENTA_POR_COBRAR =
 
 const ES_CUENTA_POR_COBRAR: ClaseDeDescuento[] = ['anticipo', 'deuda_con_el_patrono'];
 
+/** En un embargo manda el juzgado: no basta lo que diga la persona o el acreedor. */
+const AYUDA_DEL_EMBARGO: Record<AccionDeCierre, string> = {
+  terminar:
+    'Por ejemplo, el juzgado levantó la orden. No basta con que lo digan la persona o el acreedor: debe comunicarlo el juzgado.',
+  anular:
+    'Solo si se registró por error. Si el juzgado la levantó, use «Terminar». Si la orden existe y tiene un dato equivocado, corríjalo; si hay que registrarla de nuevo, hágalo el mismo día para no dejar de retener.',
+};
+
 /** La ayuda del motivo: terminar un anticipo o una deuda con el patrono es perdonar el saldo, no una devolución. */
 export function ayudaDelCierre(accion: AccionDeCierre, clase: ClaseDeDescuento | null): string {
   if (accion === 'terminar' && clase !== null && ES_CUENTA_POR_COBRAR.includes(clase)) {
     return AYUDA_DE_TERMINAR_CUENTA_POR_COBRAR;
   }
+  if (clase !== null && camposDeLaClase(clase).esEmbargo) return AYUDA_DEL_EMBARGO[accion];
   return TEXTOS_DE_CIERRE[accion].ayuda;
 }

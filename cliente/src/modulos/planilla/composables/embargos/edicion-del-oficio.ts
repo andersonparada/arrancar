@@ -129,3 +129,10 @@ const seisMesesAntes = (fecha: string): string => {
 /** ¿Los atrasos son de más de seis meses antes de recibir la orden? Entonces conviene registrar dos órdenes. */
 export const atrasosPorSeparar = (atrasosDesde: string, recibidaEl: string): boolean =>
   atrasosDesde !== '' && recibidaEl !== '' && atrasosDesde < seisMesesAntes(recibidaEl);
+
+/** Alimentos «No los ordena» con un monto total suelen ser un cobro de pensiones vencidas: se avisa, sin impedir. */
+export const totalQueContradiceLosAtrasos = ({
+  traeAtrasos,
+  montoTotal,
+}: Pick<EdicionDelOficio, 'traeAtrasos'> & { montoTotal: string }): boolean =>
+  traeAtrasos === 'no_los_ordena' && montoTotal.trim() !== '';

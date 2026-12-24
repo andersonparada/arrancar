@@ -22,7 +22,10 @@ const DE_LA_DECISION: Record<Decision, (solicitud: Autorizacion) => Pregunta> = 
   }),
   rechazar: (solicitud) => ({
     titulo: 'Rechazar la solicitud',
-    mensaje: `Todo queda como está para ${solicitud.trabajadorNombre}.`,
+    mensaje:
+      solicitud.tipo === 'terminar'
+        ? `La orden de ${solicitud.trabajadorNombre} sigue reteniendo. Si el juzgado ya la levantó, se le retendrá de más.`
+        : `Todo queda como está para ${solicitud.trabajadorNombre}.`,
     textoConfirmar: 'Rechazar',
     peligroso: true,
     exito: 'Solicitud rechazada: no cambió nada.',

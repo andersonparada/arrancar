@@ -51,6 +51,10 @@ const DE_UN_RETIRO =
 
 const SIN_PERDON = ['Deja de descontarse desde la próxima planilla. Lo ya descontado se queda como está.'];
 
+const SIN_PERDON_DE_EMBARGO = [
+  'Deja de retenerse desde la próxima planilla. Lo ya retenido no es de la empresa: se entrega o se devuelve según lo que ordene el juzgado.',
+];
+
 const ELIJA = 'Elija si se registró por error o si se le perdona al trabajador.';
 
 interface Eleccion {
@@ -97,10 +101,11 @@ export function resumenDelCierre(
   opciones: { tratamientos?: TratamientosDeCondonacion } & Partial<Eleccion> = {},
 ): string[] {
   const { tratamientos = TRATAMIENTOS_POR_OMISION, causa = null, ...resto } = opciones;
+  const { esEmbargo } = camposDeLaClase(descuento.clase);
   const lineas =
     accion === 'terminar'
-      ? [...SIN_PERDON, lineaDelPerdon(descuento, accion, tratamientos)]
+      ? [...(esEmbargo ? SIN_PERDON_DE_EMBARGO : SIN_PERDON), lineaDelPerdon(descuento, accion, tratamientos)]
       : (lineasSinPerdonar(descuento, { causa, ...resto }) ?? lineasAlAnular(descuento, tratamientos));
-  if (camposDeLaClase(descuento.clase).esEmbargo) lineas.push(LINEA_DE_SEGUNDA_PERSONA);
+  if (esEmbargo) lineas.push(LINEA_DE_SEGUNDA_PERSONA);
   return lineas.filter((linea) => linea !== null);
 }

@@ -26,3 +26,12 @@ export const estaPendiente = (
   descuento: Pick<Descuento, 'solicitudesPendientes'>,
   ...tipos: SolicitudPendiente['tipo'][]
 ): boolean => (descuento.solicitudesPendientes ?? []).some(({ tipo }) => tipos.includes(tipo));
+
+/** Un alta recibida antes que otra ya retiene: lo que espera es su fecha, no la orden. */
+export function vigenciaDeLoPendiente(pendientes: readonly SolicitudPendiente[]): string {
+  const altas = pendientes.filter(({ tipo }) => tipo === 'alta_anterior').length;
+  if (altas === 0) return 'Todavía no rige.';
+  return altas === pendientes.length
+    ? 'La orden ya retiene; falta confirmar su fecha de recepción.'
+    : 'La orden ya retiene; lo demás todavía no rige.';
+}

@@ -13,7 +13,7 @@ import type {
 export const NOMBRES_DE_RESOLUCION: Record<TipoDeResolucion, string> = {
   entrega: 'Manda entregar',
   levantamiento: 'Levanta la orden',
-  no_pagar: 'Manda no pagar',
+  no_pagar: 'Manda no entregar lo retenido',
   reduccion_o_aclaracion: 'Reduce o aclara la orden',
   reparto: 'Reparte entre órdenes',
   sobre_lo_retenido: 'Dice qué hacer con lo retenido',
@@ -61,7 +61,7 @@ export interface EdicionDeResolucion {
   notas: string;
   /** Las otras órdenes que nombra y si las favorece. */
   otras: Record<string, 'nombra' | 'favorece'>;
-  /** En un levantamiento: la comunicación llegó del juzgado, no es una copia que trae la persona. */
+  /** En un levantamiento o en «qué hacer con lo retenido»: la comunicación llegó del juzgado, no es una copia que trae la persona. */
   llegoDelJuzgado: boolean;
 }
 
@@ -107,8 +107,13 @@ function reglasDeFechas(e: EdicionDeResolucion, hoy: string): Regla[] {
 function reglasDelTipo(e: EdicionDeResolucion): Regla[] {
   const campos = camposDeResolucion(e.tipo);
   const monto = sinMiles(e.montoAlcanzado.trim());
+  const elijaDestino = 'Elija qué ordena la resolución sobre lo retenido.';
   return [
-    ['destinoDeLoRetenido', campos.pideDestino && !e.destinoDeLoRetenido, 'Diga qué hacer con lo retenido.'],
+    [
+      'destinoDeLoRetenido',
+      campos.pideDestino && !e.destinoDeLoRetenido,
+      campos.esLevantamiento ? `${elijaDestino} Si no lo menciona, elija «No lo dice».` : elijaDestino,
+    ],
     ['firmeza', campos.esLevantamiento && !e.firmeza, 'Diga si consta que está firme.'],
     [
       'montoAlcanzado',
@@ -117,7 +122,7 @@ function reglasDelTipo(e: EdicionDeResolucion): Regla[] {
     ],
     [
       'llegoDelJuzgado',
-      campos.esLevantamiento && !e.llegoDelJuzgado,
+      campos.pideDestino && !e.llegoDelJuzgado,
       'Confirme que llegó del juzgado. Una copia que trae la persona no basta.',
     ],
   ];
@@ -157,3 +162,12 @@ export function datosDeResolucion(edicion: EdicionDeResolucion): DatosDeResoluci
 /** «Levanta la orden · No. L-1 · 05/12/2026». */
 export const tituloDeResolucion = ({ tipo, numero, fecha }: Pick<Resolucion, 'tipo' | 'numero' | 'fecha'>): string =>
   `${NOMBRES_DE_RESOLUCION[tipo]} · ${numero ? `No. ${numero}` : 'sin número'} · ${formatearFecha(fecha)}`;
+
+/** Lo que se confirma antes de registrar; una orden de no entregar además frena la devolución. */
+export function resumenDeLaResolucion(edicion: EdicionDeResolucion): string {
+  const efecto =
+    edicion.tipo === 'no_pagar'
+      ? 'La orden sigue reteniendo. Mientras esta resolución esté anotada, lo que alcance no se devuelve.'
+      : 'Anotarla no mueve dinero ni cambia la orden por sí sola. Si fija un plazo, cúmplalo.';
+  return `Se anota «${tituloDeResolucion(datosDeResolucion(edicion))}», recibida por ${edicion.recibidaPor.trim()}. ${efecto}`;
+}

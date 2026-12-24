@@ -65,7 +65,7 @@ const resoluciones = computed(() => [
       etiqueta="Fecha en que se recibió la orden"
       tipo="date"
       requerido
-      ayuda="Cuenta el día en que la recibió el primer centro de trabajo."
+      ayuda="Escriba el día en que la recibió el primer centro de trabajo."
       :error="errores.fechaDeNotificacion"
     />
     <template v-else>

@@ -24,7 +24,7 @@ const AVISO_DE_NOTIFICACION_ANTERIOR: AvisoDePago = {
 const AVISO_DE_ALIMENTOS_ANTIGUOS: AvisoDePago = {
   codigo: 'alimentos_por_separar',
   detalle:
-    'Esta parte se trata como embargo común: tiene un límite menor y no toca la indemnización. ¿La orden incluye también la pensión corriente o atrasos de los últimos seis meses? Regístrelos aparte.',
+    'Por ser atrasos de más de seis meses, la planilla trata esta orden como embargo común: con un límite menor y sin tocar la indemnización. Si el oficio incluye también la pensión corriente o atrasos más recientes, regístrelos aparte. Si no separa los montos, pida aclaración al juzgado.',
 };
 
 const avisoPorPagar = (fin: string): AvisoDePago => ({

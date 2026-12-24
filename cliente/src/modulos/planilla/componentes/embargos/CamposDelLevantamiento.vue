@@ -28,7 +28,7 @@ const firmezas = opcionesDe(NOMBRES_DE_FIRMEZA);
   <div class="space-y-3">
     <CampoSelector
       v-model="edicion.destinoDeLoRetenido"
-      etiqueta="¿Qué se hace con lo ya retenido?"
+      etiqueta="¿Qué ordena sobre lo ya retenido?"
       requerido
       texto-vacio="Elija según la resolución"
       :opciones="destinos"
@@ -39,22 +39,22 @@ const firmezas = opcionesDe(NOMBRES_DE_FIRMEZA);
         v-model="edicion.dejaDeRetenerDesde"
         etiqueta="Dejar de retener desde"
         tipo="date"
-        ayuda="Vacía: desde que se recibió."
+        ayuda="La fecha que diga la resolución. Vacía: desde que se recibió."
       />
       <CampoSelector
         v-model="edicion.firmeza"
-        etiqueta="¿Está firme?"
+        etiqueta="¿Consta que está firme?"
         requerido
         texto-vacio="Elija"
         :opciones="firmezas"
         :error="errores.firmeza"
       />
-      <CampoInterruptor
-        v-model="edicion.llegoDelJuzgado"
-        etiqueta="Confirmo que la comunicación llegó del juzgado"
-        descripcion="Una copia que trae la persona no basta."
-      />
-      <p v-if="errores.llegoDelJuzgado" class="text-sm text-red-600" role="alert">{{ errores.llegoDelJuzgado }}</p>
     </template>
+    <CampoInterruptor
+      v-model="edicion.llegoDelJuzgado"
+      etiqueta="Confirmo que la comunicación llegó del juzgado"
+      descripcion="Una copia que trae la persona no basta: confírmela con el juzgado."
+    />
+    <p v-if="errores.llegoDelJuzgado" class="text-sm text-red-600" role="alert">{{ errores.llegoDelJuzgado }}</p>
   </div>
 </template>

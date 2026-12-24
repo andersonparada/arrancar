@@ -28,7 +28,7 @@ const pedida = computed(() => devolucionPedida(props.resumen));
   <section v-if="opciones.length && !pedida" class="space-y-3 border-t border-tierra-200 pt-3 dark:border-tierra-700">
     <h3 class="text-sm font-semibold">Devolver lo retenido</h3>
     <p v-if="!hay" class="text-sm text-tierra-600 dark:text-tierra-300" role="status">
-      Hoy no queda nada por pedir: ya se autorizó o ya se devolvió, o hay otra orden que alcanza ese dinero.
+      Hoy no queda nada por pedir: ya se autorizó, ya se devolvió, o hay otra orden que puede alcanzar ese dinero.
     </p>
     <form v-else class="space-y-3" @submit.prevent="props.devolucion.solicitar">
       <CampoSelector

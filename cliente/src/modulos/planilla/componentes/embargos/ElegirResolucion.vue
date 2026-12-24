@@ -17,7 +17,7 @@ const emit = defineEmits<{ registrar: [] }>();
 const elegida = defineModel<string | null>({ required: true });
 
 const opciones = computed(() => [
-  { valor: null, texto: 'Ninguna' },
+  { valor: null, texto: 'Sin resolución registrada' },
   ...props.resoluciones
     .filter(({ sirveParaTerminar, rigeDesdeLaFecha }) => sirveParaTerminar || rigeDesdeLaFecha)
     .map((r) => ({
@@ -38,11 +38,11 @@ const aviso = computed(() =>
   <div class="space-y-2">
     <CampoSelector
       v-model="elegida"
-      etiqueta="Resolución que ordena terminar"
+      etiqueta="Resolución que lo respalda"
       :requerido="requerida"
       :opciones="opciones"
       :error="requerida && !elegida ? 'Elija la resolución, o regístrela primero.' : undefined"
-      ayuda="Hace falta si la persona tiene otra orden o dinero retenido; entonces otra persona lo autoriza."
+      ayuda="Elija lo que comunicó el juzgado. Es obligatoria si la persona tiene otra orden o dinero retenido; en ese caso, además, lo autoriza otra persona."
     />
     <p v-if="aviso" role="alert" class="text-sm text-amber-800 dark:text-amber-200">{{ aviso }}</p>
     <BotonBase v-if="puedeRegistrar" variante="secundario" pequeno @click="emit('registrar')">

@@ -128,7 +128,7 @@ export function resumenDeLaCorreccion(
     return `Se corrigen los datos del oficio de ${orden}. Lo ya retenido no cambia. Lo que afecte a otra orden o a dinero retenido queda por autorizar por otra persona.`;
   }
   if (parte === 'recepcion') {
-    return `En ${orden}, la fecha de recepción pasa del ${formatearFecha(fechaDeAntes)} al ${formatearFecha(edicion.fechaDeNotificacion)}. Decide el orden entre embargos: si la orden ya se aplicó, tiene dinero retenido o compite con otra, lo autoriza otra persona.`;
+    return `En ${orden}, la fecha de recepción pasa del ${formatearFecha(fechaDeAntes)} al ${formatearFecha(edicion.fechaDeNotificacion)}. La planilla la usa para ordenar los embargos de la misma clase. Si la orden ya se aplicó, tiene dinero retenido o compite con otra, lo autoriza otra persona.`;
   }
   const entrega = edicion.entregaOrdenada ? NOMBRES_DE_ENTREGA[edicion.entregaOrdenada].toLowerCase() : '—';
   return `En ${orden}, lo retenido se entregará ${entrega}. Si una planilla aprobada ya aplicó la orden, lo autoriza otra persona y mientras tanto rige lo de antes.`;

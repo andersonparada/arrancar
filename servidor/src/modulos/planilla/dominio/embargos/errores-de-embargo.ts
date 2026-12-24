@@ -40,7 +40,7 @@ export class DevolucionExcedeLoDevolvible extends ReglaDeNegocioInfringida {
     const cuanto = `Solo se pueden devolver Q${deCentavos(Math.max(0, maximo))}`;
     super(
       porOtraOrden
-        ? `${cuanto}: otra orden de embargo, o una de no pagar, alcanzaba lo demás cuando se retuvo, y sigue ` +
+        ? `${cuanto}: otra orden de embargo, o una de no pagar, podía alcanzar lo demás cuando se retuvo, y sigue ` +
             'retenido aunque las órdenes estén levantadas o terminadas. Todavía no se puede devolver desde aquí: pida ' +
             'instrucciones al juzgado en cada expediente.'
         : `${cuanto}: lo demás está comprometido o no se puede.`,

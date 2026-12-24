@@ -8,7 +8,7 @@ import {
   datosDeResolucion,
   erroresDeResolucion,
   resolucionVacia,
-  tituloDeResolucion,
+  resumenDeLaResolucion,
   type EdicionDeResolucion,
 } from './edicion-de-resolucion';
 import type { VentanaDeLaOrden } from './usar-resoluciones';
@@ -35,9 +35,6 @@ async function ofrecerTerminar(
   const opciones = { titulo: '¿Terminar la orden ahora?', mensaje: aviso, textoConfirmar: boton };
   if (await avisos.confirmar(opciones)) terminar(resolucion);
 }
-
-const resumenDeLaResolucion = (edicion: EdicionDeResolucion): string =>
-  `Se anota «${tituloDeResolucion({ ...datosDeResolucion(edicion) })}», recibida por ${edicion.recibidaPor.trim()}. Anotarla no mueve dinero ni cambia la orden por sí sola.`;
 
 /** Revisa, confirma y registra; después refresca lo que se ve y, si procede, ofrece terminar la orden. */
 function usarGuardado({ ventana, despues, terminar }: PartesDelRegistro, edicion: Ref<EdicionDeResolucion | null>) {

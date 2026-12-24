@@ -7,14 +7,19 @@ import { NOMBRES_DE_ALCANCE, NOMBRES_DE_ATRASOS, NOMBRES_DE_ENTREGA, NOMBRES_DE_
 export const TITULOS_DE_AUTORIZACION: Record<TipoDeAutorizacion, string> = {
   liberar: 'Pagar lo frenado',
   devolver: 'Devolver al trabajador',
-  cambiar_entrega: 'Cambiar a quién se entrega',
-  corregir_recepcion: 'Corregir la fecha de recepción',
-  corregir_alimentos_atrasados: 'Corregir los atrasos',
-  corregir_alcance: 'Corregir desde cuándo rige y qué alcanza',
+  cambiar_entrega: 'Lo retenido se entregará como dice la columna «Queda». Compárelo con el oficio o la resolución.',
+  corregir_recepcion:
+    'Cambia la fecha de recepción. La planilla la usa para ordenar los embargos de la misma clase; si hay disputa, decide el juez. Compárela con la constancia de recibido.',
+  corregir_alimentos_atrasados:
+    'Cambia lo anotado sobre los atrasos y puede soltar dinero retenido para otra orden. Compárelo con el oficio antes de autorizar.',
+  corregir_alcance:
+    'Cambia lo anotado sobre desde cuándo rige la orden y qué alcanza, y puede soltar dinero retenido para otra. Compárelo con el oficio antes de autorizar.',
   corregir_lo_que_pide: 'Corregir lo que pide la orden',
-  alta_anterior: 'Confirmar una orden recibida antes que otra',
-  terminar: 'Terminar la orden',
-  anular: 'Anular la orden',
+  alta_anterior:
+    'Confirma que la orden se recibió en la fecha anotada, antes que otra de la persona, y la planilla usará esa fecha para ordenarlas. Compárela con la constancia de recibido.',
+  terminar:
+    'La orden deja de retener. Lo ya retenido no se mueve: se entrega o se devuelve según lo que ordene el juzgado.',
+  anular: 'La orden queda anulada, como un error de registro. Si el juzgado la levantó, no la anule: se termina.',
   quitar_autorizacion: 'Dejar sin efecto una devolución autorizada',
 };
 
@@ -115,4 +120,4 @@ export function porQueNoLaResuelve(solicitud: Pick<Autorizacion, 'esMia' | 'regi
 }
 
 export const YA_NO_HAY_QUE_DEVOLVER =
-  'Ya no hay ese dinero retenido: se anuló la planilla que lo retuvo u otra orden lo alcanza. No se podrá devolver.';
+  'No se puede devolver con esta solicitud: se anuló la planilla que retuvo el dinero o hay otra orden que puede alcanzarlo.';

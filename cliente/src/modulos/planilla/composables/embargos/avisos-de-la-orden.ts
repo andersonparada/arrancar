@@ -3,8 +3,9 @@ import type { FormaDeTerminar, ResolucionDeLaOrden, ResumenDeResoluciones } from
 import { tituloDeResolucion } from './edicion-de-resolucion';
 
 export const RETENIDO_POR_OTRA_ORDEN =
-  'Parte de lo retenido no se puede devolver: otra orden de la persona, o una de no pagar, alcanza ese dinero. Pida ' +
-  'instrucciones al juzgado en el expediente de cada orden; anotar otra resolución aquí no lo libera.';
+  'Parte de lo retenido no se puede devolver todavía: otra orden de la persona, o una que manda no entregar, puede ' +
+  'alcanzar ese dinero. Pida instrucciones al juzgado en el expediente de cada orden. Si un juzgado ya ordenó qué ' +
+  'hacer, anote la resolución y consulte a su abogado para cumplirla a tiempo: por ahora el sistema no libera ese dinero.';
 
 export const DEVOLUCION_POR_AUTORIZAR =
   'Ya hay una devolución pedida: espera a que otra persona la autorice. Todavía no se devuelve nada.';
@@ -24,9 +25,11 @@ export const TEXTOS_DE_TERMINACION: Record<FormaDeTerminar, { aviso: string; bot
 };
 
 export const ORDEN_REDUCIDA_O_ACLARADA =
-  'Una resolución reduce o aclara esta orden: la orden sigue vigente y la planilla retiene lo que está registrado. Si ' +
-  'cambia lo que se retiene, termine esta orden eligiendo esa resolución y registre otra por lo que falta, con la fecha ' +
-  'de recepción original; el alta de la nueva la autoriza otra persona. Si solo aclara un dato, no la termine.';
+  'Una resolución reduce o aclara esta orden. Aquí sigue vigente y la planilla retiene lo que está registrado. Si ' +
+  'cambia lo que se retiene, termínela eligiendo esa resolución y registre el mismo día otra con lo que ahora manda ' +
+  'retener y la fecha en que se recibió la orden original; la nueva la confirma otra persona. No apruebe planillas de ' +
+  'esta persona entre un paso y el otro: se dejaría de retener. Si solo aclara un dato, no la termine: use «Corregir ' +
+  'datos de la orden».';
 
 /** El motivo que ya viene escrito al terminar por lo que mandó el juzgado, según lo que dice la resolución. */
 export function motivoDelCierre(resolucion: Parameters<typeof tituloDeResolucion>[0]): string {
