@@ -173,9 +173,9 @@ describe('bancos.anular_movimiento_de_origen', () => {
       motivo: 'Pago anulado',
     });
 
-    expect(respuesta).toEqual({ forma: 'sin_inverso', inversoId: null });
     expect(avisosRecibidos).toEqual([]);
     const movimiento = await movimientoDe(cuenta.propietario, cheque.movimientoId);
+    expect(respuesta).toEqual({ forma: 'sin_inverso', inversoId: null, fecha: movimiento.fecha });
     expect(movimiento.motivoDeAnulacion).toBe('Anulado desde Cuentas por pagar: Pago anulado');
   });
 
@@ -192,6 +192,7 @@ describe('bancos.anular_movimiento_de_origen', () => {
     expect(respuesta.forma).toBe('con_inverso');
     const inverso = await movimientoDe(cuenta.propietario, respuesta.inversoId!);
     expect(inverso).toMatchObject({ tipo: 'credito', revierteAId: nota.movimientoId });
+    expect(respuesta.fecha).toBe(inverso.fecha);
   });
 
   it('un movimiento que no es del documento que lo pide se rechaza', async () => {
