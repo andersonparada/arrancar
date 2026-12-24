@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AL_EMITIR } from '../composables/cobros/usar-reimpresion';
 import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import type { FormaDelMostrador } from '../servicios/mostrador.api';
@@ -26,7 +27,7 @@ defineEmits<{ nueva: [] }>();
         v-if="venta.recibos?.length"
         v-permiso="'cuentas-por-cobrar.ventas.ver'"
         class="inline-flex items-center rounded-lg px-4 py-2.5 text-sm font-medium ring-1 ring-tierra-200 dark:ring-tierra-700"
-        :to="{ name: 'cuentas-por-cobrar.venta.recibos', params: { ventaId: venta.id } }"
+        :to="{ name: 'cuentas-por-cobrar.venta.recibos', params: { ventaId: venta.id }, query: AL_EMITIR }"
       >
         Imprimir {{ venta.recibos.length > 1 ? 'los recibos' : 'el recibo' }} de pago
       </RouterLink>

@@ -106,3 +106,27 @@ describe('el recibo que se reimprime', () => {
     expect(await reciboDe(id)).toEqual({ ...entregado, estado: 'anulado' });
   });
 });
+
+describe('los nombres del recibo', () => {
+  it('son los del día en que se entregó, aunque el cliente y quien cobró cambien de nombre', async () => {
+    const cargo = await e.facturar('100.00');
+    const { id } = await depositar('100.00', { aplicaciones: [{ cargoId: cargo.id, monto: '100.00' }] });
+    const entregado = await reciboDe(id);
+    expect(entregado.clienteNombre).toBeTruthy();
+    expect(entregado.recibidoPor).toBeTruthy();
+    await comoPropietario(
+      `update terceros.terceros set nombre_mostrar = 'Otro nombre'
+       where id = (select tercero_id from terceros.clientes where id = $1)`,
+      [e.clienteId],
+    );
+    await comoPropietario(
+      `update core.usuarios set nombres = 'Persona', apellidos = 'Cambiada'
+       where id = (select creado_por from cuentas_por_cobrar.cobros where id = $1)`,
+      [id],
+    );
+    expect(await reciboDe(id)).toMatchObject({
+      clienteNombre: entregado.clienteNombre,
+      recibidoPor: entregado.recibidoPor,
+    });
+  });
+});

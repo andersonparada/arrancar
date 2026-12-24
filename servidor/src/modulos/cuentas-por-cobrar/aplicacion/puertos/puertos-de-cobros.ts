@@ -167,6 +167,8 @@ export interface FilaDeCobro {
   devueltoCentavos: number;
   /** Lo cobrado que no se aplicó a ningún cargo ni se devolvió. */
   saldoAFavorCentavos: number;
+  /** Los nombres que el recibo llevaba al emitirse; la reimpresión no usa los de hoy. */
+  comoSeEntrego?: { clienteNombre: string; recibidoPor: string | null };
 }
 
 /** Lo que un cobro bajó de un cargo: lo pagado, lo retenido o lo perdonado. */

@@ -93,6 +93,9 @@ export const cobros = esquemaCuentasPorCobrar.table(
     ventaId: uuid(),
     /** El depósito de efectivo que lo ligó; nulo mientras está pendiente de depositar (§24.8-E). */
     depositoDeEfectivoId: uuid(),
+    /** Como se entregó el recibo: la base los copia al registrarlo, para que la reimpresión no cambie. */
+    nombreDelCliente: text(),
+    recibidoPor: text(),
     naturalezaDeAnticipo: text().$type<NaturalezaDeAnticipo>(),
     referenciaDeContrato: text(),
     fechaPactadaDePrestacion: date(),

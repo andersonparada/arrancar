@@ -20,6 +20,8 @@ const props = defineProps<{
   recibo: ReciboDeCobro;
   empresa: { nombre: string; nit: string | null } | null;
   rotulo: string;
+  /** Se imprime otra vez, no al emitirlo. */
+  reimpresion?: boolean;
 }>();
 const secciones = computed(() => seccionesDelRecibo(props.recibo));
 const totales = computed(() => totalesDelRecibo(props.recibo));
@@ -40,7 +42,10 @@ const linea = 'mt-8 border-t border-black pt-1 text-xs';
           NIT {{ formatearNit(empresa.nit) }}
         </p>
       </div>
-      <p class="border-2 border-black px-3 py-1 text-sm font-bold tracking-wide">{{ rotulo }}</p>
+      <div class="text-right">
+        <p class="border-2 border-black px-3 py-1 text-sm font-bold tracking-wide">{{ rotulo }}</p>
+        <p v-if="reimpresion" class="mt-1 text-sm font-semibold uppercase">Reimpresión</p>
+      </div>
     </header>
 
     <p
