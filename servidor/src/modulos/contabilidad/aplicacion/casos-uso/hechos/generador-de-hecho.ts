@@ -1,10 +1,11 @@
+import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../../../core/compartido/dominio/fecha-local.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import {
   AltaPorContabilizar,
   ReclasificacionAnteriorPorContabilizar,
 } from '../../../dominio/hechos/errores-de-hechos.js';
 import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
-import type { PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
+import type { EventoParaRegla, PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { HallazgoDeSalida } from '../../../dominio/hechos/salidas-de-la-puente.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
 import { CorrectorDelRecalculo } from './corrector-del-recalculo.js';
@@ -12,7 +13,7 @@ import { CuentasDelOrigen } from './cuentas-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
 import { InversorDeSalida } from './inversor-de-salida.js';
-import { hayAnteriorPorContabilizar } from './lo-posterior-de-la-nota.js';
+import { anteriorPorContabilizar } from './lo-posterior-de-la-nota.js';
 import { ReclasificadorDeMovimiento } from './reclasificador-de-movimiento.js';
 import { ReclasificadorDelGasto } from './reclasificador-del-gasto.js';
 import { ResolutorDeSalidas } from './resolutor-de-salidas.js';
@@ -56,6 +57,12 @@ function estadoDe({ omitidas, yaAsentadas }: Completadas, hechas: boolean[]): Es
 }
 
 /** Completa las partidas de un evento y las asienta todas en el mismo punto de guardado. */
+/** Qué aguarda y de cuándo es el cambio que lo frena. */
+const esperaDe = (evento: EventoParaRegla, anterior: EventoParaRegla) => ({
+  esCosto: evento.nombre.startsWith('cultivos.'),
+  fecha: fechaLocalEn(anterior.ocurridoEn, ZONA_HORARIA_POR_OMISION),
+});
+
 export class GeneradorDeHecho {
   private readonly generador: GeneradorDePartida;
   private readonly resolutor: ResolutorDelOrigen;
@@ -135,8 +142,9 @@ export class GeneradorDeHecho {
    * @throws ReclasificacionAnteriorPorContabilizar
    */
   private async esperarLosCambiosDelOrigen({ segunElOrigen }: PartidaPlanificada, { evento }: Hecho): Promise<void> {
-    if (segunElOrigen && (await hayAnteriorPorContabilizar(this.dependencias, evento, segunElOrigen.origen)))
-      throw new ReclasificacionAnteriorPorContabilizar();
+    if (!segunElOrigen) return;
+    const anterior = await anteriorPorContabilizar(this.dependencias, evento, segunElOrigen.origen);
+    if (anterior) throw new ReclasificacionAnteriorPorContabilizar(esperaDe(evento, anterior));
   }
 
   /** Un reproceso no repite la partida que este evento ya tiene (al rearmar las aperturas se conservan algunas). */

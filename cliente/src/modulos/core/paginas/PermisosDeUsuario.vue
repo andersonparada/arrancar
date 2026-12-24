@@ -37,11 +37,7 @@ const soloLectura = computed(() => !permisos.puedeEditar.value || permisos.envia
         role="status"
       >
         <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        {{
-          permisos.esElMismo.value
-            ? 'No puede cambiar sus propios roles ni permisos: pídaselo a otra persona con este permiso.'
-            : 'Solo puede consultar: no tiene permiso para asignar roles y permisos.'
-        }}
+        {{ permisos.motivoDeSoloLectura.value }}
       </p>
       <SeccionDeRoles v-model="edicion.rolIds" :roles="permisos.roles.value" :deshabilitado="soloLectura" />
 

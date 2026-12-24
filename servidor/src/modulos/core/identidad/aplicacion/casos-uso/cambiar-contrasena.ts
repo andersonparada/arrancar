@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { exigirOperadorVigente } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
 import type { Auditoria } from '../../../compartido/aplicacion/auditoria.js';
 import type { ContextoEmpresa } from '../../../compartido/aplicacion/contexto-empresa.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
+import { Identificador } from '../../../compartido/dominio/identificador.js';
 import { ContrasenaActualIncorrecta, ContrasenaRepetida } from '../../dominio/errores.js';
 import type { Usuario } from '../../dominio/usuario.js';
 import { auditarContrasena } from '../auditoria-de-contrasena.js';
@@ -43,6 +45,8 @@ interface Cambio {
   nueva: NuevaContrasena;
   hashContrasena: string;
   otras: readonly ContextoEmpresa[];
+  /** Solo al cambiar la propia, que puede terminar un alta (ver `FinDelAlta`). */
+  hashInservible: string | null;
 }
 
 type Clase = ClaseDeCambioAjeno | 'propia';
@@ -62,12 +66,15 @@ export class CambiarContrasena {
    * @throws ContrasenaRepetida si debía cambiarla y escribe la misma.
    * @throws SoporteSoloRecuperaAlPropietario, ContrasenaDeDuenoSoloSoporte o FaltaElMotivoDelRestablecimiento.
    */
-  async ejecutar(operador: Operador, nueva: NuevaContrasena): Promise<void> {
+  async ejecutar(operador: Operador, pedida: NuevaContrasena): Promise<void> {
     const { unidadDeTrabajo, cifrador, sesiones, empresas } = this.dependencias;
+    const nueva = { ...pedida, usuarioId: Identificador.desde(pedida.usuarioId).valor };
     const hashContrasena = await cifrador.cifrar(nueva.contrasena);
+    const esLaPropia = nueva.usuarioId === operador.usuarioId;
+    const hashInservible = esLaPropia ? await cifrador.cifrar(randomUUID()) : null;
     const otras = await otrasCuentasDelUsuario(empresas, nueva.usuarioId, operador);
     const anulados = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.cambiar(operador, { nueva, hashContrasena, otras }),
+      this.cambiar(operador, { nueva, hashContrasena, otras, hashInservible }),
     );
     for (const usuarioId of [nueva.usuarioId, ...anulados]) await sesiones.cerrarTodasDe(usuarioId);
   }
@@ -132,10 +139,10 @@ export class CambiarContrasena {
   private async consecuenciasDe(
     operador: Operador,
     usuario: Usuario,
-    { clase, nueva, otras }: Cambio & { clase: Clase },
+    { clase, nueva, otras, hashInservible }: Cambio & { clase: Clase },
   ): Promise<{ consecuencias: Record<string, boolean | undefined>; anulados: string[] }> {
     const { finDelAlta, restablecimiento } = this.dependencias;
-    if (clase === 'propia') return finDelAlta.ejecutar(operador, { usuario, otras });
+    if (clase === 'propia') return finDelAlta.ejecutar(operador, { usuario, otras, hashInservible: hashInservible! });
     if (clase === 'ajena') return { consecuencias: {}, anulados: [] };
     const hecho = { clase, usuario, motivo: nueva.motivo!, otras };
     return { consecuencias: await restablecimiento.ejecutar(operador, hecho), anulados: [] };

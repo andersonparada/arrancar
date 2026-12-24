@@ -45,19 +45,39 @@ export class AltaPorContabilizar extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Lo que espera al cambio pendiente sin ser otro cambio de concepto: el costo asignado u otro hecho que salió de él. */
+export interface EsperaDelOrigen {
+  esCosto: boolean;
+  /** Cuándo llegó el cambio que lo frena (`AAAA-MM-DD`): con esa fecha se le halla en «Hechos sin partida». */
+  fecha: string;
+}
+
+const EN_EL_CIERRE = 'Después revise el cierre del mes: ahí se vuelven a procesar.';
+
+const CAMBIO_EN_ESPERA =
+  'Este movimiento tiene una corrección o un cambio de concepto anterior sin contabilizar. Corrija lo que le falta ' +
+  'y revise el cierre del mes: ahí se vuelven a procesar, en el orden en que se hicieron.';
+
+function loQueEspera({ esCosto, fecha }: EsperaDelOrigen): string {
+  const [anio, mes, dia] = fecha.split('-');
+  const este = esCosto ? 'Este costo' : 'Este hecho';
+  return (
+    `${este} espera a que se contabilice un cambio anterior (corrección o cambio de concepto) del movimiento bancario ` +
+    `del que salió, del ${dia}/${mes}/${anio}. Corrija primero ese hecho, que también está en «Hechos sin partida»; ` +
+    `${este.toLowerCase()} no necesita cambios. ${EN_EL_CIERRE}`
+  );
+}
+
 /**
  * Un cambio de concepto llegó mientras otro anterior, o una corrección del mismo movimiento, sigue sin contabilizar
  * (CT-ORI-n): contabilizarlo antes dejaría saldos en conceptos por los que el movimiento ya no pasa. Se reprocesan en el
- * orden en que llegaron.
+ * orden en que llegaron. Con `espera`, el que aguarda es lo que salió del movimiento.
  */
 export class ReclasificacionAnteriorPorContabilizar extends ReglaDeNegocioInfringida {
   readonly codigo = 'reclasificacion_anterior_por_contabilizar';
 
-  constructor() {
-    super(
-      'Este movimiento tiene una corrección o un cambio de concepto anterior sin contabilizar. Corrija lo que le falta ' +
-        'y vuelva a procesar los pendientes: se contabilizan en el orden en que se hicieron.',
-    );
+  constructor(espera?: EsperaDelOrigen) {
+    super(espera ? loQueEspera(espera) : CAMBIO_EN_ESPERA);
   }
 }
 

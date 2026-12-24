@@ -9,7 +9,7 @@ import type { Partida } from '../../../dominio/partida.js';
 import { ArmadorDeLineas } from './armador-de-lineas.js';
 import { CuentasSegunElOrigen, porAntiguedad } from './cuentas-segun-el-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
-import { hayAnteriorPorContabilizar, reemplazadaDespues } from './lo-posterior-de-la-nota.js';
+import { anteriorPorContabilizar, reemplazadaDespues } from './lo-posterior-de-la-nota.js';
 import { laMayor, type Hecho, type Resuelta } from './salida-resuelta.js';
 
 interface Movimiento {
@@ -31,7 +31,7 @@ export class ReclasificadorDeMovimiento {
     // La partida de una corrección posterior ya trae el concepto final; y la de una baja, ninguno.
     if (await reemplazadaDespues(this.dependencias, evento, plan.origen)) return { omitida: 'sin_partida' };
     // Antes de mirar sus partidas: una corrección sin contabilizar puede ser la que aún no le ha dado ninguna.
-    if (await hayAnteriorPorContabilizar(this.dependencias, evento, plan.origen))
+    if (await anteriorPorContabilizar(this.dependencias, evento, plan.origen))
       throw new ReclasificacionAnteriorPorContabilizar();
     const todas = await this.dependencias.origenes.vigentesDe(plan.origen);
     const vigentes = porAntiguedad(todas.filter((partida) => !partida.instantanea().deLoRecogido));

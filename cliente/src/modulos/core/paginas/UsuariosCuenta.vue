@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { UserPlus, Users } from 'lucide-vue-next';
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { AYUDA_CORE, VACIOS_CORE } from '../ayuda';
 import { propsDeVacio } from '../ayuda/vacio-de-lista';
@@ -7,10 +8,12 @@ import { usarSesion } from '../almacenes/sesion';
 import BotonBase from '../componentes/BotonBase.vue';
 import EncabezadoPagina from '../componentes/EncabezadoPagina.vue';
 import EstadoVacio from '../componentes/EstadoVacio.vue';
-import TarjetaDeUsuario from '../componentes/usuarios/TarjetaDeUsuario.vue';
+import AvisoDeSoporte from '../componentes/usuarios/AvisoDeSoporte.vue';
+import ListaDeUsuarios from '../componentes/usuarios/ListaDeUsuarios.vue';
 import VentanaDeContrasena from '../componentes/usuarios/VentanaDeContrasena.vue';
 import VentanaDeUsuario from '../componentes/usuarios/VentanaDeUsuario.vue';
 import { nombreCompleto } from '../composables/usuarios/edicion-de-usuario';
+import { avisoDeUsuarios, soloRecupera } from '../composables/usuarios/lo-que-puede-soporte';
 import { usarCambioDeContrasena } from '../composables/usuarios/usar-cambio-de-contrasena';
 import { usarEdicionDeUsuario } from '../composables/usuarios/usar-edicion-de-usuario';
 import { usarUsuarios } from '../composables/usuarios/usar-usuarios';
@@ -18,10 +21,11 @@ import { VENTANAS_CORE } from '../textos';
 
 const router = useRouter();
 const sesion = usarSesion();
-const { usuarios, roles, catalogo, cargando, cargar } = usarUsuarios();
+const { usuarios, roles, catalogo, alta, cargando, cargar } = usarUsuarios();
+const soporteLimitado = computed(() => soloRecupera(alta.value));
 const { edicion, empresas, puedeAsignar, esElMismo, errores, enviando, ...ventana } = usarEdicionDeUsuario(cargar);
 const verPermisos = (id: string) => router.push({ name: 'usuario-permisos', params: { usuarioId: id } });
-const contrasena = usarCambioDeContrasena();
+const contrasena = usarCambioDeContrasena(cargar);
 const { cambio } = contrasena;
 </script>
 
@@ -32,28 +36,33 @@ const { cambio } = contrasena;
       :descripcion="VENTANAS_CORE.usuarios.descripcion"
       :ayuda="AYUDA_CORE.usuarios"
     >
-      <BotonBase v-permiso="'usuarios.crear'" :icono="UserPlus" @click="ventana.abrir()">Nuevo usuario</BotonBase>
+      <BotonBase
+        v-if="!cargando && !soporteLimitado"
+        v-permiso="'usuarios.crear'"
+        :icono="UserPlus"
+        @click="ventana.abrir()"
+      >
+        Nuevo usuario
+      </BotonBase>
     </EncabezadoPagina>
 
+    <AvisoDeSoporte :lineas="cargando ? [] : avisoDeUsuarios(alta)" />
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
     <EstadoVacio
       v-else-if="!usuarios.length"
       :icono="Users"
-      v-bind="propsDeVacio(VACIOS_CORE.usuarios, sesion.puede('usuarios.crear'))"
+      v-bind="propsDeVacio(VACIOS_CORE.usuarios, !soporteLimitado && sesion.puede('usuarios.crear'))"
       @accion="ventana.abrir()"
     />
-    <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <li v-for="usuario in usuarios" :key="usuario.id">
-        <TarjetaDeUsuario
-          :usuario="usuario"
-          :nombre="nombreCompleto(usuario)"
-          :es-el-mismo="usuario.id === sesion.usuario?.id"
-          @editar="ventana.abrir(usuario)"
-          @permisos="verPermisos(usuario.id)"
-          @cambiar-contrasena="contrasena.abrir(usuario)"
-        />
-      </li>
-    </ul>
+    <ListaDeUsuarios
+      v-else
+      :usuarios="usuarios"
+      :alta="alta"
+      :yo-id="sesion.usuario?.id"
+      @editar="ventana.abrir"
+      @permisos="verPermisos($event.id)"
+      @cambiar-contrasena="contrasena.abrir"
+    />
 
     <VentanaDeUsuario
       v-model="edicion"
@@ -73,6 +82,7 @@ const { cambio } = contrasena;
       v-model:contrasena-actual="cambio.contrasenaActual"
       v-model:motivo="cambio.motivo"
       :pide-motivo="contrasena.pideMotivo.value"
+      :recuperacion="soporteLimitado && !contrasena.esLaPropia.value"
       :pide-la-actual="contrasena.esLaPropia.value"
       :abierta="cambio.abierta"
       :nombre="cambio.usuario ? nombreCompleto(cambio.usuario) : ''"

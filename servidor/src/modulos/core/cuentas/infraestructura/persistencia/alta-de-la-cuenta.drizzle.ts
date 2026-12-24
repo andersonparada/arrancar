@@ -115,6 +115,15 @@ export class AltaDeLaCuentaDrizzle implements EstadoDelAlta {
     return rows[0]!.puede;
   }
 
+  /** La misma regla, para todos los de la cuenta a la vez. */
+  async recuperablesPorSoporte(cuentaId: string): Promise<string[]> {
+    const { rows } = await transaccionEnCurso().execute<{ id: string }>(
+      sql`select distinct usuario_id as id from core.usuario_roles
+           where cuenta_id = ${cuentaId}::uuid and core.soporte_puede_recuperar(usuario_id, cuenta_id)`,
+    );
+    return rows.map((fila) => fila.id);
+  }
+
   /**
    * Deja dicho que alguien de la empresa con acceso total le puso contraseña. Solo cuenta con el alta ya terminada.
    * Nunca la llama soporte (la base lo rechaza).

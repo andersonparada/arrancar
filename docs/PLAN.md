@@ -8386,3 +8386,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   recuperación se avisan dentro de la aplicación y por correo a todos los de acceso total. Migraciones `core/0049` y
   `0050`. Respuesta del representante en `docs/modulos/diseno-rls-de-core.md`; queda para el dueño qué exigir para
   devolver una cuenta sin nadie que pueda entrar (E-1). Falta la revisión de `seguridad`.
+- **2026-12-24 — Core SOP-1d (cierra lo que quedó de SOP-1c).** Una sesión no se abre con una contraseña que cambió
+  mientras se comprobaba; las escrituras de usuarios tienen un tope por minuto; soporte, con el alta terminada, ya no ve en
+  Usuarios ni en Roles lo que el servidor le niega, y el aviso marcado sigue 30 días desde que se marcó (respuesta del
+  representante en `docs/modulos/diseno-rls-de-core.md`, «SOP-1d: lo programado»). Del dictamen del contador sobre
+  CT-ORI-u se corrigieron los textos; queda por decidir el botón «Volver a procesar»
+  (`docs/modulos/diseno-contabilidad.md`). Sin migraciones. Falta la revisión de `seguridad` y la suite completa.
+

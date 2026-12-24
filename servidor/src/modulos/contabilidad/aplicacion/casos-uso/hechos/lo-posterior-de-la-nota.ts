@@ -54,25 +54,25 @@ function anterioresA(todos: EventoConEstado[], { id, numero }: Pick<EventoParaRe
 }
 
 /**
- * Si un cambio de concepto o una corrección anterior de la nota sigue sin contabilizar y aún vale: no cuentan las
+ * El cambio de concepto o la corrección anterior de la nota que sigue sin contabilizar y aún vale: no cuentan las
  * correcciones que no cambian nada contable ni lo que algo posterior ya reemplazó. Con `desde`, solo los que llegaron
  * después de ese orden.
  */
-export async function hayAnteriorPorContabilizar(
+export async function anteriorPorContabilizar(
   { pendientes }: Pick<DependenciasDeHechos, 'pendientes'>,
   actual: Pick<EventoParaRegla, 'id' | 'numero'>,
   { documentoId, desde = 0 }: Pick<OrigenDePartida, 'documentoId'> & { desde?: number },
-): Promise<boolean> {
+): Promise<EventoParaRegla | undefined> {
   const nombres = [EVENTO_DE_RECLASIFICACION, ...REEMPLAZAN];
   const todos = await pendientes.conDato(nombres, { llave: 'movimientoId', valor: documentoId });
-  return anterioresA(todos, actual).some(
+  return anterioresA(todos, actual).find(
     ({ evento, estado }) =>
       (evento.numero ?? 0) >= desde &&
       SIN_CONTABILIZAR.includes(estado) &&
       DEJAN_CONCEPTOS.includes(evento.nombre) &&
       reemplaza(evento) &&
       !todos.some((posterior) => reemplazaA(posterior, evento.numero ?? 0)),
-  );
+  )?.evento;
 }
 
 /** La partida de la nota como la dejó este mismo evento, que sigue vigente al regenerar otro mes. */

@@ -19,6 +19,7 @@ import { AsignarPermisosAUsuario } from './aplicacion/casos-uso/asignar-permisos
 import { CambiarContrasena } from './aplicacion/casos-uso/cambiar-contrasena.js';
 import { CambiarEmpresaActiva } from './aplicacion/casos-uso/cambiar-empresa-activa.js';
 import { CerrarSesion } from './aplicacion/casos-uso/cerrar-sesion.js';
+import { ConsultarAltaParaSoporte } from './aplicacion/casos-uso/consultar-alta-para-soporte.js';
 import { CrearUsuario } from './aplicacion/casos-uso/crear-usuario.js';
 import { IniciarSesion } from './aplicacion/casos-uso/iniciar-sesion.js';
 import { LimpiarSesionesVencidas } from './aplicacion/casos-uso/limpiar-sesiones-vencidas.js';
@@ -111,7 +112,7 @@ function cambioDeContrasena(
     propietarios,
     empresas: new EmpresasDeLaSesionDrizzle(bd),
     ajena: new ContrasenaAjena({ unidadDeTrabajo, duenos: { esDuenoVigente }, propietarios }),
-    finDelAlta: new FinDelAlta({ ...piezas, propietarios, aviso }),
+    finDelAlta: new FinDelAlta({ unidadDeTrabajo, repositorio, auditoria, propietarios, aviso }),
     restablecimiento: new RestablecimientoDeContrasena({ unidadDeTrabajo, auditoria, aviso }),
   });
 }
@@ -134,12 +135,24 @@ function cambiosDeUsuarios(repositorio: RepositorioUsuariosDrizzle, compartidas:
   };
 }
 
+/** Lo que la pantalla ofrece a soporte, con la misma regla que aplica el restablecimiento. */
+function altaParaSoporte(
+  repositorio: RepositorioUsuariosDrizzle,
+  { unidadDeTrabajo }: DependenciasCompartidas,
+): ConsultarAltaParaSoporte {
+  const propietarios = new AltaDeLaCuentaDrizzle();
+  const ajena = new ContrasenaAjena({ unidadDeTrabajo, duenos: { esDuenoVigente }, propietarios });
+  const empresas = new EmpresasDeLaSesionDrizzle(bd);
+  return new ConsultarAltaParaSoporte({ unidadDeTrabajo, repositorio, propietarios, ajena, empresas });
+}
+
 function controladorDeUsuarios(compartidas: DependenciasCompartidas): UsuariosControlador {
   const { unidadDeTrabajo } = compartidas;
   const repositorio = new RepositorioUsuariosDrizzle();
   const asignador = new AsignadorDeNombreDeUsuario({ usuarios: repositorio });
   return new UsuariosControlador({
     ...cambiosDeUsuarios(repositorio, compartidas),
+    altaParaSoporte: altaParaSoporte(repositorio, compartidas),
     listar: new ListarUsuarios({ unidadDeTrabajo, consultas: new ConsultasUsuariosDrizzle() }),
     sugerirNombre: new SugerirNombreDeUsuario({ unidadDeTrabajo, asignador }),
     obtenerPermisos: new ObtenerPermisosDeUsuario({

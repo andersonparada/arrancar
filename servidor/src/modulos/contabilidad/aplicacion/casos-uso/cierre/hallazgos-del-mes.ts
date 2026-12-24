@@ -15,9 +15,9 @@ export function hallazgoDeHechos(datos: { sinResolver: number; sinHecho: number 
       codigo: 'hechos_sin_partida',
       nivel: 'pide_motivo',
       mensaje:
-        `Hay ${plural(sinResolver, 'hecho con error o pendiente', 'hechos con error o pendientes')} del mes y ` +
-        `${plural(sinHecho, 'evento sin procesar', 'eventos sin procesar')} que no tienen partida. ` +
-        'Revise la bandeja de hechos: sin partida, lo registrado en otros módulos no está en la contabilidad.',
+        `Hasta el cierre de este mes hay ${plural(sinResolver, 'hecho con error o pendiente', 'hechos con error o pendientes')} ` +
+        `y ${plural(sinHecho, 'evento sin procesar', 'eventos sin procesar')} que no tienen partida. ` +
+        'Revise «Hechos sin partida»: sin partida, lo registrado en otros módulos no está en la contabilidad.',
     },
   ];
 }

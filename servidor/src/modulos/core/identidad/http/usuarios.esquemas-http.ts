@@ -55,7 +55,8 @@ export const esquemaCambioDeMiContrasena = z.object({
   contrasenaActual: z.string().min(1, 'Escriba su contraseña actual.').max(200),
 });
 
-export const esquemaParamsUsuario = z.object({ usuarioId: z.uuid() });
+/** En minúsculas: el mismo UUID escrito de otra forma no puede pasar por otro usuario. */
+export const esquemaParamsUsuario = z.object({ usuarioId: z.uuid().toLowerCase() });
 
 export type NuevoUsuarioSolicitado = z.infer<typeof esquemaNuevoUsuario>;
 export type CambioUsuario = z.infer<typeof esquemaCambioUsuario>;

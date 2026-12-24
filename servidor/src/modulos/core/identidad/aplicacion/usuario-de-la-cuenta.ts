@@ -31,7 +31,7 @@ export async function usuarioDeLaCuenta(
     usuario,
     otrasCuentas: trabajaEnLaCuenta.otrasCuentas,
     pertenencia: {
-      esElMismo: usuarioId === operador.usuarioId,
+      esElMismo: usuario.id.valor === operador.usuarioId,
       soloEnEstaCuenta: trabajaEnLaCuenta.otrasCuentas === 0,
     },
   };

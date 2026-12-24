@@ -4,6 +4,7 @@ import { usarSesion } from '../../almacenes/sesion';
 import { apiUsuarios, type Usuario } from '../../servicios/usuarios.api';
 import { alDejarDeEscribir } from '../al-dejar-de-escribir';
 import { usarFormulario } from '../usar-formulario';
+import { recargandoSiTerminoElAlta } from './alta-para-soporte';
 import {
   avisoDeUsuarioSinAcceso,
   cambiosDelUsuario,
@@ -63,17 +64,21 @@ function usarGuardadoDeUsuario(edicion: Ref<EdicionDeUsuario>, alGuardar: () => 
   const esElMismo = computed(() => edicion.value.usuarioId === sesion.usuario?.id);
   const puedeAsignar = computed(() => sesion.puede('usuarios.asignar-permisos'));
 
+  const cerrarYRecargar = async () => {
+    edicion.value.abierta = false;
+    await alGuardar();
+  };
+
   async function guardar(): Promise<void> {
     let aviso = '';
-    const enviado = await enviar(async () => {
+    const guardarYAnotar = async () => {
       aviso = await guardarUsuario(edicion.value, esElMismo.value, puedeAsignar.value);
-    });
-    if (!enviado) return;
+    };
+    if (!(await enviar(recargandoSiTerminoElAlta(guardarYAnotar, cerrarYRecargar)))) return;
     const sinAcceso = avisoDeUsuarioSinAcceso(edicion.value, puedeAsignar.value);
     avisos.exito(aviso);
     if (sinAcceso) avisos.info(sinAcceso);
-    edicion.value.abierta = false;
-    await alGuardar();
+    await cerrarYRecargar();
   }
 
   return { enviando, errores, esElMismo, puedeAsignar, guardar };

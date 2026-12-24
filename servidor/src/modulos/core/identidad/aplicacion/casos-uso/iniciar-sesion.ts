@@ -29,26 +29,40 @@ export interface SesionAbierta {
 
 const LARGO_MAXIMO_DEL_AGENTE = 300;
 
+class CredencialesIncorrectas extends NoAutenticado {
+  constructor() {
+    super('Usuario o contraseña incorrectos.');
+  }
+}
+
 export class IniciarSesion {
   constructor(private readonly dependencias: Dependencias) {}
 
   /** @throws NoAutenticado con el mismo mensaje sea cual sea el dato que no coincide. */
   async ejecutar(credenciales: Credenciales): Promise<SesionAbierta> {
-    const { cifrador, sesiones, tokens, vigencia } = this.dependencias;
     const usuario = await this.buscar(credenciales.usuario);
-    const coincide = await cifrador.coincide(usuario?.instantanea().hashContrasena ?? null, credenciales.contrasena);
-    if (!usuario || !coincide || !usuario.activo) throw new NoAutenticado('Usuario o contraseña incorrectos.');
+    const hash = usuario?.instantanea().hashContrasena ?? null;
+    const coincide = await this.dependencias.cifrador.coincide(hash, credenciales.contrasena);
+    if (!usuario || !hash || !coincide || !usuario.activo) throw new CredencialesIncorrectas();
+    const sesion = await this.abrir(usuario, hash, credenciales);
+    await this.dependencias.usuarios.registrarAcceso(usuario.id);
+    return sesion;
+  }
 
+  /** La contraseña pudo cambiar mientras se comprobaba: entonces ya no abre sesión (SOP-1d). */
+  private async abrir(usuario: Usuario, hashVerificado: string, credenciales: Credenciales): Promise<SesionAbierta> {
+    const { sesiones, tokens, vigencia } = this.dependencias;
     const token = tokens.nuevo();
     const expiraEn = vigencia.vencimientoDesde(new Date());
-    await sesiones.abrir({
+    const abierta = await sesiones.abrir({
       huella: tokens.huellaDe(token),
       usuarioId: usuario.id.valor,
+      hashVerificado,
       direccionIp: credenciales.direccionIp,
       agenteUsuario: credenciales.agenteUsuario?.slice(0, LARGO_MAXIMO_DEL_AGENTE) ?? null,
       expiraEn,
     });
-    await this.dependencias.usuarios.registrarAcceso(usuario.id);
+    if (!abierta) throw new CredencialesIncorrectas();
     return { token, expiraEn };
   }
 

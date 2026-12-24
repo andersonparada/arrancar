@@ -9863,3 +9863,23 @@ de un mes posterior: el hecho quedaba `contabilizado` sin partida y regenerar es
 - Regenerar el mes del **alta** de una nota con otro enlace no rehace un cambio de concepto posterior: sigue sacando de la
   cuenta anterior. No borra nada y es lo aceptado («al regenerar varios meses se va en orden»); si se quiere que se rehaga
   solo, es una decisión aparte.
+
+### Dictamen del contador sobre CT-ORI-u (2026-12-24)
+
+**Veredicto: correcto con ajustes.** El tratamiento contable está bien y no se cambia; fallaban los avisos, que no llevaban al usuario hasta el arreglo. Se revisó leyendo el código y las pruebas, sin ejecutarlas y sin consultar leyes (criterio profesional).
+
+- **Dejar el costo «con error»: correcto.** Abonar a la cuenta vieja daría una partida cuadrada pero falsa: al entrar después el cambio, la cuenta vieja quedaría en negativo y la nueva con un gasto que ya pasó al cultivo. La reversa del costo y el reproceso en orden de llegada están bien.
+- **El cierre lo advierte: sí.** Reprocesa primero; si sigue con error sale `hechos_sin_partida`, que pide motivo y cuenta también lo de meses anteriores.
+
+**Hecho en SOP-1d (solo textos)**
+
+1. El aviso ya no pide «volver a procesar los pendientes», que no tiene botón: manda a revisar el cierre del mes, que los vuelve a procesar.
+2. El costo (o cualquier hecho que salió del movimiento) dice que espera un cambio anterior del movimiento bancario, con la fecha en que llegó ese cambio (la que filtra «Hechos sin partida») y que el costo no necesita cambios. El cambio de concepto en espera conserva su texto.
+3. El aviso del cierre dice «hasta el cierre de este mes» y manda a «Hechos sin partida», que es como se llama la pantalla.
+
+**Pendiente**
+
+- Botón «Volver a procesar» en «Hechos sin partida», con `contabilidad.hechos.reprocesar` (la ruta `POST …/hechos/reprocesar` ya existe y ninguna pantalla la llama). El contador lo recomienda antes del primer cliente; **falta que el representante del usuario decida** si entra. Con él, los avisos pueden volver a nombrarlo.
+- Otros avisos que dicen «vuelva a procesar» (origen con costo asignado, cuenta sin enlace con saldo, hecho que no se resuelve a mano) siguen igual.
+- El motivo de `falta_enlace` muestra el rol y el identificador interno de la llave: debe mostrar el nombre del rol y del concepto y enlazar a «Enlaces contables» (`ARREGLOS`). Puede ir aparte: afecta a todos los módulos.
+
