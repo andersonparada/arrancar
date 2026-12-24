@@ -1,5 +1,8 @@
 import type { DescuentoDeCalculo } from './entrada.js';
 
+/** Las dos fechas que deciden de qué clase son unos alimentos. */
+export type FechasDeLaOrden = Pick<DescuentoDeCalculo, 'fechaDeNotificacion' | 'alimentosAtrasadosDesde'>;
+
 /**
  * Una orden de embargo vista para medir lo que está en disputa (`docs/modulos/diseno-planilla.md` §43.5): como está hoy y
  * lo que de ella todavía no ha confirmado otra persona.
@@ -10,8 +13,8 @@ export interface OrdenParaMedir {
   pediria: DescuentoDeCalculo | null;
   /** Nadie confirmó su lugar: puede ir delante de cualquiera de su clase. */
   sinLugar: boolean;
-  /** Con las otras fechas posibles, para saber si cambia de clase. */
-  conOtraFecha: DescuentoDeCalculo | null;
+  /** Las otras fechas que puede tener según cada solicitud por separado, para saber si cambia de clase. */
+  otrasFechas: readonly FechasDeLaOrden[];
   /** Desde cuándo no retendría si se autoriza terminarla o anularla. */
   sinEfectoDesde: string | null;
 }

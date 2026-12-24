@@ -1,18 +1,73 @@
 import { describe, expect, it } from 'vitest';
+import type { DescuentoDeCalculo } from '../entrada.js';
+import type { OrdenParaMedir } from '../orden-para-medir.js';
+import type { LineaCalculada } from '../salida.js';
 import { aplicarDescuentosDelFiniquito } from './descuentos-de-finiquito.js';
 import { comun, datosDe, delSistema } from './descuentos-de-finiquito.soporte.js';
+import { descontandoLoAnterior } from './descuentos-ya-tomados.js';
+
+const disputaDe = (lineas: readonly LineaCalculada[]) =>
+  lineas
+    .filter((linea) => linea.medicionDeEmbargo)
+    .map((linea) => [linea.descuentoProgramadoId, linea.monto, linea.medicionDeEmbargo!.enDisputa]);
+
+const medida = (descuento: DescuentoDeCalculo, pediria: DescuentoDeCalculo | null = null): OrdenParaMedir => ({
+  descuento,
+  pediria,
+  sinLugar: false,
+  otrasFechas: [],
+  sinEfectoDesde: null,
+});
+
+const ordenado = (id: string, cambios: Partial<DescuentoDeCalculo> = {}) =>
+  comun(id, { enLaLiquidacion: 'monto_ordenado', montoEnLaLiquidacion: 500_000, ...cambios });
+
+/** La disputa de un finiquito con vacaciones y aguinaldo de Q4,000.00 cada uno. */
+function conAguinaldo(ordenes: OrdenParaMedir[]) {
+  const lineas = [delSistema('vacaciones_compensadas', 400_000), delSistema('aguinaldo', 400_000)];
+  const descuentos = ordenes.map(({ descuento }) => descuento);
+  return disputaDe(aplicarDescuentosDelFiniquito(lineas, datosDe(descuentos, { ordenesDeEmbargo: ordenes })).lineas);
+}
 
 describe('lo que está en disputa en el finiquito (PL-EMB, §43.5)', () => {
   it('dos órdenes del mismo día: la primera queda con lo que no le toca seguro', () => {
     const ordenes = [comun('a'), comun('b')];
     const { lineas } = aplicarDescuentosDelFiniquito([delSistema('vacaciones_compensadas', 400_000)], datosDe(ordenes));
-    const disputa = lineas
-      .filter((linea) => linea.medicionDeEmbargo)
-      .map((linea) => [linea.descuentoProgramadoId, linea.monto, linea.medicionDeEmbargo!.enDisputa]);
 
-    expect(disputa).toEqual([
+    expect(disputaDe(lineas)).toEqual([
       ['a', 140_000, 140_000],
       ['b', 0, 0],
     ]);
+  });
+
+  it('si el cambio pendiente amplía el alcance de la primera, frena lo de la segunda', () => {
+    const a = ordenado('a');
+    const b = ordenado('b', { fechaDeNotificacion: '2026-02-01', alcanzaAguinaldoYBono14: true });
+
+    expect(conAguinaldo([medida(a, { ...a, alcanzaAguinaldoYBono14: true }), medida(b)])).toEqual([
+      ['a', 140_000, 0],
+      ['b', 140_000, 140_000],
+    ]);
+  });
+
+  it('si sube lo pedido y reduce el alcance, frena lo que dejaría de retener', () => {
+    const a = ordenado('a', { montoEnLaLiquidacion: 300_000, alcanzaAguinaldoYBono14: true });
+    const pediria = { ...a, enLaLiquidacion: 'hasta_el_limite' as const, alcanzaAguinaldoYBono14: false };
+
+    expect(conAguinaldo([medida(a, pediria)])).toEqual([['a', 280_000, 140_000]]);
+  });
+
+  it('en la segunda relación, lo que pediría también descuenta lo que tomó la primera', () => {
+    const a = ordenado('a', { montoEnLaLiquidacion: 40_000 });
+    const ordenes = [medida(a, { ...a, montoEnLaLiquidacion: 35_000 })];
+    const lineas = [delSistema('vacaciones_compensadas', 100_000)];
+    const primero = datosDe([a], { ordenesDeEmbargo: ordenes, fechaDeFin: '2026-01-31' });
+    const uno = aplicarDescuentosDelFiniquito(lineas, primero);
+    const segundo = descontandoLoAnterior(datosDe([a], { ordenesDeEmbargo: ordenes, fechaDeFin: '2026-02-28' }), [
+      { fechaDeFin: '2026-01-31', lineas: uno.lineas },
+    ]);
+
+    expect(disputaDe(uno.lineas)).toEqual([['a', 35_000, 0]]);
+    expect(disputaDe(aplicarDescuentosDelFiniquito(lineas, segundo).lineas)).toEqual([['a', 5_000, 5_000]]);
   });
 });

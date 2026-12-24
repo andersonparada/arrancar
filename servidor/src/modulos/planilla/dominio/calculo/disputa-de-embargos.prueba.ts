@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NATURALEZAS } from '../naturalezas.js';
 import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import { conLaDisputaMedida } from './disputa-de-embargos.js';
+import { fechasPosibles } from './dudas-de-la-orden.js';
 import { alimentos, descuento } from './embargos.soporte.js';
 import { calcularEmbargos } from './embargos.js';
 import { embargosFijadosDe, sinLosYaFijados } from './embargos-fijados.js';
@@ -34,7 +35,7 @@ const medida = (dato: DescuentoDeCalculo, dudas: Partial<OrdenParaMedir> = {}): 
   descuento: dato,
   pediria: null,
   sinLugar: false,
-  conOtraFecha: null,
+  otrasFechas: [],
   sinEfectoDesde: null,
   ...dudas,
 });
@@ -61,7 +62,7 @@ function contextoDe(
 /** Lo retenido y lo que de ello está en disputa, por orden; `ajustes` son líneas fijadas a mano. */
 function medir(
   descuentos: DescuentoDeCalculo[],
-  { ordenes = [] as OrdenParaMedir[], ajustes = {} as Record<string, number> } = {},
+  { ordenes = [] as OrdenParaMedir[], ajustes = {} as Record<string, number>, margen = MARGEN } = {},
 ) {
   const contexto = contextoDe(descuentos, ordenes, {
     base: 'literal',
@@ -79,8 +80,8 @@ function medir(
     return [linea];
   });
   const fijados = embargosFijadosDe(contexto, fijas);
-  const { lineas } = calcularEmbargos(sinLosYaFijados(contexto, fijas), { margen: MARGEN, fijados });
-  const medidas = conLaDisputaMedida(contexto, { margen: MARGEN, lineas: [...fijas, ...lineas] });
+  const { lineas } = calcularEmbargos(sinLosYaFijados(contexto, fijas), { margen, fijados });
+  const medidas = conLaDisputaMedida(contexto, { margen, lineas: [...fijas, ...lineas] });
   return Object.fromEntries(medidas.map((l) => [l.descuentoProgramadoId!, [l.monto, l.medicionDeEmbargo!.enDisputa]]));
 }
 
@@ -123,8 +124,8 @@ describe('lo que está en disputa al calcular (§43.5)', () => {
       alimentosAtrasadosDesde: '2026-01-01',
     });
     const y = orden('y', '2026-01-10');
-    const conOtraFecha = { ...x, fechaDeNotificacion: '2026-12-01' };
-    const ordenes = [medida(x, { sinLugar: true, conOtraFecha }), medida(y)];
+    const otrasFechas = fechasPosibles(['2026-12-01'], [x.alimentosAtrasadosDesde]);
+    const ordenes = [medida(x, { sinLugar: true, otrasFechas }), medida(y)];
 
     expect(medir([x, y], { ordenes })).toEqual({ x: [70_000, 40_000], y: [70_000, 40_000] });
   });
@@ -161,5 +162,31 @@ describe('lo que está en disputa al calcular (§43.5)', () => {
     const a = orden('a', '2026-01-05');
 
     expect(medir([a], { ordenes: [medida(cerrada), medida(a)] })).toEqual({ a: [70_000, 40_000] });
+  });
+});
+
+describe('un cambio pendiente que solo toca lo que la orden alcanza', () => {
+  const BONIFICACION: LineaCalculada = lineaDe(
+    conceptoDe('vacaciones_compensadas', {
+      naturaleza: 'bonificacion_incentivo',
+      afectaciones: NATURALEZAS.bonificacion_incentivo.afectaciones,
+    }),
+    { monto: 100_000, origen: 'sistema' },
+  );
+  const margen = { ...MARGEN, lineas: [SUELDO, BONIFICACION], disponible: 1_100_000 };
+
+  it('si lo amplía, frena en las de atrás lo que la de delante tomaría', () => {
+    const a = orden('a', '2026-01-05', { cuota: 500_000 });
+    const b = orden('b', '2026-01-10', { cuota: 500_000, incluyeBonificacion: true });
+    const ordenes = [medida(a, { pediria: { ...a, incluyeBonificacion: true } }), medida(b)];
+
+    expect(medir([a, b], { ordenes, margen })).toEqual({ a: [100_000, 0], b: [10_000, 10_000] });
+  });
+
+  it('si sube lo pedido y reduce el alcance, se mide con la versión que menos retendría', () => {
+    const a = orden('a', '2026-01-05', { cuota: 500_000, incluyeBonificacion: true });
+    const pediria = { ...a, cuota: 600_000, incluyeBonificacion: false };
+
+    expect(medir([a], { ordenes: [medida(a, { pediria })], margen })).toEqual({ a: [110_000, 10_000] });
   });
 });

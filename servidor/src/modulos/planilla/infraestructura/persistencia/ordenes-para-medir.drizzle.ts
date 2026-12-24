@@ -1,6 +1,7 @@
 import { inArray, getTableColumns, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
+import { fechasPosibles } from '../../dominio/calculo/dudas-de-la-orden.js';
 import type { OrdenParaMedir } from '../../dominio/calculo/orden-para-medir.js';
 import { PlanillaFueraDeAlcance } from '../../dominio/errores-de-planilla.js';
 import { sumasDeAbonosPorDescuento } from './abonos-de-descuentos.drizzle.js';
@@ -13,7 +14,8 @@ type Duda = {
   trabajador_id: string;
   lugar_sin_confirmar: boolean;
   lo_que_pediria: Record<string, unknown> | null;
-  fechas_propuestas: Record<string, unknown> | null;
+  recepcion_propuesta: Record<string, unknown> | null;
+  atrasos_propuestos: Record<string, unknown> | null;
   registrada_el: string | null;
   sin_efecto_desde: string | null;
 };
@@ -30,11 +32,20 @@ function conElCambio(fila: Fila, cambio: Record<string, unknown>): Fila {
   return { ...fila, ...(Object.fromEntries(campos) as Partial<Fila>) };
 }
 
-/** Las fechas que están en duda: las pedidas o, en un alta sin confirmar, el día en que de verdad se registró. */
-function conOtrasFechas(fila: Fila, { fechas_propuestas: fechas, registrada_el: registrada }: Duda): Fila | null {
-  if (fechas !== null) return conElCambio(fila, fechas);
-  return registrada === null ? null : { ...fila, fechaDeNotificacion: registrada };
-}
+/** La fecha que pide una solicitud, si la pide; puede pedir que quede sin ella. */
+const propuesta = (cambio: Record<string, unknown> | null, columna: string): (string | null)[] =>
+  cambio !== null && columna in cambio ? [cambio[columna] as string | null] : [];
+
+/** La recepción de hoy, la pedida y, en un alta sin confirmar, el día en que se registró; por los atrasos de hoy y los pedidos. */
+const otrasFechasDe = (fila: Fila, duda: Duda) =>
+  fechasPosibles(
+    [
+      fila.fechaDeNotificacion,
+      ...propuesta(duda.recepcion_propuesta, 'fecha_de_notificacion'),
+      ...(duda.registrada_el === null ? [] : [duda.registrada_el]),
+    ],
+    [fila.alimentosAtrasadosDesde, ...propuesta(duda.atrasos_propuestos, 'alimentos_atrasados_desde')],
+  );
 
 async function dudasDe(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Duda[]> {
   const ids = sql.join(
@@ -81,7 +92,7 @@ export async function ordenesParaMedir(
       descuento: aDescuentoDeCalculo(fila, planilla, sumas),
       pediria: version(duda.lo_que_pediria === null ? null : conElCambio(fila, duda.lo_que_pediria)),
       sinLugar: duda.lugar_sin_confirmar,
-      conOtraFecha: version(conOtrasFechas(fila, duda)),
+      otrasFechas: otrasFechasDe(fila, duda),
       sinEfectoDesde: duda.sin_efecto_desde,
     });
   }

@@ -14916,13 +14916,20 @@ El orden de PL-ORD **no cambia**. Una función pura, `dominio/calculo/disputa-de
    | Duda | Cuándo | Cómo cuenta frente a las demás | **Cómo se mide ella misma** |
    |---|---|---|---|
    | Su lugar | `alta_anterior` necesaria y sin una `autorizada`: pendiente, rechazada o retirada. O `corregir_recepcion` o `corregir_alimentos_atrasados` por autorizar | Delante | Con **todas** las demás de su clase delante, sin mirar fechas |
-   | Lo que pide | `corregir_lo_que_pide` por autorizar | Con la cifra mayor de las dos | Con la menor |
+   | Lo que pide | `corregir_lo_que_pide` por autorizar | Con la que más le quite a la orden que se mide | Con la que menos retenga |
    | Si sigue | `terminar` o `anular` por autorizar | Como si siguiera | Con cero, desde `deja_de_retener_desde`; con `anular`, en todos los períodos |
 
    - Que `alta_anterior` hacía falta se sabe porque el disparador 4 obliga a que la fila exista. Retirar la propia solicitud no
      confirma nada.
    - **La duda también frena a la orden que la causa.** Si no, quien registra solo una orden con fecha anterior la pondría
      primera y cobraría sin que nadie confirmara la fecha.
+   - **Se mide con las dos versiones**, no con la de mayor o menor cifra: un cambio puede tocar solo lo que la orden
+     alcanza (bonificación, aguinaldo y Bono 14, indemnización) sin mover la cuota ni el monto. Con varias órdenes con
+     cambio pendiente se prueban todas las combinaciones y queda lo menos. En el finiquito de dos relaciones, lo que
+     pediría también descuenta lo que ya tomó el primer recibo.
+   - **Cada solicitud se autoriza sola.** La clase se busca con todas las combinaciones de la recepción (la de hoy, la
+     pedida y, sin alta confirmada, el día del registro) por los atrasos (los de hoy y los pedidos): una segunda
+     solicitud no quita la duda que abrió la primera.
    - **Dos clases.** Si la fecha en duda puede mover la clase, la orden cuenta en las dos y ella se mide en la peor. No
      pasa solo con `corregir_alimentos_atrasados`: `esAlimentosVigentes` cuenta los seis meses desde la **recepción**, así que
      también con `corregir_recepcion` (se comparan la fecha de antes y la nueva) y con la `alta_anterior` de unos alimentos con

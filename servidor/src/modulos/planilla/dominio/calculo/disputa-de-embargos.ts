@@ -1,6 +1,7 @@
 import type { MargenDelRecibo } from './base-de-embargo.js';
 import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import { datosDeLaMedicion, loQuePide, type Medicion } from './datos-de-la-medicion.js';
+import { clasesDe, versionesPosibles, type VersionesDeLasOrdenes } from './dudas-de-la-orden.js';
 import { retenerEnOrden } from './embargos.js';
 import type { DescuentoDeCalculo } from './entrada.js';
 import { esAlimentosVigentes, fechaDeLaOrden, porOrdenDeEmbargo } from './orden-de-embargos.js';
@@ -12,7 +13,7 @@ const sinDudas = (descuento: DescuentoDeCalculo): OrdenParaMedir => ({
   descuento,
   pediria: null,
   sinLugar: false,
-  conOtraFecha: null,
+  otrasFechas: [],
   sinEfectoDesde: null,
 });
 
@@ -27,30 +28,16 @@ export function ordenesDe({ entrada }: ContextoDeEmbargos): OrdenParaMedir[] {
   return [...leidas, ...[...delRecibo.values()].filter(({ id }) => !yaLeidas.has(id)).map(sinDudas)];
 }
 
-/** Entre lo que pide hoy y lo que pediría, lo que más estorba a las demás o lo menos que le toca a ella misma. */
-function versionDe(medicion: Medicion, orden: OrdenParaMedir, mayor: boolean): DescuentoDeCalculo {
-  const { descuento, pediria } = orden;
-  if (pediria === null) return descuento;
-  const cambia = loQuePide(medicion, pediria) > loQuePide(medicion, descuento);
-  return cambia === mayor ? pediria : descuento;
-}
-
-/** Las clases en que la orden puede estar: `true`, alimentos con prioridad. */
-function clasesDe({ descuento, conOtraFecha }: OrdenParaMedir): boolean[] {
-  const hoy = esAlimentosVigentes(descuento);
-  const otra = conOtraFecha === null ? hoy : esAlimentosVigentes(conOtraFecha);
-  return otra === hoy ? [hoy] : [true, false];
-}
-
 /** La orden puesta en una clase: con o sin atrasos viejos, que es lo que la decide. */
 const enLaClase = (descuento: DescuentoDeCalculo, alimentos: boolean): DescuentoDeCalculo =>
   esAlimentosVigentes(descuento) === alimentos
     ? descuento
     : { ...descuento, alimentosAtrasadosDesde: alimentos ? null : '0001-01-01' };
 
-/** La orden que se mide, la clase en que se supone y la de las que no la tienen clara. */
+/** La orden que se mide, la clase en que se supone, la de las que no la tienen clara y los datos de cada una. */
 interface Supuesto {
   medida: OrdenParaMedir;
+  versiones: VersionesDeLasOrdenes;
   alimentos: boolean;
   dudosasEnAlimentos: boolean;
 }
@@ -58,20 +45,20 @@ interface Supuesto {
 /** ¿`otra` va, o podría ir, delante de la orden que se mide? */
 function podriaIrDelante(
   otra: { orden: OrdenParaMedir; version: DescuentoDeCalculo; alimentos: boolean },
-  { medida, alimentos }: Supuesto,
+  { medida, versiones, alimentos }: Supuesto,
 ): boolean {
   if (otra.alimentos !== alimentos) return otra.alimentos;
   if (otra.orden.sinLugar || medida.sinLugar) return true;
-  return fechaDeLaOrden(otra.version) <= fechaDeLaOrden(medida.descuento);
+  return fechaDeLaOrden(otra.version) <= fechaDeLaOrden(versiones.get(medida.descuento.id)!);
 }
 
-/** Las que van delante, cada una con lo más que pide y en la clase del supuesto, en el orden de los embargos. */
+/** Las que van delante, cada una con los datos y en la clase del supuesto, en el orden de los embargos. */
 function lasDeDelante(medicion: Medicion, supuesto: Supuesto): DescuentoDeCalculo[] {
-  const { medida, dudosasEnAlimentos } = supuesto;
+  const { medida, versiones, dudosasEnAlimentos } = supuesto;
   return medicion.ordenes
     .filter((orden) => orden.descuento.id !== medida.descuento.id)
     .flatMap((orden) => {
-      const version = versionDe(medicion, orden, true);
+      const version = versiones.get(orden.descuento.id)!;
       const clases = clasesDe(orden);
       const alimentos = clases.length > 1 ? dudosasEnAlimentos : clases[0]!;
       const delante = loQuePide(medicion, version) > 0 && podriaIrDelante({ orden, version, alimentos }, supuesto);
@@ -83,8 +70,8 @@ function lasDeDelante(medicion: Medicion, supuesto: Supuesto): DescuentoDeCalcul
 /** Lo que la orden retendría bajo un supuesto, sin mirar lo ajustado a mano. */
 function retendria(medicion: Medicion, supuesto: Supuesto): number {
   const { contexto, margen } = medicion;
-  const { medida, alimentos } = supuesto;
-  const propia = enLaClase(versionDe(medicion, medida, false), alimentos);
+  const { medida, versiones, alimentos } = supuesto;
+  const propia = enLaClase(versiones.get(medida.descuento.id)!, alimentos);
   if (loQuePide(medicion, propia) === 0) return 0;
   const delante = lasDeDelante(medicion, supuesto);
   const todas = [...delante, { ...propia, conceptoId: medida.descuento.conceptoId }];
@@ -96,12 +83,14 @@ function retendria(medicion: Medicion, supuesto: Supuesto): number {
   return retenido.lineas.find((linea) => linea.descuentoProgramadoId === propia.id)?.monto ?? 0;
 }
 
-/** Lo que la orden retendría seguro: lo menos entre todos los lugares que le pueden tocar. */
+/** Lo que la orden retendría seguro: lo menos entre todos los lugares y los datos que le pueden tocar. */
 export function seguroDe(medicion: Medicion, medida: OrdenParaMedir): number {
   const { hasta } = medicion.contexto.entrada.periodo;
   if (medida.sinEfectoDesde !== null && hasta >= medida.sinEfectoDesde) return 0;
-  const supuestos = clasesDe(medida).flatMap((alimentos) =>
-    [true, false].map((dudosasEnAlimentos) => ({ medida, alimentos, dudosasEnAlimentos })),
+  const supuestos = versionesPosibles(medicion.ordenes).flatMap((versiones) =>
+    clasesDe(medida).flatMap((alimentos) =>
+      [true, false].map((dudosasEnAlimentos) => ({ medida, versiones, alimentos, dudosasEnAlimentos })),
+    ),
   );
   return Math.min(...supuestos.map((supuesto) => retendria(medicion, supuesto)));
 }
@@ -117,7 +106,6 @@ function conConceptoConocido(contexto: ContextoDeEmbargos, ordenes: OrdenParaMed
     ...orden,
     descuento: poner(orden.descuento)!,
     pediria: poner(orden.pediria),
-    conOtraFecha: poner(orden.conOtraFecha),
   }));
 }
 
