@@ -5,6 +5,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import type { ClaseDeRecibo } from '../../servicios/tipos-de-pagos-en-caja';
 import ClaseDelSobrante from '../compartido/ClaseDelSobrante.vue';
+import CamposDeAnticipoInicial from './CamposDeAnticipoInicial.vue';
 import {
   AYUDA_DE_CLASE_DEL_SALDO,
   AYUDA_DE_SALDO_PENDIENTE,
@@ -99,6 +100,7 @@ const errores = computed(() => props.errores);
       :ayuda="AYUDA_DE_CLASE_DEL_SALDO"
       :error="errores.claseDelSaldoAFavor"
     />
+    <CamposDeAnticipoInicial v-if="favor" v-model="edicion" :errores="errores" />
     <CampoTexto
       v-model="edicion.referencia"
       etiqueta="Referencia del sistema anterior"

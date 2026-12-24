@@ -9,6 +9,8 @@ export type TipoDeSaldoInicial =
   | 'nota_de_abono'
   | 'saldo_a_favor';
 
+export type AnticipoDe = 'ninguno' | 'bien' | 'servicio';
+
 export interface EstadoDeLaCarga {
   /** `AAAA-MM-DD`, o `null` si la empresa todavía no la registró. */
   fechaDeInicio: string | null;
@@ -35,6 +37,14 @@ export interface SaldoInicial {
   fechaDeContrasena: string | null;
   fechaProbableDePago: string | null;
   claseDelSaldoAFavor: ClaseDeRecibo | null;
+  /** `null` en los documentos. */
+  anticipoDe: AnticipoDe | null;
+  fechaPactadaDePrestacion: string | null;
+  autorizacionDelAnticipo: string | null;
+  serieDelAnticipo: string | null;
+  numeroDelAnticipo: string | null;
+  /** Solo en la respuesta de cargar o corregir. */
+  avisos?: string[];
 }
 
 export interface PaginaDeSaldosIniciales {
@@ -67,6 +77,11 @@ export interface SolicitudDeSaldoInicial {
   fechaDeContrasena?: string;
   fechaProbableDePago?: string;
   claseDelSaldoAFavor?: ClaseDeRecibo;
+  anticipoDe?: AnticipoDe;
+  fechaPactadaDePrestacion?: string;
+  autorizacionDelAnticipo?: string;
+  serieDelAnticipo?: string;
+  numeroDelAnticipo?: string;
 }
 
 export interface CuadreDeSaldosIniciales {

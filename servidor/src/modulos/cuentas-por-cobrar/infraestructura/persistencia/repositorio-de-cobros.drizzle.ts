@@ -16,7 +16,7 @@ import { cobros } from './cobros.tablas.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
 
 /** Las columnas del anticipo, en plano; sin anticipo, todas nulas. */
-function columnasDelAnticipo(anticipo: CobroNuevo['anticipo']) {
+export function columnasDelAnticipo(anticipo: CobroNuevo['anticipo']) {
   if (anticipo === null) {
     return {
       naturalezaDeAnticipo: null,

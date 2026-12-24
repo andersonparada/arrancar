@@ -1,39 +1,56 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { DteDeAnticipoRepetido } from '../../../dominio/cobros/errores-de-anticipos.js';
 import { etiquetaDe } from '../../../dominio/documento-por-cobrar.js';
 import { SaldoInicialRepetido } from '../../../dominio/saldos-iniciales/errores.js';
 import {
   esSaldoAFavor,
   prepararSaldoInicial,
   type DocumentoInicial,
+  type SaldoAFavorInicial,
   type SaldoInicialPreparado,
   type SolicitudDeSaldoInicial,
 } from '../../../dominio/saldos-iniciales/saldo-inicial.js';
 import { proponerVencimiento } from '../../../dominio/vencimiento.js';
+import { avisosDelAnticipoInicial } from './avisos-del-anticipo-inicial.js';
 import {
   CORRELATIVO_DE_COBROS_INTERNOS,
   type DependenciasDeSaldosIniciales,
 } from './dependencias-de-saldos-iniciales.js';
+
+export interface SaldoGuardado {
+  id: string;
+  /** Lo que conviene saber y no impide cargar (anticipos). */
+  avisos: string[];
+}
 
 /** Valida y guarda un saldo inicial; lo comparten cargar y corregir. Corre dentro de la transacción de quien lo llama. */
 export class GrabadorDelSaldoInicial {
   constructor(private readonly dependencias: DependenciasDeSaldosIniciales) {}
 
   /**
-   * @returns el id de lo guardado.
-   * @throws RecursoNoEncontrado si el cliente no existe; SaldoInicialRepetido y los errores del dominio.
+   * @returns el id de lo guardado y sus avisos.
+   * @throws RecursoNoEncontrado si el cliente no existe; SaldoInicialRepetido, DteDeAnticipoRepetido y los del dominio.
    */
-  async guardar(operador: Operador, solicitud: SolicitudDeSaldoInicial, fechaDeInicio: string): Promise<string> {
+  async guardar(operador: Operador, solicitud: SolicitudDeSaldoInicial, fechaDeInicio: string): Promise<SaldoGuardado> {
     const saldo: SaldoInicialPreparado = prepararSaldoInicial(solicitud, fechaDeInicio);
     if (!(await this.dependencias.condiciones.existeElCliente(saldo.clienteId))) {
       throw new RecursoNoEncontrado('El cliente');
     }
-    if (!esSaldoAFavor(saldo)) return this.guardarDocumento(operador, saldo);
-    const { correlativos, saldosIniciales } = this.dependencias;
+    if (esSaldoAFavor(saldo)) return this.guardarSaldoAFavor(operador, saldo);
+    return { id: await this.guardarDocumento(operador, saldo), avisos: [] };
+  }
+
+  private async guardarSaldoAFavor(operador: Operador, saldo: SaldoAFavorInicial): Promise<SaldoGuardado> {
+    const { correlativos, saldosIniciales, cobros, entorno } = this.dependencias;
+    const { anticipo, fechaEmision: fecha } = saldo;
+    if (anticipo?.dte && (await cobros.dteDeAnticipoUsado(anticipo.dte.autorizacionFel))) {
+      throw new DteDeAnticipoRepetido();
+    }
     const id = crypto.randomUUID();
-    const numero = await correlativos.siguiente(CORRELATIVO_DE_COBROS_INTERNOS, saldo.fechaEmision);
+    const numero = await correlativos.siguiente(CORRELATIVO_DE_COBROS_INTERNOS, fecha);
     await saldosIniciales.agregarSaldoAFavor({ ...saldo, id, numero });
-    return id;
+    return { id, avisos: await avisosDelAnticipoInicial(entorno, operador, { anticipo, fecha }) };
   }
 
   private async guardarDocumento(operador: Operador, documento: DocumentoInicial): Promise<string> {

@@ -1,3 +1,4 @@
+import type { AnticipoDe } from '../../dominio/saldos-iniciales/anticipo-del-saldo-inicial.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { NumeroAsignado } from '../../../core/compartido/aplicacion/correlativos.js';
 import type {
@@ -45,6 +46,12 @@ export interface FilaDeSaldoInicial {
   fechaDeContrasena: string | null;
   fechaProbableDePago: string | null;
   claseDelSaldoAFavor: ClaseDeRecibo | null;
+  /** `null` en los documentos; en un saldo a favor, «ninguno» si no es anticipo. */
+  anticipoDe: AnticipoDe | null;
+  fechaPactadaDePrestacion: string | null;
+  autorizacionDelAnticipo: string | null;
+  serieDelAnticipo: string | null;
+  numeroDelAnticipo: string | null;
 }
 
 export interface SaldoAFavorPorGuardar extends SaldoAFavorInicial {

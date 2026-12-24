@@ -4,12 +4,14 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { CargaInicialCerradaParaSaldos, FechaDeInicioSinRegistrar } from '../../../dominio/saldos-iniciales/errores.js';
 import type { CondicionesDeClientes } from '../../puertos/puertos-de-condiciones.js';
+import type { RepositorioDeCobros } from '../../puertos/puertos-de-cobros.js';
 import type { PlazoPorOmision } from '../../puertos/puertos-de-documentos.js';
 import type {
   CargaInicial,
   FilaDeSaldoInicial,
   RepositorioDeSaldosIniciales,
 } from '../../puertos/puertos-de-saldos-iniciales.js';
+import type { EntornoDelAnticipoInicial } from './avisos-del-anticipo-inicial.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import { saldoInicialDto, type SaldoInicialDto } from '../../dto/saldo-inicial.dto.js';
 
@@ -27,6 +29,9 @@ export interface DependenciasDeSaldosIniciales {
   plazo: PlazoPorOmision;
   correlativos: Correlativos;
   auditoria: Auditoria;
+  /** Para que el recibo de anticipo no esté dos veces. */
+  cobros: Pick<RepositorioDeCobros, 'dteDeAnticipoUsado'>;
+  entorno: EntornoDelAnticipoInicial;
 }
 
 /**

@@ -6,6 +6,13 @@ import type {
   SolicitudDeSaldoInicial,
   TipoDeSaldoInicial,
 } from '../../servicios/tipos-de-saldos-iniciales';
+import {
+  anticipoInicialVacio,
+  camposDeAnticipoInicial,
+  datosDeAnticipoInicial,
+  erroresDeAnticipoInicial,
+  type CamposDeAnticipoInicial,
+} from './anticipo-de-saldo-inicial';
 import { nombreDelTipo } from '../../textos';
 
 export const NOMBRES_DE_TIPO_INICIAL: Record<TipoDeSaldoInicial, string> = {
@@ -44,7 +51,7 @@ export const esSaldoAFavorInicial = (tipo: TipoDeSaldoInicial): boolean => tipo 
 export const esCargoInicial = (tipo: TipoDeSaldoInicial): boolean =>
   ['factura', 'factura_cambiaria', 'nota_de_debito', 'otro_cargo'].includes(tipo);
 
-export interface EdicionDeSaldoInicial {
+export interface EdicionDeSaldoInicial extends CamposDeAnticipoInicial {
   id: string | null;
   clienteId: string | null;
   tipo: TipoDeSaldoInicial;
@@ -76,6 +83,7 @@ export const saldoInicialVacio = (clienteId: string | null = null): EdicionDeSal
   fechaDeContrasena: '',
   fechaProbableDePago: '',
   claseDelSaldoAFavor: null,
+  ...anticipoInicialVacio(),
 });
 
 const CAMPOS_OPCIONALES = [
@@ -96,6 +104,7 @@ export function edicionDeSaldoInicial(saldo: SaldoInicial): EdicionDeSaldoInicia
     ...escritos,
     ...{ id, clienteId, tipo, fechaEmision, total, saldoPendiente },
     claseDelSaldoAFavor: saldo.claseDelSaldoAFavor,
+    ...camposDeAnticipoInicial(saldo),
   };
 }
 
@@ -125,9 +134,9 @@ export function datosDeSaldoInicial(edicion: EdicionDeSaldoInicial): SolicitudDe
     saldoPendiente: monto(edicion.saldoPendiente),
     ...opcional('referencia', edicion.referencia),
   };
-  return esSaldoAFavorInicial(edicion.tipo)
-    ? { ...comunes, ...(edicion.claseDelSaldoAFavor ? { claseDelSaldoAFavor: edicion.claseDelSaldoAFavor } : {}) }
-    : { ...comunes, ...datosDelDocumento(edicion) };
+  if (!esSaldoAFavorInicial(edicion.tipo)) return { ...comunes, ...datosDelDocumento(edicion) };
+  const clase = edicion.claseDelSaldoAFavor ? { claseDelSaldoAFavor: edicion.claseDelSaldoAFavor } : {};
+  return { ...comunes, ...clase, ...datosDeAnticipoInicial(edicion) };
 }
 
 const positivo = (texto: string): boolean => (aCentavos(monto(texto)) ?? 0) > 0;
@@ -158,10 +167,9 @@ export function erroresDeSaldoInicial(edicion: EdicionDeSaldoInicial, fechaDeIni
   if (!esSaldoAFavorInicial(edicion.tipo) && !edicion.numero.trim()) errores.numero = 'Escriba el número.';
   const fecha = errorDeFecha(edicion.fechaEmision, fechaDeInicio);
   if (fecha) errores.fechaEmision = fecha;
-  if (esSaldoAFavorInicial(edicion.tipo) && !edicion.claseDelSaldoAFavor) {
-    errores.claseDelSaldoAFavor = 'Diga qué documento entregará por la venta.';
-  }
-  return errores;
+  if (!esSaldoAFavorInicial(edicion.tipo)) return errores;
+  if (!edicion.claseDelSaldoAFavor) errores.claseDelSaldoAFavor = 'Diga qué documento entregará por la venta.';
+  return { ...errores, ...erroresDeAnticipoInicial(edicion) };
 }
 
 /** «Factura A-123», o el nombre del tipo si no lleva número. */

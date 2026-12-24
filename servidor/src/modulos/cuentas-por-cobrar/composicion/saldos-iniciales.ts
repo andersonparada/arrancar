@@ -18,6 +18,7 @@ import { SaldosInicialesControlador } from '../http/saldos-iniciales.controlador
 import { rutasDeSaldosIniciales } from '../http/saldos-iniciales.rutas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { ClasesDeFormasDrizzle } from '../infraestructura/persistencia/clases-de-formas.drizzle.js';
+import { EntornoDelCobroEnElSistema } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
 import { CondicionesDeClientesDrizzle } from '../infraestructura/persistencia/condiciones-de-clientes.drizzle.js';
 import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
 import { CabidaDeMovimientosDrizzle } from '../infraestructura/persistencia/cabida-de-movimientos.drizzle.js';
@@ -49,6 +50,7 @@ function dependencias() {
     cobros: new RepositorioDeCobrosDrizzle(),
     lecturas: new ConsultasDeCobrosDrizzle(),
     cabida: new CabidaDeMovimientosDrizzle(),
+    entorno: new EntornoDelCobroEnElSistema(),
   };
 }
 
