@@ -10,10 +10,12 @@ describe('guía del SAT-2046', () => {
     }
   });
 
-  it('recuerda declarar aunque sea en cero, que las compras son respaldo y que el cálculo llega con Ventas', () => {
+  it('recuerda declarar aunque sea en cero, que las compras son respaldo y que el impuesto es el 5 % menos retenciones', () => {
     expect(textos.recordatorio).toContain('en cero');
     expect(textos.compras).toContain('respaldo');
-    expect(textos.calculo).toContain('módulo de Ventas');
+    expect(textos.calculo).toContain('5 %');
+    expect(textos.calculo).toContain('retenciones');
+    expect(textos.calculo).not.toContain('disponible');
   });
 
   it('el camino de Declaraguate pasa por validar, congelar y la boleta SAT-2000', () => {
