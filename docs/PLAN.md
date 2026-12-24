@@ -8320,3 +8320,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la devolución se revisa otra vez al entregar el dinero. Tercera revisión: la segunda persona rige también entre alimentos y
   comunes, toda retención para un tercero exige beneficiario y lo ya pagado al tercero no se puede reintegrar. Falta el
   visto bueno de `seguridad`.
+- **2026-12-24 — PL-CHQ-b (anulaciones entre dos meses).** El retiro cuyos pagos en efectivo se anularon en otro mes lleva
+  inverso, así las dos partidas se deshacen en el mismo mes (Planilla y Cuentas por pagar). Un mes cerrado en Contabilidad
+  no se toca: `bancos.anulaciones.misma_fecha` no usa su fecha y ningún inverso la admite. El aviso al apagar Contabilidad
+  advierte lo del cheque de un mes cerrado. Sin migraciones (`docs/modulos/diseno-planilla.md`, PL-CHQ-b).
