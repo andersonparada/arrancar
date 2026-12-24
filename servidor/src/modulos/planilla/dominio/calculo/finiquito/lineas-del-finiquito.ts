@@ -45,6 +45,7 @@ export function contextoDelFiniquito(
       complementaria: false,
       minimoDiario: datos.minimoDiario,
       descuentos: datos.descuentos,
+      ...(datos.ordenesDeEmbargo ? { ordenesDeEmbargo: datos.ordenesDeEmbargo } : {}),
       parametros: datos.parametros,
       configuracion: { embargos: datos.reglas },
     },

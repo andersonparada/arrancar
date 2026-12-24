@@ -1,3 +1,4 @@
+import type { OrdenParaMedir } from './orden-para-medir.js';
 import type { AsuetoDePlanilla } from '../asuetos-de-planilla.js';
 import type { EscalonDeSuspension } from '../cifras.js';
 import type { ClaseDeNovedad, MotivoDeAusencia } from '../datos-de-novedad.js';
@@ -176,6 +177,8 @@ export interface DescuentoDeCalculo {
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
   alimentosAtrasadosDesde: string | null;
+  /** A quien se entrega lo retenido: la línea guarda al que se le acreditó (§43.3 e). */
+  beneficiarioTerceroId?: string | null;
   /** Cómo se mide la orden en el finiquito; nulo fuera de los embargos (PL-8f). */
   enLaLiquidacion: MedidaEnLaLiquidacion | null;
   /** Centavos que la orden manda retener de la liquidación; solo con `monto_ordenado`. */
@@ -276,4 +279,9 @@ export interface EntradaDeCalculo {
   aplicadoEnElMes: ReadonlyMap<string, number>;
   /** Los descuentos programados vigentes de la persona; una complementaria no los vuelve a descontar. */
   descuentos: readonly DescuentoDeCalculo[];
+  /**
+   * Las órdenes de embargo de la persona que cuentan al medir lo que está en disputa, también las cerradas, con lo que
+   * tienen sin confirmar (§43.5). Sin ellas se mide solo con las que se calculan.
+   */
+  ordenesDeEmbargo?: readonly OrdenParaMedir[];
 }

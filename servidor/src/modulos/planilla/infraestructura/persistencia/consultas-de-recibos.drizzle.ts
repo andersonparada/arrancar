@@ -14,8 +14,9 @@ import { conceptos } from './conceptos.tablas.js';
 import { costosDeRecibo } from './costos-de-recibo.tablas.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { lineaDto, type FilaDeLinea } from './lineas-de-recibo.dto.mapeador.js';
-import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
-import { recibos } from './recibos.tablas.js';
+import { delDescuentoDe, referenciasDeEmbargo, type DelDescuento } from './descuento-de-la-linea.drizzle.js';
+import { columnasDeLaLinea, lineasDeRecibo } from './lineas-de-recibo.tablas.js';
+import { columnasDelRecibo, recibos, type FilaDeRecibo } from './recibos.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
 import { cuotaDelPlanDe } from './cuota-del-plan.drizzle.js';
@@ -35,19 +36,12 @@ const COLUMNAS_DE_LA_LINEA_PARA_EL_EVENTO = {
   lineaId: lineasDeRecibo.id,
 };
 
-/** El descuento de una línea, sin depender de lo que vea quien aprueba (RLS). */
-interface DelDescuento {
-  descuentoId: string;
-  clase: string;
-  beneficiario: string | null;
-}
-
 /** Lee los recibos con la seguridad por empresa, localidad y grupo (RLS): quien no ve un recibo no lo recibe. */
 export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
   async listar(planillaId: string): Promise<ReciboDto[]> {
     const transaccion = transaccionEnCurso();
     const filas = await transaccion
-      .select({ recibo: recibos, nombre: terceros.nombreMostrar })
+      .select({ recibo: columnasDelRecibo(), nombre: terceros.nombreMostrar })
       .from(recibos)
       .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
       .innerJoin(terceros, eq(terceros.id, trabajadores.terceroId))
@@ -67,7 +61,14 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
     const { clase, montoTotal, expediente } = descuentosProgramados;
     const nombreDelConcepto = sql<string>`coalesce(${conceptos.nombreEnRecibo}, ${conceptos.nombre})`;
     return transaccionEnCurso()
-      .select({ linea: lineasDeRecibo, codigo: conceptos.codigo, nombreDelConcepto, clase, montoTotal, expediente })
+      .select({
+        linea: columnasDeLaLinea(),
+        codigo: conceptos.codigo,
+        nombreDelConcepto,
+        clase,
+        montoTotal,
+        expediente,
+      })
       .from(lineasDeRecibo)
       .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
       .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))
@@ -188,32 +189,8 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
   }
 }
 
-/** Lo que la línea toma de su descuento de origen para el evento contable. */
-function delDescuentoDe(delDescuento: DelDescuento | undefined, referencias: ReadonlyMap<string, string>) {
-  if (!delDescuento) return { descuentoId: null, beneficiarioTerceroId: null, claseDeDescuento: null };
-  return {
-    descuentoId: delDescuento.descuentoId,
-    beneficiarioTerceroId: delDescuento.beneficiario,
-    claseDeDescuento: delDescuento.clase as LineaParaElEvento['claseDeDescuento'],
-    referenciaDeEmbargo: referencias.get(delDescuento.descuentoId) ?? null,
-  };
-}
-
-/** La referencia guardada de cada embargo, sin depender del alcance de quien aprueba o anula. */
-async function referenciasDeEmbargo(ids: readonly string[]): Promise<Map<string, string>> {
-  if (ids.length === 0) return new Map();
-  const lista = sql.join(
-    ids.map((id) => sql`${id}::uuid`),
-    sql`, `,
-  );
-  const { rows } = await transaccionEnCurso().execute<{ descuento_id: string; referencia: string }>(
-    sql`select * from planilla.referencias_de_embargo(array[${lista}]::uuid[])`,
-  );
-  return new Map(rows.map((fila) => [fila.descuento_id, fila.referencia]));
-}
-
 /** Lo que el recibo informa: la fila sin la empresa, el fin del período (ya lo dice la planilla), la vigencia ni las marcas. */
-function datosDelRecibo(recibo: typeof recibos.$inferSelect): Omit<ReciboDto, 'nombreDelTrabajador' | 'lineas'> {
+function datosDelRecibo(recibo: FilaDeRecibo): Omit<ReciboDto, 'nombreDelTrabajador' | 'lineas'> {
   const { empresaId, planillaId, departamentoId, periodoHasta, tipoDePlanilla, vigente, ...datos } = recibo;
   const { creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...informados } = datos;
   return informados;

@@ -13,7 +13,7 @@ import { retiroDePlanilla } from './pagos.mapeadores.js';
 import { pagos } from './pagos.tablas.js';
 import { pagosConSusRecibos } from './repositorio-de-pagos.drizzle.js';
 import { planillas } from './planillas.tablas.js';
-import { recibos } from './recibos.tablas.js';
+import { columnasDelRecibo, recibos } from './recibos.tablas.js';
 import { retirosDeEfectivo } from './retiros-de-efectivo.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
 
@@ -39,7 +39,7 @@ export class ConsultasDePagosDrizzle implements ConsultasDePagos {
   async recibosPorPagar(ids: readonly string[]): Promise<ReciboPorPagar[]> {
     await this.bloquear(ids);
     const filas = await transaccionEnCurso()
-      .select({ recibo: recibos, estadoDeLaPlanilla: planillas.estado, nombre: terceros.nombreMostrar })
+      .select({ recibo: columnasDelRecibo(), estadoDeLaPlanilla: planillas.estado, nombre: terceros.nombreMostrar })
       .from(recibos)
       .innerJoin(planillas, eq(planillas.id, recibos.planillaId))
       .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))

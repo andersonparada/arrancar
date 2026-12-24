@@ -78,6 +78,11 @@ const CAMPOS_DE_DINERO = [
   'precio',
   'montoAlcanzado',
   'montoDeAtrasos',
+  // Embargos (PL-EMB): lo que está en disputa y con qué se midió.
+  ...['montoEnDisputa', 'enDisputaMedido', 'medicionDeEmbargos'].flatMap((campo) => [
+    campo,
+    campo.replace(/[A-Z]/g, (letra) => `_${letra.toLowerCase()}`),
+  ]),
 ];
 
 /** El campo en la raíz y hasta dos niveles adentro (un asterisco de pino cubre un solo nivel). */

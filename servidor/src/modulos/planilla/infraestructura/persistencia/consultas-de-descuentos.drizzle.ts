@@ -25,6 +25,7 @@ import { mapeadorDeDescuento } from './descuento.mapeador.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
+import { beneficiarioAcreditadoDe } from './beneficiario-acreditado.drizzle.js';
 
 type Fila = typeof descuentosProgramados.$inferSelect;
 
@@ -146,6 +147,8 @@ export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
     );
     return rows.map((fila) => ({ fechaDeFin: fila.fecha_de_fin, caso: fila.caso }));
   }
+
+  beneficiarioAcreditado = beneficiarioAcreditadoDe;
 
   async nombreDelTrabajador(trabajadorId: string): Promise<string | null> {
     const [fila] = await transaccionEnCurso()

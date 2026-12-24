@@ -15,7 +15,8 @@ import type { ReciboRecalculado } from '../../dominio/ajuste-de-linea.js';
 import { computosDeFiniquito } from './computos-de-finiquito.tablas.js';
 import { filaDeComputo } from './computos-de-finiquito.mapeador.js';
 import { costosDeRecibo } from './costos-de-recibo.tablas.js';
-import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
+import { columnasDeLaLinea, lineasDeRecibo } from './lineas-de-recibo.tablas.js';
+import { medicionDelRecibo } from './medicion-de-disputa.mapeador.js';
 import {
   avisosDespuesDelAjuste,
   filaDeLinea,
@@ -25,7 +26,7 @@ import {
 } from './recibos.mapeadores.js';
 import { novedades } from './novedades.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
-import { recibos } from './recibos.tablas.js';
+import { columnasDelRecibo, recibos } from './recibos.tablas.js';
 
 /** Cuántas líneas se insertan por consulta: una consulta lleva a lo más 65 535 parámetros. */
 const LINEAS_POR_CONSULTA = 500;
@@ -95,7 +96,7 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
 
   private async lineasDe(reciboId: string) {
     const filas = await transaccionEnCurso()
-      .select({ linea: lineasDeRecibo, codigo: conceptos.codigo, claveDeSistema: conceptos.claveDeSistema })
+      .select({ linea: columnasDeLaLinea(), codigo: conceptos.codigo, claveDeSistema: conceptos.claveDeSistema })
       .from(lineasDeRecibo)
       .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))
       .where(eq(lineasDeRecibo.reciboId, reciboId));
@@ -104,7 +105,7 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
 
   async guardarAjuste(reciboId: string, ajuste: ReciboRecalculado): Promise<void> {
     const transaccion = transaccionEnCurso();
-    const [recibo] = await transaccion.select().from(recibos).where(eq(recibos.id, reciboId));
+    const [recibo] = await transaccion.select(columnasDelRecibo()).from(recibos).where(eq(recibos.id, reciboId));
     if (!recibo) throw new RecursoNoEncontrado('El recibo');
     await transaccion.delete(lineasDeRecibo).where(eq(lineasDeRecibo.reciboId, reciboId));
     for (let i = 0; i < ajuste.lineas.length; i += LINEAS_POR_CONSULTA) {
@@ -114,7 +115,7 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
     const avisos = avisosDespuesDelAjuste(recibo.avisos, ajuste);
     await transaccion
       .update(recibos)
-      .set({ ...totalesDelRecibo(ajuste), avisos })
+      .set({ ...totalesDelRecibo(ajuste), ...medicionDelRecibo(ajuste.lineas), avisos })
       .where(eq(recibos.id, reciboId));
     await this.actualizarCosto(reciboId, ajuste);
   }

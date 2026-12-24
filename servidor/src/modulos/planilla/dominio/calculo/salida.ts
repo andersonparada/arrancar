@@ -1,3 +1,4 @@
+import type { MedicionDeLaLinea } from './orden-para-medir.js';
 import type { Afectaciones, Naturaleza, TipoDeConcepto } from '../naturalezas.js';
 
 /** De dónde sale una línea del recibo (`lineas_de_recibo.origen`; `ajuste_manual` lo pone PL-6 y `descuento_programado`, el descuento programado). */
@@ -23,6 +24,10 @@ export interface LineaCalculada {
   novedadId: string | null;
   /** El descuento programado que la originó (embargo, anticipo, préstamo…); con él se calcula su saldo. */
   descuentoProgramadoId: string | null;
+  /** El tercero al que se acreditó lo retenido; solo en las líneas de un descuento programado con beneficiario. */
+  beneficiarioAcreditadoId?: string | null;
+  /** Lo que se midió de un embargo (§43.5). No sale en el recibo ni en ningún informe. */
+  medicionDeEmbargo?: MedicionDeLaLinea;
   /** Inicio de la semana de trabajo de una línea de séptimo o de asueto. */
   semanaDesde: string | null;
   /** La fecha trabajada que completa; solo la llevan los dos complementos. */

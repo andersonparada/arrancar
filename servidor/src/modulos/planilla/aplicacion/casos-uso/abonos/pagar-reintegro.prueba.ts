@@ -31,6 +31,7 @@ describe('PagarReintegro', () => {
         obtener: async () => ({ ...descuento, montoTotal: '500.00', descontado: '400.00', reintegrado: '0.00' }),
         nombreDelTrabajador: async () => 'Ana',
         terceroDelTrabajador: async () => 't',
+        beneficiarioAcreditado: async () => null,
       },
       abonos: { bloquear: async () => reintegro, pagar: async () => {} },
       reloj: { hoy: async () => '2026-07-15' },
