@@ -10,6 +10,8 @@ defineProps<{
   pideLaActual: boolean;
   /** Soporte dice por qué restablece; a los demás se les pide cuando el servidor lo exige (un dueño). */
   pideMotivo?: boolean;
+  /** Soporte con el alta terminada: es un restablecimiento y el motivo es obligatorio. */
+  recuperacion?: boolean;
   errores: Record<string, string>;
   enviando: boolean;
 }>();
@@ -20,7 +22,11 @@ const motivo = defineModel<string>('motivo');
 </script>
 
 <template>
-  <VentanaModal :abierta="abierta" titulo="Cambiar contraseña" @cerrar="emit('cerrar')">
+  <VentanaModal
+    :abierta="abierta"
+    :titulo="recuperacion ? 'Restablecer contraseña' : 'Cambiar contraseña'"
+    @cerrar="emit('cerrar')"
+  >
     <form id="form-contrasena" class="space-y-4" @submit.prevent="emit('guardar')">
       <p class="text-sm text-tierra-600">
         Nueva contraseña para <strong>{{ nombre }}</strong
@@ -50,13 +56,20 @@ const motivo = defineModel<string>('motivo');
         v-if="pideMotivo || errores.motivo || motivo"
         v-model="motivo"
         etiqueta="Motivo del restablecimiento"
-        ayuda="Obligatorio si es el propietario de la cuenta o el dueño de una empresa."
+        :ayuda="
+          recuperacion
+            ? 'Queda anotado y se le muestra a quienes tienen acceso total.'
+            : 'Obligatorio si es el propietario de la cuenta o el dueño de una empresa.'
+        "
+        :requerido="recuperacion"
         :error="errores.motivo"
       />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
-      <BotonBase tipo="submit" form="form-contrasena" :cargando="enviando">Cambiar</BotonBase>
+      <BotonBase tipo="submit" form="form-contrasena" :cargando="enviando">{{
+        recuperacion ? 'Restablecer' : 'Cambiar'
+      }}</BotonBase>
     </template>
   </VentanaModal>
 </template>

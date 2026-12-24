@@ -1,10 +1,12 @@
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '../../almacenes/avisos';
 import { usarSesion } from '../../almacenes/sesion';
 import { apiRoles } from '../../servicios/roles.api';
 import { apiUsuarios } from '../../servicios/usuarios.api';
 import { usarCarga } from '../usar-carga';
 import { usarFormulario } from '../usar-formulario';
+import { recargandoSiTerminoElAlta, traerAltaParaSoporte } from './alta-para-soporte';
+import { soloRecupera, type AltaParaSoporte } from './lo-que-puede-soporte';
 import {
   catalogoConGuardados,
   catalogoDesdeEfectivos,
@@ -24,14 +26,15 @@ import {
 } from './permisos-de-usuario';
 
 /** Quien no puede ver los roles ni el catálogo (`roles.ver`) igual ve los permisos que tiene el usuario. */
-const traerTodo = (usuarioId: string) => async () => {
-  const [usuarios, permisos, roles, catalogo] = await Promise.all([
+const traerTodo = (usuarioId: string, esSoporte: boolean) => async () => {
+  const [usuarios, permisos, roles, catalogo, alta] = await Promise.all([
     apiUsuarios.listar(),
     apiUsuarios.permisosDe(usuarioId),
     apiRoles.listar().catch(() => []),
     apiRoles.catalogoPermisos().catch(() => []),
+    traerAltaParaSoporte(esSoporte),
   ]);
-  return { usuario: usuarios.find((u) => u.id === usuarioId) ?? null, permisos, roles, catalogo };
+  return { usuario: usuarios.find((u) => u.id === usuarioId) ?? null, permisos, roles, catalogo, alta };
 };
 
 type DatosDePermisos = Awaited<ReturnType<ReturnType<typeof traerTodo>>>;
@@ -61,7 +64,8 @@ function usarGuardadoDePermisos(usuarioId: string, base: ReturnType<typeof usarE
       peligroso: daAccesoTotal(inicial.value, edicion.value, roles.value),
     });
     if (!confirmado) return;
-    if (!(await enviar(() => apiUsuarios.asignarPermisos(usuarioId, solicitudDePermisos(edicion.value))))) return;
+    const asignar = () => apiUsuarios.asignarPermisos(usuarioId, solicitudDePermisos(edicion.value));
+    if (!(await enviar(recargandoSiTerminoElAlta(asignar, base.cargar)))) return;
     avisos.exito('Roles y permisos guardados.');
     await base.cargar();
   }
@@ -72,7 +76,7 @@ function usarGuardadoDePermisos(usuarioId: string, base: ReturnType<typeof usarE
 /** Los datos del usuario y lo que se edita en la página, con lo que se calcula de ellos. */
 function usarEdicionDePermisos(usuarioId: string) {
   const { datos, cargando, cargar } = usarCarga<DatosDePermisos | null>(
-    traerTodo(usuarioId),
+    traerTodo(usuarioId, usarSesion().esSuperacceso),
     null,
     'No se pudieron cargar los permisos.',
   );
@@ -97,6 +101,22 @@ function usarEdicionDePermisos(usuarioId: string) {
   return { datos, cargando, cargar, edicion, inicial, soloLosQueTiene, roles, todos, grupos };
 }
 
+/** Por qué no se puede cambiar lo que se ve. */
+function motivoDeSoloLectura(esElMismo: boolean, soporteSinAdministrar: boolean): string {
+  if (esElMismo) return 'No puede cambiar sus propios roles ni permisos: pídaselo a otra persona con este permiso.';
+  if (soporteSinAdministrar) return 'Esta cuenta ya terminó su alta. Los roles y permisos los administra la empresa.';
+  return 'Solo puede consultar: no tiene permiso para asignar roles y permisos.';
+}
+
+/** Si se puede cambiar lo que se ve y, si no, por qué. */
+function usarQuienEdita(esElMismo: Ref<boolean>, alta: () => AltaParaSoporte | null) {
+  const sesion = usarSesion();
+  return {
+    motivoDeSoloLectura: computed(() => motivoDeSoloLectura(esElMismo.value, soloRecupera(alta()))),
+    puedeEditar: computed(() => sesion.puede('usuarios.asignar-permisos') && !esElMismo.value && !soloRecupera(alta())),
+  };
+}
+
 /** La página «Roles y permisos» de un usuario: lo que tiene, de dónde le viene y los cambios a guardar. */
 export function usarPermisosDeUsuario(usuarioId: string) {
   const sesion = usarSesion();
@@ -113,7 +133,7 @@ export function usarPermisosDeUsuario(usuarioId: string) {
     edicion,
     cargando: base.cargando,
     esElMismo,
-    puedeEditar: computed(() => sesion.puede('usuarios.asignar-permisos') && !esElMismo.value),
+    ...usarQuienEdita(esElMismo, () => base.datos.value?.alta ?? null),
     cambios: computed(() => hayCambios(inicial.value, edicion.value)),
     soloLosQueTiene: base.soloLosQueTiene,
     total: computed(() => totalDePermisos(base.todos.value)),

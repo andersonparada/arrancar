@@ -86,3 +86,12 @@ export class ContrasenaRepetida extends DatoInvalido {
     ]);
   }
 }
+
+/** Cada escritura toma la cuenta un momento: sin tope, repetirla sin parar retrasaría el fin del alta (SOP-1d). */
+export class DemasiadosCambiosDeUsuarios extends DemasiadasSolicitudes {
+  readonly codigo = 'demasiados_cambios_de_usuarios';
+
+  constructor() {
+    super('Hizo demasiados cambios de usuarios en poco tiempo. Espere un minuto e inténtelo de nuevo.');
+  }
+}

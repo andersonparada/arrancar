@@ -22,6 +22,18 @@ async function recuperarYEntrar(alta: Alta, usuario: string): Promise<ClienteApi
 
 const avisosDe = async (cliente: ClienteApi) => (await cliente.get('/api/sesion/avisos')).cuerpo.avisos;
 
+/** Lleva 31 días atrás la columna en los avisos que la tienen; el disparador se aparta para poder escribirla. */
+async function envejecer({ cuentaId }: Alta, columna: 'ocurrido_en' | 'entendido_en'): Promise<void> {
+  const disparador = 'trigger proteger_aviso_de_la_cuenta';
+  await comoPropietario(`alter table core.avisos_de_la_cuenta disable ${disparador}`, []);
+  await comoPropietario(
+    `update core.avisos_de_la_cuenta set ${columna} = now() - interval '31 days'
+      where cuenta_id = $1 and ${columna} is not null`,
+    [cuentaId],
+  );
+  await comoPropietario(`alter table core.avisos_de_la_cuenta enable ${disparador}`, []);
+}
+
 describe('quien entra como el recuperado y marca «Entendido»', () => {
   let alta: Alta;
   let comoRecuperado: ClienteApi;
@@ -42,14 +54,17 @@ describe('quien entra como el recuperado y marca «Entendido»', () => {
     expect(despues.find((uno: { id: string }) => uno.id === aviso.id).entendidoEn).not.toBeNull();
   });
 
-  it('pasado el plazo, el marcado ya no se muestra y el que nadie marcó sigue', async () => {
+  it('el plazo cuenta desde que se marcó: un suceso de hace 31 días marcado hoy sigue a la vista', async () => {
+    await envejecer(alta, 'ocurrido_en');
+
+    const quedan = await avisosDe(comoRecuperado);
+
+    expect(quedan.filter((uno: { entendidoEn: unknown }) => uno.entendidoEn)).toHaveLength(1);
+  });
+
+  it('marcado hace 31 días ya no se muestra, y el que nadie marcó sigue', async () => {
     const [marcado] = (await avisosDe(comoRecuperado)).filter((uno: { entendidoEn: unknown }) => uno.entendidoEn);
-    await comoPropietario('alter table core.avisos_de_la_cuenta disable trigger proteger_aviso_de_la_cuenta', []);
-    await comoPropietario(
-      `update core.avisos_de_la_cuenta set ocurrido_en = now() - interval '31 days' where cuenta_id = $1`,
-      [alta.cuentaId],
-    );
-    await comoPropietario('alter table core.avisos_de_la_cuenta enable trigger proteger_aviso_de_la_cuenta', []);
+    await envejecer(alta, 'entendido_en');
 
     const quedan = await avisosDe(comoRecuperado);
 

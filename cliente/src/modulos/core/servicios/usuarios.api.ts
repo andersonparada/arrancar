@@ -1,3 +1,4 @@
+import type { AltaParaSoporte } from '../composables/usuarios/lo-que-puede-soporte';
 import { clienteHttp, type ClienteHttp } from './cliente-http';
 
 export interface EmpresaDeUsuario {
@@ -73,6 +74,11 @@ export class ApiUsuarios {
 
   listar() {
     return this.http.obtener<Usuario[]>('/usuarios');
+  }
+
+  /** Solo para soporte: si el alta de la cuenta activa terminó y a quién puede recuperar. */
+  altaDeLaCuenta() {
+    return this.http.obtener<AltaParaSoporte>('/usuarios/alta-de-la-cuenta');
   }
 
   sugerirUsuario(nombres: string, apellidos: string) {

@@ -10,11 +10,11 @@ import { avisosDeLaCuenta } from './avisos.tablas.js';
 import { nombreCompleto } from './consultas-usuarios.drizzle.js';
 import { usuarios } from './usuarios.tablas.js';
 
-/** Sin marcar, o marcado pero dentro del plazo. */
+/** Sin marcar, o marcado hace menos del plazo. */
 const todaviaALaVista = () =>
   or(
     isNull(avisosDeLaCuenta.entendidoEn),
-    sql`${avisosDeLaCuenta.ocurridoEn} > now() - make_interval(days => ${DIAS_A_LA_VISTA_DE_UN_AVISO})`,
+    sql`${avisosDeLaCuenta.entendidoEn} > now() - make_interval(days => ${DIAS_A_LA_VISTA_DE_UN_AVISO})`,
   );
 
 export class AvisosDeLaCuentaDrizzle implements AvisosDeLaCuenta {

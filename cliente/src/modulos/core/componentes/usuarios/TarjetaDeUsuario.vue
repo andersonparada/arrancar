@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { KeyRound, Pencil, ShieldCheck } from 'lucide-vue-next';
+import type { AccionesSobreUsuario } from '../../composables/usuarios/lo-que-puede-soporte';
 import type { Usuario } from '../../servicios/usuarios.api';
 import { formatearFechaHora } from '../../utilidades/formato';
 import BotonBase from '../BotonBase.vue';
@@ -7,7 +8,7 @@ import InsigniaBase from '../InsigniaBase.vue';
 import TarjetaBase from '../TarjetaBase.vue';
 
 /** `esElMismo` oculta «Permisos»: nadie cambia los suyos. */
-defineProps<{ usuario: Usuario; nombre: string; esElMismo?: boolean }>();
+defineProps<{ usuario: Usuario; nombre: string; esElMismo?: boolean; acciones: AccionesSobreUsuario }>();
 const emit = defineEmits<{ editar: []; cambiarContrasena: []; permisos: [] }>();
 </script>
 
@@ -43,7 +44,7 @@ const emit = defineEmits<{ editar: []; cambiarContrasena: []; permisos: [] }>();
       <p class="text-xs text-tierra-500">Último acceso: {{ formatearFechaHora(usuario.ultimoAccesoEn) }}</p>
       <div class="flex gap-1">
         <BotonBase
-          v-if="!esElMismo"
+          v-if="!esElMismo && acciones.administrar"
           v-permiso="'usuarios.asignar-permisos'"
           variante="fantasma"
           pequeno
@@ -54,14 +55,16 @@ const emit = defineEmits<{ editar: []; cambiarContrasena: []; permisos: [] }>();
         />
         <div v-permiso="'usuarios.editar'" class="flex gap-1">
           <BotonBase
+            v-if="acciones.contrasena"
             variante="fantasma"
             pequeno
             :icono="KeyRound"
-            aria-label="Cambiar contraseña"
-            title="Cambiar contraseña"
+            :aria-label="acciones.contrasena"
+            :title="acciones.contrasena"
             @click="emit('cambiarContrasena')"
           />
           <BotonBase
+            v-if="acciones.administrar"
             variante="fantasma"
             pequeno
             :icono="Pencil"

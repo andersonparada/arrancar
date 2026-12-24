@@ -25,6 +25,13 @@ export interface UsuarioDto {
   totalPermisosDirectos: number;
 }
 
+/** Solo para soporte: lo que la pantalla de Usuarios y la de Roles le pueden ofrecer. */
+export interface AltaParaSoporteDto {
+  altaTerminada: boolean;
+  /** Con el alta terminada, a quiénes les puede restablecer la contraseña. */
+  recuperables: string[];
+}
+
 export interface NombresDePersona {
   nombres: string;
   apellidos: string;

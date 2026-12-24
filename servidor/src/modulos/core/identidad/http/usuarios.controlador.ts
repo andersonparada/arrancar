@@ -4,6 +4,7 @@ import { operadorDe } from '../../compartido/http/operador-de-la-solicitud.js';
 import type { ActualizarUsuario } from '../aplicacion/casos-uso/actualizar-usuario.js';
 import type { AsignarPermisosAUsuario } from '../aplicacion/casos-uso/asignar-permisos-a-usuario.js';
 import type { CambiarContrasena } from '../aplicacion/casos-uso/cambiar-contrasena.js';
+import type { ConsultarAltaParaSoporte } from '../aplicacion/casos-uso/consultar-alta-para-soporte.js';
 import type { CrearUsuario } from '../aplicacion/casos-uso/crear-usuario.js';
 import type { ListarUsuarios } from '../aplicacion/casos-uso/listar-usuarios.js';
 import type { ObtenerPermisosDeUsuario } from '../aplicacion/casos-uso/obtener-permisos-de-usuario.js';
@@ -20,6 +21,7 @@ import type {
 
 export interface CasosDeUsoDeUsuarios {
   listar: ListarUsuarios;
+  altaParaSoporte: ConsultarAltaParaSoporte;
   sugerirNombre: SugerirNombreDeUsuario;
   crear: CrearUsuario;
   actualizar: ActualizarUsuario;
@@ -34,6 +36,8 @@ export class UsuariosControlador {
   constructor(private readonly casosDeUso: CasosDeUsoDeUsuarios) {}
 
   listar = (solicitud: FastifyRequest) => this.casosDeUso.listar.ejecutar(operadorDe(solicitud));
+
+  altaDeLaCuenta = (solicitud: FastifyRequest) => this.casosDeUso.altaParaSoporte.ejecutar(operadorDe(solicitud));
 
   sugerirNombre = (solicitud: FastifyRequest<{ Querystring: SugerenciaUsuario }>) =>
     this.casosDeUso.sugerirNombre.ejecutar(operadorDe(solicitud), solicitud.query.nombres, solicitud.query.apellidos);

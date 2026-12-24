@@ -33,8 +33,7 @@ const politicasDeAvisos = () => [
 
 /**
  * El aviso dentro de la aplicación del fin del alta y de cada recuperación, uno por persona con acceso total
- * (SOP-1c). No se borra y sigue a la vista 30 días,
- * aunque su destinatario lo dé por entendido.
+ * (SOP-1c). No se borra: sin marcar no tiene plazo, y marcado sigue a la vista 30 días desde que se marcó.
  */
 export const avisosDeLaCuenta = esquemaCore.table(
   'avisos_de_la_cuenta',

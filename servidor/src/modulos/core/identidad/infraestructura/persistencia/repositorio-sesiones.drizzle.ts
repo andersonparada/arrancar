@@ -9,8 +9,27 @@ import { sesiones, usuarios } from './usuarios.tablas.js';
 export class RepositorioSesionesDrizzle implements RepositorioSesiones, CierreDeSesiones {
   constructor(private readonly bd: BaseDatos) {}
 
-  async abrir({ huella, ...sesion }: NuevaSesion): Promise<void> {
-    await this.bd.insert(sesiones).values({ ...sesion, hashToken: huella });
+  /**
+   * El candado compartido sobre el usuario ordena esto con el cambio de contraseña: si el cambio va primero, espera a
+   * que se confirme y ya no encuentra el hash; si va después, el cambio espera y luego cierra esta sesión.
+   */
+  async abrir({ huella, hashVerificado, ...sesion }: NuevaSesion): Promise<boolean> {
+    return this.bd.transaction(async (tx) => {
+      const [vigente] = await tx
+        .select({ id: usuarios.id })
+        .from(usuarios)
+        .where(
+          and(
+            eq(usuarios.id, sesion.usuarioId),
+            eq(usuarios.hashContrasena, hashVerificado),
+            eq(usuarios.activo, true),
+          ),
+        )
+        .for('share');
+      if (!vigente) return false;
+      await tx.insert(sesiones).values({ ...sesion, hashToken: huella });
+      return true;
+    });
   }
 
   async buscarVigente(huella: string): Promise<SesionVigente | null> {

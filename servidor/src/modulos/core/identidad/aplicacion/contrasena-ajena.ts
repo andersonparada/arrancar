@@ -86,23 +86,39 @@ export class ContrasenaAjena {
     return 'recuperacion';
   }
 
-  private async exigirPropietarioEnTodas(
+  private async exigirPropietarioEnTodas(operador: Operador, restablecimiento: Restablecimiento): Promise<void> {
+    const impedimento = await this.impedimentoParaRecuperar(operador, restablecimiento);
+    if (impedimento) throw impedimento;
+  }
+
+  /**
+   * Por qué soporte no puede recuperar a este usuario con el alta terminada, o `null` si puede. Dentro de la unidad de
+   * trabajo en curso; lo usan el restablecimiento y la pantalla, para que ofrezca justo lo que se acepta.
+   */
+  async impedimentoParaRecuperar(
     { cuentaId }: Operador,
     { usuarioId, otrasCuentas, otras }: Restablecimiento,
-  ): Promise<void> {
-    const { propietarios, unidadDeTrabajo } = this.dependencias;
+  ): Promise<Error | null> {
+    const { propietarios } = this.dependencias;
     if (!(await propietarios.soportePuedeRecuperar(usuarioId, cuentaId))) {
-      if (otrasCuentas > 0) throw new UsuarioDeVariasCuentas(SOLO_EMPLEADO_EN_OTRA);
-      throw new SoporteSoloRecuperaAlPropietario();
+      return otrasCuentas > 0
+        ? new UsuarioDeVariasCuentas(SOLO_EMPLEADO_EN_OTRA)
+        : new SoporteSoloRecuperaAlPropietario();
     }
+    if (!(await this.puedeEnLasOtras(usuarioId, otras))) return new UsuarioDeVariasCuentas(SOLO_EMPLEADO_EN_OTRA);
+    // Una cuenta que no se puede revisar (inactiva) no se da por buena, y se dice que es por eso.
+    return otras.length !== otrasCuentas ? new UsuarioDeVariasCuentas(UNA_CUENTA_INACTIVA) : null;
+  }
+
+  private async puedeEnLasOtras(usuarioId: string, otras: readonly ContextoEmpresa[]): Promise<boolean> {
+    const { propietarios, unidadDeTrabajo } = this.dependencias;
     for (const otra of otras) {
       const puede = await unidadDeTrabajo.ejecutarEnOtraCuenta(otra, () =>
         propietarios.soportePuedeRecuperar(usuarioId, otra.cuentaId),
       );
-      if (!puede) throw new UsuarioDeVariasCuentas(SOLO_EMPLEADO_EN_OTRA);
+      if (!puede) return false;
     }
-    // Una cuenta que no se puede revisar (inactiva) no se da por buena, y se dice que es por eso.
-    if (otras.length !== otrasCuentas) throw new UsuarioDeVariasCuentas(UNA_CUENTA_INACTIVA);
+    return true;
   }
 
   private async deLaEmpresa(operador: Operador, { usuarioId, motivo }: Restablecimiento): Promise<ClaseDeCambioAjeno> {

@@ -3,6 +3,7 @@ import { usarSesion } from '../../almacenes/sesion';
 import { usarAvisos } from '../../almacenes/avisos';
 import { apiUsuarios, type Usuario } from '../../servicios/usuarios.api';
 import { usarFormulario } from '../usar-formulario';
+import { recargandoSiTerminoElAlta } from './alta-para-soporte';
 
 const sinCambio = () => ({
   abierta: false,
@@ -25,7 +26,7 @@ function datosDelCambio({ contrasena, contrasenaActual, motivo }: CambioEscrito,
 }
 
 /** La ventana para darle una contraseña nueva a un usuario (quien cambia la suya escribe la actual); cierra sus sesiones abiertas. */
-export function usarCambioDeContrasena() {
+export function usarCambioDeContrasena(recargar: () => Promise<void> = async () => {}) {
   const avisos = usarAvisos();
   const sesion = usarSesion();
   const { enviando, errores, enviar } = usarFormulario();
@@ -37,13 +38,16 @@ export function usarCambioDeContrasena() {
     errores.value = {};
   }
 
+  const cerrarYRecargar = async () => {
+    cambio.abierta = false;
+    await recargar();
+  };
+
   async function guardar(): Promise<void> {
     const usuario = cambio.usuario;
-    if (
-      !usuario ||
-      !(await enviar(() => apiUsuarios.cambiarContrasena(usuario.id, datosDelCambio(cambio, esLaPropia.value))))
-    )
-      return;
+    if (!usuario) return;
+    const cambiar = () => apiUsuarios.cambiarContrasena(usuario.id, datosDelCambio(cambio, esLaPropia.value));
+    if (!(await enviar(recargandoSiTerminoElAlta(cambiar, cerrarYRecargar)))) return;
     avisos.exito('Contraseña cambiada. El usuario deberá volver a iniciar sesión.');
     cambio.abierta = false;
   }

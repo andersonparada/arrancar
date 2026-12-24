@@ -7,6 +7,8 @@ export interface PropietariosDeLaCuenta extends EstadoDelAlta {
    * contraseña después del alta.
    */
   soportePuedeRecuperar(usuarioId: string, cuentaId: string): Promise<boolean>;
+  /** Los de la cuenta que cumplen `soportePuedeRecuperar`, en una sola consulta. */
+  recuperablesPorSoporte(cuentaId: string): Promise<string[]>;
   tieneAccesoTotal(usuarioId: string, cuentaId: string): Promise<boolean>;
   debeEstrenarAlguna(usuarioId: string): Promise<boolean>;
   /** Toma las cuentas en exclusiva hasta el final de la transacción, antes de leer al usuario. */

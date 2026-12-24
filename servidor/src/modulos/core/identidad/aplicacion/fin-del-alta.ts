@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type { Auditoria } from '../../compartido/aplicacion/auditoria.js';
 import type { ContextoEmpresa } from '../../compartido/aplicacion/contexto-empresa.js';
 import type { Operador } from '../../compartido/aplicacion/operador.js';
@@ -7,7 +6,6 @@ import { Identificador } from '../../compartido/dominio/identificador.js';
 import type { Usuario } from '../dominio/usuario.js';
 import { auditarContrasena } from './auditoria-de-contrasena.js';
 import type { AvisoAlPropietario } from './puertos/aviso-al-propietario.js';
-import type { CifradorDeContrasenas } from './puertos/cifrador-de-contrasenas.js';
 import type { PropietariosDeLaCuenta } from './puertos/propietarios-de-la-cuenta.js';
 import type { RepositorioUsuarios } from './puertos/repositorio-usuarios.js';
 
@@ -15,7 +13,6 @@ interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioUsuarios;
   propietarios: PropietariosDeLaCuenta;
-  cifrador: CifradorDeContrasenas;
   auditoria: Auditoria;
   aviso: AvisoAlPropietario;
 }
@@ -24,6 +21,11 @@ interface Dependencias {
 export interface CambioDelPropietario {
   usuario: Usuario;
   otras: readonly ContextoEmpresa[];
+  /**
+   * El hash de un valor que nadie conoce, para anular a los demás. Se calcula antes de la transacción: uno por usuario,
+   * con la cuenta tomada, hacía esperar a toda escritura de usuarios y roles.
+   */
+  hashInservible: string;
 }
 
 export interface FinDelAltaProvocado {
@@ -57,9 +59,10 @@ export class FinDelAlta {
     return { consecuencias: { terminoElAlta: true, avisadoPorCorreo }, anulados };
   }
 
-  private cerrarEn(operador: Operador, cuentaId: string, { usuario, otras }: CambioDelPropietario) {
+  private cerrarEn(operador: Operador, cuentaId: string, cambio: CambioDelPropietario) {
+    const { usuario, otras } = cambio;
     const cerrar = async (alli: Operador) => ({
-      anulados: await this.anularLasDe(cuentaId, usuario.id.valor),
+      anulados: await this.anularLasDe(cuentaId, cambio),
       avisado: await this.dependencias.aviso.avisar(alli, { suceso: 'fin_del_alta', usuario }),
     });
     if (cuentaId === operador.cuentaId) return cerrar(operador);
@@ -68,22 +71,22 @@ export class FinDelAlta {
     return this.dependencias.unidadDeTrabajo.ejecutarEnOtraCuenta(otra, () => cerrar(alli));
   }
 
-  private async anularLasDe(cuentaId: string, propietarioId: string): Promise<string[]> {
+  private async anularLasDe(cuentaId: string, { usuario, hashInservible }: CambioDelPropietario): Promise<string[]> {
     const usuarios = await this.dependencias.repositorio.idsDeLaCuenta(cuentaId);
     const anulados: string[] = [];
-    for (const id of usuarios.filter((id) => id !== propietarioId)) {
-      if (await this.anular(id)) anulados.push(id);
+    for (const id of usuarios.filter((id) => id !== usuario.id.valor)) {
+      if (await this.anular(id, hashInservible)) anulados.push(id);
     }
     return anulados;
   }
 
   /** @returns si se anuló. */
-  private async anular(usuarioId: string): Promise<boolean> {
-    const { repositorio, cifrador, auditoria } = this.dependencias;
+  private async anular(usuarioId: string, hashInservible: string): Promise<boolean> {
+    const { repositorio, auditoria } = this.dependencias;
     const usuario = (await repositorio.buscarParaModificar(Identificador.desde(usuarioId)))!;
     if (usuario.esSuperacceso) return false;
-    // Un valor que nadie conoce: la que había deja de servir.
-    usuario.ponerContrasenaTemporal(await cifrador.cifrar(randomUUID()));
+    // La que había deja de servir.
+    usuario.ponerContrasenaTemporal(hashInservible);
     await repositorio.actualizarContrasena(usuario);
     const detalle = { porSiMismo: false, anuladaAlTerminarElAlta: true };
     await auditarContrasena(auditoria, { usuario, detalle });
