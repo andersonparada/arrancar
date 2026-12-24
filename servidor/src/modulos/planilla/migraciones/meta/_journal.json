@@ -799,6 +799,13 @@
       "when": 1798067841489,
       "tag": "0113_pl_dia_6a_corregir_y_anular",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1798070115006,
+      "tag": "0114_pl_dia_6b_completar_pendientes",
+      "breakpoints": true
     }
   ]
 }

@@ -4,9 +4,14 @@ import type { RenglonDeLaPersona } from './persona-del-dia.js';
 /** Lo que se sabe se paga; lo que no, se guarda y espera (PL-DIA §1.2). Nunca se paga cero ni un precio común. */
 export type PrecioQueFalta = 'sin_precio' | 'sin_jornal';
 
-/** A quien tiene sueldo, una labor que no se suma al día ni es por hora ya se la cubre el sueldo. */
-export const loCubreElSueldo = (persona: PersonaDelDia, { forma, seSumaAlDia }: RenglonDeLaPersona): boolean =>
-  conSueldo(persona) && !seSumaAlDia && forma !== 'hora';
+/**
+ * A quien tiene sueldo se le cubre toda labor que no se suma al día y, en las labores por hora, todo lo que no pasa de su
+ * jornada: ahí no hay precio que pedir.
+ */
+export function loCubreElSueldo(persona: PersonaDelDia, renglon: RenglonDeLaPersona): boolean {
+  if (!conSueldo(persona)) return false;
+  return renglon.forma === 'hora' ? renglon.horasExtraDeLaLabor === 0 : !renglon.seSumaAlDia;
+}
 
 export function precioQueFalta(persona: PersonaDelDia, renglon: RenglonDeLaPersona): PrecioQueFalta | null {
   if (loCubreElSueldo(persona, renglon)) return null;

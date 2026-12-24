@@ -45,11 +45,15 @@ const pagoDelDia = (persona: PersonaDelDia, { deLaForma, precio }: RenglonDeLaPe
     : { conceptoId: deLaForma.conceptoId, precio: precio?.precio ?? null };
 
 /** Las tarjetas por día del mismo precio se pagan con una sola novedad, con la suma. */
-function deLosDias({ persona, partes }: PersonaPartida, plan: NovedadesDeLaPersona): void {
+function deLosDias(
+  { persona, partes }: PersonaPartida,
+  plan: NovedadesDeLaPersona,
+  cuales?: ReadonlySet<number>,
+): void {
   if (conSueldo(persona)) return;
   const porPrecio = new Map<string, number>();
   persona.renglones.forEach((r, i) => {
-    if (r.forma !== 'dia' || esperaUnDato(persona, r)) return;
+    if (r.forma !== 'dia' || esperaUnDato(persona, r) || cuales?.has(i) === false) return;
     const { conceptoId, precio } = pagoDelDia(persona, r);
     const llave = `${conceptoId}|${precio ?? ''}`;
     let posicion = porPrecio.get(llave);
@@ -108,12 +112,46 @@ function deLaAsistencia(partida: PersonaPartida, plan: NovedadesDeLaPersona, con
   }
 }
 
+const laCortoLaEmpresa = ({ persona, partes }: PersonaPartida): boolean =>
+  partes.trabajada < DIA_ENTERO && persona.causa !== 'acordado' && !conSueldo(persona);
+
+/** Lo que nace de cada labor elegida, sin lo que nace de la asistencia. */
+function deLasLabores(
+  partida: PersonaPartida,
+  conceptos: ConceptosDelDia,
+  cuales?: ReadonlySet<number>,
+): NovedadesDeLaPersona {
+  const plan: NovedadesDeLaPersona = { novedades: [], pagaA: partida.persona.renglones.map(() => null) };
+  deLosDias(partida, plan, cuales);
+  partida.persona.renglones.forEach((r, i) => {
+    if (cuales?.has(i) === false) return;
+    if (r.forma === 'hora') deLasHoras(partida, { r, i }, { plan, conceptos });
+    if (r.forma === 'destajo') deLaTarea(partida, { r, i }, plan);
+  });
+  return plan;
+}
+
+/**
+ * Las novedades de las labores que esperaban un precio (§8.4). Lo demás del día ya se pagó; si lo cortó la empresa, las
+ * nuevas también garantizan el día entero.
+ */
+export function novedadesDeLosRenglones(
+  partida: PersonaPartida,
+  conceptos: ConceptosDelDia,
+  cuales: ReadonlySet<number>,
+): NovedadesDeLaPersona {
+  const plan = deLasLabores(partida, conceptos, cuales);
+  if (laCortoLaEmpresa(partida)) for (const novedad of plan.novedades) novedad.parteGarantizada = DIA_ENTERO;
+  return plan;
+}
+
 /**
  * Día que cortó la empresa (§6.4): si todo iba a su jornal, esa novedad sube a un día; si no, las suyas garantizan el día
  * entero y el mínimo completa lo que falte.
  */
-function completarElDia({ persona, partes }: PersonaPartida, plan: NovedadesDeLaPersona): void {
-  if (partes.trabajada >= DIA_ENTERO || persona.causa === 'acordado' || conSueldo(persona)) return;
+function completarElDia(partida: PersonaPartida, plan: NovedadesDeLaPersona): void {
+  if (!laCortoLaEmpresa(partida)) return;
+  const { persona } = partida;
   const suJornal = plan.novedades.filter((n) => n.clase === 'dias' && n.precio === null);
   const otras = persona.renglones.some(
     (r) => !r.deLaForma.seSumaAlDia && !(r.forma === 'dia' && r.deLaForma.usaJornalDeLaPersona),
@@ -127,12 +165,7 @@ function completarElDia({ persona, partes }: PersonaPartida, plan: NovedadesDeLa
 
 /** Qué novedades nacen del día de una persona presente (§6.5). */
 export function novedadesDeLaPersona(partida: PersonaPartida, conceptos: ConceptosDelDia): NovedadesDeLaPersona {
-  const plan: NovedadesDeLaPersona = { novedades: [], pagaA: partida.persona.renglones.map(() => null) };
-  deLosDias(partida, plan);
-  partida.persona.renglones.forEach((r, i) => {
-    if (r.forma === 'hora') deLasHoras(partida, { r, i }, { plan, conceptos });
-    if (r.forma === 'destajo') deLaTarea(partida, { r, i }, plan);
-  });
+  const plan = deLasLabores(partida, conceptos);
   deLaAsistencia(partida, plan, conceptos);
   completarElDia(partida, plan);
   return plan;

@@ -15,6 +15,11 @@ import { AnularPrecioDeLabor } from '../aplicacion/casos-uso/precios-de-labor/an
 import { ListarPreciosQueNoAlcanzan } from '../aplicacion/casos-uso/precios-de-labor/listar-precios-que-no-alcanzan.js';
 import { ListarPreciosDeLabor } from '../aplicacion/casos-uso/precios-de-labor/listar-precios.js';
 import type { DependenciasDePrecios } from '../aplicacion/casos-uso/precios-de-labor/dependencias-de-precios.js';
+import { CompletarPendientesDePrecio } from '../aplicacion/casos-uso/precios-de-labor/completar-pendientes.js';
+import { ConsultasDeDiasDrizzle } from '../infraestructura/persistencia/consultas-de-dias.drizzle.js';
+import { ConsultasDeJornadasDrizzle } from '../infraestructura/persistencia/consultas-de-jornadas.drizzle.js';
+import { PendientesDePrecioDrizzle } from '../infraestructura/persistencia/pendientes-de-precio.drizzle.js';
+import { RepositorioDeNovedadesDrizzle } from '../infraestructura/persistencia/repositorio-de-novedades.drizzle.js';
 import { MinimosDeLaLey } from '../aplicacion/minimos-de-labores.js';
 import { FormasDeLaborControlador } from '../http/formas-de-labor.controlador.js';
 import { LaboresControlador } from '../http/labores.controlador.js';
@@ -43,6 +48,13 @@ function dependenciasDeLabores(): DependenciasDePrecios {
     localidades: new lecturas.LocalidadesDeLaboresDrizzle(),
     sembrar: new SembrarConceptosDeLey(new RepositorioConceptosDrizzle()),
     minimos: new MinimosDeLaLey(lectorDeCifras, new RepositorioDeDatosPatronalesDrizzle()),
+    pendientes: new CompletarPendientesDePrecio({
+      pendientes: new PendientesDePrecioDrizzle(),
+      consultas: new ConsultasDeDiasDrizzle(),
+      precios: new RepositorioDePreciosDeLaborDrizzle(),
+      novedades: new RepositorioDeNovedadesDrizzle(),
+      jornadas: new ConsultasDeJornadasDrizzle(),
+    }),
   };
 }
 

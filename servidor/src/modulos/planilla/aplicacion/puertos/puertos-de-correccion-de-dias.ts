@@ -10,11 +10,15 @@ export interface DiaGuardado extends filas.FilaDeDia {
   motivoDeAnulacion: string | null;
 }
 
-export type RevisionGuardada = filas.FilaDeRevision & { estado: dia.EstadoDeRevision };
+export type RevisionGuardada = filas.FilaDeRevision & {
+  estado: dia.EstadoDeRevision;
+  atencion: dia.AtencionDeRevision | null;
+};
+export type AsistenciaGuardada = filas.FilaDeAsistencia & { sinTrabajoAsignado: boolean };
 
 /** Lo vigente de un día. */
 export interface DetalleDelDia {
-  asistencias: filas.FilaDeAsistencia[];
+  asistencias: AsistenciaGuardada[];
   tarjetas: filas.FilaDeTarjeta[];
   renglones: filas.FilaDeRenglon[];
   revisiones: RevisionGuardada[];

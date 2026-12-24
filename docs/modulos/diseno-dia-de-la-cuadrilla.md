@@ -1488,7 +1488,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-5a (se une con 5b) | **Hecho (2026-12-23), ver §19.6.** Las seis tablas del día con sus funciones y disparadores; preparar y guardar, con causa por persona, horas extra, total del grupo y cruce con jornadas. Casos 25 y 28 | Servidor | PL-DIA-2a, PL-DIA-3 | Demo, bloque 1 |
 | PL-DIA-5b (se une con 5a), **hecho** (§19.7) | Clave con contenido, borrador, alta de personas desde el día, pendientes (también la cantidad en blanco) y revisiones; bloqueo al calcular y aprobar; los dos papeles de intervinientes. Casos 29 a 31, sin el recargo | Servidor | PL-DIA-5a | Demo, bloque 1 |
 | PL-DIA-6a | **Hecho (2026-12-23), ver §19.8.** Corregir y anular, con las personas que no se ven y el motivo solo cuando toca | Servidor | PL-DIA-5b | Demo, bloque 1 |
-| PL-DIA-6b | Completar precios pendientes, atender revisiones y «No se le dio trabajo» | Servidor | PL-DIA-5b | Demo, bloque 1 |
+| PL-DIA-6b | **Hecho (2026-12-23), ver §19.9.** Completar precios pendientes, atender revisiones y «No se le dio trabajo» | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-7a | Pantalla del día en celular y escritorio, sin Cultivos: quién vino, causa, horas de más, labores, «Total del grupo» y sumas | Cliente | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-7b | Envío, reintento, borrador, tira de la semana, corregir, alta de personas; pendientes y su atención en la planilla; precios pendientes; menú del caporal | Cliente | PL-DIA-4, PL-DIA-6a, PL-DIA-6b, PL-DIA-7a | Demo, bloque 1 |
 | PL-DIA-8a | Cultivos: columnas, orden de lugares (siembra y un lote), orden de registrar labores, cambiar gente conservando la labor, enlace de tipos de labor, reportes de jornales y DPI fuera; «De Planilla» y su fecha solo por instalación, y el rechazo `siembra_se_anota_en_cultivos` | Servidor | PL-DIA-6a, CC-3, CU-CT-c, CU-5de | Demo, bloque 1 |
@@ -1842,6 +1842,38 @@ Pendientes:
 - Completar precios, atender revisiones y «No se le dio trabajo»: PL-DIA-6b.
 
 ---
+
+### 19.9 PL-DIA-6b, hecho (2026-12-23)
+
+Solo servidor. Migración `0114_pl_dia_6b_completar_pendientes` (la función `planilla.renglones_sin_precio`, que cuenta sin mostrar).
+
+- **Precios pendientes (§8.4):** al poner un precio (`POST /planilla/precios-de-labor`) se completan, en la misma transacción, los
+  renglones que lo esperaban desde su vigencia y donde rige, con sus novedades; auditoría `corregir` sobre el precio con cuántos fueron.
+  Avisos `pendientes_completados`, `se_pagara_aparte` y `pendientes_fuera_de_alcance` (solo cuántos, sin finca ni nombres).
+- **Cantidades pendientes:** se completan corrigiendo el día (6a); no hay ruta aparte.
+- **`GET …/dias-de-cuadrilla/pendientes`** (permiso de ver el día): precios que faltan por labor y finca, y lo que hay por completar o
+  atender por persona (`sin_cantidad`, `sin_jornal`, `sin_labor`, `por_revisar`). Sin importes; hasta 500 filas de cada lista.
+- **Atender (`POST …/revisiones/:id/atender`)** y **«No se le dio trabajo» (`POST …/asistencias/:id/sin-trabajo`)** piden editar el día y
+  `planilla.montos.ver`, llevan motivo, suben la versión del día y quedan en auditoría como `confirmar`.
+- «Pagar como horas extra» solo para horas sobre el máximo o en labor peligrosa, nunca en asueto o descanso. «Se pagó aparte» señala un
+  monto **anotado a mano**, vigente, de la persona y sin usar, o crea uno nuevo. Un monto atado a una revisión no se anula.
+- «No se le dio trabajo» es solo de quien cobra por tarea, vino el día entero y no tiene labores; paga el mínimo de ese día en la
+  proporción de su jornada, hacia arriba al centavo. Se rechaza en asueto o descanso.
+- Contingencia `trabajo_por_revisar` (§8.5): revisiones pendientes de una fecha que ya cubre una planilla ordinaria aprobada o pagada.
+- A quien tiene sueldo y está en una labor por hora sin horas extra no se le pide precio.
+- Probado: finiquito con un domingo trabajado sin atender, y que el caporal que solo anotó el día no aprueba.
+
+Decisiones tomadas al programar:
+
+- Completar va en una sola transacción; con muchos renglones las escrituras van por partes de 500 (no en varias transacciones).
+- El monto señalado debe ser de origen manual (más estricto que el diseño), para no pagar dos veces lo que viene de otra parte.
+- Completar un precio no sube la versión de los días.
+
+Pendiente:
+
+- Las pantallas: PL-DIA-7b.
+- El recargo del asueto trabajado: PL-ASU. Mientras tanto se paga con «Se pagó aparte».
+- `sin_jornal` se resuelve dando el jornal en la condición y guardando de nuevo el día; no lo completa un precio.
 
 ## 20. Límites de este diseño
 

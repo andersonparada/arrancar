@@ -8124,3 +8124,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   distinto y se anula, con rastro. Lo que ya está en una planilla no cambia; quien no ve a alguien del día no lo toca; el motivo se pide solo a
   quien corrige lo de otro o con la planilla ya calculada; con el finiquito aprobado se guarda y se avisa. Decisiones y pendientes en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.8.
+- **2026-12-23 — Planilla PL-DIA-6b (lo pendiente del día de la cuadrilla; servidor).** Al poner un precio se completa lo que lo esperaba;
+  la oficina atiende lo que quedó por revisar (como horas extra o pagado aparte) y marca «No se le dio trabajo», que paga el mínimo del día;
+  lo no atendido de planillas cerradas sale en la contingencia laboral. Decisiones y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.9.

@@ -1,0 +1,46 @@
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { revisionYaAtendida } from '../../../dominio/dias-de-cuadrilla/errores-de-dia.js';
+import type { RespuestaDeDia } from '../../dto/dia-de-cuadrilla.dto.js';
+import { abrirParaLaOficina } from './cambio-de-la-oficina.js';
+import type { DependenciasDeAtencion } from './dependencias-de-dias.js';
+import { pagarAparte, pagarComoExtra, type PagoAparte, type PorPagar } from './pago-de-la-revision.js';
+
+export type SolicitudDeAtencion = { revisionId: string; motivo: string } & (
+  { atencion: 'pagada_como_extra' } | { atencion: 'pagada_aparte'; pago: PagoAparte }
+);
+
+export class AtenderRevisionDelDia {
+  constructor(private readonly dependencias: DependenciasDeAtencion) {}
+
+  /**
+   * Atiende algo que quedó por revisar y crea (o señala) lo que lo paga, todo en una transacción. Quien atiende queda como
+   * interviniente de la planilla que lo pague y el día sube de versión.
+   * @throws RecursoNoEncontrado, DiaNoSePuedeGuardar, ConceptoNoSirveParaLaNovedad
+   */
+  ejecutar(operador: Operador, solicitud: SolicitudDeAtencion): Promise<RespuestaDeDia> {
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const diaId = await this.dependencias.atencion.diaDeLaRevision(solicitud.revisionId);
+      if (!diaId) throw new RecursoNoEncontrado('La revisión');
+      const dia = await abrirParaLaOficina(this.dependencias, operador, {
+        diaId,
+        asistenciaId: ({ detalle }) => detalle.revisiones.find((r) => r.id === solicitud.revisionId)?.asistenciaId,
+      });
+      const revision = dia.leido.detalle.revisiones.find((r) => r.id === solicitud.revisionId)!;
+      if (revision.estado !== 'pendiente') throw revisionYaAtendida();
+      const novedadId = await this.pagar(operador, solicitud, { revision, dia });
+      await this.dependencias.atencion.atender(revision.id, {
+        atencion: solicitud.atencion,
+        motivo: solicitud.motivo,
+        usuarioId: operador.usuarioId,
+        novedadId,
+      });
+      return dia.cerrar(solicitud.motivo);
+    });
+  }
+
+  private pagar(operador: Operador, solicitud: SolicitudDeAtencion, porPagar: PorPagar): Promise<string> {
+    if (solicitud.atencion === 'pagada_como_extra') return pagarComoExtra(this.dependencias, operador, porPagar);
+    return pagarAparte(this.dependencias, operador, { ...porPagar, pago: solicitud.pago });
+  }
+}

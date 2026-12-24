@@ -83,16 +83,75 @@ describe('quien anotó en otra finca', () => {
   }, 60_000);
 });
 
-describe('finiquito con días de cuadrilla', () => {
-  const terminar = async (trabajadorId: string) => {
-    const respuesta = await de.cuenta.propietario.post(`/api/planilla/trabajadores/${trabajadorId}/terminar`, {
-      confirmoSinInamovilidad: true,
-      confirmoRenunciaEscritaYVoluntaria: true,
-      fechaDeFin: FIN,
-      causaDeFin: 'fin_de_plazo_u_obra',
+const terminarEl = async (trabajadorId: string, fechaDeFin: string) => {
+  const respuesta = await de.cuenta.propietario.post(`/api/planilla/trabajadores/${trabajadorId}/terminar`, {
+    confirmoSinInamovilidad: true,
+    confirmoRenunciaEscritaYVoluntaria: true,
+    fechaDeFin,
+    causaDeFin: 'fin_de_plazo_u_obra',
+  });
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBeLessThan(300);
+};
+
+describe('quien solo anotó el día', () => {
+  it('el caporal que anotó no aprueba la planilla que paga lo que anotó', async () => {
+    const persona = de.gente[5]!;
+    const caporal = await crearUsuarioConPermisos(entorno, de.cuenta, {
+      nombres: 'Caporal',
+      apellidos: 'Que anota',
+      permisos: [
+        ...PERMISOS_DE_APROBAR,
+        'planilla.dias-de-cuadrilla.ver',
+        'planilla.dias-de-cuadrilla.crear',
+        'planilla.grupos-de-pago.ver-todos',
+        'empresas.localidades.ver-todas',
+      ],
     });
-    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBeLessThan(300);
-  };
+    const cuadrillaId = await dias.nuevaCuadrilla(de.cuenta, de.escenario);
+    const cuerpo = dias.cuerpoDelDia(de.escenario, {
+      cuadrillaId,
+      fecha: '2026-03-31',
+      personas: [dias.presente(persona)],
+      tarjetas: [dias.tarjeta(de.formas.porDia, [persona])],
+    });
+    expect((await caporal.post(dias.RUTA_DE_DIAS, cuerpo)).estado).toBe(201);
+    const planilla = await crearPlanillaDeLaSemana(de.cuenta, de.escenario, 4);
+    await calculada(de.cuenta.propietario, planilla.id);
+
+    const delCaporal = await aprobar(caporal, planilla.id);
+    const deOtro = await aprobar(aprobador, planilla.id);
+
+    expect(delCaporal.cuerpo.error?.codigo, JSON.stringify(delCaporal.cuerpo)).toBe('interviniente_no_puede_aprobar');
+    expect(deOtro.estado, JSON.stringify(deOtro.cuerpo)).toBe(200);
+  }, 60_000);
+});
+
+describe('finiquito con un domingo trabajado', () => {
+  it('deja fuera a quien tiene el domingo sin atender hasta que se atiende', async () => {
+    const persona = de.gente[6]!;
+    const DOMINGO = '2026-03-29';
+    await terminarEl(persona, DOMINGO);
+    await anotar({ fecha: DOMINGO, persona, forma: de.formas.porDia });
+    const finiquito = await de.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {
+      grupoDePagoId: de.escenario.grupoDePagoId,
+      desde: DOMINGO,
+      hasta: DOMINGO,
+    });
+
+    const calculo = await de.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${finiquito.cuerpo.id}/calcular`, {});
+
+    const [sinAtender] = await comoPropietario<{ n: string }>(
+      `select count(*) as n from planilla.revisiones_del_dia where trabajador_id = $1 and estado = 'pendiente'`,
+      [persona],
+    );
+    expect(sinAtender!.n).toBe('1');
+    expect(JSON.stringify(calculo.cuerpo)).toContain('finiquito_con_salarios_pendientes');
+    expect(JSON.stringify(calculo.cuerpo)).toContain('días de cuadrilla');
+  }, 90_000);
+});
+
+describe('finiquito con días de cuadrilla', () => {
+  const terminar = (trabajadorId: string) => terminarEl(trabajadorId, FIN);
 
   async function ordinariaAprobada(personas: string[]) {
     const { id } = await crearPlanillaDeLaSemana(de.cuenta, de.escenario, 0);

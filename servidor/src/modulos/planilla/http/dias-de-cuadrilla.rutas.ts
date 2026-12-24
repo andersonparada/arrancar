@@ -66,6 +66,30 @@ function rutasDeUnDia(app: Aplicacion, controlador: DiasDeCuadrillaControlador) 
   });
 }
 
+/** Lo que la oficina atiende: ve importes, así que además de editar el día pide ver montos. */
+function rutasDeLaOficina(app: Aplicacion, controlador: DiasDeCuadrillaControlador) {
+  const params = z.object({ id: z.uuid() });
+  const oficina = () => [
+    proteger({ permiso: 'planilla.dias-de-cuadrilla.editar' }),
+    proteger({ permiso: 'planilla.montos.ver' }),
+  ];
+  app.get(`${RUTA}/pendientes`, {
+    schema: { tags: etiquetas },
+    preHandler: proteger({ permiso: 'planilla.dias-de-cuadrilla.ver' }),
+    handler: controlador.pendientes,
+  });
+  app.post(`${RUTA}/revisiones/:id/atender`, {
+    schema: { tags: etiquetas, params, body: esquemas.esquemaAtencion },
+    preHandler: oficina(),
+    handler: controlador.atender,
+  });
+  app.post(`${RUTA}/asistencias/:id/sin-trabajo`, {
+    schema: { tags: etiquetas, params, body: esquemas.esquemaSinTrabajo },
+    preHandler: oficina(),
+    handler: controlador.sinTrabajo,
+  });
+}
+
 export function rutasDiasDeCuadrilla(controlador: DiasDeCuadrillaControlador): FastifyPluginAsyncZod {
   return async (app) => {
     app.get(`${RUTA}/pantalla`, {
@@ -79,6 +103,7 @@ export function rutasDiasDeCuadrilla(controlador: DiasDeCuadrillaControlador): F
       handler: controlador.guardar,
     });
     rutasDeUnDia(app, controlador);
+    rutasDeLaOficina(app, controlador);
     rutasDelBorrador(app, controlador);
     rutasDeLasAltas(app, controlador);
   };

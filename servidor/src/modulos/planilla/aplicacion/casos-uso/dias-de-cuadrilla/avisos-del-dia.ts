@@ -29,7 +29,11 @@ const YA_NO_SE_PAGA = {
   mensaje: 'La planilla de esa fecha ya está cerrada: lo que quitó no estaba en ella y ya no se pagará.',
 };
 
-function dePlanillas({ planillas, soloQuita }: DatosDeLosAvisos): AvisoDelDia[] {
+/** Lo que conviene saber de las planillas de esa fecha al anotar o cambiar algo. */
+export function avisosDePlanillas({
+  planillas,
+  soloQuita,
+}: Pick<DatosDeLosAvisos, 'planillas' | 'soloQuita'>): AvisoDelDia[] {
   const estados = new Set(planillas.map(({ estado }) => estado));
   const avisos: AvisoDelDia[] = [];
   if (estados.has('calculada')) {
@@ -132,7 +136,7 @@ export async function avisosDelDia(
     ...(await deAusencias(dependencias, datos)),
     ...deDuplicados(datos),
     ...deOtroGrupo,
-    ...dePlanillas(datos),
+    ...avisosDePlanillas(datos),
     ...(await deAtraso(dependencias, operador, datos.fecha)),
     ...(await deTareas(dependencias, datos)),
   ];

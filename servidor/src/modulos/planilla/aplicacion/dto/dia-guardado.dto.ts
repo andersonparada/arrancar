@@ -3,6 +3,9 @@ import type { PlanillaQueLaTomo } from '../../dominio/dias-de-cuadrilla/errores-
 import type { SolicitudDeDia } from './dia-de-cuadrilla.dto.js';
 
 export interface PersonaDelDiaGuardado {
+  /** Con él se marca «No se le dio trabajo». */
+  asistenciaId: string;
+  sinTrabajoAsignado: boolean;
   trabajadorId: string;
   nombre: string;
   codigo: string;
@@ -14,7 +17,13 @@ export interface PersonaDelDiaGuardado {
   conSueldo: boolean;
   /** Con valor, sale con candado: no se puede cambiar desde el día. */
   enPlanilla: PlanillaQueLaTomo | null;
-  revisiones: { causa: dia.CausaDeRevision; estado: dia.EstadoDeRevision }[];
+  revisiones: {
+    id: string;
+    causa: dia.CausaDeRevision;
+    estado: dia.EstadoDeRevision;
+    atencion: dia.AtencionDeRevision | null;
+    horas: string | null;
+  }[];
 }
 
 export interface TarjetaDelDiaGuardado {

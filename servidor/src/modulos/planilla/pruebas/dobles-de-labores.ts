@@ -153,6 +153,10 @@ export function escenarioDeLabores() {
     localidades: { visibles: async () => escenario.localidades },
     sembrar: { ejecutar: async () => {} },
     minimos: minimosDe(escenario),
+    pendientes: {
+      tomarDias: async () => undefined,
+      completar: async () => ({ renglones: 0, sinVer: 0, enPlanillaCerrada: false }),
+    },
   };
   return { escenario, labores, precios, auditoria, dependencias };
 }
