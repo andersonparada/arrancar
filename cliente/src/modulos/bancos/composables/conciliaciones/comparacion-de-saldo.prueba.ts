@@ -8,6 +8,11 @@ describe('normalizarMonto', () => {
   it('quita comas, espacios y la Q', () => {
     expect(normalizarMonto(' Q 1,250.50 ')).toBe('1250.50');
   });
+  it('no adivina una coma mal puesta', () => {
+    expect(normalizarMonto('1250,50')).toBeNull();
+    expect(normalizarMonto('1,5')).toBeNull();
+    expect(normalizarMonto('10,00.5')).toBeNull();
+  });
   it('acepta negativos y enteros', () => {
     expect(normalizarMonto('-15')).toBe('-15');
   });

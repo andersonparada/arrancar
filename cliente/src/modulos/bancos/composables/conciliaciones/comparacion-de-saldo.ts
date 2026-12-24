@@ -1,4 +1,5 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import { aCentavos, deCentavos } from '../comunes/centavos';
 
@@ -14,10 +15,10 @@ export interface DatosParaTerminar {
 
 /**
  * Pasa lo que escribió el usuario (por ejemplo `1,250.5`) a texto con el formato de la API (`1250.5`), o `null` si
- * está vacío o no es un importe válido de hasta 2 decimales.
+ * está vacío o no es un importe válido de hasta 2 decimales. La coma solo se quita si separa miles: «1,5» no es 15.
  */
 export function normalizarMonto(texto: string): string | null {
-  const limpio = texto.replace(/[\s,Q]/gi, '');
+  const limpio = sinMiles(texto).trim();
   return /^-?\d+(\.\d{1,2})?$/.test(limpio) ? limpio : null;
 }
 

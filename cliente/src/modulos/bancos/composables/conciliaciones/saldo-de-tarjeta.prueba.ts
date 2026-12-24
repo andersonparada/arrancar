@@ -28,6 +28,7 @@ describe('delEmisorALibros', () => {
 
   it('no inventa un importe cuando lo escrito no sirve', () => {
     expect(delEmisorALibros('abc')).toBeNull();
+    expect(delEmisorALibros('1250,50')).toBeNull();
     expect(delEmisorALibros('')).toBeNull();
   });
 });

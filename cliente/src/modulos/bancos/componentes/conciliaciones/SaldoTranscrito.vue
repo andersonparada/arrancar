@@ -6,6 +6,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { errorDeNumeroEscrito } from '@/modulos/core/utilidades/numero-escrito';
 import {
   compararSaldo,
   normalizarMonto,
@@ -51,7 +52,11 @@ const textoDeLaDiferencia = computed(() => {
     : textoDeDiferencia(diferencia, moneda.value);
 });
 const errorVisible = computed(
-  () => props.error ?? (formatoInvalido.value ? 'Escriba el saldo como 1250.50 (hasta 2 decimales).' : undefined),
+  () =>
+    props.error ??
+    (formatoInvalido.value
+      ? (errorDeNumeroEscrito(texto.value) ?? 'Escriba el saldo como 1250.50 (hasta 2 decimales).')
+      : undefined),
 );
 
 /** Guarda si el texto es un importe válido (o vacío, que borra) y cambió respecto de lo guardado. */
@@ -81,6 +86,8 @@ const moneda = usarMonedaDeLaCuenta();
         <div class="min-w-0 flex-1 basis-48">
           <CampoTexto
             v-model="texto"
+            tipo="number"
+            modo-de-entrada="text"
             :etiqueta="esTarjeta ? 'Saldo por pagar que dice el emisor (Q)' : 'Saldo final que muestra el banco (Q)'"
             sin-correccion
             :error="errorVisible"
