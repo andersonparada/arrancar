@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { construirAplicacion } from '../aplicacion.js';
 import { configuracion } from '../configuracion.js';
 import { grupoConexiones } from '../modulos/core/base-datos/conexion.js';
@@ -8,7 +10,8 @@ import { definicionesModulos } from '../modulos/indice.js';
 import type { CalendarioDeLaDemo } from './calendario.js';
 import { cargarDemo, comprobar } from './carga.js';
 import { SesionesDeDemo } from './cliente.js';
-import { exigirAplicacionEnLaDemo } from './entorno.js';
+import { CARPETA_DE_DEMO, exigirAplicacionEnLaDemo } from './entorno.js';
+import { libroDeCuentas } from './oficina/nomenclatura.js';
 
 /*
  * Lo que necesita la aplicación ya configurada: este archivo solo se importa **después** de `aplicarEntorno`,
@@ -41,6 +44,8 @@ export async function cargarEnLaBase(contrasena: string, calendario: CalendarioD
   await conLaAplicacion(async (app) => {
     await sembrarSuperacceso({ ...soporte, urlDelPropietario: configuracion.DATABASE_URL_PROPIETARIO! });
     await cargarDemo(app, { soporte, contrasena }, calendario);
+    // La nomenclatura que se importó a la oficina queda a mano, para enseñarla o reutilizarla.
+    await writeFile(resolve(CARPETA_DE_DEMO, 'nomenclatura-de-la-oficina.xlsx'), await libroDeCuentas());
   });
 }
 

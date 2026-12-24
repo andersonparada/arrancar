@@ -32,3 +32,17 @@ describe('el cliente de la demo', () => {
     );
   });
 });
+
+describe('la subida de un libro de Excel', () => {
+  it('lo manda como el formulario de la pantalla', async () => {
+    const pedidos: { headers: Record<string, string>; payload: Buffer }[] = [];
+    const app = {
+      inject: async (pedido: (typeof pedidos)[number]) => (pedidos.push(pedido), respuesta(200, { guardado: true })),
+    } as unknown as AplicacionDeDemo;
+    await new ClienteDeDemo(app).subir('/api/x/importar', Buffer.from('contenido'), 'libro.xlsx');
+    const [{ headers, payload }] = pedidos as [(typeof pedidos)[number]];
+    expect(headers['content-type']).toMatch(/^multipart\/form-data; boundary=/);
+    expect(payload.toString()).toContain('filename="libro.xlsx"');
+    expect(payload.toString()).toContain('contenido');
+  });
+});

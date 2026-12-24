@@ -97,6 +97,9 @@ export const AUXILIAR_DE_LA_OFICINA = [
   ...COMPRAS,
   ...BANCOS,
   ...CALCULAR_PLANILLA,
+  // Registra las fichas: quien las registra no puede aprobar la planilla, y aprueba la contadora.
+  'planilla.trabajadores.crear',
+  'planilla.puestos.ver',
   'libro-de-ventas.conceptos-de-ingreso.ver',
   ...de('libro-de-ventas.documentos', 'ver', 'crear'),
   'libro-de-ventas.libro.ver',
