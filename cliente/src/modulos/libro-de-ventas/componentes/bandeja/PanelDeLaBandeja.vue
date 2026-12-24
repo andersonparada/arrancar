@@ -4,11 +4,12 @@ import { Inbox } from 'lucide-vue-next';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { cantidadDeFiltrosDeLaBandeja, FILAS_POR_PAGINA } from '../../composables/bandeja/datos-de-la-bandeja';
 import { resumenDeLaBarra } from '../../composables/bandeja/resumen-de-la-barra';
+import { usarVacioDePendientes } from '../../composables/bandeja/usar-vacio-de-pendientes';
 import { usarBandeja } from '../../composables/bandeja/usar-bandeja';
 import { paginasEnTotal } from '../../composables/documentos/filtros-de-documentos';
 import { filaUnica } from '../../composables/bandeja/datos-de-completar';
 import type { EstadoDeDte } from '../../servicios/dte-emitidos.api';
-import { PESTANAS_DE_LA_BANDEJA, VACIO_DE_LA_BANDEJA, VACIO_POR_PESTANA } from '../../textos-de-la-bandeja';
+import { PESTANAS_DE_LA_BANDEJA, VACIO_POR_PESTANA } from '../../textos-de-la-bandeja';
 import PaginacionDeLista from '../documentos/PaginacionDeLista.vue';
 import BarraDeSeleccionDeLaBandeja from './BarraDeSeleccionDeLaBandeja.vue';
 import FiltrosDeLaBandeja from './FiltrosDeLaBandeja.vue';
@@ -26,9 +27,10 @@ const marcadas = marcas.marcadas;
 const explicacion = PESTANAS_DE_LA_BANDEJA.find(({ clave }) => clave === props.estado)?.explicacion;
 const resumen = computed(() => resumenDeLaBarra(marcadas.value));
 const sinFiltros = computed(() => cantidadDeFiltrosDeLaBandeja(filtros) === 0);
+const vacioDePendientes = usarVacioDePendientes(props.estado);
 const vacio = computed(() =>
   sinFiltros.value && props.estado === 'pendiente'
-    ? VACIO_DE_LA_BANDEJA
+    ? vacioDePendientes.value
     : { titulo: sinFiltros.value ? VACIO_POR_PESTANA[props.estado] : 'No hay DTE con estos filtros', descripcion: '' },
 );
 </script>

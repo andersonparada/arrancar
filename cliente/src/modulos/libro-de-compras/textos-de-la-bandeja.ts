@@ -49,6 +49,9 @@ export const VACIO_DE_LA_BANDEJA = {
 
 export const VACIO_SIN_REGISTRAR = { titulo: 'No hay DTE pendientes', descripcion: '' } as const;
 
+/** Cuando ya se cargaron DTE y no queda ninguno pendiente. */
+export const VACIO_YA_REGISTRADOS = { titulo: 'No hay DTE pendientes de registrar', descripcion: '' } as const;
+
 export const VACIO_POR_PESTANA: Record<EstadoDeDte, string> = {
   pendiente: 'No hay DTE pendientes con estos filtros.',
   registrado: 'Todavía no se ha registrado ningún DTE desde esta pantalla.',

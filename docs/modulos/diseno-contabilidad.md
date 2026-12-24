@@ -189,6 +189,13 @@ partidas manuales no pueden tener fecha futura. El IVA no cambia: el crédito si
 Las cuadraturas comparan por fecha contable; los documentos con `fecha_contable <> fecha_del_hecho` salen como **partidas
 conciliatorias** («registros tardíos»), como ya avisa R1.
 
+**Regla programada (DEMO-6j).** Sin explicar = Mayor + conciliatorias − auxiliar, por cuenta y corte T (Debe − Haber).
+Son conciliatorias las partidas automáticas (sin las de lo recogido por la apertura): contabilizadas después de T con un
+hecho de hasta T (en una reversa, el día real de la baja), y las altas de compra anuladas por cancelación después de T,
+solo en Proveedores de Cuentas por pagar. Alcance: compras y pagos, ajustes y reintegros de Cuentas por pagar (altas y
+bajas); Bancos, Caja chica y Cuentas por liquidar (solo altas). Ventas y cobros deberá aplicar la misma regla al
+conectarse, porque también cuenta desde la emisión.
+
 ### 3.4 Estados de una partida
 
 | Estado | Afecta saldos | Número | Se llega por | Se sale por |

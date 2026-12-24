@@ -7,16 +7,12 @@ import { cantidadDeFiltrosDeLaBandeja, FILAS_POR_PAGINA } from '../../composable
 import { resumenDeLaBarra } from '../../composables/bandeja/resumen-de-la-barra';
 import { algunaPideLaRecepcion } from '../../composables/bandeja/datos-de-completar';
 import { usarBandeja } from '../../composables/bandeja/usar-bandeja';
+import { usarVacioDePendientes } from '../../composables/bandeja/usar-vacio-de-pendientes';
 import { avisoDeLaBandeja } from '../../composables/bandeja/anteriores-a-la-fecha-de-inicio';
 import { usarSeRegistranFacturas } from '../../composables/documentos/usar-se-registran-facturas';
 import { paginasEnTotal } from '../../composables/documentos/filtros-de-documentos';
 import type { EstadoDeDte } from '../../servicios/dte-recibidos.api';
-import {
-  PESTANAS_DE_LA_BANDEJA,
-  VACIO_DE_LA_BANDEJA,
-  VACIO_POR_PESTANA,
-  VACIO_SIN_REGISTRAR,
-} from '../../textos-de-la-bandeja';
+import { PESTANAS_DE_LA_BANDEJA, VACIO_POR_PESTANA, VACIO_SIN_REGISTRAR } from '../../textos-de-la-bandeja';
 import PaginacionDeLista from '../documentos/PaginacionDeLista.vue';
 import AvisoDeAnterioresDeLaBandeja from './AvisoDeAnterioresDeLaBandeja.vue';
 import BarraDeSeleccionDeLaBandeja from './BarraDeSeleccionDeLaBandeja.vue';
@@ -44,10 +40,11 @@ const pestana = PESTANAS_DE_LA_BANDEJA.find(({ clave }) => clave === props.estad
 const explicacion = (!seRegistra && pestana?.explicacionSinRegistrar) || pestana?.explicacion;
 const resumen = computed(() => resumenDeLaBarra(marcadas.value));
 const sinFiltros = computed(() => cantidadDeFiltrosDeLaBandeja(filtros) === 0);
+const vacioDePendientes = usarVacioDePendientes(props.estado);
 const vacio = computed(() =>
   sinFiltros.value && props.estado === 'pendiente'
     ? seRegistra
-      ? VACIO_DE_LA_BANDEJA
+      ? vacioDePendientes.value
       : VACIO_SIN_REGISTRAR
     : { titulo: sinFiltros.value ? VACIO_POR_PESTANA[props.estado] : 'No hay DTE con estos filtros', descripcion: '' },
 );

@@ -69,12 +69,19 @@ export function deLaBonificacion(linea: LineaConCantidad, horasSemanales: string
   return { detalle, nota: `${quetzales(Number(mensual) / 100)} al mes ÷ ${dias} días` };
 }
 
+/** El mes completo se paga tal cual: dividirlo entre sus días diría una cuenta falsa junto al importe. */
+function delMesCompleto(linea: LineaConCantidad): Explicacion {
+  const que = linea.naturaleza === 'salario_ordinario' ? 'Sueldo' : 'Monto';
+  return { detalle: conSuUnidad(linea.cantidad, 'día'), nota: `${que} del mes completo` };
+}
+
 /** El sueldo y los montos por mes: el salario pactado entre los días de su unidad, por los días pagados. */
 export function delSalario(linea: LineaConCantidad): Explicacion | null {
   const salario = Math.round(Number(linea.valor) * 100);
   const hallado = DIVISORES_DEL_SALARIO.find(([dias]) => daConLaCantidadGuardada(linea, salario / dias));
   if (hallado === undefined) return null;
   const [dias, cadaCuanto] = hallado;
+  if (cadaCuanto === 'al mes' && montoDe(linea) === salario) return delMesCompleto(linea);
   return { detalle: conSuUnidad(linea.cantidad, 'día'), nota: `${quetzales(salario)} ${cadaCuanto} ÷ ${dias} días` };
 }
 
