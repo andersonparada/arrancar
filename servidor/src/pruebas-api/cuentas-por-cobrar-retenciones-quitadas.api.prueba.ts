@@ -133,11 +133,18 @@ describe('quitar y volver a aplicar', () => {
 
   it('en un recibo vigente no cambia la reimpresión ni los saldos de fechas anteriores', async () => {
     const { factura, cobro, aplicada } = await facturaPagada();
-    await comoPropietario('update cuentas_por_cobrar.documentos set fecha_emision = current_date - 5 where id = $1', [
-      factura.id,
-    ]);
-    await comoPropietario('update cuentas_por_cobrar.cobros set fecha = current_date - 3 where id = $1', [cobro.id]);
-    const [dia] = await comoPropietario<{ ayer: string }>('select (current_date - 1)::text as ayer', []);
+    await comoPropietario(
+      `update cuentas_por_cobrar.documentos set fecha_emision = (now() at time zone 'America/Guatemala')::date - 5 where id = $1`,
+      [factura.id],
+    );
+    await comoPropietario(
+      `update cuentas_por_cobrar.cobros set fecha = (now() at time zone 'America/Guatemala')::date - 3 where id = $1`,
+      [cobro.id],
+    );
+    const [dia] = await comoPropietario<{ ayer: string }>(
+      `select ((now() at time zone 'America/Guatemala')::date - 1)::text as ayer`,
+      [],
+    );
     const leer = async () => ({
       recibo: (await e.propietario.get(`${RUTA}/cobros/${cobro.id}/recibo`)).cuerpo,
       saldos: (await e.propietario.get(`${RUTA}/clientes/${e.clienteId}/saldos?corte=${dia!.ayer}`)).cuerpo,
