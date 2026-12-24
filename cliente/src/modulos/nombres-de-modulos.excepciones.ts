@@ -16,8 +16,9 @@ export const EXCEPCIONES: Record<string, Record<string, string[]>> = {
     'cultivos/composables/configuracion/reglas-de-subproducto-tras-cierre.ts': ['contabilidad'],
     'cultivos/composables/plantaciones/acciones-de-plantacion.ts': ['activos-fijos'],
   },
-  // Solo se leen con Cultivos activo (`usarTraerDeCultivos().ofrecido`).
+  // Solo se leen con Cultivos activo (`usarTraerDeCultivos().ofrecido` y `resumenDeAnulacion(…, conCultivos)`).
   'PL-DIA-9: labores de Cultivos en Planilla': {
+    'planilla/composables/dia/textos-del-dia.ts': ['cultivos'],
     'planilla/composables/labores/traer-de-cultivos.ts': ['cultivos'],
     'planilla/composables/labores/usar-traer-de-cultivos.ts': ['cultivos'],
     'planilla/paginas/ListaDeLabores.vue': ['cultivos'],
