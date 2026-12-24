@@ -32,7 +32,9 @@ const emit = defineEmits<{ seguir: [] }>();
       <p class="text-sm text-tierra-700 dark:text-tierra-200">
         {{
           faltan
-            ? `Todavía faltan por pagar ${faltan} ${faltan === 1 ? 'recibo' : 'recibos'}.`
+            ? faltan === 1
+              ? 'Todavía falta pagar 1 recibo.'
+              : `Todavía faltan por pagar ${faltan} recibos.`
             : 'Ya no quedan recibos por pagar en esta planilla.'
         }}
       </p>
@@ -46,6 +48,6 @@ const emit = defineEmits<{ seguir: [] }>();
         </RouterLink>
       </div>
     </TarjetaBase>
-    <AvisosDelPago :avisos="resultado.avisos" titulo="El servidor avisa" />
+    <AvisosDelPago :avisos="resultado.avisos" />
   </div>
 </template>

@@ -78,6 +78,10 @@ function reciboDelPagoDto(recibo: ReciboDelPago, datos: { nombre: string; vista:
   return { ...resto, nombreDelTrabajador: datos.nombre, monto: texto(montoCentavos, datos.vista) };
 }
 
+/** Las personas de un pago, por nombre. */
+const porNombre = (a: ReciboDelPagoDto, b: ReciboDelPagoDto): number =>
+  a.nombreDelTrabajador.localeCompare(b.nombreDelTrabajador, 'es');
+
 /** El único lugar donde se decide qué dinero de un pago ve cada quien: sin `montos.ver`, sale en `null`. */
 export function proyectarPago(
   pago: PagoDePlanilla,
@@ -88,9 +92,9 @@ export function proyectarPago(
   return {
     ...resto,
     monto: texto(montoCentavos, vista),
-    recibos: recibos.map((recibo) =>
-      reciboDelPagoDto(recibo, { nombre: nombres.get(recibo.trabajadorId) ?? '', vista }),
-    ),
+    recibos: recibos
+      .map((recibo) => reciboDelPagoDto(recibo, { nombre: nombres.get(recibo.trabajadorId) ?? '', vista }))
+      .sort(porNombre),
     avisos: datos.avisos ?? [],
   };
 }
