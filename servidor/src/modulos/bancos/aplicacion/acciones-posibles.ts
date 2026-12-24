@@ -37,6 +37,8 @@ export interface AccionesDeMovimiento {
   /** Estructural, solo de una nota de débito: el servidor además exige que Cuentas por pagar esté activo al marcar. */
   puedeMarcar: boolean;
   puedeDesmarcar: boolean;
+  /** Decir de quién es (CT-TER-B): no cambia dinero, así que procede en meses conciliados. */
+  puedeAsignarTercero: boolean;
 }
 
 const esNotaSuelta = (hechos: HechosDeUnMovimiento): boolean =>
@@ -81,6 +83,7 @@ export function accionesDeMovimiento(hechos: HechosDeUnMovimiento): AccionesDeMo
       puedeReclasificar: false,
       puedeMarcar: false,
       puedeDesmarcar: false,
+      puedeAsignarTercero: false,
     };
     return { ...sinAcciones, puedeEliminar: !hechos.cuentaConConciliaciones };
   }
@@ -89,6 +92,7 @@ export function accionesDeMovimiento(hechos: HechosDeUnMovimiento): AccionesDeMo
     ...accionesDeBaja(hechos),
     puedeReclasificar: sePuedeReclasificar(hechos),
     ...accionesDeMarca(hechos),
+    puedeAsignarTercero: sePuedeAsignarTercero(hechos),
   };
   return sinLoImpedido(acciones, hechos.impedidos ?? []);
 }
@@ -106,6 +110,7 @@ function sinLoImpedido(acciones: AccionesDeMovimiento, impedidos: readonly Cambi
     puedeEliminar: acciones.puedeEliminar && !impedidos.includes('eliminar'),
     puedeReclasificar: acciones.puedeReclasificar && !impedidos.includes('reclasificar'),
     puedeDesmarcar: acciones.puedeDesmarcar && !impedidos.includes('desmarcar'),
+    puedeAsignarTercero: acciones.puedeAsignarTercero,
   };
 }
 
@@ -127,6 +132,13 @@ function accionesDeMarca(hechos: HechosDeUnMovimiento) {
     puedeDesmarcar: estaMarcada(hechos) && vigente,
   };
 }
+
+/** Un original suelto y vigente, fuera de la carga inicial; la marcada para Cuentas por pagar no lleva tercero. */
+const sePuedeAsignarTercero = (hechos: HechosDeUnMovimiento): boolean =>
+  sePuedeReclasificar(hechos) &&
+  esVigente(hechos) &&
+  hechos.parteDeApertura === null &&
+  moduloMarcado(hechos) !== 'cuentas-por-pagar';
 
 /** Solo un original de Bancos: ni las notas de una transferencia, ni un inverso, ni lo que generó otro módulo. */
 const sePuedeReclasificar = (hechos: HechosDeUnMovimiento): boolean =>

@@ -41,6 +41,9 @@ export interface MovimientoDto {
   /** Cómo se clasifica el dinero (H3b): el concepto y su nombre. */
   conceptoId: string;
   conceptoNombre: string;
+  /** De quién es el dinero (CT-TER-B): cliente, proveedor u otro, y su nombre; nulos si no se dijo. */
+  terceroId: string | null;
+  terceroNombre: string | null;
   /** Intereses (H8): el bruto y el ISR retenido de una nota con un concepto que los pide; el `monto` es el neto. */
   interesBruto: string | null;
   isrRetenido: string | null;
@@ -92,6 +95,8 @@ export interface MovimientoDto {
   /** Lo calcula el servidor (estructural: al marcar también se exige Cuentas por pagar activo). */
   puedeMarcar: boolean;
   puedeDesmarcar: boolean;
+  /** Si se le puede indicar de quién es: una nota o un cheque sueltos, vigentes y sin marcar para Cuentas por pagar. */
+  puedeAsignarTercero: boolean;
 }
 
 /** La nota registrada; `avisos` solo viene si hay alguno que no bloquea (el cargo de una tarjeta pasa su límite de crédito). */
@@ -133,11 +138,16 @@ export type SolicitudDeMovimiento = Omit<
   | 'puedeDesmarcar'
   | 'conceptoId'
   | 'conceptoNombre'
+  | 'terceroId'
+  | 'terceroNombre'
+  | 'puedeAsignarTercero'
   | 'interesBruto'
   | 'isrRetenido'
   | 'isrConstanciaEnQuetzales'
 > & {
   tipo: 'credito' | 'debito';
+  /** De quién es. Al corregir, ausente conserva el que había (quien no ve el campo no lo borra) y `null` lo quita. */
+  terceroId?: string | null;
   /** Solo un cargo de tarjeta de crédito: en cuántas cuotas se reparte (2 a 60); sin valor, no es una compra en cuotas. */
   cuotas?: number | null;
   /** Solo con un concepto que pide datos de intereses (H8); si no, van vacíos. */

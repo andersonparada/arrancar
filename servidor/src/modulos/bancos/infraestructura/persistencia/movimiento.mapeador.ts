@@ -10,7 +10,7 @@ type Fila = typeof movimientos.$inferSelect;
 /** Lo que trae la consulta además de la fila: para saber qué se puede hacer con el movimiento. */
 interface DatosDeLaConsulta extends Pick<
   MovimientoDto,
-  'cuentaBancariaNombre' | 'chequeId' | 'numeroDeCheque' | 'conceptoNombre'
+  'cuentaBancariaNombre' | 'chequeId' | 'numeroDeCheque' | 'conceptoNombre' | 'terceroNombre'
 > {
   mesConciliado: boolean;
   cuentaConConciliaciones: boolean;

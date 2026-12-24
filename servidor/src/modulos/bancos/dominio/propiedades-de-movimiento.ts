@@ -17,11 +17,14 @@ export interface DatosDeMovimiento extends DatosDeIntereses {
   observaciones: string | null;
   /** Cómo se clasifica el dinero (H3b). Un original lo elige el usuario; los demás los asigna el sistema. */
   conceptoId: string;
+  /** De quién es el dinero (CT-TER-B). Al corregir, ausente conserva el que había y `null` lo quita. */
+  terceroId?: string | null;
 }
 
 export interface PropiedadesDeMovimiento
   extends Omit<DatosDeMovimiento, keyof DatosDeIntereses>, PropiedadesDeIntereses, ConversionDeMovimiento {
   id: MovimientoId;
+  terceroId: string | null;
   empresaId: Identificador<'Empresa'>;
   /** Anulación a la antigua: solo la usan los cheques en un mes abierto (sin inverso, fuera del saldo). */
   anuladoEn: Date | null;

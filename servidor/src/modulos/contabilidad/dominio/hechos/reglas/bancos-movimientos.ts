@@ -11,7 +11,7 @@ import {
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
 import { exigirComisionSinFactura } from './bancos-comisiones.js';
-import { lineasDeMovimiento, lineasDeReclasificacion } from './bancos-lineas.js';
+import { lineasDeMovimiento, lineasDeReclasificacion, soloCambiaElTercero } from './bancos-lineas.js';
 import { glosaDe } from './glosas.js';
 
 export const RECURSO_DE_MOVIMIENTOS_DE_BANCOS = 'bancos.movimientos';
@@ -33,6 +33,12 @@ function glosaDelMovimiento(datos: DatosDeMovimientoEnElEvento): string {
   return glosaDe(`${documentoDelBanco(datos)}${de}`);
 }
 
+/** La referencia opaca y la glosa sin nombres con que se reserva lo que caiga en retenciones a terceros (P-14). */
+const retencionesDe = (movimientoId: string, glosa: string) => ({
+  glosa,
+  referencia: `RET-${movimientoId.slice(0, 8).toUpperCase()}`,
+});
+
 /** La partida de un movimiento sin origen (§7); `null` si no movió dinero. */
 function partidaDelMovimiento(datos: DatosDeMovimientoEnElEvento, nombre: string): PartidaPlanificada | null {
   if (datos.montoCentavos <= 0) return null;
@@ -41,6 +47,8 @@ function partidaDelMovimiento(datos: DatosDeMovimientoEnElEvento, nombre: string
     glosa: glosaDelMovimiento(datos),
     origen: { modulo: RECURSO_DE_MOVIMIENTOS_DE_BANCOS, documentoId: datos.movimientoId },
     lineas: lineasDeMovimiento(datos, nombre),
+    // Sin el beneficiario ni el concepto, que en una retención a terceros pueden decir de quién es un embargo.
+    retenciones: retencionesDe(datos.movimientoId, glosaDe(documentoDelBanco({ ...datos, beneficiario: null }))),
   };
 }
 
@@ -105,11 +113,11 @@ export function corrigeSinCambioContable(evento: EventoParaRegla): boolean {
 export const EVENTO_DE_RECLASIFICACION = 'bancos.movimiento_reclasificado';
 
 /**
- * Cambiar el concepto o el desglose de un movimiento (también marcar o desmarcar una nota): una partida de hoy que pasa
- * el monto de la cuenta de los conceptos viejos a la de los nuevos. Si caen en la misma cuenta, o si el movimiento ya
- * está revertido (su partida y su reversa se compensan), o si no tiene partida vigente (anulado sin inverso, o anterior al
- * inicio de la contabilidad), no hay partida. De qué cuenta sale lo viejo y qué pasa si el movimiento es de otro año lo
- * decide `ReclasificadorDeMovimiento` (CT-ORI-n).
+ * Cambiar el concepto, el desglose o el tercero de un movimiento (también marcar o desmarcar una nota): una partida que
+ * pasa el monto de la cuenta de los conceptos viejos a la de los nuevos. Si caen en la misma cuenta y con el mismo
+ * tercero, o si el movimiento ya está revertido (su partida y su reversa se compensan), o si no tiene partida vigente
+ * (anulado sin inverso, o anterior al inicio de la contabilidad), no hay partida. De qué cuenta sale lo viejo y qué pasa
+ * si el movimiento es de otro año lo decide `ReclasificadorDeMovimiento` (CT-ORI-n).
  */
 export class ReglaDeMovimientoReclasificado implements ReglaDeHecho {
   readonly nombres = [EVENTO_DE_RECLASIFICACION] as const;
@@ -118,21 +126,34 @@ export class ReglaDeMovimientoReclasificado implements ReglaDeHecho {
     exigirVersionUno(evento);
     const datos = datosDelEvento<EventosDominio['bancos.movimiento_reclasificado']>(evento);
     if (datos.revertido) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
-    return {
-      tipo: 'partida',
-      partida: {
-        fechaDelHecho: datos.fecha,
-        glosa: glosaDe('Reclasificación de un movimiento bancario'),
-        origen: { modulo: RECURSO_DE_MOVIMIENTOS_DE_BANCOS, documentoId: datos.movimientoId },
-        lineas: lineasDeReclasificacion({
-          tipo: datos.tipo,
-          antes: { conceptos: datos.conceptosAntes, marcado: datos.marcadoAntes },
-          despues: { conceptos: datos.conceptosDespues, marcado: datos.marcadoDespues },
-        }),
-        soloSiCambiaDeCuenta: true,
-        reclasificaElMovimiento: true,
-        soloConPartidaVigente: true,
-      },
-    };
+    return { tipo: 'partida', partida: partidaDeReclasificacion(datos) };
   }
+}
+
+/**
+ * Asignar solo el tercero lleva la fecha del movimiento (o el primer día abierto, si su mes ya cerró): el auxiliar de
+ * ese mes es el que se integra al cierre y los saldos de las cuentas no cambian en ninguna fecha.
+ */
+function partidaDeReclasificacion(datos: EventosDominio['bancos.movimiento_reclasificado']): PartidaPlanificada {
+  const antes = { conceptos: datos.conceptosAntes, marcado: datos.marcadoAntes, terceroId: datos.terceroAntes };
+  const despues = {
+    conceptos: datos.conceptosDespues,
+    marcado: datos.marcadoDespues,
+    terceroId: datos.terceroDespues,
+  };
+  const soloElTercero = soloCambiaElTercero(antes, despues);
+  const glosa = glosaDe(
+    soloElTercero ? 'Asignación de tercero a un movimiento bancario' : 'Reclasificación de un movimiento bancario',
+  );
+  return {
+    fechaDelHecho: soloElTercero ? datos.fechaOriginal : datos.fecha,
+    glosa,
+    origen: { modulo: RECURSO_DE_MOVIMIENTOS_DE_BANCOS, documentoId: datos.movimientoId },
+    lineas: lineasDeReclasificacion({ tipo: datos.tipo, antes, despues }),
+    soloSiCambiaDeCuenta: true,
+    reclasificaElMovimiento: true,
+    soloConPartidaVigente: true,
+    soloElTercero,
+    retenciones: retencionesDe(datos.movimientoId, glosa),
+  };
 }

@@ -6,6 +6,7 @@ import type { FiltroDeSolicitudes, SolicitudDetalladaDto } from '../../aplicacio
 import type { ConsultasDeSolicitudes } from '../../aplicacion/puertos/repositorio-de-solicitudes.js';
 import { mapeadorDeSolicitud } from './solicitud.mapeador.js';
 import { solicitudes } from './solicitudes.tablas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import {
   aDetallada,
   aprobacionesPorSolicitud,
@@ -33,9 +34,13 @@ function condiciones(filtro: Criterios): SQL | undefined {
 /** Lecturas de las solicitudes; la tabla tiene seguridad por empresa (RLS), así que no se filtra por empresa. */
 export class ConsultasDeSolicitudesDrizzle implements ConsultasDeSolicitudes {
   async obtener(solicitudId: string): Promise<SolicitudDto> {
-    const [fila] = await transaccionEnCurso().select().from(solicitudes).where(eq(solicitudes.id, solicitudId));
+    const [fila] = await transaccionEnCurso()
+      .select({ solicitud: solicitudes, terceroNombre: terceros.nombreMostrar })
+      .from(solicitudes)
+      .leftJoin(terceros, eq(terceros.id, solicitudes.terceroId))
+      .where(eq(solicitudes.id, solicitudId));
     if (!fila) throw new RecursoNoEncontrado('La solicitud');
-    return mapeadorDeSolicitud.aDto(fila);
+    return mapeadorDeSolicitud.aDto({ ...fila.solicitud, terceroNombre: fila.terceroNombre });
   }
 
   async detallada(solicitudId: string): Promise<SolicitudDetalladaDto> {

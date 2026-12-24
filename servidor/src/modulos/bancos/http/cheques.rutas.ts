@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { ChequesControlador } from './cheques.controlador.js';
+import { exigirVerTercerosSiSeIndica } from './permiso-de-terceros.js';
 import { esquemaReclasificacion } from './notas.esquemas-http.js';
 import { esquemaSugerenciaDeCheque } from './sugerencias.esquemas-http.js';
 import {
@@ -49,7 +50,7 @@ function rutasDeConcepto(app: Aplicacion, controlador: ChequesControlador) {
 function rutasDeEmision(app: Aplicacion, controlador: ChequesControlador) {
   app.post('/bancos/cheques/:chequeId/emitir', {
     schema: { tags: etiquetas, params: esquemaParamsCheque, body: esquemaEmisionDeCheque },
-    preHandler: proteger({ permiso: 'bancos.cheques.emitir' }),
+    preHandler: [proteger({ permiso: 'bancos.cheques.emitir' }), exigirVerTercerosSiSeIndica],
     handler: controlador.emitir,
   });
   app.patch('/bancos/cheques/:chequeId/condiciones', {

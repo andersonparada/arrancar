@@ -31,6 +31,7 @@ import { mesesDeConciliacionesAutorizadas } from './meses-de-conciliaciones.driz
 import { movimientos } from './movimientos.tablas.js';
 import { saldoVigente } from './saldo-vigente.js';
 import { transferencias } from './transferencias.tablas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 
 const cuentaBancaria = alias(cuentasBancarias, 'cuenta_bancaria');
 const chequeDelMovimiento = alias(cheques, 'cheque_del_movimiento');
@@ -40,6 +41,7 @@ const columnas = {
   chequeId: chequeDelMovimiento.id,
   numeroDeCheque: chequeDelMovimiento.numero,
   conceptoNombre: conceptos.nombre,
+  terceroNombre: terceros.nombreMostrar,
   // Las notas de una transferencia (y sus inversos) muestran el número de la transferencia.
   numero: sql<number | null>`coalesce(${movimientos.numero}, ${transferencias.numero})`,
   anioDeNumero: sql<number>`case when ${movimientos.numero} is null and ${transferencias.numero} is not null then ${transferencias.anioDeNumero} else ${movimientos.anioDeNumero} end`,
@@ -197,6 +199,7 @@ export class ConsultasMovimientosDrizzle implements ConsultasMovimientos {
       .leftJoin(cuentaBancaria, eq(movimientos.cuentaBancariaId, cuentaBancaria.id))
       .innerJoin(conceptos, eq(conceptos.id, movimientos.conceptoId))
       .leftJoin(chequeDelMovimiento, eq(chequeDelMovimiento.movimientoId, movimientos.id))
-      .leftJoin(transferencias, eq(transferencias.id, movimientos.transferenciaId));
+      .leftJoin(transferencias, eq(transferencias.id, movimientos.transferenciaId))
+      .leftJoin(terceros, eq(terceros.id, movimientos.terceroId));
   }
 }

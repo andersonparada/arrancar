@@ -37,6 +37,7 @@ export class CrearMovimiento {
       const avisos = [...avisosDeMoneda, ...(await this.revisarLaCuenta(operador, solicitud, delConcepto))];
       await this.exigirCuotasPosibles(solicitud);
       await consultas.exigirReferencias(solicitud);
+      await this.exigirTercero(solicitud);
       if (!(await consultas.cuentaEstaActiva(solicitud.cuentaBancariaId))) throw new CuentaBancariaInactiva();
       await reglas.revisar(operador, {
         cuentaBancariaId: solicitud.cuentaBancariaId,
@@ -52,6 +53,12 @@ export class CrearMovimiento {
       await this.dependencias.eventos.registrado(operador, registrado);
       return avisos.length > 0 ? { ...registrado, avisos } : registrado;
     });
+  }
+
+  /** Lo ya aprobado se eligió al pedirlo: si después se inactivó, se registra igual. */
+  private async exigirTercero(solicitud: SolicitudDeMovimiento): Promise<void> {
+    const elegido = terceroDe(solicitud);
+    await this.dependencias.terceros.exigirElegible(elegido, solicitud.desdeSolicitud ? elegido : null);
   }
 
   /**
@@ -135,7 +142,7 @@ export class CrearMovimiento {
     const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
     const movimiento = Movimiento.crear(
       empresaId,
-      { ...datosDeLaNota(solicitud), conceptoId },
+      { ...datosDeLaNota(solicitud), conceptoId, terceroId: terceroDe(solicitud) },
       { origen: solicitud.origen, conversion },
     );
     return { movimiento, reparto, pideAprobacion, pideIntereses, avisosDeMoneda };
@@ -180,6 +187,10 @@ export class CrearMovimiento {
     return conceptos.deSistema(operador, CLAVE_DE_PAGO_A_PROVEEDORES);
   }
 }
+
+/** La nota marcada para Cuentas por pagar no lleva tercero. */
+const terceroDe = ({ marcarParaCuentasPorPagar, terceroId }: SolicitudDeMovimiento): string | null =>
+  marcarParaCuentasPorPagar ? null : (terceroId ?? null);
 
 /** Lo que el usuario escribió de la nota, sin lo que solo sirve a quien la pide (origen, reparto, moneda acordada). */
 function datosDeLaNota(solicitud: SolicitudDeMovimiento) {

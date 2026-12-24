@@ -22,6 +22,7 @@ import { eventosDeMovimientos } from './eventos-de-movimientos.js';
 import { piezasDeOrigen } from './piezas-de-origen.js';
 import { reglasDeLaCuentaReales } from './reglas-de-la-cuenta.js';
 import { conversionDeMoneda } from './conversion-de-moneda.js';
+import { terceroDelMovimiento } from './terceros.js';
 
 /** Las dependencias de los casos de uso de cheques; también las usa la anulación en lote de caducos. */
 export function dependenciasDeCheques() {
@@ -40,6 +41,7 @@ export function dependenciasDeCheques() {
     ...piezasDeOrigen(conceptos),
     aprobaciones: puertaDeAprobacion(),
     conversion: conversionDeMoneda(),
+    terceros: terceroDelMovimiento(),
     repositorio: new RepositorioChequesDrizzle(),
     repositorioChequeras: new RepositorioChequerasDrizzle(),
     repositorioMovimientos: new RepositorioMovimientosDrizzle(),

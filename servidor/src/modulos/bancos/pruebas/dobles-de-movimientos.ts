@@ -50,6 +50,7 @@ function aDto(movimiento: Movimiento, conciliacionId: string | null, cuenta: Hec
     revierteAId: revierteAId ?? null,
     conceptoNombre: nombreDelConceptoDePrueba(datos.conceptoId),
     cuentaBancariaNombre: null,
+    terceroNombre: null,
     chequeId: null,
     numeroDeCheque: null,
     conciliacionId,

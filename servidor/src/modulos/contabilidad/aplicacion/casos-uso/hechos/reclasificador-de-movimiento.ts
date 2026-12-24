@@ -40,6 +40,7 @@ export class ReclasificadorDeMovimiento {
     const movimiento = { plan, vigentes, cuentas: new CuentasSegunElOrigen(this.dependencias) };
     const noAntesDe = vigentes[0]!.fecha;
     const dia = await this.dependencias.calendario.primerDiaAbierto(laMayor(plan.fechaDelHecho, noAntesDe));
+    if (plan.soloElTercero) return { partida: { ...plan, noAntesDe, lineas: await this.alOtroTercero(movimiento) } };
     const quedoEn = Math.min(...vigentes.map((partida) => partida.ejercicio));
     if (quedoEn >= Number(dia.slice(0, 4)))
       return { partida: { ...plan, noAntesDe, lineas: await this.desdeSusCuentas(movimiento) } };
@@ -54,6 +55,22 @@ export class ReclasificadorDeMovimiento {
     const salen = plan.lineas.filter(({ sale }) => sale);
     const entran = plan.lineas.filter(({ sale }) => !sale);
     return [...(await cuentas.completar(salen, vigentes, opciones)), ...entran];
+  }
+
+  /**
+   * Solo cambia de quién es: sale de las cuentas que de verdad lo recibieron y entra a esas mismas con el tercero nuevo,
+   * así que ningún saldo de cuenta cambia aunque el concepto se haya vuelto a enlazar o el año ya esté cerrado.
+   */
+  private async alOtroTercero(movimiento: Movimiento): Promise<LineaPlanificada[]> {
+    const salen = (await this.desdeSusCuentas(movimiento, { conLaCuentaOriginal: true })).filter(({ sale }) => sale);
+    const terceroId = movimiento.plan.lineas.find(({ sale }) => !sale)?.terceroId ?? null;
+    const entran = salen.map(({ sale: _sale, debe, haber, ...linea }) => ({
+      ...linea,
+      terceroId,
+      debe: haber,
+      haber: debe,
+    }));
+    return [...salen, ...entran];
   }
 
   private async deOtroAnio(movimiento: Movimiento, quedoEn: number): Promise<Resuelta> {

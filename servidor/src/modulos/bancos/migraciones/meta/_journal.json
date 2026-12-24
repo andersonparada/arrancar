@@ -372,6 +372,13 @@
       "when": 1798011427451,
       "tag": "0052_ab8_configuracion_permanente",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798155469883,
+      "tag": "0053_ct_ter_tercero_del_movimiento",
+      "breakpoints": true
     }
   ]
 }

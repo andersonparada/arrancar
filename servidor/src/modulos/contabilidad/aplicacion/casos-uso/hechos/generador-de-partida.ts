@@ -4,6 +4,7 @@ import { partidaAutomatica } from '../../../dominio/partida-automatica.js';
 import type { Partida } from '../../../dominio/partida.js';
 import { ContabilizadorDePartida } from '../partidas/contabilizador-de-partida.js';
 import { compensarLineas } from '../../../dominio/hechos/compensar-lineas.js';
+import { protegerRetenciones } from '../../../dominio/hechos/proteger-retenciones.js';
 import { ArmadorDeLineas } from './armador-de-lineas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { laMayor } from './salida-resuelta.js';
@@ -53,19 +54,26 @@ export class GeneradorDePartida {
   private async armar(plan: PartidaPlanificada, compartido: Compartido): Promise<Partida | null> {
     const { operador, eventoId, armador } = compartido;
     if (plan.soloConPartidaVigente && !(await this.tienePartidaPropia(plan))) return null;
-    const armadas = await armador.armar(plan.lineas);
-    const lineas = plan.soloSiCambiaDeCuenta ? compensarLineas(armadas) : armadas;
+    const { lineas, glosa } = await this.lineasDe(plan, armador);
     if (lineas.length === 0) return null;
     return partidaAutomatica({
       empresaId: operador.empresaId,
       hechoEventoId: eventoId,
       fecha: await this.diaAbierto(laMayor(plan.fechaDelHecho, plan.noAntesDe ?? ''), compartido),
       fechaDelHecho: plan.fechaDelHecho,
-      glosa: plan.glosa,
+      glosa,
       origen: plan.origen,
       lineas,
       deLoRecogido: plan.deLoRecogido,
     });
+  }
+
+  private async lineasDe(plan: PartidaPlanificada, armador: ArmadorDeLineas) {
+    const armadas = await armador.armar(plan.lineas);
+    const lineas = plan.soloSiCambiaDeCuenta ? compensarLineas(armadas) : armadas;
+    if (!plan.retenciones) return { lineas, glosa: plan.glosa };
+    const cuenta = await this.dependencias.enlaces.cuentaDe('retenciones_a_terceros_por_pagar', null);
+    return protegerRetenciones({ lineas, glosa: plan.glosa }, cuenta, plan.retenciones);
   }
 
   /** Las que corrigen lo que trae la apertura no cuentan: lo recogido no se reclasifica. */

@@ -46,6 +46,7 @@ export class ValidadorDeSolicitud {
     await this.exigirCuentasActivas([cuentaBancariaId]);
     await this.elegirConcepto(operador, pedido.conceptoId, { tipo: 'cheque', cuentaBancariaId });
     await this.revisarLaFecha(operador, cuentaBancariaId, pedido.fecha);
+    await this.dependencias.terceros.exigirElegible(pedido.terceroId);
     const { tipo, fecha, monto, beneficiario, referencia, observaciones, noNegociable, paraAbonoEnCuenta } = pedido;
     const datos = { tipo, fecha, monto, beneficiario, referencia, observaciones, noNegociable, paraAbonoEnCuenta };
     return {
@@ -55,6 +56,7 @@ export class ValidadorDeSolicitud {
         cuentaDestinoId: null,
         chequeraId: pedido.chequeraId,
         conceptoId: pedido.conceptoId,
+        terceroId: pedido.terceroId ?? null,
       },
       pideElConcepto: true,
     };
@@ -70,8 +72,13 @@ export class ValidadorDeSolicitud {
       await this.elegirConcepto(operador, conceptoId, { tipo: 'debito', cuentaBancariaId })
     ).instantanea();
     await this.revisarLaFecha(operador, cuentaBancariaId, fecha);
+    await this.dependencias.terceros.exigirElegible(pedido.terceroId);
+    const terceroId = pedido.terceroId ?? null;
     const datos = { tipo, fecha, monto, beneficiario, referencia, observaciones, cuentaBancariaId, conceptoId };
-    return { datos: { ...datos, cuentaDestinoId: null, ...SIN_LO_DEL_CHEQUE }, pideElConcepto: pideAprobacion };
+    return {
+      datos: { ...datos, terceroId, cuentaDestinoId: null, ...SIN_LO_DEL_CHEQUE },
+      pideElConcepto: pideAprobacion,
+    };
   }
 
   private async transferencia(
@@ -85,7 +92,8 @@ export class ValidadorDeSolicitud {
     await this.revisarLaFecha(operador, cuentaDestinoId, fecha);
     const conceptos = await new ConceptosDeTransferencia(this.dependencias).resolver(operador, pedido);
     const datos = { tipo, fecha, monto, referencia, observaciones, cuentaDestinoId };
-    const propios = { cuentaBancariaId: cuentaOrigenId, beneficiario: null, conceptoId: conceptos.deLaTransferencia };
+    const conceptoId = conceptos.deLaTransferencia;
+    const propios = { cuentaBancariaId: cuentaOrigenId, beneficiario: null, terceroId: null, conceptoId };
     return { datos: { ...datos, ...propios, ...SIN_LO_DEL_CHEQUE }, pideElConcepto: true };
   }
 

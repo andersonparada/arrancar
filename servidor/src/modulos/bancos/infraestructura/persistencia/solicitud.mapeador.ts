@@ -40,7 +40,7 @@ export const mapeadorDeSolicitud = {
     creadoPor,
     actualizadoPor,
     ...fila
-  }: Fila): SolicitudDto {
+  }: Fila & { terceroNombre: string | null }): SolicitudDto {
     return {
       ...fila,
       resueltaEn: fila.resueltaEn?.toISOString() ?? null,

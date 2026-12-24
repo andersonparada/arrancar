@@ -15,6 +15,7 @@ import type { ModulosDeOrigen } from '../../puertos/modulos-de-origen.js';
 import type { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
 import type { RevisorDeCambios } from '../../revisor-de-cambios.js';
 import type { ConversionDeMoneda } from '../../conversion-de-moneda.js';
+import type { TerceroDelMovimiento } from '../../tercero-del-movimiento.js';
 
 /** Lo que usan los casos de uso de los movimientos. */
 export interface DependenciasDeMovimientos {
@@ -39,6 +40,8 @@ export interface DependenciasDeMovimientos {
   aprobaciones: PuertaDeAprobacion;
   /** La moneda de la cuenta del movimiento y su equivalente en quetzales (Multimoneda, §7.2). */
   conversion: ConversionDeMoneda;
+  /** Revisa que el tercero de la nota sea de la cuenta y esté activo (CT-TER-B). */
+  terceros: TerceroDelMovimiento;
 }
 
 /**

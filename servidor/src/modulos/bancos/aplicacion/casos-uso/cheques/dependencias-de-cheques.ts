@@ -19,6 +19,7 @@ import type { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
 import type { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
 import type { RevisorDeCambios } from '../../revisor-de-cambios.js';
 import type { ConversionDeMoneda } from '../../conversion-de-moneda.js';
+import type { TerceroDelMovimiento } from '../../tercero-del-movimiento.js';
 
 /** Lo que usan los casos de uso de los cheques. */
 export interface DependenciasDeCheques {
@@ -46,6 +47,8 @@ export interface DependenciasDeCheques {
   aprobaciones: PuertaDeAprobacion;
   /** La moneda de la cuenta del movimiento y su equivalente en quetzales (Multimoneda, §7.2). */
   conversion: ConversionDeMoneda;
+  /** Revisa que el tercero del pago sea de la cuenta y esté activo (CT-TER-B). */
+  terceros: TerceroDelMovimiento;
 }
 
 /** @throws RecursoNoEncontrado si no existe o no es de la empresa. */

@@ -10,6 +10,7 @@ import { movimientos } from './movimientos.tablas.js';
 import { mapeadorDeSolicitud } from './solicitud.mapeador.js';
 import { solicitudes } from './solicitudes.tablas.js';
 import { transferencias } from './transferencias.tablas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 
 export const solicitante = alias(usuarios, 'solicitante');
 const quienResolvio = alias(usuarios, 'quien_resolvio');
@@ -26,6 +27,7 @@ const columnas = {
   cuentaBancariaNombre: cuentaDeOrigen.nombre,
   cuentaDestinoNombre: cuentaDeDestino.nombre,
   conceptoNombre: conceptos.nombre,
+  terceroNombre: terceros.nombreMostrar,
   movimientoAnulado: sql<boolean>`coalesce(
     ${movimientos.anuladoEn} is not null or ${movimientos.revertidoEn} is not null or ${transferencias.anuladaEn} is not null,
     false)`,
@@ -43,6 +45,7 @@ export function solicitudesConNombres(filtro: SQL | undefined) {
     .leftJoin(conceptos, eq(conceptos.id, solicitudes.conceptoId))
     .leftJoin(movimientos, eq(movimientos.id, solicitudes.movimientoId))
     .leftJoin(transferencias, eq(transferencias.id, solicitudes.transferenciaId))
+    .leftJoin(terceros, eq(terceros.id, solicitudes.terceroId))
     .where(filtro);
 }
 
@@ -75,7 +78,7 @@ export async function aprobacionesPorSolicitud(ids: string[]): Promise<Map<strin
 export function aDetallada(fila: FilaConNombres, aprobaciones: AprobacionDto[]): SolicitudDetalladaDto {
   const { solicitud, ...nombres } = fila;
   return {
-    ...mapeadorDeSolicitud.aDto(solicitud),
+    ...mapeadorDeSolicitud.aDto({ ...solicitud, terceroNombre: nombres.terceroNombre }),
     ...nombres,
     solicitadaPor: solicitud.creadoPor!,
     solicitadaEn: solicitud.creadoEn.toISOString(),

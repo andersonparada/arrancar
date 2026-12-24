@@ -6,6 +6,7 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import { rutasDeIntercambio, type OpcionesDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import { PERMISO_POR_TIPO } from '../aplicacion/acciones-de-solicitud.js';
 import type { SolicitudesControlador } from './solicitudes.controlador.js';
+import { exigirVerTercerosSiSeIndica } from './permiso-de-terceros.js';
 import { esquemaSolicitud, type SolicitudSolicitada } from './solicitudes.esquemas-http.js';
 import {
   esquemaDeLaBandeja,
@@ -35,7 +36,7 @@ async function exigirElPermisoDelTipo(solicitud: FastifyRequest<{ Body: Solicitu
 function rutaDeSolicitar(app: Aplicacion, controlador: SolicitudesControlador): void {
   app.post(RUTA, {
     schema: { tags, body: esquemaSolicitud },
-    preHandler: [proteger({ modulo: 'bancos' }), exigirElPermisoDelTipo],
+    preHandler: [proteger({ modulo: 'bancos' }), exigirElPermisoDelTipo, exigirVerTercerosSiSeIndica],
     handler: controlador.solicitar,
   });
 }

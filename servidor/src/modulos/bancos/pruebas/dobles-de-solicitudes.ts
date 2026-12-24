@@ -13,6 +13,7 @@ function aDto(solicitud: Solicitud): SolicitudDto {
   return {
     ...datos,
     id: id.valor,
+    terceroNombre: null,
     resueltaEn: resueltaEn?.toISOString() ?? null,
     ejecutadaEn: ejecutadaEn?.toISOString() ?? null,
   };

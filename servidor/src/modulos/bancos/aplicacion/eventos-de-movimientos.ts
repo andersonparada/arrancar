@@ -205,6 +205,8 @@ export class EventosDeMovimientos {
       marcadoAntes: marcadaParaCuentasPorPagar(antes),
       marcadoDespues: marcadaParaCuentasPorPagar(despues),
       revertido: antes.revertidoEn !== null,
+      ...(antes.terceroId ? { terceroAntes: antes.terceroId } : {}),
+      ...(despues.terceroId ? { terceroDespues: despues.terceroId } : {}),
     });
     await this.publicador.publicar([evento]);
   }

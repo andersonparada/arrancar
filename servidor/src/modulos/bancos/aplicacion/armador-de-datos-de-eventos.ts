@@ -58,6 +58,8 @@ export class ArmadorDeDatosDeEventos {
       numero: movimiento.numeroDeCheque ?? movimiento.numero,
       chequeId: movimiento.chequeId,
       transferenciaId: movimiento.transferenciaId,
+      // Solo si lo hay: un evento sin tercero queda igual que antes de CT-TER-B.
+      ...(movimiento.terceroId ? { terceroId: movimiento.terceroId } : {}),
     };
   }
 }

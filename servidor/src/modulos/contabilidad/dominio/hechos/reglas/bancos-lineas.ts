@@ -28,12 +28,14 @@ export function lineaDelBanco(cuentaBancariaId: string, enElDebe: boolean, monto
  */
 export function lineaDelConcepto(
   concepto: ConceptoEnElEvento,
-  datos: { enElDebe: boolean; marcado: boolean },
+  datos: { enElDebe: boolean; marcado: boolean; terceroId?: string | null },
 ): LineaPlanificada {
   const lado = ladoDe(datos.enElDebe, concepto.montoCentavos);
   if (datos.marcado && concepto.claveDeSistema === CLAVE_DE_PAGO_A_PROVEEDOR)
     return { rol: 'pagos_por_aplicar', ...lado };
-  return { rol: 'concepto_bancario', llave: concepto.conceptoId, ...lado };
+  // De quién es el dinero (CT-TER-B) va en la línea del concepto; nunca en la del banco ni en lo marcado.
+  const tercero = datos.marcado || !datos.terceroId ? {} : { terceroId: datos.terceroId };
+  return { rol: 'concepto_bancario', llave: concepto.conceptoId, ...tercero, ...lado };
 }
 
 function conceptosDe(conceptos: readonly ConceptoEnElEvento[], nombre: string): readonly ConceptoEnElEvento[] {
@@ -52,7 +54,7 @@ function lineasDeIntereses(datos: DatosDeMovimientoEnElEvento, nombre: string): 
     { rol: 'isr_sobre_intereses', debe: datos.isrRetenidoCentavos ?? 0, haber: 0 },
     lineaDelConcepto(
       { ...concepto!, montoCentavos: datos.interesBrutoCentavos ?? 0 },
-      { enElDebe: false, marcado: false },
+      { enElDebe: false, marcado: false, terceroId: datos.terceroId },
     ),
   ];
 }
@@ -63,29 +65,45 @@ export function lineasDeMovimiento(datos: DatosDeMovimientoEnElEvento, nombre: s
     datos.tipo === 'credito' && datos.interesBrutoCentavos !== null && (datos.isrRetenidoCentavos ?? 0) > 0;
   if (conIsr) return lineasDeIntereses(datos, nombre);
   const entra = entraAlBanco(datos.tipo);
-  const marcado = datos.marcadoParaCuentasPorPagar;
+  const delConcepto = { enElDebe: !entra, marcado: datos.marcadoParaCuentasPorPagar, terceroId: datos.terceroId };
   return [
     lineaDelBanco(datos.cuentaBancariaId, entra, datos.montoCentavos),
-    ...conceptosDe(datos.conceptos, nombre).map((concepto) =>
-      lineaDelConcepto(concepto, { enElDebe: !entra, marcado }),
-    ),
+    ...conceptosDe(datos.conceptos, nombre).map((concepto) => lineaDelConcepto(concepto, delConcepto)),
   ];
 }
 
+/** Lo que un movimiento tenía o queda teniendo al otro lado del banco. */
+export interface LadoDeLaReclasificacion {
+  conceptos: readonly ConceptoEnElEvento[];
+  marcado: boolean;
+  terceroId?: string | null;
+}
+
 /**
- * El cambio de concepto o de desglose de un movimiento: lo que los conceptos viejos tenían al otro lado del banco sale y
- * lo que tienen los nuevos entra. Compensadas las cuentas, solo queda lo que cambia de cuenta.
+ * El cambio de concepto, de desglose o de tercero de un movimiento: lo que los conceptos viejos tenían al otro lado del
+ * banco sale y lo que tienen los nuevos entra. Compensadas las cuentas, solo queda lo que cambia de cuenta o de tercero.
  */
 export function lineasDeReclasificacion(datos: {
   tipo: DatosDeMovimientoEnElEvento['tipo'];
-  antes: { conceptos: readonly ConceptoEnElEvento[]; marcado: boolean };
-  despues: { conceptos: readonly ConceptoEnElEvento[]; marcado: boolean };
+  antes: LadoDeLaReclasificacion;
+  despues: LadoDeLaReclasificacion;
 }): LineaPlanificada[] {
   const enElDebe = !entraAlBanco(datos.tipo);
-  const quitar = datos.antes.conceptos.map((c) => ({
-    ...lineaDelConcepto(c, { enElDebe: !enElDebe, marcado: datos.antes.marcado }),
+  const { antes, despues } = datos;
+  const quitar = antes.conceptos.map((c) => ({
+    ...lineaDelConcepto(c, { enElDebe: !enElDebe, marcado: antes.marcado, terceroId: antes.terceroId }),
     sale: true,
   }));
-  const poner = datos.despues.conceptos.map((c) => lineaDelConcepto(c, { enElDebe, marcado: datos.despues.marcado }));
+  const poner = despues.conceptos.map((c) =>
+    lineaDelConcepto(c, { enElDebe, marcado: despues.marcado, terceroId: despues.terceroId }),
+  );
   return [...quitar, ...poner];
+}
+
+const repartoDe = ({ conceptos, marcado }: LadoDeLaReclasificacion) =>
+  JSON.stringify([marcado, conceptos.map(({ conceptoId, montoCentavos }) => [conceptoId, montoCentavos])]);
+
+/** Si lo único que cambió es de quién es: los conceptos, sus montos y la marca quedan iguales. */
+export function soloCambiaElTercero(antes: LadoDeLaReclasificacion, despues: LadoDeLaReclasificacion): boolean {
+  return (antes.terceroId ?? null) !== (despues.terceroId ?? null) && repartoDe(antes) === repartoDe(despues);
 }

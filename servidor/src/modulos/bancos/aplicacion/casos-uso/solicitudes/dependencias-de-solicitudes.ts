@@ -8,6 +8,7 @@ import type { ModulosDeOrigen } from '../../puertos/modulos-de-origen.js';
 import type { ConsultasDeSolicitudes, RepositorioDeSolicitudes } from '../../puertos/repositorio-de-solicitudes.js';
 import type { RepositorioChequeras } from '../../puertos/repositorio-chequeras.js';
 import type { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
+import type { TerceroDelMovimiento } from '../../tercero-del-movimiento.js';
 
 /** Lo que usan los casos de uso de las solicitudes de aprobación. */
 export interface DependenciasDeSolicitudes {
@@ -23,4 +24,6 @@ export interface DependenciasDeSolicitudes {
   aprobaciones: PuertaDeAprobacion;
   /** Para el aviso de que no hay quien apruebe (A-9). */
   aprobadores: ConsultasDeAprobadores;
+  /** Revisa que el tercero del pago sea de la cuenta y esté activo (CT-TER-B). */
+  terceros: TerceroDelMovimiento;
 }

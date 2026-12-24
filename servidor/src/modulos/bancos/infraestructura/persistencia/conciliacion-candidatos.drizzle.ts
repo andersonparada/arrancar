@@ -79,6 +79,9 @@ function aMovimientoConMarca(fila: FilaDeMovimiento, conciliacionId: string): Mo
     revertidoEn: revertidoEn ? revertidoEn.toISOString() : null,
     conciliacionId: marcadaEn,
     cuentaBancariaNombre: null,
+    // Conciliar no usa de quién es el movimiento.
+    terceroNombre: null,
+    puedeAsignarTercero: false,
     marcado: marcadaEn === conciliacionId,
   };
 }

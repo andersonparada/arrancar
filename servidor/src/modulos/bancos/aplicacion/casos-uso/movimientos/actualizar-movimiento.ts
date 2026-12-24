@@ -83,7 +83,8 @@ export class ActualizarMovimiento {
     const { fecha: fechaAnterior, tipo: tipoAnterior } = movimiento.instantanea();
     const conceptoId = await this.conceptoRevisado(operador, movimiento, { solicitud, marcada });
     const conversion = await this.conversionDeLaCorreccion(movimiento, solicitud);
-    movimiento.corregir({ ...solicitud, conceptoId }, conversion);
+    const terceroId = await this.terceroRevisado(movimiento, { solicitud, marcada });
+    movimiento.corregir({ ...solicitud, conceptoId, terceroId }, conversion);
     if (solicitud.tipo !== tipoAnterior) await numerarSiCorresponde(this.dependencias.correlativos, movimiento);
     const { cuentaBancariaId, fecha, saldoInicial } = movimiento.instantanea();
     await reglas.revisar(operador, {
@@ -94,6 +95,16 @@ export class ActualizarMovimiento {
       diferencia: movimiento.efectoEnCentavos - efectoAnterior,
     });
     await repositorio.guardar(movimiento);
+  }
+
+  /** El que se pide, ya revisado; `undefined` conserva el que había. La nota marcada no lleva. */
+  private async terceroRevisado(
+    movimiento: Movimiento,
+    { solicitud, marcada }: { solicitud: SolicitudDeMovimiento; marcada: boolean },
+  ): Promise<string | null | undefined> {
+    if (marcada) return null;
+    await this.dependencias.terceros.exigirElegible(solicitud.terceroId, movimiento.instantanea().terceroId);
+    return solicitud.terceroId;
   }
 
   /**

@@ -7,6 +7,7 @@ import { exigirConstanciaEnMonedaExtranjera, type DatosDeIntereses } from './int
 import type { OrigenDeMovimiento } from './origen-de-movimiento.js';
 import type { ParteDeApertura } from './partes-de-apertura.js';
 import type { DatosDeMovimiento, PropiedadesDeMovimiento } from './propiedades-de-movimiento.js';
+import { TerceroNoAsignable } from './errores-de-tercero.js';
 
 /** Lo que cambia al convertir el saldo global de antes en el saldo del estado de cuenta. */
 export type DatosDelSaldoDelBanco = Pick<DatosDeMovimiento, 'tipo' | 'fecha' | 'monto'>;
@@ -30,11 +31,35 @@ export function exigirAbonoEnCuentaSoloEnCheque(tipo: DatosDeMovimiento['tipo'],
   return paraAbonoEnCuenta;
 }
 
+/** @throws TerceroNoAsignable si lleva tercero y no es un movimiento suelto (transferencia o carga inicial). */
+function exigirTerceroSoloEnSuelto({
+  terceroId,
+  saldoInicial,
+  transferenciaId,
+  parteDeApertura,
+}: Pick<PropiedadesDeMovimiento, 'terceroId' | 'saldoInicial' | 'transferenciaId' | 'parteDeApertura'>): void {
+  if (terceroId === null) return;
+  if (saldoInicial || transferenciaId !== null || parteDeApertura !== null) throw new TerceroNoAsignable();
+}
+
+/** @throws TerceroNoAsignable si lo trae una transferencia o la carga inicial. */
+function terceroDeUnoNuevo(
+  { terceroId = null, saldoInicial }: DatosDeMovimiento,
+  { transferenciaId = null, apertura }: VinculosDeUnMovimiento,
+): string | null {
+  const parteDeApertura = apertura?.parte ?? null;
+  exigirTerceroSoloEnSuelto({ terceroId, saldoInicial, transferenciaId, parteDeApertura });
+  return terceroId;
+}
+
 /** @throws MontoInvalido si el monto no es mayor que cero. */
-export function datosValidos(datos: DatosDeMovimiento): DatosDeMovimiento & Required<DatosDeIntereses> {
+export function datosValidos(
+  datos: DatosDeMovimiento,
+): DatosDeMovimiento & Required<DatosDeIntereses> & { terceroId: string | null } {
   if (aCentavos(datos.monto) <= 0) throw new MontoInvalido();
   return {
     ...datos,
+    terceroId: datos.terceroId ?? null,
     interesBruto: datos.interesBruto ?? null,
     isrRetenido: datos.isrRetenido ?? null,
     isrConstanciaEnQuetzales: datos.isrConstanciaEnQuetzales ?? null,
@@ -51,7 +76,9 @@ export function corregirDatos(
   conversion?: ConversionDeMovimiento,
 ): PropiedadesDeMovimiento {
   const { cuentaBancariaId, saldoInicial } = propiedades;
-  const validos = datosValidos({ ...datos, cuentaBancariaId, saldoInicial });
+  const terceroId = datos.terceroId === undefined ? propiedades.terceroId : datos.terceroId;
+  const validos = datosValidos({ ...datos, cuentaBancariaId, saldoInicial, terceroId });
+  exigirTerceroSoloEnSuelto({ ...propiedades, terceroId: validos.terceroId });
   exigirConstanciaEnMonedaExtranjera(validos, (conversion ?? enQuetzales(validos.monto)).moneda);
   return { ...propiedades, ...validos, ...(conversion ?? enQuetzales(validos.monto)) };
 }
@@ -98,6 +125,7 @@ export function propiedadesDeUnMovimientoNuevo(
   const conversion = vinculos.conversion ?? enQuetzales(datos.monto);
   return {
     ...datosConConstanciaValida(datos, conversion.moneda),
+    terceroId: terceroDeUnoNuevo(datos, vinculos),
     empresaId,
     id: Identificador.nuevo(),
     anuladoEn: null,
@@ -118,7 +146,7 @@ export function propiedadesDeUnMovimientoNuevo(
 /** Lo que el usuario puede escribir de un movimiento, tal como está hoy. */
 export function datosDeLasPropiedades(propiedades: PropiedadesDeMovimiento): DatosDeMovimiento {
   const { cuentaBancariaId, tipo, fecha, monto, saldoInicial, referencia, beneficiario, observaciones } = propiedades;
-  const { conceptoId, interesBruto, isrRetenido, isrConstanciaEnQuetzales } = propiedades;
+  const { conceptoId, terceroId, interesBruto, isrRetenido, isrConstanciaEnQuetzales } = propiedades;
   return {
     cuentaBancariaId,
     tipo,
@@ -129,6 +157,7 @@ export function datosDeLasPropiedades(propiedades: PropiedadesDeMovimiento): Dat
     beneficiario,
     observaciones,
     conceptoId,
+    terceroId,
     interesBruto,
     isrRetenido,
     isrConstanciaEnQuetzales,
