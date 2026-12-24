@@ -38,13 +38,22 @@ interface Posterior {
   causa: CausaDeFreno | null;
 }
 
-/** Los alimentos con prioridad que todavía no regían en el período de la línea, con lo que cada uno frena. */
+/**
+ * Las órdenes que no corrieron en el recibo, aunque su inicio caiga dentro del período: el cálculo no las tuvo presentes.
+ * Sin medición guardada no consta ninguna, y así se frena de más y nunca de menos.
+ */
+function queCorrieronEn(recibo: ReciboMedido | undefined): ReadonlySet<string> {
+  return new Set(recibo?.datos.ordenes.flatMap(({ descuentoId, corrio }) => (corrio ? [descuentoId] : [])));
+}
+
+/** Los alimentos con prioridad que no corrieron en el recibo de la línea, con lo que cada uno frena. */
 function posterioresDe(
   persona: RetencionesDeUnaPersona,
   { linea, ordenes, siempre }: { linea: LineaRetenida; ordenes: readonly OrdenParaMedir[]; siempre: boolean },
 ): Posterior[] {
+  const corrieron = queCorrieronEn(persona.recibos.get(linea.reciboId));
   return ordenes
-    .filter(({ descuento }) => descuento.id !== linea.descuentoId && descuento.fechaDeInicio > linea.periodoHasta)
+    .filter(({ descuento }) => descuento.id !== linea.descuentoId && !corrieron.has(descuento.id))
     .filter(({ descuento }) => esAlimentosVigentes(descuento) && descuento.clase === 'embargo_alimentos')
     .map(({ descuento }) => {
       const oficios = persona.ordenes.get(descuento.id)?.oficios ?? [];
@@ -118,14 +127,23 @@ function parcialDe(persona: RetencionesDeUnaPersona, linea: LineaRetenida, { sie
   return frena ? completa(linea, avisos) : { linea, conCuotas: 0, hastaElLimite: 0, atrasos: 0, avisos };
 }
 
-/** Los atrasos con cifra frenan en total, no en cada línea: se reparten desde el período más reciente. */
-function atrasosPorLinea(parciales: readonly Parcial[]): Map<string, number> {
+/**
+ * Los atrasos con cifra frenan en total, no en cada línea: se reparten desde el período más reciente y, de cada línea,
+ * solo sobre lo que todavía no se pagó ni se devolvió.
+ */
+function atrasosPorLinea(
+  parciales: readonly Parcial[],
+  pendiente: (linea: LineaRetenida) => number,
+): Map<string, number> {
   const porId = new Map(parciales.map((parcial) => [parcial.linea.lineaId, parcial]));
   const total = Math.max(0, ...parciales.map(({ atrasos }) => atrasos));
   return desdeLoReciente(
     parciales.map(({ linea }) => linea),
     total,
-    ({ lineaId }) => porId.get(lineaId)!.hastaElLimite - porId.get(lineaId)!.conCuotas,
+    (linea) => {
+      const { hastaElLimite, conCuotas } = porId.get(linea.lineaId)!;
+      return Math.min(hastaElLimite - conCuotas, Math.max(0, pendiente(linea) - conCuotas));
+    },
   );
 }
 
@@ -150,7 +168,7 @@ export function medirRetenciones(persona: RetencionesDeUnaPersona, reglas: Regla
   const parciales = persona.lineas
     .filter((linea) => esEmbargo(linea.clase) && pendiente(linea) > 0)
     .map((linea) => parcialDe(persona, linea, reglas));
-  const atrasos = atrasosPorLinea(parciales);
+  const atrasos = atrasosPorLinea(parciales, pendiente);
   const detenido = detenidoPorLinea(persona, pendiente);
   const porId = new Map(parciales.map((parcial) => [parcial.linea.lineaId, parcial]));
   return new Map(

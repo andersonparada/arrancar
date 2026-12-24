@@ -65,13 +65,18 @@ const margenDe = ({ datos }: ReciboMedido): MargenDelRecibo => ({
   basesGuardadas: datos.bases,
 });
 
-/** La orden pidiendo una cifra ya resuelta: así la mide el mismo motor que la calculó. */
+/**
+ * La orden pidiendo una cifra ya resuelta: así la mide el mismo motor que la calculó. En un finiquito la pide como monto
+ * ordenado, porque allí el motor no mira la cuota.
+ */
 const pidiendo = (orden: DescuentoDeCalculo, monto: number, periodo: ReciboMedido['periodo']): DescuentoDeCalculo => ({
   ...orden,
   conceptoId: CONCEPTO,
   forma: 'cuota',
   cuota: monto,
   porcentaje: null,
+  enLaLiquidacion: 'monto_ordenado',
+  montoEnLaLiquidacion: monto,
   saldo: null,
   descontadoEnElMes: 0,
   fechaDeInicio: monto > 0 && orden.fechaDeInicio > periodo.hasta ? periodo.desde : orden.fechaDeInicio,

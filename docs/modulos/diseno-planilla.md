@@ -14973,6 +14973,9 @@ estos casos; en los demás se entrega con el aviso `alimentos_posteriores`:
 | No está claro si traen atrasos | `trae_atrasos = 'no_esta_claro'` | Como los atrasos sin cifra, hasta aclararlo |
 | Tercería u otra orden de no pagar | Resolución `no_pagar` que nombra la orden | Todo lo no entregado o su `monto_alcanzado`. Vale para cualquier embargo, haya o no alimentos |
 
+- «Llegan después» son los que **no corrieron en el recibo**, aunque su inicio caiga dentro del período retenido.
+- De cada línea, los atrasos solo frenan lo que todavía no se pagó ni se devolvió; el resto pasa al período anterior.
+- En un finiquito, al medir otra vez cada orden pide la cifra resuelta como monto ordenado.
 - Es la **diferencia**, nunca la línea entera, salvo que los alimentos dejen al común en cero. Si se dan varios casos, se suman sin
   pasar de lo retenido en la línea.
 - **La cifra de los atrasos se reparte empezando por el período más reciente**, para que el resultado no cambie según lo que se
@@ -15055,6 +15058,9 @@ devolución de un embargo que otra orden ya alcanza (§43.7).
   encendida para notas de débito, la separación bloquea sin mirar el monto, y partir el pago no la evita. Se consulta dentro
   de la misma transacción del pago y **un fallo de la consulta bloquea**, no permite. En cuotas y préstamos se usa
   `evaluarAprobacion` con el nombre, como hoy.
+
+**Alcance de un pago.** Quien no ve todas las líneas de un pago (`lineas_de_la_retencion(null, pago)` contra las visibles)
+no lo anula ni le anota comprobante (`pago_fuera_de_alcance`), y al consultarlo el total va en nulo con `incompleto`.
 
 **`AnularPagoDeRetencion`** pide motivo y fecha (no anterior al pago, en período abierto), anula en Bancos y, si Bancos lo
 rechaza, nada cambia. La fecha contable sale de si el **mes del pago** sigue abierto en Contabilidad:

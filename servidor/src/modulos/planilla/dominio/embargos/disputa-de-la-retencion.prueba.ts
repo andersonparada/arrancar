@@ -62,6 +62,34 @@ describe('alimentos que llegan después de un embargo común', () => {
     expect(disputa({ ...escenario, oficios: atrasos })).toEqual({ octubre: 0, noviembre: 20_000, diciembre: 30_000 });
   });
 
+  it('también frenan si su inicio cae dentro del período ya retenido pero no corrieron en el recibo', () => {
+    const inicio = '2026-12-20';
+    const dentro = { fechaDeInicio: inicio, fechaDeNotificacion: inicio, cuota: 10_000 };
+    const escenario = {
+      lineas: [lineaRetenida('diciembre')],
+      ordenesDeHoy: [comun(), posteriores(dentro)],
+      oficios: [oficio({ recibidaEl: inicio, rigeDesde: inicio, traeAtrasos: 'si', montoDeAtrasos: 50_000 })],
+    };
+    expect(disputa(escenario)).toEqual({ diciembre: 30_000 });
+  });
+
+  it.each([
+    {
+      caso: 'pagado en el mes más reciente',
+      diciembre: { pagadoLibre: 10_000 },
+      devuelto: 0,
+      frenado: [30_000, 20_000],
+    },
+    { caso: 'devuelto del más antiguo', diciembre: {}, devuelto: 10_000, frenado: [20_000, 30_000] },
+  ])('los atrasos no se gastan en lo ya $caso', ({ diciembre, devuelto, frenado: [enNoviembre, enDiciembre] }) => {
+    const lineas = (['octubre', 'noviembre', 'diciembre'] as Mes[]).map((mes) =>
+      lineaRetenida(mes, mes === 'diciembre' ? diciembre : {}),
+    );
+    const oficios = [oficio({ traeAtrasos: 'si', montoDeAtrasos: 50_000 })];
+    const medida = disputa({ lineas, ordenesDeHoy: CON_ALIMENTOS, oficios, devuelto });
+    expect(medida).toEqual({ octubre: 0, noviembre: enNoviembre, diciembre: enDiciembre });
+  });
+
   it('con un cambio por autorizar rige la versión que más frena', () => {
     const oficios = [oficio({}), oficio({ traeAtrasos: 'si' })];
     expect(disputa({ ...noviembre({}), oficios })).toEqual({ noviembre: 30_000 });
