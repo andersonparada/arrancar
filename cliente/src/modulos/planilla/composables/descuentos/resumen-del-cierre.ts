@@ -1,3 +1,4 @@
+import { camposDeLaClase } from './campos-de-la-clase';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Descuento } from '../../servicios/descuentos.tipos';
 import type { AccionDeCierre, CausaDeAnulacion } from './cierre-de-descuento';
@@ -87,6 +88,9 @@ function lineasAlAnular(descuento: Descuento, tratamientos: TratamientosDeCondon
 }
 
 /** Lo que se le explica a quien va a terminar o anular: qué pasa con lo ya descontado y con el saldo. */
+const LINEA_DE_SEGUNDA_PERSONA =
+  'Si la persona tiene otra orden o dinero retenido, no se hace de inmediato: queda solicitado, lo autoriza otra persona y mientras tanto sigue vigente.';
+
 export function resumenDelCierre(
   descuento: Descuento,
   accion: AccionDeCierre,
@@ -97,5 +101,6 @@ export function resumenDelCierre(
     accion === 'terminar'
       ? [...SIN_PERDON, lineaDelPerdon(descuento, accion, tratamientos)]
       : (lineasSinPerdonar(descuento, { causa, ...resto }) ?? lineasAlAnular(descuento, tratamientos));
+  if (camposDeLaClase(descuento.clase).esEmbargo) lineas.push(LINEA_DE_SEGUNDA_PERSONA);
   return lineas.filter((linea) => linea !== null);
 }

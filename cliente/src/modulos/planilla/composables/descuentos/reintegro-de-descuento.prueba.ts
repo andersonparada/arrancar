@@ -15,6 +15,7 @@ import {
   textoDelReintegro,
   verReintegrosDe,
 } from './reintegro-de-descuento';
+import { reintegroDeEmbargo } from './reintegro-de-embargo';
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -138,5 +139,19 @@ describe('anular un reintegro', () => {
     expect(avisoAlAnularReintegro('por_pagar')).toContain('páguelo');
     expect(exitoAlAnularReintegro('por_pagar')).toContain('no se movió dinero');
     expect(exitoAlAnularReintegro('vigente')).toContain('volvió a bajar');
+  });
+});
+
+describe('reintegrar un embargo', () => {
+  const embargo = () => descuento({ clase: 'embargo_comun' });
+
+  it('el máximo es el que dice el servidor y, sin nada, explica por qué', () => {
+    const autorizado = reintegroDeEmbargo(embargo(), { porReintegrar: '40.00', autorizadoPorUsted: false });
+    expect(maximoAReintegrar(autorizado.descuento)).toBe(40);
+    expect(autorizado.avisoDeEmbargo).toBeNull();
+    const sinNada = reintegroDeEmbargo(embargo(), { porReintegrar: '0.00', autorizadoPorUsted: false });
+    expect(sinNada.avisoDeEmbargo).toContain('otra persona');
+    const mio = reintegroDeEmbargo(embargo(), { porReintegrar: '0.00', autorizadoPorUsted: true });
+    expect(mio.avisoDeEmbargo).toContain('Usted autorizó');
   });
 });

@@ -55,8 +55,10 @@ export class ApiDescuentos {
     return this.http.reemplazar<DescuentoConAdvertencias>(`${RUTA}/${id}`, datos);
   }
 
-  terminar(id: string, motivo: string) {
-    return this.http.crear<DescuentoConAdvertencias>(`${RUTA}/${id}/terminar`, { motivo });
+  /** En un embargo, `resolucionId` es la que ordena terminar; el servidor dice cuándo hace falta. */
+  terminar(id: string, motivo: string, resolucionId: string | null = null) {
+    const cuerpo = { motivo, ...(resolucionId ? { resolucionId } : {}) };
+    return this.http.crear<DescuentoConAdvertencias>(`${RUTA}/${id}/terminar`, cuerpo);
   }
 
   /** En una deuda con el patrono o un anticipo, `causa` dice si se registró por error o si se le perdona. */

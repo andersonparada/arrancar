@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { comoAplicacion } from './soporte/consultas-de-aplicacion.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { crearCuentaDeDetalle, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
+import { autorizarDevolucion, crearAutorizador } from './soporte/devolucion-de-embargo.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearTerceroDePrueba } from './soporte/escenario-de-contratos.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
@@ -177,6 +178,8 @@ describe('el reintegro pagado en una planilla aprobada', () => {
     const primera = await planillaConDias(cuenta, { escenario, semana: 0 });
     await calcular(primera);
     await aprobar(primera);
+    const autoriza = await crearAutorizador(entorno, cuenta);
+    await autorizarDevolucion({ solicita: cuenta.propietario, autoriza }, embargo.id, '30.00');
     const embargoDelReintegro = await pedir(`${RUTA}/${embargo.id}/reintegros`, {
       monto: '30.00',
       motivo: 'El juzgado levantó el embargo antes del corte',

@@ -10,6 +10,7 @@ import {
   pideCausa,
   preguntaPorLaCaja,
   ayudaDelCierre,
+  eligeResolucion,
   type EdicionDeCierre,
 } from '../../composables/descuentos/cierre-de-descuento';
 import type { TratamientosDeCondonacion } from '../../composables/descuentos/condonacion-de-descuento';
@@ -17,6 +18,7 @@ import { resumenDelCierre } from '../../composables/descuentos/resumen-del-cierr
 import { NOMBRES_DE_CLASE } from '../../composables/descuentos/textos-de-descuentos';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import CamposDeAnulacionPorError from './CamposDeAnulacionPorError.vue';
+import ElegirResolucion from '../embargos/ElegirResolucion.vue';
 
 /** Terminar o anular un descuento: dice qué va a pasar (también con el saldo) y pide el motivo. */
 const props = defineProps<{
@@ -26,8 +28,10 @@ const props = defineProps<{
   opcionesDePersonas: OpcionDeRegistro[];
   /** Puede registrar y entregar el anticipo correcto. */
   puedeEntregar: boolean;
+  /** Puede anotar lo que comunicó el juzgado. */
+  puedeRegistrarResolucion: boolean;
 }>();
-const emit = defineEmits<{ cerrar: []; guardar: [] }>();
+const emit = defineEmits<{ cerrar: []; guardar: []; resoluciones: [] }>();
 const edicion = defineModel<EdicionDeCierre>({ required: true });
 
 const textos = computed(() => TEXTOS_DE_CIERRE[edicion.value.accion]);
@@ -68,6 +72,14 @@ const resumen = computed(() =>
         :tope-de-la-fecha="edicion.descuento?.diaDeRegistroDeLaEntrega ?? null"
         :opciones-de-personas="opcionesDePersonas.filter((p) => p.valor !== edicion.descuento?.trabajadorId)"
         :puede-entregar="puedeEntregar"
+      />
+      <ElegirResolucion
+        v-if="eligeResolucion(edicion)"
+        v-model="edicion.resolucionId"
+        :resoluciones="edicion.resoluciones"
+        :requerida="edicion.pideResolucion"
+        :puede-registrar="puedeRegistrarResolucion"
+        @registrar="emit('resoluciones')"
       />
       <ul class="list-disc space-y-1 pl-5 text-sm text-tierra-700 dark:text-tierra-200">
         <li v-for="linea in resumen" :key="linea">{{ linea }}</li>

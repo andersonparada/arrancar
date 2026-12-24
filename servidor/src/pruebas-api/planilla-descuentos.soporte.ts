@@ -31,6 +31,30 @@ function constanciaDe(clase: string): Record<string, unknown> {
   return { constanciaTipo, constanciaFecha: '2026-03-01' };
 }
 
+/** Lo que se retiene para un tercero dice quién lo recibe. */
+function beneficiarioDe(escenario: EscenarioDePlanilla, clase: string): Record<string, unknown> {
+  return ['prestamo_de_tercero', 'cuota_sindical', 'otro_voluntario'].includes(clase)
+    ? { beneficiarioTerceroId: escenario.terceroId }
+    : {};
+}
+
+/** Los datos del oficio de un embargo; los de alimentos siguen a los atrasos que se pidan. */
+export function oficioDe(cambios: Record<string, unknown> = {}): Record<string, unknown> {
+  const deAlimentos = {
+    inicioSegunElOficio: 'no_lo_dice',
+    traeAtrasos: cambios.alimentosAtrasadosDesde ? 'si' : 'no_los_ordena',
+    alcanzaLoRetenido: 'no_lo_dice',
+  };
+  return {
+    oficioNumero: 'O-2026-15',
+    oficioFecha: cambios.fechaDeNotificacion ?? '2026-02-20',
+    recibidaPor: 'Ana Pérez, administración',
+    entregaOrdenada: 'al_beneficiario',
+    queTraeElOficio: 'otra_parte',
+    ...(cambios.clase === 'embargo_alimentos' ? deAlimentos : {}),
+  };
+}
+
 /** Lo que un préstamo de tercero lleva siempre: la autorización escrita y su constancia. */
 export const VOLUNTARIO = {
   autorizacionEscrita: true,
@@ -47,6 +71,7 @@ export const prestamoDe = (escenario: EscenarioDePlanilla, cambios: Record<strin
   fechaDeInicio: '2026-03-02',
   autorizacionEscrita: true,
   ...constanciaDe(String(cambios.clase ?? 'prestamo_de_tercero')),
+  ...beneficiarioDe(escenario, String(cambios.clase ?? 'prestamo_de_tercero')),
   ...cambios,
 });
 
@@ -61,6 +86,7 @@ export const embargoDe = (escenario: EscenarioDePlanilla, cambios: Record<string
   fechaDeNotificacion: '2026-02-20',
   enLaLiquidacion: 'no_alcanza',
   beneficiarioTerceroId: escenario.terceroId,
+  ...oficioDe(cambios),
   ...cambios,
 });
 
@@ -89,6 +115,7 @@ export async function planillaConDias(
 
 export interface ReciboDeLaPrueba {
   neto: string;
+  devengado: string;
   avisos: Array<{ codigo: string; detalle: string | null }>;
   lineas: Array<{
     codigo: string;

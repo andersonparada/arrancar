@@ -13,6 +13,7 @@ import {
   enLaLiquidacionVacia,
   type EdicionEnLaLiquidacion,
 } from './edicion-en-la-liquidacion';
+import { datosDelOficio, oficioDe, oficioVacio, type EdicionDelOficio } from '../embargos/edicion-del-oficio';
 import { camposDeLaClase } from './campos-de-la-clase';
 import { constanciaDe, constanciaVacia, datosDeConstancia, type EdicionDeConstancia } from './constancia-de-descuento';
 
@@ -20,7 +21,7 @@ export { camposDeLaClase, type CamposDeLaClase } from './campos-de-la-clase';
 export { erroresDeDescuento } from './errores-de-la-edicion';
 
 /** Lo que muestra cada campo de la ventana de un descuento, como texto. */
-export interface EdicionDeDescuento extends EdicionDeConstancia, EdicionEnLaLiquidacion {
+export interface EdicionDeDescuento extends EdicionDeConstancia, EdicionEnLaLiquidacion, EdicionDelOficio {
   abierta: boolean;
   /** El descuento que se corrige; `null` al crear uno nuevo. */
   id: string | null;
@@ -65,6 +66,15 @@ const beneficiarioYConceptoDe = (descuento: Descuento) => ({
   conceptoId: descuento.conceptoId,
 });
 
+/** Lo de la liquidación, la constancia y el oficio, sin llenar o como está registrado. */
+const partesVacias = () => ({ ...enLaLiquidacionVacia(), ...constanciaVacia(), ...oficioVacio() });
+
+const partesDe = (descuento: Descuento) => ({
+  ...enLaLiquidacionDe(descuento),
+  ...constanciaDe(descuento),
+  ...oficioDe(descuento.orden),
+});
+
 /** La ventana abierta para un descuento nuevo; `fecha` es hoy y `trabajadorId` ya viene si se abre desde la ficha. */
 export const edicionNueva = (datos: { trabajadorId?: string | null; fecha: string }): EdicionDeDescuento => ({
   abierta: true,
@@ -85,8 +95,7 @@ export const edicionNueva = (datos: { trabajadorId?: string | null; fecha: strin
   alcanzaAguinaldoYBono14: false,
   incluyeBonificacion: false,
   alimentosAtrasadosDesde: '',
-  ...enLaLiquidacionVacia(),
-  ...constanciaVacia(),
+  ...partesVacias(),
   montoTotalOriginal: '',
   subtipoOriginal: null,
   ...SIN_MOTIVO_NI_COPIA,
@@ -112,8 +121,7 @@ export const edicionDe = (descuento: Descuento, nombre: string): EdicionDeDescue
   alcanzaAguinaldoYBono14: descuento.alcanzaAguinaldoYBono14,
   incluyeBonificacion: descuento.incluyeBonificacion,
   alimentosAtrasadosDesde: textoDeEdicion(descuento.alimentosAtrasadosDesde),
-  ...enLaLiquidacionDe(descuento),
-  ...constanciaDe(descuento),
+  ...partesDe(descuento),
   montoTotalOriginal: textoDeEdicion(descuento.montoTotal),
   subtipoOriginal: descuento.subtipoDeDeuda,
   ...SIN_MOTIVO_NI_COPIA,
@@ -137,6 +145,8 @@ export const edicionComoOtroIgual = (
     constanciaNumero: '',
     constanciaFecha: '',
     autorizacionEscrita: false,
+    // Una orden nueva trae su propio oficio.
+    ...oficioVacio(),
     copiaDeAnulado: descuento.estado === 'anulado',
   };
 };
@@ -155,6 +165,10 @@ type DatosPropiosDeLaClase = Omit<
   | keyof ReturnType<typeof datosDeConstancia>
 >;
 
+/** Los atrasos solo van en alimentos cuyo oficio manda cobrarlos. */
+const atrasosDe = (edicion: EdicionDeDescuento, esAlimentos: boolean): string | null =>
+  esAlimentos && edicion.traeAtrasos === 'si' ? textoONulo(edicion.alimentosAtrasadosDesde) : null;
+
 /** Lo propio del embargo y de la clase, o `null` y apagado cuando la clase no lo usa. */
 function datosDeLaClase(edicion: EdicionDeDescuento): DatosPropiosDeLaClase {
   const campos = camposDeLaClase(edicion.clase, edicion.subtipoDeDeuda);
@@ -167,8 +181,9 @@ function datosDeLaClase(edicion: EdicionDeDescuento): DatosPropiosDeLaClase {
     autorizacionEscrita: campos.autorizacion !== 'no' && edicion.autorizacionEscrita,
     alcanzaAguinaldoYBono14: campos.esEmbargo && edicion.alcanzaAguinaldoYBono14,
     incluyeBonificacion: campos.esEmbargo && edicion.incluyeBonificacion,
-    alimentosAtrasadosDesde: campos.esAlimentos ? textoONulo(edicion.alimentosAtrasadosDesde) : null,
+    alimentosAtrasadosDesde: atrasosDe(edicion, campos.esAlimentos),
     ...datosEnLaLiquidacion(edicion, campos.esEmbargo, campos.esAlimentos),
+    ...(campos.esEmbargo ? datosDelOficio(edicion, campos.esAlimentos) : {}),
   };
 }
 

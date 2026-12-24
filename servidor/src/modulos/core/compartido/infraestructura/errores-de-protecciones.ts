@@ -1,4 +1,5 @@
 import { ReglaDeNegocioInfringida } from '../dominio/errores.js';
+import { PROTECCIONES_DE_EMBARGOS } from './errores-de-embargos.js';
 import { LLAVES_DE_DIAS, PROTECCIONES_DE_DIAS } from './errores-de-dias.js';
 import { LLAVES_DE_LABORES, PROTECCIONES_DE_LABORES } from './errores-de-labores.js';
 import { LLAVES_DE_CUADRILLAS, PROTECCIONES_DE_CUADRILLAS } from './errores-de-cuadrillas.js';
@@ -9,6 +10,7 @@ export const PROTECCION_DE_PLANILLA = 'AR010';
 const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
   ...PROTECCIONES_DE_CUADRILLAS,
   ...PROTECCIONES_DE_DIAS,
+  ...PROTECCIONES_DE_EMBARGOS,
   ...PROTECCIONES_DE_LABORES,
   planilla_no_editable: 'La planilla ya está aprobada, pagada o anulada y sus recibos no se pueden cambiar.',
   interviniente_no_puede_aprobar:

@@ -18,6 +18,8 @@ export interface AbonoRegistrado {
   movimientoId: string | null;
   /** La novedad con la que un reintegro `en_planilla` entra a la planilla. */
   novedadId: string | null;
+  /** La devolución autorizada con que sale el reintegro de un embargo. */
+  autorizacionId?: string | null;
   terminoElDescuento: boolean;
   estado: EstadoDeAbono;
   fechaDeAnulacion: string | null;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Ban, CircleCheck, Coins, Copy, HandCoins, HeartHandshake, Pencil, Undo2 } from 'lucide-vue-next';
+import { Ban, CircleCheck, Coins, Copy, Gavel, HandCoins, HeartHandshake, Pencil, Undo2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -23,6 +23,7 @@ const emit = defineEmits<{
   abonos: [];
   reintegros: [];
   condonaciones: [];
+  resoluciones: [];
 }>();
 </script>
 
@@ -58,6 +59,9 @@ const emit = defineEmits<{
       >
       <BotonBase v-if="acciones.reintegros" variante="secundario" pequeno :icono="Undo2" @click="emit('reintegros')"
         >Reintegros</BotonBase
+      >
+      <BotonBase v-if="acciones.resoluciones" variante="secundario" pequeno :icono="Gavel" @click="emit('resoluciones')"
+        >Resoluciones</BotonBase
       >
       <BotonBase
         v-if="acciones.condonaciones"

@@ -3,6 +3,7 @@ import { erroresDelCambioDeSubtipo } from './cambios-del-monto';
 import { erroresDeConstancia } from './constancia-de-descuento';
 import { decimal, type EdicionDeDescuento } from './edicion-de-descuento';
 import { erroresEnLaLiquidacion } from './edicion-en-la-liquidacion';
+import { erroresDelOficio } from '../embargos/errores-del-oficio';
 
 const ES_DECIMAL = /^\d+(\.\d{1,2})?$/;
 const ES_PORCENTAJE = /^\d{1,3}(\.\d{1,4})?$/;
@@ -41,7 +42,15 @@ function erroresDelEmbargo(edicion: EdicionDeDescuento): Record<string, string> 
   if (!edicion.expediente.trim()) errores.expediente = 'Escriba el número de expediente de la orden.';
   if (!edicion.fechaDeNotificacion)
     errores.fechaDeNotificacion = 'Escriba la fecha en que la empresa recibió la orden.';
-  return { ...errores, ...erroresEnLaLiquidacion(edicion) };
+  const esAlimentos = camposDeLaClase(edicion.clase).esAlimentos;
+  return { ...errores, ...erroresEnLaLiquidacion(edicion), ...erroresDelOficio(edicion, esAlimentos) };
+}
+
+const SIN_BENEFICIARIO = 'Elija quién recibe lo descontado. Si no está, regístrelo antes en Terceros.';
+
+function erroresDelBeneficiario(edicion: EdicionDeDescuento): Record<string, string> {
+  const falta = camposDeLaClase(edicion.clase).tieneBeneficiario && !edicion.beneficiarioTerceroId;
+  return falta ? { beneficiarioTerceroId: SIN_BENEFICIARIO } : {};
 }
 
 const SIN_AUTORIZACION = 'Un descuento voluntario necesita la autorización escrita de la persona.';
@@ -53,6 +62,7 @@ function erroresDeLaClase(edicion: EdicionDeDescuento): Record<string, string> {
     ...erroresDeLaCuota(edicion),
     ...erroresDelMontoTotal(edicion),
     ...erroresDelEmbargo(edicion),
+    ...erroresDelBeneficiario(edicion),
     ...erroresDeConstancia(edicion.clase, edicion),
     ...(sinAutorizar ? { autorizacionEscrita: SIN_AUTORIZACION } : {}),
   };

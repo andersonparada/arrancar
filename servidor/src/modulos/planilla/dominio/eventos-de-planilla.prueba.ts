@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { referenciaDeEmbargo } from './referencia-de-embargo.js';
+import { exigirReferenciaDeEmbargo, nuevaReferenciaDeEmbargo } from './referencia-de-embargo.js';
 import { lineasDelEvento, type LineaParaElEvento, type OpcionesDeLasLineas } from './eventos-de-planilla.js';
 
 const linea = (cambios: Partial<LineaParaElEvento>): LineaParaElEvento => ({
@@ -118,30 +118,33 @@ describe('lineasDelEvento', () => {
       expect(delA?.montoCentavos).toBe(10_500);
     });
 
-    it('en los embargos separa también por orden, sin expediente: una referencia fija y opaca por orden', () => {
+    it('en los embargos separa también por orden, sin expediente: la referencia guardada de cada orden', () => {
       const embargo = (cambios: Partial<LineaParaElEvento>) =>
         retencion({ naturaleza: 'embargo_judicial', beneficiarioTerceroId: 'juzgado', ...cambios });
       const lineas = lineasDelEvento(
-        [embargo({ descuentoId: 'd1' }), embargo({ descuentoId: 'd2', trabajadorId: 't2' })],
+        [
+          embargo({ descuentoId: 'd1', referenciaDeEmbargo: 'EMB-0000000A' }),
+          embargo({ descuentoId: 'd2', referenciaDeEmbargo: 'EMB-0000000B', trabajadorId: 't2' }),
+        ],
         PORTRABAJADOR,
       );
 
       expect(lineas.map(({ descripcion }) => descripcion)).toEqual(['Retención judicial', 'Retención judicial']);
       const [primera, segunda] = lineas.map(({ reserva }) => reserva);
-      expect(primera).toEqual({ permiso: 'planilla.embargos.ver', referencia: referenciaDeEmbargo('d1') });
-      expect(primera?.referencia).toMatch(/^EMB-[0-9A-F]{8}$/);
-      expect(segunda?.referencia).not.toBe(primera?.referencia);
+      expect(primera).toEqual({ permiso: 'planilla.embargos.ver', referencia: 'EMB-0000000A' });
+      expect(segunda?.referencia).toBe('EMB-0000000B');
     });
 
-    it('un embargo sin descuento es un error de invariante, sin referencia de respaldo', () => {
+    it('un embargo sin referencia guardada es un error de invariante, sin valor de respaldo', () => {
       const sinDescuento = retencion({
         naturaleza: 'embargo_judicial',
         beneficiarioTerceroId: 'juzgado',
         descuentoId: null,
       });
 
-      expect(() => lineasDelEvento([sinDescuento], PORTRABAJADOR)).toThrow('nace de un descuento programado');
-      expect(() => referenciaDeEmbargo('')).toThrow();
+      expect(() => lineasDelEvento([sinDescuento], PORTRABAJADOR)).toThrow('la referencia guardada');
+      expect(() => exigirReferenciaDeEmbargo('')).toThrow();
+      expect(nuevaReferenciaDeEmbargo()).toMatch(/^EMB-[0-9A-F]{8}$/);
     });
 
     it('lo que no es un embargo no lleva reserva', () => {

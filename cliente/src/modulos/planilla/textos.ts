@@ -110,6 +110,10 @@ export const VENTANAS_PLANILLA = {
     descripcion:
       'Embargos, anticipos, deudas con el patrono y descuentos que la persona autorizó: cada uno se descuenta solo en cada planilla.',
   },
+  autorizacionesDeEmbargos: {
+    titulo: 'Autorizaciones de embargos',
+    descripcion: 'Lo que pide una persona y lo aprueba otra antes de que valga.',
+  },
   cuadrillas: {
     titulo: 'Cuadrillas',
     descripcion: 'Los grupos de personas que trabajan juntos, de la empresa o de un contratista.',

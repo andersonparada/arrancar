@@ -1,6 +1,7 @@
 import type { AccionDeDescuento, Descuento } from '../../servicios/descuentos.tipos';
 import { verAbonosDe, type PermisosDeAbonos } from './abono-de-descuento';
 import { verReintegrosDe } from './reintegro-de-descuento';
+import { camposDeLaClase } from './campos-de-la-clase';
 import { verCondonacionesDe } from './condonaciones-de-descuento';
 
 /** Los permisos de quien mira, ya resueltos (`sesion.puede`); el servidor valida igual. */
@@ -11,6 +12,8 @@ export interface PermisosDeDescuentos {
   pagarAnticipos: boolean;
   reintegrar: boolean;
   condonar: boolean;
+  /** Ver montos y ver embargos: lo de un embargo mueve dinero. */
+  verResoluciones: boolean;
 }
 
 /** Qué botones lleva la tarjeta de un descuento. */
@@ -27,6 +30,8 @@ export interface AccionesDeDescuento {
   reintegros: boolean;
   /** Ver lo perdonado y anular lo que se condonó por error. */
   condonaciones: boolean;
+  /** Lo que el juzgado comunicó sobre un embargo. */
+  resoluciones: boolean;
   /** Lo que la persona podría hacer pero el servidor dice que hoy no, con el porqué. */
   bloqueos: string[];
 }
@@ -79,6 +84,8 @@ export function accionesDeDescuento(
     pagar: libre('pagar'),
     otroIgual: libre('registrar_otro'),
     ...accionesDelSaldo(descuento, permisos, abonos),
+    resoluciones:
+      permisos.verResoluciones && camposDeLaClase(descuento.clase).esEmbargo && descuento.estado !== 'anulado',
     bloqueos: posibles
       .filter(({ bloqueo }) => bloqueo !== null)
       .map(({ accion, bloqueo }) => `${NOMBRES_DE_ACCION[accion]}: ${bloqueo}`),

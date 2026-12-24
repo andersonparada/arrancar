@@ -1,0 +1,117 @@
+/** Lo de los embargos como lo manda el servidor: la orden del oficio, las resoluciones y las autorizaciones. */
+import type { ClaseDeDescuento, Descuento } from './descuentos.tipos';
+
+export type OrigenDeLaHora = 'cedula' | 'sello' | 'correo' | 'declaracion';
+export type EntregaOrdenada = 'al_beneficiario' | 'a_una_cuenta' | 'al_juzgado';
+export type RespuestaSobreElExpediente = 'solo_el_aumento' | 'otra_parte' | 'nuevo_total';
+export type InicioSegunElOficio = 'fecha' | 'no_lo_dice' | 'no_esta_claro';
+export type AtrasosDelOficio = 'si' | 'no_los_ordena' | 'no_esta_claro';
+export type AlcanceDeLoRetenido = 'si' | 'no' | 'no_lo_dice';
+
+/** Los datos del oficio de un embargo, como se escriben. */
+export interface DatosDelOficio {
+  oficioNumero: string | null;
+  oficioSinNumero: boolean;
+  oficioFecha: string | null;
+  recibidaPor: string | null;
+  recibidaALas: string | null;
+  origenDeLaHora: OrigenDeLaHora | null;
+  entregaOrdenada: EntregaOrdenada | null;
+  receptorOrdenado: string | null;
+  cuentaDeEntrega: string | null;
+  queTraeElOficio: RespuestaSobreElExpediente | null;
+  inicioSegunElOficio: InicioSegunElOficio | null;
+  rigeDesde: string | null;
+  traeAtrasos: AtrasosDelOficio | null;
+  montoDeAtrasos: string | null;
+  alcanzaLoRetenido: AlcanceDeLoRetenido | null;
+}
+
+/** La orden guardada: lo del oficio, su referencia y si falta completarla. */
+export interface OrdenDeEmbargo extends DatosDelOficio {
+  referencia: string;
+  porCompletar: boolean;
+}
+
+export type TipoDeResolucion =
+  'reparto' | 'levantamiento' | 'entrega' | 'reduccion_o_aclaracion' | 'sobre_lo_retenido' | 'no_pagar';
+export type DestinoDeLoRetenido =
+  'devolver_al_trabajador' | 'entregar_al_acreedor' | 'entregar_al_juzgado' | 'no_lo_dice';
+export type Firmeza = 'consta' | 'no_consta' | 'ordena_cumplir_ya';
+
+export interface DatosDeResolucion {
+  tipo: TipoDeResolucion;
+  numero: string | null;
+  fecha: string;
+  recibidaEl: string;
+  recibidaPor: string;
+  dejaDeRetenerDesde: string | null;
+  destinoDeLoRetenido: DestinoDeLoRetenido | null;
+  firmeza: Firmeza | null;
+  montoAlcanzado: string | null;
+  notas: string | null;
+  otrasOrdenes: { descuentoId: string; favorecida: boolean }[];
+}
+
+export interface Resolucion extends DatosDeResolucion {
+  id: string;
+  descuentoId: string;
+}
+
+/** Una resolución con lo que hoy permite hacer con la orden: lo decide el servidor. */
+export interface ResolucionDeLaOrden extends Resolucion {
+  sirveParaTerminar: boolean;
+  rigeDesdeLaFecha: string | null;
+  sirveParaDevolver: boolean;
+}
+
+export interface ResumenDeResoluciones {
+  resoluciones: ResolucionDeLaOrden[];
+  porSolicitar: string;
+  porReintegrar: string;
+  autorizadoPorUsted: boolean;
+}
+
+export type TipoDeAutorizacion =
+  | 'liberar'
+  | 'devolver'
+  | 'cambiar_entrega'
+  | 'corregir_recepcion'
+  | 'corregir_alimentos_atrasados'
+  | 'corregir_alcance'
+  | 'corregir_lo_que_pide'
+  | 'alta_anterior'
+  | 'terminar'
+  | 'anular'
+  | 'quitar_autorizacion';
+export type EstadoDeAutorizacion = 'solicitada' | 'autorizada' | 'rechazada' | 'retirada' | 'sin_efecto';
+
+export interface Autorizacion {
+  id: string;
+  descuentoId: string;
+  tipo: TipoDeAutorizacion;
+  resolucionId: string | null;
+  monto: string | null;
+  cambio: { anterior: Record<string, unknown>; nuevo: Record<string, unknown> } | null;
+  motivo: string;
+  estado: EstadoDeAutorizacion;
+  solicitadaEn: string;
+  resueltaEn: string | null;
+  motivoDeResolucion: string | null;
+  trabajadorNombre: string;
+  clase: ClaseDeDescuento;
+  juzgado: string | null;
+  expediente: string | null;
+  solicitadaPorNombre: string;
+  resueltaPorNombre: string | null;
+  esMia: boolean;
+  registreLaResolucion: boolean;
+  sePuedeQuitar: boolean;
+}
+
+export interface DetalleDeAutorizacion {
+  autorizacion: Autorizacion;
+  resolucion: Resolucion | null;
+  orden: Descuento;
+  otrasOrdenes: Descuento[];
+}
