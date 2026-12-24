@@ -3,7 +3,8 @@ import type { DescuentoDeCalculo } from '../entrada.js';
 import type { OrdenParaMedir } from '../orden-para-medir.js';
 import type { LineaCalculada } from '../salida.js';
 import { aplicarDescuentosDelFiniquito } from './descuentos-de-finiquito.js';
-import { comun, datosDe, delSistema } from './descuentos-de-finiquito.soporte.js';
+import { fechasPosibles } from '../dudas-de-la-orden.js';
+import { comun, datosDe, deAlimentos, deIndemnizacion, delSistema } from './descuentos-de-finiquito.soporte.js';
 import { descontandoLoAnterior } from './descuentos-ya-tomados.js';
 
 const disputaDe = (lineas: readonly LineaCalculada[]) =>
@@ -69,5 +70,25 @@ describe('lo que está en disputa en el finiquito (PL-EMB, §43.5)', () => {
 
     expect(disputaDe(uno.lineas)).toEqual([['a', 35_000, 0]]);
     expect(disputaDe(aplicarDescuentosDelFiniquito(lineas, segundo).lineas)).toEqual([['a', 5_000, 5_000]]);
+  });
+
+  it('clases mezcladas: unos alimentos quedan como tales y los otros pasan delante del común', () => {
+    const fechaDeNotificacion = '2026-01-05';
+    const dudoso = (id: string) => {
+      const dato = deAlimentos(id, {
+        enLaLiquidacion: 'monto_ordenado',
+        montoEnLaLiquidacion: 100_000,
+        fechaDeNotificacion,
+        alimentosAtrasadosDesde: '2026-01-01',
+        alcanzaIndemnizacion: true,
+      });
+      return { ...medida(dato), otrasFechas: fechasPosibles([fechaDeNotificacion], ['2020-01-01']) };
+    };
+    const ordenes = [dudoso('p'), dudoso('q'), medida(ordenado('m', { montoEnLaLiquidacion: 350_000 }))];
+    const lineas = [delSistema('vacaciones_compensadas', 1_000_000), deIndemnizacion(200_000)];
+    const descuentos = ordenes.map(({ descuento }) => descuento);
+    const recibo = aplicarDescuentosDelFiniquito(lineas, datosDe(descuentos, { ordenesDeEmbargo: ordenes }));
+
+    expect(disputaDe(recibo.lineas).find(([id]) => id === 'm')).toEqual(['m', 100_000, 100_000]);
   });
 });

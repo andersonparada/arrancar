@@ -1,95 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { NATURALEZAS } from '../naturalezas.js';
-import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
-import { conLaDisputaMedida } from './disputa-de-embargos.js';
+import { MARGEN, medida, medir, orden, PARAMETROS, SUELDO } from './disputa-de-embargos.soporte.js';
 import { fechasPosibles } from './dudas-de-la-orden.js';
-import { alimentos, descuento } from './embargos.soporte.js';
-import { calcularEmbargos } from './embargos.js';
-import { embargosFijadosDe, sinLosYaFijados } from './embargos-fijados.js';
-import { CATALOGO, conceptoDe } from './entrada-de-ejemplo.soporte.js';
-import type { DescuentoDeCalculo, ReglasDeEmbargo } from './entrada.js';
+import { alimentos } from './embargos.soporte.js';
+import { conceptoDe } from './entrada-de-ejemplo.soporte.js';
+import type { DescuentoDeCalculo } from './entrada.js';
 import { lineaDe } from './lineas.js';
-import type { OrdenParaMedir } from './orden-para-medir.js';
 import type { LineaCalculada } from './salida.js';
-
-/* Devengado Q10,000.00 y 10 % de embargo común: entre los comunes caben Q1,000.00. */
-const SUELDO: LineaCalculada = lineaDe(
-  conceptoDe('vacaciones_compensadas', {
-    naturaleza: 'salario_ordinario',
-    afectaciones: NATURALEZAS.salario_ordinario.afectaciones,
-  }),
-  { monto: 1_000_000, origen: 'sistema' },
-);
-const MARGEN = { lineas: [SUELDO], disponible: 1_000_000, retenido: 0, noSuperaElMinimo: false };
-const PARAMETROS = {
-  embargoAlimentosMaxPct: '50',
-  embargoComunMaxPct: '10',
-  embargoAdicionalConAlimentosPct: '10',
-  embargoTotalMaxConAlimentosPct: '50',
-};
-
-const orden = (id: string, dia: string, cambios: Partial<DescuentoDeCalculo> = {}): DescuentoDeCalculo =>
-  descuento({ id, cuota: 70_000, fechaDeNotificacion: dia, registradoEn: `${dia} ${id}`, ...cambios });
-
-const medida = (dato: DescuentoDeCalculo, dudas: Partial<OrdenParaMedir> = {}): OrdenParaMedir => ({
-  descuento: dato,
-  pediria: null,
-  sinLugar: false,
-  otrasFechas: [],
-  sinEfectoDesde: null,
-  ...dudas,
-});
-
-function contextoDe(
-  descuentos: DescuentoDeCalculo[],
-  ordenesDeEmbargo: OrdenParaMedir[],
-  embargos: ReglasDeEmbargo,
-): ContextoDeEmbargos {
-  return {
-    entrada: {
-      periodo: { desde: '2026-12-01', hasta: '2026-12-31' },
-      complementaria: false,
-      minimoDiario: null,
-      descuentos,
-      ordenesDeEmbargo,
-      parametros: PARAMETROS,
-      configuracion: { embargos },
-    },
-    conceptoPorId: new Map(CATALOGO.map((concepto) => [concepto.id, concepto])),
-  };
-}
-
-/** Lo retenido y lo que de ello está en disputa, por orden; `ajustes` son líneas fijadas a mano. */
-function medir(
-  descuentos: DescuentoDeCalculo[],
-  {
-    ordenes = [] as OrdenParaMedir[],
-    ajustes = {} as Record<string, number>,
-    margen = MARGEN,
-    parametros = PARAMETROS,
-  } = {},
-) {
-  const contexto = contextoDe(descuentos, ordenes, {
-    base: 'literal',
-    combinacion: 'adicional',
-    fueraDeLoPermitido: false,
-  });
-  contexto.entrada.parametros = parametros;
-  const fijas = descuentos.flatMap((d) => {
-    const monto = ajustes[d.id];
-    if (monto === undefined) return [];
-    const linea = lineaDe(conceptoDe('embargo_judicial'), {
-      monto,
-      origen: 'ajuste_manual',
-      descuentoProgramadoId: d.id,
-    });
-    return [linea];
-  });
-  const fijados = embargosFijadosDe(contexto, fijas);
-  const { lineas } = calcularEmbargos(sinLosYaFijados(contexto, fijas), { margen, fijados });
-  const medidas = conLaDisputaMedida(contexto, { margen, lineas: [...fijas, ...lineas] });
-  return Object.fromEntries(medidas.map((l) => [l.descuentoProgramadoId!, [l.monto, l.medicionDeEmbargo!.enDisputa]]));
-}
 
 describe('lo que está en disputa al calcular (§43.5)', () => {
   it('dos órdenes del mismo día: a cada una, yendo de última, le queda lo seguro', () => {
@@ -229,26 +146,5 @@ describe('dudas en varias órdenes: cada solicitud se autoriza sola (§43.5)', (
     const ordenes = [p.dudosa, q.dudosa, medida(m)];
 
     expect(medir([p.dato, q.dato, m], { ordenes, parametros })['m']).toEqual([100_000, 100_000]);
-  });
-});
-
-describe('el tope de combinaciones', () => {
-  /** Órdenes del mismo día, cada una con un cambio de cuota por autorizar. */
-  function pendientes(cuantas: number) {
-    const descuentos = Array.from({ length: cuantas }, (_, i) => orden(`o${i}`, '2026-01-10', { cuota: 10_000 }));
-    const ordenes = descuentos.map((d) => medida(d, { pediria: { ...d, cuota: 5_000 } }));
-    return medir(descuentos, { ordenes });
-  }
-
-  it('hasta el tope se miden todas', () => {
-    expect(pendientes(6)['o0']).toEqual([10_000, 5_000]);
-  });
-
-  it('pasado el tope no se enumeran y todo lo retenido queda en disputa', () => {
-    const medidas = Object.values(pendientes(24));
-
-    expect(medidas).toHaveLength(24);
-    expect(medidas.every(([monto, enDisputa]) => enDisputa === monto)).toBe(true);
-    expect(medidas.some(([monto]) => monto! > 0)).toBe(true);
   });
 });

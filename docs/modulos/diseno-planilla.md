@@ -14930,8 +14930,9 @@ El orden de PL-ORD **no cambia**. Una función pura, `dominio/calculo/disputa-de
    - **Cada solicitud se autoriza sola.** La clase se busca con todas las combinaciones de la recepción (la de hoy, la
      pedida y, sin alta confirmada, el día del registro) por los atrasos (los de hoy y los pedidos): una segunda
      solicitud no quita la duda que abrió la primera. Vale también **entre órdenes**: cada combinación de lo que piden y de
-     la clase de cada una (una puede cambiar y la otra no). Con más de **64** combinaciones no se enumeran y `seguro` es
-     cero: todo lo retenido queda en disputa.
+     la clase de cada una (una puede cambiar y la otra no). Con más de **16** órdenes por persona o más de **64**
+     combinaciones no se mide y `seguro` es cero: todo lo retenido queda en disputa. Las órdenes que no piden nada en el recibo
+     no cuentan para ningún tope, y la medición guardada dice cuál se pasó (`sinMedir`).
    - **Dos clases.** Si la fecha en duda puede mover la clase, la orden cuenta en las dos y ella se mide en la peor. No
      pasa solo con `corregir_alimentos_atrasados`: `esAlimentosVigentes` cuenta los seis meses desde la **recepción**, así que
      también con `corregir_recepcion` (se comparan la fecha de antes y la nueva) y con la `alta_anterior` de unos alimentos con
@@ -15386,7 +15387,7 @@ corrigen en ese mismo commit.
 | 1 a 3, cierre de las pantallas **(hecho, 2026-12-24)** | Puntos 1 a 6 y 8 a 13 de lo visto en pantalla (ver «Cierre de las pantallas») | frontend | `correccion-de-la-orden`, `aviso-de-busqueda` y `panel-flotante.prueba.ts`; listas y Escape comprobados en Chromium a 1366 y 360 px |
 | 1 a 3, textos **(hecho, 2026-12-24)** | Textos A1 a A10 del dictamen del abogado y aviso de monto total con «No los ordena», que no bloquea (ver «Textos del dictamen del abogado»). Sin migraciones | frontend | `textos-del-dictamen.prueba.ts`; comprobado en Chromium a 1366 y 360 px |
 | 1 a 3, restos **(hecho, 2026-12-24)** | Sin migración. Lo visto en pantalla la segunda vez, los errores menores de las revisiones y lo que SOP-1b, PG-9 y SOP-1e dejaron en Planilla (ver «Restos de los pasos 1 a 3») | backend y frontend | `planilla-embargos-restos.api.prueba.ts` |
-| 4 **(hecho, 2026-12-24)** | Migraciones B (`0138` y `0139`) y medición al calcular, planilla y finiquito; el tercero de los eventos sale de `beneficiario_acreditado_id` | backend | Q700/Q700; ajuste arriba y abajo; tres órdenes; **B anterior sin confirmar, con A ya vigente: en la línea de B, Q300 seguros y Q400 en disputa; en la de A, cero; igual con la solicitud pendiente, retirada y rechazada**; cambio de recepción que mueve la clase: cuenta en las dos; `terminar` por autorizar: lo nuevo de esa orden queda frenado; bajar la cuota o correr el inicio antes de calcular: sigue frenado; con la solicitud de bajar o cerrar los alimentos pendiente, lo que el común retendría de más queda frenado; prueba estática del lector único; el recibo no la muestra en API, PDF ni Excel; lo retenido no cambia en ninguna prueba existente |
+| 4 **(hecho, 2026-12-24)** | Migraciones B (`0138`, `0139` y `0140`) y medición al calcular, planilla y finiquito; el tercero de los eventos sale de `beneficiario_acreditado_id` | backend | Q700/Q700; ajuste arriba y abajo; tres órdenes; **B anterior sin confirmar, con A ya vigente: en la línea de B, Q300 seguros y Q400 en disputa; en la de A, cero; igual con la solicitud pendiente, retirada y rechazada**; cambio de recepción que mueve la clase: cuenta en las dos; `terminar` por autorizar: lo nuevo de esa orden queda frenado; bajar la cuota o correr el inicio antes de calcular: sigue frenado; con la solicitud de bajar o cerrar los alimentos pendiente, lo que el común retendría de más queda frenado; prueba estática del lector único; el recibo no la muestra en API, PDF ni Excel; lo retenido no cambia en ninguna prueba existente |
 | 5 | Migraciones C, lista, medición al pagar con los alimentos posteriores, pago, comprobante y anulación; anular planilla; aviso de Bancos. Declara los permisos `retenciones.ver`, `.pagar` y `.anular`, y las configuraciones `separacion_al_pagar` y `freno_por_alimentos_posteriores` | backend | Doble envío; dos pagos, y pago con reintegro, a la vez; **la línea de B sin confirmar paga Q300 y no Q700, en los tres estados de la solicitud**; pagar una cuota al sindicato y luego reintegrarla: rechazado, también con el reintegro `por_pagar`; **enero pagado, febrero retenido y un reintegro con fecha de enero: rechazado; igual un pago con fecha pasada tras un reintegro, y si el negativo cae en un día posterior**; enero pagado, febrero sin pagar y un reintegro: anular febrero, rechazado; anular por error, confirmar, registrar de nuevo y pagar; orden con `creado_por` o `receptor_fijado_por` nulos: bloquea la parte sin disputa; alta de otra orden mientras se paga; orden que aparece después; recibo sin medir; línea fuera del alcance; quien registró, aprobó o fijó el receptor; aprobación de Bancos encendida, y con la consulta fallando: bloquea; `sin_banco` con Bancos encendido y `transferencia` con Bancos apagado: rechazados; nombre del tercero cambiado; **entrega, cuenta o tercero acreditado distintos de los de la orden o la línea, por SQL: rechazado; anular un pago después de un `cambiar_entrega`: se puede**; orden recién llegada con fecha de pago pasada; fecha del pago anterior a la fecha de pago de la planilla; pagar de nuevo o anular la planilla antes de la reversa, también la de un reintegro; anulación con `misma_fecha` y el mes abierto: pago y evento con la fecha del inverso; **con el mes del pago cerrado: `fechaExacta`, y la misma fecha abierta en banco, pago y evento**; anular la planilla sin `embargos.ver`: texto neutro. **Alimentos posteriores:** cada fila de la tabla de §43.5; Q900 y Q500 de atrasos: Q400 pagables y Q500 frenados; recibidos el 20 de diciembre y que rigen desde el 1 de noviembre: alcanzan los dos meses; aclarar el oficio con segunda persona suelta lo frenado; `siempre` |
 | 6 | Liberación: solicitar, autorizar, retirar y pagar | backend | Orden no nombrada sigue frenada; favorece a otra: rechazada; nueva orden entre autorizar y pagar; cambiar el receptor o el nombre del tercero después de autorizar deja de servir; quien autoriza no paga, tampoco con `avisar` ni siendo superacceso; **con dos usuarios, X registra la orden y fija el receptor, Y autoriza y X paga**; `excepcion` en lo liberado: rechazada; lo detenido por una `no_pagar` solo sale con una resolución posterior |
 | 7 | Contabilidad: reglas, anulación, avisos, medio real en la revisión del cierre y rol sin auxiliar | backend | Auxiliar en cero por orden; mismo total con y sin permiso; anulación con el mes del pago cerrado: partida en la fecha abierta; pago «transferencia» sin Bancos: sale en la revisión del cierre, sin nombres; Contabilidad y Bancos apagados; ningún nombre ni motivo fuera de Planilla |
@@ -15664,11 +15665,13 @@ Pendiente:
 
 #### Paso 4 programado: medir lo que está en disputa (PL-EMB-1, 2026-12-24)
 
-Migraciones `0138_pl_emb_1_medicion` (las tres columnas de §43.3 e) y `0139_pl_emb_1_para_medir` (`embargos_para_medir`,
-`beneficiario_acreditado_de`, `descuentos_de_las_lineas` y el relleno del beneficiario acreditado). Sin permisos, rutas ni
-pantallas. **Lo retenido no cambia.** La medición es dominio puro (`dominio/calculo/disputa-de-embargos.ts`), usa el mismo
+Migraciones `0138_pl_emb_1_medicion` (las tres columnas de §43.3 e), `0139_pl_emb_1_para_medir` (`embargos_para_medir`,
+`beneficiario_acreditado_de`, `descuentos_de_las_lineas` y el relleno del beneficiario acreditado) y
+`0140_pl_emb_1_dudas_por_solicitud` (`embargos_para_medir` devuelve lo que pide cada solicitud; conserva sus ocho columnas, y
+`registrada_el` es el día de Guatemala). Sin permisos, rutas ni pantallas. **Lo retenido no cambia.** La medición es dominio puro (`dominio/calculo/disputa-de-embargos.ts`), usa el mismo
 motor de `calcularEmbargos` y corre al calcular, al ajustar una línea y en el finiquito. Pruebas:
-`disputa-de-embargos.prueba.ts`, `descuentos-del-finiquito-en-disputa.prueba.ts`, `lector-unico-de-la-medicion.prueba.ts` y
+`disputa-de-embargos.prueba.ts`, `topes-de-la-disputa.prueba.ts`, `descuentos-del-finiquito-en-disputa.prueba.ts`,
+`planilla-embargos-medicion-de-clase.api.prueba.ts`, `lector-unico-de-la-medicion.prueba.ts` y
 `planilla-embargos-medicion.api.prueba.ts`.
 
 Decisiones al programar:
@@ -15676,14 +15679,23 @@ Decisiones al programar:
 - `embargos_para_medir` recibe las **personas** y la fecha desde la que se cuenta, no los recibos: al calcular todavía no
   existen. Devuelve qué órdenes cuentan y qué tienen sin confirmar; sus datos los lee la aplicación con su alcance.
 - La orden que se mide toma la menor cifra entre todos los lugares que le pueden tocar: cada combinación de lo que pide y
-  de la clase de cada orden, porque cada solicitud se autoriza sola. Las combinaciones se arman una vez por recibo y con
-  un tope de 64 (crecen como potencias y el cálculo corre en el hilo que atiende a todas las empresas); pasado el tope,
-  todo lo retenido de la persona queda en disputa. Frena de más, nunca de menos.
+  de la clase de cada orden, porque cada solicitud se autoriza sola. Las combinaciones se arman una vez por recibo.
+- **El trabajo total está acotado** (el cálculo corre en el hilo que atiende a todas las empresas). Se miden como mucho
+  **16 órdenes** por persona y **64 combinaciones**; pasado cualquiera de los dos, no se mide y todo lo retenido de la persona
+  queda en disputa. Frena de más, nunca de menos. No cuentan para ninguno de los dos las órdenes que no piden nada en ese
+  recibo, ni hoy ni con lo pendiente autorizado. Lo que no retiene nada no se mide: su disputa es cero.
+- El peor caso medido (16 órdenes, 64 combinaciones, recibo de 25 líneas, máquina de 22 núcleos ocupada) fue de 77 ms por
+  recibo en frío y 65 ms después, en planilla y finiquito. Con 30 órdenes llegaba a 130 ms y con 20 a 140 ms. Pasado el tope,
+  con 1,000 órdenes tarda unos 2 ms.
+- Para bajar el costo sin cambiar resultados: lo retenido por las órdenes anteriores se suma al vuelo
+  (`retenido-acumulado.ts`), así retener ya no crece con el cuadrado de las órdenes; las formas se ordenan una vez por
+  recibo; lo que pide cada forma se calcula una vez, y «seis meses antes» se recuerda.
 - Terminar por autorizar usa `deja_de_retener_desde` de su resolución (sin ella, la fecha en que se recibió); sin
   resolución, o al anular, todos los períodos.
 - En las líneas ajustadas a mano la disputa es lo fijado menos lo seguro.
 - `medicion_de_embargos` guarda, en centavos, el margen, la base con cada combinación de lo que alcanza una orden, el piso,
-  porcentajes, reglas, fuentes del finiquito y lo que pidió cada orden. Versión 1.
+  porcentajes, reglas, fuentes del finiquito y lo que pidió cada orden. Versión 1. `sinMedir` dice por qué no se midió
+  (`demasiadas_ordenes` o `demasiadas_combinaciones`) o es nulo, para explicárselo a quien paga.
 - El acreditado de la línea de una condonación o de un reintegro, y el de los eventos del reintegro, es el de la última
   retención aprobada; si ninguna lo dice, el beneficiario del descuento.
 - No hay llave de `beneficiario_acreditado_id` a Terceros: la línea no lleva `cuenta_id`.
@@ -15692,7 +15704,11 @@ Decisiones al programar:
 Pendiente:
 
 - La medición no se enseña todavía: la usan el pago (paso 5) y la liberación (paso 6). El paso 5 comprueba que lo guardado
-  le alcanza para medir otra vez; si no, sube la versión.
+  le alcanza para medir otra vez; si no, sube la versión. Con `sinMedir` debe explicar por qué todo quedó en disputa, y al
+  medir otra vez aplicar los mismos topes.
+- El tope es por persona y por recibo: una planilla con muchas personas al tope suma sus tiempos.
+- Con muchísimas órdenes, el cálculo de lo retenido sigue haciendo una línea por orden; la medición ya no agrega costo que
+  pese.
 - Una orden terminada sigue contando según `actualizado_en` (§43.4), y mover la ficha de localidad o de grupo lo renueva:
   una orden cerrada hace tiempo puede volver a frenar. Frena de más, nunca de menos; conviene una fecha de cierre propia.
 - `seguridad` revisa la función nueva y la de los eventos.

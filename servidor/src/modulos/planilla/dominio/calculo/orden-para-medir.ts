@@ -19,9 +19,14 @@ export interface OrdenParaMedir {
   sinEfectoDesde: string | null;
 }
 
+/** Por qué no se midió y todo lo retenido de la persona quedó en disputa. */
+export type MotivoSinMedir = 'demasiadas_ordenes' | 'demasiadas_combinaciones';
+
 /** Lo que de un recibo hace falta guardar para medir otra vez al pagar. Dinero en centavos. */
 export interface DatosDeLaMedicion {
   version: 1;
+  /** Nulo si se midió. */
+  sinMedir: MotivoSinMedir | null;
   margen: { disponible: number; retenido: number; noSuperaElMinimo: boolean };
   /** La base embargable según lo que alcance la orden: bonificación, aguinaldo y Bono 14, e indemnización. */
   bases: Record<string, number>;

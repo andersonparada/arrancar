@@ -3,7 +3,8 @@ import { avisoDeDescuentos } from './avisos-de-descuentos-por-rotulo.js';
 import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import type { DescuentoDeCalculo } from './entrada.js';
 import { hayFijadaPosterior, type EmbargoFijado } from './embargos-fijados.js';
-import { restoDeAlimentos, restoDelComun, type RetencionPrevia } from './limites-de-embargo.js';
+import { restoDeAlimentos, restoDelComun } from './limites-de-embargo.js';
+import { acumular, type RetencionPrevia } from './retenido-acumulado.js';
 import { esAlimentosVigentes } from './orden-de-embargos.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
 
@@ -29,8 +30,13 @@ function fijadasSobreElTope(contexto: ContextoDeEmbargos, resumen: ResumenDeLoRe
     const antes = previas.slice(0, i);
     const comunesDeAntes = antes.filter((previa) => !esAlimentosVigentes(previa.descuento));
     const resto = esAlimentosVigentes(descuento)
-      ? restoDeAlimentos(contexto, { orden: descuento, previas: antes, margen })
-      : restoDelComun(contexto, { orden: descuento, previas: [...alimentos, ...comunesDeAntes], margen, hayAlimentos });
+      ? restoDeAlimentos(contexto, { orden: descuento, acumulado: acumular(antes), margen })
+      : restoDelComun(contexto, {
+          orden: descuento,
+          acumulado: acumular([...alimentos, ...comunesDeAntes]),
+          margen,
+          hayAlimentos,
+        });
     return monto > resto ? [descuento] : [];
   });
 }

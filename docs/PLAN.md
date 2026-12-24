@@ -8458,4 +8458,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — PL-EMB-1, paso 4: lo que está en disputa.** Al calcular una planilla o un finiquito, y al ajustar una
   línea, cada embargo guarda cuánto de lo retenido no se podrá entregar sin que alguien lo resuelva, y a quién se le
   acreditó; los eventos contables toman de ahí al tercero. No cambia lo retenido ni se ve todavía en pantalla
-  (migraciones `0138` y `0139` de Planilla, `docs/modulos/diseno-planilla.md` §43.14, «Paso 4 programado»).
+  (migraciones `0138`, `0139` y `0140` de Planilla, `docs/modulos/diseno-planilla.md` §43.14, «Paso 4 programado»).
+- **2026-12-24 — PL-EMB-1, paso 4 terminado.** La medición tiene tope de trabajo: 16 órdenes y 64 combinaciones por persona
+  (peor caso medido, 77 ms por recibo); pasado, todo lo retenido queda en disputa y la medición guarda por qué. Las órdenes
+  que no piden nada no cuentan, el día del registro es el de Guatemala y lo retenido no cambia. Pendiente para el paso 5:
+  explicar ese motivo a quien paga.

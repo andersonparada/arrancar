@@ -5,9 +5,10 @@ import { embargosQueCorren, lineaDelDescuento } from './descuentos-programados.j
 import { pedidoDel, pendienteDel } from './pedido-en-la-liquidacion.js';
 import { retenidoPorLoFijado, type EmbargoFijado } from './embargos-fijados.js';
 import type { DescuentoDeCalculo } from './entrada.js';
-import { restoDeAlimentos, restoDelComun, type RetencionPrevia } from './limites-de-embargo.js';
+import { restoDeAlimentos, restoDelComun } from './limites-de-embargo.js';
 import { esAlimentosVigentes, porOrdenDeEmbargo } from './orden-de-embargos.js';
 import type { FuentesDelFiniquito } from './finiquito/fuentes-del-finiquito.js';
+import { acumular, conRetencion, type Acumulado, type RetencionPrevia } from './retenido-acumulado.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
 
 /** Lo que se va reteniendo: lo que queda del devengado, las líneas de los embargos y lo retenido por clase. */
@@ -16,6 +17,8 @@ export interface Retenido {
   lineas: LineaCalculada[];
   /** Lo que ya retuvo cada orden, con sus fuentes: con ello se mide el tope de la siguiente. */
   previas: RetencionPrevia[];
+  /** Las mismas retenciones, ya sumadas por clase. */
+  acumulado: Acumulado;
   /** En el finiquito: lo que queda por fuente; cada embargo toma de las que su orden alcanza. */
   fuentes: FuentesDelFiniquito | null;
 }
@@ -39,7 +42,9 @@ function retener(
   });
   const reparto = retenido.fuentes?.retener(descuento, monto) ?? null;
   retenido.lineas.push(reparto === null ? linea : { ...linea, repartoPorFuente: reparto });
-  retenido.previas.push({ descuento, monto, reparto });
+  const previa = { descuento, monto, reparto };
+  retenido.previas.push(previa);
+  retenido.acumulado = conRetencion(retenido.acumulado, previa);
 }
 
 /** Los alimentos comparten un solo límite, el 50 % de la base (CT art. 97): cada orden toma lo que dejaron las anteriores. */
@@ -52,7 +57,7 @@ function retenerAlimentos(
   for (const descuento of datos.alimentos) {
     const pedido = pedidoDel(contexto, descuento, baseDelEmbargo(descuento, margen));
     if (pedido === 0) continue;
-    const resto = restoDeAlimentos(contexto, { orden: descuento, previas: retenido.previas, margen });
+    const resto = restoDeAlimentos(contexto, { orden: descuento, acumulado: retenido.acumulado, margen });
     retener(contexto, retenido, { descuento, pedido, limite: Math.max(0, resto) });
   }
 }
@@ -68,7 +73,7 @@ function retenerComunes(
   for (const descuento of comunes) {
     const pedido = pedidoDel(contexto, descuento, baseDelEmbargo(descuento, margen));
     if (pedido === 0) continue;
-    const medicion = { orden: descuento, previas: retenido.previas, margen, hayAlimentos };
+    const medicion = { orden: descuento, acumulado: retenido.acumulado, margen, hayAlimentos };
     const limite = Math.max(0, Math.min(restoDelComun(contexto, medicion), alcanceDe(retenido, descuento) - piso));
     retener(contexto, retenido, { descuento, pedido, limite });
   }
@@ -142,5 +147,6 @@ function retenidoInicial(
     monto,
     reparto: fuentes?.retener(descuento, monto) ?? null,
   }));
-  return { disponible: Math.max(0, margen.disponible - alimentos - comunes), lineas: [], fuentes, previas };
+  const disponible = Math.max(0, margen.disponible - alimentos - comunes);
+  return { disponible, lineas: [], fuentes, previas, acumulado: acumular(previas) };
 }

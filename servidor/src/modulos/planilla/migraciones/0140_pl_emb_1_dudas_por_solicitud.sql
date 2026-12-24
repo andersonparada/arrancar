@@ -1,5 +1,6 @@
 -- PL-EMB-1, paso 4 (docs/modulos/diseno-planilla.md §43.5): cada solicitud de fechas se autoriza por separado, así que se
 -- devuelve lo que pide cada una. Junto en un solo dato, una segunda solicitud tapaba la duda de clase de la primera.
+-- El día del registro es el de Guatemala: la base guarda la hora en UTC y desde las 18:00 ya sería el día siguiente.
 DROP FUNCTION planilla.embargos_para_medir(uuid[], date);--> statement-breakpoint
 
 CREATE FUNCTION planilla.embargos_para_medir(personas uuid[], desde_el date)
@@ -12,7 +13,7 @@ AS $$
   SELECT d.id, d.trabajador_id,
          s.recepcion IS NOT NULL OR s.atrasos IS NOT NULL OR s.alta_sin_confirmar,
          s.pide, s.recepcion, s.atrasos,
-         CASE WHEN s.alta_sin_confirmar THEN d.creado_en::date END,
+         CASE WHEN s.alta_sin_confirmar THEN (d.creado_en AT TIME ZONE 'America/Guatemala')::date END,
          s.cese
     FROM planilla.descuentos_programados d
     CROSS JOIN LATERAL (

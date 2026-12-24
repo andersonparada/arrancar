@@ -1,6 +1,6 @@
 import type { DescuentoDeCalculo } from './entrada.js';
 import { esAlimentosVigentes } from './orden-de-embargos.js';
-import type { FechasDeLaOrden, OrdenParaMedir } from './orden-para-medir.js';
+import type { FechasDeLaOrden, MotivoSinMedir, OrdenParaMedir } from './orden-para-medir.js';
 
 /**
  * Todas las combinaciones de las fechas de recepción y de atrasos que la orden puede tener. Cada solicitud se autoriza
@@ -30,7 +30,7 @@ const enLaClase = (descuento: DescuentoDeCalculo, alimentos: boolean): Descuento
     : { ...descuento, alimentosAtrasadosDesde: alimentos ? null : '0001-01-01' };
 
 /** Cómo puede quedar una orden: con lo que pide hoy o lo que pediría, en cada una de sus clases. */
-function formasDe(orden: OrdenParaMedir): DescuentoDeCalculo[] {
+export function formasDe(orden: OrdenParaMedir): DescuentoDeCalculo[] {
   const { descuento, pediria } = orden;
   const versiones = pediria === null ? [descuento] : [descuento, pediria];
   const clases = clasesDe(orden);
@@ -41,18 +41,23 @@ function formasDe(orden: OrdenParaMedir): DescuentoDeCalculo[] {
 export type Supuesto = ReadonlyMap<string, DescuentoDeCalculo>;
 
 /**
- * El tope de combinaciones que se miden. Crecen como potencias y el cálculo corre en el hilo que atiende a todas las
- * empresas: pasado el tope no se enumeran.
+ * El tope de órdenes de una persona que se miden en un recibo. Medir crece con el cubo de las órdenes y el cálculo corre
+ * en el hilo que atiende a todas las empresas; en la práctica nadie llega a esa cantidad.
  */
+export const MAXIMO_DE_ORDENES = 16;
+
+/** El tope de combinaciones que se miden: crecen como potencias. */
 export const MAXIMO_DE_SUPUESTOS = 64;
 
 /**
- * Cada combinación de las formas de todas las órdenes; `null` si pasan del tope. Cada solicitud se autoriza por separado,
- * así que unas órdenes pueden cambiar y otras no (§43.5).
+ * Cada combinación de las formas de todas las órdenes; si las órdenes o las combinaciones pasan del tope, el motivo, sin
+ * enumerarlas. Cada solicitud se autoriza por separado, así que unas órdenes pueden cambiar y otras no (§43.5).
  */
-export function supuestosPosibles(ordenes: readonly OrdenParaMedir[]): Supuesto[] | null {
+export function supuestosPosibles(ordenes: readonly OrdenParaMedir[]): Supuesto[] | MotivoSinMedir {
+  if (ordenes.length > MAXIMO_DE_ORDENES) return 'demasiadas_ordenes';
   const formas = ordenes.map((orden) => ({ id: orden.descuento.id, posibles: formasDe(orden) }));
-  if (formas.reduce((total, { posibles }) => total * posibles.length, 1) > MAXIMO_DE_SUPUESTOS) return null;
+  const total = formas.reduce((producto, { posibles }) => producto * posibles.length, 1);
+  if (total > MAXIMO_DE_SUPUESTOS) return 'demasiadas_combinaciones';
   return formas.reduce<Supuesto[]>(
     (supuestos, { id, posibles }) =>
       posibles.flatMap((forma) => supuestos.map((supuesto) => new Map(supuesto).set(id, forma))),

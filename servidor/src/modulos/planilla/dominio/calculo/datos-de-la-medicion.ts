@@ -1,7 +1,7 @@
 import { baseConMarcas, baseDelEmbargo, pisoDelPeriodo, type MargenDelRecibo } from './base-de-embargo.js';
 import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import type { DescuentoDeCalculo } from './entrada.js';
-import type { DatosDeLaMedicion, OrdenParaMedir } from './orden-para-medir.js';
+import type { DatosDeLaMedicion, MotivoSinMedir, OrdenParaMedir } from './orden-para-medir.js';
 import { pedidoDel } from './pedido-en-la-liquidacion.js';
 
 /** Con qué se mide: el recibo, su margen y todas las órdenes de la persona que cuentan. */
@@ -9,12 +9,21 @@ export interface Medicion {
   contexto: ContextoDeEmbargos;
   margen: MargenDelRecibo;
   ordenes: readonly OrdenParaMedir[];
+  /** Lo que ya se calculó que pide cada forma de una orden: se consulta en todos los supuestos. */
+  pedidos: Map<DescuentoDeCalculo, number>;
+  /** El lugar de cada forma en el orden de los embargos. */
+  lugares: ReadonlyMap<DescuentoDeCalculo, number>;
 }
 
 /** Lo que la orden pide en este recibo; nada si todavía no empieza. */
-export function loQuePide({ contexto, margen }: Medicion, descuento: DescuentoDeCalculo): number {
-  if (descuento.fechaDeInicio > contexto.entrada.periodo.hasta) return 0;
-  return pedidoDel(contexto, descuento, baseDelEmbargo(descuento, margen));
+export function loQuePide({ contexto, margen, pedidos }: Medicion, descuento: DescuentoDeCalculo): number {
+  let pedido = pedidos.get(descuento);
+  if (pedido === undefined) {
+    const empezo = descuento.fechaDeInicio <= contexto.entrada.periodo.hasta;
+    pedido = empezo ? pedidoDel(contexto, descuento, baseDelEmbargo(descuento, margen)) : 0;
+    pedidos.set(descuento, pedido);
+  }
+  return pedido;
 }
 
 const SI_O_NO = [false, true];
@@ -32,12 +41,13 @@ function basesPosibles(margen: MargenDelRecibo): Record<string, number> {
 }
 
 /** La foto de con qué se midió el recibo, para medir otra vez al pagar (§43.3 e). */
-export function datosDeLaMedicion(medicion: Medicion): DatosDeLaMedicion {
+export function datosDeLaMedicion(medicion: Medicion, sinMedir: MotivoSinMedir | null): DatosDeLaMedicion {
   const { contexto, margen, ordenes } = medicion;
   const { parametros, configuracion } = contexto.entrada;
   const { disponible, retenido, noSuperaElMinimo } = margen;
   return {
     version: 1,
+    sinMedir,
     margen: { disponible, retenido, noSuperaElMinimo },
     bases: basesPosibles(margen),
     piso: configuracion.embargos.base === 'total_con_piso' ? pisoDelPeriodo(contexto) : 0,
