@@ -30,6 +30,23 @@ function fallo(ruta: string, { statusCode, body }: Respuesta): FalloDeDemo {
   return new FalloDeDemo(`${ruta} respondió ${statusCode}. ${causa}`);
 }
 
+const TIPO_DE_EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const LIMITE = 'arrancar-demo-formulario';
+
+/** Un formulario con un solo archivo, ya armado. */
+class Formulario {
+  readonly tipo = `multipart/form-data; boundary=${LIMITE}`;
+
+  constructor(readonly bytes: Buffer) {}
+}
+
+function comoFormulario(archivo: Buffer, nombre: string): Formulario {
+  const cabecera =
+    `--${LIMITE}\r\nContent-Disposition: form-data; name="archivo"; filename="${nombre}"\r\n` +
+    `Content-Type: ${TIPO_DE_EXCEL}\r\n\r\n`;
+  return new Formulario(Buffer.concat([Buffer.from(cabecera), archivo, Buffer.from(`\r\n--${LIMITE}--\r\n`)]));
+}
+
 const esperarMs = (ms: number): Promise<void> => new Promise((listo) => setTimeout(listo, ms));
 
 /** Navegador de la demo: guarda la cookie y habla con la aplicación por las mismas rutas que la pantalla. */
@@ -57,8 +74,13 @@ export class ClienteDeDemo {
     return this.enviar<Cuerpo>('PUT', url, cuerpo);
   }
 
+  /** Sube un libro de Excel como lo hace la pantalla (`multipart/form-data`). */
+  subir<Cuerpo>(url: string, archivo: Buffer, nombre: string): Promise<Cuerpo> {
+    return this.enviar<Cuerpo>('POST', url, comoFormulario(archivo, nombre));
+  }
+
   /** Ante un 429, que no procesó nada, espera lo que pide la respuesta y reintenta. */
-  private async enviar<Cuerpo>(method: Metodo, url: string, payload?: object): Promise<Cuerpo> {
+  private async enviar<Cuerpo>(method: Metodo, url: string, payload?: object | Formulario): Promise<Cuerpo> {
     for (let intento = 1; ; intento += 1) {
       const respuesta = await this.pedir(method, url, payload);
       if (respuesta.statusCode < 400) return (respuesta.body ? JSON.parse(respuesta.body) : null) as Cuerpo;
@@ -68,9 +90,12 @@ export class ClienteDeDemo {
     }
   }
 
-  private async pedir(method: Metodo, url: string, payload?: object): Promise<Respuesta> {
+  private async pedir(method: Metodo, url: string, payload?: object | Formulario): Promise<Respuesta> {
     const headers: Record<string, string> = this.cookie ? { cookie: `${COOKIE_DE_SESION}=${this.cookie}` } : {};
-    const respuesta = (await this.app.inject({ method, url, payload, headers })) as unknown as Respuesta;
+    const formulario = payload instanceof Formulario ? payload : null;
+    if (formulario) headers['content-type'] = formulario.tipo;
+    const cuerpo = formulario ? formulario.bytes : (payload as object | undefined);
+    const respuesta = (await this.app.inject({ method, url, payload: cuerpo, headers })) as unknown as Respuesta;
     const nueva = respuesta.cookies.find(({ name }) => name === COOKIE_DE_SESION);
     if (nueva) this.cookie = nueva.value || null;
     return respuesta;
