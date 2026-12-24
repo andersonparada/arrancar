@@ -26,7 +26,7 @@ const imprimir = (): void => window.print();
 
 <template>
   <div class="space-y-4">
-    <EncabezadoPagina :titulo="titulo" :descripcion="descripcion" class="!mb-0 print:hidden">
+    <EncabezadoPagina :titulo="titulo" :descripcion="descripcion" class="print:hidden">
       <BotonBase v-if="hayReporte" variante="secundario" :icono="Printer" @click="imprimir">Imprimir</BotonBase>
     </EncabezadoPagina>
 

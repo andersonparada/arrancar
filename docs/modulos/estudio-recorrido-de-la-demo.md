@@ -362,3 +362,353 @@ Sin probar: Celular real por cable USB o https: solo Chromium a 360 px con emula
 - servidor/src/modulos/planilla/aplicacion/casos-uso/dias-de-cuadrilla/costo-estimado-de-labores.prueba.ts pide una sola labor. Falta un caso con varias labores pedidas, más una ajena entre ellas, que compruebe que la suma es el total exacto en cualquier orden. Hoy esa propiedad solo la cubre la prueba del dominio.
 - cliente/src/modulos/cuentas-por-cobrar/composables/usar-arqueo-del-turno.ts: `cerrarTurno` ahora espera los catálogos antes de pedir la confirmación, y `cerrando` sigue en falso mientras tanto. Con la red lenta, un doble toque puede pedir dos confirmaciones. El servidor no cierra dos veces.
 - servidor/src/modulos/planilla/infraestructura/permiso-de-ver-fichas-en-autorizacion.ts consulta los permisos con otra conexión del grupo mientras la transacción está abierta. Es el mismo patrón que ya usan Ventas e Inventarios. La clase no tiene prueba propia (rol, permiso directo, acceso total y soporte).
+
+## Respuesta del representante del usuario sobre el segundo recorrido (2026-12-24)
+
+
+Todo queda **decidido** y nada se escala. Leí el código y los documentos; no corrí la aplicación ni pruebas. Ninguna decisión lleva migración, permiso ni configuración nuevos, y ninguna cambia un cálculo.
+
+### 1. 2F6 y 2O7: qué destaca Inicio
+
+**Regla general** (en `cliente/src/modulos/core/menu/accesos-de-inicio.ts`):
+
+1. **Primero el trabajo diario.** Son los módulos con `ordenEnInicio` menor de 9000. Los demás (Terceros, Parcelas, Empresas, Cuenta y los que no tienen orden) solo llenan lugares que sobren.
+2. **La marca es la ronda.** Entran todas las de marca 1, luego las de 2 y luego las de 3; dentro de cada ronda manda `ordenEnInicio`. Siguen los topes de dos por módulo y 10 tarjetas.
+3. **«El día de la cuadrilla» se destaca solo con un módulo de campo activo** (`cultivos` o `ganaderia`), con `destacada` como función. Sin ellos sigue en el menú y en «Todas las pantallas».
+4. **El nombre y el lugar de la tarjeta salen del módulo donde el menú muestra la pantalla.** Con Cultivos activo, la cuadrilla dice «Cultivos» y va junto a Ciclos y Cosechas.
+
+**Marcas que cambian:** Planilla pasa de `ordenEnInicio` 100 a **750**, y la Bandeja de la SAT de marca 2 a **3**. Lo demás queda igual.
+
+| Empresa, su dueño | Tarjetas esperadas |
+|---|---|
+| Finca | El día de la cuadrilla, Ciclos, Cosechas, Mostrador, Por cobrar, Existencias, Documentos (compras), Documentos por pagar, Planillas, Cuentas bancarias |
+| Comercio | Mostrador, Por cobrar, Existencias, Documentos (compras), Bandeja de la SAT, Libro de ventas, Documentos por pagar, Cuentas bancarias; sobran dos lugares: Clientes y Empresas |
+| Oficina (A, B y C) | Documentos (compras), Bandeja de la SAT, Libro de ventas, Documentos por pagar, Planillas, Cuentas bancarias, Partidas, Balance general; sobran dos lugares: Clientes y Empresas |
+
+- «Planillas» sigue en B y C porque los módulos se activan por cuenta. Ya no es la primera, y el guion no la abre.
+- El caporal no cambia: con 10 pantallas o menos salen todas.
+- **Pruebas:** las tres listas de la tabla, y ajustar las que hoy esperan la cuadrilla sin módulo de campo o con el nombre «Planilla».
+
+**Por qué:** nada general debe suponer un rubro. Corrige mi tabla del primer recorrido.
+
+### 2. 2C1: artículo sugerido al recibir
+
+**Por descripción, y si no hay coincidencia, ninguno. Nunca «el último» solo por concepto y proveedor.** Orden:
+
+1. El último artículo recibido de ese proveedor, con ese concepto **y la misma descripción**. Así recuerda cómo le llama cada proveedor a su producto.
+2. Si no hay, el artículo **activo** cuyo nombre es igual a la descripción, solo si hay **uno**.
+3. Si no, vacío: no sale «Artículo sugerido» y la persona elige.
+
+- Las descripciones se comparan sin distinguir mayúsculas ni espacios de sobra. No se usan parecidos. Una línea sin descripción no sugiere nada.
+- Va en `consultas-por-recibir.drizzle.ts`; corregir también la frase de `diseno-inventarios.md:697`.
+- **Pruebas:** mismo concepto y proveedor con otra descripción (ninguno o el del nombre, nunca el último); misma descripción (el anterior); dos artículos con el mismo nombre (ninguno).
+- **Hoja:** «Revise que diga Cemento (saco) y ponga 10».
+
+**Por qué:** un artículo equivocado ya elegido descuadra la existencia y el costo; elegirlo a mano toma un toque. No lleva configuración porque es una propuesta que se puede cambiar.
+
+### 3. 2C2: motivo de control
+
+- **Guion y hoja, comercio y finca:** «En *Motivo de control* elija **Pendiente de factura electrónica**». Es el que ya usan la carga y la prueba del guion.
+- **Se dice:** «Mientras se conecta el certificador, la factura se emite aparte».
+- **No se preselecciona:** el motivo es una declaración de quien vende (S-27).
+
+### 4. 2C3 y 2F10: ceros
+
+**No se cambia nada: «2.00 x Q 95.00», «Hay 128.00 u» y «90.00» están bien.** El usuario fijó el 2026-10-04 que montos y cantidades llevan **como mínimo 2 decimales** (`ARQUITECTURA.md:949`). Mi decisión sobre F13 y C16, «sin ceros de sobra», la contradecía y queda corregida: solo se quitan los que pasan de dos («90.0000»), y eso ya está hecho.
+
+### 5. 2F4: pagar la planilla por transferencia
+
+**Entra, en chico:**
+
+- El motivo del rechazo se ve **sin desplazarse**, junto al botón «Pagar» de la barra fija. No se repite abajo.
+- El mensaje nombra a todos: «3 personas no tienen cuenta bancaria registrada: A, B y C. Pague en cheque o en efectivo, o registre sus cuentas». Con más de tres: «A, B, C y 9 más». El servidor junta los faltantes antes de rechazar; el código de error no cambia.
+- **Demo:** no se inventan cuentas de los jornaleros; en una finca se paga en efectivo. El guion no paga la planilla. Si preguntan, se enseña «Retirar efectivo», ya arreglado 2F1.
+- **Después:** avisar quién no tiene cuenta antes de confirmar.
+
+### 6. 2F5: cuánto se debe
+
+**Guion y hoja; el producto no cambia ahora.**
+
+- En el minuto 17–18 de la finca se abre Cuentas por pagar → Reportes → **«Saldos por proveedor»**, que ya trae los totales. La hoja dice «Saldos por proveedor: Por pagar Q10,000.00». Quien lo programe confirma la cifra en esa pantalla.
+- **Después:** en Documentos por pagar, abrir con «Solo con saldo» y mostrar el total. El servidor ya admite el filtro; el total necesita una consulta nueva.
+
+### 7. 2O6: la partida de la planilla
+
+**Entra.**
+
+- En la ficha de la planilla va `EnlaceAPartida` con `origen="planilla.planillas"`, el mismo componente de la ficha de compra. Si no hay partida o permiso, no sale.
+- La glosa nueva dice «Planilla **4-2026** (ordinaria)», como en Planilla; igual el motivo de anulación (`planilla-aprobada.ts:30` y `:50`). Las partidas ya hechas no se tocan.
+- **Guion, 10–12:** «Recibos y, en la misma ficha, Ver partida».
+
+### 8. 2O10: planilla que abre el reporte
+
+**Hoja; el producto queda igual.** Abrir la más reciente es lo razonable. La hoja dice «En *Planilla del período* elija la **ordinaria** del último mes», con su número y su total leídos de la demo. No la complementaria del aguinaldo.
+
+### 9. 2C6: recargar el Mostrador
+
+**Entra solo el aviso.** Con algo en la venta sin cobrar, el navegador pregunta antes de recargar o cerrar (`beforeunload`). Con la venta vacía o ya cobrada no pregunta. No se guarda la venta en el equipo, porque Arrancar no guarda datos sin conexión. Conservarla al recargar: Después.
+
+### 10. Bajos
+
+**Entran ahora:**
+
+| Hallazgo | Qué queda |
+|---|---|
+| 2F7 | A quien no puede aprobar: «Revise los recibos. Falta que la apruebe otra persona.» |
+| 2F9 | «1 cliente encontrado» |
+| 2F11 | La insignia no se parte dentro del óvalo, en pantalla ni en PDF |
+| 2F12 | El aviso de la pantalla dice «PROYECTO», igual que el PDF |
+| 2C4 | `formatearNit` en el selector de Nuevo pago y en la ficha de la compra |
+| 2C7 | «2 productos en la venta», con su singular |
+| 2C8 | Hoja: «2 de Q200, 1 de Q50 y 1 de Q5 = Q455.00» |
+| 2O8 | «No hay DTE pendientes de registrar» cuando ya hay registrados. El texto actual queda solo si nunca se cargó ninguno |
+| 2O9 | Mes completo: «Sueldo del mes completo», sin división. Los demás casos no cambian. Es una nota falsa en un recibo, contra la regla de F2 |
+| 2O11 | Hoja: cada empresa con su nombre: Jocotal (A), Llovizna (B), Librería Madrugada (C) |
+| 2O12, solo tildes | «Provisión bono 14» y «Provisión vacaciones» |
+| 2O13, solo Serie | Asterisco de obligatorio cuando el documento la exige, con la misma condición del servidor |
+| 2O14 | «Imprimir» no se monta sobre el filtro de Cuadraturas |
+
+**Quedan para «Después»:**
+
+- **2F8:** Escape cierra toda la ventana de Cobrar. Toca una pieza común y la venta no se pierde.
+- **2C5:** anchos del Kardex impreso. El guion no lo imprime.
+- **2O12, el resto:** fechas en glosas y rechazos, y NIT con guion en libros. El formato del libro lo confirma antes el contador.
+- **2O13, el resto:** señalar el campo Total cuando es 0 o negativo.
+- Lo marcado «Después» en 2F4, 2F5 y 2C6.
+
+### 11. Lo que no decidí aquí
+
+- **2F1, 2F2, 2F3, 2O1, 2O2, 2O4 y 2O5** no me los preguntaron. Mi criterio es que entran: rompen el guion, muestran una cifra que no coincide o avergüenzan.
+- **2O3** (la factura tardía descuadra el mes cerrado) da una cifra equivocada. El `contador-guatemala` decide la fecha que manda en el auxiliar antes de programar. No se tocan meses ya cerrados.
+
+**Escalar al dueño:** nada.
+
+## Factura tardía (2O3): dictamen del contador (2026-12-24)
+
+
+**Veredicto: correcto con ajustes.** La partida al 01/12 y el saldo de Cuentas por pagar (CxP) están bien. Está mal la comparación de Cuadraturas y del cierre: compara dos cifras con fechas distintas y llama «diferencia» a una partida conciliatoria. La regla ya estaba acordada en `diseno-contabilidad.md` §3.3 («las cuadraturas comparan por fecha contable; los documentos con `fecha_contable <> fecha_del_hecho` salen como partidas conciliatorias»), pero no se programó. Se arregla **sin migración**.
+
+Leí código y documentos; no corrí pruebas. Las cifras de abajo salen de las reglas del código y del recorrido.
+
+### 1. Por qué pasa
+
+| Pieza | Fecha que usa | Dónde |
+|---|---|---|
+| Partida de la factura | `max(fecha del hecho, primer día abierto)` = 01/12. Guarda también `fecha_del_hecho` = 15/11 | `generador-de-partida.ts` |
+| Auxiliar de CxP | Emisión (o inicio de la empresa) = 15/11, hasta el día de `anulado_en` | `cuentas-por-pagar/.../saldos-al-corte.sql.ts` (`documentosAlCorte`) |
+| Mayor | `partidas.fecha <= corte`, solo `contabilizada` | `saldoAFecha`, `mayorAlCierre` |
+| Comparación | Resta directa, sin conciliar | `dominio/cierre/cuadratura.ts` (`cuadrarConElMayor`) |
+
+La explicación que ya existe no ayuda. `registrosTardios` solo cuenta partidas **del mes revisado** cuyo hecho es de un **ejercicio anterior**. Aquí la partida está en el mes siguiente y es del mismo año.
+
+### 2. Cuál cifra es la correcta al 30/11
+
+Las dos, porque responden preguntas distintas:
+
+| Cifra | Qué dice | Juicio |
+|---|---|---|
+| CxP Q20,122.00 | Lo que se debía el 30/11, sabiendo lo que se sabe hoy | **Es la deuda real** (devengo) y la que coteja el proveedor |
+| Mayor Q20,010.00 | Lo que se asentó y cerró en noviembre | **Es la cifra de los libros**; no se toca por detrás |
+| Conciliatoria Q112.00 | Emitida en noviembre, asentada el 01/12 | Explica todo |
+| Diferencia sin explicar | | **Q0.00** |
+
+- **Ley.** El [Código de Comercio](https://www.icnl.org/?p=41870), art. 373, pide orden cronológico, sin alteraciones, y corregir la omisión al advertirla, con explicación. No obliga a reabrir el mes. Leí el artículo en un resumen de la copia de ICNL, no en el texto íntegro.
+- **IVA.** Que vaya al libro de diciembre es consistente con el art. 20 de la [Ley del IVA](https://www.tse.org.gt/images/UECFFPP/leyes/decreto_27-92-iva.pdf): el crédito no reportado en su mes se admite en los dos períodos siguientes. No pude leer el PDF; el plazo lo confirmé solo en [fuente secundaria](https://livinginguatemala.com/es/tramites/visor-iva-sat/). El arreglo no toca el IVA.
+- **Buena práctica.** Si el monto es importante, noviembre quedó con pasivo y gasto de menos. Hay dos salidas:
+  - Reabrir el mes **antes** de registrar la factura.
+  - Provisión manual al 30/11 y su reversa el 01/12: gasto Q100 contra «gastos acumulados por pagar», no contra Proveedores.
+
+**No recomiendo** cambiar CxP a la fecha contable para que cuadre. Ocultaría una deuda real en saldos, antigüedad y estado de cuenta.
+
+### 3. Regla exacta
+
+Para cada cuenta y corte T:
+
+`sin explicar = Mayor(T) + conciliatorias(T) − auxiliar(T)`, con Debe − Haber.
+
+**Conciliatorias(T)** = suma de Debe − Haber en esa cuenta de las partidas automáticas que cumplan una de estas:
+
+- **A. Asentada después.** Está `contabilizada` y `fecha_del_hecho <= T < fecha`. Cuenta aunque después se haya reversado, porque la reversa es otra partida.
+- **B. Reversa asentada después.** Está `contabilizada`, el día real de la baja `<= T < fecha`. La fecha de la baja se toma de `hechos.fecha_del_hecho`, no de la partida, porque `cancelador-de-partidas.ts` la sube a la fecha de la original.
+- **C. Cancelada después.** Es el alta de una compra; su partida está `anulada`, `fecha_del_hecho <= T`, y existe `libro-de-compras.documento_anulado` del mismo documento con `fecha > T`. El Mayor ya no la tiene en ningún corte y CxP la cuenta hasta el día antes de anularla. Se toma una vez por documento, porque un rearme puede dejar varias anuladas.
+
+Condiciones:
+
+1. Solo se compara lo que explica **exactamente**. El resto sigue como diferencia y pide motivo.
+2. Un hecho `con_error` o sin partida **no** es conciliatorio: es un descuadre verdadero.
+3. **C no aplica a la puente de compras de inventario.** Inventarios ya olvida las compras cuya partida se anuló (`compras-en-la-puente.sql.ts`); aplicarla crearía una diferencia falsa.
+4. Alcance inicial:
+   - A, B y C: Libro de compras, y pagos, ajustes y reintegros de CxP.
+   - Solo A: altas de Bancos, Caja chica y Cuentas por liquidar.
+   - Fuera hasta revisarlos uno por uno: kárdex de Inventarios, Cultivos, Activos fijos y Planilla. Tienen reglas de fecha propias.
+5. No duplicar lo que ya explica `corregidoDespuesDe` (`deLoRecogido = true`).
+
+### 4. ¿Pasa en otros lados?
+
+| Caso | ¿Pasa? | Detalle |
+|---|---|---|
+| Nota de crédito o débito tardía | Sí | Misma regla; la de crédito, con signo contrario. Aplicarla a una factura no cambia el saldo del proveedor |
+| Pago con fecha de un mes cerrado | Sí, en **dos** cuentas | Proveedores y Bancos. Bancos solo frena el mes conciliado, no el cerrado en Contabilidad |
+| Ajustes y reintegros tardíos | Sí | Misma regla A |
+| Factura con destino Caja chica o Cuentas por liquidar | Sí | En «Documentos por asignar» |
+| Compra de inventario sin recibir | Sí | En Proveedores y en la puente |
+| Pago tardío anulado sin inverso | No | CxP lo olvida en todos los cortes y su partida se cancela |
+| Cheque posfechado cobrado antes de su fecha | Diferencia de otra causa | CxP lo rebaja al fin del mes conciliado; la partida va a la fecha del cheque. Queda fuera, pidiendo motivo |
+| **Ventas y cobros** | **Hoy no** | No responde `saldos_de_auxiliares` y Contabilidad no asienta sus ventas: Clientes no se cuadra. Al conectarlo **pasará igual**, porque cuenta desde la emisión y admite retrofecha. La regla debe quedar en su diseño |
+
+### 5. ¿La anulación posterior deja la diferencia?
+
+**Sí.** Es lo que vio el recorrido. Factura registrada y anulada el 24/12:
+
+| Corte | CxP | Mayor si la anuló el emisor (reversa 24/12) | Mayor si fue error de captura con diciembre abierto (partida anulada) |
+|---|---|---|---|
+| 30/11 | 20,122 | 20,010; conciliatoria 112 (A) | 20,010; conciliatoria 112 (C) |
+| 01/12 a 23/12 | 20,122 | 20,122; cuadra | 20,010; conciliatoria 112 (C) |
+| 24/12 | 20,010 | 20,010; cuadra | 20,010; cuadra |
+
+**Hallazgo nuevo, más común que 2O3.** Una factura **normal** del 05/11, registrada a tiempo y anulada por error de captura el 10/12 con noviembre todavía abierto, también descuadra noviembre. Su partida se anula y CxP la sigue contando al 30/11. La cubre la regla C.
+
+### 6. ¿Algún saldo que ve el usuario está mal?
+
+| Lo que ve | ¿Mal? |
+|---|---|
+| Saldos de CxP al día de hoy | No |
+| CxP al 30/11 con la factura vigente | No; el reporte ya avisa «se registraron después» |
+| Mayor y balance de noviembre | Correctos como libros; les falta un pasivo de Q112. El contador decide si es importante |
+| **CxP al 30/11 con una factura anulada por error de captura o que no es de la empresa** | **Sí, sobra Q112.** Esa deuda nunca existió. Si la anuló el emisor, es defendible: la factura estaba viva |
+| Cuadraturas: «Hay diferencias… un hecho que no llegó a contabilidad» | **Sí**, causa equivocada |
+| Cierre: motivo pedido y «Q -20010.00» | **Sí**, motivo sin razón y monto mal escrito |
+
+### 7. Arreglo mínimo (sin migración)
+
+1. **Consulta nueva en Contabilidad**, `conciliatoriasAlCorte(corte, cuentaIds)`, con la regla del §3. Devuelve partida, número, glosa, las dos fechas, tipo y monto por cuenta. Modelo a seguir: `corregido-despues.ts`. Lee `partidas`, `lineas_de_partida`, `hechos` y el registro de eventos.
+2. **`cuadrarConElMayor`** recibe las conciliatorias y da `conciliatoriasCentavos` y `sinExplicarCentavos`. `diferencias` se filtra por lo **sin explicar**. La usan `VerCuadraturas` y `RevisorDeCuentas`, para que digan lo mismo.
+3. **Pantalla:**
+   - Columnas Auxiliares, Mayor, Asentado en otra fecha y Sin explicar.
+   - Detalle por documento con enlace a su partida.
+   - Encabezado: «Todo cuadra al 30/11/2026. Hay Q 112.00 de 1 documento asentado después».
+   - No mostrar nombres de terceros.
+4. **Cierre:**
+   - Explicado por completo: `aviso` nuevo `cuadratura_con_conciliatorias`, sin motivo obligatorio.
+   - Con resto: `cuadratura_con_diferencia`, `pide_motivo`, solo por el resto.
+   - Texto sugerido: «Factura … del 15/11/2026, por Q 112.00, se asentó el 01/12/2026 porque noviembre estaba cerrado. Si es importante, registre una provisión al 30/11».
+5. **Montos** con `montoLegible` y la palabra «acreedor» en vez del signo: «acreedor Q 20,010.00».
+
+No cambian CxP, la fecha de la partida, el Libro de compras ni lo ya cerrado.
+
+### 8. Pruebas con cifras
+
+Base: Proveedores Q20,010.00 acreedor al 30/11, noviembre cerrado. Valores en Debe − Haber.
+
+| # | Caso | Corte | Auxiliar | Mayor | Conciliatoria | Sin explicar |
+|---|---|---|---|---|---|---|
+| 1 | Factura Q112 del 15/11, registrada tarde | 14/11 | sin ella | sin ella | 0 | 0 |
+| 2 | Igual | 30/11 | −20,122 | −20,010 | −112 | 0 |
+| 3 | Igual | 01/12 | −20,122 | −20,122 | 0 | 0 |
+| 4 | La 2, anulada por el emisor el 24/12 | 30/11 | −20,122 | −20,010 | −112 | 0 |
+| 5 | Igual | 24/12 | −20,010 | −20,010 | 0 | 0 |
+| 6 | La 2, anulada por error de captura el 24/12 | 30/11 y 23/12 | −20,122 | −20,010 | −112 | 0 |
+| 7 | Igual | 24/12 | −20,010 | −20,010 | 0 | 0 |
+| 8 | Factura a tiempo de Q112 del 05/11 (además de la base), noviembre abierto, error de captura el 10/12 | 30/11 | −20,122 | −20,010 | −112 | 0 |
+| 9 | La 8 con noviembre cerrado antes de anular (reversa 10/12) | 30/11 | −20,122 | −20,122 | 0 | 0 |
+| 10 | Nota de crédito Q56 del 20/11, tardía | 30/11 | −19,954 | −20,010 | +56 | 0 |
+| 11 | Pago Q500 del 20/11, tardío: Proveedores | 30/11 | −19,510 | −20,010 | +500 | 0 |
+| 12 | Igual: Bancos (variación) | 30/11 | −500 | 0 | −500 | 0 |
+| 13 | La 2 más partida manual de Q50 al Debe de Proveedores en noviembre | 30/11 | −20,122 | −19,960 | −112 | **+50**, pide motivo |
+| 14 | Factura Q112 con su hecho `con_error` | 30/11 | −20,122 | −20,010 | 0 | **+112**, pide motivo |
+| 15 | Compra de inventario Q1,120 tardía: puente (variación) | 30/11 | +1,000 | 0 | +1,000 | 0 |
+| 16 | La 15 anulada por error de captura: puente | 30/11 | 0 | 0 | 0 | 0 |
+| 17 | La 15 anulada por error de captura: Proveedores (variación) | 30/11 | −1,120 | 0 | −1,120 | 0 |
+
+Además:
+
+- Cuadraturas y la revisión del cierre dan las mismas cifras en los casos 2, 6 y 13.
+- El cierre de la 2 no exige motivo; el de la 13 sí, por Q50.
+- Rearmar la apertura dos veces no duplica la regla C.
+- `contabilidad-rearme-compra-tardia-anulada.api.prueba.ts` sigue en verde.
+
+### 9. Preguntas para el representante
+
+1. ¿Lo explicado por completo **solo avisa** al cerrar, sin exigir motivo? **Recomiendo que sí**: un motivo obligatorio sin nada que explicar acostumbra a escribir cualquier cosa. La alternativa es pedirlo con el texto ya propuesto.
+2. ¿CxP debe dejar de mostrar en cortes pasados las facturas anuladas por **error de captura** o por no ser de la empresa? **Recomiendo que sí, en un paso aparte**, porque cambia reportes ya entregados y la regla de `diseno-cp5-reportes.md` §2.3. Si se aprueba, la regla C deja de hacer falta en Proveedores para esas causas.
+3. ¿Se avisa al **registrar** una factura de un mes cerrado: «Noviembre está cerrado: se asentará el 01/12/2026»? **Recomiendo que sí**: es el momento en que todavía se puede reabrir.
+
+Mientras no se arregle, la demo no debe abrir Cuadraturas al 30/11 después de registrar una factura tardía.
+
+## Pendientes y observaciones de DEMO-6h a 6k
+
+2O14 (margen bajo el encabezado de los reportes) lo corrigió el coordinador en los marcos comunes.
+
+### DEMO-6h
+
+- Ver en el navegador el retiro de efectivo, el saldo inicial de activos fijos y el pago por transferencia rechazado, y teclear 1.05 en un abono (no abrí puertos).
+- 2F4, ya acordado como «Después»: avisar quién no tiene cuenta antes de confirmar.
+- El guion y la hoja de la demo sobre el pago de la planilla (no pagarla; enseñar «Retirar efectivo») no los toqué.
+- Coordinador: borrar las bases del prefijo t_demo_6h.
+- Al unir con las otras partes, un `CampoTexto` nuevo de ellas enlazado a un campo numérico fallará en vue-tsc: se cambia por `CampoNumero`. Pueden chocar también la bitácora de docs/PLAN.md y la tabla de pasos del diseño.
+- No se normaliza la notación con exponente (por ejemplo «1e3»): sigue llegando como texto. Con el v-model de Vue llegaba como 1000, pero el hallazgo no lo menciona.
+- Falta confirmar en un navegador real que «.5» se comporta igual; la prueba usa un campo simulado.
+- Alcance de la revisión: solo leí el código; no corrí pruebas, tipos ni navegador. El hallazgo pendiente quedó corregido en su causa: CampoTexto con tipo="number" entrega el texto por textoNormalizado («.5» como «0.5», «-.5» como «-0.5», «1.500» como «1.5») y textoDeLaCasilla conserva lo tecleado. Las pruebas nuevas de campo-texto.campo.prueba.ts y numero-escrito.prueba.ts fallarían sin el arreglo. Por mi cuenta no hallé otro formulario con el error: no queda ningún v-model sobre un input de número fuera de CampoTexto, ni v-model.number, y los campos que declaran texto y mandan número en su mayoría convierten con numeroONulo, numeroRequerido o Number; no seguí cada uno de los demás hasta el servidor.
+- cliente/src/modulos/core/utilidades/numero-escrito.ts (textoNormalizado): la notación científica («1e3»), que el navegador acepta en un campo de número, se entrega tal cual. Antes Vue la convertía a 1000; ahora aCentavos y decimalObligatorio la rechazan con su mensaje. No se guarda una cifra equivocada y casi nadie la escribe así.
+- cliente/src/modulos/core/utilidades/numero-escrito.ts: los ceros a la izquierda («007») ya no se quitan en CampoTexto de número; antes llegaba «7». Las validaciones que revisé (aCentavos, esCantidadPositiva, decimalObligatorio) los aceptan y el valor es el mismo, así que solo cambia el texto enviado.
+- cliente/src/modulos/core/componentes/campo-texto.prueba.ts: la guardia revisa las etiquetas de los .vue por expresión regular. No vería un v-model sobre un input con type sin comillas o puesto con v-bind de un objeto. Hoy no hay ninguno.
+- cliente/src/modulos/planilla/componentes/pagos/BarraDePagar.vue: ninguna prueba monta la barra ni PagarPlanilla. La prueba de 2F4 cubre el composable (rechazo y bloqueo) y el mensaje del servidor, pero no fallaría si la página dejara de pasar el rechazo a la barra. Falta verlo en el navegador, como ya anota el diseño.
+
+### DEMO-6i
+
+- 2O12 (tildes de «Provision bono 14» y «Provision vacaciones») y 2O14 (botón Imprimir sobre el filtro de Cuadraturas) no los hice: los tomé como bajos de Contabilidad. Confirmar que otra parte los tiene. El texto sin tilde sale de rotular la clave del rol en PanelDeCuadraturas.vue.
+- Nada se vio en el navegador ni en papel: falta revisar el PDF de los libros con números largos, el modo oscuro y Inicio. Los tonos `trigo` que faltaban cambian el color en bastantes pantallas.
+- No corrí la carga completa de la demo, así que la nueva línea de la hoja «Saldos por proveedor: Por pagar Q10,000.00» no está probada contra datos cargados. La cifra sale del mismo reporte que lee la demo; en pantalla se rotula «Saldo acreedor (se debe)».
+- 2C1: el caso «dos artículos con el mismo nombre» no puede darse, porque el nombre es único por empresa. La prueba cubre en su lugar el artículo inactivo.
+- 2O6: la prueba de «Ver partida» en la ficha de la planilla solo revisa el código de la página, no la pinta.
+- 2O8: si en compras quedan pendientes ocultos por ser anteriores a la fecha de inicio, la lista vacía dice «No hay DTE pendientes de registrar»; el aviso de anteriores sigue saliendo encima.
+- Al unir puede haber conflictos con las otras partes en servidor/src/demo/hoja/finca.ts, diseno-empresas-de-ejemplo.md y docs/PLAN.md. El coordinador borra las bases con prefijo t_demo_6i.
+- Alcance: revisé el diff y el código que lo rodea; no corrí pruebas ni abrí la aplicación. No encontré nada alto ni medio. En el Libro de ventas la columna fija es la del total en los tres tipos de libro («total» en el general, «ingresos» en el de ingresos y en el primario/pecuario). El anexo y la factura especial quedan después, con su propio total al pie. El Libro de compras ya fijaba «total» y no cambia. El PDF solo cambia anchos, fecha y ajuste de texto; no cambia ningún monto.
+- PDF de los libros (servidor/src/modulos/libro-de-compras/infraestructura/pdf/columnas-de-la-tabla.ts y su par en libro-de-ventas): los 20 puntos que ganan serie y número salen de la columna del nombre. En el libro completo de compras baja de unos 122 a 102 puntos y en el general de ventas de 198 a 178, así que se recortan con «…» algunos nombres que antes cabían. El diseño acepta recortar nombres (diseno-datos-libro-de-compras.md:2252) y el NIT sale completo, pero conviene poner `completo: true` también al nombre o preguntarle al contador.
+- PDF: una serie de 40 caracteres sale completa en dos renglones, pero por cálculo quedaría a unos 3.3 puntos, casi ilegible en papel. Es un caso extremo; las series normales de la FEL caben bien. El segundo renglón queda pegado a la línea divisoria de la fila (alto de 12 puntos). Falta verlo impreso.
+- Artículo sugerido (consultas-por-recibir.drizzle.ts): sigue la regla acordada y solo propone artículos activos. Falta la prueba pedida de «dos artículos con el mismo nombre (ninguno)». El índice único por nombre impide casi todos los casos, y `having count(*) = 1` cubre el resto, pero ninguna prueba falla si se quita.
+- Artículo sugerido: si el proveedor usa siempre una descripción genérica («Mercadería»), se vuelve a proponer lo último recibido con ese texto. Es lo que decidió el representante. Las líneas sin descripción, como las registradas en lote desde la bandeja de la SAT, ya no proponen nada, ni siquiera al recibir la segunda parte de la misma línea.
+- Bandeja de compras (usar-lista-de-la-bandeja.ts): cada vez que Pendientes sale vacío, también con filtros, se hace una segunda consulta aunque su resultado solo se usa sin filtros. Si esa segunda consulta falla, se pierde también la respuesta principal y sale el aviso de error.
+- Inicio: las tres listas de la tabla tienen prueba y el código cumple la regla: primero el trabajo diario, la marca como ronda, la cuadrilla solo con Cultivos o Ganadería, y el nombre y lugar del módulo que la muestra en el menú. Módulos de uso diario sin `ordenEnInicio` (Caja chica, Activos fijos, Cuentas por liquidar) solo llenan lugares sobrantes; es lo decidido, pero conviene revisarlo con un cliente que use Caja chica.
+- Pruebas débiles: la de FichaDePlanilla solo busca texto en el archivo .vue; `serieObligatoria` se prueba sola, no su uso en CamposDelEncabezado.vue; y nada falla si se quita `usarAvisoAlSalir` de MostradorDeVenta.vue o el cambio de la insignia en CeldaDelReporte.vue.
+- Comentario desactualizado en cliente/src/modulos/core/componentes/columna-fija.ts: todavía dice que la columna fija es «la última: el total».
+- En las filas de anexo del Libro de ventas, la celda fija del total lleva fondo propio y pierde el tono de la fila. Es solo estético y ya estaba anotado en DEMO-6c.
+- Los archivos hay-dte-cargados.ts y su prueba están duplicados, idénticos, en libro-de-compras y libro-de-ventas; podrían vivir en core.
+- Fuera de este paso, para no perderlos: 2F4 (motivo del rechazo de la transferencia y nombres de todos), 2O12 (tildes), 2O14, y en la hoja 2C1, 2C2, 2C8, 2O10 y 2O11 no están en esta rama. El documento del paso solo anota como pendientes 2O12 y 2O14; confirme que 2F4 y lo de la hoja estén en 6h, 6j o 6k.
+
+### DEMO-6j
+
+- Para el representante (pregunta 2 del contador): que Cuentas por pagar deje de mostrar en cortes pasados las facturas anuladas por error de captura o que no son de la empresa; iría en un paso aparte.
+- Para el representante (pregunta 3): avisar al registrar una factura de un mes cerrado con qué fecha se asentará.
+- Pregunta 1 del contador: implementé su recomendación (lo explicado por completo solo avisa); conviene que el representante la confirme.
+- Ventas y cobros necesitará la misma regla de conciliatorias al conectarse a Contabilidad. Kárdex, Cultivos, Activos fijos y Planilla quedan sin revisar.
+- Los casos 15 a 17 (compra de inventario tardía o anulada) no tienen prueba de API; solo se prueba en el dominio que la anulada se pregunta únicamente en Proveedores. El rearme doble con una compra anulada dentro del período tampoco tiene prueba propia.
+- 2O6 (glosa «Planilla 4-2026» y «Ver partida» en la ficha), 2O4 y 2O14 no estaban en mi paso; no los toqué.
+- Alcance de la revisión: solo lectura del código de la rama, sin git diff (no tuve consola) y sin correr pruebas. La regla cumple el dictamen: sin explicar = Mayor + conciliatorias - auxiliar, con Debe - Haber. A, B y C usan las mismas fechas que el auxiliar de Cuentas por pagar: emisión o inicio de la empresa, y el día de la anulación. Un hecho con error o sin partida no concilia, así que la diferencia real se sigue viendo. Cuadraturas y el cierre usan la misma función.
+- Regla B sin prueba: ninguna prueba produce el tipo 'baja_asentada_despues'. En la prueba 'anulada por el emisor' la reversa queda en la fecha de hoy y solo actúa la regla A. Conviene sembrar una baja con hecho hasta el corte y partida posterior (servidor/src/modulos/contabilidad/infraestructura/persistencia/conciliatorias.ts, líneas 72-75).
+- Faltan casos del §8 del dictamen con sus cifras: el 8 (factura a tiempo, anulada por error de captura con su mes abierto, que el dictamen llama más común que 2O3), el 9, el 10 (nota de crédito, signo contrario) y el 14 (hecho con_error, que debe seguir pidiendo motivo). Leído el código, los cuatro dan el resultado esperado. También faltan ajustes, reintegros, Caja chica y Cuentas por liquidar.
+- docs/modulos/diseno-empresas-de-ejemplo.md, línea 560, dice que los casos 15 a 17 (compra de inventario) 'solo se prueban en el dominio'. No es exacto: las pruebas de dominio usan Proveedores con una conciliatoria ya armada, y solo una comprueba que las anuladas se pregunten únicamente en Proveedores. Ninguna usa la puente. Corregir la frase o agregar una prueba de API de la puente.
+- Puente de inventario: una compra tardía ya recibida con fecha del mes cerrado mostrará una diferencia en la puente que antes no salía. Ejemplo con Q1,000 al 30/11: auxiliar 0, Mayor 0, conciliatoria +1,000 por la compra. La recepción no concilia porque el kárdex está fuera de alcance. No oculta nada: Inventario ya mostraba -1,000 y el cierre ya pedía motivo. Es consecuencia del alcance del dictamen; anotarlo como ejemplo en el pendiente del kárdex.
+- Puente con la regla B: Inventarios y Activos fijos ya cuentan la compra reversada hasta la fecha contable de la reversa (comprasReversadasDespues). Si una baja tiene hecho hasta el corte y reversa posterior, la regla B la restaría otra vez en la puente y daría una diferencia falsa. Solo pasa si el mes de la baja ya estaba cerrado al asentarla (por ejemplo, un reproceso). Conviene excluir de B las cuentas de las puentes, como ya se hace con C.
+- Bancos, Caja chica y Cuentas por liquidar solo concilian altas, como fijó el dictamen. Un alta tardía cuya baja también tenga fecha de hecho hasta el corte dejaría una diferencia falsa que pide motivo. Es un caso raro; revisarlo cuando se amplíe el alcance.
+- El encabezado cuenta partidas y las llama documentos: si a un corte entran el alta y la baja de la misma factura, dirá '2 documentos' y sumará los dos montos, aunque el efecto neto sea cero (servidor/src/modulos/contabilidad/aplicacion/casos-uso/reportes/cuadraturas-dto.ts, función conciliado).
+- La sugerencia 'registre una provisión al...' sale también para notas de crédito, pagos y movimientos de Bancos asentados después. Solo tiene sentido para una compra o gasto no registrado: limitarla a las altas de compra (servidor/src/modulos/contabilidad/dominio/cierre/texto-de-conciliatorias.ts).
+- Al integrar con DEMO-6i (worktree wf_7bfde880-a2a-4): esta rama sigue usando dark:bg-campo-950/40 en PanelDeCuadraturas.vue y no define ese color, así que 2O4 depende de que entre el estilos.css de la otra rama. La glosa 'Planilla 4-2026' de 2O6 también está allá y no aquí. Resolver los conflictos a mano y comprobar que ambas cosas queden.
+
+### DEMO-6k
+
+- 2C1, línea de la hoja («Revise que diga Cemento (saco) y ponga 10»): la decidió el representante, pero no estaba en la lista de este paso y no la agregué. Conviene confirmar que otra parte la tenga o sumarla al unir.
+- 2F5, guion y hoja (abrir Cuentas por pagar, «Saldos por proveedor», Por pagar Q10,000.00): tampoco estaba en la lista y no la agregué. Es solo de servidor/src/demo y documentos, así que puede que ninguna otra parte la haga.
+- La hoja y el guion mencionan «Ver partida» en la ficha de la planilla (2O6): solo se cumple al unir el arreglo de la otra parte.
+- El pago en vivo por pantalla depende del arreglo de 2F1. Aquí solo se probó por la API.
+- Falta recorrer en el navegador y en un celular real lo que ahora dice la hoja.
+- La base de pruebas con prefijo t_demo_6k queda para que la borre el coordinador.
+- La pantalla «Saldos por proveedor» no usa el rótulo «Por pagar»: la cifra sale como «Saldo neto de Proveedores» y «Saldo acreedor (se debe)». La hoja lleva el texto que pidió el hallazgo; si se prefiere que coincida con la pantalla, es cambiar esa línea y su prueba. Los rótulos se leyeron en el código, no en el navegador.
+- La línea de 2C1 solo avisa a quien presenta. La sugerencia equivocada del artículo («Llave de chorro») es de la aplicación y no se tocó aquí.
+- Las bases del prefijo t_demo_6k quedan para que las borre el coordinador.
+- Rótulo de 2F5: la hoja dice «Saldos por proveedor: Por pagar Q10,000.00», como lo decidió el representante, pero en esa pantalla no encontré el texto «Por pagar». El resumen dice «Saldo neto de Proveedores» y «Saldo acreedor (se debe)» (cliente/src/modulos/cuentas-por-pagar/composables/reportes/resumen-de-reportes.ts:44-45). La cifra es la misma que lee la hoja (`totales.acreedores.saldoNeto`), así que no confunde. Ayudaría agregar «(Saldo acreedor, se debe)».
+- En docs/modulos/diseno-empresas-de-ejemplo.md, fila 11–14 del comercio, «Al recibirla en bodega, revise que diga Cemento (saco) y ponga 10» quedó al final, después del pago de la otra factura. La hoja sí lo pone en su orden, antes del pago. Conviene moverlo junto a «su entrada a bodega».
+- La bitácora de docs/PLAN.md para DEMO-6k no menciona lo agregado en esta ronda (2F5 y 2C1). La tabla de pasos del diseño sí lo dice.
+- El guion de la finca manda siempre 8 horas a Riego; solo la hoja dice 4 en medio día. No afecta la reunión en un día completo.
+- Orden de unión: la línea de 2C1 y el «Ver partida» de la ficha de la planilla dependen de los arreglos de la aplicación, y «Retirar efectivo» depende de 2F1 (rama de DEMO-6h). El diseño ya anota lo de 2O6 y 2F1. Enseñe la demo solo con las ramas 6h, 6i y 6j unidas.
+- Solo leí el código, no corrí pruebas. Las cifras de T-1 cuadran entre sí a mano (124,424.46 + 1,764.89 = 126,189.35; 129,719.12 + 1,764.89 = 131,484.01). Las pruebas que las leen de la demo cargada (carga-completa y lunes-de-ensenar) son a pedido, con DEMO_COMPLETA=1: el coordinador debe correrlas al integrar, porque la suite común no las ejecuta.
