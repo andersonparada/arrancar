@@ -12,6 +12,7 @@ export const PANTALLAS = {
   ciclos: ['Cultivos', 'Administración', 'Ciclos'],
   planillas: ['Planilla', 'Operación', 'Planillas'],
   pagosYRetiros: ['Planilla', 'Operación', 'Pagos y retiros'],
+  recibosParaFirmar: ['Planilla', 'Operación', 'Recibos para firmar'],
   planillaDelPeriodo: ['Planilla', 'Reportes', 'Planilla del período'],
   mostrador: ['Ventas y cobros', 'Operación', 'Mostrador'],
   turnos: ['Ventas y cobros', 'Operación', 'Turnos de caja'],

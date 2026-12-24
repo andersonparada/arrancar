@@ -9,7 +9,8 @@ function comoSePaga({ semana }: Nomina): string[] {
   if (!semana) return [];
   const { nombres, apellidos } = personaDeDemo(0);
   return [
-    `Si preguntan cómo se paga, ya aprobada: ${menu('pagosYRetiros')}, botón «Retirar efectivo». «Cómo se retira»: nota de débito; «Cuenta bancaria»: Cuenta de la finca; «Monto a retirar»: ${quetzales(semana.neto)}; «Fecha del retiro»: hoy; «Custodio (quién lleva y entrega el efectivo)»: ${nombres} ${apellidos}; toque «Registrar el retiro». Después se reparte y salen los «Recibos para firmar». Por transferencia no: los jornaleros no tienen cuenta registrada.`,
+    `Si preguntan cómo se paga, ya aprobada: ${menu('pagosYRetiros')}, botón «Retirar efectivo». «Cómo se retira»: nota de débito; «Cuenta bancaria»: Cuenta de la finca; «Monto a retirar»: ${quetzales(semana.neto)}; «Fecha del retiro»: hoy; «Custodio (quién lleva y entrega el efectivo)»: ${nombres} ${apellidos}; toque «Registrar el retiro» y confirme. Por transferencia no: los jornaleros no tienen cuenta registrada.`,
+    `Para repartir ese efectivo: la pantalla se queda en la lista; toque «verlos», abra la tarjeta del retiro que acaba de registrar y, en «Repartir el efectivo», toque la planilla de la semana. Toque «Pagar» y confirme. Los recibos para firmar quedan en el ${menu('recibosParaFirmar')}.`,
   ];
 }
 

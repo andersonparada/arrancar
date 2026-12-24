@@ -45,6 +45,7 @@ export function minutoDeCompra(cifras: CifrasDeLaHoja, plan: PlanDelComercio): M
     cifras: [
       `Por pagar antes: ${antes}`,
       `La compra nueva: ${quetzales(total)}; con ella, ${quetzales(cifras.porPagar + total)}`,
+      `El total con la compra nueva no sale en «Nuevo pago»: ella queda «Por completar» y allí sigue ${antes}. El total está en el ${menu('saldosPorProveedor')}`,
       `Se paga la factura lista, ${antes}; queda por pagar ${despues}, la compra nueva`,
     ],
   };

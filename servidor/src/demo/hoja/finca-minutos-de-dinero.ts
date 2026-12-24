@@ -38,7 +38,7 @@ function minutoDelDinero(dinero: Dinero, { inicio, dia }: PlanDeLaFinca): Minuto
     ...{ minutos: '17–18', usuario: DUENA_DE_LA_FINCA, titulo: 'Dónde está el dinero' },
     pasos: [
       `Abra el ${menu('reportesDeVentas')}, tarjeta «Cobrado sin caja ni banco».`,
-      `«Desde»: ${fechaCorta(inicio)}. «Hasta»: ${fechaCorta(dia)}. Toque «Ver reporte» y lea «Valores por depositar», en la sección «Dinero guardado».`,
+      `«Desde»: ${fechaCorta(inicio)}. «Hasta»: ${fechaCorta(dia)}. Toque «Ver reporte» y lea el recuadro «Valores por depositar», encima de las secciones (en la sección «Dinero guardado» la misma cifra se llama «Saldo al final»).`,
       `Para el banco: ${menu('saldosPorCuenta')}. Para lo que se debe: ${menu('saldosPorProveedor')}.`,
     ],
     cifras: [

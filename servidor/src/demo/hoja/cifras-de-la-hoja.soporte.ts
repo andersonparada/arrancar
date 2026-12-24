@@ -20,6 +20,7 @@ export const CIFRAS_DE_LA_FINCA = [
   'Banco al 21/12/2026: Q40,999.31',
   '«Saldo acreedor (se debe)» Q10,000.00',
   'Jornal de la finca: Q128.00 al día.',
+  'toque «verlos», abra la tarjeta del retiro',
   'semana del 07/12/2026',
 ];
 

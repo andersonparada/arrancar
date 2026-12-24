@@ -29,7 +29,7 @@ function minutoDeM1({ m1, dinero }: CifrasDeLaFinca): Minuto {
     cifras: [
       `En la rentabilidad: costó ${quetzales(m1.costo)}, vendió ${quetzales(m1.venta)}, ganancia ${quetzales(m1.ganancia)}, antes del 5 % del IVA`,
       `Fueron ${m1.quintales} quintales (la pantalla pone el número sin la unidad)`,
-      `Por quintal no sale en pantalla, dígalo usted: costó ${porQuintal(m1.costo)} y se vendió a ${porQuintal(m1.venta)}`,
+      `Por quintal: costó ${porQuintal(m1.costo)} y se vendió a ${porQuintal(m1.venta)}. El costo sale en la tabla Rentabilidad por parcela, columna Costo por unidad cosechada (gestión); el precio de venta no sale: dígalo usted`,
       `En Por cobrar: de esa venta todavía le deben ${quetzales(dinero.porCobrar)}`,
     ],
   };

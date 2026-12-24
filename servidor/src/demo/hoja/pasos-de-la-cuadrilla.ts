@@ -53,7 +53,7 @@ export function pasosDeLaCuadrilla(propuesta: Propuesta, dia: string): PasosDeLa
   return {
     pasos: [
       `Toque la labor ${tabaco.labor} para abrirla, quite a ${corte.join(', ')} tocando su nombre, y toque «Listo».`,
-      `Toque «Agregar labor», elija Corte de papaya; en «¿Dónde fue?» elija P-1. Ponga a esos cuatro, con sus cajas: ${cajas}. Toque «Listo».`,
+      `Toque «Agregar labor», elija Corte de papaya · por caja (no la que dice por día); en «¿Dónde fue?» elija P-1. Ponga a esos cuatro, con sus cajas: ${cajas}. Toque «Listo».`,
       ...pasosDeLasHoras(propuesta, dia),
       'Toque «Guardar» (el botón dice además el día).',
     ],

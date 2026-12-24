@@ -68,7 +68,10 @@ function minutosDeImpuestos({ mes, impuestos }: CifrasDeLaOficina): Minuto[] {
         `Abra el ${menu('libroDeVentas')}: ${enElPeriodo(mes)}.`,
         `Abra el ${menu('sat2237')}: ${enElPeriodo(mes)}.`,
       ],
-      cifras: [`IVA por pagar ${quetzales(impuestos.iva)} (el débito de ventas menos el crédito de compras)`],
+      cifras: [
+        `IVA por pagar ${quetzales(impuestos.iva)} (el débito de ventas menos el crédito de compras)`,
+        'En el SAT-2237 esa cifra se llama «Impuesto por pagar» y está al final de la página',
+      ],
     },
     {
       ...{ minutos: '8–10', usuario: CONTADORA, titulo: 'Retenciones e ISR' },
@@ -93,6 +96,7 @@ function minutoDeLaPlanilla({ mes, revision: { numeroDePlanilla, planilla } }: C
     cifras: [
       `En el reporte elija la ordinaria ${numeroDePlanilla}, no la complementaria`,
       `Líquido ${quetzales(planilla)}`,
+      'En el reporte esa cifra se llama Neto a pagar',
     ],
   };
 }

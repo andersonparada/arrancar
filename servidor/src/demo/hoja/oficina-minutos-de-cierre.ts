@@ -49,6 +49,10 @@ function cifrasDelBalance({ a, corte }: CifrasDeLaOficina): string[] {
   ];
 }
 
+/** La revisión de diciembre aconseja no cerrarlo todavía: quien presenta lo dice antes de que se lo pregunten. */
+const AVISO_DE_FIN_DE_ANIO =
+  'La revisión de diciembre avisa: Cierre de fin de año, deje abierto el período hasta el corte de proveedores (enero o febrero), porque una factura de diciembre que llega con diciembre cerrado se registra en enero. Diga: aquí lo cierro para enseñar el cierre; en su oficina se cierra cuando ya llegaron las facturas, y el último mes cerrado se puede reabrir con un motivo.';
+
 function minutosDeEstadosYCierre(cifras: CifrasDeLaOficina): Minuto[] {
   const { inicio, corte, mes } = cifras;
   return [
@@ -63,7 +67,10 @@ function minutosDeEstadosYCierre(cifras: CifrasDeLaOficina): Minuto[] {
     },
     {
       ...de('18–19', `Cerrar ${nombreDelMes(mes)} (el mes, no el ejercicio)`),
-      pasos: [`Abra el ${menu('cierreDeMes')}, toque «Revisar y cerrar» y luego «Cerrar el mes».`],
+      pasos: [
+        `Abra el ${menu('cierreDeMes')}, toque «Revisar y cerrar» y luego «Cerrar el mes».`,
+        ...(mes.endsWith('-12') ? [AVISO_DE_FIN_DE_ANIO] : []),
+      ],
     },
   ];
 }
