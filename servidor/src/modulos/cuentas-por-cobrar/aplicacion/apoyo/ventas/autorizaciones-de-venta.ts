@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { AccionAutorizable } from '../../../dominio/acciones-autorizables.js';
+import { ACCION_DEL_COBRO_DIRECTO, huellaDeLaVentaDirecta } from '../../../dominio/cobros/controles-del-directo.js';
 import { AutorizacionInvalida, AutorizacionRequerida } from '../../../dominio/errores-de-turnos.js';
 import type { AutorizacionConsumida, AutorizacionesDeCaja } from '../../puertos/puertos-de-autorizaciones.js';
 import { hashDeAutorizacionDeVenta, type OperacionDeVenta } from './hashes-de-venta.js';
@@ -28,7 +29,8 @@ export class AutorizacionesDeVenta {
   ): Promise<AutorizacionConsumida> {
     if (!autorizacionId) throw new AutorizacionRequerida();
     const { accion, cajaId, montoEnCentavos } = operacion;
-    const hash = hashDeAutorizacionDeVenta(operacion);
+    const calculada = hashDeAutorizacionDeVenta(operacion);
+    const hash = accion === ACCION_DEL_COBRO_DIRECTO ? huellaDeLaVentaDirecta(calculada) : calculada;
     return this.gastarPorHuella(operador, { autorizacionId, accion, cajaId, hash, montoEnCentavos });
   }
 

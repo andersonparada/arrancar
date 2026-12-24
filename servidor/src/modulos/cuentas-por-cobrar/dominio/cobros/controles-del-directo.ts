@@ -33,6 +33,14 @@ export function hashDelCobroDirecto(operacion: OperacionDeCobroDirecto): string 
 }
 
 /**
+ * La huella con que se guarda la autorización de una venta directa, que trae el navegador. Va en un dominio aparte del de
+ * `hashDelCobroDirecto`: así, lo que el navegador mande nunca sirve para un cobro de «Cobrar».
+ */
+export function huellaDeLaVentaDirecta(huella: string): string {
+  return createHash('sha256').update(`${ACCION_DEL_COBRO_DIRECTO}|venta|${huella}`).digest('hex');
+}
+
+/**
  * Un cobro directo pide segunda persona cuando pasa del tope de la empresa. Con el tope en cero (el valor por
  * omisión) la piden todos: sin caja ni banco que lo respalden, nadie cobra a solas hasta que la empresa decida un
  * monto.

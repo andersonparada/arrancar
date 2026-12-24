@@ -9672,7 +9672,8 @@ y la constancia para firmar con «Hoja firmada archivada» (la parte de CXC-4d d
 **Pendiente**
 
 - En el mostrador, el cobro directo sobre el tope de una venta todavía manda la huella calculada en el navegador; el
-  servidor la calcula solo en «Cobrar».
+  servidor la calcula solo en «Cobrar». La huella del mostrador se guarda en un dominio aparte
+  (`huellaDeLaVentaDirecta`), así que esa autorización no sirve para un cobro de «Cobrar».
 - Probar las pantallas en el navegador y la impresión de la constancia en hoja carta.
 - El reporte y el saldo único se completan con CXC-DG-A.
 

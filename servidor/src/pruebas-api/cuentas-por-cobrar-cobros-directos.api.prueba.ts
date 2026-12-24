@@ -210,4 +210,25 @@ describe('cobro directo desde «Cobrar»: autorización calculada por el servido
     ]);
     expect(filas).toHaveLength(1);
   });
+
+  it('una autorización pedida con la huella y el monto del navegador no sirve para «Cobrar»', async () => {
+    const factura = await e.facturar('40000.00');
+    const aplicaciones = [{ cargoId: factura.id, monto: '40000.00' }];
+    const caja = await e.propietario.get(`${RUTA}/autorizaciones/caja`);
+    const hashDeOperacion = hashDelCobroDirecto({
+      ...{ clienteId: e.clienteId, montoCentavos: 4_000_000, medio: 'efectivo', fecha: HOY },
+      documentos: [{ cargoId: factura.id, montoCentavos: 4_000_000 }],
+    });
+    const autorizacion = await e.propietario.post(`${RUTA}/autorizaciones`, {
+      ...{ cajaId: caja.cuerpo.cajaId, accion: 'cobro_directo_sobre_tope', monto: '1.00', hashDeOperacion },
+      ...{ usuario: e.escenario.cuenta.usuario, contrasena: CONTRASENA_DE_PRUEBA },
+    });
+    expect(autorizacion.estado, JSON.stringify(autorizacion.cuerpo)).toBe(201);
+    const cobro = await e.cobrar({
+      ...{ forma: 'directo', medio: 'efectivo', monto: '40000.00', aplicaciones },
+      autorizacionId: autorizacion.cuerpo.autorizacionId,
+    });
+    expect(cobro.cuerpo.error?.codigo).toBe('cobro_directo_sin_segunda_persona');
+    expect(await e.documento(factura.id)).toMatchObject({ saldo: '40000.00' });
+  });
 });

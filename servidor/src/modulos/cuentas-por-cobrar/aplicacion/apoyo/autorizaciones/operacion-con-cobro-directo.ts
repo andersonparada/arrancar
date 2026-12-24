@@ -7,7 +7,8 @@ import type { SolicitudDeAutorizacion } from '../../dto/autorizacion.dto.js';
 
 /**
  * De un cobro directo pedido desde «Cobrar» no vale la huella ni el monto del navegador: el servidor los calcula con el
- * cobro tal como se va a registrar. Sin `cobroDirecto` la solicitud sigue igual (la venta directa trae su huella).
+ * cobro tal como se va a registrar. Sin `cobroDirecto` la solicitud sigue
+ * igual (la venta directa trae su huella), y esa autorización no sirve para «Cobrar» (`hashDeLaOperacion`).
  * @throws OperacionDeAutorizacionIncompleta si el cobro viene con otra acción.
  */
 export async function conElCobroDirecto(
