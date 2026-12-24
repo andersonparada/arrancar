@@ -8202,3 +8202,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — Ventas y cobros CXC-5d y CXC-6d, diseño decidido.** Al rebotar un cheque con dinero ya devuelto, lo devuelto queda como deuda del cliente, sin ser venta ni tener factura. «Con qué recibo se
   cobra» y «tiene factura» pasan a ser reglas distintas. La fecha de inicio no se mueve si a ese corte había ventas con saldo, y nada reabre después una venta anterior. Primero CXC-6d A a D. Detalle en
   `docs/modulos/diseno-ventas-y-caja.md`, «CXC-5d y CXC-6d: diseño (2026-12-23)».
+- **2026-12-23 — Ventas y cobros CXC-6d, partes A a D (servidor y pantallas; sin migraciones).** «Otro cargo» es una deuda sin factura: recibo de pago,
+  sin notas ni retención, y no liquida un anticipo de servicio. La fecha de inicio no se mueve si al nuevo corte se debía una venta, el cierre avisa las
+  ya pagadas y nada reabre una deuda con fecha anterior. El saldo a favor inicial dice si es anticipo de un bien o de un servicio. La retención que ya
+  estaba anotada no se informa otra vez al corregir su saldo. Faltan E, F y los nombres del estado de cuenta.
