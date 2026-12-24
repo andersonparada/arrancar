@@ -95,9 +95,9 @@ export class ApiUsuarios {
     return this.http.reemplazar<void>(`/usuarios/${id}/permisos`, datos);
   }
 
-  /** `contrasenaActual` solo se manda cuando el usuario cambia la suya. */
-  cambiarContrasena(id: string, contrasena: string, contrasenaActual?: string) {
-    return this.http.reemplazar<void>(`/usuarios/${id}/contrasena`, { contrasena, contrasenaActual });
+  /** `contrasenaActual` solo se manda cuando el usuario cambia la suya; `motivo`, al restablecer la de un dueño. */
+  cambiarContrasena(id: string, datos: { contrasena: string; contrasenaActual?: string; motivo?: string }) {
+    return this.http.reemplazar<void>(`/usuarios/${id}/contrasena`, datos);
   }
 
   /** Cambia la contraseña de quien tiene la sesión; no pide permisos, solo la actual. */

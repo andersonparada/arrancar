@@ -126,3 +126,13 @@ describe('alta de cuenta', () => {
     expect(datos.empresa.nit).toBeUndefined();
   });
 });
+
+describe('la pregunta del dueño en el alta', () => {
+  it('no trae respuesta, y el motivo solo viaja si es el dueño', () => {
+    expect(datosDelAlta(altaVacia()).propietarioEsElDueno).toBeUndefined();
+    const no = datosDelAlta({ ...altaVacia(), esElDueno: false, motivoDeDueno: 'Patente 1' });
+    expect([no.propietarioEsElDueno, no.motivoDeDueno]).toEqual([false, undefined]);
+    const si = datosDelAlta({ ...altaVacia(), esElDueno: true, motivoDeDueno: ' Patente 1 ' });
+    expect([si.propietarioEsElDueno, si.motivoDeDueno]).toEqual([true, 'Patente 1']);
+  });
+});

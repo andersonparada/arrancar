@@ -11,6 +11,9 @@ export interface FormularioDeAlta {
   correo: string;
   contrasena: string;
   modulos: string[];
+  /** «¿Es el dueño o representante legal?»: sin respuesta por omisión. */
+  esElDueno: boolean | null;
+  motivoDeDueno: string;
 }
 
 export const altaVacia = (): FormularioDeAlta => ({
@@ -24,6 +27,8 @@ export const altaVacia = (): FormularioDeAlta => ({
   correo: '',
   contrasena: '',
   modulos: [],
+  esElDueno: null,
+  motivoDeDueno: '',
 });
 
 /** Lo opcional que queda vacío no se manda: el servidor genera el usuario si falta. */
@@ -38,6 +43,8 @@ export const datosDelAlta = (alta: FormularioDeAlta): AltaCuenta => ({
     contrasena: alta.contrasena || undefined,
   },
   modulos: alta.modulos,
+  propietarioEsElDueno: alta.esElDueno ?? undefined,
+  motivoDeDueno: alta.esElDueno ? alta.motivoDeDueno.trim() || undefined : undefined,
 });
 
 export const avisoDelAlta = ({ propietario }: ResultadoAltaCuenta) =>

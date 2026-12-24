@@ -8,12 +8,15 @@ defineProps<{
   abierta: boolean;
   nombre: string;
   pideLaActual: boolean;
+  /** Soporte dice por qué restablece: es obligatorio si la persona es dueña de una empresa. */
+  pideMotivo?: boolean;
   errores: Record<string, string>;
   enviando: boolean;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const contrasena = defineModel<string>('contrasena', { required: true });
 const contrasenaActual = defineModel<string>('contrasenaActual', { required: true });
+const motivo = defineModel<string>('motivo');
 </script>
 
 <template>
@@ -42,6 +45,13 @@ const contrasenaActual = defineModel<string>('contrasenaActual', { required: tru
         autocompletar="new-password"
         requerido
         :error="errores.contrasena"
+      />
+      <CampoTexto
+        v-if="pideMotivo"
+        v-model="motivo"
+        etiqueta="Motivo del restablecimiento"
+        ayuda="Obligatorio si es el dueño de una empresa."
+        :error="errores.motivo"
       />
     </form>
     <template #pie>
