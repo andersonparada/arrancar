@@ -20,10 +20,13 @@ const emit = defineEmits<{ editar: []; cambiarContrasena: []; permisos: [] }>();
         <p class="truncate font-mono text-sm text-tierra-500">{{ usuario.usuario }}</p>
         <p v-if="usuario.correo" class="truncate text-xs text-tierra-500">{{ usuario.correo }}</p>
       </div>
-      <InsigniaBase :tono="usuario.activo ? 'campo' : 'rojo'">{{
-        usuario.activo ? 'Activo' : 'Inactivo'
-      }}</InsigniaBase>
+      <InsigniaBase v-if="!usuario.activo" tono="rojo">Inactivo</InsigniaBase>
+      <InsigniaBase v-else-if="usuario.sinContrasena" tono="trigo">Sin contraseña</InsigniaBase>
+      <InsigniaBase v-else tono="campo">Activo</InsigniaBase>
     </div>
+    <p v-if="usuario.activo && usuario.sinContrasena" class="text-xs text-tierra-700 dark:text-tierra-200">
+      No puede entrar hasta que se le ponga una contraseña.
+    </p>
     <ul class="flex flex-wrap gap-1.5" aria-label="Empresas del usuario">
       <li v-for="empresa in usuario.empresas" :key="empresa.empresaId">
         <InsigniaBase>{{ empresa.empresaNombre }}</InsigniaBase>

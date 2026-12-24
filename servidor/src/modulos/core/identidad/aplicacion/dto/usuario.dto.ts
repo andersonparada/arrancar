@@ -19,6 +19,8 @@ export interface UsuarioDto {
   apellidos: string;
   correo: string | null;
   activo: boolean;
+  /** Se le anuló la contraseña y nadie le ha puesto otra. */
+  sinContrasena: boolean;
   ultimoAccesoEn: Date | null;
   empresas: EmpresaDeUsuarioDto[];
   roles: RolDeUsuarioDto[];
@@ -30,6 +32,8 @@ export interface AltaParaSoporteDto {
   altaTerminada: boolean;
   /** Con el alta terminada, a quiénes les puede restablecer la contraseña. */
   recuperables: string[];
+  /** Los que cumplen en esta cuenta pero no puede recuperar por otra de las suyas, y qué hacer. */
+  impedidos: { usuarioId: string; motivo: string }[];
 }
 
 export interface NombresDePersona {

@@ -60,6 +60,12 @@ describe('las contraseñas temporales que quedan al terminar el alta', () => {
     const alta = await darDeAlta(entorno, 'Pendientes', 'duenapendientes');
     const empleada = await crearPorSoporte(entorno, alta, 'Sinentrar');
     const sesionAbierta = await entrar(entorno, empleada.usuario, TEMPORAL);
+    const sinContrasena = async (cliente: ClienteApi) =>
+      (await cliente.get('/api/usuarios')).cuerpo.find((u: { id: string }) => u.id === empleada.id).sinContrasena;
+    const usuariosListo = async (cliente: ClienteApi) =>
+      (await cliente.get('/api/puesta-en-marcha')).cuerpo.pasos.find(
+        (p: { clave: string }) => p.clave === 'core.usuarios',
+      ).hecho;
 
     const propietario = await estrenar(entorno, 'duenapendientes');
 
@@ -73,8 +79,12 @@ describe('las contraseñas temporales que quedan al terminar el alta', () => {
       [empleada.id],
     );
     expect(entrada!.anterior).toMatchObject({ anuladaAlTerminarElAlta: true, porSiMismo: false });
+    expect(await sinContrasena(propietario)).toBe(true);
+    expect(await usuariosListo(propietario)).toBe(false);
     const nueva = await propietario.put(`/api/usuarios/${empleada.id}/contrasena`, { contrasena: NUEVA });
     expect(nueva.estado, JSON.stringify(nueva.cuerpo)).toBe(204);
+    expect(await sinContrasena(propietario)).toBe(false);
+    expect(await usuariosListo(propietario)).toBe(true);
     await entrar(entorno, empleada.usuario, NUEVA);
   });
 });

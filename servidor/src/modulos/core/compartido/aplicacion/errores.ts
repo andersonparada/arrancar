@@ -81,8 +81,8 @@ export class SoporteSoloRecuperaAlPropietario extends AccesoDenegado {
 
   constructor() {
     super(
-      'La cuenta ya terminó su alta: soporte solo puede restablecer la contraseña del propietario. ' +
-        'Los usuarios, roles y permisos los administra la empresa.',
+      'La cuenta ya terminó su alta: los usuarios, roles y permisos los administra la empresa. Soporte solo puede ' +
+        'restablecer la contraseña de quien muestra el botón «Restablecer contraseña» en Usuarios.',
     );
   }
 }

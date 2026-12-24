@@ -14,7 +14,8 @@ const RECHAZOS = ['escritura_rechazada'];
 export const TIPOS_DE_ENTRADA = {
   entradas: { acciones: ENTRADAS },
   escrituras: { acciones: ESCRITURAS },
-  rechazos: { acciones: RECHAZOS },
+  /** También lo que negó el caso de uso, que queda como intento y resultado 403. */
+  rechazos: { acciones: RECHAZOS, resultadosConEstado: 403 },
   otras: { acciones: [...ENTRADAS, ...ESCRITURAS, ...RECHAZOS], excluir: true },
 } as const satisfies Record<string, FiltroDeAcciones>;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detalleDeLaEntrada, FILTROS_DE_BITACORA, nombreDeLaAccion } from './entrada-de-bitacora';
+import { detalleDeLaEntrada, FILTROS_DE_BITACORA, nombreDeLaAccion, nombreDeLaEntrada } from './entrada-de-bitacora';
 
 const entrada = (detalle: unknown, accion = 'escritura') => ({
   id: 'abcdef12-0000-0000-0000-000000000000',
@@ -11,6 +11,11 @@ describe('bitácora de soporte', () => {
   it('dice con palabras las acciones conocidas y deja el código de las demás', () => {
     expect(nombreDeLaAccion('escritura_rechazada')).toBe('Operación negada');
     expect(nombreDeLaAccion('correo.servidor.guardar')).toBe('correo.servidor.guardar');
+  });
+
+  it('llama negada a la operación que terminó en 403', () => {
+    expect(nombreDeLaEntrada(entrada({ estado: 403 }, 'escritura_resultado'))).toBe('Operación negada');
+    expect(nombreDeLaEntrada(entrada({ estado: 201 }, 'escritura_resultado'))).toBe('Resultado de la operación');
   });
 
   it('dice qué registro se tocó, con qué permiso y el número del intento', () => {

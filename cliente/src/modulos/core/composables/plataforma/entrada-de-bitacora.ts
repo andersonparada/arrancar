@@ -30,6 +30,12 @@ interface DetalleDePeticion {
 
 type Entrada = Pick<EntradaBitacora, 'id' | 'accion' | 'detalle'>;
 
+/** Lo que negó el caso de uso queda como resultado 403 del intento; se lee igual que lo que negó el guardia. */
+export function nombreDeLaEntrada({ accion, detalle }: Pick<EntradaBitacora, 'accion' | 'detalle'>): string {
+  const negada = accion === 'escritura_resultado' && (detalle as DetalleDePeticion | null)?.estado === 403;
+  return nombreDeLaAccion(negada ? 'escritura_rechazada' : accion);
+}
+
 /** Basta el comienzo del identificador para emparejar un intento con su resultado. */
 const numeroDeIntento = (id: string) => id.slice(0, 8);
 

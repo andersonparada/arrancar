@@ -95,6 +95,15 @@ export const fechaOpcional = () =>
     .nullish()
     .transform((valor) => valor || null);
 
+/**
+ * El id de un usuario, en minúsculas: el mismo UUID escrito de otra forma no puede pasar por otra persona al
+ * compararlo como texto con el de la sesión.
+ */
+export const idDeUsuario = () => z.uuid().toLowerCase();
+
+/** Los parámetros de toda ruta con `:usuarioId`; una prueba lo exige (`ids-de-usuario-en-las-rutas.prueba.ts`). */
+export const esquemaParamsDeUsuario = z.object({ usuarioId: idDeUsuario() });
+
 /** El id de otro registro que se eligió en un selector. */
 export const idObligatorio = () => z.uuid('Elija una opción.');
 

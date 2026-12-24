@@ -15,6 +15,7 @@ const ana: Usuario = {
   apellidos: 'López',
   correo: null,
   activo: true,
+  sinContrasena: false,
   ultimoAccesoEn: null,
   empresas: [{ empresaId: 'e1', empresaNombre: 'Finca' }],
   roles: [{ rolId: 'r1', rolNombre: 'Encargado', accesoTotal: false }],

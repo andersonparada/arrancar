@@ -58,3 +58,15 @@ describe('la contraseña temporal de soporte', () => {
     expect([pendiente, usuario.debeCambiarContrasena]).toEqual([true, false]);
   });
 });
+
+describe('la contraseña anulada', () => {
+  it('deja al usuario sin poder entrar hasta que se le pone otra', () => {
+    const usuario = juan();
+
+    usuario.anularContrasena('inservible');
+    expect(usuario.instantanea()).toMatchObject({ sinContrasena: true, debeCambiarContrasena: true });
+
+    usuario.cambiarContrasena('nueva', deEstaCuenta);
+    expect(usuario.instantanea()).toMatchObject({ sinContrasena: false, debeCambiarContrasena: false });
+  });
+});

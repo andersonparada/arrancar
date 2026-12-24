@@ -19,6 +19,8 @@ export interface Usuario {
   apellidos: string;
   correo: string | null;
   activo: boolean;
+  /** Se le anuló al terminar el alta y nadie le ha puesto otra. */
+  sinContrasena: boolean;
   ultimoAccesoEn: string | null;
   empresas: EmpresaDeUsuario[];
   roles: RolDeUsuario[];

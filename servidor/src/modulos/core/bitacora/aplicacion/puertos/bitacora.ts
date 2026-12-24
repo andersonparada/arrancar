@@ -12,6 +12,8 @@ export interface NuevaEntrada {
 export interface FiltroDeAcciones {
   acciones: readonly string[];
   excluir?: boolean;
+  /** Suma los resultados con ese código HTTP: lo que se negó después de anotar el intento. */
+  resultadosConEstado?: number;
 }
 
 /** Registro de lo que hace soporte (superacceso) en cuentas ajenas; nunca se modifica. */

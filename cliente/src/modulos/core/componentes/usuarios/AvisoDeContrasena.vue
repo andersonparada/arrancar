@@ -1,22 +1,25 @@
 <script setup lang="ts">
 import type { AvisoDeLaCuenta } from '../../servicios/avisos-de-la-cuenta.api';
 import { formatearFechaHora } from '../../utilidades/formato';
+import { conPuntoFinal } from '../../utilidades/frases';
 
 defineProps<{ aviso: AvisoDeLaCuenta }>();
+
+/** La hora cierra la frase: «p. m.» ya trae su punto. */
+const hora = (instante: string) => conPuntoFinal(formatearFechaHora(instante));
 </script>
 
 <template>
   <p v-if="aviso.entendidoEn">
     {{ aviso.suceso === 'fin_del_alta' ? 'Terminó el alta de su cuenta' : 'Soporte restableció una contraseña' }} el
-    {{ formatearFechaHora(aviso.ocurridoEn) }}. Usuario: {{ aviso.sobre }}. Marcado como entendido el
-    {{ formatearFechaHora(aviso.entendidoEn) }}. Si usted no lo marcó, o al entrar no se le pidió poner una contraseña
-    nueva, alguien ya entró: cámbiela.
+    {{ hora(aviso.ocurridoEn) }} Usuario: {{ aviso.sobre }}. Marcado como entendido el {{ hora(aviso.entendidoEn) }} Si
+    usted no lo marcó, o al entrar no se le pidió poner una contraseña nueva, alguien ya entró: cámbiela.
   </p>
   <div v-else-if="aviso.suceso === 'fin_del_alta'">
     <p class="font-semibold">Terminó el alta de su cuenta el {{ formatearFechaHora(aviso.ocurridoEn) }}</p>
     <p>
-      {{ aviso.sobre }} cambió la contraseña que le puso soporte. Revise que conozca a cada persona. Sus contraseñas
-      dejaron de servir. No le ponga contraseña a quien no conozca: quítele el acceso.
+      {{ aviso.sobre }} cambió la contraseña que le puso soporte. Revise que conozca a cada persona. Las contraseñas de
+      los demás usuarios dejaron de servir. No le ponga contraseña a quien no conozca: quítele el acceso.
     </p>
   </div>
   <div v-else>
@@ -25,11 +28,11 @@ defineProps<{ aviso: AvisoDeLaCuenta }>();
     <p>
       {{
         aviso.altaTerminadaEn
-          ? `El alta terminó el ${formatearFechaHora(aviso.altaTerminadaEn)}.`
+          ? `El alta terminó el ${hora(aviso.altaTerminadaEn)}`
           : 'El alta de la cuenta sigue abierta.'
       }}
       <template v-if="aviso.recuperacionAnteriorEn">
-        Ya hubo otra recuperación el {{ formatearFechaHora(aviso.recuperacionAnteriorEn) }}.
+        Ya hubo otra recuperación el {{ hora(aviso.recuperacionAnteriorEn) }}
       </template>
     </p>
     <p>Si nadie de la empresa lo pidió, avise de inmediato a quien le instaló la aplicación.</p>

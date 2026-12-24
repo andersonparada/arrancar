@@ -54,6 +54,7 @@ export const RESTRICCIONES_DE_PRIVILEGIOS: Readonly<Record<string, RestriccionDe
       'apellidos',
       'hash_contrasena',
       'debe_cambiar_contrasena',
+      'sin_contrasena',
       'activo',
       'ultimo_acceso_en',
       'actualizado_en',

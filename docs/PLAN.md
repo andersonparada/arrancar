@@ -8392,4 +8392,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   representante en `docs/modulos/diseno-rls-de-core.md`, «SOP-1d: lo programado»). Del dictamen del contador sobre
   CT-ORI-u se corrigieron los textos; queda por decidir el botón «Volver a procesar»
   (`docs/modulos/diseno-contabilidad.md`). Sin migraciones. Falta la revisión de `seguridad` y la suite completa.
-
+- **2026-12-24 — Core SOP-1e (lo que se vio en pantalla de SOP-1d).** Cambiar de empresa estando en Inicio vuelve a
+  pedir la contraseña pendiente; soporte ve que debe reactivar la cuenta suspendida del propietario; Usuarios dice quién
+  quedó «Sin contraseña» y la guía no lo da por listo; hay tope a los cambios de la propia contraseña y de roles; las
+  rutas de accesos por usuario pasan el id a minúsculas (Planilla pendiente), y se arreglan la bitácora en celular y
+  varios textos. Core `0051`. Decisiones y pendientes en `docs/modulos/diseno-rls-de-core.md`, «SOP-1e: lo
+  programado». Falta la revisión de `seguridad`, verlo en el navegador y la suite completa.

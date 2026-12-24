@@ -29,7 +29,8 @@ export class FaltaElMotivoDelRestablecimiento extends DatoInvalido {
 }
 
 const SOLO_EMPLEADO_EN_OTRA =
-  'Este usuario trabaja también en una cuenta donde no es propietario: soporte no le puede cambiar la contraseña.';
+  'Este usuario trabaja también en otra cuenta donde soporte no lo puede recuperar, aunque allí tenga un rol: soporte ' +
+  'no le puede cambiar la contraseña.';
 const UNA_CUENTA_INACTIVA =
   'Una de sus cuentas, o todas las empresas de esa cuenta, está inactiva: reactívela, recupere al usuario y vuelva a ' +
   'inactivarla.';

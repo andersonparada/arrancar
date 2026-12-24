@@ -36,6 +36,6 @@ describe('lo que escribe cada cambio de un usuario', () => {
   it('cambiar la contraseña no toca sus datos', async () => {
     const columnas = await columnasEscritas((repositorio) => repositorio.actualizarContrasena(usuario));
 
-    expect(columnas).toEqual(['debeCambiarContrasena', 'hashContrasena']);
+    expect(columnas).toEqual(['debeCambiarContrasena', 'hashContrasena', 'sinContrasena']);
   });
 });

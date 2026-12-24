@@ -50,6 +50,7 @@ export class ConsultasUsuariosDrizzle implements ConsultasUsuarios {
         apellidos: usuarios.apellidos,
         correo: usuarios.correo,
         activo: usuarios.activo,
+        sinContrasena: usuarios.sinContrasena,
         ultimoAccesoEn: usuarios.ultimoAccesoEn,
         empresaId: empresas.id,
         empresaNombre: empresas.nombre,

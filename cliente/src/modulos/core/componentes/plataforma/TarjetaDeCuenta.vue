@@ -16,7 +16,8 @@ const emit = defineEmits<{ modulos: []; guia: []; duenos: []; cambiarEstado: [] 
       <div>
         <p class="font-semibold">{{ cuenta.nombre }}</p>
         <p class="text-sm text-tierra-500">
-          {{ cuenta.totalEmpresas }} empresas · desde {{ formatearFechaHora(cuenta.creadoEn) }}
+          {{ cuenta.totalEmpresas }} {{ cuenta.totalEmpresas === 1 ? 'empresa' : 'empresas' }} · desde
+          {{ formatearFechaHora(cuenta.creadoEn) }}
         </p>
       </div>
       <InsigniaBase :tono="cuenta.activa ? 'campo' : 'rojo'">{{

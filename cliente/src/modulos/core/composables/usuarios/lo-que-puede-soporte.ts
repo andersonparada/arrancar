@@ -6,6 +6,8 @@ export interface AltaParaSoporte {
   altaTerminada: boolean;
   /** A quiénes les puede restablecer la contraseña; la regla es del servidor. */
   recuperables: string[];
+  /** Cumplen en esta cuenta, pero otra de las suyas lo impide; el servidor dice por qué. */
+  impedidos?: { usuarioId: string; motivo: string }[];
 }
 
 export interface AccionesSobreUsuario {
@@ -32,14 +34,17 @@ export function accionesSobreUsuario(
 
 const USUARIOS =
   'Esta cuenta ya terminó su alta. Los usuarios, roles y permisos los administra la empresa. Soporte solo puede ' +
-  'restablecer la contraseña del propietario.';
+  'restablecer la contraseña a las personas que muestran el botón de la llave.';
 const NADIE =
   'En esta cuenta no hay a quién restablecerle la contraseña desde soporte; lo hace alguien de la empresa con acceso total.';
 
 export const AVISO_DE_ROLES = 'Esta cuenta ya terminó su alta. Los roles los administra la empresa.';
 
-/** La explicación de arriba de Usuarios, o ninguna. */
-export function avisoDeUsuarios(alta: AltaParaSoporte | null): string[] {
+/** La explicación de arriba de Usuarios, o ninguna. `nombreDe` nombra a quien tiene un impedimento. */
+export function avisoDeUsuarios(alta: AltaParaSoporte | null, nombreDe: (id: string) => string): string[] {
   if (!soloRecupera(alta)) return [];
-  return alta!.recuperables.length ? [USUARIOS] : [USUARIOS, NADIE];
+  const { recuperables, impedidos = [] } = alta!;
+  const porQueNo = impedidos.map(({ usuarioId, motivo }) => `${nombreDe(usuarioId)}: ${motivo}`);
+  if (porQueNo.length) return [USUARIOS, ...porQueNo];
+  return recuperables.length ? [USUARIOS] : [USUARIOS, NADIE];
 }

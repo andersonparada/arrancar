@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { UserPlus, Users } from 'lucide-vue-next';
-import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { AYUDA_CORE, VACIOS_CORE } from '../ayuda';
 import { propsDeVacio } from '../ayuda/vacio-de-lista';
@@ -13,7 +12,6 @@ import ListaDeUsuarios from '../componentes/usuarios/ListaDeUsuarios.vue';
 import VentanaDeContrasena from '../componentes/usuarios/VentanaDeContrasena.vue';
 import VentanaDeUsuario from '../componentes/usuarios/VentanaDeUsuario.vue';
 import { nombreCompleto } from '../composables/usuarios/edicion-de-usuario';
-import { avisoDeUsuarios, soloRecupera } from '../composables/usuarios/lo-que-puede-soporte';
 import { usarCambioDeContrasena } from '../composables/usuarios/usar-cambio-de-contrasena';
 import { usarEdicionDeUsuario } from '../composables/usuarios/usar-edicion-de-usuario';
 import { usarUsuarios } from '../composables/usuarios/usar-usuarios';
@@ -21,8 +19,7 @@ import { VENTANAS_CORE } from '../textos';
 
 const router = useRouter();
 const sesion = usarSesion();
-const { usuarios, roles, catalogo, alta, cargando, cargar } = usarUsuarios();
-const soporteLimitado = computed(() => soloRecupera(alta.value));
+const { usuarios, roles, catalogo, alta, soporteLimitado, avisoDeSoporte, cargando, cargar } = usarUsuarios();
 const { edicion, empresas, puedeAsignar, esElMismo, errores, enviando, ...ventana } = usarEdicionDeUsuario(cargar);
 const verPermisos = (id: string) => router.push({ name: 'usuario-permisos', params: { usuarioId: id } });
 const contrasena = usarCambioDeContrasena(cargar);
@@ -46,7 +43,7 @@ const { cambio } = contrasena;
       </BotonBase>
     </EncabezadoPagina>
 
-    <AvisoDeSoporte :lineas="cargando ? [] : avisoDeUsuarios(alta)" />
+    <AvisoDeSoporte :lineas="avisoDeSoporte" />
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
     <EstadoVacio
       v-else-if="!usuarios.length"

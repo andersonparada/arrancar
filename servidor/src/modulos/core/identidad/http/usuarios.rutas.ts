@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../compartido/http/guardias.js';
-import { limitarCambiosDeUsuarios } from './limite-de-cambios-de-usuarios.js';
+import { limitarCambiosDeLaPropia, limitarCambiosDeUsuarios } from './limite-de-cambios-de-usuarios.js';
 import type { UsuariosControlador } from './usuarios.controlador.js';
 import {
   esquemaAsignaciones,
@@ -46,7 +46,7 @@ function rutasDeCambio(app: Aplicacion, usuarios: UsuariosControlador, limitar: 
   // Sin permiso: cambiar la propia contraseña no depende de los roles (pide la actual).
   app.put('/sesion/contrasena', {
     schema: { tags, body: esquemaCambioDeMiContrasena },
-    preHandler: proteger({ conContrasenaPendiente: true }),
+    preHandler: [proteger({ conContrasenaPendiente: true }), limitarCambiosDeLaPropia(app)],
     handler: usuarios.cambiarMiContrasena,
   });
 }

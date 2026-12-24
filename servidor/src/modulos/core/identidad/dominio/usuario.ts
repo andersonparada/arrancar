@@ -21,6 +21,8 @@ export interface PropiedadesDeUsuario extends DatosPersonales {
   activo: boolean;
   /** La contraseña se la puso soporte: debe cambiarla antes de usar la aplicación. */
   debeCambiarContrasena: boolean;
+  /** Se le anuló y nadie le ha puesto otra: no puede entrar. */
+  sinContrasena?: boolean;
 }
 
 type DatosDeRegistroDeUsuario = Omit<
@@ -83,10 +85,16 @@ export class Usuario extends RaizAgregado<UsuarioId> {
 
   /**
    * La pone otro sin conocer la anterior y hay que cambiarla al entrar, trabaje donde trabaje. Quien la usa ya
-   * comprobó que puede: la recuperación por soporte y la anulación de las temporales al terminar el alta.
+   * comprobó que puede: la recuperación por soporte.
    */
   ponerContrasenaTemporal(hashContrasena: string): void {
-    this.propiedades = { ...this.propiedades, hashContrasena, debeCambiarContrasena: true };
+    this.propiedades = { ...this.propiedades, hashContrasena, debeCambiarContrasena: true, sinContrasena: false };
+  }
+
+  /** La que tenía deja de servir y no se le entrega otra: queda sin poder entrar. */
+  anularContrasena(hashInservible: string): void {
+    this.ponerContrasenaTemporal(hashInservible);
+    this.propiedades = { ...this.propiedades, sinContrasena: true };
   }
 
   /**
@@ -97,7 +105,8 @@ export class Usuario extends RaizAgregado<UsuarioId> {
     if (!pertenencia.soloEnEstaCuenta && !pertenencia.esElMismo) {
       throw new UsuarioDeVariasCuentas('Este usuario también pertenece a otra cuenta; debe cambiarla él mismo.');
     }
-    this.propiedades = { ...this.propiedades, hashContrasena, debeCambiarContrasena: temporal };
+    const contrasena = { hashContrasena, debeCambiarContrasena: temporal, sinContrasena: false };
+    this.propiedades = { ...this.propiedades, ...contrasena };
   }
 
   get esSuperacceso(): boolean {

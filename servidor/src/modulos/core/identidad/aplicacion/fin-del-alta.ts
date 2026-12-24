@@ -85,8 +85,7 @@ export class FinDelAlta {
     const { repositorio, auditoria } = this.dependencias;
     const usuario = (await repositorio.buscarParaModificar(Identificador.desde(usuarioId)))!;
     if (usuario.esSuperacceso) return false;
-    // La que había deja de servir.
-    usuario.ponerContrasenaTemporal(hashInservible);
+    usuario.anularContrasena(hashInservible);
     await repositorio.actualizarContrasena(usuario);
     const detalle = { porSiMismo: false, anuladaAlTerminarElAlta: true };
     await auditarContrasena(auditoria, { usuario, detalle });

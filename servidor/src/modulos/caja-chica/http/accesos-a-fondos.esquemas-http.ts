@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { esquemaParamsDeUsuario } from '../../core/compartido/http/esquemas-comunes.js';
 
-export const esquemaParamsUsuarioDeAccesos = z.object({ usuarioId: z.uuid() });
+export const esquemaParamsUsuarioDeAccesos = esquemaParamsDeUsuario;
 
 /** El conjunto final de fondos del usuario. */
 export const esquemaAccesosDeUsuario = z.object({ fondoIds: z.array(z.uuid()).max(5000) });

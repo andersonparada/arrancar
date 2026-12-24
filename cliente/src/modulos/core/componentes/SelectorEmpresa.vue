@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { volverAInicio } from '../acceso/volver-a-inicio';
 import { usarAvisos } from '../almacenes/avisos';
 import { usarSesion } from '../almacenes/sesion';
 import { opcionesDeEmpresa } from '../utilidades/opciones-de-empresa';
@@ -16,7 +17,7 @@ async function cambiar(empresaId: string | undefined): Promise<void> {
   if (!empresaId || empresaId === sesion.empresa?.id) return;
   try {
     await sesion.cambiarEmpresa(empresaId);
-    await router.push({ name: 'inicio' });
+    await volverAInicio(router);
     avisos.info(`Trabajando en ${sesion.empresa?.nombre}`);
   } catch (error) {
     avisos.error(error instanceof Error ? error.message : 'No se pudo cambiar de empresa.');

@@ -1,3 +1,4 @@
+import type { ContextoEmpresa } from '../../../compartido/aplicacion/contexto-empresa.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../compartido/dominio/identificador.js';
@@ -16,37 +17,65 @@ interface Dependencias {
   empresas: Pick<EmpresasDeLaSesion, 'disponiblesPara'>;
 }
 
+interface Candidato {
+  usuarioId: string;
+  /** En cuántas cuentas más trabaja. */
+  otrasCuentas: number;
+}
+
+interface CandidatoConCuentas extends Candidato {
+  otras: readonly ContextoEmpresa[];
+}
+
 /**
  * Lo que soporte necesita para no ofrecer lo que se le va a negar: si el alta de la cuenta terminó y, si terminó, a
- * quién le puede restablecer la contraseña (SOP-1d).
+ * quién le puede restablecer la contraseña y por qué no a los que solo lo impide otra de sus cuentas (SOP-1d y 1e).
  */
 export class ConsultarAltaParaSoporte {
   constructor(private readonly dependencias: Dependencias) {}
 
-  ejecutar(operador: Operador): Promise<AltaParaSoporteDto> {
-    const { unidadDeTrabajo, propietarios } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const altaTerminada = await propietarios.estaTerminada(operador.cuentaId);
-      return { altaTerminada, recuperables: altaTerminada ? await this.recuperables(operador) : [] };
-    });
+  async ejecutar(operador: Operador): Promise<AltaParaSoporteDto> {
+    const { unidadDeTrabajo } = this.dependencias;
+    const { altaTerminada, candidatos } = await unidadDeTrabajo.ejecutar(operador, () => this.candidatos(operador));
+    // Las otras cuentas se traen fuera de la transacción: la consulta usa otra conexión del grupo.
+    const conCuentas = await this.conSusCuentas(operador, candidatos);
+    const revisados = await unidadDeTrabajo.ejecutar(operador, () => this.revisar(operador, conCuentas));
+    return { altaTerminada, ...revisados };
   }
 
-  private async recuperables(operador: Operador): Promise<string[]> {
-    const candidatos = await this.dependencias.propietarios.recuperablesPorSoporte(operador.cuentaId);
-    const recuperables: string[] = [];
-    for (const usuarioId of candidatos) {
-      if (await this.enTodasSusCuentas(operador, usuarioId)) recuperables.push(usuarioId);
+  private async candidatos({ cuentaId }: Operador): Promise<{ altaTerminada: boolean; candidatos: Candidato[] }> {
+    const { propietarios, repositorio } = this.dependencias;
+    const altaTerminada = await propietarios.estaTerminada(cuentaId);
+    const candidatos: Candidato[] = [];
+    for (const usuarioId of altaTerminada ? await propietarios.recuperablesPorSoporte(cuentaId) : []) {
+      const id = Identificador.desde<'Usuario'>(usuarioId);
+      const { otrasCuentas } = await repositorio.pertenenciaEn(id, cuentaId);
+      candidatos.push({ usuarioId, otrasCuentas });
     }
-    return recuperables;
+    return { altaTerminada, candidatos };
+  }
+
+  private async conSusCuentas(operador: Operador, candidatos: Candidato[]): Promise<CandidatoConCuentas[]> {
+    const { empresas } = this.dependencias;
+    const conCuentas: CandidatoConCuentas[] = [];
+    for (const candidato of candidatos) {
+      const otras = candidato.otrasCuentas ? await otrasCuentasDelUsuario(empresas, candidato.usuarioId, operador) : [];
+      conCuentas.push({ ...candidato, otras });
+    }
+    return conCuentas;
   }
 
   /** La regla de la cuenta activa no basta para quien además trabaja en otras. */
-  private async enTodasSusCuentas(operador: Operador, usuarioId: string): Promise<boolean> {
-    const { repositorio, empresas, ajena } = this.dependencias;
-    const id = Identificador.desde<'Usuario'>(usuarioId);
-    const { otrasCuentas } = await repositorio.pertenenciaEn(id, operador.cuentaId);
-    if (otrasCuentas === 0) return true;
-    const otras = await otrasCuentasDelUsuario(empresas, usuarioId, operador);
-    return !(await ajena.impedimentoParaRecuperar(operador, { usuarioId, otrasCuentas, otras }));
+  private async revisar(operador: Operador, candidatos: CandidatoConCuentas[]) {
+    const recuperables: string[] = [];
+    const impedidos: AltaParaSoporteDto['impedidos'] = [];
+    for (const candidato of candidatos) {
+      const impedimento = candidato.otrasCuentas
+        ? await this.dependencias.ajena.impedimentoParaRecuperar(operador, candidato)
+        : null;
+      if (impedimento) impedidos.push({ usuarioId: candidato.usuarioId, motivo: impedimento.message });
+      else recuperables.push(candidato.usuarioId);
+    }
+    return { recuperables, impedidos };
   }
 }

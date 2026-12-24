@@ -34,7 +34,9 @@ export class UsuarioDeOtraEmpresaSinSerPropietario extends ReglaDeNegocioInfring
   readonly codigo = 'usuario_de_otra_empresa_sin_ser_propietario';
 
   constructor() {
-    super('Este usuario trabaja en otra empresa donde no es propietario. Cree un usuario nuevo para esta cuenta.');
+    super(
+      'Este usuario ya trabaja en otra cuenta donde soporte no lo puede recuperar. Cree un usuario nuevo para esta.',
+    );
   }
 }
 

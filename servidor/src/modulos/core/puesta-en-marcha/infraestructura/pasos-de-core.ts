@@ -20,12 +20,16 @@ export const pasosDeCore: readonly DefinicionPasoDePuestaEnMarcha[] = [
   {
     clave: 'core.usuarios',
     permisos: ['usuarios.ver', 'usuarios.crear'],
-    /** Hecho cuando la empresa tiene más de un miembro activo: un usuario inactivo no es parte del equipo con acceso. */
+    /** Hecho cuando más de un miembro puede entrar: ni inactivo ni con la contraseña anulada al terminar el alta. */
     hecho: ({ empresaId }) =>
       existe(sql`
         select 1 from ${empresaUsuarios}
         join ${usuarios} on ${usuarios.id} = ${empresaUsuarios.usuarioId}
-        where ${and(eq(empresaUsuarios.empresaId, empresaId), eq(usuarios.activo, true))}
+        where ${and(
+          eq(empresaUsuarios.empresaId, empresaId),
+          eq(usuarios.activo, true),
+          eq(usuarios.sinContrasena, false),
+        )}
         limit 1 offset 1`),
   },
 ];

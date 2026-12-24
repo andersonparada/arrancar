@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
 import { KeyRound, LogOut, Menu, X } from 'lucide-vue-next';
 import { modulosCliente } from '@/modulos/indice';
+import { RUTA_DE_CONTRASENA } from '../acceso/reglas-de-acceso';
 import { usarApariencia } from '../almacenes/apariencia';
 import { usarSesion } from '../almacenes/sesion';
 import AvisosDeLaCuenta from '../componentes/usuarios/AvisosDeLaCuenta.vue';
@@ -48,6 +49,12 @@ const iniciales = computed(() =>
 watch(
   () => ruta.fullPath,
   () => (menuAbierto.value = false),
+);
+
+/** La pide una empresa a la que se cambió, también fuera del selector (el cambio de cajero del mostrador). */
+watch(
+  () => sesion.debeCambiarContrasena,
+  (debe) => debe && void router.replace({ name: RUTA_DE_CONTRASENA }),
 );
 
 async function salir(): Promise<void> {
@@ -140,7 +147,8 @@ async function salir(): Promise<void> {
 
     <main class="mx-auto max-w-6xl px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:py-8">
       <AvisosDeLaCuenta />
-      <RouterView :key="clavePagina" />
+      <!-- Con la contraseña pendiente ninguna página se monta: todo lo que pidiera al servidor saldría negado. -->
+      <RouterView v-if="!sesion.debeCambiarContrasena" :key="clavePagina" />
     </main>
     <VentanaDeContrasena
       v-model:contrasena="cambio.contrasena"

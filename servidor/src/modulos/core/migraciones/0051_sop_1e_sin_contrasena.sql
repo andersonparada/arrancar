@@ -1,0 +1,1 @@
+ALTER TABLE "core"."usuarios" ADD COLUMN "sin_contrasena" boolean DEFAULT false NOT NULL;

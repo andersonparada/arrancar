@@ -239,6 +239,7 @@ lectores son de la sesión y ya irían por esas funciones; el riesgo restante es
 | **SOP-1b** (servidor, core, cuatro módulos y la pantalla de la bitácora; **hecho el 2026-12-24** salvo las dos variables de Planilla, falta la revisión de `seguridad` del código y la suite completa: «SOP-1b: lo programado», al final) | Rastro completo de soporte, variables auditadas y ficha anterior de las cuentas bancarias. Antes del primer cliente | Las de «SOP-1b: lo programado» | SOP-1 |
 | **SOP-1c** (servidor, core, y las pantallas del cambio obligatorio, los avisos de la cuenta y la bitácora; **hecho el 2026-12-24**, falta la revisión de `seguridad` y la suite completa. Decisiones y pendientes: «SOP-1c: cierre del paso», al final) | Soporte no suplanta a nadie después del alta. Antes del primer cliente | «SOP-1c: lo programado» y «SOP-1c: cierre del paso» | SOP-1b |
 | **SOP-1d** (servidor, core, las pantallas de Usuarios y Roles y los textos de CT-ORI-u; **hecho el 2026-12-24**, falta la revisión de `seguridad` y la suite completa: «SOP-1d: lo programado», al final) | Cierra lo que quedó de SOP-1c: la sesión abierta con la contraseña vieja, el tiempo del fin del alta, un tope a las escrituras de usuarios y que soporte no vea lo que se le va a negar. Antes del primer cliente | Las de «SOP-1d: lo programado» | SOP-1c |
+| **SOP-1e** (servidor, core, cuatro rutas de accesos, y las pantallas de Usuarios, Bitácora y avisos; **hecho el 2026-12-24**, falta la revisión de `seguridad`, verlo en el navegador y la suite completa: «SOP-1e: lo programado», al final) | Cierra lo que se vio en pantalla y lo que quedó de la revisión de SOP-1d. Antes del primer cliente | Las de «SOP-1e: lo programado» | SOP-1d |
 
 ## 8. Convivencia con lo que está en curso
 
@@ -1310,3 +1311,27 @@ _El dueño puede revisarla y cambiarla. Reemplaza lo dicho sobre los 30 días en
 - El servidor manda si el alta terminó y a quién se puede recuperar, con `core.soporte_puede_recuperar`; el cliente no repite la regla. El 403 se mantiene. Con el alta abierta y para los usuarios de la empresa, nada cambia.
 - **Plazo:** antes del primer cliente; no frena la unión de SOP-1c.
 - E-1 y D-1 siguen siendo del dueño.
+
+## SOP-1e: lo programado (2026-12-24)
+
+Los hallazgos en pantalla de SOP-1d y los bajos de su revisión que eran errores. Migración: core `0051` (`usuarios.sin_contrasena`). Donde contradiga lo anterior, vale esto.
+
+**Decisiones al programar** (ninguna pasó por `seguridad` ni por el representante)
+
+- **Cambio de empresa.** El selector navega a Inicio con `force`, para que las reglas de acceso corran aunque ya se esté allí. Además, con la contraseña pendiente no se monta ninguna página y la aplicación lleva sola al cambio obligatorio, venga de donde venga el cambio de sesión.
+- **Cuenta suspendida.** `GET /usuarios/alta-de-la-cuenta` responde también `impedidos` (`usuarioId` y `motivo`): quien cumple en esta cuenta y otra de las suyas lo impide. La pantalla dice su nombre y el mismo mensaje que daría el restablecimiento, y ya no agrega «lo hace alguien de la empresa». Las otras cuentas se consultan fuera de la transacción.
+- **La palabra «propietario».** Los textos a soporte dejan de usarla como regla (se confundía con el rol del mismo nombre): solo restablece a quien muestra el botón. Cambian los mensajes de `soporte_solo_recupera_al_propietario`, de `usuario_de_varias_cuentas` y del alta de otra cuenta; los códigos no cambian.
+- **Sin contraseña.** `usuarios.sin_contrasena` se enciende al anularla el fin del alta y se apaga al ponerle cualquier otra. La lista de Usuarios muestra «Sin contraseña» en lugar de «Activo», y el paso «Usuarios» de la guía no cuenta a quien está así.
+- **Ids de usuario.** `idDeUsuario` y `esquemaParamsDeUsuario` (`compartido/http/esquemas-comunes.ts`) pasan el UUID a minúsculas en inventarios, cuentas por cobrar, empresas y caja chica. `modulos/ids-de-usuario-en-las-rutas.prueba.ts` lo exige a toda ruta con `:usuarioId`.
+- **Topes, por usuario y por minuto:** 10 cambios de la propia contraseña (`429 demasiadas_solicitudes`, acierte o no) y 60 escrituras de roles, aparte de las 60 de usuarios. Fijos.
+- **Bitácora de soporte.** «Operaciones negadas» suma los resultados 403 y la pantalla los llama «Operación negada»; lo que se guarda no cambia. Bajo `lg` cada entrada es un bloque, sin desplazamiento horizontal.
+- **Textos.** Los avisos cortan las palabras largas, la hora no deja «p. m..», el aviso del fin del alta dice «las contraseñas de los demás usuarios» y una cuenta con una empresa dice «1 empresa».
+
+**Pendientes**
+
+1. Revisión de `seguridad`, suite completa y **ver en el navegador** (360 px y modo oscuro): no se levantó la aplicación.
+2. **Planilla** no se tocó: `planilla/http/accesos-a-grupos.http.ts` sigue sin pasar `:usuarioId` a minúsculas. Al corregirlo, quitar `/planilla/` de `PENDIENTES` en la prueba de ids.
+3. Los ids de usuario que llegan en el cuerpo (custodio, beneficiario, «entregado a») tampoco se normalizan; no se revisó qué comparan.
+4. Con el alta abierta, soporte sigue viendo «Cambiar contraseña» en quien trabaja en varias cuentas, aunque el servidor lo pueda rechazar («con el alta abierta nada cambia», respuesta del representante a SOP-1d).
+5. Contabilidad no se tocó: en `hechos/generador-de-hecho.ts`, `esperaDe` quedó entre el TSDoc y la clase `GeneradorDeHecho`.
+6. E-1 y D-1 siguen siendo del dueño; siguen las dos variables de Planilla de SOP-1b.

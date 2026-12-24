@@ -1,10 +1,17 @@
-import { desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
 import type { BaseDatos } from '../../../base-datos/conexion.js';
 import { usuarios } from '../../../identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { nombreCompleto } from '../../../identidad/infraestructura/persistencia/consultas-usuarios.drizzle.js';
 import type { EntradaDeBitacoraDto } from '../../aplicacion/dto/entrada-de-bitacora.dto.js';
 import type { Bitacora, FiltroDeAcciones, NuevaEntrada } from '../../aplicacion/puertos/bitacora.js';
 import { bitacoraSuperacceso } from './bitacora.tablas.js';
+
+function condicionDe({ acciones, excluir, resultadosConEstado }: FiltroDeAcciones) {
+  const porAccion = (excluir ? notInArray : inArray)(bitacoraSuperacceso.accion, [...acciones]);
+  if (resultadosConEstado === undefined) return porAccion;
+  const conEseEstado = sql`${bitacoraSuperacceso.detalle} ->> 'estado' = ${String(resultadosConEstado)}`;
+  return or(porAccion, and(eq(bitacoraSuperacceso.accion, 'escritura_resultado'), conEseEstado));
+}
 
 /**
  * Sin RLS ni unidad de trabajo: la usa soporte, que trabaja por encima de las
@@ -40,7 +47,7 @@ export class BitacoraDrizzle implements Bitacora {
       })
       .from(bitacoraSuperacceso)
       .innerJoin(usuarios, eq(usuarios.id, bitacoraSuperacceso.usuarioId))
-      .where(filtro && (filtro.excluir ? notInArray : inArray)(bitacoraSuperacceso.accion, [...filtro.acciones]))
+      .where(filtro && condicionDe(filtro))
       .orderBy(desc(bitacoraSuperacceso.creadoEn))
       .limit(limite);
   }

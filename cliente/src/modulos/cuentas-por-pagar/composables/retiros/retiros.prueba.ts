@@ -185,6 +185,7 @@ describe('opciones', () => {
     apellidos: 'López',
     correo: null,
     activo: true,
+    sinContrasena: false,
     ultimoAccesoEn: null,
     empresas: [{ empresaId: 'e1', empresaNombre: 'Finca' }],
     roles: [],

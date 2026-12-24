@@ -23,6 +23,8 @@ export const usuarios = esquemaCore.table(
     activo: boolean().notNull().default(true),
     /** La contraseña se la puso soporte: antes de usar la aplicación debe cambiarla (SOP-1c). */
     debeCambiarContrasena: boolean().notNull().default(false),
+    /** Se le anuló al terminar el alta: no puede entrar hasta que se le ponga una (SOP-1e). */
+    sinContrasena: boolean().notNull().default(false),
     ultimoAccesoEn: timestamp({ withTimezone: true }),
     ...marcasDeTiempo,
   },

@@ -13,7 +13,7 @@ const { lista, personas, puedeVerUsuarios, entender } = usarAvisosDeLaCuenta();
   <section
     v-if="lista.length"
     aria-label="Avisos de la cuenta"
-    class="mb-6 space-y-3 rounded-xl border border-trigo-400 bg-trigo-300/20 p-4 text-sm text-tierra-800 print:hidden dark:border-trigo-500/50 dark:bg-tierra-800 dark:text-tierra-100"
+    class="mb-6 space-y-3 wrap-anywhere rounded-xl border border-trigo-400 bg-trigo-300/20 p-4 text-sm text-tierra-800 print:hidden dark:border-trigo-500/50 dark:bg-tierra-800 dark:text-tierra-100"
   >
     <div v-for="aviso in lista" :key="aviso.id" class="flex flex-wrap items-start gap-3">
       <ShieldAlert class="mt-0.5 size-5 shrink-0 text-trigo-500" aria-hidden="true" />

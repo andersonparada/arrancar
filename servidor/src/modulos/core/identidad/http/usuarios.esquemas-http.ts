@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { correoOpcional, nombresYApellidos, textoObligatorio } from '../../compartido/http/esquemas-comunes.js';
+import {
+  correoOpcional,
+  esquemaParamsDeUsuario,
+  nombresYApellidos,
+  textoObligatorio,
+} from '../../compartido/http/esquemas-comunes.js';
 import { PATRON_USUARIO } from '../dominio/nombre-de-usuario.js';
 
 /** Nombre de usuario escrito a mano: solo letras, de 3 a 30, en minúsculas. */
@@ -55,8 +60,7 @@ export const esquemaCambioDeMiContrasena = z.object({
   contrasenaActual: z.string().min(1, 'Escriba su contraseña actual.').max(200),
 });
 
-/** En minúsculas: el mismo UUID escrito de otra forma no puede pasar por otro usuario. */
-export const esquemaParamsUsuario = z.object({ usuarioId: z.uuid().toLowerCase() });
+export const esquemaParamsUsuario = esquemaParamsDeUsuario;
 
 export type NuevoUsuarioSolicitado = z.infer<typeof esquemaNuevoUsuario>;
 export type CambioUsuario = z.infer<typeof esquemaCambioUsuario>;

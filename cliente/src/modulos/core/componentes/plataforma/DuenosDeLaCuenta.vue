@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { usarDuenos } from '../../composables/plataforma/usar-duenos';
 import type { CuentaPlataforma } from '../../servicios/plataforma.api';
 import { formatearFechaHora } from '../../utilidades/formato';
+import { conPuntoFinal } from '../../utilidades/frases';
 import BotonBase from '../BotonBase.vue';
 import CampoSelector from '../CampoSelector.vue';
 import CampoTexto from '../CampoTexto.vue';
@@ -30,7 +31,9 @@ defineExpose({ abrir: (cuenta: CuentaPlataforma) => duenos.abrir(cuenta) });
       <ul v-else class="space-y-2">
         <li v-for="dueno in duenos.vista.value.duenos" :key="dueno.id" class="space-y-2 text-sm">
           <p class="font-semibold">{{ dueno.nombre }} ({{ dueno.usuario }})</p>
-          <p>Desde {{ formatearFechaHora(dueno.designadoEn) }}. {{ dueno.motivo }}</p>
+          <p class="wrap-anywhere">
+            Desde {{ conPuntoFinal(formatearFechaHora(dueno.designadoEn)) }} {{ dueno.motivo }}
+          </p>
           <BotonBase
             variante="secundario"
             pequeno

@@ -67,8 +67,9 @@ export class RepositorioUsuariosDrizzle implements RepositorioUsuarios {
   }
 
   async actualizarContrasena(usuario: Usuario): Promise<void> {
-    const { id, hashContrasena, debeCambiarContrasena } = mapeadorDeUsuario.aFila(usuario);
-    await this.ejecutor().update(usuarios).set({ hashContrasena, debeCambiarContrasena }).where(eq(usuarios.id, id));
+    const { id, hashContrasena, debeCambiarContrasena, sinContrasena } = mapeadorDeUsuario.aFila(usuario);
+    const cambios = { hashContrasena, debeCambiarContrasena, sinContrasena };
+    await this.ejecutor().update(usuarios).set(cambios).where(eq(usuarios.id, id));
   }
 
   async registrarAcceso(id: UsuarioId): Promise<void> {
