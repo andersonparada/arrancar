@@ -24,6 +24,22 @@ export class PuenteDeAperturaSinCuadrar extends ReglaDeNegocioInfringida {
   }
 }
 
+/**
+ * Con la apertura sin armar, el mes impreso quedaría definitivo y la apertura ya no se podría armar (CT-ORI-i). El
+ * cierre del ejercicio, cuando se programe, lleva la misma regla.
+ */
+export class AperturaSinArmar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'apertura_sin_armar';
+
+  constructor() {
+    super(
+      'La apertura de la contabilidad no está armada y, si imprime en definitivo, ya no se podrá armar. Si la carga ' +
+        'inicial sigue abierta, ciérrela; si ya está cerrada, arme la apertura en «Inicio de la contabilidad». Si el ' +
+        'mes en que empieza la contabilidad está cerrado, reábralo antes. La copia sí se imprime.',
+    );
+  }
+}
+
 /** Los meses de una impresión definitiva deben estar cerrados. */
 export class PeriodoSinCerrarParaImprimir extends ReglaDeNegocioInfringida {
   readonly codigo = 'periodo_sin_cerrar_para_imprimir';

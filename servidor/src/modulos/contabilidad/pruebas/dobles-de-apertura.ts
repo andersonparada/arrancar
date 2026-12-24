@@ -8,6 +8,7 @@ import type {
   PartidaDelContador,
   RegistradaTarde,
   AnuladaSinPartida,
+  TardiaAnulada,
   SaldosDeLosModulos,
   SaldosDeUnModulo,
 } from '../aplicacion/puertos/puertos-de-apertura.js';
@@ -75,6 +76,13 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
 
   /** Las que la prueba dice que se anularon sin dejar partida. */
   readonly anuladas: AnuladaSinPartida[] = [];
+
+  /** Las que la prueba dice que se registraron tarde y se anularon al cancelar la apertura. */
+  readonly tardiasCanceladas: TardiaAnulada[] = [];
+
+  async tardiasAnuladas(): Promise<TardiaAnulada[]> {
+    return this.tardiasCanceladas;
+  }
 
   async aperturasDeModulos(): Promise<Partida[]> {
     return this.partidas.todas().filter((partida) => {

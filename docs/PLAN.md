@@ -8218,3 +8218,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — Ventas y cobros CXC-DG-B, programado.** El cobro directo se hace en «Cobrar»; soporte nombra a los dueños de cada empresa (y el alta lo pregunta); el dueño puede devolver sin otra persona
   escribiendo otra vez su contraseña, solo con fecha de hoy; y cada devolución tiene su constancia para firmar y la marca «Hoja firmada archivada». Falta probar en el navegador. Decisiones y pendientes en
   `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG-B: cómo quedó».
+- **2026-12-23, CT-ORI-i hecho.** Con la apertura contable sin armar no se imprime ningún libro en definitivo (`apertura_sin_armar`); la
+  copia sí, con leyenda. La revisión del cierre de la carga y la vista previa avisan además del módulo apagado que solo tenía registros
+  tardíos y de la compra tardía con líneas de activo fijo o de inventario de un módulo apagado. Sin migración. Decisiones y pendientes en
+  `docs/modulos/diseno-contabilidad.md`, «CT-ORI-i hecho (2026-12-23)».

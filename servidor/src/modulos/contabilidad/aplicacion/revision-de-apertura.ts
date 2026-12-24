@@ -5,6 +5,7 @@ import type {
   RevisionDeCierreDeModulo,
 } from '../../core/contratos/empresas.contratos.js';
 import type { AperturaDeModulo, CuadreDeLaPuente } from '../dominio/apertura.js';
+import type { PerdidaDeModulo } from './casos-uso/apertura/modulos-apagados.js';
 import { SALIDA_CON_PARTIDAS } from './casos-uso/apertura/inicio-segun-la-carga.js';
 import { fechaCorta } from './casos-uso/impresion/formato-de-impresion.js';
 
@@ -133,20 +134,11 @@ function hallazgosDeAlcance(aperturas: readonly AperturaDeModulo[]): HallazgoDeC
   );
 }
 
-/** Lo que se avisa de un módulo apagado cuya apertura se canceló: al armar otra vez, sus saldos no entrarán. */
-export function avisoDeAperturaCancelada(antesDe: 'cerrar la carga' | 'armar la apertura'): string {
-  return (
-    'el módulo está apagado y su apertura se canceló. No se volverá a armar y sus saldos no quedarán en la ' +
-    `contabilidad. Si siguen vigentes, pida a soporte que lo active antes de ${antesDe}; si no, ` +
-    'consulte al contador.'
-  );
-}
-
-function hallazgosDeAperturasPerdidas(perdidas: readonly { nombreDelModulo: string }[]): HallazgoDeCierre[] {
-  return perdidas.map(({ nombreDelModulo }) => ({
-    codigo: 'apertura_de_modulo_apagado',
+function hallazgosDePerdidas(perdidas: readonly PerdidaDeModulo[]): HallazgoDeCierre[] {
+  return perdidas.map(({ nombreDelModulo, codigo, aviso }) => ({
+    codigo,
     nivel: 'aviso',
-    mensaje: `${nombreDelModulo}: ${avisoDeAperturaCancelada('cerrar la carga')}`,
+    mensaje: `${nombreDelModulo}: ${aviso}`,
     registro: null,
   }));
 }
@@ -159,8 +151,8 @@ export interface DatosDeLaRevisionDeApertura {
   sinEnlace: readonly string[];
   /** La fecha de la carga, solo si la contabilidad empieza «desde la carga» en otra fecha. */
   fechaDeLaCargaSiDifiere: string | null;
-  /** Los módulos apagados cuya apertura se canceló. */
-  aperturasPerdidas: readonly { nombreDelModulo: string }[];
+  /** Lo que no entrará al armar otra vez porque su módulo está apagado. */
+  perdidas: readonly PerdidaDeModulo[];
 }
 
 const modulosConSaldos = (cantidad: number) =>
@@ -168,7 +160,7 @@ const modulosConSaldos = (cantidad: number) =>
 
 /** Lo que Contabilidad le dice a Empresas antes de cerrar la carga inicial: el cuadre de la puente y lo que falta. */
 export function revisionDeLaApertura(datos: DatosDeLaRevisionDeApertura): RevisionDeCierreDeModulo {
-  const { aperturas, cuadre, fechaDeInicio, sinEnlace, fechaDeLaCargaSiDifiere, aperturasPerdidas } = datos;
+  const { aperturas, cuadre, fechaDeInicio, sinEnlace, fechaDeLaCargaSiDifiere, perdidas } = datos;
   return {
     nombreDelModulo: 'Contabilidad',
     resumen: `Apertura contable al ${fechaDeInicio}: ${modulosConSaldos(aperturas.filter(({ lineas }) => lineas.length > 0).length)}`,
@@ -180,7 +172,7 @@ export function revisionDeLaApertura(datos: DatosDeLaRevisionDeApertura): Revisi
       ...hallazgoSinPartida(cuadre),
       ...hallazgoSinEnlaces(sinEnlace),
       ...hallazgosDeLosModulos(aperturas),
-      ...hallazgosDeAperturasPerdidas(aperturasPerdidas),
+      ...hallazgosDePerdidas(perdidas),
     ],
     cifras: cifrasDelCuadre(cuadre),
   };
