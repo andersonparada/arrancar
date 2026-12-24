@@ -151,7 +151,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     **PL-DIA-8c, nuevo (sin él, la mano de obra completada sigue «incompleta»):** recalcular el costo estimado al completar un precio, una cantidad o una revisión.
     **Nuevos, antes del primer cliente con Planilla:** PL-8h (un finiquito por relación, en lote) y PL-10e (rehacer un finiquito con el mes del IGSS presentado); `diseno-planilla.md` §40.
     **LISTA DE LA DEMO, con nombres (2026-12-23, 18:15).** Es la que manda; se tacha aquí:
-    - *Cuadrilla (3):* PL-DIA-8c y 9 (en marcha) y 10. 7b, unido el 2026-12-23 a las 19:25; falta verlo en el navegador.
+    - *Cuadrilla (3):* PL-DIA-8c y 9 (en marcha) y 10. 7b, unido el 2026-12-23 a las 19:18; falta verlo en el navegador.
     - *Antes de cualquier cliente (11):* CXC-3b-R (en marcha), CXC-3e, CXC-3f, CXC-4d, CXC-4e, CXC-4g, CXC-5d, CXC-6d, SOP-1, CT-ORI-h (h1 en marcha) y CT-ORI-i.
     - **Total: 14.** No cuentan los que solo hacen falta antes del primer cliente **que use** cierta función: VCJ-6b, CXC-5v, CXC-5t, AF-3e, CT-ORI-j, l, m, n, p, q, r, s y t, INV-OBR, INV-5e, INV-5f, CU-5f, CU-5g, CU-5gc, CU-7i, CU-7j, CU-9c, AUD-1b, PL-8h, PL-10e, PL-SEPT, PL-DESC-b, PL-DESC-c y los demás del plan.
     - Pregunta al dueño: si la demo espera a los 15 o solo a la cuadrilla y a las empresas de ejemplo.
