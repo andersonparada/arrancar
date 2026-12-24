@@ -99,10 +99,9 @@ export function usarBloqueoDelMostrador(opciones: { pausado: () => boolean; alCa
       await entrarConservandoEmpresa(apiParaEntrar, credenciales, sesion.limpiar);
       await sesion.cargar();
     });
-    if (!entro) return;
-    desbloquear(bloqueado);
+    if (entro) desbloquear(bloqueado);
     // Con la contraseña por cambiar, la aplicación ya salió del mostrador.
-    if (sesion.debeCambiarContrasena) return;
+    if (!entro || sesion.debeCambiarContrasena) return;
     if (sesion.usuario?.id !== anterior) opciones.alCambiarDeUsuario();
     reiniciar();
   }
