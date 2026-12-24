@@ -117,11 +117,11 @@ describe('proponerPrincipal en «Otra igual»', () => {
   const productos = [{ articuloId: 'maiz', articuloNombre: 'Maíz', papel: 'principal' as const, mermaNormalPct: null }];
 
   it('propone el único principal en el renglón vacío y respeta el ya elegido', () => {
-    const renglones = [{ articuloId: null as string | null }];
+    const renglones = [{ articuloId: null as string | null, mermaNormalPct: '' }];
     proponerPrincipal(renglones, productos);
     expect(renglones[0]!.articuloId).toBe('maiz');
 
-    const elegido = [{ articuloId: 'frijol' as string | null }];
+    const elegido = [{ articuloId: 'frijol' as string | null, mermaNormalPct: '' }];
     proponerPrincipal(elegido, productos);
     expect(elegido[0]!.articuloId).toBe('frijol');
   });

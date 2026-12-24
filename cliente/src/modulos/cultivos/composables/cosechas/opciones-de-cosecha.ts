@@ -48,16 +48,24 @@ export function principalUnico(productos: ProductoParaCosechar[]): ProductoParaC
   return principales.length === 1 ? (principales[0] ?? null) : null;
 }
 
-/** Pone el único principal en el primer renglón, si aún no tiene producto. */
-export function proponerPrincipal(renglones: { articuloId: string | null }[], productos: ProductoParaCosechar[]): void {
-  const [primero] = renglones;
-  const principal = principalUnico(productos);
-  if (primero && !primero.articuloId && principal) primero.articuloId = principal.articuloId;
-}
-
 /** La merma normal que el cultivo da a un producto, para proponerla al elegirlo; vacío si no tiene. */
 export const mermaPropuesta = (productos: ProductoParaCosechar[], articuloId: string | null): string =>
   productos.find((producto) => producto.articuloId === articuloId)?.mermaNormalPct ?? '';
+
+/**
+ * Pone el único principal y su merma en el primer renglón, si aún no tiene producto. La merma va aquí porque
+ * `proponerMermas` no ve el cambio cuando el renglón nuevo de «Otra igual» repite la clave y el producto del anterior.
+ */
+export function proponerPrincipal(
+  renglones: { articuloId: string | null; mermaNormalPct: string }[],
+  productos: ProductoParaCosechar[],
+): void {
+  const [primero] = renglones;
+  const principal = principalUnico(productos);
+  if (!primero || primero.articuloId || !principal) return;
+  primero.articuloId = principal.articuloId;
+  primero.mermaNormalPct = mermaPropuesta(productos, principal.articuloId);
+}
 
 /**
  * Propone la merma del producto solo a los renglones que ya estaban y cambiaron de producto, siguiéndolos por su clave:
