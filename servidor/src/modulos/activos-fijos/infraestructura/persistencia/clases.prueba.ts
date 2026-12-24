@@ -207,8 +207,8 @@ describe('clases por concepto: seguridad y llaves', () => {
   });
 });
 
-describe('auditoría permanente del módulo (migraciones 0001, 0010 y 0018)', () => {
-  it('los ocho recursos están en el catálogo, con la cita del Código Tributario', async () => {
+describe('auditoría permanente del módulo (migraciones 0001, 0010, 0018 y 0020)', () => {
+  it('los nueve recursos están en el catálogo, y los de negocio citan el Código Tributario', async () => {
     const filas = await comoPropietario<{ recurso: string; motivo: string }>(
       "select recurso, motivo from core.recursos_de_auditoria_permanente where recurso like 'activos-fijos.%' order by recurso",
     );
@@ -218,11 +218,13 @@ describe('auditoría permanente del módulo (migraciones 0001, 0010 y 0018)', ()
       'activos-fijos.bajas',
       'activos-fijos.bandeja',
       'activos-fijos.cierres',
+      'activos-fijos.configuracion',
       'activos-fijos.costos',
       'activos-fijos.divisiones',
       'activos-fijos.mejoras',
       'activos-fijos.saldos-iniciales',
     ]);
-    for (const { motivo } of filas) expect(motivo).toContain('arts. 112 "A" y 47');
+    const deNegocio = filas.filter((fila) => fila.recurso !== 'activos-fijos.configuracion');
+    for (const { motivo } of deNegocio) expect(motivo).toContain('arts. 112 "A" y 47');
   });
 });

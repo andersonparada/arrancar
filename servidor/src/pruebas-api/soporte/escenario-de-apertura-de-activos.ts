@@ -36,7 +36,7 @@ export async function empresaDeApertura(
   });
   if (alta.mesSiguiente) {
     exigir(await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId }));
-    const regla = { nivel: 'empresa', valor: 'mes_siguiente' };
+    const regla = { nivel: 'empresa', valor: 'mes_siguiente', motivo: 'La empresa deprecia desde el mes siguiente' };
     exigir(await entorno.soporte.put('/api/configuracion/activos-fijos.depreciacion.primer_mes', regla), 204);
   }
   exigir(await fijarFechaDeInicio(cuenta, alta.desde));
