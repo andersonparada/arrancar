@@ -1,3 +1,4 @@
+import { avisoDeLaCuentaAnterior } from './ayudas-de-enlaces';
 import type { Cuenta } from '../servicios/cuentas.api';
 import type { Enlace, LlaveDeEnlace, RolDeEnlace } from '../servicios/enlaces.api';
 
@@ -162,9 +163,14 @@ const SIN_LA_OTRA_CUENTA =
 
 /** Lo que pasa con lo que llegue de los módulos si se quita el enlace de la fila, según las reglas de búsqueda. */
 export function consecuenciaDeQuitar(rol: RolDeEnlace, fila: FilaDeEnlace): string {
-  if (fila.siFalta) return `Sin cuenta propia, ${fila.siFalta}.${SIN_LA_OTRA_CUENTA}${YA_CONTABILIZADO}`;
-  return consecuenciaSinOtraRegla(rol, fila);
+  const consecuencia = fila.siFalta
+    ? `Sin cuenta propia, ${fila.siFalta}.${SIN_LA_OTRA_CUENTA}${YA_CONTABILIZADO}`
+    : consecuenciaSinOtraRegla(rol, fila);
+  return consecuencia + correccionesDe(rol, fila);
 }
+
+const correccionesDe = (rol: RolDeEnlace, { enlace }: FilaDeEnlace): string =>
+  enlace ? avisoDeLaCuentaAnterior(rol.rol, { codigo: enlace.cuentaCodigo, nombre: enlace.cuentaNombre }) : '';
 
 function consecuenciaSinOtraRegla(rol: RolDeEnlace, fila: FilaDeEnlace): string {
   if (rol.opcional)

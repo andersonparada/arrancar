@@ -80,7 +80,7 @@ export interface PartidaPlanificada {
    * Reclasificación cuyo Haber usa las cuentas que cargaron las líneas con esta marca (su descripción) en las partidas
    * vigentes del propio origen (`lineasDesdeElOrigen`).
    */
-  haberDelOrigen?: { marca: string };
+  haberDelOrigen?: ReclasificacionDeGasto;
   /** El Haber depende de dónde quedó contabilizado el documento de origen (costo asignado a Cultivos): lo decide el procesador. */
   segunElOrigen?: DependenciaDelOrigen;
   /** Lo pone quien completa la partida según el origen. */
@@ -91,6 +91,14 @@ export interface PartidaPlanificada {
   salidaDePuente?: SalidaDePuente;
   /** Deshace una salida de la puente: las líneas salen de la partida que hubo (CT-ORI-g). */
   inversaDe?: VueltaDePuente;
+}
+
+/** El gasto que un soporte o un acta mueve, y lo que se dice si quedó en la contabilidad de otro año (CT-ORI-m, H1). */
+export interface ReclasificacionDeGasto {
+  marca: string;
+  avisoDeEjercicioAnterior: AvisoDelHecho;
+  /** La del faltante o la pérdida: solo se usa si no hay partida que diga el año. */
+  fechaDelOrigen: string;
 }
 
 /** Qué cuentas cambian en la reversa de un documento anulado cuando ya no se puede cancelar (V-5). */

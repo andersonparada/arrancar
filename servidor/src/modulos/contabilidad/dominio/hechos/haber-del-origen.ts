@@ -1,9 +1,13 @@
 import type { LineaDePartida } from '../linea-de-partida.js';
-import type { LineaPlanificada } from './plan-de-hecho.js';
+import type { FuncionDeLinea, LineaPlanificada } from './plan-de-hecho.js';
 
-/** La marca, en la descripción, de las líneas cuyo gasto un soporte que llega después puede mover. */
+/**
+ * La marca, en la descripción, de las líneas cuyo gasto un soporte puede mover. Es texto que ve el usuario y que el
+ * sistema usa para reconocerlas: cambiarlo rompe el reconocimiento de lo ya escrito.
+ */
 export const MARCAS_DE_LINEA = {
   faltanteSinSoporte: 'Faltante sin soporte',
+  faltanteConSoporte: 'Faltante con soporte',
   perdidaSinActa: 'Pérdida sin acta',
 } as const;
 
@@ -12,18 +16,35 @@ export interface CargoVigente {
   cuentaId: string;
   localidadId: string | null;
   departamentoId: string | null;
+  /** El de la partida que lo cargó. */
+  ejercicio: number;
+  funcion: FuncionDeLinea | null;
   centavos: number;
 }
 
-/** El saldo por cuenta de las líneas con la marca, en las partidas vigentes del documento; solo lo que sigue cargado. */
-export function cargadoPorElOrigen(lineas: readonly LineaDePartida[], marca: string): CargoVigente[] {
+/** Las líneas de una partida vigente del documento. */
+export interface LineasConEjercicio {
+  ejercicio: number;
+  lineas: readonly LineaDePartida[];
+}
+
+const claveDe = (linea: LineaDePartida, ejercicio: number) =>
+  [linea.cuentaId, linea.localidadId, linea.departamentoId, ejercicio].join('|');
+
+/**
+ * El saldo por cuenta, centro de costo y ejercicio de las líneas con la marca, en las partidas vigentes del documento;
+ * solo lo que sigue cargado.
+ */
+export function cargadoPorElOrigen(partidas: readonly LineasConEjercicio[], marca: string): CargoVigente[] {
   const cargos = new Map<string, CargoVigente>();
-  for (const linea of lineas.filter(({ descripcion }) => descripcion === marca)) {
-    const { cuentaId, localidadId, departamentoId, debe, haber } = linea;
-    const llave = [cuentaId, localidadId, departamentoId].join('|');
-    const previo = cargos.get(llave)?.centavos ?? 0;
-    cargos.set(llave, { cuentaId, localidadId, departamentoId, centavos: previo + debe - haber });
-  }
+  for (const { ejercicio, lineas } of partidas)
+    for (const linea of lineas.filter(({ descripcion }) => descripcion === marca)) {
+      const { cuentaId, localidadId, departamentoId, debe, haber, rol, llave } = linea;
+      const clave = claveDe(linea, ejercicio);
+      const centavos = (cargos.get(clave)?.centavos ?? 0) + debe - haber;
+      const funcion = rol ? { rol, llave } : null;
+      cargos.set(clave, { cuentaId, localidadId, departamentoId, ejercicio, funcion, centavos });
+    }
   return [...cargos.values()].filter(({ centavos }) => centavos > 0);
 }
 
@@ -58,6 +79,10 @@ export function lineasDesdeElOrigen(
   const abonos = porAbonar(cargos, { montoCentavos: cargo.debe, destino });
   const total = abonos.reduce((suma, { centavos }) => suma + centavos, 0);
   if (total === 0) return [];
-  const haber = abonos.map(({ centavos, ...cuenta }) => ({ ...molde, ...cuenta, haber: centavos }));
+  const haber = abonos.map(({ centavos, ejercicio: _ejercicio, ...cuenta }) => ({
+    ...molde,
+    ...cuenta,
+    haber: centavos,
+  }));
   return [{ ...cargo, debe: total }, ...haber];
 }

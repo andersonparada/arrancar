@@ -9,6 +9,8 @@ const linea = (cuentaId: string, debe: number, resto: Partial<LineaDePartida> = 
     ...resto,
   }) as LineaDePartida;
 
+const deUnAnio = (...lineas: LineaDePartida[]) => cargadoPorElOrigen([{ ejercicio: 2026, lineas }], 'marca');
+
 const planeadas: LineaPlanificada[] = [
   { rol: 'faltantes_de_inventario', llave: 'con_soporte', debe: 700, haber: 0 },
   { rol: 'faltantes_de_inventario', llave: 'sin_soporte', debe: 0, haber: 700, descripcion: 'marca' },
@@ -18,15 +20,12 @@ const resumen = (lineas: LineaPlanificada[]) => lineas.map((l) => `${l.cuentaId 
 
 describe('el Haber que sale de lo que cargó el documento', () => {
   it('solo cuenta las líneas marcadas y lo que sigue cargado en cada cuenta', () => {
-    const cargos = cargadoPorElOrigen(
-      [
-        linea('vieja', 500),
-        linea('otra', 900, { descripcion: null }),
-        linea('nueva', 300),
-        linea('saldada', 100),
-        linea('saldada', 0, { haber: 100 }),
-      ],
-      'marca',
+    const cargos = deUnAnio(
+      linea('vieja', 500),
+      linea('otra', 900, { descripcion: null }),
+      linea('nueva', 300),
+      linea('saldada', 100),
+      linea('saldada', 0, { haber: 100 }),
     );
 
     expect(cargos.map(({ cuentaId, centavos }) => [cuentaId, centavos])).toEqual([
@@ -36,7 +35,7 @@ describe('el Haber que sale de lo que cargó el documento', () => {
   });
 
   it('reparte entre las cuentas sin pasar del saldo ni del monto', () => {
-    const cargos = cargadoPorElOrigen([linea('vieja', 500), linea('nueva', 300)], 'marca');
+    const cargos = deUnAnio(linea('vieja', 500), linea('nueva', 300));
 
     expect(resumen(lineasDesdeElOrigen(planeadas, { cargos, destino: 'con' }))).toEqual([
       'destino 700/0',
@@ -50,7 +49,7 @@ describe('el Haber que sale de lo que cargó el documento', () => {
   });
 
   it('lo que ya está en la cuenta de destino no se mueve', () => {
-    const cargos = cargadoPorElOrigen([linea('con', 700)], 'marca');
+    const cargos = deUnAnio(linea('con', 700));
 
     expect(lineasDesdeElOrigen(planeadas, { cargos, destino: 'con' })).toEqual([]);
   });

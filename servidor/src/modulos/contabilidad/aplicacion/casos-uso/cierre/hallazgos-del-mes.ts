@@ -81,8 +81,8 @@ export function hallazgoDeSoportesRetirados(cantidad: number): HallazgoDeCierre[
       nivel: 'aviso',
       mensaje:
         `${plural(cantidad, 'faltante de un año anterior quedó', 'faltantes de un año anterior quedaron')} sin ` +
-        'soporte: no se movió la contabilidad. Revise con su contador si corrige la contabilidad de ese año o ' +
-        'rectifica su declaración.',
+        'soporte y su gasto sigue, todo o en parte, en la contabilidad de otro año. Revise con su contador si ' +
+        'corrige la contabilidad de ese año o rectifica su declaración.',
     },
   ];
 }

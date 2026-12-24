@@ -9,14 +9,19 @@ import { CuentasDelOrigen } from './cuentas-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
 import { InversorDeSalida } from './inversor-de-salida.js';
+import { ReclasificadorDelGasto } from './reclasificador-del-gasto.js';
 import { ResolutorDeSalidas } from './resolutor-de-salidas.js';
 import { ResolutorDelOrigen } from './resolutor-del-origen.js';
-import type { Hecho, Resuelta } from './salida-resuelta.js';
+import type { Hecho, Omitida, Resuelta } from './salida-resuelta.js';
 
 export interface Generado {
   estado: EstadoDeHecho;
   /** Si quedó sin partida y hay algo que revisar, por qué. */
   motivo?: string;
+  /** El texto de un aviso, que se guarda aunque haya partida. */
+  detalle?: string;
+  /** La fecha con que se ve un hecho sin partida que deja aviso. */
+  fechaDelHecho?: string;
   /** Salidas que esperaban y que hay que volver a contabilizar. */
   reprocesar: HallazgoDeSalida[];
 }
@@ -28,9 +33,11 @@ interface Pedido extends Hecho {
 
 interface Completadas {
   planes: PartidaPlanificada[];
-  omitidas: Exclude<Resuelta, { partida: PartidaPlanificada }>[];
+  omitidas: Omitida[];
   /** Las que ya tenían su partida de este mismo evento. */
   yaAsentadas: number;
+  /** El texto del aviso, con partida o sin ella. */
+  detalle?: string;
 }
 
 /** El estado del hecho: contabilizado con una sola partida; si todas las trae la apertura, anterior al inicio. */
@@ -50,6 +57,7 @@ export class GeneradorDeHecho {
   private readonly inversor: InversorDeSalida;
   private readonly altaPendiente: BuscadorDeAltaPendiente;
   private readonly corrector: CorrectorDelRecalculo;
+  private readonly reclasificador: ReclasificadorDelGasto;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
     this.generador = new GeneradorDePartida(dependencias);
@@ -59,6 +67,7 @@ export class GeneradorDeHecho {
     this.inversor = new InversorDeSalida(dependencias);
     this.altaPendiente = new BuscadorDeAltaPendiente(dependencias);
     this.corrector = new CorrectorDelRecalculo(dependencias);
+    this.reclasificador = new ReclasificadorDelGasto(dependencias);
   }
 
   /** @throws AltaPorContabilizar si una partida solo se arma sobre una vigente y el alta aún no se contabiliza. */
@@ -69,7 +78,16 @@ export class GeneradorDeHecho {
     for (const [indice, plan] of planes.entries()) await this.despuesDeGenerar(plan, pedido, hechas[indice]!);
     const reprocesar = omitidas.flatMap((omitida) => omitida.reprocesar ?? []);
     const motivo = planes.map((plan) => plan.motivoSinPartida).find(Boolean);
-    return { estado: estadoDe(completadas, hechas), motivo, reprocesar };
+    const conAviso = await this.avisarLasOmitidas(omitidas, pedido);
+    const { detalle } = completadas;
+    const estado = estadoDe(completadas, hechas);
+    return { estado, motivo, reprocesar, detalle, fechaDelHecho: conAviso?.fechaDelHecho };
+  }
+
+  private async avisarLasOmitidas(omitidas: Completadas['omitidas'], { evento }: Hecho) {
+    const conAviso = omitidas.find(({ aviso }) => aviso);
+    if (conAviso) await this.dependencias.hechos.ponerAviso(evento.id, conAviso.aviso!);
+    return conAviso;
   }
 
   private async completarTodas(pedido: Pedido): Promise<Completadas> {
@@ -80,6 +98,7 @@ export class GeneradorDeHecho {
         continue;
       }
       const resuelta = await this.completar(plan, pedido);
+      completadas.detalle ??= resuelta.detalle;
       if ('partida' in resuelta) completadas.planes.push(resuelta.partida);
       else completadas.omitidas.push(resuelta);
     }
@@ -89,6 +108,7 @@ export class GeneradorDeHecho {
   private async completar(plan: PartidaPlanificada, hecho: Hecho): Promise<Resuelta> {
     if (plan.inversaDe) return this.inversor.completar(plan, hecho);
     if (plan.salidaDePuente) return this.salidas.completar(plan, hecho);
+    if (plan.haberDelOrigen) return this.reclasificador.completar(plan, hecho);
     const corregida = await this.corrector.completar(plan, hecho);
     return { partida: await this.cuentasDelOrigen.aplicar(await this.resolutor.completar(corregida, hecho)) };
   }
