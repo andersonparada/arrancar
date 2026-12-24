@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, onUpdated, ref } from 'vue';
-import { quedaPorVerALaDerecha } from '../composables/desplazamiento';
+import { alinearColumnas, quedaPorVerALaDerecha, soltarColumnas } from '../composables/desplazamiento';
 
 /**
  * La caja de una tabla ancha: la página no se desborda y, si queda tabla escondida a la derecha, lo dice. La última
- * columna que lleve `COLUMNA_FIJA` se queda a la vista.
+ * columna que lleve `COLUMNA_FIJA` se queda a la vista y ninguna queda cortada a medias debajo de ella.
  */
 defineProps<{ etiqueta: string }>();
 
@@ -13,17 +13,31 @@ const sigue = ref(false);
 const medir = (): void => {
   sigue.value = caja.value !== null && quedaPorVerALaDerecha(caja.value);
 };
+const acomodar = (): void => {
+  if (caja.value) alinearColumnas(caja.value);
+  medir();
+};
+/** En papel no hay columna fija: la tabla sale con sus anchos. */
+const alImprimir = (): void => {
+  if (caja.value) soltarColumnas(caja.value);
+};
 let observador: ResizeObserver | undefined;
 
 onMounted(() => {
   if (typeof ResizeObserver !== 'undefined' && caja.value) {
-    observador = new ResizeObserver(medir);
+    observador = new ResizeObserver(acomodar);
     observador.observe(caja.value);
   }
-  medir();
+  window.addEventListener('beforeprint', alImprimir);
+  window.addEventListener('afterprint', acomodar);
+  acomodar();
 });
-onUpdated(medir);
-onBeforeUnmount(() => observador?.disconnect());
+onUpdated(acomodar);
+onBeforeUnmount(() => {
+  observador?.disconnect();
+  window.removeEventListener('beforeprint', alImprimir);
+  window.removeEventListener('afterprint', acomodar);
+});
 </script>
 
 <template>
