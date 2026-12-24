@@ -4,7 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { LineaDelCarrito, TotalesDelCarrito } from '../composables/edicion-de-venta';
+import { productosEnLaVenta, type LineaDelCarrito, type TotalesDelCarrito } from '../composables/edicion-de-venta';
 import type { EstadoDeProducto } from '../composables/existencias-del-mostrador';
 import type { DetalleDeLinea } from '../composables/lineas-contra-existencia';
 import type { ProductoDelMostrador } from '../servicios/mostrador.api';
@@ -86,7 +86,7 @@ const cobrar = () => {
     >
       <button type="button" class="min-w-0 flex-1 text-left" @click="hojaAbierta = true">
         <span class="block text-xs text-tierra-600 dark:text-tierra-300"
-          >{{ lineas.length }} en la venta · Ver venta</span
+          >{{ productosEnLaVenta(lineas.length) }} · Ver venta</span
         >
         <span class="block text-xl font-bold tabular-nums">{{ formatearMonto(centavosATexto(totales.total)) }}</span>
       </button>

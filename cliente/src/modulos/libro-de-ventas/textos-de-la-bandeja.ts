@@ -42,6 +42,10 @@ export const VACIO_DE_LA_BANDEJA = {
     'Aquí aparecerán los documentos que se carguen desde el archivo de la SAT. Si registra sus ventas a mano, no necesita esta pantalla.',
 } as const;
 
+/** Los pendientes vacíos: con DTE ya cargados no se dice que todavía no hay ninguno. */
+export const vacioDePendientes = (hayDte: boolean): { titulo: string; descripcion: string } =>
+  hayDte ? { titulo: 'No hay DTE pendientes de registrar', descripcion: '' } : VACIO_DE_LA_BANDEJA;
+
 export const VACIO_POR_PESTANA: Record<EstadoDeDte, string> = {
   pendiente: 'No hay DTE pendientes con estos filtros.',
   registrado: 'Todavía no se ha registrado ningún DTE desde esta pantalla.',

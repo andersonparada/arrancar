@@ -8,7 +8,7 @@ import { usarBandeja } from '../../composables/bandeja/usar-bandeja';
 import { paginasEnTotal } from '../../composables/documentos/filtros-de-documentos';
 import { filaUnica } from '../../composables/bandeja/datos-de-completar';
 import type { EstadoDeDte } from '../../servicios/dte-emitidos.api';
-import { PESTANAS_DE_LA_BANDEJA, VACIO_DE_LA_BANDEJA, VACIO_POR_PESTANA } from '../../textos-de-la-bandeja';
+import { PESTANAS_DE_LA_BANDEJA, VACIO_POR_PESTANA, vacioDePendientes } from '../../textos-de-la-bandeja';
 import PaginacionDeLista from '../documentos/PaginacionDeLista.vue';
 import BarraDeSeleccionDeLaBandeja from './BarraDeSeleccionDeLaBandeja.vue';
 import FiltrosDeLaBandeja from './FiltrosDeLaBandeja.vue';
@@ -28,7 +28,7 @@ const resumen = computed(() => resumenDeLaBarra(marcadas.value));
 const sinFiltros = computed(() => cantidadDeFiltrosDeLaBandeja(filtros) === 0);
 const vacio = computed(() =>
   sinFiltros.value && props.estado === 'pendiente'
-    ? VACIO_DE_LA_BANDEJA
+    ? vacioDePendientes(bandeja.hayDte.value)
     : { titulo: sinFiltros.value ? VACIO_POR_PESTANA[props.estado] : 'No hay DTE con estos filtros', descripcion: '' },
 );
 </script>

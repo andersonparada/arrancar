@@ -1,5 +1,5 @@
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearMonto, formatearNit } from '@/modulos/core/utilidades/formato';
 import type {
   CargoParaPagar,
   CuentaParaPagar,
@@ -75,7 +75,7 @@ export function opcionesDeProveedores(proveedores: readonly ProveedorPorPagar[])
   return proveedores
     .map(({ proveedorId, nombre, nit, porPagar, disponible, monedas }) => ({
       valor: proveedorId,
-      texto: `${nombre}${nit ? ` · NIT ${nit}` : ''} · ${textoDeLoQueSeDebe(porPagar, disponible, monedas)}`,
+      texto: `${nombre}${nit ? ` · NIT ${formatearNit(nit)}` : ''} · ${textoDeLoQueSeDebe(porPagar, disponible, monedas)}`,
     }))
     .sort(porTexto);
 }

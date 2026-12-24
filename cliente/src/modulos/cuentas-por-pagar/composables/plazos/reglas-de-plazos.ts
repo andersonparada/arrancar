@@ -1,3 +1,4 @@
+import { formatearNit } from '@/modulos/core/utilidades/formato';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import type { PlazoDeProveedor } from '../../servicios/plazos.api';
 
@@ -30,7 +31,7 @@ export function filtrarPlazos(plazos: PlazoDeProveedor[], texto: string): PlazoD
 
 /** Los datos de la tarjeta de un proveedor. */
 export const detallesDelPlazo = (plazo: PlazoDeProveedor): DetalleDeRegistro[] => [
-  { etiqueta: 'NIT', valor: plazo.nit ?? 'Sin NIT' },
+  { etiqueta: 'NIT', valor: formatearNit(plazo.nit) || 'Sin NIT' },
   { etiqueta: 'Días de crédito', valor: textoDeLosDias(plazo.diasDeCredito) },
   { etiqueta: 'Se cuentan desde', valor: textoDesdeCuando(plazo.contarDesdeLaRecepcion) },
 ];

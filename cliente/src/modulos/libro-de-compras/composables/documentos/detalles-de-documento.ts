@@ -6,6 +6,7 @@ import {
   formatearOpcion,
   formatearSiNo,
   formatearTexto,
+  formatearNit,
 } from '@/modulos/core/utilidades/formato';
 import type {
   DocumentoEnLista,
@@ -56,13 +57,13 @@ export function detallesDeEncabezado(ficha: FichaDeDocumento): DetalleDeRegistro
   const motivoDeLaFactura = ficha.motivoDeLaFactura ? MOTIVOS_SIN_CREDITO[ficha.motivoDeLaFactura] : null;
   const detalles: [string, string | null][] = [
     ['Emisor', ficha.nombreEmisor],
-    ['NIT del emisor', ficha.nitEmisor],
+    ['NIT del emisor', ficha.nitEmisor && formatearNit(ficha.nitEmisor)],
     ['Tipo', TIPOS_DE_DOCUMENTO[ficha.tipo]],
     ['Código SAT', ficha.tipoDte ?? null],
     ['Serie', ficha.serie],
     ['Número', ficha.numero],
     ['Autorización FEL', ficha.autorizacionFel],
-    ['NIT del receptor', ficha.nitReceptor],
+    ['NIT del receptor', ficha.nitReceptor && formatearNit(ficha.nitReceptor)],
     ['Fecha de emisión', formatearFecha(ficha.fechaEmision)],
     ['Moneda', esMonedaExtranjera(ficha.moneda) ? ficha.moneda : null],
     ['Fecha de recepción', formatearFecha(ficha.fechaRecepcion)],

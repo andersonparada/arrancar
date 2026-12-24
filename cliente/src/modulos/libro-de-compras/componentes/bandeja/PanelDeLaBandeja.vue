@@ -13,9 +13,9 @@ import { paginasEnTotal } from '../../composables/documentos/filtros-de-document
 import type { EstadoDeDte } from '../../servicios/dte-recibidos.api';
 import {
   PESTANAS_DE_LA_BANDEJA,
-  VACIO_DE_LA_BANDEJA,
   VACIO_POR_PESTANA,
   VACIO_SIN_REGISTRAR,
+  vacioDePendientes,
 } from '../../textos-de-la-bandeja';
 import PaginacionDeLista from '../documentos/PaginacionDeLista.vue';
 import AvisoDeAnterioresDeLaBandeja from './AvisoDeAnterioresDeLaBandeja.vue';
@@ -47,7 +47,7 @@ const sinFiltros = computed(() => cantidadDeFiltrosDeLaBandeja(filtros) === 0);
 const vacio = computed(() =>
   sinFiltros.value && props.estado === 'pendiente'
     ? seRegistra
-      ? VACIO_DE_LA_BANDEJA
+      ? vacioDePendientes(bandeja.hayDte.value)
       : VACIO_SIN_REGISTRAR
     : { titulo: sinFiltros.value ? VACIO_POR_PESTANA[props.estado] : 'No hay DTE con estos filtros', descripcion: '' },
 );

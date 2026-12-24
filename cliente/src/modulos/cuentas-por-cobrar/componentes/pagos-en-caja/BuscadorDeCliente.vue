@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { textoDeClientesEncontrados } from '../../composables/pagos-en-caja/textos-del-pago';
 import { LETRAS_PARA_BUSCAR } from '../../composables/pagos-en-caja/usar-datos-del-pago';
 import type { ClienteDeCaja } from '../../servicios/tipos-de-pagos-en-caja';
 
@@ -26,7 +27,7 @@ const escribir = (valor: string | number | null | undefined): void => void (text
       @update:model-value="escribir"
     />
     <p class="sr-only" role="status">
-      {{ buscando ? 'Buscando…' : buscado ? `${resultados.length} clientes encontrados` : '' }}
+      {{ buscando ? 'Buscando…' : buscado ? textoDeClientesEncontrados(resultados.length) : '' }}
     </p>
     <ul v-if="resultados.length > 0" class="space-y-1" aria-label="Clientes encontrados">
       <li v-for="cliente in resultados" :key="cliente.id">

@@ -182,3 +182,7 @@ export function lineasPedidas(lineas: readonly LineaDelCarrito[]): LineaPedida[]
     descuento: descuento ? { tipo: descuento.tipo, valor: descuento.valor.trim() } : null,
   }));
 }
+
+/** La barra del celular cuenta renglones, no unidades: por eso dice «productos». */
+export const productosEnLaVenta = (renglones: number): string =>
+  `${renglones} ${renglones === 1 ? 'producto' : 'productos'} en la venta`;

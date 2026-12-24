@@ -136,7 +136,7 @@ describe('totales y textos del estado de cuenta', () => {
 
   it('rotula el encabezado impreso según la presentación', () => {
     expect(lineasDeImpresionDeEstado(estado())).toEqual([
-      expect.stringContaining('Agro SA · NIT 1234567'),
+      expect.stringContaining('Agro SA · NIT 123456-7'),
       expect.stringContaining('Del '),
       'Presentación interna',
     ]);

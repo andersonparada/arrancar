@@ -55,3 +55,7 @@ export function pagosDelTurno(recibos: ReciboDeCobro[]): PagoDelTurno[] {
     anulado: grupo.every(({ estado }) => estado !== 'vigente'),
   }));
 }
+
+/** Lo que se anuncia al buscar un cliente. */
+export const textoDeClientesEncontrados = (cuantos: number): string =>
+  cuantos === 1 ? '1 cliente encontrado' : `${cuantos} clientes encontrados`;

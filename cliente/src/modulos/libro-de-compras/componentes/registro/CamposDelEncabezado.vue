@@ -8,7 +8,7 @@ import {
   llevaFacturaAfectada,
   opcionesDeTipoSat,
 } from '../../composables/documentos/tipos-de-documento-sat';
-import type { EdicionDeDocumento } from '../../composables/documentos/edicion-de-documento';
+import { serieObligatoria, type EdicionDeDocumento } from '../../composables/documentos/edicion-de-documento';
 import {
   opcionesDeDestinos,
   opcionesDeFacturas,
@@ -140,7 +140,7 @@ const esNota = computed(() => llevaFacturaAfectada(edicion.value.tipoDte));
       <CampoTexto
         v-model="edicion.serie"
         etiqueta="Serie"
-        :requerido="esEspecial"
+        :requerido="serieObligatoria(edicion, esEspecial)"
         :longitud-maxima="40"
         :error="errores.serie"
         sin-correccion

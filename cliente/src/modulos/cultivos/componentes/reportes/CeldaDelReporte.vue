@@ -10,7 +10,14 @@ defineProps<{ columna: ColumnaDeReporte; celda: CeldaDeReporte | undefined }>();
 
 <template>
   <span v-if="esColumnaDeMarcas(columna)" class="inline-flex flex-wrap gap-1">
-    <InsigniaBase v-for="marca in marcasDe(celda)" :key="marca" tono="trigo">{{ marca }}</InsigniaBase>
+    <!-- En pantalla va en un renglón; en papel la columna es angosta y, si se parte, el fondo es un rectángulo. -->
+    <InsigniaBase
+      v-for="marca in marcasDe(celda)"
+      :key="marca"
+      tono="trigo"
+      class="whitespace-nowrap print:rounded print:whitespace-normal"
+      >{{ marca }}</InsigniaBase
+    >
   </span>
   <template v-else>{{ textoDeCelda(columna, celda) }}</template>
 </template>

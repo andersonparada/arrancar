@@ -1,5 +1,5 @@
 import type { Consulta } from '@/modulos/core/servicios/cliente-http';
-import { formatearFecha, formatearMonto, formatearTipoDeCambio } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMonto, formatearTipoDeCambio, formatearNit } from '@/modulos/core/utilidades/formato';
 import type {
   EstadoDeCuenta,
   HechoDelEstado,
@@ -161,7 +161,7 @@ export const textoSinMovimientos = ({ totales, moneda }: EstadoDeCuenta): string
 
 /** Las líneas del encabezado impreso del estado de cuenta. */
 export function lineasDeImpresionDeEstado(estado: EstadoDeCuenta): string[] {
-  const nit = estado.proveedor.nit ? ` · NIT ${estado.proveedor.nit}` : '';
+  const nit = estado.proveedor.nit ? ` · NIT ${formatearNit(estado.proveedor.nit)}` : '';
   return [
     `Proveedor: ${estado.proveedor.nombre}${nit}`,
     `Del ${formatearFecha(estado.desde)} al ${formatearFecha(estado.hasta)}`,
