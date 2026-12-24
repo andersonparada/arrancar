@@ -77,6 +77,7 @@ export async function fijarElInicioDeLaEmpresa(cuenta: CuentaDePrueba, fecha: st
 export async function darPorArmadaLaApertura(cuenta: CuentaDePrueba, armada = true): Promise<void> {
   await comoPropietario(
     `update contabilidad.inicios set iniciada_en = $2::timestamptz,
+            modulos_de_la_apertura = '{activos-fijos,bancos,caja-chica,cuentas-por-liquidar,cuentas-por-pagar,cultivos,inventarios}'::text[],
             iniciada_por = case when $2::timestamptz is not null then (select id from core.usuarios where usuario = $3) end
       where empresa_id = $1`,
     [cuenta.empresaId, armada ? new Date() : null, cuenta.usuario],

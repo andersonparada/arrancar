@@ -36,7 +36,7 @@ const aperturas = {
   armar: {
     ejecutar: async (_operador: unknown, inicio: InicioContable) => {
       pedidos.push('armar');
-      inicio.marcarIniciada({ en: new Date('2026-02-02T12:00:00Z'), por: 'usuario-1' });
+      inicio.marcarIniciada({ en: new Date('2026-02-02T12:00:00Z'), por: 'usuario-1', modulos: [] });
       return 1;
     },
   },

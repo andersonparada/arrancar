@@ -8,7 +8,7 @@ import type {
 } from '../../../dominio/hechos/plan-de-hecho.js';
 import { fechaDelPlan, partidasDelPlan, planDesdeElInicio } from '../../../dominio/hechos/plan-de-hecho.js';
 import { RECURSO_DE_DOCUMENTOS_DE_COMPRA } from '../../../dominio/hechos/reglas/libro-de-compras-registrado.js';
-import type { HechoPorAnotar } from '../../puertos/puertos-de-hechos.js';
+import type { HechoGuardado, HechoPorAnotar } from '../../puertos/puertos-de-hechos.js';
 import type { HallazgoDeSalida } from '../../../dominio/hechos/salidas-de-la-puente.js';
 import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
 import { conError, enEspera, estadoDeLaCancelacion, hechoDe } from './anotaciones-de-hecho.js';
@@ -39,6 +39,15 @@ interface Contabilizacion {
   /** El origen que este evento corrige, aunque el ajuste al inicio haya dejado el plan en cancelación. */
   origenCorregido: OrigenDePartida | null;
 }
+
+/** En línea ve la apertura armada de ahora; al reprocesar conserva la que vio entonces. */
+const conLaAperturaVista = (
+  evento: EventoParaRegla,
+  { previo, opciones }: { previo: HechoGuardado | null; opciones: OpcionesDeProceso },
+): EventoParaRegla => ({
+  ...evento,
+  aperturaVista: (opciones.reproceso ? previo?.aperturaVista : opciones.contexto.aperturaArmadaEn) ?? null,
+});
 
 const soloEstado = (estado: EstadoDeHecho): Generado => ({ estado, reprocesar: [] });
 
@@ -86,9 +95,10 @@ export class ProcesadorDeEvento {
     if (!regla) return null;
     const previo = await this.dependencias.hechos.buscarBloqueando(evento.id);
     if (previo && !(opciones.reproceso && ['pendiente', 'con_error'].includes(previo.estado))) return previo.estado;
-    const plan = planearConRegla(regla, evento, opciones.contexto);
+    const visto = conLaAperturaVista(evento, { previo, opciones });
+    const plan = planearConRegla(regla, visto, opciones.contexto);
     if ('estado' in plan) return this.anotar(plan);
-    return this.aplicar(operador, { evento, plan, opciones });
+    return this.aplicar(operador, { evento: visto, plan, opciones });
   }
 
   private async anotar(hecho: HechoPorAnotar): Promise<EstadoDeHecho> {

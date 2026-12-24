@@ -20,6 +20,7 @@ export interface HechoGuardado {
   nombre: string;
   fechaDelHecho: string;
   errorCodigo: string | null;
+  aperturaVista?: Date | null;
 }
 
 /** Lo que se anota de un evento procesado. */
@@ -31,6 +32,8 @@ export interface HechoPorAnotar {
   errorCodigo?: string | null;
   errorDetalle?: string | null;
   avisoCodigo?: AvisoDelHecho | null;
+  /** Sin dato se conserva la que tenía. */
+  aperturaVista?: Date | null;
 }
 
 /** La bandeja de hechos de la empresa. La llave `(empresa, evento)` hace idempotente el procesamiento. */

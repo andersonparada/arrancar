@@ -5,7 +5,7 @@ import type { InicioContable } from '../../../dominio/inicio.js';
 import { partidaDeApertura } from '../../../dominio/partida-de-apertura.js';
 import { ContabilizadorDePartida } from '../partidas/contabilizador-de-partida.js';
 import { ArmadorDeLineasDeApertura } from './armador-de-lineas-de-apertura.js';
-import { aperturasDeLosModulos, type DependenciasDeApertura } from './dependencias-de-apertura.js';
+import { aperturasDe, saldosAlCorteDeApertura, type DependenciasDeApertura } from './dependencias-de-apertura.js';
 
 /** Con una respuesta incompleta la apertura quedaría con cifras de menos: no se arma ninguna. */
 function exigirAlcanceTotal(aperturas: readonly AperturaDeModulo[]): void {
@@ -36,11 +36,13 @@ export class ArmarAperturas {
     const { unidadDeTrabajo, hechos, inicios } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await hechos.bloquearContabilizacion();
-      const todas = await aperturasDeLosModulos(this.dependencias, { operador, fechaDeInicio: inicio.fecha });
+      const respuestas = await saldosAlCorteDeApertura(this.dependencias, { operador, fechaDeInicio: inicio.fecha });
+      const todas = aperturasDe(respuestas);
       exigirAlcanceTotal(todas);
       const aperturas = todas.filter(({ lineas }) => lineas.length > 0);
       for (const apertura of aperturas) await this.armar(operador, { inicio, apertura });
-      inicio.marcarIniciada({ en: new Date(), por: operador.usuarioId });
+      const modulos = respuestas.map(({ modulo }) => modulo);
+      inicio.marcarIniciada({ en: new Date(), por: operador.usuarioId, modulos });
       await inicios.guardar(inicio);
       await this.dependencias.clasificaciones.ejecutar(operador);
       return aperturas.length;

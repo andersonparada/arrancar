@@ -49,6 +49,8 @@ export const hechos = esquemaContabilidad.table(
     /** Lo que el contador debe revisar; el cierre del mes lo recuerda. */
     avisoCodigo: text().$type<AvisoDelHecho>(),
     intentos: smallint().notNull().default(1),
+    /** El `iniciada_en` vigente cuando el evento se procesó en línea: cuenta como posterior a armar (CT-ORI-h). */
+    aperturaVista: timestamp({ withTimezone: true }),
     procesadoEn: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

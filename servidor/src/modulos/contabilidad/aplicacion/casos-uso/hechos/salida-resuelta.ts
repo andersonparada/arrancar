@@ -13,8 +13,4 @@ export interface Hecho {
   contexto: ContextoDeReglas;
 }
 
-/** Si el instante es anterior al armado de las aperturas (o aún no se arman): lo que la apertura todavía ve. */
-export const antesDeArmar = (momento: Date, { aperturaArmadaEn }: ContextoDeReglas): boolean =>
-  !aperturaArmadaEn || momento < aperturaArmadaEn;
-
 export const laMayor = (una: string, otra: string): string => (una > otra ? una : otra);

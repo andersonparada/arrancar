@@ -18,6 +18,7 @@ const comoEvento = (fila: Omit<EventoParaRegla, 'datos'> & { datos: unknown }): 
   version: fila.version,
   datos: fila.datos as object,
   ocurridoEn: fila.ocurridoEn,
+  aperturaVista: fila.aperturaVista,
 });
 
 /** El registro de eventos tiene seguridad por empresa (RLS): solo se ven los eventos de la empresa activa. */
@@ -52,7 +53,7 @@ export class EventosPorProcesarDrizzle implements EventosPorProcesar {
       .from(registroDeEventos)
       .where(inArray(registroDeEventos.id, [...new Set(ids)]))
       .orderBy(asc(registroDeEventos.numero));
-    return filas.map(comoEvento);
+    return filas.map((fila) => comoEvento(fila));
   }
 
   async conDato(nombres: readonly string[], dato: { llave: string; valor: string }): Promise<EventoConEstado[]> {
@@ -66,7 +67,7 @@ export class EventosPorProcesarDrizzle implements EventosPorProcesar {
     const enSuCompra = sql`${datos}->'compra'->>'lineaId' = ${lineaId}`;
     const enLosCostos = sql`${datos}->'costos' @> ${JSON.stringify([{ compra: { lineaId } }])}::jsonb`;
     const filas = await this.seleccionar(EVENTOS_DE_CLASIFICACION, or(enLaRaiz, enSuCompra, enLosCostos));
-    return filas.map(comoEvento);
+    return filas.map((fila) => comoEvento(fila));
   }
 
   private async conEstado(nombres: readonly string[], filtro?: SQL): Promise<EventoConEstado[]> {
@@ -82,7 +83,7 @@ export class EventosPorProcesarDrizzle implements EventosPorProcesar {
     if (nombres.length === 0) return [];
     const consulta = this.sinResolver(nombres, filtro);
     const filas = await (limite === undefined ? consulta : consulta.limit(limite));
-    return filas.map(comoEvento);
+    return filas.map((fila) => comoEvento(fila));
   }
 
   private sinResolver(nombres: readonly string[], filtro?: SQL) {
@@ -101,6 +102,7 @@ export class EventosPorProcesarDrizzle implements EventosPorProcesar {
         ocurridoEn: registroDeEventos.ocurridoEn,
         estado: hechos.estado,
         errorCodigo: hechos.errorCodigo,
+        aperturaVista: hechos.aperturaVista,
       })
       .from(registroDeEventos)
       .leftJoin(

@@ -8,6 +8,7 @@ export const hechoDe = (evento: EventoParaRegla, fechaDelHecho: string, estado: 
   nombre: evento.nombre,
   fechaDelHecho,
   estado,
+  aperturaVista: evento.aperturaVista,
 });
 
 /** Un error esperado de Contabilidad queda en el hecho; lo demás (un fallo de la base) sigue de largo y deshace todo. */

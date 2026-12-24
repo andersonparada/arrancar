@@ -1,7 +1,7 @@
 import { AltaPorContabilizar, OrigenPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
 import { HistoriaDeLaLinea } from '../../../dominio/hechos/historia-de-la-linea.js';
 import { registraLaSalida } from '../../../dominio/hechos/movimientos-de-la-linea.js';
-import type { PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
+import type { EventoParaRegla, PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { VueltaDePuente } from '../../../dominio/hechos/salidas-de-la-puente.js';
 import type { Partida } from '../../../dominio/partida.js';
 import type { EventoConEstado } from '../../puertos/puertos-de-hechos.js';
@@ -9,14 +9,15 @@ import { BuscadorDelOrigen } from './buscador-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { LectorDeHistoria } from './lector-de-historia.js';
 import { lineasAlReves, type LoQueSeConserva } from './lineas-al-reves.js';
-import { antesDeArmar, laMayor, type Hecho, type Resuelta } from './salida-resuelta.js';
+import { despuesDeArmar } from '../../../dominio/hechos/momento-de-la-apertura.js';
+import { laMayor, type Hecho, type Resuelta } from './salida-resuelta.js';
 import { costoManualAnterior, type Vuelta } from './vuelta-de-costo-manual.js';
 import { RECURSO_DE_DOCUMENTOS_DE_COMPRA } from '../../../dominio/hechos/reglas/libro-de-compras-registrado.js';
 
 /** Cuándo se hizo de verdad la salida: la de un descarte completado después lo dice en sus datos. */
-const momentoDe = ({ evento }: EventoConEstado): Date => {
+const momentoDe = ({ evento }: EventoConEstado): Pick<EventoParaRegla, 'ocurridoEn' | 'aperturaVista'> => {
   const { descartadaEn } = evento.datos as { descartadaEn?: string | null };
-  return descartadaEn ? new Date(descartadaEn) : evento.ocurridoEn;
+  return descartadaEn ? { ocurridoEn: new Date(descartadaEn) } : evento;
 };
 
 const sinPartida = { omitida: 'sin_partida' } as const;
@@ -104,8 +105,8 @@ export class InversorDeSalida {
     if (!salida) return sinPartida;
     const { inversa, hecho } = vuelta;
     const recogida = inversa.compra !== null && inversa.decideLaFecha && (await this.recogida(vuelta));
-    if (recogida && antesDeArmar(momentoDe(salida), hecho.contexto)) {
-      return antesDeArmar(hecho.evento.ocurridoEn, hecho.contexto) ? sinPartida : this.contraLaTransitoria(vuelta);
+    if (recogida && !despuesDeArmar(momentoDe(salida), hecho.contexto)) {
+      return despuesDeArmar(hecho.evento, hecho.contexto) ? this.contraLaTransitoria(vuelta) : sinPartida;
     }
     return this.segunSuHecho(vuelta, salida);
   }

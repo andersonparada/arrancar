@@ -24,6 +24,7 @@ function aEntidad(fila: Fila): InicioContable {
     registroDelContador: fila.registroDelContador,
     iniciadaEn: fila.iniciadaEn,
     iniciadaPor: fila.iniciadaPor,
+    modulosDeLaApertura: fila.modulosDeLaApertura,
   });
 }
 

@@ -48,6 +48,8 @@ const columnasDePartidas = {
   glosa: text().notNull(),
   total: numeric({ precision: 14, scale: 2 }).notNull(),
   esConciliatoria: boolean().notNull().default(false),
+  /** La contraria o la reversa nacida de anular o corregir algo que recogió la apertura (CT-ORI-h). */
+  deLoRecogido: boolean().notNull().default(false),
   /** El hecho que la originó (CT-4): su evento se contabilizó en esta partida. */
   hechoEventoId: uuid(),
   origenModulo: text(),

@@ -43,6 +43,7 @@ export class RepositorioDeHechosDrizzle implements RepositorioDeHechos {
         nombre: hechos.nombre,
         fechaDelHecho: hechos.fechaDelHecho,
         errorCodigo: hechos.errorCodigo,
+        aperturaVista: hechos.aperturaVista,
       })
       .from(hechos)
       .where(eq(hechos.eventoId, eventoId));
@@ -99,6 +100,7 @@ export class RepositorioDeHechosDrizzle implements RepositorioDeHechos {
       estado: hecho.estado,
       errorCodigo: hecho.errorCodigo ?? null,
       errorDetalle: hecho.errorDetalle ?? null,
+      aperturaVista: hecho.aperturaVista,
     };
   }
 }
