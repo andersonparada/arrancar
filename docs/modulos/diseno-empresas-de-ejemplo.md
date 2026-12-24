@@ -56,7 +56,7 @@ Los módulos se activan por cuenta. Por eso B y C ven Planilla, aunque no la usa
 | Finca | `cultivos.jornales.factor_de_cuotas_patronales` | 12.67 |
 
 - El jornal de 128.00 pasa el mínimo agrícola de 2026 (119.21) y el de 2027 (126.36) fuera del departamento de Guatemala. Así nadie cambia de pago en enero.
-- Ninguna numeración de ventas se reinicia cada año. Si se reiniciara, cargar en enero una venta de diciembre pediría la autorización de una segunda persona, venta por venta.
+- `core.correlativos.reinicio_anual` se queda apagado, como viene de fábrica. Encendido, cargar en enero una venta de diciembre pediría la autorización de una segunda persona, venta por venta.
 - El destino «Silo» nace inactivo sin Ganadería: el propietario de la finca lo activa. Es el camino previsto, no un atajo.
 
 **Usuarios y roles.** Los nombres de usuario son únicos en todo el servidor y solo llevan letras.
@@ -261,6 +261,7 @@ Lee por la API con el propietario de cada empresa. Compara en centavos y con tol
 |---|---|
 | Todas | Entradas menos salidas de cada cuenta contra el saldo de Bancos; por pagar contra documentos menos pagos; ningún saldo de banco negativo en ninguna fecha |
 | Finca y comercio | `cuadre-del-kardex` sin diferencias; existencia por artículo = entradas − salidas, nunca negativa; nada «Por descargar» |
+| Finca y comercio | Continuidad de las numeraciones: sin faltantes ni documentos por revisar (se carga en orden de fecha) |
 | Finca y comercio | Por cobrar = ventas al crédito y facturas − cobros; `antiguedad` = `saldos-por-cliente`; depósitos de Ventas y cobros = sus movimientos en Bancos |
 | Finca | Cada planilla = suma de sus recibos; lo entregado = lo retirado; retiros abiertos, 0 |
 | Finca | Novedades de una semana pagada = las de sus días de cuadrilla: ni faltan ni sobran |
@@ -306,7 +307,7 @@ renta en especie; la ganancia de T-1 y P-1; vender varios lotes en una línea; c
 | 14–16 | Reportes de ventas | Noviembre y diciembre suben; ganancia bruta de Q20,880.36 en el mostrador |
 | 16–17 | Cierre de caja | Conteo y diferencia |
 
-**Se evita:** decir que emite FEL; la declaración o el IVA por pagar, porque las ventas de control no están en el Libro; tarjeta; «No se cobró»; el reporte de continuidad, donde salen todas las ventas con fecha anterior; prometer Contabilidad para sus ventas.
+**Se evita:** decir que emite FEL; la declaración o el IVA por pagar, porque las ventas de control no están en el Libro; tarjeta; «No se cobró»; prometer Contabilidad para sus ventas.
 
 #### Oficina contable (20 minutos)
 
