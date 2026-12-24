@@ -104,8 +104,7 @@ function usarVentanasDeLaFicha(datos: Datos, acciones: { planillaId: string; rec
     aprobacion: usarAprobacion(datos.planilla, datos, recargar),
     anulacion: usarAnulacion(datos.planilla, recargar),
     ajuste: usarAjusteDeLinea(datos.planilla, recargar),
-    abrirAjuste: (recibo: Recibo, linea: LineaDeRecibo) =>
-      ajusteDe(recibo, linea, nombres.nombreDelConcepto(linea.conceptoId, linea.codigo)),
+    abrirAjuste: (recibo: Recibo, linea: LineaDeRecibo) => ajusteDe(recibo, linea),
     anulacionDeNovedad: usarAnulacionDeNovedad(nombres.nombreDeLaPersona, recargar),
     pagoDePrestacion: usarPagoDePrestacion(datos.planilla, nombres.listas, recargar),
     excelDeNovedades: usarIntercambio(apiNovedades.intercambioDeLaPlanilla(planillaId), recargar),

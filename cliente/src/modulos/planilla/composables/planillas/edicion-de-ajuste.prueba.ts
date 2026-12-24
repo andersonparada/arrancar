@@ -10,7 +10,7 @@ import {
 } from './edicion-de-ajuste';
 
 const linea = (id: string, tipo: LineaDeRecibo['tipo'], monto: string | null = '100.00') =>
-  ({ id, tipo, monto }) as LineaDeRecibo;
+  ({ id, tipo, monto, nombreDelConcepto: tipo === 'ingreso' ? 'Salario' : 'Préstamo' }) as LineaDeRecibo;
 const recibo = {
   id: 'r',
   nombreDelTrabajador: 'Ana',
@@ -19,11 +19,12 @@ const recibo = {
 
 describe('ajuste de una línea', () => {
   it('se abre con el monto actual ya escrito', () => {
-    const edicion = ajusteDe(recibo, linea('2', 'ingreso', '250.00'), 'Salario');
+    const edicion = ajusteDe(recibo, linea('2', 'ingreso', '250.00'));
     expect(edicion).toMatchObject({
       abierta: true,
       reciboId: 'r',
       lineaId: '2',
+      nombreDelConcepto: 'Salario',
       monto: '250.00',
       montoActual: '250.00',
     });
@@ -32,12 +33,12 @@ describe('ajuste de una línea', () => {
   it('avisa que no hay saldo conocido en un descuento voluntario sin monto total', () => {
     const descuento = { ...linea('1', 'descuento'), descuentoProgramadoId: 'v1' };
 
-    expect(ajusteDe(recibo, { ...descuento, sinSaldoConocido: true }, 'Préstamo').saldoDesconocido).toBe(true);
-    expect(ajusteDe(recibo, descuento, 'Préstamo').saldoDesconocido).toBe(false);
+    expect(ajusteDe(recibo, { ...descuento, sinSaldoConocido: true }).saldoDesconocido).toBe(true);
+    expect(ajusteDe(recibo, descuento).saldoDesconocido).toBe(false);
   });
 
   it('pide un monto distinto y válido, y el motivo', () => {
-    const edicion = ajusteDe(recibo, linea('2', 'ingreso', '250.00'), 'Salario');
+    const edicion = ajusteDe(recibo, linea('2', 'ingreso', '250.00'));
     expect(Object.keys(problemasDeAjuste(edicion))).toEqual(['monto', 'motivo']);
     expect(problemasDeAjuste({ ...edicion, monto: 'mucho', motivo: 'x' }).monto).toMatch(/dos decimales/);
     expect(problemasDeAjuste({ ...edicion, monto: '260.5', motivo: 'Pago acordado' })).toEqual({});
@@ -45,7 +46,7 @@ describe('ajuste de una línea', () => {
 
   it('manda el monto con punto y el motivo sin espacios sobrantes', () => {
     const edicion = {
-      ...ajusteDe(recibo, linea('2', 'ingreso'), 'Salario'),
+      ...ajusteDe(recibo, linea('2', 'ingreso')),
       monto: ' 260.5 ',
       motivo: ' Pago acordado ',
     };

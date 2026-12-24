@@ -48,6 +48,7 @@ const { edicion, errores, enviando } = registro;
           :resoluciones="resumen.resoluciones"
           :anulacion="anulacion"
           :puede-anular="puedeRegistrar"
+          :descuento-id="ventana.descuento.id"
         />
         <PedirDevolucion v-if="puedeDevolver" :resumen="resumen" :devolucion="devolucion" />
       </template>

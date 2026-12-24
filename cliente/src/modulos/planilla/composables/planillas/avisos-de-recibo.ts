@@ -123,13 +123,18 @@ const textoDeLaCuotaRecortada = (codigo: string, { monto }: Pick<AvisoDeRecibo, 
     ? `La cuota del IGSS bajó a ${formatearMonto(monto)} porque cambió el salario`
     : null;
 
+/** Con dos órdenes hay dos avisos iguales: el expediente dice de cuál se habla. */
+const textoConExpediente = (codigo: string, { expediente }: Pick<AvisoDeRecibo, 'expediente'>): string | null =>
+  expediente ? `Expediente ${expediente}. ${TEXTOS[codigo]?.texto}` : null;
+
 /** El texto que depende de los datos del aviso: la cuota que paga la empresa, el faltante de la cuota del mes o un saldo; `null` si rige el general. */
 function textoPropio(
   codigo: string,
-  aviso: Pick<AvisoDeRecibo, 'clase' | 'causa' | 'monto'> & { detalle?: string | null },
+  aviso: Pick<AvisoDeRecibo, 'clase' | 'causa' | 'monto' | 'expediente'> & { detalle?: string | null },
   linea: LineaDeRecibo | undefined,
 ): string | null {
   return (
+    textoConExpediente(codigo, aviso) ??
     textoDeLaCuotaACargo(codigo, aviso) ??
     textoDeLaCuotaRecortada(codigo, aviso) ??
     textoDelFaltanteDeLaCuota(codigo, aviso) ??
@@ -145,7 +150,7 @@ function textoPropio(
  */
 export function textoDeAvisoDeRecibo(
   codigo: string,
-  aviso?: Pick<AvisoDeRecibo, 'clase' | 'causa' | 'monto'> & { detalle?: string | null },
+  aviso?: Pick<AvisoDeRecibo, 'clase' | 'causa' | 'monto' | 'expediente'> & { detalle?: string | null },
   lineas: readonly LineaDeRecibo[] = [],
 ): string {
   const linea = aviso?.detalle

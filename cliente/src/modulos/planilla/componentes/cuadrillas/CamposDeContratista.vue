@@ -40,7 +40,7 @@ const documentos = [
         v-model="edicion.contratistaTerceroId"
         etiqueta="Contratista"
         requerido
-        ayuda="Se registra antes en Terceros."
+        ayuda="Se registra antes en Clientes."
         :opciones="contratistas"
         :error="errores.contratistaTerceroId"
       />

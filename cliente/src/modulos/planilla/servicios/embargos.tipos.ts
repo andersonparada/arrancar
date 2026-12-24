@@ -64,6 +64,9 @@ export interface DatosDeResolucion {
 export interface Resolucion extends DatosDeResolucion {
   id: string;
   descuentoId: string;
+  /** Registrada por error: se sigue viendo, con su motivo, y no sirve para nada. */
+  anulada: boolean;
+  motivoDeAnulacion: string | null;
 }
 
 /** Una resolución con lo que hoy permite hacer con la orden: lo decide el servidor. */
@@ -78,7 +81,7 @@ export interface ResumenDeResoluciones {
   porSolicitar: string;
   porReintegrar: string;
   autorizadoPorUsted: boolean;
-  /** Cómo terminar hoy la orden que una resolución manda dejar de retener; `null` si nada lo manda. */
+  /** Cómo terminar hoy la orden que un levantamiento registrado en su ficha deja sin efecto; `null` si no lo hay. */
   terminacion: FormaDeTerminar | null;
   pendientes: SolicitudPendiente[];
   /** Parte de lo retenido la alcanza otra orden, o una de no pagar: no se puede devolver. */

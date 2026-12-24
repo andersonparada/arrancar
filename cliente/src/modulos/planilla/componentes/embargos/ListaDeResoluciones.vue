@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import { DE_OTRA_ORDEN } from '../../composables/embargos/avisos-de-la-orden';
 import {
   NOMBRES_DE_DESTINO,
   NOMBRES_DE_FIRMEZA,
@@ -15,6 +17,7 @@ const props = defineProps<{
   resoluciones: ResolucionDeLaOrden[];
   anulacion: ReturnType<typeof usarAnulacionDeResolucion>;
   puedeAnular: boolean;
+  descuentoId: string;
 }>();
 const { anulando, motivo, errores, enviando } = props.anulacion;
 </script>
@@ -30,7 +33,18 @@ const { anulando, motivo, errores, enviando } = props.anulacion;
       :key="resolucion.id"
       class="space-y-1 rounded-xl border border-tierra-200 p-3 text-sm dark:border-tierra-700"
     >
-      <p class="font-semibold wrap-break-word">{{ tituloDeResolucion(resolucion) }}</p>
+      <p class="flex flex-wrap items-center gap-2 font-semibold">
+        <span class="min-w-0 wrap-break-word" :class="{ 'line-through': resolucion.anulada }">
+          {{ tituloDeResolucion(resolucion) }}
+        </span>
+        <InsigniaBase v-if="resolucion.anulada" tono="trigo">Anulada</InsigniaBase>
+      </p>
+      <p v-if="resolucion.anulada" class="wrap-break-word">
+        Se anuló por error de registro: {{ resolucion.motivoDeAnulacion }}
+      </p>
+      <p v-if="resolucion.descuentoId !== descuentoId" class="text-tierra-600 dark:text-tierra-300">
+        {{ `Nombra esta orden; ${DE_OTRA_ORDEN}.` }}
+      </p>
       <p class="text-tierra-600 dark:text-tierra-300">
         Recibida el {{ formatearFecha(resolucion.recibidaEl) }} por {{ resolucion.recibidaPor }}
       </p>
@@ -44,7 +58,10 @@ const { anulando, motivo, errores, enviando } = props.anulacion;
         Firmeza: {{ NOMBRES_DE_FIRMEZA[resolucion.firmeza] }}
       </p>
       <p v-if="resolucion.destinoDeLoRetenido">Lo retenido: {{ NOMBRES_DE_DESTINO[resolucion.destinoDeLoRetenido] }}</p>
-      <p v-if="resolucion.destinoDeLoRetenido === 'no_lo_dice'" class="text-amber-800 dark:text-amber-200">
+      <p
+        v-if="!resolucion.anulada && resolucion.destinoDeLoRetenido === 'no_lo_dice'"
+        class="text-amber-800 dark:text-amber-200"
+      >
         Pida aclaración al juzgado: lo retenido no se entrega ni se devuelve mientras tanto.
       </p>
       <p v-if="resolucion.notas" class="wrap-break-word">{{ resolucion.notas }}</p>
@@ -61,7 +78,7 @@ const { anulando, motivo, errores, enviando } = props.anulacion;
           <BotonBase tipo="submit" variante="peligro" pequeno :cargando="enviando">Anular resolución</BotonBase>
         </div>
       </form>
-      <div v-else-if="puedeAnular" class="flex justify-end">
+      <div v-else-if="puedeAnular && !resolucion.anulada" class="flex justify-end">
         <BotonBase variante="fantasma" pequeno @click="props.anulacion.empezar(resolucion.id)">
           Se registró por error
         </BotonBase>

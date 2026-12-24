@@ -18,6 +18,7 @@ const partes = computed(() => partesDeLaOrden(ventana.value.descuento));
 const resoluciones = computed(() => [
   { valor: null, texto: 'Ninguna' },
   ...ventana.value.resoluciones
+    .filter(({ anulada }) => !anulada)
     .map((r) => ({ valor: r.id, texto: tituloDeResolucion(r) }))
     .sort((a, b) => a.texto.localeCompare(b.texto, 'es')),
 ]);
