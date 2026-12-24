@@ -1,7 +1,13 @@
-import { existsSync, lstatSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { CalendarioDeLaDemo } from './calendario.js';
-import { BarreraDeDemo, CARPETA_DE_ARCHIVOS, CARPETA_DE_DEMO, RUTA_DE_INSTALACION } from './entorno.js';
+import {
+  BarreraDeDemo,
+  CARPETA_DE_ARCHIVOS,
+  CARPETA_DE_DEMO,
+  RUTA_DE_INSTALACION,
+  RUTA_DEL_CALENDARIO,
+} from './entorno.js';
 
 /** Límite de ventas del pequeño contribuyente por año; el de 2027, por cotejar con el Diario Oficial. */
 const LIMITES_DEL_PEQUENO_CONTRIBUYENTE = { '2026': 500285, '2027': 540307.5 };
@@ -29,9 +35,18 @@ export function borrarCarpeta(ruta: string = CARPETA_DE_DEMO): void {
   rmSync(exigirCarpetaDeDemo(ruta), { recursive: true, force: true });
 }
 
-/** La carpeta vacía, con la configuración de instalación de esta carga. */
+/** La carpeta vacía, con la configuración de instalación y el calendario de esta carga. */
 export function prepararCarpeta(calendario: CalendarioDeLaDemo): void {
   borrarCarpeta();
   mkdirSync(CARPETA_DE_ARCHIVOS, { recursive: true });
   writeFileSync(RUTA_DE_INSTALACION, `${JSON.stringify(configuracionDeInstalacion(calendario), null, 2)}\n`);
+  writeFileSync(RUTA_DEL_CALENDARIO, `${JSON.stringify(calendario)}\n`);
+}
+
+/** El calendario con que se cargó: la comprobación compara contra esas fechas. @throws BarreraDeDemo si falta. */
+export function leerCalendario(): CalendarioDeLaDemo {
+  if (!existsSync(RUTA_DEL_CALENDARIO)) {
+    throw new BarreraDeDemo('Falta el calendario de la carga: corra npm run demo:cargar -w servidor.');
+  }
+  return JSON.parse(readFileSync(RUTA_DEL_CALENDARIO, 'utf8')) as CalendarioDeLaDemo;
 }

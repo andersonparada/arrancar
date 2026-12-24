@@ -273,11 +273,11 @@ varilla y llaves (16,500) se venden de contado; pintura, cable y focos (7,800), 
 - **El comercio no carga IVA ni ISR en ningún mes, tampoco en enero;** si preguntan: esos pagos se dejaron fuera de la demo. Con impuestos al día (ISR 5,207.77 e IVA 1,066.50, de octubre a diciembre) el banco sería 40,022.61: el saldo **no se presenta como
   dinero libre ni como utilidad**.
 
-**Margen del mostrador en los cuatro meses**, como sale en «Ventas por producto» (no hay una pantalla con la ganancia total). Vendido 133,650.00; sin IVA, 119,330.36; costo 98,450.00; diferencia 20,880.36.
+**Margen del mostrador en los cuatro meses**, como sale en «Ventas por producto» (no hay una pantalla con la ganancia total). Vendido 133,650.00; sin IVA, 119,330.44; costo 98,450.00; diferencia 20,880.44.
 
 | Cemento | Varilla | Pintura | Cable | Foco | Llave |
 |---:|---:|---:|---:|---:|---:|
-| 8,462.14 | 3,260.71 | 3,001.43 | 2,860.00 | 1,862.14 | 1,433.93 |
+| 8,462.18 | 3,260.68 | 3,001.36 | 2,860.00 | 1,862.11 | 1,434.11 |
 
 El IVA se redondea por venta: las cifras exactas las fija `datos.ts` con las líneas reales.
 
@@ -467,7 +467,7 @@ vender varios lotes en una línea; cables y pantes; decir que lo de S-1 es silo 
 | 6–8 | Kardex del artículo vendido | La existencia bajó sola |
 | 8–11 | Por cobrar y Antigüedad de saldos | Quién debe los Q24,560.00; se cobra una parte |
 | 11–14 | Compra, recepción y Por pagar | De la factura del proveedor a la bodega y al pago |
-| 14–16 | **Ventas por producto** | Margen de cada artículo: el cemento deja Q8,462.14. Noviembre y diciembre se enseñan con dos consultas; no hay vista por mes |
+| 14–16 | **Ventas por producto** | Margen de cada artículo: el cemento deja Q8,462.18. Noviembre y diciembre se enseñan con dos consultas; no hay vista por mes |
 | 16–17 | Cierre de caja | Conteo y diferencia |
 
 **Si preguntan por los impuestos:** «Esos pagos se dejaron fuera de la demo».
@@ -514,7 +514,7 @@ ventas `0011` y core `0046`. **Un defecto de la aplicación no se arregla dentro
 | Paso | Qué | Depende | Commits |
 |---|---|---|---|
 | **DEMO-1** | Órdenes, barreras, bases, `demo:servir`, **prueba con un celular real**, calendario, identidades, cliente y las tres cuentas vacías con sus usuarios. **Hecho (2026-12-23), salvo el celular.** Decisiones: B2 rechaza además una conexión con parámetros; `demo:servir` compila la PWA con `vite build`, escucha solo en `127.0.0.1` y retiene una conexión, para que reponer y borrar se nieguen con ella abierta; soporte es `soportedemo`, con una contraseña al azar que no se guarda; el rol del dueño conserva el nombre «Propietario»; la sección fiscal rige «desde el inicio»; la siembra del superacceso pasó a `core/identidad/sembrar-superacceso.ts`. Pendientes: **prueba en un celular real (dueño)**, con `adb reverse tcp:3110 tcp:3110` desde Windows (lo explica `demo:servir`; desde Windows ya responde `localhost:3110`); en DEMO-2 y 3, asignar finca, grupos, cajas y bodegas a cada usuario, poner la configuración por empresa (tope directo, tarifas) y las funciones de Ventas y cobros, y revisar que quien autoriza como segunda persona pueda hacerlo recién creado y con la contraseña que le puso el dueño; las órdenes en `CLAUDE.md` las anota el coordinador | — | 1) barreras y bases; 2) servir y prueba del celular; 3) calendario e identidades; 4) cuentas, roles y usuarios |
-| **DEMO-3** | Comercio y su comprobación | 1 | 1) catálogos y saldos iniciales; 2) compras y ventas; 3) cobros, depósitos y caja; 4) comprobación |
+| **DEMO-3** | Comercio y su comprobación. **Hecho (2026-12-23)**, en `servidor/src/demo/comercio/`. Decisiones: los cuatro meses entran por la caja directa del sistema, con la bodega de la tienda; «Caja del mostrador», sus accesos (caja y bodega, para la cajera) y las cuatro funciones se ponen al final, para abrir el turno en vivo; el efectivo se deposita el último día que se abre de cada semana, salvo el del último día de todos; la carga inicial no se cierra; el margen de la tabla del punto 7 quedó con las líneas reales (24 ventas al mes, IVA redondeado por línea); la carga completa con dato alterado y venta en vivo de la cajera corre a pedido (`DEMO_COMPLETA=1`). Pendientes: el tope del cobro directo solo lo puede poner soporte (`configuracion.gestionar` es solo de superacceso) y la demo lo pone así, contra el «soporte solo da de alta» del punto 9; la hoja de cifras queda para DEMO-5; comprobar después de vender en vivo ya no cuadra (es lo esperado: `demo:reponer`) | 1 | 1) catálogos y saldos iniciales; 2) compras y ventas; 3) cobros, depósitos y caja; 4) comprobación |
 | **PL-IRTRA** | Paso de Planilla, fuera de DEMO: casilla `aplicaIrtra` por empresa (punto 18). **Hecho (2026-12-23).** Decisiones: igual que el INTECAP (nace encendida, sin vigencia; el motivo, de 10 a 300, solo se guarda apagada; el guardado exige `aplicaIrtra`); migración `0126`; apagada, no hay línea de IRTRA en recibos ni finiquitos ni entra en las cuotas omitidas; el aviso a la actividad agrícola sale de los datos patronales guardados, haya o no trabajadores, y no bloquea; quedan aclaradas las ayudas del factor de cuotas de Cultivos y de `param.irtra_pct` y `param.intecap_pct`. Pendientes: **confirmar el Acuerdo 3-2024 del IRTRA** (una persona, antes de enseñar la finca); las planillas y finiquitos calculados y sin aprobar conservan sus cifras hasta calcularse de nuevo (como con el INTECAP); la contingencia usa la casilla de hoy también para los períodos anteriores (como el INTECAP); DEMO-2 apaga la casilla de la finca | — | 1) servidor y migración; 2) pantalla |
 | **DEMO-2** | Finca y su comprobación | 1, 3 y PL-IRTRA | 1) catálogos, parcelas y saldos iniciales; 2) siembras, compras y cosechas; 3) cuadrilla, planillas y aguinaldo; 4) ventas, cobros e impuestos; 5) comprobación; 6) S-1 |
 | **DEMO-4** | Oficina y su comprobación | 1 y 2 | 1) nomenclatura, enlaces y apertura; 2) meses de A y su bandeja; 3) C; 4) cierres y comprobación; 5) B |

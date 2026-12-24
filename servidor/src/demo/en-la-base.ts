@@ -5,6 +5,7 @@ import { grupoConexiones } from '../modulos/core/base-datos/conexion.js';
 import { migrarModulos } from '../modulos/core/base-datos/migrador.js';
 import { sembrarSuperacceso } from '../modulos/core/identidad/sembrar-superacceso.js';
 import { definicionesModulos } from '../modulos/indice.js';
+import type { CalendarioDeLaDemo } from './calendario.js';
 import { cargarDemo, comprobar } from './carga.js';
 import { SesionesDeDemo } from './cliente.js';
 import { exigirAplicacionEnLaDemo } from './entorno.js';
@@ -33,16 +34,16 @@ async function conLaAplicacion(trabajo: (app: Awaited<ReturnType<typeof construi
 }
 
 /** Migra, siembra un soporte con una contraseña que nadie conoce, carga y comprueba. */
-export async function cargarEnLaBase(contrasena: string): Promise<void> {
+export async function cargarEnLaBase(contrasena: string, calendario: CalendarioDeLaDemo): Promise<void> {
   exigirAplicacionEnLaDemo(configuracion);
   const soporte = { usuario: 'soportedemo', contrasena: randomBytes(24).toString('base64url') };
   await migrarModulos(configuracion.DATABASE_URL_PROPIETARIO!, definicionesModulos);
   await conLaAplicacion(async (app) => {
     await sembrarSuperacceso({ ...soporte, urlDelPropietario: configuracion.DATABASE_URL_PROPIETARIO! });
-    await cargarDemo(app, { soporte, contrasena });
+    await cargarDemo(app, { soporte, contrasena }, calendario);
   });
 }
 
-export async function comprobarLaBase(contrasena: string): Promise<void> {
-  await conLaAplicacion((app) => comprobar(new SesionesDeDemo(app, contrasena)));
+export async function comprobarLaBase(contrasena: string, calendario: CalendarioDeLaDemo): Promise<void> {
+  await conLaAplicacion((app) => comprobar(new SesionesDeDemo(app, contrasena), calendario));
 }

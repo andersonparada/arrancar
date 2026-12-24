@@ -14,6 +14,7 @@ export const CARPETA_DEL_SERVIDOR = resolve(fileURLToPath(new URL('.', import.me
 export const CARPETA_DE_DEMO = resolve(CARPETA_DEL_SERVIDOR, 'almacenamiento-demo');
 export const CARPETA_DE_ARCHIVOS = resolve(CARPETA_DE_DEMO, 'archivos');
 export const RUTA_DE_INSTALACION = resolve(CARPETA_DE_DEMO, 'instalacion.json');
+export const RUTA_DEL_CALENDARIO = resolve(CARPETA_DE_DEMO, 'calendario.json');
 export const CARPETA_DEL_CLIENTE = resolve(CARPETA_DEL_SERVIDOR, '..', 'cliente');
 
 const SERVIDORES_LOCALES: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
