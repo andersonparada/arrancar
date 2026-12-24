@@ -73,7 +73,7 @@ export class GeneradorDeHecho {
 
   /**
    * @throws AltaPorContabilizar si una partida solo se arma sobre una vigente y el alta aún no se contabiliza;
-   * ReclasificacionAnteriorPorContabilizar si un cambio de concepto anterior del movimiento sigue sin contabilizar.
+   * ReclasificacionAnteriorPorContabilizar si un cambio de concepto o una corrección anterior del movimiento sigue así.
    */
   async generar(operador: Operador, pedido: Pedido): Promise<Generado> {
     const completadas = await this.completarTodas(pedido);

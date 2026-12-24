@@ -1,7 +1,11 @@
 import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import type { EventoParaRegla, OrigenDePartida } from '../../../dominio/hechos/plan-de-hecho.js';
-import { corrigeSinCambioContable } from '../../../dominio/hechos/reglas/bancos-movimientos.js';
+import {
+  corrigeSinCambioContable,
+  EVENTO_DE_RECLASIFICACION,
+} from '../../../dominio/hechos/reglas/bancos-movimientos.js';
 import type { Partida } from '../../../dominio/partida.js';
+import type { EventoConEstado } from '../../puertos/puertos-de-hechos.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 
 const CORRECCION = 'bancos.movimiento_corregido';
@@ -16,9 +20,16 @@ const reemplaza = (evento: EventoParaRegla): boolean =>
 /** Los que aún esperan se procesan después y corrigen ellos mismos lo que se asiente ahora. */
 const RESUELTOS: readonly (EstadoDeHecho | null)[] = ['contabilizado', 'sin_partida', 'anterior_al_inicio'];
 
+const reemplazaA = ({ evento, estado }: EventoConEstado, numero: number): boolean =>
+  REEMPLAZAN.some((nombre) => nombre === evento.nombre) &&
+  (evento.numero ?? 0) > numero &&
+  RESUELTOS.includes(estado) &&
+  reemplaza(evento);
+
 /**
- * Al reprocesar una corrección vieja (al rearmar o regenerar): si algo que llegó después ya quedó resuelto, la nota no
- * está como ella la dejó. Se mira el registro de eventos y no solo las partidas: lo eliminado no deja ninguna.
+ * Al reprocesar una corrección o un cambio de concepto viejo (también al rearmar o regenerar): si una corrección o una
+ * baja que llegó después ya quedó resuelta, la nota no está como él la dejó. Se mira el registro de eventos y no solo las
+ * partidas: lo eliminado no deja ninguna.
  */
 export async function reemplazadaDespues(
   { pendientes }: Pick<DependenciasDeHechos, 'pendientes'>,
@@ -27,8 +38,33 @@ export async function reemplazadaDespues(
 ): Promise<boolean> {
   if (numero === undefined) return false;
   const posibles = await pendientes.conDato(REEMPLAZAN, { llave: 'movimientoId', valor: documentoId });
-  return posibles.some(
-    ({ evento, estado }) => (evento.numero ?? 0) > numero && RESUELTOS.includes(estado) && reemplaza(evento),
+  return posibles.some((posterior) => reemplazaA(posterior, numero));
+}
+
+/** Los que dicen con qué conceptos queda la nota: cada cambio parte de cómo la dejó el anterior. */
+const DEJAN_CONCEPTOS: readonly string[] = [EVENTO_DE_RECLASIFICACION, CORRECCION];
+
+const SIN_CONTABILIZAR: readonly (EstadoDeHecho | null)[] = [null, 'pendiente', 'con_error'];
+
+/**
+ * Si un cambio de concepto o una corrección anterior de la nota sigue sin contabilizar y aún vale: no cuentan las
+ * correcciones que no cambian nada contable ni lo que algo posterior ya reemplazó.
+ */
+export async function hayAnteriorPorContabilizar(
+  { pendientes }: Pick<DependenciasDeHechos, 'pendientes'>,
+  { id }: Pick<EventoParaRegla, 'id'>,
+  { documentoId }: OrigenDePartida,
+): Promise<boolean> {
+  const nombres = [EVENTO_DE_RECLASIFICACION, ...REEMPLAZAN];
+  const todos = await pendientes.conDato(nombres, { llave: 'movimientoId', valor: documentoId });
+  const posicion = todos.findIndex(({ evento }) => evento.id === id);
+  const anteriores = posicion === -1 ? todos : todos.slice(0, posicion);
+  return anteriores.some(
+    ({ evento, estado }) =>
+      SIN_CONTABILIZAR.includes(estado) &&
+      DEJAN_CONCEPTOS.includes(evento.nombre) &&
+      reemplaza(evento) &&
+      !todos.some((posterior) => reemplazaA(posterior, evento.numero ?? 0)),
   );
 }
 

@@ -8355,4 +8355,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y en el reparto antes de deducir (respuesta del contador), la fecha del cambio de un soporte es la del cargo y lo usado se lleva
   por documento. El contador confirma que la regla de «Fecha» rige también en la devolución anterior a su nota; falta el
   representante (`docs/modulos/diseno-contabilidad.md`, «CT-ORI-n hecho»).
+  De su revisión: el cambio de concepto espera también a la corrección anterior de la nota que sigue sin contabilizar, y si
+  una corrección o una baja posterior ya quedó resuelta, el cambio viejo queda sin partida.
 

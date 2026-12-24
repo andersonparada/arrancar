@@ -5,11 +5,11 @@ import {
   reclasificacionDeOtroAnio,
   type LineaConSuCuenta,
 } from '../../../dominio/hechos/reclasificacion-de-otro-anio.js';
-import { EVENTO_DE_RECLASIFICACION } from '../../../dominio/hechos/reglas/bancos-movimientos.js';
 import type { Partida } from '../../../dominio/partida.js';
 import { ArmadorDeLineas } from './armador-de-lineas.js';
 import { CuentasSegunElOrigen, porAntiguedad } from './cuentas-segun-el-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
+import { hayAnteriorPorContabilizar, reemplazadaDespues } from './lo-posterior-de-la-nota.js';
 import { laMayor, type Hecho, type Resuelta } from './salida-resuelta.js';
 
 interface Movimiento {
@@ -28,11 +28,15 @@ export class ReclasificadorDeMovimiento {
 
   /** @throws FaltaEnlace, ReclasificacionAnteriorPorContabilizar */
   async completar(plan: PartidaPlanificada, { evento }: Hecho): Promise<Resuelta> {
+    // La partida de una corrección posterior ya trae el concepto final; y la de una baja, ninguno.
+    if (await reemplazadaDespues(this.dependencias, evento, plan.origen)) return { omitida: 'sin_partida' };
+    // Antes de mirar sus partidas: una corrección sin contabilizar puede ser la que aún no le ha dado ninguna.
+    if (await hayAnteriorPorContabilizar(this.dependencias, evento, plan.origen))
+      throw new ReclasificacionAnteriorPorContabilizar();
     const todas = await this.dependencias.origenes.vigentesDe(plan.origen);
     const vigentes = porAntiguedad(todas.filter((partida) => !partida.instantanea().deLoRecogido));
     // Sin partida del movimiento no hay qué reclasificar; si el alta está por contabilizarse, el generador la espera.
     if (vigentes.length === 0) return { partida: plan };
-    await this.exigirEnOrden(plan.origen.documentoId, evento.id);
     const movimiento = { plan, vigentes, cuentas: new CuentasSegunElOrigen(this.dependencias) };
     const noAntesDe = vigentes[0]!.fecha;
     const dia = await this.dependencias.calendario.primerDiaAbierto(laMayor(plan.fechaDelHecho, noAntesDe));
@@ -40,19 +44,6 @@ export class ReclasificadorDeMovimiento {
     if (quedoEn >= Number(dia.slice(0, 4)))
       return { partida: { ...plan, noAntesDe, lineas: await this.desdeSusCuentas(movimiento) } };
     return this.deOtroAnio(movimiento, quedoEn);
-  }
-
-  /**
-   * Cada cambio parte de cómo dejó el movimiento el anterior: si uno sigue sin hecho, pendiente o con error, los que
-   * llegaron después esperan.
-   */
-  private async exigirEnOrden(movimientoId: string, eventoId: string): Promise<void> {
-    const { pendientes } = this.dependencias;
-    const cambios = await pendientes.deDocumento([EVENTO_DE_RECLASIFICACION], movimientoId);
-    const posicion = cambios.findIndex(({ evento }) => evento.id === eventoId);
-    const anteriores = posicion === -1 ? cambios : cambios.slice(0, posicion);
-    const sinResolver = anteriores.some(({ estado }) => [null, 'pendiente', 'con_error'].includes(estado));
-    if (sinResolver) throw new ReclasificacionAnteriorPorContabilizar();
   }
 
   /** Lo que sale, según las partidas del movimiento; lo que entra queda como lo dijo la regla. */

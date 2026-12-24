@@ -9780,6 +9780,14 @@ línea de `ajustes_de_ejercicios_anteriores` y lo de balance va a su cuenta. El 
 `con_error`, los que llegaron después esperan con `reclasificacion_anterior_por_contabilizar` y se reprocesan en orden de
 llegada. Sin esto, el primero, al reprocesarse al final, movía saldos a un concepto por el que el movimiento ya no pasaba.
 
+**Con las correcciones de la nota (revisión de CT-ORI-n).** Editar una nota también cambia su concepto, así que dos reglas
+más:
+
+- Un cambio de concepto espera igual a una corrección anterior del movimiento que sigue sin hecho, `pendiente` o `con_error`
+  (no a la que no cambia nada contable).
+- Si una corrección con cambio contable, o una baja, posterior al cambio de concepto ya quedó resuelta, el cambio viejo queda
+  `sin_partida`: la partida de la corrección ya trae el concepto final. Tampoco detiene a los que llegaron después.
+
 **De la revisión de CT-ORI-m.** Cada uno se reprodujo con una prueba antes de corregirlo.
 
 - H11: primero la línea igual en todos los documentos y después el punto 5 (respuesta del contador, en «CT-ORI-m hecho»).
