@@ -45,10 +45,21 @@ const nota = (cambios = {}) =>
     fechaEmision: '2026-03-20',
     ...cambios,
   });
+import { CabidaEnMemoria } from '../../../pruebas/dobles-de-cabida.js';
 import { CargaInicialEnMemoria } from '../../../pruebas/dobles-de-saldos.js';
 
+const cabida = new CabidaEnMemoria();
+
 describe('AplicarAbonoRecibido: la nota se aplica sola a su factura', () => {
-  const aplicador = () => new AplicarAbonoRecibido({ documentos, consultas, aplicaciones, libro });
+  const aplicador = () =>
+    new AplicarAbonoRecibido({
+      documentos,
+      consultas,
+      aplicaciones,
+      libro,
+      cabida,
+      reloj: new RelojFijo('2026-04-01'),
+    });
 
   it('rebaja el cargo por el total de la nota, desde la fecha más reciente, y avisa a Libro de ventas', async () => {
     const cargo = factura();
@@ -94,6 +105,7 @@ describe('AplicarAbono: la aplicación a mano', () => {
       reloj: new RelojFijo('2026-04-01'),
       liberaciones: { ultima: async () => liberadoEl },
       cargaInicial: new CargaInicialEnMemoria(),
+      cabida,
     });
 
   it('reparte el saldo libre del abono entre varios cargos del cliente, todo o nada', async () => {

@@ -9,6 +9,7 @@ import { etiquetaDe, type DocumentoPorCobrar } from '../../../dominio/documento-
 import { exigirFechaDeSaldo } from '../../../dominio/saldo-a-favor.js';
 import { hayDeSaldoInicial } from '../../../dominio/fecha-de-inicio.js';
 import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
+import { exigirQueYaCaben } from '../../apoyo/saldo-reabierto.js';
 import { datosDelEvento } from '../../apoyo/ajustes/anular-el-ajuste.js';
 import { ajustadoDe, type DependenciasDeAjustes } from '../../apoyo/ajustes/dependencias-de-ajustes.js';
 import { ajusteDto, type AjusteDto } from '../../dto/ajuste.dto.js';
@@ -62,17 +63,22 @@ export class RegistrarAjuste extends CasoDeUsoConFuncion<PeticionDeAjuste, Ajust
       topeCentavos: await tope.topeDeDiferenciaMenorCentavos(operador),
       campo: 'monto',
     });
-    const fecha = await this.fechaDe(operador, pedido, documento);
+    const fecha = await this.fechaDe(operador, pedido, { documento, montoCentavos });
     const base = { id: crypto.randomUUID(), clienteId: documento.clienteId, documentoId: documento.id };
     return { ajuste: { ...base, montoCentavos, fecha, motivo, cobroId: null }, documento };
   }
 
-  private async fechaDe(operador: Operador, pedido: PeticionDeAjuste, documento: DocumentoPorCobrar): Promise<string> {
+  private async fechaDe(
+    operador: Operador,
+    pedido: PeticionDeAjuste,
+    { documento, montoCentavos }: { documento: DocumentoPorCobrar; montoCentavos: number },
+  ): Promise<string> {
     const hoy = await this.dependencias.reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
     exigirFechaDeSaldo(fecha, hoy, { documentos: [documento] });
     const deudaInicial = hayDeSaldoInicial([documento]);
     await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, deudaInicial });
+    await exigirQueYaCaben(this.dependencias.cabida, [{ cargoId: documento.id, montoCentavos }], { fecha, hoy });
     return fecha;
   }
 

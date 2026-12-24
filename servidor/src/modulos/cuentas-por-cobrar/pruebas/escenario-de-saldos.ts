@@ -1,3 +1,4 @@
+import { CabidaEnMemoria } from './dobles-de-cabida.js';
 import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
@@ -63,12 +64,14 @@ export class EscenarioDeSaldos {
       auditoria: this.auditoria,
       reloj: new RelojFijo(HOY_DE_SALDOS),
       liberaciones: { ultima: async () => this.saldoLibreDesde },
+      cabida: this.cabida,
       tope: { topeDeDiferenciaMenorCentavos: async () => 100 },
     };
   }
 
   /** El último día en que se quitó una aplicación o se anuló una devolución de los orígenes. */
   saldoLibreDesde: string | null = null;
+  readonly cabida = new CabidaEnMemoria();
 
   deDevolver() {
     return {

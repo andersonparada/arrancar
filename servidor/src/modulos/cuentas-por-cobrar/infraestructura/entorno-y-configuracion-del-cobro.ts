@@ -60,6 +60,13 @@ export class ConfiguracionDeCobrosEnElSistema implements ConfiguracionDeCobros, 
     return Math.round(tope * 100);
   }
 
+  anteUnaReapertura({ cuentaId, empresaId }: Operador): Promise<'avisar' | 'bloquear'> {
+    return configuracion.lector.obtener('cuentas-por-cobrar.cobros.fecha_anterior_a_una_anulacion', {
+      cuentaId,
+      empresaId,
+    });
+  }
+
   tratamientoDeAnticipos({ cuentaId, empresaId }: Operador): Promise<TratamientoDeAnticipos> {
     return configuracion.lector.obtener<TratamientoDeAnticipos>('libro-de-ventas.anticipos.tratamiento', {
       cuentaId,

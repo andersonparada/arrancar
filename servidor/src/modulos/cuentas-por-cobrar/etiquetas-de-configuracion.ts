@@ -2,6 +2,10 @@ import type { EtiquetasDeConfiguracion } from '../core/modulos-sistema/etiquetas
 
 /** Cómo se lee en pantalla cada opción de las variables de opciones fijas. */
 export const ETIQUETAS_DE_CUENTAS_POR_COBRAR: EtiquetasDeConfiguracion = {
+  'cuentas-por-cobrar.cobros.fecha_anterior_a_una_anulacion': {
+    avisar: 'Avisar y registrar',
+    bloquear: 'No registrarlo',
+  },
   'cuentas-por-cobrar.inventario.sin_existencia': {
     bloquear: 'Bloquear la venta',
     descarga_pendiente: 'Dejar por descargar',

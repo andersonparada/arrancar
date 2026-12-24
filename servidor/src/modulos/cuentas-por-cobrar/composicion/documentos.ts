@@ -18,6 +18,7 @@ import type { RepositorioDeDocumentos } from '../aplicacion/puertos/puertos-de-d
 import { DocumentosControlador } from '../http/documentos.controlador.js';
 import { rutasDeDocumentos } from '../http/documentos.rutas.js';
 import { CondicionesDeClientesDrizzle } from '../infraestructura/persistencia/condiciones-de-clientes.drizzle.js';
+import { CabidaDeMovimientosDrizzle } from '../infraestructura/persistencia/cabida-de-movimientos.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
 import { DatosDelLibroDrizzle } from '../infraestructura/persistencia/datos-del-libro.drizzle.js';
 import { FuncionesDeLaCarteraDrizzle } from '../infraestructura/persistencia/funciones-de-la-cartera.drizzle.js';
@@ -81,6 +82,8 @@ function recibirDocumento({ guardia, documentos, consultas, auditoria }: PiezasD
       consultas,
       aplicaciones: new RepositorioDeAplicacionesDrizzle(),
       libro: new LibroDeVentasEnMediador(),
+      cabida: new CabidaDeMovimientosDrizzle(),
+      reloj: dependenciasCompartidas().reloj,
     }),
   });
 }

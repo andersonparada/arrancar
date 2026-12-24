@@ -31,3 +31,11 @@ describe('diferencias menores', () => {
     });
   });
 });
+
+describe('diferencia perdonada en un saldo reabierto', () => {
+  it('no se registra con fecha anterior al día en que cabe', async () => {
+    e.cabida.reabiertoEl = '9999-01-01';
+    await expect(registrar(e.factura().id, '0.60')).rejects.toMatchObject({ codigo: 'fecha_de_aplicacion_invalida' });
+    expect(e.ajustes.lista).toEqual([]);
+  });
+});

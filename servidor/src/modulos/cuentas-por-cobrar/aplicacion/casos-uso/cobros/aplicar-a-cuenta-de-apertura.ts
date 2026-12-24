@@ -11,6 +11,7 @@ import type { AplicacionACargo } from '../../../dominio/reparto-de-abono.js';
 import { CargosDelCobro } from '../../apoyo/cobros/cargos-del-cobro.js';
 import { RECURSO_DE_COBROS } from '../../apoyo/cobros/dependencias-de-cobros.js';
 import type { DependenciasDeApertura } from '../../apoyo/cobros/dependencias-de-apertura.js';
+import { reaperturas } from '../../apoyo/saldo-reabierto.js';
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
 import { lineasEnCentavos } from '../../apoyo/cobros/peticion-de-cobro.js';
 import { CORRELATIVO_DE_COBROS_INTERNOS } from '../../apoyo/saldos-iniciales/dependencias-de-saldos-iniciales.js';
@@ -26,6 +27,8 @@ export interface PeticionDeApertura {
 }
 
 interface Revisado {
+  /** Las líneas con el día desde el que cuentan: el del cobro o, si el saldo se reabrió, el primero en que caben. */
+  fechadas: Array<AplicacionACargo & { fecha: string }>;
   motivo: string;
   fecha: string;
   lineas: AplicacionACargo[];
@@ -56,7 +59,7 @@ export class AplicarACuentaDeApertura extends CasoDeUsoConFuncion<PeticionDeAper
     const revisado = await this.revisar(operador, pedido);
     const cobro = await this.armar(pedido.clienteId, revisado);
     await this.guardar(cobro, revisado);
-    await this.dependencias.publicadorEventos.publicar([evento(operador, cobro, revisado.lineas)]);
+    await this.dependencias.publicadorEventos.publicar([evento(operador, cobro, revisado.fechadas)]);
     return detalleDelCobro(this.dependencias.lecturas, cobro.id);
   }
 
@@ -74,7 +77,12 @@ export class AplicarACuentaDeApertura extends CasoDeUsoConFuncion<PeticionDeAper
     exigirSoloSaldosIniciales([...cargos.values()].map(({ documento }) => documento));
     exigirQueCabenEnCadaCargo(cargos, { lineas, retenciones: [] });
     if (!cerrada) await this.exigirMovimientos(cargos);
-    return { motivo, fecha, lineas, cargos };
+    const reabiertos = await reaperturas(this.dependencias.cabida, lineas, hoy);
+    const fechadas = lineas.map((linea) => {
+      const desde = reabiertos.get(linea.cargoId);
+      return { ...linea, fecha: desde !== undefined && desde > fecha ? desde : fecha };
+    });
+    return { motivo, fecha, lineas, cargos, fechadas };
   }
 
   private async exigirMovimientos(cargos: ReadonlyMap<string, CargoParaCobrar>): Promise<void> {
@@ -109,13 +117,10 @@ export class AplicarACuentaDeApertura extends CasoDeUsoConFuncion<PeticionDeAper
     };
   }
 
-  private async guardar(cobro: CobroDeApertura, { lineas, cargos, motivo, fecha }: Revisado): Promise<void> {
+  private async guardar(cobro: CobroDeApertura, { fechadas, cargos, motivo }: Revisado): Promise<void> {
     const { cobros, auditoria } = this.dependencias;
     await cobros.agregar(cobro);
-    await cobros.agregarAplicaciones(
-      cobro,
-      lineas.map((linea) => ({ ...linea, fecha })),
-    );
+    await cobros.agregarAplicaciones(cobro, fechadas);
     const anterior = [...cargos.values()].map(({ documento, saldoCentavos }) => ({ ...documento, saldoCentavos }));
     await auditoria.registrar({
       recurso: RECURSO_DE_COBROS,
@@ -127,7 +132,7 @@ export class AplicarACuentaDeApertura extends CasoDeUsoConFuncion<PeticionDeAper
   }
 }
 
-const evento = (operador: Operador, cobro: CobroDeApertura, lineas: readonly AplicacionACargo[]): CobroRegistrado =>
+const evento = (operador: Operador, cobro: CobroDeApertura, fechadas: Revisado['fechadas']): CobroRegistrado =>
   new CobroRegistrado({
     cobroId: cobro.id,
     empresaId: operador.empresaId,
@@ -138,7 +143,7 @@ const evento = (operador: Operador, cobro: CobroDeApertura, lineas: readonly Apl
     montoCentavos: cobro.montoCentavos,
     movimientoId: null,
     destinoDelDinero: destinoDelDinero(cobro),
-    aplicaciones: lineas.map(({ cargoId, montoCentavos }) => ({ cargoId, montoCentavos, fecha: cobro.fecha })),
+    aplicaciones: fechadas,
     retenciones: [],
     saldoAFavorCentavos: 0,
     esAnticipo: false,

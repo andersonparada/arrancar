@@ -12,6 +12,7 @@ import {
   type CobroConSaldo,
 } from '../../../dominio/saldo-a-favor.js';
 import { exigirFechaDelSaldoAFavor } from '../../apoyo/fecha-desde-el-inicio.js';
+import { exigirQueYaCaben } from '../../apoyo/saldo-reabierto.js';
 import { cargosConDeuda } from '../../apoyo/saldo-a-favor/cargos-para-saldo.js';
 import {
   RECURSO_DE_CRUCES,
@@ -79,6 +80,7 @@ export class CruzarSaldo extends CasoDeUsoConFuncion<PeticionDeCruce, CobroConDe
     const fecha = pedido.fecha ?? hoy;
     exigirFechaDeSaldo(fecha, hoy, { hechos: [cobro.fecha], documentos: [documento] });
     await exigirFechaDelSaldoAFavor(this.dependencias, operador, { fecha, cobro, deudas: [documento] });
+    await exigirQueYaCaben(this.dependencias.cabida, lineas, { fecha, hoy });
     return { cobro, documentoId: documento.documentoId, montoCentavos: lineas[0]!.montoCentavos, fecha, motivo };
   }
 

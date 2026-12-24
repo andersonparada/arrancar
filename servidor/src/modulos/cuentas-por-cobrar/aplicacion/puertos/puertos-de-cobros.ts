@@ -110,6 +110,8 @@ export interface EntornoDelCobro {
 export interface ConfiguracionDeCobros {
   topeDelDirectoCentavos(operador: Operador): Promise<number>;
   tratamientoDeAnticipos(operador: Operador): Promise<TratamientoDeAnticipos>;
+  /** Qué hacer con un cobro fechado antes del día en que se reabrió el saldo que paga. */
+  anteUnaReapertura(operador: Operador): Promise<'avisar' | 'bloquear'>;
 }
 
 export interface AutorizacionPorConsumir {

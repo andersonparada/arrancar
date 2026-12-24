@@ -1,6 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Cobro, CobroNuevo } from '../../../dominio/cobros/cobro.js';
-import { fechaDeEfecto } from '../../../dominio/documento-por-cobrar.js';
 import { CobroRegistrado, destinoDelDinero } from '../../../dominio/cobros/eventos-de-cobros.js';
 import { fotoDeSaldos } from '../../../dominio/cobros/clases-de-recibo.js';
 import { exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
@@ -11,6 +10,7 @@ import { armarElCobro } from '../../apoyo/cobros/armar-el-cobro.js';
 import { ControlesDelDirecto } from '../../apoyo/cobros/controles-del-directo.js';
 import type { DependenciasDeCobrar } from '../../apoyo/cobros/dependencias-de-cobros.js';
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
+import { fechasDeEfecto, type FechasDeEfecto } from '../../apoyo/cobros/fechas-de-efecto.js';
 import { lineasEnCentavos, type PeticionDeCobro } from '../../apoyo/cobros/peticion-de-cobro.js';
 import { OrigenDelDinero } from '../../apoyo/cobros/origen-del-dinero.js';
 import type { NuevaAplicacionDeCobro } from '../../puertos/puertos-de-cobros.js';
@@ -18,16 +18,13 @@ import { RevisorDelCobro, type CobroRevisado } from '../../apoyo/cobros/revisor-
 import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 /** Cada línea con la fecha desde la que cuenta en su cargo. */
-function conFechaDeEfecto<L extends { cargoId: string }>(
-  fecha: string,
-  { cargos }: CobroRevisado,
+const conFechaDeEfecto = <L extends { cargoId: string }>(
+  { de }: FechasDeEfecto,
   lineas: readonly L[],
-): Array<L & { fecha: string }> {
-  return lineas.map((linea) => ({ ...linea, fecha: fechaDeEfecto(fecha, cargos.get(linea.cargoId)!.documento) }));
-}
+): Array<L & { fecha: string }> => lineas.map((linea) => ({ ...linea, fecha: de(linea.cargoId) }));
 
 type CobroSinEstado = Omit<Cobro, 'estado' | 'depositoDeEfectivoId' | 'rechazo'>;
-type CobroPorGuardar = CobroRevisado & { diferencias: DiferenciaRevisada[] };
+type CobroPorGuardar = CobroRevisado & { diferencias: DiferenciaRevisada[]; efecto: FechasDeEfecto };
 
 /**
  * Registra un cobro (§8.3 de cartera, §24.8-E y §24.10-F): el dinero que entregó un cliente, aplicado a sus cargos y
@@ -55,6 +52,7 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
 
   /**
    * @throws RecursoNoEncontrado si el cliente no existe; AccesoDenegado si cobra directo sin su permiso.
+   * @throws CobroAntesDeLaReapertura
    * @throws las reglas de cobros y anticipos (`dominio/cobros/errores-*`), las de aplicaciones y CobroDirectoSinSegundaPersona.
    */
   protected async correr(operador: Operador, pedido: PeticionDeCobro): Promise<CobroConDetalleDto> {
@@ -62,11 +60,21 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     exigirLineasValidas(lineas);
     const { publicadorEventos, lecturas } = this.dependencias;
     const revisado = await this.revisor.revisar(operador, pedido, lineas);
-    const diferencias = await this.ajustes.revisar(operador, pedido, revisado);
-    const { cobro, evento } = await this.guardar(operador, pedido, { ...revisado, diferencias });
+    const porGuardar = await this.fechar(operador, pedido, revisado);
+    const { cobro, evento } = await this.guardar(operador, pedido, porGuardar);
     await publicadorEventos.publicar([evento]);
-    await this.ajustes.guardar(operador, cobro, diferencias);
-    return detalleDelCobro(lecturas, cobro.id, revisado.avisos);
+    await this.ajustes.guardar(operador, cobro, porGuardar.diferencias);
+    return detalleDelCobro(lecturas, cobro.id, [...revisado.avisos, ...porGuardar.efecto.avisos]);
+  }
+
+  /** Las diferencias revisadas y desde qué día cuenta el cobro en cada cargo. */
+  private async fechar(operador: Operador, pedido: PeticionDeCobro, revisado: CobroRevisado): Promise<CobroPorGuardar> {
+    const revisadas = await this.ajustes.revisar(operador, pedido, revisado);
+    const { fecha, cargos, lineas, retenciones } = revisado;
+    const rebajas = [...lineas, ...retenciones, ...revisadas];
+    const efecto = await fechasDeEfecto(this.dependencias, operador, { fecha, cargos, rebajas });
+    const diferencias = revisadas.map((una) => ({ ...una, fecha: efecto.de(una.cargoId) }));
+    return { ...revisado, diferencias, efecto };
   }
 
   private async guardar(operador: Operador, pedido: PeticionDeCobro, revisado: CobroPorGuardar) {
@@ -79,7 +87,7 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     const cobro: CobroNuevo = armarElCobro({ pedido, revisado, cobroId, movimientoId, numero, saldos });
     if (pedido.forma === 'directo') await this.controlarElDirecto(operador, cobro, pedido);
     await cobros.agregar(cobro);
-    const aplicaciones = conFechaDeEfecto(cobro.fecha, revisado, revisado.lineas);
+    const aplicaciones = conFechaDeEfecto(revisado.efecto, revisado.lineas);
     await cobros.agregarAplicaciones(cobro, aplicaciones);
     await cobros.agregarRetenciones(cobro, revisado.retenciones);
     await this.avisarALibroDeVentas(operador, cobro, revisado);
@@ -134,9 +142,9 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
   private evento(
     operador: Operador,
     cobro: CobroSinEstado,
-    { revisado, aplicaciones }: { revisado: CobroRevisado; aplicaciones: NuevaAplicacionDeCobro[] },
+    { revisado, aplicaciones }: { revisado: CobroPorGuardar; aplicaciones: NuevaAplicacionDeCobro[] },
   ): CobroRegistrado {
-    const retenciones = conFechaDeEfecto(cobro.fecha, revisado, revisado.retenciones);
+    const retenciones = conFechaDeEfecto(revisado.efecto, revisado.retenciones);
     const aFavor = saldoAFavorDelCobro(cobro.montoCentavos, revisado.lineas);
     return new CobroRegistrado({
       cobroId: cobro.id,

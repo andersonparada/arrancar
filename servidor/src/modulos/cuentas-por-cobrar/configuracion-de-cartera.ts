@@ -41,4 +41,12 @@ export const CONFIGURACION_DE_CARTERA: readonly DefinicionConfiguracion[] = [
     predeterminado: 0,
     niveles: ['empresa'],
   }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.cobros.fecha_anterior_a_una_anulacion',
+    descripcion:
+      'Qué pasa con un cobro fechado antes del día en que se reabrió el saldo que paga (por un cobro o castigo anulado, un cheque rechazado o una recuperación).',
+    esquema: z.enum(['avisar', 'bloquear']),
+    predeterminado: 'avisar',
+    niveles: ['empresa', 'instalacion'],
+  }),
 ];

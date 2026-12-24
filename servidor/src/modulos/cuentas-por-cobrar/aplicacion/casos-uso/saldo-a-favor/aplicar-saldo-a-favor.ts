@@ -14,6 +14,7 @@ import {
   type CobroConSaldo,
 } from '../../../dominio/saldo-a-favor.js';
 import { exigirFechaDelSaldoAFavor } from '../../apoyo/fecha-desde-el-inicio.js';
+import { exigirQueYaCaben } from '../../apoyo/saldo-reabierto.js';
 import { cargosConDeuda } from '../../apoyo/saldo-a-favor/cargos-para-saldo.js';
 import type { DependenciasDeSaldoAFavor } from '../../apoyo/saldo-a-favor/dependencias-de-saldo-a-favor.js';
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
@@ -76,11 +77,8 @@ export class AplicarSaldoAFavor extends CasoDeUsoConFuncion<PeticionDeSaldoAFavo
     const fecha = pedido.fecha ?? hoy;
     const documentos = [...cargos.values()].map(({ documento }) => documento);
     exigirFechaDeSaldo(fecha, hoy, { hechos: [cobro.fecha], documentos });
-    await exigirFechaDelSaldoAFavor(this.dependencias, operador, {
-      fecha,
-      cobro,
-      deudas: documentos,
-    });
+    await exigirFechaDelSaldoAFavor(this.dependencias, operador, { fecha, cobro, deudas: documentos });
+    await exigirQueYaCaben(this.dependencias.cabida, lineas, { fecha, hoy });
     return { cobro, cargos, lineas, fecha };
   }
 

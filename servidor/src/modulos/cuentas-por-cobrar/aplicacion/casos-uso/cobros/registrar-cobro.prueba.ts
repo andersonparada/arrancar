@@ -234,3 +234,26 @@ describe('clase del recibo de un anticipo en la oficina (§24.8-I)', () => {
     expect(recibo.leyenda).toBe(TEXTOS_DEL_RECIBO[clase].leyenda);
   });
 });
+
+describe('cobro fechado antes de que se reabriera el saldo', () => {
+  const cobrar = () => {
+    const cargo = e.factura();
+    const pedido = e.pedido({ fecha: '2026-03-15', aplicaciones: [{ cargoId: cargo.id, monto: '112.00' }] });
+    return e.caso().ejecutar(operador, pedido);
+  };
+
+  it('conserva la fecha del recibo, se aplica desde que cabe y avisa', async () => {
+    e.cabida.reabiertoEl = '2026-03-20';
+    const cobro = await cobrar();
+    expect(cobro).toMatchObject({ fecha: '2026-03-15' });
+    expect(e.cobros.aplicaciones).toEqual([expect.objectContaining({ fecha: '2026-03-20' })]);
+    expect(cobro.avisos).toEqual([expect.stringContaining('se reabrió el 20/03/2026')]);
+  });
+
+  it('con la empresa en «bloquear» no se registra', async () => {
+    e.cabida.reabiertoEl = '2026-03-20';
+    e.configuracion.reapertura = 'bloquear';
+    await expect(cobrar()).rejects.toMatchObject({ codigo: 'cobro_antes_de_la_reapertura' });
+    expect(e.banco.depositos).toEqual([]);
+  });
+});
