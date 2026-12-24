@@ -73,7 +73,7 @@ describe('ningún total ni aviso sale de una cifra mal escrita', () => {
     );
 
     expect(frases).toEqual(['Es un pedido: no sale del inventario hasta entregarlo.', 'Hay cifras por revisar.']);
-    expect(vueltoTotal(pagos)).toBeNull();
+    expect(vueltoTotal(pagos, [])).toBeNull();
     const { texto } = montar(PagosDeLaVenta, { medios: [], tope: 9500, pagado: 0, exacto: true, modelValue: pagos });
     expect(texto()).toContain('Hay cifras por revisar');
     expect(texto()).not.toContain('Faltan');

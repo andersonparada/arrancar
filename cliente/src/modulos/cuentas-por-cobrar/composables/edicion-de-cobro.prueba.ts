@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  hayPagosPorRevisar,
   pagosPedidos,
   pagoVacio,
   problemaDelCobro,
   restantePorCobrar,
   sugerenciasDeRecibido,
   vueltoDelPago,
+  vueltoTotal,
   type MedioParaCobrar,
 } from './edicion-de-cobro';
 
@@ -89,5 +91,21 @@ describe('efectivo mal escrito en el mostrador (5N2)', () => {
 
   it('el monto mal escrito dice qué tiene', () => {
     expect(problemaDelCobro([pago({ monto: '300.001' })], medios)).toContain('2 decimales');
+  });
+});
+
+describe('«Recibe» que quedó escrito al cambiar de medio', () => {
+  const conTarjeta = (recibido: string) => ({ ...pagoVacio(1, 't', 5000), referencia: '123', recibido });
+
+  it.each(['-5', '1.234'])('%s no deja nada por revisar fuera de efectivo', (recibido) => {
+    expect(hayPagosPorRevisar([conTarjeta(recibido)], medios)).toBe(false);
+    expect(problemaDelCobro([conTarjeta(recibido)], medios)).toBeNull();
+    expect(hayPagosPorRevisar([{ ...conTarjeta(recibido), medioId: 'e' }], medios)).toBe(true);
+  });
+
+  it('no estorba el vuelto de la fila en efectivo ni da vuelto propio', () => {
+    const enEfectivo = { ...pagoVacio(2, 'e', 1000), recibido: '20' };
+    expect(vueltoTotal([conTarjeta('-5'), enEfectivo], medios)).toBe(1000);
+    expect(vueltoTotal([conTarjeta('100')], medios)).toBeNull();
   });
 });

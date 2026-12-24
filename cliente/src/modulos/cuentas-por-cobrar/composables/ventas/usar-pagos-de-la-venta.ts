@@ -14,7 +14,7 @@ export function usarPagosDeLaVenta(medios: () => MedioParaCobrar[]) {
   let siguiente = 1;
   const efectivo = () => medios().find((medio) => medio.esEfectivo) ?? medios()[0] ?? null;
   const pagado = computed(() => pagadoDe(pagos.value));
-  const porRevisar = computed(() => hayPagosPorRevisar(pagos.value));
+  const porRevisar = computed(() => hayPagosPorRevisar(pagos.value, medios()));
 
   /** Deja una sola fila en efectivo con ese monto; `0` la deja vacía para escribirlo. */
   function reiniciar(monto: number): void {

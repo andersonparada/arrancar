@@ -15,7 +15,7 @@ const props = defineProps<{ medios: MedioParaCobrar[]; tope: number; pagado: num
 const pagos = defineModel<PagoEnEdicion[]>({ required: true });
 const emit = defineEmits<{ agregar: [monto: number] }>();
 const restante = computed(() => props.tope - props.pagado);
-const porRevisar = computed(() => hayPagosPorRevisar(pagos.value));
+const porRevisar = computed(() => hayPagosPorRevisar(pagos.value, props.medios));
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(Math.abs(centavos)));
 </script>
 

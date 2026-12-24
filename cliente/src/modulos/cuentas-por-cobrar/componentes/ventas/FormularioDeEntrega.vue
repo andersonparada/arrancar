@@ -31,7 +31,7 @@ const motivoTexto = defineModel<string>('motivoTexto', { required: true });
 defineEmits<{ agregar: [monto: number] }>();
 
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(centavos));
-const porRevisar = computed(() => props.seCobra && hayPagosPorRevisar(pagos.value));
+const porRevisar = computed(() => props.seCobra && hayPagosPorRevisar(pagos.value, props.medios));
 const quedaDebiendo = computed(() =>
   props.venta.condicion === 'contado' || porRevisar.value ? 0 : props.falta - props.cobrado,
 );

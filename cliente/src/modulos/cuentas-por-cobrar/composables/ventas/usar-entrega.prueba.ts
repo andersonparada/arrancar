@@ -49,6 +49,20 @@ describe('abrir la entrega de un pedido de contado', () => {
     expect(entrega.carga.datos.value.avisoDeLotes).toBeNull();
   });
 
+  it('al cambiar de efectivo a otro medio, lo escrito en «Recibe» ya no cuenta', async () => {
+    const entrega = await abrir();
+    const [fila] = entrega.filas.pagos.value;
+    fila!.recibido = '-5';
+    expect(entrega.problema.value).toContain('Recibe');
+
+    fila!.medioId = 'transferencia';
+
+    expect(entrega.filas.porRevisar.value).toBe(false);
+    expect(entrega.problema.value).toBeNull();
+    fila!.monto = '60';
+    expect(entrega.problema.value).toContain('exactamente lo que falta');
+  });
+
   it('avisa si no se pudieron leer las existencias y el pedido lleva existencia', async () => {
     vi.spyOn(apiMostrador, 'existencias').mockRejectedValue(new Error('sin red'));
 

@@ -55,7 +55,7 @@ const boton = computed(() => {
   return textoDelBoton(eleccion.value, pagado, porRevisar ? null : enMonto(pagado));
 });
 /** En el celular el vuelto queda bajo los botones: se repite junto a ellos, para decirlo antes de cobrar. */
-const vuelto = computed(() => (llevaPagos(eleccion.value) ? vueltoTotal(filas.pagos.value) : null));
+const vuelto = computed(() => (llevaPagos(eleccion.value) ? vueltoTotal(filas.pagos.value, props.medios) : null));
 const cobrar = () => !problema.value && emit('cobrar', formulario.datos());
 </script>
 
