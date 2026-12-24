@@ -8183,3 +8183,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — Planilla PL-8b (control al pagar el finiquito).** No se paga un finiquito con un embargo que no se consideró o que
   cambió lo que se retiene: se anula la planilla y se calcula otra. No hay forma de saltarlo. Migraciones Planilla `0121` y `0122`. Del
   paso PL-8b sigue pendiente pagar las retenciones a terceros. Decisiones en `docs/modulos/diseno-planilla.md`, fila PL-8b.
+- **2026-12-23 — Ventas y cobros CXC-5d y CXC-6d, diseño decidido.** Al rebotar un cheque con dinero ya devuelto, lo devuelto queda como deuda del cliente, sin ser venta ni tener factura. «Con qué recibo se
+  cobra» y «tiene factura» pasan a ser reglas distintas. La fecha de inicio no se mueve si a ese corte había ventas con saldo, y nada reabre después una venta anterior. Primero CXC-6d A a D. Detalle en
+  `docs/modulos/diseno-ventas-y-caja.md`, «CXC-5d y CXC-6d: diseño (2026-12-23)».
