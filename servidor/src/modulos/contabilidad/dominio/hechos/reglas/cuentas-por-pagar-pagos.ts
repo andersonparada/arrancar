@@ -61,6 +61,13 @@ function lineasDelPago(
   return delCheque && !delInicio ? { lineas, lineasSiLlegaTarde: conHaber(YA_SALIO) } : { lineas };
 }
 
+/** La cuenta bancaria del cheque de apertura cuyo pago se asentó contra la transitoria; `null` en los demás pagos. */
+export function chequeQueNoBajoElBanco(alta: EventoParaRegla, { fechaDeInicio }: ContextoDeReglas): string | null {
+  const datos = datosDelEvento<EventosDominio['cuentas-por-pagar.pago_registrado']>(alta);
+  if (datos.forma !== 'cheque_de_apertura') return null;
+  return datos.fecha < fechaDeInicio || datos.chequeYaDesligado ? datos.cuentaBancariaId : null;
+}
+
 /**
  * Un pago a un proveedor: baja Proveedores por lo que se pagó, en quetzales (`montoEnQuetzalesCentavos`; `montoCentavos` viene en la moneda de los cargos) y sale del banco, de los pagos por aplicar, del efectivo
  * para pagos, de la puente de apertura o, en la corrección de un error, de la transitoria `apertura_por_regularizar`

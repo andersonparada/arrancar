@@ -9438,9 +9438,15 @@ Cuentas por pagar, Caja chica, Cuentas por liquidar, recepciones de Inventarios 
 - Cierre: la explicación sale de las contrarias posteriores al corte de lo que el módulo olvida en todos los cortes (no de las compras, que van por fecha), no se limita al ejercicio, dice cuánto falta explicar y el motivo que propone llega escrito en la ventana, para cambiarlo.
 - Al mover el inicio hacia adelante, `CancelarAperturas` busca las compras anuladas sin partida hasta la fecha nueva.
 
+#### Correcciones de la revisión
+
+- **Lo que llegó después no se deshace.** Al reprocesar una anulación o reapertura vieja, ni la cancelación ni las accesorias toman partidas de un evento con `numero` mayor: el comprobante, el gasto y el retiro conservan su id al volver a asignarse o liquidarse (`partidas-del-momento.ts`). Las correcciones siguen como antes.
+- **Registrada tarde y anulada** vale también para el comprobante de Caja chica anulado y el gasto de Cuentas por liquidar anulado (`ALTAS_QUE_SE_ANULAN`): el alta pasa a `anterior_al_inicio` y la anulación se asienta como la de una recogida. El ajuste anulado con fecha anterior a F también vuelve a `pendiente` al rearmar.
+- **Cheque de apertura ligado contra la transitoria y anulado en Cuentas por pagar** (criterio contable de la revisión): la partida del pago se queda y se asienta Debe Banco / Haber Proveedores con la fecha del inverso o, sin inverso, el día de anularlo. La transitoria conserva su Haber y la salda el contador. Queda marcada como de lo recogido, así que al rearmar se anula y se vuelve a evaluar.
+
 #### Pendientes
 
-- **Cheque de apertura anterior a F ligado con la apertura armada (o vuelto a ligar) y después anulado**, desde Cuentas por pagar o desde Bancos: Bancos anula el cheque y la contabilidad devuelve la deuda pero no devuelve el dinero al banco, porque ese pago no lo bajó. La cuadratura del banco lo muestra por el monto del cheque. Ya pasaba antes de h2; falta que `contador-guatemala` fije la partida.
-- Pruebas de la sección 10 sin escribir: la 13 de punta a punta (gasto pagado con cheque, comprobante, gasto de Cuentas por liquidar y recepción, con y sin recálculo), la 14 con sus fechas de enero y marzo, la 16 (cheque sin inverso y pago a la cuenta de apertura), de la 15 el rearme y la compra anulada después, de la 17 el caso de diciembre; descarte a gasto en ejercicio cerrado y las dos notas sin marca.
+- **Obligatorio en CT-ORI-h3:** cheque de apertura ya desligado y anulado solo desde Bancos: Debe Banco / Haber transitoria. Hoy la contabilidad no asienta nada y solo se ve en la cuadratura del banco.
+- Pruebas de la sección 10 sin escribir por la API: de la 13, el gasto de Cuentas por liquidar y la recepción (la recepción con recálculo está en los casos de uso); de la 14, el ajuste arrastrado por un pago anulado sin inverso; de la 16, el pago a la cuenta de apertura (está su fila en los casos de uso); de la 17, el caso de diciembre; descarte a gasto en ejercicio cerrado y las dos notas sin marca.
 - `cultivos.aplicacion_anulada` se asienta con partida accesoria y no pasa por el detalle visible: verlo en CT-ORI-q.
 - h3.

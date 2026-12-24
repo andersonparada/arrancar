@@ -11,6 +11,7 @@ import type { AnulacionDeLoRecogidoPorRevisar } from '../../../dominio/hechos/er
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
+import { vigentesDelMomento } from './partidas-del-momento.js';
 
 export interface PorAnular extends Anulando {
   /** El día de la anulación, nunca antes del inicio contable. */
@@ -46,7 +47,8 @@ export class AsentadorDeContraria {
    * @throws FaltaEnlace y los demás errores de una partida: quien llama deshace también las reversas.
    */
   async asentar(operador: Operador, anulando: PorAnular, contraria: Contraria): Promise<void> {
-    const vigentes = await this.dependencias.origenes.vigentesDe(anulando.cancelacion.origen);
+    const { cancelacion, evento } = anulando;
+    const vigentes = await vigentesDelMomento(this.dependencias, cancelacion.origen, evento.numero);
     const accesorias = vigentes.filter((partida) => !partida.instantanea().deLoRecogido);
     await this.reversar(operador, { anulando, partidas: accesorias });
     // Una anulación que llega en dos eventos deja una sola contraria.

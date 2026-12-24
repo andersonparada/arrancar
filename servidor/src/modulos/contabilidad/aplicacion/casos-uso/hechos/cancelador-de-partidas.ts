@@ -8,11 +8,14 @@ import { ContabilizadorDePartida } from '../partidas/contabilizador-de-partida.j
 import { RECURSO_DE_PARTIDAS } from '../partidas/dependencias-de-partidas.js';
 import { AjustadorDeReversa } from './ajustador-de-reversa.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
+import { vigentesDelMomento } from './partidas-del-momento.js';
 
 /** El evento que deshace la partida: su id y su nombre (el motivo que queda en la partida y en la auditoría). */
 export interface CausaDeLaCancelacion {
   eventoId: string;
   nombre: string;
+  /** El orden de llegada del evento: lo que nació de uno posterior no se deshace con él. */
+  numero?: number;
 }
 
 /**
@@ -41,14 +44,14 @@ export class CanceladorDePartidas {
     operador: Operador,
     datos: { plan: CancelacionPlanificada; causa: CausaDeLaCancelacion },
   ): Promise<number> {
-    const vigentes = await this.propiasDe(datos.plan);
+    const vigentes = await this.propiasDe(datos.plan, datos.causa.numero);
     for (const partida of vigentes) await this.deshacer(operador, { partida, ...datos });
     return vigentes.length;
   }
 
   /** La que quitó lo que recogió la apertura se queda: solo la anula un rearme (CT-ORI-h). */
-  private async propiasDe({ origen }: CancelacionPlanificada): Promise<Partida[]> {
-    const vigentes = await this.dependencias.origenes.vigentesDe(origen);
+  private async propiasDe({ origen }: CancelacionPlanificada, numero?: number): Promise<Partida[]> {
+    const vigentes = await vigentesDelMomento(this.dependencias, origen, numero);
     return vigentes.filter((partida) => !partida.instantanea().deLoRecogido);
   }
 
@@ -110,9 +113,10 @@ export class CanceladorDePartidas {
 
   private async ajustesDe(partida: Partida, plan: CancelacionPlanificada) {
     const declarado = plan.cancelacion.ajustes?.periodoDeclarado ?? false;
-    const bancoALaTransitoria = plan.cancelacion.ajustes?.bancoALaTransitoria;
+    const { bancoALaTransitoria, transitoriaAlBanco } = plan.cancelacion.ajustes ?? {};
     const cerrados = await this.dependencias.calendario.ejerciciosCerrados();
-    return { ivaDeUnaDeclaracion: declarado, ejercicioCerrado: cerrados.has(partida.ejercicio), bancoALaTransitoria };
+    const ejercicioCerrado = cerrados.has(partida.ejercicio);
+    return { ivaDeUnaDeclaracion: declarado, ejercicioCerrado, bancoALaTransitoria, transitoriaAlBanco };
   }
 
   private periodoDe(partida: Partida) {

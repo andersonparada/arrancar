@@ -1,10 +1,15 @@
 /**
- * CT-ORI-h2 con Cuentas por pagar: anular un pago y su compra anteriores al inicio con la apertura armada, y ligar,
- * x Proveedores y el banco cuadrados (V-1, V-4). Las pruebas van en
+ * CT-ORI-h2 con Cuentas por pagar: ligar, desligar, volver a ligar y anular un cheque de apertura con la apertura armada
+ * deja Proveedores y el banco cuadrados (V-1, V-4). Las pruebas van en
  * orden y comparten la empresa.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { crearCuentaDeDetalle, fijarElInicioDeLaEmpresa, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
+import {
+  crearCuentaDeDetalle,
+  diferenciasDeCadaMes,
+  fijarElInicioDeLaEmpresa,
+  saldoDeLaCuenta,
+} from './soporte/contabilidad-de-modulos.js';
 import { ligarCheque, posfechado, saldoEnContrasena } from './soporte/cuentas-por-pagar-cheques-de-apertura.js';
 import { EscenarioDePagos, RUTA_DE_PAGOS } from './soporte/cuentas-por-pagar-pagar.js';
 import { MODULOS_DE_CUENTAS_POR_PAGAR } from './soporte/cuentas-por-pagar.js';
@@ -109,5 +114,21 @@ describe('un cheque de apertura ligado, desligado y vuelto a ligar con la apertu
 
     expect(await saldoDeLaCuenta(cuentas.banco)).toBe(banco);
     expect(await diferenciasDeHoy()).toEqual([]);
+  });
+
+  it('anularlo devuelve el dinero al banco y la deuda, y armar otra vez cuadra todos los meses', async () => {
+    const banco = await saldoDeLaCuenta(cuentas.banco);
+    exigir(await e.propietario().post(`${RUTA_DE_PAGOS}/${pagoId}/anular`, { motivo: 'El cheque se anuló' }));
+    await reprocesar();
+
+    expect(await saldoDeLaCuenta(cuentas.banco)).toBe(banco + 70_000);
+    expect(await diferenciasDeHoy()).toEqual([]);
+
+    exigir(await e.propietario().post(carga('/reabrir'), { motivo: 'Corregir' }));
+    exigir(await e.propietario().post(carga('/cerrar'), { motivo: 'Lista otra vez' }));
+    await reprocesar();
+
+    const porMes = await diferenciasDeCadaMes(e.propietario(), INICIO);
+    expect(porMes.filter((una) => !una.includes(' 1.4 '))).toEqual([]);
   });
 });

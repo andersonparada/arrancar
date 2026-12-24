@@ -8198,5 +8198,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23, CT-ORI-h2 hecho.** Anular en Cuentas por pagar, Caja chica, Cuentas por liquidar o las recepciones de Inventarios algo que la
   apertura traía asienta su partida con la fecha de la anulación; corregidos el cheque de apertura que rebajaba el banco dos veces y el
   documento asignado después del corte que la apertura olvidaba; la revisión del cierre explica la diferencia del mes intermedio y propone el
-  motivo; mover el inicio hacia adelante reabre las compras anuladas sin partida. Sin migraciones. Pendientes: h3, el cheque de apertura
-  ligado tarde y anulado, y las pruebas que lista `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h2 hecho (2026-12-23)».
+  motivo; mover el inicio hacia adelante reabre las compras anuladas sin partida. Sin migraciones. Corregido tras la revisión: reprocesar una
+  anulación ya no deshace lo registrado después; un comprobante o gasto registrado tarde y anulado cuenta una sola vez al rearmar; y anular un
+  cheque de apertura ligado contra la transitoria devuelve el dinero al banco. Pendientes: h3 (que incluye el cheque desligado y anulado solo
+  desde Bancos) y las pruebas que lista `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h2 hecho (2026-12-23)».

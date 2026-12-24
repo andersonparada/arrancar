@@ -84,6 +84,8 @@ export interface AjustesDeReversa {
   periodoDeclarado: boolean;
   /** Lo que salió del banco sigue fuera de él (cheque desligado): la reversa no lo devuelve, va a la transitoria. */
   bancoALaTransitoria?: boolean;
+  /** Lo que un cheque ligado tarde llevó a la transitoria vuelve al banco: el id de su cuenta bancaria. */
+  transitoriaAlBanco?: string;
 }
 
 /** Cómo se deshace lo ya contabilizado de un origen. */

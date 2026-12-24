@@ -7,10 +7,14 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { EscenarioDeComprobantes, RUTA_DE_CAJA_CHICA } from './soporte/caja-chica-comprobantes.js';
 import { MODULOS_DE_CAJA_CHICA } from './soporte/caja-chica-fondos.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
-import { crearCuentaDeDetalle, fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
+import {
+  crearCuentaDeDetalle,
+  diferenciasDeCadaMes,
+  fijarElInicioDeLaEmpresa,
+} from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { HOY } from './soporte/escenario-de-documentos.js';
-import { revisar } from './soporte/escenario-de-cierre-mensual.js';
+import { HOY, RUTA_DOCUMENTOS } from './soporte/escenario-de-documentos.js';
+import { cerrarMes, reabrirMes, revisar } from './soporte/escenario-de-cierre-mensual.js';
 import { enlazarRol, iniciarContabilidad, RUTA_DE_HECHOS } from './soporte/escenario-de-hechos-api.js';
 
 const EMPRESA_DESDE = '2026-08-01';
@@ -22,6 +26,8 @@ let e: EscenarioDeComprobantes;
 let fondoId: string;
 let asignado: string;
 let enBandeja: string;
+let deVuelta: string;
+let conCompraAnulada: { documentoId: string };
 
 const exigir = (respuesta: { estado: number; cuerpo: any }, estado = 200): any => {
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(estado);
@@ -50,8 +56,8 @@ async function enlazarCuentas(): Promise<void> {
 
 beforeAll(async () => {
   e = await EscenarioDeComprobantes.preparar(entorno, 'recogidocaja', [...MODULOS_DE_CAJA_CHICA, 'contabilidad']);
-  await fijarElInicioDeLaEmpresa(e.caja.cuenta, INICIO);
-  fondoId = (await e.abrirFondo('Fondo de la finca', { monto: '3000.00' })).id;
+  await fijarElInicioDeLaEmpresa(e.caja.cuenta, EMPRESA_DESDE);
+  fondoId = (await e.abrirFondo('Fondo de la finca', { monto: '9000.00' })).id;
   // El fondo se abre hoy: se le atrasa la apertura para que sus compras sean anteriores al inicio.
   await comoPropietario('update caja_chica.fondos set fecha_de_apertura = $2 where empresa_id = $1', [
     e.caja.cuenta.empresaId,
@@ -60,11 +66,17 @@ beforeAll(async () => {
   const primero = await e.registrarEnElLibro({ fechaEmision: EMISION });
   asignado = (await e.enLaBandeja(primero.documentoId)).id;
   await e.asignarBien(fondoId, [{ comprobanteId: asignado }]);
+  const tercero = await e.registrarEnElLibro({ fechaEmision: EMISION });
+  deVuelta = (await e.enLaBandeja(tercero.documentoId)).id;
+  conCompraAnulada = await e.registrarEnElLibro({ fechaEmision: EMISION });
+  const cuarto = (await e.enLaBandeja(conCompraAnulada.documentoId)).id;
+  await e.asignarBien(fondoId, [{ comprobanteId: deVuelta }, { comprobanteId: cuarto }]);
   const segundo = await e.registrarEnElLibro({ fechaEmision: EMISION });
   enBandeja = (await e.enLaBandeja(segundo.documentoId)).id;
-  await iniciarContabilidad(e.libro, INICIO);
-  await enlazarCuentas();
   exigir(await e.propietario().post(carga('/cerrar'), { motivo: 'Lista' }));
+  await iniciarContabilidad(e.libro, INICIO, 'posterior');
+  await enlazarCuentas();
+  exigir(await e.propietario().post('/api/contabilidad/inicio/aperturas', {}));
   await reprocesar();
 });
 
@@ -100,5 +112,68 @@ describe('devolver a la bandeja un comprobante que recogió la apertura', () => 
     await reprocesar();
 
     expect(await diferenciasDeHoy()).toEqual([]);
+  });
+});
+
+const devolver = async (comprobanteId: string) => {
+  const ruta = `${RUTA_DE_CAJA_CHICA}/comprobantes/${comprobanteId}/devolver-a-la-bandeja`;
+  exigir(await e.propietario().post(ruta, { motivo: 'No era de este fondo' }));
+};
+
+async function armarOtraVez(): Promise<void> {
+  exigir(await e.propietario().post(carga('/reabrir'), { motivo: 'Corregir' }));
+  exigir(await e.propietario().post(carga('/cerrar'), { motivo: 'Lista otra vez' }));
+  await reprocesar();
+}
+
+/** Sin la cuenta del banco (`1.4`), cuyo depósito de preparación no se contabiliza. */
+const diferenciasPorMes = async () =>
+  (await diferenciasDeCadaMes(e.propietario(), INICIO)).filter((una) => !una.includes(' 1.4 '));
+
+/** Un vale del 20 de agosto, anterior al inicio, registrado con la apertura armada y anulado después. */
+async function valeTardioAnulado(antesDeAnular: () => Promise<unknown> = async () => undefined): Promise<void> {
+  const vale = exigir(await e.registrarVale(fondoId, { fecha: '2026-08-20' }), 201);
+  await antesDeAnular();
+  const ruta = `${RUTA_DE_CAJA_CHICA}/comprobantes/${vale.comprobantes[0].id}/anular`;
+  exigir(await e.propietario().post(ruta, { motivo: 'El gasto no se hizo' }));
+  await reprocesar();
+}
+
+describe('lo que pasa después con el mismo comprobante', () => {
+  it('devuelto y asignado otra vez, al armar de nuevo conserva la asignación nueva en todos los meses', async () => {
+    await devolver(deVuelta);
+    await e.asignarBien(fondoId, [{ comprobanteId: deVuelta, fecha: '2026-09-10' }]);
+    await reprocesar();
+
+    await armarOtraVez();
+
+    expect(await diferenciasPorMes()).toEqual([]);
+  });
+
+  it('anular la compra de un comprobante recogido devuelve el dinero al fondo', async () => {
+    const ruta = `${RUTA_DOCUMENTOS}/${conCompraAnulada.documentoId}/anular`;
+    exigir(await e.propietario().post(ruta, { causa: 'error_de_captura', motivo: 'No era' }));
+    await reprocesar();
+
+    expect(await diferenciasDeHoy()).toEqual([]);
+    await armarOtraVez();
+    expect(await diferenciasPorMes()).toEqual([]);
+  });
+
+  it('un vale registrado tarde y anulado entra en la apertura nueva con su contraria', async () => {
+    await valeTardioAnulado();
+
+    await armarOtraVez();
+
+    expect(await diferenciasPorMes()).toEqual([]);
+  });
+
+  it('lo mismo si el mes del inicio estaba cerrado al anularlo', async () => {
+    await valeTardioAnulado(async () => exigir(await cerrarMes(e.propietario(), 9, { motivo: 'Prueba' })));
+    exigir(await reabrirMes(e.propietario(), 9));
+
+    await armarOtraVez();
+
+    expect(await diferenciasPorMes()).toEqual([]);
   });
 });

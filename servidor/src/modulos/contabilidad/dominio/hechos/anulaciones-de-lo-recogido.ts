@@ -85,3 +85,43 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   ),
   'planilla.retiro_anulado',
 ];
+
+/** El alta que una anulación deja sin partida cuando se cancela, y con qué se reconoce que anuló y no devolvió. */
+export interface AltaQueSeAnula {
+  alta: string;
+  anulacion: string;
+  /** El dato que identifica el documento en los dos eventos. */
+  llave: string;
+  /** Sin ella, toda anulación cuenta: lo devuelto a la bandeja lo trae la apertura sin asignar y no se cuenta. */
+  soloSi?: { dato: string; valor: string };
+}
+
+/** Lo que el módulo que informa cuenta por fecha: registrado tarde y anulado, la apertura nueva lo trae. */
+export const ALTAS_QUE_SE_ANULAN: readonly AltaQueSeAnula[] = [
+  {
+    alta: 'libro-de-compras.documento_registrado',
+    anulacion: 'libro-de-compras.documento_anulado',
+    llave: 'documentoId',
+  },
+  {
+    alta: 'caja-chica.comprobante_asignado',
+    anulacion: 'caja-chica.comprobante_quitado',
+    llave: 'comprobanteId',
+    soloSi: { dato: 'motivo', valor: 'anulado' },
+  },
+  {
+    alta: 'cuentas-por-liquidar.gasto_asignado',
+    anulacion: 'cuentas-por-liquidar.gasto_quitado',
+    llave: 'gastoId',
+    soloSi: { dato: 'volvioALaBandeja', valor: 'false' },
+  },
+];
+
+/**
+ * Las anulaciones que, deshechas sus partidas al rearmar la apertura, se vuelven a evaluar en vez de quedar como
+ * anteriores al inicio: la apertura nueva trae lo que anularon.
+ */
+export const SE_VUELVEN_A_ASENTAR: readonly string[] = [
+  ...ALTAS_QUE_SE_ANULAN.map(({ anulacion }) => anulacion),
+  'cuentas-por-pagar.ajuste_anulado',
+];
