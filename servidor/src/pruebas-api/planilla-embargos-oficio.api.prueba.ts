@@ -3,7 +3,6 @@
  * referencia guardada, el beneficiario de lo retenido para un tercero y el relleno de las órdenes que ya existían.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { crearTerceroDePrueba } from './soporte/escenario-de-contratos.js';
@@ -84,28 +83,6 @@ describe('el oficio de un embargo', () => {
     expect(total.cuerpo.error).toMatchObject({ codigo: 'oficio_con_nuevo_total' });
     expect(total.cuerpo.error.mensaje).toContain('Q50.00');
     expect(aumento.cuerpo.orden.queTraeElOficio).toBe('solo_el_aumento');
-  });
-
-  it('ningún embargo entra sin su fila, ni una orden vuelve a quedar sin completar', async () => {
-    const creado = await crear(empresa, { expediente: '7' });
-    const fila = await filaDeLaOrden(creado.cuerpo.id);
-    const como = (texto: string) =>
-      comoUsuario({ cuenta: empresa.cuenta, usuarioId: fila.creado_por as string }, (sql) => sql(texto, []));
-
-    await expect(
-      comoPropietario(
-        `insert into planilla.descuentos_programados (empresa_id, cuenta_id, trabajador_id, localidad_id,
-           grupo_de_pago_id, concepto_id, clase, forma, cuota, fecha_de_inicio, fecha_de_notificacion, juzgado,
-           expediente, en_la_liquidacion, beneficiario_tercero_id)
-         select empresa_id, cuenta_id, trabajador_id, localidad_id, grupo_de_pago_id, concepto_id, clase, forma, cuota,
-           fecha_de_inicio, fecha_de_notificacion, juzgado, expediente, en_la_liquidacion, beneficiario_tercero_id
-           from planilla.descuentos_programados where id = $1`,
-        [creado.cuerpo.id],
-      ),
-    ).rejects.toThrow(/embargo_sin_(orden|usuario)/);
-    await expect(
-      como(`update planilla.ordenes_de_embargo set por_completar = true where descuento_id = '${creado.cuerpo.id}'`),
-    ).rejects.toThrow(/orden_incompleta/);
   });
 });
 

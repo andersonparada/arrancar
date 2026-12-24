@@ -15436,7 +15436,8 @@ exigida (`embargo_sin_orden`, `orden_incompleta`, `datos_de_alimentos_no_concuer
 `planilla.referencias_de_embargo`. Alta, edición y Excel piden los datos del oficio y de los alimentos; los préstamos de
 tercero, las cuotas sindicales y los otros voluntarios nuevos exigen beneficiario; los eventos usan la referencia guardada.
 La carga de la demo no registra retenciones a terceros: no cambió. Pruebas: `datos-del-oficio.prueba.ts`,
-`planilla-embargos-oficio.api.prueba.ts` y `planilla-embargos-ordenes.api.prueba.ts`.
+`planilla-embargos-oficio.api.prueba.ts`, `planilla-embargos-ordenes.api.prueba.ts` y
+`planilla-embargos-candados-del-alta.api.prueba.ts`.
 
 Decisiones al programar:
 
