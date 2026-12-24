@@ -186,6 +186,8 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
       montoCentavos: 1000,
       registradoPor: 'Ana',
       autorizadoPor: 'Berta',
+      delDueno: false,
+      hojaArchivada: false,
       fechaDeAnulacion: null,
       ...cambios,
     });

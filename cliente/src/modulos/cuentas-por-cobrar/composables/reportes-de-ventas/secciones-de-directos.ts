@@ -71,6 +71,7 @@ const COLUMNAS_DE_DEVOLUCION = [
   texto('recibio', 'Recibió el dinero'),
   texto('registro', 'Registró'),
   texto('autorizo', 'Autorizó'),
+  texto('hoja', 'Hoja firmada'),
   texto('autorizante', 'Sobre quien autorizó'),
   dinero('monto', 'Monto'),
   fecha('anulada', 'Anulada'),
@@ -88,8 +89,10 @@ function autorizanteDe({ autorizador }: DevolucionDelEfectivo, enFecha: Fecha): 
     .join('; ');
 }
 
-const autorizoDe = ({ autorizadoPor, autoaprobada }: DevolucionDelEfectivo): string | null =>
-  autoaprobada ? `${autorizadoPor ?? ''} (autoaprobada)`.trim() : autorizadoPor;
+function autorizoDe({ autorizadoPor, autoaprobada, delDueno }: DevolucionDelEfectivo): string | null {
+  if (delDueno) return `${autorizadoPor ?? ''} (dueño, sin otra persona)`.trim();
+  return autoaprobada ? `${autorizadoPor ?? ''} (autoaprobada)`.trim() : autorizadoPor;
+}
 
 const devoluciones = (lista: DevolucionDelEfectivo[], enFecha: Fecha) =>
   filasDe(lista, (d) => ({
@@ -104,6 +107,7 @@ const devoluciones = (lista: DevolucionDelEfectivo[], enFecha: Fecha) =>
     recibio: d.recibidoPor,
     registro: d.registradoPor,
     autorizo: autorizoDe(d),
+    hoja: d.hojaArchivada ? 'Archivada' : 'Falta',
     autorizante: autorizanteDe(d, enFecha),
     monto: d.monto,
     anulada: d.fechaDeAnulacion,

@@ -8,6 +8,7 @@ import {
   integer,
   numeric,
   text,
+  timestamp,
   unique,
   uuid,
   type AnyPgColumn,
@@ -22,6 +23,7 @@ import {
   politicaPorEmpresa,
 } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
 import { MEDIOS_DE_DEVOLUCION, type MedioDeDevolucion } from '../../dominio/medios-de-devolucion.js';
 import { autorizacionesDeCaja } from './autorizaciones-de-caja.tablas.js';
@@ -52,7 +54,17 @@ const columnasDevoluciones = {
   medio: text().$type<MedioDeDevolucion>().notNull(),
   referencia: text(),
   recibidoPor: text(),
+  /** Como se llamaba el cliente al devolverle; nulo en las anteriores a la constancia. */
+  nombreDelCliente: text(),
+  /** Siempre el usuario de la sesión. */
+  registradaPorNombre: text(),
+  /** Si el dinero lo entregó otra persona. */
+  entregadoPor: text(),
   autorizacionId: uuid(),
+  /** El dueño la hizo sin otra persona (CXC-DG §8). */
+  laHizoElDueno: boolean().notNull().default(false),
+  hojaArchivadaEn: timestamp({ withTimezone: true }),
+  hojaArchivadaPor: uuid().references(() => usuarios.id),
   movimientoId: uuid(),
   motivo: text().notNull(),
   ...columnasDeMoneda(),
@@ -112,6 +124,10 @@ const restriccionesDevoluciones = (t: TDevoluciones) => [
   ),
   largoOpcional('devoluciones_referencia_larga', t.referencia, 100),
   largoOpcional('devoluciones_recibido_por_largo', t.recibidoPor, 150),
+  largoOpcional('devoluciones_nombre_del_cliente_largo', t.nombreDelCliente, 200),
+  largoOpcional('devoluciones_registrada_por_largo', t.registradaPorNombre, 150),
+  largoOpcional('devoluciones_entregado_por_largo', t.entregadoPor, 150),
+  check('devoluciones_hoja_con_quien', sql`num_nulls(${t.hojaArchivadaEn}, ${t.hojaArchivadaPor}) in (0, 2)`),
   soloQuetzales('devoluciones_solo_quetzales', t),
   ...restriccionesDeAnulacion('devoluciones', t, 'anulado'),
 ];

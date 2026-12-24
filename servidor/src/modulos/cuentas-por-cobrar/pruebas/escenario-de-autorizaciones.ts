@@ -38,6 +38,7 @@ export class EscenarioDeAutorizaciones {
     guardia: guardiaDePrueba(),
     auditoria: this.auditoria,
     reloj: new RelojFijo('2026-03-20'),
+    duenos: { elUsuarioPuedeActuarSolo: async () => false },
     verificador: this.verificador,
     cajas: this.cajas,
     accesos: this.accesos,

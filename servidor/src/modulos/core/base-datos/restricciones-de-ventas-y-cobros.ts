@@ -158,7 +158,10 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
   'cuentas_por_cobrar.aplicaciones_de_abonos': { sin: ['delete'], actualizarSolo: ['vigente', ...SELLO] },
   'cuentas_por_cobrar.retenciones_aplicadas': { sin: ['delete'], actualizarSolo: ['vigente', ...SELLO] },
   'cuentas_por_cobrar.retenciones_de_venta': { sin: ['delete'], actualizarSolo: ['vigente', ...SELLO] },
-  'cuentas_por_cobrar.devoluciones': { sin: ['delete'], actualizarSolo: ['movimiento_id', ...ANULACION, ...SELLO] },
+  'cuentas_por_cobrar.devoluciones': {
+    sin: ['delete'],
+    actualizarSolo: ['movimiento_id', 'hoja_archivada_en', 'hoja_archivada_por', ...ANULACION, ...SELLO],
+  },
   'cuentas_por_cobrar.devoluciones_de_saldo': { sin: ['delete'], actualizarSolo: ['vigente', ...SELLO] },
   'cuentas_por_cobrar.ajustes_de_saldo': { sin: ['delete'], actualizarSolo: [...ANULACION, ...SELLO] },
   'cuentas_por_cobrar.castigos': { sin: ['delete'], actualizarSolo: ['archivo_id', ...ANULACION, ...SELLO] },

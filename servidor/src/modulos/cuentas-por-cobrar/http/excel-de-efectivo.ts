@@ -44,7 +44,7 @@ const COLUMNAS_DE_DEVOLUCION = [
   ...texto(['clase', 'Clase']),
   ...texto(['medio', 'Medio'], ['referencia', 'Referencia'], ['motivo', 'Motivo'], ['cobradoPor', 'Cobró']),
   ...texto(['recibidoPor', 'Recibió'], ['registradoPor', 'Registró'], ['autorizadoPor', 'Autorizó']),
-  ...siNo(['autoaprobada', 'Autoaprobada']),
+  ...siNo(['autoaprobada', 'Autoaprobada'], ['delDueno', 'Del dueño'], ['hojaArchivada', 'Hoja archivada']),
   ...fecha(['usuarioDesde', 'Autorizante: usuario desde']),
   ...texto(['dadoDeAltaPor', 'Autorizante: lo dio de alta']),
   ...siNo(['contrasenaPuestaPorOtro', 'Autorizante: otro le puso la contraseña (30 días)']),
@@ -101,6 +101,9 @@ const NOMBRES_DEL_CONTROL: Record<keyof ReporteDeCobrosDirectosDto['control'], s
   recibosAnuladosSinOtraPersona: 'Recibos anulados sin otra persona',
   faltantesAlDepositar: 'Faltantes al depositar',
   sobrantesAlDepositar: 'Sobrantes al depositar',
+  devolucionesDelDueno: 'Devoluciones hechas por el dueño sin otra persona',
+  sinHojaDelDueno: 'Sin hoja firmada archivada, del dueño',
+  sinHojaDeLosDemas: 'Sin hoja firmada archivada, las demás',
 };
 
 const notasPorClase = ({ totalesPorClase }: ReporteDeCobrosDirectosDto) =>

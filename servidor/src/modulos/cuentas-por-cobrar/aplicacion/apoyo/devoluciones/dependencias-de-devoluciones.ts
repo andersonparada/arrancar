@@ -1,3 +1,4 @@
+import type { DuenosDeEmpresas } from '../../../../core/autorizacion/aplicacion/puertos/duenos-de-empresas.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
@@ -32,6 +33,7 @@ export interface DependenciasDeDevolver {
   banco: OrdenesDeDevolucionAlBanco;
   entorno: Pick<EntornoDelCobro, 'bancosActivo' | 'cajaEncendida'>;
   autorizaciones: AutorizacionesDeDevolucion;
+  duenos: DuenosDeEmpresas;
   clientes: {
     nombreDelCliente(clienteId: string): Promise<string | null>;
     /** Todos los nombres con que se conoce al cliente: el que se muestra, la razón social, el comercial y el propio. */

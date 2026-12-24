@@ -69,6 +69,8 @@ export interface EdicionDeDevolucion {
   noNegociable: boolean;
   /** Quién recibe el dinero; se propone el nombre del cliente. */
   recibidoPor: string;
+  /** Vacío: lo entrega quien la registra. */
+  entregadoPor: string;
 }
 
 export const edicionDeDevolucionVacia = (hoy: string): EdicionDeDevolucion => ({
@@ -82,6 +84,7 @@ export const edicionDeDevolucionVacia = (hoy: string): EdicionDeDevolucion => ({
   referencia: '',
   noNegociable: true,
   recibidoPor: '',
+  entregadoPor: '',
 });
 
 const centavosDe = (texto: string): number => aCentavos(texto) ?? 0;
@@ -128,6 +131,7 @@ export function solicitudDeDevolucion(
     fecha: edicion.fecha,
     motivo: edicion.motivo.trim(),
     recibidoPor: edicion.recibidoPor.trim(),
+    ...(edicion.entregadoPor.trim() ? { entregadoPor: edicion.entregadoPor.trim() } : {}),
     origenes: origenesElegidos(edicion, origenes).map(({ esRecibo, id, centavos }) => ({
       ...(esRecibo ? { cobroId: id } : { abonoId: id }),
       monto: centavosATexto(centavos),

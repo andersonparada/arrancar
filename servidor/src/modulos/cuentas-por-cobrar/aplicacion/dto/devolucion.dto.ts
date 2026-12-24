@@ -17,13 +17,19 @@ export interface DevolucionDto {
   motivo: string;
   estado: string;
   motivoDeAnulacion: string | null;
+  registradaPorNombre: string | null;
+  entregadoPor: string | null;
+  laHizoElDueno: boolean;
+  /** La hoja firmada ya se archivó. */
+  hojaArchivadaEn: string | null;
   origenes: Array<{ cobroId: string | null; abonoId: string | null; referencia: string; monto: string }>;
 }
 
 export function devolucionDto({ montoCentavos, detalle, ...devolucion }: DevolucionLeida): DevolucionDto {
-  const { origenes: _sinDetalle, autorizacionId: _autorizacion, ...resto } = devolucion;
+  const { origenes: _sinDetalle, autorizacionId: _autorizacion, nombreDelCliente: _copia, ...resto } = devolucion;
   return {
     ...resto,
+    hojaArchivadaEn: resto.hojaArchivadaEn?.toISOString() ?? null,
     monto: deCentavos(montoCentavos),
     origenes: detalle.map(({ montoCentavos: centavos, ...origen }) => ({ ...origen, monto: deCentavos(centavos) })),
   };

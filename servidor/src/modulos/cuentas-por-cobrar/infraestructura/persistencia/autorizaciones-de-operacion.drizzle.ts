@@ -34,6 +34,30 @@ export class AutorizacionesDeOperacionDrizzle implements AutorizacionesDeOperaci
     return filas.length > 0;
   }
 
+  async consumirPropia(
+    { usuarioId }: Operador,
+    { autorizacionId, hash }: { autorizacionId: string; hash: string },
+  ): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .update(autorizacionesDeCaja)
+      .set({ usadaEn: new Date() })
+      .where(
+        and(
+          eq(autorizacionesDeCaja.id, autorizacionId),
+          eq(autorizacionesDeCaja.accion, 'devolver_saldo_directo'),
+          eq(autorizacionesDeCaja.hashDeOperacion, hash),
+          eq(autorizacionesDeCaja.solicitadaPor, usuarioId),
+          eq(autorizacionesDeCaja.autorizadaPor, usuarioId),
+          eq(autorizacionesDeCaja.autoaprobada, true),
+          isNull(autorizacionesDeCaja.usadaEn),
+          gt(autorizacionesDeCaja.expiraEn, sql`now()`),
+          sql`${autorizacionesDeCaja.cajaId} in (select c.id from ${cajas} c where c.clase = 'directa')`,
+        ),
+      )
+      .returning({ id: autorizacionesDeCaja.id });
+    return filas.length > 0;
+  }
+
   /** Como `consumir`, pero además la autorizó una persona distinta de quien la pide y de las de `distintaDe`. */
   async consumirDeOtraPersona(
     { usuarioId }: Operador,

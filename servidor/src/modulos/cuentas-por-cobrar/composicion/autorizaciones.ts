@@ -1,4 +1,4 @@
-import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
+import { duenosDeEmpresas, permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { verificadorDeCredencial } from '../../core/identidad/contexto.js';
 import { PreparadorDeDevolucion } from '../aplicacion/apoyo/devoluciones/preparador-de-devolucion.js';
@@ -23,6 +23,7 @@ export function rutasDeAutorizaciones() {
     auditoria,
     reloj,
     permisosDeUsuario,
+    duenos: duenosDeEmpresas,
     verificador: verificadorDeCredencial,
     cajas: new ConsultasDeCajasDrizzle(),
     accesos: new ConsultasDeAccesosACajasDrizzle(),

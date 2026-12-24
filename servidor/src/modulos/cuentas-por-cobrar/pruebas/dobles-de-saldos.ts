@@ -131,7 +131,7 @@ export class DevolucionesEnMemoria implements RepositorioDeDevoluciones, Consult
   lista: Devolucion[] = [];
 
   async agregar(nueva: DevolucionNueva): Promise<void> {
-    this.lista.push({ ...nueva, estado: 'vigente' });
+    this.lista.push({ ...nueva, estado: 'vigente', registradaPorNombre: null, hojaArchivadaEn: null });
   }
 
   async bloquear(id: string): Promise<Devolucion | null> {

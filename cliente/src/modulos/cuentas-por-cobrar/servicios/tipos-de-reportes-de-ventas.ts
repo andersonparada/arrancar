@@ -58,6 +58,9 @@ export interface DevolucionDelEfectivo {
   autorizadoPor: string | null;
   clases: ('formal' | 'control')[];
   autoaprobada: boolean;
+  /** La hizo el dueño sin otra persona. */
+  delDueno: boolean;
+  hojaArchivada: boolean;
   autorizador: { usuarioDesde: string; dadoDeAltaPor: string | null; contrasenaPuestaPorOtro: boolean } | null;
   fechaDeAnulacion: string | null;
 }
@@ -113,6 +116,9 @@ export interface CobradoSinCajaNiBanco {
     recibosAnuladosSinOtraPersona: CantidadYTotal;
     faltantesAlDepositar: CantidadYTotal;
     sobrantesAlDepositar: CantidadYTotal;
+    devolucionesDelDueno: CantidadYTotal;
+    sinHojaDelDueno: CantidadYTotal;
+    sinHojaDeLosDemas: CantidadYTotal;
   };
   avisos: string[];
   /** Varios cobros directos del mismo cliente y día que juntos pasan del tope. */

@@ -52,6 +52,7 @@ export const esquemaRegistrarDevolucion = z.object({
   beneficiario: textoCorto(150).optional(),
   referencia: textoCorto(100).optional(),
   recibidoPor: textoCorto(150).optional(),
+  entregadoPor: textoCorto(150).optional(),
   noNegociable: z.boolean().optional(),
   autorizacionId: z.uuid().optional(),
 });

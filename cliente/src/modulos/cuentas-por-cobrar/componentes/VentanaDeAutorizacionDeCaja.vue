@@ -12,6 +12,8 @@ defineProps<{
   resumen: string;
   /** Lo que el servidor dice que se va a autorizar, tal cual. */
   detalle?: string | undefined;
+  /** El dueño se autoriza a sí mismo escribiendo otra vez su contraseña. */
+  propia?: boolean;
   mensaje: string;
   enviando: boolean;
 }>();
@@ -20,23 +22,32 @@ const emit = defineEmits<{ cerrar: []; autorizar: [] }>();
 </script>
 
 <template>
-  <VentanaModal :abierta="abierta" titulo="Se necesita otra persona" encima="maxima" @cerrar="emit('cerrar')">
+  <VentanaModal
+    :abierta="abierta"
+    :titulo="propia ? 'Escriba otra vez su contraseña' : 'Se necesita otra persona'"
+    encima="maxima"
+    @cerrar="emit('cerrar')"
+  >
     <form id="form-de-autorizacion" class="space-y-4" novalidate @submit.prevent="emit('autorizar')">
       <p v-if="detalle" class="text-sm font-medium">{{ detalle }}</p>
-      <p class="text-sm" role="note">
+      <p v-if="propia" class="text-sm" role="note">
+        Para {{ resumen }} como dueño, escriba otra vez su contraseña. También puede autorizarlo otra persona con su
+        usuario.
+      </p>
+      <p v-else class="text-sm" role="note">
         Para {{ resumen }} otra persona con permiso debe autorizarlo. Pásele el aparato y que escriba su usuario y
         contraseña. Su sesión no se abre.
       </p>
       <CampoTexto
         v-model="edicion.usuario"
-        etiqueta="Usuario de quien autoriza"
+        :etiqueta="propia ? 'Usuario' : 'Usuario de quien autoriza'"
         requerido
         sin-correccion
         autocompletar="off"
       />
       <CampoTexto
         v-model="edicion.contrasena"
-        etiqueta="Contraseña de quien autoriza"
+        :etiqueta="propia ? 'Su contraseña' : 'Contraseña de quien autoriza'"
         tipo="password"
         requerido
         autocompletar="new-password"

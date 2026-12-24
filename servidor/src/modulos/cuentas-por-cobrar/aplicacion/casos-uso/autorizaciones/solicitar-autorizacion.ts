@@ -4,6 +4,7 @@ import { CredencialIncorrecta } from '../../../../core/identidad/dominio/errores
 import { AutorizacionRechazada } from '../../../dominio/errores-de-autorizaciones.js';
 import type { AutorizacionConcedidaDto, SolicitudDeAutorizacion } from '../../dto/autorizacion.dto.js';
 import type { AutorizacionEmitida } from '../../puertos/puertos-de-autorizaciones.js';
+import { ExcepcionDelDueno } from '../../apoyo/devoluciones/excepcion-del-dueno.js';
 import { Autorizantes, type Contexto } from '../../apoyo/autorizaciones/autorizantes.js';
 import {
   aDto,
@@ -26,10 +27,12 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
     'La segunda persona también se pide con la caja directa, sin importar la función encendida',
   );
   private readonly autorizantes: Autorizantes;
+  private readonly dueno: ExcepcionDelDueno;
 
   constructor(private readonly dependencias: DependenciasDeAutorizaciones) {
     super(dependencias.guardia);
     this.autorizantes = new Autorizantes(dependencias);
+    this.dueno = new ExcepcionDelDueno(dependencias);
   }
 
   /**
@@ -66,7 +69,13 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
       perteneceALaEmpresa: (usuarioId) => this.dependencias.accesos.trabajaEnLaEmpresa(usuarioId),
     });
     const { regla, hash, monto } = await conLaDevolucion(this.dependencias.devoluciones, operador, solicitud);
-    const autoaprobada = await this.comprobar({ operador, caja, regla }, autorizadorId);
+    const esElDueno =
+      autorizadorId === operador.usuarioId &&
+      (await this.dueno.puedeAutorizarse(operador, {
+        accion: solicitud.accion,
+        fecha: solicitud.devolucion?.fecha,
+      }));
+    const autoaprobada = esElDueno || (await this.comprobar({ operador, caja, regla }, autorizadorId));
     const concedida = { solicitud: { ...solicitud, monto }, operador, autorizadorId, autoaprobada };
     const emitida = await this.guardar(concedida, hash ?? hashDeLaOperacion(solicitud, autorizadorId));
     return aDto(emitida, concedida);

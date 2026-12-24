@@ -57,6 +57,10 @@ export interface LineaDeDevolucionDelReporte {
   autoaprobada: boolean;
   autorizador: DatosDelAutorizador | null;
   fechaDeAnulacion: string | null;
+  /** La hizo el dueño sin otra persona. */
+  delDueno: boolean;
+  /** Tiene marcada «Hoja firmada archivada». */
+  hojaArchivada: boolean;
 }
 
 /** Quién es quien autorizó una devolución, visto al momento de ella (§24.10, punto 18). */

@@ -106,6 +106,10 @@ export interface ControlDeDirectosDto {
   recibosAnuladosSinOtraPersona: CantidadYTotalDto;
   faltantesAlDepositar: CantidadYTotalDto;
   sobrantesAlDepositar: CantidadYTotalDto;
+  devolucionesDelDueno: CantidadYTotalDto;
+  /** Las vigentes del período sin la hoja firmada archivada: avisa, no bloquea. */
+  sinHojaDelDueno: CantidadYTotalDto;
+  sinHojaDeLosDemas: CantidadYTotalDto;
 }
 
 /** Una devolución tiene una línea por saldo del que sale: se cuenta una vez y se suman todas. */
@@ -128,6 +132,17 @@ export interface DatosDelControl {
   rango: { desde: string; hasta: string };
 }
 
+/** Las hechas por el dueño y las que no tienen la hoja firmada, con las suyas aparte. */
+function deLasHojas(devoluciones: readonly LineaDeDevolucionDelReporte[], enElRango: (fecha: string) => boolean) {
+  const vigentes = devoluciones.filter((l) => enElRango(l.fecha) && !l.fechaDeAnulacion);
+  const sinHoja = vigentes.filter((l) => !l.hojaArchivada);
+  return {
+    devolucionesDelDueno: deDevoluciones(vigentes.filter((l) => l.delDueno)),
+    sinHojaDelDueno: deDevoluciones(sinHoja.filter((l) => l.delDueno)),
+    sinHojaDeLosDemas: deDevoluciones(sinHoja.filter((l) => !l.delDueno)),
+  };
+}
+
 export function controlDe({ devoluciones, cobros, diferencias, rango }: DatosDelControl): ControlDeDirectosDto {
   const { desde, hasta } = rango;
   const enElRango = (fecha: string | null | undefined) => !!fecha && fecha >= desde && fecha <= hasta;
@@ -141,6 +156,7 @@ export function controlDe({ devoluciones, cobros, diferencias, rango }: DatosDel
     },
     faltantesAlDepositar: conDiferencia(diferencias.faltantes),
     sobrantesAlDepositar: conDiferencia(diferencias.sobrantes),
+    ...deLasHojas(devoluciones, enElRango),
   };
 }
 

@@ -66,6 +66,8 @@ const directos = {
       registradoPor: 'Beto',
       autorizadoPor: 'Beto',
       autoaprobada: true,
+      delDueno: false,
+      hojaArchivada: false,
       autorizador: { usuarioDesde: '2026-01-05', dadoDeAltaPor: 'Caro', contrasenaPuestaPorOtro: true },
       fechaDeAnulacion: null,
     },
@@ -112,6 +114,9 @@ const directos = {
     recibosAnuladosSinOtraPersona: cero,
     faltantesAlDepositar: cero,
     sobrantesAlDepositar: cero,
+    devolucionesDelDueno: cero,
+    sinHojaDelDueno: cero,
+    sinHojaDeLosDemas: cero,
   },
   avisos: ['Aviso del servidor'],
 };

@@ -42,6 +42,8 @@ export class EscenarioDeSaldos {
   bancosActivo = true;
   cajaEncendida = false;
   autorizacionDeOtraPersona = false;
+  /** El usuario es dueño y la autorización que trae es la suya. */
+  esDueno = false;
   /** Las retenciones que el cobro por anular descontó. */
   retencionesAplicadas: RetencionPorDevolver[] = [];
   readonly retenciones = new RetencionesEnMemoria();
@@ -91,7 +93,11 @@ export class EscenarioDeSaldos {
         bancosActivo: async () => this.bancosActivo,
         cajaEncendida: async () => this.cajaEncendida,
       },
-      autorizaciones: { consumirDeOtraPersona: async () => this.autorizacionDeOtraPersona },
+      autorizaciones: {
+        consumirDeOtraPersona: async () => this.autorizacionDeOtraPersona,
+        consumirPropia: async () => this.esDueno,
+      },
+      duenos: { elUsuarioPuedeActuarSolo: async () => this.esDueno },
       clientes: {
         nombreDelCliente: async (id: string) => (id === this.cliente ? 'Distribuidora Quiroa' : null),
         nombresDelCliente: async () => ['Distribuidora Quiroa'],

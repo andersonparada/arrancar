@@ -26,6 +26,14 @@ export const detallesDeDevolucion = (devolucion: Devolucion): DetalleDeRegistro[
   { etiqueta: 'Monto', valor: formatearMonto(devolucion.monto) },
 ];
 
+function quienLaHizo({ registradaPorNombre, entregadoPor, laHizoElDueno }: Devolucion): DetalleDeRegistro[] {
+  return [
+    ...(registradaPorNombre ? [{ etiqueta: 'Registró', valor: registradaPorNombre }] : []),
+    ...(entregadoPor ? [{ etiqueta: 'Entregó el dinero', valor: entregadoPor }] : []),
+    ...(laHizoElDueno ? [{ etiqueta: 'Autorización', valor: 'La hizo el dueño sin otra persona' }] : []),
+  ];
+}
+
 export function detallesDeLaDevolucion(devolucion: Devolucion): DetalleDeRegistro[] {
   const detalles = [
     ...detallesDeDevolucion(devolucion),
@@ -34,6 +42,7 @@ export function detallesDeLaDevolucion(devolucion: Devolucion): DetalleDeRegistr
     { etiqueta: 'Cómo se devolvió', valor: NOMBRES_DE_MEDIOS[devolucion.medio] },
     { etiqueta: 'Referencia', valor: devolucion.referencia ?? 'Sin referencia' },
     { etiqueta: 'Recibió', valor: devolucion.recibidoPor ?? 'No se anotó' },
+    ...quienLaHizo(devolucion),
     {
       etiqueta: 'En el banco',
       valor: devolucion.movimientoId ? 'Con movimiento en la cuenta' : 'Sin movimiento (entregado aparte)',

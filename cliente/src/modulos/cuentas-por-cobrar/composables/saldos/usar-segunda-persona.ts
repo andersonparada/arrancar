@@ -14,6 +14,7 @@ export interface PeticionDeSegundaPersona {
   /** Qué va a pasar, en una frase para quien autoriza. */
   resumen: string;
   detalle?: string;
+  propia?: string;
 }
 
 /**

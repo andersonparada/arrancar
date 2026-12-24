@@ -232,6 +232,13 @@
       "when": 1798076646972,
       "tag": "0032_cxc_3f_idempotencia",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798078066896,
+      "tag": "0033_cxc_dg_b_constancia_y_dueno",
+      "breakpoints": true
     }
   ]
 }

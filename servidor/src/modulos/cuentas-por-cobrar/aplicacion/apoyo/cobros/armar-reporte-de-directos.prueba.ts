@@ -120,6 +120,8 @@ describe('cuadre, contado sin caja y control (VCJ-7)', () => {
       autorizadoPor: 'Ana',
       autoaprobada: true,
       autorizador: null,
+      delDueno: false,
+      hojaArchivada: false,
       fechaDeAnulacion: null,
     };
     const reporte = armarReporteDeDirectos(RANGO, {
@@ -151,6 +153,8 @@ describe('cuadre, contado sin caja y control (VCJ-7)', () => {
       medio: 'Efectivo',
       clase: 'formal' as const,
       montoCentavos: 500,
+      delDueno: false,
+      hojaArchivada: false,
       fechaDeAnulacion: null,
       recibioLaDevolucion: null,
       referenciaDeDevolucion: null,

@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import '../../core/contratos/bancos.contratos.js';
+import { duenosDeEmpresas } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AnularDevolucion } from '../aplicacion/casos-uso/devoluciones/anular-devolucion.js';
 import {
@@ -50,6 +51,7 @@ export function dependenciasDeDevolver() {
     entorno: new EntornoDelCobroEnElSistema(),
     cargaInicial: new CargaInicialEnMediador(),
     autorizaciones: new AutorizacionesDeOperacionDrizzle(),
+    duenos: duenosDeEmpresas,
     clientes: clientesDeDevoluciones(nombres),
     recibos: nombres,
     aprobaciones: new AprobacionesDeBancosEnMediador(),

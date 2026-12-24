@@ -1,3 +1,4 @@
+import type { DuenosDeEmpresas } from '../../../../core/autorizacion/aplicacion/puertos/duenos-de-empresas.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
@@ -21,6 +22,7 @@ export interface DependenciasDeAutorizaciones {
   permisosDeUsuario: PermisosDeUsuario;
   vencidos: PreparadorDeVencidos;
   devoluciones: PreparadorDeDevoluciones;
+  duenos: DuenosDeEmpresas;
 }
 
 /** El recurso con que se audita cada autorización, concedida o rechazada. */
