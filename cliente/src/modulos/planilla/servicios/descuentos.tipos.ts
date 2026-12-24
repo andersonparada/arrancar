@@ -1,5 +1,6 @@
 import type { EstadoDeLaPersona } from './descuentos-del-servidor.tipos';
 import type { AccionPosible, DatosParaCorregir } from './descuentos-del-servidor.tipos';
+import type { DatosDelOficio, OrdenDeEmbargo, SolicitudPendiente } from './embargos.tipos';
 import type { AvisoDePago, ConstanciaDeEntrega } from './pagos.tipos';
 
 export const CLASES_DE_DESCUENTO = [
@@ -62,6 +63,9 @@ export interface Descuento extends DatosParaCorregir, EstadoDeLaPersona {
   beneficiarioTerceroId: string | null;
   /** El beneficiario por su nombre, como lo manda el servidor. */
   beneficiario?: { id: string; nombre: string } | null;
+  orden?: OrdenDeEmbargo | null;
+  /** Lo pedido sobre un embargo que espera a otra persona (solo en la lista y la ficha). */
+  solicitudesPendientes?: SolicitudPendiente[];
   /** Lo que hoy se puede hacer según el servidor, con el motivo de cada bloqueo. */
   acciones?: AccionPosible[];
   autorizacionEscrita: boolean;
@@ -103,7 +107,7 @@ export interface Descuento extends DatosParaCorregir, EstadoDeLaPersona {
 }
 
 /** Lo que se escribe de un descuento; el dinero va como texto. */
-export interface DatosDeDescuento {
+export interface DatosDeDescuento extends Partial<DatosDelOficio> {
   trabajadorId: string;
   /** Sin él, el servidor pone el concepto de sistema de la clase. */
   conceptoId?: string;
@@ -217,7 +221,7 @@ export interface Abono {
   pendienteDePago?: boolean;
 }
 
-/** Lo que responde registrar o anular un abono: el abono y lo que conviene avisar sin bloquear. */
+/** Lo que responde registrar o anular un abono. */
 export type AbonoConAdvertencias = Abono & { advertencias?: AvisoDePago[] };
 
 /** En efectivo (quien lo recibió) o, con Bancos activo, por depósito (la cuenta donde entró). */
@@ -241,15 +245,6 @@ export interface DatosDeReintegro {
   cuentaBancariaId?: string | null;
   chequeraId?: string | null;
   referencia?: string | null;
-}
-
-/** Pagar por Bancos un reintegro que quedó «por pagar». */
-export interface DatosDePagoDeReintegro {
-  forma: 'transferencia' | 'cheque';
-  fecha: string | null;
-  cuentaBancariaId?: string;
-  chequeraId?: string;
-  referencia?: string;
 }
 
 export type * from './descuentos-cierre.tipos';

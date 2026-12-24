@@ -1,25 +1,8 @@
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue';
-
-interface EstiloFlotante {
-  position: 'fixed';
-  top: string;
-  left: string;
-  width: string;
-}
-
-/** Dónde poner el panel, justo debajo del campo y con su mismo ancho. */
-function calcularEstilo(ancla: HTMLElement): EstiloFlotante {
-  const rectangulo = ancla.getBoundingClientRect();
-  return {
-    position: 'fixed',
-    top: `${rectangulo.bottom + 4}px`,
-    left: `${rectangulo.left}px`,
-    width: `${rectangulo.width}px`,
-  };
-}
+import { estiloDelPanel, type EstiloFlotante } from '../utilidades/panel-flotante';
 
 /**
- * La posición en pantalla de un panel flotante anclado a un campo, calculada con
+ * La posición en pantalla de un panel flotante anclado a un campo (debajo, o arriba si no cabe), calculada con
  * `position: fixed` para que se vea por encima de todo aunque el campo esté dentro
  * de un contenedor que recorta su contenido (p. ej. `VentanaModal`).
  */
@@ -27,7 +10,7 @@ export function usarPosicionFlotante(ancla: Ref<HTMLElement | null>, visible: Re
   const estilo = ref<EstiloFlotante | null>(null);
 
   function actualizar(): void {
-    if (ancla.value) estilo.value = calcularEstilo(ancla.value);
+    if (ancla.value) estilo.value = estiloDelPanel(ancla.value.getBoundingClientRect(), window.innerHeight);
   }
 
   function alDesplazarOCambiarTamano(): void {

@@ -23,6 +23,10 @@ const COLUMNAS = [
   'Fecha en que la empresa recibió la orden',
   'En la liquidación',
   'Beneficiario',
+  'Número del oficio',
+  'Fecha del oficio',
+  'Quién recibió el oficio',
+  'A quién manda entregar',
 ];
 
 async function archivoDeEmbargos(persona: string, beneficiario: string): Promise<Buffer> {
@@ -42,6 +46,10 @@ async function archivoDeEmbargos(persona: string, beneficiario: string): Promise
       new Date(Date.UTC(2026, 1, 20)),
       'No alcanza la liquidación',
       beneficiario,
+      `O-${numero}`,
+      new Date(Date.UTC(2026, 1, 18)),
+      'Ana Pérez, administración',
+      'Al beneficiario',
     ]);
   }
   return Buffer.from(await libro.xlsx.writeBuffer());

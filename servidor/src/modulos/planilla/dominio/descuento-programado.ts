@@ -153,6 +153,13 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
     return reducido;
   }
 
+  /**
+   * Devuelve a lo de antes lo que espera la autorización de otra persona (embargos, §43.6): la corrección guarda lo demás.
+   */
+  conservar(anterior: Partial<DatosDeDescuento>): void {
+    this.propiedades = { ...this.propiedades, ...anterior };
+  }
+
   /** Lo deja en la localidad y el grupo donde está hoy la ficha de la persona. */
   ubicar(ubicacion: UbicacionDeDescuento): void {
     this.propiedades = { ...this.propiedades, ...ubicacion };

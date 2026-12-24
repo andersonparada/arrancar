@@ -9,6 +9,8 @@ import {
 } from './planilla-trabajadores.soporte.js';
 
 /** PL-8f, decisión 4 del 2026-12-21: la ficha avisa, al recontratar, que hay un embargo de una relación anterior. */
+import { oficioDe } from './planilla-descuentos.soporte.js';
+
 const RUTA = '/api/planilla/trabajadores';
 const VIGENTE = 'embargo_vigente_de_una_relacion_anterior';
 const CON_SALDO = 'embargo_terminado_con_saldo_de_una_relacion_anterior';
@@ -29,6 +31,7 @@ const embargoDe = (trabajadorId: string, fechaDeInicio: string) => ({
   fechaDeNotificacion: fechaDeInicio,
   enLaLiquidacion: 'no_alcanza',
   beneficiarioTerceroId: beneficiarioId,
+  ...oficioDe({ fechaDeNotificacion: fechaDeInicio }),
 });
 
 /** Una persona con su relación terminada el 30 de abril y, si se pide, un embargo que empezó en esa relación. */

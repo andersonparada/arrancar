@@ -8324,8 +8324,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   son obligatorios antes del primer cliente con Planilla. Solo documentos (`docs/modulos/diseno-planilla.md` §43). Corregido tras
   la revisión de `seguridad` y `contador-guatemala`: cambiar lo que pide una orden que compite también exige segunda persona, y
   la devolución se revisa otra vez al entregar el dinero. Tercera revisión: la segunda persona rige también entre alimentos y
-  comunes, toda retención para un tercero exige beneficiario y lo ya pagado al tercero no se puede reintegrar. Falta el
-  visto bueno de `seguridad`.
+  comunes, toda retención para un tercero exige beneficiario y lo ya pagado al tercero no se puede reintegrar. Cuarta revisión: una
+  orden sin confirmar también se frena a sí misma; unos alimentos posteriores frenan lo común ya retenido solo si lo alcanzan;
+  lo liberado lo paga cualquiera menos quien lo autorizó; y los pasos se reordenaron para que cada commit quede en verde. Falta
+  el visto bueno de `seguridad`.
 - **2026-12-24 — PL-CHQ-b (anulaciones entre dos meses).** El retiro cuyos pagos en efectivo se anularon en otro mes lleva
   inverso, así las dos partidas se deshacen en el mismo mes (Planilla y Cuentas por pagar). Un mes cerrado en Contabilidad
   no se toca: `bancos.anulaciones.misma_fecha` no usa su fecha y ningún inverso la admite. El aviso al apagar Contabilidad
@@ -8402,3 +8404,45 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   entraron y cuántos siguen con error. El motivo de una cuenta sin enlazar nombra el rol y el concepto (no su
   identificador) y lleva a «Enlaces contables», y los avisos que pedían volver a procesar nombran el botón. Sin
   migraciones (`docs/modulos/diseno-contabilidad.md`, «CT-REP hecho»).
+
+- **2026-12-24 — PL-EMB-1, paso 1 (la base de los embargos).** Tablas del oficio, las resoluciones, las autorizaciones de
+  segunda persona y los informes al juzgado, con RLS por empresa, localidad y grupo, privilegios, disparadores y auditoría
+  permanente (migraciones `0128` y `0129` de Planilla). Todavía no cambia ningún caso de uso. **Faltan los pasos 2, 3a, 3b y
+  3c**; el diseño los une junto con el 1 (`docs/modulos/diseno-planilla.md` §43.14).
+- **2026-12-24 — PL-EMB-1, cierre del reintegro de embargos (parte de los pasos 3a y 3b).** Lo retenido de un embargo solo
+  vuelve al trabajador con una resolución que lo ordene, la autorización de otra persona y sin otra orden que alcance ese
+  dinero; ningún reintegro de una retención para un tercero pasa de lo retenido (migración `0130` de Planilla). Las
+  devoluciones se piden y autorizan por la API; no hay pantallas todavía. **Siguen faltando los pasos 2, el resto del 3a
+  (terminar, anular y corregir con segunda persona), el aviso al aprobar del 3b y el 3c**, así que PL-EMB-1 no está para unir
+  como paso completo (`docs/modulos/diseno-planilla.md` §43.14).
+- **2026-12-24 — PL-EMB-1, segunda persona sobre los embargos (paso 3a).** Terminar, anular, corregir lo que pide o las fechas
+  y registrar una orden anterior quedan por autorizar cuando hay otra orden que compite o dinero retenido (migración 0131), y al
+  aprobar la planilla se avisa del levantamiento pendiente. **Faltan el paso 2, lo del 3a que depende de él y las pantallas (3c):
+  PL-EMB-1 sigue sin estar para unir**; detalle en `docs/modulos/diseno-planilla.md` §43.14.
+- **2026-12-24 — PL-EMB-1, paso 2 (datos del oficio).** El alta, la edición y el Excel de un embargo piden los datos del
+  oficio y de los alimentos; los embargos que ya existían quedan marcados «por completar», sin inventar datos; toda retención
+  a terceros nueva lleva beneficiario y Contabilidad recibe la referencia guardada (migración `0132` de Planilla). **Faltan
+  el resto del 3a y las pantallas (3c): PL-EMB-1 sigue sin estar para unir**, y la pantalla actual no registra embargos
+  hasta el 3c (`docs/modulos/diseno-planilla.md` §43.14).
+- **2026-12-24 — PL-EMB-1, paso 3a terminado (y el 3b del servidor).** Cambiar la entrega, la recepción y los datos del
+  oficio, también en órdenes aplicadas; detalle de la solicitud para quien autoriza; termina solo una resolución que ordene
+  cesar y ya rija; con dinero retenido de cualquier embargo, las fechas las cambian dos personas; y los alimentos que llegan
+  después ya no frenan lo común de períodos en que no regían. **Falta el 3c (pantallas): PL-EMB-1 sigue sin estar para
+  unir**; detalle en `docs/modulos/diseno-planilla.md` §43.14.
+- **2026-12-24 — PL-EMB-1, corrección de la revisión del paso 3a.** El alcance y los atrasos de unos alimentos tampoco los
+  cambia una sola persona cuando lo retenido es de otra orden de alimentos (migración `0134` de Planilla,
+  `docs/modulos/diseno-planilla.md` §43.3 c).
+- **2026-12-24 — PL-EMB-1, paso 3c (pantallas).** El embargo se registra con los datos del oficio, se anotan resoluciones,
+  se pide la devolución y otra persona autoriza en «Autorizaciones de embargos». **Los pasos 1, 2 y 3 (3a, 3b y 3c) de
+  §43.14 quedan programados.** Quedan para el paso 9 la ficha de la orden y la confirmación de la anulación por error, y
+  faltan las revisiones de textos y de seguridad y la prueba en el navegador; detalle en
+  `docs/modulos/diseno-planilla.md` §43.14.
+- **2026-12-24 — PL-EMB-1, cierre del servidor (lo visto en pantalla).** La planilla avisa, al calcular y antes de
+  aprobar, del levantamiento que ya rige con la orden todavía vigente; la API dice qué espera a otra persona en cada orden,
+  el nombre del concepto del recibo, desde qué fecha se puede devolver y por qué queda retenido lo de dos órdenes; un
+  embargo no cambia de persona ni de clase (migración `0136` de Planilla). **Faltan las pantallas**; detalle en
+  `docs/modulos/diseno-planilla.md` §43.14.
+- **2026-12-24 — PL-EMB-1, cierre de las pantallas.** Al levantar una orden se ofrece terminarla ahí mismo; una orden ya
+  aplicada se corrige por partes (oficio, recepción y entrega); el beneficiario encuentra también empresas; lo pedido se ve
+  en la tarjeta; y las listas desplegables ya no quedan detrás de las ventanas (`docs/modulos/diseno-planilla.md` §43.14,
+  «Cierre de las pantallas»).

@@ -8,6 +8,7 @@ import type {
   FormaDePagoDeAnticipo,
 } from '../../servicios/descuentos.tipos';
 import { NOMBRES_DE_CONSTANCIA, NOMBRES_DE_SUBTIPO } from './constancia-de-descuento';
+import { detallesDelTercero } from './detalles-del-embargo';
 import { planillasDelAnticipo } from './edicion-de-anticipo';
 import { NOMBRES_DE_MEDIDA } from './edicion-en-la-liquidacion';
 
@@ -78,7 +79,7 @@ const AYUDA_DE_NOTIFICACION_ANTERIOR =
   'La empresa recibió la orden antes de la fecha de inicio. Confirme que el juzgado fijó ese inicio; si no, use la fecha en que la recibió.';
 
 export const AYUDA_DE_ALIMENTOS_ATRASADOS =
-  'Llénelo solo si todo este registro es deuda atrasada. Si la orden incluye la pensión del mes y atrasos de más de seis meses, regístrela en dos partes.';
+  'Desde cuándo se debe lo atrasado. La pensión del mes y los atrasos de más de seis meses se registran como dos órdenes.';
 
 /** La ayuda de la fecha de inicio: en un embargo notificado antes de ella, pide confirmarla; si no, la de la clase. */
 export function ayudaDeLaFechaDeInicio(orden: {
@@ -110,8 +111,9 @@ export function detallesDeDescuento(descuento: Descuento, nombreDePersona: strin
   if (cobro) detalles.push({ etiqueta: 'Cobro', valor: cobro });
   if (descuento.montoTotal !== null) detalles.push(...detallesDeSaldo(descuento));
   detalles.push(...detallesDeLaDeuda(descuento));
-  if (descuento.juzgado) detalles.push({ etiqueta: 'Juzgado', valor: descuento.juzgado });
+  if (descuento.juzgado) detalles.push({ etiqueta: 'Juzgado', valor: descuento.juzgado, largo: true });
   if (descuento.expediente) detalles.push({ etiqueta: 'Expediente', valor: descuento.expediente });
+  detalles.push(...detallesDelTercero(descuento));
   detalles.push(...detallesDelFiniquito(descuento));
   detalles.push(...detallesDeLaSituacion(descuento));
   if (descuento.motivo) detalles.push({ etiqueta: 'Motivo', valor: descuento.motivo, largo: true });

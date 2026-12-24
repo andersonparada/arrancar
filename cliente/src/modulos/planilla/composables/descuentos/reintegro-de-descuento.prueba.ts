@@ -15,6 +15,7 @@ import {
   textoDelReintegro,
   verReintegrosDe,
 } from './reintegro-de-descuento';
+import { reintegroDeEmbargo } from './reintegro-de-embargo';
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -138,5 +139,25 @@ describe('anular un reintegro', () => {
     expect(avisoAlAnularReintegro('por_pagar')).toContain('páguelo');
     expect(exitoAlAnularReintegro('por_pagar')).toContain('no se movió dinero');
     expect(exitoAlAnularReintegro('vigente')).toContain('volvió a bajar');
+  });
+});
+
+describe('reintegrar un embargo', () => {
+  const embargo = () => descuento({ clase: 'embargo_comun' });
+  const resumen = { porReintegrar: '0.00', autorizadoPorUsted: false, pendientes: [], retenidoPorOtraOrden: false };
+
+  it('el máximo es el que dice el servidor y, sin nada, explica por qué', () => {
+    const autorizado = reintegroDeEmbargo(embargo(), { ...resumen, porReintegrar: '40.00' });
+    expect(maximoAReintegrar(autorizado.descuento)).toBe(40);
+    expect(autorizado.avisoDeEmbargo).toBeNull();
+    const sinNada = reintegroDeEmbargo(embargo(), resumen);
+    expect(sinNada.avisoDeEmbargo).toContain('otra persona');
+    const mio = reintegroDeEmbargo(embargo(), { ...resumen, autorizadoPorUsted: true });
+    expect(mio.avisoDeEmbargo).toContain('Usted autorizó');
+  });
+
+  it('dos órdenes sobre el mismo dinero: explica la salida y no manda a registrar otra resolución', () => {
+    const frenado = reintegroDeEmbargo(embargo(), { ...resumen, retenidoPorOtraOrden: true });
+    expect(frenado.avisoDeEmbargo).toContain('Pida instrucciones al juzgado');
   });
 });

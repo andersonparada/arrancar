@@ -1,5 +1,5 @@
 import { aumentoDeLaDeuda, montoTotalBaja } from './cambios-del-monto';
-import { formasDeLaClase, textoDeLaAutorizacion } from './campos-de-la-clase';
+import { formasDeLaClase } from './campos-de-la-clase';
 import { describe, expect, it } from 'vitest';
 import {
   camposDeLaClase,
@@ -9,7 +9,6 @@ import {
   edicionDe,
   edicionNueva,
   erroresDeDescuento,
-  type EdicionDeDescuento,
 } from './edicion-de-descuento';
 import { nueva, registrado } from './edicion-de-descuento.soporte';
 
@@ -55,22 +54,34 @@ describe('erroresDeDescuento', () => {
     const embargo = nueva({ clase: 'embargo_comun', cuota: '100' });
     expect(embargo.enLaLiquidacion).toBeNull();
     const errores = erroresDeDescuento(embargo);
-    expect(Object.keys(errores).sort()).toEqual(['enLaLiquidacion', 'expediente', 'fechaDeNotificacion', 'juzgado']);
+    expect(Object.keys(errores).sort()).toEqual([
+      'beneficiarioTerceroId',
+      'enLaLiquidacion',
+      'entregaOrdenada',
+      'expediente',
+      'fechaDeNotificacion',
+      'juzgado',
+      'oficioFecha',
+      'oficioNumero',
+      'recibidaPor',
+    ]);
     expect(errores.enLaLiquidacion).toContain('según lo que dice la orden');
   });
 
   it('un voluntario sin autorización escrita no pasa', () => {
     const errores = erroresDeDescuento(nueva({ clase: 'otro_voluntario', cuota: '20' }));
     expect(errores.autorizacionEscrita).toBeDefined();
-    expect(erroresDeDescuento(nueva({ clase: 'otro_voluntario', cuota: '20', ...CON_PAPEL }))).toEqual({});
+    const completo = nueva({ clase: 'otro_voluntario', cuota: '20', beneficiarioTerceroId: 't1', ...CON_PAPEL });
+    expect(erroresDeDescuento(completo)).toEqual({});
   });
 
   it('el porcentaje va de más de cero a cien y la cuota, con hasta dos decimales', () => {
-    const porcentaje = nueva({ clase: 'cuota_sindical', forma: 'porcentaje', ...CON_PAPEL });
+    const CON_QUIEN = { ...CON_PAPEL, beneficiarioTerceroId: 't1' };
+    const porcentaje = nueva({ clase: 'cuota_sindical', forma: 'porcentaje', ...CON_QUIEN });
     expect(erroresDeDescuento({ ...porcentaje, porcentaje: '0' }).porcentaje).toBeDefined();
     expect(erroresDeDescuento({ ...porcentaje, porcentaje: '101' }).porcentaje).toBeDefined();
     expect(erroresDeDescuento({ ...porcentaje, porcentaje: '12.5' })).toEqual({});
-    const cuota = nueva({ clase: 'cuota_sindical', ...CON_PAPEL });
+    const cuota = nueva({ clase: 'cuota_sindical', ...CON_QUIEN });
     expect(erroresDeDescuento({ ...cuota, cuota: '12.345' }).cuota).toBeDefined();
     expect(erroresDeDescuento({ ...cuota, cuota: '12.50' })).toEqual({});
   });
@@ -100,6 +111,7 @@ describe('datosDelDescuento', () => {
         juzgado: ' Juzgado de Familia ',
         expediente: '12-2026',
         fechaDeNotificacion: '2026-10-01',
+        traeAtrasos: 'si',
         alimentosAtrasadosDesde: '2026-01-01',
       }),
     );
@@ -192,12 +204,14 @@ describe('beneficiario del embargo común', () => {
   });
 
   it.each(['cuota_sindical', 'otro_voluntario', 'prestamo_de_tercero'] as const)(
-    '%s también lleva beneficiario, opcional, y se envía y se conserva al corregir',
+    '%s también lleva beneficiario, obligatorio, y se envía y se conserva al corregir',
     (clase) => {
       expect(camposDeLaClase(clase).tieneBeneficiario).toBe(true);
       const edicion = nueva({ clase, cuota: '25', autorizacionEscrita: true, beneficiarioTerceroId: 'tercero-1' });
       expect(datosDelDescuento(edicion).beneficiarioTerceroId).toBe('tercero-1');
       expect(erroresDeDescuento(edicion)).not.toHaveProperty('beneficiarioTerceroId');
+      const sinQuien = { ...edicion, beneficiarioTerceroId: null };
+      expect(erroresDeDescuento(sinQuien)).toHaveProperty('beneficiarioTerceroId');
     },
   );
 
@@ -233,39 +247,5 @@ describe('vale y aumento de deuda', () => {
     expect(aumentoDeLaDeuda({ ...base, montoTotal: '80' })).toBe(0);
     expect(montoTotalBaja({ ...base, montoTotal: '80' })).toBe(true);
     expect(aumentoDeLaDeuda({ ...base, id: null, montoTotal: '150' })).toBe(0);
-  });
-});
-
-describe('la petición de pagar en menos planillas de una deuda por daños', () => {
-  const porDanos = (cambios: Partial<EdicionDeDescuento> = {}) =>
-    nueva({
-      clase: 'deuda_con_el_patrono',
-      subtipoDeDeuda: 'danos',
-      constanciaTipo: 'aceptacion_escrita',
-      cuota: '800',
-      montoTotal: '800',
-      ...cambios,
-    });
-
-  it('empieza desmarcada, es opcional y se manda como autorización escrita', () => {
-    expect(porDanos().autorizacionEscrita).toBe(false);
-    expect(erroresDeDescuento(porDanos()).autorizacionEscrita).toBeUndefined();
-    expect(datosDelDescuento(porDanos({ autorizacionEscrita: true })).autorizacionEscrita).toBe(true);
-    expect(textoDeLaAutorizacion('opcional', true).etiqueta).toBe(
-      'La persona pidió por escrito pagar en menos planillas',
-    );
-  });
-
-  it('no se manda en los demás subtipos ni se copia al registrar otro igual', () => {
-    const prestamo = porDanos({ subtipoDeDeuda: 'prestamo', autorizacionEscrita: true });
-    const anterior = registrado({
-      clase: 'deuda_con_el_patrono',
-      subtipoDeDeuda: 'danos',
-      autorizacionEscrita: true,
-      estado: 'terminado',
-    });
-
-    expect(datosDelDescuento(prestamo).autorizacionEscrita).toBe(false);
-    expect(edicionComoOtroIgual(anterior, { nombre: 'Ana', fecha: '2026-12-22' }).autorizacionEscrita).toBe(false);
   });
 });

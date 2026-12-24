@@ -19,10 +19,9 @@ export const puedeVerEmbargos = (vista: Pick<VistaDeMontos, 'verEmbargos'>): boo
 
 function lineaGenerica<L extends LineaDeReciboDto>(linea: L): L {
   if (!esNaturalezaDeEmbargo(linea.naturaleza)) return linea;
-  const conNombre = 'nombreDelConcepto' in linea ? { nombreDelConcepto: NOMBRE_GENERICO_DE_EMBARGO } : {};
   return {
     ...linea,
-    ...conNombre,
+    nombreDelConcepto: NOMBRE_GENERICO_DE_EMBARGO,
     conceptoId: CONCEPTO_GENERICO_DE_EMBARGO,
     codigo: CODIGO_GENERICO_DE_EMBARGO,
     naturaleza: 'embargo_judicial',

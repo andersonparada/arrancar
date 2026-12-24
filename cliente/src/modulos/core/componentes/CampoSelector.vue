@@ -4,6 +4,7 @@ import { Check, ChevronDown, Search } from 'lucide-vue-next';
 import type { OpcionBuscable } from '../utilidades/busqueda-de-opciones';
 import { usarSelectorConBusqueda } from '../composables/usar-selector-con-busqueda';
 import { usarPosicionFlotante } from '../composables/usar-posicion-flotante';
+import { atajarEscape, CAPA_DE_LA_LISTA } from '../utilidades/panel-flotante';
 import { usarErrorDescartable } from '../composables/usar-formulario';
 
 const props = defineProps<{
@@ -18,6 +19,8 @@ const props = defineProps<{
   deshabilitado?: boolean;
   /** Las opciones se buscan en el servidor: el buscador siempre se ve y avisa con `buscar` lo que se escribe. */
   busquedaEnServidor?: boolean;
+  /** Una línea al pie de la lista (p. ej. que la búsqueda no encontró a nadie y qué hacer). */
+  avisoEnLista?: string | null;
   /** `marca` es para la estructura (menú, encabezados) con los colores de la instalación; `campo` es el de formularios. */
   variante?: 'campo' | 'marca';
   /** Lo que se ve cuando no hay nada elegido (p. ej. «Elija una empresa»). */
@@ -62,10 +65,26 @@ function alHacerClicFuera(evento: MouseEvent): void {
   selector.cerrar();
 }
 
+// En la captura: Escape llega aquí antes que a la ventana, esté donde esté el foco.
+function alEscapar(evento: KeyboardEvent): void {
+  atajarEscape(evento, () => {
+    selector.cerrar();
+    boton.value?.focus();
+  });
+}
+function escucharEscape(escuchar: boolean): void {
+  if (escuchar) document.addEventListener('keydown', alEscapar, true);
+  else document.removeEventListener('keydown', alEscapar, true);
+}
+
 onMounted(() => document.addEventListener('mousedown', alHacerClicFuera));
-onBeforeUnmount(() => document.removeEventListener('mousedown', alHacerClicFuera));
+onBeforeUnmount(() => {
+  document.removeEventListener('mousedown', alHacerClicFuera);
+  if (selector.abierto.value) escucharEscape(false);
+});
 
 watch(selector.abierto, async (abierto) => {
+  escucharEscape(abierto);
   if (!abierto) return;
   await nextTick();
   (selector.muestraBuscador.value ? campoBusqueda.value : boton.value)?.focus();
@@ -73,7 +92,7 @@ watch(selector.abierto, async (abierto) => {
 
 function alPresionarTecla(evento: KeyboardEvent): void {
   selector.alPresionarTecla(evento);
-  if (evento.key === 'Escape' || evento.key === 'Enter') boton.value?.focus();
+  if (evento.key === 'Enter') boton.value?.focus();
 }
 
 function elegir(opcion: OpcionBuscable<T>): void {
@@ -117,8 +136,8 @@ function elegir(opcion: OpcionBuscable<T>): void {
         <div
           v-if="selector.abierto.value"
           ref="panel"
-          :style="estiloDelPanel ?? undefined"
-          class="z-50 flex max-h-72 flex-col overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700"
+          :style="{ ...estiloDelPanel, zIndex: CAPA_DE_LA_LISTA }"
+          class="flex max-h-72 flex-col overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700"
         >
           <div
             v-if="selector.muestraBuscador.value"
@@ -165,6 +184,13 @@ function elegir(opcion: OpcionBuscable<T>): void {
               Sin resultados
             </li>
           </ul>
+          <p
+            v-if="avisoEnLista"
+            role="status"
+            class="border-t border-tierra-100 px-3 py-2 text-sm dark:border-tierra-700"
+          >
+            {{ avisoEnLista }}
+          </p>
         </div>
       </Teleport>
     </div>

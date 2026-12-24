@@ -6,7 +6,7 @@ import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
 import type { DestinoDelCosto } from './datos-de-puesto.js';
 import type { ClaseDeDescuento } from './datos-de-descuento.js';
 import type { CargoDeLinea } from './provisiones/cargo-a-provisiones.js';
-import { PERMISO_PARA_VER_EMBARGOS, referenciaDeEmbargo } from './referencia-de-embargo.js';
+import { PERMISO_PARA_VER_EMBARGOS, exigirReferenciaDeEmbargo } from './referencia-de-embargo.js';
 import { NATURALEZAS, naturalezaSinDetalleDeEmbargo, type Naturaleza } from './naturalezas.js';
 
 type DatosDeAprobada = EventosDominio['planilla.planilla_aprobada'];
@@ -50,6 +50,8 @@ export interface LineaParaElEvento {
   descuentoId: string | null;
   /** La clase del descuento programado de donde sale la línea; nula en las líneas que no vienen de uno. */
   claseDeDescuento: ClaseDeDescuento | null;
+  /** La referencia guardada de la orden; solo en lo que sale de un embargo. */
+  referenciaDeEmbargo?: string | null;
 }
 
 /** Cómo se arman las líneas: el detalle de las provisiones y lo que cada línea cargó contra la provisión (C2). */
@@ -159,7 +161,7 @@ const descripcionDeLaRetencion = (fila: LineaParaElEvento): string | null =>
 /** La reserva de la línea: el beneficiario de un embargo solo lo ve quien tiene `planilla.embargos.ver`. */
 const reservaDeLaRetencion = (fila: LineaParaElEvento): ReservaDeLecturaEnLinea | null =>
   llevaBeneficiario(fila) && esEmbargo(fila)
-    ? { permiso: PERMISO_PARA_VER_EMBARGOS, referencia: referenciaDeEmbargo(fila.descuentoId) }
+    ? { permiso: PERMISO_PARA_VER_EMBARGOS, referencia: exigirReferenciaDeEmbargo(fila.referenciaDeEmbargo) }
     : null;
 
 function sumarLinea(

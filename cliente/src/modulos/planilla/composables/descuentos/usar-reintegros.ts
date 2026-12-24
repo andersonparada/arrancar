@@ -3,6 +3,8 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiDescuentos, type Descuento } from '../../servicios/descuentos.api';
+import { apiEmbargos } from '../../servicios/embargos.api';
+import { camposDeLaClase } from './campos-de-la-clase';
 import { mostrarAdvertencias } from './avisos-de-descuentos';
 import { unicaOpcion } from '../pagos/opciones-de-medios';
 import type { usarMediosDePago } from '../pagos/usar-medios-de-pago';
@@ -18,6 +20,7 @@ import {
   sePuedePasarAlFiniquito,
   type EdicionDeReintegro,
 } from './reintegro-de-descuento';
+import { reintegroDeEmbargo } from './reintegro-de-embargo';
 import { usarAnulacionDeAbono } from './usar-anulacion-de-abono';
 import { usarListaDeAbonos } from './usar-lista-de-abonos';
 import { usarPagoDeReintegro } from './usar-pago-de-reintegro';
@@ -47,14 +50,40 @@ const nuevoPara = (
     chequeraId: unicaOpcion(medios.opcionesDeChequeras.value),
   });
 
-/** Envía el reintegro; si Bancos pide aprobación, la ventana pasa a ofrecer devolverlo con la planilla. */
-async function registrar(edicion: Ref<EdicionDeReintegro>, descuentoId: string) {
+/** El código con que el servidor dice desde qué fecha se puede devolver lo retenido de un embargo. */
+const FECHA_ANTERIOR = 'devolucion_con_fecha_anterior';
+
+/**
+ * Envía el reintegro; si Bancos pide aprobación, la ventana pasa a ofrecer devolverlo con la planilla. Un rechazo por
+ * la fecha se deja además junto al campo, con la fecha desde la que sí se puede.
+ */
+async function registrar(edicion: Ref<EdicionDeReintegro>, descuentoId: string, marcarFecha: (texto: string) => void) {
   try {
     return await apiDescuentos.reintegrar(descuentoId, datosDelReintegro(edicion.value));
   } catch (error) {
     if (error instanceof ErrorApi && error.codigo === REINTEGRO_PIDE_APROBACION) edicion.value.pideAprobacion = true;
+    if (error instanceof ErrorApi && error.codigo === FECHA_ANTERIOR) marcarFecha(error.message);
     throw error;
   }
+}
+
+/** Manda el reintegro y, si lo rechazan por la fecha, lo marca en su campo; devuelve si se registró. */
+async function enviarElReintegro(
+  partes: {
+    edicion: Ref<EdicionDeReintegro>;
+    formulario: ReturnType<typeof usarFormulario>;
+    avisos: ReturnType<typeof usarAvisos>;
+  },
+  descuentoId: string,
+): Promise<boolean> {
+  const { edicion, formulario, avisos } = partes;
+  let deLaFecha = '';
+  const bien = await formulario.enviar(async () => {
+    const { advertencias } = await registrar(edicion, descuentoId, (texto) => (deLaFecha = texto));
+    mostrarAdvertencias(avisos, advertencias);
+  });
+  if (!bien && deLaFecha) formulario.errores.value = { fecha: deLaFecha };
+  return bien;
 }
 
 /** Registrar un reintegro: se revisa, se confirma con lo que va a pasar y se envía. */
@@ -70,8 +99,7 @@ function usarRegistro(edicion: Ref<EdicionDeReintegro>, medios: Medios, alTermin
     const mensaje = resumenDelReintegro(actual, medioElegido(medios, actual));
     const opciones = { titulo: 'Confirmar el reintegro', mensaje, textoConfirmar: 'Registrar reintegro' };
     if (!(await avisos.confirmar(opciones))) return;
-    const enviar = async () => mostrarAdvertencias(avisos, (await registrar(edicion, id)).advertencias);
-    if (!(await formulario.enviar(enviar))) return;
+    if (!(await enviarElReintegro({ edicion, formulario, avisos }, id))) return;
     await alTerminar('Reintegro registrado.');
     edicion.value.pideAprobacion = edicion.value.conLaPlanilla = false;
     edicion.value.monto = '';
@@ -131,18 +159,38 @@ const deAnulacion = (anulacion: ReturnType<typeof usarAnulacion>) => ({
 function limpiarVentana(partes: {
   registro: ReturnType<typeof usarRegistro>;
   anulacion: ReturnType<typeof usarAnulacion>;
-  lista: ReturnType<typeof usarListaDeAbonos>;
+  lista: ReturnType<typeof usarListaDeReintegros>;
 }): void {
   partes.registro.formulario.errores.value = {};
   partes.anulacion.cancelar();
   partes.lista.abonos.value = [];
 }
 
+/** La lista de reintegros; en un embargo, además lo que hoy se puede devolver según el servidor. */
+function usarListaDeReintegros(edicion: Ref<EdicionDeReintegro>) {
+  const avisos = usarAvisos();
+  const lista = usarListaDeAbonos(edicion, 'reintegro');
+
+  async function cargar(): Promise<void> {
+    await lista.cargar();
+    const { descuento, abierta } = edicion.value;
+    if (!abierta || !descuento || !camposDeLaClase(descuento.clase).esEmbargo) return;
+    try {
+      const resumen = await apiEmbargos.resoluciones(descuento.id);
+      if (edicion.value.descuento?.id !== descuento.id) return;
+      Object.assign(edicion.value, reintegroDeEmbargo(edicion.value.descuento, resumen));
+    } catch (error) {
+      avisos.error(error instanceof Error ? error.message : 'No se pudo saber cuánto se puede devolver.');
+    }
+  }
+  return { ...lista, cargar };
+}
+
 /** Los reintegros de un descuento: ver los que hay, registrar otro y anular uno con su motivo. */
 export function usarReintegros({ nombreDe, recargar, puedePagar }: Contexto & { puedePagar: boolean }, medios: Medios) {
   const avisos = usarAvisos();
   const edicion = ref<EdicionDeReintegro>(reintegroCerrado());
-  const lista = usarListaDeAbonos(edicion, 'reintegro');
+  const lista = usarListaDeReintegros(edicion);
 
   async function despues(exito: string): Promise<void> {
     avisos.exito(exito);

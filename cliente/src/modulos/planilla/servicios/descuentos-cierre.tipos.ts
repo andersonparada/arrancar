@@ -34,3 +34,12 @@ export interface DatosDeAnulacion {
   dineroDeLaCaja?: DineroDeLaCaja;
   correcto?: DatosDeAnticipoCorrecto;
 }
+
+/** Pagar por Bancos un reintegro que quedó «por pagar». */
+export interface DatosDePagoDeReintegro {
+  forma: 'transferencia' | 'cheque';
+  fecha: string | null;
+  cuentaBancariaId?: string;
+  chequeraId?: string;
+  referencia?: string;
+}

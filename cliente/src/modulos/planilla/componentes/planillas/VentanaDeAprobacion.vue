@@ -12,6 +12,7 @@ import {
 import type { FichaDeAprobacion, JornadasDeLaPlanilla, Planilla } from '../../servicios/planillas.api';
 import type { AvisoAgrupado } from '../../composables/planillas/avisos-de-recibo';
 import { detieneLaAprobacion } from '../../composables/planillas/jornadas-de-la-planilla';
+import AdvertenciasDeLaPlanilla from './AdvertenciasDeLaPlanilla.vue';
 import CambiosDeLaFicha from './CambiosDeLaFicha.vue';
 import JornadasAlAprobar from './JornadasAlAprobar.vue';
 import AvisosDeEmbargosAlAprobar from './AvisosDeEmbargosAlAprobar.vue';
@@ -68,6 +69,7 @@ const bloqueada = computed(() => hayEmbargoSobreElTope.value || detieneLaAprobac
         complementaria. Quien calculó o ajustó la planilla puede no tener permitido aprobarla; en ese caso el sistema lo
         dice y debe aprobarla otra persona.
       </p>
+      <AdvertenciasDeLaPlanilla :advertencias="planilla.advertencias" />
       <AvisosDeEmbargosAlAprobar :avisos="avisosDeEmbargos" :bloquea="hayEmbargoSobreElTope" />
       <JornadasAlAprobar v-if="jornadas" :datos="jornadas" />
       <CambiosDeLaFicha v-if="cambios" :ficha="cambios" />

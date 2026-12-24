@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { AccionDeDescuento, AccionPosible, Descuento, EstadoDeDescuento } from '../../servicios/descuentos.tipos';
 import { accionesDeDescuento } from './acciones-de-descuento';
 
-const todos = { editar: true, anular: true, crear: true, pagarAnticipos: true, reintegrar: true, condonar: true };
+const todos = {
+  editar: true,
+  anular: true,
+  crear: true,
+  pagarAnticipos: true,
+  reintegrar: true,
+  condonar: true,
+  verResoluciones: true,
+};
 const DEL_SERVIDOR: Record<EstadoDeDescuento, AccionDeDescuento[]> = {
   vigente: ['corregir', 'terminar', 'anular'],
   por_pagar: ['pagar', 'anular'],
@@ -25,6 +33,8 @@ describe('accionesDeDescuento', () => {
       abonos: false,
       reintegros: false,
       condonaciones: false,
+      resoluciones: false,
+      corregirOrden: false,
       bloqueos: [],
     });
   });
@@ -39,6 +49,8 @@ describe('accionesDeDescuento', () => {
       abonos: false,
       reintegros: false,
       condonaciones: false,
+      resoluciones: false,
+      corregirOrden: false,
       bloqueos: [],
     });
   });
@@ -54,6 +66,8 @@ describe('accionesDeDescuento', () => {
         abonos: false,
         reintegros: false,
         condonaciones: false,
+        resoluciones: false,
+        corregirOrden: false,
         bloqueos: [],
       });
     }
@@ -67,6 +81,7 @@ describe('accionesDeDescuento', () => {
       pagarAnticipos: false,
       reintegrar: false,
       condonar: false,
+      verResoluciones: false,
     };
     for (const estado of ['vigente', 'por_pagar', 'terminado', 'anulado'] as const) {
       const acciones = accionesDeDescuento(en(estado), ninguno, sinAbonos);
@@ -82,6 +97,7 @@ describe('accionesDeDescuento', () => {
       pagarAnticipos: true,
       reintegrar: false,
       condonar: false,
+      verResoluciones: false,
     };
     expect(accionesDeDescuento(en('por_pagar'), soloPagar, sinAbonos).pagar).toBe(true);
   });

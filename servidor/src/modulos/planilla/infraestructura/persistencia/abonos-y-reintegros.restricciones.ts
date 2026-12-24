@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, foreignKey, index, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { movimientos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
+import { autorizacionesDeEmbargos } from './autorizaciones-de-embargos.tablas.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { novedades } from './novedades.tablas.js';
 
@@ -17,6 +18,7 @@ type Columnas = Record<
   | 'movimientoId'
   | 'recibidoPor'
   | 'novedadId'
+  | 'autorizacionId'
   | 'terminoElDescuento'
   | 'estado'
   | 'fechaDeAnulacion'
@@ -82,6 +84,13 @@ function reglasDelPago(t: Columnas) {
 /** Las reglas de forma de un abono o un reintegro (`docs/modulos/diseno-planilla.md` §37.4). */
 export const reglasDeAbono = (t: Columnas) => [...reglasDeLaForma(t), ...reglasDelMovimiento(t), ...reglasDelPago(t)];
 
+const llaveDeLaAutorizacion = (t: Columnas) =>
+  foreignKey({
+    name: 'abonos_autorizacion_fk',
+    columns: [t.autorizacionId, t.empresaId],
+    foreignColumns: [autorizacionesDeEmbargos.id, autorizacionesDeEmbargos.empresaId],
+  });
+
 /**
  * Las llaves de un abono o reintegro. La del descuento lleva la localidad y el grupo y sigue al descuento si cambia de
  * condición (`on update cascade`); las acciones de las llaves corren como dueño de la tabla, sin privilegios ni RLS de la
@@ -108,7 +117,14 @@ export const llavesDeAbono = (t: Columnas) => [
     columns: [t.novedadId, t.empresaId],
     foreignColumns: [novedades.id, novedades.empresaId],
   }),
+  llaveDeLaAutorizacion(t),
 ];
+
+/** Para saber si una autorización de devolver ya se usó. */
+export const indiceDeLaAutorizacion = (t: Columnas) =>
+  index('abonos_autorizacion_idx')
+    .on(t.autorizacionId)
+    .where(sql`${t.autorizacionId} is not null`);
 
 /** Por descuento, para la lista y un depósito o una novedad solo sirve a un abono. */
 export const indicesDeAbono = (t: Columnas) => [

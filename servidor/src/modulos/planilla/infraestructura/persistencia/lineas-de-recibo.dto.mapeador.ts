@@ -4,6 +4,7 @@ import type { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 export type FilaDeLinea = {
   linea: typeof lineasDeRecibo.$inferSelect;
   codigo: string;
+  nombreDelConcepto: string;
   clase: string | null;
   montoTotal: string | null;
 };
@@ -24,11 +25,12 @@ const cubreDe = ({ semanaDesde, fecha, tiempoPerdido, periodoDePrestacion }: Fil
 
 /** La línea guardada como la informa el recibo. */
 export function lineaDto(fila: FilaDeLinea): LineaDeReciboDto {
-  const { linea, codigo } = fila;
+  const { linea, codigo, nombreDelConcepto } = fila;
   return {
     id: linea.id,
     conceptoId: linea.conceptoId,
     codigo,
+    nombreDelConcepto,
     tipo: linea.tipo,
     naturaleza: linea.naturaleza,
     cantidad: linea.cantidad,

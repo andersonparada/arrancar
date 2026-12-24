@@ -108,6 +108,31 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
     return rows[0]?.hay === true;
   }
 
+  async hayLevantamientoPorAutorizar(planillaId: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(sql`
+      select exists (
+        select 1 from planilla.autorizaciones_de_embargos a
+          join planilla.descuentos_programados d on d.id = a.descuento_id
+          join planilla.recibos rc on rc.trabajador_id = d.trabajador_id and rc.vigente
+         where rc.planilla_id = ${planillaId}::uuid and a.tipo = 'terminar' and a.estado = 'solicitada') as hay`);
+    return rows[0]?.hay === true;
+  }
+
+  async personasConOrdenLevantada(planillaId: string, hoy: string): Promise<string[]> {
+    const { rows } = await transaccionEnCurso().execute<{ nombre: string }>(sql`
+      select distinct te.nombre_mostrar as nombre
+        from planilla.recibos rc
+        join planilla.lineas_de_recibo l on l.recibo_id = rc.id
+        join planilla.descuentos_programados d on d.id = l.descuento_programado_id and d.estado = 'vigente'
+        join planilla.resoluciones_de_embargos r on r.descuento_id = d.id and r.tipo = 'levantamiento'
+          and r.anulada_en is null and r.deja_de_retener_desde <= ${hoy}::date
+        join planilla.trabajadores t on t.id = d.trabajador_id
+        join terceros.terceros te on te.id = t.tercero_id
+       where rc.planilla_id = ${planillaId}::uuid and rc.vigente
+       order by 1`);
+    return rows.map((fila) => fila.nombre);
+  }
+
   async reintegrosPorPagarEnElFiniquito(planillaId: string): Promise<number> {
     const { rows } = await transaccionEnCurso().execute<{ cuantos: string }>(
       sql`select planilla.reintegros_por_pagar_en_el_finiquito(${planillaId}::uuid) as cuantos`,

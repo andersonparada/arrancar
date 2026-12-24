@@ -25,6 +25,7 @@ describe('PagarReintegro', () => {
     const preguntas: { fecha: string }[] = [];
     const deps = {
       unidadDeTrabajo: { ejecutar: (_: unknown, trabajo: () => Promise<unknown>) => trabajo() },
+      devoluciones: { bloquear: async () => {} },
       descuentos: { bloquear: async () => ({}), buscar: async () => ({}), guardar: async () => {} },
       consultas: {
         obtener: async () => ({ ...descuento, montoTotal: '500.00', descontado: '400.00', reintegrado: '0.00' }),

@@ -5,10 +5,12 @@ import { costoDelRecibo } from '../../../dominio/reparto-de-costo.js';
 import { totalesDeLaPlanilla } from '../../../dominio/totales-de-planilla.js';
 import { planillaParaLeerDe, type Calculados, type PersonaSinRecibo } from '../../calculador-de-planilla.js';
 import { proyectarMontosDePlanilla, type PlanillaDto, type VistaDeMontos } from '../../dto/planilla.dto.js';
+import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { PlanillaParaLeer } from '../../puertos/puertos-de-calculo.js';
 import type { Intervencion } from '../../puertos/puertos-de-planillas.js';
 import type { ReciboParaGuardar } from '../../puertos/puertos-de-recibos.js';
 import { exigirAlcanceCompleto, exigirMontos, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
+import { avisosDeLevantamientos } from './avisos-de-levantamiento.js';
 import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
 import { exigirOriginalVigente, planillaParaModificar } from './dependencias-de-planillas.js';
 
@@ -18,6 +20,8 @@ export interface ResultadoDelCalculoDeLaPlanilla {
   sinRecibo: PersonaSinRecibo[];
   /** Cuántas líneas ajustadas a mano tenía la planilla y se descartaron al recalcular (el cálculo parte de cero). */
   ajustesDescartados: number;
+  /** Lo que conviene revisar antes de aprobar (un levantamiento que todavía no detiene la retención). */
+  advertencias: AvisoDePago[];
 }
 
 export class CalcularPlanilla {
@@ -57,9 +61,16 @@ export class CalcularPlanilla {
       const totales = totalesDeLaPlanilla(calculados.recibos.map(({ recibo }) => recibo));
       planilla.marcarCalculada({ usuarioId: operador.usuarioId, en: new Date() }, totales);
       await planillas.guardar(planilla);
-      const dto = await consultas.obtener(planillaId);
-      return { planilla: proyectarMontosDePlanilla(dto, vista), sinRecibo: calculados.sinRecibo, ajustesDescartados };
+      const dto = proyectarMontosDePlanilla(await consultas.obtener(planillaId), vista);
+      const advertencias = await this.avisos(operador, { planillaId, vista });
+      return { planilla: dto, sinRecibo: calculados.sinRecibo, ajustesDescartados, advertencias };
     });
+  }
+
+  private async avisos(operador: Operador, datos: { planillaId: string; vista: VistaDeMontos }) {
+    const { descuentos, reloj } = this.dependencias;
+    const consulta = { planillaId: datos.planillaId, verEmbargos: datos.vista.verEmbargos };
+    return avisosDeLevantamientos(descuentos, { ...consulta, hoy: await reloj.hoy(operador) });
   }
 
   /** El finiquito no se detiene entero: deja fuera a la persona con días pendientes y sigue con las demás. */

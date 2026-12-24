@@ -22,7 +22,7 @@ const AVISO_DE_NOTIFICACION_ANTERIOR: AvisoDePago = {
 };
 
 const AVISO_DE_ALIMENTOS_ANTIGUOS: AvisoDePago = {
-  codigo: 'alimentos_de_mas_de_seis_meses',
+  codigo: 'alimentos_por_separar',
   detalle:
     'Esta parte se trata como embargo común: tiene un límite menor y no toca la indemnización. ¿La orden incluye también la pensión corriente o atrasos de los últimos seis meses? Regístrelos aparte.',
 };

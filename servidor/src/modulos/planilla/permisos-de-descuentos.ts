@@ -26,6 +26,16 @@ export const permisosDeDescuentos: DefinicionPermiso[] = [
     descripcion: 'Ver y registrar los embargos judiciales (juzgado, expediente, beneficiario y alimentos)',
   },
   {
+    clave: 'planilla.embargos.autorizar',
+    descripcion:
+      'Autorizar o rechazar lo que otra persona pide sobre un embargo (también pide ver embargos y ver montos)',
+  },
+  {
+    clave: 'planilla.retenciones.solicitar_liberacion',
+    descripcion:
+      'Pedir que se devuelva al trabajador lo retenido de un embargo levantado (también pide ver embargos y ver montos)',
+  },
+  {
     clave: 'planilla.anticipos.pagar',
     descripcion:
       'Registrar y pagar anticipos de salario por transferencia, cheque o en efectivo (también pide ver montos)',

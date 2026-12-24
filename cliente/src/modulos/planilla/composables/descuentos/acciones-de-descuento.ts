@@ -1,6 +1,8 @@
 import type { AccionDeDescuento, Descuento } from '../../servicios/descuentos.tipos';
 import { verAbonosDe, type PermisosDeAbonos } from './abono-de-descuento';
 import { verReintegrosDe } from './reintegro-de-descuento';
+import { camposDeLaClase } from './campos-de-la-clase';
+import { estaPendiente } from './detalles-del-embargo';
 import { verCondonacionesDe } from './condonaciones-de-descuento';
 
 /** Los permisos de quien mira, ya resueltos (`sesion.puede`); el servidor valida igual. */
@@ -11,6 +13,8 @@ export interface PermisosDeDescuentos {
   pagarAnticipos: boolean;
   reintegrar: boolean;
   condonar: boolean;
+  /** Ver montos y ver embargos: lo de un embargo mueve dinero. */
+  verResoluciones: boolean;
 }
 
 /** Qué botones lleva la tarjeta de un descuento. */
@@ -27,6 +31,10 @@ export interface AccionesDeDescuento {
   reintegros: boolean;
   /** Ver lo perdonado y anular lo que se condonó por error. */
   condonaciones: boolean;
+  /** Lo que el juzgado comunicó sobre un embargo. */
+  resoluciones: boolean;
+  /** Los datos del oficio, la recepción y la entrega de una orden que ya no se corrige entera. */
+  corregirOrden: boolean;
   /** Lo que la persona podría hacer pero el servidor dice que hoy no, con el porqué. */
   bloqueos: string[];
 }
@@ -59,9 +67,27 @@ function conPermiso(descuento: Descuento, permisos: PermisosDeDescuentos): Recor
   };
 }
 
+/** Un embargo con su oficio: las resoluciones y, si ya no se corrige entero, sus datos por aparte. */
+function accionesDelEmbargo(descuento: Descuento, permisos: PermisosDeDescuentos, corregir: boolean) {
+  const embargo = camposDeLaClase(descuento.clase).esEmbargo && descuento.estado !== 'anulado';
+  return {
+    resoluciones: embargo && permisos.verResoluciones,
+    corregirOrden: embargo && permisos.verResoluciones && permisos.editar && !corregir,
+  };
+}
+
+/** Cada motivo se dice una sola vez, aunque impida varias cosas. */
+function bloqueosDe(posibles: NonNullable<Descuento['acciones']>): string[] {
+  const porMotivo = new Map<string, string[]>();
+  for (const { accion, bloqueo } of posibles) {
+    if (bloqueo !== null) porMotivo.set(bloqueo, [...(porMotivo.get(bloqueo) ?? []), NOMBRES_DE_ACCION[accion]]);
+  }
+  return [...porMotivo].map(([bloqueo, acciones]) => `${acciones.join(' y ')}: ${bloqueo}`);
+}
+
 /**
  * Las acciones que manda el servidor (con su motivo de bloqueo), recortadas a los permisos de quien mira. La pantalla ya
- * no las deduce del estado.
+ * no las deduce del estado. Lo que ya está pedido y espera a otra persona no se vuelve a ofrecer.
  */
 export function accionesDeDescuento(
   descuento: Descuento,
@@ -72,15 +98,15 @@ export function accionesDeDescuento(
   const posibles = (descuento.acciones ?? []).filter(({ accion }) => puede[accion]);
   const libre = (buscada: AccionDeDescuento): boolean =>
     posibles.some(({ accion, bloqueo }) => accion === buscada && bloqueo === null);
+  const corregir = libre('corregir');
   return {
-    corregir: libre('corregir'),
-    terminar: libre('terminar'),
-    anular: libre('anular'),
+    corregir,
+    terminar: libre('terminar') && !estaPendiente(descuento, 'terminar'),
+    anular: libre('anular') && !estaPendiente(descuento, 'anular'),
     pagar: libre('pagar'),
     otroIgual: libre('registrar_otro'),
     ...accionesDelSaldo(descuento, permisos, abonos),
-    bloqueos: posibles
-      .filter(({ bloqueo }) => bloqueo !== null)
-      .map(({ accion, bloqueo }) => `${NOMBRES_DE_ACCION[accion]}: ${bloqueo}`),
+    ...accionesDelEmbargo(descuento, permisos, corregir),
+    bloqueos: bloqueosDe(posibles),
   };
 }

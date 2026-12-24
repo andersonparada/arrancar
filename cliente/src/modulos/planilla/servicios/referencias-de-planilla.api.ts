@@ -47,10 +47,14 @@ export class ApiReferenciasDePlanilla {
     return this.http.obtener<LocalidadParaElegir[]>('/empresas/localidades');
   }
 
-  /** Busca en el servidor por nombre; solo devuelve personas individuales. */
+  /** Busca en el servidor por nombre, entre personas y empresas (bancos, cooperativas, sindicatos…). */
+  buscarTerceros(texto: string): Promise<PersonaParaElegir[]> {
+    return this.http.obtener<PersonaParaElegir[]>('/terceros', { texto, activo: true });
+  }
+
+  /** Como `buscarTerceros`, pero solo personas individuales: quien puede ser trabajador. */
   async buscarPersonas(texto: string): Promise<PersonaParaElegir[]> {
-    const encontradas = await this.http.obtener<PersonaParaElegir[]>('/terceros', { texto, activo: true });
-    return encontradas.filter((tercero) => tercero.tipo === 'individual');
+    return (await this.buscarTerceros(texto)).filter((tercero) => tercero.tipo === 'individual');
   }
 
   /** Todos los terceros activos (personas y empresas), para elegir a quien se le cobra un faltante. */

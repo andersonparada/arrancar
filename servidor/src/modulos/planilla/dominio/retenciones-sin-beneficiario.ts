@@ -6,8 +6,7 @@ const RETENCIONES = new Set(['embargo_judicial', 'prestamo_de_tercero', 'cuota_s
 
 /**
  * Los avisos de lo retenido sin saber a quién se le debe entregar (A4): la planilla no se bloquea, porque la retención es
- * obligatoria aunque falte el dato (embargos anteriores a que el beneficiario fuera obligatorio, préstamos y cuotas
- * sindicales sin él), pero el patrono, como depositario, debe poder probar a quién entregó (CT arts. 96 y 97). Sin cifras.
+ * obligatoria aunque falte el dato (solo descuentos anteriores a que el beneficiario fuera obligatorio), pero el patrono, como depositario, debe poder probar a quién entregó (CT arts. 96 y 97). Sin cifras.
  */
 export function avisosDeRetencionesSinBeneficiario(lineas: readonly LineaDeEventoDePlanilla[]): AvisoDePago[] {
   const sinBeneficiario = lineas.filter(
@@ -17,7 +16,7 @@ export function avisosDeRetencionesSinBeneficiario(lineas: readonly LineaDeEvent
   return [
     {
       codigo: 'retencion_sin_beneficiario',
-      detalle: `${sinBeneficiario.length} retención(es) no dicen a quién se entregan: complete el beneficiario del descuento`,
+      detalle: `${sinBeneficiario.length} retención(es) no dicen a quién se entregan: corrija el beneficiario antes de aprobar (si ya se descontó en otra planilla, todavía no se puede)`,
     },
   ];
 }

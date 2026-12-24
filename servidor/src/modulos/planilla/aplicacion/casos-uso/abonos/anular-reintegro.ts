@@ -8,9 +8,10 @@ import {
   ReintegroInvalido,
   ReintegroSinReversaEnBancos,
 } from '../../../dominio/abonos/errores-de-abono.js';
+import { esEmbargo } from '../../../dominio/datos-de-descuento.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { aAbonoDto } from '../../dto/abono.dto.js';
-import { esVisible, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
+import { esVisible, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import {
   descuentoBloqueado,
   exigirPermisosDeEscritura,
@@ -22,6 +23,10 @@ import { avisosDeLoDeMas, exigirReintegroAnulable } from './revisar-anulacion-de
 import { publicarReintegroAnulado } from './eventos-de-abonos.js';
 
 type Datos = { descuentoId: string; reintegroId: string; motivo: string; vista: VistaDeDescuentos };
+
+/** Lo escrito sobre un embargo no sale de Planilla: Bancos recibe un motivo neutro (§43.6). */
+const motivoParaBancos = (antes: DescuentoDto, motivo: string): string =>
+  esEmbargo(antes.clase) ? 'Anulación de un reintegro' : motivo;
 
 export class AnularReintegro {
   constructor(private readonly dependencias: DependenciasDeReintegros) {}
@@ -51,7 +56,8 @@ export class AnularReintegro {
     if (reintegro.estado === 'anulado') throw new AbonoYaAnulado();
     await exigirReintegroAnulable(this.dependencias, { descuento: antes, reintegro });
     const fecha = await fechaDeOperacion(this.dependencias, operador, null);
-    const anulacion = await this.deshacerElPago(operador, { reintegro, motivo, fecha });
+    const paraBancos = motivoParaBancos(antes, motivo);
+    const anulacion = await this.deshacerElPago(operador, { reintegro, motivo: paraBancos, fecha });
     await abonos.anular(reintegroId, { fecha, motivo });
     await descuentos.guardar(descuento);
     const entrada = { recurso: RECURSO_DE_DESCUENTOS, registroId: descuentoId, motivo };
