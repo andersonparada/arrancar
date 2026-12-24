@@ -9723,6 +9723,8 @@ H10 queda en CT-ORI-n.
 - La contraria de algo recogido toma la cuenta de la partida de apertura del módulo que informó el rol, por rol y tercero o llave. Si no
   hay una sola cuenta que responda, sigue el enlace de hoy (`hechos/cuentas-de-la-apertura.ts`).
 - En la vuelta de otro ejercicio, la línea de ajustes se reconoce por su rol; ya no hace falta leer la historia de la compra para eso.
+- Al anular un cheque de apertura ligado, la línea de la transitoria también se reconoce por su rol: con el enlace cambiado, el banco
+  recupera el dinero y la cuenta anterior la salda el contador. Sin rol en la partida, queda `partida_sin_rol`.
 - En H11 la fecha mínima es la de la partida vigente más antigua del documento propio, sin separar las accesorias: ninguna es anterior a
   la principal.
 - Los enlaces que se leen para decidir de qué cuenta sale algo se recuerdan **solo dentro de un evento**. El procesador vive lo que el
@@ -9741,8 +9743,8 @@ H10 queda en CT-ORI-n.
 **Pendientes.**
 
 - CT-ORI-n (H10).
-- Al publicar, revisar que no haya líneas automáticas sin rol: las anteriores a la `0034` no lo tienen y la anulación de un IVA ya
-  declarado de una de ellas queda con error (`partida_sin_rol`).
+- Al publicar, revisar que no haya líneas automáticas sin rol: las anteriores a la `0034` no lo tienen y quedan con error
+  (`partida_sin_rol`) la anulación de un IVA ya declarado y la de un cheque de apertura ligado.
 - Contra PostgreSQL hay pruebas nuevas de las protecciones de las columnas, de H6 y de H11, y las de H1 pasan por las de soporte y
   pérdidas; H2, H3, H4, H8 y la contraria con la cuenta de la apertura con el enlace cambiado solo están probados en memoria.
 - Siguen las dos notas de «CT-LOC hecho»: el Debe del soporte completado o retirado no lleva centro de costo, y la vuelta de la puente en

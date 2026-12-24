@@ -140,6 +140,32 @@ describe('anular un cheque de apertura ligado contra la transitoria', () => {
       [e.banco.id, 70_000],
     ]);
   });
+
+  it('con la transitoria enlazada a otra cuenta, el banco recupera el dinero y la anterior no se mueve', async () => {
+    await armar();
+    await e.avisar(cheque({}));
+    e.enlaces.enlazar('apertura_por_regularizar', e.cuentasDeHechos.gasto.id);
+
+    await e.avisar(anulado('sin_inverso', '2025-12-20'));
+
+    expect(lineasDe(1)).toEqual([
+      [e.cuentasDeHechos.proveedores.id, -70_000],
+      [e.banco.id, 70_000],
+    ]);
+  });
+
+  it('si la partida no guarda roles, queda con error y no asienta nada', async () => {
+    await armar();
+    await e.avisar(cheque({}));
+    for (const partida of e.partidasAutomaticas())
+      for (const linea of partida.instantanea().lineas) Object.assign(linea, { rol: null });
+    const baja = anulado('sin_inverso', '2025-12-20');
+
+    await e.avisar(baja);
+
+    expect(e.hechos.de(baja.id)).toMatchObject({ estado: 'con_error', errorCodigo: 'partida_sin_rol' });
+    expect(e.partidasAutomaticas()).toHaveLength(1);
+  });
 });
 
 describe('reprocesar la reapertura de un retiro que se volvió a liquidar', () => {

@@ -216,14 +216,14 @@ export class AnulacionDeLoRecogidoPorRevisar extends ReglaDeNegocioInfringida {
   }
 }
 
-/** La partida es anterior a guardar el rol de cada línea: no se sabe cuál es el IVA ya declarado (CT-ORI-m, H2). */
+/** La partida es anterior a guardar el rol de cada línea: no se sabe cuál es la que hay que cambiar (CT-ORI-m, H2). */
 export class PartidaSinRol extends ReglaDeNegocioInfringida {
   readonly codigo = 'partida_sin_rol';
 
-  constructor() {
+  constructor(lineaBuscada = 'el IVA') {
     super(
-      'La partida original es anterior a este cambio y no dice cuál línea es el IVA. Haga la reversa con una partida ' +
-        'manual, con su contador.',
+      `La partida original es anterior a este cambio y no dice cuál línea es ${lineaBuscada}. Haga la reversa con ` +
+        'una partida manual, con su contador.',
     );
   }
 }

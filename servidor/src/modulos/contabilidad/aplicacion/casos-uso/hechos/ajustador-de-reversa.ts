@@ -35,7 +35,7 @@ export class AjustadorDeReversa {
     private readonly cuentas: Pick<CuentasParaPartidas, 'buscarVarias'>,
   ) {}
 
-  /** @throws PartidaSinRol si el IVA ya se declaró y la partida no dice cuál línea es. */
+  /** @throws PartidaSinRol si hay que cambiar una línea por lo que es (IVA, transitoria) y la partida no lo dice. */
   async invertir(original: readonly LineaDePartida[], ajustes: AjustesDeLaReversa): Promise<LineaSinNumerar[]> {
     const alReves = original.map(({ numero: _numero, ...linea }) => ({
       ...linea,
@@ -74,11 +74,12 @@ export class AjustadorDeReversa {
     return ajustes.transitoriaAlBanco ? this.delBanco(lineas, ajustes.transitoriaAlBanco) : Promise.resolve(lineas);
   }
 
+  /** La línea de la transitoria se reconoce por su rol: el enlace pudo cambiar desde que se ligó el cheque. */
   private async delBanco(lineas: LineaSinNumerar[], cuentaBancariaId: string): Promise<LineaSinNumerar[]> {
-    const transitoria = await this.cuentaDe('apertura_por_regularizar');
+    if (lineas.some(({ rol }) => !rol)) throw new PartidaSinRol('la de la transitoria de apertura');
     const cuentaId = await this.cuentaDe('cuenta_bancaria', cuentaBancariaId);
     return lineas.map((linea) =>
-      linea.cuentaId === transitoria
+      linea.rol === TRANSITORIA
         ? {
             ...linea,
             ...{ cuentaId, cuentaBancariaId, descripcion: CHEQUE_ANULADO },
@@ -91,7 +92,7 @@ export class AjustadorDeReversa {
 
   private async sinElBanco(lineas: LineaSinNumerar[]): Promise<LineaSinNumerar[]> {
     if (lineas.every(({ cuentaBancariaId }) => !cuentaBancariaId)) return lineas;
-    const cuentaId = await this.cuentaDe('apertura_por_regularizar');
+    const cuentaId = await this.cuentaDe(TRANSITORIA);
     return lineas.map((linea) =>
       linea.cuentaBancariaId
         ? {
