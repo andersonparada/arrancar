@@ -38,6 +38,8 @@ export interface CierreDeEmpresa {
   banco: number;
   resultado: number;
   patrimonio: number;
+  /** El patrimonio con la fecha de hoy, que es la que abre el balance. */
+  patrimonioHoy: number;
 }
 
 export async function cierreDe(cliente: ClienteDeDemo, plan: PlanDeLaOficina): Promise<CierreDeEmpresa> {
@@ -47,13 +49,22 @@ export async function cierreDe(cliente: ClienteDeDemo, plan: PlanDeLaOficina): P
     banco: sumar(await saldoEnLibros(cliente, plan.dia)),
     resultado: await utilidadNeta(cliente, plan.fechaDeInicio, hasta),
     patrimonio: await patrimonioAl(control, hasta),
+    patrimonioHoy: await patrimonioAl(control, plan.dia),
   };
+}
+
+export interface Comparada {
+  cuenta: string;
+  auxiliares: string;
+  mayor: string;
 }
 
 export interface RevisionDeA {
   planilla: number;
   diferencias: number;
+  comparadas: Comparada[];
   dteSinRegistrar: number;
+  firmantes: { representante: string | null; contador: string | null };
 }
 
 export async function revisionDeA(cliente: ClienteDeDemo, plan: PlanDeLaOficina): Promise<RevisionDeA> {
@@ -64,7 +75,11 @@ export async function revisionDeA(cliente: ClienteDeDemo, plan: PlanDeLaOficina)
   const recibos = await cliente.get<{ neto: string }[]>(`/api/planilla/planillas/${id}/recibos`);
   const reporte = await cuadraturasAl(cliente, hasta);
   const pendientes = await cliente.get<{ total: number }>('/api/libro-de-compras/dte-recibidos?estado=pendiente');
+  const balance = `/api/contabilidad/reportes/balance-general?corte=${hasta}`;
+  const { firmantes } = await cliente.get<{ firmantes: RevisionDeA['firmantes'] }>(balance);
   return {
+    firmantes,
+    comparadas: reporte.comparadas,
     planilla: sumar(recibos.map(({ neto }) => neto)),
     diferencias: reporte.diferencias.length,
     dteSinRegistrar: pendientes.total,

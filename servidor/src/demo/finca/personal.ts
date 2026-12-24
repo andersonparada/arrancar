@@ -7,7 +7,7 @@ import type { ActoresDeLaFinca, Cuadrilla } from './finca.js';
 import type { PlanDeLaFinca } from './plan.js';
 
 export const JORNALEROS = 12;
-const PRIMERA_PERSONA = 60;
+export const PRIMERA_PERSONA = 60;
 const NACIMIENTO = '1990-05-10';
 
 export interface GrupoDeLaFinca {

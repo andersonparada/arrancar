@@ -12,7 +12,7 @@ const ENCABEZADOS = [
 ];
 
 /** Uno por proveedor: el del arrendante lleva retención al registrarlo. */
-const RECIBIDOS = [
+export const RECIBIDOS = [
   { proveedor: 'arrendante', dia: 2, total: 336_000, iva: 36_000 },
   { proveedor: 'suministros', dia: 5, total: 224_000, iva: 24_000 },
   { proveedor: 'servicios', dia: 8, total: 112_000, iva: 12_000 },

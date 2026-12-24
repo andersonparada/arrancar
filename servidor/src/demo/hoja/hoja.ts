@@ -23,7 +23,7 @@ export async function armarHoja(sesiones: SesionesDeDemo, calendario: Calendario
   const secciones: SeccionDeLaHoja[] = [];
   for (const [nombre, usuario, armar] of SECCIONES) {
     const cliente = await sesiones.de(usuario);
-    secciones.push(await enPaso(nombre, 'hoja de la reunión', () => armar(cliente, calendario)));
+    secciones.push(await enPaso(nombre, 'hoja de la reunión', () => armar(cliente, calendario, sesiones)));
   }
   return hojaEnTexto(calendario, secciones);
 }

@@ -1,8 +1,9 @@
 /** Cómo se escriben las cifras y las fechas en la hoja de la reunión. */
 import { deCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
 
-/** `Q8,193.76` desde centavos. */
-export function quetzales(centavos: number): string {
+/** `Q8,193.76` desde centavos; lo que no se pudo leer dice «sin dato», nunca `Q0.00`. */
+export function quetzales(centavos: number | null): string {
+  if (centavos === null) return 'sin dato';
   const [enteros, decimales] = deCentavos(Math.abs(centavos)).split('.');
   const signo = centavos < 0 ? '-' : '';
   return `${signo}Q${enteros!.replace(/\B(?=(\d{3})+$)/g, ',')}.${decimales}`;
