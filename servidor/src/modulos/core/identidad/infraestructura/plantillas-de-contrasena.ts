@@ -28,6 +28,7 @@ export const PLANTILLAS = {
       'aviso como este.\n\n' +
       'Las contraseñas de los demás usuarios dejaron de servir. Entre a la aplicación y revise que conozca a cada ' +
       'persona: no le ponga contraseña a quien no conozca, quítele el acceso.\n\n' +
-      'Si nadie de la empresa hizo este cambio, avise de inmediato a quien le instaló la aplicación.',
+      'Si cuando usted entró por primera vez no se le pidió poner una contraseña nueva, alguien ya había entrado con la suya. ' +
+      'En ese caso, o si nadie de la empresa hizo este cambio, avise de inmediato a quien le instaló la aplicación.',
   },
 } as const;

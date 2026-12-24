@@ -9,7 +9,8 @@ defineProps<{ aviso: AvisoDeLaCuenta }>();
   <p v-if="aviso.entendidoEn">
     {{ aviso.suceso === 'fin_del_alta' ? 'Terminó el alta de su cuenta' : 'Soporte restableció una contraseña' }} el
     {{ formatearFechaHora(aviso.ocurridoEn) }}. Usuario: {{ aviso.sobre }}. Marcado como entendido el
-    {{ formatearFechaHora(aviso.entendidoEn) }}.
+    {{ formatearFechaHora(aviso.entendidoEn) }}. Si usted no lo marcó, o al entrar no se le pidió poner una contraseña
+    nueva, alguien ya entró: cámbiela.
   </p>
   <div v-else-if="aviso.suceso === 'fin_del_alta'">
     <p class="font-semibold">Terminó el alta de su cuenta el {{ formatearFechaHora(aviso.ocurridoEn) }}</p>
