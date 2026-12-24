@@ -150,7 +150,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     **Unidos en `union-c` (19:12):** ARC-1, PL-DIA-6b, 8a y 8b, CU-7h y PL-8b con PL-8f-B. Migraciones: Planilla hasta la `0122`, Cultivos hasta la `0076`. Falta verlos en el navegador.
     **PL-DIA-8c, nuevo (sin él, la mano de obra completada sigue «incompleta»):** recalcular el costo estimado al completar un precio, una cantidad o una revisión.
     **Nuevos, antes del primer cliente con Planilla:** PL-8h (un finiquito por relación, en lote) y PL-10e (rehacer un finiquito con el mes del IGSS presentado); `diseno-planilla.md` §40.
-    **Publicado en main (2026-12-23, 22:15), suite s50 en verde** (servidor 23,427 pruebas, 4 omitidas; cliente 6,873; generador 55; 40 min): commit `9dafd065`, con PL-DIA-9, CXC-6d A a D, CXC-DG-B, SOP-1, CT-ORI-h2, h3 e i. CXC-DG-A, PL-DIA-10 y DEMO van en la siguiente.
+    **Publicado en main (2026-12-23, 23:35), suite s51 en verde** (servidor 23,577 pruebas, 7 omitidas; cliente 6,915; generador 55; 36 min): commit `6cab409d`, con CXC-DG-A, CXC-5d, CXC-6d completo, PL-DIA-10 y 10b, PL-IRTRA, DEMO-1 y DEMO-3.
     **LISTA DE LA DEMO, con nombres (2026-12-23, 18:15).** Es la que manda; se tacha aquí:
     - *Planilla: terminado (2026-12-23).* PL-IRTRA (Planilla `0126`, casilla por empresa). Menores para antes del primer cliente: avisar «calcule de nuevo las planillas sin aprobar» al cambiar la casilla del IRTRA o del INTECAP; una prueba con la casilla apagada hasta la partida, la declaración y la contingencia. PL-INTECAP (solo sobre permanentes en el agro), antes del primer cliente agropecuario con 10 o más permanentes.
     - **La lista de pasos de la demo quedó en cero el 2026-12-23.** Faltan las empresas de ejemplo.
