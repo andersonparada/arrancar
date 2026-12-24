@@ -2,7 +2,11 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
-import { CODIGO_DE_ANTICIPO_DE_APERTURA, HechoNoSeResuelveAMano } from '../../../dominio/hechos/errores-de-hechos.js';
+import {
+  CODIGO_DE_ANTICIPO_DE_APERTURA,
+  CODIGO_DE_LO_RECOGIDO_POR_REVISAR,
+  HechoNoSeResuelveAMano,
+} from '../../../dominio/hechos/errores-de-hechos.js';
 import { RESUELTO_A_MANO } from '../../../dominio/hechos/estado-de-hecho.js';
 import type { HechoGuardado, RepositorioDeHechos } from '../../puertos/puertos-de-hechos.js';
 
@@ -14,8 +18,11 @@ interface Dependencias {
   hechos: RepositorioDeHechos;
 }
 
+/** Los pendientes que no tienen otra salida que la partida del contador. */
+const CODIGOS_A_MANO: Array<string | null> = [CODIGO_DE_ANTICIPO_DE_APERTURA, CODIGO_DE_LO_RECOGIDO_POR_REVISAR];
+
 const seResuelveAMano = ({ estado, errorCodigo }: HechoGuardado) =>
-  estado === 'con_error' && errorCodigo === CODIGO_DE_ANTICIPO_DE_APERTURA;
+  estado === 'con_error' && CODIGOS_A_MANO.includes(errorCodigo);
 
 /**
  * Marca resuelto, con motivo, un pendiente que el contador ya atendió con su partida manual (o que no la necesita): el

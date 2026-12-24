@@ -100,6 +100,8 @@ export interface EventosPorProcesar {
   pendientes(nombres: readonly string[], opciones: { limite: number; despuesDe?: number }): Promise<EventoParaRegla[]>;
   /** Los mismos eventos pendientes, sin límite, cuyos datos mencionan ese documento (la búsqueda es por su id). */
   pendientesDeDocumento(nombres: readonly string[], documentoId: string): Promise<EventoParaRegla[]>;
+  /** Los eventos de esos nombres cuyos datos mencionan ese documento, resueltos o no, en orden de llegada. */
+  queMencionan(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]>;
   /** Todos los eventos de esos nombres que llevan el documento en una de `LLAVES_DEL_DOCUMENTO`, resueltos o no, con el estado de su hecho (`null` si aún no lo tiene). */
   deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]>;
   /** Lo mismo para varios documentos en una sola consulta. */

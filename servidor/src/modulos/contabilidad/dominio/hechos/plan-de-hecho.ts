@@ -53,6 +53,8 @@ export interface PartidaPlanificada {
    * contabilidad (nunca tuvo partida) no se reclasifica; el hecho queda `sin_partida`.
    */
   soloConPartidaVigente?: boolean;
+  /** Quita lo que la apertura trajo: al rearmar se anula y se vuelve a hacer (CT-ORI-h). */
+  deLoRecogido?: boolean;
   /** Corrige o completa su origen, no es su alta: quien busca el alta de un documento la ignora. */
   accesoria?: boolean;
   /** El Haber por rol de caja usa la cuenta que abonó la partida vigente de ese origen; sin ella, la del enlace. */

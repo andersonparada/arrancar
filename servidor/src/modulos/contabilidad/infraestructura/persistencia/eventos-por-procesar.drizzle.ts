@@ -34,6 +34,11 @@ export class EventosPorProcesarDrizzle implements EventosPorProcesar {
     return this.consultar(nombres, sql`strpos(${registroDeEventos.datos}::text, ${documentoId}) > 0`);
   }
 
+  async queMencionan(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]> {
+    if (nombres.length === 0) return [];
+    return this.conEstado(nombres, sql`strpos(${registroDeEventos.datos}::text, ${documentoId}) > 0`);
+  }
+
   /** Todos los que llevan el documento en la llave exacta de sus datos, con el estado de su hecho. */
   deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]> {
     return this.deDocumentos(nombres, [documentoId]);

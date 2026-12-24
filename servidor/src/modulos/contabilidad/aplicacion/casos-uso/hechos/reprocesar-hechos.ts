@@ -18,7 +18,8 @@ const vacio = (): ResultadoDeReproceso => ({
 });
 
 function contar(resultado: ResultadoDeReproceso, estado: EstadoDeHecho | null): void {
-  if (estado === null) return;
+  // Lo que espera a que se arme la apertura no es avance: con muchos así no se llegaría a los demás.
+  if (estado === null || estado === 'pendiente') return;
   resultado.revisados += 1;
   if (estado === 'contabilizado') resultado.contabilizados += 1;
   if (estado === 'sin_partida') resultado.sinPartida += 1;
