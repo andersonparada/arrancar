@@ -57,7 +57,7 @@ export class TerminarDescuento {
     exigirPermisosDeCierre(vista, antes, false);
     const pendiente = revisarReintegroAlTerminar(antes, vista);
     descuento.terminar(motivo, { causa: causaDelCierreManual(antes), abonoId: null });
-    const porAutorizar = await cierrePorAutorizar(this.dependencias, { descuento, motivo, resolucionId });
+    const porAutorizar = await cierrePorAutorizar(this.dependencias, { operador, descuento, motivo, resolucionId });
     if (porAutorizar.length > 0) return { ...proyectarDescuento(antes, vista), advertencias: porAutorizar };
     const condonacion = await this.revisarCondonacion(operador, { antes, vista });
     await descuentos.guardar(descuento);

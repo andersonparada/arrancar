@@ -122,7 +122,8 @@ describe('embargo con un finiquito aprobado sin pagar', () => {
     // Hay otras órdenes vigentes: lo que pide lo cambia otra persona, y la marca llega al autorizarlo.
     expect(corregido.cuerpo.advertencias).toEqual([expect.objectContaining({ codigo: POR_AUTORIZAR })]);
     await autorizarPendientes(embargo.id);
-    expect(await marcasDe(embargo.id)).toEqual([null, null, MARCA_A]);
+    // La edición que quedó entera por autorizar no escribió nada: no deja entrada.
+    expect(await marcasDe(embargo.id)).toEqual([null, MARCA_A]);
     const sinCambios = await escena.cuenta.propietario.put(ruta, {
       ...cuerpo,
       enLaLiquidacion: 'hasta_el_limite',

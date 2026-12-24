@@ -47,11 +47,19 @@ export class RepositorioDeResolucionesDrizzle implements RepositorioDeResolucion
   }
 
   async bloquear(resolucionId: string): Promise<ResolucionRegistrada | null> {
-    const [fila] = await transaccionEnCurso()
-      .select()
+    await transaccionEnCurso()
+      .select({ id: resolucionesDeEmbargos.id })
       .from(resolucionesDeEmbargos)
       .where(eq(resolucionesDeEmbargos.id, resolucionId))
       .for('update');
+    return this.obtener(resolucionId);
+  }
+
+  async obtener(resolucionId: string): Promise<ResolucionRegistrada | null> {
+    const [fila] = await transaccionEnCurso()
+      .select()
+      .from(resolucionesDeEmbargos)
+      .where(eq(resolucionesDeEmbargos.id, resolucionId));
     if (!fila) return null;
     const otras = await transaccionEnCurso()
       .select({ descuentoId: ordenesDeLaResolucion.descuentoId, favorecida: ordenesDeLaResolucion.favorecida })

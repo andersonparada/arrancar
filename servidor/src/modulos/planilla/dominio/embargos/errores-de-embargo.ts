@@ -68,7 +68,7 @@ export class AutorizacionDesactualizada extends ReglaDeNegocioInfringida {
   readonly codigo = 'autorizacion_desactualizada';
 
   constructor() {
-    super('Lo que se puede devolver cambió desde que se pidió: retire la solicitud y pida otra.');
+    super('Lo que decía la solicitud cambió desde que se pidió: retírela y pida otra.');
   }
 }
 
@@ -76,7 +76,7 @@ export class SolicitudYaPendiente extends ReglaDeNegocioInfringida {
   readonly codigo = 'solicitud_ya_pendiente';
 
   constructor() {
-    super('Esta orden ya tiene una solicitud de devolución pendiente: resuélvala o retírela antes.');
+    super('Esta orden ya tiene una solicitud de ese tipo pendiente: resuélvala o retírela antes.');
   }
 }
 
@@ -102,4 +102,26 @@ export class AnulacionSinNadaQueConfirmar extends ReglaDeNegocioInfringida {
   constructor() {
     super('Solo se confirma como error de registro un descuento que ya está anulado.');
   }
+}
+
+export class ResolucionNoOrdenaCesar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'resolucion_no_ordena_cesar';
+
+  constructor() {
+    super('Solo se termina con un levantamiento, o con una reducción o aclaración: esa resolución no ordena cesar.');
+  }
+}
+
+export class ResolucionTodaviaNoRige extends ReglaDeNegocioInfringida {
+  readonly codigo = 'resolucion_todavia_no_rige';
+
+  constructor(desde: string) {
+    super(
+      `La resolución ordena dejar de retener desde el ${desde.split('-').reverse().join('/')}: hasta ese día se sigue reteniendo.`,
+    );
+  }
+}
+
+export class CambioDeLaOrdenInvalido extends DatoInvalido {
+  readonly codigo = 'cambio_de_la_orden_invalido';
 }

@@ -11,7 +11,11 @@ import { PERMISOS_DE_PAGOS, fijarVariableDePlanilla } from './planilla-pagos.sop
 export const MOTIVO_DE_DEVOLUCION = 'El juzgado levantó la orden';
 export const BAJO_MINIMO = { motivoBajoMinimo: 'Jornal de prueba bajo el mínimo' };
 
-export async function prepararEmbargoRetenido(entorno: EntornoApi, nombre: string) {
+export async function prepararEmbargoRetenido(
+  entorno: EntornoApi,
+  nombre: string,
+  cambios: Record<string, unknown> = {},
+) {
   const cuenta = await darDeAltaCuenta(entorno, {
     nombre,
     usuario: nombre.toLowerCase().replaceAll(/[^a-z]/g, ''),
@@ -33,7 +37,8 @@ export async function prepararEmbargoRetenido(entorno: EntornoApi, nombre: strin
     apellidos: 'Autoriza',
     permisos: [...PERMISOS_PARA_AUTORIZAR, ...PERMISOS_DE_PAGOS, 'planilla.descuentos.pagar_reintegros'],
   });
-  const embargoId = (await crearDescuento(cuenta.propietario, embargoDe(escenario, { cuota: '100.00' }))).id;
+  const embargoId = (await crearDescuento(cuenta.propietario, embargoDe(escenario, { cuota: '100.00', ...cambios })))
+    .id;
   const base = { cuenta, escenario, configurar, cuentaBancariaId, aprobador, autorizador, embargoId };
   const planillaId = await aprobarSemana(base, 0);
   return { ...base, planillaId };

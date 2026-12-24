@@ -1,5 +1,6 @@
 import type { Auditoria } from '../../core/compartido/aplicacion/auditoria.js';
 import { SolicitudesDeEmbargo } from '../aplicacion/casos-uso/embargos/solicitudes-de-embargo.js';
+import { RepositorioDeOrdenesDrizzle } from '../infraestructura/persistencia/repositorio-de-ordenes.drizzle.js';
 import { ReglasDeSegundaPersonaDrizzle } from '../infraestructura/persistencia/reglas-de-segunda-persona.drizzle.js';
 import { RepositorioDeAutorizacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-autorizaciones.drizzle.js';
 import { RepositorioDeResolucionesDrizzle } from '../infraestructura/persistencia/repositorio-de-resoluciones.drizzle.js';
@@ -12,6 +13,7 @@ export function segundaPersonaDeEmbargos(auditoria: Auditoria) {
     reglas,
     autorizaciones,
     resoluciones: new RepositorioDeResolucionesDrizzle(),
+    ordenes: new RepositorioDeOrdenesDrizzle(),
     solicitudes: new SolicitudesDeEmbargo({ reglas, autorizaciones, auditoria }),
   };
 }

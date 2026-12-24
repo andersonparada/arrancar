@@ -38,6 +38,7 @@ export interface RepositorioDeResoluciones {
   /** Con la fila bloqueada hasta el final de la transacción. */
   bloquear(resolucionId: string): Promise<ResolucionRegistrada | null>;
   anular(resolucionId: string, motivo: string): Promise<void>;
+  obtener(resolucionId: string): Promise<ResolucionRegistrada | null>;
 }
 
 export interface AutorizacionDeEmbargo {
@@ -90,6 +91,8 @@ export type ColumnasDeLaOrden = Record<string, unknown>;
 export interface ReglasDeSegundaPersona {
   /** El candado de las retenciones (§43.4), antes de bloquear la fila del descuento. */
   bloquear(descuentoId: string): Promise<void>;
+  /** El candado de la persona antes de registrar una orden suya: dos altas a la vez no se verían entre sí. */
+  bloquearPersona(trabajadorId: string): Promise<void>;
   /** Qué autorizaciones pide dejar la orden con esas columnas; vacío si se hace directo. */
   tiposPorAutorizar(descuentoId: string, nuevo: ColumnasDeLaOrden): Promise<TipoDeAutorizacion[]>;
   /** ¿Queda antes que otra que todavía cuenta? */

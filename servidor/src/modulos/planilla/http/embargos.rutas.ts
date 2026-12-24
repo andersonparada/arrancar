@@ -39,17 +39,28 @@ export function rutasDeEmbargos(controlador: EmbargosControlador): FastifyPlugin
       preHandler: proteger({ permiso: 'planilla.descuentos.anular' }),
       handler: controlador.confirmarAnulacion,
     });
-    await app.register(rutasDeAutorizaciones(controlador));
+    for (const rutas of [rutasDeLaBandeja, rutasDeAutorizaciones]) await app.register(rutas(controlador));
   };
 }
 
-function rutasDeAutorizaciones(controlador: EmbargosControlador): FastifyPluginAsyncZod {
+/** La lista y el detalle para decidir: quien ve embargos. */
+function rutasDeLaBandeja(controlador: EmbargosControlador): FastifyPluginAsyncZod {
   return async (app) => {
     app.get(RUTA, {
       schema: { tags, querystring: esquemaFiltroDeAutorizaciones },
       preHandler: proteger({ permiso: 'planilla.embargos.ver' }),
       handler: controlador.listar,
     });
+    app.get(`${RUTA}/:autorizacionId`, {
+      schema: { tags, params: esquemaParamsDeAutorizacion },
+      preHandler: proteger({ permiso: 'planilla.embargos.ver' }),
+      handler: controlador.obtener,
+    });
+  };
+}
+
+function rutasDeAutorizaciones(controlador: EmbargosControlador): FastifyPluginAsyncZod {
+  return async (app) => {
     app.post(`${RUTA}/:autorizacionId/resolver`, {
       schema: { tags, params: esquemaParamsDeAutorizacion, body: esquemaDecision },
       preHandler: proteger({ permiso: 'planilla.embargos.autorizar' }),
@@ -62,7 +73,9 @@ function rutasDeAutorizaciones(controlador: EmbargosControlador): FastifyPluginA
     });
     app.post(`${RUTA}/:autorizacionId/retirar`, {
       schema: { tags, params: esquemaParamsDeAutorizacion },
-      preHandler: proteger({ permiso: 'planilla.retenciones.solicitar_liberacion' }),
+      // Quien pidió terminar o corregir puede no tener el permiso de solicitar liberaciones; la base deja retirar solo
+      // a quien solicitó.
+      preHandler: proteger({ permiso: 'planilla.embargos.ver' }),
       handler: controlador.retirar,
     });
   };

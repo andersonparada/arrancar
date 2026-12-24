@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { AutorizacionDesactualizada } from '../../../dominio/embargos/errores-de-embargo.js';
 import type { DescuentoDto } from '../../dto/descuento.dto.js';
 import { avisosDelEmbargo, cambiaLaRetencion } from '../descuentos/avisos-del-embargo.js';
-import type { AutorizacionDeEmbargo } from '../../puertos/puertos-de-embargos.js';
+import type { AutorizacionDeEmbargo, ColumnasDeLaOrden } from '../../puertos/puertos-de-embargos.js';
 import { descuentoBloqueado, RECURSO_DE_DESCUENTOS } from '../descuentos/dependencias-de-descuentos.js';
 import { hayReintegroPorPagar } from '../descuentos/reintegro-pendiente.js';
 import type { DependenciasDeEmbargos } from './dependencias-de-embargos.js';
@@ -35,16 +35,42 @@ async function cerrarLaOrden(dependencias: DependenciasDeEmbargos, { operador, a
   });
 }
 
+/**
+ * La orden sigue como la vio quien pidió el cambio. Lo que pide solo se cambia en una vigente que ninguna planilla
+ * aplicó; las fechas, el alcance y la entrega, en toda orden que no esté anulada.
+ */
+async function sigueComoSePidio(
+  dependencias: DependenciasDeEmbargos,
+  { descuentoId, tipo, cambio }: AutorizacionDeEmbargo,
+  antes: DescuentoDto,
+): Promise<boolean> {
+  const { reglas, consultas } = dependencias;
+  if (antes.estado === 'anulado') return false;
+  const loQuePide = tipo === 'corregir_lo_que_pide';
+  if (loQuePide && (antes.estado !== 'vigente' || (await consultas.tieneAplicaciones(descuentoId)))) return false;
+  if (tipo === 'cambiar_entrega' && !(await sigueElMismoNombre(dependencias, antes, cambio!.nuevo))) return false;
+  return reglas.siguenIguales(descuentoId, cambio!.anterior);
+}
+
+/** Con «al beneficiario», el nombre que autoriza es el que el tercero tiene hoy. */
+async function sigueElMismoNombre(
+  { ordenes }: DependenciasDeEmbargos,
+  antes: DescuentoDto,
+  nuevo: ColumnasDeLaOrden,
+): Promise<boolean> {
+  const entrega = nuevo.entrega_ordenada ?? antes.orden?.entregaOrdenada;
+  if (entrega !== 'al_beneficiario' || !('receptor_ordenado' in nuevo)) return true;
+  return nuevo.receptor_ordenado === (await ordenes.nombreDelBeneficiario(antes.id));
+}
+
 /** Escribe los datos autorizados, si la orden sigue como la vio quien los pidió. */
 async function corregirLaOrden(dependencias: DependenciasDeEmbargos, { operador, autorizacion, motivo }: Pedido) {
-  const { reglas, consultas, auditoria } = dependencias;
-  const { descuentoId, tipo, cambio } = autorizacion;
+  const { reglas, consultas, auditoria, ordenes } = dependencias;
+  const { descuentoId, cambio } = autorizacion;
   const antes = await consultas.obtener(descuentoId);
-  const aplicada = tipo === 'corregir_lo_que_pide' && (await consultas.tieneAplicaciones(descuentoId));
-  if (antes.estado !== 'vigente' || aplicada || !(await reglas.siguenIguales(descuentoId, cambio!.anterior))) {
-    throw new AutorizacionDesactualizada();
-  }
+  if (!(await sigueComoSePidio(dependencias, autorizacion, antes))) throw new AutorizacionDesactualizada();
   await reglas.aplicar(descuentoId, cambio!.nuevo);
+  await ordenes.darPorCompletaSiYaEsta(descuentoId);
   await auditoria.registrar({
     recurso: RECURSO_DE_DESCUENTOS,
     registroId: descuentoId,

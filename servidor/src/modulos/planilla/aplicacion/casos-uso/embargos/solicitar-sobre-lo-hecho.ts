@@ -14,9 +14,6 @@ import {
   ubicacionDeLaOrden,
   type DependenciasDeEmbargos,
 } from './dependencias-de-embargos.js';
-import type { SolicitudesDeEmbargo } from './solicitudes-de-embargo.js';
-
-export type DependenciasDeSolicitudesSobreLoHecho = DependenciasDeEmbargos & { solicitudes: SolicitudesDeEmbargo };
 
 type Datos = { id: string; motivo: string; vista: VistaDeDescuentos };
 
@@ -28,7 +25,7 @@ function motivoObligatorio(texto: string): string {
 
 /** Pide confirmar que una anulación hecha directo fue un error de registro, para que la orden deje de contar. */
 export class SolicitarConfirmacionDeAnulacion {
-  constructor(private readonly dependencias: DependenciasDeSolicitudesSobreLoHecho) {}
+  constructor(private readonly dependencias: DependenciasDeEmbargos) {}
 
   /** @throws AnulacionSinNadaQueConfirmar, RecursoNoEncontrado o SolicitudYaPendiente. */
   ejecutar(operador: Operador, { id, motivo, vista }: Datos) {
@@ -47,7 +44,7 @@ export class SolicitarConfirmacionDeAnulacion {
 
 /** Pide retirar una devolución ya autorizada que no se va a usar; lo aprueba otra persona. */
 export class SolicitarQuitarAutorizacion {
-  constructor(private readonly dependencias: DependenciasDeSolicitudesSobreLoHecho) {}
+  constructor(private readonly dependencias: DependenciasDeEmbargos) {}
 
   /** @throws RecursoNoEncontrado, AutorizacionNoSeQuita o SolicitudYaPendiente. */
   ejecutar(operador: Operador, { id, motivo, vista }: Datos) {

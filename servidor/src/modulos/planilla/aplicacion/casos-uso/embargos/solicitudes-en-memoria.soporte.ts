@@ -5,6 +5,7 @@ export const sinSegundaPersona = () =>
   new SolicitudesDeEmbargo({
     reglas: {
       bloquear: async () => undefined,
+      bloquearPersona: async () => undefined,
       tiposPorAutorizar: async () => [],
       necesitaAltaAnterior: async () => false,
     },

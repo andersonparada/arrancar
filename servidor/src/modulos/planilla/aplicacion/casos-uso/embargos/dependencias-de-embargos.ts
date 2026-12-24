@@ -14,7 +14,8 @@ import type {
   RepositorioDeResoluciones,
   UbicacionDeOrden,
 } from '../../puertos/puertos-de-embargos.js';
-import { RECURSO_DE_AUTORIZACIONES } from './solicitudes-de-embargo.js';
+import type { RepositorioDeOrdenesDeEmbargo } from '../../puertos/puertos-de-ordenes.js';
+import { RECURSO_DE_AUTORIZACIONES, type SolicitudesDeEmbargo } from './solicitudes-de-embargo.js';
 import { descuentoExistente } from '../descuentos/dependencias-de-descuentos.js';
 
 /** Lo que usan las resoluciones y las autorizaciones de los embargos. */
@@ -28,6 +29,8 @@ export interface DependenciasDeEmbargos {
   reglas: ReglasDeSegundaPersona;
   resoluciones: RepositorioDeResoluciones;
   autorizaciones: RepositorioDeAutorizaciones;
+  solicitudes: SolicitudesDeEmbargo;
+  ordenes: RepositorioDeOrdenesDeEmbargo;
 }
 
 export { RECURSO_DE_AUTORIZACIONES };

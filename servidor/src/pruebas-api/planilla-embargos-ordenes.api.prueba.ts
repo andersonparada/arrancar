@@ -44,7 +44,7 @@ describe('las fechas de una orden anterior', () => {
     expect(antes.orden).toMatchObject({ traeAtrasos: 'no_los_ordena', montoDeAtrasos: null });
     expect(resuelta.estado, JSON.stringify(resuelta.cuerpo)).toBe(200);
     expect(despues).toMatchObject({ alimentosAtrasadosDesde: '2026-01-01' });
-    expect(despues.orden).toMatchObject({ traeAtrasos: 'si', montoDeAtrasos: '500.00' });
+    expect(despues.orden).toMatchObject({ traeAtrasos: 'si', montoDeAtrasos: '500.00', porCompletar: false });
   });
 });
 
@@ -80,7 +80,8 @@ describe('las órdenes que ya existían', () => {
     const resuelta = await propia.autorizar(pendiente!.id);
     const despues = await propia.ficha(id);
 
-    expect(antes.orden).toMatchObject({ traeAtrasos: 'no_esta_claro', montoDeAtrasos: null, porCompletar: false });
+    // Lo que dice de los atrasos espera a otra persona: hasta entonces sigue por completar, sin inventar nada.
+    expect(antes.orden).toMatchObject({ traeAtrasos: null, montoDeAtrasos: null, porCompletar: true });
     expect(resuelta.estado, JSON.stringify(resuelta.cuerpo)).toBe(200);
     expect(despues).toMatchObject({ alimentosAtrasadosDesde: '2026-01-01' });
     expect(despues.orden).toMatchObject({ traeAtrasos: 'si', montoDeAtrasos: '500.00' });

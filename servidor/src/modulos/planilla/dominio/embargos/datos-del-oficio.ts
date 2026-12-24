@@ -43,8 +43,11 @@ function delOficio(s: SolicitudDeOficio, orden: OrdenDelOficio) {
   return { oficioNumero, oficioSinNumero, oficioFecha, recibidaPor, recibidaALas, origenDeLaHora };
 }
 
-/** A quién manda entregar. «Al beneficiario» no lleva texto: su nombre lo pone la base. */
-function deLaEntrega(s: SolicitudDeOficio) {
+/**
+ * A quién manda entregar. «Al beneficiario» no lleva texto: su nombre lo pone la base.
+ * @throws DescuentoInvalido
+ */
+export function validarEntrega(s: SolicitudDeOficio) {
   const entregaOrdenada = s.entregaOrdenada ?? null;
   exigir(entregaOrdenada !== null, 'Diga a quién manda entregar el oficio.');
   const alBeneficiario = entregaOrdenada === 'al_beneficiario';
@@ -110,7 +113,7 @@ export function validarOficio(solicitud: SolicitudDeOficio, orden: OrdenDelOfici
   const contenido = solicitud.queTraeElOficio ?? null;
   return {
     ...delOficio(solicitud, orden),
-    ...deLaEntrega(solicitud),
+    ...validarEntrega(solicitud),
     ...deLosAlimentos(solicitud, orden),
     queTraeElOficio: contenido === 'nuevo_total' ? null : contenido,
   };

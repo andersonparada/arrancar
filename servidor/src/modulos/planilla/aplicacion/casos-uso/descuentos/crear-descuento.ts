@@ -73,7 +73,9 @@ export class CrearDescuento {
     operador: Operador,
     { solicitud, vista }: { solicitud: SolicitudDeDescuento; vista: VistaDeDescuentos },
   ): Promise<DescuentoCreado> {
-    const { consultas, auditoria, reloj } = this.dependencias;
+    const { consultas, auditoria, reloj, solicitudes } = this.dependencias;
+    // Antes de mirar las otras órdenes de la persona: quien registra otra a la vez espera aquí.
+    if (esEmbargo(solicitud.clase)) await solicitudes.reglas.bloquearPersona(solicitud.trabajadorId);
     const hoy = await reloj.hoy(operador);
     const descuento = await this.armar(operador, { solicitud, hoy });
     const porAutorizar = await this.guardar(descuento, solicitud);

@@ -2,6 +2,10 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AnularResolucion } from '../aplicacion/casos-uso/embargos/anular-resolucion.js';
 import { ListarAutorizaciones } from '../aplicacion/casos-uso/embargos/listar-autorizaciones.js';
+import { CambiarEntrega } from '../aplicacion/casos-uso/embargos/cambiar-entrega.js';
+import { CompletarDatosDelOficio } from '../aplicacion/casos-uso/embargos/completar-datos-del-oficio.js';
+import { CorregirRecepcion } from '../aplicacion/casos-uso/embargos/corregir-recepcion.js';
+import { ObtenerAutorizacion } from '../aplicacion/casos-uso/embargos/obtener-autorizacion.js';
 import { RegistrarResolucion } from '../aplicacion/casos-uso/embargos/registrar-resolucion.js';
 import { ResolverAutorizacion } from '../aplicacion/casos-uso/embargos/resolver-autorizacion.js';
 import { SolicitarDevolucion } from '../aplicacion/casos-uso/embargos/solicitar-devolucion.js';
@@ -9,9 +13,12 @@ import {
   SolicitarConfirmacionDeAnulacion,
   SolicitarQuitarAutorizacion,
 } from '../aplicacion/casos-uso/embargos/solicitar-sobre-lo-hecho.js';
+import type { DependenciasDeEmbargos } from '../aplicacion/casos-uso/embargos/dependencias-de-embargos.js';
 import { AuditoriaDeDescuentos } from '../aplicacion/auditoria-de-descuentos.js';
 import { segundaPersonaDeEmbargos } from './solicitudes-de-embargo.js';
 import { EmbargosControlador } from '../http/embargos.controlador.js';
+import { OrdenDeEmbargoControlador } from '../http/orden-de-embargo.controlador.js';
+import { rutasDeLaOrdenDeEmbargo } from '../http/orden-de-embargo.rutas.js';
 import { rutasDeEmbargos } from '../http/embargos.rutas.js';
 import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
 import { ConsultasDeDevolucionesDrizzle } from '../infraestructura/persistencia/consultas-de-devoluciones.drizzle.js';
@@ -30,15 +37,29 @@ export function rutasDeEmbargosComponidas(): FastifyPluginAsyncZod {
     consultas: new ConsultasDeDescuentosDrizzle(),
     devoluciones: new ConsultasDeDevolucionesDrizzle(),
   };
-  return rutasDeEmbargos(
-    new EmbargosControlador({
-      registrarResolucion: new RegistrarResolucion(dependencias),
-      anularResolucion: new AnularResolucion(dependencias),
-      solicitarDevolucion: new SolicitarDevolucion(dependencias),
-      resolver: new ResolverAutorizacion(dependencias),
-      listar: new ListarAutorizaciones(dependencias),
-      confirmarAnulacion: new SolicitarConfirmacionDeAnulacion(dependencias),
-      quitarAutorizacion: new SolicitarQuitarAutorizacion(dependencias),
+  const bandeja = rutasDeEmbargos(controladorDeEmbargos(dependencias));
+  const orden = rutasDeLaOrdenDeEmbargo(
+    new OrdenDeEmbargoControlador({
+      completarDatos: new CompletarDatosDelOficio(dependencias),
+      cambiarEntrega: new CambiarEntrega(dependencias),
+      corregirRecepcion: new CorregirRecepcion(dependencias),
     }),
   );
+  return async (app) => {
+    await app.register(bandeja);
+    await app.register(orden);
+  };
+}
+
+function controladorDeEmbargos(dependencias: DependenciasDeEmbargos) {
+  return new EmbargosControlador({
+    registrarResolucion: new RegistrarResolucion(dependencias),
+    anularResolucion: new AnularResolucion(dependencias),
+    solicitarDevolucion: new SolicitarDevolucion(dependencias),
+    resolver: new ResolverAutorizacion(dependencias),
+    listar: new ListarAutorizaciones(dependencias),
+    obtener: new ObtenerAutorizacion(dependencias),
+    confirmarAnulacion: new SolicitarConfirmacionDeAnulacion(dependencias),
+    quitarAutorizacion: new SolicitarQuitarAutorizacion(dependencias),
+  });
 }

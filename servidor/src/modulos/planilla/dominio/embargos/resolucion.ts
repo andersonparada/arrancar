@@ -1,6 +1,6 @@
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { DestinoDeLoRetenido, Firmeza, TipoDeResolucion } from './datos-de-autorizacion.js';
-import { ResolucionInvalida } from './errores-de-embargo.js';
+import { ResolucionInvalida, ResolucionNoOrdenaCesar, ResolucionTodaviaNoRige } from './errores-de-embargo.js';
 
 /** Lo que se escribe de una resolución del juzgado (`diseno-planilla.md` §43.3 b). */
 export interface DatosDeResolucion {
@@ -53,3 +53,17 @@ export function resolucionValida(datos: DatosDeResolucion, hoy: string): DatosDe
 /** ¿Esta resolución ordena devolverle al trabajador lo retenido? */
 export const ordenaDevolver = (datos: Pick<DatosDeResolucion, 'destinoDeLoRetenido'>): boolean =>
   datos.destinoDeLoRetenido === 'devolver_al_trabajador';
+
+const ORDENAN_CESAR: readonly TipoDeResolucion[] = ['levantamiento', 'reduccion_o_aclaracion'];
+
+/**
+ * Terminar un embargo lo ordena un levantamiento, o una reducción o aclaración, y desde la fecha que diga.
+ * @throws ResolucionNoOrdenaCesar o ResolucionTodaviaNoRige
+ */
+export function exigirQueOrdeneCesar(
+  { tipo, dejaDeRetenerDesde }: Pick<DatosDeResolucion, 'tipo' | 'dejaDeRetenerDesde'>,
+  hoy: string,
+): void {
+  if (!ORDENAN_CESAR.includes(tipo)) throw new ResolucionNoOrdenaCesar();
+  if (dejaDeRetenerDesde !== null && dejaDeRetenerDesde > hoy) throw new ResolucionTodaviaNoRige(dejaDeRetenerDesde);
+}

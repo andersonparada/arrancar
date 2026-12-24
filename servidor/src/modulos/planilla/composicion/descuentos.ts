@@ -48,7 +48,6 @@ import { RepositorioDeAbonosDrizzle } from '../infraestructura/persistencia/repo
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
 import { RepositorioDeEntregasDrizzle } from '../infraestructura/persistencia/repositorio-de-entregas.drizzle.js';
 import { ConsultasDeDevolucionesDrizzle } from '../infraestructura/persistencia/consultas-de-devoluciones.drizzle.js';
-import { RepositorioDeOrdenesDrizzle } from '../infraestructura/persistencia/repositorio-de-ordenes.drizzle.js';
 import { AuditoriaDeDescuentos } from '../aplicacion/auditoria-de-descuentos.js';
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 
@@ -65,19 +64,13 @@ function novedadesDeDescuentos(reloj: Reloj) {
   );
 }
 
-/** Lo propio de los embargos: la segunda persona y sus órdenes. */
-const deEmbargos = (auditoria: AuditoriaDeDescuentos) => ({
-  ...segundaPersonaDeEmbargos(auditoria),
-  ordenes: new RepositorioDeOrdenesDrizzle(),
-});
-
 type Compartidas = ReturnType<typeof dependenciasCompartidas>;
 
 /** Lo que comparten todos los casos de uso de los descuentos: la base y la auditoría. */
 function dependenciasComunes(compartidas: Compartidas) {
   const auditoria = new AuditoriaDeDescuentos(compartidas.auditoria);
   return {
-    ...deEmbargos(auditoria),
+    ...segundaPersonaDeEmbargos(auditoria),
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
     auditoria,
     descuentos: new RepositorioDeDescuentosDrizzle(),

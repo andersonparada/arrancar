@@ -6,6 +6,8 @@ import {
   FIRMEZAS,
   TIPOS_DE_RESOLUCION,
 } from '../dominio/embargos/datos-de-autorizacion.js';
+import { ENTREGAS_ORDENADAS } from '../dominio/embargos/datos-de-orden.js';
+import { camposDelOficio } from './descuentos.esquemas-http.js';
 
 const fecha = () => z.iso.date('Escriba la fecha como AAAA-MM-DD.');
 const monto = () => z.string().trim().min(1, 'Campo obligatorio.').max(15);
@@ -32,6 +34,19 @@ export const esquemaResolucion = z.object({
     .default([]),
 });
 
+export const esquemaEntrega = z.object({
+  entregaOrdenada: z.enum(ENTREGAS_ORDENADAS),
+  receptorOrdenado: z.string().trim().max(150).nullable().default(null),
+  cuentaDeEntrega: z.string().trim().max(60).nullable().default(null),
+  resolucionId: z.uuid().nullable().default(null),
+  motivo: textoObligatorio(300),
+});
+export const esquemaRecepcion = z.object({ fechaDeNotificacion: fecha(), motivo: textoObligatorio(300) });
+export const esquemaOficio = z.object({
+  ...camposDelOficio,
+  alimentosAtrasadosDesde: fechaOpcional(),
+  motivo: z.string().trim().max(300).nullable().default(null),
+});
 export const esquemaDevolucion = z.object({ resolucionId: z.uuid(), monto: monto(), motivo: textoObligatorio(300) });
 export const esquemaDecision = z.object({
   decision: z.enum(['autorizar', 'rechazar']),
@@ -44,6 +59,9 @@ export const esquemaParamsDeOrden = z.object({ descuentoId: z.uuid() });
 export const esquemaParamsDeResolucion = z.object({ resolucionId: z.uuid() });
 export const esquemaParamsDeAutorizacion = z.object({ autorizacionId: z.uuid() });
 
+export type EntregaSolicitada = z.infer<typeof esquemaEntrega>;
+export type RecepcionSolicitada = z.infer<typeof esquemaRecepcion>;
+export type OficioSolicitado = z.infer<typeof esquemaOficio>;
 export type ResolucionSolicitada = z.infer<typeof esquemaResolucion>;
 export type DevolucionSolicitada = z.infer<typeof esquemaDevolucion>;
 export type DecisionSolicitada = z.infer<typeof esquemaDecision>;

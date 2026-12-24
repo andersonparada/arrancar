@@ -32,7 +32,7 @@ import {
 } from '../dominio/embargos/datos-de-orden.js';
 
 /** Los datos del oficio de un embargo; el dominio exige los que correspondan a la clase. */
-const camposDelOficio = {
+export const camposDelOficio = {
   oficioNumero: textoOpcional(60),
   oficioSinNumero: z.boolean().default(false),
   oficioFecha: fechaOpcional(),

@@ -59,8 +59,8 @@ function validarEmbargo(datos: DatosDeDescuento): void {
   }
 }
 
-/** Los alimentos atrasados solo van con la clase de alimentos y con una fecha real. */
-function validarAlimentosAtrasados(datos: DatosDeDescuento): void {
+/** Los alimentos atrasados solo van con la clase de alimentos y con una fecha real. @throws DescuentoInvalido */
+export function validarAlimentosAtrasados(datos: Pick<DatosDeDescuento, 'clase' | 'alimentosAtrasadosDesde'>): void {
   const fecha = datos.alimentosAtrasadosDesde;
   if (fecha === null) return;
   if (datos.clase !== 'embargo_alimentos') {

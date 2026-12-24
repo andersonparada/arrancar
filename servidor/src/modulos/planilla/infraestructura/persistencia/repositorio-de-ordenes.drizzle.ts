@@ -35,14 +35,33 @@ export class RepositorioDeOrdenesDrizzle implements RepositorioDeOrdenesDeEmbarg
     throw new Error('No se pudo dar una referencia única a la orden de embargo.');
   }
 
-  async corregir(descuentoId: string, oficio: DatosDelOficio): Promise<void> {
+  async corregir(descuentoId: string, oficio: DatosDelOficio, porCompletar: boolean): Promise<void> {
     // «Al beneficiario» no se escribe: el nombre lo pone la base y solo lo renueva al cambiar la entrega o el beneficiario.
     const { receptorOrdenado, ...demas } = oficio;
     const receptor = oficio.entregaOrdenada === 'al_beneficiario' ? {} : { receptorOrdenado };
     await transaccionEnCurso()
       .update(ordenesDeEmbargo)
-      .set({ ...demas, ...receptor, porCompletar: false })
+      .set({ ...demas, ...receptor, porCompletar })
       .where(eq(ordenesDeEmbargo.descuentoId, descuentoId));
+  }
+
+  async darPorCompletaSiYaEsta(descuentoId: string): Promise<void> {
+    await transaccionEnCurso().execute(sql`
+      update planilla.ordenes_de_embargo o set por_completar = false, actualizado_en = now()
+        from planilla.descuentos_programados d
+       where d.id = o.descuento_id and o.descuento_id = ${descuentoId}::uuid and o.por_completar
+         and (o.oficio_numero is not null or o.oficio_sin_numero) and o.oficio_fecha is not null
+         and o.recibida_por is not null and o.entrega_ordenada is not null and o.receptor_ordenado is not null
+         and (d.clase <> 'embargo_alimentos' or (o.inicio_segun_el_oficio is not null and o.alcanza_lo_retenido is not null
+           and o.trae_atrasos is not null and (o.trae_atrasos = 'si') = (d.alimentos_atrasados_desde is not null)))`);
+  }
+
+  async nombreDelBeneficiario(descuentoId: string): Promise<string | null> {
+    const { rows } = await transaccionEnCurso().execute<{ nombre: string }>(sql`
+      select left(t.nombre_mostrar, 150) as nombre from planilla.descuentos_programados d
+        join terceros.terceros t on t.id = d.beneficiario_tercero_id and t.cuenta_id = d.cuenta_id
+       where d.id = ${descuentoId}::uuid`);
+    return rows[0]?.nombre ?? null;
   }
 
   async delMismoExpediente(orden: {

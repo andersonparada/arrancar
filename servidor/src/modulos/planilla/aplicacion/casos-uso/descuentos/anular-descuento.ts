@@ -58,7 +58,6 @@ export type DependenciasDeAnulacion = DependenciasDeDescuentos &
 
 type Datos = RespuestaDeLaCaja & {
   descuentoId: string;
-  resolucionId?: string | null | undefined;
   motivo: string;
   vista: VistaDeDescuentos;
   causa?: CausaDeAnulacion | undefined;
@@ -104,7 +103,7 @@ export class AnularDescuento {
     const { descuentoId, motivo, vista } = datos;
     const { descuento, antes } = await this.leerBloqueado(datos);
     await this.marcarAnulado(operador, { datos, antes, descuento });
-    const porAutorizar = await cierrePorAutorizar(this.dependencias, { descuento, motivo });
+    const porAutorizar = await cierrePorAutorizar(this.dependencias, { operador, descuento, motivo });
     if (porAutorizar.length > 0) return { ...proyectarDescuento(antes, vista), advertencias: porAutorizar };
     const porError = esPorErrorDeRegistro(antes, datos.causa);
     const advertencias = porError

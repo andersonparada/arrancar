@@ -22,6 +22,7 @@ import {
 } from './avisos-de-descuento.js';
 import type { SolicitudesDeEmbargo } from '../embargos/solicitudes-de-embargo.js';
 import { guardarCorreccion } from './guardar-correccion.js';
+import { quedoTodoPorAutorizar } from './sin-escribir.js';
 import type { RepositorioDeOrdenesDeEmbargo } from '../../puertos/puertos-de-ordenes.js';
 import { exigirCambioDeSubtipo } from './cambio-de-subtipo.js';
 import { informarDeudaPorDanos, type DependenciasDeDeudaPorDanos } from './deuda-por-danos.js';
@@ -100,11 +101,12 @@ export class EditarDescuento {
     descuento.ubicar(await this.ubicacion(solicitud, antes));
     advertencias.push(...(await guardarCorreccion(this.dependencias, { ...datos, descuento, escrito, antes })));
     const embargo = await this.avisosDeLaCorreccion(operador, antes);
+    const sinEscribir = await quedoTodoPorAutorizar(consultas, antes, advertencias);
     await this.informarElAumento(operador, { antes, solicitud });
     if (condonado > 0) await this.condonarLaDiferencia(operador, { antes, condonado, motivo: datos.motivo });
     const conMotivo = condonado > 0 || deSubtipo.length > 0;
     const motivo = conMotivo ? motivoDe(datos) : embargo.motivo;
-    await this.dejarRastro({ antes, condonado, motivo });
+    if (!sinEscribir) await this.dejarRastro({ antes, condonado, motivo });
     return this.ficha({ descuentoId, vista, advertencias: [...advertencias, ...embargo.avisos] });
   }
 

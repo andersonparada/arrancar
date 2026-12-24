@@ -1,10 +1,11 @@
 import { sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ColumnasDeLaOrden, ReglasDeSegundaPersona } from '../../aplicacion/puertos/puertos-de-embargos.js';
+import { COLUMNAS_DE_LA_ORDEN } from '../../dominio/embargos/columnas-de-la-orden.js';
 import type { TipoDeAutorizacion } from '../../dominio/embargos/datos-de-autorizacion.js';
 
 /** Las columnas de un cambio autorizado que viven en `ordenes_de_embargo` y no en el descuento. */
-const DE_LA_ORDEN = new Set(['trae_atrasos', 'monto_de_atrasos']);
+const DE_LA_ORDEN = new Set<string>(Object.values(COLUMNAS_DE_LA_ORDEN));
 
 const comoJson = (columnas: ColumnasDeLaOrden) => sql`${JSON.stringify(columnas)}::jsonb`;
 
@@ -14,6 +15,10 @@ export class ReglasDeSegundaPersonaDrizzle implements ReglasDeSegundaPersona {
     await transaccionEnCurso().execute(
       sql`select planilla.bloquear_retenciones(array[${descuentoId}::uuid], array[]::uuid[])`,
     );
+  }
+
+  async bloquearPersona(trabajadorId: string): Promise<void> {
+    await transaccionEnCurso().execute(sql`select planilla.bloquear_persona(${trabajadorId}::uuid)`);
   }
 
   async tiposPorAutorizar(descuentoId: string, nuevo: ColumnasDeLaOrden): Promise<TipoDeAutorizacion[]> {

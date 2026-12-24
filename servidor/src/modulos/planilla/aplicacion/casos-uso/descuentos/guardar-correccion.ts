@@ -28,8 +28,8 @@ export async function guardarCorreccion(dependencias: Dependencias, correccion: 
   const { solicitud, motivo, descuento, escrito, antes } = correccion;
   const oficio = await oficioDelEmbargo(ordenes, { descuento, solicitud, antes });
   const pedido = { descuento, antes: escrito, motivo, oficio, ordenAnterior: antes.orden ?? null };
-  const { avisos, oficio: porGuardar } = await dejarPorAutorizar(solicitudes, pedido);
+  const { avisos, oficio: porGuardar, porCompletar } = await dejarPorAutorizar(solicitudes, pedido);
   await descuentos.guardar(descuento);
-  if (porGuardar) await ordenes.corregir(antes.id, porGuardar);
+  if (porGuardar) await ordenes.corregir(antes.id, porGuardar, porCompletar);
   return avisos;
 }

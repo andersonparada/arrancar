@@ -35,6 +35,29 @@ export const TIPOS_DE_AUTORIZACION = [
 ] as const;
 export type TipoDeAutorizacion = (typeof TIPOS_DE_AUTORIZACION)[number];
 
+/**
+ * Las columnas que cada tipo de autorización puede cambiar, con los nombres de la base: la misma lista de
+ * `planilla.columnas_de_autorizacion`. Los tipos que cierran o no cambian datos no figuran.
+ */
+export const COLUMNAS_DE_AUTORIZACION: Partial<Record<TipoDeAutorizacion, readonly string[]>> = {
+  cambiar_entrega: ['entrega_ordenada', 'receptor_ordenado', 'cuenta_de_entrega'],
+  corregir_recepcion: ['fecha_de_notificacion'],
+  corregir_alimentos_atrasados: ['alimentos_atrasados_desde', 'trae_atrasos', 'monto_de_atrasos'],
+  corregir_alcance: ['inicio_segun_el_oficio', 'rige_desde', 'alcanza_lo_retenido'],
+  corregir_lo_que_pide: [
+    'forma',
+    'cuota',
+    'porcentaje',
+    'monto_total',
+    'fecha_de_inicio',
+    'incluye_bonificacion',
+    'alcanza_aguinaldo_y_bono14',
+    'en_la_liquidacion',
+    'monto_en_la_liquidacion',
+    'alcanza_indemnizacion',
+  ],
+};
+
 export const ESTADOS_DE_AUTORIZACION = ['solicitada', 'autorizada', 'rechazada', 'retirada', 'sin_efecto'] as const;
 export type EstadoDeAutorizacion = (typeof ESTADOS_DE_AUTORIZACION)[number];
 
