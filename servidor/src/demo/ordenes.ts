@@ -1,7 +1,7 @@
 import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../modulos/core/compartido/dominio/fecha-local.js';
 import { BasesDeDemo } from './bases.js';
 import { calendarioDeLaDemo } from './calendario.js';
-import { borrarCarpeta, prepararCarpeta } from './carpeta.js';
+import { borrarCarpeta, leerCalendario, prepararCarpeta } from './carpeta.js';
 import { NOMBRES_DE_CUENTAS_DE_DEMO } from './cuentas-datos.js';
 import {
   aplicarEntorno,
@@ -51,7 +51,7 @@ export async function cargar({ entorno, dia, avisar }: Orden, recursos = recurso
   recursos.prepararCarpeta(calendario);
   aplicarEntorno(entorno, 'test');
   const { cargarEnLaBase } = await import('./en-la-base.js');
-  await cargarEnLaBase(entorno.contrasena);
+  await cargarEnLaBase(entorno.contrasena, calendario);
   await bases.copiar(BASE_DE_DEMO, BASE_DE_COPIA);
   avisar(`Demo cargada y comprobada (día ${calendario.dia}, lunes base ${calendario.lunesBase}).`);
 }
@@ -65,7 +65,7 @@ export async function comprobar({ entorno, avisar }: Orden, recursos = recursosD
   await exigirCargada(await basesRevisadas(recursos));
   aplicarEntorno(entorno, 'test');
   const { comprobarLaBase } = await import('./en-la-base.js');
-  await comprobarLaBase(entorno.contrasena);
+  await comprobarLaBase(entorno.contrasena, leerCalendario());
   avisar('La comprobación pasa.');
 }
 

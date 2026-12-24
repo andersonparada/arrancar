@@ -1,5 +1,8 @@
 import type { FastifyInstance } from 'fastify';
+import type { CalendarioDeLaDemo } from './calendario.js';
 import { ClienteDeDemo, FalloDeDemo, SesionesDeDemo } from './cliente.js';
+import { cargarComercio } from './comercio/cargar.js';
+import { CAJERA_DEL_COMERCIO, DUENO_DEL_COMERCIO } from './comercio/datos.js';
 import { comprobarCuenta } from './comprobar-cuentas.js';
 import { CUENTAS_DE_DEMO } from './cuentas-datos.js';
 import { cargarCuenta } from './cuentas.js';
@@ -11,7 +14,8 @@ export interface CredencialesDeCarga {
 }
 
 /**
- * La comprobación: compara lo que ve cada usuario con lo diseñado.
+ * La comprobación: compara lo que ve cada usuario con lo diseñado y, con su calendario, las cifras de cada empresa
+ * ya cargada.
  * @throws FalloDeDemo con todas las diferencias.
  */
 export async function comprobar(sesiones: SesionesDeDemo): Promise<void> {
@@ -21,15 +25,24 @@ export async function comprobar(sesiones: SesionesDeDemo): Promise<void> {
 }
 
 /**
- * Carga la demo en la aplicación ya armada (no decide a qué base se conecta) y la comprueba. Cada paso de la
- * demo (comercio, finca y oficina) suma aquí su carga y su comprobación.
+ * Carga la demo en la aplicación ya armada (no decide a qué base se conecta) y la comprueba. Sin calendario solo
+ * quedan las cuentas vacías. Cada paso de la demo (comercio, finca y oficina) suma aquí su carga y su comprobación.
  */
-export async function cargarDemo(app: FastifyInstance, credenciales: CredencialesDeCarga): Promise<SesionesDeDemo> {
+export async function cargarDemo(
+  app: FastifyInstance,
+  credenciales: CredencialesDeCarga,
+  calendario?: CalendarioDeLaDemo,
+): Promise<SesionesDeDemo> {
   const soporte = new ClienteDeDemo(app);
   await soporte.iniciarSesion(credenciales.soporte.usuario, credenciales.soporte.contrasena);
   const sesiones = new SesionesDeDemo(app, credenciales.contrasena);
   for (const cuenta of CUENTAS_DE_DEMO) {
     await cargarCuenta(cuenta, { soporte, sesiones, contrasena: credenciales.contrasena });
+  }
+  if (calendario) {
+    const dueno = await sesiones.de(DUENO_DEL_COMERCIO);
+    const cajera = await sesiones.de(CAJERA_DEL_COMERCIO);
+    await cargarComercio({ dueno, cajera, soporte }, calendario);
   }
   await comprobar(sesiones);
   return sesiones;
