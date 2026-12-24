@@ -31,7 +31,9 @@ export function aPagoDeRetencionDto(
   return {
     ...datosDelPago(pago),
     ...{ comprobanteNumero, comprobanteFecha, fechaDeAnulacion, motivoDeAnulacion },
-    monto: cifra(pago.montoCentavos),
+    // El total de un pago con líneas que no se ven revelaría, por resta, lo retenido en otra localidad o grupo.
+    monto: pago.incompleto ? null : cifra(pago.montoCentavos),
+    incompleto: pago.incompleto,
     beneficiario: { id: pago.beneficiarioId, nombre: pago.beneficiarioNombre },
     cuentaDeEntrega: cuentaDeEntrega === null ? null : enmascararCuenta(cuentaDeEntrega),
     lineas: pago.renglones.map(({ lineaId, montoCentavos }) => ({ lineaId, monto: cifra(montoCentavos) })),

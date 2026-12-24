@@ -8,6 +8,7 @@ import { exigirBancos, fechaDeOperacion } from '../pagos/dependencias-de-pagos.j
 import { aPagoDeRetencionDto } from './a-dto-de-pago-de-retencion.js';
 import {
   RECURSO_DE_PAGOS_DE_RETENCIONES,
+  exigirPagoCompleto,
   pagoVisible,
   type DependenciasDeRetenciones,
 } from './dependencias-de-retenciones.js';
@@ -34,7 +35,7 @@ export class AnularPagoDeRetencion {
   constructor(private readonly dependencias: DependenciasDeRetenciones) {}
 
   /**
-   * @throws MotivoDePagoInvalido, RecursoNoEncontrado, PagoDeRetencionInvalido, FechaDePagoInvalida,
+   * @throws MotivoDePagoInvalido, RecursoNoEncontrado, PagoFueraDeAlcance, PagoDeRetencionInvalido, FechaDePagoInvalida,
    *   PeriodoContableCerrado, RequiereBancos, lo que rechace Bancos y `anula_otra_persona` de la base.
    */
   ejecutar(operador: Operador, datos: AnulacionSolicitada): Promise<PagoDeRetencionDto> {
@@ -42,6 +43,7 @@ export class AnularPagoDeRetencion {
     const { unidadDeTrabajo, pagos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const pago = await pagoVisible(pagos, { id: datos.pagoId, vista: datos.vista });
+      exigirPagoCompleto(pago);
       const fecha = await this.fechaDeLaAnulacion(operador, { pago, fecha: datos.fecha });
       const guardada = await this.anularEnBancos(operador, { pago, fecha });
       await pagos.anular(pago.id, { fecha: guardada, motivo });

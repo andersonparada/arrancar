@@ -71,8 +71,18 @@ export class PagosDeRetencionesDrizzle implements RepositorioDePagosDeRetencione
       beneficiarioId: beneficiarioTerceroId,
       beneficiarioNombre: fila.beneficiarioNombre,
       montoCentavos: aCentavos(monto),
-      renglones: await this.renglonesDe(id),
+      ...(await this.renglonesVisibles(id)),
     };
+  }
+
+  /** Los renglones que el alcance deja ver y si el pago tiene más líneas que esas. */
+  private async renglonesVisibles(pagoId: string): Promise<Pick<PagoRegistrado, 'renglones' | 'incompleto'>> {
+    const renglones = await this.renglonesDe(pagoId);
+    const { rows } = await transaccionEnCurso().execute<{ lineas: string }>(
+      sql`select planilla.lineas_de_la_retencion(null, ${pagoId})::text as lineas`,
+    );
+    const visibles = new Set(renglones.map(({ lineaId }) => lineaId));
+    return { renglones, incompleto: Number(rows[0]!.lineas) > visibles.size };
   }
 
   private async renglonesDe(pagoId: string): Promise<PagoRegistrado['renglones']> {

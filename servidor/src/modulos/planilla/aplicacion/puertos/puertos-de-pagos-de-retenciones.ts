@@ -51,7 +51,10 @@ export interface PagoRegistrado extends PagoPorRegistrar {
   beneficiarioNombre: string | null;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
+  /** Solo los de las líneas que quien consulta ve. */
   renglones: { lineaId: string; montoCentavos: number }[];
+  /** El pago tiene líneas de localidades o grupos que quien consulta no ve. */
+  incompleto: boolean;
 }
 
 export interface RepositorioDePagosDeRetenciones {

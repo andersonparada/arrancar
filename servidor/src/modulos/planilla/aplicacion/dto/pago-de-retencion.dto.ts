@@ -7,7 +7,10 @@ import type {
 } from '../../dominio/embargos/datos-de-pago-de-retencion.js';
 import type { EntregaDelPago } from '../puertos/puertos-de-pagos-de-retenciones.js';
 
-/** Un pago a un tercero de lo retenido. El dinero va como texto y es nulo sin `planilla.montos.ver`. */
+/**
+ * Un pago a un tercero de lo retenido. El dinero va como texto y es nulo sin `planilla.montos.ver`; el total, también si
+ * el pago está incompleto.
+ */
 export interface PagoDeRetencionDto {
   id: string;
   numero: number;
@@ -21,6 +24,8 @@ export interface PagoDeRetencionDto {
   pagador: string | null;
   referenciaDelMedio: string | null;
   monto: string | null;
+  /** Tiene líneas de localidades o grupos que quien consulta no ve: no se anula ni se le anota comprobante. */
+  incompleto: boolean;
   beneficiario: { id: string; nombre: string | null };
   entrega: EntregaDelPago;
   receptor: string;

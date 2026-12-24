@@ -5,6 +5,7 @@ import type { PagoDeRetencionDto } from '../../dto/pago-de-retencion.dto.js';
 import { aPagoDeRetencionDto } from './a-dto-de-pago-de-retencion.js';
 import {
   RECURSO_DE_PAGOS_DE_RETENCIONES,
+  exigirPagoCompleto,
   pagoVisible,
   type DependenciasDeRetenciones,
 } from './dependencias-de-retenciones.js';
@@ -19,11 +20,12 @@ interface Datos {
 export class AnotarComprobante {
   constructor(private readonly dependencias: DependenciasDeRetenciones) {}
 
-  /** @throws RecursoNoEncontrado o PagoDeRetencionInvalido */
+  /** @throws RecursoNoEncontrado, PagoFueraDeAlcance o PagoDeRetencionInvalido */
   ejecutar(operador: Operador, { pagoId, comprobante, vista }: Datos): Promise<PagoDeRetencionDto> {
     const { unidadDeTrabajo, pagos, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const anterior = await pagoVisible(pagos, { id: pagoId, vista });
+      exigirPagoCompleto(anterior);
       if (anterior.estado === 'anulado') throw new PagoDeRetencionInvalido('El pago está anulado.');
       await pagos.anotarComprobante(pagoId, comprobante);
       await auditoria.registrar({

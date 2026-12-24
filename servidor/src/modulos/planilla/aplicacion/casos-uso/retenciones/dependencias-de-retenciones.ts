@@ -2,6 +2,7 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
+import { PagoFueraDeAlcance } from '../../../dominio/pagos/errores-de-pago.js';
 import type { PagoRegistrado, RepositorioDePagosDeRetenciones } from '../../puertos/puertos-de-pagos-de-retenciones.js';
 import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import type { RepositorioDePlanillas } from '../../puertos/puertos-de-planillas.js';
@@ -30,4 +31,9 @@ export async function pagoVisible(
   const pago = await pagos.porId(id);
   if (!pago || (pago.deEmbargo && !vista.verEmbargos)) throw new RecursoNoEncontrado('El pago');
   return pago;
+}
+
+/** Anular un pago o anotar su comprobante exigen ver todas sus líneas. @throws PagoFueraDeAlcance */
+export function exigirPagoCompleto({ incompleto }: PagoRegistrado): void {
+  if (incompleto) throw new PagoFueraDeAlcance();
 }
