@@ -4,7 +4,8 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import { RetencionDesaplicada } from '../../../dominio/cobros/eventos-de-cobros.js';
-import { CobroNoVigente, RetencionNoVigente, UltimaRetencionDeSuRecibo } from '../../../dominio/errores-de-saldos.js';
+import { CobroNoVigente } from '../../../dominio/errores-de-saldos.js';
+import { RetencionNoVigente, UltimaRetencionDeSuRecibo } from '../../../dominio/errores-de-retenciones-del-cobro.js';
 import type { CobroConSaldo } from '../../../dominio/saldo-a-favor.js';
 import { anularElAjuste } from '../../apoyo/ajustes/anular-el-ajuste.js';
 import { avisosDeLaRetencionQuitada } from '../../apoyo/cobros/avisos-de-la-retencion-quitada.js';

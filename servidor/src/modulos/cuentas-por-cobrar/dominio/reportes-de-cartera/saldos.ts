@@ -1,6 +1,7 @@
 import { diasEntre, sumarDias } from '../vencimiento.js';
 import {
   cobradoDeMas,
+  devueltoDeCheques,
   esCargoPorCobrar,
   porClienteYClase,
   saldoAFavor,
@@ -17,6 +18,8 @@ export interface FilaDeSaldoPorCliente extends ClienteDeCartera {
   vencidoCentavos: number;
   aFavorCentavos: number;
   netoCentavos: number;
+  /** La parte de lo por cobrar que es «Devuelto de cheques rechazados»; no se resta de nada. */
+  devueltoDeChequesCentavos: number;
   /** `acreedor` si la empresa le debe al cliente. */
   posicion: 'deudor' | 'acreedor';
 }
@@ -33,7 +36,8 @@ export function armarSaldosPorCliente(cartera: CarteraAlCorte, corte: string) {
     const netoCentavos = porCobrarCentavos - aFavorCentavos;
     const posicion = netoCentavos < 0 ? 'acreedor' : 'deudor';
     const datos = { clienteId, clienteNombre, nit, clase, porCobrarCentavos, vencidoCentavos };
-    return { ...datos, aFavorCentavos, netoCentavos, posicion };
+    const devueltoDeChequesCentavos = devueltoDeCheques(documentos);
+    return { ...datos, aFavorCentavos, netoCentavos, devueltoDeChequesCentavos, posicion };
   });
   return { filas, totales: totalesDe(filas, cartera), cobradoDeMas: cobradoDeMas(cartera) };
 }
@@ -44,6 +48,7 @@ function totalesDe(filas: FilaDeSaldoPorCliente[], { documentos }: CarteraAlCort
     vencidoCentavos: sumar(filas, (f) => f.vencidoCentavos),
     aFavorCentavos: sumar(filas, (f) => f.aFavorCentavos),
     netoCentavos: sumar(filas, (f) => f.netoCentavos),
+    devueltoDeChequesCentavos: sumar(filas, (f) => f.devueltoDeChequesCentavos),
     deudoresCentavos: sumar(filas, (f) => Math.max(f.netoCentavos, 0)),
     acreedoresCentavos: sumar(filas, (f) => Math.max(-f.netoCentavos, 0)),
     /** La parte de lo por cobrar que viene de saldos iniciales, para conciliar (§24.8-J). */

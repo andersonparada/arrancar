@@ -181,6 +181,7 @@ const llavesDevolucionesDeSaldo = (t: TDevolucionesDeSaldo): ForeignKeyBuilder[]
   }),
 ];
 const indicesDevolucionesDeSaldo = (t: TDevolucionesDeSaldo) => [
+  unique('devoluciones_de_saldo_id_cliente_unico').on(t.id, t.empresaId, t.clienteId),
   index('devoluciones_de_saldo_devolucion_idx').on(t.devolucionId),
   index('devoluciones_de_saldo_cobro_idx')
     .on(t.cobroId)

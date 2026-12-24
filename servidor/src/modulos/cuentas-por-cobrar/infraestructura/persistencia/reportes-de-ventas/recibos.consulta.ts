@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { Rango } from '../../../dominio/reportes-de-cartera/rango.js';
 import type { AbonoFueraDeOrdenLeido, CobroAnuladoLeido } from '../../../dominio/reportes-de-ventas/filas-leidas.js';
 import { documentosDeCartera as documentos } from '../documentos-de-cartera.tablas.js';
+import { etiquetaDelDocumento } from '../etiqueta-del-documento.sql.js';
 import { documentoCuentaAlCorte, saldoSql } from '../saldos.sql.js';
 import { centavos, filasDe, nombreDeUsuario, numeroDe } from './comunes.sql.js';
 
@@ -33,7 +34,7 @@ const MAS_VIEJO = sql`(select ${documentos.id} from ${documentos}
     and ${saldoSql(sql.raw('ap.fecha'))} > 0
   order by ${documentos.fechaEmision} limit 1)`;
 
-const DOCUMENTO = (alias: string) => sql.raw(`concat_ws('-', ${alias}.serie, ${alias}.numero)`);
+const DOCUMENTO = (alias: string) => sql.raw(etiquetaDelDocumento(alias));
 
 /** Los abonos de recibos vigentes aplicados a un documento habiendo otro más viejo sin pagar (§6.3, S-08). */
 export async function abonosFueraDeOrden({ desde, hasta }: Rango): Promise<AbonoFueraDeOrdenLeido[]> {

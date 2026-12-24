@@ -267,6 +267,13 @@
       "when": 1798080864865,
       "tag": "0037_cxc_dg_a_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798088004392,
+      "tag": "0038_cxc_5d_cargo_por_devolucion",
+      "breakpoints": true
     }
   ]
 }

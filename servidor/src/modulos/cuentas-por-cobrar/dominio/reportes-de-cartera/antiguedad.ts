@@ -1,6 +1,7 @@
 import { diasEntre } from '../vencimiento.js';
 import {
   cobradoDeMas,
+  devueltoDeCheques,
   esCargoPorCobrar,
   porClienteYClase,
   saldoAFavor,
@@ -28,6 +29,7 @@ export interface FilaDeAntiguedad extends ClienteDeCartera {
   porTramoCentavos: number[];
   totalCentavos: number;
   aFavorCentavos: number;
+  devueltoDeChequesCentavos: number;
   documentosQuePodrianEstarPrescritos: number;
   montoQuePodriaEstarPrescritoCentavos: number;
 }
@@ -69,6 +71,7 @@ function filaDe(grupo: ReturnType<typeof porClienteYClase>[number], opciones: Op
     ...{ clienteId, clienteNombre, nit, clase, porTramoCentavos },
     totalCentavos: sumar(cargos, ({ saldoCentavos }) => saldoCentavos),
     aFavorCentavos: saldoAFavor(grupo),
+    devueltoDeChequesCentavos: devueltoDeCheques(documentos),
     documentosQuePodrianEstarPrescritos: prescritos.length,
     montoQuePodriaEstarPrescritoCentavos: sumar(prescritos, ({ saldoCentavos }) => saldoCentavos),
   };
@@ -86,6 +89,7 @@ export function armarAntiguedad(cartera: CarteraAlCorte, opciones: OpcionesDeAnt
       porTramoCentavos: tramos.map((_, i) => sumar(filas, (fila) => fila.porTramoCentavos[i]!)),
       totalCentavos: sumar(filas, (fila) => fila.totalCentavos),
       aFavorCentavos: sumar(filas, (fila) => fila.aFavorCentavos),
+      devueltoDeChequesCentavos: sumar(filas, (fila) => fila.devueltoDeChequesCentavos),
       montoQuePodriaEstarPrescritoCentavos: sumar(filas, (fila) => fila.montoQuePodriaEstarPrescritoCentavos),
     },
   };

@@ -4,6 +4,7 @@ import '../../core/contratos/empresas.contratos.js';
 import { rutasDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { AplicarACuentaDeApertura } from '../aplicacion/casos-uso/cobros/aplicar-a-cuenta-de-apertura.js';
+import { ListarCargosParaApertura } from '../aplicacion/casos-uso/cobros/listar-cargos-para-apertura.js';
 import { CorregirSaldoInicial } from '../aplicacion/casos-uso/saldos-iniciales/corregir-saldo-inicial.js';
 import { CrearSaldoInicial } from '../aplicacion/casos-uso/saldos-iniciales/crear-saldo-inicial.js';
 import { EliminarSaldoInicial } from '../aplicacion/casos-uso/saldos-iniciales/eliminar-saldo-inicial.js';
@@ -77,6 +78,7 @@ function casosDeUso(comunes: ReturnType<typeof dependencias>) {
     obtener: new ObtenerSaldoInicial(comunes),
     cuadre: new ObtenerCuadreDeSaldosIniciales({ ...comunes, consultas }),
     apertura: new AplicarACuentaDeApertura(comunes),
+    cargosParaApertura: new ListarCargosParaApertura(comunes),
   };
 }
 

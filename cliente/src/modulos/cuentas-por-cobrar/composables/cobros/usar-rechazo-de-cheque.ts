@@ -1,7 +1,7 @@
 import { computed, ref, type Ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { apiCobros } from '../../servicios/cobros.api';
-import type { CobroConDetalle, CuentaParaDepositar } from '../../servicios/tipos-de-cobros';
+import type { CobroConDetalle, CuentaParaDepositar, PreparacionDelRechazo } from '../../servicios/tipos-de-cobros';
 import { fechaDeHoy } from '../reglas-de-acciones';
 import { usarVentanaDeAccion } from '../usar-ventana-de-accion';
 import {
@@ -32,32 +32,36 @@ function usarCuentasDelDebito() {
   return { opciones: computed(() => opcionesDeCuentas(cuentas.value)), aviso, traer };
 }
 
-/** Si el cheque de la caja puede no haber salido todavía, quién responde por ese turno y en cuántos recibos salió. */
-function usarPreguntaDeLaCaja(cobro: Ref<CobroConDetalle | null>) {
-  const responsable = ref<string | null>(null);
-  const recibos = ref(1);
+/** Lo que hay que saber antes de rechazar: si el cheque sigue en la caja, en cuántos recibos salió y lo ya devuelto. */
+function usarPreparacion(cobro: Ref<CobroConDetalle | null>) {
+  const preparado = ref<PreparacionDelRechazo | null>(null);
   const fallo = ref<string | null>(null);
   async function traer(): Promise<void> {
-    responsable.value = null;
-    recibos.value = 1;
+    preparado.value = null;
     fallo.value = null;
-    if (cobro.value?.forma !== 'caja' && !cobro.value?.grupoDePagoId) return;
     try {
-      const preparado = await apiCobros.prepararRechazo(cobro.value.id);
-      responsable.value = preparado.preguntaPorLaCaja?.responsable ?? null;
-      recibos.value = preparado.recibos;
+      preparado.value = await apiCobros.prepararRechazo(cobro.value!.id);
     } catch {
-      fallo.value = 'No se pudo saber si el cheque sigue en la caja. Cierre la ventana e inténtelo de nuevo.';
+      fallo.value = 'No se pudo revisar el cheque antes de rechazarlo. Cierre la ventana e inténtelo de nuevo.';
     }
   }
-  return { responsable, recibos, fallo, traer };
+  const responsable = computed(() => preparado.value?.preguntaPorLaCaja?.responsable ?? null);
+  const delCheque = (): DelCheque => ({
+    preguntaPorLaCaja: responsable.value !== null,
+    recibosDelCheque: preparado.value?.recibos ?? 1,
+    ...(preparado.value
+      ? { devuelto: { devoluciones: preparado.value.devoluciones, deudaDespues: preparado.value.deudaDespues } }
+      : {}),
+  });
+  /** Sin esto el resumen callaría lo ya devuelto: no se deja confirmar. */
+  const lista = computed(() => preparado.value !== null);
+  return { responsable, fallo, lista, traer, delCheque };
 }
 
+type DelCheque = Pick<SituacionDelRechazo, 'preguntaPorLaCaja' | 'recibosDelCheque' | 'devuelto'>;
+
 /** Lo que la ventana muestra y si se ofrece: la situación del cobro, con sus permisos y funciones. */
-function usarSituacion(
-  cobro: Ref<CobroConDetalle | null>,
-  delCheque: () => Pick<SituacionDelRechazo, 'preguntaPorLaCaja' | 'recibosDelCheque'>,
-) {
+function usarSituacion(cobro: Ref<CobroConDetalle | null>, delCheque: () => DelCheque) {
   const sesion = usarSesion();
   const situacion = computed<SituacionDelRechazo | null>(() =>
     cobro.value ? { cobro: cobro.value, bancosActivo: sesion.moduloActivo('bancos'), ...delCheque() } : null,
@@ -110,11 +114,8 @@ function usarDatosDelCobroRechazado(cobro: Ref<CobroConDetalle | null>) {
 
 /** La ventana «El banco rechazó el cheque» de la ficha de un cobro. */
 export function usarRechazoDeCheque(cobro: Ref<CobroConDetalle | null>) {
-  const caja = usarPreguntaDeLaCaja(cobro);
-  const { situacion, puede, pideDebito, impedimento } = usarSituacion(cobro, () => ({
-    preguntaPorLaCaja: caja.responsable.value !== null,
-    recibosDelCheque: caja.recibos.value,
-  }));
+  const caja = usarPreparacion(cobro);
+  const { situacion, puede, pideDebito, impedimento } = usarSituacion(cobro, caja.delCheque);
   const cuentas = usarCuentasDelDebito();
   const ventana = usarVentanaDeRechazo(cobro, () => situacion.value!);
   const resumen = usarResumen(cobro, ventana.edicion, situacion);

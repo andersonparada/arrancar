@@ -1,4 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
+import { etiquetaDelDocumento } from './etiqueta-del-documento.sql.js';
 import { claseSegunTipo } from './clase-del-documento.sql.js';
 import { diaDeBajaDelAjuste, diaDeGuatemala } from './saldos.sql.js';
 
@@ -11,7 +12,7 @@ import { diaDeBajaDelAjuste, diaDeGuatemala } from './saldos.sql.js';
 
 export const CLASE_DEL_DOCUMENTO = (alias: string) => claseSegunTipo(`${alias}.tipo`);
 export const CLASE_DEL_RECIBO = `case c.clase_de_recibo when 'pago_de_control' then 'control' else 'formal' end`;
-export const ETIQUETA = (alias: string) => `concat_ws('-', ${alias}.serie, ${alias}.numero)`;
+export const ETIQUETA = etiquetaDelDocumento;
 /** Desde qué día cuenta el documento en la cartera, como en `saldos.sql.ts`: el de su ingreso o el de su emisión. */
 export const DIA_DE_ENTRADA = (alias: string) => `coalesce(${alias}.ingresado_el, ${alias}.fecha_emision)`;
 export const RECIBO = 'coalesce(c.numero_impreso, c.numero::text)';

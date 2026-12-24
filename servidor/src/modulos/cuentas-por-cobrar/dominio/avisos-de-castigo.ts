@@ -1,4 +1,5 @@
 import type { ClaseDelCargo } from './castigo.js';
+import { esDevolucionPorCobrar } from './clase-del-cargo.js';
 
 /** Lo que se sabe de la venta y de la empresa para advertir qué efecto fiscal tiene. */
 export interface DatosDelAviso {
@@ -31,6 +32,18 @@ const DE_OTRO_CARGO = {
   inscrita: 'No lo trate como deducible mientras no esté documentado y declarado; consulte a su contador.',
   noInscrita: DE_CONTROL.noInscrita,
 };
+
+/** Devolver dinero no es una venta: no se ofrece como deducible, sin afirmar que nunca lo sea (CXC-5d). */
+const DE_DEVOLUCION = {
+  alCastigar:
+    'Es dinero que se le devolvió al cliente, no una venta: no lo trate como cuenta incobrable deducible. Si denunció el cheque sin fondos, consulte a su contador si califica como pérdida por delito.',
+  alRecuperar:
+    'Es dinero que se le había devuelto al cliente, no una venta. Si dedujo esta pérdida, consulte a su contador.',
+};
+
+const deDevolucion = ({ inscrita }: DatosDelAviso, texto: string): string[] => [
+  inscrita ? texto : DE_CONTROL.noInscrita,
+];
 
 const SIN_VUELTA = 'El castigo no cambia el Libro de ventas ni devuelve el impuesto ya declarado por esta factura.';
 const SIN_EFECTO = 'No tiene efecto en el ISR en su régimen.';
@@ -66,6 +79,7 @@ function delRegimen(datos: DatosDelAviso, textos: typeof AL_CASTIGAR): string {
 
 /** Los avisos de castigar, con el que depende del régimen de ISR aparte (la ventana lo renueva al cambiar la fecha). */
 export function avisosDeLaPropuesta(datos: DatosDelAviso): { avisos: string[]; avisoDeIsr: string | null } {
+  if (esDevolucionPorCobrar(datos)) return { avisos: deDevolucion(datos, DE_DEVOLUCION.alCastigar), avisoDeIsr: null };
   if (datos.clase === 'control') return { avisos: deControl(datos), avisoDeIsr: null };
   return { avisos: [SIN_VUELTA], avisoDeIsr: delRegimen(datos, AL_CASTIGAR) };
 }
@@ -78,6 +92,7 @@ export function avisosDelCastigo(datos: DatosDelAviso): string[] {
 
 /** Los avisos de una recuperación: es renta gravada solo si el castigo se pudo deducir. No genera débito de IVA. */
 export function avisosDeLaRecuperacion(datos: DatosDelAviso): string[] {
+  if (esDevolucionPorCobrar(datos)) return deDevolucion(datos, DE_DEVOLUCION.alRecuperar);
   if (datos.clase === 'control') return deControl(datos);
   return [delRegimen(datos, AL_RECUPERAR)];
 }

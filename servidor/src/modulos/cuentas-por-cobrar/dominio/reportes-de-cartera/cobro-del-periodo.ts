@@ -19,6 +19,9 @@ export interface CobroDelPeriodo extends ClienteDeCartera {
   aplicadoFormalCentavos: number;
   aplicadoControlCentavos: number;
   devueltoCentavos: number;
+  /** De lo aplicado, lo que fue a «Devuelto de cheques rechazados» en cada clase: no es una venta. */
+  devueltoDeChequesFormalCentavos: number;
+  devueltoDeChequesControlCentavos: number;
   /** La fecha de la anulación o del rechazo. */
   fechaDeBaja: string | null;
   estado: 'vigente' | 'anulado' | 'rechazado';

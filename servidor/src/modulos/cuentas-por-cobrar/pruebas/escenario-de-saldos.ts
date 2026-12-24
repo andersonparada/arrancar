@@ -88,6 +88,7 @@ export class EscenarioDeSaldos {
       devoluciones: this.devoluciones,
       lecturas: this.devoluciones,
       numerador: { siguiente: async () => ({ numero: 1, anio: 2026 }) },
+      movimientos: this.movimientos,
       banco: this.banco,
       entorno: {
         bancosActivo: async () => this.bancosActivo,

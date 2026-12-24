@@ -2,8 +2,7 @@ import { onMounted, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import { apiCobros } from '../../servicios/cobros.api';
-import { apiSaldosIniciales, type CargoConOrigen } from '../../servicios/saldos-iniciales.api';
+import { apiSaldosIniciales, type CargoDeApertura } from '../../servicios/saldos-iniciales.api';
 import type { EstadoDeLaCarga } from '../../servicios/tipos-de-saldos-iniciales';
 import { usarClientesDelCobro } from '../cobros/usar-datos-del-cobro';
 import {
@@ -14,10 +13,10 @@ import {
   type EdicionDeApertura,
 } from './edicion-de-apertura';
 
-/** Los cargos de saldo inicial con saldo del cliente elegido, el más viejo primero; vale la última respuesta. */
+/** Los saldos iniciales que el cliente elegido aún debe, todos y el más viejo primero; vale la última respuesta. */
 function usarCargosDeApertura(clienteId: Ref<string | null>) {
   const avisos = usarAvisos();
-  const cargos = ref<CargoConOrigen[]>([]);
+  const cargos = ref<CargoDeApertura[]>([]);
   const cargando = ref(false);
   let ultima = 0;
   async function cargar(): Promise<void> {
@@ -26,11 +25,9 @@ function usarCargosDeApertura(clienteId: Ref<string | null>) {
     if (!clienteId.value) return;
     cargando.value = true;
     try {
-      const todos = (await apiCobros.cargosDelCliente(clienteId.value)) as CargoConOrigen[];
+      const suyos = await apiSaldosIniciales.cargosParaApertura(clienteId.value);
       if (peticion !== ultima) return;
-      cargos.value = todos
-        .filter(({ origen }) => origen === 'saldo_inicial')
-        .sort((a, b) => a.fechaEmision.localeCompare(b.fechaEmision));
+      cargos.value = suyos;
     } catch (error) {
       if (peticion === ultima) avisos.error(error instanceof Error ? error.message : 'No se pudo traer la cuenta.');
     }

@@ -3,10 +3,17 @@ import { check, foreignKey, index, unique, uniqueIndex, type ForeignKeyBuilder }
 import { documentos as documentosDelLibro } from '../../../libro-de-ventas/infraestructura/persistencia/documentos.tablas.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { llaveDeLoDevuelto, restriccionesDeLoDevuelto, unicoDeLoDevuelto } from './lo-devuelto.restricciones.js';
 import { largoOpcional, lista, restriccionesDeAnulacion, soloQuetzales, type Cols } from './compartido.js';
 import { ventas } from './ventas.tablas.js';
 
-export const ORIGENES_DE_DOCUMENTO = ['libro_de_ventas', 'saldo_inicial', 'venta_de_control', 'sin_auxiliar'] as const;
+export const ORIGENES_DE_DOCUMENTO = [
+  'libro_de_ventas',
+  'saldo_inicial',
+  'venta_de_control',
+  'sin_auxiliar',
+  'cheque_rechazado',
+] as const;
 export const CLASES_DE_DOCUMENTO = ['cargo', 'abono'] as const;
 export const TIPOS_DE_SALDO_INICIAL = [
   'factura',
@@ -30,6 +37,7 @@ export type ColumnasDeDocumento = Cols<
   | 'documentoId'
   | 'destino'
   | 'ventaId'
+  | 'devolucionDeSaldoId'
   | 'clase'
   | 'tipo'
   | 'clienteId'
@@ -79,6 +87,7 @@ export const llavesDeDocumento = (t: T): ForeignKeyBuilder[] => [
     columns: [t.ventaId, t.empresaId, t.clienteId],
     foreignColumns: [ventas.id, ventas.empresaId, ventas.clienteId],
   }),
+  llaveDeLoDevuelto(t),
 ];
 
 export const unicosEIndices = (t: T) => [...unicos(t), ...indices(t)];
@@ -90,6 +99,7 @@ const unicos = (t: T) => [
   uniqueIndex('documentos_documento_unico')
     .on(t.documentoId)
     .where(sql`${t.origen} = 'libro_de_ventas'`),
+  unicoDeLoDevuelto(t),
   uniqueIndex('documentos_venta_vigente_unico')
     .on(t.empresaId, t.ventaId)
     .where(sql`${t.estado} = 'vigente' and ${t.ventaId} is not null`),
@@ -133,6 +143,7 @@ export const restriccionesDeOrigen = (t: T) => [
     'documentos_tipo_de_venta_de_control',
     sql`(${t.origen} = 'venta_de_control') = (${t.tipo} = 'comprobante_interno')`,
   ),
+  ...restriccionesDeLoDevuelto(t),
   check('documentos_clase_valida', sql`${t.clase} in (${lista(CLASES_DE_DOCUMENTO)})`),
 ];
 

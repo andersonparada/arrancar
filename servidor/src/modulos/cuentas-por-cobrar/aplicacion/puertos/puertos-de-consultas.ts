@@ -8,6 +8,16 @@ export interface FilaDeDocumento {
   aplicadoCentavos: number;
   /** En un cargo, lo que falta cobrar; en un abono, lo que le queda libre. */
   saldoCentavos: number;
+  /** Solo en un saldo inicial: lo que ya venía cobrado o rebajado cuando se cargó. */
+  rebajadoAntesCentavos?: number | null;
+}
+
+/** De qué cheque y de qué devolución nació un cargo por lo devuelto. */
+export interface OrigenDeLoDevuelto {
+  cobroId: string;
+  recibo: string;
+  cheque: string | null;
+  devolucionId: string;
 }
 
 export interface FiltroDeDocumentos {
@@ -33,6 +43,10 @@ export interface ConsultasDeDocumentos {
     hoy: string,
   ): Promise<{ filas: FilaDeDocumento[]; total: number }>;
   buscar(id: string): Promise<FilaDeDocumento | null>;
+  /** Todos los saldos iniciales vigentes del cliente que aún deben, del más antiguo al más nuevo, sin tope. */
+  saldosInicialesConSaldo(clienteId: string): Promise<FilaDeDocumento[]>;
+  /** Nulo si el documento no nació de un cheque rechazado. */
+  origenDeLoDevuelto(documentoId: string): Promise<OrigenDeLoDevuelto | null>;
   /** Los cargos vigentes de ese documento de Libro de ventas, del más antiguo al más nuevo, sin bloquear. */
   cargosVigentesDelDocumento(documentoId: string): Promise<FilaDeDocumento[]>;
 }

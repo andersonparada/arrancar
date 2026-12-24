@@ -25,6 +25,7 @@ import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consul
 import { ConsultasDeDevolucionesDrizzle } from '../infraestructura/persistencia/consultas-de-devoluciones.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
 import { LiberacionesDeSaldoDrizzle } from '../infraestructura/persistencia/liberaciones-de-saldo.drizzle.js';
+import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/movimientos-de-documentos.drizzle.js';
 import { NumeradorDeDevolucionesDrizzle } from '../infraestructura/persistencia/numerador-de-devoluciones.drizzle.js';
 import { PapelesDeDevolucionesDrizzle } from '../infraestructura/persistencia/papeles-de-devoluciones.drizzle.js';
 import { RepositorioDeDevolucionesDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones.drizzle.js';
@@ -35,6 +36,12 @@ import { guardiaDeFunciones } from './funciones.js';
 const clientesDeDevoluciones = (nombres: ConsultasDeCobrosDrizzle) => ({
   nombreDelCliente: (clienteId: string) => nombres.nombreDelCliente(clienteId),
   nombresDelCliente,
+});
+
+const documentosDeLaDevolucion = () => ({
+  documentos: new RepositorioDeDocumentosDrizzle(),
+  movimientos: new MovimientosDeDocumentosDrizzle(),
+  consultas: new ConsultasDeDocumentosDrizzle(),
 });
 
 export function dependenciasDeDevolver() {
@@ -50,8 +57,7 @@ export function dependenciasDeDevolver() {
     numerador: new NumeradorDeDevolucionesDrizzle(correlativos),
     saldos: new SaldosDeCobrosDrizzle(),
     liberaciones: new LiberacionesDeSaldoDrizzle(),
-    documentos: new RepositorioDeDocumentosDrizzle(),
-    consultas: new ConsultasDeDocumentosDrizzle(),
+    ...documentosDeLaDevolucion(),
     banco: new OrdenesDeDevolucionAlBancoEnMediador(),
     entorno: new EntornoDelCobroEnElSistema(),
     cargaInicial: new CargaInicialEnMediador(),

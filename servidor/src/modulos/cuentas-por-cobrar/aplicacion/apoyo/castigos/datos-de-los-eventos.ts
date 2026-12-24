@@ -8,6 +8,7 @@ const comunes = (operador: Operador, castigo: Omit<Castigo, 'estado' | 'archivoI
   clienteId: castigo.clienteId,
   documentoId: castigo.cargoId,
   claseDelCargo: claseDelCargo(cargo),
+  tipoDelCargo: cargo.tipo,
   regimenIsr: castigo.regimenIsr,
 });
 

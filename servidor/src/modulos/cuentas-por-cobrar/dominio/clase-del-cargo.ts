@@ -4,9 +4,15 @@ import type { DocumentoPorCobrar } from './documento-por-cobrar.js';
  * Tres preguntas distintas sobre un cargo, todas por su tipo (CXC-6d A). Confundirlas daría por facturado lo que no
  * tiene factura. Cada una tiene su gemela SQL en `clase-del-documento.sql.ts`, armada de la misma lista.
  */
-export const TIPOS_DE_CONTROL: readonly string[] = ['comprobante_interno', 'otro_cargo'];
-export const TIPOS_SIN_FACTURA: readonly string[] = ['comprobante_interno', 'otro_cargo'];
-export const TIPOS_SIN_NOTAS: readonly string[] = ['otro_cargo'];
+/** Lo que se le devolvió al cliente de un cheque que después rebotó (CXC-5d): no es una venta. */
+export const TIPOS_DE_DEVOLUCION: readonly string[] = ['devolucion_por_cobrar', 'devolucion_por_cobrar_de_control'];
+export const TIPOS_DE_CONTROL: readonly string[] = [
+  'comprobante_interno',
+  'otro_cargo',
+  'devolucion_por_cobrar_de_control',
+];
+export const TIPOS_SIN_FACTURA: readonly string[] = ['comprobante_interno', 'otro_cargo', ...TIPOS_DE_DEVOLUCION];
+export const TIPOS_SIN_NOTAS: readonly string[] = ['otro_cargo', ...TIPOS_DE_DEVOLUCION];
 
 type ConTipo = Pick<DocumentoPorCobrar, 'tipo'>;
 
@@ -18,3 +24,5 @@ export const tieneFactura = ({ tipo }: ConTipo): boolean => !TIPOS_SIN_FACTURA.i
 
 /** ¿Lo puede rebajar una nota de crédito o de abono? Una venta de control, además, solo por la regla de clases. */
 export const admiteNotas = ({ tipo }: ConTipo): boolean => !TIPOS_SIN_NOTAS.includes(tipo);
+
+export const esDevolucionPorCobrar = ({ tipo }: ConTipo): boolean => TIPOS_DE_DEVOLUCION.includes(tipo);

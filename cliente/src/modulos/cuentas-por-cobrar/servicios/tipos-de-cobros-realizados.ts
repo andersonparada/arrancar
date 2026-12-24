@@ -64,6 +64,8 @@ export interface CobrosRealizados extends EncabezadoDeCartera {
     aplicadoFormal: string;
     aplicadoControl: string;
     devuelto: string;
+    /** De lo cobrado, lo que pagó dinero devuelto de cheques rechazados: no es una venta. */
+    devueltoDeCheques: string;
     saldoAFavorFormal: string;
     saldoAFavorControl: string;
     porForma: TotalPorConcepto[];

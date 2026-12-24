@@ -12,7 +12,7 @@ import {
   retencionesCobrables,
 } from '../../composables/cobros/retenciones-iniciales';
 import type { CargoParaCobrar, RetencionPorDescontar } from '../../servicios/tipos-de-cobros';
-import { nombreDelTipo } from '../../textos';
+import { tituloDeDocumento } from '../../composables/detalles-de-documento';
 import FilaDeRetencionNueva from './FilaDeRetencionNueva.vue';
 import RetencionInformada from './RetencionInformada.vue';
 
@@ -26,10 +26,7 @@ defineEmits<{ agregar: []; quitar: [indice: number] }>();
 
 const opcionesDe = (cargos: CargoParaCobrar[]) => [
   { valor: null as string | null, texto: 'Elija la factura' },
-  ...cargos.map(({ id, tipo, serie, numero }) => ({
-    valor: id as string | null,
-    texto: `${nombreDelTipo(tipo)} ${serie ? `${serie}-${numero}` : numero}`,
-  })),
+  ...cargos.map((cargo) => ({ valor: cargo.id as string | null, texto: tituloDeDocumento(cargo) })),
 ];
 const facturas = computed(() => opcionesDe(props.cargos.filter(admiteRetencion)));
 const iniciales = computed(() => opcionesDe(props.cargos.filter(admiteRetencionInicial)));
@@ -44,9 +41,9 @@ const avisoDe = (nueva: EdicionDeCobro['retencionesNuevas'][number]) =>
     disponibles: props.disponibles.filter(({ id }) => !edicion.value.retencionesElegidas.includes(id)),
   });
 const cargosDe = (retencion: RetencionPorDescontar) =>
-  cargosDeLaFactura(retencion, props.cargos).map(({ id, tipo, serie, numero, saldo }, indice) => ({
-    valor: id as string | null,
-    texto: `Cargo ${indice + 1} · ${nombreDelTipo(tipo)} ${serie ? `${serie}-${numero}` : numero} · debe ${formatearMonto(saldo)}`,
+  cargosDeLaFactura(retencion, props.cargos).map((cargo, indice) => ({
+    valor: cargo.id as string | null,
+    texto: `Cargo ${indice + 1} · ${tituloDeDocumento(cargo)} · debe ${formatearMonto(cargo.saldo)}`,
   }));
 </script>
 

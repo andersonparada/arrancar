@@ -41,6 +41,9 @@ function filaDe(cobro: CobroDelPeriodo, clase: FiltroDeClase) {
     aplicadoFormalCentavos: clase === 'control' ? 0 : cobro.aplicadoFormalCentavos,
     aplicadoControlCentavos: clase === 'formal' ? 0 : cobro.aplicadoControlCentavos,
     devueltoCentavos: esSuClase ? cobro.devueltoCentavos : 0,
+    devueltoDeChequesCentavos:
+      (clase === 'control' ? 0 : cobro.devueltoDeChequesFormalCentavos) +
+      (clase === 'formal' ? 0 : cobro.devueltoDeChequesControlCentavos),
   };
 }
 
@@ -66,6 +69,7 @@ function totalesDe(cobros: FilaDeCobroRealizado[], clase: FiltroDeClase) {
     aplicadoFormalCentavos: sumar(cobros, (c) => c.aplicadoFormalCentavos),
     aplicadoControlCentavos: sumar(cobros, (c) => c.aplicadoControlCentavos),
     devueltoCentavos: sumar(cobros, (c) => c.devueltoCentavos),
+    devueltoDeChequesCentavos: sumar(cobros, (c) => c.devueltoDeChequesCentavos),
     saldoAFavorFormalCentavos: aFavor('formal'),
     saldoAFavorControlCentavos: aFavor('control'),
     porForma: agrupar(cobros, (c) => c.forma),

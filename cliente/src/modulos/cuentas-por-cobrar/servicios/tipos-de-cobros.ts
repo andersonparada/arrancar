@@ -54,22 +54,7 @@ export interface RechazoDeCobro {
   movimientoId: string | null;
 }
 
-/** Lo que se envía para registrar el rechazo de un cheque. */
-export interface SolicitudDeRechazo {
-  motivo: string;
-  fecha: string;
-  cuentaBancariaId?: string;
-  sinDebitoEnElBanco?: boolean;
-  /** Solo si el cheque era de un turno que sigue abierto: ya salió con un depósito o un traslado registrado. */
-  yaSalioDeLaCaja?: boolean;
-}
-
-/** Lo que hay que preguntar antes de rechazar el cheque de un turno abierto: quién responde por él. */
-export interface PreparacionDelRechazo {
-  preguntaPorLaCaja: { responsable: string } | null;
-  /** En cuántos recibos salió el cheque: se rechazan todos. */
-  recibos: number;
-}
+export type * from './tipos-de-rechazo';
 
 /** Lo que un cobro rebajó de un cargo (dinero o retención). */
 export interface LineaDeCobro {
@@ -217,6 +202,7 @@ export interface CargoParaCobrar {
   tipo: string;
   serie: string | null;
   numero: string;
+  reciboDeOrigen?: string | null;
   fechaEmision: string;
   vencimiento: string | null;
   total: string;

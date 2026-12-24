@@ -12,6 +12,7 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-documentos.js';
 import type { ContrasenaDelCliente } from '../../dominio/contrasena-del-cliente.js';
 import type { DocumentoPorCobrar } from '../../dominio/documento-por-cobrar.js';
+import { columnasDeDocumento } from './columnas-de-documento.js';
 import { mapeadorDeDocumentoPorCobrar } from './documento-por-cobrar.mapeador.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
 
@@ -53,7 +54,7 @@ export class RepositorioDeDocumentosDrizzle implements RepositorioDeDocumentos {
   async buscarVarios(ids: readonly string[]): Promise<DocumentoPorCobrar[]> {
     if (ids.length === 0) return [];
     const filas = await transaccionEnCurso()
-      .select()
+      .select(columnasDeDocumento)
       .from(documentos)
       .where(inArray(documentos.id, [...ids]))
       .orderBy(asc(documentos.id))
@@ -101,7 +102,7 @@ export class RepositorioDeDocumentosDrizzle implements RepositorioDeDocumentos {
   }
 
   private async buscarDonde(condicion: SQL | undefined, bloquear: boolean): Promise<DocumentoPorCobrar | null> {
-    const consulta = transaccionEnCurso().select().from(documentos).where(condicion);
+    const consulta = transaccionEnCurso().select(columnasDeDocumento).from(documentos).where(condicion);
     const [fila] = await (bloquear ? consulta.for('update') : consulta);
     return fila ? mapeadorDeDocumentoPorCobrar.aDominio(fila) : null;
   }

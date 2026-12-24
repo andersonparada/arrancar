@@ -19,6 +19,8 @@ defineProps<{
   /** Con nombre, el cheque puede seguir en la caja de ese responsable y hay que preguntar. */
   responsableDeLaCaja: string | null;
   avisoDeLaCaja: string | null;
+  /** Ya se sabe en cuántos recibos salió el cheque y qué se devolvió; antes no se puede confirmar. */
+  preparada: boolean;
   /** La cuenta lleva Bancos: ahí se anota la comisión que cobre el banco. */
   conBancos: boolean;
   /** El cheque se cobró sin caja ni banco. */
@@ -78,7 +80,14 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
-      <BotonBase v-if="!impedimento" variante="peligro" tipo="submit" form="formulario-de-rechazo" :cargando="enviando">
+      <BotonBase
+        v-if="!impedimento"
+        variante="peligro"
+        tipo="submit"
+        form="formulario-de-rechazo"
+        :cargando="enviando"
+        :deshabilitado="!preparada"
+      >
         Registrar el rechazo
       </BotonBase>
     </template>

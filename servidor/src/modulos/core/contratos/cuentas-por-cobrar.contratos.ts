@@ -62,6 +62,8 @@ export interface CastigoRegistrado {
   clienteId: string;
   documentoId: string;
   claseDelCargo: 'formal' | 'control';
+  /** Lo devuelto de un cheque rechazado y «Otro cargo» no se proponen como gasto deducible. */
+  tipoDelCargo: string;
   causa: string;
   regimenIsr: string;
   montoCentavos: number;
@@ -85,6 +87,14 @@ export interface DevolucionRegistrada {
   referencia: string | null;
   movimientoId: string | null;
   origenes: Array<{ cobroId: string | null; abonoId: string | null; montoCentavos: number }>;
+}
+
+/** El cargo que nació por lo devuelto de un cheque rechazado. */
+export interface CargoPorDevolucionDelRechazo {
+  devolucionId: string;
+  cargoId: string;
+  fecha: string;
+  montoCentavos: number;
 }
 
 /** Eventos de después de confirmar, para Contabilidad y quien quiera escucharlos. */
@@ -153,6 +163,12 @@ declare module '../eventos/bus-eventos.js' {
       aplicaciones: AplicacionDeCobroRegistrada[];
       saldoAFavorCentavos: number;
       esAnticipo: boolean;
+      /**
+       * Lo que ya se le había devuelto al cliente de este cheque y vuelve a deber (CXC-5d). `saldoAFavorCentavos` lo
+       * incluye: esa parte va a Clientes desde la `fecha` de su cargo y no el día del rechazo; lo libre que nunca se
+       * devolvió va contra Anticipos de clientes.
+       */
+      devoluciones: CargoPorDevolucionDelRechazo[];
     };
     /** Se quitó una retención ya aplicada: el cargo vuelve a deber ese monto desde `fecha`. */
     'cuentas-por-cobrar.retencion_desaplicada': {
@@ -197,7 +213,11 @@ declare module '../eventos/bus-eventos.js' {
     'cuentas-por-cobrar.recuperacion_registrada': RecuperacionRegistrada;
     'cuentas-por-cobrar.recuperacion_anulada': RecuperacionRegistrada & { fechaDeAnulacion: string };
     'cuentas-por-cobrar.devolucion_registrada': DevolucionRegistrada;
-    'cuentas-por-cobrar.devolucion_anulada': DevolucionRegistrada & { fechaDeAnulacion: string };
+    /** `cargosAnulados`: lo devuelto que se cobraba por un cheque rechazado deja de deberse. */
+    'cuentas-por-cobrar.devolucion_anulada': DevolucionRegistrada & {
+      fechaDeAnulacion: string;
+      cargosAnulados: Array<{ cargoId: string; montoCentavos: number }>;
+    };
   }
 }
 

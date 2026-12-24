@@ -29,7 +29,8 @@ export function primerMovimientoAntesDe(fechaDeInicio: string): SQL {
  * salva, y una venta anulada ya no impide el cambio (punto 28). No depende de que Libro de ventas esté activo.
  */
 function ventasConSaldo(corte: SQL): SQL {
-  return sql`select ${documentos.fechaEmision} as fecha, true as es_venta from ${documentos}
+  return sql`select ${documentos.fechaEmision} as fecha,
+      ${documentos.origen} <> 'cheque_rechazado' as es_venta from ${documentos}
     where ${documentos.clase} = 'cargo' and ${documentos.origen} <> 'saldo_inicial'
       and ${documentos.fechaEmision} <= ${corte}
       and (${documentos.estado} = 'vigente'

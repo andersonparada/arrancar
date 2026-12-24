@@ -45,7 +45,12 @@ const inicio = computed(() => carga.value?.fechaDeInicio ?? null);
         Con la carga abierta solo se aplica a saldos que ya tienen cobros u otros movimientos; lo demás se corrige en
         Saldos iniciales. <span v-if="inicio">Se fecha el {{ formatearFecha(inicio) }}.</span>
       </p>
-      <CargosDeApertura v-model="edicion.montos" :cargos="pantalla.cargos.value" :errores="pantalla.errores.value" />
+      <CargosDeApertura
+        v-model="edicion.montos"
+        :cargos="pantalla.cargos.value"
+        :errores="pantalla.errores.value"
+        :carga-abierta="carga ? !carga.cerrada : false"
+      />
       <CampoTexto
         v-if="carga?.cerrada"
         v-model="edicion.fecha"

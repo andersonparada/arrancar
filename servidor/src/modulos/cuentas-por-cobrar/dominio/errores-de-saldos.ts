@@ -246,19 +246,10 @@ export class MovimientoDeUnaDevolucion extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Un recibo sin dinero no se queda vacío: la última retención no se quita, se anula el recibo. */
-export class UltimaRetencionDeSuRecibo extends ReglaDeNegocioInfringida {
-  readonly codigo = 'ultima_retencion_de_su_recibo';
+export class DevolucionConCargoMovido extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_con_cargo_movido';
 
-  constructor() {
-    super('Es la única retención de un recibo sin dinero: anule el recibo.');
-  }
-}
-
-export class RetencionNoVigente extends ReglaDeNegocioInfringida {
-  readonly codigo = 'retencion_no_vigente';
-
-  constructor() {
-    super('Esta retención ya no está aplicada.');
+  constructor(movimientos: readonly string[]) {
+    super(`Lo devuelto ya tiene movimientos: ${movimientos.join(', ')}. Anúlelos primero.`);
   }
 }

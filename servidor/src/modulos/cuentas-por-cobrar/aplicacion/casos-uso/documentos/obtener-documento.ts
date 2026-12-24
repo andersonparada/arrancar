@@ -13,6 +13,7 @@ export class ObtenerDocumento extends CasoDeUsoConFuncion<string, DocumentoPorCo
 
   /** @throws RecursoNoEncontrado si no existe o es de otra empresa. */
   protected async correr(operador: Operador, id: string): Promise<DocumentoPorCobrarDto> {
-    return dtoDelDocumento(this.dependencias, operador, id);
+    const documento = await dtoDelDocumento(this.dependencias, operador, id);
+    return { ...documento, loDevuelto: await this.dependencias.consultas.origenDeLoDevuelto(id) };
   }
 }

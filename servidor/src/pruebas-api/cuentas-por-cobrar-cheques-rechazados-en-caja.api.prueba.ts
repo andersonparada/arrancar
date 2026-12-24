@@ -126,7 +126,13 @@ describe('el cheque que todavía puede estar en la caja (turno abierto)', () => 
     const previo = await otro.get(`/api/${P}/cobros/${recibo}/rechazo`);
 
     expect(previo.estado, JSON.stringify(previo.cuerpo)).toBe(200);
-    expect(previo.cuerpo).toEqual({ preguntaPorLaCaja: { responsable: expect.any(String) }, recibos: 1 });
+    // Nada de la caja: lo que se le quedará debiendo sale del recibo, que ya puede ver.
+    expect(previo.cuerpo).toEqual({
+      preguntaPorLaCaja: { responsable: expect.any(String) },
+      recibos: 1,
+      devoluciones: [],
+      deudaDespues: '45.00',
+    });
   });
 
   it('quien rechaza sin esa caja publica el rechazo con la venta del recibo', async () => {

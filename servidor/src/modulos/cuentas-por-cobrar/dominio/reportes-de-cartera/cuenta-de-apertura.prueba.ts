@@ -9,6 +9,7 @@ const cobro = (cambios: Partial<CobroDelPeriodo>): CobroDelPeriodo => ({
   ...{ fecha: '2026-01-10', numero: '1', clase: 'formal', forma: 'deposito', medio: 'transferencia' },
   ...{ cuentaBancariaId: 'b1', cuentaBancaria: 'Monetaria', montoCentavos: 500, retenidoCentavos: 0 },
   ...{ aplicadoFormalCentavos: 500, aplicadoControlCentavos: 0, devueltoCentavos: 0 },
+  ...{ devueltoDeChequesFormalCentavos: 0, devueltoDeChequesControlCentavos: 0 },
   ...{ fechaDeBaja: null, estado: 'vigente', motivoDeBaja: null },
   ...{ motivo: null, documentos: null, registradoPor: null },
   ...cambios,

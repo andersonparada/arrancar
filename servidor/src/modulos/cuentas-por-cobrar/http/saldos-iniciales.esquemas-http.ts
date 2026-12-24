@@ -50,6 +50,9 @@ export const esquemaFiltroDeSaldosIniciales = z.object({
   limite: z.coerce.number().int().min(1).max(200).default(50),
 });
 
+export const esquemaParamsDeClienteDeApertura = z.object({ clienteId: z.uuid() });
+export type ParamsDeClienteDeApertura = z.infer<typeof esquemaParamsDeClienteDeApertura>;
+
 export const esquemaAplicarAApertura = z.object({
   clienteId: z.uuid(),
   aplicaciones: z

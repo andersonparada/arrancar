@@ -123,48 +123,6 @@ describe('rechazar un cheque depositado', () => {
   });
 });
 
-async function crearChequera(): Promise<string> {
-  const ruta = `/api/bancos/cuentas-bancarias/${e.cuentaBancariaId}/chequeras`;
-  const creada = await e.propietario.post(ruta, { serie: null, desde: 1, hasta: 20 });
-  expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
-  await e.propietario.patch(`/api/bancos/chequeras/${creada.cuerpo.id}/formato`, {
-    formatoDeChequeId: null,
-    plantillaDeCheque: 'cheque_suelto',
-  });
-  return creada.cuerpo.id as string;
-}
-
-describe('rechazar un cheque del que ya se devolvió lo que sobró', () => {
-  it('no lo registra, no debita el banco y el cobro sigue vigente', async () => {
-    const factura = await e.facturar('100.00');
-    const cobro = await cobrar(
-      conDeposito([{ cargoId: factura.id, monto: '100.00' }], '150.00', { claseDelSaldoAFavor: 'cobro' }),
-    );
-    const devolucion = await e.propietario.post(`${RUTA}/devoluciones`, {
-      clienteId: e.clienteId,
-      motivo: 'Pagó de más',
-      medio: 'cheque',
-      chequeraId: await crearChequera(),
-      recibidoPor: 'Juan Quiroa',
-      origenes: [{ cobroId: cobro.id, monto: '50.00' }],
-    });
-    expect(devolucion.estado, JSON.stringify(devolucion.cuerpo)).toBe(201);
-    const saldoAntes = await saldoDe(e.propietario, e.cuentaBancariaId);
-
-    const respuesta = await rechazar(cobro.id);
-
-    expect(respuesta.estado).toBe(422);
-    expect(respuesta.cuerpo.error).toMatchObject({
-      codigo: 'cobro_con_devoluciones',
-      mensaje:
-        'De este cobro ya se devolvió dinero al cliente. Anule la devolución solo si el dinero no salió. Si ya salió, este caso todavía no se puede registrar.',
-    });
-    expect(await saldoDe(e.propietario, e.cuentaBancariaId)).toBe(saldoAntes);
-    expect((await e.propietario.get(`${RUTA}/cobros/${cobro.id}`)).cuerpo).toMatchObject({ estado: 'vigente' });
-    expect((await e.documento(factura.id)).saldo).toBe('0.00');
-  });
-});
-
 /** Con Bancos activo no se cobra un cheque sin caja: se cobra antes de activarlo. */
 async function cobrarAntesDeTenerBancos(cuerpo: Record<string, unknown>) {
   const { cuentaId } = e.escenario.cuenta;

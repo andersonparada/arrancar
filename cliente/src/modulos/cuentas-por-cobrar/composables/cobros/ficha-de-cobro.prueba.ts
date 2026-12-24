@@ -47,6 +47,12 @@ describe('ficha de un cobro', () => {
     ]);
   });
 
+  it('la cuenta de apertura dice que su monto se da por cobrado sin dinero', () => {
+    const lista = etiquetas(cobro({ forma: 'cuenta_de_apertura', medio: null }));
+    expect(lista).toContain('Monto dado por cobrado (sin dinero)');
+    expect(lista).not.toContain('Monto recibido');
+  });
+
   it('suma retenciones, saldo a favor y banco solo si los hay', () => {
     const lista = etiquetas(cobro({ retenido: '12.00', saldoAFavor: '5.00', bancoDelCheque: 'Banrural' }));
     expect(lista).toEqual(expect.arrayContaining(['Retenciones', 'Queda a favor', 'Banco del cheque']));

@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { movimientosDelCargoSql } from './movimientos-del-cargo.sql.js';
 import type { MovimientosDeDocumentos } from '../../aplicacion/puertos/puertos-de-documentos.js';
 import type { DocumentoPorCobrar } from '../../dominio/documento-por-cobrar.js';
 import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
@@ -13,6 +14,11 @@ export class MovimientosDeDocumentosDrizzle implements MovimientosDeDocumentos {
   async tieneMovimientosVigentes({ id, clase }: Pick<DocumentoPorCobrar, 'id' | 'clase'>): Promise<boolean> {
     const hallazgos = clase === 'cargo' ? await this.deUnCargo(id) : await this.deUnAbono(id);
     return hallazgos.some((filas) => filas.length > 0);
+  }
+
+  async movimientosDelCargo(cargoId: string): Promise<string[]> {
+    const { rows } = await transaccionEnCurso().execute<{ movimiento: string }>(movimientosDelCargoSql(cargoId));
+    return rows.map(({ movimiento }) => movimiento);
   }
 
   async soltarAplicacionesDelAbono(abonoId: string): Promise<number> {

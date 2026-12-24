@@ -77,7 +77,7 @@ export async function registrarCliente(cuenta: CuentaDePrueba, nombre: string, e
     papel: { tipo: 'cliente', clase: 'directo' },
     ...extra,
   });
-  expect(tercero.estado).toBe(201);
+  expect(tercero.estado, JSON.stringify(tercero.cuerpo)).toBe(201);
   const ficha = await cuenta.propietario.get(`/api/terceros/${tercero.cuerpo.id}`);
   return { terceroId: tercero.cuerpo.id as string, clienteId: ficha.cuerpo.cliente.id as string };
 }

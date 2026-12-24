@@ -9,22 +9,33 @@ import {
   claseDeApertura,
   marcarTodos,
   mezclaClases,
+  seCorrigeEnSuSaldo,
 } from '../../composables/saldos-iniciales/edicion-de-apertura';
 import { nombreDelTipo } from '../../textos';
-import type { CargoConOrigen } from '../../servicios/saldos-iniciales.api';
+import type { CargoDeApertura } from '../../servicios/saldos-iniciales.api';
 
 /** Los documentos de saldo inicial del cliente: se marcan y se escribe cuánto se da por cobrado de cada uno. */
-const props = defineProps<{ cargos: CargoConOrigen[]; errores: Record<string, string> }>();
+const props = defineProps<{
+  cargos: CargoDeApertura[];
+  errores: Record<string, string>;
+  /** Con la carga abierta solo se marcan los que ya tienen movimientos. */
+  cargaAbierta: boolean;
+}>();
 const montos = defineModel<Record<string, string>>({ required: true });
-const nombre = ({ tipo, serie, numero }: CargoConOrigen) =>
-  `${nombreDelTipo(tipo)} ${[serie, numero].filter(Boolean).join('-')}`;
+const nombre = ({ tipo, etiqueta }: CargoDeApertura) => `${nombreDelTipo(tipo)} ${etiqueta}`;
+const bloqueado = (cargo: CargoDeApertura) => seCorrigeEnSuSaldo(cargo, props.cargaAbierta);
 </script>
 
 <template>
   <fieldset class="space-y-3">
     <legend class="sr-only">Documentos de saldo inicial con saldo</legend>
     <div class="flex flex-wrap justify-end gap-2">
-      <BotonBase variante="secundario" pequeno @click="montos = marcarTodos(props.cargos)">Marcar todos</BotonBase>
+      <BotonBase
+        variante="secundario"
+        pequeno
+        @click="montos = marcarTodos(props.cargos.filter((cargo) => !bloqueado(cargo)))"
+        >Marcar todos</BotonBase
+      >
       <BotonBase variante="fantasma" pequeno @click="montos = {}">Quitar marcas</BotonBase>
     </div>
     <p v-if="mezclaClases(montos, cargos)" class="text-sm text-red-700 dark:text-red-400" role="alert">
@@ -39,13 +50,17 @@ const nombre = ({ tipo, serie, numero }: CargoConOrigen) =>
           type="checkbox"
           class="mt-1 size-4 rounded border-tierra-300 text-campo-600 focus:ring-campo-500"
           :checked="cargo.id in montos"
+          :disabled="bloqueado(cargo)"
           @change="montos = alternarCargo(montos, cargo)"
         />
         <span>
           <span class="block font-semibold">{{ nombre(cargo) }}</span>
           <span class="block text-sm text-tierra-600 dark:text-tierra-300">
-            {{ formatearFecha(cargo.fechaEmision) }} · {{ claseDeApertura(cargo.tipo) }} · debe
+            {{ formatearFecha(cargo.fecha) }} · {{ claseDeApertura(cargo.clase) }} · debe
             {{ formatearMonto(cargo.saldo) }}
+          </span>
+          <span v-if="bloqueado(cargo)" class="block text-sm text-tierra-600 dark:text-tierra-300">
+            Todavía no tiene movimientos: corríjalo en Saldos iniciales.
           </span>
         </span>
       </label>

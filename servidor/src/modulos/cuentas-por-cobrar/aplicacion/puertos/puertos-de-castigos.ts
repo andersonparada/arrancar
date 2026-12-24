@@ -22,6 +22,8 @@ export interface CastigoLeido extends Castigo {
   serie: string | null;
   numeroDelDocumento: string;
   tipoDelDocumento: string;
+  /** Solo en lo devuelto de un cheque rechazado. */
+  reciboDeOrigen?: string | null;
   clase: ClaseDelCargo;
   motivoDeAnulacion: string | null;
 }

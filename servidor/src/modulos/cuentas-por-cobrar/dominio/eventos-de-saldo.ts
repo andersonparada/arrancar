@@ -41,9 +41,11 @@ export class DevolucionRegistrada extends EventoDominio<DatosDeDevolucion> {
   }
 }
 
-export class DevolucionAnulada extends EventoDominio<DatosDeDevolucion & { fechaDeAnulacion: string }> {
+type DatosDeDevolucionAnulada = EventosDominio['cuentas-por-cobrar.devolucion_anulada'];
+
+export class DevolucionAnulada extends EventoDominio<DatosDeDevolucionAnulada> {
   readonly nombre = 'cuentas-por-cobrar.devolucion_anulada';
-  constructor(datos: DatosDeDevolucion & { fechaDeAnulacion: string }) {
+  constructor(datos: DatosDeDevolucionAnulada) {
     super(datos);
   }
 }

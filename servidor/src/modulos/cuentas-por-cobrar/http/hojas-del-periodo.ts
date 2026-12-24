@@ -11,6 +11,8 @@ const CONCEPTOS = {
   nota: 'Nota',
   sustitucion: 'Sustituido por factura',
   cobro: 'Cobro',
+  apertura: 'Cuenta de apertura (sin dinero)',
+  rechazo: 'Cheque rechazado',
   retencion: 'Retención',
   cruce: 'Cruce de saldo',
   traslado: 'Abono trasladado del comprobante',
@@ -52,7 +54,7 @@ export function hojaDeEstadoDeCuenta(estado: EstadoDeCuentaDto): HojaDeReporte {
     ],
     filas: estado.lineas.map((linea) => ({
       ...conClase(linea),
-      concepto: `${linea.esAnulacion ? 'Anulación de: ' : ''}${CONCEPTOS[linea.concepto]}`,
+      concepto: `${linea.esAnulacion && linea.concepto !== 'rechazo' ? 'Anulación de: ' : ''}${CONCEPTOS[linea.concepto]}`,
     })),
     notas: notasDelEstado(estado),
   };
@@ -141,6 +143,9 @@ export function hojaDeCobrosRealizados(reporte: CobrosRealizadosDto): HojaDeRepo
     notas: [
       ...notasDelReporte(`Del ${desde} al ${hasta}.`, reporte, excluido === null ? null : `Q ${excluido} cobrados`),
       `Cobrado: Q ${totales.cobrado}.`,
+      ...(totales.devueltoDeCheques === '0.00'
+        ? []
+        : [`De lo cobrado, Q ${totales.devueltoDeCheques} es «Devuelto de cheques rechazados»: no es una venta.`]),
       `Aplicado a documentos formales Q ${totales.aplicadoFormal} y de control Q ${totales.aplicadoControl}.`,
       `Saldo a favor por clase de recibo: formal Q ${totales.saldoAFavorFormal}, control Q ${totales.saldoAFavorControl}.`,
       ...(apertura ? notasDeApertura(apertura) : []),

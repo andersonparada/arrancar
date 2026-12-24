@@ -6,7 +6,7 @@ import VentanaDeRechazo from './VentanaDeRechazo.vue';
 const props = defineProps<{ rechazo: ReturnType<typeof usarRechazoDeCheque> }>();
 const { edicion, abierta, enviando, errores, resumen, impedimento, pideDebito, cuentas, caja, hoy } = props.rechazo;
 const { opciones, aviso } = cuentas;
-const { responsable, fallo } = caja;
+const { responsable, fallo, lista } = caja;
 </script>
 
 <template>
@@ -22,6 +22,7 @@ const { responsable, fallo } = caja;
     :aviso-de-cuentas="aviso"
     :responsable-de-la-caja="responsable"
     :aviso-de-la-caja="fallo"
+    :preparada="lista"
     :directo="rechazo.directo.value"
     :con-bancos="rechazo.conBancos"
     :hoy="hoy"

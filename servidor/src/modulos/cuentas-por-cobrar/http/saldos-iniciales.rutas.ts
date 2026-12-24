@@ -5,6 +5,7 @@ import {
   esquemaAplicarAApertura,
   esquemaEliminarSaldoInicial,
   esquemaFiltroDeSaldosIniciales,
+  esquemaParamsDeClienteDeApertura,
   esquemaParamsDeSaldoInicial,
   esquemaSaldoInicial,
 } from './saldos-iniciales.esquemas-http.js';
@@ -48,9 +49,20 @@ const rutasDeCambio =
       preHandler: permiso('eliminar'),
       handler: controlador.eliminar,
     });
+  };
+
+const rutasDeApertura =
+  (controlador: SaldosInicialesControlador): FastifyPluginAsyncZod =>
+  async (app) => {
+    const preHandler = proteger({ permiso: 'cuentas-por-cobrar.cobros.aplicar-a-apertura' });
+    app.get('/cuentas-por-cobrar/clientes/:clienteId/cargos-para-apertura', {
+      schema: { tags, params: esquemaParamsDeClienteDeApertura },
+      preHandler,
+      handler: controlador.cargosParaApertura,
+    });
     app.post('/cuentas-por-cobrar/cobros/apertura', {
       schema: { tags, body: esquemaAplicarAApertura },
-      preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.aplicar-a-apertura' }),
+      preHandler,
       handler: controlador.aplicarAApertura,
     });
   };
@@ -60,5 +72,6 @@ export function rutasDeSaldosIniciales(controlador: SaldosInicialesControlador):
   return async (app) => {
     await app.register(rutasDeConsulta(controlador));
     await app.register(rutasDeCambio(controlador));
+    await app.register(rutasDeApertura(controlador));
   };
 }

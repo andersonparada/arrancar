@@ -16,16 +16,6 @@ export class CobroNoVigente extends ReglaDeNegocioInfringida {
   }
 }
 
-export class CobroConDevoluciones extends ReglaDeNegocioInfringida {
-  readonly codigo = 'cobro_con_devoluciones';
-
-  constructor() {
-    super(
-      'De este cobro ya se devolvió dinero al cliente. Anule la devolución solo si el dinero no salió. Si ya salió, este caso todavía no se puede registrar.',
-    );
-  }
-}
-
 export class FechaDeRechazoInvalida extends DatoInvalido {
   readonly codigo = 'fecha_de_rechazo_invalida';
 

@@ -1,4 +1,7 @@
-export type OrigenDeDocumento = 'libro_de_ventas' | 'saldo_inicial' | 'venta_de_control' | 'sin_auxiliar';
+import { esDevolucionPorCobrar } from './clase-del-cargo.js';
+
+export type OrigenDeDocumento =
+  'libro_de_ventas' | 'saldo_inicial' | 'venta_de_control' | 'sin_auxiliar' | 'cheque_rechazado';
 export const CLASES_DE_DOCUMENTO = ['cargo', 'abono'] as const;
 export const ESTADOS_DE_DOCUMENTO = ['vigente', 'anulado', 'sustituido'] as const;
 export type ClaseDeDocumento = (typeof CLASES_DE_DOCUMENTO)[number];
@@ -26,6 +29,10 @@ export interface DocumentoPorCobrar {
   fechaDeContrasena: string | null;
   fechaProbableDePago: string | null;
   estado: EstadoDeDocumento;
+  /** Solo lo devuelto de un cheque rechazado: la línea de la devolución de la que nació. */
+  devolucionDeSaldoId?: string | null;
+  /** Y el número del recibo de ese cheque, para nombrarlo. */
+  reciboDeOrigen?: string | null;
 }
 
 type EntradaDeDocumento = Pick<DocumentoPorCobrar, 'fechaEmision' | 'ingresadoEl'>;
@@ -52,7 +59,15 @@ export function porqueNoAntes(
   return `${que} entró a la cartera el ${minima.split('-').reverse().join('/')}`;
 }
 
-/** Cómo se nombra el documento en los mensajes: `A-123` o solo el número. */
-export function etiquetaDe({ serie, numero }: Pick<DocumentoPorCobrar, 'serie' | 'numero'>): string {
+type NombreDeDocumento = Pick<DocumentoPorCobrar, 'serie' | 'numero' | 'reciboDeOrigen'> & { tipo?: string };
+
+/**
+ * Cómo se nombra el documento en los mensajes: `A-123` o solo el número; lo devuelto de un cheque rechazado dice qué es
+ * y de qué recibo viene. Sin `tipo` da solo el número.
+ */
+export function etiquetaDe({ serie, numero, tipo, reciboDeOrigen }: NombreDeDocumento): string {
+  if (tipo && esDevolucionPorCobrar({ tipo })) {
+    return `Dinero devuelto ${numero}${reciboDeOrigen ? ` (recibo ${reciboDeOrigen})` : ''}`;
+  }
   return serie ? `${serie}-${numero}` : numero;
 }

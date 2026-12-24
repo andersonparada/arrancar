@@ -20,7 +20,7 @@ import { hechosDelClienteSql } from './hechos-del-cliente.sql.js';
 interface FilaDeHecho extends Record<string, unknown> {
   llave: string;
   fecha: string;
-  concepto: HechoDelCliente['concepto'];
+  concepto: HechoDelCliente['concepto'] | 'cobro_rechazado';
   documento: string;
   clase: HechoDelCliente['clase'];
   monto: string;
@@ -28,10 +28,13 @@ interface FilaDeHecho extends Record<string, unknown> {
 }
 
 /** Cada fila es un hecho y, si se deshizo, además su reverso en la fecha de la baja. */
-function hechosDeFila({ monto, baja, ...fila }: FilaDeHecho, hasta: string): HechoDelCliente[] {
-  const hecho = { ...fila, montoCentavos: aCentavos(monto), esAnulacion: false };
+function hechosDeFila({ monto, baja, concepto, ...fila }: FilaDeHecho, hasta: string): HechoDelCliente[] {
+  const rechazado = concepto === 'cobro_rechazado';
+  const montoCentavos = aCentavos(monto);
+  const hecho = { ...fila, concepto: rechazado ? ('cobro' as const) : concepto, montoCentavos, esAnulacion: false };
   if (baja === null || baja > hasta) return [hecho];
-  return [hecho, { ...hecho, fecha: baja, montoCentavos: -hecho.montoCentavos, esAnulacion: true }];
+  const reverso = { ...hecho, fecha: baja, montoCentavos: -montoCentavos, esAnulacion: true };
+  return [hecho, rechazado ? { ...reverso, concepto: 'rechazo' as const } : reverso];
 }
 
 export class ConsultasDeReportesDeCarteraDrizzle implements ConsultasDeReportesDeCartera {

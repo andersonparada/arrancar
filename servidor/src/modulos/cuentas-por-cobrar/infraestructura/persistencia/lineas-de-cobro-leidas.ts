@@ -22,7 +22,8 @@ export function aLineaLeida(fila: {
   return {
     id: fila.id,
     cargoId: fila.cargoId,
-    documento: etiquetaDe(fila),
+    // El nombre del tipo lo pone quien lo muestra.
+    documento: etiquetaDe({ serie: fila.serie, numero: fila.numero }),
     tipo: fila.tipo,
     autorizacionFel: fila.autorizacionFel,
     montoCentavos: aCentavos(fila.monto),

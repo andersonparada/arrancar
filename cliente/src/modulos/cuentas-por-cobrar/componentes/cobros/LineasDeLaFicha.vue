@@ -14,9 +14,9 @@ const { permisos, quitar, retencion, ajuste } = props.acciones;
 <template>
   <TarjetaBase class="space-y-5">
     <LineasDelCobro
-      titulo="Facturas que cubrió con dinero"
+      :titulo="cobro.forma === 'cuenta_de_apertura' ? 'Documentos que cubrió' : 'Facturas que cubrió con dinero'"
       :lineas="cobro.aplicaciones"
-      vacio="Este cobro no cubrió ninguna factura."
+      vacio="Este cobro no cubrió ningún documento."
       :quitable="permisos.aplicar.value && cobro.estado === 'vigente' && cobro.forma !== 'cuenta_de_apertura'"
       @quitar="quitar.pedir"
     />

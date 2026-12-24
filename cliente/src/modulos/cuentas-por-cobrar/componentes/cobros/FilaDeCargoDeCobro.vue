@@ -5,7 +5,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { nombreDelTipo } from '../../textos';
+import { tituloDeDocumento } from '../../composables/detalles-de-documento';
 import type { CargoParaCobrar } from '../../servicios/tipos-de-cobros';
 
 /** Una factura con saldo: se marca para cobrarla o se escribe cuánto se le cobra. Vacío o cero es «no cobrar». */
@@ -13,10 +13,7 @@ const props = defineProps<{ cargo: CargoParaCobrar; error?: string; faltante?: n
 const monto = defineModel<string>({ default: '' });
 const perdonar = defineModel<boolean>('perdonar', { default: false });
 const cobrando = computed(() => (aCentavos(monto.value) ?? 0) > 0);
-const titulo = computed(() => {
-  const { tipo, serie, numero } = props.cargo;
-  return `${nombreDelTipo(tipo)} ${serie ? `${serie}-${numero}` : numero}`;
-});
+const titulo = computed(() => tituloDeDocumento(props.cargo));
 const escribir = (valor: string | number | null | undefined): void => {
   monto.value = valor === null || valor === undefined ? '' : String(valor);
 };
