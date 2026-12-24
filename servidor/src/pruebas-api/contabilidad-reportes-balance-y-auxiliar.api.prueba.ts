@@ -121,4 +121,31 @@ describe('Auxiliar por tercero', () => {
     );
     expect(otro.terceros).toEqual([]);
   });
+
+  it('lo que no lleva tercero sale aparte y, con los terceros, suma el saldo del Mayor', async () => {
+    const gasto = `cuentaId=${escenario.cuentas.gasto}`;
+
+    const auxiliar = await pedir('auxiliar-por-tercero', `desde=2026-01-01&hasta=2026-01-31&${gasto}`);
+
+    expect(auxiliar.terceros).toEqual([]);
+    expect(auxiliar.sinTercero).toMatchObject({ saldoAnterior: '0.00', debe: '1000.00', haber: '100.00' });
+    expect(auxiliar.sinTercero.movimientos).toHaveLength(2);
+    expect(auxiliar).toMatchObject({ saldoDelMayor: '900.00', saldoFinal: '0.00', pideTercero: false });
+  });
+
+  it('lo sin tercero de antes del rango entra en su saldo anterior', async () => {
+    const auxiliar = await pedir(
+      'auxiliar-por-tercero',
+      `desde=2026-02-01&hasta=2026-02-28&cuentaId=${escenario.cuentas.gasto}`,
+    );
+
+    expect(auxiliar.sinTercero).toMatchObject({ saldoAnterior: '900.00', saldoFinal: '900.00', movimientos: [] });
+    expect(auxiliar.saldoDelMayor).toBe('900.00');
+  });
+
+  it('una cuenta con todo a nombre de alguien no trae renglón sin tercero', async () => {
+    const auxiliar = await pedir('auxiliar-por-tercero', `desde=2026-01-01&hasta=2026-01-31&${cuenta()}`);
+
+    expect(auxiliar).toMatchObject({ sinTercero: null, saldoDelMayor: '-1020.00' });
+  });
 });

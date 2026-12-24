@@ -13,7 +13,10 @@ const saldo = (cambios: Partial<SaldoDeAuxiliarEnlazado>): SaldoDeAuxiliarEnlaza
 describe('cuadrarConElMayor', () => {
   it('si el mayor dice lo mismo que los auxiliares no hay diferencias', () => {
     const resultado = cuadrarConElMayor([saldo({})], new Map([['cuenta-proveedores', -112000]]));
-    expect(resultado).toEqual({ diferencias: [], sinEnlace: [] });
+    expect(resultado).toMatchObject({ diferencias: [], sinEnlace: [] });
+    expect(resultado.comparadas).toMatchObject([
+      { cuentaId: 'cuenta-proveedores', auxiliaresCentavos: -112000, mayorCentavos: -112000, diferenciaCentavos: 0 },
+    ]);
   });
 
   it('la diferencia es mayor menos auxiliares, y dice qué módulos y roles informaron', () => {

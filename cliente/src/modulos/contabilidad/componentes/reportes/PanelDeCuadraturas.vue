@@ -38,8 +38,8 @@ const CAJA =
       </span>
     </p>
 
-    <section v-if="cuadraturas.diferencias.length" aria-labelledby="titulo-diferencias">
-      <h2 id="titulo-diferencias" class="mb-1.5 font-semibold">Diferencias contra el Mayor</h2>
+    <section v-if="cuadraturas.comparadas.length" aria-labelledby="titulo-diferencias">
+      <h2 id="titulo-diferencias" class="mb-1.5 font-semibold">Auxiliares contra el Mayor</h2>
       <div :class="CAJA">
         <table class="min-w-full text-sm print:text-xs">
           <thead class="bg-tierra-50 text-left text-xs text-tierra-600 dark:bg-tierra-800 dark:text-tierra-300">
@@ -52,12 +52,12 @@ const CAJA =
             </tr>
           </thead>
           <tbody class="divide-y divide-tierra-100 dark:divide-tierra-700">
-            <tr v-for="d in cuadraturas.diferencias" :key="d.cuentaId">
+            <tr v-for="d in cuadraturas.comparadas" :key="d.cuentaId">
               <td class="min-w-48 px-3 py-2">{{ d.cuenta }}</td>
               <td class="min-w-40 px-3 py-2">{{ lista(d.modulos) }} · {{ lista(d.roles) }}</td>
               <td :class="CELDA">{{ formatearMonto(d.auxiliares) }}</td>
               <td :class="CELDA">{{ formatearMonto(d.mayor) }}</td>
-              <td :class="[CELDA, 'font-semibold text-red-700 dark:text-red-300']">
+              <td :class="[CELDA, Number(d.diferencia) ? 'font-semibold text-red-700 dark:text-red-300' : '']">
                 {{ formatearMonto(d.diferencia) }}
               </td>
             </tr>

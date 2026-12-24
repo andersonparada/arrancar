@@ -10,6 +10,8 @@ export interface LineaLeida {
   linea: FilaDeLinea;
   cuentaCodigo: string;
   cuentaNombre: string;
+  /** El nombre del tercero visible; nulo si no lleva o quien lee no puede verlo. */
+  terceroNombre: string | null;
   /** Si quien lee puede ver el tercero de la línea (lectura reservada, P-14). */
   reservaLevantada: boolean;
 }
@@ -35,12 +37,11 @@ export function aResumenDePartida(fila: FilaDePartida): PartidaResumenDto {
   };
 }
 
-function aLineaDto({ linea, cuentaCodigo, cuentaNombre, reservaLevantada }: LineaLeida): LineaDePartidaDto {
+function aLineaDto({ linea, reservaLevantada, ...nombres }: LineaLeida): LineaDePartidaDto {
   return {
     numero: linea.numero,
     cuentaId: linea.cuentaId,
-    cuentaCodigo,
-    cuentaNombre,
+    ...nombres,
     debe: linea.debe,
     haber: linea.haber,
     descripcion: linea.descripcion,

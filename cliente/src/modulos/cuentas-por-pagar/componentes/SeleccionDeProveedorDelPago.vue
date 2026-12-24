@@ -3,6 +3,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import { TEXTO_DE_LISTA_INCOMPLETA } from '../composables/pagos/paginas-de-proveedores';
+import PorQueNoHayQuePagar from './PorQueNoHayQuePagar.vue';
 
 /** A quién se paga: el selector de proveedores con algo por pagar, que busca en el servidor si son demasiados. */
 defineProps<{
@@ -31,9 +32,6 @@ const emit = defineEmits<{ buscar: [texto: string] }>();
     <p v-if="incompleta" class="mt-2 text-sm text-red-700 dark:text-red-400" role="alert">
       {{ TEXTO_DE_LISTA_INCOMPLETA }}
     </p>
-    <p v-if="sinProveedores" class="mt-2 text-sm text-tierra-600 dark:text-tierra-300">
-      Ningún proveedor tiene documentos autorizados por pagar. Autorícelos en Documentos por pagar y entréguelos en una
-      contraseña.
-    </p>
+    <PorQueNoHayQuePagar v-if="sinProveedores" class="mt-2" />
   </TarjetaBase>
 </template>

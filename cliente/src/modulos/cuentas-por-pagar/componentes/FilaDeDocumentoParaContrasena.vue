@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { etiquetaDeDocumento } from '../composables/contrasenas/edicion-de-contrasena';
+import { avisoSinAutorizar, etiquetaDeDocumento } from '../composables/contrasenas/edicion-de-contrasena';
 import { textoDeEstado, tonoDeEstado } from '../composables/detalles-de-documento';
 import type { CargoDeContrasena, NotaDisponible } from '../servicios/tipos-de-contrasenas';
 import { TIPOS_DE_DOCUMENTO } from '../textos';
@@ -44,6 +44,9 @@ defineEmits<{ alternar: [] }>();
       <span class="mt-1 block text-sm text-tierra-600 dark:text-tierra-300">
         Emitida {{ formatearFecha(cargo.fechaEmision) }} ·
         {{ cargo.vencimiento ? `Vence ${formatearFecha(cargo.vencimiento)}` : 'Sin vencimiento' }}
+      </span>
+      <span v-if="avisoSinAutorizar(cargo)" class="mt-1 block text-sm text-trigo-700 dark:text-trigo-300">
+        {{ avisoSinAutorizar(cargo) }}
       </span>
       <span v-if="apagado" class="mt-1 block text-xs text-tierra-600 dark:text-tierra-300">
         En {{ cargo.moneda }}: no va en la misma contraseña que lo ya marcado.

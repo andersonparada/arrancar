@@ -67,7 +67,12 @@ const lineaDeLaRetencion = async (lector: ClienteApi) => {
   );
   const ficha = await lector.get(`/api/contabilidad/partidas/${partida!.id}`);
   expect(ficha.estado, JSON.stringify(ficha.cuerpo)).toBe(200);
-  const lineas = ficha.cuerpo.lineas as { cuentaId: string; terceroId: string | null; descripcion: string | null }[];
+  const lineas = ficha.cuerpo.lineas as {
+    cuentaId: string;
+    terceroId: string | null;
+    terceroNombre: string | null;
+    descripcion: string | null;
+  }[];
   return lineas.find(({ cuentaId }) => cuentaId === contabilidad.cuentas.retenciones)!;
 };
 
@@ -81,8 +86,12 @@ describe('la partida de la planilla', () => {
     const oculta = await lineaDeLaRetencion(sinPermiso);
     const abierta = await lineaDeLaRetencion(conPermiso);
 
-    expect(oculta).toMatchObject({ terceroId: null, descripcion: 'Retención judicial' });
-    expect(abierta).toMatchObject({ terceroId: juzgado, descripcion: 'Retención judicial' });
+    expect(oculta).toMatchObject({ terceroId: null, terceroNombre: null, descripcion: 'Retención judicial' });
+    expect(abierta).toMatchObject({
+      terceroId: juzgado,
+      terceroNombre: 'Juzgado Secreto de Familia',
+      descripcion: 'Retención judicial',
+    });
     expect(JSON.stringify(oculta)).not.toContain(EXPEDIENTE);
   });
 
@@ -158,6 +167,9 @@ describe('la auditoría de la partida', () => {
       [partida!.id],
     );
     expect(rastro.length).toBeGreaterThan(0);
-    for (const { anterior } of rastro) expect(anterior).not.toContain(juzgado);
+    for (const { anterior } of rastro) {
+      expect(anterior).not.toContain(juzgado);
+      expect(anterior).not.toContain('Juzgado Secreto');
+    }
   });
 });

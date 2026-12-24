@@ -17,7 +17,7 @@ describe('rubros del SAT-2237', () => {
     expect(rubros.map((r) => r.clave)).toHaveLength(10);
     expect(rubros.find((r) => r.clave === 'importaciones')).toMatchObject({
       neto: { base: 0, iva: 0 },
-      nota: 'Sin DUCA en Arrancar: siempre en cero.',
+      nota: 'No incluye importaciones con DUCA; agréguelas usted.',
     });
   });
 
@@ -220,5 +220,13 @@ describe('casillas, avisos y formulario', () => {
       declaraCompras: false,
     });
     expect(formularioDelRegimen('no_afiliado')).toMatchObject({ formulario: null, declaraCompras: false });
+  });
+
+  it('no muestra al usuario notas de trabajo interno, y sí lo que no calcula', () => {
+    const { avisos, rubros } = datosDelSat2237([]);
+    const textos = [...avisos, ...rubros.map((rubro) => rubro.nota ?? '')].join(' ');
+
+    expect(textos).not.toMatch(/pendiente|DUCA en Arrancar|captura/i);
+    expect(avisos).toContain('No incluye prorrata ni importaciones con DUCA; agréguelas usted.');
   });
 });

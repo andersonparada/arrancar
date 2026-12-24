@@ -27,6 +27,7 @@ const delSat2046 = computed(() => (datos.value?.formulario === 'SAT-2046' ? dato
       <CaminoDelSat2046 v-for="camino in textos.caminos" :key="camino.clave" :camino="camino" />
       <p class="text-sm text-tierra-700 dark:text-tierra-200">{{ textos.siNoAparece }}</p>
       <p class="text-xs text-tierra-600 dark:text-tierra-300">{{ textos.fuente }}</p>
+      <p class="text-sm text-tierra-700 dark:text-tierra-200">{{ textos.apoyo }}</p>
     </div>
     <div class="mt-6 max-w-3xl">
       <CampoSelector v-model="periodo" etiqueta="Período" :opciones="opcionesDePeriodo" class="max-w-xs" />

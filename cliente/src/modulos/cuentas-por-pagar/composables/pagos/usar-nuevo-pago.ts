@@ -6,6 +6,7 @@ import type { MediosDePago } from '../../servicios/tipos-de-pagos';
 import { formasDisponibles, opcionesDeChequeras, opcionesDeCuentas, opcionesDeTarjetas } from './opciones-del-pago';
 import { usarContrasenasDelPago, type PuntoDeInicio } from './usar-contrasenas-del-pago';
 import { notaSigueEnLista } from './filtro-de-notas';
+import { formaPropuesta } from './forma-propuesta';
 import { usarCatalogosDelPago } from './usar-catalogos-del-pago';
 import { usarChequesDeApertura } from './usar-cheques-de-apertura';
 import { usarCargosParaPagar, usarProveedoresPorPagar } from './usar-datos-del-pago';
@@ -47,11 +48,25 @@ function usarMedioPorOmision(edicion: EdicionDePago, medios: Ref<MediosDePago | 
   );
 }
 
+/** Solo la primera vez que llegan las chequeras: después manda lo que el usuario haya escogido. */
+function proponerForma(
+  edicion: EdicionDePago,
+  medios: Ref<MediosDePago | null>,
+  formas: () => EdicionDePago['forma'][],
+) {
+  const soltar = watch(medios, (cargados) => {
+    if (!cargados) return;
+    edicion.forma = formaPropuesta(edicion.forma, cargados, formas());
+    soltar();
+  });
+}
+
 /** Las pestañas que el usuario puede usar según sus permisos y si puede saldar diferencias de centavos. */
-function usarFormasDelPago(edicion: EdicionDePago, cargos: ReturnType<typeof usarCargosParaPagar>) {
+function usarFormasDelPago(edicion: EdicionDePago, cargos: Cargos, medios: Ref<MediosDePago | null>) {
   const sesion = usarSesion();
   const formas = computed(() => formasDisponibles(sesion.puede, cargos.datos.value?.cargos ?? null));
   mantenerUnaFormaValida(edicion, () => formas.value);
+  proponerForma(edicion, medios, () => formas.value);
   // Sin ningún permiso de pago no hay pestañas, sin importar el proveedor.
   const sinPermisosDePago = computed(() => formasDisponibles(sesion.puede, null).length === 0);
   return { formas, sinPermisosDePago, puedeSaldar: computed(() => sesion.puede('cuentas-por-pagar.ajustes.crear')) };
@@ -121,7 +136,7 @@ export function usarNuevoPago(inicio: PuntoDeInicio) {
   return {
     edicion,
     ...proveedores,
-    ...usarFormasDelPago(edicion, cargos),
+    ...usarFormasDelPago(edicion, cargos, catalogos.medios),
     datos: cargos.datos,
     ...catalogos,
     moneda,

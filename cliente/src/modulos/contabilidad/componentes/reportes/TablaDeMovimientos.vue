@@ -17,6 +17,8 @@ defineProps<{
   debe: string;
   haber: string;
   saldoFinal: string;
+  /** Cómo se llama el último renglón; «Saldo asignado» cuando hay movimientos sin tercero. */
+  tituloDeTotales?: string;
 }>();
 const puedeAbrir = usarSesion().puede('contabilidad.partidas.ver');
 </script>
@@ -77,7 +79,9 @@ const puedeAbrir = usarSesion().puede('contabilidad.partidas.ver');
         </tbody>
         <tfoot class="bg-tierra-50 font-semibold dark:bg-tierra-800">
           <tr>
-            <th scope="row" colspan="3" class="px-3 py-2 text-left">Totales y saldo final</th>
+            <th scope="row" colspan="3" class="px-3 py-2 text-left">
+              {{ tituloDeTotales ?? 'Totales y saldo final' }}
+            </th>
             <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(debe) }}</td>
             <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(haber) }}</td>
             <td class="px-3 py-2 text-right"><MontoConLado :saldo="saldoFinal" /></td>

@@ -15,8 +15,8 @@ export interface DatosDelSat2237 {
 
 const AVISOS_FIJOS = [
   'Medicamentos y vehículos tienen casillas propias en el SAT-2237: Arrancar no los separa; revise sus compras.',
-  'Importaciones: sin DUCA en Arrancar.',
-  'Si exporta o tiene ventas exentas, separe la vinculación con su contador (prorrata, pendiente): todo se reporta como compras locales.',
+  'No incluye prorrata ni importaciones con DUCA; agréguelas usted.',
+  'Si exporta o tiene ventas exentas, pida a su contador separar la vinculación: aquí todo va como compras locales.',
 ];
 
 /** Los rubros con crédito fiscal de la sección 5: un neto negativo (notas de crédito sobre compras de meses anteriores) no se puede declarar tal cual. */

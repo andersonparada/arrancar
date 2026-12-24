@@ -105,6 +105,13 @@ export const idOpcional = () =>
     .nullish()
     .transform((valor) => valor || null);
 
+/** La autorización de una factura electrónica, si se escribió: la SAT la da como un identificador de 36 caracteres. */
+export const autorizacionFelOpcional = () =>
+  z
+    .union([z.uuid('Revise la autorización: son 36 caracteres, con guiones'), z.literal('')])
+    .nullish()
+    .transform((valor) => valor || null);
+
 /** Una de las opciones de una lista fija. */
 export const opcionObligatoria = <const Opciones extends readonly [string, ...string[]]>(opciones: Opciones) =>
   z.enum(opciones);

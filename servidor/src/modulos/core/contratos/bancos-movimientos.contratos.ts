@@ -10,6 +10,8 @@ import type { FormaDeAnulacion } from './bancos.contratos.js';
 /** Cómo se clasifica una parte del movimiento; las partes suman el monto. */
 export interface ConceptoEnElEvento {
   conceptoId: string;
+  /** Cómo se llamaba al armar el evento, para la glosa; los eventos viejos no lo traen. */
+  nombre?: string;
   /** Solo los conceptos de sistema la tienen. */
   claveDeSistema: string | null;
   actividadDeFlujo: 'operacion' | 'inversion' | 'financiamiento' | 'ninguna';

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
+import { COLUMNA_FIJA } from '@/modulos/core/componentes/columna-fija';
+import TablaDesplazable from '@/modulos/core/componentes/TablaDesplazable.vue';
 import { formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
 import {
   columnasDelLibro,
@@ -27,13 +29,7 @@ const rojo = (fila: FilaDelLibro) => (esNegativo(fila.total) ? 'text-red-700 dar
 </script>
 
 <template>
-  <!-- La tabla se desplaza dentro de su contenedor: la página nunca se desborda en el celular. -->
-  <div
-    class="max-w-full overflow-x-auto rounded-2xl bg-white ring-1 ring-tierra-200/70 focus-visible:outline-2 dark:bg-tierra-800/60 dark:ring-tierra-700"
-    role="region"
-    :aria-label="`Libro de compras de ${periodoLegible}`"
-    tabindex="0"
-  >
+  <TablaDesplazable :etiqueta="`Libro de compras de ${periodoLegible}`">
     <table class="w-full min-w-max border-collapse text-sm">
       <caption class="sr-only">
         Compras del período
@@ -48,7 +44,7 @@ const rojo = (fila: FilaDelLibro) => (esNegativo(fila.total) ? 'text-red-700 dar
             :key="columna.clave"
             scope="col"
             class="px-3 py-2 font-semibold"
-            :class="columna.dinero ? 'text-right' : ''"
+            :class="[columna.dinero ? 'text-right' : '', columna.clave === 'total' ? COLUMNA_FIJA.cabeza : '']"
           >
             {{ columna.titulo }}
           </th>
@@ -57,7 +53,11 @@ const rojo = (fila: FilaDelLibro) => (esNegativo(fila.total) ? 'text-red-700 dar
       <tbody class="divide-y divide-tierra-100 dark:divide-tierra-700">
         <tr v-for="fila in libro.filas" :key="fila.documentoId" :class="rojo(fila)">
           <template v-for="columna in columnas" :key="columna.clave">
-            <td v-if="columna.dinero" class="px-3 py-2 text-right tabular-nums">
+            <td
+              v-if="columna.dinero"
+              class="px-3 py-2 text-right tabular-nums"
+              :class="columna.clave === 'total' ? COLUMNA_FIJA.cuerpo : ''"
+            >
               {{ formatearMonto(monto(fila, columna)) }}
             </td>
             <td v-else-if="columna.clave === 'numeroDeFila'" class="px-3 py-2 tabular-nums">
@@ -98,16 +98,17 @@ const rojo = (fila: FilaDelLibro) => (esNegativo(fila.total) ? 'text-red-700 dar
             v-for="columna in columnas.filter((c) => c.dinero)"
             :key="columna.clave"
             class="px-3 py-2 text-right tabular-nums"
-            :class="
+            :class="[
               esNegativo(libro.resumen.totales[columna.clave as ColumnaDeDinero])
                 ? 'text-red-700 dark:text-red-400'
-                : ''
-            "
+                : '',
+              columna.clave === 'total' ? COLUMNA_FIJA.pie : '',
+            ]"
           >
             {{ formatearMonto(libro.resumen.totales[columna.clave as ColumnaDeDinero]) }}
           </td>
         </tr>
       </tfoot>
     </table>
-  </div>
+  </TablaDesplazable>
 </template>

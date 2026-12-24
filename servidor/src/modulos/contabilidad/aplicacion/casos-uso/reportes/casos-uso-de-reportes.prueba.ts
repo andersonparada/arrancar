@@ -127,13 +127,13 @@ describe('VerAuxiliarPorTercero', () => {
       { terceroId: 'prov-b', nombre: 'Proveedor B', inicialCentavos: 0, debeCentavos: 0, haberCentavos: 0 },
     ];
     base.auxiliar.lineasFijas = [lineaDeLibro({ cuentaId: 'proveedores', terceroId: 'prov-a', haberCentavos: 5000 })];
-    return { ...base, auxiliar: new VerAuxiliarPorTercero(base.dependencias) };
+    return { ...base, ver: new VerAuxiliarPorTercero(base.dependencias) };
   }
 
   it('por tercero, con saldo anterior, movimientos y saldo final; omite al que no se movió', async () => {
-    const { auxiliar } = escenario();
+    const { ver } = escenario();
 
-    const resultado = await auxiliar.ejecutar(operador, { ...ENERO, cuentaId: 'proveedores' });
+    const resultado = await ver.ejecutar(operador, { ...ENERO, cuentaId: 'proveedores' });
 
     expect(resultado.terceros).toHaveLength(1);
     expect(resultado.terceros[0]).toMatchObject({
@@ -144,12 +144,66 @@ describe('VerAuxiliarPorTercero', () => {
     expect(resultado.saldoFinal).toBe('-150.00');
   });
 
-  it('una cuenta que no existe da error', async () => {
-    const { auxiliar } = escenario();
+  const sinTerceroDe = (base: ReturnType<typeof escenario>, debe: number, haber: number) => {
+    base.auxiliar.sumasSinTercero = { inicialCentavos: 0, debeCentavos: debe, haberCentavos: haber };
+    base.saldos.movimientosFijos = [
+      { cuentaId: 'proveedores', inicialCentavos: -10000, debeCentavos: debe, haberCentavos: 5000 + haber },
+    ];
+  };
 
-    await expect(auxiliar.ejecutar(operador, { ...ENERO, cuentaId: 'otra' })).rejects.toBeInstanceOf(
-      RecursoNoEncontrado,
+  it('lo que no tiene tercero va aparte y, con los terceros, suma el saldo del mayor', async () => {
+    const base = escenario();
+    base.auxiliar.pide = true;
+    sinTerceroDe(base, 0, 134400);
+    base.auxiliar.lineasSinTerceroFijas = [lineaDeLibro({ cuentaId: 'proveedores', haberCentavos: 134400 })];
+
+    const resultado = await base.ver.ejecutar(operador, { ...ENERO, cuentaId: 'proveedores' });
+
+    expect(resultado.sinTercero).toMatchObject({ haber: '1344.00', saldoFinal: '-1344.00' });
+    expect(resultado.sinTercero!.movimientos).toHaveLength(1);
+    expect(resultado).toMatchObject({ pideTercero: true, saldoFinal: '-150.00', saldoDelMayor: '-1494.00' });
+  });
+
+  it('con filtro de tercero sigue saliendo lo que no tiene tercero', async () => {
+    const base = escenario();
+    sinTerceroDe(base, 0, 100);
+
+    const resultado = await base.ver.ejecutar(operador, {
+      ...ENERO,
+      cuentaId: 'proveedores',
+      terceroId: 'prov-b',
+    });
+
+    expect(resultado.terceros).toEqual([]);
+    expect(resultado.sinTercero).not.toBeNull();
+  });
+
+  it('un Debe y un Haber opuestos con saldo cero también salen; sin nada, `null`', async () => {
+    const base = escenario();
+    const pedir = () => base.ver.ejecutar(operador, { ...ENERO, cuentaId: 'proveedores' });
+
+    expect((await pedir()).sinTercero).toBeNull();
+    sinTerceroDe(base, 700, 700);
+
+    expect((await pedir()).sinTercero).toMatchObject({ debe: '7.00', haber: '7.00', saldoFinal: '0.00' });
+  });
+
+  it('el detalle sin tercero que pasa del tope se omite, sin error y con sus totales', async () => {
+    const base = escenario();
+    sinTerceroDe(base, 500, 0);
+    base.auxiliar.lineasSinTerceroFijas = Array.from({ length: TOPE_DE_LINEAS_DEL_REPORTE + 1 }, () =>
+      lineaDeLibro({ debeCentavos: 1 }),
     );
+
+    const resultado = await base.ver.ejecutar(operador, { ...ENERO, cuentaId: 'proveedores' });
+
+    expect(resultado.sinTercero).toMatchObject({ debe: '5.00', movimientos: [], movimientosOmitidos: true });
+  });
+
+  it('una cuenta que no existe da error', async () => {
+    const { ver } = escenario();
+
+    await expect(ver.ejecutar(operador, { ...ENERO, cuentaId: 'otra' })).rejects.toBeInstanceOf(RecursoNoEncontrado);
   });
 });
 
@@ -199,10 +253,15 @@ describe('VerCuadraturas', () => {
     expect(resultado.pendientes).toEqual([{ modulo: 'Cuentas por pagar', mensaje: 'Hay 2 documentos sin asignar' }]);
   });
 
-  it('con el mayor igual a los auxiliares cuadra', async () => {
+  it('con el mayor igual a los auxiliares cuadra, y enseña lo que comparó con diferencia cero', async () => {
     const { cuadraturas, saldos } = escenario();
     saldos.mayorAFecha = new Map([['proveedores', -11200]]);
 
-    expect((await cuadraturas.ejecutar(operador, { corte: '2026-01-31' })).cuadra).toBe(true);
+    const resultado = await cuadraturas.ejecutar(operador, { corte: '2026-01-31' });
+
+    expect(resultado.cuadra).toBe(true);
+    expect(resultado.comparadas).toMatchObject([
+      { cuenta: '2.1 Proveedores', auxiliares: '-112.00', mayor: '-112.00', diferencia: '0.00' },
+    ]);
   });
 });

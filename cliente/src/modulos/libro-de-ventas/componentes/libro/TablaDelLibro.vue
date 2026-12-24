@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
+import { COLUMNA_FIJA } from '@/modulos/core/componentes/columna-fija';
+import TablaDesplazable from '@/modulos/core/componentes/TablaDesplazable.vue';
 import { formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
 import {
   esNegativo,
@@ -30,13 +32,7 @@ const clasesDeFila = (fila: FilaDelLibro) => ({
 </script>
 
 <template>
-  <!-- La tabla se desplaza dentro de su contenedor: la página nunca se desborda en el celular. -->
-  <div
-    class="max-w-full overflow-x-auto rounded-2xl bg-white ring-1 ring-tierra-200/70 focus-visible:outline-2 dark:bg-tierra-800/60 dark:ring-tierra-700"
-    role="region"
-    :aria-label="`Libro de ventas de ${periodoLegible}`"
-    tabindex="0"
-  >
+  <TablaDesplazable :etiqueta="`Libro de ventas de ${periodoLegible}`">
     <table class="w-full min-w-max border-collapse text-sm">
       <caption class="sr-only">
         Ventas del período
@@ -54,7 +50,7 @@ const clasesDeFila = (fila: FilaDelLibro) => ({
             :key="columna.campo"
             scope="col"
             class="px-3 py-2 font-semibold"
-            :class="columna.esTexto ? '' : 'text-right'"
+            :class="[columna.esTexto ? '' : 'text-right', columna === libro.columnas.at(-1) ? COLUMNA_FIJA.cabeza : '']"
           >
             {{ columna.titulo }}
           </th>
@@ -63,7 +59,11 @@ const clasesDeFila = (fila: FilaDelLibro) => ({
       <tbody class="divide-y divide-tierra-100 dark:divide-tierra-700">
         <tr v-for="fila in libro.filas" :key="fila.documentoId" :class="clasesDeFila(fila)">
           <template v-for="columna in libro.columnas" :key="columna.campo">
-            <td v-if="!columna.esTexto" class="px-3 py-2 text-right tabular-nums">
+            <td
+              v-if="!columna.esTexto"
+              class="px-3 py-2 text-right tabular-nums"
+              :class="columna === libro.columnas.at(-1) ? COLUMNA_FIJA.cuerpo : ''"
+            >
               {{ formatearMonto(montoDe(fila, columna.campo)) }}
             </td>
             <td v-else-if="columna.campo === 'numeroDeFila'" class="px-3 py-2 tabular-nums">
@@ -102,13 +102,16 @@ const clasesDeFila = (fila: FilaDelLibro) => ({
             v-for="columna in reparto.dinero"
             :key="columna.campo"
             class="px-3 py-2 text-right tabular-nums"
-            :class="esNegativo(totalDe(libro.resumen, columna.campo)) ? 'text-red-700 dark:text-red-400' : ''"
+            :class="[
+              esNegativo(totalDe(libro.resumen, columna.campo)) ? 'text-red-700 dark:text-red-400' : '',
+              columna === reparto.dinero.at(-1) ? COLUMNA_FIJA.pie : '',
+            ]"
           >
             {{ formatearMonto(totalDe(libro.resumen, columna.campo)) }}
           </td>
         </tr>
       </tfoot>
     </table>
-  </div>
+  </TablaDesplazable>
   <p class="mt-2 text-xs text-tierra-600 dark:text-tierra-300">{{ AYUDA_DE_LAS_FILAS }}</p>
 </template>

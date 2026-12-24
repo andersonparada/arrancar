@@ -1,3 +1,4 @@
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { CategoriaEnTransito, SaldoDeCuenta } from '../../servicios/saldos-por-cuenta.api';
 import { disponibleDeCredito, esTarjeta, rotuloDeSaldo, saldoPorPagar } from '../cuentas-bancarias/tarjeta-de-credito';
 import { textoDeMes } from '../comunes/mes-de-conciliacion';
@@ -64,3 +65,17 @@ export function cifrasDeLaCuenta(cuenta: SaldoDeCuenta): CifraDeCuenta[] {
 /** El rótulo de la última línea de una cuenta: lo que debería mostrar el estado de cuenta del banco o del emisor. */
 export const rotuloDeSaldoSegunBanco = (cuenta: Pick<SaldoDeCuenta, 'tipo'>): string =>
   esTarjeta(cuenta) ? 'Saldo por pagar que debería mostrar el emisor' : 'Saldo que debería mostrar el banco';
+
+export const TEXTO_SIN_CONCILIAR_TODAVIA = 'Sin conciliar todavía';
+
+/**
+ * Lo que debería mostrar el estado de cuenta. Sin ninguna conciliación todo sigue en tránsito y la cifra no dice nada
+ * (un cero parece un descuadre): se dice que falta conciliar.
+ */
+export function textoDelSaldoSegunBanco(
+  cuenta: Pick<SaldoDeCuenta, 'tipo' | 'moneda' | 'saldoSegunBanco' | 'ultimaConciliacion'>,
+): string {
+  if (!cuenta.ultimaConciliacion) return TEXTO_SIN_CONCILIAR_TODAVIA;
+  const saldo = esTarjeta(cuenta) ? saldoPorPagar(cuenta.saldoSegunBanco) : cuenta.saldoSegunBanco;
+  return formatearMonto(saldo, cuenta.moneda);
+}

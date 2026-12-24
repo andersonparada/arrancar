@@ -111,6 +111,17 @@ export interface AuxiliarDeTerceroDto {
   saldoFinal: string;
 }
 
+/** Lo que mueve la cuenta sin decir de quién es (CT-TER-A). */
+export interface AuxiliarSinTerceroDto {
+  saldoAnterior: string;
+  debe: string;
+  haber: string;
+  saldoFinal: string;
+  movimientos: MovimientoDeLibroDto[];
+  /** El detalle pasó del tope: solo van los totales, el resto se ve en el Mayor. */
+  movimientosOmitidos: boolean;
+}
+
 export interface AuxiliarPorTerceroDto {
   cuentaId: string;
   cuentaCodigo: string;
@@ -118,6 +129,12 @@ export interface AuxiliarPorTerceroDto {
   terceros: AuxiliarDeTerceroDto[];
   /** Suma de los saldos finales de los terceros mostrados. */
   saldoFinal: string;
+  /** La cuenta pide tercero: lo que no lo trae es un aviso y no solo información. */
+  pideTercero: boolean;
+  /** Las líneas sin tercero; `null` si no hay ninguna que cuente. */
+  sinTercero: AuxiliarSinTerceroDto | null;
+  /** El saldo de la cuenta al final del rango según el Mayor, para comprobar contra el detalle. */
+  saldoDelMayor: string;
 }
 
 /** De dónde sale lo que no se pudo contabilizar: un hecho con error o pendiente, o un evento que nunca llegó a hecho. */
@@ -176,6 +193,8 @@ export interface SaldoSinEnlaceDto {
 }
 
 export interface CuadraturasDto {
+  /** Cada cuenta que se comparó, con lo de los auxiliares, el Mayor y la diferencia (cero si cuadra). */
+  comparadas: DiferenciaDeCuadraturaDto[];
   corte: string;
   diferencias: DiferenciaDeCuadraturaDto[];
   sinEnlace: SaldoSinEnlaceDto[];

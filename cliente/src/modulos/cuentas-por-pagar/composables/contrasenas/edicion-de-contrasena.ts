@@ -197,3 +197,12 @@ export function resumenDeContrasena(marcados: DocumentosMarcados, totales: Total
       : '';
   return `Se creará una contraseña con ${documentos}${notas}. Se prometerá pagar ${formatearMonto(totales.saldo, totales.moneda)}.`;
 }
+
+/**
+ * El aviso de un documento sin autorizar: va en la contraseña, porque esta acredita que se recibió la factura, pero el
+ * pago lo rechazará.
+ */
+export const avisoSinAutorizar = ({ estado }: Pick<CargoDeContrasena, 'estado'>): string | null =>
+  estado === 'autorizado'
+    ? null
+    : 'Sin autorizar: puede ir en la contraseña, pero no se podrá pagar hasta que se autorice.';

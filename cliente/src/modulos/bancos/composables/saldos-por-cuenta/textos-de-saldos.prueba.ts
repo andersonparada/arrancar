@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { cifrasDeLaCuenta, detalleDeCuenta, estadoDeConciliacion } from './textos-de-saldos';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { cifrasDeLaCuenta, detalleDeCuenta, estadoDeConciliacion, textoDelSaldoSegunBanco } from './textos-de-saldos';
 import { errorDeLaFecha, filtroDeLaConsulta, filtrosPorOmision } from './filtros-de-saldos';
+
+beforeEach(() => setActivePinia(createPinia()));
 
 describe('textos de saldos por cuenta', () => {
   it('dice hasta qué mes está conciliada y si está atrasada', () => {
@@ -14,6 +17,18 @@ describe('textos de saldos por cuenta', () => {
   it('identifica la cuenta con banco y número', () => {
     expect(detalleDeCuenta({ bancoNombre: 'Banrural', numero: '123' })).toBe('Banrural · 123');
     expect(detalleDeCuenta({ bancoNombre: null, numero: '123' })).toBe('123');
+  });
+});
+
+describe('saldo que debería mostrar el banco', () => {
+  const base = { tipo: 'monetaria' as const, moneda: 'GTQ', saldoSegunBanco: '0.00' };
+
+  it('sin ninguna conciliación no muestra un cero: dice que falta conciliar', () => {
+    expect(textoDelSaldoSegunBanco({ ...base, ultimaConciliacion: null })).toBe('Sin conciliar todavía');
+  });
+
+  it('ya conciliada muestra la cifra, también si es cero', () => {
+    expect(textoDelSaldoSegunBanco({ ...base, ultimaConciliacion: { anio: 2026, mes: 9 } })).toContain('0.00');
   });
 });
 

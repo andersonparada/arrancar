@@ -7,6 +7,8 @@ import type { PartidaDto } from './partida.dto.js';
 export function partidaParaAuditoria(partida: PartidaDto): PartidaDto {
   return {
     ...partida,
-    lineas: partida.lineas.map((linea) => (linea.referenciaReservada === null ? linea : { ...linea, terceroId: null })),
+    lineas: partida.lineas.map((linea) =>
+      linea.referenciaReservada === null ? linea : { ...linea, terceroId: null, terceroNombre: null },
+    ),
   };
 }
