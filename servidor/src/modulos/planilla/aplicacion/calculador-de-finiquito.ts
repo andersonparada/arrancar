@@ -31,7 +31,7 @@ import type { LectorDeCifras } from './lector-de-cifras.js';
 import type { ArmadorDeDescuentosDelFiniquito } from './armador-de-descuentos-del-finiquito.js';
 import type { PoliticasDeDescuentosDelFiniquito } from './puertos/puertos-de-descuentos-del-finiquito.js';
 import type { RepositorioDeDatosPatronales } from './puertos/repositorio-de-datos-patronales.js';
-import { DATOS_PATRONALES_POR_OMISION } from '../dominio/datos-patronales.js';
+import { DATOS_PATRONALES_POR_OMISION, empresaDeCalculo } from '../dominio/datos-patronales.js';
 import { recalcularCuotasDeFiniquito } from '../dominio/calculo/finiquito/cuotas-de-finiquito.js';
 import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 import type { ConceptoDeCalculo } from '../dominio/calculo/entrada.js';
@@ -156,7 +156,7 @@ export class CalculadorDeFiniquito {
     const valor = async (clave: Parameters<typeof cifras.parametro>[0]) => (await cifras.parametro(clave, fecha)).valor;
     const patronales = (await datosPatronales.obtener()) ?? DATOS_PATRONALES_POR_OMISION;
     return {
-      empresa: { estadoDeInscripcion: patronales.estadoDeInscripcion, aplicaIntecap: patronales.aplicaIntecap },
+      empresa: empresaDeCalculo(patronales),
       parametros: {
         igssLaboralPct: await valor('igss_laboral_pct'),
         igssPatronalPct: await valor('igss_patronal_pct'),

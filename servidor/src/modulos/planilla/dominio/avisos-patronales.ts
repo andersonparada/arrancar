@@ -1,4 +1,4 @@
-import type { EstadoDeInscripcion } from './datos-patronales.js';
+import type { DatosPatronales, EstadoDeInscripcion } from './datos-patronales.js';
 
 /** Algo que el usuario debe saber de su empresa sin que le impida trabajar. */
 export interface AvisoDeEmpresa {
@@ -28,4 +28,14 @@ export function avisosDeInscripcion(estado: EstadoDeInscripcion): AvisoDeEmpresa
   if (estado === 'no_inscrita') return [EMPRESA_NO_INSCRITA];
   if (estado === 'en_tramite') return [INSCRIPCION_EN_TRAMITE];
   return [];
+}
+
+const AGRICOLA_CON_IRTRA: AvisoDeEmpresa = {
+  codigo: 'actividad_agricola_con_irtra',
+  mensaje: 'La agricultura y la ganadería normalmente no pagan IRTRA. Revíselo con su contador.',
+};
+
+/** El aviso de una actividad agrícola con la casilla del IRTRA encendida: no la apaga, lo decide la empresa. */
+export function avisosDeIrtra({ actividadPredeterminada, aplicaIrtra }: DatosPatronales): AvisoDeEmpresa[] {
+  return actividadPredeterminada === 'agricola' && aplicaIrtra ? [AGRICOLA_CON_IRTRA] : [];
 }

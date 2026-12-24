@@ -39,42 +39,42 @@ function aporte(contexto: ContextoDeCuotas, clave: string, tasa: { porcentaje: s
   return lineaDe(contexto.conceptoDeSistema(clave), { monto, origen: 'sistema', base, valor: porcentaje });
 }
 
-/** Los aportes del patrono sobre la misma base: IGSS patronal, IRTRA e INTECAP (este solo si la empresa lo paga). */
+/** Los aportes del patrono sobre la misma base: IGSS patronal y, si la empresa los paga, IRTRA e INTECAP. */
 export function calcularAportesPatronales(contexto: ContextoDeCuotas, base: number): LineaCalculada[] {
   if (!cotizaAlIgss(contexto) || base <= 0) return [];
   const { parametros } = contexto.entrada;
-  const lineas = [
-    aporte(contexto, 'igss_patronal', { porcentaje: parametros.igssPatronalPct, base }),
-    aporte(contexto, 'irtra', { porcentaje: parametros.irtraPct, base }),
-  ];
-  if (contexto.entrada.empresa.aplicaIntecap)
-    lineas.push(aporte(contexto, 'intecap', { porcentaje: parametros.intecapPct, base }));
+  const { aplicaIrtra, aplicaIntecap } = contexto.entrada.empresa;
+  const lineas = [aporte(contexto, 'igss_patronal', { porcentaje: parametros.igssPatronalPct, base })];
+  if (aplicaIrtra) lineas.push(aporte(contexto, 'irtra', { porcentaje: parametros.irtraPct, base }));
+  if (aplicaIntecap) lineas.push(aporte(contexto, 'intecap', { porcentaje: parametros.intecapPct, base }));
   return lineas;
 }
 
 /**
  * Las cuotas que no se cotizaron (C16): si la empresa eligió provisionarlas, cada mes se acumula lo que habría sido la
- * cuota patronal, la laboral no retenida, IRTRA e INTECAP, contra un gasto no deducible. Solo con quien no cotiza.
+ * cuota patronal, la laboral no retenida y, si la empresa los paga, IRTRA e INTECAP, contra un gasto no deducible. Solo con quien no cotiza.
  */
 export function calcularCuotasOmitidas(contexto: ContextoDeCuotas, base: number): LineaCalculada | null {
   if (cotizaAlIgss(contexto) || base <= 0 || contexto.entrada.configuracion.cuotasOmitidas !== 'provisionar') {
     return null;
   }
   const { parametros, empresa } = contexto.entrada;
-  const monto = montoDeCuotasOmitidas(parametros, { base, aplicaIntecap: empresa.aplicaIntecap });
+  const monto = montoDeCuotasOmitidas(parametros, { ...empresa, base });
   if (monto <= 0) return null;
   return lineaDe(contexto.conceptoDeSistema('provision_cuotas_omitidas'), { monto, origen: 'sistema', base });
 }
 
 /**
- * Lo que habría sido la cuota laboral, la patronal, IRTRA y, si la empresa lo paga, INTECAP sobre una base, en centavos:
- * cada cuota se redondea sola. Lo usan la provisión de cada recibo (C16) y la contingencia laboral para decir lo mismo.
+ * Lo que habría sido la cuota laboral, la patronal y, si la empresa los paga, IRTRA e INTECAP sobre una base, en
+ * centavos: cada cuota se redondea sola. Lo usan la provisión de cada recibo (C16) y la contingencia laboral para decir
+ * lo mismo.
  */
 export function montoDeCuotasOmitidas(
   parametros: Pick<ParametrosDeCalculo, 'igssLaboralPct' | 'igssPatronalPct' | 'irtraPct' | 'intecapPct'>,
-  { base, aplicaIntecap }: { base: number; aplicaIntecap: boolean },
+  { base, aplicaIrtra, aplicaIntecap }: { base: number; aplicaIrtra: boolean; aplicaIntecap: boolean },
 ): number {
-  const porcentajes = [parametros.igssLaboralPct, parametros.igssPatronalPct, parametros.irtraPct];
+  const porcentajes = [parametros.igssLaboralPct, parametros.igssPatronalPct];
+  if (aplicaIrtra) porcentajes.push(parametros.irtraPct);
   if (aplicaIntecap) porcentajes.push(parametros.intecapPct);
   return porcentajes.reduce((suma, porcentaje) => suma + porcentajeDe(base, porcentaje), 0);
 }

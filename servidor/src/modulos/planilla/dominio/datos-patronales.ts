@@ -1,4 +1,5 @@
 import { DatoInvalido } from '../../core/compartido/dominio/errores.js';
+import type { EmpresaDeCalculo } from './calculo/entrada.js';
 import { esFechaIso } from './fecha-iso.js';
 import { ACTIVIDADES_DE_SALARIO_MINIMO, type ActividadDeSalarioMinimo } from './salario-minimo.js';
 
@@ -10,12 +11,14 @@ export const ESTADOS_DE_INSCRIPCION = ['inscrita', 'en_tramite', 'no_inscrita'] 
 
 export type EstadoDeInscripcion = (typeof ESTADOS_DE_INSCRIPCION)[number];
 
-/** Los datos del patrono ante el IGSS, el INTECAP y el Ministerio de Trabajo (una fila por empresa). */
+/** Los datos del patrono ante el IGSS, el IRTRA, el INTECAP y el Ministerio de Trabajo (una fila por empresa). */
 export interface DatosPatronales {
   estadoDeInscripcion: EstadoDeInscripcion;
   fechaDeTramite: string | null;
   numeroPatronal: string | null;
   fechaDeInscripcion: string | null;
+  aplicaIrtra: boolean;
+  motivoSinIrtra: string | null;
   aplicaIntecap: boolean;
   motivoSinIntecap: string | null;
   actividadPredeterminada: ActividadDeSalarioMinimo;
@@ -27,17 +30,26 @@ export class DatosPatronalesInvalidos extends DatoInvalido {
   readonly codigo = 'datos_patronales_invalidos';
 }
 
-/** Lo que vale mientras la empresa no los registre: sin inscripción, con INTECAP y actividad no agrícola. */
+/** Lo que vale mientras la empresa no los registre: sin inscripción, con IRTRA e INTECAP y actividad no agrícola. */
 export const DATOS_PATRONALES_POR_OMISION: DatosPatronales = {
   estadoDeInscripcion: 'no_inscrita',
   fechaDeTramite: null,
   numeroPatronal: null,
   fechaDeInscripcion: null,
+  aplicaIrtra: true,
+  motivoSinIrtra: null,
   aplicaIntecap: true,
   motivoSinIntecap: null,
   actividadPredeterminada: 'no_agricola',
   libroDeSalariosAutorizacion: null,
 };
+
+/** Lo de los datos patronales que decide el cálculo de las cuotas. */
+export const empresaDeCalculo = ({
+  estadoDeInscripcion,
+  aplicaIrtra,
+  aplicaIntecap,
+}: DatosPatronales): EmpresaDeCalculo => ({ estadoDeInscripcion, aplicaIrtra, aplicaIntecap });
 
 const NUMERO_PATRONAL = /^[0-9]{1,12}$/;
 
@@ -72,23 +84,32 @@ function exigirInscripcion(datos: DatosPatronales): void {
   }
 }
 
-function exigirIntecap({ aplicaIntecap, motivoSinIntecap }: DatosPatronales): void {
-  if (!aplicaIntecap && motivoSinIntecap === null) {
-    throw new DatosPatronalesInvalidos(
-      'Escriba el motivo por el que la empresa no paga INTECAP (10 a 300 caracteres).',
-    );
+/** Cada cuota que la empresa dice no pagar lleva su motivo. */
+function exigirMotivosDeExencion(datos: DatosPatronales): void {
+  const exenciones = [
+    { cuota: 'IRTRA', aplica: datos.aplicaIrtra, motivo: datos.motivoSinIrtra },
+    { cuota: 'INTECAP', aplica: datos.aplicaIntecap, motivo: datos.motivoSinIntecap },
+  ];
+  for (const { cuota, aplica, motivo } of exenciones) {
+    if (!aplica && motivo === null) {
+      throw new DatosPatronalesInvalidos(
+        `Escriba el motivo por el que la empresa no paga ${cuota} (10 a 300 caracteres).`,
+      );
+    }
+    exigirLargo(motivo, `Motivo sin ${cuota}`, [10, 300]);
   }
 }
 
 /**
  * Los datos limpios y coherentes entre sí: el estado de la inscripción pide o rechaza el número, la fecha de
- * inscripción y la de trámite; sin INTECAP hace falta el motivo (y con INTECAP no se guarda).
+ * inscripción y la de trámite; sin IRTRA o sin INTECAP hace falta el motivo (y si se paga, no se guarda).
  * @throws DatosPatronalesInvalidos si algún dato no cumple.
  */
 export function validarDatosPatronales(datos: DatosPatronales): DatosPatronales {
   const limpios: DatosPatronales = {
     ...datos,
     numeroPatronal: textoDe(datos.numeroPatronal),
+    motivoSinIrtra: datos.aplicaIrtra ? null : textoDe(datos.motivoSinIrtra),
     motivoSinIntecap: datos.aplicaIntecap ? null : textoDe(datos.motivoSinIntecap),
     libroDeSalariosAutorizacion: textoDe(datos.libroDeSalariosAutorizacion),
   };
@@ -102,8 +123,7 @@ export function validarDatosPatronales(datos: DatosPatronales): DatosPatronales 
   exigirFecha(limpios.fechaDeInscripcion, 'Fecha de inscripción');
   exigirNumeroPatronal(limpios);
   exigirInscripcion(limpios);
-  exigirIntecap(limpios);
-  exigirLargo(limpios.motivoSinIntecap, 'Motivo sin INTECAP', [10, 300]);
+  exigirMotivosDeExencion(limpios);
   exigirLargo(limpios.libroDeSalariosAutorizacion, 'Autorización del libro de salarios', [1, 60]);
   return limpios;
 }

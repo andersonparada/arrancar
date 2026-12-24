@@ -33,6 +33,7 @@ export async function recibosSinCotizar(filtro: FiltroDeReporte): Promise<Recibo
     select r.trabajador_id, r.afiliado_igss as afiliado, (r.base_seguridad_social * 100)::bigint::text as base,
       ${tasaDe('igss_laboral_pct')} as igss_laboral_pct, ${tasaDe('igss_patronal_pct')} as igss_patronal_pct,
       ${tasaDe('irtra_pct')} as irtra_pct, ${tasaDe('intecap_pct')} as intecap_pct,
+      coalesce((select d.aplica_irtra from planilla.datos_patronales d limit 1), true) as aplica_irtra,
       coalesce((select d.aplica_intecap from planilla.datos_patronales d limit 1), true) as aplica_intecap
     from ${RECIBOS_Y_PLANILLAS}
     where not r.cotiza_igss and r.base_seguridad_social > 0 and ${recibosVigentesEn('r.periodo_hasta', filtro)}`);
@@ -44,6 +45,7 @@ export async function recibosSinCotizar(filtro: FiltroDeReporte): Promise<Recibo
     igssPatronalPct: String(fila['igssPatronalPct']),
     irtraPct: String(fila['irtraPct']),
     intecapPct: String(fila['intecapPct']),
+    aplicaIrtra: String(fila['aplicaIrtra']) === 'true',
     aplicaIntecap: String(fila['aplicaIntecap']) === 'true',
   }));
 }

@@ -8259,3 +8259,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 (CXC-5d y CXC-6d E y F, servidor y pantallas):** el cheque se rechaza aunque lo que sobraba ya se haya devuelto (cargo «Dinero devuelto»,
   migración 0038); anular la devolución anula su cargo; los reportes muestran aparte lo devuelto. La cuenta de apertura ofrece todos los saldos iniciales
   que deben, la ficha separa lo cobrado antes del inicio y el estado de cuenta nombra la cuenta de apertura y el cheque rechazado.
+- **2026-12-23 — Planilla PL-IRTRA (casilla del IRTRA por empresa).** «La empresa paga IRTRA» en Datos patronales, con motivo al apagarla (migración `0126` de Planilla; nace encendida, así que las empresas de hoy no cambian). La respetan el recibo, el finiquito,
+  las cuotas omitidas y la contingencia; lo aprobado no se recalcula. Aviso a la actividad agrícola que la deja encendida. **Pendiente:** confirmar el Acuerdo 3-2024 del IRTRA antes de enseñar la finca; PL-INTECAP sigue para después de la demo. Detalle en
+  `docs/modulos/diseno-empresas-de-ejemplo.md`, punto 13.

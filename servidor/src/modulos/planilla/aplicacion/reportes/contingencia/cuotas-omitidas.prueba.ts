@@ -8,6 +8,7 @@ const recibo = (cambios: Partial<ReciboSinCotizar> = {}): ReciboSinCotizar => ({
   trabajadorId: 't1',
   afiliado: false,
   base: 250_000,
+  aplicaIrtra: true,
   aplicaIntecap: true,
   ...TASAS,
   ...cambios,
@@ -32,5 +33,11 @@ describe('cuotas omitidas de la contingencia', () => {
     expect(cuotasDeQuienNoTieneIgss(recibos).get('t1')).toBe(12_075 + 26_675 + 2_500);
     expect(cuotasDeQuienNoTieneIgss(recibos).has('t2')).toBe(false);
     expect(cuotasDeLaEmpresaNoInscrita(recibos)).toBe(12_075 + 26_675 + 2_500 + 2_500);
+  });
+
+  it('sin IRTRA no se suma en lo omitido', () => {
+    const recibos = [recibo({ aplicaIrtra: false })];
+
+    expect(cuotasDeQuienNoTieneIgss(recibos).get('t1')).toBe(12_075 + 26_675 + 2_500);
   });
 });

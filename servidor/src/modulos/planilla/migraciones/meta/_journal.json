@@ -883,6 +883,13 @@
       "when": 1798083001127,
       "tag": "0125_pl_dia_10_general_elegido",
       "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1798086920999,
+      "tag": "0126_pl_irtra_casilla_por_empresa",
+      "breakpoints": true
     }
   ]
 }

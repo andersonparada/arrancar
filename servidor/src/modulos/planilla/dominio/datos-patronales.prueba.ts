@@ -1,3 +1,4 @@
+import { avisosDeIrtra } from './avisos-patronales.js';
 import { describe, expect, it } from 'vitest';
 import { avisosDeInscripcion } from './avisos-patronales.js';
 import {
@@ -19,9 +20,10 @@ const inscrita = {
 };
 
 describe('datos patronales', () => {
-  it('sin registrar, la empresa no está inscrita, paga INTECAP y es no agrícola', () => {
+  it('sin registrar, la empresa no está inscrita, paga IRTRA e INTECAP y es no agrícola', () => {
     expect(DATOS_PATRONALES_POR_OMISION).toMatchObject({
       estadoDeInscripcion: 'no_inscrita',
+      aplicaIrtra: true,
       aplicaIntecap: true,
       actividadPredeterminada: 'no_agricola',
     });
@@ -76,6 +78,26 @@ describe('datos patronales', () => {
       validarDatosPatronales(datos({ aplicaIntecap: true, motivoSinIntecap: 'Un motivo que sobra aquí' }))
         .motivoSinIntecap,
     ).toBeNull();
+  });
+
+  it('sin IRTRA pide el motivo (10 a 300) y con IRTRA no lo guarda', () => {
+    const sinIrtra = (motivoSinIrtra: string | null) =>
+      validarDatosPatronales(datos({ aplicaIrtra: false, motivoSinIrtra }));
+
+    expect(() => sinIrtra(null)).toThrow('no paga IRTRA');
+    expect(() => sinIrtra('corto')).toThrow(DatosPatronalesInvalidos);
+    expect(() => sinIrtra('x'.repeat(301))).toThrow(DatosPatronalesInvalidos);
+    expect(sinIrtra(' Actividad agrícola, no afecta ').motivoSinIrtra).toBe('Actividad agrícola, no afecta');
+    expect(validarDatosPatronales(datos({ motivoSinIrtra: 'Un motivo que sobra aquí' })).motivoSinIrtra).toBeNull();
+  });
+
+  it('avisa del IRTRA solo a la actividad agrícola con la casilla encendida', () => {
+    const codigos = (cambios: Parameters<typeof datos>[0]) => avisosDeIrtra(datos(cambios)).map(({ codigo }) => codigo);
+
+    expect(codigos({ actividadPredeterminada: 'agricola' })).toEqual(['actividad_agricola_con_irtra']);
+    expect(codigos({ actividadPredeterminada: 'agricola', aplicaIrtra: false })).toEqual([]);
+    expect(codigos({ actividadPredeterminada: 'no_agricola' })).toEqual([]);
+    expect(codigos({ actividadPredeterminada: 'exportadora_maquila' })).toEqual([]);
   });
 
   it('rechaza una actividad o un estado que no existe', () => {

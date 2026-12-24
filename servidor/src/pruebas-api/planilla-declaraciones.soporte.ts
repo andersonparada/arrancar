@@ -32,6 +32,8 @@ export async function inscribirEnElIgss(cuenta: CuentaDePrueba): Promise<void> {
     fechaDeTramite: null,
     numeroPatronal: '123456',
     fechaDeInscripcion: '2024-03-01',
+    aplicaIrtra: true,
+    motivoSinIrtra: null,
     aplicaIntecap: true,
     motivoSinIntecap: null,
     actividadPredeterminada: 'agricola',

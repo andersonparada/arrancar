@@ -128,7 +128,7 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
       esMadre: false,
       tipoDeContrato: 'indefinido',
     },
-    empresa: { estadoDeInscripcion: 'inscrita', aplicaIntecap: true },
+    empresa: { estadoDeInscripcion: 'inscrita', aplicaIrtra: true, aplicaIntecap: true },
     parametros: {
       bonificacionIncentivoMensual: '250.00',
       igssLaboralPct: '4.8300',

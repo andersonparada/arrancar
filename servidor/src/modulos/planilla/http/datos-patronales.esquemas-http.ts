@@ -9,6 +9,8 @@ export const esquemaDatosPatronales = z.object({
   fechaDeTramite: fechaOpcional(),
   numeroPatronal: textoOpcional(12),
   fechaDeInscripcion: fechaOpcional(),
+  aplicaIrtra: z.boolean(),
+  motivoSinIrtra: textoOpcional(300),
   aplicaIntecap: z.boolean(),
   motivoSinIntecap: textoOpcional(300),
   actividadPredeterminada: opcionObligatoria(ACTIVIDADES_DE_SALARIO_MINIMO),

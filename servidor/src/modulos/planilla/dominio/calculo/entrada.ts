@@ -197,6 +197,7 @@ export interface TrabajadorDeCalculo {
 
 export interface EmpresaDeCalculo {
   estadoDeInscripcion: EstadoDeInscripcion;
+  aplicaIrtra: boolean;
   aplicaIntecap: boolean;
 }
 

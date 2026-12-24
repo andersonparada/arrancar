@@ -6,7 +6,7 @@ function cuotasDelRecibo(recibo: ReciboSinCotizar): number {
   const { igssLaboralPct, igssPatronalPct, irtraPct, intecapPct } = recibo;
   return montoDeCuotasOmitidas(
     { igssLaboralPct, igssPatronalPct, irtraPct, intecapPct },
-    { base: recibo.base, aplicaIntecap: recibo.aplicaIntecap },
+    { base: recibo.base, aplicaIrtra: recibo.aplicaIrtra, aplicaIntecap: recibo.aplicaIntecap },
   );
 }
 

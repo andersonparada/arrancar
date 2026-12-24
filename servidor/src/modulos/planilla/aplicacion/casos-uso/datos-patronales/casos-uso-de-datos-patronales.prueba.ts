@@ -67,6 +67,14 @@ describe('datos patronales', () => {
     expect(guardados.avisos.map(({ codigo }) => codigo)).toEqual(['inscripcion_en_tramite']);
   });
 
+  it('a una empresa agrícola que paga IRTRA le avisa, aun sin trabajadores', async () => {
+    hayTrabajadores = false;
+
+    const guardados = await guardar.ejecutar(operador, { ...inscrita, actividadPredeterminada: 'agricola' });
+
+    expect(guardados.avisos.map(({ codigo }) => codigo)).toEqual(['actividad_agricola_con_irtra']);
+  });
+
   it('cada cambio queda en la auditoría con el antes y el después', async () => {
     const antes = await obtener.ejecutar(operador);
 
