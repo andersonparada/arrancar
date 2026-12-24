@@ -285,8 +285,16 @@ describe('sobrantes (V-5)', () => {
     expect(aprobado.lineas[0]!.costoTotal).toBe('7.50');
   });
 
+  it('con referencia el costo escrito no se guarda ni se muestra mientras espera (3C4)', async () => {
+    const registrado = await e.registrarAjuste([e.linea('5', { costoTotal: '0.50' })]);
+
+    expect(registrado.lineas[0]!.costoTotal).toBeNull();
+    expect((await e.aprobarAjuste(registrado.id)).lineas[0]!.costoTotal).toBe('10.00');
+  });
+
   it('sin el permiso de costos las líneas del ajuste no llevan montos', async () => {
-    const registrado = await e.registrarAjuste([e.linea('5', { costoTotal: '1.00' })]);
+    const registrado = await e.registrarAjuste([e.linea('5')]);
+    await e.aprobarAjuste(registrado.id);
 
     const visto = await new (await import('./obtener-y-listar-ajustes.js')).ObtenerAjuste(
       e.dependenciasDeAjustes,

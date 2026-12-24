@@ -16,6 +16,7 @@ import type { AjusteGuardado, LineaDeAjusteGuardada } from '../../puertos/reposi
 import { avisosDeLoYaFacturado } from '../soporte-y-factura/avisos-al-corregir-facturado.js';
 import { AprobadorDeAjuste } from './aprobador-de-ajuste.js';
 import { CORRELATIVO_DE_AJUSTES, type DependenciasDeAjustes } from './dependencias-de-ajustes.js';
+import { ReferenciaDeCosto } from './referencia-de-costo.js';
 import { ResolutorDeLineasDeAjuste } from './resolutor-de-lineas-de-ajuste.js';
 
 const SIN_PERMISO_DE_APROBAR =
@@ -57,9 +58,11 @@ const lineaNueva = ({ costoManual, ...linea }: LineaDeAjusteEscrita, indice: num
 export class RegistrarAjuste {
   private readonly resolutor: ResolutorDeLineasDeAjuste;
   private readonly aprobador: AprobadorDeAjuste;
+  private readonly referencia: ReferenciaDeCosto;
 
   constructor(private readonly dependencias: DependenciasDeAjustes) {
     this.resolutor = new ResolutorDeLineasDeAjuste(dependencias);
+    this.referencia = new ReferenciaDeCosto(dependencias);
     this.aprobador = new AprobadorDeAjuste(dependencias);
   }
 
@@ -103,7 +106,8 @@ export class RegistrarAjuste {
       revisarFechaDeSoporte({ numero: linea.soporteNumero, fecha: linea.soporteFecha ?? null }, hoy);
     }
     const { numero } = await correlativos.siguiente(CORRELATIVO_DE_AJUSTES, solicitud.fecha);
-    const ajuste = ajusteNuevo({ numero, solicitud, lineas, creadoPor: operador.usuarioId });
+    const sinSobras = await this.referencia.sinElCostoQueSeIgnora(operador, { lineas, fecha: solicitud.fecha });
+    const ajuste = ajusteNuevo({ numero, solicitud, lineas: sinSobras, creadoPor: operador.usuarioId });
     await ajustes.agregar(ajuste);
     const causas = lineas.filter((linea) => !esSobrante(linea)).map((linea) => linea.causa);
     return { ajuste, avisos: avisosAlRegistrar(await fiscal.regimenDeIvaEn(solicitud.fecha), causas) };

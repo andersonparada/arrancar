@@ -3,6 +3,7 @@ import { AprobarAjuste } from '../aplicacion/casos-uso/ajustes/aprobar-ajuste.js
 import type { DependenciasDeAjustes } from '../aplicacion/casos-uso/ajustes/dependencias-de-ajustes.js';
 import { ListarAjustes, ObtenerAjuste } from '../aplicacion/casos-uso/ajustes/obtener-y-listar-ajustes.js';
 import { AnularAjuste, RechazarAjuste } from '../aplicacion/casos-uso/ajustes/rechazar-y-anular-ajuste.js';
+import { ConsultarReferenciaDeCosto } from '../aplicacion/casos-uso/ajustes/referencia-de-costo.js';
 import { RegistrarAjuste } from '../aplicacion/casos-uso/ajustes/registrar-ajuste.js';
 import { AbrirSoporteDeAjuste, SubirSoporteDeAjuste } from '../aplicacion/casos-uso/ajustes/soportes-de-ajuste.js';
 import { AjustesControlador } from '../http/ajustes.controlador.js';
@@ -36,6 +37,7 @@ export function rutasDeAjustes() {
   return rutasAjustes(
     new AjustesControlador({
       registrar: new RegistrarAjuste(dependencias),
+      referenciaDeCosto: new ConsultarReferenciaDeCosto(dependencias),
       aprobar: new AprobarAjuste(dependencias),
       rechazar: new RechazarAjuste(dependencias),
       anular: new AnularAjuste(dependencias),

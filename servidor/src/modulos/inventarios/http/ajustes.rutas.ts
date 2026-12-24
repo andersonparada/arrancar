@@ -8,6 +8,7 @@ import {
   esquemaMotivoDeAjuste,
   esquemaParamsAjuste,
   esquemaParamsLineaDeAjuste,
+  esquemaReferenciaDeCosto,
 } from './ajustes.esquemas-http.js';
 
 const tags = ['Inventarios'];
@@ -53,10 +54,20 @@ function rutasDeLosSoportes(app: Aplicacion, controlador: AjustesControlador) {
   });
 }
 
+/** Lo que la pantalla pregunta antes de pedir el costo de un sobrante. */
+function rutaDeLaReferencia(app: Aplicacion, controlador: AjustesControlador) {
+  app.get('/inventarios/ajustes/costo-de-referencia', {
+    schema: { tags, querystring: esquemaReferenciaDeCosto },
+    preHandler: proteger({ permiso: 'inventarios.ajustes.crear' }),
+    handler: controlador.referenciaDeCosto,
+  });
+}
+
 export function rutasAjustes(controlador: AjustesControlador): FastifyPluginAsyncZod {
   return async (app) => {
     rutasDeLasAcciones(app, controlador);
     rutasDeLosSoportes(app, controlador);
+    rutaDeLaReferencia(app, controlador);
     const ver = proteger({ permiso: 'inventarios.ajustes.ver' });
     app.get('/inventarios/ajustes', {
       schema: { tags, querystring: esquemaFiltrosDeAjustes },

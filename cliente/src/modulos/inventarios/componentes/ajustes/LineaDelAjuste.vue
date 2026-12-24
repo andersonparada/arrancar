@@ -30,6 +30,7 @@ function alElegirArchivo(evento: Event): void {
   campo.value = '';
 }
 const esFaltante = () => props.linea.cantidad.startsWith('-');
+const costoPorCalcular = () => props.ajuste.estado === 'por_aprobar' && props.linea.causa === 'sobrante';
 </script>
 
 <template>
@@ -52,6 +53,9 @@ const esFaltante = () => props.linea.cantidad.startsWith('-');
       }}<template v-if="linea.loteCodigo"> · Lote {{ linea.loteCodigo }}</template>
     </p>
     <p v-if="linea.costoTotal !== null" class="mt-0.5 text-sm">{{ formatearMonto(linea.costoTotal) }}</p>
+    <p v-else-if="costoPorCalcular()" class="mt-0.5 text-sm text-tierra-600 dark:text-tierra-300">
+      El costo se calcula al aprobar.
+    </p>
     <p v-if="linea.observacion" class="mt-0.5 text-sm text-tierra-600 dark:text-tierra-300">{{ linea.observacion }}</p>
     <div class="mt-2 flex flex-wrap items-center gap-2">
       <InsigniaBase v-if="pideFactura" tono="trigo">Requiere factura</InsigniaBase>

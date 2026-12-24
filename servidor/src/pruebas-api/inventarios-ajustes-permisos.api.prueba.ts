@@ -14,7 +14,7 @@ import {
   rechazarAjuste,
   registrarAjuste,
 } from './soporte/escenario-de-ajustes.js';
-import type { EscenarioDeKardex } from './soporte/escenario-de-kardex.js';
+import { crearArticulo, type EscenarioDeKardex } from './soporte/escenario-de-kardex.js';
 import { existenciasPorBodega } from './soporte/escenario-de-traslados.js';
 
 const entorno = usarEntornoApi();
@@ -96,7 +96,9 @@ describe('permisos y bodegas', () => {
   });
 
   it('sin el permiso de costos las líneas no llevan montos', async () => {
-    const registrado = (await ajusteDe('5', { costoTotal: '9.00' })).cuerpo;
+    // Un artículo sin entradas: es el único sobrante que guarda el costo escrito.
+    const sinReferencia = await crearArticulo(propietario(), e.referencias);
+    const registrado = (await ajusteDe('5', { articuloId: sinReferencia, costoTotal: '9.00' })).cuerpo;
 
     expect((await sinCostos.get(`${AJUSTES}/${registrado.id}`)).cuerpo.lineas[0].costoTotal).toBeNull();
     expect((await aprobador.get(`${AJUSTES}/${registrado.id}`)).cuerpo.lineas[0].costoTotal).toBe('9.00');

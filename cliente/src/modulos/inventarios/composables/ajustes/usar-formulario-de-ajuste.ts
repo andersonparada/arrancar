@@ -8,6 +8,7 @@ import { usarAvisoDeReferencias } from '../compartido/referencias-que-faltan';
 import { usarCatalogoDeRenglones } from '../documentos/usar-catalogo-de-renglones';
 import { usarBodegasDeDocumento } from '../documentos/usar-referencias-de-documento';
 import { ajusteNuevo, datosDeAjuste, erroresDeAjuste, type EdicionDeAjuste } from './edicion-de-ajuste';
+import { usarReferenciasDeCosto } from './referencia-de-costo';
 import { resumenDeAjuste } from './textos-de-ajuste';
 import { usarDebitoFiscal } from './usar-debito-fiscal';
 import { usarLineasDeAjuste } from './usar-lineas-de-ajuste';
@@ -52,12 +53,15 @@ export function usarFormularioDeAjuste() {
   const nombre = computed(() => opcionesDeBodegas.value.find((o) => o.valor === edicion.value.bodegaId)?.texto ?? '');
   const catalogo = usarCatalogoDeRenglones();
   const salidas = usarSalidasCorregibles();
+  const verCostos = usarSesion().puede('inventarios.costos.ver');
+  if (verCostos)
+    usarReferenciasDeCosto(edicion, (articuloId, fecha) => apiAjustes.referenciaDeCosto(articuloId, fecha));
   return {
     edicion,
     catalogo,
     salidas,
     lineas: usarLineasDeAjuste(edicion, catalogo, salidas),
-    verCostos: usarSesion().puede('inventarios.costos.ver'),
+    verCostos,
     opcionesDeBodegas,
     avisoDeReferencias: usarAvisoDeReferencias(),
     debito: usarDebitoFiscal(() => edicion.value.fecha),
