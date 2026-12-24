@@ -5,6 +5,8 @@ import type { LineaDePartida } from '../servicios/partidas.api';
 /** Las líneas de la partida ya hecha: cuenta, detalle y montos. La tabla se desliza sola en celulares angostos. */
 defineProps<{ lineas: LineaDePartida[]; totalDebe: string; totalHaber: string }>();
 const monto = (valor: string): string => (Number(valor) ? formatearMonto(valor) : '');
+const deQuien = ({ terceroNombre, referenciaReservada }: LineaDePartida): string | null =>
+  terceroNombre ?? (referenciaReservada ? `Reservado ${referenciaReservada}` : null);
 </script>
 
 <template>
@@ -24,7 +26,12 @@ const monto = (valor: string): string => (Number(valor) ? formatearMonto(valor) 
       <tbody>
         <tr v-for="linea in lineas" :key="linea.numero" class="border-t border-tierra-100 dark:border-tierra-700">
           <td class="px-3 py-2">{{ linea.cuentaCodigo }} · {{ linea.cuentaNombre }}</td>
-          <td class="px-3 py-2 text-tierra-600 dark:text-tierra-300">{{ linea.descripcion }}</td>
+          <td class="px-3 py-2 text-tierra-600 dark:text-tierra-300">
+            <span v-if="deQuien(linea)" class="block font-medium text-tierra-800 dark:text-tierra-100">
+              {{ deQuien(linea) }}
+            </span>
+            {{ linea.descripcion }}
+          </td>
           <td class="px-3 py-2 text-right tabular-nums">{{ monto(linea.debe) }}</td>
           <td class="px-3 py-2 text-right tabular-nums">{{ monto(linea.haber) }}</td>
         </tr>

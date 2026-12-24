@@ -36,7 +36,7 @@ const habilitacion = computed(() => props.folios.habilitacion);
           {{ habilitacion.resolucion }}: folios {{ habilitacion.folioDesde }} a {{ habilitacion.folioHasta }}
         </dd>
         <dd v-else class="text-tierra-600 dark:text-tierra-300">
-          Sin registrar: no se revisa que los folios alcancen.
+          Sin anotar en el programa: no se revisa que los folios alcancen.
         </dd>
       </div>
     </dl>

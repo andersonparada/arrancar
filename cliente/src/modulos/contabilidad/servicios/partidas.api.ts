@@ -14,6 +14,9 @@ export interface LineaDePartida {
   haber: string;
   descripcion: string | null;
   terceroId: string | null;
+  terceroNombre: string | null;
+  /** La referencia de una lectura reservada, cuyo tercero no se puede nombrar (P-14). */
+  referenciaReservada: string | null;
   localidadId: string | null;
   departamentoId: string | null;
 }

@@ -121,7 +121,7 @@ export function rutasDeDteRecibidosComponidas() {
         confirmador: confirmadorDeFila(documentos, bandeja),
         interpretarError: interpretarErrorDePostgres,
       }),
-      solicitud: new ObtenerSolicitudDeDte(bandeja),
+      solicitud: new ObtenerSolicitudDeDte({ ...bandeja, catalogos: documentos.catalogos }),
       descartar: new DescartarDteRecibidos(bandeja),
       restaurar: new RestaurarDteRecibido(bandeja),
       importar: importador(documentos, bandeja),

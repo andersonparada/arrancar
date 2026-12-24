@@ -3,6 +3,7 @@ import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { FiltroDePartidas, PaginaDePartidasDto, PartidaDto } from '../../aplicacion/dto/partida.dto.js';
 import type { ConsultasPartidas } from '../../aplicacion/puertos/puertos-de-partidas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { cuentas } from './cuentas.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { reservaLevantada, terceroVisible } from './lectura-reservada.js';
@@ -54,6 +55,22 @@ const condicionesDe = (filtro: FiltroDePartidas): (SQL | undefined)[] => [
   condicionDelTexto(filtro.texto),
 ];
 
+/** Las líneas con su cuenta y el nombre del tercero, que sale vacío si es una lectura reservada (P-14). */
+const lineasDe = (partidaId: string) =>
+  transaccionEnCurso()
+    .select({
+      linea: lineasDePartida,
+      cuentaCodigo: cuentas.codigo,
+      cuentaNombre: cuentas.nombre,
+      terceroNombre: terceros.nombreMostrar,
+      reservaLevantada,
+    })
+    .from(lineasDePartida)
+    .innerJoin(cuentas, eq(cuentas.id, lineasDePartida.cuentaId))
+    .leftJoin(terceros, eq(terceros.id, terceroVisible))
+    .where(eq(lineasDePartida.partidaId, partidaId))
+    .orderBy(lineasDePartida.numero);
+
 /** Lecturas de las partidas para pantallas: la lista con filtros y la ficha con sus líneas. */
 export class ConsultasPartidasDrizzle implements ConsultasPartidas {
   async listar(filtro: FiltroDePartidas): Promise<PaginaDePartidasDto> {
@@ -73,17 +90,7 @@ export class ConsultasPartidasDrizzle implements ConsultasPartidas {
     const tx = transaccionEnCurso();
     const [fila] = await tx.select().from(partidas).where(eq(partidas.id, partidaId));
     if (!fila) throw new RecursoNoEncontrado('La partida');
-    const lineas = await tx
-      .select({
-        linea: lineasDePartida,
-        cuentaCodigo: cuentas.codigo,
-        cuentaNombre: cuentas.nombre,
-        reservaLevantada,
-      })
-      .from(lineasDePartida)
-      .innerJoin(cuentas, eq(cuentas.id, lineasDePartida.cuentaId))
-      .where(eq(lineasDePartida.partidaId, partidaId))
-      .orderBy(lineasDePartida.numero);
+    const lineas = await lineasDe(partidaId);
     const [reversa] = await tx
       .select({ id: partidas.id })
       .from(partidas)

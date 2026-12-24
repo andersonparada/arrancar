@@ -8,6 +8,7 @@ import type {
   LineaDeLibro,
   RangoDeFechas,
   SaldoDeTercero,
+  SumasSinTercero,
 } from '../aplicacion/puertos/puertos-de-reportes.js';
 import type { CuentaDelBalance, MovimientoDeCuenta } from '../dominio/reportes/balance-de-comprobacion.js';
 import { UnidadDeTrabajoEnMemoria } from '../../core/compartido/pruebas/dobles-compartidos.js';
@@ -71,6 +72,22 @@ export class SaldosFijos implements ConsultasDeSaldos {
 export class AuxiliarFijo implements ConsultasDelAuxiliar {
   saldosFijos: SaldoDeTercero[] = [];
   lineasFijas: LineaDeLibro[] = [];
+
+  pide = false;
+  sumasSinTercero: SumasSinTercero = { inicialCentavos: 0, debeCentavos: 0, haberCentavos: 0 };
+  lineasSinTerceroFijas: LineaDeLibro[] = [];
+
+  async pideTercero() {
+    return this.pide;
+  }
+
+  async sinTercero() {
+    return this.sumasSinTercero;
+  }
+
+  async lineasSinTercero(datos: { tope: number }) {
+    return this.lineasSinTerceroFijas.slice(0, datos.tope + 1);
+  }
 
   async saldos(datos: { terceroId?: string }) {
     return this.saldosFijos.filter(({ terceroId }) => !datos.terceroId || terceroId === datos.terceroId);

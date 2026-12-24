@@ -62,7 +62,16 @@ export interface SaldoDeTercero {
   haberCentavos: number;
 }
 
+/** Lo que mueven en una cuenta las líneas sin tercero. */
+export type SumasSinTercero = Pick<SaldoDeTercero, 'inicialCentavos' | 'debeCentavos' | 'haberCentavos'>;
+
 export interface ConsultasDelAuxiliar {
+  /** La cuenta está marcada con «Pide tercero». */
+  pideTercero(cuentaId: string): Promise<boolean>;
+  /** Las líneas con `tercero_id` vacío, no las de tercero reservado (P-14). */
+  sinTercero(datos: { rango: RangoDeFechas; cuentaId: string }): Promise<SumasSinTercero>;
+  /** Las líneas sin tercero del rango; pide una más que el tope. */
+  lineasSinTercero(datos: { rango: RangoDeFechas; cuentaId: string; tope: number }): Promise<LineaDeLibro[]>;
   saldos(datos: { rango: RangoDeFechas; cuentaId: string; terceroId?: string }): Promise<SaldoDeTercero[]>;
   lineas(datos: {
     rango: RangoDeFechas;

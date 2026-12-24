@@ -9,6 +9,7 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import BarraDelReparto from '../componentes/BarraDelReparto.vue';
 import CabeceraDelReparto from '../componentes/CabeceraDelReparto.vue';
+import PorQueNoHayQuePagar from '../componentes/PorQueNoHayQuePagar.vue';
 import ProveedorDelReparto from '../componentes/ProveedorDelReparto.vue';
 import ResultadoDelReparto from '../componentes/ResultadoDelReparto.vue';
 import { fechaDeHoy } from '../composables/dinero';
@@ -80,10 +81,7 @@ const volver = computed(() => ({
           :maximo="fechaDeHoy()"
           @update:model-value="reparto.ponerFechaATodos(String($event ?? ''))"
         />
-        <p v-if="reparto.sinProveedores.value" class="text-sm text-tierra-600 sm:col-span-2 dark:text-tierra-300">
-          Ningún proveedor tiene documentos autorizados por pagar. Autorícelos en Documentos por pagar y entréguelos en
-          una contraseña.
-        </p>
+        <PorQueNoHayQuePagar v-if="reparto.sinProveedores.value" class="sm:col-span-2" />
       </TarjetaBase>
 
       <ProveedorDelReparto

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { CargoDeContrasena, DocumentosDisponibles, NotaDisponible } from '../../servicios/tipos-de-contrasenas';
 import {
   alternarMarca,
+  avisoSinAutorizar,
   datosDeContrasena,
   documentosMarcados,
   edicionDeContrasenaVacia,
@@ -216,5 +217,12 @@ describe('solicitud y resumen', () => {
     const marcados = documentosMarcados(marcando(['a'], ['n']), datos);
     const totales = totalesDeLaContrasena(marcados, repartirEnVivo(marcados.cargos, marcados.notas));
     expect(resumenDeContrasena(marcados, totales)).toMatch(/2 documentos.*notas a favor.*pagar/);
+  });
+});
+
+describe('documento sin autorizar en la contraseña', () => {
+  it('se avisa que no se podrá pagar; el autorizado no dice nada', () => {
+    expect(avisoSinAutorizar(cargo('1', { estado: 'pendiente' }))).toContain('Sin autorizar');
+    expect(avisoSinAutorizar(cargo('2'))).toBeNull();
   });
 });

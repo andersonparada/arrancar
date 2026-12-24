@@ -32,6 +32,9 @@ function aDto(datos: {
   return {
     corte,
     cuadra: resultado.diferencias.length === 0,
+    comparadas: resultado.comparadas
+      .map((comparada) => diferenciaDto(comparada, etiquetas))
+      .sort((a, b) => a.cuenta.localeCompare(b.cuenta, 'es', { numeric: true })),
     diferencias: resultado.diferencias.map((diferencia) => diferenciaDto(diferencia, etiquetas)),
     sinEnlace: resultado.sinEnlace.map(({ montoCentavos, ...saldo }) => ({
       ...saldo,

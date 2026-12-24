@@ -30,6 +30,8 @@ export interface SaldoSinEnlace {
 }
 
 export interface ResultadoDeCuadratura {
+  /** Todas las cuentas que algún módulo informó, cuadren o no. */
+  comparadas: DiferenciaDeCuadratura[];
   diferencias: DiferenciaDeCuadratura[];
   sinEnlace: SaldoSinEnlace[];
 }
@@ -64,6 +66,17 @@ function sinEnlaceDe(saldos: readonly SaldoDeAuxiliarEnlazado[]): SaldoSinEnlace
   return [...agrupados.values()];
 }
 
+function comparar(cuentaId: string, acumulado: Acumulado, mayorCentavos: number): DiferenciaDeCuadratura {
+  return {
+    cuentaId,
+    auxiliaresCentavos: acumulado.centavos,
+    mayorCentavos,
+    diferenciaCentavos: mayorCentavos - acumulado.centavos,
+    modulos: [...acumulado.modulos],
+    roles: [...acumulado.roles],
+  };
+}
+
 /**
  * Compara, cuenta por cuenta, lo que suman los saldos de los auxiliares de los módulos con lo que dice el mayor
  * (Debe − Haber a la fecha). Varios roles o llaves enlazados a la misma cuenta se suman antes de comparar. Una cuenta
@@ -73,19 +86,9 @@ export function cuadrarConElMayor(
   saldos: readonly SaldoDeAuxiliarEnlazado[],
   mayor: ReadonlyMap<string, number>,
 ): ResultadoDeCuadratura {
-  const diferencias: DiferenciaDeCuadratura[] = [];
-  for (const [cuentaId, acumulado] of acumular(saldos)) {
-    const mayorCentavos = mayor.get(cuentaId) ?? 0;
-    const diferenciaCentavos = mayorCentavos - acumulado.centavos;
-    if (diferenciaCentavos === 0) continue;
-    diferencias.push({
-      cuentaId,
-      auxiliaresCentavos: acumulado.centavos,
-      mayorCentavos,
-      diferenciaCentavos,
-      modulos: [...acumulado.modulos],
-      roles: [...acumulado.roles],
-    });
-  }
-  return { diferencias, sinEnlace: sinEnlaceDe(saldos) };
+  const comparadas = [...acumular(saldos)].map(([cuentaId, acumulado]) =>
+    comparar(cuentaId, acumulado, mayor.get(cuentaId) ?? 0),
+  );
+  const diferencias = comparadas.filter(({ diferenciaCentavos }) => diferenciaCentavos !== 0);
+  return { comparadas, diferencias, sinEnlace: sinEnlaceDe(saldos) };
 }

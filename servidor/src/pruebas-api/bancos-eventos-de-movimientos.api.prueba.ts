@@ -174,7 +174,9 @@ describe('eventos de movimientos de Bancos, por API', () => {
     );
     expect(reclasificado).toMatchObject({
       conceptosAntes: [{ conceptoId }],
-      conceptosDespues: [{ conceptoId: otroConcepto.cuerpo.id, actividadDeFlujo: 'financiamiento' }],
+      conceptosDespues: [
+        { conceptoId: otroConcepto.cuerpo.id, nombre: 'Comisiones de eventos', actividadDeFlujo: 'financiamiento' },
+      ],
     });
   });
 });

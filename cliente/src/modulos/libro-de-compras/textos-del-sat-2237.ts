@@ -8,8 +8,9 @@ export const VENTANA_DEL_SAT_2237 = {
   comoEnElFormulario: 'Como en el formulario',
   sinConfirmarTitulo: 'Nombres de casillas sin confirmar',
   sinConfirmar:
-    'Estos nombres salen de las guías de Declaraguate (versión hasta 2026-08). Desde el 1 de septiembre de 2026 el formulario se presenta en la Agencia Virtual y puede haber cambiado: compare con el suyo antes de declarar. Los números de casilla se agregarán cuando haya una captura.',
-  seccion5Ayuda: 'Cada casilla suma uno o varios rubros. Las importaciones se llenan cuando Arrancar registre la DUCA.',
+    'Estos nombres salen de las guías de Declaraguate (versión hasta 2026-08). Desde el 1 de septiembre de 2026 el formulario se presenta en la Agencia Virtual y puede haber cambiado: compare con el suyo antes de declarar.',
+  seccion5Ayuda: 'Cada casilla suma uno o varios rubros. No incluye importaciones con DUCA; agréguelas usted.',
+  apoyo: 'Son cifras de apoyo para llenar el formulario; revíselas con su contador.',
   seccion6Ayuda: 'Hasta diez proveedores de régimen general, de mayor a menor compra, con la base sin IVA.',
   seccion9Ayuda: 'Cantidad y monto de los documentos del mes, incluidas las notas de crédito y de débito.',
   facturasEspecialesNota: 'Las facturas especiales no van en la sección 6: se declaran en su anexo.',
@@ -37,7 +38,7 @@ export const SECCION_DE_VENTAS = {
   valor: 'Valor',
   remanentesTitulo: 'Retenciones y remanente',
   remanentesAyuda:
-    'El remanente de retenciones va aparte del remanente del crédito fiscal, que también pasa de un mes al siguiente. La casilla exacta del formulario se confirmará con una captura de la SAT: por ahora son cifras de apoyo.',
+    'El remanente de retenciones va aparte del remanente del crédito fiscal, que también pasa de un mes al siguiente.',
   impuestoAPagar: 'Impuesto por pagar',
   porConfirmar: {
     titulo: 'Saldos por confirmar',

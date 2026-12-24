@@ -96,12 +96,25 @@ export interface AuxiliarDeTercero {
   saldoFinal: string;
 }
 
+/** Lo que mueve la cuenta sin decir de quién es; `movimientosOmitidos` si el detalle pasó del tope. */
+export interface AuxiliarSinTercero {
+  saldoAnterior: string;
+  debe: string;
+  haber: string;
+  saldoFinal: string;
+  movimientos: MovimientoDeLibro[];
+  movimientosOmitidos: boolean;
+}
+
 export interface AuxiliarPorTercero {
   cuentaId: string;
   cuentaCodigo: string;
   cuentaNombre: string;
   terceros: AuxiliarDeTercero[];
   saldoFinal: string;
+  pideTercero: boolean;
+  sinTercero: AuxiliarSinTercero | null;
+  saldoDelMayor: string;
 }
 
 export interface HechoSinPartida {
@@ -147,6 +160,8 @@ export interface SaldoSinEnlace {
 
 export interface Cuadraturas {
   corte: string;
+  /** Cada cuenta que se comparó, cuadre o no. */
+  comparadas: DiferenciaDeCuadratura[];
   diferencias: DiferenciaDeCuadratura[];
   sinEnlace: SaldoSinEnlace[];
   pendientes: Array<{ modulo: string; mensaje: string }>;

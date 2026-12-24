@@ -24,10 +24,12 @@ describe('lectura reservada de las líneas contables', () => {
     expect(infractores).toEqual([]);
   });
 
-  it('el auxiliar solo usa la columna del tercero para exigir que exista y para unir su nombre, que sale enmascarado', () => {
+  it('el auxiliar solo usa la columna del tercero para exigir que exista o que falte y para unir su nombre enmascarado', () => {
     const usos = leer('consultas-del-auxiliar.drizzle.ts').match(/.*lineasDePartida\.terceroId.*/g) ?? [];
 
-    expect(usos.every((uso) => uso.includes('isNotNull') || uso.includes('innerJoin(terceros'))).toBe(true);
+    expect(
+      usos.every((uso) => uso.includes('isNotNull') || uso.includes('isNull') || uso.includes('innerJoin(terceros')),
+    ).toBe(true);
   });
 
   it('el lector que trae la línea completa también pide si la reserva está levantada', () => {

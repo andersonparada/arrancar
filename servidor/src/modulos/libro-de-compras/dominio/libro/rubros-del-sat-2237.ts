@@ -29,7 +29,7 @@ const NOMBRES: Record<ClaveDeRubro, string> = {
 };
 
 const NOTAS: Partial<Record<ClaveDeRubro, string>> = {
-  importaciones: 'Sin DUCA en Arrancar: siempre en cero.',
+  importaciones: 'No incluye importaciones con DUCA; agréguelas usted.',
   compras_sin_credito: 'Base más el IVA que fue al costo (fuera de plazo, no vinculado, sin crédito en la empresa).',
   combustibles_exentos: 'Informativo: ya está incluido en «Exento y no afecto».',
 };

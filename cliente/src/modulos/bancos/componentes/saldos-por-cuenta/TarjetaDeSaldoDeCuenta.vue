@@ -2,13 +2,13 @@
 import { computed } from 'vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { esTarjeta, saldoPorPagar } from '../../composables/cuentas-bancarias/tarjeta-de-credito';
 import {
   cifrasDeLaCuenta,
   detalleDeCuenta,
   estadoDeConciliacion,
   rotuloDeSaldoSegunBanco,
   TEXTO_FONDOS_INSUFICIENTES,
+  textoDelSaldoSegunBanco,
 } from '../../composables/saldos-por-cuenta/textos-de-saldos';
 import type { SaldoDeCuenta, TotalEnTransito } from '../../servicios/saldos-por-cuenta.api';
 import PartidasEnTransito from './PartidasEnTransito.vue';
@@ -17,9 +17,6 @@ import PartidasEnTransito from './PartidasEnTransito.vue';
 const props = defineProps<{ cuenta: SaldoDeCuenta }>();
 
 const cifras = computed(() => cifrasDeLaCuenta(props.cuenta));
-const saldoSegunBanco = computed(() =>
-  esTarjeta(props.cuenta) ? saldoPorPagar(props.cuenta.saldoSegunBanco) : props.cuenta.saldoSegunBanco,
-);
 const conciliacion = computed(() => estadoDeConciliacion(props.cuenta));
 const transito = computed<{ etiqueta: string; total: TotalEnTransito }[]>(() => [
   { etiqueta: 'Cheques en circulación', total: props.cuenta.chequesEnCirculacion },
@@ -88,7 +85,7 @@ const CLASE_DE_AVISO = 'rounded-full px-2 py-0.5 text-xs font-medium';
       </div>
       <div class="flex justify-between gap-3 font-medium sm:col-span-2">
         <dt>{{ rotuloDeSaldoSegunBanco(cuenta) }}</dt>
-        <dd class="tabular-nums">{{ formatearMonto(saldoSegunBanco, cuenta.moneda) }}</dd>
+        <dd class="tabular-nums">{{ textoDelSaldoSegunBanco(cuenta) }}</dd>
       </div>
     </dl>
     <PartidasEnTransito :partidas="cuenta.partidas" :moneda="cuenta.moneda" />

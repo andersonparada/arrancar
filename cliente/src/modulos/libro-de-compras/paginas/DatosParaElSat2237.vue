@@ -49,6 +49,7 @@ const { periodo, datos, cargando, descargando, opcionesDePeriodo, exportar } = u
           {{ datos.empresa.nombre }} · NIT {{ datos.empresa.nit ?? 'sin registrar' }} ·
           {{ etiquetaDePeriodo(datos.periodo) }}
         </p>
+        <p class="mb-4 text-sm text-tierra-700 dark:text-tierra-200">{{ textos.apoyo }}</p>
         <AvisosDelLibro :avisos="datos.avisos" />
         <PestanasDelSat2237 v-model="comoEnElFormulario" />
         <VistaComoEnElFormulario v-if="comoEnElFormulario" :datos="datos" />

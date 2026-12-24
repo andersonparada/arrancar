@@ -5,6 +5,7 @@ import {
   fechaObligatoria,
   fechaOpcional,
   idObligatorio,
+  autorizacionFelOpcional,
   idOpcional,
   nitOpcional,
   opcionObligatoria,
@@ -76,7 +77,7 @@ export const esquemaDocumento = z.object({
   nitEmisor: nitOpcional,
   serie: textoOpcional(40),
   numero: textoObligatorio(40),
-  autorizacionFel: idOpcional(),
+  autorizacionFel: autorizacionFelOpcional(),
   /** NIT o CUI al que se emitió la FEL; el dominio lo valida y lo normaliza. */
   nitReceptor: textoOpcional(30),
   motivoFueraDelLibro: opcionOpcional(MOTIVOS_FUERA_DEL_LIBRO),

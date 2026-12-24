@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  autorizacionFelOpcional,
   decimalObligatorio,
   decimalOpcional,
   enteroOpcional,
@@ -33,5 +34,15 @@ describe('esquemas comunes', () => {
 
   it('una opción fuera de la lista no pasa', () => {
     expect(opcionOpcional(['macho', 'hembra']).safeParse('otro').success).toBe(false);
+  });
+});
+
+describe('autorización de la factura electrónica', () => {
+  it('dice cómo es, no «elija una opción»', () => {
+    const mal = autorizacionFelOpcional().safeParse('ABC123');
+
+    expect(mal.error?.issues[0]?.message).toBe('Revise la autorización: son 36 caracteres, con guiones');
+    expect(autorizacionFelOpcional().parse('')).toBeNull();
+    expect(autorizacionFelOpcional().parse('6f9619ff-8b86-4d01-b42d-00cf4fc964ff')).toBeTruthy();
   });
 });

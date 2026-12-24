@@ -4,15 +4,18 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { avisoDeAnuladoEnLaSat } from '../../../dominio/confirmabilidad-del-dte.js';
 import { DteNoEstaPendiente } from '../../../dominio/errores-de-bandeja.js';
+import type { CatalogosParaDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { RepositorioDeDteRecibidos } from '../../puertos/repositorio-de-dte-recibidos.js';
 import type { ArmadorDeSolicitudDelDte } from './armador-de-solicitud-del-dte.js';
 import type { ProponedorDeDte } from './proponedor-de-dte.js';
 import type { SolicitudConAvisos } from './solicitud-desde-el-dte.js';
+import { tipoDelConcepto } from './tipo-del-concepto.js';
 
 interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
   filas: RepositorioDeDteRecibidos;
   armador: ArmadorDeSolicitudDelDte;
+  catalogos: CatalogosParaDocumentos;
   crearProponedor: (operador: Operador) => ProponedorDeDte;
 }
 
@@ -32,12 +35,28 @@ export class ObtenerSolicitudDeDte {
       const fila = await filas.buscar(Identificador.desde<'DteRecibido'>(id));
       if (!fila) throw new RecursoNoEncontrado('El DTE recibido');
       if (fila.estado !== 'pendiente') throw new DteNoEstaPendiente(fila.estado);
-      const { solicitud, avisos } = await armador.armar(operador, fila, {
-        proponedor: crearProponedor(operador),
-        tolerante: true,
-      });
+      const armada = await armador.armar(operador, fila, { proponedor: crearProponedor(operador), tolerante: true });
+      const { solicitud, avisos } = await this.conTipoDelConcepto(armada);
       const anulado = avisoDeAnuladoEnLaSat(fila);
       return { solicitud, avisos: anulado ? [anulado, ...avisos] : avisos };
     });
+  }
+
+  /**
+   * El formulario no puede adivinar el tipo de una línea que ya trae concepto: se llena aquí, como lo hace el registro
+   * al confirmar. Sin concepto queda vacío y lo pone el formulario al elegirlo.
+   */
+  private async conTipoDelConcepto({ solicitud, avisos }: SolicitudConAvisos): Promise<SolicitudConAvisos> {
+    const lineas: SolicitudConAvisos['solicitud']['lineas'] = [];
+    const nuevos = [...avisos];
+    for (const linea of solicitud.lineas) {
+      const delConcepto =
+        linea.tipo === null && linea.conceptoId
+          ? await tipoDelConcepto(this.dependencias.catalogos, linea.conceptoId)
+          : null;
+      if (delConcepto) nuevos.push(delConcepto.aviso);
+      lineas.push(delConcepto ? { ...linea, tipo: delConcepto.tipo } : linea);
+    }
+    return { solicitud: { ...solicitud, lineas }, avisos: nuevos };
   }
 }

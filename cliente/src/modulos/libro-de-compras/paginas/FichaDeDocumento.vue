@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import EnlaceAPartida from '@/modulos/core/componentes/EnlaceAPartida.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import AvisoDePeriodoBloqueado from '../componentes/documentos/AvisoDePeriodoBloqueado.vue';
 import AvisosDelRegistro from '../componentes/documentos/AvisosDelRegistro.vue';
@@ -69,6 +70,7 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-co
     </EncabezadoPagina>
 
     <AvisosDelRegistro :avisos="avisosDelRegistro" @cerrar="avisosDelRegistro = []" />
+    <EnlaceAPartida :key="ficha.estado" origen="libro-de-compras.documentos" :documento-id="documentoId" />
     <AvisoDePeriodoBloqueado v-if="baja.errores.value.periodo" :mensaje="baja.errores.value.periodo" />
     <p
       v-for="explicacion in explicacionesDeAcciones(ficha)"

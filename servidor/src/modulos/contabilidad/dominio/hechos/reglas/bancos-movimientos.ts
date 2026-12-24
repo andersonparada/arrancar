@@ -20,10 +20,17 @@ function exigirVersionUno(evento: EventoParaRegla): void {
   if (evento.version !== 1) throw new VersionNoSoportada(evento.nombre, evento.version);
 }
 
-function glosaDelMovimiento(datos: DatosDeMovimientoEnElEvento): string {
+function documentoDelBanco(datos: DatosDeMovimientoEnElEvento): string {
   const numero = datos.numero === null ? '' : ` ${datos.numero}`;
-  if (datos.tipo === 'cheque') return glosaDe(`Cheque${numero}${datos.beneficiario ? ` a ${datos.beneficiario}` : ''}`);
-  return glosaDe(`Nota de ${datos.tipo === 'credito' ? 'crédito' : 'débito'}${numero}`);
+  if (datos.tipo === 'cheque') return `Cheque${numero}${datos.beneficiario ? ` a ${datos.beneficiario}` : ''}`;
+  return `Nota de ${datos.tipo === 'credito' ? 'crédito' : 'débito'}${numero}`;
+}
+
+/** El documento del banco y su concepto, para saber de qué fue sin abrir el movimiento. */
+function glosaDelMovimiento(datos: DatosDeMovimientoEnElEvento): string {
+  const conceptos = [...new Set(datos.conceptos.flatMap(({ nombre }) => (nombre ? [nombre] : [])))];
+  const de = conceptos.length > 0 ? `: ${conceptos.join(', ')}` : '';
+  return glosaDe(`${documentoDelBanco(datos)}${de}`);
 }
 
 /** La partida de un movimiento sin origen (§7); `null` si no movió dinero. */

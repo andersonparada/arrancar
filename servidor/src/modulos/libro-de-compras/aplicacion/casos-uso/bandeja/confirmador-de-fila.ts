@@ -21,6 +21,7 @@ import {
 import type { ProponedorDeDte } from './proponedor-de-dte.js';
 import type { ProveedorDeLaFila } from './proveedor-de-la-fila.js';
 import { MARCA_DE_MONTOS_DE_LA_SAT } from './solicitud-desde-el-dte.js';
+import { tipoDelConcepto } from './tipo-del-concepto.js';
 
 export interface DependenciasDelConfirmador {
   unidadDeTrabajo: UnidadDeTrabajo;
@@ -127,14 +128,11 @@ export class ConfirmadorDeFila {
     };
   }
 
-  /** El Excel no dice si es un bien o un servicio: se usa el del concepto y se avisa. */
+  /** Sin tipo en el DTE, el registro usa el del concepto (`resolutor-de-lineas`): aquí solo se avisa. */
   private async avisoDeTipo(tipo: 'bien' | 'servicio' | null, conceptoId: string): Promise<string[]> {
     if (tipo !== null) return [];
-    const [concepto] = await this.dependencias.catalogos.conceptos([conceptoId]);
-    if (!concepto) return [];
-    return [
-      `La SAT no dice si es un bien o un servicio: se usó «${concepto.tipoPorOmision}», el de «${concepto.nombre}».`,
-    ];
+    const delConcepto = await tipoDelConcepto(this.dependencias.catalogos, conceptoId);
+    return delConcepto ? [delConcepto.aviso] : [];
   }
 
   private async bloquear(id: string): Promise<DteRecibido> {

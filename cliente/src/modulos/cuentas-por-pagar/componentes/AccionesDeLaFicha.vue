@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { BadgeCheck, Ban, CalendarClock, Trash2, Undo2 } from 'lucide-vue-next';
+import { BadgeCheck, Ban, CalendarClock, ClipboardPenLine, Trash2, Undo2 } from 'lucide-vue-next';
+import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { motivoSinCambioDeVencimiento, sePuedeMarcarParaAutorizar } from '../composables/reglas-de-acciones';
 import type { FichaDelDocumento } from '../servicios/tipos';
@@ -16,9 +17,20 @@ defineEmits<{
   anular: [];
   eliminar: [];
 }>();
+
+const router = useRouter();
+const completar = () => router.push({ name: 'cuentas-por-pagar.bandeja' });
 </script>
 
 <template>
+  <BotonBase
+    v-if="ficha.estado === 'pendiente'"
+    v-permiso="'cuentas-por-pagar.documentos.registrar'"
+    :icono="ClipboardPenLine"
+    @click="completar"
+  >
+    Completar
+  </BotonBase>
   <BotonBase
     v-if="sePuedeMarcarParaAutorizar(ficha, puedeAutorizarPropios)"
     v-permiso="'cuentas-por-pagar.documentos.autorizar'"

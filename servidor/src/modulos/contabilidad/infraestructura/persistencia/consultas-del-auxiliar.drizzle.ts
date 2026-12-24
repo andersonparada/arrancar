@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -6,6 +6,7 @@ import type {
   LineaDeLibro,
   RangoDeFechas,
   SaldoDeTercero,
+  SumasSinTercero,
 } from '../../aplicacion/puertos/puertos-de-reportes.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { cuentas } from './cuentas.tablas.js';
@@ -38,7 +39,10 @@ function aSaldoDeTercero(fila: {
   };
 }
 
-/** Las líneas con tercero de una cuenta: las tablas tienen seguridad por empresa y la de terceros, por cuenta (RLS). */
+const sinTerceroEnLaCuenta = (cuentaId: string, hasta: string) =>
+  and(contabilizadasHasta(hasta), eq(lineasDePartida.cuentaId, cuentaId), isNull(lineasDePartida.terceroId));
+
+/** Las líneas de una cuenta por tercero: las tablas tienen seguridad por empresa y la de terceros, por cuenta (RLS). */
 export class ConsultasDelAuxiliarDrizzle implements ConsultasDelAuxiliar {
   async saldos(datos: { rango: RangoDeFechas; cuentaId: string; terceroId?: string }): Promise<SaldoDeTercero[]> {
     const { rango, cuentaId, terceroId } = datos;
@@ -87,6 +91,39 @@ export class ConsultasDelAuxiliarDrizzle implements ConsultasDelAuxiliar {
           inArray(claveDelAuxiliar, [...terceroIds]),
         ),
       )
+      .orderBy(...ordenDelDiario.map((columna) => asc(columna)))
+      .limit(tope + 1);
+    return filas.map(lineaDeLibro);
+  }
+
+  async pideTercero(cuentaId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ pideTercero: cuentas.pideTercero })
+      .from(cuentas)
+      .where(eq(cuentas.id, cuentaId));
+    return fila?.pideTercero ?? false;
+  }
+
+  async sinTercero({ rango, cuentaId }: { rango: RangoDeFechas; cuentaId: string }): Promise<SumasSinTercero> {
+    const [fila] = await transaccionEnCurso()
+      .select({ inicial: inicialDe(rango), debe: debeDelRango(rango), haber: haberDelRango(rango) })
+      .from(lineasDePartida)
+      .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
+      .where(sinTerceroEnLaCuenta(cuentaId, rango.hasta));
+    return {
+      inicialCentavos: aCentavos(fila?.inicial ?? '0'),
+      debeCentavos: aCentavos(fila?.debe ?? '0'),
+      haberCentavos: aCentavos(fila?.haber ?? '0'),
+    };
+  }
+
+  async lineasSinTercero(datos: { rango: RangoDeFechas; cuentaId: string; tope: number }): Promise<LineaDeLibro[]> {
+    const { rango, cuentaId, tope } = datos;
+    const filas = await transaccionEnCurso()
+      .select(columnasDeLineaDeLibro)
+      .from(lineasDePartida)
+      .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
+      .where(and(sinTerceroEnLaCuenta(cuentaId, rango.hasta), gte(partidas.fecha, rango.desde)))
       .orderBy(...ordenDelDiario.map((columna) => asc(columna)))
       .limit(tope + 1);
     return filas.map(lineaDeLibro);

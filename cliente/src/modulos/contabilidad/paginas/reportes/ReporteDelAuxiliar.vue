@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Users } from 'lucide-vue-next';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
-import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import AvisoDeCuentas from '../../componentes/reportes/AvisoDeCuentas.vue';
 import CamposDeRango from '../../componentes/reportes/CamposDeRango.vue';
 import MarcoDeReporte from '../../componentes/reportes/MarcoDeReporte.vue';
-import MontoConLado from '../../componentes/reportes/MontoConLado.vue';
-import TablaDeMovimientos from '../../componentes/reportes/TablaDeMovimientos.vue';
+import ResultadoDelAuxiliar from '../../componentes/reportes/ResultadoDelAuxiliar.vue';
 import { lineasDelRango } from '../../composables/reportes/filtros-de-reporte';
 import { usarCuentasDeReporte, usarTercerosDeReporte } from '../../composables/reportes/usar-catalogos-de-reportes';
 import { usarReporteDelAuxiliar } from '../../composables/reportes/usar-reportes-de-control';
@@ -66,30 +63,6 @@ const lineas = computed(() => {
       />
     </template>
 
-    <div v-if="r.reporte.value" class="space-y-4">
-      <p class="font-semibold">{{ r.reporte.value.cuentaCodigo }} · {{ r.reporte.value.cuentaNombre }}</p>
-      <EstadoVacio
-        v-if="!r.reporte.value.terceros.length"
-        :icono="Users"
-        titulo="Ningún tercero tiene saldo ni movimiento"
-        descripcion="Solo cuentan las líneas que tienen tercero. Pruebe con otro rango de fechas u otra cuenta."
-      />
-      <template v-else>
-        <TablaDeMovimientos
-          v-for="tercero in r.reporte.value.terceros"
-          :key="tercero.terceroId"
-          :titulo="tercero.nombre"
-          :saldo-anterior="tercero.saldoAnterior"
-          :movimientos="tercero.movimientos"
-          :debe="tercero.debe"
-          :haber="tercero.haber"
-          :saldo-final="tercero.saldoFinal"
-        />
-        <p class="flex justify-between gap-3 rounded-xl bg-tierra-50 px-3 py-2 font-semibold dark:bg-tierra-800">
-          <span>Saldo final de los terceros mostrados</span>
-          <MontoConLado :saldo="r.reporte.value.saldoFinal" />
-        </p>
-      </template>
-    </div>
+    <ResultadoDelAuxiliar v-if="r.reporte.value" :reporte="r.reporte.value" :filtrado="!!r.usados.value?.terceroId" />
   </MarcoDeReporte>
 </template>
