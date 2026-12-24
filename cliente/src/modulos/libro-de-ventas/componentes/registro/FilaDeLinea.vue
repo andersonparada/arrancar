@@ -41,6 +41,7 @@ const tipos = [{ valor: '', texto: 'Según el concepto' }, ...opcionesDeLista(TI
       <CampoTexto
         v-model="linea.total"
         etiqueta="Total con IVA"
+        modo-de-entrada="decimal"
         requerido
         sin-correccion
         placeholder="0.00"

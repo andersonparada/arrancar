@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { numeroEscrito, textoDeLaCasilla, textoDelNumero, textoNormalizado } from './numero-escrito';
+import {
+  conCeroAntesDelPunto,
+  numeroEscrito,
+  textoDeLaCasilla,
+  textoDelNumero,
+  textoNormalizado,
+} from './numero-escrito';
 
 describe('lo escrito en un campo de número', () => {
   it('es un número; vacío sigue siendo vacío', () => {
@@ -38,8 +44,22 @@ describe('el texto de un campo de número', () => {
   });
 
   it('en la casilla queda lo tecleado hasta que el formulario cambie el valor', () => {
-    expect(textoDeLaCasilla('0.5', '.5')).toBe('.5');
-    expect(textoDeLaCasilla('7', '.5')).toBe('7');
-    expect(textoDeLaCasilla(null, '.5')).toBe('');
+    const entrega = textoNormalizado;
+    expect(textoDeLaCasilla('0.5', { escrito: '.5', entrega })).toBe('.5');
+    expect(textoDeLaCasilla('7', { escrito: '.5', entrega })).toBe('7');
+    expect(textoDeLaCasilla(null, { escrito: '.5', entrega })).toBe('');
+  });
+
+  it('a un campo de dinero escrito como texto solo se le pone el cero antes del punto', () => {
+    expect(['.5', ',50', '-.5', ' .5', '1.50', '.', '', 'abc.5'].map(conCeroAntesDelPunto)).toEqual([
+      '0.5',
+      '0,50',
+      '-0.5',
+      ' 0.5',
+      '1.50',
+      '.',
+      '',
+      'abc.5',
+    ]);
   });
 });

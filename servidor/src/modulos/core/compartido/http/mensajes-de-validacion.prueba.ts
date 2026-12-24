@@ -24,6 +24,20 @@ describe('mensajes de validación en español claro', () => {
     expect(mensajeDe(z.number().max(5), 9)).toBe('Debe ser 5 o menos.');
   });
 
+  it('un decimal donde va un entero, o un dato de otro tipo, no sale con palabras técnicas', () => {
+    expect(mensajeDe(z.number().int(), 1.5)).toBe('Escriba un número entero.');
+    expect(mensajeDe(z.coerce.number(), 'abc')).toBe('Escriba un número.');
+    expect(mensajeDe(z.string(), null)).toBe('Campo obligatorio.');
+    expect(mensajeDe(z.string(), 5)).toBe('El dato no tiene la forma esperada.');
+    expect(mensajeDe(z.enum(['a', 'b']), 'c')).toBe('Elija una de las opciones de la lista.');
+    expect(mensajeDe(z.uuid(), 'x')).toBe('Elija una opción de la lista.');
+    expect(mensajeDe(z.string().regex(/^a$/), 'x')).toBe('Revise cómo está escrito.');
+  });
+
+  it('el mensaje propio del esquema manda', () => {
+    expect(mensajeDe(z.number().int('Diga cuántos.'), 1.5)).toBe('Diga cuántos.');
+  });
+
   it('lo que no tiene redacción propia usa la del idioma', () => {
     expect(mensajeDe(z.string().email(), 'x')).toBeDefined();
   });

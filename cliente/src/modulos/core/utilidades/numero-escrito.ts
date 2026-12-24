@@ -25,6 +25,14 @@ export const textoNormalizado = (escrito: string): string => {
   return `${signo}${entera || '0'}${fraccion ? `.${fraccion}` : ''}`;
 };
 
+/**
+ * El cero que falta antes del punto o la coma («.5» es «0.5»), sin tocar nada más: ninguna validación entiende un número
+ * que empieza en el punto.
+ */
+export const conCeroAntesDelPunto = (escrito: string): string => escrito.replace(/^(\s*-?)([.,]\d)/, '$10$2');
+
 /** El texto de la casilla: lo tecleado mientras sea lo que se entregó, o el valor si lo cambió el formulario. */
-export const textoDeLaCasilla = (valor: string | null | undefined, escrito: string): string =>
-  textoNormalizado(escrito) === valor ? escrito : (valor ?? '');
+export const textoDeLaCasilla = (
+  valor: string | null | undefined,
+  { escrito, entrega }: { escrito: string; entrega: (texto: string) => string },
+): string => (entrega(escrito) === valor ? escrito : (valor ?? ''));

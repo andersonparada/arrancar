@@ -59,6 +59,7 @@ function alElegirArchivo(): void {
         <CampoTexto
           v-model="edicion.total"
           :etiqueta="textos.total"
+          modo-de-entrada="decimal"
           requerido
           sin-correccion
           placeholder="0.00"
