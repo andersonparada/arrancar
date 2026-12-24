@@ -36,6 +36,8 @@ export interface LineaPlanificada {
   alternativa?: { rol: RolDeCuenta; llave?: string | null };
   /** La cuenta ya conocida (la que usó la partida de su origen o la que se deshace): no se busca por el rol. */
   cuentaId?: string;
+  /** Los documentos cuya partida corrige esta línea, en el orden en que se buscan (un recálculo de costo). */
+  corrigeA?: OrigenDePartida[];
   /**
    * Lo que la línea guarda cuando la cuenta ya es conocida y no es el `rol` de arriba (CT-ORI-m): los de la línea de
    * donde salió. `null`: la original no guardaba ninguno.

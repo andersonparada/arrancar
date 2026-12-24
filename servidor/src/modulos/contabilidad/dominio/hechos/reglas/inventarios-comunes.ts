@@ -79,3 +79,11 @@ type Cuenta = Omit<LineaPlanificada, 'debe' | 'haber'>;
 export function cargo(cuenta: Cuenta, monto: number): LineaPlanificada {
   return { ...cuenta, debe: Math.max(monto, 0), haber: Math.max(-monto, 0) };
 }
+
+/** La cuenta de lo que se corrige de esos documentos. La de inventario sigue el enlace de hoy: con ella se cuadra. */
+export function corrigiendo(cuenta: Cuenta, documentoIds: readonly string[]): Cuenta {
+  if (cuenta.rol === 'inventario') return cuenta;
+  const modulo = ORIGENES_DE_INVENTARIOS.documentos;
+  const corrigeA = [...new Set(documentoIds)].map((documentoId) => ({ modulo, documentoId }));
+  return { ...cuenta, corrigeA };
+}

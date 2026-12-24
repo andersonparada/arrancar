@@ -12,7 +12,14 @@ import type {
   PlanDeHecho,
 } from '../plan-de-hecho.js';
 import { glosaDe } from './glosas.js';
-import { cargo, gastoDelConcepto, ORIGENES_DE_INVENTARIOS, ReglaDeInventarios, tipoDe } from './inventarios-comunes.js';
+import {
+  cargo,
+  corrigiendo,
+  gastoDelConcepto,
+  ORIGENES_DE_INVENTARIOS,
+  ReglaDeInventarios,
+  tipoDe,
+} from './inventarios-comunes.js';
 import { cuentaDelDestino, MODULOS_QUE_ASIENTAN_SU_SALIDA } from './inventarios-destinos.js';
 import { planDeCambioDeCosto } from './inventarios-en-espera.js';
 import { partesDelGasto, segunLaCompra, segunLaNota, type Cargo } from './inventarios-entradas.js';
@@ -41,21 +48,24 @@ const partesDe = ({ renglones, repartos }: DatosDeCosto): Parte[] =>
   }));
 
 /** Lo que se queda en bodega y lo que ya salió, cada uno a su cuenta. */
-function lineasDelInventario(
-  { reparto }: Parte,
-  { evento, ajuste }: { evento: EventoParaRegla; ajuste: 'segun_destino' | 'costo_de_ventas' },
-): LineaPlanificada[] {
+interface Destinos {
+  evento: EventoParaRegla;
+  ajuste: 'segun_destino' | 'costo_de_ventas';
+  /** El documento del flete o la rebaja. */
+  documentoId: string;
+}
+
+function lineasDelInventario({ reparto }: Parte, { evento, ajuste, documentoId }: Destinos): LineaPlanificada[] {
   const tipo = tipoDe(reparto.tipoDeInventario, evento);
-  const salidas = (reparto.porSalida ?? []).map((salida) =>
-    cargo(cuentaDelDestino(salida, { evento, ajuste }), salida.montoCentavos),
-  );
+  const salidas = (reparto.porSalida ?? []).map((salida) => {
+    const cuenta = cuentaDelDestino(salida, { evento, ajuste });
+    return cargo(corrigiendo(cuenta, [salida.documentoId, documentoId]), salida.montoCentavos);
+  });
+  const sinSalida = { rol: 'costo_de_ventas' as const, llave: tipoDe(reparto.tipoDeLaEntrada ?? tipo, evento) };
   return [
     cargo({ rol: 'inventario', llave: tipo }, reparto.absorbidoCentavos),
     ...salidas,
-    cargo(
-      { rol: 'costo_de_ventas', llave: tipoDe(reparto.tipoDeLaEntrada ?? tipo, evento) },
-      reparto.sinSalidaCentavos ?? 0,
-    ),
+    cargo(corrigiendo(sinSalida, [documentoId]), reparto.sinSalidaCentavos ?? 0),
   ];
 }
 
@@ -121,7 +131,7 @@ export class ReglaDeCostoAjustado extends ReglaDeInventarios<DatosDeCosto> {
     const ajuste = datos.ajusteDeLoSalido ?? contexto.ajusteDeLoSalido;
     const partes = partesDe(datos);
     const lineas = partes.flatMap((parte) => [
-      ...lineasDelInventario(parte, { evento, ajuste }),
+      ...lineasDelInventario(parte, { evento, ajuste, documentoId: datos.documentoId }),
       ...contrapartida(parte, evento),
     ]);
     return planDeCambioDeCosto([partidaDelReparto(datos, { partes, lineas, evento })], {

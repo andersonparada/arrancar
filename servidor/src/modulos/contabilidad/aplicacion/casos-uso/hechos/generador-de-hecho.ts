@@ -4,6 +4,7 @@ import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import type { PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { HallazgoDeSalida } from '../../../dominio/hechos/salidas-de-la-puente.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
+import { CorrectorDelRecalculo } from './corrector-del-recalculo.js';
 import { CuentasDelOrigen } from './cuentas-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
@@ -48,6 +49,7 @@ export class GeneradorDeHecho {
   private readonly salidas: ResolutorDeSalidas;
   private readonly inversor: InversorDeSalida;
   private readonly altaPendiente: BuscadorDeAltaPendiente;
+  private readonly corrector: CorrectorDelRecalculo;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
     this.generador = new GeneradorDePartida(dependencias);
@@ -56,6 +58,7 @@ export class GeneradorDeHecho {
     this.salidas = new ResolutorDeSalidas(dependencias);
     this.inversor = new InversorDeSalida(dependencias);
     this.altaPendiente = new BuscadorDeAltaPendiente(dependencias);
+    this.corrector = new CorrectorDelRecalculo(dependencias);
   }
 
   /** @throws AltaPorContabilizar si una partida solo se arma sobre una vigente y el alta aún no se contabiliza. */
@@ -86,7 +89,8 @@ export class GeneradorDeHecho {
   private async completar(plan: PartidaPlanificada, hecho: Hecho): Promise<Resuelta> {
     if (plan.inversaDe) return this.inversor.completar(plan, hecho);
     if (plan.salidaDePuente) return this.salidas.completar(plan, hecho);
-    return { partida: await this.cuentasDelOrigen.aplicar(await this.resolutor.completar(plan, hecho)) };
+    const corregida = await this.corrector.completar(plan, hecho);
+    return { partida: await this.cuentasDelOrigen.aplicar(await this.resolutor.completar(corregida, hecho)) };
   }
 
   /** Un reproceso no repite la partida que este evento ya tiene (al rearmar las aperturas se conservan algunas). */

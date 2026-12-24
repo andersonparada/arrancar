@@ -6,7 +6,7 @@ import type {
 } from '../../../../core/contratos/inventarios.contratos.js';
 import type { ContextoDeReglas, EventoParaRegla, PartidaPlanificada, PlanDeHecho } from '../plan-de-hecho.js';
 import { glosaDe } from './glosas.js';
-import { cargo, ORIGENES_DE_INVENTARIOS, ReglaDeInventarios, tipoDe } from './inventarios-comunes.js';
+import { cargo, corrigiendo, ORIGENES_DE_INVENTARIOS, ReglaDeInventarios, tipoDe } from './inventarios-comunes.js';
 import { cuentaDelDestino, MODULOS_QUE_ASIENTAN_SU_SALIDA } from './inventarios-destinos.js';
 import { planDeCambioDeCosto } from './inventarios-en-espera.js';
 
@@ -47,10 +47,12 @@ function porDocumento<Cambio extends { documentoId: string; fecha?: string }>(
 function lineasDeLaDiferencia(d: DiferenciaDeSalidaEnEvento, evento: EventoParaRegla) {
   const tipo = tipoDe(d.tipoDeInventario, evento);
   const monto = d.diferenciaCentavos + d.residuoCentavos;
+  const propia = (cuenta: Parameters<typeof corrigiendo>[0]) => corrigiendo(cuenta, [d.documentoId]);
   if (d.tipoOriginal) {
-    return [cargo(inventarioDe(tipo), monto), cargo(ventasDe(tipoDe(d.tipoOriginal, evento)), -monto)];
+    return [cargo(inventarioDe(tipo), monto), cargo(propia(ventasDe(tipoDe(d.tipoOriginal, evento))), -monto)];
   }
-  return [cargo(cuentaDelDestino(d, { evento, ajuste: 'segun_destino' }), monto), cargo(inventarioDe(tipo), -monto)];
+  const destino = cuentaDelDestino(d, { evento, ajuste: 'segun_destino' });
+  return [cargo(propia(destino), monto), cargo(inventarioDe(tipo), -monto)];
 }
 
 interface PoliticasDelReparto {
@@ -62,19 +64,18 @@ interface PoliticasDelReparto {
 /** El cambio de un reparto: lo absorbido contra lo que ahora les toca a las salidas. */
 function lineasDelReparto(r: DiferenciaDeRepartoEnEvento, { evento, ajuste, producido }: PoliticasDelReparto) {
   const tipo = tipoDe(r.tipoDeInventario, evento);
-  const salidas = (r.porSalida ?? []).map((salida) =>
-    cargo(
-      cuentaDelDestino(salida, {
-        ...{ evento, ajuste, ajusteDeLoProducido: producido },
-        moduloQueAjusta: r.moduloDeOrigen ?? undefined,
-      }),
-      salida.montoCentavos,
-    ),
-  );
+  const salidas = (r.porSalida ?? []).map((salida) => {
+    const cuenta = cuentaDelDestino(salida, {
+      ...{ evento, ajuste, ajusteDeLoProducido: producido },
+      moduloQueAjusta: r.moduloDeOrigen ?? undefined,
+    });
+    return cargo(corrigiendo(cuenta, [salida.documentoId, r.documentoId]), salida.montoCentavos);
+  });
+  const sinSalida = corrigiendo(ventasDe(tipoDe(r.tipoDeLaEntrada ?? tipo, evento)), [r.documentoId]);
   return [
     cargo(inventarioDe(tipo), r.diferenciaAbsorbidoCentavos),
     ...salidas,
-    cargo(ventasDe(tipoDe(r.tipoDeLaEntrada ?? tipo, evento)), r.sinSalidaCentavos ?? 0),
+    cargo(sinSalida, r.sinSalidaCentavos ?? 0),
   ];
 }
 
