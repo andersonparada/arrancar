@@ -6,6 +6,7 @@ const tarjeta = (id: string, datos: Partial<cambios.TarjetaComparable> = {}): ca
   formaDeLaborId: 'corte',
   textoDelLugar: null,
   cadaUnoEnLoSuyo: false,
+  generalElegido: false,
   orden: 1,
   modoDeCantidad: 'por_persona',
   totalDelGrupo: null,
@@ -55,6 +56,16 @@ describe('tarjetas al corregir', () => {
     expect(cambiadas.map(({ id }) => id)).toEqual(['t1']);
     expect(agregadas.map(({ id }) => id)).toEqual(['n2']);
     expect(retiradas).toEqual(['t2']);
+  });
+
+  it('escoger «Trabajo general» conserva la fila y la marca como cambiada', () => {
+    const { cambiadas, agregadas } = cambios.emparejarTarjetas(
+      [tarjeta('t1')],
+      [tarjeta('n1', { generalElegido: true })],
+    );
+
+    expect(cambiadas).toEqual([expect.objectContaining({ id: 't1', generalElegido: true })]);
+    expect(agregadas).toEqual([]);
   });
 
   it('con dos iguales, cada una conserva la de su orden', () => {

@@ -79,10 +79,10 @@ export class CorreccionDeDiasDrizzle implements puertos.CorreccionDeDias {
     return anuladas.length;
   }
 
-  async cambiarTarjeta({ id, orden, modoDeCantidad, totalDelGrupo }: FilaDeTarjeta): Promise<void> {
+  async cambiarTarjeta({ id, orden, modoDeCantidad, totalDelGrupo, generalElegido }: FilaDeTarjeta): Promise<void> {
     await transaccionEnCurso()
       .update(tarjetasDelDia)
-      .set({ orden, modoDeCantidad, totalDelGrupo })
+      .set({ orden, modoDeCantidad, totalDelGrupo, generalElegido })
       .where(eq(tarjetasDelDia.id, id));
   }
 

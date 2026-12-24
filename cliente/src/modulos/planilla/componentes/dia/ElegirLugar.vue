@@ -60,7 +60,7 @@ const donde = computed({
       class="flex flex-wrap items-center justify-between gap-2 text-sm"
     >
       <p>{{ textoDeLaCerrada }}</p>
-      <BotonBase variante="fantasma" pequeno @click="lugar.elegirSiembra(tarjeta, null)">
+      <BotonBase variante="fantasma" pequeno @click="lugar.dejarSinSiembra(tarjeta)">
         Dejar como trabajo general
       </BotonBase>
     </div>

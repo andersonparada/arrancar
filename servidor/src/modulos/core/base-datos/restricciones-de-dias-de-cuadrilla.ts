@@ -19,7 +19,7 @@ export const RESTRICCIONES_DE_DIAS_DE_CUADRILLA: Readonly<Record<string, Restric
     'motivo_de_anulacion',
   ),
   'planilla.asistencias_del_dia': soloCambia('vigente', 'sin_trabajo_asignado'),
-  'planilla.tarjetas_del_dia': soloCambia('vigente', 'orden', 'modo_de_cantidad', 'total_del_grupo'),
+  'planilla.tarjetas_del_dia': soloCambia('vigente', 'orden', 'modo_de_cantidad', 'total_del_grupo', 'general_elegido'),
   'planilla.renglones_del_dia': soloCambia(
     'vigente',
     'precio',

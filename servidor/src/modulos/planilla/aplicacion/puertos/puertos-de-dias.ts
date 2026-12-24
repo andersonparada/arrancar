@@ -48,6 +48,8 @@ export interface FilaDeTarjeta extends FilaDelDetalle {
   /** `cultivos` si es de una siembra; va junto con `lugar`. */
   moduloDeRubro: 'cultivos' | null;
   lugar: LugarDeTarjeta | null;
+  /** Quien anotó escogió «Trabajo general» pudiendo elegir siembra: solo eso se propone como general. */
+  generalElegido: boolean;
 }
 
 export interface FilaDeRenglon extends FilaDelDetalle {
@@ -204,11 +206,6 @@ export interface CantidadesDeAntes {
   fecha: string;
 }
 
-export interface TarjetasDelUltimoDia {
-  fecha: string | null;
-  tarjetas: TarjetaDeLaPantalla[];
-}
-
 export type FormaPropuesta = Omit<FormaDeLaPantalla, 'tienePrecio' | 'enSiembra' | 'antes'> & {
   usaJornalDeLaPersona: boolean;
   laborId: string;
@@ -224,7 +221,7 @@ export interface ConsultasDeLaPropuesta {
   /** Lo mayor anotado por forma a destajo desde `desde` y antes de la fecha, para avisar de una cantidad rara. */
   cantidadesDeAntes(de: CuadrillaDeLaPropuesta, desde: string): Promise<Map<string, CantidadesDeAntes>>;
   /** Las labores del último día que tuvo labores, sin cantidades ni horas y sin las formas inactivas. */
-  tarjetas(de: CuadrillaDeLaPropuesta): Promise<TarjetasDelUltimoDia>;
+  tarjetas(de: CuadrillaDeLaPropuesta): Promise<TarjetaDeLaPantalla[]>;
   /** Las formas activas de labores activas, sin precios. */
   formas(): Promise<FormaPropuesta[]>;
   diasEntre(de: CuadrillaDeLaPropuesta, desde: string): Promise<{ fecha: string; diaId: string }[]>;

@@ -18,25 +18,16 @@ export async function lugaresDeLaPantalla(
   return cultivos.lugares(operador, { localidadId, fecha });
 }
 
-/** Las labores de una siembra que ya no está abierta no se proponen (§8.3); con Cultivos apagado, van sin lugar. */
+/**
+ * Las labores de una siembra que ya no está abierta no se proponen (§8.3). Con Cultivos apagado van sin lugar y sin la
+ * marca de trabajo general: al encenderlo se vuelve a preguntar.
+ */
 export function tarjetasQueSeProponen(
   tarjetas: dto.TarjetaDeLaPantalla[],
   { siembras, apagado }: LugaresDeLaPantalla,
 ): dto.TarjetaDeLaPantalla[] {
-  if (apagado) return tarjetas.map(({ lugar: _, ...tarjeta }) => tarjeta);
+  if (apagado) return tarjetas.map(({ lugar: _, general: __, ...tarjeta }) => tarjeta);
   return tarjetas.filter(({ lugar }) => !lugar || siembras.some(({ cicloId }) => cicloId === lugar.cicloId));
-}
-
-/** Si aquel día había siembras donde anotar, lo que quedó sin lugar fue trabajo general: no se vuelve a preguntar. */
-export async function marcarLasGenerales(
-  dependencias: DependenciasDeDias,
-  operador: Operador,
-  { tarjetas, consulta }: { tarjetas: dto.TarjetaDeLaPantalla[]; consulta: dto.ConsultaDeLaPantalla },
-): Promise<dto.TarjetaDeLaPantalla[]> {
-  if (!tarjetas.some(({ lugar }) => !lugar)) return tarjetas;
-  const { siembras } = await lugaresDeLaPantalla(dependencias, operador, consulta);
-  if (!siembras.length) return tarjetas;
-  return tarjetas.map((t) => (t.lugar ? t : { ...t, general: true as const }));
 }
 
 /** Su costo no es de campo: el día no la anota en una siembra (§5.1). */

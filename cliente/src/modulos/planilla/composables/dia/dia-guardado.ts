@@ -66,6 +66,7 @@ function tarjetaGuardada(
     dondeTexto: guardada.dondeTexto ?? '',
     // Se reenvía tal cual: sin él, el servidor toma la labor como trabajo general y anula la de Cultivos.
     ...(guardada.lugar ? { lugar: guardada.lugar } : {}),
+    ...(guardada.general ? { general: true as const } : {}),
     modo: guardada.modoDeCantidad ?? 'por_persona',
     total: sinCerosDeSobra(guardada.totalDelGrupo),
     renglones: guardada.renglones.map((r) => ({

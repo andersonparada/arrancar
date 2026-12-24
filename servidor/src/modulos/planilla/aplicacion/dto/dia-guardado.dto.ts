@@ -34,6 +34,8 @@ export interface TarjetaDelDiaGuardado {
   dondeTexto: string | null;
   /** Solo en una labor de una siembra: se reenvía tal cual al corregir. */
   lugar?: LugarDeTarjeta;
+  /** Se escogió «Trabajo general» habiendo siembras: se reenvía al corregir. */
+  general?: true;
   modoDeCantidad: dia.ModoDeCantidad | null;
   totalDelGrupo: string | null;
   cadaUnoEnLoSuyo: boolean;

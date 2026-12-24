@@ -44,7 +44,7 @@ export interface TarjetaDeLaPantalla {
   orden: number;
   dondeTexto: string | null;
   lugar?: LugarDeTarjeta;
-  /** Aquel día quedó como trabajo general, pudiendo elegir siembra. */
+  /** Aquel día, pudiendo elegir siembra, se escogió «Trabajo general». */
   general?: true;
   modoDeCantidad: ModoDeCantidad | null;
   cadaUnoEnLoSuyo: boolean;
@@ -108,6 +108,8 @@ export interface TarjetaDelEnvio {
   orden: number;
   dondeTexto: string | null;
   lugar?: LugarDelEnvio;
+  /** Se escogió «Trabajo general» habiendo siembras. */
+  general?: true;
   modoDeCantidad: ModoDeCantidad | null;
   totalDelGrupo: string | null;
   cadaUnoEnLoSuyo: boolean;
@@ -174,6 +176,8 @@ export interface TarjetaGuardada {
   descripcion: string;
   dondeTexto: string | null;
   lugar?: LugarDeTarjeta;
+  /** Se escogió «Trabajo general» habiendo siembras. */
+  general?: true;
   modoDeCantidad: ModoDeCantidad | null;
   totalDelGrupo: string | null;
   renglones: { persona: string; parte: string; horas: string | null; cantidad: string | null; pendiente: boolean }[];

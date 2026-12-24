@@ -31,6 +31,29 @@ const cuerpo = (fecha: string, personas: string[], tarjetas: unknown[]) =>
 const vigentes = async (fecha: string) =>
   (await cultivos.laboresDeCultivos(e.cuenta.empresaId, fecha)).filter((l) => l.estado === 'vigente');
 
+const pantallaDe = async (fecha: string) => {
+  const consulta = `cuadrillaId=${e.cuadrillaId}&localidadId=${e.escenario.localidadId}&fecha=${fecha}`;
+  return (await e.cuenta.propietario.get(`${dias.RUTA_DE_DIAS}/pantalla?${consulta}`)).cuerpo;
+};
+
+/** Trae desde Cultivos un tipo de labor con el nombre de la labor de esa forma, para que quede enlazada. */
+async function enlazarConCultivos(formaDeLaborId: string) {
+  const { cuerpo: labores } = await e.cuenta.propietario.get('/api/planilla/labores');
+  const { nombre } = labores.find((l: { formas: { id: string }[] }) => l.formas.some((f) => f.id === formaDeLaborId));
+  const rubro = await e.cuenta.propietario.post('/api/cultivos/rubros', { nombre: 'Otra', orden: 3, activo: true });
+  const tipo = await e.cuenta.propietario.post('/api/cultivos/tipos-de-labor', {
+    nombre,
+    rubroId: rubro.cuerpo.id,
+    aplicaInsumos: false,
+    esCosecha: false,
+    esTransformacion: false,
+    activo: true,
+  });
+  expect(tipo.estado, JSON.stringify(tipo.cuerpo)).toBe(201);
+  const traidas = await e.cuenta.propietario.post('/api/planilla/labores/traer-de-cultivos', {});
+  expect(traidas.cuerpo.enlazadas, JSON.stringify(traidas.cuerpo)).toBe(1);
+}
+
 const diasAnotados = (fecha: string) =>
   comoPropietario('select id from planilla.dias_de_cuadrilla where empresa_id = $1 and fecha = $2', [
     e.cuenta.empresaId,
@@ -168,18 +191,41 @@ describe('El día de la cuadrilla con Cultivos', () => {
     expect(sinIgss.cuerpo.filas).toEqual([]);
   });
 
-  it('la labor general de ayer se propone como general, sin volver a preguntar', async () => {
+  it('el «Trabajo general» que se escogió se propone como general, sin volver a preguntar', async () => {
     const [uno, dos] = e.gente as [string, string];
-    const general = dias.tarjeta(e.deshije, [dos], { orden: 2 });
+    const general = dias.tarjeta(e.deshije, [dos], { orden: 2, general: true });
     await guardado(e.cuenta.propietario, cuerpo('2026-05-20', [uno, dos], [enElLote([uno]), general]));
-    const consulta = `cuadrillaId=${e.cuadrillaId}&localidadId=${e.escenario.localidadId}&fecha=2026-05-21`;
 
-    const { cuerpo: pantalla } = await e.cuenta.propietario.get(`${dias.RUTA_DE_DIAS}/pantalla?${consulta}`);
+    const pantalla = await pantallaDe('2026-05-21');
 
     expect(pantalla.tarjetas).toEqual([
       expect.objectContaining({ lugar: expect.any(Object) }),
       expect.objectContaining({ general: true }),
     ]);
+  });
+
+  it('lo anotado sin estar la labor enlazada no se da por general; al escogerlo al corregir, sí', async () => {
+    const [uno] = e.gente as [string];
+    const sinEnlace = dias.tarjeta(e.formas.porDia, [uno]);
+    const envio = cuerpo('2026-05-22', [uno], [sinEnlace]);
+    const { diaId } = await guardado(e.cuenta.propietario, envio);
+
+    await enlazarConCultivos(e.formas.porDia);
+    const despues = await pantallaDe('2026-05-23');
+
+    expect(despues.formas.find((f: { formaDeLaborId: string }) => f.formaDeLaborId === e.formas.porDia).enSiembra).toBe(
+      true,
+    );
+    expect(despues.tarjetas).toHaveLength(1);
+    expect(despues.tarjetas[0]).not.toHaveProperty('general');
+
+    const escogida = { tarjetas: [{ ...sinEnlace, general: true }], motivo: 'Sí fue trabajo general' };
+    const corregido = await corregir(e.cuenta.propietario, diaId, correccion(envio, escogida));
+
+    expect(corregido.estado, JSON.stringify(corregido.cuerpo)).toBe(200);
+    const { cuerpo: dia } = await e.cuenta.propietario.get(`${dias.RUTA_DE_DIAS}/${diaId}`);
+    expect(dia.tarjetas).toEqual([expect.objectContaining({ general: true })]);
+    expect((await pantallaDe('2026-05-23')).tarjetas).toEqual([expect.objectContaining({ general: true })]);
   });
 
   it('con Cultivos apagado no deja corregir la labor de una siembra, y lo demás sigue funcionando', async () => {
@@ -204,5 +250,17 @@ describe('El día de la cuadrilla con Cultivos', () => {
     const { cuerpo: pantalla } = await e.cuenta.propietario.get(`${dias.RUTA_DE_DIAS}/pantalla?${consulta}`);
     expect(pantalla.tarjetas).toHaveLength(1);
     expect(pantalla.tarjetas[0]).not.toHaveProperty('lugar');
+
+    // Apagado tampoco se arrastra lo que se había escogido el 22.
+    expect((await pantallaDe('2026-05-24')).tarjetas[0]).not.toHaveProperty('general');
+
+    // Lo guardado apagado (el 18) no lo escogió nadie como trabajo general: al encenderlo se vuelve a preguntar.
+    const encendido = await entorno.soporte.put(`/api/plataforma/cuentas/${e.cuenta.cuentaId}/modulos/cultivos`);
+    expect(encendido.estado, JSON.stringify(encendido.cuerpo)).toBeLessThan(300);
+    const alVolver = await pantallaDe('2026-05-19');
+    expect(alVolver.siembras).toHaveLength(1);
+    expect(alVolver.tarjetas).toHaveLength(1);
+    expect(alVolver.tarjetas[0]).not.toHaveProperty('general');
+    expect(alVolver.tarjetas[0]).not.toHaveProperty('lugar');
   });
 });

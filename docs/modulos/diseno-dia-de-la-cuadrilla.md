@@ -2079,7 +2079,9 @@ el «desde cero» medido no lo incluye.
   contrató después del último día con gente sale sin marcar («Nuevo en la finca»). En ambos, un toque dice «Vino». Sustituye lo que
   §8.3 proponía. Recomendación del agrónomo (pregunta 1); **la confirma `representante-del-usuario`**.
 - Las labores propuestas son las del último día **que tuvo labores**. Con Cultivos apagado vienen sin lugar. La que ayer quedó
-  general (habiendo siembras ese día) vuelve como «Trabajo general» y no pregunta.
+  como «Trabajo general» **escogido** (habiendo siembras y con la labor enlazada) vuelve así y no pregunta. La tarjeta lo guarda
+  (`tarjetas_del_dia.general_elegido`, migración 0125): no se deduce de que no tenga lugar, porque pudo anotarse sin enlace, con
+  Cultivos apagado o antes de registrar la siembra; en esos casos se pregunta.
 - La barra compara con quienes **vinieron de verdad** el último día con gente, en gris debajo de la cuenta.
 - **Cantidad rara:** más de 3 veces lo mayor de esa labor en la cuadrilla en 30 días (por persona, o el total del grupo); sin
   historia, por persona, más de 5 veces la mediana del grupo, desde 3 cantidades. Pregunta, no impide.
@@ -2243,8 +2245,9 @@ Decisiones:
   y no se guarda hasta elegir la siembra o «Trabajo general» (un toque). No se adivina por la labor anterior.
 - El **lote** se ofrece solo si la siembra tiene más de uno. La propuesta repite la siembra y el lote de la última vez.
   Si la tarjeta propuesta no los trae y la labor hoy se anota en siembras (con siembras abiertas), dice «Falta decir dónde»
-  aunque haya una sola: la pantalla no distingue el trabajo general de lo anotado antes de poder elegir siembra. La tarjeta
-  cerrada dice «Trabajo general» cuando así se eligió.
+  aunque haya una sola, salvo que aquel día se haya **escogido** «Trabajo general» entre las siembras: el envío lo dice
+  (`general: true`), se guarda, se reenvía al corregir y va en el borrador. Sin esa marca no se distingue el trabajo general de lo
+  anotado antes de poder elegir siembra. La tarjeta cerrada dice «Trabajo general» cuando así se eligió.
 - La siembra y el lote son **fichas** (radios de verdad, con teclado), por nombre; dos con el mismo nombre llevan su código.
 - `lugar` se reenvía siempre al corregir, aunque la siembra esté cerrada o Cultivos apagado. En el borrador, `lugar` con `cicloId`
   nulo y sin `lugares` dice que todavía falta elegir.

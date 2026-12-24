@@ -36,6 +36,7 @@ const tarjetaDe = (tarjeta: filas.FilaDeTarjeta, { nombres, detalle }: DiaLeido)
   descripcion: tarjeta.descripcion,
   dondeTexto: tarjeta.textoDelLugar,
   ...(tarjeta.lugar ? { lugar: tarjeta.lugar } : {}),
+  ...(tarjeta.generalElegido ? { general: true as const } : {}),
   modoDeCantidad: tarjeta.modoDeCantidad,
   totalDelGrupo: tarjeta.totalDelGrupo,
   cadaUnoEnLoSuyo: tarjeta.cadaUnoEnLoSuyo,

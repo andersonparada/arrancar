@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, exists, lt } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { TarjetaDeLaPantalla } from '../../aplicacion/dto/dia-de-cuadrilla.dto.js';
-import type { CuadrillaDeLaPropuesta, TarjetasDelUltimoDia } from '../../aplicacion/puertos/puertos-de-dias.js';
+import type { CuadrillaDeLaPropuesta } from '../../aplicacion/puertos/puertos-de-dias.js';
 import { diasDeCuadrilla } from './dias-de-cuadrilla.tablas.js';
 import { formasDeLabor, labores } from './labores.tablas.js';
 import { renglonesDelDia, tarjetasDelDia } from './tarjetas-del-dia.tablas.js';
@@ -16,7 +16,7 @@ async function ultimoDia({ cuadrillaId, localidadId, fecha }: CuadrillaDeLaPropu
     .innerJoin(renglonesDelDia, and(eq(renglonesDelDia.tarjetaId, t.id), eq(renglonesDelDia.vigente, true)))
     .where(and(eq(t.diaId, d.id), eq(t.vigente, true)));
   const [fila] = await transaccionEnCurso()
-    .select({ id: d.id, fecha: d.fecha })
+    .select({ id: d.id })
     .from(d)
     .where(
       and(
@@ -29,7 +29,7 @@ async function ultimoDia({ cuadrillaId, localidadId, fecha }: CuadrillaDeLaPropu
     )
     .orderBy(desc(d.fecha))
     .limit(1);
-  return fila ?? null;
+  return fila?.id ?? null;
 }
 
 /** Una fila por persona en cada tarjeta vigente cuya labor y forma siguen activas. */
@@ -42,6 +42,7 @@ function filasDe(diaId: string) {
       orden: t.orden,
       dondeTexto: t.textoDelLugar,
       lugar: t.lugar,
+      generalElegido: t.generalElegido,
       modoDeCantidad: t.modoDeCantidad,
       cadaUnoEnLoSuyo: t.cadaUnoEnLoSuyo,
       persona: renglonesDelDia.trabajadorId,
@@ -55,15 +56,17 @@ function filasDe(diaId: string) {
 }
 
 /** Las labores del último día, con su gente y sin cantidades. */
-export async function tarjetasDelUltimoDia(de: CuadrillaDeLaPropuesta): Promise<TarjetasDelUltimoDia> {
+export async function tarjetasDelUltimoDia(de: CuadrillaDeLaPropuesta): Promise<TarjetaDeLaPantalla[]> {
   const dia = await ultimoDia(de);
-  if (!dia) return { fecha: null, tarjetas: [] };
+  if (!dia) return [];
   const tarjetas = new Map<string, TarjetaDeLaPantalla>();
-  for (const { id, persona, lugar, ...tarjeta } of await filasDe(dia.id)) {
+  for (const { id, persona, lugar, generalElegido, ...tarjeta } of await filasDe(dia)) {
     // Con lugar, el texto no se propone: lo arma Cultivos al anotar.
-    const actual = tarjetas.get(id) ?? { ...tarjeta, ...(lugar ? { lugar, dondeTexto: null } : {}), personas: [] };
+    const enLugar = lugar ? { lugar, dondeTexto: null } : {};
+    const general = generalElegido ? { general: true as const } : {};
+    const actual = tarjetas.get(id) ?? { ...tarjeta, ...enLugar, ...general, personas: [] };
     actual.personas.push(persona);
     tarjetas.set(id, actual);
   }
-  return { fecha: dia.fecha, tarjetas: [...tarjetas.values()] };
+  return [...tarjetas.values()];
 }

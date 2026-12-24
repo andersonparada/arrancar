@@ -7,7 +7,15 @@ import { diaGuardadoDePrueba } from './dia-guardado.soporte';
 import * as edicion from './edicion-del-dia';
 import { contenidoDelDia } from './envio-del-dia';
 import { queImpideGuardar } from './impedimentos-del-dia';
-import { elegirLote, elegirSiembra, mismoLugar, opcionesDeSiembra, textoDelLugar } from './lugar-del-dia';
+import {
+  dejarSinSiembra,
+  elegirLote,
+  elegirSiembra,
+  lugarDelBorrador,
+  mismoLugar,
+  opcionesDeSiembra,
+  textoDelLugar,
+} from './lugar-del-dia';
 import { CORTE, pantallaDePrueba } from './pantalla-de-prueba.soporte';
 import { porId } from './reglas-del-dia';
 
@@ -101,6 +109,14 @@ describe('el lugar al corregir y en el borrador', () => {
     expect(contenidoDelDia({ dia, formas: porId([CORTE]) }).tarjetas[0]!.lugar).toEqual(lugar);
   });
 
+  it('al corregir se reenvía el «Trabajo general» escogido', () => {
+    const conGeneral = diaGuardadoDePrueba();
+    conGeneral.tarjetas[0]!.general = true;
+    const dia = diaGuardadoEnEdicion(pantallaDePrueba(), conGeneral);
+
+    expect(contenidoDelDia({ dia, formas: porId([CORTE]) }).tarjetas[0]).toMatchObject({ general: true });
+  });
+
   it('la propuesta repite la siembra de la última vez', () => {
     const pantalla = pantallaDePrueba();
     pantalla.tarjetas[0]!.lugar = lugar;
@@ -120,6 +136,42 @@ describe('el lugar al corregir y en el borrador', () => {
     expect(queImpideGuardar({ dia, formas })).toBeNull();
     expect(textoDelLugar(tarjeta, [MAIZ], true)).toBe('Trabajo general: Lote 3');
     expect(enviada(dia)).toMatchObject({ dondeTexto: 'Lote 3' });
+  });
+
+  it('el «Trabajo general» que se escogió se propone, no pregunta y vuelve a viajar como escogido', () => {
+    const pantalla = { ...pantallaDePrueba(), formas: [EN_SIEMBRA], siembras: [MAIZ] };
+    pantalla.tarjetas[0]!.general = true;
+
+    const dia = edicion.diaPropuesto(pantalla);
+
+    expect(dia.tarjetas[0]!.faltaElLugar).toBeUndefined();
+    expect(queImpideGuardar({ dia, formas })).toBeNull();
+    expect(enviada(dia)).toMatchObject({ general: true });
+  });
+
+  it('solo cuenta como escogido lo que se toca entre las siembras, y el borrador lo conserva', () => {
+    const pantalla = { ...pantallaDePrueba(), formas: [EN_SIEMBRA], siembras: [MAIZ] };
+    const dia = edicion.diaPropuesto(pantalla);
+    const tarjeta = dia.tarjetas[0]!;
+    expect(enviada(dia)).not.toHaveProperty('general');
+
+    elegirSiembra(tarjeta, null);
+    expect(enviada(dia)).toMatchObject({ general: true });
+    expect(lugarDelBorrador(enviada(dia)!)).toEqual({ general: true });
+
+    elegirSiembra(tarjeta, 'maiz');
+    expect(enviada(dia)).not.toHaveProperty('general');
+
+    dejarSinSiembra(tarjeta);
+    expect(enviada(dia)).not.toHaveProperty('general');
+    expect(enviada(dia)).not.toHaveProperty('lugar');
+  });
+
+  it('sin siembras donde anotar no se arrastra lo que antes se había escogido', () => {
+    const pantalla = { ...pantallaDePrueba(), formas: [EN_SIEMBRA] };
+    pantalla.tarjetas[0]!.general = true;
+
+    expect(enviada(edicion.diaPropuesto(pantalla))).not.toHaveProperty('general');
   });
 
   it('sin siembras abiertas, o si la labor no se anota en ellas, la propuesta no pregunta dónde', () => {

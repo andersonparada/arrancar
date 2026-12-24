@@ -20,6 +20,7 @@ type ColumnasDeTarjeta = ColumnasDeUbicacion &
     | 'moduloDeRubro'
     | 'lugar'
     | 'textoDelLugar'
+    | 'generalElegido'
     | 'vigente'
   >;
 
@@ -32,6 +33,7 @@ const reglasDeCantidad = (t: ColumnasDeTarjeta) => [
     'tarjetas_del_dia_lugar_valido',
     sql`(${t.moduloDeRubro} is null) = (${t.lugar} is null) and (${t.moduloDeRubro} is null or ${t.moduloDeRubro} = 'cultivos')`,
   ),
+  check('tarjetas_del_dia_general_valido', sql`not (${t.generalElegido} and ${t.lugar} is not null)`),
   check(
     'tarjetas_del_dia_textos_validos',
     sql`char_length(${t.descripcion}) between 1 and 200 and ${textoRecortado(t.textoDelLugar, 120)}`,

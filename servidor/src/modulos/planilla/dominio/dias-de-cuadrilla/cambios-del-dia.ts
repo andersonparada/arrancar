@@ -7,6 +7,7 @@ export interface TarjetaComparable {
   formaDeLaborId: string;
   textoDelLugar: string | null;
   lugar?: LugarDeTarjeta | null;
+  generalElegido: boolean;
   cadaUnoEnLoSuyo: boolean;
   orden: number;
   modoDeCantidad: string | null;
@@ -45,13 +46,16 @@ const llaveDe = ({ formaDeLaborId, textoDelLugar, lugar, cadaUnoEnLoSuyo }: Tarj
   JSON.stringify([formaDeLaborId, lugar ? llaveDelLugar(lugar) : textoDelLugar, cadaUnoEnLoSuyo]);
 
 const mismosDatos = (a: TarjetaComparable, b: TarjetaComparable) =>
-  a.orden === b.orden && a.modoDeCantidad === b.modoDeCantidad && numero(a.totalDelGrupo) === numero(b.totalDelGrupo);
+  a.orden === b.orden &&
+  a.modoDeCantidad === b.modoDeCantidad &&
+  numero(a.totalDelGrupo) === numero(b.totalDelGrupo) &&
+  a.generalElegido === b.generalElegido;
 
 export interface CambiosDeTarjetas<T> {
   /** Las escritas, en su orden, con el identificador de la fila que conservan. */
   escritas: T[];
   agregadas: T[];
-  /** Las que conservan su fila pero cambian de orden o de total. */
+  /** Las que conservan su fila pero cambian de orden, de total o de la marca de trabajo general. */
   cambiadas: T[];
   retiradas: string[];
 }

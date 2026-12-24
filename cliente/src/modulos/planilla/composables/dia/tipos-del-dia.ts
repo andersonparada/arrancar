@@ -43,6 +43,8 @@ export interface TarjetaEnEdicion {
   lugar?: api.LugarDeTarjeta;
   /** Hay varias siembras y todavía no se ha dicho cuál (o que fue trabajo general). */
   faltaElLugar?: boolean;
+  /** Se escogió «Trabajo general» habiendo siembras: solo así se propone otro día sin preguntar. */
+  general?: true;
   modo: api.ModoDeCantidad;
   total: string;
   renglones: RenglonEnEdicion[];

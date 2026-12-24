@@ -99,7 +99,7 @@ export interface TarjetaDeLaPantalla {
   dondeTexto: string | null;
   /** La siembra y el lote con que se anotó; solo si la siembra sigue abierta. */
   lugar?: LugarDeTarjeta;
-  /** Aquel día se pudo elegir siembra y quedó como trabajo general. */
+  /** Aquel día, pudiendo elegir siembra, se escogió «Trabajo general». */
   general?: true;
   modoDeCantidad: ModoDeCantidad | null;
   cadaUnoEnLoSuyo: boolean;

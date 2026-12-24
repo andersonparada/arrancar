@@ -7,7 +7,6 @@ import { filasDePersonas } from './filas-de-personas.js';
 import {
   formaDeLaPantalla,
   lugaresDeLaPantalla,
-  marcarLasGenerales,
   tarjetasQueSeProponen,
   type LugaresDeLaPantalla,
 } from './siembras-de-la-pantalla.js';
@@ -41,7 +40,7 @@ export class PrepararDiaDeCuadrilla {
       const { consultas } = this.dependencias;
       const anotado = await consultas.anotado(cuadrillaId, localidadId, fecha);
       const lugares = await lugaresDeLaPantalla(this.dependencias, operador, consulta);
-      const { tarjetas, fechaDeLasTarjetas, ...personas } = await this.conElBorrador(operador, de);
+      const { tarjetas, ...personas } = await this.conElBorrador(operador, de);
       return {
         cuadrilla: { id: cuadrillaId, nombre: cuadrilla.nombre },
         localidadId,
@@ -49,7 +48,7 @@ export class PrepararDiaDeCuadrilla {
         diaId: anotado?.id ?? null,
         hayJornada: await consultas.hayJornada(cuadrillaId, localidadId, fecha),
         ...personas,
-        tarjetas: await this.tarjetas(operador, { consulta, tarjetas, fecha: fechaDeLasTarjetas, lugares }),
+        tarjetas: tarjetasQueSeProponen(tarjetas, lugares),
         ultimoConGente: await this.ultimoConGente(de, personas.personas),
         ...(lugares.siembras.length > 0 ? { siembras: lugares.siembras } : {}),
         formas: await this.formas(de, lugares),
@@ -67,9 +66,7 @@ export class PrepararDiaDeCuadrilla {
   private async personasYTarjetas(
     de: CuadrillaDeLaPropuesta,
     enElBorrador: string[],
-  ): Promise<
-    Pick<dto.PantallaDelDiaDto, 'personas' | 'omitidas' | 'tarjetas'> & { fechaDeLasTarjetas: string | null }
-  > {
+  ): Promise<Pick<dto.PantallaDelDiaDto, 'personas' | 'omitidas' | 'tarjetas'>> {
     const propuestas = await this.dependencias.propuesta.personas(de);
     const yaPropuestas = new Set(propuestas.map(({ trabajadorId }) => trabajadorId));
     // Quien se agregó buscando tiene que volver a la lista para recuperar el borrador.
@@ -77,9 +74,8 @@ export class PrepararDiaDeCuadrilla {
     propuestas.push(...agregadas.map((trabajadorId) => ({ trabajadorId, prestado: true, contratado: true })));
     const { personas, omitidas } = await filasDePersonas(this.dependencias, propuestas, de.fecha);
     const enLaLista = new Set(personas.map(({ trabajadorId }) => trabajadorId));
-    const { tarjetas, fecha } = await this.dependencias.propuesta.tarjetas(de);
+    const tarjetas = await this.dependencias.propuesta.tarjetas(de);
     return {
-      fechaDeLasTarjetas: fecha,
       personas,
       omitidas,
       tarjetas: tarjetas.map((t) => ({ ...t, personas: t.personas.filter((id) => enLaLista.has(id)) })),
@@ -94,21 +90,6 @@ export class PrepararDiaDeCuadrilla {
     const ultimo = await this.dependencias.propuesta.ultimoConGente(de);
     const enLaLista = new Set(lista.map(({ trabajadorId }) => trabajadorId));
     return ultimo && { ...ultimo, personas: ultimo.personas.filter((id) => enLaLista.has(id)) };
-  }
-
-  private async tarjetas(
-    operador: Operador,
-    de: {
-      consulta: dto.ConsultaDeLaPantalla;
-      tarjetas: dto.TarjetaDeLaPantalla[];
-      fecha: string | null;
-      lugares: LugaresDeLaPantalla;
-    },
-  ): Promise<dto.TarjetaDeLaPantalla[]> {
-    const propuestas = tarjetasQueSeProponen(de.tarjetas, de.lugares);
-    if (!de.fecha || de.lugares.apagado) return propuestas;
-    const consulta = { ...de.consulta, fecha: de.fecha };
-    return marcarLasGenerales(this.dependencias, operador, { tarjetas: propuestas, consulta });
   }
 
   private async borrador(

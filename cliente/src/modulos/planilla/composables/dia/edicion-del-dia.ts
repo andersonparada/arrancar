@@ -39,7 +39,7 @@ export function diaPropuesto(pantalla: api.PantallaDelDia): DiaEnEdicion {
     .map((t, indice) => ({
       ...tarjetaNueva(indice + 1, formas.get(t.formaDeLaborId)!),
       dondeTexto: t.dondeTexto ?? '',
-      ...(t.general ? {} : lugarPropuesto(t.lugar, formas.get(t.formaDeLaborId)!, pantalla.siembras ?? [])),
+      ...lugarPropuesto(t, formas.get(t.formaDeLaborId)!, pantalla.siembras ?? []),
       modo: t.modoDeCantidad ?? formas.get(t.formaDeLaborId)!.cantidadPropuesta,
       renglones: t.personas.filter((ref) => presentes.has(ref)).map(renglonNuevo),
     }));
