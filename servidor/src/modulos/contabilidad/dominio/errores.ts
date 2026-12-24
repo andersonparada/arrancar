@@ -80,11 +80,11 @@ export class EnlaceInvalido extends DatoInvalido {
 /** Quién quiso usar la cuenta: de eso depende qué se le pide hacer (CT-ORI-m, H5). */
 export type UsoDeCuenta = 'automatica' | 'reversa_manual' | 'escrita';
 
-const DE_LA_ORIGINAL = 'y la usó la partida original. Reactívela y vuelva a';
+const DE_LA_ORIGINAL = 'y la usó la partida original. Reactívela y';
 
 const QUE_HACER: Record<UsoDeCuenta, string> = {
-  automatica: `${DE_LA_ORIGINAL} procesar. Si al final queda con saldo, trasládelo.`,
-  reversa_manual: `${DE_LA_ORIGINAL} intentarlo. Si al final queda con saldo, trasládelo.`,
+  automatica: `${DE_LA_ORIGINAL} pulse «Volver a procesar» en «Hechos sin partida». Si al final queda con saldo, trasládelo.`,
+  reversa_manual: `${DE_LA_ORIGINAL} vuelva a intentarlo. Si al final queda con saldo, trasládelo.`,
   escrita: '',
 };
 

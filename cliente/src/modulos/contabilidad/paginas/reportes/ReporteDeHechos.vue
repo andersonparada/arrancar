@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CircleCheck } from 'lucide-vue-next';
+import { CircleCheck, RefreshCw } from 'lucide-vue-next';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import BotonVerMas from '../../componentes/reportes/BotonVerMas.vue';
@@ -10,11 +11,13 @@ import MarcoDeReporte from '../../componentes/reportes/MarcoDeReporte.vue';
 import VentanaDeResolucion from '../../componentes/reportes/VentanaDeResolucion.vue';
 import { faltanPorTraer, lineasDelRango } from '../../composables/reportes/filtros-de-reporte';
 import { usarReporteDeHechos } from '../../composables/reportes/usar-reportes-de-control';
+import { usarReprocesoDeHechos } from '../../composables/reportes/usar-reproceso-de-hechos';
 import { usarResolucionDeHecho } from '../../composables/reportes/usar-resolucion-de-hecho';
 import { REPORTES_DE_CONTABILIDAD } from '../../textos';
 
 const r = usarReporteDeHechos();
 const { hecho, motivo, enviando, errores, abrir, guardar, cerrar } = usarResolucionDeHecho(r.generar);
+const { procesando, resumen, reprocesar } = usarReprocesoDeHechos(r.generar);
 const lineas = computed(() => {
   const u = r.usados.value;
   return u && (u.desde || u.hasta) ? lineasDelRango(u, [], (f) => (f ? formatearFecha(f) : '…')) : [];
@@ -31,6 +34,22 @@ const lineas = computed(() => {
     :error="r.error.value"
     @generar="r.generar"
   >
+    <template #acciones>
+      <BotonBase
+        v-permiso="'contabilidad.hechos.reprocesar'"
+        :icono="RefreshCw"
+        :cargando="procesando"
+        title="Vuelve a procesar todo lo pendiente de la empresa, no solo el rango de fechas"
+        @click="reprocesar"
+      >
+        Volver a procesar
+      </BotonBase>
+    </template>
+    <template #aviso>
+      <p class="text-sm font-medium empty:hidden print:hidden" role="status">
+        {{ resumen }}
+      </p>
+    </template>
     <template #filtros>
       <CamposDeRango v-model:desde="r.filtros.desde" v-model:hasta="r.filtros.hasta" :errores="r.errores.value" />
     </template>

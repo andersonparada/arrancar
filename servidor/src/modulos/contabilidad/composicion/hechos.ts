@@ -11,6 +11,7 @@ import { catalogoDeReglasDeContabilizacion } from '../dominio/hechos/reglas-de-c
 import { HechosControlador } from '../http/hechos.controlador.js';
 import { rutasHechos } from '../http/hechos.rutas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import { LlavesDeEnlaceEnMediador } from '../infraestructura/llaves-de-enlace-en-mediador.js';
 import { CalendarioContableDrizzle } from '../infraestructura/persistencia/calendario-contable.drizzle.js';
 import { ConsultasPartidasDrizzle } from '../infraestructura/persistencia/consultas-partidas.drizzle.js';
 import { CuentasParaPartidasDrizzle } from '../infraestructura/persistencia/cuentas-para-partidas.drizzle.js';
@@ -52,6 +53,7 @@ export function dependenciasDeHechos(): DependenciasDeHechos {
     pendientes: new EventosPorProcesarDrizzle(),
     repartos: new RepartosDeInventariosEnMediador(),
     cargaInicial: new CargaInicialEnMediador(),
+    llaves: new LlavesDeEnlaceEnMediador(),
   };
 }
 

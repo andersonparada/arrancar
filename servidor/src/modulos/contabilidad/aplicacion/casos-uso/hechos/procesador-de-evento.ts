@@ -15,6 +15,7 @@ import { BuscadorDeAnulacion } from './buscador-de-anulacion.js';
 import { DeshacedorDeHecho } from './deshacedor-de-hecho.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDeHecho, type Generado } from './generador-de-hecho.js';
+import { NombradorDeEnlaces } from './nombrador-de-enlaces.js';
 import { planearConRegla } from './planear-con-regla.js';
 import { resolverElPendiente } from './resolutor-de-pendientes.js';
 
@@ -74,11 +75,13 @@ export class ProcesadorDeEvento {
   private readonly generadorDeHecho: GeneradorDeHecho;
   private readonly anulaciones: BuscadorDeAnulacion;
   private readonly deshacedor: DeshacedorDeHecho;
+  private readonly nombrador: NombradorDeEnlaces;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
     this.anulaciones = new BuscadorDeAnulacion(dependencias);
     this.generadorDeHecho = new GeneradorDeHecho(dependencias);
     this.deshacedor = new DeshacedorDeHecho(dependencias, this.generadorDeHecho);
+    this.nombrador = new NombradorDeEnlaces(dependencias.llaves);
   }
 
   /** @returns el estado en que quedó el hecho, o `null` si Contabilidad no sabe contabilizar ese evento. */
@@ -149,7 +152,7 @@ export class ProcesadorDeEvento {
       await this.reprocesarSalidas(operador, reprocesar, datos.contexto);
       return estado;
     } catch (error) {
-      const hecho = conError(evento, fecha, error);
+      const hecho = conError(evento, fecha, await this.nombrador.conNombres(error, operador, datos.contexto));
       await this.dependencias.hechos.resolver(hecho);
       return hecho.estado;
     }

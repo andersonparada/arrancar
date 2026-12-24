@@ -9,7 +9,7 @@ import EncabezadoDeImpresion from '@/modulos/core/componentes/reportes/Encabezad
 /**
  * El marco común de los reportes de contabilidad: título, filtros (Enter o «Ver reporte» lo arma), estados de carga y de
  * fallo, y el encabezado con la empresa que sale solo en papel. Lo que cambia de un reporte a otro va en los espacios
- * `filtros` y el principal. Un reporte no se importa; Excel llega con el permiso `contabilidad.reportes.exportar`.
+ * `filtros`, `acciones` (botones del encabezado), `aviso` (lo que se ve haya o no reporte) y el principal. Un reporte no se importa; Excel llega con el permiso `contabilidad.reportes.exportar`.
  */
 defineProps<{
   titulo: string;
@@ -27,6 +27,7 @@ const imprimir = (): void => window.print();
 <template>
   <div class="space-y-4">
     <EncabezadoPagina :titulo="titulo" :descripcion="descripcion" class="print:hidden">
+      <slot name="acciones" />
       <BotonBase v-if="hayReporte" variante="secundario" :icono="Printer" @click="imprimir">Imprimir</BotonBase>
     </EncabezadoPagina>
 
@@ -42,6 +43,8 @@ const imprimir = (): void => window.print();
         </div>
       </form>
     </TarjetaBase>
+
+    <slot name="aviso" />
 
     <p v-if="cargando" class="text-sm text-tierra-600 dark:text-tierra-300 print:hidden" role="status">
       Armando el reporte…

@@ -1348,6 +1348,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-k** | **Hecho dentro de CT-FI (A6, 2026-12-23; validado por `contador-guatemala`, P-4).** Incluye la nota que sale de la puente de Activos fijos (descartada como gasto o llevada a bien de control). La nota de crédito de una compra anterior que está en el Libro de compras rebaja el gasto, y no va a otros ingresos, si el ejercicio de la factura no está cerrado (E-2). Compara la fecha de efecto de la factura (la mayor entre su emisión y el inicio de la empresa); si es del sistema anterior, su emisión; se compara el **año** con el del inicio contable (ya hecho en INV-5d). Vale para toda nota, no solo de inventario (`libro-de-compras-registrado.ts`, `libro-de-compras-marca.ts`). La prueba 9 de INV-5d cambia aquí: gasto 800.00 y otros ingresos 0.00. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver `diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d», punto 7. Falta un dato en el evento: `marca_de_inventario_cambiada` solo trae la emisión y no dice si la factura está en el Libro o es del sistema anterior (`diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año», punto 4). CT-ORI-i y CT-ORI-j son otros pasos | backend | INV-5d | — |
 | **CT-ORI-l** | **Pendiente; obligatorio antes del primer cliente en producción que use Activos fijos con Contabilidad.** Costo manual de un **activo del balance** con contrapartida de resultados (`planilla_de_obra`, `donacion_recibida`, `otra`) de un ejercicio anterior: anularlo carga `ajustes_de_ejercicios_anteriores`, no el gasto ni el ingreso de este año; registrarlo abona ajustes, para lo que el evento lleva la fecha propia del costo; pasarlo a otra obra no cambia. Registro y anulación, en el mismo paso. Pruebas: anulado en otro año; anulado y registrado otra vez, con fecha de cada año; pasado a otra obra en otro año y anulado después; en una mejora con varias procedencias; anterior al inicio contable; contrapartida de balance, sin cambio; versión 1, sin cambio. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-23): CT-ORI-g, costos manuales de un bien de control», punto 3 | backend | CT-ORI-g | — |
 | **CT-LOC** | **Hecho (2026-12-23; «CT-LOC hecho» al final, con decisiones y pendientes).** Las líneas de distinta localidad o departamento ya no se juntan ni se compensan entre sí en las partidas automáticas y de apertura. Sin migración. Es el primer commit de CT-ORI-m | backend | — | — |
+| **CT-REP** | **Hecho (2026-12-24; «CT-REP hecho» al final, con decisiones y pendientes).** Botón «Volver a procesar» en «Hechos sin partida»; el motivo de `falta_enlace` nombra el rol y el concepto y enlaza a «Enlaces contables»; los motivos que pedían volver a procesar nombran el botón. Sin migraciones | backend + frontend | CT-ORI-u | — |
 | **CT-ORI-m** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-m hecho», al final).** Reconocer lo ya contabilizado por la partida original y no por el enlace de hoy: (H1) una reclasificación de faltante o pérdida que se reprocesa ya en otro ejercicio no hace partida; (H2) el IVA ya declarado de una compra anulada va a `iva_por_rectificar` aunque el enlace haya cambiado; (H3) lo mismo con la nota de crédito que fue a «otros ingresos»; (H4) el soporte retirado vuelve desde la cuenta que lo recibió; (H5) el mensaje de cuenta inactiva dice cuál es y qué hacer; (H6) aviso de una cuenta sin enlace que quedó con saldo; (H8) el gasto reclasificado sale de la cuenta que lo recibió; (H9) el cierre sigue contando lo que quedó en la cuenta vieja; (H11) el recálculo de un costo corrige la cuenta que cargó la salida. Además, dos centros de costo de la misma cuenta ya no se juntan en una línea (es CT-LOC: se corrige una sola vez). Los centros de costo ya no se juntan en una línea: hecho en CT-LOC. Dictamen: «CT-ORI-m: dictamen (2026-12-23)»; diseño validado por `contador-guatemala`, con ajustes ya incorporados, y confirmado por el representante el 2026-12-23: «CT-ORI-m: diseño de datos (2026-12-23)», al final. **Se suma (2026-12-23, CT-ORI-h):** el enlace o la categoría del proveedor cambiados después de armar la apertura; la partida que anula algo recogido debe usar la cuenta que usó la apertura. Prueba: cambiar el enlace de la puente y el de Proveedores después de armar y anular la compra; las dos cuentas quedan en 0 | backend | CT-ORI-g, CT-FI, CT-ORI-h1 | — |
 | **CT-ORI-n** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-n hecho», al final).** Reclasificar un movimiento bancario (H10): en el mismo ejercicio sale de la cuenta que de verdad se usó; en otro, de resultados a resultados no hay partida y queda el aviso, y entre resultados y balance la parte de resultados va a `ajustes_de_ejercicios_anteriores`. Regla del contador en «CT-ORI-m: diseño de datos (2026-12-23)», sección 4; el momento, confirmado por el representante el 2026-12-23: no es condición de la primera demo. Con él van los arreglos de la revisión de CT-ORI-m (orden de H11, fecha de los cargos y lo usado por documento) | backend | CT-ORI-m | — |
 | **CT-ORI-u** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-u hecho», al final).** Reprocesar una corrección (al regenerar un mes) ya no borra en silencio lo contabilizado después, en otro mes, sobre el mismo documento: esos hechos vuelven a pendientes y se rehacen en orden en la misma corrida. Antes del primer cliente en producción | backend | CT-ORI-n | — |
@@ -9883,3 +9884,31 @@ de un mes posterior: el hecho quedaba `contabilizado` sin partida y regenerar es
 - Otros avisos que dicen «vuelva a procesar» (origen con costo asignado, cuenta sin enlace con saldo, hecho que no se resuelve a mano) siguen igual.
 - El motivo de `falta_enlace` muestra el rol y el identificador interno de la llave: debe mostrar el nombre del rol y del concepto y enlazar a «Enlaces contables» (`ARREGLOS`). Puede ir aparte: afecta a todos los módulos.
 
+## CT-REP hecho (2026-12-24, servidor y cliente)
+
+Cierra los puntos que quedaban del dictamen sobre CT-ORI-u. Sin migraciones ni permisos nuevos.
+
+**Hecho**
+
+- «Volver a procesar» en el encabezado de «Hechos sin partida» (`POST …/hechos/reprocesar`, permiso
+  `contabilidad.hechos.reprocesar`). Dice cuántos entraron y cuántos siguen con error y vuelve a traer la lista.
+- `falta_enlace` dice el nombre del rol y el del registro que falta enlazar (lo da el módulo dueño por
+  `contabilidad.llaves_de_enlace`), nunca su identificador, y la tarjeta enlaza a «Enlaces contables».
+- Los motivos que decían «vuelva a procesar» o «revise el cierre del mes» nombran el botón. El aviso
+  `hechos_sin_partida` de la revisión del cierre tiene un enlace a «Hechos sin partida».
+
+**Decisiones**
+
+- Sin ventana de confirmación: reprocesar no borra ni cambia lo ya contabilizado y repetirlo no duplica nada.
+- El botón procesa todo lo pendiente de la empresa, no solo el rango de fechas de los filtros (lo dice su ayuda al pasar
+  el puntero).
+- El resultado queda escrito sobre la lista (no en un aviso que se cierra solo).
+- El nombre se pone al guardar el motivo. Si el módulo dueño no muestra el registro (por el alcance de quien opera), se
+  dice por qué se elige el enlace («que se elige por concepto bancario»).
+
+**Pendientes**
+
+- Los motivos guardados antes de este paso conservan el texto viejo (con el identificador) hasta que se vuelvan a procesar.
+- El error `apertura_sin_enlace` de la apertura sigue armando su texto con la clave del rol; no es un motivo de la bandeja.
+- El aviso de la revisión del cierre «Al revisar, N hechos siguen con error» no tiene enlace propio; el enlace va en el
+  hallazgo `hechos_sin_partida`.

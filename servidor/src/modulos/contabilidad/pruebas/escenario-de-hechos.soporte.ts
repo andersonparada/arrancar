@@ -12,6 +12,7 @@ import {
   EnlacesPorRolEnMemoria,
   EventosEnMemoria,
   HechosEnMemoria,
+  LlavesDeEnlaceEnMemoria,
   OrigenesEnMemoria,
   ProveedoresEnMemoria,
 } from './dobles-de-hechos.js';
@@ -36,6 +37,7 @@ export async function armarEscenarioDeHechos() {
   // Sin fecha de inicio en la empresa: cada compra se fecha con su emisión; quien pruebe el inicio la pone.
   const carga = new CargaInicialFija({ fechaDeInicio: null, cerrada: true });
   const enlaces = new EnlacesPorRolEnMemoria();
+  const llaves = new LlavesDeEnlaceEnMemoria();
   const eventos = new EventosEnMemoria(hechos);
   const proveedores = await base.crearDetalle({ codigo: '1.3', nombre: 'Proveedores' });
   await base.crearDetalle({ codigo: '2', nombre: 'Gastos', esDeDetalle: false, tipo: 'resultados', rubro: null });
@@ -80,12 +82,14 @@ export async function armarEscenarioDeHechos() {
     pendientes: eventos,
     repartos: { deDocumentos: async () => [] },
     cargaInicial: carga,
+    llaves,
   };
   return {
     ...base,
     hechos,
     carga,
     enlaces,
+    llaves,
     dependencias,
     pendientes: eventos,
     cuentasDeHechos: { proveedores, gasto, iva, reversa, rectificar },

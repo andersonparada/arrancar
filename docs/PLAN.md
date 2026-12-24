@@ -8392,4 +8392,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   representante en `docs/modulos/diseno-rls-de-core.md`, «SOP-1d: lo programado»). Del dictamen del contador sobre
   CT-ORI-u se corrigieron los textos; queda por decidir el botón «Volver a procesar»
   (`docs/modulos/diseno-contabilidad.md`). Sin migraciones. Falta la revisión de `seguridad` y la suite completa.
-
+- **2026-12-24 (Contabilidad CT-REP)**: «Hechos sin partida» tiene el botón «Volver a procesar», que dice cuántos
+  entraron y cuántos siguen con error. El motivo de una cuenta sin enlazar nombra el rol y el concepto (no su
+  identificador) y lleva a «Enlaces contables», y los avisos que pedían volver a procesar nombran el botón. Sin
+  migraciones (`docs/modulos/diseno-contabilidad.md`, «CT-REP hecho»).

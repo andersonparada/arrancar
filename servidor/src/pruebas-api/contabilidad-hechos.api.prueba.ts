@@ -124,6 +124,7 @@ describe('cuando falta un enlace', () => {
       (hecho: { eventoId: string; errorCodigo: string }) => hecho.errorCodigo === 'falta_enlace',
     );
     expect(conError).toMatchObject({ nombre: 'libro-de-compras.documento_registrado', intentos: 1 });
+    expect(conError.errorDetalle).toMatch(/al rol «IVA[^»]*»\. Elíjala en «Enlaces contables»/);
 
     await enlazar('iva_credito_fiscal', cuentaDelIva);
     const reproceso = await propietario().post(`${RUTA_DE_HECHOS}/reprocesar`, {});
@@ -134,6 +135,31 @@ describe('cuando falta un enlace', () => {
       (h: { eventoId: string }) => h.eventoId === conError.eventoId,
     );
     expect(hecho).toMatchObject({ intentos: 2, errorCodigo: null });
+  });
+});
+
+describe('el motivo de un enlace que falta por concepto', () => {
+  it('nombra el concepto como lo llama el módulo dueño, sin identificadores', async () => {
+    const [enlace] = await consultar<{ id: string }>(
+      `select id from contabilidad.enlaces where empresa_id = $1 and rol = 'gasto_por_concepto' and llave = $2`,
+      [escenario.cuenta.empresaId, escenario.conceptoId],
+    );
+    expect((await propietario().delete(`/api/contabilidad/enlaces/${enlace!.id}`)).estado).toBe(204);
+    const llaves = (await propietario().get('/api/contabilidad/enlaces/llaves/gasto_por_concepto')).cuerpo;
+    const concepto = llaves.find((llave: { llave: string }) => llave.llave === escenario.conceptoId);
+
+    await documentos.registrar();
+
+    const [hecho] = (await hechosDe('con_error')).elementos;
+    expect(hecho.errorDetalle).toContain(`para «${concepto.nombre}»`);
+    expect(hecho.errorDetalle).not.toContain(escenario.conceptoId);
+
+    await propietario().put('/api/contabilidad/enlaces/gasto_por_concepto', {
+      llave: escenario.conceptoId,
+      cuentaId: escenario.cuentas.gasto,
+    });
+    const reproceso = await propietario().post(`${RUTA_DE_HECHOS}/reprocesar`, {});
+    expect(reproceso.cuerpo).toMatchObject({ contabilizados: 1, conError: 0 });
   });
 });
 
