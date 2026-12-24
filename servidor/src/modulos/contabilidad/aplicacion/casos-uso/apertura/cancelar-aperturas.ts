@@ -10,6 +10,13 @@ import { exigirMesesAbiertosDesde } from './exigir-meses-abiertos.js';
 import { exigirModulosActivos } from './modulos-apagados.js';
 import { ClasificacionesDeCompras, esClasificacion } from './rearmar-clasificaciones.js';
 
+export interface PedidoDeCancelar {
+  inicio: InicioContable;
+  motivo: string;
+  /** La fecha a la que pasa el inicio, si la cancelación es por cambiarlo. */
+  fechaNueva?: string;
+}
+
 /**
  * Cancela (anula, con su rastro en la auditoría) las partidas de apertura de los módulos y deja el inicio por armar
  * otra vez. Lo llaman la reapertura de la carga inicial y el cambio de fecha o de caso del inicio. Con el período de
@@ -32,7 +39,7 @@ export class CancelarAperturas {
    * @throws PeriodoContableCerrado o PeriodoDefinitivo si el mes de alguna apertura ya no admite cambios.
    * @throws AperturaDeModuloApagado si un módulo cuyo saldo se anularía está apagado.
    */
-  ejecutar(operador: Operador, datos: { inicio: InicioContable; motivo: string }): Promise<number> {
+  ejecutar(operador: Operador, datos: PedidoDeCancelar): Promise<number> {
     const { unidadDeTrabajo, hechos, apertura, inicios } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await hechos.bloquearContabilizacion();
@@ -41,7 +48,7 @@ export class CancelarAperturas {
       await this.anularYDejarPendiente(operador, { partidas: await apertura.deLoRecogido(), motivo: datos.motivo });
       await hechos.reabrirLasAnulaciones();
       // Se lee y se revisa todo antes de anular la primera.
-      const { vigentes, tardias, anuladas } = await this.porCancelar(operador, datos.inicio.fecha);
+      const { vigentes, tardias, anuladas } = await this.porCancelar(operador, datos);
       for (const partida of vigentes) await this.anular(operador, { partida, motivo: datos.motivo });
       await this.anularTardias(operador, { tardias, motivo: datos.motivo });
       await this.devolverAContar(anuladas);
@@ -52,11 +59,14 @@ export class CancelarAperturas {
     });
   }
 
-  private async porCancelar(operador: Operador, fechaDeInicio: string) {
+  /** Al adelantar el inicio, las compras anuladas entre las dos fechas también quedan antes de él. */
+  private async porCancelar(operador: Operador, { inicio, fechaNueva }: PedidoDeCancelar) {
     const { apertura } = this.dependencias;
+    const fechaDeInicio = inicio.fecha;
+    const hasta = fechaNueva && fechaNueva > fechaDeInicio ? fechaNueva : fechaDeInicio;
     const vigentes = await apertura.aperturasDeModulos();
     const tardias = await apertura.registradasTarde(fechaDeInicio);
-    const anuladas = await apertura.anuladasSinPartida(fechaDeInicio);
+    const anuladas = await apertura.anuladasSinPartida(hasta);
     await exigirModulosActivos(this.dependencias, operador, { vigentes, tardias: [...tardias, ...anuladas] });
     return { vigentes, tardias, anuladas };
   }

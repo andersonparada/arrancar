@@ -11,9 +11,14 @@ export interface AjustesDeLaReversa {
   ivaDeUnaDeclaracion: boolean;
   /** La partida es de un ejercicio cerrado: lo que era resultado va a ajustes de ejercicios anteriores. */
   ejercicioCerrado: boolean;
+  /** El cheque sigue en el banco (desligado): lo que era del banco va a la transitoria de apertura. */
+  bancoALaTransitoria?: boolean;
 }
 
 const sinAjustes = (ajustes: AjustesDeLaReversa) => !ajustes.ivaDeUnaDeclaracion && !ajustes.ejercicioCerrado;
+
+export const PAGO_DESLIGADO =
+  'Pago desligado de un cheque de apertura que sigue en el banco. Se salda al clasificar el cheque';
 
 /** Las líneas inversas de una partida, con los destinos de V-5 cuando corresponden. */
 export class AjustadorDeReversa {
@@ -23,11 +28,12 @@ export class AjustadorDeReversa {
   ) {}
 
   async invertir(original: readonly LineaDePartida[], ajustes: AjustesDeLaReversa): Promise<LineaSinNumerar[]> {
-    const inversas = original.map(({ numero: _numero, ...linea }) => ({
+    const alReves = original.map(({ numero: _numero, ...linea }) => ({
       ...linea,
       debe: linea.haber,
       haber: linea.debe,
     }));
+    const inversas = ajustes.bancoALaTransitoria ? await this.sinElBanco(alReves) : alReves;
     if (sinAjustes(ajustes)) return inversas;
     const iva = ajustes.ivaDeUnaDeclaracion ? await this.cuentaDe('iva_credito_fiscal') : null;
     const resultados = ajustes.ejercicioCerrado ? await this.cuentasDeResultados(original) : new Set<string>();
@@ -38,6 +44,14 @@ export class AjustadorDeReversa {
       if (anteriores && resultados.has(linea.cuentaId)) return { ...linea, cuentaId: anteriores };
       return linea;
     });
+  }
+
+  private async sinElBanco(lineas: LineaSinNumerar[]): Promise<LineaSinNumerar[]> {
+    if (lineas.every(({ cuentaBancariaId }) => !cuentaBancariaId)) return lineas;
+    const cuentaId = await this.cuentaDe('apertura_por_regularizar');
+    return lineas.map((linea) =>
+      linea.cuentaBancariaId ? { ...linea, cuentaId, cuentaBancariaId: null, descripcion: PAGO_DESLIGADO } : linea,
+    );
   }
 
   private async cuentaDe(rol: RolDeCuenta): Promise<string> {

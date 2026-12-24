@@ -59,10 +59,10 @@ export class RegistrarPagoConChequeDeApertura {
     const pagoId = crypto.randomUUID();
     const movimiento = await this.ligarEnBancos(operador, { pedido, pagoId, previas, fechaDeInicio });
     const bloqueado = await this.revisor.bloquearYRevisar(pedido.proveedorId, lineas, previas);
-    const beneficiario = bloqueado.lineas[0]!.fila.libro.proveedorNombre;
     return this.guardador.guardar(operador, {
-      ...{ pedido, pagoId, fecha: movimiento.fecha, hoy: await reloj.hoy(operador), beneficiario, movimiento },
-      ...{ bloqueado, diferencias: [], fechaDeInicio },
+      ...{ pedido, pagoId, fecha: movimiento.fecha, hoy: await reloj.hoy(operador), movimiento },
+      ...{ bloqueado, diferencias: [], fechaDeInicio, beneficiario: bloqueado.lineas[0]!.fila.libro.proveedorNombre },
+      chequeYaDesligado: await this.yaTuvoOtroPago(pedido.movimientoId),
     });
   }
 
@@ -86,6 +86,12 @@ export class RegistrarPagoConChequeDeApertura {
     });
     exigirFechaDesdeElInicio(movimiento.fecha, previas, fechaDeInicio);
     return movimiento;
+  }
+
+  /** Un cheque que se puede ligar y ya tuvo un pago es porque se desligó: anulado en Bancos no se liga. */
+  private async yaTuvoOtroPago(movimientoId: string): Promise<boolean> {
+    const pagos = await this.dependencias.pagos.delMovimiento(movimientoId);
+    return pagos.some(({ estado }) => estado === 'anulado');
   }
 
   /** El nombre del NIT del proveedor con que Bancos compara el beneficiario del cheque; si falta, su nombre en Terceros. */

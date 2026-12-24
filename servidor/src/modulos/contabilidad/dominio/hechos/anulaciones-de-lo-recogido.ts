@@ -31,7 +31,7 @@ const sinInverso = ({ anulacionEnBancos, forma }: DatosDeLaAnulacion): boolean =
   anulacionEnBancos === 'sin_inverso' || forma === 'sin_inverso';
 
 /** Se desligó un cheque de apertura: el pago se anula sin tocar el banco y con la fecha del pago. */
-const desligado = (nombre: string, { anulacionEnBancos, efecto }: DatosDeLaAnulacion): boolean =>
+export const desligado = (nombre: string, { anulacionEnBancos, efecto }: DatosDeLaAnulacion): boolean =>
   nombre === 'cuentas-por-pagar.pago_anulado' && anulacionEnBancos === null && efecto === 'banco';
 
 /** El día en que de verdad se anuló o corrigió: el del evento o, si trae otro, el de Guatemala en que ocurrió. */
@@ -42,10 +42,11 @@ export function diaDeLaAnulacion(evento: EventoParaRegla, fechaDelEvento: string
 }
 
 /** Cómo cuenta su módulo lo anulado; sin otra cosa, hasta el día antes de anularlo. */
-export function claseDeLaAnulacion(evento: EventoParaRegla): ClaseDeAnulacion {
+export function claseDeLaAnulacion(evento: Pick<EventoParaRegla, 'nombre' | 'datos'>): ClaseDeAnulacion {
   const datos = evento.datos as DatosDeLaAnulacion;
   const devuelto = datos.motivo === 'devuelto_a_la_bandeja' || datos.volvioALaBandeja === true;
-  return RETROACTIVOS.has(evento.nombre) || sinInverso(datos) || devuelto ? 'retroactiva' : 'por_fecha';
+  const olvidado = sinInverso(datos) || devuelto || desligado(evento.nombre, datos);
+  return RETROACTIVOS.has(evento.nombre) || olvidado ? 'retroactiva' : 'por_fecha';
 }
 
 /** Activos fijos ya impide deshacer lo que recogió la apertura (CT-ORI-c): sus bajas siguen como siempre. */

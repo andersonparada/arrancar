@@ -8195,3 +8195,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   posterior; al armar otra vez se anula y se vuelve a hacer; no se puede eliminar; lo que aún no tiene regla queda visible y se marca como
   resuelto, y armar con casos resueltos pide motivo. Migraciones `0032` y `0033` de Contabilidad. Pendientes: h2, h3 y las pruebas que lista
   `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h1 hecho (2026-12-23)».
+- **2026-12-23, CT-ORI-h2 hecho.** Anular en Cuentas por pagar, Caja chica, Cuentas por liquidar o las recepciones de Inventarios algo que la
+  apertura traía asienta su partida con la fecha de la anulación; corregidos el cheque de apertura que rebajaba el banco dos veces y el
+  documento asignado después del corte que la apertura olvidaba; la revisión del cierre explica la diferencia del mes intermedio y propone el
+  motivo; mover el inicio hacia adelante reabre las compras anuladas sin partida. Sin migraciones. Pendientes: h3, el cheque de apertura
+  ligado tarde y anulado, y las pruebas que lista `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h2 hecho (2026-12-23)».

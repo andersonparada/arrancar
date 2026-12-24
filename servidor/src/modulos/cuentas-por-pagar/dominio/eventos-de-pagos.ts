@@ -49,6 +49,8 @@ export interface DatosDePagoRegistrado {
   sinBancarizar: boolean;
   efecto: EfectoDePago;
   aplicaciones: AplicacionDelEvento[];
+  /** El cheque de apertura ya se había ligado a otro pago y desligado. */
+  chequeYaDesligado?: boolean;
 }
 
 /** Se registró un pago a un proveedor. Se publica tras confirmar la transacción. */

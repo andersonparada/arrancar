@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DestinoDelFaltanteDesconocido, HechoIncompleto } from '../errores-de-hechos.js';
-import type { EventoParaRegla, LineaPlanificada, PlanDeHecho } from '../plan-de-hecho.js';
+import type { ContextoDeReglas, EventoParaRegla, LineaPlanificada, PlanDeHecho } from '../plan-de-hecho.js';
 import { ReglaDeAjusteAnulado, ReglaDeAjusteRegistrado } from './cuentas-por-pagar-ajustes.js';
 import { ReglaDePagoAnulado, ReglaDePagoReaplicado, ReglaDePagoRegistrado } from './cuentas-por-pagar-pagos.js';
 import { ReglaDeReintegroAnulado, ReglaDeReintegroRegistrado } from './cuentas-por-pagar-reintegros.js';
@@ -40,8 +40,10 @@ const pago = (cambios: Record<string, unknown> = {}) => ({
   ...cambios,
 });
 
+const CONTEXTO = { fechaDeInicio: '2026-05-01' } as ContextoDeReglas;
+
 const planearPago = (cambios?: Record<string, unknown>) =>
-  new ReglaDePagoRegistrado().planear(evento('cuentas-por-pagar.pago_registrado', pago(cambios)));
+  new ReglaDePagoRegistrado().planear(evento('cuentas-por-pagar.pago_registrado', pago(cambios)), CONTEXTO);
 
 describe('pagos', () => {
   it('un pago con cheque baja Proveedores y sale de la cuenta bancaria, el día del cheque', () => {

@@ -9,6 +9,8 @@ import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { partidas } from './partidas.tablas.js';
 import type { AvisoDelHecho } from '../../dominio/hechos/plan-de-hecho.js';
 import { contarHechosConAviso } from './consulta-de-notas-antiguas.js';
+import type { CorregidoDespues } from '../../dominio/cierre/lo-corregido-despues.js';
+import { corregidoDespuesDe } from './corregido-despues.js';
 
 /** Las partidas contabilizadas del período. */
 const delPeriodo = ({ ejercicio, mes }: ClaveDePeriodo) =>
@@ -28,6 +30,10 @@ async function contar(consulta: PromiseLike<Array<{ total: number }>>): Promise<
 
 /** Lecturas de la lista de control del cierre: las tablas tienen seguridad por empresa (RLS). */
 export class ConsultasDelCierreDrizzle implements ConsultasDelCierre {
+  corregidoDespuesDe(corte: string): Promise<CorregidoDespues[]> {
+    return corregidoDespuesDe(corte);
+  }
+
   async resumenDelMes(clave: ClaveDePeriodo): Promise<ResumenDelMes> {
     const tx = transaccionEnCurso();
     const total = await contar(tx.select({ total: count() }).from(partidas).where(delPeriodo(clave)));

@@ -1,58 +1,62 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { DatosDeDocumentoRegistrado } from '../../../../core/contratos/libro-de-compras.contratos.js';
-import { partidaContraria } from '../../../dominio/hechos/partida-contraria.js';
+import {
+  partidaContraria,
+  type CandidataDeContraria,
+  type LoQueSeInformo,
+} from '../../../dominio/hechos/partida-contraria.js';
 import type { LineaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
-import { candidatasDeLaCompra } from '../../../dominio/hechos/reglas/libro-de-compras-recogida.js';
 import type { Partida } from '../../../dominio/partida.js';
 import type { Anulando } from './anulacion-de-lo-recogido.js';
 import type { AnulacionDeLoRecogidoPorRevisar } from '../../../dominio/hechos/errores-de-hechos.js';
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
-import { LineasEnLaPuente } from './lineas-en-la-puente.js';
-import type { Recogido } from './lo-recogido-por-la-apertura.js';
 
-interface PorAnular extends Anulando {
-  recogido: Recogido;
+export interface PorAnular extends Anulando {
   /** El día de la anulación, nunca antes del inicio contable. */
   fecha: string;
   porRevisar: () => AnulacionDeLoRecogidoPorRevisar;
 }
 
+/** Lo que la contraria dice y de qué líneas sale. */
+export interface Contraria {
+  glosa: string;
+  /** El módulo dueño de lo que está por asignar. */
+  destino: string;
+  candidatas: () => Promise<CandidataDeContraria[]>;
+}
+
 const laMayor = (fechas: readonly string[]): string => fechas.reduce((mayor, una) => (una > mayor ? una : mayor));
 
 /**
- * La partida que quita de la contabilidad una compra o nota que recogió la apertura (CT-ORI-h): reversa las partidas
- * de clasificación que tuviera (descartes, devoluciones, marcas) y asienta la contraria, con la fecha de la anulación.
+ * Asienta la partida que quita de la contabilidad algo que recogió la apertura (CT-ORI-h): reversa las partidas que se
+ * le hubieran hecho después y asienta la contraria, con la fecha de la anulación.
  */
-export class ContrariaDeLaCompra {
+export class AsentadorDeContraria {
   private readonly cancelador: CanceladorDePartidas;
   private readonly generador: GeneradorDePartida;
-  private readonly puentes: LineasEnLaPuente;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
     this.cancelador = new CanceladorDePartidas(dependencias);
     this.generador = new GeneradorDePartida(dependencias);
-    this.puentes = new LineasEnLaPuente(dependencias);
   }
 
   /**
    * @throws AnulacionDeLoRecogidoPorRevisar si ninguna línea va a una cuenta que la apertura haya traído.
    * @throws FaltaEnlace y los demás errores de una partida: quien llama deshace también las reversas.
    */
-  async asentar(operador: Operador, anulando: PorAnular): Promise<void> {
+  async asentar(operador: Operador, anulando: PorAnular, contraria: Contraria): Promise<void> {
     const vigentes = await this.dependencias.origenes.vigentesDe(anulando.cancelacion.origen);
     const accesorias = vigentes.filter((partida) => !partida.instantanea().deLoRecogido);
     await this.reversar(operador, { anulando, partidas: accesorias });
     // Una anulación que llega en dos eventos deja una sola contraria.
     if (accesorias.length < vigentes.length) return;
-    const lineas = await this.lineas(anulando);
     const fecha = laMayor([anulando.fecha, ...accesorias.map((partida) => partida.fecha)]);
     const plan = {
       fechaDelHecho: fecha,
-      glosa: `Anulación de ${anulando.recogido.partidas[0]!.glosa}, ya incluida en la apertura`.slice(0, 500),
+      glosa: contraria.glosa.slice(0, 500),
       origen: anulando.cancelacion.origen,
-      lineas,
+      lineas: await this.lineas(anulando, contraria),
       deLoRecogido: true,
     };
     await this.generador.generar(operador, { eventoId: anulando.evento.id, planes: [plan] });
@@ -71,15 +75,10 @@ export class ContrariaDeLaCompra {
     });
   }
 
-  private async lineas(anulando: PorAnular): Promise<LineaPlanificada[]> {
-    const { recogido, cancelacion } = anulando;
-    const datos = recogido.evento.datos as DatosDeDocumentoRegistrado;
-    const puenteDe = await this.puentes.de(datos.lineas, anulando);
-    const periodoDeclarado = cancelacion.cancelacion.ajustes?.periodoDeclarado ?? false;
-    const candidatas = candidatasDeLaCompra(datos, { periodoDeclarado, puenteDe });
+  private async lineas(anulando: PorAnular, { candidatas, destino }: Contraria): Promise<LineaPlanificada[]> {
     const inicio = await this.dependencias.inicios.obtener();
-    const modulos = inicio?.modulosDeLaApertura ?? new Set<string>();
-    const contraria = partidaContraria(candidatas, { modulos, destino: datos.destino });
+    const informado: LoQueSeInformo = { modulos: inicio?.modulosDeLaApertura ?? new Set<string>(), destino };
+    const contraria = partidaContraria(await candidatas(), informado);
     if (contraria.tipo === 'por_revisar') throw anulando.porRevisar();
     return contraria.lineas;
   }

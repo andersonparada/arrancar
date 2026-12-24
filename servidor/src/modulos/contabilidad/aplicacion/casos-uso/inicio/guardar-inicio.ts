@@ -83,7 +83,7 @@ export class GuardarInicio {
       throw new MascaraConCuentas();
     if (carga?.cerrada) await exigirMotivoParaArmar(this.dependencias, { inicio, motivo: solicitud.motivo });
     if (carga && inicio.tieneLaAperturaArmada)
-      await aperturas.cancelar.ejecutar(operador, { inicio, motivo: MOTIVO_DEL_CAMBIO });
+      await aperturas.cancelar.ejecutar(operador, { inicio, motivo: MOTIVO_DEL_CAMBIO, fechaNueva: solicitud.fecha });
     inicio.cambiarDatos(datosDelInicio(solicitud));
     await repositorio.guardar(inicio);
     if (carga) await this.rehacerDesdeElCambio(operador, { inicio, anterior, carga });

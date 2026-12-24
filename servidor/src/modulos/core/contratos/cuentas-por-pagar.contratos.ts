@@ -154,6 +154,11 @@ declare module '../eventos/bus-eventos.js' {
       sinBancarizar: boolean;
       efecto: EfectoDePagoEnContrato;
       aplicaciones: Array<AplicacionDelPagoEnElEvento>;
+      /**
+       * Solo en un cheque de apertura que ya se había ligado y desligado: su salida del banco ya está en la
+       * contabilidad, así que este pago no vuelve a rebajarlo.
+       */
+      chequeYaDesligado?: boolean;
     };
     /**
      * Un pago vigente pasó a cubrir otros cargos (reaplicación). `fecha` es la de hoy; el dinero, la fecha del pago y su

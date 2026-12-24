@@ -1,9 +1,9 @@
-import { computed, ref, type Ref } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiPeriodos, type ClaveDePeriodo, type RevisionDelCierre } from '../servicios/periodos.api';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
-import { debeRevisarseDeNuevo, motivoCompleto, nombreDelPeriodo } from './logica-de-cierre';
+import { debeRevisarseDeNuevo, motivoCompleto, motivoPropuesto, nombreDelPeriodo } from './logica-de-cierre';
 
 /** Pide la revisión de un mes; si falla, avisa y cierra la ventana (`periodo` vuelve a `null`). */
 function usarPedidoDeRevision(periodo: Ref<ClaveDePeriodo | null>) {
@@ -71,6 +71,10 @@ function usarEstadoDeLaRevision() {
   const periodo = ref<ClaveDePeriodo | null>(null);
   const motivo = ref('');
   const { revision, revisando, revisar } = usarPedidoDeRevision(periodo);
+  // Lo que la revisión explica llega como motivo escrito, para que quien cierra lo acepte o lo cambie.
+  watch(revision, (actual) => {
+    if (actual && !motivo.value) motivo.value = motivoPropuesto(actual.hallazgos);
+  });
   const titulo = computed(() => (periodo.value ? `Cerrar ${nombreDelPeriodo(periodo.value)}` : ''));
   const puedeCerrar = computed(
     () => !!revision.value && !revisando.value && motivoCompleto(revision.value.exigeMotivo, motivo.value),

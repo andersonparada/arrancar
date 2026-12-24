@@ -31,11 +31,9 @@ export class CanceladorDePartidas {
 
   /** @throws PeriodoContableCerrado o PeriodoDefinitivo si hay que anular una partida cuyo período ya no admite cambios. */
   async exigirSinVeto(plan: CancelacionPlanificada): Promise<void> {
-    const { cancelacion, origen } = plan;
+    const { cancelacion } = plan;
     if (cancelacion.forma !== 'cancelar' || cancelacion.sinVeto) return;
-    for (const partida of await this.dependencias.origenes.vigentesDe(origen)) {
-      (await this.periodoDe(partida)).exigirAbierto();
-    }
+    for (const partida of await this.propiasDe(plan)) (await this.periodoDe(partida)).exigirAbierto();
   }
 
   /** @returns cuántas partidas se anularon o se reversaron (cero: el hecho no tenía partida que deshacer). */
@@ -43,9 +41,15 @@ export class CanceladorDePartidas {
     operador: Operador,
     datos: { plan: CancelacionPlanificada; causa: CausaDeLaCancelacion },
   ): Promise<number> {
-    const vigentes = await this.dependencias.origenes.vigentesDe(datos.plan.origen);
+    const vigentes = await this.propiasDe(datos.plan);
     for (const partida of vigentes) await this.deshacer(operador, { partida, ...datos });
     return vigentes.length;
+  }
+
+  /** La que quitó lo que recogió la apertura se queda: solo la anula un rearme (CT-ORI-h). */
+  private async propiasDe({ origen }: CancelacionPlanificada): Promise<Partida[]> {
+    const vigentes = await this.dependencias.origenes.vigentesDe(origen);
+    return vigentes.filter((partida) => !partida.instantanea().deLoRecogido);
   }
 
   /** Las de algo que recogió la apertura se reversan aunque su mes siga abierto, y quedan marcadas (CT-ORI-h). */
@@ -106,8 +110,9 @@ export class CanceladorDePartidas {
 
   private async ajustesDe(partida: Partida, plan: CancelacionPlanificada) {
     const declarado = plan.cancelacion.ajustes?.periodoDeclarado ?? false;
+    const bancoALaTransitoria = plan.cancelacion.ajustes?.bancoALaTransitoria;
     const cerrados = await this.dependencias.calendario.ejerciciosCerrados();
-    return { ivaDeUnaDeclaracion: declarado, ejercicioCerrado: cerrados.has(partida.ejercicio) };
+    return { ivaDeUnaDeclaracion: declarado, ejercicioCerrado: cerrados.has(partida.ejercicio), bancoALaTransitoria };
   }
 
   private periodoDe(partida: Partida) {

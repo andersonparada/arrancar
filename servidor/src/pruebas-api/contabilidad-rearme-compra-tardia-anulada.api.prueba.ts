@@ -81,3 +81,24 @@ describe('rearmar con una compra registrada tarde y anulada', () => {
     }
   });
 });
+
+describe('mover el inicio hacia adelante con una compra anulada sin partida', () => {
+  it('la apertura nueva la trae y su anulación la quita', async () => {
+    const p = await prepararPuente(entorno, 'tardiamovida', {
+      sinCompraPrevia: true,
+      modulos: ['bancos', 'cuentas-por-pagar'],
+    });
+    const { documentoId } = await comprar(p, { fecha: '2026-01-15' });
+    const { propietario } = p.e.cuenta;
+    const anulacion = { causa: 'error_de_captura', motivo: 'Prueba' };
+    exigir(await propietario.post(`/api/libro-de-compras/documentos/${documentoId}/anular`, anulacion));
+    expect(await saldos(p)).toEqual(EN_CERO);
+
+    const inicio = { fecha: '2026-02-01', caso: 'posterior', mascara: '9.9.99.99', motivo: 'Empieza en febrero' };
+    exigir(await propietario.put('/api/contabilidad/inicio', inicio));
+    exigir(await propietario.post('/api/contabilidad/hechos/reprocesar', {}));
+
+    expect(await saldos(p)).toEqual(REARMADA);
+    expect(await hallazgosDeLaCuenta(propietario, '1.3 Proveedores')).toEqual([]);
+  });
+});

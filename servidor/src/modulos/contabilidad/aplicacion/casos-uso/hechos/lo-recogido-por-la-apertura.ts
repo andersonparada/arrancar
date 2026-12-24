@@ -3,6 +3,7 @@ import { despuesDeArmar } from '../../../dominio/hechos/momento-de-la-apertura.j
 import {
   mismoOrigen,
   partidasDeAlta,
+  partidasDelPlan,
   planDesdeElInicio,
   type ContextoDeReglas,
   type EventoParaRegla,
@@ -12,6 +13,8 @@ import {
 } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { EventoConEstado } from '../../puertos/puertos-de-hechos.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
+
+const RECALCULO = 'inventarios.costo_recalculado';
 
 /** El último estado de un documento que la apertura trajo: el evento que lo dejó así y sus partidas. */
 export interface Recogido {
@@ -40,17 +43,31 @@ export class LoRecogidoPorLaApertura {
   constructor(private readonly dependencias: Pick<DependenciasDeHechos, 'pendientes' | 'catalogo'>) {}
 
   async de(origen: OrigenDePartida, pedido: Pedido): Promise<Recogido | null> {
-    const ultimo = (await this.estados(origen, pedido)).at(-1);
-    if (!ultimo || !quedoEnLaApertura(ultimo, pedido.contexto)) return null;
-    return { evento: ultimo.registrado.evento, partidas: ultimo.partidas };
+    const previos = await this.previos(origen, pedido);
+    const { contexto } = pedido;
+    const ultimo = previos.flatMap((registrado) => this.estadoQueDeja(registrado, { origen, contexto }) ?? []).at(-1);
+    if (!ultimo || !quedoEnLaApertura(ultimo, contexto)) return null;
+    const recalculos = previos.flatMap(({ evento }) => this.recalculoRecogido(evento, { origen, contexto }));
+    return { evento: ultimo.registrado.evento, partidas: [...ultimo.partidas, ...recalculos] };
   }
 
-  private async estados(origen: OrigenDePartida, pedido: Pedido): Promise<EstadoDelDocumento[]> {
+  private async previos(origen: OrigenDePartida, { evento: actual }: Pedido): Promise<EventoConEstado[]> {
     const { pendientes, catalogo } = this.dependencias;
     const todos = await pendientes.queMencionan(catalogo.nombres, origen.documentoId);
-    const { numero = Number.MAX_SAFE_INTEGER, id } = pedido.evento;
-    const previos = todos.filter(({ evento }) => evento.id !== id && (evento.numero ?? 0) < numero);
-    return previos.flatMap((registrado) => this.estadoQueDeja(registrado, { origen, contexto: pedido.contexto }) ?? []);
+    const { numero = Number.MAX_SAFE_INTEGER, id } = actual;
+    return todos.filter(({ evento }) => evento.id !== id && (evento.numero ?? 0) < numero);
+  }
+
+  /** Lo que un recálculo del costo, hecho antes de armar y anterior al inicio, cambió del documento. */
+  private recalculoRecogido(
+    evento: EventoParaRegla,
+    { origen, contexto }: { origen: OrigenDePartida; contexto: ContextoDeReglas },
+  ): PartidaPlanificada[] {
+    if (evento.nombre !== RECALCULO || despuesDeArmar(evento, contexto)) return [];
+    const plan = this.planear(evento, contexto);
+    return (plan ? partidasDelPlan(plan) : []).filter(
+      (partida) => mismoOrigen(partida.origen, origen) && partida.fechaDelHecho < contexto.fechaDeInicio,
+    );
   }
 
   private estadoQueDeja(
