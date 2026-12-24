@@ -13,6 +13,8 @@ const inscrita: DatosPatronales = {
   fechaDeTramite: null,
   numeroPatronal: '123456',
   fechaDeInscripcion: '2025-03-01',
+  aplicaIrtra: true,
+  motivoSinIrtra: null,
   aplicaIntecap: true,
   motivoSinIntecap: null,
   actividadPredeterminada: 'agricola',
@@ -24,8 +26,12 @@ describe('datos patronales', () => {
     expect(datosPatronales(edicionDe(inscrita))).toEqual(inscrita);
   });
 
-  it('una empresa sin datos empieza como no inscrita, con INTECAP', () => {
-    expect(edicionVacia()).toMatchObject({ estadoDeInscripcion: 'no_inscrita', aplicaIntecap: true });
+  it('una empresa sin datos empieza como no inscrita, con IRTRA e INTECAP', () => {
+    expect(edicionVacia()).toMatchObject({
+      estadoDeInscripcion: 'no_inscrita',
+      aplicaIrtra: true,
+      aplicaIntecap: true,
+    });
   });
 
   it('pide solo lo que corresponde al estado de la inscripción', () => {
@@ -45,6 +51,14 @@ describe('datos patronales', () => {
       fechaDeInscripcion: null,
       fechaDeTramite: null,
     });
+  });
+
+  it('el motivo sin IRTRA solo se manda si la empresa no lo paga', () => {
+    const conMotivo = { ...edicionDe(inscrita), motivoSinIrtra: 'Actividad no afecta al impuesto' };
+    expect(datosPatronales(conMotivo).motivoSinIrtra).toBeNull();
+    expect(datosPatronales({ ...conMotivo, aplicaIrtra: false }).motivoSinIrtra).toBe(
+      'Actividad no afecta al impuesto',
+    );
   });
 
   it('el motivo sin INTECAP solo se manda si la empresa no lo paga', () => {

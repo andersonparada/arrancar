@@ -61,6 +61,23 @@ const actividades = opcionesDeLista(OPCIONES_DE_ACTIVIDAD, false).sort(porTexto)
     </div>
 
     <CampoInterruptor
+      v-model="edicion.aplicaIrtra"
+      etiqueta="La empresa paga IRTRA"
+      descripcion="Depende de la actividad. Apáguelo solo si la suya no está afecta; entonces hay que explicar el motivo."
+    />
+    <CampoTexto
+      v-if="!edicion.aplicaIrtra"
+      v-model="edicion.motivoSinIrtra"
+      etiqueta="Motivo por el que no paga IRTRA"
+      requerido
+      multilinea
+      contar
+      :longitud-maxima="300"
+      ayuda="De 10 a 300 caracteres."
+      :error="errores.motivoSinIrtra"
+    />
+
+    <CampoInterruptor
       v-model="edicion.aplicaIntecap"
       etiqueta="La empresa paga INTECAP"
       descripcion="Apáguelo solo si la empresa está exenta; entonces hay que explicar el motivo."

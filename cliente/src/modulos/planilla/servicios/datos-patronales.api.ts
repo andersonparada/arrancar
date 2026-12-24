@@ -9,6 +9,8 @@ export interface DatosPatronales {
   fechaDeTramite: string | null;
   numeroPatronal: string | null;
   fechaDeInscripcion: string | null;
+  aplicaIrtra: boolean;
+  motivoSinIrtra: string | null;
   aplicaIntecap: boolean;
   motivoSinIntecap: string | null;
   actividadPredeterminada: ActividadDeSalarioMinimo;

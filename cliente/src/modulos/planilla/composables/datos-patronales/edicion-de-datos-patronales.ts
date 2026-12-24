@@ -23,6 +23,8 @@ export interface EdicionDeDatosPatronales {
   fechaDeTramite: string;
   numeroPatronal: string;
   fechaDeInscripcion: string;
+  aplicaIrtra: boolean;
+  motivoSinIrtra: string;
   aplicaIntecap: boolean;
   motivoSinIntecap: string;
   actividadPredeterminada: ActividadDeSalarioMinimo;
@@ -36,6 +38,8 @@ export function edicionDe(datos: DatosPatronales): EdicionDeDatosPatronales {
     fechaDeTramite: textoDeEdicion(datos.fechaDeTramite),
     numeroPatronal: textoDeEdicion(datos.numeroPatronal),
     fechaDeInscripcion: textoDeEdicion(datos.fechaDeInscripcion),
+    aplicaIrtra: datos.aplicaIrtra,
+    motivoSinIrtra: textoDeEdicion(datos.motivoSinIrtra),
     aplicaIntecap: datos.aplicaIntecap,
     motivoSinIntecap: textoDeEdicion(datos.motivoSinIntecap),
     actividadPredeterminada: datos.actividadPredeterminada,
@@ -49,6 +53,8 @@ export const edicionVacia = (): EdicionDeDatosPatronales =>
     fechaDeTramite: null,
     numeroPatronal: null,
     fechaDeInscripcion: null,
+    aplicaIrtra: true,
+    motivoSinIrtra: null,
     aplicaIntecap: true,
     motivoSinIntecap: null,
     actividadPredeterminada: 'no_agricola',
@@ -66,7 +72,7 @@ export function camposDeInscripcion(estado: EstadoDeInscripcion) {
 
 const siAplica = (aplica: boolean, texto: string): string | null => (aplica ? textoONulo(texto) : null);
 
-/** Lo que se manda: lo que no corresponde al estado de la inscripción o a pagar INTECAP va vacío. */
+/** Lo que se manda: lo que no corresponde al estado de la inscripción o a una cuota que sí se paga va vacío. */
 export function datosPatronales(edicion: EdicionDeDatosPatronales): DatosPatronales {
   const aplica = camposDeInscripcion(edicion.estadoDeInscripcion);
   return {
@@ -74,6 +80,8 @@ export function datosPatronales(edicion: EdicionDeDatosPatronales): DatosPatrona
     fechaDeTramite: siAplica(aplica.fechaDeTramite, edicion.fechaDeTramite),
     numeroPatronal: siAplica(aplica.numeroPatronal, edicion.numeroPatronal),
     fechaDeInscripcion: siAplica(aplica.fechaDeInscripcion, edicion.fechaDeInscripcion),
+    aplicaIrtra: edicion.aplicaIrtra,
+    motivoSinIrtra: siAplica(!edicion.aplicaIrtra, edicion.motivoSinIrtra),
     aplicaIntecap: edicion.aplicaIntecap,
     motivoSinIntecap: siAplica(!edicion.aplicaIntecap, edicion.motivoSinIntecap),
     actividadPredeterminada: edicion.actividadPredeterminada,

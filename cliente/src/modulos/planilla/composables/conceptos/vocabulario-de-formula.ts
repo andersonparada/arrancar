@@ -29,8 +29,8 @@ export const VARIABLES_DE_FORMULA: ElementoDeFormula[] = [
 export const PARAMETROS_DE_FORMULA: ElementoDeFormula[] = [
   { texto: 'param.igss_laboral_pct', descripcion: 'Cuota laboral del IGSS (%)' },
   { texto: 'param.igss_patronal_pct', descripcion: 'Cuota patronal del IGSS (%)' },
-  { texto: 'param.irtra_pct', descripcion: 'IRTRA (%)' },
-  { texto: 'param.intecap_pct', descripcion: 'INTECAP (%)' },
+  { texto: 'param.irtra_pct', descripcion: 'IRTRA (%): la cifra de la ley, aunque la empresa no lo pague' },
+  { texto: 'param.intecap_pct', descripcion: 'INTECAP (%): la cifra de la ley, aunque la empresa no lo pague' },
   { texto: 'param.bonificacion_incentivo_mensual', descripcion: 'Bonificación incentivo mensual' },
   { texto: 'param.recargo_hora_extra_pct', descripcion: 'Recargo de la hora extra (%)' },
   { texto: 'param.embargo_alimentos_max_pct', descripcion: 'Embargo por alimentos, máximo (%)' },

@@ -22,7 +22,7 @@ export const VENTANAS_PLANILLA = {
   },
   datosPatronales: {
     titulo: 'Datos patronales',
-    descripcion: 'La inscripción de la empresa en el IGSS, el INTECAP y el libro de salarios.',
+    descripcion: 'La inscripción de la empresa en el IGSS, el IRTRA, el INTECAP y el libro de salarios.',
   },
   fiestasLocales: {
     titulo: 'Fiestas locales',
