@@ -16,12 +16,10 @@ export class LectorDelFondo {
 
   async leer(fondo: Fondo, avisos: readonly string[] = []): Promise<FondoDto> {
     const { fondos, consultas } = this.dependencias;
-    const [custodios, cambios, lecturas, uso] = await Promise.all([
-      fondos.custodios(fondo.id),
-      fondos.cambios(fondo.id),
-      consultas.datosDeLectura([fondo.id]),
-      consultas.usoDelFondo(fondo.id),
-    ]);
+    const custodios = await fondos.custodios(fondo.id);
+    const cambios = await fondos.cambios(fondo.id);
+    const lecturas = await consultas.datosDeLectura([fondo.id]);
+    const uso = await consultas.usoDelFondo(fondo.id);
     const lectura = lecturas.get(fondo.id);
     if (!lectura) throw new RecursoNoEncontrado('El fondo');
     const sinUso = Object.values(uso).every((cantidad) => cantidad === 0);

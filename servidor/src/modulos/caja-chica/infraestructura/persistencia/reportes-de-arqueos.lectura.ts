@@ -31,10 +31,8 @@ export async function arqueosDelPeriodoDe(filtro: FiltroDeArqueosDelPeriodo): Pr
       ),
     )
     .orderBy(asc(arqueos.realizadoEn), asc(arqueos.numero));
-  const [destinos, nombres] = await Promise.all([
-    destinosDe(filas.map(({ id }) => id)),
-    nombresDeFondos([...new Set(filas.map(({ fondoId }) => fondoId))]),
-  ]);
+  const destinos = await destinosDe(filas.map(({ id }) => id));
+  const nombres = await nombresDeFondos([...new Set(filas.map(({ fondoId }) => fondoId))]);
   return filas.map((fila) => ({
     arqueo: aArqueo(fila),
     fondoNombre: nombres.get(fila.fondoId) ?? '',

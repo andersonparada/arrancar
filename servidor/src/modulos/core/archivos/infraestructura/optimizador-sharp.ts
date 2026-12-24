@@ -15,6 +15,7 @@ import {
   ImagenDemasiadoGrande,
   ImagenIlegible,
 } from '../dominio/imagen.js';
+import { aLaVezSinCompartirConexion } from '../../compartido/aplicacion/concurrencia.js';
 
 const TRABAJOS_A_LA_VEZ = 2;
 /** Decodificar imágenes grandes gasta mucha memoria: libvips usa un solo hilo por trabajo. */
@@ -40,10 +41,10 @@ export class OptimizadorSharp implements OptimizadorDeImagenes {
       const { format, compression, width, height } = await entrada.metadata();
       exigirFormatoDeFoto(format, compression);
       exigirTamanoDeFoto(width ?? 0, height ?? 0);
-      const [original, miniatura] = await Promise.all([
+      const [original, miniatura] = await aLaVezSinCompartirConexion(
         reducir(entrada.clone(), medidas.original),
         reducir(entrada.clone(), medidas.miniatura),
-      ]);
+      );
       return { original, miniatura };
     } catch (error) {
       throw traducir(error);

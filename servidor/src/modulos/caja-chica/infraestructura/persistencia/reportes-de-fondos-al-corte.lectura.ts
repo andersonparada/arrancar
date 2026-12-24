@@ -155,13 +155,11 @@ export async function fondosAlCorteDe(filtro: FiltroDeFondosAlCorte): Promise<Es
   if (abiertos.length === 0) return [];
   const ids = abiertos.map(({ id }) => id);
   const { corte, zonaHoraria } = filtro;
-  const [montos, pendientes, vales, custodios, arqueosAlCorte] = await Promise.all([
-    montosAlCorte(ids, corte),
-    pendientesAlCorte(ids, corte),
-    valesAbiertosAlCorte(ids, corte),
-    custodiosAlCorte(ids, corte),
-    ultimosArqueosAlCorte(ids, { corte, zonaHoraria }),
-  ]);
+  const montos = await montosAlCorte(ids, corte);
+  const pendientes = await pendientesAlCorte(ids, corte);
+  const vales = await valesAbiertosAlCorte(ids, corte);
+  const custodios = await custodiosAlCorte(ids, corte);
+  const arqueosAlCorte = await ultimosArqueosAlCorte(ids, { corte, zonaHoraria });
   return abiertos.map(({ id, nombre }) => ({
     fondoId: id,
     nombre,

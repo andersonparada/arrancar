@@ -10,6 +10,7 @@ import { tramosDelMetodo } from '../../kardex/tramos-del-metodo.js';
 import type { ArticuloParaMovimiento } from '../../puertos/catalogos-del-kardex.js';
 import type { DependenciasDeProduccion } from './dependencias-de-produccion.js';
 import { entradasDeOrigen, partesPorEntrada } from './entradas-de-origen.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 type Orden = OrdenesEntreModulos['inventarios.desglosar_por_salida'];
 type Repartos = Orden['respuesta']['repartos'];
@@ -69,7 +70,7 @@ export class DesglosarPorSalida {
     });
     const ids = [...new Set(plan.renglones.map((renglon) => renglon.articuloId))];
     const articulos = await catalogos.articulos(ids);
-    const porArticulo = await Promise.all(articulos.map((articulo) => this.delArticulo(plan, articulo)));
+    const porArticulo = await unoPorUno(articulos, (articulo) => this.delArticulo(plan, articulo));
     return porArticulo.flat();
   }
 

@@ -3,6 +3,7 @@ import { aCentavos, deCentavos } from '../../core/compartido/dominio/centavos.js
 import { configuracion } from '../../core/configuracion/contexto.js';
 import type { ConfiguracionDeControles } from '../aplicacion/puertos/puertos-de-controles.js';
 import { CLAVES_DE_CONTROLES, type ControlesDeVentas } from '../dominio/controles-de-ventas.js';
+import { unoPorUno } from '../../core/compartido/aplicacion/concurrencia.js';
 
 type NombreDeControl = keyof typeof CLAVES_DE_CONTROLES;
 
@@ -20,12 +21,10 @@ const controlesDeLaConfiguracion = () => Object.entries(CLAVES_DE_CONTROLES) as 
 /** Los controles de la empresa según su configuración de nivel empresa o, si no cambió nada, la de la instalación. */
 export class ControlesEnConfiguracion implements ConfiguracionDeControles {
   async de({ cuentaId, empresaId }: Pick<Operador, 'cuentaId' | 'empresaId'>): Promise<ControlesDeVentas> {
-    const entradas = await Promise.all(
-      controlesDeLaConfiguracion().map(async ([nombre, clave]) => {
-        const valor = await configuracion.lector.obtener(clave, { cuentaId, empresaId });
-        return [nombre, aLeido(nombre, valor)] as const;
-      }),
-    );
+    const entradas = await unoPorUno(controlesDeLaConfiguracion(), async ([nombre, clave]) => {
+      const valor = await configuracion.lector.obtener(clave, { cuentaId, empresaId });
+      return [nombre, aLeido(nombre, valor)] as const;
+    });
     return Object.fromEntries(entradas) as unknown as ControlesDeVentas;
   }
 

@@ -9,6 +9,7 @@ import type { DatosDeSolicitud } from '../../../dominio/solicitud.js';
 import { ConceptosDeTransferencia } from '../../conceptos-de-transferencia.js';
 import type { PedidoDeSolicitud } from '../../dto/solicitud.dto.js';
 import type { DependenciasDeSolicitudes } from './dependencias-de-solicitudes.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 /** Los datos de la solicitud ya revisados, y si su concepto pide aprobación (solo cuenta en la nota de débito). */
 export interface SolicitudValidada {
@@ -101,15 +102,13 @@ export class ValidadorDeSolicitud {
   /** La solicitud no lleva lo que entra al destino ni la confirmación del tipo de cambio: sin ellos no se podría ejecutar. */
   private async exigirMismaMoneda(origenId: string, destinoId: string): Promise<void> {
     const { consultasMovimientos } = this.dependencias;
-    const [origen, destino] = await Promise.all([
-      consultasMovimientos.perfilDe(origenId),
-      consultasMovimientos.perfilDe(destinoId),
-    ]);
+    const origen = await consultasMovimientos.perfilDe(origenId);
+    const destino = await consultasMovimientos.perfilDe(destinoId);
     if (origen.moneda !== destino.moneda) throw new TransferenciaEntreMonedasNoSeSolicita();
   }
 
   private async exigirCuentasActivas(cuentas: string[]): Promise<void> {
-    const activas = await Promise.all(cuentas.map((id) => this.dependencias.consultasMovimientos.cuentaEstaActiva(id)));
+    const activas = await unoPorUno(cuentas, (id) => this.dependencias.consultasMovimientos.cuentaEstaActiva(id));
     if (activas.includes(false)) throw new CuentaBancariaInactiva();
   }
 

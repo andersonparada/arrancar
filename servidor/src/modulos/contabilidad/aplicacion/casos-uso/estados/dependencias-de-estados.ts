@@ -25,11 +25,9 @@ export async function encabezadoDeEstado(
   datos: { operador: Operador; ejercicio: number },
 ): Promise<EncabezadoDeEstadoDto> {
   const { operador, ejercicio } = datos;
-  const [filas, porOmision, inicio] = await Promise.all([
-    dependencias.marcos.listar(),
-    dependencias.configuracion.marcoPorOmision(operador),
-    dependencias.inicios.obtener(),
-  ]);
+  const filas = await dependencias.marcos.listar();
+  const porOmision = await dependencias.configuracion.marcoPorOmision(operador);
+  const inicio = await dependencias.inicios.obtener();
   const vigente = marcoVigente({ filas, ejercicio, porOmision });
   const firmantes = inicio?.instantanea();
   return {

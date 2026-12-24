@@ -19,11 +19,9 @@ export class ConversorDeSuperficies {
 
   /** Unas centésimas de m² como las lee la empresa: en su unidad de superficie («1.5 mz»). */
   async paraMostrar(operador: Operador, centesimas: number): Promise<string> {
-    const [unidad, factores, varas] = await Promise.all([
-      this.configuracion.unidadParaMostrar(operador),
-      this.configuracion.factores(operador),
-      this.configuracion.varasPorLadoDeCuerda(operador),
-    ]);
+    const unidad = await this.configuracion.unidadParaMostrar(operador);
+    const factores = await this.configuracion.factores(operador);
+    const varas = await this.configuracion.varasPorLadoDeCuerda(operador);
     const cifra = deCentesimasDeM2(centesimas, { unidad, varasPorLadoDeCuerda: varas }, factores);
     const sinCeros = cifra.includes('.') ? cifra.replace(/\.?0+$/, '') : cifra;
     return `${sinCeros} ${unidadDeReporte(unidad, factores, varas).abreviatura}`;

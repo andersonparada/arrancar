@@ -69,11 +69,11 @@ function conceptoDe(comprobante: Comprobante, { deDocumentos, deVales }: Fuentes
 /** A cada comprobante le suma el nombre de su fondo y su concepto de gasto. */
 export async function conFondoYConcepto(filas: readonly FilaDeComprobante[]): Promise<ComprobanteDeReporte[]> {
   const lista = filas.map(aComprobante);
-  const [deDocumentos, deVales, deFondos] = await Promise.all([
-    conceptosDeDocumentos(sinNulos(lista.map(({ documentoDeCompraId }) => documentoDeCompraId))),
-    nombresDeConceptos(sinNulos(lista.map(({ conceptoDeGastoId }) => conceptoDeGastoId))),
-    nombresDeFondos(sinNulos(lista.map(({ fondoId }) => fondoId))),
-  ]);
+  const deDocumentos = await conceptosDeDocumentos(
+    sinNulos(lista.map(({ documentoDeCompraId }) => documentoDeCompraId)),
+  );
+  const deVales = await nombresDeConceptos(sinNulos(lista.map(({ conceptoDeGastoId }) => conceptoDeGastoId)));
+  const deFondos = await nombresDeFondos(sinNulos(lista.map(({ fondoId }) => fondoId)));
   return lista.map((comprobante) => ({
     comprobante,
     fondoNombre: deFondos.get(comprobante.fondoId ?? '') ?? '',

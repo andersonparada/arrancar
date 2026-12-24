@@ -14,6 +14,7 @@ import type { TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
 import { tipoDeLaFecha } from '../tipo-de-la-fecha.js';
 import { bloquear } from '../acciones/dependencias-de-acciones.js';
 import { filaExistente, saldoDeLaFila } from '../aplicaciones/dependencias-de-aplicaciones.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 /** Lo que hace falta para armar los documentos de una contraseña y repartir sus notas. */
 export interface DependenciasDeLosDocumentos {
@@ -37,7 +38,7 @@ export function leerDocumentos(
   { consultas }: Pick<DependenciasDeLosDocumentos, 'consultas'>,
   ids: readonly string[],
 ): Promise<FilaDeDocumento[]> {
-  return Promise.all(ids.map((id) => filaExistente(consultas, id)));
+  return unoPorUno(ids, (id) => filaExistente(consultas, id));
 }
 
 /** Revisa que cada documento pueda entrar a una contraseña del proveedor (ya bloqueados). */

@@ -16,6 +16,7 @@ import { depositosDeEfectivo } from './depositos-de-efectivo.tablas.js';
 import { depositosDeEfectivoRecibos } from './depositos-de-efectivo-recibos.tablas.js';
 import { porDepositar, quedaPorDepositar } from './efectivo-por-depositar.sql.js';
 import { depositoDeFila } from './repositorio-de-depositos-de-efectivo.drizzle.js';
+import { unoPorUno } from '../../../core/compartido/aplicacion/concurrencia.js';
 
 const quien = (usuario: typeof depositosDeEfectivo.creadoPor | typeof cobros.creadoPor) =>
   sql<
@@ -25,14 +26,12 @@ const quien = (usuario: typeof depositosDeEfectivo.creadoPor | typeof cobros.cre
 /** Lista y ficha de los depósitos de efectivo y el efectivo pendiente de depositar (RLS por empresa). */
 export class ConsultasDeDepositosDeEfectivoDrizzle implements ConsultasDeDepositosDeEfectivo {
   async listar({ pagina, limite }: { pagina: number; limite: number }) {
-    const [filas, [total]] = await Promise.all([
-      this.seleccionar()
-        .orderBy(desc(depositosDeEfectivo.fecha), desc(depositosDeEfectivo.creadoEn))
-        .limit(limite)
-        .offset((pagina - 1) * limite),
-      transaccionEnCurso().select({ total: count() }).from(depositosDeEfectivo),
-    ]);
-    return { filas: await Promise.all(filas.map((fila) => this.aFila(fila))), total: total?.total ?? 0 };
+    const filas = await this.seleccionar()
+      .orderBy(desc(depositosDeEfectivo.fecha), desc(depositosDeEfectivo.creadoEn))
+      .limit(limite)
+      .offset((pagina - 1) * limite);
+    const [total] = await transaccionEnCurso().select({ total: count() }).from(depositosDeEfectivo);
+    return { filas: await unoPorUno(filas, (fila) => this.aFila(fila)), total: total?.total ?? 0 };
   }
 
   async buscar(id: string): Promise<FilaDeDeposito | null> {

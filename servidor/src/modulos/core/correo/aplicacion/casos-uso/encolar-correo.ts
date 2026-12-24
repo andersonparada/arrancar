@@ -63,10 +63,8 @@ export class EncolarCorreo {
 
   private async exigirCupo(destinatarios: readonly Destinatario[]): Promise<void> {
     const direcciones = destinatarios.map((d) => d.direccion.valor);
-    const [uso, topes] = await Promise.all([
-      this.dependencias.repositorio.reservarCupo(direcciones),
-      this.dependencias.parametros.topes(),
-    ]);
+    const uso = await this.dependencias.repositorio.reservarCupo(direcciones);
+    const topes = await this.dependencias.parametros.topes();
     verificarCupos(uso, topes, direcciones);
   }
 

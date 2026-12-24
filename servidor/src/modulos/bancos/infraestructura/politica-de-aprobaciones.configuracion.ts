@@ -16,13 +16,11 @@ export class PoliticaDeAprobacionesEnConfiguracion implements PoliticaDeAprobaci
   async reglas({ cuentaId, empresaId }: Operador): Promise<ReglasDeAprobacion> {
     const leer = <T>(nombre: string) =>
       configuracion.lector.obtener<T>(`bancos.aprobaciones.${nombre}`, { cuentaId, empresaId });
-    const [cheques, notasDeDebito, transferencias, niveles, acumularPor] = await Promise.all([
-      leer<boolean>('cheques'),
-      leer<boolean>('notas_de_debito'),
-      leer<boolean>('transferencias'),
-      leer<NivelGuardado[]>('niveles'),
-      leer<AcumularPor>('acumular_por'),
-    ]);
+    const cheques = await leer<boolean>('cheques');
+    const notasDeDebito = await leer<boolean>('notas_de_debito');
+    const transferencias = await leer<boolean>('transferencias');
+    const niveles = await leer<NivelGuardado[]>('niveles');
+    const acumularPor = await leer<AcumularPor>('acumular_por');
     const centavos = niveles.map(({ desde, aprobadores }) => ({ desdeCentavos: aCentavos(desde), aprobadores }));
     return { cheques, notasDeDebito, transferencias, acumularPor, niveles: NivelesDeAprobacion.desde(centavos) };
   }

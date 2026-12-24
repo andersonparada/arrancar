@@ -10,7 +10,8 @@ export class ConsultasRolesDrizzle implements ConsultasRoles {
   constructor(private readonly bd: BaseDatos) {}
 
   async listarDeCuenta(cuentaId: string): Promise<RolDto[]> {
-    const [lista, permisos] = await Promise.all([this.rolesDe(cuentaId), this.permisosDeLaCuenta(cuentaId)]);
+    const lista = await this.rolesDe(cuentaId);
+    const permisos = await this.permisosDeLaCuenta(cuentaId);
     return lista.map((rol) => ({
       ...rol,
       permisos: permisos.filter((p) => p.rolId === rol.id).map((p) => p.permiso),

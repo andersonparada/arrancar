@@ -19,11 +19,9 @@ export class BolsaDeLaLocalidadDrizzle implements BolsaDeLaLocalidad {
   }
 
   async saldoCentavos(localidadId: string, hasta: string | null): Promise<number> {
-    const [asignado, depreciado, repartido] = await Promise.all([
-      this.sumar('asignaciones', localidadId, hasta),
-      this.sumar('cargos', localidadId, hasta),
-      this.sumar('repartos', localidadId, null),
-    ]);
+    const asignado = await this.sumar('asignaciones', localidadId, hasta);
+    const depreciado = await this.sumar('cargos', localidadId, hasta);
+    const repartido = await this.sumar('repartos', localidadId, null);
     return asignado + depreciado - repartido;
   }
 

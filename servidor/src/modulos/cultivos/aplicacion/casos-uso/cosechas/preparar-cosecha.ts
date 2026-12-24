@@ -13,6 +13,7 @@ import type { SolicitudDeCosecha, SolicitudDeProductoCosechado } from '../../dto
 import { parcelaDeLaCosecha, type PedirParcela } from '../../../dominio/parcela-de-la-cosecha.js';
 import type { ProductoParaCosechar, ReferenciasDeCosechas } from '../../puertos/cosechas.js';
 import type { FechaDeInicioDeLaEmpresa } from '../../puertos/labores.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 /** Lo ya comprobado de una solicitud: de cada renglón, su producto del cultivo y lo que entra (y lo medido, si hubo merma). */
 export interface CosechaPreparada {
@@ -105,7 +106,7 @@ export class PreparadorDeCosecha {
   }
 
   private medir(renglones: readonly SolicitudDeProductoCosechado[]): Promise<MedidaDeProducto[]> {
-    return Promise.all(renglones.map((renglon) => this.medirRenglon(renglon)));
+    return unoPorUno(renglones, (renglon) => this.medirRenglon(renglon));
   }
 
   /** Por volumen se calcula lo medido; en los demás métodos hay que escribirlo. */

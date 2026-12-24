@@ -54,10 +54,8 @@ export async function exigirQueQuepaEnLaRama(
   const { nodo, utilCentesimas, ocupadaCentesimas } = exceso;
   const detalles = { utilM2: centesimasATexto(utilCentesimas), ocupadaM2: centesimasATexto(ocupadaCentesimas) };
   if (!exceso.entreDivisiones) throw new AreaSembradaMayorQueUtil(nodo.codigo, detalles, { parcelaId: nodo.parcelaId });
-  const [ocupada, util] = await Promise.all([
-    superficies.paraMostrar(operador, ocupadaCentesimas),
-    superficies.paraMostrar(operador, utilCentesimas),
-  ]);
+  const ocupada = await superficies.paraMostrar(operador, ocupadaCentesimas);
+  const util = await superficies.paraMostrar(operador, utilCentesimas);
   const mensaje = `Con esta siembra, ${nodo.nombre} tendría ${ocupada} sembradas entre todas sus divisiones, y solo mide ${util}.`;
   throw new AreaSembradaEntreDivisiones(nodo.codigo, detalles, { parcelaId: nodo.parcelaId, mensaje });
 }

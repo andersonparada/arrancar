@@ -22,6 +22,7 @@ import type {
   ProductoDelCultivo,
   RentasDelCiclo,
 } from '../../puertos/renta-en-especie.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 export interface DependenciasDelRevisorDeRenta {
   rentas: RentasDelCiclo;
@@ -187,7 +188,7 @@ export class RevisorDeRentaDelCierre {
     const { contrato, producto, paraAjustar, cosechado } = entrada;
     const { situacion, estado, usadoSinCosecha } = producto;
     const { cuenta, articuloNombre, unidad, arrendante, numeroDeContrato } = paraAjustar;
-    const otros = await Promise.all(producto.otros.map((id) => this.nombreDeArticulo(id)));
+    const otros = await unoPorUno(producto.otros, (id) => this.nombreDeArticulo(id));
     const pactado = contrato.articuloId;
     return {
       ...{ arrendante, numeroDeContrato, situacion, estado, usadoSinCosecha, unidad, cosechado, otros },

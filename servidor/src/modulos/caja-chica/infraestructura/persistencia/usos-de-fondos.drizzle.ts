@@ -23,12 +23,13 @@ async function contar(
 /** Cuánto tiene ya cada fondo: comprobantes, arqueos y reposiciones vigentes y vales sin anular. */
 export async function usosDe(ids: readonly string[]): Promise<Map<string, UsoDelFondo>> {
   const de = (columna: AnyPgColumn) => inArray(columna, [...ids]);
-  const [deComprobantes, deArqueos, deReposiciones, deVales] = await Promise.all([
-    contar(comprobantes, and(de(comprobantes.fondoId), eq(comprobantes.estado, 'vigente'))),
-    contar(arqueos, and(de(arqueos.fondoId), eq(arqueos.estado, 'vigente'))),
-    contar(reposiciones, and(de(reposiciones.fondoId), eq(reposiciones.estado, 'vigente'))),
-    contar(valesProvisionales, and(de(valesProvisionales.fondoId), ne(valesProvisionales.estado, 'anulado'))),
-  ]);
+  const deComprobantes = await contar(comprobantes, and(de(comprobantes.fondoId), eq(comprobantes.estado, 'vigente')));
+  const deArqueos = await contar(arqueos, and(de(arqueos.fondoId), eq(arqueos.estado, 'vigente')));
+  const deReposiciones = await contar(reposiciones, and(de(reposiciones.fondoId), eq(reposiciones.estado, 'vigente')));
+  const deVales = await contar(
+    valesProvisionales,
+    and(de(valesProvisionales.fondoId), ne(valesProvisionales.estado, 'anulado')),
+  );
   return new Map(
     ids.map((id) => [
       id,

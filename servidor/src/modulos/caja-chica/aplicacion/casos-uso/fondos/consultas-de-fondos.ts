@@ -7,6 +7,7 @@ import type { FiltroDeFondos } from '../../puertos/puertos-de-fondos.js';
 import { resumenDelFondo } from './armado-del-fondo.js';
 import type { DependenciasDeFondos } from './dependencias-de-fondos.js';
 import { LectorDelFondo } from './lector-del-fondo.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 type DependenciasDeAvisos = Pick<DependenciasDeFondos, 'reloj' | 'configuracionDeArqueos'>;
 
@@ -48,12 +49,13 @@ export class ListarFondos {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const { filas, total } = await consultas.listar(filtro);
       const lecturas = await consultas.datosDeLectura(filas.map(({ id }) => id));
-      const elementos = await Promise.all(
-        filas.flatMap((fondo) => {
-          const lectura = lecturas.get(fondo.id);
-          const fila = lectura && resumenDelFondo(fondo, lectura);
-          return fila ? [conAvisoDeArqueo(this.dependencias, { operador, fondo, fila })] : [];
-        }),
+      const conResumen = filas.flatMap((fondo) => {
+        const lectura = lecturas.get(fondo.id);
+        const fila = lectura && resumenDelFondo(fondo, lectura);
+        return fila ? [{ fondo, fila }] : [];
+      });
+      const elementos = await unoPorUno(conResumen, ({ fondo, fila }) =>
+        conAvisoDeArqueo(this.dependencias, { operador, fondo, fila }),
       );
       return { elementos, total };
     });

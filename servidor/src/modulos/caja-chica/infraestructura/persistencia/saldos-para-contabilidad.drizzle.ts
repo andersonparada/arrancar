@@ -63,7 +63,8 @@ export class ConsultasParaContabilidadDrizzle implements ConsultasParaContabilid
     const abiertos = await fondosAbiertosAlCorte({ corte });
     if (abiertos.length === 0) return [];
     const ids = abiertos.map(({ id }) => id);
-    const [montos, asignado] = await Promise.all([montosAlCorte(ids, corte), asignadoSinReponer(ids, corte)]);
+    const montos = await montosAlCorte(ids, corte);
+    const asignado = await asignadoSinReponer(ids, corte);
     return abiertos.map(({ id, nombre }) => ({
       fondoId: id,
       nombre,

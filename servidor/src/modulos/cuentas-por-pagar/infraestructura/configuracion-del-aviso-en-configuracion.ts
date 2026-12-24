@@ -13,13 +13,11 @@ export class ConfiguracionDelAvisoEnConfiguracion implements ConfiguracionDelAvi
   async de({ cuentaId, empresaId }: Pick<Operador, 'cuentaId' | 'empresaId'>): Promise<AjustesDelAviso> {
     const destino = { cuentaId, empresaId };
     const { lector } = configuracion;
-    const [envio, asunto, mensaje, adjuntarComprobante, copiaALaEmpresa] = await Promise.all([
-      lector.obtener<EnvioDelAviso>(CLAVES_DE_AVISOS.envio, destino),
-      lector.obtener<string>(CLAVES_DE_AVISOS.asunto, destino),
-      lector.obtener<string>(CLAVES_DE_AVISOS.mensaje, destino),
-      lector.obtener<boolean>(CLAVES_DE_AVISOS.adjuntarComprobante, destino),
-      lector.obtener<boolean>(CLAVES_DE_AVISOS.copiaALaEmpresa, destino),
-    ]);
+    const envio = await lector.obtener<EnvioDelAviso>(CLAVES_DE_AVISOS.envio, destino);
+    const asunto = await lector.obtener<string>(CLAVES_DE_AVISOS.asunto, destino);
+    const mensaje = await lector.obtener<string>(CLAVES_DE_AVISOS.mensaje, destino);
+    const adjuntarComprobante = await lector.obtener<boolean>(CLAVES_DE_AVISOS.adjuntarComprobante, destino);
+    const copiaALaEmpresa = await lector.obtener<boolean>(CLAVES_DE_AVISOS.copiaALaEmpresa, destino);
     return { envio, asunto, mensaje, adjuntarComprobante, copiaALaEmpresa };
   }
 

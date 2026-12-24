@@ -42,10 +42,10 @@ export class ResponderAContabilidadDeCuentasPorLiquidar {
   async saldos(operador: Operador, { fecha }: { fecha: string }): Promise<SaldosDeAuxiliares> {
     const { fechaDeInicio } = await this.cargaInicial.obtener(operador);
     const antesDelInicio = fechaDeInicio !== null && fecha < fechaDeInicio;
-    const [anticipos, documentos] = await Promise.all([
-      this.consultas.anticiposPorLiquidar(fecha),
-      antesDelInicio ? this.consultas.documentosYaAsignados(fecha) : this.consultas.documentosSinAsignar(fecha),
-    ]);
+    const anticipos = await this.consultas.anticiposPorLiquidar(fecha);
+    const documentos = await (antesDelInicio
+      ? this.consultas.documentosYaAsignados(fecha)
+      : this.consultas.documentosSinAsignar(fecha));
     const etiqueta = antesDelInicio
       ? `Documentos asignados antes del inicio de la empresa (${documentos.cantidad})`
       : `Documentos sin asignar de Cuentas por liquidar (${documentos.cantidad})`;

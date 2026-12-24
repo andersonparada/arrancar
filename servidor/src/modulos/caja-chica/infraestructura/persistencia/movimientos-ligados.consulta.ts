@@ -39,11 +39,9 @@ async function documentosVisibles(ids: readonly string[]) {
 type Visibles = Awaited<ReturnType<typeof documentosVisibles>>;
 
 async function cifrasDeLosFondos(ids: readonly string[]) {
-  const [cifras, usos, vigentes] = await Promise.all([
-    new ConsultasDeFondosDrizzle().datosDeLectura(ids),
-    usosDe(ids),
-    cambiosVigentesDe(ids),
-  ]);
+  const cifras = await new ConsultasDeFondosDrizzle().datosDeLectura(ids);
+  const usos = await usosDe(ids);
+  const vigentes = await cambiosVigentesDe(ids);
   return { cifras, usos, vigentes };
 }
 

@@ -81,10 +81,8 @@ export class AnularTransferencia {
   /** Misma fecha en ambos inversos, solo si el mes de la transferencia no está conciliado en ninguna cuenta ni cerrado. */
   private async fechaDeLosInversos(operador: Operador, anterior: TransferenciaDto, fechaEscrita?: string) {
     const { consultasMovimientos, politicaDeMismaFecha } = this.dependencias;
-    const [conciliadaOrigen, conciliadaDestino] = await Promise.all([
-      consultasMovimientos.conciliadaHasta(anterior.cuentaOrigenId),
-      consultasMovimientos.conciliadaHasta(anterior.cuentaDestinoId),
-    ]);
+    const conciliadaOrigen = await consultasMovimientos.conciliadaHasta(anterior.cuentaOrigenId);
+    const conciliadaDestino = await consultasMovimientos.conciliadaHasta(anterior.cuentaDestinoId);
     const mesConciliado =
       (conciliadaOrigen !== null && anterior.fecha <= conciliadaOrigen) ||
       (conciliadaDestino !== null && anterior.fecha <= conciliadaDestino);

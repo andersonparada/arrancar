@@ -65,7 +65,7 @@ export class DarDeAltaAnimalDeExcel {
     const { razas, fierros } = this.dependencias;
     const guardados = this.catalogos.get(operador);
     if (guardados) return guardados;
-    const nuevos = Promise.all([razas.listar(), fierros.listar()]).then(([r, f]) => ({ razas: r, fierros: f }));
+    const nuevos = razas.listar().then(async (r) => ({ razas: r, fierros: await fierros.listar() }));
     this.catalogos.set(operador, nuevos);
     return nuevos;
   }

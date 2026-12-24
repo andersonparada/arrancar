@@ -10,10 +10,8 @@ export class ObtenerBandejaDeSoporte {
   constructor(private readonly estado: EstadoDeLaBandeja) {}
 
   async ejecutar(): Promise<BandejaDeSoporteDto> {
-    const [conteos, fallidosRecientes] = await Promise.all([
-      this.estado.conteos(),
-      this.estado.fallidosRecientes(FALLIDOS_EN_EL_PANEL),
-    ]);
+    const conteos = await this.estado.conteos();
+    const fallidosRecientes = await this.estado.fallidosRecientes(FALLIDOS_EN_EL_PANEL);
     return {
       conteos: conteosCompletos(conteos),
       pendienteMasAntiguoDesde: masAntiguoPendiente(conteos),

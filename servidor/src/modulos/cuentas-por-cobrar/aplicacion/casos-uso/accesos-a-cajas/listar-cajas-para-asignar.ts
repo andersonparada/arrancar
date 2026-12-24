@@ -16,7 +16,8 @@ export class ListarCajasParaAsignar extends CasoDeUsoConFuncion<void, CajaParaAs
   /** El operador debe ser el «para asignar»: solo así la base deja leer las que no tiene asignadas. */
   protected async correr(_operador: Operador): Promise<CajaParaAsignarDto[]> {
     const { consultas, asignaciones } = this.dependencias;
-    const [cajas, accesos] = await Promise.all([consultas.listar(), asignaciones.todas()]);
+    const cajas = await consultas.listar();
+    const accesos = await asignaciones.todas();
     return cajas.map(({ id, nombre, clase, localidadNombre, activa }) => ({
       id,
       clase,

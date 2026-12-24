@@ -98,13 +98,11 @@ function aFila(leida: FilaLeida): FilaDeCobro {
 export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
   async listar(filtro: FiltroDeCobros, { pagina, limite }: PaginacionDeCobros) {
     const donde = and(...condicionesDe(filtro));
-    const [filas, [total]] = await Promise.all([
-      this.seleccionar(donde)
-        .orderBy(desc(cobros.fecha), desc(cobros.creadoEn))
-        .limit(limite)
-        .offset((pagina - 1) * limite),
-      transaccionEnCurso().select({ total: count() }).from(cobros).where(donde),
-    ]);
+    const filas = await this.seleccionar(donde)
+      .orderBy(desc(cobros.fecha), desc(cobros.creadoEn))
+      .limit(limite)
+      .offset((pagina - 1) * limite);
+    const [total] = await transaccionEnCurso().select({ total: count() }).from(cobros).where(donde);
     return { filas: filas.map(aFila), total: total?.total ?? 0 };
   }
 

@@ -8,6 +8,7 @@ import { aplicacionesDeAbonos, aplicacionesDeCobros } from './aplicaciones.tabla
 import { castigos } from './castigos.tablas.js';
 import { devolucionesDeSaldo } from './devoluciones.tablas.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
+import { unoPorUno } from '../../../core/compartido/aplicacion/concurrencia.js';
 
 /** Lo que cuelga de un documento de la cartera y le impide darse de baja. La seguridad por empresa (RLS) limita las filas. */
 export class MovimientosDeDocumentosDrizzle implements MovimientosDeDocumentos {
@@ -32,7 +33,7 @@ export class MovimientosDeDocumentosDrizzle implements MovimientosDeDocumentos {
 
   private deUnCargo(cargoId: string) {
     const tx = transaccionEnCurso();
-    return Promise.all([
+    const consultas = [
       ...this.pagosDeUnCargo(cargoId),
       tx
         .select({ id: castigos.id })
@@ -44,7 +45,8 @@ export class MovimientosDeDocumentosDrizzle implements MovimientosDeDocumentos {
         .from(ajustesDeSaldo)
         .where(and(eq(ajustesDeSaldo.documentoId, cargoId), eq(ajustesDeSaldo.estado, 'vigente')))
         .limit(1),
-    ]);
+    ];
+    return unoPorUno(consultas, (consulta) => consulta);
   }
 
   /** Lo que ya le bajó el saldo: cobros, notas y retenciones aplicadas. */
@@ -69,13 +71,12 @@ export class MovimientosDeDocumentosDrizzle implements MovimientosDeDocumentos {
     ];
   }
 
-  private deUnAbono(abonoId: string) {
-    return Promise.all([
-      transaccionEnCurso()
-        .select({ id: devolucionesDeSaldo.id })
-        .from(devolucionesDeSaldo)
-        .where(and(eq(devolucionesDeSaldo.abonoId, abonoId), eq(devolucionesDeSaldo.vigente, true)))
-        .limit(1),
-    ]);
+  private async deUnAbono(abonoId: string) {
+    const devoluciones = await transaccionEnCurso()
+      .select({ id: devolucionesDeSaldo.id })
+      .from(devolucionesDeSaldo)
+      .where(and(eq(devolucionesDeSaldo.abonoId, abonoId), eq(devolucionesDeSaldo.vigente, true)))
+      .limit(1);
+    return [devoluciones];
   }
 }

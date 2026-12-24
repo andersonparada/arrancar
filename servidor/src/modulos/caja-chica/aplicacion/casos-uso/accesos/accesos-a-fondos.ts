@@ -6,6 +6,7 @@ import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/pu
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import type { FondoParaAsignarDto, UsuarioParaAccesosDto } from '../../dto/accesos-a-fondos.dto.js';
 import type { AsignacionesDeFondos } from '../../puertos/asignaciones-de-fondos.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 /** Lo que usan los casos de uso de la ventana de accesos a fondos. */
 export interface DependenciasDeAccesos {
@@ -31,7 +32,8 @@ export class ListarFondosParaAsignar {
   ejecutar(operador: Operador): Promise<FondoParaAsignarDto[]> {
     const { unidadDeTrabajo, asignaciones } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const [fondos, accesos] = await Promise.all([asignaciones.fondos(), asignaciones.todas()]);
+      const fondos = await asignaciones.fondos();
+      const accesos = await asignaciones.todas();
       return fondos.map(({ id, nombre, estado }) => ({
         id,
         nombre,
@@ -55,13 +57,11 @@ export class ListarUsuariosParaAccesos {
     const { unidadDeTrabajo, asignaciones, permisosDeUsuario } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const miembros = await asignaciones.miembros();
-      return Promise.all(
-        miembros.map(async (miembro) => {
-          const asignadas = await permisosDeUsuario.enCuenta(miembro.usuarioId, operador.cuentaId);
-          const roles = asignadas.roles.map((rol) => rol.nombre).sort((a, b) => a.localeCompare(b, 'es'));
-          return { ...miembro, roles, veTodos: veTodosLosFondos(asignadas) };
-        }),
-      );
+      return unoPorUno(miembros, async (miembro) => {
+        const asignadas = await permisosDeUsuario.enCuenta(miembro.usuarioId, operador.cuentaId);
+        const roles = asignadas.roles.map((rol) => rol.nombre).sort((a, b) => a.localeCompare(b, 'es'));
+        return { ...miembro, roles, veTodos: veTodosLosFondos(asignadas) };
+      });
     });
   }
 }

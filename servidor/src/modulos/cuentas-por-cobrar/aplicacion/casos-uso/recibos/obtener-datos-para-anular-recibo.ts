@@ -4,6 +4,7 @@ import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { DependenciasDeAnularRecibo } from '../../apoyo/recibos/dependencias-de-anular-recibo.js';
 import { DineroDelRecibo, type DineroDelPago } from '../../apoyo/recibos/dinero-del-recibo.js';
 import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 export interface DatosParaAnularReciboDto {
   cajaId: string;
@@ -59,13 +60,11 @@ export class ObtenerDatosParaAnularRecibo extends CasoDeUsoConFuncion<string, Da
   }
 
   private async salidasDe({ movimientos }: DineroDelPago) {
-    return Promise.all(
-      movimientos.map(async (movimiento) => {
-        const { medioId, montoEnCentavos } = movimiento.instantanea();
-        const medio = await this.dependencias.catalogo.medio(medioId);
-        return { medioId, esEfectivo: medio?.clase === 'efectivo', monto: deCentavos(montoEnCentavos) };
-      }),
-    );
+    return unoPorUno(movimientos, async (movimiento) => {
+      const { medioId, montoEnCentavos } = movimiento.instantanea();
+      const medio = await this.dependencias.catalogo.medio(medioId);
+      return { medioId, esEfectivo: medio?.clase === 'efectivo', monto: deCentavos(montoEnCentavos) };
+    });
   }
 }
 

@@ -10,6 +10,7 @@ import { ConsultasDeReportesDeCostos } from './consultas-de-reportes-de-costos.d
 import { ConsultasDeReportesDeLotes } from './consultas-de-reportes-de-lotes.drizzle.js';
 import { ConsultasDeRentabilidad } from './consultas-de-rentabilidad.drizzle.js';
 import { ConsultasPorAsignarDrizzle } from './consultas-por-asignar.drizzle.js';
+import { unoPorUno } from '../../../core/compartido/aplicacion/concurrencia.js';
 
 const filaDeLinea = (linea: LineaPorAsignarDto): FilaDeReporte => ({
   origen: 'Libro de compras',
@@ -78,11 +79,9 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
     const { rows } = await transaccionEnCurso().execute<{ id: string; nombre: string }>(sql`
       select l.id, l.nombre from empresas.localidades l
        where exists (select 1 from cultivos.ciclos c where c.localidad_id = l.id) order by l.nombre`);
-    return Promise.all(
-      rows.map(async ({ id, nombre }) => ({
-        localidad: nombre,
-        saldo: deCentavos(await this.bolsa.saldoCentavos(id, hasta)),
-      })),
-    );
+    return unoPorUno(rows, async ({ id, nombre }) => ({
+      localidad: nombre,
+      saldo: deCentavos(await this.bolsa.saldoCentavos(id, hasta)),
+    }));
   }
 }

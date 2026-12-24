@@ -95,13 +95,11 @@ function cambiosDe(animalId: string) {
 
 /** Los historiales de la ficha del animal, cada uno del más antiguo al más reciente. */
 export async function historialesDeLaFicha(animalId: string): Promise<Historiales> {
-  const [categorias, lugares, propiedades, losFierros, cambios] = await Promise.all([
-    categoriasDe(animalId),
-    ubicacionesDe(animalId),
-    propiedadesDe(animalId),
-    fierrosDe(animalId),
-    cambiosDe(animalId),
-  ]);
+  const categorias = await categoriasDe(animalId);
+  const lugares = await ubicacionesDe(animalId);
+  const propiedades = await propiedadesDe(animalId);
+  const losFierros = await fierrosDe(animalId);
+  const cambios = await cambiosDe(animalId);
   return {
     categorias,
     ubicaciones: lugares,

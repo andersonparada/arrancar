@@ -29,10 +29,8 @@ export class CopiarPresupuesto {
       const { desdeCicloId } = entrada.solicitud;
       if (desdeCicloId === entrada.cicloId) throw new RenglonDePresupuestoInvalido('Elija otro ciclo para copiar.');
       const destino = await cicloAbiertoParaPresupuesto(ciclos, entrada.cicloId);
-      const [origen, actual] = await Promise.all([
-        consultasDeCiclos.obtener(desdeCicloId),
-        consultasDeCiclos.obtener(entrada.cicloId),
-      ]);
+      const origen = await consultasDeCiclos.obtener(desdeCicloId);
+      const actual = await consultasDeCiclos.obtener(entrada.cicloId);
       const meses = mesesEntre(inicioDe(origen), inicioDe(actual));
       const contexto = {
         empresaId: Identificador.desde<'Empresa'>(operador.empresaId),

@@ -46,11 +46,9 @@ export class CalculadorDeReparto {
     entrada: { localidadId: string; mes: string; montoCentavos: number },
   ): Promise<CalculoDeReparto> {
     const { localidadId, mes, montoCentavos } = entrada;
-    const [base, enMarcha, superficie] = await Promise.all([
-      this.piezas.configuracion.base(operador),
-      this.piezas.ciclosParaRepartir.enMarcha(localidadId, mes),
-      this.piezas.superficie.consultar(operador, { localidadId, fecha: ultimoDiaDelMes(mes) }),
-    ]);
+    const base = await this.piezas.configuracion.base(operador);
+    const enMarcha = await this.piezas.ciclosParaRepartir.enMarcha(localidadId, mes);
+    const superficie = await this.piezas.superficie.consultar(operador, { localidadId, fecha: ultimoDiaDelMes(mes) });
     const { centesimas: superficieUtilCentesimas, avisos: avisosDeSuperficie } = superficie;
     const calculado = repartirBolsa({
       montoCentavos,

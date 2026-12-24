@@ -9,6 +9,7 @@ import type { ConsultasChequeras } from '../../puertos/consultas-chequeras.js';
 import type { ConsultasCheques } from '../../puertos/consultas-cheques.js';
 import type { ConsultasCuentasBancarias } from '../../puertos/consultas-cuentas-bancarias.js';
 import type { ConsultasMovimientos } from '../../puertos/consultas-movimientos.js';
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 export interface DependenciasDeMediosDePago {
   unidadDeTrabajo: UnidadDeTrabajo;
@@ -35,7 +36,7 @@ export class MediosDePagoDeBancos {
       const activas = (await cuentas.listar()).filter(
         (cuenta) => cuenta.activo && (conTarjetas === true || cuenta.tipo !== TIPO_TARJETA),
       );
-      return { cuentas: await Promise.all(activas.map((cuenta) => this.cuentaParaPagar(cuenta, fecha))) };
+      return { cuentas: await unoPorUno(activas, (cuenta) => this.cuentaParaPagar(cuenta, fecha)) };
     });
   }
 
@@ -54,7 +55,7 @@ export class MediosDePagoDeBancos {
       tipo: cuenta.tipo,
       limiteDeCreditoCentavos: esTarjeta && cuenta.limiteDeCredito !== null ? aCentavos(cuenta.limiteDeCredito) : null,
       saldoPorPagarCentavos: esTarjeta ? 0 - saldoCentavos : null,
-      chequeras: await Promise.all(delaCuenta.map((chequera) => this.chequeraParaPagar(chequera))),
+      chequeras: await unoPorUno(delaCuenta, (chequera) => this.chequeraParaPagar(chequera)),
     };
   }
 

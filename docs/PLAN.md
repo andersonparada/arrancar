@@ -8334,3 +8334,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (no se anula la planilla antes que un pago anulado en otro mes; el pago anulado sin inverso guarda su propia fecha) y
   el retiro de Cuentas por pagar y su liquidación reabierta en otro mes (se anula con inverso; migración
   `cuentas-por-pagar/0019`).
+- **2026-12-24 — PG-9: una consulta a la vez en cada transacción.** Se quitaron los `Promise.all` de los módulos del
+  servidor (en el mismo orden, sin juntar consultas) y ESLint los prohíbe desde ahora; queda Planilla como única
+  excepción anotada, porque otro paso trabaja ahí. Con un detector temporal sobre `pg`, las cargas de la demo (finca,
+  comercio y oficina) solo lanzan consultas a la vez desde Planilla (`docs/DONDE-QUEDAMOS.md`, PG-9). Sin migración.

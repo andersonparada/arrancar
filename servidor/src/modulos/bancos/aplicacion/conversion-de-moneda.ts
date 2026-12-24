@@ -92,10 +92,8 @@ export class ConversionDeMoneda {
     peticion: PeticionDeTransferencia,
   ): Promise<{ patas: PatasDeTransferencia; avisos: AvisoDeBancos[] }> {
     const { perfiles } = this.dependencias;
-    const [origen, destino] = await Promise.all([
-      perfiles.perfilDe(peticion.cuentaOrigenId),
-      perfiles.perfilDe(peticion.cuentaDestinoId),
-    ]);
+    const origen = await perfiles.perfilDe(peticion.cuentaOrigenId);
+    const destino = await perfiles.perfilDe(peticion.cuentaDestinoId);
     const patasDeOrigen = await this.pataDe(origen.moneda, peticion);
     const patasDeDestino = await this.pataDe(destino.moneda, peticion);
     const patas = calcularPatas({

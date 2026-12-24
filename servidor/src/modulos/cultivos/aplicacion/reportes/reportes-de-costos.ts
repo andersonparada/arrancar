@@ -55,10 +55,8 @@ export const hojaDeCosto: DefinicionDeReporte = {
   async leer({ consultas, parametros }, { operador, filtro, vista }) {
     const unidad = await parametros.unidadDeSuperficie(operador);
     const avisar = await parametros.avisarProduccionTrasPerdida(operador);
-    const [filas, deProduccion] = await Promise.all([
-      consultas.hojaPorRubro(filtro),
-      consultas.produccionPorCiclo({ ...filtro, unidad }),
-    ]);
+    const filas = await consultas.hojaPorRubro(filtro);
+    const deProduccion = await consultas.produccionPorCiclo({ ...filtro, unidad });
     const { filas: conDeterioroPosible, notas } = conDeterioro(deProduccion, avisar);
     const sinRazones = sinRazonesParciales(conDeterioroPosible, ['costoPorUnidad', 'rendimiento'], vista);
     return {
@@ -146,12 +144,10 @@ export const cultivosEnProceso: DefinicionDeReporte = {
   async leer({ consultas, parametros }, { operador, filtro, vista }) {
     const unidad = await parametros.unidadDeSuperficie(operador);
     const avisar = await parametros.avisarProduccionTrasPerdida(operador);
-    const [filas, sinAsignar, bolsas, abiertos] = await Promise.all([
-      consultas.cultivosEnProceso({ ...filtro, unidad }),
-      consultas.lineasSinAsignar(filtro, lineasQueSeOfrecen(vista)),
-      consultas.bolsasDeLasLocalidades(filtro),
-      consultas.ciclosAbiertosConCosechaVendida(filtro),
-    ]);
+    const filas = await consultas.cultivosEnProceso({ ...filtro, unidad });
+    const sinAsignar = await consultas.lineasSinAsignar(filtro, lineasQueSeOfrecen(vista));
+    const bolsas = await consultas.bolsasDeLasLocalidades(filtro);
+    const abiertos = await consultas.ciclosAbiertosConCosechaVendida(filtro);
     const { filas: conDeterioroPosible, notas } = conDeterioro(filas, avisar);
     return {
       filas: conDeterioroPosible,

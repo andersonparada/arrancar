@@ -42,7 +42,8 @@ const DATOS_DEL_TERCERO = {
 /** Las tablas tienen seguridad por cuenta: solo aparecen clientes y proveedores de la cuenta. */
 export class BusquedaDeContactosDrizzle implements BusquedaDeContactos {
   async buscar(texto: string, limite: number): Promise<ContactoEncontradoDto[]> {
-    const [propios, deSusContactos] = await Promise.all([this.terceros(texto, limite), this.contactos(texto, limite)]);
+    const propios = await this.terceros(texto, limite);
+    const deSusContactos = await this.contactos(texto, limite);
     const encontrados = [...propios, ...deSusContactos].slice(0, limite);
     const papeles = await papelesDe([...new Set(encontrados.map((e) => e.terceroId))]);
     return encontrados.map((encontrado) => ({

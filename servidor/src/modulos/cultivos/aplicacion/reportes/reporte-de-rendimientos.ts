@@ -55,11 +55,9 @@ export const rendimientos: DefinicionDeReporte = {
   async leer({ consultas, parametros }, { operador, filtro, vista }) {
     const unidad = await parametros.unidadDeSuperficie(operador);
     const pedido = { ...filtro, unidad };
-    const [filas, porParcela, pideLaParcela] = await Promise.all([
-      consultas.rendimientos(pedido),
-      consultas.rendimientosPorParcela(pedido),
-      parametros.pideLaParcela(operador),
-    ]);
+    const filas = await consultas.rendimientos(pedido);
+    const porParcela = await consultas.rendimientosPorParcela(pedido);
+    const pideLaParcela = await parametros.pideLaParcela(operador);
     const parcelas = sinRazonesParciales(porParcela, ['rendimiento'], vista);
     return {
       filas: sinRazonesParciales(filas, ['rendimiento'], vista),

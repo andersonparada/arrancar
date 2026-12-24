@@ -12,10 +12,8 @@ export class LectorDeReposiciones {
 
   async leer(reposicion: Reposicion, avisos: readonly string[] = []): Promise<ReposicionDto> {
     const { reposiciones, consultas } = this.dependencias;
-    const [lineas, comprobantes] = await Promise.all([
-      reposiciones.lineas(reposicion.id),
-      consultas.comprobantesDe(reposicion.id),
-    ]);
+    const lineas = await reposiciones.lineas(reposicion.id);
+    const comprobantes = await consultas.comprobantesDe(reposicion.id);
     return reposicionDto({ reposicion, firmados: firmadosDeLasLineas(lineas, comprobantes), avisos });
   }
 
