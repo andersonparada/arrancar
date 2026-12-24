@@ -47,10 +47,15 @@ interface Peticion {
   cuerpo?: unknown;
   /** Se corta a los tantos milisegundos, como si no hubiera señal. */
   limiteMs?: number;
+  /**
+   * Solo para lo que no queda en firme (un borrador que ya manda vacío lo que no entiende): se envía aunque haya una
+   * casilla mal escrita, para no perder lo demás.
+   */
+  admiteNumerosMalEscritos?: boolean;
 }
 
 /** Para lo que no puede quedarse esperando con mala señal. */
-export type OpcionesDeEnvio = Pick<Peticion, 'limiteMs'>;
+export type OpcionesDeEnvio = Pick<Peticion, 'limiteMs' | 'admiteNumerosMalEscritos'>;
 
 const sinConexion = () =>
   new ErrorApi(0, { codigo: 'sin_conexion', mensaje: 'No hay conexión con el servidor. Revise su internet.' });
@@ -122,7 +127,7 @@ export class ClienteHttp {
   }
 
   private async enviar<T>(peticion: Peticion): Promise<T> {
-    if (peticion.metodo !== 'GET') impedirNumeroMalEscrito();
+    if (peticion.metodo !== 'GET' && !peticion.admiteNumerosMalEscritos) impedirNumeroMalEscrito();
     const respuesta = await this.llamar(peticion);
     if (respuesta.status === 204) return undefined as T;
     const datos: unknown = await respuesta.json().catch((error: unknown) => {

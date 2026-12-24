@@ -55,9 +55,10 @@ export class ApiDiasDeCuadrilla {
     return this.http.crear<tipos.RespuestaDelDia>(`${RUTA}/asistencias/${asistenciaId}/sin-trabajo`, { motivo });
   }
 
+  /** Se envía aunque haya una casilla mal escrita: esa cifra viaja vacía y lo demás no se pierde. */
   guardarBorrador(consulta: tipos.ConsultaDelDia, contenido: tipos.ContenidoDelDia, versionBase: number | null = null) {
     const cuerpo = { ...consulta, contenido, versionBase };
-    const opciones = { limiteMs: LIMITE_DE_APOYO_MS };
+    const opciones = { limiteMs: LIMITE_DE_APOYO_MS, admiteNumerosMalEscritos: true };
     return this.http.reemplazar<{ guardadoEn: string }>(`${RUTA}/borrador`, cuerpo, opciones);
   }
 
