@@ -4,7 +4,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { hashDelCobroDirecto } from '../modulos/cuentas-por-cobrar/dominio/cobros/controles-del-directo.js';
-import { hashDeAnulacionDeCobro, hashDeDevolucionDirecta } from '../modulos/cuentas-por-cobrar/dominio/devolucion.js';
+import { hashDeAnulacionDeCobro, hashDeDevolucion } from '../modulos/cuentas-por-cobrar/dominio/devolucion.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -59,7 +59,11 @@ describe('lo de un cobro directo pide segunda persona', () => {
     const cobro = await cobrarSobreElTope(directo);
     cobroId = cobro;
     const origenes = [{ cobroId, abonoId: null, montoCentavos: 2000 }];
-    const hash = hashDeDevolucionDirecta({ clienteId: e.clienteId, fecha: HOY, medio: 'nota_de_debito', origenes });
+    const hash = huella('nota_de_debito', {
+      origenes,
+      motivo: 'Devolver sobrante',
+      recibidoPor: 'Distribuidora Quiroa',
+    });
     const cuerpo = {
       clienteId: e.clienteId,
       motivo: 'Devolver sobrante',
@@ -175,6 +179,23 @@ describe('lo de un cobro directo pide segunda persona', () => {
     expect(rechazada.cuerpo.error.codigo).toBe('devolucion_en_efectivo_requiere_turno');
   });
 
+  /** La huella que calcula el servidor; con nota de débito entran el beneficiario y la cuenta. */
+  function huella(
+    medio: 'efectivo' | 'nota_de_debito',
+    firmado: {
+      origenes: { cobroId: string; abonoId: null; montoCentavos: number }[];
+      motivo: string;
+      recibidoPor: string;
+    },
+  ): string {
+    const porBancos = medio === 'nota_de_debito';
+    return hashDeDevolucion({
+      ...{ clienteId: e.clienteId, fecha: HOY, medio, ...firmado },
+      beneficiario: porBancos ? 'Distribuidora Quiroa' : null,
+      cuentaBancariaId: porBancos ? e.cuentaBancariaId : null,
+    });
+  }
+
   const devolverEnEfectivo = (cobro: string, monto: string, autorizacionId?: string) =>
     e.propietario.post(`${RUTA}/devoluciones`, {
       clienteId: e.clienteId,
@@ -204,7 +225,7 @@ describe('lo de un cobro directo pide segunda persona', () => {
 
   async function autorizacionDeOtra(cobro: string, monto: string, medio: 'efectivo' | 'nota_de_debito') {
     const origenes = [{ cobroId: cobro, abonoId: null, montoCentavos: Number(monto) * 100 }];
-    const hash = hashDeDevolucionDirecta({ clienteId: e.clienteId, fecha: HOY, medio, origenes });
+    const hash = huella(medio, { origenes, motivo: 'Sobrante', recibidoPor: 'Juan Quiroa' });
     return autorizar('devolver_saldo_directo', hash, encargadaId);
   }
 });

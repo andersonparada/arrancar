@@ -1,7 +1,6 @@
 import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { CredencialIncorrecta } from '../../../../core/identidad/dominio/errores.js';
-import { reglaDeLaSolicitud } from '../../../dominio/acciones-autorizables.js';
 import { AutorizacionRechazada } from '../../../dominio/errores-de-autorizaciones.js';
 import type { AutorizacionConcedidaDto, SolicitudDeAutorizacion } from '../../dto/autorizacion.dto.js';
 import type { AutorizacionEmitida } from '../../puertos/puertos-de-autorizaciones.js';
@@ -16,6 +15,7 @@ import {
   type DependenciasDeAutorizaciones,
 } from '../../apoyo/autorizaciones/dependencias-de-autorizaciones.js';
 import { hashDeLaOperacion } from '../../apoyo/autorizaciones/hash-de-la-operacion.js';
+import { conLaDevolucion } from '../../apoyo/autorizaciones/operacion-con-devolucion.js';
 import { conLoVencido } from '../../apoyo/autorizaciones/operacion-con-vencidos.js';
 
 type Rechazo = Error & { codigo?: string };
@@ -64,9 +64,10 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
       empresaId: operador.empresaId,
       perteneceALaEmpresa: (usuarioId) => this.dependencias.accesos.trabajaEnLaEmpresa(usuarioId),
     });
-    const autoaprobada = await this.comprobar({ operador, caja, regla: reglaDeLaSolicitud(solicitud) }, autorizadorId);
-    const concedida = { solicitud, operador, autorizadorId, autoaprobada };
-    const emitida = await this.guardar(concedida, hashDeLaOperacion(solicitud, autorizadorId));
+    const { regla, hash, monto } = await conLaDevolucion(this.dependencias.devoluciones, operador, solicitud);
+    const autoaprobada = await this.comprobar({ operador, caja, regla }, autorizadorId);
+    const concedida = { solicitud: { ...solicitud, monto }, operador, autorizadorId, autoaprobada };
+    const emitida = await this.guardar(concedida, hash ?? hashDeLaOperacion(solicitud, autorizadorId));
     return aDto(emitida, concedida);
   }
 

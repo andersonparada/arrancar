@@ -2,13 +2,17 @@ import { ref } from 'vue';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiCaja } from '../servicios/caja.api';
 import type { AccionAutorizable } from '../servicios/tipos-de-caja';
+import type { SolicitudDeDevolucion } from '../servicios/tipos-de-saldos';
 
 /** Lo que se autoriza: la operación, para que la autorización sirva solo para ella. */
 export interface OperacionPorAutorizar {
   cajaId: string;
   accion: AccionAutorizable;
   monto: string | null;
-  hashDeOperacion: string;
+  /** La calcula cada operación; en una devolución la calcula el servidor con `devolucion`. */
+  hashDeOperacion?: string | undefined;
+  /** La devolución tal como se va a registrar. */
+  devolucion?: SolicitudDeDevolucion | undefined;
   /** Qué va a pasar, en una frase para quien autoriza. */
   resumen: string;
 }
@@ -39,9 +43,9 @@ async function conceder(estado: ReturnType<typeof crearEstado>): Promise<string 
   enviando.value = true;
   mensaje.value = '';
   try {
-    const { cajaId, accion, monto, hashDeOperacion } = operacion.value;
-    const { usuario, contrasena } = edicion.value;
-    return (await apiCaja.autorizar({ cajaId, accion, monto, hashDeOperacion, usuario, contrasena })).autorizacionId;
+    // El resumen es solo para la pantalla: no viaja.
+    const { resumen: _resumen, ...pedido } = operacion.value;
+    return (await apiCaja.autorizar({ ...pedido, ...edicion.value })).autorizacionId;
   } catch (error) {
     mensaje.value = error instanceof Error ? error.message : 'No se pudo comprobar la autorización. Intente de nuevo.';
     return null;
@@ -83,6 +87,13 @@ export function usarAutorizacion() {
 
 export type Autorizacion = ReturnType<typeof usarAutorizacion>;
 
+/** Con estos códigos el servidor dice que la operación la tiene que autorizar otra persona. */
+const PIDEN_AUTORIZACION = [
+  'autorizacion_requerida',
+  'devolucion_directa_sin_segunda_persona',
+  'devolucion_requiere_otra_persona',
+];
+
 /**
  * Hace el intento sin autorización; si el servidor dice que la pide, la solicita a otra persona y repite el intento con
  * ella. Así el cliente no adivina cuándo hace falta: lo dice el servidor (topes, retiros, anulaciones).
@@ -90,14 +101,16 @@ export type Autorizacion = ReturnType<typeof usarAutorizacion>;
  */
 export async function conAutorizacion<T>(
   intentar: (autorizacionId: string | null) => Promise<T>,
-  pedir: () => Promise<string | null>,
+  pedir: (rechazo: ErrorApi) => Promise<string | null>,
 ): Promise<T> {
+  let rechazo: ErrorApi;
   try {
     return await intentar(null);
   } catch (error) {
-    if (!(error instanceof ErrorApi) || error.codigo !== 'autorizacion_requerida') throw error;
+    if (!(error instanceof ErrorApi) || !PIDEN_AUTORIZACION.includes(error.codigo)) throw error;
+    rechazo = error;
   }
-  const autorizacionId = await pedir();
+  const autorizacionId = await pedir(rechazo);
   if (!autorizacionId) throw new AutorizacionCancelada();
   return intentar(autorizacionId);
 }

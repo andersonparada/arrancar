@@ -1,16 +1,16 @@
 import { computed, onMounted, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import type { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiSaldos } from '../../servicios/saldos.api';
 import type { Devolucion, MediosParaDevolver, SolicitudDeDevolucion } from '../../servicios/tipos-de-saldos';
 import { usarClientesDelCobro } from '../cobros/usar-datos-del-cobro';
 import { fechaDeHoy } from '../reglas-de-acciones';
+import { conAutorizacion } from '../usar-autorizacion';
 import {
   edicionDeDevolucionVacia,
   erroresDeDevolucion,
   erroresPorOrigen,
-  operacionDeDevolucion,
   origenesDe,
   origenesElegidos,
   resumenDeDevolucion,
@@ -18,10 +18,11 @@ import {
   totalDeDevolucion,
   type Origen,
 } from './edicion-de-devolucion';
-import { hashDeDevolucion } from './hashes-de-saldos';
 import { usarSugerencias } from './usar-sugerencias-de-devolucion';
 import { usarSaldoDelCliente } from './usar-saldo-del-cliente';
-import { usarSegundaPersona, type SegundaPersona } from './usar-segunda-persona';
+import { usarSegundaPersona, type PeticionDeSegundaPersona, type SegundaPersona } from './usar-segunda-persona';
+
+type PeticionDelServidor = Pick<PeticionDeSegundaPersona, 'accion' | 'resumen'>;
 
 /** Las cuentas y chequeras de Bancos, y si la empresa tiene Bancos y caja. */
 function usarMedios() {
@@ -65,15 +66,20 @@ interface Envio {
   bancosActivo: boolean;
 }
 
-/** La autorización de otra persona si el dinero salió de un cobro directo; `null` si se cerró sin autorizar. */
-async function autorizar({ solicitud, cliente }: Envio, segunda: SegundaPersona) {
-  const total = operacionDeDevolucion(solicitud).origenes.reduce((suma, { centavos }) => suma + centavos, 0);
-  return segunda.pedir({
-    accion: 'devolver_saldo_directo',
-    monto: centavosATexto(total),
-    hashDeOperacion: await hashDeDevolucion(operacionDeDevolucion(solicitud)),
-    resumen: `devolver dinero de un cobro directo a ${cliente}`,
-  });
+/** Abre la ventana con lo que el servidor dice que se va a autorizar; `null` si se cerró sin autorizar. */
+function pedirALaOtraPersona(segunda: SegundaPersona, solicitud: SolicitudDeDevolucion) {
+  return (rechazo: ErrorApi) => {
+    const { accion, resumen } = rechazo.detalles as PeticionDelServidor;
+    return segunda.pedir({ accion, monto: null, devolucion: solicitud, resumen: `${rechazo.message} ${resumen}` });
+  };
+}
+
+/** Registra; si el servidor pide otra persona, la solicita y repite con su autorización. */
+function registrarConAutorizacion(segunda: SegundaPersona, solicitud: SolicitudDeDevolucion): Promise<Devolucion> {
+  return conAutorizacion(
+    (autorizacionId) => apiSaldos.devolver(autorizacionId ? { ...solicitud, autorizacionId } : solicitud),
+    pedirALaOtraPersona(segunda, solicitud),
+  );
 }
 
 type Datos = ReturnType<typeof usarEdicion>;
@@ -91,18 +97,15 @@ function armar(datos: Datos, { bancosActivo, cliente }: QuienDevuelve): Envio {
   return { solicitud, elegidos, cliente: cliente(), bancosActivo: opciones.bancosActivo };
 }
 
-/** La solicitud ya confirmada (y autorizada si toca), o `null` si el usuario se arrepintió. */
-function usarConfirmacion(segunda: SegundaPersona) {
+/** La solicitud ya confirmada, o `null` si el usuario se arrepintió. */
+function usarConfirmacion() {
   const avisos = usarAvisos();
   return async function confirmar(envio: Envio): Promise<SolicitudDeDevolucion | null> {
     const pideSegundaPersona = envio.elegidos.some((origen) => origen.pideSegundaPersona);
     const opciones = { pideSegundaPersona, bancosActivo: envio.bancosActivo };
     const mensaje = resumenDeDevolucion(envio.cliente, envio.solicitud, opciones);
     const aceptado = await avisos.confirmar({ titulo: 'Confirmar la devolución', mensaje, textoConfirmar: 'Devolver' });
-    if (!aceptado) return null;
-    if (!pideSegundaPersona) return envio.solicitud;
-    const autorizacionId = await autorizar(envio, segunda);
-    return autorizacionId ? { ...envio.solicitud, autorizacionId } : null;
+    return aceptado ? envio.solicitud : null;
   };
 }
 
@@ -110,7 +113,7 @@ function usarConfirmacion(segunda: SegundaPersona) {
 function usarEnvio(datos: Datos, quien: QuienDevuelve) {
   const avisos = usarAvisos();
   const segunda = usarSegundaPersona();
-  const confirmar = usarConfirmacion(segunda);
+  const confirmar = usarConfirmacion();
   const { enviando, errores, enviar } = usarFormulario();
 
   async function registrar(): Promise<Devolucion | null> {
@@ -119,7 +122,7 @@ function usarEnvio(datos: Datos, quien: QuienDevuelve) {
     const solicitud = await confirmar(armar(datos, quien));
     if (!solicitud) return null;
     let creada: Devolucion | null = null;
-    const bien = await enviar(async () => (creada = await apiSaldos.devolver(solicitud)));
+    const bien = await enviar(async () => (creada = await registrarConAutorizacion(segunda, solicitud)));
     if (!bien) errores.value = erroresPorOrigen(errores.value, datos.edicion.value, datos.origenes.value);
     else avisos.exito('Devolución registrada.');
     return creada;

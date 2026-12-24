@@ -8,13 +8,12 @@ import {
   edicionDeDevolucionVacia,
   erroresDeDevolucion,
   erroresPorOrigen,
-  operacionDeDevolucion,
   origenesDe,
   resumenDeDevolucion,
   solicitudDeDevolucion,
 } from './edicion-de-devolucion';
 import { erroresDeCruce, montoDelCruce } from './edicion-de-recibo';
-import { hashDeAnulacionDeCobro, hashDeDevolucion, textoDeDevolucion } from './hashes-de-saldos';
+import { hashDeAnulacionDeCobro } from './hashes-de-saldos';
 import { motivoDeNoAnular, sePuedeAnular } from './reglas-de-saldos';
 import { maximoPorPerdonar } from './usar-ajustes-del-documento';
 import { montoEscrito } from '../monto-escrito';
@@ -106,32 +105,9 @@ describe('devolución de saldo a favor', () => {
   });
 });
 
-describe('huellas para autorizar (las mismas que calcula el servidor)', () => {
-  const operacion = {
-    clienteId: 'c1',
-    fecha: '2026-03-10',
-    medio: 'efectivo',
-    origenes: [
-      { id: 'b', centavos: 500 },
-      { id: 'a', centavos: 2000 },
-    ],
-  };
-
-  it('une las partes con los orígenes ordenados y el total en centavos', () => {
-    expect(textoDeDevolucion(operacion)).toBe('devolver_saldo_directo|c1|2026-03-10|2500|efectivo|a:2000|b:500');
-  });
-
-  it('son sha-256 en hexadecimal', async () => {
-    expect(await hashDeDevolucion(operacion)).toMatch(/^[0-9a-f]{64}$/);
+describe('huella para anular un cobro directo (la misma que calcula el servidor)', () => {
+  it('es un sha-256 en hexadecimal', async () => {
     expect(await hashDeAnulacionDeCobro('x')).toBe('331731e9d9b4380c32369299c0cb638fb877af699ad080362883fff049e18d8a');
-  });
-
-  it('arma la operación desde la solicitud', () => {
-    const solicitud = solicitudDeDevolucion('c1', edicion({ montos: { 'r:r1': '20' } }), {
-      origenes,
-      bancosActivo: false,
-    });
-    expect(operacionDeDevolucion(solicitud).origenes).toEqual([{ id: 'r1', centavos: 2000 }]);
   });
 });
 

@@ -10,6 +10,8 @@ import {
 import { RegistrarDevolucion } from '../aplicacion/casos-uso/devoluciones/registrar-devolucion.js';
 import { DevolucionesControlador } from '../http/devoluciones.controlador.js';
 import { rutasDeDevoluciones } from '../http/devoluciones.rutas.js';
+import { AprobacionesDeBancosEnMediador } from '../infraestructura/aprobaciones-de-bancos-en-mediador.js';
+import { nombresDelCliente } from '../infraestructura/persistencia/nombres-del-cliente.consulta.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { EntornoDelCobroEnElSistema } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
 import { OrdenesDeDevolucionAlBancoEnMediador } from '../infraestructura/ordenes-de-devoluciones-en-mediador.js';
@@ -24,7 +26,12 @@ import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/
 import { SaldosDeCobrosDrizzle } from '../infraestructura/persistencia/saldos-de-cobros.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
-function dependenciasDeDevolver() {
+const clientesDeDevoluciones = (nombres: ConsultasDeCobrosDrizzle) => ({
+  nombreDelCliente: (clienteId: string) => nombres.nombreDelCliente(clienteId),
+  nombresDelCliente,
+});
+
+export function dependenciasDeDevolver() {
   const { publicadorDeEventos, auditoria, reloj, correlativos } = dependenciasCompartidas();
   const nombres = new ConsultasDeCobrosDrizzle();
   return {
@@ -43,7 +50,9 @@ function dependenciasDeDevolver() {
     entorno: new EntornoDelCobroEnElSistema(),
     cargaInicial: new CargaInicialEnMediador(),
     autorizaciones: new AutorizacionesDeOperacionDrizzle(),
-    clientes: { nombreDelCliente: (clienteId: string) => nombres.nombreDelCliente(clienteId) },
+    clientes: clientesDeDevoluciones(nombres),
+    recibos: nombres,
+    aprobaciones: new AprobacionesDeBancosEnMediador(),
   };
 }
 

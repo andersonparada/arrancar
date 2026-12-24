@@ -44,6 +44,15 @@ export class EscenarioDeAutorizaciones {
     autorizaciones: this.autorizaciones,
     permisosDeUsuario: this.permisos,
     vencidos: { calcular: () => Promise.reject(new Error('Sin lotes vencidos en este escenario')) } as never,
+    devoluciones: {
+      preparar: async () => ({
+        accion: 'devolver_saldo_directo' as const,
+        hash: HASH,
+        montoCentavos: 1000,
+        exigencias: [['cuentas-por-cobrar.devoluciones.crear']],
+        vetados: [],
+      }),
+    },
   });
 
   static async armar(): Promise<EscenarioDeAutorizaciones> {

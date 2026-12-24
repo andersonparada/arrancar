@@ -60,6 +60,8 @@ export interface PerdidaDeAcceso {
 export interface ConsultasDeAutorizantes {
   /** Los usuarios activos (no de soporte) que trabajan en la empresa. */
   usuariosActivosDeLaEmpresa(): Promise<string[]>;
+  /** Si el último cambio de su contraseña lo hizo otra persona (§24.10-Z.2). */
+  usaContrasenaPuestaPorOtro(usuarioId: string): Promise<boolean>;
   /**
    * Quiénes perdieron el acceso en los últimos días, según la auditoría: una caja, la empresa, un rol, el permiso
    * o su usuario inactivado. Ante la duda (un rol sin saber a quién) cuenta: es la opción segura.

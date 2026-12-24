@@ -4,7 +4,7 @@
  * sesión. Cada caso usa su mes y deja el saldo en cero para el siguiente.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { hashDeAnulacionDeCobro, hashDeDevolucionDirecta } from '../modulos/cuentas-por-cobrar/dominio/devolucion.js';
+import { hashDeAnulacionDeCobro, hashDeDevolucion } from '../modulos/cuentas-por-cobrar/dominio/devolucion.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
@@ -166,7 +166,8 @@ describe('un cobro anulado no cambia los saldos de fechas anteriores', () => {
   it('con una devolución en efectivo anulada y luego anulado él: un corte antes de cada anulación', async () => {
     const id = await cobrar('150.00', '2026-05-05');
     const origenes = [{ cobroId: id, abonoId: null, montoCentavos: 3000 }];
-    const hash = hashDeDevolucionDirecta({ clienteId: e.clienteId, fecha: HOY, medio: 'efectivo', origenes });
+    const firmado = { motivo: 'Sobrante', recibidoPor: 'Juan Quiroa', origenes };
+    const hash = hashDeDevolucion({ clienteId: e.clienteId, fecha: HOY, medio: 'efectivo', ...firmado });
     const devolucion = await e.propietario.post(`${RUTA}/devoluciones`, {
       clienteId: e.clienteId,
       motivo: 'Sobrante',

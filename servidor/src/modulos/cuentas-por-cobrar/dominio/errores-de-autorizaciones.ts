@@ -56,3 +56,25 @@ export class OperacionDeAutorizacionIncompleta extends DatoInvalido {
     super('Falta el dato que liga la autorización a la operación.');
   }
 }
+
+/** Quien autoriza cobró el dinero que se quiere devolver. */
+export class AutorizadorCobroElDinero extends AutorizacionRechazada {
+  readonly codigo = 'autorizador_cobro_el_dinero';
+
+  constructor() {
+    super(
+      'Esa persona recibió este dinero y no puede autorizar su devolución. Que la registre con su usuario y la autorice usted.',
+    );
+  }
+}
+
+/** Quien autoriza usa una contraseña que le puso otra persona (§24.10-Z.2). */
+export class AutorizadorConContrasenaPuesta extends AutorizacionRechazada {
+  readonly codigo = 'autorizador_con_contrasena_puesta';
+
+  constructor() {
+    super(
+      'Esa persona todavía usa la contraseña que le pusieron. Debe entrar con su usuario y cambiarla antes de autorizar.',
+    );
+  }
+}

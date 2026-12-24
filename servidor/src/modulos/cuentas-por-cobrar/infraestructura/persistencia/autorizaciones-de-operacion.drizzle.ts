@@ -2,7 +2,10 @@ import { and, eq, gt, isNull, notInArray, sql } from 'drizzle-orm';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { AutorizacionesDeOperacion, AutorizacionPorConsumir } from '../../aplicacion/puertos/puertos-de-cobros.js';
-import type { AutorizacionesDeDevolucion } from '../../aplicacion/puertos/puertos-de-devoluciones.js';
+import type {
+  AutorizacionDeOtraPersona,
+  AutorizacionesDeDevolucion,
+} from '../../aplicacion/puertos/puertos-de-devoluciones.js';
 import { autorizacionesDeCaja, type AccionAutorizable } from './autorizaciones-de-caja.tablas.js';
 import { cajas } from './cajas.tablas.js';
 
@@ -34,7 +37,7 @@ export class AutorizacionesDeOperacionDrizzle implements AutorizacionesDeOperaci
   /** Como `consumir`, pero además la autorizó una persona distinta de quien la pide y de las de `distintaDe`. */
   async consumirDeOtraPersona(
     { usuarioId }: Operador,
-    { autorizacionId, hash, distintaDe }: { autorizacionId: string; hash: string; distintaDe: readonly string[] },
+    { autorizacionId, accion, hash, distintaDe }: AutorizacionDeOtraPersona,
   ): Promise<boolean> {
     const vetados = [...new Set([usuarioId, ...distintaDe])];
     const filas = await transaccionEnCurso()
@@ -43,7 +46,7 @@ export class AutorizacionesDeOperacionDrizzle implements AutorizacionesDeOperaci
       .where(
         and(
           eq(autorizacionesDeCaja.id, autorizacionId),
-          eq(autorizacionesDeCaja.accion, 'devolver_saldo_directo'),
+          eq(autorizacionesDeCaja.accion, accion),
           eq(autorizacionesDeCaja.hashDeOperacion, hash),
           eq(autorizacionesDeCaja.solicitadaPor, usuarioId),
           eq(autorizacionesDeCaja.autoaprobada, false),

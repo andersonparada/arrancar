@@ -72,6 +72,13 @@ export class EscenarioDeSaldos {
   /** El último día en que se quitó una aplicación o se anuló una devolución de los orígenes. */
   saldoLibreDesde: string | null = null;
   readonly cabida = new CabidaEnMemoria();
+  /** Las aprobaciones de Bancos; apagadas por omisión. */
+  readonly aprobaciones = {
+    encendida: false,
+    aprobadores: 0 as 0 | 1 | 2,
+    control: async () => ({ encendida: this.aprobaciones.encendida, acumula: true }),
+    evaluar: async () => ({ aprobadores: this.aprobaciones.aprobadores }),
+  };
 
   deDevolver() {
     return {
@@ -85,7 +92,12 @@ export class EscenarioDeSaldos {
         cajaEncendida: async () => this.cajaEncendida,
       },
       autorizaciones: { consumirDeOtraPersona: async () => this.autorizacionDeOtraPersona },
-      clientes: { nombreDelCliente: async (id: string) => (id === this.cliente ? 'Distribuidora Quiroa' : null) },
+      clientes: {
+        nombreDelCliente: async (id: string) => (id === this.cliente ? 'Distribuidora Quiroa' : null),
+        nombresDelCliente: async () => ['Distribuidora Quiroa'],
+      },
+      recibos: this.lecturasDeCobros(),
+      aprobaciones: this.aprobaciones,
     };
   }
 

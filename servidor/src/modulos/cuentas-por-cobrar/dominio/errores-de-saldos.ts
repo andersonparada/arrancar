@@ -203,8 +203,25 @@ export class DevolucionDeReciboDepositado extends ReglaDeNegocioInfringida {
 export class DevolucionDirectaSinSegundaPersona extends ReglaDeNegocioInfringida {
   readonly codigo = 'devolucion_directa_sin_segunda_persona';
 
-  constructor() {
-    super('Devolver dinero de un cobro directo necesita la autorización de una persona distinta de quien lo cobró.');
+  constructor(detalles?: DetallesParaAutorizar) {
+    super(
+      'Devolver dinero de un cobro directo necesita la autorización de una persona distinta de quien lo cobró.',
+      detalles,
+    );
+  }
+}
+
+/** Lo que ve quien va a autorizar, y la acción que se pide. */
+export interface DetallesParaAutorizar {
+  accion: 'devolver_saldo_directo' | 'devolver_con_aprobacion';
+  resumen: string;
+}
+
+export class DevolucionRequiereOtraPersona extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_requiere_otra_persona';
+
+  constructor(detalles: DetallesParaAutorizar) {
+    super('Su empresa pide aprobación para este medio: otra persona tiene que autorizar la devolución.', detalles);
   }
 }
 

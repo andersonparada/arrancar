@@ -2,7 +2,12 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import { DIAS_DE_BLOQUEO_DE_AUTOAPROBACION, type ReglaDeAccion } from '../../../dominio/acciones-autorizables.js';
 import { exigirQueSePuedaAutoaprobar } from '../../../dominio/autoaprobacion.js';
-import { AutorizadorSinAccesoALaCaja, AutorizadorSinPermiso } from '../../../dominio/errores-de-autorizaciones.js';
+import {
+  AutorizadorCobroElDinero,
+  AutorizadorConContrasenaPuesta,
+  AutorizadorSinAccesoALaCaja,
+  AutorizadorSinPermiso,
+} from '../../../dominio/errores-de-autorizaciones.js';
 import type { CajaDto } from '../../dto/caja.dto.js';
 import type { ConsultasDeAccesosACajas } from '../../puertos/puertos-de-cajas.js';
 import type { ConsultasDeAutorizantes, PerdidaDeAcceso } from '../../puertos/puertos-de-autorizaciones.js';
@@ -31,10 +36,11 @@ export class Autorizantes {
    * @throws AutorizadorSinPermiso si le falta el permiso de la acción.
    */
   async exigirQuePuedaAutorizar(contexto: Contexto, usuarioId: string): Promise<void> {
-    if (!(await this.dependencias.accesos.trabajaEnLaEmpresa(usuarioId))) throw new AutorizadorSinAccesoALaCaja();
+    await this.exigirPersonaQueSirva(contexto, usuarioId);
     const asignaciones = await this.dependencias.permisosDeUsuario.enCuenta(usuarioId, contexto.operador.cuentaId);
     if (contexto.regla.permiso && !tienePermiso(asignaciones, contexto.regla.permiso))
       throw new AutorizadorSinPermiso();
+    exigirCadaGrupo(contexto.regla, asignaciones);
     if (!(await this.usaLaCaja(contexto, usuarioId))) throw new AutorizadorSinAccesoALaCaja();
   }
 
@@ -102,4 +108,20 @@ export class Autorizantes {
     );
     return usuarioIds.filter((_, posicion) => tienePermiso(asignaciones[posicion]!, permiso));
   }
+
+  private async exigirPersonaQueSirva(
+    { regla }: Parameters<Autorizantes['exigirQuePuedaAutorizar']>[0],
+    usuarioId: string,
+  ) {
+    const { accesos, autorizantes } = this.dependencias;
+    if (!(await accesos.trabajaEnLaEmpresa(usuarioId))) throw new AutorizadorSinAccesoALaCaja();
+    if (await autorizantes.usaContrasenaPuestaPorOtro(usuarioId)) throw new AutorizadorConContrasenaPuesta();
+    if (regla.vetados?.includes(usuarioId)) throw new AutorizadorCobroElDinero();
+  }
+}
+
+/** De cada grupo de permisos que exige la operación, quien autoriza tiene al menos uno. */
+function exigirCadaGrupo({ exigencias = [] }: ReglaDeAccion, asignaciones: Parameters<typeof tienePermiso>[0]): void {
+  const faltaUno = (grupo: readonly string[]) => !grupo.some((permiso) => tienePermiso(asignaciones, permiso));
+  if (exigencias.some(faltaUno)) throw new AutorizadorSinPermiso();
 }

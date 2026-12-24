@@ -55,9 +55,9 @@ describe('SolicitarAutorizacion: autoaprobación', () => {
     e.autorizantes.activos = [CAJERO];
     e.permisos.darPermisos(CAJERO, ['cuentas-por-cobrar.devoluciones.crear']);
 
-    await expect(e.pedir({ ...comoCajero, accion: 'devolver_saldo_directo' })).rejects.toBeInstanceOf(
-      AutoaprobacionNoPermitida,
-    );
+    await expect(
+      e.pedir({ ...comoCajero, accion: 'devolver_saldo_directo', devolucion: {} as never }),
+    ).rejects.toBeInstanceOf(AutoaprobacionNoPermitida);
   });
 
   it('si en los últimos 30 días se quitó el acceso a otra persona con el permiso, se bloquea (VU-P8)', async () => {

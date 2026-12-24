@@ -25,6 +25,13 @@ beforeEach(async () => {
 });
 
 describe('SolicitarAutorizacion: otra persona autoriza', () => {
+  it('no autoriza quien todavía usa la contraseña que le pusieron (§24.10-Z.2)', async () => {
+    e.autorizantes.conContrasenaPuesta = [ENCARGADO];
+
+    await expect(e.pedir()).rejects.toMatchObject({ codigo: 'autorizador_con_contrasena_puesta' });
+    expect(e.autorizaciones.emitidas).toEqual([]);
+  });
+
   it('guarda una autorización de un solo uso ligada a la acción, la operación y el monto, y la audita', async () => {
     const concedida = await e.pedir();
 

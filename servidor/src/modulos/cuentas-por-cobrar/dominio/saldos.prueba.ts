@@ -2,7 +2,7 @@ import { fechaDeEfecto, porqueNoAntes } from './documento-por-cobrar.js';
 import { describe, expect, it } from 'vitest';
 import { exigirDiferenciaMenor } from './ajuste-de-saldo.js';
 import { exigirCobroAnulable } from './cobros/anulacion.js';
-import { exigirOrigenesValidos, hashDeDevolucionDirecta } from './devolucion.js';
+import { exigirOrigenesValidos, hashDeDevolucion } from './devolucion.js';
 import {
   exigirCobroConSaldo,
   exigirFechaDeSaldo,
@@ -96,10 +96,10 @@ describe('devolución', () => {
   it('el hash de la autorización no depende del orden y cambia con el monto y el medio', () => {
     const otro = { cobroId: crypto.randomUUID(), abonoId: null, montoCentavos: 200 };
     const base = { clienteId: 'c', fecha: '2026-03-20', medio: 'efectivo' } as const;
-    const hash = hashDeDevolucionDirecta({ ...base, origenes: [origen, otro] });
-    expect(hashDeDevolucionDirecta({ ...base, origenes: [otro, origen] })).toBe(hash);
-    expect(hashDeDevolucionDirecta({ ...base, origenes: [origen, { ...otro, montoCentavos: 201 }] })).not.toBe(hash);
-    expect(hashDeDevolucionDirecta({ ...base, medio: 'transferencia', origenes: [origen, otro] })).not.toBe(hash);
+    const hash = hashDeDevolucion({ ...base, origenes: [origen, otro] });
+    expect(hashDeDevolucion({ ...base, origenes: [otro, origen] })).toBe(hash);
+    expect(hashDeDevolucion({ ...base, origenes: [origen, { ...otro, montoCentavos: 201 }] })).not.toBe(hash);
+    expect(hashDeDevolucion({ ...base, medio: 'transferencia', origenes: [origen, otro] })).not.toBe(hash);
   });
 });
 

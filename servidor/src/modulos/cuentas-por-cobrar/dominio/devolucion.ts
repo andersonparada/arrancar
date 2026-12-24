@@ -50,26 +50,61 @@ export function exigirOrigenesValidos(origenes: readonly OrigenDeDevolucion[]): 
 export const ACCION_DE_DEVOLVER_DIRECTO = 'devolver_saldo_directo';
 export const ACCION_DE_ANULAR_DIRECTO = 'anular_cobro_directo';
 
-const hash = (partes: readonly (string | number)[]): string =>
-  createHash('sha256').update(partes.join('|')).digest('hex');
+const sha256 = (texto: string): string => createHash('sha256').update(texto).digest('hex');
 
-/**
- * El sha-256 que la segunda persona liga a su autorización para devolver: cliente, fecha, total, medio y cada origen
- * (`id:centavos`, ordenados). Quien pide la autorización calcula este mismo texto.
- */
-export function hashDeDevolucionDirecta(operacion: {
+/** Todo lo que se paga: lo que se autoriza tiene que ser lo que sale. */
+export interface OperacionDeDevolucion {
   clienteId: string;
   fecha: string;
   medio: MedioDeDevolucion;
   origenes: readonly OrigenDeDevolucion[];
-}): string {
-  const total = operacion.origenes.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
-  const origenes = operacion.origenes
-    .map(({ cobroId, abonoId, montoCentavos }) => `${cobroId ?? abonoId}:${montoCentavos}`)
-    .sort();
-  const { clienteId, fecha, medio } = operacion;
-  return hash([ACCION_DE_DEVOLVER_DIRECTO, clienteId, fecha, total, medio, ...origenes]);
+  /** El nombre que de verdad se imprime; nulo si no sale por Bancos. */
+  beneficiario?: string | null;
+  cuentaBancariaId?: string | null;
+  chequeraId?: string | null;
+  noNegociable?: boolean | null;
+  recibidoPor?: string | null;
+  referencia?: string | null;
+  motivo?: string | null;
+  /** Si al autorizar solo servía quien aprueba en Bancos; cambia la huella si la exigencia cambia. */
+  soloAprobador?: boolean;
 }
 
+type Opcional = keyof typeof SIN_DATOS_DE_PAGO;
+
+/** Los datos que pueden faltar, en el orden en que se firman. */
+const SIN_DATOS_DE_PAGO = {
+  beneficiario: null,
+  cuentaBancariaId: null,
+  chequeraId: null,
+  noNegociable: null,
+  recibidoPor: null,
+  referencia: null,
+  motivo: null,
+  soloAprobador: false,
+};
+
+/**
+ * La huella que liga la autorización a la devolución: un objeto con versión y nombres fijos (nunca textos unidos con un
+ * separador), con los orígenes ordenados. La calcula siempre el servidor.
+ */
+export function hashDeDevolucion(operacion: OperacionDeDevolucion): string {
+  const origenes = operacion.origenes
+    .map(({ cobroId, abonoId, montoCentavos }) => [cobroId ?? abonoId, montoCentavos] as const)
+    .sort(([a], [b]) => String(a).localeCompare(String(b)));
+  const { clienteId, fecha, medio } = operacion;
+  // `??` sobre los ausentes: omitir un dato y mandarlo nulo firman lo mismo.
+  const datos = { ...SIN_DATOS_DE_PAGO, ...operacion, origenes: undefined, clienteId: undefined };
+  return sha256(
+    JSON.stringify({
+      ...{ version: 2, operacion: 'devolucion', clienteId, fecha, medio, origenes },
+      ...Object.fromEntries(Object.keys(SIN_DATOS_DE_PAGO).map((nombre) => [nombre, datos[nombre as Opcional]])),
+    }),
+  );
+}
+
+export const ACCION_DE_DEVOLVER_CON_APROBACION = 'devolver_con_aprobacion';
+
 /** El sha-256 de la autorización para anular un cobro directo. */
-export const hashDeAnulacionDeCobro = (cobroId: string): string => hash([ACCION_DE_ANULAR_DIRECTO, cobroId]);
+export const hashDeAnulacionDeCobro = (cobroId: string): string =>
+  sha256([ACCION_DE_ANULAR_DIRECTO, cobroId].join('|'));
