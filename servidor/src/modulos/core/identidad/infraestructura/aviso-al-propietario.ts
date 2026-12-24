@@ -15,6 +15,12 @@ const PLANTILLAS = {
       'Soporte restableció la contraseña del usuario {usuario}. Motivo anotado: {motivo}\n\n' +
       'Si usted no lo pidió, avise de inmediato a quien administra su cuenta.',
   },
+  restablecida_por_la_empresa: {
+    asunto: 'Se restableció su contraseña',
+    mensaje:
+      'Alguien con acceso total en su cuenta restableció la contraseña del usuario {usuario}. Motivo anotado: ' +
+      '{motivo}\n\nSi usted no lo pidió, avise de inmediato a quien le instaló la aplicación.',
+  },
   fin_del_alta: {
     asunto: 'Se cambió su contraseña y terminó el alta de su cuenta',
     mensaje:
@@ -56,7 +62,7 @@ export class AvisoAlPropietarioPorCorreo implements AvisoAlPropietario {
         ...plantilla,
         marcadoresDelAsunto: [],
         marcadoresDelMensaje: ['usuario', 'motivo'],
-        valores: { usuario: nombreDeUsuario.valor, motivo: aviso.suceso === 'recuperacion' ? aviso.motivo : '' },
+        valores: { usuario: nombreDeUsuario.valor, motivo: aviso.suceso === 'fin_del_alta' ? '' : aviso.motivo },
       },
       adjunto: null,
     });

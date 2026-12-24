@@ -31,4 +31,11 @@ export interface UnidadDeTrabajo {
    * al mismo tiempo (`EmpresaNuevaYaEnCurso`). Trabaja en un punto de guardado y, al terminar, devuelve la empresa anterior.
    */
   ejecutarEnEmpresaNueva<Resultado>(empresaId: string, trabajo: () => Promise<Resultado>): Promise<Resultado>;
+
+  /**
+   * Corre el trabajo con el contexto de **otra cuenta**, dentro de la transacción en curso (obligatoria), en un punto
+   * de guardado, y devuelve el contexto anterior. Existe solo para lo que le pasa a una persona en todas sus cuentas
+   * (su contraseña): quien llama ya comprobó que puede escribir allí.
+   */
+  ejecutarEnOtraCuenta<Resultado>(contexto: ContextoEmpresa, trabajo: () => Promise<Resultado>): Promise<Resultado>;
 }

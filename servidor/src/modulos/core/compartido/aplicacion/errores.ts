@@ -87,6 +87,14 @@ export class SoporteSoloRecuperaAlPropietario extends AccesoDenegado {
   }
 }
 
+export class AccesoDelPropietarioProtegido extends AccesoDenegado {
+  override readonly codigo = 'acceso_del_propietario_protegido';
+
+  constructor() {
+    super('Soporte no le puede quitar el acceso total al propietario de la cuenta.');
+  }
+}
+
 export class DebeCambiarLaContrasena extends AccesoDenegado {
   override readonly codigo = 'debe_cambiar_la_contrasena';
 

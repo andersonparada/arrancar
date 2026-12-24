@@ -19,6 +19,7 @@ export const AYUDA_CORE = {
     pasos: [
       'Escriba la contraseña que le dieron y, después, una nueva y distinta.',
       'Pulse «Cambiar» y vuelva a iniciar sesión con la nueva.',
+      'Si le abrieron una cuenta nueva y ya usaba la aplicación, escriba su contraseña actual, o siga en otra de sus empresas.',
     ],
   },
   usuarios: {

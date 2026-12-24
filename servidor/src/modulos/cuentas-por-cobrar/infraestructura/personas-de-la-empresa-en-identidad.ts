@@ -36,7 +36,9 @@ export class PersonasDeLaEmpresaEnIdentidad implements PersonasDeLaEmpresa {
   async verificarCredencial({ usuario, contrasena }: CredencialDeSegundaPersona): Promise<string | null> {
     const encontrado = await this.buscar(usuario);
     const coincide = await cifradorDeContrasenas.coincide(encontrado?.instantanea().hashContrasena ?? null, contrasena);
-    return encontrado && coincide && encontrado.instantanea().activo ? encontrado.id.valor : null;
+    // Una contraseña temporal la conoce quien la puso: no prueba quién la escribe (SOP-1c).
+    const sirve = encontrado?.activo && !encontrado.debeCambiarContrasena;
+    return encontrado && coincide && sirve ? encontrado.id.valor : null;
   }
 
   /** Un nombre mal escrito no existe: se responde igual que a un usuario desconocido. */

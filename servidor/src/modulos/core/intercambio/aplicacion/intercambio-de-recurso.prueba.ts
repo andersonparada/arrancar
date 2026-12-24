@@ -62,6 +62,7 @@ class UnidadQueDeshace implements UnidadDeTrabajo {
 
   consultar: UnidadDeTrabajo['consultar'] = (contexto, trabajo) => this.ejecutar(contexto, trabajo);
 
+  ejecutarEnOtraCuenta = <Resultado>(_: unknown, trabajo: () => Promise<Resultado>) => trabajo();
   ejecutarEnEmpresaNueva<Resultado>(empresaId: string, trabajo: () => Promise<Resultado>): Promise<Resultado> {
     if (this.abiertas === 0) throw new ConsultaFueraDeUnidadDeTrabajo();
     if (this.empresasNuevas.has(empresaId)) throw new EmpresaNoEsNueva();

@@ -1216,7 +1216,20 @@ Soporte no suplanta a nadie después del alta. Migraciones: core `0046` (`usuari
 **Pendientes**
 
 1. **`seguridad`:** confirmar el correo como medio y qué hacer sin dirección. Soporte configura el servidor de correo de la instalación, así que podría impedir que salga; y la dirección del propietario la escribe soporte durante el alta.
-2. Un propietario que trabaja para varias cuentas no lo puede recuperar nadie (regla de `usuario_de_varias_cuentas`, anterior a este paso).
+2. Resuelto en parte (ver abajo): soporte recupera a quien es propietario en todas sus cuentas.
 3. Soporte conserva durante y después del alta las asignaciones de registros (localidades, bodegas, cajas) y la creación de empresas: no dan acceso a la sesión de nadie.
 4. La pantalla de Usuarios y de Roles todavía ofrece a soporte los botones que recibirán 403 (como en SOP-1).
 5. Siguen pendientes las dos variables de Planilla de SOP-1b.
+
+### Correcciones de la revisión de SOP-1c (2026-12-24)
+
+Donde contradigan lo anterior, valen. Migración: core `0048` (`cuentas.propietario_del_alta_id` y `propietario_ya_existia`, que la aplicación no puede cambiar).
+
+- **El fin del alta no depende del rol.** Termina cuando cambia su contraseña aquel a quien se le abrió la cuenta, o alguien con acceso total. Además, soporte no le puede quitar el acceso total al propietario (`403 acceso_del_propietario_protegido`).
+- **Temporales pendientes.** Al terminar el alta, en la misma transacción, las contraseñas temporales que nadie cambió en la cuenta dejan de servir (auditoría `anuladaAlTerminarElAlta`) y se cierran esas sesiones; la empresa pone otra. Ninguna de las dos verificaciones de segunda persona acepta una temporal.
+- **Dueño que soporte no recupera** (nombrado después del alta): lo restablece quien tenga acceso total en la cuenta, con motivo, auditoría (`deDuenoPorLaEmpresa`), aviso por correo y cambio obligatorio.
+- **Propietario con varias cuentas.** Soporte lo recupera solo si es propietario en todas (y todas están activas), con aviso y auditoría en cada una. A quien ya era usuario, el cambio obligatorio se le pide solo al entrar a la cuenta nueva (`contrasenaPendienteSoloAqui`); en las demás sigue trabajando.
+
+**Para `representante-del-usuario`** (se eligió lo más simple y restrictivo): quién restablece al dueño (hoy, acceso total); si las temporales se anulan o se les pone un vencimiento (hoy, se anulan); y qué pasa con quien en alguna cuenta es solo empleado (hoy, soporte no lo toca).
+
+**Caso sin salida que queda:** un empleado creado por soporte que todavía no había entrado y que soporte usó como propietario de una segunda cuenta: al terminar el alta de la primera su temporal se anula, y nadie se la puede reponer (la primera no puede por trabajar en dos cuentas; soporte, porque allí es empleado).

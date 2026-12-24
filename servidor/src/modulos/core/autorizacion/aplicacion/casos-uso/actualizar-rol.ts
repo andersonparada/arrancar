@@ -1,5 +1,10 @@
 import type { Auditoria } from '../../../compartido/aplicacion/auditoria.js';
-import { exigirAltaAbiertaParaSoporte, type EstadoDelAlta } from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
+import {
+  conservandoElAccesoDelPropietario,
+  exigirAltaAbiertaParaSoporte,
+  type AccesoDelPropietarioDelAlta,
+  type EstadoDelAlta,
+} from '../../../compartido/aplicacion/alta-de-la-cuenta.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
 import { auditarPermisosDeRol } from '../auditoria-de-permisos-de-rol.js';
@@ -12,7 +17,7 @@ import { rolDeLaCuenta } from '../rol-de-la-cuenta.js';
 interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioRoles;
-  alta: EstadoDelAlta;
+  alta: EstadoDelAlta & AccesoDelPropietarioDelAlta;
   catalogo: CatalogoDePermisos;
   auditoria: Auditoria;
 }
@@ -38,7 +43,7 @@ export class ActualizarRol {
       const rol = await rolDeLaCuenta(repositorio, rolId, operador);
       const antes = rol.instantanea();
       rol.cambiar(datos, await repositorio.usoDe(rol));
-      await repositorio.actualizar(rol);
+      await conservandoElAccesoDelPropietario(this.dependencias.alta, operador, () => repositorio.actualizar(rol));
       await auditarPermisosDeRol(this.dependencias.auditoria, rolId, { antes, despues: rol.instantanea() });
     });
   }

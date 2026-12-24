@@ -54,6 +54,7 @@ export const VENTANAS_CORE = {
   cambiarContrasena: {
     titulo: 'Cambie su contraseña',
     descripcion: 'Le pusieron una contraseña temporal. Antes de continuar, elija una que solo usted conozca.',
+    descripcionDeCuentaNueva: 'Le abrieron una cuenta nueva. Antes de trabajar en ella, cambie su contraseña.',
   },
   usuarios: {
     titulo: 'Usuarios',

@@ -11,6 +11,8 @@ import { configuracion } from '../configuracion/contexto.js';
 import { AsignadorDeEmpresas } from './aplicacion/asignador-de-empresas.js';
 import { AsignadorDeNombreDeUsuario } from './aplicacion/asignador-de-nombre-de-usuario.js';
 import { ContrasenaAjena } from './aplicacion/contrasena-ajena.js';
+import { FinDelAlta } from './aplicacion/fin-del-alta.js';
+import { RestablecimientoDeContrasena } from './aplicacion/restablecimiento-de-contrasena.js';
 import { ActualizarUsuario } from './aplicacion/casos-uso/actualizar-usuario.js';
 import { AsignadorDePermisos } from './aplicacion/asignador-de-permisos.js';
 import { AsignarPermisosAUsuario } from './aplicacion/casos-uso/asignar-permisos-a-usuario.js';
@@ -92,10 +94,18 @@ function cambioDeContrasena(
   repositorio: RepositorioUsuariosDrizzle,
   { unidadDeTrabajo, auditoria, bandeja }: DependenciasCompartidas,
 ): CambiarContrasena {
-  const piezas = { unidadDeTrabajo, repositorio, sesiones, auditoria, cifrador: cifradorDeContrasenas };
+  const piezas = { unidadDeTrabajo, repositorio, auditoria, cifrador: cifradorDeContrasenas };
   const propietarios = new AltaDeLaCuentaDrizzle();
-  const ajena = new ContrasenaAjena({ duenos: { esDuenoVigente }, propietarios });
-  return new CambiarContrasena({ ...piezas, ajena, propietarios, aviso: new AvisoAlPropietarioPorCorreo(bandeja) });
+  const aviso = new AvisoAlPropietarioPorCorreo(bandeja);
+  return new CambiarContrasena({
+    ...piezas,
+    sesiones,
+    propietarios,
+    empresas: new EmpresasDeLaSesionDrizzle(bd),
+    ajena: new ContrasenaAjena({ unidadDeTrabajo, duenos: { esDuenoVigente }, propietarios }),
+    finDelAlta: new FinDelAlta({ ...piezas, propietarios, aviso }),
+    restablecimiento: new RestablecimientoDeContrasena({ unidadDeTrabajo, auditoria, aviso }),
+  });
 }
 
 /** Lo que cambia usuarios: soporte solo lo hace durante el alta de la cuenta (SOP-1c). */

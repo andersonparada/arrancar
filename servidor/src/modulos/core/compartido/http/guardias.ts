@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest, preHandlerAsyncHookHandler } from 'fastify';
 import { obtenerRegistroModulos } from '../../modulos-sistema/registro-global.js';
-import type { ValidadorDeSesion } from '../aplicacion/contexto-de-sesion.js';
+import { contrasenaPendiente, type ValidadorDeSesion } from '../aplicacion/contexto-de-sesion.js';
 import { AccesoDenegado, DebeCambiarLaContrasena, NoAutenticado } from '../aplicacion/errores.js';
 import { FaltaLaEmpresaActiva } from './contexto-de-la-solicitud.js';
 import { escribirCookieSesion, leerCookieSesion } from './cookie-de-sesion.js';
@@ -33,7 +33,8 @@ export class GuardiaAutenticacion extends Guardia {
 /** Con una contraseña que le puso otro, solo puede ver su sesión y cambiarla (SOP-1c). */
 export class GuardiaContrasenaPropia extends Guardia {
   protected async verificar(solicitud: FastifyRequest): Promise<void> {
-    if (solicitud.contexto?.usuario.debeCambiarContrasena) throw new DebeCambiarLaContrasena();
+    const { contexto } = solicitud;
+    if (contexto && contrasenaPendiente(contexto)) throw new DebeCambiarLaContrasena();
   }
 }
 

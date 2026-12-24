@@ -1,14 +1,19 @@
 import type { Auditoria } from '../../../compartido/aplicacion/auditoria.js';
+import type { ContextoEmpresa } from '../../../compartido/aplicacion/contexto-empresa.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
 import { ContrasenaActualIncorrecta, ContrasenaRepetida } from '../../dominio/errores.js';
 import type { Usuario } from '../../dominio/usuario.js';
-import type { ContrasenaAjena } from '../contrasena-ajena.js';
-import type { AvisoAlPropietario } from '../puertos/aviso-al-propietario.js';
+import { auditarContrasena } from '../auditoria-de-contrasena.js';
+import type { ClaseDeCambioAjeno, ContrasenaAjena } from '../contrasena-ajena.js';
+import type { FinDelAlta } from '../fin-del-alta.js';
+import { otrasCuentasDelUsuario } from '../otras-cuentas-del-usuario.js';
 import type { CierreDeSesiones } from '../puertos/cierre-de-sesiones.js';
 import type { CifradorDeContrasenas } from '../puertos/cifrador-de-contrasenas.js';
+import type { EmpresasDeLaSesion } from '../puertos/empresas-de-la-sesion.js';
 import type { PropietariosDeLaCuenta } from '../puertos/propietarios-de-la-cuenta.js';
 import type { RepositorioUsuarios } from '../puertos/repositorio-usuarios.js';
+import type { RestablecimientoDeContrasena } from '../restablecimiento-de-contrasena.js';
 import { usuarioDeLaCuenta, type UsuarioAdministrado } from '../usuario-de-la-cuenta.js';
 
 interface Dependencias {
@@ -19,7 +24,9 @@ interface Dependencias {
   auditoria: Auditoria;
   ajena: ContrasenaAjena;
   propietarios: PropietariosDeLaCuenta;
-  aviso: AvisoAlPropietario;
+  empresas: Pick<EmpresasDeLaSesion, 'disponiblesPara'>;
+  finDelAlta: FinDelAlta;
+  restablecimiento: RestablecimientoDeContrasena;
 }
 
 export interface NuevaContrasena {
@@ -27,95 +34,97 @@ export interface NuevaContrasena {
   contrasena: string;
   /** Solo la pide quien cambia la suya; quien administra a otro no la conoce. */
   contrasenaActual?: string;
-  /** Lo escribe soporte al restablecer la de un propietario o dueño. */
+  /** Lo escribe quien restablece la de un propietario o dueño. */
   motivo?: string | undefined;
 }
 
-/** Lo que el cambio provocó además de la contraseña; queda en la auditoría. */
-interface Consecuencias {
-  recuperacion?: true;
-  terminoElAlta?: true;
-  avisadoPorCorreo?: boolean;
+interface Cambio {
+  nueva: NuevaContrasena;
+  hashContrasena: string;
+  otras: readonly ContextoEmpresa[];
 }
+
+type Clase = ClaseDeCambioAjeno | 'propia';
 
 /**
  * Asigna una contraseña nueva y cierra todas las sesiones del usuario. Quien cambia la suya debe escribir la actual;
- * quien administra la de otro usuario, no. La que pone soporte es temporal: hay que cambiarla al entrar. Todo cambio
- * queda en la auditoría (sin el hash): saber que otra persona puso la contraseña de alguien impide que sirva de segunda
- * persona sin que él la haya cambiado (§24.8-K).
+ * quien administra la de otro usuario, no. La que pone soporte, y la de un dueño que restablece la empresa, es
+ * temporal: hay que cambiarla al entrar. Todo cambio queda en la auditoría (sin el hash).
  */
 export class CambiarContrasena {
   constructor(private readonly dependencias: Dependencias) {}
 
   /**
    * @throws RecursoNoEncontrado si no trabaja en la cuenta.
-   * @throws UsuarioDeVariasCuentas si trabaja para otra cuenta y no es él quien la cambia.
+   * @throws UsuarioDeVariasCuentas si trabaja para otra cuenta y quien la cambia no puede hacerlo por eso.
    * @throws ContrasenaActualIncorrecta si cambia la suya y la actual falta o no coincide.
    * @throws ContrasenaRepetida si debía cambiarla y escribe la misma.
    * @throws SoporteSoloRecuperaAlPropietario, ContrasenaDeDuenoSoloSoporte o FaltaElMotivoDelRestablecimiento.
    */
   async ejecutar(operador: Operador, nueva: NuevaContrasena): Promise<void> {
-    const { unidadDeTrabajo, repositorio, cifrador, sesiones } = this.dependencias;
+    const { unidadDeTrabajo, cifrador, sesiones, empresas } = this.dependencias;
     const hashContrasena = await cifrador.cifrar(nueva.contrasena);
-    await unidadDeTrabajo.ejecutar(operador, async () => {
-      const administrado = await usuarioDeLaCuenta(repositorio, nueva.usuarioId, operador);
-      const { usuario, pertenencia } = administrado;
-      const recuperacion = await this.revisar(operador, administrado, nueva);
-      usuario.cambiarContrasena(hashContrasena, pertenencia, operador.esSuperacceso && !pertenencia.esElMismo);
-      await repositorio.actualizar(usuario);
-      const consecuencias = await this.avisarSiHaceFalta(operador, { usuario, recuperacion, nueva });
-      await this.auditar(administrado, nueva, consecuencias);
-    });
-    await sesiones.cerrarTodasDe(nueva.usuarioId);
+    const otras = await otrasCuentasDelUsuario(empresas, nueva.usuarioId, operador);
+    const anulados = await unidadDeTrabajo.ejecutar(operador, () =>
+      this.cambiar(operador, { nueva, hashContrasena, otras }),
+    );
+    for (const usuarioId of [nueva.usuarioId, ...anulados]) await sesiones.cerrarTodasDe(usuarioId);
   }
 
-  /** @returns si es una recuperación del propietario por soporte. */
+  /** @returns a quiénes más hay que cerrarles la sesión. */
+  private async cambiar(operador: Operador, cambio: Cambio): Promise<string[]> {
+    const { repositorio, auditoria } = this.dependencias;
+    const administrado = await usuarioDeLaCuenta(repositorio, cambio.nueva.usuarioId, operador);
+    const { usuario, pertenencia } = administrado;
+    const clase = await this.revisar(operador, administrado, cambio);
+    this.asignar(operador, administrado, { clase, hashContrasena: cambio.hashContrasena });
+    await repositorio.actualizar(usuario);
+    const { consecuencias, anulados } = await this.consecuenciasDe(operador, usuario, { ...cambio, clase });
+    const detalle = { porSiMismo: pertenencia.esElMismo, ...consecuencias };
+    await auditarContrasena(auditoria, { usuario, motivo: cambio.nueva.motivo, detalle });
+    return anulados;
+  }
+
   private async revisar(
     operador: Operador,
-    { usuario, pertenencia }: UsuarioAdministrado,
-    nueva: NuevaContrasena,
-  ): Promise<boolean> {
-    if (!pertenencia.esElMismo) return this.dependencias.ajena.revisar(operador, nueva);
+    { usuario, pertenencia, otrasCuentas }: UsuarioAdministrado,
+    { nueva, otras }: Cambio,
+  ): Promise<Clase> {
+    const { ajena } = this.dependencias;
+    const { usuarioId, motivo } = nueva;
+    if (!pertenencia.esElMismo) return ajena.revisar(operador, { usuarioId, motivo, otrasCuentas, otras });
     await this.exigirLaActual(usuario, nueva);
-    return false;
+    return 'propia';
   }
 
-  /** El alta termina cuando el propietario cambia él mismo su contraseña; soporte recuperándolo no la reabre. */
-  private async avisarSiHaceFalta(
+  private asignar(
     operador: Operador,
-    { usuario, recuperacion, nueva }: { usuario: Usuario; recuperacion: boolean; nueva: NuevaContrasena },
-  ): Promise<Consecuencias> {
-    const { aviso, propietarios } = this.dependencias;
-    if (recuperacion) {
-      const motivo = nueva.motivo!;
-      const avisadoPorCorreo = await aviso.avisar(operador, { suceso: 'recuperacion', usuario, motivo });
-      return { recuperacion: true, avisadoPorCorreo };
-    }
-    const esLaPropia = operador.usuarioId === nueva.usuarioId;
-    if (!esLaPropia || !(await propietarios.terminarLasDelPropietario(nueva.usuarioId))) return {};
-    const avisadoPorCorreo = await aviso.avisar(operador, { suceso: 'fin_del_alta', usuario });
-    return { terminoElAlta: true, avisadoPorCorreo };
+    { usuario, pertenencia }: UsuarioAdministrado,
+    { clase, hashContrasena }: { clase: Clase; hashContrasena: string },
+  ): void {
+    if (clase === 'recuperacion') return usuario.ponerContrasenaTemporal(hashContrasena);
+    const temporal = clase === 'de_dueno_por_la_empresa' || (operador.esSuperacceso && !pertenencia.esElMismo);
+    usuario.cambiarContrasena(hashContrasena, pertenencia, temporal);
   }
 
-  private auditar(
-    { usuario, pertenencia }: UsuarioAdministrado,
-    { usuarioId, motivo }: NuevaContrasena,
-    consecuencias: Consecuencias,
-  ): Promise<void> {
-    const nombre = usuario.instantanea().nombreDeUsuario.valor;
-    return this.dependencias.auditoria.registrar({
-      recurso: 'core.usuarios',
-      registroId: usuarioId,
-      accion: 'cambiar_contrasena',
-      anterior: { usuarioId, usuario: nombre, porSiMismo: pertenencia.esElMismo, ...consecuencias },
-      motivo: motivo ?? null,
-    });
+  private async consecuenciasDe(
+    operador: Operador,
+    usuario: Usuario,
+    { clase, nueva, otras }: Cambio & { clase: Clase },
+  ): Promise<{ consecuencias: Record<string, boolean | undefined>; anulados: string[] }> {
+    const { finDelAlta, restablecimiento } = this.dependencias;
+    if (clase === 'propia') return finDelAlta.ejecutar(operador, { usuario, otras });
+    if (clase === 'ajena') return { consecuencias: {}, anulados: [] };
+    const hecho = { clase, usuario, motivo: nueva.motivo!, otras };
+    return { consecuencias: await restablecimiento.ejecutar(operador, hecho), anulados: [] };
   }
 
   private async exigirLaActual(usuario: Usuario, { contrasena, contrasenaActual }: NuevaContrasena): Promise<void> {
-    const { hashContrasena } = usuario.instantanea();
-    const coincide = await this.dependencias.cifrador.coincide(hashContrasena, contrasenaActual ?? '');
+    const { cifrador, propietarios } = this.dependencias;
+    const coincide = await cifrador.coincide(usuario.instantanea().hashContrasena, contrasenaActual ?? '');
     if (!coincide) throw new ContrasenaActualIncorrecta();
-    if (usuario.debeCambiarContrasena && contrasena === contrasenaActual) throw new ContrasenaRepetida();
+    if (contrasena !== contrasenaActual) return;
+    const debia = usuario.debeCambiarContrasena || (await propietarios.debeEstrenarAlguna(usuario.id.valor));
+    if (debia) throw new ContrasenaRepetida();
   }
 }

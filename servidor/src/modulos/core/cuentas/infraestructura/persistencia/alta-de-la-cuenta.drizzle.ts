@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { roles } from '../../../autorizacion/infraestructura/persistencia/roles.tablas.js';
 import { usuarioRoles } from '../../../autorizacion/infraestructura/persistencia/permisos-de-usuario.tablas.js';
 import { duenosDeEmpresas } from '../../../autorizacion/infraestructura/persistencia/duenos.tablas.js';
@@ -24,14 +24,51 @@ export class AltaDeLaCuentaDrizzle implements EstadoDelAlta {
     return !!fila?.terminada;
   }
 
-  /** @returns si con este cambio de contraseña terminó el alta de alguna cuenta suya. */
-  async terminarLasDelPropietario(usuarioId: string): Promise<boolean> {
+  /**
+   * Termina las altas abiertas de las cuentas de las que es propietario: la que se le abrió a él, tenga el rol que
+   * tenga, y aquellas donde tiene acceso total.
+   * @returns las cuentas que terminaron su alta con este cambio de contraseña.
+   */
+  async terminarLasDelPropietario(usuarioId: string): Promise<string[]> {
+    const suyas = or(
+      eq(cuentas.propietarioDelAltaId, usuarioId),
+      inArray(cuentas.id, cuentasConAccesoTotal(usuarioId)),
+    );
     const terminadas = await transaccionEnCurso()
       .update(cuentas)
       .set({ altaTerminadaEn: sql`now()` })
-      .where(and(isNull(cuentas.altaTerminadaEn), inArray(cuentas.id, cuentasConAccesoTotal(usuarioId))))
+      .where(and(isNull(cuentas.altaTerminadaEn), suyas))
       .returning({ id: cuentas.id });
-    return terminadas.length > 0;
+    return terminadas.map((cuenta) => cuenta.id);
+  }
+
+  /** Si ya era usuario y le abrieron una cuenta que todavía espera su cambio de contraseña. */
+  async debeEstrenarAlguna(usuarioId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: cuentas.id })
+      .from(cuentas)
+      .where(
+        and(
+          eq(cuentas.propietarioDelAltaId, usuarioId),
+          eq(cuentas.propietarioYaExistia, true),
+          isNull(cuentas.altaTerminadaEn),
+        ),
+      )
+      .limit(1);
+    return filas.length > 0;
+  }
+
+  async tieneAccesoTotal(usuarioId: string, cuentaId: string): Promise<boolean> {
+    const conAcceso = await cuentasConAccesoTotal(usuarioId);
+    return conAcceso.some((fila) => fila.cuentaId === cuentaId);
+  }
+
+  async propietarioDelAltaConAccesoTotal(cuentaId: string): Promise<boolean> {
+    const [cuenta] = await transaccionEnCurso()
+      .select({ propietarioId: cuentas.propietarioDelAltaId })
+      .from(cuentas)
+      .where(eq(cuentas.id, cuentaId));
+    return !!cuenta?.propietarioId && this.tieneAccesoTotal(cuenta.propietarioId, cuentaId);
   }
 
   /**
@@ -39,8 +76,7 @@ export class AltaDeLaCuentaDrizzle implements EstadoDelAlta {
    * terminara el alta (a uno nombrado después, soporte no lo puede tomar como puerta para suplantar a nadie).
    */
   async esPropietario(usuarioId: string, cuentaId: string): Promise<boolean> {
-    const conAcceso = await cuentasConAccesoTotal(usuarioId);
-    return conAcceso.some((fila) => fila.cuentaId === cuentaId) || this.esDuenoDelAlta(usuarioId, cuentaId);
+    return (await this.tieneAccesoTotal(usuarioId, cuentaId)) || this.esDuenoDelAlta(usuarioId, cuentaId);
   }
 
   private async esDuenoDelAlta(usuarioId: string, cuentaId: string): Promise<boolean> {

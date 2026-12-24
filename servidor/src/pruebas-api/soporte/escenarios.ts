@@ -40,6 +40,12 @@ export async function encenderLaCaja(empresaId: string): Promise<void> {
  */
 export async function darPorSuyaLaContrasena(usuario: string): Promise<void> {
   await comoPropietario('update core.usuarios set debe_cambiar_contrasena = false where usuario = $1', [usuario]);
+  // A quien ya era usuario se le pide al entrar a la cuenta nueva: también se le quita, sin terminar el alta.
+  await comoPropietario(
+    `update core.cuentas set propietario_ya_existia = false
+      where propietario_del_alta_id = (select id from core.usuarios where usuario = $1)`,
+    [usuario],
+  );
 }
 
 /** Da de alta una cuenta desde soporte e inicia sesión con su propietario. */

@@ -38,4 +38,25 @@ describe('el cambio obligatorio de la contraseña', () => {
     expect(usarSesion().autenticado).toBe(false);
     expect(alSalir).toHaveBeenCalled();
   });
+
+  it('en una cuenta nueva ofrece seguir en las empresas de las otras cuentas', async () => {
+    const nueva = { ...empresa, id: 'e3', cuentaId: 'nueva' };
+    const usuario = { ...resumen.usuario, contrasenaPendienteSoloAqui: true };
+    vi.spyOn(apiSesion, 'obtener').mockResolvedValue({
+      ...resumen,
+      usuario,
+      empresa: nueva,
+      empresasDisponibles: [empresa, nueva],
+    });
+    await usarSesion().cargar();
+    const elegir = vi.spyOn(apiSesion, 'cambiarEmpresa').mockResolvedValue({ ...resumen, empresa });
+    const alSeguir = vi.fn();
+    const pantalla = usarContrasenaObligatoria(vi.fn(), alSeguir);
+
+    expect(pantalla.otrasEmpresas.value).toEqual([empresa]);
+    await pantalla.seguirEn('e1');
+
+    expect(elegir).toHaveBeenCalledWith('e1');
+    expect(alSeguir).toHaveBeenCalled();
+  });
 });

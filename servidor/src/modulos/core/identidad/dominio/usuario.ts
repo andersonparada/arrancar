@@ -82,6 +82,14 @@ export class Usuario extends RaizAgregado<UsuarioId> {
   }
 
   /**
+   * La pone otro sin conocer la anterior y hay que cambiarla al entrar, trabaje donde trabaje. Quien la usa ya
+   * comprobó que puede: la recuperación por soporte y la anulación de las temporales al terminar el alta.
+   */
+  ponerContrasenaTemporal(hashContrasena: string): void {
+    this.propiedades = { ...this.propiedades, hashContrasena, debeCambiarContrasena: true };
+  }
+
+  /**
    * @param temporal si la pone soporte: el usuario tendrá que cambiarla.
    * @throws UsuarioDeVariasCuentas si trabaja para otra cuenta y no es él quien la cambia.
    */

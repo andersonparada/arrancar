@@ -337,6 +337,13 @@
       "when": 1798130760621,
       "tag": "0047_sop_1c_alta_terminada",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798132912583,
+      "tag": "0048_sop_1c_propietario_del_alta",
+      "breakpoints": true
     }
   ]
 }

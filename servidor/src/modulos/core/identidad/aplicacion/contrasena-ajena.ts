@@ -1,7 +1,9 @@
-import { AccesoDenegado } from '../../compartido/aplicacion/errores.js';
-import { SoporteSoloRecuperaAlPropietario } from '../../compartido/aplicacion/errores.js';
+import { AccesoDenegado, SoporteSoloRecuperaAlPropietario } from '../../compartido/aplicacion/errores.js';
+import type { ContextoEmpresa } from '../../compartido/aplicacion/contexto-empresa.js';
 import type { Operador } from '../../compartido/aplicacion/operador.js';
+import type { UnidadDeTrabajo } from '../../compartido/aplicacion/unidad-de-trabajo.js';
 import { DatoInvalido } from '../../compartido/dominio/errores.js';
+import { UsuarioDeVariasCuentas } from '../dominio/errores.js';
 import type { ConsultaDeDuenos } from './puertos/consulta-de-duenos.js';
 import type { PropietariosDeLaCuenta } from './puertos/propietarios-de-la-cuenta.js';
 
@@ -9,7 +11,10 @@ export class ContrasenaDeDuenoSoloSoporte extends AccesoDenegado {
   override readonly codigo = 'contrasena_de_dueno_solo_soporte';
 
   constructor() {
-    super('Es el dueño de una empresa: su contraseña solo la puede restablecer soporte, o él mismo.');
+    super(
+      'Es el dueño de una empresa: su contraseña la cambia él mismo o la restablece soporte. Si soporte no lo puede ' +
+        'recuperar, la restablece quien tenga acceso total en la cuenta.',
+    );
   }
 }
 
@@ -23,7 +28,11 @@ export class FaltaElMotivoDelRestablecimiento extends DatoInvalido {
   }
 }
 
+const SOLO_EMPLEADO_EN_OTRA =
+  'Este usuario trabaja también en una cuenta donde no es propietario: soporte no le puede cambiar la contraseña.';
+
 interface Dependencias {
+  unidadDeTrabajo: UnidadDeTrabajo;
   duenos: ConsultaDeDuenos;
   propietarios: PropietariosDeLaCuenta;
 }
@@ -32,36 +41,80 @@ interface Dependencias {
 export interface Restablecimiento {
   usuarioId: string;
   motivo?: string | undefined;
+  /** En cuántas cuentas más trabaja. */
+  otrasCuentas: number;
+  /** Un contexto por cada una de esas cuentas que está activa. */
+  otras: readonly ContextoEmpresa[];
 }
 
-/** Quién puede ponerle la contraseña a otro. Después del alta, soporte solo recupera al propietario (SOP-1c). */
+/**
+ * `ajena`: la de un usuario cualquiera. `recuperacion`: soporte restablece al propietario. `de_dueno_por_la_empresa`:
+ * la empresa restablece a un dueño que soporte ya no puede recuperar.
+ */
+export type ClaseDeCambioAjeno = 'ajena' | 'recuperacion' | 'de_dueno_por_la_empresa';
+
+/**
+ * Quién puede ponerle la contraseña a otro (SOP-1c). Después del alta, soporte solo recupera al propietario; a quien
+ * trabaja en varias cuentas, solo si es propietario en todas. A un dueño que soporte no recupera le restablece la
+ * contraseña quien tenga acceso total: siempre hay alguien que puede.
+ */
 export class ContrasenaAjena {
   constructor(private readonly dependencias: Dependencias) {}
 
   /**
-   * @returns si es una recuperación: soporte restableciendo al propietario de una cuenta que ya terminó su alta.
-   * @throws SoporteSoloRecuperaAlPropietario, ContrasenaDeDuenoSoloSoporte o FaltaElMotivoDelRestablecimiento.
+   * @throws SoporteSoloRecuperaAlPropietario, UsuarioDeVariasCuentas, ContrasenaDeDuenoSoloSoporte o
+   * FaltaElMotivoDelRestablecimiento.
    */
-  async revisar(operador: Operador, restablecimiento: Restablecimiento): Promise<boolean> {
-    const { propietarios } = this.dependencias;
-    const recuperacion = operador.esSuperacceso && (await propietarios.estaTerminada(operador.cuentaId));
-    if (recuperacion) await this.exigirPropietario(restablecimiento.usuarioId, operador.cuentaId);
-    if (recuperacion && !restablecimiento.motivo) throw new FaltaElMotivoDelRestablecimiento();
-    if (!recuperacion) await this.exigirLaReglaDelDueno(operador, restablecimiento);
-    return recuperacion;
+  revisar(operador: Operador, restablecimiento: Restablecimiento): Promise<ClaseDeCambioAjeno> {
+    return operador.esSuperacceso
+      ? this.deSoporte(operador, restablecimiento)
+      : this.deLaEmpresa(operador, restablecimiento);
   }
 
-  private async exigirPropietario(usuarioId: string, cuentaId: string): Promise<void> {
-    if (await this.dependencias.propietarios.esPropietario(usuarioId, cuentaId)) return;
-    throw new SoporteSoloRecuperaAlPropietario();
-  }
-
-  private async exigirLaReglaDelDueno(
-    { esSuperacceso }: Operador,
-    { usuarioId, motivo }: Restablecimiento,
-  ): Promise<void> {
-    if (!(await this.dependencias.duenos.esDuenoVigente(usuarioId))) return;
-    if (!esSuperacceso) throw new ContrasenaDeDuenoSoloSoporte();
+  private async deSoporte(operador: Operador, restablecimiento: Restablecimiento): Promise<ClaseDeCambioAjeno> {
+    const { propietarios, duenos } = this.dependencias;
+    const { usuarioId, motivo, otrasCuentas } = restablecimiento;
+    if (otrasCuentas === 0 && !(await propietarios.estaTerminada(operador.cuentaId))) {
+      if (!motivo && (await duenos.esDuenoVigente(usuarioId))) throw new FaltaElMotivoDelRestablecimiento();
+      return 'ajena';
+    }
+    await this.exigirPropietarioEnTodas(operador, restablecimiento);
     if (!motivo) throw new FaltaElMotivoDelRestablecimiento();
+    return 'recuperacion';
+  }
+
+  private async exigirPropietarioEnTodas(
+    { cuentaId }: Operador,
+    { usuarioId, otrasCuentas, otras }: Restablecimiento,
+  ): Promise<void> {
+    const { propietarios, unidadDeTrabajo } = this.dependencias;
+    if (!(await propietarios.esPropietario(usuarioId, cuentaId))) {
+      if (otrasCuentas > 0) throw new UsuarioDeVariasCuentas(SOLO_EMPLEADO_EN_OTRA);
+      throw new SoporteSoloRecuperaAlPropietario();
+    }
+    // Una cuenta que no se puede revisar (inactiva) cuenta como una donde no es propietario.
+    if (otras.length !== otrasCuentas) throw new UsuarioDeVariasCuentas(SOLO_EMPLEADO_EN_OTRA);
+    for (const otra of otras) {
+      const esPropietario = await unidadDeTrabajo.ejecutarEnOtraCuenta(otra, () =>
+        propietarios.esPropietario(usuarioId, otra.cuentaId),
+      );
+      if (!esPropietario) throw new UsuarioDeVariasCuentas(SOLO_EMPLEADO_EN_OTRA);
+    }
+  }
+
+  private async deLaEmpresa(operador: Operador, { usuarioId, motivo }: Restablecimiento): Promise<ClaseDeCambioAjeno> {
+    if (!(await this.dependencias.duenos.esDuenoVigente(usuarioId))) return 'ajena';
+    if (!(await this.soloLaEmpresaPuede(operador, usuarioId))) throw new ContrasenaDeDuenoSoloSoporte();
+    if (!motivo) throw new FaltaElMotivoDelRestablecimiento();
+    return 'de_dueno_por_la_empresa';
+  }
+
+  private async soloLaEmpresaPuede({ usuarioId, cuentaId }: Operador, duenoId: string): Promise<boolean> {
+    const { propietarios } = this.dependencias;
+    return (
+      (await propietarios.estaTerminada(cuentaId)) &&
+      !(await propietarios.esPropietario(duenoId, cuentaId)) &&
+      (await propietarios.tieneAccesoTotal(usuarioId, cuentaId))
+    );
   }
 }

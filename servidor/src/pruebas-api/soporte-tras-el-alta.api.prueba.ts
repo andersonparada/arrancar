@@ -166,21 +166,28 @@ describe('después del alta', () => {
     expect((await ponerContrasena(duenaDelAlta, 'La olvidó.')).estado).toBe(204);
   });
 
+  it('a ese dueño sí lo restablece la empresa: con acceso total, motivo y cambio obligatorio', async () => {
+    propietario = await entrar('duenarecuperable', TEMPORAL);
+    await propietario.put('/api/sesion/contrasena', { contrasena: PROPIA, contrasenaActual: TEMPORAL });
+    propietario = await entrar('duenarecuperable', PROPIA);
+    const restablecer = (motivo?: string) =>
+      propietario.put(`/api/usuarios/${empleado}/contrasena`, { contrasena: TEMPORAL, motivo });
+
+    esperarError(await restablecer(), 400, 'falta_el_motivo_del_restablecimiento');
+    expect((await restablecer('La olvidó.')).estado).toBe(204);
+
+    const [fila] = await comoPropietario<{ debe: boolean; anterior: Record<string, unknown> }>(
+      `select u.debe_cambiar_contrasena as debe, a.anterior from core.usuarios u
+         join core.auditoria a on a.registro_id::text = u.id::text
+        where u.id = $1 order by a.creado_en desc limit 1`,
+      [empleado],
+    );
+    expect(fila).toMatchObject({ debe: true, anterior: { deDuenoPorLaEmpresa: true, porSiMismo: false } });
+  });
+
   it('la base no deja reabrir el alta, ni siquiera a su dueño', async () => {
     await expect(
       comoPropietario('update core.cuentas set alta_terminada_en = null where id = $1', [cuentaId]),
     ).rejects.toMatchObject({ code: '23514' });
-  });
-
-  it('a quien ya era usuario y recibe otra cuenta se le pide cambiar la contraseña, que termina su alta', async () => {
-    const segunda = await altaDe('Segunda', { usuario: 'duenarecuperable' });
-
-    const [fila] = await comoPropietario<{ debe: boolean }>(
-      'select debe_cambiar_contrasena as debe from core.usuarios where id = $1',
-      [propietarioId],
-    );
-
-    expect(segunda.cuerpo.propietario.existente).toBe(true);
-    expect(fila!.debe).toBe(true);
   });
 });

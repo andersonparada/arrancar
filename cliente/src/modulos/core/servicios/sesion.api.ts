@@ -17,6 +17,8 @@ export interface ResumenSesion {
     esSuperacceso: boolean;
     /** Soporte le puso la contraseña: debe cambiarla antes de usar la aplicación. */
     debeCambiarContrasena?: boolean;
+    /** El cambio solo se pide en la empresa activa (una cuenta nueva): en sus otras cuentas puede trabajar. */
+    contrasenaPendienteSoloAqui?: boolean;
   };
   empresa: EmpresaDisponible | null;
   /** Nombres de los roles del usuario en la cuenta; vacío si solo tiene permisos directos. */

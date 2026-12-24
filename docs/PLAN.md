@@ -8354,3 +8354,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   motivo, aviso por correo y cambio obligatorio al entrar. Las cuentas que ya había quedan con el alta terminada. Se
   cerraron además los menores de la revisión de SOP-1b. Migraciones `core/0046` y `0047`. Falta la revisión de
   `seguridad` (`docs/modulos/diseno-rls-de-core.md`, «SOP-1c: lo programado»).
+- **2026-12-24 — Core SOP-1c, correcciones de su revisión.** El fin del alta ya no depende del rol del propietario; las
+  temporales pendientes se anulan al terminarla; a un dueño que soporte no recupera lo restablece quien tenga acceso
+  total; y soporte recupera a un propietario de varias cuentas si lo es en todas. Migración `core/0048`. Tres decisiones
+  quedan para el representante (mismo documento).

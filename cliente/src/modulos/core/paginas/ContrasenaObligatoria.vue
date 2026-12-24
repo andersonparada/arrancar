@@ -9,8 +9,9 @@ import { usarContrasenaObligatoria } from '../composables/usuarios/usar-contrase
 import { VENTANAS_CORE } from '../textos';
 
 const router = useRouter();
-const { cambio, enviando, errores, guardar, salir } = usarContrasenaObligatoria(() =>
-  router.push({ name: 'iniciar-sesion' }),
+const { cambio, enviando, errores, guardar, salir, esCuentaNueva, otrasEmpresas, seguirEn } = usarContrasenaObligatoria(
+  () => router.push({ name: 'iniciar-sesion' }),
+  () => router.push({ name: 'inicio' }),
 );
 </script>
 
@@ -22,12 +23,16 @@ const { cambio, enviando, errores, guardar, salir } = usarContrasenaObligatoria(
     >
       <EncabezadoPagina
         :titulo="VENTANAS_CORE.cambiarContrasena.titulo"
-        :descripcion="VENTANAS_CORE.cambiarContrasena.descripcion"
+        :descripcion="
+          esCuentaNueva
+            ? VENTANAS_CORE.cambiarContrasena.descripcionDeCuentaNueva
+            : VENTANAS_CORE.cambiarContrasena.descripcion
+        "
         :ayuda="AYUDA_CORE.contrasenaObligatoria"
       />
       <CampoTexto
         v-model="cambio.contrasenaActual"
-        etiqueta="Contraseña que le dieron"
+        :etiqueta="esCuentaNueva ? 'Contraseña actual' : 'Contraseña que le dieron'"
         tipo="password"
         autocompletar="current-password"
         requerido
@@ -42,6 +47,15 @@ const { cambio, enviando, errores, guardar, salir } = usarContrasenaObligatoria(
         :error="errores.contrasena"
       />
       <BotonBase tipo="submit" :cargando="enviando" :icono="KeyRound" class="w-full">Cambiar</BotonBase>
+      <BotonBase
+        v-for="empresa in otrasEmpresas"
+        :key="empresa.id"
+        variante="secundario"
+        class="w-full"
+        @click="seguirEn(empresa.id)"
+      >
+        Seguir en {{ empresa.nombre }}
+      </BotonBase>
       <BotonBase variante="secundario" class="w-full" @click="salir">Salir</BotonBase>
     </form>
   </main>

@@ -5,6 +5,8 @@ export interface UsuarioSesion {
   esSuperacceso: boolean;
   /** Soporte le puso la contraseña: no usa la aplicación hasta cambiarla. */
   debeCambiarContrasena?: boolean;
+  /** Cuentas que le abrieron a quien ya era usuario: en ellas debe cambiar su contraseña antes de seguir. */
+  cuentasPorEstrenar?: readonly string[];
 }
 
 export interface EmpresaSesion {
@@ -29,6 +31,12 @@ export interface ContextoDeSesion {
   recursosAlcanceTotal: readonly string[];
   /** Recursos con alcance cuyo permiso de asignar tiene el usuario (ver `operadorParaAsignar`). */
   recursosParaAsignar: readonly string[];
+}
+
+/** Si con la empresa activa todavía debe cambiar su contraseña para usar la aplicación. */
+export function contrasenaPendiente({ usuario, empresa }: ContextoDeSesion): boolean {
+  if (usuario.debeCambiarContrasena) return true;
+  return !!empresa && !!usuario.cuentasPorEstrenar?.includes(empresa.cuentaId);
 }
 
 export interface SesionValidada {
