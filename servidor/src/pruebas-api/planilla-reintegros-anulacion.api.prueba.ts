@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { autorizarDevolucion, crearAutorizador } from './soporte/devolucion-de-embargo.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import {
   RUTA_DE_DESCUENTOS,
@@ -18,6 +19,7 @@ import { RUTA_DE_PLANILLAS, prepararPlanilla, type EscenarioDePlanilla } from '.
 import { PERMISOS_DE_PAGOS, fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 
 const entorno = usarEntornoApi();
+let autorizador: ClienteApi;
 const MOTIVO = 'Se registró por equivocación';
 const BAJO_MINIMO = { motivoBajoMinimo: 'Jornal de prueba bajo el mínimo' };
 
@@ -50,6 +52,7 @@ beforeAll(async () => {
     apellidos: 'Reintegros',
     permisos: [...PERMISOS_DE_PAGOS, 'planilla.montos.ver', 'planilla.planillas.aprobar'],
   });
+  autorizador = await crearAutorizador(entorno, cuenta);
   for (const nombre of PRESTAMOS) {
     const clase = ['abono', 'despues'].includes(nombre) ? 'deuda_con_el_patrono' : 'prestamo_de_tercero';
     const cuerpo = prestamoDe(escenario, { clase, cuota: '50.00', montoTotal: '200.00' });
@@ -205,6 +208,7 @@ describe('una planilla calculada que ya tomó el reintegro', () => {
 
   it('con el descuento terminado (embargo levantado) también, y avisa que queda dinero sin devolver', async () => {
     const id = descuentos['embargo']!;
+    await autorizarDevolucion({ solicita: cuenta.propietario, autoriza: autorizador }, id, '30.00');
     expect((await terminar(id)).estado).toBe(200);
     const reintegroId = await reintegrar(id, '30.00');
     const planillaId = await planillaDelReintegro(reintegroId);

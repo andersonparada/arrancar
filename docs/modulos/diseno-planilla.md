@@ -15394,6 +15394,26 @@ Para el paso 2:
   necesita que respete lo que ella escribe (por ejemplo, con `pg_trigger_depth() > 1`).
 - El disparador 4 pide además, en alimentos sin `por_completar`, desde cuándo rigen, los atrasos y si alcanzan lo retenido.
 
+#### Paso 3b programado en parte (2026-12-24)
+
+Se adelantó el cierre del reintegro, que era un hueco vigente. Migración `0130_pl_emb_1_devoluciones` (disparadores 8, 10 y
+11). Los casos de uso del reintegro exigen en un embargo una `devolver` autorizada por otra persona y miden otra vez lo
+devolvible; no admite cheque. Del paso 3a entra solo lo necesario para devolver: registrar y anular resoluciones, pedir la
+devolución y la bandeja (listar, autorizar, rechazar y retirar), con los permisos `planilla.embargos.autorizar` y
+`planilla.retenciones.solicitar_liberacion`. Pruebas: `planilla-embargos-devolucion.api.prueba.ts`; se corrigieron cuatro
+archivos que reintegraban un embargo sin autorización (además de los tres previstos, `planilla-pl8g-reportes`).
+
+Decisiones al programar:
+
+- La fecha mínima usa el devengo de las líneas que la devolución alcanza, contadas de la más antigua a la más nueva. Con el
+  devengo de la última línea, una planilla aprobada con fecha de devengo futura impediría devolver.
+- El día de la autorización se toma en la hora de Guatemala.
+- Las órdenes que nombra una resolución deben ser de la misma persona.
+
+**Falta para unir:** el paso 2; del 3a, las autorizaciones de fechas, entrega, alcance, lo que pide, `alta_anterior`,
+terminar, anular y `quitar_autorizacion` (hoy una sola persona todavía puede terminar, anular o bajar una orden que compite);
+del 3b, el aviso al aprobar con un levantamiento por autorizar; y el 3c.
+
 ### 43.15 Preguntas y respuestas
 
 Las dos preguntas que estaban abiertas quedaron respondidas: quién paga lo liberado y qué frenan unos alimentos que llegan después

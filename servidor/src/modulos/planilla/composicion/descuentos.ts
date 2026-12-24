@@ -46,6 +46,7 @@ import { PoliticasDeAnticiposEnConfiguracion } from '../infraestructura/politica
 import { RepositorioDeAbonosDrizzle } from '../infraestructura/persistencia/repositorio-de-abonos.drizzle.js';
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
 import { RepositorioDeEntregasDrizzle } from '../infraestructura/persistencia/repositorio-de-entregas.drizzle.js';
+import { ConsultasDeDevolucionesDrizzle } from '../infraestructura/persistencia/consultas-de-devoluciones.drizzle.js';
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 
 type ConBancos = ReturnType<typeof dependenciasDeDescuentos>['conBancos'];
@@ -114,7 +115,11 @@ function rutasDeLosDescuentos(comunes: Comunes, conBancos: ConBancos) {
 
 /** Los abonos usan lo mismo que los anticipos de Bancos (solo preguntan si está activo), el reloj y los períodos. */
 function controladorDeAbonos(conBancos: ConBancos) {
-  const dependencias = { ...conBancos, abonos: new RepositorioDeAbonosDrizzle() };
+  const dependencias = {
+    ...conBancos,
+    abonos: new RepositorioDeAbonosDrizzle(),
+    devoluciones: new ConsultasDeDevolucionesDrizzle(),
+  };
   return new AbonosControlador({
     listar: new ListarAbonos(dependencias),
     registrar: new RegistrarAbono(dependencias),

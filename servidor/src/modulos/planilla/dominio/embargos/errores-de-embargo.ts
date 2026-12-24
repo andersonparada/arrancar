@@ -1,0 +1,70 @@
+import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
+
+export class ResolucionInvalida extends DatoInvalido {
+  readonly codigo = 'resolucion_invalida';
+}
+
+export class ResolucionNoPermiteDevolver extends ReglaDeNegocioInfringida {
+  readonly codigo = 'resolucion_no_permite_devolver';
+
+  constructor() {
+    super('Solo se devuelve con un levantamiento, o una resolución sobre lo retenido, que ordene devolver.');
+  }
+}
+
+export class DevolucionExcedeLoDevolvible extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_excede_lo_devolvible';
+
+  constructor(maximo: number) {
+    super(`Solo se pueden devolver Q${deCentavos(Math.max(0, maximo))}: lo demás está comprometido o no se puede.`);
+  }
+}
+
+export class ReintegroDeEmbargoSinAutorizacion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_sin_autorizar';
+
+  constructor() {
+    super('Lo retenido de un embargo solo se devuelve con la devolución autorizada por otra persona.');
+  }
+}
+
+export class QuienAutorizoNoDevuelve extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devuelve_otra_persona';
+
+  constructor() {
+    super('Quien autorizó la devolución no la registra ni la paga.');
+  }
+}
+
+export class DevolucionSinCheque extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_sin_cheque';
+
+  constructor() {
+    super('La devolución de un embargo no sale por cheque: use una transferencia o la próxima planilla.');
+  }
+}
+
+export class DevolucionExcedeLoAutorizado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_excede_lo_autorizado';
+
+  constructor(maximo: number) {
+    super(`La devolución autorizada solo alcanza para Q${deCentavos(Math.max(0, maximo))}.`);
+  }
+}
+
+export class AutorizacionDesactualizada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'autorizacion_desactualizada';
+
+  constructor() {
+    super('Lo que se puede devolver cambió desde que se pidió: retire la solicitud y pida otra.');
+  }
+}
+
+export class SolicitudYaPendiente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'solicitud_ya_pendiente';
+
+  constructor() {
+    super('Esta orden ya tiene una solicitud de devolución pendiente: resuélvala o retírela antes.');
+  }
+}

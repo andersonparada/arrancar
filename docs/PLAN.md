@@ -8326,3 +8326,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   segunda persona y los informes al juzgado, con RLS por empresa, localidad y grupo, privilegios, disparadores y auditoría
   permanente (migraciones `0128` y `0129` de Planilla). Todavía no cambia ningún caso de uso. **Faltan los pasos 2, 3a, 3b y
   3c**; el diseño los une junto con el 1 (`docs/modulos/diseno-planilla.md` §43.14).
+- **2026-12-24 — PL-EMB-1, cierre del reintegro de embargos (parte de los pasos 3a y 3b).** Lo retenido de un embargo solo
+  vuelve al trabajador con una resolución que lo ordene, la autorización de otra persona y sin otra orden que alcance ese
+  dinero; ningún reintegro de una retención para un tercero pasa de lo retenido (migración `0130` de Planilla). Las
+  devoluciones se piden y autorizan por la API; no hay pantallas todavía. **Siguen faltando los pasos 2, el resto del 3a
+  (terminar, anular y corregir con segunda persona), el aviso al aprobar del 3b y el 3c**, así que PL-EMB-1 no está para unir
+  como paso completo (`docs/modulos/diseno-planilla.md` §43.14).

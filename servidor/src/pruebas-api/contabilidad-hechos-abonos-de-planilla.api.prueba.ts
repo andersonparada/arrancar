@@ -18,6 +18,7 @@ import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from '.
 import { crearTerceroDePrueba } from './soporte/escenario-de-contratos.js';
 import { cuentaConChequera } from './soporte/ordenes-de-bancos.js';
 import { prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
+import { autorizarDevolucion, crearAutorizador } from './soporte/devolucion-de-embargo.js';
 import { crearDescuento, embargoDe, planillaConDias, recibosDe } from './planilla-descuentos.soporte.js';
 import { PERMISOS_DE_PAGOS, fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 
@@ -189,6 +190,8 @@ describe('un reintegro por Bancos de un embargo', () => {
     );
     embargoId = id;
     await aprobarLaSemana(1);
+    const autoriza = await crearAutorizador(entorno, cuenta);
+    await autorizarDevolucion({ solicita: cuenta.propietario, autoriza }, id, '30.00');
     await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
       clave: 'planilla.descuentos.forma_de_reintegro',
       valor: 'por_bancos',
