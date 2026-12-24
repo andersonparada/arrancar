@@ -34,7 +34,8 @@ function papeles(controlador: DevolucionesControlador): FastifyPluginAsyncZod {
   return async (app) => {
     app.post('/cuentas-por-cobrar/devoluciones/:id/constancia', {
       schema: { tags, params: esquemaParamsDeId },
-      preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.ver' }),
+      // Soporte no emite: la primera constancia es el original que la empresa hace firmar.
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.ver', soporte: 'nunca' }),
       handler: controlador.constancia,
     });
     app.put('/cuentas-por-cobrar/devoluciones/:id/hoja-archivada', {

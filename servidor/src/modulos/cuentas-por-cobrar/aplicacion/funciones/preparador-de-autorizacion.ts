@@ -71,6 +71,8 @@ export class PreparadorDeAutorizacion {
   async resolver(operador: Operador, previa: AutorizacionPrevia | null): Promise<Autorizante> {
     if (!previa) throw new AutorizacionRequerida();
     const autorizante = SegundaPersona.resolver(operador.usuarioId, previa);
+    // Soporte no opera: alguien de la empresa tiene que autorizar lo que él apague.
+    if (autorizante.autoaprobada && operador.esSuperacceso) throw new AutorizacionRequerida();
     if (autorizante.autoaprobada && (await this.dependencias.perdidas.huboPerdidaReciente(DIAS_SIN_AUTOAPROBAR))) {
       throw new AutoaprobacionBloqueada(DIAS_SIN_AUTOAPROBAR);
     }

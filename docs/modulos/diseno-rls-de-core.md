@@ -1123,7 +1123,7 @@ Dos commits de código y este de documentos, sin migraciones y sin cambios en el
 
 **Decisiones al programar**
 
-- **R-6 (la decidió el coordinador):** `POST /cultivos/ciclos/:cicloId/presupuesto/importar` lleva `soporte: 'nunca'` en sus dos guardias. Las marcas quedan en **20**: 10 de `consulta`, 4 de `configura` y 6 de `nunca`.
+- **R-6 (la decidió el coordinador):** `POST /cultivos/ciclos/:cicloId/presupuesto/importar` lleva `soporte: 'nunca'` en sus dos guardias. Las marcas quedaban en **20**; con las dos de la revisión son **22**: 10 de `consulta`, 4 de `configura` y 8 de `nunca`.
 - **Dos guardias marcadas en la misma petición:** la segunda conserva también el permiso que declaró la primera. Sin esto, en `jornadas-de-cuadrilla/:id/posibles-duplicados` se perdía `jornadas-de-cuadrilla.repartir`.
 - **Cuentas por pagar:** queda como hoy (D-1 sin respuesta): soporte autoriza, pero no registra, no paga y no anula.
 - La clasificación quedó como el punto 3 con la respuesta R-5: 262 de consulta, 263 que configuran y 325 solo de la empresa.
@@ -1131,9 +1131,15 @@ Dos commits de código y este de documentos, sin migraciones y sin cambios en el
 - De las pruebas que ya existían solo cambiaron las cinco del punto 10.5: las demás que escriben como soporte configuran, cargan cifras de ley o administran cuentas.
 - Las pruebas nuevas son `soporte-en-las-rutas.prueba.ts`, `permisos-de-soporte.prueba.ts`, `guardia-de-soporte.prueba.ts` y los cinco archivos `pruebas-api/soporte-*`.
 
+**Tras la revisión del código** (la rama ya está al día con `integracion-b`)
+
+- **Producción esperada por Excel** (junto a R-6): `POST /cultivos/ciclos/:cicloId/producciones-esperadas/importar` lleva `soporte: 'nunca'`. Suma o corrige filas de un ciclo que ya existe y mueve el costo de las cosechas, lo mismo que R-5 cerró al editarlo. Importar ciclos nuevos sigue abierto.
+- **Constancia de devolución** (ruta de CXC-DG-B): `POST /cuentas-por-cobrar/devoluciones/:id/constancia` pide solo `cobros.ver`, pero gasta el original; lleva `soporte: 'nunca'`. La pantalla todavía ofrece el botón a soporte y muestra el rechazo del servidor.
+- **Funciones de Ventas y cobros** (punto 7 y R-5): `PreparadorDeAutorizacion.resolver` responde `autorizacion_requerida` si soporte quedaría autoaprobado.
+
 **Pendientes**
 
-1. **Ventas y cobros, punto 7 y respuesta R-5 (falta; soporte todavía puede autoaprobarse al apagar funciones).** No se programó porque en esa rama el paso solo podía tocar la clasificación y las marcas de ruta de ese módulo (otro agente trabaja en él). En `cuentas-por-cobrar/aplicacion/funciones/preparador-de-autorizacion.ts`, en `resolver`, justo después de `SegundaPersona.resolver`: `if (autorizante.autoaprobada && operador.esSuperacceso) throw new AutorizacionRequerida();`. Con dos pruebas en `cambiar-funciones-autorizacion.prueba.ts`: soporte sin nadie más que autorice recibe `autorizacion_requerida` y la función sigue encendida; quien es de la empresa y está solo sigue autoaprobando.
+1. **Ventas y cobros, punto 7 y respuesta R-5: hecho** (ver «Tras la revisión del código», abajo).
 2. **`CLAUDE.md`, «Multiempresa y seguridad»** (lo pide el punto 9; no se editó porque lo debe autorizar el usuario). Texto propuesto: «**Soporte no opera:** un permiso nuevo que no termine en `.ver` ni `.exportar` se clasifica en `permisos-de-soporte.ts` de su módulo (`configura` o `soloEmpresa`); sin clasificar, soporte no lo usa y la prueba falla».
 3. **`diseno-ventas-y-caja.md` (puntos 32 y 33 y fila SOP-1) y `DONDE-QUEDAMOS.md`:** se actualizan al unir. Por HTTP, soporte recibe ahora `superacceso_no_opera` en vez de `superacceso_no_vende` y `superacceso_no_aprueba`.
 4. **Antes de unir:** `seguridad` confirma las aperturas de `empresas.nit.corregir`, `parcelas.usos.*` y las tres rutas de la chequera (preparar y probar el formato se prueban; `adoptar` solo se comprobó que no la niega el guardia).

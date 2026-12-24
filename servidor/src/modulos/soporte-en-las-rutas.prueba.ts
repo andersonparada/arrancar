@@ -34,7 +34,9 @@ const MARCADAS = {
     'GET /planilla/pagos/:pagoId/archivo-de-banca',
     'POST /bancos/saldos-iniciales',
     'POST /contabilidad/periodos/:ejercicio/:mes/regenerar',
+    'POST /cuentas-por-cobrar/devoluciones/:id/constancia',
     'POST /cultivos/ciclos/:cicloId/presupuesto/importar',
+    'POST /cultivos/ciclos/:cicloId/producciones-esperadas/importar',
     'PUT /bancos/saldos-iniciales/global/:movimientoId',
   ],
 };
@@ -47,6 +49,7 @@ const SIN_PERMISO_NI_MODULO = [
   'PUT /sesion/empresa-activa',
 ];
 const SOLO_CON_VER = [
+  'POST /cuentas-por-cobrar/devoluciones/:id/constancia',
   'POST /cuentas-por-pagar/contrasenas/:id/impresiones',
   'POST /cultivos/catalogos/aviso-de-ganado',
   'POST /planilla/conceptos/probar-formula',

@@ -6,6 +6,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { EscenarioDeCobrosApi, RUTA_DE_CARTERA as RUTA } from './soporte/escenario-de-cobros.js';
 import { CONTRASENA_DE_PRUEBA } from './soporte/escenarios.js';
+import { esperarNoOpera, soporteEn } from './soporte/soporte-no-opera.js';
 
 const entorno = usarEntornoApi();
 const NUEVA = 'la-contrasena-del-dueno';
@@ -101,6 +102,9 @@ describe('el dueño devuelve sin otra persona', () => {
 
   it('su constancia lleva lo que se firma, la primera vez como original y luego como reimpresión', async () => {
     const [{ id }] = (await e.propietario.get(`${RUTA}/devoluciones`)).cuerpo.filas;
+    const soporte = await soporteEn(entorno, e.escenario.cuenta.empresaId);
+    // Soporte no la emite, así que el original sigue siendo de la empresa (`reimpresion: false` abajo).
+    esperarNoOpera(await soporte.post(`${RUTA}/devoluciones/${id}/constancia`, {}));
     const primera = await e.propietario.post(`${RUTA}/devoluciones/${id}/constancia`, {});
     const segunda = await e.propietario.post(`${RUTA}/devoluciones/${id}/constancia`, {});
 

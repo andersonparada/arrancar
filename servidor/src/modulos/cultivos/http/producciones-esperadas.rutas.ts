@@ -48,7 +48,7 @@ function rutaDeImportar(app: Aplicacion, intercambioDe: IntercambioDeProduccione
     `${RUTA}/importar`,
     {
       schema: { ...conCiclo, querystring: esquemaDeImportacion },
-      preHandler: [proteger({ permiso: 'cultivos.ciclos.importar' }), limitarImportaciones(app)],
+      preHandler: [proteger({ permiso: 'cultivos.ciclos.importar', soporte: 'nunca' }), limitarImportaciones(app)],
     },
     async (solicitud) =>
       intercambioDe(solicitud.params.cicloId).importar(operadorDe(solicitud), {

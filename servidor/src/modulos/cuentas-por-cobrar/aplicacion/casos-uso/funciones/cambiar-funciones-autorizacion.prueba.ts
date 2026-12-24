@@ -166,6 +166,17 @@ describe('CambiarFunciones: la autoaprobación y los cambios de acceso recientes
     expect(perdidas.preguntadas).toEqual([30]);
   });
 
+  it('soporte, sin nadie más que autorice, no queda autoaprobado y la función sigue encendida', async () => {
+    personas.usuariosConPermiso = [];
+    const soporte = { ...operador, esSuperacceso: true };
+
+    await expect(cambiar.ejecutar(soporte, solicitud({ caja: false }))).rejects.toMatchObject({
+      codigo: 'autorizacion_requerida',
+    });
+    expect(funciones.actuales).toEqual(CON_CAJA);
+    expect(autorizaciones.registradas).toEqual([]);
+  });
+
   it('con una pérdida de acceso en los últimos 30 días no se autoaprueba y nada cambia', async () => {
     perdidas.hubo = true;
 

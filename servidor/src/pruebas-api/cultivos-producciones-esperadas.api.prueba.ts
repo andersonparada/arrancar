@@ -12,6 +12,7 @@ import {
 } from './soporte/escenario-de-ciclos.js';
 import { crearBodega, entrada } from './soporte/escenario-de-kardex.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { esperarNoOpera, soporteEn } from './soporte/soporte-no-opera.js';
 
 const entorno = usarEntornoApi();
 const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -152,6 +153,30 @@ describe('producción esperada por coproducto por API', () => {
 
     expect([exportado.estado, plantilla.estado]).toEqual([200, 200]);
     expect(ensayo.cuerpo).toMatchObject({ guardado: false, filas: 1 });
+  });
+
+  it('soporte no la cambia trayéndola de Excel: las filas y las cantidades quedan igual', async () => {
+    const cicloId = await cicloDeMilpa();
+    const poner = (cantidad: string) =>
+      propietario.put(esperadasDe(cicloId), { producciones: [{ articuloId: frijolId, cantidad }] });
+    await poner('35');
+    const { cuerpo: excel } = await propietario.get(`${esperadasDe(cicloId)}/exportar`);
+    await poner('20');
+    const soporte = await soporteEn(entorno, escenario.cuenta.empresaId);
+
+    for (const ensayo of [true, false]) {
+      esperarNoOpera(
+        await soporte.subirImagen('POST', `${esperadasDe(cicloId)}/importar?ensayo=${ensayo}`, {
+          nombreArchivo: 'producciones-esperadas.xlsx',
+          tipoMime: TIPO_XLSX,
+          contenido: excel,
+        }),
+      );
+    }
+
+    const { cuerpo: filas } = await propietario.get(esperadasDe(cicloId));
+    expect(filas).toMatchObject([{ articuloId: frijolId, cantidad: '20.0000' }]);
+    expect(filas).toHaveLength(1);
   });
 });
 
