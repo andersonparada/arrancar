@@ -37,6 +37,12 @@ import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.sop
 export const P = 'cuentas-por-cobrar';
 export const PERMISOS_DEL_VENDEDOR = [`${P}.ventas.crear`, `${P}.ventas.vender-control`];
 
+const SIN_ANULACION_DIRECTA = {
+  quienesVendieronOCobraron: async () => [],
+  recibosDeLosPagos: async () => new Map(),
+  anotarEnRecibos: async () => {},
+};
+
 /** Una empresa de prueba con una caja con turno, una forma, un servicio de Q50 y el efectivo, y los casos de uso armados. */
 export class EscenarioDeVentasEnMemoria {
   readonly operador = operadorDePrueba();
@@ -117,7 +123,7 @@ export class EscenarioDeVentasEnMemoria {
       ...this.vecinos,
     };
     this.registrar = new RegistrarVenta(dependencias);
-    this.anular = new AnularVenta({ ...dependencias, ...this.devolucion });
+    this.anular = new AnularVenta({ ...dependencias, ...this.devolucion, anulacionDirecta: SIN_ANULACION_DIRECTA });
     this.permisos.darPermisos(this.operador.usuarioId, PERMISOS_DEL_VENDEDOR);
   }
 

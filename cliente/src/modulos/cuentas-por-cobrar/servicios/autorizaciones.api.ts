@@ -1,3 +1,4 @@
+import type { DevolucionPedida, MercaderiaDeAnulacion } from './ventas.api';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { OperacionConVencidos } from './lotes-vencidos.api';
 
@@ -24,6 +25,13 @@ export interface SolicitudDeAutorizacion {
   /** sha-256 de `accion|cajaId|referencia|centavos`, el mismo que el servidor calcula al gastarla. */
   hashDeOperacion?: string;
   delPasado?: boolean;
+  /** Solo al anular una venta sin caja: el servidor calcula la huella, el monto y la acción. */
+  anulacionDeVenta?: {
+    ventaId: string;
+    motivo: string;
+    mercaderia: MercaderiaDeAnulacion | null;
+    devolucion: DevolucionPedida;
+  };
   /** Solo para un lote vencido: lo que se quiere sacar. */
   vencidos?: OperacionConVencidos;
 }

@@ -1,3 +1,4 @@
+import { esquemaAnularVenta } from './ventas.esquemas-http.js';
 import { z } from 'zod';
 import { decimalOpcional, textoObligatorio } from '../../core/compartido/http/esquemas-comunes.js';
 import { esquemaCobroDirectoPorAutorizar } from './cobros.esquemas-http.js';
@@ -22,6 +23,10 @@ export const esquemaSolicitarAutorizacion = z.object({
   vencidos: esquemaSalidaConVencidos.optional(),
   devolucion: esquemaRegistrarDevolucion.omit({ autorizacionId: true }).optional(),
   cobroDirecto: esquemaCobroDirectoPorAutorizar.optional(),
+  anulacionDeVenta: esquemaAnularVenta
+    .pick({ motivo: true, mercaderia: true, devolucion: true })
+    .extend({ ventaId: z.uuid() })
+    .optional(),
 });
 
 export type SolicitarAutorizacionSolicitado = z.infer<typeof esquemaSolicitarAutorizacion>;

@@ -97,7 +97,13 @@ declare module '../eventos/bus-eventos.js' {
        * un recibo sale de `aplicaciones` y `saldoAFavorCentavos` de su `cobro_anulado`, nunca de `esAnticipo`, que solo
        * dice cómo nació.
        */
-      pagosSinRecibo: { medioId: string; montoCentavos: number; destinoDelDinero: DestinoDelDineroDeUnCobro }[];
+      pagosSinRecibo: {
+        medioId: string;
+        montoCentavos: number;
+        destinoDelDinero: DestinoDelDineroDeUnCobro;
+        /** Venta sin caja: con qué se regresó (`efectivo`, `mismo_cheque`, `no_se_cobro`…). */
+        devueltoCon?: string;
+      }[];
     };
   }
 }

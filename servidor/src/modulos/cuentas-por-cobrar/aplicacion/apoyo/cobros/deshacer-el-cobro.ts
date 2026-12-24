@@ -1,3 +1,4 @@
+import type { MedioDeRegreso } from '../../../dominio/devolucion-de-venta-directa.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
@@ -24,6 +25,8 @@ export interface AnulacionDelCobro {
   motivo: string;
   fecha: string;
   autorizacionId: string | null;
+  /** De un recibo anulado con su venta sin caja: con qué se regresó el dinero. */
+  devueltoCon?: MedioDeRegreso | undefined;
 }
 
 /**

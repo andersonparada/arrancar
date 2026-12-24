@@ -57,6 +57,16 @@ export class Autorizantes {
     return this.hayOtrasPersonas(contexto);
   }
 
+  /**
+   * Quienes vendieron o cobraron solo quedan vetados si otra persona activa, incluida quien pide, puede autorizar
+   * (CXC-DG-A, «No se cobró»).
+   */
+  async vetadosQueRigen(contexto: Contexto, candidatos: readonly string[]): Promise<string[]> {
+    const activas = await this.dependencias.autorizantes.usuariosActivosDeLaEmpresa();
+    const otras = activas.filter((usuarioId) => !candidatos.includes(usuarioId));
+    return (await this.otrasQuePuedenAutorizar(contexto, otras)).length > 0 ? [...candidatos] : [];
+  }
+
   /** En la caja directa nadie la tiene asignada (todos la ven): basta trabajar en la empresa (§24.8-M.3). */
   private async usaLaCaja({ caja, operador }: Contexto, usuarioId: string): Promise<boolean> {
     if (caja.clase === 'directa') return true;
@@ -95,7 +105,8 @@ export class Autorizantes {
   }
 
   private async otrasQuePuedenAutorizar(contexto: Contexto, usuarioIds: string[]): Promise<string[]> {
-    const conPermiso = await this.conElPermiso(contexto, usuarioIds);
+    const sinVeto = usuarioIds.filter((usuarioId) => !contexto.regla.vetados?.includes(usuarioId));
+    const conPermiso = await this.conElPermiso(contexto, sinVeto);
     const usan = await Promise.all(conPermiso.map((usuarioId) => this.usaLaCaja(contexto, usuarioId)));
     return conPermiso.filter((_, posicion) => usan[posicion]);
   }

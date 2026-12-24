@@ -1,3 +1,4 @@
+import type { DevolucionRevisada } from '../../dominio/devolucion-de-venta-directa.js';
 import type { PagoPorAnular } from '../../dominio/anulacion-de-venta.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { LineaCalculada, ProductoParaVender } from '../../dominio/calculo-de-lineas.js';
@@ -125,7 +126,7 @@ export interface DatosDeAnulacion {
   destinoDeLaMercaderia: DestinoGuardado | null;
   causaDelDestino: CausaConcreta | null;
   /** Solo en la venta directa: lo que se anota de la devolución en sus pagos. */
-  devolucionDirecta: { referencia: string | null; recibio: string | null } | null;
+  devolucionDirecta: DevolucionRevisada | null;
 }
 
 /** Guarda las ventas. La seguridad por empresa y por alcance de la caja (RLS) limita lo que se ve. */

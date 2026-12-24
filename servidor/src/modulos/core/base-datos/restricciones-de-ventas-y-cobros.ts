@@ -2,13 +2,13 @@ import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
 
 const ANULACION = ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion'];
 const SELLO = ['actualizado_en', 'actualizado_por'];
+const CIERRE = [...ANULACION, ...SELLO];
 
 const MARCAS_DE_PAPELES = ['hoja_archivada_en', 'hoja_archivada_por', 'constancia_emitida_en'];
 
 /**
- * Ventas y cobros (`diseno-ventas-y-caja.md` §9.0, §24.10 y §25): lo que se registra no se borra y casi nada se
- * corrige; las tablas sin restricción (`null`) están clasificadas a propósito. `cajas` no se restringe por columnas:
- * la protegen `core.proteger_columnas` y un disparador (§24.10-S4).
+ * Ventas y cobros (`diseno-ventas-y-caja.md` §9.0, §24.10 y §25): lo que se registra no se borra y casi nada se corrige;
+ * las tablas sin restricción (`null`) lo están a propósito. `cajas` la protegen `core.proteger_columnas` y un disparador.
  */
 export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
   'cuentas_por_cobrar.cajas': null,
@@ -45,8 +45,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
       'confirmado_en',
       'movimiento_de_banco_id',
       'movimiento_relacionado_id',
-      ...ANULACION,
-      ...SELLO,
+      ...CIERRE,
     ],
   },
   'cuentas_por_cobrar.ventas': {
@@ -70,8 +69,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
       'autorizacion_de_anulacion_id',
       'destino_de_la_mercaderia',
       'causa_del_destino',
-      ...ANULACION,
-      ...SELLO,
+      ...CIERRE,
     ],
   },
   'cuentas_por_cobrar.lineas_de_venta': {
@@ -81,7 +79,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
   'cuentas_por_cobrar.lotes_de_linea_de_venta': { sin: ['update', 'delete'] },
   'cuentas_por_cobrar.pagos_de_venta': {
     sin: ['delete'],
-    actualizarSolo: ['vigente', 'referencia_de_devolucion', 'recibio_la_devolucion', ...SELLO],
+    actualizarSolo: ['vigente', 'devuelto_con', 'referencia_de_devolucion', 'recibio_la_devolucion', ...SELLO],
   },
   'cuentas_por_cobrar.importaciones_de_ventas': { sin: ['update', 'delete'] },
   'cuentas_por_cobrar.certificaciones_fel': {
@@ -132,8 +130,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
       'documento_afectado_id',
       'sustituido_por_id',
       'sustituido_el',
-      ...ANULACION,
-      ...SELLO,
+      ...CIERRE,
     ],
   },
   'cuentas_por_cobrar.cobros': {
@@ -145,10 +142,10 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
       'fecha_de_rechazo',
       'movimiento_de_rechazo_id',
       'fecha_de_anulacion',
+      'devuelto_con',
       'deposito_de_efectivo_id',
       'autorizacion_de_anulacion_id',
-      ...ANULACION,
-      ...SELLO,
+      ...CIERRE,
     ],
   },
   'cuentas_por_cobrar.depositos_de_efectivo': {
@@ -203,8 +200,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
       'descontada_en',
       'cobro_id',
       'baja_sin_cartera_id',
-      ...ANULACION,
-      ...SELLO,
+      ...CIERRE,
     ],
   },
 };

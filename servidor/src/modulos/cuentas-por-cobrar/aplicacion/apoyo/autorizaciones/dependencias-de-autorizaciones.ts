@@ -1,3 +1,6 @@
+import type { AnulacionDirectaDeVenta } from '../../puertos/puertos-de-anulacion-directa.js';
+import type { EntornoDelCobro } from '../../puertos/puertos-de-cobros.js';
+import type { RepositorioDeVentas } from '../../puertos/puertos-de-ventas.js';
 import type { DuenosDeEmpresas } from '../../../../core/autorizacion/aplicacion/puertos/duenos-de-empresas.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
@@ -23,6 +26,9 @@ export interface DependenciasDeAutorizaciones {
   vencidos: PreparadorDeVencidos;
   devoluciones: PreparadorDeDevoluciones;
   duenos: DuenosDeEmpresas;
+  ventas: Pick<RepositorioDeVentas, 'bloquearParaAnular' | 'pagosPorAnular'>;
+  anulacionDirecta: Pick<AnulacionDirectaDeVenta, 'quienesVendieronOCobraron'>;
+  entorno: Pick<EntornoDelCobro, 'bancosActivo'>;
 }
 
 /** El recurso con que se audita cada autorización, concedida o rechazada. */

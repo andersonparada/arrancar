@@ -19,8 +19,14 @@ import type { VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
 import { tienePermiso } from '../../tiene-permiso.js';
 import { autorizarAnulacion } from '../../apoyo/autorizaciones/autorizar-anulacion.js';
 import { eventoDeVentaAnulada } from '../../apoyo/ventas/evento-de-anulacion.js';
-import { datosAnotados, DevolucionDeLaVenta, type DineroDeLaVenta } from '../../apoyo/ventas/dinero-de-la-venta.js';
+import { DevolucionDeLaVenta, type DineroDeLaVenta } from '../../apoyo/ventas/dinero-de-la-venta.js';
 import { ReversionDeCartera, type RecibosDeLaVenta } from '../../apoyo/ventas/reversion-de-cartera.js';
+import {
+  anotarRegresos,
+  rastroDeLaDevolucion,
+  revisarSinCaja,
+  type AnulacionSinCaja,
+} from '../../apoyo/ventas/anulacion-sin-caja.js';
 import {
   ReversionDeDescarga,
   tieneMercaderia,
@@ -92,13 +98,20 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     const anulacion = await this.preparar(operador, solicitud);
     const delPasado = this.exigirPermisoDelMomento(anulacion, asignaciones);
     const anterior = await this.dependencias.consultas.obtener(anulacion.venta.id);
-    const autorizadorId = await this.autorizar(anulacion, delPasado);
+    const sinCaja = await revisarSinCaja(this.dependencias, operador, anulacion);
+    const autorizadorId = await this.autorizar(anulacion, delPasado, sinCaja);
     const aceptacionId = await this.devolucion.exigir({ ...anulacion, autorizadorId });
     const { avisos, destino, mercaderia } = await this.revertir(anulacion, autorizadorId);
-    await this.cartera.revertir(anulacion, anulacion.recibos);
-    await this.anular(anulacion, mercaderia ? { ...anterior, mercaderia } : anterior, destino);
+    await this.cartera.revertir({ ...anulacion, regresos: sinCaja?.regresos }, anulacion.recibos);
+    await anotarRegresos(this.dependencias.anulacionDirecta, sinCaja);
+    const rastro = rastroDeLaDevolucion(sinCaja, { operador, autorizadorId });
+    await this.anular(anulacion, {
+      destino,
+      sinCaja,
+      anterior: { ...anterior, ...rastro, ...(mercaderia && { mercaderia }) },
+    });
     await this.devolucion.sacar({ ...anulacion, autorizadorId }, { ...anulacion, aceptacionId });
-    await this.publicar(anulacion);
+    await this.publicar({ ...anulacion, sinCaja });
     return { ...(await this.dependencias.consultas.obtener(anulacion.venta.id)), avisos };
   }
 
@@ -129,9 +142,14 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     return motivo;
   }
 
-  private autorizar({ operador, venta, solicitud }: Anulacion, delPasado: boolean): Promise<string> {
+  private autorizar(
+    { operador, venta, solicitud }: Anulacion,
+    delPasado: boolean,
+    sinCaja: AnulacionSinCaja | null,
+  ): Promise<string> {
     return autorizarAnulacion(this.dependencias, {
-      ...{ operador, accion: 'anular_venta', referencia: venta.id },
+      ...{ operador, accion: sinCaja?.accion ?? 'anular_venta', referencia: venta.id },
+      ...(sinCaja && { huella: sinCaja.hash, vetables: sinCaja.vetables }),
       caja: { id: venta.cajaId, clase: venta.claseDeCaja },
       montoEnCentavos: aCentavos(venta.total),
       autorizacionId: solicitud.autorizacionId,
@@ -159,7 +177,14 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     return true;
   }
 
-  private async anular(anulacion: Anulacion, anterior: object, destino: DestinoDeLaMercaderia | null): Promise<void> {
+  private async anular(
+    anulacion: Anulacion,
+    {
+      anterior,
+      destino,
+      sinCaja,
+    }: { anterior: object; destino: DestinoDeLaMercaderia | null; sinCaja: AnulacionSinCaja | null },
+  ): Promise<void> {
     const { operador, venta, solicitud, motivo, hoy } = anulacion;
     const { ventas, auditoria, avisos } = this.dependencias;
     await avisos.avisarPorAnular(operador, venta.id);
@@ -167,12 +192,12 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
       ...{ anuladoPor: operador.usuarioId, motivo, fechaDeAnulacion: hoy },
       autorizacionId: solicitud.autorizacionId,
       ...destinoParaGuardar(destino),
-      devolucionDirecta: venta.claseDeCaja === 'directa' ? datosAnotados(solicitud) : null,
+      devolucionDirecta: sinCaja?.devolucion ?? null,
     });
     await auditoria.registrar({ recurso: RECURSO_DE_VENTAS, registroId: venta.id, accion: 'anular', motivo, anterior });
   }
 
-  private async publicar(anulacion: Anulacion): Promise<void> {
+  private async publicar(anulacion: Anulacion & { sinCaja: AnulacionSinCaja | null }): Promise<void> {
     const { paraVender, publicadorDeEventos } = this.dependencias;
     await publicadorDeEventos.publicar([await eventoDeVentaAnulada(paraVender, anulacion)]);
   }

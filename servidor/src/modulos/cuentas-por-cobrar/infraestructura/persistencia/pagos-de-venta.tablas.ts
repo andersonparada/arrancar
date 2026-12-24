@@ -6,7 +6,8 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import { cajas, type ClaseDeCaja } from './cajas.tablas.js';
 import { mediosDePago } from './catalogos-de-caja.tablas.js';
-import { largoOpcional, type Cols } from './compartido.js';
+import { checkDeDevueltoCon, largoOpcional, type Cols } from './compartido.js';
+import type { MedioDeRegreso } from '../../dominio/devolucion-de-venta-directa.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 import { turnos } from './turnos.tablas.js';
 import { firmaPropia } from './firma-propia.js';
@@ -28,6 +29,7 @@ type T = Cols<
   | 'vigente'
   | 'referenciaDeDevolucion'
   | 'recibioLaDevolucion'
+  | 'devueltoCon'
 >;
 
 const llaves = (t: T) => [
@@ -64,6 +66,11 @@ const checks = (t: T) => [
   largoOpcional('pagos_de_venta_banco_del_cheque_largo', t.bancoDelCheque, 60),
   largoOpcional('pagos_de_venta_referencia_de_devolucion_larga', t.referenciaDeDevolucion, 60),
   largoOpcional('pagos_de_venta_recibio_la_devolucion_largo', t.recibioLaDevolucion, 100),
+  checkDeDevueltoCon('pagos_de_venta_devuelto_con', t.devueltoCon),
+  check(
+    'pagos_de_venta_devuelto_con_segun_la_vigencia',
+    sql`(${t.devueltoCon} is not null) = (${t.claseDeCaja} = 'directa' and not ${t.vigente})`,
+  ),
   check(
     'pagos_de_venta_devolucion_solo_de_la_directa',
     sql`num_nonnulls(${t.referenciaDeDevolucion}, ${t.recibioLaDevolucion}) = 0 or (${t.claseDeCaja} = 'directa' and not ${t.vigente})`,
@@ -96,6 +103,7 @@ export const pagosDeVenta = esquemaCuentasPorCobrar.table(
     /** Al anular una venta directa: con qué referencia se devolvió y quién recibió el dinero (§24.8-M.2). */
     referenciaDeDevolucion: text(),
     recibioLaDevolucion: text(),
+    devueltoCon: text().$type<MedioDeRegreso>(),
     vigente: boolean().notNull().default(true),
     ...marcasDeTiempo,
     ...autoria,

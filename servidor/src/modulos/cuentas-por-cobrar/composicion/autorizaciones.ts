@@ -1,3 +1,6 @@
+import { EntornoDelCobroEnElSistema } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
+import { AnulacionDirectaDrizzle } from '../infraestructura/persistencia/anulacion-directa.drizzle.js';
+import { RepositorioDeVentasDrizzle } from '../infraestructura/persistencia/repositorio-de-ventas.drizzle.js';
 import { duenosDeEmpresas, permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { verificadorDeCredencial } from '../../core/identidad/contexto.js';
@@ -24,6 +27,9 @@ export function rutasDeAutorizaciones() {
     reloj,
     permisosDeUsuario,
     duenos: duenosDeEmpresas,
+    ventas: new RepositorioDeVentasDrizzle(),
+    anulacionDirecta: new AnulacionDirectaDrizzle(),
+    entorno: new EntornoDelCobroEnElSistema(),
     verificador: verificadorDeCredencial,
     cajas: new ConsultasDeCajasDrizzle(),
     accesos: new ConsultasDeAccesosACajasDrizzle(),

@@ -16,6 +16,7 @@ import {
   type DependenciasDeAutorizaciones,
 } from '../../apoyo/autorizaciones/dependencias-de-autorizaciones.js';
 import { hashDeLaOperacion } from '../../apoyo/autorizaciones/hash-de-la-operacion.js';
+import { conLaAnulacionDeVenta } from '../../apoyo/autorizaciones/operacion-con-anulacion-de-venta.js';
 import { conElCobroDirecto } from '../../apoyo/autorizaciones/operacion-con-cobro-directo.js';
 import { conLaDevolucion } from '../../apoyo/autorizaciones/operacion-con-devolucion.js';
 import { conLoVencido } from '../../apoyo/autorizaciones/operacion-con-vencidos.js';
@@ -57,8 +58,8 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
   }
 
   protected async correr(operador: Operador, pedida: SolicitudDeAutorizacion): Promise<AutorizacionConcedidaDto> {
-    const { cajas, verificador, vencidos, reloj } = this.dependencias;
-    const solicitud = await conElCobroDirecto(reloj, operador, await conLoVencido(vencidos, operador, pedida));
+    const { cajas, verificador } = this.dependencias;
+    const { solicitud, vetables } = await this.completar(operador, pedida);
     const caja = await cajas.obtener(solicitud.cajaId);
     const autorizadorId = await verificador.verificar({
       usuario: solicitud.usuario,
@@ -75,10 +76,24 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
         accion: solicitud.accion,
         fecha: solicitud.devolucion?.fecha,
       }));
-    const autoaprobada = esElDueno || (await this.comprobar({ operador, caja, regla }, autorizadorId));
+    const contexto = await this.conVetados({ operador, caja, regla }, vetables);
+    const autoaprobada = esElDueno || (await this.comprobar(contexto, autorizadorId));
     const concedida = { solicitud: { ...solicitud, monto }, operador, autorizadorId, autoaprobada };
     const emitida = await this.guardar(concedida, hash ?? hashDeLaOperacion(solicitud, autorizadorId));
     return aDto(emitida, concedida);
+  }
+
+  /** Lo que el servidor calcula de la operación: huella, monto y, al anular sin caja, la acción. */
+  private async completar(operador: Operador, pedida: SolicitudDeAutorizacion) {
+    const { vencidos, reloj } = this.dependencias;
+    const conDirecto = await conElCobroDirecto(reloj, operador, await conLoVencido(vencidos, operador, pedida));
+    return conLaAnulacionDeVenta(this.dependencias, operador, conDirecto);
+  }
+
+  private async conVetados(contexto: Contexto, vetables: string[]): Promise<Contexto> {
+    if (!vetables.length) return contexto;
+    const vetados = await this.autorizantes.vetadosQueRigen(contexto, vetables);
+    return { ...contexto, regla: { ...contexto.regla, vetados } };
   }
 
   /** @returns si la autorización es una autoaprobación. */

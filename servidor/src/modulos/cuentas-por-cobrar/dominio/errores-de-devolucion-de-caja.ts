@@ -13,3 +13,12 @@ export class EfectivoInsuficienteParaDevolver extends ReglaDeNegocioInfringida {
 export class DatosDeDevolucionIncompletos extends DatoInvalido {
   readonly codigo = 'datos_de_devolucion_incompletos';
 }
+
+/** Con Bancos, devolver con cheque o nota del banco al anular una venta sin caja es un paso aparte (CXC-DG-E). */
+export class DevolucionPorBancoNoDisponible extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_por_banco_no_disponible';
+
+  constructor() {
+    super('Todavía no se puede anotar aquí un dinero devuelto por el banco.');
+  }
+}

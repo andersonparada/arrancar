@@ -1,3 +1,4 @@
+import { AnulacionDirectaDrizzle } from '../infraestructura/persistencia/anulacion-directa.drizzle.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PoliticaDeReinicioAnualEnConfiguracion } from '../../core/compartido/infraestructura/politica-de-reinicio-anual.configuracion.js';
@@ -111,6 +112,7 @@ const dependenciasDeAnular = (dependencias: DependenciasDeVentas) => ({
   ...dependencias,
   turnos: new RepositorioDeTurnosDrizzle(),
   consultasDeTurnos: new ConsultasDeTurnosDrizzle(),
+  anulacionDirecta: new AnulacionDirectaDrizzle(),
   partidas: new PartidasDelTurnoDrizzle(),
   movimientos: new RepositorioDeMovimientosDrizzle(),
   catalogo: new CatalogoDeCajaDrizzle(),

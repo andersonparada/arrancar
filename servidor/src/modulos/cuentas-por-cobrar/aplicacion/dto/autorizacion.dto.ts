@@ -1,3 +1,5 @@
+import type { MercaderiaDeAnulacion } from '../../dominio/descarga-de-venta.js';
+import type { DevolucionPedida } from '../../dominio/devolucion-de-venta-directa.js';
 import type { PeticionDeDevolucion } from '../apoyo/devoluciones/revision-de-devolucion.js';
 import type { OperacionConVencidos } from './lotes-vencidos.dto.js';
 import type { AccionSolicitable } from '../../dominio/acciones-autorizables.js';
@@ -25,8 +27,17 @@ export interface SolicitudDeAutorizacion {
    * monto, y los permisos que debe tener quien autoriza.
    */
   devolucion?: PeticionDeDevolucion | undefined;
+  /** Solo al anular una venta sin caja: la anulación tal como se va a hacer; el servidor saca huella, monto y acción. */
+  anulacionDeVenta?: AnulacionDeVentaPorAutorizar | undefined;
   /** Solo para un cobro directo de «Cobrar»: el cobro tal como se va a registrar; el servidor saca huella y monto. */
   cobroDirecto?: CobroDirectoPorAutorizar | undefined;
+}
+
+export interface AnulacionDeVentaPorAutorizar {
+  ventaId: string;
+  motivo: string;
+  mercaderia: MercaderiaDeAnulacion | null;
+  devolucion: DevolucionPedida | null;
 }
 
 export interface CobroDirectoPorAutorizar {

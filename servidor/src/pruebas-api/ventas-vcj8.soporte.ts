@@ -5,8 +5,9 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { EntornoApi } from './soporte/entorno-api.js';
 import { registrarCliente } from './soporte/escenario-de-ventas.js';
-import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { CONTRASENA_DE_PRUEBA, crearUsuarioConPermisos } from './soporte/escenarios.js';
 import {
+  AUTORIZACIONES,
   autorizarVenta,
   CAJAS,
   P,
@@ -123,14 +124,56 @@ export async function anular(
   venta: { id: string; total: string },
   { cambios = {}, solicita = e.vendedor, cajaId = e.cajaId }: OpcionesDeAnulacion = {},
 ) {
-  const autorizacionId = await autorizarVenta(e, {
-    accion: 'anular_venta' satisfies AccionDeVenta,
-    cajaId,
-    referencia: venta.id,
-    montoEnCentavos: Math.round(Number(venta.total) * 100),
-    solicita,
+  const sinCaja = cajaId === e.cajaDirectaId;
+  const conPartes = sinCaja ? { ...cambios, devolucion: await devolucionCompleta(venta.id, cambios) } : cambios;
+  const autorizacionId = sinCaja
+    ? await autorizarAnulacionSinCaja(e, venta.id, { solicita, cambios: conPartes })
+    : await autorizarVenta(e, {
+        accion: 'anular_venta' satisfies AccionDeVenta,
+        cajaId,
+        referencia: venta.id,
+        montoEnCentavos: Math.round(Number(venta.total) * 100),
+        solicita,
+      });
+  return solicita.post(`${VENTAS}/${venta.id}/anular`, { motivo: 'Error de registro', autorizacionId, ...conPartes });
+}
+
+/** Lo que se dijo de la devolución y, si falta, cada pago con el mismo medio con que entró. */
+export async function devolucionCompleta(ventaId: string, cambios: Record<string, unknown>) {
+  const dicha = (cambios['devolucion'] ?? {}) as Record<string, unknown>;
+  return { partes: await partesDeLaVenta(ventaId), ...dicha };
+}
+
+/** En la venta sin caja la huella la calcula el servidor con la anulación tal como se va a hacer. */
+export async function autorizarAnulacionSinCaja(
+  e: EscenarioDeVentas,
+  ventaId: string,
+  { solicita, cambios }: { solicita: ClienteApi; cambios: Record<string, unknown> },
+): Promise<string> {
+  const { motivo = 'Error de registro', mercaderia = null, devolucion = null } = cambios;
+  const respuesta = await solicita.post(AUTORIZACIONES, {
+    ...{ cajaId: e.cajaDirectaId, accion: 'anular_venta', usuario: e.usuarioDelEncargado },
+    ...{ contrasena: CONTRASENA_DE_PRUEBA, anulacionDeVenta: { ventaId, motivo, mercaderia, devolucion } },
   });
-  return solicita.post(`${VENTAS}/${venta.id}/anular`, { motivo: 'Error de registro', autorizacionId, ...cambios });
+  return respuesta.cuerpo.autorizacionId as string;
+}
+
+/** Las partes de la devolución de una venta sin caja: cada pago vigente con el mismo medio con que entró. */
+export async function partesDeLaVenta(ventaId: string, cambios: Record<string, unknown> = {}) {
+  const pagos = await comoPropietario<{ id: string; efectivo: boolean; clave: string | null }>(
+    `select p.id, m.es_efectivo as efectivo, m.clave_de_sistema as clave from cuentas_por_cobrar.pagos_de_venta p
+     join cuentas_por_cobrar.medios_de_pago m on m.id = p.medio_id
+     where p.venta_id = $1 and p.vigente and not exists (select 1 from cuentas_por_cobrar.cobros c
+       where c.venta_id = p.venta_id and c.creado_en = p.creado_en and c.estado = 'rechazado'
+         and c.referencia is not distinct from p.referencia) order by p.id`,
+    [ventaId],
+  );
+  return pagos.map(({ id, efectivo, clave }) => ({
+    pagoId: id,
+    devueltoCon: efectivo ? 'efectivo' : clave === 'cheque' ? 'mismo_cheque' : 'otro',
+    ...(efectivo || clave === 'cheque' ? {} : { referencia: 'D-1' }),
+    ...cambios,
+  }));
 }
 
 export const cerrarTurno = (turnoId: string) =>

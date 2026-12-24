@@ -1,3 +1,4 @@
+import { devolucionCompleta } from './ventas-vcj8.soporte.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
@@ -12,7 +13,6 @@ import {
   ventaDe,
   type EscenarioDeVentas,
 } from './ventas-y-cobros.soporte.js';
-import { hashDeAutorizacionDeVenta } from '../modulos/cuentas-por-cobrar/aplicacion/apoyo/ventas/hashes-de-venta.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeVentas;
@@ -81,27 +81,14 @@ describe('anular una venta directa de un día anterior (§24.8-M.1)', () => {
       `update cuentas_por_cobrar.ventas set fecha = fecha - 1, fecha_de_entrega = fecha_de_entrega - 1 where id = $1`,
       [venta.id],
     );
+    const devolucion = await devolucionCompleta(venta.id, { devolucion: { recibio: 'Cliente' } });
     const autorizar = (usuario: string) =>
       dina.post(AUTORIZACIONES, {
-        cajaId: e.cajaDirectaId,
-        accion: 'anular_venta',
-        delPasado: true,
-        usuario,
-        contrasena: CONTRASENA_DE_PRUEBA,
-        monto: '50.00',
-        hashDeOperacion: hashDeAutorizacionDeVenta({
-          accion: 'anular_venta',
-          cajaId: e.cajaDirectaId,
-          referencia: venta.id,
-          montoEnCentavos: 5000,
-        }),
+        ...{ cajaId: e.cajaDirectaId, accion: 'anular_venta', usuario, contrasena: CONTRASENA_DE_PRUEBA },
+        anulacionDeVenta: { ventaId: venta.id, motivo: 'Error', mercaderia: null, devolucion },
       });
     const anular = (autorizacionId: string) =>
-      dina.post(`${VENTAS}/${venta.id}/anular`, {
-        motivo: 'Error',
-        autorizacionId,
-        devolucion: { recibio: 'Cliente' },
-      });
+      dina.post(`${VENTAS}/${venta.id}/anular`, { motivo: 'Error', autorizacionId, devolucion });
 
     const sinPermiso = await autorizar(usuarioDeVera);
     const conPermiso = await autorizar(e.usuarioDelEncargado);
@@ -113,35 +100,22 @@ describe('anular una venta directa de un día anterior (§24.8-M.1)', () => {
     expect(anulada.cuerpo.estado).toBe('anulada');
   });
 
-  it('aunque se pida la autorización sin avisar que es del pasado, al anular se vuelve a revisar', async () => {
+  it('aunque nadie avise que es del pasado, el servidor lo revisa al pedir la autorización', async () => {
     const venta = (await dina.post(VENTAS, ventaDe(e, { cajaId: e.cajaDirectaId }))).cuerpo;
     await comoPropietario(
       `update cuentas_por_cobrar.ventas set fecha = fecha - 1, fecha_de_entrega = fecha_de_entrega - 1 where id = $1`,
       [venta.id],
     );
+    const devolucion = await devolucionCompleta(venta.id, { devolucion: { recibio: 'Cliente' } });
     const concedida = await dina.post(AUTORIZACIONES, {
-      cajaId: e.cajaDirectaId,
-      accion: 'anular_venta',
-      usuario: usuarioDeVera,
-      contrasena: CONTRASENA_DE_PRUEBA,
-      monto: '50.00',
-      hashDeOperacion: hashDeAutorizacionDeVenta({
-        accion: 'anular_venta',
-        cajaId: e.cajaDirectaId,
-        referencia: venta.id,
-        montoEnCentavos: 5000,
-      }),
+      ...{ cajaId: e.cajaDirectaId, accion: 'anular_venta' },
+      ...{ usuario: usuarioDeVera, contrasena: CONTRASENA_DE_PRUEBA },
+      anulacionDeVenta: { ventaId: venta.id, motivo: 'Error', mercaderia: null, devolucion },
     });
 
-    const respuesta = await dina.post(`${VENTAS}/${venta.id}/anular`, {
-      motivo: 'Error',
-      autorizacionId: concedida.cuerpo.autorizacionId,
-      devolucion: { recibio: 'Cliente' },
-    });
-
-    expect(concedida.estado).toBe(201);
-    expect(respuesta.estado).toBe(422);
-    expect(respuesta.cuerpo.error.codigo).toBe('autorizador_sin_permiso');
+    // El servidor sabe que es del pasado aunque nadie se lo diga: a Vera le falta el permiso.
+    expect(concedida.estado).toBe(422);
+    expect(concedida.cuerpo.error.codigo).toBe('autorizador_sin_permiso');
     expect((await dina.get(`${VENTAS}/${venta.id}`)).cuerpo.estado).toBe('vigente');
   });
 });

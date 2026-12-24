@@ -45,6 +45,9 @@ export class EscenarioDeAutorizaciones {
     autorizantes: this.autorizantes,
     autorizaciones: this.autorizaciones,
     permisosDeUsuario: this.permisos,
+    ventas: { bloquearParaAnular: async () => null, pagosPorAnular: async () => [] },
+    anulacionDirecta: { quienesVendieronOCobraron: async () => [] },
+    entorno: { bancosActivo: async () => false },
     vencidos: { calcular: () => Promise.reject(new Error('Sin lotes vencidos en este escenario')) } as never,
     devoluciones: {
       preparar: async () => ({

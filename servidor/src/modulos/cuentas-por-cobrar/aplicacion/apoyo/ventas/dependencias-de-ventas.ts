@@ -1,3 +1,4 @@
+import type { AnulacionDirectaDeVenta } from '../../puertos/puertos-de-anulacion-directa.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Correlativos, PoliticaDeReinicioAnual } from '../../../../core/compartido/aplicacion/correlativos.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
@@ -31,7 +32,10 @@ export const RECURSO_DE_VENTAS = 'cuentas-por-cobrar.ventas';
 
 /** Anular una venta además puede devolver dinero desde el turno de hoy. */
 export type DependenciasDeAnularVenta = DependenciasDeVentas &
-  DependenciasDeDevolucionDeCaja & { consultasDeTurnos: ConsultasDeTurnos };
+  DependenciasDeDevolucionDeCaja & {
+    consultasDeTurnos: ConsultasDeTurnos;
+    anulacionDirecta: AnulacionDirectaDeVenta;
+  };
 
 /** Lo que usan los casos de uso de las ventas. */
 export interface DependenciasDeVentas {

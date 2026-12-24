@@ -77,7 +77,7 @@ export const REGLAS_DE_ACCION: Readonly<Record<AccionSolicitable, ReglaDeAccion>
   gasto: regla(`${P}.movimientos.gastar`),
   descuento: regla(`${P}.ventas.descontar`),
   exceder_limite: regla(`${P}.ventas.exceder-limite`),
-  devolver_otro_medio: regla(`${P}.ventas.anular`),
+  devolver_otro_medio: anulacion(`${P}.ventas.anular`),
   cobro_directo_sobre_tope: regla(`${P}.cobros.directo`),
   apagar_funcion: regla(`${P}.funciones.configurar`),
   retrofechar_a_anio_cerrado: regla(`${P}.ventas.retrofechar`),
@@ -98,7 +98,8 @@ const ANULAR_RECIBO_DEL_PASADO = anulacion(`${P}.pagos.anular-turno-cerrado`);
 
 /** La regla que rige una solicitud: la de su acción, o la más estricta si anula algo del pasado. */
 export function reglaDeLaSolicitud(solicitud: { accion: AccionSolicitable; delPasado?: boolean }): ReglaDeAccion {
-  if (solicitud.accion === 'anular_venta' && solicitud.delPasado) return ANULAR_VENTA_DEL_PASADO;
+  const deVenta = solicitud.accion === 'anular_venta' || solicitud.accion === 'devolver_otro_medio';
+  if (deVenta && solicitud.delPasado) return ANULAR_VENTA_DEL_PASADO;
   if (solicitud.accion === 'anular_recibo' && solicitud.delPasado) return ANULAR_RECIBO_DEL_PASADO;
   return REGLAS_DE_ACCION[solicitud.accion];
 }
