@@ -5,11 +5,15 @@ import { cumpleModulos } from './requisito-de-modulos';
 export interface SesionParaAcceso {
   autenticado: boolean;
   esSuperacceso: boolean;
+  debeCambiarContrasena?: boolean;
   empresa: unknown;
   puede(permiso: string): boolean;
   moduloActivo(clave: string): boolean;
   funcionEncendida?(clave: string): boolean;
 }
+
+/** La pantalla del cambio obligatorio de contraseña. */
+export const RUTA_DE_CONTRASENA = 'cambiar-contrasena';
 
 type Destino = Pick<RouteLocationNormalized, 'meta' | 'name' | 'fullPath'>;
 
@@ -26,6 +30,12 @@ const paginaPublica: Regla = ({ meta, name }, sesion) => {
 
 const exigeSesion: Regla = ({ fullPath }, sesion) =>
   sesion.autenticado ? undefined : { name: 'iniciar-sesion', query: { volver: fullPath } };
+
+/** Con la contraseña que le puso soporte solo se puede cambiarla; sin ese pendiente, esa pantalla no hace falta. */
+const exigeContrasenaPropia: Regla = ({ name }, sesion) => {
+  if (name === RUTA_DE_CONTRASENA) return sesion.debeCambiarContrasena ? true : { name: 'inicio' };
+  return sesion.debeCambiarContrasena ? { name: RUTA_DE_CONTRASENA } : undefined;
+};
 
 const exigeSuperacceso: Regla = ({ meta }, sesion) =>
   meta.soloSuperacceso && !sesion.esSuperacceso ? { name: 'sin-permiso' } : undefined;
@@ -63,6 +73,7 @@ const exigeFuncion: Regla = ({ meta }, sesion) =>
 const REGLAS: Regla[] = [
   paginaPublica,
   exigeSesion,
+  exigeContrasenaPropia,
   exigeSuperacceso,
   exigeEmpresa,
   exigeModulo,

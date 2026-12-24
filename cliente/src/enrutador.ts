@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { SESION_VENCIDA, motivoDeSalida } from './modulos/core/acceso/motivo-de-salida';
-import { resolverAcceso } from './modulos/core/acceso/reglas-de-acceso';
+import { RUTA_DE_CONTRASENA, resolverAcceso } from './modulos/core/acceso/reglas-de-acceso';
 import { usarApariencia } from './modulos/core/almacenes/apariencia';
 import { usarSesion } from './modulos/core/almacenes/sesion';
 import { clienteHttp } from './modulos/core/servicios/cliente-http';
@@ -23,6 +23,12 @@ export const enrutador = createRouter({
       name: 'iniciar-sesion',
       component: () => import('./modulos/core/paginas/IniciarSesion.vue'),
       meta: { publica: true, titulo: VENTANAS_CORE.iniciarSesion.titulo },
+    },
+    {
+      path: '/cambiar-contrasena',
+      name: RUTA_DE_CONTRASENA,
+      component: () => import('./modulos/core/paginas/ContrasenaObligatoria.vue'),
+      meta: { requiereEmpresa: false, titulo: VENTANAS_CORE.cambiarContrasena.titulo },
     },
     {
       path: '/',
@@ -54,7 +60,8 @@ enrutador.beforeEach(async (destino) => {
   if (!sesion.cargada) await sesion.cargar();
   if (destino.name === 'iniciar-sesion' && !sesion.autenticado) quitarBloqueo(almacenDeBloqueo());
   const acceso = resolverAcceso(destino, sesion, clavesDeModulos);
-  if (acceso !== true) return acceso;
+  // El cambio obligatorio va antes que cualquier otro desvío, también el del mostrador bloqueado.
+  if (acceso !== true || destino.name === RUTA_DE_CONTRASENA) return acceso;
   const desvio = desvioPorBloqueo(almacenDeBloqueo(), sesion.usuario?.id, {
     destino: destino.name,
     mostradorAccesible:

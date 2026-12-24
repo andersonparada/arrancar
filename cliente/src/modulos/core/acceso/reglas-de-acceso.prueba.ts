@@ -24,6 +24,16 @@ describe('reglas de acceso', () => {
     expect(resolverAcceso(ir({ publica: true }, 'iniciar-sesion'), sesion())).toEqual({ name: 'inicio' });
   });
 
+  it('con la contraseña temporal solo deja cambiarla, aun sin empresa elegida', () => {
+    const pendiente = sesion({ debeCambiarContrasena: true, empresa: null });
+
+    expect(resolverAcceso(ir({ requiereEmpresa: false }, 'elegir-empresa'), pendiente)).toEqual({
+      name: 'cambiar-contrasena',
+    });
+    expect(resolverAcceso(ir({ requiereEmpresa: false }, 'cambiar-contrasena'), pendiente)).toBe(true);
+    expect(resolverAcceso(ir({ requiereEmpresa: false }, 'cambiar-contrasena'), sesion())).toEqual({ name: 'inicio' });
+  });
+
   it('sin empresa elegida pide elegirla, salvo en pantallas que no la necesitan', () => {
     expect(resolverAcceso(ir({}), sesion({ empresa: null }))).toEqual({ name: 'elegir-empresa' });
     expect(resolverAcceso(ir({ requiereEmpresa: false }), sesion({ empresa: null }))).toBe(true);

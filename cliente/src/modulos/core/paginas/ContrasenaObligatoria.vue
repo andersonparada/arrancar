@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import { KeyRound } from 'lucide-vue-next';
+import { useRouter } from 'vue-router';
+import { AYUDA_CORE } from '../ayuda';
+import BotonBase from '../componentes/BotonBase.vue';
+import CampoTexto from '../componentes/CampoTexto.vue';
+import EncabezadoPagina from '../componentes/EncabezadoPagina.vue';
+import { usarContrasenaObligatoria } from '../composables/usuarios/usar-contrasena-obligatoria';
+import { VENTANAS_CORE } from '../textos';
+
+const router = useRouter();
+const { cambio, enviando, errores, guardar, salir } = usarContrasenaObligatoria(() =>
+  router.push({ name: 'iniciar-sesion' }),
+);
+</script>
+
+<template>
+  <main class="flex min-h-dvh items-center justify-center bg-linear-to-b from-marca to-marca-oscuro px-4 py-10">
+    <form
+      class="w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 shadow-xl dark:bg-tierra-900"
+      @submit.prevent="guardar"
+    >
+      <EncabezadoPagina
+        :titulo="VENTANAS_CORE.cambiarContrasena.titulo"
+        :descripcion="VENTANAS_CORE.cambiarContrasena.descripcion"
+        :ayuda="AYUDA_CORE.contrasenaObligatoria"
+      />
+      <CampoTexto
+        v-model="cambio.contrasenaActual"
+        etiqueta="Contraseña que le dieron"
+        tipo="password"
+        autocompletar="current-password"
+        requerido
+        :error="errores.contrasenaActual"
+      />
+      <CampoTexto
+        v-model="cambio.contrasena"
+        etiqueta="Nueva contraseña"
+        tipo="password"
+        autocompletar="new-password"
+        requerido
+        :error="errores.contrasena"
+      />
+      <BotonBase tipo="submit" :cargando="enviando" :icono="KeyRound" class="w-full">Cambiar</BotonBase>
+      <BotonBase variante="secundario" class="w-full" @click="salir">Salir</BotonBase>
+    </form>
+  </main>
+</template>

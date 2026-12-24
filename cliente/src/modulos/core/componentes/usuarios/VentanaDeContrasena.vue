@@ -50,7 +50,7 @@ const motivo = defineModel<string>('motivo');
         v-if="pideMotivo"
         v-model="motivo"
         etiqueta="Motivo del restablecimiento"
-        ayuda="Obligatorio si es el dueño de una empresa."
+        ayuda="Obligatorio si es el propietario de la cuenta o el dueño de una empresa."
         :error="errores.motivo"
       />
     </form>
