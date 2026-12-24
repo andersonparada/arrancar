@@ -37,21 +37,24 @@ describe('tarjetas de Inicio', () => {
 
   it('si sobran lugares entra la segunda de cada módulo, nunca una tercera', () => {
     expect(rutas(conModulos('planilla', 'cuentas-por-cobrar'))).toEqual([
-      '/planilla/dia',
-      '/planilla/planillas',
       '/ventas-y-cobros/mostrador',
       '/cuentas-por-cobrar/documentos',
+      '/planilla/planillas',
       '/empresas',
       '/usuarios',
     ]);
   });
 
-  it('El día de la cuadrilla cuenta para Planilla aunque el menú lo muestre en Cultivos', () => {
+  it('El día de la cuadrilla solo se destaca con un módulo de campo, y dice el módulo donde el menú la muestra', () => {
+    expect(rutas(conModulos('planilla', 'bancos', 'contabilidad'))).not.toContain('/planilla/dia');
     const { tarjetas } = inicio(conModulos('planilla', 'cultivos'));
-    expect(tarjetas.find((a) => a.entrada.ruta === '/planilla/dia')?.modulo).toBe('Planilla');
-    expect(tarjetas.map((a) => a.entrada.ruta)).toEqual(
-      expect.arrayContaining(['/planilla/planillas', '/cultivos/ciclos', '/cultivos/cosechas']),
-    );
+    expect(tarjetas.slice(0, 3).map((a) => [a.entrada.ruta, a.modulo])).toEqual([
+      ['/planilla/dia', 'Cultivos'],
+      ['/cultivos/ciclos', 'Cultivos'],
+      ['/cultivos/cosechas', 'Cultivos'],
+    ]);
+    expect(tarjetas.map((a) => a.entrada.ruta)).toContain('/planilla/planillas');
+    expect(rutas(conModulos('planilla', 'ganaderia'))).toContain('/planilla/dia');
   });
 
   it('a quien no ve cartera se le ofrece Caja en vez de Por cobrar', () => {
@@ -80,6 +83,58 @@ describe('tarjetas de Inicio', () => {
   it('los bloques traen todas las pantallas del menú, una vez cada una', () => {
     const menu = construirMenu(modulosCliente, filtro());
     expect(inicio(filtro()).bloques).toEqual(menu);
+  });
+});
+
+/** Las tres empresas de la demo, con sus módulos y su dueño (representante, 2026-12-24, 2F6 y 2O7). */
+describe('lo que ve el dueño en cada empresa de ejemplo', () => {
+  const FINCA = ['terceros', 'parcelas', 'inventarios', 'cultivos', 'planilla', 'bancos', 'libro-de-compras'];
+  const COMERCIO = ['terceros', 'inventarios', 'libro-de-compras', 'libro-de-ventas', 'bancos'];
+  const OFICINA = ['terceros', 'contabilidad', 'libro-de-compras', 'libro-de-ventas', 'bancos', 'planilla'];
+
+  it('la finca', () => {
+    expect(rutas(conModulos(...FINCA, 'cuentas-por-pagar', 'cuentas-por-cobrar'))).toEqual([
+      '/planilla/dia',
+      '/cultivos/ciclos',
+      '/cultivos/cosechas',
+      '/ventas-y-cobros/mostrador',
+      '/cuentas-por-cobrar/documentos',
+      '/inventarios/existencias',
+      '/libro-de-compras/documentos',
+      '/cuentas-por-pagar/documentos',
+      '/planilla/planillas',
+      '/bancos/cuentas-bancarias',
+    ]);
+  });
+
+  it('el comercio', () => {
+    expect(rutas(conModulos(...COMERCIO, 'cuentas-por-cobrar', 'cuentas-por-pagar'))).toEqual([
+      '/ventas-y-cobros/mostrador',
+      '/cuentas-por-cobrar/documentos',
+      '/inventarios/existencias',
+      '/libro-de-compras/documentos',
+      '/libro-de-compras/dte-recibidos',
+      '/libro-de-ventas/libro',
+      '/cuentas-por-pagar/documentos',
+      '/bancos/cuentas-bancarias',
+      '/clientes',
+      '/empresas',
+    ]);
+  });
+
+  it('la oficina contable', () => {
+    expect(rutas(conModulos(...OFICINA, 'cuentas-por-pagar'))).toEqual([
+      '/libro-de-compras/documentos',
+      '/libro-de-compras/dte-recibidos',
+      '/libro-de-ventas/libro',
+      '/cuentas-por-pagar/documentos',
+      '/planilla/planillas',
+      '/bancos/cuentas-bancarias',
+      '/contabilidad/partidas',
+      '/contabilidad/estados/balance-general',
+      '/clientes',
+      '/empresas',
+    ]);
   });
 });
 

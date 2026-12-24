@@ -132,7 +132,7 @@ export const moduloLibroDeCompras: DefinicionModuloCliente = {
         {
           titulo: VENTANA_DE_LA_SAT.titulo,
           ruta: '/libro-de-compras/dte-recibidos',
-          destacada: 2,
+          destacada: 3,
           icono: FileDown,
           seccion: 'operacion',
           permiso: 'libro-de-compras.documentos.importar',

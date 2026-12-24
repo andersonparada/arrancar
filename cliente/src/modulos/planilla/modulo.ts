@@ -135,7 +135,7 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       clave: 'planilla',
       titulo: NOMBRE_PLANILLA,
       icono: Users,
-      ordenEnInicio: 100,
+      ordenEnInicio: 750,
       entradas: [
         {
           titulo: VENTANAS_PLANILLA.gruposDePago.titulo,
