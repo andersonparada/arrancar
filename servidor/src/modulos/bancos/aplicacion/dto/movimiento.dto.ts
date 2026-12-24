@@ -213,6 +213,17 @@ export interface SolicitudDeReclasificacionVarios {
   porSugerencia: boolean;
 }
 
+/** De quién es el dinero de una nota o un cheque ya registrado; `null` lo quita. */
+export interface AsignacionDeTercero {
+  movimientoId: string;
+  terceroId: string | null;
+}
+
+export interface ResultadoDeAsignacion {
+  asignados: number;
+  sinCambio: number;
+}
+
 /** Cuántos cambiaron de concepto y cuántos ya lo tenían (no se tocan ni se auditan). */
 export interface ResultadoDeReclasificacion {
   reclasificados: number;

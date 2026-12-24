@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { esquemaAsignacionDeTercero } from './tercero.esquemas-http.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { ChequesControlador } from './cheques.controlador.js';
 import { exigirVerTercerosSiSeIndica } from './permiso-de-terceros.js';
@@ -43,6 +44,11 @@ function rutasDeConcepto(app: Aplicacion, controlador: ChequesControlador) {
     schema: { tags: etiquetas, body: esquemaReclasificacion },
     preHandler: proteger({ permiso: 'bancos.cheques.reclasificar' }),
     handler: controlador.reclasificar,
+  });
+  app.post('/bancos/cheques/asignar-tercero', {
+    schema: { tags: etiquetas, body: esquemaAsignacionDeTercero },
+    preHandler: [proteger({ permiso: 'bancos.cheques.reclasificar' }), exigirVerTercerosSiSeIndica],
+    handler: controlador.asignarTercero,
   });
 }
 

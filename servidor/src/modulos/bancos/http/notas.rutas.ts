@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { esquemaAsignacionDeTercero } from './tercero.esquemas-http.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { esquemaAnulacion, esquemaEliminacion, esquemaParamsMovimiento } from './movimientos.esquemas-http.js';
 import type { NotasControlador } from './notas.controlador.js';
@@ -54,6 +55,11 @@ function rutasDeReclasificacion(app: Aplicacion, controlador: NotasControlador) 
     schema: { tags: etiquetas, body: esquemaReclasificacionVarios },
     preHandler: editar,
     handler: controlador.reclasificarVarios,
+  });
+  app.post(`${RUTA}/asignar-tercero`, {
+    schema: { tags: etiquetas, body: esquemaAsignacionDeTercero },
+    preHandler: [editar, exigirVerTercerosSiSeIndica],
+    handler: controlador.asignarTercero,
   });
 }
 

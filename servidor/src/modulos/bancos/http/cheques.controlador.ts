@@ -1,4 +1,6 @@
 import type { FastifyRequest } from 'fastify';
+import type { AsignarTercero } from '../aplicacion/casos-uso/movimientos/asignar-tercero.js';
+import type { AsignacionDeTerceroSolicitada } from './tercero.esquemas-http.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AnularCheque } from '../aplicacion/casos-uso/cheques/anular-cheque.js';
 import type { BlanquearCheque } from '../aplicacion/casos-uso/cheques/blanquear-cheque.js';
@@ -31,6 +33,7 @@ export interface CasosDeUsoDeCheques {
   cambiarFormulario: PasarChequeAOtroFormulario;
   blanquear: BlanquearCheque;
   reclasificar: ReclasificarMovimientos;
+  asignarTercero: AsignarTercero;
   sugerirAlCapturar: SugerirConceptoAlCapturar;
 }
 
@@ -75,6 +78,9 @@ export class ChequesControlador {
       chequeId: solicitud.params.chequeId,
       motivo: solicitud.body.motivo,
     });
+
+  asignarTercero = (solicitud: FastifyRequest<{ Body: AsignacionDeTerceroSolicitada }>) =>
+    this.casosDeUso.asignarTercero.ejecutar(operadorDe(solicitud), solicitud.body.asignaciones);
 
   /** Los cheques ya clasificados o pendientes: siempre solo cheques (`ReclasificarMovimientos` con clase `cheques`). */
   reclasificar = (solicitud: FastifyRequest<{ Body: ReclasificacionSolicitada }>) =>

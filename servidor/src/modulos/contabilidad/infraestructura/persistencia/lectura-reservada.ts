@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { isNull, sql } from 'drizzle-orm';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 
@@ -11,6 +11,9 @@ export const reservaLevantada = sql<boolean>`contabilidad.puede_ver_reserva(${li
 
 /** El tercero de la línea, o nulo si es una lectura reservada y quien lee no tiene el permiso. */
 export const terceroVisible = sql<string | null>`case when ${reservaLevantada} then ${lineasDePartida.terceroId} end`;
+
+/** La línea no dice de quién es (no que esté reservado): solo filtra por vacío, no muestra a nadie. */
+export const sinTerceroRegistrado = isNull(lineasDePartida.terceroId);
 
 /** Cómo se llama en los auxiliares quien no se puede nombrar. */
 const NOMBRE_RESERVADO = sql.raw(`'Beneficiario de embargo (reservado) '`);

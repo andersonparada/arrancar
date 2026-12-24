@@ -1,5 +1,6 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { ActualizarMovimiento } from '../aplicacion/casos-uso/movimientos/actualizar-movimiento.js';
+import { AsignarTercero } from '../aplicacion/casos-uso/movimientos/asignar-tercero.js';
 import { AnularMovimiento } from '../aplicacion/casos-uso/movimientos/anular-movimiento.js';
 import { CrearMovimiento } from '../aplicacion/casos-uso/movimientos/crear-movimiento.js';
 import { EliminarMovimiento } from '../aplicacion/casos-uso/movimientos/eliminar-movimiento.js';
@@ -61,6 +62,7 @@ export function rutasDeNotas() {
     desmarcar: new DesmarcarNota(dependencias),
     reclasificar: new ReclasificarMovimientos(dependencias),
     reclasificarVarios: new ReclasificarVarios(dependencias),
+    asignarTercero: new AsignarTercero(dependencias),
     ...casosDeSugerencias(dependencias),
   };
   return rutasNotas(new NotasControlador(casos));

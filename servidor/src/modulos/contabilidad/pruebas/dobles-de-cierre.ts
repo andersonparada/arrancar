@@ -1,25 +1,21 @@
-import type { Conciliatoria } from '../dominio/cierre/conciliatorias.js';
-import type { CorregidoDespues } from '../dominio/cierre/lo-corregido-despues.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { PropositoDeSaldos, RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
 import type { Reprocesador } from '../aplicacion/casos-uso/cierre/dependencias-de-cierre.js';
 import type { ResultadoDeReproceso } from '../aplicacion/dto/hecho.dto.js';
 import type { SaldosDeLosModulos, SaldosDeUnModulo } from '../aplicacion/puertos/puertos-de-apertura.js';
 import type {
-  ConsultasDelCierre,
-  CuentaSinEnlace,
   DatosDelCierre,
   NumeracionDelDiario,
   PeriodoBloqueado,
   PeriodoListado,
   PeriodosDelCierre,
-  ResumenDelMes,
   SaldoDeCuentaEnElPeriodo,
   SaldosDePeriodo,
 } from '../aplicacion/puertos/puertos-de-cierre.js';
 import type { ResolutorDeEnlaces } from '../aplicacion/puertos/puertos-de-hechos.js';
 import { fechasDeClave } from '../dominio/cierre/calendario-de-cierre.js';
 import { Periodo, type ClaveDePeriodo } from '../dominio/periodo.js';
+export { ConsultasDelCierreFijas } from './dobles-de-consultas-del-cierre.js';
 
 const llave = ({ ejercicio, mes }: ClaveDePeriodo) => `${ejercicio}-${mes}`;
 
@@ -143,75 +139,6 @@ export class DiarioEnMemoria implements NumeracionDelDiario {
   async quitarNumeros(clave: ClaveDePeriodo): Promise<number> {
     this.quitados.push(llave(clave));
     return 3;
-  }
-}
-
-/** Lo que la prueba dice que encontraron las consultas de la revisión; todo en cero por omisión. */
-export class ConsultasDelCierreFijas implements ConsultasDelCierre {
-  resumen: ResumenDelMes = { partidas: 3, debeCentavos: 30000, haberCentavos: 30000 };
-  mayor = new Map<string, number>();
-  hechosSinResolverEnElMes = 0;
-  sinHecho = 0;
-  sinContabilizar = 0;
-  tardios = 0;
-  reversas = 0;
-  manuales = 0;
-
-  async resumenDelMes(): Promise<ResumenDelMes> {
-    return this.resumen;
-  }
-
-  async mayorAlCierre(_clave: ClaveDePeriodo, cuentaIds: readonly string[]): Promise<Map<string, number>> {
-    return new Map(cuentaIds.map((id) => [id, this.mayor.get(id) ?? 0]));
-  }
-
-  async hechosSinResolver(): Promise<number> {
-    return this.hechosSinResolverEnElMes;
-  }
-
-  async eventosSinHecho(): Promise<number> {
-    return this.sinHecho;
-  }
-
-  async partidasSinContabilizar(): Promise<number> {
-    return this.sinContabilizar;
-  }
-
-  async registrosTardios(): Promise<number> {
-    return this.tardios;
-  }
-
-  notasAntiguas = 0;
-
-  async hechosConAviso(): Promise<number> {
-    return this.notasAntiguas;
-  }
-
-  /** Las cuentas sin enlace donde quedó algo de un rol. */
-  viejas: CuentaSinEnlace[] = [];
-
-  async cuentasSinEnlaceConRol(): Promise<CuentaSinEnlace[]> {
-    return this.viejas;
-  }
-
-  async reversasEnCuentas(): Promise<number> {
-    return this.reversas;
-  }
-
-  async manualesEnCuentasDeControl(): Promise<number> {
-    return this.manuales;
-  }
-
-  corregidos: CorregidoDespues[] = [];
-
-  async corregidoDespuesDe(): Promise<CorregidoDespues[]> {
-    return this.corregidos;
-  }
-
-  conciliatorias: Conciliatoria[] = [];
-
-  async conciliatoriasAlCorte(): Promise<Conciliatoria[]> {
-    return this.conciliatorias;
   }
 }
 

@@ -3,6 +3,7 @@ import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { ActualizarConcepto } from '../aplicacion/casos-uso/conceptos/actualizar-concepto.js';
 import type { EliminarConcepto } from '../aplicacion/casos-uso/conceptos/eliminar-concepto.js';
+import type { ConceptosQuePidenTercero } from '../aplicacion/casos-uso/conceptos/conceptos-que-piden-tercero.js';
 import type { CrearConcepto } from '../aplicacion/casos-uso/conceptos/crear-concepto.js';
 import type { ListarConceptos } from '../aplicacion/casos-uso/conceptos/listar-conceptos.js';
 import type { ObtenerConcepto } from '../aplicacion/casos-uso/conceptos/obtener-concepto.js';
@@ -10,6 +11,7 @@ import type { ConceptoSolicitado, EliminacionDeConcepto, ParamsConcepto } from '
 
 export interface CasosDeUsoDeConceptos {
   listar: ListarConceptos;
+  quePidenTercero: ConceptosQuePidenTercero;
   obtener: ObtenerConcepto;
   crear: CrearConcepto;
   actualizar: ActualizarConcepto;
@@ -26,6 +28,8 @@ export class ConceptosControlador {
   constructor(private readonly casosDeUso: CasosDeUsoDeConceptos) {}
 
   listar = (solicitud: FastifyRequest) => this.casosDeUso.listar.ejecutar(operadorDe(solicitud));
+
+  quePidenTercero = (solicitud: FastifyRequest) => this.casosDeUso.quePidenTercero.ejecutar(operadorDe(solicitud));
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsConcepto }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.conceptoId);

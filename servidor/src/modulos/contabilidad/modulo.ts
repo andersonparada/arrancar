@@ -8,6 +8,7 @@ import { respuestaDeEstadoDeLaFecha } from './composicion/estado-de-la-fecha.js'
 import { respuestaDeFechaDeInicio } from './composicion/fecha-de-inicio.js';
 import { respuestaDeLlavesPropias } from './composicion/llaves-de-enlace.js';
 import { respuestaDePoliticaDeInventarios } from './composicion/politica-de-inventarios.js';
+import { respuestaDeConceptosQuePidenTercero } from './composicion/conceptos-que-piden-tercero.js';
 import { respuestaDeRolesConEnlace } from './composicion/roles-con-enlace.js';
 import { rutasDeEstados } from './composicion/estados.js';
 import { rutasDeHechos } from './composicion/hechos.js';
@@ -142,6 +143,7 @@ export const moduloContabilidad: DefinicionModulo = {
     rutasDeImpresiones(),
     respuestaDeEstadoDeLaFecha(),
     respuestaDeRolesConEnlace(),
+    respuestaDeConceptosQuePidenTercero(),
     respuestaDeFechaDeInicio(),
     respuestaDePoliticaDeInventarios(),
     respuestaDeLlavesPropias(),

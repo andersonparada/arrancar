@@ -220,6 +220,14 @@ declare module './mediador.contratos.js' {
       };
       respuesta: SaldosDeAuxiliares | null;
     };
+    /**
+     * De los conceptos de Bancos, cuáles van a una cuenta que pide tercero (CT-TER-B): Bancos sugiere indicarlo. Sin
+     * Contabilidad no hay respuesta.
+     */
+    'contabilidad.conceptos_que_piden_tercero': {
+      datos: { conceptoIds: string[] };
+      respuesta: { conceptoIds: string[] } | null;
+    };
     /** Las llaves de un rol que el módulo ofrece (sus cuentas bancarias, conceptos, clases…). */
     'contabilidad.llaves_de_enlace': {
       datos: { rol: RolDeCuenta };

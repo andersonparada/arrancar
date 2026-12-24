@@ -17,7 +17,13 @@ import {
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { ConsultasDelCierre, CuentaSinEnlace, ResumenDelMes } from '../../aplicacion/puertos/puertos-de-cierre.js';
+import type {
+  ConsultasDelCierre,
+  CuentaSinEnlace,
+  LineasSinTerceroDeCuenta,
+  ResumenDelMes,
+} from '../../aplicacion/puertos/puertos-de-cierre.js';
+import { lineasSinTerceroDelMes } from './lineas-sin-tercero.js';
 import type { ClaveDePeriodo } from '../../dominio/periodo.js';
 import { enlaces } from './enlaces.tablas.js';
 import { hechos } from './hechos.tablas.js';
@@ -48,6 +54,10 @@ async function contar(consulta: PromiseLike<Array<{ total: number }>>): Promise<
 
 /** Lecturas de la lista de control del cierre: las tablas tienen seguridad por empresa (RLS). */
 export class ConsultasDelCierreDrizzle implements ConsultasDelCierre {
+  lineasSinTercero(clave: ClaveDePeriodo): Promise<LineasSinTerceroDeCuenta[]> {
+    return lineasSinTerceroDelMes(clave);
+  }
+
   corregidoDespuesDe(corte: string): Promise<CorregidoDespues[]> {
     return corregidoDespuesDe(corte);
   }
