@@ -94,3 +94,25 @@ describe('desde el segundo día', () => {
     expect(suya).toMatchObject({ presente: false, nuevo: true });
   });
 });
+
+describe('con una fecha anterior al primer día de la cuadrilla', () => {
+  it('propone la gente de los días posteriores, sin marcar, y dice desde cuándo', async () => {
+    const otra = await dias.nuevaCuadrilla(de.cuenta, de.escenario);
+    const [uno, dos] = de.gente as [string, string];
+    const cuerpo = dias.cuerpoDelDia(de.escenario, {
+      cuadrillaId: otra,
+      fecha: '2026-03-20',
+      personas: [dias.presente(uno), dias.presente(dos)],
+    });
+    expect((await de.cuenta.propietario.post(dias.RUTA_DE_DIAS, cuerpo)).estado).toBe(201);
+
+    const antes = await pantalla('2026-03-05', otra);
+
+    expect(antes.ultimoConGente).toBeNull();
+    expect(antes.gentePosteriorDesde).toBe('2026-03-20');
+    expect(antes.personas.map((p: Persona) => p.trabajadorId).sort()).toEqual([uno, dos].sort());
+    expect(marcados(antes.personas)).toEqual([]);
+    expect(antes.omitidas).toEqual([]);
+    expect((await pantalla('2026-03-23', otra)).gentePosteriorDesde).toBeNull();
+  });
+});

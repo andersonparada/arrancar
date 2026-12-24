@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import * as edicion from '../../composables/dia/edicion-del-dia';
 import * as casillas from '../../composables/dia/ir-a-la-casilla';
+import { resumenDeAvisos } from '../../composables/dia/textos-del-dia';
 import type { DestinoEnLasLabores } from '../../composables/dia/usar-avisos-de-captura';
 import type { usarPantallaDelDia } from '../../composables/dia/usar-pantalla-del-dia';
 import AgregarAlDia from './AgregarAlDia.vue';
 import AsistenciaDelDia from './AsistenciaDelDia.vue';
+import AvisosDelDia from './AvisosDelDia.vue';
 import BarraDeGuardar from './BarraDeGuardar.vue';
 import LaboresDelDia from './LaboresDelDia.vue';
 import PersonasNuevasDelDia from './PersonasNuevasDelDia.vue';
@@ -19,6 +21,10 @@ const { dia, formas, altas, envio, borrador, barra, pantalla: datos, puedeVerLab
 const { guardado, comparacion, primerDia, captura } = props.pantalla;
 const { rara, faltantes, faltanHoras } = captura;
 
+const avisos = computed(() =>
+  resumenDeAvisos({ rechazos: envio.rechazos.value, rara: rara.value, faltantes: faltantes.value }),
+);
+
 const raiz = ref<HTMLElement | null>(null);
 const labores = ref<InstanceType<typeof LaboresDelDia> | null>(null);
 async function ir(destino: DestinoEnLasLabores): Promise<void> {
@@ -26,6 +32,7 @@ async function ir(destino: DestinoEnLasLabores): Promise<void> {
   await nextTick();
   if (raiz.value) casillas.irALaCasillaDeLaLabor(raiz.value, destino);
 }
+const verAvisos = () => raiz.value && casillas.irALosAvisos(raiz.value);
 // Se espera a que termine de guardar: mientras tanto el contenido está `inert` y no toma el foco.
 watch(
   () => envio.guardando.value,
@@ -38,13 +45,19 @@ watch(
 </script>
 
 <template>
-  <div ref="raiz" class="group/dia space-y-4" @focusin="casillas.seleccionarAlEntrar">
+  <div ref="raiz" class="space-y-4" @focusin="casillas.seleccionarAlEntrar">
     <p v-if="datos!.omitidas.length" class="text-sm text-tierra-600 dark:text-tierra-300">
       Ya no están contratados ese día: {{ datos!.omitidas.join(', ') }}.
     </p>
     <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2" :inert="envio.guardando.value">
       <div class="min-w-0 space-y-3">
-        <AsistenciaDelDia v-model="dia" :formas="formas" :primer-dia="primerDia" />
+        <AsistenciaDelDia
+          v-model="dia"
+          :formas="formas"
+          :primer-dia="primerDia"
+          :desde="datos!.gentePosteriorDesde"
+          @falta="borrador.guardarAhora"
+        />
         <template v-if="!dia.nadieTrabajo">
           <PersonasNuevasDelDia
             v-model="dia"
@@ -79,23 +92,28 @@ watch(
         @cerrada="borrador.guardarAhora"
       />
     </div>
+    <AvisosDelDia
+      :faltantes="faltantes"
+      :rara="rara"
+      :rechazos="envio.rechazos.value"
+      @ir="ir"
+      @confirmar="captura.confirmar"
+    />
     <BarraDeGuardar
       v-model:motivo="envio.motivo.value"
       :texto="barra.texto"
       :nota="barra.nota"
-      :faltantes="faltantes"
-      :rara="rara"
+      :avisos="avisos"
       :faltan-horas="faltanHoras"
       :fecha="datos!.fecha"
       :impide="envio.impide.value"
       :enviando="envio.guardando.value"
-      :rechazos="envio.rechazos.value"
       :sin-borrador="borrador.sinGuardar.value"
       :fallo="envio.fallo.value"
       :correccion="!!guardado"
       :pide-motivo="envio.pideMotivo.value"
       @ir="ir"
-      @confirmar="captura.confirmar"
+      @ver-avisos="verAvisos"
       @guardar="envio.guardar"
       @comparar="comparacion.comparar"
     />

@@ -1,10 +1,12 @@
 import { computed, ref, shallowRef, watch, type Ref } from 'vue';
+import { motivoDeSalida } from '@/modulos/core/acceso/motivo-de-salida';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiDiasDeCuadrilla } from '../../servicios/dias-de-cuadrilla.api';
 import type { RespuestaDelDia } from '../../servicios/dias-de-cuadrilla.tipos';
 import { usarClaveDeEnvio } from '../novedades/clave-de-envio';
 import { personaAEnviar } from '../trabajadores/edicion-de-alta-rapida';
+import { recordarElDia } from './dia-por-seguir';
 import { nombreDe, type PersonaDelDiaEnEdicion } from './edicion-del-dia';
 import { contenidoDelDia, quienesViajan } from './envio-del-dia';
 import { erroresDeLasNuevasDelDia, rechazosDelDia, type LoEnviado } from './errores-del-envio';
@@ -59,7 +61,7 @@ function prepararEnvio({ pantalla, dia, formas, guardado }: EstadoDelDia, motivo
     formas: formas.value,
     mostradas: dia.value.personas,
   };
-  return { fecha, abierto, contenido, enviado, sumas: sumasDelDia(dia.value, formas.value) };
+  return { fecha, cuadrillaId: cuadrilla.id, abierto, contenido, enviado, sumas: sumasDelDia(dia.value, formas.value) };
 }
 
 type Preparado = ReturnType<typeof prepararEnvio>;
@@ -120,11 +122,13 @@ interface Envio {
   rechazo: ReturnType<typeof usarRechazos>;
 }
 
-function anotarFallo({ borrador, rechazo }: Envio, error: unknown): void {
+function anotarFallo({ borrador, rechazo }: Envio, error: unknown, { fecha, cuadrillaId }: Preparado): void {
   const fallo = falloDelEnvio(error);
   rechazo.fallo.value = fallo;
   if (fallo.tipo === 'motivo') rechazo.pideMotivo.value = true;
-  if (fallo.tipo === 'sesion') usarAvisos().error(avisoDeSesionVencida(borrador.guardadoEn?.() ?? null));
+  if (fallo.tipo !== 'sesion') return;
+  recordarElDia({ cuadrillaId, fecha });
+  motivoDeSalida.anotar(avisoDeSesionVencida(borrador.guardadoEn?.() ?? null));
 }
 
 /** La tira de la semana se entera sin volver a traer la pantalla. */
@@ -137,7 +141,7 @@ async function entregar(envio: Envio, preparado: Preparado, clave: string): Prom
   try {
     return await mandarAlServidor(preparado, clave);
   } catch (error) {
-    anotarFallo(envio, error);
+    anotarFallo(envio, error, preparado);
     throw error;
   }
 }

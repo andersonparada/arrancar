@@ -20,6 +20,23 @@ export async function ultimoConGente({
   return primera ? { fecha: primera.fecha, personas: resultado.rows.map((f) => f.trabajador_id) } : null;
 }
 
+/**
+ * El primer día con gente posterior a la fecha, solo cuando la cuadrilla no tiene ninguno anterior: de ahí se toma la
+ * gente al pasar un cuaderno atrasado.
+ */
+export async function gentePosteriorDesde({
+  cuadrillaId,
+  fecha,
+}: puertos.CuadrillaDeLaPropuesta): Promise<string | null> {
+  const resultado = await transaccionEnCurso().execute<{ fecha: string | null }>(sql`
+    select min(d.fecha) filter (where d.fecha > ${fecha}::date)::text as fecha
+      from planilla.dias_de_cuadrilla d
+     where d.cuadrilla_id = ${cuadrillaId} and d.estado = 'vigente'
+       and exists (select 1 from planilla.asistencias_del_dia p where p.dia_id = d.id and p.vigente)
+    having count(*) filter (where d.fecha < ${fecha}::date) = 0`);
+  return resultado.rows[0]?.fecha ?? null;
+}
+
 interface Fila extends Record<string, unknown> {
   forma_de_labor_id: string;
   por_persona: string;

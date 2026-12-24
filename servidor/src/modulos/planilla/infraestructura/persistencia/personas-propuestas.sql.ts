@@ -24,13 +24,21 @@ const hayOtraCuadrilla = ({ cuadrillaId, localidadId, grupoDePagoId }: Cuadrilla
            where q.clase = 'propia' and q.estado = 'abierta' and q.id <> ${cuadrillaId}
              and q.localidad_id = ${localidadId} and q.grupo_de_pago_id = ${grupoDePagoId})`;
 
-/** Los últimos cinco días con gente y cuántas veces vino cada quien en ellos. */
-const losUltimos = ({ cuadrillaId, fecha }: CuadrillaDeLaPropuesta) => sql`
-  ultimos as (
+/**
+ * Los cinco días con gente anteriores a la fecha. Si no hay ninguno (se pasa un cuaderno atrasado), los cinco siguientes
+ * más cercanos: dicen quién es de la cuadrilla, pero no quién vino.
+ */
+const losCercanos = ({ cuadrillaId, fecha }: CuadrillaDeLaPropuesta) => sql`
+  con_gente as (
     select d.id, d.fecha from planilla.dias_de_cuadrilla d
-     where d.cuadrilla_id = ${cuadrillaId} and d.estado = 'vigente' and d.fecha < ${fecha}::date
-       and exists (select 1 from planilla.asistencias_del_dia p where p.dia_id = d.id and p.vigente)
-     order by d.fecha desc limit 5),
+     where d.cuadrilla_id = ${cuadrillaId} and d.estado = 'vigente'
+       and exists (select 1 from planilla.asistencias_del_dia p where p.dia_id = d.id and p.vigente)),
+  anteriores as (select id, fecha from con_gente where fecha < ${fecha}::date order by fecha desc limit 5),
+  posteriores as (
+    select id, fecha from con_gente
+     where fecha > ${fecha}::date and not exists (select 1 from anteriores)
+     order by fecha limit 5),
+  ultimos as (select id, fecha from anteriores union all select id, fecha from posteriores),
   venian as (
     select a.trabajador_id, count(*) filter (where a.situacion = 'presente') as veces
       from planilla.asistencias_del_dia a join ultimos u on u.id = a.dia_id
@@ -39,11 +47,12 @@ const losUltimos = ({ cuadrillaId, fecha }: CuadrillaDeLaPropuesta) => sql`
 /**
  * Los «últimos» son días con gente: uno de «Nadie trabajó» no dice quién es de la cuadrilla. Quien se contrató después
  * sale sin marcar, y en el primer día también todos si otra cuadrilla comparte finca y grupo: marcarlos inventa gente.
+ * La gente tomada de días posteriores nunca sale marcada, ni sale quien todavía no estaba contratado.
  */
 const consulta = (de: CuadrillaDeLaPropuesta) => {
   const { cuadrillaId, localidadId, grupoDePagoId, fecha } = de;
   return sql`
-  with ${losUltimos(de)},
+  with ${losCercanos(de)},
   con_otra as (
     select a.trabajador_id, count(*) as veces
       from planilla.asistencias_del_dia a join planilla.dias_de_cuadrilla d on d.id = a.dia_id
@@ -53,8 +62,10 @@ const consulta = (de: CuadrillaDeLaPropuesta) => {
   ${contratados(fecha)}
   select v.trabajador_id, coalesce(o.veces, 0) > v.veces as prestado,
          exists (select 1 from contratados c where c.trabajador_id = v.trabajador_id) as contratado,
-         false as nuevo, false as sin_marcar
+         false as nuevo, exists (select 1 from posteriores) as sin_marcar
     from venian v left join con_otra o on o.trabajador_id = v.trabajador_id
+   where not exists (select 1 from posteriores)
+      or exists (select 1 from contratados c where c.trabajador_id = v.trabajador_id)
   union all
   select c.trabajador_id, false, true, exists (select 1 from ultimos),
          exists (select 1 from ultimos) or ${hayOtraCuadrilla(de)}

@@ -114,26 +114,37 @@ export interface TextoDeLaBarra {
   nota?: string;
 }
 
+/** «28 vinieron, 1 faltó, 1 con permiso.»: que la cuenta cuadre con la lista. */
+function cuentaDe(dia: DiaEnEdicion): string {
+  const de = (situacion: string) => dia.personas.filter((p) => p.situacion === situacion).length;
+  const [faltas, permisos] = [de('falto'), de('permiso')];
+  const partes = [vinieronN(presentes(dia).length)];
+  if (faltas) partes.push(`${faltas} ${faltas === 1 ? 'faltó' : 'faltaron'}`);
+  if (permisos) partes.push(`${permisos} con permiso`);
+  return `${partes.join(', ')}.`;
+}
+
 /** Compara con quienes de verdad vinieron ese día, no con la propuesta. */
-function comparacionCon(dia: DiaEnEdicion, ultimo: UltimoDia): TextoDeLaBarra {
+function comparacionCon(dia: DiaEnEdicion, ultimo: UltimoDia, posterior?: string | null): TextoDeLaBarra {
   const vinieron = presentes(dia);
-  const cuenta = `${vinieronN(vinieron.length)}.`;
-  if (!ultimo) return { texto: cuenta, nota: 'Es el primer día de esta cuadrilla: revise la lista.' };
+  const texto = cuentaDe(dia);
+  if (!ultimo) return { texto, nota: notaSinDiasAntes(posterior) };
   const antes = new Set(ultimo.personas);
   if (vinieron.length === antes.size && vinieron.every((p) => antes.has(p.ref))) {
-    return { texto: cuenta, nota: `La misma gente del ${diaCorto(ultimo.fecha)}.` };
+    return { texto, nota: `La misma gente del ${diaCorto(ultimo.fecha)}.` };
   }
-  const faltas = dia.personas.filter((p) => p.situacion === 'falto').length;
-  const texto = faltas ? `${vinieronN(vinieron.length)}, ${faltas} ${faltas === 1 ? 'faltó' : 'faltaron'}.` : cuenta;
   return { texto, nota: `El ${diaCorto(ultimo.fecha)} ${antes.size === 1 ? 'vino' : 'vinieron'} ${antes.size}.` };
 }
 
+const notaSinDiasAntes = (posterior?: string | null): string =>
+  posterior ? 'No hay días anteriores para comparar.' : 'Es el primer día de esta cuadrilla: revise la lista.';
+
 /** La línea de la barra fija: cuántos vinieron y a quién le falta labor, sin ventana de confirmación. */
-export function textoDeLaBarra(dia: DiaEnEdicion, ultimo: UltimoDia): TextoDeLaBarra {
+export function textoDeLaBarra(dia: DiaEnEdicion, ultimo: UltimoDia, posterior?: string | null): TextoDeLaBarra {
   if (dia.nadieTrabajo) return { texto: 'Nadie trabajó' };
   const sin = sinLabor(dia);
   if (dia.tarjetas.length && sin.length) return { texto: `${sin.length} sin labor: ${algunos(sin)}.` };
-  return comparacionCon(dia, ultimo);
+  return comparacionCon(dia, ultimo, posterior);
 }
 
 /** «Dejó este día a medias a las 8:40 p. m.», con la fecha solo si no fue hoy. */
@@ -144,6 +155,27 @@ export function textoDelBorrador(guardadoEn: string, ahora = new Date()): string
   const esHoy = cuando.toDateString() === ahora.toDateString();
   const texto = `Dejó este día a medias ${esHoy ? '' : `el ${diaCorto(local)} `}a las ${hora}`;
   return texto.endsWith('.') ? texto : `${texto}.`;
+}
+
+/** Qué hacer cuando no hay días anteriores de donde proponer quién vino. */
+export const avisoSinDiasAntes = (posterior?: string | null): string =>
+  posterior
+    ? `No hay días anotados antes de esta fecha. Esta es la gente que aparece desde el ${diaCorto(posterior)}: toque a quienes vinieron.`
+    : 'Primer día de esta cuadrilla. Toque a quienes vinieron.';
+
+/** Lo que la barra ofrece ir a ver, sin repetirlo: así no tapa la pantalla. Nulo si no hay nada. */
+export function resumenDeAvisos({
+  rechazos,
+  rara,
+  faltantes,
+}: {
+  rechazos?: readonly string[];
+  rara?: unknown;
+  faltantes?: string | null;
+}): string | null {
+  if (rechazos?.length) return 'No se guardó: ver por qué';
+  if (rara) return 'Revise una cantidad';
+  return faltantes ? 'Faltan cantidades' : null;
 }
 
 /** Lo que va a pasar al anular, antes de confirmarlo. */

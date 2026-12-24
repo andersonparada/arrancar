@@ -1498,7 +1498,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-9 | **Hecho (2026-12-23), ver §19.15.** Siembra y lote en la pantalla, entrada en el menú de Cultivos y las tres cifras de costo en la siembra | Cliente | PL-DIA-7b, PL-DIA-8b | Demo, bloque 1 |
 | PL-DIA-11 | **Hecho (2026-12-23), ver §19.8.** Recibo con detalle por fecha y labor; horas en el libro de salarios. Primero en recortarse de la demo; obligatorio antes del cliente | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-10 | **Hecho (2026-12-23), ver §19.16.** Medición en celular, diez cuadrillas a la vez, revisión de pantallas por el agrónomo y sus correcciones | Pruebas | PL-DIA-9 | Demo, bloque 1 |
-| PL-DIA-10b | Lo que encontró la segunda medición (estudio 13): el toque perdido en «Ponerles lo mismo», la barra que tapa la pantalla, saltos al abrir otra tarjeta, primer día con fecha atrasada, sesión vencida sin aviso y la falta que se pierde al recargar. Volver a medir | Cliente | PL-DIA-10 | Demo, bloque 1 |
+| PL-DIA-10b | **Hecho (2026-12-23), ver §19.17.** Lo que encontró la segunda medición (estudio 13): el toque perdido en «Ponerles lo mismo», la barra que tapa la pantalla, saltos al abrir otra tarjeta, primer día con fecha atrasada, sesión vencida sin aviso y la falta que se pierde al recargar. Volver a medir | Cliente | PL-DIA-10 | Demo, bloque 1 |
 | PL-DIA-9b | «Cada uno en lo suyo», cantidad por área y selector de pantes y cables en el día; medir la bananera | Servidor y cliente | PL-DIA-10, CC-8, CC-8b | Demo, bloque 2 |
 | PL-RANGO | **Hecho (2026-12-23), ver §26.** Los rangos de fechas que no se aplicaban en funciones SQL y el séptimo pagado dos veces al pasar de semanal a quincenal | Servidor | PL-DESC-a | Demo, bloque 1 |
 | PL-ASU | Trabajo en asueto y descanso con 50 % más, para jornal, hora y destajo; convierte lo pendiente. Caso 29 | Servidor y cliente | PL-DIA-6b, pregunta 4 | Cliente con Planilla |
@@ -2112,6 +2112,37 @@ Antes del primer cliente:
 - Medir con un caporal real contra su cuaderno (cinco intentos, mediana y peor).
 
 Después: fecha en día/mes en un teléfono en español; explicar los símbolos de la tira.
+
+### 19.17 PL-DIA-10b, hecho (2026-12-23)
+
+Correcciones de la segunda medición (estudio 13): el hallazgo alto, los cinco medios y los bajos. Sin migraciones ni permisos.
+Vistas en Chromium 1248 sin pantalla, con táctil emulado (360x740 y 390x844) y en escritorio oscuro; **no en un teléfono real**.
+
+#### Decisiones
+
+- **La barra de guardar nunca cambia de sitio con el foco.** Ya no deja de estar fija mientras se escribe (sustituye lo dicho en
+  §19.16): ese cambio, entre que el dedo baja y el clic, era el toque perdido.
+- **La barra es corta:** cuenta, con qué comparar, lo que impide guardar y «Guardar». La cantidad rara, las cantidades en blanco y lo
+  que el servidor rechazó pasan al final del día; la barra solo ofrece ir («Revise una cantidad», «Faltan cantidades», «No se guardó:
+  ver por qué»). Medida: 184 px de 740 con dos avisos (antes, 256 a 300).
+- La página reserva el alto de la barra y del encabezado (`scroll-padding`): lo que recibe el foco queda a la vista.
+- Al abrir una labor se ve desde su cabecera; el menú de una persona se trae a la vista, se cierra al elegir y con Escape.
+- **Fecha anterior al primer día:** la gente de los cinco días posteriores más cercanos, sin marcar y sin quien no estaba contratado
+  (`gentePosteriorDesde`). Las labores no se proponen.
+- La falta, el permiso y «quitarlo de hoy» mandan el borrador al momento.
+- **Sesión vencida:** la pantalla de entrada lo dice (con la hora del último borrador, si venció en el día) y vuelve a la ruta donde se
+  estaba; el día de la cuadrilla vuelve a su cuadrilla y fecha. Vale para toda la aplicación.
+- «¿Dónde?» queda siempre arriba de la gente. La cuenta de la barra dice faltas y permisos.
+
+#### Pendientes
+
+- Teléfono real: teclado abierto (la barra queda fija: confirmar que no estorba), el toque de «Ponerles lo mismo» y el foco en las
+  horas extra en iOS.
+- Lo escrito después del último borrador aceptado se pierde al vencer la sesión; pedir la contraseña sin salir es PL-DIA-22.
+- Al vencer la sesión queda en la consola un rechazo sin atender («Debe iniciar sesión»): la pantalla se vuelve a montar al limpiar la
+  sesión. No se ve en pantalla.
+- Volver a medir tiempos con las correcciones (no se midieron).
+- Siguen los pendientes de §19.16 que no se tocaron aquí.
 
 ## 20. Límites de este diseño
 

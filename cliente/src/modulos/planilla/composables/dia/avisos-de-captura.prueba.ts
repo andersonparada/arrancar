@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { cantidadesRaras } from './cantidades-raras';
 import * as edicion from './edicion-del-dia';
 import { irALaCasillaDeLaLabor } from './ir-a-la-casilla';
-import { textoDeLasCantidades, textoDeLasHoras } from './lo-que-falta';
+import { destinoDeLasHoras, textoDeLasCantidades, textoDeLasHoras } from './lo-que-falta';
 import { CORTE, LIMPIA, RIEGO, pantallaDePrueba } from './pantalla-de-prueba.soporte';
 import { porId } from './reglas-del-dia';
 import { sumaDeLaTarjeta, sumasDelDia, resumenDeAnulacion } from './textos-del-dia';
@@ -100,5 +100,18 @@ describe('la propuesta', () => {
     expect(edicion.diaPropuesto(pantalla).tarjetas[0]!.faltaElLugar).toBe(true);
     pantalla.tarjetas[0]!.general = true;
     expect(edicion.diaPropuesto(pantalla).tarjetas[0]!.faltaElLugar).toBeUndefined();
+  });
+});
+
+describe('«Poner las horas»', () => {
+  it('solo cuando las horas son lo que impide guardar', () => {
+    const dia = propuesta();
+    edicion.agregarTarjeta(dia, RIEGO);
+    edicion.tocarEnTarjeta(dia.tarjetas.at(-1)!, 'ana');
+    const horas = textoDeLasHoras(dia, formas);
+
+    expect(destinoDeLasHoras(horas, dia, formas)).toEqual({ clave: dia.tarjetas.at(-1)!.clave });
+    expect(destinoDeLasHoras('Diga dónde se hizo Corte.', dia, formas)).toBeNull();
+    expect(destinoDeLasHoras(null, dia, formas)).toBeNull();
   });
 });

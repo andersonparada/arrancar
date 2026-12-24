@@ -29,3 +29,15 @@ export function irALaCasillaDeLaLabor(raiz: ParentNode, { clave, ref }: { clave:
   casilla.scrollIntoView?.({ block: 'center' });
   casilla.focus({ preventScroll: true });
 }
+
+/** Lleva a lo que la barra anuncia: cantidades por revisar o lo que no se aceptó. */
+export function irALosAvisos(raiz: Pick<ParentNode, 'querySelector'>): void {
+  const avisos = raiz.querySelector<HTMLElement>('[data-avisos-del-dia]');
+  avisos?.scrollIntoView({ block: 'nearest' });
+  avisos?.focus({ preventScroll: true });
+}
+
+/** Al abrir una labor se ve desde su cabecera; al cerrarla, que no quede fuera de la pantalla. */
+export function mostrarLaTarjeta(clave: number, bloque: 'start' | 'nearest'): void {
+  document.querySelector(`[data-tarjeta="${clave}"]`)?.scrollIntoView({ block: bloque });
+}

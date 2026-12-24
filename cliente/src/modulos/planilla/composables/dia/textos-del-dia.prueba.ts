@@ -82,3 +82,27 @@ describe('elegir', () => {
     expect(otrasLaboresDe(dia, { ref: 'beto', tarjeta: limpia, formas })).toBe('también en Corte');
   });
 });
+
+describe('la cuenta y los avisos de la barra', () => {
+  it('dice las faltas y los permisos, para que cuadre con la lista', () => {
+    const dia = propuesta();
+    edicion.marcar(dia, dia.personas[0]!, 'falto');
+    edicion.marcar(dia, dia.personas[1]!, 'permiso');
+
+    expect(barra(dia).texto).toBe('0 vinieron, 1 faltó, 1 con permiso.');
+  });
+
+  it('antes del primer día de la cuadrilla no dice que es el primero', () => {
+    expect(textos.textoDeLaBarra(propuesta(), null, '2027-01-19').nota).toBe('No hay días anteriores para comparar.');
+    expect(textos.avisoSinDiasAntes('2027-01-19')).toContain('desde el martes 19: toque a quienes vinieron');
+    expect(textos.avisoSinDiasAntes(null)).toContain('Primer día de esta cuadrilla');
+  });
+
+  it('anuncia un solo aviso, el más urgente', () => {
+    const todo = { rechazos: ['ana: no'], rara: {}, faltantes: 'Falta cuántas cajas.' };
+    expect(textos.resumenDeAvisos(todo)).toBe('No se guardó: ver por qué');
+    expect(textos.resumenDeAvisos({ ...todo, rechazos: [] })).toBe('Revise una cantidad');
+    expect(textos.resumenDeAvisos({ faltantes: 'Falta.' })).toBe('Faltan cantidades');
+    expect(textos.resumenDeAvisos({ rechazos: [], rara: null, faltantes: null })).toBeNull();
+  });
+});

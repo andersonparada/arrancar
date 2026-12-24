@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import * as edicion from '../../composables/dia/edicion-del-dia';
 import { avisoDeCombinacion } from '../../composables/dia/combinacion-del-dia';
 import * as reglas from '../../composables/dia/reglas-del-dia';
-import { NOMBRES_DE_CAUSA } from '../../composables/dia/textos-del-dia';
+import { avisoSinDiasAntes, NOMBRES_DE_CAUSA } from '../../composables/dia/textos-del-dia';
 import FilaDeAsistencia from './FilaDeAsistencia.vue';
 import OpcionesDelDia from './OpcionesDelDia.vue';
 
 /** ¿Quién vino? Todos presentes como se propuso; solo se toca a quien es distinto. */
-const props = defineProps<{ formas: reglas.Formas; primerDia?: boolean }>();
+const props = defineProps<{ formas: reglas.Formas; primerDia?: boolean; desde?: string | null }>();
+/** Alguien faltó, pidió permiso o se quitó: se guarda en el borrador al momento. */
+const emit = defineEmits<{ falta: [] }>();
 const dia = defineModel<edicion.DiaEnEdicion>({ required: true });
 const abierta = ref<string | null>(null);
 const incompletos = computed(() => reglas.hayIncompletos(dia.value, props.formas));
@@ -17,9 +19,29 @@ const sinMarcar = computed(() => dia.value.personas.filter((p) => !p.situacion &
 const marcarATodos = () => sinMarcar.value.forEach((p) => edicion.marcar(dia.value, p, 'presente'));
 const pendiente = computed(() => reglas.sinCausa(dia.value, props.formas).length > 0);
 
+const pregunta = ref<HTMLElement | null>(null);
+/** El primer medio día pregunta la causa arriba de la lista: que se vea. */
+const verLaPregunta = () => void nextTick(() => pregunta.value?.scrollIntoView({ block: 'nearest' }));
+
 function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio' | 'falto' | 'permiso'): void {
-  if (valor === 'vino' || valor === 'medio') edicion.ponerMedioDia(dia.value, persona, valor === 'medio');
-  else edicion.marcar(dia.value, persona, valor);
+  abierta.value = null;
+  if (valor === 'falto' || valor === 'permiso') {
+    edicion.marcar(dia.value, persona, valor);
+    return emit('falta');
+  }
+  edicion.ponerMedioDia(dia.value, persona, valor === 'medio');
+  if (valor === 'medio' && !dia.value.causaComun) verLaPregunta();
+}
+
+function sacar(persona: edicion.PersonaDelDiaEnEdicion): void {
+  abierta.value = null;
+  edicion.sacarDelDia(dia.value, persona);
+  emit('falta');
+}
+
+function medioDiaParaTodos(): void {
+  edicion.alternarMedioDiaParaTodos(dia.value);
+  if (!dia.value.causaComun) verLaPregunta();
 }
 </script>
 
@@ -37,13 +59,13 @@ function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio'
     </p>
     <template v-else>
       <p v-if="primerDia && sinMarcar.length" class="rounded-xl bg-trigo-300/30 p-3 text-sm" role="status">
-        Primer día de esta cuadrilla. Toque a quienes vinieron.
+        {{ avisoSinDiasAntes(desde) }}
       </p>
       <div class="flex flex-wrap gap-2">
         <BotonBase v-if="primerDia && sinMarcar.length" variante="secundario" pequeno @click="marcarATodos">
           Marcar a todos
         </BotonBase>
-        <BotonBase variante="secundario" pequeno @click="edicion.alternarMedioDiaParaTodos(dia)">
+        <BotonBase variante="secundario" pequeno @click="medioDiaParaTodos">
           {{ edicion.todosDeMedioDia(dia) ? 'Todo el día para todos' : 'Medio día para todos' }}
         </BotonBase>
         <BotonBase
@@ -55,7 +77,12 @@ function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio'
           Nadie trabajó
         </BotonBase>
       </div>
-      <div v-if="incompletos" class="space-y-2 rounded-xl bg-trigo-300/30 p-3" :role="pendiente ? 'alert' : undefined">
+      <div
+        v-if="incompletos"
+        ref="pregunta"
+        class="space-y-2 rounded-xl bg-trigo-300/30 p-3"
+        :role="pendiente ? 'alert' : undefined"
+      >
         <p class="font-medium">¿Por qué fue medio día?</p>
         <p class="text-sm">La respuesta vale para todos; si alguno fue distinto, toque su nombre.</p>
         <OpcionesDelDia
@@ -81,7 +108,8 @@ function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio'
           @causa="persona.causa = $event"
           @extra="persona.horasExtra = $event"
           @quitar="edicion.quitarPersona(dia, persona.ref)"
-          @sacar="edicion.sacarDelDia(dia, persona)"
+          @sacar="sacar(persona)"
+          @cerrar="abierta = null"
         />
       </ul>
     </template>

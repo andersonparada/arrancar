@@ -31,12 +31,13 @@ const opcionesDeSiembra = computed(() => [
 const cerrada = computed(
   () => props.tarjeta.lugar && !props.siembras.some((s) => s.cicloId === props.tarjeta.lugar?.cicloId),
 );
-/** Con el texto con que se guardó se dice cuál era; sin él, solo que ya no está. */
-const textoDeLaCerrada = computed(() =>
-  props.tarjeta.dondeTexto && !props.tarjeta.faltaElLugar
+/** Con el texto con que se guardó se dice cuál era; sin él, solo que ya no está. A la que nunca tuvo lugar, eso. */
+const textoDeLaCerrada = computed(() => {
+  if (props.tarjeta.faltaElLugar && !props.tarjeta.lugar) return 'Falta decir dónde y no hay qué elegir.';
+  return props.tarjeta.dondeTexto && !props.tarjeta.faltaElLugar
     ? `Se hizo en: ${props.tarjeta.dondeTexto} (ya está cerrado).`
-    : 'El lugar donde se hizo ya está cerrado.',
-);
+    : 'El lugar donde se hizo ya está cerrado.';
+});
 const lotes = computed(() => lugar.lotesDe(props.tarjeta.lugar, props.siembras));
 const opcionesDeLote = computed(() => [
   { valor: TODA, texto: 'Toda la siembra' },

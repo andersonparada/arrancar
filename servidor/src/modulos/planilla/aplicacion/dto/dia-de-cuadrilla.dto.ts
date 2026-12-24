@@ -134,6 +134,8 @@ export interface PantallaDelDiaDto {
   personas: PersonaDeLaPantalla[];
   /** El último día en que alguien vino; nulo en el primer día de la cuadrilla. */
   ultimoConGente: { fecha: string; personas: string[] } | null;
+  /** Sin días anteriores, desde qué día posterior se tomó la gente (sin marcar). */
+  gentePosteriorDesde: string | null;
   /** Quienes venían antes y ya no están contratados. */
   omitidas: string[];
   tarjetas: TarjetaDeLaPantalla[];

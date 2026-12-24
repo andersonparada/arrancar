@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { SESION_VENCIDA, motivoDeSalida } from './modulos/core/acceso/motivo-de-salida';
 import { resolverAcceso } from './modulos/core/acceso/reglas-de-acceso';
 import { usarApariencia } from './modulos/core/almacenes/apariencia';
 import { usarSesion } from './modulos/core/almacenes/sesion';
@@ -75,6 +76,9 @@ clienteHttp.alPerderLaSesion(() => {
   const sesion = usarSesion();
   if (!sesion.autenticado) return;
   quitarBloqueo(almacenDeBloqueo());
+  // Antes de limpiar: al quedarse sin sesión, la pantalla se vuelve a montar.
+  const volver = enrutador.currentRoute.value.fullPath;
+  motivoDeSalida.anotar(SESION_VENCIDA);
   sesion.limpiar();
-  void enrutador.push({ name: 'iniciar-sesion' });
+  void enrutador.push({ name: 'iniciar-sesion', query: { volver } });
 });

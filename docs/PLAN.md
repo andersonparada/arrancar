@@ -8253,3 +8253,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   en un celular real.
 - **2026-12-23 — DEMO, cifras revisadas.** Contador, agrónomo y abogado laboral: finca sin IRTRA (M-1 gana 8,193.72; banco 27,823.63), Bono 14 de la cuadrilla en julio, cosecha del maíz en noviembre, asuetos y pagos de enero. Comercio y
   oficina no cambian. Se propone el paso PL-IRTRA (casilla por empresa) antes de la finca. Detalle en `docs/modulos/diseno-empresas-de-ejemplo.md`, punto 18.
+- **2026-12-23, PL-DIA-10b hecho.** Corregida la segunda medición de «El día de la cuadrilla»: ya no se pierde el toque en celular, la
+  barra es corta, con fecha atrasada se propone la gente sin marcar, la falta se guarda al marcarla y la sesión vencida lo dice y
+  vuelve al día. Falta verlo en un teléfono. Detalle en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.17.

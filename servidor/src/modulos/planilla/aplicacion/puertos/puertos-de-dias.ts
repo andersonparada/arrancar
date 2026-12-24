@@ -218,6 +218,8 @@ export interface ConsultasDeLaPropuesta {
   personas(de: CuadrillaDeLaPropuesta): Promise<PersonaPropuesta[]>;
   /** El último día en que alguien vino, para decir si vino la misma gente. */
   ultimoConGente(de: CuadrillaDeLaPropuesta): Promise<UltimoConGente | null>;
+  /** El primer día con gente posterior, si no hay ninguno anterior a la fecha; si no, nulo. */
+  gentePosteriorDesde(de: CuadrillaDeLaPropuesta): Promise<string | null>;
   /** Lo mayor anotado por forma a destajo desde `desde` y antes de la fecha, para avisar de una cantidad rara. */
   cantidadesDeAntes(de: CuadrillaDeLaPropuesta, desde: string): Promise<Map<string, CantidadesDeAntes>>;
   /** Las labores del último día que tuvo labores, sin cantidades ni horas y sin las formas inactivas. */

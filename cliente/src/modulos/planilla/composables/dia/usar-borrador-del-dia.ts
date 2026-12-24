@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue';
+import { motivoDeSalida } from '@/modulos/core/acceso/motivo-de-salida';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
@@ -11,6 +12,7 @@ import type {
 } from '../../servicios/dias-de-cuadrilla.tipos';
 import { contenidoDeBorrador, diaDelBorrador } from './borrador-del-dia';
 import { seEscribe } from './dia-guardado';
+import { recordarElDia } from './dia-por-seguir';
 import type { DiaEnEdicion } from './edicion-del-dia';
 import { avisoDeSesionVencida } from './fallos-del-envio';
 import type { Formas } from './reglas-del-dia';
@@ -42,6 +44,12 @@ interface Memoria {
 
 const versionDe = (guardado: EstadoDelDia['guardado']): number | null => guardado?.value?.version ?? null;
 
+/** La pantalla de entrada lo dice, con la hora del último borrador, y al entrar se vuelve a este día. */
+function salirSinSesion({ cuadrilla, fecha }: PantallaDelDia, guardadoEn: string | null): void {
+  recordarElDia({ cuadrillaId: cuadrilla.id, fecha });
+  motivoDeSalida.anotar(avisoDeSesionVencida(guardadoEn));
+}
+
 /** `ultimo` es siempre lo último que el servidor tiene (o la propuesta sin tocar). */
 function usarMandado({ pantalla, dia, formas, guardado }: EstadoDelDia) {
   const sinGuardar = ref(false);
@@ -53,15 +61,18 @@ function usarMandado({ pantalla, dia, formas, guardado }: EstadoDelDia) {
     const actual = firma();
     if (!pantalla.value || actual === memoria.ultimo) return true;
     if (memoria.apagado) return false;
+    const abierta = pantalla.value;
     try {
       const contenido = JSON.parse(actual) as ContenidoDelDia;
-      const consulta = consultaDe(pantalla.value);
+      const consulta = consultaDe(abierta);
       const { guardadoEn } = await apiDiasDeCuadrilla.guardarBorrador(consulta, contenido, versionDe(guardado));
       Object.assign(memoria, { ultimo: actual, guardadoEn, sinSesion: false });
       sinGuardar.value = false;
       return true;
     } catch (error) {
       memoria.sinSesion = error instanceof ErrorApi && error.estado === 401;
+      // La pantalla pudo quedar vacía al perderse la sesión: se usa lo que se tenía al mandar.
+      if (memoria.sinSesion) salirSinSesion(abierta, memoria.guardadoEn);
       sinGuardar.value = true;
       return false;
     }
@@ -140,13 +151,12 @@ function usarOferta(estado: EstadoDelDia, escritura: ReturnType<typeof usarEscri
   const ofrecido = computed(() => (resuelto.value ? null : vigente(estado.pantalla.value)));
   watch(estado.pantalla, (pantalla) => {
     resuelto.value = false;
+    const anterior = vigente(pantalla);
+    escritura.memoria.guardadoEn = anterior?.guardadoEn ?? null;
     // Mientras se ofrece el anterior no se escribe encima de él.
-    escritura.partirDeAqui(Boolean(pantalla && escribible(pantalla) && !vigente(pantalla)));
+    escritura.partirDeAqui(Boolean(pantalla && escribible(pantalla)) && !anterior);
   });
-  const resolver = () => {
-    resuelto.value = true;
-    escritura.partirDeAqui(true);
-  };
+  const resolver = () => ((resuelto.value = true), escritura.partirDeAqui(true));
 
   return {
     ofrecido,
@@ -165,10 +175,8 @@ function usarOferta(estado: EstadoDelDia, escritura: ReturnType<typeof usarEscri
 /** Antes de cambiar de día o salir: guarda y, si no se puede, pregunta. Falso: quedarse. */
 async function dejarElDia(escritura: ReturnType<typeof usarEscritura>): Promise<boolean> {
   if (await escritura.guardarAhora()) return true;
-  // Sin sesión ya no hay nada que preguntar: la aplicación va a la pantalla de entrada.
-  if (!escritura.memoria.sinSesion) return confirmarPerderlo();
-  usarAvisos().error(avisoDeSesionVencida(escritura.memoria.guardadoEn));
-  return true;
+  // Sin sesión ya no hay nada que preguntar: la aplicación va a la pantalla de entrada, que lo explica.
+  return escritura.memoria.sinSesion || confirmarPerderlo();
 }
 
 export function usarBorradorDelDia(estado: EstadoDelDia) {

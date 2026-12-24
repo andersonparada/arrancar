@@ -41,9 +41,9 @@ describe('las tres cifras del costo de la siembra', () => {
   });
 
   it('dice qué falta para confiar en la cifra', () => {
-    expect(avisosDeLoEstimado(estimada)).toEqual(['Falta pagar en la planilla 2 labores.']);
+    expect(avisosDeLoEstimado(estimada)).toEqual(['Faltan 2 labores por pagar en la planilla.']);
     expect(avisosDeLoEstimado({ ...estimada, faltanCargas: true, laboresIncompletas: 1 })).toEqual([
-      'Falta pagar en la planilla 2 labores.',
+      'Faltan 2 labores por pagar en la planilla.',
       'Faltan precios o cantidades en 1 labor.',
       'Faltan los porcentajes de cuotas patronales y prestaciones: póngalos en la configuración de Cultivos.',
       'Todavía no sirve para sacar un costo por unidad.',

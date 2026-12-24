@@ -3,7 +3,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type * as puertos from '../../aplicacion/puertos/puertos-de-dias.js';
 import { diasDeCuadrilla } from './dias-de-cuadrilla.tablas.js';
 import { formasDeLabor, labores } from './labores.tablas.js';
-import { cantidadesDeAntes, ultimoConGente } from './antes-del-dia.sql.js';
+import { cantidadesDeAntes, gentePosteriorDesde, ultimoConGente } from './antes-del-dia.sql.js';
 import { contratadosQueCoinciden, cuadrillasParaElDia } from './apoyo-del-dia.drizzle.js';
 import { personasPropuestas } from './personas-propuestas.sql.js';
 import { tarjetasDelUltimoDia } from './tarjetas-del-ultimo-dia.drizzle.js';
@@ -15,6 +15,10 @@ export class ConsultasDeLaPropuestaDrizzle implements puertos.ConsultasDeLaPropu
 
   ultimoConGente(de: puertos.CuadrillaDeLaPropuesta) {
     return ultimoConGente(de);
+  }
+
+  gentePosteriorDesde(de: puertos.CuadrillaDeLaPropuesta) {
+    return gentePosteriorDesde(de);
   }
 
   cantidadesDeAntes(de: puertos.CuadrillaDeLaPropuesta, desde: string) {

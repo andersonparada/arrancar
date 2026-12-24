@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { ChevronDown, Lock } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { nombreDe, type PersonaDelDiaEnEdicion } from '../../composables/dia/edicion-del-dia';
@@ -29,7 +29,29 @@ const emit = defineEmits<{
   extra: [horas: string];
   quitar: [];
   sacar: [];
+  cerrar: [];
 }>();
+const fila = ref<HTMLElement | null>(null);
+const boton = ref<HTMLButtonElement | null>(null);
+watch(
+  () => props.abierta,
+  (abierta) => abierta && void nextTick(() => fila.value?.scrollIntoView({ block: 'nearest' })),
+);
+/** Al elegir se cierra el menú: el foco vuelve a su nombre para no perderse. */
+const volverAlNombre = () => boton.value?.focus({ preventScroll: true });
+function elegir(valor: 'vino' | 'medio' | 'falto' | 'permiso'): void {
+  volverAlNombre();
+  emit('eleccion', valor);
+}
+function cerrar(): void {
+  if (!props.abierta) return;
+  volverAlNombre();
+  emit('cerrar');
+}
+function sacar(): void {
+  volverAlNombre();
+  emit('sacar');
+}
 
 const OPCIONES = { vino: 'Vino', medio: 'Medio día', falto: 'Faltó', permiso: 'Pidió permiso' };
 const marcaDirecta = computed(
@@ -45,8 +67,13 @@ const elegida = computed(() => {
 </script>
 
 <template>
-  <li class="rounded-xl bg-white ring-1 ring-tierra-200 dark:bg-tierra-800/60 dark:ring-tierra-700">
+  <li
+    ref="fila"
+    class="rounded-xl bg-white ring-1 ring-tierra-200 dark:bg-tierra-800/60 dark:ring-tierra-700"
+    @keydown.esc="cerrar"
+  >
     <button
+      ref="boton"
       type="button"
       class="flex min-h-12 w-full items-center gap-2 rounded-xl px-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-campo-500"
       :aria-expanded="abierta && !persona.candado"
@@ -70,7 +97,7 @@ const elegida = computed(() => {
         :etiqueta="`¿Vino ${nombreDe(persona)}?`"
         :opciones="OPCIONES"
         :elegida="elegida"
-        @elegir="emit('eleccion', $event)"
+        @elegir="elegir"
       />
       <template v-if="incompleta">
         <p class="text-sm">¿Por qué no fue el día entero?</p>
@@ -88,7 +115,7 @@ const elegida = computed(() => {
         @update:model-value="emit('extra', $event)"
       />
       <BotonBase v-if="persona.nueva" variante="fantasma" pequeno @click="emit('quitar')">Quitar de la lista</BotonBase>
-      <BotonBase v-else-if="persona.situacion" variante="fantasma" pequeno @click="emit('sacar')">
+      <BotonBase v-else-if="persona.situacion" variante="fantasma" pequeno @click="sacar">
         No es de esta cuadrilla: quitarlo de hoy
       </BotonBase>
     </div>
