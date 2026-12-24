@@ -34,6 +34,11 @@ export function rutasDeEmbargos(controlador: EmbargosControlador): FastifyPlugin
       preHandler: proteger({ permiso: 'planilla.retenciones.solicitar_liberacion' }),
       handler: controlador.solicitarDevolucion,
     });
+    app.post(`${RUTA_DE_LA_ORDEN}/confirmar-anulacion`, {
+      schema: { tags, params: esquemaParamsDeOrden, body: esquemaMotivoDeAnulacion },
+      preHandler: proteger({ permiso: 'planilla.descuentos.anular' }),
+      handler: controlador.confirmarAnulacion,
+    });
     await app.register(rutasDeAutorizaciones(controlador));
   };
 }
@@ -49,6 +54,11 @@ function rutasDeAutorizaciones(controlador: EmbargosControlador): FastifyPluginA
       schema: { tags, params: esquemaParamsDeAutorizacion, body: esquemaDecision },
       preHandler: proteger({ permiso: 'planilla.embargos.autorizar' }),
       handler: controlador.resolver,
+    });
+    app.post(`${RUTA}/:autorizacionId/quitar`, {
+      schema: { tags, params: esquemaParamsDeAutorizacion, body: esquemaMotivoDeAnulacion },
+      preHandler: proteger({ permiso: 'planilla.retenciones.solicitar_liberacion' }),
+      handler: controlador.quitarAutorizacion,
     });
     app.post(`${RUTA}/:autorizacionId/retirar`, {
       schema: { tags, params: esquemaParamsDeAutorizacion },

@@ -216,6 +216,8 @@ function sentenciasDeRelleno(ids: string[]): { completo: string[]; actualizar: s
 /** Lo que había antes de la 0067: lo aplicado sin medida (el check que la exige y el disparador se apartan un momento). */
 async function volverAlEstadoAnterior(conexion: pg.Client): Promise<void> {
   const tabla = 'planilla.descuentos_programados';
+  // La segunda persona de los embargos es posterior a la 0067: queda apagada hasta que la transacción se deshace.
+  await conexion.query(`alter table ${tabla} disable trigger proteger_hecho_que_ordena`);
   await conexion.query(`alter table ${tabla} disable trigger proteger_descuento_aplicado`);
   await conexion.query(`alter table ${tabla} drop constraint descuentos_en_la_liquidacion_de_embargos`);
   await conexion.query(`update ${tabla} set en_la_liquidacion = null where id = any($1)`, [

@@ -69,3 +69,22 @@ export async function autorizarDevolucion(
   expect(resuelta.estado, JSON.stringify(resuelta.cuerpo)).toBe(200);
   return solicitud.cuerpo.id as string;
 }
+
+/** Terminar un embargo con dinero sin entregar o con otra orden vigente: quien administra lo pide y otra persona lo autoriza. */
+export async function terminarConAutorizacion(
+  quienes: { solicita: ClienteApi; autoriza: ClienteApi },
+  descuentoId: string,
+): Promise<void> {
+  const resolucionId = await registrarLevantamiento(quienes.solicita, descuentoId);
+  const solicitado = await quienes.solicita.post(`/api/planilla/descuentos/${descuentoId}/terminar`, {
+    motivo: 'El juzgado levantó el embargo',
+    resolucionId,
+  });
+  expect(solicitado.estado, JSON.stringify(solicitado.cuerpo)).toBe(200);
+  const bandeja = await quienes.autoriza.get('/api/planilla/autorizaciones-de-embargos?estado=solicitada');
+  const pendiente = (bandeja.cuerpo as Array<{ id: string; descuentoId: string; tipo: string }>).find(
+    (solicitud) => solicitud.descuentoId === descuentoId && solicitud.tipo === 'terminar',
+  );
+  const resuelta = await resolverSolicitud(quienes.autoriza, pendiente!.id);
+  expect(resuelta.estado, JSON.stringify(resuelta.cuerpo)).toBe(200);
+}

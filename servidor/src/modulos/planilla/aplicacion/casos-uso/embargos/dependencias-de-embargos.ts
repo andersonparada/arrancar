@@ -9,10 +9,12 @@ import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { ConsultasDeDescuentos, RepositorioDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
 import type {
   ConsultasDeDevoluciones,
+  ReglasDeSegundaPersona,
   RepositorioDeAutorizaciones,
   RepositorioDeResoluciones,
   UbicacionDeOrden,
 } from '../../puertos/puertos-de-embargos.js';
+import { RECURSO_DE_AUTORIZACIONES } from './solicitudes-de-embargo.js';
 import { descuentoExistente } from '../descuentos/dependencias-de-descuentos.js';
 
 /** Lo que usan las resoluciones y las autorizaciones de los embargos. */
@@ -23,11 +25,12 @@ export interface DependenciasDeEmbargos {
   descuentos: RepositorioDeDescuentos;
   consultas: ConsultasDeDescuentos;
   devoluciones: ConsultasDeDevoluciones;
+  reglas: ReglasDeSegundaPersona;
   resoluciones: RepositorioDeResoluciones;
   autorizaciones: RepositorioDeAutorizaciones;
 }
 
-export const RECURSO_DE_AUTORIZACIONES = 'planilla.autorizaciones-de-embargos';
+export { RECURSO_DE_AUTORIZACIONES };
 
 /** Todo lo de un embargo pide ver embargos y, como mueve dinero, ver montos. */
 export function exigirPermisosDeEmbargos(vista: VistaDeDescuentos): void {

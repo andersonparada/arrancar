@@ -106,6 +106,9 @@ export const esquemaPlanDeAnticipo = esquemaAnticipo.pick({
 /** Terminar o anular lleva su motivo; el dominio revisa el largo. */
 export const esquemaMotivoDeDescuento = z.object({ motivo: textoObligatorio(300) });
 
+/** Terminar un embargo que queda por autorizar pide además la resolución que lo ordena. */
+export const esquemaTerminacionDeDescuento = esquemaMotivoDeDescuento.extend({ resolucionId: idOpcional() });
+
 /** Anular una deuda con el patrono además dice por qué: se registró por error o se perdona (sin valor propuesto). */
 export const esquemaAnulacionDeDescuento = esquemaMotivoDeDescuento.extend({
   causa: z.enum(CAUSAS_DE_ANULACION).optional(),
@@ -137,6 +140,7 @@ export type EdicionDeDescuentoSolicitada = z.infer<typeof esquemaEdicionDeDescue
 export type PagoDeAnticipoSolicitado = z.infer<typeof esquemaPagoDeAnticipo>;
 export type AnticipoSolicitado = z.infer<typeof esquemaAnticipo>;
 export type PlanDeAnticipoSolicitado = z.infer<typeof esquemaPlanDeAnticipo>;
+export type TerminacionDeDescuentoSolicitada = z.infer<typeof esquemaTerminacionDeDescuento>;
 export type MotivoDeDescuentoSolicitado = z.infer<typeof esquemaMotivoDeDescuento>;
 export type AnulacionDeDescuentoSolicitada = z.infer<typeof esquemaAnulacionDeDescuento>;
 export type ParamsDescuento = z.infer<typeof esquemaParamsDescuento>;

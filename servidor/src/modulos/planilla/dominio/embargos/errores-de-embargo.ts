@@ -68,3 +68,27 @@ export class SolicitudYaPendiente extends ReglaDeNegocioInfringida {
     super('Esta orden ya tiene una solicitud de devolución pendiente: resuélvala o retírela antes.');
   }
 }
+
+export class ResolucionRequerida extends ReglaDeNegocioInfringida {
+  readonly codigo = 'resolucion_requerida';
+
+  constructor() {
+    super('Para terminar este descuento registre la resolución que lo ordena y elíjala: lo autoriza otra persona.');
+  }
+}
+
+export class AutorizacionNoSeQuita extends ReglaDeNegocioInfringida {
+  readonly codigo = 'autorizacion_que_no_se_quita';
+
+  constructor() {
+    super('Esa autorización ya se usó o ya no está vigente.');
+  }
+}
+
+export class AnulacionSinNadaQueConfirmar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'anulacion_sin_confirmar';
+
+  constructor() {
+    super('Solo se confirma como error de registro un descuento que ya está anulado.');
+  }
+}

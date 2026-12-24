@@ -5,6 +5,7 @@ import { AutorizacionDesactualizada } from '../../../dominio/embargos/errores-de
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { AutorizacionDeEmbargo } from '../../puertos/puertos-de-embargos.js';
+import { aplicarAutorizacion } from './aplicar-autorizacion.js';
 import {
   exigirPermisosDeEmbargos,
   RECURSO_DE_AUTORIZACIONES,
@@ -28,15 +29,18 @@ export class ResolverAutorizacion {
 
   /**
    * La base exige que quien autoriza o rechaza no sea quien pidió ni quien registró la resolución, y que solo retire
-   * quien pidió. Al autorizar una devolución se mide otra vez lo devolvible.
+   * quien pidió. Al autorizar una devolución se mide otra vez lo devolvible; lo que cambia datos se aplica en la misma transacción.
    * @throws EmbargosSinPermiso, MontosSinPermiso, RecursoNoEncontrado, AutorizacionDesactualizada o CambioProtegido.
    */
   ejecutar(operador: Operador, datos: Datos) {
     exigirPermisosDeEmbargos(datos.vista);
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.resolver(datos));
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.resolver(operador, datos));
   }
 
-  private async resolver({ autorizacionId, estado, motivo }: Datos): Promise<AutorizacionDeEmbargo> {
+  private async resolver(
+    operador: Operador,
+    { autorizacionId, estado, motivo }: Datos,
+  ): Promise<AutorizacionDeEmbargo> {
     const { autorizaciones, devoluciones, auditoria } = this.dependencias;
     const vista = await autorizaciones.obtener(autorizacionId);
     if (!vista) throw new RecursoNoEncontrado('La solicitud');
@@ -45,6 +49,9 @@ export class ResolverAutorizacion {
     if (estado === 'autorizada') await this.medirOtraVez(antes);
     const escrito = motivoValido(motivo);
     await autorizaciones.resolver(autorizacionId, { estado, motivo: escrito });
+    if (estado === 'autorizada') {
+      await aplicarAutorizacion(this.dependencias, { operador, autorizacion: antes, motivo: antes.motivo });
+    }
     await auditoria.registrar({
       recurso: RECURSO_DE_AUTORIZACIONES,
       registroId: autorizacionId,

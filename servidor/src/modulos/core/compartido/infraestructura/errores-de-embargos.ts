@@ -18,5 +18,8 @@ export const PROTECCIONES_DE_EMBARGOS: Readonly<Record<string, string>> = {
   resolucion_la_anula_otra_persona: 'Una orden de no pagar la anula otra persona.',
   resolucion_en_uso: 'Una solicitud usa esta resolución: no se puede anular.',
   resolucion_de_otra_orden: 'La resolución no nombra esta orden o está anulada.',
+  cambio_sin_autorizar: 'Este cambio de un descuento necesita la autorización de otra persona.',
+  alta_anterior_sin_solicitar: 'Esta fecha necesita la confirmación de otra persona.',
+  autoria_de_embargo_fija: 'Quién registró el descuento no cambia.',
   reintegro_excede_lo_retenido: 'El reintegro pasa de lo retenido que todavía no se ha entregado.',
 };

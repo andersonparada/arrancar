@@ -16,6 +16,7 @@ import {
   esquemaPagoDeAnticipo,
   esquemaParamsDescuento,
   esquemaPlanDeAnticipo,
+  esquemaTerminacionDeDescuento,
 } from './descuentos.esquemas-http.js';
 
 const etiquetas = ['Planilla'];
@@ -94,7 +95,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: DescuentosControlador): 
 
 function rutasDeCierre(app: Aplicacion, controlador: DescuentosControlador): void {
   app.post(`${RUTA}/:descuentoId/terminar`, {
-    schema: { ...conId, body: esquemaMotivoDeDescuento },
+    schema: { ...conId, body: esquemaTerminacionDeDescuento },
     preHandler: proteger({ permiso: 'planilla.descuentos.editar' }),
     handler: controlador.terminar,
   });

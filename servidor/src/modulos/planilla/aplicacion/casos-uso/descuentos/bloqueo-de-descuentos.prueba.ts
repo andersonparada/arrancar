@@ -1,3 +1,4 @@
+import { sinSegundaPersona } from '../embargos/solicitudes-en-memoria.soporte.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
@@ -64,6 +65,7 @@ function armar() {
     unidadDeTrabajo: { ejecutar: (_: Operador, accion: () => Promise<unknown>) => accion() },
     auditoria: { registrar: async (entrada: { accion: string; motivo?: string }) => void auditadas.push(entrada) },
     descuentos: { bloquear, buscar, guardar: async () => undefined },
+    solicitudes: sinSegundaPersona(),
     consultas: {
       obtener: async () => dto,
       documentosRepetidos: async () => ({ total: 0, visibles: [] }),

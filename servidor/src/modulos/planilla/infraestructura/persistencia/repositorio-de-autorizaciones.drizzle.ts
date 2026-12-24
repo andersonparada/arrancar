@@ -2,10 +2,10 @@ import { and, desc, eq } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   AutorizacionDeEmbargo,
-  NuevaDevolucion,
+  NuevaSolicitud,
   RepositorioDeAutorizaciones,
 } from '../../aplicacion/puertos/puertos-de-embargos.js';
-import type { EstadoDeAutorizacion } from '../../dominio/embargos/datos-de-autorizacion.js';
+import type { EstadoDeAutorizacion, TipoDeAutorizacion } from '../../dominio/embargos/datos-de-autorizacion.js';
 import { autorizacionesDeEmbargos } from './autorizaciones-de-embargos.tablas.js';
 
 type Fila = typeof autorizacionesDeEmbargos.$inferSelect;
@@ -16,6 +16,8 @@ const aAutorizacion = (fila: Fila): AutorizacionDeEmbargo => ({
   tipo: fila.tipo,
   resolucionId: fila.resolucionId,
   monto: fila.monto,
+  cambio: fila.cambio,
+  dejaSinEfectoAId: fila.dejaSinEfectoAId,
   motivo: fila.motivo,
   estado: fila.estado,
   solicitadaPor: fila.creadoPor,
@@ -26,10 +28,15 @@ const aAutorizacion = (fila: Fila): AutorizacionDeEmbargo => ({
 });
 
 export class RepositorioDeAutorizacionesDrizzle implements RepositorioDeAutorizaciones {
-  async solicitarDevolucion(solicitud: NuevaDevolucion): Promise<void> {
+  async solicitar(solicitud: NuevaSolicitud): Promise<void> {
+    await transaccionEnCurso().insert(autorizacionesDeEmbargos).values(solicitud);
+  }
+
+  async dejarSinEfecto(autorizacionId: string): Promise<void> {
     await transaccionEnCurso()
-      .insert(autorizacionesDeEmbargos)
-      .values({ ...solicitud, tipo: 'devolver' });
+      .update(autorizacionesDeEmbargos)
+      .set({ estado: 'sin_efecto' })
+      .where(eq(autorizacionesDeEmbargos.id, autorizacionId));
   }
 
   async obtener(autorizacionId: string): Promise<AutorizacionDeEmbargo | null> {
@@ -59,14 +66,14 @@ export class RepositorioDeAutorizacionesDrizzle implements RepositorioDeAutoriza
       .where(eq(autorizacionesDeEmbargos.id, autorizacionId));
   }
 
-  async hayDevolucionPendiente(descuentoId: string): Promise<boolean> {
+  async hayPendiente(descuentoId: string, tipo: TipoDeAutorizacion): Promise<boolean> {
     const filas = await transaccionEnCurso()
       .select({ id: autorizacionesDeEmbargos.id })
       .from(autorizacionesDeEmbargos)
       .where(
         and(
           eq(autorizacionesDeEmbargos.descuentoId, descuentoId),
-          eq(autorizacionesDeEmbargos.tipo, 'devolver'),
+          eq(autorizacionesDeEmbargos.tipo, tipo),
           eq(autorizacionesDeEmbargos.estado, 'solicitada'),
         ),
       )

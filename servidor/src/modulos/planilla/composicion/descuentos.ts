@@ -29,6 +29,7 @@ import { AnularCondonacion } from '../aplicacion/casos-uso/descuentos/anular-con
 import { ListarCondonaciones } from '../aplicacion/casos-uso/descuentos/listar-condonaciones.js';
 import { PagarAnticipo } from '../aplicacion/casos-uso/descuentos/pagar-anticipo.js';
 import { TerminarDescuento } from '../aplicacion/casos-uso/descuentos/terminar-descuento.js';
+import { segundaPersonaDeEmbargos } from './solicitudes-de-embargo.js';
 import { intercambioDeDescuentos } from './descuentos-excel.js';
 import { DescuentosControlador } from '../http/descuentos.controlador.js';
 import { SembrarConceptosDeLey } from '../aplicacion/casos-uso/conceptos/sembrar-conceptos-de-ley.js';
@@ -66,6 +67,7 @@ function novedadesDeDescuentos(reloj: Reloj) {
 function dependenciasDeDescuentos() {
   const compartidas = dependenciasCompartidas();
   const comunes = {
+    ...segundaPersonaDeEmbargos(compartidas.auditoria),
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
     auditoria: compartidas.auditoria,
     descuentos: new RepositorioDeDescuentosDrizzle(),

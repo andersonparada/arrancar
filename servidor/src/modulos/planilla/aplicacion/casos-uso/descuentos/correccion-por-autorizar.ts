@@ -1,0 +1,75 @@
+import { esEmbargo, type DatosDeDescuento } from '../../../dominio/datos-de-descuento.js';
+import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { TipoDeAutorizacion } from '../../../dominio/embargos/datos-de-autorizacion.js';
+import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
+import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
+import type { ColumnasDeLaOrden } from '../../puertos/puertos-de-embargos.js';
+import { AVISO_POR_AUTORIZAR, type SolicitudesDeEmbargo } from '../embargos/solicitudes-de-embargo.js';
+
+const dinero = (centavos: number | null) => (centavos === null ? null : deCentavos(centavos));
+
+/** Cada dato que puede pedir segunda persona: su columna y su valor como lo guarda la base. */
+const COLUMNAS = {
+  fechaDeNotificacion: ['fecha_de_notificacion', (d) => d.fechaDeNotificacion],
+  alimentosAtrasadosDesde: ['alimentos_atrasados_desde', (d) => d.alimentosAtrasadosDesde],
+  forma: ['forma', (d) => d.forma],
+  cuotaCentavos: ['cuota', (d) => dinero(d.cuotaCentavos)],
+  porcentaje: ['porcentaje', (d) => d.porcentaje],
+  montoTotalCentavos: ['monto_total', (d) => dinero(d.montoTotalCentavos)],
+  fechaDeInicio: ['fecha_de_inicio', (d) => d.fechaDeInicio],
+  incluyeBonificacion: ['incluye_bonificacion', (d) => d.incluyeBonificacion],
+  alcanzaAguinaldoYBono14: ['alcanza_aguinaldo_y_bono14', (d) => d.alcanzaAguinaldoYBono14],
+  enLaLiquidacion: ['en_la_liquidacion', (d) => d.enLaLiquidacion],
+  montoEnLaLiquidacionCentavos: ['monto_en_la_liquidacion', (d) => dinero(d.montoEnLaLiquidacionCentavos)],
+  alcanzaIndemnizacion: ['alcanza_indemnizacion', (d) => d.alcanzaIndemnizacion],
+} satisfies Partial<Record<keyof DatosDeDescuento, [string, (d: DatosDeDescuento) => unknown]>>;
+
+type Campo = keyof typeof COLUMNAS;
+
+const LO_QUE_PIDE = (Object.keys(COLUMNAS) as Campo[]).filter(
+  (campo) => campo !== 'fechaDeNotificacion' && campo !== 'alimentosAtrasadosDesde',
+);
+
+const CAMPOS_DEL_TIPO: Partial<Record<TipoDeAutorizacion, readonly Campo[]>> = {
+  corregir_recepcion: ['fechaDeNotificacion'],
+  corregir_alimentos_atrasados: ['alimentosAtrasadosDesde'],
+  corregir_lo_que_pide: LO_QUE_PIDE,
+};
+
+const columnasDe = (datos: DatosDeDescuento, campos: readonly Campo[]): ColumnasDeLaOrden =>
+  Object.fromEntries(campos.map((campo) => [COLUMNAS[campo][0], COLUMNAS[campo][1](datos)]));
+
+/** Solo lo que de verdad cambia, con el dato de antes y el pedido. */
+function cambioDe(antes: DatosDeDescuento, despues: DatosDeDescuento, campos: readonly Campo[]) {
+  const distintos = campos.filter((campo) => COLUMNAS[campo][1](antes) !== COLUMNAS[campo][1](despues));
+  return { anterior: columnasDe(antes, distintos), nuevo: columnasDe(despues, distintos) };
+}
+
+/**
+ * Tras corregir un embargo: lo que compite con otra orden vuelve al dato de antes y queda solicitado; lo demás se guarda.
+ * @returns el aviso de que queda por autorizar, o nada.
+ */
+export async function dejarPorAutorizar(
+  solicitudes: SolicitudesDeEmbargo,
+  { descuento, antes, motivo }: { descuento: DescuentoProgramado; antes: DatosDeDescuento; motivo?: string | null },
+): Promise<AvisoDePago[]> {
+  const pedido = descuento.instantanea();
+  if (!esEmbargo(pedido.clase)) return [];
+  const id = pedido.id.valor;
+  const todos = Object.keys(COLUMNAS) as Campo[];
+  const tipos = await solicitudes.reglas.tiposPorAutorizar(id, columnasDe(pedido, todos));
+  const orden = {
+    empresaId: pedido.empresaId.valor,
+    descuentoId: id,
+    localidadId: pedido.localidadId,
+    grupoDePagoId: pedido.grupoDePagoId,
+    motivo: motivoValido(motivo ?? '') ?? 'Corrección de un embargo que compite con otra orden',
+  };
+  for (const tipo of tipos) {
+    const campos = CAMPOS_DEL_TIPO[tipo] ?? [];
+    descuento.conservar(Object.fromEntries(campos.map((campo) => [campo, antes[campo]])));
+    await solicitudes.pedir({ ...orden, tipo, cambio: cambioDe(antes, pedido, campos) });
+  }
+  return tipos.length > 0 ? [AVISO_POR_AUTORIZAR] : [];
+}

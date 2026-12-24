@@ -1,4 +1,3 @@
-import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
@@ -17,6 +16,7 @@ import {
   ubicacionDeLaOrden,
   type DependenciasDeEmbargos,
 } from './dependencias-de-embargos.js';
+import { resolucionDeLaOrden } from './resolucion-de-la-orden.js';
 
 type Datos = {
   descuentoId: string;
@@ -45,11 +45,11 @@ export class SolicitarDevolucion {
     const ubicacion = await ubicacionDeLaOrden(descuentos, descuentoId);
     await devoluciones.bloquear(descuentoId);
     await this.exigirResolucionQueDevuelve(solicitud.resolucionId, descuentoId);
-    if (await autorizaciones.hayDevolucionPendiente(descuentoId)) throw new SolicitudYaPendiente();
+    if (await autorizaciones.hayPendiente(descuentoId, 'devolver')) throw new SolicitudYaPendiente();
     const monto = await this.montoPosible(descuentoId, solicitud.monto);
     const id = Identificador.nuevo().valor;
     const { resolucionId } = solicitud;
-    await autorizaciones.solicitarDevolucion({ ...ubicacion, id, resolucionId, monto, motivo });
+    await autorizaciones.solicitar({ ...ubicacion, id, tipo: 'devolver', resolucionId, monto, motivo });
     const creada = await autorizaciones.obtener(id);
     await auditoria.registrar({
       recurso: RECURSO_DE_AUTORIZACIONES,
@@ -61,11 +61,7 @@ export class SolicitarDevolucion {
   }
 
   private async exigirResolucionQueDevuelve(resolucionId: string, descuentoId: string): Promise<void> {
-    const resolucion = await this.dependencias.resoluciones.bloquear(resolucionId);
-    const nombra =
-      resolucion?.descuentoId === descuentoId ||
-      resolucion?.otrasOrdenes.some((orden) => orden.descuentoId === descuentoId);
-    if (!resolucion || resolucion.anulada || !nombra) throw new RecursoNoEncontrado('La resolución');
+    const resolucion = await resolucionDeLaOrden(this.dependencias.resoluciones, { resolucionId, descuentoId });
     if (!ordenaDevolver(resolucion)) throw new ResolucionNoPermiteDevolver();
   }
 

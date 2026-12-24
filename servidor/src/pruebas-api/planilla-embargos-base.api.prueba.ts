@@ -135,11 +135,14 @@ describe('la segunda persona', () => {
 
   it('quien anuló la orden no confirma su anulación', async () => {
     const orden = await nueva({ expediente: '01234-2026-00005' });
-    await propia.propietario.post(`${RUTA_DE_DESCUENTOS}/${orden.id}/anular`, { motivo: 'Se registró mal' });
-    const [anulada] = await comoPropietario<{ anulado_por: string }>(
-      'select anulado_por from planilla.descuentos_programados where id = $1',
+    // Una anulación directa de antes: hoy, habiendo otras órdenes, quedaría solicitada.
+    await comoPropietario(
+      `update planilla.descuentos_programados set estado = 'anulado', causa_del_cierre = 'anulacion',
+          motivo = 'Se registró mal', fecha_de_anulacion = current_date, anulado_por = creado_por where id = $1`,
       [orden.id],
     );
+    const sql = 'select anulado_por from planilla.descuentos_programados where id = $1';
+    const [anulada] = await comoPropietario<{ anulado_por: string }>(sql, [orden.id]);
     const { id } = await solicitar(quien.una, orden, { tipo: 'anular' });
 
     await expect(resolver(anulada!.anulado_por, id)).rejects.toThrow(/autoriza_otra_persona/);

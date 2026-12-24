@@ -1,5 +1,9 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type {
+  SolicitarConfirmacionDeAnulacion,
+  SolicitarQuitarAutorizacion,
+} from '../aplicacion/casos-uso/embargos/solicitar-sobre-lo-hecho.js';
 import type { AnularResolucion } from '../aplicacion/casos-uso/embargos/anular-resolucion.js';
 import type { ListarAutorizaciones } from '../aplicacion/casos-uso/embargos/listar-autorizaciones.js';
 import type { RegistrarResolucion } from '../aplicacion/casos-uso/embargos/registrar-resolucion.js';
@@ -23,6 +27,8 @@ export interface CasosDeUsoDeEmbargos {
   solicitarDevolucion: SolicitarDevolucion;
   resolver: ResolverAutorizacion;
   listar: ListarAutorizaciones;
+  confirmarAnulacion: SolicitarConfirmacionDeAnulacion;
+  quitarAutorizacion: SolicitarQuitarAutorizacion;
 }
 
 /** Traduce las peticiones HTTP de las resoluciones y autorizaciones de embargos; no contiene reglas. */
@@ -61,6 +67,30 @@ export class EmbargosControlador {
     const autorizacion = await this.casosDeUso.solicitarDevolucion.ejecutar(operadorDe(solicitud), {
       descuentoId: solicitud.params.descuentoId,
       solicitud: solicitud.body,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+    return respuesta.status(201).send(autorizacion);
+  };
+
+  confirmarAnulacion = async (
+    solicitud: FastifyRequest<{ Params: ParamsDeOrden; Body: MotivoSolicitado }>,
+    respuesta: FastifyReply,
+  ) => {
+    const autorizacion = await this.casosDeUso.confirmarAnulacion.ejecutar(operadorDe(solicitud), {
+      id: solicitud.params.descuentoId,
+      motivo: solicitud.body.motivo,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+    return respuesta.status(201).send(autorizacion);
+  };
+
+  quitarAutorizacion = async (
+    solicitud: FastifyRequest<{ Params: ParamsDeAutorizacion; Body: MotivoSolicitado }>,
+    respuesta: FastifyReply,
+  ) => {
+    const autorizacion = await this.casosDeUso.quitarAutorizacion.ejecutar(operadorDe(solicitud), {
+      id: solicitud.params.autorizacionId,
+      motivo: solicitud.body.motivo,
       vista: vistaDeDescuentosDe(solicitud),
     });
     return respuesta.status(201).send(autorizacion);

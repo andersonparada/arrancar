@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { autorizarDevolucion, crearAutorizador } from './soporte/devolucion-de-embargo.js';
+import { autorizarDevolucion, terminarConAutorizacion, crearAutorizador } from './soporte/devolucion-de-embargo.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import {
   RUTA_DE_DESCUENTOS,
@@ -209,7 +209,7 @@ describe('una planilla calculada que ya tomó el reintegro', () => {
   it('con el descuento terminado (embargo levantado) también, y avisa que queda dinero sin devolver', async () => {
     const id = descuentos['embargo']!;
     await autorizarDevolucion({ solicita: cuenta.propietario, autoriza: autorizador }, id, '30.00');
-    expect((await terminar(id)).estado).toBe(200);
+    await terminarConAutorizacion({ solicita: cuenta.propietario, autoriza: autorizador }, id);
     const reintegroId = await reintegrar(id, '30.00');
     const planillaId = await planillaDelReintegro(reintegroId);
     await calcular(planillaId);

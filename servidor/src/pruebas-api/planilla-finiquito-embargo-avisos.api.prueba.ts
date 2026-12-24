@@ -3,6 +3,7 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { crearAutorizador, resolverSolicitud } from './soporte/devolucion-de-embargo.js';
 import { RUTA_DE_DESCUENTOS, embargoDe } from './planilla-descuentos.soporte.js';
 import {
   PAGO,
@@ -15,6 +16,7 @@ import {
 const entorno = usarEntornoApi();
 const A = 'embargo_tras_aprobar_el_finiquito';
 const B = 'embargo_anterior_al_pago_del_finiquito';
+const POR_AUTORIZAR = 'queda_por_autorizar';
 const MARCA_A = 'Embargo registrado con un finiquito aprobado y sin pagar';
 const MARCA_B = 'Embargo notificado antes del pago del finiquito y no retenido en él';
 const enDia = (fecha: string) => fecha.split('-').reverse().join('/');
@@ -59,6 +61,15 @@ const marcasDe = async (id: string) =>
       [id],
     )
   ).map(({ motivo }) => motivo);
+
+async function autorizarPendientes(descuentoId: string): Promise<void> {
+  const autorizador = await crearAutorizador(entorno, escena.cuenta, 'Avisos');
+  const bandeja = await autorizador.get('/api/planilla/autorizaciones-de-embargos?estado=solicitada');
+  for (const solicitud of bandeja.cuerpo as Array<{ id: string; descuentoId: string; tipo: string }>) {
+    if (solicitud.descuentoId !== descuentoId || solicitud.tipo !== 'corregir_lo_que_pide') continue;
+    expect((await resolverSolicitud(autorizador, solicitud.id)).estado).toBe(200);
+  }
+}
 
 describe('embargo con un finiquito aprobado sin pagar', () => {
   it('notificado antes del fin y registrado después de aprobar: aviso y marca', async () => {
@@ -108,8 +119,10 @@ describe('embargo con un finiquito aprobado sin pagar', () => {
     const corregido = await escena.cuenta.propietario.put(ruta, { ...cuerpo, enLaLiquidacion: 'hasta_el_limite' });
 
     expect(corregido.estado, JSON.stringify(corregido.cuerpo)).toBe(200);
-    expect(corregido.cuerpo.advertencias).toEqual([expect.objectContaining({ codigo: A })]);
-    expect(await marcasDe(embargo.id)).toEqual([null, MARCA_A]);
+    // Hay otras órdenes vigentes: lo que pide lo cambia otra persona, y la marca llega al autorizarlo.
+    expect(corregido.cuerpo.advertencias).toEqual([expect.objectContaining({ codigo: POR_AUTORIZAR })]);
+    await autorizarPendientes(embargo.id);
+    expect(await marcasDe(embargo.id)).toEqual([null, null, MARCA_A]);
     const sinCambios = await escena.cuenta.propietario.put(ruta, {
       ...cuerpo,
       enLaLiquidacion: 'hasta_el_limite',
@@ -178,7 +191,8 @@ describe('embargo con el finiquito ya pagado', () => {
   it('con no_alcanza se registra sin aviso', async () => {
     const embargo = await registrado(orden(escena.personas.pagada.id, '2026-04-15', { enLaLiquidacion: 'no_alcanza' }));
 
-    expect(embargo.codigos).toEqual([]);
+    // Es anterior a otra orden de la persona: su fecha queda por confirmar, sin aviso del finiquito.
+    expect(embargo.codigos).toEqual([POR_AUTORIZAR]);
   });
 });
 
