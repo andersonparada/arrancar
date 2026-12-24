@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Controles } from '../../servicios/controles.api';
-import { datosDeControles, edicionDe, OPCIONES_DE_LOTE_VENCIDO } from './edicion-de-controles';
+import { datosDeControles, edicionDe, solicitudDeControles, OPCIONES_DE_LOTE_VENCIDO } from './edicion-de-controles';
 
 const controles: Controles = {
   topeDeDescuentoSinPermiso: 5,
@@ -32,6 +32,13 @@ describe('pantalla de controles de ventas y caja', () => {
   it('un porcentaje vacío no se manda como cero: queda sin número para que el servidor lo señale', () => {
     const edicion = { ...edicionDe(controles), topeMaximoDeDescuento: '' };
     expect(datosDeControles(edicion).topeMaximoDeDescuento).toBeNaN();
+  });
+});
+
+describe('el motivo del cambio', () => {
+  it('viaja solo si se escribió', () => {
+    expect(solicitudDeControles(edicionDe(controles), '  ')).not.toHaveProperty('motivo');
+    expect(solicitudDeControles(edicionDe(controles), ' Lo pidió el dueño ').motivo).toBe('Lo pidió el dueño');
   });
 });
 

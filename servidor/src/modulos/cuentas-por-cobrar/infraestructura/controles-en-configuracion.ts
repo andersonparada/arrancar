@@ -29,15 +29,19 @@ export class ControlesEnConfiguracion implements ConfiguracionDeControles {
     return Object.fromEntries(entradas) as unknown as ControlesDeVentas;
   }
 
-  async guardar(operador: Operador, controles: ControlesDeVentas): Promise<void> {
+  /** Solo escribe lo que cambia: así el motivo se pide cuando de verdad se mueve un control auditado. */
+  async guardar(operador: Operador, controles: ControlesDeVentas, motivo?: string): Promise<void> {
     const destino = { cuentaId: operador.cuentaId, empresaId: operador.empresaId };
+    const antes = await this.de(operador);
     for (const [nombre, clave] of controlesDeLaConfiguracion()) {
+      if (antes[nombre] === controles[nombre]) continue;
       await configuracion.establecer.ejecutar({
         destino,
         nivel: 'empresa',
         clave,
         valor: aGuardado(nombre, controles[nombre]),
         usuarioId: operador.usuarioId,
+        motivo,
       });
     }
   }

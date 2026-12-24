@@ -30,7 +30,11 @@ beforeAll(async () => {
 });
 
 async function configurar(clave: string, valor: number) {
-  const cambio = await entorno.soporte.put(`/api/configuracion/${clave}`, { nivel: 'empresa', valor });
+  const cambio = await entorno.soporte.put(`/api/configuracion/${clave}`, {
+    nivel: 'empresa',
+    valor,
+    motivo: 'Prueba',
+  });
   expect(cambio.estado, JSON.stringify(cambio.cuerpo)).toBe(204);
 }
 

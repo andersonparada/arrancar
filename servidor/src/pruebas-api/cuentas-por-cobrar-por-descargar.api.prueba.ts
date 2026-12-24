@@ -138,6 +138,7 @@ describe('lote vencido al descargar', () => {
     await entorno.soporte.put(`/api/configuracion/${P}.inventario.lote_vencido`, {
       nivel: 'empresa',
       valor: 'autorizar',
+      motivo: 'Prueba',
     });
     const sinAutorizar = await descargar([{ lineaId, lotes }]);
     const motivo = { motivoDeLoteVencido: 'reproceso' };

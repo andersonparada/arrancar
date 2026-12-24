@@ -218,6 +218,13 @@
       "when": 1798071201353,
       "tag": "0030_cxc_3br_devolver_con_aprobacion",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798072497737,
+      "tag": "0031_cxc_3br_controles_permanentes",
+      "breakpoints": true
     }
   ]
 }

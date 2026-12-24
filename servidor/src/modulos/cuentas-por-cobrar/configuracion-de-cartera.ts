@@ -36,6 +36,7 @@ export const CONFIGURACION_DE_CARTERA: readonly DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.cobros.tope_directo',
+    auditada: true,
     descripcion: 'Monto de un cobro directo (sin caja ni banco) a partir del cual hace falta una segunda persona.',
     esquema: z.number().nonnegative().multipleOf(0.01),
     predeterminado: 0,

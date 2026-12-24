@@ -27,7 +27,8 @@ export class ApiControles {
     return this.http.obtener<Controles>(RUTA);
   }
 
-  guardar(controles: Controles) {
+  /** `motivo`: lo exige el servidor si cambia un tope, el crédito o los lotes vencidos. */
+  guardar(controles: Controles & { motivo?: string }) {
     return this.http.reemplazar<Controles>(RUTA, controles);
   }
 }

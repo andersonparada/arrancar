@@ -28,6 +28,7 @@ async function alExceder(valor: 'avisar' | 'bloquear') {
   const cambio = await entorno.soporte.put(`/api/configuracion/${P}.credito.al_exceder_limite`, {
     nivel: 'empresa',
     valor,
+    motivo: 'Prueba',
   });
   expect(cambio.estado).toBe(204);
 }

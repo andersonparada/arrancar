@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import CamposDeControles from '../componentes/controles/CamposDeControles.vue';
 import { usarControles } from '../composables/controles/usar-controles';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
 const ventana = VENTANAS_CUENTAS_POR_COBRAR.controles;
 const sesion = usarSesion();
-const { edicion, cargando, fallo, cargar, enviando, errores, guardar } = usarControles();
+const { edicion, cargando, fallo, cargar, enviando, errores, guardar, motivo } = usarControles();
 </script>
 
 <template>
@@ -27,6 +29,14 @@ const { edicion, cargando, fallo, cargar, enviando, errores, guardar } = usarCon
         :con-bancos="sesion.moduloActivo('bancos')"
         :con-inventarios="sesion.moduloActivo('inventarios')"
       />
+      <TarjetaBase>
+        <CampoTexto
+          v-model="motivo"
+          etiqueta="Motivo del cambio"
+          ayuda="Obligatorio si cambia un tope, el crédito o los lotes vencidos. Queda en la auditoría."
+          :error="errores.motivo"
+        />
+      </TarjetaBase>
       <div class="flex justify-end gap-2">
         <BotonBase tipo="submit" :cargando="enviando">Guardar controles</BotonBase>
       </div>

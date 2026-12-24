@@ -29,6 +29,7 @@ const preparar = async (nombre: string, usuario: string) => {
   const tope = await entorno.soporte.put('/api/configuracion/cuentas-por-cobrar.cobros.tope_directo', {
     nivel: 'empresa',
     valor: 1000,
+    motivo: 'Prueba',
   });
   expect(tope.estado, JSON.stringify(tope.cuerpo)).toBeLessThan(300);
   return { cuenta, clienteId };
