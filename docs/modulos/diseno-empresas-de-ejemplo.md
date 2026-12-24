@@ -681,6 +681,17 @@ comercio sin impuestos en ningún mes, el ISR anual y el ISO de B, la jornada de
 - El motor la respeta donde hoy usa `irtra_pct`: recibo, finiquito, cuotas omitidas y reporte de contingencia. Los recibos y declaraciones ya aprobados no se recalculan.
 - Sin tabla, índice, política RLS, permiso ni Excel nuevos: usa los de Datos patronales y su misma auditoría. La tasa de la instalación no se toca.
 
+**Dictamen del contador sobre PL-IRTRA (2026-12-23, noche): correcto con ajustes. Entra en la lista de la demo porque hoy da cifras equivocadas.**
+
+- Quién paga depende de la actividad, no del número de trabajadores (Decreto 1528, art. 12: la Junta Directiva del IRTRA dice por acuerdo qué actividades están afectas). Hoy el programa lo cobra a toda empresa que cotiza: infla la cuota patronal, el pasivo, el costo de la siembra, el pago del IGSS, las cuotas omitidas y la contingencia. El neto del trabajador no cambia.
+- La casilla nace **encendida** en toda empresa, sin fecha de vigencia. No se apaga sola ni se prorratea en una empresa mixta.
+- Ajuste 1: si la actividad es agrícola y la casilla está encendida, avisar: «La agricultura y la ganadería normalmente no pagan IRTRA. Revíselo con su contador».
+- Ajuste 2: la ayuda de `cultivos.jornales.factor_de_cuotas_patronales` dice 10.67, 11.67 o 12.67 según lo que pague la empresa.
+- Ajuste 3: la ayuda de las fórmulas aclara que `param.irtra_pct` sigue valiendo 1 con la casilla apagada, igual que el INTECAP.
+- Ajuste 4: motivo de la finca de ejemplo: «Actividad agrícola, no afecta al impuesto de recreación». No se cita el artículo del Acuerdo 3-2024 hasta leerlo; reemplaza al motivo de la tabla del punto 3.
+- **Sin confirmar en fuente oficial:** la lista de actividades del Acuerdo 3-2024 (solo un boletín de un bufete), las empresas mixtas y si hubo reformas. Una persona puede abrirlo en «Afiliados» de irtra.org.gt o preguntar al IRTRA antes de enseñar la finca.
+- **PL-INTECAP (después de la demo, antes del primer cliente agropecuario con 10 o más permanentes):** el art. 28 del Decreto 17-72 grava solo a los permanentes (más de un año sin interrupción) y el motor lo calcula sobre todos. Tres opciones: toda la planilla, solo permanentes, no paga. Confirmar antes cómo lo cobra el IGSS en el recibo.
+
 **Si PL-IRTRA no llega a tiempo o el acuerdo dice otra cosa:** se usan las cifras de la columna «Antes» en todo lo que dice IRTRA, con el factor 11.67. Con los cortadores: cuota de noviembre 7,152.53, banco 26,083.15 y mínimo 23,572.90. No se enseña el desglose de cuotas de la finca, se quita la
 respuesta del IRTRA del guion y no se afirma que las fincas lo pagan. No se mezclan los dos juegos de cifras.
 
