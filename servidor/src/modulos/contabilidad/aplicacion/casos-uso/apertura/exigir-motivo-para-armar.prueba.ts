@@ -7,7 +7,7 @@ import { exigirMotivoParaArmar } from './exigir-motivo-para-armar.js';
 const inicio = InicioContable.crear(Identificador.desde('11111111-1111-4111-8111-111111111111'), {
   fecha: '2027-02-01',
   caso: 'posterior',
-  mascara: '9.99',
+  mascara: '9.9.99.99',
   plantilla: null,
   firmaRepresentante: null,
   firmaContador: null,
