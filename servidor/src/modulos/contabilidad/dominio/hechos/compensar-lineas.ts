@@ -10,7 +10,15 @@ export function compensarLineas(lineas: readonly LineaSinNumerar[]): LineaSinNum
     const llave = auxiliaresDeLinea(linea).join('|');
     const previa = netas.get(llave);
     const diferencia = (previa ? previa.debe - previa.haber : 0) + linea.debe - linea.haber;
-    netas.set(llave, { ...linea, debe: Math.max(diferencia, 0), haber: Math.max(-diferencia, 0) });
+    // La línea neta conserva el rol y la llave de la última del lado que queda.
+    const delLado = diferencia > 0 === linea.debe > 0 || !previa ? linea : previa;
+    netas.set(llave, {
+      ...linea,
+      rol: delLado.rol,
+      llave: delLado.llave,
+      debe: Math.max(diferencia, 0),
+      haber: Math.max(-diferencia, 0),
+    });
   }
   return [...netas.values()].filter(({ debe, haber }) => debe > 0 || haber > 0);
 }

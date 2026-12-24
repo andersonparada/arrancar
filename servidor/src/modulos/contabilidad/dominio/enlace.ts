@@ -71,7 +71,8 @@ export class Enlace extends Entidad<EnlaceId> {
     const definicion = DEFINICIONES_DE_ROLES[rol];
     Enlace.exigirLlaveCoherente(definicion, llave);
     if (!cuenta.esDeDetalle) throw new CuentaNoEsDeDetalle('Solo una cuenta de detalle se enlaza a un rol.');
-    if (!cuenta.activo) throw new CuentaInactiva();
+    if (!cuenta.activo)
+      throw new CuentaInactiva({ codigo: cuenta.codigo, nombre: cuenta.instantanea().nombre }, 'escrita');
     Enlace.exigirIngresoSiAplica(definicion, { llave, cuenta });
     Enlace.exigirRubroSiAplica(definicion, { llave, cuenta });
   }

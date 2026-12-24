@@ -239,6 +239,13 @@
       "when": 1798073012276,
       "tag": "0033_ct_ori_h_compra_en_la_apertura",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798127538420,
+      "tag": "0034_ct_ori_m_rol_de_la_linea",
+      "breakpoints": true
     }
   ]
 }

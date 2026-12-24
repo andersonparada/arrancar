@@ -47,8 +47,8 @@ type Reclasificada = EventosDominio['cultivos.perdida_reclasificada'];
 
 /**
  * A la pérdida sin acta se le adjuntó después: el gasto pasa a la llave `con_acta` desde la cuenta que cargó la pérdida.
- * Solo si tiene partida y la cuenta cambia. La deducción es del año de la pérdida: si el acta llega en otro año no hay
- * partida, queda el aviso para el contador (como el soporte de un faltante, B-P4).
+ * Solo si tiene partida y la cuenta cambia. Si el gasto quedó en la contabilidad de otro año no se mueve y queda el
+ * aviso para el contador (CT-ORI-m, H1; como el soporte de un faltante).
  */
 export class ReglaDePerdidaReclasificada implements ReglaDeHecho {
   readonly nombres = ['cultivos.perdida_reclasificada'] as const;
@@ -57,8 +57,6 @@ export class ReglaDePerdidaReclasificada implements ReglaDeHecho {
     const datos = datosDelEvento<Reclasificada>(evento);
     const { montoCentavos: monto, localidadId, fecha } = datos;
     if (monto <= 0) return { tipo: 'sin_partida', fechaDelHecho: fecha };
-    if (datos.fechaDeLaPerdida.slice(0, 4) < fecha.slice(0, 4))
-      return { tipo: 'sin_partida', fechaDelHecho: fecha, aviso: 'soporte_de_ejercicio_anterior' };
     const marca = MARCAS_DE_LINEA.perdidaSinActa;
     return {
       tipo: 'partida',
@@ -72,7 +70,10 @@ export class ReglaDePerdidaReclasificada implements ReglaDeHecho {
         ],
         accesoria: true,
         soloConPartidaVigente: true,
-        haberDelOrigen: { marca },
+        haberDelOrigen: {
+          ...{ marca, fechaDelOrigen: datos.fechaDeLaPerdida },
+          avisoDeEjercicioAnterior: 'soporte_de_ejercicio_anterior',
+        },
       },
     };
   }

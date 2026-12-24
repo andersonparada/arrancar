@@ -77,12 +77,24 @@ export class EnlaceInvalido extends DatoInvalido {
   }
 }
 
+/** Quién quiso usar la cuenta: de eso depende qué se le pide hacer (CT-ORI-m, H5). */
+export type UsoDeCuenta = 'automatica' | 'reversa_manual' | 'escrita';
+
+const DE_LA_ORIGINAL = 'y la usó la partida original. Reactívela y vuelva a';
+
+const QUE_HACER: Record<UsoDeCuenta, string> = {
+  automatica: `${DE_LA_ORIGINAL} procesar. Si al final queda con saldo, trasládelo.`,
+  reversa_manual: `${DE_LA_ORIGINAL} intentarlo. Si al final queda con saldo, trasládelo.`,
+  escrita: '',
+};
+
 /** Una cuenta inactiva no recibe enlaces ni movimientos. */
 export class CuentaInactiva extends ReglaDeNegocioInfringida {
   readonly codigo = 'cuenta_inactiva';
 
-  constructor() {
-    super('La cuenta está inactiva: reactívela o elija otra.');
+  constructor({ codigo, nombre }: { codigo: string; nombre: string }, uso: UsoDeCuenta) {
+    const inactiva = `La cuenta ${codigo} ${nombre} está inactiva`;
+    super(uso === 'escrita' ? `${inactiva}: reactívela o elija otra.` : `${inactiva} ${QUE_HACER[uso]}`);
   }
 }
 

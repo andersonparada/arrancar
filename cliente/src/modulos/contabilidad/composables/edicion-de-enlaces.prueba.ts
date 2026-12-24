@@ -13,6 +13,7 @@ import {
   totalSegunOperacionSinElegir,
 } from './edicion-de-enlaces';
 import { rolDePrueba } from './roles-de-prueba';
+import { avisoDeLaCuentaAnterior } from './ayudas-de-enlaces';
 
 const enlace = (rol: string, llave: string | null, cuentaId = 'c1'): Enlace => ({
   id: `${rol}-${llave}`,
@@ -274,5 +275,19 @@ describe('mensaje al quitar según el caso', () => {
     expect(consecuenciaDeQuitar(rol('r', { opcional: true }), fila(null))).toContain(
       'Si la cuenta que se usa en su lugar tampoco está enlazada',
     );
+  });
+});
+
+describe('lo que se avisa de la cuenta que se quita o se cambia', () => {
+  const cuenta = { codigo: '1.1', nombre: 'Caja vieja' };
+
+  it('las correcciones de lo ya contabilizado pueden seguir usándola', () => {
+    expect(avisoDeLaCuentaAnterior('iva_credito_fiscal', cuenta)).toBe(
+      ' Las correcciones de lo ya contabilizado pueden seguir usando la cuenta 1.1 Caja vieja.',
+    );
+  });
+
+  it('en una cuenta de paso pide además trasladar el saldo pendiente', () => {
+    expect(avisoDeLaCuentaAnterior('puente_de_apertura', cuenta)).toContain('trasládelo a la nueva con una partida');
   });
 });

@@ -13,9 +13,10 @@ interface Caso {
   enlaces: Partial<Record<RolDeCuenta, string>>;
   activos?: string[];
   informados?: Array<{ rol: RolDeCuenta; cuentaId: string }>;
+  viejas?: Array<{ rol: RolDeCuenta; cuentaId: string }>;
 }
 
-async function revisar({ enlaces, activos = [], informados = [] }: Caso, saldo = -25_000) {
+async function revisar({ enlaces, activos = [], informados = [], viejas = [] }: Caso, saldo = -25_000) {
   const dependencias = {
     enlaces: new EnlacesFijos(enlaces),
     modulosActivos: { de: async () => new Set(activos) },
@@ -23,7 +24,8 @@ async function revisar({ enlaces, activos = [], informados = [] }: Caso, saldo =
     cuentas: { buscarVarias: async () => [] },
   } as unknown as DependenciasDeCierre;
   const saldos = informados as never;
-  return new RevisorDePuentes(dependencias).revisar(operadorDePrueba(), { clave: enero, saldos });
+  const datos = { clave: enero, saldos, viejas };
+  return (await new RevisorDePuentes(dependencias).revisar(operadorDePrueba(), datos)).hallazgos;
 }
 
 describe('revisor de los puentes que nadie informa', () => {
@@ -53,5 +55,12 @@ describe('revisor de los puentes que nadie informa', () => {
     ).toEqual([]);
     expect(await revisar({ enlaces: { [INVENTARIO]: 'c1' } }, 0)).toEqual([]);
     expect(await revisar({ enlaces: { [INVENTARIO]: 'c1' }, activos: ['inventarios'] })).toEqual([]);
+  });
+
+  it('la cuenta vieja sin enlace sigue pidiendo motivo aunque se haya cambiado o quitado el enlace (H9)', async () => {
+    const viejas = [{ rol: INVENTARIO, cuentaId: 'vieja' }];
+
+    expect(await revisar({ enlaces: { [INVENTARIO]: 'c1' }, viejas })).toHaveLength(2);
+    expect(await revisar({ enlaces: {}, viejas })).toHaveLength(1);
   });
 });

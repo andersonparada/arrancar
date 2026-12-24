@@ -14,12 +14,15 @@ import {
 } from '../plan-de-hecho.js';
 import { conSigno, cuentaDelDestino, ORIGENES_DE_CULTIVOS } from './cultivos-comunes.js';
 import { glosaDe } from './glosas.js';
-import { tipoDe } from './inventarios-comunes.js';
+import { ORIGENES_DE_INVENTARIOS, tipoDe } from './inventarios-comunes.js';
 
 type Cambio = Omit<
   RenglonDeInsumoRecalculado,
   'recalculoId' | 'movimientoId' | 'articuloId' | 'cicloId' | 'documentoDeCostoId' | 'restituyeAId'
 >;
+
+/** La versión 1 no decía de qué documento venía el costo. */
+type CambioDeAplicacion = Cambio & { aplicacionId: string; documentoDeCostoId?: string | null };
 
 const VERSION = 2;
 const VARIACION = 'variacion_de_produccion_agricola';
@@ -40,15 +43,25 @@ function origenDe(cambio: Cambio, evento: EventoParaRegla): LineaPlanificada {
   return conSigno('inventario', -diferenciaCentavos, { llave: tipoDe(cambio.tipoDeInventario, evento) });
 }
 
-function lineasDe(cambio: Cambio, evento: EventoParaRegla): LineaPlanificada[] {
+/** Lo de la aplicación se busca en ella; lo que sale de variación, primero en el documento que lo puso ahí. */
+function corrigiendo(linea: LineaPlanificada, cambio: CambioDeAplicacion, documentoDeCosto: boolean) {
+  if (linea.rol === 'inventario') return linea;
+  const aplicacion = { modulo: ORIGENES_DE_CULTIVOS.aplicaciones, documentoId: cambio.aplicacionId };
+  const { documentoDeCostoId: documentoId } = cambio;
+  if (!documentoDeCosto || !documentoId) return { ...linea, corrigeA: [aplicacion] };
+  return { ...linea, corrigeA: [{ modulo: ORIGENES_DE_INVENTARIOS.documentos, documentoId }, aplicacion] };
+}
+
+function lineasDe(cambio: CambioDeAplicacion, evento: EventoParaRegla): LineaPlanificada[] {
   if (cambio.tratamiento === 'desde_variacion' && cambio.contrapartida === 'inventario')
     throw new HechoIncompleto(evento.nombre, 'contrapartida');
   const destino = cambio.diferenciaCentavos === 0 ? null : destinoDe(cambio, evento);
-  return destino ? [destino, origenDe(cambio, evento)] : [];
+  if (!destino) return [];
+  return [corrigiendo(destino, cambio, false), corrigiendo(origenDe(cambio, evento), cambio, true)];
 }
 
 /** La versión 1 traía un solo insumo en la raíz y no decía de dónde salía: siempre era del inventario. */
-function cambiosDe(evento: EventoParaRegla): Array<Cambio & { aplicacionId: string }> {
+function cambiosDe(evento: EventoParaRegla): CambioDeAplicacion[] {
   if (evento.version > VERSION) throw new VersionNoSoportada(evento.nombre, evento.version);
   if (evento.version < VERSION)
     return [{ ...datosDelEvento<DatosDeInsumosRecalculadosV1>(evento), contrapartida: 'inventario' }];

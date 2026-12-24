@@ -57,7 +57,7 @@ export class ResolutorDeSalidas {
   }
 
   private async segunLaCompra(plan: PartidaPlanificada, segun: DependenciaDelOrigen, hecho: Hecho): Promise<Resuelta> {
-    const partidas = await this.buscador.partidas(segun, hecho);
+    const partidas = await this.partidasDeLaCompra(segun, hecho);
     const momento = segun.decideLaFecha!.momento;
     const ocurrio = momento ? { ocurridoEn: new Date(momento) } : hecho.evento;
     if (!partidas && !despuesDeArmar(ocurrio, hecho.contexto)) return { omitida: 'anterior_al_inicio' };
@@ -67,6 +67,10 @@ export class ResolutorDeSalidas {
     if (!partidas) return { partida: conElLado(fechada, lado, segun.recogidoPorLaApertura) };
     const repartidas = segun.historia && (await this.deOtroEjercicio(fechada, segun.historia, { partidas, hecho }));
     return { partida: repartidas ? conElLado(fechada, lado, repartidas) : fechada };
+  }
+
+  private async partidasDeLaCompra(segun: DependenciaDelOrigen, hecho: Hecho): Promise<Partida[] | null> {
+    return (await this.buscador.partidas(segun, hecho))?.principales ?? null;
   }
 
   /** Las líneas según la historia de la línea, o `null` si la compra es del ejercicio en que queda la salida. */

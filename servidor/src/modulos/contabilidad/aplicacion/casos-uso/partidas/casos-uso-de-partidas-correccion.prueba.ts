@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { Cuenta } from '../../../dominio/cuenta.js';
 import {
   EstadoDePartidaInvalido,
   FechaAnteriorALaOriginal,
@@ -105,6 +106,18 @@ describe('reversar', () => {
     expect(despues).toMatchObject({ estado: 'contabilizada', reversadaPorId: reversa.id });
     expect(e.auditoria.acciones()).toEqual(['contabilidad.partidas:anular']);
     expect(e.auditoria.entradas[0]).toMatchObject({ registroId: original.id, motivo: 'Monto equivocado' });
+  });
+
+  it('con una cuenta de la original ya inactiva, dice cuál es y qué hacer', async () => {
+    const original = await contabilizada();
+    const caja = (await e.cuentas.buscarPorCodigo('1.2'))!;
+    await e.cuentas.guardar(Cuenta.reconstruir({ ...caja.instantanea(), activo: false }));
+
+    const pedido = { motivo: 'Error', permisos: SIN_PERMISOS };
+    await expect(e.reversar.ejecutar(operador, original.id, pedido)).rejects.toThrow(
+      'La cuenta 1.2 Caja está inactiva y la usó la partida original. Reactívela y vuelva a intentarlo. ' +
+        'Si al final queda con saldo, trasládelo.',
+    );
   });
 
   it('se reversa una sola vez y solo lo contabilizado', async () => {

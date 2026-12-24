@@ -4,18 +4,24 @@ import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import type { PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { HallazgoDeSalida } from '../../../dominio/hechos/salidas-de-la-puente.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
+import { CorrectorDelRecalculo } from './corrector-del-recalculo.js';
 import { CuentasDelOrigen } from './cuentas-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
 import { InversorDeSalida } from './inversor-de-salida.js';
+import { ReclasificadorDelGasto } from './reclasificador-del-gasto.js';
 import { ResolutorDeSalidas } from './resolutor-de-salidas.js';
 import { ResolutorDelOrigen } from './resolutor-del-origen.js';
-import type { Hecho, Resuelta } from './salida-resuelta.js';
+import type { Hecho, Omitida, Resuelta } from './salida-resuelta.js';
 
 export interface Generado {
   estado: EstadoDeHecho;
   /** Si quedó sin partida y hay algo que revisar, por qué. */
   motivo?: string;
+  /** El texto de un aviso, que se guarda aunque haya partida. */
+  detalle?: string;
+  /** La fecha con que se ve un hecho sin partida que deja aviso. */
+  fechaDelHecho?: string;
   /** Salidas que esperaban y que hay que volver a contabilizar. */
   reprocesar: HallazgoDeSalida[];
 }
@@ -27,9 +33,11 @@ interface Pedido extends Hecho {
 
 interface Completadas {
   planes: PartidaPlanificada[];
-  omitidas: Exclude<Resuelta, { partida: PartidaPlanificada }>[];
+  omitidas: Omitida[];
   /** Las que ya tenían su partida de este mismo evento. */
   yaAsentadas: number;
+  /** El texto del aviso, con partida o sin ella. */
+  detalle?: string;
 }
 
 /** El estado del hecho: contabilizado con una sola partida; si todas las trae la apertura, anterior al inicio. */
@@ -48,6 +56,7 @@ export class GeneradorDeHecho {
   private readonly salidas: ResolutorDeSalidas;
   private readonly inversor: InversorDeSalida;
   private readonly altaPendiente: BuscadorDeAltaPendiente;
+  private readonly reclasificador: ReclasificadorDelGasto;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
     this.generador = new GeneradorDePartida(dependencias);
@@ -56,6 +65,7 @@ export class GeneradorDeHecho {
     this.salidas = new ResolutorDeSalidas(dependencias);
     this.inversor = new InversorDeSalida(dependencias);
     this.altaPendiente = new BuscadorDeAltaPendiente(dependencias);
+    this.reclasificador = new ReclasificadorDelGasto(dependencias);
   }
 
   /** @throws AltaPorContabilizar si una partida solo se arma sobre una vigente y el alta aún no se contabiliza. */
@@ -66,27 +76,43 @@ export class GeneradorDeHecho {
     for (const [indice, plan] of planes.entries()) await this.despuesDeGenerar(plan, pedido, hechas[indice]!);
     const reprocesar = omitidas.flatMap((omitida) => omitida.reprocesar ?? []);
     const motivo = planes.map((plan) => plan.motivoSinPartida).find(Boolean);
-    return { estado: estadoDe(completadas, hechas), motivo, reprocesar };
+    const conAviso = await this.avisarLasOmitidas(omitidas, pedido);
+    const { detalle } = completadas;
+    const estado = estadoDe(completadas, hechas);
+    return { estado, motivo, reprocesar, detalle, fechaDelHecho: conAviso?.fechaDelHecho };
+  }
+
+  private async avisarLasOmitidas(omitidas: Completadas['omitidas'], { evento }: Hecho) {
+    const conAviso = omitidas.find(({ aviso }) => aviso);
+    if (conAviso) await this.dependencias.hechos.ponerAviso(evento.id, conAviso.aviso!);
+    return conAviso;
   }
 
   private async completarTodas(pedido: Pedido): Promise<Completadas> {
     const completadas: Completadas = { planes: [], omitidas: [], yaAsentadas: 0 };
+    const corrector = await CorrectorDelRecalculo.para(this.dependencias, pedido.partidas);
     for (const plan of pedido.partidas) {
       if (pedido.reproceso && (await this.yaAsentada(plan, pedido))) {
         completadas.yaAsentadas += 1;
         continue;
       }
-      const resuelta = await this.completar(plan, pedido);
+      const resuelta = await this.completar(plan, { hecho: pedido, corrector });
+      completadas.detalle ??= resuelta.detalle;
       if ('partida' in resuelta) completadas.planes.push(resuelta.partida);
       else completadas.omitidas.push(resuelta);
     }
     return completadas;
   }
 
-  private async completar(plan: PartidaPlanificada, hecho: Hecho): Promise<Resuelta> {
+  private async completar(
+    plan: PartidaPlanificada,
+    { hecho, corrector }: { hecho: Hecho; corrector: CorrectorDelRecalculo },
+  ): Promise<Resuelta> {
     if (plan.inversaDe) return this.inversor.completar(plan, hecho);
     if (plan.salidaDePuente) return this.salidas.completar(plan, hecho);
-    return { partida: await this.cuentasDelOrigen.aplicar(await this.resolutor.completar(plan, hecho)) };
+    if (plan.haberDelOrigen) return this.reclasificador.completar(plan, hecho);
+    const corregida = await corrector.completar(plan);
+    return { partida: await this.cuentasDelOrigen.aplicar(await this.resolutor.completar(corregida, hecho)) };
   }
 
   /** Un reproceso no repite la partida que este evento ya tiene (al rearmar las aperturas se conservan algunas). */

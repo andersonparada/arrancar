@@ -85,7 +85,7 @@ function avisosDeLaNuevaActa({ fecha }: Perdida, hoy: string): string[] {
   const anio = fecha.slice(0, 4);
   const efecto =
     anio < hoy.slice(0, 4)
-      ? `La pérdida es de ${anio}: la contabilidad de este año no cambia. Avise a su contador, que revisa la declaración de ese año.`
+      ? `La pérdida es de ${anio}: avise a su contador, que revisa si debe rectificar la declaración de ese año. Si el gasto quedó en la contabilidad de ese año, la de este año no cambia.`
       : 'La pérdida pasa a tener acta o denuncia. Si la contabilidad separa las pérdidas sin acta, el gasto se reclasifica en este año.';
   return [efecto, 'Un acta hecha después puede no servir para el ISR. Consulte a su contador.'];
 }

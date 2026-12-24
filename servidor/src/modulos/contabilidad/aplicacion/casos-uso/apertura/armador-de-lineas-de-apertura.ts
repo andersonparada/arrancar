@@ -31,6 +31,8 @@ export class ArmadorDeLineasDeApertura {
         cuentaBancariaId: cuentaBancariaDe(linea),
         activoId: null,
         documentoId: null,
+        rol: linea.rol,
+        llave: linea.llave,
       });
     }
     return armadas;

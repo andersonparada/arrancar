@@ -114,6 +114,19 @@ describe('el acta de una pérdida y el enlace que cambió', () => {
 });
 
 describe('el acta de una pérdida y el ejercicio', () => {
+  it('con el gasto en la contabilidad del año anterior no hay partida y queda el aviso con su monto (H1)', async () => {
+    enlazarSinSoporte(cuentas.noDeducible);
+    await e.avisar(registrada({ fecha: '2026-12-10' }));
+    const acta = conActa('2027-01-15', '2026-12-10');
+
+    await e.avisar(acta);
+
+    expect(e.hechos.de(acta.id)).toMatchObject({ estado: 'sin_partida' });
+    expect(e.hechos.de(acta.id)?.errorDetalle).toContain('no se movieron Q 900.00');
+    expect(e.hechos.avisos.get(acta.id)).toBe('soporte_de_ejercicio_anterior');
+    expect(saldos()).toEqual({ [cuentas.noDeducible]: 90_000, [cuentas.enProceso]: -90_000 });
+  });
+
   it('con el mes cerrado queda en el primer día abierto del mismo año', async () => {
     enlazarSinSoporte(cuentas.noDeducible);
     await e.avisar(registrada());
@@ -127,7 +140,7 @@ describe('el acta de una pérdida y el ejercicio', () => {
     });
   });
 
-  it('pérdida de diciembre con acta de enero: sin partida y con el aviso, aunque se asentara en enero', async () => {
+  it('pérdida de diciembre asentada en enero con acta de enero: el gasto es del año nuevo y se mueve (H1)', async () => {
     enlazarSinSoporte(cuentas.noDeducible);
     e.periodos.poner(2026, 12, 'cerrado');
     await e.avisar(registrada({ fecha: '2026-12-31' }));
@@ -135,11 +148,8 @@ describe('el acta de una pérdida y el ejercicio', () => {
 
     await e.avisar(acta);
 
-    expect(e.hechos.de(acta.id)).toMatchObject({
-      estado: 'sin_partida',
-      avisoCodigo: 'soporte_de_ejercicio_anterior',
-    });
-    expect(e.partidasAutomaticas()).toHaveLength(1);
+    expect(e.hechos.de(acta.id)?.estado).toBe('contabilizado');
+    expect(saldos()).toEqual({ [cuentas.perdidas]: 90_000, [cuentas.enProceso]: -90_000 });
     await e.avisar(anulada('2027-01-05'));
     expect(saldos()).toEqual({});
   });

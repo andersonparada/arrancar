@@ -15,6 +15,7 @@ import {
   type FilaDeEnlace,
   type LlavesDelRol,
 } from './edicion-de-enlaces';
+import { avisoDeLaCuentaAnterior } from './ayudas-de-enlaces';
 import { marcarFalloDeCarga } from './marcar-fallo-de-carga';
 
 interface Datos {
@@ -47,12 +48,21 @@ function mensajeDeEnlazado(rol: RolDeEnlace, cuenta: Cuenta): string {
   return rol.esDeAuxiliar && !cuenta.esDeControl ? `${base} La cuenta quedó marcada como cuenta de control.` : base;
 }
 
-const confirmarCambio = (avisos: Avisos, fila: FilaDeEnlace, nueva: Cuenta): Promise<boolean> =>
+interface CambioDeCuenta {
+  rol: RolDeEnlace;
+  fila: FilaDeEnlace;
+  nueva: Cuenta;
+}
+
+const confirmarCambio = (avisos: Avisos, { rol, fila, nueva }: CambioDeCuenta): Promise<boolean> =>
   avisos.confirmar({
     titulo: 'Cambiar la cuenta',
-    mensaje: `«${fila.nombre}» pasará de ${fila.enlace?.cuentaCodigo} ${fila.enlace?.cuentaNombre} a ${nueva.codigo} ${nueva.nombre}. Solo afecta a lo que se contabilice desde ahora; lo ya contabilizado no cambia, salvo que regenere un período abierto: ahí las partidas automáticas se rehacen con la cuenta nueva.`,
+    mensaje: `«${fila.nombre}» pasará de ${fila.enlace?.cuentaCodigo} ${fila.enlace?.cuentaNombre} a ${nueva.codigo} ${nueva.nombre}. Solo afecta a lo que se contabilice desde ahora; lo ya contabilizado no cambia, salvo que regenere un período abierto: ahí las partidas automáticas se rehacen con la cuenta nueva.${correccionesAlCambiar(rol, fila)}`,
     textoConfirmar: 'Cambiar',
   });
+
+const correccionesAlCambiar = (rol: RolDeEnlace, { enlace }: FilaDeEnlace): string =>
+  enlace ? avisoDeLaCuentaAnterior(rol.rol, { codigo: enlace.cuentaCodigo, nombre: enlace.cuentaNombre }) : '';
 
 const confirmarQuitar = (avisos: Avisos, rol: RolDeEnlace, fila: FilaDeEnlace): Promise<boolean> =>
   avisos.confirmar({
@@ -90,7 +100,7 @@ function usarCambiosDeEnlace(datos: Ref<Datos>, cuentas: ComputedRef<Cuenta[]>) 
   async function elegir(rol: RolDeEnlace, fila: FilaDeEnlace, cuentaId: string): Promise<void> {
     const cuenta = cuentas.value.find((c) => c.id === cuentaId);
     if (!cuenta || cuentaId === fila.enlace?.cuentaId) return;
-    if (fila.enlace && !(await confirmarCambio(avisos, fila, cuenta))) return;
+    if (fila.enlace && !(await confirmarCambio(avisos, { rol, fila, nueva: cuenta }))) return;
     await sobreLaFila(rol, fila, async () => {
       await apiEnlaces.guardar(rol.rol, { llave: fila.llave, cuentaId });
       return mensajeDeEnlazado(rol, cuenta);

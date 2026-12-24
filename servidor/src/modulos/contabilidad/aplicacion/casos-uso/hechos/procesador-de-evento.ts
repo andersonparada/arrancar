@@ -43,6 +43,13 @@ const conLaAperturaVista = (
   aperturaVista: (opciones.reproceso ? previo?.aperturaVista : opciones.contexto.aperturaArmadaEn) ?? null,
 });
 
+/** El texto solo se guarda sin partida, salvo el de un aviso. */
+function hechoGenerado(evento: EventoParaRegla, fecha: string, generado: Generado): HechoPorAnotar {
+  const { estado, motivo, detalle, fechaDelHecho = fecha } = generado;
+  const sinPartida = estado === 'sin_partida' || estado === 'pendiente';
+  return { ...hechoDe(evento, fechaDelHecho, estado), errorDetalle: detalle ?? (sinPartida ? motivo : undefined) };
+}
+
 const soloEstado = (estado: EstadoDeHecho): Generado => ({ estado, reprocesar: [] });
 
 /** Por qué no queda nada que asentar: la compra conserva su texto. */
@@ -134,9 +141,8 @@ export class ProcesadorDeEvento {
     const { evento, fecha } = datos;
     try {
       const generado = await this.dependencias.unidadDeTrabajo.aislar(() => this.hacer(operador, datos));
-      const { estado, motivo, reprocesar } = generado;
-      const errorDetalle = estado === 'sin_partida' || estado === 'pendiente' ? motivo : undefined;
-      await this.dependencias.hechos.resolver({ ...hechoDe(evento, fecha, estado), errorDetalle });
+      const { estado, reprocesar } = generado;
+      await this.dependencias.hechos.resolver(hechoGenerado(evento, fecha, generado));
       await this.reprocesarSalidas(operador, reprocesar, datos.contexto);
       return estado;
     } catch (error) {

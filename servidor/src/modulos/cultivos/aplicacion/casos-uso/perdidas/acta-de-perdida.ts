@@ -44,8 +44,8 @@ async function perdidaExistente(dependencias: DependenciasDelActa, perdidaId: st
 const AVISO_DE_EJERCICIO_ANTERIOR = {
   codigo: 'soporte_de_ejercicio_anterior',
   mensaje:
-    'La pérdida es de un año anterior: la contabilidad de este año no cambia. Avise a su contador, que revisa la ' +
-    'declaración de ese año.',
+    'La pérdida es de un año anterior: avise a su contador, que revisa si debe rectificar la declaración de ese ' +
+    'año. Si el gasto quedó en la contabilidad de ese año, la de este año no cambia.',
 } as const;
 
 /** Con `soloLaPrimera`, lo que puede quien registra pérdidas sin poder anularlas. */

@@ -148,12 +148,10 @@ describe('pérdida a la que se le adjunta el acta después', () => {
     expect(planear(0)).toMatchObject({ tipo: 'sin_partida' });
   });
 
-  it('solo la pérdida de este año hace partida: la de un año anterior deja el aviso', () => {
-    expect(planear(90_000, '2026-01-01', '2026-12-31')).toMatchObject({ tipo: 'partida' });
-    expect(planear(90_000, '2026-12-31', '2027-01-01')).toEqual({
-      tipo: 'sin_partida',
-      fechaDelHecho: '2027-01-01',
-      aviso: 'soporte_de_ejercicio_anterior',
+  it('la de un año anterior también planea la partida: el año lo dice la partida de la pérdida (H1)', () => {
+    expect(planear(90_000, '2026-12-31', '2027-01-01')).toMatchObject({
+      tipo: 'partida',
+      partida: { haberDelOrigen: { fechaDelOrigen: '2026-12-31' } },
     });
   });
 });

@@ -14,11 +14,11 @@ export const rolesPorRevertir = (respuestas: ReadonlyArray<{ saldos: SaldosDeAux
  */
 export function hallazgosDeSaldosPorRevertir(
   respuestas: ReadonlyArray<{ saldos: SaldosDeAuxiliares }>,
-  mayorDelRol: ReadonlyMap<RolDeCuenta, number>,
+  conSaldoEnElMayor: ReadonlySet<RolDeCuenta>,
 ): HallazgoDeCierre[] {
   return respuestas.flatMap(({ saldos }) => {
     const aviso: Aviso | undefined = saldos.saldosPorRevertir;
-    const conSaldo = aviso?.roles.some((rol) => (mayorDelRol.get(rol) ?? 0) !== 0) ?? false;
+    const conSaldo = aviso?.roles.some((rol) => conSaldoEnElMayor.has(rol)) ?? false;
     if (aviso === undefined || !conSaldo) return [];
     return [
       {

@@ -153,6 +153,8 @@ export interface PartidasDeOrigen {
    * lo que un hecho de cancelación todavía puede deshacer.
    */
   vigentesDe(origen: OrigenDePartida): Promise<Partida[]>;
+  /** Lo mismo de varios documentos en una sola consulta. */
+  vigentesDeVarios(origenes: readonly OrigenDePartida[]): Promise<Partida[]>;
 }
 
 /** Las decisiones de la empresa que cambian cómo se contabiliza un hecho. */

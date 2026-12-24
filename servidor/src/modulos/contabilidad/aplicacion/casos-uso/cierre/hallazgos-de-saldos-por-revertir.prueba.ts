@@ -15,7 +15,7 @@ const aviso = { roles: ['provision_aguinaldo' as const], mensaje: 'el contador d
 
 describe('hallazgosDeSaldosPorRevertir', () => {
   it('avisa mientras el mayor del rol conserva saldo', () => {
-    const hallazgos = hallazgosDeSaldosPorRevertir([respuesta(aviso)], new Map([['provision_aguinaldo', -300_000]]));
+    const hallazgos = hallazgosDeSaldosPorRevertir([respuesta(aviso)], new Set(['provision_aguinaldo' as const]));
 
     expect(hallazgos).toEqual([
       { codigo: 'saldos_por_revertir', nivel: 'aviso', mensaje: 'Planilla: el contador debe revertirlos' },
@@ -23,11 +23,11 @@ describe('hallazgosDeSaldosPorRevertir', () => {
   });
 
   it('deja de avisar cuando el contador revirtió y el mayor quedó en cero', () => {
-    expect(hallazgosDeSaldosPorRevertir([respuesta(aviso)], new Map([['provision_aguinaldo', 0]]))).toEqual([]);
+    expect(hallazgosDeSaldosPorRevertir([respuesta(aviso)], new Set())).toEqual([]);
   });
 
   it('un módulo que no pide revisar nada no genera aviso y sus roles no se buscan', () => {
-    expect(hallazgosDeSaldosPorRevertir([respuesta()], new Map())).toEqual([]);
+    expect(hallazgosDeSaldosPorRevertir([respuesta()], new Set())).toEqual([]);
     expect(rolesPorRevertir([respuesta(), respuesta(aviso), respuesta(aviso)])).toEqual(['provision_aguinaldo']);
   });
 });

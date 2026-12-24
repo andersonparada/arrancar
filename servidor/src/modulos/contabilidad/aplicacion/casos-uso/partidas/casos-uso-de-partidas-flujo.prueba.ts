@@ -71,6 +71,9 @@ describe('contabilizar', () => {
     const caja = (await e.cuentas.buscarPorCodigo('1.2'))!;
     await e.cuentas.guardar(Cuenta.reconstruir({ ...caja.instantanea(), activo: false }));
     await expect(e.contabilizar.ejecutar(operador, id, SIN_PERMISOS)).rejects.toBeInstanceOf(CuentaInactiva);
+    await expect(e.contabilizar.ejecutar(operador, id, SIN_PERMISOS)).rejects.toThrow(
+      'La cuenta 1.2 Caja está inactiva: reactívela o elija otra.',
+    );
   });
 
   it('una contabilizada no se contabiliza otra vez', async () => {

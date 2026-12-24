@@ -7,6 +7,7 @@ import type { ResultadoDeReproceso } from '../aplicacion/dto/hecho.dto.js';
 import type { SaldosDeLosModulos, SaldosDeUnModulo } from '../aplicacion/puertos/puertos-de-apertura.js';
 import type {
   ConsultasDelCierre,
+  CuentaSinEnlace,
   DatosDelCierre,
   NumeracionDelDiario,
   PeriodoBloqueado,
@@ -184,6 +185,13 @@ export class ConsultasDelCierreFijas implements ConsultasDelCierre {
 
   async hechosConAviso(): Promise<number> {
     return this.notasAntiguas;
+  }
+
+  /** Las cuentas sin enlace donde quedó algo de un rol. */
+  viejas: CuentaSinEnlace[] = [];
+
+  async cuentasSinEnlaceConRol(): Promise<CuentaSinEnlace[]> {
+    return this.viejas;
   }
 
   async reversasEnCuentas(): Promise<number> {

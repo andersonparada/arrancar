@@ -119,7 +119,7 @@ describe('las accesorias de un origen', () => {
     await e.avisar(despues);
 
     const buscador = new BuscadorDelOrigen({
-      origenes: { vigentesDe: async () => e.partidasAutomaticas() },
+      origenes: { vigentesDe: async () => e.partidasAutomaticas(), vigentesDeVarios: async () => [] },
       pendientes: {
         porIds: async () => [alta, despues],
         conDato: async () => [],
@@ -145,7 +145,7 @@ describe('las accesorias de un origen', () => {
     );
 
     expect(e.partidasAutomaticas()).toHaveLength(2);
-    expect(partidas?.map((p) => p.instantanea().hechoEventoId)).toEqual([alta.id]);
+    expect(partidas?.principales.map((p) => p.instantanea().hechoEventoId)).toEqual([alta.id]);
   });
 });
 

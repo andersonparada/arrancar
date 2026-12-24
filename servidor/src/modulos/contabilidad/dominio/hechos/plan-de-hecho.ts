@@ -36,10 +36,25 @@ export interface LineaPlanificada {
   alternativa?: { rol: RolDeCuenta; llave?: string | null };
   /** La cuenta ya conocida (la que usó la partida de su origen o la que se deshace): no se busca por el rol. */
   cuentaId?: string;
+  /** Los documentos cuya partida corrige esta línea, en el orden en que se buscan (un recálculo de costo). */
+  corrigeA?: OrigenDePartida[];
+  /**
+   * Lo que la línea guarda cuando la cuenta ya es conocida y no es el `rol` de arriba (CT-ORI-m): los de la línea de
+   * donde salió. `null`: la original no guardaba ninguno.
+   */
+  funcion?: FuncionDeLinea | null;
+}
+
+/** El rol y la llave del enlace que dio la cuenta de una línea. */
+export interface FuncionDeLinea {
+  rol: RolDeCuenta;
+  llave: string | null;
 }
 
 export interface PartidaPlanificada {
   fechaDelHecho: string;
+  /** La partida no se asienta antes de esta fecha: la de la que corrige (CT-ORI-m). */
+  noAntesDe?: string;
   glosa: string;
   origen: OrigenDePartida;
   lineas: LineaPlanificada[];
@@ -65,7 +80,7 @@ export interface PartidaPlanificada {
    * Reclasificación cuyo Haber usa las cuentas que cargaron las líneas con esta marca (su descripción) en las partidas
    * vigentes del propio origen (`lineasDesdeElOrigen`).
    */
-  haberDelOrigen?: { marca: string };
+  haberDelOrigen?: ReclasificacionDeGasto;
   /** El Haber depende de dónde quedó contabilizado el documento de origen (costo asignado a Cultivos): lo decide el procesador. */
   segunElOrigen?: DependenciaDelOrigen;
   /** Lo pone quien completa la partida según el origen. */
@@ -76,6 +91,14 @@ export interface PartidaPlanificada {
   salidaDePuente?: SalidaDePuente;
   /** Deshace una salida de la puente: las líneas salen de la partida que hubo (CT-ORI-g). */
   inversaDe?: VueltaDePuente;
+}
+
+/** El gasto que un soporte o un acta mueve, y lo que se dice si quedó en la contabilidad de otro año (CT-ORI-m, H1). */
+export interface ReclasificacionDeGasto {
+  marca: string;
+  avisoDeEjercicioAnterior: AvisoDelHecho;
+  /** La del faltante o la pérdida: solo se usa si no hay partida que diga el año. */
+  fechaDelOrigen: string;
 }
 
 /** Qué cuentas cambian en la reversa de un documento anulado cuando ya no se puede cancelar (V-5). */

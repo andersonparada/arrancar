@@ -42,7 +42,10 @@ export function cuentaDeLaSalidaEspecial(causa: string | null | undefined): Cuen
 
 /** Un faltante sin soporte no usa la cuenta general: sin la suya va a las pérdidas no deducibles. */
 export function cuentaDelFaltante(conSoporte: boolean | null | undefined): Omit<LineaPlanificada, 'debe' | 'haber'> {
-  if (conSoporte) return { rol: 'faltantes_de_inventario', llave: 'con_soporte' };
+  if (conSoporte) {
+    const descripcion = MARCAS_DE_LINEA.faltanteConSoporte;
+    return { rol: 'faltantes_de_inventario', llave: 'con_soporte', descripcion };
+  }
   return {
     rol: 'faltantes_de_inventario',
     llave: 'sin_soporte',

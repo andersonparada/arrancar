@@ -8340,3 +8340,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cuenta bancaria guarda la ficha anterior. Migraciones `cuentas-por-pagar/0020`, `cuentas-por-liquidar/0004` y
   `activos-fijos/0020`. Quedan las dos variables de Planilla (`dias_por_mes` y `permitir_cobro_al_custodio`), antes del
   primer cliente (`docs/modulos/diseno-rls-de-core.md`, «SOP-1b: lo programado»).
+- **2026-12-24 — CT-ORI-m (lo ya contabilizado se corrige por la partida original).** Cada línea guarda su rol y su llave
+  (migración `contabilidad/0034`) y las correcciones salen de la cuenta que de verdad se usó, no de la enlazada hoy: IVA ya
+  declarado, notas, soportes y actas, gastos reclasificados, recálculos y lo recogido por la apertura. El cierre sigue
+  avisando del saldo de una cuenta que perdió su enlace. Queda por confirmar que la devolución o rebaja fechada antes que su
+  nota quede con la fecha de la nota (`docs/modulos/diseno-contabilidad.md`, «CT-ORI-m hecho»).

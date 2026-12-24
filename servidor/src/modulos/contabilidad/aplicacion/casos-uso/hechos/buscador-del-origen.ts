@@ -16,6 +16,12 @@ import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 const ESTADOS_DE_B: Array<string | null> = ['anterior_al_inicio', 'sin_partida'];
 const POR_RESOLVER: Array<string | null> = [null, 'pendiente', 'con_error'];
 
+/** Las partidas que dicen cuándo se reconoció (`principales`) y en qué cuentas quedó (`todas`). */
+export interface PartidasDelOrigen {
+  principales: Partida[];
+  todas: Partida[];
+}
+
 export interface HechoQueDepende {
   evento: EventoParaRegla;
   contexto: ContextoDeReglas;
@@ -33,14 +39,17 @@ export class BuscadorDelOrigen {
    * @returns las partidas vigentes, o `null` si la apertura recogió el origen o nunca se reconoció.
    * @throws OrigenPorContabilizar si todavía no se contabiliza.
    */
-  async partidas(segun: DependenciaDelOrigen, hecho: HechoQueDepende): Promise<Partida[] | null> {
+  async partidas(segun: DependenciaDelOrigen, hecho: HechoQueDepende): Promise<PartidasDelOrigen | null> {
     // La que quitó lo recogido por la apertura no es el alta de nada.
     const todas = await this.dependencias.origenes.vigentesDe(segun.origen);
     const vigentes = todas.filter((partida) => !partida.instantanea().deLoRecogido);
     const cambio = await this.cambioPrevio(segun, hecho.evento);
-    if (cambio) return this.delCambio(cambio, { vigentes, evento: hecho.evento });
+    if (cambio) {
+      const delCambio = this.delCambio(cambio, { vigentes, evento: hecho.evento });
+      return delCambio && { principales: delCambio, todas: delCambio };
+    }
     const principales = await this.sinAccesorias(segun.origen, { vigentes, contexto: hecho.contexto });
-    if (principales.length > 0) return principales;
+    if (principales.length > 0) return { principales, todas: vigentes };
     const altas = await this.altasDelOrigen(segun, hecho.contexto);
     if (!altas.some((alta) => ESTADOS_DE_B.includes(alta.estado))) this.exigirResueltos(altas, hecho.evento);
     return null;
@@ -69,6 +78,13 @@ export class BuscadorDelOrigen {
     if (propias.length > 0) return propias;
     this.exigirResueltos([cambio], evento);
     return null;
+  }
+
+  /** Las vigentes que son el alta del documento, sin las accesorias ni las de lo recogido. */
+  async principales(origen: OrigenDePartida, contexto: ContextoDeReglas): Promise<Partida[]> {
+    const todas = await this.dependencias.origenes.vigentesDe(origen);
+    const vigentes = todas.filter((partida) => !partida.instantanea().deLoRecogido);
+    return this.sinAccesorias(origen, { vigentes, contexto });
   }
 
   /** Sin las partidas cuyo evento las planea como accesorias de este origen (se vuelve a planear cada evento). */

@@ -1,5 +1,4 @@
 import { AltaPorContabilizar, OrigenPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
-import { HistoriaDeLaLinea } from '../../../dominio/hechos/historia-de-la-linea.js';
 import { registraLaSalida } from '../../../dominio/hechos/movimientos-de-la-linea.js';
 import type { EventoParaRegla, PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { VueltaDePuente } from '../../../dominio/hechos/salidas-de-la-puente.js';
@@ -7,8 +6,7 @@ import type { Partida } from '../../../dominio/partida.js';
 import type { EventoConEstado } from '../../puertos/puertos-de-hechos.js';
 import { BuscadorDelOrigen } from './buscador-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
-import { LectorDeHistoria } from './lector-de-historia.js';
-import { lineasAlReves, type LoQueSeConserva } from './lineas-al-reves.js';
+import { lineasAlReves } from './lineas-al-reves.js';
 import { despuesDeArmar } from '../../../dominio/hechos/momento-de-la-apertura.js';
 import { laMayor, type Hecho, type Resuelta } from './salida-resuelta.js';
 import { costoManualAnterior, type Vuelta } from './vuelta-de-costo-manual.js';
@@ -28,11 +26,9 @@ const sinPartida = { omitida: 'sin_partida' } as const;
  */
 export class InversorDeSalida {
   private readonly buscador: BuscadorDelOrigen;
-  private readonly historia: LectorDeHistoria;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
     this.buscador = new BuscadorDelOrigen(dependencias);
-    this.historia = new LectorDeHistoria(dependencias);
   }
 
   /** @throws AltaPorContabilizar si la salida o la compra todavía no se contabilizan. */
@@ -63,9 +59,10 @@ export class InversorDeSalida {
   }
 
   /** Las partidas de la compra; `null` si la recogió la apertura. */
-  private partidasDeLaCompra({ inversa, hecho }: Vuelta): Promise<Partida[] | null> {
+  private async partidasDeLaCompra({ inversa, hecho }: Vuelta): Promise<Partida[] | null> {
     const origen = { modulo: RECURSO_DE_DOCUMENTOS_DE_COMPRA, documentoId: inversa.compra!.documentoId };
-    return this.buscador.partidas({ origen, ejercicioAnterior: [], recogidoPorLaApertura: [] }, hecho);
+    const halladas = await this.buscador.partidas({ origen, ejercicioAnterior: [], recogidoPorLaApertura: [] }, hecho);
+    return halladas?.principales ?? null;
   }
 
   private async alReves(
@@ -75,29 +72,17 @@ export class InversorDeSalida {
     const { plan, inversa } = vuelta;
     const dia = await this.dependencias.calendario.primerDiaAbierto(plan.fechaDelHecho);
     const deOtro = partida.ejercicio !== Number(dia.slice(0, 4));
-    const conserva = deOtro ? await this.queSeConserva(vuelta, evento) : null;
+    const conserva = deOtro && (await this.conserva(vuelta, evento));
     const lado = inversa.compra ? inversa.lado : 'ambos';
     const lineas = await lineasAlReves(this.dependencias, { partida, lado, conserva });
     return { partida: { ...plan, lineas } };
   }
 
-  /** De otro ejercicio: la transitoria entera se conserva; si no, lo que ya estaba en ajustes. */
-  private async queSeConserva(vuelta: Vuelta, { evento }: EventoConEstado): Promise<LoQueSeConserva | null> {
-    const { inversa, hecho } = vuelta;
+  /** De otro ejercicio se conservan las cuentas, salvo en la transitoria de lo que recogió la apertura. */
+  private async conserva(vuelta: Vuelta, { evento }: EventoConEstado): Promise<boolean> {
     const { causa } = evento.datos as { causa?: string | null };
-    if (causa === 'saldos_iniciales') return null;
-    const { compra, clave } = inversa;
-    if (!compra) return { ajustes: 0 };
-    const partidas = await this.partidasDeLaCompra(vuelta);
-    if (!partidas) return null;
-    const movimientos = await this.historia.movimientos({
-      lineaId: compra.lineaId,
-      hasta: hecho.evento,
-      compraRecogida: false,
-    });
-    const ejercicio = Math.min(...partidas.map((partida) => partida.ejercicio));
-    const historia = HistoriaDeLaLinea.de({ ejercicio, esNota: compra.esNota }, movimientos);
-    return { ajustes: Math.abs(historia.salida(clave)?.ajustes ?? 0) };
+    if (causa === 'saldos_iniciales') return false;
+    return !vuelta.inversa.compra || (await this.partidasDeLaCompra(vuelta)) !== null;
   }
 
   /** Filas 3 a 7 de «La vuelta»: la salida no tiene partida. */

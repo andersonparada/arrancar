@@ -11,6 +11,7 @@ import type { Anulando } from './anulacion-de-lo-recogido.js';
 import type { AnulacionDeLoRecogidoPorRevisar } from '../../../dominio/hechos/errores-de-hechos.js';
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
+import { CuentasDeLaApertura } from './cuentas-de-la-apertura.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
 import { esLaNotaNuevaDe } from './lo-posterior-de-la-nota.js';
 import { vigentesDelMomento } from './partidas-del-momento.js';
@@ -42,10 +43,12 @@ const laMayor = (fechas: readonly string[]): string => fechas.reduce((mayor, una
 export class AsentadorDeContraria {
   private readonly cancelador: CanceladorDePartidas;
   private readonly generador: GeneradorDePartida;
+  private readonly apertura: CuentasDeLaApertura;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
     this.cancelador = new CanceladorDePartidas(dependencias);
     this.generador = new GeneradorDePartida(dependencias);
+    this.apertura = new CuentasDeLaApertura(dependencias);
   }
 
   /**
@@ -61,7 +64,9 @@ export class AsentadorDeContraria {
     await this.reversar(operador, { anulando, partidas: anteriores });
     // Una anulación que llega en dos eventos deja una sola contraria.
     if (anteriores.length < vigentes.length) return true;
-    const lineas = await this.lineas(anulando, contraria);
+    const deLaContraria = await this.lineas(anulando, contraria);
+    const apertura = { empresaId: operador.empresaId, destino: contraria.destino };
+    const lineas = await this.apertura.completar(deLaContraria, apertura);
     if (lineas.length === 0) return false;
     const plan = {
       fechaDelHecho: laMayor([anulando.fecha, ...anteriores.map((partida) => partida.fecha)]),

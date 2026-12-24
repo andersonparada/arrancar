@@ -32,8 +32,15 @@ export async function armarEscenarioDeCostoAsignado() {
   return { e, cuentas, armarAperturaEn, haberDelCosto };
 }
 
+/** La compra cuyo costo se asigna: su IVA es todo no acreditable, como dice `asignado`. */
+const lineasConIvaNoAcreditable = () => [{ ...datosDeFactura().lineas[0]!, ivaNoAcreditableCentavos: 12_000 }];
+
 export const factura = (cambios: Record<string, unknown> = {}) =>
-  eventoRegistrado('libro-de-compras.documento_registrado', datosDeFactura(cambios), 2);
+  eventoRegistrado(
+    'libro-de-compras.documento_registrado',
+    datosDeFactura({ lineas: lineasConIvaNoAcreditable(), ...cambios }),
+    2,
+  );
 
 export const nota = (cambios: Record<string, unknown> = {}) => ({
   empresaId: 'e',

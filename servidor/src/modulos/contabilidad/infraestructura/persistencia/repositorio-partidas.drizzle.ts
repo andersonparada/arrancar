@@ -24,6 +24,26 @@ export class RepositorioPartidasDrizzle implements RepositorioPartidas {
     return this.leer(id, true);
   }
 
+  /** Varias a la vez, bloqueadas, en dos consultas; en el orden pedido. */
+  async buscarVariasParaCambiar(ids: readonly string[]): Promise<Partida[]> {
+    if (ids.length === 0) return [];
+    const valores = [...ids];
+    const filas = await transaccionEnCurso().select().from(partidas).where(inArray(partidas.id, valores)).for('update');
+    const lineas = await transaccionEnCurso()
+      .select()
+      .from(lineasDePartida)
+      .where(inArray(lineasDePartida.partidaId, valores));
+    const porId = new Map(filas.map((fila) => [fila.id, fila]));
+    return valores.flatMap((id) => {
+      const fila = porId.get(id);
+      if (!fila) return [];
+      return mapeadorDePartida.aEntidad(
+        fila,
+        lineas.filter((linea) => linea.partidaId === id),
+      );
+    });
+  }
+
   async agregar(partida: Partida): Promise<void> {
     await transaccionEnCurso().insert(partidas).values(mapeadorDePartida.aFila(partida));
     await this.insertarLineas(partida);

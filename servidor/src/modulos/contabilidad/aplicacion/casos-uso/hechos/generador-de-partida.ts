@@ -6,6 +6,7 @@ import { ContabilizadorDePartida } from '../partidas/contabilizador-de-partida.j
 import { compensarLineas } from '../../../dominio/hechos/compensar-lineas.js';
 import { ArmadorDeLineas } from './armador-de-lineas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
+import { laMayor } from './salida-resuelta.js';
 
 /** Lo que se comparte entre las partidas de un mismo evento: cada enlace y cada día abierto se buscan una vez. */
 interface Compartido {
@@ -58,7 +59,7 @@ export class GeneradorDePartida {
     return partidaAutomatica({
       empresaId: operador.empresaId,
       hechoEventoId: eventoId,
-      fecha: await this.diaAbierto(plan.fechaDelHecho, compartido),
+      fecha: await this.diaAbierto(laMayor(plan.fechaDelHecho, plan.noAntesDe ?? ''), compartido),
       fechaDelHecho: plan.fechaDelHecho,
       glosa: plan.glosa,
       origen: plan.origen,

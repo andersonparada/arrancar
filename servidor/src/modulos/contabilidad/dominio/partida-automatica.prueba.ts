@@ -13,10 +13,24 @@ const linea = (cambios: Partial<LineaSinNumerar>): LineaSinNumerar => ({
   cuentaBancariaId: null,
   activoId: null,
   documentoId: null,
+  rol: null,
+  llave: null,
   ...cambios,
 });
 
 describe('consolidar las líneas de una partida automática', () => {
+  it('dos conceptos de la misma cuenta quedan en dos líneas y el total no cambia (CT-ORI-m)', () => {
+    const lineas = consolidarLineas([
+      linea({ debe: 30_000, rol: 'gasto_por_concepto', llave: 'uno' }),
+      linea({ debe: 20_000, rol: 'gasto_por_concepto', llave: 'dos' }),
+    ]);
+
+    expect(lineas.map(({ debe, llave }) => [debe, llave])).toEqual([
+      [30_000, 'uno'],
+      [20_000, 'dos'],
+    ]);
+  });
+
   it('junta las que son de la misma cuenta, tercero y lado, y descarta las de monto cero', () => {
     const lineas = consolidarLineas([
       linea({ debe: 100 }),

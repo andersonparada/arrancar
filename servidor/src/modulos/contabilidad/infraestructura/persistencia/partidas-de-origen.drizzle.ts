@@ -1,5 +1,5 @@
 import { alias } from 'drizzle-orm/pg-core';
-import { and, asc, eq, isNull, ne, notExists } from 'drizzle-orm';
+import { and, asc, eq, isNull, ne, notExists, or } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PartidasDeOrigen } from '../../aplicacion/puertos/puertos-de-hechos.js';
 import type { OrigenDePartida } from '../../dominio/hechos/plan-de-hecho.js';
@@ -8,20 +8,28 @@ import { Identificador } from '../../../core/compartido/dominio/identificador.js
 import { partidas } from './partidas.tablas.js';
 import { RepositorioPartidasDrizzle } from './repositorio-partidas.drizzle.js';
 
+const esDe = ({ modulo, documentoId }: OrigenDePartida) =>
+  and(eq(partidas.origenModulo, modulo), eq(partidas.origenDocumentoId, documentoId));
+
 /** La tabla tiene seguridad por empresa (RLS): solo se ven las partidas de la empresa activa. */
 export class PartidasDeOrigenDrizzle implements PartidasDeOrigen {
   constructor(private readonly repositorio = new RepositorioPartidasDrizzle()) {}
 
+  async vigentesDeVarios(origenes: readonly OrigenDePartida[]): Promise<Partida[]> {
+    if (origenes.length === 0) return [];
+    return this.repositorio.buscarVariasParaCambiar(await this.idsVigentes(origenes));
+  }
+
   async vigentesDe(origen: OrigenDePartida): Promise<Partida[]> {
     const encontradas: Partida[] = [];
-    for (const id of await this.idsVigentes(origen)) {
+    for (const id of await this.idsVigentes([origen])) {
       const partida = await this.repositorio.buscarParaCambiar(Identificador.desde(id) as PartidaId);
       if (partida) encontradas.push(partida);
     }
     return encontradas;
   }
 
-  private async idsVigentes(origen: OrigenDePartida): Promise<string[]> {
+  private async idsVigentes(origenes: readonly OrigenDePartida[]): Promise<string[]> {
     const reversa = alias(partidas, 'reversa');
     const sinReversa = transaccionEnCurso()
       .select({ uno: reversa.id })
@@ -32,8 +40,7 @@ export class PartidasDeOrigenDrizzle implements PartidasDeOrigen {
       .from(partidas)
       .where(
         and(
-          eq(partidas.origenModulo, origen.modulo),
-          eq(partidas.origenDocumentoId, origen.documentoId),
+          or(...origenes.map(esDe)),
           eq(partidas.estado, 'contabilizada'),
           isNull(partidas.reversaDeId),
           notExists(sinReversa),

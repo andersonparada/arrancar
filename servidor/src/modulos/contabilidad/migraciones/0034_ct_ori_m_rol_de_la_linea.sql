@@ -1,0 +1,4 @@
+ALTER TABLE "contabilidad"."lineas_de_partida" ADD COLUMN "rol" text;--> statement-breakpoint
+ALTER TABLE "contabilidad"."lineas_de_partida" ADD COLUMN "llave" text;--> statement-breakpoint
+ALTER TABLE "contabilidad"."lineas_de_partida" ADD CONSTRAINT "lineas_de_partida_llave_con_rol" CHECK ("contabilidad"."lineas_de_partida"."llave" is null or "contabilidad"."lineas_de_partida"."rol" is not null);--> statement-breakpoint
+ALTER TABLE "contabilidad"."lineas_de_partida" ADD CONSTRAINT "lineas_de_partida_rol_y_llave_llenos" CHECK ("contabilidad"."lineas_de_partida"."rol" <> '' and "contabilidad"."lineas_de_partida"."llave" <> '');

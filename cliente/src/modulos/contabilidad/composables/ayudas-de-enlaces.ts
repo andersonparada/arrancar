@@ -32,3 +32,19 @@ export const AYUDA_DE_LLAVE: Partial<Record<string, string>> = {
   'costos_manuales_de_activos|desmantelamiento': 'La provisión.',
   'costos_manuales_de_activos|otra': 'La que indique su contador.',
 };
+
+/** Las cuentas de paso: su saldo pendiente no se traslada solo al cambiarlas. */
+const DE_PASO = new Set([
+  'puente_de_apertura',
+  'apertura_por_regularizar',
+  'retenciones_de_apertura',
+  'puente_compras_de_inventario',
+  'puente_compras_de_activos',
+]);
+
+/** Lo que conviene saber de la cuenta que se cambia o se quita de un rol (CT-ORI-m, H6 y H9). */
+export function avisoDeLaCuentaAnterior(rol: string, cuenta: { codigo: string; nombre: string }): string {
+  const correcciones = ` Las correcciones de lo ya contabilizado pueden seguir usando la cuenta ${cuenta.codigo} ${cuenta.nombre}.`;
+  if (!DE_PASO.has(rol)) return correcciones;
+  return `${correcciones} Si la cuenta anterior tiene saldo pendiente, trasládelo a la nueva con una partida: el cierre podría dejar de avisarlo.`;
+}

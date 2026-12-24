@@ -80,7 +80,9 @@ describe('el acta de una pérdida', () => {
     expect(texto(nueva)).toMatch(/no quitar/);
     expect(texto(nueva)).not.toMatch(/reclasifica|ISR/);
     expect(texto(conSoporte)).toMatch(/se reclasifica en este año.*puede no servir para el ISR/);
-    expect(texto(conSoporte, '2027-01-01')).toMatch(/es de 2026: la contabilidad de este año no cambia.*ISR/);
+    expect(texto(conSoporte, '2027-01-01')).toMatch(
+      /es de 2026: avise a su contador.*rectificar.*la de este año no cambia.*ISR/,
+    );
     const conActa = actaNueva(perdida({ tieneActa: true, soporte: 'denuncia' }), true);
     expect(texto({ ...conActa, soporte: 'acta_notarial' })).toMatch(/no se borra/);
     expect(texto({ ...conActa, soporte: 'acta_notarial' })).not.toMatch(/reclasifica/);

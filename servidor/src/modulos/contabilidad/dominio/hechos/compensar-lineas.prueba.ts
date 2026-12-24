@@ -13,9 +13,21 @@ const linea = (cuentaId: string, debe: number, haber: number): LineaSinNumerar =
   cuentaBancariaId: null,
   activoId: null,
   documentoId: null,
+  rol: null,
+  llave: null,
 });
 
 describe('compensarLineas', () => {
+  it('entre dos conceptos de la misma cuenta no queda partida; la línea neta conserva el del lado que queda', () => {
+    const concepto = (llave: string, debe: number, haber: number) =>
+      ({ ...linea('gasto', debe, haber), rol: 'gasto_por_concepto', llave }) as const;
+
+    expect(compensarLineas([concepto('uno', 0, 500), concepto('dos', 500, 0)])).toEqual([]);
+    expect(compensarLineas([concepto('uno', 0, 500), concepto('dos', 200, 0)])).toMatchObject([
+      { haber: 300, llave: 'uno' },
+    ]);
+  });
+
   it('dos conceptos que van a la misma cuenta no dejan nada', () => {
     expect(compensarLineas([linea('gasto', 0, 500), linea('gasto', 500, 0)])).toEqual([]);
   });
