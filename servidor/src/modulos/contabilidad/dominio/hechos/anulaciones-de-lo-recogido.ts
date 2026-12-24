@@ -114,6 +114,8 @@ export const ALTAS_QUE_SE_ANULAN: readonly AltaQueSeAnula[] = [
     llave: 'transferenciaId',
     soloSi: { dato: 'forma', valor: 'con_inverso' },
   },
+  // Cultivos cuenta la labor hasta que se anula; la anterior al inicio de la empresa la olvida y no se asienta nada.
+  { alta: 'cultivos.jornales_devengados', anulacion: 'cultivos.jornales_anulados', llave: 'laborId' },
   {
     alta: 'libro-de-compras.documento_registrado',
     anulacion: 'libro-de-compras.documento_anulado',

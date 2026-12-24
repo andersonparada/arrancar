@@ -24,6 +24,7 @@ const ALTAS_DE_CADA_ANULACION: Record<string, readonly string[]> = {
   'cuentas-por-pagar.retiro_reabierto': ['cuentas-por-pagar.retiro_liquidado'],
   'caja-chica.comprobante_quitado': ['caja-chica.comprobante_asignado'],
   'cuentas-por-liquidar.gasto_quitado': ['cuentas-por-liquidar.gasto_asignado'],
+  'cultivos.jornales_anulados': ['cultivos.jornales_devengados'],
   'inventarios.documento_anulado': ['inventarios.entrada_registrada'],
 };
 

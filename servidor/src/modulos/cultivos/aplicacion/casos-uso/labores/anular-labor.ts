@@ -70,9 +70,10 @@ export class AnularLabor {
       montoCentavos: -labor.totalCentavos,
       esReversa: true,
     });
-    await publicarAnulacion(
-      this.dependencias,
-      datosDeEventoDeJornales({ empresaId: operador.empresaId, ciclo, labor, fecha }),
-    );
+    const inicio = await this.dependencias.fechaDeInicio.obtener(operador);
+    await publicarAnulacion(this.dependencias, {
+      ...datosDeEventoDeJornales({ empresaId: operador.empresaId, ciclo, labor, fecha }),
+      anteriorAlInicio: inicio !== null && labor.instantanea().fecha < inicio,
+    });
   }
 }
