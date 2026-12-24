@@ -150,7 +150,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     **Unidos en `union-c` (19:12):** ARC-1, PL-DIA-6b, 8a y 8b, CU-7h y PL-8b con PL-8f-B. Migraciones: Planilla hasta la `0122`, Cultivos hasta la `0076`. Falta verlos en el navegador.
     **PL-DIA-8c, nuevo (sin él, la mano de obra completada sigue «incompleta»):** recalcular el costo estimado al completar un precio, una cantidad o una revisión.
     **Nuevos, antes del primer cliente con Planilla:** PL-8h (un finiquito por relación, en lote) y PL-10e (rehacer un finiquito con el mes del IGSS presentado); `diseno-planilla.md` §40.
-    **Publicado en main (2026-12-23, 20:21), suite s49 en verde** (servidor 23,183 pruebas, 4 omitidas; cliente 6,834; generador 55; 46 min): hasta PL-DIA-8c, commit `b574933d`. PL-DIA-9 y los diseños de CXC-DG y SOP-1 van en la siguiente.
+    **Publicado en main (2026-12-23, 22:15), suite s50 en verde** (servidor 23,427 pruebas, 4 omitidas; cliente 6,873; generador 55; 40 min): commit `9dafd065`, con PL-DIA-9, CXC-6d A a D, CXC-DG-B, SOP-1, CT-ORI-h2, h3 e i. CXC-DG-A, PL-DIA-10 y DEMO van en la siguiente.
     **LISTA DE LA DEMO, con nombres (2026-12-23, 18:15).** Es la que manda; se tacha aquí:
     - *Cuadrilla (1):* PL-DIA-10b (corregir lo que encontró la segunda medición, estudio 13, y volver a medir). 7b, 8c (Planilla `0123` y `0124`), 9 y 10 (`0125`), unidos el 2026-12-23; falta un teléfono real y un caporal.
     - *Antes de cualquier cliente (2):* CXC-5d y CXC-6d E y F (en marcha; CXC-6d A a D unido). Unidos también CXC-DG-B (Ventas y cobros `0032` a `0034`, core `0044` y `0045`), CXC-DG-A (`0035` a `0037`), CT-ORI-h1, h2, h3, CT-ORI-i y SOP-1 (2026-12-23).
