@@ -171,14 +171,12 @@ describe('terminar y autorizar', () => {
     await expect(entorno.casos.autorizar.ejecutar(operador, conciliacion.id)).rejects.toThrow(AutorizaQuienElaboro);
   });
 
-  it('el superacceso (soporte) sí puede autorizar lo que él mismo elaboró', async () => {
+  it('el superacceso (soporte) tampoco autoriza lo que él mismo elaboró', async () => {
     const soporte = { ...operador, esSuperacceso: true };
     const conciliacion = await entorno.casos.iniciar.ejecutar(soporte, inicio());
     await terminarConSaldo(entorno.casos, soporte, conciliacion.id);
 
-    const autorizada = await entorno.casos.autorizar.ejecutar(soporte, conciliacion.id);
-
-    expect(autorizada.estado).toBe('autorizada');
+    await expect(entorno.casos.autorizar.ejecutar(soporte, conciliacion.id)).rejects.toThrow(AutorizaQuienElaboro);
   });
 
   it('otra persona sí la puede autorizar: congela la foto y queda autorizada', async () => {

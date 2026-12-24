@@ -32,7 +32,7 @@ export class AutorizarConciliacion {
 
   /**
    * @throws ConciliacionNoEstaElaborada si no está elaborada.
-   * @throws AutorizaQuienElaboro si autoriza quien la elaboró (el superacceso sí puede).
+   * @throws AutorizaQuienElaboro si autoriza quien la elaboró.
    */
   ejecutar(operador: Operador, conciliacionId: string): Promise<ConciliacionDto> {
     const { unidadDeTrabajo, repositorio } = this.dependencias;

@@ -117,7 +117,11 @@ describe('soporte y las solicitudes de pago', () => {
     const soporte = await soporteEn(entorno, e.e.cuenta.empresaId);
 
     esperarNoOpera(await soporte.post(`${ruta}/rechazar`, { motivo: 'No corresponde' }));
-    expect((await e.aprobador.get(ruta)).cuerpo.estado).toBe('solicitada');
+    expect((await soporte.get(ruta)).cuerpo).toMatchObject({
+      estado: 'solicitada',
+      puedeRechazar: false,
+      puedeCancelar: false,
+    });
 
     const rechazo = await e.aprobador.post(`${ruta}/rechazar`, { motivo: 'No corresponde' });
     expect(rechazo.estado, JSON.stringify(rechazo.cuerpo)).toBeLessThan(300);

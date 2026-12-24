@@ -4,7 +4,7 @@ import type { DependenciasDeResolucion } from './dependencias-de-resolucion.js';
 
 /**
  * Rechaza una solicitud pendiente, con su motivo. Quien tiene `bancos.solicitudes.aprobar` puede rechazar aunque otro
- * aprobador ya haya aprobado (de dos niveles, falta una); el superacceso también, porque rechazar reduce el riesgo.
+ * aprobador ya haya aprobado (de dos niveles, falta una). Soporte no rechaza: la ruta se le niega (SOP-1).
  */
 export class RechazarSolicitud {
   constructor(private readonly dependencias: DependenciasDeResolucion) {}

@@ -25,7 +25,7 @@ export class CrearConcepto {
     opciones: OpcionesDeConcepto = {},
   ): Promise<ConceptoDto> {
     const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
-    exigirQuienAprueba(solicitud.pideAprobacion === false, opciones);
+    exigirQuienAprueba(solicitud.pideAprobacion === false, operador, opciones);
     const concepto = Concepto.crear(Identificador.desde(operador.empresaId), datosDeConcepto(solicitud));
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await this.sembrar.ejecutar(operador);

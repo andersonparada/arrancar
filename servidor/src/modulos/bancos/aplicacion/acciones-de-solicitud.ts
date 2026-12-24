@@ -15,11 +15,11 @@ export const PERMISO_POR_TIPO: Record<TipoDeAprobacion, string> = {
 /** Si quien pregunta tiene el permiso (lo arma la capa http con los permisos de su sesión). */
 export type PuedeHacer = (permiso: string) => boolean;
 
-/** Aprobar: otra persona (no el superacceso, no quien la pidió, no quien ya aprobó) con el permiso. */
+/** Aprobar: otra persona (no quien la pidió, no quien ya aprobó) con el permiso. */
 function puedeAprobar(solicitud: SolicitudDetalladaDto, operador: Operador, puede: PuedeHacer): boolean {
   if (solicitud.estado !== 'solicitada' || !puede(PERMISO_DE_APROBAR)) return false;
   const yaAprobo = solicitud.aprobaciones.some((aprobacion) => aprobacion.usuarioId === operador.usuarioId);
-  return !operador.esSuperacceso && solicitud.solicitadaPor !== operador.usuarioId && !yaAprobo;
+  return solicitud.solicitadaPor !== operador.usuarioId && !yaAprobo;
 }
 
 /** La referencia del banco se registra (o se corrige) en las notas y transferencias aprobadas que siguen vigentes. */
@@ -27,6 +27,13 @@ function puedeRegistrarReferencia(solicitud: SolicitudDetalladaDto, puede: Puede
   const esDeReferencia = solicitud.estado === 'aprobada' && solicitud.tipo !== 'cheque';
   return esDeReferencia && !solicitud.movimientoAnulado && puede(PERMISO_DE_LA_REFERENCIA);
 }
+
+const SIN_ACCIONES: AccionesDeSolicitud = {
+  puedeAprobar: false,
+  puedeRechazar: false,
+  puedeCancelar: false,
+  puedeRegistrarReferencia: false,
+};
 
 /**
  * Qué puede hacer con la solicitud quien la mira. Es la misma regla que valida cada caso de uso: la pantalla solo la
@@ -37,6 +44,8 @@ export function accionesDeSolicitud(
   operador: Operador,
   puede: PuedeHacer,
 ): AccionesDeSolicitud {
+  // Soporte no resuelve solicitudes (SOP-1): no se le ofrece ningún botón, aunque al mirar tenga los permisos.
+  if (operador.esSuperacceso) return SIN_ACCIONES;
   const pendiente = solicitud.estado === 'solicitada';
   const esQuienLaPidio = solicitud.solicitadaPor === operador.usuarioId;
   return {

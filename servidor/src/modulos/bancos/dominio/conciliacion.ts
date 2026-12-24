@@ -34,10 +34,9 @@ export interface FotoDelCalculo {
   totalCuotasPorFacturar?: string | null;
 }
 
-/** Quien autoriza: el superacceso no queda sujeto a la separación de funciones. */
+/** Quien autoriza: nadie queda fuera de la separación de funciones. */
 export interface QuienAutoriza {
   usuarioId: string;
-  esSuperacceso: boolean;
 }
 
 export interface PropiedadesDeConciliacion extends DatosDeConciliacion {
@@ -225,14 +224,13 @@ export class Conciliacion extends Entidad<ConciliacionId> {
   /**
    * Congela la foto del cálculo y bloquea el mes.
    * @throws ConciliacionNoEstaElaborada si no está elaborada.
-   * @throws AutorizaQuienElaboro si autoriza quien la elaboró, salvo que sea de
-   *   superacceso (soporte), que puede hacerlo todo.
+   * @throws AutorizaQuienElaboro si autoriza quien la elaboró, sea quien sea.
    * @throws FaltaElSaldoDelEstadoDeCuenta si no tiene saldo transcrito (una previa se devuelve).
    * @throws SaldoDelEstadoDeCuentaNoCoincide si el saldo difiere del calculado de la foto.
    */
-  autorizar({ usuarioId, esSuperacceso }: QuienAutoriza, foto: FotoDelCalculo): void {
+  autorizar({ usuarioId }: QuienAutoriza, foto: FotoDelCalculo): void {
     this.exigirElaborada();
-    if (!esSuperacceso && this.propiedades.elaboradaPor === usuarioId) throw new AutorizaQuienElaboro();
+    if (this.propiedades.elaboradaPor === usuarioId) throw new AutorizaQuienElaboro();
     const { saldoEstadoDeCuenta, previaAlSaldoTranscrito } = this.propiedades;
     exigirSaldoQueCoincide(saldoEstadoDeCuenta, foto.saldoCalculadoEstadoDeCuenta, previaAlSaldoTranscrito);
     this.propiedades = {

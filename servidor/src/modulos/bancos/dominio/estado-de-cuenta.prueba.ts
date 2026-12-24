@@ -90,7 +90,7 @@ describe('Conciliacion y el saldo del estado de cuenta', () => {
   });
 
   it('autorizar compara el saldo con la foto', () => {
-    const quien = { usuarioId: 'otro', esSuperacceso: false };
+    const quien = { usuarioId: 'otro' };
     expect(() => elaborada('9.00').autorizar(quien, foto('10.00'))).toThrow(SaldoDelEstadoDeCuentaNoCoincide);
     const buena = elaborada('10.00');
     buena.autorizar(quien, foto('10.00'));
@@ -99,7 +99,7 @@ describe('Conciliacion y el saldo del estado de cuenta', () => {
 
   it('una elaborada previa no se autoriza (se devuelve) y al devolver sigue el flujo nuevo', () => {
     const previa = elaborada(null, true);
-    const quien = { usuarioId: 'otro', esSuperacceso: false };
+    const quien = { usuarioId: 'otro' };
     expect(() => previa.autorizar(quien, foto('10.00'))).toThrow(/Devuélvala/);
     previa.devolver();
     expect(previa.instantanea().previaAlSaldoTranscrito).toBe(false);
@@ -142,7 +142,7 @@ describe('el archivo del estado de cuenta en la conciliación', () => {
   });
 
   it('autorizar no revisa el archivo (la variable se revisa solo al terminar)', () => {
-    const quien = { usuarioId: 'otro', esSuperacceso: false };
+    const quien = { usuarioId: 'otro' };
     const buena = elaborada('10.00');
     expect(buena.instantanea().estadoDeCuentaArchivoId).toBeNull();
     buena.autorizar(quien, foto('10.00'));

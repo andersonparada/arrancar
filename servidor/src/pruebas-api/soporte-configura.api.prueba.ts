@@ -26,8 +26,8 @@ describe('soporte configura', () => {
       nivel: 'empresa',
       valor: 100,
     });
-    const concepto = await soporte.post('/api/bancos/conceptos', {
-      nombre: 'Concepto de soporte',
+    const nuevo = (nombre: string, pideAprobacion: boolean) => ({
+      nombre,
       aplicaA: 'ambos',
       actividadDeFlujo: 'operacion',
       grupoDeFlujo: null,
@@ -35,12 +35,27 @@ describe('soporte configura', () => {
       pideDatosDeIntereses: false,
       admiteFactura: false,
       activo: true,
+      pideAprobacion,
     });
+    const concepto = await soporte.post('/api/bancos/conceptos', nuevo('Concepto de soporte', true));
+    const sinPedirla = await soporte.post('/api/bancos/conceptos', nuevo('Sin aprobación', false));
+    const cambiado = await soporte.put(
+      `/api/bancos/conceptos/${concepto.cuerpo.id}`,
+      nuevo('Concepto de soporte', false),
+    );
     const sinMotivo = await soporte.put(empresa, datos(nitValido('4100002')));
     const corregido = await soporte.put(empresa, datos(nitValido('4100002'), { motivoDelNit: 'Mal escrito' }));
 
     expect(variable.estado, JSON.stringify(variable.cuerpo)).toBe(204);
     expect(concepto.estado, JSON.stringify(concepto.cuerpo)).toBe(201);
+    esperarNoOpera(sinPedirla);
+    esperarNoOpera(cambiado);
+    const conceptos = await consultar<{ nombre: string; pide_aprobacion: boolean }>(
+      `select nombre, pide_aprobacion from bancos.conceptos
+        where empresa_id = $1 and nombre in ('Concepto de soporte', 'Sin aprobación')`,
+      [cuenta.empresaId],
+    );
+    expect(conceptos).toEqual([{ nombre: 'Concepto de soporte', pide_aprobacion: true }]);
     expect(sinMotivo.estado, JSON.stringify(sinMotivo.cuerpo)).toBe(400);
     expect(corregido.estado, JSON.stringify(corregido.cuerpo)).toBe(200);
     const [rastro] = await consultar<{ n: number }>(

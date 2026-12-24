@@ -28,7 +28,7 @@ export class ActualizarConcepto {
       const anterior = await consultas.obtener(conceptoId);
       const cambiaLaAprobacion =
         solicitud.pideAprobacion !== undefined && solicitud.pideAprobacion !== anterior.pideAprobacion;
-      exigirQuienAprueba(cambiaLaAprobacion, opciones);
+      exigirQuienAprueba(cambiaLaAprobacion, operador, opciones);
       concepto.cambiarDatos(datosDeConcepto(solicitud));
       await repositorio.guardar(concepto);
       await this.auditar(anterior, { conceptoId, solicitud, cambiaLaAprobacion });

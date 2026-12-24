@@ -60,6 +60,14 @@ describe('si un concepto pide aprobación', () => {
     expect(creado.pideAprobacion).toBe(false);
   });
 
+  it('soporte no decide que un concepto no pida aprobación, ni con el permiso (SOP-1)', async () => {
+    const soporte = { ...operador, esSuperacceso: true };
+
+    const creacion = crear.ejecutar(soporte, solicitud({ pideAprobacion: false }), QUIEN_APRUEBA);
+
+    await expect(creacion).rejects.toMatchObject({ codigo: 'superacceso_no_opera' });
+  });
+
   it('editar sin tocarla la conserva, aunque el editor no pueda aprobar', async () => {
     const creado = await crear.ejecutar(operador, solicitud({ pideAprobacion: false }), QUIEN_APRUEBA);
 
