@@ -24,6 +24,23 @@ const lineaDeProveedor = (saldo: SaldoDeProveedorParaContabilidad): LineaDeSaldo
   etiqueta: saldo.nombre,
 });
 
+/** En la cuadratura, sin saldos, informa cero: así lo que quede en Proveedores también se ve (CT-ORI-h). */
+const PROVEEDORES_EN_CERO: LineaDeSaldoDeAuxiliar = {
+  rol: 'proveedores',
+  llave: null,
+  terceroId: null,
+  montoCentavos: 0,
+  etiqueta: 'Proveedores',
+};
+
+function lineasDeProveedores(
+  saldos: readonly SaldoDeProveedorParaContabilidad[],
+  proposito: PropositoDeSaldos,
+): LineaDeSaldoDeAuxiliar[] {
+  const conSaldo = saldos.filter(({ netoCentavos }) => netoCentavos !== 0).map(lineaDeProveedor);
+  return conSaldo.length === 0 && proposito === 'cuadratura' ? [PROVEEDORES_EN_CERO] : conSaldo;
+}
+
 /** Lo retenido antes del inicio y aún no enterado va en una sola línea, sin auxiliar ni llave (acreedor). */
 function lineaDeRetenciones(saldos: readonly SaldoDeProveedorParaContabilidad[]): LineaDeSaldoDeAuxiliar[] {
   const total = saldos.reduce((suma, { retencionesPorPracticarCentavos }) => suma + retencionesPorPracticarCentavos, 0);
@@ -72,7 +89,7 @@ export class ResponderSaldosDeAuxiliaresDeCuentasPorPagar {
     return {
       nombreDelModulo: 'Cuentas por pagar',
       lineas: [
-        ...saldos.filter(({ netoCentavos }) => netoCentavos !== 0).map(lineaDeProveedor),
+        ...lineasDeProveedores(saldos, proposito),
         ...(proposito === 'apertura' ? lineaDeRetenciones(saldos) : []),
       ],
       pendientes: proposito === 'apertura' ? pendienteDeRetencionesPagadas(saldos) : [],

@@ -55,7 +55,7 @@ describe('el borrado completo de la empresa', () => {
 });
 
 describe('las funciones y los disparadores', () => {
-  it('nadie más ejecuta las funciones; las tres de los disparadores corren como su dueño', async () => {
+  it('nadie más ejecuta las funciones; las de los disparadores corren como su dueño', async () => {
     const funciones = await comoPropietario<{ nombre: string; dueno: boolean; publico: boolean; app: boolean }>(
       `select p.proname as nombre, p.prosecdef as dueno,
          exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where a.grantee = 0) as publico,
@@ -77,9 +77,10 @@ describe('las funciones y los disparadores', () => {
       cerrada('exigir_fuera_de_la_apertura', false),
       cerrada('proteger_alta_de_la_apertura', true),
       cerrada('proteger_baja_de_la_apertura', true),
+      cerrada('proteger_compra_de_la_apertura', true),
       cerrada('proteger_uso_de_la_apertura', true),
     ]);
-    expect(disparadores).toEqual([{ diferido: false }, { diferido: false }, { diferido: false }]);
+    expect(disparadores).toEqual(Array.from({ length: 4 }, () => ({ diferido: false })));
   });
 });
 

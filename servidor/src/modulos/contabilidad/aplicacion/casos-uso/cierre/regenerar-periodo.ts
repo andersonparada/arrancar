@@ -1,6 +1,7 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ReversaEnOtroPeriodo } from '../../../dominio/cierre/errores-de-cierre.js';
+import type { ReversaAjena } from '../../../dominio/cierre/reversa-en-otro-mes.js';
 import { etiquetaDeClave } from '../../../dominio/cierre/calendario-de-cierre.js';
 import type { Partida } from '../../../dominio/partida.js';
 import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
@@ -46,10 +47,18 @@ export class RegenerarPeriodo {
 
   /** Las reversas del mismo mes ya se anularon (van primero): si a alguna original le queda reversa, está en otro mes. */
   private async exigirSinReversasAjenas(vigentes: readonly Partida[], clave: ClaveDePeriodo): Promise<void> {
+    const ajenas: ReversaAjena[] = [];
     for (const partida of vigentes) {
-      if (await this.dependencias.partidas.tieneReversa(partida.id))
-        throw new ReversaEnOtroPeriodo(etiquetaDeClave(clave));
+      if (await this.dependencias.partidas.tieneReversa(partida.id)) ajenas.push(await this.reversaDe(partida));
     }
+    if (ajenas.length > 0) throw new ReversaEnOtroPeriodo(etiquetaDeClave(clave), ajenas);
+  }
+
+  private async reversaDe(partida: Partida): Promise<ReversaAjena> {
+    const { consultasDePartidas } = this.dependencias;
+    const original = await consultasDePartidas.obtener(partida.id.valor);
+    const reversa = await consultasDePartidas.obtener(original!.reversadaPorId!);
+    return { numero: original!.numero!, fechaDeLaReversa: reversa!.fecha };
   }
 
   private async anular(operador: Operador, datos: { partida: Partida; clave: ClaveDePeriodo }): Promise<void> {
