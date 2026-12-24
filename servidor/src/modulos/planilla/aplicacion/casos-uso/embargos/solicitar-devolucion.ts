@@ -74,7 +74,9 @@ export class SolicitarDevolucion {
     const autorizadas = await devoluciones.autorizadas(descuentoId);
     const comprometido = autorizadas.reduce((suma, autorizada) => suma + autorizada.disponibleCentavos, 0);
     const maximo = (await devoluciones.devolvible(descuentoId)) - comprometido;
-    if (aCentavos(escrito) > maximo) throw new DevolucionExcedeLoDevolvible(maximo);
+    if (aCentavos(escrito) > maximo) {
+      throw new DevolucionExcedeLoDevolvible(maximo, await devoluciones.retenidoPorOtraOrden(descuentoId));
+    }
     return deCentavos(aCentavos(escrito));
   }
 }

@@ -12,15 +12,34 @@ export interface AutorizacionEnBandeja
   registreLaResolucion: boolean;
   /** Una devolución autorizada y sin usar, que se puede dejar sin efecto. */
   sePuedeQuitar: boolean;
+  /** Una devolución sin usar o por autorizar que ya no alcanza: lo retenido bajó (planilla anulada u otra orden). */
+  sinDineroQueDevolver: boolean;
 }
 
-async function sinUsar(
+type DeLaDevolucion = Pick<AutorizacionEnBandeja, 'sePuedeQuitar' | 'sinDineroQueDevolver'>;
+
+const NADA: DeLaDevolucion = { sePuedeQuitar: false, sinDineroQueDevolver: false };
+
+/** ¿Lo que esta devolución todavía puede sacar sigue retenido? */
+async function yaNoAlcanza(devoluciones: DependenciasDeEmbargos['devoluciones'], descuentoId: string, porUsar: number) {
+  return porUsar > 0 && (await devoluciones.devolvible(descuentoId)) < porUsar;
+}
+
+async function deLaDevolucion(
   { devoluciones }: DependenciasDeEmbargos,
-  { id, tipo, estado, monto }: AutorizacionDeEmbargo,
-): Promise<boolean> {
-  if (tipo !== 'devolver' || estado !== 'autorizada') return false;
-  const autorizada = await devoluciones.autorizada(id);
-  return !!autorizada && autorizada.disponibleCentavos >= aCentavos(monto ?? '0');
+  { id, descuentoId, tipo, estado, monto }: AutorizacionDeEmbargo,
+): Promise<DeLaDevolucion> {
+  if (tipo !== 'devolver') return NADA;
+  const pedido = aCentavos(monto ?? '0');
+  if (estado === 'solicitada') {
+    return { ...NADA, sinDineroQueDevolver: await yaNoAlcanza(devoluciones, descuentoId, pedido) };
+  }
+  const autorizada = estado === 'autorizada' ? await devoluciones.autorizada(id) : null;
+  if (!autorizada) return NADA;
+  return {
+    sePuedeQuitar: autorizada.disponibleCentavos >= pedido,
+    sinDineroQueDevolver: await yaNoAlcanza(devoluciones, descuentoId, autorizada.disponibleCentavos),
+  };
 }
 
 /** Suma a cada solicitud de quién es la orden, quién pidió y lo que quien mira puede hacer. */
@@ -38,7 +57,7 @@ export async function enLaBandeja(
       ...contexto,
       esMia: autorizacion.solicitadaPor === operador.usuarioId,
       registreLaResolucion: resolucionRegistradaPor === operador.usuarioId,
-      sePuedeQuitar: await sinUsar(dependencias, autorizacion),
+      ...(await deLaDevolucion(dependencias, autorizacion)),
     });
   }
   return resultado;

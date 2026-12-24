@@ -36,8 +36,26 @@ export class ResolucionNoPermiteDevolver extends ReglaDeNegocioInfringida {
 export class DevolucionExcedeLoDevolvible extends ReglaDeNegocioInfringida {
   readonly codigo = 'devolucion_excede_lo_devolvible';
 
-  constructor(maximo: number) {
-    super(`Solo se pueden devolver Q${deCentavos(Math.max(0, maximo))}: lo demás está comprometido o no se puede.`);
+  constructor(maximo: number, porOtraOrden = false) {
+    const cuanto = `Solo se pueden devolver Q${deCentavos(Math.max(0, maximo))}`;
+    super(
+      porOtraOrden
+        ? `${cuanto}: otra orden de embargo, o una de no pagar, alcanzaba lo demás cuando se retuvo, y sigue ` +
+            'retenido aunque las órdenes estén levantadas o terminadas. Todavía no se puede devolver desde aquí: pida ' +
+            'instrucciones al juzgado en cada expediente.'
+        : `${cuanto}: lo demás está comprometido o no se puede.`,
+    );
+  }
+}
+
+export class DevolucionConFechaAnterior extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_con_fecha_anterior';
+
+  constructor(desde: string) {
+    super(
+      `Esta devolución se puede registrar o pagar con fecha del ${desde.split('-').reverse().join('/')} en adelante: ` +
+        'no puede ser anterior a lo que devuelve ni al día en que se autorizó. Si ese día no ha llegado, espérelo.',
+    );
   }
 }
 

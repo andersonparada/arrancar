@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { elegirDevolucion, revisarDevolucionAlPagar, type DevolucionAutorizada } from './devolucion.js';
+import {
+  elegirDevolucion,
+  exigirFechaDeDevolucion,
+  revisarDevolucionAlPagar,
+  type DevolucionAutorizada,
+} from './devolucion.js';
 
 const autorizada = (cambios: Partial<DevolucionAutorizada> = {}): DevolucionAutorizada => ({
   id: 'autorizacion',
@@ -50,5 +55,15 @@ describe('la autorización con que sale la devolución de un embargo', () => {
     expect(() => revisarDevolucionAlPagar(autorizada(), entrega)).not.toThrow();
     expect(() => revisarDevolucionAlPagar(null, entrega)).toThrow(/autorizada por otra persona/);
     expect(() => revisarDevolucionAlPagar(autorizada(), { ...entrega, devolvibleCentavos: 0 })).toThrow(/cambió/);
+  });
+});
+
+describe('la fecha de la devolución', () => {
+  it('dice desde qué día se puede', () => {
+    expect(() => exigirFechaDeDevolucion('2026-12-24', '2026-12-27')).toThrow(/del 27\/12\/2026 en adelante/);
+  });
+
+  it('el mismo día vale', () => {
+    expect(() => exigirFechaDeDevolucion('2026-12-27', '2026-12-27')).not.toThrow();
   });
 });

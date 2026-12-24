@@ -122,6 +122,7 @@ export class RegistrarReintegro {
       montoCentavos,
       usuarioId: operador.usuarioId,
       forma: solicitud.forma,
+      fecha,
     });
     // El máximo de un embargo es lo autorizado, ya revisado; el de lo demás, lo descontado.
     const motivo = validarReintegro(

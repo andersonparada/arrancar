@@ -8395,3 +8395,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   §43.14 quedan programados.** Quedan para el paso 9 la ficha de la orden y la confirmación de la anulación por error, y
   faltan las revisiones de textos y de seguridad y la prueba en el navegador; detalle en
   `docs/modulos/diseno-planilla.md` §43.14.
+- **2026-12-24 — PL-EMB-1, cierre del servidor (lo visto en pantalla).** La planilla avisa, al calcular y antes de
+  aprobar, del levantamiento que ya rige con la orden todavía vigente; la API dice qué espera a otra persona en cada orden,
+  el nombre del concepto del recibo, desde qué fecha se puede devolver y por qué queda retenido lo de dos órdenes; un
+  embargo no cambia de persona ni de clase (migración `0136` de Planilla). **Faltan las pantallas**; detalle en
+  `docs/modulos/diseno-planilla.md` §43.14.

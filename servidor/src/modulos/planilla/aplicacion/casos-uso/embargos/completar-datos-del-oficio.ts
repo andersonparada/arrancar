@@ -31,8 +31,8 @@ export class CompletarDatosDelOficio {
 
   /**
    * Completa o corrige los datos del oficio, también en una orden aplicada. El número, la fecha, la hora y quién lo
-   * recibió se guardan ya y no cambian el orden ni liberan nada. Los datos de los alimentos, habiendo dinero común sin
-   * entregar, y la entrega de una orden aplicada quedan por autorizar.
+   * recibió se guardan ya y no cambian el orden ni liberan nada. Los datos de los alimentos, habiendo dinero común o de
+   * otro embargo sin entregar, y la entrega de una orden aplicada quedan por autorizar.
    * @throws EmbargosSinPermiso, MontosSinPermiso, RecursoNoEncontrado, DescuentoInvalido, OficioConNuevoTotal,
    *   CambioDeLaOrdenInvalido o SolicitudYaPendiente.
    */

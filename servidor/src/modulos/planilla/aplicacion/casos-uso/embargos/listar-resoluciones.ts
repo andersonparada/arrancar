@@ -3,12 +3,14 @@ import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { DevolucionAutorizada } from '../../../dominio/embargos/devolucion.js';
 import { ordenaCesar, ordenaDevolver } from '../../../dominio/embargos/resolucion.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
+import type { SolicitudPendiente } from '../../dto/solicitud-pendiente.dto.js';
 import type { ResolucionRegistrada } from '../../puertos/puertos-de-embargos.js';
 import {
   exigirPermisosDeEmbargos,
   ubicacionDeLaOrden,
   type DependenciasDeEmbargos,
 } from './dependencias-de-embargos.js';
+import { formaDeTerminar, type FormaDeTerminar } from './forma-de-terminar.js';
 
 /** Una resolución con lo que hoy permite hacer con la orden, para que la pantalla no lo deduzca. */
 export interface ResolucionDeLaOrden extends ResolucionRegistrada {
@@ -20,7 +22,13 @@ export interface ResolucionDeLaOrden extends ResolucionRegistrada {
 
 export interface ResumenDeResoluciones {
   resoluciones: ResolucionDeLaOrden[];
-  /** Lo más que hoy se puede pedir devolver al trabajador. */
+  /** Cómo terminar hoy la orden que alguna resolución manda dejar de retener; nulo si nada lo manda o ya se pidió. */
+  terminacion: FormaDeTerminar | null;
+  /** Lo pedido sobre la orden que espera a otra persona. */
+  pendientes: SolicitudPendiente[];
+  /** Parte de lo retenido no se puede devolver porque otra orden, o una de no pagar, lo alcanza. */
+  retenidoPorOtraOrden: boolean;
+  /** Lo más que hoy se puede pedir devolver al trabajador; cero mientras haya una devolución por autorizar. */
   porSolicitar: string;
   /** Lo más que quien pregunta puede reintegrar de una vez con una devolución que autorizó otra persona. */
   porReintegrar: string;
@@ -41,13 +49,21 @@ function conLoQuePermite(resolucion: ResolucionRegistrada, hoy: string): Resoluc
   };
 }
 
-function cifras(autorizadas: readonly DevolucionAutorizada[], devolvible: number, usuarioId: string) {
+interface Medidas {
+  autorizadas: readonly DevolucionAutorizada[];
+  devolvible: number;
+  usuarioId: string;
+  /** Con una devolución ya pedida no se puede pedir otra. */
+  yaPedida: boolean;
+}
+
+function cifras({ autorizadas, devolvible, usuarioId, yaPedida }: Medidas) {
   const comprometido = autorizadas.reduce((suma, autorizada) => suma + autorizada.disponibleCentavos, 0);
   const libres = autorizadas.filter((autorizada) => autorizada.disponibleCentavos > 0);
   const ajenas = libres.filter((autorizada) => autorizada.resueltaPor !== usuarioId);
   const mayor = Math.max(0, ...ajenas.map((autorizada) => autorizada.disponibleCentavos));
   return {
-    porSolicitar: deCentavos(Math.max(0, devolvible - comprometido)),
+    porSolicitar: deCentavos(yaPedida ? 0 : Math.max(0, devolvible - comprometido)),
     porReintegrar: deCentavos(Math.max(0, Math.min(mayor, devolvible))),
     autorizadoPorUsted: ajenas.length === 0 && libres.length > 0,
   };
@@ -62,17 +78,29 @@ export class ListarResoluciones {
    */
   ejecutar(operador: Operador, { descuentoId, vista }: Datos): Promise<ResumenDeResoluciones> {
     exigirPermisosDeEmbargos(vista);
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const { descuentos, resoluciones, devoluciones, reloj } = this.dependencias;
-      await ubicacionDeLaOrden(descuentos, descuentoId);
-      const hoy = await reloj.hoy(operador);
-      const todas = await resoluciones.deLaOrden(descuentoId);
-      const autorizadas = await devoluciones.autorizadas(descuentoId);
-      const devolvible = await devoluciones.devolvible(descuentoId);
-      return {
-        resoluciones: todas.map((resolucion) => conLoQuePermite(resolucion, hoy)),
-        ...cifras(autorizadas, devolvible, operador.usuarioId),
-      };
-    });
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.resumir(operador, descuentoId));
+  }
+
+  private async resumir(operador: Operador, descuentoId: string): Promise<ResumenDeResoluciones> {
+    const { descuentos, resoluciones, devoluciones, consultas, reloj } = this.dependencias;
+    await ubicacionDeLaOrden(descuentos, descuentoId);
+    const hoy = await reloj.hoy(operador);
+    const todas = await resoluciones.deLaOrden(descuentoId);
+    const conPermiso = todas.map((resolucion) => conLoQuePermite(resolucion, hoy));
+    const pendientes = (await consultas.solicitudesPendientes([descuentoId])).get(descuentoId) ?? [];
+    const medidas = {
+      autorizadas: await devoluciones.autorizadas(descuentoId),
+      devolvible: await devoluciones.devolvible(descuentoId),
+      usuarioId: operador.usuarioId,
+      yaPedida: pendientes.some(({ tipo }) => tipo === 'devolver'),
+    };
+    const sirve = conPermiso.some(({ sirveParaTerminar }) => sirveParaTerminar);
+    return {
+      resoluciones: conPermiso,
+      terminacion: sirve ? await formaDeTerminar(this.dependencias, descuentoId) : null,
+      pendientes,
+      retenidoPorOtraOrden: await devoluciones.retenidoPorOtraOrden(descuentoId),
+      ...cifras(medidas),
+    };
   }
 }

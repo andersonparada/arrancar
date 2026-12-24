@@ -62,8 +62,9 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
 
   private lineasDeLaPlanilla(planillaId: string): Promise<FilaDeLinea[]> {
     const { clase, montoTotal } = descuentosProgramados;
+    const nombreDelConcepto = sql<string>`coalesce(${conceptos.nombreEnRecibo}, ${conceptos.nombre})`;
     return transaccionEnCurso()
-      .select({ linea: lineasDeRecibo, codigo: conceptos.codigo, clase, montoTotal })
+      .select({ linea: lineasDeRecibo, codigo: conceptos.codigo, nombreDelConcepto, clase, montoTotal })
       .from(lineasDeRecibo)
       .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
       .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))

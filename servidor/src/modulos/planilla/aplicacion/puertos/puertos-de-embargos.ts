@@ -7,6 +7,14 @@ import type { ClaseDeDescuento } from '../../dominio/datos-de-descuento.js';
 import type { DevolucionAutorizada } from '../../dominio/embargos/devolucion.js';
 import type { DatosDeResolucion } from '../../dominio/embargos/resolucion.js';
 
+export interface ReintegroPorFechar {
+  autorizacionId: string;
+  descuentoId: string;
+  montoCentavos: number;
+  /** El que se está pagando, para no contarlo dos veces. */
+  sinReintegroId?: string | null;
+}
+
 /** Lo que se mide para devolver lo retenido de un embargo. La base repite estas medidas al escribir. */
 export interface ConsultasDeDevoluciones {
   /** El candado de las retenciones (§43.4): la persona, la orden y sus recibos, en ese orden. */
@@ -16,6 +24,10 @@ export interface ConsultasDeDevoluciones {
   autorizada(autorizacionId: string): Promise<DevolucionAutorizada | null>;
   /** Lo que hoy se puede devolver, en centavos, sin contar el reintegro `sinReintegroId`. */
   devolvible(descuentoId: string, sinReintegroId?: string | null): Promise<number>;
+  /** ¿Hay algo retenido que no se devuelve porque otra orden, o una de no pagar, lo alcanza? */
+  retenidoPorOtraOrden(descuentoId: string): Promise<boolean>;
+  /** La fecha más antigua con que puede salir un reintegro de ese monto con esa autorización. */
+  fechaMinima(reintegro: ReintegroPorFechar): Promise<string>;
 }
 
 /** La ubicación de la orden, que sus resoluciones y autorizaciones copian. */

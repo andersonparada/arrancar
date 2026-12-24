@@ -26,6 +26,6 @@ export const PROTECCIONES_DE_EMBARGOS: Readonly<Record<string, string>> = {
   datos_de_alimentos_sin_autorizar:
     'Hay dinero de otro embargo sin entregar: cambiar lo que dicen estos alimentos necesita otra persona y todavía no se puede desde aquí.',
   entrega_sin_autorizar: 'La orden ya se aplicó: cambiar a quién se entrega necesita la autorización de otra persona.',
-  autoria_de_embargo_fija: 'Quién registró el descuento no cambia.',
+  autoria_de_embargo_fija: 'En un embargo no cambian la persona, la clase ni quién lo registró.',
   reintegro_excede_lo_retenido: 'El reintegro pasa de lo retenido que todavía no se ha entregado.',
 };

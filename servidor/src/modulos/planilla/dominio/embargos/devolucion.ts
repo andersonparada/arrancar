@@ -1,5 +1,6 @@
 import {
   AutorizacionDesactualizada,
+  DevolucionConFechaAnterior,
   DevolucionExcedeLoAutorizado,
   QuienAutorizoNoDevuelve,
   ReintegroDeEmbargoSinAutorizacion,
@@ -47,4 +48,9 @@ export function revisarDevolucionAlPagar(autorizada: DevolucionAutorizada | null
   if (!autorizada) throw new ReintegroDeEmbargoSinAutorizacion();
   if (!entregaOtraPersona(autorizada, entrega.usuarioId)) throw new QuienAutorizoNoDevuelve();
   if (entrega.montoCentavos > entrega.devolvibleCentavos) throw new AutorizacionDesactualizada();
+}
+
+/** La devolución no sale con una fecha anterior a `minima`. @throws DevolucionConFechaAnterior */
+export function exigirFechaDeDevolucion(fecha: string, minima: string): void {
+  if (fecha < minima) throw new DevolucionConFechaAnterior(minima);
 }

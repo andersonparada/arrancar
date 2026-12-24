@@ -15,7 +15,7 @@ import {
   exigirPeriodoAbierto,
   type DependenciasDeCalculo,
 } from './dependencias-de-calculo.js';
-import { avisoDeLevantamientoPorAutorizar } from './avisos-de-levantamiento.js';
+import { avisosDeLevantamientos } from './avisos-de-levantamiento.js';
 import { exigirOriginalVigente, planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
 import { cerrarLosDescuentos, exigirDescuentosAlDia, exigirDescuentosDentroDelSaldo } from './cierre-de-descuentos.js';
@@ -69,11 +69,6 @@ export class AprobarPlanilla {
     });
   }
 
-  private async avisosDeLevantamiento(planillaId: string, { verEmbargos }: VistaDeMontos): Promise<AvisoDePago[]> {
-    const hay = await this.dependencias.descuentos.hayLevantamientoPorAutorizar(planillaId);
-    return hay ? [avisoDeLevantamientoPorAutorizar(verEmbargos === true)] : [];
-  }
-
   /** Publica `planilla.planilla_aprobada` y devuelve lo que avisa: retenciones sin beneficiario (A4), reintegros y levantamientos. */
   private async publicarLaAprobacion(
     operador: Operador,
@@ -84,7 +79,9 @@ export class AprobarPlanilla {
     const evento = new PlanillaAprobada(await armador.aprobada(operador, planilla.instantanea()));
     await this.dependencias.eventos.publicar([evento]);
     const reintegros = await this.avisosDeReintegros(planilla.id.valor);
-    const levantamientos = await this.avisosDeLevantamiento(planilla.id.valor, vista);
+    const { descuentos, reloj } = this.dependencias;
+    const consulta = { planillaId: planilla.id.valor, verEmbargos: vista.verEmbargos };
+    const levantamientos = await avisosDeLevantamientos(descuentos, { ...consulta, hoy: await reloj.hoy(operador) });
     return [...avisosDeRetencionesSinBeneficiario(evento.datos.lineas), ...reintegros, ...levantamientos];
   }
 

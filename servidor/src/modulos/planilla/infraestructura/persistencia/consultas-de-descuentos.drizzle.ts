@@ -1,3 +1,4 @@
+import { solicitudesPendientes } from './solicitudes-pendientes.drizzle.js';
 import { documentosRepetidos } from './documentos-repetidos.drizzle.js';
 import { and, asc, eq, inArray, or, isNull, lte, gte, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
@@ -84,6 +85,7 @@ async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
 
 export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
   documentosRepetidos = documentosRepetidos;
+  solicitudesPendientes = solicitudesPendientes;
   publicoSuSalida = publicoSuSalida;
   seDevuelvenConElFiniquito = seDevuelvenConElFiniquito;
 

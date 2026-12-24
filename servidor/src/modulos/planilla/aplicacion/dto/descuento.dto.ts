@@ -12,6 +12,7 @@ import {
   type TipoDeConstancia,
 } from '../../dominio/datos-de-descuento.js';
 import type { AccionPosible } from './acciones-de-descuento.js';
+import type { SolicitudPendiente } from './solicitud-pendiente.dto.js';
 import type { OrdenDeEmbargoDto } from './orden-de-embargo.dto.js';
 import type { SolicitudDeOficio } from '../../dominio/embargos/datos-de-orden.js';
 
@@ -55,6 +56,8 @@ export interface DescuentoDto {
   beneficiario?: { id: string; nombre: string } | null;
   /** Los datos del oficio; solo en los embargos. */
   orden?: OrdenDeEmbargoDto | null;
+  /** Lo pedido sobre un embargo que espera a otra persona. Solo en la lista y la ficha. */
+  solicitudesPendientes?: SolicitudPendiente[];
   /** Lo que hoy se puede hacer, con el motivo de cada bloqueo. Solo en la lista y la ficha. */
   acciones?: AccionPosible[];
   /** Un anticipo asignado a un retiro que el custodio aún no entrega. */
@@ -192,6 +195,9 @@ export function proyectarDescuento(descuento: DescuentoDto, vista: VistaDeDescue
     montoEnLaLiquidacion: null,
     ...(descuento.orden && { orden: { ...descuento.orden, montoDeAtrasos: null } }),
     descontado: null,
+    ...(descuento.solicitudesPendientes && {
+      solicitudesPendientes: descuento.solicitudesPendientes.map((solicitud) => ({ ...solicitud, monto: null })),
+    }),
     abonado: null,
     reintegrado: null,
     reintegradoPorPagar: null,

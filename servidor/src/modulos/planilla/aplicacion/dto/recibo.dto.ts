@@ -24,6 +24,8 @@ export interface LineaDeReciboDto {
   id: string;
   conceptoId: string;
   codigo: string;
+  /** El nombre que el recibo imprime, para mostrarlo sin necesitar ver los conceptos. */
+  nombreDelConcepto: string;
   tipo: TipoDeConcepto;
   naturaleza: Naturaleza;
   cantidad: string | null;

@@ -1,3 +1,4 @@
+import type { DatosDelOficio } from '../../../dominio/embargos/datos-de-orden.js';
 import type { DescuentoProgramado, PropiedadesDeDescuento } from '../../../dominio/descuento-programado.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { DescuentoDto, SolicitudDeDescuento } from '../../dto/descuento.dto.js';
@@ -22,6 +23,22 @@ interface Correccion {
   antes: DescuentoDto;
 }
 
+const AVISO_DEL_OFICIO: AvisoDePago = {
+  codigo: 'fecha_del_oficio_por_corregir',
+  detalle:
+    'La fecha del oficio no se guardó: es posterior a la recepción que rige mientras otra persona autoriza la nueva. ' +
+    'Corríjala cuando esté autorizada',
+};
+
+/**
+ * Si la recepción queda por autorizar, rige la de antes: una fecha de oficio posterior a ella no se guarda todavía.
+ */
+function sinOficioPosterior(oficio: DatosDelOficio | null, { descuento, antes }: Correccion) {
+  const recepcion = descuento.instantanea().fechaDeNotificacion;
+  if (!oficio?.oficioFecha || !recepcion || oficio.oficioFecha <= recepcion) return { oficio, avisos: [] };
+  return { oficio: { ...oficio, oficioFecha: antes.orden?.oficioFecha ?? null }, avisos: [AVISO_DEL_OFICIO] };
+}
+
 /** Guarda lo que se puede y el oficio; lo que compite con otra orden queda por autorizar con su dato de antes. */
 export async function guardarCorreccion(dependencias: Dependencias, correccion: Correccion): Promise<AvisoDePago[]> {
   const { descuentos, ordenes, solicitudes } = dependencias;
@@ -29,7 +46,8 @@ export async function guardarCorreccion(dependencias: Dependencias, correccion: 
   const oficio = await oficioDelEmbargo(ordenes, { descuento, solicitud, antes });
   const pedido = { descuento, antes: escrito, motivo, oficio, ordenAnterior: antes.orden ?? null };
   const { avisos, oficio: porGuardar, porCompletar } = await dejarPorAutorizar(solicitudes, pedido);
+  const revisado = sinOficioPosterior(porGuardar, correccion);
   await descuentos.guardar(descuento);
-  if (porGuardar) await ordenes.corregir(antes.id, porGuardar, porCompletar);
-  return avisos;
+  if (revisado.oficio) await ordenes.corregir(antes.id, revisado.oficio, porCompletar);
+  return [...avisos, ...revisado.avisos];
 }
