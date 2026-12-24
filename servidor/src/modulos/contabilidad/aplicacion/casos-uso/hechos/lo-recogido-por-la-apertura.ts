@@ -45,6 +45,7 @@ export class LoRecogidoPorLaApertura {
   async de(origen: OrigenDePartida, pedido: Pedido): Promise<Recogido | null> {
     const previos = await this.previos(origen, pedido);
     const { contexto } = pedido;
+    if (previos.some((previo) => this.yaSalio(previo, { origen, contexto }))) return null;
     const ultimo = previos.flatMap((registrado) => this.estadoQueDeja(registrado, { origen, contexto }) ?? []).at(-1);
     if (!ultimo || !quedoEnLaApertura(ultimo, contexto)) return null;
     const recalculos = previos.flatMap(({ evento }) => this.recalculoRecogido(evento, { origen, contexto }));
@@ -56,6 +57,20 @@ export class LoRecogidoPorLaApertura {
     const todos = await pendientes.queMencionan(catalogo.nombres, origen.documentoId);
     const { numero = Number.MAX_SAFE_INTEGER, id } = actual;
     return todos.filter(({ evento }) => evento.id !== id && (evento.numero ?? 0) < numero);
+  }
+
+  /**
+   * Una corrección posterior al armado que lo pasó al inicio o después: desde entonces tiene su partida y lo que la
+   * apertura traía ya se quitó.
+   */
+  private yaSalio(
+    { evento, estado }: EventoConEstado,
+    { origen, contexto }: { origen: OrigenDePartida; contexto: ContextoDeReglas },
+  ): boolean {
+    if (estado !== 'contabilizado' || !despuesDeArmar(evento, contexto)) return false;
+    const plan = this.planear(evento, contexto);
+    if (plan?.tipo !== 'correccion' || !mismoOrigen(plan.partida.origen, origen)) return false;
+    return plan.partida.fechaDelHecho >= contexto.fechaDeInicio;
   }
 
   /** Lo que un recálculo del costo, hecho antes de armar y anterior al inicio, cambió del documento. */

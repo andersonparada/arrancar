@@ -21,11 +21,13 @@ const enTexto = (fecha: string): string => fecha.split('-').reverse().join('/');
 
 const quetzales = (centavos: number): string => `Q ${deCentavos(centavos)}`;
 
-function motivoDe(fechas: readonly string[]): string {
-  const unicas = [...new Set(fechas)].sort().map(enTexto);
+function motivoDe(corregidos: readonly CorregidoDespues[]): string {
+  const unicas = [...new Set(corregidos.map(({ fecha }) => fecha))].sort().map(enTexto);
+  const corregido = corregidos.every(({ evento }) => evento.nombre.endsWith('_corregido'));
+  const hecho = corregido ? 'corregido' : 'anulado';
   return unicas.length === 1
-    ? `Registro anterior al inicio, anulado el ${unicas[0]}; se corrigió ese día.`
-    : `Registros anteriores al inicio, anulados el ${unicas.join(', ')}; se corrigieron esos días.`;
+    ? `Registro anterior al inicio, ${hecho} el ${unicas[0]}; se corrigió ese día.`
+    : `Registros anteriores al inicio, ${hecho}s el ${unicas.join(', ')}; se corrigieron esos días.`;
 }
 
 /**
@@ -48,6 +50,6 @@ export function explicacionDeLoCorregido(
   const resto = falta === 0 ? '' : ` Falta explicar ${quetzales(falta)}.`;
   return {
     texto: ` La explica lo anterior al inicio que se corrigió después: ${registros.join('; ')}.${resto}`,
-    motivoPropuesto: motivoDe(deLaCuenta.map(({ fecha }) => fecha)),
+    motivoPropuesto: motivoDe(deLaCuenta),
   };
 }

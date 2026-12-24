@@ -80,12 +80,20 @@ export class DeshacedorDeHecho {
 
   /** Lo que tiene que ver con lo que la apertura trajo; `null` si sigue el camino de siempre. */
   private async deLaApertura(operador: Operador, datos: Deshaciendo): Promise<Generado | null> {
-    const { cancelacion } = datos.plan;
+    const { plan, contexto, evento } = datos;
+    const { cancelacion } = plan;
     if (cancelacion.siLoRecogioLaApertura) return null;
     const anulando = { ...datos, cancelacion };
-    const recogida = await this.loRecogido.procesar(operador, anulando);
-    if (recogida) return recogida;
-    return (await this.chequeLigado.procesar(operador, anulando)) ?? this.posfechado.procesar(operador, anulando);
+    const recogida =
+      (await this.loRecogido.procesar(operador, anulando)) ??
+      (await this.chequeLigado.procesar(operador, anulando)) ??
+      (await this.posfechado.procesar(operador, anulando));
+    // Lo que Cultivos asignó desde este origen se vuelve a planear también al corregir lo recogido.
+    if (recogida && plan.tipo === 'correccion') {
+      const causa = { eventoId: evento.id, nombre: evento.nombre };
+      await this.replaneador.replanear(operador, { origen: cancelacion.origen, causa, contexto });
+    }
+    return recogida;
   }
 
   private async terminarLaCancelacion(

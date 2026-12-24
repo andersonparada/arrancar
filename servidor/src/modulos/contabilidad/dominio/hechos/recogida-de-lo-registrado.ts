@@ -42,20 +42,26 @@ function sinInformar(rol: LineaPlanificada['rol'], { destino }: SituacionDeLoReg
   );
 }
 
+const porRegularizar = (
+  linea: LineaPlanificada,
+  { glosa, situacion }: { glosa: string; situacion: SituacionDeLoRegistrado },
+) => ({
+  concepto: `${linea.rol}:${linea.llave ?? ''}`,
+  descripcion: descripcionDe(linea.rol, glosa),
+  sinInformar: sinInformar(linea.rol, situacion, glosa),
+});
+
 function candidata(
   original: LineaPlanificada,
-  { glosa, situacion }: { glosa: string; situacion: SituacionDeLoRegistrado },
+  datos: { glosa: string; situacion: SituacionDeLoRegistrado },
 ): CandidataDeContraria {
   const linea = { ...original, debe: original.haber, haber: original.debe, descripcion: null };
-  const delCheque = situacion.desligado && linea.rol === 'cuenta_bancaria';
+  const delCheque = datos.situacion.desligado && linea.rol === 'cuenta_bancaria';
+  const transitoria = porRegularizar(linea, datos);
   return {
     linea,
     fueraDeSuCuenta: delCheque,
-    porRegularizar: {
-      concepto: `${linea.rol}:${linea.llave ?? ''}`,
-      descripcion: delCheque ? DESLIGADO : descripcionDe(linea.rol, glosa),
-      sinInformar: sinInformar(linea.rol, situacion, glosa),
-    },
+    porRegularizar: delCheque ? { ...transitoria, descripcion: DESLIGADO } : transitoria,
   };
 }
 
@@ -65,4 +71,26 @@ export function candidatasDeLoRegistrado(
   situacion: SituacionDeLoRegistrado,
 ): CandidataDeContraria[] {
   return partidas.flatMap(({ glosa, lineas }) => lineas.map((linea) => candidata(linea, { glosa, situacion })));
+}
+
+const DIFERENCIA =
+  'Diferencia de una nota bancaria que la apertura ya incluía. ' +
+  'Se salda contra el gasto o contra ajustes de ejercicios anteriores';
+
+/**
+ * Para medir una corrección contra lo que trae la apertura (CT-ORI-h): lo recogido al revés y la nota como quedó, al
+ * derecho. Juntas y netas por cuenta son solo la diferencia.
+ */
+export function candidatasDeLaCorreccion(
+  { recogidas, nueva }: { recogidas: readonly PartidaPlanificada[]; nueva: PartidaPlanificada },
+  situacion: SituacionDeLoRegistrado,
+): CandidataDeContraria[] {
+  const quedan = nueva.lineas.map((linea) => ({
+    linea: { ...linea, descripcion: null },
+    porRegularizar: porRegularizar(linea, { glosa: nueva.glosa, situacion }),
+  }));
+  return [...candidatasDeLoRegistrado(recogidas, situacion), ...quedan].map((una) => ({
+    ...una,
+    porRegularizar: { ...una.porRegularizar, descripcion: DIFERENCIA },
+  }));
 }

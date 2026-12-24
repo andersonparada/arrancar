@@ -4,6 +4,7 @@ import {
   type CandidataDeContraria,
   type LoQueSeInformo,
 } from '../../../dominio/hechos/partida-contraria.js';
+import { netasPorCuenta } from '../../../dominio/hechos/netas-por-cuenta.js';
 import type { LineaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { Partida } from '../../../dominio/partida.js';
 import type { Anulando } from './anulacion-de-lo-recogido.js';
@@ -25,7 +26,11 @@ export interface Contraria {
   /** El módulo dueño de lo que está por asignar. */
   destino: string;
   candidatas: () => Promise<CandidataDeContraria[]>;
+  /** La diferencia de una corrección: las líneas de la misma cuenta se suman y, si no queda nada, no hay partida. */
+  neta?: boolean;
 }
+
+export const CORRECCION = 'bancos.movimiento_corregido';
 
 const laMayor = (fechas: readonly string[]): string => fechas.reduce((mayor, una) => (una > mayor ? una : mayor));
 
@@ -43,25 +48,39 @@ export class AsentadorDeContraria {
   }
 
   /**
+   * @returns false si, neta la diferencia, no quedó nada que asentar.
    * @throws AnulacionDeLoRecogidoPorRevisar si ninguna línea va a una cuenta que la apertura haya traído.
    * @throws FaltaEnlace y los demás errores de una partida: quien llama deshace también las reversas.
    */
-  async asentar(operador: Operador, anulando: PorAnular, contraria: Contraria): Promise<void> {
+  async asentar(operador: Operador, anulando: PorAnular, contraria: Contraria): Promise<boolean> {
     const { cancelacion, evento } = anulando;
     const vigentes = await vigentesDelMomento(this.dependencias, cancelacion.origen, evento.numero);
-    const accesorias = vigentes.filter((partida) => !partida.instantanea().deLoRecogido);
-    await this.reversar(operador, { anulando, partidas: accesorias });
+    const anteriores = await this.sinLasContrarias(vigentes);
+    await this.reversar(operador, { anulando, partidas: anteriores });
     // Una anulación que llega en dos eventos deja una sola contraria.
-    if (accesorias.length < vigentes.length) return;
-    const fecha = laMayor([anulando.fecha, ...accesorias.map((partida) => partida.fecha)]);
+    if (anteriores.length < vigentes.length) return true;
+    const lineas = await this.lineas(anulando, contraria);
+    if (lineas.length === 0) return false;
     const plan = {
-      fechaDelHecho: fecha,
+      fechaDelHecho: laMayor([anulando.fecha, ...anteriores.map((partida) => partida.fecha)]),
       glosa: contraria.glosa.slice(0, 500),
-      origen: anulando.cancelacion.origen,
-      lineas: await this.lineas(anulando, contraria),
+      origen: cancelacion.origen,
+      lineas,
       deLoRecogido: true,
     };
-    await this.generador.generar(operador, { eventoId: anulando.evento.id, planes: [plan] });
+    await this.generador.generar(operador, { eventoId: evento.id, planes: [plan] });
+    return true;
+  }
+
+  /** La diferencia de una corrección anterior no es la contraria: se reversa como lo demás que se le hizo después. */
+  private async sinLasContrarias(vigentes: readonly Partida[]): Promise<Partida[]> {
+    const ids = vigentes.flatMap((partida) => partida.instantanea().hechoEventoId ?? []);
+    const eventos = await this.dependencias.pendientes.porIds(ids);
+    const correcciones = new Set(eventos.filter(({ nombre }) => nombre === CORRECCION).map(({ id }) => id));
+    return vigentes.filter((partida) => {
+      const { deLoRecogido, hechoEventoId } = partida.instantanea();
+      return !deLoRecogido || correcciones.has(hechoEventoId ?? '');
+    });
   }
 
   private async reversar(
@@ -77,11 +96,11 @@ export class AsentadorDeContraria {
     });
   }
 
-  private async lineas(anulando: PorAnular, { candidatas, destino }: Contraria): Promise<LineaPlanificada[]> {
+  private async lineas(anulando: PorAnular, { candidatas, destino, neta }: Contraria): Promise<LineaPlanificada[]> {
     const inicio = await this.dependencias.inicios.obtener();
     const informado: LoQueSeInformo = { modulos: inicio?.modulosDeLaApertura ?? new Set<string>(), destino };
     const contraria = partidaContraria(await candidatas(), informado);
     if (contraria.tipo === 'por_revisar') throw anulando.porRevisar();
-    return contraria.lineas;
+    return neta ? netasPorCuenta(contraria.lineas) : contraria.lineas;
   }
 }

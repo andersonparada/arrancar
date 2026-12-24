@@ -92,8 +92,9 @@ describe('anular lo recogido sin saber dónde quedó', () => {
     expect(await e.reprocesar()).toMatchObject({ revisados: 0 });
   });
 
-  it('una nota corregida después de armar no asienta la nota entera otra vez', async () => {
-    await recogida();
+  it('una nota corregida cuando Bancos no informó al armar queda por revisar', async () => {
+    await recogida(null);
+    await armar('2026-01-20', []);
     const corregida = eventoRegistrado('bancos.movimiento_corregido', {
       antes: nota(),
       despues: nota({ montoCentavos: 150_000, conceptos: [{ ...concepto, montoCentavos: 150_000 }] }),

@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, lte, ne, notExists, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
@@ -8,6 +8,16 @@ import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { partidas } from './partidas.tablas.js';
 
 const originales = alias(partidas, 'originales');
+const reversas = alias(partidas, 'reversas');
+
+/** Una diferencia reversada por la corrección siguiente no mueve nada: no cuenta, como tampoco su reversa. */
+const sinReversar = () =>
+  notExists(
+    transaccionEnCurso()
+      .select({ uno: reversas.id })
+      .from(reversas)
+      .where(and(eq(reversas.reversaDeId, partidas.id), ne(reversas.estado, 'anulada'))),
+  );
 
 /** La contraria posterior al corte, o la reversa posterior de algo que al corte estaba en el mayor. */
 const posteriorAlCorte = (corte: string) =>
@@ -15,7 +25,7 @@ const posteriorAlCorte = (corte: string) =>
     eq(partidas.deLoRecogido, true),
     eq(partidas.estado, 'contabilizada'),
     gt(partidas.fecha, corte),
-    or(isNull(partidas.reversaDeId), lte(originales.fecha, corte)),
+    or(and(isNull(partidas.reversaDeId), sinReversar()), lte(originales.fecha, corte)),
   );
 
 const filasDespuesDe = (corte: string) =>
