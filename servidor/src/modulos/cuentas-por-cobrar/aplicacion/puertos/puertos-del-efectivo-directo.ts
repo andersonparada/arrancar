@@ -101,7 +101,26 @@ export interface DiferenciasAlDepositar {
   sobrantes: { cantidad: number; centavos: number };
 }
 
+/** Un depósito que pasó de lo guardado, se anotó tarde o corrige a otro (CXC-DG-A). */
+export interface DepositoPorRevisar {
+  fecha: string;
+  /** El día en que se anotó. */
+  anotadoEl: string;
+  totalCentavos: number;
+  excesoCentavos: number;
+  sobreElTopeCentavos: number;
+  motivoDeExceso: string | null;
+  motivoDeCorreccion: string | null;
+  /** Del que reemplaza. */
+  fechaAnterior: string | null;
+  anteriorCentavos: number | null;
+  registradoPor: string | null;
+  anulado: boolean;
+}
+
 export interface ConsultasDelEfectivoDirecto {
+  /** Los de fecha o anotación en el período que piden revisión. */
+  depositosPorRevisar(rango: { desde: string; hasta: string }): Promise<DepositoPorRevisar[]>;
   saldosAl(fecha: string): Promise<SaldosDelEfectivoDirecto>;
   /**
    * Las devoluciones ligadas a recibos directos y todas las hechas en efectivo, con fecha en el rango o anuladas dentro

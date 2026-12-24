@@ -12,6 +12,7 @@ import { HOY } from './soporte/escenario-de-documentos.js';
 import { EscenarioDeCobrosApi, RUTA_DE_CARTERA as RUTA } from './soporte/escenario-de-cobros.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { saldoDe } from './soporte/escenarios-de-bancos.js';
+import { fecharLaAnulacion } from './soporte/reversa-de-deposito.js';
 
 const entorno = usarEntornoApi();
 const RUTA_DEPOSITOS = `${RUTA}/depositos-de-efectivo`;
@@ -213,10 +214,7 @@ describe('el depósito anulado conserva sus recibos', () => {
     expect(ficha.cuerpo.recibos.map((r: { cobroId: string }) => r.cobroId)).toEqual([a]);
     expect(await valoresAl()).toBeCloseTo(conDeposito + 41, 2);
 
-    await comoPropietario(
-      'update cuentas_por_cobrar.depositos_de_efectivo set fecha_de_anulacion = fecha_de_anulacion + 10 where id = $1',
-      [deposito.id],
-    );
+    await fecharLaAnulacion(deposito.id, { masDias: 10 });
     expect(await valoresAl()).toBeCloseTo(conDeposito, 2);
   });
 });

@@ -20,6 +20,7 @@ import {
   movimientosDelRango,
   veLaCajaDirecta,
 } from './movimientos-del-efectivo-directo.consulta.js';
+import { depositosPorRevisar } from './depositos-por-revisar.consulta.js';
 import { saleDeSuRecibo } from './efectivo-por-depositar.sql.js';
 import { cobroContabaAl } from './vigencia-al-corte.sql.js';
 
@@ -53,7 +54,7 @@ const porRecibo = (fecha: string) => sql`
       select 1 from cuentas_por_cobrar.depositos_de_efectivo_recibos r
       join cuentas_por_cobrar.depositos_de_efectivo x on x.id = r.deposito_id
       where r.cobro_id = cuentas_por_cobrar.cobros.id and x.fecha <= ${fecha}::date
-        and (x.estado = 'vigente' or x.fecha_de_anulacion > ${fecha}::date)
+        and (x.fecha_de_reversa is null or x.fecha_de_reversa > ${fecha}::date)
     )`;
 
 const columnas = {
@@ -132,4 +133,5 @@ export class ConsultasDelEfectivoDirectoDrizzle implements ConsultasDelEfectivoD
   readonly contadoSinCaja = contadoSinCaja;
   readonly diferenciasAlDepositar = diferenciasAlDepositar;
   readonly veLaCajaDirecta = veLaCajaDirecta;
+  readonly depositosPorRevisar = depositosPorRevisar;
 }

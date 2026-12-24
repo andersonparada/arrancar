@@ -16,6 +16,7 @@ import {
   ListarDepositosDeEfectivo,
   ObtenerDepositoDeEfectivo,
   ReporteDeEfectivoSinDepositar,
+  ReporteDelDineroSinDepositar,
 } from '../aplicacion/casos-uso/depositos-de-efectivo/leer-depositos.js';
 import { ObtenerTopeDelDeposito } from '../aplicacion/casos-uso/depositos-de-efectivo/obtener-tope-del-deposito.js';
 import { DepositosDeEfectivoControlador } from '../http/depositos-de-efectivo.controlador.js';
@@ -47,6 +48,7 @@ function consultas(paraLeer: DependenciasDeLeerDepositos, dinero: DineroGuardado
     listar: new ListarDepositosDeEfectivo(paraLeer),
     obtener: new ObtenerDepositoDeEfectivo(paraLeer),
     pendientes: new ReporteDeEfectivoSinDepositar(paraLeer),
+    reporte: new ReporteDelDineroSinDepositar({ ...paraLeer, dinero }),
     tope: new ObtenerTopeDelDeposito({ guardia, reloj, dinero }),
   };
 }

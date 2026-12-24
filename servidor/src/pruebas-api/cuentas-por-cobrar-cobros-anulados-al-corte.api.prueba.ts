@@ -10,6 +10,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { EscenarioDeCobrosApi, RUTA_DE_CARTERA as RUTA } from './soporte/escenario-de-cobros.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { fecharLaAnulacion } from './soporte/reversa-de-deposito.js';
 
 const entorno = usarEntornoApi();
 const TOPE_DIRECTO = 'cuentas-por-cobrar.cobros.tope_directo';
@@ -155,10 +156,7 @@ describe('un cobro anulado no cambia los saldos de fechas anteriores', () => {
     const deposito = await depositar([id], '300.00', '2026-04-10');
     const anulado = await e.propietario.post(`${RUTA}/depositos-de-efectivo/${deposito}/anular`, { motivo: 'Error' });
     expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
-    await comoPropietario(
-      "update cuentas_por_cobrar.depositos_de_efectivo set fecha_de_anulacion = '2026-04-15' where id = $1",
-      [deposito],
-    );
+    await fecharLaAnulacion(deposito, { dia: '2026-04-15' });
     await anular(id, '2026-04-20');
 
     const cortes = ['2026-04-07', '2026-04-12', '2026-04-17', '2026-04-22'];

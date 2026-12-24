@@ -21,8 +21,8 @@ const reporteDePendientes = (controlador: DepositosDeEfectivoControlador): Repor
   nombre: 'efectivo-sin-depositar',
   titulo: 'Efectivo sin depositar',
   filtro: z.object({}),
-  ver: (operador) => controlador.verPendientes(operador),
-  hoja: async (operador) => hojaDePendientes(await controlador.verPendientes(operador)),
+  ver: (operador) => controlador.verReporte(operador),
+  hoja: async (operador) => hojaDePendientes(await controlador.verReporte(operador)),
 });
 
 /**

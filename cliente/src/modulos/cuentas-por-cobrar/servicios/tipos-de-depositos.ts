@@ -22,6 +22,9 @@ export interface EfectivoSinDepositar {
   recibos: ReciboPendiente[];
   total: string;
   porTramo: Record<TramoDeAntiguedad, { cantidad: number; total: string }>;
+  /** Solo en el reporte: lo guardado sin recibo y lo que no ha salido en 30 días. */
+  ventasYOtros?: string;
+  sinSalirEn30Dias?: string;
 }
 
 export interface ReciboDeDeposito {

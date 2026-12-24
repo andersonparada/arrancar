@@ -10,6 +10,7 @@ import type {
   ListarDepositosDeEfectivo,
   ObtenerDepositoDeEfectivo,
   ReporteDeEfectivoSinDepositar,
+  ReporteDelDineroSinDepositar,
 } from '../aplicacion/casos-uso/depositos-de-efectivo/leer-depositos.js';
 import type {
   AnularDepositoSolicitado,
@@ -26,6 +27,7 @@ export interface CasosDeUsoDeDepositos {
   listar: ListarDepositosDeEfectivo;
   obtener: ObtenerDepositoDeEfectivo;
   pendientes: ReporteDeEfectivoSinDepositar;
+  reporte: ReporteDelDineroSinDepositar;
   tope: ObtenerTopeDelDeposito;
   corregir: CorregirDepositoDeEfectivo;
   topeDeCorreccion: ObtenerTopeDeLaCorreccion;
@@ -71,6 +73,8 @@ export class DepositosDeEfectivoControlador {
     this.casosDeUso.tope.ejecutar(operadorDe(solicitud), solicitud.query);
 
   pendientes = (solicitud: FastifyRequest) => this.verPendientes(operadorDe(solicitud));
+
+  verReporte = (operador: Operador) => this.casosDeUso.reporte.ejecutar(operador);
 
   verPendientes = (operador: Operador) => this.casosDeUso.pendientes.ejecutar(operador);
 }

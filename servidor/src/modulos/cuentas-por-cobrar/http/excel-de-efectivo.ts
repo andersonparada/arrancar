@@ -1,6 +1,9 @@
 import type { Columna } from '../../core/intercambio/aplicacion/columnas.js';
-import type { ReporteDeEfectivoSinDepositarDto } from '../aplicacion/casos-uso/depositos-de-efectivo/leer-depositos.js';
-import type { ReporteDeCobrosDirectosDto } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
+import type { ReporteDelDineroSinDepositarDto } from '../aplicacion/casos-uso/depositos-de-efectivo/leer-depositos.js';
+import type {
+  ReporteDeCobrosDirectosDto,
+  ReporteDeDirectosConDineroDto,
+} from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
 import type { HojaDeReporte } from './excel-de-reporte-de-cartera.js';
 
 type Tipo = 'texto' | 'entero' | 'decimal' | 'fecha' | 'siNo';
@@ -153,13 +156,42 @@ const hojasDelControl = (reporte: ReporteDeCobrosDirectosDto) => [
   },
 ];
 
+const hojasDelDinero = ({ dineroGuardado, depositosPorRevisar }: ReporteDeDirectosConDineroDto) => {
+  const { saldoAnterior, movimientos, saldoFinal } = dineroGuardado;
+  const saldo = (concepto: string, saldos: typeof saldoFinal) => [
+    { concepto, medio: 'efectivo', monto: saldos.efectivo },
+    { concepto, medio: 'cheque', monto: saldos.cheques },
+  ];
+  return [
+    {
+      nombre: 'Dinero guardado',
+      columnas: [...texto(['concepto', 'Concepto'], ['medio', 'Medio']), ...dinero(['monto', 'Monto'])],
+      filas: [...saldo('Saldo anterior', saldoAnterior), ...movimientos, ...saldo('Saldo final', saldoFinal)],
+    },
+    {
+      nombre: 'Depósitos por revisar',
+      columnas: COLUMNAS_POR_REVISAR,
+      filas: depositosPorRevisar.map((f) => ({ ...f })),
+    },
+  ];
+};
+
+const COLUMNAS_POR_REVISAR = [
+  ...fecha(['fecha', 'Fecha'], ['anotadoEl', 'Anotado el']),
+  ...dinero(['total', 'Total'], ['exceso', 'De más sobre lo guardado'], ['sobreElTope', 'Anotado tarde']),
+  ...texto(['motivoDeExceso', 'Motivo'], ['motivoDeCorreccion', 'Corrección'], ['registradoPor', 'Registró']),
+  ...fecha(['fechaAnterior', 'Fecha anterior']),
+  ...dinero(['totalAnterior', 'Total anterior']),
+  ...siNo(['anulado', 'Anulado']),
+];
+
 /** «Cobrado sin caja ni banco»: cobros, anulados y rechazados de antes, devoluciones y contado sin caja; el cuadre en «Notas». */
-export function hojaDeDirectos(reporte: ReporteDeCobrosDirectosDto): HojaDeReporte {
+export function hojaDeDirectos(reporte: ReporteDeDirectosConDineroDto): HojaDeReporte {
   return {
     columnas: COLUMNAS_DE_COBRO,
     filas: reporte.cobros.map(filaDeCobro),
     notas: notasDeDirectos(reporte),
-    hojasAdicionales: [...hojasDeBajas(reporte), ...hojasDelControl(reporte)],
+    hojasAdicionales: [...hojasDeBajas(reporte), ...hojasDelControl(reporte), ...hojasDelDinero(reporte)],
   };
 }
 
@@ -172,7 +204,13 @@ const COLUMNAS_DE_PENDIENTE = [
 ];
 
 /** «Efectivo sin depositar», con su total por antigüedad en «Notas». */
-export function hojaDePendientes({ hoy, recibos, total, porTramo }: ReporteDeEfectivoSinDepositarDto): HojaDeReporte {
+export function hojaDePendientes(reporte: ReporteDelDineroSinDepositarDto): HojaDeReporte {
+  const { hoy, recibos, total, porTramo, ventasYOtros, sinSalirEn30Dias } = reporte;
   const tramos = Object.entries(porTramo).map(([tramo, t]) => `${tramo}: ${t.cantidad} por Q ${t.total}`);
-  return { columnas: COLUMNAS_DE_PENDIENTE, filas: recibos, notas: [`Al ${hoy}.`, `Total: ${total}`, ...tramos] };
+  const notas = [
+    ...[`Al ${hoy}.`, `Total de recibos: ${total}`, ...tramos],
+    `Ventas de contado y otros movimientos: ${ventasYOtros}`,
+    `Lo que no ha salido en los últimos 30 días: ${sinSalirEn30Dias}`,
+  ];
+  return { columnas: COLUMNAS_DE_PENDIENTE, filas: recibos, notas };
 }

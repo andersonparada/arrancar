@@ -11,13 +11,16 @@ describe('Excel de «Cobrado sin caja ni banco»', () => {
     );
     const rechazo = { fecha: '2026-02-09', motivo: 'Sin fondos', movimientoId: null };
     const cobro = { ...base.cobro, medio: 'cheque' as const, estado: 'rechazado' as const, rechazo };
-    const hoja = hojaDeDirectos(
-      armarReporteDeDirectos(RANGO, {
+    const saldo = { efectivo: '0.00', cheques: '0.00' };
+    const hoja = hojaDeDirectos({
+      ...armarReporteDeDirectos(RANGO, {
         ...BASE,
         filas: [{ ...base, cobro, rechazadoPor: 'Berta' }],
         antes: { ...SIN_SALDO, porDepositarCentavos: 50000 },
       }),
-    );
+      dineroGuardado: { saldoAnterior: saldo, movimientos: [], saldoFinal: saldo },
+      depositosPorRevisar: [],
+    });
     const rechazados = hoja.hojasAdicionales!.find(({ nombre }) => nombre === 'Rechazados de antes')!;
     expect(rechazados.filas).toEqual([
       expect.objectContaining({

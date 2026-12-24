@@ -23,6 +23,15 @@ const porTramo = ({ porTramo: tramos }: EfectivoSinDepositar) =>
     })),
   );
 
+const deMasDeSieteDias = (recibos: EfectivoSinDepositar['recibos']): number =>
+  recibos.filter((r) => r.dias > 7).reduce((suma, r) => suma + Math.round(Number(r.monto) * 100), 0) / 100;
+
+/** Lo guardado que no es de ningún recibo pendiente, y lo que nunca se deposita. */
+const delDineroGuardado = ({ ventasYOtros, sinSalirEn30Dias }: EfectivoSinDepositar) => [
+  ...(ventasYOtros === undefined ? [] : [cifra('Ventas de contado y otros movimientos', ventasYOtros)]),
+  ...(sinSalirEn30Dias === undefined ? [] : [cifra('No ha salido en 30 días', sinSalirEn30Dias)]),
+];
+
 export function vistaDePendientes(reporte: EfectivoSinDepositar): VistaDeReporte {
   const { hoy, recibos, total } = reporte;
   const filas = filasDe(recibos, (recibo) => ({ ...recibo, antiguedad: TEXTO_DE_TRAMO[recibo.tramo] }));
@@ -36,14 +45,10 @@ export function vistaDePendientes(reporte: EfectivoSinDepositar): VistaDeReporte
       descripcion: 'Todo lo cobrado en efectivo sin caja ya se llevó al banco.',
     },
     totales: [
-      cifra('Total sin depositar', total, true),
+      cifra('Recibos sin depositar', total, true),
+      ...delDineroGuardado(reporte),
       { etiqueta: 'Recibos', valor: String(recibos.length) },
-      {
-        etiqueta: 'Más de 7 días',
-        valor: formatearMonto(
-          recibos.filter((r) => r.dias > 7).reduce((suma, r) => suma + Math.round(Number(r.monto) * 100), 0) / 100,
-        ),
-      },
+      { etiqueta: 'Más de 7 días', valor: formatearMonto(deMasDeSieteDias(recibos)) },
     ],
     secciones: recibos.length ? [porTramo(reporte), seccionDe('Recibos', COLUMNAS, filas)] : [],
   };
