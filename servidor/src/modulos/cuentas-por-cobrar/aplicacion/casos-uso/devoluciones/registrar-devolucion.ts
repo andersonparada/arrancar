@@ -15,7 +15,7 @@ import {
   type PeticionDeDevolucion,
 } from '../../apoyo/devoluciones/revision-de-devolucion.js';
 import { devolucionDto, type DevolucionDto } from '../../dto/devolucion.dto.js';
-import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
+import { bajandoElDinero, CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 export type { PeticionDeDevolucion };
 
@@ -26,7 +26,7 @@ export type { PeticionDeDevolucion };
  * aprobar exige otra persona. Todo o nada, en una transacción.
  */
 export class RegistrarDevolucion extends CasoDeUsoConFuncion<PeticionDeDevolucion, DevolucionDto> {
-  readonly requisito = requiere('cartera');
+  readonly requisito = bajandoElDinero(requiere('cartera'));
 
   private readonly revision: RevisionDeLaDevolucion;
   private readonly pago: PagoDeLaDevolucion;

@@ -8,17 +8,18 @@ import { usarVentanaDeAccion } from '../usar-ventana-de-accion';
 import { usarCuentasParaDepositar } from '../cobros/usar-datos-del-cobro';
 import {
   alternarRecibo,
-  diferenciaDelDeposito,
   edicionInicialDeDeposito,
   erroresDelDeposito,
   marcarOQuitarTodos,
   solicitudDeDeposito,
+  totalDelDeposito,
   totalMarcado,
   type EdicionDeDeposito,
 } from './edicion-de-deposito';
+import { usarSumas } from './usar-sumas-del-deposito';
 
 /** Trae el efectivo pendiente; si falla avisa y deja la lista vacía. */
-function usarPendientes() {
+export function usarPendientes() {
   const avisos = usarAvisos();
   const pendientes = ref<EfectivoSinDepositar | null>(null);
   const cargando = ref(false);
@@ -38,7 +39,8 @@ function usarPendientes() {
 
 /** La ventana que pide los datos del depósito y los envía; el total de lo marcado sale de los recibos pendientes. */
 function usarVentanaDelDeposito(recibos: { value: ReciboPendiente[] }, alTerminar: () => unknown) {
-  const totalDe = (edicion: EdicionDeDeposito) => totalMarcado(recibos.value, edicion.cobroIds);
+  const totalDe = (edicion: EdicionDeDeposito) =>
+    totalDelDeposito(edicion, totalMarcado(recibos.value, edicion.cobroIds));
   return usarVentanaDeAccion<EdicionDeDeposito, DepositoDeEfectivo>({
     inicial: edicionInicialDeDeposito,
     validar: (edicion) => erroresDelDeposito(edicion, totalDe(edicion)),
@@ -47,6 +49,9 @@ function usarVentanaDelDeposito(recibos: { value: ReciboPendiente[] }, alTermina
     alTerminar,
   });
 }
+
+/** Al depositar, cambiar la fecha vuelve a proponer el tope entero. */
+const topeDelDia = { pedirTope: (fecha?: string) => apiDepositosDeEfectivo.tope(fecha) };
 
 /**
  * La ventana «Depositar efectivo»: trae los recibos de efectivo cobrados directo que siguen pendientes, deja marcar
@@ -59,14 +64,13 @@ export function usarDepositoDeEfectivo(alTerminar: () => unknown) {
   const datos = usarPendientes();
   const ventana = usarVentanaDelDeposito(datos.recibos, alTerminar);
   const edicion = ventana.edicion;
-  const total = computed(() => totalMarcado(datos.recibos.value, edicion.value.cobroIds));
+  const { proponer, ...sumas } = usarSumas(datos.recibos, ventana, topeDelDia);
   const marcados = (nuevos: string[]): void => void (edicion.value.cobroIds = nuevos);
   return {
     ...ventana,
     ...datos,
     cuentas,
-    total,
-    diferencia: computed(() => diferenciaDelDeposito(edicion.value, total.value)),
+    ...sumas,
     disponible: computed(
       () => cuentas.bancosActivo.value && sesion.puede('cuentas-por-cobrar.cobros.depositar-efectivo'),
     ),
@@ -74,7 +78,7 @@ export function usarDepositoDeEfectivo(alTerminar: () => unknown) {
     marcarTodos: () => marcados(marcarOQuitarTodos(edicion.value.cobroIds, datos.recibos.value)),
     abrir: async (): Promise<void> => {
       ventana.abrir();
-      await datos.cargar();
+      await Promise.all([datos.cargar(), proponer()]);
     },
   };
 }

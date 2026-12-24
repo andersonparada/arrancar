@@ -8238,3 +8238,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Cultivos que la apertura traía asienta su partida con la fecha de la anulación; corregir una nota bancaria recogida asienta solo la
   diferencia. Sin migraciones; evento nuevo `bancos.cheque_posfechado_anulado`. Decisiones y pendientes en
   `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h3 hecho (2026-12-23)».
+- **2026-12-23 — Ventas y cobros CXC-DG-A, programado con pendientes.** El dinero recibido sin caja se suma en un solo saldo; el depósito lleva las ventas de contado con su tope (y se puede anotar tarde con motivo), se
+  corrige en una sola operación, y al anular una venta sin caja se anota con qué se regresó cada pago. Faltan detalles del reporte, parte de las pruebas con cifras, el navegador y la revisión de `seguridad` y
+  `contador-guatemala`: `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG-A: cómo quedó».

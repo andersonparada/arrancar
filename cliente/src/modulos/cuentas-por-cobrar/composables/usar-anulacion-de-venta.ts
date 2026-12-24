@@ -2,7 +2,13 @@ import { ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiAutorizaciones } from '../servicios/autorizaciones.api';
-import { apiVentas, type DatosParaAnularVenta, type MercaderiaDeAnulacion, type Venta } from '../servicios/ventas.api';
+import {
+  apiVentas,
+  type DatosParaAnularVenta,
+  type DevolucionPedida,
+  type MercaderiaDeAnulacion,
+  type Venta,
+} from '../servicios/ventas.api';
 import { solicitarAceptacion } from './aceptacion-de-devolucion';
 import { aceptacionDeLaVenta } from './anulacion-de-venta';
 import type { Credenciales } from './usar-cobro';
@@ -14,28 +20,31 @@ export interface DatosDeLaAnulacion extends Credenciales {
   motivo: string;
   /** `null` si la venta no lleva mercadería. */
   mercaderia: MercaderiaDeAnulacion | null;
-  devolucion: { referencia: string | null; recibio: string | null };
+  devolucion: DevolucionPedida;
   /** Quien responde por el turno de donde sale el dinero. */
   aceptacion: Credenciales;
 }
 
+/**
+ * Lo que se autoriza: en la venta sin caja, la anulación tal como se va a hacer (la huella la calcula el servidor); en
+ * las demás, la huella de la venta y su total.
+ */
+async function autorizacionDe(origen: Venta, previos: DatosParaAnularVenta, datos: DatosDeLaAnulacion) {
+  const { usuario, contrasena, motivo, mercaderia, devolucion } = datos;
+  const comun = { accion: 'anular_venta' as const, cajaId: origen.cajaId, usuario, contrasena };
+  if (previos.esDirecta) {
+    const anulacionDeVenta = { ventaId: origen.id, motivo: motivo.trim(), mercaderia, devolucion };
+    return apiAutorizaciones.solicitar({ ...comun, monto: origen.total, anulacionDeVenta });
+  }
+  const operacion = { ...comun, referencia: origen.id, monto: origen.total };
+  const hashDeOperacion = await hashDeLaOperacion({ ...operacion, reclasificacion: reclasificacionDe(mercaderia) });
+  return apiAutorizaciones.solicitar({ ...comun, monto: origen.total, hashDeOperacion, delPasado: previos.delPasado });
+}
+
 /** Pide la autorización (y la aceptación del turno), ligadas a esta venta, y con ellas anula. */
 async function anularConAutorizacion(origen: Venta, previos: DatosParaAnularVenta, datos: DatosDeLaAnulacion) {
-  const { usuario, contrasena, motivo, mercaderia, devolucion } = datos;
-  const operacion = {
-    accion: 'anular_venta' as const,
-    cajaId: origen.cajaId,
-    referencia: origen.id,
-    monto: origen.total,
-    reclasificacion: reclasificacionDe(datos.mercaderia),
-  };
-  const { autorizacionId, autoaprobada } = await apiAutorizaciones.solicitar({
-    ...operacion,
-    usuario,
-    contrasena,
-    hashDeOperacion: await hashDeLaOperacion(operacion),
-    delPasado: previos.delPasado,
-  });
+  const { motivo, mercaderia, devolucion } = datos;
+  const { autorizacionId, autoaprobada } = await autorizacionDe(origen, previos, datos);
   const pedida = aceptacionDeLaVenta(previos, origen);
   const autorizacionDeDevolucionId = pedida ? await solicitarAceptacion(pedida, datos.aceptacion) : null;
   const anulacion = { motivo: motivo.trim(), autorizacionId, mercaderia, devolucion, autorizacionDeDevolucionId };

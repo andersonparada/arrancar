@@ -47,6 +47,7 @@ export class ObtenerDatosParaAnularVenta extends CasoDeUsoConFuncion<
       faltaPermiso: delPasado && !tienePermiso(asignaciones, PERMISO_ANULAR_TURNO_CERRADO),
       ...(await this.turnoDeLaDevolucion(operador, { venta, dinero })),
       ...salidasDe(venta, dinero),
+      conBancos: await this.dependencias.cartera.entorno.bancosActivo(operador),
     };
   }
 
@@ -83,6 +84,10 @@ function salidasDe(venta: VentaParaAnular, { pagos }: DineroDeLaVenta) {
     pideReferencia: devueltos.some((pago) => !pago.esEfectivo),
     devuelveCheque: devueltos.some((pago) => pago.esCheque),
     pagos: pagos.map((pago) => ({
+      pagoId: pago.id,
+      esCheque: pago.esCheque,
+      referencia: pago.referencia ?? null,
+      bancoDelCheque: pago.bancoDelCheque ?? null,
       medioId: pago.medioId,
       medio: pago.medio,
       esEfectivo: pago.esEfectivo,

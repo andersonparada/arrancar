@@ -2,6 +2,7 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PagoPorAnular } from '../../dominio/anulacion-de-venta.js';
+import type { DevolucionRevisada } from '../../dominio/devolucion-de-venta-directa.js';
 import { mediosDePago } from './catalogos-de-caja.tablas.js';
 import { conChequeRechazado } from './pago-con-cheque-rechazado.sql.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
@@ -22,6 +23,8 @@ export async function leerPagosPorAnular(ventaId: string): Promise<PagoPorAnular
       monto: pagosDeVenta.monto,
       dia: sql<string>`(${pagosDeVenta.creadoEn} at time zone 'America/Guatemala')::date::text`,
       estadoDelTurno: turnos.estado,
+      referencia: pagosDeVenta.referencia,
+      bancoDelCheque: pagosDeVenta.bancoDelCheque,
     })
     .from(pagosDeVenta)
     .innerJoin(mediosDePago, eq(mediosDePago.id, pagosDeVenta.medioId))
@@ -35,31 +38,25 @@ export async function leerPagosPorAnular(ventaId: string): Promise<PagoPorAnular
   }));
 }
 
+const deTurnoNoCerrado = sql`not exists (select 1 from ${turnos} t
+  where t.id = pagos_de_venta.turno_id and t.estado = 'cerrado')`;
+
 /**
  * Deja sin vigencia los pagos de una venta anulada, salvo los de un turno cerrado: su cierre no se toca y el dinero sale
- * por una devolución de hoy. El de un cheque rechazado tampoco cambia: nunca entró. En la venta directa anota la
- * referencia y quién recibió.
+ * por una devolución de hoy. El de un cheque rechazado tampoco cambia: nunca entró. En la venta directa cada pago anota
+ * con qué se regresó, la referencia y quién recibió.
  */
-export async function anularPagos(
-  ventaId: string,
-  devolucionDirecta: { referencia: string | null; recibio: string | null } | null,
-): Promise<void> {
-  await transaccionEnCurso()
-    .update(pagosDeVenta)
-    .set({
-      vigente: false,
-      // La referencia describe cómo se devolvió lo que no era efectivo.
-      referenciaDeDevolucion: devolucionDirecta?.referencia
-        ? sql`case when exists (select 1 from ${mediosDePago} m where m.id = pagos_de_venta.medio_id and m.es_efectivo)
-            then null else ${devolucionDirecta.referencia} end`
-        : null,
-      recibioLaDevolucion: devolucionDirecta?.recibio ?? null,
-    })
-    .where(
-      and(
-        eq(pagosDeVenta.ventaId, ventaId),
-        sinRechazo,
-        sql`not exists (select 1 from ${turnos} t where t.id = pagos_de_venta.turno_id and t.estado = 'cerrado')`,
-      ),
-    );
+export async function anularPagos(ventaId: string, devolucion: DevolucionRevisada | null): Promise<void> {
+  const delaVenta = and(eq(pagosDeVenta.ventaId, ventaId), sinRechazo, deTurnoNoCerrado);
+  if (!devolucion) {
+    await transaccionEnCurso().update(pagosDeVenta).set({ vigente: false }).where(delaVenta);
+    return;
+  }
+  const { recibio } = devolucion;
+  for (const { pagoId, devueltoCon, referencia } of devolucion.partes) {
+    await transaccionEnCurso()
+      .update(pagosDeVenta)
+      .set({ vigente: false, devueltoCon, referenciaDeDevolucion: referencia, recibioLaDevolucion: recibio })
+      .where(and(delaVenta, eq(pagosDeVenta.id, pagoId)));
+  }
 }

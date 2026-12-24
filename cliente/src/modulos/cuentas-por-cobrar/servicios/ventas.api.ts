@@ -155,11 +155,25 @@ export interface Venta {
   recibos?: ReciboDeCobro[];
 }
 
+export interface ParteDeDevolucion {
+  pagoId: string;
+  devueltoCon:
+    'efectivo' | 'mismo_cheque' | 'transferencia' | 'tarjeta' | 'cheque_de_la_empresa' | 'otro' | 'no_se_cobro';
+  referencia?: string | null;
+}
+
+export interface DevolucionPedida {
+  referencia: string | null;
+  recibio: string | null;
+  /** Solo en la venta sin caja: con qué se regresó cada pago. */
+  partes?: ParteDeDevolucion[];
+}
+
 export interface AnulacionPedida {
   motivo: string;
   autorizacionId: string;
   mercaderia: MercaderiaDeAnulacion | null;
-  devolucion?: { referencia: string | null; recibio: string | null } | null;
+  devolucion?: DevolucionPedida | null;
   autorizacionDeDevolucionId?: string | null;
 }
 
@@ -173,7 +187,12 @@ export interface DatosParaAnularVenta {
   esDirecta: boolean;
   pideReferencia: boolean;
   devuelveCheque: boolean;
+  conBancos: boolean;
   pagos: {
+    pagoId: string;
+    esCheque: boolean;
+    referencia: string | null;
+    bancoDelCheque: string | null;
     medioId: string;
     medio: string;
     esEfectivo: boolean;

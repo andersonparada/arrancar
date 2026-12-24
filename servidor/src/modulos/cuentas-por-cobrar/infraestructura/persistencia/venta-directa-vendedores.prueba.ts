@@ -75,7 +75,11 @@ const cobrarEn = (
 
 const anularPagosDe = (ventaId: string, usuarioId: string) =>
   enTransaccionSegura(contextoDe(e, usuarioId), (tx) =>
-    tx.update(pagosDeVenta).set({ vigente: false }).where(eq(pagosDeVenta.ventaId, ventaId)).returning(),
+    tx
+      .update(pagosDeVenta)
+      .set({ vigente: false, devueltoCon: 'efectivo' })
+      .where(eq(pagosDeVenta.ventaId, ventaId))
+      .returning(),
   );
 
 describe('pagos de la venta directa, con dos vendedores', () => {
@@ -194,7 +198,11 @@ describe('retenciones de la venta directa de A, registrada por B', () => {
       tx.select().from(pagosDeVenta).where(eq(pagosDeVenta.ventaId, ventaId)),
     );
     const anulados = await enTransaccionSegura(laOtraEmpresa(), (tx) =>
-      tx.update(pagosDeVenta).set({ vigente: false }).where(eq(pagosDeVenta.ventaId, ventaId)).returning(),
+      tx
+        .update(pagosDeVenta)
+        .set({ vigente: false, devueltoCon: 'efectivo' })
+        .where(eq(pagosDeVenta.ventaId, ventaId))
+        .returning(),
     );
 
     expect([vistos, anulados]).toEqual([[], []]);

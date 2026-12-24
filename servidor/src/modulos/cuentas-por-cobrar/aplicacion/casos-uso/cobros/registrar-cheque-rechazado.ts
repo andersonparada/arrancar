@@ -20,7 +20,7 @@ import { anularLoConcedido, type ReciboConSusAplicaciones } from '../../apoyo/co
 import { soltarCargo } from '../../apoyo/saldo-a-favor/soltar-cargo.js';
 import type { RechazoPorGuardar } from '../../puertos/puertos-de-rechazos.js';
 import { documentoBloqueado } from '../../apoyo/documentos/dependencias-de-documentos.js';
-import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
+import { bajandoElDinero, CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 export interface PeticionDeRechazo {
   cobroId: string;
@@ -42,7 +42,7 @@ type Recibos = [Cobro, ...Cobro[]];
  * nota de débito aparte (VC-P11).
  */
 export class RegistrarChequeRechazado extends CasoDeUsoConFuncion<PeticionDeRechazo, CobroConDetalleDto> {
-  readonly requisito = requiere('cartera');
+  readonly requisito = bajandoElDinero(requiere('cartera'));
 
   private readonly rastro: RastroDelRechazo;
 

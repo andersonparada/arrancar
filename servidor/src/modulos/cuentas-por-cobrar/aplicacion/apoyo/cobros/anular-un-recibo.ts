@@ -50,7 +50,13 @@ const loAplicado = ({ cargoId, montoCentavos, fecha }: LineaPorAnular) => ({ car
 
 function eventoDeCobroAnulado(
   operador: Operador,
-  { cobro, fecha, colgado, esAnticipo }: AnulacionDelCobro & { colgado: LoQueColgaDelCobro; esAnticipo: boolean },
+  {
+    cobro,
+    fecha,
+    colgado,
+    esAnticipo,
+    devueltoCon,
+  }: AnulacionDelCobro & { colgado: LoQueColgaDelCobro; esAnticipo: boolean },
 ): CobroAnulado {
   return new CobroAnulado({
     ...{ cobroId: cobro.id, empresaId: operador.empresaId, clienteId: cobro.clienteId },
@@ -63,5 +69,6 @@ function eventoDeCobroAnulado(
     })),
     saldoAFavorCentavos: cobro.libreCentavos,
     esAnticipo,
+    ...(devueltoCon ? { devueltoCon } : {}),
   });
 }

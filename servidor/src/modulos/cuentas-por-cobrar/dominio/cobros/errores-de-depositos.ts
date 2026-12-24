@@ -6,7 +6,9 @@ export class DepositoSinRecibos extends DatoInvalido {
   readonly codigo = 'deposito_sin_recibos';
 
   constructor() {
-    super('Elija al menos un recibo de efectivo para depositar.', { campo: 'cobroIds' });
+    super('Elija al menos un recibo o escriba cuánto deposita de ventas de contado y otros movimientos.', {
+      campo: 'cobroIds',
+    });
   }
 }
 

@@ -1,3 +1,4 @@
+import type { ParteRevisada } from '../../../dominio/devolucion-de-venta-directa.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RequiereCuentasPorCobrar, VentaConAbonos } from '../../../dominio/errores-de-credito.js';
 import type { VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
@@ -15,6 +16,8 @@ export interface AnulacionEnCartera {
   hoy: string;
   /** Quién autorizó queda en cada recibo que se anula. */
   solicitud: { autorizacionId: string };
+  /** De la venta sin caja: con qué se regresó el dinero de cada recibo directo. */
+  regresos?: ReadonlyMap<string, ParteRevisada>;
 }
 
 /** Los recibos vigentes de la venta, ya bloqueados junto con su cargo. */
@@ -58,11 +61,14 @@ export class ReversionDeCartera {
     await exigirDineroSinMover(deshacer, cobroIds);
   }
 
-  private async anularRecibos({ operador, motivo, hoy, solicitud }: AnulacionEnCartera, recibos: RecibosDeLaVenta) {
+  private async anularRecibos(anulacion: AnulacionEnCartera, recibos: RecibosDeLaVenta) {
+    const { operador, motivo, hoy, solicitud, regresos } = anulacion;
     const { autorizacionId } = solicitud;
     const { cartera, publicadorDeEventos } = this.dependencias;
     for (const { cobroId } of recibos) {
-      const eventos = await anularUnRecibo(cartera.deshacer, operador, { cobroId, motivo, fecha: hoy, autorizacionId });
+      const devueltoCon = regresos?.get(cobroId)?.devueltoCon;
+      const pedido = { cobroId, motivo, fecha: hoy, autorizacionId, devueltoCon };
+      const eventos = await anularUnRecibo(cartera.deshacer, operador, pedido);
       await publicadorDeEventos.publicar(eventos);
     }
   }

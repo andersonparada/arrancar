@@ -1948,7 +1948,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-3f** (nuevo, 2026-12-23) | Cobro directo en «Cobrar»: el servidor dice qué formas y medios admite la empresa (§24.8-E), y la pantalla pide ahí mismo a la otra persona cuando el cobro pasa del tope («CXC-6», segunda revisión, punto 11). **Pendiente; se programa como CXC-DG-B. Antes de la primera empresa en producción** | backend + frontend | CXC-6, CXC-3b-R | — | — |
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro. **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c hecho** (pantallas, 2026-12-22; ver «CXC-4c: pantallas») | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
 | **CXC-4d** | **La constancia, hecha en CXC-DG-B (2026-12-23); lo demás, pendiente; obligatorio antes del primer cliente. Se programa como CXC-DG-B y CXC-DG-C (ver «CXC-DG: diseño (2026-12-23)»).** Constancia de devolución para firmar, con foto en las autoaprobadas en efectivo; conteo mensual del efectivo y los cheques guardados; otra persona al depositar de menos, configurable y apagada (punto 19); plazo del bloqueo de VU-P8 configurable, mínimo 30 días (punto 20); y, según responda el dueño, `devoluciones.misma_persona` (punto 17). Ver el visto bueno del 2026-12-22, al final. Lo diseñan antes `arquitecto-de-datos`, `contador-guatemala` y `seguridad`, porque guarda el DPI de un tercero | backend + frontend | CXC-3b-R, VCJ-7 | — | Punto 17 (dueño) |
-| **CXC-DG-A** (nuevo, 2026-12-23) | **Pendiente.** CXC-3e: saldo único del dinero sin caja ni banco, depósito con las ventas de contado en un solo monto, «Corregir depósito» y con qué se regresó el dinero de una venta anulada. Absorbe VCJ-8b. Ver «CXC-DG: diseño (2026-12-23)», al final. **Antes de cualquier cliente** | backend + frontend | CXC-3b-R (unido) | CXC-DG-B, salvo su reporte | `seguridad` y `contador-guatemala` releen los apartados 3 a 5 |
+| **CXC-DG-A** (nuevo, 2026-12-23) | **Programado (2026-12-23), con pendientes del reporte**: ver «CXC-DG-A: cómo quedó». CXC-3e: saldo único del dinero sin caja ni banco, depósito con las ventas de contado en un solo monto, «Corregir depósito» y con qué se regresó el dinero de una venta anulada. Absorbe VCJ-8b. Ver «CXC-DG: diseño (2026-12-23)», al final. **Antes de cualquier cliente** | backend + frontend | CXC-3b-R (unido) | CXC-DG-B, salvo su reporte | `seguridad` y `contador-guatemala` releen los apartados 3 a 5 |
 | **CXC-DG-B** (nuevo, 2026-12-23) | **Hecho (2026-12-23).** CXC-3f con clave de idempotencia, constancia para firmar (CXC-4d) y el dueño devuelve sin otra persona (CXC-4f). Ver «CXC-DG-B: cómo quedó», al final | backend + frontend | CXC-3b-R (unido); el reporte, CXC-DG-A | CXC-DG-A | — |
 | **CXC-DG-C** (nuevo, 2026-12-23) | **Pendiente.** CXC-4g (salidas) y CXC-4e (conteo y su ajuste) en «Dinero guardado». Ver «CXC-DG: diseño (2026-12-23)», al final. **Antes de la primera empresa que reciba efectivo o cheques sin caja, tenga o no Bancos;** se pregunta en la guía de alta y se programa enseguida después de A y B. La demo no lo espera | backend + frontend | CXC-DG-A | — | `seguridad` y `contador-guatemala` revisan el apartado 9 |
 | **CXC-DG-D** (nombre propuesto, 2026-12-23) | **Pendiente; primero, su diseño** (`arquitecto-de-datos` y `contador-guatemala`). Pagar jornales con lo cobrado cuando hay Bancos: hoy Planilla rechaza `efectivo_sin_banco`. **Antes del primer cliente que lo haga** | backend + frontend | CXC-DG-C | — | Diseño |
@@ -8889,7 +8889,7 @@ tabla de saldo que se pueda desincronizar. Un renglón es `(fecha, concepto, med
 | Concepto | Signo y fecha | Sale de |
 |---|---|---|
 | `recibo` | + en `cobros.fecha` | `cobros` con `forma = 'directo'` y medio efectivo o cheque |
-| `recibo_anulado` | − en `fecha_de_anulacion` o `fecha_de_rechazo` | El mismo recibo. Baja el medio que diga `devuelto_con` (apartado 5); si es nulo, el medio con que entró |
+| `recibo_anulado` | − en `fecha_de_anulacion` o `fecha_de_rechazo` | Todo recibo `directo` que dejó de estar vigente, **entrara como entrara**. Baja el medio que diga `devuelto_con` (apartado 5); si es nulo o «No se cobró», el medio con que entró. Solo cuenta si el que baja es efectivo o cheque: una transferencia devuelta en efectivo resta, igual que sin recibo |
 | `venta` | + en el día del dinero | `pagos_de_venta` de caja `directa` **sin** recibo directo propio (apartado 2) |
 | `venta_anulada` | − en `ventas.fecha_de_anulacion` | El mismo pago, según `devuelto_con` |
 | `devolucion` / `devolucion_anulada` | − en su fecha, + en el día de su anulación (hora de Guatemala) | `devoluciones` con medio `efectivo` |
@@ -9647,6 +9647,101 @@ Lo disponible se calcula ya sin el depósito que se reemplaza. Así no cambia un
 **Ninguna pregunta nueva.** Sigue la que ya tenía, sin prisa, y no frena nada: ¿depositar menos de lo cobrado debe pedir a otra persona desde el primer día? Recomiendo que no: ya decidió que basta el motivo, y ahora el faltante saldrá en el reporte por persona.
 
 **Solo para su información:** el paso C (salidas y conteo) ya no frena la demo. Sí es obligatorio antes de la primera empresa que reciba efectivo o cheques sin caja.
+
+### CXC-DG-A: precisiones de `seguridad`, `contador-guatemala` y el representante (2026-12-23)
+
+_Rigen sobre los apartados 1 a 15 donde difieran. Donde los dos dictámenes difieren entre sí, se dice cuál se tomó._
+
+**Precisión a las reglas 2, 3 y 4 al corregir** (reemplaza la «Precisión a la regla 2» del apartado 4). Todo se mide con la
+reversa ya escrita. Del anterior: fecha `f0`, `monto_sin_recibo` `m0`, total `t0` y exceso `e0`; `f1` es la fecha nueva.
+`menorSaldo(a, b)` es el menor saldo de efectivo entre las dos fechas, incluidas (reemplaza a `disponibleDesde`).
+
+| | `f1 >= f0` | `f1 < f0` |
+|---|---|---|
+| Tope de `monto_sin_recibo` | `max(0, m0, min(resto(f1), resto(hoy), menorSaldo(f1, hoy)))` | `max(0, min(resto(f1), menorSaldo(f1, f0-1), max(m0, min(resto(hoy), menorSaldo(f0, hoy)))))` |
+| Disponible para el total | `max(0, menorSaldo(f1, hoy), t0 - e0)` | `max(0, min(menorSaldo(f1, f0-1), max(t0 - e0, menorSaldo(f0, hoy))))` |
+
+- **Mínimo de `monto_sin_recibo`:** `min(0, resto(f1))`. Además, si `f1 >= f0` y los recibos son los mismos, repetir `m0`
+  siempre se admite, aunque sea negativo (texto de `seguridad`, el más estricto de los dos).
+- `exceso_sobre_lo_guardado = max(0, total - disponible)`, y en un depósito nuevo el disponible es
+  `max(0, menorSaldo(fecha, hoy))`: el exceso nunca es mayor que el total. Corregir la boleta no borra un exceso.
+- `habia_sin_recibo` guarda `resto(f1)` sin piso.
+
+**Orden al corregir:** candados; bloquear el anterior y los recibos; decidir el caso y, si toca, gastar la autorización;
+anular aquí el anterior con la fecha de reversa ya decidida y soltar sus recibos; medir y validar el nuevo; registrar en
+Bancos la nota nueva y **después** anular la anterior con `fechaExacta`; comprobar la fecha que responde Bancos; guardar y
+ligar. Al revés, Bancos rechazaría por sobregiro lo que ya se gastó. Cualquier error deshace todo.
+
+**Autorización `corregir_deposito`:** es una anulación. Quien autoriza necesita `cobros.anular-deposito-de-efectivo` **y**
+`cobros.depositar-efectivo`, y se le exigen otra vez al usarla. La huella la calcula el servidor: versión, acción, depósito
+anterior, cuenta, fecha, fecha de la reversa, recibos ordenados con su monto, `monto_sin_recibo`, total, depositado, boleta,
+motivo de la diferencia y motivo de la corrección.
+
+**La lectura de la ventana al corregir** manda el depósito anterior y la fecha nueva, y recibe el tope calculado como si el
+anterior ya estuviera revertido; pide los dos permisos y no devuelve saldos, días ni conceptos. La ventana propone `m0`.
+(El contador proponía no pedir el número; se toma el texto de `seguridad`, que da la misma cifra que al guardar.)
+
+**Devoluciones:** un recibo con una devolución posterior al depósito se vuelve a depositar por el mismo monto, y
+`tieneReciboDepositadoDespues` solo cuenta los recibos de los que esa devolución sí sacó su efectivo.
+
+**«No se cobró»** (reemplaza el primer punto del apartado 5): quien vendió o cobró no la autoriza si otra persona activa de la
+empresa, incluida quien la pide, tiene el permiso. Si es la única, sí puede, y queda marcada. El veto rige si **al menos una
+parte** es `no_se_cobro`, sea la acción `anular_venta` o `devolver_otro_medio`, al pedir la autorización y al gastarla.
+
+#### Respuesta del representante del usuario (2026-12-23): depósito que se anota tarde (CXC-DG-A)
+
+_Contesta la pregunta 1 del apartado 14, que queda cerrada. El dueño puede revisarla y cambiarla._
+
+**Sí.** Un depósito con fecha anterior a hoy puede llevar ventas de contado y otros movimientos hasta el resto de su fecha,
+con motivo y en el reporte. No puede usar dinero que ya se llevó otro depósito posterior.
+
+| Tope de un depósito nuevo | Cálculo | Qué pide |
+|---|---|---|
+| De hoy | `max(0, min(resto(fecha), resto(hoy), menorSaldo(fecha, hoy)))` | Nada más |
+| De su fecha | `max(tope de hoy, min(resto(fecha), resto(d)))` para cada `d` posterior con un depósito vigente con `monto_sin_recibo > 0`; `resto(d)` al final del día, ya restado ese depósito | Motivo, y sale en el reporte |
+
+- Más arriba del segundo se rechaza; el mensaje dice hasta cuánto y, si lo limita un depósito posterior, sugiere revisarlo.
+- La parte que pasa del tope de hoy se guarda en `sobre_el_tope_de_hoy` (`numeric(14,2)`, `0`, `>= 0`). Es distinta del
+  exceso; el reporte las muestra por separado y no las suma. `motivo_de_exceso` es obligatorio si alguna es mayor que cero.
+- No pide otra persona. La ventana recibe solo el tope de hoy; si se escribe más con fecha anterior, pide el motivo.
+- Reporte «Depósitos anotados tarde»: fecha, día en que se anotó, monto, motivo y persona.
+- Al corregir rige la precisión de arriba; el nuevo conserva `min(sobre_el_tope_de_hoy anterior, max(0, monto_sin_recibo))`.
+- Para el paso C: el contador y `seguridad` dicen cómo un conteo o ajuste posterior limita este tope.
+
+### CXC-DG-A: cómo quedó (2026-12-23)
+
+**Hecho.** Saldo único del dinero guardado (función `cuentas_por_cobrar.ventas_del_dinero_guardado` y puerto `DineroGuardado`),
+depósito con las ventas de contado sin caja y su tope por fecha, depósito anotado tarde, «Corregir depósito» con la
+autorización de otra persona, con qué se regresó el dinero de una venta sin caja anulada, Bancos con la fecha real de la
+reversa, `es_efectivo` fijo, y en los reportes la sección «Dinero guardado», «Depósitos por revisar», faltantes y
+sobrantes por período y las ventas de contado sin depositar. Migraciones `cuentas-por-cobrar` `0035` a `0037`.
+
+**Decisiones al programar**
+
+- El candado del dinero guardado se declara en el requisito del caso de uso (`bajandoElDinero`) y se toma siempre,
+  también al anular una venta con turno: va después del candado de funciones y antes de leer filas.
+- La corrección se mide sin escribir antes la reversa: se le suma al dinero guardado lo que el anterior devolvería. Así la
+  ventana, la autorización y el guardado dan la misma cifra.
+- Con el mes conciliado o cerrado, la corrección se anota hoy aunque se pida otra fecha, y una autorización que llegue se
+  ignora. El conteo posterior lo agrega CXC-DG-C (todavía no hay conteos ni puerto).
+- El reporte no cambió el cuadre de recibos: ahora se llama «Cuadre de los recibos», y «Valores por depositar» sale del
+  saldo único, que se muestra aparte y cierra por construcción.
+- El veto de «No se cobró» y la huella de la anulación los calcula el servidor; en las cajas con turno la huella no cambió.
+  «Quien cobró» incluye a quien registró un pago sin recibo (`pagos_de_venta.creado_por`), como al entregar un pedido.
+- `habia_sin_recibo` es un saldo: queda en la base y en la auditoría, no en la respuesta de los depósitos. Pedir la
+  autorización de una corrección exige los dos permisos a quien la pide, porque medirla responde con el tope.
+
+**Pendiente** (del apartado 4, «Reportes», y del 5)
+
+- Antigüedad estimada del renglón «Ventas de contado y otros movimientos».
+- «Ventas de contado anuladas» con medio, con qué se regresó, quién vendió, anuló y autorizó; cantidad y total de
+  «No se cobró» por vendedor y autorizador; nota de que «su mismo cheque» no se comprueba hasta CXC-DG-C.
+- «Registrado después del corte con fecha anterior», faltantes por persona y la nota del Libro de ventas anotado a mano.
+- Las correcciones salen en «Depósitos por revisar» con el total anterior, no con el depositado anterior.
+- El aviso «Quizá ya se depositó» al anular una venta sin caja.
+- Pruebas: las cifras del apartado 12 y de los dictámenes por API (solo hay una parte), el relleno de la migración
+  `0035` y `0036`, el mes conciliado o cerrado al corregir y la prueba en el navegador.
+- Antes de unir, revisión de `seguridad` y `contador-guatemala`.
 
 ### CXC-DG-B: cómo quedó (2026-12-23)
 

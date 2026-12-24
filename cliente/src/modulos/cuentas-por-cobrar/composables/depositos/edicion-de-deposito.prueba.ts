@@ -6,7 +6,10 @@ import {
   edicionInicialDeDeposito,
   erroresDelDeposito,
   marcarOQuitarTodos,
+  sinReciboEnCentavos,
+  sobreElTope,
   solicitudDeDeposito,
+  totalDelDeposito,
   totalMarcado,
 } from './edicion-de-deposito';
 
@@ -61,6 +64,21 @@ describe('edición del depósito de efectivo', () => {
   it('pide recibos, cuenta y un monto válido', () => {
     const errores = erroresDelDeposito({ ...edicionInicialDeDeposito(), montoDepositado: 'abc' }, 0);
     expect(Object.keys(errores).sort()).toEqual(['cobroIds', 'cuentaBancariaId', 'montoDepositado']);
+  });
+
+  it('deposita ventas sin recibo, solas o sumadas a los recibos', () => {
+    const edicion = { ...edicionInicialDeDeposito(), cuentaBancariaId: 'cta', montoSinRecibo: '400.00' };
+    expect(totalDelDeposito(edicion, 0)).toBe(40000);
+    expect(erroresDelDeposito(edicion, 40000)).toEqual({});
+    expect(solicitudDeDeposito(edicion, 40000)).toEqual({
+      cuentaBancariaId: 'cta',
+      cobroIds: [],
+      montoSinRecibo: '400.00',
+      montoDepositado: '400.00',
+    });
+    expect(sobreElTope(edicion, 30000)).toBe(10000);
+    expect(sobreElTope(edicion, 50000)).toBe(0);
+    expect(sinReciboEnCentavos({ ...edicion, montoSinRecibo: '-3.50' })).toBe(-350);
   });
 
   it('marca y quita recibos, de uno en uno o todos', () => {

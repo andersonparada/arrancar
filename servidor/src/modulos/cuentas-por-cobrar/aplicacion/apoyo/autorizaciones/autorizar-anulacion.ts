@@ -1,7 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import { reglaDeLaSolicitud } from '../../../dominio/acciones-autorizables.js';
-import { AutorizadorSinPermiso } from '../../../dominio/errores-de-autorizaciones.js';
+import { AutorizadorCobroElDinero, AutorizadorSinPermiso } from '../../../dominio/errores-de-autorizaciones.js';
+import { AutorizacionRequerida } from '../../../dominio/errores-de-turnos.js';
 import type { ClaseDeCaja } from '../../../dominio/caja.js';
 import type { Reclasificacion } from '../../../dominio/descarga-de-venta.js';
 import type { AutorizacionesDeCaja, ConsultasDeAutorizantes } from '../../puertos/puertos-de-autorizaciones.js';
@@ -19,7 +20,11 @@ export interface DependenciasDeAutorizarAnulacion {
 
 export interface AnulacionPorAutorizar {
   operador: Operador;
-  accion: 'anular_venta' | 'anular_recibo';
+  accion: 'anular_venta' | 'anular_recibo' | 'devolver_otro_medio' | 'corregir_deposito';
+  /** La huella ya calculada por el servidor (venta sin caja); sin ella, la fórmula común. */
+  huella?: string;
+  /** Quienes vendieron o cobraron, si la devolución dice que no se cobró. */
+  vetables?: readonly string[];
   caja: { id: string; clase: ClaseDeCaja };
   /** La venta o el cobro que se anula. */
   referencia: string;
@@ -39,20 +44,43 @@ export interface AnulacionPorAutorizar {
  */
 export async function autorizarAnulacion(
   dependencias: DependenciasDeAutorizarAnulacion,
-  { operador, accion, caja, permisoDelPasado, ...anulacion }: AnulacionPorAutorizar,
+  anulacion: AnulacionPorAutorizar,
 ): Promise<string> {
-  const { autorizacionId, referencia, montoEnCentavos, reclasificacion = null } = anulacion;
-  const consumida = await new AutorizacionesDeVenta(dependencias.autorizaciones).gastar(operador, {
-    autorizacionId,
-    operacion: { accion, cajaId: caja.id, referencia, montoEnCentavos, reclasificacion },
-  });
+  const { operador, accion, caja, permisoDelPasado, vetables = [] } = anulacion;
+  const consumida = await gastar(dependencias, anulacion);
+  const autorizantes = new Autorizantes(dependencias);
+  const base = reglaDeLaSolicitud({ accion, delPasado: permisoDelPasado !== null });
+  const vetados = vetables.length ? await autorizantes.vetadosQueRigen({ operador, caja, regla: base }, vetables) : [];
+  if (vetados.includes(consumida.autorizadaPor)) throw new AutorizadorCobroElDinero();
   if (consumida.autorizadaPor === operador.usuarioId) {
-    const regla = reglaDeLaSolicitud({ accion, delPasado: permisoDelPasado !== null });
-    await new Autorizantes(dependencias).exigirQueSePuedaAutoaprobar({ operador, caja, regla });
+    await autorizantes.exigirQueSePuedaAutoaprobar({ operador, caja, regla: { ...base, vetados } });
     return consumida.autorizadaPor;
   }
   if (!permisoDelPasado) return consumida.autorizadaPor;
   const deQuienAutorizo = await dependencias.permisosDeUsuario.enCuenta(consumida.autorizadaPor, operador.cuentaId);
   if (!tienePermiso(deQuienAutorizo, permisoDelPasado)) throw new AutorizadorSinPermiso();
   return consumida.autorizadaPor;
+}
+
+function gastar(dependencias: DependenciasDeAutorizarAnulacion, anulacion: AnulacionPorAutorizar) {
+  const { operador, accion, caja, huella, autorizacionId, referencia, montoEnCentavos } = anulacion;
+  const autorizaciones = new AutorizacionesDeVenta(dependencias.autorizaciones);
+  if (huella) {
+    if (!autorizacionId) throw new AutorizacionRequerida();
+    return autorizaciones.gastarPorHuella(operador, {
+      ...{ autorizacionId, accion, cajaId: caja.id, hash: huella, montoEnCentavos },
+    });
+  }
+  const { reclasificacion = null } = anulacion;
+  return autorizaciones.gastar(operador, {
+    autorizacionId,
+    // La corrección de un depósito y la devolución por otro medio llegan siempre con su huella.
+    operacion: {
+      accion: accion as 'anular_venta' | 'anular_recibo',
+      cajaId: caja.id,
+      referencia,
+      montoEnCentavos,
+      reclasificacion,
+    },
+  });
 }

@@ -1,3 +1,4 @@
+import type { DineroGuardado } from '../../puertos/puerto-del-dinero-guardado.js';
 import type { ConsultasDelEfectivoDirecto } from '../../puertos/puertos-del-efectivo-directo.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
@@ -62,5 +63,6 @@ export interface DependenciasDelReporteDeDirectos {
   guardia: GuardiaDeFunciones;
   cobros: Pick<ConsultasDeCobros, 'directosDelRango' | 'origenDeVentaDe'>;
   efectivo: ConsultasDelEfectivoDirecto;
+  dinero: DineroGuardado;
   configuracion: Pick<ConfiguracionDeCobros, 'topeDelDirectoCentavos'>;
 }

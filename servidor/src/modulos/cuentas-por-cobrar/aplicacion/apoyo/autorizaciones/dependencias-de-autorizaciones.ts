@@ -1,3 +1,6 @@
+import type { AnulacionDirectaDeVenta } from '../../puertos/puertos-de-anulacion-directa.js';
+import type { EntornoDelCobro } from '../../puertos/puertos-de-cobros.js';
+import type { RepositorioDeVentas } from '../../puertos/puertos-de-ventas.js';
 import type { DuenosDeEmpresas } from '../../../../core/autorizacion/aplicacion/puertos/duenos-de-empresas.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
@@ -7,6 +10,7 @@ import type { AutorizacionesDeCaja, ConsultasDeAutorizantes } from '../../puerto
 import type { ConsultasDeAccesosACajas, ConsultasDeCajas } from '../../puertos/puertos-de-cajas.js';
 import type { PreparadorDeDevoluciones } from '../devoluciones/preparador-de-devolucion.js';
 import type { PreparadorDeVencidos } from '../vencidos/preparador-de-vencidos.js';
+import type { PiezasDeCorreccion } from '../depositos-de-efectivo/preparar-correccion.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** Lo que usa el caso de uso de pedir la autorización de una segunda persona. */
@@ -23,6 +27,12 @@ export interface DependenciasDeAutorizaciones {
   vencidos: PreparadorDeVencidos;
   devoluciones: PreparadorDeDevoluciones;
   duenos: DuenosDeEmpresas;
+  ventas: Pick<RepositorioDeVentas, 'bloquearParaAnular' | 'pagosPorAnular'>;
+  anulacionDirecta: Pick<AnulacionDirectaDeVenta, 'quienesVendieronOCobraron'>;
+  entorno: Pick<EntornoDelCobro, 'bancosActivo'>;
+  depositos: PiezasDeCorreccion['depositos'];
+  dinero: PiezasDeCorreccion['dinero'];
+  cierres: PiezasDeCorreccion['cierres'];
 }
 
 /** El recurso con que se audita cada autorización, concedida o rechazada. */

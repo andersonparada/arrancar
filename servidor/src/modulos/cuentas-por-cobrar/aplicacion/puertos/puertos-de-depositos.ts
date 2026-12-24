@@ -14,8 +14,10 @@ export interface AnulacionDeDepositoEnBancos {
   depositoId: string;
   movimientoId: string;
   motivo: string;
-  /** La fecha del inverso en Bancos (la de la anulación). */
+  /** La que se pide para el inverso; Bancos responde la que de verdad usó. */
   fecha: string;
+  /** Al corregir: Bancos usa esa fecha o rechaza. */
+  fechaExacta?: true;
 }
 
 /** Las órdenes a Bancos del depósito de efectivo directo (por el mediador). */
@@ -23,12 +25,19 @@ export interface OrdenesDeDepositoAlBanco {
   /** La nota de crédito «Cobros a clientes» con el depósito como origen. @throws BancosNoDisponible */
   registrar(operador: Operador, deposito: DepositoDeEfectivoPorRegistrar): Promise<{ movimientoId: string }>;
   /** Anula la nota con su inverso. @throws BancosNoDisponible */
-  anular(operador: Operador, anulacion: AnulacionDeDepositoEnBancos): Promise<void>;
+  anular(operador: Operador, anulacion: AnulacionDeDepositoEnBancos): Promise<{ fecha: string }>;
 }
 
 export interface AnulacionDelDeposito {
   fecha: string;
+  /** El día en que el dinero vuelve a estar guardado. */
+  fechaDeReversa: string;
   motivo: string;
+}
+
+/** Si ya no se puede escribir con esa fecha: la cuenta está conciliada o el mes contable, cerrado. */
+export interface CierresDelDeposito {
+  estaCerrada(operador: Operador, cuentaBancariaId: string, fecha: string): Promise<boolean>;
 }
 
 /** Escritura de los depósitos de efectivo y de la liga con sus recibos. Cada método corre en la transacción en curso. */

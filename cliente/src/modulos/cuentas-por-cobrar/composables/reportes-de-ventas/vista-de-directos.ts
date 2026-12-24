@@ -3,6 +3,7 @@ import { NOMBRES_DE_MEDIO } from '../../textos-de-cobros';
 import type { CobradoSinCajaNiBanco } from '../../servicios/reportes-de-ventas.api';
 import { cifra, dinero, texto } from '../reportes-de-cartera/tabla-de-cartera';
 import { nombreDelValor } from './nombres-de-valores';
+import { seccionesDelDinero } from './secciones-del-dinero';
 import { seccionesDeDetalle } from './secciones-de-directos';
 import { lineaDelPeriodo, seccionDe, type VistaDeReporte } from './vista-de-reporte';
 
@@ -17,7 +18,7 @@ const PASOS_DEL_CUADRE: [keyof CobradoSinCajaNiBanco['cuadre'], string][] = [
   ['depositado', '− Depositado'],
   ['depositosAnterioresAnulados', '+ Depósitos anteriores anulados'],
   ['diferenciaPorRevisar', 'Diferencia por revisar'],
-  ['valoresPorDepositar', '= Valores por depositar'],
+  ['valoresPorDepositar', '= Recibos por depositar'],
 ];
 
 const CONTROLES: [keyof CobradoSinCajaNiBanco['control'], string][] = [
@@ -46,7 +47,7 @@ const porClase = ({ totalesPorClase }: CobradoSinCajaNiBanco) =>
 
 const resumenes = (reporte: CobradoSinCajaNiBanco) => [
   seccionDe(
-    'Cómo se llega a los valores por depositar',
+    'Cuadre de los recibos',
     [texto('concepto', 'Concepto'), dinero('monto', 'Monto')],
     PASOS_DEL_CUADRE.map(([clave, concepto]) => ({
       celdas: { concepto, monto: reporte.cuadre[clave] },
@@ -80,7 +81,7 @@ const totales = (reporte: CobradoSinCajaNiBanco) => [
 ];
 
 function lineaDelContado({ contadoSinCaja: { total, anulado, neto } }: CobradoSinCajaNiBanco): string {
-  return `Ventas de contado sin caja: ${formatearMonto(total)}; anulado en el período: ${formatearMonto(anulado)}; neto: ${formatearMonto(neto)}. No entran en los valores por depositar.`;
+  return `Ventas de contado sin caja: ${formatearMonto(total)}; anulado en el período: ${formatearMonto(anulado)}; neto: ${formatearMonto(neto)}. Lo que sigue guardado entra en los valores por depositar.`;
 }
 
 export function vistaDeDirectos(reporte: CobradoSinCajaNiBanco): VistaDeReporte {
@@ -88,8 +89,12 @@ export function vistaDeDirectos(reporte: CobradoSinCajaNiBanco): VistaDeReporte 
     titulo: 'Cobrado sin caja ni banco',
     lineas: [lineaDelPeriodo(reporte.desde, reporte.hasta)],
     parcial: reporte.contadoSinCaja.parcial,
-    avisos: [...reporte.avisos, lineaDelContado(reporte)],
+    avisos: [
+      ...reporte.avisos,
+      lineaDelContado(reporte),
+      'Aquí no se resta lo que ya se gastó o se llevó al banco sin anotarlo como depósito: todavía no hay dónde anotarlo.',
+    ],
     totales: totales(reporte),
-    secciones: [...resumenes(reporte), ...seccionesDeDetalle(reporte, formatearFecha)],
+    secciones: [...seccionesDelDinero(reporte), ...resumenes(reporte), ...seccionesDeDetalle(reporte, formatearFecha)],
   };
 }

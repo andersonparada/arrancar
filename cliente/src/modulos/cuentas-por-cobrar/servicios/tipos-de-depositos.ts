@@ -22,6 +22,9 @@ export interface EfectivoSinDepositar {
   recibos: ReciboPendiente[];
   total: string;
   porTramo: Record<TramoDeAntiguedad, { cantidad: number; total: string }>;
+  /** Solo en el reporte: lo guardado sin recibo y lo que no ha salido en 30 días. */
+  ventasYOtros?: string;
+  sinSalirEn30Dias?: string;
 }
 
 export interface ReciboDeDeposito {
@@ -44,6 +47,14 @@ export interface DepositoDeEfectivo {
   diferencia: string;
   motivoDeDiferencia: string | null;
   referencia: string | null;
+  /** Lo depositado sin recibo: ventas de contado y otros movimientos. */
+  montoSinRecibo: string;
+  excesoSobreLoGuardado: string;
+  sobreElTopeDeHoy: string;
+  motivoDeExceso: string | null;
+  /** Solo en el que corrige a otro. */
+  reemplazaAId: string | null;
+  motivoDeCorreccion: string | null;
   estado: EstadoDeDeposito;
   registradoPor: string | null;
   fechaDeAnulacion: string | null;
@@ -65,7 +76,14 @@ export interface SolicitudDeDeposito {
   cuentaBancariaId: string;
   fecha?: string;
   cobroIds: string[];
+  montoSinRecibo?: string;
+  motivoDeExceso?: string;
   montoDepositado: string;
   motivoDeDiferencia?: string;
   referencia?: string;
+}
+
+export interface SolicitudDeCorreccionDeDeposito extends SolicitudDeDeposito {
+  motivoDeCorreccion: string;
+  autorizacionId?: string;
 }

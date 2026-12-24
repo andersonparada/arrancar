@@ -16,6 +16,15 @@ import {
 } from '../composables/mercaderia-de-anulacion';
 import { destinoDeLosPagos, razonParaNoAnularLaVenta } from '../composables/anulacion-de-venta';
 import type { DatosParaAnularVenta, Venta } from '../servicios/ventas.api';
+import {
+  avisoDeNoSeCobro,
+  partesDeLaDevolucion,
+  pideQuienRecibio,
+  preguntasDeRegreso,
+  respuestasPropuestas,
+  type RespuestaDeRegreso,
+} from '../composables/regreso-del-dinero';
+import RegresoDelDinero from './RegresoDelDinero.vue';
 import AceptacionDelTurno from './compartido/AceptacionDelTurno.vue';
 import PreguntaDeMercaderia from './PreguntaDeMercaderia.vue';
 
@@ -40,7 +49,12 @@ const usuario = ref('');
 const contrasena = ref('');
 const respuesta = ref<RespuestaDeMercaderia>({ ...RESPUESTA_VACIA });
 const referencia = ref('');
-const recibio = ref('');
+const recibio = ref(props.venta.nombreDelCliente);
+const respuestas = ref<Record<string, RespuestaDeRegreso>>({});
+const preguntas = computed(() => (props.previos?.esDirecta ? preguntasDeRegreso(props.previos) : []));
+watch(preguntas, (nuevas) => (respuestas.value = respuestasPropuestas(nuevas)));
+const partes = computed(() => partesDeLaDevolucion(preguntas.value, respuestas.value));
+const avisoSinCobro = computed(() => avisoDeNoSeCobro(preguntas.value, partes.value));
 const usuarioDelTurno = ref('');
 const contrasenaDelTurno = ref('');
 const razon = computed(() => (props.previos ? razonParaNoAnularLaVenta(props.previos) : null));
@@ -55,16 +69,27 @@ watch(
   () => props.abierta,
   () => {
     motivo.value = '';
-    contrasena.value = contrasenaDelTurno.value = referencia.value = recibio.value = '';
+    contrasena.value = contrasenaDelTurno.value = referencia.value = '';
+    recibio.value = props.venta.nombreDelCliente;
     respuesta.value = { ...RESPUESTA_VACIA };
   },
 );
+
+function devolucionEscrita() {
+  const sinCaja = props.previos?.esDirecta;
+  const conQuien = !sinCaja || pideQuienRecibio(partes.value);
+  return {
+    referencia: sinCaja ? null : referencia.value.trim() || null,
+    recibio: conQuien ? recibio.value.trim() || null : null,
+    ...(sinCaja && { partes: partes.value }),
+  };
+}
 
 function anular(): void {
   const mercaderia = mercaderiaPedida(props.venta, respuesta.value, props.archivo?.archivoId ?? null);
   emit('anular', {
     ...{ motivo: motivo.value, usuario: usuario.value, contrasena: contrasena.value, mercaderia },
-    devolucion: { referencia: referencia.value.trim() || null, recibio: recibio.value.trim() || null },
+    devolucion: devolucionEscrita(),
     aceptacion: { usuario: usuarioDelTurno.value, contrasena: contrasenaDelTurno.value },
   });
   contrasena.value = contrasenaDelTurno.value = '';
@@ -82,7 +107,7 @@ function anular(): void {
       </p>
       <p v-if="!previos" role="status" class="text-sm">Revisando la venta…</p>
       <p v-else-if="razon" role="alert" class="text-sm text-red-700 dark:text-red-400">{{ razon }}</p>
-      <ul v-else-if="previos.pagos.length > 0" class="list-disc pl-5 text-sm">
+      <ul v-else-if="!previos.esDirecta && previos.pagos.length > 0" class="list-disc pl-5 text-sm">
         <li v-for="frase in destinoDeLosPagos(previos)" :key="frase">{{ frase }}</li>
       </ul>
       <CampoTexto
@@ -103,14 +128,20 @@ function anular(): void {
         @subir="emit('subir', $event)"
         @quitar="emit('quitar')"
       />
+      <RegresoDelDinero
+        v-if="preguntas.length > 0"
+        v-model="respuestas"
+        :preguntas="preguntas"
+        :con-bancos="previos?.conBancos ?? false"
+      />
       <CampoTexto
-        v-if="previos?.pideReferencia"
+        v-if="previos?.pideReferencia && !previos.esDirecta"
         v-model="referencia"
         etiqueta="Referencia de la devolución (transferencia, voucher o cheque)"
         requerido
       />
       <CampoTexto
-        v-if="previos?.esDirecta && previos.pagos.length > 0"
+        v-if="previos?.esDirecta && pideQuienRecibio(partes)"
         v-model="recibio"
         etiqueta="Quién recibió el dinero de vuelta"
         requerido
@@ -121,6 +152,7 @@ function anular(): void {
         v-model:contrasena="contrasenaDelTurno"
         :responsable="previos.responsable.nombre"
       />
+      <p v-if="avisoSinCobro" role="note" class="text-sm font-medium">{{ avisoSinCobro }}</p>
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
         Otra persona con permiso debe autorizarla con su usuario y contraseña. Si usted es la única con ese permiso,
         escriba los suyos.

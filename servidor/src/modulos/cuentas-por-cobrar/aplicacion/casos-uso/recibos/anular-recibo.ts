@@ -15,7 +15,7 @@ import { DineroDelRecibo, type DineroDelPago } from '../../apoyo/recibos/dinero-
 import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
 import { anularUnRecibo } from '../../apoyo/cobros/anular-un-recibo.js';
 import { bloquearCargosDe, exigirDineroSinMover } from '../../apoyo/cobros/candados-del-recibo.js';
-import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
+import { bajandoElDinero, CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 import type { ReciboPorAnular } from '../../puertos/puertos-de-venta-en-cartera.js';
 import { tienePermiso } from '../../tiene-permiso.js';
 
@@ -43,7 +43,7 @@ interface Anulacion {
 }
 
 export class AnularRecibo extends CasoDeUsoConFuncion<SolicitudDeAnulacionDeRecibo, void, AsignacionesDelUsuario> {
-  readonly requisito = requiere('cartera');
+  readonly requisito = bajandoElDinero(requiere('cartera'));
 
   private readonly dinero: DineroDelRecibo;
 

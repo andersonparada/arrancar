@@ -12,6 +12,7 @@ import { esquemaDeLinea } from './lineas.esquemas-http.js';
 import { camposDeLoteVencido } from './lotes-vencidos.esquemas-http.js';
 import { esquemaAnticipo } from './cobros.esquemas-http.js';
 import { CAUSAS_CONCRETAS, CAUSAS_SIN_DEVOLUCION } from '../dominio/descarga-de-venta.js';
+import { MEDIOS_DE_REGRESO } from '../dominio/devolucion-de-venta-directa.js';
 import { MOTIVOS_ADMITIDOS } from '../dominio/motivo-y-fecha-de-venta.js';
 
 /** Hasta cuántas líneas lleva una venta: acota el trabajo que se hace con el número ya tomado (NC-P12, §25.4). */
@@ -68,14 +69,20 @@ export const esquemaEntregarVenta = z.object({
   ...camposDeLoteVencido,
 });
 
+/** La referencia y quién recibió (caja de turnos); en la venta sin caja, además con qué se regresó cada pago. */
+export const esquemaDevolucionDeAnulacion = z.object({
+  referencia: textoOpcional(60),
+  recibio: textoOpcional(100),
+  partes: z
+    .array(z.object({ pagoId: z.uuid(), devueltoCon: z.enum(MEDIOS_DE_REGRESO), referencia: textoOpcional(60) }))
+    .max(50)
+    .optional(),
+});
 export const esquemaAnularVenta = z.object({
   motivo: textoObligatorio(300),
   autorizacionId: idObligatorio(),
   /** La referencia de lo devuelto que no es efectivo y, en la venta directa, quién recibió el dinero. */
-  devolucion: z
-    .object({ referencia: textoOpcional(60), recibio: textoOpcional(100) })
-    .nullish()
-    .transform((devolucion) => devolucion ?? null),
+  devolucion: esquemaDevolucionDeAnulacion.nullish().transform((devolucion) => devolucion ?? null),
   autorizacionDeDevolucionId: idOpcional(),
   /** «¿Volvió la mercadería?»: obligatoria si la venta lleva mercadería (§11.2). */
   mercaderia: z

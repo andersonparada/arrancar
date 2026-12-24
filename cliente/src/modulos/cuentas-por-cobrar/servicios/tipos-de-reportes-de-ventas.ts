@@ -109,6 +109,13 @@ export interface CobradoSinCajaNiBanco {
     valoresPorDepositar: string;
   };
   valoresPorDepositar: string;
+  /** Saldo anterior más lo que entró y salió (con signo) es el saldo final. */
+  dineroGuardado: {
+    saldoAnterior: SaldosGuardados;
+    movimientos: { concepto: string; medio: 'efectivo' | 'cheque'; monto: string }[];
+    saldoFinal: SaldosGuardados;
+  };
+  depositosPorRevisar: DepositoPorRevisar[];
   contadoSinCaja: { ventas: VentaSinCaja[]; total: string; anulado: string; neto: string; parcial: boolean };
   control: {
     devolucionesAutoaprobadas: CantidadYTotal;
@@ -129,4 +136,23 @@ export interface CobradoSinCajaNiBanco {
     total: string;
     recibos: string;
   }[];
+}
+
+export interface SaldosGuardados {
+  efectivo: string;
+  cheques: string;
+}
+
+export interface DepositoPorRevisar {
+  fecha: string;
+  anotadoEl: string;
+  total: string;
+  exceso: string;
+  sobreElTope: string;
+  motivoDeExceso: string | null;
+  motivoDeCorreccion: string | null;
+  fechaAnterior: string | null;
+  totalAnterior: string | null;
+  registradoPor: string | null;
+  anulado: boolean;
 }

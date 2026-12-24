@@ -13,7 +13,14 @@ export interface DatosParaAnularVentaDto {
   esDirecta: boolean;
   pideReferencia: boolean;
   devuelveCheque: boolean;
+  /** Con Bancos, lo sin caja solo vuelve en efectivo, con su cheque o no se cobró. */
+  conBancos: boolean;
   pagos: {
+    pagoId: string;
+    esCheque: boolean;
+    /** El número y el banco del cheque, para reconocerlo. */
+    referencia: string | null;
+    bancoDelCheque: string | null;
     medioId: string;
     medio: string;
     esEfectivo: boolean;

@@ -1,3 +1,4 @@
+import { saleDeSuRecibo } from './efectivo-por-depositar.sql.js';
 import { and, eq, sql } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import {
@@ -92,11 +93,10 @@ export class RepositorioDeDevolucionesDrizzle implements RepositorioDeDevolucion
     const { rows } = await transaccionEnCurso().execute(sql`
       select 1 from cuentas_por_cobrar.devoluciones_de_saldo v
       join cuentas_por_cobrar.devoluciones d on d.id = v.devolucion_id
-      join cuentas_por_cobrar.cobros c on c.id = v.cobro_id
-      join cuentas_por_cobrar.depositos_de_efectivo_recibos r on r.cobro_id = c.id
-      join cuentas_por_cobrar.depositos_de_efectivo x on x.id = r.deposito_id
-      where d.id = ${id} and c.forma = 'directo' and c.medio = 'efectivo'
-        and x.estado = 'vigente' and x.creado_en > d.creado_en
+      join cuentas_por_cobrar.cobros on cuentas_por_cobrar.cobros.id = v.cobro_id
+      join cuentas_por_cobrar.depositos_de_efectivo_recibos l on l.cobro_id = v.cobro_id
+      join cuentas_por_cobrar.depositos_de_efectivo y on y.id = l.deposito_id
+      where d.id = ${id} and ${saleDeSuRecibo} and y.estado = 'vigente' and y.creado_en > d.creado_en
       limit 1`);
     return rows.length > 0;
   }

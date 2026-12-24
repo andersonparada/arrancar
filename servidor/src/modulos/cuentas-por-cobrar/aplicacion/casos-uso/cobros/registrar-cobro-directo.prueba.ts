@@ -7,6 +7,7 @@ import { ReporteDeCobrosDirectos } from './reporte-de-cobros-directos.js';
 import type { PeticionDeCobro } from '../../apoyo/cobros/peticion-de-cobro.js';
 import type { LineaDeDevolucionDelReporte } from '../../puertos/puertos-del-efectivo-directo.js';
 import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
+import { DineroGuardadoEnMemoria } from '../../../pruebas/dobles-de-depositos.js';
 
 const operador = operadorDePrueba();
 let e: EscenarioDeCobros;
@@ -147,6 +148,7 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
       guardia: guardiaDePrueba(),
       cobros: e.cobros,
       efectivo,
+      dinero: Object.assign(new DineroGuardadoEnMemoria(), { saldo: 14000 }),
       configuracion: e.configuracion,
     }).ejecutar(operador, { desde: '2026-03-15', hasta: '2026-03-20' });
     expect(reporte).toMatchObject({ valoresPorDepositar: '140.00', efectivoYChequesDelPeriodo: '70.00' });
@@ -201,6 +203,7 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
       guardia: guardiaDePrueba(),
       cobros: e.cobros,
       efectivo,
+      dinero: new DineroGuardadoEnMemoria(),
       configuracion: e.configuracion,
     }).ejecutar(operador, { desde: '2026-03-15', hasta: '2026-03-20' });
     expect(reporte).toMatchObject({ totalDevueltoEnEfectivo: '10.00', totalDevueltoPorOtrosMedios: '5.00' });

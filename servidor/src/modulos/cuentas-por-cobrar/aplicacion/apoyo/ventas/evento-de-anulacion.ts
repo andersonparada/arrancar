@@ -1,3 +1,4 @@
+import type { DevolucionRevisada } from '../../../dominio/devolucion-de-venta-directa.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { VentaAnulada } from '../../../dominio/eventos-de-ventas.js';
@@ -12,17 +13,24 @@ export interface VentaRecienAnulada {
   recibos: RecibosDeLaVenta;
   dinero: DineroDeLaVenta;
   hoy: string;
+  /** De la venta sin caja: con qué se regresó cada pago. */
+  sinCaja?: { devolucion: DevolucionRevisada } | null;
 }
 
 /** Los pagos que no dejaron recibo (una venta que no pasó por la cartera). */
-async function pagosSinRecibo(paraVender: ConsultasParaVender, { venta, recibos, dinero }: VentaRecienAnulada) {
+async function pagosSinRecibo(paraVender: ConsultasParaVender, anulada: VentaRecienAnulada) {
+  const { venta, recibos, dinero, sinCaja } = anulada;
   if (recibos.length > 0) return [];
   const pagos = await pagosDelEvento(paraVender, {
     pagos: dinero.pagos,
     recibos: [],
     esDirecta: venta.claseDeCaja === 'directa',
   });
-  return pagos.map(({ medioId, montoCentavos, destinoDelDinero }) => ({ medioId, montoCentavos, destinoDelDinero }));
+  const regreso = new Map(sinCaja?.devolucion.partes.map((parte) => [parte.pagoId, parte.devueltoCon]));
+  return pagos.map(({ medioId, montoCentavos, destinoDelDinero }, i) => {
+    const devueltoCon = regreso.get(dinero.pagos[i]!.id);
+    return { medioId, montoCentavos, destinoDelDinero, ...(devueltoCon && { devueltoCon }) };
+  });
 }
 
 /** El aviso de que la venta se anuló, con lo que hace falta para revertirla. */

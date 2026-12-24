@@ -13,6 +13,7 @@ import type {
   ReciboPendiente,
   RepositorioDeDepositosDeEfectivo,
 } from '../aplicacion/puertos/puertos-de-depositos.js';
+import type { DineroGuardado } from '../aplicacion/puertos/puerto-del-dinero-guardado.js';
 import type { DepositoDeEfectivo, ReciboPorDepositar } from '../dominio/cobros/deposito-de-efectivo.js';
 
 export const HOY_DEL_DEPOSITO = '2026-12-02';
@@ -124,9 +125,23 @@ export class BancoDeDepositosEnMemoria implements OrdenesDeDepositoAlBanco {
     return { movimientoId: crypto.randomUUID() };
   }
 
-  async anular(_operador: Operador, anulacion: AnulacionDeDepositoEnBancos): Promise<void> {
+  async anular(_operador: Operador, anulacion: AnulacionDeDepositoEnBancos): Promise<{ fecha: string }> {
     this.anulados.push(anulacion);
+    return { fecha: anulacion.fecha };
   }
+}
+
+/** El dinero guardado con las cifras que la prueba quiera; por omisión, de sobra para los recibos. */
+export class DineroGuardadoEnMemoria implements DineroGuardado {
+  saldo = 1_000_000;
+  resto = 0;
+  posteriores: number[] = [];
+
+  saldosAl = async () => ({ efectivoCentavos: this.saldo, chequesCentavos: 0 });
+  porConcepto = async () => [];
+  menorSaldo = async () => this.saldo;
+  restoAl = async () => this.resto;
+  restosDeDepositosPosteriores = async () => this.posteriores;
 }
 
 /** Todo lo de un depósito de efectivo en memoria, con el reloj fijo en `HOY_DEL_DEPOSITO`. */
@@ -134,6 +149,7 @@ export class EscenarioDeDepositos {
   readonly depositos = new DepositosEnMemoria();
   readonly banco = new BancoDeDepositosEnMemoria();
   readonly auditoria = new AuditoriaEnMemoria();
+  readonly dinero = new DineroGuardadoEnMemoria();
 
   dependencias(): DependenciasDeDepositar {
     return {
@@ -143,6 +159,7 @@ export class EscenarioDeDepositos {
       depositos: this.depositos,
       lecturas: this.depositos,
       banco: this.banco,
+      dinero: this.dinero,
     };
   }
 }

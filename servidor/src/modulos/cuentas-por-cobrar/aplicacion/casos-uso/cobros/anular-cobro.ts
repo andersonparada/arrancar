@@ -11,7 +11,7 @@ import { deshacerYAvisar } from '../../apoyo/cobros/anular-un-recibo.js';
 import type { DependenciasDeAnularCobro } from '../../apoyo/cobros/dependencias-de-anulacion.js';
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
 import type { CobroConDetalleDto } from '../../dto/cobro.dto.js';
-import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
+import { bajandoElDinero, CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 export interface PeticionDeAnulacionDeCobro {
   cobroId: string;
@@ -28,7 +28,7 @@ export interface PeticionDeAnulacionDeCobro {
  * persona (§24.8-M). Queda anulado con su motivo y en la auditoría; nunca se borra.
  */
 export class AnularCobro extends CasoDeUsoConFuncion<PeticionDeAnulacionDeCobro, CobroConDetalleDto> {
-  readonly requisito = requiere('cartera');
+  readonly requisito = bajandoElDinero(requiere('cartera'));
 
   constructor(private readonly dependencias: DependenciasDeAnularCobro) {
     super(dependencias.guardia);

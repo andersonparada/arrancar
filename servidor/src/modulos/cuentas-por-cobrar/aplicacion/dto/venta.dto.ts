@@ -1,3 +1,4 @@
+import type { DevolucionPedida } from '../../dominio/devolucion-de-venta-directa.js';
 import type { MotivoDeVencido } from '../../dominio/lotes-vencidos.js';
 import type { CausaConcreta, DestinoGuardado, MercaderiaDeAnulacion } from '../../dominio/descarga-de-venta.js';
 import type { LineaPedida } from '../../dominio/calculo-de-lineas.js';
@@ -68,8 +69,11 @@ export interface SolicitudDeAnulacion {
   autorizacionId: string;
   /** «¿Volvió la mercadería?»; obligatoria si la venta lleva mercadería (§11.2). */
   mercaderia?: MercaderiaDeAnulacion | null;
-  /** La referencia de lo devuelto sin ser efectivo y, en la venta directa, quién recibió el dinero. */
-  devolucion?: { referencia?: string | null; recibio?: string | null } | null;
+  /**
+   * La referencia de lo devuelto sin ser efectivo y quién recibió el dinero; en la venta sin caja, además con qué se
+   * regresó cada pago (`partes`).
+   */
+  devolucion?: (DevolucionPedida & { referencia?: string | null | undefined }) | null;
   /** La aceptación de quien responde por el turno de donde sale la devolución (`aceptar_devolucion`). */
   autorizacionDeDevolucionId?: string | null;
 }

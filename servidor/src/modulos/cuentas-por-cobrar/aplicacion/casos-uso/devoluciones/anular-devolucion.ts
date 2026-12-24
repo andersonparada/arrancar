@@ -9,14 +9,14 @@ import {
   type DependenciasDeDevolver,
 } from '../../apoyo/devoluciones/dependencias-de-devoluciones.js';
 import { devolucionDto, type DevolucionDto } from '../../dto/devolucion.dto.js';
-import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
+import { bajandoElDinero, CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 /**
  * Anula una devolución: anula en Bancos el cheque o la nota y devuelve el saldo a favor a sus recibos y notas. Queda
  * anulada con su motivo y en la auditoría con lo que era; nunca se borra.
  */
 export class AnularDevolucion extends CasoDeUsoConFuncion<{ id: string; motivo: string }, DevolucionDto> {
-  readonly requisito = requiere('cartera');
+  readonly requisito = bajandoElDinero(requiere('cartera'));
 
   constructor(private readonly dependencias: DependenciasDeDevolver) {
     super(dependencias.guardia);

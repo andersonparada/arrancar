@@ -1,3 +1,6 @@
+import { check } from 'drizzle-orm/pg-core';
+import { checkDeDevueltoCon } from './compartido.js';
+import type { MedioDeRegreso } from '../../dominio/devolucion-de-venta-directa.js';
 import { sql } from 'drizzle-orm';
 import { date, integer, numeric, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import {
@@ -69,6 +72,8 @@ export const cobros = esquemaCuentasPorCobrar.table(
     motivo: text(),
     ...columnasDeMoneda(),
     estado: text().$type<EstadoDeCobro>().notNull().default('vigente'),
+    /** De un recibo directo anulado con su venta: con qué se regresó; nulo: volvió como entró. */
+    devueltoCon: text().$type<MedioDeRegreso>(),
     fechaDeAnulacion: date(),
     anuladoEn: timestamp({ withTimezone: true }),
     anuladoPor: uuid(),
@@ -120,6 +125,11 @@ export const cobros = esquemaCuentasPorCobrar.table(
     ...restriccionesDeReferencia(t),
     ...restriccionesDeNumeracion(t),
     ...restriccionesDeEstado(t),
+    checkDeDevueltoCon('cobros_devuelto_con', t.devueltoCon),
+    check(
+      'cobros_devuelto_con_solo_del_directo',
+      sql`${t.devueltoCon} is null or (${t.forma} = 'directo' and ${t.estado} = 'anulado')`,
+    ),
     ...restriccionesDeCaja(t),
     ...restriccionesDeAnticipo(t),
     politicaPorEmpresa(),

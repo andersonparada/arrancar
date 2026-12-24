@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { char, check, numeric, text, timestamp, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { usuarioDeLaTransaccion } from '../../../core/base-datos/columnas.js';
+import { MEDIOS_DE_REGRESO } from '../../dominio/medios-de-regreso.js';
 import { monedas } from '../../../core/monedas/infraestructura/persistencia/monedas.tablas.js';
 
 /** Las columnas de una tabla que una función de restricciones necesita, por su nombre en TypeScript. */
@@ -55,3 +56,7 @@ export const columnasDeMoneda = () => ({
 /** Solo quetzales por ahora (`solo_quetzales_por_ahora`): hasta que Multimoneda llegue a la cartera. */
 export const soloQuetzales = (nombre: string, t: Cols<'moneda' | 'tipoDeCambio'>) =>
   check(nombre, sql`${t.moneda} = 'GTQ' and ${t.tipoDeCambio} = 1`);
+
+/** Con qué se regresó el dinero de una venta sin caja: uno de los medios, o nulo. */
+export const checkDeDevueltoCon = (nombre: string, columna: AnyPgColumn) =>
+  check(nombre, sql`${columna} is null or ${columna} in (${lista(MEDIOS_DE_REGRESO)})`);

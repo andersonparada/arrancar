@@ -3,6 +3,7 @@ import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiCaja } from '../servicios/caja.api';
 import type { AccionAutorizable } from '../servicios/tipos-de-caja';
 import type { CobroDirectoPorAutorizar } from '../servicios/tipos-de-cobro-directo';
+import type { SolicitudDeCorreccionDeDeposito } from '../servicios/tipos-de-depositos';
 import type { SolicitudDeDevolucion } from '../servicios/tipos-de-saldos';
 
 /** Lo que se autoriza: la operación, para que la autorización sirva solo para ella. */
@@ -14,6 +15,7 @@ export interface OperacionPorAutorizar {
   hashDeOperacion?: string | undefined;
   /** La devolución tal como se va a registrar. */
   devolucion?: SolicitudDeDevolucion | undefined;
+  correccionDeDeposito?: SolicitudDeCorreccionDeDeposito & { depositoId: string };
   /** El cobro directo tal como se va a registrar. */
   cobroDirecto?: CobroDirectoPorAutorizar | undefined;
   /** Qué va a pasar, en una frase para quien autoriza. */

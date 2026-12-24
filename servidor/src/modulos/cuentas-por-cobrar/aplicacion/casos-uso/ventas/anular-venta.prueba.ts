@@ -12,11 +12,29 @@ import { AutoanulacionNoPermitida, AutorizadorSinPermiso } from '../../../domini
 import { AutorizacionInvalida, AutorizacionRequerida } from '../../../dominio/errores-de-turnos.js';
 import { EscenarioDeVentasEnMemoria, P } from '../../../pruebas/escenario-de-ventas.js';
 import type { VentaDto } from '../../dto/venta.dto.js';
+import { huellaDeAnulacionDirecta } from '../../apoyo/ventas/huella-de-anulacion-directa.js';
 import { hashDeAutorizacionDeVenta } from '../../apoyo/ventas/hashes-de-venta.js';
 
 let e: EscenarioDeVentasEnMemoria;
 let venta: VentaDto;
 const OTRO = randomUUID();
+
+const MOTIVO = 'Se cobró dos veces';
+
+/** La huella que se le exige: la de la fórmula común en la caja con turno y, sin caja, la que calcula el servidor. */
+function huellaDe(ventaId: string, totalEnCentavos: number): string {
+  if (e.ventas.paraAnular.claseDeCaja !== 'directa') {
+    const operacion = { accion: 'anular_venta' as const, cajaId: e.cajaId, referencia: ventaId };
+    return hashDeAutorizacionDeVenta({ ...operacion, montoEnCentavos: totalEnCentavos });
+  }
+  const { fechaDeEntrega } = e.ventas.paraAnular;
+  return huellaDeAnulacionDirecta({
+    ...{ accion: 'anular_venta', motivo: MOTIVO, mercaderia: null },
+    venta: { id: ventaId, cajaId: e.cajaId, total: (totalEnCentavos / 100).toFixed(2) },
+    devolucion: { recibio: null, partes: [] },
+    delPasado: typeof fechaDeEntrega === 'string' && fechaDeEntrega < '2026-11-20',
+  });
+}
 
 /** La autorización de otra persona para anular esa venta, ligada a la venta y a su total. */
 async function autorizar(ventaId = venta.id, totalEnCentavos = 5000): Promise<string> {
@@ -24,12 +42,7 @@ async function autorizar(ventaId = venta.id, totalEnCentavos = 5000): Promise<st
     empresaId: e.operador.empresaId,
     cajaId: e.cajaId,
     accion: 'anular_venta',
-    hashDeOperacion: hashDeAutorizacionDeVenta({
-      accion: 'anular_venta',
-      cajaId: e.cajaId,
-      referencia: ventaId,
-      montoEnCentavos: totalEnCentavos,
-    }),
+    hashDeOperacion: huellaDe(ventaId, totalEnCentavos),
     monto: (totalEnCentavos / 100).toFixed(2),
     solicitadaPor: e.operador.usuarioId,
     autorizadaPor: OTRO,
@@ -41,7 +54,7 @@ async function autorizar(ventaId = venta.id, totalEnCentavos = 5000): Promise<st
 const anular = async (cambios: { motivo?: string; autorizacionId?: string } = {}) =>
   e.anular.ejecutar(e.operador, {
     ventaId: venta.id,
-    motivo: cambios.motivo ?? 'Se cobró dos veces',
+    motivo: cambios.motivo ?? MOTIVO,
     autorizacionId: cambios.autorizacionId ?? (await autorizar()),
   });
 
@@ -191,12 +204,7 @@ describe('AnularVenta: la autoaprobación se vuelve a comprobar con la venta rea
       empresaId: e.operador.empresaId,
       cajaId: e.cajaId,
       accion: 'anular_venta',
-      hashDeOperacion: hashDeAutorizacionDeVenta({
-        accion: 'anular_venta',
-        cajaId: e.cajaId,
-        referencia: venta.id,
-        montoEnCentavos: 5000,
-      }),
+      hashDeOperacion: huellaDe(venta.id, 5000),
       monto: '50.00',
       solicitadaPor: e.operador.usuarioId,
       autorizadaPor: e.operador.usuarioId,

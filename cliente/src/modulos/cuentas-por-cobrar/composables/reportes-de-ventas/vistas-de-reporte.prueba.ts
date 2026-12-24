@@ -88,6 +88,12 @@ const directos = {
     valoresPorDepositar: '5.00',
   },
   valoresPorDepositar: '5.00',
+  dineroGuardado: {
+    saldoAnterior: { efectivo: '0.00', cheques: '0.00' },
+    movimientos: [],
+    saldoFinal: { efectivo: '5.00', cheques: '0.00' },
+  },
+  depositosPorRevisar: [],
   contadoSinCaja: {
     ventas: [
       {
@@ -160,7 +166,8 @@ describe('vistas de los reportes', () => {
   it('«Cobrado sin caja ni banco» trae el cuadre, lo que hay que revisar y quién autorizó', () => {
     const vista = armarVista('cobrado-sin-caja-ni-banco', directos);
     expect(vista.secciones.map((s) => s.titulo)).toEqual([
-      'Cómo se llega a los valores por depositar',
+      'Dinero guardado',
+      'Cuadre de los recibos',
       'Para revisar',
       'Cobrado por medio',
       'Formal y de control',
@@ -176,7 +183,7 @@ describe('vistas de los reportes', () => {
     });
     const [rechazado] = celdas(vista, 'Rechazados de períodos anteriores');
     expect(rechazado!.baja).toContain('Sin fondos (lo registró Berta)');
-    expect(celdas(vista, 'Cómo se llega a los valores por depositar')).toContainEqual({
+    expect(celdas(vista, 'Cuadre de los recibos')).toContainEqual({
       concepto: '− Rechazado de recibos anteriores',
       monto: '500.00',
     });

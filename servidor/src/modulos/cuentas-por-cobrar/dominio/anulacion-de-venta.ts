@@ -12,6 +12,9 @@ export interface PagoPorAnular {
   dia: string;
   /** El estado del turno donde entró; nulo en la venta directa. */
   estadoDelTurno: 'abierto' | 'cerrado' | null;
+  /** El número y el banco con que se anotó, para reconocer un cheque. */
+  referencia?: string | null;
+  bancoDelCheque?: string | null;
 }
 
 export interface VentaPorSuMomento {

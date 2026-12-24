@@ -2,13 +2,11 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { DatoDeCobroFaltante } from '../../../dominio/cobros/errores-de-cobros.js';
 import { DepositoYaAnulado } from '../../../dominio/cobros/errores-de-depositos.js';
-import { datosDeDepositoDto, type DepositoConRecibosDto } from '../../dto/deposito-de-efectivo.dto.js';
-import {
-  RECURSO_DE_DEPOSITOS,
-  type DependenciasDeDepositar,
-} from '../../apoyo/depositos-de-efectivo/dependencias-de-depositos.js';
+import type { DepositoConRecibosDto } from '../../dto/deposito-de-efectivo.dto.js';
+import type { DependenciasDeDepositar } from '../../apoyo/depositos-de-efectivo/dependencias-de-depositos.js';
+import { revertirElDeposito } from '../../apoyo/depositos-de-efectivo/revertir-el-deposito.js';
 import { detalleDelDeposito } from '../../apoyo/depositos-de-efectivo/detalle-del-deposito.js';
-import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
+import { bajandoElDinero, CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 
 /**
  * Anula un depósito de efectivo (§24.8-E): anula la nota en Bancos con su inverso y devuelve los recibos a pendientes de
@@ -19,7 +17,7 @@ export class AnularDepositoDeEfectivo extends CasoDeUsoConFuncion<
   { id: string; motivo: string },
   DepositoConRecibosDto
 > {
-  readonly requisito = requiere('cartera');
+  readonly requisito = bajandoElDinero(segunLaOperacion('Anular un depósito no pide ninguna función'));
 
   constructor(private readonly dependencias: DependenciasDeDepositar) {
     super(dependencias.guardia);
@@ -32,21 +30,10 @@ export class AnularDepositoDeEfectivo extends CasoDeUsoConFuncion<
   ): Promise<DepositoConRecibosDto> {
     const texto = motivo.trim();
     if (texto === '') throw new DatoDeCobroFaltante('motivo', 'Escriba el motivo de la anulación.');
-    const { depositos, banco, auditoria, reloj } = this.dependencias;
-    const deposito = await depositos.bloquear(id);
+    const deposito = await this.dependencias.depositos.bloquear(id);
     if (deposito === null) throw new RecursoNoEncontrado('El depósito');
     if (deposito.estado === 'anulado') throw new DepositoYaAnulado();
-    const fecha = await reloj.hoy(operador);
-    await auditoria.registrar({
-      recurso: RECURSO_DE_DEPOSITOS,
-      registroId: id,
-      accion: 'anular',
-      anterior: datosDeDepositoDto(deposito),
-      motivo: texto,
-    });
-    await banco.anular(operador, { depositoId: id, movimientoId: deposito.movimientoId, motivo: texto, fecha });
-    await depositos.soltarRecibos(id);
-    await depositos.marcarAnulado(id, { fecha, motivo: texto });
+    await revertirElDeposito(this.dependencias, operador, { deposito, motivo: texto });
     return detalleDelDeposito(this.dependencias.lecturas, id);
   }
 }

@@ -16,6 +16,7 @@ import {
 import type { ReciboPendiente } from '../../puertos/puertos-de-depositos.js';
 import type { DependenciasDeLeerDepositos } from '../../apoyo/depositos-de-efectivo/dependencias-de-depositos.js';
 import { detalleDelDeposito } from '../../apoyo/depositos-de-efectivo/detalle-del-deposito.js';
+import type { DineroGuardado } from '../../puertos/puerto-del-dinero-guardado.js';
 import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
 const SOLO_LEE = 'Solo lee; no cambia nada';
@@ -101,4 +102,31 @@ function reporteDe(hoy: string, pendientes: ReciboPendiente[]): ReporteDeEfectiv
     total: deCentavos(total),
     porTramo: Object.fromEntries(TRAMOS_DE_ANTIGUEDAD.map(aTexto)) as ReporteDeEfectivoSinDepositarDto['porTramo'],
   };
+}
+
+export interface ReporteDelDineroSinDepositarDto extends ReporteDeEfectivoSinDepositarDto {
+  /** Ventas de contado y otros movimientos: lo guardado que no es de un recibo pendiente; puede ser negativo. */
+  ventasYOtros: string;
+  /** El menor saldo de los últimos 30 días: lo que no ha salido en todo ese plazo. */
+  sinSalirEn30Dias: string;
+}
+
+/** El reporte, con el saldo completo: pide el permiso de los reportes de cartera, no el de depositar. */
+export class ReporteDelDineroSinDepositar extends CasoDeUsoConFuncion<void, ReporteDelDineroSinDepositarDto> {
+  readonly requisito = exento(SOLO_LEE);
+
+  constructor(private readonly dependencias: DependenciasDeLeerDepositos & { dinero: DineroGuardado }) {
+    super(dependencias.guardia);
+  }
+
+  protected async correr(operador: Operador): Promise<ReporteDelDineroSinDepositarDto> {
+    const { depositos, reloj, dinero } = this.dependencias;
+    const hoy = await reloj.hoy(operador);
+    const desde = new Date(Date.parse(`${hoy}T00:00:00Z`) - 29 * 86_400_000).toISOString().slice(0, 10);
+    return {
+      ...reporteDe(hoy, await depositos.pendientes()),
+      ventasYOtros: deCentavos(await dinero.restoAl(hoy)),
+      sinSalirEn30Dias: deCentavos(Math.max(0, await dinero.menorSaldo(desde, hoy))),
+    };
+  }
 }

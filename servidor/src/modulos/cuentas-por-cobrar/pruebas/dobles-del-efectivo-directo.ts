@@ -7,6 +7,8 @@ import type { CobrosEnMemoria } from './dobles-de-cobros.js';
 
 /** El efectivo directo calculado sobre los cobros en memoria; las devoluciones se siembran a mano. */
 export class EfectivoDirectoEnMemoria implements ConsultasDelEfectivoDirecto {
+  depositosPorRevisar = async () => [];
+
   devoluciones: LineaDeDevolucionDelReporte[] = [];
 
   constructor(private readonly cobros: CobrosEnMemoria) {}

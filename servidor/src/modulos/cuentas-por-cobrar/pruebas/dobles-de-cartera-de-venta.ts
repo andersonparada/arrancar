@@ -47,5 +47,6 @@ export function carteraDeVentaEnMemoria(ventas = new VentasEnCarteraEnMemoria())
     condiciones: { de: async () => ({ diasDeCredito: 30, limiteCentavos: null }) },
     saldos: { saldoCentavos: async () => 0 },
     plazo: { meses: async () => 1 },
+    entorno: { bancosActivo: async () => false },
   } as unknown as DependenciasDeCarteraDeVenta;
 }

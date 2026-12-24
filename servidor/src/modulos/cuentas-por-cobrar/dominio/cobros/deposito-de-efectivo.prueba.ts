@@ -4,6 +4,7 @@ import {
   diasSinDepositar,
   exigirFechaDelDeposito,
   exigirRecibosDepositables,
+  totalDelDeposito,
   tramoDeAntiguedad,
   type ReciboPorDepositar,
 } from './deposito-de-efectivo.js';
@@ -27,11 +28,9 @@ describe('recibos que se pueden depositar', () => {
     expect(() => exigirRecibosDepositables([r.id], [r])).not.toThrow();
   });
 
-  it('rechaza una lista vacía, repetidos y recibos que no se hallaron', () => {
+  it('rechaza repetidos y recibos que no se hallaron', () => {
     const r = recibo();
-    expect(() => exigirRecibosDepositables([], [])).toThrowError(
-      expect.objectContaining({ codigo: 'deposito_sin_recibos' }),
-    );
+    expect(() => exigirRecibosDepositables([], [])).not.toThrow();
     expect(() => exigirRecibosDepositables([r.id, r.id], [r])).toThrowError(
       expect.objectContaining({ codigo: 'recibo_no_depositable' }),
     );
@@ -58,23 +57,29 @@ describe('recibos que se pueden depositar', () => {
 describe('cuadre del depósito', () => {
   const recibos = [recibo({ montoCentavos: 10000 }), recibo({ montoCentavos: 2550 })];
 
-  it('suma los recibos y, si cuadra, no lleva motivo', () => {
-    expect(cuadrarElDeposito(recibos, { montoDepositadoCentavos: 12550 })).toEqual({
+  it('el total suma los recibos y lo sin recibo, y debe ser mayor que cero', () => {
+    expect(totalDelDeposito(recibos, -550)).toBe(12000);
+    expect(totalDelDeposito([], 40000)).toBe(40000);
+    expect(() => totalDelDeposito([], 0)).toThrowError(expect.objectContaining({ codigo: 'deposito_sin_recibos' }));
+  });
+
+  it('si cuadra, no lleva motivo', () => {
+    expect(cuadrarElDeposito(12550, { montoDepositadoCentavos: 12550 })).toEqual({
       totalDeRecibosCentavos: 12550,
       diferenciaCentavos: 0,
       motivoDeDiferencia: null,
     });
-    expect(() => cuadrarElDeposito(recibos, { montoDepositadoCentavos: 12550, motivoDeDiferencia: 'x' })).toThrowError(
+    expect(() => cuadrarElDeposito(12550, { montoDepositadoCentavos: 12550, motivoDeDiferencia: 'x' })).toThrowError(
       expect.objectContaining({ codigo: 'motivo_de_diferencia_sobrante' }),
     );
   });
 
   it('una diferencia exige su motivo y queda con signo', () => {
-    expect(() => cuadrarElDeposito(recibos, { montoDepositadoCentavos: 12000 })).toThrowError(
+    expect(() => cuadrarElDeposito(12550, { montoDepositadoCentavos: 12000 })).toThrowError(
       expect.objectContaining({ codigo: 'diferencia_de_deposito_sin_motivo' }),
     );
     expect(
-      cuadrarElDeposito(recibos, { montoDepositadoCentavos: 12000, motivoDeDiferencia: ' Faltó un billete ' }),
+      cuadrarElDeposito(12550, { montoDepositadoCentavos: 12000, motivoDeDiferencia: ' Faltó un billete ' }),
     ).toEqual({
       totalDeRecibosCentavos: 12550,
       diferenciaCentavos: -550,

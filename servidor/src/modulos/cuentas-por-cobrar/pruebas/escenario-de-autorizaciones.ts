@@ -1,3 +1,4 @@
+import { DineroGuardadoEnMemoria } from './dobles-de-depositos.js';
 import { randomUUID } from 'node:crypto';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { AuditoriaEnMemoria, operadorDePrueba, RelojFijo } from '../../core/compartido/pruebas/dobles-compartidos.js';
@@ -12,6 +13,13 @@ import {
 } from './dobles-de-autorizaciones.js';
 import { AccesosACajasEnMemoria, CajasEnMemoria } from './dobles-de-cajas.js';
 import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.soporte.js';
+
+/** Estas pruebas no corrigen depósitos. */
+const SIN_DEPOSITOS = {
+  depositos: { bloquear: async () => null, bloquearRecibos: async () => [] },
+  dinero: new DineroGuardadoEnMemoria(),
+  cierres: { estaCerrada: async () => false },
+};
 
 export const operador = operadorDePrueba();
 /** Quien pide la autorización. */
@@ -45,6 +53,10 @@ export class EscenarioDeAutorizaciones {
     autorizantes: this.autorizantes,
     autorizaciones: this.autorizaciones,
     permisosDeUsuario: this.permisos,
+    ventas: { bloquearParaAnular: async () => null, pagosPorAnular: async () => [] },
+    anulacionDirecta: { quienesVendieronOCobraron: async () => [] },
+    ...SIN_DEPOSITOS,
+    entorno: { bancosActivo: async () => false },
     vencidos: { calcular: () => Promise.reject(new Error('Sin lotes vencidos en este escenario')) } as never,
     devoluciones: {
       preparar: async () => ({

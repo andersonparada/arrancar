@@ -14,6 +14,8 @@ export interface FuncionesDeLaEmpresa {
  */
 export interface CandadoDeFunciones {
   tomarCompartido(): Promise<void>;
+  /** Un solo hecho que baja el dinero guardado a la vez por empresa; hasta el fin de la transacción. */
+  tomarDelDineroGuardado(): Promise<void>;
   /** Con espera acotada: si no lo consigue a tiempo lanza `FuncionesOcupadas`. */
   tomarExclusivo(): Promise<void>;
 }

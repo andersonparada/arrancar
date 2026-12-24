@@ -179,6 +179,8 @@ declare module '../eventos/bus-eventos.js' {
       retenciones: RetencionDeCobroRegistrada[];
       saldoAFavorCentavos: number;
       esAnticipo: boolean;
+      /** Recibo sin caja anulado con su venta: con qué se regresó; sin él, volvió como entró. */
+      devueltoCon?: string;
     };
     'cuentas-por-cobrar.documento_ingresado_sin_auxiliar': DocumentoIngresadoSinAuxiliarRegistrado;
     'cuentas-por-cobrar.saldo_a_favor_aplicado': MovimientoDeSaldoAFavor;

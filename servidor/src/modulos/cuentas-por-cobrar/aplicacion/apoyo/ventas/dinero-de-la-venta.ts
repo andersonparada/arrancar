@@ -32,14 +32,14 @@ interface Devuelta {
 const limpio = (texto: string | null | undefined) => texto?.trim() || null;
 
 /** La referencia de la devolución y quién la recibió, sin espacios sobrantes. */
-export const datosAnotados = ({ devolucion }: SolicitudDeAnulacion) => ({
+const datosAnotados = ({ devolucion }: SolicitudDeAnulacion) => ({
   referencia: limpio(devolucion?.referencia),
   recibio: limpio(devolucion?.recibio),
 });
 
 /**
  * El dinero al anular una venta: lo de un turno abierto deja de contar; lo de un turno cerrado se devuelve por el turno
- * de hoy; en la venta directa solo se anota la referencia y quién lo recibió.
+ * de hoy; la venta directa anota con qué se regresó cada pago.
  */
 export class DevolucionDeLaVenta {
   private readonly salida: SalidaPorDevolucion;
@@ -78,15 +78,12 @@ export class DevolucionDeLaVenta {
     });
   }
 
+  /** La venta sin caja se revisa aparte, pago por pago (`revisarDevolucion`). */
   private exigirDatos({ venta, dinero, solicitud }: AnulacionConDinero): void {
-    const directa = venta.claseDeCaja === 'directa';
-    const devueltos = directa ? dinero.pagos : pagosPorDevolver(dinero.pagos);
-    const { referencia, recibio } = datosAnotados(solicitud);
-    if (devueltos.some((pago) => !pago.esEfectivo) && !referencia) {
+    if (venta.claseDeCaja === 'directa') return;
+    const devueltos = pagosPorDevolver(dinero.pagos);
+    if (devueltos.some((pago) => !pago.esEfectivo) && !datosAnotados(solicitud).referencia) {
       throw new DatosDeDevolucionIncompletos('Anote la referencia de la devolución que no es en efectivo.');
-    }
-    if (directa && devueltos.length > 0 && !recibio) {
-      throw new DatosDeDevolucionIncompletos('Anote quién recibió el dinero de vuelta.');
     }
   }
 
