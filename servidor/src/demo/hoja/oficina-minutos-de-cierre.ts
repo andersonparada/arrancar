@@ -24,7 +24,7 @@ function cifrasDeLasCuadraturas({ revision: { diferencias, comparadas } }: Cifra
     diferencias === 0 ? 'Diferencia cero' : `${diferencias} diferencias`,
     ...comparadas.map(
       ({ cuenta, auxiliares, mayor }) =>
-        `${cuenta}: módulo ${quetzales(aCentavos(auxiliares))}, mayor ${quetzales(aCentavos(mayor))}`,
+        `${cuenta}: Auxiliares ${quetzales(aCentavos(auxiliares))}, Mayor ${quetzales(aCentavos(mayor))}`,
     ),
   ];
 }

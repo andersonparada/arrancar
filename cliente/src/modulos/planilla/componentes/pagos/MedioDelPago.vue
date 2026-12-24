@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
+import { numeroDelRetiro } from '../../composables/pagos/detalles-de-pago';
 import type { EdicionDePago } from '../../composables/pagos/edicion-de-pago';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Retiro } from '../../servicios/pagos.tipos';
@@ -23,7 +24,7 @@ const opcionesDeRetiros = computed<OpcionBuscable<string>[]>(() =>
     .sort((a, b) => a.custodio.localeCompare(b.custodio, 'es', { sensitivity: 'base' }) || a.numero - b.numero)
     .map((r) => ({
       valor: r.id,
-      texto: `${r.numero}-${r.anio} · ${r.custodio} · ${formatearFecha(r.fecha)}${r.disponible === null ? '' : ` · por repartir ${formatearMonto(r.disponible)}`}`,
+      texto: `${numeroDelRetiro(r)} · ${r.custodio} · ${formatearFecha(r.fecha)}${r.disponible === null ? '' : ` · por repartir ${formatearMonto(r.disponible)}`}`,
     })),
 );
 const vacio = computed(() => {

@@ -36,4 +36,16 @@ describe('el costo de un sobrante (3C4)', () => {
 
     expect(linea.referenciaDeCosto).toBeUndefined();
   });
+
+  it('la respuesta tardía de una fecha anterior no pisa la de la fecha nueva', async () => {
+    const linea = sobrante();
+    let responderVieja = (_: { hayReferencia: boolean }): void => undefined;
+    const vieja = anotarReferencia(linea, '2026-03-05', () => new Promise((listo) => (responderVieja = listo)));
+
+    await anotarReferencia(linea, '2026-01-05', async () => ({ hayReferencia: false }));
+    responderVieja({ hayReferencia: true });
+    await vieja;
+
+    expect(linea).toMatchObject({ referenciaDeCosto: 'no_hay', costoTotal: '5' });
+  });
 });

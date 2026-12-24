@@ -53,7 +53,7 @@ function minutoDeCobro(cifras: CifrasDeLaHoja): Minuto {
     pasos: [
       `Abra el ${menu('porCobrar')}; después ${menu('saldosPorCliente')} (cuánto debe cada uno) y ${menu('antiguedad')}; toque «Ver reporte» si no sale solo.`,
       `Abra el ${menu('cobrar')}. «Cliente que pagó»: ${cliente}. «Monto recibido»: ${quetzales(monto)}. «Medio»: «Transferencia». «Cuenta donde se depositó»: Cuenta de la ferretería.`,
-      'Toque «Repartir desde la más vieja» (sin eso lo toma como anticipo y lo rechaza) y luego «Registrar el cobro».',
+      'Toque «Repartir desde la más vieja» (sin eso lo toma como anticipo y lo rechaza) y luego «Registrar el cobro»; confirme en la ventana que se abre.',
     ],
     cifras: [
       `Por cobrar: ${quetzales(cifras.porCobrar)}`,

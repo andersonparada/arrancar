@@ -26,13 +26,13 @@ function pasosDeLaBodega({ dia }: PlanDelComercio): string[] {
   const { aBodega } = vivo.compraEnVivo();
   return [
     `Abra el ${menu('porRecibir')}, marque la línea y toque «Recibir lo marcado».`,
-    `«Fecha en que llegó»: ${fechaCorta(dia)}. «Bodega que recibe»: Bodega de la tienda. «Artículo»: revise que diga ${vivo.articuloDe(codigo).nombre}. «Cantidad recibida»: ${cantidad}. «Costo que recibe (Q)»: ${quetzales(aBodega)}. Toque «Recibir».`,
+    `«Fecha en que llegó»: ${fechaCorta(dia)}. «Bodega que recibe»: Bodega de la tienda. «Artículo»: revise que diga ${vivo.articuloDe(codigo).nombre}. «Cantidad recibida»: ${cantidad}. «Costo que recibe (Q)»: ${quetzales(aBodega)}. Toque «Recibir» y confirme.`,
   ];
 }
 
 const pasosDelPago = ({ dia }: PlanDelComercio): string[] => [
   `Abra el ${menu('nuevoPago')}. «Proveedor»: ${PROVEEDOR}. Toque la pestaña «Transferencia o débito».`,
-  `«Cuenta bancaria»: Cuenta de la ferretería. «Fecha del pago»: ${fechaCorta(dia)}. «Referencia»: Pago en vivo. Los documentos que se pagan ya traen su «Monto a pagar». Toque «Registrar el pago».`,
+  `«Cuenta bancaria»: Cuenta de la ferretería. «Fecha del pago»: ${fechaCorta(dia)}. «Referencia»: Pago en vivo. Los documentos que se pagan ya traen su «Monto a pagar». Toque «Registrar el pago» y confirme.`,
 ];
 
 export function minutoDeCompra(cifras: CifrasDeLaHoja, plan: PlanDelComercio): Minuto {
