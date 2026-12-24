@@ -1,3 +1,4 @@
+import type { Conciliatoria, CorteDeConciliatorias } from '../../dominio/cierre/conciliatorias.js';
 import type { CuentaDelBalance, MovimientoDeCuenta } from '../../dominio/reportes/balance-de-comprobacion.js';
 import type { TipoDePartida } from '../../dominio/tipos-de-partida.js';
 import type { DiarioDto, HechosSinPartidaDto, PartidasPorOrigenDto } from '../dto/reporte.dto.js';
@@ -51,6 +52,8 @@ export interface ConsultasDeSaldos {
   lineas(datos: { rango: RangoDeFechas; cuentaIds: readonly string[]; tope: number }): Promise<LineaDeLibro[]>;
   /** Debe − Haber acumulado de todo lo contabilizado hasta la fecha, por cuenta. */
   saldoAFecha(corte: string, cuentaIds: readonly string[]): Promise<Map<string, number>>;
+  /** Lo que a la fecha de corte explica la diferencia entre auxiliares y Mayor (partidas conciliatorias, §3.3). */
+  conciliatorias(corte: CorteDeConciliatorias): Promise<Conciliatoria[]>;
 }
 
 /** Lo que movió un tercero en una cuenta (mismo criterio de saldo inicial que `ConsultasDeSaldos.movimientos`). */

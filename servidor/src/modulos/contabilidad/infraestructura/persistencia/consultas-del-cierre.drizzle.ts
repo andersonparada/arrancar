@@ -11,6 +11,8 @@ import type { AvisoDelHecho } from '../../dominio/hechos/plan-de-hecho.js';
 import { contarHechosConAviso } from './consulta-de-notas-antiguas.js';
 import type { CorregidoDespues } from '../../dominio/cierre/lo-corregido-despues.js';
 import { corregidoDespuesDe } from './corregido-despues.js';
+import type { Conciliatoria, CorteDeConciliatorias } from '../../dominio/cierre/conciliatorias.js';
+import { conciliatoriasAlCorte } from './conciliatorias.js';
 
 /** Las partidas contabilizadas del período. */
 const delPeriodo = ({ ejercicio, mes }: ClaveDePeriodo) =>
@@ -32,6 +34,10 @@ async function contar(consulta: PromiseLike<Array<{ total: number }>>): Promise<
 export class ConsultasDelCierreDrizzle implements ConsultasDelCierre {
   corregidoDespuesDe(corte: string): Promise<CorregidoDespues[]> {
     return corregidoDespuesDe(corte);
+  }
+
+  conciliatoriasAlCorte(corte: CorteDeConciliatorias): Promise<Conciliatoria[]> {
+    return conciliatoriasAlCorte(corte);
   }
 
   async resumenDelMes(clave: ClaveDePeriodo): Promise<ResumenDelMes> {

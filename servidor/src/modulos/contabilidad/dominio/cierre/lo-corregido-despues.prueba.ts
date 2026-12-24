@@ -27,7 +27,7 @@ describe('explicar en el cierre lo corregido después', () => {
       diferenciaCentavos: -112_000,
     });
 
-    expect(explicado?.texto).toContain('Comprobante devuelto a la bandeja (corregido el 05/03/2027, Q 1120.00)');
+    expect(explicado?.texto).toContain('Comprobante devuelto a la bandeja (corregido el 05/03/2027, Q 1,120.00)');
     expect(explicado?.texto).not.toContain('Falta explicar');
     expect(explicado?.motivoPropuesto).toBe('Registro anterior al inicio, anulado el 05/03/2027; se corrigió ese día.');
   });
@@ -38,7 +38,7 @@ describe('explicar en el cierre lo corregido después', () => {
       diferenciaCentavos: -122_000,
     });
 
-    expect(explicado?.texto).toContain('Falta explicar Q -100.00.');
+    expect(explicado?.texto).toContain('Falta explicar -Q 100.00.');
   });
 
   it('con varias fechas las nombra todas', () => {

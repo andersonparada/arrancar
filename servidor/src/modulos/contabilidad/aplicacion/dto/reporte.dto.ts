@@ -1,3 +1,4 @@
+import type { TipoDeConciliatoria } from '../../dominio/cierre/conciliatorias.js';
 import type { TipoDePartida } from '../../dominio/tipos-de-partida.js';
 
 /*
@@ -183,6 +184,24 @@ export interface DiferenciaDeCuadraturaDto {
   auxiliares: string;
   mayor: string;
   diferencia: string;
+  /** Lo que el Mayor asienta en otra fecha, Debe − Haber. */
+  conciliatorias: string;
+  /** Mayor + conciliatorias − auxiliares: la diferencia de verdad. */
+  sinExplicar: string;
+  documentos: DocumentoConciliatorioDto[];
+}
+
+/** Una partida que explica parte de la diferencia de una cuenta (sin nombres de terceros). */
+export interface DocumentoConciliatorioDto {
+  partidaId: string;
+  numero: number | null;
+  descripcion: string;
+  tipo: TipoDeConciliatoria;
+  fechaDelHecho: string;
+  fecha: string;
+  fechaDeAnulacion: string | null;
+  /** Debe − Haber en la cuenta. */
+  monto: string;
 }
 
 export interface SaldoSinEnlaceDto {
@@ -201,4 +220,6 @@ export interface CuadraturasDto {
   /** Lo que cada módulo dijo que no pudo calcular o dejó sin resolver. */
   pendientes: Array<{ modulo: string; mensaje: string }>;
   cuadra: boolean;
+  /** Cuántos documentos se asientan en otra fecha y por cuánto. */
+  conciliado: { documentos: number; monto: string };
 }

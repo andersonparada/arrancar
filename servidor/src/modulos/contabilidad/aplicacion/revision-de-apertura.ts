@@ -8,6 +8,7 @@ import type { AperturaDeModulo, CuadreDeLaPuente } from '../dominio/apertura.js'
 import type { PerdidaDeModulo } from './casos-uso/apertura/modulos-apagados.js';
 import { SALIDA_CON_PARTIDAS } from './casos-uso/apertura/inicio-segun-la-carga.js';
 import { fechaCorta } from './casos-uso/impresion/formato-de-impresion.js';
+import { montoEnTexto } from '../dominio/cierre/saldo-legible.js';
 
 const monto = (clave: string, etiqueta: string, centavos: number): CifraDelCuadre => ({
   clave,
@@ -16,8 +17,6 @@ const monto = (clave: string, etiqueta: string, centavos: number): CifraDelCuadr
   valor: deCentavos(centavos),
   registro: null,
 });
-
-const quetzales = (centavos: number) => `Q ${deCentavos(centavos)}`;
 
 /**
  * Lo que Contabilidad dice de la carga inicial: cuánto saca cada módulo de la puente y cuánto la contrarresta el contador.
@@ -48,18 +47,18 @@ function desglose(cuadre: CuadreDeLaPuente): string {
   const reservados = cuadre.modulos.filter(({ montosReservados }) => montosReservados);
   const modulos = cuadre.modulos
     .filter(({ montosReservados }) => !montosReservados)
-    .map(({ nombreDelModulo, saldoNetoCentavos }) => `${nombreDelModulo} ${quetzales(saldoNetoCentavos)}`);
+    .map(({ nombreDelModulo, saldoNetoCentavos }) => `${nombreDelModulo} ${montoEnTexto(saldoNetoCentavos)}`);
   if (reservados.length > 0)
     modulos.push(`${reservados.map(({ nombreDelModulo }) => nombreDelModulo).join(', ')} (monto reservado)`);
   return modulos.length === 0 ? 'ningún módulo con saldos' : modulos.join(', ');
 }
 
 function mensajeDeLaPuente(cuadre: CuadreDeLaPuente): string {
-  const diferencia = `La puente de apertura quedaría con ${quetzales(cuadre.diferenciaCentavos)}`;
+  const diferencia = `La puente de apertura quedaría con ${montoEnTexto(cuadre.diferenciaCentavos)}`;
   if (hayMontosReservados(cuadre)) {
     return `${diferencia}: los saldos de los módulos (${desglose(cuadre)}) y lo que la partida de apertura del contador lleva a la puente no coinciden.`;
   }
-  return `${diferencia}: los saldos de los módulos suman ${quetzales(cuadre.deLosModulosCentavos)} (${desglose(cuadre)}) y la partida de apertura del contador lleva ${quetzales(cuadre.delContadorCentavos)} a la puente.`;
+  return `${diferencia}: los saldos de los módulos suman ${montoEnTexto(cuadre.deLosModulosCentavos)} (${desglose(cuadre)}) y la partida de apertura del contador lleva ${montoEnTexto(cuadre.delContadorCentavos)} a la puente.`;
 }
 
 /** Con la puente distinta de cero el cierre pide motivo: un balance de apertura así no cuadra con sus auxiliares. */

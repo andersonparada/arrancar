@@ -82,6 +82,12 @@ describe('rotular', () => {
     expect(rotular('cuentas-por-pagar')).toBe('Cuentas por pagar');
     expect(rotular('con_error')).toBe('Con error');
   });
+
+  it('pone las tildes que la clave no lleva', () => {
+    expect(rotular('provision_bono_14')).toBe('Provisión bono 14');
+    expect(rotular('provision_vacaciones')).toBe('Provisión vacaciones');
+    expect(rotular('iva_credito_fiscal')).toBe('Iva crédito fiscal');
+  });
 });
 
 describe('lineasDelRango', () => {

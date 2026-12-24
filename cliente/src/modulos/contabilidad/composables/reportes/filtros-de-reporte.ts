@@ -68,9 +68,24 @@ export function mensajeDeFallo(error: unknown): string {
   return error instanceof Error ? error.message : 'No se pudo armar el reporte. Revise su conexión e intente de nuevo.';
 }
 
-/** Una clave técnica (`cuentas-por-pagar`, `con_error`) escrita para leerse: «Cuentas por pagar». */
+/** Las palabras de las claves técnicas que llevan tilde: las claves se escriben sin ella. */
+const CON_TILDE: Record<string, string> = Object.fromEntries(
+  [
+    'administración agrícola agrícolas crédito débito depreciación estimación indemnización pérdida pérdidas préstamos',
+    'producción provisión recuperación retención tránsito variación',
+  ]
+    .join(' ')
+    .split(' ')
+    .map((palabra) => [palabra.normalize('NFD').replaceAll(/\p{Diacritic}/gu, ''), palabra]),
+);
+
+/** Una clave técnica (`cuentas-por-pagar`, `provision_bono_14`) escrita para leerse: «Provisión bono 14». */
 export function rotular(clave: string): string {
-  const texto = clave.replaceAll(/[-_]/g, ' ').trim();
+  const texto = clave
+    .split(/[-_]/)
+    .map((palabra) => CON_TILDE[palabra] ?? palabra)
+    .join(' ')
+    .trim();
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
