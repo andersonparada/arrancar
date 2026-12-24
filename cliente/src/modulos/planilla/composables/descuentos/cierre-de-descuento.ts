@@ -9,6 +9,8 @@ import {
   lineasDelEfectivo,
   type EdicionDeAnulacionPorError,
 } from './anulacion-por-error';
+import { camposDeLaClase } from './campos-de-la-clase';
+import type { ResolucionDeLaOrden } from '../../servicios/embargos.tipos';
 
 export type AccionDeCierre = 'terminar' | 'anular';
 
@@ -31,9 +33,20 @@ export interface EdicionDeCierre {
   causa: CausaDeAnulacion | null;
   /** Solo al anular por error un anticipo entregado sin Bancos. */
   porError: EdicionDeAnulacionPorError;
+  /** Solo al terminar un embargo: las resoluciones de la orden y la que se elige. */
+  resoluciones: ResolucionDeLaOrden[];
+  resolucionId: string | null;
+  /** El servidor dijo que para terminar hace falta la resolución que lo ordena. */
+  pideResolucion: boolean;
   /** Con Bancos activo se dice qué hacer con el efectivo que vuelve a la caja. */
   bancosActivo: boolean;
 }
+
+const sinResolucion = () => ({ resoluciones: [], resolucionId: null, pideResolucion: false });
+
+/** Se elige resolución al terminar un embargo; el servidor dice cuándo hace falta. */
+export const eligeResolucion = ({ accion, descuento }: Pick<EdicionDeCierre, 'accion' | 'descuento'>): boolean =>
+  accion === 'terminar' && !!descuento && camposDeLaClase(descuento.clase).esEmbargo;
 
 export const cierreCerrado = (): EdicionDeCierre => ({
   abierta: false,
@@ -44,6 +57,7 @@ export const cierreCerrado = (): EdicionDeCierre => ({
   causa: null,
   porError: anulacionPorErrorVacia(),
   bancosActivo: false,
+  ...sinResolucion(),
 });
 
 export const cierreAbierto = (
@@ -56,6 +70,7 @@ export const cierreAbierto = (
   accion,
   descuento,
   persona,
+  ...sinResolucion(),
   motivo: '',
   causa: null,
   porError: anulacionPorErrorVacia(descuento.montoTotal ?? '', descuento.fechaDePago ?? descuento.fechaDeInicio),

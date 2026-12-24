@@ -2,6 +2,7 @@ import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Abono, DatosDeReintegro, Descuento } from '../../servicios/descuentos.tipos';
+import { camposDeLaClase } from './campos-de-la-clase';
 
 /** Cómo sale el dinero cuando los reintegros se pagan por Bancos. */
 export type FormaDeReintegroPorBancos = 'transferencia' | 'cheque' | 'por_banco';
@@ -23,6 +24,8 @@ export interface EdicionDeReintegro {
   /** El servidor respondió que Bancos pide aprobación para este pago: se ofrece devolverlo con la planilla. */
   pideAprobacion: boolean;
   conLaPlanilla: boolean;
+  /** En un embargo, por qué hoy no se puede reintegrar; `null` si no hay nada que explicar. */
+  avisoDeEmbargo: string | null;
 }
 
 /** El código con el que el servidor responde que ese pago no sale al momento. */
@@ -50,6 +53,8 @@ export function maximoAReintegrar(descuento: Descuento): number {
  */
 function maximoEstimado(descuento: Descuento): number {
   const descontado = Math.max(0, centavos(descuento.descontado) - centavos(descuento.reintegrado));
+  // En un embargo lo que se puede lo dice el servidor al abrir: aquí solo se decide si vale la pena preguntar.
+  if (camposDeLaClase(descuento.clase).esEmbargo) return descuento.estado === 'anulado' ? 0 : descontado / 100;
   if (descuento.estado === 'vigente') return descontado / 100;
   if (descuento.estado !== 'terminado') return 0;
   if (descuento.saldo === null) return descontado / 100;
@@ -78,6 +83,7 @@ export const reintegroCerrado = (): EdicionDeReintegro => ({
   referencia: '',
   pideAprobacion: false,
   conLaPlanilla: false,
+  avisoDeEmbargo: null,
 });
 
 export const reintegroNuevo = (datos: {
@@ -194,7 +200,10 @@ export function resumenDelReintegro(edicion: EdicionDeReintegro, medio = 'la cue
     edicion.porBancos && edicion.forma === 'por_banco' && !edicion.conLaPlanilla
       ? 'No se devuelven cuotas del IGSS ni ISR.'
       : 'El saldo del descuento sube por ese monto y no se devuelven cuotas del IGSS ni ISR.';
-  return `Se devuelven ${monto} a ${edicion.persona} por lo que se le descontó de más. ${comoSale(edicion, medio)} ${efecto}`;
+  const porQue = camposDeLaClase(edicion.descuento?.clase ?? null).esEmbargo
+    ? 'de lo retenido, según la devolución autorizada'
+    : 'por lo que se le descontó de más';
+  return `Se devuelven ${monto} a ${edicion.persona} ${porQue}. ${comoSale(edicion, medio)} ${efecto}`;
 }
 
 /** Por Bancos y con un descuento que admite «Devolverlo con el finiquito»: anular puede ser el primer paso (§37.31, 5). */

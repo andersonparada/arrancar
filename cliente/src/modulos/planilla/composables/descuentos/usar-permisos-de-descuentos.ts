@@ -6,6 +6,8 @@ export type PermisosDeLaPantalla = PermisosDeDescuentos & {
   verEmbargos: boolean;
   abonar: boolean;
   pagarReintegros: boolean;
+  /** Pedir que se devuelva lo retenido de un embargo. */
+  solicitarDevolucion: boolean;
 };
 
 /** Escribir descuentos mueve dinero de la persona: el servidor exige ver montos, así que sin eso no se ofrece. */
@@ -16,6 +18,8 @@ export function usarPermisosDeDescuentos(): PermisosDeLaPantalla {
   return {
     verMontos,
     verEmbargos: sesion.puede('planilla.embargos.ver'),
+    verResoluciones: conMontos('planilla.embargos.ver'),
+    solicitarDevolucion: conMontos('planilla.retenciones.solicitar_liberacion'),
     editar: conMontos('planilla.descuentos.editar'),
     anular: conMontos('planilla.descuentos.anular'),
     crear: conMontos('planilla.descuentos.crear'),

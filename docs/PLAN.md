@@ -8381,3 +8381,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — PL-EMB-1, corrección de la revisión del paso 3a.** El alcance y los atrasos de unos alimentos tampoco los
   cambia una sola persona cuando lo retenido es de otra orden de alimentos (migración `0134` de Planilla,
   `docs/modulos/diseno-planilla.md` §43.3 c).
+- **2026-12-24 — PL-EMB-1, paso 3c (pantallas).** El embargo se registra con los datos del oficio, se anotan resoluciones,
+  se pide la devolución y otra persona autoriza en «Autorizaciones de embargos». **Los pasos 1, 2 y 3 (3a, 3b y 3c) de
+  §43.14 quedan programados.** Quedan para el paso 9 la ficha de la orden y la confirmación de la anulación por error, y
+  faltan las revisiones de textos y de seguridad y la prueba en el navegador; detalle en
+  `docs/modulos/diseno-planilla.md` §43.14.

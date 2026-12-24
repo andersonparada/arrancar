@@ -78,7 +78,7 @@ const AYUDA_DE_NOTIFICACION_ANTERIOR =
   'La empresa recibió la orden antes de la fecha de inicio. Confirme que el juzgado fijó ese inicio; si no, use la fecha en que la recibió.';
 
 export const AYUDA_DE_ALIMENTOS_ATRASADOS =
-  'Llénelo solo si todo este registro es deuda atrasada. Si la orden incluye la pensión del mes y atrasos de más de seis meses, regístrela en dos partes.';
+  'Desde cuándo se debe lo atrasado. La pensión del mes y los atrasos de más de seis meses se registran como dos órdenes.';
 
 /** La ayuda de la fecha de inicio: en un embargo notificado antes de ella, pide confirmarla; si no, la de la clase. */
 export function ayudaDeLaFechaDeInicio(orden: {

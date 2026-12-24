@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
+import { formatearFechaHora } from '@/modulos/core/utilidades/formato';
+import { detallesDeLaOrden, detallesDeLaResolucion } from '../../composables/embargos/detalles-de-autorizacion';
+import { efectoDeAutorizar, lineasDelCambio } from '../../composables/embargos/textos-de-autorizaciones';
+import type { DetalleDeAutorizacion } from '../../servicios/embargos.tipos';
+import OtrasOrdenes from './OtrasOrdenes.vue';
+
+/** Todo lo que hace falta para decidir: qué cambia, quién lo pide, la resolución y las órdenes de la persona. */
+const props = defineProps<{ detalle: DetalleDeAutorizacion }>();
+const solicitud = computed(() => props.detalle.autorizacion);
+const cambios = computed(() => lineasDelCambio(solicitud.value.cambio));
+</script>
+
+<template>
+  <div class="space-y-4 text-sm">
+    <p class="rounded-xl bg-trigo-300/30 p-3 dark:bg-trigo-500/10">
+      <span class="font-semibold">Si se autoriza:</span> {{ efectoDeAutorizar(solicitud) }}
+    </p>
+    <p>
+      Pidió <span class="font-semibold">{{ solicitud.solicitadaPorNombre }}</span
+      >, {{ formatearFechaHora(solicitud.solicitadaEn) }}: {{ solicitud.motivo }}
+    </p>
+    <p v-if="solicitud.resueltaPorNombre">
+      Resolvió {{ solicitud.resueltaPorNombre }}, {{ formatearFechaHora(solicitud.resueltaEn) }}
+      <span v-if="solicitud.motivoDeResolucion">: {{ solicitud.motivoDeResolucion }}</span>
+    </p>
+    <table v-if="cambios.length" class="w-full table-fixed text-left">
+      <caption class="sr-only">
+        Lo que cambia
+      </caption>
+      <thead class="text-xs text-tierra-500">
+        <tr>
+          <th scope="col" class="py-1 pr-2 font-medium">Dato</th>
+          <th scope="col" class="py-1 pr-2 font-medium">Hoy</th>
+          <th scope="col" class="py-1 font-medium">Queda</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="linea in cambios" :key="linea.etiqueta" class="border-t border-tierra-100 dark:border-tierra-800">
+          <th scope="row" class="py-1 pr-2 font-normal wrap-break-word">{{ linea.etiqueta }}</th>
+          <td class="py-1 pr-2 wrap-break-word">{{ linea.antes }}</td>
+          <td class="py-1 font-semibold wrap-break-word">{{ linea.despues }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <section v-if="detalle.resolucion" class="space-y-2">
+      <h3 class="font-semibold">La resolución</h3>
+      <DatosDelRegistro :detalles="detallesDeLaResolucion(detalle.resolucion)" />
+    </section>
+    <section class="space-y-2">
+      <h3 class="font-semibold">La orden</h3>
+      <DatosDelRegistro :detalles="detallesDeLaOrden(detalle.orden, solicitud.trabajadorNombre)" />
+    </section>
+    <OtrasOrdenes :ordenes="detalle.otrasOrdenes" />
+  </div>
+</template>
