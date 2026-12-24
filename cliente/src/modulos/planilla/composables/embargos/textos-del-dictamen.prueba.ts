@@ -8,6 +8,7 @@ import { resumenDelCierre } from '../descuentos/resumen-del-cierre';
 import { preguntaDe } from './decision-de-autorizacion';
 import { erroresDeResolucion, resolucionVacia, resumenDeLaResolucion } from './edicion-de-resolucion';
 import { totalQueContradiceLosAtrasos } from './edicion-del-oficio';
+import { TITULOS_DE_AUTORIZACION, efectoDeAutorizar } from './textos-de-autorizaciones';
 
 const HOY = '2026-12-24';
 
@@ -64,5 +65,14 @@ describe('avisos que no bloquean', () => {
     expect(vigenciaDeLoPendiente([alta])).toContain('falta confirmar su fecha');
     expect(vigenciaDeLoPendiente([alta, fin])).toBe('La orden ya retiene; lo demás todavía no rige.');
     expect(vigenciaDeLoPendiente([fin])).toBe('Todavía no rige.');
+  });
+});
+
+describe('quien autoriza', () => {
+  it('lee un título corto y, en el efecto, la consecuencia', () => {
+    expect(TITULOS_DE_AUTORIZACION.anular).toBe('Anular la orden');
+    expect(TITULOS_DE_AUTORIZACION.alta_anterior).toBe('Confirmar una orden recibida antes que otra');
+    expect(efectoDeAutorizar({ tipo: 'anular', monto: null })).toContain('no la anule: se termina');
+    expect(efectoDeAutorizar({ tipo: 'corregir_alcance', monto: null })).toContain('puede soltar dinero');
   });
 });
