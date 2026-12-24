@@ -287,9 +287,12 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
   - Los pagos del turno se leen con tres consultas por recibo y la lista se corta en 200 sin avisar; el orden de los candados al numerar dos recibos no es
     el de §25.4; un medio propio que no es efectivo no se ofrece y no se explica; comentario viejo de `RegularizacionConCastigo`; prueba del servidor de
     `pideReferencia` en efectivo. Para VCJ-9: la factura no puede ser anterior a los comprobantes que sustituye (`traslado-de-deuda.ts`).
+- **CXC-5d y CXC-6d: diseñados y decididos (2026-12-23), sin programar.** Orden: CXC-6d A a D; CXC-5d, con CXC-3b-R unido; al final, CXC-6d E, F y los nombres del estado de cuenta. Todo antes del
+  primer cliente. Detalle al final de `docs/modulos/diseno-ventas-y-caja.md`.
 - **Menor de CXC-6 (lo recoge CXC-6d, salvo lo que nombra a otro paso):**
   - Retención: corregir un saldo inicial le da otro id, y la regla «una retención vigente por regla y saldo» ya no ve la que dejó un cobro anulado: se puede
-    informar otra igual (`retenciones-de-saldos-iniciales.ts`); avisar si el cliente ya tiene una sin descontar con la misma regla y referencia. Una de ISR mal
+    informar otra igual (`retenciones-de-saldos-iniciales.ts`). **Decidido (representante, 2026-12-23):** se rechaza solo si se prueba que es la misma (estuvo aplicada a un saldo
+    inicial del cliente hoy anulado, con igual regla, referencia y tipo de documento); en lo parecido se avisa y se acepta. Una de ISR mal
     escrita con el mes de la factura declarado no se puede corregir ni anular sin reabrir el mes (`periodo-de-aplicacion.ts`; resuelto en LV-9: esa retención no la bloquea ningún mes).
   - Ficha: un saldo inicial de Q11,200.00 cargado con Q1,200.00 muestra cobrado Q0.00: falta «Cobrado o rebajado antes de la fecha de inicio». La de una cuenta
     de apertura dice «Monto recibido» y «Facturas que cubrió con dinero», aunque no entra dinero.

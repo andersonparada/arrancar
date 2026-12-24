@@ -8199,3 +8199,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   una revisión recalculan en la misma transacción el costo estimado de la siembra, con la misma regla de guardar y corregir. Lo
   pagado aparte se carga sin séptimo ni bonificación; «No se le dio trabajo» no carga a ninguna siembra. Migraciones Planilla `0123`
   y `0124`. Decisiones en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.12.
+- **2026-12-23 — Ventas y cobros CXC-5d y CXC-6d, diseño decidido.** Al rebotar un cheque con dinero ya devuelto, lo devuelto queda como deuda del cliente, sin ser venta ni tener factura. «Con qué recibo se
+  cobra» y «tiene factura» pasan a ser reglas distintas. La fecha de inicio no se mueve si a ese corte había ventas con saldo, y nada reabre después una venta anterior. Primero CXC-6d A a D. Detalle en
+  `docs/modulos/diseno-ventas-y-caja.md`, «CXC-5d y CXC-6d: diseño (2026-12-23)».
