@@ -1,5 +1,5 @@
 import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
-import { lugarInicial } from './lugar-del-dia';
+import { lugarInicial, lugarPropuesto } from './lugar-del-dia';
 import type { DiaEnEdicion, PersonaDelDiaEnEdicion, RenglonEnEdicion, TarjetaEnEdicion } from './tipos-del-dia';
 import { personaNueva, type PersonaEnEdicion } from '../trabajadores/edicion-de-alta-rapida';
 
@@ -36,8 +36,7 @@ export function diaPropuesto(pantalla: api.PantallaDelDia): DiaEnEdicion {
     .map((t, indice) => ({
       ...tarjetaNueva(indice + 1, formas.get(t.formaDeLaborId)!),
       dondeTexto: t.dondeTexto ?? '',
-      // Se repite lo de la última vez: con siembra, la misma; sin ella, trabajo general.
-      ...(t.lugar ? { lugar: t.lugar } : {}),
+      ...lugarPropuesto(t.lugar, formas.get(t.formaDeLaborId)!, pantalla.siembras ?? []),
       modo: t.modoDeCantidad ?? formas.get(t.formaDeLaborId)!.cantidadPropuesta,
       renglones: t.personas.filter((ref) => presentes.has(ref)).map(renglonNuevo),
     }));

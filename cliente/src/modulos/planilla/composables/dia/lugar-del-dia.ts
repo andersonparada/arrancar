@@ -14,11 +14,25 @@ export function lugarInicial(forma: api.FormaDeLaPantalla, siembras: Siembras): 
   return otra ? { faltaElLugar: true } : { lugar: todaLaSiembra(unica!.cicloId) };
 }
 
+/**
+ * Lo que se propone del último día: la misma siembra y lote. Sin ellos, una labor de siembra no se da por general:
+ * la pantalla no sabe si aquel día fue trabajo general o si todavía no se anotaba en siembras, así que se pregunta.
+ */
+export function lugarPropuesto(
+  lugar: api.LugarDeTarjeta | undefined,
+  forma: api.FormaDeLaPantalla,
+  siembras: Siembras,
+): Lugar {
+  if (lugar) return { lugar };
+  return forma.enSiembra && siembras.length ? { faltaElLugar: true } : {};
+}
+
 /** Nulo: trabajo general. Volver a tocar la misma siembra conserva el lote. */
 export function elegirSiembra(tarjeta: TarjetaEnEdicion, cicloId: string | null): void {
   if (cicloId !== null && tarjeta.lugar?.cicloId === cicloId) return;
+  // Lo escrito en «¿Dónde?» sigue valiendo si la labor se queda como general; el texto de una siembra, no.
+  if (cicloId !== null || tarjeta.lugar) tarjeta.dondeTexto = '';
   tarjeta.faltaElLugar = false;
-  tarjeta.dondeTexto = '';
   if (cicloId === null) delete tarjeta.lugar;
   else tarjeta.lugar = todaLaSiembra(cicloId);
 }
@@ -53,14 +67,16 @@ function textoEnLaSiembra({ cicloId, lugares }: api.LugarDeTarjeta, siembras: Si
   return lugares.length === 1 ? siembra?.parcelas.find((p) => p.id === lugares[0]!.id)?.texto : undefined;
 }
 
+const textoGeneral = (donde: string): string => (donde ? `Trabajo general: ${donde}` : 'Trabajo general');
+
 /**
  * Lo que dice la tarjeta. De una siembra que ya no está abierta (o con Cultivos apagado) queda el texto con que se
- * guardó.
+ * guardó. Donde se pudo elegir una siembra (`enSiembra` con siembras abiertas), la general también se dice.
  */
-export function textoDelLugar(tarjeta: TarjetaEnEdicion, siembras: Siembras): string {
+export function textoDelLugar(tarjeta: TarjetaEnEdicion, siembras: Siembras, enSiembra = false): string {
   if (tarjeta.faltaElLugar) return 'Falta decir dónde';
   const { lugar, dondeTexto } = tarjeta;
-  if (!lugar) return dondeTexto;
+  if (!lugar) return enSiembra && siembras.length ? textoGeneral(dondeTexto) : dondeTexto;
   return textoEnLaSiembra(lugar, siembras) ?? (dondeTexto || 'En una siembra');
 }
 

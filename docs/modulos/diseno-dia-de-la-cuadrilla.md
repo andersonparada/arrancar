@@ -2144,6 +2144,9 @@ Decisiones:
 - **Una sola siembra no cuesta ningún toque:** viene elegida, «Toda la siembra». Con varias, la labor nueva dice «Falta decir dónde»
   y no se guarda hasta elegir la siembra o «Trabajo general» (un toque). No se adivina por la labor anterior.
 - El **lote** se ofrece solo si la siembra tiene más de uno. La propuesta repite la siembra y el lote de la última vez.
+  Si la tarjeta propuesta no los trae y la labor hoy se anota en siembras (con siembras abiertas), dice «Falta decir dónde»
+  aunque haya una sola: la pantalla no distingue el trabajo general de lo anotado antes de poder elegir siembra. La tarjeta
+  cerrada dice «Trabajo general» cuando así se eligió.
 - La siembra y el lote son **fichas** (radios de verdad, con teclado), por nombre; dos con el mismo nombre llevan su código.
 - `lugar` se reenvía siempre al corregir, aunque la siembra esté cerrada o Cultivos apagado. En el borrador, `lugar` con `cicloId`
   nulo y sin `lugares` dice que todavía falta elegir.

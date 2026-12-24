@@ -30,7 +30,7 @@ const bloqueada = computed(() => tieneCandado(props.dia, props.tarjeta));
 const dondeArriba = computed(
   () => Boolean(props.tarjeta.lugar) || (Boolean(forma.value.enSiembra) && props.siembras.length > 0),
 );
-const lugar = computed(() => textoDelLugar(props.tarjeta, props.siembras));
+const lugar = computed(() => textoDelLugar(props.tarjeta, props.siembras, forma.value.enSiembra));
 </script>
 
 <template>

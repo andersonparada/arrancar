@@ -108,6 +108,37 @@ describe('el lugar al corregir y en el borrador', () => {
     expect(edicion.diaPropuesto(pantalla).tarjetas[0]!.lugar).toEqual(lugar);
   });
 
+  it('sin lugar, la labor de siembra propuesta no se da por general: se pregunta, aun con una sola siembra', () => {
+    const pantalla = { ...pantallaDePrueba(), formas: [EN_SIEMBRA], siembras: [MAIZ] };
+    const dia = edicion.diaPropuesto(pantalla);
+    const tarjeta = dia.tarjetas[0]!;
+
+    expect(textoDelLugar(tarjeta, [MAIZ], true)).toBe('Falta decir dónde');
+    expect(queImpideGuardar({ dia, formas })).toContain('Diga dónde se hizo');
+
+    elegirSiembra(tarjeta, null);
+    expect(queImpideGuardar({ dia, formas })).toBeNull();
+    expect(textoDelLugar(tarjeta, [MAIZ], true)).toBe('Trabajo general: Lote 3');
+    expect(enviada(dia)).toMatchObject({ dondeTexto: 'Lote 3' });
+  });
+
+  it('sin siembras abiertas, o si la labor no se anota en ellas, la propuesta no pregunta dónde', () => {
+    const sinSiembras = edicion.diaPropuesto({ ...pantallaDePrueba(), formas: [EN_SIEMBRA] });
+    const otraLabor = edicion.diaPropuesto({ ...pantallaDePrueba(), siembras: [MAIZ] });
+
+    expect(sinSiembras.tarjetas[0]!.faltaElLugar).toBeUndefined();
+    expect(otraLabor.tarjetas[0]!.faltaElLugar).toBeUndefined();
+    expect(textoDelLugar(otraLabor.tarjetas[0]!, [MAIZ])).toBe('Lote 3');
+  });
+
+  it('la tarjeta dice «Trabajo general» donde se pudo elegir una siembra', () => {
+    const { tarjeta } = nuevaLabor([MAIZ, PAPAYA]);
+    elegirSiembra(tarjeta, null);
+
+    expect(textoDelLugar(tarjeta, [MAIZ, PAPAYA], true)).toBe('Trabajo general');
+    expect(textoDelLugar(tarjeta, [], true)).toBe('');
+  });
+
   it('el borrador guarda el lugar, y también que todavía falta decirlo', () => {
     const elegido = nuevaLabor([MAIZ]).dia;
     const sinElegir = nuevaLabor([MAIZ, PAPAYA]).dia;
