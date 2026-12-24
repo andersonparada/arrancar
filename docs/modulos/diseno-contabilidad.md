@@ -9466,6 +9466,12 @@ Bancos (anular, eliminar, transferencias y corregir notas) y la anulación de la
 - `cultivos.jornales_anulados` lleva `anteriorAlInicio`, opcional: la labor anterior al inicio de la empresa se anula como retroactiva (CU-9d) y la posterior, por fecha.
 - Las labores de El día de la cuadrilla no estorban: su costo en Cultivos es cero, no publican jornales y no se anulan desde Cultivos.
 
+#### Correcciones de la revisión de h3
+
+- **Una corrección vieja no revive la nota.** Al rearmar o regenerar, si después de ella llegó y ya quedó resuelta otra corrección, una anulación o la eliminación de la nota (se mira el registro de eventos, no las partidas), no deshace ni asienta nada de la nota como quedó. La contraria de lo que trae la apertura sí se vuelve a asentar siempre que falte, sin tocar la partida nueva que siga vigente.
+- **Al rearmar se anulan también las reversas** que un hecho posterior hizo sobre lo que se rehace (la anulación con inverso de la nota ya pasada al inicio), y ese hecho queda pendiente.
+- **Posfechado anulado antes de su fecha, sin inverso:** la devolución al banco lleva la fecha del cheque (nunca antes del inicio contable), que es la de la partida que lo rebajó. Con inverso, la del inverso.
+
 #### Pendientes
 
 - La prueba 20 usa labores de Q800.00 sin los Q25,000.00 de apertura del ejemplo.

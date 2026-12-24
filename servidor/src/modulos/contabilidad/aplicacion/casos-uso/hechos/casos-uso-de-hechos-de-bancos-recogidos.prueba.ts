@@ -174,3 +174,48 @@ describe('anular en Bancos un cheque de apertura que ya no es de ningún pago', 
     expect(e.saldos()).toMatchObject({ banco: 70_000, transitoria: -70_000 });
   });
 });
+
+describe('un posfechado anulado antes de su propia fecha', () => {
+  const FECHA_DEL_CHEQUE = '2026-04-10';
+  const pago = (nombre: string, datos: object, ocurrido: string) =>
+    e.evento(`cuentas-por-pagar.${nombre}`, { pagoId: 'p-1', efecto: 'banco', ...datos }, ocurrido);
+
+  const ligarYDesligar = async () => {
+    await e.armar('2026-01-20T12:00:00Z', ['bancos', 'cuentas-por-pagar']);
+    await e.avisar(
+      pago(
+        'pago_registrado',
+        {
+          ...{ numero: 1, proveedorId: 'prov-1', forma: 'cheque_de_apertura', fecha: FECHA_DEL_CHEQUE },
+          ...{ montoEnQuetzalesCentavos: 70_000, cuentaBancariaId: 'banco-1', movimientoId: 'ch-1' },
+        },
+        '2026-02-11T12:00:00Z',
+      ),
+    );
+    await e.avisar(pago('pago_anulado', { anulacionEnBancos: null, fecha: FECHA_DEL_CHEQUE }, '2026-02-20T12:00:00Z'));
+  };
+
+  const cortes = ['2026-02-28', '2026-03-31', '2026-04-30'];
+  const bancoYTransitoria = () => cortes.map((corte) => [e.saldos(corte).banco, e.saldos(corte).transitoria]);
+
+  it('sin inverso: la devolución lleva la fecha del cheque y ningún corte queda con el banco de más', async () => {
+    await ligarYDesligar();
+
+    await e.avisar(posfechado({ fechaOriginal: FECHA_DEL_CHEQUE }));
+
+    expect(e.vigentes().at(-1)?.fecha).toBe(FECHA_DEL_CHEQUE);
+    expect(bancoYTransitoria()).toEqual([
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ]);
+  });
+
+  it('con inverso: manda la fecha del inverso, como cuenta Bancos', async () => {
+    await ligarYDesligar();
+
+    await e.avisar(posfechado({ fechaOriginal: FECHA_DEL_CHEQUE, forma: 'con_inverso', fecha: '2026-03-05' }));
+
+    expect(e.vigentes().at(-1)?.fecha).toBe('2026-03-05');
+  });
+});

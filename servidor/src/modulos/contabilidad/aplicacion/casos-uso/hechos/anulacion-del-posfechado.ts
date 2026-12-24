@@ -69,10 +69,11 @@ export class AnulacionDelPosfechado {
   }
 
   private async asentar(operador: Operador, { evento, contexto, cancelacion }: Anulando): Promise<Generado> {
-    const { cuentaBancariaId, montoCentavos } = evento.datos as Datos;
+    const datos = evento.datos as Datos;
+    const { cuentaBancariaId, montoCentavos } = datos;
     const dia = diaDeLaAnulacion(evento, cancelacion.fechaDelHecho);
     const plan: PartidaPlanificada = {
-      fechaDelHecho: dia > contexto.fechaDeInicio ? dia : contexto.fechaDeInicio,
+      fechaDelHecho: fechaDeLaDevolucion(datos, { dia, inicio: contexto.fechaDeInicio }),
       glosa: GLOSA,
       origen: cancelacion.origen,
       lineas: [
@@ -84,6 +85,19 @@ export class AnulacionDelPosfechado {
     await this.generador.generar(operador, { eventoId: evento.id, planes: [plan] });
     return { estado: 'contabilizado', reprocesar: [] };
   }
+}
+
+/**
+ * El día de la anulación, nunca antes del inicio. Sin inverso tampoco antes de la fecha del cheque: la partida que lo
+ * rebajó lleva esa fecha y, en un posfechado anulado antes de ella, el banco quedaría de más hasta entonces. Con inverso
+ * manda la fecha del inverso, que es como cuenta Bancos.
+ */
+function fechaDeLaDevolucion(
+  { forma, fechaOriginal }: Datos,
+  { dia, inicio }: { dia: string; inicio: string },
+): string {
+  const minima = forma === 'sin_inverso' && fechaOriginal > inicio ? fechaOriginal : inicio;
+  return dia > minima ? dia : minima;
 }
 
 const porRevisar = ({ fechaOriginal, montoCentavos }: Datos): AnulacionDeLoRecogidoPorRevisar =>
