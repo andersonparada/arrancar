@@ -1,8 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ultimaAnulacionEnOtroMes } from '../../../../core/compartido/dominio/anulaciones-encadenadas.js';
 import type { Planilla } from '../../../dominio/planilla.js';
 import { PlanillaAnulada } from '../../../dominio/eventos-de-planilla.js';
 import {
   OrdinariaConComplementariaPendiente,
+  PlanillaAnuladaAntesQueSusPagos,
   PlanillaConPagos,
   PlanillaInvalida,
 } from '../../../dominio/errores-de-planilla.js';
@@ -27,10 +29,12 @@ export class AnularPlanilla {
    * Anula una planilla aprobada con su motivo y la fecha contable de la anulación (hoy si falta): sus recibos dejan de
    * valer, sus novedades quedan libres para otra planilla y se publica `planilla.planilla_anulada` con la reversa. Una
    * planilla en borrador o calculada se descarta, no se anula. La anulación queda en la auditoría con la planilla como
-   * estaba. Con Contabilidad activa, la fecha debe caer en un período abierto.
+   * estaba. Con Contabilidad activa, la fecha debe caer en un período abierto. Si un pago suyo se anuló en otro mes que
+   * el del pago, la fecha no puede ser anterior a esa anulación.
    * @throws PlanillaInvalida si falta el motivo o la fecha no es válida.
    * @throws OrdinariaConComplementariaPendiente si tiene una complementaria en borrador o calculada.
-   * @throws PlanillaNoAprobada, MesDeIgssPresentado, PlanillaConPagos, PlanillaFueraDeAlcance o PeriodoContableCerrado.
+   * @throws PlanillaNoAprobada, MesDeIgssPresentado, PlanillaConPagos, PlanillaAnuladaAntesQueSusPagos,
+   *   PlanillaFueraDeAlcance o PeriodoContableCerrado.
    */
   ejecutar(
     operador: Operador,
@@ -48,7 +52,7 @@ export class AnularPlanilla {
       await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea().mesDeSeguridadSocial);
       planilla.anular({ usuarioId: operador.usuarioId, en: new Date() }, { fecha, motivo });
       await exigirAlcanceCompleto(this.dependencias.aprobacion, datos.planillaId);
-      if (await this.dependencias.aprobacion.tienePagosVigentes(datos.planillaId)) throw new PlanillaConPagos();
+      await this.exigirPagosDeshechos(datos.planillaId, fecha);
       await this.exigirPeriodo(operador, fecha);
       await planillas.guardar(planilla);
       await recibos.invalidar(datos.planillaId);
@@ -56,6 +60,14 @@ export class AnularPlanilla {
       await this.dejarRastro(operador, { planilla, antes, fecha, motivo });
       return proyectarMontosDePlanilla(await consultas.obtener(datos.planillaId), datos.vista);
     });
+  }
+
+  /** Sin pagos vigentes, y sin fecha anterior a la anulación de los que se deshicieron en otro mes. */
+  private async exigirPagosDeshechos(planillaId: string, fecha: string): Promise<void> {
+    const { aprobacion } = this.dependencias;
+    if (await aprobacion.tienePagosVigentes(planillaId)) throw new PlanillaConPagos();
+    const ultima = ultimaAnulacionEnOtroMes(await aprobacion.pagosAnulados(planillaId));
+    if (ultima !== null && fecha < ultima) throw new PlanillaAnuladaAntesQueSusPagos(ultima);
   }
 
   /** La auditoría con la planilla como estaba y el evento con la reversa, en la misma transacción. */
