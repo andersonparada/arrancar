@@ -39,6 +39,7 @@ const dependencias: DependenciasDeReportes = {
     cuotaParaEstimar: async () => '12.67',
     umbralDeSubproducto: async () => '10',
     tasaDeIva: async () => '12',
+    pideLaParcela: async () => true,
     avisarProduccionTrasPerdida: async () => true,
     unidadDeSuperficie: async () => unidad,
   },

@@ -187,6 +187,19 @@ describe('la renta en porcentaje con la parcela anotada', () => {
   });
 });
 
+describe('la nota de la renta en la rentabilidad por parcela', () => {
+  it('sale cuando un ciclo de varias parcelas tiene renta que se paga con cosecha', async () => {
+    const { a, cicloId, contratoId } = await cicloDeDosParcelas();
+    await cosechar(cicloId, '50', a);
+    expect((await anotar(contratoId, cicloId, '5')).estado).toBe(201);
+
+    const reporte = await propietario().get('/api/cultivos/reportes/rentabilidad?desde=2026-01-01&hasta=2026-12-31');
+
+    const seccion = reporte.cuerpo.secciones.find((s: { clave: string }) => s.clave === 'por-parcela');
+    expect(seccion.notas.join(' ')).toContain('La renta que se paga con cosecha se reparte por superficie');
+  });
+});
+
 describe('pedir_parcela', () => {
   const guardar = (nivel: string) =>
     entorno.soporte.put('/api/configuracion/cultivos.cosechas.pedir_parcela', {
