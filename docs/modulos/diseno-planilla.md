@@ -14460,3 +14460,78 @@ código de concepto e id. `ordenEnRecibo` queda solo para imprimir.
 - Sin confirmar: el turno por fecha u hora en la jurisprudencia (CENADOJ, Corte de Constitucionalidad), la sanción al
   patrono que paga al acreedor equivocado, si una ampliación conserva el lugar (mientras, registrarla como orden aparte)
   y el cotejo de los artículos con el Diario de Centro América.
+
+#### Respuesta del representante del usuario sobre PL-ORD (2026-12-24)
+
+**PL-ORD: respuesta en nombre del dueño. Las cinco quedan confirmadas, el pago en disputa se frena y no escalo nada.**
+
+Lo decidí leyendo el diseño, el código de los avisos y las tablas. No hice una consulta legal nueva ni leí el dictamen original, que en §42.3 solo está resumido.
+
+**Las cinco decisiones de §42.3**
+
+| # | Decisión | Por qué | Estado |
+|---|---|---|---|
+| 1 | **Avisar y no bloquear** el cálculo ni la aprobación. | El trabajador no debe quedarse sin cobrar por una disputa entre acreedores. El riesgo está al entregar lo retenido, y ahí se frena (abajo). | Decidida |
+| 2 | **Sin prorrateo.** Si el juez ordena un reparto, se registra lo que él fijó. | No se halló norma que lo autorice y la empresa no debe inventar un reparto. Entre alimentos, reparte el juez. | Decidida |
+| 3 | **Cuota sindical o de cooperativa antes que los préstamos** de terceros y voluntarios. | Es la recomendación del especialista. Es criterio del proyecto, no ley: la pantalla no debe decir lo contrario. | Decidida |
+| 4 | **Anticipo antes que deuda con el patrono**, también en la planilla ordinaria. | Las dos se le deben al patrono. Los dos motores deben ordenar igual (cuarta revisión de PL-8f, punto 4). | Decidida |
+| 5 | **Lo ajustado a mano conserva su lugar.** | Ya estaba resuelto en PL-8f: «un ajuste a mano cambia cuánto se pide, no el lugar en la prelación». El cambio en el finiquito es correcto. | Decidida |
+
+**Configuración:** el orden queda fijo por ahora, igual que en PL-8f. Un orden distinto por empresa rompería el orden único de planilla, finiquito y avisos. Como 3 y 4 no son ley, pueden pasar a opción de instalación si un abogado o un cliente lo sustenta; no es obligatorio.
+
+**Pago a los beneficiarios en disputa: se frena**
+
+**Decidida.** El criterio es avisar cuando el riesgo es bajo y bloquear cuando se puede perder dinero. Pagar al acreedor equivocado puede obligar a la empresa a pagar dos veces. El pago de retenciones a terceros aún no existe (pendiente en PL-8b), así que el freno nace con ese paso.
+
+- **Qué se frena:** solo la parte en disputa de órdenes de la misma clase y fecha que no caben completas. Lo que a cada orden le tocaría aun yendo de última se paga normal. No se detienen el salario, los demás beneficiarios ni la planilla.
+- **Alimentos de fechas distintas que no caben:** no se frenan. Se pagan en el orden de la planilla, con aviso destacado al pagar y la indicación de informar a los juzgados. Retener alimentos ya descontados daña a quien los necesita. Debe validarlo `abogado-laboral-guatemala`.
+- **Cómo se libera:**
+  - con la resolución del juez (número, fecha y lugar o monto fijado);
+  - con la hora de recepción, si deshace el empate y consta en el documento;
+  - pagando al juzgado, si él lo ordena.
+
+  Siempre con motivo, auditoría y segunda persona, sin botón para saltarlo.
+- **Ajustar a mano no libera.** Hoy `avisosDeEmbargosEnDisputa` excluye las líneas ajustadas a mano; si el freno usara esa función, bastaría un ajuste para saltarlo.
+- **Configurable solo por instalación:** `planilla.embargos.pago_en_disputa` = `frenar` (predeterminado) o `avisar`. La empresa no lo cambia, porque la ley no está clara.
+- **Lo retenido sin pagar** queda visible como pendiente, con su antigüedad.
+
+**Pendientes de §42.4**
+
+**Cambio el plazo.** Son obligatorios **antes del primer cliente que use Planilla**, no del primero con dos embargos. La segunda orden llega sin aviso (mismo criterio de §40) y la hora o la constancia de la primera ya no se podrían reconstruir. No entran en la demo.
+
+**Obligatorios:**
+1. **Hora de recepción**, opcional. Se pide si hay otra orden de la misma fecha, y se puede completar también en la primera.
+2. **Número y fecha del oficio, constancia de recepción y quién recibió**, desde el primer embargo. Juzgado, expediente y fecha de recepción ya existen. El archivo es opcional.
+3. **Lugar o monto fijado por el juez**, con número y fecha de la resolución.
+4. **Motivo obligatorio y auditoría permanente** al cambiar fecha, hora o lugar. Lo revisa `seguridad`.
+5. **Pago de retenciones a terceros (PL-8b) con el freno.** Ya era requisito antes de que una empresa real registre embargos.
+6. **Dictamen del abogado** sobre tres puntos: el turno por fecha u hora, la sanción por pagar al acreedor equivocado y si una ampliación conserva su lugar. Si no halla respuesta, se dejan los predeterminados y se anota.
+
+**No obligatorio:** el cotejo de los artículos con el Diario de Centro América, mientras ninguna pantalla los cite.
+
+Los puntos 1 a 4 van en una sola migración que planifica `arquitecto-de-datos`.
+
+**Escala al dueño**
+
+Nada. Escalaría si se quisiera dar Planilla a un cliente antes de cerrar los obligatorios, o si el abogado contradice el freno o el pago de alimentos.
+
+**Texto para pegar en §42**
+
+> **Respuesta del representante del usuario (2026-12-24)**
+>
+> _La decidí con el criterio del dueño, que puede revisarla y cambiarla. Antecedentes: PL-8f (el ajuste a mano no cambia el lugar; los dos motores ordenan igual), §40 (la orden llega sin aviso) y bloquear solo donde se puede perder dinero._
+>
+> 1. **Se confirman las cinco decisiones de §42.3:** avisar sin impedir calcular ni aprobar; sin prorrateo, salvo lo que fije el juez; cuota sindical o de cooperativa antes que préstamos; anticipo antes que deuda con el patrono en los dos motores; lo ajustado a mano conserva su lugar. El orden es fijo por ahora. Lo que no es ley no se presenta como ley.
+> 2. **El pago en disputa se frena**, dentro del pago de retenciones a terceros (PL-8b). Se detiene solo la parte en disputa de órdenes de la misma clase y fecha que no caben; lo que a cada una le tocaría aun yendo de última se paga. No se detienen el salario ni los demás pagos.
+> 3. **Alimentos de fechas distintas que no caben:** se pagan en el orden de la planilla con aviso destacado. Lo valida `abogado-laboral-guatemala`.
+> 4. **Se libera** con la resolución del juez, con la hora de recepción que conste en el documento o pagando al juzgado si él lo ordena; con motivo, auditoría y segunda persona. Ajustar la línea a mano no libera: el control también debe contar las líneas ajustadas, que hoy `avisosDeEmbargosEnDisputa` excluye.
+> 5. **Configuración:** `planilla.embargos.pago_en_disputa`, solo de instalación, `frenar` por omisión o `avisar`. Lo retenido sin pagar se muestra como pendiente, con su antigüedad.
+> 6. **Obligatorio antes del primer cliente con Planilla** (ya no «con dos embargos»): hora de recepción; número y fecha del oficio, constancia y quién recibió, desde el primer embargo; lugar o monto fijado por el juez con su resolución; motivo y auditoría permanente al cambiarlos (revisa `seguridad`); pago de retenciones con este freno; y dictamen del abogado sobre el turno, la sanción por pagar al acreedor equivocado y la ampliación. Los datos van en una sola migración de `arquitecto-de-datos`. No entra en la demo.
+> 7. **No obligatorio:** el cotejo con el Diario de Centro América, mientras ninguna pantalla cite artículos.
+>
+> **Escala al dueño:** nada. Escalaría si se quisiera dar Planilla a un cliente antes del punto 6 o si el abogado contradice los puntos 2 o 3.
+
+Al pegarlo, actualice también la fila PL-ORD de la tabla de pasos, que aún dice «antes del primer cliente con dos embargos», y agregue el freno a la fila PL-8b.
+
+Archivos: `/home/aparada/proyectos/arrancar/.claude/worktrees/integracion-b/docs/modulos/diseno-planilla.md` (§42; filas PL-8b y PL-ORD) y `/home/aparada/proyectos/arrancar/.claude/worktrees/integracion-b/servidor/src/modulos/planilla/dominio/calculo/avisos-de-embargos-en-disputa.ts`.
+

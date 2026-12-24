@@ -8,6 +8,8 @@ describe('niveles de aprobación', () => {
     expect(montoNormalizado('Q 5,000.5')).toBe('5000.50');
     expect(montoNormalizado('cinco')).toBeNull();
     expect(montoNormalizado('1.234')).toBeNull();
+    expect(montoNormalizado('1250,50')).toBeNull();
+    expect(montoNormalizado('1,5')).toBeNull();
     expect(montoNormalizado('')).toBeNull();
   });
 

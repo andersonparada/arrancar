@@ -1,4 +1,5 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 
 /** Un nivel como se escribe en la pantalla. */
 export interface NivelEscrito {
@@ -16,9 +17,9 @@ export const OPCIONES_DE_APROBADORES: { valor: 1 | 2; texto: string }[] = [
   { valor: 2, texto: '2 aprobadores' },
 ];
 
-/** «5,000» o «Q 5000» → `5000.00`, que es como lo pide el servidor; `null` si no es un monto. */
+/** «5,000» o «Q 5000» → `5000.00`, que es como lo pide el servidor; `null` si no es un monto o la coma está mal puesta. */
 export function montoNormalizado(texto: string): string | null {
-  const limpio = texto.replace(/[Qq,\s]/g, '');
+  const limpio = sinMiles(texto).trim();
   const partes = /^(\d{1,12})(?:\.(\d{0,2}))?$/.exec(limpio);
   if (!partes) return null;
   const enteros = partes[1]!.replace(/^0+(?=\d)/, '');
