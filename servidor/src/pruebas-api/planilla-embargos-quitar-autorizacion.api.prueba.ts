@@ -5,12 +5,15 @@
 import { describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
+  aprobar,
   autorizarDevolver,
+  calcular,
   codigoDe,
   prepararEmbargoRetenido,
   reintegrarEmbargo,
 } from './planilla-embargos-reintegro.soporte.js';
-import { resolverSolicitud } from './soporte/devolucion-de-embargo.js';
+import { registrarLevantamiento, resolverSolicitud } from './soporte/devolucion-de-embargo.js';
+import { RUTA_DE_DESCUENTOS, planillaConDias } from './planilla-descuentos.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { empresaParaEmbargos } from './planilla-embargos-segunda-persona.soporte.js';
 
@@ -47,5 +50,25 @@ describe('una solicitud que quedó vieja', () => {
 
     expect(codigoDe(respuesta)).toBe('autorizacion_desactualizada');
     expect((await base.ficha(orden)).cuota).toBe('90.00');
+  });
+});
+
+describe('aprobar con un levantamiento por autorizar', () => {
+  it('avisa, y a quien no ve embargos sin nombrarlos', async () => {
+    const base = await prepararEmbargoRetenido(entorno, 'Aviso al aprobar');
+    const resolucionId = await registrarLevantamiento(base.cuenta.propietario, base.embargoId);
+    await base.cuenta.propietario.post(`${RUTA_DE_DESCUENTOS}/${base.embargoId}/terminar`, {
+      motivo: 'El juzgado levantó la orden',
+      resolucionId,
+    });
+    const planillaId = await planillaConDias(base.cuenta, { escenario: base.escenario, semana: 1 });
+    await calcular(base, planillaId);
+
+    const aprobada = await aprobar(base, planillaId);
+
+    expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+    const avisos = (aprobada.cuerpo as { advertencias: { codigo: string; detalle: string }[] }).advertencias;
+    const aviso = avisos.find(({ codigo }) => codigo === 'descuentos_por_revisar');
+    expect(aviso?.detalle).not.toMatch(/embargo/i);
   });
 });
