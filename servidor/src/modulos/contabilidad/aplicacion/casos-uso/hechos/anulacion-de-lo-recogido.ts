@@ -1,3 +1,4 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import {
   claseDeLaAnulacion,
@@ -12,6 +13,7 @@ import type {
   ContextoDeReglas,
   EventoParaRegla,
 } from '../../../dominio/hechos/plan-de-hecho.js';
+import { ContrariaDeLaCompra } from './contraria-de-la-compra.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import type { Generado } from './generador-de-hecho.js';
 import { LoRecogidoPorLaApertura, type Recogido } from './lo-recogido-por-la-apertura.js';
@@ -34,24 +36,37 @@ export interface Anulando {
 export class AnulacionDeLoRecogido {
   private readonly recogido: LoRecogidoPorLaApertura;
 
+  private readonly compra: ContrariaDeLaCompra;
+
   constructor(dependencias: DependenciasDeHechos) {
     this.recogido = new LoRecogidoPorLaApertura(dependencias);
+    this.compra = new ContrariaDeLaCompra(dependencias);
   }
 
   /**
    * @returns cómo quedó el hecho, o `null` si no hay nada recogido que corregir (sigue el camino de siempre).
    * @throws AnulacionDeLoRecogidoPorRevisar si la apertura lo trae y nadie sabe armar la partida que lo quita.
    */
-  async procesar(anulando: Anulando): Promise<Generado | null> {
+  async procesar(operador: Operador, anulando: Anulando): Promise<Generado | null> {
     const { evento, contexto, cancelacion } = anulando;
     if (loCuidaSuModulo(evento.nombre)) return null;
     const recogido = await this.recogido.de(cancelacion.origen, anulando);
     if (!recogido) return null;
     if (!contexto.aperturaArmadaEn) return sinLaApertura(evento);
     if (!laTraeTodavia(anulando)) return null;
-    throw porRevisar(anulando, recogido);
+    if (!esCompraAnulada(evento, recogido)) throw porRevisar(anulando, recogido);
+    const dia = diaDeLaAnulacion(evento, cancelacion.fechaDelHecho);
+    const fecha = dia > contexto.fechaDeInicio ? dia : contexto.fechaDeInicio;
+    const datos = { ...anulando, recogido, fecha, porRevisar: () => porRevisar(anulando, recogido) };
+    await this.compra.asentar(operador, datos);
+    return { estado: 'contabilizado', reprocesar: [] };
   }
 }
+
+/** La única que hoy tiene regla: anular una compra o nota del libro (lo demás llega en los pasos siguientes). */
+const esCompraAnulada = (evento: EventoParaRegla, recogido: Recogido): boolean =>
+  evento.nombre === 'libro-de-compras.documento_anulado' &&
+  recogido.evento.nombre === 'libro-de-compras.documento_registrado';
 
 /** Lo eliminado ya no estará en la apertura que se arme: no hay nada que esperar. */
 const sinLaApertura = ({ nombre }: EventoParaRegla): Generado | null =>

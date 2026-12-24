@@ -36,7 +36,7 @@ export async function partidaPorLaApertura(
   if (!regla || deshechas > 0 || plan.fechaDelHecho < contexto.fechaDeInicio) return null;
   if (!(await recogioLaApertura(dependencias, regla.alta, cancelado))) return null;
   if ('porRevisar' in regla.salida) throw regla.salida.porRevisar();
-  return { ...regla.salida.partida, deLoRecogido: true };
+  return regla.salida.partida;
 }
 
 /**

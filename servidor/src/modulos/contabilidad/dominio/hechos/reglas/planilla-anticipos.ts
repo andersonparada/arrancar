@@ -89,6 +89,7 @@ const partidaDeLaOtraPersona = (datos: Anulado, origen: OrigenDePartida): Partid
   glosa: glosaDe('Anticipo anterior al inicio registrado por error: el dinero salió a otra persona'),
   origen,
   accesoria: true,
+  deLoRecogido: true,
   lineas: [
     { rol: 'caja_general_de_planilla', debe: datos.montoCentavos, haber: 0 },
     { rol: 'cuentas_por_cobrar_a_empleados', terceroId: datos.terceroId, debe: 0, haber: datos.montoCentavos },

@@ -117,6 +117,8 @@ interface OpcionesDePuente {
    * el 10 de diciembre anterior.
    */
   inicioContable?: string;
+  /** Módulos activos además de Contabilidad. */
+  modulos?: string[];
 }
 
 /**
@@ -143,8 +145,8 @@ export async function prepararPuente(
   usuario: string,
   opciones: OpcionesDePuente = {},
 ): Promise<EmpresaDePuente> {
-  const { regimenIva = 'general', sinPuente = false } = opciones;
-  const e = await prepararBandeja(entorno, usuario, ['contabilidad']);
+  const { regimenIva = 'general', sinPuente = false, modulos = [] } = opciones;
+  const e = await prepararBandeja(entorno, usuario, ['contabilidad', ...modulos]);
   const isr = regimenIva === 'general' ? { regimenIsr: 'utilidades' } : { esAgenteDeRetencionIsr: false };
   await configurarEmpresa(e.cuenta, { regimenIva, agenteDeRetencionIva: 'ninguno', ...isr });
   const { caso, fecha, lineaPrevia } = await fijarLosInicios(e, opciones);

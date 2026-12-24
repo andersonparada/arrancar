@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { compraQueCuentaEnLaPuente } from '../../../core/base-datos/compras-en-la-puente.sql.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import type {
@@ -41,7 +42,7 @@ function lineasAl(corte: CorteDeLaPuente): SQL {
   const salidas = salidasAlCorte(corte);
   return sql`
   select ${documentos.id} as documento_id, ${documentos.tipo} = 'nota_de_credito' as es_nota,
-         ${documentos.estado} = 'vigente'
+         ${compraQueCuentaEnLaPuente(documentos, { ...corte, alCorte: fecha })}
            and greatest(${documentos.fechaEmision}, ${fechaDeInicio}::date) <= ${fecha}::date as cuenta,
          ${salidas.descartada} as descartada, ${costoFirmadoSql} as costo,
          coalesce(k.en_activos, 0) as en_activos, coalesce(k.en_control, 0) as en_control

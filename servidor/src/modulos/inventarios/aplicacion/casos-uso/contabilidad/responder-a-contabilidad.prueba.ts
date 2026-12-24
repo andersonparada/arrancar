@@ -30,6 +30,7 @@ const responder = (verCostos: boolean, proposito: 'apertura' | 'cuadratura' = 'c
   new ResponderSaldosDeAuxiliaresDeInventarios({
     lecturas,
     carga,
+    inicioContable: { obtener: async () => null },
     permisos: { tiene: async () => verCostos },
   }).ejecutar(operador, { fecha: '2026-03-31', proposito, diasDeAvisoDelPuente: 10 });
 
@@ -58,13 +59,13 @@ describe('saldos de Inventarios para Contabilidad', () => {
   it('el puente se corta con la fecha de inicio de la empresa', async () => {
     await responder(true);
 
-    expect(cortesDelPuente.at(-1)).toEqual({ alCorte: '2026-03-31', fechaDeInicio: '2026-01-01' });
+    expect(cortesDelPuente.at(-1)).toMatchObject({ alCorte: '2026-03-31', fechaDeInicio: '2026-01-01' });
   });
 
   it('avisa las compras sin recibir desde los días configurados', async () => {
     const { pendientes } = await responder(true);
 
-    expect(cortes.at(-1)).toEqual({ alCorte: '2026-03-31', emitidasHasta: '2026-03-20' });
+    expect(cortes.at(-1)).toMatchObject({ alCorte: '2026-03-31', emitidasHasta: '2026-03-20' });
     expect(pendientes).toEqual(['Compras sin recibir por más de 10 días: 2, la más antigua del 05/01/2026.']);
   });
 

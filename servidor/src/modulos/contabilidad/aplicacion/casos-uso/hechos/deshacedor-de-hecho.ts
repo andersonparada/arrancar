@@ -62,7 +62,7 @@ export class DeshacedorDeHecho {
     if (plan.tipo === 'cancelacion') await this.requisitos.exigir(plan.cancelacion, datos);
     if (plan.tipo === 'cancelacion') await this.defensa.exigirSinCosto(plan.cancelacion, datos);
     if (!plan.cancelacion.siLoRecogioLaApertura) {
-      const recogida = await this.loRecogido.procesar({ ...datos, cancelacion: plan.cancelacion });
+      const recogida = await this.loRecogido.procesar(operador, { ...datos, cancelacion: plan.cancelacion });
       if (recogida) return recogida;
     }
     const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
