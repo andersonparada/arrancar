@@ -8241,3 +8241,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — Ventas y cobros CXC-DG-A, programado con pendientes.** El dinero recibido sin caja se suma en un solo saldo; el depósito lleva las ventas de contado con su tope (y se puede anotar tarde con motivo), se
   corrige en una sola operación, y al anular una venta sin caja se anota con qué se regresó cada pago. Faltan detalles del reporte, parte de las pruebas con cifras, el navegador y la revisión de `seguridad` y
   `contador-guatemala`: `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG-A: cómo quedó».
+- **2026-12-23 — DEMO (empresas de ejemplo), diseño.** Tres cuentas de ejemplo (finca, comercio y oficina contable) con cifras que cuadran, en una base aparte que se carga por la API, se comprueba sola y se borra entera; guiones de 17 a 20
+  minutos y seis pasos (DEMO-1 a DEMO-6). Sin migraciones ni código todavía. Detalle y preguntas abiertas en `docs/modulos/diseno-empresas-de-ejemplo.md`.
