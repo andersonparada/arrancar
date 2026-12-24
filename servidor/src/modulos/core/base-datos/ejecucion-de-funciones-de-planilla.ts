@@ -70,6 +70,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.reintegros_por_pagar_al(date)',
   'planilla.reintegros_por_pagar_en_el_finiquito(uuid)',
   'planilla.relaciones_por_liquidar(uuid,date,date,uuid)',
+  'planilla.renglones_sin_precio(uuid,date)',
   'planilla.repartido_del_retiro(uuid)',
   'planilla.repartos_de_la_planilla(uuid)',
   'planilla.repartos_en_planilla(uuid[])',
@@ -89,7 +90,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.ubicar_descuentos_de(uuid,uuid,uuid)',
   'planilla.ubicar_novedades_de_descuentos(uuid,boolean)',
   'planilla.ubicar_protecciones_de(uuid,uuid,uuid)',
-  'planilla.ultimo_dia_con_precio(uuid,uuid)',
+  'planilla.ultimo_dia_con_precio(uuid,uuid,date)',
 ];
 
 export const INTERNAS_DE_PLANILLA: readonly string[] = [

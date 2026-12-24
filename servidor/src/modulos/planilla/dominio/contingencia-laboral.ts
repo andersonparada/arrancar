@@ -18,6 +18,8 @@ export const NATURALEZA_SUGERIDA = {
   relacion_terminada_sin_finiquito: 'obligacion',
   finiquito_sin_pagar: 'obligacion',
   jornadas_sin_repartir: 'obligacion',
+  trabajo_por_revisar: 'obligacion',
+  trabajo_pagado_bajo_lo_de_ley: 'obligacion',
   indemnizacion_fuera_del_sistema: 'obligacion',
   terminacion_antes_del_plazo: 'obligacion',
   prestacion_post_mortem_fuera_del_sistema: 'obligacion',

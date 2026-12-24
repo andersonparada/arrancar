@@ -6,6 +6,12 @@ import type * as altas from '../aplicacion/casos-uso/dias-de-cuadrilla/altas-de-
 import type { AnularDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/anular-dia.js';
 import type { CorregirDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/corregir-dia.js';
 import type { ObtenerDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/ver-el-dia.js';
+import type {
+  AtenderRevisionDelDia,
+  SolicitudDeAtencion,
+} from '../aplicacion/casos-uso/dias-de-cuadrilla/atender-revision.js';
+import type { ListarPendientesDeDias } from '../aplicacion/casos-uso/dias-de-cuadrilla/listar-pendientes.js';
+import type { MarcarSinTrabajo } from '../aplicacion/casos-uso/dias-de-cuadrilla/marcar-sin-trabajo.js';
 import type * as borradores from '../aplicacion/casos-uso/dias-de-cuadrilla/borradores.js';
 import type { GuardarDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/guardar-dia.js';
 import type { PrepararDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/preparar-dia.js';
@@ -14,6 +20,9 @@ import { vistaDelTrabajadorDe } from './trabajadores.controlador.js';
 
 export interface CasosDeUsoDeDias {
   obtener: ObtenerDiaDeCuadrilla;
+  atender: AtenderRevisionDelDia;
+  sinTrabajo: MarcarSinTrabajo;
+  pendientes: ListarPendientesDeDias;
   corregir: CorregirDiaDeCuadrilla;
   anular: AnularDiaDeCuadrilla;
   preparar: PrepararDiaDeCuadrilla;
@@ -37,6 +46,14 @@ const permisosDelDia = (solicitud: FastifyRequest) => ({
   puedeDarDeAlta: contextoDe(solicitud).permisos.has(PERMISO_DE_DAR_DE_ALTA),
   vista: vistaDelTrabajadorDe(solicitud),
 });
+
+function atencionDe(revisionId: string, cuerpo: esquemas.AtencionSolicitada): SolicitudDeAtencion {
+  const { motivo } = cuerpo;
+  if (cuerpo.atencion === 'pagada_como_extra') return { revisionId, motivo, atencion: cuerpo.atencion };
+  const pago =
+    'novedadId' in cuerpo ? { novedadId: cuerpo.novedadId } : { conceptoId: cuerpo.conceptoId, monto: cuerpo.monto };
+  return { revisionId, motivo, atencion: cuerpo.atencion, pago };
+}
 
 export class DiasDeCuadrillaControlador {
   constructor(private readonly casos: CasosDeUsoDeDias) {}
@@ -65,6 +82,17 @@ export class DiasDeCuadrillaControlador {
 
   anular = (solicitud: DeUnDia<esquemas.AnulacionSolicitada>) =>
     this.casos.anular.ejecutar(operadorDe(solicitud), { diaId: solicitud.params.id, motivo: solicitud.body.motivo });
+
+  pendientes = (solicitud: FastifyRequest) => this.casos.pendientes.ejecutar(operadorDe(solicitud));
+
+  atender = (solicitud: DeUnDia<esquemas.AtencionSolicitada>) =>
+    this.casos.atender.ejecutar(operadorDe(solicitud), atencionDe(solicitud.params.id, solicitud.body));
+
+  sinTrabajo = (solicitud: DeUnDia<esquemas.SinTrabajoSolicitado>) =>
+    this.casos.sinTrabajo.ejecutar(operadorDe(solicitud), {
+      asistenciaId: solicitud.params.id,
+      motivo: solicitud.body.motivo,
+    });
 
   guardarBorrador = (solicitud: Con<unknown, esquemas.BorradorSolicitado>) =>
     this.casos.guardarBorrador.ejecutar(operadorDe(solicitud), solicitud.body);

@@ -51,14 +51,17 @@ describe('el envío', () => {
     expect(otro.cuerpo.error.codigo).toBe('clave_con_otro_contenido');
   });
 
-  it('rechaza «vino unas horas»', async () => {
+  it('rechaza «vino unas horas», también si pasan de la jornada: el excedente no se pierde en silencio', async () => {
     const cuerpo = dia({
       cuadrillaId: await nueva(),
       fecha: '2026-03-02',
-      personas: [dias.presente(de.gente[3]!, { horas: '4' })],
+      personas: [dias.presente(de.gente[3]!, { horas: '10' })],
     });
 
-    expect((await guardar(cuerpo)).estado).toBe(400);
+    const respuesta = await guardar(cuerpo);
+
+    expect(respuesta.estado).toBe(400);
+    expect(JSON.stringify(respuesta.cuerpo)).toContain('todavía no está disponible');
   });
 });
 

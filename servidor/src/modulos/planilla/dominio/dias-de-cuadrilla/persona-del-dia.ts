@@ -28,6 +28,8 @@ export interface RenglonDeLaPersona extends RenglonPorPartir {
   precio: PrecioDelRenglon | null;
   /** Centésimas; nula si no se escribió. */
   cantidad: number | null;
+  /** Las horas de esta labor que pasan de la jornada, en centésimas; se sabe al partir el día. */
+  horasExtraDeLaLabor?: number;
 }
 
 export interface PersonaDelDia {

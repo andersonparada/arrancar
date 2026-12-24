@@ -85,3 +85,23 @@ export const motivoDeCorreccionRequerido = (porque: 'otra_persona' | 'planilla_c
       ? 'Este día lo anotó otra persona: escriba por qué lo cambia.'
       : 'La planilla de esa fecha ya está calculada: escriba por qué cambia el día.',
   );
+
+export const revisionYaAtendida = () =>
+  new DiaNoSePuedeGuardar('revision_ya_atendida', 'Esto ya lo atendió alguien: abra el día y revise.');
+
+export const noSePagaComoExtra = (motivo: string) =>
+  new DiaNoSePuedeGuardar('revision_no_se_paga_como_extra', `${motivo} Elija «Se pagó aparte».`);
+
+export const novedadNoSirveParaLaRevision = (nombre: string) =>
+  new DiaNoSePuedeGuardar(
+    'novedad_no_sirve_para_la_revision',
+    `Esa novedad no sirve: debe ser un monto vigente de ${nombre}, anotado a mano, que no pague otra revisión.`,
+  );
+
+export const sinTrabajoNoAplica = (mensaje: string) => new DiaNoSePuedeGuardar('sin_trabajo_no_aplica', mensaje);
+
+export const sinMinimoParaElDia = () =>
+  new DiaNoSePuedeGuardar(
+    'sin_minimo_para_la_fecha',
+    'No hay salario mínimo cargado para esa fecha y ese departamento: avise a soporte.',
+  );

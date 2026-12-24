@@ -30,7 +30,8 @@ export interface PlanDeLaPersona extends NovedadesDeLaPersona {
 
 function partir(persona: PersonaDelDia): PersonaPartida {
   const partes = partirElDia(persona.renglones, persona);
-  return { persona, partes };
+  const renglones = persona.renglones.map((r, i) => ({ ...r, horasExtraDeLaLabor: partes.extras[i]! }));
+  return { persona: { ...persona, renglones }, partes };
 }
 
 interface DeLaTarjeta {

@@ -69,6 +69,17 @@ export const esquemaCorreccion = esquemaDia
 
 export const esquemaAnulacion = z.strictObject({ motivo });
 
+const montoPositivo = numeroDeDos.refine((v) => Number(v) > 0, 'El monto es mayor que cero.');
+
+/** «Se pagó aparte» señala el monto que ya existe o escribe el concepto y el monto. */
+export const esquemaAtencion = z.union([
+  z.strictObject({ atencion: z.literal('pagada_como_extra'), motivo }),
+  z.strictObject({ atencion: z.literal('pagada_aparte'), motivo, novedadId: z.uuid() }),
+  z.strictObject({ atencion: z.literal('pagada_aparte'), motivo, conceptoId: z.uuid(), monto: montoPositivo }),
+]);
+
+export const esquemaSinTrabajo = z.strictObject({ motivo });
+
 export const esquemaConsultaDeLaPantalla = z.object({
   cuadrillaId: z.uuid(),
   localidadId: z.uuid(),
@@ -125,3 +136,5 @@ export type DiaSolicitado = z.infer<typeof esquemaDia>;
 export type PantallaSolicitada = z.infer<typeof esquemaConsultaDeLaPantalla>;
 export type CorreccionSolicitada = z.infer<typeof esquemaCorreccion>;
 export type AnulacionSolicitada = z.infer<typeof esquemaAnulacion>;
+export type AtencionSolicitada = z.infer<typeof esquemaAtencion>;
+export type SinTrabajoSolicitado = z.infer<typeof esquemaSinTrabajo>;

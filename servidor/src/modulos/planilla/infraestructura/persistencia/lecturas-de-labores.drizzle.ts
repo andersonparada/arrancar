@@ -47,8 +47,11 @@ export class UsoDeLaboresDrizzle implements puertos.UsoDeLabores {
     return (await this.valor<boolean>(sql`planilla.precio_de_labor_en_uso(${precioId})`)) === true;
   }
 
-  ultimoDiaConPrecio(formaId: string, localidadId: string | null): Promise<string | null> {
-    return this.valor<string>(sql`planilla.ultimo_dia_con_precio(${formaId}, ${localidadId})::text`);
+  ultimoDiaConPrecio(
+    { formaDeLaborId, localidadId }: { formaDeLaborId: string; localidadId: string | null },
+    antesDe: string | null,
+  ): Promise<string | null> {
+    return this.valor<string>(sql`planilla.ultimo_dia_con_precio(${formaDeLaborId}, ${localidadId}, ${antesDe})::text`);
   }
 
   private async valor<Valor>(expresion: SQL): Promise<Valor | null> {

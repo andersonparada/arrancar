@@ -13,6 +13,10 @@ export const TEXTOS_DE_CONTINGENCIA: Record<AvisoDeContingencia, string> = {
   finiquito_sin_pagar: 'El finiquito está aprobado y todavía no se paga.',
   jornadas_sin_repartir:
     'Trabajo hecho que ninguna planilla ha pagado. El salario se debe aunque falte saber de quién es; repártalo para conocer el monto. Si el mes cierra sin repartirlo, consulte con su contador si debe registrar un estimado.',
+  trabajo_por_revisar:
+    'Trabajo de un día de cuadrilla (asueto, descanso u horas extra) sin atender, de una fecha cuya planilla ya se cerró. El salario se debe: atiéndalo en El día de la cuadrilla.',
+  trabajo_pagado_bajo_lo_de_ley:
+    'Trabajo en asueto, descanso u horas extra que se atendió con menos de lo que toca por ley (50 % más). La diferencia se debe.',
   indemnizacion_fuera_del_sistema:
     'Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que este sistema no calcula.',
   terminacion_antes_del_plazo: 'El patrono terminó un contrato a plazo u obra antes de tiempo (CT art. 84).',

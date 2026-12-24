@@ -6,7 +6,16 @@ import * as apoyo from '../aplicacion/casos-uso/dias-de-cuadrilla/apoyo-de-la-pa
 import * as altas from '../aplicacion/casos-uso/dias-de-cuadrilla/altas-de-apoyo.js';
 import { AnularDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/anular-dia.js';
 import { CorregirDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/corregir-dia.js';
-import type { DependenciasDeCorreccion } from '../aplicacion/casos-uso/dias-de-cuadrilla/dependencias-de-dias.js';
+import type { DependenciasDeAtencion } from '../aplicacion/casos-uso/dias-de-cuadrilla/dependencias-de-dias.js';
+import { AtenderRevisionDelDia } from '../aplicacion/casos-uso/dias-de-cuadrilla/atender-revision.js';
+import { ListarPendientesDeDias } from '../aplicacion/casos-uso/dias-de-cuadrilla/listar-pendientes.js';
+import { MarcarSinTrabajo } from '../aplicacion/casos-uso/dias-de-cuadrilla/marcar-sin-trabajo.js';
+import { MinimosDeLaLey } from '../aplicacion/minimos-de-labores.js';
+import type { ConsultasDePendientes } from '../aplicacion/puertos/puertos-de-atencion.js';
+import { AtencionDeDiasDrizzle } from '../infraestructura/persistencia/atencion-de-dias.drizzle.js';
+import { ConsultasDePendientesDrizzle } from '../infraestructura/persistencia/consultas-de-pendientes.drizzle.js';
+import { ConsultasDeNovedadesDrizzle } from '../infraestructura/persistencia/consultas-de-novedades.drizzle.js';
+import { RepositorioDeDatosPatronalesDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-patronales.drizzle.js';
 import { ObtenerDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/ver-el-dia.js';
 import * as borradores from '../aplicacion/casos-uso/dias-de-cuadrilla/borradores.js';
 import { GuardarDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/guardar-dia.js';
@@ -46,12 +55,25 @@ function dependenciasDeLasAltas() {
   };
 }
 
-function dependenciasDeDias(): altas.DependenciasDeApoyo & DependenciasDeCorreccion {
+type Dependencias = altas.DependenciasDeApoyo & DependenciasDeAtencion & { pendientesDeDias: ConsultasDePendientes };
+
+/** Lo que la oficina usa para atender lo que el día dejó esperando. */
+function dependenciasDeLaOficina() {
+  return {
+    atencion: new AtencionDeDiasDrizzle(),
+    pendientesDeDias: new ConsultasDePendientesDrizzle(),
+    conceptos: new ConsultasDeNovedadesDrizzle(),
+    minimos: new MinimosDeLaLey(lectorDeCifras, new RepositorioDeDatosPatronalesDrizzle()),
+  };
+}
+
+function dependenciasDeDias(): Dependencias {
   const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
   const politica = new PoliticaDeTrabajadoresEnConfiguracion();
   return {
     ...dependenciasDeLasAltas(),
     ...repositoriosDelDia(),
+    ...dependenciasDeLaOficina(),
     correccion: new CorreccionDeDiasDrizzle(),
     unidadDeTrabajo,
     auditoria,
@@ -93,8 +115,11 @@ function repositoriosDelDia() {
   };
 }
 
-function casosDeLosDias(dependencias: altas.DependenciasDeApoyo & DependenciasDeCorreccion) {
+function casosDeLosDias(dependencias: Dependencias) {
   return {
+    atender: new AtenderRevisionDelDia(dependencias),
+    sinTrabajo: new MarcarSinTrabajo(dependencias),
+    pendientes: new ListarPendientesDeDias(dependencias),
     obtener: new ObtenerDiaDeCuadrilla(dependencias),
     corregir: new CorregirDiaDeCuadrilla(dependencias),
     anular: new AnularDiaDeCuadrilla(dependencias),

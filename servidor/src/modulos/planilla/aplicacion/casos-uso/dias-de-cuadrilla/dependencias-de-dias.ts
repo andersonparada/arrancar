@@ -1,3 +1,6 @@
+import type { AtencionDeDias } from '../../puertos/puertos-de-atencion.js';
+import type { MinimosDeLabores } from '../../puertos/puertos-de-labores.js';
+import type { ConsultasDeNovedades } from '../../puertos/puertos-de-novedades.js';
 import type { CorreccionDeDias } from '../../puertos/puertos-de-correccion-de-dias.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
@@ -15,6 +18,13 @@ import type { SembrarConceptosDeLey } from '../conceptos/sembrar-conceptos-de-le
 
 export interface DependenciasDeCorreccion extends DependenciasDeDias {
   correccion: CorreccionDeDias;
+}
+
+export interface DependenciasDeAtencion extends DependenciasDeCorreccion {
+  atencion: AtencionDeDias;
+  minimos: Pick<MinimosDeLabores, 'diario'>;
+  conceptos: Pick<ConsultasDeNovedades, 'concepto'>;
+  novedades: Pick<RepositorioDeNovedades, 'agregarVarias' | 'bloquearPersonas' | 'buscar'>;
 }
 
 export interface DependenciasDeDias extends DependenciasDeLasAltas {

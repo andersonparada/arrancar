@@ -1,17 +1,20 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PlanillaQueLaTomo } from '../../../dominio/dias-de-cuadrilla/errores-de-dia.js';
 import type * as dto from '../../dto/dia-guardado.dto.js';
+import type { AsistenciaGuardada } from '../../puertos/puertos-de-correccion-de-dias.js';
 import type * as filas from '../../puertos/puertos-de-dias.js';
 import { enPlanillaPorPersona, leerDia, type DiaLeido } from './dia-por-cambiar.js';
 import type { DependenciasDeCorreccion } from './dependencias-de-dias.js';
 
 const personaDe = (
-  asistencia: filas.FilaDeAsistencia,
+  asistencia: AsistenciaGuardada,
   { nombres, detalle }: DiaLeido,
   enPlanilla: Map<string, PlanillaQueLaTomo>,
 ): dto.PersonaDelDiaGuardado => {
   const { trabajadorId, situacion, parte, causaDelDiaIncompleto, horasExtra, conSueldo } = asistencia;
   return {
+    asistenciaId: asistencia.id,
+    sinTrabajoAsignado: asistencia.sinTrabajoAsignado,
     trabajadorId,
     ...nombres.get(trabajadorId)!,
     situacion,
@@ -23,7 +26,7 @@ const personaDe = (
     enPlanilla: enPlanilla.get(trabajadorId) ?? null,
     revisiones: detalle.revisiones
       .filter((r) => r.trabajadorId === trabajadorId)
-      .map(({ causa, estado }) => ({ causa, estado })),
+      .map(({ id, causa, estado, atencion, horas }) => ({ id, causa, estado, atencion, horas })),
   };
 };
 

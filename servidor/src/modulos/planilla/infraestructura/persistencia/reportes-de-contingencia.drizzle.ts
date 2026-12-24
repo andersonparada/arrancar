@@ -150,6 +150,40 @@ function diasSinCompletar(filtro: FiltroDeReporte): SQL {
     group by d.codigo, d.trabajador_id, d.trabajador`;
 }
 
+/**
+ * Lo que un día dejó por revisar y nadie atendió, de una fecha que ya cubre una planilla cerrada del grupo con que la
+ * persona cobraba ese día: ninguna la detendrá ya (PL-DIA §8.5). Sin monto, porque no se sabe hasta atenderlo.
+ */
+function trabajoPorRevisar({ hasta }: FiltroDeReporte): SQL {
+  return sql`select 'trabajo_por_revisar', t.id, te.nombre_mostrar, min(d.fecha)::text,
+      ${texto('trabajo_por_revisar')} || ' ' || count(distinct d.fecha)::text || ' día(s).', null::numeric
+    from planilla.revisiones_del_dia v
+    join planilla.dias_de_cuadrilla d on d.id = v.dia_id and d.estado = 'vigente'
+    join planilla.trabajadores t on t.id = v.trabajador_id
+    join terceros.terceros te on te.id = t.tercero_id
+    where v.vigente and v.estado = 'pendiente' and d.fecha <= ${hasta}::date and exists (
+      select 1 from planilla.relaciones_laborales rl
+        join planilla.condiciones c on c.relacion_id = rl.id
+        join planilla.planillas pl on pl.grupo_de_pago_id = c.grupo_de_pago_id
+       where rl.trabajador_id = v.trabajador_id
+         and rl.fecha_de_inicio <= d.fecha and (rl.fecha_de_fin is null or rl.fecha_de_fin >= d.fecha)
+         and c.vigente_desde <= d.fecha and (c.vigente_hasta is null or c.vigente_hasta >= d.fecha)
+         and pl.tipo = 'ordinaria' and pl.estado in ('aprobada', 'pagada') and d.fecha between pl.desde and pl.hasta)
+    group by t.id, te.nombre_mostrar`;
+}
+
+/** Lo que se atendió pagando menos de lo que manda la ley: la diferencia se sigue debiendo. */
+function trabajoPagadoBajoLoDeLey({ hasta }: FiltroDeReporte): SQL {
+  return sql`select 'trabajo_pagado_bajo_lo_de_ley', t.id, te.nombre_mostrar, min(d.fecha)::text,
+      ${texto('trabajo_pagado_bajo_lo_de_ley')} || ' ' || count(distinct d.fecha)::text || ' día(s).', null::numeric
+    from planilla.revisiones_del_dia v
+    join planilla.dias_de_cuadrilla d on d.id = v.dia_id and d.estado = 'vigente'
+    join planilla.trabajadores t on t.id = v.trabajador_id
+    join terceros.terceros te on te.id = t.tercero_id
+    where v.vigente and v.bajo_lo_de_ley and d.fecha <= ${hasta}::date
+    group by t.id, te.nombre_mostrar`;
+}
+
 /** Lo que el cálculo provisionó de cuotas omitidas (C16): solo existe si la empresa eligió provisionarlas. */
 function provisionDeCuotas(filtro: FiltroDeReporte): SQL {
   return sql`select 'provision_de_cuotas_omitidas', t.id, te.nombre_mostrar, min(r.periodo_desde)::text,
@@ -177,6 +211,8 @@ export function contingenciaDePlanilla(
     productividad(filtro),
     avisosDeRecibos(filtro),
     diasSinCompletar(filtro),
+    trabajoPorRevisar(filtro),
+    trabajoPagadoBajoLoDeLey(filtro),
     ...(opciones.provisionar ? [provisionDeCuotas(filtro)] : []),
   ];
   return leerFilas(sql`select * from (${sql.join(

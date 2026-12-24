@@ -8164,3 +8164,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — Core ARC-1 (firma de la imagen antes de sharp; servidor).** Solo llega a sharp lo que empieza como JPEG, PNG o WebP: un SVG
   grande, aunque se anuncie como PNG, ya no puede agotar la memoria (hallazgo A2 de `docs/modulos/seguridad-de-archivos.md`). El logo de
   Apariencia no cambia. Sin migraciones. Falta la revisión de `seguridad`.
+- **2026-12-23 — Planilla PL-DIA-6b (lo pendiente del día de la cuadrilla; servidor).** Al poner un precio se completa lo que lo esperaba;
+  la oficina atiende lo que quedó por revisar (como horas extra o pagado aparte) y marca «No se le dio trabajo», que paga el mínimo del día;
+  lo no atendido de planillas cerradas sale en la contingencia laboral. Decisiones y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.9.

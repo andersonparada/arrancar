@@ -78,6 +78,15 @@ export interface DatosDeNovedadDelDia extends UbicacionDeNovedad {
   documentoDeOrigenId: string;
 }
 
+export interface DatosDeMontoDeRevision extends UbicacionDeNovedad {
+  trabajadorId: string;
+  fecha: string;
+  conceptoId: string;
+  monto: string;
+  asistenciaDelDiaId: string;
+  documentoDeOrigenId: string;
+}
+
 /** Una novedad de un trabajador en una fecha. Sus topes van en `reglas-de-novedad.ts`; aquí, su ciclo de vida. */
 export class Novedad extends Entidad<NovedadId> {
   private constructor(private propiedades: PropiedadesDeNovedad) {
@@ -163,6 +172,26 @@ export class Novedad extends Entidad<NovedadId> {
     return new Novedad({
       ...datos,
       ...SIN_MONTO,
+      id: Identificador.nuevo(),
+      empresaId,
+      origen: 'dia_de_cuadrilla',
+      moduloDeOrigen: 'planilla',
+      asistenteId: null,
+      planillaId: null,
+      estado: 'vigente',
+    });
+  }
+
+  /**
+   * El monto con que la oficina paga aparte algo que revisó de un día (§7.5): se anula y se corrige desde el día. La
+   * revisión es su documento de origen.
+   */
+  static montoDeUnaRevision(empresaId: Identificador<'Empresa'>, datos: DatosDeMontoDeRevision): Novedad {
+    return new Novedad({
+      ...datos,
+      ...SIN_NADA_MAS,
+      ...SIN_DIA,
+      asistenciaDelDiaId: datos.asistenciaDelDiaId,
       id: Identificador.nuevo(),
       empresaId,
       origen: 'dia_de_cuadrilla',

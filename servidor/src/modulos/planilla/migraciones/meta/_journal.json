@@ -813,6 +813,27 @@
       "when": 1798071748508,
       "tag": "0115_pl_dia_6a_corregir_y_anular",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1798074509075,
+      "tag": "0116_pl_dia_6b_completar_pendientes",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1798074510075,
+      "tag": "0117_pl_dia_6b_pago_bajo_la_ley",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1798074511075,
+      "tag": "0118_pl_dia_6b_precio_atras_y_finiquito",
+      "breakpoints": true
     }
   ]
 }
