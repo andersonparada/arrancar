@@ -1,8 +1,8 @@
-import { ref, type Ref } from 'vue';
+import { ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
-import type { Descuento, DescuentoConAdvertencias } from '../../servicios/descuentos.api';
+import { apiDescuentos, type Descuento, type DescuentoConAdvertencias } from '../../servicios/descuentos.api';
 import { apiEmbargos, type ResolucionDeLaOrden } from '../../servicios/embargos.api';
 import { fechaDeHoy } from '../cifras/fecha-de-hoy';
 import { mostrarAdvertencias } from '../descuentos/avisos-de-descuentos';
@@ -21,7 +21,6 @@ import { FALTA_QUE_TRAE } from './edicion-del-oficio';
 import { ENLACE_A_LA_BANDEJA, QUEDA_POR_AUTORIZAR, quedaPorAutorizar } from './resultado-por-autorizar';
 
 export interface VentanaDeCorreccion extends CorreccionDeLaOrden {
-  descuento: Descuento;
   persona: string;
   resoluciones: ResolucionDeLaOrden[];
 }
@@ -84,19 +83,50 @@ function usarGuardado(ventana: Ref<VentanaDeCorreccion | null>, recargar: () => 
   return { enviando, errores, guardar };
 }
 
+/** Lo escrito en una parte no pasa a otra: al cambiar de parte se vuelve a lo guardado. */
+function usarParteLimpia(ventana: Ref<VentanaDeCorreccion | null>, errores: Ref<Record<string, string>>): void {
+  watch(
+    () => ventana.value?.parte,
+    () => {
+      const actual = ventana.value;
+      if (!actual) return;
+      const edicion = edicionDe(actual.descuento, actual.persona);
+      Object.assign(actual, { edicion, motivo: '', resolucionId: null });
+      errores.value = {};
+    },
+  );
+}
+
+/** La orden como está hoy en el servidor: la de la lista puede llevar rato traída. `null` si no se pudo. */
+async function traerOrden(avisos: ReturnType<typeof usarAvisos>, id: string): Promise<Descuento | null> {
+  try {
+    return await apiDescuentos.obtener(id);
+  } catch (error) {
+    avisos.error(error instanceof Error ? error.message : 'No se pudo traer la orden. Intente de nuevo.');
+    return null;
+  }
+}
+
+function ventanaPara(descuento: Descuento, persona: string): VentanaDeCorreccion {
+  const libre = partesDeLaOrden(descuento).find(({ bloqueo }) => bloqueo === null)!;
+  return {
+    ...{ descuento, persona, parte: libre.valor, motivo: '', resolucionId: null, resoluciones: [] },
+    edicion: edicionDe(descuento, persona),
+  };
+}
+
 /** Corregir por partes el oficio, la recepción o la entrega de una orden, también si ya se aplicó. */
 export function usarCorreccionDeLaOrden({ nombreDe, recargar }: Contexto) {
+  const avisos = usarAvisos();
   const ventana = ref<VentanaDeCorreccion | null>(null);
   const guardado = usarGuardado(ventana, recargar);
+  usarParteLimpia(ventana, guardado.errores);
 
-  async function abrir(descuento: Descuento): Promise<void> {
+  async function abrir(elegido: Descuento): Promise<void> {
     guardado.errores.value = {};
-    const persona = nombreDe(descuento.trabajadorId) || 'la persona';
-    const libre = partesDeLaOrden(descuento).find(({ bloqueo }) => bloqueo === null)!;
-    ventana.value = {
-      ...{ descuento, persona, parte: libre.valor, motivo: '', resolucionId: null, resoluciones: [] },
-      edicion: edicionDe(descuento, persona),
-    };
+    const descuento = await traerOrden(avisos, elegido.id);
+    if (!descuento) return;
+    ventana.value = ventanaPara(descuento, nombreDe(descuento.trabajadorId) || 'la persona');
     // La resolución es opcional: si no se puede traer la lista, se corrige sin nombrarla.
     const resumen = await apiEmbargos.resoluciones(descuento.id).catch(() => null);
     if (ventana.value?.descuento.id === descuento.id) ventana.value.resoluciones = resumen?.resoluciones ?? [];

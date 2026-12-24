@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { NOMBRES_DE_CLASE } from '../../composables/descuentos/textos-de-descuentos';
-import { partesDeLaOrden } from '../../composables/embargos/correccion-de-la-orden';
+import { entregaEnElOficio, partesDeLaOrden } from '../../composables/embargos/correccion-de-la-orden';
 import { tituloDeResolucion } from '../../composables/embargos/edicion-de-resolucion';
 import type { VentanaDeCorreccion } from '../../composables/embargos/usar-correccion-de-la-orden';
 import CamposDeAlimentos from '../descuentos/CamposDeAlimentos.vue';
@@ -52,7 +52,7 @@ const resoluciones = computed(() => [
     <template v-if="ventana.parte === 'oficio'">
       <CamposDelOficio v-model="ventana.edicion" :errores="errores" sin-expediente />
       <CamposDeLaRecepcion v-model="ventana.edicion" :errores="errores" sin-fecha />
-      <CamposDeLaEntrega v-if="ventana.descuento.orden?.porCompletar" v-model="ventana.edicion" :errores="errores" />
+      <CamposDeLaEntrega v-if="entregaEnElOficio(ventana.descuento)" v-model="ventana.edicion" :errores="errores" />
       <CamposDeAlimentos
         v-if="ventana.descuento.clase === 'embargo_alimentos'"
         v-model="ventana.edicion"

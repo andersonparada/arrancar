@@ -4,7 +4,7 @@ import type { Descuento } from '../../servicios/descuentos.tipos';
 import type { AvisoDePago } from '../../servicios/pagos.tipos';
 import { estaPendiente } from '../descuentos/detalles-del-embargo';
 import type { EdicionDeDescuento } from '../descuentos/edicion-de-descuento';
-import { datosDelOficio } from './edicion-del-oficio';
+import { datosDelOficio, oficioDe } from './edicion-del-oficio';
 import { erroresDelOficio } from './errores-del-oficio';
 import { quedaPorAutorizar } from './resultado-por-autorizar';
 import { NOMBRES_DE_ENTREGA } from './textos-del-oficio';
@@ -41,11 +41,23 @@ export const partesDeLaOrden = (descuento: Descuento): OpcionDeCorreccion[] => [
 ];
 
 export interface CorreccionDeLaOrden {
+  /** La orden como está guardada: de ella sale lo que la parte elegida no muestra. */
+  descuento: Descuento;
   parte: ParteDeLaOrden;
   edicion: EdicionDeDescuento;
   motivo: string;
   /** La resolución que ordena cambiar la entrega, si la hay. */
   resolucionId: string | null;
+}
+
+/** ¿Los datos del oficio incluyen a quién se entrega? Solo mientras la orden está por completar. */
+export const entregaEnElOficio = ({ orden }: Pick<Descuento, 'orden'>): boolean => !orden || orden.porCompletar;
+
+/** La edición con la que se revisa y envía el oficio: la entrega que no se ve es la guardada, no la que se escribió. */
+function edicionDelOficioALaVista({ descuento, edicion }: CorreccionDeLaOrden): EdicionDeDescuento {
+  if (entregaEnElOficio(descuento)) return edicion;
+  const { entregaOrdenada, receptorOrdenado, cuentaDeEntrega } = oficioDe(descuento.orden);
+  return { ...edicion, entregaOrdenada, receptorOrdenado, cuentaDeEntrega };
 }
 
 const errorDelMotivo = (motivo: string): Record<string, string> => {
@@ -72,16 +84,21 @@ function erroresDeLaEntrega(edicion: EdicionDeDescuento): Record<string, string>
 
 /** Lo que se ve mal sin el servidor, por campo. */
 export function erroresDeLaCorreccion(
-  { parte, edicion, motivo }: CorreccionDeLaOrden,
+  correccion: CorreccionDeLaOrden,
   datos: { fechaDeAntes: string | null; hoy: string },
 ): Record<string, string> {
-  if (parte === 'oficio') return erroresDelOficio(edicion, edicion.clase === 'embargo_alimentos');
+  const { parte, edicion, motivo } = correccion;
+  if (parte === 'oficio') {
+    return erroresDelOficio(edicionDelOficioALaVista(correccion), edicion.clase === 'embargo_alimentos');
+  }
   const deLaParte =
     parte === 'entrega' ? erroresDeLaEntrega(edicion) : erroresDeLaRecepcion(edicion, datos.fechaDeAntes, datos.hoy);
   return { ...deLaParte, ...errorDelMotivo(motivo) };
 }
 
-export function oficioPorEnviar({ edicion, motivo }: CorreccionDeLaOrden) {
+export function oficioPorEnviar(correccion: CorreccionDeLaOrden) {
+  const { motivo } = correccion;
+  const edicion = edicionDelOficioALaVista(correccion);
   const esAlimentos = edicion.clase === 'embargo_alimentos';
   const conAtrasos = esAlimentos && edicion.traeAtrasos === 'si';
   return {

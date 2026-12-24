@@ -12,7 +12,10 @@ import {
   type CorreccionDeLaOrden,
 } from './correccion-de-la-orden';
 
+const porCompletar = { orden: null } as Descuento;
+
 const correccion = (cambios: Partial<CorreccionDeLaOrden> = {}): CorreccionDeLaOrden => ({
+  descuento: porCompletar,
   parte: 'oficio',
   edicion: {
     ...edicionNueva({ fecha: '2026-10-01' }),
@@ -41,6 +44,20 @@ describe('corregir una orden ya aplicada', () => {
     expect(enviado).not.toHaveProperty('cuota');
   });
 
+  it('el oficio de una orden completa envía la entrega guardada, no la que se escribió sin verse', () => {
+    const orden = { porCompletar: false, entregaOrdenada: 'a_una_cuenta' as const };
+    const guardada = { ...orden, receptorOrdenado: 'Sindicato', cuentaDeEntrega: '111-1' };
+    const actual = correccion({ descuento: { orden: guardada } as Descuento });
+    Object.assign(actual.edicion, { entregaOrdenada: 'al_juzgado', receptorOrdenado: '', cuentaDeEntrega: '999-9' });
+
+    expect(erroresDeLaCorreccion(actual, datos)).toEqual({});
+    expect(oficioPorEnviar(actual)).toMatchObject({
+      entregaOrdenada: 'a_una_cuenta',
+      receptorOrdenado: 'Sindicato',
+      cuentaDeEntrega: '111-1',
+    });
+  });
+
   it('la recepción y la entrega piden motivo; la fecha igual no se envía', () => {
     const errores = erroresDeLaCorreccion(correccion({ parte: 'recepcion' }), datos);
     expect(Object.keys(errores).sort()).toEqual(['fechaDeNotificacion', 'motivo']);
@@ -58,8 +75,8 @@ describe('corregir una orden ya aplicada', () => {
   });
 
   it('sin completar no se ofrece cambiar la entrega, ni repetir lo ya pedido', () => {
-    const porCompletar = { orden: { porCompletar: true } } as Descuento;
-    expect(partesDeLaOrden(porCompletar).find((p) => p.valor === 'entrega')?.bloqueo).toContain('Complete');
+    const sinCompletar = { orden: { porCompletar: true } } as Descuento;
+    expect(partesDeLaOrden(sinCompletar).find((p) => p.valor === 'entrega')?.bloqueo).toContain('Complete');
     const pedido = { solicitudesPendientes: [{ tipo: 'corregir_recepcion' }] } as Descuento;
     expect(partesDeLaOrden(pedido).find((p) => p.valor === 'recepcion')?.bloqueo).toContain('Ya se pidió');
   });

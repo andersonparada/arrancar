@@ -15542,6 +15542,10 @@ Decisiones al programar:
 
 - El aviso nuevo (`orden_levantada_vigente`) solo mira el levantamiento registrado **en la ficha de esa orden**, no las
   órdenes que además nombra: nombrar no es levantar.
+- Revisión de las pantallas: lo mismo vale para `terminacion` (al registrar y al listar): solo un levantamiento que ya
+  rige, registrado en la ficha de esa orden. Una reducción o aclaración sigue sirviendo para terminar (§43.6), pero no se
+  anuncia como cese: la ventana dice que la orden sigue vigente y cuándo terminarla y registrar otra. Al corregir los
+  datos del oficio de una orden completa se envía la entrega guardada, y la ventana parte de la orden recién traída.
 - Con dos órdenes levantadas sobre el mismo dinero no se devuelve: §43.7 lo deja frenado hasta PL-EMB-2 con cualquier otra
   orden que alcance el período. Se explica en el mensaje y se manda a pedir instrucciones en cada expediente.
 - Al anular la planilla que retuvo, la devolución autorizada no se toca (quitarla pide otra persona): la bandeja la señala.
