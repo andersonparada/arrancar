@@ -7,7 +7,7 @@ import { usarClaveDeEnvio } from '../novedades/clave-de-envio';
 import { personaAEnviar } from '../trabajadores/edicion-de-alta-rapida';
 import { nombreDe, tarjetasQueViajan, type PersonaDelDiaEnEdicion } from './edicion-del-dia';
 import { contenidoDelDia, quienesViajan } from './envio-del-dia';
-import { erroresDeLasNuevasDelDia, erroresSinCasilla, type LoEnviado } from './errores-del-envio';
+import { erroresDeLasNuevasDelDia, rechazosDelDia, type LoEnviado } from './errores-del-envio';
 import { queImpideGuardar } from './impedimentos-del-dia';
 import { sumasDelDia } from './textos-del-dia';
 import type { EstadoDelDia } from './usar-borrador-del-dia';
@@ -66,7 +66,7 @@ function usarRechazos({ dia }: EstadoDelDia) {
     erroresDeAltas: computed(() => erroresDeLasNuevasDelDia(formulario.errores.value, enviado.value.personas)),
     repartir(mandado: LoEnviado, errores: Record<string, string>): void {
       enviado.value = mandado;
-      rechazos.value = erroresSinCasilla(errores, mandado);
+      rechazos.value = rechazosDelDia(errores, mandado);
     },
     olvidar(): void {
       formulario.errores.value = {};

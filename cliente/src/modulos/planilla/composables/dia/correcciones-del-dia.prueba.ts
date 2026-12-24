@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { contenidoDeBorrador, diaDelBorrador } from './borrador-del-dia';
 import { avisoDeCombinacion } from './combinacion-del-dia';
 import * as edicion from './edicion-del-dia';
-import { erroresSinCasilla } from './errores-del-envio';
+import { rechazosDelDia } from './errores-del-envio';
 import { estadoDe } from './estado-de-la-persona';
 import { queImpideGuardar } from './impedimentos-del-dia';
 import { CORTE, LIMPIA, RIEGO, pantallaDePrueba } from './pantalla-de-prueba.soporte';
@@ -63,8 +63,8 @@ describe('las sumas de lo guardado', () => {
   });
 });
 
-describe('los rechazos sin casilla', () => {
-  it('dicen de quién o de qué labor son, y dejan fuera los que se ven en su casilla', () => {
+describe('los rechazos en la barra', () => {
+  it('dicen de quién o de qué labor son, y los que tienen casilla mandan a la ficha', () => {
     const dia = propuesta();
     const vecindad = { departamentoCodigo: '05', municipioCodigo: '01' };
     edicion.agregarNueva(dia, { nombres: 'Carlos', vecindad, horasDeJornada: 8 });
@@ -77,7 +77,9 @@ describe('los rechazos sin casilla', () => {
       'tarjetas.0.totalDelGrupo': 'Mayor que cero.',
       fecha: 'No puede ser futura.',
     };
-    expect(erroresSinCasilla(errores, { personas, labores: dia.tarjetas, formas })).toEqual([
+    expect(rechazosDelDia(errores, { personas, labores: dia.tarjetas, formas })).toEqual([
+      'Carlos: Elija. Revise su ficha, arriba.',
+      'Carlos: Fecha. Revise su ficha, arriba.',
       'beto: Las horas van de 0.01 a 24.',
       'ana, Corte · por caja: Mayor que cero.',
       'Corte · por caja: Mayor que cero.',

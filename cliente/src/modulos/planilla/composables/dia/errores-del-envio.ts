@@ -63,12 +63,16 @@ function tieneCasilla(campo: string, { personas }: LoEnviado): boolean {
   return indice !== undefined && Boolean(personas[Number(indice)]?.nueva) && CON_CASILLA.has(nombre!);
 }
 
-/** Los rechazos que no caen en ninguna casilla, diciendo de quién o de qué labor son: se muestran en la barra. */
-export function erroresSinCasilla(errores: Record<string, string>, enviado: LoEnviado): string[] {
-  return Object.entries(errores)
-    .filter(([campo]) => !tieneCasilla(campo, enviado))
-    .map(([campo, mensaje]) => {
-      const quien = deQuien(campo, enviado).join(', ');
-      return quien ? `${quien}: ${mensaje}` : mensaje;
-    });
+function lineaDeRechazo(campo: string, mensaje: string, enviado: LoEnviado): string {
+  const quien = deQuien(campo, enviado).join(', ');
+  const linea = quien ? `${quien}: ${mensaje}` : mensaje;
+  return tieneCasilla(campo, enviado) ? `${linea} Revise su ficha, arriba.` : linea;
+}
+
+/**
+ * Todos los rechazos, diciendo de quién o de qué labor son: se muestran en la barra. También los que tienen casilla,
+ * porque esta puede quedar fuera de la vista y entonces «Guardar» parece no hacer nada.
+ */
+export function rechazosDelDia(errores: Record<string, string>, enviado: LoEnviado): string[] {
+  return [...new Set(Object.entries(errores).map(([campo, mensaje]) => lineaDeRechazo(campo, mensaje, enviado)))];
 }

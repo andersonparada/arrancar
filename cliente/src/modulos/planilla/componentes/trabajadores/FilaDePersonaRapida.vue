@@ -83,7 +83,13 @@ const erroresDeVecindad = (): Record<string, string> => ({
         descripcion="Si no se sabe su fecha de nacimiento. Queda a su nombre."
       />
     </div>
-    <p v-if="error('declaraMayoriaDeEdad')" class="text-sm text-red-700 dark:text-red-400" role="alert">
+    <p
+      v-if="error('declaraMayoriaDeEdad')"
+      class="text-sm text-red-700 dark:text-red-400"
+      role="alert"
+      tabindex="-1"
+      data-error-de-casilla
+    >
       {{ error('declaraMayoriaDeEdad') }}
     </p>
     <CampoInterruptor v-if="persona.sexo === 'F'" v-model="persona.esMadre" etiqueta="Madre trabajadora" />

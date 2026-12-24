@@ -111,6 +111,29 @@ describe('el guardado del día', () => {
     expect(envio.guardando.value).toBe(false);
   });
 
+  it('el sexo que falta en una persona nueva se dice en la barra, además de en su casilla', async () => {
+    vi.spyOn(apiDiasDeCuadrilla, 'guardarBorrador').mockImplementation(guardado);
+    vi.spyOn(apiDiasDeCuadrilla, 'posiblesDuplicados').mockResolvedValue({ posibles: [false] });
+    const guardar = vi.spyOn(apiDiasDeCuadrilla, 'guardar');
+    const { estado, envio } = await conLaPantallaAbierta();
+    const vecindad = { departamentoCodigo: '05', municipioCodigo: '01' };
+    edicion.agregarNueva(estado.dia.value, { nombres: 'Carlos', vecindad, horasDeJornada: 8 });
+    await alDia();
+    const posicion = estado.dia.value.personas.filter((p) => p.situacion !== null).length - 1;
+    guardar.mockRejectedValue(
+      new ErrorApi(400, {
+        codigo: 'datos_invalidos',
+        mensaje: 'Datos inválidos',
+        detalles: [{ campo: `personas.${posicion}.personaNueva.sexo`, mensaje: 'Elija el sexo.' }],
+      }),
+    );
+
+    await envio.guardar();
+
+    expect(envio.rechazos.value).toEqual(['Carlos: Elija el sexo. Revise su ficha, arriba.']);
+    expect(envio.erroresDeAltas.value).toEqual({ 'personas.0.sexo': 'Elija el sexo.' });
+  });
+
   it('un rechazo sin casilla se ve en la barra hasta que se corrige', async () => {
     vi.spyOn(apiDiasDeCuadrilla, 'guardarBorrador').mockImplementation(guardado);
     vi.spyOn(apiDiasDeCuadrilla, 'guardar').mockRejectedValue(

@@ -9,7 +9,7 @@ defineProps<{
   impide: string | null;
   enviando: boolean;
   sinBorrador: boolean;
-  /** Lo que el servidor no aceptó y no tiene casilla donde verse. */
+  /** Lo que el servidor no aceptó, diciendo de quién es. */
   rechazos?: string[];
 }>();
 defineEmits<{ guardar: [] }>();

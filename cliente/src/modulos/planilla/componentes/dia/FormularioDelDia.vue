@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { nextTick, ref, watch } from 'vue';
 import * as edicion from '../../composables/dia/edicion-del-dia';
+import { irALaPrimeraCasillaMala } from '../../composables/dia/ir-a-la-casilla';
 import type { usarPantallaDelDia } from '../../composables/dia/usar-pantalla-del-dia';
 import AgregarAlDia from './AgregarAlDia.vue';
 import AsistenciaDelDia from './AsistenciaDelDia.vue';
@@ -13,10 +15,21 @@ import PersonasNuevasDelDia from './PersonasNuevasDelDia.vue';
  */
 const props = defineProps<{ pantalla: ReturnType<typeof usarPantallaDelDia> }>();
 const { dia, formas, altas, envio, borrador, barra, pantalla: datos, puedeVerLabores } = props.pantalla;
+
+const raiz = ref<HTMLElement | null>(null);
+// Se espera a que termine de guardar: mientras tanto el contenido está `inert` y no toma el foco.
+watch(
+  () => envio.guardando.value,
+  async (guardando) => {
+    if (guardando || !envio.rechazos.value.length) return;
+    await nextTick();
+    irALaPrimeraCasillaMala(raiz.value);
+  },
+);
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div ref="raiz" class="space-y-4">
     <p v-if="datos!.omitidas.length" class="text-sm text-tierra-600 dark:text-tierra-300">
       Ya no están contratados ese día: {{ datos!.omitidas.join(', ') }}.
     </p>
