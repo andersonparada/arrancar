@@ -168,6 +168,20 @@ describe('El día de la cuadrilla con Cultivos', () => {
     expect(sinIgss.cuerpo.filas).toEqual([]);
   });
 
+  it('la labor general de ayer se propone como general, sin volver a preguntar', async () => {
+    const [uno, dos] = e.gente as [string, string];
+    const general = dias.tarjeta(e.deshije, [dos], { orden: 2 });
+    await guardado(e.cuenta.propietario, cuerpo('2026-05-20', [uno, dos], [enElLote([uno]), general]));
+    const consulta = `cuadrillaId=${e.cuadrillaId}&localidadId=${e.escenario.localidadId}&fecha=2026-05-21`;
+
+    const { cuerpo: pantalla } = await e.cuenta.propietario.get(`${dias.RUTA_DE_DIAS}/pantalla?${consulta}`);
+
+    expect(pantalla.tarjetas).toEqual([
+      expect.objectContaining({ lugar: expect.any(Object) }),
+      expect.objectContaining({ general: true }),
+    ]);
+  });
+
   it('con Cultivos apagado no deja corregir la labor de una siembra, y lo demás sigue funcionando', async () => {
     const [uno] = e.gente as [string];
     const envio = cuerpo('2026-05-15', [uno], [enElLote([uno])]);
@@ -184,5 +198,11 @@ describe('El día de la cuadrilla con Cultivos', () => {
     expect(anulado.cuerpo.error?.codigo, JSON.stringify(anulado.cuerpo)).toBe('cultivos_apagado');
     expect(general.estado, JSON.stringify(general.cuerpo)).toBe(201);
     expect(general.cuerpo.labores).toEqual([]);
+
+    // Las labores del último día se siguen proponiendo, sin lugar.
+    const consulta = `cuadrillaId=${e.cuadrillaId}&localidadId=${e.escenario.localidadId}&fecha=2026-05-16`;
+    const { cuerpo: pantalla } = await e.cuenta.propietario.get(`${dias.RUTA_DE_DIAS}/pantalla?${consulta}`);
+    expect(pantalla.tarjetas).toHaveLength(1);
+    expect(pantalla.tarjetas[0]).not.toHaveProperty('lugar');
   });
 });

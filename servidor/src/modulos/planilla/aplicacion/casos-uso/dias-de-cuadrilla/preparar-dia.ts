@@ -1,14 +1,21 @@
 import type { CuadrillaDeLaPropuesta } from '../../puertos/puertos-de-dias.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { LugaresParaLabores } from '../../../../core/contratos/cultivos-dia-de-cuadrilla.contratos.js';
 import { precioQueRige } from '../../../dominio/reglas-de-precio.js';
 import type * as dto from '../../dto/dia-de-cuadrilla.dto.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
 import { filasDePersonas } from './filas-de-personas.js';
-import { formaDeLaPantalla, lugaresDeLaPantalla, tarjetasQueSeProponen } from './siembras-de-la-pantalla.js';
+import {
+  formaDeLaPantalla,
+  lugaresDeLaPantalla,
+  marcarLasGenerales,
+  tarjetasQueSeProponen,
+  type LugaresDeLaPantalla,
+} from './siembras-de-la-pantalla.js';
 import { cuadrillaDelDia } from './revisar-el-dia.js';
 
 const DIA_EN_MILISEGUNDOS = 86_400_000;
+/** Cuánto atrás se mira para saber si una cantidad es rara. */
+const DIAS_DE_HISTORIA = 30;
 const haceDias = (fecha: string, dias: number) =>
   new Date(Date.parse(fecha) - dias * DIA_EN_MILISEGUNDOS).toISOString().slice(0, 10);
 
@@ -34,7 +41,7 @@ export class PrepararDiaDeCuadrilla {
       const { consultas } = this.dependencias;
       const anotado = await consultas.anotado(cuadrillaId, localidadId, fecha);
       const lugares = await lugaresDeLaPantalla(this.dependencias, operador, consulta);
-      const { tarjetas, ...personas } = await this.conElBorrador(operador, de);
+      const { tarjetas, fechaDeLasTarjetas, ...personas } = await this.conElBorrador(operador, de);
       return {
         cuadrilla: { id: cuadrillaId, nombre: cuadrilla.nombre },
         localidadId,
@@ -42,9 +49,10 @@ export class PrepararDiaDeCuadrilla {
         diaId: anotado?.id ?? null,
         hayJornada: await consultas.hayJornada(cuadrillaId, localidadId, fecha),
         ...personas,
-        tarjetas: tarjetasQueSeProponen(tarjetas, lugares),
+        tarjetas: await this.tarjetas(operador, { consulta, tarjetas, fecha: fechaDeLasTarjetas, lugares }),
+        ultimoConGente: await this.ultimoConGente(de, personas.personas),
         ...(lugares.siembras.length > 0 ? { siembras: lugares.siembras } : {}),
-        formas: await this.formas(consulta, lugares),
+        formas: await this.formas(de, lugares),
         semana: await this.semana(de),
       };
     });
@@ -59,7 +67,9 @@ export class PrepararDiaDeCuadrilla {
   private async personasYTarjetas(
     de: CuadrillaDeLaPropuesta,
     enElBorrador: string[],
-  ): Promise<Pick<dto.PantallaDelDiaDto, 'personas' | 'omitidas' | 'tarjetas'>> {
+  ): Promise<
+    Pick<dto.PantallaDelDiaDto, 'personas' | 'omitidas' | 'tarjetas'> & { fechaDeLasTarjetas: string | null }
+  > {
     const propuestas = await this.dependencias.propuesta.personas(de);
     const yaPropuestas = new Set(propuestas.map(({ trabajadorId }) => trabajadorId));
     // Quien se agregó buscando tiene que volver a la lista para recuperar el borrador.
@@ -67,12 +77,38 @@ export class PrepararDiaDeCuadrilla {
     propuestas.push(...agregadas.map((trabajadorId) => ({ trabajadorId, prestado: true, contratado: true })));
     const { personas, omitidas } = await filasDePersonas(this.dependencias, propuestas, de.fecha);
     const enLaLista = new Set(personas.map(({ trabajadorId }) => trabajadorId));
-    const tarjetas = await this.dependencias.propuesta.tarjetas(de);
+    const { tarjetas, fecha } = await this.dependencias.propuesta.tarjetas(de);
     return {
+      fechaDeLasTarjetas: fecha,
       personas,
       omitidas,
       tarjetas: tarjetas.map((t) => ({ ...t, personas: t.personas.filter((id) => enLaLista.has(id)) })),
     };
+  }
+
+  /** Solo con quienes la lista muestra: no se dice de nadie a quien el usuario no ve. */
+  private async ultimoConGente(
+    de: CuadrillaDeLaPropuesta,
+    lista: dto.PersonaDeLaPantalla[],
+  ): Promise<dto.PantallaDelDiaDto['ultimoConGente']> {
+    const ultimo = await this.dependencias.propuesta.ultimoConGente(de);
+    const enLaLista = new Set(lista.map(({ trabajadorId }) => trabajadorId));
+    return ultimo && { ...ultimo, personas: ultimo.personas.filter((id) => enLaLista.has(id)) };
+  }
+
+  private async tarjetas(
+    operador: Operador,
+    de: {
+      consulta: dto.ConsultaDeLaPantalla;
+      tarjetas: dto.TarjetaDeLaPantalla[];
+      fecha: string | null;
+      lugares: LugaresDeLaPantalla;
+    },
+  ): Promise<dto.TarjetaDeLaPantalla[]> {
+    const propuestas = tarjetasQueSeProponen(de.tarjetas, de.lugares);
+    if (!de.fecha || de.lugares.apagado) return propuestas;
+    const consulta = { ...de.consulta, fecha: de.fecha };
+    return marcarLasGenerales(this.dependencias, operador, { tarjetas: propuestas, consulta });
   }
 
   private async borrador(
@@ -84,17 +120,17 @@ export class PrepararDiaDeCuadrilla {
     return borrador && { ...borrador, guardadoEn: borrador.guardadoEn.toISOString() };
   }
 
-  private async formas(
-    { localidadId, fecha }: dto.ConsultaDeLaPantalla,
-    lugares: LugaresParaLabores,
-  ): Promise<dto.FormaDeLaPantalla[]> {
+  private async formas(de: CuadrillaDeLaPropuesta, lugares: LugaresDeLaPantalla): Promise<dto.FormaDeLaPantalla[]> {
     const { propuesta, precios } = this.dependencias;
+    const { localidadId, fecha } = de;
+    const antes = await propuesta.cantidadesDeAntes(de, haceDias(fecha, DIAS_DE_HISTORIA));
     const formas = await propuesta.formas();
     const vigentes = await precios.vigentes(formas.map(({ formaDeLaborId }) => formaDeLaborId));
     return formas.map((forma) => {
       const destino = { formaDeLaborId: forma.formaDeLaborId, localidadId, fecha };
       const tienePrecio = forma.usaJornalDeLaPersona || precioQueRige(vigentes, destino) !== null;
-      return { ...formaDeLaPantalla(forma, lugares), tienePrecio };
+      const suyas = antes.get(forma.formaDeLaborId);
+      return { ...formaDeLaPantalla(forma, lugares), tienePrecio, ...(suyas ? { antes: suyas } : {}) };
     });
   }
 

@@ -2,8 +2,9 @@ import type { DiaPorAnotar } from '../../../dominio/dias-de-cuadrilla/datos-del-
 import type { PersonaPropuesta } from '../../puertos/puertos-de-dias.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
 
-/** Vienen marcados presentes todos los contratados, salvo los prestados a otra cuadrilla (§8.3). */
-export const vienePresente = ({ contratado, prestado }: PersonaPropuesta) => contratado && !prestado;
+/** Vienen marcados los contratados, salvo los prestados, los nuevos y los de un primer día sin dueño claro (§8.3). */
+export const vienePresente = ({ contratado, prestado, sinMarcar }: PersonaPropuesta) =>
+  contratado && !prestado && !sinMarcar;
 
 /**
  * ¿Los presentes son exactamente los que se proponían? Es la señal de un día guardado sin mirar (gente inventada); la
