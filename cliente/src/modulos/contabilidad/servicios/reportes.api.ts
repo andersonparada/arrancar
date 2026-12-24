@@ -149,6 +149,21 @@ export interface DiferenciaDeCuadratura {
   auxiliares: string;
   mayor: string;
   diferencia: string;
+  /** Lo que el Mayor asienta en otra fecha, y lo que de verdad queda sin explicar. */
+  conciliatorias: string;
+  sinExplicar: string;
+  documentos: DocumentoConciliatorio[];
+}
+
+export interface DocumentoConciliatorio {
+  partidaId: string;
+  numero: number | null;
+  descripcion: string;
+  tipo: 'asentada_despues' | 'baja_asentada_despues' | 'anulada_despues';
+  fechaDelHecho: string;
+  fecha: string;
+  fechaDeAnulacion: string | null;
+  monto: string;
 }
 
 export interface SaldoSinEnlace {
@@ -166,6 +181,7 @@ export interface Cuadraturas {
   sinEnlace: SaldoSinEnlace[];
   pendientes: Array<{ modulo: string; mensaje: string }>;
   cuadra: boolean;
+  conciliado: { documentos: number; monto: string };
 }
 
 export interface PaginaDeReporte<T> {

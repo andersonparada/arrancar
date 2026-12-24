@@ -9,6 +9,7 @@ import {
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
 import { glosaDe, numeroDeDocumento } from './glosas.js';
+import { nombreEnGlosa } from './nombres-en-glosas.js';
 
 export const RECURSO_DE_AJUSTES = 'cuentas-por-pagar.ajustes';
 
@@ -46,7 +47,9 @@ export class ReglaDeAjusteRegistrado implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fecha,
-        glosa: glosaDe(`Ajuste de la nota ${numeroDeDocumento(datos.serie, datos.numero)} (${datos.causa})`),
+        glosa: glosaDe(
+          `Ajuste de la nota ${numeroDeDocumento(datos.serie, datos.numero)} (${nombreEnGlosa(datos.causa)})`,
+        ),
         origen: { modulo: RECURSO_DE_AJUSTES, documentoId: datos.ajusteId },
         lineas: lineasDelAjuste(datos),
       },

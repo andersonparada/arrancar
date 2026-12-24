@@ -78,8 +78,8 @@ describe('revisar el cierre', () => {
       expect.arrayContaining(['hechos_sin_partida', 'cuadratura_con_diferencia', 'pendiente_de_un_modulo']),
     );
     const cuadratura = revision.hallazgos.find((h) => h.codigo === 'cuadratura_con_diferencia')!;
-    expect(cuadratura.mensaje).toContain('Q -400.00');
-    expect(cuadratura.mensaje).toContain('Q -500.00');
+    expect(cuadratura.mensaje).toContain('acreedor Q 400.00');
+    expect(cuadratura.mensaje).toContain('acreedor Q 500.00');
     expect(cuadratura.mensaje).toContain('1 partida(s) manual(es)');
     expect(revision.exigeMotivo).toBe(true);
   });
@@ -114,7 +114,7 @@ describe('revisar el cierre', () => {
 
     const hallazgo = conSaldo.hallazgos.find((h) => h.codigo === 'retenciones_de_apertura_con_saldo');
     expect(hallazgo).toMatchObject({ nivel: 'pide_motivo' });
-    expect(hallazgo?.mensaje).toContain('Q -500.00');
+    expect(hallazgo?.mensaje).toContain('acreedor Q 500.00');
     expect(conSaldo.exigeMotivo).toBe(true);
     escenario.consultas.mayor.set(escenario.banco.id, 0);
     expect(codigos(await escenario.revisar.ejecutar(operador, enero))).not.toContain(

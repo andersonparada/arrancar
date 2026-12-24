@@ -1,3 +1,4 @@
+import type { Conciliatoria } from '../dominio/cierre/conciliatorias.js';
 import type { CorregidoDespues } from '../dominio/cierre/lo-corregido-despues.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { PropositoDeSaldos, RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
@@ -197,6 +198,12 @@ export class ConsultasDelCierreFijas implements ConsultasDelCierre {
 
   async corregidoDespuesDe(): Promise<CorregidoDespues[]> {
     return this.corregidos;
+  }
+
+  conciliatorias: Conciliatoria[] = [];
+
+  async conciliatoriasAlCorte(): Promise<Conciliatoria[]> {
+    return this.conciliatorias;
   }
 }
 

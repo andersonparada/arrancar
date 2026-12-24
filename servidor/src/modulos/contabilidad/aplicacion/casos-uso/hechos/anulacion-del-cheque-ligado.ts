@@ -43,7 +43,7 @@ export class AnulacionDelChequeLigado {
       fechaDelHecho: diaDeLaAnulacion(evento, cancelacion.fechaDelHecho),
       cancelacion: { forma: 'reversar', ajustes: { periodoDeclarado: false, transitoriaAlBanco: cuenta } },
     };
-    const causa = { eventoId: evento.id, nombre: evento.nombre };
+    const causa = { eventoId: evento.id };
     await this.cancelador.deshacerDeLoRecogido(operador, { partidas, plan, causa });
     return { estado: 'contabilizado', reprocesar: [] };
   }

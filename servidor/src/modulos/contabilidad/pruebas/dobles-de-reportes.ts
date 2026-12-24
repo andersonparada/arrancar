@@ -1,3 +1,4 @@
+import type { Conciliatoria } from '../dominio/cierre/conciliatorias.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { PropositoDeSaldos } from '../../core/contratos/contabilidad.contratos.js';
 import type { DependenciasDeReportes } from '../aplicacion/casos-uso/reportes/dependencias-de-reportes.js';
@@ -66,6 +67,12 @@ export class SaldosFijos implements ConsultasDeSaldos {
 
   async saldoAFecha() {
     return this.mayorAFecha;
+  }
+
+  conciliatoriasFijas: Conciliatoria[] = [];
+
+  async conciliatorias() {
+    return this.conciliatoriasFijas;
   }
 }
 

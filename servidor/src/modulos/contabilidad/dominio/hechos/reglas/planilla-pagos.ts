@@ -10,6 +10,7 @@ import {
 } from '../plan-de-hecho.js';
 import { lineaDeBanco } from './ayudas-de-reglas.js';
 import { glosaDe } from './glosas.js';
+import { nombreEnGlosa } from './nombres-en-glosas.js';
 
 export const RECURSO_DE_PAGOS_DE_PLANILLA = 'planilla.pagos';
 export const RECURSO_DE_RETIROS_DE_PLANILLA = 'planilla.retiros';
@@ -51,7 +52,7 @@ export class ReglaDePagoDePlanillaRegistrado implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fecha,
-        glosa: glosaDe(`Pago ${datos.anio}-${datos.numero} de planilla (${datos.forma})`),
+        glosa: glosaDe(`Pago ${datos.anio}-${datos.numero} de planilla (${nombreEnGlosa(datos.forma)})`),
         origen: { modulo: RECURSO_DE_PAGOS_DE_PLANILLA, documentoId: datos.pagoId },
         lineas: [...debeDeSueldos(datos.recibos), haberDelPago(datos, evento.nombre)],
       },

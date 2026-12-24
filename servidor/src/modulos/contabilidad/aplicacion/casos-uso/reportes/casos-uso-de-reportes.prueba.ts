@@ -256,6 +256,9 @@ describe('VerCuadraturas', () => {
         auxiliares: '-112.00',
         mayor: '-100.00',
         diferencia: '12.00',
+        conciliatorias: '0.00',
+        sinExplicar: '12.00',
+        documentos: [],
       },
     ]);
     expect(resultado.sinEnlace).toEqual([

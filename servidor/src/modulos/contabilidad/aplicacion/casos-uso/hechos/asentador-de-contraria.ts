@@ -94,7 +94,7 @@ export class AsentadorDeContraria {
     await this.cancelador.deshacerDeLoRecogido(operador, {
       partidas,
       plan: { ...cancelacion, fechaDelHecho: fecha, cancelacion: { forma: 'reversar', ajustes } },
-      causa: { eventoId: evento.id, nombre: evento.nombre },
+      causa: { eventoId: evento.id },
     });
   }
 

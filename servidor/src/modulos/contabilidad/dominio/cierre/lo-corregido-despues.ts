@@ -1,5 +1,5 @@
-import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { claseDeLaAnulacion } from '../hechos/anulaciones-de-lo-recogido.js';
+import { montoEnTexto } from './saldo-legible.js';
 
 /** La corrección de algo que recogió la apertura, fechada después del corte que se revisa. */
 export interface CorregidoDespues {
@@ -18,8 +18,6 @@ export interface ExplicacionDeLoCorregido {
 }
 
 const enTexto = (fecha: string): string => fecha.split('-').reverse().join('/');
-
-const quetzales = (centavos: number): string => `Q ${deCentavos(centavos)}`;
 
 function motivoDe(corregidos: readonly CorregidoDespues[]): string {
   const unicas = [...new Set(corregidos.map(({ fecha }) => fecha))].sort().map(enTexto);
@@ -44,10 +42,10 @@ export function explicacionDeLoCorregido(
   if (deLaCuenta.length === 0) return null;
   const registros = deLaCuenta.map(
     ({ glosa, fecha, porCuenta }) =>
-      `${glosa} (corregido el ${enTexto(fecha)}, ${quetzales(Math.abs(porCuenta.get(cuentaId)!))})`,
+      `${glosa} (corregido el ${enTexto(fecha)}, ${montoEnTexto(Math.abs(porCuenta.get(cuentaId)!))})`,
   );
   const falta = diferenciaCentavos + deLaCuenta.reduce((suma, { porCuenta }) => suma + porCuenta.get(cuentaId)!, 0);
-  const resto = falta === 0 ? '' : ` Falta explicar ${quetzales(falta)}.`;
+  const resto = falta === 0 ? '' : ` Falta explicar ${montoEnTexto(falta)}.`;
   return {
     texto: ` La explica lo anterior al inicio que se corrigió después: ${registros.join('; ')}.${resto}`,
     motivoPropuesto: motivoDe(deLaCuenta),

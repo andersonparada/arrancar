@@ -5,6 +5,7 @@ import { datosDelEvento, type EventoParaRegla, type PlanDeHecho, type ReglaDeHec
 import { lineaDeBanco } from './ayudas-de-reglas.js';
 import { glosaDe } from './glosas.js';
 import { lineaDelRolDeOrigen } from './planilla-origen-de-descuentos.js';
+import { nombreEnGlosa } from './nombres-en-glosas.js';
 
 export const RECURSO_DE_REINTEGROS_DE_PLANILLA = 'planilla.reintegros';
 
@@ -28,7 +29,7 @@ export class ReglaDeReintegroDePlanillaRegistrado implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fecha,
-        glosa: glosaDe(`Reintegro de un descuento al trabajador (${datos.forma})`),
+        glosa: glosaDe(`Reintegro de un descuento al trabajador (${nombreEnGlosa(datos.forma)})`),
         origen: { modulo: RECURSO_DE_REINTEGROS_DE_PLANILLA, documentoId: datos.movimientoDeDescuentoId },
         lineas: [
           lineaDelRolDeOrigen(datos, { debe: datos.montoCentavos }),

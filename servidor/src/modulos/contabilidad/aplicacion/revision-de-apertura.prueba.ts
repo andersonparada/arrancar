@@ -49,9 +49,9 @@ describe('la revisión de la apertura con un módulo que reserva sus montos', ()
   it('el mensaje de la puente deja el desglose de Planilla sin monto', () => {
     const mensaje = revisar().hallazgos.find(({ codigo }) => codigo === 'puente_de_apertura_no_cuadra')!.mensaje;
 
-    expect(mensaje).toContain('Bancos Q 10000.00');
+    expect(mensaje).toContain('Bancos Q 10,000.00');
     expect(mensaje).toContain('Planilla (monto reservado)');
     expect(mensaje).not.toContain('3000.00');
-    expect(mensaje).toContain('Q -7000.00');
+    expect(mensaje).toContain('-Q 7,000.00');
   });
 });

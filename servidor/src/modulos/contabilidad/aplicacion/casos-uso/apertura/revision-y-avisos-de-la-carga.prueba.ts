@@ -66,8 +66,8 @@ describe('revisión del cierre de la carga', () => {
     expect(revision?.hallazgos).toEqual([
       expect.objectContaining({ codigo: 'puente_de_apertura_no_cuadra', nivel: 'pide_motivo' }),
     ]);
-    expect(revision?.hallazgos[0]?.mensaje).toContain('Bancos Q 1500.00');
-    expect(revision?.hallazgos[0]?.mensaje).toContain('Cuentas por pagar Q -820.00');
+    expect(revision?.hallazgos[0]?.mensaje).toContain('Bancos Q 1,500.00');
+    expect(revision?.hallazgos[0]?.mensaje).toContain('Cuentas por pagar -Q 820.00');
     const cifras = Object.fromEntries((revision?.cifras ?? []).map(({ clave, valor }) => [clave, valor]));
     expect(cifras).toMatchObject({
       saldo_de_bancos: '1500.00',

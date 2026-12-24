@@ -1,3 +1,4 @@
+import type { Conciliatoria, CorteDeConciliatorias } from '../../dominio/cierre/conciliatorias.js';
 import type { CorregidoDespues } from '../../dominio/cierre/lo-corregido-despues.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { AvisoDeCierreDeModulo } from '../../../core/contratos/contabilidad.contratos.js';
@@ -111,6 +112,8 @@ export interface ConsultasDelCierre {
   manualesEnCuentasDeControl(clave: ClaveDePeriodo): Promise<number>;
   /** Las correcciones de lo recogido por la apertura con fecha posterior al corte (CT-ORI-h). */
   corregidoDespuesDe(corte: string): Promise<CorregidoDespues[]>;
+  /** Lo que a la fecha de corte explica la diferencia entre auxiliares y Mayor (partidas conciliatorias, §3.3). */
+  conciliatoriasAlCorte(corte: CorteDeConciliatorias): Promise<Conciliatoria[]>;
 }
 
 /** Lo que los demás módulos activos quieren avisar de un mes (`contabilidad.revisar_cierre`). */

@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { RolDeCuenta } from '../../../../core/contratos/contabilidad.contratos.js';
 import { cuadrarConElMayor, type SaldoDeAuxiliarEnlazado } from '../../../dominio/cierre/cuadratura.js';
+import { corteDeConciliatorias } from '../../../dominio/cierre/conciliatorias.js';
 import { fechasDeClave } from '../../../dominio/cierre/calendario-de-cierre.js';
 import type { HallazgoDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
 import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
@@ -116,18 +117,24 @@ export class RevisorDeCuentas {
     etiquetas: Map<string, string>;
   }): Promise<HallazgoDeCierre[]> {
     const { clave, saldos, mayor, etiquetas } = datos;
-    const resultado = cuadrarConElMayor(saldos, mayor);
-    const hayDiferencias = resultado.diferencias.length > 0;
-    const explicaciones = {
-      manualesEnCuentasDeControl: hayDiferencias
-        ? await this.dependencias.consultas.manualesEnCuentasDeControl(clave)
-        : 0,
-      registrosTardios: hayDiferencias ? await this.dependencias.consultas.registrosTardios(clave) : 0,
-      corregidos: hayDiferencias
-        ? await this.dependencias.consultas.corregidoDespuesDe(fechasDeClave(clave).hasta)
-        : [],
+    const corte = fechasDeClave(clave).hasta;
+    const conciliatorias = await this.dependencias.consultas.conciliatoriasAlCorte(
+      corteDeConciliatorias(corte, saldos),
+    );
+    const resultado = cuadrarConElMayor(saldos, mayor, conciliatorias);
+    const explicaciones = await this.explicacionesDe(clave, resultado.diferencias.length > 0);
+    return hallazgosDeCuadratura(resultado, { etiquetas, explicaciones, corte });
+  }
+
+  /** Lo que puede explicar lo que no cuadra; si todo cuadra no se pregunta. */
+  private async explicacionesDe(clave: ClaveDePeriodo, hayDiferencias: boolean) {
+    const { consultas } = this.dependencias;
+    if (!hayDiferencias) return { manualesEnCuentasDeControl: 0, registrosTardios: 0, corregidos: [] };
+    return {
+      manualesEnCuentasDeControl: await consultas.manualesEnCuentasDeControl(clave),
+      registrosTardios: await consultas.registrosTardios(clave),
+      corregidos: await consultas.corregidoDespuesDe(fechasDeClave(clave).hasta),
     };
-    return hallazgosDeCuadratura(resultado, { etiquetas, explicaciones });
   }
 
   private deLasEspeciales(datos: {

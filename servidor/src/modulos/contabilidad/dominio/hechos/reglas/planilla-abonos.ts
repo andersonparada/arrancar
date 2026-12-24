@@ -11,6 +11,7 @@ import {
 import { lineaDeBanco } from './ayudas-de-reglas.js';
 import { glosaDe } from './glosas.js';
 import { lineaDelRolDeOrigen } from './planilla-origen-de-descuentos.js';
+import { nombreEnGlosa } from './nombres-en-glosas.js';
 
 export const RECURSO_DE_ABONOS_DE_PLANILLA = 'planilla.abonos';
 
@@ -38,7 +39,7 @@ export class ReglaDeAbonoDePlanillaRegistrado implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fecha,
-        glosa: glosaDe(`Abono de un trabajador a su descuento (${datos.forma})`),
+        glosa: glosaDe(`Abono de un trabajador a su descuento (${nombreEnGlosa(datos.forma)})`),
         origen: { modulo: RECURSO_DE_ABONOS_DE_PLANILLA, documentoId: datos.movimientoDeDescuentoId },
         lineas: [debeDelAbono(datos, evento.nombre), lineaDelRolDeOrigen(datos, { haber: datos.montoCentavos })],
       },

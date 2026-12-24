@@ -1,3 +1,5 @@
+import { conciliatoriasDeLaCuenta, type Conciliatoria, type ConciliatoriaDeCuenta } from './conciliatorias.js';
+
 /** Una línea de saldo que un módulo informó, con la cuenta contable a la que su rol y llave están enlazados. */
 export interface SaldoDeAuxiliarEnlazado {
   modulo: string;
@@ -16,6 +18,11 @@ export interface DiferenciaDeCuadratura {
   mayorCentavos: number;
   /** Mayor − auxiliares: positivo si el mayor tiene de más (deudor), negativo si de menos. */
   diferenciaCentavos: number;
+  /** Lo que el Mayor asienta en otra fecha (partidas conciliatorias), Debe − Haber. */
+  conciliatoriasCentavos: number;
+  /** Mayor + conciliatorias − auxiliares: lo único que es una diferencia de verdad. */
+  sinExplicarCentavos: number;
+  documentos: ConciliatoriaDeCuenta[];
   /** Los módulos que informaron saldos de esta cuenta. */
   modulos: string[];
   roles: string[];
@@ -66,12 +73,21 @@ function sinEnlaceDe(saldos: readonly SaldoDeAuxiliarEnlazado[]): SaldoSinEnlace
   return [...agrupados.values()];
 }
 
-function comparar(cuentaId: string, acumulado: Acumulado, mayorCentavos: number): DiferenciaDeCuadratura {
+function comparar(
+  { cuentaId, acumulado, mayorCentavos }: { cuentaId: string; acumulado: Acumulado; mayorCentavos: number },
+  conciliatorias: readonly Conciliatoria[],
+): DiferenciaDeCuadratura {
+  const documentos = conciliatoriasDeLaCuenta(conciliatorias, cuentaId);
+  const conciliatoriasCentavos = documentos.reduce((suma, { centavos }) => suma + centavos, 0);
+  const diferenciaCentavos = mayorCentavos - acumulado.centavos;
   return {
     cuentaId,
     auxiliaresCentavos: acumulado.centavos,
     mayorCentavos,
-    diferenciaCentavos: mayorCentavos - acumulado.centavos,
+    diferenciaCentavos,
+    conciliatoriasCentavos,
+    sinExplicarCentavos: diferenciaCentavos + conciliatoriasCentavos,
+    documentos,
     modulos: [...acumulado.modulos],
     roles: [...acumulado.roles],
   };
@@ -79,16 +95,17 @@ function comparar(cuentaId: string, acumulado: Acumulado, mayorCentavos: number)
 
 /**
  * Compara, cuenta por cuenta, lo que suman los saldos de los auxiliares de los módulos con lo que dice el mayor
- * (Debe − Haber a la fecha). Varios roles o llaves enlazados a la misma cuenta se suman antes de comparar. Una cuenta
- * que ningún módulo informa no se compara (no hay auxiliar que la cuadre).
+ * (Debe − Haber a la fecha), sumando lo que las conciliatorias explican. Varios roles o llaves enlazados a la misma
+ * cuenta se suman antes de comparar. Una cuenta que ningún módulo informa no se compara.
  */
 export function cuadrarConElMayor(
   saldos: readonly SaldoDeAuxiliarEnlazado[],
   mayor: ReadonlyMap<string, number>,
+  conciliatorias: readonly Conciliatoria[] = [],
 ): ResultadoDeCuadratura {
   const comparadas = [...acumular(saldos)].map(([cuentaId, acumulado]) =>
-    comparar(cuentaId, acumulado, mayor.get(cuentaId) ?? 0),
+    comparar({ cuentaId, acumulado, mayorCentavos: mayor.get(cuentaId) ?? 0 }, conciliatorias),
   );
-  const diferencias = comparadas.filter(({ diferenciaCentavos }) => diferenciaCentavos !== 0);
+  const diferencias = comparadas.filter(({ sinExplicarCentavos }) => sinExplicarCentavos !== 0);
   return { comparadas, diferencias, sinEnlace: sinEnlaceDe(saldos) };
 }

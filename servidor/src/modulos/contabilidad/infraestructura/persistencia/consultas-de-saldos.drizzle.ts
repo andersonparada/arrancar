@@ -1,3 +1,5 @@
+import type { Conciliatoria, CorteDeConciliatorias } from '../../dominio/cierre/conciliatorias.js';
+import { conciliatoriasAlCorte } from './conciliatorias.js';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -21,6 +23,10 @@ import {
 
 /** Las tablas tienen seguridad por empresa (RLS): solo se cuenta lo de la empresa activa. */
 export class ConsultasDeSaldosDrizzle implements ConsultasDeSaldos {
+  conciliatorias(corte: CorteDeConciliatorias): Promise<Conciliatoria[]> {
+    return conciliatoriasAlCorte(corte);
+  }
+
   async cuentas(): Promise<CuentaDelBalance[]> {
     const filas = await transaccionEnCurso()
       .select({

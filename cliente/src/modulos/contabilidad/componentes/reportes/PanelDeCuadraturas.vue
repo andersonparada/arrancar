@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { CircleCheck, TriangleAlert } from 'lucide-vue-next';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { resumenDeLoConciliado } from '../../composables/reportes/conciliatorias-de-cuadraturas';
 import { rotular } from '../../composables/reportes/filtros-de-reporte';
+import DocumentosConciliatorios from './DocumentosConciliatorios.vue';
 import type { Cuadraturas } from '../../servicios/reportes.api';
 
 /**
@@ -31,10 +33,13 @@ const CAJA =
         class="mt-0.5 size-4 shrink-0"
         aria-hidden="true"
       />
-      <span v-if="cuadraturas.cuadra">Todo cuadra al {{ formatearFecha(cuadraturas.corte) }}.</span>
+      <span v-if="cuadraturas.cuadra">
+        Todo cuadra al {{ formatearFecha(cuadraturas.corte) }}. {{ resumenDeLoConciliado(cuadraturas) }}
+      </span>
       <span v-else>
-        Hay diferencias al {{ formatearFecha(cuadraturas.corte) }}. Revise cada sección: una diferencia suele venir de
-        un hecho que no llegó a contabilidad o de una cuenta sin enlazar.
+        Hay diferencias sin explicar al {{ formatearFecha(cuadraturas.corte) }}. Revise cada sección: una diferencia
+        suele venir de un hecho que no llegó a contabilidad o de una cuenta sin enlazar.
+        {{ resumenDeLoConciliado(cuadraturas) }}
       </span>
     </p>
 
@@ -48,7 +53,8 @@ const CAJA =
               <th scope="col" class="px-3 py-2 font-medium">De dónde viene</th>
               <th scope="col" class="px-3 py-2 text-right font-medium">Auxiliares</th>
               <th scope="col" class="px-3 py-2 text-right font-medium">Mayor</th>
-              <th scope="col" class="px-3 py-2 text-right font-medium">Diferencia</th>
+              <th scope="col" class="px-3 py-2 text-right font-medium">Asentado en otra fecha</th>
+              <th scope="col" class="px-3 py-2 text-right font-medium">Sin explicar</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-tierra-100 dark:divide-tierra-700">
@@ -57,14 +63,17 @@ const CAJA =
               <td class="min-w-40 px-3 py-2">{{ lista(d.modulos) }} · {{ lista(d.roles) }}</td>
               <td :class="CELDA">{{ formatearMonto(d.auxiliares) }}</td>
               <td :class="CELDA">{{ formatearMonto(d.mayor) }}</td>
-              <td :class="[CELDA, Number(d.diferencia) ? 'font-semibold text-red-700 dark:text-red-300' : '']">
-                {{ formatearMonto(d.diferencia) }}
+              <td :class="CELDA">{{ formatearMonto(d.conciliatorias) }}</td>
+              <td :class="[CELDA, Number(d.sinExplicar) ? 'font-semibold text-red-700 dark:text-red-300' : '']">
+                {{ formatearMonto(d.sinExplicar) }}
               </td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
+
+    <DocumentosConciliatorios v-if="cuadraturas.conciliado.documentos" :cuadraturas="cuadraturas" />
 
     <section v-if="cuadraturas.sinEnlace.length" aria-labelledby="titulo-sin-enlace">
       <h2 id="titulo-sin-enlace" class="mb-1.5 font-semibold">Saldos sin cuenta enlazada</h2>

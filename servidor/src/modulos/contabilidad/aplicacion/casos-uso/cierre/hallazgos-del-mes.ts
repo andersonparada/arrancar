@@ -1,10 +1,9 @@
-import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { AvisoDeCierreDeModulo } from '../../../../core/contratos/contabilidad.contratos.js';
 import { etiquetaDeClave } from '../../../dominio/cierre/calendario-de-cierre.js';
 import type { HallazgoDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
 import { MES_DE_CIERRE, type ClaveDePeriodo } from '../../../dominio/periodo.js';
+import { saldoLegible } from '../../../dominio/cierre/saldo-legible.js';
 
-const quetzales = (centavos: number) => `Q ${deCentavos(centavos)}`;
 const plural = (cantidad: number, uno: string, varios: string) => `${cantidad} ${cantidad === 1 ? uno : varios}`;
 
 /** Hechos sin partida: lo que sigue con error después del reproceso y los eventos que nadie ha procesado. */
@@ -113,7 +112,7 @@ export function hallazgoDeSaldoPendiente(datos: {
     {
       codigo: datos.codigo,
       nivel: 'pide_motivo',
-      mensaje: `La cuenta ${datos.cuenta} tiene un saldo de ${quetzales(datos.saldoCentavos)}. ${datos.motivo}`,
+      mensaje: `La cuenta ${datos.cuenta} tiene un saldo ${saldoLegible(datos.saldoCentavos)}. ${datos.motivo}`,
     },
   ];
 }

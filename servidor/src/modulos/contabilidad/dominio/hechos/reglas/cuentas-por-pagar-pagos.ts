@@ -13,6 +13,7 @@ import {
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
 import { glosaDe } from './glosas.js';
+import { nombreEnGlosa } from './nombres-en-glosas.js';
 
 export const RECURSO_DE_PAGOS = 'cuentas-por-pagar.pagos';
 
@@ -86,7 +87,7 @@ export class ReglaDePagoRegistrado implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fecha,
-        glosa: glosaDe(`Pago ${datos.numero} a proveedor (${datos.forma})`),
+        glosa: glosaDe(`Pago ${datos.numero} a proveedor (${nombreEnGlosa(datos.forma)})`),
         origen: { modulo: RECURSO_DE_PAGOS, documentoId: datos.pagoId },
         ...lineasDelPago(datos, { contexto, conHaber, nombre: evento.nombre }),
       },

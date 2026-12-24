@@ -69,9 +69,11 @@ export function deLaBonificacion(linea: LineaConCantidad, horasSemanales: string
   return { detalle, nota: `${quetzales(Number(mensual) / 100)} al mes ÷ ${dias} días` };
 }
 
-/** Pagado el mes entero no hay división que escribir: el monto es el pactado. */
-const delMesCompleto = (linea: LineaConCantidad): string =>
-  linea.naturaleza === 'salario_ordinario' ? 'Sueldo del mes completo' : 'Monto del mes completo';
+/** El mes completo se paga tal cual: dividirlo entre sus días diría una cuenta falsa junto al importe. */
+function delMesCompleto(linea: LineaConCantidad): Explicacion {
+  const que = linea.naturaleza === 'salario_ordinario' ? 'Sueldo' : 'Monto';
+  return { detalle: conSuUnidad(linea.cantidad, 'día'), nota: `${que} del mes completo` };
+}
 
 /** El sueldo y los montos por mes: el salario pactado entre los días de su unidad, por los días pagados. */
 export function delSalario(linea: LineaConCantidad): Explicacion | null {
@@ -79,9 +81,8 @@ export function delSalario(linea: LineaConCantidad): Explicacion | null {
   const hallado = DIVISORES_DEL_SALARIO.find(([dias]) => daConLaCantidadGuardada(linea, salario / dias));
   if (hallado === undefined) return null;
   const [dias, cadaCuanto] = hallado;
-  const detalle = conSuUnidad(linea.cantidad, 'día');
-  if (cadaCuanto === 'al mes' && montoDe(linea) === salario) return { detalle, nota: delMesCompleto(linea) };
-  return { detalle, nota: `${quetzales(salario)} ${cadaCuanto} ÷ ${dias} días` };
+  if (cadaCuanto === 'al mes' && montoDe(linea) === salario) return delMesCompleto(linea);
+  return { detalle: conSuUnidad(linea.cantidad, 'día'), nota: `${quetzales(salario)} ${cadaCuanto} ÷ ${dias} días` };
 }
 
 /** El día de un permiso con goce se paga con el concepto del jornal: el recibo dice que fue un permiso. */

@@ -132,6 +132,13 @@ describe('el recibo de pago solo multiplica cuando la cuenta da el importe', () 
     expect(filaDe(bonificacion(), { horasSemanales: '22.0' })).toMatchObject({ nota: 'Q 250.00 al mes ÷ 30 días' });
   });
 
+  it.each([
+    ['30.00', '6000.00'],
+    ['31.00', '6000.00'],
+  ])('el mes completo de %s días no muestra una división', (cantidad, monto) => {
+    expect(filaDe(sueldo({ valor: '6000.00', cantidad, monto }))).toMatchObject({ nota: 'Sueldo del mes completo' });
+  });
+
   it('el sueldo mensual no dice «15 × 4,200.00»', () => {
     expect(filaDe(sueldo())).toMatchObject({ detalle: '15 días', nota: 'Q 4,200.00 al mes ÷ 30 días' });
     expect(filaDe(sueldo({ valor: '2100.00', monto: '2100.00' }))).toMatchObject({

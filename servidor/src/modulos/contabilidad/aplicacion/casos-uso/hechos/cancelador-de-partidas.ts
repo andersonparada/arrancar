@@ -10,10 +10,9 @@ import { AjustadorDeReversa } from './ajustador-de-reversa.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { vigentesDelMomento } from './partidas-del-momento.js';
 
-/** El evento que deshace la partida: su id y su nombre (el motivo que queda en la partida y en la auditoría). */
+/** El evento que deshace la partida. Su nombre es un código interno: no va al motivo ni a la glosa. */
 export interface CausaDeLaCancelacion {
   eventoId: string;
-  nombre: string;
   /** El orden de llegada del evento: lo que nació de uno posterior no se deshace con él. */
   numero?: number;
 }
@@ -69,7 +68,7 @@ export class CanceladorDePartidas {
   ): Promise<void> {
     const { partida, plan, causa } = datos;
     const abierto = (await this.periodoDe(partida)).estaAbierto;
-    const motivo = `${plan.motivo} (${causa.nombre})`;
+    const { motivo } = plan;
     const anterior = partidaParaAuditoria(await this.dependencias.consultas.obtener(partida.id.valor));
     if (abierto && plan.cancelacion.forma === 'cancelar') await this.anular(operador, { partida, motivo });
     else await this.reversar(operador, { partida, plan, causa, deLoRecogido: datos.deLoRecogido });

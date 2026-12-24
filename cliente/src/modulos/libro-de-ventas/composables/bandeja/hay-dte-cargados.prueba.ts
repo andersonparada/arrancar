@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { VACIO_DE_LA_BANDEJA, vacioDePendientes } from '../../textos-de-la-bandeja';
 import { hayDteCargados } from './hay-dte-cargados';
 
@@ -17,10 +17,15 @@ describe('los pendientes vacíos de la bandeja de la SAT (2O8)', () => {
     expect(vacioDePendientes(hayDte)).toBe(VACIO_DE_LA_BANDEJA);
   });
 
-  it('con pendientes, o en otra pestaña, no pregunta nada', async () => {
-    const noDebe = () => Promise.reject(new Error('no debía preguntar'));
+  it('si esa consulta falla, la lista no se pierde y no afirma que nunca hubo', async () => {
+    expect(await hayDteCargados('pendiente', 0, () => Promise.reject(new Error('sin red')))).toBe(true);
+  });
 
-    expect(await hayDteCargados('pendiente', 2, noDebe)).toBe(true);
-    expect(await hayDteCargados('registrado', 0, noDebe)).toBe(true);
+  it('con pendientes, o en otra pestaña, no pregunta nada', async () => {
+    const contar = vi.fn(conTotal(0));
+
+    expect(await hayDteCargados('pendiente', 2, contar)).toBe(true);
+    expect(await hayDteCargados('registrado', 0, contar)).toBe(true);
+    expect(contar).not.toHaveBeenCalled();
   });
 });
