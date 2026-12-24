@@ -10,6 +10,17 @@ import { mapeadorDeDescuento } from './descuento.mapeador.js';
 import { descuentoCambiadoDe, type FilaDeCambio } from './fila-de-cambio-de-descuento.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 
+/** Una solicitud de ese tipo, sin resolver, sobre una orden de alguien con recibo en la planilla. */
+async function haySolicitudPendiente(planillaId: string, tipo: 'terminar' | 'terminar_por_error'): Promise<boolean> {
+  const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(sql`
+    select exists (
+      select 1 from planilla.autorizaciones_de_embargos a
+        join planilla.descuentos_programados d on d.id = a.descuento_id
+        join planilla.recibos rc on rc.trabajador_id = d.trabajador_id and rc.vigente
+       where rc.planilla_id = ${planillaId}::uuid and a.tipo = ${tipo} and a.estado = 'solicitada') as hay`);
+  return rows[0]?.hay === true;
+}
+
 /** La tabla tiene seguridad por empresa, localidad y grupo (RLS): ninguna consulta filtra por ellas. */
 export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, CierreDeDescuentos {
   async buscar(id: DescuentoProgramadoId): Promise<DescuentoProgramado | null> {
@@ -38,15 +49,16 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
 
   async guardar(descuento: DescuentoProgramado): Promise<void> {
     const fila = mapeadorDeDescuento.aFila(descuento);
-    const { id, empresaId, estado, motivo, causaDelCierre, abonoQueCerroId, ...cambios } = fila;
+    const { id, empresaId, estado, motivo, causaDelCierre, abonoQueCerroId, resolucionDeCierreId, ...cambios } = fila;
     // Un descuento que vuelve a vigente ya no lo cubre ninguna planilla (el check lo exige junto con el estado). La causa
-    // del cierre solo se escribe con el estado: la fija el cierre y la borra la reapertura.
+    // del cierre y su resolución solo se escriben con el estado: las fija el cierre y la borra la reapertura.
     const delEstado = descuento.cambioElEstado()
       ? {
           estado,
           motivo,
           causaDelCierre,
           abonoQueCerroId,
+          resolucionDeCierreId,
           ...(estado === 'vigente' ? { cubiertoEnPlanillaId: null } : {}),
         }
       : {};
@@ -108,14 +120,12 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
     return rows[0]?.hay === true;
   }
 
-  async hayLevantamientoPorAutorizar(planillaId: string): Promise<boolean> {
-    const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(sql`
-      select exists (
-        select 1 from planilla.autorizaciones_de_embargos a
-          join planilla.descuentos_programados d on d.id = a.descuento_id
-          join planilla.recibos rc on rc.trabajador_id = d.trabajador_id and rc.vigente
-         where rc.planilla_id = ${planillaId}::uuid and a.tipo = 'terminar' and a.estado = 'solicitada') as hay`);
-    return rows[0]?.hay === true;
+  hayLevantamientoPorAutorizar(planillaId: string): Promise<boolean> {
+    return haySolicitudPendiente(planillaId, 'terminar');
+  }
+
+  hayErrorDeRegistroPorAutorizar(planillaId: string): Promise<boolean> {
+    return haySolicitudPendiente(planillaId, 'terminar_por_error');
   }
 
   async personasConOrdenLevantada(planillaId: string, hoy: string): Promise<string[]> {

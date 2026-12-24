@@ -17,6 +17,13 @@ const porAutorizar: AvisoDePago = {
   detalle: 'Hay un levantamiento de embargo por autorizar de alguien de esta planilla: puede retener de más',
 };
 
+const errorPorAutorizar: AvisoDePago = {
+  codigo: 'error_de_registro_por_autorizar',
+  detalle:
+    'Se pidió terminar por error de registro un embargo de alguien de esta planilla y falta que otra persona lo ' +
+    'autorice: lo que esta planilla le retenga puede quedar frenado',
+};
+
 const yaLevantada = (personas: readonly string[]): AvisoDePago => ({
   codigo: 'orden_levantada_vigente',
   detalle:
@@ -42,10 +49,12 @@ export async function avisosDeLevantamientos(
   { planillaId, hoy, verEmbargos }: Consulta,
 ): Promise<AvisoDePago[]> {
   const pendiente = await descuentos.hayLevantamientoPorAutorizar(planillaId);
+  const porError = await descuentos.hayErrorDeRegistroPorAutorizar(planillaId);
   const personas = await descuentos.personasConOrdenLevantada(planillaId, hoy);
   const enOtra = await descuentos.personasNombradasEnOtroLevantamiento(planillaId, hoy);
   const avisos = [
     ...(pendiente ? [porAutorizar] : []),
+    ...(porError ? [errorPorAutorizar] : []),
     ...(personas.length > 0 ? [yaLevantada(personas)] : []),
     ...(enOtra.length > 0 ? [nombrada(enOtra)] : []),
   ];

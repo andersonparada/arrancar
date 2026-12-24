@@ -32,6 +32,7 @@ export const TIPOS_DE_AUTORIZACION = [
   'terminar',
   'anular',
   'quitar_autorizacion',
+  'terminar_por_error',
 ] as const;
 export type TipoDeAutorizacion = (typeof TIPOS_DE_AUTORIZACION)[number];
 
@@ -62,6 +63,9 @@ export const ESTADOS_DE_AUTORIZACION = ['solicitada', 'autorizada', 'rechazada',
 export type EstadoDeAutorizacion = (typeof ESTADOS_DE_AUTORIZACION)[number];
 
 /** El dato de antes y el de después, con los nombres de las columnas de la base: el disparador los compara uno a uno. */
+export const ENTREGAS_VISTAS = ['al_beneficiario', 'a_una_cuenta', 'al_juzgado'] as const;
+export type EntregaVista = (typeof ENTREGAS_VISTAS)[number];
+
 export interface CambioAutorizado {
   anterior: Record<string, unknown>;
   nuevo: Record<string, unknown>;

@@ -28,6 +28,8 @@ export const esquemaResolucion = z.object({
     .nullable()
     .default(null),
   notas: z.string().trim().max(300).nullable().default(null),
+  /** Si favorece a la orden de la ficha; se envía solo cuando nombra otras. */
+  favoreceAEsta: z.boolean().nullable().default(null),
   otrasOrdenes: z
     .array(z.object({ descuentoId: z.uuid(), favorecida: z.boolean() }))
     .max(20)
@@ -51,6 +53,7 @@ export const esquemaDevolucion = z.object({ resolucionId: z.uuid(), monto: monto
 export const esquemaDecision = z.object({
   decision: z.enum(['autorizar', 'rechazar']),
   motivo: z.string().trim().max(300).optional(),
+  revisoElDocumento: z.boolean().optional(),
 });
 export const esquemaMotivoDeAnulacion = z.object({ motivo: textoObligatorio(300) });
 export const esquemaFiltroDeAutorizaciones = z.object({ estado: z.enum(ESTADOS_DE_AUTORIZACION).optional() });

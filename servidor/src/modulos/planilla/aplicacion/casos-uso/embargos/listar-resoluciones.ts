@@ -38,13 +38,17 @@ export interface ResumenDeResoluciones {
 
 type Datos = { descuentoId: string; vista: VistaDeDescuentos };
 
-function conLoQuePermite(resolucion: ResolucionRegistrada, hoy: string): ResolucionDeLaOrden {
+function conLoQuePermite(
+  resolucion: ResolucionRegistrada,
+  { hoy, descuentoId }: { hoy: string; descuentoId: string },
+): ResolucionDeLaOrden {
   const desde = resolucion.dejaDeRetenerDesde;
   const cesa = !resolucion.anulada && ordenaCesar(resolucion);
   const rigeDespues = cesa && desde !== null && desde > hoy;
   return {
     ...resolucion,
-    sirveParaTerminar: cesa && !rigeDespues,
+    // Nombrar no es levantar: solo termina la registrada en la ficha de esta orden.
+    sirveParaTerminar: cesa && !rigeDespues && resolucion.descuentoId === descuentoId,
     rigeDesdeLaFecha: rigeDespues ? desde : null,
     sirveParaDevolver: !resolucion.anulada && ordenaDevolver(resolucion),
   };
@@ -87,7 +91,7 @@ export class ListarResoluciones {
     await ubicacionDeLaOrden(descuentos, descuentoId);
     const hoy = await reloj.hoy(operador);
     const todas = await resoluciones.deLaOrden(descuentoId);
-    const conPermiso = todas.map((resolucion) => conLoQuePermite(resolucion, hoy));
+    const conPermiso = todas.map((resolucion) => conLoQuePermite(resolucion, { hoy, descuentoId }));
     const pendientes = (await consultas.solicitudesPendientes([descuentoId])).get(descuentoId) ?? [];
     const medidas = {
       autorizadas: await devoluciones.autorizadas(descuentoId),

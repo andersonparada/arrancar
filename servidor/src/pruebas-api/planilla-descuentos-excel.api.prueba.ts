@@ -204,7 +204,8 @@ describe('Excel de descuentos', () => {
   });
 
   it('importa la medida, el monto ordenado y la indemnización de un embargo de alimentos (PL-8f)', async () => {
-    const orden = deEmbargo({ 14: 'Monto ordenado', 15: 500, 16: 'Sí' });
+    // Con «No lo dice» (PL-EMB-1) se guarda sin receptor y la orden queda vigente.
+    const orden = deEmbargo({ 14: 'Monto ordenado', 15: 500, 16: 'Sí', 25: 'No lo dice' });
 
     const ensayo = await subir(cuenta.propietario, await archivo([orden]), true);
     const real = await subir(cuenta.propietario, await archivo([orden]), false);
@@ -216,6 +217,8 @@ describe('Excel de descuentos', () => {
       enLaLiquidacion: 'monto_ordenado',
       montoEnLaLiquidacion: '500.00',
       alcanzaIndemnizacion: true,
+      estado: 'vigente',
+      orden: { entregaOrdenada: 'no_lo_dice', receptorOrdenado: null },
     });
   });
 

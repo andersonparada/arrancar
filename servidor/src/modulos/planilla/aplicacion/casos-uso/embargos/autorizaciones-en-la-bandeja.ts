@@ -14,6 +14,8 @@ export interface AutorizacionEnBandeja
   sePuedeQuitar: boolean;
   /** Una devolución sin usar o por autorizar que ya no alcanza: lo retenido bajó (planilla anulada u otra orden). */
   sinDineroQueDevolver: boolean;
+  /** Antes de retirarla se avisa: lo calculado mientras estaba pedida seguiría frenado (B3). */
+  retirarDejaFrenado: boolean;
 }
 
 type DeLaDevolucion = Pick<AutorizacionEnBandeja, 'sePuedeQuitar' | 'sinDineroQueDevolver'>;
@@ -42,6 +44,16 @@ async function deLaDevolucion(
   };
 }
 
+/** Solo pesa al retirar un pedido de anular, o de terminar por error, propio y pendiente. */
+async function dejariaFrenado(
+  { autorizaciones }: DependenciasDeEmbargos,
+  operador: Operador,
+  { id, tipo, estado, solicitadaPor }: AutorizacionDeEmbargo,
+): Promise<boolean> {
+  if (estado !== 'solicitada' || solicitadaPor !== operador.usuarioId) return false;
+  return (tipo === 'anular' || tipo === 'terminar_por_error') && (await autorizaciones.frenadoMientrasEstabaPedida(id));
+}
+
 /** Suma a cada solicitud de quién es la orden, quién pidió y lo que quien mira puede hacer. */
 export async function enLaBandeja(
   dependencias: DependenciasDeEmbargos,
@@ -58,6 +70,7 @@ export async function enLaBandeja(
       esMia: autorizacion.solicitadaPor === operador.usuarioId,
       registreLaResolucion: resolucionRegistradaPor === operador.usuarioId,
       ...(await deLaDevolucion(dependencias, autorizacion)),
+      retirarDejaFrenado: await dejariaFrenado(dependencias, operador, autorizacion),
     });
   }
   return resultado;

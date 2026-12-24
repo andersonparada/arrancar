@@ -105,6 +105,7 @@ export class EmbargosControlador {
       autorizacionId: solicitud.params.autorizacionId,
       estado: solicitud.body.decision === 'autorizar' ? 'autorizada' : 'rechazada',
       motivo: solicitud.body.motivo,
+      revisoElDocumento: solicitud.body.revisoElDocumento,
       vista: vistaDeDescuentosDe(solicitud),
     });
 

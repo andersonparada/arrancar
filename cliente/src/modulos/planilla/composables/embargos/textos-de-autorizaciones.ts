@@ -16,6 +16,7 @@ export const TITULOS_DE_AUTORIZACION: Record<TipoDeAutorizacion, string> = {
   terminar: 'Terminar la orden',
   anular: 'Anular la orden',
   quitar_autorizacion: 'Dejar sin efecto una devolución autorizada',
+  terminar_por_error: 'Terminar por error de registro',
 };
 
 export const NOMBRES_DE_ESTADO_DE_AUTORIZACION: Record<Autorizacion['estado'], string> = {
@@ -43,6 +44,8 @@ const EFECTOS: Record<TipoDeAutorizacion, string> = {
     'La orden deja de retener. Lo ya retenido no se mueve: se entrega o se devuelve según lo que ordene el juzgado.',
   anular: 'La orden queda anulada, como un error de registro. Si el juzgado la levantó, no la anule: se termina.',
   quitar_autorizacion: 'La devolución autorizada deja de valer: ese dinero no se podrá reintegrar con ella.',
+  terminar_por_error:
+    'La orden deja de retener desde ahora, como mal registrada. Lo ya retenido no se entrega ni se devuelve todavía.',
 };
 
 const EFECTOS_CON_MONTO: Partial<Record<TipoDeAutorizacion, (monto: string) => string>> = {
@@ -118,6 +121,20 @@ export function porQueNoLaResuelve(solicitud: Pick<Autorizacion, 'esMia' | 'regi
   if (solicitud.registreLaResolucion) return 'Usted registró la resolución que la sustenta: la autoriza otra persona.';
   return null;
 }
+
+const REVISE_EL_OFICIO =
+  'Revisé el oficio, o confirmé que no existe, y esta persona no tiene esa orden o ya está registrada en otra';
+
+/** La casilla que hay que marcar para autorizar; `null` si la solicitud no la lleva. */
+export function casillaDeAutorizar(solicitud: Pick<Autorizacion, 'tipo' | 'cambio' | 'resolucionId'>): string | null {
+  if (solicitud.tipo === 'terminar_por_error') return REVISE_EL_OFICIO;
+  const desdeNoLoDice = solicitud.cambio?.anterior.entrega_ordenada === 'no_lo_dice';
+  if (solicitud.tipo !== 'cambiar_entrega' || !desdeNoLoDice || solicitud.resolucionId) return null;
+  return 'Revisé el oficio y dice a quién entregar';
+}
+
+export const AVISO_AL_RETIRAR =
+  'Pida a otra persona que la rechace; si usted la retira, lo retenido mientras tanto seguirá frenado.';
 
 export const YA_NO_HAY_QUE_DEVOLVER =
   'No se puede devolver con esta solicitud: se anuló la planilla que retuvo el dinero o hay otra orden que puede alcanzarlo.';

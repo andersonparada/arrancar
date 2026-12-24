@@ -55,9 +55,15 @@ export class ApiDescuentos {
     return this.http.reemplazar<DescuentoConAdvertencias>(`${RUTA}/${id}`, datos);
   }
 
-  /** En un embargo, `resolucionId` es la que ordena terminar; el servidor dice cuándo hace falta. */
-  terminar(id: string, motivo: string, resolucionId: string | null = null) {
-    const cuerpo = { motivo, ...(resolucionId ? { resolucionId } : {}) };
+  /** En un embargo se envía la resolución que ordena terminar o, si está mal registrado, `porErrorDeRegistro`. */
+  terminar(
+    id: string,
+    motivo: string,
+    respaldo: { resolucionId?: string | undefined; porErrorDeRegistro?: boolean } = {},
+  ) {
+    const resolucion = respaldo.resolucionId ? { resolucionId: respaldo.resolucionId } : {};
+    const porError = respaldo.porErrorDeRegistro ? { porErrorDeRegistro: true } : {};
+    const cuerpo = { motivo, ...resolucion, ...porError };
     return this.http.crear<DescuentoConAdvertencias>(`${RUTA}/${id}/terminar`, cuerpo);
   }
 

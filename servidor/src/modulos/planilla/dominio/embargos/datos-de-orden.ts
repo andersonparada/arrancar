@@ -2,7 +2,8 @@
 export const ORIGENES_DE_LA_HORA = ['cedula', 'sello', 'correo', 'declaracion'] as const;
 export type OrigenDeLaHora = (typeof ORIGENES_DE_LA_HORA)[number];
 
-export const ENTREGAS_ORDENADAS = ['al_beneficiario', 'a_una_cuenta', 'al_juzgado'] as const;
+/** Con `no_lo_dice` se retiene igual, pero no se entrega hasta que el juzgado diga a quién. */
+export const ENTREGAS_ORDENADAS = ['al_beneficiario', 'a_una_cuenta', 'al_juzgado', 'no_lo_dice'] as const;
 export type EntregaOrdenada = (typeof ENTREGAS_ORDENADAS)[number];
 
 /** Lo que trae un oficio nuevo cuando ya hay una orden vigente con el mismo expediente. */
