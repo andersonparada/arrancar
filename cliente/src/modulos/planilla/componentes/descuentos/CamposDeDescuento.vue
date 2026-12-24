@@ -175,12 +175,12 @@ const cambiaSubtipo = computed(() => cambiaElSubtipo(edicion.value));
         :ayuda="
           edicion.beneficiarioNombre
             ? `Hoy lo recibe ${edicion.beneficiarioNombre}; busque otro solo para cambiarlo.`
-            : 'Obligatorio: la financiera, cooperativa o sindicato a quien se le entrega. Debe estar en Terceros.'
+            : 'Obligatorio: la financiera, cooperativa o sindicato a quien se le entrega. Debe estar en Clientes.'
         "
         :error="errores.beneficiarioTerceroId"
       />
       <p v-else-if="campos.tieneBeneficiario && !campos.esEmbargo" class="text-sm text-amber-800 dark:text-amber-200">
-        Para elegir quién recibe lo descontado necesita permiso de ver Terceros. Pida que otra persona lo registre.
+        Para elegir quién recibe lo descontado necesita permiso de ver Clientes. Pida que otra persona lo registre.
       </p>
       <CampoInterruptor
         v-if="campos.autorizacion !== 'no' && edicion.forma !== 'vale_del_periodo'"

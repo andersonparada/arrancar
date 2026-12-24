@@ -19,6 +19,7 @@ import { recibos } from './recibos.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
 import { cuotaDelPlanDe } from './cuota-del-plan.drizzle.js';
+import { conExpediente, expedientesDeLosAvisos } from './expedientes-de-los-avisos.drizzle.js';
 
 const COLUMNAS_DE_LA_LINEA_PARA_EL_EVENTO = {
   trabajadorId: recibos.trabajadorId,
@@ -53,18 +54,20 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
       .where(eq(recibos.planillaId, planillaId))
       .orderBy(asc(terceros.nombreMostrar), asc(recibos.numero));
     const lineas = await this.lineasDeLaPlanilla(planillaId);
+    const expedientes = await expedientesDeLosAvisos(filas.flatMap(({ recibo }) => recibo.avisos));
     return filas.map(({ recibo, nombre }) => ({
       ...datosDelRecibo(recibo),
+      avisos: recibo.avisos.map((aviso) => conExpediente(aviso, expedientes)),
       nombreDelTrabajador: nombre,
       lineas: lineas.filter(({ linea }) => linea.reciboId === recibo.id).map(lineaDto),
     }));
   }
 
   private lineasDeLaPlanilla(planillaId: string): Promise<FilaDeLinea[]> {
-    const { clase, montoTotal } = descuentosProgramados;
+    const { clase, montoTotal, expediente } = descuentosProgramados;
     const nombreDelConcepto = sql<string>`coalesce(${conceptos.nombreEnRecibo}, ${conceptos.nombre})`;
     return transaccionEnCurso()
-      .select({ linea: lineasDeRecibo, codigo: conceptos.codigo, nombreDelConcepto, clase, montoTotal })
+      .select({ linea: lineasDeRecibo, codigo: conceptos.codigo, nombreDelConcepto, clase, montoTotal, expediente })
       .from(lineasDeRecibo)
       .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
       .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))

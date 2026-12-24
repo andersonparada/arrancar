@@ -26,6 +26,7 @@ function lineaGenerica<L extends LineaDeReciboDto>(linea: L): L {
     codigo: CODIGO_GENERICO_DE_EMBARGO,
     naturaleza: 'embargo_judicial',
     descuentoProgramadoId: null,
+    expedienteDelEmbargo: null,
     repartoPorFuente: null,
   };
 }
@@ -40,11 +41,16 @@ function avisoGenerico(aviso: AvisoDeReciboDto): AvisoDeReciboDto {
   return tratamiento === 'sin_detalle' ? { codigo: aviso.codigo, detalle: null } : aviso;
 }
 
-/** El aviso neutro sale una sola vez por recibo. */
+/** Sin el detalle, dos avisos del mismo código dicen lo mismo: el neutro y los de cada orden salen una sola vez por recibo. */
 function avisosGenericos(avisos: readonly AvisoDeReciboDto[]): AvisoDeReciboDto[] {
-  const genericos = avisos.map(avisoGenerico);
-  const primerNeutro = genericos.findIndex(({ codigo }) => codigo === AVISO_DE_EMBARGO_POR_REVISAR);
-  return genericos.filter(({ codigo }, i) => codigo !== AVISO_DE_EMBARGO_POR_REVISAR || i === primerNeutro);
+  const dichos = new Set<string>();
+  return avisos.flatMap((original) => {
+    const aviso = avisoGenerico(original);
+    if (tratamientoDe(original.codigo) === 'igual') return [aviso];
+    if (dichos.has(aviso.codigo)) return [];
+    dichos.add(aviso.codigo);
+    return [aviso];
+  });
 }
 
 /**

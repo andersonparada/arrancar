@@ -37,14 +37,26 @@ export function motivoDelCierre(resolucion: Parameters<typeof tituloDeResolucion
   return `${manda}: ${tituloDeResolucion(resolucion)}.`;
 }
 
+const esLevantamientoPropio = (r: ResolucionDeLaOrden, descuentoId: string): boolean =>
+  r.tipo === 'levantamiento' && r.descuentoId === descuentoId && r.sirveParaTerminar;
+
+/** La que queda elegida al terminar: solo si hay un único levantamiento de la ficha; lo demás lo elige la persona. */
+export function resolucionPreelegida(resoluciones: ResolucionDeLaOrden[], descuentoId: string): string | null {
+  const propios = resoluciones.filter((r) => esLevantamientoPropio(r, descuentoId));
+  return propios.length === 1 ? propios[0]!.id : null;
+}
+
+export const DE_OTRA_ORDEN = 'registrada en otra orden de la persona';
+
+export const RECUERDE_LA_OTRA_ORDEN =
+  'Si cambia lo que se retiene, registre después otra orden por lo que falta, con la fecha de recepción original. Si ' +
+  'la resolución solo aclara un dato, no termine la orden.';
+
 /** El levantamiento registrado en la ficha de la orden: nombrar no es levantar. */
 export const resolucionQueTermina = (
   resumen: ResumenDeResoluciones | null,
   descuentoId: string,
-): ResolucionDeLaOrden | null =>
-  resumen?.resoluciones.find(
-    (r) => r.tipo === 'levantamiento' && r.descuentoId === descuentoId && r.sirveParaTerminar,
-  ) ?? null;
+): ResolucionDeLaOrden | null => resumen?.resoluciones.find((r) => esLevantamientoPropio(r, descuentoId)) ?? null;
 
 /** El aviso de una reducción o aclaración anotada en la ficha; calla si ya hay algo más que decir sobre terminarla. */
 export function avisoDeReduccion(
@@ -53,7 +65,9 @@ export function avisoDeReduccion(
 ): string | null {
   const yaSeDice = resumen.terminacion !== null || resumen.pendientes.some(({ tipo }) => tipo === 'terminar');
   if (estado !== 'vigente' || yaSeDice) return null;
-  const reducida = resumen.resoluciones.some((r) => r.tipo === 'reduccion_o_aclaracion' && r.descuentoId === id);
+  const reducida = resumen.resoluciones.some(
+    (r) => !r.anulada && r.tipo === 'reduccion_o_aclaracion' && r.descuentoId === id,
+  );
   return reducida ? ORDEN_REDUCIDA_O_ACLARADA : null;
 }
 

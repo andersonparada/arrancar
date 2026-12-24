@@ -19,7 +19,6 @@ const props = defineProps<{
   /** Solo en un finiquito calculado y con permiso de ver montos: ofrece la constancia de liquidación de la persona. */
   puedeConstancia?: boolean;
   imprimiendo?: boolean;
-  nombreDelConcepto: (conceptoId: string, codigo: string) => string;
 }>();
 const emit = defineEmits<{ ajustar: [linea: LineaDeRecibo]; constancia: [] }>();
 
@@ -75,7 +74,10 @@ const porRevisar = computed(
         <ul class="mt-1 divide-y divide-tierra-100 dark:divide-tierra-700">
           <li v-for="linea in grupo.lineas" :key="linea.id" class="flex items-center gap-2 py-2 text-sm">
             <span class="min-w-0 flex-1">
-              <span class="block">{{ nombreDelConcepto(linea.conceptoId, linea.codigo) }}</span>
+              <span class="block">{{ linea.nombreDelConcepto }}</span>
+              <span v-if="linea.expedienteDelEmbargo" class="block text-xs text-tierra-500 dark:text-tierra-300">
+                Expediente {{ linea.expedienteDelEmbargo }}
+              </span>
               <span v-if="linea.fecha" class="block text-xs text-tierra-500 dark:text-tierra-300">
                 Del día {{ formatearFecha(linea.fecha) }}
               </span>
@@ -95,7 +97,7 @@ const porRevisar = computed(
               variante="fantasma"
               pequeno
               :icono="Pencil"
-              :aria-label="`Ajustar ${nombreDelConcepto(linea.conceptoId, linea.codigo)} de ${recibo.nombreDelTrabajador}`"
+              :aria-label="`Ajustar ${linea.nombreDelConcepto} de ${recibo.nombreDelTrabajador}`"
               @click="emit('ajustar', linea)"
             />
           </li>

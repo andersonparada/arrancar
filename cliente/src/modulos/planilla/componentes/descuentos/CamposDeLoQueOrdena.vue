@@ -28,7 +28,7 @@ const puedeBuscarPersonas = usarSesion().puede('terceros.ver');
       :error="errores.beneficiarioTerceroId"
     />
     <p v-else class="text-sm text-amber-800 dark:text-amber-200" role="status">
-      Para elegir el beneficiario necesita permiso de ver Terceros. Pida que otra persona registre la orden.
+      Para elegir el beneficiario necesita permiso de ver Clientes. Pida que otra persona registre la orden.
     </p>
     <CamposDeAlimentos v-if="esAlimentos" v-model="edicion" :errores="errores" />
     <CamposDeLaLiquidacion v-model="edicion" :errores="errores" :es-alimentos="esAlimentos" />

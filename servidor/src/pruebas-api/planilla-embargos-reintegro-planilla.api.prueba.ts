@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { comoUsuario, insertar } from './soporte/transaccion-de-embargos.js';
-import { crearPlanillaDeLaSemana } from './planilla-planillas.soporte.js';
+import { crearPlanillaDeLaSemana, semanaDeHoy } from './planilla-planillas.soporte.js';
 import { crearDescuento, prestamoDe, RUTA_DE_DESCUENTOS } from './planilla-descuentos.soporte.js';
 import {
   MOTIVO_DE_DEVOLUCION,
@@ -23,8 +23,6 @@ import {
 
 const entorno = usarEntornoApi();
 
-/** La semana del escenario que cubre hoy: ahí entra la novedad de una devolución recién registrada. */
-const SEMANA_DE_HOY = Math.floor((Date.now() - Date.UTC(2026, 2, 2, 6)) / (7 * 86_400_000));
 let base: EmbargoRetenido;
 let prestamoId: string;
 let autorizacionId: string;
@@ -83,7 +81,7 @@ describe('lo que cuida la base', () => {
 
 describe('aprobar con una devolución que otra orden ya alcanza', () => {
   it('se rechaza sin nombrar el embargo, a quien no los ve', async () => {
-    const planillaId = (await crearPlanillaDeLaSemana(base.cuenta, base.escenario, SEMANA_DE_HOY)).id;
+    const planillaId = (await crearPlanillaDeLaSemana(base.cuenta, base.escenario, semanaDeHoy())).id;
     const registrado = await reintegrarEmbargo(base);
     expect(registrado.estado, JSON.stringify(registrado.cuerpo)).toBe(201);
     await otraOrden(base);

@@ -49,6 +49,7 @@ export class RegistrarResolucion {
       id: Identificador.nuevo().valor,
       descuentoId,
       anulada: false,
+      motivoDeAnulacion: null,
       otrasOrdenes,
     };
     await resoluciones.agregar(resolucion, ubicaciones);

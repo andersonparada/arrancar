@@ -35,7 +35,7 @@ const estados = [{ valor: null, texto: 'Sin dato' }, ...opcionesPorTexto(OPCIONE
     <CampoTexto v-if="props.nombre" :model-value="props.nombre" etiqueta="Persona" solo-lectura />
     <SelectorDePersona v-else-if="puedeBuscar" v-model="trabajador.terceroId" :error="errores.terceroId" />
     <p v-else class="text-sm text-red-700 dark:text-red-300" role="alert">
-      No tiene permiso para ver Terceros, así que no puede elegir a la persona. Use el alta rápida o pida el permiso.
+      No tiene permiso para ver Clientes, así que no puede elegir a la persona. Use el alta rápida o pida el permiso.
     </p>
 
     <div class="grid gap-4 sm:grid-cols-2">

@@ -44,8 +44,8 @@ const RESTRICCIONES_POR_CAPA = {
  */
 const SIN_CONSULTAS_A_LA_VEZ = {
   files: ['servidor/src/modulos/**/*.ts'],
-  // Las pruebas y sus dobles no abren transacciones. Única excepción de código: Planilla todavía tiene consultas en paralelo (pendiente de PG-9). Quitar al corregirlas.
-  ignores: ['**/*.prueba.ts', '**/*.soporte.ts', '**/pruebas/**', 'servidor/src/modulos/planilla/**'],
+  // Las pruebas y sus dobles no abren transacciones.
+  ignores: ['**/*.prueba.ts', '**/*.soporte.ts', '**/pruebas/**'],
   rules: {
     'no-restricted-properties': [
       'error',

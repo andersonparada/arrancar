@@ -53,14 +53,14 @@ export const sePuedeAjustar = (linea: Pick<LineaDeRecibo, 'monto' | 'naturaleza'
   linea.monto !== null && !NATURALEZAS_FIJAS.includes(linea.naturaleza);
 
 /** Abre el ajuste de una línea con su monto actual ya escrito. */
-export function ajusteDe(recibo: Recibo, linea: LineaDeRecibo, nombreDelConcepto: string): EdicionDeAjuste {
+export function ajusteDe(recibo: Recibo, linea: LineaDeRecibo): EdicionDeAjuste {
   return {
     ...ajusteCerrado(),
     abierta: true,
     reciboId: recibo.id,
     lineaId: linea.id,
     nombreDelTrabajador: recibo.nombreDelTrabajador,
-    nombreDelConcepto,
+    nombreDelConcepto: linea.nombreDelConcepto,
     montoActual: linea.monto ?? '',
     monto: linea.monto ?? '',
     saldoDesconocido: linea.sinSaldoConocido === true,

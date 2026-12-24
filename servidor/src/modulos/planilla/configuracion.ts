@@ -40,8 +40,10 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
       'Divisor del salario mensual y de los días de los pagos mensuales y quincenales: 30 (mes comercial) o los días reales del mes.',
     esquema: z.union([z.literal(30), z.literal('reales')]),
     predeterminado: 30,
-    niveles: NIVELES,
+    // Cambia el cálculo de lo que se paga: es de cada empresa, con motivo y rastro (SOP-1b).
+    niveles: ['empresa'],
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'planilla.provisiones.indemnizacion',

@@ -1,3 +1,4 @@
+import { unoPorUno } from '../../../core/compartido/aplicacion/concurrencia.js';
 import { and, desc, eq, gt, inArray } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { NaturalezaDeLaLabor } from '../../dominio/datos-de-puesto.js';
@@ -74,11 +75,9 @@ export async function derivadosDeRelaciones(filas: FilaDeRelacion[]): Promise<De
   const ids = filas.map(({ id }) => id);
   const naturalezas = await naturalezaPorRelacion(ids);
   const conFiniquito = await relacionesConFiniquito(ids);
-  return Promise.all(
-    filas.map(async (fila) => ({
-      naturalezaDelPuesto: naturalezas.get(fila.id) ?? null,
-      conNovedadesTrasElPlazo: await conNovedadesTrasElPlazo(fila),
-      conFiniquito: conFiniquito.has(fila.id),
-    })),
-  );
+  return unoPorUno(filas, async (fila) => ({
+    naturalezaDelPuesto: naturalezas.get(fila.id) ?? null,
+    conNovedadesTrasElPlazo: await conNovedadesTrasElPlazo(fila),
+    conFiniquito: conFiniquito.has(fila.id),
+  }));
 }

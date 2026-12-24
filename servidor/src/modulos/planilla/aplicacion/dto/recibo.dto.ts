@@ -15,6 +15,8 @@ export interface AvisoDeReciboDto {
   causa?: string;
   /** Con `cuota_del_mes_con_faltante` o `cuota_laboral_a_cargo_de_la_empresa`: la cifra; sin `planilla.montos.ver` no sale. */
   monto?: string;
+  /** Con `embargo_activo_en_terminacion`: el expediente de la orden; solo para quien ve embargos. */
+  expediente?: string;
   /** A qué ficha ir para corregir lo que dice el aviso. */
   enlace?: { trabajadorId: string };
 }
@@ -36,6 +38,8 @@ export interface LineaDeReciboDto {
   novedadId: string | null;
   /** El descuento programado que la originó (embargo, anticipo, préstamo…); nulo en las demás. */
   descuentoProgramadoId: string | null;
+  /** En un embargo, el expediente de su orden, para distinguir dos líneas; solo para quien ve embargos. */
+  expedienteDelEmbargo?: string | null;
   motivoDeAjuste: string | null;
   pendienteNoDescontado: string | null;
   /** Lo que se fijó a mano en la línea de un descuento programado; con él se dice cuánto se redujo (`null` sin permiso de montos). */

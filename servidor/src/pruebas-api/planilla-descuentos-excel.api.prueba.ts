@@ -148,6 +148,7 @@ describe('Excel de descuentos', () => {
     const celdas = hoja.getRows(1, hoja.rowCount)!.flatMap((f) => (f.values as unknown[]).slice(1));
     expect(celdas).toContain('Préstamo de tercero');
     expect(celdas).toContain(12.34);
+    expect(celdas).toEqual(expect.arrayContaining(['Descontado', 'Abonado', 'Reintegrado', 'Saldo']));
   });
 
   it('el ensayo revisa y no guarda; al confirmar crea el descuento con las mismas reglas del formulario', async () => {

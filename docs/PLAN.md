@@ -8446,3 +8446,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   aplicada se corrige por partes (oficio, recepción y entrega); el beneficiario encuentra también empresas; lo pedido se ve
   en la tarjeta; y las listas desplegables ya no quedan detrás de las ventanas (`docs/modulos/diseno-planilla.md` §43.14,
   «Cierre de las pantallas»).
+- **2026-12-24 — PL-EMB-1, restos de los pasos 1 a 3.** El recibo muestra el nombre del concepto y el expediente, el Excel
+  de descuentos trae lo abonado y reintegrado, las resoluciones anuladas siguen a la vista y la planilla avisa del
+  levantamiento anotado en otra orden. Planilla cierra lo que le quedaba de SOP-1b (dos variables auditadas y solo de
+  empresa), PG-9 y SOP-1e. Sin migración ni cambios de importes (`docs/modulos/diseno-planilla.md` §43.14, «Restos de los
+  pasos 1 a 3»).

@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { terminarConAutorizacion } from './soporte/devolucion-de-embargo.js';
 import { RUTA_DE_DESCUENTOS, crearDescuento, embargoDe } from './planilla-descuentos.soporte.js';
-import { crearPlanillaDeLaSemana } from './planilla-planillas.soporte.js';
+import { crearPlanillaDeLaSemana, semanaDeHoy } from './planilla-planillas.soporte.js';
 import {
   aprobar,
   autorizarDevolver,
@@ -19,9 +19,6 @@ import {
 import { avisosDe, herramientasDe, oficioCompleto } from './planilla-embargos-correcciones.soporte.js';
 
 const entorno = usarEntornoApi();
-
-/** La semana del escenario que cubre hoy: ahí entra la novedad de una devolución recién registrada. */
-const SEMANA_DE_HOY = Math.floor((Date.now() - Date.UTC(2026, 2, 2, 6)) / (7 * 86_400_000));
 
 const POSTERIORES = {
   clase: 'embargo_alimentos',
@@ -132,7 +129,7 @@ describe('con toda la devolución en una planilla sin aprobar', () => {
   beforeAll(async () => {
     frenada = await devolucionFrenada('Sin salir en planilla', 'en_planilla');
     const { cuenta, escenario } = frenada.base;
-    planillaId = (await crearPlanillaDeLaSemana(cuenta, escenario, SEMANA_DE_HOY)).id;
+    planillaId = (await crearPlanillaDeLaSemana(cuenta, escenario, semanaDeHoy())).id;
   });
 
   nadieLaSueltaSolo(() => frenada);

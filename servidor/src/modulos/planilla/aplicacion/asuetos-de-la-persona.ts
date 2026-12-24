@@ -1,3 +1,4 @@
+import { unoPorUno } from '../../core/compartido/aplicacion/concurrencia.js';
 import type { AsuetoDePlanilla } from '../dominio/asuetos-de-planilla.js';
 import { asuetosDeLaPersona } from '../dominio/asuetos-por-fiesta-local.js';
 import { tramoDeLaFecha } from '../dominio/calculo/contexto.js';
@@ -35,11 +36,9 @@ export async function asuetosConMinimo(
     periodo: conLosDiasPrevios(periodo),
     esMadre: persona.trabajador.esMadre,
   });
-  return Promise.all(
-    asuetos.map(async (asueto) => {
-      const actividad = tramoDeLaFecha(persona.tramos, asueto.fecha)?.condicion.actividad;
-      const minimo = await minimos.de({ actividad, departamento: persona.departamentoCodigo, fecha: asueto.fecha });
-      return { ...asueto, minimoDiario: minimo?.diario ?? null };
-    }),
-  );
+  return unoPorUno(asuetos, async (asueto) => {
+    const actividad = tramoDeLaFecha(persona.tramos, asueto.fecha)?.condicion.actividad;
+    const minimo = await minimos.de({ actividad, departamento: persona.departamentoCodigo, fecha: asueto.fecha });
+    return { ...asueto, minimoDiario: minimo?.diario ?? null };
+  });
 }

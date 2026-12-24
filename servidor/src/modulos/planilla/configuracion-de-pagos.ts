@@ -31,8 +31,10 @@ export const configuracionDePagos: DefinicionConfiguracion[] = [
       'Si el faltante de un retiro se puede cobrar al custodio como cuenta por cobrar a su tercero (por omisión sí). Con «no», el faltante solo se registra como pérdida no deducible. El cobro nunca se descuenta solo del salario: si el custodio es trabajador, el descuento va por las deducciones, con los topes del Código de Trabajo (arts. 97 y 99).',
     esquema: z.boolean(),
     predeterminado: true,
-    niveles: ['empresa', 'instalacion'],
+    // Apaga un control sobre el dinero de un retiro: es de cada empresa, con motivo y rastro (SOP-1b).
+    niveles: ['empresa'],
     publica: true,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'planilla.retiros.separacion_de_funciones',
