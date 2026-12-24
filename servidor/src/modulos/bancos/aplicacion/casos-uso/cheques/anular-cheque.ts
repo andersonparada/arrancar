@@ -168,6 +168,7 @@ export class AnularCheque {
   ): Promise<string> {
     const { reloj, reglas } = this.dependencias;
     const elegida = fecha ?? (await reloj.hoy(operador));
+    await reglas.exigirInversoEnPeriodoAbierto(operador, elegida);
     if (deLaApertura) await reglas.revisarElInversoDeApertura(operador, elegida);
     return elegida;
   }

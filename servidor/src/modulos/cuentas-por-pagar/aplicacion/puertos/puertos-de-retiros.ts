@@ -58,6 +58,7 @@ export interface PagoDelRetiro {
   fecha: string;
   montoCentavos: number;
   estado: EstadoDeUnPago;
+  fechaDeAnulacion: string | null;
 }
 
 /** Lo pagado en efectivo con el retiro y, de eso, lo pagado a cargos de activo fijo. */

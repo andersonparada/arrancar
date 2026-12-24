@@ -40,12 +40,14 @@ export class AnularMovimientoDeOrigen {
   }
 
   private async anular(operador: Operador, datos: Orden['datos']): Promise<void> {
-    const { origen, movimientoId, motivo, fecha, fechaExacta } = datos;
+    const { origen, movimientoId, motivo, fecha, fechaExacta, conInverso } = datos;
     const { consultas, anularCheque, anularMovimiento } = this.dependencias;
     const movimiento = await consultas.obtener(movimientoId);
     const rotulado = `Anulado desde ${nombreDelModulo(origen.modulo)}: ${motivo}`;
     const pedido = { motivo: rotulado, fecha, fechaExacta, pedidoPor: origen };
-    if (movimiento.chequeId) await anularCheque.ejecutar(operador, { ...pedido, chequeId: movimiento.chequeId });
-    else await anularMovimiento.ejecutar(operador, { ...pedido, movimientoId });
+    if (movimiento.chequeId) {
+      const conInversoSiempre = conInverso === true;
+      await anularCheque.ejecutar(operador, { ...pedido, chequeId: movimiento.chequeId, conInversoSiempre });
+    } else await anularMovimiento.ejecutar(operador, { ...pedido, movimientoId });
   }
 }

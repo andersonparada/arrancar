@@ -12,6 +12,8 @@ declare module './mediador.contratos.js' {
         fecha?: string;
         /** Bancos usa la `fecha` pedida o rechaza, sin aplicar `bancos.anulaciones.misma_fecha`. */
         fechaExacta?: true;
+        /** El cheque lleva inverso aunque su mes siga abierto: lo encadenado a él ya se deshizo en otro mes. */
+        conInverso?: true;
       };
       /** `fecha` es la del inverso; la del original si se anuló sin inverso. */
       respuesta: { forma: FormaDeAnulacion; inversoId: string | null; fecha: string };

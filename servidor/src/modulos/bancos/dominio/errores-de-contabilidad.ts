@@ -15,3 +15,31 @@ export class MovimientoEnPeriodoContableCerrado extends ReglaDeNegocioInfringida
     );
   }
 }
+
+const MESES = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+];
+
+/** Un mes cerrado no se toca: el inverso de una anulación lleva la fecha de un mes abierto (PL-CHQ-b). */
+export class InversoEnPeriodoContableCerrado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'inverso_en_periodo_contable_cerrado';
+
+  constructor(fecha: string) {
+    const [anio, mes] = fecha.split('-');
+    super(`${MESES[Number(mes) - 1]} de ${anio} ya está cerrado en Contabilidad. Use una fecha de un mes abierto.`, {
+      campo: 'fecha',
+      fecha,
+    });
+  }
+}

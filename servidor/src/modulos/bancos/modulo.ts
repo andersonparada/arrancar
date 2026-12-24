@@ -132,7 +132,7 @@ export const moduloBancos: DefinicionModulo = {
     definirConfiguracion({
       clave: 'bancos.anulaciones.misma_fecha',
       descripcion:
-        'El movimiento inverso de una anulación usa la fecha del original en vez de la fecha que escriba el usuario, mientras el mes del original no esté conciliado.',
+        'El movimiento inverso de una anulación usa la fecha del original en vez de la fecha que escriba el usuario, mientras el mes del original no esté conciliado ni cerrado en Contabilidad.',
       esquema: z.boolean(),
       predeterminado: false,
       ...CONTROL_DE_LA_EMPRESA,

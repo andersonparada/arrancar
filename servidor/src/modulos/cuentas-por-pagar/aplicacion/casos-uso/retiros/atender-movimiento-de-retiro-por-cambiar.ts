@@ -1,4 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import {
+  exigirNoAntesDeSusPagos,
+  RetiroAnuladoAntesQueSusPagos,
+} from '../../../../core/compartido/dominio/anulaciones-encadenadas.js';
 import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import { MovimientoDeUnRetiro } from '../../../dominio/errores-de-retiros.js';
@@ -50,11 +54,21 @@ export class AtenderMovimientoDeRetiroPorCambiar {
   private async anular(operador: Operador, retiro: RetiroDeEfectivo, aviso: AvisoDeMovimientoPorCambiar) {
     if (retiro.estado === 'anulado') return [];
     await this.anulador.revisar(retiro);
+    await this.exigirFormaDeAnular(retiro.id, aviso);
     return this.anulador.anular(operador, retiro, {
       motivo: aviso.motivo ?? 'Anulado desde Bancos',
       enBancos: aviso.formaDeAnulacion ?? 'sin_inverso',
       fechaDelInverso: aviso.fecha,
     });
+  }
+
+  /** Bancos no puede anular sin inverso, ni con fecha anterior, el retiro con pagos deshechos en otro mes (PL-CHQ-b). */
+  private async exigirFormaDeAnular(retiroId: string, aviso: AvisoDeMovimientoPorCambiar): Promise<void> {
+    const ultima = await this.anulador.anulacionDePagosEnOtroMes(retiroId);
+    if (ultima === null) return;
+    const sinInverso = aviso.formaDeAnulacion !== 'con_inverso';
+    if (sinInverso || !aviso.fecha) throw new RetiroAnuladoAntesQueSusPagos(ultima);
+    exigirNoAntesDeSusPagos(aviso.fecha, ultima);
   }
 
   private async reabrir(operador: Operador, retiro: RetiroDeEfectivo, aviso: AvisoDeMovimientoPorCambiar) {
