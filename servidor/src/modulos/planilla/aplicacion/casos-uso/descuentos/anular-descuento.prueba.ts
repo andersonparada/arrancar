@@ -1,3 +1,4 @@
+import { sinSegundaPersona } from '../embargos/solicitudes-en-memoria.soporte.js';
 import { describe, expect, it } from 'vitest';
 import { ReglaDeNegocioInfringida } from '../../../../core/compartido/dominio/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
@@ -42,12 +43,14 @@ function armar(
     unidadDeTrabajo: { ejecutar: (_: Operador, accion: () => Promise<unknown>) => accion() },
     auditoria: { registrar: async (entrada: { accion: string }) => void guardados.push(entrada.accion) },
     descuentos: {
-      bloquear: async () => ({ anular: () => undefined }) as unknown as DescuentoProgramado,
+      bloquear: async () =>
+        ({ anular: () => undefined, instantanea: () => ({ clase: 'anticipo' }) }) as unknown as DescuentoProgramado,
       guardar: async () => undefined,
     },
     consultas: { obtener: async () => ({ ...dto, ...estado.descuento }), tieneAplicaciones: async () => false },
     condonaciones: { hayDe: async () => estado.condonado ?? false },
     entregas: { vigenteDe: async () => null },
+    solicitudes: sinSegundaPersona(),
     bancos: { anularMovimiento: bancos },
     reloj: { hoy: async () => '2026-12-15' },
     periodos: { estadoDe: async () => ({ abierta: true, primerDiaAbierto: null, definitiva: false }) },

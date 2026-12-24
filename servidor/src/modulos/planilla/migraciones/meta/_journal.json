@@ -897,6 +897,34 @@
       "when": 1798091642191,
       "tag": "0127_pl_prov_cifra_de_indemnizacion",
       "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1798120302982,
+      "tag": "0128_pl_emb_1_tablas",
+      "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1798120309878,
+      "tag": "0129_pl_emb_1_protecciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1798121658631,
+      "tag": "0130_pl_emb_1_devoluciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1798123155853,
+      "tag": "0131_pl_emb_1_segunda_persona",
+      "breakpoints": true
     }
   ]
 }

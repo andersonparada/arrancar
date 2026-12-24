@@ -1,5 +1,6 @@
 import { RESTRICCIONES_DE_CUADRILLAS } from './restricciones-de-cuadrillas.js';
 import { RESTRICCIONES_DE_DIAS_DE_CUADRILLA } from './restricciones-de-dias-de-cuadrilla.js';
+import { RESTRICCIONES_DE_EMBARGOS } from './restricciones-de-embargos.js';
 import { RESTRICCIONES_DE_LABORES } from './restricciones-de-labores.js';
 import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
 
@@ -42,6 +43,7 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   ...RESTRICCIONES_DE_CUADRILLAS,
   ...RESTRICCIONES_DE_DIAS_DE_CUADRILLA,
   ...RESTRICCIONES_DE_LABORES,
+  ...RESTRICCIONES_DE_EMBARGOS,
   'planilla.parametros_legales': SOLO_AGREGAR,
   'planilla.salarios_minimos': SOLO_AGREGAR,
   'planilla.circunscripciones': SOLO_AGREGAR,

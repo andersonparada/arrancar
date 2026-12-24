@@ -29,6 +29,7 @@ import { AnularCondonacion } from '../aplicacion/casos-uso/descuentos/anular-con
 import { ListarCondonaciones } from '../aplicacion/casos-uso/descuentos/listar-condonaciones.js';
 import { PagarAnticipo } from '../aplicacion/casos-uso/descuentos/pagar-anticipo.js';
 import { TerminarDescuento } from '../aplicacion/casos-uso/descuentos/terminar-descuento.js';
+import { segundaPersonaDeEmbargos } from './solicitudes-de-embargo.js';
 import { intercambioDeDescuentos } from './descuentos-excel.js';
 import { DescuentosControlador } from '../http/descuentos.controlador.js';
 import { SembrarConceptosDeLey } from '../aplicacion/casos-uso/conceptos/sembrar-conceptos-de-ley.js';
@@ -46,6 +47,7 @@ import { PoliticasDeAnticiposEnConfiguracion } from '../infraestructura/politica
 import { RepositorioDeAbonosDrizzle } from '../infraestructura/persistencia/repositorio-de-abonos.drizzle.js';
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
 import { RepositorioDeEntregasDrizzle } from '../infraestructura/persistencia/repositorio-de-entregas.drizzle.js';
+import { ConsultasDeDevolucionesDrizzle } from '../infraestructura/persistencia/consultas-de-devoluciones.drizzle.js';
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 
 type ConBancos = ReturnType<typeof dependenciasDeDescuentos>['conBancos'];
@@ -65,6 +67,7 @@ function novedadesDeDescuentos(reloj: Reloj) {
 function dependenciasDeDescuentos() {
   const compartidas = dependenciasCompartidas();
   const comunes = {
+    ...segundaPersonaDeEmbargos(compartidas.auditoria),
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
     auditoria: compartidas.auditoria,
     descuentos: new RepositorioDeDescuentosDrizzle(),
@@ -114,7 +117,11 @@ function rutasDeLosDescuentos(comunes: Comunes, conBancos: ConBancos) {
 
 /** Los abonos usan lo mismo que los anticipos de Bancos (solo preguntan si está activo), el reloj y los períodos. */
 function controladorDeAbonos(conBancos: ConBancos) {
-  const dependencias = { ...conBancos, abonos: new RepositorioDeAbonosDrizzle() };
+  const dependencias = {
+    ...conBancos,
+    abonos: new RepositorioDeAbonosDrizzle(),
+    devoluciones: new ConsultasDeDevolucionesDrizzle(),
+  };
   return new AbonosControlador({
     listar: new ListarAbonos(dependencias),
     registrar: new RegistrarAbono(dependencias),

@@ -22,6 +22,8 @@ import {
   recibosDe,
 } from './planilla-descuentos.soporte.js';
 
+import { autorizarDevolucion, crearAutorizador } from './soporte/devolucion-de-embargo.js';
+
 const entorno = usarEntornoApi();
 const FUENTE = 'Acuerdo de reintegros y deudas';
 const BORRAR_CIFRA = `delete from planilla.parametros_legales where fuente = '${FUENTE}'`;
@@ -177,6 +179,8 @@ describe('el reintegro pagado en una planilla aprobada', () => {
     const primera = await planillaConDias(cuenta, { escenario, semana: 0 });
     await calcular(primera);
     await aprobar(primera);
+    const autoriza = await crearAutorizador(entorno, cuenta);
+    await autorizarDevolucion({ solicita: cuenta.propietario, autoriza }, embargo.id, '30.00');
     const embargoDelReintegro = await pedir(`${RUTA}/${embargo.id}/reintegros`, {
       monto: '30.00',
       motivo: 'El juzgado levantó el embargo antes del corte',

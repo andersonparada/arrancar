@@ -6,6 +6,7 @@ import type { AbonoRegistrado } from '../../../dominio/abonos/abono.js';
 import { ReintegroInvalido } from '../../../dominio/abonos/errores-de-abono.js';
 import { validarReintegro } from '../../../dominio/abonos/reintegro.js';
 import { maximoDe } from './maximo-del-descuento.js';
+import { autorizacionDelReintegro } from './devolucion-de-embargo.js';
 import { aAbonoDto } from '../../dto/abono.dto.js';
 import { esVisible, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { SolicitudDeReintegro } from '../../dto/reintegro.dto.js';
@@ -37,7 +38,15 @@ function montoDelReintegro(texto: string): number {
 
 type DatosDelReintegro = Pick<
   AbonoRegistrado,
-  'id' | 'descuentoId' | 'fecha' | 'montoCentavos' | 'motivo' | 'forma' | 'movimientoId' | 'novedadId'
+  | 'id'
+  | 'descuentoId'
+  | 'autorizacionId'
+  | 'fecha'
+  | 'montoCentavos'
+  | 'motivo'
+  | 'forma'
+  | 'movimientoId'
+  | 'novedadId'
 >;
 
 const reintegroNuevo = (operador: Operador, datos: DatosDelReintegro): AbonoRegistrado => ({
@@ -62,13 +71,13 @@ export class RegistrarReintegro {
   constructor(private readonly dependencias: DependenciasDeReintegros) {}
 
   /**
-   * Devuelve al trabajador lo que se le descontó de más de cualquier descuento (§37.4; en un embargo lo devuelve el patrono y
-   * no el juzgado). No es un descuento negativo ni salario: sube el saldo, se paga con la siguiente planilla o por Bancos y
+   * Devuelve al trabajador lo que se le descontó de más de un descuento (§37.4). Lo retenido de un embargo solo sale con una
+   * devolución autorizada por otra persona y por su monto (§43.7), nunca por cheque. No es un descuento negativo ni salario: sube el saldo, se paga con la siguiente planilla o por Bancos y
    * nunca devuelve la cuota del IGSS ni el ISR. Queda en la auditoría como `pagar` del descuento y publica
    * `planilla.reintegro_registrado`.
    * @throws MontosSinPermiso, RecursoNoEncontrado (también un embargo sin ver embargos), ReintegroInvalido,
    *   ReintegroExcedeLoDescontado, ReintegroSinMedio,
-   *   ReintegroRequiereAprobacion, ReintegroSinAprobacionPendiente, FechaDePagoInvalida, PeriodoContableCerrado y lo que rechace Bancos.
+   *   ReintegroRequiereAprobacion, ReintegroSinAprobacionPendiente, FechaDePagoInvalida, lo de `elegirDevolucion`, PeriodoContableCerrado y lo que rechace Bancos.
    */
   ejecutar(operador: Operador, datos: Datos) {
     exigirPermisosDeEscritura(datos.vista, false);
@@ -77,6 +86,7 @@ export class RegistrarReintegro {
 
   private async registrar(operador: Operador, { descuentoId, solicitud, vista, puedePagar }: Datos) {
     const { descuentos, consultas, abonos } = this.dependencias;
+    await this.dependencias.devoluciones.bloquear(descuentoId);
     const descuento = await descuentoBloqueado(descuentos, descuentoId);
     const antes = await consultas.obtener(descuentoId);
     if (!esVisible(antes, vista)) throw new RecursoNoEncontrado('El descuento');
@@ -107,14 +117,22 @@ export class RegistrarReintegro {
     const { antes, solicitud } = datos;
     const montoCentavos = montoDelReintegro(solicitud.monto);
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
+    const autorizacionId = await autorizacionDelReintegro(this.dependencias.devoluciones, {
+      antes,
+      montoCentavos,
+      usuarioId: operador.usuarioId,
+      forma: solicitud.forma,
+    });
+    // El máximo de un embargo es lo autorizado, ya revisado; el de lo demás, lo descontado.
     const motivo = validarReintegro(
       { montoCentavos, fecha, motivo: solicitud.motivo, condonado: antes.condonado },
-      maximoDe(antes),
+      autorizacionId ? montoCentavos : maximoDe(antes),
     );
     const reintegroId = Identificador.nuevo().valor;
     const pedido = { antes, solicitud, reintegroId, montoCentavos, fecha, puedePagar: datos.puedePagar ?? false };
     const { avisos, registraYPaga = false, ...pago } = await pagarElReintegro(this.dependencias, operador, pedido);
-    const datosDelAbono = { ...pago, id: reintegroId, descuentoId: antes.id, fecha, montoCentavos, motivo };
+    const delDescuento = { id: reintegroId, descuentoId: antes.id, autorizacionId };
+    const datosDelAbono = { ...pago, ...delDescuento, fecha, montoCentavos, motivo };
     return { ...conSuPago(reintegroNuevo(operador, datosDelAbono), operador), avisos, registraYPaga };
   }
 

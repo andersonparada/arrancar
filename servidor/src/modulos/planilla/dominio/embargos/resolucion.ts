@@ -1,0 +1,55 @@
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import type { DestinoDeLoRetenido, Firmeza, TipoDeResolucion } from './datos-de-autorizacion.js';
+import { ResolucionInvalida } from './errores-de-embargo.js';
+
+/** Lo que se escribe de una resolución del juzgado (`diseno-planilla.md` §43.3 b). */
+export interface DatosDeResolucion {
+  tipo: TipoDeResolucion;
+  /** Nulo si la resolución no trae número. */
+  numero: string | null;
+  fecha: string;
+  recibidaEl: string;
+  recibidaPor: string;
+  dejaDeRetenerDesde: string | null;
+  destinoDeLoRetenido: DestinoDeLoRetenido | null;
+  firmeza: Firmeza | null;
+  montoAlcanzado: string | null;
+  notas: string | null;
+}
+
+/** Lo que cada tipo dice: cada fila es una regla y su mensaje. */
+function exigirLoDelTipo(datos: DatosDeResolucion): void {
+  const esLevantamiento = datos.tipo === 'levantamiento';
+  const conDestino = esLevantamiento || datos.tipo === 'sobre_lo_retenido';
+  const reglas: [boolean, string][] = [
+    [esLevantamiento !== (datos.firmeza !== null), 'Indique la firmeza solo en un levantamiento.'],
+    [conDestino !== (datos.destinoDeLoRetenido !== null), 'Indique qué se hace con lo retenido solo donde se dice.'],
+    [
+      datos.tipo === 'sobre_lo_retenido' && datos.destinoDeLoRetenido === 'no_lo_dice',
+      'Esta resolución responde qué hacer con lo retenido.',
+    ],
+    [
+      datos.montoAlcanzado !== null && (datos.tipo !== 'no_pagar' || aCentavos(datos.montoAlcanzado) <= 0),
+      'El monto alcanzado es mayor que cero y solo va en una orden de no pagar.',
+    ],
+  ];
+  const falla = reglas.find(([incumple]) => incumple);
+  if (falla) throw new ResolucionInvalida(falla[1]);
+}
+
+/**
+ * La resolución lista para guardar. En un levantamiento, sin fecha se deja de retener desde que se recibió.
+ * @throws ResolucionInvalida
+ */
+export function resolucionValida(datos: DatosDeResolucion, hoy: string): DatosDeResolucion {
+  if (datos.fecha > datos.recibidaEl || datos.recibidaEl > hoy) {
+    throw new ResolucionInvalida('La fecha no puede ser posterior a la recepción, ni la recepción futura.');
+  }
+  exigirLoDelTipo(datos);
+  const desde = datos.tipo === 'levantamiento' ? (datos.dejaDeRetenerDesde ?? datos.recibidaEl) : null;
+  return { ...datos, dejaDeRetenerDesde: desde };
+}
+
+/** ¿Esta resolución ordena devolverle al trabajador lo retenido? */
+export const ordenaDevolver = (datos: Pick<DatosDeResolucion, 'destinoDeLoRetenido'>): boolean =>
+  datos.destinoDeLoRetenido === 'devolver_al_trabajador';

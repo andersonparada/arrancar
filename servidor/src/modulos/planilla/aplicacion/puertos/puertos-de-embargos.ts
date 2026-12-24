@@ -1,0 +1,101 @@
+import type {
+  CambioAutorizado,
+  EstadoDeAutorizacion,
+  TipoDeAutorizacion,
+} from '../../dominio/embargos/datos-de-autorizacion.js';
+import type { DevolucionAutorizada } from '../../dominio/embargos/devolucion.js';
+import type { DatosDeResolucion } from '../../dominio/embargos/resolucion.js';
+
+/** Lo que se mide para devolver lo retenido de un embargo. La base repite estas medidas al escribir. */
+export interface ConsultasDeDevoluciones {
+  /** El candado de las retenciones (§43.4): la persona, la orden y sus recibos, en ese orden. */
+  bloquear(descuentoId: string): Promise<void>;
+  /** Las devoluciones autorizadas de la orden, con lo que les queda por reintegrar. */
+  autorizadas(descuentoId: string): Promise<DevolucionAutorizada[]>;
+  autorizada(autorizacionId: string): Promise<DevolucionAutorizada | null>;
+  /** Lo que hoy se puede devolver, en centavos, sin contar el reintegro `sinReintegroId`. */
+  devolvible(descuentoId: string, sinReintegroId?: string | null): Promise<number>;
+}
+
+/** La ubicación de la orden, que sus resoluciones y autorizaciones copian. */
+export interface UbicacionDeOrden {
+  empresaId: string;
+  descuentoId: string;
+  localidadId: string;
+  grupoDePagoId: string;
+}
+
+export interface ResolucionRegistrada extends DatosDeResolucion {
+  id: string;
+  descuentoId: string;
+  anulada: boolean;
+  /** Las órdenes que nombra, además de la de su ficha. */
+  otrasOrdenes: { descuentoId: string; favorecida: boolean }[];
+}
+
+export interface RepositorioDeResoluciones {
+  agregar(resolucion: ResolucionRegistrada, ubicaciones: readonly UbicacionDeOrden[]): Promise<void>;
+  /** Con la fila bloqueada hasta el final de la transacción. */
+  bloquear(resolucionId: string): Promise<ResolucionRegistrada | null>;
+  anular(resolucionId: string, motivo: string): Promise<void>;
+}
+
+export interface AutorizacionDeEmbargo {
+  id: string;
+  descuentoId: string;
+  tipo: TipoDeAutorizacion;
+  resolucionId: string | null;
+  monto: string | null;
+  /** El dato de antes y el que se pide; solo en lo que cambia datos. */
+  cambio: CambioAutorizado | null;
+  /** La devolución o liberación que se pide retirar. */
+  dejaSinEfectoAId: string | null;
+  motivo: string;
+  estado: EstadoDeAutorizacion;
+  solicitadaPor: string;
+  solicitadaEn: string;
+  resueltaPor: string | null;
+  resueltaEn: string | null;
+  motivoDeResolucion: string | null;
+}
+
+export interface NuevaSolicitud extends UbicacionDeOrden {
+  id: string;
+  tipo: TipoDeAutorizacion;
+  motivo: string;
+  resolucionId?: string | null;
+  monto?: string | null;
+  cambio?: CambioAutorizado | null;
+  dejaSinEfectoAId?: string | null;
+}
+
+export interface RepositorioDeAutorizaciones {
+  solicitar(solicitud: NuevaSolicitud): Promise<void>;
+  obtener(autorizacionId: string): Promise<AutorizacionDeEmbargo | null>;
+  listar(estado: EstadoDeAutorizacion | null): Promise<AutorizacionDeEmbargo[]>;
+  /** Autorizada, rechazada o retirada: quién y cuándo los pone la base. */
+  resolver(autorizacionId: string, datos: { estado: EstadoDeAutorizacion; motivo: string | null }): Promise<void>;
+  dejarSinEfecto(autorizacionId: string): Promise<void>;
+  /** ¿Hay una solicitud de ese tipo para la orden esperando respuesta? */
+  hayPendiente(descuentoId: string, tipo: TipoDeAutorizacion): Promise<boolean>;
+}
+
+/** Columnas del descuento con los nombres de la base, como las guarda una solicitud. */
+export type ColumnasDeLaOrden = Record<string, unknown>;
+
+/**
+ * Lo que la base dice de la segunda persona sobre un embargo (§43.3 c): es la misma regla que sus disparadores, así que
+ * el caso de uso no la repite.
+ */
+export interface ReglasDeSegundaPersona {
+  /** El candado de las retenciones (§43.4), antes de bloquear la fila del descuento. */
+  bloquear(descuentoId: string): Promise<void>;
+  /** Qué autorizaciones pide dejar la orden con esas columnas; vacío si se hace directo. */
+  tiposPorAutorizar(descuentoId: string, nuevo: ColumnasDeLaOrden): Promise<TipoDeAutorizacion[]>;
+  /** ¿Queda antes que otra que todavía cuenta? */
+  necesitaAltaAnterior(descuentoId: string): Promise<boolean>;
+  /** ¿Siguen valiendo lo que decía la solicitud? */
+  siguenIguales(descuentoId: string, anterior: ColumnasDeLaOrden): Promise<boolean>;
+  /** Escribe las columnas autorizadas; la base vuelve a comparar. */
+  aplicar(descuentoId: string, nuevo: ColumnasDeLaOrden): Promise<void>;
+}

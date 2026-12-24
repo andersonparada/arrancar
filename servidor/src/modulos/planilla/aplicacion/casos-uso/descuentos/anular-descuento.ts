@@ -6,12 +6,6 @@ import { ReglaDeNegocioInfringida } from '../../../../core/compartido/dominio/er
 import { RecursoEnUso } from '../../../../core/compartido/aplicacion/errores.js';
 import { DescuentoConAplicaciones, DescuentoInvalido } from '../../../dominio/errores-de-descuento.js';
 import { ReintegroPorPagarPendiente } from '../../../dominio/errores-de-reintegro-pendiente.js';
-import {
-  AnticipoConAbonos,
-  AnticipoConCondonacion,
-  AnticipoConReintegros,
-} from '../../../dominio/errores-de-entrega.js';
-import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { proyectarDescuento, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import { registrarCondonacion, type DependenciasDeCondonacion } from './registrar-condonacion.js';
@@ -39,7 +33,9 @@ import type { DescuentoProgramado } from '../../../dominio/descuento-programado.
 import { informarAnulacionDeDeuda, type DependenciasDeDeudaPorDanos } from './deuda-por-danos.js';
 import { AnticipoSinReversaEnBancos } from './errores-de-anticipos.js';
 import { publicarAnticipoAnulado } from './eventos-de-anticipos.js';
+import { cierrePorAutorizar, type DependenciasDeCierrePorAutorizar } from './cierre-por-autorizar.js';
 import { hayReintegroPorPagar } from './reintegro-pendiente.js';
+import { exigirEntregaReversible, marcarSiNoLoEsta } from './entrega-reversible.js';
 import {
   descuentoBloqueado,
   exigirPermisosDeCierre,
@@ -50,7 +46,8 @@ import {
 /** Lo que anular necesita además de lo común: Bancos, los períodos y el registro de la condonación. */
 export type DependenciasDeAnulacion = DependenciasDeDescuentos &
   DependenciasDeCondonacion &
-  DependenciasDeDeudaPorDanos & {
+  DependenciasDeDeudaPorDanos &
+  DependenciasDeCierrePorAutorizar & {
     bancos: Pick<OrdenesABancos, 'anularMovimiento' | 'cuentaDelMovimiento' | 'estaActivo'>;
     periodos: PeriodosContables;
     politicas: PoliticasDeAnticipos;
@@ -61,6 +58,7 @@ export type DependenciasDeAnulacion = DependenciasDeDescuentos &
 
 type Datos = RespuestaDeLaCaja & {
   descuentoId: string;
+  resolucionId?: string | null | undefined;
   motivo: string;
   vista: VistaDeDescuentos;
   causa?: CausaDeAnulacion | undefined;
@@ -75,26 +73,6 @@ interface Rastro {
   diferencia: number;
 }
 
-/**
- * Un anticipo pagado por Bancos se reversa entero: no puede tener abonos, reintegros ni condonaciones, o el saldo del
- * trabajador no quedaría en cero.
- */
-async function exigirEntregaReversible(
-  condonaciones: Pick<DependenciasDeAnulacion['condonaciones'], 'hayDe'>,
-  antes: DescuentoDto,
-): Promise<void> {
-  if (antes.clase !== 'anticipo' || antes.movimientoId === null) return;
-  if (aCentavos(antes.abonado ?? '0') > 0) throw new AnticipoConAbonos();
-  if (aCentavos(antes.reintegrado ?? '0') > 0) throw new AnticipoConReintegros();
-  if (await condonaciones.hayDe(antes.id)) throw new AnticipoConCondonacion();
-}
-
-/** La deuda anulada por error solo lleva la marca; la del anticipo ya trae lo que pasó con el dinero. */
-function marcarSiNoLoEsta(descuento: DescuentoProgramado): void {
-  if (descuento.instantanea().porError) return;
-  descuento.marcarErrorDeRegistro({ dineroDeLaCaja: null, corregidoEnDescuentoId: null });
-}
-
 export class AnularDescuento {
   constructor(private readonly dependencias: DependenciasDeAnulacion) {}
 
@@ -106,7 +84,8 @@ export class AnularDescuento {
    * separación de funciones, entrada `cerrar` con el saldo condonado y registro de la condonación). En una deuda con el
    * patrono se elige si se registró por error (no condona, no crea novedades; una deuda por daños publica
    * `planilla.deuda_anulada` para reversar sus partidas) o si se le perdona. Solo la reversión en Bancos publica
-   * `planilla.anticipo_anulado`; queda en la auditoría como `anular`, con el descuento como estaba.
+   * `planilla.anticipo_anulado`; queda en la auditoría como `anular`, con el descuento como estaba. Un embargo con otra
+   * orden vigente o dinero sin entregar queda solicitado para que otra persona lo autorice (PL-EMB, §43.6).
    * @throws DescuentoInvalido si falta el motivo; CausaDeAnulacionObligatoria, RegistroPorErrorConMovimientos,
    *   MontosSinPermiso, AnticiposSinPermiso, CondonarSinPermiso,
    *   QuienRegistroOPagoNoCondona, AnticipoSinReversaEnBancos, DescuentoConAplicaciones, AnticipoConAbonos,
@@ -123,11 +102,10 @@ export class AnularDescuento {
   private async anular(operador: Operador, datos: Datos) {
     const { descuentos, consultas } = this.dependencias;
     const { descuentoId, motivo, vista } = datos;
-    const descuento = await descuentoBloqueado(descuentos, descuentoId);
-    const antes = await consultas.obtener(descuentoId);
-    await exigirSinAsignar(this.dependencias.entregas, descuentoId);
-    exigirPermisosDeCierre(vista, antes, true);
+    const { descuento, antes } = await this.leerBloqueado(datos);
     await this.marcarAnulado(operador, { datos, antes, descuento });
+    const porAutorizar = await cierrePorAutorizar(this.dependencias, { descuento, motivo });
+    if (porAutorizar.length > 0) return { ...proyectarDescuento(antes, vista), advertencias: porAutorizar };
     const porError = esPorErrorDeRegistro(antes, datos.causa);
     const advertencias = porError
       ? await revisarAnulacionPorError(this.dependencias, { operador, antes, vista })
@@ -143,6 +121,17 @@ export class AnularDescuento {
     if (porError) await informarAnulacionDeDeuda(this.dependencias, { operador, descuento: antes });
     await this.dejarRastro({ antes, motivo, condona, porError, diferencia: entrega.diferenciaEnCajaCentavos });
     return { ...proyectarDescuento(await consultas.obtener(descuentoId), vista), advertencias };
+  }
+
+  /** El descuento con su candado, si está libre de entregas y quien pide puede anularlo. */
+  private async leerBloqueado({ descuentoId, vista }: Datos) {
+    const { descuentos, consultas, solicitudes, entregas } = this.dependencias;
+    await solicitudes.reglas.bloquear(descuentoId);
+    const descuento = await descuentoBloqueado(descuentos, descuentoId);
+    const antes = await consultas.obtener(descuentoId);
+    await exigirSinAsignar(entregas, descuentoId);
+    exigirPermisosDeCierre(vista, antes, true);
+    return { descuento, antes };
   }
 
   /** Anula la entidad si nada de lo ya movido lo impide. */

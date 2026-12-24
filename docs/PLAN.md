@@ -8324,8 +8324,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   son obligatorios antes del primer cliente con Planilla. Solo documentos (`docs/modulos/diseno-planilla.md` §43). Corregido tras
   la revisión de `seguridad` y `contador-guatemala`: cambiar lo que pide una orden que compite también exige segunda persona, y
   la devolución se revisa otra vez al entregar el dinero. Tercera revisión: la segunda persona rige también entre alimentos y
-  comunes, toda retención para un tercero exige beneficiario y lo ya pagado al tercero no se puede reintegrar. Falta el
-  visto bueno de `seguridad`.
+  comunes, toda retención para un tercero exige beneficiario y lo ya pagado al tercero no se puede reintegrar. Cuarta revisión: una
+  orden sin confirmar también se frena a sí misma; unos alimentos posteriores frenan lo común ya retenido solo si lo alcanzan;
+  lo liberado lo paga cualquiera menos quien lo autorizó; y los pasos se reordenaron para que cada commit quede en verde. Falta
+  el visto bueno de `seguridad`.
 - **2026-12-24 — PL-CHQ-b (anulaciones entre dos meses).** El retiro cuyos pagos en efectivo se anularon en otro mes lleva
   inverso, así las dos partidas se deshacen en el mismo mes (Planilla y Cuentas por pagar). Un mes cerrado en Contabilidad
   no se toca: `bancos.anulaciones.misma_fecha` no usa su fecha y ningún inverso la admite. El aviso al apagar Contabilidad
@@ -8334,3 +8336,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (no se anula la planilla antes que un pago anulado en otro mes; el pago anulado sin inverso guarda su propia fecha) y
   el retiro de Cuentas por pagar y su liquidación reabierta en otro mes (se anula con inverso; migración
   `cuentas-por-pagar/0019`).
+- **2026-12-24 — PL-EMB-1, paso 1 (la base de los embargos).** Tablas del oficio, las resoluciones, las autorizaciones de
+  segunda persona y los informes al juzgado, con RLS por empresa, localidad y grupo, privilegios, disparadores y auditoría
+  permanente (migraciones `0128` y `0129` de Planilla). Todavía no cambia ningún caso de uso. **Faltan los pasos 2, 3a, 3b y
+  3c**; el diseño los une junto con el 1 (`docs/modulos/diseno-planilla.md` §43.14).
+- **2026-12-24 — PL-EMB-1, cierre del reintegro de embargos (parte de los pasos 3a y 3b).** Lo retenido de un embargo solo
+  vuelve al trabajador con una resolución que lo ordene, la autorización de otra persona y sin otra orden que alcance ese
+  dinero; ningún reintegro de una retención para un tercero pasa de lo retenido (migración `0130` de Planilla). Las
+  devoluciones se piden y autorizan por la API; no hay pantallas todavía. **Siguen faltando los pasos 2, el resto del 3a
+  (terminar, anular y corregir con segunda persona), el aviso al aprobar del 3b y el 3c**, así que PL-EMB-1 no está para unir
+  como paso completo (`docs/modulos/diseno-planilla.md` §43.14).
+- **2026-12-24 — PL-EMB-1, segunda persona sobre los embargos (paso 3a).** Terminar, anular, corregir lo que pide o las fechas
+  y registrar una orden anterior quedan por autorizar cuando hay otra orden que compite o dinero retenido (migración 0131), y al
+  aprobar la planilla se avisa del levantamiento pendiente. **Faltan el paso 2, lo del 3a que depende de él y las pantallas (3c):
+  PL-EMB-1 sigue sin estar para unir**; detalle en `docs/modulos/diseno-planilla.md` §43.14.

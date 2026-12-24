@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, date, index, jsonb, numeric, text, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, date, index, jsonb, numeric, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
@@ -78,6 +78,8 @@ export const lineasDeRecibo = esquemaPlanilla.table(
   },
   (t) => [
     ...llavesDeLineaDeRecibo(t),
+    /** Para las llaves de los pagos de retenciones, que copian la localidad y el grupo de la línea (PL-EMB). */
+    unique('lineas_de_recibo_alcance_unico').on(t.id, t.localidadId, t.grupoDePagoId, t.empresaId),
     index('lineas_de_recibo_recibo_idx').on(t.reciboId, t.localidadId, t.grupoDePagoId),
     index('lineas_de_recibo_descuento_idx')
       .on(t.descuentoProgramadoId)

@@ -20,6 +20,8 @@ import {
   exigirValesActivados,
   revisarAumentoDeDeuda,
 } from './avisos-de-descuento.js';
+import type { SolicitudesDeEmbargo } from '../embargos/solicitudes-de-embargo.js';
+import { dejarPorAutorizar } from './correccion-por-autorizar.js';
 import { exigirCambioDeSubtipo } from './cambio-de-subtipo.js';
 import { informarDeudaPorDanos, type DependenciasDeDeudaPorDanos } from './deuda-por-danos.js';
 import { registrarCondonacion, type DependenciasDeCondonacion } from './registrar-condonacion.js';
@@ -41,7 +43,11 @@ import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.j
 /** Lo que editar necesita además de lo común: la separación de funciones y el registro de la condonación, por si condona. */
 export type DependenciasDeEdicionDeDescuentos = DependenciasDeDescuentos &
   DependenciasDeCondonacion &
-  DependenciasDeDeudaPorDanos & { politicas: PoliticasDeAnticipos; entregas: RepositorioDeEntregas };
+  DependenciasDeDeudaPorDanos & {
+    solicitudes: SolicitudesDeEmbargo;
+    politicas: PoliticasDeAnticipos;
+    entregas: RepositorioDeEntregas;
+  };
 
 /** Lo ya cobrado: lo descontado en planillas aprobadas más los abonos menos los reintegros vigentes (centavos). */
 const cobradoDe = (descuento: DescuentoDto): number =>
@@ -55,6 +61,8 @@ type Datos = {
   vista: VistaDeDescuentos;
   motivo?: string | null | undefined;
 };
+
+const motivoDe = ({ motivo }: Datos): string => motivoValido(motivo ?? '') ?? '';
 
 export class EditarDescuento {
   constructor(private readonly dependencias: DependenciasDeEdicionDeDescuentos) {}
@@ -79,10 +87,8 @@ export class EditarDescuento {
 
   private async corregir(operador: Operador, datos: Datos): Promise<DescuentoDto & { advertencias: AvisoDePago[] }> {
     const { descuentoId, solicitud, vista } = datos;
-    const { descuentos, consultas } = this.dependencias;
-    const descuento = await descuentoBloqueado(descuentos, descuentoId);
-    await this.exigirEditable(operador, { descuento, solicitud });
-    const antes = await consultas.obtener(descuentoId);
+    const { descuentos, consultas, solicitudes } = this.dependencias;
+    const { descuento, escrito, antes } = await this.leerEditable(operador, datos);
     const deSubtipo = exigirCambioDeSubtipo(antes, solicitud, datos.motivo);
     const condonado = descuento.corregir(
       datosDeDescuento(solicitud, await conceptoDelDescuento(consultas, solicitud)),
@@ -90,14 +96,25 @@ export class EditarDescuento {
     );
     const advertencias = [...deSubtipo, ...(await this.revisar(operador, { ...datos, antes, condonado }))];
     descuento.ubicar(await this.ubicacion(solicitud, antes));
+    advertencias.push(...(await dejarPorAutorizar(solicitudes, { descuento, antes: escrito, motivo: datos.motivo })));
     await descuentos.guardar(descuento);
     const embargo = await this.avisosDeLaCorreccion(operador, antes);
     await this.informarElAumento(operador, { antes, solicitud });
     if (condonado > 0) await this.condonarLaDiferencia(operador, { antes, condonado, motivo: datos.motivo });
     const conMotivo = condonado > 0 || deSubtipo.length > 0;
-    const motivo = conMotivo ? (motivoValido(datos.motivo ?? '') ?? '') : embargo.motivo;
+    const motivo = conMotivo ? motivoDe(datos) : embargo.motivo;
     await this.dejarRastro({ antes, condonado, motivo });
     return this.ficha({ descuentoId, vista, advertencias: [...advertencias, ...embargo.avisos] });
+  }
+
+  /** El descuento con su candado, lo que tenía escrito y su ficha, si todavía se puede corregir. */
+  private async leerEditable(operador: Operador, { descuentoId, solicitud }: Datos) {
+    const { descuentos, consultas, solicitudes } = this.dependencias;
+    await solicitudes.reglas.bloquear(descuentoId);
+    const descuento = await descuentoBloqueado(descuentos, descuentoId);
+    const escrito = descuento.instantanea();
+    await this.exigirEditable(operador, { descuento, solicitud });
+    return { descuento, escrito, antes: await consultas.obtener(descuentoId) };
   }
 
   /** La respuesta de la corrección, con el aviso de documento repetido. */

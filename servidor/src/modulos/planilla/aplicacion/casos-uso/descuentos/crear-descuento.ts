@@ -7,6 +7,7 @@ import { DescuentoProgramado, type UbicacionDeDescuento } from '../../../dominio
 import { llevaPlazoMinimo } from '../../../dominio/plazo-del-descuento.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
+import type { SolicitudesDeEmbargo } from '../embargos/solicitudes-de-embargo.js';
 import { ubicacionDelDescuento, ubicacionDelEmbargo } from './ubicacion-del-descuento.js';
 import { avisosDelEmbargo } from './avisos-del-embargo.js';
 import {
@@ -38,6 +39,7 @@ export type DependenciasDeCreacionDeDescuentos = DependenciasDeDescuentos &
     politicas: Pick<PoliticasDeAnticipos, 'periodosMinimos' | 'diasDeInicioLejano' | 'valesDelPeriodo'>;
     reloj: Reloj;
     inicioContable: InicioContable;
+    solicitudes: SolicitudesDeEmbargo;
   };
 
 /** El descuento creado y, si hace falta, lo que quien lo registra debe tener presente. */
@@ -72,6 +74,7 @@ export class CrearDescuento {
     const hoy = await reloj.hoy(operador);
     const descuento = await this.armar(operador, { solicitud, hoy });
     await descuentos.agregar(descuento);
+    const porAutorizar = await this.pedirElAlta(descuento);
     const creado = await consultas.obtener(descuento.id.valor);
     const { avisos, motivo } = await avisosDelEmbargo(consultas, { orden: creado, hoy, revisarFiniquitos: true });
     await auditoria.registrar({
@@ -82,10 +85,22 @@ export class CrearDescuento {
       ...(motivo ? { motivo } : {}),
     });
     await this.informar(operador, creado);
+    const otros = await this.otrosAvisos(operador, creado);
+    return { ...proyectarDescuento(creado, vista), advertencias: [...porAutorizar, ...avisos, ...otros] };
+  }
+
+  private async otrosAvisos(operador: Operador, creado: DescuentoDto): Promise<AvisoDePago[]> {
     const lejano = await avisoDeInicioLejano(this.dependencias, operador, creado.fechaDeInicio);
-    const repetido = await avisoDeDocumentoRepetido(consultas, creado);
-    const carga = creado.fechaDeEntregaAnterior ? [AVISO_DE_CARGA_INICIAL] : [];
-    return { ...proyectarDescuento(creado, vista), advertencias: [...avisos, ...lejano, ...repetido, ...carga] };
+    const repetido = await avisoDeDocumentoRepetido(this.dependencias.consultas, creado);
+    return [...lejano, ...repetido, ...(creado.fechaDeEntregaAnterior ? [AVISO_DE_CARGA_INICIAL] : [])];
+  }
+
+  /** La fecha de un embargo anterior a otro la confirma otra persona. */
+  private async pedirElAlta(descuento: DescuentoProgramado) {
+    const { id, empresaId, localidadId, grupoDePagoId, clase } = descuento.instantanea();
+    if (!esEmbargo(clase)) return [];
+    const orden = { empresaId: empresaId.valor, descuentoId: id.valor, localidadId, grupoDePagoId };
+    return this.dependencias.solicitudes.altaAnterior(orden);
   }
 
   /** Lo que Contabilidad debe saber: la deuda por daños. El anticipo cargado como saldo entra en la apertura. */

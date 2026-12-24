@@ -57,6 +57,8 @@ const CAMPOS_PERSONALES = [
     'fechaDeAutorizacion',
     'juzgado',
     'expediente',
+    // Embargos (PL-EMB): quién recibió el oficio.
+    'recibidaPor',
   ].flatMap((campo) => [campo, campo.replace(/[A-Z]/g, (letra) => `_${letra.toLowerCase()}`)]),
 ];
 
@@ -70,6 +72,7 @@ const CAMPOS_DE_DINERO = [
   'montoEnCentavos',
   'centavos',
   'precio',
+  'montoAlcanzado',
 ];
 
 /** El campo en la raíz y hasta dos niveles adentro (un asterisco de pino cubre un solo nivel). */
