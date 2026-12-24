@@ -13,6 +13,7 @@ import type { ActivoExistente, ActivosExistentes } from '../../puertos/carga-ini
 import type { FechasAbiertas } from '../../puertos/asignaciones.js';
 import type { ConsultasParaCerrar } from '../../puertos/cierres.js';
 import type { AuxiliarDeCostos } from '../../puertos/labores.js';
+import type { ManoDeObraDePlanilla } from '../../puertos/mano-de-obra.js';
 import type { RepartosSinElCiclo } from '../../puertos/repartos.js';
 import type { ReferenciasDeAplicaciones } from '../../puertos/aplicaciones.js';
 import type { DevolucionesDeVariacion } from '../../puertos/devoluciones-de-variacion.js';
@@ -32,6 +33,7 @@ export interface DependenciasDeProduccion {
   auxiliar: AuxiliarDeCostos;
   costos: ConsultasParaCerrar;
   fechas: FechasAbiertas;
+  manoDeObra: ManoDeObraDePlanilla;
   activos: ActivosDePlantaciones;
   /** Lectura de los activos de Activos fijos: dice si el de una plantación ya existía al empezar (carga inicial). */
   activosExistentes: ActivosExistentes;

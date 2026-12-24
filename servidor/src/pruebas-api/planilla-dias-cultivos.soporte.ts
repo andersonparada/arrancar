@@ -6,6 +6,7 @@ import type { EntornoApi } from './soporte/entorno-api.js';
 import { crearBodega, entrada } from './soporte/escenario-de-kardex.js';
 import {
   RUTA_DE_CICLOS,
+  RUTA_DE_PLANTACIONES,
   crearParcelaSembrable,
   cuerpoDeCiclo,
   type EscenarioDeSiembras,
@@ -71,6 +72,36 @@ async function siembra({ cuenta, escenario }: dias.EscenarioDelDia) {
   return { cicloId, lotes };
 }
 
+/** Una plantación en formación en la finca del día, con su lote. */
+export async function nuevaPlantacion({ cuenta, escenario }: dias.EscenarioDelDia) {
+  const base = {
+    cuenta,
+    localidadId: escenario.localidadId,
+    tipoId: await tipoDeParcelaDePrueba(cuenta.propietario),
+  };
+  const parcelaId = await crearParcelaSembrable(base as EscenarioDeSiembras, {
+    codigo: 'P-1',
+    uso: 'cultivo_permanente',
+  });
+  const cultivo = {
+    nombre: 'Café',
+    clase: 'permanente',
+    tratamientoDeSiembra: 'plantacion',
+    mesesDeFormacion: 30,
+    activo: true,
+  };
+  const creada = await cuenta.propietario.post(RUTA_DE_PLANTACIONES, {
+    codigo: 'PL-1',
+    localidadId: escenario.localidadId,
+    cultivoId: await crear(cuenta, '/api/cultivos/cultivos', cultivo),
+    fechaDeSiembra: '2026-03-01',
+    plantas: 1000,
+    parcelas: [{ parcelaId, cantidad: '0.5', unidad: 'manzana' }],
+  });
+  expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
+  return { id: creada.cuerpo.id as string, cicloId: creada.cuerpo.cicloDeFormacionId as string };
+}
+
 /** Un tipo de labor de Cultivos, traído a Planilla como labor enlazada. */
 async function enlazarDeshije({ cuenta }: dias.EscenarioDelDia) {
   const rubroId = await crear(cuenta, '/api/cultivos/rubros', { nombre: 'Mano de obra', orden: 1, activo: true });
@@ -89,10 +120,14 @@ async function enlazarDeshije({ cuenta }: dias.EscenarioDelDia) {
   return { tipoId, deshije: labor.formas[0].id as string };
 }
 
-export async function prepararLaSiembra(entorno: EntornoApi, usuario: string): Promise<EscenarioConSiembra> {
+export async function prepararLaSiembra(
+  entorno: EntornoApi,
+  usuario: string,
+  modulos: string[] = [],
+): Promise<EscenarioConSiembra> {
   const dia = await dias.prepararElDia(entorno, `Siembra ${usuario}`, {
     usuario,
-    modulosAdemas: MODULOS_DE_CULTIVOS.filter((m) => m !== 'terceros'),
+    modulosAdemas: [...MODULOS_DE_CULTIVOS.filter((m) => m !== 'terceros'), ...modulos],
   });
   const cuadrillaId = await dias.nuevaCuadrilla(dia.cuenta, dia.escenario);
   return { ...dia, cuadrillaId, ...(await siembra(dia)), ...(await enlazarDeshije(dia)) };

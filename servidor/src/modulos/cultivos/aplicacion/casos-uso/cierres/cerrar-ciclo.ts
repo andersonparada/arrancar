@@ -2,14 +2,12 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import { exigirCuadreConElAuxiliar } from '../../../dominio/cuadre-de-la-liquidacion.js';
-import { FaltaLaManoDeObra } from '../../../dominio/errores-de-cierres.js';
-import { laboresSinPagar } from '../../../dominio/mano-de-obra-estimada.js';
-import type { ManoDeObraDePlanilla } from '../../puertos/mano-de-obra.js';
 import { ArticuloDeRentaSinResolver } from '../../../dominio/errores-de-ajuste-de-renta.js';
 import type { DesgloseDelCierre } from '../../../dominio/desglose-del-cierre.js';
 import { CicloCerrado } from '../../../dominio/eventos-de-cierres.js';
 import type { ResultadoDeCierreDto, SolicitudDeCierre, VistaDeCierres } from '../../dto/cierre.dto.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
+import { exigirManoDeObraCompleta } from '../mano-de-obra/exigir-mano-de-obra-completa.js';
 import { ajustesDeRentaDelCierre } from './eventos-de-ajuste-de-renta.js';
 import { ajustarEnInventarios, type AjusteEnInventarios } from './ajustar-en-inventarios.js';
 import { baseDeEventoDe, cierreParaVer, type DependenciasDeCierres } from './dependencias-de-cierres.js';
@@ -52,7 +50,7 @@ export class CerrarCiclo {
     const { cicloId, solicitud, vista } = entrada;
     const ciclo = await cicloExistente(this.dependencias.ciclos, cicloId);
     const anterior = await consultasDeCiclos.obtener(cicloId);
-    await exigirManoDeObraCompleta(this.dependencias.manoDeObra, operador, cicloId);
+    await exigirManoDeObraCompleta(this.dependencias.manoDeObra, operador, { cicloId, de: 'siembra' });
     const { verCostos } = vista;
     const preparado = await this.preparador.preparar(operador, { ciclo, solicitud, verCostos, alCerrar: true });
     exigirProductosResueltos(preparado);
@@ -117,12 +115,6 @@ export class CerrarCiclo {
     const ajustados = await ajustesDeRentaDelCierre(renta, operador, entrada);
     await publicadorDeEventos.publicar([...ajustados, new CicloCerrado(eventoDe(entrada.ciclo, entrada))]);
   }
-}
-
-/** Un ciclo no se cierra con labores de Planilla sin pagar (§10.3). */
-async function exigirManoDeObraCompleta(planilla: ManoDeObraDePlanilla, operador: Operador, cicloId: string) {
-  const pendientes = laboresSinPagar((await planilla.delCiclo(operador, cicloId)) ?? []);
-  if (pendientes > 0) throw new FaltaLaManoDeObra(pendientes);
 }
 
 /** La propuesta muestra lo pendiente; cerrar sin resolverlo se rechaza, antes de escribir nada. */

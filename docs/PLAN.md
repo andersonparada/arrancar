@@ -8162,5 +8162,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   como antes. Migraciones Cultivos `0073` y `0074`. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.9.
 - **2026-12-23 — Cultivos PL-DIA-8b (costo estimado de la mano de obra y cierre de la siembra; servidor).** El costo de la siembra trae
   aparte la mano de obra de «El día de la cuadrilla» aún sin planilla, con séptimo, bonificación y cargas, sin decir de quién es; una
-  siembra con esas labores no se cierra, y Planilla no se apaga mientras Cultivos tome de ella los jornales. Decisiones y pendientes en
+  siembra con esas labores no se cierra (ni una plantación con ellas en formación pasa a producción), y Planilla no se apaga mientras Cultivos tome de ella los jornales. Decisiones y pendientes en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.10.

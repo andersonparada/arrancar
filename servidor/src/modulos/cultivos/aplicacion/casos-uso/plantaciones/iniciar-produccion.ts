@@ -13,6 +13,7 @@ import type {
   ResultadoDeInicioDeProduccionDto,
   SolicitudDeInicioDeProduccion,
 } from '../../dto/plantacion.dto.js';
+import { exigirManoDeObraCompleta } from '../mano-de-obra/exigir-mano-de-obra-completa.js';
 import { plantacionExistente } from './dependencias-de-plantaciones.js';
 import {
   baseDeEventoDeProduccion,
@@ -56,6 +57,7 @@ export class IniciarProduccion {
    * @throws PlantacionFueraDeEstado si ya no está en formación.
    * @throws CicloNoAbierto si el ciclo de formación está anulado.
    * @throws FormacionConMovimientosPosteriores si hay labores, aplicaciones, cargos, asignaciones o cosechas de la formación posteriores a la fecha.
+   * @throws FaltaLaManoDeObra si la formación tiene labores de Planilla sin pagar: su costo no llegaría al activo.
    * @throws FormacionSinCosto si la formación no tiene saldo que capitalizar.
    * @throws FechaDeCierreCerrada, CicloInvalido según la fecha; y lo que responda Activos fijos.
    */
@@ -84,7 +86,7 @@ export class IniciarProduccion {
     return { plantacion: await consultasDePlantaciones.obtener(plantacionId), avisos };
   }
 
-  /** Que siga en formación, con su ciclo abierto y saldo que capitalizar, y la fecha del paso. */
+  /** Que siga en formación, con su ciclo abierto, completo y con saldo que capitalizar, y la fecha del paso. */
   private async comprobar(operador: Operador, entrada: { anterior: PlantacionDto; fecha: string | undefined }) {
     const { anterior } = entrada;
     if (anterior.estado !== 'en_formacion') throw new PlantacionFueraDeEstado('La plantación no está en formación.');
@@ -94,6 +96,8 @@ export class IniciarProduccion {
     const { costos } = this.dependencias;
     const posteriores = await costos.movimientosDespuesDe(ciclo.id.valor, fecha);
     if (posteriores.length > 0) throw new FormacionConMovimientosPosteriores({ fecha, movimientos: posteriores });
+    const formacion = { cicloId: ciclo.id.valor, de: 'plantación' } as const;
+    await exigirManoDeObraCompleta(this.dependencias.manoDeObra, operador, formacion);
     const saldo = (await costos.totales(ciclo.id.valor)).saldoCentavos;
     if (saldo <= 0) throw new FormacionSinCosto();
     return { ciclo, fecha, saldo };

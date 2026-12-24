@@ -4,7 +4,7 @@ import { anular, auditoriaDelDia, guardado } from './planilla-dias-corregir.sopo
 import * as dias from './planilla-dias.soporte.js';
 import { comoPropietario, funcionInterna } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { RUTA_DE_CICLOS } from './soporte/escenario-de-ciclos.js';
+import { RUTA_DE_CICLOS, RUTA_DE_PLANTACIONES } from './soporte/escenario-de-ciclos.js';
 
 const entorno = usarEntornoApi();
 let e: cultivos.EscenarioConSiembra;
@@ -31,7 +31,7 @@ async function factores(prestaciones: number, cuotas: number): Promise<void> {
 }
 
 beforeAll(async () => {
-  e = await cultivos.prepararLaSiembra(entorno, 'diaestimado');
+  e = await cultivos.prepararLaSiembra(entorno, 'diaestimado', ['activos-fijos']);
   await cultivos.jornalesDePlanilla();
 });
 
@@ -106,6 +106,33 @@ describe('el costo estimado de la mano de obra de una siembra', () => {
 
     expect(JSON.stringify(await auditoriaDelDia(diaId))).not.toMatch(/estimado/i);
     expect((await costos()).manoDeObraEstimada).toBeNull();
+  });
+});
+
+describe('pasar a producción una plantación con labores sin pagar', () => {
+  it('no pasa mientras su formación las tenga; sin ellas, siguen las demás reglas', async () => {
+    const plantacion = await cultivos.nuevaPlantacion(e);
+    const gente = e.gente.slice(4, 6);
+    const lugar = cultivos.enLaSiembra(plantacion.cicloId);
+    const cuerpo = dias.cuerpoDelDia(e.escenario, {
+      cuadrillaId: e.cuadrillaId,
+      fecha: '2026-05-13',
+      personas: gente.map((id) => dias.presente(id)),
+      tarjetas: [dias.tarjeta(e.deshije, gente, { lugar })],
+    });
+    const { diaId: delDia } = await guardado(e.cuenta.propietario, cuerpo);
+    const iniciar = () =>
+      e.cuenta.propietario.post(`${RUTA_DE_PLANTACIONES}/${plantacion.id}/iniciar-produccion`, { fecha: '2026-05-20' });
+
+    const detenido = await iniciar();
+    await anular(e.cuenta.propietario, delDia);
+    const despues = await iniciar();
+
+    expect(detenido.cuerpo.error).toMatchObject({
+      codigo: 'falta_la_mano_de_obra',
+      mensaje: 'A esta plantación le falta la mano de obra de 1 labor.',
+    });
+    expect(despues.cuerpo.error.codigo).toBe('formacion_sin_costo');
   });
 });
 

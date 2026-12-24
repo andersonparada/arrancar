@@ -1949,7 +1949,10 @@ Pendientes:
 - Los días guardados antes de la migración no tienen estimado y salen como incompletos.
 - El estimado queda como se guardó: cambiar la condición de la persona no lo recalcula.
 - El aviso «No incluye la mano de obra anotada en El día de la cuadrilla» de la rentabilidad (§10.3) no está hecho.
-- La propuesta de cierre no lo avisa antes, y pasar una plantación a producción o dividir un ciclo no revisan lo pendiente.
+- Pasar una plantación a producción también responde `falta_la_mano_de_obra` («A esta plantación le falta la mano de obra de 12
+  labores») si el ciclo de formación las tiene: sin eso el activo nacería sin ese costo.
+- La propuesta de cierre no lo avisa antes; dividir un ciclo y ligar una plantación a un activo existente (carga inicial) no
+  revisan lo pendiente.
 - PL-11b: dejar de contar lo aprobado y sumar al rechazo del cierre el séptimo sin aprobar (hoy todo renglón está pendiente, así
   que ya detiene).
 
