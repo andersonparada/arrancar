@@ -4,6 +4,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { CargaInicialAbierta, InicioInvalido } from '../../../dominio/errores.js';
 import type { InicioContable } from '../../../dominio/inicio.js';
 import type { InicioDto, SolicitudDeInicio } from '../../dto/inicio.dto.js';
+import type { AnulacionesResueltas } from '../../puertos/anulaciones-resueltas.js';
 import type { CargaInicial, EstadoDeLaCarga } from '../../puertos/carga-inicial.js';
 import type { RepositorioDeHechos } from '../../puertos/puertos-de-hechos.js';
 import type { RepositorioCuentas } from '../../puertos/repositorio-cuentas.js';
@@ -31,6 +32,7 @@ export interface DependenciasDeInicio {
   aperturas: AperturasDelInicio;
   marco: MarcoDelInicio;
   hechos: Pick<RepositorioDeHechos, 'reabrirLosSinPartida'>;
+  resueltas: AnulacionesResueltas;
 }
 
 /** El inicio como lo ve el usuario. */

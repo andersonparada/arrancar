@@ -7,6 +7,7 @@ import {
   type CuentaDelDesglose,
 } from '../../../dominio/apertura.js';
 import type { AperturaDeModuloDto, VistaPreviaDeAperturasDto } from '../../dto/apertura.dto.js';
+import { descripcionDeLaResuelta, REVISE_LO_RESUELTO } from '../../anulaciones-resueltas.js';
 import { avisoDeAperturaCancelada } from '../../revision-de-apertura.js';
 import { ArmadorDeLineasDeApertura } from './armador-de-lineas-de-apertura.js';
 import { aperturasDeLosModulos, type DependenciasDeApertura } from './dependencias-de-apertura.js';
@@ -70,8 +71,16 @@ export class VistaPreviaDeAperturas {
           hayPartidaDelContador: cuadre.hayPartidaDelContador,
         },
         sinEnlace: await armador.sinEnlace(aperturas.flatMap(({ lineas }) => lineas)),
+        resueltasAMano: await this.resueltas(),
       };
     });
+  }
+
+  private async resueltas(): Promise<VistaPreviaDeAperturasDto['resueltasAMano']> {
+    const inicio = await this.dependencias.inicios.obtener();
+    if (inicio?.tieneLaAperturaArmada) return { casos: [], aviso: null };
+    const casos = (await this.dependencias.resueltas.listar()).map(descripcionDeLaResuelta);
+    return { casos, aviso: casos.length > 0 ? REVISE_LO_RESUELTO : null };
   }
 
   /** Con la apertura armada no hay nada que perder al armar: no se avisa. */

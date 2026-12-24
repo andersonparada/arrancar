@@ -63,6 +63,7 @@ beforeEach(async () => {
     auditoria,
     aperturas,
     marco: { ejecutar: async () => {} },
+    resueltas: { listar: async () => [] },
     hechos: { reabrirLosSinPartida: async () => void pedidos.push('reabrir') },
   });
   await guardar({ caso: 'posterior' });

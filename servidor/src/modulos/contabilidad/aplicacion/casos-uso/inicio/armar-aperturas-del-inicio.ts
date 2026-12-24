@@ -2,6 +2,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { AperturasYaArmadas, CargaInicialAbierta } from '../../../dominio/errores.js';
 import type { InicioDto } from '../../dto/inicio.dto.js';
+import { exigirMotivoParaArmar } from '../apertura/exigir-motivo-para-armar.js';
 import { exigirInicioSegunLaCarga } from '../apertura/inicio-segun-la-carga.js';
 import { inicioADto, type DependenciasDeInicio } from './dependencias-de-inicio.js';
 
@@ -15,16 +16,16 @@ export class ArmarAperturasDelInicio {
   constructor(
     private readonly dependencias: Pick<
       DependenciasDeInicio,
-      'unidadDeTrabajo' | 'repositorio' | 'cargaInicial' | 'aperturas'
+      'unidadDeTrabajo' | 'repositorio' | 'cargaInicial' | 'aperturas' | 'resueltas' | 'auditoria'
     >,
   ) {}
 
   /**
    * @throws RecursoNoEncontrado si la contabilidad aún no se inició, CargaInicialAbierta si la carga sigue abierta,
    * AperturasYaArmadas si ya estaban armadas, InicioInvalido si la fecha del inicio ya no corresponde a la de la carga,
-   * AperturaSinEnlace si aún falta un enlace y los errores de `ArmarAperturas`.
+   * AperturaSinEnlace si aún falta un enlace, MotivoParaArmarRequerido y los errores de `ArmarAperturas`.
    */
-  ejecutar(operador: Operador): Promise<InicioDto> {
+  ejecutar(operador: Operador, motivo?: string | null): Promise<InicioDto> {
     const { unidadDeTrabajo, repositorio, cargaInicial, aperturas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const inicio = await repositorio.obtener('exclusivo');
@@ -33,6 +34,7 @@ export class ArmarAperturasDelInicio {
       if (!cerrada || !fechaDeInicio) throw new CargaInicialAbierta();
       if (inicio.tieneLaAperturaArmada) throw new AperturasYaArmadas();
       exigirInicioSegunLaCarga(inicio, fechaDeInicio);
+      await exigirMotivoParaArmar(this.dependencias, { inicio, motivo });
       await aperturas.armar.ejecutar(operador, inicio);
       return inicioADto(inicio);
     });

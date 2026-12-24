@@ -2,7 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { rutasDeIntercambio, type OpcionesDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import type { InicioControlador } from './inicio.controlador.js';
-import { esquemaInicio, esquemaVistaPrevia } from './inicio.esquemas-http.js';
+import { esquemaArmarAperturas, esquemaInicio, esquemaVistaPrevia } from './inicio.esquemas-http.js';
 
 const etiquetas = ['Contabilidad'];
 const RUTA = '/contabilidad/inicio';
@@ -32,7 +32,7 @@ export function rutasInicio(
       handler: controlador.guardar,
     });
     app.post(`${RUTA}/aperturas`, {
-      schema: { tags: etiquetas },
+      schema: { tags: etiquetas, body: esquemaArmarAperturas },
       preHandler: proteger({ permiso: 'contabilidad.inicio.editar' }),
       handler: controlador.armarAperturas,
     });

@@ -11,7 +11,13 @@ export const esquemaInicio = z.object({
   firmaRepresentante: textoOpcional(150),
   firmaContador: textoOpcional(150),
   registroDelContador: textoOpcional(30),
+  motivo: textoOpcional(300),
 });
+
+/** Sin cuerpo cuando no hay nada que justificar. */
+export const esquemaArmarAperturas = z.object({ motivo: textoOpcional(300) }).nullish();
+
+export type ArmadoSolicitado = z.infer<typeof esquemaArmarAperturas>;
 
 export type InicioSolicitado = z.infer<typeof esquemaInicio>;
 

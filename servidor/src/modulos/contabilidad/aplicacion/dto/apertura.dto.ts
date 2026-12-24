@@ -44,6 +44,8 @@ export interface VistaPreviaDeAperturasDto {
   };
   /** Los roles con saldos que aún no tienen cuenta enlazada (la puente incluida). */
   sinEnlace: string[];
+  /** Lo que se marcó como resuelto a mano y la apertura nueva puede repetir; con casos, armar pide motivo. */
+  resueltasAMano: { casos: string[]; aviso: string | null };
 }
 
 /** Una fila del Excel de la partida de apertura: la cuenta y el tercero ya salen resueltos de sus columnas. */

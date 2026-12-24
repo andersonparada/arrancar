@@ -73,6 +73,7 @@ export function rutasDeInicio() {
     aperturas: { armar, cancelar },
     marco: new FijarMarcoDelEjercicio(dependenciasDeMarcos()),
     hechos: apertura.hechos,
+    resueltas: apertura.resueltas,
   };
   const casos = {
     obtener: new ObtenerInicio(dependencias),
