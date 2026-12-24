@@ -21,10 +21,11 @@ function regla({ terminada = false, propietarioEn = [], dueno = false, accesoTot
     duenos: { esDuenoVigente: async () => dueno },
     propietarios: {
       estaTerminada: async () => terminada,
-      esPropietario: async (_usuario, cuentaId) => propietarioEn.includes(cuentaId),
+      soportePuedeRecuperar: async (_usuario, cuentaId) => propietarioEn.includes(cuentaId),
       tieneAccesoTotal: async () => accesoTotal,
       debeEstrenarAlguna: async () => false,
       terminarLasDelPropietario: async () => [],
+      anotarContrasenaDeLaEmpresa: async () => undefined,
     },
   });
 }
@@ -55,8 +56,8 @@ describe('poner la contraseña de otra persona', () => {
     for (const propietarioEn of [[soporte.cuentaId], ['otra']]) {
       await expect(regla({ propietarioEn }).revisar(soporte, enDosCuentas)).rejects.toThrow(UsuarioDeVariasCuentas);
     }
-    // Una cuenta que no se puede revisar no se da por buena.
-    await expect(enLasDos.revisar(soporte, { ...enDosCuentas, otras: [] })).rejects.toThrow(UsuarioDeVariasCuentas);
+    // Una cuenta que no se puede revisar no se da por buena, y se dice por qué.
+    await expect(enLasDos.revisar(soporte, { ...enDosCuentas, otras: [] })).rejects.toThrow(/inactiva/);
   });
 
   it('a la empresa el alta no la limita, salvo la contraseña de un dueño', async () => {

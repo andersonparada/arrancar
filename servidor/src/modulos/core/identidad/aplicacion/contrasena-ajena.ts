@@ -30,6 +30,9 @@ export class FaltaElMotivoDelRestablecimiento extends DatoInvalido {
 
 const SOLO_EMPLEADO_EN_OTRA =
   'Este usuario trabaja también en una cuenta donde no es propietario: soporte no le puede cambiar la contraseña.';
+const UNA_CUENTA_INACTIVA =
+  'Una de sus cuentas, o todas las empresas de esa cuenta, está inactiva: reactívela, recupere al usuario y vuelva a ' +
+  'inactivarla.';
 
 interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
@@ -54,8 +57,8 @@ export interface Restablecimiento {
 export type ClaseDeCambioAjeno = 'ajena' | 'recuperacion' | 'de_dueno_por_la_empresa';
 
 /**
- * Quién puede ponerle la contraseña a otro (SOP-1c). Después del alta, soporte solo recupera al propietario; a quien
- * trabaja en varias cuentas, solo si es propietario en todas. A un dueño que soporte no recupera le restablece la
+ * Quién puede ponerle la contraseña a otro (SOP-1c). Después del alta, soporte solo recupera a quien
+ * `soportePuedeRecuperar`; a quien trabaja en varias cuentas, solo si puede en todas. A un dueño que soporte no recupera le restablece la
  * contraseña quien tenga acceso total: siempre hay alguien que puede.
  */
 export class ContrasenaAjena {
@@ -88,18 +91,18 @@ export class ContrasenaAjena {
     { usuarioId, otrasCuentas, otras }: Restablecimiento,
   ): Promise<void> {
     const { propietarios, unidadDeTrabajo } = this.dependencias;
-    if (!(await propietarios.esPropietario(usuarioId, cuentaId))) {
+    if (!(await propietarios.soportePuedeRecuperar(usuarioId, cuentaId))) {
       if (otrasCuentas > 0) throw new UsuarioDeVariasCuentas(SOLO_EMPLEADO_EN_OTRA);
       throw new SoporteSoloRecuperaAlPropietario();
     }
-    // Una cuenta que no se puede revisar (inactiva) cuenta como una donde no es propietario.
-    if (otras.length !== otrasCuentas) throw new UsuarioDeVariasCuentas(SOLO_EMPLEADO_EN_OTRA);
     for (const otra of otras) {
-      const esPropietario = await unidadDeTrabajo.ejecutarEnOtraCuenta(otra, () =>
-        propietarios.esPropietario(usuarioId, otra.cuentaId),
+      const puede = await unidadDeTrabajo.ejecutarEnOtraCuenta(otra, () =>
+        propietarios.soportePuedeRecuperar(usuarioId, otra.cuentaId),
       );
-      if (!esPropietario) throw new UsuarioDeVariasCuentas(SOLO_EMPLEADO_EN_OTRA);
+      if (!puede) throw new UsuarioDeVariasCuentas(SOLO_EMPLEADO_EN_OTRA);
     }
+    // Una cuenta que no se puede revisar (inactiva) no se da por buena, y se dice que es por eso.
+    if (otras.length !== otrasCuentas) throw new UsuarioDeVariasCuentas(UNA_CUENTA_INACTIVA);
   }
 
   private async deLaEmpresa(operador: Operador, { usuarioId, motivo }: Restablecimiento): Promise<ClaseDeCambioAjeno> {
@@ -113,7 +116,7 @@ export class ContrasenaAjena {
     const { propietarios } = this.dependencias;
     return (
       (await propietarios.estaTerminada(cuentaId)) &&
-      !(await propietarios.esPropietario(duenoId, cuentaId)) &&
+      !(await propietarios.soportePuedeRecuperar(duenoId, cuentaId)) &&
       (await propietarios.tieneAccesoTotal(usuarioId, cuentaId))
     );
   }

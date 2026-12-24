@@ -37,7 +37,14 @@ import { UsuariosControlador } from './http/usuarios.controlador.js';
 import { rutasUsuarios } from './http/usuarios.rutas.js';
 import { CatalogoDeModulosEnRegistro } from './infraestructura/catalogo-de-modulos-en-registro.js';
 import { CatalogoDePermisosAsignablesEnRegistro } from './infraestructura/catalogo-de-permisos-asignables-en-registro.js';
-import { AvisoAlPropietarioPorCorreo } from './infraestructura/aviso-al-propietario.js';
+import { CorreoDeContrasenaEnBandeja } from './infraestructura/correo-de-contrasena.js';
+import { AvisosDeLaCuentaDrizzle } from './infraestructura/persistencia/avisos-de-la-cuenta.drizzle.js';
+import { PersonasDeLaCuentaDrizzle } from './infraestructura/persistencia/personas-de-la-cuenta.drizzle.js';
+import { AvisoALaCuenta } from './aplicacion/aviso-a-la-cuenta.js';
+import { EntenderAviso } from './aplicacion/casos-uso/entender-aviso.js';
+import { ListarAvisosDeLaCuenta } from './aplicacion/casos-uso/listar-avisos-de-la-cuenta.js';
+import { AvisosControlador } from './http/avisos.controlador.js';
+import { rutasAvisos } from './http/avisos.rutas.js';
 import { cifradorDeContrasenas } from './infraestructura/cifrador-argon2.js';
 import { AsignacionesDeUsuarioDrizzle } from './infraestructura/persistencia/asignaciones-de-usuario.drizzle.js';
 import { AccesosAEmpresasDrizzle } from './infraestructura/persistencia/accesos-a-empresas.drizzle.js';
@@ -96,7 +103,8 @@ function cambioDeContrasena(
 ): CambiarContrasena {
   const piezas = { unidadDeTrabajo, repositorio, auditoria, cifrador: cifradorDeContrasenas };
   const propietarios = new AltaDeLaCuentaDrizzle();
-  const aviso = new AvisoAlPropietarioPorCorreo(bandeja);
+  const correo = new CorreoDeContrasenaEnBandeja(bandeja);
+  const aviso = new AvisoALaCuenta({ correo, avisos: new AvisosDeLaCuentaDrizzle(), repositorio });
   return new CambiarContrasena({
     ...piezas,
     sesiones,
@@ -181,11 +189,22 @@ function controladorDeSesion({ unidadDeTrabajo }: DependenciasCompartidas): Sesi
   });
 }
 
+function controladorDeAvisos({ unidadDeTrabajo }: DependenciasCompartidas): AvisosControlador {
+  const avisos = new AvisosDeLaCuentaDrizzle();
+  const personas = new PersonasDeLaCuentaDrizzle(unidadDeTrabajo);
+  return new AvisosControlador({
+    listar: new ListarAvisosDeLaCuenta({ unidadDeTrabajo, avisos, personas }),
+    entender: new EntenderAviso({ unidadDeTrabajo, avisos }),
+  });
+}
+
 /** Raíz de composición del contexto de identidad: usuarios de la cuenta y sesiones. */
 export function componerIdentidad(compartidas: DependenciasCompartidas): FastifyPluginAsync {
   const usuarios = rutasUsuarios(controladorDeUsuarios(compartidas));
   const sesion = rutasSesion(controladorDeSesion(compartidas));
+  const avisos = rutasAvisos(controladorDeAvisos(compartidas));
   return async (app) => {
+    await app.register(avisos);
     await app.register(sesion);
     await app.register(usuarios);
   };

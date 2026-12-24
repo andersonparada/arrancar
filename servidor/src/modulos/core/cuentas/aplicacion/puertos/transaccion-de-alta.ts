@@ -21,6 +21,11 @@ export interface NombramientoDeDueno {
   nombrar(dueno: { empresaId: string; usuarioId: string; motivo: string; designadoPor: string }): Promise<void>;
 }
 
+/** Si soporte puede recuperar a un usuario que ya existe en todas las cuentas que tiene (cruza cuentas). */
+export interface UsuariosRecuperables {
+  puedeAbrirseleOtraCuenta(usuarioId: string): Promise<boolean>;
+}
+
 /** Todo lo que el alta escribe, atado a una misma transacción. */
 export interface PiezasDeAlta {
   cuentas: RepositorioCuentas;
@@ -29,6 +34,7 @@ export interface PiezasDeAlta {
   usuarios: RepositorioUsuarios;
   asignador: AsignadorDeNombreDeUsuario;
   duenos: NombramientoDeDueno;
+  recuperables: UsuariosRecuperables;
 }
 
 /** Quién da de alta y qué cuenta nace: la transacción fija ambos para que la RLS y la autoría los reconozcan. */

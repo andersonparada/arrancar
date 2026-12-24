@@ -159,17 +159,25 @@ describe('después del alta', () => {
     esperarError(cancelado, 403, 'superacceso_no_opera');
   });
 
-  it('recupera a quien era dueño durante el alta, pero no a quien se nombra después', async () => {
+  it('no recupera a un dueño, se le haya nombrado durante el alta o después', async () => {
     await nombrarDueno(empleado);
 
     esperarError(await ponerContrasena(empleado, 'La olvidó.'), 403, SOLO_RECUPERA);
-    expect((await ponerContrasena(duenaDelAlta, 'La olvidó.')).estado).toBe(204);
+    esperarError(await ponerContrasena(duenaDelAlta, 'La olvidó.'), 403, SOLO_RECUPERA);
   });
 
-  it('a ese dueño sí lo restablece la empresa: con acceso total, motivo y cambio obligatorio', async () => {
+  it('el aviso muestra los dueños de cada empresa', async () => {
     propietario = await entrar('duenarecuperable', TEMPORAL);
     await propietario.put('/api/sesion/contrasena', { contrasena: PROPIA, contrasenaActual: TEMPORAL });
     propietario = await entrar('duenarecuperable', PROPIA);
+
+    const { personas } = (await propietario.get('/api/sesion/avisos')).cuerpo;
+
+    expect(personas.duenos).toHaveLength(2);
+    expect(personas.duenos[0].empresa).toBe('Empresa de Recuperable');
+  });
+
+  it('a ese dueño sí lo restablece la empresa: con acceso total, motivo y cambio obligatorio', async () => {
     const restablecer = (motivo?: string) =>
       propietario.put(`/api/usuarios/${empleado}/contrasena`, { contrasena: TEMPORAL, motivo });
 

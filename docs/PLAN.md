@@ -8372,3 +8372,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — Core SOP-1c, el fin del alta no depende de la marca.** Al terminarla dejan de servir las contraseñas de
   todos los demás usuarios de la cuenta, aunque ya las hayan cambiado, porque soporte pudo estrenarlas; salvo la propia
   de quien trabaja también en otra cuenta. Quedan dos riesgos para `seguridad` en el mismo documento.
+- **2026-12-24 — Core SOP-1c, cerrado.** Solo el propietario del alta la termina; soporte recupera únicamente a quien hoy
+  tiene acceso total y es ese propietario, o lo recibió de la empresa después del alta, o la empresa le puso contraseña
+  después. A un usuario existente solo se le abre otra cuenta si es recuperable en las que tiene. El fin del alta y cada
+  recuperación se avisan dentro de la aplicación y por correo a todos los de acceso total. Migraciones `core/0049` y
+  `0050`. Respuesta del representante en `docs/modulos/diseno-rls-de-core.md`; queda para el dueño qué exigir para
+  devolver una cuenta sin nadie que pueda entrar (E-1). Falta la revisión de `seguridad`.

@@ -344,6 +344,20 @@
       "when": 1798132912583,
       "tag": "0048_sop_1c_propietario_del_alta",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798134373810,
+      "tag": "0049_sop_1c_avisos_y_contrasenas",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798134468214,
+      "tag": "0050_sop_1c_recuperacion",
+      "breakpoints": true
     }
   ]
 }

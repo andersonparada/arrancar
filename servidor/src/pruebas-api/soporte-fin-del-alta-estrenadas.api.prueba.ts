@@ -2,7 +2,16 @@
 import { describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { NUEVA, PROPIA, crearPorSoporte, darDeAlta, estrenar, terminadaEn } from './soporte/fin-del-alta.js';
+import {
+  NUEVA,
+  PROPIA,
+  crearPorSoporte,
+  darDeAlta,
+  esperarError,
+  estrenar,
+  pedirAlta,
+  terminadaEn,
+} from './soporte/fin-del-alta.js';
 import { soporteEn } from './soporte/soporte-no-opera.js';
 
 const entorno = usarEntornoApi();
@@ -35,14 +44,13 @@ describe('la contraseña que soporte estrena por un usuario antes de que termine
     expect(nueva.estado, JSON.stringify(nueva.cuerpo)).toBe(204);
   });
 
-  it('no se le anula a quien la cambió y trabaja también en otra cuenta', async () => {
+  it('no la salva abriendo otra cuenta a su nombre: se rechaza', async () => {
     const alta = await darDeAlta(entorno, 'Compartida', 'duenacompartida');
     const empleada = await crearPorSoporte(entorno, alta, 'Endos');
-    const comoEmpleada = await estrenar(entorno, empleada.usuario);
-    await darDeAlta(entorno, 'Propia de ella', empleada.usuario);
+    await estrenar(entorno, empleada.usuario);
 
-    await estrenar(entorno, 'duenacompartida');
+    const rechazada = await pedirAlta(entorno, 'Propia de ella', empleada.usuario);
 
-    expect((await comoEmpleada.get('/api/sesion')).estado).toBe(200);
+    esperarError(rechazada, 422, 'usuario_de_otra_empresa_sin_ser_propietario');
   });
 });

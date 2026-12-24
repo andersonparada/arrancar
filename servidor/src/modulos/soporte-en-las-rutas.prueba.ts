@@ -48,6 +48,7 @@ const SIN_PERMISO_NI_MODULO = [
   'POST /archivos',
   'POST /autenticacion/cerrar-sesion',
   'POST /autenticacion/iniciar-sesion',
+  'POST /sesion/avisos/:id/entendido',
   'PUT /sesion/contrasena',
   'PUT /sesion/empresa-activa',
 ];

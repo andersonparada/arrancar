@@ -19,13 +19,17 @@ export function esperarError(respuesta: Respuesta, estado: number, codigo: strin
   expect(respuesta.cuerpo.error.codigo).toBe(codigo);
 }
 
-export async function darDeAlta(entorno: EntornoApi, nombre: string, usuario: string): Promise<Alta> {
-  const alta = await entorno.soporte.post('/api/plataforma/cuentas', {
+/** Lo que pide soporte al dar de alta; con un `usuario` que ya existe, a él se le abre la cuenta. */
+export const pedirAlta = (entorno: EntornoApi, nombre: string, usuario: string): Promise<Respuesta> =>
+  entorno.soporte.post('/api/plataforma/cuentas', {
     nombreCuenta: nombre,
     empresa: { nombre: `Empresa de ${nombre}` },
     propietarioEsElDueno: false,
     propietario: { nombres: 'Persona', apellidos: nombre, usuario, contrasena: TEMPORAL },
   });
+
+export async function darDeAlta(entorno: EntornoApi, nombre: string, usuario: string): Promise<Alta> {
+  const alta = await pedirAlta(entorno, nombre, usuario);
   expect(alta.estado, JSON.stringify(alta.cuerpo)).toBe(201);
   const { cuenta, empresa, propietario } = alta.cuerpo;
   return { cuentaId: cuenta.id, empresaId: empresa.id, propietarioId: propietario.id };

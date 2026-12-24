@@ -37,7 +37,12 @@ export const RESTRICCIONES_DE_PRIVILEGIOS: Readonly<Record<string, RestriccionDe
       'actualizado_por',
     ],
   },
-  'core.cuentas': { sin: ['delete'], actualizarSolo: ['nombre', 'activa', 'alta_terminada_en', 'actualizado_en'] },
+  'core.cuentas': {
+    sin: ['delete'],
+    actualizarSolo: ['nombre', 'activa', 'alta_terminada_en', 'propietario_ya_existia', 'actualizado_en'],
+  },
+  'core.avisos_de_la_cuenta': { sin: ['delete'], actualizarSolo: ['entendido_en'] },
+  'core.contrasenas_puestas_por_la_empresa': { sin: ['delete'], actualizarSolo: ['puesta_por', 'puesta_en'] },
   'core.cuenta_modulos': { sin: ['update'] },
   'core.duenos_de_empresas': { sin: ['delete'], actualizarSolo: ['retirado_por', 'retirado_en', 'motivo_de_retiro'] },
   'core.empresa_usuarios': { sin: ['update'] },

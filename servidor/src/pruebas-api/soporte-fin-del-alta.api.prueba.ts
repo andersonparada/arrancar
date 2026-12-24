@@ -11,6 +11,7 @@ import {
   entrar,
   esperarError,
   estrenar,
+  pedirAlta,
   ponerPorSoporte,
   terminadaEn,
   type Alta,
@@ -118,11 +119,7 @@ describe('el propietario que recibe una segunda cuenta', () => {
     expect(entradas.map((e) => e.cuenta).sort()).toEqual([primera.cuentaId, segunda.cuentaId].sort());
   });
 
-  it('pero no a quien en alguna de sus cuentas es solo empleado', async () => {
-    const otra = await darDeAlta(entorno, 'Tercera', 'duenatercera');
-    const empleada = await crearPorSoporte(entorno, otra, 'Compartida');
-    await darDeAlta(entorno, 'Cuarta', empleada.usuario);
-
-    esperarError(await ponerPorSoporte(entorno, otra, empleada.id), 422, 'usuario_de_varias_cuentas');
+  it('y puede abrirle una tercera, porque lo puede recuperar en las que tiene', async () => {
+    expect((await pedirAlta(entorno, 'Tercera de la dueña', 'duenadedos')).estado).toBe(201);
   });
 });

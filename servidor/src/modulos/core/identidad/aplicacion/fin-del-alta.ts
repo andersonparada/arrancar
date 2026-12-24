@@ -34,49 +34,54 @@ export interface FinDelAltaProvocado {
 
 /**
  * Lo que pasa cuando el propietario cambia su contraseña: termina el alta de sus cuentas y, en cada una, dejan de
- * servir las contraseñas de los demás usuarios, porque soporte las puso o pudo ponerlas, aunque ya las hayan cambiado
- * (pudo ser él quien entró primero). La empresa les pone una nueva (SOP-1c).
- *
- * A quien trabaja también en otra cuenta solo se le anula la temporal pendiente: la que él cambió le sirve allá, y
- * anulársela lo dejaría fuera.
+ * servir las contraseñas de todos los demás usuarios, porque soporte las puso o pudo ponerlas, aunque ya las hayan
+ * cambiado (pudo ser él quien entró primero). La empresa les pone una nueva y a quienes tienen acceso total se les
+ * avisa (SOP-1c). Solo termina las cuentas donde puede anular: una inactiva queda abierta.
  */
 export class FinDelAlta {
   constructor(private readonly dependencias: Dependencias) {}
 
   /** Dentro de la unidad de trabajo en curso. */
   async ejecutar(operador: Operador, cambio: CambioDelPropietario): Promise<FinDelAltaProvocado> {
-    const { propietarios, aviso } = this.dependencias;
-    const { usuario } = cambio;
-    const terminadas = await propietarios.terminarLasDelPropietario(usuario.id.valor);
+    const { propietarios } = this.dependencias;
+    const alcanzables = [operador.cuentaId, ...cambio.otras.map((contexto) => contexto.cuentaId)];
+    const terminadas = await propietarios.terminarLasDelPropietario(cambio.usuario.id.valor, alcanzables);
     if (terminadas.length === 0) return { consecuencias: {}, anulados: [] };
     const anulados: string[] = [];
-    for (const cuentaId of terminadas) anulados.push(...(await this.anularEn(operador, cuentaId, cambio)));
-    const avisadoPorCorreo = await aviso.avisar(operador, { suceso: 'fin_del_alta', usuario });
+    let avisadoPorCorreo = false;
+    for (const cuentaId of terminadas) {
+      const hecho = await this.cerrarEn(operador, cuentaId, cambio);
+      anulados.push(...hecho.anulados);
+      if (hecho.avisado) avisadoPorCorreo = true;
+    }
     return { consecuencias: { terminoElAlta: true, avisadoPorCorreo }, anulados };
   }
 
-  private async anularEn(operador: Operador, cuentaId: string, cambio: CambioDelPropietario): Promise<string[]> {
-    const anular = () => this.anularLasDe(cuentaId, cambio.usuario.id.valor);
-    if (cuentaId === operador.cuentaId) return anular();
-    const otra = cambio.otras.find((contexto) => contexto.cuentaId === cuentaId);
-    return otra ? this.dependencias.unidadDeTrabajo.ejecutarEnOtraCuenta(otra, anular) : [];
+  private cerrarEn(operador: Operador, cuentaId: string, { usuario, otras }: CambioDelPropietario) {
+    const cerrar = async (alli: Operador) => ({
+      anulados: await this.anularLasDe(cuentaId, usuario.id.valor),
+      avisado: await this.dependencias.aviso.avisar(alli, { suceso: 'fin_del_alta', usuario }),
+    });
+    if (cuentaId === operador.cuentaId) return cerrar(operador);
+    const otra = otras.find((contexto) => contexto.cuentaId === cuentaId)!;
+    const alli = { ...otra, esSuperacceso: operador.esSuperacceso };
+    return this.dependencias.unidadDeTrabajo.ejecutarEnOtraCuenta(otra, () => cerrar(alli));
   }
 
   private async anularLasDe(cuentaId: string, propietarioId: string): Promise<string[]> {
     const usuarios = await this.dependencias.repositorio.idsDeLaCuenta(cuentaId);
     const anulados: string[] = [];
     for (const id of usuarios.filter((id) => id !== propietarioId)) {
-      if (await this.anular(id, cuentaId)) anulados.push(id);
+      if (await this.anular(id)) anulados.push(id);
     }
     return anulados;
   }
 
   /** @returns si se anuló. */
-  private async anular(usuarioId: string, cuentaId: string): Promise<boolean> {
+  private async anular(usuarioId: string): Promise<boolean> {
     const { repositorio, cifrador, auditoria } = this.dependencias;
     const usuario = (await repositorio.buscar(Identificador.desde(usuarioId)))!;
-    const { otrasCuentas } = await repositorio.pertenenciaEn(usuario.id, cuentaId);
-    if (usuario.esSuperacceso || (otrasCuentas > 0 && !usuario.debeCambiarContrasena)) return false;
+    if (usuario.esSuperacceso) return false;
     // Un valor que nadie conoce: la que había deja de servir.
     usuario.ponerContrasenaTemporal(await cifrador.cifrar(randomUUID()));
     await repositorio.actualizar(usuario);

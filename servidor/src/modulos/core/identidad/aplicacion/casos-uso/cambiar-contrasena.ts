@@ -79,10 +79,17 @@ export class CambiarContrasena {
     const clase = await this.revisar(operador, administrado, cambio);
     this.asignar(operador, administrado, { clase, hashContrasena: cambio.hashContrasena });
     await repositorio.actualizar(usuario);
+    await this.anotarLaDeLaEmpresa(operador, clase, usuario);
     const { consecuencias, anulados } = await this.consecuenciasDe(operador, usuario, { ...cambio, clase });
     const detalle = { porSiMismo: pertenencia.esElMismo, ...consecuencias };
     await auditarContrasena(auditoria, { usuario, motivo: cambio.nueva.motivo, detalle });
     return anulados;
+  }
+
+  /** Soporte no cuenta: la base ni siquiera le deja escribirlo. */
+  private async anotarLaDeLaEmpresa(operador: Operador, clase: Clase, usuario: Usuario): Promise<void> {
+    if (operador.esSuperacceso || clase === 'propia') return;
+    await this.dependencias.propietarios.anotarContrasenaDeLaEmpresa(usuario.id.valor);
   }
 
   private async revisar(
