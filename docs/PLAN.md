@@ -8205,4 +8205,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — Ventas y cobros CXC-6d, partes A a D (servidor y pantallas; sin migraciones).** «Otro cargo» es una deuda sin factura: recibo de pago,
   sin notas ni retención, y no liquida un anticipo de servicio. La fecha de inicio no se mueve si al nuevo corte se debía una venta, el cierre avisa las
   ya pagadas y nada reabre una deuda con fecha anterior. El saldo a favor inicial dice si es anticipo de un bien o de un servicio. La retención que ya
-  estaba anotada no se informa otra vez al corregir su saldo. Faltan E, F y los nombres del estado de cuenta.
+  estaba anotada no se informa otra vez al corregir su saldo. E, F y los nombres del estado de cuenta se hicieron con el paso CXC-5d.
+- **2026-12-23 (CXC-5d y CXC-6d E y F, servidor y pantallas):** el cheque se rechaza aunque lo que sobraba ya se haya devuelto (cargo «Dinero devuelto»,
+  migración 0032); anular la devolución anula su cargo; los reportes muestran aparte lo devuelto. La cuenta de apertura ofrece todos los saldos iniciales
+  que deben, la ficha separa lo cobrado antes del inicio y el estado de cuenta nombra la cuenta de apertura y el cheque rechazado.
