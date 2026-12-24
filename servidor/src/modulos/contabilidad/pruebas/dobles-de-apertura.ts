@@ -93,7 +93,12 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
   }
 
   async deLoRecogido(): Promise<Partida[]> {
-    return [];
+    const vigentes = this.partidas.todas().filter((partida) => partida.instantanea().estado === 'contabilizada');
+    const marcadas = vigentes.map((partida) => partida.instantanea()).filter(({ deLoRecogido }) => deLoRecogido);
+    const susHechos = new Set(marcadas.map(({ hechoEventoId }) => hechoEventoId));
+    const suyas = vigentes.filter((partida) => susHechos.has(partida.instantanea().hechoEventoId));
+    const esReversa = (partida: Partida) => Number(partida.instantanea().reversaDeId !== null);
+    return suyas.sort((una, otra) => esReversa(otra) - esReversa(una));
   }
 
   async clasificacionesDeCompras(): Promise<Partida[]> {

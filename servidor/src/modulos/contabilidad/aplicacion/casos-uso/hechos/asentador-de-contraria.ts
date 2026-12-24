@@ -12,6 +12,7 @@ import type { AnulacionDeLoRecogidoPorRevisar } from '../../../dominio/hechos/er
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
+import { esLaNotaNuevaDe } from './lo-posterior-de-la-nota.js';
 import { vigentesDelMomento } from './partidas-del-momento.js';
 
 export interface PorAnular extends Anulando {
@@ -54,7 +55,8 @@ export class AsentadorDeContraria {
    */
   async asentar(operador: Operador, anulando: PorAnular, contraria: Contraria): Promise<boolean> {
     const { cancelacion, evento } = anulando;
-    const vigentes = await vigentesDelMomento(this.dependencias, cancelacion.origen, evento.numero);
+    const delMomento = await vigentesDelMomento(this.dependencias, cancelacion.origen, evento.numero);
+    const vigentes = delMomento.filter((partida) => !esLaNotaNuevaDe(partida, evento.id));
     const anteriores = await this.sinLasContrarias(vigentes);
     await this.reversar(operador, { anulando, partidas: anteriores });
     // Una anulación que llega en dos eventos deja una sola contraria.

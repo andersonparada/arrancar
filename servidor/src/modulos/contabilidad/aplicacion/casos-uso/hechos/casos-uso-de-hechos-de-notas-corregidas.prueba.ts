@@ -53,25 +53,6 @@ describe('corregir después de armar', () => {
   });
 });
 
-const vigentes = () =>
-  e
-    .partidasAutomaticas()
-    .map((partida) => partida.instantanea())
-    .filter(({ estado }) => estado === 'contabilizada');
-
-const armarOtraVez = async () => {
-  // Lo que hace el rearme: se anula lo de lo corregido y sus hechos se evalúan de nuevo con la hora nueva.
-  for (const partida of e.partidasAutomaticas()) {
-    const { hechoEventoId, estado } = partida.instantanea();
-    if (estado !== 'contabilizada') continue;
-    partida.anular({ usuarioId: 'u', motivo: 'rearme', ahora: new Date() });
-    const hecho = e.hechos.guardados.get(hechoEventoId!)!;
-    e.hechos.guardados.set(hechoEventoId!, { ...hecho, estado: 'pendiente' });
-  }
-  await e.armar('2026-04-01T12:00:00Z');
-  await e.reprocesar();
-};
-
 describe('las demás filas de la nota corregida', () => {
   it('corregida antes de armar: la apertura ya la trae como quedó', async () => {
     await e.avisar(registrada());
@@ -79,7 +60,7 @@ describe('las demás filas de la nota corregida', () => {
     await e.armar();
     await e.reprocesar();
 
-    expect(vigentes()).toEqual([]);
+    expect(e.vigentes()).toEqual([]);
   });
 
   it('corregida otra vez: el banco baja en total lo que dice la última', async () => {
@@ -97,7 +78,7 @@ describe('las demás filas de la nota corregida', () => {
 
     await e.avisar(cambio);
 
-    expect(vigentes()).toEqual([]);
+    expect(e.vigentes()).toEqual([]);
     expect(e.hechos.guardados.get(cambio.id)?.estado).toBe('sin_partida');
   });
 
@@ -106,7 +87,7 @@ describe('las demás filas de la nota corregida', () => {
 
     await e.avisar(corregida({}, { fecha: '2026-02-10' }));
 
-    expect(vigentes().map(({ fecha, deLoRecogido }) => [fecha, deLoRecogido])).toEqual([
+    expect(e.vigentes().map(({ fecha, deLoRecogido }) => [fecha, deLoRecogido])).toEqual([
       ['2026-03-05', true],
       ['2026-02-10', false],
     ]);
@@ -144,8 +125,8 @@ describe('las demás filas de la nota corregida', () => {
   it('corregida después y rearmada: la apertura nueva ya la trae y anularla quita lo último', async () => {
     await recogida();
     await e.avisar(corregida({}, A_1200));
-    await armarOtraVez();
-    expect(vigentes()).toEqual([]);
+    await e.rearmar();
+    expect(e.vigentes()).toEqual([]);
 
     await e.avisar(
       e.evento(
@@ -163,7 +144,7 @@ describe('las demás filas de la nota corregida', () => {
     await e.avisar(corregida({ fecha: '2026-01-10' }, {}, ANTES));
     await e.armar();
     await e.reprocesar();
-    expect(vigentes()).toEqual([]);
+    expect(e.vigentes()).toEqual([]);
 
     await e.avisar(anulada());
 
@@ -180,7 +161,7 @@ describe('las demás filas de la nota corregida', () => {
 
     await e.reprocesar();
 
-    expect(vigentes().map(({ fecha }) => fecha)).toEqual(['2026-03-05', '2026-02-10']);
+    expect(e.vigentes().map(({ fecha }) => fecha)).toEqual(['2026-03-05', '2026-02-10']);
     expect(e.saldos()).toEqual({ banco: 0, transitoria: -100_000, gasto: 100_000 });
   });
 

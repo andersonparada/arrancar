@@ -122,3 +122,25 @@ describe('una nota bancaria que la apertura traía', () => {
     expect(await saldos()).toEqual({ banco: 200_000, transitoria: -15_000 });
   });
 });
+
+describe('una nota que pasó al inicio y se volvió a corregir', () => {
+  const corregir = async (id: string, monto: string) =>
+    exigir(await propietario.put(`/api/bancos/notas/${id}`, { ...nota('debito', monto), fecha: '2026-02-10' }));
+
+  it('al armar otra vez no revive la primera corrección', async () => {
+    const debito = await propietario.post('/api/bancos/notas', nota('debito', '100.00'));
+    exigir(debito, 201);
+    await carga('reabrir');
+    await carga('cerrar');
+    const conLaNota = await saldoDeLaCuenta(cuentas.banco);
+    await corregir(debito.cuerpo.id as string, '100.00');
+    await corregir(debito.cuerpo.id as string, '150.00');
+    expect(await saldoDeLaCuenta(cuentas.banco)).toBe(conLaNota - 5_000);
+
+    await carga('reabrir');
+    await carga('cerrar');
+
+    expect(await saldoDeLaCuenta(cuentas.banco)).toBe(conLaNota - 5_000);
+    expect(await diferenciasDeCadaMes(propietario, INICIO)).toEqual([]);
+  });
+});

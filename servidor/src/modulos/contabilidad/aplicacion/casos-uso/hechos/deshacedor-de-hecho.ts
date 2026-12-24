@@ -10,11 +10,13 @@ import { estadoDeLaCancelacion } from './anotaciones-de-hecho.js';
 import { AnulacionDeLoRecogido } from './anulacion-de-lo-recogido.js';
 import { AnulacionDelChequeLigado } from './anulacion-del-cheque-ligado.js';
 import { AnulacionDelPosfechado } from './anulacion-del-posfechado.js';
+import { CORRECCION } from './asentador-de-contraria.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import { DefensaDelOrigen } from './defensa-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import type { GeneradorDeHecho, Generado } from './generador-de-hecho.js';
+import { reemplazadaDespues } from './lo-posterior-de-la-nota.js';
 import { ReplaneadorDeAsignaciones } from './replaneador-de-asignaciones.js';
 import { RequisitosDeCancelacion } from './requisitos-de-cancelacion.js';
 import { partidaPorLaApertura } from './salida-de-la-apertura.js';
@@ -69,8 +71,8 @@ export class DeshacedorDeHecho {
     const causa = { eventoId: evento.id, nombre: evento.nombre, numero };
     if (plan.tipo === 'cancelacion') await this.requisitos.exigir(plan.cancelacion, datos);
     if (plan.tipo === 'cancelacion') await this.defensa.exigirSinCosto(plan.cancelacion, datos);
-    const recogida = await this.deLaApertura(operador, datos);
-    if (recogida) return recogida;
+    const aparte = await this.fueraDelCaminoDeSiempre(operador, datos);
+    if (aparte) return aparte;
     const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
     if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);
@@ -78,8 +80,8 @@ export class DeshacedorDeHecho {
     return this.terminarLaCancelacion(operador, { ...datos, plan, causa, deshechas });
   }
 
-  /** Lo que tiene que ver con lo que la apertura trajo; `null` si sigue el camino de siempre. */
-  private async deLaApertura(operador: Operador, datos: Deshaciendo): Promise<Generado | null> {
+  /** Lo que la apertura trajo y la corrección vieja ya reemplazada; `null` si sigue el camino de siempre. */
+  private async fueraDelCaminoDeSiempre(operador: Operador, datos: Deshaciendo): Promise<Generado | null> {
     const { plan, contexto, evento } = datos;
     const { cancelacion } = plan;
     if (cancelacion.siLoRecogioLaApertura) return null;
@@ -93,7 +95,14 @@ export class DeshacedorDeHecho {
       const causa = { eventoId: evento.id, nombre: evento.nombre };
       await this.replaneador.replanear(operador, { origen: cancelacion.origen, causa, contexto });
     }
-    return recogida;
+    return recogida ?? this.correccionReemplazada(datos);
+  }
+
+  /** Una corrección que algo posterior ya reemplazó no deshace ni asienta nada (al rearmar o regenerar). */
+  private async correccionReemplazada({ evento, plan }: Deshaciendo): Promise<Generado | null> {
+    if (evento.nombre !== CORRECCION) return null;
+    const reemplazada = await reemplazadaDespues(this.dependencias, evento, plan.cancelacion.origen);
+    return reemplazada ? { estado: 'sin_partida', reprocesar: [] } : null;
   }
 
   private async terminarLaCancelacion(

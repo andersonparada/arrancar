@@ -40,12 +40,12 @@ export class CancelarAperturas {
    * @throws AperturaDeModuloApagado si un módulo cuyo saldo se anularía está apagado.
    */
   ejecutar(operador: Operador, datos: PedidoDeCancelar): Promise<number> {
-    const { unidadDeTrabajo, hechos, apertura, inicios } = this.dependencias;
+    const { unidadDeTrabajo, hechos, inicios } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await hechos.bloquearContabilizacion();
       await exigirMesesAbiertosDesde(this.dependencias.periodosDelCierre, datos.inicio.fecha);
       // Lo que quitó algo de la apertura anterior se anula y se vuelve a hacer con lo que traiga la nueva.
-      await this.anularYDejarPendiente(operador, { partidas: await apertura.deLoRecogido(), motivo: datos.motivo });
+      await this.anularLoDeLoRecogido(operador, datos.motivo);
       await hechos.reabrirLasAnulaciones();
       // Se lee y se revisa todo antes de anular la primera.
       const { vigentes, tardias, anuladas } = await this.porCancelar(operador, datos);
@@ -102,6 +102,18 @@ export class CancelarAperturas {
       if (partidas.every(({ id }) => id.valor !== partida.id.valor)) await this.anular(operador, { partida, motivo });
     }
     await this.anularYDejarPendiente(operador, { partidas, motivo });
+  }
+
+  /**
+   * Con las reversas que un hecho posterior les hubiera hecho (la anulación con inverso de la nota que salió de la
+   * apertura): sin ellas quedaría la reversa sola, y con su hecho pendiente se vuelve a reversar.
+   */
+  private async anularLoDeLoRecogido(operador: Operador, motivo: string): Promise<void> {
+    const { apertura } = this.dependencias;
+    const partidas = await apertura.deLoRecogido();
+    const propias = new Set(partidas.map(({ id }) => id.valor));
+    const reversas = (await apertura.reversasDe(partidas)).filter(({ id }) => !propias.has(id.valor));
+    await this.anularYDejarPendiente(operador, { partidas: [...reversas, ...partidas], motivo });
   }
 
   private async anularYDejarPendiente(

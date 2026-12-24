@@ -8,6 +8,7 @@ import { AsentadorDeContraria, type Contraria, type PorAnular } from './asentado
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import type { Generado } from './generador-de-hecho.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
+import { reemplazadaDespues } from './lo-posterior-de-la-nota.js';
 import type { Recogido } from './lo-recogido-por-la-apertura.js';
 
 const MODULO = 'bancos';
@@ -30,10 +31,10 @@ export class CorreccionDeLoRecogido {
 
   /** @throws los mismos que `AsentadorDeContraria.asentar`. */
   async procesar(operador: Operador, anulando: PorAnular, recogido: Recogido): Promise<Generado> {
-    if (await this.superada(anulando)) return sinPartida;
     const nueva = this.comoQuedo(anulando);
     if (nueva && nueva.fechaDelHecho >= anulando.contexto.fechaDeInicio)
       return this.sacarDeLaApertura(operador, { anulando, recogido, nueva });
+    if (await this.reemplazada(anulando)) return sinPartida;
     const recogidas = recogido.partidas;
     const contraria: Contraria = {
       glosa: `Corrección de una nota que la apertura ya incluía: ${recogidas[0]!.glosa}`,
@@ -57,21 +58,18 @@ export class CorreccionDeLoRecogido {
     return plan.tipo === 'correccion' ? plan.partida : null;
   }
 
-  /** Al reprocesar una corrección vieja: algo posterior ya asentó cómo quedó la nota. */
-  private async superada({ evento, cancelacion }: PorAnular): Promise<boolean> {
-    if (evento.numero === undefined) return false;
-    const vigentes = await this.dependencias.origenes.vigentesDe(cancelacion.origen);
-    const ids = vigentes.flatMap((partida) => partida.instantanea().hechoEventoId ?? []);
-    const eventos = await this.dependencias.pendientes.porIds(ids);
-    return eventos.some(({ numero }) => (numero ?? 0) > evento.numero!);
+  private reemplazada({ evento, cancelacion }: PorAnular): Promise<boolean> {
+    return reemplazadaDespues(this.dependencias, evento, cancelacion.origen);
   }
 
+  /** La contraria va siempre que falte: lo posterior cambia la nota nueva, no lo que la apertura trajo. */
   private async sacarDeLaApertura(
     operador: Operador,
     { anulando, recogido, nueva }: { anulando: PorAnular; recogido: Recogido; nueva: PartidaPlanificada },
   ): Promise<Generado> {
     // Al regenerar el mes de la nota nueva, la contraria de este mismo hecho puede seguir: no se repite.
-    if (!(await this.yaTieneSuContraria(anulando))) {
+    const { contraria, nueva: asentada } = await this.loQueYaTiene(anulando);
+    if (!contraria) {
       const situacion = { destino: MODULO, desligado: false };
       await this.asentador.asentar(operador, anulando, {
         glosa: `Anulación de ${recogido.partidas[0]!.glosa}, ya incluida en la apertura y corregida`,
@@ -79,15 +77,15 @@ export class CorreccionDeLoRecogido {
         candidatas: () => Promise.resolve(candidatasDeLoRegistrado(recogido.partidas, situacion)),
       });
     }
-    await this.generador.generar(operador, { eventoId: anulando.evento.id, planes: [nueva] });
+    if (!asentada && !(await this.reemplazada(anulando)))
+      await this.generador.generar(operador, { eventoId: anulando.evento.id, planes: [nueva] });
     return contabilizado;
   }
 
-  private async yaTieneSuContraria({ evento, cancelacion }: PorAnular): Promise<boolean> {
+  /** Las partidas de este mismo hecho que siguen vigentes. */
+  private async loQueYaTiene({ evento, cancelacion }: PorAnular): Promise<{ contraria: boolean; nueva: boolean }> {
     const vigentes = await this.dependencias.origenes.vigentesDe(cancelacion.origen);
-    return vigentes.some((partida) => {
-      const { deLoRecogido, hechoEventoId } = partida.instantanea();
-      return deLoRecogido && hechoEventoId === evento.id;
-    });
+    const propias = vigentes.map((partida) => partida.instantanea()).filter((p) => p.hechoEventoId === evento.id);
+    return { contraria: propias.some((p) => p.deLoRecogido), nueva: propias.some((p) => !p.deLoRecogido) };
   }
 }
