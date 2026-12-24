@@ -8,6 +8,7 @@ import { apiRetiros } from '../../servicios/retiros.api';
 import type { Retiro } from '../../servicios/pagos.tipos';
 import { usarNombresDePlanilla } from '../planillas/usar-nombres-de-planilla';
 import { usarClaveDeIntento } from './clave-de-intento';
+import { usarBloqueoDelPago } from './usar-bloqueo-del-pago';
 import {
   avisoDeExcesoEnElRetiro,
   edicionDePagoVacia,
@@ -96,6 +97,7 @@ function usarEnvioDelPago(contexto: ContextoDelEnvio) {
   const claves = usarClaveDeIntento();
   const resultado = ref<ResultadoDelPago | null>(null);
   const { edicion } = contexto;
+  const { bloqueo, vigilar } = usarBloqueoDelPago();
 
   async function pagar(): Promise<void> {
     errores.value = problemasDelPago(edicion.value);
@@ -103,15 +105,17 @@ function usarEnvioDelPago(contexto: ContextoDelEnvio) {
     const datos = { edicion: edicion.value, total: contexto.total(), medio: contexto.medio() };
     if (!(await confirmarElPago(datos))) return;
     const clave = claves.para(edicion.value);
-    const bien = await enviar(async () => {
-      resultado.value = await enviarElPago(edicion.value, clave);
-    });
+    const bien = await enviar(() =>
+      vigilar(async () => {
+        resultado.value = await enviarElPago(edicion.value, clave);
+      }),
+    );
     if (!bien) return;
     claves.olvidar();
     await contexto.alTerminar();
     edicion.value = { ...edicion.value, recibos: [], constancias: {}, referencia: '' };
   }
-  return { enviando, errores, resultado, pagar };
+  return { enviando, errores, resultado, bloqueo, pagar };
 }
 
 /** Después de ver el resultado, se vuelve a la lista con todos los que faltan elegidos. */

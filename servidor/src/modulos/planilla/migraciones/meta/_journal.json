@@ -841,6 +841,27 @@
       "when": 1798074532637,
       "tag": "0119_pl_dia_8b_costo_estimado",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1798074632193,
+      "tag": "0120_pl_8f_b_candado_de_descuentos",
+      "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1798074633193,
+      "tag": "0121_pl_8b_embargos_considerados",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1798074634193,
+      "tag": "0122_pl_8b_funciones",
+      "breakpoints": true
     }
   ]
 }

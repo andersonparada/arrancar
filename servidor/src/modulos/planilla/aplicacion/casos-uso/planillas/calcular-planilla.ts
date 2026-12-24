@@ -76,6 +76,7 @@ export class CalcularPlanilla {
     const { recibos, cambios, intervinientes } = this.dependencias;
     const novedadIds = calculados.recibos.flatMap(({ persona }) => persona.novedades.map(({ id }) => id));
     await recibos.reemplazar(planilla, { recibos: await this.paraGuardar(planilla, calculados), novedadIds });
+    await this.dependencias.embargosDelFiniquito.anotarConsiderados(planilla.planillaId);
     const trabajadorIds = calculados.recibos.map(({ persona }) => persona.trabajadorId);
     const { cambios: delCalculo } = await cambios.desdeLaUltimaAprobada(planilla, trabajadorIds, { verMontos: true });
     const propias: Intervencion = {

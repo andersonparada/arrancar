@@ -1,7 +1,9 @@
 /** Funciones `security definer` de Planilla; la regla para agregar una está en `ejecucion-de-funciones.ts`. */
 export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.actividades_de_las_asistencias(uuid[])',
+  'planilla.anotar_embargos_considerados(uuid)',
   'planilla.aplicado_en_el_mes(uuid,uuid[],date,date)',
+  'planilla.bloquear_descuentos_de_la_planilla(uuid)',
   'planilla.cadena_para_finiquito(uuid[])',
   'planilla.causa_de_lo_cerrado_despues_de(uuid)',
   'planilla.cerrado_por_finiquito(uuid)',
@@ -71,6 +73,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.reintegros_por_pagar_al(date)',
   'planilla.reintegros_por_pagar_en_el_finiquito(uuid)',
   'planilla.relaciones_por_liquidar(uuid,date,date,uuid)',
+  'planilla.recibos_con_embargo_sin_considerar(uuid[])',
   'planilla.renglones_sin_precio(uuid,date)',
   'planilla.repartido_del_retiro(uuid)',
   'planilla.repartos_de_la_planilla(uuid)',
