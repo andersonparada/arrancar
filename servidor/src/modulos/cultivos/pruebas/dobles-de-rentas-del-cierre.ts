@@ -54,7 +54,10 @@ export class ContratosDeRentaFijos implements ContratosDeRenta {
 
   /** Como el caso de uso real: sin pedir parcelas, no dice en qué días manda en ninguna. */
   async obtener(_operador: Operador, contratoId: string, parcelaIds: string[] = []) {
-    return conCubiertasDe(this.contratos.find((contrato) => contrato.contratoId === contratoId)!, parcelaIds);
+    return conCubiertasDe(
+      this.contratos.find((contrato) => contrato.contratoId === contratoId)!,
+      parcelaIds,
+    );
   }
   async enEspecieDeParcelas() {
     return this.contratos;

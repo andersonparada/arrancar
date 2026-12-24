@@ -99,7 +99,11 @@ export class RevisorDeRentaEnEspecie {
   }
 
   /** El ciclo destino como lo ven las reglas (nulo en la bolsa común), con la misma cuenta de lo cosechado del cierre. */
-  private async destinoDeRenta(entrada: { ciclo: Ciclo | null; contrato: ContratoDeRenta; renta: RentaPorRevisar }): Promise<{ destino: CicloDeRenta | null; avisosDeCosecha: AvisoDeRenta[] }> {
+  private async destinoDeRenta(entrada: {
+    ciclo: Ciclo | null;
+    contrato: ContratoDeRenta;
+    renta: RentaPorRevisar;
+  }): Promise<{ destino: CicloDeRenta | null; avisosDeCosecha: AvisoDeRenta[] }> {
     const { ciclo, contrato, renta } = entrada;
     if (!ciclo) return { destino: null, avisosDeCosecha: [] };
     if (contrato.formaDeRenta !== 'especie_porcentaje')
