@@ -99,10 +99,7 @@ export function calcularEmbargos(
   const todos = embargosQueCorren(contexto).sort(porOrdenDeEmbargo);
   const alimentos = todos.filter(esAlimentosVigentes);
   const comunes = todos.filter((descuento) => !esAlimentosVigentes(descuento));
-  const retenido = retenidoInicial(margen, { fijados, fuentes: contexto.fuentes?.copia() ?? null });
-  const hayAlimentos = alimentos.length > 0 || fijados.some(({ descuento }) => esAlimentosVigentes(descuento));
-  retenerAlimentos(contexto, retenido, { alimentos, margen });
-  retenerComunes(contexto, retenido, { comunes, margen, hayAlimentos });
+  const { retenido, hayAlimentos } = retenerEnOrden(contexto, { alimentos, comunes, margen, fijados });
   const resumen = { margen, fijados, calculados: todos, lineas: retenido.lineas };
   return {
     lineas: retenido.lineas,
@@ -110,6 +107,27 @@ export function calcularEmbargos(
     avisos: avisosDeLoFijado(contexto, { ...resumen, previas: retenido.previas, hayAlimentos }),
     fuentes: retenido.fuentes,
   };
+}
+
+/**
+ * Retiene en el orden en que llegan las listas, después de lo fijado a mano: primero los alimentos y luego los comunes.
+ * Sirve al cálculo y a la medición de lo que está en disputa (§43.5), que arma su propio orden.
+ */
+export function retenerEnOrden(
+  contexto: ContextoDeEmbargos,
+  datos: {
+    alimentos: readonly DescuentoDeCalculo[];
+    comunes: readonly DescuentoDeCalculo[];
+    margen: MargenDelRecibo;
+    fijados?: readonly EmbargoFijado[];
+  },
+): { retenido: Retenido; hayAlimentos: boolean } {
+  const { alimentos, comunes, margen, fijados = [] } = datos;
+  const retenido = retenidoInicial(margen, { fijados, fuentes: contexto.fuentes?.copia() ?? null });
+  const hayAlimentos = alimentos.length > 0 || fijados.some(({ descuento }) => esAlimentosVigentes(descuento));
+  retenerAlimentos(contexto, retenido, { alimentos, margen });
+  retenerComunes(contexto, retenido, { comunes, margen, hayAlimentos });
+  return { retenido, hayAlimentos };
 }
 
 /** Parte de lo ya retenido por las líneas fijadas a mano: cuentan en los topes y en lo que queda del devengado. */

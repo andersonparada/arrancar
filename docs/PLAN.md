@@ -8455,3 +8455,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   levantamiento anotado en otra orden. Planilla cierra lo que le quedaba de SOP-1b (dos variables auditadas y solo de
   empresa), PG-9 y SOP-1e. Sin migración ni cambios de importes (`docs/modulos/diseno-planilla.md` §43.14, «Restos de los
   pasos 1 a 3»).
+- **2026-12-24 — PL-EMB-1, paso 4: lo que está en disputa.** Al calcular una planilla o un finiquito, y al ajustar una
+  línea, cada embargo guarda cuánto de lo retenido no se podrá entregar sin que alguien lo resuelva, y a quién se le
+  acreditó; los eventos contables toman de ahí al tercero. No cambia lo retenido ni se ve todavía en pantalla
+  (migraciones `0138` y `0139` de Planilla, `docs/modulos/diseno-planilla.md` §43.14, «Paso 4 programado»).

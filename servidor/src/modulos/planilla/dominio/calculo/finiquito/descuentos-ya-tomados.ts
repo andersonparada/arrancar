@@ -50,7 +50,13 @@ export function descontandoLoAnterior(
   anteriores: readonly ReciboAnterior[],
 ): DatosDeDescuentosDelFiniquito {
   if (anteriores.length === 0) return datos;
-  return { ...datos, descuentos: datos.descuentos.map((d) => loQueQueda(d, anteriores, datos.fechaDeFin)) };
+  const queda = (descuento: DescuentoDeCalculo) => loQueQueda(descuento, anteriores, datos.fechaDeFin);
+  const ordenes = datos.ordenesDeEmbargo?.map(({ descuento, pediria, ...dudas }) => ({
+    ...dudas,
+    descuento: queda(descuento),
+    pediria: pediria === null ? null : queda(pediria),
+  }));
+  return { ...datos, descuentos: datos.descuentos.map(queda), ...(ordenes ? { ordenesDeEmbargo: ordenes } : {}) };
 }
 
 /**

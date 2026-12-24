@@ -1,3 +1,4 @@
+import type { OrdenParaMedir } from '../../dominio/calculo/orden-para-medir.js';
 import type { CondicionDeOtraFecha } from '../../dominio/calculo/entrada.js';
 import type { ComplementoPagado, SeptimoYaPagado } from '../../dominio/calculo/ya-pagado.js';
 import type {
@@ -97,6 +98,8 @@ export interface CorteDelFiniquito {
 }
 
 export interface LectorDeDescuentosDeCalculo {
+  /** Las órdenes de embargo que cuentan al medir lo que está en disputa, también las cerradas (§43.5). */
+  ordenesDeEmbargo(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Map<string, OrdenParaMedir[]>>;
   /**
    * Sin `finiquito`, los descuentos que empezaron hasta el fin de la planilla; con él, los que entran a la liquidación de
    * una relación según su clase y cuándo nació la deuda (PL-8f).

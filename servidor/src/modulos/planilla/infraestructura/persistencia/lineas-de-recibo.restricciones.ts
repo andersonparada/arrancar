@@ -35,3 +35,22 @@ export function reglasDelComplemento(t: ColumnasDelComplemento) {
     ),
   ];
 }
+
+type ColumnasDeLaRetencion = Record<
+  'descuentoProgramadoId' | 'montoEnDisputa' | 'beneficiarioAcreditadoId' | 'monto',
+  AnyPgColumn
+>;
+
+/** Lo que solo tiene una línea de un descuento programado: a quién se acreditó y lo que está en disputa (PL-EMB). */
+export function reglasDeLaRetencion(t: ColumnasDeLaRetencion) {
+  return [
+    check(
+      'lineas_de_recibo_disputa_valida',
+      sql`${t.montoEnDisputa} is null or (${t.descuentoProgramadoId} is not null and ${t.montoEnDisputa} between 0 and ${t.monto})`,
+    ),
+    check(
+      'lineas_de_recibo_acreditado_de_un_descuento',
+      sql`${t.beneficiarioAcreditadoId} is null or ${t.descuentoProgramadoId} is not null`,
+    ),
+  ];
+}

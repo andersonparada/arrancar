@@ -1,3 +1,4 @@
+import type { OrdenParaMedir } from '../dominio/calculo/orden-para-medir.js';
 import { unoPorUno } from '../../core/compartido/aplicacion/concurrencia.js';
 import { asuetosConMinimo, conLosDiasPrevios } from './asuetos-de-la-persona.js';
 import type { AsuetoDePlanilla } from '../dominio/asuetos-de-planilla.js';
@@ -71,6 +72,7 @@ interface ContextoDelArmado {
   comun: ComunDeLaPlanilla;
   acumulado: Map<string, AcumuladosDeLaPersona>;
   descuentos: Map<string, DescuentoDeCalculo[]>;
+  ordenes: Map<string, OrdenParaMedir[]>;
   fiestas: FiestaDeLaLocalidad[];
   minimos: MinimosPorFecha;
 }
@@ -94,6 +96,12 @@ const suspensionDe = (
   escala,
   diasYaCubiertos: acumulado?.diasYaCubiertos ?? '0',
   inicioDeLaSuspension: acumulado?.inicioDeLaSuspension ?? null,
+});
+
+/** Sus descuentos y las órdenes de embargo con que se mide lo que está en disputa. */
+const descuentosDe = ({ descuentos, ordenes }: ContextoDelArmado, trabajadorId: string) => ({
+  descuentos: descuentos.get(trabajadorId) ?? [],
+  ordenesDeEmbargo: ordenes.get(trabajadorId) ?? [],
 });
 
 /**
@@ -124,6 +132,7 @@ export class ArmadorDeEntradas {
         diasDeLaMismaSuspension: datos.diasDeLaMismaSuspension,
       }),
       descuentos: await this.dependencias.descuentos.de(planilla, trabajadorIds),
+      ordenes: await this.dependencias.descuentos.ordenesDeEmbargo(planilla, trabajadorIds),
       fiestas: await fiestas.activasDe([...new Set(datos.personas.map((persona) => persona.localidadId))]),
       minimos: new MinimosPorFecha(this.dependencias.cifras),
     };
@@ -150,7 +159,7 @@ export class ArmadorDeEntradas {
       ...enLaEntrada(await contexto.minimos.de(minimoDelRecibo(persona, planilla))),
       localidadSinDepartamento: persona.departamentoCodigo === null,
       aplicadoEnElMes: acumulado?.aplicadoEnElMes ?? new Map(),
-      descuentos: contexto.descuentos.get(persona.trabajadorId) ?? [],
+      ...descuentosDe(contexto, persona.trabajadorId),
     };
   }
 

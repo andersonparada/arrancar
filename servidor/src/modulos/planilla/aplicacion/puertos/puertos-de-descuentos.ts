@@ -164,6 +164,8 @@ export interface ConsultasDeDescuentos {
   nombreDelTrabajador(trabajadorId: string): Promise<string | null>;
   /** El tercero (Terceros) de la persona, el auxiliar de lo que debe al patrono; `null` si no existe o no la ve. */
   terceroDelTrabajador(trabajadorId: string): Promise<string | null>;
+  /** A quién se le acreditó lo último retenido de un descuento; `null` si nada aprobado lo dice. */
+  beneficiarioAcreditado(descuentoId: string): Promise<string | null>;
   concepto(conceptoId: string): Promise<ConceptoDelDescuento | null>;
   /** Los conceptos activos que se pueden elegir en cada clase de descuento. */
   conceptosElegibles(): Promise<ConceptoElegible[]>;

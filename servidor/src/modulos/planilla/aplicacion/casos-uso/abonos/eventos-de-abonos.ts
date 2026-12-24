@@ -23,7 +23,7 @@ import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 /** Lo que hace falta para informar un abono o un reintegro a Contabilidad. */
 export interface DependenciasDeEventosDeAbonos {
   eventos: PublicadorEventos;
-  consultas: Pick<ConsultasDeDescuentos, 'terceroDelTrabajador'>;
+  consultas: Pick<ConsultasDeDescuentos, 'terceroDelTrabajador' | 'beneficiarioAcreditado'>;
   bancos: Pick<OrdenesABancos, 'cuentaDelMovimiento'>;
 }
 
@@ -55,17 +55,22 @@ function datosDelAbono(comunes: Awaited<ReturnType<typeof datosComunes>>, abono:
   return { ...comunes, forma: abono.forma as DatosDelAbonoEnElEvento['forma'] };
 }
 
-/** Quien recibe lo retenido y, en un embargo, la reserva que oculta al beneficiario a quien no vea embargos (P-14). */
-function destinoDeLoRetenido(
+/**
+ * A quién se le acreditó lo retenido (quien tiene el haber, no el beneficiario de hoy) y, en un embargo, la reserva que
+ * lo oculta a quien no vea embargos (P-14).
+ */
+async function destinoDeLoRetenido(
+  { consultas }: DependenciasDeEventosDeAbonos,
   descuento: DescuentoDto,
-): Pick<DatosDelReintegroEnElEvento, 'beneficiarioTerceroId' | 'reserva'> {
+): Promise<Pick<DatosDelReintegroEnElEvento, 'beneficiarioTerceroId' | 'reserva'>> {
   if (descuento.clase === 'anticipo' || descuento.clase === 'deuda_con_el_patrono') {
     return { beneficiarioTerceroId: null, reserva: null };
   }
   const reserva = esEmbargo(descuento.clase)
     ? { permiso: PERMISO_PARA_VER_EMBARGOS, referencia: exigirReferenciaDeEmbargo(descuento.orden?.referencia) }
     : null;
-  return { beneficiarioTerceroId: descuento.beneficiarioTerceroId, reserva };
+  const acreditado = await consultas.beneficiarioAcreditado(descuento.id);
+  return { beneficiarioTerceroId: acreditado ?? descuento.beneficiarioTerceroId, reserva };
 }
 
 type Datos = { operador: Operador; descuento: DescuentoDto; movimiento: AbonoRegistrado };
@@ -89,14 +94,14 @@ export async function publicarAbonoAnulado(
   await dependencias.eventos.publicar([new AbonoAnuladoEnPlanilla(evento)]);
 }
 
-function datosDelReintegro(
-  comunes: Awaited<ReturnType<typeof datosComunes>>,
+async function datosDelReintegro(
+  dependencias: DependenciasDeEventosDeAbonos,
   datos: Datos,
-): DatosDelReintegroEnElEvento {
+): Promise<DatosDelReintegroEnElEvento> {
   return {
-    ...comunes,
+    ...(await datosComunes(dependencias, datos)),
     forma: datos.movimiento.forma as DatosDelReintegroEnElEvento['forma'],
-    ...destinoDeLoRetenido(datos.descuento),
+    ...(await destinoDeLoRetenido(dependencias, datos.descuento)),
   };
 }
 
@@ -105,8 +110,8 @@ export async function publicarReintegroRegistrado(
   dependencias: DependenciasDeEventosDeAbonos,
   datos: Datos,
 ): Promise<void> {
-  const comunes = await datosComunes(dependencias, datos);
-  await dependencias.eventos.publicar([new ReintegroRegistradoEnPlanilla(datosDelReintegro(comunes, datos))]);
+  const evento = await datosDelReintegro(dependencias, datos);
+  await dependencias.eventos.publicar([new ReintegroRegistradoEnPlanilla(evento)]);
 }
 
 /** Publica `planilla.reintegro_anulado`. */
@@ -114,8 +119,7 @@ export async function publicarReintegroAnulado(
   dependencias: DependenciasDeEventosDeAbonos,
   datos: Datos & AnulacionContable,
 ): Promise<void> {
-  const comunes = await datosComunes(dependencias, datos);
   const { fechaDeAnulacion, anulacionEnBancos } = datos;
-  const evento = { ...datosDelReintegro(comunes, datos), fechaDeAnulacion, anulacionEnBancos };
+  const evento = { ...(await datosDelReintegro(dependencias, datos)), fechaDeAnulacion, anulacionEnBancos };
   await dependencias.eventos.publicar([new ReintegroAnuladoEnPlanilla(evento)]);
 }

@@ -1,9 +1,9 @@
 import type { LineaDeReciboDto } from '../../aplicacion/dto/recibo.dto.js';
 import { esNaturalezaDeEmbargo } from '../../dominio/naturalezas.js';
-import type { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
+import type { FilaDeLineaDeRecibo } from './lineas-de-recibo.tablas.js';
 
 export type FilaDeLinea = {
-  linea: typeof lineasDeRecibo.$inferSelect;
+  linea: FilaDeLineaDeRecibo;
   codigo: string;
   nombreDelConcepto: string;
   clase: string | null;
