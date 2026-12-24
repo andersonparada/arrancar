@@ -1,7 +1,7 @@
 /**
  * «Se pagó aparte» (§7.5): con qué concepto se puede pagar el trabajo que quedó por revisar y cuánto es lo menos que manda
- * la ley. El trabajo en descanso o asueto y las horas extra se pagan con 50 % más sobre la mayor entre la hora mínima y la
- * del jornal pactado (CT arts. 121 y 128). Menos que eso no se rechaza: se avisa y queda en la contingencia.
+ * la ley. El trabajo en descanso o asueto y las horas extra se pagan con 50 % más sobre la mayor entre la hora mínima, la
+ * del jornal pactado y la de la labor (CT arts. 121 y 128). Menos que eso no se rechaza: se avisa y queda en la contingencia.
  */
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { ConceptoNoSirveParaLaNovedad } from '../errores-de-novedad.js';
@@ -83,8 +83,10 @@ export interface PagoRevisado {
   /** Centavos. */
   monto: number;
   piso: number | null;
-  /** Falta el salario mínimo: el piso, si lo hay, es solo el del jornal pactado. */
+  /** Falta el salario mínimo: el piso, si lo hay, es solo el de lo pactado. */
   sinMinimo: boolean;
+  /** A una labor le falta su precio: el piso puede quedarse corto. */
+  sinPrecio: boolean;
 }
 
 export const pagaMenosDeLoDeLey = ({ monto, piso }: PagoRevisado): boolean => piso !== null && monto < piso;
@@ -96,9 +98,12 @@ export function avisoDelPago(pago: PagoRevisado): { codigo: string; mensaje: str
       'El trabajo en descanso, asueto u horas extra se paga con 50 % más.';
     return { codigo: 'pago_bajo_lo_de_ley', mensaje };
   }
-  if (!pago.sinMinimo) return null;
-  const mensaje =
-    'No se pudo comprobar si el pago alcanza lo que toca por ley: falta el salario mínimo de esa fecha y ese departamento.';
+  const faltan = [
+    ...(pago.sinMinimo ? ['el salario mínimo de esa fecha y ese departamento'] : []),
+    ...(pago.sinPrecio ? ['el precio de la labor'] : []),
+  ];
+  if (faltan.length === 0) return null;
+  const mensaje = `No se pudo comprobar si el pago alcanza lo que toca por ley: falta ${faltan.join(' y ')}.`;
   return { codigo: 'pago_sin_comprobar', mensaje };
 }
 

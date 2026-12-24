@@ -50,12 +50,15 @@ describe('lo menos que manda la ley', () => {
   });
 
   it('avisa si es menos, y si no hubo con qué comprobarlo', () => {
-    const revisado = { monto: 100, piso: 19_500, sinMinimo: false };
+    const revisado = { monto: 100, piso: 19_500, sinMinimo: false, sinPrecio: false };
 
     expect(pago.avisoDelPago(revisado)?.mensaje).toContain('al menos Q195.00');
     expect(pago.avisoDelPago({ ...revisado, monto: 19_500 })).toBeNull();
-    expect(pago.avisoDelPago({ monto: 100, piso: null, sinMinimo: true })?.codigo).toBe('pago_sin_comprobar');
-    expect(pago.pagaMenosDeLoDeLey({ monto: 100, piso: null, sinMinimo: true })).toBe(false);
+    const sinNada = { monto: 100, piso: null, sinMinimo: true, sinPrecio: false };
+    expect(pago.avisoDelPago(sinNada)?.codigo).toBe('pago_sin_comprobar');
+    expect(pago.pagaMenosDeLoDeLey(sinNada)).toBe(false);
+    const sinPrecio = pago.avisoDelPago({ ...revisado, monto: 19_500, sinPrecio: true });
+    expect(sinPrecio?.mensaje).toContain('falta el precio de la labor');
   });
 
   it('avisa si el monto señalado es de otra fecha', () => {

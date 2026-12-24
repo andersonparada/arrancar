@@ -6,13 +6,14 @@ import { diasDeLaUnidad } from '../../../dominio/calculo/calendario-de-calculo.j
 import { novedadNoSirveParaLaRevision } from '../../../dominio/dias-de-cuadrilla/errores-de-dia.js';
 import * as reglas from '../../../dominio/dias-de-cuadrilla/pago-aparte.js';
 import { DIA_ENTERO } from '../../../dominio/dias-de-cuadrilla/partes-del-dia.js';
+import { tarifasDeLasLabores } from '../../../dominio/dias-de-cuadrilla/tarifas-de-las-labores.js';
 import { Novedad } from '../../../dominio/novedad.js';
 import { exigirConceptoDeLaClase, horasOrdinariasDelDia } from '../../../dominio/reglas-de-novedad.js';
 import type { AvisoDelDia } from '../../dto/dia-de-cuadrilla.dto.js';
 import type { LugarDelMinimo } from '../../puertos/puertos-de-atencion.js';
 import type { DiaDeLaOficina } from './cambio-de-la-oficina.js';
 import type { DependenciasDeAtencion } from './dependencias-de-dias.js';
-import { crearNovedad, type PorPagar } from './pago-de-la-revision.js';
+import { crearNovedad, laboresDe, type PorPagar } from './pago-de-la-revision.js';
 
 /** Con qué se paga aparte: una novedad que ya existe, o el monto que se escribe ahora. */
 export type PagoAparte = { novedadId: string } | { conceptoId: string; monto: string };
@@ -113,7 +114,14 @@ function horasDeLaRevision({ revision, dia }: PorPagar, jornada: number): number
   });
 }
 
-/** Lo menos que toca por lo que esperaba la revisión, con el mínimo y el jornal de la persona ese día. */
+/** La hora de las labores donde quedó lo que esperaba la revisión. */
+function deLasLabores(porPagar: PorPagar, jornada: number) {
+  const { causa, horas } = porPagar.revision;
+  const esperan = causa === 'descanso_o_asueto' ? null : aCentavos(horas!);
+  return tarifasDeLasLabores(laboresDe(porPagar), { jornada, esperan });
+}
+
+/** Lo menos que toca por lo que esperaba la revisión, con el mínimo, el jornal y la labor de la persona ese día. */
 async function medir(dependencias: DependenciasDeAtencion, porPagar: PorPagar, monto: string) {
   const { dia } = porPagar;
   const { fecha } = dia.leido.dia;
@@ -125,9 +133,14 @@ async function medir(dependencias: DependenciasDeAtencion, porPagar: PorPagar, m
     (await dependencias.minimos.diario({ actividad: lugar.actividad, departamentos: [lugar.departamento], fecha }));
   // El mínimo es por jornada completa: la parcial lo gana por hora, sobre la diurna.
   const delMinimo = diario ? [{ centavos: aCentavos(diario), horas: tipo === 'parcial' ? 800 : jornada }] : [];
-  const horas = horasDeLaRevision(porPagar, jornada);
-  const tarifas = [...delMinimo, ...(lugar ? tarifaPactada(lugar, jornada) : [])];
-  return { monto: aCentavos(monto), piso: reglas.pisoDeLey(horas, tarifas), sinMinimo: delMinimo.length === 0 };
+  const labores = deLasLabores(porPagar, jornada);
+  const tarifas = [...delMinimo, ...(lugar ? tarifaPactada(lugar, jornada) : []), ...labores.tarifas];
+  return {
+    monto: aCentavos(monto),
+    piso: reglas.pisoDeLey(horasDeLaRevision(porPagar, jornada), tarifas),
+    sinMinimo: delMinimo.length === 0,
+    sinPrecio: labores.sinPrecio,
+  };
 }
 
 /** «Se pagó aparte»: señala el monto que ya existe o lo crea en la misma transacción, y lo mide contra la ley. */

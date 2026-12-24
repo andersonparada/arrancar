@@ -1880,8 +1880,11 @@ Hallazgos de la revisión, corregidos (2026-12-23):
 - **Precio hacia atrás (§5.3):** se admite cuando no cambia nada ya pagado, es decir, cuando ningún día con precio de ese destino cae entre su
   fecha y la vigencia siguiente. Así se completa lo anotado tarde sin anular ni volver a crear la forma.
 - **«Se pagó aparte»:** solo con conceptos de salario (ordinario, extraordinario o bonificación voluntaria). Si el monto es menor que horas × 1.5 ×
-  la mayor entre la hora mínima y la del jornal pactado (CT arts. 121 y 128), se guarda, se avisa y queda en la contingencia
-  (`trabajo_pagado_bajo_lo_de_ley`); sin mínimo cargado se avisa que no se comprobó. Un monto señalado de otra fecha también se avisa.
+  la mayor entre la hora mínima, la del jornal pactado y la de la labor (su precio por hora, o su precio por día propio ÷ las
+  horas de la jornada; CT arts. 121 y 128, §4.5), se guarda, se avisa y queda en la contingencia
+  (`trabajo_pagado_bajo_lo_de_ley`). En horas extra mandan las labores por hora donde quedaron (la mayor, si son varias);
+  en descanso o asueto, o si se escribieron aparte, la mayor de todas las del día. Sin mínimo cargado, o con el precio de
+  la labor pendiente, se avisa que no se comprobó. Un monto señalado de otra fecha también se avisa.
 - **Finiquito:** un monto nacido de un día que el finiquito calculado no tomó obliga a calcularlo de nuevo (`dias_sin_calcular`).
 - **Extras en descanso o asueto:** las horas de ley de esa revisión son las de su jornada (en la proporción que vino) más las extra del día, escritas
   aparte o que pasan de la jornada en las labores por hora, menos las que esperan en su propia revisión de horas (CT arts. 121 y 128).

@@ -31,7 +31,7 @@ export function exigirQueSePagueComoExtra(causa: CausaDeRevision, causasDeLaPers
 }
 
 /** Las horas extra de cada labor que siguen esperando: se recortaron desde el final (§6.3). */
-function esperanPorLabor(labores: readonly LaborConHoras[], jornada: number, esperan: number): number[] {
+export function esperanPorLabor(labores: readonly LaborConHoras[], jornada: number, esperan: number): number[] {
   const { extras } = separarHoras(
     labores.map((labor) => ({ ...labor, seSumaAlDia: false, parte: null })),
     jornada,

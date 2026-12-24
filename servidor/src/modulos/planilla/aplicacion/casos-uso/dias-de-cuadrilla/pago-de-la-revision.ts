@@ -17,8 +17,8 @@ export interface PorPagar {
   dia: DiaDeLaOficina;
 }
 
-/** Las labores por hora de la persona, en el orden de sus tarjetas. */
-function laboresDe({ dia, revision }: PorPagar) {
+/** Las labores de la persona, en el orden de sus tarjetas, con las horas en centésimas. */
+export function laboresDe({ dia, revision }: PorPagar) {
   const { tarjetas, renglones } = dia.leido.detalle;
   const orden = new Map(tarjetas.map((t) => [t.id, t.orden]));
   return renglones
