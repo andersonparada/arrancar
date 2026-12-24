@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import * as pago from './pago-aparte.js';
 
-const DESCANSO = { causa: 'descanso_o_asueto' as const, horas: null, jornada: 800, parte: 10_000 };
+const DESCANSO = {
+  causa: 'descanso_o_asueto' as const,
+  horas: null,
+  jornada: 800,
+  parte: 10_000,
+  extrasSinRevision: 0,
+};
 
 describe('con qué se paga aparte', () => {
   it('solo con conceptos de salario', () => {
@@ -19,6 +25,19 @@ describe('lo menos que manda la ley', () => {
     expect(pago.horasPorPagar(DESCANSO)).toBe(800);
     expect(pago.horasPorPagar({ ...DESCANSO, parte: 5000 })).toBe(400);
     expect(pago.horasPorPagar({ ...DESCANSO, causa: 'horas_sobre_el_maximo', horas: 150 })).toBe(150);
+  });
+
+  it('en descanso o asueto suma las extra que no esperan en otra revisión', () => {
+    const dia = { horasExtra: 200, renglones: [], jornada: 800, enOtraRevision: [] };
+    const porHora = [
+      { forma: 'hora' as const, horas: 600 },
+      { forma: 'hora' as const, horas: 400 },
+    ];
+
+    expect(pago.horasPorPagar({ ...DESCANSO, extrasSinRevision: pago.extrasSinRevision(dia) })).toBe(1000);
+    expect(pago.extrasSinRevision({ ...dia, horasExtra: null, renglones: porHora })).toBe(200);
+    expect(pago.extrasSinRevision({ ...dia, horasExtra: 500, enOtraRevision: [0, 100] })).toBe(400);
+    expect(pago.extrasSinRevision({ ...dia, enOtraRevision: [200] })).toBe(0);
   });
 
   it('50 % más sobre la mayor de la hora mínima y la pactada, hacia arriba al centavo', () => {

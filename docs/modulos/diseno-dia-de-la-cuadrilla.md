@@ -1883,6 +1883,8 @@ Hallazgos de la revisión, corregidos (2026-12-23):
   la mayor entre la hora mínima y la del jornal pactado (CT arts. 121 y 128), se guarda, se avisa y queda en la contingencia
   (`trabajo_pagado_bajo_lo_de_ley`); sin mínimo cargado se avisa que no se comprobó. Un monto señalado de otra fecha también se avisa.
 - **Finiquito:** un monto nacido de un día que el finiquito calculado no tomó obliga a calcularlo de nuevo (`dias_sin_calcular`).
+- **Extras en descanso o asueto:** las horas de ley de esa revisión son las de su jornada (en la proporción que vino) más las extra del día, escritas
+  aparte o que pasan de la jornada en las labores por hora, menos las que esperan en su propia revisión de horas (CT arts. 121 y 128).
 
 ## 20. Límites de este diseño
 

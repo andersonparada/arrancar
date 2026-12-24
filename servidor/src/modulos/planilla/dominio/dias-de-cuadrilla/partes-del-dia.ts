@@ -44,7 +44,7 @@ function trabajadaDe(renglones: readonly RenglonPorPartir[], datos: JornadaDeLaP
 }
 
 /** Hasta la jornada son ordinarias; lo que pasa de ella, extra. */
-export function separarHoras(renglones: readonly RenglonPorPartir[], jornada: number) {
+export function separarHoras(renglones: readonly Pick<RenglonPorPartir, 'forma' | 'horas'>[], jornada: number) {
   let libres = jornada;
   const ordinarias = renglones.map((renglon) => {
     const horas = renglon.forma === 'hora' ? (renglon.horas ?? 0) : 0;

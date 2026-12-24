@@ -28,11 +28,11 @@ const conceptoDeMonto = (naturaleza: string) => ({
   activo: true,
 });
 
-async function domingoPorRevisar(persona: string, fecha: string) {
+async function domingoPorRevisar(persona: string, fecha: string, datos: { horasExtra?: string } = {}) {
   const cuerpo = dias.cuerpoDelDia(de.escenario, {
     cuadrillaId: await dias.nuevaCuadrilla(de.cuenta, de.escenario),
     fecha,
-    personas: [dias.presente(persona)],
+    personas: [dias.presente(persona, datos)],
     tarjetas: [dias.tarjeta(de.formas.porDia, [persona])],
   });
   const respuesta = await de.cuenta.propietario.post(dias.RUTA_DE_DIAS, cuerpo);
@@ -96,5 +96,34 @@ describe('lo que se paga aparte', () => {
     expect(aviso!.mensaje).toMatch(/al menos Q\d+\.\d{2}/);
     const filas = contingencia.cuerpo.filas as { aviso: string }[];
     expect(filas.filter((f) => f.aviso === 'trabajo_pagado_bajo_lo_de_ley')).toHaveLength(1);
+  }, 60_000);
+
+  it('las horas extra del domingo también cuentan: pagarlo como 8 horas avisa y queda en la contingencia', async () => {
+    const persona = de.gente[1]!;
+    const pagar = async (revisionId: string, monto: string) => {
+      const respuesta = await atencion.atender(de.cuenta.propietario, revisionId, {
+        atencion: 'pagada_aparte',
+        conceptoId: de.escenario.conceptos.bono,
+        monto,
+      });
+      expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+      return respuesta.cuerpo.avisos as { codigo: string; mensaje: string }[];
+    };
+    const pisoDe = (avisos: { codigo: string; mensaje: string }[]) =>
+      /al menos Q(\d+\.\d{2})/.exec(avisos.find(({ codigo }) => codigo === 'pago_bajo_lo_de_ley')!.mensaje)![1]!;
+    const deOchoHoras = pisoDe(await pagar(await domingoPorRevisar(persona, '2026-03-22'), '1'));
+
+    const conExtras = await domingoPorRevisar(persona, '2026-03-29', { horasExtra: '2' });
+    const avisos = await pagar(conExtras, deOchoHoras);
+    const contingencia = await de.cuenta.propietario.get(`${RUTA_DE_CONTINGENCIA}${PERIODO_DE_CONTINGENCIA}`);
+
+    expect(Number(pisoDe(avisos))).toBeCloseTo((Number(deOchoHoras) * 10) / 8, 1);
+    const [marcada] = await comoPropietario<{ bajo_lo_de_ley: boolean }>(
+      `select bajo_lo_de_ley from planilla.revisiones_del_dia where id = $1`,
+      [conExtras],
+    );
+    expect(marcada!.bajo_lo_de_ley).toBe(true);
+    const filas = contingencia.cuerpo.filas as { aviso: string }[];
+    expect(filas.some((f) => f.aviso === 'trabajo_pagado_bajo_lo_de_ley')).toBe(true);
   }, 60_000);
 });

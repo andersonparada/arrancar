@@ -7,7 +7,7 @@ import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { ConceptoNoSirveParaLaNovedad } from '../errores-de-novedad.js';
 import type { Naturaleza } from '../naturalezas.js';
 import type { CausaDeRevision } from './datos-del-dia.js';
-import { DIA_ENTERO } from './partes-del-dia.js';
+import { DIA_ENTERO, separarHoras, type RenglonPorPartir } from './partes-del-dia.js';
 
 const PAGAN_EL_TRABAJO: ReadonlySet<string> = new Set<Naturaleza>([
   'salario_ordinario',
@@ -31,12 +31,36 @@ export interface LoQueEspera {
   jornada: number;
   /** Diezmilésimas de día que vino. */
   parte: number;
+  /** Centésimas que pasan de la jornada y no esperan en otra revisión; solo cuentan en el descanso o asueto. */
+  extrasSinRevision: number;
 }
 
-/** Centésimas de hora que hay que pagar: en descanso o asueto, las de su jornada en la proporción que vino. */
-export function horasPorPagar({ causa, horas, jornada, parte }: LoQueEspera): number {
+export interface ExtrasDelDia {
+  /** Las escritas aparte, en centésimas. */
+  horasExtra: number | null;
+  /** Sus labores del día; las horas van en centésimas. */
+  renglones: readonly Pick<RenglonPorPartir, 'forma' | 'horas'>[];
+  /** Centésimas de las horas de su jornada. */
+  jornada: number;
+  /** Las que ya esperan en sus otras revisiones, en centésimas. */
+  enOtraRevision: readonly number[];
+}
+
+const sumar = (lista: readonly number[]) => lista.reduce((a, b) => a + b, 0);
+
+/** Las extra del día que ninguna revisión de horas tiene: en descanso o asueto se pagan con lo demás de ese día. */
+export function extrasSinRevision({ horasExtra, renglones, jornada, enOtraRevision }: ExtrasDelDia): number {
+  const delDia = (horasExtra ?? 0) + sumar(separarHoras(renglones, jornada).extras);
+  return Math.max(0, delDia - sumar(enOtraRevision));
+}
+
+/**
+ * Centésimas de hora que hay que pagar: en descanso o asueto, las de su jornada en la proporción que vino más las extra
+ * que no esperan en otra revisión (CT arts. 121 y 128).
+ */
+export function horasPorPagar({ causa, horas, jornada, parte, extrasSinRevision }: LoQueEspera): number {
   if (causa !== 'descanso_o_asueto') return horas ?? 0;
-  return Math.round((jornada * parte) / DIA_ENTERO);
+  return Math.round((jornada * parte) / DIA_ENTERO) + extrasSinRevision;
 }
 
 /** Lo que se gana (centavos) en tantas horas (centésimas) de trabajo ordinario. */

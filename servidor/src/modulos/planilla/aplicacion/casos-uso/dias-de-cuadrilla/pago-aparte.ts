@@ -92,8 +92,30 @@ function tarifaPactada(lugar: LugarDelMinimo, jornada: number): reglas.TarifaOrd
   return [{ centavos, horas: jornada * diasDeLaUnidad(unidadDelSalario, MES_DE_TREINTA) }];
 }
 
+/** Las horas que hay que pagar por la revisión, en centésimas, según lo guardado de la persona ese día. */
+function horasDeLaRevision({ revision, dia }: PorPagar, jornada: number): number {
+  const { asistencias, renglones, revisiones } = dia.leido.detalle;
+  const suya = (r: { asistenciaId: string }) => r.asistenciaId === revision.asistenciaId;
+  const aCentesimas = (horas: string | null) => (horas === null ? null : aCentavos(horas));
+  const asistencia = asistencias.find(({ id }) => id === revision.asistenciaId)!;
+  const extrasSinRevision = reglas.extrasSinRevision({
+    horasExtra: aCentesimas(asistencia.horasExtra),
+    renglones: renglones.filter(suya).map((r) => ({ forma: r.forma, horas: aCentesimas(r.horas) })),
+    jornada,
+    enOtraRevision: revisiones.filter(suya).map((r) => aCentesimas(r.horas) ?? 0),
+  });
+  return reglas.horasPorPagar({
+    causa: revision.causa,
+    horas: aCentesimas(revision.horas),
+    jornada,
+    parte: Math.round(Number(asistencia.parte) * DIA_ENTERO),
+    extrasSinRevision,
+  });
+}
+
 /** Lo menos que toca por lo que esperaba la revisión, con el mínimo y el jornal de la persona ese día. */
-async function medir(dependencias: DependenciasDeAtencion, { revision, dia }: PorPagar, monto: string) {
+async function medir(dependencias: DependenciasDeAtencion, porPagar: PorPagar, monto: string) {
+  const { dia } = porPagar;
   const { fecha } = dia.leido.dia;
   const { jornada: tipo, horasSemanales } = dia.condicion;
   const jornada = horasOrdinariasDelDia(tipo, horasSemanales);
@@ -103,13 +125,7 @@ async function medir(dependencias: DependenciasDeAtencion, { revision, dia }: Po
     (await dependencias.minimos.diario({ actividad: lugar.actividad, departamentos: [lugar.departamento], fecha }));
   // El mínimo es por jornada completa: la parcial lo gana por hora, sobre la diurna.
   const delMinimo = diario ? [{ centavos: aCentavos(diario), horas: tipo === 'parcial' ? 800 : jornada }] : [];
-  const asistencia = dia.leido.detalle.asistencias.find(({ id }) => id === revision.asistenciaId)!;
-  const horas = reglas.horasPorPagar({
-    causa: revision.causa,
-    horas: revision.horas === null ? null : aCentavos(revision.horas),
-    jornada,
-    parte: Math.round(Number(asistencia.parte) * DIA_ENTERO),
-  });
+  const horas = horasDeLaRevision(porPagar, jornada);
   const tarifas = [...delMinimo, ...(lugar ? tarifaPactada(lugar, jornada) : [])];
   return { monto: aCentavos(monto), piso: reglas.pisoDeLey(horas, tarifas), sinMinimo: delMinimo.length === 0 };
 }
