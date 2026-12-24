@@ -1,0 +1,182 @@
+import { describe, expect, it } from 'vitest';
+import { lineaDePrueba, reciboDePrueba } from '../../pruebas/dobles-de-impresion.js';
+import type { DetalleDeNovedad, LineaImprimible, ReciboImprimible } from '../dto/impresion.dto.js';
+import { armarBoleta } from './boleta-de-pago.js';
+import { conSuUnidad } from './explicacion-de-la-linea.js';
+import { hojasDelReporte } from './hojas-del-reporte.js';
+import { nitConGuion } from './marcas-del-impreso.js';
+import { armarReporteDePlanilla } from './reporte-de-planilla.js';
+
+const septimo = (cambios: Partial<LineaImprimible> = {}) =>
+  lineaDePrueba({
+    nombreDelConcepto: 'Séptimo día',
+    origen: 'sistema',
+    cantidad: '6.00',
+    valor: '6.0000',
+    base: '789.48',
+    monto: '131.58',
+    semanaDesde: '2026-03-02',
+    ...cambios,
+  });
+
+const bonificacion = (cambios: Partial<LineaImprimible> = {}) =>
+  lineaDePrueba({
+    nombreDelConcepto: 'Bonificación incentivo',
+    naturaleza: 'bonificacion_incentivo',
+    origen: 'sistema',
+    cantidad: '7.00',
+    valor: '250.00',
+    monto: '58.33',
+    ...cambios,
+  });
+
+const sueldo = (cambios: Partial<LineaImprimible> = {}) =>
+  lineaDePrueba({ origen: 'condicion', cantidad: '15.00', valor: '4200.00', monto: '2100.00', ...cambios });
+
+const filaDe = (linea: LineaImprimible, recibo: Partial<ReciboImprimible> = {}) =>
+  armarBoleta(reciboDePrueba({ ...recibo, lineas: [linea] }), { mostrarAportesPatronales: false, detalle: [] })
+    .ingresos[0]!;
+
+describe('el recibo de pago solo multiplica cuando la cuenta da el importe', () => {
+  it('el séptimo es un día, y la nota dice lo ganado entre el divisor', () => {
+    expect(filaDe(septimo())).toMatchObject({
+      detalle: '1 día × 131.58',
+      nota: 'Lo ganado en la semana, Q 789.48 ÷ 6',
+    });
+  });
+
+  it('si trabajó más días que el divisor, el séptimo es el promedio y la nota lo dice', () => {
+    expect(filaDe(septimo({ cantidad: '7.00', monto: '112.78' }))).toMatchObject({
+      nota: 'Lo ganado en la semana, Q 789.48 ÷ 7 días',
+    });
+  });
+
+  it('la complementaria que paga la diferencia no imprime una división que no da', () => {
+    expect(filaDe(septimo({ monto: '21.00' }))).toMatchObject({ detalle: '', nota: 'Diferencia de la semana' });
+  });
+
+  it('la bonificación son los días por lo que toca cada día', () => {
+    expect(filaDe(bonificacion())).toMatchObject({
+      detalle: '7 días × 8.3333',
+      nota: 'Q 250.00 al mes ÷ 30 días',
+    });
+  });
+
+  it('con el tope del mes o la jornada parcial dice por qué fue menos, sin multiplicar', () => {
+    const recortada = bonificacion({ cantidad: '15.00', monto: '40.00' });
+
+    expect(filaDe(recortada)).toMatchObject({ detalle: '15 días', nota: 'Lo que faltaba del mes' });
+    expect(filaDe(recortada, { jornadaParcial: true })).toMatchObject({ nota: 'Proporcional a su jornada' });
+  });
+
+  it('el sueldo mensual no dice «15 × 4,200.00»', () => {
+    expect(filaDe(sueldo())).toMatchObject({ detalle: '15 días', nota: 'Q 4,200.00 al mes ÷ 30 días' });
+    expect(filaDe(sueldo({ valor: '2100.00', monto: '2100.00' }))).toMatchObject({
+      nota: 'Q 2,100.00 por quincena ÷ 15 días',
+    });
+  });
+
+  it('la línea cuyo producto da el importe se queda como estaba, y la ajustada a mano lo dice', () => {
+    expect(filaDe(lineaDePrueba({ monto: '550.00' }))).toMatchObject({ detalle: '5.00 × 110.00' });
+    expect(filaDe(lineaDePrueba({ monto: '500.00', motivoDeAjuste: 'Acuerdo' }))).toMatchObject({
+      detalle: '',
+      nota: 'Monto ajustado',
+    });
+  });
+
+  it('la constancia (sin detalle) conserva su texto', () => {
+    const recibo = reciboDePrueba({ lineas: [septimo()] });
+
+    expect(armarBoleta(recibo, { mostrarAportesPatronales: false }).ingresos).toEqual([
+      { descripcion: 'Séptimo día', detalle: '6.00 × 6.00', monto: '131.58' },
+    ]);
+  });
+});
+
+const tarea = (id: string, datos: { cantidad: string; valor: string | null; monto: string }) =>
+  lineaDePrueba({ id, novedadId: id, conceptoId: 'destajo', nombreDelConcepto: 'Destajo', ...datos });
+
+const novedad = (novedadId: string, cambios: Partial<DetalleDeNovedad> = {}): DetalleDeNovedad => ({
+  novedadId,
+  fecha: '2026-01-12',
+  clase: 'unidades',
+  labores: [],
+  unidad: 'Caja',
+  causa: null,
+  parte: '1.0000',
+  pagadaAparte: false,
+  ...cambios,
+});
+
+const agrupada = (lineas: LineaImprimible[], detalle: DetalleDeNovedad[]) =>
+  armarBoleta(reciboDePrueba({ lineas }), { mostrarAportesPatronales: false, detalle }).ingresos[0]!;
+
+describe('las filas que juntan varias líneas', () => {
+  it('el destajo de un precio dice cuántas unidades y a cómo, no en cuántos días', () => {
+    const fila = agrupada([tarea('a', { cantidad: '23.00', valor: '6.5000', monto: '149.50' })], [novedad('a')]);
+
+    expect(fila).toMatchObject({ detalle: '23 cajas × 6.50' });
+    expect(fila.nota).toBeUndefined();
+  });
+
+  it('con varios precios o unidades no multiplica y manda a ver el detalle', () => {
+    const lineas = [
+      tarea('a', { cantidad: '10.00', valor: '6.5000', monto: '65.00' }),
+      tarea('b', { cantidad: '2.00', valor: '7.0000', monto: '14.00' }),
+    ];
+
+    expect(agrupada(lineas, [novedad('a'), novedad('b')])).toMatchObject({
+      detalle: '12 cajas',
+      nota: 'Vea el detalle de lo trabajado',
+    });
+    expect(agrupada(lineas, [novedad('a'), novedad('b', { unidad: 'quintal' })])).toMatchObject({ detalle: '' });
+  });
+
+  it('el jornal sin precio guardado lo deduce si todos los días valen lo mismo', () => {
+    const lineas = ['a', 'b'].map((id) => tarea(id, { cantidad: '1.00', valor: null, monto: '128.00' }));
+    const dias = ['a', 'b'].map((id) => novedad(id, { clase: 'dias', unidad: null }));
+
+    expect(agrupada(lineas, dias)).toMatchObject({ detalle: '2 días × 128.00' });
+  });
+
+  it('escribe la unidad en plural solo cuando se puede', () => {
+    expect(['árbol', 'quintal', 'galón', 'qq', 'saco'].map((unidad) => conSuUnidad('2.00', unidad))).toEqual([
+      '2 árboles',
+      '2 quintales',
+      '2 galones',
+      '2 qq',
+      '2 sacos',
+    ]);
+  });
+});
+
+describe('las fechas y el NIT de lo que se entrega', () => {
+  it('el NIT lleva su guion, y uno que no valida sale como está', () => {
+    expect(nitConGuion('12345679')).toBe('1234567-9');
+    expect(nitConGuion('12345678')).toBe('12345678');
+  });
+
+  it('el Excel de la planilla escribe las fechas dd/mm/aaaa y el NIT con guion', () => {
+    const planilla = {
+      numero: 1,
+      anio: 2026,
+      desde: '2026-12-14',
+      hasta: '2026-12-20',
+      fechaDePago: '2026-12-21',
+      estado: 'aprobada' as const,
+      tipo: 'ordinaria' as const,
+      grupo: 'Semanal',
+    };
+    const empresa = { nombre: 'Finca', nit: '12345679' };
+
+    const [, datos] = hojasDelReporte(armarReporteDePlanilla({ planilla, empresa, recibos: [reciboDePrueba()] }));
+
+    expect(datos!.filas).toEqual(
+      expect.arrayContaining([
+        ['NIT', '1234567-9'],
+        ['Desde', '14/12/2026'],
+        ['Fecha de pago', '21/12/2026'],
+      ]),
+    );
+  });
+});

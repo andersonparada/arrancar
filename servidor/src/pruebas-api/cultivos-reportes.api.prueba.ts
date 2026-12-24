@@ -41,7 +41,7 @@ describe('reportes de dinero por ciclo', () => {
       deterioroPosible: null,
     });
     expect(hoja.secciones.find((s) => s.clave === 'produccion')!.notas.join(' ')).toContain(
-      'sin_precio_para_valor_neto',
+      'Sin precio para revisar el valor neto',
     );
     expect(hoja.notas.join(' ')).toContain('por manzana');
   });

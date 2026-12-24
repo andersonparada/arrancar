@@ -2,7 +2,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
 import type { DetalleDeNovedad, LineaImprimible, ReciboImprimible } from '../dto/impresion.dto.js';
 import { ingresosAgrupados, loTrabajado, type LoTrabajado } from './detalle-de-lo-trabajado.js';
-import { filaDe, sinCerosDeSobra, type FilaDeBoleta } from './fila-de-boleta.js';
+import { filaDe, filaDelRecibo, sinCerosDeSobra, type FilaDeBoleta } from './fila-de-boleta.js';
 
 export type { FilaDeBoleta };
 
@@ -38,15 +38,25 @@ const SIN_CUOTA_POR_EMPRESA = 'La empresa no cotizó al IGSS en este período: n
 const lineasDe = (recibo: ReciboImprimible, tipo: LineaImprimible['tipo']): LineaImprimible[] =>
   recibo.lineas.filter((linea) => linea.tipo === tipo && linea.imprimir && aCentavos(linea.monto ?? '0') !== 0);
 
-function filasDe(recibo: ReciboImprimible, tipo: LineaImprimible['tipo'], conReparto = false): FilaDeBoleta[] {
-  return lineasDe(recibo, tipo).flatMap((linea) => [filaDe(linea), ...(conReparto ? filaDelReparto(linea) : [])]);
+type FilaDeLaLinea = (linea: LineaImprimible) => FilaDeBoleta;
+
+/** Solo el recibo de pago (el que trae el detalle) explica sus cuentas; la constancia conserva su texto. */
+function filaSegun(recibo: ReciboImprimible, { detalle }: OpcionesDeBoleta): FilaDeLaLinea {
+  return detalle === undefined ? filaDe : (linea) => filaDelRecibo(linea, recibo.jornadaParcial === true);
+}
+
+function filasDe(lineas: LineaImprimible[], fila: FilaDeLaLinea, conReparto = false): FilaDeBoleta[] {
+  return lineas.flatMap((linea) => [fila(linea), ...(conReparto ? filaDelReparto(linea) : [])]);
 }
 
 /** Los ingresos de la boleta: con el detalle a mano, agrupados por concepto y con lo trabajado aparte. */
-function ingresosDe(recibo: ReciboImprimible, detalle?: DetalleDeNovedad[]): Pick<Boleta, 'ingresos' | 'trabajado'> {
-  if (detalle === undefined) return { ingresos: filasDe(recibo, 'ingreso') };
-  const lineas = lineasDe(recibo, 'ingreso');
-  return { ingresos: ingresosAgrupados(lineas, detalle), trabajado: loTrabajado(lineas, detalle) };
+function ingresosDe(
+  lineas: LineaImprimible[],
+  fila: FilaDeLaLinea,
+  detalle?: DetalleDeNovedad[],
+): Pick<Boleta, 'ingresos' | 'trabajado'> {
+  if (detalle === undefined) return { ingresos: filasDe(lineas, fila) };
+  return { ingresos: ingresosAgrupados(lineas, detalle, fila), trabajado: loTrabajado(lineas, detalle) };
 }
 
 const FUENTES_DEL_REPARTO = [
@@ -76,6 +86,7 @@ const montoDe = (cifra: string | null): string => montoParaElPdf(aCentavos(cifra
 
 /** Arma lo que se imprime de un recibo; es función pura. */
 export function armarBoleta(recibo: ReciboImprimible, opciones: OpcionesDeBoleta): Boleta {
+  const fila = filaSegun(recibo, opciones);
   return {
     numero: `${recibo.numero}-${recibo.anio}`,
     trabajador: {
@@ -84,9 +95,9 @@ export function armarBoleta(recibo: ReciboImprimible, opciones: OpcionesDeBoleta
       puesto: recibo.nombreDelPuesto,
     },
     diasPagados: sinCerosDeSobra(recibo.diasPagados),
-    ...ingresosDe(recibo, opciones.detalle),
-    descuentos: filasDe(recibo, 'descuento', opciones.conReparto),
-    aportes: opciones.mostrarAportesPatronales ? filasDe(recibo, 'aporte_patronal') : [],
+    ...ingresosDe(lineasDe(recibo, 'ingreso'), fila, opciones.detalle),
+    descuentos: filasDe(lineasDe(recibo, 'descuento'), fila, opciones.conReparto),
+    aportes: opciones.mostrarAportesPatronales ? filasDe(lineasDe(recibo, 'aporte_patronal'), fila) : [],
     devengado: montoDe(recibo.devengado),
     totalDeDescuentos: montoDe(recibo.descuentos),
     neto: montoDe(recibo.neto),

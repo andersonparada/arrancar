@@ -20,7 +20,8 @@ const PROPIAS: Record<string, Pick<AyudaDePantalla, 'preguntas'>> = {
     preguntas: [
       {
         pregunta: '¿Cómo veo el resultado completo de un ciclo?',
-        respuesta: 'Elija un período que incluya sus ventas y su cierre.',
+        respuesta:
+          'Elija un período que incluya sus ventas y su cierre; en «Ciclo» puede dejar el reporte de uno solo.',
       },
     ],
   },

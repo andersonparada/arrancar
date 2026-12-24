@@ -18,6 +18,14 @@ export type FilaDeReporte = Record<string, CeldaDeReporte>;
 export interface FiltroDeReporte {
   desde: string;
   hasta: string;
+  /** Solo en los reportes que lo admiten (la rentabilidad): todo el reporte es de ese ciclo. */
+  cicloId?: string;
+}
+
+/** El ciclo por el que se filtró, para decirlo en la pantalla, en el papel y en el Excel. */
+export interface CicloDelReporte {
+  id: string;
+  nombre: string;
 }
 
 /** Las filas de subtotal de una sección: cada una va después de la última fila con su mismo valor en la columna `por`. */
@@ -54,6 +62,8 @@ export interface ReporteTabular {
   empresa: EmpresaDelReporte;
   desde: string;
   hasta: string;
+  /** Falta si el reporte es de todos los ciclos. */
+  ciclo?: CicloDelReporte;
   columnas: ColumnaDeReporte[];
   filas: FilaDeReporte[];
   /** La suma de las columnas de dinero que se suman; `null` si el reporte no suma nada. */

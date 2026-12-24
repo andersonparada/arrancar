@@ -118,7 +118,7 @@ perdida_pp as (
 /** La rentabilidad por parcela de los ciclos con lotes: gestión, con las mismas cifras de lo vendido que la del ciclo. */
 export const rentabilidadPorParcela = (filtro: FiltroDeRentabilidad) => sql`
   with ${periodoDe(filtro)}, ${CON_LOTES}, ${ventasDeLosLotes(filtro.tasaDeIva)}, ${AJUSTE_DEL_CIERRE},
-  ${ciclosDeRentabilidad(filtro.incluyeTransito)}, ${UNICA_PARCELA},
+  ${ciclosDeRentabilidad(filtro)}, ${UNICA_PARCELA},
   ${pendienteDeParcela(sql`c.fecha <= p.hasta`)}, ${PESO_DEL_LOTE}, ${SUPERFICIE_DEL_CICLO}, ${CIFRAS_DEL_LOTE},
   ${PARTE_POR_PARCELA}, ${VENTA_POR_PARCELA}, ${COSECHA_POR_PARCELA}, ${COSTO_POR_PARCELA}, ${COSTO_REPARTIDO},
   ${PARTES_DE_PERDIDA}

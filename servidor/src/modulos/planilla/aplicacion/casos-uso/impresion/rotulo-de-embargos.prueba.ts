@@ -100,7 +100,15 @@ beforeEach(async () => {
   dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     consultas: {
-      obtener: async () => ({ numero: 1, anio: 2026, estado: 'aprobada', grupoDePagoId: grupo.id.valor }),
+      obtener: async () => ({
+        numero: 1,
+        anio: 2026,
+        estado: 'aprobada',
+        grupoDePagoId: grupo.id.valor,
+        desde: '2026-03-02',
+        hasta: '2026-03-08',
+        fechaDePago: '2026-03-08',
+      }),
     } as never,
     grupos,
     impresion: new RecibosParaImprimirEnMemoria([conEmbargos()]),

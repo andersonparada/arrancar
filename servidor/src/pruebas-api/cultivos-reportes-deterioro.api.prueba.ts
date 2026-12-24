@@ -184,7 +184,8 @@ describe('deterioro posible en la hoja de costo', () => {
     const produccion = deLaHoja(await leerReporte('hoja-de-costo', propietario));
 
     expect(deterioros(produccion.filas)).toMatchObject({ 'DET-C': null, 'DET-D': null });
-    expect(produccion.notas.join(' ')).toContain('sin_precio_para_valor_neto');
+    expect(produccion.notas.join(' ')).toContain('Sin precio para revisar el valor neto');
+    expect(produccion.notas.join(' ')).not.toContain('sin_precio_para_valor_neto');
     expect(produccion.notas.join(' ')).toContain('DET-C, DET-D');
   });
 

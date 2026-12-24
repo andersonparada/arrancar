@@ -21,6 +21,7 @@ export class ReportesControlador {
     clave,
     desde: solicitud.query.desde,
     hasta: solicitud.query.hasta,
+    cicloId: solicitud.query.cicloId,
     vista: vistaDeReportesDe(solicitud),
   });
 

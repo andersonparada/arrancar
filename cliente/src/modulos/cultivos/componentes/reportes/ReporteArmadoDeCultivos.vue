@@ -19,6 +19,7 @@ const props = defineProps<{ reporte: ReporteDeCultivos }>();
 const notas = computed(() => repartirNotas(props.reporte.notas));
 const sinDatos = computed(() => !props.reporte.filas.length && !props.reporte.secciones.some((s) => s.filas.length));
 const lineas = computed(() => [
+  ...(props.reporte.ciclo ? [`Ciclo: ${props.reporte.ciclo.nombre}`] : []),
   `Período: ${formatearFecha(props.reporte.desde)} al ${formatearFecha(props.reporte.hasta)}`,
 ]);
 </script>

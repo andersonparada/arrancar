@@ -1,5 +1,6 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { CostosDelCiclo, ManoDeObraEstimada } from '../../servicios/labores.api';
+import { textoDeLoEstimadoDelDia } from './detalles-de-labor';
 
 /** Las tres cifras del costo de la siembra, nunca una mezclada (`diseno-dia-de-la-cuadrilla.md` §10.4). */
 export interface CifraDeCosto {
@@ -34,10 +35,7 @@ const labores = (cuantas: number) => `${cuantas} ${cuantas === 1 ? 'labor' : 'la
 export function avisosDeLoEstimado(estimada: ManoDeObraEstimada): string[] {
   const { faltanCargas, laboresIncompletas, laboresPendientes } = estimada;
   const avisos: string[] = [];
-  if (laboresPendientes) {
-    const falta = laboresPendientes === 1 ? 'Falta' : 'Faltan';
-    avisos.push(`${falta} ${labores(laboresPendientes)} por pagar en la planilla.`);
-  }
+  if (laboresPendientes) avisos.push(textoDeLoEstimadoDelDia(laboresPendientes));
   if (laboresIncompletas) avisos.push(`Faltan precios o cantidades en ${labores(laboresIncompletas)}.`);
   if (faltanCargas)
     avisos.push(

@@ -27,6 +27,7 @@ function hojaDeLosDatos(reporte: ReporteTabular): HojaSimple {
       ['Reporte', reporte.titulo],
       ['Empresa', reporte.empresa.nombre],
       ['NIT', reporte.empresa.nit ?? ''],
+      ...(reporte.ciclo ? [['Ciclo', reporte.ciclo.nombre]] : []),
       ['Desde', reporte.desde],
       ['Hasta', reporte.hasta],
       ...reporte.notas.map((nota) => ['Nota', nota]),

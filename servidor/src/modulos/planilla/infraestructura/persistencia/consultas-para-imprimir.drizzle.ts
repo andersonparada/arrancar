@@ -17,6 +17,11 @@ interface DatosDelConcepto {
   orden: number;
 }
 
+interface DatosDeLaCondicion {
+  puesto: string;
+  jornada: string;
+}
+
 const sinRepetir = (ids: string[]): string[] => [...new Set(ids)];
 
 /** Lo que los recibos aún no dicen: el código del trabajador, el nombre de su puesto y el nombre de cada concepto. */
@@ -37,7 +42,8 @@ export class ConsultasParaImprimirDrizzle implements ConsultasParaImprimir {
     return lista.map((recibo) => ({
       ...recibo,
       codigoDelTrabajador: codigos.get(recibo.trabajadorId) ?? '',
-      nombreDelPuesto: puestos.get(recibo.condicionId) ?? '',
+      nombreDelPuesto: puestos.get(recibo.condicionId)?.puesto ?? '',
+      jornadaParcial: puestos.get(recibo.condicionId)?.jornada === 'parcial',
       lineas: recibo.lineas.map((linea) => lineaImprimible(linea, { datosDeConceptos, expedientes, deTerceros })),
     }));
   }
@@ -93,12 +99,12 @@ export class ConsultasParaImprimirDrizzle implements ConsultasParaImprimir {
     return new Map(filas.map((fila) => [fila.id, fila.codigo]));
   }
 
-  private async puestosDeCondiciones(ids: string[]): Promise<Map<string, string>> {
+  private async puestosDeCondiciones(ids: string[]): Promise<Map<string, DatosDeLaCondicion>> {
     const filas = await transaccionEnCurso()
-      .select({ id: condiciones.id, puesto: condiciones.nombreDelPuesto })
+      .select({ id: condiciones.id, puesto: condiciones.nombreDelPuesto, jornada: condiciones.jornada })
       .from(condiciones)
       .where(inArray(condiciones.id, ids));
-    return new Map(filas.map((fila) => [fila.id, fila.puesto]));
+    return new Map(filas.map((fila) => [fila.id, fila]));
   }
 
   private async datosDeConceptos(ids: string[]): Promise<Map<string, DatosDelConcepto>> {

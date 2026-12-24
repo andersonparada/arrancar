@@ -1,6 +1,7 @@
 import type { HojaSimple } from '../../../core/intercambio/aplicacion/puertos/libro-de-excel.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { ReporteDePlanilla, SumasDelReporte } from '../dto/impresion.dto.js';
+import { ddmmaaaaConBarras, nitConGuion } from './marcas-del-impreso.js';
 
 /** Excel recibe el dinero como número con dos decimales; los centavos son enteros, así que no hay error de suma. */
 const quetzales = (monto: string | undefined): number => aCentavos(monto ?? '0') / 100;
@@ -37,12 +38,12 @@ function hojaDeLosDatos({ empresa, planilla }: ReporteDePlanilla): HojaSimple {
     encabezados: ['Dato', 'Valor'],
     filas: [
       ['Empresa', empresa.nombre],
-      ['NIT', empresa.nit ?? ''],
+      ['NIT', empresa.nit === null ? '' : nitConGuion(empresa.nit)],
       ['Planilla', `${planilla.numero}-${planilla.anio}`],
       ['Grupo de pago', planilla.grupo],
-      ['Desde', planilla.desde],
-      ['Hasta', planilla.hasta],
-      ['Fecha de pago', planilla.fechaDePago],
+      ['Desde', ddmmaaaaConBarras(planilla.desde)],
+      ['Hasta', ddmmaaaaConBarras(planilla.hasta)],
+      ['Fecha de pago', ddmmaaaaConBarras(planilla.fechaDePago)],
       ['Estado', planilla.estado],
     ],
   };

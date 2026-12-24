@@ -126,6 +126,26 @@ describe('marca de proyecto', () => {
   });
 });
 
+describe('fechas y NIT del encabezado', () => {
+  const base = datos();
+  const pedido = { ...base, empresa: { nombre: 'Finca', nit: '12345679' }, recibos: [reciboDePrueba()] };
+
+  it('el recibo de pago las escribe dd/mm/aaaa y el NIT con guion', async () => {
+    const textos = await textosEscritos(pedido);
+
+    expect(textos).toEqual(expect.arrayContaining(['NIT: 1234567-9', '02/03/2026 al 08/03/2026 · Grupo Semanal']));
+  });
+
+  it('la constancia se reimprime con el encabezado de siempre', async () => {
+    const textos = await textosEscritos({
+      ...pedido,
+      constancia: { computos: [], ordinarias: [], emisiones: {} },
+    });
+
+    expect(textos).toEqual(expect.arrayContaining(['NIT: 12345679', '2026-03-02 al 2026-03-08 · Grupo Semanal']));
+  });
+});
+
 describe('reimpresión de la constancia', () => {
   const finiquito = (emisiones: NonNullable<DatosDelPdfDeRecibos['constancia']>['emisiones']) => {
     const base = datos();
@@ -192,10 +212,10 @@ describe('detalle de lo trabajado en el PDF', () => {
       expect.arrayContaining([
         'Detalle de lo trabajado',
         'Se paga por',
-        '02-03-2026',
+        '02/03/2026',
         'Corte',
         'caja',
-        '02-03-2026: Medio día pagado completo por lluvia.',
+        '02/03/2026: Medio día pagado completo por lluvia.',
       ]),
     );
   });
