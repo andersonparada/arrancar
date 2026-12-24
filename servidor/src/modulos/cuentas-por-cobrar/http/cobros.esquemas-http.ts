@@ -105,3 +105,5 @@ export type QuitarRetencionSolicitado = z.output<typeof esquemaQuitarRetencion>;
 export type ParamsDeRetencionAplicada = z.output<typeof esquemaParamsDeRetencionAplicada>;
 export type ListarCobrosSolicitado = z.output<typeof esquemaListarCobros>;
 export type RangoDelReporteSolicitado = z.output<typeof esquemaRangoDelReporte>;
+
+export const esquemaDelClienteDeRetenciones = z.object({ clienteId: z.uuid() });

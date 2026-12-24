@@ -12,6 +12,7 @@ import type {
 import type { Cobro, CobroDeApertura, CobroNuevo } from '../../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../../dominio/cobros/lineas-del-cobro.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
+import { antecedentesDeRetenciones } from './antecedentes-de-retenciones.sql.js';
 import { cobros } from './cobros.tablas.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
 
@@ -122,6 +123,8 @@ export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
       );
     return filas.map(({ id }) => id);
   }
+
+  antecedentesDeRetenciones = antecedentesDeRetenciones;
 
   async notaLigada(movimientoId: string): Promise<boolean> {
     const filas = await transaccionEnCurso()

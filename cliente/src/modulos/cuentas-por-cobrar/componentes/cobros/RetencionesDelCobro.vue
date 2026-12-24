@@ -5,6 +5,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { EdicionDeCobro } from '../../composables/cobros/edicion-de-cobro';
 import { cargosDeLaFactura, conCargosDeRetencion } from '../../composables/cobros/cargo-de-la-retencion';
+import { avisoDeRetencionParecida } from '../../composables/cobros/retencion-parecida';
 import {
   admiteRetencion,
   admiteRetencionInicial,
@@ -36,6 +37,12 @@ const cobrables = computed(() => retencionesCobrables(props.disponibles, props.c
 const resueltos = computed(
   () => conCargosDeRetencion(edicion.value, props.disponibles, props.cargos).cargosDeRetencion,
 );
+// La que se marca para descontar ya no estorba a la que se informa.
+const avisoDe = (nueva: EdicionDeCobro['retencionesNuevas'][number]) =>
+  avisoDeRetencionParecida(nueva, {
+    cargos: props.cargos,
+    disponibles: props.disponibles.filter(({ id }) => !edicion.value.retencionesElegidas.includes(id)),
+  });
 const cargosDe = (retencion: RetencionPorDescontar) =>
   cargosDeLaFactura(retencion, props.cargos).map(({ id, tipo, serie, numero, saldo }, indice) => ({
     valor: id as string | null,
@@ -66,6 +73,7 @@ const cargosDe = (retencion: RetencionPorDescontar) =>
         :model-value="retencion"
         :facturas="facturas"
         :numero="indice + 1"
+        :aviso="avisoDe(retencion)"
         @quitar="$emit('quitar', indice)"
       />
     </ul>

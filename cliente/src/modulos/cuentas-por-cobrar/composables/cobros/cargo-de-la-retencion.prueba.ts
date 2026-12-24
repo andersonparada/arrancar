@@ -21,6 +21,7 @@ const retencion = (id: string, monto: string): RetencionPorDescontar => ({
   id,
   documentoId: 'd',
   referenciaDeSaldoInicial: null,
+  regla: 'iva_pequeno_contribuyente',
   nombreDeLaRegla: 'IVA',
   monto,
 });

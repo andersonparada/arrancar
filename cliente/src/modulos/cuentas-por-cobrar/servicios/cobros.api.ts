@@ -1,6 +1,7 @@
 import type { ClaseDeRecibo } from './tipos-de-pagos-en-caja';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type {
+  AntecedenteDeRetencion,
   CargoParaCobrar,
   ClienteParaCobrar,
   CobroConDetalle,
@@ -30,6 +31,7 @@ interface RetencionDeLibro {
   id: string;
   documentoId: string | null;
   referenciaDeSaldoInicial: string | null;
+  regla: string;
   nombreDeLaRegla: string;
   monto: string;
   descontadaEn: string | null;
@@ -109,13 +111,19 @@ export class ApiCobros {
     });
     return retenciones
       .filter(({ descontadaEn, cobroId }) => descontadaEn === null && cobroId === null)
-      .map(({ id, documentoId, referenciaDeSaldoInicial, nombreDeLaRegla, monto }) => ({
+      .map(({ id, documentoId, referenciaDeSaldoInicial, regla, nombreDeLaRegla, monto }) => ({
         id,
         documentoId,
         referenciaDeSaldoInicial,
+        regla,
         nombreDeLaRegla,
         monto,
       }));
+  }
+
+  /** De qué saldo inicial viene cada retención ya aplicada alguna vez. */
+  antecedentesDeRetenciones(clienteId: string) {
+    return this.http.obtener<AntecedenteDeRetencion[]>(`${RUTA}/retenciones-de-cobros/antecedentes`, { clienteId });
   }
 
   /** Las cuentas bancarias donde se puede depositar (solo con Bancos activo). */

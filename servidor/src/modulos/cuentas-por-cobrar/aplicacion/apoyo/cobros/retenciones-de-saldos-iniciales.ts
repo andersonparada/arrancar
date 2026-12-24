@@ -6,6 +6,7 @@ import {
   referenciaDelSaldo,
   RetencionRepetidaEnElSaldo,
 } from '../../../dominio/cobros/retencion-de-saldo-inicial.js';
+import { compararConPendientes, type RetencionPendiente } from '../../../dominio/cobros/retencion-parecida.js';
 import { etiquetaDe } from '../../../dominio/documento-por-cobrar.js';
 import type { RepositorioDeCobros, RetencionesDelLibro } from '../../puertos/puertos-de-cobros.js';
 import type { RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
@@ -14,7 +15,7 @@ import type { CargaInicial, RepositorioDeSaldosIniciales } from '../../puertos/p
 export interface DependenciasDeRetencionesIniciales {
   documentos: RepositorioDeDocumentos;
   retenciones: RetencionesDelLibro;
-  cobros: Pick<RepositorioDeCobros, 'retencionesDelCargo'>;
+  cobros: Pick<RepositorioDeCobros, 'retencionesDelCargo' | 'antecedentesDeRetenciones'>;
   saldosIniciales: Pick<RepositorioDeSaldosIniciales, 'buscar'>;
   cargaInicial: CargaInicial;
 }
@@ -33,12 +34,13 @@ export interface RetencionDeSaldoInicial {
 
 /**
  * Lo que Libro de ventas no puede revisar porque no hay documento suyo: una sola retención vigente por regla y saldo
- * inicial (contando las que dejó un cobro anulado) y los avisos. Corre con los cargos bloqueados.
+ * inicial (contando las que dejó un cobro anulado), que la nueva no repita una sin descontar y los avisos. Corre con los
+ * cargos bloqueados.
  */
 export class RetencionesDeSaldosIniciales {
   constructor(private readonly dependencias: DependenciasDeRetencionesIniciales) {}
 
-  /** @returns los avisos. @throws RetencionRepetidaEnElSaldo */
+  /** @returns los avisos. @throws RetencionRepetidaEnElSaldo, RetencionPendienteRepetida */
   async revisar(
     operador: Operador,
     retenciones: readonly RetencionDeSaldoInicial[],
@@ -55,9 +57,48 @@ export class RetencionesDeSaldosIniciales {
       usadas.set(documento.id, reglas);
       if (reglas.has(retencion.regla)) throw new RetencionRepetidaEnElSaldo(retencion.campo, etiquetaDe(documento));
       reglas.add(retencion.regla);
+      avisos.push(...(await this.parecidas(operador, retencion, { documento, pedidas })));
       avisos.push(...(await this.avisos(retencion, documento, fechaDeInicio)));
     }
     return [...new Set(avisos)];
+  }
+
+  /** Al informar una nueva, las que el cliente tiene sin descontar: la corrección de un saldo cambia su id. */
+  private async parecidas(
+    operador: Operador,
+    { retencionId, regla, montoCentavos, campo }: RetencionDeSaldoInicial,
+    { documento, pedidas }: { documento: CargoParaCobrar['documento']; pedidas: ReadonlySet<string | null> },
+  ): Promise<string[]> {
+    if (retencionId !== null) return [];
+    const nueva = {
+      regla,
+      montoCentavos,
+      referencia: referenciaDelSaldo(documento),
+      tipoDelDocumento: documento.tipo,
+      fechaDelDocumento: documento.fechaEmision,
+    };
+    return compararConPendientes(nueva, await this.pendientesDe(operador, documento.clienteId, pedidas), campo);
+  }
+
+  private async pendientesDe(
+    operador: Operador,
+    clienteId: string,
+    pedidas: ReadonlySet<string | null>,
+  ): Promise<RetencionPendiente[]> {
+    const { retenciones, cobros } = this.dependencias;
+    const antecedentes = new Map((await cobros.antecedentesDeRetenciones(clienteId)).map((a) => [a.retencionId, a]));
+    return (await retenciones.delCliente(operador, clienteId)).flatMap((una) =>
+      una.referenciaDeSaldoInicial === null || pedidas.has(una.retencionId)
+        ? []
+        : [
+            {
+              regla: una.regla,
+              montoCentavos: una.montoCentavos,
+              referencia: una.referenciaDeSaldoInicial,
+              antecedente: antecedentes.get(una.retencionId) ?? null,
+            },
+          ],
+    );
   }
 
   private async reglasDelCargo(operador: Operador, cargoId: string, pedidas: ReadonlySet<string | null>) {

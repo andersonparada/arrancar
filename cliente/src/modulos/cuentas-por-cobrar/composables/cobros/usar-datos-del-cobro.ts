@@ -82,10 +82,22 @@ export function usarClaseSugerida() {
 const mensajeDe = (error: unknown, respaldo: string): string => (error instanceof Error ? error.message : respaldo);
 
 /** Lo que debe el cliente, la factura más vieja primero, y las retenciones que ya informó (si no se pueden leer, ninguna). */
+async function conAntecedentes(clienteId: string, retenciones: RetencionPorDescontar[]) {
+  if (retenciones.every(({ referenciaDeSaldoInicial }) => !referenciaDeSaldoInicial)) return retenciones;
+  const antecedentes = await apiCobros.antecedentesDeRetenciones(clienteId).catch(() => []);
+  return retenciones.map((una) => ({
+    ...una,
+    antecedente: antecedentes.find(({ retencionId }) => retencionId === una.id),
+  }));
+}
+
 async function traerLaCuenta(clienteId: string) {
   const [facturas, retenciones] = await Promise.all([
     apiCobros.cargosDelCliente(clienteId),
-    apiCobros.retencionesDelCliente(clienteId).catch(() => []),
+    apiCobros
+      .retencionesDelCliente(clienteId)
+      .then((retenciones) => conAntecedentes(clienteId, retenciones))
+      .catch(() => []),
   ]);
   // Llegan de la más nueva a la más vieja: al revés, dos cargos de una factura quedan en el orden en que entraron.
   const cargos = [...facturas].reverse().sort((a, b) => a.fechaEmision.localeCompare(b.fechaEmision));

@@ -3,6 +3,7 @@ import type { ReporteDeCobrosDirectos } from '../aplicacion/casos-uso/cobros/rep
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { ListarAntecedentesDeRetenciones } from '../aplicacion/casos-uso/cobros/listar-antecedentes-de-retenciones.js';
 import type { ListarCobros, ObtenerCobro, ObtenerReciboDeCobro } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
 import type { ObtenerClaseDeReciboSugerida } from '../aplicacion/casos-uso/cobros/obtener-clase-de-recibo-sugerida.js';
 import type { RegistrarChequeRechazado } from '../aplicacion/casos-uso/cobros/registrar-cheque-rechazado.js';
@@ -30,6 +31,7 @@ export interface CasosDeUsoDeCobros {
   obtener: ObtenerCobro;
   recibo: ObtenerReciboDeCobro;
   claseSugerida: ObtenerClaseDeReciboSugerida;
+  antecedentes: ListarAntecedentesDeRetenciones;
   reporteDeDirectos: ReporteDeCobrosDirectos;
 }
 
@@ -73,6 +75,9 @@ export class CobrosControlador {
     this.casosDeUso.recibo.ejecutar(operadorDe(solicitud), solicitud.params.id);
 
   claseSugerida = (solicitud: FastifyRequest) => this.casosDeUso.claseSugerida.ejecutar(operadorDe(solicitud));
+
+  antecedentesDeRetenciones = (solicitud: FastifyRequest<{ Querystring: { clienteId: string } }>) =>
+    this.casosDeUso.antecedentes.ejecutar(operadorDe(solicitud), solicitud.query.clienteId);
 
   verDirectos = (operador: Operador, rango: RangoDelReporteSolicitado) =>
     this.casosDeUso.reporteDeDirectos.ejecutar(operador, rango);

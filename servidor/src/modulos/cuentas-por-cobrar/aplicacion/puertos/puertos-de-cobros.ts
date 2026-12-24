@@ -1,3 +1,4 @@
+import type { AntecedenteDeRetencion } from '../../dominio/cobros/retencion-parecida.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type {
   ReglaDeRetencionRecibida,
@@ -142,6 +143,8 @@ export interface RepositorioDeCobros {
   ): Promise<void>;
   /** Las retenciones cuya última aplicación (vigente o no) fue en este cargo. */
   retencionesDelCargo(cargoId: string): Promise<string[]>;
+  /** El saldo inicial de la última aplicación de cada retención del cliente. */
+  antecedentesDeRetenciones(clienteId: string): Promise<AntecedenteDeRetencion[]>;
   /** Hay otro cobro vigente que ya ligó esa nota de Bancos. */
   notaLigada(movimientoId: string): Promise<boolean>;
   /** Hay otro cobro con ese recibo de anticipo. */
