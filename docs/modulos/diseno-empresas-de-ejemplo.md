@@ -4,7 +4,7 @@ Tres demostraciones: una finca, un comercio y una oficina contable. Contexto: `d
 
 ## DEMO: diseño (2026-12-23)
 
-**Estado:** diseñado y corregido con los cuatro dictámenes y la decisión del representante (puntos 16 y 17), y otra vez con la revisión de las cifras (punto 18); sin programar. Las tablas de los puntos 6, 7 y 8 ya están revisadas. Las de la finca van **sin IRTRA** y necesitan antes un paso de Planilla (punto 18). Se leyó el código de `integracion-b` (`4bdf2fb0`). No se corrió la aplicación, ninguna prueba ni ninguna consulta a la base. Las cifras se calcularon aparte, con las mismas
+**Estado:** diseñado y corregido con los cuatro dictámenes y la decisión del representante (puntos 16 y 17), y otra vez con la revisión de las cifras (punto 18); DEMO-1, 2 y 3 programados (2026-12-23). Las tablas de los puntos 6, 7 y 8 ya están revisadas. Las de la finca van **sin IRTRA** y necesitan antes un paso de Planilla (punto 18). Se leyó el código de `integracion-b` (`4bdf2fb0`). No se corrió la aplicación, ninguna prueba ni ninguna consulta a la base. Las cifras se calcularon aparte, con las mismas
 fórmulas del código cuando se indica. Lo marcado **[M]** hay que medirlo o confirmarlo al programar.
 
 ### 1. En pocas palabras
@@ -129,7 +129,7 @@ No se puede comprobar contra un registro que un número no sea de nadie, y no se
 - La finca va por semanas desde `LB` (empieza en `LB − 217 días`, el 1 de junio). El comercio y la oficina van por los cuatro meses completos antes de `LB`.
 - **Si se enseña después del 4 de enero**, a la finca se le agregan las semanas ya terminadas, con sus días de cuadrilla y su corte, y los días hábiles de la semana en curso antes de `--dia`. Siempre queda **sin aprobar la última semana terminada**
   y sin depositar el último corte. Se pagan además las obligaciones de diciembre que vencen en enero (tabla de abajo). Lo del 31 de diciembre no cambia.
-- **El corte de papaya cae el mismo día de la semana que `--dia`**: el guion corta papaya «hoy».
+- **El corte de papaya cae en lunes en toda la historia de 2026** (decisión de DEMO-2); solo el corte en vivo es del día en que se enseña.
 - `habil(fecha)`: si cae en domingo, asueto nacional, **fiesta local de la empresa** o 24 o 31 de diciembre, usa el día hábil anterior. Los asuetos se leen de Planilla.
 - Nadie trabaja en domingo ni en asueto, y el asueto se paga (PL-DESC-a). El 24 y el 31 de diciembre se anota «Medio día», por la mañana.
 
@@ -201,7 +201,7 @@ Cada mes, además: insumos de papaya 3,600.00; riego 1,200.00 hasta octubre y 2,
 | Riego de auxilio | Factura asignada | 2,000.00 |
 | **Costo** | Q156.38 por quintal | **68,806.28** |
 | **Venta** | 440 qq (55 por manzana) × 175.00 | **77,000.00** |
-| **Ganancia** | 10.6 % de la venta | **8,193.72** |
+| **Ganancia** | 10.6 % de la venta | **8,193.76** |
 
 - Es la ganancia **antes del 5 % del IVA**, que son 3,850.00. No incluye renta de la tierra (es propia), administración ni el trabajo de la dueña.
 - **Por cotejar antes de cargar:** el precio del maíz, con el informe del MAGA de noviembre de 2026 (Q175.00 está en el límite alto para un coyote), y los de la semilla, el 15-15-15 y la urea, que no tienen fuente. Con el maíz a Q160.00 la ganancia sería 1,593.72;
@@ -441,7 +441,7 @@ En finca y comercio, además: «Este comprobante no sustituye la factura. Mientr
 | 0–1 | Inicio | «Esta finca siembra tabaco, milpa y papaya. Los datos son inventados.» |
 | 1–6 | **El día de la cuadrilla**, en el celular, como `fincacaporal` | Se anota **hoy**: 12 personas propuestas de la vez anterior. T-1 por día: capado si se enseña del 4 al 15 de enero, deshije del 16 al 31; riego por hora; P-1, corte por caja. Son 7 en T-1, 1 en riego y 4 en el corte. «Se escribe una vez: de aquí salen el pago y el costo. Cada persona recibe su recibo con días, séptimo, bonificación y descuentos.» El caporal no ve montos |
 | 6–9 | Planillas | La última semana terminada, ya calculada: recibo con séptimo, bonificación e IGSS. Del 4 al 9 de enero trae su asueto pagado; del 11 en adelante, el asueto se enseña abriendo la del 28 de diciembre. La aprueba `fincaduena`. «Quien calcula no aprueba.» |
-| 9–13 | Ciclos → **M-1** → Rentabilidad | «Le costó Q156.38 el quintal, lo vendió a Q175.00 y ganó Q8,193.72, antes del 5 % del IVA; de esa venta todavía le deben Q7,500.00. No incluye renta de la tierra, administración ni el trabajo de la dueña.» |
+| 9–13 | Ciclos → **M-1** → Rentabilidad | «Le costó Q156.38 el quintal, lo vendió a Q175.00 y ganó Q8,193.76, antes del 5 % del IVA; de esa venta todavía le deben Q7,500.00. No incluye renta de la tierra, administración ni el trabajo de la dueña.» |
 | 13–14 | Ciclos → T-1 | Costo registrado, estimado y total. «Va en curso; todavía no se habla de ganancia. Se registra igual si vende por contrato o a un intermediario.» |
 | 14–17 | Campo → **Cosecha**, venta de papaya a un coyote y Por cobrar | **Primero** se registra la cosecha de hoy, 90 cajas en P-1; después se venden de contado (4,950.00, sin segunda persona). La frase de la factura y el saldo de Q7,500.00 |
 | 17–18 | Bancos y Por pagar | Lo que hay y lo que se debe. Con la demo del 4 de enero, después de vender en vivo las 90 cajas: dinero guardado 9,900.00, el banco sin cambio (unos 47,054; el exacto, en la hoja) y por pagar 10,000.00 |
@@ -542,7 +542,7 @@ por perfil) puede apoyarse en estas tres cuentas.
 | `--dia` del 13, 14, 18 y 19 de enero de 2027 | Los pagos de enero entran solo desde su día; el IVA y el 5 % de diciembre, nunca |
 | `--dia` posterior a hoy | Se niega |
 | Identidades | NIT y DPI válidos, sin repetidos y en sus rangos; razones sociales con «(ejemplo)» |
-| Tablas de datos, sin base | Con el 4-1-2027. M-1: 68,806.28 y 8,193.72. S-1: 19,566.74 y 1,433.26. Finca, con jornal parejo: 47,823.63 y mínimo 44,550.17, y nunca bajo 15,000.00 con el 11, 18, 19, 25 y 29 de enero; con cuatro cortadores fijos, 47,054.23 y 44,110.49, con tolerancia de unos centavos por el redondeo de cada recibo. Pagos de enero: A 86,537.63 y comercio 44,826.88. Comercio, diciembre: 46,296.88 / 24,560 / 20,048 / 17,900. A, diciembre: 90,672.63 y 111,230.64. B: 33,000.00, 12,000.00 y 37,000.00. C: 33,100.00 |
+| Tablas de datos, sin base | Con el 4-1-2027. M-1: 68,806.24 y 8,193.76. S-1: 19,566.72 y 1,433.28. Finca, con jornal parejo: 47,823.63 y mínimo 44,550.17, y nunca bajo 15,000.00 con el 11, 18, 19, 25 y 29 de enero; con cuatro cortadores fijos, 47,054.23 y 44,110.49, con tolerancia de unos centavos por el redondeo de cada recibo. Pagos de enero: A 86,537.63 y comercio 44,826.88. Comercio, diciembre: 46,296.88 / 24,560 / 20,048 / 17,900. A, diciembre: 90,672.63 y 111,230.64. B: 33,000.00, 12,000.00 y 37,000.00. C: 33,100.00 |
 | Cada empresa con PostgreSQL de pruebas y `--dia 2026-12-21`, fijo. **A pedido, fuera de la suite común** | Carga completa y comprobación en verde, con las cifras propias de esa fecha |
 | `cliente.ts` ante un 429 | Espera y reintenta; con cualquier otro error, se detiene |
 | Comprobación con un dato alterado (un cobro de más, una partida de ventas de menos) | **Falla** y dice cuál cifra |
@@ -612,6 +612,8 @@ Si no hay respuesta, se sigue con lo decidido aquí.
 
 ### 17. Dictámenes de los especialistas (2026-12-23)
 
+> **Cifras posteriores de DEMO-2 (rigen en el guion):** el banco inicial de la finca es 170,000.00, así que los saldos de banco de esta sección suben 20,000.00 (final 47,823.63 y mínimo 44,550.17 con jornal parejo). M-1 cuesta 68,806.24 y gana 8,193.76; S-1 cuesta 19,566.72 y gana 1,433.28, por el redondeo por labor.
+
 Los cuatro pidieron corregir. Lo aceptado ya está en los puntos anteriores; aquí queda lo que **no** se siguió y lo que se precisó al recalcular.
 
 **Descartado** (los números son los de la decisión del punto 16):
@@ -645,6 +647,8 @@ Los cuatro pidieron corregir. Lo aceptado ya está en los puntos anteriores; aqu
 fiestas del 8 de diciembre en Zacapa y del 15 de agosto en Chiquimula, con cada municipalidad. La LAT (arts. 46 a 49) y la Ley del IVA (arts. 29, 34, 47 y 52) ya se cotejaron en ediciones de 2017.
 
 ### 18. Revisión de las cifras (2026-12-23)
+
+> **Cifras posteriores de DEMO-2 (rigen en el guion):** el banco inicial de la finca es 170,000.00, así que los saldos de banco de esta sección suben 20,000.00 (final 47,823.63 y mínimo 44,550.17 con jornal parejo). M-1 cuesta 68,806.24 y gana 8,193.76; S-1 cuesta 19,566.72 y gana 1,433.28, por el redondeo por labor.
 
 El contador, el agrónomo y el abogado laboral revisaron las tablas. Los tres pidieron corregir, con ajustes. En lo laboral manda el abogado y en lo fiscal, el contador. Las cifras se recalcularon con un guion aparte que primero reprodujo las anteriores
 (26,855.96 y mínimo 24,012.58), con un calendario de pagos supuesto. No se corrió la aplicación.
