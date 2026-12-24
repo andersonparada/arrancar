@@ -24,7 +24,7 @@ export const VENTANA_DEL_SAT_2237 = {
   segmento9: 'Segmento 9: operaciones',
   segmento9Ayuda: 'Cantidad de documentos y base por tipo de operación.',
   proveedores: 'Detalle de proveedores',
-  proveedoresAyuda: 'Ordenado por crédito fiscal, de mayor a menor. Las notas se restan al proveedor.',
+  proveedoresAyuda: 'Ordenado por crédito fiscal, de mayor a menor. Las notas de crédito restan y las de débito suman.',
   facturasEspeciales: 'Facturas especiales',
   facturasEspecialesAyuda: 'Compras a quienes no emiten factura, ordenadas por crédito fiscal.',
   sinProveedores: 'No hay compras de este tipo en el período.',
@@ -40,6 +40,18 @@ export const SECCION_DE_VENTAS = {
   remanentesAyuda:
     'El remanente de retenciones va aparte del remanente del crédito fiscal, que también pasa de un mes al siguiente.',
   impuestoAPagar: 'Impuesto por pagar',
+  /** El pequeño contribuyente no tiene crédito ni débito fiscal, y su impuesto va sobre el total facturado. */
+  pequenoContribuyente: {
+    remanentesTitulo: 'Constancias de retención y saldo',
+    remanentesAyuda: 'Las constancias de retención se restan del impuesto del mes. Lo que sobre pasa al mes siguiente.',
+    cifrasQueNoVan: ['debito'],
+    etiquetas: {
+      ingresos: 'Ingresos brutos del mes (total facturado)',
+      ventas_gravadas_bienes: 'Ventas de bienes',
+      ventas_gravadas_servicios: 'Ventas de servicios',
+      retenciones_de_iva: 'Constancias de retención del mes',
+    } as Record<string, string>,
+  },
   porConfirmar: {
     titulo: 'Saldos por confirmar',
     ayuda:

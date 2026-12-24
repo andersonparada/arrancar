@@ -4,7 +4,13 @@ import { deCentavosEnteros, numeroDeTexto } from '../../dominio/calculo/dinero.j
 import { entre } from '../../dominio/calculo/fraccion.js';
 import { textoDePrecio } from '../../dominio/calculo/piso-de-la-hora-extra.js';
 import type { DetalleDeNovedad, LineaImprimible } from '../dto/impresion.dto.js';
-import { cantidadEscrita, explicarGrupo, sinCerosDeSobra, type RenglonAgrupado } from './explicacion-de-la-linea.js';
+import {
+  cantidadEscrita,
+  explicarGrupo,
+  INCLUYE_AJUSTADO,
+  sinCerosDeSobra,
+  type RenglonAgrupado,
+} from './explicacion-de-la-linea.js';
 import type { FilaDeBoleta } from './fila-de-boleta.js';
 import { ddmmaaaaConBarras } from './marcas-del-impreso.js';
 
@@ -59,11 +65,19 @@ export function fechasEnPalabras(fechas: readonly string[]): string {
   return [...porMes].map(([mes, dias]) => `${enLista(dias)} de ${MESES[Number(mes.slice(5)) - 1]}`).join(' y ');
 }
 
+const ajustada = ({ motivoDeAjuste }: LineaImprimible): boolean => motivoDeAjuste !== null;
+
+/** Las fechas de un complemento y, si la oficina fijó alguno a mano, que lo incluye. */
+function notaDeLasFechas(grupo: LineaImprimible[]): string {
+  const fechas = `(${fechasEnPalabras(grupo.map((linea) => linea.fecha!))})`;
+  return grupo.some(ajustada) ? `${fechas}. ${INCLUYE_AJUSTADO}` : fechas;
+}
+
 /** La fila única de las líneas de un concepto: las de lo trabajado, o las de un complemento con sus fechas. */
 function filaDelGrupo(grupo: LineaImprimible[], trabajadas: Map<string, LineaConDetalle>): FilaDeBoleta {
   const [primera] = grupo as [LineaImprimible];
   const base = { descripcion: primera.nombreDelConcepto, monto: sumaDeMontos(grupo), detalle: '' };
-  if (primera.fecha !== null) return { ...base, nota: `(${fechasEnPalabras(grupo.map((l) => l.fecha!))})` };
+  if (primera.fecha !== null) return { ...base, nota: notaDeLasFechas(grupo) };
   return { ...base, ...explicarGrupo(grupo.map((linea) => renglonDe(trabajadas.get(linea.id)!))) };
 }
 
@@ -75,6 +89,7 @@ function renglonDe(par: LineaConDetalle): RenglonAgrupado {
     precio: precioDe(par),
     unidad: comoSeDice(par).sePagaPor,
     monto: aCentavos(monto ?? '0'),
+    ajustado: ajustada(par.linea),
   };
 }
 
@@ -131,6 +146,8 @@ function comoSeDice(par: LineaConDetalle): Pick<FilaTrabajada, 'labores' | 'sePa
  */
 function precioDe(par: LineaConDetalle): string {
   const { monto, cantidad, valor } = par.linea;
+  // De un monto ajustado a mano no hay precio pactado que decir.
+  if (ajustada(par.linea)) return '';
   if (!esHoraExtra(par) || cantidad === null) return valor === null ? '' : sinCerosDeSobra(valor);
   const porHora = entre(deCentavosEnteros(aCentavos(monto ?? '0')), numeroDeTexto(cantidad));
   return sinCerosDeSobra(textoDePrecio(porHora));
@@ -159,12 +176,21 @@ function notasDeLosCortes(detalle: readonly DetalleDeNovedad[]): string[] {
   return [...notas].sort().map(([, nota]) => nota);
 }
 
+const notasDeLosAjustes = (pares: readonly LineaConDetalle[]): string[] => [
+  ...new Set(
+    pares
+      .filter(({ linea }) => ajustada(linea))
+      .map(({ detalle }) => `${ddmmaaaaConBarras(detalle.fecha)}: monto ajustado por la empresa.`),
+  ),
+];
+
 /** «Detalle de lo trabajado»: una fila por novedad pagada, por fecha, y los días cortados. */
 export function loTrabajado(lineas: LineaImprimible[], detalle: DetalleDeNovedad[]): LoTrabajado | undefined {
   const pares = conDetalle(lineas, detalle).sort((a, b) => a.detalle.fecha.localeCompare(b.detalle.fecha));
   if (pares.length === 0) return undefined;
   const notas = [
-    ...(pares.some(esHoraExtra) ? [CON_RECARGO] : []),
+    ...(pares.some((par) => esHoraExtra(par) && !ajustada(par.linea)) ? [CON_RECARGO] : []),
+    ...notasDeLosAjustes(pares),
     ...notasDeLosCortes(pares.map((par) => par.detalle)),
   ];
   return { filas: pares.map(filaTrabajada), notas };

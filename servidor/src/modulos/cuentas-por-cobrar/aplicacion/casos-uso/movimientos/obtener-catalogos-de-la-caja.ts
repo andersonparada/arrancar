@@ -52,7 +52,9 @@ export class ObtenerCatalogosDeLaCaja extends CasoDeUsoConFuncion<void, Catalogo
     };
   }
 
-  private async exigirQueOpereLaCaja({ usuarioId, cuentaId }: Operador): Promise<void> {
+  private async exigirQueOpereLaCaja({ usuarioId, cuentaId, esSuperacceso }: Operador): Promise<void> {
+    // Soporte no tiene roles en la cuenta y solo lee: sus escrituras las niega la guardia de soporte.
+    if (esSuperacceso) return;
     const asignaciones = await this.dependencias.permisosDeUsuario.enCuenta(usuarioId, cuentaId);
     if (!PERMISOS_PARA_OPERAR_LA_CAJA.some((permiso) => tienePermiso(asignaciones, permiso))) {
       throw new AccesoDenegado('Su usuario no puede registrar movimientos ni contar en la caja.');

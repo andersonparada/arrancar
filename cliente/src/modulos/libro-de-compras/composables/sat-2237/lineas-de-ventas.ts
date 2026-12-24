@@ -9,9 +9,26 @@ export interface LineaDeRemanente {
   destacada: boolean;
 }
 
-/** Todas las cifras que respondieron los módulos de ventas, en el orden en que llegaron. */
-export const cifrasDeVentas = (respuestas: RespuestaDeVentas[]): CifraDeVentas[] =>
-  respuestas.flatMap((respuesta) => respuesta.cifras);
+type Formulario = RemanentesDeRetenciones['formulario'] | null;
+
+/**
+ * Todas las cifras que respondieron los módulos de ventas, en el orden en que llegaron. En el SAT-2046 cambian los
+ * nombres y se quita lo que ese régimen no tiene; las claves y los valores son los mismos.
+ */
+export function cifrasDeVentas(respuestas: RespuestaDeVentas[], formulario: Formulario = null): CifraDeVentas[] {
+  const cifras = respuestas.flatMap((respuesta) => respuesta.cifras);
+  if (formulario !== 'SAT-2046') return cifras;
+  const { cifrasQueNoVan, etiquetas } = textos.pequenoContribuyente;
+  return cifras
+    .filter((cifra) => !(cifrasQueNoVan as readonly string[]).includes(cifra.clave))
+    .map((cifra) => ({ ...cifra, etiqueta: etiquetas[cifra.clave] ?? cifra.etiqueta }));
+}
+
+/** El título y la ayuda de las retenciones, con las palabras de cada formulario. */
+export function encabezadoDeRemanentes(formulario: Formulario): { titulo: string; ayuda: string } {
+  const de = formulario === 'SAT-2046' ? textos.pequenoContribuyente : textos;
+  return { titulo: de.remanentesTitulo, ayuda: de.remanentesAyuda };
+}
 
 /** Las líneas del remanente con los nombres del formulario: retenciones en el SAT-2237, constancias en el SAT-2046. */
 export function lineasDeRemanente(remanentes: RemanentesDeRetenciones): LineaDeRemanente[] {

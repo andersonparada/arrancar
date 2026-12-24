@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeftRight, ClipboardList } from 'lucide-vue-next';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
-import type { Arqueo, Movimiento } from '../servicios/tipos-de-caja';
+import type { Arqueo, MedioDePago, Movimiento } from '../servicios/tipos-de-caja';
 import TarjetaDeArqueo from './TarjetaDeArqueo.vue';
 import TarjetaDeMovimiento from './TarjetaDeMovimiento.vue';
 
@@ -9,6 +9,7 @@ import TarjetaDeMovimiento from './TarjetaDeMovimiento.vue';
 defineProps<{
   movimientos: readonly Movimiento[];
   arqueos: readonly Arqueo[];
+  medios: readonly MedioDePago[];
   puedeVerMovimientos: boolean;
   puedeVerArqueos: boolean;
   puedeAnularMovimientos: boolean;
@@ -50,6 +51,7 @@ const emit = defineEmits<{ anularMovimiento: [movimiento: Movimiento]; anularArq
           v-for="arqueo in arqueos"
           :key="arqueo.id"
           :arqueo="arqueo"
+          :medios="medios"
           :puede-anular="puedeAnularArqueos"
           @anular="emit('anularArqueo', arqueo)"
         />

@@ -38,11 +38,14 @@ const esperado = (fila: Fila, visible: boolean) => ({
   diferencia: visible ? fila.diferencia : null,
   chequesEsperados: visible ? fila.chequesEsperados : null,
   diferenciaDeCheques: visible ? fila.diferenciaDeCheques : null,
-  otrosMedios: (fila.otrosMedios as OtroMedioDelArqueo[]).map((medio) => ({
-    medioId: medio.medioId,
-    declarado: deCentavos(medio.declaradoEnCentavos),
-    esperado: visible ? deCentavos(medio.esperadoEnCentavos) : null,
-  })),
+  // A ciegas no salen los medios esperados y no declarados: su sola presencia diría que faltó contar algo.
+  otrosMedios: (fila.otrosMedios as OtroMedioDelArqueo[])
+    .filter((medio) => visible || medio.declaradoEnCentavos !== 0)
+    .map((medio) => ({
+      medioId: medio.medioId,
+      declarado: deCentavos(medio.declaradoEnCentavos),
+      esperado: visible ? deCentavos(medio.esperadoEnCentavos) : null,
+    })),
 });
 
 function aDto(fila: Fila, verEsperado: boolean): ArqueoDto {

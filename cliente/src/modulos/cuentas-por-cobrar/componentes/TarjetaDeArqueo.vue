@@ -4,11 +4,11 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { textoDeLaDiferencia } from '../composables/resumen-del-cierre';
-import type { Arqueo } from '../servicios/tipos-de-caja';
+import { resultadoDelArqueo } from '../composables/resumen-del-cierre';
+import type { Arqueo, MedioDePago } from '../servicios/tipos-de-caja';
 
 /** Un arqueo del turno: lo contado y, si la persona puede verlo, lo esperado y la diferencia. */
-const props = defineProps<{ arqueo: Arqueo; puedeAnular: boolean }>();
+const props = defineProps<{ arqueo: Arqueo; medios: readonly MedioDePago[]; puedeAnular: boolean }>();
 const emit = defineEmits<{ anular: [] }>();
 
 const anulado = computed(() => props.arqueo.estado === 'anulada');
@@ -19,7 +19,7 @@ const detalles = computed(() =>
       etiqueta: 'Esperado',
       valor: props.arqueo.efectivoEsperado ? formatearMonto(props.arqueo.efectivoEsperado) : null,
     },
-    { etiqueta: 'Diferencia', valor: textoDeLaDiferencia(props.arqueo.diferencia) },
+    { etiqueta: 'Diferencia', valor: resultadoDelArqueo(props.arqueo, props.medios) ?? 'La revisa el encargado' },
     {
       etiqueta: 'Cheques contados',
       valor: Number(props.arqueo.chequesContados) ? formatearMonto(props.arqueo.chequesContados) : null,

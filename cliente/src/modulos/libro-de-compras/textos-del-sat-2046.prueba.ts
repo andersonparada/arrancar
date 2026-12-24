@@ -14,7 +14,7 @@ describe('guía del SAT-2046', () => {
     expect(textos.recordatorio).toContain('en cero');
     expect(textos.compras).toContain('respaldo');
     expect(textos.calculo).toContain('5 %');
-    expect(textos.calculo).toContain('retenciones');
+    expect(textos.calculo).toContain('constancias de retención');
     expect(textos.calculo).not.toContain('disponible');
   });
 

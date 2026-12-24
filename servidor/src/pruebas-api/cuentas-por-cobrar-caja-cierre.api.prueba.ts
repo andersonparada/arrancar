@@ -12,6 +12,7 @@ import {
   cajaConTurno,
   ingresar,
   type EscenarioDeCaja,
+  ARQUEOS,
 } from './soporte/escenario-de-caja.js';
 
 const entorno = usarEntornoApi();
@@ -212,6 +213,28 @@ describe('arqueo ciego (se oculta en la API, no solo en la pantalla)', () => {
     const supervisor = await e.encargado.get(`/api/cuentas-por-cobrar/arqueos/${sinCuadrar.cuerpo.id}`);
     expect(supervisor.cuerpo).toMatchObject({ diferencia: '-50.00' });
   });
+
+  it('a ciegas no salen los medios esperados y no declarados, que dirían que faltó contar algo', async () => {
+    const { cajaId, turnoId } = await turnoConIngreso('Caja ciega con tarjeta');
+    const beto = (await e.beto.get('/api/sesion')).cuerpo.usuario.id as string;
+    await e.cuenta.propietario.put(`${CAJAS}/accesos/${beto}`, { cajaIds: [cajaId] });
+    // La caja no admite ingresos con tarjeta por la API: se siembra uno como el que dejaría un cobro.
+    await comoPropietario(
+      `insert into cuentas_por_cobrar.movimientos_de_caja
+         (empresa_id, turno_id, caja_id, numero, anio_de_numero, tipo, confirmacion, medio_id, monto, concepto_id)
+       values ($1, $2, $3, 900, 0, 'ingreso', 'no_aplica', $4, 25, $5)`,
+      [e.cuenta.empresaId, turnoId, cajaId, e.tarjeta, e.conceptoDeIngreso],
+    );
+    const medios = (arqueo: { otrosMedios: { medioId: string }[] }) => arqueo.otrosMedios;
+
+    const alta = await arquear(turnoId, { clase: 'parcial' });
+    const lista = await e.ana.get(`${ARQUEOS}?turnoId=${turnoId}`);
+    const ficha = await e.ana.get(`${ARQUEOS}/${alta.cuerpo.id}`);
+    const delEncargado = await e.encargado.get(`${ARQUEOS}/${alta.cuerpo.id}`);
+
+    expect([medios(alta.cuerpo), medios(lista.cuerpo[0]), medios(ficha.cuerpo)]).toEqual([[], [], []]);
+    expect(medios(delEncargado.cuerpo)).toEqual([{ medioId: e.tarjeta, declarado: '0.00', esperado: '25.00' }]);
+  });
 });
 
 describe('anular un arqueo', () => {
@@ -242,6 +265,14 @@ describe('anular un arqueo', () => {
 });
 
 describe('quien opera la caja y cómo se nombra a las personas', () => {
+  it('soporte también lee los medios y conceptos de la caja', async () => {
+    await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
+
+    const respuesta = await entorno.soporte.get('/api/cuentas-por-cobrar/caja/catalogos');
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+  });
+
   const CATALOGOS = '/api/cuentas-por-cobrar/caja/catalogos';
 
   it('trae medios y conceptos a quien mueve dinero aunque no tenga el permiso de ver cada catálogo', async () => {

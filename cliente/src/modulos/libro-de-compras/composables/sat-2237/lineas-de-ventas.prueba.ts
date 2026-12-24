@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RemanentesDeRetenciones, RespuestaDeVentas } from '../../servicios/sat-2237.api';
-import { cifrasDeVentas, lineasDeRemanente, lineasPorConfirmar } from './lineas-de-ventas';
+import { SECCION_DE_VENTAS } from '../../textos-del-sat-2237';
+import { cifrasDeVentas, encabezadoDeRemanentes, lineasDeRemanente, lineasPorConfirmar } from './lineas-de-ventas';
 
 const remanentes = (formulario: RemanentesDeRetenciones['formulario']): RemanentesDeRetenciones => ({
   formulario,
@@ -56,5 +57,45 @@ describe('cifras de ventas', () => {
 
     expect(cifrasDeVentas(respuestas).map((cifra) => cifra.clave)).toEqual(['debito', 'n']);
     expect(cifrasDeVentas([])).toEqual([]);
+  });
+});
+
+describe('la sección de ventas del SAT-2046', () => {
+  const cifra = (clave: string, etiqueta: string) => ({ clave, etiqueta, tipo: 'monto' as const, valor: '1.00' });
+  const respuestas: RespuestaDeVentas[] = [
+    {
+      modulo: 'libro-de-ventas',
+      clave: 'ventas',
+      cifras: [
+        cifra('debito', 'Débito fiscal del mes'),
+        cifra('ventas_gravadas_bienes', 'Ventas gravadas de bienes'),
+        cifra('ingresos', 'Ingresos del mes (sin IVA)'),
+        cifra('retenciones_de_iva', 'Retenciones de IVA con constancia'),
+      ],
+    },
+  ];
+
+  it('no habla de crédito fiscal, de débito fiscal ni de montos sin IVA', () => {
+    const escrito = JSON.stringify([
+      cifrasDeVentas(respuestas, 'SAT-2046'),
+      encabezadoDeRemanentes('SAT-2046'),
+      lineasDeRemanente({ ...remanentes('SAT-2046'), creditoAnterior: '1.00' }),
+      lineasPorConfirmar('SAT-2046'),
+      SECCION_DE_VENTAS.titulo,
+      SECCION_DE_VENTAS.ayuda,
+      SECCION_DE_VENTAS.porConfirmar,
+    ]);
+
+    expect(escrito).not.toMatch(/crédito fiscal|débito fiscal|sin IVA/i);
+    expect(cifrasDeVentas(respuestas, 'SAT-2046').map((c) => c.etiqueta)).toEqual([
+      'Ventas de bienes',
+      'Ingresos brutos del mes (total facturado)',
+      'Constancias de retención del mes',
+    ]);
+  });
+
+  it('el SAT-2237 conserva sus cifras y su texto', () => {
+    expect(cifrasDeVentas(respuestas, 'SAT-2237')).toHaveLength(4);
+    expect(encabezadoDeRemanentes('SAT-2237').titulo).toBe('Retenciones y remanente');
   });
 });
