@@ -1,6 +1,10 @@
 import { EntornoDelCobroEnElSistema } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
 import { AnulacionDirectaDrizzle } from '../infraestructura/persistencia/anulacion-directa.drizzle.js';
 import { RepositorioDeVentasDrizzle } from '../infraestructura/persistencia/repositorio-de-ventas.drizzle.js';
+import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
+import { CierresDelDepositoEnMediador } from '../infraestructura/cierres-del-deposito-en-mediador.js';
+import { DineroGuardadoDrizzle } from '../infraestructura/persistencia/dinero-guardado.drizzle.js';
+import { RepositorioDeDepositosDeEfectivoDrizzle } from '../infraestructura/persistencia/repositorio-de-depositos-de-efectivo.drizzle.js';
 import { duenosDeEmpresas, permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { verificadorDeCredencial } from '../../core/identidad/contexto.js';
@@ -17,6 +21,15 @@ import { ConsultasDeCajasDrizzle } from '../infraestructura/persistencia/consult
 import { guardiaDeFunciones } from './funciones.js';
 import { preparadorDeVencidos } from './lotes-vencidos.js';
 
+/** Lo que se mira para autorizar la corrección de un depósito. */
+function piezasDeDepositos() {
+  return {
+    depositos: new RepositorioDeDepositosDeEfectivoDrizzle(),
+    dinero: new DineroGuardadoDrizzle(),
+    cierres: new CierresDelDepositoEnMediador(new PeriodosContablesEnMediador()),
+  };
+}
+
 /** Raíz de composición de las autorizaciones de una segunda persona en la caja. */
 export function rutasDeAutorizaciones() {
   const guardia = guardiaDeFunciones();
@@ -30,6 +43,7 @@ export function rutasDeAutorizaciones() {
     ventas: new RepositorioDeVentasDrizzle(),
     anulacionDirecta: new AnulacionDirectaDrizzle(),
     entorno: new EntornoDelCobroEnElSistema(),
+    ...piezasDeDepositos(),
     verificador: verificadorDeCredencial,
     cajas: new ConsultasDeCajasDrizzle(),
     accesos: new ConsultasDeAccesosACajasDrizzle(),

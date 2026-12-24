@@ -8,7 +8,13 @@ const enLetras = (fecha: string): string => fecha.split('-').reverse().join('/')
 export class SinReciboSobreElTope extends DatoInvalido {
   readonly codigo = 'sin_recibo_sobre_el_tope';
 
-  constructor(fecha: string, { deSuFechaCentavos, limitaUnDepositoPosterior }: TopesDelDeposito) {
+  constructor(
+    fecha: string,
+    {
+      deSuFechaCentavos,
+      limitaUnDepositoPosterior,
+    }: Pick<TopesDelDeposito, 'deSuFechaCentavos' | 'limitaUnDepositoPosterior'>,
+  ) {
     const revise = limitaUnDepositoPosterior ? ' Un depósito posterior ya usó parte de ese dinero: revíselo.' : '';
     super(
       `Con fecha ${enLetras(fecha)} puede depositar hasta Q${deCentavos(deSuFechaCentavos)} de ventas de contado y otros movimientos.${revise}`,

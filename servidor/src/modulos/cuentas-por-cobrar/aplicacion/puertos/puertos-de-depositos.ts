@@ -16,6 +16,8 @@ export interface AnulacionDeDepositoEnBancos {
   motivo: string;
   /** La que se pide para el inverso; Bancos responde la que de verdad usó. */
   fecha: string;
+  /** Al corregir: Bancos usa esa fecha o rechaza. */
+  fechaExacta?: true;
 }
 
 /** Las órdenes a Bancos del depósito de efectivo directo (por el mediador). */
@@ -31,6 +33,11 @@ export interface AnulacionDelDeposito {
   /** El día en que el dinero vuelve a estar guardado. */
   fechaDeReversa: string;
   motivo: string;
+}
+
+/** Si ya no se puede escribir con esa fecha: la cuenta está conciliada o el mes contable, cerrado. */
+export interface CierresDelDeposito {
+  estaCerrada(operador: Operador, cuentaBancariaId: string, fecha: string): Promise<boolean>;
 }
 
 /** Escritura de los depósitos de efectivo y de la liga con sus recibos. Cada método corre en la transacción en curso. */

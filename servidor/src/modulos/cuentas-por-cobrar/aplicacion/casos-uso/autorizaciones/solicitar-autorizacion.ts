@@ -17,6 +17,7 @@ import {
 } from '../../apoyo/autorizaciones/dependencias-de-autorizaciones.js';
 import { hashDeLaOperacion } from '../../apoyo/autorizaciones/hash-de-la-operacion.js';
 import { conLaAnulacionDeVenta } from '../../apoyo/autorizaciones/operacion-con-anulacion-de-venta.js';
+import { conLaCorreccionDeDeposito } from '../../apoyo/autorizaciones/operacion-con-correccion-de-deposito.js';
 import { conElCobroDirecto } from '../../apoyo/autorizaciones/operacion-con-cobro-directo.js';
 import { conLaDevolucion } from '../../apoyo/autorizaciones/operacion-con-devolucion.js';
 import { conLoVencido } from '../../apoyo/autorizaciones/operacion-con-vencidos.js';
@@ -87,7 +88,8 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
   private async completar(operador: Operador, pedida: SolicitudDeAutorizacion) {
     const { vencidos, reloj } = this.dependencias;
     const conDirecto = await conElCobroDirecto(reloj, operador, await conLoVencido(vencidos, operador, pedida));
-    return conLaAnulacionDeVenta(this.dependencias, operador, conDirecto);
+    const corregida = await conLaCorreccionDeDeposito(this.dependencias, operador, conDirecto);
+    return conLaAnulacionDeVenta(this.dependencias, operador, corregida);
   }
 
   private async conVetados(contexto: Contexto, vetables: string[]): Promise<Contexto> {

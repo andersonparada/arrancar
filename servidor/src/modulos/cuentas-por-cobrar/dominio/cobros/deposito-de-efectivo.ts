@@ -41,6 +41,10 @@ export interface DepositoDeEfectivo {
   excesoCentavos: number;
   sobreElTopeCentavos: number;
   motivoDeExceso: string | null;
+  /** Solo en el que corrige a otro. */
+  reemplazaAId?: string | null;
+  motivoDeCorreccion?: string | null;
+  autorizacionId?: string | null;
   estado: 'vigente' | 'anulado';
   cobroIds: string[];
 }

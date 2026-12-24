@@ -40,6 +40,7 @@ export class OrdenesDeDepositoAlBancoEnMediador implements OrdenesDeDepositoAlBa
         movimientoId: anulacion.movimientoId,
         motivo: anulacion.motivo,
         fecha: anulacion.fecha,
+        ...(anulacion.fechaExacta && { fechaExacta: true as const }),
       });
       return { fecha };
     } catch (error) {

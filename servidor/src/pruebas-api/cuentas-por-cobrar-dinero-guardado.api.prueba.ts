@@ -6,7 +6,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearCuentaBancaria } from './soporte/escenarios-de-bancos.js';
-import { autorizarVenta, P, VENTAS, ventaDe } from './ventas-y-cobros.soporte.js';
+import { AUTORIZACIONES, autorizarVenta, P, VENTAS, ventaDe } from './ventas-y-cobros.soporte.js';
+import { CONTRASENA_DE_PRUEBA } from './soporte/escenarios.js';
 import {
   anular,
   crearPersona,
@@ -27,7 +28,10 @@ beforeAll(async () => {
   e = await prepararVcj8(entorno, 'DineroGuardado', ['terceros', 'cuentas-por-cobrar', 'bancos']);
   await funciones(e.cuenta.empresaId, { caja: false });
   cuentaBancariaId = await crearCuentaBancaria(e.dueno, 'Cuenta del guardado');
-  const autoriza = await crearPersona(entorno, e, { nombres: 'Berta', permisos: ['ventas.anular', 'cajas.ver'] });
+  const autoriza = await crearPersona(entorno, e, {
+    nombres: 'Berta',
+    permisos: ['ventas.anular', 'cajas.ver', 'cobros.depositar-efectivo', 'cobros.anular-deposito-de-efectivo'],
+  });
   await darCaja(entorno, e, { usuarioId: autoriza.id, cajaIds: [e.cajaDirectaId] });
   otraPersona = autoriza.usuario;
 });
@@ -96,5 +100,51 @@ describe('depositar las ventas de contado sin caja', () => {
       [],
     );
     expect(filas).toEqual([]);
+  });
+});
+
+describe('corregir un depósito', () => {
+  let anterior: { id: string };
+
+  const corregir = (cambios: Record<string, unknown>) =>
+    e.dueno.post(`${DEPOSITOS}/${anterior.id}/corregir`, {
+      ...{ cuentaBancariaId, montoSinRecibo: '150.00', montoDepositado: '150.00' },
+      motivoDeCorreccion: 'Boleta equivocada',
+      ...cambios,
+    });
+
+  const saldoGuardado = () => tope();
+
+  it('la boleta se corrige sin otra persona y liga el nuevo con el anterior', async () => {
+    const antes = Number(await saldoGuardado());
+    anterior = (await depositar('150.00')).cuerpo;
+    const nuevo = await corregir({ referencia: 'B-2' });
+    expect(nuevo.estado, JSON.stringify(nuevo.cuerpo)).toBe(201);
+    expect(nuevo.cuerpo).toMatchObject({ reemplazaAId: anterior.id, referencia: 'B-2', montoSinRecibo: '150.00' });
+    expect((await e.dueno.get(`${DEPOSITOS}/${anterior.id}`)).cuerpo.estado).toBe('anulado');
+    expect(Number(await saldoGuardado())).toBe(antes - 150);
+    expect((await corregir({})).cuerpo.error.codigo).toBe('deposito_ya_anulado');
+    anterior = nuevo.cuerpo;
+  });
+
+  it('cambiar el total pide la autorización de otra persona, ligada a esa corrección', async () => {
+    const cambios = { montoSinRecibo: '100.00', montoDepositado: '100.00' };
+    expect((await corregir(cambios)).cuerpo.error.codigo).toBe('autorizacion_requerida');
+    const cajaId = e.cajaDirectaId;
+    const correccionDeDeposito = {
+      ...{ depositoId: anterior.id, cuentaBancariaId, motivoDeCorreccion: 'Boleta equivocada', cobroIds: [] },
+      ...cambios,
+    };
+    const autorizacion = await e.dueno.post(AUTORIZACIONES, {
+      ...{ cajaId, accion: 'corregir_deposito', usuario: otraPersona, contrasena: CONTRASENA_DE_PRUEBA },
+      correccionDeDeposito,
+    });
+    expect(autorizacion.estado, JSON.stringify(autorizacion.cuerpo)).toBe(201);
+    const { autorizacionId } = autorizacion.cuerpo;
+    const distinta = await corregir({ montoSinRecibo: '90.00', montoDepositado: '90.00', autorizacionId });
+    expect(distinta.cuerpo.error.codigo).toBe('autorizacion_invalida');
+    const nuevo = await corregir({ ...cambios, autorizacionId });
+    expect(nuevo.estado, JSON.stringify(nuevo.cuerpo)).toBe(201);
+    expect(nuevo.cuerpo.montoSinRecibo).toBe('100.00');
   });
 });

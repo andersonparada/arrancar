@@ -30,6 +30,13 @@ export const esquemaDepositarEfectivo = z.object({
 });
 export type DepositarEfectivoSolicitado = z.infer<typeof esquemaDepositarEfectivo>;
 
+/** Corregir un depósito: lo mismo que depositar, más el motivo y la autorización si cambia la fecha o el total. */
+export const esquemaCorregirDeposito = esquemaDepositarEfectivo.extend({
+  motivoDeCorreccion: textoCorto(300),
+  autorizacionId: z.uuid().optional(),
+});
+export type CorregirDepositoSolicitado = z.infer<typeof esquemaCorregirDeposito>;
+
 export const esquemaTopeDelDeposito = z.object({ fecha: fechaObligatoria().optional() });
 export type TopeDelDepositoSolicitado = z.infer<typeof esquemaTopeDelDeposito>;
 

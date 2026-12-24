@@ -4,6 +4,7 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import type { DepositosDeEfectivoControlador } from './depositos-de-efectivo.controlador.js';
 import {
   esquemaAnularDeposito,
+  esquemaCorregirDeposito,
   esquemaDepositarEfectivo,
   esquemaListarDepositos,
   esquemaParamsDeDeposito,
@@ -32,6 +33,7 @@ export function rutasDeDepositosDeEfectivo(controlador: DepositosDeEfectivoContr
   return async (app) => {
     await app.register(lecturas(controlador));
     await app.register(acciones(controlador));
+    await app.register(correccion(controlador));
     await app.register(rutasDeReporteDeEfectivo(reporteDePendientes(controlador)));
   };
 }
@@ -70,6 +72,26 @@ function acciones(controlador: DepositosDeEfectivoControlador): FastifyPluginAsy
       schema: { tags, params: esquemaParamsDeDeposito, body: esquemaAnularDeposito },
       preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.anular-deposito-de-efectivo' }),
       handler: controlador.anular,
+    });
+  };
+}
+
+/** Corregir pide los dos permisos: anular un depósito y depositar. */
+function correccion(controlador: DepositosDeEfectivoControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    const ambos = [
+      proteger({ permiso: 'cuentas-por-cobrar.cobros.anular-deposito-de-efectivo' }),
+      proteger({ permiso: 'cuentas-por-cobrar.cobros.depositar-efectivo' }),
+    ];
+    app.post(`${RUTA}/:id/corregir`, {
+      schema: { tags, params: esquemaParamsDeDeposito, body: esquemaCorregirDeposito },
+      preHandler: ambos,
+      handler: controlador.corregir,
+    });
+    app.get(`${RUTA}/:id/tope-de-correccion`, {
+      schema: { tags, params: esquemaParamsDeDeposito, querystring: esquemaTopeDelDeposito },
+      preHandler: ambos,
+      handler: controlador.topeDeCorreccion,
     });
   };
 }

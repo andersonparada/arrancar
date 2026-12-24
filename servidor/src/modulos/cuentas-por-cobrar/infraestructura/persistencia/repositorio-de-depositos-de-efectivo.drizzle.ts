@@ -31,8 +31,26 @@ export function depositoDeFila(fila: typeof depositosDeEfectivo.$inferSelect, co
     excesoCentavos: aCentavos(fila.excesoSobreLoGuardado),
     sobreElTopeCentavos: aCentavos(fila.sobreElTopeDeHoy),
     motivoDeExceso: fila.motivoDeExceso,
+    reemplazaAId: fila.reemplazaAId,
+    motivoDeCorreccion: fila.motivoDeCorreccion,
+    autorizacionId: fila.autorizacionId,
     estado: fila.estado,
     cobroIds,
+  };
+}
+
+/** Lo que agregó CXC-DG-A, en las columnas de la tabla. */
+function columnasDelDineroSinRecibo(deposito: Omit<DepositoDeEfectivo, 'cobroIds' | 'estado'>) {
+  const habia = deposito.habiaSinReciboCentavos;
+  return {
+    montoSinRecibo: deCentavos(deposito.montoSinReciboCentavos),
+    habiaSinRecibo: habia === null ? null : deCentavos(habia),
+    excesoSobreLoGuardado: deCentavos(deposito.excesoCentavos),
+    sobreElTopeDeHoy: deCentavos(deposito.sobreElTopeCentavos),
+    motivoDeExceso: deposito.motivoDeExceso,
+    reemplazaAId: deposito.reemplazaAId ?? null,
+    motivoDeCorreccion: deposito.motivoDeCorreccion ?? null,
+    autorizacionId: deposito.autorizacionId ?? null,
   };
 }
 
@@ -79,11 +97,7 @@ export class RepositorioDeDepositosDeEfectivoDrizzle implements RepositorioDeDep
         diferencia: deCentavos(deposito.diferenciaCentavos),
         motivoDeDiferencia: deposito.motivoDeDiferencia,
         referencia: deposito.referencia,
-        montoSinRecibo: deCentavos(deposito.montoSinReciboCentavos),
-        habiaSinRecibo: deposito.habiaSinReciboCentavos === null ? null : deCentavos(deposito.habiaSinReciboCentavos),
-        excesoSobreLoGuardado: deCentavos(deposito.excesoCentavos),
-        sobreElTopeDeHoy: deCentavos(deposito.sobreElTopeCentavos),
-        motivoDeExceso: deposito.motivoDeExceso,
+        ...columnasDelDineroSinRecibo(deposito),
         // La hora de ahora y no la del inicio de la transacción (ver `saleDeSuRecibo`).
         creadoEn: sql`clock_timestamp()`,
       });

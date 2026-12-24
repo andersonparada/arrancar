@@ -4,40 +4,22 @@ import {
   cuadrarElDeposito,
   exigirFechaDelDeposito,
   exigirRecibosDepositables,
-  MAXIMO_DE_RECIBOS_POR_DEPOSITO,
   totalDelDeposito,
-  type DepositoDeEfectivo,
   type ReciboPorDepositar,
 } from '../../../dominio/cobros/deposito-de-efectivo.js';
-import { DatoDeCobroFaltante, MontoDeCobroInvalido } from '../../../dominio/cobros/errores-de-cobros.js';
-import { ReciboNoDepositable } from '../../../dominio/cobros/errores-de-depositos.js';
+import { MontoDeCobroInvalido } from '../../../dominio/cobros/errores-de-cobros.js';
 import { medirElDeposito } from '../../../dominio/cobros/tope-del-deposito.js';
-import { datosDeDepositoDto, type DepositoConRecibosDto } from '../../dto/deposito-de-efectivo.dto.js';
+import type { DepositoConRecibosDto } from '../../dto/deposito-de-efectivo.dto.js';
+import type { DependenciasDeDepositar } from '../../apoyo/depositos-de-efectivo/dependencias-de-depositos.js';
 import {
-  RECURSO_DE_DEPOSITOS,
-  type DependenciasDeDepositar,
-} from '../../apoyo/depositos-de-efectivo/dependencias-de-depositos.js';
+  exigirElTamanoDeLaLista,
+  registrarElDeposito,
+  type PeticionDeDeposito,
+} from '../../apoyo/depositos-de-efectivo/registrar-el-deposito.js';
 import { cifrasDelDeposito } from '../../apoyo/depositos-de-efectivo/cifras-del-deposito.js';
 import { detalleDelDeposito } from '../../apoyo/depositos-de-efectivo/detalle-del-deposito.js';
+export type { PeticionDeDeposito };
 import { bajandoElDinero, CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
-
-/** Lo que llega de la pantalla o de la API; el dinero va como texto con dos decimales. */
-export interface PeticionDeDeposito {
-  cuentaBancariaId: string;
-  /** Hoy si falta. */
-  fecha?: string | undefined;
-  cobroIds: string[];
-  /** De ventas de contado y otros movimientos, sin recibo; puede ser negativo. */
-  montoSinRecibo?: string | undefined;
-  /** Por qué pasa de lo guardado o por qué se anota tarde. */
-  motivoDeExceso?: string | undefined;
-  /** Lo que se depositó de verdad (boleta del banco). */
-  montoDepositado: string;
-  /** Obligatorio si lo depositado no es el total de recibos y sin recibo. */
-  motivoDeDiferencia?: string | undefined;
-  /** La boleta o referencia del depósito. */
-  referencia?: string | undefined;
-}
 
 /**
  * Deposita el efectivo cobrado sin caja (§24.8-E y CXC-DG-A): los recibos marcados más lo de ventas de contado y otros
@@ -63,7 +45,7 @@ export class DepositarEfectivo extends CasoDeUsoConFuncion<PeticionDeDeposito, D
     const recibos = await this.dependencias.depositos.bloquearRecibos(pedido.cobroIds);
     exigirRecibosDepositables(pedido.cobroIds, recibos);
     const calculado = await this.calcular(operador, pedido, recibos);
-    const id = await this.guardar(operador, pedido, calculado);
+    const id = await registrarElDeposito(this.dependencias, operador, { pedido, calculado });
     return detalleDelDeposito(this.dependencias.lecturas, id);
   }
 
@@ -87,40 +69,5 @@ export class DepositarEfectivo extends CasoDeUsoConFuncion<PeticionDeDeposito, D
     });
     const habiaSinReciboCentavos = cifras.restoDeSuFechaCentavos;
     return { fecha, montoDepositadoCentavos, montoSinReciboCentavos, habiaSinReciboCentavos, ...medida, ...cuadre };
-  }
-
-  private async guardar(operador: Operador, pedido: PeticionDeDeposito, calculado: Calculado): Promise<string> {
-    const { depositos, banco, auditoria } = this.dependencias;
-    const id = crypto.randomUUID();
-    const referencia = pedido.referencia?.trim() || null;
-    const cuentaBancariaId = pedido.cuentaBancariaId;
-    const { fecha, montoDepositadoCentavos: montoCentavos } = calculado;
-    const { movimientoId } = await banco.registrar(operador, {
-      ...{ depositoId: id, cuentaBancariaId, fecha, montoCentavos, referencia },
-    });
-    const deposito: DepositoDeEfectivo = {
-      ...{ id, cuentaBancariaId, movimientoId, referencia, ...calculado },
-      estado: 'vigente',
-      cobroIds: pedido.cobroIds,
-    };
-    await depositos.agregar(deposito);
-    const ligados = pedido.cobroIds.length ? await depositos.ligarRecibos(id, pedido.cobroIds) : 0;
-    if (ligados !== pedido.cobroIds.length) {
-      throw new ReciboNoDepositable('otra persona ya depositó alguno de los recibos.');
-    }
-    const anterior = datosDeDepositoDto(deposito);
-    await auditoria.registrar({ recurso: RECURSO_DE_DEPOSITOS, registroId: id, accion: 'crear', anterior });
-    return id;
-  }
-}
-
-type Calculado = Omit<
-  DepositoDeEfectivo,
-  'id' | 'cuentaBancariaId' | 'movimientoId' | 'referencia' | 'estado' | 'cobroIds'
->;
-
-function exigirElTamanoDeLaLista(cobroIds: readonly string[]): void {
-  if (cobroIds.length > MAXIMO_DE_RECIBOS_POR_DEPOSITO) {
-    throw new DatoDeCobroFaltante('cobroIds', `Un depósito admite hasta ${MAXIMO_DE_RECIBOS_POR_DEPOSITO} recibos.`);
   }
 }

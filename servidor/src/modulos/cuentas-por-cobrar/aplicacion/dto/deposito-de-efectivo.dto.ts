@@ -18,6 +18,8 @@ export interface DatosDeDepositoDto {
   excesoSobreLoGuardado: string;
   sobreElTopeDeHoy: string;
   motivoDeExceso: string | null;
+  reemplazaAId: string | null;
+  motivoDeCorreccion: string | null;
   estado: string;
   cobroIds: string[];
 }
@@ -64,6 +66,8 @@ export function datosDeDepositoDto(deposito: DepositoDeEfectivo): DatosDeDeposit
     excesoSobreLoGuardado: deCentavos(deposito.excesoCentavos),
     sobreElTopeDeHoy: deCentavos(deposito.sobreElTopeCentavos),
     motivoDeExceso: deposito.motivoDeExceso,
+    reemplazaAId: deposito.reemplazaAId ?? null,
+    motivoDeCorreccion: deposito.motivoDeCorreccion ?? null,
     estado: deposito.estado,
     cobroIds: deposito.cobroIds,
   };

@@ -20,7 +20,7 @@ export interface DependenciasDeAutorizarAnulacion {
 
 export interface AnulacionPorAutorizar {
   operador: Operador;
-  accion: 'anular_venta' | 'anular_recibo' | 'devolver_otro_medio';
+  accion: 'anular_venta' | 'anular_recibo' | 'devolver_otro_medio' | 'corregir_deposito';
   /** La huella ya calculada por el servidor (venta sin caja); sin ella, la fórmula común. */
   huella?: string;
   /** Quienes vendieron o cobraron, si la devolución dice que no se cobró. */
@@ -74,6 +74,13 @@ function gastar(dependencias: DependenciasDeAutorizarAnulacion, anulacion: Anula
   const { reclasificacion = null } = anulacion;
   return autorizaciones.gastar(operador, {
     autorizacionId,
-    operacion: { accion, cajaId: caja.id, referencia, montoEnCentavos, reclasificacion },
+    // La corrección de un depósito y la devolución por otro medio llegan siempre con su huella.
+    operacion: {
+      accion: accion as 'anular_venta' | 'anular_recibo',
+      cajaId: caja.id,
+      referencia,
+      montoEnCentavos,
+      reclasificacion,
+    },
   });
 }

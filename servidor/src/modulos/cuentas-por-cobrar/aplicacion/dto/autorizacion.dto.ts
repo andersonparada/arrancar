@@ -1,3 +1,4 @@
+import type { PeticionDeCorreccion } from '../apoyo/depositos-de-efectivo/preparar-correccion.js';
 import type { MercaderiaDeAnulacion } from '../../dominio/descarga-de-venta.js';
 import type { DevolucionPedida } from '../../dominio/devolucion-de-venta-directa.js';
 import type { PeticionDeDevolucion } from '../apoyo/devoluciones/revision-de-devolucion.js';
@@ -29,6 +30,8 @@ export interface SolicitudDeAutorizacion {
   devolucion?: PeticionDeDevolucion | undefined;
   /** Solo al anular una venta sin caja: la anulación tal como se va a hacer; el servidor saca huella, monto y acción. */
   anulacionDeVenta?: AnulacionDeVentaPorAutorizar | undefined;
+  /** Solo para `corregir_deposito`: la corrección tal como se va a hacer; el servidor saca huella y monto. */
+  correccionDeDeposito?: (PeticionDeCorreccion & { depositoId: string }) | undefined;
   /** Solo para un cobro directo de «Cobrar»: el cobro tal como se va a registrar; el servidor saca huella y monto. */
   cobroDirecto?: CobroDirectoPorAutorizar | undefined;
 }
