@@ -13,6 +13,22 @@ function detallesDeLaDiferencia(deposito: DepositoDeEfectivo): DetalleDeRegistro
   ];
 }
 
+/** Lo sin recibo y, si pasó de lo guardado o se anotó tarde, cuánto y por qué. */
+function detallesDeLoSinRecibo(deposito: DepositoDeEfectivo): DetalleDeRegistro[] {
+  const campos = [
+    ['Ventas de contado y otros movimientos', deposito.montoSinRecibo],
+    ['Depositado de más sobre lo guardado', deposito.excesoSobreLoGuardado],
+    ['Anotado tarde sobre lo que había ese día', deposito.sobreElTopeDeHoy],
+  ] as const;
+  const detalles: DetalleDeRegistro[] = campos
+    .filter(([, monto]) => monto !== undefined && /[1-9]/.test(monto))
+    .map(([etiqueta, monto]) => ({ etiqueta, valor: formatearMonto(monto) }));
+  if (deposito.motivoDeExceso) {
+    detalles.push({ etiqueta: 'Por qué pasa de lo guardado', valor: deposito.motivoDeExceso, largo: true });
+  }
+  return detalles;
+}
+
 /** Cuándo y por qué se anuló, solo si está anulado. */
 function detallesDeLaAnulacion(deposito: DepositoDeEfectivo): DetalleDeRegistro[] {
   if (deposito.estado !== 'anulado') return [];
@@ -29,10 +45,14 @@ export function detallesDeLaFichaDeDeposito(deposito: DepositoDeEfectivo): Detal
     { etiqueta: 'Fecha', valor: formatearFecha(deposito.fecha) },
     { etiqueta: 'Estado', valor: NOMBRES_DE_ESTADO_DE_DEPOSITO[deposito.estado] },
     { etiqueta: 'Monto depositado', valor: formatearMonto(deposito.montoDepositado) },
-    { etiqueta: 'Suma de los recibos', valor: formatearMonto(deposito.totalDeRecibos) },
+    { etiqueta: 'Total de recibos y sin recibo', valor: formatearMonto(deposito.totalDeRecibos) },
   ];
   if (deposito.referencia) detalles.push({ etiqueta: 'Boleta o referencia', valor: deposito.referencia });
-  detalles.push(...detallesDeLaDiferencia(deposito), ...detallesDeLaAnulacion(deposito));
+  detalles.push(
+    ...detallesDeLoSinRecibo(deposito),
+    ...detallesDeLaDiferencia(deposito),
+    ...detallesDeLaAnulacion(deposito),
+  );
   if (deposito.registradoPor) detalles.push({ etiqueta: 'Registrado por', valor: deposito.registradoPor });
   return detalles;
 }

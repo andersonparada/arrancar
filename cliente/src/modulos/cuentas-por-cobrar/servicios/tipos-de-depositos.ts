@@ -44,6 +44,11 @@ export interface DepositoDeEfectivo {
   diferencia: string;
   motivoDeDiferencia: string | null;
   referencia: string | null;
+  /** Lo depositado sin recibo: ventas de contado y otros movimientos. */
+  montoSinRecibo: string;
+  excesoSobreLoGuardado: string;
+  sobreElTopeDeHoy: string;
+  motivoDeExceso: string | null;
   estado: EstadoDeDeposito;
   registradoPor: string | null;
   fechaDeAnulacion: string | null;
@@ -65,6 +70,8 @@ export interface SolicitudDeDeposito {
   cuentaBancariaId: string;
   fecha?: string;
   cobroIds: string[];
+  montoSinRecibo?: string;
+  motivoDeExceso?: string;
   montoDepositado: string;
   motivoDeDiferencia?: string;
   referencia?: string;

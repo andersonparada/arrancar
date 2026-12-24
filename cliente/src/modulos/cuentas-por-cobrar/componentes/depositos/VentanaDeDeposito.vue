@@ -9,6 +9,7 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { EdicionDeDeposito } from '../../composables/depositos/edicion-de-deposito';
 import type { ReciboPendiente } from '../../servicios/tipos-de-depositos';
 import { VENTANAS_DE_DEPOSITOS } from '../../textos-de-depositos';
+import DineroSinReciboDelDeposito from './DineroSinReciboDelDeposito.vue';
 import ListaDeRecibosPendientes from './ListaDeRecibosPendientes.vue';
 
 /** Depositar efectivo cobrado directo: recibos que se marcan, la cuenta, lo depositado y la diferencia explicada. */
@@ -20,7 +21,11 @@ const props = defineProps<{
   recibos: ReciboPendiente[];
   cuentas: { valor: string | null; texto: string }[];
   /** Lo que suman los recibos marcados, en centavos. */
+  marcadoCentavos: number;
+  /** Los recibos marcados más lo sin recibo. */
   totalCentavos: number;
+  topeCentavos: number | null;
+  sobreElTopeCentavos: number;
   /** Depositado menos cobrado, en centavos; `null` si el monto escrito no sirve. */
   diferenciaCentavos: number | null;
   avisoDeCuentas: string | null;
@@ -41,18 +46,28 @@ const textoDeLaDiferencia = computed(() => {
     <form id="form-de-deposito" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
       <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ VENTANAS_DE_DEPOSITOS.resumenDeLaVentana }}</p>
       <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
-      <p v-else-if="recibos.length === 0" class="text-sm" role="status">No hay efectivo pendiente de depositar.</p>
       <template v-else>
-        <div class="flex items-center justify-between gap-2">
+        <p v-if="recibos.length === 0" class="text-sm" role="status">No hay recibos pendientes de depositar.</p>
+        <div v-else class="flex items-center justify-between gap-2">
           <BotonBase variante="fantasma" pequeno @click="emit('marcarTodos')">Marcar o quitar todos</BotonBase>
-          <p class="text-sm font-semibold">Suman {{ formatearMonto(centavosATexto(totalCentavos)) }}</p>
+          <p class="text-sm font-semibold">Suman {{ formatearMonto(centavosATexto(marcadoCentavos)) }}</p>
         </div>
         <ListaDeRecibosPendientes
+          v-if="recibos.length > 0"
           :recibos="recibos"
           :marcados="edicion.cobroIds"
           :error="errores.cobroIds"
           @alternar="emit('alternar', $event)"
         />
+        <DineroSinReciboDelDeposito
+          v-model="edicion"
+          :errores="errores"
+          :tope-centavos="topeCentavos"
+          :sobre-el-tope-centavos="sobreElTopeCentavos"
+        />
+        <p class="text-sm font-semibold" role="status">
+          Total del depósito: {{ formatearMonto(centavosATexto(totalCentavos)) }}
+        </p>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-1">
             <CampoSelector
@@ -78,7 +93,7 @@ const textoDeLaDiferencia = computed(() => {
             etiqueta="Monto depositado"
             modo-de-entrada="decimal"
             :placeholder="totalCentavos > 0 ? centavosATexto(totalCentavos) : ''"
-            ayuda="Si lo deja vacío se deposita lo que suman los recibos."
+            ayuda="Si lo deja vacío se deposita el total."
             :error="errores.montoDepositado"
           />
           <CampoTexto
@@ -108,7 +123,7 @@ const textoDeLaDiferencia = computed(() => {
         tipo="submit"
         form="form-de-deposito"
         :cargando="enviando"
-        :deshabilitado="cargando || recibos.length === 0"
+        :deshabilitado="cargando || totalCentavos <= 0"
       >
         Depositar
       </BotonBase>

@@ -20,6 +20,11 @@ export class ApiDepositosDeEfectivo {
     return this.http.obtener<EfectivoSinDepositar>(`${RUTA}/pendientes`);
   }
 
+  /** Lo más que se puede depositar sin recibo con esa fecha; es un solo número, sin desglose. */
+  tope(fecha?: string) {
+    return this.http.obtener<{ montoSinRecibo: string }>(`${RUTA}/tope`, fecha ? { fecha } : {});
+  }
+
   listar(pagina: number, limite: number) {
     return this.http.obtener<PaginaDeDepositos>(RUTA, { pagina, limite });
   }
