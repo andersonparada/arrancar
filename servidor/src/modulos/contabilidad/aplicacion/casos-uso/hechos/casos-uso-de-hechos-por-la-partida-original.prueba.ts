@@ -7,6 +7,7 @@ import {
   compra,
   COMPRA,
   devolucion,
+  NOTA,
   notaDeCredito,
   recepcion,
 } from '../../../pruebas/escenario-de-hechos-de-inventarios.soporte.js';
@@ -62,6 +63,35 @@ describe('H2: el IVA ya declarado de una compra anulada', () => {
 
     expect(e.hechos.de(baja.id)?.estado).toBe('contabilizado');
     expect(saldoDe(e, e.cuentasDeHechos.rectificar.id)).toBe(-12_000);
+  });
+});
+
+describe('H2: en un ejercicio cerrado y en una nota de crédito', () => {
+  beforeEach(() => e.enlaces.enlazar('iva_por_rectificar', e.cuentasDeHechos.rectificar.id));
+
+  it('la compra de un año cerrado y ya declarada: IVA por rectificar, gasto a ajustes y por pagar en su cuenta', async () => {
+    const { gasto, proveedores, rectificar, reversa, iva } = e.cuentasDeHechos;
+    e.enlaces.enlazar('ajustes_de_ejercicios_anteriores', reversa.id);
+    await e.avisar(factura());
+    e.periodos.poner(2026, 13, 'cerrado');
+    const baja = anulacion('doc-1');
+    Object.assign(baja.datos, { fecha: '2027-02-05' });
+
+    await e.avisar(baja);
+
+    expect([saldoDe(e, rectificar.id, 2027), saldoDe(e, reversa.id, 2027)]).toEqual([-12_000, -100_000]);
+    expect([saldoDe(e, proveedores.id, 2027), saldoDe(e, gasto.id, 2027), saldoDe(e, iva.id, 2027)]).toEqual([
+      112_000, 0, 0,
+    ]);
+  });
+
+  it('al anular una nota de crédito declarada, el IVA va al Debe de IVA por rectificar', async () => {
+    await e.avisar(compra([{ enPuente: false }]), notaDeCredito({ enPuente: false }));
+
+    await e.avisar(anulacion(NOTA));
+
+    expect(saldoDe(e, e.cuentasDeHechos.rectificar.id)).toBe(12_000);
+    expect(e.saldo('iva_credito_fiscal')).toBe(0);
   });
 });
 

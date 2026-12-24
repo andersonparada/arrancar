@@ -9,7 +9,8 @@ const linea = (cuentaId: string, debe: number, resto: Partial<LineaDePartida> = 
     ...resto,
   }) as LineaDePartida;
 
-const deUnAnio = (...lineas: LineaDePartida[]) => cargadoPorElOrigen([{ ejercicio: 2026, lineas }], 'marca');
+const deUnAnio = (...lineas: LineaDePartida[]) =>
+  cargadoPorElOrigen([{ ejercicio: 2026, fecha: '2026-03-01', lineas }], 'marca');
 
 const planeadas: LineaPlanificada[] = [
   { rol: 'faltantes_de_inventario', llave: 'con_soporte', debe: 700, haber: 0 },

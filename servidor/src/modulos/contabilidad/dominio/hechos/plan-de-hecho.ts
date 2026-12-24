@@ -1,5 +1,6 @@
 import type { ErrorEsperado } from '../../../core/compartido/dominio/errores.js';
 import type { ReservaDeLecturaEnLinea, RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
+import type { AvisoDelHecho } from './avisos-del-hecho.js';
 import { despuesDeArmar } from './momento-de-la-apertura.js';
 import type { CostoDependiente } from './costo-dependiente.js';
 import type { DependenciaDelOrigen } from './dependencia-del-origen.js';
@@ -38,6 +39,8 @@ export interface LineaPlanificada {
   cuentaId?: string;
   /** Los documentos cuya partida corrige esta línea, en el orden en que se buscan (un recálculo de costo). */
   corrigeA?: OrigenDePartida[];
+  /** En una reclasificación, lo que sale: se quita de la cuenta que de verdad lo recibió. */
+  sale?: boolean;
   /**
    * Lo que la línea guarda cuando la cuenta ya es conocida y no es el `rol` de arriba (CT-ORI-m): los de la línea de
    * donde salió. `null`: la original no guardaba ninguno.
@@ -65,6 +68,8 @@ export interface PartidaPlanificada {
    * nuevo y viejo van a la misma cuenta), no hay partida.
    */
   soloSiCambiaDeCuenta?: boolean;
+  /** Cambia el concepto de un movimiento ya contabilizado (CT-ORI-n): pesa el año de su partida. */
+  reclasificaElMovimiento?: boolean;
   /**
    * Solo se contabiliza si el origen tiene partidas vigentes: un movimiento anulado, revertido, o anterior al inicio de la
    * contabilidad (nunca tuvo partida) no se reclasifica; el hecho queda `sin_partida`.
@@ -141,9 +146,7 @@ export interface SiLoRecogioLaApertura {
   salida: { partida: PartidaPlanificada } | { porRevisar: () => ErrorEsperado };
 }
 
-/** Lo que el contador debe revisar de un hecho y el cierre de mes recuerda. */
-export type AvisoDelHecho =
-  'nota_de_ejercicio_anterior' | 'soporte_de_ejercicio_anterior' | 'soporte_retirado_de_ejercicio_anterior';
+export type { AvisoDelHecho };
 
 /**
  * El hecho pendiente que otro evento deja sin efecto sin partida de por medio: el evento de ese nombre cuyos datos llevan

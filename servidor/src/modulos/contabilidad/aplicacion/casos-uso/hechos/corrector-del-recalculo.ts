@@ -8,8 +8,19 @@ import { laMayor } from './salida-resuelta.js';
 /** Lo que se comparte entre las líneas de una partida que corrige. */
 interface Correccion {
   ejercicio: number;
-  usado: Map<string, number>;
+  /** El saldo ya gastado, por documento y, en cada uno, por cuenta. */
+  usado: Map<string, Map<string, number>>;
 }
+
+interface Busqueda extends Correccion {
+  cuales: (partida: Partida) => boolean;
+  soloLaMismaFuncion: boolean;
+  /** Si lo hallado se acepta; lo que no, no gasta saldo del documento. */
+  sirve: (partes: ParteDeLinea[]) => boolean;
+}
+
+/** Primero la línea igual en todos los documentos; solo si ninguno la tiene, el punto 5 (H11). */
+const PASADAS = [true, false];
 
 const corrige = (linea: LineaPlanificada) => !!linea.corrigeA && miraElOrigen(linea);
 
@@ -62,7 +73,7 @@ export class CorrectorDelRecalculo {
     if (!plan.lineas.some(corrige)) return plan;
     const noAntesDe = porAntiguedad(this.vigentes.get(claveDe(plan.origen)) ?? [])[0]?.fecha;
     const dia = await this.diaAbierto(laMayor(plan.fechaDelHecho, noAntesDe ?? ''));
-    const correccion = { ejercicio: Number(dia.slice(0, 4)), usado: new Map<string, number>() };
+    const correccion = { ejercicio: Number(dia.slice(0, 4)), usado: new Map<string, Map<string, number>>() };
     const lineas: LineaPlanificada[] = [];
     for (const linea of plan.lineas) lineas.push(...(await this.completarLinea(linea, correccion)));
     return { ...plan, lineas, noAntesDe };
@@ -76,37 +87,54 @@ export class CorrectorDelRecalculo {
 
   private async completarLinea(linea: LineaPlanificada, correccion: Correccion): Promise<LineaPlanificada[]> {
     if (!corrige(linea)) return [linea];
-    for (const documento of linea.corrigeA!) {
-      const partes = await this.partesEn(linea, documento, {
-        ...correccion,
-        cuales: ({ ejercicio }) => ejercicio === correccion.ejercicio,
-      });
-      if (partes) return partes.map((parte) => parte.linea);
-    }
+    const delAnio = await this.buscar(linea, {
+      ...correccion,
+      cuales: ({ ejercicio }) => ejercicio === correccion.ejercicio,
+    });
+    if (delAnio) return delAnio.map((parte) => parte.linea);
     return (await this.deAnosAnteriores(linea, correccion)) ?? [linea];
+  }
+
+  /** En orden, los documentos donde pudo quedar lo que la línea corrige. */
+  private async buscar(
+    linea: LineaPlanificada,
+    busqueda: Omit<Busqueda, 'soloLaMismaFuncion' | 'sirve'> & Partial<Pick<Busqueda, 'sirve'>>,
+  ): Promise<ParteDeLinea[] | null> {
+    for (const soloLaMismaFuncion of PASADAS) {
+      for (const documento of linea.corrigeA!) {
+        const pedido = { sirve: () => true, ...busqueda, soloLaMismaFuncion };
+        const partes = await this.partesEn(linea, documento, pedido);
+        if (partes) return partes;
+      }
+    }
+    return null;
   }
 
   private async partesEn(
     linea: LineaPlanificada,
     documento: OrigenDePartida,
-    { usado, cuales }: Correccion & { cuales: (partida: Partida) => boolean },
+    { usado, cuales, soloLaMismaFuncion, sirve }: Busqueda,
   ): Promise<ParteDeLinea[] | null> {
-    const partidas = (this.vigentes.get(claveDe(documento)) ?? []).filter(cuales);
+    const clave = claveDe(documento);
+    const partidas = (this.vigentes.get(clave) ?? []).filter(cuales);
     if (partidas.length === 0) return null;
-    return this.cuentas.repartir(linea, await this.cuentas.de(partidas, usado));
+    const gastado = new Map(usado.get(clave));
+    const origen = { ...(await this.cuentas.de(partidas, gastado)), soloLaMismaFuncion };
+    const partes = await this.cuentas.repartir(linea, origen);
+    if (!partes || !sirve(partes)) return null;
+    usado.set(clave, gastado);
+    return partes;
   }
 
   /** Lo que un año anterior dejó en balance no se vuelve gasto este año: se corrige donde está. */
   private async deAnosAnteriores(linea: LineaPlanificada, correccion: Correccion): Promise<LineaPlanificada[] | null> {
     const hoy = await this.cuentas.hoy(linea);
     if (hoy && (await this.cuentas.tipoDe(hoy)) === 'balance') return null;
-    for (const documento of linea.corrigeA!) {
-      const partes = await this.partesEn(linea, documento, {
-        ...correccion,
-        cuales: ({ ejercicio }) => ejercicio < correccion.ejercicio,
-      });
-      if (partes?.every(({ tipoDelOrigen }) => tipoDelOrigen === 'balance')) return partes.map(({ linea }) => linea);
-    }
-    return null;
+    const partes = await this.buscar(linea, {
+      ...correccion,
+      cuales: ({ ejercicio }) => ejercicio < correccion.ejercicio,
+      sirve: (halladas) => halladas.every(({ tipoDelOrigen }) => tipoDelOrigen === 'balance'),
+    });
+    return partes && partes.map((parte) => parte.linea);
   }
 }

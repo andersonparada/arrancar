@@ -35,3 +35,14 @@ export function textoDelGastoSinMover(gasto: GastoSinMover): string {
     `no se movieron ${montoEnTexto(sinMoverCentavos)}.`
   );
 }
+
+/** Lo que dice un movimiento de otro año cuya reclasificación toca resultados (CT-ORI-n). */
+export function textoDelMovimientoDeOtroAnio(quedoEn: number, conPartida: boolean): string {
+  const loQuePaso = conPartida
+    ? 'la parte de resultados quedó en «Ajustes de ejercicios anteriores».'
+    : 'no se hizo partida, porque la utilidad no cambia y solo cambia la clasificación de ese año.';
+  return (
+    `El movimiento es de ${quedoEn}: ${loQuePaso} Revise con su contador si debe rectificar la declaración de ISR ` +
+    'de ese año.'
+  );
+}

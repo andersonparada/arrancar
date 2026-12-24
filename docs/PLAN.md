@@ -8349,3 +8349,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   servidor (en el mismo orden, sin juntar consultas) y ESLint los prohíbe desde ahora; queda Planilla como única
   excepción anotada, porque otro paso trabaja ahí. Con un detector temporal sobre `pg`, las cargas de la demo (finca,
   comercio y oficina) solo lanzan consultas a la vez desde Planilla (`docs/DONDE-QUEDAMOS.md`, PG-9). Sin migración.
+- **2026-12-24 — CT-ORI-n (reclasificar un movimiento bancario).** Lo que sale se quita de la cuenta que de verdad lo recibió. Si
+  el movimiento es de un año anterior, de resultados a resultados no hay partida y queda el aviso, y lo que cruza entre resultados
+  y balance pasa por «Ajustes de ejercicios anteriores». De la revisión de CT-ORI-m: el recálculo busca la línea igual en la salida
+  y en el reparto antes de deducir (respuesta del contador), la fecha del cambio de un soporte es la del cargo y lo usado se lleva
+  por documento. El contador confirma que la regla de «Fecha» rige también en la devolución anterior a su nota; falta el
+  representante (`docs/modulos/diseno-contabilidad.md`, «CT-ORI-n hecho»).
+

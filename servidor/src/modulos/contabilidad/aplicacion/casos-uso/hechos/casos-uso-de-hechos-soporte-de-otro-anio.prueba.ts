@@ -134,3 +134,23 @@ describe('H4: el soporte retirado vuelve desde la cuenta que lo recibió', () =>
     expect([saldoDe(e, cuentas.sin), saldoDe(e, cuentas.con), saldoDe(e, cuentas.otra)]).toEqual([0, 0, 100_000]);
   });
 });
+
+describe('H1: la fecha del cambio es la de la primera partida que tiene el cargo', () => {
+  it('una partida anterior del documento, sin la marca, no adelanta el cambio', async () => {
+    enlazar('con_soporte', cuentas.con);
+    e.enlaces.enlazar('donaciones_y_muestras', cuentas.otra, 'donacion');
+    await e.avisar(
+      deInventarios('ajuste_aprobado', {
+        ...{ documentoId: 'ajuste-1', fecha: '2026-01-10', numeroDeAjuste: 1 },
+        renglones: [renglon({ causa: 'donacion', conSoporte: true, destinoOriginal: null })],
+      }),
+      faltante('2026-03-05'),
+    );
+    const tarde = soporte('completado', '2026-02-01', '2026-03-05');
+
+    await e.avisar(tarde);
+
+    const del = e.partidasAutomaticas().find((p) => p.instantanea().hechoEventoId === tarde.id)!;
+    expect(del.fecha).toBe('2026-03-05');
+  });
+});

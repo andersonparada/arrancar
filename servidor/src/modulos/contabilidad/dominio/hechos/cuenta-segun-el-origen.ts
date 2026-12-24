@@ -14,6 +14,10 @@ export interface OrigenDeLasLineas {
   tipoDe: (cuentaId: string) => TipoDeCuentaDeLinea | undefined;
   /** El saldo que ya gastaron las líneas anteriores de la misma partida, por cuenta. */
   usado: Map<string, number>;
+  /** Sin el punto 5: quien busca en varios documentos mira primero la línea igual en todos (H11). */
+  soloLaMismaFuncion?: boolean;
+  /** De otro ejercicio, lo que sale usa la cuenta original aunque sea de balance (CT-ORI-n, caso d). */
+  conLaCuentaOriginal?: boolean;
 }
 
 /** Una parte de la línea nueva; sin `cuentaId`, la busca el enlace de hoy. */
@@ -91,7 +95,7 @@ function unicaDelMismoRol(linea: LineaPlanificada, { lineas, usado }: OrigenDeLa
 function cuentasDelOrigen(linea: LineaPlanificada, origen: OrigenDeLasLineas): Saldo[] | null {
   const propias = deLaMismaFuncion(linea, origen.lineas);
   if (propias.length > 0) return repartir(montoDe(linea), saldosDe(propias, sentidoDe(linea)), origen.usado);
-  const unica = unicaDelMismoRol(linea, origen);
+  const unica = origen.soloLaMismaFuncion ? null : unicaDelMismoRol(linea, origen);
   if (!unica) return null;
   return repartir(montoDe(linea), [unica], origen.usado);
 }
@@ -110,7 +114,8 @@ export function segunLasCuentasDelOrigen(
   if (!saldos) return null;
   return saldos.map(({ cuentaId, funcion, centavos }) => {
     const tipo = origen.tipoDe(cuentaId) ?? 'resultados';
-    const sigueElEnlace = tipo === 'balance' && hoy !== null && origen.tipoDe(hoy) === 'balance';
+    const sigueElEnlace =
+      !origen.conLaCuentaOriginal && tipo === 'balance' && hoy !== null && origen.tipoDe(hoy) === 'balance';
     const monto = linea.haber > 0 ? { debe: 0, haber: centavos } : { debe: centavos, haber: 0 };
     const parte = sigueElEnlace ? { ...linea, ...monto } : { ...linea, ...monto, cuentaId, funcion };
     return { linea: parte, tipoDelOrigen: tipo };

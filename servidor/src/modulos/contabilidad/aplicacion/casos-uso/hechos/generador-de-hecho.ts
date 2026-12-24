@@ -9,6 +9,7 @@ import { CuentasDelOrigen } from './cuentas-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
 import { InversorDeSalida } from './inversor-de-salida.js';
+import { ReclasificadorDeMovimiento } from './reclasificador-de-movimiento.js';
 import { ReclasificadorDelGasto } from './reclasificador-del-gasto.js';
 import { ResolutorDeSalidas } from './resolutor-de-salidas.js';
 import { ResolutorDelOrigen } from './resolutor-del-origen.js';
@@ -57,6 +58,7 @@ export class GeneradorDeHecho {
   private readonly inversor: InversorDeSalida;
   private readonly altaPendiente: BuscadorDeAltaPendiente;
   private readonly reclasificador: ReclasificadorDelGasto;
+  private readonly movimientos: ReclasificadorDeMovimiento;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
     this.generador = new GeneradorDePartida(dependencias);
@@ -66,6 +68,7 @@ export class GeneradorDeHecho {
     this.inversor = new InversorDeSalida(dependencias);
     this.altaPendiente = new BuscadorDeAltaPendiente(dependencias);
     this.reclasificador = new ReclasificadorDelGasto(dependencias);
+    this.movimientos = new ReclasificadorDeMovimiento(dependencias);
   }
 
   /** @throws AltaPorContabilizar si una partida solo se arma sobre una vigente y el alta aún no se contabiliza. */
@@ -111,6 +114,7 @@ export class GeneradorDeHecho {
     if (plan.inversaDe) return this.inversor.completar(plan, hecho);
     if (plan.salidaDePuente) return this.salidas.completar(plan, hecho);
     if (plan.haberDelOrigen) return this.reclasificador.completar(plan, hecho);
+    if (plan.reclasificaElMovimiento) return this.movimientos.completar(plan);
     const corregida = await corrector.completar(plan);
     return { partida: await this.cuentasDelOrigen.aplicar(await this.resolutor.completar(corregida, hecho)) };
   }

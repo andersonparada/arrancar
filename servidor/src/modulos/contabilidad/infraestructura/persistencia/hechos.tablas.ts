@@ -15,18 +15,13 @@ import { empresaDeLaTransaccion, rolAplicacion } from '../../../core/base-datos/
 import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ESTADOS_DE_HECHO, type EstadoDeHecho } from '../../dominio/hechos/estado-de-hecho.js';
-import type { AvisoDelHecho } from '../../dominio/hechos/plan-de-hecho.js';
+import { AVISOS_DEL_HECHO, type AvisoDelHecho } from '../../dominio/hechos/avisos-del-hecho.js';
 import { esquemaContabilidad } from './esquema.tablas.js';
 
 const enSql = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
 const delaEmpresa = sql.raw(`empresa_id = ${empresaDeLaTransaccion}`);
 
-const AVISOS = [
-  'nota_de_ejercicio_anterior',
-  'soporte_de_ejercicio_anterior',
-  'soporte_retirado_de_ejercicio_anterior',
-] as const;
-const avisoValido = (columna: AnyPgColumn) => sql`${columna} is null or ${columna} in (${enSql(AVISOS)})`;
+const avisoValido = (columna: AnyPgColumn) => sql`${columna} is null or ${columna} in (${enSql(AVISOS_DEL_HECHO)})`;
 
 /**
  * Lo que Contabilidad hizo con cada evento registrado (`docs/modulos/diseno-contabilidad.md` §5.7): la bandeja de

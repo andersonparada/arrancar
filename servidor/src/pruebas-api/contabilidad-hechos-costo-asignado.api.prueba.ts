@@ -5,8 +5,9 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { crearCuentaDeDetalle, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
+import { haceDias, instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
 import { propietarioDe } from './soporte/escenario-de-asignaciones.js';
 import { RUTA_DE_HECHOS } from './soporte/escenario-de-hechos-api.js';
 import {
@@ -204,5 +205,20 @@ describe('el ejercicio es el de la fecha de efecto de cada partida', () => {
       ['2.1', '0.00', '1000.00'],
       ['1.5', '0.00', '120.00'],
     ]);
+  });
+});
+
+describe('CT-ORI-m, H8: con el enlace del gasto cambiado después de la compra', () => {
+  it('el costo asignado sale de la cuenta que recibió la compra', async () => {
+    const { lineaId } = await facturaDe(e, haceDias(3));
+    const nueva = await crearCuentaDeDetalle(propietario(), { codigo: '2.9', nombre: 'Gasto nuevo', resultados: true });
+    const enlace = { llave: e.base.documentos.conceptoId, cuentaId: nueva };
+    const cambiado = await propietario().put('/api/contabilidad/enlaces/gasto_por_concepto', enlace);
+    expect(cambiado.estado, JSON.stringify(cambiado.cuerpo)).toBe(200);
+
+    const asignacion = await deLinea(lineaId, await nuevoCicloDeCosto(e));
+
+    expect(await asientoDe(e, asignacion)).toContainEqual(['2.1', '0.00', '1000.00']);
+    expect(await saldoDeLaCuenta(nueva)).toBe(0);
   });
 });

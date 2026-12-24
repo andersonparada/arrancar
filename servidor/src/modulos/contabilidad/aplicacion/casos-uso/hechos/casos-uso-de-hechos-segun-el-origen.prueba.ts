@@ -162,3 +162,69 @@ describe('H8 y la fecha: la partida no queda antes que la que corrige', () => {
     expect(saldoDe(e, c1, 2027)).toBe(0);
   });
 });
+
+const cambioDeConcepto = (antes: string, despues: string) =>
+  eventoRegistrado('bancos.movimiento_reclasificado', {
+    ...{ empresaId: 'e', movimientoId: 'mov-1', cuentaBancariaId: 'banco-1', tipo: 'debito', fecha: '2026-03-15' },
+    conceptosAntes: [conceptoDe(antes)],
+    conceptosDespues: [conceptoDe(despues)],
+    ...{ marcadoAntes: false, marcadoDespues: false, revertido: false },
+  });
+
+describe('H8, punto 5: los casos del contador', () => {
+  it('(b) X e Y en balance y Y pasa después a resultados: se abona la de balance', async () => {
+    const b = await cuentaDeBalance(1);
+    concepto('concepto-1', b);
+    concepto('concepto-2', b);
+    await e.avisar(movimiento(), reclasificadoDeXaY());
+    const gasto = await cuentaDeGasto('2.6');
+    concepto('concepto-2', gasto);
+
+    await e.avisar(delMovimiento({ conceptoBancarioId: 'concepto-2' }));
+
+    expect([saldoDe(e, b), saldoDe(e, gasto)]).toEqual([0, 0]);
+  });
+
+  it('(c) la cuenta que ya quedó en cero no cuenta: se abona la única con saldo', async () => {
+    const [d, otra] = [await cuentaDeGasto('2.6'), await cuentaDeGasto('2.7')];
+    concepto('concepto-2', d);
+    concepto('concepto-3', d);
+    await e.avisar(movimiento(), cambioDeConcepto('concepto-1', 'concepto-2'));
+    await e.avisar(cambioDeConcepto('concepto-2', 'concepto-3'));
+    concepto('concepto-3', otra);
+
+    await e.avisar(delMovimiento({ conceptoBancarioId: 'concepto-3' }));
+
+    expect([saldoDe(e, c1), saldoDe(e, d), saldoDe(e, otra)]).toEqual([0, 0, 0]);
+  });
+
+  it('(d) con saldo en el puente de compras no se toma la única cuenta: espera', async () => {
+    const [c2, puente] = [await cuentaDeGasto('2.6'), await cuentaDeBalance(1)];
+    e.enlaces.enlazar('puente_compras_de_inventario', puente);
+    const exenta = { ...datosDeFactura().lineas[0]!, ivaCentavos: 0 };
+    const deInventario = { ...exenta, numero: 2, lineaId: 'l2', conceptoId: 'concepto-2' };
+    const enLaPuente = { ...deInventario, baseCentavos: 40_000, totalCentavos: 40_000 };
+    const lineas = [
+      { ...exenta, baseCentavos: 100_000, totalCentavos: 100_000 },
+      { ...enLaPuente, esInventario: true, enPuenteDeInventario: true },
+    ];
+    await e.avisar(factura({ totalCentavos: 140_000, lineas }));
+    const sinMarca = eventoRegistrado('libro-de-compras.marca_de_inventario_cambiada', {
+      ...{ documentoId: 'doc-1', lineaId: 'l2', conceptoId: 'concepto-2', esNotaDeCredito: false },
+      ...{ haciaElPuente: false, costoCentavos: 40_000, ivaNoAcreditableCentavos: 0, fecha: '2026-03-20' },
+    });
+    await e.avisar(sinMarca);
+    const costo = asignado({
+      ...{ conceptoDeGastoId: 'concepto-2', montoCentavos: 40_000, baseCentavos: 40_000 },
+      ivaNoAcreditableCentavos: 0,
+    });
+
+    await e.avisar(costo);
+
+    expect(e.hechos.de(sinMarca.id)?.estado).toBe('con_error');
+    expect(e.hechos.de(costo.id)).toMatchObject({ estado: 'con_error', errorCodigo: 'falta_enlace' });
+    e.enlaces.enlazar('gasto_por_concepto', c2, 'concepto-2');
+    await e.reprocesar();
+    expect([saldoDe(e, c1), saldoDe(e, c2)]).toEqual([100_000, 0]);
+  });
+});

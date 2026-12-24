@@ -106,7 +106,8 @@ export function corrigeSinCambioContable(evento: EventoParaRegla): boolean {
  * Cambiar el concepto o el desglose de un movimiento (también marcar o desmarcar una nota): una partida de hoy que pasa
  * el monto de la cuenta de los conceptos viejos a la de los nuevos. Si caen en la misma cuenta, o si el movimiento ya
  * está revertido (su partida y su reversa se compensan), o si no tiene partida vigente (anulado sin inverso, o anterior al
- * inicio de la contabilidad), no hay partida.
+ * inicio de la contabilidad), no hay partida. De qué cuenta sale lo viejo y qué pasa si el movimiento es de otro año lo
+ * decide `ReclasificadorDeMovimiento` (CT-ORI-n).
  */
 export class ReglaDeMovimientoReclasificado implements ReglaDeHecho {
   readonly nombres = ['bancos.movimiento_reclasificado'] as const;
@@ -127,6 +128,7 @@ export class ReglaDeMovimientoReclasificado implements ReglaDeHecho {
           despues: { conceptos: datos.conceptosDespues, marcado: datos.marcadoDespues },
         }),
         soloSiCambiaDeCuenta: true,
+        reclasificaElMovimiento: true,
         soloConPartidaVigente: true,
       },
     };

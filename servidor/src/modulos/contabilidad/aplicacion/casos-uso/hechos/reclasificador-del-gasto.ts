@@ -37,7 +37,7 @@ export class ReclasificadorDelGasto {
     const vigentes = porAntiguedad(todas.filter((partida) => !partida.instantanea().deLoRecogido));
     if (vigentes.length === 0) return this.sinPartidaDelOrigen({ plan, pedido, vigentes }, hecho);
     const cargos = cargadoPorElOrigen(
-      vigentes.map(({ ejercicio, lineas }) => ({ ejercicio, lineas })),
+      vigentes.map(({ ejercicio, fecha, lineas }) => ({ ejercicio, fecha, lineas })),
       pedido.marca,
     );
     return this.mover({ plan, pedido, vigentes }, cargos);
@@ -52,7 +52,7 @@ export class ReclasificadorDelGasto {
   }
 
   private async mover({ plan, pedido, vigentes }: Cambio, cargos: CargoVigente[]): Promise<Resuelta> {
-    const primera = cargos.length > 0 ? this.fechaDeLosCargos(vigentes, cargos) : plan.fechaDelHecho;
+    const primera = cargos.map(({ fecha }) => fecha).sort()[0] ?? plan.fechaDelHecho;
     const ejercicio = await this.ejercicioDe(laMayor(plan.fechaDelHecho, primera));
     if (cargos.length === 0) return this.sinCargos({ plan, pedido, vigentes }, ejercicio);
     const delAnio = cargos.filter((cargo) => cargo.ejercicio === ejercicio);
@@ -75,11 +75,6 @@ export class ReclasificadorDelGasto {
     const quedoEn = Math.min(...vigentes.map((partida) => partida.ejercicio));
     if (quedoEn >= ejercicio) return { omitida: 'sin_partida' };
     return this.omitidaConAviso(plan, { pedido, quedoEn, sinMoverCentavos: null });
-  }
-
-  private fechaDeLosCargos(vigentes: readonly Partida[], cargos: readonly CargoVigente[]): string {
-    const conCargo = new Set(cargos.map(({ ejercicio }) => ejercicio));
-    return vigentes.find(({ ejercicio }) => conCargo.has(ejercicio))!.fecha;
   }
 
   private async lineasDe(plan: PartidaPlanificada, cargos: readonly CargoVigente[]) {
