@@ -8313,4 +8313,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   devuelve lo retenido de más; PL-EMB-3 trae la consignación y el cheque. Los dos primeros, PL-CHQ y la guía de consignación
   son obligatorios antes del primer cliente con Planilla. Solo documentos (`docs/modulos/diseno-planilla.md` §43). Corregido tras
   la revisión de `seguridad` y `contador-guatemala`: cambiar lo que pide una orden que compite también exige segunda persona, y
-  la devolución se revisa otra vez al entregar el dinero. Falta el visto bueno de `seguridad`.
+  la devolución se revisa otra vez al entregar el dinero. Tercera revisión: la segunda persona rige también entre alimentos y
+  comunes, toda retención para un tercero exige beneficiario y lo ya pagado al tercero no se puede reintegrar. Falta el
+  visto bueno de `seguridad`.

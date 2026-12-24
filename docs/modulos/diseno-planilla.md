@@ -14546,8 +14546,8 @@ Archivos: `/home/aparada/proyectos/arrancar/.claude/worktrees/integracion-b/docs
 
 ## 43. PL-EMB: embargos con datos completos, freno y pago a terceros. Diseño definitivo (2026-12-24)
 
-**Estado: PL-EMB-1 corregido tras la revisión de `seguridad` y `contador-guatemala` (§43.13); falta el visto bueno de
-`seguridad` y no se programa antes.** Reemplaza al primer diseño.
+**Estado: PL-EMB-1 corregido tras la tercera revisión (§43.13): `contador-guatemala` lo aprobó con ajustes, ya escritos; falta el
+visto bueno de `seguridad` y no se programa antes.** Reemplaza al primer diseño.
 Reúne el dictamen del abogado, las revisiones de `seguridad` y `contador-guatemala` y el alcance que decidió el
 representante. Los hallazgos se comprobaron leyendo el código (§43.13); la base de desarrollo solo se consultó: tiene 0
 descuentos y 0 líneas de recibo. No se corrieron pruebas.
@@ -14704,15 +14704,22 @@ liberar sin otra autorización. Si faltó una, se anula la resolución y se regi
 | `cambiar_entrega` | La orden ya está en una planilla aprobada | `entrega_ordenada`, `receptor_ordenado`, `cuenta_de_entrega` |
 | `corregir_recepcion` | Compite con otra o ya está aplicada | `fecha_de_notificacion` |
 | `corregir_alimentos_atrasados` | Igual | `alimentos_atrasados_desde` |
-| `corregir_lo_que_pide` | Compite con otra y ninguna planilla aprobada la aplicó (aplicada, sigue cerrado como hoy) | `forma`, `cuota`, `porcentaje`, `monto_total`, `fecha_de_inicio`, `incluye_bonificacion`, `alcanza_aguinaldo_y_bono14`, `en_la_liquidacion`, `monto_en_la_liquidacion`, `alcanza_indemnizacion` |
+| `corregir_lo_que_pide` | Hay otro embargo vigente, de cualquier clase, y ninguna planilla aprobada la aplicó (aplicada, sigue cerrado como hoy) | `forma`, `cuota`, `porcentaje`, `monto_total`, `fecha_de_inicio`, `incluye_bonificacion`, `alcanza_aguinaldo_y_bono14`, `en_la_liquidacion`, `monto_en_la_liquidacion`, `alcanza_indemnizacion` |
 | `alta_anterior` | La orden nueva es anterior a otra vigente de su clase, o continúa a una terminada por reducción o aclaración del mismo expediente | Ninguna: confirma la fecha escrita |
-| `terminar` y `anular` | Compite con otra o tiene dinero sin entregar | `estado` y su causa |
+| `terminar` y `anular` | Hay otro embargo vigente, de cualquier clase, o tiene dinero sin entregar | `estado` y su causa |
+| `anular`, sobre una orden **ya anulada** de forma directa | Confirmar que fue un error de registro, para que deje de contar al medir (§43.5). Es opcional | Ninguna: `cambio` va nulo |
 | `quitar_autorizacion` | Retirar una liberación o devolución ya autorizada y sin usar | Deja la otra `sin_efecto` |
 
 - **`check`**: autorizar o rechazar exige `resuelta_por is not null and resuelta_por is distinct from creado_por`; `retirada`
   solo la pone quien solicitó.
-- **«Compite»** significa que la persona tiene otro embargo vigente de la misma clase efectiva, o que el cambio la mueve de
-  clase habiendo otro embargo. Lo decide la base (`planilla.embargo_compite`), no la pantalla.
+- **«Compite» depende del tipo de cambio.** Lo decide la base (`planilla.embargo_compite(descuento, tipo)`), no la pantalla:
+  - `corregir_lo_que_pide`, `terminar` y `anular`: la persona tiene **cualquier otro embargo vigente, de cualquier clase**. Los
+    alimentos y los comunes comparten margen: `restoDelComun` resta a los comunes lo que tomaron los alimentos y, con
+    `excluyentes`, los deja en cero. Bajar, atrasar o cerrar los alimentos le da ese dinero al común;
+  - `corregir_recepcion`, `corregir_alimentos_atrasados` y `alta_anterior`: otro embargo vigente de la misma clase efectiva. En
+    los dos primeros, también si el cambio la mueve de clase habiendo otro embargo. La fecha solo ordena dentro de una clase.
+- **Confirmar una anulación directa** es una autorización `anular` pedida después. La resuelve otra persona, como todas; mientras
+  tanto, o si se rechaza, la orden anulada sigue contando.
 - Una sola autorización `solicitada` por orden y tipo de cambio (`uniqueIndex` parcial); las de `liberar`, por línea. Tras
   un rechazo o un retiro se puede **volver a solicitar**.
 - Si la orden se aplicó mientras se autorizaba `corregir_lo_que_pide`, la solicitud ya no se puede autorizar
@@ -14803,16 +14810,17 @@ antes el caso de uso, y detrás, un disparador con `AR010` y su código.
 
 | # | Función | Qué impide |
 |---|---|---|
-| 1 | `fijar_autoria_de_embargo`, `before insert` en autorizaciones, resoluciones, `ordenes_de_la_resolucion`, informes y pagos | `creado_por := app.usuario_id` y `creado_en := now()`, escriba lo que escriba la aplicación. Sin usuario, error |
+| 1 | `fijar_autoria_de_embargo`, `before insert` en `descuentos_programados` (solo embargos), `ordenes_de_embargo`, autorizaciones, resoluciones, `ordenes_de_la_resolucion`, informes y pagos | `creado_por := app.usuario_id` y `creado_en := now()`, escriba lo que escriba la aplicación; en `ordenes_de_embargo`, también `receptor_fijado_por`. Sin usuario, error. En un embargo, `creado_por` y `creado_en` no cambian después, esté o no aplicado, y un descuento no pasa a ser embargo ni deja de serlo (`before update`) |
 | 2 | `proteger_autorizacion` | Toda autorización nace `solicitada`, sin datos de resolución. Solo `solicitada → autorizada / rechazada / retirada`; `autorizada → sin_efecto` únicamente dentro de un `quitar_autorizacion`. Pone `resuelta_por` y `resuelta_en`. Quien autoriza no puede haber solicitado, ni registrado la resolución, ni registrado la orden en `alta_anterior`. Revisa que `cambio` traiga solo las columnas del tipo |
-| 3 | `proteger_hecho_que_ordena`, `before update` en `descuentos_programados` | Si cambia `fecha_de_notificacion` o `alimentos_atrasados_desde`, o el embargo se cierra a mano o se anula, y compite, está aplicado o tiene dinero sin entregar: exige una autorización con `resuelta_en = now()` cuyo `anterior` y `nuevo` coincidan **campo por campo**. Igual si cambia cualquier columna de `corregir_lo_que_pide` y la orden compite. No alcanza a los cierres con causa `planilla`, que son automáticos |
+| 3 | `proteger_hecho_que_ordena`, `before update` en `descuentos_programados` | Si cambia `fecha_de_notificacion` o `alimentos_atrasados_desde`, o el embargo se cierra a mano o se anula, y compite según ese tipo (§43.3 c), está aplicado o tiene dinero sin entregar: exige una autorización con `resuelta_en = now()` cuyo `anterior` y `nuevo` coincidan **campo por campo**. Igual si cambia cualquier columna de `corregir_lo_que_pide` y hay otro embargo vigente de cualquier clase. **Única excepción:** el cierre automático, que no se cree por su texto. Además de `causa_del_cierre = 'planilla'`, `cubierto_en_planilla_id` debe ser una planilla aprobada de la misma empresa con un recibo vigente de esa persona y, si no es finiquito, con una línea de esa orden. El cierre por finiquito usa la misma causa y la misma comprobación, y exige que la planilla sea un finiquito |
 | 4 | `verificar_alta_de_embargo`, diferido, `after insert` | Todo embargo tiene su fila en `ordenes_de_embargo`; si es anterior a otra vigente de su clase, también su `alta_anterior` |
-| 5 | `proteger_entrega_ordenada`, en `ordenes_de_embargo`, y `anotar_quien_fijo_el_beneficiario`, en `descuentos_programados` | Con la orden aplicada, la entrega solo cambia con la autorización exacta. `receptor_fijado_por` cambia **solo** si cambian `entrega_ordenada`, `receptor_ordenado`, `cuenta_de_entrega` o, por la segunda función, `beneficiario_tercero_id` (que también renueva el nombre guardado). Completar la hora o el oficio no lo toca. Con autorización, queda **quien solicitó** el cambio, no quien lo autorizó |
-| 6 | `verificar_pago_de_retencion`, diferido, en pagos y renglones | El pago suma sus renglones; un embargo por pago; `de_embargo` correcto; receptor igual al de la orden y, con `al_beneficiario`, igual al nombre que el tercero tiene hoy; por línea, lo pagado sin liberación ≤ `monto − greatest(monto_en_disputa, en_disputa_al_pagar)`; con `monto_en_disputa` nulo y otro embargo posible, solo con liberación; lo liberado ≤ su autorización, que sigue sirviendo (§43.3 c); todo ≤ `monto`; por descuento, líneas − pagos − reintegros ≥ 0. Rechaza la planilla no aprobada y el recibo no vigente |
-| 7 | `proteger_quien_paga`, diferido, en pagos y renglones | Dos listas separadas (§43.6): la parte sin disputa revisa a registrador, aprobador y quien fijó el receptor; la liberada, a quien autorizó y a quien fijó el receptor, y, hasta que se responda la pregunta 1, también a registrador y aprobador |
-| 8 | `proteger_abono_o_reintegro` (cambia) | Reintegro de embargo sin `devolver` autorizada, que pase de su monto, por cheque, con fecha anterior a la mínima o **con otra orden que hoy alcance ese dinero** (se repite `hubo_otro_embargo`): rechazado al insertar **y** al pasar de `por_pagar` a `vigente`. Cierra a la vez la forma directa, la de Bancos, la de la planilla y la del finiquito |
+| 5 | `proteger_entrega_ordenada`, en `ordenes_de_embargo`, y `anotar_quien_fijo_el_beneficiario`, en `descuentos_programados` | Con la orden aplicada, la entrega solo cambia con la autorización exacta. `receptor_fijado_por` cambia **solo** si cambian `entrega_ordenada`, `receptor_ordenado`, `cuenta_de_entrega` o, por la segunda función, `beneficiario_tercero_id` (que también renueva el nombre guardado). Completar la hora o el oficio no lo toca. Con autorización, queda **quien solicitó** el cambio, no quien lo autorizó. Al insertar lo pone el disparador 1 |
+| 6 | `verificar_pago_de_retencion`, diferido, en pagos y renglones | El pago suma sus renglones; un embargo por pago; `de_embargo` correcto; receptor igual al de la orden y, con `al_beneficiario`, igual al nombre que el tercero tiene hoy; por línea, lo pagado sin liberación ≤ `monto − greatest(monto_en_disputa, en_disputa_al_pagar)`; con `monto_en_disputa` nulo y otro embargo posible, solo con liberación; lo liberado ≤ su autorización, que sigue sirviendo (§43.3 c); todo ≤ `monto`; por descuento, `retenido_sin_entregar` ≥ 0 (líneas − pagos − reintegros, también los `por_pagar`). Rechaza la planilla no aprobada, el recibo no vigente y la fecha del pago anterior a `planillas.fecha_de_pago` |
+| 7 | `proteger_quien_paga`, diferido, en pagos y renglones | Dos listas separadas (§43.6): la parte sin disputa revisa a registrador, aprobador y quien fijó el receptor; la liberada, a quien autorizó y a quien fijó el receptor, y, hasta que se responda la pregunta 1, también a registrador y aprobador. **Un dato nulo bloquea** como si fuera quien paga: la comparación es `dato is null or dato = pagador`, también en órdenes antiguas. `is not distinct from` sola no sirve: nulo contra un usuario da falso y dejaría pagar. Rechaza `excepcion` en un pago con renglones liberados o con el receptor cambiado con autorización |
+| 8 | `proteger_abono_o_reintegro` (cambia) | Reintegro de embargo sin `devolver` autorizada, que pase de su monto **o de lo devolvible hoy** (§43.7), por cheque, con fecha anterior a la mínima o **con otra orden que hoy alcance ese dinero** (se repite `hubo_otro_embargo`): rechazado al insertar **y** al pasar de `por_pagar` a `vigente`. Cierra a la vez la forma directa, la de Bancos, la de la planilla y la del finiquito |
 | 9 | `proteger_planilla_con_retenciones`, en `planillas` | No se anula con pagos de retención vigentes ni con liberaciones solicitadas o autorizadas, ni con fecha anterior a la última anulación de un pago de sus líneas |
 | 10 | `proteger_aprobacion_con_devolucion`, en `planillas` | No se aprueba una planilla o un finiquito que lleva la devolución de un embargo si otra orden ya alcanza ese dinero |
+| 11 | `verificar_tope_del_reintegro`, diferido, en `abonos_y_reintegros` | En **todo** lo que se retiene para un tercero (embargo, cuota sindical, préstamo de tercero, otro voluntario), al insertar un reintegro y al pasar de `por_pagar` a `vigente`: `retenido_sin_entregar` ≥ 0. Desde la migración C, también rechaza la fecha anterior a la última anulación de un pago al tercero de ese descuento |
 
 `proteger_descuento_aplicado` se cambia lo mínimo: las dos fechas dejan de contar como «lo escrito» **solo** cuando existe la
 autorización exacta de la misma transacción. Cuota, porcentaje, montos, clase, persona y beneficiario siguen cerrados.
@@ -14820,9 +14828,13 @@ autorización exacta de la misma transacción. Cuota, porcentaje, montos, clase,
 **Funciones de consulta y candado**, declaradas en `ejecucion-de-funciones-de-planilla.ts` y siempre filtradas por
 `app.empresa_id`:
 
-- `embargo_compite(descuento)` y `hubo_otro_embargo(linea)`: solo sí o no.
-- `retenido_sin_entregar(descuento)`: el «dinero sin entregar». Hasta la migración C es lo retenido en planillas aprobadas
-  menos lo devuelto, porque todavía no hay pagos; la C la reemplaza y resta también los pagos vigentes.
+- `embargo_compite(descuento, tipo)` y `hubo_otro_embargo(linea)`: solo sí o no.
+- `retenido_sin_entregar(descuento)`: el «dinero sin entregar», de cualquier retención para un tercero. Hasta la migración C es lo
+  retenido en planillas aprobadas o pagadas menos lo reintegrado, `vigente` o `por_pagar`; la C la reemplaza y resta también los
+  pagos vigentes. Puede dar negativo y no se recorta a cero: así lo detectan los disparadores 6 y 11.
+- `hay_reintegros_sin_respaldo(planilla)` (ya existe, `0085`): la C la reemplaza. El respaldo pasa a ser las líneas de las
+  **demás** planillas menos los pagos de retención vigentes del descuento. Hoy no resta pagos, y lo ya entregado al tercero
+  respaldaría un reintegro.
 - `embargos_para_medir(recibos uuid[])`: las órdenes de cada persona, de cualquier estado, que pudieron entrar o ya se
   recibieron, con lo mínimo para medir y su marca `sin_confirmar`.
 - `lineas_de_la_retencion(...)`: cuántas líneas hay detrás de un receptor o de un pago, para compararlas con las visibles.
@@ -14837,7 +14849,9 @@ empieza en los descuentos. Pagar, liberar, devolver, autorizar y anular la plani
 si lleva la devolución de un embargo; los reintegros de embargo dejan de empezar por el descuento.
 
 **Límite conocido.** El usuario sale de `app.usuario_id`, que fija la aplicación. Esto protege de errores y de rutas
-olvidadas, no de quien ya pueda ejecutar SQL como `arrancar_app`. Tampoco impide que un administrador cree un segundo
+olvidadas, no de quien ya pueda ejecutar SQL como `arrancar_app`. La base tampoco puede leer la configuración: que rija el modo
+`avisar` y que Bancos no aplique aprobaciones lo valida **el caso de uso**, y `separacion = excepcion` depende de lo que él diga.
+Lo que el disparador 7 sí rechaza siempre es la `excepcion` en lo liberado o con receptor cambiado con autorización. Tampoco impide que un administrador cree un segundo
 usuario para autorizarse: por eso el pago muestra cuándo se creó el usuario que autorizó.
 
 ### 43.5 Cómo se mide la disputa
@@ -14867,8 +14881,11 @@ también cuando aparece una orden anterior y cuando a un embargo común le apare
 alimentos de fechas distintas y ya confirmadas no se frena; se paga con aviso e informe. Sin medición o con una versión
 desconocida, si `hubo_otro_embargo`, toda la línea está frenada; si no lo hubo, la disputa es cero.
 
-**Una orden cerrada sigue contando** si estaba vigente en algún día del período. Solo deja de contar la anulada con
-autorización.
+**Una orden cerrada sigue contando** si estaba vigente en algún día del período. Solo deja de contar la anulada con una
+autorización `anular` en estado `autorizada`, dada al anularla o **después**, para confirmar una anulación directa. Lo aplican igual
+`embargos_para_medir` y `hubo_otro_embargo`. Hace falta porque la persona y la clase se corrigen anulando y creando otra orden: sin
+esa salida, la orden mal registrada frenaría a la buena sin que ningún juez pudiera resolverlo. Al registrar la buena, la
+pantalla lo avisa y ofrece pedir la confirmación.
 
 **Lo que una resolución permite liberar** se mide igual, dejando delante solo las órdenes que la resolución **no** nombra.
 Así, lo que depende de ellas sigue frenado sin que nadie tenga que calcularlo. Al pagar la parte liberada se mide de nuevo.
@@ -14880,12 +14897,12 @@ devolución de un embargo que otra orden ya alcanza (§43.7).
 
 | Caso de uso | Reglas |
 |---|---|
-| `CrearDescuento`, `EditarDescuento` | Piden los datos del oficio en los embargos. Sin competencia y sin planilla aprobada, corregir es directo, con motivo y auditoría. Si hace falta autorización, el alta **se guarda y retiene** (la obligación nace al recibir la orden), con la solicitud creada y la parte dudosa frenada; la corrección deja el dato de antes hasta que se autorice. Vale también para lo que la orden pide (cuota, monto, inicio…) si compite. Un mismo guardado puede crear varias solicitudes, una por tipo |
+| `CrearDescuento`, `EditarDescuento` | Piden los datos del oficio en los embargos. Todo descuento que se retiene para un tercero (embargo, cuota sindical, préstamo de tercero, otro voluntario) exige beneficiario al crearlo y al editarlo, también por Excel (`descuento_sin_beneficiario`; el embargo conserva `embargo_sin_beneficiario`). Sin competencia y sin planilla aprobada, corregir es directo, con motivo y auditoría. Si hace falta autorización, el alta **se guarda y retiene** (la obligación nace al recibir la orden), con la solicitud creada y la parte dudosa frenada; la corrección deja el dato de antes hasta que se autorice. Vale también para lo que la orden pide (cuota, monto, inicio…) si hay otro embargo vigente de cualquier clase. Un mismo guardado puede crear varias solicitudes, una por tipo |
 | Mismo expediente | Con otra orden vigente de la persona y el mismo expediente, exige `que_trae_el_oficio`. «El nuevo total» se rechaza (`oficio_con_nuevo_total`) y muestra la diferencia que hay que registrar, solo si las dos órdenes tienen la misma forma |
 | `CompletarDatosDelOficio` | También en una orden aplicada: oficio, hora, quién recibió. No cambia el orden ni libera nada |
 | `CambiarEntrega` | Directo mientras ninguna planilla aprobada la aplicó; después, con autorización |
 | `RegistrarResolucion`, `AnularResolucion` | Con las órdenes que nombra |
-| `TerminarDescuento`, `AnularDescuento` | Terminar un embargo a mano pide su resolución. Si compite o hay dinero sin entregar, queda solicitado. Lo demás, como hoy |
+| `TerminarDescuento`, `AnularDescuento` | Terminar un embargo a mano pide su resolución. Si hay otro embargo vigente de cualquier clase o dinero sin entregar, queda solicitado. Una anulación directa se puede confirmar después con otra persona. Lo demás, como hoy |
 | `SolicitarLiberacion`, `SolicitarDevolucion` | Una por línea u orden; la pantalla envía varias a la vez. El monto máximo lo da el servidor |
 | `ListarAutorizaciones`, `ResolverAutorizacion`, `RetirarSolicitud` | Bandeja única. En una liberación, quien autoriza ve y **confirma el receptor y el monto**. Al autorizar se **mide otra vez**: si la disputa, la orden o el dato anterior cambiaron, `autorizacion_desactualizada` y se pide de nuevo. Aplica el cambio en la misma transacción |
 | `ListarRetencionesPorEntregar` | Sale de las **líneas**, no de las órdenes vigentes: retenido, pagado, devuelto, en disputa, liberado, por pagar y antigüedad. Suma solo lo visible y, si falta algo, lo dice sin cifras |
@@ -14898,7 +14915,7 @@ devolución de un embargo que otra orden ya alcanza (§43.7).
   receptor los pone el servidor.** Guarda en la operación idempotente solo el `pagoId`: la respuesta se vuelve a leer con
   los permisos de quien pregunta.
 - Exige `planilla.montos.ver` y, en embargos, `planilla.embargos.ver`. Rechaza: orden `por_completar`, línea sin beneficiario
-  (`retencion_sin_beneficiario`), planilla no aprobada, recibo anulado, `planillas.fecha_de_pago` que no ha llegado, dinero
+  (`retencion_sin_beneficiario`), planilla no aprobada, recibo anulado, dinero
   de un levantamiento con destino `no_lo_dice` o `devolver_al_trabajador`, y renglones fuera del alcance.
 - **Medio:** como en sueldos y anticipos, `sin_banco` se rechaza con Bancos encendido (`PagoSinBancoConBancosActivo`) y
   `transferencia` lo exige (`RequiereBancos`). Si no, un `sin_banco` con medio real «cheque» o «transferencia» se saltaría
@@ -14906,9 +14923,11 @@ devolución de un embargo que otra orden ya alcanza (§43.7).
 - **Receptor:** con `al_beneficiario`, si el nombre del tercero ya no es el guardado en la orden, se detiene
   (`nombre_del_beneficiario_cambiado`) y pide `cambiar_entrega`, aunque sea por corregir una letra: quien edita terceros no
   debe poder cambiar el destino.
-- **Fechas:** no futura, en período abierto y no anterior al devengo de cada planilla ni, si es liberada, al día de la
-  autorización. Al pagar de nuevo una línea, tampoco anterior a la última `fecha_de_anulacion` de sus pagos: si no, el
-  pasivo queda deudor entre las dos fechas. Pagar hoy lo de un mes cerrado se permite.
+- **Fechas:** se compara la **fecha escrita del pago**, no solo la de hoy. No futura, en período abierto y no anterior al
+  devengo ni a la `planillas.fecha_de_pago` de cada planilla ni, si es liberada, al día de la autorización. Así no se registra una
+  entrega con fecha anterior al día de pago. Tampoco anterior a la última `fecha_de_anulacion` de los pagos de esas líneas
+  ni a la de un reintegro de ese descuento que estuvo pagado: si no, el pasivo queda deudor entre las dos fechas. Un
+  reintegro anulado que seguía `por_pagar` no cuenta, porque nunca llegó a Contabilidad. Pagar hoy lo de un mes cerrado se permite.
 - Avisa, sin bloquear, si el trabajador no ha cobrado, si hay alimentos que no caben, si falta el informe al juzgado y si la
   firmeza no consta. «Revise que el recibo esté correcto: lo que entregue puede ser difícil de recuperar».
 - **Quién paga un embargo:** no quien registró la orden, quien fijó el receptor (salvo que otra persona lo haya autorizado)
@@ -14922,7 +14941,9 @@ devolución de un embargo que otra orden ya alcanza (§43.7).
   `evaluarAprobacion` con el nombre, como hoy.
 
 **`AnularPagoDeRetencion`** pide motivo y fecha (no anterior al pago, en período abierto), anula en Bancos y, si Bancos lo
-rechaza, nada cambia. Si el pago pasó por Bancos y el módulo está apagado, pide encenderlo. Una liberación usada vuelve a
+rechaza, nada cambia. Bancos puede poner al inverso otra fecha (con `bancos.anulaciones.misma_fecha`, la del original), porque no se
+le envía `fechaExacta`. Por eso `fecha_de_anulacion`, el evento y la partida usan `fechaDelInverso ?? fecha`, como
+`AnularPagoDeIsr`, y esa fecha contable es la que rige las fechas mínimas para volver a pagar, reintegrar o anular la planilla. Si el pago pasó por Bancos y el módulo está apagado, pide encenderlo. Una liberación usada vuelve a
 estar disponible.
 
 **Cambios en lo que ya existe**
@@ -14936,8 +14957,13 @@ estar disponible.
   mismo texto. Ningún aviso ni error de un pago nombra otra orden a quien no ve embargos.
 - `AnularPlanilla` no admite una fecha anterior a la última anulación de un pago de sus retenciones.
 - `AnularReintegro` de un embargo deja de mandar a Bancos el motivo escrito: hoy lo manda tal cual.
-- El aviso `retencion_sin_beneficiario` deja de decir solo «complete el beneficiario»: en una orden ya aplicada no se puede
-  hasta PL-EMB-2, así que debe corregirse **antes de aprobar**.
+- El aviso `retencion_sin_beneficiario` queda solo para descuentos anteriores a este paso, porque los nuevos ya no nacen sin
+  beneficiario. Deja de decir solo «complete el beneficiario»: en uno ya aplicado no se puede hasta PL-EMB-2, así que debe
+  corregirse **antes de aprobar**. No bloquea la aprobación: retener es obligatorio aunque falte el dato.
+- **Reintegros de lo que no es embargo** (paso 5): `maximoAReintegrar` y `maximoAPagar` restan los pagos de retención vigentes. Hoy
+  devuelven todo lo descontado: con Q100 pagados al sindicato, permitirían reintegrar otros Q100. En un descuento terminado rige
+  el menor entre el saldo a favor y lo no entregado. La cifra sale de `retenido_sin_entregar`, sin depender del alcance de quien
+  consulta. Detrás, el disparador 11.
 
 ### 43.7 Levantar una orden y devolver
 
@@ -14961,7 +14987,11 @@ estar disponible.
   entre dos meses. Se abre con el cheque de embargos (PL-EMB-3, respuesta 11), que necesita PL-CHQ.
 - **Fecha mínima:** ni la del registro ni la del pago pueden ser anteriores al devengo de las líneas que devuelve ni al día
   en que se autorizó `devolver`. `fechaDeOperacion` no lo revisa; van en el caso de uso y en el disparador 8.
-- `maximoAReintegrar` deja de aplicarse a los embargos: su máximo es lo autorizado y no usado, vigente o terminada la orden.
+- `maximoAReintegrar` deja de aplicarse a los embargos: su máximo es lo autorizado y no usado, vigente o terminada la orden, y
+  **nunca más que el monto devolvible de ese momento**. Se mide de nuevo al registrar y al pagar el reintegro, porque entre
+  autorizar y registrar puede anularse la planilla que retuvo el dinero. Si bajó, `autorizacion_desactualizada`: se retira la
+  autorización y se pide otra. Se prefiere a frenar la anulación de la planilla por una `devolver` sin usar, que detendría
+  una corrección legítima; un reintegro ya registrado sí la frena, como hoy (`hay_reintegros_sin_respaldo`).
 - Si la autorización del levantamiento tarda, la orden **sigue reteniendo** y lo nuevo queda frenado.
 - Las órdenes que cierra una planilla por cubrirse, o un finiquito, no piden autorización; su dinero sigue por entregar.
 
@@ -15030,7 +15060,7 @@ Un cambio en el archivo de instalación no deja rastro (el de configuración exi
 
 **Excel.** Descuentos (administración) importa y exporta: número y fecha del oficio, quién la recibió, hora y su origen,
 entrega, receptor, cuenta y qué trae el oficio. Cada fila pasa por el mismo caso de uso, así que también puede dejar una
-autorización pendiente. Retenciones y autorizaciones son operación: sin Excel.
+autorización pendiente. La ayuda de la plantilla, que hoy dice que los demás descuentos no llevan beneficiario, se corrige. Retenciones y autorizaciones son operación: sin Excel.
 
 ### 43.10 Migraciones y datos existentes
 
@@ -15039,13 +15069,16 @@ El coordinador pone los números al unir (hoy la última de Planilla es la `0127
 | Migración | Contenido |
 |---|---|
 | A (generada) | §43.3 a, b, c y d; `abonos_y_reintegros.autorizacion_id`; llave única de las líneas |
-| A (`--custom`) | Relleno, disparadores 1 a 5, 8 y 10, `embargo_compite`, `hubo_otro_embargo`, `retenido_sin_entregar` (sin pagos), `bloquear_retenciones`, auditoría permanente |
+| A (`--custom`) | Relleno (antes de crear los disparadores, porque no hay usuario en la transacción), disparadores 1 a 5, 8, 10 y 11, `embargo_compite`, `hubo_otro_embargo`, `retenido_sin_entregar` (sin pagos), `bloquear_retenciones`, auditoría permanente |
 | B (generada) | §43.3 e |
 | B (`--custom`) | `embargos_para_medir`, relleno del beneficiario acreditado |
 | C (generada) | §43.3 f y g |
-| C (`--custom`) | Disparadores 6, 7 y 9, el 1 en pagos, `retenido_sin_entregar` con los pagos y demás funciones |
+| C (`--custom`) | Disparadores 6, 7 y 9, el 1 en pagos, la fecha mínima del 11, `retenido_sin_entregar` y `hay_reintegros_sin_respaldo` con los pagos, y demás funciones |
 
 - **Órdenes existentes:** una fila `por_completar` cada una. No se inventan datos; siguen reteniendo y se pueden terminar.
+  `receptor_fijado_por` toma el `creado_por` del descuento; si es nulo, queda nulo y bloquea la parte que dependa de él (disparador
+  7). Al completar la entrega se llena; el `creado_por` no se inventa: esa orden solo se paga con `avisar` y motivo.
+- **Descuentos sin beneficiario** que no son embargos: no se tocan. Se piden al editarlos; si ya se aplicaron, esperan a PL-EMB-2.
 - **`referencia`:** las existentes reciben el hash actual, para coincidir con lo contabilizado. Son 32 bits: si dos chocan en
   una empresa, la registrada después recibe 12 cifras y la migración lo informa. Las nuevas son aleatorias, con reintento.
 - **Líneas existentes:** `monto_en_disputa` queda nulo. `beneficiario_acreditado_id` se toma del descuento, que ya no podía
@@ -15120,10 +15153,10 @@ patrón que se iba a copiar.
 | # | Comprobado | Qué se hizo |
 |---|---|---|
 | C1 | No aplica: la consignación no existe | PL-EMB-3. Con varios acreedores solo cancela el pasivo la resolución que la declara válida (abogado). Mientras tanto, guía escrita |
-| C2 | Sí: no había salida hacia el trabajador que no fuera el reintegro abierto | `devolver` y §43.7. El tope se comprueba también por descuento |
+| C2 | Sí: no había salida hacia el trabajador que no fuera el reintegro abierto | `devolver` y §43.7. El tope se comprueba también por descuento (disparadores 6 y 11) |
 | C3 | **Sí, y es más amplio:** Bancos anula sin inverso solo el cheque; la nota siempre lleva inverso. En Contabilidad fallan sueldos, anticipos, reintegros y retiros | Este pago no usa cheque y ya lleva `anulacionEnBancos`. Lo demás, a PL-CHQ con ese alcance |
 | C4 | Sí: `fechaDeOperacion` solo mira futuro y período | Fechas mínimas en el caso de uso y en los disparadores |
-| C5 | Sí: hoy se deduce del descuento | `beneficiario_acreditado_id` guardado al calcular. La reclasificación, en PL-EMB-2. Desde hoy todo embargo nuevo ya exige beneficiario (`EmbargoSinBeneficiario`), así que solo afecta a lo anterior |
+| C5 | Sí: hoy se deduce del descuento | `beneficiario_acreditado_id` guardado al calcular. La reclasificación, en PL-EMB-2. Hoy solo el embargo nuevo exige beneficiario (`EmbargoSinBeneficiario`); una cuota, un préstamo de tercero u otro voluntario todavía puede nacer sin él. El paso 2 lo exige en todos, y desde entonces solo afecta a lo anterior |
 | C6 | Sí: `efectivo_sin_banco` no dice el medio | `medio_real`, referencia y aviso; anular exige Bancos encendido |
 
 **Segunda revisión (2026-12-24), sobre este diseño.** `seguridad` pidió cambios; `contador-guatemala` aprobó con ajustes. Todos
@@ -15151,6 +15184,25 @@ proceden; en tres se ajustó el motivo o la solución.
 | Contador, baja | El pago existía antes que su partida | Sí: 5, 6 y 7 se unen juntos. **El motivo no es exacto:** `anulaciones-de-lo-recogido.prueba.ts` compara las reglas con la lista, no los eventos declarados, así que un evento sin regla no la hace fallar; sí falla la regla sin su lugar en la lista, o al revés |
 | Contador, baja | `AVISO_SIN_AUXILIAR` | Sí: hoy solo nombra sueldos, IGSS e ISR. Suma el saldo de apertura por beneficiario |
 
+**Tercera revisión (2026-12-24).** `seguridad` pidió cambios; `contador-guatemala` aprobó con ajustes. Se comprobaron leyendo el
+código, sin correr pruebas. Todos proceden; en dos se ajustó la solución.
+
+| De | Hallazgo | Comprobado y qué se hizo |
+|---|---|---|
+| Seguridad, alta | La segunda persona se saltaba entre clases | Sí: `restoDelComun` resta lo de los alimentos y con `excluyentes` da cero. `embargo_compite` recibe el tipo; para lo que pide, terminar y anular cuenta cualquier otro embargo |
+| Seguridad, media | La orden anulada por error frenaba a la buena sin salida | Sí: `editar-descuento.ts` no deja cambiar la persona ni la clase. Autorización `anular` posterior |
+| Seguridad, media | `creado_por` y `receptor_fijado_por` sin garantía al insertar | Sí: `autoria` admite nulo y `descuentos_programados` solo tiene quitado el `delete`. Disparador 1 ampliado. **Ajuste:** `is not distinct from` no bloquea un nulo frente a un usuario; se escribe `dato is null or dato = pagador` |
+| Seguridad, baja | La causa `planilla` se creía por su texto | Sí: la aplicación puede escribirla. Se comprueba la planilla. Los dos cierres automáticos, por cubrirse y por finiquito, usan esa misma causa |
+| Seguridad, baja | `excepcion` depende de la aplicación | Sí. Escrito en «Límite conocido» y en el disparador 7 |
+| Contador, media | Tope del reintegro en lo que no es embargo | Sí: `maximoAReintegrar` y `maximoAPagar` no conocen los pagos. Paso 5 y disparador 11, que cuenta los `por_pagar` |
+| Contador, media | Una `devolver` sin usar sobrevivía a la anulación de su planilla | Sí. De las dos salidas se eligió medir de nuevo al registrar y al pagar (§43.7), con el tope del disparador 11 |
+| Contador, media | El respaldo al anular no restaba lo pagado | Sí: la función de la `0085` solo suma líneas y reintegros. La reemplaza la migración C |
+| Contador, media | Retenciones nuevas sin beneficiario | Sí: solo se exige en embargos. Se exige en toda retención para un tercero, que es su primera opción; la frase de C5 se corrigió |
+| Contador, baja | Fecha de la anulación con Bancos | Sí: `fechaDelInverso` puede ser la del original. Se usa como en `AnularPagoDeIsr` |
+| Contador, baja | Pagar antes de la reversa de un reintegro | Sí. **Ajuste:** `AnularReintegro` guarda la fecha pedida (hoy) y no la del inverso, que nunca es posterior; sirve de mínimo y no se cambia. Vale también al revés: reintegrar antes de la reversa de un pago (disparador 11) |
+| Contador, baja | Contra qué se compara `fecha_de_pago` | Sí, era ambiguo: contra la fecha escrita del pago |
+| Contador, baja | Lo comprobado sin objeción | Sin cambios |
+
 **Primer diseño:** el hallazgo 2 (completar el beneficiario) queda reducido a órdenes antiguas; el 8 era cierto: el pago del ISR
 retenido existe desde PL-10 y se corrigió la fila PL-8b.
 
@@ -15158,11 +15210,11 @@ retenido existe desde PL-10 y se corrigió la fila PL-8b.
 
 | # | Paso | Quién | Pruebas principales |
 |---|---|---|---|
-| 1 | Migraciones A: tablas, RLS, privilegios, disparadores y referencia guardada; eventos que la leen | backend | Orden vieja se termina y no se paga; autorización insertada ya `autorizada`: rechazada; la misma persona no autoriza; `nuevo` distinto de lo cambiado: `AR010`; una sola persona baja la cuota o corre el inicio de una orden que compite: `AR010`; nombrar otra orden en una resolución ya creada: rechazado; X pone el receptor, Y completa la hora y sigue X; otra empresa y otra localidad; la referencia vieja no cambia |
-| 2 | Alta, edición, datos del oficio, mismo expediente, Excel, registros y auditoría | backend | Orden anterior retiene y queda por autorizar; cambiar lo que pide deja el dato de antes; «nuevo total» rechazado; sin `embargos.ver` no se ve ni en auditoría |
-| 3 | Resoluciones, autorizaciones de fechas, entrega y cierre; levantamiento y devolución; **cierre de los demás reintegros** | backend | Reintegrar una orden vigente por cada forma: rechazado; `por_pagar` antiguo; levantar con otra orden: frenado; `no_lo_dice`; solicitud desactualizada; otra orden entre autorizar y entregar, por transferencia, con la planilla y con el finiquito: rechazado; cheque: rechazado; fecha anterior al devengo o a la autorización; aprobar sin `embargos.ver`: aviso y rechazo neutros |
-| 4 | Migraciones B y medición al calcular, planilla y finiquito; el tercero de los eventos sale de `beneficiario_acreditado_id` | backend | Q700/Q700; ajuste arriba y abajo; tres órdenes; orden sin confirmar; registrar, retirar la solicitud y calcular: sigue frenado; bajar la cuota o correr el inicio antes de calcular: sigue frenado; prueba estática del lector único; el recibo no la muestra en API, PDF ni Excel; lo retenido no cambia en ninguna prueba existente |
-| 5 | Migraciones C, lista, medición al pagar, pago, comprobante y anulación; anular planilla; aviso de Bancos | backend | Doble envío; dos pagos, y pago con reintegro, a la vez; alta de otra orden mientras se paga; orden que aparece después; recibo sin medir; línea fuera del alcance; quien registró, aprobó o fijó el receptor; aprobación de Bancos encendida, y con la consulta fallando: bloquea; `sin_banco` con Bancos encendido y `transferencia` con Bancos apagado: rechazados; nombre del tercero cambiado; lo frenado en el paso 4 por retirar o bajar no se paga; orden recién llegada con fecha de pago pasada; pagar de nuevo o anular la planilla antes de la reversa; anular la planilla sin `embargos.ver`: texto neutro |
+| 1 | Migraciones A: tablas, RLS, privilegios, disparadores y referencia guardada; eventos que la leen | backend | Orden vieja se termina y no se paga; autorización insertada ya `autorizada`: rechazada; la misma persona no autoriza; `nuevo` distinto de lo cambiado: `AR010`; una sola persona baja la cuota o corre el inicio de una orden que compite: `AR010`; **con alimentos y un común, una sola persona baja la cuota, corre el inicio, termina o anula los alimentos: `AR010`**; cierre con causa `planilla` y una planilla ajena, sin aprobar o sin esa persona: rechazado; `creado_por` y `receptor_fijado_por` escritos a mano o nulos: los pone la base; nombrar otra orden en una resolución ya creada: rechazado; X pone el receptor, Y completa la hora y sigue X; otra empresa y otra localidad; la referencia vieja no cambia |
+| 2 | Alta, edición, datos del oficio, mismo expediente, Excel, registros y auditoría | backend | Orden anterior retiene y queda por autorizar; cambiar lo que pide deja el dato de antes; «nuevo total» rechazado; cuota, préstamo de tercero u otro voluntario sin beneficiario, por formulario y por Excel: rechazado; sin `embargos.ver` no se ve ni en auditoría |
+| 3 | Resoluciones, autorizaciones de fechas, entrega y cierre; levantamiento y devolución; **cierre de los demás reintegros** | backend | Reintegrar una orden vigente por cada forma: rechazado; `por_pagar` antiguo; levantar con otra orden: frenado; `no_lo_dice`; solicitud desactualizada; otra orden entre autorizar y entregar, por transferencia, con la planilla y con el finiquito: rechazado; autorizar devolver Q500, anular la planilla que los retuvo y registrar el reintegro: rechazado, y también al pagar; confirmar una anulación por error con otra persona; cheque: rechazado; fecha anterior al devengo o a la autorización; aprobar sin `embargos.ver`: aviso y rechazo neutros |
+| 4 | Migraciones B y medición al calcular, planilla y finiquito; el tercero de los eventos sale de `beneficiario_acreditado_id` | backend | Q700/Q700; ajuste arriba y abajo; tres órdenes; orden sin confirmar; registrar, retirar la solicitud y calcular: sigue frenado; bajar la cuota o correr el inicio antes de calcular: sigue frenado; con la solicitud de bajar o cerrar los alimentos pendiente, lo que el común retendría de más queda frenado; prueba estática del lector único; el recibo no la muestra en API, PDF ni Excel; lo retenido no cambia en ninguna prueba existente |
+| 5 | Migraciones C, lista, medición al pagar, pago, comprobante y anulación; anular planilla; aviso de Bancos | backend | Doble envío; dos pagos, y pago con reintegro, a la vez; pagar una cuota al sindicato y luego reintegrarla: rechazado, también con el reintegro `por_pagar`; enero pagado, febrero sin pagar y un reintegro: anular febrero, rechazado; anular por error, confirmar, registrar de nuevo y pagar; orden con `creado_por` o `receptor_fijado_por` nulos: bloquea; `excepcion` en lo liberado: rechazada; alta de otra orden mientras se paga; orden que aparece después; recibo sin medir; línea fuera del alcance; quien registró, aprobó o fijó el receptor; aprobación de Bancos encendida, y con la consulta fallando: bloquea; `sin_banco` con Bancos encendido y `transferencia` con Bancos apagado: rechazados; nombre del tercero cambiado; lo frenado en el paso 4 por retirar o bajar no se paga; orden recién llegada con fecha de pago pasada; fecha del pago anterior a la fecha de pago de la planilla; pagar de nuevo o anular la planilla antes de la reversa, también la de un reintegro; anulación con `misma_fecha`: pago, evento y partida con la fecha del inverso; anular la planilla sin `embargos.ver`: texto neutro |
 | 6 | Liberación: solicitar, autorizar, retirar y pagar | backend | Orden no nombrada sigue frenada; favorece a otra: rechazada; nueva orden entre autorizar y pagar; cambiar el receptor después de autorizar deja de servir; quien autoriza no paga |
 | 7 | Contabilidad: reglas, anulación, avisos y rol sin auxiliar | backend | Auxiliar en cero por orden; mismo total con y sin permiso; mes cerrado; Contabilidad y Bancos apagados; ningún nombre ni motivo fuera de Planilla |
 | 8 | Informes, pendientes, antigüedad y las dos configuraciones | backend | Alimentos en cero: urgente el primer día; plazo por empresa |
