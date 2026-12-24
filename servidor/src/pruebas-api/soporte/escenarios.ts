@@ -39,7 +39,7 @@ export async function encenderLaCaja(empresaId: string): Promise<void> {
  * propietario y soporte sigue preparando la cuenta. El recorrido real está en `soporte-tras-el-alta.api.prueba.ts`.
  */
 export async function darPorSuyaLaContrasena(usuario: string): Promise<void> {
-  await comoPropietario('update core.usuarios set debe_cambiar_contrasena = false where usuario = $1', [usuario]);
+  await comoPropietario('update core.usuarios set debe_cambiar_contrasena = false where usuario = lower($1)', [usuario]);
   // A quien ya era usuario se le pide al entrar a la cuenta nueva: también se le quita, sin terminar el alta.
   await comoPropietario(
     `update core.cuentas set propietario_ya_existia = false
