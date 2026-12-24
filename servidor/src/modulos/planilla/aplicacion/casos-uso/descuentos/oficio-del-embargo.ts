@@ -2,8 +2,7 @@ import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centa
 import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
 import type { DatosDelOficio } from '../../../dominio/embargos/datos-de-orden.js';
 import { validarOficio } from '../../../dominio/embargos/datos-del-oficio.js';
-import { OficioConNuevoTotal } from '../../../dominio/embargos/errores-de-embargo.js';
-import { DescuentoInvalido } from '../../../dominio/errores-de-descuento.js';
+import { FaltaQueTraeElOficio, OficioConNuevoTotal } from '../../../dominio/embargos/errores-de-embargo.js';
 import type { DescuentoDto, SolicitudDeDescuento } from '../../dto/descuento.dto.js';
 import type { OrdenDelMismoExpediente, RepositorioDeOrdenesDeEmbargo } from '../../puertos/puertos-de-ordenes.js';
 
@@ -49,9 +48,7 @@ async function queTrae(ordenes: RepositorioDeOrdenesDeEmbargo, pedido: Pedido) {
   const respuesta = respuestaSobreElExpediente(pedido, anterior);
   if (respuesta === 'nuevo_total') throw new OficioConNuevoTotal(diferencia(solicitud, otra));
   if (respuesta === null && anterior === null) {
-    throw new DescuentoInvalido(
-      'Ya hay una orden vigente con ese expediente: diga si el oficio trae solo el aumento u otra parte.',
-    );
+    throw new FaltaQueTraeElOficio();
   }
   return respuesta;
 }

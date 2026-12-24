@@ -80,6 +80,7 @@ describe('el oficio de un embargo', () => {
     const aumento = await crear(propia, { cuota: '50.00', queTraeElOficio: 'solo_el_aumento' });
 
     expect(sinDecirlo.estado).toBe(400);
+    expect(sinDecirlo.cuerpo.error.codigo).toBe('falta_que_trae_el_oficio');
     expect(total.cuerpo.error).toMatchObject({ codigo: 'oficio_con_nuevo_total' });
     expect(total.cuerpo.error.mensaje).toContain('Q50.00');
     expect(aumento.cuerpo.orden.queTraeElOficio).toBe('solo_el_aumento');

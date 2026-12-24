@@ -19,16 +19,6 @@ const RUTA = '/planilla/autorizaciones-de-embargos';
 /** Las resoluciones del juzgado y la bandeja de autorizaciones: lo que devuelve dinero pide dos personas. */
 export function rutasDeEmbargos(controlador: EmbargosControlador): FastifyPluginAsyncZod {
   return async (app) => {
-    app.post(`${RUTA_DE_LA_ORDEN}/resoluciones`, {
-      schema: { tags, params: esquemaParamsDeOrden, body: esquemaResolucion },
-      preHandler: proteger({ permiso: 'planilla.descuentos.editar' }),
-      handler: controlador.registrarResolucion,
-    });
-    app.post('/planilla/resoluciones-de-embargos/:resolucionId/anular', {
-      schema: { tags, params: esquemaParamsDeResolucion, body: esquemaMotivoDeAnulacion },
-      preHandler: proteger({ permiso: 'planilla.descuentos.editar' }),
-      handler: controlador.anularResolucion,
-    });
     app.post(`${RUTA_DE_LA_ORDEN}/devoluciones`, {
       schema: { tags, params: esquemaParamsDeOrden, body: esquemaDevolucion },
       preHandler: proteger({ permiso: 'planilla.retenciones.solicitar_liberacion' }),
@@ -39,7 +29,30 @@ export function rutasDeEmbargos(controlador: EmbargosControlador): FastifyPlugin
       preHandler: proteger({ permiso: 'planilla.descuentos.anular' }),
       handler: controlador.confirmarAnulacion,
     });
-    for (const rutas of [rutasDeLaBandeja, rutasDeAutorizaciones]) await app.register(rutas(controlador));
+    for (const rutas of [rutasDeResoluciones, rutasDeLaBandeja, rutasDeAutorizaciones])
+      await app.register(rutas(controlador));
+  };
+}
+
+/** Ver las resoluciones de una orden, registrarlas y anular la que se escribió por error. */
+function rutasDeResoluciones(controlador: EmbargosControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    const editar = proteger({ permiso: 'planilla.descuentos.editar' });
+    app.get(`${RUTA_DE_LA_ORDEN}/resoluciones`, {
+      schema: { tags, params: esquemaParamsDeOrden },
+      preHandler: proteger({ permiso: 'planilla.embargos.ver' }),
+      handler: controlador.resoluciones,
+    });
+    app.post(`${RUTA_DE_LA_ORDEN}/resoluciones`, {
+      schema: { tags, params: esquemaParamsDeOrden, body: esquemaResolucion },
+      preHandler: editar,
+      handler: controlador.registrarResolucion,
+    });
+    app.post('/planilla/resoluciones-de-embargos/:resolucionId/anular', {
+      schema: { tags, params: esquemaParamsDeResolucion, body: esquemaMotivoDeAnulacion },
+      preHandler: editar,
+      handler: controlador.anularResolucion,
+    });
   };
 }
 

@@ -6,6 +6,7 @@ import type {
 } from '../aplicacion/casos-uso/embargos/solicitar-sobre-lo-hecho.js';
 import type { AnularResolucion } from '../aplicacion/casos-uso/embargos/anular-resolucion.js';
 import type { ListarAutorizaciones } from '../aplicacion/casos-uso/embargos/listar-autorizaciones.js';
+import type { ListarResoluciones } from '../aplicacion/casos-uso/embargos/listar-resoluciones.js';
 import type { ObtenerAutorizacion } from '../aplicacion/casos-uso/embargos/obtener-autorizacion.js';
 import type { RegistrarResolucion } from '../aplicacion/casos-uso/embargos/registrar-resolucion.js';
 import type { ResolverAutorizacion } from '../aplicacion/casos-uso/embargos/resolver-autorizacion.js';
@@ -29,6 +30,7 @@ export interface CasosDeUsoDeEmbargos {
   resolver: ResolverAutorizacion;
   listar: ListarAutorizaciones;
   obtener: ObtenerAutorizacion;
+  resoluciones: ListarResoluciones;
   confirmarAnulacion: SolicitarConfirmacionDeAnulacion;
   quitarAutorizacion: SolicitarQuitarAutorizacion;
 }
@@ -110,6 +112,12 @@ export class EmbargosControlador {
     this.casosDeUso.resolver.ejecutar(operadorDe(solicitud), {
       autorizacionId: solicitud.params.autorizacionId,
       estado: 'retirada',
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+
+  resoluciones = (solicitud: FastifyRequest<{ Params: ParamsDeOrden }>) =>
+    this.casosDeUso.resoluciones.ejecutar(operadorDe(solicitud), {
+      descuentoId: solicitud.params.descuentoId,
       vista: vistaDeDescuentosDe(solicitud),
     });
 

@@ -3,6 +3,7 @@ import type {
   EstadoDeAutorizacion,
   TipoDeAutorizacion,
 } from '../../dominio/embargos/datos-de-autorizacion.js';
+import type { ClaseDeDescuento } from '../../dominio/datos-de-descuento.js';
 import type { DevolucionAutorizada } from '../../dominio/embargos/devolucion.js';
 import type { DatosDeResolucion } from '../../dominio/embargos/resolucion.js';
 
@@ -39,6 +40,8 @@ export interface RepositorioDeResoluciones {
   bloquear(resolucionId: string): Promise<ResolucionRegistrada | null>;
   anular(resolucionId: string, motivo: string): Promise<void>;
   obtener(resolucionId: string): Promise<ResolucionRegistrada | null>;
+  /** Las que no están anuladas y nombran la orden, la más reciente primero. */
+  deLaOrden(descuentoId: string): Promise<ResolucionRegistrada[]>;
 }
 
 export interface AutorizacionDeEmbargo {
@@ -101,4 +104,21 @@ export interface ReglasDeSegundaPersona {
   siguenIguales(descuentoId: string, anterior: ColumnasDeLaOrden): Promise<boolean>;
   /** Escribe las columnas autorizadas; la base vuelve a comparar. */
   aplicar(descuentoId: string, nuevo: ColumnasDeLaOrden): Promise<void>;
+}
+
+/** Lo que la bandeja dice de cada solicitud además de sus datos: de quién es la orden y quién pidió. */
+export interface ContextoDeAutorizacion {
+  trabajadorNombre: string;
+  clase: ClaseDeDescuento;
+  juzgado: string | null;
+  expediente: string | null;
+  solicitadaPorNombre: string;
+  resueltaPorNombre: string | null;
+  /** El usuario que registró la resolución que la sustenta. */
+  resolucionRegistradaPor: string | null;
+}
+
+export interface ConsultasDeLaBandeja {
+  /** Por el id de cada solicitud. */
+  contexto(autorizaciones: readonly AutorizacionDeEmbargo[]): Promise<Map<string, ContextoDeAutorizacion>>;
 }

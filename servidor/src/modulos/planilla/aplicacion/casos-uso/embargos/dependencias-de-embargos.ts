@@ -9,6 +9,7 @@ import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { ConsultasDeDescuentos, RepositorioDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
 import type {
   ConsultasDeDevoluciones,
+  ConsultasDeLaBandeja,
   ReglasDeSegundaPersona,
   RepositorioDeAutorizaciones,
   RepositorioDeResoluciones,
@@ -26,6 +27,7 @@ export interface DependenciasDeEmbargos {
   descuentos: RepositorioDeDescuentos;
   consultas: ConsultasDeDescuentos;
   devoluciones: ConsultasDeDevoluciones;
+  bandeja: ConsultasDeLaBandeja;
   reglas: ReglasDeSegundaPersona;
   resoluciones: RepositorioDeResoluciones;
   autorizaciones: RepositorioDeAutorizaciones;

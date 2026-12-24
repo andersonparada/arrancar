@@ -5,6 +5,7 @@ import { ListarAutorizaciones } from '../aplicacion/casos-uso/embargos/listar-au
 import { CambiarEntrega } from '../aplicacion/casos-uso/embargos/cambiar-entrega.js';
 import { CompletarDatosDelOficio } from '../aplicacion/casos-uso/embargos/completar-datos-del-oficio.js';
 import { CorregirRecepcion } from '../aplicacion/casos-uso/embargos/corregir-recepcion.js';
+import { ListarResoluciones } from '../aplicacion/casos-uso/embargos/listar-resoluciones.js';
 import { ObtenerAutorizacion } from '../aplicacion/casos-uso/embargos/obtener-autorizacion.js';
 import { RegistrarResolucion } from '../aplicacion/casos-uso/embargos/registrar-resolucion.js';
 import { ResolverAutorizacion } from '../aplicacion/casos-uso/embargos/resolver-autorizacion.js';
@@ -22,6 +23,7 @@ import { rutasDeLaOrdenDeEmbargo } from '../http/orden-de-embargo.rutas.js';
 import { rutasDeEmbargos } from '../http/embargos.rutas.js';
 import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
 import { ConsultasDeDevolucionesDrizzle } from '../infraestructura/persistencia/consultas-de-devoluciones.drizzle.js';
+import { ConsultasDeLaBandejaDrizzle } from '../infraestructura/persistencia/consultas-de-la-bandeja.drizzle.js';
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 
 /** Raíz de composición de las resoluciones y autorizaciones de embargos (PL-EMB). */
@@ -36,19 +38,24 @@ export function rutasDeEmbargosComponidas(): FastifyPluginAsyncZod {
     descuentos: new RepositorioDeDescuentosDrizzle(),
     consultas: new ConsultasDeDescuentosDrizzle(),
     devoluciones: new ConsultasDeDevolucionesDrizzle(),
+    bandeja: new ConsultasDeLaBandejaDrizzle(),
   };
   const bandeja = rutasDeEmbargos(controladorDeEmbargos(dependencias));
-  const orden = rutasDeLaOrdenDeEmbargo(
+  const orden = rutasDeLaOrden(dependencias);
+  return async (app) => {
+    await app.register(bandeja);
+    await app.register(orden);
+  };
+}
+
+function rutasDeLaOrden(dependencias: DependenciasDeEmbargos): FastifyPluginAsyncZod {
+  return rutasDeLaOrdenDeEmbargo(
     new OrdenDeEmbargoControlador({
       completarDatos: new CompletarDatosDelOficio(dependencias),
       cambiarEntrega: new CambiarEntrega(dependencias),
       corregirRecepcion: new CorregirRecepcion(dependencias),
     }),
   );
-  return async (app) => {
-    await app.register(bandeja);
-    await app.register(orden);
-  };
 }
 
 function controladorDeEmbargos(dependencias: DependenciasDeEmbargos) {
@@ -59,6 +66,7 @@ function controladorDeEmbargos(dependencias: DependenciasDeEmbargos) {
     resolver: new ResolverAutorizacion(dependencias),
     listar: new ListarAutorizaciones(dependencias),
     obtener: new ObtenerAutorizacion(dependencias),
+    resoluciones: new ListarResoluciones(dependencias),
     confirmarAnulacion: new SolicitarConfirmacionDeAnulacion(dependencias),
     quitarAutorizacion: new SolicitarQuitarAutorizacion(dependencias),
   });

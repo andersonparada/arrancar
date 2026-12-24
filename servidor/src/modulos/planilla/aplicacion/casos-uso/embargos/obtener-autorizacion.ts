@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { esEmbargo } from '../../../dominio/datos-de-descuento.js';
 import { proyectarDescuento, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { AutorizacionDeEmbargo, ResolucionRegistrada } from '../../puertos/puertos-de-embargos.js';
+import { enLaBandeja } from './autorizaciones-en-la-bandeja.js';
 import { exigirPermisosDeEmbargos, type DependenciasDeEmbargos } from './dependencias-de-embargos.js';
 
 type Datos = { autorizacionId: string; vista: VistaDeDescuentos };
@@ -24,8 +25,9 @@ export class ObtenerAutorizacion {
       const orden = await consultas.obtener(autorizacion.descuentoId);
       const todas = await consultas.listar({ trabajadorId: orden.trabajadorId });
       const otrasOrdenes = todas.filter((otra) => esEmbargo(otra.clase) && otra.id !== orden.id);
+      const [enBandeja] = await enLaBandeja(this.dependencias, operador, [autorizacion]);
       return {
-        autorizacion,
+        autorizacion: enBandeja!,
         resolucion: await this.resolucionDe(autorizacion),
         orden: proyectarDescuento(orden, vista),
         otrasOrdenes: otrasOrdenes.map((otra) => proyectarDescuento(otra, vista)),

@@ -104,3 +104,45 @@ describe('quien decide y quien pidió', () => {
     expect(propia.cuerpo.estado).toBe('retirada');
   });
 });
+
+describe('lo que las pantallas necesitan para no adivinar', () => {
+  const resolucionesDe = (descuentoId: string) =>
+    base.cuenta.propietario.get(`${RUTA_DE_DESCUENTOS}/${descuentoId}/resoluciones`);
+
+  it('las resoluciones de la orden dicen para qué sirve cada una', async () => {
+    const tercera = (await base.registrar({ expediente: '01234-2026-00003' })).id;
+    const noPagar = await registrarLevantamiento(base.cuenta.propietario, tercera, NO_PAGAR);
+    const futura = await registrarLevantamiento(base.cuenta.propietario, tercera, {
+      dejaDeRetenerDesde: '2099-01-01',
+    });
+
+    const respuesta = await resolucionesDe(tercera);
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    const porId = Object.fromEntries(respuesta.cuerpo.resoluciones.map((r: { id: string }) => [r.id, r]));
+    expect(porId[noPagar]).toMatchObject({ sirveParaTerminar: false, sirveParaDevolver: false });
+    expect(porId[futura]).toMatchObject({
+      sirveParaTerminar: false,
+      sirveParaDevolver: true,
+      rigeDesdeLaFecha: '2099-01-01',
+    });
+    expect(respuesta.cuerpo).toMatchObject({ porSolicitar: '0.00', porReintegrar: '0.00', autorizadoPorUsted: false });
+  });
+
+  it('la bandeja nombra a la persona y a quien pidió, y dice lo que cada quien puede hacer', async () => {
+    const cuarta = (await base.registrar({ expediente: '01234-2026-00004' })).id;
+    const resolucionId = await registrarLevantamiento(base.cuenta.propietario, cuarta);
+    await base.pedir(cuarta, 'terminar', { resolucionId });
+    const ruta = '/api/planilla/autorizaciones-de-embargos?estado=solicitada';
+    const laDe = async (cliente: typeof base.autorizador) =>
+      (await cliente.get(ruta)).cuerpo.find((a: { descuentoId: string }) => a.descuentoId === cuarta);
+
+    const ajena = await laDe(base.autorizador);
+    const propia = await laDe(base.cuenta.propietario);
+
+    expect(ajena).toMatchObject({ esMia: false, registreLaResolucion: false, expediente: '01234-2026-00004' });
+    expect(ajena.trabajadorNombre).not.toBe('');
+    expect(ajena.solicitadaPorNombre).not.toBe('');
+    expect(propia).toMatchObject({ esMia: true, registreLaResolucion: true, sePuedeQuitar: false });
+  });
+});

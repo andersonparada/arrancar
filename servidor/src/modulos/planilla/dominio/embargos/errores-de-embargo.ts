@@ -12,6 +12,15 @@ export class OficioConNuevoTotal extends DescuentoInvalido {
   }
 }
 
+/** Con otra orden vigente del mismo expediente falta decir qué trae el oficio: la pantalla lo pregunta con este código. */
+export class FaltaQueTraeElOficio extends DescuentoInvalido {
+  override readonly codigo = 'falta_que_trae_el_oficio';
+
+  constructor() {
+    super('Ya hay una orden vigente con ese expediente: diga si el oficio trae solo el aumento u otra parte.');
+  }
+}
+
 export class ResolucionInvalida extends DatoInvalido {
   readonly codigo = 'resolucion_invalida';
 }

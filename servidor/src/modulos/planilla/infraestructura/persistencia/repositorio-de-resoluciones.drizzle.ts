@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   RepositorioDeResoluciones,
@@ -66,6 +66,26 @@ export class RepositorioDeResolucionesDrizzle implements RepositorioDeResolucion
       .from(ordenesDeLaResolucion)
       .where(eq(ordenesDeLaResolucion.resolucionId, resolucionId));
     return aResolucion(fila, otras);
+  }
+
+  async deLaOrden(descuentoId: string): Promise<ResolucionRegistrada[]> {
+    const nombrada = transaccionEnCurso()
+      .select({ id: ordenesDeLaResolucion.resolucionId })
+      .from(ordenesDeLaResolucion)
+      .where(eq(ordenesDeLaResolucion.descuentoId, descuentoId));
+    const filas = await transaccionEnCurso()
+      .select({ id: resolucionesDeEmbargos.id })
+      .from(resolucionesDeEmbargos)
+      .where(
+        and(
+          isNull(resolucionesDeEmbargos.anuladaEn),
+          or(eq(resolucionesDeEmbargos.descuentoId, descuentoId), inArray(resolucionesDeEmbargos.id, nombrada)),
+        ),
+      )
+      .orderBy(desc(resolucionesDeEmbargos.recibidaEl), desc(resolucionesDeEmbargos.creadoEn));
+    const resoluciones: ResolucionRegistrada[] = [];
+    for (const { id } of filas) resoluciones.push((await this.obtener(id))!);
+    return resoluciones;
   }
 
   async anular(resolucionId: string, motivo: string): Promise<void> {
