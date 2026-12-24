@@ -38,7 +38,7 @@ const destinos: { valor: DestinoDelFaltante; texto: string; ayuda: string }[] = 
       :opciones="siONo"
       :error="errores.comprobantesCompletos"
     />
-    <template v-if="tipo !== 'cuadra'">
+    <template v-if="tipo === 'faltante' || tipo === 'sobrante'">
       <CampoTexto
         v-model="edicion.motivoDeDiferencia"
         :etiqueta="`Por qué ${tipo === 'faltante' ? 'falta' : 'sobra'} efectivo`"

@@ -155,6 +155,10 @@ describe('sumaDeLineas', () => {
     const lineas = [{ ...lineaVacia(), total: '0.10' }, { ...lineaVacia(), total: 0.2 }, lineaVacia()];
     expect(sumaDeLineas(lineas)).toBe('0.30');
   });
+
+  it('con un total mal escrito no hay suma: no se muestra un negativo ni vale cero', () => {
+    expect(sumaDeLineas([{ ...lineaVacia(), total: '-5' }, lineaVacia()])).toBeNull();
+  });
 });
 
 describe('otros impuestos', () => {

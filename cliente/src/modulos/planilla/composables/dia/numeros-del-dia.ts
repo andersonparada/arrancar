@@ -1,3 +1,4 @@
+import { errorDeCifra } from '@/modulos/core/utilidades/cifra-escrita';
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 
 /** Cantidades y horas como las acepta el servidor: hasta dos decimales, con punto (la coma solo separa miles). */
@@ -22,3 +23,9 @@ export const horasAEnviar = (texto: string): string | null => (pasaDeUnDia(texto
 
 /** Algo escrito que no sirve: vacío sí se puede guardar (queda pendiente). */
 export const malEscrito = (texto: string): boolean => texto.trim() !== '' && comoNumero(texto) === null;
+
+/** Lo que se explica bajo la casilla que `malEscrito` pinta de rojo. */
+export const errorDeLaCasilla = (texto: string): string | null => {
+  if (!malEscrito(texto)) return null;
+  return errorDeCifra(texto, 2) ?? 'Escriba un número mayor que cero, o deje la casilla vacía.';
+};

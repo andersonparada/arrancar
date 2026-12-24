@@ -5,7 +5,8 @@ import { conCeroAntesDelPunto, sinMiles } from '../utilidades/numero-escrito';
 
 /**
  * La casilla suelta de una cantidad (una grilla, el carrito, un contador), sin rótulo propio: los demás atributos van
- * al `<input>`. Entiende la coma de miles igual que `CampoTexto` y, si está mal escrito, lo dice debajo.
+ * al `<input>`. Entiende la coma de miles igual que `CampoTexto` y, si está mal escrito, lo dice debajo. El aviso
+ * toma su propio renglón (`data-nota-de-casilla` en `estilos.css`): no estrecha la casilla ni la rejilla.
  */
 defineOptions({ inheritAttrs: false });
 const props = defineProps<{
@@ -56,7 +57,8 @@ function alEscribir(evento: Event): void {
     v-if="numero.error.value"
     :id="`${id}-nota`"
     role="alert"
-    class="order-last block w-full text-xs text-red-700 dark:text-red-400"
+    data-nota-de-casilla
+    class="order-last col-span-full block w-full basis-full text-xs text-red-700 dark:text-red-400"
   >
     {{ numero.error.value }}
   </span>

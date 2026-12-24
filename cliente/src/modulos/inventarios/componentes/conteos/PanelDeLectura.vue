@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeCantidad } from '@/modulos/core/utilidades/cifra-escrita';
 import { nextTick, ref, watch } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -107,6 +108,7 @@ watch(
         <CampoTexto
           v-model="cantidad"
           :etiqueta="elegida ? `Cantidad contada (${elegida.unidadBaseNombre})` : 'Cantidad contada'"
+          :revisar="errorDeCantidad"
           modo-de-entrada="decimal"
           sin-correccion
           requerido

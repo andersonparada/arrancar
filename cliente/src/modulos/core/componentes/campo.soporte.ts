@@ -1,4 +1,4 @@
-import { createRenderer, type Component } from 'vue';
+import { createRenderer, nextTick, type Component } from 'vue';
 
 /**
  * Monta un componente con un campo de verdad sin navegador: el renderizador crea nodos que se portan como el
@@ -11,6 +11,10 @@ export interface CampoFalso {
   type?: string;
   /** El `aria-invalid` que el componente puso. */
   invalido?: boolean;
+  /** El texto del elemento, la propiedad `open` de un `<details>` y si ya lo quitaron de la pantalla. */
+  texto?: string;
+  abierto?: boolean;
+  quitado?: boolean;
   oyentes: Record<string, Array<(evento: unknown) => void>>;
   addEventListener: (nombre: string, oyente: (evento: unknown) => void) => void;
   removeEventListener: () => void;
@@ -29,31 +33,48 @@ function campoFalso(etiqueta: string): CampoFalso {
   };
 }
 
+const EVENTOS: Record<string, string> = { onInput: 'input', onFocus: 'focus', onBlur: 'blur', onSubmit: 'submit' };
+
+/** Las propiedades que las pruebas miran después. */
+const PROPIEDADES: Record<string, (nodo: CampoFalso, valor: unknown) => void> = {
+  value: (nodo, valor) => void (nodo.value = valor === null || valor === undefined ? '' : String(valor)),
+  type: (nodo, valor) => void (nodo.type = String(valor)),
+  open: (nodo, valor) => void (nodo.abierto = valor === true || valor === ''),
+  'aria-invalid': (nodo, valor) => void (nodo.invalido = valor === true || valor === 'true'),
+};
+
 /** Los `oninput` que Vue pone por `patchProp` se suman a los que se ponen con `addEventListener`. */
 function ponerPropiedad(...[nodo, clave, , valor]: [CampoFalso, string, unknown, unknown]): void {
-  const evento = { onInput: 'input', onFocus: 'focus', onBlur: 'blur', onSubmit: 'submit' }[clave];
+  const evento = EVENTOS[clave];
   if (evento) nodo.addEventListener(evento, valor as (evento: unknown) => void);
-  else if (clave === 'value') nodo.value = valor === null || valor === undefined ? '' : String(valor);
-  else if (clave === 'type') nodo.type = String(valor);
-  else if (clave === 'aria-invalid') nodo.invalido = valor === true || valor === 'true';
+  else PROPIEDADES[clave]?.(nodo, valor);
 }
 
-export function montarCampo(componente: Component, formularios: CampoFalso[] = []): CampoFalso[] {
+export function montarCampo(
+  componente: Component,
+  formularios: CampoFalso[] = [],
+  nodos: CampoFalso[] = [],
+): CampoFalso[] {
   const campos: CampoFalso[] = [];
   const { createApp } = createRenderer<CampoFalso, CampoFalso>({
     patchProp: ponerPropiedad,
     insert: () => undefined,
-    remove: () => undefined,
+    remove: (nodo) => void (nodo.quitado = true),
     createElement: (etiqueta) => {
       const nodo = campoFalso(etiqueta);
+      nodos.push(nodo);
       if (etiqueta === 'input') campos.push(nodo);
       if (etiqueta === 'form') formularios.push(nodo);
       return nodo;
     },
-    createText: () => campoFalso('#texto'),
+    createText: (texto) => {
+      const nodo = { ...campoFalso('#texto'), texto };
+      nodos.push(nodo);
+      return nodo;
+    },
     createComment: () => campoFalso('#comentario'),
-    setText: () => undefined,
-    setElementText: () => undefined,
+    setText: (nodo, texto) => void (nodo.texto = texto),
+    setElementText: (nodo, texto) => void (nodo.texto = texto),
     parentNode: () => null,
     nextSibling: () => null,
   });
@@ -71,3 +92,18 @@ export function teclear(campo: CampoFalso, texto: string): void {
 export function avisar(campo: CampoFalso, evento: 'focus' | 'blur'): void {
   for (const oyente of campo.oyentes[evento] ?? []) oyente({ target: campo });
 }
+
+/** Teclea carácter por carácter, esperando a que la pantalla se vuelva a pintar en cada uno. */
+export async function teclearPocoAPoco(campo: CampoFalso, texto: string): Promise<void> {
+  for (let hasta = 1; hasta <= texto.length; hasta += 1) {
+    teclear(campo, texto.slice(0, hasta));
+    await nextTick();
+  }
+}
+
+/** Todo lo que se lee hoy en la pantalla montada. */
+export const textoEnPantalla = (nodos: CampoFalso[]): string =>
+  nodos
+    .filter((nodo) => !nodo.quitado)
+    .map((nodo) => nodo.texto ?? '')
+    .join(' ');

@@ -42,7 +42,7 @@ const numero = usarErrorDeNumero(
   () => props.etiqueta,
   (texto) => props.revisar?.(texto) ?? null,
 );
-const errorVisible = computed(() => errorDelServidor.value ?? numero.error.value ?? contador.value?.error ?? undefined);
+const errorVisible = computed(() => numero.error.value ?? errorDelServidor.value ?? contador.value?.error ?? undefined);
 
 /** Cambia el texto de la burbuja del navegador (sale en su idioma) por uno en español; se limpia al escribir. */
 function alInvalidar(evento: Event): void {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -66,6 +67,7 @@ const propuesto = computed(
         <CampoNumero
           v-model="edicion.tope"
           etiqueta="Tope por comprobante"
+          :revisar="errorDeMonto"
           paso="any"
           :ayuda="AYUDA_DEL_TOPE"
           :error="errores.topePorComprobante"

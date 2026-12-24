@@ -33,10 +33,12 @@ describe('dinero de una línea', () => {
     expect(dineroDe(5)).toBe('0.05');
   });
 
-  it('suma los totales válidos y deja fuera los que no se pueden leer', () => {
-    const lineas = [conTotal('0.10'), conTotal('0.20'), conTotal('x'), conTotal('')];
+  it('suma los totales escritos y, con uno mal escrito, no da ninguna suma', () => {
+    const lineas = [conTotal('0.10'), conTotal('0.20'), conTotal('')];
 
     expect(sumaDeLineas(lineas)).toBe('0.30');
+    expect(sumaDeLineas([...lineas, conTotal('x')])).toBeNull();
+    expect(sumaDeLineas([...lineas, conTotal('-5')])).toBeNull();
     expect(sumaDeLineas([])).toBe('0.00');
   });
 });

@@ -63,6 +63,16 @@
     @apply bg-tierra-50 text-tierra-900 antialiased dark:bg-tierra-900 dark:text-tierra-100;
   }
 
+  /* El aviso de una casilla de número baja a su propio renglón: en una fila flex estrechaba la casilla hasta 0 px. */
+  :has(> [data-nota-de-casilla]) {
+    flex-wrap: wrap;
+  }
+
+  /* Un fieldset no se encoge solo (su mínimo es el contenido) y sacaba la página de la pantalla del celular. */
+  fieldset {
+    min-width: 0;
+  }
+
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-campo-500;
   }

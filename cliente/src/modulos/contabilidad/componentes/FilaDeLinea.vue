@@ -36,7 +36,7 @@ const centro = computed({
 
 <template>
   <li class="rounded-xl p-3 ring-1 ring-tierra-200 dark:ring-tierra-700" :aria-label="`Línea ${numero}`">
-    <div class="grid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+    <div class="grid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start">
       <CampoSelector
         v-model="linea.cuentaId"
         :etiqueta="`Cuenta de la línea ${numero}`"
@@ -62,14 +62,16 @@ const centro = computed({
         placeholder="0.00"
         @update:model-value="(valor) => alEscribir('haber', valor)"
       />
-      <BotonBase
-        variante="fantasma"
-        pequeno
-        :icono="X"
-        :deshabilitado="!puedeQuitar"
-        :aria-label="`Quitar la línea ${numero}`"
-        @click="emit('quitar')"
-      />
+      <div class="flex justify-end sm:pt-6.5">
+        <BotonBase
+          variante="fantasma"
+          pequeno
+          :icono="X"
+          :deshabilitado="!puedeQuitar"
+          :aria-label="`Quitar la línea ${numero}`"
+          @click="emit('quitar')"
+        />
+      </div>
     </div>
     <div class="mt-3 grid gap-3 sm:grid-cols-2">
       <CampoTexto v-model="linea.descripcion" etiqueta="Detalle de la línea" :longitud-maxima="300" />

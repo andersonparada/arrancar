@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import { computed } from 'vue';
 import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-vue-next';
 import { RouterLink, useRouter } from 'vue-router';
@@ -68,7 +69,7 @@ const totalDeCifras = (bloque: BloqueDeRevision) => bloque.gruposDeCifras.reduce
         Sin observaciones.
       </p>
 
-      <details v-if="totalDeCifras(bloque) > 0" :open="totalDeCifras(bloque) <= 8" class="text-sm">
+      <DetallePlegable v-if="totalDeCifras(bloque) > 0" :abrir="totalDeCifras(bloque) <= 8" class="text-sm">
         <summary class="cursor-pointer font-medium text-tierra-700 dark:text-tierra-200">
           Cifras del cuadre ({{ totalDeCifras(bloque) }})
         </summary>
@@ -81,7 +82,7 @@ const totalDeCifras = (bloque: BloqueDeRevision) => bloque.gruposDeCifras.reduce
             </div>
           </dl>
         </div>
-      </details>
+      </DetallePlegable>
     </li>
   </ul>
 </template>

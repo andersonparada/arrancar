@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { Info } from 'lucide-vue-next';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -39,9 +40,6 @@ const conDebitos = computed(
     !!error('notasDeDebitoAnterioresTotal') ||
     !!error('notasDeDebitoAnterioresIva'),
 );
-/** Plegado por omisión; se abre solo si trae datos o error, y no se cierra mientras se escribe en él. */
-const debitosAbiertos = ref(false);
-watch(conDebitos, (hay) => hay && (debitosAbiertos.value = true), { immediate: true });
 </script>
 
 <template>
@@ -144,11 +142,7 @@ watch(conDebitos, (hay) => hay && (debitosAbiertos.value = true), { immediate: t
       />
     </div>
 
-    <details
-      :open="debitosAbiertos"
-      class="rounded-xl ring-1 ring-tierra-200/70 dark:ring-tierra-700"
-      @toggle="debitosAbiertos = ($event.target as HTMLDetailsElement).open"
-    >
+    <DetallePlegable :abrir="conDebitos" class="rounded-xl ring-1 ring-tierra-200/70 dark:ring-tierra-700">
       <summary class="cursor-pointer px-3 py-2.5 text-sm font-medium marker:text-tierra-400">
         {{ textos.notasDeDebito }}
       </summary>
@@ -171,6 +165,6 @@ watch(conDebitos, (hay) => hay && (debitosAbiertos.value = true), { immediate: t
           />
         </div>
       </div>
-    </details>
+    </DetallePlegable>
   </fieldset>
 </template>

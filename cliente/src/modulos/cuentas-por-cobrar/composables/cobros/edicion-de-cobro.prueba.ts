@@ -149,3 +149,11 @@ describe('clase del recibo de un anticipo (§24.8-I)', () => {
     expect(solicitudDeCobro(conFactura)).not.toHaveProperty('claseDelSaldoAFavor');
   });
 });
+
+describe('un «cubre» mal escrito (NUM-2b)', () => {
+  it.each(['1.234', '-5'])('«%s» no convierte el dinero en anticipo y marca las cifras', (cubre) => {
+    const resumen = resumenDelCobro({ ...edicionInicialDeCobro('c'), monto: '1,000.00', aplicado: { a: cubre } });
+
+    expect([resumen.esAnticipo, resumen.malEscrito]).toEqual([false, true]);
+  });
+});

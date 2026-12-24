@@ -3,9 +3,15 @@ import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { diferenciaDelConteo, efectivoContado, type EdicionDeArqueo } from '../composables/edicion-de-arqueo';
+import {
+  conteoMalEscrito,
+  diferenciaDelConteo,
+  efectivoContado,
+  type EdicionDeArqueo,
+} from '../composables/edicion-de-arqueo';
 import type { MedioDePago } from '../servicios/tipos-de-caja';
 import ChequesDelConteo from './ChequesDelConteo.vue';
 import ConteoDeEfectivo from './ConteoDeEfectivo.vue';
@@ -27,6 +33,7 @@ const edicion = defineModel<EdicionDeArqueo>({ required: true });
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 
 const contado = computed(() => efectivoContado(edicion.value));
+const malEscrito = computed(() => conteoMalEscrito(edicion.value));
 const diferencia = computed(() => diferenciaDelConteo(contado.value, props.efectivoEsperado));
 const titulos = { cuadra: 'Cuadra', faltante: 'Faltante', sobrante: 'Sobrante' } as const;
 </script>
@@ -63,18 +70,22 @@ const titulos = { cuadra: 'Cuadra', faltante: 'Faltante', sobrante: 'Sobrante' }
             v-model="edicion.otrosMedios[medio.id]"
             :etiqueta="medio.nombre"
             modo-de-entrada="decimal"
+            :revisar="errorDeMonto"
           />
         </div>
       </section>
       <div class="rounded-xl bg-tierra-100 p-3 text-sm dark:bg-tierra-800" aria-live="polite">
-        <p>
+        <p v-if="malEscrito" class="text-red-700 dark:text-red-400">
+          Hay una cifra mal escrita: corríjala para ver los totales.
+        </p>
+        <p v-if="!malEscrito">
           Efectivo contado: <strong class="tabular-nums">{{ formatearMonto(centavosATexto(contado)) }}</strong>
         </p>
-        <p v-if="diferencia">
+        <p v-if="!malEscrito && diferencia">
           {{ titulos[diferencia.tipo] }}:
           <strong class="tabular-nums">{{ formatearMonto(diferencia.monto) }}</strong>
         </p>
-        <p v-else class="text-tierra-600 dark:text-tierra-300">
+        <p v-else-if="!diferencia" class="text-tierra-600 dark:text-tierra-300">
           Arqueo ciego: usted cuenta sin ver lo esperado; la diferencia la revisa el encargado.
         </p>
       </div>
@@ -83,7 +94,7 @@ const titulos = { cuadra: 'Cuadra', faltante: 'Faltante', sobrante: 'Sobrante' }
         etiqueta="Motivo de la diferencia"
         multilinea
         :longitud-maxima="300"
-        :requerido="!!diferencia && diferencia.tipo !== 'cuadra'"
+        :requerido="!malEscrito && !!diferencia && diferencia.tipo !== 'cuadra'"
         :ayuda="
           diferencia ? 'Obligatorio si lo contado no coincide con lo esperado; queda registrado.' : 'Queda registrado.'
         "

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeCantidad, errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { computed } from 'vue';
 import { Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -105,6 +106,7 @@ function elegirTipo(valor: string | null | undefined): void {
       <CampoTexto
         v-model="linea.cantidad"
         :etiqueta="esFaltante ? 'Cantidad que falta' : 'Cantidad que sobra'"
+        :revisar="errorDeCantidad"
         tipo="number"
         paso="any"
         requerido
@@ -145,6 +147,7 @@ function elegirTipo(valor: string | null | undefined): void {
       <CampoTexto
         v-if="linea.causa === 'sobrante' && verCostos && linea.referenciaDeCosto === 'no_hay'"
         v-model="linea.costoTotal"
+        :revisar="errorDeMonto"
         etiqueta="Costo total (Q)"
         ayuda="El artículo todavía no tiene un costo con qué valorar lo que sobra."
         tipo="number"

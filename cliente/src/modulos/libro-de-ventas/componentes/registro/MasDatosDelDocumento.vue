@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -22,7 +23,7 @@ const destinos = computed(() => [
 
 <template>
   <TarjetaBase>
-    <details :open="Object.keys(errores).length > 0">
+    <DetallePlegable :abrir="Object.keys(errores).length > 0">
       <summary class="cursor-pointer font-semibold">Más datos (receptor, destino, IVA del DTE y observaciones)</summary>
       <div class="mt-4 space-y-4">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -65,6 +66,6 @@ const destinos = computed(() => [
           :error="errores.observaciones"
         />
       </div>
-    </details>
+    </DetallePlegable>
   </TarjetaBase>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeUnidades } from '@/modulos/core/utilidades/cifra-escrita';
 import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
@@ -8,8 +9,12 @@ import { DENOMINACIONES, unidadesDe } from '../composables/edicion-de-arqueo';
 defineProps<{ error?: string }>();
 const cantidades = defineModel<Record<string, string | number | null>>({ required: true });
 
-const subtotal = (denominacion: string): string =>
-  centavosATexto((aCentavos(denominacion) ?? 0) * (unidadesDe(cantidades.value[denominacion]) ?? 0));
+/** Lo que suma la casilla; con algo mal escrito no se dice «Suman Q 0.00»: el error va bajo ella al salir. */
+function ayudaDe(denominacion: string): string | undefined {
+  const unidades = unidadesDe(cantidades.value[denominacion]);
+  if (unidades === null) return undefined;
+  return `Suman ${formatearMonto(centavosATexto((aCentavos(denominacion) ?? 0) * unidades))}`;
+}
 </script>
 
 <template>
@@ -26,7 +31,8 @@ const subtotal = (denominacion: string): string =>
         v-model="cantidades[denominacion]"
         :etiqueta="formatearMonto(denominacion)"
         modo-de-entrada="numeric"
-        :ayuda="`Suman ${formatearMonto(subtotal(denominacion))}`"
+        :revisar="errorDeUnidades"
+        :ayuda="ayudaDe(denominacion)"
       />
     </div>
   </section>

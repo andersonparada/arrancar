@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -30,6 +31,7 @@ const emit = defineEmits<{ cerrar: []; confirmar: [] }>();
       <CampoTexto
         v-model="fondo"
         etiqueta="Fondo inicial"
+        :revisar="errorDeMonto"
         requerido
         modo-de-entrada="decimal"
         sin-correccion

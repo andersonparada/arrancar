@@ -3,7 +3,7 @@ import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { computed } from 'vue';
 import { Check, Plus } from 'lucide-vue-next';
 import type { RenglonEnEdicion } from '../../composables/dia/edicion-del-dia';
-import { malEscrito } from '../../composables/dia/numeros-del-dia';
+import { errorDeLaCasilla, malEscrito } from '../../composables/dia/numeros-del-dia';
 import type { FormaDeLaPantalla, ModoDeCantidad } from '../../servicios/dias-de-cuadrilla.tipos';
 
 /** Una persona dentro de una labor, con su casilla solo cuando hay algo que escribir por ella. */
@@ -61,6 +61,7 @@ const que = computed(() => (campo.value === 'horas' ? 'Horas' : (props.forma.uni
       :etiqueta="`${que} de ${nombre}`"
       :placeholder="que"
       :aria-invalid="malEscrito(renglon[campo])"
+      :revisar="errorDeLaCasilla"
       :disabled="!!candado"
       class="h-11 w-24 shrink-0 rounded-lg border-0 bg-white pr-3 text-right text-base ring-1 ring-tierra-300 focus:ring-2 focus:ring-campo-500 aria-invalid:ring-red-500 dark:bg-tierra-800 dark:ring-tierra-600"
       @escribir="escribir"

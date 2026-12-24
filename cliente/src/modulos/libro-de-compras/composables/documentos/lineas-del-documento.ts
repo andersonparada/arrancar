@@ -1,4 +1,4 @@
-import { pasaDeDecimales } from '@/modulos/core/utilidades/cifra-escrita';
+import { errorDeMonto, pasaDeDecimales } from '@/modulos/core/utilidades/cifra-escrita';
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ConceptoDeGasto } from '../../servicios/conceptos-de-gasto.api';
@@ -159,8 +159,9 @@ export function erroresLocalesDeLinea(linea: LineaEnEdicion): Record<string, str
   return errores;
 }
 
-/** Lo que suman los totales tecleados, en quetzales con dos decimales (sin ningún impuesto: solo la suma). */
-export function sumaDeLineas(lineas: LineaEnEdicion[]): string {
+/** Lo que suman los totales tecleados, con dos decimales (sin impuestos); `null` si alguno está mal escrito. */
+export function sumaDeLineas(lineas: LineaEnEdicion[]): string | null {
+  if (lineas.some(({ total }) => errorDeMonto(total) !== null)) return null;
   const centavos = lineas.reduce((suma, { total }) => suma + aCentavos(total), 0);
   return (centavos / 100).toFixed(2);
 }

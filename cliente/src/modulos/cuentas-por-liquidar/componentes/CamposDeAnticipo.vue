@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { UserPlus } from 'lucide-vue-next';
@@ -85,6 +86,7 @@ const hoy = fechaDeHoy();
       <CampoTexto
         v-model="edicion.monto"
         etiqueta="Monto del anticipo"
+        :revisar="errorDeMonto"
         tipo="number"
         paso="0.01"
         requerido

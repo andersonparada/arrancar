@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -52,6 +53,7 @@ const alternar = (): void => {
         <CampoTexto
           :model-value="monto"
           etiqueta="Monto que cubre"
+          :revisar="errorDeMonto"
           tipo="number"
           paso="0.01"
           :error="error"

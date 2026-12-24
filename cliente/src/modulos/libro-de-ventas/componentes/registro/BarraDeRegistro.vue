@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { textoDeLaSuma } from '@/modulos/core/utilidades/texto-de-la-suma';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { avisoDeLaFalta } from '../../composables/documentos/avisos-de-la-falta';
 import { FORMULARIO_DE_DOCUMENTO as textos } from '../../textos-de-documentos';
 
 /** La barra de abajo, siempre a la vista: el total, lo que falta y los botones de registrar. */
-defineProps<{ total: string; pendientes: string[]; enviando: boolean }>();
+defineProps<{ total: string | null; pendientes: string[]; enviando: boolean }>();
 defineEmits<{ cancelar: []; 'registrar-otro': [] }>();
 </script>
 
@@ -16,7 +16,7 @@ defineEmits<{ cancelar: []; 'registrar-otro': [] }>();
     <div class="min-w-0 text-sm" aria-live="polite">
       <p>
         <span class="text-tierra-500">Total:</span>
-        <span class="ml-1 text-base font-semibold tabular-nums">{{ formatearMonto(total) }}</span>
+        <span class="ml-1 text-base font-semibold tabular-nums">{{ textoDeLaSuma(total) }}</span>
       </p>
       <p v-if="pendientes.length" class="text-tierra-600 dark:text-tierra-300">{{ avisoDeLaFalta(pendientes) }}</p>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { computed } from 'vue';
 import { ChevronRight } from 'lucide-vue-next';
@@ -14,7 +15,7 @@ const abierto = computed(() => !!props.errores.otrosImpuestos || Number(linea.va
 </script>
 
 <template>
-  <details :open="abierto || undefined" class="group rounded-lg ring-1 ring-tierra-200/70 dark:ring-tierra-700">
+  <DetallePlegable :abrir="abierto" class="group rounded-lg ring-1 ring-tierra-200/70 dark:ring-tierra-700">
     <summary
       class="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-tierra-700 focus-visible:outline-2 focus-visible:outline-campo-500 dark:text-tierra-200 [&::-webkit-details-marker]:hidden"
     >
@@ -31,5 +32,5 @@ const abierto = computed(() => !!props.errores.otrosImpuestos || Number(linea.va
         :error="errores.otrosImpuestos"
       />
     </div>
-  </details>
+  </DetallePlegable>
 </template>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import { textoDeLaSuma } from '@/modulos/core/utilidades/texto-de-la-suma';
 import { nextTick, ref } from 'vue';
 import { Plus } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   erroresDeLaLinea,
   erroresLocalesDeLinea,
@@ -58,7 +58,7 @@ async function agregar(): Promise<void> {
       <BotonBase variante="secundario" :icono="Plus" @click="agregar">Agregar línea</BotonBase>
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
         Total del documento:
-        <span class="font-semibold tabular-nums">{{ formatearMonto(sumaDeLineas(lineas)) }}</span>
+        <span class="font-semibold tabular-nums">{{ textoDeLaSuma(sumaDeLineas(lineas)) }}</span>
       </p>
     </div>
   </div>

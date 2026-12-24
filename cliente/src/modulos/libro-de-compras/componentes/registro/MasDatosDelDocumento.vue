@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
-import { ref, watch } from 'vue';
+import { computed } from 'vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -14,19 +15,15 @@ const props = defineProps<{ errores: Record<string, string> }>();
 const edicion = defineModel<EdicionDeDocumento>({ required: true });
 
 /** Plegado por omisión; se abre solo cuando «otra causa» o un error de esta sección lo necesita. */
-const abierto = ref(false);
-watch(
+const hayQueVer = computed(
   () => edicion.value.otraCausaSinCredito || !!props.errores.observaciones || !!props.errores.otraCausaSinCredito,
-  (hace) => hace && (abierto.value = true),
-  { immediate: true },
 );
 </script>
 
 <template>
-  <details
-    :open="abierto"
+  <DetallePlegable
+    :abrir="hayQueVer"
     class="group rounded-2xl bg-white p-4 ring-1 ring-tierra-200/70 sm:p-5 dark:bg-tierra-800/60 dark:ring-tierra-700"
-    @toggle="abierto = ($event.target as HTMLDetailsElement).open"
   >
     <summary class="cursor-pointer font-semibold marker:text-tierra-400">Más datos (opcionales)</summary>
     <div class="mt-4 space-y-4">
@@ -64,5 +61,5 @@ watch(
         </p>
       </div>
     </div>
-  </details>
+  </DetallePlegable>
 </template>

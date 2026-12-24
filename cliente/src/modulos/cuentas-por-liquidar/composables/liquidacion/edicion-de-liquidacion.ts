@@ -59,8 +59,12 @@ export function edicionDeLiquidacionInicial(anticipo: DatosDelAnticipo, hoy: str
   };
 }
 
-/** El otro monto, para que lo repartido siempre sume lo que falta; si lo escrito no es un monto o se pasa, queda como está. */
+/**
+ * El otro monto, para que lo repartido siempre sume lo que falta. Si lo escrito está mal, el otro queda VACÍO: el que
+ * se había calculado salía de una cifra a medias («1.23» antes de «1.234»). Si se pasa o se borra, queda como está.
+ */
 function elResto(anticipo: DatosDelAnticipo, escrito: string, actual: string): string {
+  if (errorDeMonto(escrito)) return '';
   const centavos = centavosDe(escrito);
   const faltan = porJustificarEnCentavos(anticipo);
   return centavos === null || centavos > faltan ? actual : textoDeCentavos(faltan - centavos);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
@@ -77,9 +78,9 @@ defineEmits<{ guardar: []; cerrar: [] }>();
         </template>
         <template v-else>Con este pago todavía faltarían {{ formatearMonto(faltante) }}.</template>
       </p>
-      <details
+      <DetallePlegable
         class="rounded-lg ring-1 ring-tierra-200 dark:ring-tierra-700"
-        :open="tieneAccesorios(pago) || !!(errores.multa || errores.intereses || errores.mora)"
+        :abrir="tieneAccesorios(pago) || !!(errores.multa || errores.intereses || errores.mora)"
       >
         <summary class="cursor-pointer select-none px-3 py-2 text-sm font-medium">{{ textos.accesorios }}</summary>
         <div class="flex flex-col gap-3 px-3 pb-3">
@@ -108,7 +109,7 @@ defineEmits<{ guardar: []; cerrar: [] }>();
             />
           </div>
         </div>
-      </details>
+      </DetallePlegable>
       <p
         class="flex items-baseline justify-between gap-2 rounded-lg bg-tierra-100 px-3 py-2 text-sm dark:bg-tierra-800"
       >

@@ -1,3 +1,4 @@
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ArqueoSolicitado } from '../servicios/tipos-de-caja';
@@ -76,27 +77,46 @@ export function diferenciaDelConteo(
   return { monto: centavosATexto(Math.abs(diferencia)), tipo };
 }
 
-function faltantesDeCheques(cheques: ChequeContado[]): string | null {
-  const incompleto = cheques.some((cheque) => {
-    const monto = aCentavos(textoDeEdicion(cheque.monto));
-    return !cheque.numero.trim() || !cheque.banco.trim() || monto === null || monto <= 0;
-  });
-  return incompleto ? 'Cada cheque lleva número, banco y un monto mayor que cero.' : null;
+function faltanteDelCheque(cheque: ChequeContado): string | null {
+  const malEscrito = errorDeMonto(cheque.monto);
+  if (malEscrito) return `monto: ${malEscrito}`;
+  const monto = aCentavos(textoDeEdicion(cheque.monto));
+  if (cheque.numero.trim() && cheque.banco.trim() && monto !== null && monto > 0) return null;
+  return 'lleva número, banco y un monto mayor que cero.';
 }
+
+/** El primer cheque que no está listo, con su número: así se sabe cuál corregir. */
+function faltantesDeCheques(cheques: ChequeContado[]): string | null {
+  for (const [posicion, cheque] of cheques.entries()) {
+    const falta = faltanteDelCheque(cheque);
+    if (falta) return `Cheque ${posicion + 1}, ${falta}`;
+  }
+  return null;
+}
+
+const hayCantidadMala = (edicion: EdicionDeArqueo): boolean =>
+  Object.values(edicion.cantidades).some((valor) => unidadesDe(valor) === null);
+
+const hayOtroMedioMalo = (edicion: EdicionDeArqueo): boolean =>
+  Object.values(edicion.otrosMedios).some((valor) => errorDeMonto(valor) !== null);
+
+/** Alguna cifra del conteo no se puede leer tal como está escrita: así no se muestra ningún total. */
+export const conteoMalEscrito = (edicion: EdicionDeArqueo): boolean =>
+  hayCantidadMala(edicion) ||
+  hayOtroMedioMalo(edicion) ||
+  edicion.cheques.some((cheque) => errorDeMonto(cheque.monto) !== null);
 
 /** Lo que falta escribir antes de enviar, por campo; vacío si está completo. */
 export function faltantesDelArqueo(edicion: EdicionDeArqueo): Record<string, string> {
   const faltantes: Record<string, string> = {};
-  if (Object.values(edicion.cantidades).some((valor) => unidadesDe(valor) === null)) {
-    faltantes.conteo = 'Cuente piezas enteras: escriba solo números, de cero en adelante.';
+  if (hayCantidadMala(edicion)) {
+    faltantes.conteo = 'Revise las cantidades marcadas: son piezas enteras, sin signo menos ni decimales.';
   }
   const cheques = faltantesDeCheques(edicion.cheques);
   if (cheques) faltantes.cheques = cheques;
-  const malosOtros = Object.values(edicion.otrosMedios).some((valor) => {
-    const texto = textoDeEdicion(valor).trim();
-    return texto !== '' && aCentavos(texto) === null;
-  });
-  if (malosOtros) faltantes.otrosMedios = 'Escriba los montos con hasta dos decimales.';
+  if (hayOtroMedioMalo(edicion)) {
+    faltantes.otrosMedios = 'Revise los montos marcados: sin signo menos y con dos decimales como máximo.';
+  }
   return faltantes;
 }
 

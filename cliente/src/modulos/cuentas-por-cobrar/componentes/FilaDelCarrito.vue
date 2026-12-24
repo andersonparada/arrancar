@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeCantidad } from '@/modulos/core/utilidades/cifra-escrita';
 import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { Minus, Percent, Plus, Trash2 } from 'lucide-vue-next';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -46,6 +47,7 @@ const botonDeCantidad =
       <CasillaDeNumero
         :valor="linea.cantidad"
         :etiqueta="`Cantidad de ${linea.nombre}`"
+        :revisar="errorDeCantidad"
         class="h-11 w-20 rounded-lg border-0 bg-white text-center text-base tabular-nums ring-1 ring-tierra-200 focus:ring-2 focus:ring-campo-500 dark:bg-tierra-800 dark:ring-tierra-700"
         @cambiar="$emit('cantidad', $event)"
       />

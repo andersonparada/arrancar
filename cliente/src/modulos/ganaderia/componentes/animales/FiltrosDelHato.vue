@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import { computed, ref } from 'vue';
 import { Keyboard, X } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -66,7 +67,7 @@ const propiedades = conOpcionTodas(opcionesDeLista(NOMBRES_DE_PROPIEDAD, false),
         {{ teclado === 'numeric' ? 'abc' : '123' }}
       </BotonBase>
     </div>
-    <details class="mt-3" :open="hayFiltros">
+    <DetallePlegable class="mt-3" :abrir="hayFiltros">
       <summary class="min-h-11 cursor-pointer py-2 text-sm font-medium text-tierra-700 dark:text-tierra-200">
         Filtros{{ hayFiltros ? ' (activos)' : '' }}
       </summary>
@@ -90,6 +91,6 @@ const propiedades = conOpcionTodas(opcionesDeLista(NOMBRES_DE_PROPIEDAD, false),
       <div v-if="hayFiltros" class="mt-3 flex justify-end">
         <BotonBase variante="fantasma" pequeno :icono="X" @click="emit('quitar')">Quitar filtros</BotonBase>
       </div>
-    </details>
+    </DetallePlegable>
   </TarjetaBase>
 </template>

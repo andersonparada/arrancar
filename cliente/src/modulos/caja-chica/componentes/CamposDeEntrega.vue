@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { computed } from 'vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -103,6 +104,7 @@ function elegirForma(forma: FormaDeEntrega): void {
         v-if="!sinMonto"
         v-model="edicion.monto"
         etiqueta="Monto"
+        :revisar="errorDeMonto"
         paso="any"
         requerido
         :error="errores.monto"

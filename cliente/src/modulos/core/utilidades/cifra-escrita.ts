@@ -31,6 +31,12 @@ export function errorDeCifra(escrito: string | number | null | undefined, decima
 /** Qué corregir en un monto de dinero (sin signo, hasta dos decimales). */
 export const errorDeMonto = (escrito: string | number | null | undefined): string | null => errorDeCifra(escrito, 2);
 
+/** Qué corregir en una cantidad de inventario o de venta (sin signo, hasta cuatro decimales). */
+export const errorDeCantidad = (escrito: string | number | null | undefined): string | null => errorDeCifra(escrito, 4);
+
+/** Qué corregir en una cuenta de piezas (billetes, monedas, personas): entero sin signo. */
+export const errorDeUnidades = (escrito: string | number | null | undefined): string | null => errorDeCifra(escrito, 0);
+
 /** Los centavos de un monto escrito; vacío es cero y `null` es «no se puede leer tal como está». */
 export function centavosDeMonto(escrito: string | number | null | undefined): number | null {
   const texto = String(escrito ?? '').trim();

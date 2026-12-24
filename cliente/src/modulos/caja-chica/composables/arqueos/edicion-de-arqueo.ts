@@ -51,8 +51,14 @@ export interface ResultadoDelConteo {
   porCambiar: string;
   /** Contado + por cambiar − esperado, con signo: negativa es faltante. */
   diferencia: string;
-  tipo: 'cuadra' | 'faltante' | 'sobrante';
+  /** `revisar`: hay una cifra mal escrita, así que no se puede decir si cuadra. */
+  tipo: 'cuadra' | 'faltante' | 'sobrante' | 'revisar';
 }
+
+/** Alguna cantidad o los valores por cambiar no se pueden leer tal como están escritos. */
+export const conteoMalEscrito = (edicion: EdicionDeArqueo): boolean =>
+  Object.values(edicion.cantidades).some((valor) => unidadesDe(valor) === null) ||
+  errorDeMonto(edicion.valoresPorCambiar) !== null;
 
 export function resultadoDelConteo(
   edicion: EdicionDeArqueo,
@@ -65,9 +71,16 @@ export function resultadoDelConteo(
     contado: textoDeCentavos(contado),
     porCambiar: textoDeCentavos(porCambiar),
     diferencia: textoConSigno(diferencia),
-    tipo: diferencia === 0 ? 'cuadra' : diferencia < 0 ? 'faltante' : 'sobrante',
+    tipo: conteoMalEscrito(edicion) ? 'revisar' : tipoDeDiferencia(diferencia),
   };
 }
+
+function tipoDeDiferencia(diferencia: number): 'cuadra' | 'faltante' | 'sobrante' {
+  if (diferencia === 0) return 'cuadra';
+  return diferencia < 0 ? 'faltante' : 'sobrante';
+}
+
+const hayDiferencia = (tipo: ResultadoDelConteo['tipo']): boolean => tipo === 'faltante' || tipo === 'sobrante';
 
 /** Lo que falta escribir antes de enviar, por campo; vacío si está completo. */
 export function faltantesDelArqueo(
@@ -76,13 +89,14 @@ export function faltantesDelArqueo(
 ): Record<string, string> {
   const faltantes: Record<string, string> = {};
   const cantidadesMalas = Object.values(edicion.cantidades).some((valor) => unidadesDe(valor) === null);
-  if (cantidadesMalas) faltantes.conteo = 'Cuente unidades enteras: escriba solo números, de cero en adelante.';
+  if (cantidadesMalas)
+    faltantes.conteo = 'Revise las cantidades marcadas: son piezas enteras, sin signo menos ni decimales.';
   const valoresMalos = errorDeMonto(edicion.valoresPorCambiar);
   if (valoresMalos) faltantes.valoresPorCambiar = valoresMalos;
   if (edicion.comprobantesCompletos === null) {
     faltantes.comprobantesCompletos = 'Diga si los comprobantes del fondo están completos.';
   }
-  if (resultado.tipo !== 'cuadra' && !edicion.motivoDeDiferencia.trim()) {
+  if (hayDiferencia(resultado.tipo) && !edicion.motivoDeDiferencia.trim()) {
     faltantes.motivoDeDiferencia = 'Hay diferencia: escriba por qué cree que ocurrió.';
   }
   if (resultado.tipo === 'faltante' && !edicion.destinoDelFaltante) {
@@ -102,13 +116,13 @@ export function cuerpoDelArqueo(
       cantidad: unidadesDe(edicion.cantidades[denominacion]) ?? 0,
     }))
     .filter(({ cantidad }) => cantidad > 0);
-  const hayDiferencia = datos.tipo !== 'cuadra';
+  const conDiferencia = hayDiferencia(datos.tipo);
   return {
     conteo,
     ...(valoresEnCentavos(edicion) > 0 ? { valoresPorCambiar: textoDeCentavos(valoresEnCentavos(edicion)) } : {}),
     comprobantesCompletos: edicion.comprobantesCompletos === true,
     observaciones: textoONulo(edicion.observaciones),
-    motivoDeDiferencia: hayDiferencia ? textoONulo(edicion.motivoDeDiferencia) : null,
+    motivoDeDiferencia: conDiferencia ? textoONulo(edicion.motivoDeDiferencia) : null,
     destinoDelFaltante: datos.tipo === 'faltante' ? edicion.destinoDelFaltante : null,
   };
 }

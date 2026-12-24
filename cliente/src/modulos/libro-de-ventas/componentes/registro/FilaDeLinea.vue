@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import { computed } from 'vue';
 import { Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -41,6 +43,7 @@ const tipos = [{ valor: '', texto: 'Según el concepto' }, ...opcionesDeLista(TI
       <CampoTexto
         v-model="linea.total"
         etiqueta="Total con IVA"
+        :revisar="errorDeMonto"
         modo-de-entrada="decimal"
         requerido
         sin-correccion
@@ -54,7 +57,7 @@ const tipos = [{ valor: '', texto: 'Según el concepto' }, ...opcionesDeLista(TI
         :error="errores.claseFiscal"
       />
     </div>
-    <details :open="!!(errores.otrosImpuestos || errores.tipo || errores.descripcion)">
+    <DetallePlegable :abrir="!!(errores.otrosImpuestos || errores.tipo || errores.descripcion)">
       <summary class="cursor-pointer text-sm text-tierra-600 dark:text-tierra-300">Más de la línea</summary>
       <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <CampoTexto
@@ -67,12 +70,13 @@ const tipos = [{ valor: '', texto: 'Según el concepto' }, ...opcionesDeLista(TI
         <CampoTexto
           v-model="linea.otrosImpuestos"
           etiqueta="Otros impuestos"
+          :revisar="errorDeMonto"
           modo-de-entrada="decimal"
           sin-correccion
           :error="errores.otrosImpuestos"
         />
       </div>
-    </details>
+    </DetallePlegable>
     <div class="flex items-center justify-between gap-2">
       <p class="text-xs text-tierra-500">{{ textos.ayudaDelTotal }}</p>
       <BotonBase v-if="puedeQuitar" variante="fantasma" pequeno :icono="Trash2" @click="$emit('quitar')">

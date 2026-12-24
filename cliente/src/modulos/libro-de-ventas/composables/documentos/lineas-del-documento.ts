@@ -1,3 +1,4 @@
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { ClaseFiscal, DatosDeLinea, TipoDeLinea } from '../../servicios/documentos.api';
@@ -44,8 +45,9 @@ export function centavosDe(texto: string): number | null {
 /** Centavos como texto con dos decimales (`112050` → `1120.50`). */
 export const dineroDe = (centavos: number): string => (centavos / 100).toFixed(2);
 
-/** La suma de los totales de las líneas que ya tienen una cantidad válida, como texto con dos decimales. */
-export function sumaDeLineas(lineas: readonly LineaEnEdicion[]): string {
+/** La suma de los totales escritos, con dos decimales; `null` si alguno está mal escrito (no vale cero). */
+export function sumaDeLineas(lineas: readonly LineaEnEdicion[]): string | null {
+  if (lineas.some(({ total }) => errorDeMonto(total) !== null)) return null;
   const centavos = lineas.reduce((suma, linea) => suma + (centavosDe(linea.total) ?? 0), 0);
   return dineroDe(centavos);
 }

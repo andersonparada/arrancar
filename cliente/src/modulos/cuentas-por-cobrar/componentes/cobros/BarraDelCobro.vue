@@ -15,7 +15,10 @@ const dinero = (centavos: number): string => formatearMonto(centavosATexto(centa
     class="sticky bottom-0 z-10 -mx-4 flex flex-col gap-3 border-t border-tierra-200 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:rounded-2xl sm:border sm:px-5 dark:border-tierra-700 dark:bg-tierra-900/95"
   >
     <p class="text-sm" aria-live="polite">
-      <template v-if="sinDinero">
+      <span v-if="!sinDinero && resumen.malEscrito" class="text-red-700 dark:text-red-400">
+        Hay un monto mal escrito: corríjalo para ver los totales.
+      </span>
+      <template v-else-if="sinDinero">
         <span class="block text-xs text-tierra-500">Retenciones que rebajan la deuda</span>
         <strong class="text-xl">{{ dinero(resumen.retenidoCentavos) }}</strong>
       </template>

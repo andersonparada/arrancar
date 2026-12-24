@@ -1,4 +1,4 @@
-import { centavosDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
+import { centavosDeMonto, errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import type {
@@ -95,7 +95,13 @@ export interface ResumenDelCobro {
   esAnticipo: boolean;
   /** Se aplica más de lo que se recibió. */
   aplicaDeMas: boolean;
+  /** Algún monto está mal escrito: las cifras no sirven y no se muestran. */
+  malEscrito: boolean;
 }
+
+/** El monto recibido o alguno de los que cubren facturas no se puede leer tal como está escrito. */
+const hayMontoMalo = (edicion: EdicionDeCobro): boolean =>
+  [edicion.monto, ...Object.values(edicion.aplicado)].some((monto) => errorDeMonto(monto) !== null);
 
 /** Para sumar y mostrar: lo mal escrito no suma (se explica bajo su campo y no se envía). */
 const centavosDe = (texto: string): number => centavosDeMonto(texto) ?? 0;
@@ -112,29 +118,31 @@ export const cargosConMonto = (edicion: EdicionDeCobro): string[] =>
     .filter(([, monto]) => centavosDe(monto) > 0)
     .map(([cargoId]) => cargoId);
 
+/** Solo retenciones: no hay dinero recibido ni, por tanto, anticipo ni exceso. */
+const SIN_DINERO = {
+  recibidoCentavos: 0,
+  aFavorCentavos: 0,
+  esAnticipo: false,
+  aplicaDeMas: false,
+  malEscrito: false,
+};
+
 export function resumenDelCobro(edicion: EdicionDeCobro, disponibles: RetencionPorDescontar[] = []): ResumenDelCobro {
   const sinDinero = edicion.forma === 'solo_retenciones';
   const aplicadoCentavos = sinDinero ? 0 : sumar(cargosConMonto(edicion).map((id) => edicion.aplicado[id]!));
   const elegidas = disponibles.filter(({ id }) => edicion.retencionesElegidas.includes(id));
   const retenidoCentavos = sumar([...edicion.retencionesNuevas, ...elegidas].map(({ monto }) => monto));
-  if (sinDinero) {
-    return {
-      recibidoCentavos: 0,
-      aplicadoCentavos,
-      retenidoCentavos,
-      aFavorCentavos: 0,
-      esAnticipo: false,
-      aplicaDeMas: false,
-    };
-  }
+  if (sinDinero) return { ...SIN_DINERO, aplicadoCentavos, retenidoCentavos };
   const recibidoCentavos = edicion.monto.trim() === '' ? aplicadoCentavos : centavosDe(edicion.monto);
   return {
     recibidoCentavos,
     aplicadoCentavos,
     retenidoCentavos,
     aFavorCentavos: Math.max(recibidoCentavos - aplicadoCentavos, 0),
-    esAnticipo: recibidoCentavos > 0 && aplicadoCentavos === 0,
+    // Con un «cubre» mal escrito no se sabe si el dinero cubre facturas: no se pide decir de qué es un anticipo.
+    esAnticipo: !hayMontoMalo(edicion) && recibidoCentavos > 0 && aplicadoCentavos === 0,
     aplicaDeMas: aplicadoCentavos > recibidoCentavos,
+    malEscrito: hayMontoMalo(edicion),
   };
 }
 

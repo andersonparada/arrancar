@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import { computed } from 'vue';
 import { resumenDeCambios, type CambioLegible } from '../../composables/solicitudes/cambios-de-controles';
 
@@ -8,9 +9,9 @@ const hayDesactivados = computed(() => props.cambios.some((cambio) => cambio.des
 </script>
 
 <template>
-  <details
+  <DetallePlegable
     v-if="cambios.length"
-    :open="hayDesactivados"
+    :abrir="hayDesactivados"
     class="mb-4 min-w-0 rounded-xl border p-3 text-sm break-words"
     :class="
       hayDesactivados
@@ -31,5 +32,5 @@ const hayDesactivados = computed(() => props.cambios.some((cambio) => cambio.des
         <p class="text-xs opacity-80">{{ cambio.quien }}</p>
       </li>
     </ul>
-  </details>
+  </DetallePlegable>
 </template>
