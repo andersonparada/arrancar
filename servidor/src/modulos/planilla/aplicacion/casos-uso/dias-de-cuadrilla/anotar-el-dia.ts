@@ -9,6 +9,7 @@ import { fichasDelDia, type DiaConFichas } from './altas-del-dia.js';
 import { avisosDelDia } from './avisos-del-dia.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
 import { escribirElDia } from './escribir-el-dia.js';
+import { estimarElDia } from './estimar-el-dia.js';
 import * as siembras from './labores-en-siembras.js';
 import { filasDeLaPersona, filasDeTarjetas, type DatosDeLasFilas } from './filas-del-dia.js';
 import { armarPersonas, leerPersonas, type FormasDelDia } from './leer-para-guardar.js';
@@ -96,18 +97,21 @@ export async function planearElDia(dependencias: DependenciasDeDias, operador: O
   const personas = armarPersonas(fichas.escrito, dia.formas, leido);
   const planes = await planear(dependencias, operador, { ...dia, personas, leido });
   exigirTopeDeUnDia(planes, leido);
-  return { planillas, fichas, leido, planes };
+  const porEstimar = { fecha: dia.solicitud.fecha, planes, condiciones: leido.condiciones, formas: dia.formas };
+  const estimados = await estimarElDia(dependencias, operador, porEstimar);
+  return { planillas, fichas, leido, planes, estimados };
 }
 
 /** Los datos de los que salen las filas del día. */
 export function datosDeLasFilas(
   operador: Operador,
   { solicitud, cuadrilla, formas, diaId }: DiaAbierto,
-  { fichas, leido }: Awaited<ReturnType<typeof planearElDia>>,
+  { fichas, leido, estimados }: Awaited<ReturnType<typeof planearElDia>>,
 ): DatosDeLasFilas {
   const { localidadId } = solicitud;
   const dia = { empresaId: operador.empresaId, diaId, localidadId, grupoDePagoId: cuadrilla.grupoDePagoId };
-  return { escrito: fichas.escrito, dia, formas, condiciones: leido.condiciones, altas: fichas.altas };
+  const { escrito, altas } = fichas;
+  return { escrito, dia, formas, condiciones: leido.condiciones, altas, estimados };
 }
 
 function registrarEnCultivos(

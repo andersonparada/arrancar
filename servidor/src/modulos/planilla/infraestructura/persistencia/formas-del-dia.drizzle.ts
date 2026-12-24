@@ -33,6 +33,7 @@ const columnas = {
   seSumaAlDia: formasDeLabor.seSumaAlDia,
   conceptoId: formasDeLabor.conceptoId,
   peligrosa: labores.peligrosa,
+  actividad: labores.actividad,
   formaActiva: formasDeLabor.activo,
   laborActiva: labores.activo,
 };

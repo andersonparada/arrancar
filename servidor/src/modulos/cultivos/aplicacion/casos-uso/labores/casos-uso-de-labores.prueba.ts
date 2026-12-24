@@ -252,9 +252,12 @@ describe('AnularLabor', () => {
   });
 });
 
+const casoDeCostos = () =>
+  new ObtenerCostosDelCiclo(dependencias, { deCiclo: async () => [] }, { obtener: async () => null });
+
 describe('ObtenerCostosDelCiclo', () => {
   it('el auxiliar es dinero: sin costos.ver se niega aunque se llame sin pasar por la ruta', async () => {
-    const caso = new ObtenerCostosDelCiclo(dependencias, { deCiclo: async () => [] });
+    const caso = casoDeCostos();
 
     await expect(caso.ejecutar(operador, { cicloId: ciclo.id.valor, vista: SIN_COSTOS })).rejects.toBeInstanceOf(
       SinPermisoDeCostos,
@@ -264,7 +267,7 @@ describe('ObtenerCostosDelCiclo', () => {
   it('con costos.ver devuelve el costo real', async () => {
     await registrar();
 
-    const costos = await new ObtenerCostosDelCiclo(dependencias, { deCiclo: async () => [] }).ejecutar(operador, {
+    const costos = await casoDeCostos().ejecutar(operador, {
       cicloId: ciclo.id.valor,
       vista: TODO,
     });

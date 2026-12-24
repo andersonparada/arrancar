@@ -33,6 +33,9 @@ import { RepositorioDePreciosDeLaborDrizzle } from '../infraestructura/persisten
 import { LaboresEnCultivosPorMediador } from '../infraestructura/labores-en-cultivos-por-mediador.js';
 import { PoliticaDeTrabajadoresEnConfiguracion } from '../infraestructura/politica-de-trabajadores-en-configuracion.js';
 import { PoliticasDeCuadrillasEnConfiguracion } from '../infraestructura/politicas-de-cuadrillas-en-configuracion.js';
+import { MinimosDeLaLey } from '../aplicacion/minimos-de-labores.js';
+import { ReglasDelEstimadoEnConfiguracion } from '../infraestructura/reglas-del-estimado-en-configuracion.js';
+import { RepositorioDeDatosPatronalesDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-patronales.drizzle.js';
 import { calendarioLaboralDePlanilla, lectorDeCifras } from './cifras.js';
 import { dependenciasDeTrabajadores } from './trabajadores.js';
 
@@ -54,6 +57,8 @@ function dependenciasDeDias(): altas.DependenciasDeApoyo & DependenciasDeCorrecc
     ...repositoriosDelDia(),
     correccion: new CorreccionDeDiasDrizzle(),
     cultivos: new LaboresEnCultivosPorMediador(),
+    minimos: new MinimosDeLaLey(lectorDeCifras, new RepositorioDeDatosPatronalesDrizzle()),
+    estimado: new ReglasDelEstimadoEnConfiguracion(),
     unidadDeTrabajo,
     auditoria,
     reloj,

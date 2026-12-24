@@ -13,6 +13,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.contar_documentos_repetidos(text,text,text,uuid)',
   'planilla.contar_saldos_iniciales_desde(date)',
   'planilla.contar_saldos_y_faltantes(date)',
+  'planilla.costo_estimado_de_labores(uuid,date,date)',
   'planilla.debe_reintegro_en_la_relacion(uuid,date)',
   'planilla.depurar_borradores_del_dia(integer)',
   'planilla.descontado_de_los_descuentos(uuid,uuid[],date,date)',

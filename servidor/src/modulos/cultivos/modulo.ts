@@ -2,6 +2,7 @@ import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion
 import { ETIQUETAS_DE_CULTIVOS } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
+import { impedimentoDePlanilla } from './infraestructura/impedimentos-al-desactivar.js';
 import { rutasDeRubros } from './composicion/rubros.js';
 import { rutasDeTiposDeLabor } from './composicion/tipos-de-labor.js';
 import { rutasDeLaboresSugeridas } from './composicion/labores-sugeridas.js';
@@ -52,6 +53,7 @@ export const moduloCultivos: DefinicionModulo = {
   avisoAlDesactivar:
     'Si hay costos asignados o cargos por depreciación vigentes, sus documentos de origen no se podrán anular hasta ' +
     'volver a activar Cultivos y anular esas asignaciones o cargos.',
+  impedimentosAlDesactivar: { planilla: impedimentoDePlanilla },
   // La labor guarda la gente que la hizo: su rastro solo lo ve quien ve costos (`diseno-dia-de-la-cuadrilla.md` §10.2).
   recursosSensibles: [{ recurso: 'cultivos.labores', permisoParaVer: 'cultivos.costos.ver' }],
   permisos: [

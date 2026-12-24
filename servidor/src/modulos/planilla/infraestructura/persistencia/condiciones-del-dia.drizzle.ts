@@ -1,4 +1,5 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
+import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CondicionDelDia } from '../../aplicacion/puertos/puertos-de-dias.js';
 import { conceptosDeCondicion } from './conceptos-de-condicion.tablas.js';
@@ -16,6 +17,26 @@ const conceptoPorDia = sql<string | null>`(
     join ${conceptos} c on c.id = cc.concepto_id
    where cc.condicion_id = ${condiciones}.id
      and c.forma_de_calculo = 'por_dia' and c.naturaleza = 'salario_ordinario')`;
+
+/** Lo que la condición fija para ese concepto por día, o el valor del concepto. */
+const valorDelConceptoPorDia = sql<string | null>`(
+  select case when count(*) = 1 then min(coalesce(cc.valor, c.valor))::text end
+    from ${conceptosDeCondicion} cc
+    join ${conceptos} c on c.id = cc.concepto_id
+   where cc.condicion_id = ${condiciones}.id
+     and c.forma_de_calculo = 'por_dia' and c.naturaleza = 'salario_ordinario')`;
+
+const departamentoDelTrabajo = sql<string | null>`(
+  select l.departamento_codigo from ${localidades} l where l.id = ${condiciones}.localidad_id)`;
+
+/** Lo que hace falta para estimar el costo del día. */
+const paraElEstimado = {
+  actividad: condiciones.actividad,
+  salarioBase: condiciones.salarioBase,
+  unidadDelSalario: condiciones.unidadDelSalario,
+  valorDelConceptoPorDia,
+  departamentoCodigo: departamentoDelTrabajo,
+};
 
 const fechaAncla = sql<string>`(
   select g.fecha_ancla::text from ${gruposDePago} g where g.id = ${condiciones}.grupo_de_pago_id)`;
@@ -35,6 +56,7 @@ export async function condicionesDelDia(trabajadorIds: string[], fecha: string):
       conceptoPorDiaId: conceptoPorDia,
       fechaAncla,
       esMadre: trabajadores.esMadre,
+      ...paraElEstimado,
     })
     .from(condiciones)
     .innerJoin(relacionesLaborales, conSuRelacion)

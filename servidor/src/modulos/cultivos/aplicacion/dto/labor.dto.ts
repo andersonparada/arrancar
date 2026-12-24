@@ -163,6 +163,23 @@ export interface CostosDelAuxiliarDto {
 }
 
 /** Los costos de un ciclo con los avisos de lo que todavía no incluye (R-11: la renta en especie sin devengar). */
+/** La mano de obra anotada en «El día de la cuadrilla» sin planilla aprobada: no está en el costo registrado. */
+export interface ManoDeObraDelCicloDto {
+  salarial: string;
+  bonificacion: string;
+  cuotasPatronales: string;
+  prestaciones: string;
+  /** Nulo si no hay con qué estimar. */
+  total: string | null;
+  totalConLoEstimado: string | null;
+  /** Algún factor de carga está en cero: no sirve para un costo por unidad. */
+  faltanCargas: boolean;
+  laboresPendientes: number;
+  /** Con renglones sin precio, sin jornal o sin cantidad. */
+  laboresIncompletas: number;
+}
+
 export interface CostosDelCicloDto extends CostosDelAuxiliarDto {
   avisos: AvisoDeRentaEnEspecie[];
+  manoDeObraEstimada: ManoDeObraDelCicloDto | null;
 }

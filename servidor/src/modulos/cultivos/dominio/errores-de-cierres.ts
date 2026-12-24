@@ -200,3 +200,12 @@ export class FormacionConMovimientosPosteriores extends ReglaDeNegocioInfringida
     );
   }
 }
+
+/** Hay labores anotadas en «El día de la cuadrilla» cuyo pago todavía no es costo del ciclo: la cosecha entraría barata. */
+export class FaltaLaManoDeObra extends ReglaDeNegocioInfringida {
+  readonly codigo = 'falta_la_mano_de_obra';
+
+  constructor(labores: number) {
+    super(`A esta siembra le falta la mano de obra de ${labores} ${labores === 1 ? 'labor' : 'labores'}.`, { labores });
+  }
+}

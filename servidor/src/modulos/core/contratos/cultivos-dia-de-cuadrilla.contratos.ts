@@ -1,5 +1,6 @@
 /**
- * Órdenes que Planilla («El día de la cuadrilla») le envía a Cultivos (`diseno-dia-de-la-cuadrilla.md` §10.1). Corren en la
+ * Órdenes entre Planilla («El día de la cuadrilla») y Cultivos (`diseno-dia-de-la-cuadrilla.md` §10.1). Casi todas las envía
+ * Planilla; el costo estimado lo pide Cultivos. Corren en la
  * transacción de quien las envía, con la seguridad por fila de su operador, y no exigen permisos de Cultivos: basta el de
  * anotar el día. Con Cultivos apagado, Planilla no las envía.
  */
@@ -92,8 +93,25 @@ export interface EnlaceDeTipoDeLabor {
   laborId: string;
 }
 
+/** El costo directo pendiente de una labor de siembra, sin las cargas y sin decir de quién es (§10.4). */
+export interface CostoEstimadoDeLaborDePlanilla {
+  laborDelDiaId: string;
+  /** Pago directo pendiente, complementos y séptimo, en centavos. */
+  salarialCentavos: number;
+  /** La parte de quienes cotizan al IGSS. */
+  salarialConIgssCentavos: number;
+  bonificacionCentavos: number;
+  renglonesPendientes: number;
+  /** Sin precio, sin jornal o sin cantidad. */
+  renglonesIncompletos: number;
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
+    'planilla.costo_estimado_de_labores': {
+      datos: { localidadId: string; desde: string; hasta: string };
+      respuesta: CostoEstimadoDeLaborDePlanilla[];
+    };
     'cultivos.lugares_para_labores': { datos: { localidadId: string; fecha: string }; respuesta: LugaresParaLabores };
     'cultivos.registrar_labores_del_dia': { datos: OrdenDeLaboresDelDia; respuesta: LaboresDelDiaRegistradas };
     'cultivos.tipos_de_labor_para_planilla': { datos: Record<string, never>; respuesta: TipoDeLaborSinEnlace[] };

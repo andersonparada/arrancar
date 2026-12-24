@@ -8160,3 +8160,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   «El día de la cuadrilla», y nace en Cultivos sin dinero ni DPI; corregir solo la gente conserva la labor y cambiar de lugar la reemplaza,
   con sus aplicaciones. «De Planilla» y su fecha se fijan solo por instalación; antes de esa fecha, o con un módulo apagado, cada uno sigue
   como antes. Migraciones Cultivos `0073` y `0074`. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.9.
+- **2026-12-23 — Cultivos PL-DIA-8b (costo estimado de la mano de obra y cierre de la siembra; servidor).** El costo de la siembra trae
+  aparte la mano de obra de «El día de la cuadrilla» aún sin planilla, con séptimo, bonificación y cargas, sin decir de quién es; una
+  siembra con esas labores no se cierra, y Planilla no se apaga mientras Cultivos tome de ella los jornales. Decisiones y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.10.

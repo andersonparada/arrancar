@@ -1492,7 +1492,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-7a | Pantalla del día en celular y escritorio, sin Cultivos: quién vino, causa, horas de más, labores, «Total del grupo» y sumas | Cliente | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-7b | Envío, reintento, borrador, tira de la semana, corregir, alta de personas; pendientes y su atención en la planilla; precios pendientes; menú del caporal | Cliente | PL-DIA-4, PL-DIA-6a, PL-DIA-6b, PL-DIA-7a | Demo, bloque 1 |
 | PL-DIA-8a | **Hecho (2026-12-23), ver §19.9.** Cultivos: columnas, orden de lugares (siembra y un lote), orden de registrar labores, cambiar gente conservando la labor, enlace de tipos de labor, reportes de jornales y DPI fuera; «De Planilla» y su fecha solo por instalación, y el rechazo `siembra_se_anota_en_cultivos` | Servidor | PL-DIA-6a, CC-3, CU-CT-c, CU-5de | Demo, bloque 1 |
-| PL-DIA-8b | Costo estimado con cargas por renglón pendiente, rechazo del cierre de siembra e impedimento al apagar Planilla. Caso 33 | Servidor | PL-DIA-8a | Demo, bloque 1 |
+| PL-DIA-8b | **Hecho (2026-12-23), ver §19.10.** Costo estimado con cargas por renglón pendiente, rechazo del cierre de siembra e impedimento al apagar Planilla. Caso 33 | Servidor | PL-DIA-8a | Demo, bloque 1 |
 | PL-DIA-9 | Siembra y lote en la pantalla, entrada en el menú de Cultivos y las tres cifras de costo en la siembra | Cliente | PL-DIA-7b, PL-DIA-8b | Demo, bloque 1 |
 | PL-DIA-11 | **Hecho (2026-12-23), ver §19.8.** Recibo con detalle por fecha y labor; horas en el libro de salarios. Primero en recortarse de la demo; obligatorio antes del cliente | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-10 | Medición en celular, diez cuadrillas a la vez y revisión de pantallas por el agrónomo | Pruebas | PL-DIA-9 | Demo, bloque 1 |
@@ -1915,6 +1915,43 @@ Pendientes:
   jornales cuando no tocan; hoy el servidor lo rechaza con su mensaje).
 - Una sola parcela por labor; varios lugares y zonas, con CC-7 y CC-8.
 - Falta prueba de API de corregir o anular con la siembra ya cerrada.
+
+### 19.10 PL-DIA-8b, hecho (2026-12-23)
+
+Migración `planilla/0116` (`planilla.costo_estimado_de_labores`). Sin rutas ni permisos nuevos. Orden nueva por el mediador,
+`planilla.costo_estimado_de_labores`: la pide Cultivos y la atiende Planilla.
+
+Contrato para la pantalla (PL-DIA-9):
+
+- `GET /cultivos/ciclos/:cicloId/costos` (sigue pidiendo `cultivos.costos.ver`) suma `manoDeObraEstimada`: `salarial`,
+  `bonificacion`, `cuotasPatronales`, `prestaciones`, `total`, `totalConLoEstimado`, `faltanCargas`, `laboresPendientes` y
+  `laboresIncompletas`. Es nulo con Planilla apagada o sin labores del día: el renglón no sale. `costoReal` no cambia.
+- `total` es nulo cuando no hay con qué estimar (nunca Q0.00). Con `faltanCargas` o `laboresIncompletas` no hay costo por caja.
+- El cierre responde `falta_la_mano_de_obra`: «A esta siembra le falta la mano de obra de 12 labores».
+
+Decisiones:
+
+- **Los estimados se calculan al guardar y al corregir** (`importe_estimado` y `complemento_estimado`), con el jornal del concepto
+  por día o del salario (mes de 30 días), el piso de la hora extra y las reglas de complemento de la empresa. El complemento se
+  reparte según lo que faltó en cada labor y nunca incluye el tiempo que cortó la empresa. Con algo pendiente en el día de la
+  persona no se estima complemento.
+- El séptimo y la bonificación se suman al preguntar, con el divisor de la empresa y la bonificación vigente en cada fecha; se
+  redondean contra lo acumulado, así las labores suman el total redondeado una vez. Las cargas se calculan sobre el total de la
+  siembra.
+- Un renglón con estimado nulo y sin revisión de asueto o descanso cuenta como incompleto.
+- **El cierre mira todas las labores vigentes de la siembra que paga Planilla.** Con Planilla apagada no se revisa ni se nombra
+  (MOD-VIS): sin el módulo ese costo ya no puede llegar y la siembra quedaría sin poder cerrarse.
+- **El impedimento** solo pesa en la cuenta que tiene Cultivos, con origen `planilla` y con fecha.
+
+Pendientes:
+
+- PL-DIA-6b debe recalcular los estimados al completar un precio o una cantidad y al atender una revisión.
+- Los días guardados antes de la migración no tienen estimado y salen como incompletos.
+- El estimado queda como se guardó: cambiar la condición de la persona no lo recalcula.
+- El aviso «No incluye la mano de obra anotada en El día de la cuadrilla» de la rentabilidad (§10.3) no está hecho.
+- La propuesta de cierre no lo avisa antes, y pasar una plantación a producción o dividir un ciclo no revisan lo pendiente.
+- PL-11b: dejar de contar lo aprobado y sumar al rechazo del cierre el séptimo sin aprobar (hoy todo renglón está pendiente, así
+  que ya detiene).
 
 ---
 

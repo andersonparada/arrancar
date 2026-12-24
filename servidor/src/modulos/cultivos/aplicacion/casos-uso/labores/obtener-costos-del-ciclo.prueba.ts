@@ -15,7 +15,7 @@ function casoDeUso(): ObtenerCostosDelCiclo {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     auxiliar: { deCiclo: async () => COSTOS },
   } as unknown as DependenciasDeLabores;
-  return new ObtenerCostosDelCiclo(dependencias, { deCiclo: async () => [AVISO] });
+  return new ObtenerCostosDelCiclo(dependencias, { deCiclo: async () => [AVISO] }, { obtener: async () => null });
 }
 
 describe('ObtenerCostosDelCiclo y los avisos de renta en especie', () => {

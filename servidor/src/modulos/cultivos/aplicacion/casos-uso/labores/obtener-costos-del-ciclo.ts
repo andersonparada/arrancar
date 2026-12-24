@@ -1,13 +1,16 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { SinPermisoDeCostos } from '../../errores-de-costos.js';
 import type { CostosDelCicloDto, VistaDeCostos } from '../../dto/labor.dto.js';
 import type { AvisosDeRentaDelCiclo } from '../../puertos/renta-en-especie.js';
+import type { ManoDeObraDelCiclo } from '../mano-de-obra/mano-de-obra-del-ciclo.js';
 import type { DependenciasDeLabores } from './dependencias-de-labores.js';
 
 export class ObtenerCostosDelCiclo {
   constructor(
     private readonly dependencias: DependenciasDeLabores,
     private readonly avisosDeRenta: AvisosDeRentaDelCiclo,
+    private readonly manoDeObra: Pick<ManoDeObraDelCiclo, 'obtener'>,
   ) {}
 
   /**
@@ -26,7 +29,8 @@ export class ObtenerCostosDelCiclo {
       const costos = await auxiliar.deCiclo(entrada.cicloId);
       // El aviso nombra el contrato y su producto: solo lo ve quien puede ver contratos.
       const avisos = entrada.verContratos ? await this.avisosDeRenta.deCiclo(operador, entrada.cicloId) : [];
-      return { ...costos, avisos };
+      const pedido = { cicloId: entrada.cicloId, costoRealCentavos: aCentavos(costos.costoReal) };
+      return { ...costos, avisos, manoDeObraEstimada: await this.manoDeObra.obtener(operador, pedido) };
     });
   }
 }

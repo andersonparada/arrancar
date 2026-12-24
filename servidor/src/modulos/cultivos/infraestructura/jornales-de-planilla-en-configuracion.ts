@@ -6,7 +6,7 @@ import type { JornalesDePlanilla } from '../aplicacion/puertos/labores-del-dia.j
 export class JornalesDePlanillaEnConfiguracion implements JornalesDePlanilla {
   private readonly modulos = new ModulosActivosDeLaCuentaEnRegistro();
 
-  async rigeDesde({ cuentaId, empresaId }: { cuentaId: string; empresaId: string }): Promise<string | null> {
+  async rigeDesde({ cuentaId, empresaId }: { cuentaId: string; empresaId: string | null }): Promise<string | null> {
     if (!(await this.modulos.activosPara(cuentaId)).has('planilla')) return null;
     const destino = { cuentaId, empresaId };
     const origen = await configuracion.lector.obtener<string>('cultivos.jornales.origen', destino);

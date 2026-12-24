@@ -15,6 +15,7 @@ import type {
   RepositorioDeCierres,
 } from '../../puertos/cierres.js';
 import type { AuxiliarDeCostos } from '../../puertos/labores.js';
+import type { ManoDeObraDePlanilla } from '../../puertos/mano-de-obra.js';
 import type { RepartosSinElCiclo } from '../../puertos/repartos.js';
 import type { ConsultasPlantaciones, RepositorioPlantaciones } from '../../puertos/repositorio-plantaciones.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
@@ -45,6 +46,8 @@ export interface DependenciasDeCierres {
   reapertura: Pick<ComprobadorDeReapertura, 'comprobar'>;
   /** Para avisar de los repartos que no incluyeron a una formación reabierta. */
   repartos: RepartosSinElCiclo;
+  /** Lo anotado en «El día de la cuadrilla» que todavía no es costo: mientras haya, no se cierra. */
+  manoDeObra: ManoDeObraDePlanilla;
   /** Lo que la reapertura trae de vuelta de la variación de producción. */
   devoluciones: DevolucionesDeVariacion;
   /** El tipo de inventario de cada insumo, para anunciar lo devuelto. */
