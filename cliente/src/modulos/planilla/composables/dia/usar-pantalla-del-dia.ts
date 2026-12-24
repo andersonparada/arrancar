@@ -39,12 +39,15 @@ export function usarPantallaDelDia() {
   const envio = usarEnvioDelDia(base, borrador);
   const altas = usarAltasDelDia({ consulta: base.consulta, dia: base.dia, vecindad: () => vecindadDe(base) });
   const { puede } = usarSesion();
+  // Solo al guardar: deshabilitar al cargar le quita el foco a la fecha a media escritura («1» antes del «2»).
+  const encabezadoBloqueado = computed(() => envio.guardando.value);
 
   return {
     ...base,
     borrador,
     envio,
     altas,
+    encabezadoBloqueado,
     ...usarResumen(base, envio),
     puedeCrearCuadrillas: puede('planilla.cuadrillas.crear'),
     puedeVerLabores: puede('planilla.labores.ver'),

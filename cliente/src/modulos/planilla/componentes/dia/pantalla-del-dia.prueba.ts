@@ -68,10 +68,27 @@ describe('las piezas de «El día de la cuadrilla»', () => {
     expect(html).toContain('Medio día · llovió');
   });
 
-  it('mientras se guarda o se carga no se puede cambiar de cuadrilla ni de fecha', async () => {
+  it('bloqueado, no se puede cambiar de cuadrilla ni de fecha', async () => {
     const datos = { cuadrillas: [], cuadrillaId: null, fecha: '2027-01-12' };
     expect(await pintar(EncabezadoDelDia, { ...datos, bloqueado: true })).toMatch(/<fieldset[^>]* disabled/);
     expect(await pintar(EncabezadoDelDia, datos)).not.toMatch(/<fieldset[^>]* disabled/);
+  });
+
+  it('el encabezado se bloquea al guardar, no al cargar: la fecha se sigue escribiendo', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let vistos: boolean[] = [];
+    const app = createSSRApp({
+      setup() {
+        const pantalla = usarPantallaDelDia();
+        pantalla.cargando.value = true;
+        const alCargar = pantalla.encabezadoBloqueado.value;
+        pantalla.envio.guardando.value = true;
+        vistos = [alCargar, pantalla.encabezadoBloqueado.value];
+        return () => h('div');
+      },
+    });
+    await renderToString(app.use(createPinia()));
+    expect(vistos).toEqual([false, true]);
   });
 
   it('el rechazo del primer día de una persona nueva se ve en su casilla', async () => {

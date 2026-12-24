@@ -172,6 +172,26 @@ describe('cambiar de día', () => {
     expect(dia.cargando.value).toBe(false);
   });
 
+  it('dos cambios de fecha seguidos (las dos cifras del día) terminan en el último', async () => {
+    const dia = await abrirElDia(() => Promise.resolve(true));
+    const pendientes = new Map<string, () => void>();
+    vi.mocked(apiDiasDeCuadrilla.pantalla).mockImplementation(
+      ({ fecha }) => new Promise((listo) => pendientes.set(fecha, () => listo({ ...pantallaDePrueba(), fecha }))),
+    );
+
+    dia.fecha.value = '2027-01-01';
+    await alDia();
+    dia.fecha.value = '2027-01-10';
+    await alDia();
+    pendientes.get('2027-01-10')!();
+    pendientes.get('2027-01-01')?.();
+    await alDia();
+
+    expect(dia.fecha.value).toBe('2027-01-10');
+    expect(dia.pantalla.value?.fecha).toBe('2027-01-10');
+    expect(dia.cargando.value).toBe(false);
+  });
+
   it('la causa de todos se olvida cuando ya nadie está incompleto', async () => {
     const dia = await abrirElDia(() => Promise.resolve(true));
     edicion.alternarMedioDiaParaTodos(dia.dia.value);

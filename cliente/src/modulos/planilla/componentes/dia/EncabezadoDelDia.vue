@@ -8,7 +8,7 @@ import type { CuadrillaParaElDia } from '../../servicios/dias-de-cuadrilla.tipos
 /** De qué cuadrilla y qué día: casi siempre ya vienen puestos. La finca sale de la cuadrilla. */
 const props = defineProps<{
   cuadrillas: CuadrillaParaElDia[];
-  /** Mientras se guarda o se carga no se puede cambiar de día. */
+  /** Mientras se guarda no se puede cambiar de día. Al cargar sí: la respuesta vieja se descarta. */
   bloqueado?: boolean;
 }>();
 const cuadrillaId = defineModel<string | null>('cuadrillaId', { required: true });

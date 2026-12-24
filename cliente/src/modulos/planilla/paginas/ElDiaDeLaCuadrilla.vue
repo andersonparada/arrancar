@@ -14,7 +14,7 @@ import { VENTANAS_PLANILLA } from '../textos';
 const pantallaDelDia = usarPantallaDelDia();
 const { cuadrillas, cargandoCuadrillas, cuadrillaId, fecha, pantalla, cargando, fallo, borrador, envio } =
   pantallaDelDia;
-const { siguiente, puedeCrearCuadrillas, recargar } = pantallaDelDia;
+const { siguiente, puedeCrearCuadrillas, recargar, encabezadoBloqueado } = pantallaDelDia;
 const { falloCuadrillas, recargarCuadrillas } = pantallaDelDia;
 const router = useRouter();
 const textos = VENTANAS_PLANILLA.diaDeCuadrilla;
@@ -44,7 +44,7 @@ const nota = 'rounded-2xl bg-trigo-300/30 p-4 text-sm dark:bg-trigo-500/10';
         v-model:cuadrilla-id="cuadrillaId"
         v-model:fecha="fecha"
         :cuadrillas="cuadrillas"
-        :bloqueado="cargando || envio.guardando.value"
+        :bloqueado="encabezadoBloqueado"
       />
       <p v-if="!cuadrillaId" :class="nota">Elija la cuadrilla para ver quién vino.</p>
       <p v-else-if="cargando" class="text-sm text-tierra-600" role="status">Cargando el día…</p>
