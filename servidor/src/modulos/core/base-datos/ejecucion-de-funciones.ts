@@ -20,8 +20,12 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'core.correos_fallidos_recientes(integer)',
   'core.depurar_auditoria(integer)',
   'core.depurar_correos(integer,integer)',
+  // CXC-DG §8: usa la empresa y el usuario de la transacción.
+  'core.dueno_vigente_de_la_transaccion()',
   'core.empresa_de_la_sesion(uuid)',
   'core.empresas_del_usuario(uuid)',
+  // Cruza empresas a propósito (la contraseña de un dueño de cualquiera): solo responde sí o no.
+  'core.es_dueno_vigente(uuid)',
   'core.es_superacceso_de_la_transaccion()',
   'core.estado_de_alta_de_la_cuenta(uuid,text[])',
   'core.nombres_de_empresas(uuid[])',

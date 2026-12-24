@@ -46,6 +46,7 @@ export async function darDeAltaCuenta(entorno: EntornoApi, datos: DatosCuenta): 
       contrasena: CONTRASENA_DE_PRUEBA,
     },
     modulos: datos.modulos ?? [],
+    propietarioEsElDueno: false,
   });
   expect(alta.estado).toBe(201);
   if (datos.conCaja) await encenderLaCaja(alta.cuerpo.empresa.id);

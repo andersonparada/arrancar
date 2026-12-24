@@ -7,7 +7,7 @@ import {
 } from '../../compartido/http/esquemas-comunes.js';
 import { nombreUsuario } from '../../identidad/http/usuarios.esquemas-http.js';
 
-export const esquemaAltaCuenta = z.object({
+const camposDelAlta = z.object({
   nombreCuenta: textoObligatorio(120),
   empresa: z.object({
     nombre: textoObligatorio(120),
@@ -25,7 +25,15 @@ export const esquemaAltaCuenta = z.object({
     contrasena: z.string().min(10, 'Use al menos 10 caracteres.').max(200).optional(),
   }),
   modulos: z.array(z.string()).default([]),
+  /** «¿Esta persona es el dueño o representante legal?»: sin respuesta por omisión. */
+  propietarioEsElDueno: z.boolean('Conteste si es el dueño o representante legal.'),
+  motivoDeDueno: z.string().trim().min(5, 'Explique en al menos 5 caracteres.').max(300).optional(),
 });
+
+export const esquemaAltaCuenta = camposDelAlta.refine(
+  ({ propietarioEsElDueno, motivoDeDueno }) => !propietarioEsElDueno || !!motivoDeDueno,
+  { path: ['motivoDeDueno'], message: 'Diga quién lo pidió y con qué se comprobó.' },
+);
 
 export const esquemaCambioCuenta = z.object({
   nombre: textoObligatorio(120).optional(),

@@ -1,3 +1,4 @@
+import { esDuenoVigente } from '../autorizacion/infraestructura/persistencia/duenos-de-empresas.drizzle.js';
 import type { FastifyPluginAsync } from 'fastify';
 import { configuracion as ajustesDelServidor } from '../../../configuracion.js';
 import { permisosDeUsuario } from '../autorizacion/contexto.js';
@@ -84,6 +85,14 @@ export const verificadorDeCredencial = new VerificarCredencial({
 /** El servidor la ejecuta cada hora. */
 export const limpiarSesionesVencidas = new LimpiarSesionesVencidas({ sesiones });
 
+function cambioDeContrasena(
+  repositorio: RepositorioUsuariosDrizzle,
+  { unidadDeTrabajo, auditoria }: Pick<DependenciasCompartidas, 'unidadDeTrabajo' | 'auditoria'>,
+): CambiarContrasena {
+  const piezas = { unidadDeTrabajo, repositorio, sesiones, auditoria, cifrador: cifradorDeContrasenas };
+  return new CambiarContrasena({ ...piezas, duenos: { esDuenoVigente } });
+}
+
 function controladorDeUsuarios({ unidadDeTrabajo, auditoria }: DependenciasCompartidas): UsuariosControlador {
   const repositorio = new RepositorioUsuariosDrizzle();
   const asignador = new AsignadorDeNombreDeUsuario({ usuarios: repositorio });
@@ -97,7 +106,7 @@ function controladorDeUsuarios({ unidadDeTrabajo, auditoria }: DependenciasCompa
     sugerirNombre: new SugerirNombreDeUsuario({ unidadDeTrabajo, asignador }),
     crear: new CrearUsuario({ unidadDeTrabajo, repositorio, empresas, permisos, asignador, cifrador, auditoria }),
     actualizar: new ActualizarUsuario({ unidadDeTrabajo, repositorio, empresas, sesiones, auditoria }),
-    cambiarContrasena: new CambiarContrasena({ unidadDeTrabajo, repositorio, cifrador, sesiones, auditoria }),
+    cambiarContrasena: cambioDeContrasena(repositorio, { unidadDeTrabajo, auditoria }),
     obtenerPermisos: new ObtenerPermisosDeUsuario({
       unidadDeTrabajo,
       repositorio,

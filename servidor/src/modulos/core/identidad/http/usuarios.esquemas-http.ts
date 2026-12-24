@@ -43,7 +43,11 @@ export const esquemaAsignaciones = z.object({
 
 export const esquemaSugerenciaUsuario = z.object(nombresYApellidos);
 
-export const esquemaCambioContrasena = z.object({ contrasena, contrasenaActual: z.string().max(200).optional() });
+export const esquemaCambioContrasena = z.object({
+  contrasena,
+  contrasenaActual: z.string().max(200).optional(),
+  motivo: z.string().trim().min(5, 'Explique en al menos 5 caracteres.').max(300).optional(),
+});
 
 /** Quien cambia la suya siempre escribe la actual. */
 export const esquemaCambioDeMiContrasena = z.object({

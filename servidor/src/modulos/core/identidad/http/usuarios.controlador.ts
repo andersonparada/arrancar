@@ -60,6 +60,7 @@ export class UsuariosControlador {
       usuarioId: solicitud.params.usuarioId,
       contrasena: solicitud.body.contrasena,
       contrasenaActual: solicitud.body.contrasenaActual,
+      motivo: solicitud.body.motivo,
     });
     return respuesta.status(204).send();
   };

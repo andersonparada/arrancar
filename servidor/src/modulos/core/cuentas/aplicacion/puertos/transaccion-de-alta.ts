@@ -16,6 +16,11 @@ export interface EmpresaInicial {
   darAccesoAlPropietario(acceso: AccesoDelPropietario): Promise<void>;
 }
 
+/** El nombramiento del dueño de la primera empresa, con su rastro. */
+export interface NombramientoDeDueno {
+  nombrar(dueno: { empresaId: string; usuarioId: string; motivo: string; designadoPor: string }): Promise<void>;
+}
+
 /** Todo lo que el alta escribe, atado a una misma transacción. */
 export interface PiezasDeAlta {
   cuentas: RepositorioCuentas;
@@ -23,6 +28,7 @@ export interface PiezasDeAlta {
   roles: { agregar(rol: Rol): Promise<void> };
   usuarios: RepositorioUsuarios;
   asignador: AsignadorDeNombreDeUsuario;
+  duenos: NombramientoDeDueno;
 }
 
 /** Quién da de alta y qué cuenta nace: la transacción fija ambos para que la RLS y la autoría los reconozcan. */
