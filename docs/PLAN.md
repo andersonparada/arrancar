@@ -8226,4 +8226,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   que su módulo no marque como configuración (403 `superacceso_no_opera`; de 861 escrituras medidas al programar, rechazaba 510). Cada módulo clasifica sus
   permisos en `permisos-de-soporte.ts`; importar el presupuesto de un ciclo queda cerrado (R-6). Es una barrera parcial hasta SOP-1c.
   Tras la revisión del código también se le niegan importar la producción esperada y emitir la constancia de una devolución, y ya no queda
-  autoaprobado al apagar funciones de Ventas y cobros. Sin migraciones ni cambios en el cliente. **Falta** la revisión de `seguridad`. Decisiones y pendientes en `docs/modulos/diseno-rls-de-core.md`, «SOP-1: lo programado».
+  autoaprobado al apagar funciones de Ventas y cobros. Sin migraciones ni cambios en el cliente. Revisado por `seguridad`. Decisiones y pendientes en `docs/modulos/diseno-rls-de-core.md`, «SOP-1: lo programado».

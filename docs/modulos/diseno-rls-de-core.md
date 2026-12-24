@@ -785,7 +785,7 @@ Se armó la aplicación de `149e7080` en una copia desechable, sin base de datos
 
 Se leyó el caso de uso de las diez y ninguno guarda (la vista previa crea y deshace; `cierre/propuesta` lo dice en su documentación). No se siguió cada dependencia hasta el SQL: quien programa lo confirma antes de poner la marca. `importar?ensayo=true` no se exceptúa: comparte ruta con el importar real.
 
-**Resultado:** antes de estos ajustes se midieron 487 escrituras rechazadas y 374 permitidas, de 861. Con ellos suben las rechazadas. **Medido al programar (2026-12-23):** de las 861 escrituras, soporte recibe 403 en 510 y pasa en 351 (con la marca 20 de R-6).
+**Resultado:** antes de estos ajustes se midieron 487 escrituras rechazadas y 374 permitidas, de 861. Con ellos suben las rechazadas. **Medido al programar (2026-12-23):** de las 866 escrituras (con las dos marcas de la revisión y las rutas de CXC-DG-B), soporte recibe 403 en 514 y pasa en 352 (con la marca 20 de R-6).
 
 ### 3. Clasificación de los 850 permisos
 
@@ -1128,7 +1128,7 @@ Dos commits de código y este de documentos, sin migraciones y sin cambios en el
 - **Cuentas por pagar:** queda como hoy (D-1 sin respuesta): soporte autoriza, pero no registra, no paga y no anula.
 - La clasificación quedó como el punto 3 con la respuesta R-5: 262 de consulta, 263 que configuran y 325 solo de la empresa.
 - `bancos/modulo.ts` llegaba al límite de líneas: se quitó `dependeDe: []`, que es el predeterminado.
-- De las pruebas que ya existían solo cambiaron las cinco del punto 10.5: las demás que escriben como soporte configuran, cargan cifras de ley o administran cuentas.
+- De las pruebas que ya existían cambiaron las cinco del punto 10.5 y, tras la revisión, `estado-de-cuenta.prueba.ts` (solo un tipo) y las de devolución del dueño, producciones esperadas y funciones (ampliadas): las demás que escriben como soporte configuran, cargan cifras de ley o administran cuentas.
 - Las pruebas nuevas son `soporte-en-las-rutas.prueba.ts`, `permisos-de-soporte.prueba.ts`, `guardia-de-soporte.prueba.ts` y los cinco archivos `pruebas-api/soporte-*`.
 
 **Tras la revisión del código** (la rama ya está al día con `integracion-b`)
@@ -1139,9 +1139,11 @@ Dos commits de código y este de documentos, sin migraciones y sin cambios en el
 
 **Pendientes**
 
-1. **Ventas y cobros, punto 7 y respuesta R-5: hecho** (ver «Tras la revisión del código», abajo).
+1. **Ventas y cobros, punto 7 y respuesta R-5: hecho** (ver «Tras la revisión del código», arriba).
 2. **`CLAUDE.md`, «Multiempresa y seguridad»** (lo pide el punto 9; no se editó porque lo debe autorizar el usuario). Texto propuesto: «**Soporte no opera:** un permiso nuevo que no termine en `.ver` ni `.exportar` se clasifica en `permisos-de-soporte.ts` de su módulo (`configura` o `soloEmpresa`); sin clasificar, soporte no lo usa y la prueba falla».
 3. **`diseno-ventas-y-caja.md` (puntos 32 y 33 y fila SOP-1) y `DONDE-QUEDAMOS.md`:** se actualizan al unir. Por HTTP, soporte recibe ahora `superacceso_no_opera` en vez de `superacceso_no_vende` y `superacceso_no_aprueba`.
-4. **Antes de unir:** `seguridad` confirma las aperturas de `empresas.nit.corregir`, `parcelas.usos.*` y las tres rutas de la chequera (preparar y probar el formato se prueban; `adoptar` solo se comprobó que no la niega el guardia).
+4. **Hecho:** `seguridad` leyó las 352 escrituras abiertas y confirmó `empresas.nit.corregir`, `parcelas.usos.*` y las tres rutas de la chequera. Falta una prueba en que soporte adopte de verdad una versión nueva.
+   - Para SOP-1b: rechazar a soporte en `exigirPermisosDeSaldoInicial` (importar ciclos con costo al corte, si además tuviera un rol en la cuenta) y decidir si `POST /cuentas-por-pagar/contrasenas/:id/impresiones` lleva `'nunca'`, como la constancia de devolución.
+   - Límite de la prueba de rutas: una importación nueva que cambie registros existentes con un permiso de `configura` no se detecta sola; se mira a mano.
 5. Siguen SOP-1b y SOP-1c (bloquean al primer cliente), D-1 (del dueño) y la limpieza de las rutas heredadas de saldo inicial de Bancos.
 
