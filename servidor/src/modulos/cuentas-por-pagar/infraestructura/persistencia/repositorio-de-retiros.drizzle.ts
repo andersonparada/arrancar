@@ -35,6 +35,7 @@ export const aRetiro = (fila: typeof retirosDeEfectivo.$inferSelect): RetiroDeEf
   destinoDelFaltante: fila.destinoDelFaltante,
   fechaDeAnulacion: fila.fechaDeAnulacion,
   motivoDeAnulacion: fila.motivoDeAnulacion,
+  fechaDeReaperturaEnOtroMes: fila.fechaDeReaperturaEnOtroMes,
 });
 
 /** Las tablas tienen seguridad por empresa (RLS). */
@@ -97,7 +98,7 @@ export class RepositorioDeRetirosDrizzle implements RepositorioDeRetiros {
       .where(eq(retirosDeEfectivo.id, id));
   }
 
-  async reabrir(id: string): Promise<void> {
+  async reabrir(id: string, fechaDeReaperturaEnOtroMes: string | null): Promise<void> {
     await transaccionEnCurso()
       .update(retirosDeEfectivo)
       .set({
@@ -110,6 +111,7 @@ export class RepositorioDeRetirosDrizzle implements RepositorioDeRetiros {
         faltante: '0',
         motivoDeFaltante: null,
         destinoDelFaltante: null,
+        fechaDeReaperturaEnOtroMes,
       })
       .where(eq(retirosDeEfectivo.id, id));
   }

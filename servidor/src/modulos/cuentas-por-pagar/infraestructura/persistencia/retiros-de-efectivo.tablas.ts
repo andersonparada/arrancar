@@ -53,6 +53,8 @@ export const retirosDeEfectivo = esquemaCuentasPorPagar.table(
     fechaDeLiquidacion: date(),
     liquidadoEn: timestamp({ withTimezone: true }),
     liquidadoPor: uuid(),
+    /** La última reapertura hecha en otro mes que su liquidación: esas partidas ya no se deshacen en su mes. */
+    fechaDeReaperturaEnOtroMes: date(),
     /** Lo que se depositó de vuelta al liquidar. */
     devuelto: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
     /** El depósito de Bancos de lo devuelto. */

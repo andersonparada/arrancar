@@ -83,13 +83,14 @@ export class OrdenesABancosEnMediador implements OrdenesABancos {
 
   async anularMovimiento(
     operador: Operador,
-    anulacion: { documentoId: string; movimientoId: string; motivo: string; fecha: string },
+    anulacion: Parameters<OrdenesABancos['anularMovimiento']>[1],
   ): Promise<{ forma: FormaDeAnulacion; fechaDelInverso: string | null }> {
     const { forma, inversoId } = await mediador.enviar(operador, 'bancos.anular_movimiento_de_origen', {
       origen: origenDe(anulacion),
       movimientoId: anulacion.movimientoId,
       motivo: anulacion.motivo,
       fecha: anulacion.fecha,
+      ...(anulacion.conInverso && { conInverso: true as const, fechaExacta: true as const }),
     });
     return { forma, fechaDelInverso: inversoId === null ? null : await this.fechaDe(inversoId) };
   }

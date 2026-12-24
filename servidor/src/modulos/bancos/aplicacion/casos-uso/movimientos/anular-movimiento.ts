@@ -147,34 +147,43 @@ export class AnularMovimiento {
     });
   }
 
-  /** La fecha exacta que pide otro módulo o, sin ella, la que resulte de `fechaDelInverso`. */
+  /** La fecha exacta que pide otro módulo o, sin ella, la que resulte de `fechaDelInverso`; nunca en un mes cerrado. */
   private async fechaPedida(
     operador: Operador,
     original: MovimientoDto,
     { fecha, fechaExacta, deLaApertura }: AnulacionDeMovimiento & { deLaApertura: boolean },
   ): Promise<string> {
-    return fechaExacta && fecha ? fecha : this.fechaDelInverso(operador, original, { fecha, deLaApertura });
+    const elegida =
+      fechaExacta && fecha ? fecha : await this.fechaDelInverso(operador, original, { fecha, deLaApertura });
+    await this.dependencias.reglas.exigirInversoEnPeriodoAbierto(operador, elegida);
+    return elegida;
   }
 
   /**
    * Por omisión, la fecha del inverso es la que escribió el usuario (hoy si no escribió ninguna).
-   * Con `bancos.anulaciones.misma_fecha` activa y el mes del original sin conciliar, se usa la
-   * fecha del original en su lugar. La de una partida de la carga inicial siempre es posterior al corte.
+   * Con `bancos.anulaciones.misma_fecha` activa y el mes del original sin conciliar ni cerrado en Contabilidad, se usa
+   * la fecha del original en su lugar. La de una partida de la carga inicial siempre es posterior al corte.
    */
   private async fechaDelInverso(
     operador: Operador,
     original: MovimientoDto,
     { fecha, deLaApertura }: { fecha?: string | undefined; deLaApertura: boolean },
   ): Promise<string> {
-    const { consultas, politicaDeMismaFecha, reloj, reglas } = this.dependencias;
+    const { reloj, reglas } = this.dependencias;
     if (deLaApertura) {
       const elegida = fecha ?? (await reloj.hoy(operador));
       await reglas.revisarElInversoDeApertura(operador, elegida);
       return elegida;
     }
-    const conciliadaHasta = await consultas.conciliadaHasta(original.cuentaBancariaId);
-    const mesDelOriginalConciliado = conciliadaHasta !== null && original.fecha <= conciliadaHasta;
-    if (!mesDelOriginalConciliado && (await politicaDeMismaFecha.aplica(operador))) return original.fecha;
+    if (await this.admiteLaFechaDelOriginal(operador, original)) return original.fecha;
     return fecha ?? (await reloj.hoy(operador));
+  }
+
+  private async admiteLaFechaDelOriginal(operador: Operador, original: MovimientoDto): Promise<boolean> {
+    const { consultas, politicaDeMismaFecha, reglas } = this.dependencias;
+    const conciliadaHasta = await consultas.conciliadaHasta(original.cuentaBancariaId);
+    if (conciliadaHasta !== null && original.fecha <= conciliadaHasta) return false;
+    if (!(await politicaDeMismaFecha.aplica(operador))) return false;
+    return !(await reglas.periodoContableCerrado(operador, original.fecha));
   }
 }

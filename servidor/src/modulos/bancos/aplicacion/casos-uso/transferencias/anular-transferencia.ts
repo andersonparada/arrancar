@@ -56,6 +56,7 @@ export class AnularTransferencia {
       };
 
       const fechaDeLosInversos = await this.fechaDeLosInversos(operador, anterior, fecha);
+      await this.dependencias.reglas.exigirInversoEnPeriodoAbierto(operador, fechaDeLosInversos);
       const inversos = this.revertirEntidades(transferencia, notas, { motivo, fecha: fechaDeLosInversos });
       await this.revisarReglas(operador, { anterior, inversos, fecha: fechaDeLosInversos });
       await this.guardarTodo(transferencia, notas, inversos);
@@ -77,7 +78,7 @@ export class AnularTransferencia {
     );
   }
 
-  /** Misma fecha en ambos inversos, solo si ninguna de las dos cuentas tiene ya conciliado el mes de la transferencia. */
+  /** Misma fecha en ambos inversos, solo si el mes de la transferencia no está conciliado en ninguna cuenta ni cerrado. */
   private async fechaDeLosInversos(operador: Operador, anterior: TransferenciaDto, fechaEscrita?: string) {
     const { consultasMovimientos, politicaDeMismaFecha } = this.dependencias;
     const [conciliadaOrigen, conciliadaDestino] = await Promise.all([
@@ -87,7 +88,10 @@ export class AnularTransferencia {
     const mesConciliado =
       (conciliadaOrigen !== null && anterior.fecha <= conciliadaOrigen) ||
       (conciliadaDestino !== null && anterior.fecha <= conciliadaDestino);
-    if (!mesConciliado && (await politicaDeMismaFecha.aplica(operador))) return anterior.fecha;
+    if (!mesConciliado && (await politicaDeMismaFecha.aplica(operador))) {
+      const cerrado = await this.dependencias.reglas.periodoContableCerrado(operador, anterior.fecha);
+      if (!cerrado) return anterior.fecha;
+    }
     return fechaEscrita ?? (await this.dependencias.reloj.hoy(operador));
   }
 

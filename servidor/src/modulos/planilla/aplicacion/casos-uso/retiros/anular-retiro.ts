@@ -1,5 +1,9 @@
 import type { AnulacionContable } from '../../../../core/contratos/planilla.contratos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import {
+  exigirNoAntesDeSusPagos,
+  ultimaAnulacionEnOtroMes,
+} from '../../../../core/compartido/dominio/anulaciones-encadenadas.js';
 import type { RetiroDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
 import { RetiroAnulado } from '../../../dominio/pagos/eventos-de-pago.js';
 import { exigirMotivoDePago } from '../../../dominio/pagos/reglas-de-pago.js';
@@ -74,13 +78,24 @@ export class AnularRetiro {
     datos: { retiro: RetiroDePlanilla; motivo: string; fecha: string },
   ): Promise<AnulacionContable> {
     const { retiro, motivo, fecha } = datos;
+    const encadenado = await this.encadenadoConOtroMes(retiro.id, fecha);
     const hecha = await this.dependencias.bancos.anularMovimiento(operador, {
       documentoId: retiro.id,
       movimientoId: retiro.movimientoId,
       motivo: `Anulado desde Planilla: ${motivo}`,
       fecha,
+      ...encadenado,
     });
     return { fechaDeAnulacion: hecha.fechaDelInverso ?? fecha, anulacionEnBancos: hecha.forma };
+  }
+
+  /** Con un pago ya deshecho en otro mes, el retiro lleva inverso, en `fecha`, y no antes que ese pago (PL-CHQ-b). */
+  private async encadenadoConOtroMes(retiroId: string, fecha: string): Promise<{ conInverso?: true }> {
+    const anulados = await this.dependencias.consultas.listar({ retiroId, estado: 'anulado' });
+    const ultima = ultimaAnulacionEnOtroMes(anulados);
+    if (ultima === null) return {};
+    exigirNoAntesDeSusPagos(fecha, ultima);
+    return { conInverso: true };
   }
 
   private async dejarRastro(

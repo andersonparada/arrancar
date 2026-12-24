@@ -126,6 +126,10 @@ export interface AnulacionDeMovimiento {
   motivo: string;
   /** La fecha del inverso, si hay; por omisión decide Bancos (hoy o la del original según su configuración). */
   fecha?: string;
+  /** Bancos usa la `fecha` pedida o rechaza, sin aplicar «misma fecha». */
+  fechaExacta?: true;
+  /** El cheque lleva inverso aunque su mes siga abierto. */
+  conInverso?: true;
 }
 
 /** Cómo anuló Bancos el movimiento, y la fecha del inverso si lo hubo (la lee de sus movimientos por `inversoId`). */

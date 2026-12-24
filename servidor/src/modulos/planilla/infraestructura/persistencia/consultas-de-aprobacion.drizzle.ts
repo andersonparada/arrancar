@@ -1,6 +1,8 @@
 import { and, count, eq, ne, or, sql } from 'drizzle-orm';
+import type { HechoEncadenado } from '../../../core/compartido/dominio/anulaciones-encadenadas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDeAprobacion, ConteoDeHallazgos } from '../../aplicacion/puertos/puertos-de-recibos.js';
+import { pagos } from './pagos.tablas.js';
 import { declaracionesDeIgss } from './declaraciones-de-igss.tablas.js';
 import { pagosDeRecibos } from './pagos-de-recibos.tablas.js';
 import { intervinientesDePlanilla } from './intervinientes-de-planilla.tablas.js';
@@ -57,6 +59,15 @@ export class ConsultasDeAprobacionDrizzle implements ConsultasDeAprobacion {
       .innerJoin(recibos, eq(recibos.id, pagosDeRecibos.reciboId))
       .where(and(eq(recibos.planillaId, planillaId), eq(pagosDeRecibos.vigente, true)));
     return (fila?.total ?? 0) > 0;
+  }
+
+  async pagosAnulados(planillaId: string): Promise<HechoEncadenado[]> {
+    return transaccionEnCurso()
+      .selectDistinct({ id: pagos.id, fecha: pagos.fecha, fechaDeAnulacion: pagos.fechaDeAnulacion })
+      .from(pagos)
+      .innerJoin(pagosDeRecibos, eq(pagosDeRecibos.pagoId, pagos.id))
+      .innerJoin(recibos, eq(recibos.id, pagosDeRecibos.reciboId))
+      .where(and(eq(recibos.planillaId, planillaId), eq(pagos.estado, 'anulado')));
   }
 
   /**

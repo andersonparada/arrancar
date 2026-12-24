@@ -10,6 +10,7 @@ import { inversoDe } from './soporte/cuentas-por-pagar-pagos-cambios.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { consultar, haceDias, HOY } from './soporte/escenario-de-documentos.js';
+import { fotografiarCortes } from './soporte/saldos-por-corte.js';
 import { prepararContabilidadDePlanilla, type ContabilidadDePlanilla } from './contabilidad-planilla.soporte.js';
 import { RUTA_DE_DESCUENTOS, crearDescuento, prestamoDe } from './planilla-descuentos.soporte.js';
 import {
@@ -28,6 +29,10 @@ const BORRAR_CIFRA = `delete from planilla.parametros_legales where fuente = '${
 const MOTIVO = 'El cheque se emitió por error';
 /** Un mes anterior al de hoy: es donde se ve si la partida se canceló o solo se reversó hoy. */
 const EL_MES_PASADO = haceDias(40);
+
+const [ANIO, MES] = EL_MES_PASADO.split('-').map(Number);
+/** El cierre de aquel mes. */
+const FIN_DE_ESE_MES = new Date(Date.UTC(ANIO!, MES!, 0)).toISOString().slice(0, 10);
 
 let c: ContabilidadDePlanilla;
 let custodioId: string;
@@ -90,6 +95,14 @@ async function bancoAl(corte: string): Promise<number> {
 
 const cortes = async () => ({ elMesPasado: await bancoAl(EL_MES_PASADO), hoy: await saldoDeLaCuenta(c.cuentas.banco) });
 
+/** Bancos y el Mayor cambian lo mismo al cierre de aquel mes y hoy. */
+const compararConBancos = () =>
+  fotografiarCortes({
+    cuentaBancariaId: c.cuentaBancariaId,
+    banco: c.cuentas.banco,
+    cortes: [FIN_DE_ESE_MES, HOY],
+  });
+
 const nuevaPlanilla = () =>
   planillaAprobada(c.cuenta, { escenario: c.escenario, semana: semana++, aprobador: c.aprobador });
 
@@ -103,6 +116,7 @@ describe('un cheque de un mes abierto que Bancos anula sin movimiento inverso', 
   it('el pago de sueldos: la partida se cancela y ningún mes conserva la salida del banco', async () => {
     const { reciboId, netoCentavos } = await nuevaPlanilla();
     const antes = await cortes();
+    const comprobar = await compararConBancos();
     const [pago] = await chequeDe(reciboId);
     expect(await bancoAl(EL_MES_PASADO)).toBe(antes.elMesPasado - netoCentavos);
 
@@ -110,10 +124,12 @@ describe('un cheque de un mes abierto que Bancos anula sin movimiento inverso', 
 
     expect(await inversoDe(pago.movimientoId)).toBeUndefined();
     expect(await cortes()).toEqual(antes);
+    await comprobar();
   });
 
   it('el retiro de efectivo', async () => {
     const antes = await cortes();
+    const comprobar = await compararConBancos();
     const retiro = await pedir(RUTA_DE_RETIROS, {
       forma: 'cheque',
       chequeraId: c.chequeraId,
@@ -126,10 +142,12 @@ describe('un cheque de un mes abierto que Bancos anula sin movimiento inverso', 
     await pedir(`${RUTA_DE_RETIROS}/${retiro.id}/anular`, { motivo: MOTIVO });
 
     expect(await cortes()).toEqual(antes);
+    await comprobar();
   });
 
   it('el anticipo de salario', async () => {
     const antes = await cortes();
+    const comprobar = await compararConBancos();
     const { descuento } = await pedir('/api/planilla/anticipos', {
       trabajadorId: c.escenario.trabajadorId,
       monto: '400.00',
@@ -142,6 +160,7 @@ describe('un cheque de un mes abierto que Bancos anula sin movimiento inverso', 
     await pedir(`${RUTA_DE_DESCUENTOS}/${descuento.id}/anular`, { motivo: MOTIVO });
 
     expect(await cortes()).toEqual(antes);
+    await comprobar();
   });
 
   it('el reintegro de lo descontado de más', async () => {
@@ -149,6 +168,7 @@ describe('un cheque de un mes abierto que Bancos anula sin movimiento inverso', 
     const { id } = await crearDescuento(c.cuenta.propietario, deuda);
     await nuevaPlanilla();
     const antes = await cortes();
+    const comprobar = await compararConBancos();
     const reintegro = await pedir(`${RUTA_DE_DESCUENTOS}/${id}/reintegros`, {
       monto: '50.00',
       motivo: 'Se descontó de más en la planilla',
@@ -161,6 +181,7 @@ describe('un cheque de un mes abierto que Bancos anula sin movimiento inverso', 
     await pedir(`${RUTA_DE_DESCUENTOS}/${id}/reintegros/${reintegro.id}/anular`, { motivo: MOTIVO });
 
     expect(await cortes()).toEqual(antes);
+    await comprobar();
   });
 });
 
@@ -169,6 +190,7 @@ describe('con movimiento inverso', () => {
     await darCuentaBancaria(c.cuenta, c.escenario.trabajadorId);
     const { reciboId, netoCentavos } = await nuevaPlanilla();
     const antes = await cortes();
+    const comprobar = await compararConBancos();
     const pago = await pedir(`${RUTA_DE_PAGOS}/transferencia`, {
       reciboIds: [reciboId],
       cuentaBancariaId: c.cuentaBancariaId,
@@ -180,7 +202,9 @@ describe('con movimiento inverso', () => {
 
     const inverso = await inversoDe(movimientoId);
     expect(inverso).toBeDefined();
-    expect(await bancoAl(EL_MES_PASADO)).toBe(antes.elMesPasado - (inverso!.fecha > EL_MES_PASADO ? netoCentavos : 0));
+    expect(inverso!.fecha).toBe(HOY);
+    expect(await bancoAl(EL_MES_PASADO)).toBe(antes.elMesPasado - netoCentavos);
     expect(await saldoDeLaCuenta(c.cuentas.banco)).toBe(antes.hoy);
+    await comprobar();
   });
 });

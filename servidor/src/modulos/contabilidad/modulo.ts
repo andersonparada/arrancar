@@ -36,7 +36,9 @@ export const moduloContabilidad: DefinicionModulo = {
   avisoAlDesactivar:
     'Mientras esté apagada no habrá partidas ni veto, y los libros dejarán de estar al día: el Código Tributario ' +
     '(art. 94 num. 4) multa si las operaciones no se asientan en libros habilitados dentro de los 2 meses ' +
-    'siguientes. Al reactivarla se contabiliza lo pendiente.',
+    'siguientes. Al reactivarla se contabiliza lo pendiente. Si la cuenta usa Bancos y anula un cheque de un mes ya ' +
+    'cerrado y sin conciliar mientras está apagada, ese mes quedará distinto entre Bancos y Contabilidad: concilie ' +
+    'en Bancos los meses cerrados antes de apagarla.',
   permisosDeSoporte,
   permisos: [
     { clave: 'contabilidad.inicio.ver', descripcion: 'Ver el inicio de la contabilidad (fecha, máscara y firmantes)' },

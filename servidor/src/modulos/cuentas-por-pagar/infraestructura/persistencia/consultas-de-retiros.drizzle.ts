@@ -64,6 +64,7 @@ export class ConsultasDeRetirosDrizzle implements ConsultasDeRetiros {
         fecha: pagos.fecha,
         monto: pagos.monto,
         estado: pagos.estado,
+        fechaDeAnulacion: pagos.fechaDeAnulacion,
       })
       .from(pagos)
       .innerJoin(proveedores, eq(proveedores.id, pagos.proveedorId))

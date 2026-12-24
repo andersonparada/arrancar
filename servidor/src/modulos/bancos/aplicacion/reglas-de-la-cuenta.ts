@@ -14,7 +14,10 @@ import {
   MovimientoAntesDeLaFechaDeInicio,
 } from '../dominio/errores-de-apertura.js';
 import { fechaDeCorte } from '../dominio/apertura.js';
-import { MovimientoEnPeriodoContableCerrado } from '../dominio/errores-de-contabilidad.js';
+import {
+  InversoEnPeriodoContableCerrado,
+  MovimientoEnPeriodoContableCerrado,
+} from '../dominio/errores-de-contabilidad.js';
 import { TIPO_TARJETA } from '../dominio/datos-de-tarjeta.js';
 import type { CargaInicial } from './puertos/carga-inicial.js';
 import type { ConsultasMovimientos, SaldoPrincipalDeLaCuenta } from './puertos/consultas-movimientos.js';
@@ -64,6 +67,11 @@ export class ReglasDeLaCuenta {
   /** @throws MovimientoEnPeriodoContableCerrado si el mes de la fecha ya cerró en Contabilidad (se anula, no se elimina). */
   async exigirPeriodoContableAbierto(operador: Operador, fecha: string): Promise<void> {
     if (await this.periodoContableCerrado(operador, fecha)) throw new MovimientoEnPeriodoContableCerrado(fecha);
+  }
+
+  /** @throws InversoEnPeriodoContableCerrado si la fecha del inverso es de un mes que Contabilidad ya cerró. */
+  async exigirInversoEnPeriodoAbierto(operador: Operador, fecha: string): Promise<void> {
+    if (await this.periodoContableCerrado(operador, fecha)) throw new InversoEnPeriodoContableCerrado(fecha);
   }
 
   /**

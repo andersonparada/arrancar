@@ -1,0 +1,1 @@
+ALTER TABLE "cuentas_por_pagar"."retiros_de_efectivo" ADD COLUMN "fecha_de_reapertura_en_otro_mes" date;

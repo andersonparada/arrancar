@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { PeriodosContables } from '../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import { operadorDePrueba } from '../../core/compartido/pruebas/dobles-compartidos.js';
-import { MovimientoEnPeriodoContableCerrado } from '../dominio/errores-de-contabilidad.js';
+import {
+  InversoEnPeriodoContableCerrado,
+  MovimientoEnPeriodoContableCerrado,
+} from '../dominio/errores-de-contabilidad.js';
 import { cargaConFechaDeInicio } from '../pruebas/dobles-de-carga-inicial.js';
 import { MovimientosEnMemoria, PoliticaDeSobregiroFija } from '../pruebas/dobles-de-movimientos.js';
 import { ReglasDeLaCuenta } from './reglas-de-la-cuenta.js';
@@ -37,6 +40,18 @@ describe('el período contable en las reglas de la cuenta', () => {
     await expect(conContabilidad.exigirPeriodoContableAbierto(operador, '2026-01-10')).rejects.toBeInstanceOf(
       MovimientoEnPeriodoContableCerrado,
     );
+  });
+
+  it('el inverso de una anulación no cae en un mes cerrado, y el mensaje lo nombra', async () => {
+    const conContabilidad = reglas(periodosCerradosHasta('2027-01-31'));
+
+    await expect(conContabilidad.exigirInversoEnPeriodoAbierto(operador, '2027-01-10')).rejects.toThrow(
+      new InversoEnPeriodoContableCerrado('2027-01-10').message,
+    );
+    expect(new InversoEnPeriodoContableCerrado('2027-01-10').message).toBe(
+      'Enero de 2027 ya está cerrado en Contabilidad. Use una fecha de un mes abierto.',
+    );
+    await expect(conContabilidad.exigirInversoEnPeriodoAbierto(operador, '2027-02-01')).resolves.toBeUndefined();
   });
 
   it('un mes posterior al último cerrado sigue abierto', async () => {

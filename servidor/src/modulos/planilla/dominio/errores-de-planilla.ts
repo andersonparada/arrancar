@@ -157,6 +157,19 @@ export class PlanillaConPagos extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La planilla y sus pagos son partidas encadenadas: no se anula antes que un pago anulado en otro mes (PL-CHQ-b). */
+export class PlanillaAnuladaAntesQueSusPagos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_anulada_antes_que_sus_pagos';
+
+  constructor(ultima: string) {
+    const [anio, mes, dia] = ultima.split('-');
+    super(
+      `Un pago de esta planilla se anuló en otro mes, el ${dia}/${mes}/${anio}: anule la planilla con esa fecha o una posterior.`,
+      { campo: 'fecha', desde: ultima },
+    );
+  }
+}
+
 /** El ajuste de una línea no cumple: sin motivo, con un monto no válido o dejando el neto negativo. */
 export class AjusteDeLineaInvalido extends DatoInvalido {
   readonly codigo = 'ajuste_de_linea_invalido';

@@ -179,7 +179,14 @@ export interface OrdenesABancos {
   ): Promise<MovimientoCreado>;
   anularMovimiento(
     operador: Operador,
-    anulacion: { documentoId: string; movimientoId: string; motivo: string; fecha: string },
+    anulacion: {
+      documentoId: string;
+      movimientoId: string;
+      motivo: string;
+      fecha: string;
+      /** El inverso es obligatorio y con esa `fecha` exacta, aunque el mes del cheque siga abierto. */
+      conInverso?: true;
+    },
   ): Promise<{ forma: FormaDeAnulacion; fechaDelInverso: string | null }>;
   /** Vuelve a fijar el reparto por concepto del movimiento de un retiro (idempotente). */
   fijarDesglose(

@@ -24,6 +24,7 @@ const retiro = (cambios: Partial<RetiroDeEfectivo> = {}): RetiroDeEfectivo => ({
   destinoDelFaltante: null,
   fechaDeAnulacion: null,
   motivoDeAnulacion: null,
+  fechaDeReaperturaEnOtroMes: null,
   ...cambios,
 });
 
@@ -34,6 +35,7 @@ const pago = (montoCentavos: number, estado: 'vigente' | 'anulado' = 'vigente'):
   proveedor: { id: 'pv', nombre: 'Agro S.A.' },
   fecha: '2026-11-11',
   montoCentavos,
+  fechaDeAnulacion: null,
   estado,
 });
 

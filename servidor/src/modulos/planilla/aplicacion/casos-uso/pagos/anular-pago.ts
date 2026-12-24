@@ -57,7 +57,9 @@ export class AnularPago {
       const fecha = await fechaDeOperacion(this.dependencias, operador, datos.solicitud.fecha);
       const antes = await fichaParaAuditar(this.dependencias, pago);
       const anulacion = await this.anularEnBancos(operador, { pago, motivo, fecha });
-      await this.dependencias.pagos.anular(pago.id, { fecha: anulacion.fechaDeAnulacion, motivo });
+      // Sin inverso el pago «nunca existió»: su partida se cancela en su mes, y así queda guardado (PL-CHQ-b).
+      const guardada = anulacion.anulacionEnBancos === 'sin_inverso' ? pago.fecha : anulacion.fechaDeAnulacion;
+      await this.dependencias.pagos.anular(pago.id, { fecha: guardada, motivo });
       await this.registrador.actualizarPlanillas(await this.planillasDe(pago), false);
       if (retiro) await this.desglose.fijar(operador, retiro);
       await this.dejarRastro(operador, { pago, antes, motivo, anulacion });

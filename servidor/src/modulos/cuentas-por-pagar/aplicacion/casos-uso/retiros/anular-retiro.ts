@@ -1,6 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { exigirNoAntesDeSusPagos } from '../../../../core/compartido/dominio/anulaciones-encadenadas.js';
 import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { motivoValido } from '../../../dominio/ciclo-de-vida.js';
+import type { RetiroDeEfectivo } from '../../../dominio/retiros.js';
 import type { RetiroDto } from '../../dto/retiros.dto.js';
 import { MODULO_DE_ORIGEN } from '../pagos/orden-a-bancos.js';
 import { AnuladorDelRetiro } from './anulador-del-retiro.js';
@@ -37,12 +39,7 @@ export class AnularRetiro {
       trabajo: async () => {
         const retiro = await retiroBloqueado(this.dependencias, pedido.retiroId);
         await this.anulador.revisar(retiro);
-        const hecha = await this.dependencias.bancos.anularMovimiento(operador, {
-          origen: { modulo: MODULO_DE_ORIGEN, documentoId: retiro.id },
-          movimientoId: retiro.movimientoId,
-          motivo: `Anulado desde Cuentas por pagar: ${motivo}`,
-          ...(pedido.fecha ? { fecha: pedido.fecha } : {}),
-        });
+        const hecha = await this.anularEnBancos(operador, retiro, { ...pedido, motivo });
         const eventos = await this.anulador.anular(operador, retiro, {
           motivo,
           enBancos: hecha.forma,
@@ -54,5 +51,19 @@ export class AnularRetiro {
       eventos: ({ eventos }) => eventos,
     });
     return dto;
+  }
+
+  /** Con un pago o la liquidación ya deshechos en otro mes, lleva inverso, en la fecha pedida (u hoy) y no antes. */
+  private async anularEnBancos(operador: Operador, retiro: RetiroDeEfectivo, pedido: PeticionParaAnularRetiro) {
+    const ultima = await this.anulador.deshechoEnOtroMes(retiro);
+    const fecha = ultima ? (pedido.fecha ?? (await this.dependencias.reloj.hoy(operador))) : pedido.fecha;
+    if (ultima) exigirNoAntesDeSusPagos(fecha!, ultima);
+    return this.dependencias.bancos.anularMovimiento(operador, {
+      origen: { modulo: MODULO_DE_ORIGEN, documentoId: retiro.id },
+      movimientoId: retiro.movimientoId,
+      motivo: `Anulado desde Cuentas por pagar: ${pedido.motivo}`,
+      ...(fecha ? { fecha } : {}),
+      ...(ultima && { conInverso: true as const, fechaExacta: true as const }),
+    });
   }
 }
