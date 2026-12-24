@@ -11,6 +11,7 @@ import type { AplicacionACargo } from '../../../dominio/reparto-de-abono.js';
 import { CargosDelCobro } from '../../apoyo/cobros/cargos-del-cobro.js';
 import { RECURSO_DE_COBROS } from '../../apoyo/cobros/dependencias-de-cobros.js';
 import type { DependenciasDeApertura } from '../../apoyo/cobros/dependencias-de-apertura.js';
+import { exigirQueYaCaben, reaperturas } from '../../apoyo/saldo-reabierto.js';
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
 import { lineasEnCentavos } from '../../apoyo/cobros/peticion-de-cobro.js';
 import { CORRELATIVO_DE_COBROS_INTERNOS } from '../../apoyo/saldos-iniciales/dependencias-de-saldos-iniciales.js';
@@ -23,6 +24,12 @@ export interface PeticionDeApertura {
   motivo: string;
   /** Solo con la carga ya cerrada; por omisión, hoy. */
   fecha?: string | undefined;
+}
+
+interface Elegida {
+  cerrada: boolean;
+  fecha: string;
+  hoy: string;
 }
 
 interface Revisado {
@@ -68,13 +75,29 @@ export class AplicarACuentaDeApertura extends CasoDeUsoConFuncion<PeticionDeAper
     const { fechaDeInicio, cerrada } = await cargaInicial.obtener(operador);
     if (fechaDeInicio === null) throw new FechaDeInicioSinRegistrar();
     const hoy = await reloj.hoy(operador);
-    const fecha = fechaDeLaApertura({ cargaCerrada: cerrada, fechaDeInicio, fecha: pedido.fecha, hoy });
+    const elegida = fechaDeLaApertura({ cargaCerrada: cerrada, fechaDeInicio, fecha: pedido.fecha, hoy });
     const indices = new Map(lineas.map(({ cargoId }, indice) => [cargoId, indice]));
     const cargos = await this.cargos.cargar(pedido.clienteId, indices);
     exigirSoloSaldosIniciales([...cargos.values()].map(({ documento }) => documento));
     exigirQueCabenEnCadaCargo(cargos, { lineas, retenciones: [] });
     if (!cerrada) await this.exigirMovimientos(cargos);
+    const fecha = await this.fechaEnQueCabe(lineas, { cerrada, fecha: elegida, hoy });
     return { motivo, fecha, lineas, cargos };
+  }
+
+  /**
+   * En un saldo reabierto, con la carga cerrada se rechaza la fecha anterior al día en que cabe. Con la carga abierta la
+   * fecha no se elige: el registro entero lleva ese día, porque un recibo anterior a su aplicación saldría a favor del
+   * cliente sin que haya entrado dinero.
+   */
+  private async fechaEnQueCabe(lineas: AplicacionACargo[], { cerrada, fecha, hoy }: Elegida): Promise<string> {
+    const { cabida } = this.dependencias;
+    if (cerrada) {
+      await exigirQueYaCaben(cabida, lineas, { fecha, hoy });
+      return fecha;
+    }
+    const reabiertos = await reaperturas(cabida, lineas, hoy);
+    return [fecha, ...reabiertos.values()].sort().at(-1)!;
   }
 
   private async exigirMovimientos(cargos: ReadonlyMap<string, CargoParaCobrar>): Promise<void> {

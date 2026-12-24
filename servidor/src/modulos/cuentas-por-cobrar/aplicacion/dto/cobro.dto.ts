@@ -202,7 +202,8 @@ export function reciboDeCobroDto(fila: FilaDeCobro, lineas: LineasDelRecibo): Re
   };
 }
 
-function encabezadoDelRecibo({ cobro, clienteNombre, registradoPor }: FilaDeCobro) {
+function encabezadoDelRecibo({ cobro, clienteNombre, registradoPor, comoSeEntrego }: FilaDeCobro) {
+  const entregado = comoSeEntrego ?? { clienteNombre, recibidoPor: registradoPor };
   const { titulo, leyenda } = TEXTOS_DEL_RECIBO[cobro.claseDeRecibo];
   return {
     cobroId: cobro.id,
@@ -213,12 +214,12 @@ function encabezadoDelRecibo({ cobro, clienteNombre, registradoPor }: FilaDeCobr
     numeroImpreso: cobro.numeroImpreso,
     fecha: cobro.fecha,
     clienteId: cobro.clienteId,
-    clienteNombre,
+    clienteNombre: entregado.clienteNombre,
     forma: cobro.forma,
     medio: cobro.medio,
     referencia: cobro.referencia,
     bancoDelCheque: cobro.bancoDelCheque,
-    recibidoPor: registradoPor,
+    recibidoPor: entregado.recibidoPor,
     estado: cobro.estado,
     rechazo: cobro.rechazo && { fecha: cobro.rechazo.fecha, motivo: cobro.rechazo.motivo },
   };

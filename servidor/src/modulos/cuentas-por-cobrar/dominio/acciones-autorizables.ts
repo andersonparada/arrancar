@@ -16,6 +16,7 @@ export const ACCIONES_AUTORIZABLES = [
   'apagar_funcion',
   'retrofechar_a_anio_cerrado',
   'vender_lote_vencido',
+  'devolver_con_aprobacion',
 ] as const;
 export type AccionAutorizable = (typeof ACCIONES_AUTORIZABLES)[number];
 
@@ -37,6 +38,7 @@ export const ACCIONES_SOLICITABLES = [
   'apagar_funcion',
   'retrofechar_a_anio_cerrado',
   'vender_lote_vencido',
+  'devolver_con_aprobacion',
 ] as const satisfies readonly AccionAutorizable[];
 export type AccionSolicitable = (typeof ACCIONES_SOLICITABLES)[number];
 
@@ -48,6 +50,10 @@ export interface ReglaDeAccion {
   soloOtraPersona: boolean;
   /** Si es una anulación: al autoaprobarla se responde `autoanulacion_no_permitida`. */
   esAnulacion: boolean;
+  /** Permisos que además dependen de la operación: de cada grupo, al menos uno. */
+  exigencias?: readonly (readonly string[])[];
+  /** Quienes no pueden autorizarla (cobraron ese dinero). */
+  vetados?: readonly string[];
 }
 
 const P = 'cuentas-por-cobrar';
@@ -78,6 +84,8 @@ export const REGLAS_DE_ACCION: Readonly<Record<AccionSolicitable, ReglaDeAccion>
   // Vender vencido siempre lo autoriza otra persona: la ley prohíbe venderlo al público.
   vender_lote_vencido: regla(`${P}.ventas.autorizar-vencido`, { soloOtraPersona: true }),
   devolver_saldo_directo: regla(`${P}.devoluciones.crear`, { soloOtraPersona: true }),
+  // Sus permisos salen de la devolución (Bancos y, si hubo cobro directo, quién cobró).
+  devolver_con_aprobacion: regla(null, { soloOtraPersona: true }),
   aceptar_turno: regla(null, { soloOtraPersona: true }),
   aceptar_devolucion: regla(null, { soloOtraPersona: true }),
 };

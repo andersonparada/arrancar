@@ -1,3 +1,4 @@
+import { CabidaEnMemoria } from './dobles-de-cabida.js';
 import {
   AuditoriaEnMemoria,
   PublicadorEventosEnMemoria,
@@ -43,6 +44,7 @@ export class EscenarioDeCobros {
   readonly publicador = new PublicadorEventosEnMemoria();
   readonly ajustes = new AjustesEnMemoria();
   readonly cargaInicial = new CargaInicialEnMemoria();
+  readonly cabida = new CabidaEnMemoria();
   /** Lo que se cargó como saldo al inicio de cada saldo inicial (por id). */
   readonly saldosAlInicio = new Map<string, number>();
 
@@ -71,7 +73,7 @@ export class EscenarioDeCobros {
       libro: this.libro,
       entorno: this.entorno,
       configuracion: this.configuracion,
-      autorizaciones: this.autorizaciones,
+      ...{ autorizaciones: this.autorizaciones, cabida: this.cabida },
       ajustes: this.ajustes,
       tope: { topeDeDiferenciaMenorCentavos: async () => 100 },
     });

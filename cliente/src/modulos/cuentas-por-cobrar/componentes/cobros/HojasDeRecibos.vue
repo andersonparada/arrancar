@@ -3,7 +3,11 @@ import type { ReciboDeCobro } from '../../servicios/tipos-de-cobros';
 import HojaDelRecibo from './HojaDelRecibo.vue';
 
 /** Cada recibo con su original para el cliente y su copia para la empresa. */
-defineProps<{ recibos: ReciboDeCobro[]; empresa: { nombre: string; nit: string | null } | null }>();
+defineProps<{
+  recibos: ReciboDeCobro[];
+  empresa: { nombre: string; nit: string | null } | null;
+  reimpresion: boolean;
+}>();
 const hojas = ['ORIGINAL: CLIENTE', 'COPIA: EMPRESA'];
 </script>
 
@@ -16,6 +20,7 @@ const hojas = ['ORIGINAL: CLIENTE', 'COPIA: EMPRESA'];
         :recibo="recibo"
         :empresa="empresa"
         :rotulo="hoja"
+        :reimpresion="reimpresion"
         class="print:break-after-page print:last:break-after-auto"
       />
     </template>

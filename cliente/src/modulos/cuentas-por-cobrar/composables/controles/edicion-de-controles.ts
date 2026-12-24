@@ -57,3 +57,9 @@ export const datosDeControles = (edicion: EdicionDeControles): Controles => ({
   topeDeGasto: textoDeEdicion(edicion.topeDeGasto).trim(),
   toleranciaDeCierre: textoDeEdicion(edicion.toleranciaDeCierre).trim(),
 });
+
+/** Lo que se manda al guardar: los controles y, si se escribió, el motivo del cambio. */
+export const solicitudDeControles = (edicion: EdicionDeControles, motivo: string): Controles & { motivo?: string } => ({
+  ...datosDeControles(edicion),
+  ...(motivo.trim() ? { motivo: motivo.trim() } : {}),
+});

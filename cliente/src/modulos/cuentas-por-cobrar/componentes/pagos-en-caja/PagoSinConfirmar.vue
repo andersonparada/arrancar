@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { RefreshCw } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 
 /** No llegó la respuesta del servidor: se reintenta con lo mismo, sin cambiar nada. */
-defineProps<{ enviando: boolean }>();
+defineProps<{ monto: string; enviando: boolean }>();
 defineEmits<{ descartar: [] }>();
 </script>
 
@@ -13,8 +14,8 @@ defineEmits<{ descartar: [] }>();
     role="alert"
   >
     <p class="text-sm">
-      <strong>No sabemos si el pago entró.</strong> Toque «Reintentar el pago»: se envía lo mismo y no se cobra dos
-      veces.
+      <strong>No sabemos si el pago de {{ formatearMonto(monto) }} entró.</strong> Toque «Reintentar el pago»: se envía
+      lo mismo y no se cobra dos veces.
     </p>
     <div class="flex gap-2">
       <BotonBase variante="secundario" :disabled="enviando" @click="$emit('descartar')">Dejarlo así</BotonBase>

@@ -1,8 +1,9 @@
+import { ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiControles } from '../../servicios/controles.api';
-import { datosDeControles, edicionDe, type EdicionDeControles } from './edicion-de-controles';
+import { edicionDe, solicitudDeControles, type EdicionDeControles } from './edicion-de-controles';
 
 const VACIA: EdicionDeControles = {
   topeDeDescuentoSinPermiso: '',
@@ -20,6 +21,7 @@ const VACIA: EdicionDeControles = {
 export function usarControles() {
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
+  const motivo = ref('');
   const {
     datos: edicion,
     cargando,
@@ -28,14 +30,13 @@ export function usarControles() {
   } = usarCarga(async () => edicionDe(await apiControles.obtener()), VACIA, 'No se pudieron cargar los controles.');
 
   async function guardar(): Promise<void> {
-    if (
-      !(await enviar(
-        async () => (edicion.value = edicionDe(await apiControles.guardar(datosDeControles(edicion.value)))),
-      ))
-    )
-      return;
+    const bien = await enviar(async () => {
+      edicion.value = edicionDe(await apiControles.guardar(solicitudDeControles(edicion.value, motivo.value)));
+    });
+    if (!bien) return;
+    motivo.value = '';
     avisos.exito('Controles guardados.');
   }
 
-  return { edicion, cargando, fallo, cargar, enviando, errores, guardar };
+  return { edicion, cargando, fallo, cargar, enviando, errores, guardar, motivo };
 }

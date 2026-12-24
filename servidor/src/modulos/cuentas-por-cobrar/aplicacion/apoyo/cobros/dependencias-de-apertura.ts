@@ -3,6 +3,7 @@ import type { Correlativos } from '../../../../core/compartido/aplicacion/correl
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { ConsultasDeCobros, RepositorioDeCobros } from '../../puertos/puertos-de-cobros.js';
+import type { CabidaDeMovimientos } from '../../puertos/puertos-de-castigos.js';
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type { RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { CargaInicial, RepositorioDeSaldosIniciales } from '../../puertos/puertos-de-saldos-iniciales.js';
@@ -20,5 +21,6 @@ export interface DependenciasDeApertura {
   cobros: RepositorioDeCobros;
   lecturas: ConsultasDeCobros;
   cargaInicial: CargaInicial;
+  cabida: CabidaDeMovimientos;
   saldosIniciales: Pick<RepositorioDeSaldosIniciales, 'tieneMovimientos'>;
 }

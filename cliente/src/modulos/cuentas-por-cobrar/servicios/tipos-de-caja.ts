@@ -1,4 +1,5 @@
 /** Lo que la API de Caja (Ventas y cobros) envía y recibe; el dinero viaja como texto. */
+import type { SolicitudDeDevolucion } from './tipos-de-saldos';
 
 export interface Caja {
   id: string;
@@ -142,7 +143,7 @@ export interface ConceptoDeCaja {
 }
 
 export type AccionAutorizable =
-  'retiro' | 'gasto' | 'anular_arqueo' | 'anular_cobro_directo' | 'devolver_saldo_directo';
+  'retiro' | 'gasto' | 'anular_arqueo' | 'anular_cobro_directo' | 'devolver_saldo_directo' | 'devolver_con_aprobacion';
 
 export interface AutorizacionSolicitada {
   cajaId: string;
@@ -150,7 +151,8 @@ export interface AutorizacionSolicitada {
   usuario: string;
   contrasena: string;
   monto: string | null;
-  hashDeOperacion: string;
+  hashDeOperacion?: string | undefined;
+  devolucion?: SolicitudDeDevolucion | undefined;
 }
 
 export interface AutorizacionConcedida {

@@ -4,12 +4,14 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import HojasDeRecibos from '../componentes/cobros/HojasDeRecibos.vue';
+import { usarReimpresion } from '../composables/cobros/usar-reimpresion';
 import AnulacionDelRecibo from '../componentes/pagos-en-caja/AnulacionDelRecibo.vue';
 import { usarRecibosDelPago } from '../composables/pagos-en-caja/usar-recibos-del-pago';
 import { VENTANAS_DE_PAGOS_EN_CAJA as textos } from '../textos-de-pagos-en-caja';
 
 /** Los recibos de un pago en caja (uno o dos), cada uno con original y copia. */
 const props = defineProps<{ cobroId: string }>();
+const reimpresion = usarReimpresion();
 const { recibos, empresa, cargando, fallo, cargar, imprimir } = usarRecibosDelPago(() => props.cobroId);
 const volver = { texto: textos.titulo, ruta: { name: 'cuentas-por-cobrar.cobro-en-caja' } };
 </script>
@@ -36,7 +38,7 @@ const volver = { texto: textos.titulo, ruta: { name: 'cuentas-por-cobrar.cobro-e
     </EstadoVacio>
     <template v-else>
       <AnulacionDelRecibo :cobro-id="cobroId" :recibos="recibos.length" @anulado="cargar" />
-      <HojasDeRecibos :recibos="recibos" :empresa="empresa" />
+      <HojasDeRecibos :recibos="recibos" :empresa="empresa" :reimpresion="reimpresion" />
     </template>
   </div>
 </template>

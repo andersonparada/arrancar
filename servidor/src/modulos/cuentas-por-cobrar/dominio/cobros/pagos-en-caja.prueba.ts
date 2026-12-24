@@ -22,14 +22,13 @@ describe('recibos de un pago (§6.3)', () => {
     ]);
   });
 
-  it('lo que sobra queda en la única clase abonada o en la que se indique', () => {
+  it('lo que sobra queda en la única clase abonada, aunque se pida la otra', () => {
     const base = { montoCentavos: 3000, lineas: [linea('control', 2000)], cargos };
     expect(repartirPorClase({ ...base, claseDelSaldo: undefined })).toMatchObject([
       { clase: 'pago_de_control', montoCentavos: 3000 },
     ]);
     expect(repartirPorClase({ ...base, claseDelSaldo: 'cobro' })).toMatchObject([
-      { clase: 'cobro', montoCentavos: 1000, lineas: [] },
-      { clase: 'pago_de_control', montoCentavos: 2000 },
+      { clase: 'pago_de_control', montoCentavos: 3000 },
     ]);
   });
 

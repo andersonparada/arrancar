@@ -21,6 +21,7 @@ import { OrdenesDeDevolucionAlBancoEnMediador } from '../infraestructura/ordenes
 import { AnulacionDeCobrosDrizzle } from '../infraestructura/persistencia/anulacion-de-cobros.drizzle.js';
 import { AutorizacionesDeOperacionDrizzle } from '../infraestructura/persistencia/autorizaciones-de-operacion.drizzle.js';
 import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
+import { CabidaDeMovimientosDrizzle } from '../infraestructura/persistencia/cabida-de-movimientos.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
 import { LiberacionesDeSaldoDrizzle } from '../infraestructura/persistencia/liberaciones-de-saldo.drizzle.js';
 import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/movimientos-de-documentos.drizzle.js';
@@ -51,6 +52,7 @@ function piezasComunes() {
     liberaciones: new LiberacionesDeSaldoDrizzle(),
     lecturas: new ConsultasDeCobrosDrizzle(),
     cargaInicial: new CargaInicialEnMediador(),
+    cabida: new CabidaDeMovimientosDrizzle(),
   };
 }
 

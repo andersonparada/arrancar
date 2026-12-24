@@ -97,3 +97,13 @@ describe('quitar una aplicación', () => {
     await expect(quitar(e.saldos.aplicaciones[0]!.id)).rejects.toMatchObject({ codigo: 'aplicacion_no_vigente' });
   });
 });
+
+describe('saldo reabierto', () => {
+  it('aplicar y cruzar se rechazan antes del día en que el monto cabe', async () => {
+    e.cabida.reabiertoEl = '9999-01-01';
+    await expect(aplicar(e.recibo().id, e.factura().id)).rejects.toMatchObject({
+      codigo: 'fecha_de_aplicacion_invalida',
+    });
+    expect(e.saldos.aplicaciones).toEqual([]);
+  });
+});

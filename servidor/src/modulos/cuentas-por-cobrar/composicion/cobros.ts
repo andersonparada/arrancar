@@ -40,6 +40,7 @@ import { AutorizacionesDeOperacionDrizzle } from '../infraestructura/persistenci
 import { ClasesDeFormasDrizzle } from '../infraestructura/persistencia/clases-de-formas.drizzle.js';
 import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
 import { DeudaPorClaseDrizzle } from '../infraestructura/persistencia/deuda-por-clase.drizzle.js';
+import { CabidaDeMovimientosDrizzle } from '../infraestructura/persistencia/cabida-de-movimientos.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
 import { NotasDeBancosDrizzle } from '../infraestructura/persistencia/notas-de-bancos.drizzle.js';
 import { NumeradorDeRecibosDrizzle } from '../infraestructura/persistencia/numerador-de-recibos.drizzle.js';
@@ -57,6 +58,7 @@ const deRetencionesYCarga = () => ({
   retenciones: new RetencionesDelLibroEnMediador(),
   saldosIniciales: new SaldosInicialesDrizzle(),
   cargaInicial: new CargaInicialEnMediador(),
+  cabida: new CabidaDeMovimientosDrizzle(),
 });
 
 /** Lo que necesita registrar un cobro, con las implementaciones reales. */

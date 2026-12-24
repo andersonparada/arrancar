@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AL_EMITIR } from '../../composables/cobros/usar-reimpresion';
 import { onMounted, ref } from 'vue';
 import { CircleCheck, Plus, Printer } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
@@ -33,7 +34,11 @@ onMounted(() => raiz.value?.querySelector('a')?.focus());
     <div class="flex flex-col gap-2 sm:flex-row sm:justify-end">
       <RouterLink
         v-if="pago.recibos[0]"
-        :to="{ name: 'cuentas-por-cobrar.cobro-en-caja.recibos', params: { cobroId: pago.recibos[0].cobroId } }"
+        :to="{
+          name: 'cuentas-por-cobrar.cobro-en-caja.recibos',
+          params: { cobroId: pago.recibos[0].cobroId },
+          query: AL_EMITIR,
+        }"
         class="inline-flex items-center justify-center gap-2 rounded-lg bg-campo-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-campo-800 focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none dark:bg-campo-600"
       >
         <Printer class="size-4" aria-hidden="true" />

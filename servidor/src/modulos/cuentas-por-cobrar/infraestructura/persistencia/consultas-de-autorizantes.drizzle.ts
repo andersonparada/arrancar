@@ -1,4 +1,4 @@
-import { and, eq, gt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, or, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { auditoria } from '../../../core/compartido/infraestructura/persistencia/auditoria.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -26,6 +26,29 @@ export class ConsultasDeAutorizantesDrizzle implements ConsultasDeAutorizantes {
         ),
       );
     return filas.map((fila) => fila.id);
+  }
+
+  /**
+   * Vale el último cambio. La contraseña inicial no bloquea (punto 13 del 2026-12-22: se cerraría la salida que ofrece
+   * el mensaje; el reporte la señala); la que otra persona le puso después, sí, hasta que la cambie él (§24.10-Z.2).
+   */
+  async usaContrasenaPuestaPorOtro(usuarioId: string): Promise<boolean> {
+    const [ultimo] = await transaccionEnCurso()
+      .select({
+        autor: auditoria.usuarioId,
+        inicial: sql<boolean>`${auditoria.anterior}->>'inicial' is not distinct from 'true'`,
+      })
+      .from(auditoria)
+      .where(
+        and(
+          eq(auditoria.recurso, 'core.usuarios'),
+          eq(auditoria.registroId, usuarioId),
+          eq(auditoria.accion, 'cambiar_contrasena'),
+        ),
+      )
+      .orderBy(desc(auditoria.creadoEn))
+      .limit(1);
+    return !!ultimo && !ultimo.inicial && ultimo.autor !== usuarioId;
   }
 
   async perdidasDeAccesoEnLosUltimosDias(consulta: { dias: number; permiso: string }): Promise<PerdidaDeAcceso[]> {

@@ -4,10 +4,12 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import HojaDelRecibo from '../componentes/cobros/HojaDelRecibo.vue';
+import { usarReimpresion } from '../composables/cobros/usar-reimpresion';
 import { usarReciboDeCobro } from '../composables/cobros/usar-ficha-de-cobro';
 
 /** El recibo de cobro listo para imprimir: original para el cliente y copia para la empresa, una hoja cada una. */
 const props = defineProps<{ id: string }>();
+const reimpresion = usarReimpresion();
 const { recibo, empresa, cargando, fallo, cargar, imprimir } = usarReciboDeCobro(() => props.id);
 const hojas = ['ORIGINAL: CLIENTE', 'COPIA: EMPRESA'];
 const volver = {
@@ -37,6 +39,7 @@ const volver = {
         :recibo="recibo"
         :empresa="empresa"
         :rotulo="hoja"
+        :reimpresion="reimpresion"
         class="print:break-after-page print:last:break-after-auto"
       />
     </div>

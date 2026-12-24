@@ -84,6 +84,12 @@ export class AutorizantesEnMemoria implements ConsultasDeAutorizantes {
     return this.activos;
   }
 
+  conContrasenaPuesta: string[] = [];
+
+  async usaContrasenaPuestaPorOtro(usuarioId: string): Promise<boolean> {
+    return this.conContrasenaPuesta.includes(usuarioId);
+  }
+
   async perdidasDeAccesoEnLosUltimosDias(): Promise<PerdidaDeAcceso[]> {
     return [
       ...this.quitados.map((usuarioId) => ({ usuarioId, soloSiSigueConPermiso: true })),

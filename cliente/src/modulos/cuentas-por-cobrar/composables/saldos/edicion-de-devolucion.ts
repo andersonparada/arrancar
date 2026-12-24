@@ -10,7 +10,6 @@ import type {
 import type { MedioDeCobro } from '../../servicios/tipos-de-cobros';
 import { creaMovimiento, datosDelMedio, erroresDelMedio, NOMBRES_DE_MEDIOS } from './medios-de-devolucion';
 import { detalleDelRecibo, tituloDelRecibo } from './edicion-de-recibo';
-import type { OperacionDeDevolucion } from './hashes-de-saldos';
 
 type Errores = Record<string, string>;
 
@@ -137,16 +136,6 @@ export function solicitudDeDevolucion(
     ...datosDelMedio(edicion, bancosActivo),
   };
 }
-
-export const operacionDeDevolucion = (solicitud: SolicitudDeDevolucion): OperacionDeDevolucion => ({
-  clienteId: solicitud.clienteId,
-  fecha: solicitud.fecha,
-  medio: solicitud.medio,
-  origenes: solicitud.origenes.map(({ cobroId, abonoId, monto }) => ({
-    id: (cobroId ?? abonoId)!,
-    centavos: centavosDe(monto),
-  })),
-});
 
 /** Los errores del servidor `origenes.N` vuelven a la fila de su recibo o nota. */
 export function erroresPorOrigen(errores: Errores, edicion: EdicionDeDevolucion, origenes: Origen[]): Errores {

@@ -18,11 +18,20 @@ export function crearClaveDeIdempotencia(nueva: () => string = () => crypto.rand
   };
 }
 
+/** La sesión vencida o el permiso quitado se responden antes de mirar la clave: en un reintento no dicen nada. */
+const SIN_MIRAR_LA_CLAVE = [401, 403];
+/** Tiempo agotado y demasiadas solicitudes. */
+const SIN_RESPUESTA_CLARA = [408, 429];
+
+const esDelPedido = (estado: number): boolean => estado >= 400 && estado < 500 && !SIN_RESPUESTA_CLARA.includes(estado);
+
 /**
  * ¿El servidor rechazó el pedido, de modo que es seguro que no se registró? Sin conexión, con tiempo agotado, con un
- * fallo del servidor o si todavía está ocupado con lo mismo, no se sabe: el pago pudo entrar.
+ * fallo del servidor o si todavía está ocupado con lo mismo, no se sabe: el pago pudo entrar. En un reintento, un 401
+ * o un 403 tampoco dicen nada del primer envío.
  */
-export function esRechazoDefinitivo(error: unknown): boolean {
+export function esRechazoDefinitivo(error: unknown, { esReintento = false } = {}): boolean {
   if (!(error instanceof ErrorApi) || error.codigo === 'operacion_ocupada') return false;
-  return error.estado >= 400 && error.estado < 500 && error.estado !== 408 && error.estado !== 429;
+  if (esReintento && SIN_MIRAR_LA_CLAVE.includes(error.estado)) return false;
+  return esDelPedido(error.estado);
 }

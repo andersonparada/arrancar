@@ -274,6 +274,14 @@ declare module './mediador.contratos.js' {
       };
       respuesta: { aplica: boolean; aprobadores: 0 | 1 | 2 };
     };
+    /**
+     * Si la empresa lleva aprobación para ese medio (aunque un pago concreto no llegue al nivel) y si suma lo pagado
+     * al mismo beneficiario (`acumular_por`). No crea nada.
+     */
+    'bancos.control_de_aprobacion': {
+      datos: { tipo: 'cheque' | 'nota_de_debito' };
+      respuesta: { encendida: boolean; acumula: boolean };
+    };
   }
   interface AvisosEntreModulos {
     /**

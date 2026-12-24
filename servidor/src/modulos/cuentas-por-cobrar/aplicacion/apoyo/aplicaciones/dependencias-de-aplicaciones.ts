@@ -1,6 +1,7 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { CabidaDeMovimientos } from '../../puertos/puertos-de-castigos.js';
 import type { ConsultasDeDocumentos, FilaDeDocumento } from '../../puertos/puertos-de-consultas.js';
 import type {
   ConsultasDeAplicaciones,
@@ -26,6 +27,7 @@ export interface DependenciasDeAplicar {
   liberaciones: LiberacionesDeSaldo;
   reloj: Reloj;
   cargaInicial: CargaInicial;
+  cabida: CabidaDeMovimientos;
 }
 
 /** Lo que necesita quitar una aplicación. */

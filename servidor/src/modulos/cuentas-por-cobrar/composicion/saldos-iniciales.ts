@@ -20,6 +20,7 @@ import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-medi
 import { ClasesDeFormasDrizzle } from '../infraestructura/persistencia/clases-de-formas.drizzle.js';
 import { CondicionesDeClientesDrizzle } from '../infraestructura/persistencia/condiciones-de-clientes.drizzle.js';
 import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
+import { CabidaDeMovimientosDrizzle } from '../infraestructura/persistencia/cabida-de-movimientos.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
 import { ConsultasDeLaCargaDrizzle } from '../infraestructura/persistencia/consultas-de-la-carga.drizzle.js';
 import { FuncionesDeLaEmpresaDrizzle } from '../infraestructura/persistencia/funciones-de-la-empresa.drizzle.js';
@@ -47,6 +48,7 @@ function dependencias() {
     documentos: new RepositorioDeDocumentosDrizzle(),
     cobros: new RepositorioDeCobrosDrizzle(),
     lecturas: new ConsultasDeCobrosDrizzle(),
+    cabida: new CabidaDeMovimientosDrizzle(),
   };
 }
 

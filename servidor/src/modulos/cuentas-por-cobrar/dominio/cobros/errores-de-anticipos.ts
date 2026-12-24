@@ -49,6 +49,18 @@ export class DteDeAnticipoDeUnBien extends DatoInvalido {
   }
 }
 
+/** El recibo de pago no lleva serie ni autorización (§4.6, CV-18): un DTE no puede quedar en él. */
+export class DteDeAnticipoEnReciboDePago extends DatoInvalido {
+  readonly codigo = 'dte_de_anticipo_en_recibo_de_pago';
+
+  constructor() {
+    super(
+      'El recibo de anticipo es un documento fiscal y no puede quedar en un recibo de pago. Elija el recibo de cobro o quite sus datos.',
+      { campo: 'claseDelSaldoAFavor' },
+    );
+  }
+}
+
 /** Con la empresa en `factura_obligatoria`, un anticipo por un bien se factura (VC-P13). */
 export class AnticipoSinFactura extends ReglaDeNegocioInfringida {
   readonly codigo = 'anticipo_sin_factura';

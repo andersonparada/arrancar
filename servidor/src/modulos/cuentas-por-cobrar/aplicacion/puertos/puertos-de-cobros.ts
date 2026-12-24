@@ -110,6 +110,8 @@ export interface EntornoDelCobro {
 export interface ConfiguracionDeCobros {
   topeDelDirectoCentavos(operador: Operador): Promise<number>;
   tratamientoDeAnticipos(operador: Operador): Promise<TratamientoDeAnticipos>;
+  /** Qué hacer con un cobro fechado antes del día en que se reabrió el saldo que paga. */
+  anteUnaReapertura(operador: Operador): Promise<'avisar' | 'bloquear'>;
 }
 
 export interface AutorizacionPorConsumir {
@@ -165,6 +167,8 @@ export interface FilaDeCobro {
   devueltoCentavos: number;
   /** Lo cobrado que no se aplicó a ningún cargo ni se devolvió. */
   saldoAFavorCentavos: number;
+  /** Los nombres que el recibo llevaba al emitirse; la reimpresión no usa los de hoy. */
+  comoSeEntrego?: { clienteNombre: string; recibidoPor: string | null };
 }
 
 /** Lo que un cobro bajó de un cargo: lo pagado, lo retenido o lo perdonado. */

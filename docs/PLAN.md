@@ -8187,3 +8187,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pantalla, un envío que falla se reintenta sin duplicar, la semana se ve de un vistazo, los pendientes se atienden desde la planilla y los
   precios pendientes se ponen ahí o en «Labores y precios». «Jornadas de cuadrilla» pasa a «Contratistas y gente sin nombre» y «Asistencia
   del día» sale del menú. Sin probar en navegador. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.11.
+- **2026-12-23, CXC-3b-R (hecho en parte).** Saldos reabiertos, reintento de un pago sin respuesta, reimpresión, otra persona al devolver con cheque o nota cuando
+  Bancos lleva aprobaciones, candados, anticipo y sobrante, y motivo en los controles de ventas y caja. Lo que falta, en
+  `docs/modulos/diseno-ventas-y-caja.md`, «CXC-3b-R: decisiones y pendientes».
+

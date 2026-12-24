@@ -27,6 +27,11 @@ export class EntornoEnMemoria implements EntornoDelCobro {
 export class ConfiguracionEnMemoria implements ConfiguracionDeCobros {
   tope = 0;
   tratamiento: TratamientoDeAnticipos = 'aviso';
+  reapertura: 'avisar' | 'bloquear' = 'avisar';
+
+  async anteUnaReapertura(): Promise<'avisar' | 'bloquear'> {
+    return this.reapertura;
+  }
 
   async topeDelDirectoCentavos(): Promise<number> {
     return this.tope;

@@ -166,4 +166,22 @@ describe('autorización de otra persona', () => {
     expect(pedidas).toBe(0);
     await expect(conAutorizacion(() => Promise.reject(pide), pedir)).rejects.toThrow('falta la autorización');
   });
+
+  it.each(['devolucion_directa_sin_segunda_persona', 'devolucion_requiere_otra_persona'])(
+    'con %s pide la autorización y le pasa lo que dijo el servidor',
+    async (codigo) => {
+      const rechazo = new ErrorApi(422, { codigo, mensaje: 'Otra persona.' });
+      const intentar = async (id: string | null) => {
+        if (!id) throw rechazo;
+        return id;
+      };
+      let recibido: unknown;
+      const pedir = async (error: ErrorApi) => {
+        recibido = error;
+        return 'aut-2';
+      };
+      expect(await conAutorizacion(intentar, pedir)).toBe('aut-2');
+      expect(recibido).toBe(rechazo);
+    },
+  );
 });

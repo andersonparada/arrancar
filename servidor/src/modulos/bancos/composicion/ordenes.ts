@@ -14,6 +14,9 @@ import { LigarPagoSustitutoDeApertura } from '../aplicacion/casos-uso/ordenes/li
 import type { CargaInicial } from '../aplicacion/puertos/carga-inicial.js';
 import { ConsultasDeSugerenciasDrizzle } from '../infraestructura/persistencia/consultas-de-sugerencias.drizzle.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import type { UnidadDeTrabajo } from '../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { PoliticaDeAprobacionesEnConfiguracion } from '../infraestructura/politica-de-aprobaciones.configuracion.js';
+import { ConsultarControlDeAprobacion } from '../aplicacion/casos-uso/ordenes/consultar-control-de-aprobacion.js';
 import { EvaluarAprobacion } from '../aplicacion/casos-uso/ordenes/evaluar-aprobacion.js';
 import { EmitirChequeDeOrigen } from '../aplicacion/casos-uso/ordenes/emitir-cheque-de-origen.js';
 import { FijarDesgloseDeConceptos } from '../aplicacion/casos-uso/ordenes/fijar-desglose-de-conceptos.js';
@@ -55,10 +58,17 @@ function atenderOrdenes(): void {
     aprobaciones: puertaDeAprobacion(),
   });
   mediador.atender(MODULO, 'bancos.evaluar_aprobacion', (datos, operador) => evaluar.ejecutar(operador, datos));
+  atenderControlDeAprobacion(deCheques.unidadDeTrabajo);
   atenderChequesDeApertura(deNotas);
 }
 
 /** Las órdenes que ligan y desligan el posfechado de la carga inicial (CP-AP, diseño §2.7). */
+function atenderControlDeAprobacion(unidadDeTrabajo: UnidadDeTrabajo): void {
+  const politica = new PoliticaDeAprobacionesEnConfiguracion();
+  const control = new ConsultarControlDeAprobacion({ unidadDeTrabajo, politica });
+  mediador.atender(MODULO, 'bancos.control_de_aprobacion', (datos, operador) => control.ejecutar(operador, datos));
+}
+
 function atenderChequesDeApertura(deNotas: ReturnType<typeof dependenciasDeNotas>): void {
   const consultasDeSugerencias = new ConsultasDeSugerenciasDrizzle();
   const cargaInicial = new CargaInicialEnMediador();

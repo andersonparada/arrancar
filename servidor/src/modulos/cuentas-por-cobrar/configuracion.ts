@@ -10,6 +10,7 @@ const porcentaje = z.number().min(0).max(100);
 const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.descuentos.tope_sin_permiso',
+    auditada: true,
     descripcion: 'Porcentaje de descuento que cualquier cajero puede dar sin permiso especial.',
     esquema: porcentaje,
     predeterminado: 0,
@@ -17,6 +18,7 @@ const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.descuentos.tope_maximo',
+    auditada: true,
     descripcion: 'Porcentaje máximo de descuento, aun con permiso. Una línea nunca llega a total cero.',
     esquema: porcentaje,
     predeterminado: 100,
@@ -24,6 +26,7 @@ const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.movimientos.tope_de_gasto',
+    auditada: true,
     requiereModulo: 'bancos',
     descripcion: 'Monto de un gasto desde la caja a partir del cual hace falta comprobante y una segunda persona.',
     esquema: dinero,
@@ -48,6 +51,7 @@ const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.inventario.lote_vencido',
+    auditada: true,
     requiereModulo: 'inventarios',
     descripcion:
       'Qué hacer con un lote vencido: no dejar venderlo, o dejar venderlo con la autorización de otra persona. Un lote vencido no se vende al público, ni con autorización: solo como alimento para animales, para reproceso o para reciclaje.',
@@ -57,6 +61,7 @@ const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.credito.al_exceder_limite',
+    auditada: true,
     descripcion: 'Qué hacer cuando un cliente pasa su límite de crédito: avisar, pedir permiso o bloquear.',
     esquema: z.enum(['avisar', 'pedir_permiso', 'bloquear']),
     predeterminado: 'pedir_permiso',

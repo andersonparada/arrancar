@@ -4,6 +4,7 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type { RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type {
+  AprobacionesDeBancos,
   AutorizacionesDeDevolucion,
   ConsultasDeDevoluciones,
   LiberacionesDeSaldo,
@@ -13,7 +14,7 @@ import type {
 } from '../../puertos/puertos-de-devoluciones.js';
 import type { SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
-import type { EntornoDelCobro } from '../../puertos/puertos-de-cobros.js';
+import type { ConsultasDeCobros, EntornoDelCobro } from '../../puertos/puertos-de-cobros.js';
 import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 
 /** El recurso con que se auditan las devoluciones. */
@@ -31,7 +32,13 @@ export interface DependenciasDeDevolver {
   banco: OrdenesDeDevolucionAlBanco;
   entorno: Pick<EntornoDelCobro, 'bancosActivo' | 'cajaEncendida'>;
   autorizaciones: AutorizacionesDeDevolucion;
-  clientes: { nombreDelCliente(clienteId: string): Promise<string | null> };
+  clientes: {
+    nombreDelCliente(clienteId: string): Promise<string | null>;
+    /** Todos los nombres con que se conoce al cliente: el que se muestra, la razón social, el comercial y el propio. */
+    nombresDelCliente(clienteId: string): Promise<string[]>;
+  };
+  recibos: Pick<ConsultasDeCobros, 'buscar'>;
+  aprobaciones: AprobacionesDeBancos;
   publicadorEventos: PublicadorEventos;
   auditoria: Auditoria;
   reloj: Reloj;

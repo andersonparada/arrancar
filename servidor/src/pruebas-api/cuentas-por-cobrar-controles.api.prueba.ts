@@ -21,6 +21,9 @@ const controles = (cambios: Record<string, unknown> = {}) => ({
   ...cambios,
 });
 
+/** Cambiar un control auditado pide el motivo. */
+const conMotivo = (cambios: Record<string, unknown> = {}) => ({ ...controles(cambios), motivo: 'Lo acordó el dueño' });
+
 beforeAll(async () => {
   const modulos = ['terceros', 'cuentas-por-cobrar'];
   cuenta = await darDeAltaCuenta(entorno, { nombre: 'Controles', usuario: 'propietariocontroles', modulos });
@@ -49,7 +52,7 @@ describe('controles de ventas y caja por API', () => {
   });
 
   it('se guardan para la empresa y no cambian a otra cuenta', async () => {
-    const guardados = await cuenta.propietario.put(RUTA, controles());
+    const guardados = await cuenta.propietario.put(RUTA, conMotivo());
 
     expect(guardados.estado).toBe(200);
     expect((await cuenta.propietario.get(RUTA)).cuerpo).toEqual(controles());
@@ -60,8 +63,8 @@ describe('controles de ventas y caja por API', () => {
   });
 
   it('el cambio queda en la auditoría con el antes y el después, y sin cambios no se audita', async () => {
-    await cuenta.propietario.put(RUTA, controles({ minutosDeBloqueo: 15 }));
-    await cuenta.propietario.put(RUTA, controles({ minutosDeBloqueo: 15 }));
+    await cuenta.propietario.put(RUTA, conMotivo({ minutosDeBloqueo: 15 }));
+    await cuenta.propietario.put(RUTA, conMotivo({ minutosDeBloqueo: 15 }));
 
     const entradas = await comoPropietario<{
       accion: string;
@@ -78,14 +81,31 @@ describe('controles de ventas y caja por API', () => {
     expect(entradas.filter((entrada) => entrada.anterior.despues.minutosDeBloqueo === 15)).toHaveLength(1);
   });
 
+  it('cambiar un tope pide el motivo y deja su rastro permanente; lo no auditado no lo pide', async () => {
+    await cuenta.propietario.put(RUTA, conMotivo());
+    const actuales = controles({ minutosDeBloqueo: 20 });
+    expect((await cuenta.propietario.put(RUTA, actuales)).estado).toBe(200);
+
+    const sinMotivo = await cuenta.propietario.put(RUTA, controles({ topeDeGasto: '900.00', minutosDeBloqueo: 30 }));
+
+    expect(sinMotivo.cuerpo.error.codigo).toBe('motivo_de_configuracion_requerido');
+    expect((await cuenta.propietario.get(RUTA)).cuerpo).toEqual(actuales);
+    const rastro = await comoPropietario<{ motivo: string }>(
+      `select motivo from core.auditoria where recurso = 'cuentas-por-cobrar.configuracion' and empresa_id = $1
+       and registro_id = 'cuentas-por-cobrar.movimientos.tope_de_gasto'`,
+      [cuenta.empresaId],
+    );
+    expect(rastro).toContainEqual({ motivo: 'Lo acordó el dueño' });
+  });
+
   it('rechaza lo incoherente o fuera de rango', async () => {
     const descuentos = await cuenta.propietario.put(
       RUTA,
-      controles({ topeDeDescuentoSinPermiso: 30, topeMaximoDeDescuento: 20 }),
+      conMotivo({ topeDeDescuentoSinPermiso: 30, topeMaximoDeDescuento: 20 }),
     );
-    const tolerancia = await cuenta.propietario.put(RUTA, controles({ toleranciaDeCierre: '100.01' }));
-    const minutos = await cuenta.propietario.put(RUTA, controles({ minutosDeBloqueo: 90 }));
-    const opcion = await cuenta.propietario.put(RUTA, controles({ arqueoCiego: 'quizas' }));
+    const tolerancia = await cuenta.propietario.put(RUTA, conMotivo({ toleranciaDeCierre: '100.01' }));
+    const minutos = await cuenta.propietario.put(RUTA, conMotivo({ minutosDeBloqueo: 90 }));
+    const opcion = await cuenta.propietario.put(RUTA, conMotivo({ arqueoCiego: 'quizas' }));
 
     expect(descuentos.cuerpo.error.codigo).toBe('controles_invalidos');
     expect(tolerancia.cuerpo.error.codigo).toBe('controles_invalidos');
@@ -100,10 +120,10 @@ describe('controles de ventas y caja por API', () => {
       [cuenta.empresaId],
     );
 
-    const gasto = await cuenta.propietario.put(RUTA, controles({ topeDeDescuentoSinPermiso: 9, topeDeGasto: '-5.00' }));
+    const gasto = await cuenta.propietario.put(RUTA, conMotivo({ topeDeDescuentoSinPermiso: 9, topeDeGasto: '-5.00' }));
     const tolerancia = await cuenta.propietario.put(
       RUTA,
-      controles({ topeDeDescuentoSinPermiso: 9, toleranciaDeCierre: '-1' }),
+      conMotivo({ topeDeDescuentoSinPermiso: 9, toleranciaDeCierre: '-1' }),
     );
 
     expect(gasto.cuerpo.error.codigo).toBe('controles_invalidos');
@@ -124,6 +144,6 @@ describe('controles de ventas y caja por API', () => {
     });
 
     expect((await lector.get(RUTA)).estado).toBe(403);
-    expect((await lector.put(RUTA, controles())).estado).toBe(403);
+    expect((await lector.put(RUTA, conMotivo())).estado).toBe(403);
   });
 });

@@ -60,10 +60,10 @@ function lineasPorClase({ lineas, cargos }: PagoPorRepartir): Map<ClaseDeRecibo,
   return porClase;
 }
 
-/** La clase donde queda lo que sobra: la elegida y, si no la hay, la única de lo abonado. */
+/** La clase donde queda lo que sobra: la única de lo abonado, sin preguntar; con dos o sin abonos, la elegida. */
 function claseDelSobrante(claseElegida: ClaseDeRecibo | undefined, abonadas: ClaseDeRecibo[]): ClaseDeRecibo {
-  if (claseElegida) return claseElegida;
   if (abonadas.length === 1) return abonadas[0]!;
+  if (claseElegida) return claseElegida;
   throw new ClaseDelSaldoObligatoria();
 }
 

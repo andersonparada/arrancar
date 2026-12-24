@@ -36,9 +36,18 @@ export const CONFIGURACION_DE_CARTERA: readonly DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.cobros.tope_directo',
+    auditada: true,
     descripcion: 'Monto de un cobro directo (sin caja ni banco) a partir del cual hace falta una segunda persona.',
     esquema: z.number().nonnegative().multipleOf(0.01),
     predeterminado: 0,
     niveles: ['empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.cobros.fecha_anterior_a_una_anulacion',
+    descripcion:
+      'Qué pasa con un cobro fechado antes del día en que se reabrió el saldo que paga (por un cobro o castigo anulado, un cheque rechazado o una recuperación).',
+    esquema: z.enum(['avisar', 'bloquear']),
+    predeterminado: 'avisar',
+    niveles: ['empresa', 'instalacion'],
   }),
 ];

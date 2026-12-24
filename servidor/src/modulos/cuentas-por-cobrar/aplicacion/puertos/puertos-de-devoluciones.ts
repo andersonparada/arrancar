@@ -68,10 +68,24 @@ export interface OrdenesDeDevolucionAlBanco extends AnulacionesEnBancos {
 
 /** La autorización de una persona distinta de quien cobró (§24.8-E, condición 3): se usa una sola vez. */
 export interface AutorizacionesDeDevolucion {
-  consumirDeOtraPersona(
+  consumirDeOtraPersona(operador: Operador, autorizacion: AutorizacionDeOtraPersona): Promise<boolean>;
+}
+
+export interface AutorizacionDeOtraPersona {
+  autorizacionId: string;
+  accion: 'devolver_saldo_directo' | 'devolver_con_aprobacion';
+  hash: string;
+  /** Además de quien la pide, quienes no pueden haberla dado. */
+  distintaDe: readonly string[];
+}
+
+/** Lo que Bancos dice de las aprobaciones de un cheque o una nota de débito. */
+export interface AprobacionesDeBancos {
+  control(operador: Operador, tipo: 'cheque' | 'nota_de_debito'): Promise<{ encendida: boolean; acumula: boolean }>;
+  evaluar(
     operador: Operador,
-    autorizacion: { autorizacionId: string; hash: string; distintaDe: readonly string[] },
-  ): Promise<boolean>;
+    pago: { tipo: 'cheque' | 'nota_de_debito'; beneficiario: string; montoCentavos: number; fecha: string },
+  ): Promise<{ aprobadores: 0 | 1 | 2 }>;
 }
 
 /** Anula en Bancos el movimiento que creó este módulo (la nota del depósito de un cobro o el de una devolución). */

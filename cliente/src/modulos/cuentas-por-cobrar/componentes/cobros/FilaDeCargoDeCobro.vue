@@ -67,7 +67,7 @@ const alternar = (): void => {
       <input v-model="perdonar" type="checkbox" class="mt-0.5 size-5 shrink-0 rounded accent-campo-700" />
       <span>
         Perdonar los {{ formatearMonto(centavosATexto(faltante)) }} que faltan (diferencia menor): la factura queda
-        saldada.
+        saldada. No rebaja la venta ni su IVA.
       </span>
     </label>
   </li>

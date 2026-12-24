@@ -1,6 +1,8 @@
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { verificadorDeCredencial } from '../../core/identidad/contexto.js';
+import { PreparadorDeDevolucion } from '../aplicacion/apoyo/devoluciones/preparador-de-devolucion.js';
+import { dependenciasDeDevolver } from './devoluciones.js';
 import { ObtenerCajaDeAutorizaciones } from '../aplicacion/casos-uso/autorizaciones/obtener-caja-de-autorizaciones.js';
 import { SolicitarAutorizacion } from '../aplicacion/casos-uso/autorizaciones/solicitar-autorizacion.js';
 import { AutorizacionesControlador } from '../http/autorizaciones.controlador.js';
@@ -26,6 +28,7 @@ export function rutasDeAutorizaciones() {
     autorizantes: new ConsultasDeAutorizantesDrizzle(),
     autorizaciones: new AutorizacionesDeCajaDrizzle(),
     vencidos: preparadorDeVencidos(),
+    devoluciones: new PreparadorDeDevolucion(dependenciasDeDevolver(), permisosDeUsuario),
   });
   const obtenerCaja = new ObtenerCajaDeAutorizaciones({ guardia, cajas: new ConsultasDeCajasDrizzle() });
   return rutasAutorizaciones(new AutorizacionesControlador({ solicitar, obtenerCaja }));

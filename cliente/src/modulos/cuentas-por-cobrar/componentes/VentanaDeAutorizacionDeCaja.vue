@@ -7,7 +7,14 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
  * Otra persona con permiso autoriza una operación con su usuario y contraseña. No abre su sesión: la autorización sirve
  * una sola vez, para esta operación, y vence en pocos minutos.
  */
-defineProps<{ abierta: boolean; resumen: string; mensaje: string; enviando: boolean }>();
+defineProps<{
+  abierta: boolean;
+  resumen: string;
+  /** Lo que el servidor dice que se va a autorizar, tal cual. */
+  detalle?: string | undefined;
+  mensaje: string;
+  enviando: boolean;
+}>();
 const edicion = defineModel<{ usuario: string; contrasena: string }>({ required: true });
 const emit = defineEmits<{ cerrar: []; autorizar: [] }>();
 </script>
@@ -15,6 +22,7 @@ const emit = defineEmits<{ cerrar: []; autorizar: [] }>();
 <template>
   <VentanaModal :abierta="abierta" titulo="Se necesita otra persona" encima="maxima" @cerrar="emit('cerrar')">
     <form id="form-de-autorizacion" class="space-y-4" novalidate @submit.prevent="emit('autorizar')">
+      <p v-if="detalle" class="text-sm font-medium">{{ detalle }}</p>
       <p class="text-sm" role="note">
         Para {{ resumen }} otra persona con permiso debe autorizarlo. Pásele el aparato y que escriba su usuario y
         contraseña. Su sesión no se abre.

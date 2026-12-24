@@ -83,6 +83,10 @@ function aFila(leida: FilaLeida): FilaDeCobro {
     cobro,
     clienteNombre,
     registradoPor,
+    comoSeEntrego: {
+      clienteNombre: fila.nombreDelCliente ?? clienteNombre,
+      recibidoPor: fila.recibidoPor ?? registradoPor,
+    },
     aplicadoCentavos,
     retenidoCentavos: aCentavos(retenidoTexto),
     devueltoCentavos,

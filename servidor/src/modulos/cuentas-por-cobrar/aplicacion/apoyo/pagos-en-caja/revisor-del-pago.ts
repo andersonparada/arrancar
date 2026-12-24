@@ -1,3 +1,4 @@
+import { exigirDteEnReciboDeCobro } from '../../../dominio/cobros/anticipos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
@@ -75,6 +76,8 @@ export class RevisorDelPago {
     });
     const claseDelSaldo = pedido.claseDelSaldoAFavor;
     const partes = repartirPorClase({ montoCentavos, lineas, cargos, claseDelSaldo });
+    // Un anticipo sale en un solo recibo.
+    exigirDteEnReciboDeCobro(anticipo, partes[0]!.clase);
     return { turno, fecha, clienteNombre, medio, partes, cargos, anticipo, avisos };
   }
 

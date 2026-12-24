@@ -4,11 +4,13 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import HojasDeRecibos from '../componentes/cobros/HojasDeRecibos.vue';
+import { usarReimpresion } from '../composables/cobros/usar-reimpresion';
 import { usarRecibosDeLaVenta } from '../composables/ventas/usar-recibos-de-la-venta';
 import { VENTANAS_DE_PEDIDOS as textos } from '../textos-de-pedidos';
 
 /** Los recibos del pago inicial o del anticipo de una venta. */
 const props = defineProps<{ ventaId: string }>();
+const reimpresion = usarReimpresion();
 const { recibos, empresa, cargando, fallo, cargar, imprimir } = usarRecibosDeLaVenta(props.ventaId);
 const volver = {
   texto: 'Volver a la venta',
@@ -38,6 +40,6 @@ const volver = {
       titulo="Esta venta no tiene recibos de pago"
       descripcion="Solo salen recibos cuando hay un pago inicial al fiado o un anticipo de un pedido."
     />
-    <HojasDeRecibos v-else :recibos="recibos" :empresa="empresa" />
+    <HojasDeRecibos v-else :recibos="recibos" :empresa="empresa" :reimpresion="reimpresion" />
   </div>
 </template>

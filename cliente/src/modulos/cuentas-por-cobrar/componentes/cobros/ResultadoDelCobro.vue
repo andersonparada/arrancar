@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AL_EMITIR } from '../../composables/cobros/usar-reimpresion';
 import { CircleCheck, Plus, Printer } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -29,7 +30,10 @@ const enlace =
       <RouterLink :to="{ name: 'cuentas-por-cobrar.cobros.ficha', params: { id: cobro.id } }" :class="enlace">
         Ver el cobro
       </RouterLink>
-      <RouterLink :to="{ name: 'cuentas-por-cobrar.cobros.recibo', params: { id: cobro.id } }" :class="enlace">
+      <RouterLink
+        :to="{ name: 'cuentas-por-cobrar.cobros.recibo', params: { id: cobro.id }, query: AL_EMITIR }"
+        :class="enlace"
+      >
         <Printer class="mr-2 size-4" aria-hidden="true" />
         Imprimir el recibo
       </RouterLink>

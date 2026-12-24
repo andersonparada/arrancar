@@ -13,6 +13,7 @@ import {
 import { hayDeSaldoInicial } from '../../../dominio/fecha-de-inicio.js';
 import { CargoNoDisponible, CargoYaAplicadoPorEsteAbono } from '../../../dominio/errores-de-aplicaciones.js';
 import type { AplicacionACargo } from '../../../dominio/reparto-de-abono.js';
+import { exigirQueYaCaben } from '../../apoyo/saldo-reabierto.js';
 import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
 import { dtoDelDocumento, documentoBloqueado } from '../../apoyo/documentos/dependencias-de-documentos.js';
 import type { DocumentoPorCobrarDto } from '../../dto/documento-por-cobrar.dto.js';
@@ -70,12 +71,7 @@ export class AplicarAbono extends CasoDeUsoConFuncion<PeticionDeAplicacion, Docu
     const fecha = fechaPedida ?? hoy;
     const documentos = [abono.documento, ...[...cargos.values()].map(({ documento }) => documento)];
     exigirFechaDeAplicacion(fecha, hoy, documentos);
-    exigirDineroYaLibre(fecha, await this.liberadoEl(abono.documento.id));
-    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, {
-      fecha,
-      deudaInicial: hayDeSaldoInicial([...cargos.values()].map(({ documento }) => documento)),
-      favorInicial: hayDeSaldoInicial([abono.documento]),
-    });
+    await this.exigirFechaPosible(operador, { abono, cargos, lineas, fecha, hoy });
     await aplicaciones.agregar(
       lineas.map(({ cargoId, montoCentavos }) => ({
         abonoId: abono.documento.id,
@@ -88,6 +84,20 @@ export class AplicarAbono extends CasoDeUsoConFuncion<PeticionDeAplicacion, Docu
     for (const { documento } of cargos.values()) {
       if (documento.documentoId) await libro.marcar(operador, documento.documentoId, true);
     }
+  }
+
+  /** Ni antes de que el dinero quedara libre o de que empiece la carga, ni antes de que quepa en cada cargo. */
+  private async exigirFechaPosible(
+    operador: Operador,
+    { abono, cargos, lineas, fecha, hoy }: Omit<DatosParaGuardar, 'fechaPedida'> & { fecha: string; hoy: string },
+  ): Promise<void> {
+    exigirDineroYaLibre(fecha, await this.liberadoEl(abono.documento.id));
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, {
+      fecha,
+      deudaInicial: hayDeSaldoInicial([...cargos.values()].map(({ documento }) => documento)),
+      favorInicial: hayDeSaldoInicial([abono.documento]),
+    });
+    await exigirQueYaCaben(this.dependencias.cabida, lineas, { fecha, hoy });
   }
 
   private liberadoEl(abonoId: string): Promise<string | null> {

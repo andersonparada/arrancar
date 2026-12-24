@@ -50,6 +50,7 @@ export async function permitirVencidos(entorno: EntornoApi, empresaId: string): 
   const cambio = await entorno.soporte.put(`/api/configuracion/${P}.inventario.lote_vencido`, {
     nivel: 'empresa',
     valor: 'autorizar',
+    motivo: 'Prueba',
   });
   expect(cambio.estado, JSON.stringify(cambio.cuerpo)).toBe(204);
 }

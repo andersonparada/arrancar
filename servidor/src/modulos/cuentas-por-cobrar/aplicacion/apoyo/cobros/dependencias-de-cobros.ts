@@ -16,6 +16,7 @@ import type {
   RepositorioDeCobros,
   RetencionesDelLibro,
 } from '../../puertos/puertos-de-cobros.js';
+import type { CabidaDeMovimientos } from '../../puertos/puertos-de-castigos.js';
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type { RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
@@ -47,6 +48,7 @@ export interface DependenciasDeCobrar {
   autorizaciones: AutorizacionesDeOperacion;
   ajustes: RepositorioDeAjustes;
   tope: TopeDeAjustes;
+  cabida: CabidaDeMovimientos;
 }
 
 /** Lo que necesita leer cobros y recibos. */

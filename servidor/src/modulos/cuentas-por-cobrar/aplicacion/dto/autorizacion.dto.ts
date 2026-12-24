@@ -1,3 +1,4 @@
+import type { PeticionDeDevolucion } from '../apoyo/devoluciones/revision-de-devolucion.js';
 import type { OperacionConVencidos } from './lotes-vencidos.dto.js';
 import type { AccionSolicitable } from '../../dominio/acciones-autorizables.js';
 
@@ -19,6 +20,11 @@ export interface SolicitudDeAutorizacion {
   delPasado?: boolean;
   /** Solo para `vender_lote_vencido`: lo que se quiere sacar; con ello el servidor calcula la huella y el monto. */
   vencidos?: OperacionConVencidos;
+  /**
+   * Solo para devolver un saldo a favor: la devolución tal como se va a registrar. El servidor calcula la huella y el
+   * monto, y los permisos que debe tener quien autoriza.
+   */
+  devolucion?: PeticionDeDevolucion | undefined;
 }
 
 export interface AutorizacionConcedidaDto {

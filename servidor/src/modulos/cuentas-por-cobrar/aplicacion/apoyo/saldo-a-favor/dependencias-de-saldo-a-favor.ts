@@ -6,6 +6,7 @@ import type { LiberacionesDeSaldo } from '../../puertos/puertos-de-devoluciones.
 import type { LibroDeVentasProcesado } from '../../puertos/puertos-de-aplicaciones.js';
 import type { RepositorioDeAjustes } from '../../puertos/puertos-de-ajustes.js';
 import type { ConsultasDeCobros } from '../../puertos/puertos-de-cobros.js';
+import type { CabidaDeMovimientos } from '../../puertos/puertos-de-castigos.js';
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { RepositorioDeCruces, SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
@@ -33,4 +34,5 @@ export interface DependenciasDeSaldoAFavor {
   auditoria: Auditoria;
   reloj: Reloj;
   cargaInicial: CargaInicial;
+  cabida: CabidaDeMovimientos;
 }

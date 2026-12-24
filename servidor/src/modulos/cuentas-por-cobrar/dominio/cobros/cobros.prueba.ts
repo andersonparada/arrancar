@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { avisosDeAnticipo, esAnticipo, revisarAnticipo, type AnticipoPedido } from './anticipos.js';
+import {
+  avisosDeAnticipo,
+  esAnticipo,
+  exigirDteEnReciboDeCobro,
+  revisarAnticipo,
+  type AnticipoPedido,
+} from './anticipos.js';
 import { hashDelCobroDirecto, pideSegundaPersona } from './controles-del-directo.js';
 import { exigirDatosDelMedio, exigirMedio, mediosDelDirecto, type EntornoDelDirecto } from './medios-del-cobro.js';
 import {
@@ -213,5 +219,20 @@ describe('controles del cobro directo y número del recibo', () => {
     expect(numeroImpresoDelRecibo({ prefijo: 'RC', numero: 123, anio: 0 })).toBe('RC-000123');
     expect(numeroImpresoDelRecibo({ prefijo: 'RC', numero: 7, anio: 2026 })).toBe('RC-2026-000007');
     expect(numeroImpresoDelRecibo({ prefijo: 'RC', numero: 1234567, anio: 0 })).toBe('RC-1234567');
+  });
+});
+
+describe('recibo de anticipo (DTE) y clase del recibo (CV-18)', () => {
+  const anticipo = {
+    naturaleza: 'servicio' as const,
+    referenciaDeContrato: null,
+    fechaPactadaDePrestacion: '2026-12-31',
+    dte: { autorizacionFel: 'A', serie: 'S', numero: '1' },
+  };
+
+  it('no queda en un recibo de pago', () => {
+    expect(() => exigirDteEnReciboDeCobro(anticipo, 'pago_de_control')).toThrow('documento fiscal');
+    expect(() => exigirDteEnReciboDeCobro(anticipo, 'cobro')).not.toThrow();
+    expect(() => exigirDteEnReciboDeCobro({ ...anticipo, dte: null }, 'pago_de_control')).not.toThrow();
   });
 });

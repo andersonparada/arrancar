@@ -1,6 +1,6 @@
 import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { DatosDeAnticipo } from '../../../dominio/cobros/anticipos.js';
+import { exigirDteEnReciboDeCobro, type DatosDeAnticipo } from '../../../dominio/cobros/anticipos.js';
 import { claseUnicaDeRecibo, type ClaseDeRecibo } from '../../../dominio/cobros/clases-de-recibo.js';
 import {
   exigirFechaDelCobro,
@@ -39,6 +39,18 @@ export interface CobroRevisado {
 
 interface DatosDeLaFecha extends Pick<CobroRevisado, 'fecha' | 'cargos' | 'lineas' | 'dinero'> {
   hoy: string;
+}
+
+/** La del recibo único de oficina; un DTE de anticipo no puede quedar en un recibo de pago. */
+function claseDelRecibo(
+  cargos: CobroRevisado['cargos'],
+  pedido: PeticionDeCobro,
+  anticipo: DatosDeAnticipo | null,
+): ClaseDeRecibo {
+  const documentos = [...cargos.values()].map(({ documento }) => documento);
+  const clase = claseUnicaDeRecibo(documentos, pedido.claseDelSaldoAFavor);
+  exigirDteEnReciboDeCobro(anticipo, clase);
+  return clase;
 }
 
 /** En qué línea del cobro vino cada cargo (las retenciones de un cargo sin línea señalan la primera). */
@@ -88,8 +100,7 @@ export class RevisorDelCobro {
       montoCentavos: dinero.montoCentavos,
       fecha,
     });
-    const documentos = [...cargos.values()].map(({ documento }) => documento);
-    const clase = claseUnicaDeRecibo(documentos, pedido.claseDelSaldoAFavor);
+    const clase = claseDelRecibo(cargos, pedido, anticipo);
     const conRetenciones = { retenciones: resueltas.retenciones, avisos: [...resueltas.avisos, ...avisos] };
     return { fecha, clienteNombre, medio, dinero, lineas, cargos, clase, anticipo, ...conRetenciones };
   }

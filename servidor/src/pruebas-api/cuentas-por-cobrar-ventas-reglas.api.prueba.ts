@@ -29,6 +29,7 @@ const auditoria = (ventaId: string) =>
     [ventaId],
   );
 const controles = (cambios: Record<string, unknown>) => ({
+  motivo: 'Prueba',
   topeDeDescuentoSinPermiso: 0,
   topeMaximoDeDescuento: 100,
   topeDeGasto: '0.00',

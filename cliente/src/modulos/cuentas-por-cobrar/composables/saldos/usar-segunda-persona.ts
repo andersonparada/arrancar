@@ -1,18 +1,21 @@
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiSaldos } from '../../servicios/saldos.api';
 import type { AccionAutorizable } from '../../servicios/tipos-de-caja';
+import type { SolicitudDeDevolucion } from '../../servicios/tipos-de-saldos';
 import { usarAutorizacion } from '../usar-autorizacion';
 
 export interface PeticionDeSegundaPersona {
   accion: AccionAutorizable;
-  monto: string;
-  hashDeOperacion: string;
+  monto: string | null;
+  hashDeOperacion?: string;
+  devolucion?: SolicitudDeDevolucion;
   /** Qué va a pasar, en una frase para quien autoriza. */
   resumen: string;
+  detalle?: string;
 }
 
 /**
- * La autorización de otra persona para lo que no pasa por una caja (devolver o anular un cobro directo): busca la venta
+ * La autorización de otra persona para lo que no pasa por una caja (devolver o anular un saldo): busca la venta
  * directa, abre la ventana y devuelve el id de la autorización, o `null` si nadie autorizó.
  */
 export function usarSegundaPersona() {

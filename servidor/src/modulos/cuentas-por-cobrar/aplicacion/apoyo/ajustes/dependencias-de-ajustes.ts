@@ -3,6 +3,7 @@ import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/p
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { LibroDeVentasProcesado } from '../../puertos/puertos-de-aplicaciones.js';
 import type { RepositorioDeAjustes, TopeDeAjustes } from '../../puertos/puertos-de-ajustes.js';
+import type { CabidaDeMovimientos } from '../../puertos/puertos-de-castigos.js';
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
@@ -23,6 +24,7 @@ export interface DependenciasDeAjustes {
   auditoria: Auditoria;
   reloj: Reloj;
   cargaInicial: CargaInicial;
+  cabida: CabidaDeMovimientos;
 }
 
 /** Lo que las diferencias menores vigentes ya le bajaron a un documento, en centavos. */
