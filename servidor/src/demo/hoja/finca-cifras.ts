@@ -4,6 +4,7 @@ import type { ClienteDeDemo } from '../cliente.js';
 import { sumar } from '../comparar.js';
 import { CAJAS_DE_UN_CORTE } from '../finca/datos.js';
 import type { PlanDeLaFinca } from '../finca/plan.js';
+import { condicionVigente, type Condicion } from './condicion.js';
 import { recibosDe } from '../finca/planillas.js';
 import * as leer from '../lecturas.js';
 
@@ -34,8 +35,9 @@ export async function gananciaDeM1(duena: ClienteDeDemo, plan: PlanDeLaFinca): P
 
 export interface CostoDeT1 {
   registrado: number;
-  estimado: number;
-  total: number;
+  /** `null`: no se pudo estimar. */
+  estimado: number | null;
+  total: number | null;
 }
 
 export async function costoDeT1(duena: ClienteDeDemo): Promise<CostoDeT1> {
@@ -45,17 +47,19 @@ export async function costoDeT1(duena: ClienteDeDemo): Promise<CostoDeT1> {
     costoReal: string;
     manoDeObraEstimada: { total: string | null; totalConLoEstimado: string | null } | null;
   }>(`/api/cultivos/ciclos/${id}/costos`);
+  const centavos = (monto: string | null | undefined) => (monto ? aCentavos(monto) : null);
   return {
     registrado: aCentavos(costoReal),
-    estimado: aCentavos(manoDeObraEstimada?.total ?? '0'),
-    total: aCentavos(manoDeObraEstimada?.totalConLoEstimado ?? costoReal),
+    estimado: centavos(manoDeObraEstimada?.total),
+    // Sin nada que estimar, el total es lo registrado.
+    total: centavos(manoDeObraEstimada ? manoDeObraEstimada.totalConLoEstimado : costoReal),
   };
 }
 
 export interface Nomina {
   jornaleros: number;
-  /** El jornal de la primera ficha, como está en su condición vigente. */
-  jornal: number;
+  /** El jornal de la primera ficha, como está en su condición vigente; `null` si no tiene. */
+  jornal: number | null;
   /** La semana calculada que se aprueba en vivo; `null` si no hay. */
   semana: { desde: string; hasta: string; neto: number } | null;
   /** El lunes de la semana más reciente que paga un asueto. */
@@ -78,16 +82,17 @@ async function semanaConAsuetoDe(duena: ClienteDeDemo, planillas: Semana[]): Pro
   return null;
 }
 
-export async function nominaDeLaFinca(duena: ClienteDeDemo): Promise<Nomina> {
+export async function nominaDeLaFinca(duena: ClienteDeDemo, dia: string): Promise<Nomina> {
   const trabajadores = await duena.get<{ id: string }[]>('/api/planilla/trabajadores');
-  const { condiciones } = await duena.get<{ condiciones: { salarioBase: string }[] }>(
+  const { condiciones } = await duena.get<{ condiciones: Condicion[] }>(
     `/api/planilla/trabajadores/${trabajadores[0]!.id}`,
   );
+  const vigente = condicionVigente(condiciones, dia);
   const planillas = await duena.get<Semana[]>('/api/planilla/planillas');
   const sinAprobar = planillas.find(({ estado }) => estado === 'calculada');
   return {
     jornaleros: trabajadores.length,
-    jornal: aCentavos(condiciones.at(-1)!.salarioBase),
+    jornal: vigente ? aCentavos(vigente.salarioBase) : null,
     semana: sinAprobar ? { ...sinAprobar, neto: aCentavos(sinAprobar.totalNeto) } : null,
     semanaConAsueto: await semanaConAsuetoDe(duena, planillas),
   };

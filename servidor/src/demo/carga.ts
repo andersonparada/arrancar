@@ -5,6 +5,7 @@ import { cargarComercio } from './comercio/cargar.js';
 import { comprobarComercio } from './comercio/comprobar.js';
 import { CAJERA_DEL_COMERCIO, DUENO_DEL_COMERCIO } from './comercio/datos.js';
 import { comprobarCuenta } from './comprobar-cuentas.js';
+import { comprobarGuia } from './comprobar-guia.js';
 import { CUENTAS_DE_DEMO } from './cuentas-datos.js';
 import { cargarCuenta } from './cuentas.js';
 import { cargarFinca } from './finca/cargar.js';
@@ -32,6 +33,7 @@ export async function comprobar(sesiones: SesionesDeDemo, calendario?: Calendari
     diferencias.push(...(await comprobarComercio(await sesiones.de(DUENO_DEL_COMERCIO), calendario)));
     diferencias.push(...(await comprobarFinca(await sesiones.de(DUENA_DE_LA_FINCA), calendario)));
     diferencias.push(...(await comprobarOficina(await sesiones.de(CONTADORA), calendario)));
+    diferencias.push(...(await comprobarGuia(sesiones)));
   }
   if (diferencias.length > 0) throw new FalloDeDemo(`La comprobación no pasa:\n${diferencias.join('\n')}`);
 }

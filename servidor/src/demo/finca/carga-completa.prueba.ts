@@ -7,7 +7,6 @@ import { CREDENCIALES_SOPORTE } from '../../pruebas-api/soporte/base-datos-de-pr
 import { usarEntornoApi } from '../../pruebas-api/soporte/entorno-api.js';
 import { calendarioDeLaDemo } from '../calendario.js';
 import { cargarDemo } from '../carga.js';
-import { armarHoja } from '../hoja/hoja.js';
 import { cargarInstalacionDeLaDemo } from '../instalacion.soporte.js';
 import type { ClienteDeDemo, SesionesDeDemo } from '../cliente.js';
 import { comprobarFinca } from './comprobar.js';
@@ -30,19 +29,6 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la carga completa de la finca', 
   it('pasa la comprobación', async () => {
     await expect(comprobarFinca(duena, calendario)).resolves.toEqual([]);
   }, 60_000);
-
-  it('escribe la hoja con las cifras que citan los tres guiones, sin contraseñas', async () => {
-    const hoja = await armarHoja(sesiones, calendario);
-    const citadas = [
-      ...['12 personas', '440 qq', 'Q156.38 el quintal', 'Q175.00 el quintal', 'Ganancia Q8,193.76'],
-      ...['Q7,500.00', '90 cajas: Q4,950.00', 'Q9,900.00', 'Por pagar Q10,000.00', 'Q128.00 al día'],
-      ...['Por cobrar: Q24,560.00', 'El cemento deja Q8,462.18'],
-      ...['IVA por pagar Q2,640.00', 'Retención Q150.00', 'ISR Q2,200.00', 'Diferencia cero', 'Q37,000.00'],
-      ...['`fincacaporal`', '`tiendacajera`', '`oficinaauxiliar`', '| 9–13 |'],
-    ];
-    for (const cifra of citadas) expect(hoja).toContain(cifra);
-    expect(hoja).not.toContain('contrasena-de-la-demo');
-  }, 120_000);
 
   it('con un pago de más, la comprobación falla y dice qué cifra', async () => {
     const oficina = await sesiones.de(OFICINA_DE_LA_FINCA);

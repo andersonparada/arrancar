@@ -28,6 +28,7 @@ export async function balanceAl(cliente: ClienteDeDemo, hasta: string): Promise<
 
 export interface Cuadraturas {
   cuadra: boolean;
+  comparadas: { cuenta: string; auxiliares: string; mayor: string }[];
   diferencias: { cuenta: string; diferencia: string }[];
   sinEnlace: { rol: string; monto: string }[];
   pendientes: { modulo: string; mensaje: string }[];

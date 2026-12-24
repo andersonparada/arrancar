@@ -14,7 +14,7 @@ const LABORES_DEL_TABACO: readonly [hasta: string, labor: string][] = [
   ['9999-12-31', 'Deshije'],
 ];
 /** Las cajas de cada uno de los cuatro cortadores. */
-const CAJAS_POR_CORTADOR = [23, 23, 22, 22] as const;
+export const CAJAS_POR_CORTADOR = [23, 23, 22, 22] as const;
 const HORAS_DE_RIEGO = 8;
 
 export interface TarjetaDelDia {

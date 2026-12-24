@@ -1,6 +1,7 @@
 /** La carga del comercio (DEMO-3): catálogos, saldos iniciales, cuatro meses de hechos y la caja encendida. */
 import type { CalendarioDeLaDemo } from '../calendario.js';
 import { enPaso } from '../paso.js';
+import { dejarListoParaPagar } from '../proveedores.js';
 import { crearCatalogos } from './catalogos.js';
 import { configurarVentas, encenderLaCaja } from './configuracion.js';
 import { EMPRESA_DEL_COMERCIO } from './datos.js';
@@ -32,5 +33,11 @@ export async function cargarComercio(actores: ActoresDelComercio, calendario: Ca
   for (const hecho of historiaDelComercio(plan)) {
     await paso(`hechos del ${hecho.fecha}`, () => hecho.hacer(tienda));
   }
+  // La factura del último mes queda lista: en vivo solo se paga, y el saldo por pagar no cambia.
+  const { dia } = plan;
+  const proveedorId = tienda.terceros.proveedores.mercaderia.id;
+  await paso('factura lista para pagar', () =>
+    dejarListoParaPagar(actores.dueno, { proveedorId, fecha: dia, hasta: dia }),
+  );
   await paso('caja del mostrador', () => encenderLaCaja(actores, tienda));
 }

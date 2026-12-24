@@ -72,6 +72,7 @@ export async function existencias(dueno: ClienteDeDemo, corte: string): Promise<
 export interface DocumentoPorPagar {
   proveedorNombre: string;
   origen: string;
+  estado: string;
   fechaEmision: string;
   total: string;
   retenciones: string;

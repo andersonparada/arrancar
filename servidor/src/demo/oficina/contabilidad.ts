@@ -8,6 +8,13 @@ import { libroDeExcel } from '../excel.js';
 
 const RUTA = '/api/contabilidad';
 
+/** Los nombres que salen bajo las firmas del balance y del estado de resultados. */
+export const FIRMAS_DE_EJEMPLO = {
+  firmaRepresentante: 'Julio Cedral (ejemplo)',
+  firmaContador: 'Berta Platanar (ejemplo)',
+  registroDelContador: '0000 (ejemplo)',
+};
+
 interface Importacion {
   guardado: boolean;
   errores: { fila: number; columna: string | null; mensaje: string }[];
@@ -49,7 +56,10 @@ async function apertura({ contadora, empresa }: Libros): Promise<void> {
 
 export async function iniciarContabilidad(libros: Libros): Promise<void> {
   const { contadora, plan } = libros;
-  await contadora.put(`${RUTA}/inicio`, { fecha: plan.fechaDeInicio, caso: 'desde_la_carga', mascara: '9.9.99.99' });
+  await contadora.put(`${RUTA}/inicio`, {
+    ...{ fecha: plan.fechaDeInicio, caso: 'desde_la_carga', mascara: '9.9.99.99' },
+    ...FIRMAS_DE_EJEMPLO,
+  });
   await importar(contadora, `${RUTA}/cuentas`, await libroDeCuentas());
   await enlazar(libros);
   await apertura(libros);
