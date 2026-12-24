@@ -176,7 +176,7 @@ export interface DiaGuardado {
 }
 
 export type CausaDeRevision =
-  'descanso_o_asueto' | 'horas_sobre_el_maximo' | 'horas_en_labor_peligrosa' | 'extra_con_tarea';
+  'descanso_o_asueto' | 'horas_sobre_el_maximo' | 'horas_en_labor_peligrosa' | 'horas_extra_con_tareas';
 
 export interface PrecioPendiente {
   formaDeLaborId: string;

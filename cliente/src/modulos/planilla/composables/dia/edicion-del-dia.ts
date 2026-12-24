@@ -59,15 +59,31 @@ export function olvidarPartes(dia: DiaEnEdicion, refs: readonly string[]): void 
   }
 }
 
+/** Con «Total del grupo», las cantidades de cada quien salen del reparto: si cambia el total o la gente, ya no valen. */
+function vaciarReparto(tarjeta: TarjetaEnEdicion): void {
+  if (tarjeta.modo !== 'total_del_grupo') return;
+  for (const renglon of tarjeta.renglones) renglon.cantidad = '';
+}
+
 /** Lo que se escribe en la labor misma: dónde, cómo se cuenta y el total. */
-export const escribirEnTarjeta = (
+export function escribirEnTarjeta(
   tarjeta: TarjetaEnEdicion,
   cambios: Partial<Pick<TarjetaEnEdicion, 'dondeTexto' | 'modo' | 'total'>>,
-): void => void Object.assign(tarjeta, cambios);
+): void {
+  const otroTotal = cambios.total !== undefined && cambios.total !== tarjeta.total;
+  Object.assign(tarjeta, cambios);
+  if (otroTotal) vaciarReparto(tarjeta);
+}
 
-export const escribirEnRenglon = (renglon: RenglonEnEdicion, campo: 'cantidad' | 'horas', valor: string): void => {
-  renglon[campo] = valor;
-};
+/** Con otras horas, las partes que se habían elegido esa persona dejan de valer. */
+export function escribirEnRenglon(
+  dia: DiaEnEdicion,
+  renglon: RenglonEnEdicion,
+  cambios: Partial<Pick<RenglonEnEdicion, 'cantidad' | 'horas'>>,
+): void {
+  if (cambios.horas !== undefined && cambios.horas !== renglon.horas) olvidarPartes(dia, [renglon.ref]);
+  Object.assign(renglon, cambios);
+}
 
 export const elegirParte = (renglon: RenglonEnEdicion, parte: number | null): void => void (renglon.parte = parte);
 
@@ -96,6 +112,7 @@ export function tocarEnTarjeta(tarjeta: TarjetaEnEdicion, ref: string, dia?: Dia
   if (dia) olvidarPartes(dia, [ref]);
   const esta = tarjeta.renglones.some((r) => r.ref === ref);
   tarjeta.renglones = esta ? tarjeta.renglones.filter((r) => r.ref !== ref) : [...tarjeta.renglones, renglonNuevo(ref)];
+  vaciarReparto(tarjeta);
 }
 
 export const presentes = (dia: DiaEnEdicion): PersonaDelDiaEnEdicion[] =>
@@ -117,7 +134,10 @@ export const porRepartir = (dia: DiaEnEdicion): PersonaDelDiaEnEdicion[] =>
 
 /** «Todos los que quedan»: quienes vinieron y todavía no tienen ninguna labor. */
 export function agregarLosQueQuedan(dia: DiaEnEdicion, tarjeta: TarjetaEnEdicion): void {
-  tarjeta.renglones.push(...porRepartir(dia).map((p) => renglonNuevo(p.ref)));
+  const quedan = porRepartir(dia);
+  if (!quedan.length) return;
+  tarjeta.renglones.push(...quedan.map((p) => renglonNuevo(p.ref)));
+  vaciarReparto(tarjeta);
 }
 
 /** Quien deja de estar presente sale de las labores y pierde lo que solo aplica a quien vino. */
@@ -128,7 +148,10 @@ export function marcar(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion, situa
   persona.medioDia = false;
   persona.causa = null;
   persona.horasExtra = '';
-  for (const tarjeta of dia.tarjetas) tarjeta.renglones = tarjeta.renglones.filter((r) => r.ref !== persona.ref);
+  for (const tarjeta of tarjetasDe(dia, persona.ref)) {
+    tarjeta.renglones = tarjeta.renglones.filter((r) => r.ref !== persona.ref);
+    vaciarReparto(tarjeta);
+  }
 }
 
 /** «No estaba ese día»: queda sin marcar y no viaja; al corregir, con eso sale del día. */

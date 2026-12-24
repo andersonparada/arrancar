@@ -2,7 +2,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch, type ComputedRef, typ
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
-import { apiDiasDeCuadrilla } from '../../servicios/dias-de-cuadrilla.api';
+import { apiDiasDeCuadrilla, LIMITE_DE_APOYO_MS } from '../../servicios/dias-de-cuadrilla.api';
 import type {
   ConsultaDelDia,
   ContenidoDelDia,
@@ -151,7 +151,8 @@ function usarOferta(estado: EstadoDelDia, escritura: ReturnType<typeof usarEscri
   return {
     ofrecido,
     seguir(): void {
-      estado.dia.value = diaDelBorrador(estado.pantalla.value!, ofrecido.value!.contenido as ContenidoDelDia);
+      const contenido = ofrecido.value!.contenido as ContenidoDelDia;
+      estado.dia.value = diaDelBorrador(estado.pantalla.value!, contenido, estado.guardado?.value);
       resolver();
     },
     async empezarDeNuevo(): Promise<void> {
@@ -181,7 +182,8 @@ export function usarBorradorDelDia(estado: EstadoDelDia) {
     dejar: () => dejarElDia(escritura),
     /** Antes de guardar el día: que un borrador atrasado no vuelva a aparecer después. */
     apagar: async () => {
-      await escritura.guardarAhora();
+      // Con mala señal puede haber varios en fila: el día no espera a todos.
+      await Promise.race([escritura.guardarAhora(), new Promise((listo) => setTimeout(listo, LIMITE_DE_APOYO_MS))]);
       escritura.apagar(true);
     },
     darPorGuardado: () => escritura.partirDeAqui(false),

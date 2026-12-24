@@ -5,6 +5,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import AvisoDeFallo from '../componentes/dia/AvisoDeFallo.vue';
 import CuerpoDelDia from '../componentes/dia/CuerpoDelDia.vue';
+import DiaDeCuadrillaCerrada from '../componentes/dia/DiaDeCuadrillaCerrada.vue';
 import EncabezadoDelDia from '../componentes/dia/EncabezadoDelDia.vue';
 import ResultadoDelDia from '../componentes/dia/ResultadoDelDia.vue';
 import TiraDeLaSemana from '../componentes/dia/TiraDeLaSemana.vue';
@@ -17,6 +18,7 @@ const pantallaDelDia = usarPantallaDelDia();
 const { cuadrillas, cargandoCuadrillas, cuadrillaId, fecha, pantalla, cargando, fallo, envio } = pantallaDelDia;
 const { siguiente, puedeCrearCuadrillas, recargar, encabezadoBloqueado, semana } = pantallaDelDia;
 const { falloCuadrillas, recargarCuadrillas, anulacion, comparacion, recargarEntero } = pantallaDelDia;
+const { diaCerrado, dejarElEnlace } = pantallaDelDia;
 const router = useRouter();
 const textos = VENTANAS_PLANILLA.diaDeCuadrilla;
 const nota = 'rounded-2xl bg-trigo-300/30 p-4 text-sm dark:bg-trigo-500/10';
@@ -33,6 +35,7 @@ const elegirDia = (dia: string) => (dia === fecha.value ? recargarEntero() : (fe
       mensaje="No se pudieron traer las cuadrillas. Revise la señal."
       @reintentar="recargarCuadrillas"
     />
+    <DiaDeCuadrillaCerrada v-else-if="diaCerrado" :dia="diaCerrado" @otro="dejarElEnlace" />
     <EstadoVacio
       v-else-if="!cuadrillas.length"
       :icono="UsersRound"

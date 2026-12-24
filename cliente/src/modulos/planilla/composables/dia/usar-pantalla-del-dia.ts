@@ -35,13 +35,14 @@ function usarResumen(base: Base, envio: ReturnType<typeof usarEnvioDelDia>) {
   return { barra, siguiente };
 }
 
-/** Un enlace desde los pendientes (`?dia=…`) abre ese día: su cuadrilla y su fecha. */
-function abrirElEnlazado({ cuadrillaId, fecha }: Base): void {
+/** Un enlace desde los pendientes (`?dia=…`) abre ese día: su cuadrilla, su finca y su fecha. */
+function abrirElEnlazado({ cuadrillaId, fecha, enlazado }: Base): void {
   const diaId = useRoute()?.query.dia;
   if (typeof diaId !== 'string') return;
   apiDiasDeCuadrilla
     .obtener(diaId)
     .then((dia) => {
+      enlazado.value = dia;
       cuadrillaId.value = dia.cuadrillaId;
       fecha.value = dia.fecha;
     })

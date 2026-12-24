@@ -27,6 +27,16 @@ const porRevisar: PorAtender = {
   horas: '2.00',
 };
 
+/** Las causas como las declara el servidor, leídas de su código: si allá cambia un nombre, esta prueba lo dice. */
+const DEL_SERVIDOR = import.meta.glob<string>(
+  '../../../../../../servidor/src/modulos/planilla/dominio/dias-de-cuadrilla/datos-del-dia.ts',
+  { query: '?raw', import: 'default', eager: true },
+);
+const causasDelServidor = () => {
+  const lista = /CAUSAS_DE_REVISION = \[([^\]]*)\]/.exec(Object.values(DEL_SERVIDOR)[0]!)![1]!;
+  return [...lista.matchAll(/'([a-z_]+)'/g)].map(([, causa]) => causa as PorAtender['causa']);
+};
+
 beforeEach(() => setActivePinia(createPinia()));
 
 describe('los pendientes del día', () => {
@@ -46,6 +56,18 @@ describe('los pendientes del día', () => {
   it('dice qué hay que hacer', () => {
     expect(queHayQueHacer(porRevisar)).toBe('2 h pasan del máximo del día');
     expect(queHayQueHacer({ ...porRevisar, tipo: 'sin_labor' })).toBe('vino y quedó sin labor');
+  });
+
+  it('dice cada una de las causas que manda el servidor, y no se rompe con una nueva', () => {
+    const de = (causa: PorAtender['causa']) => queHayQueHacer({ ...porRevisar, causa });
+
+    expect(causasDelServidor().map(de)).toEqual([
+      'trabajó en día de descanso o asueto',
+      '2 h pasan del máximo del día',
+      '2 h extra en una labor peligrosa',
+      '2 h extra el mismo día de una tarea',
+    ]);
+    expect(de('otra' as never)).toBe('hay algo por revisar');
   });
 });
 

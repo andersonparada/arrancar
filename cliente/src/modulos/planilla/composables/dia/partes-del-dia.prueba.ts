@@ -40,7 +40,7 @@ describe('las partes del día que se ofrecen', () => {
 
   it('las horas ocupan su parte: con 4 de 8 horas ya no cabe el día entero en otra', () => {
     const { dia, de } = conLabores(RIEGO, CORTE);
-    edicion.escribirEnRenglon(dia.tarjetas[0]!.renglones[0]!, 'horas', '4');
+    edicion.escribirEnRenglon(dia, dia.tarjetas[0]!.renglones[0]!, { horas: '4' });
 
     expect(de(0)).toEqual([]);
     expect(de(1)).toEqual(['Medio día', 'Un rato']);

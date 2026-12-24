@@ -50,7 +50,7 @@ function siguiente(desde: HTMLElement): void {
         :partes="renglonDe(persona.ref) && !persona.candado ? partesDe(persona) : []"
         @parte="edicion.elegirParte(renglonDe(persona.ref)!, $event)"
         @tocar="edicion.tocarEnTarjeta(tarjeta, persona.ref, dia)"
-        @escribir="(campo, valor) => edicion.escribirEnRenglon(renglonDe(persona.ref)!, campo, valor)"
+        @escribir="(campo, valor) => edicion.escribirEnRenglon(dia, renglonDe(persona.ref)!, { [campo]: valor })"
         @siguiente="siguiente"
       />
     </ul>

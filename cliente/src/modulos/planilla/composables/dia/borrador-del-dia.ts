@@ -1,5 +1,7 @@
 import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
 import { personaNueva } from '../trabajadores/edicion-de-alta-rapida';
+import { conCausaComun } from './causa-comun';
+import { diaGuardadoEnEdicion, formasDelDia } from './dia-guardado';
 import {
   diaPropuesto,
   personaSinFicha,
@@ -10,6 +12,7 @@ import {
 } from './edicion-del-dia';
 import { contenidoDelDia, quienesViajan } from './envio-del-dia';
 import { porId, type Formas } from './reglas-del-dia';
+import { sobreLasGuardadas } from './tarjetas-del-borrador';
 
 /** El borrador es lo mismo que se guardaría, pero de una persona nueva solo su nombre (§7.6). */
 export function contenidoDeBorrador(dia: DiaEnEdicion, formas: Formas): api.ContenidoDelDia {
@@ -56,34 +59,42 @@ function tarjetaDelBorrador(tarjeta: api.TarjetaDelEnvio, clave: number): Tarjet
   };
 }
 
-/** La causa más repetida vuelve a ser la de todos, para que se vea marcada y se pueda cambiar de un toque. */
-export function conCausaComun(dia: DiaEnEdicion): DiaEnEdicion {
-  const causas = dia.personas.flatMap((p) => p.causa ?? []);
-  const veces = (causa: api.CausaDelDiaIncompleto) => causas.filter((c) => c === causa).length;
-  const causaComun = [...causas].sort((a, b) => veces(b) - veces(a))[0] ?? null;
-  const personas = dia.personas.map((p) => (p.causa === causaComun ? { ...p, causa: null } : p));
-  return { ...dia, causaComun, personas };
+/** Sobre qué se vuelve a armar: el día guardado si se está corrigiendo (todos sin marcar, salvo lo bloqueado) o nada. */
+function baseDelDia(pantalla: api.PantallaDelDia, guardado: api.DiaGuardado | null): DiaEnEdicion {
+  const base = guardado ? diaGuardadoEnEdicion(pantalla, guardado) : diaPropuesto({ ...pantalla, tarjetas: [] });
+  const personas = base.personas.map((p) =>
+    p.candado === null ? { ...p, situacion: null } : { ...p, causa: p.causa ?? base.causaComun },
+  );
+  return { ...base, personas };
+}
+
+function personasDelBorrador(base: DiaEnEdicion, contenido: api.ContenidoDelDia, horas: number) {
+  const lista = new Map<string, PersonaDelDiaEnEdicion>(base.personas.map((p) => [p.ref, p]));
+  for (const persona of contenido.personas) {
+    const actual = lista.get(persona.ref);
+    if (persona.personaNueva) lista.set(persona.ref, nuevaDelBorrador(persona, horas));
+    else if (actual && actual.candado === null) lista.set(persona.ref, anotada(persona, actual));
+  }
+  return lista;
 }
 
 /**
  * Vuelve a armar el día desde un borrador sobre lo que trae la pantalla (el servidor incluye en la lista a quien el
- * borrador traía). Las labores cuya forma ya no existe se dejan fuera.
+ * borrador traía). En una corrección se arma sobre el día guardado, que puede usar labores hoy inactivas y tener gente ya
+ * en una planilla. Las labores cuya forma ya no existe se dejan fuera.
  */
-export function diaDelBorrador(pantalla: api.PantallaDelDia, contenido: api.ContenidoDelDia): DiaEnEdicion {
-  const propuesto = diaPropuesto({ ...pantalla, tarjetas: [] });
-  const lista = new Map<string, PersonaDelDiaEnEdicion>(
-    propuesto.personas.map((p) => [p.ref, { ...p, situacion: null }]),
-  );
-  const formas = porId(pantalla.formas);
-  const horas = pantalla.personas[0]?.horasDeJornada ?? 8;
-  for (const persona of contenido.personas) {
-    const base = lista.get(persona.ref);
-    if (persona.personaNueva) lista.set(persona.ref, nuevaDelBorrador(persona, horas));
-    else if (base) lista.set(persona.ref, anotada(persona, base));
-  }
-  const tarjetas = contenido.tarjetas
+export function diaDelBorrador(
+  pantalla: api.PantallaDelDia,
+  contenido: api.ContenidoDelDia,
+  guardado: api.DiaGuardado | null = null,
+): DiaEnEdicion {
+  const base = baseDelDia(pantalla, guardado);
+  const lista = personasDelBorrador(base, contenido, pantalla.personas[0]?.horasDeJornada ?? 8);
+  const formas = porId(formasDelDia(pantalla, guardado));
+  const escritas = contenido.tarjetas
     .filter((t) => formas.has(t.formaDeLaborId))
     .map((t, i) => tarjetaDelBorrador({ ...t, renglones: t.renglones.filter((r) => lista.has(r.persona)) }, i + 1));
+  const tarjetas = guardado ? sobreLasGuardadas(escritas, base) : escritas;
   const { nadieTrabajo } = contenido;
-  return conCausaComun({ ...propuesto, nadieTrabajo, personas: [...lista.values()], tarjetas });
+  return conCausaComun({ ...base, causaComun: null, nadieTrabajo, personas: [...lista.values()], tarjetas });
 }

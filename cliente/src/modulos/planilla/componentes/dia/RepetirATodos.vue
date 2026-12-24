@@ -2,13 +2,13 @@
 import { computed, ref } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import { escribirEnRenglon, type TarjetaEnEdicion } from '../../composables/dia/edicion-del-dia';
+import { escribirEnRenglon, type DiaEnEdicion, type TarjetaEnEdicion } from '../../composables/dia/edicion-del-dia';
 import { comoNumero } from '../../composables/dia/numeros-del-dia';
 import { resultadoDeRepetir } from '../../composables/dia/textos-del-dia';
 import type { FormaDeLaPantalla } from '../../servicios/dias-de-cuadrilla.tipos';
 
 /** «Misma cantidad a todos» o «Mismas horas a todos», diciendo el resultado antes de aplicarlo. */
-const props = defineProps<{ tarjeta: TarjetaEnEdicion; forma: FormaDeLaPantalla }>();
+const props = defineProps<{ tarjeta: TarjetaEnEdicion; dia: DiaEnEdicion; forma: FormaDeLaPantalla }>();
 const texto = ref('');
 const porHora = computed(() => props.forma.forma === 'hora');
 const resultado = computed(() =>
@@ -22,7 +22,7 @@ const escrito = computed({
 function aplicar(): void {
   if (comoNumero(texto.value) === null) return;
   const campo = porHora.value ? 'horas' : 'cantidad';
-  for (const renglon of props.tarjeta.renglones) escribirEnRenglon(renglon, campo, texto.value.trim());
+  for (const renglon of props.tarjeta.renglones) escribirEnRenglon(props.dia, renglon, { [campo]: texto.value.trim() });
   texto.value = '';
 }
 </script>

@@ -1,4 +1,4 @@
-import { computed, ref, watch, type Ref } from 'vue';
+import { computed, ref, shallowRef, watch, type Ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiDiasDeCuadrilla, type CuadrillaParaElDia } from '../../servicios/dias-de-cuadrilla.api';
@@ -17,6 +17,31 @@ const cuadrillaInicial = (lista: CuadrillaParaElDia[]): string | null => {
   return lista.length === 1 ? lista[0]!.id : null;
 };
 
+/** La finca es la de la cuadrilla, salvo en el día abierto desde un enlace: ese se quedó en la finca donde se anotó. */
+function consultaDeLaEleccion(
+  cuadrilla: CuadrillaParaElDia,
+  fecha: string,
+  enlazado: DiaGuardado | null,
+): ConsultaDelDia {
+  const esEl = enlazado?.cuadrillaId === cuadrilla.id && enlazado.fecha === fecha;
+  return { cuadrillaId: cuadrilla.id, localidadId: esEl ? enlazado.localidadId : cuadrilla.localidadId, fecha };
+}
+
+/** El día enlazado de una cuadrilla que ya no se puede elegir (se cerró): solo se puede leer. */
+function usarEnlazado(carga: ReturnType<typeof usarCarga<CuadrillaParaElDia[]>>, cuadrillaId: Ref<string | null>) {
+  const enlazado = shallowRef<DiaGuardado | null>(null);
+  const diaCerrado = computed(() => {
+    const dia = enlazado.value;
+    if (!dia || dia.cuadrillaId !== cuadrillaId.value || carga.cargando.value || carga.fallo.value) return null;
+    return carga.datos.value.some((c) => c.id === dia.cuadrillaId) ? null : dia;
+  });
+  const dejarElEnlace = () => {
+    enlazado.value = null;
+    cuadrillaId.value = cuadrillaInicial(carga.datos.value);
+  };
+  return { enlazado, diaCerrado, dejarElEnlace };
+}
+
 /** Qué se está anotando: la cuadrilla (y con ella la finca) y la fecha. */
 function usarEleccion() {
   const carga = usarCarga(
@@ -28,9 +53,10 @@ function usarEleccion() {
   const fecha = ref(hoyEnIso());
   watch(carga.datos, (lista) => (cuadrillaId.value ??= cuadrillaInicial(lista)));
   const cuadrilla = computed(() => carga.datos.value.find((c) => c.id === cuadrillaId.value) ?? null);
+  const delEnlace = usarEnlazado(carga, cuadrillaId);
   const consulta = computed<ConsultaDelDia | null>(() =>
     cuadrilla.value && fecha.value
-      ? { cuadrillaId: cuadrilla.value.id, localidadId: cuadrilla.value.localidadId, fecha: fecha.value }
+      ? consultaDeLaEleccion(cuadrilla.value, fecha.value, delEnlace.enlazado.value)
       : null,
   );
   const volverA = ({ cuadrilla: anterior, fecha: deAntes }: PantallaDelDia) => {
@@ -39,7 +65,7 @@ function usarEleccion() {
   };
   const { datos: cuadrillas, cargando: cargandoCuadrillas, fallo: falloCuadrillas, cargar: recargarCuadrillas } = carga;
   const deLaCarga = { cuadrillas, cargandoCuadrillas, falloCuadrillas, recargarCuadrillas };
-  return { ...deLaCarga, cuadrillaId, fecha, cuadrilla, consulta, volverA };
+  return { ...deLaCarga, ...delEnlace, cuadrillaId, fecha, cuadrilla, consulta, volverA };
 }
 
 interface Destino {

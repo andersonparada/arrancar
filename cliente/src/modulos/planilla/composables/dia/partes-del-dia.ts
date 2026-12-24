@@ -7,7 +7,7 @@ import type { FormaDePago } from '../../servicios/dias-de-cuadrilla.tipos';
  * Qué partes del día se le pueden dar a alguien en una labor (§6.2), para ofrecer solo las que el servidor aceptará. Es la
  * misma cuenta de `partirElDia` del servidor, en diezmilésimas; quien decide sigue siendo él.
  */
-const DIA = 10_000;
+export const DIA = 10_000;
 const MEDIO = DIA / 2;
 
 export const NOMBRES_DE_PARTE = [
@@ -37,21 +37,29 @@ function ocupadoPorHoras(renglones: readonly Renglon[], jornada: number): number
 }
 
 /** Lo que recibe cada renglón de una forma: lo elegido o, sin elegir, partes iguales de lo que quede. */
-function repartir(renglones: readonly Renglon[], total: number): number[] {
-  const libres = renglones.filter((r) => r.parte === null).length;
-  const cada = Math.floor(Math.max(0, total - sumar(renglones.map((r) => r.parte ?? 0))) / (libres || 1));
-  return renglones.map((r) => r.parte ?? cada);
+function repartir(partes: readonly (number | null)[], total: number): number[] {
+  const libres = partes.filter((p) => p === null).length;
+  const queda = Math.max(0, total - sumar(partes.map((p) => p ?? 0)));
+  const cada = Math.floor(queda / (libres || 1));
+  const ultima = partes.lastIndexOf(null);
+  return partes.map((p, i) => p ?? (i === ultima ? queda - cada * (libres - 1) : cada));
+}
+
+/**
+ * Lo que reciben, de lo que dejan las horas, los renglones por día y después los de tarea: la misma cuenta de
+ * `partirElDia` del servidor. Nulo: sin parte elegida.
+ */
+export function repartoDelResto(dias: readonly (number | null)[], tareas: readonly (number | null)[], queda: number) {
+  const paraDias = tareas.length ? Math.floor(Math.min(MEDIO, queda) / MEDIO) * MEDIO : queda;
+  const deDias = repartir(dias, paraDias);
+  return [...deDias, ...repartir(tareas, queda - sumar(deDias))];
 }
 
 function seAcepta(renglones: readonly Renglon[], jornada: number, medioDia: boolean): boolean {
   const total = trabajada(renglones, jornada, medioDia);
   const porHoras = ocupadoPorHoras(renglones, jornada);
-  const dias = renglones.filter((r) => r.forma === 'dia');
-  const tareas = renglones.filter((r) => r.forma === 'destajo');
-  const paraDias = tareas.length ? Math.floor(Math.min(MEDIO, total - porHoras) / MEDIO) * MEDIO : total - porHoras;
-  const deDias = repartir(dias, paraDias);
-  const deTareas = repartir(tareas, total - porHoras - sumar(deDias));
-  const partes = [...deDias, ...deTareas];
+  const elegidas = (forma: FormaDePago) => renglones.filter((r) => r.forma === forma).map((r) => r.parte);
+  const partes = repartoDelResto(elegidas('dia'), elegidas('destajo'), total - porHoras);
   return partes.every((p) => p > 0) && porHoras + sumar(partes) <= total;
 }
 

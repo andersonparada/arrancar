@@ -1,7 +1,8 @@
 import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import { conCausaComun } from './borrador-del-dia';
+import { conCausaComun } from './causa-comun';
 import * as edicion from './edicion-del-dia';
+import { partesElegidas } from './partes-guardadas';
 
 const JORNADA_COMUN = 8;
 
@@ -51,41 +52,36 @@ function personasDe(pantalla: api.PantallaDelDia, dia: api.DiaGuardado): edicion
   return [...guardadas, ...demas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 
-function tarjetaGuardada(guardada: api.TarjetaGuardada, clave: number): edicion.TarjetaEnEdicion {
+function tarjetaGuardada(
+  guardada: api.TarjetaGuardada,
+  posicion: number,
+  elegida: ReturnType<typeof partesElegidas>,
+): edicion.TarjetaEnEdicion {
   return {
-    clave,
+    clave: posicion + 1,
     formaDeLaborId: guardada.formaDeLaborId,
     dondeTexto: guardada.dondeTexto ?? '',
     modo: guardada.modoDeCantidad ?? 'por_persona',
     total: guardada.totalDelGrupo ?? '',
     renglones: guardada.renglones.map((r) => ({
       ref: r.persona,
-      parte: Number(r.parte),
-      // Con «Total del grupo», lo de cada quien lo reparte el servidor.
-      cantidad: guardada.modoDeCantidad === 'total_del_grupo' ? '' : (r.cantidad ?? ''),
+      parte: elegida(posicion, r.persona),
+      // Con «Total del grupo» es lo que repartió el servidor: se conserva para pasar a «Cada uno lo suyo» (§6.8).
+      cantidad: r.cantidad ?? '',
       horas: r.horas ?? '',
     })),
   };
 }
 
-/** La parte elegida a mano solo importa en quien está en más de una labor. */
-function sinPartesDeMas(tarjetas: edicion.TarjetaEnEdicion[]): edicion.TarjetaEnEdicion[] {
-  const veces = new Map<string, number>();
-  for (const { ref } of tarjetas.flatMap((t) => t.renglones)) veces.set(ref, (veces.get(ref) ?? 0) + 1);
-  return tarjetas.map((t) => ({
-    ...t,
-    renglones: t.renglones.map((r) => ({ ...r, parte: veces.get(r.ref)! > 1 && r.horas === '' ? r.parte : null })),
-  }));
-}
-
 /** El día guardado, listo para corregirlo con la misma pantalla. */
 export function diaGuardadoEnEdicion(pantalla: api.PantallaDelDia, dia: api.DiaGuardado): edicion.DiaEnEdicion {
-  const tarjetas = [...dia.tarjetas].sort((a, b) => a.orden - b.orden).map((t, i) => tarjetaGuardada(t, i + 1));
+  const guardadas = [...dia.tarjetas].sort((a, b) => a.orden - b.orden);
+  const elegida = partesElegidas(dia, guardadas);
   return conCausaComun({
     nadieTrabajo: dia.nadieTrabajo,
     causaComun: null,
     personas: personasDe(pantalla, dia),
-    tarjetas: sinPartesDeMas(tarjetas),
+    tarjetas: guardadas.map((t, i) => tarjetaGuardada(t, i, elegida)),
   });
 }
 

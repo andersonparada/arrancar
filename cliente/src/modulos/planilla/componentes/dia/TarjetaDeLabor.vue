@@ -49,7 +49,7 @@ const donde = computed({
       </p>
       <fieldset :disabled="bloqueada" class="min-w-0">
         <legend class="sr-only">Cantidades</legend>
-        <CantidadesDeLaLabor :tarjeta="tarjeta" :forma="forma" />
+        <CantidadesDeLaLabor :tarjeta="tarjeta" :dia="dia" :forma="forma" />
       </fieldset>
       <PersonasDeLaLabor :tarjeta="tarjeta" :dia="dia" :formas="formas" />
       <fieldset :disabled="bloqueada" class="min-w-0">

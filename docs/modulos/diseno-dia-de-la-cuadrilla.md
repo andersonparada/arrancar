@@ -1972,12 +1972,19 @@ Decisiones:
 - **Envío:** sin señal o con el servidor caído, «Todavía no se ha guardado» y «Reintentar», con la misma clave. Con el día ya anotado,
   cambiado o la clave repetida, «Abrir y comparar» muestra lo guardado sin borrar lo escrito. Con la sesión vencida se dice la hora
   del último borrador y no se pregunta nada más.
-- **Borrador al corregir:** lleva la versión del día; si el día cambió, el borrador viejo no se ofrece.
+- **Borrador al corregir:** lleva la versión del día; si el día cambió, el borrador viejo no se ofrece. «Seguir» arma lo escrito
+  sobre el día guardado: conserva las labores hoy inactivas y lo de quien ya está en una planilla.
+- **Mala señal:** el envío del día se corta a los 25 s («Todavía no se ha guardado», reintento con la misma clave); el borrador y la
+  pregunta por parecidos, a los 8 s, para no detener el guardado.
+- **Abrir desde los pendientes:** se usa la finca donde se anotó el día; con la cuadrilla cerrada, se lee y se pide reabrirla.
 - **Tira de la semana:** lleno, a medias (algo por completar o atender) o vacío, con forma y texto además del color. Un toque abre el día.
 - **Partes del día:** «Todo el día», «Medio día» y «Un rato» aparecen solo cuando la persona está en dos o más labores que ocupan el día,
   y solo las que el servidor aceptaría (`partes-del-dia.ts`, la misma cuenta que `partirElDia`). Sin elegir, reparte el servidor.
   «Un rato» solo en las de tarea: en las de día depende de los precios, que la pantalla no conoce. Al cambiar de labores se olvida lo
-  elegido.
+  elegido, y también al cambiar sus horas.
+- **Corregir lo repartido:** el servidor no dice qué partes se eligieron a mano; se toman por elegidas las menos posibles con las que
+  su reparto da lo guardado. Las cantidades de un «Total del grupo» se conservan para pasar a «Cada uno lo suyo» y se vacían si cambia
+  el total o la gente.
 - **Persona nueva:** la barra dice qué falta («Carlos: faltan el apellido y el sexo») antes de enviar, y la ficha lleva el nombre escrito.
 - **Personas y renglones viajan siempre por nombre**, para que el reparto de un total no cambie entre guardados.
 - **Pendientes** en la ficha de la planilla (ordinaria, no anulada): los de su período, con «Abrir el día» (`/planilla/dia?dia=`), «Ver su

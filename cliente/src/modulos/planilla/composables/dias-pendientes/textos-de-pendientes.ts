@@ -34,7 +34,7 @@ const CAUSAS: Record<api.CausaDeRevision, (horas: number) => string> = {
   descanso_o_asueto: () => 'trabajó en día de descanso o asueto',
   horas_sobre_el_maximo: (h) => `${h} h pasan del máximo del día`,
   horas_en_labor_peligrosa: (h) => `${h} h extra en una labor peligrosa`,
-  extra_con_tarea: (h) => `${h} h extra el mismo día de una tarea`,
+  horas_extra_con_tareas: (h) => `${h} h extra el mismo día de una tarea`,
 };
 
 const QUE_FALTA = {
@@ -45,7 +45,8 @@ const QUE_FALTA = {
 
 export function queHayQueHacer(pendiente: api.PorAtender): string {
   if (pendiente.tipo !== 'por_revisar') return QUE_FALTA[pendiente.tipo];
-  return CAUSAS[pendiente.causa!](Number(pendiente.horas ?? 0));
+  // El servidor puede traer una causa que esta versión de la pantalla todavía no conoce.
+  return CAUSAS[pendiente.causa!]?.(Number(pendiente.horas ?? 0)) ?? 'hay algo por revisar';
 }
 
 export const tituloDePendiente = (p: api.PorAtender): string => `${p.nombre} · ${diaCorto(p.fecha)} · ${p.cuadrilla}`;
