@@ -6,8 +6,13 @@ import type {
   ObtenerDevolucion,
   ObtenerMediosDeDevolucion,
 } from '../aplicacion/casos-uso/devoluciones/leer-devoluciones.js';
+import type {
+  ArchivarHojaFirmada,
+  EmitirConstanciaDeDevolucion,
+} from '../aplicacion/casos-uso/devoluciones/papeles-de-la-devolucion.js';
 import type { RegistrarDevolucion } from '../aplicacion/casos-uso/devoluciones/registrar-devolucion.js';
 import type {
+  HojaArchivadaSolicitada,
   ListarDevolucionesSolicitado,
   MotivoSolicitado,
   ParamsDeId,
@@ -20,6 +25,8 @@ export interface CasosDeUsoDeDevoluciones {
   medios: ObtenerMediosDeDevolucion;
   registrar: RegistrarDevolucion;
   anular: AnularDevolucion;
+  constancia: EmitirConstanciaDeDevolucion;
+  archivarHoja: ArchivarHojaFirmada;
 }
 
 export class DevolucionesControlador {
@@ -44,5 +51,16 @@ export class DevolucionesControlador {
     this.casosDeUso.anular.ejecutar(operadorDe(solicitud), {
       id: solicitud.params.id,
       motivo: solicitud.body.motivo,
+    });
+
+  constancia = (solicitud: FastifyRequest<{ Params: ParamsDeId }>, respuesta: FastifyReply) => {
+    respuesta.header('Cache-Control', 'private, no-store');
+    return this.casosDeUso.constancia.ejecutar(operadorDe(solicitud), solicitud.params.id);
+  };
+
+  archivarHoja = (solicitud: FastifyRequest<{ Params: ParamsDeId; Body: HojaArchivadaSolicitada }>) =>
+    this.casosDeUso.archivarHoja.ejecutar(operadorDe(solicitud), {
+      id: solicitud.params.id,
+      archivada: solicitud.body.archivada,
     });
 }

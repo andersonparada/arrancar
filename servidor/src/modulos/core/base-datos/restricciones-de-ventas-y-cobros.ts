@@ -3,6 +3,8 @@ import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
 const ANULACION = ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion'];
 const SELLO = ['actualizado_en', 'actualizado_por'];
 
+const MARCAS_DE_PAPELES = ['hoja_archivada_en', 'hoja_archivada_por', 'constancia_emitida_en'];
+
 /**
  * Ventas y cobros (`diseno-ventas-y-caja.md` §9.0, §24.10 y §25): lo que se registra no se borra y casi nada se
  * corrige; las tablas sin restricción (`null`) están clasificadas a propósito. `cajas` no se restringe por columnas:
@@ -160,7 +162,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
   'cuentas_por_cobrar.retenciones_de_venta': { sin: ['delete'], actualizarSolo: ['vigente', ...SELLO] },
   'cuentas_por_cobrar.devoluciones': {
     sin: ['delete'],
-    actualizarSolo: ['movimiento_id', 'hoja_archivada_en', 'hoja_archivada_por', ...ANULACION, ...SELLO],
+    actualizarSolo: ['movimiento_id', ...MARCAS_DE_PAPELES, ...ANULACION, ...SELLO],
   },
   'cuentas_por_cobrar.devoluciones_de_saldo': { sin: ['delete'], actualizarSolo: ['vigente', ...SELLO] },
   'cuentas_por_cobrar.ajustes_de_saldo': { sin: ['delete'], actualizarSolo: [...ANULACION, ...SELLO] },

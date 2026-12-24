@@ -99,6 +99,45 @@ describe('el dueño devuelve sin otra persona', () => {
     });
   });
 
+  it('su constancia lleva lo que se firma, la primera vez como original y luego como reimpresión', async () => {
+    const [{ id }] = (await e.propietario.get(`${RUTA}/devoluciones`)).cuerpo.filas;
+    const primera = await e.propietario.post(`${RUTA}/devoluciones/${id}/constancia`, {});
+    const segunda = await e.propietario.post(`${RUTA}/devoluciones/${id}/constancia`, {});
+
+    expect(primera.estado, JSON.stringify(primera.cuerpo)).toBe(200);
+    expect(primera.cuerpo).toMatchObject({
+      clienteNombre: 'Distribuidora Quiroa',
+      montoEnLetras: 'Diez quetzales con 00/100',
+      nombreDelClienteEsElActual: false,
+      autorizadoPor: 'Dueño cobroscxcdueno',
+      laHizoElDueno: true,
+      anulada: false,
+      reimpresion: false,
+    });
+    expect(segunda.cuerpo.reimpresion).toBe(true);
+  });
+
+  it('la hoja firmada se marca con quién y cuándo, y quitarla deja rastro', async () => {
+    const [{ id }] = (await e.propietario.get(`${RUTA}/devoluciones`)).cuerpo.filas;
+    const marcar = (archivada: boolean) =>
+      e.propietario.put(`${RUTA}/devoluciones/${id}/hoja-archivada`, { archivada });
+    const marcada = await marcar(true);
+    const reporte = await e.propietario.get(`${RUTA}/reportes/cobrado-sin-caja-ni-banco?desde=${HOY}&hasta=${HOY}`);
+    const quitada = await marcar(false);
+    const rastro = await comoPropietario(
+      `select accion from core.auditoria where recurso = 'cuentas-por-cobrar.devoluciones' and registro_id = $1`,
+      [id],
+    );
+
+    expect(marcada.cuerpo, JSON.stringify(marcada.cuerpo)).toMatchObject({
+      hojaArchivadaPorNombre: 'Dueño cobroscxcdueno',
+    });
+    expect(marcada.cuerpo.hojaArchivadaEn).not.toBeNull();
+    expect(reporte.cuerpo.control.sinHojaDelDueno).toEqual({ cantidad: 0, total: '0.00' });
+    expect(quitada.cuerpo.hojaArchivadaEn).toBeNull();
+    expect(rastro).toEqual([{ accion: 'quitar' }]);
+  });
+
   it('retirado el nombramiento, ya no puede', async () => {
     const [{ id }] = (await entorno.soporte.get(rutaDeDuenos())).cuerpo.duenos;
     await entorno.soporte.post(`${rutaDeDuenos()}/${id}/retiro`, { motivo: 'Vendió la finca.' });

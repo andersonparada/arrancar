@@ -22,6 +22,7 @@ export interface DevolucionDto {
   laHizoElDueno: boolean;
   /** La hoja firmada ya se archivó. */
   hojaArchivadaEn: string | null;
+  hojaArchivadaPorNombre: string | null;
   origenes: Array<{ cobroId: string | null; abonoId: string | null; referencia: string; monto: string }>;
 }
 

@@ -63,6 +63,8 @@ const columnasDevoluciones = {
   autorizacionId: uuid(),
   /** El dueño la hizo sin otra persona (CXC-DG §8). */
   laHizoElDueno: boolean().notNull().default(false),
+  /** Cuándo se abrió por primera vez la constancia: las siguientes dicen «Reimpresión». */
+  constanciaEmitidaEn: timestamp({ withTimezone: true }),
   hojaArchivadaEn: timestamp({ withTimezone: true }),
   hojaArchivadaPor: uuid().references(() => usuarios.id),
   movimientoId: uuid(),

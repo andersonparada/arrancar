@@ -8,6 +8,10 @@ import {
   ObtenerDevolucion,
   ObtenerMediosDeDevolucion,
 } from '../aplicacion/casos-uso/devoluciones/leer-devoluciones.js';
+import {
+  ArchivarHojaFirmada,
+  EmitirConstanciaDeDevolucion,
+} from '../aplicacion/casos-uso/devoluciones/papeles-de-la-devolucion.js';
 import { RegistrarDevolucion } from '../aplicacion/casos-uso/devoluciones/registrar-devolucion.js';
 import { DevolucionesControlador } from '../http/devoluciones.controlador.js';
 import { rutasDeDevoluciones } from '../http/devoluciones.rutas.js';
@@ -22,6 +26,7 @@ import { ConsultasDeDevolucionesDrizzle } from '../infraestructura/persistencia/
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
 import { LiberacionesDeSaldoDrizzle } from '../infraestructura/persistencia/liberaciones-de-saldo.drizzle.js';
 import { NumeradorDeDevolucionesDrizzle } from '../infraestructura/persistencia/numerador-de-devoluciones.drizzle.js';
+import { PapelesDeDevolucionesDrizzle } from '../infraestructura/persistencia/papeles-de-devoluciones.drizzle.js';
 import { RepositorioDeDevolucionesDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { SaldosDeCobrosDrizzle } from '../infraestructura/persistencia/saldos-de-cobros.drizzle.js';
@@ -61,6 +66,7 @@ export function dependenciasDeDevolver() {
 /** Raíz de composición de las devoluciones de saldos a favor. */
 export function rutasDeDevolucionesComponidas(): FastifyPluginAsync {
   const dependencias = dependenciasDeDevolver();
+  const papeles = new PapelesDeDevolucionesDrizzle();
   return rutasDeDevoluciones(
     new DevolucionesControlador({
       listar: new ListarDevoluciones(dependencias),
@@ -68,6 +74,8 @@ export function rutasDeDevolucionesComponidas(): FastifyPluginAsync {
       medios: new ObtenerMediosDeDevolucion(dependencias),
       registrar: new RegistrarDevolucion(dependencias),
       anular: new AnularDevolucion(dependencias),
+      constancia: new EmitirConstanciaDeDevolucion({ ...dependencias, papeles }),
+      archivarHoja: new ArchivarHojaFirmada({ ...dependencias, papeles }),
     }),
   );
 }

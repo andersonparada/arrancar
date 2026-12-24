@@ -160,7 +160,8 @@ export class DevolucionesEnMemoria implements RepositorioDeDevoluciones, Consult
     const devolucion = await this.bloquear(id);
     if (!devolucion) return null;
     const detalle = devolucion.origenes.map((origen) => ({ ...origen, referencia: 'RC-000001' }));
-    return { ...devolucion, clienteNombre: 'Cliente de prueba', detalle, motivoDeAnulacion: null };
+    const propios = { detalle, motivoDeAnulacion: null, hojaArchivadaPorNombre: null };
+    return { ...devolucion, clienteNombre: 'Cliente de prueba', ...propios };
   }
 
   async listar(): Promise<{ filas: DevolucionLeida[]; total: number }> {
