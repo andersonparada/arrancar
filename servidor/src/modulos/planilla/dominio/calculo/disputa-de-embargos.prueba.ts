@@ -62,13 +62,19 @@ function contextoDe(
 /** Lo retenido y lo que de ello está en disputa, por orden; `ajustes` son líneas fijadas a mano. */
 function medir(
   descuentos: DescuentoDeCalculo[],
-  { ordenes = [] as OrdenParaMedir[], ajustes = {} as Record<string, number>, margen = MARGEN } = {},
+  {
+    ordenes = [] as OrdenParaMedir[],
+    ajustes = {} as Record<string, number>,
+    margen = MARGEN,
+    parametros = PARAMETROS,
+  } = {},
 ) {
   const contexto = contextoDe(descuentos, ordenes, {
     base: 'literal',
     combinacion: 'adicional',
     fueraDeLoPermitido: false,
   });
+  contexto.entrada.parametros = parametros;
   const fijas = descuentos.flatMap((d) => {
     const monto = ajustes[d.id];
     if (monto === undefined) return [];
@@ -188,5 +194,61 @@ describe('un cambio pendiente que solo toca lo que la orden alcanza', () => {
     const pediria = { ...a, cuota: 600_000, incluyeBonificacion: false };
 
     expect(medir([a], { ordenes: [medida(a, { pediria })], margen })).toEqual({ a: [110_000, 10_000] });
+  });
+});
+
+describe('dudas en varias órdenes: cada solicitud se autoriza sola (§43.5)', () => {
+  const parametros = { ...PARAMETROS, embargoComunMaxPct: '35' };
+  const RECIENTES = '2026-01-01';
+  const VIEJOS = '2020-01-01';
+
+  /** Unos alimentos con atrasos que una solicitud pendiente puede pasar a los `otros`, y por eso de clase. */
+  function conAtrasos(id: string, cambios: { cuota: number; hoy: string; otros: string }) {
+    const { cuota, hoy, otros } = cambios;
+    const dato = alimentos({ id, cuota, fechaDeNotificacion: '2026-01-05', alimentosAtrasadosDesde: hoy });
+    return { dato, dudosa: medida(dato, { otrasFechas: fechasPosibles(['2026-01-05'], [otros]) }) };
+  }
+
+  it('una segunda solicitud, en otra orden, no baja la disputa del común', () => {
+    const cambios = { cuota: 50_000, hoy: VIEJOS, otros: RECIENTES };
+    const [x, y] = [conAtrasos('x', cambios), conAtrasos('y', cambios)];
+    const z = orden('z', '2026-01-10', { cuota: 300_000 });
+    const descuentos = [x.dato, y.dato, z];
+
+    const una = medir(descuentos, { ordenes: [x.dudosa, medida(y.dato), medida(z)], parametros });
+    const dos = medir(descuentos, { ordenes: [x.dudosa, y.dudosa, medida(z)], parametros });
+
+    expect(una['z']).toEqual([250_000, 200_000]);
+    expect(dos['z']).toEqual([250_000, 200_000]);
+  });
+
+  it('una orden queda en alimentos y la otra pasa delante del común', () => {
+    const cambios = { cuota: 100_000, hoy: RECIENTES, otros: VIEJOS };
+    const [p, q] = [conAtrasos('p', cambios), conAtrasos('q', cambios)];
+    const m = orden('m', '2026-01-10', { cuota: 350_000 });
+    const ordenes = [p.dudosa, q.dudosa, medida(m)];
+
+    expect(medir([p.dato, q.dato, m], { ordenes, parametros })['m']).toEqual([100_000, 100_000]);
+  });
+});
+
+describe('el tope de combinaciones', () => {
+  /** Órdenes del mismo día, cada una con un cambio de cuota por autorizar. */
+  function pendientes(cuantas: number) {
+    const descuentos = Array.from({ length: cuantas }, (_, i) => orden(`o${i}`, '2026-01-10', { cuota: 10_000 }));
+    const ordenes = descuentos.map((d) => medida(d, { pediria: { ...d, cuota: 5_000 } }));
+    return medir(descuentos, { ordenes });
+  }
+
+  it('hasta el tope se miden todas', () => {
+    expect(pendientes(6)['o0']).toEqual([10_000, 5_000]);
+  });
+
+  it('pasado el tope no se enumeran y todo lo retenido queda en disputa', () => {
+    const medidas = Object.values(pendientes(24));
+
+    expect(medidas).toHaveLength(24);
+    expect(medidas.every(([monto, enDisputa]) => enDisputa === monto)).toBe(true);
+    expect(medidas.some(([monto]) => monto! > 0)).toBe(true);
   });
 });

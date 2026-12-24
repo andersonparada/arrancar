@@ -1,7 +1,7 @@
 import type { MargenDelRecibo } from './base-de-embargo.js';
 import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import { datosDeLaMedicion, loQuePide, type Medicion } from './datos-de-la-medicion.js';
-import { clasesDe, versionesPosibles, type VersionesDeLasOrdenes } from './dudas-de-la-orden.js';
+import { supuestosPosibles, type Supuesto } from './dudas-de-la-orden.js';
 import { retenerEnOrden } from './embargos.js';
 import type { DescuentoDeCalculo } from './entrada.js';
 import { esAlimentosVigentes, fechaDeLaOrden, porOrdenDeEmbargo } from './orden-de-embargos.js';
@@ -28,52 +28,36 @@ export function ordenesDe({ entrada }: ContextoDeEmbargos): OrdenParaMedir[] {
   return [...leidas, ...[...delRecibo.values()].filter(({ id }) => !yaLeidas.has(id)).map(sinDudas)];
 }
 
-/** La orden puesta en una clase: con o sin atrasos viejos, que es lo que la decide. */
-const enLaClase = (descuento: DescuentoDeCalculo, alimentos: boolean): DescuentoDeCalculo =>
-  esAlimentosVigentes(descuento) === alimentos
-    ? descuento
-    : { ...descuento, alimentosAtrasadosDesde: alimentos ? null : '0001-01-01' };
-
-/** La orden que se mide, la clase en que se supone, la de las que no la tienen clara y los datos de cada una. */
-interface Supuesto {
-  medida: OrdenParaMedir;
-  versiones: VersionesDeLasOrdenes;
-  alimentos: boolean;
-  dudosasEnAlimentos: boolean;
-}
-
-/** ¿`otra` va, o podría ir, delante de la orden que se mide? */
+/** ¿`otra` va, o podría ir, delante de la orden que se mide? Cada una con la forma que le da el supuesto. */
 function podriaIrDelante(
-  otra: { orden: OrdenParaMedir; version: DescuentoDeCalculo; alimentos: boolean },
-  { medida, versiones, alimentos }: Supuesto,
+  otra: { orden: OrdenParaMedir; forma: DescuentoDeCalculo },
+  propia: { orden: OrdenParaMedir; forma: DescuentoDeCalculo },
 ): boolean {
-  if (otra.alimentos !== alimentos) return otra.alimentos;
-  if (otra.orden.sinLugar || medida.sinLugar) return true;
-  return fechaDeLaOrden(otra.version) <= fechaDeLaOrden(versiones.get(medida.descuento.id)!);
+  const alimentos = esAlimentosVigentes(otra.forma);
+  if (alimentos !== esAlimentosVigentes(propia.forma)) return alimentos;
+  if (otra.orden.sinLugar || propia.orden.sinLugar) return true;
+  return fechaDeLaOrden(otra.forma) <= fechaDeLaOrden(propia.forma);
 }
 
-/** Las que van delante, cada una con los datos y en la clase del supuesto, en el orden de los embargos. */
-function lasDeDelante(medicion: Medicion, supuesto: Supuesto): DescuentoDeCalculo[] {
-  const { medida, versiones, dudosasEnAlimentos } = supuesto;
+/** Las que van delante, cada una como la pone el supuesto, en el orden de los embargos. */
+function lasDeDelante(medicion: Medicion, medida: OrdenParaMedir, supuesto: Supuesto): DescuentoDeCalculo[] {
+  const propia = { orden: medida, forma: supuesto.get(medida.descuento.id)! };
   return medicion.ordenes
     .filter((orden) => orden.descuento.id !== medida.descuento.id)
     .flatMap((orden) => {
-      const version = versiones.get(orden.descuento.id)!;
-      const clases = clasesDe(orden);
-      const alimentos = clases.length > 1 ? dudosasEnAlimentos : clases[0]!;
-      const delante = loQuePide(medicion, version) > 0 && podriaIrDelante({ orden, version, alimentos }, supuesto);
-      return delante ? [enLaClase(version, alimentos)] : [];
+      const forma = supuesto.get(orden.descuento.id)!;
+      const delante = loQuePide(medicion, forma) > 0 && podriaIrDelante({ orden, forma }, propia);
+      return delante ? [forma] : [];
     })
     .sort(porOrdenDeEmbargo);
 }
 
 /** Lo que la orden retendría bajo un supuesto, sin mirar lo ajustado a mano. */
-function retendria(medicion: Medicion, supuesto: Supuesto): number {
+function retendria(medicion: Medicion, medida: OrdenParaMedir, supuesto: Supuesto): number {
   const { contexto, margen } = medicion;
-  const { medida, versiones, alimentos } = supuesto;
-  const propia = enLaClase(versiones.get(medida.descuento.id)!, alimentos);
+  const propia = supuesto.get(medida.descuento.id)!;
   if (loQuePide(medicion, propia) === 0) return 0;
-  const delante = lasDeDelante(medicion, supuesto);
+  const delante = lasDeDelante(medicion, medida, supuesto);
   const todas = [...delante, { ...propia, conceptoId: medida.descuento.conceptoId }];
   const { retenido } = retenerEnOrden(contexto, {
     alimentos: todas.filter(esAlimentosVigentes),
@@ -83,16 +67,15 @@ function retendria(medicion: Medicion, supuesto: Supuesto): number {
   return retenido.lineas.find((linea) => linea.descuentoProgramadoId === propia.id)?.monto ?? 0;
 }
 
-/** Lo que la orden retendría seguro: lo menos entre todos los lugares y los datos que le pueden tocar. */
-export function seguroDe(medicion: Medicion, medida: OrdenParaMedir): number {
+/**
+ * Lo que la orden retendría seguro: lo menos entre todos los supuestos. Sin supuestos, porque son demasiados para
+ * medirlos, no hay nada seguro y todo queda en disputa.
+ */
+function seguroDe(medicion: Medicion, medida: OrdenParaMedir, supuestos: readonly Supuesto[] | null): number {
   const { hasta } = medicion.contexto.entrada.periodo;
   if (medida.sinEfectoDesde !== null && hasta >= medida.sinEfectoDesde) return 0;
-  const supuestos = versionesPosibles(medicion.ordenes).flatMap((versiones) =>
-    clasesDe(medida).flatMap((alimentos) =>
-      [true, false].map((dudosasEnAlimentos) => ({ medida, versiones, alimentos, dudosasEnAlimentos })),
-    ),
-  );
-  return Math.min(...supuestos.map((supuesto) => retendria(medicion, supuesto)));
+  if (supuestos === null) return 0;
+  return Math.min(...supuestos.map((supuesto) => retendria(medicion, medida, supuesto)));
 }
 
 /** El concepto de cada orden puede no estar en el catálogo del recibo: la medición no lo usa. */
@@ -121,10 +104,11 @@ export function conLaDisputaMedida(
   if (ordenes.length === 0) return lineas;
   const medicion: Medicion = { contexto, margen, ordenes };
   const datos = datosDeLaMedicion(medicion);
+  const supuestos = supuestosPosibles(ordenes);
   return lineas.map((linea) => {
     const orden = ordenes.find(({ descuento }) => descuento.id === linea.descuentoProgramadoId);
     if (orden === undefined || linea.tipo !== 'descuento') return linea;
-    const enDisputa = Math.max(0, linea.monto - seguroDe(medicion, orden));
+    const enDisputa = Math.max(0, linea.monto - seguroDe(medicion, orden, supuestos));
     return { ...linea, medicionDeEmbargo: { enDisputa, datos } };
   });
 }

@@ -14929,7 +14929,9 @@ El orden de PL-ORD **no cambia**. Una función pura, `dominio/calculo/disputa-de
      pediría también descuenta lo que ya tomó el primer recibo.
    - **Cada solicitud se autoriza sola.** La clase se busca con todas las combinaciones de la recepción (la de hoy, la
      pedida y, sin alta confirmada, el día del registro) por los atrasos (los de hoy y los pedidos): una segunda
-     solicitud no quita la duda que abrió la primera.
+     solicitud no quita la duda que abrió la primera. Vale también **entre órdenes**: cada combinación de lo que piden y de
+     la clase de cada una (una puede cambiar y la otra no). Con más de **64** combinaciones no se enumeran y `seguro` es
+     cero: todo lo retenido queda en disputa.
    - **Dos clases.** Si la fecha en duda puede mover la clase, la orden cuenta en las dos y ella se mide en la peor. No
      pasa solo con `corregir_alimentos_atrasados`: `esAlimentosVigentes` cuenta los seis meses desde la **recepción**, así que
      también con `corregir_recepcion` (se comparan la fecha de antes y la nueva) y con la `alta_anterior` de unos alimentos con
@@ -15646,8 +15648,10 @@ Decisiones al programar:
 
 - `embargos_para_medir` recibe las **personas** y la fecha desde la que se cuenta, no los recibos: al calcular todavía no
   existen. Devuelve qué órdenes cuentan y qué tienen sin confirmar; sus datos los lee la aplicación con su alcance.
-- La orden que se mide toma la menor cifra entre todos los lugares que le pueden tocar. Las que tienen la clase en duda se
-  prueban juntas en alimentos y juntas en comunes, no en cada combinación.
+- La orden que se mide toma la menor cifra entre todos los lugares que le pueden tocar: cada combinación de lo que pide y
+  de la clase de cada orden, porque cada solicitud se autoriza sola. Las combinaciones se arman una vez por recibo y con
+  un tope de 64 (crecen como potencias y el cálculo corre en el hilo que atiende a todas las empresas); pasado el tope,
+  todo lo retenido de la persona queda en disputa. Frena de más, nunca de menos.
 - Terminar por autorizar usa `deja_de_retener_desde` de su resolución (sin ella, la fecha en que se recibió); sin
   resolución, o al anular, todos los períodos.
 - En las líneas ajustadas a mano la disputa es lo fijado menos lo seguro.
