@@ -9776,6 +9776,10 @@ del primer día abierto. La partida no queda antes que la del movimiento. En otr
 línea de `ajustes_de_ejercicios_anteriores` y lo de balance va a su cuenta. El cierre del mes avisa
 (`reclasificaciones_de_ejercicio_anterior`, nivel `aviso`, sin motivo) y el hecho guarda su texto.
 
+**En orden (revisión de CT-ORI-n).** Si un cambio de concepto anterior del mismo movimiento sigue sin hecho, `pendiente` o
+`con_error`, los que llegaron después esperan con `reclasificacion_anterior_por_contabilizar` y se reprocesan en orden de
+llegada. Sin esto, el primero, al reprocesarse al final, movía saldos a un concepto por el que el movimiento ya no pasaba.
+
 **De la revisión de CT-ORI-m.** Cada uno se reprodujo con una prueba antes de corregirlo.
 
 - H11: primero la línea igual en todos los documentos y después el punto 5 (respuesta del contador, en «CT-ORI-m hecho»).

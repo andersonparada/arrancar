@@ -1,68 +1,18 @@
 /** CT-ORI-n, H10: reclasificar un movimiento bancario sale de la cuenta que se usó y no mueve resultados de otro año. */
-import { beforeEach, describe, expect, it } from 'vitest';
-import { armarEscenarioDeHechos, eventoRegistrado } from '../../../pruebas/escenario-de-hechos.soporte.js';
+import { describe, expect, it } from 'vitest';
+import {
+  concepto,
+  cuentas,
+  de,
+  e,
+  enlazarConcepto,
+  reclasificada,
+  registrada,
+  usarEscenarioDeReclasificacion,
+} from '../../../pruebas/escenario-de-reclasificacion.soporte.js';
 import { saldoDe, saldosDe } from '../../../pruebas/saldos-de-partidas.soporte.js';
 
-let e: Awaited<ReturnType<typeof armarEscenarioDeHechos>>;
-/** C1, C2 y D son de resultados; B1, B2, B3 y la de pagos por aplicar, de balance. */
-const cuentas = {} as Record<'c1' | 'c2' | 'd' | 'b1' | 'b2' | 'b3' | 'pagos' | 'ajustes', string>;
-
-const balance = async (codigo: string) => (await e.crearDetalle({ codigo, nombre: `Balance ${codigo}` })).id;
-const resultados = async (codigo: string) =>
-  (
-    await e.crearDetalle({
-      ...{ codigo, nombre: `Gasto ${codigo}`, tipo: 'resultados', rubro: 'otros_gastos' },
-      ...{ claseDeFlujo: 'operacion', naturaleza: 'deudora' },
-    })
-  ).id;
-
-const enlazarConcepto = (conceptoId: string, cuentaId: string) =>
-  e.enlaces.enlazar('concepto_bancario', cuentaId, conceptoId);
-
-beforeEach(async () => {
-  e = await armarEscenarioDeHechos();
-  Object.assign(cuentas, {
-    c1: e.cuentasDeHechos.gasto.id,
-    ajustes: e.cuentasDeHechos.reversa.id,
-    c2: await resultados('2.6'),
-    d: await resultados('2.7'),
-    b1: await balance('1.4'),
-    b2: await balance('1.6'),
-    b3: await balance('1.8'),
-    pagos: await balance('1.9'),
-  });
-  e.enlaces.enlazar('cuenta_bancaria', e.banco.id, 'banco-1');
-  e.enlaces.enlazar('pagos_por_aplicar', cuentas.pagos);
-  e.enlaces.enlazar('ajustes_de_ejercicios_anteriores', cuentas.ajustes);
-  enlazarConcepto('x', cuentas.c1);
-  enlazarConcepto('y', cuentas.d);
-});
-
-const concepto = (conceptoId: string, montoCentavos = 100_000, claveDeSistema: string | null = null) => ({
-  ...{ conceptoId, claveDeSistema, actividadDeFlujo: 'operacion', montoCentavos },
-});
-
-const registrada = (fecha = '2026-03-10', conceptos = [concepto('x')]) =>
-  eventoRegistrado('bancos.movimiento_registrado', {
-    ...{ empresaId: 'e', movimientoId: 'mov-1', cuentaBancariaId: 'banco-1', tipo: 'debito', fecha },
-    montoCentavos: conceptos.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0),
-    ...{ conceptos, marcadoParaCuentasPorPagar: false, interesBrutoCentavos: null, isrRetenidoCentavos: null },
-    ...{ beneficiario: null, numero: 5, chequeId: null, transferenciaId: null },
-  });
-
-const reclasificada = (fecha: string, cambios: Record<string, unknown> = {}) =>
-  eventoRegistrado('bancos.movimiento_reclasificado', {
-    ...{ empresaId: 'e', movimientoId: 'mov-1', cuentaBancariaId: 'banco-1', tipo: 'debito', fecha },
-    ...{ fechaOriginal: '2026-03-10', montoCentavos: 100_000, revertido: false },
-    ...{ conceptosAntes: [concepto('x')], conceptosDespues: [concepto('y')] },
-    ...{ marcadoAntes: false, marcadoDespues: false },
-    ...cambios,
-  });
-
-const de = (antes: string, despues: string) => ({
-  conceptosAntes: [concepto(antes)],
-  conceptosDespues: [concepto(despues)],
-});
+usarEscenarioDeReclasificacion();
 
 const AVISO = 'reclasificacion_de_ejercicio_anterior';
 

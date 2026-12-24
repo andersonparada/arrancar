@@ -102,6 +102,8 @@ export function corrigeSinCambioContable(evento: EventoParaRegla): boolean {
   return sinCambioContable(partidaDelMovimiento(antes, evento.nombre), partidaDelMovimiento(despues, evento.nombre));
 }
 
+export const EVENTO_DE_RECLASIFICACION = 'bancos.movimiento_reclasificado';
+
 /**
  * Cambiar el concepto o el desglose de un movimiento (también marcar o desmarcar una nota): una partida de hoy que pasa
  * el monto de la cuenta de los conceptos viejos a la de los nuevos. Si caen en la misma cuenta, o si el movimiento ya
@@ -110,7 +112,7 @@ export function corrigeSinCambioContable(evento: EventoParaRegla): boolean {
  * decide `ReclasificadorDeMovimiento` (CT-ORI-n).
  */
 export class ReglaDeMovimientoReclasificado implements ReglaDeHecho {
-  readonly nombres = ['bancos.movimiento_reclasificado'] as const;
+  readonly nombres = [EVENTO_DE_RECLASIFICACION] as const;
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     exigirVersionUno(evento);

@@ -45,6 +45,21 @@ export class AltaPorContabilizar extends ReglaDeNegocioInfringida {
   }
 }
 
+/**
+ * Un cambio de concepto llegó mientras otro anterior del mismo movimiento sigue sin contabilizar (CT-ORI-n): contabilizarlo
+ * antes dejaría saldos en conceptos por los que el movimiento ya no pasa. Se reprocesan en el orden en que llegaron.
+ */
+export class ReclasificacionAnteriorPorContabilizar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'reclasificacion_anterior_por_contabilizar';
+
+  constructor() {
+    super(
+      'Este movimiento tiene un cambio de concepto anterior sin contabilizar. Corrija lo que le falta a ese cambio y ' +
+        'vuelva a procesar los pendientes: se contabilizan en el orden en que se hicieron.',
+    );
+  }
+}
+
 /** La liquidación de un retiro con faltante necesita saber si es pérdida o cuenta por cobrar al custodio (CT-0d). */
 export class DestinoDelFaltanteDesconocido extends ReglaDeNegocioInfringida {
   readonly codigo = 'destino_del_faltante_desconocido';

@@ -71,7 +71,10 @@ export class GeneradorDeHecho {
     this.movimientos = new ReclasificadorDeMovimiento(dependencias);
   }
 
-  /** @throws AltaPorContabilizar si una partida solo se arma sobre una vigente y el alta aún no se contabiliza. */
+  /**
+   * @throws AltaPorContabilizar si una partida solo se arma sobre una vigente y el alta aún no se contabiliza;
+   * ReclasificacionAnteriorPorContabilizar si un cambio de concepto anterior del movimiento sigue sin contabilizar.
+   */
   async generar(operador: Operador, pedido: Pedido): Promise<Generado> {
     const completadas = await this.completarTodas(pedido);
     const { planes, omitidas } = completadas;
@@ -114,7 +117,7 @@ export class GeneradorDeHecho {
     if (plan.inversaDe) return this.inversor.completar(plan, hecho);
     if (plan.salidaDePuente) return this.salidas.completar(plan, hecho);
     if (plan.haberDelOrigen) return this.reclasificador.completar(plan, hecho);
-    if (plan.reclasificaElMovimiento) return this.movimientos.completar(plan);
+    if (plan.reclasificaElMovimiento) return this.movimientos.completar(plan, hecho);
     const corregida = await corrector.completar(plan);
     return { partida: await this.cuentasDelOrigen.aplicar(await this.resolutor.completar(corregida, hecho)) };
   }
