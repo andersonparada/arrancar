@@ -8179,7 +8179,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-23 — CU-7h (Cultivos), hallazgos de la revisión:** la parcela de la cosecha se ve al guardar, en la lista y al anular; al anular con renta anotada, quien no ve contratos solo sabe a quién avisar; la renta de silo y grano sale de la regla de CU-5de; la cuenta de la renta al cerrar es solo para quien ve contratos. Paso nuevo CU-8r. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-7h: hallazgos de la revisión».
 - **2026-12-23 — CU-7h (Cultivos), hecho:** la parcela al registrar la cosecha, la renta en porcentaje con la parcela anotada, y costo por unidad y rendimiento por parcela vacíos y marcados si parte de la cosecha no trae parcela. `cultivos.cosechas.pedir_parcela` pasa a cuenta y empresa y es auditada. Migraciones de Cultivos `0075` y `0076`. Falta la revisión de Opus y probar en el navegador. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-7h hecho».
 - **2026-12-23 — Planilla PL-8f-B (candado de descuentos al aprobar).** Dos planillas aprobadas a la vez ya no descuentan dos veces el
-  mismo saldo: la aprobación bloquea los descuentos en orden de id y el control del saldo rige en toda planilla. Migración Planilla `0115`.
+  mismo saldo: la aprobación bloquea los descuentos en orden de id y el control del saldo rige en toda planilla. Migración Planilla `0120`.
 - **2026-12-23 — Planilla PL-8b (control al pagar el finiquito).** No se paga un finiquito con un embargo que no se consideró o que
-  cambió lo que se retiene: se anula la planilla y se calcula otra. No hay forma de saltarlo. Migraciones Planilla `0116` y `0117`. Del
+  cambió lo que se retiene: se anula la planilla y se calcula otra. No hay forma de saltarlo. Migraciones Planilla `0121` y `0122`. Del
   paso PL-8b sigue pendiente pagar las retenciones a terceros. Decisiones en `docs/modulos/diseno-planilla.md`, fila PL-8b.

@@ -147,11 +147,13 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     Menor de CT-LOC: el Haber de `mano_de_obra_por_asignar` en `planilla-lineas.ts` no lleva la localidad (a PL-11b).
     **Unidos en `union-c` (18:15):** **PL-RANGO** (Planilla `0113`), **MOD-VIS-3**, **PL-DIA-11** (Planilla `0114`) y los diseños de **CT-ORI-h** (parte en h1, h2 y h3) y **CU-7h** (se sigue desde `worktree-wf_b1f4f159-003-232`). Planilla en verde: 3,237 pruebas del servidor y 798 del cliente.
     **Nuevo, antes del primer cliente con Planilla: PL-SEPT.** El séptimo todavía se puede pagar dos veces al cambiar de grupo de pago si la semanal no está aprobada, si el cambio cae a media semana o si los grupos empiezan la semana en otro día (`diseno-dia-de-la-cuadrilla.md` §26). El recibo avisa. En la demo no se cambia a nadie de grupo a media semana.
-    **CU-7h programado (2026-12-23)** en `worktree-wf_aee06f1e-e67-3` (incluye la rama `worktree-wf_b1f4f159-003-232` y `union-c`; Cultivos `0073` y `0074`), **sin unir**: falta la revisión de Opus y probar en el navegador.
+    **Unidos en `union-c` (19:12):** ARC-1, PL-DIA-6b, 8a y 8b, CU-7h y PL-8b con PL-8f-B. Migraciones: Planilla hasta la `0122`, Cultivos hasta la `0076`. Falta verlos en el navegador.
+    **PL-DIA-8c, nuevo (sin él, la mano de obra completada sigue «incompleta»):** recalcular el costo estimado al completar un precio, una cantidad o una revisión.
+    **Nuevos, antes del primer cliente con Planilla:** PL-8h (un finiquito por relación, en lote) y PL-10e (rehacer un finiquito con el mes del IGSS presentado); `diseno-planilla.md` §40.
     **LISTA DE LA DEMO, con nombres (2026-12-23, 18:15).** Es la que manda; se tacha aquí:
-    - *Cuadrilla (6):* PL-DIA-6b, 7b, 8a, 8b, 9 y 10 (6a, Planilla `0115`, y 7a, unidos en `union-c` a las 18:30; 6b, 7b, 8a y 8b en marcha, `wf_96c479e7-a86`).
-    - *Antes de cualquier cliente (15):* CXC-3b-R, CXC-3e, CXC-3f, CXC-4d, CXC-4e, CXC-4g, CXC-5d, CXC-6d, SOP-1, ARC-1, CT-ORI-h, CT-ORI-i, PL-8b, PL-8f-B y CU-7h.
-    - **Total: 21.** No cuentan los que solo hacen falta antes del primer cliente **que use** cierta función: VCJ-6b, CXC-5v, CXC-5t, AF-3e, CT-ORI-j, l, m, n, p, q, r, s y t, INV-OBR, INV-5e, INV-5f, CU-5f, CU-5g, CU-5gc, CU-7i, CU-7j, CU-9c, AUD-1b, PL-SEPT, PL-DESC-b, PL-DESC-c y los demás del plan.
+    - *Cuadrilla (4):* PL-DIA-7b (en marcha), 8c, 9 y 10.
+    - *Antes de cualquier cliente (11):* CXC-3b-R (en marcha), CXC-3e, CXC-3f, CXC-4d, CXC-4e, CXC-4g, CXC-5d, CXC-6d, SOP-1, CT-ORI-h (h1 en marcha) y CT-ORI-i.
+    - **Total: 15.** No cuentan los que solo hacen falta antes del primer cliente **que use** cierta función: VCJ-6b, CXC-5v, CXC-5t, AF-3e, CT-ORI-j, l, m, n, p, q, r, s y t, INV-OBR, INV-5e, INV-5f, CU-5f, CU-5g, CU-5gc, CU-7i, CU-7j, CU-9c, AUD-1b, PL-8h, PL-10e, PL-SEPT, PL-DESC-b, PL-DESC-c y los demás del plan.
     - Pregunta al dueño: si la demo espera a los 15 o solo a la cuadrilla y a las empresas de ejemplo.
     **Unidos en `union-c` después (15:25), publicados con la s48:** PL-DIA-2b (Planilla `0106`), PA-DIVa (sin migración), PL-DIA-4 (pantallas de labores y precios), VCJ-6 (Ventas y cobros `0025` a `0027`), CXC-8
     (castigos), CU-AR (Cultivos `0071` y `0072`) y CT-ORI-g (Contabilidad `0031`, Activos fijos `0017` y `0018`). Al unir CT-ORI-g, un solo `GeneradorDeHecho` arma las partidas de cada hecho (absorbió a `PartidasDelHecho`) y
