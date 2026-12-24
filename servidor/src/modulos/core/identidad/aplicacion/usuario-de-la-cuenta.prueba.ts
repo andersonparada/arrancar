@@ -41,4 +41,12 @@ describe('usuarioDeLaCuenta', () => {
 
     await expect(usuarioDeLaCuenta(repositorio, usuarioId, operador)).rejects.toThrow(RecursoNoEncontrado);
   });
+
+  it('reconoce al propio operador aunque su id llegue en mayúsculas', async () => {
+    const repositorio = repositorioCon({ enLaCuenta: true, otrasCuentas: 0 });
+
+    const resultado = await usuarioDeLaCuenta(repositorio, usuarioId.toUpperCase(), { ...operador, usuarioId });
+
+    expect(resultado.pertenencia.esElMismo).toBe(true);
+  });
 });

@@ -4,6 +4,7 @@ import type { Auditoria } from '../../../compartido/aplicacion/auditoria.js';
 import type { ContextoEmpresa } from '../../../compartido/aplicacion/contexto-empresa.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
+import { Identificador } from '../../../compartido/dominio/identificador.js';
 import { ContrasenaActualIncorrecta, ContrasenaRepetida } from '../../dominio/errores.js';
 import type { Usuario } from '../../dominio/usuario.js';
 import { auditarContrasena } from '../auditoria-de-contrasena.js';
@@ -65,8 +66,9 @@ export class CambiarContrasena {
    * @throws ContrasenaRepetida si debía cambiarla y escribe la misma.
    * @throws SoporteSoloRecuperaAlPropietario, ContrasenaDeDuenoSoloSoporte o FaltaElMotivoDelRestablecimiento.
    */
-  async ejecutar(operador: Operador, nueva: NuevaContrasena): Promise<void> {
+  async ejecutar(operador: Operador, pedida: NuevaContrasena): Promise<void> {
     const { unidadDeTrabajo, cifrador, sesiones, empresas } = this.dependencias;
+    const nueva = { ...pedida, usuarioId: Identificador.desde(pedida.usuarioId).valor };
     const hashContrasena = await cifrador.cifrar(nueva.contrasena);
     const esLaPropia = nueva.usuarioId === operador.usuarioId;
     const hashInservible = esLaPropia ? await cifrador.cifrar(randomUUID()) : null;
