@@ -166,7 +166,7 @@ describe('TrasladarActivos', () => {
     const [pedido] = e.separador.pedidos;
     expect(e.separador.pedidos).toHaveLength(1);
     expect(pedido).toMatchObject({ cantidad: 20, causa: 'traslado', fecha: '2027-06-10' });
-    expect(pedido!.motivo).toContain(`${boleta.anioDeNumero}-${String(boleta.numero).padStart(4, '0')}`);
+    expect(pedido!.motivo).toBe('Traslado parcial, boleta 0001');
     const nuevoId = boleta.renglones.find((renglon) => renglon.cantidad === 20)!.activoId;
     expect(nuevoId).not.toBe(grupo.id.valor);
     expect(grupo.instantanea()).toMatchObject({ cantidad: 30, localidadId: null });

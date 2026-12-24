@@ -32,8 +32,9 @@ const bajaParcial = (activoId: string, cantidad: number) => baja(activoId, { can
 const divisionesDe = async (activoId: string): Promise<Array<Record<string, any>>> =>
   (await ficha(cuenta, activoId)).divisiones;
 
-const numeroDe = (cuerpo: { anioDeNumero: number; numero: number }) =>
-  `${cuerpo.anioDeNumero}-${String(cuerpo.numero).padStart(4, '0')}`;
+/** Como sale en los motivos: sin reinicio anual (año 0) va solo el número, nunca «0-0001». */
+const numeroDe = ({ anioDeNumero, numero }: { anioDeNumero: number; numero: number }) =>
+  `${anioDeNumero ? `${anioDeNumero}-` : ''}${String(numero).padStart(4, '0')}`;
 
 beforeAll(async () => {
   cuenta = await darDeAltaCuenta(entorno, {
@@ -61,7 +62,7 @@ describe('trasladar 20 de 50 sillas', () => {
     expect(nuevo).toMatchObject({ cantidad: 20, costo: '6000.00', localidadId: ubicacion.localidadId });
     const [division] = await divisionesDe(sillas);
     expect(division).toMatchObject({ causa: 'traslado', cantidadSeparada: 20, activoNuevoId: renglon!.activoId });
-    expect(division!.motivo).toContain(numeroDe(hecha.cuerpo));
+    expect(division!.motivo).toMatch(new RegExp(` ${numeroDe(hecha.cuerpo)}$`));
     const [filaDeAuditoria] = await auditoriaDe(division!.id, 'ajustar');
     expect(filaDeAuditoria!.anterior).toMatchObject({ cantidad: 50, costo: '15000.00' });
   });
@@ -142,7 +143,7 @@ describe('dar de baja 3 de 30 sillas', () => {
     expect(await ficha(cuenta, creada.cuerpo.activo.id)).toMatchObject({ estado: 'dado_de_baja', cantidad: 3 });
     const [division] = await divisionesDe(sillas);
     expect(division).toMatchObject({ causa: 'baja', cantidadSeparada: 3 });
-    expect(division!.motivo).toContain(numeroDe(creada.cuerpo));
+    expect(division!.motivo).toMatch(new RegExp(` ${numeroDe(creada.cuerpo)}$`));
   });
 
   it('una venta parcial sigue la misma regla', async () => {
