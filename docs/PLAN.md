@@ -8349,3 +8349,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   servidor (en el mismo orden, sin juntar consultas) y ESLint los prohíbe desde ahora; queda Planilla como única
   excepción anotada, porque otro paso trabaja ahí. Con un detector temporal sobre `pg`, las cargas de la demo (finca,
   comercio y oficina) solo lanzan consultas a la vez desde Planilla (`docs/DONDE-QUEDAMOS.md`, PG-9). Sin migración.
+- **2026-12-24 — `bd:levantar` ya no recrea contenedores.** Corrido desde un worktree, Docker veía otra ruta y volvía a crear los dos
+  PostgreSQL; el de pruebas vive en memoria y perdió sus bases a media suite (los datos de desarrollo, en su volumen, no se
+  tocaron). Ahora usa `--no-recreate`: si cambia `infra/docker-compose.dev.yml`, hay que correr antes `npm run bd:detener`.

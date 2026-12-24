@@ -12,7 +12,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "bd:levantar": "docker compose -f infra/docker-compose.dev.yml up -d",
+    "bd:levantar": "docker compose -f infra/docker-compose.dev.yml up -d --no-recreate",
     "bd:detener": "docker compose -f infra/docker-compose.dev.yml down",
     "dev": "npm run bd:levantar && concurrently -k -n api,web -c green,blue \"npm run dev:servidor\" \"npm run dev:cliente\"",
     "dev:servidor": "npm run dev -w servidor",
