@@ -12,7 +12,16 @@ import type { DatosParaLasAltas } from '../../servicios/jornadas.api';
  * Antes de llenar los datos de alguien nuevo: lo que le falta a la cuadrilla y las jornadas anteriores sin repartir.
  * El botón de alta (el `slot`) se ofrece cuando ya se puede seguir.
  */
-const props = defineProps<{ datos: DatosParaLasAltas | null }>();
+/** Lo que aquí se mira; «El día de la cuadrilla» trae esto mismo con su cuadrilla. */
+type DatosDelAviso = Pick<
+  DatosParaLasAltas,
+  | 'cuadrillaId'
+  | 'faltaParaElPlazo'
+  | 'jornadasAnteriores'
+  | 'jornadasAnterioresFueraDeAlcance'
+  | 'altasConJornadasAnteriores'
+>;
+const props = defineProps<{ datos: DatosDelAviso | null }>();
 const emit = defineEmits<{ recargar: [] }>();
 const sesion = usarSesion();
 const { editarCuadrilla } = enlacesDelReparto(sesion.puede);

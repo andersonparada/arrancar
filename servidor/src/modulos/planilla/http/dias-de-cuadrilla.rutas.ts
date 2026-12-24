@@ -33,6 +33,20 @@ function rutasDeLasAltas(app: Aplicacion, controlador: DiasDeCuadrillaControlado
   });
 }
 
+/** Para elegir de qué cuadrilla es el día y para agregar a quien no salió en la propuesta. */
+function rutasDeApoyo(app: Aplicacion, controlador: DiasDeCuadrillaControlador) {
+  app.get(`${RUTA}/cuadrillas`, {
+    schema: { tags: etiquetas },
+    preHandler: anotar(),
+    handler: controlador.cuadrillas,
+  });
+  app.get(`${RUTA}/personas`, {
+    schema: { tags: etiquetas, querystring: esquemas.esquemaConsultaDePersonasDelDia },
+    preHandler: anotar(),
+    handler: controlador.personas,
+  });
+}
+
 function rutasDelBorrador(app: Aplicacion, controlador: DiasDeCuadrillaControlador) {
   app.put(`${RUTA}/borrador`, {
     schema: { tags: etiquetas, body: esquemas.esquemaBorrador },
@@ -104,6 +118,7 @@ export function rutasDiasDeCuadrilla(controlador: DiasDeCuadrillaControlador): F
     });
     rutasDeUnDia(app, controlador);
     rutasDeLaOficina(app, controlador);
+    rutasDeApoyo(app, controlador);
     rutasDelBorrador(app, controlador);
     rutasDeLasAltas(app, controlador);
   };

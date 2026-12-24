@@ -1,10 +1,16 @@
-import { ClipboardCheck, HandCoins, PenLine, Receipt } from 'lucide-vue-next';
+import { CalendarDays, ClipboardCheck, HandCoins, PenLine, Receipt } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import { VENTANAS_PLANILLA } from './textos';
 
 /** Las pantallas de operación: planillas, captura de novedades y asistencia del día (celular). */
 export const RUTAS_DE_OPERACION: RouteRecordRaw[] = [
+  {
+    path: '/planilla/dia',
+    name: 'planilla.dia',
+    component: () => import('./paginas/ElDiaDeLaCuadrilla.vue'),
+    meta: { permiso: 'planilla.dias-de-cuadrilla.crear', titulo: VENTANAS_PLANILLA.diaDeCuadrilla.titulo },
+  },
   {
     path: '/planilla/planillas',
     name: 'planilla.planillas',
@@ -67,6 +73,13 @@ export const RUTAS_DE_OPERACION: RouteRecordRaw[] = [
 ];
 
 export const ENTRADAS_DE_OPERACION: EntradaMenu[] = [
+  {
+    titulo: VENTANAS_PLANILLA.diaDeCuadrilla.titulo,
+    ruta: '/planilla/dia',
+    icono: CalendarDays,
+    seccion: 'operacion',
+    permiso: 'planilla.dias-de-cuadrilla.crear',
+  },
   {
     titulo: VENTANAS_PLANILLA.planillas.titulo,
     ruta: '/planilla/planillas',

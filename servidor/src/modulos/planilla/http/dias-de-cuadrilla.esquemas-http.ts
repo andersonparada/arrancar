@@ -122,9 +122,14 @@ export const esquemaConsultaDeFueraDelDia = z.object({
   fecha: fechaObligatoria(),
 });
 
+export const esquemaConsultaDePersonasDelDia = esquemaConsultaDeLaPantalla.extend({
+  buscar: z.string().trim().max(80).default(''),
+});
+
 export const esquemaDuplicadosDelDia = z.object({ personas: z.array(esquemaPersonaRapida).min(1).max(100) });
 
 export type BorradorSolicitado = z.infer<typeof esquemaBorrador>;
+export type ConsultaDePersonasDelDia = z.infer<typeof esquemaConsultaDePersonasDelDia>;
 export type ConsultaDeFueraDelDia = z.infer<typeof esquemaConsultaDeFueraDelDia>;
 export type DuplicadosDelDia = z.infer<typeof esquemaDuplicadosDelDia>;
 export type DiaSolicitado = z.infer<typeof esquemaDia>;

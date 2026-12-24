@@ -1,0 +1,83 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { ChevronDown } from 'lucide-vue-next';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import { nombreDe, type PersonaDelDiaEnEdicion } from '../../composables/dia/edicion-del-dia';
+import { estadoDe, notaDe } from '../../composables/dia/estado-de-la-persona';
+import { NOMBRES_DE_CAUSA } from '../../composables/dia/textos-del-dia';
+import type { CausaDelDiaIncompleto } from '../../servicios/dias-de-cuadrilla.tipos';
+import HorasExtraDelDia from './HorasExtraDelDia.vue';
+import OpcionesDelDia from './OpcionesDelDia.vue';
+
+/** Una persona: su nombre abre lo que se puede decir de ella ese día. */
+const props = defineProps<{
+  persona: PersonaDelDiaEnEdicion;
+  abierta: boolean;
+  /** Le falta parte del día: se pregunta o se corrige el porqué. */
+  incompleta: boolean;
+  causa: CausaDelDiaIncompleto | null;
+  porHora: boolean;
+  /** Sus labores quizá no se puedan guardar juntas. */
+  aviso?: string | null;
+}>();
+const emit = defineEmits<{
+  abrir: [];
+  eleccion: [valor: 'vino' | 'medio' | 'falto' | 'permiso'];
+  causa: [valor: CausaDelDiaIncompleto];
+  extra: [horas: string];
+  quitar: [];
+}>();
+
+const OPCIONES = { vino: 'Vino', medio: 'Medio día', falto: 'Faltó', permiso: 'Pidió permiso' };
+const estado = computed(() => estadoDe(props.persona, props.incompleta ? props.causa : null));
+const elegida = computed(() => {
+  const { situacion, medioDia } = props.persona;
+  if (situacion === 'presente') return medioDia ? 'medio' : 'vino';
+  return situacion;
+});
+</script>
+
+<template>
+  <li class="rounded-xl bg-white ring-1 ring-tierra-200 dark:bg-tierra-800/60 dark:ring-tierra-700">
+    <button
+      type="button"
+      class="flex min-h-12 w-full items-center gap-2 rounded-xl px-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-campo-500"
+      :aria-expanded="abierta"
+      @click="emit('abrir')"
+    >
+      <span class="min-w-0 flex-1">
+        <span class="block truncate font-medium">{{ nombreDe(persona) }}</span>
+        <span class="block truncate text-xs text-tierra-600 dark:text-tierra-300">{{ notaDe(persona) }}</span>
+      </span>
+      <span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium" :class="estado.clase">
+        {{ estado.texto }}
+      </span>
+      <ChevronDown class="size-4 shrink-0 text-tierra-500" :class="abierta && 'rotate-180'" aria-hidden="true" />
+    </button>
+    <p v-if="aviso" class="mx-3 mb-2 rounded-lg bg-trigo-300/40 p-2 text-xs dark:bg-trigo-500/20">{{ aviso }}</p>
+    <div v-if="abierta" class="space-y-2 px-3 pb-3">
+      <OpcionesDelDia
+        :etiqueta="`¿Vino ${nombreDe(persona)}?`"
+        :opciones="OPCIONES"
+        :elegida="elegida"
+        @elegir="emit('eleccion', $event)"
+      />
+      <template v-if="incompleta">
+        <p class="text-sm">¿Por qué no fue el día entero?</p>
+        <OpcionesDelDia
+          etiqueta="Por qué no fue el día entero"
+          :opciones="NOMBRES_DE_CAUSA"
+          :elegida="causa"
+          @elegir="emit('causa', $event)"
+        />
+      </template>
+      <HorasExtraDelDia
+        v-if="persona.situacion === 'presente' && !porHora"
+        :model-value="persona.horasExtra"
+        :jornada="persona.horasDeJornada"
+        @update:model-value="emit('extra', $event)"
+      />
+      <BotonBase v-if="persona.nueva" variante="fantasma" pequeno @click="emit('quitar')">Quitar de la lista</BotonBase>
+    </div>
+  </li>
+</template>

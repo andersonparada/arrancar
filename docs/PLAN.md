@@ -8128,3 +8128,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la oficina atiende lo que quedó por revisar (como horas extra o pagado aparte) y marca «No se le dio trabajo», que paga el mínimo del día;
   lo no atendido de planillas cerradas sale en la contingencia laboral. Decisiones y pendientes en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.9.
+- **2026-12-23 — Planilla PL-DIA-7a (pantalla «El día de la cuadrilla»).** En celular y escritorio, sin Cultivos: quién vino, por qué fue
+  medio día, horas de más, labores escritas una sola vez, «Total del grupo», sumas, altas de personas nuevas y borrador. Meta de 30
+  personas y 6 labores: unos 20 toques sobre un día propuesto y 60 el primer día, contados sin medir en celular. El servidor gana la lista
+  de cuadrillas y la búsqueda de personas para el día (por revisar por `seguridad`). Corregir, reintento y pendientes son de PL-DIA-7b.
+  Decisiones en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.10.

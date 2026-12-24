@@ -76,6 +76,10 @@ export const VENTANAS_PLANILLA = {
     titulo: 'Novedades de la planilla',
     descripcion: 'Marque los días trabajados y las faltas de cada persona y anote horas extra o unidades.',
   },
+  diaDeCuadrilla: {
+    titulo: 'El día de la cuadrilla',
+    descripcion: 'Quién vino y qué hizo cada quien. Cada labor se escribe una sola vez.',
+  },
   asistenciaDeCuadrilla: {
     titulo: 'Asistencia del día',
     descripcion: 'Anote quién trabajó hoy, medio día o faltó, con un toque por persona.',

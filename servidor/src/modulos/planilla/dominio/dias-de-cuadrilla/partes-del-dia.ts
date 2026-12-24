@@ -15,6 +15,8 @@ export interface RenglonPorPartir {
 }
 
 export interface JornadaDeLaPersona {
+  /** Para decir a quién revisar. */
+  nombre: string;
   /** Centésimas de hora de su jornada ordinaria. */
   jornada: number;
   medioDia: boolean;
@@ -97,7 +99,9 @@ export function partirElDia(renglones: readonly RenglonPorPartir[], datos: Jorna
   if (tareas.length) asignar(partes, renglones, { cuales: tareas, total: trabajada - sumar(partes) });
   const sinLugar = [...dias, ...tareas].some((i) => partes[i] === 0);
   if (sinLugar || sumar(partes) > trabajada) {
-    throw diaInvalido('Las labores anotadas piden más de lo que la persona trabajó ese día.');
+    throw diaInvalido(
+      `Las labores anotadas de ${datos.nombre} piden más de lo que trabajó ese día. Quítelo de una de ellas y avise a la oficina para que la anote.`,
+    );
   }
   return { trabajada, partes, ordinarias, extras };
 }
