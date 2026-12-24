@@ -42,12 +42,19 @@ export class RentasDelCicloEnMemoria implements RentasDelCiclo {
   }
 }
 
+/** El contrato con los días en que manda solo en las parcelas pedidas. */
+export const conCubiertasDe = (contrato: ContratoDeRenta, parcelaIds: readonly string[]): ContratoDeRenta => ({
+  ...contrato,
+  cubiertas: contrato.cubiertas.filter((tramo) => parcelaIds.includes(tramo.parcelaId)),
+});
+
 /** Los contratos de renta de las parcelas del ciclo, fijos por prueba. */
 export class ContratosDeRentaFijos implements ContratosDeRenta {
   contratos: ContratoDeRenta[] = [];
 
-  async obtener(_operador: Operador, contratoId: string) {
-    return this.contratos.find((contrato) => contrato.contratoId === contratoId)!;
+  /** Como el caso de uso real: sin pedir parcelas, no dice en qué días manda en ninguna. */
+  async obtener(_operador: Operador, contratoId: string, parcelaIds: string[] = []) {
+    return conCubiertasDe(this.contratos.find((contrato) => contrato.contratoId === contratoId)!, parcelaIds);
   }
   async enEspecieDeParcelas() {
     return this.contratos;

@@ -33,7 +33,7 @@ interface FilaDeCicloConNombres {
 /** La parte de la fila de un ciclo que pasa tal cual al DTO. */
 function datosDelCiclo({ ciclo, ...nombres }: FilaDeCicloConNombres) {
   const { empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, anuladoEn, anuladoPor, ...datos } = ciclo;
-  const { coproductoAparte, subproductoAparte, sinProduccionEsperada, ...visibles } = datos;
+  const { coproductoAparte, subproductoAparte, sinProduccionEsperada, baseDeLaCosecha, ...visibles } = datos;
   return { ...visibles, ...nombres };
 }
 

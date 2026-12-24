@@ -46,6 +46,10 @@ export interface Cosecha {
   cicloId: string;
   cicloCodigo: string;
   localidadId: string;
+  /** La anotada o, si el ciclo tiene una sola, esa. */
+  parcela: { codigo: string; nombre: string } | null;
+  /** El ciclo tiene varias parcelas y la cosecha no dice de cuál salió. */
+  sinParcelaAnotada: boolean;
   fecha: string;
   bodegaId: string;
   bodegaNombre: string;
@@ -77,6 +81,7 @@ export interface DatosDeProductoCosechado {
 /** Lo que se manda para registrar una cosecha. */
 export interface DatosDeCosecha {
   cicloId: string;
+  parcelaId: string | null;
   fecha: string;
   bodegaId: string;
   observaciones: string | null;

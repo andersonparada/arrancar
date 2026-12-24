@@ -70,7 +70,7 @@ export async function armarRentaAlCerrar(entorno: EntornoApi, usuario: string) {
   async function guardarProductos(cultivoId: string, productos: ProductoDePrueba[]): Promise<void> {
     const respuesta = await propietario.put(`/api/cultivos/cultivos/${cultivoId}/productos`, {
       productos: productos.map(({ codigo, papel = 'principal', destinoId = null, precio = PRECIOS[codigo] }) => ({
-        ...{ articuloId: articulo[codigo], papel, destinoId, cuentaEnProduccion: true },
+        ...{ articuloId: articulo[codigo], papel, destinoId, cuentaEnProduccion: papel !== 'subproducto' },
         precioDeReferencia: precio,
       })),
     });

@@ -12,7 +12,7 @@ import type {
   FiltrosDeCosechasSolicitados,
   ParamsCosecha,
 } from './cosechas.esquemas-http.js';
-import { PERMISO_VER_COSTOS } from './vista-de-costos.js';
+import { PERMISO_VER_COSTOS, puedeVerContratosDe } from './vista-de-costos.js';
 
 export interface CasosDeUsoDeCosechas {
   listar: ListarCosechas;
@@ -21,9 +21,10 @@ export interface CasosDeUsoDeCosechas {
   anular: AnularCosecha;
 }
 
-/** Sin `cultivos.costos.ver` la cosecha sale sin dinero. */
+/** Sin `cultivos.costos.ver` la cosecha sale sin dinero; sin ver contratos, sin hablar de la renta. */
 const vistaDe = (solicitud: FastifyRequest): VistaDeCosechas => ({
   verCostos: contextoDe(solicitud).permisos.has(PERMISO_VER_COSTOS),
+  verContratos: puedeVerContratosDe(solicitud),
 });
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */

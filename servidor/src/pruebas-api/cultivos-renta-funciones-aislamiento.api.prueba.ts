@@ -67,3 +67,16 @@ describe.each(Object.entries(CONSULTAS))('cultivos.%s', (nombre, consulta) => {
     expect(permisos).toEqual({ publico: false, aplicacion: true });
   });
 });
+
+describe('CU-7h: la lectura única de lo cosechado', () => {
+  it('dice la parcela de cada renglón y no queda la otra función', async () => {
+    const filas = await comoAplicacion(r.e.siembras.cuenta, CONSULTAS.renglones_cosechados_del_ciclo());
+    const otras = await comoPropietario(
+      `select proname from pg_proc where proname = 'cosechado_del_articulo_por_parcela'`,
+      [],
+    );
+
+    expect(Object.keys(filas[0] as object).sort()).toEqual(['articulo_id', 'cantidad', 'fecha', 'papel', 'parcela_id']);
+    expect(otras).toEqual([]);
+  });
+});

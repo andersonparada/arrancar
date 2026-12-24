@@ -21,5 +21,6 @@ export function vistaDeCostosDe(solicitud: FastifyRequest): VistaDeCostos {
 
 /** Si puede ver los contratos de Parcelas (los avisos de renta en especie los nombran). */
 export function puedeVerContratosDe(solicitud: FastifyRequest): boolean {
-  return contextoDe(solicitud).permisos.has('parcelas.contratos.ver');
+  const { permisos, modulosActivos } = contextoDe(solicitud);
+  return modulosActivos.has('parcelas') && permisos.has('parcelas.contratos.ver');
 }

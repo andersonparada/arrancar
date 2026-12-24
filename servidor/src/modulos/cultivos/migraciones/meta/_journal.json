@@ -512,6 +512,20 @@
       "when": 1798059816748,
       "tag": "0072_cu_ar_archivo_de_la_perdida",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1798070444506,
+      "tag": "0073_cu7h_base_de_la_cosecha",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798070446374,
+      "tag": "0074_cu7h_cosechado_por_parcela",
+      "breakpoints": true
     }
   ]
 }

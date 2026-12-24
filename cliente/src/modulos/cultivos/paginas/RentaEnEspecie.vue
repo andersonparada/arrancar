@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetasDeContratosEnEspecie from '../componentes/renta/TarjetasDeContratosEnEspecie.vue';
+import VentanaDeCuentaDeRenta from '../componentes/renta/VentanaDeCuentaDeRenta.vue';
 import VentanaDeRentaEnEspecie from '../componentes/renta/VentanaDeRentaEnEspecie.vue';
 import { usarRentaEnEspecie } from '../composables/renta/usar-renta-en-especie';
 import { VENTANAS_CULTIVOS } from '../textos';
@@ -32,6 +33,7 @@ const { tarjetas, cargando, fallo, devengo, recargar } = usarRentaEnEspecie();
       @devengar="devengo.abrir"
       @reintentar="recargar"
     />
+    <VentanaDeCuentaDeRenta :avisos="devengo.cuenta.value" @cerrar="devengo.cerrarCuenta" />
     <VentanaDeRentaEnEspecie
       v-model="devengo.edicion.value"
       :errores="devengo.errores.value"

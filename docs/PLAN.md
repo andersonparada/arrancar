@@ -8152,3 +8152,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y h3, más **CT-ORI-s** (IVA de un mes declarado) y **CT-ORI-t** (compra anulada en un mes posterior), antes del primer cliente; **CT-ORI-p**, **q** y
   **r**, por módulo. Al leer el código se corrigió el caso del cheque anulado sin inverso, que relee el contador. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h: diseño (2026-12-23)».
+- **2026-12-23 — CU-7h (Cultivos), hallazgos de la revisión:** la parcela de la cosecha se ve al guardar, en la lista y al anular; al anular con renta anotada, quien no ve contratos solo sabe a quién avisar; la renta de silo y grano sale de la regla de CU-5de; la cuenta de la renta al cerrar es solo para quien ve contratos. Paso nuevo CU-8r. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-7h: hallazgos de la revisión».

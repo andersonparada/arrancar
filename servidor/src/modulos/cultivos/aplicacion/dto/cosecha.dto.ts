@@ -47,6 +47,10 @@ export interface CosechaDto {
   cicloCodigo: string;
   localidadId: string;
   parcelaId: string | null;
+  /** La parcela que se muestra: la anotada o, si el ciclo tiene una sola, esa. */
+  parcela: { codigo: string; nombre: string } | null;
+  /** El ciclo tiene varias parcelas y la cosecha no dice de cuál salió. */
+  sinParcelaAnotada: boolean;
   fecha: string;
   bodegaId: string;
   bodegaNombre: string;
@@ -98,7 +102,9 @@ export interface FiltrosDeCosechas {
   incluirAnuladas?: boolean;
 }
 
-/** Quién mira: sin `costos.ver` no ve dinero. */
+/** Quién mira: sin `costos.ver` no ve dinero; sin ver contratos, un rechazo no habla de la renta. */
 export interface VistaDeCosechas {
   verCostos: boolean;
+  /** `parcelas.contratos.ver` con Parcelas activo; si falta, no los ve. */
+  verContratos?: boolean;
 }

@@ -3,15 +3,17 @@ import type { PapelDeProducto } from './productos-de-cultivo.js';
 import { aTexto } from './reglas-de-renta-por-cosecha.js';
 import { cantidadEnDiezmilesimas } from './renta-en-especie.js';
 
-/** Lo que las cosechas vigentes de un ciclo anotaron de un artículo en un día, con el papel que guardó el renglón. */
+/** Lo que las cosechas vigentes de un ciclo anotaron de un artículo en un día y una parcela, con su papel. */
 export interface RenglonCosechado {
   articuloId: string;
   papel: PapelDeProducto;
   fecha: string;
+  /** Nula si la cosecha no dice de qué parcela salió. */
+  parcelaId: string | null;
   cantidad: string;
 }
 
-/** Un artículo que el ciclo cosechó: lo de cada día y el papel con que se cosechó. */
+/** Un artículo que el ciclo cosechó: lo de cada día y parcela, y el papel con que se cosechó. */
 export interface ArticuloCosechado {
   papel: PapelDeProducto;
   dias: CosechaDelDia[];
@@ -23,11 +25,16 @@ function papelDe(papeles: readonly PapelDeProducto[]): PapelDeProducto {
   return papeles.every((papel) => papel === 'subproducto') ? 'subproducto' : 'coproducto';
 }
 
-function porDia(renglones: readonly RenglonCosechado[]): CosechaDelDia[] {
-  const dias = new Map<string, bigint>();
-  for (const { fecha, cantidad } of renglones)
-    dias.set(fecha, (dias.get(fecha) ?? 0n) + cantidadEnDiezmilesimas(cantidad));
-  return [...dias].sort(([a], [b]) => a.localeCompare(b)).map(([fecha, total]) => ({ fecha, cantidad: aTexto(total) }));
+function porDiaYParcela(renglones: readonly RenglonCosechado[]): CosechaDelDia[] {
+  const dias = new Map<string, { fecha: string; parcelaId: string | null; total: bigint }>();
+  for (const { fecha, parcelaId, cantidad } of renglones) {
+    const clave = `${fecha} ${parcelaId ?? ''}`;
+    const total = (dias.get(clave)?.total ?? 0n) + cantidadEnDiezmilesimas(cantidad);
+    dias.set(clave, { fecha, parcelaId, total });
+  }
+  return [...dias]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, { fecha, parcelaId, total }]) => ({ fecha, parcelaId, cantidad: aTexto(total) }));
 }
 
 /** Lo cosechado en el ciclo, por artículo: sale de las cosechas y no del catálogo del cultivo de hoy. */
@@ -38,7 +45,7 @@ export function cosechadoPorArticulo(renglones: readonly RenglonCosechado[]): Ma
   return new Map(
     [...porArticulo].map(([articuloId, suyos]) => [
       articuloId,
-      { papel: papelDe(suyos.map(({ papel }) => papel)), dias: porDia(suyos) },
+      { papel: papelDe(suyos.map(({ papel }) => papel)), dias: porDiaYParcela(suyos) },
     ]),
   );
 }
@@ -47,4 +54,17 @@ export function cosechadoPorArticulo(renglones: readonly RenglonCosechado[]): Ma
 export function ultimaCosecha(cosechado: ReadonlyMap<string, ArticuloCosechado>): string | null {
   const fechas = [...cosechado.values()].flatMap(({ dias }) => dias.map(({ fecha }) => fecha));
   return fechas.sort().at(-1) ?? null;
+}
+
+/**
+ * Lo cosechado que dice que hay de qué sacar la renta de un contrato: cualquier artículo menos los subproductos, salvo
+ * que el subproducto sea el del contrato. Solo sirve para saber si hubo algo: mezcla artículos y unidades.
+ */
+export function cosechasQueCuentan(
+  cosechado: ReadonlyMap<string, ArticuloCosechado>,
+  articuloDelContrato: string | null,
+): CosechaDelDia[] {
+  return [...cosechado]
+    .filter(([articuloId, { papel }]) => papel !== 'subproducto' || articuloId === articuloDelContrato)
+    .flatMap(([, { dias }]) => dias);
 }

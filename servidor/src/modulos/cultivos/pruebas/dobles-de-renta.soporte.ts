@@ -54,6 +54,7 @@ export class ConfiguracionDeRentaFija implements ConfiguracionDeRenta {
       articuloDistinto: 'avisar',
       diasParaDevengoAntiguo: 90,
       ajusteAlCerrar: 'automatico',
+      baseDeLaCosecha: 'parcela_anotada',
     },
   ) {}
 
@@ -66,23 +67,14 @@ export class ConfiguracionDeRentaFija implements ConfiguracionDeRenta {
 export class CosechadoFijo implements CosechadoParaRenta {
   constructor(public cosechado: string | null = null) {}
 
-  async hayCosechas(): Promise<boolean> {
-    return this.cosechado !== null;
-  }
-
-  async delArticulo(): Promise<string | null> {
-    return this.cosechado;
-  }
-
-  /** Por omisión todo lo cosechado cae el 15 de septiembre de 2026; una prueba puede fijar los días. */
+  /** Por omisión todo lo cosechado cae el 15 de septiembre de 2026 y sin parcela; una prueba puede fijar los días. */
   dias: CosechaDelDia[] | null = null;
   /** Los días de cada artículo; con esto, lo que no esté no se cosechó. */
   porArticulo: Map<string, CosechaDelDia[]> | null = null;
 
-  async porFecha(entrada?: { articuloId: string }): Promise<CosechaDelDia[]> {
-    if (this.porArticulo) return this.porArticulo.get(entrada?.articuloId ?? '') ?? [];
+  private diasSinArticulo(): CosechaDelDia[] {
     if (this.dias) return this.dias;
-    return this.cosechado === null ? [] : [{ fecha: '2026-09-15', cantidad: this.cosechado }];
+    return this.cosechado === null ? [] : [{ fecha: '2026-09-15', parcelaId: null, cantidad: this.cosechado }];
   }
 
   /** El artículo de lo cosechado cuando no se dice por artículo. */
@@ -91,7 +83,7 @@ export class CosechadoFijo implements CosechadoParaRenta {
   papeles = new Map<string, PapelDeProducto>();
 
   async delCiclo(): Promise<RenglonCosechado[]> {
-    const porArticulo = this.porArticulo ?? new Map([[this.articulo, await this.porFecha()]]);
+    const porArticulo = this.porArticulo ?? new Map([[this.articulo, this.diasSinArticulo()]]);
     return [...porArticulo].flatMap(([articuloId, dias]) =>
       dias.map((dia) => ({ ...dia, articuloId, papel: this.papeles.get(articuloId) ?? 'principal' })),
     );

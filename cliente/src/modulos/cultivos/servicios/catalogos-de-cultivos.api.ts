@@ -31,6 +31,8 @@ export interface CicloCerradoParaSubproducto {
   nombre: string;
   localidadId: string;
   fechaDeCierre: string;
+  /** Para decir de qué parcela salió el subproducto. */
+  parcelas: CicloParaLabor['parcelas'];
 }
 
 /** Los productos del ciclo en curso (de su destino o sin destino), ya sin repetir artículo. */

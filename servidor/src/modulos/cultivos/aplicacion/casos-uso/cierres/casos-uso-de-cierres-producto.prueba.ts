@@ -29,7 +29,7 @@ beforeEach(() => {
   a.rentas.productos.set(cultivoId, [producto(SILO, `${destinoId}-otro`), producto(MAIZ, destinoId)]);
   a.rentas.articulos.set(SILO, { nombre: 'Silo', unidad: 'tonelada' });
   a.rentas.arrendamiento = 'rubro-arrendamiento';
-  a.cosechado.porArticulo = new Map([[MAIZ, [{ fecha: '2026-09-15', cantidad: '50.0000' }]]]);
+  a.cosechado.porArticulo = new Map([[MAIZ, [{ fecha: '2026-09-15', parcelaId: null, cantidad: '50.0000' }]]]);
   a.politica.politicaActual = { ...a.politica.politicaActual, porcentaje: 'estimado_mensual_con_ajuste' };
 });
 
