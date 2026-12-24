@@ -8889,7 +8889,7 @@ tabla de saldo que se pueda desincronizar. Un renglón es `(fecha, concepto, med
 | Concepto | Signo y fecha | Sale de |
 |---|---|---|
 | `recibo` | + en `cobros.fecha` | `cobros` con `forma = 'directo'` y medio efectivo o cheque |
-| `recibo_anulado` | − en `fecha_de_anulacion` o `fecha_de_rechazo` | El mismo recibo. Baja el medio que diga `devuelto_con` (apartado 5); si es nulo, el medio con que entró |
+| `recibo_anulado` | − en `fecha_de_anulacion` o `fecha_de_rechazo` | Todo recibo `directo` que dejó de estar vigente, **entrara como entrara**. Baja el medio que diga `devuelto_con` (apartado 5); si es nulo o «No se cobró», el medio con que entró. Solo cuenta si el que baja es efectivo o cheque: una transferencia devuelta en efectivo resta, igual que sin recibo |
 | `venta` | + en el día del dinero | `pagos_de_venta` de caja `directa` **sin** recibo directo propio (apartado 2) |
 | `venta_anulada` | − en `ventas.fecha_de_anulacion` | El mismo pago, según `devuelto_con` |
 | `devolucion` / `devolucion_anulada` | − en su fecha, + en el día de su anulación (hora de Guatemala) | `devoluciones` con medio `efectivo` |
@@ -9727,6 +9727,9 @@ sobrantes por período y las ventas de contado sin depositar. Migraciones `cuent
 - El reporte no cambió el cuadre de recibos: ahora se llama «Cuadre de los recibos», y «Valores por depositar» sale del
   saldo único, que se muestra aparte y cierra por construcción.
 - El veto de «No se cobró» y la huella de la anulación los calcula el servidor; en las cajas con turno la huella no cambió.
+  «Quien cobró» incluye a quien registró un pago sin recibo (`pagos_de_venta.creado_por`), como al entregar un pedido.
+- `habia_sin_recibo` es un saldo: queda en la base y en la auditoría, no en la respuesta de los depósitos. Pedir la
+  autorización de una corrección exige los dos permisos a quien la pide, porque medirla responde con el tope.
 
 **Pendiente** (del apartado 4, «Reportes», y del 5)
 

@@ -20,7 +20,9 @@ export class AnulacionDirectaDrizzle implements AnulacionDirectaDeVenta {
   async quienesVendieronOCobraron(ventaId: string): Promise<string[]> {
     const { rows } = await transaccionEnCurso().execute<{ id: string }>(sql`
       select vendida_por as id from cuentas_por_cobrar.ventas where id = ${ventaId}
-      union select creado_por from cuentas_por_cobrar.cobros where venta_id = ${ventaId} and creado_por is not null`);
+      union select creado_por from cuentas_por_cobrar.cobros where venta_id = ${ventaId} and creado_por is not null
+      union select creado_por from cuentas_por_cobrar.pagos_de_venta
+        where venta_id = ${ventaId} and creado_por is not null`);
     return rows.map(({ id }) => id);
   }
 

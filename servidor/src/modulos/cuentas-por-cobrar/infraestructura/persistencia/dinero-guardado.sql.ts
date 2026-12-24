@@ -4,7 +4,10 @@ import { cobroContabaAl } from './vigencia-al-corte.sql.js';
 
 const diaDeAnulacion = sql`(d.anulado_en at time zone 'America/Guatemala')::date`;
 
-/** Con qué medio baja un recibo que se anula: lo que se dijo que se regresó; sin decirlo, con el que entró. */
+/**
+ * Con qué medio baja un recibo que se anula: lo que se dijo que se regresó; sin decirlo, con el que entró. No importa el
+ * medio de entrada: una transferencia devuelta en efectivo saca efectivo, igual que la venta sin recibo.
+ */
 const medioDeLaBaja = sql`case coalesce(c.devuelto_con, 'no_se_cobro')
   when 'efectivo' then 'efectivo' when 'mismo_cheque' then 'cheque' when 'no_se_cobro' then c.medio end`;
 
@@ -14,7 +17,7 @@ const recibos = sql`
   union all
   select coalesce(c.fecha_de_anulacion, c.fecha_de_rechazo), 'recibo_anulado', ${medioDeLaBaja}, -c.monto
     from cuentas_por_cobrar.cobros c
-    where c.forma = 'directo' and c.medio in ('efectivo', 'cheque') and c.estado <> 'vigente'`;
+    where c.forma = 'directo' and c.estado <> 'vigente'`;
 
 const devoluciones = sql`
   select d.fecha, 'devolucion', 'efectivo', -d.monto from cuentas_por_cobrar.devoluciones d where d.medio = 'efectivo'
@@ -40,7 +43,7 @@ export const renglonesHasta = (hasta: string): SQL => sql`with renglones(fecha, 
     union all select fecha, concepto, medio, monto
       from cuentas_por_cobrar.ventas_del_dinero_guardado(null, ${hasta}::date)
   ) t(fecha, concepto, medio, monto)
-  where t.medio is not null and t.fecha <= ${hasta}::date
+  where t.medio in ('efectivo', 'cheque') and t.fecha <= ${hasta}::date
 )`;
 
 /** El efectivo de los recibos directos que a esa fecha seguían sin depositar (texto `numeric`). */
