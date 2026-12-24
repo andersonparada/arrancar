@@ -14,18 +14,22 @@ export const aperturaVacia = (): EdicionDeApertura => ({ montos: {}, motivo: '',
 interface Cargo {
   id: string;
   saldo: string;
-  tipo: string;
+  clase: 'formal' | 'control';
 }
 
 export const AVISO_DE_DOS_CLASES =
   'Las facturas y los cargos sin factura van en registros separados. Guarde primero unos y después los otros.';
 
 /** Con qué se cobra cada documento: «Otro cargo» no tiene factura. */
-export const claseDeApertura = (tipo: string): string => (tipo === 'otro_cargo' ? 'Sin factura' : 'Con factura');
+export const claseDeApertura = (clase: Cargo['clase']): string => (clase === 'control' ? 'Sin factura' : 'Con factura');
+
+/** Con la carga abierta, un saldo sin movimientos no se aplica: se corrige en Saldos iniciales. */
+export const seCorrigeEnSuSaldo = (cargo: { tieneMovimientos: boolean }, cargaAbierta: boolean): boolean =>
+  cargaAbierta && !cargo.tieneMovimientos;
 
 /** Verdadero si lo marcado mezcla facturas y cargos sin factura. */
 export function mezclaClases(montos: Record<string, string>, cargos: readonly Cargo[]): boolean {
-  const marcadas = cargos.filter(({ id }) => id in montos).map(({ tipo }) => claseDeApertura(tipo));
+  const marcadas = cargos.filter(({ id }) => id in montos).map(({ clase }) => claseDeApertura(clase));
   return new Set(marcadas).size > 1;
 }
 

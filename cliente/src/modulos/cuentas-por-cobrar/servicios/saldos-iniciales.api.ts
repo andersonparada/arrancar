@@ -1,7 +1,6 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import { intercambioDe } from '@/modulos/core/servicios/intercambio';
-import type { CargoParaCobrar, CobroConDetalle } from './tipos-de-cobros';
-import type { OrigenDeDocumento } from './tipos';
+import type { CobroConDetalle } from './tipos-de-cobros';
 import type {
   ConsultaDeSaldosIniciales,
   CuadreDeSaldosIniciales,
@@ -16,7 +15,16 @@ export type * from './tipos-de-saldos-iniciales';
 const RUTA = '/cuentas-por-cobrar/saldos-iniciales';
 
 /** Un cargo como lo lista el servidor, con de dónde vino. */
-export type CargoConOrigen = CargoParaCobrar & { origen: OrigenDeDocumento };
+/** Un saldo inicial que todavía debe, como lo ofrece la cuenta de apertura. */
+export interface CargoDeApertura {
+  id: string;
+  tipo: string;
+  etiqueta: string;
+  fecha: string;
+  saldo: string;
+  clase: 'formal' | 'control';
+  tieneMovimientos: boolean;
+}
 
 /** La carga inicial de la cartera: saldos iniciales, su cuadre, su Excel y la cuenta de apertura. */
 export class ApiSaldosIniciales {
@@ -41,6 +49,10 @@ export class ApiSaldosIniciales {
 
   eliminar(id: string, motivo: string) {
     return this.http.eliminar(`${RUTA}/${id}`, { motivo });
+  }
+
+  cargosParaApertura(clienteId: string) {
+    return this.http.obtener<CargoDeApertura[]>(`/cuentas-por-cobrar/clientes/${clienteId}/cargos-para-apertura`);
   }
 
   aplicarAApertura(solicitud: SolicitudDeApertura) {

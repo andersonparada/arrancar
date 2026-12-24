@@ -52,6 +52,17 @@ export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
     return fila ? aFila(fila) : null;
   }
 
+  async saldosInicialesConSaldo(clienteId: string): Promise<FilaDeDocumento[]> {
+    const suyos = and(eq(documentos.clienteId, clienteId), eq(documentos.origen, 'saldo_inicial'));
+    const conSaldo = and(eq(documentos.clase, 'cargo'), eq(documentos.estado, 'vigente'), sql`${saldo} > 0`);
+    const filas = await this.seleccionar(and(suyos, conSaldo)).orderBy(
+      asc(documentos.fechaEmision),
+      asc(documentos.creadoEn),
+      asc(documentos.id),
+    );
+    return filas.map(aFila);
+  }
+
   async cargosVigentesDelDocumento(documentoId: string): Promise<FilaDeDocumento[]> {
     const filas = await this.seleccionar(
       and(eq(documentos.documentoId, documentoId), eq(documentos.clase, 'cargo'), eq(documentos.estado, 'vigente')),

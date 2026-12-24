@@ -41,6 +41,8 @@ export interface ConsultasDeDocumentos {
     hoy: string,
   ): Promise<{ filas: FilaDeDocumento[]; total: number }>;
   buscar(id: string): Promise<FilaDeDocumento | null>;
+  /** Todos los saldos iniciales vigentes del cliente que aún deben, del más antiguo al más nuevo, sin tope. */
+  saldosInicialesConSaldo(clienteId: string): Promise<FilaDeDocumento[]>;
   /** Nulo si el documento no nació de un cheque rechazado. */
   origenDeLoDevuelto(documentoId: string): Promise<OrigenDeLoDevuelto | null>;
   /** Los cargos vigentes de ese documento de Libro de ventas, del más antiguo al más nuevo, sin bloquear. */

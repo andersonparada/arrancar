@@ -205,6 +205,10 @@ export class ConsultasEnMemoria implements ConsultasDeDocumentos {
     return { documento, clienteNombre: 'Cliente de prueba', aplicadoCentavos: 0, saldoCentavos };
   }
 
+  async saldosInicialesConSaldo(): Promise<FilaDeDocumento[]> {
+    return [];
+  }
+
   async origenDeLoDevuelto(): Promise<null> {
     return null;
   }
