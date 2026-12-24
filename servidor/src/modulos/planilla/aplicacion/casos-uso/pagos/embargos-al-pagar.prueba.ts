@@ -34,5 +34,6 @@ describe('el control de embargos al pagar', () => {
       codigo: 'finiquito_con_embargo_sin_considerar',
       message: expect.stringContaining('de Juan Pérez que'),
     });
+    await expect(pagar).rejects.toThrow('tampoco a las demás personas');
   });
 });
