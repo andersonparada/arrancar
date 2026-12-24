@@ -24,7 +24,7 @@ export const permisosDeSoporte: PermisosDeSoporte = {
     'planilla.descuentos': ['crear', 'editar', 'anular', 'importar', 'reintegrar', 'pagar_reintegros'],
     'planilla.anticipos': ['pagar', 'abonar', 'condonar'],
     'planilla.embargos': ['autorizar'],
-    'planilla.retenciones': ['solicitar_liberacion'],
+    'planilla.retenciones': ['solicitar_liberacion', 'pagar'],
     'planilla.embarazo-y-lactancia': ['editar'],
     'planilla.cuadrillas': ['editar'],
     'planilla.jornadas-de-cuadrilla': ['crear', 'anular', 'repartir'],

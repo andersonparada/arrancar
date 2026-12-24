@@ -1,10 +1,21 @@
-import type { FastifyRequest } from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { AnotarComprobante } from '../aplicacion/casos-uso/retenciones/anotar-comprobante.js';
 import type { ListarRetencionesPorEntregar } from '../aplicacion/casos-uso/retenciones/listar-retenciones-por-entregar.js';
+import type { ObtenerPagoDeRetencion } from '../aplicacion/casos-uso/retenciones/obtener-pago-de-retencion.js';
+import type { PagarRetencion } from '../aplicacion/casos-uso/retenciones/pagar-retencion.js';
 import { vistaDeDescuentosDe } from './descuentos.controlador.js';
+import type {
+  ComprobanteSolicitado,
+  PagoDeRetencionSolicitado,
+  ParamsDePagoDeRetencion,
+} from './retenciones.esquemas-http.js';
 
 export interface CasosDeUsoDeRetenciones {
   listar: ListarRetencionesPorEntregar;
+  pagar: PagarRetencion;
+  obtener: ObtenerPagoDeRetencion;
+  comprobante: AnotarComprobante;
 }
 
 /** Traduce las peticiones HTTP de las retenciones; no contiene reglas. */
@@ -13,4 +24,25 @@ export class RetencionesControlador {
 
   listar = (solicitud: FastifyRequest) =>
     this.casosDeUso.listar.ejecutar(operadorDe(solicitud), vistaDeDescuentosDe(solicitud));
+
+  pagar = async (solicitud: FastifyRequest<{ Body: PagoDeRetencionSolicitado }>, respuesta: FastifyReply) => {
+    const pago = await this.casosDeUso.pagar.ejecutar(operadorDe(solicitud), {
+      solicitud: solicitud.body,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+    return respuesta.status(201).send(pago);
+  };
+
+  obtener = (solicitud: FastifyRequest<{ Params: ParamsDePagoDeRetencion }>) =>
+    this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), {
+      pagoId: solicitud.params.pagoId,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+
+  comprobante = (solicitud: FastifyRequest<{ Params: ParamsDePagoDeRetencion; Body: ComprobanteSolicitado }>) =>
+    this.casosDeUso.comprobante.ejecutar(operadorDe(solicitud), {
+      pagoId: solicitud.params.pagoId,
+      comprobante: solicitud.body,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
 }

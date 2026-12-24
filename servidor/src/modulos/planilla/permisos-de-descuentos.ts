@@ -36,6 +36,11 @@ export const permisosDeDescuentos: DefinicionPermiso[] = [
       'Ver lo retenido para terceros que está por entregar (sin ver montos no salen cifras y sin ver embargos, los embargos)',
   },
   {
+    clave: 'planilla.retenciones.pagar',
+    descripcion:
+      'Pagar a terceros lo retenido y anotar su comprobante (también pide ver montos y, en embargos, ver embargos)',
+  },
+  {
     clave: 'planilla.retenciones.solicitar_liberacion',
     descripcion:
       'Pedir que se devuelva al trabajador lo retenido de un embargo levantado (también pide ver embargos y ver montos)',

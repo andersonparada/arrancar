@@ -10,6 +10,10 @@ export interface PresentacionDeLaLinea {
   referencia: string | null;
   localidadId: string;
   grupoDePagoId: string;
+  /** El trabajador ya cobró el recibo del que salió. */
+  cobrado: boolean;
+  /** En ese recibo una pensión de alimentos no cupo entera. */
+  alimentosSinCaber: boolean;
 }
 
 export interface RetencionesLeidas {
@@ -29,6 +33,8 @@ export interface LectorDeRetenciones {
 }
 
 export interface PoliticasDeRetenciones {
+  /** `planilla.embargos.separacion_al_pagar = 'avisar'`. */
+  permiteExcepcion(operador: Operador): Promise<boolean>;
   /** `planilla.embargos.freno_por_alimentos_posteriores = 'siempre'`. */
   frenaSiempreLosAlimentos(operador: Operador): Promise<boolean>;
 }

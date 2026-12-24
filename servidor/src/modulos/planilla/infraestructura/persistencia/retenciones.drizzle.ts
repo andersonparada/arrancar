@@ -100,6 +100,8 @@ const presentacionDe = (fila: FilaRetenida) => ({
   referencia: fila.referencia,
   localidadId: fila.localidad_id,
   grupoDePagoId: fila.grupo_de_pago_id,
+  cobrado: fila.cobrado,
+  alimentosSinCaber: fila.alimentos_sin_caber,
 });
 
 async function personasDe(leidas: readonly FilaRetenida[]): Promise<RetencionesDeUnaPersona[]> {

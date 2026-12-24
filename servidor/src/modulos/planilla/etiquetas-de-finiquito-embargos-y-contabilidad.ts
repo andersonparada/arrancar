@@ -29,6 +29,7 @@ export const ETIQUETAS_DE_FINIQUITO_EMBARGOS_Y_CONTABILIDAD: EtiquetasDeConfigur
     segun_la_orden: 'Según lo que diga la orden',
     siempre: 'Siempre',
   },
+  'planilla.embargos.separacion_al_pagar': { bloquear: 'Bloquear', avisar: 'Permitir con motivo' },
   'planilla.embargos.bases_permitidas': {
     literal: 'Base embargable (literal)',
     total_con_piso: 'Sin bajar del salario mínimo',

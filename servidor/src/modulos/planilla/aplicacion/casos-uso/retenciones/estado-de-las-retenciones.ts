@@ -72,7 +72,8 @@ export async function estadoDeLasRetenciones(
   const leidas = await lector.leer({ conEmbargos });
   const siempre = await politicas.frenaSiempreLosAlimentos(operador);
   const sinExcepcion = await aprobaciones.encendidas(operador);
-  const reglas = { siempre, conExcepcion: false };
+  const conExcepcion = !sinExcepcion && (await politicas.permiteExcepcion(operador));
+  const reglas = { siempre, conExcepcion };
   return {
     lineas: leidas.personas.flatMap((persona) => lineasDe(persona, leidas.lineas, reglas)),
     incompleto: faltanLineas(leidas.lineas, leidas.lineasPorBeneficiario),

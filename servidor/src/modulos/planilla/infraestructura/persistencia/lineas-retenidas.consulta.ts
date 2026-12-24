@@ -34,6 +34,8 @@ export type FilaRetenida = {
   referencia: string | null;
   localidad_id: string;
   grupo_de_pago_id: string;
+  cobrado: boolean;
+  alimentos_sin_caber: boolean;
 };
 
 /** Lo pagado con pagos vigentes, sin liberación y con ella. */
@@ -54,7 +56,7 @@ const liberable = sql`left join lateral (
    where a.linea_de_recibo_id = l.id and a.tipo = 'liberar' and a.estado = 'autorizada'
      and planilla.liberacion_sirve(a.id)) lib on true`;
 
-export const consultaDeLineasRetenidas = (): SQL => sql`
+const columnas = sql`
   select l.id, d.id as descuento_id, d.clase, rc.trabajador_id, tt.nombre_mostrar as trabajador_nombre,
          rc.id as recibo_id, p.id as planilla_id, p.tipo as tipo_de_planilla, p.grupo_de_pago_id as grupo_de_la_planilla,
          p.desde::text as desde, p.hasta::text as hasta, rc.periodo_desde::text as periodo_desde,
@@ -65,7 +67,13 @@ export const consultaDeLineasRetenidas = (): SQL => sql`
          lib.monto as liberable, lib.mia as autorizo_la_liberacion,
          planilla.coincidencias_al_pagar(d.id, array[l.id]) as coincidencias,
          l.beneficiario_acreditado_id as beneficiario_id, tb.nombre_mostrar as beneficiario_nombre, o.referencia,
-         l.localidad_id, l.grupo_de_pago_id
+         l.localidad_id, l.grupo_de_pago_id, rc.estado_de_pago <> 'pendiente' as cobrado,
+         exists (select 1 from planilla.lineas_de_recibo x
+                   join planilla.descuentos_programados a on a.id = x.descuento_programado_id
+                  where x.recibo_id = rc.id and a.clase = 'embargo_alimentos' and x.pendiente_no_descontado > 0)
+           as alimentos_sin_caber`;
+
+const origen = sql`
     from planilla.lineas_de_recibo l
     join planilla.recibos rc on rc.id = l.recibo_id and rc.vigente
     join planilla.planillas p on p.id = rc.planilla_id and p.estado in ('aprobada', 'pagada')
@@ -79,3 +87,5 @@ export const consultaDeLineasRetenidas = (): SQL => sql`
     ${liberable}
    where l.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
    order by p.fecha_de_devengo, l.id`;
+
+export const consultaDeLineasRetenidas = (): SQL => sql`${columnas} ${origen}`;

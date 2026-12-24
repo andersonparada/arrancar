@@ -52,6 +52,16 @@ export const configuracionDeEmbargos: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.embargos.separacion_al_pagar',
+    descripcion:
+      'Qué pasa si quien paga lo retenido de un embargo registró la orden, aprobó la planilla o puso a quién se entrega: bloquear o permitirlo con un motivo (avisar).',
+    esquema: z.enum(['bloquear', 'avisar']),
+    predeterminado: 'bloquear',
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.embargos.bases_permitidas',
     descripcion: 'El tope de la instalación: qué valores de la base de los embargos puede elegir una empresa.',
     esquema: z.array(z.enum(BASES)).min(1),
