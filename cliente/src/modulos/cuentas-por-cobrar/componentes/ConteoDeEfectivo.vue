@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { DENOMINACIONES, unidadesDe } from '../composables/edicion-de-arqueo';
@@ -20,12 +20,11 @@ const subtotal = (denominacion: string): string =>
     </p>
     <p v-if="error" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ error }}</p>
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      <CampoTexto
+      <CampoNumero
         v-for="denominacion in DENOMINACIONES"
         :key="denominacion"
         v-model="cantidades[denominacion]"
         :etiqueta="formatearMonto(denominacion)"
-        tipo="number"
         modo-de-entrada="numeric"
         :ayuda="`Suman ${formatearMonto(subtotal(denominacion))}`"
       />

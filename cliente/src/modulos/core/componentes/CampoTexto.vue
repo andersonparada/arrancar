@@ -3,32 +3,16 @@ import { computed, useId } from 'vue';
 import { contadorDeCaracteres } from '../utilidades/contador-de-caracteres';
 import { usarErrorDescartable } from '../composables/usar-formulario';
 import { mensajeDeValidacionNativa } from '../utilidades/validacion-nativa';
+import type { PropsDeCampoDeTexto } from './campo-texto';
 
-const props = defineProps<{
-  etiqueta: string;
-  tipo?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'search' | 'date' | 'month';
-  error?: string;
-  ayuda?: string;
-  requerido?: boolean;
-  placeholder?: string;
-  autocompletar?: string;
-  multilinea?: boolean;
-  /** Desactiva la mayúscula automática y el corrector del teclado (usuarios, códigos). */
-  sinCorreccion?: boolean;
-  soloLectura?: boolean;
-  /** Para números: `any` acepta decimales; sin él, el navegador solo acepta enteros. */
-  paso?: string;
-  /** Teclado que ofrece el celular (p. ej. `decimal` para cantidades escritas como texto). */
-  modoDeEntrada?: 'text' | 'decimal' | 'numeric' | 'search';
-  /** Para fechas: la última que deja elegir el navegador (`AAAA-MM-DD`). */
-  maximo?: string;
-  /** Tope de caracteres que deja escribir el navegador (el servidor lo valida igual). */
-  longitudMaxima?: number;
-  /** Con `contar`, el tope no corta lo escrito: se muestra «n de N caracteres» y el error si se pasa. */
-  contar?: boolean;
-}>();
+const props = defineProps<PropsDeCampoDeTexto>();
 
-const modelo = defineModel<string | number | null>();
+/**
+ * Siempre texto, también con `tipo="number"`: el `v-model` de Vue sobre un `<input type="number">` entregaba un NÚMERO
+ * a un formulario que declara texto, y `.trim()` o `=== ''` fallaban. Por eso el campo se enlaza a mano (`:value` e
+ * `@input`); quien de verdad quiere un número usa `CampoNumero`.
+ */
+const modelo = defineModel<string | null>();
 const id = useId();
 const contador = computed(() =>
   props.contar && props.longitudMaxima ? contadorDeCaracteres(modelo.value, props.longitudMaxima) : null,
@@ -46,7 +30,11 @@ function alInvalidar(evento: Event): void {
     mensajeDeValidacionNativa({ validez: campo.validity, tipo: props.tipo, maximo: props.maximo }),
   );
 }
-const alEscribir = (evento: Event): void => (evento.target as HTMLInputElement).setCustomValidity('');
+function alEscribir(evento: Event): void {
+  const campo = evento.target as HTMLInputElement;
+  campo.setCustomValidity('');
+  modelo.value = campo.value;
+}
 </script>
 
 <template>
@@ -67,7 +55,7 @@ const alEscribir = (evento: Event): void => (evento.target as HTMLInputElement).
     <input
       v-else
       :id="id"
-      v-model="modelo"
+      :value="modelo ?? ''"
       :type="tipo ?? 'text'"
       :step="paso"
       :inputmode="modoDeEntrada"

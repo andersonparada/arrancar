@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import {
@@ -25,27 +26,24 @@ const edicion = defineModel<EdicionDeProductoSanitario>({ required: true });
       :error="errores.tipo"
     />
     <CampoTexto v-model="edicion.principioActivo" etiqueta="Principio activo" :error="errores.principioActivo" />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.diasDeRetiroDeLeche"
       etiqueta="Días de retiro de leche"
       ayuda="Días sin ordeñar para consumo o venta después de aplicarlo. Si no hay retiro, escriba 0."
-      tipo="number"
       requerido
       :error="errores.diasDeRetiroDeLeche"
     />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.diasDeRetiroDeCarne"
       etiqueta="Días de retiro de carne"
       ayuda="Días sin vender ni sacrificar el animal para carne. Si no hay retiro, escriba 0."
-      tipo="number"
       requerido
       :error="errores.diasDeRetiroDeCarne"
     />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.dosisSugerida"
       etiqueta="Dosis sugerida"
       ayuda="Si la escribe, elija también su unidad."
-      tipo="number"
       paso="any"
       :error="errores.dosisSugerida"
     />

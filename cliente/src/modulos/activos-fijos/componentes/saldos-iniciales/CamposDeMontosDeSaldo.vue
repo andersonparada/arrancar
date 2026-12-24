@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
@@ -33,11 +34,10 @@ const edicion = defineModel<EdicionDeSaldoInicial>({ required: true });
           requerido
           :error="errores.depreciacionAcumuladaContable"
         />
-        <CampoTexto
+        <CampoNumero
           v-if="!sinDepreciacion"
           v-model="edicion.vidaUtilRestanteMeses"
           etiqueta="Vida útil restante (meses)"
-          tipo="number"
           ayuda="Si ya se agotó, escriba 0: solo seguirá depreciándose en el libro fiscal."
           :error="errores.vidaUtilRestanteMeses"
         />

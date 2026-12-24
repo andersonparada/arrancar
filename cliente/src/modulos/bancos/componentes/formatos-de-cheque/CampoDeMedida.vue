@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 
 /** Una medida (milímetros o puntos) con decimales: guarda siempre un número; si se borra, queda sin valor y el servidor avisa. */
 defineProps<{ etiqueta: string; ayuda?: string; error?: string }>();
@@ -14,5 +14,5 @@ const texto = computed({
 </script>
 
 <template>
-  <CampoTexto v-model="texto" :etiqueta="etiqueta" tipo="number" paso="any" requerido :ayuda="ayuda" :error="error" />
+  <CampoNumero v-model="texto" :etiqueta="etiqueta" paso="any" requerido :ayuda="ayuda" :error="error" />
 </template>

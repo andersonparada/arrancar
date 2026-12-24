@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import {
@@ -38,24 +39,17 @@ const edicion = defineModel<EdicionDeCultivo>({ required: true });
         {{ ayudaDeTratamiento(edicion.tratamientoDeSiembra) }}
       </p>
     </template>
-    <CampoTexto v-model="edicion.diasDeCiclo" etiqueta="Días de ciclo" tipo="number" :error="errores.diasDeCiclo" />
+    <CampoNumero v-model="edicion.diasDeCiclo" etiqueta="Días de ciclo" :error="errores.diasDeCiclo" />
     <template v-if="llevaTiemposDePlanta(edicion)">
-      <CampoTexto
-        v-model="edicion.mesesDeFormacion"
-        etiqueta="Meses de formación"
-        tipo="number"
-        :error="errores.mesesDeFormacion"
-      />
-      <CampoTexto
+      <CampoNumero v-model="edicion.mesesDeFormacion" etiqueta="Meses de formación" :error="errores.mesesDeFormacion" />
+      <CampoNumero
         v-model="edicion.diasAPrimeraCosecha"
         etiqueta="Días a la primera cosecha"
-        tipo="number"
         :error="errores.diasAPrimeraCosecha"
       />
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.vidaProductivaMeses"
         etiqueta="Vida productiva (meses)"
-        tipo="number"
         :error="errores.vidaProductivaMeses"
       />
     </template>
@@ -64,10 +58,9 @@ const edicion = defineModel<EdicionDeCultivo>({ required: true });
       etiqueta="Unidad del rendimiento"
       :error="errores.unidadDeRendimiento"
     />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.rendimientoEsperado"
       etiqueta="Rendimiento esperado por manzana"
-      tipo="number"
       paso="any"
       :error="errores.rendimientoEsperado"
     />

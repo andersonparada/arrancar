@@ -2,6 +2,7 @@
 import { watch } from 'vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import { OPCIONES_DE_INCISO_FISCAL } from '../../composables/clases/edicion-de-clase';
@@ -36,10 +37,9 @@ const AYUDA_DE_TERRENOS = 'Los terrenos no se deprecian.';
       requerido
       :error="errores.incisoFiscal"
     />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.porcentajeFiscal"
       etiqueta="Porcentaje fiscal anual"
-      tipo="number"
       paso="any"
       requerido
       :solo-lectura="esTerreno(edicion.incisoFiscal)"
@@ -50,18 +50,16 @@ const AYUDA_DE_TERRENOS = 'Los terrenos no se deprecian.';
       "
       :error="errores.porcentajeFiscal"
     />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.vidaUtilContableMeses"
       etiqueta="Vida útil contable (meses)"
-      tipo="number"
       :solo-lectura="esTerreno(edicion.incisoFiscal)"
       ayuda="De 1 a 1200 meses. Si la deja vacía, cada activo indica la suya."
       :error="errores.vidaUtilContableMeses"
     />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.valorResidualPorcentaje"
       etiqueta="Valor residual (%)"
-      tipo="number"
       paso="any"
       requerido
       :error="errores.valorResidualPorcentaje"

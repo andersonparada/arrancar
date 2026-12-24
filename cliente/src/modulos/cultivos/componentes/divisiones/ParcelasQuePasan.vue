@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import { pasarEntera, resumenDeDivision, type ParcelaQuePasa } from '../../composables/divisiones/edicion-de-division';
 import {
@@ -60,10 +60,9 @@ const ninguna = (parcela: ParcelaQuePasa): void => void (parcela.cifra = '');
           </div>
         </div>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <CampoTexto
+          <CampoNumero
             v-model="parcela.cifra"
             :etiqueta="`Área que pasa de ${parcela.codigo}`"
-            tipo="number"
             paso="any"
             :error="errorDe(indice, 'cantidad')"
           />
@@ -74,11 +73,10 @@ const ninguna = (parcela: ParcelaQuePasa): void => void (parcela.cifra = '');
             :error="errorDe(indice, 'unidad')"
           />
         </div>
-        <CampoTexto
+        <CampoNumero
           v-if="parcela.unidad === 'cuerda'"
           v-model="parcela.varasPorLadoDeCuerda"
           etiqueta="Varas por lado de la cuerda"
-          tipo="number"
           requerido
           :error="errorDe(indice, 'varasPorLadoDeCuerda')"
         />

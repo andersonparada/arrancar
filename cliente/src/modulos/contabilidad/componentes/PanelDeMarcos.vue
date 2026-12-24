@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import {
@@ -59,9 +59,8 @@ const formulario = defineModel<FormularioDeMarco>({ required: true });
       </ul>
 
       <form v-if="puedeEditar" class="mt-5 grid gap-4 sm:grid-cols-3" novalidate @submit.prevent="$emit('guardar')">
-        <CampoTexto
+        <CampoNumero
           v-model="formulario.ejercicio"
-          tipo="number"
           etiqueta="Desde el ejercicio"
           requerido
           ayuda="Rige desde ese año hasta el siguiente cambio."

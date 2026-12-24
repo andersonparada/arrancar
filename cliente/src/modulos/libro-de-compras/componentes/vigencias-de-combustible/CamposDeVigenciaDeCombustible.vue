@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { EdicionDeVigenciaDeCombustible } from '../../composables/vigencias-de-combustible/edicion-de-vigencia-de-combustible';
 
@@ -11,18 +12,16 @@ const edicion = defineModel<EdicionDeVigenciaDeCombustible>({ required: true });
 <template>
   <div class="space-y-4">
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.idpPorGalon"
         etiqueta="IDP por galón (Q)"
-        tipo="number"
         paso="0.01"
         requerido
         :error="errores.idpPorGalon"
       />
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.porcentajeDeEtanol"
         etiqueta="Porcentaje de etanol (%)"
-        tipo="number"
         paso="0.01"
         requerido
         :error="errores.porcentajeDeEtanol"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CondicionesDelCheque from '@/modulos/core/componentes/CondicionesDelCheque.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { computed } from 'vue';
 import AvisoDeFecha from '../comunes/AvisoDeFecha.vue';
@@ -42,10 +43,9 @@ const moneda = computed(() => monedaDeLaCuenta(props.referencias.cuentaBancariaI
     />
     <CampoTexto v-model="edicion.fecha" etiqueta="Fecha" tipo="date" requerido :error="errores.fecha" />
     <AvisoDeFecha :fecha="edicion.fecha" cheque />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.monto"
       :etiqueta="moneda === 'GTQ' ? 'Monto' : `Monto en ${moneda}`"
-      tipo="number"
       paso="any"
       requerido
       :error="errores.monto"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import TipoDeCambioDeLaCuenta from '../comunes/TipoDeCambioDeLaCuenta.vue';
@@ -39,10 +40,9 @@ const titulo = computed(() => {
   <VentanaModal :abierta="edicion.abierta" :titulo="titulo" @cerrar="emit('cerrar')">
     <form id="form-saldo-inicial" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
       <p v-if="edicion.separando" class="text-sm text-tierra-600 dark:text-tierra-300">{{ AYUDA_DE_SEPARAR }}</p>
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.saldoSegunEstadoDeCuenta"
         :etiqueta="`Saldo según el estado de cuenta al ${formatearFecha(corte)}`"
-        tipo="number"
         paso="any"
         requerido
         :ayuda="AYUDA_DEL_SALDO_DEL_BANCO"
@@ -54,10 +54,9 @@ const titulo = computed(() => {
         :fecha="corte"
         :monto="edicion.saldoSegunEstadoDeCuenta"
       />
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.saldoSegunLibrosAnteriores"
         :etiqueta="moneda === 'GTQ' ? ETIQUETA_DE_LIBROS_ANTERIORES : `${ETIQUETA_DE_LIBROS_ANTERIORES} (en quetzales)`"
-        tipo="number"
         paso="any"
         :ayuda="AYUDA_DE_LIBROS_ANTERIORES"
         :error="errores.saldoSegunLibrosAnteriores"

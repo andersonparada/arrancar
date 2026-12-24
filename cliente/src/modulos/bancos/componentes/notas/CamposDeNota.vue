@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import AvisoDeFecha from '../comunes/AvisoDeFecha.vue';
 import TipoDeCambioDeLaCuenta from '../comunes/TipoDeCambioDeLaCuenta.vue';
@@ -50,10 +51,9 @@ const conCasilla = computed(() => ofreceCasillaDeMarca(edicion.value, sesion.mod
     />
     <CampoTexto v-model="edicion.fecha" etiqueta="Fecha" tipo="date" requerido :error="errores.fecha" />
     <AvisoDeFecha :fecha="edicion.fecha" />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.monto"
       :etiqueta="`${pideIntereses ? 'Monto acreditado (neto)' : 'Monto'}${moneda === 'GTQ' ? '' : ` en ${moneda}`}`"
-      tipo="number"
       paso="any"
       requerido
       :solo-lectura="pideIntereses"

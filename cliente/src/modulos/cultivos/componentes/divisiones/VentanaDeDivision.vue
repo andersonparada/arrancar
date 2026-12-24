@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
@@ -81,17 +82,15 @@ const porcentaje = computed(() => resumenDeDivision(edicion.value.parcelas, prop
         <ParcelasQuePasan v-model="edicion.parcelas" :ajustes="ajustes" :errores="errores" :mostrar="mostrar" />
       </section>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.produccionEsperada"
           etiqueta="Producción esperada del ciclo nuevo"
-          tipo="number"
           paso="any"
           :error="errores.produccionEsperada"
         />
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.produccionEsperadaDelOrigen"
           etiqueta="Producción esperada del origen (corregida)"
-          tipo="number"
           paso="any"
           ayuda="Déjela vacía para no cambiarla."
           :error="errores.produccionEsperadaDelOrigen"

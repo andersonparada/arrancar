@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { EdicionDeDivision } from '../../composables/divisiones/edicion-de-division';
@@ -18,10 +19,9 @@ const edicion = defineModel<EdicionDeDivision>({ required: true });
         costo y de la depreciación; el resto se queda en este.
       </p>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.cantidad"
           etiqueta="Piezas que se separan"
-          tipo="number"
           requerido
           :ayuda="`De 1 a ${edicion.cantidadTotal - 1}.`"
           :error="errores.cantidad"

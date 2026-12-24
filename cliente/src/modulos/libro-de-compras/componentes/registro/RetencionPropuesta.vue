@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { RotateCcw } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import {
@@ -63,9 +64,8 @@ function dejarLoPropuesto(): void {
       <div v-else class="space-y-3">
         <p class="text-xs text-tierra-600 dark:text-tierra-300">{{ AYUDA_DE_AJUSTAR_RETENCION }}</p>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <CampoTexto
+          <CampoNumero
             v-model="ajuste.monto"
-            tipo="number"
             paso="any"
             etiqueta="Monto a retener (Q)"
             requerido

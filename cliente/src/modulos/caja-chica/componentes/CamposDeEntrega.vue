@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDelMedio } from '../composables/fondos/opciones-de-fondos';
 import type { EdicionDeEntrega } from '../composables/fondos/edicion-de-fondo';
@@ -98,11 +99,10 @@ function elegirForma(forma: FormaDeEntrega): void {
     />
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <CampoTexto
+      <CampoNumero
         v-if="!sinMonto"
         v-model="edicion.monto"
         etiqueta="Monto"
-        tipo="number"
         paso="any"
         requerido
         :error="errores.monto"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 
 /** Pide el periodo (propuesto por el composable, editable); ningún saldo que escribir. */
@@ -18,8 +18,8 @@ const mes = defineModel<number>('mes', { required: true });
         sistema arma el documento y calcula los saldos.
       </p>
       <div class="grid grid-cols-2 gap-3">
-        <CampoTexto v-model="anio" etiqueta="Año" tipo="number" requerido :error="errores.anio" />
-        <CampoTexto v-model="mes" etiqueta="Mes (1 a 12)" tipo="number" requerido :error="errores.mes" />
+        <CampoNumero v-model="anio" etiqueta="Año" requerido :error="errores.anio" />
+        <CampoNumero v-model="mes" etiqueta="Mes (1 a 12)" requerido :error="errores.mes" />
       </div>
     </form>
     <template #pie>

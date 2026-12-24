@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { EdicionDeLocalidad } from '../../composables/localidades/edicion-de-localidad';
@@ -24,10 +25,9 @@ const edicion = defineModel<EdicionDeLocalidad>({ required: true });
       requerido
       :error="errores.tipoId"
     />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.codigoEstablecimientoSat"
       etiqueta="Código de establecimiento SAT"
-      tipo="number"
       :error="errores.codigoEstablecimientoSat"
     />
     <CampoTexto

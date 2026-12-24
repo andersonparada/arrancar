@@ -8,7 +8,25 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   test: {
-    include: ['src/**/*.prueba.ts'],
-    environment: 'node',
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'logica',
+          include: ['src/**/*.prueba.ts'],
+          exclude: ['src/**/*.campo.prueba.ts'],
+          environment: 'node',
+        },
+      },
+      {
+        // Las que montan un campo de verdad necesitan los `.vue` compilados como para el navegador.
+        extends: true,
+        test: {
+          name: 'campos',
+          include: ['src/**/*.campo.prueba.ts'],
+          environment: './src/modulos/core/componentes/entorno-de-campos.soporte.ts',
+        },
+      },
+    ],
   },
 });

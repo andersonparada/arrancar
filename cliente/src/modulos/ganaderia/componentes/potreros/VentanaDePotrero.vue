@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { EdicionDePotrero } from '../../composables/potreros/edicion-de-potrero';
@@ -28,19 +29,17 @@ const edicion = defineModel<EdicionDePotrero>({ required: true });
         :longitud-maxima="80"
         :error="errores.fuenteDeAgua"
       />
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.capacidadUa"
         etiqueta="Capacidad (unidades animal)"
-        tipo="number"
         paso="any"
         modo-de-entrada="decimal"
         ayuda="Cuántas unidades animal aguanta el potrero a la vez."
         :error="errores.capacidadUa"
       />
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.diasDeDescanso"
         etiqueta="Días de descanso"
-        tipo="number"
         modo-de-entrada="numeric"
         ayuda="Entre 1 y 365."
         :error="errores.diasDeDescanso"

@@ -36,7 +36,7 @@ function usarCajasParaAbrir() {
 /** Lo que el operador elige y escribe, con la revisión del fondo y la frase de lo que va a pasar. */
 function usarDatosDeApertura(cajas: Ref<Caja[]>) {
   const cajaId = ref<string | null>(null);
-  const fondo = ref<string | number | null>('');
+  const fondo = ref<string | null>('');
   const errorDelFondo = ref<string | undefined>();
   watch(fondo, () => (errorDelFondo.value = undefined));
 

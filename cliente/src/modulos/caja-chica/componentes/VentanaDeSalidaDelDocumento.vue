@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { tituloDeComprobante } from '../composables/comprobantes/detalles-de-comprobante';
@@ -74,12 +75,11 @@ const resumen = computed(() => (props.comprobante ? resumenDeSalida(props.compro
         </p>
       </template>
       <template v-if="recupera">
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.monto"
           etiqueta="Monto que se recupera"
           requerido
           paso="any"
-          tipo="number"
           :error="errores.monto"
         />
         <CampoSelector

@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { Info } from 'lucide-vue-next';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import {
   diaAnterior,
@@ -86,17 +87,15 @@ watch(conDebitos, (hay) => hay && (debitosAbiertos.value = true), { immediate: t
           :ayuda="textos.ayudaDeLaFecha"
           :error="error('fechaEmision')"
         />
-        <CampoTexto
+        <CampoNumero
           v-model="factura.total"
-          tipo="number"
           paso="any"
           etiqueta="Total de la factura (Q)"
           requerido
           :error="error('total')"
         />
-        <CampoTexto
+        <CampoNumero
           v-model="factura.iva"
-          tipo="number"
           paso="any"
           etiqueta="IVA de la factura (Q)"
           requerido
@@ -153,16 +152,14 @@ watch(conDebitos, (hay) => hay && (debitosAbiertos.value = true), { immediate: t
       <div class="space-y-3 px-3 pb-3">
         <p class="text-xs text-tierra-600 dark:text-tierra-300">{{ textos.ayudaDeNotasDeDebito }}</p>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <CampoTexto
+          <CampoNumero
             v-model="factura.debitosAnterioresTotal"
-            tipo="number"
             paso="any"
             etiqueta="Total de esas notas de débito (Q)"
             :error="error('notasDeDebitoAnterioresTotal')"
           />
-          <CampoTexto
+          <CampoNumero
             v-model="factura.debitosAnterioresIva"
-            tipo="number"
             paso="any"
             etiqueta="IVA de esas notas de débito (Q)"
             :error="error('notasDeDebitoAnterioresIva')"

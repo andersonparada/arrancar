@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { alCambiarLasUnidades, type EdicionDeActivoNuevo } from '../../composables/bandeja/edicion-de-capitalizacion';
@@ -58,18 +59,16 @@ const costoPorUnidad = computed(() =>
       y las suscripciones y servicios en la nube son gasto.
     </p>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <CampoTexto
+      <CampoNumero
         v-model="nuevo.unidades"
         etiqueta="Unidades"
-        tipo="number"
         requerido
         ayuda="Cuántos activos iguales se crean (hasta 200 por operación). Tres tractores: 3."
         :error="errores.unidades"
       />
-      <CampoTexto
+      <CampoNumero
         v-model="nuevo.cantidadPorActivo"
         etiqueta="Cantidad por activo"
-        tipo="number"
         requerido
         ayuda="Piezas que lleva cada activo. 50 sillas en un solo activo: 50."
         :error="errores.cantidadPorActivo"
@@ -79,17 +78,15 @@ const costoPorUnidad = computed(() =>
       {{ costoPorUnidad }}
     </p>
     <div v-if="inciso === 'edificios'" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <CampoTexto
+      <CampoNumero
         v-model="nuevo.valorDeMatricula"
         etiqueta="Valor de matrícula fiscal"
-        tipo="number"
         paso="any"
         :error="errores.valorDeMatricula"
       />
-      <CampoTexto
+      <CampoNumero
         v-model="nuevo.valorCatastral"
         etiqueta="Valor catastral municipal"
-        tipo="number"
         paso="any"
         :error="errores.valorCatastral"
       />
@@ -104,11 +101,10 @@ const costoPorUnidad = computed(() =>
         descripcion="Marque los costos que no son de construir el edificio."
       />
     </div>
-    <CampoTexto
+    <CampoNumero
       v-if="inciso === 'reproductores'"
       v-model="nuevo.valorComoGanadoComun"
       etiqueta="Valor como ganado común"
-      tipo="number"
       paso="any"
       requerido
       :error="errores.valorComoGanadoComun"

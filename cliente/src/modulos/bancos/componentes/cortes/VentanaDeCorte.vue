@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { EdicionDeCorte } from '../../composables/cortes/edicion-de-corte';
@@ -37,27 +38,19 @@ const edicion = defineModel<EdicionDeCorte>({ required: true });
           :error="errores.fechaLimiteDePago"
         />
       </div>
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.saldoAlCorte"
         etiqueta="Saldo por pagar según el emisor (Q)"
-        tipo="number"
         paso="any"
         requerido
         ayuda="Tal como aparece en el estado de cuenta: lo que debe, en positivo."
         :error="errores.saldoAlCorte"
       />
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <CampoTexto
-          v-model="edicion.pagoMinimo"
-          etiqueta="Pago mínimo (Q)"
-          tipo="number"
-          paso="any"
-          :error="errores.pagoMinimo"
-        />
-        <CampoTexto
+        <CampoNumero v-model="edicion.pagoMinimo" etiqueta="Pago mínimo (Q)" paso="any" :error="errores.pagoMinimo" />
+        <CampoNumero
           v-model="edicion.pagoDeContado"
           etiqueta="Pago de contado (Q)"
-          tipo="number"
           paso="any"
           ayuda="El que evita intereses."
           :error="errores.pagoDeContado"

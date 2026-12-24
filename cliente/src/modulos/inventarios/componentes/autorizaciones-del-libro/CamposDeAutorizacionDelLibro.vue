@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { EdicionDeAutorizacionDelLibro } from '../../composables/autorizaciones-del-libro/edicion-de-autorizacion-del-libro';
 
@@ -22,19 +23,7 @@ const edicion = defineModel<EdicionDeAutorizacionDelLibro>({ required: true });
       requerido
       :error="errores.fechaDeAutorizacion"
     />
-    <CampoTexto
-      v-model="edicion.folioDesde"
-      etiqueta="Folio inicial"
-      tipo="number"
-      requerido
-      :error="errores.folioDesde"
-    />
-    <CampoTexto
-      v-model="edicion.folioHasta"
-      etiqueta="Folio final"
-      tipo="number"
-      requerido
-      :error="errores.folioHasta"
-    />
+    <CampoNumero v-model="edicion.folioDesde" etiqueta="Folio inicial" requerido :error="errores.folioDesde" />
+    <CampoNumero v-model="edicion.folioHasta" etiqueta="Folio final" requerido :error="errores.folioHasta" />
   </div>
 </template>

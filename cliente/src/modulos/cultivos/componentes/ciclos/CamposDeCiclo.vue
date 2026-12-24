@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import {
@@ -138,10 +139,9 @@ const ayudaDeClase = computed(() => AYUDA_DE_CLASE_DE_CICLO[edicion.value.clase 
           tipo="date"
           :error="errores.fechaDeCosechaEsperada"
         />
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.produccionEsperada"
           etiqueta="Producción esperada"
-          tipo="number"
           paso="any"
           ayuda="Total que espera cosechar del producto principal en todo el ciclo, en su unidad base (la de Inventarios), en el estado en que se vende. Después de una pérdida, corríjala con lo que espera cosechar del área que quedó."
           :error="errores.produccionEsperada"

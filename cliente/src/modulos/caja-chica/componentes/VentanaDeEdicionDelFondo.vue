@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { EdicionDeDatosDelFondo } from '../composables/fondos/edicion-de-datos-del-fondo';
@@ -40,10 +41,9 @@ const opcionesDeCuenta = computed(() => opcionesDeCuentas(props.cuentas, 'Sin cu
         :opciones="opcionesDeLocalidad"
         :error="errores.localidadId"
       />
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.tope"
         etiqueta="Tope por comprobante"
-        tipo="number"
         paso="any"
         :ayuda="AYUDA_DEL_TOPE"
         :error="errores.topePorComprobante"

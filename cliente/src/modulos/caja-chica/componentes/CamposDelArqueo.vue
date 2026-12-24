@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { EdicionDeArqueo, ResultadoDelConteo } from '../composables/arqueos/edicion-de-arqueo';
 import type { DestinoDelFaltante } from '../servicios/tipos-de-arqueos';
@@ -21,10 +22,9 @@ const destinos: { valor: DestinoDelFaltante; texto: string; ayuda: string }[] = 
 
 <template>
   <div class="space-y-4">
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.valoresPorCambiar"
       etiqueta="Cheques y valores por cambiar"
-      tipo="number"
       paso="any"
       ayuda="Cheques recibidos o valores que el fondo todavía no ha cambiado en el banco. Cuentan junto con el efectivo."
       :error="errores.valoresPorCambiar"

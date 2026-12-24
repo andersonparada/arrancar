@@ -2,7 +2,9 @@ import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ArqueoSolicitado } from '../servicios/tipos-de-caja';
 
-type Campo = string | number | null;
+type Campo = string | null;
+/** Lo que entrega `CampoNumero`. */
+type Unidades = Campo | number;
 
 /** Billetes y monedas de quetzales, de la más grande a la más chica. */
 export const DENOMINACIONES = [
@@ -29,7 +31,7 @@ export interface ChequeContado {
 /** Lo que cuenta la persona al arquear. */
 export interface EdicionDeArqueo {
   /** Por denominación: cuántos billetes o monedas hay. */
-  cantidades: Record<string, Campo>;
+  cantidades: Record<string, Unidades>;
   cheques: ChequeContado[];
   /** Por medio de pago que no es efectivo ni cheque: lo que declara la persona. */
   otrosMedios: Record<string, Campo>;
@@ -44,7 +46,7 @@ export const edicionDeArqueo = (): EdicionDeArqueo => ({
 });
 
 /** Cuántas piezas se escribieron: vacío es cero; `null` si no es un entero de cero en adelante. */
-export function unidadesDe(valor: Campo | undefined): number | null {
+export function unidadesDe(valor: Unidades | undefined): number | null {
   const texto = textoDeEdicion(valor).trim();
   if (texto === '') return 0;
   return /^\d{1,7}$/.test(texto) ? Number(texto) : null;

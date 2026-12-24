@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import type { LineaEnEdicion } from '../../composables/documentos/lineas-del-documento';
 
 /** En una línea de combustible: usar el IDP que dice la factura en vez de calcularlo de los galones. */
@@ -15,11 +15,10 @@ const linea = defineModel<LineaEnEdicion>({ required: true });
       etiqueta="Escribir el IDP que dice la factura"
       descripcion="Úselo si no sabe los galones o la tasa. Si da los galones también, le avisamos si no cuadran."
     />
-    <CampoTexto
+    <CampoNumero
       v-if="linea.escribeIdp"
       v-model="linea.idpEscrito"
       class="sm:max-w-xs"
-      tipo="number"
       paso="any"
       etiqueta="IDP de la factura (Q)"
       requerido

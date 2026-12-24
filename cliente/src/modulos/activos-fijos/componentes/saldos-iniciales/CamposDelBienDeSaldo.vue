@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { EdicionDeSaldoInicial } from '../../composables/saldos-iniciales/edicion-de-saldo-inicial';
@@ -48,7 +49,7 @@ const edicion = defineModel<EdicionDeSaldoInicial>({ required: true });
           :opciones="referencias.activoPadreId"
           :error="errores.activoPadreId"
         />
-        <CampoTexto v-model="edicion.cantidad" etiqueta="Cantidad" tipo="number" requerido :error="errores.cantidad" />
+        <CampoNumero v-model="edicion.cantidad" etiqueta="Cantidad" requerido :error="errores.cantidad" />
       </div>
     </section>
 

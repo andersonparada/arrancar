@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TipoDeCambioDeLaCuenta from '../comunes/TipoDeCambioDeLaCuenta.vue';
 import { usarMonedaDeLaCuenta } from '../../composables/comunes/moneda-inyectada';
@@ -54,20 +55,18 @@ const OPCIONES_DE_SENTIDO = [
     />
     <template v-if="esParteDeCheque(edicion.parte)">
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.numeroDeCheque"
           etiqueta="Número de cheque"
-          tipo="number"
           requerido
           :error="errores.numeroDeCheque"
         />
         <CampoTexto v-model="edicion.serie" etiqueta="Serie" :longitud-maxima="20" :error="errores.serie" />
       </div>
     </template>
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.monto"
       :etiqueta="moneda === 'GTQ' ? 'Monto' : `Monto en ${moneda}`"
-      tipo="number"
       paso="any"
       requerido
       :error="errores.monto"

@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import {
@@ -63,21 +64,19 @@ const pideCredito = computed(() => !sinCreditoFiscal(edicion.value.formulario ||
         :ayuda="textos.fechaAyuda"
         :error="errores.fechaDePresentacion"
       />
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.remanenteAnterior"
         :etiqueta="textos.remanente"
         :ayuda="textos.remanenteAyuda"
         :error="errores.remanenteDeRetencionesAnterior"
-        tipo="number"
         paso="0.01"
       />
-      <CampoTexto
+      <CampoNumero
         v-if="pideCredito"
         v-model="edicion.creditoAnterior"
         :etiqueta="textos.credito"
         :ayuda="textos.creditoAyuda"
         :error="errores.remanenteDeCreditoAnterior"
-        tipo="number"
         paso="0.01"
       />
     </form>

@@ -15,7 +15,7 @@ defineProps<{
   errores: Record<string, string>;
 }>();
 const cajaId = defineModel<string | null>('cajaId', { required: true });
-const fondo = defineModel<string | number | null>('fondo', { required: true });
+const fondo = defineModel<string | null>('fondo', { required: true });
 const emit = defineEmits<{ cerrar: []; confirmar: [] }>();
 </script>
 

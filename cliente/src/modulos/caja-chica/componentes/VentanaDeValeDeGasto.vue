@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -35,14 +36,7 @@ const puedeSobreElTope = usarSesion().puede('caja-chica.comprobantes.sobre-el-to
     <form id="form-de-vale" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
       <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ AYUDA_DEL_VALE }}</p>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <CampoTexto
-          v-model="edicion.monto"
-          etiqueta="Monto"
-          tipo="number"
-          paso="any"
-          requerido
-          :error="errores.monto"
-        />
+        <CampoNumero v-model="edicion.monto" etiqueta="Monto" paso="any" requerido :error="errores.monto" />
         <CampoTexto
           v-model="edicion.fecha"
           etiqueta="Fecha"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { EdicionDeDocumento } from '../../composables/documentos/edicion-de-documento';
 import { marcaDeMoneda } from '../../composables/documentos/moneda-del-documento';
@@ -29,9 +30,8 @@ watch(
     <summary class="cursor-pointer font-semibold marker:text-tierra-400">Más datos (opcionales)</summary>
     <div class="mt-4 space-y-4">
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.ivaDeLaFel"
-          tipo="number"
           paso="any"
           :etiqueta="`IVA que dice la FEL (${marcaDeMoneda(edicion.moneda)})`"
           ayuda="Si lo escribe, el cálculo se ajusta a ese IVA (hasta unos pocos centavos de diferencia)."

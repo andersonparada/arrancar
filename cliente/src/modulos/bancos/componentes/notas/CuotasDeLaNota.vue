@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { motivoSinReparto, repartirEnCuotas } from '../../composables/notas/reparto-de-cuotas';
 import { TEXTOS_DE_TARJETA } from '../../textos-de-tarjeta';
@@ -26,10 +26,9 @@ const motivo = computed(() => (enCuotas.value ? motivoSinReparto(props.monto, nu
       descripcion="El emisor cobra la compra en partes, una por corte."
     />
     <template v-if="enCuotas">
-      <CampoTexto
+      <CampoNumero
         v-model="numeroDeCuotas"
         etiqueta="Número de cuotas"
-        tipo="number"
         requerido
         :ayuda="TEXTOS_DE_TARJETA.interesDeLasCuotas"
         :error="errores.cuotas"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
@@ -22,11 +23,10 @@ const causas = opcionesDeLista(CAUSAS_DE_BAJA, false).sort((a, b) => a.texto.loc
 <template>
   <VentanaModal :abierta="abierta" titulo="Dar de baja o vender" @cerrar="emit('cerrar')">
     <form id="form-de-baja" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
-      <CampoTexto
+      <CampoNumero
         v-if="edicion.cantidadTotal > 1"
         v-model="edicion.cantidad"
         etiqueta="Piezas que se dan de baja"
-        tipo="number"
         requerido
         :ayuda="`El activo tiene ${edicion.cantidadTotal} piezas. Si da de baja menos, las demás siguen en uso.`"
         :error="errores.cantidad"

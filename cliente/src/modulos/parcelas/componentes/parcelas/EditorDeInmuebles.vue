@@ -2,7 +2,7 @@
 import { Plus, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { indiceEnviado, ligaNueva, type LigaEnEdicion } from '../../composables/parcelas/edicion-de-parcela';
 
@@ -39,10 +39,9 @@ const quitar = (indice: number): void => {
         :opciones="opciones"
         :error="errorDe(indice, 'inmuebleId')"
       />
-      <CampoTexto
+      <CampoNumero
         v-model="liga.superficieM2"
         etiqueta="Porción (m²)"
-        tipo="number"
         paso="0.01"
         :error="errorDe(indice, 'superficieM2')"
       />

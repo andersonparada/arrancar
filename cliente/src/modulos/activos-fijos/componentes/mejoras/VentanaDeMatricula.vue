@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { EdicionDeMatricula } from '../../composables/mejoras/edicion-de-revision';
@@ -19,17 +20,15 @@ const edicion = defineModel<EdicionDeMatricula>({ required: true });
         cerrados no se tocan.
       </p>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.valorDeMatricula"
           etiqueta="Valor de matrícula"
-          tipo="number"
           paso="0.01"
           :error="errores.valorDeMatricula"
         />
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.valorCatastral"
           etiqueta="Valor catastral"
-          tipo="number"
           paso="0.01"
           :error="errores.valorCatastral"
         />

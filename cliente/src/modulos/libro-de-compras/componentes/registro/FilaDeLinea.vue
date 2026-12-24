@@ -5,6 +5,7 @@ import { Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import {
   aplicarConcepto,
@@ -93,17 +94,15 @@ function elegirConcepto(id: string | null | undefined): void {
           :error="errores.conceptoId"
           @update:model-value="elegirConcepto"
         />
-        <CampoTexto
+        <CampoNumero
           v-model="linea.total"
-          tipo="number"
           paso="any"
           :etiqueta="`Total con IVA (${marcaDeMoneda(moneda)})`"
           requerido
           :error="errores.total"
         />
-        <CampoTexto
+        <CampoNumero
           v-model="linea.exento"
-          tipo="number"
           paso="any"
           :etiqueta="`De ese total, exento (${marcaDeMoneda(moneda)})`"
           ayuda="Solo si una parte no paga IVA."
@@ -146,9 +145,8 @@ function elegirConcepto(id: string | null | undefined): void {
             :opciones="opcionesDeCombustible"
             :error="errores.combustibleId"
           />
-          <CampoTexto
+          <CampoNumero
             v-model="linea.galones"
-            tipo="number"
             paso="any"
             etiqueta="Galones"
             :requerido="!linea.escribeIdp"

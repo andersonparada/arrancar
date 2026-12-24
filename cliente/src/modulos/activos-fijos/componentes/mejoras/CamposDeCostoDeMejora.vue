@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import { OPCIONES_DE_CLASE_DE_COSTO_MANUAL } from '../../composables/costos/edicion-de-costo';
@@ -42,14 +43,7 @@ const elegirProcedencia = (procedencia: ContrapartidaDeCosto | null): void => {
         :error="errorDe('claseDeCosto')"
         @update:model-value="elegirClase"
       />
-      <CampoTexto
-        v-model="renglon.monto"
-        etiqueta="Monto"
-        tipo="number"
-        paso="0.01"
-        requerido
-        :error="errorDe('monto')"
-      />
+      <CampoNumero v-model="renglon.monto" etiqueta="Monto" paso="0.01" requerido :error="errorDe('monto')" />
     </div>
     <CampoDeProcedencia
       :model-value="renglon.contrapartida"

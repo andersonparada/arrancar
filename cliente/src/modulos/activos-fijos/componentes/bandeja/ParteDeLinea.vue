@@ -4,7 +4,7 @@ import { Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import {
   OPCIONES_DE_CLASE_DE_COSTO,
@@ -52,14 +52,7 @@ const departamentos = computed(() => props.catalogos.departamentosDe(parte.value
   >
     <legend class="px-1 text-sm font-medium text-tierra-700 dark:text-tierra-200">Parte {{ numero }}</legend>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <CampoTexto
-        v-model="parte.monto"
-        etiqueta="Monto de esta parte"
-        tipo="number"
-        paso="0.01"
-        requerido
-        :error="propios.monto"
-      />
+      <CampoNumero v-model="parte.monto" etiqueta="Monto de esta parte" paso="0.01" requerido :error="propios.monto" />
       <CampoSelector
         v-model="parte.destino"
         etiqueta="¿Adónde va?"

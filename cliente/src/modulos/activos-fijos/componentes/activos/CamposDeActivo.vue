@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
@@ -180,7 +181,7 @@ const edicion = defineModel<EdicionDeActivo>({ required: true });
           :longitud-maxima="80"
           :error="errores.placa"
         />
-        <CampoTexto v-model="edicion.cantidad" etiqueta="Cantidad" tipo="number" requerido :error="errores.cantidad" />
+        <CampoNumero v-model="edicion.cantidad" etiqueta="Cantidad" requerido :error="errores.cantidad" />
       </div>
       <CampoTexto
         v-model="edicion.observaciones"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { EdicionDePlantacion } from '../../composables/plantaciones/edicion-de-plantacion';
@@ -79,10 +80,9 @@ const edicion = defineModel<EdicionDePlantacion>({ required: true });
         :error="errores.variedadId"
       />
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.plantas"
           etiqueta="Número de plantas"
-          tipo="number"
           modo-de-entrada="numeric"
           :error="errores.plantas"
         />

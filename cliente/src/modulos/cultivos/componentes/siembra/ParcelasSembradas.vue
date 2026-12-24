@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { Plus, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import {
   opcionesDeParcelas,
@@ -101,10 +101,9 @@ const quitar = (indice: number): void => void renglones.value.splice(indice, 1);
           Superficie útil de la parcela: {{ mostrar(utilDe(renglon)) }}
         </p>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <CampoTexto
+          <CampoNumero
             v-model="renglon.cifra"
             etiqueta="Superficie sembrada"
-            tipo="number"
             paso="any"
             requerido
             :error="errorDe(indice, 'cantidad')"
@@ -117,19 +116,17 @@ const quitar = (indice: number): void => void renglones.value.splice(indice, 1);
             :error="errorDe(indice, 'unidad')"
           />
         </div>
-        <CampoTexto
+        <CampoNumero
           v-if="renglon.unidad === 'cuerda'"
           v-model="renglon.varasPorLadoDeCuerda"
           etiqueta="Varas por lado de la cuerda"
-          tipo="number"
           requerido
           :error="errorDe(indice, 'varasPorLadoDeCuerda')"
         />
-        <CampoTexto
+        <CampoNumero
           v-if="conFactor"
           v-model="renglon.factorDeOcupacion"
           etiqueta="Parte que ocupa para el reparto (0 a 1)"
-          tipo="number"
           paso="any"
           ayuda="Un ciclo asociado no suma área. Sin escribir nada vale 0: no recibe costos comunes."
           :error="errorDe(indice, 'factorDeOcupacion')"

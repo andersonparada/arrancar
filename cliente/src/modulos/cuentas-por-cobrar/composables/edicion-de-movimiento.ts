@@ -2,7 +2,7 @@ import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { MovimientoSolicitado, TipoManual } from '../servicios/tipos-de-caja';
 
-type Campo = string | number | null;
+type Campo = string | null;
 
 /** Qué se escribe para registrar un movimiento de caja. */
 export interface EdicionDeMovimiento {

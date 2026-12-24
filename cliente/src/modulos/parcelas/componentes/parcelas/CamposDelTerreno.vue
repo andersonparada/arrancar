@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { EdicionDeParcela } from '../../composables/parcelas/edicion-de-parcela';
 
@@ -12,18 +13,16 @@ const edicion = defineModel<EdicionDeParcela>({ required: true });
     <fieldset class="space-y-3">
       <legend class="text-sm font-semibold text-tierra-800 dark:text-tierra-100">Punto en el mapa (opcional)</legend>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.latitud"
           etiqueta="Latitud"
-          tipo="number"
           paso="any"
           ayuda="En Guatemala va entre 13.5 y 18, por ejemplo 14.634915."
           :error="errores.latitud"
         />
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.longitud"
           etiqueta="Longitud"
-          tipo="number"
           paso="any"
           ayuda="En Guatemala es negativa, entre -92.3 y -88.2, por ejemplo -90.506882."
           :error="errores.longitud"

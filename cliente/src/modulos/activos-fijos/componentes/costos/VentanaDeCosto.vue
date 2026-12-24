@@ -2,6 +2,7 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
@@ -61,14 +62,7 @@ const elegirProcedencia = (procedencia: ContrapartidaDeCosto | null): void => {
       />
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CampoTexto v-model="edicion.fecha" etiqueta="Fecha" tipo="date" requerido :error="errores.fecha" />
-        <CampoTexto
-          v-model="edicion.monto"
-          etiqueta="Monto"
-          tipo="number"
-          paso="0.01"
-          requerido
-          :error="errores.monto"
-        />
+        <CampoNumero v-model="edicion.monto" etiqueta="Monto" paso="0.01" requerido :error="errores.monto" />
       </div>
       <CampoTexto
         v-model="edicion.documentoDeSoporte"

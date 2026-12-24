@@ -3,6 +3,7 @@ import { computed, watch } from 'vue';
 import CampoDeMoneda from '@/modulos/core/componentes/CampoDeMoneda.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TipoDeCambioDeLaOperacion from '@/modulos/core/componentes/TipoDeCambioDeLaOperacion.vue';
 import {
@@ -101,30 +102,27 @@ function escribirSaldo(valor: string | number | null | undefined): void {
       :fecha="fechaDeCorte"
     />
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <CampoTexto v-model="edicion.total" etiqueta="Total" tipo="number" paso="any" requerido :error="errores.total" />
-      <CampoTexto
+      <CampoNumero v-model="edicion.total" etiqueta="Total" paso="any" requerido :error="errores.total" />
+      <CampoNumero
         v-if="!esNota"
         v-model="edicion.retenciones"
         etiqueta="Retenciones (todas)"
-        tipo="number"
         paso="any"
         :ayuda="AYUDA_DE_RETENCIONES"
         :error="errores.retenciones"
       />
     </div>
-    <CampoTexto
+    <CampoNumero
       v-if="!esNota"
       v-model="edicion.retencionesPorPracticar"
       etiqueta="Retenciones por practicar"
-      tipo="number"
       paso="any"
       :ayuda="AYUDA_DE_RETENCIONES_POR_PRACTICAR"
       :error="errores.retencionesPorPracticar"
     />
-    <CampoTexto
+    <CampoNumero
       :model-value="edicion.saldoPendiente"
       etiqueta="Saldo pendiente"
-      tipo="number"
       paso="any"
       requerido
       :ayuda="AYUDA_DE_SALDO_PENDIENTE"

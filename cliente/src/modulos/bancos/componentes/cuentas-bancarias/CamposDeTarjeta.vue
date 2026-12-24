@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { TEXTOS_DE_TARJETA } from '../../textos-de-tarjeta';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
@@ -21,26 +22,23 @@ const edicion = defineModel<EdicionDeCuentaBancaria>({ required: true });
       :longitud-maxima="4"
       :error="errores.ultimos4"
     />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.limiteDeCredito"
       etiqueta="Límite de crédito"
-      tipo="number"
       paso="any"
       :ayuda="TEXTOS_DE_TARJETA.limite.texto"
       :error="errores.limiteDeCredito"
     />
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.diaDeCorte"
         etiqueta="Día de corte"
-        tipo="number"
         :ayuda="TEXTOS_DE_TARJETA.diaDeCorte.texto"
         :error="errores.diaDeCorte"
       />
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.diasParaPagar"
         etiqueta="Días para pagar"
-        tipo="number"
         :ayuda="TEXTOS_DE_TARJETA.diasParaPagar.texto"
         :error="errores.diasParaPagar"
       />

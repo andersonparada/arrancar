@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { opcionesDeRegistros } from '@/modulos/core/utilidades/edicion';
@@ -86,12 +87,11 @@ function alElegirLabor(tipoId: string | null | undefined): void {
         <CampoTexto v-model="edicion.mes" etiqueta="Mes" tipo="month" requerido :error="errores.mes" />
       </div>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <CampoTexto v-model="edicion.cantidad" etiqueta="Cantidad" tipo="number" paso="any" :error="errores.cantidad" />
+        <CampoNumero v-model="edicion.cantidad" etiqueta="Cantidad" paso="any" :error="errores.cantidad" />
         <CampoTexto v-model="edicion.unidad" etiqueta="Unidad" :longitud-maxima="20" :error="errores.unidad" />
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.costoUnitario"
           etiqueta="Costo unitario"
-          tipo="number"
           paso="any"
           :error="errores.costoUnitario"
         />
@@ -100,11 +100,10 @@ function alElegirLabor(tipoId: string | null | undefined): void {
         Monto: <strong>{{ calculado ? formatearMonto(calculado) : 'revise la cantidad y el costo' }}</strong>
         (cantidad por costo unitario; lo calcula el sistema al guardar).
       </p>
-      <CampoTexto
+      <CampoNumero
         v-else
         v-model="edicion.monto"
         etiqueta="Monto"
-        tipo="number"
         paso="any"
         requerido
         ayuda="Escríbalo directo, o llene la cantidad y el costo unitario para que se calcule."

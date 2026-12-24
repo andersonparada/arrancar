@@ -3,6 +3,7 @@ import { computed, watch } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import {
@@ -91,10 +92,9 @@ const opcionesDeCombo = computed(() => opcionesDeComponentes(productos.value, ed
       :error="errores.descarga"
     />
 
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.precio"
       etiqueta="Precio de venta (con IVA si aplica)"
-      tipo="number"
       paso="any"
       modo-de-entrada="decimal"
       requerido

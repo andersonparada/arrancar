@@ -8,7 +8,9 @@ import {
 } from '../../composables/configuracion/editores-de-configuracion';
 import type { NivelEditable, VariableConfiguracion } from '../../servicios/configuracion.api';
 import { TEXTOS_CONFIGURACION } from '../../textos';
+import { textoDeEdicion } from '../../utilidades/edicion';
 import CampoInterruptor from '../CampoInterruptor.vue';
+import CampoNumero from '../CampoNumero.vue';
 import CampoSelector from '../CampoSelector.vue';
 import CampoTexto from '../CampoTexto.vue';
 import CasillasDeNivel from './CasillasDeNivel.vue';
@@ -63,12 +65,18 @@ const esTextoLargo = computed(() => String(props.variable.predeterminado ?? '').
     :heredado="heredado"
     :nota="nota"
   />
-  <CampoTexto
-    v-else-if="variable.control.tipo !== 'otro'"
+  <CampoNumero
+    v-else-if="variable.control.tipo === 'numero'"
     :model-value="(valor as string | number | null) ?? null"
     :etiqueta="etiqueta"
-    :tipo="variable.control.tipo === 'numero' ? 'number' : 'text'"
     paso="any"
+    :placeholder="textoHeredado"
+    @update:model-value="valor = $event"
+  />
+  <CampoTexto
+    v-else-if="variable.control.tipo !== 'otro'"
+    :model-value="textoDeEdicion(valor as string | number | null)"
+    :etiqueta="etiqueta"
     :multilinea="esTextoLargo"
     :placeholder="textoHeredado"
     @update:model-value="valor = $event"

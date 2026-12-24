@@ -2,7 +2,7 @@
 import { Plus, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { renglonVacio, type RenglonEnEdicion } from '../../composables/menus/edicion-de-menu';
 
@@ -27,14 +27,8 @@ const quitar = (indice: number) => (renglones.value = renglones.value.filter((_,
         :opciones="productos"
         requerido
       />
-      <CampoTexto
-        v-model="renglon.precioDelDia"
-        etiqueta="Precio del día"
-        tipo="number"
-        paso="any"
-        modo-de-entrada="decimal"
-      />
-      <CampoTexto v-model="renglon.cupo" etiqueta="Cupo" tipo="number" modo-de-entrada="numeric" />
+      <CampoNumero v-model="renglon.precioDelDia" etiqueta="Precio del día" paso="any" modo-de-entrada="decimal" />
+      <CampoNumero v-model="renglon.cupo" etiqueta="Cupo" modo-de-entrada="numeric" />
       <BotonBase
         variante="fantasma"
         :icono="Trash2"

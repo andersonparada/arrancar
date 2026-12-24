@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { EdicionDeChequera } from '../../composables/chequeras/edicion-de-chequera';
@@ -20,7 +21,7 @@ const edicion = defineModel<EdicionDeChequera>({ required: true });
       :error="errores.cuentaBancariaId"
     />
     <CampoTexto v-model="edicion.serie" etiqueta="Serie (opcional)" :error="errores.serie" />
-    <CampoTexto v-model="edicion.desde" etiqueta="Número inicial" tipo="number" requerido :error="errores.desde" />
-    <CampoTexto v-model="edicion.hasta" etiqueta="Número final" tipo="number" requerido :error="errores.hasta" />
+    <CampoNumero v-model="edicion.desde" etiqueta="Número inicial" requerido :error="errores.desde" />
+    <CampoNumero v-model="edicion.hasta" etiqueta="Número final" requerido :error="errores.hasta" />
   </div>
 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { NOMBRES_DE_FINALIDAD, type EdicionDeLote } from '../../composables/lotes/edicion-de-lote';
@@ -80,18 +81,16 @@ const nombreDeFinca = computed(
         Si pone al menos una meta, el lote se sigue como plan de levante.
       </p>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.pesoMeta"
           :etiqueta="`Peso meta (${unidad})`"
-          tipo="number"
           paso="any"
           modo-de-entrada="decimal"
           :error="errores.pesoMetaKg"
         />
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.gdpMeta"
           :etiqueta="`Ganancia diaria meta (${unidad} por día)`"
-          tipo="number"
           paso="any"
           modo-de-entrada="decimal"
           ayuda="Por animal; por ejemplo 0.8."

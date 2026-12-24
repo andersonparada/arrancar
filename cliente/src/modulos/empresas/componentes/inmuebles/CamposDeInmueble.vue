@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import {
@@ -78,11 +79,10 @@ const edicion = defineModel<EdicionDeInmueble>({ required: true });
       requerido
       :error="errores.titularidad"
     />
-    <CampoTexto
+    <CampoNumero
       v-if="edicion.titularidad === 'copropiedad'"
       v-model="edicion.porcentajeDeCopropiedad"
       etiqueta="Porcentaje de copropiedad"
-      tipo="number"
       paso="any"
       requerido
       :error="errores.porcentajeDeCopropiedad"
@@ -117,17 +117,15 @@ const edicion = defineModel<EdicionDeInmueble>({ required: true });
     <CampoTexto v-model="edicion.direccion" etiqueta="Dirección" :error="errores.direccion" />
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.superficieRegistralM2"
         etiqueta="Superficie registral (m²)"
-        tipo="number"
         paso="any"
         :error="errores.superficieRegistralM2"
       />
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.cantidadOriginal"
         etiqueta="Cantidad de la escritura"
-        tipo="number"
         paso="any"
         :error="errores.cantidadOriginal"
       />
@@ -138,11 +136,10 @@ const edicion = defineModel<EdicionDeInmueble>({ required: true });
         :error="errores.unidadOriginal"
       />
     </div>
-    <CampoTexto
+    <CampoNumero
       v-if="edicion.unidadOriginal === 'cuerda'"
       v-model="edicion.varasPorLadoDeCuerda"
       etiqueta="Varas por lado de la cuerda"
-      tipo="number"
       requerido
       :error="errores.varasPorLadoDeCuerda"
     />

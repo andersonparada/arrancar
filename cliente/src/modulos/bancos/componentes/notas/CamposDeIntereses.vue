@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import type { EdicionDeNota } from '../../composables/notas/edicion-de-nota';
 
@@ -28,28 +28,25 @@ const AYUDA_DEL_ISR =
     <legend class="px-1 text-sm font-medium text-tierra-700 dark:text-tierra-200">
       Intereses del estado de cuenta
     </legend>
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.interesBruto"
       etiqueta="Interés bruto"
-      tipo="number"
       paso="any"
       requerido
       :error="errores.interesBruto"
     />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.isrRetenido"
       etiqueta="ISR retenido"
-      tipo="number"
       paso="any"
       requerido
       :ayuda="AYUDA_DEL_ISR"
       :error="errores.isrRetenido"
     />
-    <CampoTexto
+    <CampoNumero
       v-if="pideConstancia"
       v-model="edicion.isrConstanciaEnQuetzales"
       etiqueta="ISR de la constancia en quetzales"
-      tipo="number"
       paso="any"
       :ayuda="AYUDA_DE_LA_CONSTANCIA"
       :error="errores.isrConstanciaEnQuetzales"

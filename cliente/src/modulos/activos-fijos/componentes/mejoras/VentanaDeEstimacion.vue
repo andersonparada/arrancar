@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
@@ -29,18 +30,16 @@ const edicion = defineModel<EdicionDeEstimacion>({ required: true });
           >.
         </template>
       </p>
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.vidaUtilRestante"
         etiqueta="Meses que le quedan de vida"
-        tipo="number"
         paso="1"
         requerido
         :error="errores.vidaUtilRestanteMeses"
       />
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.valorResidual"
         etiqueta="Valor residual"
-        tipo="number"
         paso="0.01"
         ayuda="Déjelo como está si no cambia."
         :error="errores.valorResidual"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
@@ -73,17 +74,15 @@ const sesion = usarSesion();
       :opciones="referencias.conceptoDeGastoId"
       :error="errores.conceptoDeGastoId"
     />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.existenciaMinima"
       etiqueta="Existencia mínima"
-      tipo="number"
       paso="any"
       :error="errores.existenciaMinima"
     />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.pesoKgPorUnidadBase"
       etiqueta="Peso en kg por unidad base"
-      tipo="number"
       paso="any"
       :error="errores.pesoKgPorUnidadBase"
     />

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import { OPCIONES_DE_MAGNITUD, llevaFactor } from '../../composables/unidades/edicion-de-unidad';
@@ -22,12 +23,11 @@ const edicion = defineModel<EdicionDeUnidad>({ required: true });
       requerido
       :error="errores.magnitud"
     />
-    <CampoTexto
+    <CampoNumero
       v-if="llevaFactor(edicion.magnitud)"
       v-model="edicion.factorALaReferencia"
       etiqueta="Factor a la unidad de referencia (libra, galón, metro o metro cuadrado)"
       requerido
-      tipo="number"
       paso="any"
       :error="errores.factorALaReferencia"
     />

@@ -22,10 +22,10 @@ export interface EdicionDeLabor {
   jornalesConIgss: string;
   conDetalle: boolean;
   trabajadores: TrabajadorEnEdicion[];
-  tarifa: string | number;
+  tarifa: string;
   activoFijoId: string | null;
-  horasDeMaquina: string | number;
-  areaTrabajadaM2: string | number;
+  horasDeMaquina: string;
+  areaTrabajadaM2: string;
   observaciones: string;
 }
 

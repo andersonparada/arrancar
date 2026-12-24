@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 
 /**
  * Una medida escrita (a un decimal). Si la capa de abajo tiene otro valor, un botón la devuelve a él: eso quita el
@@ -25,10 +25,9 @@ function alEscribir(escrito: string | number | null | undefined): void {
 
 <template>
   <div class="flex flex-col gap-1">
-    <CampoTexto
+    <CampoNumero
       :model-value="valor ?? ''"
       :etiqueta="etiqueta"
-      tipo="number"
       paso="0.1"
       modo-de-entrada="decimal"
       :solo-lectura="soloLectura"

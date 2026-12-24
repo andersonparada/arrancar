@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import { formatearTipoDeCambio } from '@/modulos/core/utilidades/formato';
 import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import { diferenciaConLaReferencia } from '@/modulos/core/utilidades/tipo-de-la-operacion';
@@ -54,19 +54,17 @@ const etiquetaDe = (rotulo: string, moneda: string): string =>
 
 <template>
   <div class="space-y-4">
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.monto"
       :etiqueta="cruza ? etiquetaDe('Sale de la cuenta de origen', origen) : etiquetaDe('Monto', origen)"
-      tipo="number"
       paso="any"
       requerido
       :error="errores.monto"
     />
-    <CampoTexto
+    <CampoNumero
       v-if="cruza"
       v-model="edicion.montoDestino"
       :etiqueta="etiquetaDe('Entra a la cuenta de destino', destino)"
-      tipo="number"
       paso="any"
       requerido
       ayuda="Lo que el banco acreditó realmente, en la moneda de la cuenta de destino."

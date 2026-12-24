@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { textoDeEdicion, opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import { hoyEnIso, OPCIONES_DE_FUENTE, type EdicionDeMedicion } from '../../composables/mediciones/edicion-de-medicion';
@@ -49,10 +50,9 @@ const util = computed(() => vistaPreviaDeSuperficie(entradaDe(edicion.value.cifr
       />
     </div>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <CampoTexto
+      <CampoNumero
         v-model="edicion.cifra"
         etiqueta="Superficie total"
-        tipo="number"
         paso="any"
         requerido
         ayuda="Escríbala en la unidad de su papel; no hace falta convertirla."
@@ -66,19 +66,17 @@ const util = computed(() => vistaPreviaDeSuperficie(entradaDe(edicion.value.cifr
         :error="errores.unidad"
       />
     </div>
-    <CampoTexto
+    <CampoNumero
       v-if="edicion.unidad === 'cuerda'"
       v-model="edicion.varasPorLadoDeCuerda"
       etiqueta="Varas por lado de la cuerda"
-      tipo="number"
       requerido
       ayuda="En la mayor parte del país una cuerda mide 25 varas por lado; en otras regiones, 40."
       :error="errores.varasPorLadoDeCuerda"
     />
-    <CampoTexto
+    <CampoNumero
       v-model="edicion.cifraUtil"
       etiqueta="Superficie útil (opcional)"
-      tipo="number"
       paso="any"
       ayuda="En la misma unidad. Es la que se puede pastorear o sembrar. Si no la conoce, se toma igual a la total."
       :error="errores.cifraUtil"

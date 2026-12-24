@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
@@ -50,20 +51,18 @@ const edicion = defineModel<EdicionDeControles>({ required: true });
     <TarjetaBase v-if="conBancos" class="space-y-4">
       <h2 class="font-semibold">Caja</h2>
       <div class="grid gap-4 sm:grid-cols-2">
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.topeDeGasto"
           etiqueta="Gasto que pide comprobante (Q)"
-          tipo="number"
           paso="any"
           modo-de-entrada="decimal"
           requerido
           ayuda="Desde este monto, un gasto de caja necesita comprobante y una segunda persona."
           :error="errores.topeDeGasto"
         />
-        <CampoTexto
+        <CampoNumero
           v-model="edicion.toleranciaDeCierre"
           etiqueta="Diferencia aceptada al cerrar (Q)"
-          tipo="number"
           paso="any"
           modo-de-entrada="decimal"
           requerido

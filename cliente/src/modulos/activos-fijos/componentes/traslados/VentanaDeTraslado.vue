@@ -2,6 +2,7 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
@@ -28,11 +29,10 @@ const edicion = defineModel<EdicionDeTraslado>({ required: true });
         </li>
       </ul>
       <p class="text-xs text-tierra-500">Los componentes se trasladan junto con su activo principal.</p>
-      <CampoTexto
+      <CampoNumero
         v-if="activos.length === 1 && edicion.cantidadTotal > 1"
         v-model="edicion.cantidad"
         etiqueta="Piezas que se trasladan"
-        tipo="number"
         requerido
         :ayuda="`El activo tiene ${edicion.cantidadTotal} piezas. Si traslada menos, las demás se quedan donde están.`"
         :error="errores.cantidad"

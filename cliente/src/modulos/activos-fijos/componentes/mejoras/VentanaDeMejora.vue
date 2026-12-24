@@ -3,6 +3,7 @@ import { Plus } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
@@ -48,11 +49,10 @@ const edicion = defineModel<EdicionDeMejora>({ required: true });
       />
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CampoTexto v-model="edicion.fecha" etiqueta="Fecha" tipo="date" requerido :error="errores.fecha" />
-        <CampoTexto
+        <CampoNumero
           v-if="edicion.clase === 'mejora'"
           v-model="edicion.vidaUtilRestante"
           etiqueta="Vida útil que le queda (meses)"
-          tipo="number"
           paso="1"
           ayuda="Opcional: si la mejora alarga la vida del activo."
           :error="errores.vidaUtilRestanteContableMeses"
