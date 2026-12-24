@@ -21,6 +21,8 @@ export interface ColumnaDeTabla<F extends M, M> {
   etiqueta?: boolean;
   alinear?: 'left' | 'right';
   maximo?: number;
+  /** El dato sale entero: nunca se recorta con «…». */
+  completo?: boolean;
   texto?: (fila: F) => string;
   monto?: (origen: M) => number;
 }
@@ -45,7 +47,8 @@ function dibujarFila<F extends M, M>(
     const caja = { x: c.x + 1, y, ancho: c.ancho - 2 };
     if (c.texto) {
       const alinear = c.alinear ?? 'left';
-      pincel.texto(c.texto(fila), caja, { tamano: TAMANO, alinear, ...(c.maximo ? { maximo: c.maximo } : {}) });
+      const limites = { ...(c.maximo ? { maximo: c.maximo } : {}), ...(c.completo ? { completo: true } : {}) };
+      pincel.texto(c.texto(fila), caja, { tamano: TAMANO, alinear, ...limites });
     } else if (c.monto && c.monto(fila) !== 0) {
       pincel.texto(montoParaElPdf(c.monto(fila)), caja, { tamano: TAMANO, alinear: 'right', numero: true });
     }

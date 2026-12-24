@@ -5,6 +5,7 @@ import { COLUMNA_FIJA } from '@/modulos/core/componentes/columna-fija';
 import TablaDesplazable from '@/modulos/core/componentes/TablaDesplazable.vue';
 import { formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
 import {
+  campoDelTotal,
   esNegativo,
   filaResta,
   montoDe,
@@ -21,6 +22,7 @@ const props = defineProps<{ libro: LibroDelPeriodo }>();
 /** «octubre de 2026», no el `AAAA-MM` que manda el servidor. */
 const periodoLegible = computed(() => etiquetaDePeriodo(props.libro.periodo));
 const reparto = computed(() => repartoDeColumnas(props.libro));
+const total = computed(() => campoDelTotal(props.libro.columnas));
 
 const textoDe = (fila: FilaDelLibro, campo: string): string =>
   campo === 'fecha' ? formatearFecha(fila.fecha) : formatearTexto(fila[campo as 'nit' | 'nombre' | 'serie'] ?? null);
@@ -50,7 +52,7 @@ const clasesDeFila = (fila: FilaDelLibro) => ({
             :key="columna.campo"
             scope="col"
             class="px-3 py-2 font-semibold"
-            :class="[columna.esTexto ? '' : 'text-right', columna === libro.columnas.at(-1) ? COLUMNA_FIJA.cabeza : '']"
+            :class="[columna.esTexto ? '' : 'text-right', columna.campo === total ? COLUMNA_FIJA.cabeza : '']"
           >
             {{ columna.titulo }}
           </th>
@@ -62,7 +64,7 @@ const clasesDeFila = (fila: FilaDelLibro) => ({
             <td
               v-if="!columna.esTexto"
               class="px-3 py-2 text-right tabular-nums"
-              :class="columna === libro.columnas.at(-1) ? COLUMNA_FIJA.cuerpo : ''"
+              :class="columna.campo === total ? COLUMNA_FIJA.cuerpo : ''"
             >
               {{ formatearMonto(montoDe(fila, columna.campo)) }}
             </td>
@@ -104,7 +106,7 @@ const clasesDeFila = (fila: FilaDelLibro) => ({
             class="px-3 py-2 text-right tabular-nums"
             :class="[
               esNegativo(totalDe(libro.resumen, columna.campo)) ? 'text-red-700 dark:text-red-400' : '',
-              columna === reparto.dinero.at(-1) ? COLUMNA_FIJA.pie : '',
+              columna.campo === total ? COLUMNA_FIJA.pie : '',
             ]"
           >
             {{ formatearMonto(totalDe(libro.resumen, columna.campo)) }}
