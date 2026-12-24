@@ -37,8 +37,8 @@ function bloqueoDeAnular(descuento: DescuentoDto): string | null {
   );
 }
 
-function bloqueoDeCorregir({ formaDePago }: DescuentoDto): string | null {
-  if (formaDePago === null) return null;
+function bloqueoDeCorregir({ formaDePago, descontado, clase }: DescuentoDto): string | null {
+  if (formaDePago === null) return hay(descontado) ? textoDeYaDescontado(clase) : null;
   return formaDePago === 'efectivo_de_retiro' ? PAGADO_DE_UN_RETIRO : ANTICIPO_PAGADO_NO_SE_CORRIGE;
 }
 

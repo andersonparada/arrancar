@@ -1,3 +1,4 @@
+import type { SolicitudPendiente } from '../dto/solicitud-pendiente.dto.js';
 import type {
   DescuentoProgramado,
   DescuentoProgramadoId,
@@ -62,6 +63,10 @@ export interface CierreDeDescuentos {
   hayReintegrosSinRespaldo(planillaId: string): Promise<boolean>;
   /** Los reintegros por pagar de la persona de un finiquito; 0 en las demás planillas. */
   reintegrosPorPagarEnElFiniquito(planillaId: string): Promise<number>;
+  /** ¿Alguien de la planilla tiene terminar un embargo por autorizar? */
+  hayLevantamientoPorAutorizar(planillaId: string): Promise<boolean>;
+  /** De quién son las órdenes vigentes que la planilla retiene con un levantamiento que ya rige a `hoy`. */
+  personasConOrdenLevantada(planillaId: string, hoy: string): Promise<string[]>;
   /**
    * De quién son los reintegros por pagar de las personas de un finiquito, según si su descuento sigue vigente (bloquea) o
    * ya terminó (solo avisa). Solo los nombres que el usuario puede ver.
@@ -134,6 +139,8 @@ export interface ConceptoElegible {
 export interface ConsultasDeDescuentos {
   /** De cuáles se puede devolver un reintegro con el finiquito; `liquidaAqui`: `planilla.finiquito.habilitado`. */
   seDevuelvenConElFiniquito(ids: string[], liquidaAqui: boolean): Promise<Set<string>>;
+  /** Lo que espera a otra persona, por orden de embargo, lo más antiguo primero. */
+  solicitudesPendientes(descuentoIds: readonly string[]): Promise<Map<string, SolicitudPendiente[]>>;
   /** Cuántos descuentos no anulados repiten el documento y los nombres de las personas que el usuario alcanza a ver. */
   documentosRepetidos(documento: DocumentoBuscado): Promise<{ total: number; visibles: string[] }>;
   listar(filtro: FiltroDeDescuentos): Promise<DescuentoDto[]>;

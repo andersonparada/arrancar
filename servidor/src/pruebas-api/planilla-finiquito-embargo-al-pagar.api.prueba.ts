@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { crearAutorizador, terminarConAutorizacion } from './soporte/devolucion-de-embargo.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { RUTA_DE_DESCUENTOS, embargoDe } from './planilla-descuentos.soporte.js';
 import {
@@ -180,10 +181,8 @@ describe('la orden que el finiquito sí consideró', () => {
 
   it('no se paga si el juzgado levantó el embargo después de aprobar', async () => {
     const { trabajadorId, id, ruta } = await conEmbargo('levantada');
-    const terminada = await escena.cuenta.propietario.post(`${RUTA_DE_DESCUENTOS}/${id}/terminar`, {
-      motivo: 'El juzgado levantó el embargo',
-    });
-    expect(terminada.estado, JSON.stringify(terminada.cuerpo)).toBe(200);
+    const autoriza = await crearAutorizador(entorno, escena.cuenta, 'Levantamiento');
+    await terminarConAutorizacion({ solicita: escena.cuenta.propietario, autoriza }, id);
 
     const rechazado = await pagar(ruta, trabajadorId);
 

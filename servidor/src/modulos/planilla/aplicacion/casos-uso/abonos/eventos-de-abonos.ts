@@ -15,7 +15,7 @@ import {
   ReintegroAnuladoEnPlanilla,
   ReintegroRegistradoEnPlanilla,
 } from '../../../dominio/eventos-de-descuento.js';
-import { PERMISO_PARA_VER_EMBARGOS, referenciaDeEmbargo } from '../../../dominio/referencia-de-embargo.js';
+import { PERMISO_PARA_VER_EMBARGOS, exigirReferenciaDeEmbargo } from '../../../dominio/referencia-de-embargo.js';
 import type { DescuentoDto } from '../../dto/descuento.dto.js';
 import type { ConsultasDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
 import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
@@ -63,7 +63,7 @@ function destinoDeLoRetenido(
     return { beneficiarioTerceroId: null, reserva: null };
   }
   const reserva = esEmbargo(descuento.clase)
-    ? { permiso: PERMISO_PARA_VER_EMBARGOS, referencia: referenciaDeEmbargo(descuento.id) }
+    ? { permiso: PERMISO_PARA_VER_EMBARGOS, referencia: exigirReferenciaDeEmbargo(descuento.orden?.referencia) }
     : null;
   return { beneficiarioTerceroId: descuento.beneficiarioTerceroId, reserva };
 }

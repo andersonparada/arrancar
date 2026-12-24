@@ -9,12 +9,25 @@ import {
   type FiltroDeDescuentos,
   type VistaDeDescuentos,
 } from '../../dto/descuento.dto.js';
+import { esEmbargo } from '../../../dominio/datos-de-descuento.js';
 import { conAcciones } from '../../dto/acciones-de-descuento.js';
 import type { DependenciasDeDescuentos } from './dependencias-de-descuentos.js';
 import { losQueSeDevuelvenConElFiniquito, type LecturaDeDevolucion } from './devolucion-con-el-finiquito.js';
 
 type Lectura = Pick<DependenciasDeDescuentos, 'unidadDeTrabajo' | 'consultas'>;
 type LecturaDeLaFicha = Lectura & Pick<LecturaDeDevolucion, 'finiquito'>;
+
+/** Agrega a cada embargo lo que espera a otra persona. Solo recibe lo que quien mira puede ver. */
+async function conPendientes({ consultas }: Lectura, descuentos: DescuentoDto[]): Promise<DescuentoDto[]> {
+  const embargos = descuentos.filter(({ clase }) => esEmbargo(clase)).map(({ id }) => id);
+  if (embargos.length === 0) return descuentos;
+  const pendientes = await consultas.solicitudesPendientes(embargos);
+  return descuentos.map((descuento) =>
+    esEmbargo(descuento.clase)
+      ? { ...descuento, solicitudesPendientes: pendientes.get(descuento.id) ?? [] }
+      : descuento,
+  );
+}
 
 /** Agrega a cada descuento si su reintegro se puede devolver con el finiquito. */
 async function conDevolucion(
@@ -38,7 +51,8 @@ export class ListarDescuentos {
     const { unidadDeTrabajo, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const visibles = (await consultas.listar(datos.filtro)).filter((descuento) => esVisible(descuento, datos.vista));
-      return (await conDevolucion(this.dependencias, operador, visibles)).map((descuento) =>
+      const completos = await conPendientes(this.dependencias, visibles);
+      return (await conDevolucion(this.dependencias, operador, completos)).map((descuento) =>
         proyectarDescuento(conAcciones(descuento), datos.vista),
       );
     });
@@ -55,7 +69,8 @@ export class ObtenerDescuento {
       const descuento = await consultas.obtener(datos.descuentoId);
       if (!esVisible(descuento, datos.vista)) throw new RecursoNoEncontrado('El descuento');
       const maximoAReintegrar = deCentavos(maximoDe(descuento));
-      const [completo] = await conDevolucion(this.dependencias, operador, [descuento]);
+      const conSolicitudes = await conPendientes(this.dependencias, [descuento]);
+      const [completo] = await conDevolucion(this.dependencias, operador, conSolicitudes);
       return proyectarDescuento({ ...conAcciones(completo!), maximoAReintegrar }, datos.vista);
     });
   }

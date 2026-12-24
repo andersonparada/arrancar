@@ -2,6 +2,10 @@ import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { aumentoDeLaDeuda, cambiaElSubtipo, montoTotalBaja } from './cambios-del-monto';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
+import { FALTA_QUE_TRAE } from '../embargos/edicion-del-oficio';
+import { ENLACE_A_LA_BANDEJA, mensajeDelGuardado, quedaPorAutorizar } from '../embargos/resultado-por-autorizar';
+import { camposDeLaClase } from './campos-de-la-clase';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { apiDescuentos, type Descuento } from '../../servicios/descuentos.api';
 import type { AvisoDePago } from '../../servicios/pagos.tipos';
@@ -29,9 +33,13 @@ interface Contexto {
 const MENSAJE_DE_CORREGIR =
   'Se corrigen los datos del descuento desde la próxima planilla. Lo que ya se descontó se queda como está y el cambio queda en la auditoría con lo que había antes.';
 
+const NOTA_DE_SEGUNDA_PERSONA =
+  'Si la persona tiene otra orden o dinero retenido, parte del cambio puede quedar por autorizar por otra persona; mientras tanto rige lo de antes.';
+
 /** Lo que además pasa si al corregir sube o baja lo que la persona debe. */
 export function mensajeDeCorregir(edicion: EdicionDeDescuento, tratamientos: TratamientosDeCondonacion): string {
   const partes = [MENSAJE_DE_CORREGIR];
+  if (camposDeLaClase(edicion.clase).esEmbargo) partes.push(NOTA_DE_SEGUNDA_PERSONA);
   if (aumentoDeLaDeuda(edicion) > 0) {
     partes.push(`La deuda sube ${formatearMonto(aumentoDeLaDeuda(edicion))}: guarde el documento que lo respalda.`);
   }
@@ -53,6 +61,27 @@ async function enviarAlServidor(edicion: EdicionDeDescuento): Promise<AvisoDePag
   return (await apiDescuentos.crear(datosDelDescuento(edicion))).advertencias;
 }
 
+/** Envía y, si el servidor pregunta qué trae el oficio, deja la pregunta a la vista. */
+async function enviarPreguntando(edicion: Ref<EdicionDeDescuento>): Promise<AvisoDePago[] | undefined> {
+  try {
+    return await enviarAlServidor(edicion.value);
+  } catch (error) {
+    if (error instanceof ErrorApi && error.codigo === FALTA_QUE_TRAE) edicion.value.preguntarQueTrae = true;
+    throw error;
+  }
+}
+
+/** Solo da por hecho lo que se hizo; lo que espera a otra persona lleva a la bandeja. */
+function avisarDelGuardado(
+  avisos: ReturnType<typeof usarAvisos>,
+  esNuevo: boolean,
+  advertencias: AvisoDePago[] | undefined,
+): void {
+  const enlace = quedaPorAutorizar(advertencias) ? ENLACE_A_LA_BANDEJA : undefined;
+  avisos.exito(mensajeDelGuardado(esNuevo, advertencias), enlace);
+  mostrarAdvertencias(avisos, advertencias);
+}
+
 /** Validar, confirmar si se corrige, enviar y avisar; devuelve si se guardó. */
 function usarGuardado(edicion: Ref<EdicionDeDescuento>, recargar: () => Promise<void>) {
   const avisos = usarAvisos();
@@ -71,9 +100,8 @@ function usarGuardado(edicion: Ref<EdicionDeDescuento>, recargar: () => Promise<
     const id = edicion.value.id;
     if (id && !(await confirmarCorreccion())) return false;
     let advertencias: AvisoDePago[] | undefined;
-    if (!(await enviar(async () => (advertencias = await enviarAlServidor(edicion.value))))) return false;
-    avisos.exito(id ? 'Descuento corregido.' : 'Descuento registrado.');
-    mostrarAdvertencias(avisos, advertencias);
+    if (!(await enviar(async () => (advertencias = await enviarPreguntando(edicion))))) return false;
+    avisarDelGuardado(avisos, id === null, advertencias);
     await recargar();
     return true;
   }

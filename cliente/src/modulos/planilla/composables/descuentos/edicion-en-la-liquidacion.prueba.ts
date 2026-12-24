@@ -9,6 +9,14 @@ describe('lo que el embargo retiene en el finiquito', () => {
     juzgado: 'Juzgado de Familia',
     expediente: '12-2026',
     fechaDeNotificacion: '2026-10-01',
+    beneficiarioTerceroId: 'tercero-1',
+    oficioNumero: 'O-1',
+    oficioFecha: '2026-09-28',
+    recibidaPor: 'Ana Pérez, oficina',
+    entregaOrdenada: 'al_beneficiario',
+    inicioSegunElOficio: 'no_lo_dice',
+    traeAtrasos: 'no_los_ordena',
+    alcanzaLoRetenido: 'no',
   } as const;
 
   it('«monto ordenado» exige un monto mayor que cero con hasta dos decimales', () => {

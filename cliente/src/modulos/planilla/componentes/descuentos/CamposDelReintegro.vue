@@ -12,6 +12,7 @@ import {
   vaEnElFiniquito,
   type EdicionDeReintegro,
 } from '../../composables/descuentos/reintegro-de-descuento';
+import { camposDeLaClase } from '../../composables/descuentos/campos-de-la-clase';
 import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
 
 /** Los datos de un reintegro; el medio de pago solo se pide cuando la empresa los paga por Bancos. */
@@ -25,14 +26,12 @@ const props = defineProps<{
 const edicion = defineModel<EdicionDeReintegro>({ required: true });
 const hoy = fechaDeHoy();
 const maximo = computed(() => (edicion.value.descuento ? maximoAReintegrar(edicion.value.descuento) : 0));
+const esEmbargo = computed(() => camposDeLaClase(edicion.value.descuento?.clase ?? null).esEmbargo);
 const POR_PAGAR = { valor: 'por_banco' as const, texto: 'Dejarlo por pagar (lo paga otra persona)' };
 const formas = computed(() => [
-  ...(props.puedePagar
-    ? [
-        { valor: 'cheque' as const, texto: 'Cheque' },
-        { valor: 'transferencia' as const, texto: 'Transferencia' },
-      ]
-    : []),
+  // Lo retenido de un embargo no se devuelve con cheque.
+  ...(props.puedePagar && !esEmbargo.value ? [{ valor: 'cheque' as const, texto: 'Cheque' }] : []),
+  ...(props.puedePagar ? [{ valor: 'transferencia' as const, texto: 'Transferencia' }] : []),
   POR_PAGAR,
 ]);
 const sinMedios = computed(() => {
@@ -43,7 +42,7 @@ const sinMedios = computed(() => {
 
 <template>
   <div class="space-y-3">
-    <h3 class="text-sm font-semibold">Devolver lo descontado de más</h3>
+    <h3 class="text-sm font-semibold">{{ esEmbargo ? 'Devolver lo retenido' : 'Devolver lo descontado de más' }}</h3>
     <p class="rounded-xl bg-tierra-50 p-3 text-sm text-tierra-700 dark:bg-tierra-800/60 dark:text-tierra-200">
       {{ edicion.porBancos ? 'La empresa paga los reintegros por el banco.' : comoSePagaSinBancos(edicion) }}
     </p>

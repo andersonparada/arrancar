@@ -1,4 +1,4 @@
-import { CalendarDays, HandCoins, PenLine, Receipt } from 'lucide-vue-next';
+import { CalendarDays, HandCoins, PenLine, Receipt, ShieldCheck } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import { VENTANAS_PLANILLA } from './textos';
@@ -59,6 +59,16 @@ export const RUTAS_DE_OPERACION: RouteRecordRaw[] = [
     meta: { permiso: 'planilla.pagos.ver', titulo: VENTANAS_PLANILLA.pagos.titulo },
   },
   {
+    path: '/planilla/autorizaciones-de-embargos',
+    name: 'planilla.autorizaciones-de-embargos',
+    component: () => import('./paginas/AutorizacionesDeEmbargos.vue'),
+    meta: {
+      permiso: 'planilla.embargos.ver',
+      ademasPermisos: ['planilla.montos.ver'],
+      titulo: VENTANAS_PLANILLA.autorizacionesDeEmbargos.titulo,
+    },
+  },
+  {
     path: '/planilla/recibos-para-firmar',
     name: 'planilla.recibos-para-firmar',
     component: () => import('./paginas/RecibosParaFirmar.vue'),
@@ -106,6 +116,14 @@ export const ENTRADAS_DE_OPERACION: EntradaMenu[] = [
     seccion: 'operacion',
     permiso: 'planilla.pagos.ver',
     disponible: ({ moduloActivo }) => !moduloActivo('bancos'),
+  },
+  {
+    titulo: VENTANAS_PLANILLA.autorizacionesDeEmbargos.titulo,
+    ruta: '/planilla/autorizaciones-de-embargos',
+    icono: ShieldCheck,
+    seccion: 'operacion',
+    permiso: 'planilla.embargos.ver',
+    ademasPermisos: ['planilla.montos.ver'],
   },
   {
     titulo: VENTANAS_PLANILLA.recibosParaFirmar.titulo,

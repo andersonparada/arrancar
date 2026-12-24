@@ -2,8 +2,10 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { DescuentoDto } from '../../dto/descuento.dto.js';
 import type { ConsultasDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
+import type { OrdenDeEmbargoDto } from '../../dto/orden-de-embargo.dto.js';
 
-export type DescuentoParaExcel = DescuentoDto & { trabajadorNombre: string; beneficiarioNombre: string };
+export type DescuentoParaExcel = DescuentoDto &
+  Partial<OrdenDeEmbargoDto> & { trabajadorNombre: string; beneficiarioNombre: string };
 
 /** Lo que listar para Excel necesita además de las consultas: los nombres de las personas. */
 export interface DependenciasDeListadoParaExcel {
@@ -25,6 +27,7 @@ export class ListarDescuentosParaExcel {
       const beneficiarios = new Map((await terceros.listar()).map((tercero) => [tercero.id, tercero.nombre]));
       return (await consultas.listar({})).map((descuento) => ({
         ...descuento,
+        ...descuento.orden,
         trabajadorNombre: nombres.get(descuento.trabajadorId) ?? '',
         beneficiarioNombre: beneficiarios.get(descuento.beneficiarioTerceroId ?? '') ?? '',
       }));

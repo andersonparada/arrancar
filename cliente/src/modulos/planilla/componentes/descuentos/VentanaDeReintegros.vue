@@ -96,6 +96,13 @@ const puede = computed(() => (descuento.value ? sePuedeReintegrar(descuento.valu
         @guardar="pago.guardar"
         @cancelar="pago.cancelar"
       />
+      <p
+        v-if="edicion.avisoDeEmbargo"
+        class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10"
+        role="status"
+      >
+        {{ edicion.avisoDeEmbargo }}
+      </p>
       <form
         v-if="puede"
         id="form-reintegro"

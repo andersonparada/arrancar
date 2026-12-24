@@ -12,6 +12,9 @@ import {
   type TipoDeConstancia,
 } from '../../dominio/datos-de-descuento.js';
 import type { AccionPosible } from './acciones-de-descuento.js';
+import type { SolicitudPendiente } from './solicitud-pendiente.dto.js';
+import type { OrdenDeEmbargoDto } from './orden-de-embargo.dto.js';
+import type { SolicitudDeOficio } from '../../dominio/embargos/datos-de-orden.js';
 
 /**
  * Quién mira: si ve los montos, si ve los embargos y si paga anticipos (`planilla.montos.ver`, `planilla.embargos.ver`
@@ -51,6 +54,10 @@ export interface DescuentoDto {
   beneficiarioTerceroId: string | null;
   /** El beneficiario por su nombre; el de un embargo solo llega a quien lo ve, porque el embargo entero se oculta. */
   beneficiario?: { id: string; nombre: string } | null;
+  /** Los datos del oficio; solo en los embargos. */
+  orden?: OrdenDeEmbargoDto | null;
+  /** Lo pedido sobre un embargo que espera a otra persona. Solo en la lista y la ficha. */
+  solicitudesPendientes?: SolicitudPendiente[];
   /** Lo que hoy se puede hacer, con el motivo de cada bloqueo. Solo en la lista y la ficha. */
   acciones?: AccionPosible[];
   /** Un anticipo asignado a un retiro que el custodio aún no entrega. */
@@ -107,7 +114,7 @@ export interface DescuentoDto {
 }
 
 /** Lo que se escribe de un descuento; el dinero va como texto y el concepto, si falta, es el de sistema de la clase. */
-export interface SolicitudDeDescuento {
+export interface SolicitudDeDescuento extends SolicitudDeOficio {
   trabajadorId: string;
   conceptoId?: string | null;
   clase: ClaseDeDescuento;
@@ -186,7 +193,11 @@ export function proyectarDescuento(descuento: DescuentoDto, vista: VistaDeDescue
     porcentaje: null,
     montoTotal: null,
     montoEnLaLiquidacion: null,
+    ...(descuento.orden && { orden: { ...descuento.orden, montoDeAtrasos: null } }),
     descontado: null,
+    ...(descuento.solicitudesPendientes && {
+      solicitudesPendientes: descuento.solicitudesPendientes.map((solicitud) => ({ ...solicitud, monto: null })),
+    }),
     abonado: null,
     reintegrado: null,
     reintegradoPorPagar: null,

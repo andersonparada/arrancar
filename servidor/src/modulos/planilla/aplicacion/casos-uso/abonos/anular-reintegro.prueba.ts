@@ -110,7 +110,15 @@ describe('anular un reintegro', () => {
 
   it.each([
     ['saldo negativo', descuento({ saldo: '-30.00' })],
-    ['embargo sin monto total', descuento({ clase: 'embargo_comun', saldo: null, montoTotal: null })],
+    [
+      'embargo sin monto total',
+      descuento({
+        clase: 'embargo_comun',
+        saldo: null,
+        montoTotal: null,
+        orden: { referencia: 'EMB-0000000A' } as DescuentoDto['orden'],
+      }),
+    ],
   ])('avisa que queda dinero sin devolver con %s', async (_, dto) => {
     const { caso } = armar({ dto });
 

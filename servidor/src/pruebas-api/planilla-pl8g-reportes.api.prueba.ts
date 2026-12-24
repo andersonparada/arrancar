@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
+import { autorizarDevolucion, crearAutorizador } from './soporte/devolucion-de-embargo.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { cargarAnticipo } from './planilla-anticipos-cargados.soporte.js';
@@ -17,6 +18,7 @@ import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 import { RUTA_DE_PLANILLAS, prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
 
 const NOTA_DE_RESERVA = 'Este reporte no incluye descuentos reservados; el total puede ser parcial.';
+
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
@@ -85,6 +87,8 @@ beforeAll(async () => {
     prestamoDe(escenario, { cuota: '100.00', montoTotal: '1000.00' }),
   );
   await aprobarLaSemana(aprobador);
+  const autoriza = await crearAutorizador(entorno, cuenta);
+  await autorizarDevolucion({ solicita: cuenta.propietario, autoriza }, embargo.id, '11.00');
   await reintegrar(prestamo.id, { monto: '13.00' });
   await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
     clave: 'planilla.descuentos.forma_de_reintegro',

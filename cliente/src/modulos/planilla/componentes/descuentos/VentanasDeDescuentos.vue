@@ -8,6 +8,7 @@ import VentanaDeCierreDeDescuento from './VentanaDeCierreDeDescuento.vue';
 import VentanaDeDescuento from './VentanaDeDescuento.vue';
 import VentanaDePagoDeAnticipo from './VentanaDePagoDeAnticipo.vue';
 import VentanaDeReintegros from './VentanaDeReintegros.vue';
+import VentanaDeResoluciones from '../embargos/VentanaDeResoluciones.vue';
 
 /** Las ventanas de los descuentos: registrar o corregir, anticipo, pago del anticipo, cierre y abonos. */
 const props = defineProps<{ pantalla: ReturnType<typeof usarDescuentos>; nombreFijo: string | null }>();
@@ -19,6 +20,7 @@ const {
   abonos,
   reintegros,
   condonaciones,
+  resoluciones,
   permisosDeAbonos,
   medios,
   personas,
@@ -75,8 +77,16 @@ const configuracion = usarConfiguracionDeDescuentos();
     :tratamientos="cierre.tratamientos"
     :opciones-de-personas="personas.opciones.value"
     :puede-entregar="permisos.pagarAnticipos"
+    :puede-registrar-resolucion="permisos.editar"
     @cerrar="cierre.cerrar"
     @guardar="cierre.guardar"
+    @resoluciones="cierre.edicion.value.descuento && resoluciones.abrir(cierre.edicion.value.descuento)"
+  />
+  <VentanaDeResoluciones
+    :pantalla="resoluciones"
+    :puede-registrar="permisos.editar"
+    :puede-devolver="permisos.solicitarDevolucion"
+    :encima="cierre.edicion.value.abierta"
   />
   <VentanaDeAbonos
     :pantalla="abonos"
