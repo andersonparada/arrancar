@@ -85,8 +85,10 @@ export class AprobarPlanilla {
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
     // Antes que el cambio de descuentos: registrar un reintegro también los cambia y este mensaje dice qué hacer.
     await this.exigirSinReintegrosPorPagar(planilla.instantanea());
+    // El candado va antes de mirar los descuentos: quien aprueba a la vez otra planilla de los mismos espera aquí.
+    await this.dependencias.descuentos.bloquearLosDeLaPlanilla(planilla.id.valor);
     await exigirDescuentosAlDia(this.dependencias, planilla.id.valor);
-    await exigirDescuentosDentroDelSaldo(this.dependencias, planilla.instantanea());
+    await exigirDescuentosDentroDelSaldo(this.dependencias, planilla.id.valor);
   }
 
   /** El reintegro por pagar de un descuento vigente de la relación detiene el finiquito. */

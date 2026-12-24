@@ -34,15 +34,12 @@ async function personasPorResolver(dependencias: Dependencias, planillaId: strin
 }
 
 /**
- * En un finiquito, lo ajustado a mano en los recibos de una persona no puede retener entre todos más que el saldo.
+ * Entre todos los recibos de la planilla no se retiene de un descuento más que su saldo, contando lo ya aprobado en otras.
+ * Antes hay que bloquear los descuentos (`bloquearLosDeLaPlanilla`): sin eso, dos aprobaciones a la vez no se ven.
  * @throws DescuentoSobreElSaldo
  */
-export async function exigirDescuentosDentroDelSaldo(
-  dependencias: Dependencias,
-  planilla: Pick<PropiedadesDePlanilla, 'id' | 'tipo'>,
-): Promise<void> {
-  if (planilla.tipo !== 'finiquito') return;
-  if ((await dependencias.descuentos.sobreElSaldo(planilla.id.valor)) > 0) throw new DescuentoSobreElSaldo();
+export async function exigirDescuentosDentroDelSaldo(dependencias: Dependencias, planillaId: string): Promise<void> {
+  if ((await dependencias.descuentos.sobreElSaldo(planillaId)) > 0) throw new DescuentoSobreElSaldo();
 }
 
 /**

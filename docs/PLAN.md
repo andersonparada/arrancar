@@ -8152,3 +8152,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y h3, más **CT-ORI-s** (IVA de un mes declarado) y **CT-ORI-t** (compra anulada en un mes posterior), antes del primer cliente; **CT-ORI-p**, **q** y
   **r**, por módulo. Al leer el código se corrigió el caso del cheque anulado sin inverso, que relee el contador. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-ORI-h: diseño (2026-12-23)».
+- **2026-12-23 — Planilla PL-8f-B (candado de descuentos al aprobar).** Dos planillas aprobadas a la vez ya no descuentan dos veces el
+  mismo saldo: la aprobación bloquea los descuentos en orden de id y el control del saldo rige en toda planilla. Migración Planilla `0115`.

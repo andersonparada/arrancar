@@ -2,6 +2,7 @@
 export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.actividades_de_las_asistencias(uuid[])',
   'planilla.aplicado_en_el_mes(uuid,uuid[],date,date)',
+  'planilla.bloquear_descuentos_de_la_planilla(uuid)',
   'planilla.cadena_para_finiquito(uuid[])',
   'planilla.causa_de_lo_cerrado_despues_de(uuid)',
   'planilla.cerrado_por_finiquito(uuid)',

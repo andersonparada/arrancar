@@ -73,6 +73,11 @@ export interface CierreDeDescuentos {
   conNovedadesSinAlDia(planillaId: string): Promise<string[]>;
   /** Cuántos descuentos tienen en la planilla líneas que, sumadas, pasan de su saldo. */
   sobreElSaldo(planillaId: string): Promise<number>;
+  /**
+   * Bloquea, en orden de id y hasta que termine la transacción, los descuentos que la planilla tomó o le tocan: otra
+   * aprobación de los mismos espera y ya lee lo que esta dejó.
+   */
+  bloquearLosDeLaPlanilla(planillaId: string): Promise<void>;
 }
 
 /** El concepto elegido para un descuento. */
