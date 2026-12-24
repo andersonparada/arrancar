@@ -41,10 +41,10 @@ const puedeBuscarPersonas = usarSesion().puede('terceros.ver');
     </div>
     <CampoTexto
       v-model="edicion.fechaDeNotificacion"
-      etiqueta="Fecha en que se notificó"
+      etiqueta="Fecha en que la empresa recibió la orden"
       tipo="date"
       requerido
-      ayuda="Con varios embargos, el que se notificó primero se descuenta primero."
+      ayuda="Primero van los alimentos; dentro de cada clase, la orden que la empresa recibió antes."
       :error="errores.fechaDeNotificacion"
     />
     <SelectorDeBeneficiario

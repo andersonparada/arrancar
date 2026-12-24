@@ -39,7 +39,8 @@ function erroresDelEmbargo(edicion: EdicionDeDescuento): Record<string, string> 
   const errores: Record<string, string> = {};
   if (!edicion.juzgado.trim()) errores.juzgado = 'Escriba el juzgado que ordenó el embargo.';
   if (!edicion.expediente.trim()) errores.expediente = 'Escriba el número de expediente de la orden.';
-  if (!edicion.fechaDeNotificacion) errores.fechaDeNotificacion = 'Escriba la fecha en que se notificó la orden.';
+  if (!edicion.fechaDeNotificacion)
+    errores.fechaDeNotificacion = 'Escriba la fecha en que la empresa recibió la orden.';
   return { ...errores, ...erroresEnLaLiquidacion(edicion) };
 }
 

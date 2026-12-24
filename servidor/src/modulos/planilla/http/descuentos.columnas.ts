@@ -39,7 +39,7 @@ const ESTADOS = { vigente: 'Vigente', terminado: 'Terminado', anulado: 'Anulado'
 
 /** La ayuda de las columnas que dependen de la clase del descuento. */
 export const NOTAS_DE_DESCUENTOS = [
-  'Embargos: el juzgado, el expediente, la fecha de notificación y el beneficiario (quien recibe lo retenido) son obligatorios; los demás descuentos no los llevan.',
+  'Embargos: el juzgado, el expediente, la fecha en que la empresa recibió la orden y el beneficiario (quien recibe lo retenido) son obligatorios; los demás descuentos no los llevan.',
   'Cuota: el monto de cada planilla (o el tope del mes); Porcentaje: solo con la forma «Porcentaje de la base». Se escribe uno u otro.',
   'Embargos: «En la liquidación» es obligatoria y se lee de la orden del juzgado; el monto solo va con «Monto ordenado».',
   'Los descuentos voluntarios (préstamo, cuota sindical y otros) exigen marcar que consta la autorización escrita.',
@@ -79,7 +79,7 @@ const columnasDeLaOrden = (terceros: () => Promise<OpcionDeReferencia[]>): Colum
     campoDeNombre: 'beneficiarioNombre',
     opciones: terceros,
   },
-  { clave: 'fechaDeNotificacion', titulo: 'Fecha de notificación', requerido: false, tipo: 'fecha' },
+  { clave: 'fechaDeNotificacion', titulo: 'Fecha en que la empresa recibió la orden', requerido: false, tipo: 'fecha' },
   { clave: 'alcanzaAguinaldoYBono14', titulo: 'Alcanza aguinaldo y Bono 14', requerido: false, tipo: 'siNo' },
   { clave: 'incluyeBonificacion', titulo: 'Incluye la bonificación', requerido: false, tipo: 'siNo' },
   { clave: 'alimentosAtrasadosDesde', titulo: 'Alimentos atrasados desde', requerido: false, tipo: 'fecha' },

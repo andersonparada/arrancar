@@ -164,7 +164,15 @@ export interface DescuentoDeCalculo {
   /** Lo descontado en las otras planillas del mismo mes calculadas o aprobadas (el tope de `monto_mensual`). */
   descontadoEnElMes: number;
   fechaDeInicio: string;
+  /** La fecha en que la empresa recibió la orden; solo en los embargos. */
   fechaDeNotificacion: string | null;
+  /** La de la solicitud, la autorización o el documento de la deuda. */
+  constanciaFecha: string | null;
+  /** Solo en un anticipo: cuándo se entregó antes de registrarlo, o cuándo se pagó. */
+  fechaDeEntregaAnterior: string | null;
+  fechaDePago: string | null;
+  /** Cuándo se registró, con microsegundos: desempata lo que la ley no desempata. */
+  registradoEn: string;
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
   alimentosAtrasadosDesde: string | null;

@@ -8295,3 +8295,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   netas de lo devuelto; el sobrante pide costo solo si no hay con qué valorarlo; validación sin palabras técnicas y «.5» en
   los campos de dinero; los números sin año ya no escriben «0-» ni «-0»; y arreglos de pantalla e impresión (libros,
   rentabilidad, caja, planilla y modo oscuro). Sin migraciones ni cambios de importes.
+- **2026-12-24 — PL-ORD (orden fijo de los descuentos).** Un solo orden para planilla, finiquito y avisos: alimentos,
+  fecha en que la empresa recibió la orden y, solo como orden técnico sin valor legal, el registro; anticipos antes que
+  deudas, cuota sindical antes que préstamos y `ordenEnRecibo` solo para imprimir. Avisa de embargos del mismo día o de
+  alimentos que no caben. Sin migraciones; la hora de recepción y el lugar que fije un juez quedan pendientes
+  (`docs/modulos/diseno-planilla.md` §42).

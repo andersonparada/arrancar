@@ -1,5 +1,4 @@
-import { and, inArray, lte, eq } from 'drizzle-orm';
-import { sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, inArray, lte, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DescuentoDeCalculo } from '../../dominio/calculo/entrada.js';
@@ -16,7 +15,10 @@ import { sumasDeAbonosPorDescuento, type SumasDeAbonos } from './abonos-de-descu
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { tomadoEnElPeriodoDeLosVales } from './vales-de-calculo.drizzle.js';
 
-type Fila = typeof descuentosProgramados.$inferSelect;
+type Fila = typeof descuentosProgramados.$inferSelect & { registradoEn: string };
+
+/** El momento del registro con sus microsegundos (un `Date` los perdería), que ordena como texto. */
+const registradoEn = sql<string>`to_char(${descuentosProgramados.creadoEn} at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US')`;
 
 type FilaDescontada = { descuento_id: string; tomado: string; en_el_mes: string; en_finiquitos: string };
 
@@ -125,6 +127,10 @@ const ordenDe = (fila: Fila) => ({
   porcentaje: fila.porcentaje,
   fechaDeInicio: fila.fechaDeInicio,
   fechaDeNotificacion: fila.fechaDeNotificacion,
+  constanciaFecha: fila.constanciaFecha,
+  fechaDeEntregaAnterior: fila.fechaDeEntregaAnterior,
+  fechaDePago: fila.fechaDePago,
+  registradoEn: fila.registradoEn,
   alcanzaAguinaldoYBono14: fila.alcanzaAguinaldoYBono14,
   incluyeBonificacion: fila.incluyeBonificacion,
   alimentosAtrasadosDesde: fila.alimentosAtrasadosDesde,
@@ -135,7 +141,7 @@ const ordenDe = (fila: Fila) => ({
 /** Los descuentos vigentes de esas personas que ya empezaron. */
 const vigentesDe = (planilla: PlanillaParaLeer, trabajadorIds: string[], finiquito?: CorteDelFiniquito) =>
   transaccionEnCurso()
-    .select()
+    .select({ ...getTableColumns(descuentosProgramados), registradoEn })
     .from(descuentosProgramados)
     .where(
       and(
@@ -143,6 +149,11 @@ const vigentesDe = (planilla: PlanillaParaLeer, trabajadorIds: string[], finiqui
         eq(descuentosProgramados.estado, 'vigente'),
         yaEmpezo(planilla, finiquito),
       ),
+    )
+    .orderBy(
+      asc(descuentosProgramados.fechaDeInicio),
+      asc(descuentosProgramados.creadoEn),
+      asc(descuentosProgramados.id),
     );
 
 /**

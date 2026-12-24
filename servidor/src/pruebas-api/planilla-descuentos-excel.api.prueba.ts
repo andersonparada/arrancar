@@ -18,7 +18,7 @@ const ENCABEZADOS = [
   'Empieza el',
   'Juzgado',
   'Expediente',
-  'Fecha de notificación',
+  'Fecha en que la empresa recibió la orden',
   'Alcanza aguinaldo y Bono 14',
   'Incluye la bonificación',
   'Alimentos atrasados desde',

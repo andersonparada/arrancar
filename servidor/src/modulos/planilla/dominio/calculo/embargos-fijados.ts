@@ -6,7 +6,7 @@ import type { DiasDelTramo } from './dias.js';
 import type { DescuentoDeCalculo } from './entrada.js';
 import { sumaDeLineas } from './lineas.js';
 import { noSuperaElMinimo } from './minimo.js';
-import { esAlimentosVigentes, fechaDeLaOrden, porNotificacion } from './orden-de-embargos.js';
+import { esAlimentosVigentes, porOrdenDeEmbargo } from './orden-de-embargos.js';
 import type { LineaCalculada } from './salida.js';
 import { esEmbargo } from '../datos-de-descuento.js';
 
@@ -16,7 +16,7 @@ export interface EmbargoFijado {
   monto: number;
 }
 
-/** Los embargos fijados a mano, entre las líneas del recibo, en el orden de su notificación. */
+/** Los embargos fijados a mano, entre las líneas del recibo, en el orden de los embargos. */
 export function embargosFijadosDe(contexto: ContextoDeEmbargos, lineas: readonly LineaCalculada[]): EmbargoFijado[] {
   const fijados: EmbargoFijado[] = [];
   for (const linea of lineas) {
@@ -24,7 +24,7 @@ export function embargosFijadosDe(contexto: ContextoDeEmbargos, lineas: readonly
     if (linea.tipo === 'descuento' && descuento !== undefined && esEmbargo(descuento.clase))
       fijados.push({ descuento, monto: linea.monto });
   }
-  return fijados.sort((a, b) => porNotificacion(a.descuento, b.descuento));
+  return fijados.sort((a, b) => porOrdenDeEmbargo(a.descuento, b.descuento));
 }
 
 /** Lo que ya retienen las líneas fijadas, por clase de embargo. */
@@ -63,14 +63,13 @@ export function margenDeLasLineas(
   };
 }
 
-/** ¿Hay una fijada de la misma clase con una orden más reciente que `descuento`? Esa le quitó el margen. */
-export const hayFijadaMasReciente = (
+/** ¿Hay una fijada de la misma clase que va después de `descuento` en el orden de los embargos? Esa le quitó el margen. */
+export const hayFijadaPosterior = (
   descuento: DescuentoDeCalculo,
   fijados: readonly EmbargoFijado[],
   alimentos: boolean,
 ): boolean =>
   fijados.some(
     (fijado) =>
-      esAlimentosVigentes(fijado.descuento) === alimentos &&
-      fechaDeLaOrden(fijado.descuento) > fechaDeLaOrden(descuento),
+      esAlimentosVigentes(fijado.descuento) === alimentos && porOrdenDeEmbargo(fijado.descuento, descuento) > 0,
   );

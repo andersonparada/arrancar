@@ -28,6 +28,16 @@ export const TEXTOS_DE_AVISOS_DE_EMBARGOS: Record<string, TextoDeAviso> = {
       'Un embargo ajustado a mano quita lugar a otro descuento que va antes en el orden de la ley. Revise que el orden de lo retenido sea el correcto.',
     gravedad: 'revisar',
   },
+  embargos_del_mismo_dia: {
+    texto:
+      'Dos embargos recibidos el mismo día no caben completos. Se retuvo en un orden provisional: consulte al juzgado antes de entregar lo que está en disputa e informe a los juzgados cuánto retuvo y qué otra orden existe.',
+    gravedad: 'destacado',
+  },
+  alimentos_sin_cabida: {
+    texto:
+      'Hay varias órdenes de alimentos y no caben completas. El reparto lo decide el juez: informe a los juzgados cuánto se retuvo y qué otra orden existe.',
+    gravedad: 'revisar',
+  },
   embargo_sin_margen: {
     texto:
       'No se retuvo nada de un embargo porque no había de dónde: la ley limita lo embargable. Avise al juzgado y revise el recibo.',

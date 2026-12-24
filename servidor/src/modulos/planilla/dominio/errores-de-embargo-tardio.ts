@@ -14,6 +14,6 @@ export class EmbargoConFechaFutura extends DatoInvalido {
   readonly codigo = 'embargo_con_fecha_futura';
 
   constructor() {
-    super('La fecha de notificación del embargo no puede ser posterior a hoy.', { campo: 'fechaDeInicio' });
+    super('La fecha en que la empresa recibió la orden no puede ser posterior a hoy.', { campo: 'fechaDeInicio' });
   }
 }

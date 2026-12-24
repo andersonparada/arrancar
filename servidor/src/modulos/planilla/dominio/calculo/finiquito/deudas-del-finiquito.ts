@@ -1,6 +1,7 @@
 import type { ContextoDeEmbargos } from '../contexto-de-embargos.js';
 import { lineaDelDescuento, otrosQueCorren } from '../descuentos-programados.js';
-import type { ConceptoDeCalculo, DescuentoDeCalculo } from '../entrada.js';
+import type { DescuentoDeCalculo } from '../entrada.js';
+import { porPrelacion, type DatosDelOrden } from '../orden-de-descuentos.js';
 import type { LineaCalculada } from '../salida.js';
 import { esCondonable } from '../../datos-de-descuento.js';
 import { tomarDe, topeEn, type Disponible, type Fuente } from './disponible-del-finiquito.js';
@@ -14,8 +15,6 @@ export interface PedidaDelFiniquito {
   linea: LineaCalculada;
   /** Todo lo que no es anticipo (deuda con el patrono, préstamo de tercero, voluntario): solo toma la parte embargable (CT art. 96 y 99). */
   limitada: boolean;
-  /** Deuda con el patrono: va en el paso 4, antes de los préstamos de terceros y voluntarios, con la misma capacidad. */
-  delPatrono?: boolean;
   /** La línea ya dice todo (el saldo se conserva): no toma nada del recibo. */
   fija: boolean;
   /** Lo que alguien fijó a mano en la línea: pide ese monto y, si pasa de lo que cabe, se reduce al límite (CT arts. 96 y 99). */
@@ -48,7 +47,6 @@ export const pedidaDeNovedad = (linea: LineaCalculada): PedidaDelFiniquito => ({
 export const pedidaAjustada = (linea: LineaCalculada, descuento?: DescuentoDeCalculo): PedidaDelFiniquito => ({
   linea,
   limitada: true,
-  delPatrono: descuento !== undefined && esCondonable(descuento.clase),
   fija: false,
   ajustada: true,
   saldo: descuento?.saldo ?? null,
@@ -83,7 +81,7 @@ function pedidaDeProgramado(
   const conserva = deuda && politica.saldoDeAnticipos === 'conservar';
   const montos = { monto: conserva ? 0 : saldo, pendiente: conserva ? saldo : 0 };
   const linea = lineaDelDescuento(contexto, descuento, montos);
-  return { linea, limitada: descuento.clase !== 'anticipo', delPatrono: deuda, fija: conserva };
+  return { linea, limitada: descuento.clase !== 'anticipo', fija: conserva };
 }
 
 /** Los descuentos programados que no son embargos (la cuota sindical no se descuenta en el finiquito). */
@@ -98,17 +96,12 @@ export function pedidasDeProgramados(
 }
 
 /**
- * Primero los anticipos, luego las deudas con el patrono y al final los préstamos y voluntarios (§3.10); dentro de cada
- * paso, la ajustada a mano va primero y después el orden del recibo. Ajustar cambia cuánto se pide, no el lugar en la prelación.
+ * Las pedidas en el mismo orden que en la planilla ordinaria (`orden-de-descuentos.ts`): anticipos, deudas con el
+ * patrono, cuotas sindicales y préstamos o voluntarios, cada paso por antigüedad. Ajustar cambia cuánto se pide, no el lugar.
  */
-export function ordenar(
-  pedidas: readonly PedidaDelFiniquito[],
-  conceptos: ReadonlyMap<string, ConceptoDeCalculo>,
-): PedidaDelFiniquito[] {
-  const orden = ({ linea }: PedidaDelFiniquito) => conceptos.get(linea.conceptoId)?.ordenEnRecibo ?? 0;
-  const rango = ({ limitada, delPatrono }: PedidaDelFiniquito) => (limitada ? (delPatrono ? 1 : 2) : 0);
-  const sinAjustar = ({ ajustada }: PedidaDelFiniquito) => (ajustada ? 0 : 1);
-  return [...pedidas].sort((a, b) => rango(a) - rango(b) || sinAjustar(a) - sinAjustar(b) || orden(a) - orden(b));
+export function ordenar(pedidas: readonly PedidaDelFiniquito[], datos: DatosDelOrden): PedidaDelFiniquito[] {
+  const comparar = porPrelacion(datos);
+  return [...pedidas].sort((a, b) => comparar(a.linea, b.linea));
 }
 
 /** Por qué una línea quedó con saldo sin descontar. */

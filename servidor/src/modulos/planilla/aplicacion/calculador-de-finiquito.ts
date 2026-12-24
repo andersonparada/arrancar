@@ -1,4 +1,5 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import { fechasDeNovedades } from '../dominio/calculo/orden-de-descuentos.js';
 import { FiniquitoDeshabilitado } from '../dominio/errores-de-finiquito.js';
 import { avisosDeQuienQuedaFuera, exigirAlguienPorLiquidar, type FueraDelFiniquito } from './finiquito-sin-recibo.js';
 import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
@@ -130,11 +131,15 @@ export class CalculadorDeFiniquito {
     const hoy = calculadaEn === null ? undefined : fechaLocalEn(calculadaEn, ZONA_HORARIA_POR_OMISION);
     const descuentos = await this.descuentos(operador, planilla, { relaciones: delRecibo, catalogo, hoy });
     const propios = descuentos.get(relacionId);
+    const deMonto = await this.dependencias.relaciones.novedadesDeMonto(planilla, [relacion.trabajadorId]);
     const datos = {
       ...(await this.cuotas(planilla.hasta)),
       afiliadoIgss: relacion.afiliadoIgss,
       conceptos: catalogo,
-      descuentos: propios && descontandoLoAnterior(propios, anteriores),
+      descuentos: propios && {
+        ...descontandoLoAnterior(propios, anteriores),
+        fechaDeNovedad: fechasDeNovedades(deMonto.get(relacion.trabajadorId) ?? []),
+      },
     };
     return { datos, siguientes: posteriores.map((id) => descuentos.get(id)) };
   }

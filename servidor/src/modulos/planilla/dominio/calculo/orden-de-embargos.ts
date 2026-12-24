@@ -34,6 +34,20 @@ export const tomaIndemnizacion = (
   descuento: DatosDeLaOrden & Pick<DescuentoDeCalculo, 'alcanzaIndemnizacion'>,
 ): boolean => descuento.alcanzaIndemnizacion && esAlimentosVigentes(descuento);
 
-/** Los embargos van en el orden de su notificación judicial (§3.10). */
-export const porNotificacion = (a: DescuentoDeCalculo, b: DescuentoDeCalculo): number =>
-  fechaDeLaOrden(a).localeCompare(fechaDeLaOrden(b));
+/**
+ * El orden técnico de dos descuentos que la ley no desempata, sin valor legal: el que se registró primero. El id solo
+ * decide entre dos registrados en el mismo microsegundo, para que el resultado no dependa de cómo responda la base.
+ */
+export const porRegistro = (
+  a: Pick<DescuentoDeCalculo, 'id' | 'registradoEn'>,
+  b: Pick<DescuentoDeCalculo, 'id' | 'registradoEn'>,
+): number => a.registradoEn.localeCompare(b.registradoEn) || a.id.localeCompare(b.id);
+
+/**
+ * El único orden de los embargos (§3.10, PL-ORD): los alimentos privilegiados antes que los demás; dentro de su clase,
+ * la fecha en que la empresa recibió la orden y, con la misma fecha, el orden técnico.
+ */
+export const porOrdenDeEmbargo = (a: DescuentoDeCalculo, b: DescuentoDeCalculo): number =>
+  Number(!esAlimentosVigentes(a)) - Number(!esAlimentosVigentes(b)) ||
+  fechaDeLaOrden(a).localeCompare(fechaDeLaOrden(b)) ||
+  porRegistro(a, b);

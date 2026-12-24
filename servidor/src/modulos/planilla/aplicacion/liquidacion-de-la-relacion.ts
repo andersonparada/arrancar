@@ -1,4 +1,5 @@
 import { calcularFiniquito } from '../dominio/calculo/finiquito/finiquito.js';
+import { fechasDeNovedades } from '../dominio/calculo/orden-de-descuentos.js';
 import {
   claveDeConcepto,
   lineaDeComputo,
@@ -152,7 +153,9 @@ export function liquidarLaRelacion(
   const recibo = reciboDeFiniquito({
     cuotas: { ...contexto.cuotas, afiliadoIgss: relacion.afiliadoIgss, conceptos: contexto.catalogo },
     lineas: [...delFiniquito, ...novedades],
-    descuentos: propios.descuentos,
+    ...(propios.descuentos && {
+      descuentos: { ...propios.descuentos, fechaDeNovedad: fechasDeNovedades(propios.novedades) },
+    }),
     avisos: [
       ...avisos,
       ...avisosDeLaRelacion(relacion, contexto.politica),

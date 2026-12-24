@@ -2899,6 +2899,7 @@ contrato S6).
 | PL-8f-P | La ventana de los alimentos atrasados (hoy 6 meses, en `haceSeisMeses`) pasa a parámetro de Soporte con vigencia, predeterminado 6 (novena revisión de PL-8f, punto 8) | backend | PL-8f | Pendiente; fila corta, no frena la unión de PL-8f |
 | PL-8f-M | Partir sola una orden mixta (pensión corriente y atrasos de más de seis meses) por tramos; hoy se registra en dos descuentos con el mismo expediente (novena revisión de PL-8f, punto 6) | backend y frontend | PL-8f | Pendiente; mejora posterior |
 | PL-8f-B | Bloquear los descuentos (`for update`, en orden de id) antes del control del saldo, para que dos planillas aprobadas a la vez no descuenten dos veces el mismo saldo; **antes del primer cliente** (décima revisión de PL-8f) | backend | PL-8f | **Hecho 2026-12-23** (migración `0115`). Al aprobar se bloquean, en orden de id, los descuentos con línea en la planilla y los vigentes de sus personas (`planilla.bloquear_descuentos_de_la_planilla`, sin depender del alcance de quien aprueba); luego se revisa lo cambiado y el saldo. **Decisión:** el control del saldo rige ahora en toda planilla, no solo en el finiquito (dos ordinarias calculadas a la vez se pasaban). Pendiente: el tope **mensual** de un descuento en dos planillas calculadas a la vez no se revisa al aprobar |
+| PL-ORD | Orden fijo y explícito de los descuentos y embargos (§42) | backend (y textos del cliente) | PL-8f-B | **Hecho 2026-12-24** (§42), sin migraciones. Pendientes en §42.4: hora de recepción, datos del oficio y de la resolución judicial (necesitan migración antes del primer cliente con dos embargos) y frenar el pago de lo que está en disputa |
 | PL-8f-L | Llave compuesta de los descuentos hacia `trabajadores` con `ON UPDATE CASCADE`, cuidando `actualizado_en`, junto con la evaluación de `relacion_id`; con las demás ramas de Planilla ya unidas (décima revisión de PL-8f) | `arquitecto-de-datos` y backend | PL-8f | Pendiente |
 | PL-8f-C | Cotejo con el texto oficial del CT (arts. 82, 96, 97 y 99) y del CPCyM (art. 307), incluidos el reingreso con el mismo patrono y la responsabilidad del patrono que no retiene; hasta entonces los textos no citan artículo (décima revisión de PL-8f). La undécima revisión suma cotejar que el tope del mes de la pensión no limita lo ordenado del finiquito (CT arts. 82, 96 y 97; CPCyM art. 307) | `abogado-laboral-guatemala` | PL-8f | Pendiente |
 | PL-NX **(servidor y cliente hechos y corregidos 2026-12-21, §26.8; segunda revisión del aviso de exceso hecha el 2026-12-21; pendientes: el cotejo de artículos con el DCA y, en una fase posterior, la prestación mayor que la de ley por pacto o contrato, §26.8 nº 4)** | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Hecho |
@@ -14389,3 +14390,73 @@ que solo soporte cambia, y no se toca.
 - DEMO-4: Jocotal en `ninguna` de forma explícita y el ajuste de `diseno-empresas-de-ejemplo.md` §8 (punto 2).
 - `contrato_verbal_obra_monto_max` no tiene cifra sembrada ni la lee ningún cálculo, pero la guía de alta de soporte exige
   todas las claves: «las cifras de ley vigentes de Planilla están cargadas» queda pendiente hasta que soporte la cargue.
+
+## 42. PL-ORD: orden fijo de los descuentos (2026-12-24)
+
+Hasta PL-ORD dos descuentos empatados se ordenaban según cómo respondiera la base, y el orden del recibo
+(`ordenEnRecibo`, de presentación) decidía a quién se le pagaba. Ahora hay **un solo orden**, el mismo en la planilla
+ordinaria, el finiquito, el ajuste a mano y los avisos.
+
+**Qué es ley y qué no.** Que los alimentos vayan antes que los demás embargos es el art. 97 del Código de Trabajo. No se
+encontró norma guatemalteca que diga cómo desempatar dos embargos de salario de la misma clase: la fecha de recepción y
+el orden técnico son criterio del proyecto y **no se muestran como si fueran ley**. Los artículos se revisaron en textos
+publicados por WIPO Lex, sin cotejo con el Diario de Centro América.
+
+### 42.1 Las llaves (la siguiente solo cuenta si la anterior empata)
+
+**Embargos** (`porOrdenDeEmbargo`, `dominio/calculo/orden-de-embargos.ts`)
+1. Clase: alimentos vigentes (§3.10) y después los comunes, incluidos los alimentos más viejos.
+2. Fecha en que la empresa recibió la orden (`fecha_de_notificacion`; sin ella, la de inicio).
+3. Orden técnico, sin valor legal: el momento del registro y el `id`.
+
+**Las líneas de descuento** (`porPrelacion`, `dominio/calculo/orden-de-descuentos.ts`)
+
+| Paso | Qué | Fecha que ordena dentro del paso | Límite |
+|---|---|---|---|
+| IGSS, ISR | Retenciones de ley | | |
+| Embargos | Alimentos y comunes, como arriba | recepción | los del art. 97 |
+| 4a | Anticipos | entrega anterior, pago o inicio | lo disponible |
+| 4b | Deudas con el patrono | constancia o inicio | parte embargable |
+| 5a | Cuota sindical o de cooperativa | solicitud o inicio | lo disponible |
+| 5b | Préstamos de terceros y voluntarios, juntos | autorización o inicio | parte embargable |
+
+Con la misma fecha manda el registro. Lo que no tiene descuento programado (novedades y conceptos de la condición) hace
+fila en su paso con la fecha de la novedad, después de los programados de esa fecha; sin fecha, al final del paso, por
+código de concepto e id. `ordenEnRecibo` queda solo para imprimir.
+
+### 42.2 Avisos (no impiden aprobar)
+
+| Código | Cuándo | Quien no ve embargos |
+|---|---|---|
+| `embargos_del_mismo_dia` | Dos órdenes de la misma clase y fecha no caben completas y el orden decide el reparto | el código, sin datos |
+| `alimentos_sin_cabida` | Varias órdenes de alimentos no caben (el reparto es del juez, Código Civil art. 285) | aviso neutro |
+| `embargo_fijado_desplaza_prelacion` | Ahora ve también empates del mismo día | como antes |
+
+### 42.3 Decisiones
+
+- **Sin migraciones.** El momento del registro es `creado_en`, que desde PL-ORD se escribe con `clock_timestamp()` y se
+  lee con microsegundos: lo importado junto desde Excel comparte la transacción y antes empataba, con lo que habría
+  decidido un `id` al azar. Así el orden es el de las filas. El `id` queda como último recurso.
+- Los registros anteriores que compartan `creado_en` se desempatan por `id`, que es estable pero no dice nada; se
+  resuelve anotando fechas distintas. No hay clientes todavía.
+- De las preguntas del dictamen se aplicó la recomendación: avisar y no bloquear (1), sin prorrateo (2), cuota sindical
+  antes que los préstamos (3), anticipo antes que deuda también en la planilla ordinaria (4) y lo ajustado a mano
+  conserva su lugar (5). **Las debe confirmar el `representante-del-usuario`.** Cambia el finiquito: antes lo ajustado
+  pasaba primero dentro de su paso.
+- El campo y la columna de Excel se llaman «Fecha en que la empresa recibió la orden».
+- Las planillas aprobadas no se recalculan.
+
+### 42.4 Pendientes
+
+- **Hora de recepción** (opcional; se pide si hay otro embargo vigente de la misma fecha). Mientras tanto, el mismo día
+  decide el registro y el recibo avisa.
+- **Lugar fijado por el juez**, con número y fecha de la resolución. Mientras tanto, si el juez fija montos, se cambia la
+  cuota de cada orden.
+- Número y fecha del oficio, constancia de recepción y quién recibió.
+- Motivo obligatorio y auditoría propia al cambiar la fecha de recepción (y la hora y el lugar cuando existan). Lo debe
+  revisar quien programe esos datos.
+- **Frenar solo el pago a los beneficiarios en disputa** (recomendación a la pregunta 1): hoy solo se avisa; decide el
+  `representante-del-usuario`.
+- Sin confirmar: el turno por fecha u hora en la jurisprudencia (CENADOJ, Corte de Constitucionalidad), la sanción al
+  patrono que paga al acreedor equivocado, si una ampliación conserva el lugar (mientras, registrarla como orden aparte)
+  y el cotejo de los artículos con el Diario de Centro América.

@@ -1,5 +1,6 @@
 import type { ContextoDeEmbargos } from '../contexto-de-embargos.js';
 import { avisoDeDescuentos } from '../avisos-de-descuentos-por-rotulo.js';
+import { avisosDeEmbargosEnDisputa } from '../avisos-de-embargos-en-disputa.js';
 import { avisosDeLoPendiente } from '../avisos-de-embargos.js';
 import { embargosQueCorren, otrosQueCorren } from '../descuentos-programados.js';
 import type { ResultadoDeEmbargos } from '../embargos.js';
@@ -132,6 +133,7 @@ export function avisosDeLosDescuentosDelFiniquito(resumen: ResumenDeAvisos): Avi
     // La orden que no cupo se informa al juzgado con su causa: el límite de la ley.
     ...avisosDeLoPendiente(resumen.embargos.lineas).map((pendiente) => ({ ...pendiente, causa: 'limite_legal' })),
     ...resumen.embargos.avisos,
+    ...avisosDeEmbargosEnDisputa(resumen.descuentos, resumen.embargos.lineas),
     ...avisosDeEmbargosActivos(resumen),
     ...avisosDeLaCuotaDelMes(resumen.contexto, resumen.fijados),
     ...avisosDeIndemnizacionNoEmbargable(resumen),

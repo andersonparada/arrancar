@@ -2,7 +2,7 @@ import type { MargenDelRecibo } from './base-de-embargo.js';
 import { avisoDeDescuentos } from './avisos-de-descuentos-por-rotulo.js';
 import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import type { DescuentoDeCalculo } from './entrada.js';
-import { hayFijadaMasReciente, type EmbargoFijado } from './embargos-fijados.js';
+import { hayFijadaPosterior, type EmbargoFijado } from './embargos-fijados.js';
 import { restoDeAlimentos, restoDelComun, type RetencionPrevia } from './limites-de-embargo.js';
 import { esAlimentosVigentes } from './orden-de-embargos.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
@@ -44,7 +44,7 @@ function avisosDeLoCalculado(resumen: ResumenDeLoRetenido): AvisoDeRecibo[] {
     const alimentos = esAlimentosVigentes(descuento);
     if (!resumen.fijados.some((fijado) => esAlimentosVigentes(fijado.descuento) === alimentos)) continue;
     if (linea.monto === 0) avisos.push(avisoDeDescuentos('embargo_excede_limite', descuento.id));
-    if (hayFijadaMasReciente(descuento, resumen.fijados, alimentos))
+    if (hayFijadaPosterior(descuento, resumen.fijados, alimentos))
       avisos.push(avisoDeDescuentos('embargo_fijado_desplaza_prelacion', descuento.id));
   }
   return avisos;
@@ -54,7 +54,7 @@ function avisosDeLoCalculado(resumen: ResumenDeLoRetenido): AvisoDeRecibo[] {
  * Los avisos de los embargos fijados a mano (decisión 31.1.1): la línea fijada que pasa el tope sale con
  * `embargo_excede_limite` y con `embargo_fijado_excede_limite`, que impide aprobar (retenerlo es ilegal y se corrige); lo
  * calculado que se quedó sin margen por lo fijado sale con `embargo_excede_limite`, y con `embargo_fijado_desplaza_prelacion`
- * si lo fijado es de una orden más reciente. El valor fijado nunca se recorta en silencio.
+ * si lo fijado es de una orden que va después. El valor fijado nunca se recorta en silencio.
  */
 export function avisosDeLoFijado(contexto: ContextoDeEmbargos, resumen: ResumenDeLoRetenido): AvisoDeRecibo[] {
   if (resumen.fijados.length === 0) return [];

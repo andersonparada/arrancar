@@ -1,3 +1,4 @@
+import { avisosDeEmbargosEnDisputa } from './avisos-de-embargos-en-disputa.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import type { DiasDelTramo } from './dias.js';
 import { calcularEmbargos } from './embargos.js';
@@ -51,7 +52,7 @@ export interface DatosDeAvisos {
  * Los avisos de los embargos del recibo, sin cifras, según lo que quedó en sus líneas: `embargo_sin_margen` (no se retuvo
  * nada: informe al juzgado), `embargo_excede_limite` (se retuvo menos de lo ordenado), `neto_bajo_minimo_por_embargo`,
  * `embargo_sin_minimo_conocido`, `configuracion_de_embargos_no_permitida` y los de lo fijado a mano (`embargo_fijado_excede_limite`,
- * que impide aprobar, y `embargo_fijado_desplaza_prelacion`).
+ * que impide aprobar, y `embargo_fijado_desplaza_prelacion`) y los de lo que decide un juzgado (`avisos-de-embargos-en-disputa.ts`).
  */
 export function avisosDeEmbargos(contexto: ContextoDeCalculo, datos: DatosDeAvisos): AvisoDeRecibo[] {
   const { lineas } = datos;
@@ -61,6 +62,7 @@ export function avisosDeEmbargos(contexto: ContextoDeCalculo, datos: DatosDeAvis
     ...avisosDeLoPendiente(embargos),
     ...avisoDeMinimoDesconocido(contexto, embargos),
     ...avisosDeLoFijado(contexto, datos),
+    ...avisosDeEmbargosEnDisputa(contexto.entrada.descuentos, embargos),
   ];
   if (contexto.entrada.configuracion.embargos.fueraDeLoPermitido)
     avisos.push(avisoDeDescuentos('configuracion_de_embargos_no_permitida'));

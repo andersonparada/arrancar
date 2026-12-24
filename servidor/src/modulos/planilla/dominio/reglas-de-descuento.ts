@@ -55,7 +55,7 @@ function validarEmbargo(datos: DatosDeDescuento): void {
   if (!entre(datos.expediente, 1, 60))
     throw new DescuentoInvalido('Escriba el número de expediente (hasta 60 letras).');
   if (datos.fechaDeNotificacion === null || !esFechaIso(datos.fechaDeNotificacion)) {
-    throw new DescuentoInvalido('Escriba la fecha en que se notificó el embargo.');
+    throw new DescuentoInvalido('Escriba la fecha en que la empresa recibió la orden de embargo.');
   }
 }
 

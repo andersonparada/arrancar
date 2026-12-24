@@ -30,7 +30,10 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
   }
 
   async agregar(descuento: DescuentoProgramado): Promise<void> {
-    await transaccionEnCurso().insert(descuentosProgramados).values(mapeadorDeDescuento.aFila(descuento));
+    // La hora de la fila y no la de la transacción: lo importado junto conserva su orden de registro (PL-ORD).
+    await transaccionEnCurso()
+      .insert(descuentosProgramados)
+      .values({ ...mapeadorDeDescuento.aFila(descuento), creadoEn: sql`clock_timestamp()` });
   }
 
   async guardar(descuento: DescuentoProgramado): Promise<void> {

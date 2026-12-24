@@ -18,7 +18,7 @@ const enDiaMesAnio = (fecha: string): string => fecha.split('-').reverse().join(
 const AVISO_DE_NOTIFICACION_ANTERIOR: AvisoDePago = {
   codigo: 'embargo_notificado_antes_de_su_inicio',
   detalle:
-    'La orden se notificó antes de la fecha de inicio. Confirme que el juzgado fijó ese inicio; si no, use la fecha de notificación.',
+    'La empresa recibió la orden antes de la fecha de inicio. Confirme que el juzgado fijó ese inicio; si no, use la fecha en que la recibió.',
 };
 
 const AVISO_DE_ALIMENTOS_ANTIGUOS: AvisoDePago = {

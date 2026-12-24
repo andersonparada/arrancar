@@ -6,7 +6,7 @@ import { pedidoDel, pendienteDel } from './pedido-en-la-liquidacion.js';
 import { retenidoPorLoFijado, type EmbargoFijado } from './embargos-fijados.js';
 import type { DescuentoDeCalculo } from './entrada.js';
 import { restoDeAlimentos, restoDelComun, type RetencionPrevia } from './limites-de-embargo.js';
-import { esAlimentosVigentes, porNotificacion } from './orden-de-embargos.js';
+import { esAlimentosVigentes, porOrdenDeEmbargo } from './orden-de-embargos.js';
 import type { FuentesDelFiniquito } from './finiquito/fuentes-del-finiquito.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
 
@@ -86,8 +86,8 @@ export interface ResultadoDeEmbargos {
 
 /**
  * Retiene los embargos programados del recibo (CT arts. 96 y 97, §23.3): primero cuenta lo fijado a mano (que se respeta
- * sin recortarlo); luego los de alimentos, que entre todos no pasan del 50 % de la base; luego los comunes en el orden de
- * su notificación, cada uno con su propia base (el límite común, o con alimentos el adicional y el tope total; con la
+ * sin recortarlo); luego los de alimentos, que entre todos no pasan del 50 % de la base; luego los comunes, todos en el
+ * orden de `porOrdenDeEmbargo`, cada uno con su propia base (el límite común, o con alimentos el adicional y el tope total; con la
  * combinación `excluyentes`, ninguno). Con la base `literal`, quien gana el mínimo o menos no sufre embargo común; con
  * `total_con_piso` los comunes no bajan al trabajador del mínimo del período. Lo que no cabe queda pendiente en la línea.
  */
@@ -96,7 +96,7 @@ export function calcularEmbargos(
   datos: { margen: MargenDelRecibo; fijados?: readonly EmbargoFijado[] },
 ): ResultadoDeEmbargos {
   const { margen, fijados = [] } = datos;
-  const todos = embargosQueCorren(contexto).sort(porNotificacion);
+  const todos = embargosQueCorren(contexto).sort(porOrdenDeEmbargo);
   const alimentos = todos.filter(esAlimentosVigentes);
   const comunes = todos.filter((descuento) => !esAlimentosVigentes(descuento));
   const retenido = retenidoInicial(margen, { fijados, fuentes: contexto.fuentes?.copia() ?? null });

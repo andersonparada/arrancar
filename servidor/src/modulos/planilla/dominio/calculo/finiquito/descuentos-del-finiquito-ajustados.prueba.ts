@@ -36,11 +36,11 @@ describe('finiquito: una línea ajustada a mano de un descuento limitado gasta l
     );
   });
 
-  it('dentro de su paso la ajustada toma primero: el préstamo A ajustado va antes que el B calculado', () => {
+  it('ajustar no cambia el lugar: el préstamo más antiguo va primero aunque el otro esté ajustado (PL-ORD)', () => {
     const recibo = reciboCon([SALARIO, ajustado('pB', 40_000)], datosDe(prestamos()));
 
-    expect(deId(recibo, 'pB')?.monto).toBe(40_000);
-    expect(deId(recibo, 'pA')?.monto).toBe(10_000);
+    expect(deId(recibo, 'pA')?.monto).toBe(50_000);
+    expect(deId(recibo, 'pB')?.monto).toBe(0);
   });
 
   it('un préstamo ajustado no pasa delante de la deuda con el patrono calculada (§3.10, paso 5 antes que el 6)', () => {

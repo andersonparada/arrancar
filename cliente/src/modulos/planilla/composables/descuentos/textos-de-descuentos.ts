@@ -57,9 +57,9 @@ export const AYUDA_DE_CLASE: Record<ClaseDeDescuento, string> = {
   deuda_con_el_patrono:
     'Cada préstamo, vale de la tienda o comisariato o daño es un descuento propio, con su monto y su documento (vale, pagaré o aceptación). No se puede obligar a nadie a comprar en la tienda o comisariato de la empresa (CT art. 62 a): solo se descuenta un saldo firmado, con su total. Un daño solo se descuenta con la aceptación escrita de la persona o con sentencia (Código de Trabajo, art. 61).',
   embargo_alimentos:
-    'Orden de un juzgado por pensión de alimentos. Se descuenta antes que los demás embargos y la planilla respeta el límite de la ley según la configuración de embargos de la empresa. Escriba el juzgado, el expediente y la fecha en que se notificó.',
+    'Orden de un juzgado por pensión de alimentos. Se descuenta antes que los demás embargos y la planilla respeta el límite de la ley según la configuración de embargos de la empresa. Escriba el juzgado, el expediente y la fecha en que la empresa recibió la orden.',
   embargo_comun:
-    'Orden de un juzgado por una deuda. La planilla retiene dentro del límite de la ley según la configuración de embargos de la empresa. Escriba el juzgado, el expediente y la fecha en que se notificó.',
+    'Orden de un juzgado por una deuda. La planilla retiene dentro del límite de la ley según la configuración de embargos de la empresa. Escriba el juzgado, el expediente y la fecha en que la empresa recibió la orden.',
   prestamo_de_tercero:
     'Un préstamo con una financiera o cooperativa que la persona pidió descontar de su pago. Necesita la autorización escrita de la persona.',
   cuota_sindical:
@@ -75,7 +75,7 @@ export const AYUDA_DE_LA_FECHA_DE_INICIO: Partial<Record<ClaseDeDescuento, strin
 
 /** El mismo texto del aviso del servidor: manda la fecha de inicio de la orden, pero conviene confirmarla. */
 const AYUDA_DE_NOTIFICACION_ANTERIOR =
-  'La orden se notificó antes de la fecha de inicio. Confirme que el juzgado fijó ese inicio; si no, use la fecha de notificación.';
+  'La empresa recibió la orden antes de la fecha de inicio. Confirme que el juzgado fijó ese inicio; si no, use la fecha en que la recibió.';
 
 export const AYUDA_DE_ALIMENTOS_ATRASADOS =
   'Llénelo solo si todo este registro es deuda atrasada. Si la orden incluye la pensión del mes y atrasos de más de seis meses, regístrela en dos partes.';

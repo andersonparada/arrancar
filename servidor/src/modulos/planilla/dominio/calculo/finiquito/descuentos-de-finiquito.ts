@@ -84,6 +84,12 @@ function medirLosEmbargos(lineas: readonly LineaCalculada[], datos: DatosDeDescu
   return { propias, contexto, fijados, margen, embargos, fuentes: embargos.fuentes ?? inicial };
 }
 
+/** De dónde salen las fechas con que hacen fila las pedidas. */
+const datosDelOrden = ({ descuentos, fechaDeNovedad = new Map() }: DatosDeDescuentosDelFiniquito) => ({
+  descuentos,
+  fechaDeNovedad,
+});
+
 /** Las líneas de descuentos programados que alguien fijó a mano: los anticipos y, después, los de capacidad limitada. */
 function pedidasAjustadas(propias: readonly LineaCalculada[], datos: DatosDeDescuentosDelFiniquito) {
   const deLaLinea = (linea: LineaCalculada) => datos.descuentos.find(({ id }) => id === linea.descuentoProgramadoId);
@@ -113,7 +119,7 @@ export function aplicarDescuentosDelFiniquito(
   const novedades = propias.filter(esNovedadDeDescuento).map(pedidaDeNovedad);
   const ajustadas = pedidasAjustadas(propias, datos);
   const programadas = pedidasDeProgramados(contexto, datos.politica);
-  const pedidas = ordenar([...ajustadas, ...novedades, ...programadas], datos.conceptoPorId);
+  const pedidas = ordenar([...ajustadas, ...novedades, ...programadas], datosDelOrden(datos));
   const { aplicadas, causas } = aplicarPedidas(pedidas, restanteTras(datos, medidos));
   const deLaPedida = ({ linea }: { linea: LineaCalculada }) => aplicadas.get(linea) ?? linea;
   const deudas = programadas.map(deLaPedida);

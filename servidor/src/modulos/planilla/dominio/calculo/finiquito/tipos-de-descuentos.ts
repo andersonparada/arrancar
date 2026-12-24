@@ -17,6 +17,8 @@ export interface DatosDeDescuentosDelFiniquito {
   /** Los descuentos vigentes de la persona, con su saldo y lo descontado en el mes de la fecha de fin. */
   descuentos: readonly DescuentoDeCalculo[];
   fechaDeFin: string;
+  /** La fecha de cada novedad de monto, por su id: con ella hace fila un descuento sin descuento programado. */
+  fechaDeNovedad?: ReadonlyMap<string, string>;
   /**
    * Hasta qué día cuenta lo notificado: el día del cálculo (o la fecha de fin, si es posterior). Un embargo notificado
    * después de la fecha de fin pero antes de aprobar el finiquito se retiene: es un crédito embargado (CPCyM, §37.10).
