@@ -10,11 +10,13 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { EscenarioDeCobrosApi, RUTA_DE_CARTERA as RUTA } from './soporte/escenario-de-cobros.js';
-import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { CONTRASENA_DE_PRUEBA, crearUsuarioConPermisos } from './soporte/escenarios.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeCobrosApi;
 let encargadaId: string;
+/** Puede devolver y no tiene ninguna caja asignada. */
+let encargada: ClienteApi;
 let lector: ClienteApi;
 
 beforeAll(async () => {
@@ -22,6 +24,7 @@ beforeAll(async () => {
   const nuevo = (nombres: string, apellidos: string, permisos: string[]) =>
     crearUsuarioConPermisos(entorno, e.escenario.cuenta, { nombres, apellidos, permisos });
   const otra = await nuevo('Encargada', 'De devolver', ['cuentas-por-cobrar.devoluciones.crear']);
+  encargada = otra;
   encargadaId = (await otra.get('/api/sesion')).cuerpo.usuario.id as string;
   lector = await nuevo('Lectora', 'De reportes', ['cuentas-por-cobrar.reportes-de-cartera.ver']);
 });
@@ -80,6 +83,26 @@ describe('lo de un cobro directo pide segunda persona', () => {
     const aceptada = await e.propietario.post(`${RUTA}/devoluciones`, { ...cuerpo, autorizacionId });
     expect(aceptada.estado, JSON.stringify(aceptada.cuerpo)).toBe(201);
     await e.propietario.post(`${RUTA}/devoluciones/${aceptada.cuerpo.id}/anular`, { motivo: 'Sigue la prueba' });
+  });
+
+  it('quien cobró no puede autorizar la devolución que pide otra persona', async () => {
+    const caja = await encargada.get(`${RUTA}/autorizaciones/caja`);
+
+    const respuesta = await encargada.post(`${RUTA}/autorizaciones`, {
+      cajaId: caja.cuerpo.cajaId,
+      accion: 'devolver_saldo_directo',
+      usuario: e.escenario.cuenta.usuario,
+      contrasena: CONTRASENA_DE_PRUEBA,
+      devolucion: {
+        clienteId: e.clienteId,
+        motivo: 'Sobrante',
+        medio: 'efectivo',
+        recibidoPor: 'Juan Quiroa',
+        origenes: [{ cobroId, monto: '10.00' }],
+      },
+    });
+
+    expect(respuesta.cuerpo.error.codigo).toBe('autorizador_cobro_el_dinero');
   });
 
   it('dice en qué caja se pide la autorización de lo que no pasa por una caja', async () => {

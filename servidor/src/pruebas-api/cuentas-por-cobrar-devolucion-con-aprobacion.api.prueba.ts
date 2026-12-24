@@ -88,4 +88,16 @@ describe('devolver con cheque o nota de débito cuando Bancos lleva aprobaciones
     const respuesta = await e.propietario.post(`${RUTA}/devoluciones`, devolucion('300.00', { autorizacionId }));
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
   });
+
+  it('una autorización sirve una sola vez, aunque se use dos veces a la vez', async () => {
+    const { autorizacionId } = (await autorizar(devolucion('260.00'))).cuerpo;
+    const cuerpo = devolucion('260.00', { autorizacionId });
+
+    const respuestas = await Promise.all([
+      e.propietario.post(`${RUTA}/devoluciones`, cuerpo),
+      e.propietario.post(`${RUTA}/devoluciones`, cuerpo),
+    ]);
+
+    expect(respuestas.filter(({ estado }) => estado === 201)).toHaveLength(1);
+  });
 });
