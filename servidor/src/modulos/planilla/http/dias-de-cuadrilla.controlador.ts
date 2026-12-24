@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type * as apoyo from '../aplicacion/casos-uso/dias-de-cuadrilla/apoyo-de-la-pantalla.js';
 import type * as altas from '../aplicacion/casos-uso/dias-de-cuadrilla/altas-de-apoyo.js';
 import type { AnularDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/anular-dia.js';
 import type { CorregirDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/corregir-dia.js';
@@ -17,6 +18,8 @@ export interface CasosDeUsoDeDias {
   anular: AnularDiaDeCuadrilla;
   preparar: PrepararDiaDeCuadrilla;
   guardar: GuardarDiaDeCuadrilla;
+  cuadrillas: apoyo.ListarCuadrillasDelDia;
+  personas: apoyo.BuscarPersonasDelDia;
   guardarBorrador: borradores.GuardarBorradorDelDia;
   descartarBorrador: borradores.DescartarBorradorDelDia;
   datosParaLasAltas: altas.DatosParaLasAltasDelDia;
@@ -40,6 +43,11 @@ export class DiasDeCuadrillaControlador {
 
   pantalla = (solicitud: Con<esquemas.PantallaSolicitada>) =>
     this.casos.preparar.ejecutar(operadorDe(solicitud), solicitud.query);
+
+  cuadrillas = (solicitud: Con) => this.casos.cuadrillas.ejecutar(operadorDe(solicitud));
+
+  personas = (solicitud: Con<esquemas.ConsultaDePersonasDelDia>) =>
+    this.casos.personas.ejecutar(operadorDe(solicitud), solicitud.query);
 
   guardar = async (solicitud: Con<unknown, esquemas.DiaSolicitado>, respuesta: FastifyReply) => {
     const datos = { solicitud: solicitud.body, permisos: permisosDelDia(solicitud) };

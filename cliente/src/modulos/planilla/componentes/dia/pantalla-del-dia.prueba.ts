@@ -1,0 +1,108 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { createSSRApp, h, type Component } from 'vue';
+import { createPinia } from 'pinia';
+import { renderToString } from 'vue/server-renderer';
+import * as edicion from '../../composables/dia/edicion-del-dia';
+import { CORTE, LIMPIA, pantallaDePrueba } from '../../composables/dia/pantalla-de-prueba.soporte';
+import { porId } from '../../composables/dia/reglas-del-dia';
+import { usarPantallaDelDia } from '../../composables/dia/usar-pantalla-del-dia';
+import AsistenciaDelDia from './AsistenciaDelDia.vue';
+import EncabezadoDelDia from './EncabezadoDelDia.vue';
+import FormularioDelDia from './FormularioDelDia.vue';
+import PersonasNuevasDelDia from './PersonasNuevasDelDia.vue';
+import TarjetaDeLabor from './TarjetaDeLabor.vue';
+
+const formas = porId([CORTE, LIMPIA]);
+const pintar = (componente: Component, datos: Record<string, unknown>) =>
+  renderToString(createSSRApp({ render: () => h(componente, datos) }));
+const propuesta = () => edicion.diaPropuesto(pantallaDePrueba());
+
+describe('las piezas de «El día de la cuadrilla»', () => {
+  // Los selectores escuchan a la ventana al crearse.
+  beforeAll(() => vi.stubGlobal('window', { addEventListener: () => undefined }));
+  afterAll(() => vi.unstubAllGlobals());
+
+  it('muestra quién vino con palabras de campo', async () => {
+    const dia = propuesta();
+    edicion.alternarMedioDiaParaTodos(dia);
+    const html = await pintar(AsistenciaDelDia, { modelValue: dia, formas });
+    expect(html).toContain('¿Quién vino?');
+    expect(html).toContain('¿Por qué fue medio día?');
+    expect(html).toContain('ya tiene el día anotado');
+    expect(html).not.toMatch(/novedad|borrador|siembra/i);
+  });
+
+  it('la labor abierta muestra la suma, una casilla por persona y ningún precio', async () => {
+    const dia = propuesta();
+    const html = await pintar(TarjetaDeLabor, { tarjeta: dia.tarjetas[0], dia, formas, abierta: true });
+    expect(html).toContain('Corte · por caja');
+    expect(html).toContain('falta cuántas cajas');
+    expect(html).toContain('aria-label="caja de ana"');
+    expect(html).toContain('Total del grupo');
+    expect(html).not.toMatch(/Q\s?\d/);
+  });
+
+  it('no hay formulario que Intro pueda enviar desde «Agregar a alguien»: solo guarda el botón', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const app = createSSRApp({
+      setup() {
+        const pantalla = usarPantallaDelDia();
+        pantalla.dia.value = propuesta();
+        pantalla.pantalla.value = pantallaDePrueba();
+        return () => h(FormularioDelDia, { pantalla });
+      },
+    });
+    const html = await renderToString(app.use(createPinia()));
+    expect(html).toContain('Agregar a alguien');
+    expect(html).not.toContain('<form');
+    expect(html).not.toContain('type="submit"');
+  });
+
+  it('la causa sigue a la vista y marcada después de responderla', async () => {
+    const dia = propuesta();
+    edicion.alternarMedioDiaParaTodos(dia);
+    dia.causaComun = 'lluvia';
+    const html = await pintar(AsistenciaDelDia, { modelValue: dia, formas });
+    expect(html).toContain('¿Por qué fue medio día?');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain('Medio día · llovió');
+  });
+
+  it('bloqueado, no se puede cambiar de cuadrilla ni de fecha', async () => {
+    const datos = { cuadrillas: [], cuadrillaId: null, fecha: '2027-01-12' };
+    expect(await pintar(EncabezadoDelDia, { ...datos, bloqueado: true })).toMatch(/<fieldset[^>]* disabled/);
+    expect(await pintar(EncabezadoDelDia, datos)).not.toMatch(/<fieldset[^>]* disabled/);
+  });
+
+  it('el encabezado se bloquea al guardar, no al cargar: la fecha se sigue escribiendo', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let vistos: boolean[] = [];
+    const app = createSSRApp({
+      setup() {
+        const pantalla = usarPantallaDelDia();
+        pantalla.cargando.value = true;
+        const alCargar = pantalla.encabezadoBloqueado.value;
+        pantalla.envio.guardando.value = true;
+        vistos = [alCargar, pantalla.encabezadoBloqueado.value];
+        return () => h('div');
+      },
+    });
+    await renderToString(app.use(createPinia()));
+    expect(vistos).toEqual([false, true]);
+  });
+
+  it('el rechazo del primer día de una persona nueva se ve en su casilla', async () => {
+    const dia = propuesta();
+    const vecindad = { departamentoCodigo: '05', municipioCodigo: '01' };
+    edicion.agregarNueva(dia, { nombres: 'Carlos', vecindad, horasDeJornada: 8 });
+    const html = await pintar(PersonasNuevasDelDia, {
+      modelValue: dia,
+      datos: { vigenteDesde: '2027-01-01' },
+      fecha: '2027-01-12',
+      errores: { 'personas.0.primerDia': 'Ese día no vale.' },
+      departamentos: [],
+      municipiosDe: () => [],
+    });
+    expect(html).toContain('Ese día no vale.');
+  });
+});

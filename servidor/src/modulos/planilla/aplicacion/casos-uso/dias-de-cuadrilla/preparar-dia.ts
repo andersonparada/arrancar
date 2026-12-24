@@ -1,34 +1,20 @@
-import type { ConsultasDeDias, CuadrillaDeLaPropuesta, PersonaPropuesta } from '../../puertos/puertos-de-dias.js';
+import type { CuadrillaDeLaPropuesta } from '../../puertos/puertos-de-dias.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { precioQueRige } from '../../../dominio/reglas-de-precio.js';
 import type * as dto from '../../dto/dia-de-cuadrilla.dto.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
-import { vienePresente } from './propuesta-del-dia.js';
+import { filasDePersonas } from './filas-de-personas.js';
 import { cuadrillaDelDia } from './revisar-el-dia.js';
 
 const DIA_EN_MILISEGUNDOS = 86_400_000;
 const haceDias = (fecha: string, dias: number) =>
   new Date(Date.parse(fecha) - dias * DIA_EN_MILISEGUNDOS).toISOString().slice(0, 10);
 
-interface LeidoDeLaPropuesta {
-  nombres: Awaited<ReturnType<ConsultasDeDias['nombres']>>;
-  condiciones: Awaited<ReturnType<ConsultasDeDias['condiciones']>>;
-  registrado: Awaited<ReturnType<ConsultasDeDias['registrado']>>;
-  ausentes: Set<string>;
+/** Las fichas que el borrador ya traía; su contenido se guardó validado, pero aquí no se confía en su forma. */
+function anotadasEn(borrador: dto.BorradorDeLaPantalla | null): string[] {
+  const personas = (borrador?.contenido as { personas?: { trabajadorId?: unknown }[] } | undefined)?.personas ?? [];
+  return personas.flatMap(({ trabajadorId }) => (typeof trabajadorId === 'string' ? [trabajadorId] : []));
 }
-
-const filaDeLaPantalla = (
-  persona: PersonaPropuesta,
-  { nombres, condiciones, registrado, ausentes }: LeidoDeLaPropuesta,
-) => ({
-  trabajadorId: persona.trabajadorId,
-  ...nombres.get(persona.trabajadorId)!,
-  presente: vienePresente(persona),
-  prestado: persona.prestado,
-  conAusencia: ausentes.has(persona.trabajadorId),
-  conSueldo: condiciones.get(persona.trabajadorId)?.tipoDePago === 'sueldo',
-  yaAnotado: (registrado.get(persona.trabajadorId)?.dias ?? 0) / 10_000,
-});
 
 export class PrepararDiaDeCuadrilla {
   constructor(private readonly dependencias: DependenciasDeDias) {}
@@ -51,19 +37,29 @@ export class PrepararDiaDeCuadrilla {
         fecha,
         diaId: anotado?.id ?? null,
         hayJornada: await consultas.hayJornada(cuadrillaId, localidadId, fecha),
-        ...(await this.personasYTarjetas(de)),
-        borrador: await this.borrador(operador, consulta),
+        ...(await this.conElBorrador(operador, de)),
         formas: await this.formas(consulta),
         semana: await this.semana(de),
       };
     });
   }
 
+  private async conElBorrador(operador: Operador, de: CuadrillaDeLaPropuesta) {
+    const borrador = await this.borrador(operador, de);
+    return { ...(await this.personasYTarjetas(de, anotadasEn(borrador))), borrador };
+  }
+
   /** En las tarjetas solo van los identificadores de quienes la lista ya muestra. */
   private async personasYTarjetas(
     de: CuadrillaDeLaPropuesta,
+    enElBorrador: string[],
   ): Promise<Pick<dto.PantallaDelDiaDto, 'personas' | 'omitidas' | 'tarjetas'>> {
-    const { personas, omitidas } = await this.personas(de);
+    const propuestas = await this.dependencias.propuesta.personas(de);
+    const yaPropuestas = new Set(propuestas.map(({ trabajadorId }) => trabajadorId));
+    // Quien se agregó buscando tiene que volver a la lista para recuperar el borrador.
+    const agregadas = enElBorrador.filter((id) => !yaPropuestas.has(id));
+    propuestas.push(...agregadas.map((trabajadorId) => ({ trabajadorId, prestado: true, contratado: true })));
+    const { personas, omitidas } = await filasDePersonas(this.dependencias, propuestas, de.fecha);
     const enLaLista = new Set(personas.map(({ trabajadorId }) => trabajadorId));
     const tarjetas = await this.dependencias.propuesta.tarjetas(de);
     return {
@@ -80,24 +76,6 @@ export class PrepararDiaDeCuadrilla {
     const llave = { empresaId, usuarioId, cuadrillaId, localidadId, fecha };
     const borrador = await this.dependencias.borradores.buscar(llave);
     return borrador && { ...borrador, guardadoEn: borrador.guardadoEn.toISOString() };
-  }
-
-  private async personas(de: CuadrillaDeLaPropuesta): Promise<Pick<dto.PantallaDelDiaDto, 'personas' | 'omitidas'>> {
-    const { consultas, propuesta } = this.dependencias;
-    const propuestas = await propuesta.personas(de);
-    const ids = propuestas.map(({ trabajadorId }) => trabajadorId);
-    const nombres = await consultas.nombres(ids);
-    const condiciones = await consultas.condiciones(ids, de.fecha);
-    const registrado = await consultas.registrado(ids, de.fecha);
-    const leido = { nombres, condiciones, registrado, ausentes: await consultas.conAusencia(ids, de.fecha) };
-    const conNombre = propuestas
-      .filter(({ trabajadorId }) => nombres.has(trabajadorId))
-      .sort((a, b) => nombres.get(a.trabajadorId)!.nombre.localeCompare(nombres.get(b.trabajadorId)!.nombre, 'es'));
-    const omitidas = conNombre.filter(({ contratado }) => !contratado);
-    return {
-      omitidas: omitidas.map(({ trabajadorId }) => nombres.get(trabajadorId)!.nombre),
-      personas: conNombre.filter(({ contratado }) => contratado).map((persona) => filaDeLaPantalla(persona, leido)),
-    };
   }
 
   private async formas({ localidadId, fecha }: dto.ConsultaDeLaPantalla): Promise<dto.FormaDeLaPantalla[]> {

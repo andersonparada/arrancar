@@ -1489,8 +1489,8 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-5b (se une con 5a), **hecho** (§19.7) | Clave con contenido, borrador, alta de personas desde el día, pendientes (también la cantidad en blanco) y revisiones; bloqueo al calcular y aprobar; los dos papeles de intervinientes. Casos 29 a 31, sin el recargo | Servidor | PL-DIA-5a | Demo, bloque 1 |
 | PL-DIA-6a | **Hecho (2026-12-23), ver §19.8.** Corregir y anular, con las personas que no se ven y el motivo solo cuando toca | Servidor | PL-DIA-5b | Demo, bloque 1 |
 | PL-DIA-6b | Completar precios pendientes, atender revisiones y «No se le dio trabajo» | Servidor | PL-DIA-5b | Demo, bloque 1 |
-| PL-DIA-7a | Pantalla del día en celular y escritorio, sin Cultivos: quién vino, causa, horas de más, labores, «Total del grupo» y sumas | Cliente | PL-DIA-5b | Demo, bloque 1 |
-| PL-DIA-7b | Envío, reintento, borrador, tira de la semana, corregir, alta de personas; pendientes y su atención en la planilla; precios pendientes; menú del caporal | Cliente | PL-DIA-4, PL-DIA-6a, PL-DIA-6b, PL-DIA-7a | Demo, bloque 1 |
+| PL-DIA-7a | **Hecho (2026-12-23), ver §19.8.** Pantalla del día en celular y escritorio, sin Cultivos: quién vino, causa, horas de más, labores, «Total del grupo» y sumas | Cliente | PL-DIA-5b | Demo, bloque 1 |
+| PL-DIA-7b | Elegir las partes por labor (`partesPosibles`), envío, reintento, borrador, tira de la semana, corregir, alta de personas; pendientes y su atención en la planilla; precios pendientes; menú del caporal | Cliente | PL-DIA-4, PL-DIA-6a, PL-DIA-6b, PL-DIA-7a | Demo, bloque 1 |
 | PL-DIA-8a | Cultivos: columnas, orden de lugares (siembra y un lote), orden de registrar labores, cambiar gente conservando la labor, enlace de tipos de labor, reportes de jornales y DPI fuera; «De Planilla» y su fecha solo por instalación, y el rechazo `siembra_se_anota_en_cultivos` | Servidor | PL-DIA-6a, CC-3, CU-CT-c, CU-5de | Demo, bloque 1 |
 | PL-DIA-8b | Costo estimado con cargas por renglón pendiente, rechazo del cierre de siembra e impedimento al apagar Planilla. Caso 33 | Servidor | PL-DIA-8a | Demo, bloque 1 |
 | PL-DIA-9 | Siembra y lote en la pantalla, entrada en el menú de Cultivos y las tres cifras de costo en la siembra | Cliente | PL-DIA-7b, PL-DIA-8b | Demo, bloque 1 |
@@ -1873,6 +1873,66 @@ Pendientes:
 - Si a alguien de un día se le termina la relación con fecha anterior al día, al corregir sin quitarlo responde `persona_sin_condicion`.
 - El finiquito aprobado no se recalcula solo: la oficina lo atiende con el aviso.
 - Completar precios, atender revisiones y «No se le dio trabajo»: PL-DIA-6b.
+
+### 19.8 PL-DIA-7a, hecho (2026-12-23)
+
+Pantalla `/planilla/dia` (menú Operación, «El día de la cuadrilla», permiso `planilla.dias-de-cuadrilla.crear`). Sin migraciones.
+Tres cosas del servidor que la pantalla necesitaba y no existían: `GET /planilla/dias-de-cuadrilla/cuadrillas` y
+`GET /planilla/dias-de-cuadrilla/personas?…&buscar` (ambas con `dias-de-cuadrilla.crear`), `horasDeJornada` en cada persona de la
+pantalla, y que quien venía en el borrador vuelva en la lista. Las dos rutas nuevas quedan por revisar por `seguridad`: la búsqueda
+pide dos letras, da como máximo diez personas de las que el usuario ve y no trae sueldos.
+
+**Toques del caso de la meta** (30 personas, 6 labores, 2 faltan, 3 labores a destajo con «Total del grupo»). Contados sobre la
+pantalla hecha, sin medir en un celular; no cuentan los desplazamientos ni los dígitos:
+
+| Paso | Día propuesto | Primer día de la cuadrilla |
+|---|---|---|
+| Elegir cuadrilla (se recuerda) | 0 | 2 |
+| Faltó (nombre y «Faltó», por persona) | 4 | 4 |
+| Agregar 6 labores («Agregar labor» y la labor) | 0 | 12 |
+| Poner la gente (5 labores de 5; la última, «Todos los que quedan») | 0 | 26 |
+| Abrir las 3 labores a destajo | 3 | 0 (quedan abiertas al agregarlas) |
+| Casilla del total, 3 veces | 3 | 3 |
+| Guardar | 1 | 1 |
+| **Total** | **11** | **48** |
+
+Con unos 9 dígitos de los totales, son cerca de 20 y 60 toques: caben en los 3 minutos. Si en una labor se escribe lo de cada
+persona en vez del total, se suman la primera casilla, un «Siguiente» por persona y sus dígitos (unos 45 más para 15 personas).
+Lo mide PL-DIA-10.
+
+Decisiones:
+
+- **Sin ventana de confirmación**: la barra fija dice cuántos, qué día y qué falta, y el botón dice «Guardar martes 12». Solo se
+  pregunta si alguien nuevo se parece a alguien ya registrado.
+- **Todos presentes como se propuso**; se toca solo a quien es distinto. Un prestado no viene marcado ni viaja si no se toca.
+- **La causa del medio día se pregunta una vez para todos**; en el nombre de cada quien se cambia. No deja guardar sin ella.
+- **Una sola labor abierta a la vez.** Al abrirla, arriba quien no tiene labor; el orden no se mueve mientras se toca. La suma está
+  siempre en el encabezado, abierta o cerrada.
+- **La pantalla no parte el día**: manda la parte vacía y la calcula el servidor. Por eso dice «también en Limpia» y no «Medio día».
+- **Cantidad en blanco se puede guardar** (queda pendiente); un número mal escrito o una hora vacía no.
+- «Nadie trabajó» no borra las labores escritas (no viajan), por si fue un toque equivocado.
+- **Borrador**: al cerrar una labor, a los 15 segundos del último cambio, al cambiar de aplicación y al salir. Si hay uno, se
+  pregunta «Seguir» o «Empezar de nuevo» antes de escribir encima.
+- Guardado sencillo: una petición con clave de envío; repetir el mismo contenido no duplica.
+- Las labores se eligen con botones (primero las que tienen precio). La última cuadrilla se recuerda en el equipo.
+- Nada depende de Cultivos: «¿Dónde?» es texto opcional.
+- Correcciones de la revisión: **solo guarda el botón de la barra** (no hay formulario que Intro envíe); si no se puede guardar el
+  borrador, antes de cambiar de día o salir se pregunta; el encabezado y la pantalla se bloquean mientras se guarda; el rechazo que
+  no tiene casilla sale en la barra con el nombre o la labor; las horas van hasta 24; una labor con total y sin gente no deja
+  guardar; la causa del medio día queda a la vista y marcada mientras haya alguien incompleto («Medio día · llovió»).
+
+Pendientes:
+
+- **PL-DIA-7b**: reintento con sus mensajes, tira de la semana, corregir (hoy un día anotado solo se avisa), atender pendientes,
+  precios pendientes y menú del caporal («Jornadas de cuadrilla» y «Asistencia del día»).
+- El aviso de **asueto o descanso al abrir**: la pantalla del servidor no lo trae todavía; hoy se dice al guardar.
+- **Elegir las partes** («Todo el día», «Medio día», «Un rato» por labor, §6.2) y `partesPosibles`: **van en PL-DIA-7b**. Mientras
+  tanto, la pantalla avisa junto a la persona cuando sus labores quizá no quepan en el día, y el rechazo del servidor dice su nombre.
+- El **precio** en la tarjeta para quien tiene `planilla.precios-de-labor.ver`, los **últimos lugares usados** en «¿Dónde?» y las
+  labores **recientes** primero: la pantalla del servidor no los trae.
+- La fecha propuesta es hoy; «la última cuadrilla que anotó este usuario» se recuerda en el equipo, no en el servidor.
+- Entrada en el menú de Cultivos, siembra y lote: PL-DIA-9. «Vino unas horas», «Hoy no le tocaba» y dos fincas: PL-DIA-19.
+- **No se probó en un navegador**: faltan la revisión visual en celular y en modo oscuro, el teclado y el foco (PL-DIA-10).
 
 ---
 

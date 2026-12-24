@@ -74,6 +74,19 @@ export interface PersonaDeLaPantalla {
   conAusencia: boolean;
   /** Parte del día (0 a 1) que ya tiene anotada en otro lado, sin decir dónde. */
   yaAnotado: number;
+  /** Horas ordinarias de su jornada ese día: para decir «8 + 2 = 10 horas». */
+  horasDeJornada: number;
+}
+
+/** Una cuadrilla propia y abierta, con su finca, para elegir de cuál es el día. */
+export interface CuadrillaParaElDia {
+  id: string;
+  nombre: string;
+  localidadId: string;
+  localidadNombre: string;
+  /** La vecindad que se propone a quien se da de alta. */
+  departamentoCodigo: string | null;
+  municipioCodigo: string | null;
 }
 
 export interface TarjetaDeLaPantalla {

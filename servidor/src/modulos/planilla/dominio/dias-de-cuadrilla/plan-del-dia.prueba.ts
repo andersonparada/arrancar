@@ -196,3 +196,13 @@ describe('el plan del día de una persona', () => {
     expect(planes.map((p) => p.persona.renglones[0]!.cantidad)).toEqual([3334, 3333, 3333]);
   });
 });
+
+describe('cuando las labores no caben en el día', () => {
+  it('dice a quién revisar: medio día con una labor por día y otra por tarea', () => {
+    const renglones = [renglon(forma()), renglon(tarea, { cantidad: 100 })];
+
+    expect(() => planear({ medioDia: true, causa: 'acordado', renglones })).toThrow(
+      /labores anotadas de Juan Pérez piden más .* avise a la oficina/,
+    );
+  });
+});
