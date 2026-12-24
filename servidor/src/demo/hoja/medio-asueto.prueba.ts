@@ -18,17 +18,23 @@ import { subidaDeT1 } from './subida-de-t1.js';
 
 const [MEDIO_ASUETO, ASUETO] = ['2026-12-24', '2026-12-25'];
 const EN_T1 = { porDia: 7, porHora: 1 };
-const entorno = usarEntornoApi();
-const calendario = calendarioDeLaDemo(MEDIO_ASUETO, MEDIO_ASUETO);
+const COMPLETA = !!process.env['DEMO_COMPLETA'];
 const reloj = (dia: string) => new Date(`${dia}T15:00:00Z`);
 
-describe.skipIf(!process.env['DEMO_COMPLETA'])('la demo en asueto', () => {
+// Solo el reloj, y avanza. Se pone antes de armar la aplicación: si el límite de inicios de sesión por minuto empezara a
+// contar con la hora real, al atrasar el reloj pediría esperar horas.
+beforeAll(() => {
+  if (COMPLETA) vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true, now: reloj(MEDIO_ASUETO) });
+});
+
+const entorno = usarEntornoApi();
+const calendario = calendarioDeLaDemo(MEDIO_ASUETO, MEDIO_ASUETO);
+
+describe.skipIf(!COMPLETA)('la demo en asueto', () => {
   let sesiones: SesionesDeDemo;
   let hoja: string;
 
   beforeAll(async () => {
-    // Solo el reloj: las esperas siguen siendo de verdad.
-    vi.useFakeTimers({ toFake: ['Date'], now: reloj(MEDIO_ASUETO) });
     cargarInstalacionDeLaDemo(calendario);
     const credenciales = { soporte: CREDENCIALES_SOPORTE, contrasena: 'contrasena-de-la-demo' };
     sesiones = await cargarDemo(entorno.app, credenciales, calendario);
