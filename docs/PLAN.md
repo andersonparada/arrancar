@@ -8318,5 +8318,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   son obligatorios antes del primer cliente con Planilla. Solo documentos (`docs/modulos/diseno-planilla.md` §43). Corregido tras
   la revisión de `seguridad` y `contador-guatemala`: cambiar lo que pide una orden que compite también exige segunda persona, y
   la devolución se revisa otra vez al entregar el dinero. Tercera revisión: la segunda persona rige también entre alimentos y
-  comunes, toda retención para un tercero exige beneficiario y lo ya pagado al tercero no se puede reintegrar. Falta el
-  visto bueno de `seguridad`.
+  comunes, toda retención para un tercero exige beneficiario y lo ya pagado al tercero no se puede reintegrar. Cuarta revisión: una
+  orden sin confirmar también se frena a sí misma; unos alimentos posteriores frenan lo común ya retenido solo si lo alcanzan;
+  lo liberado lo paga cualquiera menos quien lo autorizó; y los pasos se reordenaron para que cada commit quede en verde. Falta
+  el visto bueno de `seguridad`.
