@@ -7,7 +7,12 @@ import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persis
 import type { EstadoDeAbono, FormaDeAbono, TipoDeAbono } from '../../dominio/abonos/datos-de-abono.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
 import { esquemaPlanilla } from './esquema-planilla.tablas.js';
-import { indicesDeAbono, llavesDeAbono, reglasDeAbono } from './abonos-y-reintegros.restricciones.js';
+import {
+  indiceDeLaAutorizacion,
+  indicesDeAbono,
+  llavesDeAbono,
+  reglasDeAbono,
+} from './abonos-y-reintegros.restricciones.js';
 
 /**
  * Lo que el trabajador devuelve de un anticipo o una deuda con el patrono (abono) y lo que se le devuelve por haberle
@@ -37,6 +42,8 @@ export const abonosYReintegros = esquemaPlanilla.table(
     recibidoPor: text(),
     /** La novedad con la que el reintegro «en planilla» entra a la siguiente planilla. */
     novedadId: uuid(),
+    /** La autorización de devolver con que sale el reintegro de un embargo (PL-EMB). */
+    autorizacionId: uuid(),
     /** El abono dejó el saldo en cero y terminó el descuento, sin condonar. */
     terminoElDescuento: boolean().notNull().default(false),
     estado: text().$type<EstadoDeAbono>().notNull().default('vigente'),
@@ -52,6 +59,7 @@ export const abonosYReintegros = esquemaPlanilla.table(
     unique('abonos_id_empresa_unico').on(t.id, t.empresaId),
     ...llavesDeAbono(t),
     ...indicesDeAbono(t),
+    indiceDeLaAutorizacion(t),
     ...reglasDeAbono(t),
     politicaPorEmpresa(),
     politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),

@@ -897,6 +897,20 @@
       "when": 1798091642191,
       "tag": "0127_pl_prov_cifra_de_indemnizacion",
       "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1798120302982,
+      "tag": "0128_pl_emb_1_tablas",
+      "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1798120309878,
+      "tag": "0129_pl_emb_1_protecciones",
+      "breakpoints": true
     }
   ]
 }
