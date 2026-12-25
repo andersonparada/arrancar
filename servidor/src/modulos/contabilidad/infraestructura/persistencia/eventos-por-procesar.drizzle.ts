@@ -3,7 +3,7 @@ import { and, asc, eq, gt, inArray, isNull, or, sql, type SQL } from 'drizzle-or
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import type { EventoParaRegla } from '../../dominio/hechos/plan-de-hecho.js';
-import type { EstadoDeHecho } from '../../dominio/hechos/estado-de-hecho.js';
+import { RESUELTO_A_MANO, type EstadoDeHecho } from '../../dominio/hechos/estado-de-hecho.js';
 import {
   LLAVES_DEL_DOCUMENTO,
   type EventoConEstado,
@@ -81,6 +81,7 @@ export class EventosPorProcesarDrizzle implements EventosPorProcesar {
       evento: comoEvento(fila),
       estado: fila.estado as EstadoDeHecho | null,
       errorCodigo: fila.errorCodigo,
+      resueltoAMano: fila.errorDetalle?.startsWith(RESUELTO_A_MANO) ?? false,
     }));
   }
 
@@ -107,6 +108,7 @@ export class EventosPorProcesarDrizzle implements EventosPorProcesar {
         ocurridoEn: registroDeEventos.ocurridoEn,
         estado: hechos.estado,
         errorCodigo: hechos.errorCodigo,
+        errorDetalle: hechos.errorDetalle,
         aperturaVista: hechos.aperturaVista,
       })
       .from(registroDeEventos)

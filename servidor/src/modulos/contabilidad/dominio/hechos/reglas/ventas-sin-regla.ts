@@ -60,9 +60,20 @@ export function fechaDelMovimiento(evento: EventoParaRegla): string {
   return fechaDeAnulacion ?? fechaDeRechazo ?? fecha ?? fechaDeEmision ?? fechaDeOcurrencia(evento);
 }
 
+export interface Explicacion {
+  porQue: string;
+  queHacer: string;
+}
+
+const POR_OMISION: Explicacion = {
+  porQue: 'Contabilidad todavía no contabiliza este movimiento.',
+  queHacer: 'Haga su partida y márquelo como resuelto.',
+};
+
 /** El plan de un movimiento que todavía no tiene partida propia. */
-export function planSinRegla(evento: EventoParaRegla, porQue = 'Contabilidad todavía no contabiliza este movimiento.') {
-  const detalle = `${porQue} Haga su partida y márquelo como resuelto.`;
+export function planSinRegla(evento: EventoParaRegla, explicacion: Partial<Explicacion> = {}) {
+  const { porQue, queHacer } = { ...POR_OMISION, ...explicacion };
+  const detalle = `${porQue} ${queHacer}`;
   return { tipo: 'sin_regla', fechaDelHecho: fechaDelMovimiento(evento), detalle } satisfies PlanDeHecho;
 }
 

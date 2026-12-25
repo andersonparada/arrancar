@@ -342,6 +342,30 @@ Si la apertura se vuelve a armar al instalar VCJ-12, `inicio.editar` sigue hasta
 
 **El primer cierre exige:** VCJ-12 instalado, con la regla de CXC-DG-G si ya se usa; el mes terminado; los meses anteriores cerrados; y los enlaces firmados por el contador.
 
+**Antes de cerrar el primer mes (contador)**
+
+El cierre pide un motivo, pero no bloquea: leer las diferencias antes de cerrar.
+
+1. Si la finca es del régimen general del IVA, las ventas sin factura no hacen su partida de ingreso: asentarlas a mano.
+2. El tipo de persona (individual o jurídica) está declarado en los datos fiscales.
+3. El efectivo se contó el primer día, no antes de la fecha de inicio.
+4. Los enlaces contables están completos.
+5. La puente de apertura se pasó a capital con una partida.
+6. No quedan movimientos «con error». Al marcar uno como resuelto, anotar el número de la partida. Una factura con
+   venta de un activo fijo no se repite: su saldo se pasa de «Cuentas por cobrar (otras)» a Clientes.
+7. Probar en el ensayo un depósito o una factura de un mes anulados en el siguiente.
+
+**Devolver por transferencia una venta anulada**
+
+Si se anula una venta cobrada en efectivo sin turno de caja y el dinero se devuelve por transferencia, Oficina anota en
+Bancos la nota de débito con el concepto que el contador enlazó a la cuenta del dinero guardado. Sin esa nota, la
+cuadratura muestra la diferencia.
+
+**Factura anulada en la SAT al mes siguiente**
+
+Si se registra la anulación en un mes distinto del que dice la SAT, Clientes no cuadra en el primero por el total de la
+factura y se arregla en el segundo. El mayor está bien. Registrar las anulaciones dentro del mismo mes.
+
 **Usuarios**
 
 - Al crear cada usuario, asignarle localidad, grupo de pago, bodega y caja (H3, M5). Si el caporal ve «Todavía no hay cuadrillas», le falta esa asignación.

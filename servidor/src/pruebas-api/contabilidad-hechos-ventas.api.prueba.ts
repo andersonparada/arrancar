@@ -3,6 +3,7 @@
  * resuelve con la partida del contador; los conceptos de ingreso pueden tener cada uno su cuenta.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { haceDias } from './soporte/escenario-de-documentos.js';
@@ -41,10 +42,16 @@ describe('un movimiento sin regla', () => {
     });
     const resuelto = await e.cuenta.propietario.post(`${RUTA_DE_HECHOS}/${hecho.eventoId}/resolver`, {
       motivo: 'Se hizo la partida a mano',
+      partida: '12',
     });
 
     expect(resuelto.estado, JSON.stringify(resuelto.cuerpo)).toBeLessThan(300);
     expect(await pendientes()).toEqual([]);
+    const permanente = await comoPropietario(
+      "select recurso from core.recursos_de_auditoria_permanente where recurso = 'contabilidad.hechos'",
+      [],
+    );
+    expect(permanente).toHaveLength(1);
   });
 });
 

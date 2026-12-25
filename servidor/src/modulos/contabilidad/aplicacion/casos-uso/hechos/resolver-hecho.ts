@@ -29,6 +29,16 @@ const CODIGOS_A_MANO: Array<string | null> = [
 const seResuelveAMano = ({ estado, errorCodigo }: HechoGuardado) =>
   estado === 'con_error' && CODIGOS_A_MANO.includes(errorCodigo);
 
+interface Resolucion {
+  eventoId: string;
+  motivo: string;
+  /** El número de la partida con que se atendió, si el contador lo anota. */
+  partida?: string | undefined;
+}
+
+const conLaPartida = ({ motivo, partida }: Omit<Resolucion, 'eventoId'>) =>
+  partida ? `${motivo} (partida ${partida})` : motivo;
+
 /**
  * Marca resuelto, con motivo, un pendiente que el contador ya atendió con su partida manual (o que no la necesita): el
  * hecho queda sin partida con ese motivo a la vista, y en la auditoría como `descartar`.
@@ -37,8 +47,9 @@ export class ResolverHecho {
   constructor(private readonly dependencias: Dependencias) {}
 
   /** @throws RecursoNoEncontrado o HechoNoSeResuelveAMano. */
-  ejecutar(operador: Operador, { eventoId, motivo }: { eventoId: string; motivo: string }): Promise<void> {
+  ejecutar(operador: Operador, { eventoId, ...resolucion }: Resolucion): Promise<void> {
     const { unidadDeTrabajo, hechos, auditoria } = this.dependencias;
+    const motivo = conLaPartida(resolucion);
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await hechos.bloquearContabilizacion();
       const previo = await hechos.buscarBloqueando(eventoId);

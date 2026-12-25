@@ -88,7 +88,7 @@ export class ReglaDeSalidaRegistrada implements ReglaDeHecho {
   planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
     const datos = datosDelEvento<SalidaDeValoresEnEvento>(evento);
     const destino = cuentaDelDestino(datos, contexto);
-    if (!destino) return planSinRegla(evento, SIN_TIPO_DE_PERSONA);
+    if (!destino) return planSinRegla(evento, { porQue: SIN_TIPO_DE_PERSONA });
     return partida({
       fecha: datos.fecha,
       glosa: 'Salida del dinero guardado',
@@ -117,7 +117,7 @@ export class ReglaDeAjusteDeConteoRegistrado implements ReglaDeHecho {
   planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
     const datos = datosDelEvento<AjusteDeConteoEnEvento>(evento);
     const lineas = lineasDelAjuste(datos, contexto);
-    if (!lineas) return planSinRegla(evento, SIN_TIPO_DE_PERSONA);
+    if (!lineas) return planSinRegla(evento, { porQue: SIN_TIPO_DE_PERSONA });
     return partida({
       fecha: datos.fecha,
       glosa: 'Ajuste del conteo del dinero guardado',

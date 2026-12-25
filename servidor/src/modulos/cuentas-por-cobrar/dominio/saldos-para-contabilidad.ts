@@ -14,16 +14,16 @@ interface Movimiento extends ClienteDeCartera {
 }
 
 /**
- * Cada saldo de la cartera en la cuenta donde lo dejó su partida: lo que se debe y las notas sin aplicar, en Clientes;
- * el dinero sin aplicar y lo que ya estaba a favor al empezar, en Anticipos de clientes.
+ * Cada saldo de la cartera en la cuenta donde lo dejó su partida: lo que se debe y las notas sin aplicar (también las
+ * del saldo inicial, que al aplicarse no avisan), en Clientes; el dinero sin aplicar, en Anticipos de clientes.
  */
 function movimientos({ documentos, recibos }: CarteraAlCorte): Movimiento[] {
   return [
-    ...documentos.map((documento) => {
-      const aFavor = documento.lado === 'abono';
-      const rol = aFavor && documento.esSaldoInicial ? ('anticipos_de_clientes' as const) : ('clientes' as const);
-      return { ...documento, rol, montoCentavos: aFavor ? -documento.saldoCentavos : documento.saldoCentavos };
-    }),
+    ...documentos.map((documento) => ({
+      ...documento,
+      rol: 'clientes' as const,
+      montoCentavos: documento.lado === 'abono' ? -documento.saldoCentavos : documento.saldoCentavos,
+    })),
     ...recibos.map((recibo) => ({
       ...recibo,
       rol: 'anticipos_de_clientes' as const,

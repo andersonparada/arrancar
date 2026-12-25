@@ -16,7 +16,7 @@ import { usarResolucionDeHecho } from '../../composables/reportes/usar-resolucio
 import { REPORTES_DE_CONTABILIDAD } from '../../textos';
 
 const r = usarReporteDeHechos();
-const { hecho, motivo, enviando, errores, abrir, guardar, cerrar } = usarResolucionDeHecho(r.generar);
+const { hecho, motivo, partida, enviando, errores, abrir, guardar, cerrar } = usarResolucionDeHecho(r.generar);
 const { procesando, resumen, reprocesar } = usarReprocesoDeHechos(r.generar);
 const lineas = computed(() => {
   const u = r.usados.value;
@@ -76,6 +76,7 @@ const lineas = computed(() => {
     </div>
     <VentanaDeResolucion
       v-model:motivo="motivo"
+      v-model:partida="partida"
       :abierta="!!hecho"
       :codigo="hecho?.errorCodigo ?? null"
       :enviando="enviando"

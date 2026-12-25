@@ -17,6 +17,9 @@ export const esquemaFiltroDeHechos = z.object({
 export type FiltroDeHechosSolicitado = z.output<typeof esquemaFiltroDeHechos>;
 
 export const esquemaParametrosDeHecho = z.object({ eventoId: z.uuid() });
-export const esquemaResolucion = z.object({ motivo: z.string().trim().min(10).max(300) });
+export const esquemaResolucion = z.object({
+  motivo: z.string().trim().min(10).max(300),
+  partida: z.string().trim().max(30).optional(),
+});
 export type ParametrosDeHecho = z.infer<typeof esquemaParametrosDeHecho>;
 export type ResolucionSolicitada = z.infer<typeof esquemaResolucion>;

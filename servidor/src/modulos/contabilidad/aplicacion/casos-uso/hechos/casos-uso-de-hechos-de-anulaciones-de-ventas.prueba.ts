@@ -104,10 +104,32 @@ describe('anular lo que no se registró solo', () => {
     expect(e.hechos.de(anulacion.id)).toMatchObject({
       estado: 'con_error',
       errorCodigo: 'sin_regla_contable',
-      errorDetalle: expect.stringContaining('Reverse la partida que hizo a mano'),
+      errorDetalle: expect.stringContaining('Si hizo una partida a mano, revérsela'),
     });
     await resolver(anulacion.id);
     expect(estadoDe(anulacion)).toBe('sin_partida');
+  });
+
+  it('avisa aunque lo resuelto a mano hoy ya se contabilizaría solo', async () => {
+    const [alta, anulacion] = [cobrado({ destinoDelDinero: 'tarjeta_por_liquidar' }), cobroAnulado()];
+    await e.avisar(alta);
+    await resolver(alta.id);
+    // Como si la empresa hubiera cambiado lo que hacía falta para que el alta tenga regla.
+    Object.assign(alta.datos as object, { destinoDelDinero: 'caja' });
+
+    await e.avisar(anulacion);
+
+    expect(estadoDe(anulacion)).toBe('con_error');
+  });
+
+  it('el número de la partida, si se anota, queda junto al motivo', async () => {
+    const alta = venta('venta_registrada');
+    await e.avisar(alta);
+
+    const datos = { eventoId: alta.id, motivo: 'Se hizo a mano', partida: '12' };
+    await new ResolverHecho(e.dependencias).ejecutar(operador, datos);
+
+    expect(e.hechos.de(alta.id)?.errorDetalle).toBe('Resuelto a mano: Se hizo a mano (partida 12)');
   });
 
   it('con algo aplicado ya asentado, lo deshace y además avisa', async () => {

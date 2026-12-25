@@ -59,7 +59,7 @@ export class ReglaDeRetencionDesaplicada implements ReglaDeHecho {
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<EventosDominio['cuentas-por-cobrar.retencion_desaplicada']>(evento);
-    if (!datos.impuesto) return planSinRegla(evento, 'La retención quitada no dice si es de IVA o de ISR.');
+    if (!datos.impuesto) return planSinRegla(evento, { porQue: 'La retención quitada no dice si es de IVA o de ISR.' });
     const lineas = parContable(
       delCliente('clientes', datos.clienteId),
       { rol: ROL_DE_LA_RETENCION[datos.impuesto] },

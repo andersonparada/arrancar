@@ -23,13 +23,13 @@ describe('los saldos de clientes para Contabilidad', () => {
     ]);
   });
 
-  it('la nota sin aplicar resta en Clientes y lo que ya estaba a favor va a Anticipos', () => {
+  it('la nota sin aplicar resta en Clientes, también la del saldo inicial', () => {
     const datos = cartera([
       documento({ saldoCentavos: 5000 }),
       documento({ lado: 'abono', saldoCentavos: 5000 }),
       documento({ lado: 'abono', esSaldoInicial: true, saldoCentavos: 700 }),
     ]);
 
-    expect(montos(datos)).toEqual([['anticipos_de_clientes', -700]]);
+    expect(montos(datos)).toEqual([['clientes', -700]]);
   });
 });

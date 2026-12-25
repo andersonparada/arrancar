@@ -8569,3 +8569,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   guardado; Clientes y Anticipos entran a la apertura y al cierre, y una prueba lleva el primer mes de la finca de la
   apertura al cierre. Migración `0037` de Contabilidad. Faltan las revisiones de `contador-guatemala` y de Opus:
   `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-12 corta: commits 4 a 6».
+- 2026-12-25 — **VCJ-12-RESTOS.** Detalles de la revisión de VCJ-12 corta: la auditoría de los hechos resueltos a mano es
+  permanente (migración `0038` de Contabilidad), la anulación de lo atendido a mano siempre avisa, la factura con venta de
+  activo fijo ya no invita a repetir la partida, las notas de crédito iniciales van en Clientes y «Marcar resuelto» admite
+  el número de la partida. Condiciones del primer cierre y pendientes: `docs/modulos/diseno-ventas-y-caja.md`,
+  «VCJ-12-RESTOS».

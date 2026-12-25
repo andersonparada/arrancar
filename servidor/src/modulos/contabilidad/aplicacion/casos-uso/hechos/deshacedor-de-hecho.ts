@@ -78,19 +78,10 @@ export class DeshacedorDeHecho {
     const aparte = await this.porOtroCamino(operador, datos);
     if (aparte) return aparte;
     const deshechas = await this.deshacerPartidas(operador, datos, causa);
-    if (await this.faltaElAlta(datos, deshechas)) throw new AltaPorContabilizar(evento.nombre);
+    if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, datos.contexto)))
+      throw new AltaPorContabilizar(evento.nombre);
     if (plan.tipo === 'correccion') return this.corregir(operador, { ...datos, plan, causa });
     return this.terminarLaCancelacion(operador, { ...datos, plan, causa, deshechas });
-  }
-
-  /**
-   * Sin nada que deshacer, el alta que falta puede ser cualquiera. Con algo deshecho, una anulación también espera a la
-   * anterior a ella: lo deshecho pudo ser solo accesorio, y el alta se asentaría después sin que nada la reverse.
-   */
-  private async faltaElAlta({ evento, plan, contexto }: Deshaciendo, deshechas: number): Promise<boolean> {
-    const { origen } = plan.cancelacion;
-    if (deshechas === 0) return this.altaPendiente.existe(origen, contexto);
-    return plan.tipo === 'cancelacion' && this.altaPendiente.existeAntesDe(origen, contexto, evento.id);
   }
 
   /** Al regenerar otro mes, la partida que esta misma corrección asentó puede seguir: no se deshace ni se repite. */

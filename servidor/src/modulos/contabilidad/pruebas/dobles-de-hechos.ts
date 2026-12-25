@@ -208,7 +208,8 @@ export class EventosEnMemoria implements EventosPorProcesar {
       .filter((evento) => nombres.includes(evento.nombre) && cumple(evento.datos as Record<string, unknown>))
       .map((evento) => {
         const hecho = this.hechos.de(evento.id);
-        return { evento, estado: hecho?.estado ?? null, errorCodigo: hecho?.errorCodigo ?? null };
+        const resueltoAMano = hecho?.errorDetalle?.startsWith(RESUELTO_A_MANO) ?? false;
+        return { evento, estado: hecho?.estado ?? null, errorCodigo: hecho?.errorCodigo ?? null, resueltoAMano };
       });
   }
 
