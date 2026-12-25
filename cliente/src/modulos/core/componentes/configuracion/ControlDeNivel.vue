@@ -8,7 +8,6 @@ import {
 } from '../../composables/configuracion/editores-de-configuracion';
 import type { NivelEditable, VariableConfiguracion } from '../../servicios/configuracion.api';
 import { TEXTOS_CONFIGURACION } from '../../textos';
-import { textoDeEdicion } from '../../utilidades/edicion';
 import CampoInterruptor from '../CampoInterruptor.vue';
 import CampoNumero from '../CampoNumero.vue';
 import CampoSelector from '../CampoSelector.vue';
@@ -37,6 +36,8 @@ const opciones = computed(() => {
   const fijas = opcionesPorNombre(control.opciones).map((o) => ({ valor: o.valor, texto: o.etiqueta }));
   return [{ valor: null, texto: textoHeredado.value }, ...fijas];
 });
+/** El valor de una variable de texto o de fecha; las de número usan `CampoNumero`. */
+const textoGuardado = computed(() => (typeof valor.value === 'string' ? valor.value : ''));
 /** Un texto largo (por ejemplo, el mensaje del aviso de pago) se edita en varias líneas. */
 const esTextoLargo = computed(() => String(props.variable.predeterminado ?? '').length > 80);
 </script>
@@ -75,7 +76,7 @@ const esTextoLargo = computed(() => String(props.variable.predeterminado ?? '').
   />
   <CampoTexto
     v-else-if="variable.control.tipo !== 'otro'"
-    :model-value="textoDeEdicion(valor as string | number | null)"
+    :model-value="textoGuardado"
     :etiqueta="etiqueta"
     :tipo="variable.control.tipo === 'fecha' ? 'date' : 'text'"
     :multilinea="esTextoLargo"
