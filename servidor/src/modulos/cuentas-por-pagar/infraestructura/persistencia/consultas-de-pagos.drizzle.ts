@@ -29,6 +29,11 @@ function limitesDelMes(fecha: string): { desde: string; hasta: string } {
   return { desde: `${fecha.slice(0, 7)}-01`, hasta: siguiente };
 }
 
+interface LineasDelPago {
+  cargoIds: string[];
+  retenidoCentavos: number;
+}
+
 /** Lecturas de pagos con seguridad por empresa (RLS). */
 export class ConsultasDePagosDrizzle implements ConsultasDePagos {
   async pagosDelMes(proveedorId: string, fecha: string): Promise<PagoDelMes[]> {
@@ -45,24 +50,38 @@ export class ConsultasDePagosDrizzle implements ConsultasDePagos {
           lt(pagos.fecha, hasta),
         ),
       );
-    const cargos = await this.cargosDeEfectivo(filas.filter(({ forma }) => forma === 'efectivo').map(({ id }) => id));
+    const lineas = await this.lineasDe(filas.map(({ id }) => id));
     return filas.map((fila) => ({
       numero: fila.numero,
       anioDeNumero: fila.anioDeNumero,
       forma: fila.forma as PagoDelMes['forma'],
-      montoCentavos: aCentavos(fila.montoEnQuetzales),
-      cargoIds: cargos.get(fila.id) ?? [],
+      montoCentavos: aCentavos(fila.montoEnQuetzales) + (lineas.get(fila.id)?.retenidoCentavos ?? 0),
+      cargoIds: fila.forma === 'efectivo' ? (lineas.get(fila.id)?.cargoIds ?? []) : [],
     }));
   }
 
-  private async cargosDeEfectivo(pagoIds: string[]): Promise<Map<string, string[]>> {
-    const porPago = new Map<string, string[]>();
+  /** Los cargos de cada pago y lo retenido en quetzales que descontó. */
+  private async lineasDe(pagoIds: string[]): Promise<Map<string, LineasDelPago>> {
+    const porPago = new Map<string, LineasDelPago>();
     if (pagoIds.length === 0) return porPago;
     const lineas = await transaccionEnCurso()
-      .select({ pagoId: aplicacionesDePagos.pagoId, cargoId: aplicacionesDePagos.cargoId })
+      .select({
+        pagoId: aplicacionesDePagos.pagoId,
+        cargoId: aplicacionesDePagos.cargoId,
+        descontada: aplicacionesDePagos.retencionDescontada,
+        retenciones: documentos.retencionesEnQuetzales,
+      })
       .from(aplicacionesDePagos)
+      .innerJoin(documentos, eq(documentos.id, aplicacionesDePagos.cargoId))
       .where(inArray(aplicacionesDePagos.pagoId, pagoIds));
-    for (const { pagoId, cargoId } of lineas) porPago.set(pagoId, [...(porPago.get(pagoId) ?? []), cargoId]);
+    for (const { pagoId, cargoId, descontada, retenciones } of lineas) {
+      const previo = porPago.get(pagoId) ?? { cargoIds: [], retenidoCentavos: 0 };
+      const retenido = aCentavos(descontada) > 0 ? aCentavos(retenciones) : 0;
+      porPago.set(pagoId, {
+        cargoIds: [...previo.cargoIds, cargoId],
+        retenidoCentavos: previo.retenidoCentavos + retenido,
+      });
+    }
     return porPago;
   }
 

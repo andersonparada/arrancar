@@ -94,6 +94,14 @@ describe('bancarización', () => {
     expect(aviso).toMatch(/el sistema le dirá si afecta/);
   });
 
+  it('mide el umbral antes de retenciones: lo que sale más lo retenido', () => {
+    const cargo = cargoDeEjemplo('a', { saldo: '14712.50', retencionPorDescontar: '687.50' });
+    const datos = { sumaDelMesAlProveedor: '15400.00' };
+    // 15,400.00 + 14,712.50 son 30,112.50 entregados; con lo retenido, 30,800.00.
+    const aviso = avisosDe([cargo], { a: '14712.50' }, { datos }).find((texto) => /Bancarización/.test(texto));
+    expect(aviso).toMatch(/30,800\.00/);
+  });
+
   it('un pago en dólares se compara en quetzales, con el tipo acordado, y nunca en dólares', () => {
     const deuda = cargoDeEjemplo('u', { moneda: 'USD', tipoDeCambio: '7.70', saldo: '5000.00' });
     const cambios = { datos: { sumaDelMesAlProveedor: '0.00' }, tipoAcordado: '7.60' };

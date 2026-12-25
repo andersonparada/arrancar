@@ -47,7 +47,8 @@ describe('la tarjeta y la bancarización del mes', () => {
       codigo: 'efectivo_sobre_el_umbral',
     });
 
-    expect(error.mensaje).toContain('llega a Q33,000.00');
+    // Lo entregado más lo retenido del documento pagado en efectivo.
+    expect(error.mensaje).toContain('llega a Q33,241.07');
   });
 
   it('con menos de lo que lleva al umbral, el efectivo después de la tarjeta pasa', async () => {

@@ -10,7 +10,7 @@ import type { PagoRevisado } from './peticion-de-efectivo.js';
 
 type Dependencias = Pick<
   DependenciasDeEfectivo,
-  'topeDeDiferencia' | 'consultasDePagos' | 'consultasDeRetiros' | 'fiscal' | 'bancarizacionDelLibro'
+  'topeDeDiferencia' | 'consultasDePagos' | 'consultasDeRetiros' | 'fiscal' | 'bancarizacionDelLibro' | 'pagos'
 >;
 
 /** Lo que vale para todos los pagos del reparto. */

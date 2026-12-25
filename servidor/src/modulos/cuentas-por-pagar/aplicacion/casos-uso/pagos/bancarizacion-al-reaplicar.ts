@@ -3,8 +3,12 @@ import { ReaplicacionSobreElUmbral } from '../../../dominio/errores-de-pagos-con
 import type { PagoConLineas } from '../../../dominio/pago-con-lineas.js';
 import { EvaluadorDeBancarizacion } from '../efectivo/evaluador-de-bancarizacion.js';
 import type { DependenciasDeCambiarPagos, LineaRevisada } from './dependencias-de-pagos.js';
+import { retencionesAlReaplicar } from './retenciones-al-reaplicar.js';
 
-type Dependencias = Pick<DependenciasDeCambiarPagos, 'bloqueoDeBancarizacion' | 'bancarizacionDelLibro' | 'fiscal'>;
+type Dependencias = Pick<
+  DependenciasDeCambiarPagos,
+  'bloqueoDeBancarizacion' | 'bancarizacionDelLibro' | 'fiscal' | 'pagos'
+>;
 
 interface PorReaplicar {
   pago: PagoConLineas;
@@ -31,9 +35,16 @@ export class BancarizacionAlReaplicar {
   /** @throws ReaplicacionSobreElUmbral si los cargos nuevos lo piden y el pago no usó la excepción. */
   async exigir(operador: Operador, { pago, lineas, fechaDeInicio }: PorReaplicar): Promise<void> {
     if (pago.forma !== 'efectivo' || pago.motivoSinBancarizar) return;
-    // El pago ya está en lo pagado del mes: sumarlo otra vez lo contaría dos veces.
-    const consulta = { proveedorId: pago.proveedorId, fecha: pago.fecha, fechaDeInicio, montoCentavos: 0, lineas };
+    // El pago ya está en lo pagado del mes: solo se suma lo que cambia lo retenido.
+    const montoCentavos = await this.cambioDeLoRetenido(pago, lineas);
+    const consulta = { proveedorId: pago.proveedorId, fecha: pago.fecha, fechaDeInicio, montoCentavos, lineas };
     const { resultado, mensaje } = await this.evaluador.consultar(operador, consulta);
     if (resultado === 'bloquear') throw new ReaplicacionSobreElUmbral(mensaje ?? '');
+  }
+
+  private async cambioDeLoRetenido(pago: PagoConLineas, lineas: readonly LineaRevisada[]): Promise<number> {
+    const nuevas = await retencionesAlReaplicar(this.dependencias.pagos, pago, lineas);
+    const suma = (lista: readonly number[]) => lista.reduce((total, centavos) => total + centavos, 0);
+    return suma(nuevas) - suma(pago.lineas.map(({ retencionDescontadaCentavos }) => retencionDescontadaCentavos));
   }
 }

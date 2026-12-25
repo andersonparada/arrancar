@@ -101,7 +101,8 @@ describe('empresa del régimen general', () => {
       codigo: 'efectivo_sobre_el_umbral',
     });
 
-    expect(error.mensaje).toContain('llega a Q33,000.00');
+    // Q33,000.00 entregados más Q562.50 retenidos: el umbral se mide antes de retenciones.
+    expect(error.mensaje).toContain('llega a Q33,562.50');
   });
 
   it('el cheque que lleva el mes al umbral avisa que el efectivo previo deja de respaldar el gasto', async () => {

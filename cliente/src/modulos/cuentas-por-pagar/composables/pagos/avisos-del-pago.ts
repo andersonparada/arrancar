@@ -4,7 +4,7 @@ import type { CargoParaPagar, NotaParaLigar, ParaPagar } from '../../servicios/t
 import { etiquetaDeDocumento } from '../contrasenas/edicion-de-contrasena';
 import { centavosDe, textoDeCentavos } from '../dinero';
 import type { EdicionDePago, LineaDelPago } from './edicion-de-pago';
-import { totalDelPago } from './edicion-de-pago';
+import { antesDeRetenciones, totalDelPago } from './edicion-de-pago';
 import { TEXTOS_DE_PAGO_CON_TARJETA } from '../../textos-de-tarjeta';
 import { pagoEnQuetzales } from './moneda-del-pago';
 import { esPosfechado } from './fechas-del-pago';
@@ -137,7 +137,7 @@ export function avisosDelPago({ edicion, datos, lineas, hoy, nota, tipoAcordado 
     ...lineas.flatMap((linea) => avisosDeLaLinea(linea, fecha, datos)),
     ...avisoDelPosfechado(edicion, hoy),
     ...avisoDeLaNota(edicion, nota),
-    ...avisoDeBancarizacion(lineas, datos, tipoAcordado),
+    ...avisoDeBancarizacion(antesDeRetenciones(lineas), datos, tipoAcordado),
   ];
 }
 

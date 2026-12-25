@@ -46,6 +46,16 @@ export interface PagoParaAvisar {
   diferencias: readonly DiferenciaPedida[];
 }
 
+/** En quetzales, con lo retenido que el pago descuenta: así se compara con el umbral de bancarización. */
+const antesDeRetenciones = (lineas: readonly LineaConRetencion[]): number =>
+  lineas.reduce(
+    (suma, { montoEnQuetzalesCentavos, retencionDescontadaCentavos, fila }) =>
+      suma +
+      montoEnQuetzalesCentavos +
+      (retencionDescontadaCentavos > 0 ? fila.documento.retencionesEnQuetzalesCentavos : 0),
+    0,
+  );
+
 /** Arma los avisos que no bloquean de un pago: los de sus líneas, el posfechado, la diferencia y la bancarización (§5.5 y §5.7). */
 export class ArmadorDeAvisosDelPago {
   constructor(private readonly dependencias: Dependencias) {}
@@ -124,10 +134,7 @@ export class ArmadorDeAvisosDelPago {
       fecha: pago.fecha,
       umbralCentavos: await umbral.centavos(operador),
       // El umbral es en quetzales: se compara con lo liquidado y con el total fiscal de cada cargo (V-12, conservador).
-      montoDelPagoCentavos: pago.lineas.reduce(
-        (suma, { montoEnQuetzalesCentavos }) => suma + montoEnQuetzalesCentavos,
-        0,
-      ),
+      montoDelPagoCentavos: antesDeRetenciones(pago.lineas),
       totalesDeLosCargosCentavos: pago.lineas.map(({ fila }) => fila.documento.totalEnQuetzalesCentavos),
       pagadoEnElMesCentavos: delMes.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0),
       efectivoDelMes: efectos.delEfectivo,

@@ -107,7 +107,8 @@ describe('R9: el mes de un proveedor', () => {
     expect(reporte.meses).toHaveLength(1);
     expect(reporte.meses[0]).toMatchObject({
       mes: MES_DE_HOY,
-      sumaDelMes: '31000.00',
+      // Q31,000.00 entregados más Q546.43 retenidos.
+      sumaDelMes: '31546.43',
       efectivo: '24000.00',
       ivaEnRiesgo: libro.iva,
       costoNoDeducible: libro.sinIva,
@@ -178,8 +179,8 @@ describe('R9: el criterio por cargo', () => {
     const c = await cifrasDelLibro(conExcepcion.cargo);
 
     expect(reporte.meses.map(({ sumaDelMes }: { sumaDelMes: string }) => sumaDelMes).sort()).toEqual([
-      '31000.00',
-      '35000.00',
+      '31546.43',
+      '35642.86',
     ]);
     expect(reporte.documentosSobreElUmbral).toHaveLength(2);
     expect(reporte.totales.total).toEqual({
