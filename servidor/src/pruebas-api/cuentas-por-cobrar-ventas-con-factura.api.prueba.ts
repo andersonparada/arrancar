@@ -84,8 +84,8 @@ describe('la venta con factura', () => {
     expect((await estadoDe(venta.factura.autorizacion)).cargos).toEqual([{ total: '11200.00', saldo: '6200.00' }]);
   });
 
-  it('de pequeño contribuyente queda sin IVA', async () => {
-    const venta = await vender({ tipoDte: 'FPEQ' });
+  it('de pequeño contribuyente en régimen general, ya confirmada, queda sin IVA', async () => {
+    const venta = await vender({ tipoDte: 'FPEQ', tipoConfirmado: true });
 
     expect((await estadoDe(venta.factura.autorizacion)).documentos[0]!.iva).toBe('0.00');
   });

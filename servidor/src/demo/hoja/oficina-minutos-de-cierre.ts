@@ -29,7 +29,7 @@ function minutoDeLasPartidas({ mes, corte, ventas }: CifrasDeLaOficina): Minuto 
     pasos: [
       `Abra el ${menu('partidas')}: ponga ${rango}, y en «Buscar por glosa» escriba Venta con factura.`,
       `Abra la de ${ventas.mayor.cliente}.`,
-      `Vuelva y en «Buscar por glosa» escriba estas dos palabras, con el «de» incluido: de ${mes}`,
+      `Vuelva y en «Buscar por glosa» escriba el mes con la palabra de adelante, así: de ${mes}`,
       `Abra el ${menu('auxiliarPorTercero')}: en «Cuenta» elija Clientes, ${rango}, y toque «Ver reporte».`,
     ],
     cifras: cifrasDeLasVentas(ventas),
