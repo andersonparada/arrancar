@@ -32,6 +32,8 @@ export interface PagoConLineas {
   /** El cheque o la nota de Bancos (en la nota ligada, la nota); nulo en la cuenta de apertura y en efectivo. */
   movimientoId: string | null;
   retiroId: string | null;
+  /** Solo en efectivo sin retiro: salió del dinero guardado de las ventas. */
+  delDineroGuardado: boolean;
   /** Solo en efectivo: quien recibió el efectivo por el proveedor. */
   recibidoPor: string | null;
   /** Solo en efectivo: por qué se usó la excepción de bancarización. */

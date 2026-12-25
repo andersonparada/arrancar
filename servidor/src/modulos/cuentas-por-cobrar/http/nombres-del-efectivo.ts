@@ -40,6 +40,7 @@ export const DESTINOS = {
   gasto: 'Gasto',
   dueno: 'Dueño',
   planilla: 'Planilla',
+  proveedor: 'Proveedor',
   otro: 'Otro',
 };
 

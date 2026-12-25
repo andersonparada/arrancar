@@ -64,9 +64,12 @@ function datosDeApertura({ pedido, conCargaCerrada }: PagoPorGuardar) {
 
 /** Lo que solo lleva el efectivo: su retiro, quien recibió y el motivo de la excepción de bancarización; nulos en las demás formas. */
 function datosDeEfectivo(pedido: PeticionGuardable) {
-  if (pedido.forma !== 'efectivo') return { retiroId: null, recibidoPor: null, motivoSinBancarizar: null };
+  if (pedido.forma !== 'efectivo') {
+    return { retiroId: null, delDineroGuardado: false, recibidoPor: null, motivoSinBancarizar: null };
+  }
   return {
     retiroId: pedido.retiroId,
+    delDineroGuardado: false,
     recibidoPor: pedido.recibidoPor ?? null,
     motivoSinBancarizar: pedido.motivoSinBancarizar ?? null,
   };

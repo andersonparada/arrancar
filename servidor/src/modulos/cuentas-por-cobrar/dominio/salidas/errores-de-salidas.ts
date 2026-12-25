@@ -76,6 +76,14 @@ export class SalidaDePlanilla extends ReglaDeNegocioInfringida {
   }
 }
 
+export class SalidaDeProveedor extends ReglaDeNegocioInfringida {
+  readonly codigo = 'salida_de_proveedor';
+
+  constructor() {
+    super('Esta salida pagó a un proveedor: anule el pago en Cuentas por pagar.');
+  }
+}
+
 export class SalidaDePlanillaSeAnulaHoy extends ReglaDeNegocioInfringida {
   readonly codigo = 'salida_de_planilla_se_anula_hoy';
 

@@ -10,7 +10,7 @@ describe('módulo de Ventas y cobros', () => {
       clave: 'cuentas-por-cobrar',
       nombre: 'Ventas y cobros',
       dependeDe: ['terceros'],
-      usaTablasDe: ['inventarios', 'libro-de-ventas', 'libro-de-compras', 'bancos', 'planilla'],
+      usaTablasDe: ['inventarios', 'libro-de-ventas', 'libro-de-compras', 'bancos', 'planilla', 'cuentas-por-pagar'],
     });
     expect(() => new RegistroModulos(definicionesModulos)).not.toThrow();
   });
