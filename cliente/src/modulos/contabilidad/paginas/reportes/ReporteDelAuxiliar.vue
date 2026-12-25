@@ -63,6 +63,11 @@ const lineas = computed(() => {
       />
     </template>
 
-    <ResultadoDelAuxiliar v-if="r.reporte.value" :reporte="r.reporte.value" :filtrado="!!r.usados.value?.terceroId" />
+    <ResultadoDelAuxiliar
+      v-if="r.reporte.value && r.usados.value"
+      :reporte="r.reporte.value"
+      :filtrado="!!r.usados.value.terceroId"
+      :rango="r.usados.value"
+    />
   </MarcoDeReporte>
 </template>

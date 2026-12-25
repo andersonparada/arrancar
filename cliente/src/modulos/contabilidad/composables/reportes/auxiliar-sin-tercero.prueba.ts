@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { avisoSinTercero, nombreDelSaldo } from './auxiliar-sin-tercero';
+import { avisoSinTercero, destinoDeSinTercero, nombreDelSaldo } from './auxiliar-sin-tercero';
 
 const sinTercero = (cambios: Record<string, string> = {}) => ({
   saldoAnterior: '0.00',
@@ -51,6 +51,13 @@ describe('lo que el auxiliar no puede asignar', () => {
 
     expect(avisoSinTercero(saldado)).toBeNull();
     expect(nombreDelSaldo(saldado)).toBe('Saldo final');
+  });
+
+  it('el enlace a Bancos lleva las fechas del rango, o desde siempre si algo viene de antes', () => {
+    const rango = { desde: '2026-03-01', hasta: '2026-03-31' };
+
+    expect(destinoDeSinTercero({ saldoAnterior: '0.00' }, rango).query).toEqual(rango);
+    expect(destinoDeSinTercero({ saldoAnterior: '-90.00' }, rango).query).toEqual({ ...rango, desde: '' });
   });
 
   it('una cuenta que no pide tercero, o sin nada sin asignar, no avisa', () => {

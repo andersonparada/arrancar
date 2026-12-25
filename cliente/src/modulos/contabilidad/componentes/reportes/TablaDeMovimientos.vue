@@ -27,7 +27,7 @@ const puedeAbrir = usarSesion().puede('contabilidad.partidas.ver');
   <section class="print:break-inside-avoid-page" :aria-label="titulo">
     <h3 class="mb-1.5 font-semibold">{{ titulo }}</h3>
     <div
-      class="overflow-x-auto rounded-2xl bg-white ring-1 ring-tierra-200/70 dark:bg-tierra-800/60 dark:ring-tierra-700 print:overflow-visible print:ring-0"
+      class="relative overflow-x-auto rounded-2xl bg-white ring-1 ring-tierra-200/70 dark:bg-tierra-800/60 dark:ring-tierra-700 print:overflow-visible print:ring-0"
     >
       <table class="min-w-full text-sm print:text-xs">
         <caption class="sr-only">

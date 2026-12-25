@@ -28,3 +28,15 @@ export function avisoSinTercero(reporte: Pick<AuxiliarPorTercero, 'pideTercero' 
 /** Cómo se llama el saldo de cada tercero: «asignado» mientras haya algo sin asignar. */
 export const nombreDelSaldo = (reporte: Pick<AuxiliarPorTercero, 'pideTercero' | 'sinTercero'>): string =>
   avisoSinTercero(reporte) ? 'Saldo asignado' : 'Saldo final';
+
+/**
+ * El reporte de movimientos de Bancos con las fechas de lo que falta asignar: las del rango, o desde siempre si hay un
+ * saldo sin tercero de antes. Sin esto abriría en el mes actual y no se vería ninguno.
+ */
+export const destinoDeSinTercero = (
+  sinTercero: Pick<AuxiliarSinTercero, 'saldoAnterior'>,
+  { desde, hasta }: { desde: string; hasta: string },
+) => ({
+  path: '/bancos/movimientos',
+  query: { desde: Number(sinTercero.saldoAnterior) ? '' : desde, hasta },
+});

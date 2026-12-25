@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filtroDeLaConsulta, filtrosPorOmision } from './filtros-de-movimientos';
+import { filtroDeLaConsulta, filtrosDeLaRuta, filtrosPorOmision } from './filtros-de-movimientos';
 
 describe('filtros de movimientos por omisión', () => {
   it('van del primer día del mes actual a hoy', () => {
@@ -22,6 +22,22 @@ describe('filtros de movimientos por omisión', () => {
 
   it('arrancan filtrados por la cuenta que llegó en la ruta', () => {
     expect(filtrosPorOmision('cuenta-1', new Date(2026, 8, 27)).cuentaBancariaId).toBe('cuenta-1');
+  });
+});
+
+describe('filtros que llegan en la ruta', () => {
+  const hoy = new Date(2026, 8, 27);
+
+  it('toman la cuenta y el rango, y un `desde` vacío es desde siempre', () => {
+    expect(filtrosDeLaRuta({ cuenta: 'c1', desde: '', hasta: '2026-03-31' }, hoy)).toMatchObject({
+      cuentaBancariaId: 'c1',
+      desde: '',
+      hasta: '2026-03-31',
+    });
+  });
+
+  it('ignoran lo que no es una fecha', () => {
+    expect(filtrosDeLaRuta({ desde: 'ayer', hasta: '' }, hoy)).toEqual(filtrosPorOmision(null, hoy));
   });
 });
 
