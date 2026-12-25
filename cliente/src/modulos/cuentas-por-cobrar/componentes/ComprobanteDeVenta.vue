@@ -6,10 +6,16 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { usarPapelImpreso } from '@/modulos/core/composables/usar-papel-impreso';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import { formatearCantidadDeInventario, formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
+import {
+  formatearCantidadDeInventario,
+  formatearFecha,
+  formatearFechaHora,
+  formatearMonto,
+} from '@/modulos/core/utilidades/formato';
 import {
   atendio,
   clienteDelComprobante,
+  fechasDeLaVenta,
   LEYENDA_DE_CONTROL,
   marcasDeLaVenta,
   textoDelComprobante,
@@ -36,6 +42,7 @@ const PAPEL = {
 };
 usarPapelImpreso(() => PAPEL[props.plantilla]);
 
+const fechas = computed(() => fechasDeLaVenta(props.venta, { fecha: formatearFecha, fechaHora: formatearFechaHora }));
 const anulada = computed(() => props.venta.estado === 'anulada');
 const lineasDelDetalle = computed(() => props.venta.lineas.filter((linea) => linea.lineaDeComboId === null));
 const vuelto = computed(() =>
@@ -49,6 +56,7 @@ async function compartir(): Promise<void> {
   const formato = {
     monto: (texto: string) => formatearMonto(texto),
     fechaHora: formatearFechaHora,
+    fecha: formatearFecha,
     cantidad: (texto: string) => formatearCantidadDeInventario(texto),
   };
   const texto = textoDelComprobante(
@@ -73,7 +81,8 @@ async function compartir(): Promise<void> {
       <header class="space-y-1 text-center">
         <p class="text-base font-bold">{{ empresa }}</p>
         <p class="font-semibold">{{ titulo }} No. {{ venta.numeroImpreso ?? venta.numero }}</p>
-        <p class="text-xs">{{ formatearFechaHora(venta.vendidaEn) }} · {{ atendio(venta) }}</p>
+        <p class="text-xs">{{ fechas.cuando }} · {{ atendio(venta) }}</p>
+        <p v-if="fechas.anotada" class="text-xs">{{ fechas.anotada }}</p>
         <p v-if="clienteDelComprobante(venta)" class="break-words">{{ clienteDelComprobante(venta) }}</p>
         <p v-for="marca in marcasDeLaVenta(venta)" :key="marca" class="font-semibold">{{ marca }}</p>
         <p v-if="reimpresion" class="font-semibold uppercase">Reimpresión</p>

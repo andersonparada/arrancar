@@ -69,6 +69,7 @@ const venta: Venta = {
 const formato = {
   monto: (texto: string) => `Q${texto}`,
   fechaHora: () => '30/11/2026 09:00',
+  fecha: (texto: string) => texto.slice(0, 10).split('-').reverse().join('/'),
   cantidad: (texto: string) => String(Number(texto)),
 };
 const datos = { empresa: 'Comedor Los Pinos', titulo: 'Comprobante de venta', venta, reimpresion: false };
@@ -105,6 +106,15 @@ describe('el texto del comprobante', () => {
     const texto = textoDelComprobante(datos, formato).join('\n');
     expect(texto).toContain('Desayuno');
     expect(texto).not.toContain('Café');
+  });
+
+  it('muestra la fecha de la venta y, si se anotó otro día, el registro en línea aparte', () => {
+    const mismoDia = textoDelComprobante(datos, formato);
+    const atrasada = textoDelComprobante({ ...datos, venta: { ...venta, fecha: '2026-11-13' } }, formato);
+
+    expect(mismoDia).toContain('30/11/2026 09:00 · Atendió: Ana Pérez');
+    expect(mismoDia.join('\n')).not.toContain('Anotada el');
+    expect(atrasada.slice(2, 4)).toEqual(['13/11/2026 · Atendió: Ana Pérez', 'Anotada el 30/11/2026 09:00']);
   });
 
   it('marca la reimpresión y la anulación', () => {
