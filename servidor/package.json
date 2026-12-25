@@ -17,7 +17,8 @@
     "demo:reponer": "tsx --env-file-if-exists=../.env src/demo/comando.ts reponer",
     "demo:servir": "tsx --env-file-if-exists=../.env src/demo/comando.ts servir",
     "demo:borrar": "tsx --env-file-if-exists=../.env src/demo/comando.ts borrar",
-    "bd:limpiar-pruebas": "tsx scripts/limpiar-bases-de-pruebas.ts"
+    "bd:limpiar-pruebas": "tsx scripts/limpiar-bases-de-pruebas.ts",
+    "plantillas:contables": "tsx scripts/generar-plantillas-contables.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.2",

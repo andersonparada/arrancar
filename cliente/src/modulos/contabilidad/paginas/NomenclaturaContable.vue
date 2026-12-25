@@ -110,7 +110,8 @@ const permisosDeExcel = { importar: 'contabilidad.cuentas.importar', exportar: '
     >
       <template #aviso>
         <p class="font-medium">
-          Corriente = Sí se usa solo en cuentas de detalle de activo y pasivo. En las demás, déjela vacía.
+          Corriente: escriba Sí solo en cuentas de detalle de activo o pasivo que se cobran, se usan o se pagan dentro
+          de un año. En todas las demás escriba No.
         </p>
       </template>
     </VentanaDeImportacion>

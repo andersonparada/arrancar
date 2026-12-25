@@ -196,6 +196,36 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 
 **Tarea sin código nueva, antes del primer día: Excel de cuentas y enlaces** (reemplaza CT-1p). Lo propone `contador-guatemala` y lo firma el contador de la finca.
 
+**Los Excel ya están (CIERRE-MARCAS, 2026-12-25).** Son la «Propuesta 1» de `contador-guatemala`: nada está firmado.
+
+| Archivo de `docs/plantillas/` | Qué trae | Cuándo se importa |
+|---|---|---|
+| `contabilidad-nomenclatura-finca.xlsx` | 125 cuentas, para las máscaras `9.9.99.99` y `9.9.99.99.999` | Primero, en Nomenclatura |
+| `contabilidad-enlaces-finca.xlsx` | Enlaces con Cultivos | Después, en Enlaces contables |
+| `contabilidad-enlaces-finca-sin-cultivos.xlsx` | Lo mismo sin Cultivos | En lugar del anterior |
+| `contabilidad-enlaces-finca-otros-modulos.xlsx` | Caja chica, Activos fijos y Multimoneda | Solo si usa alguno: borrar antes las filas de los que no |
+
+**Cómo se usan**
+1. El contador de la finca revisa los archivos y hace sus cambios **antes** de importar.
+2. Con la empresa, sus módulos y el inicio de la contabilidad puestos, se importa la nomenclatura («Revisar» y luego confirmar) y después los enlaces. La importación es todo o nada: una fila con un registro de un módulo apagado detiene el archivo entero. Las filas de Planilla, Bancos o Inventarios que no correspondan se borran.
+3. Después, a mano: la cuenta de cada concepto de Bancos (comisiones 5.1.15, intereses ganados 4.2.02, préstamos 2.1.20 o 2.2.01 con su interés en 5.1.16, aporte de socios 3.1.02, retiro 3.1.04, anticipo a proveedores 1.1.19, un concepto por impuesto a 2.1.15, 2.1.16 o 2.1.17); cada tarjeta de crédito a 2.1.02 (si no, cae en Bancos) y cada clase de activo a su cuenta, 1.2.01 a 1.2.06 (si no, todas caen en 1.2.03).
+4. En Enlaces no debe quedar nada bajo «Hacen falta» (lo comprueba la prueba `contabilidad-sugeridos.api.prueba.ts`, que además cierra la carga y arma la apertura).
+5. La categoría de cada artículo de bodega decide su cuenta: abono y veneno, materia prima o suministros; la cosecha, producto terminado.
+
+**Qué firma el contador de la finca** (la segunda hoja de cada Excel trae el texto, la versión y sus datos)
+1. RTU: régimen de IVA y de ISR, y que sea persona individual (si es sociedad cambian el patrimonio y los socios).
+2. Qué libros le tocan y con qué autorización (C. Com. art. 9).
+3. Marco contable (NIIF para pymes o base fiscal) y si los cultivos van al costo, como supone la propuesta.
+4. Plantaciones de varios años (papaya): plazo, y si van en 1.2.08 o en 1.1.07.
+5. Lo deducible y lo no deducible, en especial 5.1.04, 5.1.09, 5.1.11, 5.1.13, 5.1.20 y 5.2.01.
+6. La reserva para indemnizaciones (2.1.08) está apagada; si la enciende, confirma el tope y la parte de largo plazo.
+7. Las cuentas unidas (1.1.17, 1.1.19 y 5.1.02); si quiere detalle, se separan antes de importar.
+8. La categoría de cada artículo y el concepto de ingreso de cada producto.
+9. La apertura: la puente a Capital, y los sueldos y cuotas por pagar.
+10. Cada mes, en cero o explicadas: 1.1.08, 1.1.09, 1.1.24 a 1.1.28 y 3.1.06.
+
+Según el régimen cambia la partida mensual: el pequeño contribuyente lleva el 5 % a 5.1.17 contra 2.1.16, y lo que le retuvieron (1.1.04) rebaja 2.1.16; el general de IVA cruza débito, crédito y retenciones contra 2.1.15; primario o pecuario usa 5.1.17 y 2.1.16 con su tasa. Los datos en que se basa la propuesta están en `servidor/src/modulos/contabilidad/sugeridos/`; al cambiarlos se corre `npm run plantillas:contables -w servidor`.
+
 **Se suma a la hoja de alta**
 - La empresa y la contabilidad empiezan el mismo día, el primero de un mes.
 - Cartera encendida desde el primer día.
