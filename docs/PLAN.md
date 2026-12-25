@@ -8610,3 +8610,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pasa a 228); Enlaces separa lo que hace falta de lo que solo se usa a veces (marcas por confirmar con el contador);
   Inicio lleva a la partida de apertura; y cinco textos. Sin migraciones. Decisiones y pendientes:
   `docs/modulos/lista-primer-cliente-finca.md`, «Antes del primer cierre».
+- **2026-12-25 — CIERRE-CIFRAS: cifras del primer cierre.** El efectivo contado al iniciar la contabilidad entra al inventario
+  inicial y al efectivo al inicio del flujo; anular en otro mes una venta ya no cambia el mes de la venta (devolución con
+  fecha de hoy); Inventarios no anula documentos de un mes cerrado en Contabilidad; cosechas y aplicaciones anuladas se
+  revierten con su fecha, y el comprobante muestra la fecha de la venta. Sin migraciones ni permisos nuevos. Decisiones y
+  pendientes: `docs/modulos/lista-primer-cliente-finca.md` (tabla de pasos, CIERRE-CIFRAS).

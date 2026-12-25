@@ -7,6 +7,7 @@ import { AplicacionAnulada } from '../../../dominio/eventos.js';
 import type { AplicacionDto, VistaDeAplicaciones } from '../../dto/aplicacion.dto.js';
 import { datosDeEventoDeInsumos, filaDeInsumos, tiposDeInventarioDe } from './datos-de-aplicacion-para-otros.js';
 import { cicloAbiertoParaAplicar, type DependenciasDeAplicaciones } from './dependencias-de-aplicaciones.js';
+import { fechaDeLaContraria } from '../fecha-de-la-contraria.js';
 import { aplicacionParaVer } from './recortar-aplicacion.js';
 
 export class AnularAplicacion {
@@ -37,7 +38,9 @@ export class AnularAplicacion {
       aplicacion.anular({ fecha: hoy, motivo });
       await inventario.anular(operador, { aplicacionId, motivo: motivo.trim() });
       await repositorio.guardarAnulacion(aplicacion);
-      await this.revertirCosto(operador, { ciclo, aplicacion, fecha: hoy });
+      const { fecha: delDocumento } = aplicacion.instantanea();
+      const fecha = await fechaDeLaContraria(this.dependencias.fechas, operador, { delDocumento, hoy });
+      await this.revertirCosto(operador, { ciclo, aplicacion, fecha });
       await this.auditar(anterior, motivo.trim());
       return aplicacionParaVer(await consultas.obtener(aplicacionId), vista);
     });

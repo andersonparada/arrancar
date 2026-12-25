@@ -1,4 +1,5 @@
 import type { Auditoria } from '../../../core/compartido/aplicacion/auditoria.js';
+import type { PeriodosContables } from '../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import type { Correlativos } from '../../../core/compartido/aplicacion/correlativos.js';
 import type { PublicadorEventos } from '../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../core/compartido/aplicacion/reloj.js';
@@ -35,6 +36,8 @@ export interface DependenciasDelKardex {
   consultas: ConsultasDelKardex;
   cargaInicial: CargaInicial;
   cierres: MesesCerrados;
+  /** Si Contabilidad cerró el mes (por el mediador; sin ella, abierto). */
+  periodosContables: PeriodosContables;
   /** Una bodega en inventario físico con bloqueo no admite movimientos. */
   conteoEnCurso: BodegasEnConteo;
   metodoInicial: LectorDelMetodoInicial;

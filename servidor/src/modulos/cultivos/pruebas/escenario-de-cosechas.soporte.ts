@@ -1,3 +1,4 @@
+import { FechasAbiertasFijas } from './dobles-de-fechas.soporte.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import {
   AuditoriaEnMemoria,
@@ -125,6 +126,7 @@ export function armar(productos = [productoDePrueba({ articuloId: MAIZ })], cicl
     configuracion,
     inventario,
     fechaDeInicio: new FechaDeInicioFija(),
+    fechas: new FechasAbiertasFijas(),
     enlaces,
     renta,
   };

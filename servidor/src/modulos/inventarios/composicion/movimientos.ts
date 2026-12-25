@@ -1,4 +1,5 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import { CambiarMetodoDeCosteo } from '../aplicacion/casos-uso/metodo-de-costeo/cambiar-metodo-de-costeo.js';
 import { ElegirMetodoDeCosteo } from '../aplicacion/casos-uso/metodo-de-costeo/elegir-metodo-de-costeo.js';
 import { ObtenerPoliticaDeCosteo } from '../aplicacion/casos-uso/metodo-de-costeo/obtener-politica-de-costeo.js';
@@ -53,6 +54,7 @@ export function dependenciasDelKardex(): DependenciasDelKardex {
     consultas: new ConsultasDelKardexDrizzle(),
     cargaInicial: new CargaInicialEnMediador(),
     cierres: new MesesCerradosEnLaBase(),
+    periodosContables: new PeriodosContablesEnMediador(),
     conteoEnCurso: new BodegasEnConteoEnLaBase(),
     metodoInicial: new MetodoInicialEnConfiguracion(),
     libroDeCompras: new LibroDeComprasEnModulosActivos(),

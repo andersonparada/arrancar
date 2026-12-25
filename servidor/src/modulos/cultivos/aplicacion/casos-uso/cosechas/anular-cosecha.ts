@@ -10,6 +10,7 @@ import type { CuentasDeRentaDelCiclo } from '../cierres/revisor-de-renta-del-cie
 import type { CosechaDto, VistaDeCosechas } from '../../dto/cosecha.dto.js';
 import { datosDeEventoDeCosecha, filaDeCosecha, tiposDeInventarioDe } from './datos-de-cosecha-para-otros.js';
 import { cicloParaAnularCosecha, type DependenciasDeCosechas } from './dependencias-de-cosechas.js';
+import { fechaDeLaContraria } from '../fecha-de-la-contraria.js';
 import { cosechaParaVer } from './recortar-cosecha.js';
 
 export class AnularCosecha {
@@ -44,7 +45,9 @@ export class AnularCosecha {
       await repositorio.guardarAnulacion(cosecha);
       const { verContratos = false } = vista;
       await this.exigirRentaDentroDelTope(operador, { ciclo, fecha: hoy, antes, verContratos });
-      await this.revertirCosto(operador, { ciclo, cosecha, fecha: hoy });
+      const { fecha: delDocumento } = cosecha.instantanea();
+      const fecha = await fechaDeLaContraria(this.dependencias.fechas, operador, { delDocumento, hoy });
+      await this.revertirCosto(operador, { ciclo, cosecha, fecha });
       await this.auditar(anterior, motivo.trim());
       return cosechaParaVer(await consultas.obtener(cosechaId), vista);
     });

@@ -199,7 +199,7 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 **Se suma a la hoja de alta**
 - La empresa y la contabilidad empiezan el mismo día, el primero de un mes.
 - Cartera encendida desde el primer día.
-- La carga se revisa antes de cerrarla. El contador hace a mano, una vez, la apertura de sueldos y cuotas por pagar y de capital. **El efectivo guardado no se asienta a mano:** se cuenta el primer día, antes de vender, y entra como `saldo_inicial` contra la puente de apertura; el contador pasa esa puente a capital. Clientes la da el sistema cuando esté VCJ-12: **no se asienta a mano**.
+- La carga se revisa antes de cerrarla. El contador hace a mano, una vez, la apertura de sueldos y cuotas por pagar y de capital. **El efectivo guardado no se asienta a mano:** se cuenta el primer día, antes de vender, y entra como `saldo_inicial` contra la puente de apertura; **después de contar**, el contador pasa esa puente a capital **con una partida de tipo Apertura**. Clientes la da el sistema cuando esté VCJ-12: **no se asienta a mano**.
 - Fijar el tope del cobro sin caja: empieza en Q0.00, y así todo cobro en efectivo pide a otra persona.
 - No marcar compras como activo fijo si ese módulo no se usa.
 
@@ -265,6 +265,7 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 | Paso | Estado | Decisiones | Pendiente |
 |---|---|---|---|
 | CIERRE-AYUDAS (CIERRE-EXCEL y CIERRE-GUIADO) | Hecho (2026-12-25), servidor y pantallas | **Excel:** «Exportar a Excel» en balance de saldos, balance general, estado de resultados, Diario y Mayor; mismos casos de uso y filtros que la pantalla; pide `contabilidad.reportes.exportar` **y** `reportes.ver`; 10 por minuto por usuario; sobre 20,000 líneas pide un rango menor, nunca recorta. Las partidas anuladas salen marcadas y no suman. Lecturas reservadas respetadas (con prueba). **Enlaces:** cada rol dice «Hace falta» o «Solo si lo usa» y «Se usa cuando…»; el aviso cuenta las dos cifras y los movimientos que esperan una cuenta. **Apertura:** «Escribir la partida de apertura» desde Inicio y desde la revisión del cierre de la carga, con tipo y fecha puestos; no llena la cuenta de capital. **Textos:** contar, anular cobro directo, depósito (el aviso sale cuando lo escrito fuera de los recibos no alcanza y quedan recibos sin marcar), importar nomenclatura y enlace para cerrar la carga. Sin migraciones; el permiso no se reparte (los dueños lo tienen y la demo no tiene rol de contador) | **Confirmar con `contador-guatemala`** las marcas y frases de `contabilidad/dominio/uso-de-roles.ts` (son una propuesta, no hubo dictamen) y la frase de «Corriente»; los dos Excel de nomenclatura y enlaces sugeridos; verlo en el navegador y repetir el recorrido de noviembre con los arreglos del contador; rechazar la anulación de recepciones, cosechas y aplicaciones de un mes cerrado |
+| CIERRE-CIFRAS | Hecho (2026-12-25) | Dictamen de `contador-guatemala`. **Efectivo contado al iniciar:** el `saldo_inicial` del mes en que empieza la contabilidad se asienta con la fecha de inicio, glosa «Efectivo contado al iniciar la contabilidad», y los estados lo leen como apertura (una sola condición en `condicion-de-apertura.ts`); anularlo en el mes del conteo cancela su partida; en un mes posterior (o con el mes cerrado) hace la contraria con la fecha de la anulación. **Venta de otro mes:** la mercadería entra como devolución de hoy, también con merma o salida especial. **Mes cerrado en Contabilidad:** Inventarios rechaza anular con `mes_cerrado`. **Cosecha y aplicación anuladas** con el mes abierto: fila contraria y evento con la fecha del documento. **Comprobante:** fecha de la venta y, si se anotó otro día, «Anotada el …». Sin migraciones ni permisos nuevos | El dinero guardado anterior al inicio dentro de la apertura (cambia M-2; antes de una empresa que ya operaba en el sistema); el cuadro «Libro de ventas y Contabilidad» en Cuadraturas (después del primer cierre; mientras, suma manual); fondo inicial de una caja con turnos, sin probar (antes de vender a un comercio); un `saldo_inicial` ya contado otro día del mes de inicio se corrige volviendo a contabilizar el mes; una venta anulada de otro mes con su artículo ya inactivo pide reactivarlo; si la SAT anuló un mes y se registra al siguiente, el ingreso y la mercadería quedan en meses distintos |
 
 ### A2: compra pagada con el efectivo de la venta (CXC-DG-G, se programa ya)
 
@@ -391,10 +392,18 @@ Si la apertura se vuelve a armar al instalar VCJ-12, `inicio.editar` sigue hasta
 El cierre pide un motivo, pero no bloquea: leer las diferencias antes de cerrar.
 
 1. Si la finca es del régimen general del IVA, las ventas sin factura no hacen su partida de ingreso: asentarlas a mano.
+   Si la finca está inscrita y vende sin factura, el contador suma el Libro de ventas y el reporte «Ventas de control» y
+   lo compara con las ventas de la contabilidad antes de declarar: anotarlas aquí no reemplaza la factura.
 2. El tipo de persona (individual o jurídica) está declarado en los datos fiscales.
-3. El efectivo se contó el primer día, no antes de la fecha de inicio.
+3. El efectivo se contó el primer día, no antes de la fecha de inicio (Contar, Explicar la diferencia, Saldo inicial).
+   Contado en el mes en que empieza la contabilidad, entra con la fecha de inicio al inventario inicial y al efectivo al
+   inicio del flujo; uno de un mes posterior queda con su fecha y lo revisa el contador. Si se contó mal, anular el ajuste
+   y contar de nuevo, **en el mismo mes**: en un mes posterior la anulación no cambia el mes del conteo (se hace la
+   contraria con su fecha, y el conteo nuevo queda con la suya). El contador no digita Caja en su apertura: quedaría doble (se ve en Cuadraturas y se anula esa línea).
 4. Los enlaces contables están completos.
-5. La puente de apertura se pasó a capital con una partida.
+5. La puente de apertura se pasó a capital **después de contar**, con **una partida de tipo Apertura** (Debe puente,
+   Haber capital). Si ya la había hecho antes de contar, agrega otra, también de tipo Apertura, solo por lo contado. No
+   usar una partida de Diario: el inventario inicial mostraría la puente en lugar del capital.
 6. No quedan movimientos «con error». Al marcar uno como resuelto, anotar el número de la partida. Una factura con
    venta de un activo fijo no se repite: su saldo se pasa de «Cuentas por cobrar (otras)» a Clientes.
 7. Probar en el ensayo un depósito o una factura de un mes anulados en el siguiente.
@@ -409,6 +418,15 @@ cuadratura muestra la diferencia.
 
 Si se registra la anulación en un mes distinto del que dice la SAT, Clientes no cuadra en el primero por el total de la
 factura y se arregla en el segundo. El mayor está bien. Registrar las anulaciones dentro del mismo mes.
+
+**Anular algo de un mes anterior**
+
+- Venta: el mes de la venta no cambia. El ingreso se revierte y la mercadería entra como devolución con la fecha de hoy,
+  esté cerrado o no ese mes.
+- Cosecha y aplicación de insumos: con su mes abierto, el costo y la contabilidad se revierten con la fecha del
+  documento. Cuándo se anuló queda en el documento y en la auditoría.
+- Cosecha, aplicación, recepción y demás documentos de bodega de un mes **cerrado en Contabilidad** (o en
+  Inventarios): no se anulan. Pida reabrir el mes o corrija la existencia con un ajuste de este mes.
 
 **Usuarios**
 
@@ -426,7 +444,7 @@ factura y se arregla en el segundo. El mayor está bien. Registrar las anulacion
 
 1. Parcela con uso «cultivo» y superficie medida, **con fecha igual o anterior a la siembra**. Precio de labor y cuadrilla, desde la fecha de inicio; no dejar «hoy».
 2. Siembra: la clase que admite el cultivo (papaya no es «Anual»), producción que falta por cosechar **y presupuesto**, que incluye lo ya gastado. Sin los dos no se registra el primer corte.
-3. Contar el efectivo **el mismo día en que se empieza**, antes del primer anticipo: Contar, Explicar la diferencia, Saldo inicial.
+3. Contar el efectivo **el mismo día en que se empieza**, antes del primer anticipo: Contar, Explicar la diferencia, Saldo inicial. Después de contar, el contador hace la partida de tipo Apertura de la puente a capital.
 4. Cada semana: primero se anotan los anticipos y las salidas; después se cuenta. Un anticipo anterior al último conteo entra con fecha de hoy y puede no descontarse en esa planilla.
 
 **Ventas sin factura (M3)**

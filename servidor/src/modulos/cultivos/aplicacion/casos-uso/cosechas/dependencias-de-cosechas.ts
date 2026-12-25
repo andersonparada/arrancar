@@ -16,6 +16,7 @@ import type {
   ReferenciasDeCosechas,
   RepositorioDeCosechas,
 } from '../../puertos/cosechas.js';
+import type { FechasAbiertas } from '../../puertos/asignaciones.js';
 import type { AuxiliarDeCostos, FechaDeInicioDeLaEmpresa } from '../../puertos/labores.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 import type { RevisorDeRentaDelCierre } from '../cierres/revisor-de-renta-del-cierre.js';
@@ -36,6 +37,8 @@ export interface DependenciasDeCosechas {
   configuracion: ConfiguracionDeCosechas;
   inventario: InventarioParaCosechar;
   fechaDeInicio: FechaDeInicioDeLaEmpresa;
+  /** Con qué fecha se revierte el costo al anular. */
+  fechas: FechasAbiertas;
   /** Si Contabilidad tiene a dónde acreditar un subproducto recibido como otros ingresos. */
   enlaces: EnlacesDeOtrosIngresos;
   /** Cuida que anular una cosecha no deje la renta en porcentaje por encima de lo cosechado. */

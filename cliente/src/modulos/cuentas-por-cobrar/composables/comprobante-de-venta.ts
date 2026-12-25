@@ -20,6 +20,7 @@ export interface DatosDelComprobante {
 export interface FormatosDelComprobante {
   monto: (texto: string) => string;
   fechaHora: (texto: string) => string;
+  fecha: (texto: string) => string;
   /** Sin los ceros de sobra: «90», no «90.0000». */
   cantidad: (texto: string) => string;
 }
@@ -38,6 +39,19 @@ function lineaDePago(pago: Venta['pagos'][number], formato: FormatosDelComproban
   return `${pago.medio}: ${formato.monto(pago.monto)}${recibido}${vuelto}`;
 }
 
+/**
+ * La fecha del comprobante es la de la venta. Anotada el mismo día, lleva la hora; si se anotó otro día, el registro va
+ * aparte para que no se lea como la fecha de la venta.
+ */
+export function fechasDeLaVenta(
+  { fecha, vendidaEn }: Pick<Venta, 'fecha' | 'vendidaEn'>,
+  formato: Pick<FormatosDelComprobante, 'fecha' | 'fechaHora'>,
+): { cuando: string; anotada: string | null } {
+  const hora = formato.fechaHora(vendidaEn);
+  if (formato.fecha(vendidaEn) === formato.fecha(fecha)) return { cuando: hora, anotada: null };
+  return { cuando: formato.fecha(fecha), anotada: `Anotada el ${hora}` };
+}
+
 /** Quién vendió, por el nombre de la persona; ni el id interno ni el usuario se imprimen. */
 export const atendio = (venta: Pick<Venta, 'vendidaPorNombre'>): string => `Atendió: ${venta.vendidaPorNombre}`;
 
@@ -53,14 +67,16 @@ export function marcasDeLaVenta({ condicion, entrega }: Pick<Venta, 'condicion' 
 export const clienteDelComprobante = (venta: Pick<Venta, 'clienteId' | 'nombreDelCliente'>): string | null =>
   venta.clienteId ? `Cliente: ${venta.nombreDelCliente}` : null;
 
+/** La empresa, el título con su número, cuándo y quién. */
+function encabezadoDe({ empresa, titulo, venta }: DatosDelComprobante, formato: FormatosDelComprobante): string[] {
+  const { cuando, anotada } = fechasDeLaVenta(venta, formato);
+  const numero = `${titulo} No. ${venta.numeroImpreso ?? venta.numero}`;
+  return [empresa, numero, `${cuando} · ${atendio(venta)}`, ...(anotada ? [anotada] : [])];
+}
+
 /** Las líneas de texto del comprobante, para compartirlas por WhatsApp o copiarlas. */
 export function textoDelComprobante(datos: DatosDelComprobante, formato: FormatosDelComprobante): string[] {
-  const { empresa, titulo, venta, reimpresion } = datos;
-  const encabezado = [
-    empresa,
-    `${titulo} No. ${venta.numeroImpreso ?? venta.numero}`,
-    `${formato.fechaHora(venta.vendidaEn)} · ${atendio(venta)}`,
-  ];
+  const { venta, reimpresion } = datos;
   const marcas = [
     reimpresion ? 'Reimpresión' : null,
     venta.estado === 'anulada' ? 'ANULADO' : null,
@@ -69,7 +85,7 @@ export function textoDelComprobante(datos: DatosDelComprobante, formato: Formato
   ];
   const descuento = sinCero(venta.descuento) ? [`Descuento: ${formato.monto(venta.descuento)}`] : [];
   return [
-    ...encabezado,
+    ...encabezadoDe(datos, formato),
     ...marcas.filter((marca): marca is string => marca !== null),
     ...venta.lineas.filter((linea) => linea.lineaDeComboId === null).map((linea) => lineaDeDetalle(linea, formato)),
     ...descuento,

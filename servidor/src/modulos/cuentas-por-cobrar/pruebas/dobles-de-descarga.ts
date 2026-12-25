@@ -27,6 +27,7 @@ export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInv
   readonly lotesGuardados: LoteDeVenta[] = [];
   readonly mesesExigidos: string[] = [];
   mesCerrado = false;
+  fechaDeLaSalida = '2026-11-30';
   articulos: ArticuloDelMostradorDto[] = [];
 
   async registrarSalida(_operador: unknown, pedido: PedidoDeSalida): Promise<ResultadoDeSalida> {
@@ -81,7 +82,8 @@ export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInv
   }
 
   async salida(): Promise<SalidaGuardadaDeVenta> {
-    return { renglones: [{ movimientoDeSalidaId: 'movimiento-1', cantidad: '1.0000' }] };
+    const renglones = [{ movimientoDeSalidaId: 'movimiento-1', cantidad: '1.0000' }];
+    return { fecha: this.fechaDeLaSalida, renglones };
   }
 }
 

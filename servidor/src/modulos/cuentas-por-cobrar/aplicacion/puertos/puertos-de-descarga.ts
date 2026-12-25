@@ -59,6 +59,8 @@ export interface ModulosDeLaVenta {
 
 /** Una salida guardada tal como se necesita para devolverla. */
 export interface SalidaGuardadaDeVenta {
+  /** La de la salida: decide si al anular la venta se quita o entra como devolución. */
+  fecha: string;
   renglones: { movimientoDeSalidaId: string; cantidad: string }[];
 }
 

@@ -1,3 +1,4 @@
+import { MESES } from '../../core/impresion/pdf/monto-del-pdf.js';
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 
 /** Un dato de un documento de inventario no cumple sus reglas. */
@@ -20,6 +21,20 @@ export class MesCerrado extends ReglaDeNegocioInfringida {
 
   constructor(periodo: string) {
     super(`El mes ${periodo.slice(0, 7)} está cerrado en el inventario.`, { periodo });
+  }
+}
+
+/** Contabilidad ya cerró el mes del documento: quitar sus movimientos dejaría el kardex distinto del mayor. */
+export class MesCerradoEnContabilidad extends ReglaDeNegocioInfringida {
+  readonly codigo = 'mes_cerrado';
+
+  constructor(periodo: string, { definitivo }: { definitivo: boolean }) {
+    const mes = MESES[Number(periodo.slice(5, 7)) - 1]!;
+    const salida = definitivo ? 'Corrija' : 'Pida reabrirlo o corrija';
+    super(
+      `${mes[0]!.toUpperCase()}${mes.slice(1)} ya está cerrado en Contabilidad. ${salida} la existencia con un ajuste de este mes.`,
+      { periodo },
+    );
   }
 }
 
