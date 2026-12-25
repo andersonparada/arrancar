@@ -8629,3 +8629,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   motivo la entrega de efectivo de anticipos y recibos (retiro abierto o efectivo sin banco) y corrige la fecha de ingreso
   de la relación vigente sin recibos (migraciones `0154` a `0157`, sin permisos nuevos). PL-IGSS-MIN solo quedó anotado.
   Pendientes y revisiones en `docs/modulos/diseno-planilla.md` §16.
+- **2026-12-25 — CIERRE-PUENTE: hallazgos del segundo ensayo del cierre.** La revisión del cierre y el Inicio suman a la
+  puente el efectivo contado el primer día (ya no inventan una diferencia); la factura de venta escrita a mano sin Ventas
+  y cobros y sin retención se asienta contra Clientes; Enlaces contables cabe a 360 px; la partida avisa que se desliza;
+  e «Ir a cerrar la carga inicial» lleva al botón. Sin migraciones ni permisos nuevos:
+  `docs/modulos/lista-primer-cliente-finca.md`, «Antes del primer cierre».
