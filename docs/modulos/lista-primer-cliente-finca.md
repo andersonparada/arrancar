@@ -1,0 +1,155 @@
+# Primer cliente (una finca): lista cerrada
+
+Respuesta del representante del usuario, 2026-12-24.
+
+| Grupo | Trabajos | Claves de la lista que cubre |
+|---|---|---|
+| **Antes del primer día** | **16** (8 de programar, 8 de instalar, contratar o probar) y 4 tareas sin código | 22 |
+| **Primer mes** | **14** y 4 tareas sin código | 13, más el resto de PL-11c |
+| **Solo si lo usa** | **79** en 27 preguntas, más 1 que no estaba en la lista | 84 (5 repetidas) |
+| **Después** | **67** | 68 (1 repetida) |
+
+Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado en las empresas reales y que la reserva para indemnizaciones nace encendida. Lo demás lo tomo de los documentos y de los especialistas.
+
+**Supuesto de partida:** la finca empieza **sin Contabilidad**, y su contador recibe los libros en Excel. Las ventas y los cobros todavía no hacen partidas solos (VCJ-12). Así 15 pasos salen del camino. Si la finca la quiere, esos pasos van antes de su primer cierre.
+
+## Antes del primer día
+
+### Tanda 0. Esta semana, de noche (1)
+1. **SUITE-2027:** correr todas las pruebas con el reloj en enero de 2027 y corregir lo que falle, antes del 31 de diciembre.
+
+### Tanda 1. Planilla y Cultivos: del día de la cuadrilla al costo de la siembra (5)
+2. **PL-PROV-0:** la reserva para indemnizaciones nace apagada y con aviso, como ya decidió el dueño.
+3. **PL-11a:** repartir el recibo entre las labores del día.
+4. **PL-11b:** pasar el costo real a la siembra y quitarlo al anular.
+5. **PL-11c, parte corta:** desbloquear «De Planilla» por empresa, con su fecha. Si la siembra ya está cerrada, un mensaje claro.
+6. **CU-9c:** pantallas para cargar, corregir y quitar lo ya gastado en una siembra en marcha, con palabras de finca.
+
+### Tanda 2. Ventas y cobros: la venta al intermediario (2)
+7. **CXC-DG-C:** registrar la salida del efectivo guardado (banco, gasto, dueño) y contarlo. Antes, el contador y seguridad revisan el apartado 9 del diseño.
+8. **VCJ-9, parte corta:** una venta con factura hecha en otro sistema, que en un solo registro saque la cosecha de bodega, vaya al Libro de ventas y cree un solo cobro. **Se quita si la finca no está inscrita en el IVA.**
+
+### Tanda 3. Servidor (7; puede avanzar a la par de las tandas 1 y 2)
+9. **INST-6:** servidor, dominio y https (lo contrata el dueño).
+10. **R-7:** que la aplicación no conozca la clave maestra de la base. Va antes de meter datos reales.
+11. **INST-2:** construir y probar la imagen de producción actual.
+12. **INST-3:** restaurar un respaldo completo, una vez, y escribir cómo se hizo.
+13. **INST-4:** copia diaria y cifrada fuera del servidor.
+14. **INST-1** (es lo mismo que `docs/INSTALACION.md`): guía corta para instalar, asegurar el servidor, actualizar con respaldo previo, volver atrás y restaurar. Incluye revisar RUTA_CONFIG_INSTALACION y proteger la cuenta de soporte.
+15. **INST-8:** ensayar el alta con los roles de dueño, oficina, caporal sin montos y contador externo que consulta y exporta, sin pagar ni anular.
+
+### Tanda 4. Una sola prueba (1)
+16. **Recorrido de la finca**, en un Android real y contra el servidor instalado. Reemplaza cinco pruebas: PL-QA, PL-8g (prueba), CU-QA, INV-QA y DEMO-CEL.
+    - Una semana de cuadrilla con jornal, destajo y anticipo, y su pago en efectivo.
+    - Compra y aplicación de abono.
+    - Corte de papaya y venta al intermediario.
+    - Costo y ganancia de la siembra, comparados con un cálculo a mano.
+
+### Sin código (4)
+- **Hoja de alta:** las preguntas de abajo y la configuración de finca. Entre otras cosas: bloquear la cosecha sin producción esperada, factores de cuotas y prestaciones, labores con precio y roles.
+- **Carga inicial firmada por la finca:** trabajadores con su fecha de ingreso y lo que se les debe, bodega contada, parcelas, siembras en marcha, por cobrar y por pagar.
+- **Regla y hoja de papel para cuando no haya señal.**
+- **Cotejar los salarios mínimos de 2027 con el Diario Oficial.** Ya están cargados, pero marcados «por cotejar».
+
+## Desacuerdos resueltos
+
+| Tema | Decisión y por qué |
+|---|---|
+| PL-11 (abogado: primer mes) | **Antes.** Hoy obliga a anotar a la gente dos veces, y el dueño pidió anotarla una sola vez. Lo de siembra cerrada y fin de mes baja al primer mes. |
+| PL-ASU, domingos y asuetos (agrónomo: antes) | **Primer mes, el primero de la lista.** El sistema no paga mal en silencio: detiene la aprobación y se resuelve con «Se pagó aparte». **Sube a «antes» si trabaja en domingo más que el regador y el guardián.** |
+| VCJ-9 (agrónomo: primer mes) | **Antes, solo la parte corta.** Anotar la venta y la factura por separado duplica la deuda, y es la venta normal. |
+| CXC-DG-C | **Antes.** Abrir y cerrar turnos de caja en la finca es un trabajo que nadie hará, y sin salidas el efectivo sale inflado desde la primera semana. |
+| Embargos | **Solo si lo usa.** Retener ya funciona; falta la pantalla para pagar lo retenido. |
+| PL-DIA-13, horas extra a destajo (agrónomo: primer mes) | **Solo si lo usa,** como dicen el contador y el abogado. |
+| PL-DIA-19 (contador: solo si lo usa) | **Primer mes,** sin lo de dos fincas. Evita anotar como falta a quien no se llamó. |
+| CU-5f y CU-5g | **CU-5g, primer mes; CU-5f, solo si lo usa.** Con CU-9c lo anterior entra en un solo monto. |
+| CC-18, CC-1b, CU-TXT y CU-9e (agrónomo: primer mes) | **Después.** Se cubren con la configuración del alta, la revisión de medidas, la capacitación y una buena carga inicial. |
+| Archivo del IGSS (contador: primer mes) | **Después.** Con 30 personas se digita desde el resumen; basta una guía. |
+| EM-2.14 (contador: después) | **Primer mes.** De esa fecha dependen todos los saldos y hoy el cambio no deja rastro. |
+| Pruebas completas por módulo | **Después.** Antes de entregar, solo el recorrido de la finca. |
+
+## Primer mes (14)
+
+**Planilla (7)**
+1. **PL-ASU:** recargo por trabajar en descanso o asueto. A más tardar, antes de Semana Santa.
+2. **PL-8g-R, parte corta:** deshacer con motivo una entrega de efectivo marcada por error.
+3. **PL-CU-FI:** corregir la fecha de ingreso de una persona.
+4. **PL-DIA-12:** clasificar faltas, sus dos reportes y la hoja semanal.
+5. **PL-DIA-19, parte corta:** «Vino unas horas» y «Hoy no le tocaba».
+6. **PL-IGSS-MIN:** cuota mínima del patrono, antes de la primera declaración con jornaleros afiliados.
+7. **PL-11c, el resto:** trabajo que llega con la siembra cerrada y aviso de fin de mes. Lo del 31 de diciembre, antes de diciembre de 2027.
+
+**Cultivos y Empresas (4)**
+
+8. **CU-5g** y 9. **CU-5gc:** no sumar dos veces una compra que ya venía en el saldo inicial. Mientras tanto, esa compra no se asigna a la siembra.
+
+10. **EM-2.14** y 11. **EM-2.15:** rastro de la fecha de inicio y aviso de compras anteriores, antes de cerrar la carga inicial.
+
+**Servidor, libros y soporte (3)**
+
+12. **INST-5:** aviso si falla el respaldo. Mientras tanto, se revisa a mano cada día.
+13. **LV-4-REAL:** probar la bandeja de facturas emitidas con un archivo real de la SAT.
+14. **E-1:** escribir cómo se devuelve una cuenta. Mientras tanto, dos personas de la finca administran usuarios.
+
+**Sin código (4)**
+- **Primera semana en paralelo con el cuaderno**, comparada persona por persona **antes de pagar**.
+- Paquete mensual en Excel para el contador externo, con cifras que cuadren entre sí.
+- Guía para pasar la planilla al portal del IGSS.
+- Cotejar el reporte de salarios con el libro que pide el Ministerio de Trabajo, y advertir que el Excel no sustituye la autorización.
+
+## Solo si lo usa: preguntas para la finca
+
+**Las cinco primeras pueden subir pasos a «antes».**
+
+| Pregunta | Si dice que sí |
+|---|---|
+| 1. ¿Paga a la gente con el efectivo de la venta y quiere llevar también sus bancos en el sistema? | **CXC-DG-D, sube a «antes».** Le falta diseño. Alternativa: empezar sin el módulo de Bancos. |
+| 2. ¿Da comida como parte del pago, o paga sueldo fijo más día o tarea? | **PL-DESC-b, sube a «antes».** |
+| 3. ¿Algún trabajador tiene embargo o pensión alimenticia? | **PL-EMB-1 (pasos 8 a 11) y la guía de consignación, antes de su primer pago.** Luego PL-EMB-2, PL-EMB-3, PL-8f-T y PL-8f-C. Si dice que no, PL-EMB-1 es lo primero después del arranque, porque estas órdenes llegan sin aviso. |
+| 4. ¿Tiene 10 o más trabajadores permanentes? | PL-INTECAP, antes de la primera declaración |
+| 5. ¿Recibe cheques de los intermediarios al contado? | CXC-5v, primer mes. Mientras tanto, entregar contra cheque ya cobrado. |
+| 6. ¿Paga la tierra con cosecha o con un porcentaje? | CU-5dp, CU-5dpc, CU-7i, CU-7j, CU-8r |
+| 7. ¿La misma gente trabaja en el departamento de Guatemala y en otro? | PL-DESC-c |
+| 8. ¿Contrata gente por temporada y la liquida junta? ¿Cuándo termina? | PL-8h, antes de esa fecha |
+| 9. ¿Quien va por tarea hace horas extra? | PL-DIA-13 |
+| 10. ¿Da permisos con goce a quien va por tarea? | PL-DIA-14 |
+| 11. ¿Paga solo lo trabajado cuando llueve? | PL-DIA-20, antes de mayo |
+| 12. ¿Pasa gente de pago semanal a quincenal a media semana? | PL-SEPT |
+| 13. ¿Paga comisiones? | PL-COM-a, PL-COM-b |
+| 14. ¿Ya tenía jornaleros anotados en Cultivos? | PL-JC |
+| 15. ¿Tiene ganado y anota ahí jornales? | PL-GA |
+| 16. ¿Quiere la contabilidad dentro de Arrancar? | VCJ-12, CT-ORI-t, CT-ORI-s, CT-ORI-p, CT-ORI-q, CT-ORI-r, CT-ORI-j, CT-ORI-l, CT-INV-c, CT-INV-d, CU-CT-d, CU-CT-e, CU-CT-f, CT-1p, CT-QA |
+| 17. ¿Pagará, devolverá o imprimirá cheques desde Bancos, o aprobarán pagos varias personas? | PL-COB, PL-REAB, CXC-DG-E, AB-9, IC-11 |
+| 18. ¿Usa caja chica? | CC-COB, AUD-1b |
+| 19. ¿Vende con caja y turnos, con varias personas? | VCJ-DEP, VCJ-4k |
+| 20. ¿Cobra con tarjeta, o la empresa tiene tarjeta de crédito? | CXC-5t, TC-9 |
+| 21. ¿Anotará facturas directo en el Libro de ventas, o encenderá la cartera más tarde? | VYC-0Lb, CXC-1n, CXC-1d. Mejor encender la cartera el primer día. |
+| 22. ¿Mezcla fruta de varias siembras en una venta? | VCJ-6b. Mientras tanto, una línea por lote. |
+| 23. ¿Llevará activos fijos u obras con material de bodega, o recibirá notas de crédito de compras viejas? | AF-3e, INV-OBR, INV-5e |
+| 24. ¿Quiere cargar una por una las facturas anteriores al inicio? | CU-5f, CXP-APER (es el mismo que «cuenta de apertura») |
+| 25. ¿Siembra banano o plátano, con cables y pantes? | CC-4, CC-4x, CC-5, CC-6, CC-7, CC-8, CC-8b, CC-9, CC-10a, CC-10b, CC-11, CC-12, CC-13, CC-14, PL-DIA-9b, CU-PLAT. **Con tabaco, milpa y papaya, no.** |
+| 26. ¿Alguien debe ver costos sin ver salarios? | CC-10c. Mientras tanto, no darle ese permiso. |
+| 27. ¿Usa dólares, o quiere mandar avisos de pago por correo? | MM-3d, INST-7 |
+| 28. ¿Le descuentan peso por humedad o calidad? | **Nuevo, sin clave:** la venta por peso ya se aprobó (CU-P30), pero el agrónomo no la encontró en el código. Mientras tanto, vender el peso físico y poner el descuento en el precio. |
+
+## Después: 67
+
+Tiene fecha propia la planilla de **Bono 14** (parte de PL-20 a PL-25): lista en junio.
+
+## Lo que solo el dueño puede decidir o conseguir
+
+**Decidir**
+1. **Aceptar este recorte.** El plan marca como «obligatorios antes del primer cliente» varios pasos que aquí bajan a «Primer mes», «Solo si lo usa» o «Después»: embargos, CT-ORI, PL-8h, PL-SEPT, VYC-0Lb, AB-9, EM-2.14 y otros. Recomiendo que sí: ya se sabe quién es el primer cliente y casi todos dependen de algo que quizá no use.
+2. **E-1:** qué se pide para devolver una cuenta. Recomiendo hacerlo en persona, solo usted, con documento de identidad y representación legal.
+3. **Contrato con la finca:** quién responde por los datos y las declaraciones, quién entra como soporte y cómo se le entregan sus datos si se retira. Recomiendo que lo revise un abogado; el gasto es decisión suya.
+
+**Conseguir**
+1. Servidor, dominio y lugar para la copia externa (dinero suyo).
+2. Las respuestas de la finca y de su contador. **Pida primero seis:** ¿está inscrita en el IVA y en qué régimen?, y las preguntas 1, 2, 3 y 4 de la tabla, más cuánta gente trabaja en domingo. Pueden mover hasta cuatro pasos y conviene tenerlas antes de la tanda 2.
+3. Un archivo real de facturas emitidas de la SAT.
+4. Un Android como el del caporal, y comprobar la señal donde se pasa lista.
+5. Que la finca firme la carga inicial y confirme su inscripción en el IGSS. También debe decir si trabajan menores de 18 años: el sistema no los admite y no deben registrarse como mayores.
+
+## Texto para pegar en el diseño
+
+> **Respuesta del representante del usuario (2026-12-24).** El primer cliente es una finca de tabaco, milpa y papaya. Antes del primer día van 16 trabajos: SUITE-2027; PL-PROV-0, PL-11a, PL-11b, PL-11c (solo el desbloqueo con fecha) y CU-9c; CXC-DG-C y VCJ-9 (solo la venta con factura transcrita; se quita si la finca no está inscrita en el IVA); INST-6, R-7, INST-2, INST-3, INST-4, INST-1 e INST-8; y un solo recorrido de punta a punta en lugar de cinco pruebas. En el primer mes, 14. Lo demás depende de las respuestas de la finca o va después. Arranca sin Contabilidad. Un hallazgo nuevo entra en «antes» solo si, en el uso normal de esta finca, impide trabajar, da cifras malas, pierde datos, incumple la ley o abre un hueco de seguridad. Pendiente de que el dueño confirme el recorte, porque cambia pasos que `docs/PLAN.md` marca como obligatorios.
