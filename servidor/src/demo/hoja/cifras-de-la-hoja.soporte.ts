@@ -12,7 +12,7 @@ export const CIFRAS_DE_LA_FINCA = [
   'Fueron 440 quintales',
   'costó Q156.38 y se vendió a Q175.00',
   'de esa venta todavía le deben Q7,500.00',
-  '«Costo registrado»: Q149,054.78\n- Al guardar el día, el estimado y el total suben Q1,764.88',
+  '«Gastado»: Q149,054.78\n- Al guardar el día, el estimado y el total suben Q1,764.88',
   '«Mano de obra estimada, por confirmar», antes de guardarlo Q15,001.53; después Q16,766.41',
   'Total, antes Q164,056.31; después Q165,821.19',
   '90 cajas: Q4,950.00\n- Saldo por cobrar Q7,500.00',

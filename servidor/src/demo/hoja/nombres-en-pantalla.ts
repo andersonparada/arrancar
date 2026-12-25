@@ -30,7 +30,7 @@ export const NOMBRES_EN_PANTALLA: Readonly<Record<string, readonly string[]>> = 
   'cultivos/composables/ciclos/usar-ficha-de-ciclo.ts': ['Costos'],
   'cultivos/componentes/ciclos/AccionesDelCiclo.vue': ['Ver rentabilidad'],
   'cultivos/composables/labores/mano-de-obra-estimada.ts': [
-    ...['Costo registrado', 'Mano de obra estimada, por confirmar', 'Total con lo estimado (provisional)'],
+    ...['Gastado', 'Mano de obra estimada, por confirmar', 'Total con lo estimado (provisional)'],
   ],
   'cultivos/textos.ts': ['Registrar cosecha'],
   'cultivos/componentes/cosechas/CamposDeCosecha.vue': ['Ciclo', 'Fecha', 'Bodega en la que entra'],

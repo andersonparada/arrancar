@@ -45,7 +45,7 @@ describe.skipIf(!cargar)('la demo del lunes 4 de enero de 2027', () => {
   });
 
   it('da el estimado y el total de T-1 al centavo, antes y después de guardar el día', async () => {
-    expect(hoja).toContain('«Costo registrado»: Q149,570.78');
+    expect(hoja).toContain('«Gastado»: Q149,570.78');
     expect(hoja).toContain('antes de guardarlo Q11,030.54; después Q12,795.42');
     expect(hoja).toContain('Total, antes Q160,601.32; después Q162,366.20');
     const duena = await sesiones.de(DUENA_DE_LA_FINCA);

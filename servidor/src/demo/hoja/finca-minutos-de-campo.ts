@@ -43,7 +43,7 @@ function minutoDeLaPlanilla({ nomina: { semana } }: CifrasDeLaFinca): Minuto {
     ],
     cifras: [
       `Semana sin aprobar: ${quetzales(semana.neto)} a pagar`,
-      `Al aprobar, lo de esa semana en T-1 deja de estar estimado y pasa a «Costo registrado»: ${cambioAlAprobar(semana)}`,
+      `Al aprobar, lo de esa semana en T-1 deja de estar estimado y pasa a «Gastado»: ${cambioAlAprobar(semana)}`,
     ],
   };
 }

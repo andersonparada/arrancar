@@ -103,7 +103,7 @@ export function lineasDeT1({ t1, personas, dia }: GuardadoDeT1): string[] {
   const subida = subidaDeT1(personas, dia, t1.pendiente);
   const despues = (antes: number | null) => quetzales(antes === null ? null : antes + subida);
   return [
-    `«Costo registrado»: ${quetzales(t1.registrado)}`,
+    `«Gastado»: ${quetzales(t1.registrado)}`,
     queSube(subida, dia),
     `«Mano de obra estimada, por confirmar», antes de guardarlo ${quetzales(t1.estimado)}; después ${despues(t1.estimado)}`,
     `«Total con lo estimado (provisional)»: Total, antes ${quetzales(t1.total)}; después ${despues(t1.total)}`,
