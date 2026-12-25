@@ -8506,3 +8506,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   faltantes por persona, lo anotado después del corte, antigüedad estimada), «Quizá ya se depositó» y sus pruebas; cuánto pasó
   de lo guardado solo lo ve quien ve el saldo. Sin migraciones ni permisos nuevos. Falta la revisión de `seguridad` y
   `contador-guatemala`: `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG-A2: cómo quedó».
+- **2026-12-24 — Cultivos CU-9c hecho.** Pantallas para anotar, corregir y quitar lo ya gastado en una siembra en marcha
+  (pestaña «Ya gastado» del ciclo) y para ligar o desligar la plantación que ya producía; con la carga cerrada las compras
+  anteriores salen solo en cantidad y total (P-7). Sin migración. Faltan la revisión de `seguridad` y el filtro de cifras de los
+  cierres guardados (Empresas): `docs/modulos/diseno-cultivos.md`, «CU-9c hecho».
