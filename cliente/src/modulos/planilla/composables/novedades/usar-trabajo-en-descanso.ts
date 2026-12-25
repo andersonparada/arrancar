@@ -5,6 +5,7 @@ import type { Concepto } from '../../servicios/conceptos.api';
 import { apiNovedades } from '../../servicios/novedades.api';
 import type { Planilla } from '../../servicios/planillas.api';
 import type { Trabajador } from '../../servicios/trabajadores.api';
+import { hoyEnIso } from '../labores/formatos';
 import * as edicionDe from './edicion-de-trabajo-en-descanso';
 
 interface Listas {
@@ -82,7 +83,7 @@ function usarEnvio(estado: Estado, { planilla, opciones, recargar }: Destino) {
   }
 
   async function guardar(): Promise<void> {
-    estado.errores.value = edicionDe.problemasEnDescanso(estado.edicion.value, planilla.value!);
+    estado.errores.value = edicionDe.problemasEnDescanso(estado.edicion.value, planilla.value!, hoyEnIso());
     if (Object.keys(estado.errores.value).length || estado.enviando.value) return;
     await mandar();
   }

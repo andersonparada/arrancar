@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import { hoyEnIso } from '../../composables/labores/formatos';
 import type { EdicionEnDescanso } from '../../composables/novedades/edicion-de-trabajo-en-descanso';
 import type { Rechazo } from '../../composables/novedades/usar-trabajo-en-descanso';
 import type { Trabajador } from '../../servicios/trabajadores.api';
@@ -22,6 +23,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionEnDescanso>({ required: true });
+/** El último día que se puede escribir: el fin del período o hoy, el que llegue primero. */
+const maximo = computed(() => (props.hasta && props.hasta < hoyEnIso() ? props.hasta : hoyEnIso()));
 const periodo = computed(() =>
   props.desde && props.hasta ? `Del ${formatearFecha(props.desde)} al ${formatearFecha(props.hasta)}.` : undefined,
 );
@@ -38,6 +41,7 @@ const periodo = computed(() =>
         etiqueta="Día trabajado"
         tipo="date"
         requerido
+        :maximo="maximo"
         :ayuda="periodo"
         :error="errores.fecha"
       />

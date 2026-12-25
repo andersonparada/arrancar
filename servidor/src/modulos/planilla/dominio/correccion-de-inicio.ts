@@ -5,7 +5,7 @@ import { sumarDias } from './periodos-de-planilla.js';
 /** La planilla más avanzada en la que la relación ya tiene un recibo vigente. */
 export type ReciboEnPlanilla = 'calculada' | 'aprobada';
 
-/** Lo ya registrado de la persona antes de una fecha: solo cuántos y el último día, sin detalles. */
+/** Lo ya registrado de la persona antes de una fecha: solo en cuántos días y cuál es el último, sin detalles. */
 export interface RegistrosAnteriores {
   total: number;
   ultima: string | null;
@@ -44,8 +44,9 @@ function exigirQueSePuedaAtrasar(situacion: SituacionDeLaCorreccion): void {
     );
   }
   if (registros.total > 0 && registros.ultima !== null) {
+    const dias = registros.total === 1 ? '1 día' : `${registros.total} días`;
     throw new CorreccionDeInicioNoPermitida(
-      `Hay ${registros.total} registros de la persona antes de esa fecha (el último, del ${formatearDiaMesAnio(registros.ultima)}).`,
+      `Hay registros de la persona en ${dias} antes de esa fecha (el último, del ${formatearDiaMesAnio(registros.ultima)}).`,
     );
   }
 }
@@ -98,7 +99,8 @@ function avisosDeLosDiasNuevos({ actual, nueva, cubrePeriodoAprobado }: EfectosD
   };
   const aprobado = {
     codigo: 'dias_en_periodo_aprobado',
-    detalle: 'Parte de esos días está en un período ya aprobado: páguelos con una complementaria.',
+    detalle:
+      'Parte de esos días está en un período ya aprobado. Si los trabajó, páguelos con una planilla complementaria. Si gana sueldo fijo, anote el monto de esos días como novedad: la complementaria no lo calcula sola.',
   };
   return cubrePeriodoAprobado ? [sinAnotar, aprobado] : [sinAnotar];
 }

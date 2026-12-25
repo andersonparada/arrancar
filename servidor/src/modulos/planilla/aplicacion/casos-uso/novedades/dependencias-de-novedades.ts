@@ -1,5 +1,6 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Novedad } from '../../../dominio/novedad.js';
@@ -16,6 +17,7 @@ import type { RegistroDeIntervinientes, RepositorioDePlanillas } from '../../pue
 export interface DependenciasDeNovedades {
   unidadDeTrabajo: UnidadDeTrabajo;
   auditoria: Auditoria;
+  reloj: Reloj;
   novedades: RepositorioDeNovedades;
   consultas: ConsultasDeNovedades;
   planillas: RepositorioDePlanillas;

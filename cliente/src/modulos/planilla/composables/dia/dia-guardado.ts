@@ -12,6 +12,11 @@ const sinCerosDeSobra = (numero: string | null): string => numero?.replace(/\.00
 const candadoDe = ({ enPlanilla }: api.PersonaGuardada): string | null =>
   enPlanilla ? `En la planilla del ${formatearFecha(enPlanilla.desde)} al ${formatearFecha(enPlanilla.hasta)}` : null;
 
+const descansoDe = (propuesta: api.PersonaDeLaPantalla | undefined) => ({
+  ...(propuesta?.descanso ? { descanso: propuesta.descanso } : {}),
+  ...(propuesta?.asueto ? { asueto: propuesta.asueto } : {}),
+});
+
 /** ¿Todo lo suyo que ocupa el día va por hora? Entonces «medio día» lo dicen sus horas, no una marca. */
 const soloPorHora = (dia: api.DiaGuardado, ref: string): boolean => {
   const suyos = dia.tarjetas.flatMap((t) => t.renglones.filter((r) => r.persona === ref));
@@ -34,6 +39,7 @@ function personaGuardada(
     horasExtra: sinCerosDeSobra(guardada.horasExtra),
     conSueldo: guardada.conSueldo,
     conAusencia: propuesta?.conAusencia ?? false,
+    ...descansoDe(propuesta),
     // Lo que ya tiene es este mismo día: no se cuenta dos veces.
     yaAnotado: 0,
     horasDeJornada: propuesta?.horasDeJornada ?? JORNADA_COMUN,

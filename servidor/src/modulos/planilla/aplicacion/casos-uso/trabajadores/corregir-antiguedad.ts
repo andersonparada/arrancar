@@ -49,8 +49,10 @@ export class CorregirAntiguedad {
     if (motivo.length < LARGO_MINIMO_DEL_MOTIVO) {
       throw new TrabajadorInvalido('Diga el motivo de corregir la antigüedad (de 10 letras en adelante).');
     }
-    const { unidadDeTrabajo, relaciones, consultas, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, relaciones, consultas, auditoria, bloquearPersonas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      // La relación se escribe entera: se lee después del candado para no deshacer lo que otro cambió a la vez.
+      await bloquearPersonas([trabajadorId]);
       const relacion = await relacionDeLaPersona(this.dependencias, { trabajadorId, relacionId });
       const anterior = (await consultas.relacionesDe(trabajadorId)).find(({ id }) => id === relacionId);
       relacion.corregirAntiguedad(antiguedadDesde);

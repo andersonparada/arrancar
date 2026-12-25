@@ -14,7 +14,7 @@ import {
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { avisarDiasEnDescanso } from '../../avisar-dias-en-descanso.js';
 import { ejecutarUnaVez } from '../../operacion-idempotente.js';
-import { PreparadorDeNovedades, type AcumuladoDelLote } from '../../preparador-de-novedades.js';
+import { PreparadorDeNovedades, type AcumuladoDelLote, type ContextoDeNovedad } from '../../preparador-de-novedades.js';
 import { planillaExistente } from '../planillas/dependencias-de-planillas.js';
 import { RECURSO_DE_NOVEDADES, type DependenciasDeNovedades } from './dependencias-de-novedades.js';
 
@@ -73,7 +73,8 @@ export class RegistrarNovedades {
       throw new NovedadNoAdmitidaEnFiniquito();
     }
     await this.dependencias.novedades.bloquearPersonas(novedades.map(({ trabajadorId }) => trabajadorId));
-    const creadas = await this.prepararTodas(novedades, { empresaId: operador.empresaId, planilla, vista });
+    const hoy = () => this.dependencias.reloj.hoy(operador);
+    const creadas = await this.prepararTodas(novedades, { empresaId: operador.empresaId, planilla, vista, hoy });
     await this.dependencias.novedades.agregarVarias(creadas);
     await this.anotarYAuditar(operador, { creadas, planillaId });
     const { consultas, descansos } = this.dependencias;
@@ -92,7 +93,7 @@ export class RegistrarNovedades {
 
   private async prepararTodas(
     solicitudes: SolicitudDeNovedad[],
-    base: { empresaId: string; planilla: Readonly<PropiedadesDePlanilla> | null; vista: VistaDeMontos },
+    base: Omit<ContextoDeNovedad, 'acumulado'>,
   ): Promise<Novedad[]> {
     const acumulado: AcumuladoDelLote = new Map();
     const creadas: Novedad[] = [];

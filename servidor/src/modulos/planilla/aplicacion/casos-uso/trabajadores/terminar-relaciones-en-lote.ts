@@ -104,6 +104,8 @@ export class TerminarRelacionesEnLote {
       this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
         const ids = [...new Set(solicitud.trabajadorIds)];
         for (const id of ids) await trabajadorExistente(this.dependencias.trabajadores, id);
+        // Todas de una vez y en su orden: así dos lotes con las mismas personas no se cruzan.
+        await this.dependencias.bloquearPersonas(ids);
         const vigentes = await this.vigentes(ids);
         await this.revisar(solicitud, vigentes);
         const avisos = await this.terminarTodas(operador, solicitud, vigentes);

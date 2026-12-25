@@ -71,6 +71,7 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: 
       v-if="planilla.tipo !== 'finiquito' && planilla.estado !== 'anulada'"
       :desde="planilla.desde"
       :hasta="planilla.hasta"
+      :calculada="planilla.estado === 'calculada'"
       @cambio="ficha.recargar"
     />
     <PestanasDeLaPlanilla v-model="pestana" :pestanas="ficha.pestanas.value" />

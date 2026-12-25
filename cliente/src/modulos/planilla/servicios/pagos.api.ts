@@ -1,6 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type {
-  AvisoDePago,
   ArchivoDeBanca,
   ConstanciaDeEntrega,
   DatosDeAnulacionDePago,
@@ -52,7 +51,7 @@ export class ApiPagos {
   /** Las cuentas completas para la banca en línea; cada vez que se pide queda auditado. */
   /** Para una entrega marcada por error: la persona no recibió el dinero. */
   deshacerEntrega(id: string, datos: { reciboId: string; motivo: string }) {
-    return this.http.crear<Pago & { advertencias?: AvisoDePago[] }>(`${RUTA}/${id}/entregas/deshacer`, datos);
+    return this.http.crear<Pago>(`${RUTA}/${id}/entregas/deshacer`, datos);
   }
 
   archivoDeBanca(id: string) {

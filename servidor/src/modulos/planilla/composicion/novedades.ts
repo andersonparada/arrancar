@@ -14,10 +14,11 @@ import { descansosDeLaPersona } from './descansos.js';
 
 /** Lo que usan los casos de uso de las novedades: el único lugar donde se eligen sus implementaciones. */
 export function dependenciasDeNovedades(planillas: RepositorioDePlanillasDrizzle): DependenciasDeNovedades {
-  const { unidadDeTrabajo, auditoria } = dependenciasCompartidas();
+  const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
   return {
     unidadDeTrabajo,
     auditoria,
+    reloj,
     planillas,
     novedades: new RepositorioDeNovedadesDrizzle(),
     consultas: new ConsultasDeNovedadesDrizzle(),

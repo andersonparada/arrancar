@@ -3,6 +3,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import {
   AuditoriaEnMemoria,
+  RelojFijo,
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
@@ -117,6 +118,7 @@ beforeEach(async () => {
     operaciones: new OperacionesEnMemoria(),
     cifras: { parametro: async () => ({ valor: '12.0000' }) as never },
     descansos: SIN_DESCANSOS,
+    reloj: new RelojFijo('2027-12-31'),
   };
   registrar = new RegistrarNovedadDePrestacion({
     consultas: novedades,

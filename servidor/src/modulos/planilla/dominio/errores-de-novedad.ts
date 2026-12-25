@@ -147,3 +147,11 @@ export class TrabajoEnDescansoYaAnotado extends ReglaDeNegocioInfringida {
     super(mensaje);
   }
 }
+
+export class TrabajoEnDescansoEnFechaFutura extends DatoInvalido {
+  readonly codigo = 'trabajo_en_descanso_en_fecha_futura';
+
+  constructor() {
+    super('No se anota trabajo de días que todavía no llegan.', { campo: 'fecha' });
+  }
+}

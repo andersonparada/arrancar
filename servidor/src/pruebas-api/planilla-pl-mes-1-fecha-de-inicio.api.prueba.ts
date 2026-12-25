@@ -119,7 +119,7 @@ describe('corregir la fecha de ingreso', () => {
 
     const respuesta = await corregir(persona, '2026-03-16', { confirmaQueQuitaTiempo: true });
 
-    expect(respuesta.cuerpo.error.mensaje).toContain('Hay 1 registros de la persona antes de esa fecha');
+    expect(respuesta.cuerpo.error.mensaje).toContain('Hay registros de la persona en 1 día antes de esa fecha');
     expect(respuesta.cuerpo.error.mensaje).toContain('09/03/2026');
   });
 

@@ -81,6 +81,7 @@ export function dependenciasDeTrabajadores() {
     preparador: new PreparadorDeCondicion({ puestos, conceptos, ubicacion }),
     avisosDeCondicion: new AvisosDeCondicion({ cifras: lectorDeCifras, reloj, ubicacion, inscripcion }),
     uso: new UsoDePlanillaDrizzle(),
+    bloquearPersonas,
     proteccion: new ConsultaDeProteccionesDrizzle(),
     cifras: lectorDeCifras,
     politica: new PoliticaDeTrabajadoresEnConfiguracion(),
@@ -128,7 +129,6 @@ export function rutasDeTrabajadores() {
     corregirInicio: new CorregirFechaDeInicio({
       ...dependencias,
       correccion: new CorreccionDeInicioDrizzle(),
-      bloquearPersonas,
     }),
     registrarPapeles: new RegistrarPapelesDelContrato(dependencias),
     registrarEnvioDeCondicion: new RegistrarEnvioDeCondicionADgt(dependencias),

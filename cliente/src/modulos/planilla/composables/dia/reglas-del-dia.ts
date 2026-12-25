@@ -30,7 +30,13 @@ export function estaIncompleto(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicio
   return horas !== null && horas > 0 && horas < persona.horasDeJornada;
 }
 
-export const causaDe = (dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion) => persona.causa ?? dia.causaComun;
+/** En su descanso o asueto no se pregunta por qué fue medio día: es «así se acordó», salvo que se diga otra cosa. */
+export const causaDe = (dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion) =>
+  persona.causa ?? (persona.descanso ? 'acordado' : dia.causaComun);
+
+/** ¿Hay alguien incompleto a quien haya que preguntarle el porqué para todos? */
+export const hayQuePreguntarLaCausa = (dia: DiaEnEdicion, formas: Formas): boolean =>
+  presentes(dia).some((p) => !p.descanso && estaIncompleto(dia, p, formas));
 
 export const hayIncompletos = (dia: DiaEnEdicion, formas: Formas): boolean =>
   presentes(dia).some((p) => estaIncompleto(dia, p, formas));

@@ -2,6 +2,7 @@
 import { computed, nextTick, ref } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import * as edicion from '../../composables/dia/edicion-del-dia';
+import { franjaDelDia, notaDeDescanso } from '../../composables/dia/descanso-del-dia';
 import { avisoDeCombinacion } from '../../composables/dia/combinacion-del-dia';
 import * as reglas from '../../composables/dia/reglas-del-dia';
 import { avisoSinDiasAntes, NOMBRES_DE_CAUSA } from '../../composables/dia/textos-del-dia';
@@ -9,14 +10,21 @@ import FilaDeAsistencia from './FilaDeAsistencia.vue';
 import OpcionesDelDia from './OpcionesDelDia.vue';
 
 /** ¿Quién vino? Todos presentes como se propuso; solo se toca a quien es distinto. */
-const props = defineProps<{ formas: reglas.Formas; primerDia?: boolean; desde?: string | null }>();
+const props = defineProps<{ formas: reglas.Formas; fecha: string; primerDia?: boolean; desde?: string | null }>();
 /** Alguien faltó, pidió permiso o se quitó: se guarda en el borrador al momento. */
 const emit = defineEmits<{ falta: [] }>();
 const dia = defineModel<edicion.DiaEnEdicion>({ required: true });
 const abierta = ref<string | null>(null);
-const incompletos = computed(() => reglas.hayIncompletos(dia.value, props.formas));
+const incompletos = computed(() => reglas.hayQuePreguntarLaCausa(dia.value, props.formas));
 const sinMarcar = computed(() => dia.value.personas.filter((p) => !p.situacion && p.yaAnotado < 1));
-const marcarATodos = () => sinMarcar.value.forEach((p) => edicion.marcar(dia.value, p, 'presente'));
+/** El primer día, cualquiera; en descanso o asueto, los de la cuadrilla. */
+const porMarcar = computed(() =>
+  props.primerDia
+    ? sinMarcar.value
+    : sinMarcar.value.filter((p) => p.descanso === 'si' && !p.prestado && !p.esNuevoEnLaFinca),
+);
+const marcarATodos = () => porMarcar.value.forEach((p) => edicion.marcar(dia.value, p, 'presente'));
+const franja = computed(() => franjaDelDia(dia.value.personas, props.fecha));
 const pendiente = computed(() => reglas.sinCausa(dia.value, props.formas).length > 0);
 
 const pregunta = ref<HTMLElement | null>(null);
@@ -30,7 +38,7 @@ function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio'
     return emit('falta');
   }
   edicion.ponerMedioDia(dia.value, persona, valor === 'medio');
-  if (valor === 'medio' && !dia.value.causaComun) verLaPregunta();
+  if (valor === 'medio' && !persona.descanso && !dia.value.causaComun) verLaPregunta();
 }
 
 function sacar(persona: edicion.PersonaDelDiaEnEdicion): void {
@@ -41,12 +49,15 @@ function sacar(persona: edicion.PersonaDelDiaEnEdicion): void {
 
 function medioDiaParaTodos(): void {
   edicion.alternarMedioDiaParaTodos(dia.value);
-  if (!dia.value.causaComun) verLaPregunta();
+  if (incompletos.value && !dia.value.causaComun) verLaPregunta();
 }
 </script>
 
 <template>
   <section class="space-y-2" aria-labelledby="titulo-quien-vino">
+    <p v-if="franja" class="rounded-xl bg-trigo-300/40 p-3 text-sm font-medium dark:bg-trigo-500/20" role="status">
+      {{ franja }}
+    </p>
     <h2 id="titulo-quien-vino" class="text-lg font-semibold">
       ¿Quién vino?
       <span class="font-normal text-tierra-600 dark:text-tierra-300">
@@ -62,7 +73,7 @@ function medioDiaParaTodos(): void {
         {{ avisoSinDiasAntes(desde) }}
       </p>
       <div class="flex flex-wrap gap-2">
-        <BotonBase v-if="primerDia && sinMarcar.length" variante="secundario" pequeno @click="marcarATodos">
+        <BotonBase v-if="porMarcar.length" variante="secundario" pequeno @click="marcarATodos">
           Marcar a todos
         </BotonBase>
         <BotonBase variante="secundario" pequeno @click="medioDiaParaTodos">
@@ -103,6 +114,7 @@ function medioDiaParaTodos(): void {
           :aviso="avisoDeCombinacion(dia, persona, formas)"
           :por-hora="reglas.vaPorHora(dia, persona.ref, formas)"
           :directo="primerDia"
+          :descanso="franja ? null : notaDeDescanso(persona)"
           @abrir="abierta = abierta === persona.ref ? null : persona.ref"
           @eleccion="elegir(persona, $event)"
           @causa="persona.causa = $event"

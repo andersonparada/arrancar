@@ -29,21 +29,32 @@ function usarArchivoDeBanca(pagoId: string) {
   return { archivo, pidiendo, pedir, cerrar: () => (archivo.value = null) };
 }
 
+/** Sin ver el retiro (o si falla la consulta) no se ofrece deshacer: el servidor tampoco lo dejaría. */
+const estaAbierto = (retiroId: string): Promise<boolean> =>
+  apiRetiros
+    .obtener(retiroId)
+    .then((retiro) => retiro.estado === 'abierto')
+    .catch(() => false);
+
 /** Las entregas del pago que se pueden deshacer; con un retiro hay que saber si sigue abierto. */
 function usarEntregasPorDeshacer(pago: Ref<Pago | null>, alTerminar: () => Promise<void>) {
+  const puede = usarPermisosDePagos().anular;
   const retiroAbierto = ref(false);
   watch(
     () => pago.value?.retiroId,
     async (retiroId) => {
-      retiroAbierto.value = !!retiroId && (await apiRetiros.obtener(retiroId)).estado === 'abierto';
+      retiroAbierto.value = puede && !!retiroId && (await estaAbierto(retiroId));
     },
     { immediate: true },
   );
-  const puede = usarPermisosDePagos().anular;
   return {
     recibos: computed(() => (puede && pago.value ? recibosPorDeshacer(pago.value, retiroAbierto.value) : [])),
     ventana: usarDeshacerEntrega({
-      enviar: (reciboId, motivo) => apiPagos.deshacerEntrega(pago.value!.id, { reciboId, motivo }),
+      // El pago responde sus `avisos`; la ventana los muestra como advertencias.
+      enviar: async (reciboId, motivo) => {
+        const { avisos } = await apiPagos.deshacerEntrega(pago.value!.id, { reciboId, motivo });
+        return { advertencias: avisos };
+      },
       alTerminar,
     }),
   };

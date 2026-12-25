@@ -1504,6 +1504,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-9b | «Cada uno en lo suyo», cantidad por área y selector de pantes y cables en el día; medir la bananera | Servidor y cliente | PL-DIA-10, CC-8, CC-8b | Demo, bloque 2 |
 | PL-RANGO | **Hecho (2026-12-23), ver §26.** Los rangos de fechas que no se aplicaban en funciones SQL y el séptimo pagado dos veces al pasar de semanal a quincenal | Servidor | PL-DESC-a | Demo, bloque 1 |
 | PL-ASU | **Hecho (2026-12-25): servidor en §27 y pantallas en §27.1.** Trabajo en asueto y descanso con 50 % más, para jornal, hora y destajo; convierte lo pendiente. Caso 29 | Servidor y cliente | PL-DIA-6b, pregunta 4 | Cliente con Planilla |
+| PL-ASU-QA | **Hecho (2026-12-25), ver §27.2.** Aviso de asueto o descanso antes de marcar, lista sin marcar en el día libre, «Pagar con recargo» a todas juntas y ventana manual sin fechas futuras | Servidor y cliente | PL-ASU | Cliente con Planilla |
 | PL-DIA-12 | Faltas por clasificar, reportes «Trabajo por día» y «Quién necesitó complemento», y hoja semanal en blanco | Servidor y cliente | PL-DIA-6a | Cliente con Planilla |
 | PL-DIA-13 | Horas extra de quien va por tarea, límite semanal, «Es el horario normal de ese día» y puestos sin límite de jornada. Caso 12 | Servidor y cliente | PL-DIA-2b, PL-DIA-7b, pregunta 5 | Cliente con Planilla |
 | PL-DIA-14 | Asueto nunca bajo el mínimo de su fecha y permiso con goce del destajista. Caso 32 | Servidor | PL-DIA-2a | Cliente con Planilla |
@@ -3165,3 +3166,38 @@ Pendientes de las pantallas:
 - Sin «pagar a todos» en los pendientes: se atiende persona por persona (dos toques cada una).
 - Lo pagado con «Se pagó aparte» es un monto y no entra en la lista de la ventana «Aprobar».
 - Falta verlo en la aplicación (celular, modo oscuro y una planilla con domingo trabajado).
+
+### 27.2 PL-ASU-QA (2026-12-25), con el dictamen del agrónomo
+
+Migración `0158` (solo `planilla.registros_antes_de`). Sin permisos ni rutas nuevas.
+
+- **Antes de marcar:** una franja arriba de «¿Quién vino?» dice asueto (con su nombre), descanso o medio asueto cuando vale
+  para toda la lista; si no, se dice en la fila de cada quien. Lo decide el servidor (`descanso` y `asueto` por persona en la
+  pantalla), nunca la pantalla por ser domingo.
+- **En descanso o asueto entero la lista viene sin marcar** (en medio asueto, marcada). Un toque es «Vino»; la fila abierta
+  ofrece «Vino», «Medio día» y «No vino»; «Marcar a todos» marca a los de la cuadrilla; el medio día no pregunta la causa (va
+  «acordado»); las labores se proponen sin gente y la barra dice cuántos quedan sin anotar.
+- **En los pendientes de la planilla**, una tarjeta por día y cuadrilla (dos personas o más) con «Pagar con recargo a las N»
+  y «Ver nombres». La ventana trae a todas marcadas; va una solicitud por persona y en fila, con su rastro; al final dice
+  quiénes quedaron, a quién no y por qué, y «Calcule de nuevo la planilla» si ya estaba calculada. Las otras causas siguen
+  una por una.
+- **Oficina sin permiso de editar días** lee quién lo resuelve; **no se le agregaron permisos al rol** (se descarta la
+  propuesta de darle `planilla.dias-de-cuadrilla.editar`). El mensaje de la ventana manual dice que se paga desde los
+  pendientes y quién lo hace.
+- Quien puede atender y además aprobar lee, antes de confirmar, que otra persona tendrá que aprobar (no sale si la empresa
+  permite `misma_persona`).
+- La ventana manual no acepta fechas futuras (servidor y pantalla).
+- La lista sin marcar es fija, no configurable; no se anota quién mandó a trabajar (recomendaciones del agrónomo, por
+  confirmar por el `representante-del-usuario`).
+
+Pendientes, con salida manual:
+
+- En la demo, la oficina sola no puede atender: lo hace la dueña, que entonces necesita que apruebe otra persona o que la
+  empresa permita `misma_persona`. **Pregunta para el `representante-del-usuario`:** ¿quién atiende en la finca?
+- Medio asueto trabajado por la tarde: sigue con «Se pagó aparte», uno por uno. Horas sobre el máximo, labor peligrosa y
+  extra con tarea en descanso: igual que antes.
+- «Vino unas horas» (PL-DIA-19) y el recargo automático de la tarde del 24 y el 31.
+- Persona nueva dada de alta desde el día: entra marcada y sin la nota de descanso.
+- **Abogado:** cuál es el descanso cuando rota; quien se comprometió a llegar en asueto y no llegó no queda con falta desde
+  esta pantalla.
+- Falta verlo en la aplicación (celular, modo oscuro y un 25 de diciembre con una cuadrilla grande).

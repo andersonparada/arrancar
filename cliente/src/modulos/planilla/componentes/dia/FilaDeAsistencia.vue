@@ -21,6 +21,8 @@ const props = defineProps<{
   aviso?: string | null;
   /** Sin marcar en un primer día: el toque dice que vino, sin abrir nada. */
   directo?: boolean;
+  /** Le toca descanso o asueto y la franja de arriba no lo dice por toda la lista. */
+  descanso?: string | null;
 }>();
 const emit = defineEmits<{
   abrir: [];
@@ -39,9 +41,10 @@ watch(
 );
 /** Al elegir se cierra el menú: el foco vuelve a su nombre para no perderse. */
 const volverAlNombre = () => boton.value?.focus({ preventScroll: true });
-function elegir(valor: 'vino' | 'medio' | 'falto' | 'permiso'): void {
+function elegir(valor: Eleccion): void {
   volverAlNombre();
-  emit('eleccion', valor);
+  if (valor === 'no_vino') emit('sacar');
+  else emit('eleccion', valor);
 }
 function cerrar(): void {
   if (!props.abierta) return;
@@ -54,8 +57,16 @@ function sacar(): void {
 }
 
 const OPCIONES = { vino: 'Vino', medio: 'Medio día', falto: 'Faltó', permiso: 'Pidió permiso' };
+/** En su día libre no falta ni pide permiso: o vino, o queda sin marcar. */
+const OPCIONES_EN_DESCANSO = { vino: 'Vino', medio: 'Medio día', no_vino: 'No vino' };
+const enDescanso = computed(() => props.persona.descanso === 'si');
+type Eleccion = keyof typeof OPCIONES | keyof typeof OPCIONES_EN_DESCANSO;
+const opciones = computed(() => (enDescanso.value ? OPCIONES_EN_DESCANSO : OPCIONES) as Record<Eleccion, string>);
 const marcaDirecta = computed(
-  () => (props.directo || props.persona.esNuevoEnLaFinca) && !props.persona.situacion && props.persona.yaAnotado < 1,
+  () =>
+    (props.directo || props.persona.esNuevoEnLaFinca || enDescanso.value) &&
+    !props.persona.situacion &&
+    props.persona.yaAnotado < 1,
 );
 const tocar = () => (marcaDirecta.value ? emit('eleccion', 'vino') : emit('abrir'));
 const estado = computed(() => estadoDe(props.persona, props.incompleta ? props.causa : null));
@@ -83,6 +94,7 @@ const elegida = computed(() => {
       <span class="min-w-0 flex-1">
         <span class="block font-medium break-words">{{ nombreDe(persona) }}</span>
         <span class="block text-xs break-words text-tierra-600 dark:text-tierra-300">{{ notaDe(persona) }}</span>
+        <span v-if="descanso" class="block text-xs font-medium">{{ descanso }}</span>
         <span v-if="persona.candado" class="block text-xs">{{ persona.candado }}</span>
       </span>
       <span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium" :class="estado.clase">
@@ -95,11 +107,11 @@ const elegida = computed(() => {
     <div v-if="abierta && !persona.candado" class="space-y-2 px-3 pb-3">
       <OpcionesDelDia
         :etiqueta="`¿Vino ${nombreDe(persona)}?`"
-        :opciones="OPCIONES"
+        :opciones="opciones"
         :elegida="elegida"
         @elegir="elegir"
       />
-      <template v-if="incompleta">
+      <template v-if="incompleta && !enDescanso">
         <p class="text-sm">¿Por qué no fue el día entero?</p>
         <OpcionesDelDia
           etiqueta="Por qué no fue el día entero"
@@ -115,7 +127,7 @@ const elegida = computed(() => {
         @update:model-value="emit('extra', $event)"
       />
       <BotonBase v-if="persona.nueva" variante="fantasma" pequeno @click="emit('quitar')">Quitar de la lista</BotonBase>
-      <BotonBase v-else-if="persona.situacion" variante="fantasma" pequeno @click="sacar">
+      <BotonBase v-else-if="persona.situacion && !enDescanso" variante="fantasma" pequeno @click="sacar">
         No es de esta cuadrilla: quitarlo de hoy
       </BotonBase>
     </div>

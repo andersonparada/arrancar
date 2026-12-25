@@ -33,4 +33,6 @@ export interface PorAtenderDto {
 export interface PendientesDeDiasDto {
   precios: PrecioPendienteDto[];
   porAtender: PorAtenderDto[];
+  /** Quien atiende interviene en la planilla: otra persona tendrá que aprobarla (salvo que la empresa permita la misma). */
+  quienAtiendeNoAprueba: boolean;
 }

@@ -8638,3 +8638,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (lo que no va del recibo queda como dinero sin recibo), lo recibido se ajusta a la retención de cada factura, la ficha
   del cobro sobre el tope dice quién autorizó, vender más de lo que tiene el lote dice que queda por descargar y la
   ferretería de la demo trae su concepto de ingreso. Sin migración. Pendientes en `docs/modulos/diseno-ventas-y-caja.md`.
+- **2026-12-25 — Planilla PL-ASU-QA.** El día de la cuadrilla avisa el asueto o descanso antes de marcar y, en el día libre,
+  trae la lista sin marcar; los pendientes de recargo se atienden juntos, con rastro por persona; quien no puede resolverlos
+  lee quién lo hace (sin permisos nuevos); la ventana manual no acepta fechas futuras. Además, restos de PL-MES-1
+  (migración `0158`). Detalle y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §27.2 y
+  `docs/modulos/diseno-planilla.md` §16.
