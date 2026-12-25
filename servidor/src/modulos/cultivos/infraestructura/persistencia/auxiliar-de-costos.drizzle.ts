@@ -8,6 +8,7 @@ import { juntarLaPlanilla } from '../../dominio/costos-de-planilla-juntos.js';
 import { ciclos } from './ciclos.tablas.js';
 import { costosDePlanilla } from './costos-de-planilla.tablas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO, type OrigenDeCosto } from './costos-del-ciclo.tablas.js';
+import { enVariacionDe } from './en-variacion.sql.js';
 import { trasladosDelCiclo } from './traslados-del-ciclo.drizzle.js';
 import { GuardasDeDivision } from './guardas-de-division.drizzle.js';
 import { rubros } from './rubros.tablas.js';
@@ -106,13 +107,10 @@ async function planillasDelCiclo(cicloId: string): Promise<Map<string, string>> 
   return new Map(filas.map(({ id, planillaId }) => [id, planillaId]));
 }
 
-/** Lo que las planillas cargaron a la siembra (con sus reversas) menos lo que de eso está en su auxiliar. */
 async function manoDeObraEnVariacion(cicloId: string): Promise<number> {
-  const { rows } = await transaccionEnCurso().execute<{ total: string }>(sql`
-    select (coalesce((select sum(case when p.tipo = 'reversa' then -1 else 1 end * (p.salarial + p.cargas - p.liberaciones))
-                        from cultivos.costos_de_planilla p where p.ciclo_id = ${cicloId}::uuid), 0)
-          - coalesce((select sum(k.monto) from cultivos.costos_del_ciclo k
-                       where k.ciclo_id = ${cicloId}::uuid and k.origen = 'planilla'), 0))::numeric(14,2)::text as total`);
+  const { rows } = await transaccionEnCurso().execute<{ total: string }>(
+    sql`select ${enVariacionDe(sql`${cicloId}::uuid`)}::text as total`,
+  );
   return aCentavos(rows[0]!.total);
 }
 

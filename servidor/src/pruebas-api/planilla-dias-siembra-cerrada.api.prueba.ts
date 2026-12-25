@@ -4,6 +4,7 @@
  * de las labores de meses anteriores sin planilla aprobada.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
 import { armarContabilidadDePlanilla, type ContabilidadDePlanilla } from './contabilidad-planilla.soporte.js';
 import * as cultivos from './planilla-dias-cultivos.soporte.js';
 import * as dias from './planilla-dias.soporte.js';
@@ -12,6 +13,8 @@ import { crearCuentaDeDetalle, saldoDeLaCuenta } from './soporte/contabilidad-de
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { RUTA_DE_CICLOS } from './soporte/escenario-de-ciclos.js';
+import { crearBodega } from './soporte/escenario-de-kardex.js';
+import { leerReporte } from './soporte/escenario-de-reportes-de-cultivos.js';
 
 const entorno = usarEntornoApi();
 let e: cultivos.EscenarioConSiembra;
@@ -34,15 +37,6 @@ async function enlazar(): Promise<void> {
     cuentas[clave as keyof typeof roles] = await crearCuentaDeDetalle(propietario, cuenta);
     await contabilidad.enlazar(rol, null, cuentas[clave as keyof typeof roles]);
   }
-}
-
-/** Una siembra sin cosecha se cierra si tiene una pérdida. */
-async function perderUnaParte(): Promise<void> {
-  const perdida = await e.cuenta.propietario.post('/api/cultivos/perdidas', {
-    ...{ cicloId: e.cicloId, fecha: '2026-05-18', causa: 'granizo', soporte: 'acta_notarial', porcentaje: '25' },
-    parcelas: [{ parcelaId: e.lotes[0], superficieM2: '1000' }],
-  });
-  expect(perdida.estado, JSON.stringify(perdida.cuerpo)).toBe(201);
 }
 
 async function anotar(fecha: string) {
@@ -95,6 +89,30 @@ const saldos = async () => ({
 
 const centavos = (monto: string) => Math.round(Number(monto) * 100);
 
+/** Con cosecha la siembra se puede cerrar y, con lotes, sale en la rentabilidad. */
+async function cosechar(): Promise<void> {
+  const { propietario } = e.cuenta;
+  const bodegaId = await crearBodega(propietario);
+  const referencias = await crearReferencias(propietario);
+  const maizId = await crearArticuloDe(e.cuenta, referencias, {
+    ...{ tipoDeInventario: 'producto_terminado', manejaLotes: true },
+  });
+  const { cuerpo } = await propietario.get(`${RUTA_DE_CICLOS}/${e.cicloId}`);
+  await propietario.put(`/api/cultivos/cultivos/${cuerpo.cultivoId}/productos`, {
+    productos: [{ articuloId: maizId, papel: 'principal', cuentaEnProduccion: true }],
+  });
+  const cosecha = await propietario.post('/api/cultivos/cosechas', {
+    ...{ cicloId: e.cicloId, fecha: '2026-05-18', bodegaId },
+    renglones: [{ articuloId: maizId, cantidad: '50', metodoDeMedicion: 'bascula' }],
+  });
+  expect(cosecha.estado, JSON.stringify(cosecha.cuerpo)).toBe(201);
+}
+
+const notasDeRentabilidad = async (): Promise<string> => {
+  const reporte = await leerReporte('rentabilidad', e.cuenta.propietario);
+  return reporte.notas.filter((nota) => nota.includes('siembra ya cerrada')).join();
+};
+
 const sinPlanilla = async () => (await e.cuenta.propietario.get('/api/planilla/labores-sin-planilla')).cuerpo;
 
 beforeAll(async () => {
@@ -137,7 +155,7 @@ describe('el trabajo que llega con la siembra ya cerrada', () => {
   let tardia = '';
 
   it('se anota si es de antes del cierre, y la planilla se aprueba con el costo a variación', async () => {
-    await perderUnaParte();
+    await cosechar();
     await enElCiclo('cerrar');
     antesDeCerrar = await costos();
 
@@ -153,6 +171,9 @@ describe('el trabajo que llega con la siembra ya cerrada', () => {
     expect(enContabilidad.porAsignar).toBe(0);
     expect(enContabilidad.variacion).toBeGreaterThan(0);
     expect(centavos(despues.manoDeObraEnVariacion)).toBe(enContabilidad.variacion);
+    expect(await notasDeRentabilidad()).toContain(
+      `no está restada en el costo de la siembra: Q${despues.manoDeObraEnVariacion} (`,
+    );
   });
 
   it('al reabrir la siembra entra a su costo y sale de la variación', async () => {
@@ -164,6 +185,7 @@ describe('el trabajo que llega con la siembra ya cerrada', () => {
     const ahora = await costos();
     const enContabilidad = await saldos();
     expect(ahora.manoDeObraEnVariacion).toBeUndefined();
+    expect(await notasDeRentabilidad()).toBe('');
     expect(centavos(ahora.costoReal) - centavos(antesDeCerrar.costoReal)).toBe(variacion);
     expect(enContabilidad.variacion).toBe(0);
     expect(enContabilidad.enProceso).toBeGreaterThan(enProceso);
@@ -182,6 +204,9 @@ describe('el trabajo que llega con la siembra ya cerrada', () => {
     expect(despues.enProceso).toBe(antes.enProceso);
     expect(despues.variacion).toBeLessThan(antes.variacion);
     expect(centavos((await costos()).manoDeObraEnVariacion)).toBe(despues.variacion - antes.variacion);
+    expect(await notasDeRentabilidad()).toContain(
+      'anulada con la siembra ya cerrada que sigue restada en el costo de la siembra',
+    );
   });
 
   it('al reabrir otra vez sale de su costo, y todo queda como antes de la planilla tardía', async () => {

@@ -2309,6 +2309,9 @@ Decisiones:
 - **Reabrir la siembra** (también por anular el inicio de producción o desligar el activo) mete a su auxiliar lo que estaba en
   variación, con su aviso, como los insumos (`diseno-cultivos.md` §3.6).
 - La pestaña «Costos» de la siembra dice cuánto está en variación.
+- La «Rentabilidad por ciclo» dice en una nota cuánto de las siembras que muestra está en variación y por eso no está
+  restado en el margen (o, si se anuló, sigue restado). No cambia lo cosechado ni el margen.
+- Lo que la aprobación avisa se muestra al aprobar.
 - **Aviso de fin de mes:** cuenta las labores anotadas hasta el fin del mes anterior sin planilla aprobada, de siembra o no (también
   sin Cultivos). Sale en la lista de planillas y, con Contabilidad, en la revisión del mes (hasta el fin de ese mes). El estimado
   suma salario, séptimo, bonificación, cuotas patronales (IGSS y, si la empresa los paga, IRTRA e INTECAP) y lo que provisiona.
