@@ -139,6 +139,9 @@ cifrar_y_copiar() {
   # La firma se escribe antes: ninguna copia queda a la vista sin ella.
   [ -z "${RESPALDO_CLAVE_FIRMA:-}" ] || firma_de "${parcial}" >"${destino}.firma"
   touch -r "$1" "${parcial}"
+  # Van cifradas: cualquiera puede leerlas, para que otro programa las pueda subir o copiar sin ser root.
+  chmod 644 "${parcial}"
+  [ ! -f "${destino}.firma" ] || chmod 644 "${destino}.firma"
   mv "${parcial}" "${destino}"
   echo "Copia externa: $(basename "${destino}")"
 }
@@ -152,6 +155,7 @@ copiar_fuera() {
   fi
   [ -n "${RESPALDO_CLAVE_FIRMA:-}" ] || echo 'AVISO: copias sin firma (RESPALDO_CLAVE_FIRMA vacía).'
   mkdir -p "${EXTERNO}/mensuales"
+  chmod 755 "${EXTERNO}/mensuales"
   find "${EXTERNO}" -name '*.parcial.*' -mmin +1440 -delete
   for paquete in "${CARPETA}"/arrancar_*.tar; do
     [ ! -f "${paquete}" ] || cifrar_y_copiar "${paquete}" "${EXTERNO}"

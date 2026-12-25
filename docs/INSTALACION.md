@@ -147,10 +147,10 @@ Un respaldo que solo está en el servidor no sirve si el servidor se pierde.
 1. **Las llaves de cifrado, en su computadora y no en el servidor:**
 
    ```bash
-   (umask 077 && docker run --rm alpine sh -c 'apk add -q age && age-keygen' > llave-arrancar.txt)
+   (umask 077 && docker run --rm postgres:16-alpine sh -c 'apk add -q age && age-keygen' > llave-arrancar.txt)
    ```
 
-   El archivo tiene la llave privada; su línea `public key: age1...` es la pública. Guarde la privada en dos lugares
+   Se genera con la misma base que usa el servidor, para que las versiones de `age` se entiendan. El archivo tiene la llave privada; su línea `public key: age1...` es la pública. Guarde la privada en dos lugares
    seguros (gestor de contraseñas y una memoria guardada aparte) y después **bórrela de la computadora**
    (`rm llave-arrancar.txt`). **Nunca junto a las copias ni en el servidor.** Si se pierde, las copias externas no se
    pueden abrir.
