@@ -10,7 +10,7 @@ import {
   esquemaParamsDeDeposito,
   esquemaTopeDelDeposito,
 } from './depositos-de-efectivo.esquemas-http.js';
-import { hojaDePendientes } from './excel-de-efectivo.js';
+import { hojaDePendientes } from './excel-de-pendientes.js';
 import { rutasDeReporteDeEfectivo, type ReporteDeEfectivo } from './reporte-de-efectivo.rutas.js';
 
 const tags = ['Ventas y cobros'];

@@ -1,10 +1,11 @@
-import type { ReporteDelDineroSinDepositarDto } from '../aplicacion/casos-uso/depositos-de-efectivo/leer-depositos.js';
 import type {
   ReporteDeCobrosDirectosDto,
   ReporteDeDirectosConDineroDto,
 } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
 import { columnas, dinero, fecha, siNo, texto } from './columnas-de-efectivo.js';
 import { COLUMNAS_POR_REVISAR, hojasDeLaRevision, notaDeLaSalida } from './hojas-de-revision.js';
+import { hojasDelGuardado } from './hojas-del-guardado.js';
+import { CONCEPTOS_DEL_DINERO, MEDIOS } from './nombres-del-efectivo.js';
 import { notasDelTope } from './notas-del-tope.js';
 import type { HojaDeReporte } from './excel-de-reporte-de-cartera.js';
 
@@ -27,6 +28,7 @@ const filaDeCobro = ({ anulacion, ...cobro }: ReporteDeCobrosDirectosDto['cobros
   return {
     ...cobro,
     ...{ vendio: cobro.vendedores.join(', '), clase: nombreDeClases(cobro.clases) },
+    ...{ medio: cobro.medio && MEDIOS[cobro.medio] },
     ...{ anulado, motivo, anuladoPor, autorizadoPor, rechazado, motivoDelRechazo },
   };
 };
@@ -52,6 +54,7 @@ const COLUMNAS_DE_DEVOLUCION = [
 const filaDeDevolucion = ({ autorizador, ...linea }: ReporteDeCobrosDirectosDto['devoluciones'][number]) => ({
   ...linea,
   clase: nombreDeClases(linea.clases),
+  medio: MEDIOS[linea.medio],
   numero: `${linea.anioDeNumero || ''}-${linea.numero}`.replace(/^-/, ''),
   usuarioDesde: autorizador?.usuarioDesde ?? null,
   dadoDeAltaPor: autorizador?.dadoDeAltaPor ?? null,
@@ -174,7 +177,13 @@ const hojasDelDinero = ({ dineroGuardado, depositosPorRevisar }: ReporteDeDirect
     {
       nombre: 'Dinero guardado',
       columnas: [...texto(['concepto', 'Concepto'], ['medio', 'Medio']), ...dinero(['monto', 'Monto'])],
-      filas: [...saldo('Saldo anterior', saldoAnterior), ...movimientos, ...saldo('Saldo final', saldoFinal)],
+      filas: [...saldo('Saldo anterior', saldoAnterior), ...movimientos, ...saldo('Saldo final', saldoFinal)].map(
+        ({ concepto, medio, monto }) => ({
+          concepto: CONCEPTOS_DEL_DINERO[concepto] ?? concepto,
+          medio: MEDIOS[medio],
+          monto,
+        }),
+      ),
     },
     {
       nombre: 'Depósitos por revisar',
@@ -189,34 +198,16 @@ export function hojaDeDirectos(reporte: ReporteDeDirectosConDineroDto): HojaDeRe
   return {
     columnas: COLUMNAS_DE_COBRO,
     filas: reporte.cobros.map(filaDeCobro),
-    notas: [...notasDeDirectos(reporte), notaDeLaSalida(reporte)],
+    notas: [...notasDeDirectos(reporte), notaDeLaSalida(reporte), NOTA_DE_LO_POR_COMPROBAR],
     hojasAdicionales: [
       ...hojasDeBajas(reporte),
       ...hojasDelControl(reporte),
       ...hojasDelDinero(reporte),
+      ...hojasDelGuardado(reporte),
       ...hojasDeLaRevision(reporte),
     ],
   };
 }
 
-const COLUMNAS_DE_PENDIENTE = [
-  ...fecha(['fecha', 'Fecha']),
-  ...texto(['numeroImpreso', 'Recibo'], ['clienteNombre', 'Cliente'], ['registradoPor', 'Cobró']),
-  ...columnas('entero', ['dias', 'Días sin depositar']),
-  ...texto(['tramo', 'Antigüedad']),
-  ...dinero(['monto', 'Monto']),
-];
-
-/** «Efectivo sin depositar», con su total por antigüedad en «Notas». */
-export function hojaDePendientes(reporte: ReporteDelDineroSinDepositarDto): HojaDeReporte {
-  const { hoy, recibos, total, porTramo, ventasYOtros, sinSalirEn30Dias } = reporte;
-  const estimada = Object.entries(reporte.ventasYOtrosPorTramo).map(([tramo, monto]) => `${tramo}: Q ${monto}`);
-  const tramos = Object.entries(porTramo).map(([tramo, t]) => `${tramo}: ${t.cantidad} por Q ${t.total}`);
-  const notas = [
-    ...[`Al ${hoy}.`, `Total de recibos: ${total}`, ...tramos],
-    `Ventas de contado y otros movimientos: ${ventasYOtros}`,
-    `Antigüedad estimada de ese monto: ${estimada.join('; ')}; sin antigüedad: Q ${reporte.ventasYOtrosSinTramo}`,
-    `Lo que no ha salido en los últimos 30 días: ${sinSalirEn30Dias}`,
-  ];
-  return { columnas: COLUMNAS_DE_PENDIENTE, filas: recibos, notas };
-}
+const NOTA_DE_LO_POR_COMPROBAR =
+  'La hoja «Por comprobar en el banco» es lo que está por comprobar con el estado de cuenta.';

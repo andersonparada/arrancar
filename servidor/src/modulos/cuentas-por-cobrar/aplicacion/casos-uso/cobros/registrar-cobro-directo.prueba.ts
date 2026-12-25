@@ -29,6 +29,13 @@ const SIN_REVISION = {
   }),
 };
 
+const SIN_CONTROL = {
+  salidas: async () => [],
+  conteos: async () => [],
+  ajustes: async () => [],
+  anotadoDespuesDeUnAjuste: async () => [],
+};
+
 describe('cobro directo (§24.8-E)', () => {
   const directo = (cambios: Partial<PeticionDeCobro> = {}) =>
     e.pedido({ forma: 'directo', medio: 'efectivo', cuentaBancariaId: undefined, ...cambios });
@@ -174,6 +181,7 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
       configuracion: e.configuracion,
       rastroDelTope: { ultimoCambio: () => Promise.resolve(null) },
       revision: SIN_REVISION,
+      guardado: SIN_CONTROL,
       libroDeVentas: { estaActivo: async () => false },
     }).ejecutar(operador, { desde: '2026-03-15', hasta: '2026-03-20' });
     expect(reporte).toMatchObject({ valoresPorDepositar: '140.00', efectivoYChequesDelPeriodo: '70.00' });
@@ -232,6 +240,7 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
       configuracion: e.configuracion,
       rastroDelTope: { ultimoCambio: () => Promise.resolve(null) },
       revision: SIN_REVISION,
+      guardado: SIN_CONTROL,
       libroDeVentas: { estaActivo: async () => false },
     }).ejecutar(operador, { desde: '2026-03-15', hasta: '2026-03-20' });
     expect(reporte).toMatchObject({ totalDevueltoEnEfectivo: '10.00', totalDevueltoPorOtrosMedios: '5.00' });

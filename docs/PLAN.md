@@ -8483,9 +8483,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `docs/modulos/lista-primer-cliente-finca.md`, «Tanda 3: cómo quedó».
 - **2026-12-24 — CXC-DG-C corta, commits 1 y 2.** El dinero cobrado sin caja ya tiene salidas (banco sin Bancos, gasto,
   dueño y otro) que bajan el saldo guardado, con sus eventos y los de depósito y cobro completos para la partida. Sin
-  pantallas todavía; faltan las revisiones de `arquitecto-de-datos` y `seguridad`:
-  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §22.
-- **2026-12-24 — CXC-DG-C corta, commit 4.** El dinero guardado ya se cuenta a ciegas y su diferencia se ajusta
-  (faltante, sobrante, saldo inicial o dinero del dueño) con rastro y eventos; quien contó no ajusta si hay otra persona.
-  Sin pantallas todavía; faltan las revisiones de `contador-guatemala` y `seguridad`:
-  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §23.
+  pantallas todavía:
+- **2026-12-24 — CXC-DG-C corta, servidor de los commits 5 y 6.** Los papeles que llegan después de un conteo ajustado
+  entran con un aviso o se rechazan; quien solo cuenta no ve lo contado por otros; y «Cobrado sin caja ni banco» trae
+  salidas, conteos, ajustes (con los hechos por una sola persona) y lo anotado después de un ajuste, también en Excel.
+  Faltan las pantallas y el pago de Planilla (commit 3):
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §24 y §25.

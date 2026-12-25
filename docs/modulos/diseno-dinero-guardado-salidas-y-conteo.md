@@ -946,11 +946,11 @@ _El dueño puede revisarla y cambiarla. Para la primera finca, este apartado man
 
 **Seis commits**
 1. Tablas, privilegios, permisos y auditoría. **Hecho (2026-12-24), §22.**
-2. Salidas, su saldo, y los eventos de salida **y de depósito**. `arquitecto-de-datos` revisa, una sola vez, que los eventos de venta, cobro, depósito y salida lleven todo lo que usará VCJ-12: un evento guardado no se completa después. Revisa `seguridad`. **Programado (2026-12-24), §22; faltan las dos revisiones.**
+2. Salidas, su saldo, y los eventos de salida **y de depósito**. `arquitecto-de-datos` revisa, una sola vez, que los eventos de venta, cobro, depósito y salida lleven todo lo que usará VCJ-12: un evento guardado no se completa después. Revisa `seguridad`. **Hecho (2026-12-24), §22, con sus dos revisiones.**
 3. Pago y anticipo de Planilla, y sus anulaciones. Después de unir PL-11b. Revisa `seguridad`.
-4. Conteo y ajuste. Revisan `contador-guatemala` y `seguridad`. **Programado (2026-12-24), §23; faltan las dos revisiones.**
-5. Pantalla «Dinero guardado» y la opción nueva en Planilla.
-6. Reporte y Excel, quitar `AVISO_SIN_SALIDAS` y prueba de punta a punta.
+4. Conteo y ajuste. Revisan `contador-guatemala` y `seguridad`. **Hecho (2026-12-24), §23, con sus dos revisiones.**
+5. Pantalla «Dinero guardado» y la opción nueva en Planilla. **Servidor hecho (2026-12-24), §24 y §25; faltan las pantallas.**
+6. Reporte y Excel, quitar `AVISO_SIN_SALIDAS` y prueba de punta a punta. **Hecho (2026-12-24), §25.**
 
 **Pruebas:** las 13 del dictamen, más dos: un depósito publica un solo evento, y corregir su boleta publica la anulación y el nuevo.
 
@@ -1341,7 +1341,6 @@ registrado después del corte». Eventos `salida_de_valores_registrada` y `_anul
   de [proveedor]».
 
 **Pendiente**
-- Revisión de `arquitecto-de-datos` (eventos) y de `seguridad` (commit 2).
 - Commits 3 a 6: Planilla, conteo y ajuste (con la parte de M-6 sobre depósitos y ventas anteriores a un ajuste),
   pantallas, y reporte con «Por comprobar con el estado de cuenta», Excel y el retiro de `AVISO_SIN_SALIDAS`.
 - Comprobante impreso de la salida: no se programó.
@@ -1376,7 +1375,6 @@ M-1, A-3 (`dinero_del_dueno`) y la parte de M-6 sobre depósitos, ventas y cobro
   instante podría pasar. Se corrige anulando el ajuste.
 
 **Pendiente**
-- Revisión de `contador-guatemala` y `seguridad`.
 - Commit 5: pantallas, con las dos preguntas antes de guardar (faltante: «¿Lo tomó el dueño o fue un gasto…?»; sobrante:
   «¿Lo puso el dueño, o es una venta que no se anotó?»).
 - Commit 6: conteos y ajustes en su sección del reporte y en el Excel, marcando los de una sola persona, y el aviso de la
@@ -1463,3 +1461,39 @@ El commit 5 va antes del primer registro real; el 6, antes del primer cierre. No
 **Riesgo aceptado:** si nadie atiende el aviso, el siguiente conteo muestra un faltante que no es pérdida. Lo frenan la pregunta antes de guardar un faltante y la sección nueva del reporte.
 
 **Por confirmar con `contador-guatemala` (no frena):** un depósito **nuevo** con fecha anterior a un `saldo_inicial`, `dinero_del_dueno` o `sobrante`. El dictamen no lo trata y hoy entra sin aviso. Ejemplo: había Q1,000.00 anotados, se cuentan Q5,000.00 y entran Q4,000.00 de `saldo_inicial`. Después se anota un depósito de Q1,000.00 de antes del conteo. Lo guardado baja a Q4,000.00 y el próximo conteo mostraría un sobrante que no es ingreso.
+
+## 25. CXC-DG-C corta, servidor de los commits 5 y 6: cómo quedó (2026-12-24)
+
+**Hecho.** A1 y A2 en la respuesta de la venta (también al entregar un pedido), del cobro y de anular o corregir un
+depósito; R1 y R2; lo contado por otros va en `null`; ayuda del permiso de ajustar. «Cobrado sin caja ni banco» suma
+`salidas`, `porComprobar` (las del banco), `salidasPorDestino`, `conteos`, `ajustes` y `anotadoDespuesDeUnAjuste`, cada
+uno con su hoja de Excel; se retiró `AVISO_SIN_SALIDAS` y los Excel del efectivo escriben nombres en vez de claves. Para
+la pantalla: `GET /cuentas-por-cobrar/salidas-de-valores/conceptos` (con `salidas-de-valores.crear`). De las revisiones:
+textos con carácter nulo al anular y desde la orden de Planilla, efectivo contado de hasta 10 cifras enteras y
+`motivo_de_anulacion` fijo en la base (migración `0041`).
+
+**Decisiones**
+- Las fechas de A1 y R2 se escriben `dd/mm/aaaa`.
+- Con el mes cerrado, «cambiar la fecha o el total» se decide por lo que pidió la persona, no por la fecha de hoy con que
+  se anota: corregir solo la boleta sigue sin aviso.
+- «Anotado después de un ajuste» sigue las mismas reglas que los avisos, solo con ajustes vigentes: se compara el momento
+  en que se anotó con el del ajuste. Trae cobros y ventas en efectivo vigentes, depósitos anulados y depósitos corregidos
+  en fecha o total; si a uno le tocan varios ajustes, sale el más reciente. Entra al reporte si su fecha o la del ajuste
+  cae en el período.
+- «Salidas por destino» suma las del período que seguían vigentes a su fecha final.
+- El depósito nuevo anterior a un ajuste no avisa ni sale en la sección (por confirmar, §24).
+
+**Anotado, no programado**
+- El dictamen de `contador-guatemala` con los ejemplos a a f no está en el repositorio: las pruebas usan la tabla y los
+  casos de §24.
+- Las ventas de «Anotado después de un ajuste» siguen el acceso a la caja directa de quien pide el reporte.
+- Los conteos seguidos de una misma persona con cifras distintas, y quién podía saber lo esperado, no se marcan.
+
+**Pendiente**
+- Pantallas: «Dinero guardado» con las preguntas antes de guardar (faltante, sobrante y P1), el texto «Lo contó otra
+  persona. El monto lo ve quien ajusta o ve los saldos.», los avisos de la venta, del cobro y del depósito, y las
+  secciones nuevas del reporte.
+- Commit 3: pago y anticipo de Planilla con dinero guardado.
+- Hoja de alta de la finca: «Anote las ventas, los gastos y los depósitos atrasados antes del primer conteo. Después
+  cuente.»
+- `contador-guatemala`: el depósito nuevo anterior a un ajuste (§24) y las partidas (VCJ-12).

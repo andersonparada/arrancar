@@ -11,6 +11,15 @@ const SIN_REVISION = {
   salidaAlDepositar: { salio: '0.00', depositado: '0.00', faltante: '0.00', sobrante: '0.00' },
 };
 
+const SIN_CONTROL = {
+  salidas: [],
+  porComprobar: [],
+  salidasPorDestino: [],
+  conteos: [],
+  ajustes: [],
+  anotadoDespuesDeUnAjuste: [],
+};
+
 describe('Excel de «Cobrado sin caja ni banco»', () => {
   it('con ventas de contado, «Valores por depositar» es el saldo único y el cuadre es solo de recibos', () => {
     const saldo = { efectivo: '590.00', cheques: '1400.00' };
@@ -20,6 +29,7 @@ describe('Excel de «Cobrado sin caja ni banco»', () => {
       dineroGuardado: { saldoAnterior: saldo, movimientos: [], saldoFinal: saldo },
       depositosPorRevisar: [],
       revision: SIN_REVISION,
+      ...SIN_CONTROL,
     });
 
     expect(hoja.notas).toContain('Valores por depositar: 1990.00 (efectivo 590.00, cheques 1400.00)');
@@ -44,6 +54,7 @@ describe('Excel de «Cobrado sin caja ni banco»', () => {
       }),
       dineroGuardado: { saldoAnterior: saldo, movimientos: [], saldoFinal: saldo },
       depositosPorRevisar: [],
+      ...SIN_CONTROL,
       revision: {
         ventasAnuladas: [],
         noSeCobro: [],
@@ -68,5 +79,33 @@ describe('Excel de «Cobrado sin caja ni banco»', () => {
     ]);
     expect(hoja.notas).toContain('Rechazado de recibos anteriores: 500.00');
     expect(hoja.notas).toContain('Diferencia por revisar: 0.00');
+  });
+
+  it('las salidas, los conteos y lo anotado después de un ajuste salen con nombres que se leen', () => {
+    const saldos = { efectivo: '0.00', cheques: '0.00' };
+    const hoja = hojaDeDirectos({
+      ...armarReporteDeDirectos(RANGO, { ...BASE, filas: [] }),
+      dineroGuardado: {
+        saldoAnterior: saldos,
+        movimientos: [{ concepto: 'venta_anulada', medio: 'efectivo', monto: '-5.00' }],
+        saldoFinal: saldos,
+      },
+      depositosPorRevisar: [],
+      revision: SIN_REVISION,
+      ...SIN_CONTROL,
+      anotadoDespuesDeUnAjuste: [
+        {
+          ...{ fecha: '2026-02-01', tipo: 'deposito_anulado', documento: 'B-1', monto: '100.00' },
+          ...{ fechaDelAjuste: '2026-02-03', tipoDeAjuste: 'saldo_inicial' },
+        },
+      ],
+    });
+    const deLaHoja = (buscada: string) => hoja.hojasAdicionales!.find(({ nombre }) => nombre === buscada)!.filas;
+    expect(deLaHoja('Dinero guardado')).toContainEqual({
+      ...{ concepto: 'Venta de contado anulada', medio: 'Efectivo', monto: '-5.00' },
+    });
+    expect(deLaHoja('Anotado después de un ajuste')).toMatchObject([
+      { tipo: 'Depósito anulado', tipoDeAjuste: 'Saldo inicial' },
+    ]);
   });
 });

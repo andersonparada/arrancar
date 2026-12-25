@@ -137,3 +137,32 @@ describe('después de un sobrante', () => {
     expect((await cobrar('25.00', '2027-01-20')).cuerpo.avisos).toContainEqual(delSobrante);
   });
 });
+
+describe('de punta a punta, en el reporte y su Excel', () => {
+  const RUTA = `/api/${P}/reportes/cobrado-sin-caja-ni-banco`;
+  const enero = 'desde=2027-01-01&hasta=2027-01-31';
+
+  it('salen los conteos, los ajustes hechos por una sola persona y lo anotado después', async () => {
+    const respuesta = await e.dueno.get(`${RUTA}?${enero}`);
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    const { conteos, ajustes, anotadoDespuesDeUnAjuste, avisos } = respuesta.cuerpo;
+
+    expect(conteos).toHaveLength(3);
+    expect(ajustes.map((a: { tipo: string }) => a.tipo)).toEqual(['saldo_inicial', 'faltante', 'sobrante']);
+    expect(ajustes.every((a: { hechoPorUnaSolaPersona: boolean }) => a.hechoPorUnaSolaPersona)).toBe(true);
+    const filas = anotadoDespuesDeUnAjuste as Array<Record<string, string>>;
+    expect(filas).toContainEqual(
+      expect.objectContaining({ tipo: 'recibo', fecha: '2027-01-03', monto: '1000.00', tipoDeAjuste: 'saldo_inicial' }),
+    );
+    expect(filas).toContainEqual(expect.objectContaining({ tipo: 'deposito_anulado', fecha: '2027-01-04' }));
+    expect(filas).toContainEqual(expect.objectContaining({ tipo: 'venta', fecha: '2027-01-20', monto: '50.00' }));
+    // Del mismo día de un saldo inicial no sale: no es dinero que estuviera en lo contado.
+    expect(filas).not.toContainEqual(expect.objectContaining({ tipo: 'recibo', fecha: '2027-01-05' }));
+    expect(avisos).not.toContainEqual(expect.stringContaining('todavía no hay dónde'));
+  });
+
+  it('el Excel se baja con sus hojas', async () => {
+    const excel = await e.dueno.get(`${RUTA}/exportar?${enero}`);
+    expect(excel.estado).toBe(200);
+  });
+});
