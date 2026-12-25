@@ -9,7 +9,15 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { iniciarContabilidadDeVentas } from './soporte/contabilidad-de-ventas.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { contado, prepararGuardado, type EscenarioDeGuardado } from './soporte/escenario-de-dinero-guardado.js';
+import { guardadoAl } from './soporte/escenario-de-dinero-guardado.js';
+import {
+  dejarGuardado,
+  MODULOS_PARA_PAGAR_CON_LO_GUARDADO,
+  PAGAR_CON_LO_GUARDADO,
+  pedidoDePago,
+  prepararPagoConLoGuardado,
+  type EscenarioDePagoConLoGuardado,
+} from './soporte/escenario-de-pago-con-lo-guardado.js';
 import {
   PERMISOS_DE_PAGOS,
   RUTA_DE_PAGOS,
@@ -22,7 +30,7 @@ import { P } from './ventas-y-cobros.soporte.js';
 const HOY = '2026-12-14';
 const SALIDAS = `/api/${P}/salidas-de-valores`;
 const entorno = usarEntornoApi();
-let e: EscenarioDeGuardado;
+let e: EscenarioDePagoConLoGuardado;
 let planilla: EscenarioDePlanilla;
 let aprobador: ClienteApi;
 let semana = 0;
@@ -82,9 +90,9 @@ async function cruzarCon(operacion: () => Promise<Respuesta>): Promise<void> {
 }
 
 beforeAll(async () => {
-  e = await prepararGuardado(entorno, {
+  e = await prepararPagoConLoGuardado(entorno, {
     nombre: 'CandadoGuardado',
-    modulos: ['terceros', 'libro-de-compras', 'cuentas-por-cobrar', 'planilla', 'bancos', 'contabilidad'],
+    modulos: [...MODULOS_PARA_PAGAR_CON_LO_GUARDADO, 'planilla', 'contabilidad'],
     desde: HOY,
   });
   planilla = await prepararPlanilla(e.cuenta);
@@ -99,7 +107,7 @@ beforeAll(async () => {
     valor: 'avisar',
   });
   await iniciarContabilidadDeVentas(e.cuenta, [['valores_por_depositar', null]]);
-  await contado(e, 5000);
+  await dejarGuardado(e, 5000, HOY);
 });
 
 afterAll(() => {
@@ -144,5 +152,23 @@ describe('Planilla y una salida del dinero guardado a la vez', () => {
 
     ok(pago);
     ok(salida);
+  });
+
+  it('de un anticipo y un pago a proveedor de Q600.00 con Q1,000.00 guardados entra uno solo', async () => {
+    const factura = await e.factura('600.00', { emitida: HOY });
+    await dejarGuardado(e, 1000, HOY);
+    const entrega = () =>
+      e.dueno.post('/api/planilla/anticipos', {
+        ...{ trabajadorId: planilla.trabajadorId, monto: '600.00', forma: 'efectivo_sin_banco', pagador: 'Caja' },
+        ...{ constancia: 'firma', delDineroGuardado: true },
+      });
+
+    const respuestas = await Promise.all([
+      entrega(),
+      e.dueno.post(PAGAR_CON_LO_GUARDADO, pedidoDePago(factura, '600.00')),
+    ]);
+
+    expect(respuestas.map(({ estado }) => estado).sort(), JSON.stringify(respuestas)).toEqual([201, 422]);
+    expect((await guardadoAl(e, HOY)).efectivo).toBe('400.00');
   });
 });

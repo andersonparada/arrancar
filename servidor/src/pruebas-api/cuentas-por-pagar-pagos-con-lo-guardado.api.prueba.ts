@@ -10,6 +10,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { guardadoAl, viajarA } from './soporte/escenario-de-dinero-guardado.js';
 import {
   cobrarDeContado,
+  dejarGuardado,
   PAGAR_CON_LO_GUARDADO,
   pagosYSalidas,
   pedidoDePago,
@@ -45,16 +46,6 @@ async function rechazado(cuerpo: Record<string, unknown>, codigo: string, client
   expect(respuesta.cuerpo.error?.codigo, JSON.stringify(respuesta.cuerpo)).toBe(codigo);
   expect(await cuantos()).toEqual(antes);
   return respuesta.cuerpo.error;
-}
-
-/** Deja exactamente ese efectivo guardado, sacando lo que sobra o vendiendo lo que falta. */
-async function dejarGuardado(monto: number) {
-  const hay = Number(await efectivo());
-  if (hay < monto) await cobrarDeContado(e, monto - hay);
-  if (hay > monto) {
-    const salida = { destino: 'otro', entregadoA: 'Ana', motivo: 'Cuadrar', efectivo: (hay - monto).toFixed(2) };
-    expect((await e.dueno.post(SALIDAS, salida)).estado).toBe(201);
-  }
 }
 
 /**
@@ -107,7 +98,7 @@ describe('pagar con el dinero guardado', () => {
   });
 
   it('si no alcanza no queda nada, no dice cuánto hay y responde igual con otro dato inválido', async () => {
-    await dejarGuardado(3000);
+    await dejarGuardado(e, 3000, HOY);
     const factura = await e.factura('3360.00');
 
     const error = await rechazado(pedidoDePago(factura, '3360.00'), 'efectivo_guardado_insuficiente');
@@ -118,7 +109,7 @@ describe('pagar con el dinero guardado', () => {
   });
 
   it('admite abonos hasta el saldo y la fecha anterior lleva motivo', async () => {
-    await dejarGuardado(5000);
+    await dejarGuardado(e, 5000, HOY);
     const factura = await e.factura('3360.00');
 
     await pagado(pedidoDePago(factura, '1000.00', { fecha: '2026-12-09', motivo: 'Se le dio ayer' }));
@@ -132,7 +123,7 @@ describe('pagar con el dinero guardado', () => {
   });
 
   it('de dos pagos a la vez que no caben juntos entra uno solo', async () => {
-    await dejarGuardado(1000);
+    await dejarGuardado(e, 1000, HOY);
     const [una, otra] = [await e.factura('600.00'), await e.factura('600.00')];
     const antes = await cuantos();
 
@@ -144,7 +135,7 @@ describe('pagar con el dinero guardado', () => {
   });
 
   it('pide los dos permisos, y el umbral la excepción aunque venga el motivo', async () => {
-    await dejarGuardado(40_000);
+    await dejarGuardado(e, 40_000, HOY);
     const factura = await e.factura('35000.00');
     const abono = pedidoDePago(factura, '1000.00');
     const comprador = await compradorCon(['cuentas-por-pagar.pagos.pagar-en-efectivo']);

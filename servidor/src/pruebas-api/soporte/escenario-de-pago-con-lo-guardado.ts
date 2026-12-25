@@ -8,8 +8,8 @@ import { DocumentosPorPagarDePrueba, proveedorConCredito } from './cuentas-por-p
 import type { ClienteApi } from './cliente-api.js';
 import type { EntornoApi } from './entorno-api.js';
 import { configurarEmpresa, consultar, nitValido } from './escenario-de-documentos.js';
-import { prepararGuardado, type EscenarioDeGuardado } from './escenario-de-dinero-guardado.js';
-import { VENTAS, ventaDe } from '../ventas-y-cobros.soporte.js';
+import { guardadoAl, prepararGuardado, type EscenarioDeGuardado } from './escenario-de-dinero-guardado.js';
+import { P, VENTAS, ventaDe } from '../ventas-y-cobros.soporte.js';
 
 export const PAGAR_CON_LO_GUARDADO = '/api/cuentas-por-pagar/pagos/con-dinero-guardado';
 export const PAGOS = '/api/cuentas-por-pagar/pagos';
@@ -117,4 +117,15 @@ export async function pagosYSalidas(empresaId: string): Promise<{ pagos: number;
     [empresaId],
   );
   return { pagos: Number(fila!.pagos), salidas: Number(fila!.salidas) };
+}
+
+/** Deja exactamente ese efectivo guardado hoy, sacando lo que sobra o vendiendo lo que falta. */
+export async function dejarGuardado(e: EscenarioDeGuardado, monto: number, hoy: string): Promise<void> {
+  const hay = Number((await guardadoAl(e, hoy)).efectivo);
+  if (hay < monto) await cobrarDeContado(e, monto - hay);
+  if (hay > monto) {
+    const salida = { destino: 'otro', entregadoA: 'Ana', motivo: 'Cuadrar', efectivo: (hay - monto).toFixed(2) };
+    const respuesta = await e.dueno.post(`/api/${P}/salidas-de-valores`, salida);
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+  }
 }
