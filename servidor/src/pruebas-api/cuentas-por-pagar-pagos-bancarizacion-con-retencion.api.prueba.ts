@@ -70,3 +70,33 @@ describe('umbral antes de retenciones', () => {
     expect(cheque.cuerpo.avisos.join(' ')).toContain('llega a Q30,800.00: los pagos en efectivo de ese mes');
   });
 });
+
+describe('reaplicar un efectivo que estuvo bien', () => {
+  const reaplicar = (pagoId: string, cargoId: string) =>
+    e.propietario().post(`/api/cuentas-por-pagar/pagos/${pagoId}/reaplicar`, {
+      ...{ motivo: 'Era otra factura', aplicaciones: [{ cargoId, monto: '10000.00' }] },
+    });
+
+  it('no se bloquea por el cheque posterior, salvo hacia una factura del umbral o más', async () => {
+    const proveedor = await e.mundo.unProveedor();
+    const cargos: string[] = [];
+    for (const total of ['11000.00', '11000.00', '26000.00', '35000.00']) {
+      cargos.push(await e.cargoAutorizado(proveedor, total));
+    }
+    const [primera, segunda, delCheque, grande] = cargos as [string, string, string, string];
+    await e.contrasena(proveedor, cargos);
+    const retiro = await unRetiro(e, '10000.00');
+    const efectivo = await repartirBien(e.propietario(), retiro.id, [
+      pagoEnEfectivo(proveedor.proveedorId, [{ cargoId: primera, monto: '10000.00' }]),
+    ]);
+    const cheque = await e.pagar(e.cheque(proveedor.proveedorId, [{ cargoId: delCheque, monto: '25000.00' }]));
+    expect(cheque.estado, JSON.stringify(cheque.cuerpo)).toBe(201);
+
+    const rechazado = await reaplicar(efectivo.pagos[0].id, grande);
+    const cambiado = await reaplicar(efectivo.pagos[0].id, segunda);
+
+    expect(rechazado.cuerpo.error.codigo, JSON.stringify(rechazado.cuerpo)).toBe('reaplicacion_sobre_el_umbral');
+    expect(cambiado.estado, JSON.stringify(cambiado.cuerpo)).toBe(200);
+    expect(cambiado.cuerpo.avisos.join(' ')).toContain('Bancarización (Decreto 20-2006');
+  });
+});

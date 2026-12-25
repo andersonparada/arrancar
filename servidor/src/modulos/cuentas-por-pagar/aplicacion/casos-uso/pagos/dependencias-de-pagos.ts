@@ -113,6 +113,7 @@ export interface DependenciasDeCambiarPagos {
   bloqueoDeBancarizacion: BloqueoDeBancarizacion;
   bancarizacionDelLibro: BancarizacionDelLibro;
   fiscal: DatosFiscalesDeLaEmpresa;
+  umbral: UmbralDeBancarizacion;
   topeDeDiferencia: TopeDeDiferenciaDelPago;
   cargaInicial: CargaInicial;
   auditoria: Auditoria;

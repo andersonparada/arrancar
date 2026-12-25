@@ -113,7 +113,7 @@ export class ReaplicarPago {
     const antes = await this.lector.leer(operador, pago);
     const previas = await this.revisor.revisar(pago.proveedorId, pedido.lineas, await this.devueltos(pago));
     exigirCargosNuevos(pago, previas, fechaDeInicio);
-    await this.bancarizacion.exigir(operador, { pago, lineas: previas, fechaDeInicio });
+    const avisos = await this.bancarizacion.exigir(operador, { pago, lineas: previas, fechaDeInicio });
     const hoy = await reloj.hoy(operador);
     const ajustes = await this.anulador.anularDiferencias(operador, pago, { motivo: pedido.motivo, fecha: hoy });
     const despues = await this.guardarLineas(pago, previas);
@@ -121,7 +121,7 @@ export class ReaplicarPago {
     await this.desgloseEnEfectivo.fijar(operador, pago);
     const evento = await this.dejarRastro(operador, pago, { antes, despues, hoy, motivo: pedido.motivo });
     const dto = (await this.lector.leer(operador, (await pagos.buscar(pago.id))!)).dto;
-    return { dto, eventos: [evento, ...ajustes] as EventoDominio[] };
+    return { dto: { ...dto, avisos }, eventos: [evento, ...ajustes] as EventoDominio[] };
   }
 
   /** Audita `corregir` con el pago como estaba y arma el evento con las líneas de antes y de después. */
