@@ -59,6 +59,7 @@ armar_paquete() {
 guardar_mensual() {
   mes=$(date +%Y-%m)
   mkdir -p "${CARPETA}/mensuales"
+  find "${CARPETA}/mensuales" -name '.parcial.*' -mmin +1440 -delete
   if ! grep -q '^core\.cuentas [1-9]' "$2"; then
     echo 'Aún no hay cuentas: no se guarda respaldo mensual.'
     return
@@ -66,7 +67,10 @@ guardar_mensual() {
   if ls "${CARPETA}/mensuales/arrancar_${mes}"-* >/dev/null 2>&1; then
     return
   fi
-  cp -p "$1" "${CARPETA}/mensuales/"
+  # Se copia a un nombre aparte: un mensual cortado (disco lleno, apagón) pasaría por el del mes.
+  parcial=$(mktemp "${CARPETA}/mensuales/.parcial.XXXXXX")
+  cp -p "$1" "${parcial}" || { rm -f "${parcial}"; return 1; }
+  mv "${parcial}" "${CARPETA}/mensuales/$(basename "$1")"
   echo "Respaldo mensual ${mes} guardado"
 }
 

@@ -130,6 +130,29 @@ grep -q QUEDARON "$TRABAJO/salida" && fallar 'dejó pedazos en el destino lleno'
 fallo_con 'No space left' en_respaldo --tmpfs /corto:size=64k -- sh -c \
   'sed "s#^CARPETA=/respaldos#CARPETA=/corto#" /respaldo.sh >/tmp/r.sh; sh /tmp/r.sh una-vez; e=$?; ls -A /corto | grep -E "arrancar|trabajo" && echo QUEDARON-RESTOS; exit $e'
 grep -q QUEDARON "$TRABAJO/salida" && fallar 'dejó restos en el disco lleno'
+
+paso 'Cabe el paquete diario pero no su copia mensual: no queda un mensual a medias y el siguiente intento lo guarda'
+# Un disco de 1 MB con un relleno que deja 500 KB: armar el paquete ocupa 400 KB y el mensual pediría otros 200.
+cat >"$TRABAJO/mensual-sin-espacio.sh" <<'PRUEBA'
+set -e
+sed "s#^CARPETA=/respaldos#CARPETA=/justo#" /respaldo.sh >/tmp/r.sh
+export RESPALDO_CLAVE_PUBLICA=
+dd if=/dev/zero of=/justo/relleno bs=1k count=524 2>/dev/null
+if sh /tmp/r.sh una-vez; then echo NO-FALLO; fi
+ls /justo/arrancar_*.tar >/dev/null && echo HAY-DIARIO
+[ -z "$(ls -A /justo/mensuales)" ] || echo QUEDO-MENSUAL-A-MEDIAS
+[ ! -f /justo/ultimo_correcto ] || echo SE-DIO-POR-BUENO
+rm /justo/relleno
+sleep 1
+sh /tmp/r.sh una-vez
+sh /tmp/r.sh verificar "$(ls /justo/mensuales/arrancar_*.tar)"
+PRUEBA
+en_respaldo --tmpfs /justo:size=1m -v "$TRABAJO/mensual-sin-espacio.sh:/prueba.sh:ro" -- sh /prueba.sh \
+  >"$TRABAJO/salida" 2>&1 || { cat "$TRABAJO/salida"; fallar 'no se recuperó al volver a haber espacio'; }
+for texto in 'No space left' HAY-DIARIO 'Paquete correcto'; do
+  grep -qF "$texto" "$TRABAJO/salida" || { cat "$TRABAJO/salida"; fallar "no dijo «$texto»"; }
+done
+grep -qE 'NO-FALLO|QUEDO-MENSUAL|SE-DIO' "$TRABAJO/salida" && { cat "$TRABAJO/salida"; fallar 'dejó un mensual a medias'; }
 rm "$TRABAJO/archivos/grande.bin"
 
 paso 'Restaurar: copias falsas, sin firma o sin llave'
