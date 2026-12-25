@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { exigirSinFaltantePosterior } from '../../../dominio/conteos/reglas-de-ajuste.js';
+import { avisosDelDepositoCambiado, exigirSinFaltantePosterior } from '../../../dominio/conteos/papeles-atrasados.js';
 import type { DepositoConRecibosDto } from '../../dto/deposito-de-efectivo.dto.js';
 import {
   autorizarCorreccion,
@@ -23,6 +23,10 @@ export interface SolicitudDeCorreccion {
   autorizacionId?: string | undefined;
 }
 
+type PlanDeCorreccion = Awaited<ReturnType<typeof prepararCorreccion>>;
+
+const menorFecha = (una: string, otra: string): string => (una < otra ? una : otra);
+
 /**
  * Corregir un depósito (CXC-DG-A): en una sola transacción revierte el anterior en Bancos y en el dinero guardado, registra
  * el nuevo y los liga. Si cambia la fecha o el total con el mes abierto, lo autoriza otra persona.
@@ -40,7 +44,7 @@ export class CorregirDepositoDeEfectivo extends CasoDeUsoConFuncion<SolicitudDeC
     exigirElTamanoDeLaLista(pedido.cobroIds);
     if (pedido.cobroIds.length) await this.dependencias.guardia.exigir('cartera');
     const plan = await prepararCorreccion(this.dependencias, operador, { id, pedido });
-    await this.exigirSinFaltante(plan);
+    const avisos = await this.revisarContraAjustes(plan, pedido);
     const autorizacionId = plan.requiereOtraPersona
       ? await autorizarCorreccion(this.dependencias, operador, { plan, autorizacionId: solicitud.autorizacionId })
       : null;
@@ -53,13 +57,20 @@ export class CorregirDepositoDeEfectivo extends CasoDeUsoConFuncion<SolicitudDeC
           ...{ deposito: plan.anterior, motivo: plan.motivo, fechaExacta: plan.fechaDeReversa },
         }),
     });
-    return detalleDelDeposito(this.dependencias.lecturas, nuevo);
+    return { ...(await detalleDelDeposito(this.dependencias.lecturas, nuevo)), avisos };
   }
 
-  /** Corregir solo la boleta o la cuenta no cambia lo que un conteo midió. */
-  private async exigirSinFaltante({ anterior, calculado }: Awaited<ReturnType<typeof prepararCorreccion>>) {
-    const mismaFecha = calculado.fecha === anterior.fecha;
-    if (mismaFecha && calculado.totalDeRecibosCentavos === anterior.totalDeRecibosCentavos) return;
-    exigirSinFaltantePosterior(calculado.fecha, await this.dependencias.ajustesDeConteo.fechaDelUltimo('faltante'));
+  /**
+   * Corregir solo la boleta o la cuenta no cambia lo que un conteo midió, aunque con el mes cerrado se anote hoy.
+   * @returns los avisos. @throws DepositoAntesDeUnFaltante
+   */
+  private async revisarContraAjustes(plan: PlanDeCorreccion, pedido: PeticionDeCorreccion): Promise<string[]> {
+    const { anterior, calculado, fechaDeReversa } = plan;
+    const mismaFecha = (pedido.fecha ?? anterior.fecha) === anterior.fecha;
+    if (mismaFecha && calculado.totalDeRecibosCentavos === anterior.totalDeRecibosCentavos) return [];
+    const desde = menorFecha(anterior.fecha, calculado.fecha);
+    const ajustes = await this.dependencias.ajustesDeConteo.desde(desde);
+    exigirSinFaltantePosterior(menorFecha(fechaDeReversa, calculado.fecha), ajustes);
+    return avisosDelDepositoCambiado(desde, ajustes);
   }
 }

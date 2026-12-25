@@ -77,17 +77,16 @@ export class EscenarioDeVentasEnMemoria {
   readonly reclasificacion = new ReclasificacionEnMemoria();
   readonly carteraDeVentas = new VentasEnCarteraEnMemoria();
   readonly turnos = new TurnosEnMemoria();
-  readonly partidas = new PartidasEnMemoria();
-  readonly movimientos = new MovimientosEnMemoria();
   /** Lo que solo usa anular una venta, para devolver dinero desde el turno de hoy. */
   readonly devolucion = {
     turnos: this.turnos,
     consultasDeTurnos: this.turnos,
-    partidas: this.partidas,
-    movimientos: this.movimientos,
+    partidas: new PartidasEnMemoria(),
+    movimientos: new MovimientosEnMemoria(),
     catalogo: new CatalogoEnMemoria(),
   };
   readonly cargaInicial = new CargaInicialEnMemoria();
+  readonly ajustesDeConteo = new AjustesVigentesEnMemoria();
   readonly vecinos = {
     reclasificacion: this.reclasificacion,
     cargaInicial: this.cargaInicial,
@@ -126,7 +125,7 @@ export class EscenarioDeVentasEnMemoria {
       paraVender: this.paraVender,
       numeraciones: this.numeraciones,
       autorizaciones: this.autorizaciones,
-      ...{ cartera: carteraDeVentaEnMemoria(this.carteraDeVentas), ajustesDeConteo: new AjustesVigentesEnMemoria() },
+      ...{ cartera: carteraDeVentaEnMemoria(this.carteraDeVentas), ajustesDeConteo: this.ajustesDeConteo },
       ...this.vecinos,
     };
     this.registrar = new RegistrarVenta(dependencias);

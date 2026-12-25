@@ -1,7 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Cobro, CobroNuevo } from '../../../dominio/cobros/cobro.js';
 import { CobroRegistrado, destinoDelDinero } from '../../../dominio/cobros/eventos-de-cobros.js';
-import { exigirSinSobrantePosterior } from '../../../dominio/conteos/reglas-de-ajuste.js';
 import { fotoDeSaldos } from '../../../dominio/cobros/clases-de-recibo.js';
 import { exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
 import { saldoAFavorDelCobro } from '../../../dominio/cobros/lineas-del-cobro.js';
@@ -74,11 +73,13 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     exigirLineasValidas(lineas);
     const { publicadorEventos, lecturas } = this.dependencias;
     const revisado = await this.revisor.revisar(operador, pedido, lineas);
+    const delDinero = await this.directo.avisosContraAjustes(pedido, revisado.fecha);
     const porGuardar = await this.fechar(operador, pedido, revisado);
     const { cobro, evento } = await this.guardar(operador, pedido, { ...porGuardar, huella });
     await publicadorEventos.publicar([evento]);
     await this.ajustes.guardar(operador, cobro, porGuardar.diferencias);
-    return detalleDelCobro(lecturas, cobro.id, [...revisado.avisos, ...porGuardar.efecto.avisos]);
+    const avisos = [...revisado.avisos, ...porGuardar.efecto.avisos, ...delDinero];
+    return detalleDelCobro(lecturas, cobro.id, avisos);
   }
 
   /** Las diferencias revisadas y desde qué día cuenta el cobro en cada cargo. */
@@ -148,9 +149,6 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
       bancoDelCheque,
       documentos: lineas,
     };
-    if (medio === 'efectivo') {
-      exigirSinSobrantePosterior(fecha, await this.dependencias.ajustesDeConteo.fechaDelUltimo('sobrante'));
-    }
     await this.directo.exigirSegundaPersona(operador, { operacion, autorizacionId: pedido.autorizacionId });
     await this.directo.auditarLaCreacion(
       datosDeCobroDto({ ...cobro, estado: 'vigente', depositoDeEfectivoId: null, rechazo: null }),

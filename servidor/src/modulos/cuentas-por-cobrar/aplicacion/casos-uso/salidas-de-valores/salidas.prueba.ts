@@ -3,6 +3,7 @@ import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-com
 import { EscenarioDeSalidas, HOY_DE_LA_SALIDA } from '../../../pruebas/dobles-de-salidas.js';
 import { AnularSalida } from './anular-salida.js';
 import { DarSalida, type PeticionDeSalida } from './dar-salida.js';
+import { ListarConceptosDeSalida } from './leer-salidas.js';
 
 const operador = operadorDePrueba();
 let e: EscenarioDeSalidas;
@@ -70,6 +71,7 @@ describe('dar salida al dinero guardado', () => {
       detalles: { campo: 'motivo' },
     });
     await expect(dar({ efectivo: '0.00' })).rejects.toMatchObject({ detalles: { campo: 'efectivo' } });
+    await expect(dar({ entregadoA: 'A\u0000' })).rejects.toMatchObject({ detalles: { campo: 'entregadoA' } });
   });
 
   it('el gasto exige un concepto de gasto de la empresa', async () => {
@@ -119,5 +121,21 @@ describe('anular una salida', () => {
   it('la de Planilla no se anula desde aquí', async () => {
     const { id } = await dar({ destino: 'planilla', pagoDePlanillaId: crypto.randomUUID() });
     await expect(anular(id)).rejects.toMatchObject({ codigo: 'salida_de_planilla' });
+  });
+});
+
+describe('los conceptos de un gasto', () => {
+  it('siembra la lista inicial antes de darla: sin caja nadie más la sembraría', async () => {
+    const pasos: string[] = [];
+    const dependencias = {
+      ...e.dependencias(),
+      semillaDeConceptos: { ejecutar: async () => void pasos.push('sembrar') },
+      conceptos: {
+        buscar: async () => null,
+        listar: async () => (pasos.push('listar'), []),
+      },
+    };
+    await new ListarConceptosDeSalida(dependencias).ejecutar(operador);
+    expect(pasos).toEqual(['sembrar', 'listar']);
   });
 });

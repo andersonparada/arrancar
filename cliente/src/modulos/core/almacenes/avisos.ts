@@ -22,6 +22,8 @@ interface OpcionesDeConfirmacion {
   titulo?: string;
   mensaje: string;
   textoConfirmar?: string;
+  /** Por omisión «Cancelar»; para preguntas en que decir que no también es una respuesta. */
+  textoCancelar?: string;
   peligroso?: boolean;
 }
 
@@ -70,7 +72,14 @@ function usarConfirmaciones() {
   /** @example if (await confirmar({ mensaje: '¿Eliminar?', peligroso: true })) ... */
   const confirmar = (opciones: OpcionesDeConfirmacion) =>
     new Promise<boolean>((resolver) => {
-      confirmacion.value = { titulo: 'Confirmar', textoConfirmar: 'Aceptar', peligroso: false, ...opciones, resolver };
+      confirmacion.value = {
+        titulo: 'Confirmar',
+        textoConfirmar: 'Aceptar',
+        textoCancelar: 'Cancelar',
+        peligroso: false,
+        ...opciones,
+        resolver,
+      };
     });
 
   function responderConfirmacion(aceptado: boolean): void {

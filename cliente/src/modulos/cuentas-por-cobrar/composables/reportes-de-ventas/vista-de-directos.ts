@@ -4,6 +4,7 @@ import type { CobradoSinCajaNiBanco } from '../../servicios/reportes-de-ventas.a
 import { cifra, dinero, texto } from '../reportes-de-cartera/tabla-de-cartera';
 import { lineasDelTope } from './lineas-del-tope';
 import { nombreDelValor } from './nombres-de-valores';
+import { seccionesDelControl } from './secciones-del-control';
 import { seccionesDelDinero } from './secciones-del-dinero';
 import { seccionesDeRevision } from './secciones-de-revision';
 import { seccionesDeDetalle } from './secciones-de-directos';
@@ -95,6 +96,7 @@ export function vistaDeDirectos(reporte: CobradoSinCajaNiBanco): VistaDeReporte 
     totales: totales(reporte),
     secciones: [
       ...seccionesDelDinero(reporte),
+      ...seccionesDelControl(reporte),
       ...resumenes(reporte),
       ...seccionesDeRevision(reporte.revision, formatearFecha(reporte.hasta)),
       ...seccionesDeDetalle(reporte, formatearFecha),

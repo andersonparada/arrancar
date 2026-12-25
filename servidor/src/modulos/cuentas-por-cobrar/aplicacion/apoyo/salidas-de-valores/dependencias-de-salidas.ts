@@ -2,6 +2,7 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { SembrarConceptosDeCaja } from '../conceptos-de-caja/sembrar-conceptos-de-caja.js';
 import type { DineroGuardado } from '../../puertos/puerto-del-dinero-guardado.js';
 import type {
   BancosDeLaCuenta,
@@ -28,4 +29,6 @@ export interface DependenciasDeSalidas {
   conteos: ConteosDelDinero;
   bancos: BancosDeLaCuenta;
   conceptos: ConceptosDeGasto;
+  /** La lista inicial de conceptos: quien no lleva caja no la recibe por otro lado. */
+  semillaDeConceptos: Pick<SembrarConceptosDeCaja, 'ejecutar'>;
 }

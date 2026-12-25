@@ -13,16 +13,16 @@ import type {
 } from '../aplicacion/puertos/puertos-de-conteos.js';
 import type { AjusteDeConteo } from '../dominio/conteos/ajuste-de-conteo.js';
 import type { ConteoDeValores } from '../dominio/conteos/conteo.js';
+import type { AjusteVigente } from '../dominio/conteos/papeles-atrasados.js';
 import { AutoaprobacionNoPermitida } from '../dominio/errores-de-autorizaciones.js';
 
 export const HOY_DEL_CONTEO = '2027-01-31';
 
 /** Los ajustes vigentes que ven las ventas, los cobros y los depósitos: la fecha que la prueba quiera. */
 export class AjustesVigentesEnMemoria {
-  faltante: string | null = null;
-  sobrante: string | null = null;
+  vigentes: AjusteVigente[] = [];
 
-  fechaDelUltimo = async (tipo: 'faltante' | 'sobrante') => this[tipo];
+  desde = async (fecha: string) => this.vigentes.filter((ajuste) => ajuste.fecha >= fecha);
 }
 
 export class ConteosEnMemoria {

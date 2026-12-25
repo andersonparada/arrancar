@@ -1,3 +1,6 @@
+import type { ControlDelGuardado } from './tipos-de-control-del-guardado';
+
+export type * from './tipos-de-control-del-guardado';
 import type { RevisionDeDirectos } from './tipos-de-revision-de-directos';
 
 /** Lo que entregan los reportes de ventas, caja y auditoría. El dinero viaja como texto en quetzales. */
@@ -99,7 +102,7 @@ export interface TopeDelCobroDirecto {
   } | null;
 }
 
-export interface CobradoSinCajaNiBanco {
+export interface CobradoSinCajaNiBanco extends ControlDelGuardado {
   topeDirecto: TopeDelCobroDirecto;
   desde: string;
   hasta: string;

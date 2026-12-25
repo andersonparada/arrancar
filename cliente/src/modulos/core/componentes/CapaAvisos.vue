@@ -64,7 +64,9 @@ const colores = {
   >
     <p class="text-sm whitespace-pre-line text-tierra-700 dark:text-tierra-200">{{ avisos.confirmacion?.mensaje }}</p>
     <template #pie>
-      <BotonBase variante="secundario" @click="avisos.responderConfirmacion(false)">Cancelar</BotonBase>
+      <BotonBase variante="secundario" @click="avisos.responderConfirmacion(false)">
+        {{ avisos.confirmacion?.textoCancelar }}
+      </BotonBase>
       <BotonBase
         :variante="avisos.confirmacion?.peligroso ? 'peligro' : 'primario'"
         @click="avisos.responderConfirmacion(true)"

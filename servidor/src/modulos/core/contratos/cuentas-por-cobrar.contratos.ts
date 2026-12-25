@@ -194,7 +194,8 @@ declare module '../eventos/bus-eventos.js' {
       anulacionEnBancos: 'sin_inverso' | 'con_inverso' | null;
       /**
        * La fecha de esa anulación en Bancos: la del inverso, o la de la nota si se anuló sin él. La línea del banco va
-       * con ella; lo demás, con `fechaDeAnulacion`. Nula si no se anuló ninguna.
+       * con ella; lo demás, con `fechaDeAnulacion`. Nula si no se anuló ninguna. Cómo cuadra la partida cuando las dos
+       * difieren lo define `contador-guatemala` en VCJ-12 (diseño del dinero guardado, §22).
        */
       fechaEnBancos: string | null;
       montoCentavos: number;

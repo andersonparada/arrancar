@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, inArray, max, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, gte, inArray, sql } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -8,6 +8,7 @@ import type {
   RepositorioDeAjustesDeConteo,
 } from '../../aplicacion/puertos/puertos-de-conteos.js';
 import type { AjusteDeConteo } from '../../dominio/conteos/ajuste-de-conteo.js';
+import type { AjusteVigente } from '../../dominio/conteos/papeles-atrasados.js';
 import { ajustesDeConteo as tabla } from './ajustes-de-conteo.tablas.js';
 import { nombreDe } from './directos-del-rango.consulta.js';
 
@@ -74,11 +75,10 @@ export class RepositorioDeAjustesDeConteoDrizzle implements RepositorioDeAjustes
     return fila!;
   }
 
-  async fechaDelUltimo(tipo: 'faltante' | 'sobrante'): Promise<string | null> {
-    const [fila] = await transaccionEnCurso()
-      .select({ fecha: max(tabla.fecha) })
+  async desde(fecha: string): Promise<AjusteVigente[]> {
+    return transaccionEnCurso()
+      .select({ tipo: tabla.tipo, fecha: tabla.fecha })
       .from(tabla)
-      .where(and(eq(tabla.tipo, tipo), eq(tabla.estado, 'vigente')));
-    return fila?.fecha ?? null;
+      .where(and(gte(tabla.fecha, fecha), eq(tabla.estado, 'vigente')));
   }
 }

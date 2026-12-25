@@ -1,5 +1,6 @@
 import type { ReporteDeDirectosConDineroDto } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
 import { columnas, dinero, fecha, siNo, texto } from './columnas-de-efectivo.js';
+import { CONCEPTOS_DEL_DINERO } from './nombres-del-efectivo.js';
 
 export const COLUMNAS_POR_REVISAR = [
   ...fecha(['fecha', 'Fecha'], ['anotadoEl', 'Anotado el']),
@@ -22,25 +23,6 @@ const DEVUELTO_CON: Record<string, string> = {
 };
 
 const PAPELES = { vendio: 'Vendió', autorizo: 'Autorizó', autoaprobo: 'Autoaprobó' };
-
-const TIPOS_TARDIOS = {
-  recibo: 'Recibo',
-  recibo_anulado: 'Recibo anulado o rechazado',
-  venta: 'Venta de contado',
-  devolucion: 'Devolución',
-  deposito: 'Depósito',
-  deposito_anulado: 'Depósito anulado',
-  salida: 'Salida de dinero',
-  salida_anulada: 'Salida anulada',
-  faltante: 'Faltante de un conteo',
-  faltante_anulado: 'Faltante anulado',
-  sobrante: 'Sobrante de un conteo',
-  sobrante_anulado: 'Sobrante anulado',
-  saldo_inicial: 'Saldo inicial',
-  saldo_inicial_anulado: 'Saldo inicial anulado',
-  dinero_del_dueno: 'Dinero del dueño',
-  dinero_del_dueno_anulado: 'Dinero del dueño anulado',
-};
 
 const COLUMNAS_DE_ANULADAS = [
   ...fecha(['fechaDeAnulacion', 'Anulada'], ['fechaDeVenta', 'Fecha de la venta']),
@@ -90,7 +72,7 @@ export function hojasDeLaRevision({ revision }: ReporteDeDirectosConDineroDto) {
     hoja(
       'Anotado después del corte',
       COLUMNAS_DE_TARDIOS,
-      revision.registradoDespuesDelCorte.map((r) => ({ ...r, tipo: TIPOS_TARDIOS[r.tipo] })),
+      revision.registradoDespuesDelCorte.map((r) => ({ ...r, tipo: CONCEPTOS_DEL_DINERO[r.tipo] })),
     ),
   ];
 }

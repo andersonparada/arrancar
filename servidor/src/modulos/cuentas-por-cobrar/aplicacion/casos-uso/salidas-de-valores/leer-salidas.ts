@@ -37,3 +37,24 @@ export class ObtenerSalida extends CasoDeUsoConFuncion<string, SalidaDeValoresDt
     return salidaDto(fila);
   }
 }
+
+/**
+ * Los conceptos que admite un gasto, para quien da salidas sin permiso de ver el catálogo. Si la empresa no tiene ninguno,
+ * primero se le siembra la lista inicial.
+ */
+export class ListarConceptosDeSalida extends CasoDeUsoConFuncion<void, Array<{ id: string; nombre: string }>> {
+  readonly requisito = exento(
+    'Solo muestra la lista; la primera vez siembra los conceptos iniciales, sin depender de ninguna función',
+  );
+
+  constructor(
+    private readonly dependencias: Pick<DependenciasDeSalidas, 'guardia' | 'conceptos' | 'semillaDeConceptos'>,
+  ) {
+    super(dependencias.guardia);
+  }
+
+  protected async correr(operador: Operador): Promise<Array<{ id: string; nombre: string }>> {
+    await this.dependencias.semillaDeConceptos.ejecutar(operador);
+    return this.dependencias.conceptos.listar();
+  }
+}

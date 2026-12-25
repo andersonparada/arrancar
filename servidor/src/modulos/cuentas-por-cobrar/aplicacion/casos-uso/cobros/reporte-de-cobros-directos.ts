@@ -10,6 +10,7 @@ import {
   type DepositoPorRevisarDto,
   type DineroGuardadoDto,
 } from '../../apoyo/cobros/armar-dinero-guardado.js';
+import { leerElControlDelGuardado, type ControlDelGuardadoDto } from '../../apoyo/cobros/armar-control-del-guardado.js';
 import {
   avisosDeLaRevision,
   leerLaRevision,
@@ -22,7 +23,7 @@ export type { ReporteDeCobrosDirectosDto };
 
 type Rango = { desde: string; hasta: string };
 
-export interface ReporteDeDirectosConDineroDto extends ReporteDeCobrosDirectosDto {
+export interface ReporteDeDirectosConDineroDto extends ReporteDeCobrosDirectosDto, ControlDelGuardadoDto {
   dineroGuardado: DineroGuardadoDto;
   depositosPorRevisar: DepositoPorRevisarDto[];
   revision: RevisionDeDirectosDto;
@@ -54,6 +55,7 @@ export class ReporteDeCobrosDirectos extends CasoDeUsoConFuncion<Rango, ReporteD
       revision,
       avisos: [...reporte.avisos, ...avisos, ...avisosDeLaRevision(revision, conLibro)],
       ...guardado,
+      ...(await leerElControlDelGuardado(this.dependencias.guardado, rango)),
       depositosPorRevisar: (await this.dependencias.efectivo.depositosPorRevisar(rango)).map(depositoPorRevisarDto),
     };
   }

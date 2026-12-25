@@ -8519,3 +8519,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`herramientas/probar-en-fecha.sh`). Cliente en verde; en el servidor, 29 archivos daban por hecho que todo ocurría en 2026
   y se corrigieron sin aflojar lo que comprueban. El sistema no tuvo fallas por la fecha. Pendientes en
   `docs/modulos/lista-primer-cliente-finca.md`, Tanda 0.
+- **2026-12-24 — CXC-DG-C corta, servidor de los commits 5 y 6.** Los papeles que llegan después de un conteo ajustado
+  entran con un aviso o se rechazan; quien solo cuenta no ve lo contado por otros; y «Cobrado sin caja ni banco» trae
+  salidas, conteos, ajustes (con los hechos por una sola persona) y lo anotado después de un ajuste, también en Excel.
+  Faltan las pantallas y el pago de Planilla (commit 3):
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §24 y §25.
+- **2026-12-24 — CXC-DG-C corta, pantallas.** «Dinero guardado» en Ventas y cobros: anotar y anular salidas, contar a
+  ciegas, explicar la diferencia y anular el ajuste; el reporte «Cobrado sin caja ni banco» muestra las secciones nuevas.
+  La lista de conceptos de gasto se siembra también para quien no lleva caja. Falta la opción en Planilla (commit 3).
+  Detalle en `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §26.

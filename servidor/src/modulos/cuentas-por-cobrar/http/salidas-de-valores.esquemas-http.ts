@@ -31,5 +31,5 @@ export const esquemaDarSalida = z.object({
 });
 export type DarSalidaSolicitado = z.infer<typeof esquemaDarSalida>;
 
-export const esquemaAnularSalida = z.object({ motivo: z.string().trim().min(1).max(300) });
+export const esquemaAnularSalida = z.object({ motivo: textoQueLaBaseGuarda(300).min(1, 'Escriba el motivo.') });
 export type AnularSalidaSolicitado = z.infer<typeof esquemaAnularSalida>;

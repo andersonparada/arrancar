@@ -78,8 +78,10 @@ async function auditarCambioFiscal({ auditoria }: DependenciasDeVentas, { revisa
 }
 
 async function auditarCobroDirecto({ auditoria }: DependenciasDeVentas, { revisada }: EntregaHecha) {
-  const { pedido, cobroDirecto } = revisada;
-  if (!cobroDirecto) return;
+  const { pedido } = revisada;
+  if (!revisada.cobroDirecto) return;
+  // Los avisos son para quien vende, no parte del rastro.
+  const { avisos: _, ...cobroDirecto } = revisada.cobroDirecto;
   await auditoria.registrar({
     recurso: RECURSO_DE_VENTAS,
     registroId: pedido.id,

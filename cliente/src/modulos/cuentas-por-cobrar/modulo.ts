@@ -1,6 +1,7 @@
 import { FileClock, ShoppingCart, Wallet } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { CONFIGURACION_DE_VENTAS } from './configuracion-del-modulo';
+import { ENTRADAS_DEL_DINERO_GUARDADO, RUTAS_DEL_DINERO_GUARDADO } from './dinero-guardado-del-modulo';
 import { CON_CAJA } from './requisitos-de-la-caja';
 import { ENTRADAS_DE_BANDEJAS, RUTAS_DE_BANDEJAS } from './rutas-de-bandejas';
 import { entradasDeCastigos, rutasDeCastigos } from './castigos-del-modulo';
@@ -36,6 +37,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
     ...RUTAS_DE_CAJAS,
     ...RUTAS_DE_TURNOS,
     ...rutasDeCobros,
+    ...RUTAS_DEL_DINERO_GUARDADO,
     ...RUTAS_DE_PAGOS_EN_CAJA,
     ...rutasDeAplicaciones,
     ...rutasDeSaldos,
@@ -99,6 +101,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
         },
         ...ENTRADAS_DE_PAGOS_EN_CAJA,
         ...entradasDeCobros,
+        ...ENTRADAS_DEL_DINERO_GUARDADO,
         ...entradasDeAplicaciones,
         ...entradasDeSaldos,
         ...entradasDeCastigos,
