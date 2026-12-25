@@ -21,6 +21,8 @@ export interface DatosDelDocumentoRegistrado {
   tieneVentaDeActivo?: boolean;
   /** Cómo se liquidó un documento sin destino; vacío si va a la cartera. */
   liquidacion: LiquidacionEnEvento[];
+  /** Lo que suman las retenciones que nacieron con el documento. */
+  retencionesCentavos: number;
 }
 
 /** Un documento quedó registrado en el libro de ventas (lo escucha Contabilidad, cuando exista). Se publica tras confirmar. */

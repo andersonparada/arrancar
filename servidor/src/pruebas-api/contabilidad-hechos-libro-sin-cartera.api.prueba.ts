@@ -49,6 +49,12 @@ describe('la factura del Libro de ventas sin cartera', () => {
     ]);
   });
 
+  it('escrita a mano en pantalla, sin decir cómo se cobró, también carga Clientes', async () => {
+    const lineas = await lineasDe({ liquidacion: undefined });
+
+    expect(lineas[0]).toEqual([cuentas.clientes, '1120.00', '0.00', e.terceroId]);
+  });
+
   it('la de consumidor final deja Clientes sin tercero', async () => {
     const lineas = await lineasDe({ clienteId: null });
 

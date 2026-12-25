@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import TablaDesplazable from '@/modulos/core/componentes/TablaDesplazable.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { LineaDePartida } from '../servicios/partidas.api';
 
-/** Las líneas de la partida ya hecha: cuenta, detalle y montos. La tabla se desliza sola en celulares angostos. */
+/** Las líneas de la partida ya hecha: cuenta, detalle y montos. En celulares angostos la tabla se desliza y lo dice. */
 defineProps<{ lineas: LineaDePartida[]; totalDebe: string; totalHaber: string }>();
 const monto = (valor: string): string => (Number(valor) ? formatearMonto(valor) : '');
 const deQuien = ({ terceroNombre, referenciaReservada }: LineaDePartida): string | null =>
@@ -10,7 +11,7 @@ const deQuien = ({ terceroNombre, referenciaReservada }: LineaDePartida): string
 </script>
 
 <template>
-  <div class="overflow-x-auto rounded-xl ring-1 ring-tierra-200 dark:ring-tierra-700">
+  <TablaDesplazable etiqueta="Líneas de la partida">
     <table class="w-full text-sm">
       <caption class="sr-only">
         Líneas de la partida
@@ -44,5 +45,5 @@ const deQuien = ({ terceroNombre, referenciaReservada }: LineaDePartida): string
         </tr>
       </tfoot>
     </table>
-  </div>
+  </TablaDesplazable>
 </template>

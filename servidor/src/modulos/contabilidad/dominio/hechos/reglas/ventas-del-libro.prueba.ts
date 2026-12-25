@@ -70,14 +70,36 @@ describe('el documento del Libro de ventas en la contabilidad', () => {
     ['en efectivo', sinCartera(['valores_por_depositar', 1_120_000])],
     ['con tarjeta en parte', sinCartera(['contado_banco', 1_000_000], ['tarjeta_por_liquidar', 120_000])],
     ['sin contraprestación', sinCartera(['sin_contraprestacion', 1_120_000])],
-    ['con una retención', sinCartera(['por_cobrar_sin_cartera', 1_100_000])],
-    ['sin liquidar', { destino: null }],
+    ['liquidado a medias', sinCartera(['por_cobrar_sin_cartera', 1_100_000])],
     ['en dólares', { moneda: 'USD' }],
     ['de un activo fijo', { tieneVentaDeActivo: true }],
     ['factura especial', { tipo: 'factura_especial_recibida' }],
     ['con otros montos', { totalCentavos: 1_130_000 }],
   ])('queda a la vista si es un documento %s', (_caso, cambios) => {
     expect(planear(cambios).tipo).toBe('sin_regla');
+  });
+
+  it('sin cartera y sin decir cómo se cobró, va entero a Clientes', () => {
+    expect(montos(planear({ destino: null }))).toEqual(montos(planear()));
+  });
+
+  it.each([
+    ['sin liquidar', { destino: null }],
+    ['liquidado en parte', sinCartera(['por_cobrar_sin_cartera', 1_100_000])],
+  ])('con retención (%s) queda a la vista y dice que es por la retención', (_caso, cambios) => {
+    const plan = planear({ ...cambios, retencionesCentavos: 20_000 });
+
+    expect(plan).toMatchObject({ tipo: 'sin_regla', detalle: expect.stringContaining('lleva una retención') });
+  });
+
+  it.each([
+    ['liquidado a medias', sinCartera(['por_cobrar_sin_cartera', 1_100_000]), 'no suma el total'],
+    ['un recibo', { destino: null, tipo: 'recibo' }, 'El recibo todavía no'],
+  ])('sin retención, %s no la menciona', (_caso, cambios, motivo) => {
+    const plan = planear(cambios);
+
+    expect(plan).toMatchObject({ detalle: expect.stringContaining(motivo) });
+    expect(plan).toMatchObject({ detalle: expect.not.stringContaining('retención') });
   });
 
   it('la venta de un activo fijo pide pasar el saldo a Clientes, no repetir la partida', () => {

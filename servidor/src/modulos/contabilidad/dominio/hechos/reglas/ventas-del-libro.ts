@@ -33,14 +33,30 @@ const A_CLIENTES: readonly string[] = [
   'devuelto_banco',
 ];
 
-/** Un documento sin destino se asienta si todo lo liquidado pasa por Clientes y suma su total. */
-function porQueNoPasaPorClientes({ destino, liquidacion = [], totalCentavos }: Registrado): string | null {
-  if (destino === 'cuentas-por-cobrar') return null;
-  if (!liquidacion.every(({ clase }) => A_CLIENTES.includes(clase))) {
-    return 'El documento se liquidó de una forma que todavía no se registra sola.';
-  }
+const SIN_ASENTAR_SOLO = {
+  forma: 'El documento se liquidó de una forma que todavía no se registra sola.',
+  recibo: 'El recibo todavía no se registra solo.',
+  retencion: 'El documento lleva una retención, y con ella todavía no se registra solo.',
+  incompleto: 'Lo liquidado no suma el total del documento.',
+};
+
+/** Lo que va entero a Clientes cuadra: sin retención, y lo liquidado (si algo se dijo) suma el total. */
+function porQueNoCuadraConElTotal({ liquidacion = [], totalCentavos, retencionesCentavos = 0 }: Registrado) {
+  if (retencionesCentavos > 0) return SIN_ASENTAR_SOLO.retencion;
   const liquidado = liquidacion.reduce((total, { montoCentavos }) => total + montoCentavos, 0);
-  return liquidado === totalCentavos ? null : 'Lo liquidado no suma el total del documento (lleva una retención).';
+  return liquidacion.length === 0 || liquidado === totalCentavos ? null : SIN_ASENTAR_SOLO.incompleto;
+}
+
+/**
+ * Un documento sin destino se asienta contra Clientes si todo lo liquidado pasa por allí y suma su total. Sin nada
+ * liquidado (nadie preguntó cómo se cobró: no hay cartera) va entero, salvo que lleve retención.
+ */
+function porQueNoPasaPorClientes(datos: Registrado): string | null {
+  const { destino, liquidacion = [], tipo } = datos;
+  if (destino === 'cuentas-por-cobrar') return null;
+  if (tipo === 'recibo') return SIN_ASENTAR_SOLO.recibo;
+  if (!liquidacion.every(({ clase }) => A_CLIENTES.includes(clase))) return SIN_ASENTAR_SOLO.forma;
+  return porQueNoCuadraConElTotal(datos);
 }
 
 /** La venta del activo la asienta su propio registro: repetir aquí la partida duplicaría la venta. */

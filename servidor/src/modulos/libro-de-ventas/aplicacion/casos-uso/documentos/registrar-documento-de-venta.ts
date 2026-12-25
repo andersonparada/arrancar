@@ -110,7 +110,7 @@ export class RegistrarDocumentoDeVenta {
       ...avisosDeLasNotas,
       ...avisosDelDestino,
     ];
-    const evento = paraElEvento(documento, { liquidaciones, tieneVentaDeActivo: contexto.tieneVentaDeActivo });
+    const evento = paraElEvento(documento, { ...contexto, ...retenciones, liquidaciones });
     return { evento, salida: { documento: guardado!.ficha, avisos } };
   }
 

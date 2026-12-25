@@ -267,8 +267,10 @@ declare module '../eventos/bus-eventos.js' {
       lineas: LineaDeVentaRegistrada[];
       /** Lleva la venta de un activo fijo, que asienta Activos fijos; los eventos viejos no lo dicen. */
       tieneVentaDeActivo?: boolean;
-      /** Cómo se liquidó un documento sin destino; vacío si va a la cartera. */
+      /** Cómo se liquidó un documento sin destino; vacío si va a la cartera o si nadie dijo cómo se cobró. */
       liquidacion: LiquidacionEnEvento[];
+      /** Lo que suman las retenciones que nacieron con el documento; los eventos viejos no lo dicen. */
+      retencionesCentavos?: number;
     };
     'libro-de-ventas.documento_anulado': {
       documentoId: string;

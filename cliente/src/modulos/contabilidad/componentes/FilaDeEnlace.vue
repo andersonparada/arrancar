@@ -31,7 +31,7 @@ const opciones = computed(() => {
 
 <template>
   <li
-    class="grid gap-2 py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] sm:items-end sm:gap-4"
+    class="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] sm:items-end sm:gap-4"
     :class="fila.falta ? 'border-l-4 border-trigo-500 bg-trigo-300/10 pl-3' : ''"
   >
     <div class="min-w-0">
@@ -41,6 +41,7 @@ const opciones = computed(() => {
       <p v-for="nota in notas" :key="nota" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">{{ nota }}</p>
     </div>
     <CampoSelector
+      class="min-w-0"
       :model-value="fila.enlace?.cuentaId ?? null"
       :etiqueta="`Cuenta para ${fila.nombre}`"
       ocultar-etiqueta
@@ -51,6 +52,7 @@ const opciones = computed(() => {
     />
     <BotonBase
       v-if="puedeEditar && fila.enlace"
+      class="justify-self-end"
       variante="fantasma"
       pequeno
       :icono="X"

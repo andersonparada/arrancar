@@ -64,16 +64,20 @@ const lineaDelEvento = (linea: DocumentoDeVenta['lineas'][number]) => ({
   ivaCentavos: linea.iva,
 });
 
+/** Lo que nació con el documento, para contarlo en su evento. */
+interface LoQueNacioConElDocumento {
+  liquidaciones: readonly LiquidacionDeDocumento[];
+  tieneVentaDeActivo: boolean;
+  retenciones: ReadonlyArray<{ monto: number }>;
+}
+
 /**
- * Lo que cuenta el evento de que el documento quedó registrado: líneas con su concepto, clase fiscal, base e IVA, y
- * cómo se liquidó si no va a la cartera (§24.8-B).
+ * Lo que cuenta el evento de que el documento quedó registrado: líneas con su concepto, clase fiscal, base e IVA, cómo
+ * se liquidó si no va a la cartera (§24.8-B) y cuánto suman sus retenciones.
  */
 export function paraElEvento(
   documento: DocumentoDeVenta,
-  {
-    liquidaciones,
-    tieneVentaDeActivo,
-  }: { liquidaciones: readonly LiquidacionDeDocumento[]; tieneVentaDeActivo: boolean },
+  { liquidaciones, tieneVentaDeActivo, retenciones }: LoQueNacioConElDocumento,
 ): DatosDelDocumentoRegistrado {
   return {
     tieneVentaDeActivo,
@@ -88,5 +92,6 @@ export function paraElEvento(
     destino: documento.destino,
     lineas: documento.lineas.map(lineaDelEvento),
     liquidacion: paraLosEventos(liquidaciones),
+    retencionesCentavos: retenciones.reduce((suma, { monto }) => suma + monto, 0),
   };
 }
