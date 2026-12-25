@@ -1,0 +1,4 @@
+-- PL-11c, el resto (diseno-dia-de-la-cuadrilla.md §19.23): lo que una planilla carga a una siembra ya cerrada queda marcado
+-- como variación y no entra a su auxiliar. Lo ya guardado entró a siembras abiertas.
+ALTER TABLE "cultivos"."costos_de_planilla" ADD COLUMN "tratamiento" text DEFAULT 'al_ciclo' NOT NULL;--> statement-breakpoint
+ALTER TABLE "cultivos"."costos_de_planilla" ADD CONSTRAINT "costos_de_planilla_tratamiento_valido" CHECK ("cultivos"."costos_de_planilla"."tratamiento" = 'al_ciclo' or ("cultivos"."costos_de_planilla"."tratamiento" = 'a_variacion' and "cultivos"."costos_de_planilla"."ciclo_id" is not null));

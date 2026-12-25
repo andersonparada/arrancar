@@ -3,7 +3,7 @@ import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type * as puertos from '../../aplicacion/puertos/labores-del-dia.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
-import { ciclosAbiertosDe } from './ciclos-para-labores.drizzle.js';
+import { ciclosParaLaFecha } from './ciclos-para-labores.drizzle.js';
 import { ciclos } from './ciclos.tablas.js';
 import { labores } from './labores.tablas.js';
 import { tiposDeLabor } from './tipos-de-labor.tablas.js';
@@ -11,8 +11,8 @@ import { trabajadoresDeLabor } from './trabajadores-de-labor.tablas.js';
 
 /** Las labores de origen `planilla`: se escriben con la seguridad por fila de quien anota el día. */
 export class LaboresDelDiaDrizzle implements puertos.LaboresDelDia {
-  ciclosAbiertos(localidadId: string): Promise<puertos.CicloAbiertoDeLaFinca[]> {
-    return ciclosAbiertosDe(localidadId);
+  ciclosParaLaFecha(localidadId: string, fecha: string): Promise<puertos.CicloAbiertoDeLaFinca[]> {
+    return ciclosParaLaFecha(localidadId, fecha);
   }
 
   async tomarCiclo(cicloId: string): Promise<{ nombre: string; fechaDeCierre: string | null } | null> {

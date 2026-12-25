@@ -39,6 +39,8 @@ const columnas = {
   cargas: dinero(),
   sinIgss: dinero(),
   liberaciones: dinero(),
+  /** `a_variacion`: la siembra ya estaba cerrada, así que no entró a su auxiliar. */
+  tratamiento: text().$type<'al_ciclo' | 'a_variacion'>().notNull().default('al_ciclo'),
   ...marcasDeTiempo,
   ...autoria,
 };
@@ -71,6 +73,10 @@ const llaves = (t: Columnas) => [
 const reglas = (t: Columnas) => [
   check('costos_de_planilla_tipo_valido', sql`${t.tipo} in ('cargo', 'reversa')`),
   check('costos_de_planilla_siembra_completa', sql`(${t.cicloId} is null) = (${t.laborId} is null)`),
+  check(
+    'costos_de_planilla_tratamiento_valido',
+    sql`${t.tratamiento} = 'al_ciclo' or (${t.tratamiento} = 'a_variacion' and ${t.cicloId} is not null)`,
+  ),
   check('costos_de_planilla_hecho_no_posterior', sql`${t.fechaDelHecho} <= ${t.fecha}`),
   uniqueIndex('costos_de_planilla_unico').on(
     t.planillaId,
@@ -86,6 +92,7 @@ const reglas = (t: Columnas) => [
 /**
  * Lo que cada planilla aprobada cargó a las siembras, por tarjeta del día (`diseno-dia-de-la-cuadrilla.md` §13). Sin
  * siembra ni labor es trabajo común del campo (la bolsa de la finca). Solo se agrega: anular agrega la fila `reversa`.
+ * Lo que llega con la siembra ya cerrada va a variación y vuelve a su auxiliar si se reabre.
  */
 export const costosDePlanilla = esquemaCultivos.table('costos_de_planilla', columnas, (t) => [
   ...llaves(t),

@@ -6,6 +6,7 @@ import type { Ciclo } from '../../../dominio/ciclo.js';
 import type { CierreDeCicloDto, VistaDeCierres } from '../../dto/cierre.dto.js';
 import type { ReferenciasDeAplicaciones } from '../../puertos/aplicaciones.js';
 import type { FechasAbiertas } from '../../puertos/asignaciones.js';
+import type { CostosDePlanilla } from '../../puertos/costos-de-planilla.js';
 import type { DevolucionesDeVariacion } from '../../puertos/devoluciones-de-variacion.js';
 import type {
   ConfiguracionDeCierre,
@@ -50,6 +51,7 @@ export interface DependenciasDeCierres {
   manoDeObra: ManoDeObraDePlanilla;
   /** Lo que la reapertura trae de vuelta de la variación de producción. */
   devoluciones: DevolucionesDeVariacion;
+  costosDePlanilla: CostosDePlanilla;
   /** El tipo de inventario de cada insumo, para anunciar lo devuelto. */
   referencias: Pick<ReferenciasDeAplicaciones, 'insumos'>;
 }

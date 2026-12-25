@@ -1,4 +1,4 @@
-import { asc, eq, inArray, and } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, or } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { parcelas } from '../../../parcelas/infraestructura/persistencia/parcelas.tablas.js';
 import type { CicloAbiertoDeLaFinca } from '../../aplicacion/puertos/labores-del-dia.js';
@@ -22,8 +22,15 @@ async function parcelasDe(cicloIds: string[]) {
     .orderBy(asc(parcelas.codigo));
 }
 
-/** Las siembras abiertas de una finca, con sus lotes; la RLS deja solo las que el usuario ve. */
-export async function ciclosAbiertosDe(localidadId: string): Promise<CicloAbiertoDeLaFinca[]> {
+/** Abiertas, o cerradas en esa fecha o después: su trabajo de antes del cierre todavía se anota. */
+const admiteElTrabajoDel = (fecha: string) =>
+  or(
+    inArray(ciclos.estado, ['planificado', 'en_curso']),
+    and(eq(ciclos.estado, 'cerrado'), gte(ciclos.fechaDeCierre, fecha)),
+  );
+
+/** Las siembras de una finca donde se anota el trabajo de una fecha, con sus lotes; la RLS deja las que el usuario ve. */
+export async function ciclosParaLaFecha(localidadId: string, fecha: string): Promise<CicloAbiertoDeLaFinca[]> {
   const filas = await transaccionEnCurso()
     .select({
       cicloId: ciclos.id,
@@ -31,10 +38,11 @@ export async function ciclosAbiertosDe(localidadId: string): Promise<CicloAbiert
       nombre: ciclos.nombre,
       cultivo: cultivos.nombre,
       siembraPlaneada: ciclos.fechaDeSiembraPlaneada,
+      cerradaEl: ciclos.fechaDeCierre,
     })
     .from(ciclos)
     .innerJoin(cultivos, eq(cultivos.id, ciclos.cultivoId))
-    .where(and(eq(ciclos.localidadId, localidadId), inArray(ciclos.estado, ['planificado', 'en_curso'])))
+    .where(and(eq(ciclos.localidadId, localidadId), admiteElTrabajoDel(fecha)))
     .orderBy(asc(ciclos.nombre), asc(ciclos.codigo));
   const lotes = await parcelasDe(filas.map(({ cicloId }) => cicloId));
   return filas.map((ciclo) => ({

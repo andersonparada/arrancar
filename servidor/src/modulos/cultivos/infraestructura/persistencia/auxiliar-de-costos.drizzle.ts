@@ -72,9 +72,11 @@ export class AuxiliarDeCostosDrizzle implements AuxiliarDeCostos {
       .filter(({ fila }) => fila.origen === 'traslado_entre_ciclos')
       .map(({ fila }) => fila.origenId);
     const traslados = await trasladosDelCiclo(cicloId, idsDeTraslado);
+    const enVariacion = await manoDeObraEnVariacion(cicloId);
     return {
       cicloId,
       ...cifrasDelCiclo(filas.map((f) => f.fila)),
+      ...(enVariacion === 0 ? {} : { manoDeObraEnVariacion: deCentavos(enVariacion) }),
       filas: juntarLaPlanilla(
         filas.map(({ fila, rubroNombre }) => aDto(fila, rubroNombre, traslados.get(fila.origenId) ?? null)),
         await planillasDelCiclo(cicloId),
@@ -102,6 +104,16 @@ async function planillasDelCiclo(cicloId: string): Promise<Map<string, string>> 
     .from(costosDePlanilla)
     .where(eq(costosDePlanilla.cicloId, cicloId));
   return new Map(filas.map(({ id, planillaId }) => [id, planillaId]));
+}
+
+/** Lo que las planillas cargaron a la siembra (con sus reversas) menos lo que de eso está en su auxiliar. */
+async function manoDeObraEnVariacion(cicloId: string): Promise<number> {
+  const { rows } = await transaccionEnCurso().execute<{ total: string }>(sql`
+    select (coalesce((select sum(case when p.tipo = 'reversa' then -1 else 1 end * (p.salarial + p.cargas - p.liberaciones))
+                        from cultivos.costos_de_planilla p where p.ciclo_id = ${cicloId}::uuid), 0)
+          - coalesce((select sum(k.monto) from cultivos.costos_del_ciclo k
+                       where k.ciclo_id = ${cicloId}::uuid and k.origen = 'planilla'), 0))::numeric(14,2)::text as total`);
+  return aCentavos(rows[0]!.total);
 }
 
 /** El costo real: la suma de las filas de cargo (con sus reversas), sin cosecha, pérdida ni traslado (§3.5). */

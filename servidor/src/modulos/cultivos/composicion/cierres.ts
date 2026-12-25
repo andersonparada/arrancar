@@ -27,6 +27,7 @@ import { RepartosSinElCicloDrizzle } from '../infraestructura/persistencia/repar
 import { ConsultasPlantacionesDrizzle } from '../infraestructura/persistencia/consultas-plantaciones.drizzle.js';
 import { RepositorioPlantacionesDrizzle } from '../infraestructura/persistencia/repositorio-plantaciones.drizzle.js';
 import { RepositorioCiclosDrizzle } from '../infraestructura/persistencia/repositorio-ciclos.drizzle.js';
+import { CostosDePlanillaDrizzle } from '../infraestructura/persistencia/costos-de-planilla.drizzle.js';
 import { DevolucionesDeVariacionDrizzle } from '../infraestructura/persistencia/devoluciones-de-variacion.drizzle.js';
 import { ReferenciasDeAplicacionesDrizzle } from '../infraestructura/persistencia/referencias-de-aplicaciones.drizzle.js';
 import { RepositorioDeCierresDrizzle } from '../infraestructura/persistencia/repositorio-de-cierres.drizzle.js';
@@ -72,6 +73,7 @@ function dependenciasDeCierres(): DependenciasDeCierres {
     reapertura: comprobadorDeReapertura(),
     repartos: new RepartosSinElCicloDrizzle(),
     devoluciones: new DevolucionesDeVariacionDrizzle(),
+    costosDePlanilla: new CostosDePlanillaDrizzle(),
     referencias: new ReferenciasDeAplicacionesDrizzle(),
   };
 }

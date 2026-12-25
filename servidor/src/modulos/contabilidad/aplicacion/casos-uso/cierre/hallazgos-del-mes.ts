@@ -149,7 +149,10 @@ export function hallazgosDePendientes(respuestas: ReadonlyArray<{ nombre: string
 export function hallazgosDeAvisos(avisos: readonly AvisoDeCierreDeModulo[]): HallazgoDeCierre[] {
   return avisos
     .filter(({ cantidad }) => cantidad > 0)
-    .map(({ codigo, etiqueta, cantidad }) => ({ codigo, nivel: 'aviso', mensaje: `${etiqueta}: ${cantidad}` }));
+    .map(({ codigo, etiqueta, cantidad, montoCentavos }) => {
+      const monto = montoCentavos === null ? '' : ` (estimado ${montoEnTexto(montoCentavos)})`;
+      return { codigo, nivel: 'aviso', mensaje: `${etiqueta}: ${cantidad}${monto}` };
+    });
 }
 
 /** C. Trib. art. 94 num. 4 (P-5): solo aviso; es responsabilidad de la empresa. */

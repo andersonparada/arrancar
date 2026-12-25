@@ -12,6 +12,7 @@ import { ManoDeObraEnMediador } from '../infraestructura/mano-de-obra-en-mediado
 import { ActivosExistentesDrizzle } from '../infraestructura/persistencia/activos-existentes.drizzle.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { ConsultasParaCerrarDrizzle } from '../infraestructura/persistencia/consultas-para-cerrar.drizzle.js';
+import { CostosDePlanillaDrizzle } from '../infraestructura/persistencia/costos-de-planilla.drizzle.js';
 import { DevolucionesDeVariacionDrizzle } from '../infraestructura/persistencia/devoluciones-de-variacion.drizzle.js';
 import { ReferenciasDeAplicacionesDrizzle } from '../infraestructura/persistencia/referencias-de-aplicaciones.drizzle.js';
 import { ConsultasPlantacionesDrizzle } from '../infraestructura/persistencia/consultas-plantaciones.drizzle.js';
@@ -37,6 +38,7 @@ function dependenciasDeProduccion(): DependenciasDeProduccion {
     activosExistentes: new ActivosExistentesDrizzle(),
     repartos: new RepartosSinElCicloDrizzle(),
     devoluciones: new DevolucionesDeVariacionDrizzle(),
+    costosDePlanilla: new CostosDePlanillaDrizzle(),
     referencias: new ReferenciasDeAplicacionesDrizzle(),
   };
 }

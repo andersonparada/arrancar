@@ -22,6 +22,7 @@ export interface AvisoDeCierre {
     | 'cuenta_de_la_renta'
     | 'repartos_sin_la_plantacion'
     | 'variacion_devuelta_al_ciclo'
+    | 'mano_de_obra_devuelta_al_ciclo'
     | 'falta_la_mano_de_obra'
     | 'cosechas_tras_cierre_fuera_del_costo';
   mensaje: string;

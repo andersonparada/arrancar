@@ -163,6 +163,8 @@ export interface CostosDelAuxiliarDto {
   pasoABodega: string;
   /** La suma de todas las filas: lo que todavía carga la siembra. */
   quedaEnElCiclo: string;
+  /** Mano de obra de planillas que llegó con el ciclo cerrado y está en variación; solo si la hay. */
+  manoDeObraEnVariacion?: string;
   filas: CostoDelCicloDto[];
 }
 

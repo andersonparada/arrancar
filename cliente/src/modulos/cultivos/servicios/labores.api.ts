@@ -131,6 +131,8 @@ export interface CostosDelCiclo {
   /** Lo que las cosechas llevaron a la bodega y lo que todavía carga la siembra. */
   pasoABodega: string;
   quedaEnElCiclo: string;
+  /** Mano de obra de planillas que llegó con la siembra cerrada; ausente si no hay. */
+  manoDeObraEnVariacion?: string;
   filas: CostoDelCiclo[];
   /** Solo para quien ve los contratos de Parcelas. */
   avisos?: AvisoDeCostos[];

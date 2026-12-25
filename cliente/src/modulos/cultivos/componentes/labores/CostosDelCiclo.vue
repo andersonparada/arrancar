@@ -3,7 +3,7 @@ import { Coins } from 'lucide-vue-next';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { nombreDeOrigen } from '../../composables/labores/costos-del-ciclo';
+import { nombreDeOrigen, textoDeLaVariacion } from '../../composables/labores/costos-del-ciclo';
 import type { usarCostosDelCiclo } from '../../composables/labores/usar-costos-del-ciclo';
 import AvisosDelCosto from './AvisosDelCosto.vue';
 import CifrasDeLoGastado from './CifrasDeLoGastado.vue';
@@ -24,12 +24,15 @@ const { visibles, cuantosOcultos } = props.auxiliar.avisos;
   />
   <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
   <EstadoVacio
-    v-else-if="!costos.filas.length && !costos.manoDeObraEstimada"
+    v-else-if="!costos.filas.length && !costos.manoDeObraEstimada && !costos.manoDeObraEnVariacion"
     :icono="Coins"
     titulo="Todavía no hay costos"
     descripcion="Cada labor con jornales que se registre en este ciclo suma aquí su costo."
   />
   <div v-else class="space-y-4">
+    <p v-if="costos.manoDeObraEnVariacion" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10">
+      {{ textoDeLaVariacion(costos.manoDeObraEnVariacion) }}
+    </p>
     <CostoConLoEstimado v-if="costos.manoDeObraEstimada" :costos="costos" :estimada="costos.manoDeObraEstimada" />
     <TarjetaBase v-if="costos.filas.length">
       <!-- Con lo estimado arriba, la cifra ya está dicha: aquí solo de dónde sale. -->

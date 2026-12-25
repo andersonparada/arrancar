@@ -7,7 +7,7 @@ import { laborDeLaPlanillaNoVisible } from '../../../dominio/errores-de-labores-
 import { CostoDePlanillaAsignado } from '../../../dominio/eventos.js';
 import type { CostoDePlanillaNuevo, LaborConCosto } from '../../puertos/costos-de-planilla.js';
 import { lineasDe } from './lineas-del-evento.js';
-import { siembrasAbiertas, type DependenciasDelCostoDePlanilla } from './dependencias.js';
+import { siembrasTomadas, type DependenciasDelCostoDePlanilla } from './dependencias.js';
 
 interface Cargo {
   costo: CostoDePlanillaNuevo;
@@ -19,17 +19,23 @@ export class AsignarCostoDePlanilla {
 
   /**
    * Carga a cada siembra lo que Contabilidad asentó como mano de obra suya al aprobar la planilla; lo del trabajo común
-   * del campo va a la bolsa de su finca. Corre en la transacción de la aprobación.
-   * @throws LaborDelDiaRechazada si una siembra está cerrada o no se encuentra la labor de una tarjeta.
+   * del campo va a la bolsa de su finca. Lo de una siembra ya cerrada queda en variación: no entra a su auxiliar ni
+   * cambia lo que ya se cosechó. Corre en la transacción de la aprobación.
+   * @throws LaborDelDiaRechazada si no se encuentra la labor de una tarjeta.
    */
-  async ejecutar(operador: Operador, orden: contrato.OrdenDeCostoDePlanilla): Promise<{ asignadas: number }> {
+  async ejecutar(
+    operador: Operador,
+    orden: contrato.OrdenDeCostoDePlanilla,
+  ): Promise<{ asignadas: number; siembrasCerradas: string[] }> {
     const cargos = await this.cargosDe(operador, orden);
     const enSiembras = cargos.flatMap(({ labor }) => labor?.cicloId ?? []);
-    const ciclos = await siembrasAbiertas(this.dependencias.ciclos, enSiembras, 'aprobar');
+    const ciclos = await siembrasTomadas(this.dependencias.ciclos, enSiembras);
     await this.bloquearLasBolsas(cargos);
-    for (const cargo of cargos) await this.guardar(cargo, ciclos);
-    await this.publicar(operador, orden, lineasDe(cargos, ciclos));
-    return { asignadas: cargos.length };
+    const tratados = cargos.map((cargo) => conTratamiento(cargo, ciclos));
+    for (const cargo of tratados) await this.guardar(cargo, ciclos);
+    await this.publicar(operador, orden, lineasDe(tratados, ciclos));
+    const cerradas = [...ciclos.values()].filter((ciclo) => !ciclo.estaAbierto());
+    return { asignadas: cargos.length, siembrasCerradas: cerradas.map((ciclo) => ciclo.instantanea().nombre) };
   }
 
   private async cargosDe(operador: Operador, orden: contrato.OrdenDeCostoDePlanilla): Promise<Cargo[]> {
@@ -53,7 +59,7 @@ export class AsignarCostoDePlanilla {
   private async guardar({ costo, labor }: Cargo, ciclos: Map<string, Ciclo>): Promise<void> {
     const origenId = await this.dependencias.costos.agregar(costo);
     const montoCentavos = netoDe(costo);
-    if (!labor || montoCentavos === 0) return;
+    if (!labor || montoCentavos === 0 || costo.tratamiento === 'a_variacion') return;
     const ciclo = ciclos.get(labor.cicloId)!;
     const { empresaId, localidadId, fecha, fechaDelHecho } = costo;
     const { cicloId, rubroId, parcelaId } = labor;
@@ -71,6 +77,12 @@ export class AsignarCostoDePlanilla {
     const datos = { empresaId: operador.empresaId, planillaId, fecha, lineas };
     await this.dependencias.publicadorDeEventos.publicar([new CostoDePlanillaAsignado(datos)]);
   }
+}
+
+/** Lo de una siembra que ya no está abierta va a variación; lo común, siempre a la bolsa. */
+function conTratamiento({ costo, labor }: Cargo, ciclos: Map<string, Ciclo>): Cargo {
+  const cerrada = labor !== null && !ciclos.get(labor.cicloId)!.estaAbierto();
+  return { labor, costo: cerrada ? { ...costo, tratamiento: 'a_variacion' } : costo };
 }
 
 /** Sin labores es trabajo común: entero a la bolsa. */
@@ -99,6 +111,7 @@ function filaDe(
     laborDelDiaId: tarjeta.laborDelDiaId,
     planillaId: orden.planillaId,
     tipo: 'cargo',
+    tratamiento: 'al_ciclo',
     fechaDelHecho,
     fecha: orden.fecha,
     salarialCentavos,

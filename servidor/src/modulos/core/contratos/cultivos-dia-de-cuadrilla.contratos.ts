@@ -22,6 +22,8 @@ export interface SiembraParaLabores {
   cultivo: string;
   /** Cómo se lee la labor hecha en toda la siembra. */
   texto: string;
+  /** Solo si ya está cerrada: admite el trabajo de antes de esa fecha, y su costo va a variación. */
+  cerradaEl?: string;
   parcelas: ParcelaParaLabores[];
 }
 
@@ -143,7 +145,11 @@ declare module './mediador.contratos.js' {
       respuesta: { factorDePrestaciones: number };
     };
     'cultivos.lugares_para_labores': { datos: { localidadId: string; fecha: string }; respuesta: LugaresParaLabores };
-    'cultivos.asignar_costo_de_planilla': { datos: OrdenDeCostoDePlanilla; respuesta: { asignadas: number } };
+    'cultivos.asignar_costo_de_planilla': {
+      datos: OrdenDeCostoDePlanilla;
+      /** `siembrasCerradas`: los nombres de las que ya estaban cerradas, cuyo costo quedó en variación. */
+      respuesta: { asignadas: number; siembrasCerradas: string[] };
+    };
     'cultivos.anular_costo_de_planilla': {
       datos: { planillaId: string; fecha: string };
       respuesta: { anuladas: number };

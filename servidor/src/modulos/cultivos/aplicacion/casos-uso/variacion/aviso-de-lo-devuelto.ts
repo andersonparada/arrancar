@@ -3,7 +3,7 @@ import type { AvisoDeCierre } from '../../dto/cierre.dto.js';
 import type { AjusteDevuelto } from '../../puertos/devoluciones-de-variacion.js';
 import type { VariacionDevuelta } from './devolver-la-variacion.js';
 
-type Devuelto = Pick<VariacionDevuelta, 'recalculos' | 'ajustes'>;
+type Devuelto = Pick<VariacionDevuelta, 'recalculos' | 'ajustes'> & Partial<Pick<VariacionDevuelta, 'manoDeObra'>>;
 
 /** Lo que el costo del ciclo cambió: lo que volvió a él menos lo que pasó a los ciclos que salieron de él. */
 function netoDelCiclo({ recalculos, ajustes }: Devuelto, cicloId: string): number {
@@ -52,14 +52,24 @@ function cambioOtroCiclo(ajustes: readonly AjusteDevuelto[], cicloId: string): b
   return ajustes.some((ajuste) => ajuste.tratamiento === 'desde_variacion' && ajuste.cicloNuevoId !== cicloId);
 }
 
+/** La mano de obra de planillas que llegó con el ciclo cerrado y que ahora entra a él. */
+function avisoDeLaManoDeObra({ manoDeObra = [] }: Devuelto, verCostos: boolean): AvisoDeCierre[] {
+  const centavos = manoDeObra.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
+  if (manoDeObra.length === 0 || centavos === 0) return [];
+  const monto = verCostos ? ` (Q ${deCentavos(Math.abs(centavos))}${centavos < 0 ? ' menos' : ''})` : '';
+  const mensaje = `Entró a este ciclo la mano de obra de planillas que llegó mientras estaba cerrado${monto}.`;
+  return [{ codigo: 'mano_de_obra_devuelta_al_ciclo', mensaje }];
+}
+
 /** El aviso de la reapertura; el monto y lo del otro ciclo solo los lee quien ve costos. Nunca bloquea. */
 export function avisoDeLoDevuelto(
   devuelto: Devuelto,
   { cicloId, verCostos }: { cicloId: string; verCostos: boolean },
 ): AvisoDeCierre[] {
   const { recalculos, ajustes } = devuelto;
-  if (recalculos.length + ajustes.length === 0) return [];
+  const deLaPlanilla = avisoDeLaManoDeObra(devuelto, verCostos);
+  if (recalculos.length + ajustes.length === 0) return deLaPlanilla;
   const otro = cambioOtroCiclo(ajustes, cicloId) ? ' También cambió el costo de otro ciclo que salió de este.' : '';
   const mensaje = verCostos ? `${textoDelNeto(devuelto, cicloId)}${otro}` : textoSinMontos(devuelto);
-  return [{ codigo: 'variacion_devuelta_al_ciclo', mensaje }];
+  return [{ codigo: 'variacion_devuelta_al_ciclo', mensaje }, ...deLaPlanilla];
 }

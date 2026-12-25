@@ -16,6 +16,7 @@ export function lineasDe(
         cultivoId: ciclo?.cultivoId ?? null,
         claseDeCiclo: ciclo?.clase ?? null,
         aBolsa: ciclo === null,
+        aVariacion: costo.tratamiento === 'a_variacion',
         montoCentavos: netoDe(costo),
       };
     }),

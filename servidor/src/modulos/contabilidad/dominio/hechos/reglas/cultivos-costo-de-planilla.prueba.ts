@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { EventoParaRegla } from '../plan-de-hecho.js';
-import { ReglaDeCostoDePlanillaAnulado, ReglaDeCostoDePlanillaAsignado } from './cultivos-costo-de-planilla.js';
+import {
+  ReglaDeCostoDePlanillaAnulado,
+  ReglaDeCostoDePlanillaAsignado,
+  ReglaDeCostoDePlanillaReclasificado,
+} from './cultivos-costo-de-planilla.js';
 
 const linea = { localidadId: 'finca', cultivoId: 'maiz', claseDeCiclo: 'anual', aBolsa: false };
 const datos = {
@@ -37,6 +41,36 @@ describe('el costo de una planilla en Contabilidad', () => {
     expect(plan).toMatchObject({
       tipo: 'cancelacion',
       cancelacion: { origen: { modulo: 'cultivos.costos-de-planilla', documentoId: 'p' } },
+    });
+  });
+
+  it('lo de una siembra ya cerrada va a la variación, y al reclasificarlo pasa a en proceso', () => {
+    const tardia = { ...linea, aVariacion: true, montoCentavos: 1000 };
+    const asignado = new ReglaDeCostoDePlanillaAsignado().planear({
+      ...evento('cultivos.costo_de_planilla_asignado'),
+      datos: { ...datos, lineas: [tardia] },
+    });
+    const vuelta = new ReglaDeCostoDePlanillaReclasificado().planear({
+      ...evento('cultivos.costo_de_planilla_reclasificado'),
+      datos: {
+        empresaId: 'e',
+        fecha: '2026-06-01',
+        reclasificacionId: 'r',
+        lineas: [{ ...linea, montoCentavos: 1000 }],
+      },
+    });
+
+    expect(asignado).toMatchObject({
+      partida: { lineas: [{ rol: 'variacion_de_produccion_agricola', debe: 1000 }, { haber: 1000 }] },
+    });
+    expect(vuelta).toMatchObject({
+      partida: {
+        origen: { modulo: 'cultivos.reclasificaciones-de-planilla', documentoId: 'r' },
+        lineas: [
+          { rol: 'cultivos_en_proceso', llave: 'maiz', debe: 1000 },
+          { rol: 'variacion_de_produccion_agricola', haber: 1000 },
+        ],
+      },
     });
   });
 });

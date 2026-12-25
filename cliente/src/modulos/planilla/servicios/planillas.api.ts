@@ -17,6 +17,14 @@ import type { ComputoDeFiniquito } from './planillas-computos.tipos';
 
 export type * from './planillas.tipos';
 
+export interface LaboresSinPlanilla {
+  hasta: string;
+  labores: number;
+  incompletas: number;
+  /** Con las cargas y por confirmar; nulo para quien no ve montos. */
+  estimado: string | null;
+}
+
 /** Lo mínimo de una planilla para elegirla en una lista (lo que usa el reporte). */
 export type PlanillaDeLista = Pick<
   Planilla,
@@ -35,6 +43,11 @@ export class ApiPlanillas {
 
   obtener(id: string) {
     return this.http.obtener<Planilla>(`${RUTA}/${id}`);
+  }
+
+  /** Las labores de meses anteriores que siguen sin planilla aprobada. */
+  laboresSinPlanilla() {
+    return this.http.obtener<LaboresSinPlanilla>('/planilla/labores-sin-planilla');
   }
 
   sugerir(grupoDePagoId: string) {

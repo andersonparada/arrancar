@@ -17,6 +17,7 @@ export const ORIGENES_DE_CULTIVOS = {
   plantaciones: 'cultivos.plantaciones',
   ajustesDeRenta: 'cultivos.ajustes-de-renta',
   costosDePlanilla: 'cultivos.costos-de-planilla',
+  reclasificacionesDePlanilla: 'cultivos.reclasificaciones-de-planilla',
 } as const;
 
 /** A quién se le carga un costo: el ciclo (con su cultivo y su clase) o, si `aBolsa`, la bolsa común de la localidad. */

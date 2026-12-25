@@ -35,9 +35,8 @@ export function partirEntreLabores(importes: ImportesDePlanilla, jornales: reado
 export function lineasDeCostoDePlanilla(partes: readonly LineaDeCostoDePlanilla[]): LineaDeCostoDePlanilla[] {
   const sumadas = new Map<string, LineaDeCostoDePlanilla>();
   for (const parte of partes) {
-    const llave = [parte.localidadId, parte.cultivoId ?? '', parte.claseDeCiclo === 'formacion', parte.aBolsa].join(
-      '|',
-    );
+    const { localidadId, cultivoId, claseDeCiclo, aBolsa, aVariacion } = parte;
+    const llave = [localidadId, cultivoId ?? '', claseDeCiclo === 'formacion', aBolsa, aVariacion === true].join('|');
     const montoCentavos = (sumadas.get(llave)?.montoCentavos ?? 0) + parte.montoCentavos;
     sumadas.set(llave, { ...parte, montoCentavos });
   }

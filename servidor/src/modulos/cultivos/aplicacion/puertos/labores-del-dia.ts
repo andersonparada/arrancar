@@ -12,6 +12,8 @@ export interface CicloAbiertoDeLaFinca {
   nombre: string;
   cultivo: string;
   siembraPlaneada: string;
+  /** Con fecha si ya está cerrada: admite el trabajo de antes de su cierre. */
+  cerradaEl: string | null;
   parcelas: { parcelaId: string; codigo: string; nombre: string; areaM2: string | null }[];
 }
 
@@ -55,7 +57,8 @@ export interface LaborDelDiaGuardada {
 }
 
 export interface LaboresDelDia {
-  ciclosAbiertos(localidadId: string): Promise<CicloAbiertoDeLaFinca[]>;
+  /** Las abiertas y las que se cerraron en esa fecha o después. */
+  ciclosParaLaFecha(localidadId: string, fecha: string): Promise<CicloAbiertoDeLaFinca[]>;
   /** Toma el ciclo: compartido si ya está en curso y en exclusiva solo para ponerlo en curso. */
   tomarCiclo(cicloId: string): Promise<{ nombre: string; fechaDeCierre: string | null } | null>;
   /** Los tipos de labor activos enlazados con esas labores de Planilla. */

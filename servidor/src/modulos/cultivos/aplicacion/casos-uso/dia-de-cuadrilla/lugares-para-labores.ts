@@ -11,12 +11,20 @@ import type { DependenciasDelDia } from './dependencias.js';
 const conPreparacion = (fecha: string) =>
   new Date(Date.parse(fecha) + DIAS_DE_PREPARACION * 86_400_000).toISOString().slice(0, 10);
 
-const siembraDe = ({ cicloId, codigo, nombre, cultivo, parcelas }: CicloAbiertoDeLaFinca): SiembraParaLabores => ({
+const siembraDe = ({
+  cicloId,
+  codigo,
+  nombre,
+  cultivo,
+  parcelas,
+  cerradaEl,
+}: CicloAbiertoDeLaFinca): SiembraParaLabores => ({
   cicloId,
   codigo,
   nombre,
   cultivo,
   texto: textoDelLugar(nombre),
+  ...(cerradaEl ? { cerradaEl } : {}),
   parcelas: parcelas.map(({ parcelaId, ...parcela }) => ({
     id: parcelaId,
     ...parcela,
@@ -36,7 +44,7 @@ export class LugaresDeLasLabores {
     const desde = await jornales.rigeDesde(operador);
     if (desde === null || fecha < desde) return { siembras: [], tiposDeLaborEnlazados: [] };
     const tope = conPreparacion(fecha);
-    const abiertos = await labores.ciclosAbiertos(localidadId);
+    const abiertos = await labores.ciclosParaLaFecha(localidadId, fecha);
     const enlazados = await labores.tiposEnlazados();
     return {
       siembras: abiertos.filter(({ siembraPlaneada }) => siembraPlaneada <= tope).map(siembraDe),

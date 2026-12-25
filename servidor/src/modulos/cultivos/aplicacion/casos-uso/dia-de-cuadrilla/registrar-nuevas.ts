@@ -32,7 +32,7 @@ async function exigirQueSeAnoteEnElDia({ jornales }: DependenciasDelDia, { opera
   if (desde === null || orden.fecha < desde) throw errores.siembraSeAnotaEnCultivos();
 }
 
-/** El ciclo tomado, abierto y que admite esa fecha; queda en curso. */
+/** El ciclo tomado, que admite esa fecha (abierto, o cerrado después de ella); si estaba planificado, queda en curso. */
 async function cicloParaLaFecha(
   { labores, ciclos, reloj, fechaDeInicio }: DependenciasDelDia,
   { operador, orden }: Contexto,
@@ -41,7 +41,7 @@ async function cicloParaLaFecha(
   const tomado = await labores.tomarCiclo(cicloId);
   const ciclo = tomado && (await ciclos.buscar(Identificador.desde(cicloId)));
   if (!ciclo || ciclo.instantanea().localidadId !== orden.localidadId) throw new RecursoNoEncontrado('La siembra');
-  if (!ciclo.estaAbierto()) throw errores.siembraNoDisponible(tomado.nombre, tomado.fechaDeCierre);
+  if (!ciclo.admiteTrabajoDel(orden.fecha)) throw errores.siembraNoDisponible(tomado.nombre, tomado.fechaDeCierre);
   const siembraPlaneada = ciclo.instantanea().fechaDeSiembraPlaneada;
   exigirFechaDeLabor(orden.fecha, { hoy: await reloj.hoy(operador), siembraPlaneada });
   const inicio = await fechaDeInicio.obtener(operador);
@@ -98,7 +98,7 @@ async function filasDe(dependencias: DependenciasDelDia, contexto: Contexto) {
   const catalogos = {
     ciclos,
     tipos: await labores.tiposEnlazados(),
-    abiertos: await labores.ciclosAbiertos(contexto.orden.localidadId),
+    abiertos: await labores.ciclosParaLaFecha(contexto.orden.localidadId, contexto.orden.fecha),
   };
   return contexto.orden.tarjetas.map((tarjeta) => armar(tarjeta, contexto, catalogos));
 }

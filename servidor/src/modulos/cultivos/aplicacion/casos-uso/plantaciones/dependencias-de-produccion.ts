@@ -16,6 +16,7 @@ import type { AuxiliarDeCostos } from '../../puertos/labores.js';
 import type { ManoDeObraDePlanilla } from '../../puertos/mano-de-obra.js';
 import type { RepartosSinElCiclo } from '../../puertos/repartos.js';
 import type { ReferenciasDeAplicaciones } from '../../puertos/aplicaciones.js';
+import type { CostosDePlanilla } from '../../puertos/costos-de-planilla.js';
 import type { DevolucionesDeVariacion } from '../../puertos/devoluciones-de-variacion.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 import type { ConsultasPlantaciones, RepositorioPlantaciones } from '../../puertos/repositorio-plantaciones.js';
@@ -39,6 +40,7 @@ export interface DependenciasDeProduccion {
   activosExistentes: ActivosExistentes;
   repartos: RepartosSinElCiclo;
   devoluciones: DevolucionesDeVariacion;
+  costosDePlanilla: CostosDePlanilla;
   referencias: Pick<ReferenciasDeAplicaciones, 'insumos'>;
 }
 

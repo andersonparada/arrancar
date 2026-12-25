@@ -20,12 +20,28 @@ export interface CostoDePlanillaNuevo extends ImportesDePlanilla {
   laborDelDiaId: string;
   planillaId: string;
   tipo: 'cargo' | 'reversa';
+  /** `a_variacion`: no entra al auxiliar de la siembra, que ya estaba cerrada. */
+  tratamiento: 'al_ciclo' | 'a_variacion';
   fechaDelHecho: string;
   fecha: string;
 }
 
 export interface CostoDePlanillaGuardado extends CostoDePlanillaNuevo {
   id: string;
+}
+
+/** Un costo que está en variación y que la reapertura de su siembra mete a su auxiliar. */
+export interface CostoEnVariacion {
+  /** El cargo: es el origen del costo en el auxiliar, también para su reversa. */
+  cargoId: string;
+  planillaId: string;
+  laborId: string;
+  fecha: string;
+  fechaDelHecho: string;
+  localidadId: string;
+  esReversa: boolean;
+  /** Positivo en un cargo; negativo en una reversa. */
+  montoCentavos: number;
 }
 
 /** `cultivos.costos_de_planilla`: solo se agrega. */
@@ -39,4 +55,8 @@ export interface CostosDePlanilla {
   cargosVigentes(planillaId: string): Promise<CostoDePlanillaGuardado[]>;
   /** Cuántos cargos sin reversa hay, también los de las fincas que el usuario no ve. */
   contarCargosVigentes(planillaId: string): Promise<number>;
+  /** Si ese cargo está en el auxiliar de su siembra (entró al aprobar o al reabrirla). */
+  estaEnElAuxiliar(cargoId: string): Promise<boolean>;
+  /** Lo de la siembra que sigue en variación; un cargo y su reversa que están los dos fuera se anulan entre sí. */
+  enVariacion(cicloId: string): Promise<CostoEnVariacion[]>;
 }

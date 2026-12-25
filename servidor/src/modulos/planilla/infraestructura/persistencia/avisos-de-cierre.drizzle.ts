@@ -1,4 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { AvisoDeCierreDeModulo } from '../../../core/contratos/contabilidad.contratos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 
@@ -32,6 +33,22 @@ export async function avisosDeCierreDePlanilla({
       sql`select planilla.pagos_de_retencion_sin_efectivo(${desde}::date, ${hasta}::date) as cantidad`,
     ),
   ];
+}
+
+/** Con el estimado solo para quien ve montos: es el costo que ese mes todavía no tiene. */
+export function avisoDeLaboresSinPlanilla({
+  labores,
+  estimado,
+}: {
+  labores: number;
+  estimado: string | null;
+}): AvisoDeCierreDeModulo {
+  return {
+    codigo: 'labores_sin_planilla',
+    etiqueta: 'Labores sin planilla aprobada',
+    cantidad: labores,
+    montoCentavos: estimado === null ? null : aCentavos(estimado),
+  };
 }
 
 /** Solo la cantidad: el monto nunca se le da a Contabilidad. */

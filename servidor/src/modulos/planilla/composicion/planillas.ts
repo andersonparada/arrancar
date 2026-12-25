@@ -67,6 +67,7 @@ import { PoliticasDeDescuentosDelFiniquitoEnConfiguracion } from '../infraestruc
 import { CierreDeEmbargosDrizzle } from '../infraestructura/persistencia/cierre-de-embargos.drizzle.js';
 import { EmbargosDelFiniquitoDrizzle } from '../infraestructura/persistencia/embargos-del-finiquito.drizzle.js';
 import { SinAutorizacionDeAnticipos } from '../infraestructura/sin-autorizacion-de-anticipos.js';
+import { rutasDeLasLaboresSinPlanilla } from './labores-sin-planilla.js';
 import { controladorDeNovedades } from './novedades.js';
 import { rutasDeNovedadesEnExcelComponidas } from './novedades-excel.js';
 
@@ -80,6 +81,7 @@ export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
   return async (app) => {
     await app.register(rutasBase);
     await app.register(rutasDelCalculo);
+    await app.register(rutasDeLasLaboresSinPlanilla());
     await app.register(rutasDeJornadas);
     await app.register(rutasDeNovedadesEnExcelComponidas(planillas));
   };
