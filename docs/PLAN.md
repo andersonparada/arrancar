@@ -8506,3 +8506,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   faltantes por persona, lo anotado después del corte, antigüedad estimada), «Quizá ya se depositó» y sus pruebas; cuánto pasó
   de lo guardado solo lo ve quien ve el saldo. Sin migraciones ni permisos nuevos. Falta la revisión de `seguridad` y
   `contador-guatemala`: `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG-A2: cómo quedó».
+- **2026-12-24 — SUITE-2027 hecho.** Todas las pruebas corridas con el reloj en enero de 2027
+  (`herramientas/probar-en-fecha.sh`). Cliente en verde; en el servidor, 29 archivos daban por hecho que todo ocurría en 2026
+  y se corrigieron sin aflojar lo que comprueban. El sistema no tuvo fallas por la fecha. Pendientes en
+  `docs/modulos/lista-primer-cliente-finca.md`, Tanda 0.

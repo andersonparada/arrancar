@@ -17,6 +17,9 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 
 ### Tanda 0. Esta semana, de noche (1)
 1. **SUITE-2027:** correr todas las pruebas con el reloj en enero de 2027 y corregir lo que falle, antes del 31 de diciembre.
+   **Hecho (2026-12-24).** `herramientas/probar-en-fecha.sh "2027-01-05 09:00" …` mueve el reloj de Node y de un PostgreSQL propio. Cliente: 7,313 de 7,313 en verde. Servidor: 24,686 pruebas en seis partes; 29 archivos fallaban por la fecha y ya pasan (también el 31 de enero). Los 35 repetidos incluyen 6 que fallaron por la primera versión del arnés, no por la fecha.
+   - *Decisiones:* no hubo fallas del sistema, solo de pruebas que daban por hecho que todo ocurría en 2026: lo de «hace unas semanas» cae en enero en el ejercicio anterior y se trata como tal, que es lo correcto. Donde los datos son de 2026 se fija el reloj de la aplicación (`pruebas-api/soporte/reloj.ts`); donde son relativos a hoy, no se sale del ejercicio. No se usa libfaketime: con él PostgreSQL dejaba de cortar por `statement_timeout` y `lock_timeout`; `herramientas/reloj-desfasado/` solo mueve la hora.
+   - *Pendientes:* una siembra abierta deja de avisar «falta anotar la renta en especie» en cuanto vence el contrato (el aviso es por contrato vigente hoy, `diseno-cultivos.md`): que lo vea el `agronomo-guatemala` antes de usar rentas en especie. `planilla-reportes-retiros` volverá a fallar en marzo de 2027 (planillas fijas de marzo de 2026 y reportes de hasta 366 días). No se probaron fechas posteriores a enero.
 
 ### Tanda 1. Planilla y Cultivos: del día de la cuadrilla al costo de la siembra (5)
 2. **PL-PROV-0:** la reserva para indemnizaciones nace apagada y con aviso, como ya decidió el dueño.
