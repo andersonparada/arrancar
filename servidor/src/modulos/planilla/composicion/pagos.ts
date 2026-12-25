@@ -24,6 +24,9 @@ import { AnularRetiro } from '../aplicacion/casos-uso/retiros/anular-retiro.js';
 import { LiquidarRetiro } from '../aplicacion/casos-uso/retiros/liquidar-retiro.js';
 import { MarcarEntregado } from '../aplicacion/casos-uso/retiros/marcar-entregado.js';
 import { RepartirRetiro } from '../aplicacion/casos-uso/retiros/repartir-retiro.js';
+import { DeshacerEntregaDeAnticipo } from '../aplicacion/casos-uso/entregas/deshacer-entrega-de-anticipo.js';
+import { DeshacerEntregaDeRecibo } from '../aplicacion/casos-uso/pagos/deshacer-entrega-de-recibo.js';
+import { RepositorioDeCondonacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-condonaciones.drizzle.js';
 import { AsignarAnticipoARetiro } from '../aplicacion/casos-uso/entregas/asignar-anticipo-a-retiro.js';
 import { EntregarAnticipoDeRetiro } from '../aplicacion/casos-uso/entregas/entregar-anticipo-de-retiro.js';
 import { ListarAnticiposDelRetiro } from '../aplicacion/casos-uso/entregas/listar-anticipos-del-retiro.js';
@@ -114,6 +117,10 @@ function controladorDePagos(dependencias: DependenciasDePagos) {
     sinBanco: new PagarSinBanco(dependencias),
     anular: new AnularPago(dependencias),
     entregar: new MarcarEntregado(dependencias),
+    deshacerEntrega: new DeshacerEntregaDeRecibo({
+      ...dependencias,
+      politicasDeAnticipos: new PoliticasDeAnticiposEnConfiguracion(),
+    }),
     archivoDeBanca: new GenerarArchivoDeBanca(dependencias),
   });
 }
@@ -142,5 +149,6 @@ function controladorDeAnticiposDeRetiro(dependencias: DependenciasDePagos) {
     asignar: new AsignarAnticipoARetiro(completas),
     quitar: new QuitarAnticipoDelRetiro(completas),
     entregar: new EntregarAnticipoDeRetiro(completas),
+    deshacer: new DeshacerEntregaDeAnticipo({ ...completas, condonaciones: new RepositorioDeCondonacionesDrizzle() }),
   });
 }

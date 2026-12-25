@@ -33,7 +33,9 @@ export async function datosDelEventoDePago(
     cuentaBancariaId,
     retiroId: pago.retiroId,
     montoCentavos: pago.montoCentavos,
-    recibos: pago.recibos.map((recibo) => ({ ...recibo, terceroId: conTercero ? recibo.terceroId : null })),
+    recibos: pago.recibos
+      .filter(({ vigente }) => vigente)
+      .map((recibo) => ({ ...recibo, terceroId: conTercero ? recibo.terceroId : null })),
   };
 }
 

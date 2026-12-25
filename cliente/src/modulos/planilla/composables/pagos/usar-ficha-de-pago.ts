@@ -1,8 +1,11 @@
-import { computed, ref } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiPagos } from '../../servicios/pagos.api';
-import type { ArchivoDeBanca } from '../../servicios/pagos.tipos';
+import type { ArchivoDeBanca, Pago } from '../../servicios/pagos.tipos';
+import { apiRetiros } from '../../servicios/retiros.api';
+import { recibosPorDeshacer } from './deshacer-entrega';
+import { usarDeshacerEntrega } from './usar-deshacer-entrega';
 import { accionesDelPago } from './acciones-de-pago';
 import { numeroDelPago } from './detalles-de-pago';
 import { usarAnulacionDePago } from './usar-anulacion-de-pago';
@@ -26,6 +29,26 @@ function usarArchivoDeBanca(pagoId: string) {
   return { archivo, pidiendo, pedir, cerrar: () => (archivo.value = null) };
 }
 
+/** Las entregas del pago que se pueden deshacer; con un retiro hay que saber si sigue abierto. */
+function usarEntregasPorDeshacer(pago: Ref<Pago | null>, alTerminar: () => Promise<void>) {
+  const retiroAbierto = ref(false);
+  watch(
+    () => pago.value?.retiroId,
+    async (retiroId) => {
+      retiroAbierto.value = !!retiroId && (await apiRetiros.obtener(retiroId)).estado === 'abierto';
+    },
+    { immediate: true },
+  );
+  const puede = usarPermisosDePagos().anular;
+  return {
+    recibos: computed(() => (puede && pago.value ? recibosPorDeshacer(pago.value, retiroAbierto.value) : [])),
+    ventana: usarDeshacerEntrega({
+      enviar: (reciboId, motivo) => apiPagos.deshacerEntrega(pago.value!.id, { reciboId, motivo }),
+      alTerminar,
+    }),
+  };
+}
+
 /** La ficha de un pago: sus recibos, anularlo y, en una transferencia, pedir la lista para la banca en línea. */
 export function usarFichaDePago(pagoId: string) {
   const carga = usarCarga(() => apiPagos.obtener(pagoId), null, 'No se pudo cargar el pago.');
@@ -42,5 +65,6 @@ export function usarFichaDePago(pagoId: string) {
       alTerminar: carga.cargar,
     }),
     banca: usarArchivoDeBanca(pagoId),
+    entregas: usarEntregasPorDeshacer(pago, carga.cargar),
   };
 }

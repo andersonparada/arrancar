@@ -66,3 +66,39 @@ export class CustodioRegistroElAnticipo extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** La entrega que se quiere deshacer no está marcada: nunca se marcó o ya se deshizo (un segundo clic). */
+export class EntregaNoEstaMarcada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'entrega_no_esta_marcada';
+
+  constructor() {
+    super('Ese dinero no está marcado como entregado: no hay nada que deshacer');
+  }
+}
+
+export class AnticipoYaDescontado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'anticipo_ya_descontado';
+
+  constructor() {
+    super('Una planilla aprobada ya descontó este anticipo: anule primero la planilla');
+  }
+}
+
+export class AnticipoConMovimientos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'anticipo_con_movimientos';
+
+  constructor() {
+    super(
+      'Este anticipo ya tiene movimientos (terminado, abonos, reintegros o condonaciones) y su entrega no se deshace',
+    );
+  }
+}
+
+/** Cuando la separación de funciones bloquea, deshacer lo hace otra persona. */
+export class QuienMarcoNoDeshace extends ReglaDeNegocioInfringida {
+  readonly codigo = 'quien_marco_no_deshace';
+
+  constructor() {
+    super('Quien entregó o registró este dinero no puede deshacer su entrega: debe hacerlo otra persona');
+  }
+}

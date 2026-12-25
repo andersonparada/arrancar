@@ -33,6 +33,10 @@ export async function pagosConSusRecibos(filas: (typeof pagos.$inferSelect)[]): 
   );
 }
 
+/** El renglón vigente de ese recibo en ese pago. */
+const delRecibo = (pagoId: string, reciboId: string) =>
+  and(eq(pagosDeRecibos.pagoId, pagoId), eq(pagosDeRecibos.reciboId, reciboId), eq(pagosDeRecibos.vigente, true));
+
 /** Guarda y recupera los pagos de planilla; la seguridad por empresa, localidad y grupo (RLS) la pone la base. */
 export class RepositorioDePagosDrizzle implements RepositorioDePagos {
   async agregar(pago: PagoPorGuardar): Promise<void> {
@@ -101,7 +105,27 @@ export class RepositorioDePagosDrizzle implements RepositorioDePagos {
     await transaccionEnCurso()
       .update(pagosDeRecibos)
       .set({ entregadoEn: new Date(), entregadoPor: entrega.usuarioId, constancia: entrega.constancia })
-      .where(and(eq(pagosDeRecibos.pagoId, pagoId), eq(pagosDeRecibos.reciboId, entrega.reciboId)));
+      .where(delRecibo(pagoId, entrega.reciboId));
+  }
+
+  async deshacerEntrega(pagoId: string, reciboId: string): Promise<void> {
+    await transaccionEnCurso()
+      .update(pagosDeRecibos)
+      .set({ entregadoEn: null, entregadoPor: null, constancia: null })
+      .where(delRecibo(pagoId, reciboId));
+  }
+
+  async quitarRecibo(
+    pagoId: string,
+    { reciboId, montoRestanteCentavos }: { reciboId: string; montoRestanteCentavos: number },
+  ): Promise<void> {
+    const transaccion = transaccionEnCurso();
+    await transaccion.update(pagosDeRecibos).set({ vigente: false }).where(delRecibo(pagoId, reciboId));
+    await transaccion
+      .update(pagos)
+      .set({ monto: deCentavos(montoRestanteCentavos) })
+      .where(eq(pagos.id, pagoId));
+    await transaccion.update(recibos).set({ estadoDePago: 'pendiente' }).where(eq(recibos.id, reciboId));
   }
 
   async delMovimiento(movimientoId: string): Promise<PagoDePlanilla[]> {

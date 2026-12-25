@@ -2,6 +2,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
+  EntregaDeshecha,
   MarcaDeEntrega,
   RepositorioDeEntregas,
   UbicacionDeEntrega,
@@ -59,5 +60,12 @@ export class RepositorioDeEntregasDrizzle implements RepositorioDeEntregas {
 
   async marcar(entregaId: string, marca: MarcaDeEntrega): Promise<void> {
     await transaccionEnCurso().update(entregasDeAnticipos).set(marca).where(eq(entregasDeAnticipos.id, entregaId));
+  }
+
+  async deshacer(entregaId: string, deshecha: EntregaDeshecha): Promise<void> {
+    await transaccionEnCurso()
+      .update(entregasDeAnticipos)
+      .set({ ...deshecha, vigente: false })
+      .where(eq(entregasDeAnticipos.id, entregaId));
   }
 }

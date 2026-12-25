@@ -26,6 +26,15 @@ export class PagoAnulado extends EventoDominio<DatosDePagoAnulado> {
   }
 }
 
+/** Una persona salió de un pago sin banco porque no recibió su dinero. */
+export class EntregaDePagoDeshecha extends EventoDominio<EventosDominio['planilla.entrega_de_pago_deshecha']> {
+  readonly nombre = 'planilla.entrega_de_pago_deshecha';
+
+  constructor(datos: EventosDominio['planilla.entrega_de_pago_deshecha']) {
+    super(datos);
+  }
+}
+
 /** Se sacó efectivo del banco para pagar planilla. */
 export class RetiroAbierto extends EventoDominio<DatosDeRetiroAbierto> {
   readonly nombre = 'planilla.retiro_abierto';

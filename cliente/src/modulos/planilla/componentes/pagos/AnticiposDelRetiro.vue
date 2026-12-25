@@ -11,10 +11,11 @@ import type {
 } from '../../composables/pagos/usar-anticipos-del-retiro';
 import type { ConstanciaDeEntrega } from '../../servicios/pagos.tipos';
 import ElegirConstancia from '../descuentos/ElegirConstancia.vue';
+import VentanaDeDeshacerEntrega from './VentanaDeDeshacerEntrega.vue';
 
 /** Los anticipos que se entregan con el efectivo del retiro: asignarlos, quitarlos y entregarlos con firma o huella. */
 const props = defineProps<{ pantalla: PantallaDeAnticiposDelRetiro; retiro: RetiroDeLosAnticipos }>();
-const { anticipos, opciones, quien, elegido, enviando } = props.pantalla;
+const { anticipos, opciones, quien, elegido, enviando, deshacer } = props.pantalla;
 
 const filas = computed(() =>
   anticipos.value.map((anticipo) => ({ anticipo, acciones: accionesDeEntrega(anticipo, props.retiro, quien) })),
@@ -92,9 +93,26 @@ async function confirmar(): Promise<void> {
               Quitar
             </BotonBase>
             <BotonBase v-if="acciones.entregar" pequeno @click="empezar(anticipo.descuentoId)">Entregar</BotonBase>
+            <BotonBase
+              v-if="acciones.deshacer"
+              variante="fantasma"
+              pequeno
+              @click="
+                deshacer.abrir({ clave: anticipo.descuentoId, nombre: anticipo.trabajador, monto: anticipo.monto })
+              "
+            >
+              Deshacer entrega
+            </BotonBase>
           </div>
         </TarjetaBase>
       </li>
     </ul>
+    <VentanaDeDeshacerEntrega
+      v-model="deshacer.edicion.value"
+      :errores="deshacer.errores.value"
+      :enviando="deshacer.enviando.value"
+      @cerrar="deshacer.cerrar"
+      @guardar="deshacer.guardar"
+    />
   </section>
 </template>

@@ -25,8 +25,7 @@ const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
   recibo_no_pagable: 'El recibo no se puede pagar: su planilla no está aprobada o el recibo ya no vale.',
   retiro_excedido: 'Lo repartido del retiro no puede pasar de lo retirado.',
   entrega_no_se_revierte:
-    'La entrega del efectivo ya se marcó. En un recibo se deshace anulando el pago; en un anticipo no se puede quitar por ' +
-    'ahora: deposite ese efectivo aparte y regístrelo en "Abonos"',
+    'La entrega del efectivo ya se marcó. Solo se deshace con «Deshacer entrega» y con el retiro todavía abierto.',
   entrega_quitada_no_cambia: 'Este anticipo ya se quitó del retiro y esa entrega no cambia.',
   entrega_sin_asignar: 'El anticipo no está asignado a un retiro: asígnelo antes de marcar su entrega.',
   entrega_nace_vigente: 'Una entrega nueva se asigna sin quitar.',

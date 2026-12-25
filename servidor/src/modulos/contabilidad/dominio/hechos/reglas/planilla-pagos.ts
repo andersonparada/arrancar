@@ -79,6 +79,32 @@ export class ReglaDePagoDePlanillaAnulado implements ReglaDeHecho {
   }
 }
 
+/**
+ * Una persona no recibió el efectivo de un pago sin banco: su parte vuelve a la caja general y a sueldos por pagar. Es
+ * accesoria del pago: si luego se anula el pago entero, las dos partidas se deshacen juntas y la suma queda en cero.
+ */
+export class ReglaDeEntregaDePagoDeshecha implements ReglaDeHecho {
+  readonly nombres = ['planilla.entrega_de_pago_deshecha'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    const datos = datosDelEvento<EventosDominio['planilla.entrega_de_pago_deshecha']>(evento);
+    if (datos.montoCentavos <= 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
+    const alReves = debeDeSueldos(datos.recibos).map((linea) => ({ ...linea, debe: 0, haber: linea.debe }));
+    return {
+      tipo: 'partida',
+      partida: {
+        fechaDelHecho: datos.fecha,
+        glosa: glosaDe(
+          `Pago ${anioConNumero(datos.anio, datos.numero)} de planilla: entrega marcada por error, queda por pagar`,
+        ),
+        origen: { modulo: RECURSO_DE_PAGOS_DE_PLANILLA, documentoId: datos.pagoId },
+        accesoria: true,
+        lineas: [{ rol: 'caja_general_de_planilla', debe: datos.montoCentavos, haber: 0 }, ...alReves],
+      },
+    };
+  }
+}
+
 /** Retirar efectivo para pagar planilla: sale del banco y queda como efectivo para planilla. */
 export class ReglaDeRetiroDePlanillaAbierto implements ReglaDeHecho {
   readonly nombres = ['planilla.retiro_abierto'] as const;

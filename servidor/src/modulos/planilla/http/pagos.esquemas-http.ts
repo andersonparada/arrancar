@@ -73,6 +73,8 @@ export const esquemaEntregas = z.object({
     .max(500),
 });
 
+export const esquemaDeshacerEntrega = z.object({ reciboId: idObligatorio(), motivo });
+
 export const esquemaLiquidacion = z.object({
   devuelto: decimalObligatorio(2),
   cuentaBancariaId: idOpcional(),
@@ -109,6 +111,7 @@ export type AnulacionDePagoSolicitada = z.infer<typeof esquemaAnulacionDePago>;
 export type RetiroSolicitado = z.infer<typeof esquemaRetiro>;
 export type RepartoSolicitado = z.infer<typeof esquemaReparto>;
 export type EntregasSolicitadas = z.infer<typeof esquemaEntregas>;
+export type EntregaPorDeshacer = z.infer<typeof esquemaDeshacerEntrega>;
 export type LiquidacionSolicitada = z.infer<typeof esquemaLiquidacion>;
 export type AnulacionDeRetiroSolicitada = z.infer<typeof esquemaAnulacionDeRetiro>;
 export type ParamsPago = z.infer<typeof esquemaParamsPago>;

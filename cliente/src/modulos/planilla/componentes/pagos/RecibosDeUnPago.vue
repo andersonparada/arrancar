@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { Check } from 'lucide-vue-next';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { NOMBRES_DE_CONSTANCIA } from '../../composables/pagos/textos-de-pagos';
 import type { ReciboDelPago } from '../../servicios/pagos.tipos';
 
-/** Las personas de un pago, con su monto y, en el efectivo, si ya recibieron y si firmaron o pusieron huella. */
-defineProps<{ recibos: ReciboDelPago[]; conEntrega: boolean }>();
+/**
+ * Las personas de un pago, con su monto y, en el efectivo, si ya recibieron y si firmaron o pusieron huella. Ofrece
+ * deshacer la entrega de quienes vengan en `porDeshacer`.
+ */
+defineProps<{ recibos: ReciboDelPago[]; conEntrega: boolean; porDeshacer: ReciboDelPago[] }>();
+const emit = defineEmits<{ deshacer: [recibo: ReciboDelPago] }>();
 </script>
 
 <template>
@@ -33,6 +38,10 @@ defineProps<{ recibos: ReciboDelPago[]; conEntrega: boolean }>();
             </template>
             <template v-else>Falta entregar</template>
           </span>
+          <span v-if="!recibo.vigente" class="text-tierra-600 dark:text-tierra-300">Ya no está en este pago</span>
+          <BotonBase v-if="porDeshacer.includes(recibo)" variante="fantasma" pequeno @click="emit('deshacer', recibo)">
+            Deshacer entrega
+          </BotonBase>
           <span v-if="recibo.monto !== null" class="tabular-nums">{{ formatearMonto(recibo.monto) }}</span>
         </span>
       </li>

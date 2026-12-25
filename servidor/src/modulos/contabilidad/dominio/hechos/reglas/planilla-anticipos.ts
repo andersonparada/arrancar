@@ -79,6 +79,11 @@ const MOTIVO_DE_LA_ANULACION = {
   a_otra_persona: 'Anticipo de salario registrado por error: el dinero lo recibió otra persona',
 } as const;
 
+const motivoDeLaAnulacion = ({ entregaDeshecha, dineroDeLaCaja }: Anulado): string =>
+  entregaDeshecha
+    ? 'Entrega de anticipo marcada por error: el efectivo sigue en el retiro'
+    : MOTIVO_DE_LA_ANULACION[dineroDeLaCaja ?? 'por_bancos'];
+
 /** Si el dinero lo recibió otra persona, anular este anticipo espera a la partida del correcto: las dos o ninguna. */
 const esperaAlCorrecto = ({ corregidoEnDescuentoId: valor }: Anulado) =>
   valor ? { requiereAntes: { evento: 'planilla.anticipo_pagado', llave: 'descuentoId', valor } } : {};
@@ -132,7 +137,7 @@ export class ReglaDeAnticipoDePlanillaAnulado implements ReglaDeHecho {
         fechaDelHecho: datos.fechaDeAnulacion,
         origen,
         cancelacion: formaSegunBancos(datos.anulacionEnBancos),
-        motivo: MOTIVO_DE_LA_ANULACION[datos.dineroDeLaCaja ?? 'por_bancos'],
+        motivo: motivoDeLaAnulacion(datos),
         ...esperaAlCorrecto(datos),
         ...(siLoRecogioLaApertura && { siLoRecogioLaApertura }),
       },

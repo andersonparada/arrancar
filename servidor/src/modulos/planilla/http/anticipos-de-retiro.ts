@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { DeshacerEntregaDeAnticipo } from '../aplicacion/casos-uso/entregas/deshacer-entrega-de-anticipo.js';
 import type { AsignarAnticipoARetiro } from '../aplicacion/casos-uso/entregas/asignar-anticipo-a-retiro.js';
 import type { EntregarAnticipoDeRetiro } from '../aplicacion/casos-uso/entregas/entregar-anticipo-de-retiro.js';
 import type { ListarAnticiposDelRetiro } from '../aplicacion/casos-uso/entregas/listar-anticipos-del-retiro.js';
@@ -14,6 +15,7 @@ const delRetiro = z.object({ retiroId: z.uuid() });
 const delAnticipo = z.object({ retiroId: z.uuid(), descuentoId: z.uuid() });
 const asignacion = z.object({ descuentoId: z.uuid() });
 const entrega = z.object({ constancia: z.enum(CONSTANCIAS) });
+const deshacer = z.object({ motivo: z.string().trim().max(300) });
 
 type DelRetiro = z.infer<typeof delRetiro>;
 type DelAnticipo = z.infer<typeof delAnticipo>;
@@ -23,6 +25,7 @@ export interface CasosDeUsoDeAnticiposDeRetiro {
   asignar: AsignarAnticipoARetiro;
   quitar: QuitarAnticipoDelRetiro;
   entregar: EntregarAnticipoDeRetiro;
+  deshacer: DeshacerEntregaDeAnticipo;
 }
 
 /** Los anticipos que se entregan con el efectivo de un retiro; traduce HTTP a casos de uso sin reglas de negocio. */
@@ -61,10 +64,32 @@ export class AnticiposDeRetiroControlador {
       constancia: solicitud.body.constancia,
       vista: vistaDeMontosDe(solicitud),
     });
+
+  deshacer = (solicitud: FastifyRequest<{ Params: DelAnticipo; Body: z.infer<typeof deshacer> }>) =>
+    this.casosDeUso.deshacer.ejecutar(operadorDe(solicitud), {
+      ...solicitud.params,
+      motivo: solicitud.body.motivo,
+      vista: vistaDeMontosDe(solicitud),
+    });
 }
 
 const tags = ['Planilla'];
 const BASE = '/planilla/retiros/:retiroId/anticipos';
+
+/** Entregar pide lo mismo que marcar la entrega de un recibo; deshacerla, lo de anular un pago. */
+function rutasDeLaEntrega(app: Parameters<FastifyPluginAsyncZod>[0], controlador: AnticiposDeRetiroControlador) {
+  const conAnticipo = { tags, params: delAnticipo };
+  app.post(`${BASE}/:descuentoId/entregar`, {
+    schema: { ...conAnticipo, body: entrega },
+    preHandler: proteger({ permiso: 'planilla.pagos.pagar' }),
+    handler: controlador.entregar,
+  });
+  app.post(`${BASE}/:descuentoId/deshacer-entrega`, {
+    schema: { ...conAnticipo, body: deshacer },
+    preHandler: proteger({ permiso: 'planilla.pagos.anular' }),
+    handler: controlador.deshacer,
+  });
+}
 
 /** Asignar y quitar piden pagar anticipos; entregar, lo mismo que marcar la entrega de un recibo (solo el custodio). */
 export function rutasDeAnticiposDeRetiro(controlador: AnticiposDeRetiroControlador): FastifyPluginAsyncZod {
@@ -82,10 +107,6 @@ export function rutasDeAnticiposDeRetiro(controlador: AnticiposDeRetiroControlad
       handler: controlador.asignar,
     });
     app.post(`${BASE}/:descuentoId/quitar`, { schema: conAnticipo, preHandler: asignar, handler: controlador.quitar });
-    app.post(`${BASE}/:descuentoId/entregar`, {
-      schema: { ...conAnticipo, body: entrega },
-      preHandler: proteger({ permiso: 'planilla.pagos.pagar' }),
-      handler: controlador.entregar,
-    });
+    rutasDeLaEntrega(app, controlador);
   };
 }

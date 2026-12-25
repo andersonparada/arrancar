@@ -66,6 +66,7 @@ const CODIGOS_CON_FRASE = new Set([
   'aviso_de_bancos',
   'registra_y_paga',
   'condona_quien_registro',
+  'deshace_su_entrega',
   'condonacion_puede_ser_salario',
 ]);
 

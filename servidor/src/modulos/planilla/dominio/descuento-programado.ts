@@ -177,6 +177,16 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
   }
 
   /**
+   * La entrega se marcó por error: el anticipo vuelve a «por pagar» sin datos de pago. La fecha de inicio que corrió la
+   * entrega se conserva; al pagarlo de nuevo se toma la mayor.
+   * @throws DescuentoNoVigente
+   */
+  deshacerPago(): void {
+    this.exigirVigente();
+    this.propiedades = { ...this.propiedades, estado: 'por_pagar', pago: null };
+  }
+
+  /**
    * Lo deja de descontar sin borrarlo: lo ya descontado se conserva. Guarda la causa del cierre; cada cierre sobrescribe la
    * anterior.
    * @throws DescuentoNoVigente

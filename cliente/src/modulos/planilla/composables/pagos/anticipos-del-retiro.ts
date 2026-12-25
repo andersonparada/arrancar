@@ -9,21 +9,29 @@ export interface QuienMiraElRetiro {
   asignar: boolean;
   /** `planilla.pagos.pagar`: entregar, si además es el custodio. */
   entregar: boolean;
+  /** `planilla.pagos.anular`: deshacer una entrega marcada por error. */
+  anular: boolean;
 }
 
 export interface AccionesDeEntrega {
   quitar: boolean;
   entregar: boolean;
+  deshacer: boolean;
 }
 
-/** Sobre un anticipo sin entregar de un retiro abierto: quitarlo, o entregarlo si quien mira es el custodio. */
+/**
+ * En un retiro abierto: sin entregar, quitarlo o entregarlo (si quien mira es el custodio); entregado, deshacer la marca
+ * puesta por error.
+ */
 export function accionesDeEntrega(
   anticipo: AnticipoDelRetiro,
   retiro: Pick<Retiro, 'estado' | 'custodioUsuarioId'>,
   quien: QuienMiraElRetiro,
 ): AccionesDeEntrega {
-  const pendiente = retiro.estado === 'abierto' && anticipo.entregadoEn === null;
+  const abierto = retiro.estado === 'abierto';
+  const pendiente = abierto && anticipo.entregadoEn === null;
   return {
+    deshacer: abierto && anticipo.entregadoEn !== null && quien.anular,
     quitar: pendiente && quien.asignar,
     entregar: pendiente && quien.entregar && retiro.custodioUsuarioId === quien.usuarioId,
   };
@@ -49,9 +57,8 @@ export function anticiposPorAsignar(
 }
 
 export const AYUDA_DEL_CUSTODIO =
-  'Si marcó por error la entrega de un anticipo, avise hoy mismo a quien administra. Ese efectivo se deposita aparte y ' +
-  'se registra en "Abonos", con el motivo "Efectivo no entregado", antes de aprobar la próxima planilla. No le pida a la ' +
-  'persona que firme';
+  'Si marcó por error la entrega de un anticipo, avise a quien administra para que la deshaga mientras el retiro siga ' +
+  'abierto. No le pida a la persona que firme si no recibió el dinero.';
 
 /** «Entregado el 3/12 (firmó)» o «Sin entregar». */
 export function estadoDeLaEntrega(anticipo: AnticipoDelRetiro): string {
@@ -60,8 +67,8 @@ export function estadoDeLaEntrega(anticipo: AnticipoDelRetiro): string {
   return `Entregado el ${formatearFecha(anticipo.entregadoEn)} (${como})`;
 }
 
-/** Antes de marcar la entrega se confirma a quién y cuánto: todavía no se puede revertir (§37.23, punto 2). */
+/** Antes de marcar la entrega se confirma a quién y cuánto. */
 export const mensajeDeEntrega = ({ trabajador, monto }: Pick<AnticipoDelRetiro, 'trabajador' | 'monto'>): string => {
   const cuanto = monto === null ? 'el anticipo' : `el anticipo de ${formatearMonto(monto)}`;
-  return `Va a marcar que ${trabajador} recibió ${cuanto}. La marca no se puede deshacer: confirme que el dinero ya está en sus manos.`;
+  return `Va a marcar que ${trabajador} recibió ${cuanto}. Confirme que el dinero ya está en sus manos.`;
 };
