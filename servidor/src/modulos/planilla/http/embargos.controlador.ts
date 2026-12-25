@@ -10,12 +10,14 @@ import type { ListarResoluciones } from '../aplicacion/casos-uso/embargos/listar
 import type { ObtenerAutorizacion } from '../aplicacion/casos-uso/embargos/obtener-autorizacion.js';
 import type { RegistrarResolucion } from '../aplicacion/casos-uso/embargos/registrar-resolucion.js';
 import type { ResolverAutorizacion } from '../aplicacion/casos-uso/embargos/resolver-autorizacion.js';
+import type { SolicitarLiberacion } from '../aplicacion/casos-uso/embargos/solicitar-liberacion.js';
 import type { SolicitarDevolucion } from '../aplicacion/casos-uso/embargos/solicitar-devolucion.js';
 import { vistaDeDescuentosDe } from './descuentos.controlador.js';
 import type {
   DecisionSolicitada,
   DevolucionSolicitada,
   FiltroDeAutorizaciones,
+  LiberacionSolicitada,
   MotivoSolicitado,
   ParamsDeAutorizacion,
   ParamsDeOrden,
@@ -27,6 +29,7 @@ export interface CasosDeUsoDeEmbargos {
   registrarResolucion: RegistrarResolucion;
   anularResolucion: AnularResolucion;
   solicitarDevolucion: SolicitarDevolucion;
+  solicitarLiberacion: SolicitarLiberacion;
   resolver: ResolverAutorizacion;
   listar: ListarAutorizaciones;
   obtener: ObtenerAutorizacion;
@@ -76,6 +79,18 @@ export class EmbargosControlador {
     return respuesta.status(201).send(autorizacion);
   };
 
+  solicitarLiberacion = async (
+    solicitud: FastifyRequest<{ Params: ParamsDeOrden; Body: LiberacionSolicitada }>,
+    respuesta: FastifyReply,
+  ) => {
+    const autorizacion = await this.casosDeUso.solicitarLiberacion.ejecutar(operadorDe(solicitud), {
+      descuentoId: solicitud.params.descuentoId,
+      solicitud: solicitud.body,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+    return respuesta.status(201).send(autorizacion);
+  };
+
   confirmarAnulacion = async (
     solicitud: FastifyRequest<{ Params: ParamsDeOrden; Body: MotivoSolicitado }>,
     respuesta: FastifyReply,
@@ -106,6 +121,7 @@ export class EmbargosControlador {
       estado: solicitud.body.decision === 'autorizar' ? 'autorizada' : 'rechazada',
       motivo: solicitud.body.motivo,
       revisoElDocumento: solicitud.body.revisoElDocumento,
+      huellaDeLoRevisado: solicitud.body.huellaDeLoRevisado,
       vista: vistaDeDescuentosDe(solicitud),
     });
 

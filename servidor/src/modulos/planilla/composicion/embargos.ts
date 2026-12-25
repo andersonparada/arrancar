@@ -11,6 +11,7 @@ import { ObtenerAutorizacion } from '../aplicacion/casos-uso/embargos/obtener-au
 import { RegistrarResolucion } from '../aplicacion/casos-uso/embargos/registrar-resolucion.js';
 import { ResolverAutorizacion } from '../aplicacion/casos-uso/embargos/resolver-autorizacion.js';
 import { SolicitarDevolucion } from '../aplicacion/casos-uso/embargos/solicitar-devolucion.js';
+import { SolicitarLiberacion } from '../aplicacion/casos-uso/embargos/solicitar-liberacion.js';
 import {
   SolicitarConfirmacionDeAnulacion,
   SolicitarQuitarAutorizacion,
@@ -25,6 +26,9 @@ import { rutasDeEmbargos } from '../http/embargos.rutas.js';
 import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
 import { ConsultasDeDevolucionesDrizzle } from '../infraestructura/persistencia/consultas-de-devoluciones.drizzle.js';
 import { ConsultasDeLaBandejaDrizzle } from '../infraestructura/persistencia/consultas-de-la-bandeja.drizzle.js';
+import { ConsultasDeLiberacionesDrizzle } from '../infraestructura/persistencia/consultas-de-liberaciones.drizzle.js';
+import { LectorDeRetencionesDrizzle } from '../infraestructura/persistencia/retenciones.drizzle.js';
+import { RetencionesEnConfiguracion } from '../infraestructura/retenciones-en-configuracion.js';
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 
 /** Raíz de composición de las resoluciones y autorizaciones de embargos (PL-EMB). */
@@ -41,6 +45,9 @@ export function rutasDeEmbargosComponidas(): FastifyPluginAsyncZod {
     devoluciones: new ConsultasDeDevolucionesDrizzle(),
     bandeja: new ConsultasDeLaBandejaDrizzle(),
     contrasenas: new OrigenesDeContrasenaDrizzle(),
+    liberaciones: new ConsultasDeLiberacionesDrizzle(),
+    retenciones: new LectorDeRetencionesDrizzle(),
+    politicas: new RetencionesEnConfiguracion(),
   };
   const bandeja = rutasDeEmbargos(controladorDeEmbargos(dependencias));
   const orden = rutasDeLaOrden(dependencias);
@@ -65,6 +72,7 @@ function controladorDeEmbargos(dependencias: DependenciasDeEmbargos) {
     registrarResolucion: new RegistrarResolucion(dependencias),
     anularResolucion: new AnularResolucion(dependencias),
     solicitarDevolucion: new SolicitarDevolucion(dependencias),
+    solicitarLiberacion: new SolicitarLiberacion(dependencias),
     resolver: new ResolverAutorizacion(dependencias),
     listar: new ListarAutorizaciones(dependencias),
     obtener: new ObtenerAutorizacion(dependencias),

@@ -14,6 +14,7 @@ import {
   RECURSO_DE_AUTORIZACIONES,
   type DependenciasDeEmbargos,
 } from './dependencias-de-embargos.js';
+import { revisarLiberacion, type Revision } from './revisar-liberacion.js';
 
 export type DecisionDeAutorizacion = 'autorizada' | 'rechazada' | 'retirada';
 
@@ -28,6 +29,8 @@ type Datos = {
   motivo?: string | null | undefined;
   /** La casilla de quien autoriza: revisó la resolución o el oficio. */
   revisoElDocumento?: boolean | undefined;
+  /** En una liberación, el resumen de lo que vio. */
+  huellaDeLoRevisado?: string | undefined;
   vista: VistaDeDescuentos;
 };
 
@@ -47,14 +50,13 @@ export class ResolverAutorizacion {
 
   private async resolver(
     operador: Operador,
-    { autorizacionId, estado, motivo, revisoElDocumento }: Datos,
+    { autorizacionId, estado, motivo, revisoElDocumento, huellaDeLoRevisado }: Datos,
   ): Promise<AutorizacionDeEmbargo> {
-    const { autorizaciones, devoluciones, auditoria } = this.dependencias;
-    const vista = await autorizaciones.obtener(autorizacionId);
-    if (!vista) throw new RecursoNoEncontrado('La solicitud');
-    await devoluciones.bloquear(vista.descuentoId);
-    const antes = (await autorizaciones.obtener(autorizacionId))!;
-    if (estado === 'autorizada') await this.revisarAntesDeAutorizar(operador, antes);
+    const { autorizaciones, auditoria } = this.dependencias;
+    const antes = await this.bloqueada(autorizacionId);
+    if (estado === 'autorizada') {
+      await this.revisarAntesDeAutorizar(operador, { autorizacion: antes, huella: huellaDeLoRevisado });
+    }
     const escrito = motivoValido(motivo);
     const marcada = estado === 'autorizada' && revisoElDocumento === true && CON_CASILLA.includes(antes.tipo);
     await autorizaciones.resolver(autorizacionId, { estado, motivo: escrito, documentoRevisado: marcada || null });
@@ -71,11 +73,24 @@ export class ResolverAutorizacion {
     return (await autorizaciones.obtener(autorizacionId))!;
   }
 
+  /** La solicitud leída ya con el candado de las retenciones de su orden. @throws RecursoNoEncontrado */
+  private async bloqueada(autorizacionId: string): Promise<AutorizacionDeEmbargo> {
+    const { autorizaciones, devoluciones } = this.dependencias;
+    const vista = await autorizaciones.obtener(autorizacionId);
+    if (!vista) throw new RecursoNoEncontrado('La solicitud');
+    await devoluciones.bloquear(vista.descuentoId);
+    return (await autorizaciones.obtener(autorizacionId))!;
+  }
+
   /** Con la contraseña que le puso otro no hace de segunda persona; rechazar y retirar, sí. */
-  private async revisarAntesDeAutorizar({ usuarioId }: Operador, autorizacion: AutorizacionDeEmbargo): Promise<void> {
-    const origen = await this.dependencias.contrasenas.origenDe(usuarioId);
+  private async revisarAntesDeAutorizar(operador: Operador, revision: Revision): Promise<void> {
+    const origen = await this.dependencias.contrasenas.origenDe(operador.usuarioId);
     if (origen === 'puesta_por_otro') throw new AutorizadorConContrasenaPuesta();
-    await this.medirOtraVez(autorizacion);
+    const { tipo, estado } = revision.autorizacion;
+    if (tipo === 'liberar' && estado === 'solicitada') {
+      return revisarLiberacion(this.dependencias, operador, revision);
+    }
+    await this.medirOtraVez(revision.autorizacion);
   }
 
   private async medirOtraVez({ tipo, descuentoId, monto, estado }: AutorizacionDeEmbargo): Promise<void> {

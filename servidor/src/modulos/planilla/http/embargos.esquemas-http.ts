@@ -50,10 +50,17 @@ export const esquemaOficio = z.object({
   motivo: z.string().trim().max(300).nullable().default(null),
 });
 export const esquemaDevolucion = z.object({ resolucionId: z.uuid(), monto: monto(), motivo: textoObligatorio(300) });
+export const esquemaLiberacion = z.object({
+  resolucionId: z.uuid(),
+  lineaDeReciboId: z.uuid(),
+  monto: monto(),
+  motivo: textoObligatorio(300),
+});
 export const esquemaDecision = z.object({
   decision: z.enum(['autorizar', 'rechazar']),
   motivo: z.string().trim().max(300).optional(),
   revisoElDocumento: z.boolean().optional(),
+  huellaDeLoRevisado: z.string().max(64).optional(),
 });
 export const esquemaMotivoDeAnulacion = z.object({ motivo: textoObligatorio(300) });
 export const esquemaFiltroDeAutorizaciones = z.object({ estado: z.enum(ESTADOS_DE_AUTORIZACION).optional() });
@@ -67,6 +74,7 @@ export type RecepcionSolicitada = z.infer<typeof esquemaRecepcion>;
 export type OficioSolicitado = z.infer<typeof esquemaOficio>;
 export type ResolucionSolicitada = z.infer<typeof esquemaResolucion>;
 export type DevolucionSolicitada = z.infer<typeof esquemaDevolucion>;
+export type LiberacionSolicitada = z.infer<typeof esquemaLiberacion>;
 export type DecisionSolicitada = z.infer<typeof esquemaDecision>;
 export type MotivoSolicitado = z.infer<typeof esquemaMotivoDeAnulacion>;
 export type FiltroDeAutorizaciones = z.infer<typeof esquemaFiltroDeAutorizaciones>;

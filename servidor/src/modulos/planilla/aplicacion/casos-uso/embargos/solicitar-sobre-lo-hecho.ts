@@ -8,6 +8,7 @@ import {
 } from '../../../dominio/embargos/errores-de-embargo.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
+import type { AutorizacionDeEmbargo } from '../../puertos/puertos-de-embargos.js';
 import { descuentoExistente } from '../descuentos/dependencias-de-descuentos.js';
 import {
   exigirPermisosDeEmbargos,
@@ -42,7 +43,7 @@ export class SolicitarConfirmacionDeAnulacion {
   }
 }
 
-/** Pide retirar una devolución ya autorizada que no se va a usar; lo aprueba otra persona. */
+/** Pide retirar una devolución o liberación ya autorizada que no se va a usar; lo aprueba otra persona. */
 export class SolicitarQuitarAutorizacion {
   constructor(private readonly dependencias: DependenciasDeEmbargos) {}
 
@@ -55,11 +56,18 @@ export class SolicitarQuitarAutorizacion {
       const quitada = await autorizaciones.obtener(id);
       if (!quitada) throw new RecursoNoEncontrado('La autorización');
       await devoluciones.bloquear(quitada.descuentoId);
-      const sinUsar = await devoluciones.autorizada(id);
-      if (!sinUsar || sinUsar.disponibleCentavos < aCentavos(quitada.monto ?? '0')) throw new AutorizacionNoSeQuita();
+      if (!(await this.sinUsar(quitada))) throw new AutorizacionNoSeQuita();
       const ubicacion = await ubicacionDeLaOrden(descuentos, quitada.descuentoId);
       const pedido = { ...ubicacion, tipo: 'quitar_autorizacion' as const, motivo: escrito, dejaSinEfectoAId: id };
       return (await autorizaciones.obtener(await solicitudes.pedir(pedido)))!;
     });
+  }
+
+  /** Autorizada y sin nada reintegrado ni pagado con ella. */
+  private async sinUsar({ id, tipo, estado, monto }: AutorizacionDeEmbargo): Promise<boolean> {
+    const { devoluciones, liberaciones } = this.dependencias;
+    if (tipo === 'liberar') return estado === 'autorizada' && (await liberaciones.pagado(id)) === 0;
+    const autorizada = await devoluciones.autorizada(id);
+    return autorizada !== null && autorizada.disponibleCentavos >= aCentavos(monto ?? '0');
   }
 }

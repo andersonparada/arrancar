@@ -65,6 +65,9 @@ export interface AutorizacionDeEmbargo {
   tipo: TipoDeAutorizacion;
   resolucionId: string | null;
   monto: string | null;
+  /** La línea y lo que de ella estaba en disputa al pedir; solo en las liberaciones. */
+  lineaDeReciboId: string | null;
+  enDisputaMedido: string | null;
   /** El dato de antes y el que se pide; solo en lo que cambia datos. */
   cambio: CambioAutorizado | null;
   /** La devolución o liberación que se pide retirar. */
@@ -84,6 +87,8 @@ export interface NuevaSolicitud extends UbicacionDeOrden {
   motivo: string;
   resolucionId?: string | null;
   monto?: string | null;
+  lineaDeReciboId?: string | null;
+  enDisputaMedido?: string | null;
   cambio?: CambioAutorizado | null;
   dejaSinEfectoAId?: string | null;
 }

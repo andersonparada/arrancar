@@ -16,6 +16,8 @@ const aAutorizacion = (fila: Fila): AutorizacionDeEmbargo => ({
   tipo: fila.tipo,
   resolucionId: fila.resolucionId,
   monto: fila.monto,
+  lineaDeReciboId: fila.lineaDeReciboId,
+  enDisputaMedido: fila.enDisputaMedido,
   cambio: fila.cambio,
   dejaSinEfectoAId: fila.dejaSinEfectoAId,
   motivo: fila.motivo,

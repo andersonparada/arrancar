@@ -16,6 +16,8 @@ import type {
   RepositorioDeResoluciones,
   UbicacionDeOrden,
 } from '../../puertos/puertos-de-embargos.js';
+import type { ConsultasDeLiberaciones } from '../../puertos/puertos-de-liberaciones.js';
+import type { LectorDeRetenciones, PoliticasDeRetenciones } from '../../puertos/puertos-de-retenciones.js';
 import type { RepositorioDeOrdenesDeEmbargo } from '../../puertos/puertos-de-ordenes.js';
 import { RECURSO_DE_AUTORIZACIONES, type SolicitudesDeEmbargo } from './solicitudes-de-embargo.js';
 import { descuentoExistente } from '../descuentos/dependencias-de-descuentos.js';
@@ -35,6 +37,9 @@ export interface DependenciasDeEmbargos {
   solicitudes: SolicitudesDeEmbargo;
   ordenes: RepositorioDeOrdenesDeEmbargo;
   contrasenas: OrigenesDeContrasena;
+  liberaciones: ConsultasDeLiberaciones;
+  retenciones: LectorDeRetenciones;
+  politicas: PoliticasDeRetenciones;
 }
 
 export { RECURSO_DE_AUTORIZACIONES };

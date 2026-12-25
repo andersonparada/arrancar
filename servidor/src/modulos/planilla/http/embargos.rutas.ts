@@ -5,6 +5,7 @@ import {
   esquemaDecision,
   esquemaDevolucion,
   esquemaFiltroDeAutorizaciones,
+  esquemaLiberacion,
   esquemaMotivoDeAnulacion,
   esquemaParamsDeAutorizacion,
   esquemaParamsDeOrden,
@@ -23,6 +24,11 @@ export function rutasDeEmbargos(controlador: EmbargosControlador): FastifyPlugin
       schema: { tags, params: esquemaParamsDeOrden, body: esquemaDevolucion },
       preHandler: proteger({ permiso: 'planilla.retenciones.solicitar_liberacion' }),
       handler: controlador.solicitarDevolucion,
+    });
+    app.post(`${RUTA_DE_LA_ORDEN}/liberaciones`, {
+      schema: { tags, params: esquemaParamsDeOrden, body: esquemaLiberacion },
+      preHandler: proteger({ permiso: 'planilla.retenciones.solicitar_liberacion' }),
+      handler: controlador.solicitarLiberacion,
     });
     app.post(`${RUTA_DE_LA_ORDEN}/confirmar-anulacion`, {
       schema: { tags, params: esquemaParamsDeOrden, body: esquemaMotivoDeAnulacion },

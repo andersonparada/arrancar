@@ -10,10 +10,12 @@ export interface AutorizacionEnBandeja
   esMia: boolean;
   /** Quien mira registró la resolución que la sustenta: la autoriza otra persona. */
   registreLaResolucion: boolean;
-  /** Una devolución autorizada y sin usar, que se puede dejar sin efecto. */
+  /** Una devolución o liberación autorizada y sin usar, que se puede dejar sin efecto. */
   sePuedeQuitar: boolean;
   /** Una devolución sin usar o por autorizar que ya no alcanza: lo retenido bajó (planilla anulada u otra orden). */
   sinDineroQueDevolver: boolean;
+  /** Una liberación autorizada que dejó de servir: cambió a quién se entrega o la resolución. */
+  yaNoSirve: boolean;
   /** Antes de retirarla se avisa: lo calculado mientras estaba pedida seguiría frenado (B3). */
   retirarDejaFrenado: boolean;
   /** Autorizó con la contraseña que le pusieron al crearlo, o no consta de dónde salió: se señala, no bloquea. */
@@ -29,19 +31,31 @@ async function senaDeContrasena(
   return origen === 'inicial' || origen === 'no_consta' ? origen : null;
 }
 
-type DeLaDevolucion = Pick<AutorizacionEnBandeja, 'sePuedeQuitar' | 'sinDineroQueDevolver'>;
+type DeLoAutorizado = Pick<AutorizacionEnBandeja, 'sePuedeQuitar' | 'sinDineroQueDevolver' | 'yaNoSirve'>;
 
-const NADA: DeLaDevolucion = { sePuedeQuitar: false, sinDineroQueDevolver: false };
+const NADA: DeLoAutorizado = { sePuedeQuitar: false, sinDineroQueDevolver: false, yaNoSirve: false };
+
+async function deLaLiberacion(
+  { liberaciones }: DependenciasDeEmbargos,
+  { id, estado }: AutorizacionDeEmbargo,
+): Promise<DeLoAutorizado> {
+  if (estado !== 'autorizada') return NADA;
+  const sinUsar = (await liberaciones.pagado(id)) === 0;
+  return { ...NADA, sePuedeQuitar: sinUsar, yaNoSirve: !(await liberaciones.sirve(id)) };
+}
 
 /** ¿Lo que esta devolución todavía puede sacar sigue retenido? */
 async function yaNoAlcanza(devoluciones: DependenciasDeEmbargos['devoluciones'], descuentoId: string, porUsar: number) {
   return porUsar > 0 && (await devoluciones.devolvible(descuentoId)) < porUsar;
 }
 
-async function deLaDevolucion(
-  { devoluciones }: DependenciasDeEmbargos,
-  { id, descuentoId, tipo, estado, monto }: AutorizacionDeEmbargo,
-): Promise<DeLaDevolucion> {
+async function deLoAutorizado(
+  dependencias: DependenciasDeEmbargos,
+  autorizacion: AutorizacionDeEmbargo,
+): Promise<DeLoAutorizado> {
+  const { id, descuentoId, tipo, estado, monto } = autorizacion;
+  const { devoluciones } = dependencias;
+  if (tipo === 'liberar') return deLaLiberacion(dependencias, autorizacion);
   if (tipo !== 'devolver') return NADA;
   const pedido = aCentavos(monto ?? '0');
   if (estado === 'solicitada') {
@@ -50,6 +64,7 @@ async function deLaDevolucion(
   const autorizada = estado === 'autorizada' ? await devoluciones.autorizada(id) : null;
   if (!autorizada) return NADA;
   return {
+    ...NADA,
     sePuedeQuitar: autorizada.disponibleCentavos >= pedido,
     sinDineroQueDevolver: await yaNoAlcanza(devoluciones, descuentoId, autorizada.disponibleCentavos),
   };
@@ -80,7 +95,7 @@ export async function enLaBandeja(
       ...contexto,
       esMia: autorizacion.solicitadaPor === operador.usuarioId,
       registreLaResolucion: resolucionRegistradaPor === operador.usuarioId,
-      ...(await deLaDevolucion(dependencias, autorizacion)),
+      ...(await deLoAutorizado(dependencias, autorizacion)),
       retirarDejaFrenado: await dejariaFrenado(dependencias, operador, autorizacion),
       senaDeContrasena: await senaDeContrasena(dependencias, autorizacion),
     });
