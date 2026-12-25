@@ -160,7 +160,7 @@ const liberableDe = (escenario: Escenario, lineaId: string, nombradas: string[])
 function puedeSalir(escenario: Escenario, linea: LineaRetenida, nombradas: string[]): number {
   const medida = medirRetenciones(personaDe(escenario), { siempre: false }).get(linea.lineaId)!;
   const reglas = { conExcepcion: false };
-  const { sinDisputa } = estadoDeLaLinea(linea, { medida, orden: undefined, reglas });
+  const { sinDisputa } = estadoDeLaLinea(linea, { medida, orden: undefined, reglas, liberado: [] });
   return sinDisputa.monto + linea.liberable + liberableDe(escenario, linea.lineaId, nombradas).maximo;
 }
 

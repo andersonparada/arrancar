@@ -9,7 +9,9 @@ import {
   type SeparacionDelPago,
 } from './datos-de-pago-de-retencion.js';
 import {
+  ExcepcionAparte,
   FaltaElMotivoDeLaExcepcion,
+  LiberadoNoPagable,
   PagaOtraPersona,
   PagoDeRetencionInvalido,
   RetencionNoPagable,
@@ -24,6 +26,8 @@ export interface LineaElegida {
   beneficiarioId: string | null;
   localidadId: string;
   grupoDePagoId: string;
+  /** Qué partes de la línea se pidió pagar. */
+  partes: { sinDisputa: boolean; liberada: boolean };
 }
 
 export interface RenglonPorPagar {
@@ -33,6 +37,8 @@ export interface RenglonPorPagar {
   grupoDePagoId: string;
   montoCentavos: number;
   enDisputaCentavos: number;
+  /** La liberación con la que sale; nula en la parte sin disputa. */
+  autorizacionId: string | null;
 }
 
 export interface PagoPreparado {
@@ -55,16 +61,32 @@ const CODIGO_DEL_IMPEDIMENTO: Readonly<Record<Exclude<Impedimento, 'tras_el_cese
 };
 
 /** @throws RetencionNoPagable o PagaOtraPersona */
-function exigirPagable({ estado, linea, beneficiarioId }: LineaElegida, sinExcepcion: boolean): void {
-  if (beneficiarioId === null) throw new RetencionNoPagable('retencion_sin_beneficiario');
-  const { impedimento, sinDisputa } = estado;
-  if (impedimento !== null && impedimento !== 'tras_el_cese') {
-    throw new RetencionNoPagable(CODIGO_DEL_IMPEDIMENTO[impedimento]);
-  }
+function exigirSinDisputa({ estado, linea }: LineaElegida, sinExcepcion: boolean): void {
+  const { sinDisputa } = estado;
   if (sinDisputa.monto <= 0) throw new RetencionNoPagable('ya_no_esta_en_disputa');
   if (!sinDisputa.puedePagar) {
     throw new PagaOtraPersona(linea.coincidencias as CoincidenciaAlPagar[], sinExcepcion);
   }
+}
+
+/** Explica por qué lo que se pidió pagar con liberación ya no sale así. @throws LiberadoNoPagable */
+function exigirLiberada({ estado, linea }: LineaElegida): void {
+  const { liberada, enDisputa } = estado;
+  if (liberada.porQueNo.length > 0) throw new LiberadoNoPagable('paga_quien_libero');
+  if (liberada.monto > 0) return;
+  const enDisputaSinSalir = enDisputa - linea.pagadoLiberado;
+  throw new LiberadoNoPagable(enDisputaSinSalir > 0 ? 'liberacion_ya_no_sirve' : 'ya_no_esta_en_disputa');
+}
+
+/** @throws RetencionNoPagable, PagaOtraPersona o LiberadoNoPagable */
+function exigirPagable(elegida: LineaElegida, sinExcepcion: boolean): void {
+  if (elegida.beneficiarioId === null) throw new RetencionNoPagable('retencion_sin_beneficiario');
+  const { impedimento } = elegida.estado;
+  if (impedimento !== null && impedimento !== 'tras_el_cese') {
+    throw new RetencionNoPagable(CODIGO_DEL_IMPEDIMENTO[impedimento]);
+  }
+  if (elegida.partes.sinDisputa) exigirSinDisputa(elegida, sinExcepcion);
+  if (elegida.partes.liberada) exigirLiberada(elegida);
 }
 
 /** Un pago va a un solo beneficiario; el de embargo, además, a una sola orden. @throws PagoDeRetencionInvalido */
@@ -79,22 +101,40 @@ function exigirUnSoloDestino(elegidas: readonly LineaElegida[]): void {
   }
 }
 
-const renglonDe = ({ linea, estado, localidadId, grupoDePagoId }: LineaElegida): RenglonPorPagar => ({
-  lineaId: linea.lineaId,
-  descuentoId: linea.descuentoId,
-  localidadId,
-  grupoDePagoId,
-  montoCentavos: estado.sinDisputa.monto,
-  enDisputaCentavos: estado.enDisputa,
-});
+function renglonesDe({ linea, estado, localidadId, grupoDePagoId, partes }: LineaElegida): RenglonPorPagar[] {
+  const comun = {
+    lineaId: linea.lineaId,
+    descuentoId: linea.descuentoId,
+    localidadId,
+    grupoDePagoId,
+    enDisputaCentavos: estado.enDisputa,
+  };
+  const libre = partes.sinDisputa ? [{ ...comun, montoCentavos: estado.sinDisputa.monto, autorizacionId: null }] : [];
+  const liberados = partes.liberada ? estado.porLiberacion : [];
+  return [
+    ...libre,
+    ...liberados.map(({ autorizacionId, monto }) => ({ ...comun, montoCentavos: monto, autorizacionId })),
+  ];
+}
 
+const enSuOrden = (hechas: readonly string[]): CoincidenciaAlPagar[] =>
+  COINCIDENCIAS_AL_PAGAR.filter((coincidencia) => hechas.includes(coincidencia));
+
+/**
+ * Las coincidencias se anotan sobre todo el dinero; la excepción la piden solo las de la parte sin disputa y no cabe en
+ * un pago con algo liberado. @throws FaltaElMotivoDeLaExcepcion o ExcepcionAparte
+ */
 function separacionDe(
   elegidas: readonly LineaElegida[],
   motivo: string | null,
 ): Pick<PagoPreparado, 'coincidencias' | 'separacion' | 'motivoDeSeparacion'> {
-  const todas = new Set(elegidas.flatMap(({ estado }) => estado.sinDisputa.porQueNo));
-  const coincidencias = COINCIDENCIAS_AL_PAGAR.filter((coincidencia) => todas.has(coincidencia));
-  if (coincidencias.length === 0) return { coincidencias, separacion: 'cumplida', motivoDeSeparacion: null };
+  const embargos = elegidas.filter(({ linea }) => esEmbargo(linea.clase));
+  const coincidencias = enSuOrden(embargos.flatMap(({ linea }) => linea.coincidencias));
+  const propias = embargos.filter(({ partes }) => partes.sinDisputa);
+  if (!propias.some(({ estado }) => estado.sinDisputa.porQueNo.length > 0)) {
+    return { coincidencias, separacion: 'cumplida', motivoDeSeparacion: null };
+  }
+  if (elegidas.some(({ partes }) => partes.liberada)) throw new ExcepcionAparte();
   if (motivo === null || motivo.trim() === '') throw new FaltaElMotivoDeLaExcepcion();
   return { coincidencias, separacion: 'excepcion', motivoDeSeparacion: motivo.trim() };
 }
@@ -107,7 +147,7 @@ export function prepararPago(
   for (const elegida of elegidas) exigirPagable(elegida, sinExcepcion);
   exigirUnSoloDestino(elegidas);
   const primera = elegidas[0]!;
-  const renglones = elegidas.map(renglonDe);
+  const renglones = elegidas.flatMap(renglonesDe);
   return {
     deEmbargo: esEmbargo(primera.linea.clase),
     beneficiarioId: primera.beneficiarioId!,

@@ -3,7 +3,7 @@
  * no (`docs/modulos/diseno-planilla.md` §43.16 B). La base repite estas reglas al pagar.
  */
 import { esEmbargo } from '../datos-de-descuento.js';
-import type { LineaRetenida, MedidaDeLaLinea, OrdenDeLaRetencion } from './retencion.js';
+import type { LineaRetenida, MedidaDeLaLinea, OrdenDeLaRetencion, PorPagarDeUnaLiberacion } from './retencion.js';
 
 export type Situacion = 'por_aclarar' | 'tras_el_cese' | 'orden_por_error';
 
@@ -26,6 +26,8 @@ export interface EstadoDeLaLinea {
   porPagar: number;
   sinDisputa: Parte;
   liberada: Parte;
+  /** De qué autorizaciones sale la parte liberada. */
+  porLiberacion: { autorizacionId: string; monto: number }[];
   situacion: Situacion | null;
   /** Lo retenido tras el cese o por una orden puesta por error urge desde el primer día. */
   urgente: boolean;
@@ -35,6 +37,14 @@ export interface EstadoDeLaLinea {
 export interface ReglasDeSeparacion {
   /** `separacion_al_pagar = 'avisar'` y sin aprobaciones de Bancos: se puede pagar con excepción. */
   conExcepcion: boolean;
+}
+
+export interface DatosDelEstado {
+  medida: MedidaDeLaLinea;
+  orden: OrdenDeLaRetencion | undefined;
+  reglas: ReglasDeSeparacion;
+  /** Lo que de cada liberación se puede entregar hoy. */
+  liberado: readonly PorPagarDeUnaLiberacion[];
 }
 
 function situacionDe(linea: LineaRetenida, orden: OrdenDeLaRetencion | undefined): Situacion | null {
@@ -68,32 +78,53 @@ function parteSinDisputa(
   return { monto, puedePagar, porQueNo, conExcepcion: puedePagar && porQueNo.length > 0 };
 }
 
-function parteLiberada(linea: LineaRetenida, { monto, impedido }: { monto: number; impedido: boolean }): Parte {
-  const porQueNo = linea.autorizoLaLiberacion ? ['paga_quien_libero'] : [];
-  const puedePagar = monto > 0 && !impedido && porQueNo.length === 0;
-  return { monto, puedePagar, porQueNo, conExcepcion: false };
+/** El tope se llena con las liberaciones en el orden en que se autorizaron. */
+function repartirEntre(liberaciones: readonly PorPagarDeUnaLiberacion[], tope: number) {
+  let queda = tope;
+  return liberaciones.flatMap(({ autorizacionId, monto }) => {
+    const suyo = Math.min(monto, queda);
+    queda -= suyo;
+    return suyo > 0 ? [{ autorizacionId, monto: suyo }] : [];
+  });
 }
 
-export function estadoDeLaLinea(
-  linea: LineaRetenida,
-  datos: { medida: MedidaDeLaLinea; orden: OrdenDeLaRetencion | undefined; reglas: ReglasDeSeparacion },
-): EstadoDeLaLinea {
-  const { medida, orden, reglas } = datos;
-  const { devuelto, enDisputa } = medida;
+/** Cada liberación se revisa por separado: quien autorizó una puede pagar las que autorizaron otros. */
+function parteLiberada(
+  liberado: readonly PorPagarDeUnaLiberacion[],
+  { tope, impedido }: { tope: number; impedido: boolean },
+) {
+  const ajenas = liberado.filter(({ propia }) => !propia);
+  const porLiberacion = repartirEntre(ajenas.length > 0 ? ajenas : liberado, Math.max(0, tope));
+  const monto = porLiberacion.reduce((suma, parte) => suma + parte.monto, 0);
+  const porQueNo = liberado.length > 0 && ajenas.length === 0 ? ['paga_quien_libero'] : [];
+  const puedePagar = monto > 0 && !impedido && porQueNo.length === 0;
+  return { parte: { monto, puedePagar, porQueNo, conExcepcion: false }, porLiberacion };
+}
+
+function cifrasDe(linea: LineaRetenida, { devuelto, enDisputa }: MedidaDeLaLinea) {
   const pagado = linea.pagadoLibre + linea.pagadoLiberado;
   const porPagar = Math.max(0, linea.monto - devuelto - pagado);
   const libre = Math.max(0, Math.min(porPagar, linea.monto - devuelto - enDisputa - linea.pagadoLibre));
-  const liberada = Math.max(0, Math.min(porPagar - libre, linea.liberable, enDisputa - linea.pagadoLiberado));
+  return { pagado, porPagar, libre };
+}
+
+export function estadoDeLaLinea(linea: LineaRetenida, datos: DatosDelEstado): EstadoDeLaLinea {
+  const { medida, orden, reglas, liberado } = datos;
+  const { devuelto, enDisputa } = medida;
+  const { pagado, porPagar, libre } = cifrasDe(linea, medida);
   const situacion = situacionDe(linea, orden);
   const impedimento = impedimentoDe(orden);
   const impedido = impedimento !== null;
+  const tope = Math.min(porPagar - libre, enDisputa - linea.pagadoLiberado);
+  const { parte: liberada, porLiberacion } = parteLiberada(liberado, { tope, impedido });
   return {
     devuelto,
     enDisputa,
     pagado,
     porPagar,
     sinDisputa: parteSinDisputa(linea, { monto: libre, impedido, reglas }),
-    liberada: parteLiberada(linea, { monto: liberada, impedido }),
+    liberada,
+    porLiberacion,
     situacion,
     urgente: situacion === 'tras_el_cese' || situacion === 'orden_por_error',
     impedimento: impedimento ?? (linea.trasElCese ? 'tras_el_cese' : null),

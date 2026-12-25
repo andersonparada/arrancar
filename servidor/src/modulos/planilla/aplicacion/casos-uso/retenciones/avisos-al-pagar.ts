@@ -17,6 +17,22 @@ const ALIMENTOS_SIN_CABER: AvisoDePago = {
   detalle: 'En ese período una pensión de alimentos no cupo entera: avise al juzgado.',
 };
 
+const LIBERADO_EN_PARTE: AvisoDePago = {
+  codigo: 'liberado_en_parte',
+  detalle: 'No todo lo autorizado a liberar salió en este pago: revise en la lista lo que queda.',
+};
+
+const quedoLiberado = ({ linea, estado }: LineaConEstado): boolean => estado.liberada.monto < linea.liberable;
+
+/** Si se pidió pagar algo liberado y hoy sale menos de lo autorizado, se dice. */
+export const avisosDeLoLiberado = (
+  elegidas: readonly LineaConEstado[],
+  liberadas: readonly string[] = [],
+): AvisoDePago[] =>
+  elegidas.some((elegida) => liberadas.includes(elegida.linea.lineaId) && quedoLiberado(elegida))
+    ? [LIBERADO_EN_PARTE]
+    : [];
+
 /** Lo que no impide pagar pero conviene mirar antes de entregar (§43.6). */
 export function avisosAlPagar(elegidas: readonly LineaConEstado[]): AvisoDePago[] {
   const embargos = elegidas.filter(({ presentacion }) => presentacion.referencia !== null);

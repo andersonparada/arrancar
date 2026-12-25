@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { medirRetenciones } from '../../../dominio/embargos/disputa-de-la-retencion.js';
+import { liberadoPorPagar } from '../../../dominio/embargos/liberado-por-pagar.js';
 import { estadoDeLaLinea, type EstadoDeLaLinea } from '../../../dominio/embargos/partes-de-la-retencion.js';
 import type { LineaRetenida, MotivoDeAviso, RetencionesDeUnaPersona } from '../../../dominio/embargos/retencion.js';
 import type {
@@ -41,10 +42,12 @@ function lineasDe(
   { siempre, conExcepcion }: Reglas,
 ): LineaConEstado[] {
   const medidas = medirRetenciones(persona, { siempre });
+  const porLiberar = liberadoPorPagar(persona, { siempre });
   return persona.lineas.map((linea) => {
     const medida = medidas.get(linea.lineaId)!;
     const orden = persona.ordenes.get(linea.descuentoId);
-    const estado = estadoDeLaLinea(linea, { medida, orden, reglas: { conExcepcion } });
+    const liberado = porLiberar.get(linea.lineaId) ?? [];
+    const estado = estadoDeLaLinea(linea, { medida, orden, reglas: { conExcepcion }, liberado });
     return { linea, presentacion: presentaciones.get(linea.lineaId)!, estado, avisos: medida.avisos };
   });
 }

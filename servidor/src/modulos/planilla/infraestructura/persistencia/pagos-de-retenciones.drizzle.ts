@@ -49,13 +49,14 @@ export class PagosDeRetencionesDrizzle implements RepositorioDePagosDeRetencione
       grupo_de_pago_id: renglon.grupoDePagoId,
       monto: deCentavos(renglon.montoCentavos),
       en_disputa_al_pagar: deCentavos(renglon.enDisputaCentavos),
+      autorizacion_id: renglon.autorizacionId,
     }));
     await transaccionEnCurso().execute(sql`
       insert into planilla.renglones_de_pago_de_retencion (empresa_id, pago_id, beneficiario_acreditado_id,
-        linea_de_recibo_id, descuento_id, localidad_id, grupo_de_pago_id, monto, en_disputa_al_pagar)
+        linea_de_recibo_id, descuento_id, localidad_id, grupo_de_pago_id, monto, en_disputa_al_pagar, autorizacion_id)
       select ${pago.empresaId}::uuid, ${pago.id}::uuid, ${pago.beneficiarioId}::uuid, r.*
         from jsonb_to_recordset(${JSON.stringify(filas)}::jsonb) as r(linea_de_recibo_id uuid, descuento_id uuid,
-          localidad_id uuid, grupo_de_pago_id uuid, monto numeric, en_disputa_al_pagar numeric)`);
+          localidad_id uuid, grupo_de_pago_id uuid, monto numeric, en_disputa_al_pagar numeric, autorizacion_id uuid)`);
   }
 
   async porId(id: string): Promise<PagoRegistrado | null> {
@@ -87,10 +88,14 @@ export class PagosDeRetencionesDrizzle implements RepositorioDePagosDeRetencione
 
   private async renglonesDe(pagoId: string): Promise<PagoRegistrado['renglones']> {
     const filas = await transaccionEnCurso()
-      .select({ lineaId: renglonesDePagoDeRetencion.lineaDeReciboId, monto: renglonesDePagoDeRetencion.monto })
+      .select({
+        lineaId: renglonesDePagoDeRetencion.lineaDeReciboId,
+        monto: renglonesDePagoDeRetencion.monto,
+        autorizacionId: renglonesDePagoDeRetencion.autorizacionId,
+      })
       .from(renglonesDePagoDeRetencion)
       .where(eq(renglonesDePagoDeRetencion.pagoId, pagoId));
-    return filas.map(({ lineaId, monto }) => ({ lineaId, montoCentavos: aCentavos(monto) }));
+    return filas.map(({ monto, ...renglon }) => ({ ...renglon, montoCentavos: aCentavos(monto) }));
   }
 
   async anotarComprobante(id: string, { numero, fecha }: { numero: string; fecha: string }): Promise<void> {

@@ -9,6 +9,15 @@ import type { EntregaOrdenada } from './datos-de-orden.js';
 export interface LiberacionDeLaLinea {
   monto: number;
   nombradas: readonly string[];
+  /** Lo que de esa autorización todavía no se ha pagado, si sigue sirviendo. */
+  porPagar?: PorPagarDeUnaLiberacion | undefined;
+}
+
+export interface PorPagarDeUnaLiberacion {
+  autorizacionId: string;
+  monto: number;
+  /** La autorizó quien pregunta: no puede pagarla. */
+  propia: boolean;
 }
 
 /** Una línea retenida. El dinero, en centavos. */
@@ -39,8 +48,6 @@ export interface LineaRetenida {
   liberable: number;
   /** Lo liberado pagado o que todavía sirve, por liberación, con las órdenes de una resolución sin anular. */
   liberaciones: readonly LiberacionDeLaLinea[];
-  /** Quien pregunta autorizó alguna de esas liberaciones: no puede pagarlas. */
-  autorizoLaLiberacion: boolean;
   /** Lo que quien pregunta ya había hecho sobre este dinero (`planilla.coincidencias_al_pagar`). */
   coincidencias: string[];
 }

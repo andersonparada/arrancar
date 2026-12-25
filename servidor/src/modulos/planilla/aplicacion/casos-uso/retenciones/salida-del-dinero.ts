@@ -12,7 +12,10 @@ import type { DependenciasDeRetenciones } from './dependencias-de-retenciones.js
 export interface SolicitudDePagoDeRetencion {
   /** Con ella, reintentar el mismo pedido devuelve lo ya hecho en vez de repetirlo. */
   claveDeIdempotencia?: string | undefined;
+  /** De estas líneas se paga la parte sin disputa. */
   lineaIds: string[];
+  /** Y de estas, lo liberado. */
+  lineaIdsLiberadas?: string[] | undefined;
   forma: 'transferencia' | 'sin_banco';
   cuentaBancariaId?: string | null | undefined;
   medioReal?: 'efectivo' | 'cheque' | 'transferencia' | null | undefined;

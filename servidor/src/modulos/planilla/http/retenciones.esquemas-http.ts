@@ -11,8 +11,13 @@ import {
 const comprobante = z.object({ numero: textoObligatorio(60), fecha: fechaObligatoria() });
 
 /** El monto y el receptor nunca viajan: los pone el servidor de las líneas elegidas (§43.6). */
-export const esquemaPagoDeRetencion = z.object({
-  lineaIds: z.array(idObligatorio()).min(1).max(5000),
+const lineas = z.array(idObligatorio()).max(5000).default([]);
+
+const pago = z.object({
+  /** De estas se paga la parte sin disputa. */
+  lineaIds: lineas,
+  /** Y de estas, lo liberado. */
+  lineaIdsLiberadas: lineas,
   forma: z.enum(['transferencia', 'sin_banco']),
   cuentaBancariaId: idOpcional(),
   medioReal: z.enum(['efectivo', 'cheque', 'transferencia']).nullable().default(null),
@@ -23,6 +28,11 @@ export const esquemaPagoDeRetencion = z.object({
   comprobante: comprobante.nullable().default(null),
   claveDeIdempotencia: z.uuid().optional(),
 });
+
+export const esquemaPagoDeRetencion = pago.refine(
+  ({ lineaIds, lineaIdsLiberadas }) => lineaIds.length + lineaIdsLiberadas.length > 0,
+  { message: 'Elija qué va a pagar.', path: ['lineaIds'] },
+);
 
 export const esquemaComprobante = comprobante;
 export const esquemaAnulacionDePagoDeRetencion = z.object({ motivo: textoObligatorio(300), fecha: fechaOpcional() });

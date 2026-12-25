@@ -8495,3 +8495,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   liberación no abona a los atrasos de una orden que la nueva resolución no nombra. Lo vigila una prueba de
   escenarios al azar contra un cálculo directo de la regla. Sin migración. Queda para el 6b volver a medir al pagar lo
   liberado (`docs/modulos/diseno-planilla.md` §43.14, «Paso 6a programado»).
+- **2026-12-24 — PL-EMB-1, paso 6b.** Lo liberado ya se paga y se anula: se vuelve a medir al pagar, así que una orden que
+  la resolución no nombra lo frena aunque ya esté autorizado, y quien autorizó no lo paga. La ficha de un pago de embargo
+  muestra quién registró, quién pagó y quién autorizó, y si a esa persona le pusieron la contraseña. Sin migración ni
+  pantalla (`docs/modulos/diseno-planilla.md` §43.14, «Paso 6b programado»).

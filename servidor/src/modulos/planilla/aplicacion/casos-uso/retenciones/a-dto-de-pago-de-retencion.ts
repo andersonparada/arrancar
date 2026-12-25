@@ -36,7 +36,12 @@ export function aPagoDeRetencionDto(
     incompleto: pago.incompleto,
     beneficiario: { id: pago.beneficiarioId, nombre: pago.beneficiarioNombre },
     cuentaDeEntrega: cuentaDeEntrega === null ? null : enmascararCuenta(cuentaDeEntrega),
-    lineas: pago.renglones.map(({ lineaId, montoCentavos }) => ({ lineaId, monto: cifra(montoCentavos) })),
+    lineas: pago.renglones.map(({ lineaId, montoCentavos, autorizacionId }) => ({
+      lineaId,
+      monto: cifra(montoCentavos),
+      liberada: autorizacionId !== null,
+    })),
     avisos: esSalidaSinEfectivo(pago) ? [...avisos, SIN_EFECTIVO] : avisos,
+    senales: null,
   };
 }

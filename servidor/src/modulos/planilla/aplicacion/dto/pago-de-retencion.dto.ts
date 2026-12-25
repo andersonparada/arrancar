@@ -6,6 +6,7 @@ import type {
   SeparacionDelPago,
 } from '../../dominio/embargos/datos-de-pago-de-retencion.js';
 import type { EntregaDelPago } from '../puertos/puertos-de-pagos-de-retenciones.js';
+import type { SenalesDelPago } from '../puertos/puertos-de-senales-del-pago.js';
 
 /**
  * Un pago a un tercero de lo retenido. El dinero va como texto y es nulo sin `planilla.montos.ver`; el total, también si
@@ -38,6 +39,9 @@ export interface PagoDeRetencionDto {
   comprobanteFecha: string | null;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
-  lineas: { lineaId: string; monto: string | null }[];
+  /** Una línea sale dos veces si se pagó su parte sin disputa y la liberada. */
+  lineas: { lineaId: string; monto: string | null; liberada: boolean }[];
   avisos: AvisoDePago[];
+  /** Solo en la ficha de un pago de embargo, para quien ve embargos; en lo demás, nulo. */
+  senales: SenalesDelPago | null;
 }

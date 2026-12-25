@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { estadoDeLaLinea } from './partes-de-la-retencion.js';
+import type { PorPagarDeUnaLiberacion } from './retencion.js';
 import { lineaRetenida, ordenDeRetencion } from './retenciones.soporte.js';
 
 const estado = (
   linea: Parameters<typeof lineaRetenida>[1] = {},
-  { orden = {}, enDisputa = 0, devuelto = 0, conExcepcion = false } = {},
+  { orden = {}, enDisputa = 0, devuelto = 0, conExcepcion = false, liberado = [] as PorPagarDeUnaLiberacion[] } = {},
 ) =>
   estadoDeLaLinea(lineaRetenida('noviembre', linea), {
     medida: { enDisputa, devuelto, avisos: [] },
     orden: ordenDeRetencion(orden),
     reglas: { conExcepcion },
+    liberado,
   });
+
+const autorizado = (autorizacionId: string, monto: number, propia = false) => ({ autorizacionId, monto, propia });
 
 describe('las partes de una línea retenida', () => {
   it('separa lo que se puede pagar de lo que está en disputa', () => {
@@ -22,8 +26,20 @@ describe('las partes de una línea retenida', () => {
   });
 
   it('lo liberado sirve hasta lo que está en disputa y no lo paga quien lo autorizó', () => {
-    const autorizada = estado({ liberable: 30_000, autorizoLaLiberacion: true }, { enDisputa: 10_000 });
+    const autorizada = estado({}, { enDisputa: 10_000, liberado: [autorizado('a', 30_000, true)] });
     expect(autorizada.liberada).toMatchObject({ monto: 10_000, puedePagar: false, porQueNo: ['paga_quien_libero'] });
+  });
+
+  it('cada liberación va aparte: la propia no estorba a la que autorizó otra persona, y se llenan en orden', () => {
+    const liberado = [autorizado('a', 4_000, true), autorizado('b', 5_000), autorizado('c', 9_000)];
+
+    const dada = estado({}, { enDisputa: 10_000, liberado });
+
+    expect(dada.liberada).toMatchObject({ monto: 10_000, puedePagar: true, porQueNo: [] });
+    expect(dada.porLiberacion).toEqual([
+      { autorizacionId: 'b', monto: 5_000 },
+      { autorizacionId: 'c', monto: 5_000 },
+    ]);
   });
 
   it('con una coincidencia no paga, salvo con excepción; quien autorizó el cambio, nunca', () => {

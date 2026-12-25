@@ -31,6 +31,36 @@ export class RetencionNoPagable extends ReglaDeNegocioInfringida {
   }
 }
 
+const LIBERADO_QUE_NO_SALE = {
+  paga_quien_libero: 'Usted autorizó esta liberación: el pago lo registra otra persona.',
+  ya_no_esta_en_disputa: 'Ese dinero ya no está en disputa: páguelo como lo demás, sin liberación.',
+  liberacion_ya_no_sirve:
+    'Hoy no se puede entregar nada de lo liberado en esta línea: la liberación dejó de servir u otra orden que su ' +
+    'resolución no nombra frena ese dinero. Quítela y pida otra.',
+} as const;
+
+/** Lo que se pidió pagar con liberación y ya no sale así. */
+export class LiberadoNoPagable extends ReglaDeNegocioInfringida {
+  readonly codigo: keyof typeof LIBERADO_QUE_NO_SALE;
+
+  constructor(codigo: keyof typeof LIBERADO_QUE_NO_SALE) {
+    super(LIBERADO_QUE_NO_SALE[codigo]);
+    this.codigo = codigo;
+  }
+}
+
+/** En un mismo pago no van una excepción y algo liberado (§43.16 B). */
+export class ExcepcionAparte extends ReglaDeNegocioInfringida {
+  readonly codigo = 'excepcion_aparte';
+
+  constructor() {
+    super(
+      'Una parte de este pago necesita una excepción con motivo y la otra ya la autorizó otra persona. Páguelas por ' +
+        'separado.',
+    );
+  }
+}
+
 const LO_QUE_HIZO: Readonly<Record<Exclude<CoincidenciaAlPagar, 'no_consta'>, string>> = {
   registro_la_orden: 'registró la orden',
   aprobo_la_planilla: 'aprobó la planilla',

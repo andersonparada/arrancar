@@ -16,6 +16,7 @@ import { PagosDeRetencionesDrizzle } from '../infraestructura/persistencia/pagos
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
 import { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/repositorio-de-planillas.drizzle.js';
 import { LectorDeRetencionesDrizzle } from '../infraestructura/persistencia/retenciones.drizzle.js';
+import { SenalesDelPagoDrizzle } from '../infraestructura/persistencia/senales-del-pago.drizzle.js';
 import { RetencionesEnConfiguracion } from '../infraestructura/retenciones-en-configuracion.js';
 
 function dependenciasDeRetenciones(): DependenciasDeRetenciones {
@@ -44,7 +45,7 @@ export function rutasDeRetencionesComponidas(): FastifyPluginAsyncZod {
     new RetencionesControlador({
       listar: new ListarRetencionesPorEntregar(dependencias),
       pagar: new PagarRetencion(dependencias),
-      obtener: new ObtenerPagoDeRetencion(dependencias),
+      obtener: new ObtenerPagoDeRetencion(dependencias, new SenalesDelPagoDrizzle()),
       comprobante: new AnotarComprobante(dependencias),
       anular: new AnularPagoDeRetencion(dependencias),
     }),

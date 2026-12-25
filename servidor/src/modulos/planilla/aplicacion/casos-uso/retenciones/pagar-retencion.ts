@@ -1,7 +1,6 @@
-import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { NombreDelBeneficiarioCambiado } from '../../../dominio/embargos/errores-de-pago-de-retencion.js';
-import { prepararPago, type PagoPreparado } from '../../../dominio/embargos/preparar-pago-de-retencion.js';
+import type { PagoPreparado } from '../../../dominio/embargos/preparar-pago-de-retencion.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
@@ -10,13 +9,14 @@ import type { DestinoDelPago, PagoPorRegistrar } from '../../puertos/puertos-de-
 import { ejecutarUnaVez } from '../../operacion-idempotente.js';
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import { aPagoDeRetencionDto } from './a-dto-de-pago-de-retencion.js';
-import { avisosAlPagar } from './avisos-al-pagar.js';
+import { avisosAlPagar, avisosDeLoLiberado } from './avisos-al-pagar.js';
 import {
   RECURSO_DE_PAGOS_DE_RETENCIONES,
   pagoVisible,
   type DependenciasDeRetenciones,
 } from './dependencias-de-retenciones.js';
-import { estadoDeLasRetenciones, type LineaConEstado } from './estado-de-las-retenciones.js';
+import type { LineaConEstado } from './estado-de-las-retenciones.js';
+import { prepararLoPedido } from './preparar-lo-pedido.js';
 import {
   medioDelPago,
   ordenarLaNotaDeRetencion,
@@ -38,7 +38,7 @@ interface Registrado {
 }
 
 /**
- * Paga a un tercero lo retenido que no está en disputa (§43.6). El monto y el receptor los pone el servidor; la base
+ * Paga a un tercero lo retenido que no está en disputa y lo ya liberado (§43.6 y §43.16). El monto y el receptor los pone el servidor; la base
  * vuelve a comprobar quién puede pagar, cuánto y con qué fecha. Todo, con la nota de Bancos, va en una transacción.
  */
 export class PagarRetencion {
@@ -46,7 +46,7 @@ export class PagarRetencion {
 
   /**
    * @throws MontosSinPermiso, RequiereBancos, PagoSinBancoConBancosActivo, RetencionNoPagable, PagaOtraPersona,
-   *   NombreDelBeneficiarioCambiado, FechaDePagoInvalida, PeriodoContableCerrado y lo que rechacen la base o Bancos.
+   *   LiberadoNoPagable, ExcepcionAparte, NombreDelBeneficiarioCambiado, FechaDePagoInvalida, PeriodoContableCerrado y lo que rechacen la base o Bancos.
    */
   async ejecutar(operador: Operador, pedido: PedidoDePago): Promise<PagoDeRetencionDto> {
     const { vista, solicitud } = pedido;
@@ -69,7 +69,7 @@ export class PagarRetencion {
   private async registrar(operador: Operador, { solicitud, vista }: PedidoDePago): Promise<Registrado> {
     const medio = await medioDelPago(this.dependencias, operador, solicitud);
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
-    const { elegidas, preparado } = await this.preparar(operador, { solicitud, vista });
+    const { elegidas, preparado } = await prepararLoPedido(this.dependencias, operador, { solicitud, vista });
     const destino = await this.destinoVigente(preparado);
     const { numero, anio } = await this.dependencias.correlativos.siguiente(CLAVE_DEL_CORRELATIVO, fecha);
     const reservado = { id: crypto.randomUUID(), numero, anio };
@@ -80,30 +80,12 @@ export class PagarRetencion {
     await this.dependencias.pagos.guardar(pago, preparado.renglones);
     await this.auditar(reservado.id, vista);
     const deBancos = (nota?.avisos ?? []).map((detalle) => ({ codigo: 'aviso_de_bancos', detalle }));
-    return { pagoId: reservado.id, avisos: [...deBancos, ...avisosAlPagar(elegidas)] };
+    const deLoRetenido = [...avisosDeLoLiberado(elegidas, solicitud.lineaIdsLiberadas), ...avisosAlPagar(elegidas)];
+    return { pagoId: reservado.id, avisos: [...deBancos, ...deLoRetenido] };
   }
 
   private ordenar(operador: Operador, salida: DatosDeLaSalida) {
     return ordenarLaNotaDeRetencion(this.dependencias, operador, salida);
-  }
-
-  /** Toma los candados antes de medir y arma el pago con lo que hoy se puede pagar. */
-  private async preparar(operador: Operador, { solicitud, vista }: PedidoDePago) {
-    const lineaIds = [...new Set(solicitud.lineaIds)];
-    await this.dependencias.pagos.bloquear({ descuentoIds: [], lineaIds });
-    const opciones = { conEmbargos: vista.verEmbargos };
-    const estado = await estadoDeLasRetenciones(this.dependencias, operador, opciones);
-    const porId = new Map(estado.lineas.map((linea) => [linea.linea.lineaId, linea]));
-    const elegidas = lineaIds.map((id): LineaConEstado => {
-      const linea = porId.get(id);
-      if (!linea) throw new RecursoNoEncontrado('La línea retenida');
-      return linea;
-    });
-    const preparado = prepararPago(
-      elegidas.map(({ linea, estado: suyo, presentacion }) => ({ linea, estado: suyo, ...presentacion })),
-      { motivo: solicitud.motivoDeSeparacion ?? null, sinExcepcion: estado.sinExcepcion },
-    );
-    return { elegidas, preparado };
   }
 
   /** A quién se entrega hoy. Si el tercero cambió de nombre, hay que guardar la entrega de nuevo. */

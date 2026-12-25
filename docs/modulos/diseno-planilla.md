@@ -15400,7 +15400,7 @@ corrigen en ese mismo commit.
 | 4 **(hecho, 2026-12-24)** | Migraciones B (`0138`, `0139` y `0140`) y medición al calcular, planilla y finiquito; el tercero de los eventos sale de `beneficiario_acreditado_id` | backend | Q700/Q700; ajuste arriba y abajo; tres órdenes; **B anterior sin confirmar, con A ya vigente: en la línea de B, Q300 seguros y Q400 en disputa; en la de A, cero; igual con la solicitud pendiente, retirada y rechazada**; cambio de recepción que mueve la clase: cuenta en las dos; `terminar` por autorizar: lo nuevo de esa orden queda frenado; bajar la cuota o correr el inicio antes de calcular: sigue frenado; con la solicitud de bajar o cerrar los alimentos pendiente, lo que el común retendría de más queda frenado; prueba estática del lector único; el recibo no la muestra en API, PDF ni Excel; lo retenido no cambia en ninguna prueba existente |
 | 5a **(hecho, 2026-12-24)** | Migraciones `0141` y `0142`: pagos de retenciones (tablas y disparadores, sin ruta), piso de lo disputado, terminar con la resolución de la ficha, terminar por error de registro y «No lo dice» (ver «Paso 5a programado» y §43.16) | backend y frontend | `planilla-retenciones-*.api.prueba.ts`, `firmeza.prueba.ts` |
 | 5b **(hecho, 2026-12-24)** | Migraciones C, lista, medición al pagar con los alimentos posteriores, pago, comprobante y anulación; anular planilla; aviso de Bancos. Declara los permisos `retenciones.ver`, `.pagar` y `.anular`, y las configuraciones `separacion_al_pagar` y `freno_por_alimentos_posteriores` | backend | Doble envío; dos pagos, y pago con reintegro, a la vez; **la línea de B sin confirmar paga Q300 y no Q700, en los tres estados de la solicitud**; pagar una cuota al sindicato y luego reintegrarla: rechazado, también con el reintegro `por_pagar`; **enero pagado, febrero retenido y un reintegro con fecha de enero: rechazado; igual un pago con fecha pasada tras un reintegro, y si el negativo cae en un día posterior**; enero pagado, febrero sin pagar y un reintegro: anular febrero, rechazado; anular por error, confirmar, registrar de nuevo y pagar; orden con `creado_por` o `receptor_fijado_por` nulos: bloquea la parte sin disputa; alta de otra orden mientras se paga; orden que aparece después; recibo sin medir; línea fuera del alcance; quien registró, aprobó o fijó el receptor; aprobación de Bancos encendida, y con la consulta fallando: bloquea; `sin_banco` con Bancos encendido y `transferencia` con Bancos apagado: rechazados; nombre del tercero cambiado; **entrega, cuenta o tercero acreditado distintos de los de la orden o la línea, por SQL: rechazado; anular un pago después de un `cambiar_entrega`: se puede**; orden recién llegada con fecha de pago pasada; fecha del pago anterior a la fecha de pago de la planilla; pagar de nuevo o anular la planilla antes de la reversa, también la de un reintegro; anulación con `misma_fecha` y el mes abierto: pago y evento con la fecha del inverso; **con el mes del pago cerrado: `fechaExacta`, y la misma fecha abierta en banco, pago y evento**; anular la planilla sin `embargos.ver`: texto neutro. **Alimentos posteriores:** cada fila de la tabla de §43.5; Q900 y Q500 de atrasos: Q400 pagables y Q500 frenados; recibidos el 20 de diciembre y que rigen desde el 1 de noviembre: alcanzan los dos meses; aclarar el oficio con segunda persona suelta lo frenado; `siempre` |
-| 6 **(6a hecho y cerrado, 2026-12-24; falta 6b)** | Liberación: solicitar, autorizar, retirar y pagar | backend | Orden no nombrada sigue frenada; favorece a otra: rechazada; nueva orden entre autorizar y pagar; cambiar el receptor o el nombre del tercero después de autorizar deja de servir; quien autoriza no paga, tampoco con `avisar` ni siendo superacceso; **con dos usuarios, X registra la orden y fija el receptor, Y autoriza y X paga**; `excepcion` en lo liberado: rechazada; lo detenido por una `no_pagar` solo sale con una resolución posterior |
+| 6 **(6a y 6b hechos, 2026-12-24)** | Liberación: solicitar, autorizar, retirar y pagar | backend | Orden no nombrada sigue frenada; favorece a otra: rechazada; nueva orden entre autorizar y pagar; cambiar el receptor o el nombre del tercero después de autorizar deja de servir; quien autoriza no paga, tampoco con `avisar` ni siendo superacceso; **con dos usuarios, X registra la orden y fija el receptor, Y autoriza y X paga**; `excepcion` en lo liberado: rechazada; lo detenido por una `no_pagar` solo sale con una resolución posterior |
 | 7 | Contabilidad: reglas, anulación, avisos, medio real en la revisión del cierre y rol sin auxiliar | backend | Auxiliar en cero por orden; mismo total con y sin permiso; anulación con el mes del pago cerrado: partida en la fecha abierta; pago «transferencia» sin Bancos: sale en la revisión del cierre, sin nombres; Contabilidad y Bancos apagados; ningún nombre ni motivo fuera de Planilla |
 | 8 | Informes, pendientes, antigüedad y `dias_para_resolver_disputa` | backend | Alimentos en cero: urgente el primer día; plazo por empresa |
 | 9 | Pantalla 2 (la 1 va en el 3c) | frontend | Lógica pura, permisos, móvil |
@@ -15959,6 +15959,38 @@ disputado. **Decisiones al programar**
 - Sin prueba por la API: pagar la parte libre, que la disputa crezca y pedir liberar; y una resolución anulada o una
   liberación que dejó de servir.
 - `seguridad`: revisar el código de 6a. `abogado-laboral-guatemala`: los textos nuevos de los errores.
+
+#### Paso 6b programado (PL-EMB-1, 2026-12-24)
+
+Hecho en un commit: pagar y anular lo liberado, y las señales de la ficha. Sin migración, permisos ni pantalla. `POST
+/planilla/retenciones/pagos` recibe `lineaIds` (se paga su parte sin disputa) y `lineaIdsLiberadas` (lo liberado); al
+menos una de las dos. Cada renglón de la respuesta dice si es `liberada`. **Decisiones al programar**
+
+1. Lo liberado se vuelve a medir al listar y al pagar (`dominio/embargos/liberado-por-pagar.ts`): cada autorización, en
+   el orden en que se autorizó, sale hasta lo que su resolución suelta **hoy**. Así una orden nueva que no nombra frena lo
+   autorizado sin tocar la autorización, y la pantalla no promete lo que el pago no entrega.
+2. Las líneas de una persona se miden desde el período más reciente, cada una como si las anteriores ya se hubieran
+   pagado: los atrasos con cifra que pasan de una línea a otra no salen aunque las dos vayan en el mismo pago. Frena de
+   más a quien elige solo la anterior.
+3. Cada autorización se revisa por separado: quien autorizó una puede pagar las que autorizaron otras personas. Solo si
+   todas son suyas la línea dice `paga_quien_libero`.
+4. Lo que se pide con liberación y ya no sale así se explica: `ya_no_esta_en_disputa` (pasó a «sin disputa»),
+   `liberacion_ya_no_sirve` o `paga_quien_libero`. Si sale menos de lo autorizado, el pago avisa `liberado_en_parte`.
+5. La ficha (`GET …/pagos/:pagoId`) de un pago de embargo trae `senales`: quién registró la orden, quién pagó y quién
+   autorizó (cada liberación usada y el último cambio autorizado de a quién se entrega), desde cuándo tiene usuario, su
+   último cambio de contraseña y si otra persona se la puso en los 30 días anteriores. La expresión de los 30 días pasó a
+   `core/identidad` y la usan Planilla y Ventas y cobros. Como en Ventas y cobros, la contraseña inicial de un usuario
+   creado en esos días también se señala.
+
+**Pendientes**
+
+- Pantallas (pasos 9 y 10): elegir qué partes pagar (en dos pagos si una necesita excepción), pintar las señales y la
+  marca en la lista. No hay todavía lista de pagos donde ponerla.
+- Sin prueba por la API: que quien autorizó no pague siendo superacceso (lo exige la base para cualquier usuario); pagar
+  la parte libre, que la disputa crezca y pedir liberar; una resolución anulada; y una línea con liberación pagada en
+  parte.
+- `seguridad`: revisar el código de 6a y 6b. `abogado-laboral-guatemala`: los textos nuevos de `liberacion_ya_no_sirve`,
+  `ya_no_esta_en_disputa` al pedir lo liberado y el aviso `liberado_en_parte`.
 
 ### 43.16 Pasos 5, 6 y 7: diseño que se programa (2026-12-24)
 

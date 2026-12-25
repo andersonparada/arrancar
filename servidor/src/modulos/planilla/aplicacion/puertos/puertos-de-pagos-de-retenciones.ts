@@ -52,7 +52,7 @@ export interface PagoRegistrado extends PagoPorRegistrar {
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
   /** Solo los de las líneas que quien consulta ve. */
-  renglones: { lineaId: string; montoCentavos: number }[];
+  renglones: { lineaId: string; montoCentavos: number; autorizacionId: string | null }[];
   /** El pago tiene líneas de localidades o grupos que quien consulta no ve. */
   incompleto: boolean;
 }

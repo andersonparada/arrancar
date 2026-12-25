@@ -25,6 +25,7 @@ const elegida = (
       porPagar: 30_000,
       sinDisputa: parte(),
       liberada: parte({ monto: 0 }),
+      porLiberacion: [],
       situacion: null,
       urgente: false,
       impedimento: null,
@@ -33,6 +34,7 @@ const elegida = (
     beneficiarioId: 'juzgado',
     localidadId: 'finca',
     grupoDePagoId: 'campo',
+    partes: { sinDisputa: true, liberada: false },
     ...resto,
   };
 };
@@ -88,5 +90,45 @@ describe('qué se paga', () => {
 
     expect(() => preparar([elegida(), elegida({}, { beneficiarioId: 'otro' })])).toThrow(invalido);
     expect(() => preparar([elegida(), elegida({}, { descuentoId: 'alimentos' })])).toThrow(invalido);
+  });
+});
+
+describe('pagar lo liberado', () => {
+  const porLiberacion = [{ autorizacionId: 'una', monto: 20_000 }];
+  const conLiberado = { liberada: parte({ monto: 20_000 }), porLiberacion, enDisputa: 20_000 };
+  const liberada = { partes: { sinDisputa: false, liberada: true } };
+  const ambas = { partes: { sinDisputa: true, liberada: true } };
+  const conCoincidencia = parte({ monto: 10_000, porQueNo: ['aprobo_la_planilla'], conExcepcion: true });
+
+  it('las dos partes van en renglones aparte, el liberado con su autorización', () => {
+    const pago = preparar([elegida({ ...conLiberado, sinDisputa: parte({ monto: 10_000 }) }, ambas)]);
+
+    expect(pago.montoCentavos).toBe(30_000);
+    expect(pago.renglones.map(({ montoCentavos, autorizacionId }) => [montoCentavos, autorizacionId])).toEqual([
+      [10_000, null],
+      [20_000, 'una'],
+    ]);
+  });
+
+  it('solo lo liberado no pide excepción: la coincidencia queda anotada', () => {
+    const linea = elegida({ ...conLiberado, sinDisputa: conCoincidencia }, liberada);
+
+    expect(preparar([linea])).toMatchObject({ separacion: 'cumplida', coincidencias: ['aprobo_la_planilla'] });
+  });
+
+  it('una excepción no va junto a lo liberado', () => {
+    const linea = elegida({ ...conLiberado, sinDisputa: conCoincidencia }, ambas);
+
+    expect(() => preparar([linea], { motivo: 'No hay otra persona', sinExcepcion: false })).toThrow(
+      expect.objectContaining({ codigo: 'excepcion_aparte' }),
+    );
+  });
+
+  it.each([
+    [{ liberada: parte({ monto: 0, porQueNo: ['paga_quien_libero'] }) }, 'paga_quien_libero'],
+    [{ liberada: parte({ monto: 0 }), enDisputa: 5_000 }, 'liberacion_ya_no_sirve'],
+    [{ liberada: parte({ monto: 0 }), enDisputa: 0 }, 'ya_no_esta_en_disputa'],
+  ])('lo liberado que no sale lo explica: %o', (estado, codigo) => {
+    expect(() => preparar([elegida(estado, liberada)])).toThrow(expect.objectContaining({ codigo }));
   });
 });
