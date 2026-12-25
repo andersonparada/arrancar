@@ -84,6 +84,7 @@ export class EscenarioDeSalidas {
       conteos: { fechaDelUltimo: async () => this.ultimoConteo },
       bancos: { estaActivo: async () => this.conBancos },
       conceptos: { buscar: async () => this.concepto, listar: async () => [] },
+      semillaDeConceptos: { ejecutar: async () => undefined },
     };
   }
 }

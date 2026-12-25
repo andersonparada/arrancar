@@ -8503,3 +8503,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   salidas, conteos, ajustes (con los hechos por una sola persona) y lo anotado después de un ajuste, también en Excel.
   Faltan las pantallas y el pago de Planilla (commit 3):
   `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §24 y §25.
+- **2026-12-24 — CXC-DG-C corta, pantallas.** «Dinero guardado» en Ventas y cobros: anotar y anular salidas, contar a
+  ciegas, explicar la diferencia y anular el ajuste; el reporte «Cobrado sin caja ni banco» muestra las secciones nuevas.
+  La lista de conceptos de gasto se siembra también para quien no lleva caja. Falta la opción en Planilla (commit 3).
+  Detalle en `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §26.

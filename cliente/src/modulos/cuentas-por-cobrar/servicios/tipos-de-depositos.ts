@@ -39,6 +39,8 @@ export interface ReciboDeDeposito {
 }
 
 export interface DepositoDeEfectivo {
+  /** Al anular o corregir: lo que conviene revisar porque ya se había contado el dinero. */
+  avisos?: string[];
   id: string;
   cuentaBancariaId: string;
   cuentaBancariaNombre: string;

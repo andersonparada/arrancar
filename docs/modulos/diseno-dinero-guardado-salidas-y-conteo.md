@@ -949,7 +949,7 @@ _El dueño puede revisarla y cambiarla. Para la primera finca, este apartado man
 2. Salidas, su saldo, y los eventos de salida **y de depósito**. `arquitecto-de-datos` revisa, una sola vez, que los eventos de venta, cobro, depósito y salida lleven todo lo que usará VCJ-12: un evento guardado no se completa después. Revisa `seguridad`. **Hecho (2026-12-24), §22, con sus dos revisiones.**
 3. Pago y anticipo de Planilla, y sus anulaciones. Después de unir PL-11b. Revisa `seguridad`.
 4. Conteo y ajuste. Revisan `contador-guatemala` y `seguridad`. **Hecho (2026-12-24), §23, con sus dos revisiones.**
-5. Pantalla «Dinero guardado» y la opción nueva en Planilla. **Servidor hecho (2026-12-24), §24 y §25; faltan las pantallas.**
+5. Pantalla «Dinero guardado» y la opción nueva en Planilla. **Servidor y pantallas hechos (2026-12-24), §24 a §26; la opción en Planilla va con el commit 3.**
 6. Reporte y Excel, quitar `AVISO_SIN_SALIDAS` y prueba de punta a punta. **Hecho (2026-12-24), §25.**
 
 **Pruebas:** las 13 del dictamen, más dos: un depósito publica un solo evento, y corregir su boleta publica la anulación y el nuevo.
@@ -1497,3 +1497,39 @@ textos con carácter nulo al anular y desde la orden de Planilla, efectivo conta
 - Hoja de alta de la finca: «Anote las ventas, los gastos y los depósitos atrasados antes del primer conteo. Después
   cuente.»
 - `contador-guatemala`: el depósito nuevo anterior a un ajuste (§24) y las partidas (VCJ-12).
+
+## 26. CXC-DG-C corta, pantallas: cómo quedó (2026-12-24)
+
+**Hecho.** «Ventas y cobros → Dinero guardado» (`/cuentas-por-cobrar/dinero-guardado`): anotar y anular salidas, contar a
+ciegas, explicar la diferencia y anular el ajuste, con su ayuda. «Cobrado sin caja ni banco» muestra en pantalla y en
+papel las salidas, las que hay que comprobar con el banco, los conteos, los ajustes y lo anotado después de un ajuste.
+Anular y corregir un depósito muestran sus avisos. Probado en el navegador a 1366 y 360 px, en claro y oscuro, con tres
+usuarios de distinto permiso.
+
+**Decisiones**
+- Una sola pantalla con dos pestañas («Salidas» y «Conteos») y sin ficha aparte: la tarjeta del conteo trae todo.
+- El destino se escoge con botones a la vista; solo salen sus campos. «Al banco» no sale con Bancos activo: lleva a
+  Cobros, «Depositar efectivo».
+- Toda salida, conteo y ajuste se confirma con un resumen. Las preguntas del faltante y del sobrante van en esa
+  confirmación; P1, con sus dos botones.
+- «Explicar la diferencia» solo sale en el último conteo que no cuadró y nunca se ajustó. Los movimientos posteriores,
+  el mes cerrado, quién contó y el saldo inicial los decide el servidor.
+- El texto del dueño es siempre el de «sin dato fiscal» («Si la empresa es una sociedad:»): el cliente no sabe el tipo de
+  persona.
+- Del faltante no se ofrece «lo paga el responsable» (queda para después): el texto pide no ajustarlo.
+- La salida de un pago a la gente dice «Se anula donde se hizo el pago», sin nombrar módulos.
+- El saldo de arriba sale del reporte «Cobrado sin caja ni banco» de hoy; solo lo ve quien tiene
+  `reportes-de-cartera.ver`.
+- La lista de conceptos de gasto siembra la inicial si la empresa no tiene ninguno: sin caja quedaba vacía y no se podía
+  anotar un gasto.
+
+**Anotado, no programado**
+- Sin caja no hay pantalla para agregar conceptos de gasto (su catálogo está junto a la caja): quedan «Compras menores»,
+  «Servicios» y «Otros».
+- Un «Saldo inicial» que ya no vale se ofrece igual y el servidor lo rechaza con su mensaje.
+- La lista de salidas no tiene filtro ni detalle aparte; el cierre del mes anterior del §11.4 no está en el reporte.
+- No se probó en el navegador con Bancos activo ni el aviso de anular o corregir un depósito.
+
+**Pendiente**
+- Commit 3: pago y anticipo de Planilla con dinero guardado, con su opción en pantalla.
+- Hoja de alta de la finca y lo de `contador-guatemala` del §25.

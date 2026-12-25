@@ -94,6 +94,12 @@ export const directos = {
     valoresPorDepositar: '5.00',
   },
   valoresPorDepositar: '5.00',
+  salidas: [],
+  porComprobar: [],
+  salidasPorDestino: [],
+  conteos: [],
+  ajustes: [],
+  anotadoDespuesDeUnAjuste: [],
   dineroGuardado: {
     saldoAnterior: { efectivo: '0.00', cheques: '0.00' },
     movimientos: [],
