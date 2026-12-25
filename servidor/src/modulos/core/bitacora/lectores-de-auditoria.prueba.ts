@@ -33,6 +33,8 @@ const LECTORES_DE_RECURSOS_ABIERTOS: Record<string, readonly string[]> = {
     'core.roles-de-usuario',
     'core.permisos-de-usuario',
   ],
+  'core/identidad/infraestructura/persistencia/origen-de-las-contrasenas.drizzle.ts': ['core.usuarios'],
+  'core/identidad/infraestructura/persistencia/contrasena-puesta-por-otro.ts': ['core.usuarios'],
   'cuentas-por-cobrar/infraestructura/persistencia/reportes-de-ventas/continuidad.consulta.ts': [
     'cuentas-por-cobrar.numeraciones',
   ],

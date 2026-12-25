@@ -1,3 +1,4 @@
+import type { RetencionesDeLaPlanilla } from '../../puertos/puertos-de-retenciones-de-la-planilla.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import {
   proyectarMontosDePlanilla,
@@ -7,7 +8,7 @@ import {
 } from '../../dto/planilla.dto.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { CierreDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
-import { avisosDeLevantamientos } from './avisos-de-levantamiento.js';
+import { avisosDeRevision } from './avisos-de-revision.js';
 import type { DependenciasDePlanillas } from './dependencias-de-planillas.js';
 
 export class ListarPlanillas {
@@ -29,6 +30,7 @@ export class ObtenerPlanilla {
   constructor(
     private readonly dependencias: Pick<DependenciasDePlanillas, 'unidadDeTrabajo' | 'consultas' | 'reloj'> & {
       descuentos: CierreDeDescuentos;
+      retenciones: RetencionesDeLaPlanilla;
     },
   ) {}
 
@@ -40,12 +42,12 @@ export class ObtenerPlanilla {
     operador: Operador,
     { planillaId, vista }: { planillaId: string; vista: VistaDeMontos },
   ): Promise<PlanillaDto & { advertencias?: AvisoDePago[] }> {
-    const { unidadDeTrabajo, consultas, descuentos, reloj } = this.dependencias;
+    const { unidadDeTrabajo, consultas, reloj } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const planilla = proyectarMontosDePlanilla(await consultas.obtener(planillaId), vista);
       if (planilla.estado !== 'calculada') return planilla;
       const consulta = { planillaId, verEmbargos: vista.verEmbargos, hoy: await reloj.hoy(operador) };
-      const advertencias = await avisosDeLevantamientos(descuentos, consulta);
+      const advertencias = await avisosDeRevision(this.dependencias, consulta);
       return advertencias.length > 0 ? { ...planilla, advertencias } : planilla;
     });
   }

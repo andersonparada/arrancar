@@ -2,7 +2,13 @@
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { EdicionDeDescuento } from '../../composables/descuentos/edicion-de-descuento';
-import { NOMBRES_DE_ENTREGA, opcionesDe } from '../../composables/embargos/textos-del-oficio';
+import {
+  AYUDA_DE_LA_ENTREGA,
+  ENTREGA_NO_LO_DICE,
+  NOMBRES_DE_ENTREGA,
+  opcionesDe,
+  pideReceptor,
+} from '../../composables/embargos/textos-del-oficio';
 
 /** A quién manda el oficio entregar lo retenido. */
 defineProps<{ errores: Record<string, string> }>();
@@ -18,11 +24,14 @@ const entregas = opcionesDe(NOMBRES_DE_ENTREGA);
       requerido
       texto-vacio="Elija según el oficio"
       :opciones="entregas"
-      ayuda="Lo que mande el oficio, no lo que pida el acreedor. Si solo manda retener y no dice a quién entregar, elija «Al juzgado» y pregúntele cómo hacerlo antes de entregar."
+      :ayuda="AYUDA_DE_LA_ENTREGA"
       :error="errores.entregaOrdenada"
     />
+    <p v-if="edicion.entregaOrdenada === 'no_lo_dice'" role="status" class="text-sm text-amber-800 dark:text-amber-200">
+      {{ ENTREGA_NO_LO_DICE }}
+    </p>
     <CampoTexto
-      v-if="edicion.entregaOrdenada && edicion.entregaOrdenada !== 'al_beneficiario'"
+      v-if="pideReceptor(edicion.entregaOrdenada)"
       v-model="edicion.receptorOrdenado"
       :etiqueta="edicion.entregaOrdenada === 'al_juzgado' ? 'Juzgado que recibe' : 'Titular de la cuenta'"
       requerido

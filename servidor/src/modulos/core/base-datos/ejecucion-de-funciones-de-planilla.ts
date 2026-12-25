@@ -108,6 +108,19 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.ubicar_novedades_de_descuentos(uuid,boolean)',
   'planilla.ubicar_protecciones_de(uuid,uuid,uuid)',
   'planilla.ultimo_dia_con_precio(uuid,uuid,date)',
+  'planilla.coincidencias_al_pagar(uuid,uuid[])',
+  'planilla.piso_de_disputa(uuid)',
+  'planilla.freno_de_la_orden(uuid)',
+  'planilla.liberacion_sirve(uuid)',
+  'planilla.menor_sin_entregar_desde(uuid,date,uuid)',
+  'planilla.reintegros_sin_fecha_posible(uuid)',
+  'planilla.fecha_minima_para_anular_planilla(uuid)',
+  'planilla.linea_tras_el_cese(uuid)',
+  'planilla.respalda_pago_de_retencion(uuid)',
+  'planilla.lineas_de_la_retencion(uuid,uuid)',
+  'planilla.nombre_para_entregar(uuid)',
+  'planilla.pagos_de_retencion_sin_efectivo(date,date)',
+  'planilla.frenado_mientras_estaba_pedida(uuid)',
 ];
 
 export const INTERNAS_DE_PLANILLA: readonly string[] = [

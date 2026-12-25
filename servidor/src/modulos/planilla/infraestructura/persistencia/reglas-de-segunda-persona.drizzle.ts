@@ -11,10 +11,12 @@ const comoJson = (columnas: ColumnasDeLaOrden) => sql`${JSON.stringify(columnas)
 
 /** Las preguntas a las funciones de la base que también usan sus disparadores. */
 export class ReglasDeSegundaPersonaDrizzle implements ReglasDeSegundaPersona {
-  async bloquear(descuentoId: string): Promise<void> {
-    await transaccionEnCurso().execute(
-      sql`select planilla.bloquear_retenciones(array[${descuentoId}::uuid], array[]::uuid[])`,
+  async bloquear(...descuentoIds: string[]): Promise<void> {
+    const ordenes = sql.join(
+      descuentoIds.map((id) => sql`${id}::uuid`),
+      sql`, `,
     );
+    await transaccionEnCurso().execute(sql`select planilla.bloquear_retenciones(array[${ordenes}], array[]::uuid[])`);
   }
 
   async bloquearPersona(trabajadorId: string): Promise<void> {

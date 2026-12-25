@@ -33,7 +33,8 @@ export const NOMBRES_DE_FIRMEZA: Record<Firmeza, string> = {
 };
 
 const RIESGOS_SIN_FIRMEZA: Partial<Record<TipoDeAutorizacion, string>> = {
-  devolver: 'si después se revoca, lo devuelto puede ser difícil de recuperar.',
+  devolver:
+    'si después se revoca, lo devuelto puede ser difícil de recuperar. Si tiene duda, pregunte al juzgado antes de entregar.',
   terminar: 'si después se revoca, la orden ya habrá dejado de retener.',
 };
 
@@ -43,7 +44,9 @@ export function avisoDeFirmeza(
   resolucion: Pick<Resolucion, 'firmeza'> | null,
 ): string | null {
   const riesgo = RIESGOS_SIN_FIRMEZA[tipo];
-  if (!riesgo || resolucion?.firmeza !== 'no_consta') return null;
+  // Una resolución de devolver que no dice nada de la firmeza se trata como «No consta».
+  const firmeza = resolucion?.firmeza ?? (tipo === 'devolver' && resolucion ? 'no_consta' : null);
+  if (!riesgo || firmeza !== 'no_consta') return null;
   return `No consta que la resolución esté firme: ${riesgo}`;
 }
 
@@ -59,6 +62,8 @@ export interface EdicionDeResolucion {
   firmeza: Firmeza | null;
   montoAlcanzado: string;
   notas: string;
+  /** Si favorece a la orden de la ficha; solo se pregunta cuando nombra otras. */
+  favoreceAEsta: 'si' | 'no' | null;
   /** Las otras órdenes que nombra y si las favorece. */
   otras: Record<string, 'nombra' | 'favorece'>;
   /** En un levantamiento o en «qué hacer con lo retenido»: la comunicación llegó del juzgado, no es una copia que trae la persona. */
@@ -77,6 +82,7 @@ export const resolucionVacia = (hoy: string): EdicionDeResolucion => ({
   firmeza: null,
   montoAlcanzado: '',
   notas: '',
+  favoreceAEsta: null,
   otras: {},
   llegoDelJuzgado: false,
 });
@@ -85,8 +91,18 @@ export const resolucionVacia = (hoy: string): EdicionDeResolucion => ({
 export const camposDeResolucion = (tipo: TipoDeResolucion | null) => ({
   esLevantamiento: tipo === 'levantamiento',
   pideDestino: tipo === 'levantamiento' || tipo === 'sobre_lo_retenido',
+  pideFirmeza: tipo === 'levantamiento' || tipo === 'sobre_lo_retenido',
   pideMonto: tipo === 'no_pagar',
 });
+
+/** En una orden de no entregar, favorecer no tiene efecto y no se pregunta. */
+export const preguntaSiFavorece = ({ tipo, otras }: Pick<EdicionDeResolucion, 'tipo' | 'otras'>): boolean =>
+  tipo !== 'no_pagar' && Object.keys(otras).length > 0;
+
+/** La firmeza es obligatoria al levantar y al mandar devolver. */
+const faltaLaFirmeza = ({ tipo, firmeza, destinoDeLoRetenido }: EdicionDeResolucion): boolean =>
+  !firmeza &&
+  (tipo === 'levantamiento' || (tipo === 'sobre_lo_retenido' && destinoDeLoRetenido === 'devolver_al_trabajador'));
 
 /** A «qué hacer con lo retenido» no se responde «no lo dice». */
 export const destinosDe = (tipo: TipoDeResolucion | null): DestinoDeLoRetenido[] =>
@@ -114,7 +130,8 @@ function reglasDelTipo(e: EdicionDeResolucion): Regla[] {
       campos.pideDestino && !e.destinoDeLoRetenido,
       campos.esLevantamiento ? `${elijaDestino} Si no lo menciona, elija «No lo dice».` : elijaDestino,
     ],
-    ['firmeza', campos.esLevantamiento && !e.firmeza, 'Diga si consta que está firme.'],
+    ['firmeza', faltaLaFirmeza(e), 'Diga si consta que está firme.'],
+    ['favoreceAEsta', preguntaSiFavorece(e) && e.favoreceAEsta === null, 'Diga si favorece a esta orden.'],
     [
       'montoAlcanzado',
       campos.pideMonto && monto !== '' && !(Number(monto) > 0),
@@ -149,9 +166,12 @@ export function datosDeResolucion(edicion: EdicionDeResolucion): DatosDeResoluci
     recibidaPor: edicion.recibidaPor.trim(),
     dejaDeRetenerDesde: campos.esLevantamiento ? textoONulo(edicion.dejaDeRetenerDesde) : null,
     destinoDeLoRetenido: campos.pideDestino ? edicion.destinoDeLoRetenido : null,
-    firmeza: campos.esLevantamiento ? edicion.firmeza : null,
+    firmeza: campos.pideFirmeza ? edicion.firmeza : null,
     montoAlcanzado: campos.pideMonto ? textoONulo(sinMiles(edicion.montoAlcanzado)) : null,
     notas: textoONulo(edicion.notas),
+    favoreceAEsta: Object.keys(edicion.otras).length
+      ? preguntaSiFavorece(edicion) && edicion.favoreceAEsta === 'si'
+      : null,
     otrasOrdenes: Object.entries(edicion.otras).map(([descuentoId, como]) => ({
       descuentoId,
       favorecida: como === 'favorece',

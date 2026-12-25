@@ -1,0 +1,59 @@
+import { sql, type SQL } from 'drizzle-orm';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { nombreCompleto } from '../../../core/identidad/infraestructura/persistencia/consultas-usuarios.drizzle.js';
+import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
+import type { ConsultasDeLiberaciones, ReceptorDeLaOrden } from '../../aplicacion/puertos/puertos-de-liberaciones.js';
+
+async function filas<Fila extends Record<string, unknown>>(consulta: SQL): Promise<Fila[]> {
+  return (await transaccionEnCurso().execute<Fila>(consulta)).rows as Fila[];
+}
+
+export class ConsultasDeLiberacionesDrizzle implements ConsultasDeLiberaciones {
+  async receptorDe(descuentoId: string): Promise<ReceptorDeLaOrden> {
+    const [fila] = await filas<Record<keyof ReceptorDeLaOrden, string | null>>(sql`
+      select o.entrega_ordenada as "entregaOrdenada", o.receptor_ordenado as "receptorOrdenado",
+             o.cuenta_de_entrega as "cuentaDeEntrega", d.beneficiario_tercero_id as "beneficiarioId",
+             o.receptor_fijado_por as "fijadoPor", ${nombreCompleto} as "fijadoPorNombre"
+        from planilla.descuentos_programados d
+        join planilla.ordenes_de_embargo o on o.descuento_id = d.id
+        left join ${usuarios} on ${usuarios.id} = o.receptor_fijado_por
+       where d.id = ${descuentoId}::uuid`);
+    return fila as ReceptorDeLaOrden;
+  }
+
+  async registradores(descuentoIds: readonly string[]): Promise<Map<string, string | null>> {
+    if (descuentoIds.length === 0) return new Map();
+    const ids = sql.join(
+      descuentoIds.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    );
+    const leidas = await filas<{ id: string; nombre: string | null }>(sql`
+      select d.id, ${nombreCompleto} as nombre from planilla.descuentos_programados d
+        left join ${usuarios} on ${usuarios.id} = d.creado_por
+       where d.id in (${ids})`);
+    return new Map(leidas.map(({ id, nombre }) => [id, nombre?.trim() || null]));
+  }
+
+  async hayPendiente(lineaDeReciboId: string): Promise<boolean> {
+    const [fila] = await filas<{ hay: boolean }>(sql`
+      select exists (select 1 from planilla.autorizaciones_de_embargos
+        where linea_de_recibo_id = ${lineaDeReciboId}::uuid and tipo = 'liberar' and estado = 'solicitada') as hay`);
+    return fila?.hay === true;
+  }
+
+  async pagado(autorizacionId: string): Promise<number> {
+    const [fila] = await filas<{ monto: string }>(sql`
+      select coalesce(sum(n.monto), 0)::text as monto from planilla.renglones_de_pago_de_retencion n
+        join planilla.pagos_de_retenciones g on g.id = n.pago_id and g.estado = 'vigente'
+       where n.autorizacion_id = ${autorizacionId}::uuid`);
+    return aCentavos(fila?.monto ?? '0');
+  }
+
+  async sirve(autorizacionId: string): Promise<boolean> {
+    const [fila] = await filas<{ sirve: boolean }>(
+      sql`select planilla.liberacion_sirve(${autorizacionId}::uuid) as sirve`,
+    );
+    return fila?.sirve === true;
+  }
+}

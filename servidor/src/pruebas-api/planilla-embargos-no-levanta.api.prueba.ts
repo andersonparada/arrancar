@@ -42,7 +42,11 @@ describe('lo que no levanta la orden', () => {
   });
 
   it('nombrar no es levantar: la orden solo nombrada no ofrece terminarse', async () => {
-    const respuesta = await registrar({ numero: 'L-2', otrasOrdenes: [{ descuentoId: otraId, favorecida: true }] });
+    const respuesta = await registrar({
+      numero: 'L-2',
+      favoreceAEsta: false,
+      otrasOrdenes: [{ descuentoId: otraId, favorecida: true }],
+    });
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
     expect(await terminacionDe(base.embargoId)).toBe('por_autorizar');

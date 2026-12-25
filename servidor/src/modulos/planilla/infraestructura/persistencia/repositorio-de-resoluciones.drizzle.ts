@@ -9,7 +9,8 @@ import { ordenesDeLaResolucion, resolucionesDeEmbargos } from './resoluciones-de
 
 type Fila = typeof resolucionesDeEmbargos.$inferSelect;
 
-const aResolucion = (fila: Fila, otrasOrdenes: ResolucionRegistrada['otrasOrdenes']): ResolucionRegistrada => ({
+/** La fila de la orden de la ficha dice si la favorece; las demás son las otras órdenes que nombra. */
+const aResolucion = (fila: Fila, nombradas: ResolucionRegistrada['otrasOrdenes']): ResolucionRegistrada => ({
   id: fila.id,
   descuentoId: fila.descuentoId,
   tipo: fila.tipo,
@@ -24,25 +25,28 @@ const aResolucion = (fila: Fila, otrasOrdenes: ResolucionRegistrada['otrasOrdene
   notas: fila.notas,
   anulada: fila.anuladaEn !== null,
   motivoDeAnulacion: fila.motivoDeAnulacion,
-  otrasOrdenes,
+  favoreceAEsta: nombradas.find((orden) => orden.descuentoId === fila.descuentoId)?.favorecida ?? null,
+  otrasOrdenes: nombradas.filter((orden) => orden.descuentoId !== fila.descuentoId),
 });
 
 export class RepositorioDeResolucionesDrizzle implements RepositorioDeResoluciones {
   /** La primera ubicación es la de la ficha; las demás, las otras órdenes que nombra, en el mismo orden. */
   async agregar(resolucion: ResolucionRegistrada, ubicaciones: readonly UbicacionDeOrden[]): Promise<void> {
     const [propia, ...otras] = ubicaciones;
-    const { otrasOrdenes, anulada: _a, motivoDeAnulacion: _m, descuentoId: _d, numero, ...datos } = resolucion;
+    const { otrasOrdenes, favoreceAEsta, ...resto } = resolucion;
+    const { anulada: _a, motivoDeAnulacion: _m, descuentoId: _d, numero, ...datos } = resto;
     await transaccionEnCurso()
       .insert(resolucionesDeEmbargos)
       .values({ ...datos, ...propia!, numero, sinNumero: numero === null });
     if (otras.length === 0) return;
+    const favorecidas = [favoreceAEsta === true, ...otrasOrdenes.map((otra) => otra.favorecida)];
     await transaccionEnCurso()
       .insert(ordenesDeLaResolucion)
       .values(
-        otras.map((ubicacion, i) => ({
+        [propia!, ...otras].map((ubicacion, i) => ({
           ...ubicacion,
           resolucionId: resolucion.id,
-          favorecida: otrasOrdenes[i]!.favorecida,
+          favorecida: favorecidas[i]!,
         })),
       );
   }

@@ -60,7 +60,7 @@ export class ApiEmbargos {
     return this.http.obtener<DetalleDeAutorizacion>(`${BANDEJA}/${id}`);
   }
 
-  resolver(id: string, datos: { decision: 'autorizar' | 'rechazar'; motivo?: string }) {
+  resolver(id: string, datos: { decision: 'autorizar' | 'rechazar'; motivo?: string; revisoElDocumento?: boolean }) {
     return this.http.crear<unknown>(`${BANDEJA}/${id}/resolver`, datos);
   }
 

@@ -26,3 +26,16 @@ export async function funcionInterna(empresaId: string, sql: string, parametros:
     await conexion.end();
   }
 }
+
+/**
+ * Prepara un caso que la base no deja escribir: apaga un disparador de la base de pruebas, hace la operación y lo
+ * vuelve a encender.
+ */
+export async function sinDisparador(tabla: string, disparador: string, operacion: () => Promise<unknown>) {
+  await comoPropietario(`alter table ${tabla} disable trigger ${disparador}`, []);
+  try {
+    await operacion();
+  } finally {
+    await comoPropietario(`alter table ${tabla} enable trigger ${disparador}`, []);
+  }
+}

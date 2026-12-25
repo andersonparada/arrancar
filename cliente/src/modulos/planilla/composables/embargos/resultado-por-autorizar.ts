@@ -2,8 +2,6 @@ import type { AvisoDePago } from '../../servicios/pagos.tipos';
 
 /** El código con que el servidor dice que el cambio espera a otra persona. */
 export const QUEDA_POR_AUTORIZAR = 'queda_por_autorizar';
-/** El código con que dice que para terminar falta la resolución que lo ordena. */
-export const RESOLUCION_REQUERIDA = 'resolucion_requerida';
 
 export const RUTA_DE_LA_BANDEJA = '/planilla/autorizaciones-de-embargos';
 

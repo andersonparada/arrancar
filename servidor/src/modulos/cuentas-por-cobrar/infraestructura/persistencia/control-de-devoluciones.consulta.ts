@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { contrasenaPuestaPorOtroAntes } from '../../../core/identidad/infraestructura/persistencia/contrasena-puesta-por-otro.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DatosDelAutorizador } from '../../aplicacion/puertos/puertos-del-efectivo-directo.js';
 
@@ -33,8 +34,7 @@ export async function controlDeDevoluciones(ids: readonly string[]): Promise<Map
       (select nullif(trim(p.nombres || ' ' || p.apellidos), '') from core.usuarios p
         where p.id = (select a.usuario_id from ${CAMBIOS_DE_CONTRASENA}
                        and a.anterior->>'inicial' = 'true' limit 1)) as alta,
-      exists (select 1 from ${CAMBIOS_DE_CONTRASENA} and a.usuario_id <> u.id
-        and a.creado_en between d.creado_en - interval '30 days' and d.creado_en) as suplantada
+      ${contrasenaPuestaPorOtroAntes(sql`u.id`, sql`d.creado_en`)} as suplantada
     from cuentas_por_cobrar.devoluciones d
     left join core.usuarios u on u.id = cuentas_por_cobrar.autorizadora_de_operacion(d.autorizacion_id)
     where d.id in (${sql.join(

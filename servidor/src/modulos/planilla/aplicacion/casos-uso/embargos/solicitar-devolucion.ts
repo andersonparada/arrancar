@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import {
   DevolucionExcedeLoDevolvible,
@@ -7,6 +7,7 @@ import {
   ResolucionNoPermiteDevolver,
   SolicitudYaPendiente,
 } from '../../../dominio/embargos/errores-de-embargo.js';
+import { montoPedido } from '../../../dominio/embargos/monto-pedido.js';
 import { ordenaDevolver } from '../../../dominio/embargos/resolucion.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
@@ -68,15 +69,13 @@ export class SolicitarDevolucion {
   /** Lo pedido, sin pasar de lo devolvible menos lo ya autorizado que todavía no se reintegra. */
   private async montoPosible(descuentoId: string, escrito: string): Promise<string> {
     const { devoluciones } = this.dependencias;
-    if (!/^\d{1,12}(\.\d{1,2})?$/.test(escrito) || aCentavos(escrito) <= 0) {
-      throw new ResolucionInvalida('Escriba el monto como un número mayor que cero, con hasta dos decimales.');
-    }
+    const pedido = montoPedido(escrito);
     const autorizadas = await devoluciones.autorizadas(descuentoId);
     const comprometido = autorizadas.reduce((suma, autorizada) => suma + autorizada.disponibleCentavos, 0);
     const maximo = (await devoluciones.devolvible(descuentoId)) - comprometido;
-    if (aCentavos(escrito) > maximo) {
+    if (pedido > maximo) {
       throw new DevolucionExcedeLoDevolvible(maximo, await devoluciones.retenidoPorOtraOrden(descuentoId));
     }
-    return deCentavos(aCentavos(escrito));
+    return deCentavos(pedido);
   }
 }

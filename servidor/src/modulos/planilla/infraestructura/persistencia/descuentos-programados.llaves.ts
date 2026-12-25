@@ -23,7 +23,10 @@ type Columnas = Record<
   AnyPgColumn
 >;
 
-/** Las llaves de un descuento: ninguna borra en cascada (lo que ya se descontó no se pierde). */
+/**
+ * Las llaves de un descuento: ninguna borra en cascada (lo que ya se descontó no se pierde). La de la resolución de
+ * cierre va en la migración `--custom`, como la del abono que cerró: su tabla ya depende de esta.
+ */
 export function llavesDeDescuento(t: Columnas) {
   return [...llavesDeLaPersona(t), ...llavesDeLaOperacion(t)];
 }
