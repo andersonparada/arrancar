@@ -8477,3 +8477,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   línea que lo salda; el aviso del cierre no cuenta doble al asignar y quitar; los controles muestran los campos de la otra
   persona siempre que el servidor los pide. Vistas en el navegador, se corrigieron el reporte de movimientos (montos tapados a
   1366 px), el desplazamiento de la página a 360 px y el enlace del auxiliar a Bancos. Sin migraciones ni permisos nuevos.
+- **2026-12-24 — Ventas y cobros CXC-DG-A2 hecho.** Completados los reportes del dinero guardado (anuladas y «No se cobró»,
+  faltantes por persona, lo anotado después del corte, antigüedad estimada), «Quizá ya se depositó» y sus pruebas; cuánto pasó
+  de lo guardado solo lo ve quien ve el saldo. Sin migraciones ni permisos nuevos. Falta la revisión de `seguridad` y
+  `contador-guatemala`: `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG-A2: cómo quedó».
