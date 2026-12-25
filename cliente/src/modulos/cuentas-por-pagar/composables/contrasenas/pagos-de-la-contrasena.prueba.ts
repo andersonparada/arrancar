@@ -5,6 +5,8 @@ import {
   cargoConPagos,
   cargosPagables,
   destinoDeNuevoPago,
+  destinoDePagoConLoGuardado,
+  puedePagarDeLoGuardado,
   destinoDePagoEnEfectivo,
   filasDePagosDeLaContrasena,
   puedeRegistrarPago,
@@ -165,6 +167,24 @@ describe('pagar en efectivo desde la contraseña', () => {
   it('lleva al reparto con el proveedor y la contraseña, y ahí se escoge el retiro', () => {
     expect(destinoDePagoEnEfectivo({ id: 'c1', proveedorId: 'p1' })).toEqual({
       name: 'cuentas-por-pagar.pagos.efectivo',
+      query: { proveedorId: 'p1', contrasenaId: 'c1' },
+    });
+  });
+});
+
+describe('pagar con el dinero guardado desde la contraseña', () => {
+  const sesion = (modulo: boolean) => ({ puede: () => true, moduloActivo: () => modulo });
+
+  it('se ofrece con algo autorizado por pagar y el módulo que guarda el dinero', () => {
+    expect(puedePagarDeLoGuardado(ficha(), sesion(true))).toBe(true);
+    expect(puedePagarDeLoGuardado(ficha(), sesion(false))).toBe(false);
+    expect(puedePagarDeLoGuardado(ficha({ estado: 'anulada' }), sesion(true))).toBe(false);
+    expect(puedePagarDeLoGuardado(ficha({ cargos: [] }), sesion(true))).toBe(false);
+  });
+
+  it('lleva el proveedor y la contraseña', () => {
+    expect(destinoDePagoConLoGuardado(ficha())).toEqual({
+      name: 'cuentas-por-pagar.pagos.con-dinero-guardado',
       query: { proveedorId: 'p1', contrasenaId: 'c1' },
     });
   });

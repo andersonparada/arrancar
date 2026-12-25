@@ -5,6 +5,7 @@ import { alDejarDeEscribir } from '@/modulos/core/composables/al-dejar-de-escrib
 import { apiPagos, type ConsultaDePagos, type PagoResumen } from '../../servicios/pagos.api';
 import { paginasEnTotal } from '../filtros-de-documentos';
 import { usarProveedoresDelFiltro } from '../usar-lista-de-documentos';
+import { puedePagarConLoGuardado } from './lo-guardado';
 import { consultaDePagos, filtrosInicialesDePagos, PAGOS_POR_PAGINA } from './lista-de-pagos';
 
 /** Pide la página de pagos; si llegan dos respuestas, solo vale la de la última petición. */
@@ -68,6 +69,7 @@ export function usarPagos() {
     filtros,
     proveedores: usarProveedoresDelFiltro(),
     cuentas: usarCuentasDelFiltro(),
+    puedeDeLoGuardado: computed(() => puedePagarConLoGuardado(sesion)),
     puedeNuevo: computed(() => sesion.puede('cuentas-por-pagar.pagos.emitir')),
     paginas: computed(() => paginasEnTotal(total.value, PAGOS_POR_PAGINA)),
     limite: PAGOS_POR_PAGINA,

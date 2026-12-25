@@ -22,6 +22,8 @@ defineProps<{
   aviso: string | null;
   /** La regla y lo que se pierde, para quien debe escribir el motivo de la excepción. */
   explicacion: string;
+  /** El pago de un solo proveedor, fuera de un reparto. */
+  unico?: boolean;
 }>();
 const proveedor = defineModel<ProveedorDelReparto>({ required: true });
 
@@ -89,6 +91,10 @@ const descartarBloqueo = (): void => {
           >Ya no hace falta (cambié los montos)</BotonBase
         >
       </template>
+      <p v-else-if="unico">
+        Páguele con cheque o transferencia en «Nuevo pago». Para pagarlo en efectivo hace falta el permiso «Pagar en
+        efectivo sobre el umbral de bancarización»: pídalo a quien administra los permisos.
+      </p>
       <p v-else>
         Quite a este proveedor del reparto y págueselo con cheque o transferencia en «Nuevo pago». Para pagarlo en
         efectivo hace falta el permiso «Pagar en efectivo sobre el umbral de bancarización»: pídalo a quien administra

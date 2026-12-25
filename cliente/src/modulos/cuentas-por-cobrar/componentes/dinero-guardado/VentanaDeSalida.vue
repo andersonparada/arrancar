@@ -61,6 +61,7 @@ const opciones = computed(() => props.destinos.map((valor) => ({ valor, texto: D
         :errores="errores"
         :conceptos="conceptos"
         :con-libro-de-compras="conLibroDeCompras"
+        :con-cuentas-por-pagar="conCuentasPorPagar"
       />
       <CampoTexto
         v-model="edicion.fecha"

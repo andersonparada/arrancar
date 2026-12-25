@@ -22,13 +22,14 @@ type Errores = Record<string, string>;
 
 export const claveDeProveedor = (proveedorId: string, campo: string): string => `proveedor.${proveedorId}.${campo}`;
 
-function erroresDeLaFecha(proveedor: ProveedorDelReparto, hoy: string, fechaDelRetiro: string): Errores {
+function erroresDeLaFecha(proveedor: ProveedorDelReparto, hoy: string, fechaDelRetiro?: string): Errores {
   const { fecha } = proveedor.edicion;
   const clave = claveDeProveedor(proveedor.proveedorId, 'fecha');
   if (!fecha) return { [clave]: 'Escriba la fecha del pago.' };
   if (fecha > hoy) return { [clave]: 'No puede ser futura: no hay efectivo posfechado.' };
   const minima = proveedor.datos ? fechaMinimaDelPago(lineasDelProveedor(proveedor), proveedor.datos) : null;
-  const limites = [{ fecha: fechaDelRetiro, porque: 'la fecha del retiro' }, ...(minima ? [minima] : [])];
+  const delRetiro = fechaDelRetiro ? [{ fecha: fechaDelRetiro, porque: 'la fecha del retiro' }] : [];
+  const limites = [...delRetiro, ...(minima ? [minima] : [])];
   const infringido = limites.find((limite) => fecha < limite.fecha);
   return infringido
     ? { [clave]: `No puede ser anterior al ${formatearFecha(infringido.fecha)}, ${infringido.porque}.` }
@@ -83,7 +84,8 @@ function erroresDeLaCantidad(proveedor: ProveedorDelReparto): Errores {
   };
 }
 
-function erroresDelProveedor(proveedor: ProveedorDelReparto, hoy: string, fechaDelRetiro: string): Errores {
+/** Lo que hay que corregir en el pago de un proveedor; sin retiro (dinero guardado) no hay fecha de retiro que respetar. */
+export function erroresDelProveedor(proveedor: ProveedorDelReparto, hoy: string, fechaDelRetiro?: string): Errores {
   if (!proveedor.datos) {
     return { [claveDeProveedor(proveedor.proveedorId, 'sinDatos')]: 'Espere a que carguen sus documentos.' };
   }

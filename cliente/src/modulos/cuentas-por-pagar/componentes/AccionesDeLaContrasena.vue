@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { Banknote, CalendarClock, FilePlus, Printer, Ban, Wallet } from 'lucide-vue-next';
+import { Banknote, CalendarClock, FilePlus, Printer, Ban, Wallet, Coins } from 'lucide-vue-next';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import { puedePagarEnEfectivo, puedeRegistrarPago } from '../composables/contrasenas/pagos-de-la-contrasena';
+import {
+  puedePagarDeLoGuardado,
+  puedePagarEnEfectivo,
+  puedeRegistrarPago,
+} from '../composables/contrasenas/pagos-de-la-contrasena';
 import type { FichaDeContrasena } from '../servicios/tipos-de-contrasenas';
 
 /**
@@ -10,7 +14,15 @@ import type { FichaDeContrasena } from '../servicios/tipos-de-contrasenas';
  * registrar el pago si hay algo autorizado por pagar y el usuario puede pagar de alguna forma.
  */
 defineProps<{ ficha: FichaDeContrasena }>();
-defineEmits<{ imprimir: []; pagar: []; pagarEnEfectivo: []; cambiarFecha: []; agregar: []; anular: [] }>();
+defineEmits<{
+  imprimir: [];
+  pagar: [];
+  pagarEnEfectivo: [];
+  pagarDeLoGuardado: [];
+  cambiarFecha: [];
+  agregar: [];
+  anular: [];
+}>();
 const sesion = usarSesion();
 </script>
 
@@ -26,6 +38,14 @@ const sesion = usarSesion();
     @click="$emit('pagarEnEfectivo')"
   >
     Pagar en efectivo
+  </BotonBase>
+  <BotonBase
+    v-if="puedePagarDeLoGuardado(ficha, sesion)"
+    variante="secundario"
+    :icono="Coins"
+    @click="$emit('pagarDeLoGuardado')"
+  >
+    Pagar con el dinero guardado
   </BotonBase>
   <template v-if="ficha.puedeEditar">
     <span v-permiso="'cuentas-por-pagar.contrasenas.editar'" class="contents">

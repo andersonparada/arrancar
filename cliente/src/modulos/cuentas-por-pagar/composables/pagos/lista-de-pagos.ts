@@ -1,6 +1,7 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ConsultaDePagos, EstadoBuscadoDePago, FormaDePago, PagoResumen } from '../../servicios/tipos-de-pagos';
+import { DESDE_LO_GUARDADO } from '../../textos-de-lo-guardado';
 import { nombreDeLaForma } from './detalles-de-pago';
 
 export const PAGOS_POR_PAGINA = 24;
@@ -79,8 +80,11 @@ export function cantidadDeFiltrosDePagos(filtros: FiltrosDePagos): number {
 }
 
 /** Cómo se lee la forma en una fila: «Cheque 1523 · Banco X», «Efectivo · Retiro 15» o solo la forma. */
-export function formaDeLaFila(pago: Pick<PagoResumen, 'forma' | 'movimiento' | 'retiro'>): string {
+export function formaDeLaFila(
+  pago: Pick<PagoResumen, 'forma' | 'movimiento' | 'retiro' | 'delDineroGuardado'>,
+): string {
   const nombre = nombreDeLaForma(pago.forma);
+  if (pago.delDineroGuardado) return `${nombre} · ${DESDE_LO_GUARDADO}`;
   if (pago.retiro) return `${nombre} · Retiro ${pago.retiro.numero}`;
   if (!pago.movimiento) return nombre;
   const numero = pago.movimiento.numero === null ? '' : ` ${pago.movimiento.numero}`;

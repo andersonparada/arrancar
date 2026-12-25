@@ -18,6 +18,7 @@ import type {
   PagoRegistrado,
   PaginaDeProveedoresPorPagar,
   ParaPagar,
+  SolicitudConLoGuardado,
   SolicitudDePago,
 } from './tipos-de-pagos';
 
@@ -91,6 +92,11 @@ export class ApiPagos {
 
   registrar(solicitud: SolicitudDePago) {
     return this.http.crear<PagoRegistrado>(RUTA_POR_FORMA[solicitud.forma], solicitud);
+  }
+
+  /** Guarda el pago y saca el efectivo del dinero guardado, todo en el mismo acto. */
+  pagarConLoGuardado(solicitud: SolicitudConLoGuardado) {
+    return this.http.crear<PagoRegistrado>(`${RUTA}/pagos/con-dinero-guardado`, solicitud);
   }
 
   listar(consulta: ConsultaDePagos) {

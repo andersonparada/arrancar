@@ -120,6 +120,7 @@ export function usarProveedoresDelReparto(inicio: PuntoDeInicioDelReparto) {
     agregar,
     recargarProveedores: disponibles.cargar,
     cargandoProveedores: disponibles.cargando,
+    todosLosProveedores: disponibles.datos,
     sinProveedores: computed(() => !disponibles.cargando.value && disponibles.datos.value.length === 0),
     opcionesParaAgregar: computed(() => opcionesParaAgregar(disponibles.datos.value, lista.proveedores)),
     puedeAgregarOtro: computed(() => lista.proveedores.length < MAXIMO_DE_PROVEEDORES_EN_EL_REPARTO),

@@ -2,6 +2,7 @@ import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { conPuntoFinal } from '@/modulos/core/utilidades/frases';
 import { formatearFecha, formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { FichaDePago, LineaDeLaFicha, SolicitudDeDiferencia } from '../../servicios/tipos-de-pagos';
+import { DESDE_LO_GUARDADO } from '../../textos-de-lo-guardado';
 import { tituloDeDocumento } from '../detalles-de-documento';
 import { centavosDe } from '../dinero';
 import { AVISO_DE_DIFERENCIA_CON_RETENCION } from './avisos-del-pago';
@@ -62,6 +63,7 @@ export function detallesDeFichaDePago(ficha: FichaDePago): DetalleDeRegistro[] {
       'Retiro de efectivo',
       ficha.retiro ? `${ficha.retiro.numero} · custodio ${ficha.retiro.custodio}` : null,
     ),
+    ...opcional('El efectivo salió', ficha.delDineroGuardado ? DESDE_LO_GUARDADO : null),
     ...opcional('Recibió por el proveedor', ficha.recibidoPor),
     ...opcional('Referencia', ficha.referencia),
     ...opcional('Motivo', ficha.motivo),
@@ -80,6 +82,12 @@ export function detallesDeAnulacionDePago(ficha: FichaDePago): DetalleDeRegistro
   ];
 }
 
+/** A dónde vuelve el efectivo al anular: al dinero guardado (hoy) o al retiro. */
+function vueltaDelEfectivo({ delDineroGuardado, retiro }: FichaDePago): string {
+  if (delDineroGuardado) return 'El efectivo vuelve hoy a estar guardado; no se mueve dinero del banco.';
+  return `El efectivo vuelve al retiro${retiro ? ` ${retiro.numero}` : ''} para usarlo en otro pago; no se mueve dinero en Bancos.`;
+}
+
 /** Lo que Bancos hace al anular, para decirlo antes de confirmar. */
 function efectoEnBancos(ficha: FichaDePago): string {
   if (ficha.forma === 'cheque')
@@ -90,9 +98,7 @@ function efectoEnBancos(ficha: FichaDePago): string {
   if (ficha.forma === 'nota_de_debito') return 'Bancos creará el movimiento inverso de la nota de débito.';
   if (ficha.forma === 'tarjeta') return 'Bancos creará el movimiento inverso del cargo en la tarjeta de crédito.';
   if (ficha.forma === 'nota_ligada') return 'La nota de Bancos no se anula: vuelve a quedar disponible para otro pago.';
-  if (ficha.forma === 'efectivo') {
-    return `El efectivo vuelve al retiro${ficha.retiro ? ` ${ficha.retiro.numero}` : ''} para usarlo en otro pago; no se mueve dinero en Bancos.`;
-  }
+  if (ficha.forma === 'efectivo') return vueltaDelEfectivo(ficha);
   return 'No se mueve dinero en Bancos.';
 }
 
