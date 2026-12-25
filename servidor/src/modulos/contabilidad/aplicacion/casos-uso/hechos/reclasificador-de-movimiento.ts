@@ -38,7 +38,8 @@ export class ReclasificadorDeMovimiento {
     // Sin partida del movimiento no hay qué reclasificar; si el alta está por contabilizarse, el generador la espera.
     if (vigentes.length === 0) return { partida: plan };
     const movimiento = { plan, vigentes, cuentas: new CuentasSegunElOrigen(this.dependencias) };
-    const noAntesDe = vigentes[0]!.fecha;
+    // Solo cambiar de quién es sale de donde está hoy el monto: no puede ir antes de la partida que lo llevó allí.
+    const noAntesDe = vigentes.at(plan.soloElTercero ? -1 : 0)!.fecha;
     const dia = await this.dependencias.calendario.primerDiaAbierto(laMayor(plan.fechaDelHecho, noAntesDe));
     if (plan.soloElTercero) return { partida: { ...plan, noAntesDe, lineas: await this.alOtroTercero(movimiento) } };
     const quedoEn = Math.min(...vigentes.map((partida) => partida.ejercicio));
