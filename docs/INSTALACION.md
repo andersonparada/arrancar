@@ -3,7 +3,11 @@
 Guía para un servidor con Linux (probada con Ubuntu 22.04), Docker y el plugin Compose. Todas las órdenes se corren en
 `infra/`. Antes de confiar en un servidor o después de cambiar algo de `infra/` o del `Dockerfile`, corra la comprobación
 de punta a punta en un equipo de desarrollo: `bash infra/pruebas/probar-instalacion.sh` (instala, entra, sube un PDF,
-respalda cifrado, restaura en vacío y borra todo lo que creó).
+respalda cifrado, restaura en vacío y borra todo lo que creó). Las fallas del respaldo y de la restauración, provocadas
+una por una: `bash infra/pruebas/probar-fallas-del-respaldo.sh`.
+
+Los bloques de órdenes se pueden copiar enteros después de poner los valores de sus primeras líneas. Van encadenados con
+`&&`: si un paso falla, los siguientes no corren.
 
 ## Qué se levanta
 
@@ -15,6 +19,8 @@ respalda cifrado, restaura en vacío y borra todo lo que creó).
 | `caddy` | HTTPS con certificado automático | |
 | `respaldo` | Respaldo diario y copia externa cifrada | `arrancar_dueno` |
 | `sembrar`, `restaurar` | A mano, de un solo uso | `arrancar_dueno` |
+
+La base está en una red interna, sin salida a internet y fuera del alcance de `caddy`.
 
 La aplicación no recibe la contraseña del dueño ni la de soporte, y en producción no arranca si las recibe o si se
 conecta como dueño de la base.
@@ -36,7 +42,7 @@ conecta como dueño de la base.
 git clone <repositorio> arrancar && cd arrancar/infra
 cp .env.ejemplo .env && chmod 600 .env
 openssl rand -hex 24      # una vez por cada contraseña
-nano .env                 # DOMINIO, las tres contraseñas, SUPERACCESO_CONTRASENA y CLAVE_SECRETOS
+nano .env                 # DOMINIO, las tres contraseñas, SUPERACCESO_CONTRASENA, CLAVE_SECRETOS y RESPALDO_CLAVE_FIRMA
 docker compose up -d --build
 docker compose ps         # postgres, app y respaldo «healthy»; migrar «Exited (0)»
 ```
@@ -61,12 +67,49 @@ Después:
 3. No comparta ese usuario ni lo use para el trabajo diario: entra a todas las empresas, y cada entrada queda en la
    bitácora. Revísela de vez en cuando.
 
-Si pierde la contraseña, cree otro usuario de soporte con un nombre distinto (solo letras), y desactive el anterior:
+**Si pierde la contraseña**, cree otro usuario de soporte con un nombre distinto (solo letras) y desactive el anterior.
+La contraseña se escribe en `.env`, nunca en la orden: quedaría en el historial y a la vista en la lista de procesos.
 
 ```bash
-docker compose run --rm -e SUPERACCESO_USUARIO=soportedos -e SUPERACCESO_CONTRASENA='<otra, larga>' sembrar
+sed -i 's/^SUPERACCESO_USUARIO=.*/SUPERACCESO_USUARIO=soportedos/' .env &&
+nano .env                 # escriba la contraseña nueva en SUPERACCESO_CONTRASENA
+```
+
+```bash
+docker compose run --rm sembrar &&
+sed -i 's/^SUPERACCESO_CONTRASENA=.*/SUPERACCESO_CONTRASENA=/' .env &&
 docker compose exec postgres psql -U postgres -d arrancar \
   -c "update core.usuarios set activo = false where usuario = 'supergod'"
+```
+
+Entre con el usuario nuevo y **cambie la contraseña** con «Mi contraseña». El usuario desactivado ya no entra, tampoco con
+una sesión que tuviera abierta.
+
+### Cambiar las contraseñas de la base
+
+Cambiarlas solo en `.env` no sirve: los roles se crean una única vez, cuando la base nace. Primero en la base, después en
+`.env`. Genere cada una con `openssl rand -hex 24`.
+
+```bash
+docker compose stop app &&
+docker compose exec postgres psql -U postgres -d arrancar
+```
+
+Dentro de `psql` (pide cada contraseña dos veces y no queda en ningún historial):
+
+```
+\password arrancar_app
+\password arrancar_dueno
+\password postgres
+\q
+```
+
+```bash
+nano .env                 # las mismas en ARRANCAR_APP_PASSWORD, ARRANCAR_DUENO_PASSWORD y POSTGRES_PASSWORD
+```
+
+```bash
+docker compose up -d && docker compose ps
 ```
 
 ### Configuración propia del servidor (opcional)
@@ -83,11 +126,14 @@ Copie `config/instalacion.ejemplo.json` a `config/instalacion.json`, edítelo y 
 ## Respaldos
 
 `respaldo` hace cada día un paquete `respaldos/arrancar_<fecha>.tar` con la base (y cuántas filas tiene cada tabla), los
-archivos subidos (con su huella) y `config/`. Se conservan `DIAS_RETENCION` días (14) y el primero de cada mes en
-`respaldos/mensuales` durante `MESES_RETENCION_MENSUAL` meses (60). Son de `root` y sin cifrar: para verlos use `sudo`.
+archivos subidos (con su huella) y `config/`. Se conservan `DIAS_RETENCION` días (14) y, en `respaldos/mensuales`, el
+primero de cada mes que ya tenga cuentas, durante `MESES_RETENCION_MENSUAL` meses (60). Aunque estén vencidos, nunca se
+borran los 14 más nuevos (ni los 60 mensuales más nuevos): si el respaldo lleva semanas fallando, los últimos buenos se
+quedan. Son de `root` y sin cifrar: para verlos use `sudo`.
 
 ```bash
 docker compose run --rm respaldo una-vez   # respaldar ahora
+docker compose run --rm respaldo verificar arrancar_<fecha>.tar   # que un paquete se lee entero
 docker compose ps respaldo                 # «unhealthy»: hace más de 26 horas que no sale bien
 docker compose logs --tail 50 respaldo     # busque «ERROR»
 ```
@@ -98,76 +144,130 @@ Mientras no haya aviso automático, **mírelo cada día**.
 
 Un respaldo que solo está en el servidor no sirve si el servidor se pierde.
 
-1. **Las llaves, en su computadora y no en el servidor:**
+1. **Las llaves de cifrado, en su computadora y no en el servidor:**
 
    ```bash
-   docker run --rm alpine sh -c 'apk add -q age && age-keygen' > llave-arrancar.txt
+   (umask 077 && docker run --rm alpine sh -c 'apk add -q age && age-keygen' > llave-arrancar.txt)
    ```
 
    El archivo tiene la llave privada; su línea `public key: age1...` es la pública. Guarde la privada en dos lugares
-   seguros (gestor de contraseñas y una memoria guardada aparte). **Nunca junto a las copias ni en el servidor.** Si se
-   pierde, las copias externas no se pueden abrir.
-2. **El destino:** una carpeta que esté fuera del servidor (un disco externo, una carpeta de red de otro equipo o una
+   seguros (gestor de contraseñas y una memoria guardada aparte) y después **bórrela de la computadora**
+   (`rm llave-arrancar.txt`). **Nunca junto a las copias ni en el servidor.** Si se pierde, las copias externas no se
+   pueden abrir.
+2. **La llave de firma:** `openssl rand -hex 32`, en `RESPALDO_CLAVE_FIRMA` del `.env` (y por eso en la copia del `.env`
+   de su gestor). Cada copia lleva al lado un archivo `.firma`; al restaurar se comprueba antes de abrirla. Cifrar no
+   dice quién hizo la copia: sin firma, quien pueda escribir en el destino podría dejar una falsa.
+3. **El destino:** una carpeta que esté fuera del servidor (un disco externo, una carpeta de red de otro equipo o una
    carpeta que otro programa suba a la nube). Móntela en el servidor y cree dentro un archivo vacío `.destino-arrancar`:
-   así, si el disco no está montado, el respaldo falla en vez de dejar la «copia externa» en el propio servidor.
-3. En `.env`: `RESPALDO_CARPETA_EXTERNA=/mnt/copias/arrancar` y `RESPALDO_CLAVE_PUBLICA=age1...`; luego
+   así, si el disco no está montado, el respaldo falla en vez de dejar la «copia externa» en el propio servidor. Elija
+   uno que guarde versiones o no deje borrar, o tenga además una segunda copia desconectada (ver «Límites conocidos»).
+4. En `.env`: `RESPALDO_CARPETA_EXTERNA=/mnt/copias/arrancar` y `RESPALDO_CLAVE_PUBLICA=age1...`; luego
    `docker compose up -d`.
-4. Compruebe: `docker compose run --rm respaldo copiar` y revise que aparezcan archivos `.tar.age` en el destino.
+5. Compruebe: `docker compose run --rm respaldo copiar` y revise que aparezcan archivos `.tar.age` y `.firma` en el
+   destino.
 
-Cada paquete sale cifrado. Lo que no se pudo copiar (destino caído) se copia en la siguiente hora. En el destino se
-aplican los mismos plazos de conservación.
+Cada paquete sale cifrado y firmado. Lo que no se pudo copiar (destino caído) se copia en la siguiente hora; el respaldo
+del servidor se hace igual. En el destino se aplican los mismos plazos de conservación.
+
+**Si el disco se montó después de arrancar** y el registro dice que el destino no está disponible, el contenedor sigue
+viendo la carpeta vacía: `docker compose restart respaldo`.
 
 ## Actualizar
 
-Siempre con un respaldo recién hecho, y **antes** de cambiar `VERSION`:
+La aplicación se detiene antes del respaldo: así no se anota nada que después se pueda perder. Anote primero la versión de
+hoy (`git log --oneline -1` y `grep VERSION .env`).
 
 ```bash
-docker compose run --rm respaldo una-vez     # anote el nombre del paquete
-git log --oneline -1                         # anote la versión de hoy
-git pull
-nano .env                                    # VERSION=2027-01-15 (una etiqueta nueva; no borre la anterior)
+nueva=2027-01-15          # una etiqueta que no haya usado; no borre las imágenes anteriores
+docker compose stop app &&
+docker compose run --rm respaldo una-vez &&
+git checkout main && git pull &&
+sed -i "s/^VERSION=.*/VERSION=$nueva/" .env &&
 docker compose up -d --build
+```
+
+```bash
 docker compose ps && docker compose logs --tail 20 migrar app
 ```
 
-Entre a la aplicación y abra un documento subido antes.
+Anote el nombre del paquete que dijo «Respaldo completado». Entre a la aplicación y abra un documento subido antes.
+
+Si se detuvo **antes de `up`** (el respaldo o `git pull` fallaron), nada cambió: `docker compose start app`. Si falló al
+**construir** la imagen, vuelva como en el primer caso de «Volver atrás». Si falló `migrar`, la base puede haber quedado a
+medias: siga el segundo caso.
 
 ## Volver atrás
 
-**Si la actualización no aplicó ninguna migración** (`git diff <versión anterior> --stat` no toca carpetas
-`migraciones`): `git checkout <versión anterior>`, ponga en `.env` la `VERSION` anterior y
-`docker compose up -d --no-build`.
-
-**Si aplicó migraciones**, la versión vieja no entiende la base nueva: hay que volver también los datos al respaldo previo.
-Se pierde lo registrado después de ese respaldo, así que decida rápido.
+**Si la actualización no aplicó ninguna migración** (`git diff --name-only <versión anterior> main | grep /migraciones/`
+no muestra nada):
 
 ```bash
-docker compose run --rm respaldo una-vez     # por si hay que rescatar algo de lo nuevo
-docker compose down
-docker volume rm arrancar_datos-postgres arrancar_archivos   # borra los datos; los respaldos siguen en su carpeta
-git checkout <versión anterior>
-nano .env                                    # la VERSION anterior
-docker compose up -d postgres
-docker compose run --rm restaurar arrancar_<el del respaldo previo>.tar
-docker compose up -d
+anterior=abc1234          # la versión de antes (git log --oneline)
+version=2026-12-24        # su VERSION
+git checkout "$anterior" &&
+sed -i "s/^VERSION=.*/VERSION=$version/" .env &&
+docker compose up -d --no-build
 ```
+
+**Si aplicó migraciones**, la versión vieja no entiende la base nueva: hay que volver también los datos al respaldo previo.
+Se pierde lo registrado después de ese respaldo. El bloque detiene la aplicación, guarda un respaldo de rescate y
+comprueba que el paquete previo se lee entero **antes** de borrar nada.
+
+```bash
+previo=arrancar_AAAA-MM-DD_HHMMSS.tar   # el respaldo de antes de actualizar
+anterior=abc1234                        # la versión de antes (git log --oneline)
+version=2026-12-24                      # su VERSION
+docker compose stop app &&
+docker compose run --rm respaldo una-vez &&
+docker compose run --rm respaldo verificar "$previo" &&
+docker compose down &&
+docker volume rm "${COMPOSE_PROJECT_NAME:-arrancar}_datos-postgres" "${COMPOSE_PROJECT_NAME:-arrancar}_archivos" &&
+git checkout "$anterior" &&
+sed -i "s/^VERSION=.*/VERSION=$version/" .env &&
+docker compose up -d postgres &&
+docker compose run --rm restaurar "$previo" &&
+docker compose up -d --no-build
+```
+
+Si se detuvo antes de `docker volume rm`, no se borró nada: `docker compose start app` (o `docker compose up -d` si ya
+había hecho `down`).
 
 ## Restaurar
 
-Solo en una instalación **vacía** (servidor nuevo, o volúmenes borrados como arriba). En un servidor nuevo: instale
-hasta llenar `.env` (con el `CLAVE_SECRETOS` guardado) y, **sin** `up -d` completo ni sembrar:
+Solo en una instalación **vacía** (servidor nuevo, o volúmenes borrados como arriba). En un servidor nuevo: siga
+«Instalar» hasta llenar `.env` **con la copia que guardó** (`CLAVE_SECRETOS`, `RESPALDO_CLAVE_FIRMA`, las llaves y
+destinos; las contraseñas de la base pueden ser nuevas) y, **sin** `up -d` completo ni sembrar:
+
+**Desde un paquete del servidor** (póngalo en `respaldos/`):
 
 ```bash
-docker compose up -d postgres
-docker compose run --rm restaurar arrancar_<fecha>.tar                 # desde respaldos/
-docker compose run --rm -v /ruta/llave-arrancar.txt:/llave.txt:ro \
-  restaurar /externo/arrancar_<fecha>.tar.age                          # desde la copia externa
+paquete=arrancar_AAAA-MM-DD_HHMMSS.tar
+docker compose up -d postgres &&
+docker compose run --rm restaurar "$paquete" &&
 docker compose up -d --build
 ```
 
-`restaurar` es todo o nada en la base, compara los conteos de cada tabla con los del respaldo, comprueba la huella de cada
-archivo y devuelve `config/*.json` si falta. Los usuarios y sus contraseñas vuelven con la base: no hay que sembrar. Al
-terminar, entre, abra un documento y **borre la llave privada del servidor**.
+**Desde la copia externa** (monte el destino en `RESPALDO_CARPETA_EXTERNA` y traiga la llave privada):
+
+```bash
+paquete=arrancar_AAAA-MM-DD_HHMMSS.tar.age    # o mensuales/arrancar_....tar.age
+llave=/ruta/llave-arrancar.txt
+docker compose up -d postgres &&
+docker compose run --rm -v "$llave:/llave.txt:ro" restaurar "/externo/$paquete" &&
+rm "$llave" &&
+docker compose up -d --build
+```
+
+`restaurar` comprueba la firma, carga la base en una sola transacción, compara los conteos de cada tabla, comprueba la
+huella de cada archivo y devuelve `config/*.json` si falta. Los usuarios y sus contraseñas vuelven con la base: no hay que
+sembrar. Al terminar, entre y abra un documento.
+
+- Si falla la carga de la base, queda vacía: corrija y repita.
+- Si la base cargó pero algo no cuadra (conteos o archivos), dice qué y **queda incompleta**: para repetir hay que vaciar
+  con `docker compose down`, `docker volume rm arrancar_datos-postgres arrancar_archivos` y volver a empezar. Si solo
+  falló un archivo y prefiere trabajar así, anote cuál y abra con `docker compose up -d --build`.
+- Si la copia es anterior a la llave de firma, o esa llave se perdió, deje `RESPALDO_CLAVE_FIRMA` vacía **solo** si está
+  seguro de dónde salió la copia.
 
 Si tiene que restaurar a mano con `pg_restore`: nunca con `--no-privileges` ni `-x` (las funciones quedarían abiertas y la
 aplicación sin permisos), siempre como `arrancar_dueno` con `--no-owner`, y corra `migrar` antes de abrir la aplicación.
@@ -177,6 +277,11 @@ Ensaye una restauración desde la copia externa cada tres meses, en otro equipo.
 
 ## Límites conocidos
 
+- **La copia externa se puede borrar desde el servidor:** el destino está montado con escritura, así que quien tome el
+  servidor (un programa que secuestra archivos, por ejemplo) puede borrar o dañar también las copias. La firma no lo
+  impide, y quien tome el servidor también tiene la llave de firma. Proteja el destino por su lado: versiones o
+  inmutabilidad en el servicio, o una segunda copia que se desconecte.
+- La firma no distingue una copia vieja auténtica de la más nueva: fíjese en la fecha del nombre.
 - Las instalaciones creadas antes de R-7 (dueño `arrancar` superusuario) no se convierten solas: respáldelas y restaure en
   una instalación nueva.
 - El aviso automático de un respaldo fallido está pendiente (INST-5).
