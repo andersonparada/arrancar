@@ -61,7 +61,9 @@ describe('preparar y medir', () => {
     const cinco = await medir(5, '2026-03-19');
     const treinta = await medir(30, '2026-03-20');
     expect(treinta.consultas).toBe(cinco.consultas);
-    expect(treinta.consultas).toBeLessThan(60);
+    // El tope era 60 (se gastaban 59) cuando una labor sin destino no preguntaba nada a Cultivos, y por eso el jornal
+    // podía quedar dos veces sin aviso (CUADRE-12). La pregunta nueva es una sola, no crece con la gente.
+    expect(treinta.consultas).toBeLessThan(61);
     expect(treinta.tiempo).toBeLessThan(5_000);
   });
 });

@@ -7,6 +7,7 @@ import type { PlanillaDeLaFecha } from '../../puertos/puertos-de-cuadrillas.js';
 import type { CondicionDelDia } from '../../puertos/puertos-de-dias.js';
 import { avisosDePendientes } from './avisos-de-pendientes.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
+import type { TrabajoSinSiembra } from './labores-en-siembras.js';
 
 export interface DatosDeLosAvisos {
   planes: PlanDeLaPersona[];
@@ -18,8 +19,8 @@ export interface DatosDeLosAvisos {
   soloQuita?: boolean;
   grupoDelDia: string;
   fecha: string;
-  /** La finca, si lo que se anotó trae trabajo común del campo. */
-  trabajoComunEn: string | null;
+  /** Lo anotado sin siembra que puede estar ya en Cultivos. */
+  sinSiembra: TrabajoSinSiembra | null;
 }
 
 const enumerar = (textos: string[]) => textos.join(', ');
@@ -125,23 +126,31 @@ async function deFiniquitos(
     }));
 }
 
+/** Qué pasa si es el mismo trabajo y nadie lo corrige. */
+const consecuencia = (vaALaBolsa: boolean, objeto: string): string =>
+  vaALaBolsa
+    ? `para que anule ${objeto} en Cultivos antes de repartir la bolsa, o las siembras lo recibirán dos veces.`
+    : 'para que lo revise: la contabilidad lo tendría dos veces, por Cultivos y por la planilla.';
+
 /**
- * El mismo día anotado en Cultivos con sus jornales y aquí como trabajo común llegaría dos veces a las siembras al
- * repartir la bolsa. Se paga igual; lo resuelve la oficina. Sin dinero.
+ * El mismo día anotado en Cultivos con sus jornales y aquí sin siembra: como trabajo común llegaría dos veces a las
+ * siembras al repartir la bolsa, y con una labor sin destino quedaría dos veces en la contabilidad. Se paga igual; lo
+ * resuelve la oficina. Sin dinero.
  */
 async function deJornalesEnCultivos(
   { cultivos }: DependenciasDeDias,
   operador: Operador,
-  { trabajoComunEn: localidadId, fecha }: DatosDeLosAvisos,
+  { sinSiembra, fecha }: DatosDeLosAvisos,
 ): Promise<AvisoDelDia[]> {
-  if (localidadId === null || !(await cultivos.activo(operador))) return [];
+  if (sinSiembra === null || !(await cultivos.activo(operador))) return [];
+  const { localidadId, vaALaBolsa } = sinSiembra;
   const labores = await cultivos.jornalesAnotados(operador, { localidadId, fecha });
   if (labores.length === 0) return [];
   const [sujeto, objeto] = labores.length === 1 ? ['labor', 'esa labor'] : ['labores', 'esas labores'];
   const mensaje =
     `El ${fechaLegible(fecha)} ya tiene jornales anotados en Cultivos en esta finca (${sujeto} ${enumerar(labores)}). ` +
-    'Lo de aquí se guardó y se paga igual; si es el mismo trabajo, avise a la oficina para que anule ' +
-    `${objeto} en Cultivos antes de repartir la bolsa, o las siembras lo recibirán dos veces.`;
+    'Lo de aquí se guardó y se paga igual; si es el mismo trabajo, avise a la oficina ' +
+    consecuencia(vaALaBolsa, objeto!);
   return [{ codigo: 'jornales_ya_anotados_en_cultivos', mensaje }];
 }
 

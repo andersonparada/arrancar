@@ -18,11 +18,26 @@ export function exigirLugares({ tarjetas }: Pick<DiaEscrito, 'tarjetas'>, { form
   }
 }
 
-/** ¿Hay una tarjeta sin siembra cuya labor va a la bolsa de la finca? */
-export const hayTrabajoComun = ({ tarjetas }: Pick<DiaEscrito, 'tarjetas'>, { formas }: FormasDelDia): boolean =>
-  tarjetas.some(
-    ({ lugar, formaDeLaborId }) => !lugar?.cicloId && formas.get(formaDeLaborId)!.destinoDelCosto === 'comun_del_campo',
-  );
+/** Lo anotado sin siembra que Cultivos podría tener ya: la finca y si va a la bolsa. */
+export interface TrabajoSinSiembra {
+  localidadId: string;
+  vaALaBolsa: boolean;
+}
+
+/**
+ * Las tarjetas sin siembra que pueden repetir una labor de Cultivos: el trabajo común del campo y las labores sin
+ * destino (así llegan las traídas de Cultivos). `null` si no hay ninguna.
+ */
+export function trabajoSinSiembra(
+  { tarjetas, localidadId }: Pick<DiaEscrito, 'tarjetas' | 'localidadId'>,
+  { formas }: FormasDelDia,
+): TrabajoSinSiembra | null {
+  const destinos = tarjetas
+    .filter(({ lugar }) => !lugar?.cicloId)
+    .map(({ formaDeLaborId }) => formas.get(formaDeLaborId)!.destinoDelCosto);
+  const vaALaBolsa = destinos.includes('comun_del_campo');
+  return vaALaBolsa || destinos.includes(null) ? { localidadId, vaALaBolsa } : null;
+}
 
 /** `null` si la siembra o el lote no están: Cultivos lo rechaza al registrar. */
 function textoDe(siembras: contrato.SiembraParaLabores[], { cicloId, lugares }: LugarDeTarjeta): string | null {

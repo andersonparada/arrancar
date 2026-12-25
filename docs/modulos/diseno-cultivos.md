@@ -10546,7 +10546,7 @@ de inicio no revisa las marcas; el mensaje al anular una compra marcada no nombr
   va en un paso propio (el contador lo recomienda).
 - Fuera de este paso (Inventarios): con el mes cerrado solo en Contabilidad, un consumo propio tampoco se corrige: anular sugiere un
   ajuste y el ajuste por «error de registro» responde «anúlela» (`diseno-inventarios.md`). Leído por el contador, no reproducido.
-- Visto en la prueba, fuera de este paso y sin investigar: en `contabilidad-hechos-cultivos-recalculos.api.prueba.ts`, después de
-  «con el ciclo cerrado quedan en variación y al reabrir vuelven al ciclo» (se anula una rebaja con la siembra cerrada), la cuenta
-  de materia prima queda Q12.00 distinta del kardex entre la fecha de la rebaja y el día en que se anuló: hay un asiento de
-  inventario de −Q12.00 con la fecha de hoy.
+- Visto en `contabilidad-hechos-cultivos-recalculos.api.prueba.ts` e investigado en CUADRE-12 (`diseno-contabilidad.md`): **no
+  era de la anulación ni de la siembra cerrada**. Los Q12.00 son de la rebaja que queda vigente, fechada tres días antes que su
+  nota de crédito: su partida lleva la fecha de la nota (hoy, en la prueba) y el kardex la de la rebaja. Es la diferencia de
+  corte decidida el 2026-12-24. Anulada, la rebaja cuadra en todas las fechas (`contabilidad-cuadre-rebaja-anulada`).
