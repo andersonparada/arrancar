@@ -6,6 +6,9 @@ import { nombreDelMes } from './mes-de-declaracion';
 const conMonto = (etiqueta: string, monto: string | null): DetalleDeRegistro[] =>
   monto === null ? [] : [{ etiqueta, valor: formatearMonto(monto) }];
 
+const conMontoPositivo = (etiqueta: string, monto: string | null): DetalleDeRegistro[] =>
+  Number(monto ?? '0') > 0 ? conMonto(etiqueta, monto) : [];
+
 /** El título de una declaración: el mes, con la primera letra en mayúscula. */
 export function tituloDeLaDeclaracion(mes: string): string {
   const nombre = nombreDelMes(mes);
@@ -24,22 +27,44 @@ export function detallesDeLaTarjetaDeDeclaracion(declaracion: Declaracion): Deta
   return [
     ...sinCifras(declaracion),
     ...conConteo('Personas', declaracion.trabajadores),
-    ...conMonto('Total a pagar', declaracion.total),
+    ...conMonto(declaracion.estado === 'preparada' ? 'Total de las cuotas' : 'Total a pagar', declaracion.total),
     ...(declaracion.numeroDePlanillaIgss
       ? [{ etiqueta: 'Planilla del IGSS', valor: declaracion.numeroDePlanillaIgss }]
       : []),
   ];
 }
 
-/** Las cuotas del mes: lo que se declara y lo que se paga en la boleta. */
-function detallesDeLasCifras(cifras: Declaracion | VistaPreviaDeDeclaracion): DetalleDeRegistro[] {
+/** Las cuotas de las planillas. */
+function detallesDeLasCuotas(cifras: Declaracion | VistaPreviaDeDeclaracion): DetalleDeRegistro[] {
   return [
     ...conMonto('Salarios que cotizan', cifras.base),
     ...conMonto('Cuota laboral', cifras.laboral),
     ...conMonto('Cuota patronal', cifras.patronal),
     ...conMonto('IRTRA', cifras.irtra),
     ...conMonto('INTECAP', cifras.intecap),
-    ...conMonto('Total a pagar', cifras.total),
+  ];
+}
+
+/** Presentada, el total ya es el de la boleta del portal; antes, solo el de las cuotas y el estimado. */
+const yaTieneBoleta = ({ estado, totalDeLaBoleta }: Declaracion): boolean =>
+  estado !== 'preparada' && totalDeLaBoleta !== null;
+
+function detallesDelAjuste(declaracion: Declaracion): DetalleDeRegistro[] {
+  if (yaTieneBoleta(declaracion)) {
+    return [
+      ...conMonto('Ajuste a la cuota mínima (patrono)', declaracion.ajuste),
+      ...conMonto('Total a pagar', declaracion.total),
+      ...conMonto('Boleta del portal', declaracion.totalDeLaBoleta),
+      ...conMontoPositivo('Recargos', declaracion.recargosPagados ?? declaracion.recargos),
+      ...(declaracion.motivoDelAjuste
+        ? [{ etiqueta: 'Motivo de la diferencia', valor: declaracion.motivoDelAjuste, largo: true }]
+        : []),
+    ];
+  }
+  if (declaracion.estado !== 'preparada') return conMonto('Total a pagar', declaracion.total);
+  return [
+    ...conMonto('Total de las cuotas', declaracion.total),
+    ...conMonto('Ajuste a la cuota mínima (estimado: manda la cifra del portal)', declaracion.ajusteEstimado),
   ];
 }
 
@@ -66,7 +91,8 @@ export function detallesDeLaFichaDeDeclaracion(declaracion: Declaracion): Detall
     ...conConteo('Personas declaradas', declaracion.trabajadores),
     ...conConteo('Altas del mes', declaracion.altas),
     ...conConteo('Bajas del mes', declaracion.bajas),
-    ...detallesDeLasCifras(declaracion),
+    ...detallesDeLasCuotas(declaracion),
+    ...detallesDelAjuste(declaracion),
     ...detallesDeLasFechas(declaracion),
   ];
   if (declaracion.estado === 'anulada') detalles.push(...detallesDeLaAnulacion(declaracion));
@@ -95,7 +121,8 @@ export function detallesDeLaVistaPrevia(vista: VistaPreviaDeDeclaracion): Detall
     { etiqueta: 'Personas hasta hoy', valor: String(vista.trabajadores) },
     { etiqueta: 'Altas del mes', valor: String(vista.altas) },
     { etiqueta: 'Bajas del mes', valor: String(vista.bajas) },
-    ...detallesDeLasCifras(vista),
+    ...detallesDeLasCuotas(vista),
+    ...conMonto('Total de las cuotas', vista.total),
   ];
 }
 

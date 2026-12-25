@@ -94,7 +94,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 4. **PL-DIA-12:** clasificar faltas, sus dos reportes y la hoja semanal.
 5. **PL-DIA-19, parte corta:** «Vino unas horas» y «Hoy no le tocaba».
 6. **PL-IGSS-MIN:** cuota mínima del patrono, antes de la primera declaración con jornaleros afiliados.
-   **Sin programar.** Lo que dice el dictamen del abogado laboral (2026-12-25, anotado en PL-MES-1):
+   **Hecho en alcance corto (2026-12-25), ver `diseno-planilla.md` §44.** Lo que dice el dictamen del abogado laboral (2026-12-25, anotado en PL-MES-1):
    - La cuota mínima sigue vigente: Acuerdo 1520 de la Junta Directiva (reforma los arts. 4 y 5 del 1421), Acuerdo
      Gubernativo 239-2022, Acuerdo 31/2022 de Gerencia (prorrateo) y Resolución 08-SGF/2026, num. 1. El expediente
      6688-2022 de la Corte de Constitucionalidad aparece sin lugar según vLex; no se leyó.
@@ -107,7 +107,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
    - La planilla semanal da diferencias falsas: el `contador-guatemala` decide qué días entran en cada mes.
    - Dudas abiertas: qué circunscripción del mínimo aplica y cómo se prorratea. Manda la cifra del portal del IGSS
      (IGSS 2412-1224).
-   - Riesgo: nota de cargo con multa del 5 % (hasta Q3,000) y mora.
+   - Riesgo: nota de cargo con recargo por gastos administrativos del 5 % (hasta Q3,000) y mora.
    - Recomendación: calcularla y mostrarla como estimación, con la cifra del portal editable con motivo.
 7. **PL-11c, el resto:** trabajo que llega con la siembra cerrada y aviso de fin de mes. Lo del 31 de diciembre, antes de diciembre de 2027.
 

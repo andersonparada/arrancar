@@ -50,6 +50,7 @@ const CUOTAS: LlaveDeEnlace[] = [
   { llave: 'patronal', nombre: 'Cuota patronal del IGSS', activo: true },
   { llave: 'irtra', nombre: 'IRTRA', activo: true },
   { llave: 'intecap', nombre: 'INTECAP', activo: true },
+  { llave: 'ajuste_minimo', nombre: 'Ajuste a la cuota mínima del IGSS (patrono)', activo: true },
 ];
 
 const LLAVE_NO_DEDUCIBLE: LlaveDeEnlace = {

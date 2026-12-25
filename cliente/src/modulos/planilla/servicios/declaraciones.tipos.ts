@@ -21,6 +21,15 @@ export interface Declaracion {
   irtra: string | null;
   intecap: string | null;
   total: string | null;
+  /** El estimado de la cuota mínima; `null` sin ver montos o si faltaban planillas del mes. */
+  ajusteEstimado: string | null;
+  ajusteMaximo: string | null;
+  /** El ajuste que dice el portal del IGSS, desde que se presenta. */
+  ajuste: string | null;
+  totalDeLaBoleta: string | null;
+  recargos: string | null;
+  recargosPagados: string | null;
+  motivoDelAjuste: string | null;
   numeroDePlanillaIgss: string | null;
   fechaDePresentacion: string | null;
   fechaDePago: string | null;
@@ -46,6 +55,33 @@ export interface VistaPreviaDeDeclaracion {
   altas: number;
   bajas: number;
   avisos: AvisoDeDeclaracion[];
+  /** El estimado parcial de la cuota mínima con lo aprobado hasta hoy. */
+  cuotaMinima: CuotaMinima;
+}
+
+export type MotivoDeRevision =
+  'sin_pago_en_el_mes' | 'sin_circunscripcion' | 'varias_condiciones' | 'suspension_en_el_mes';
+
+export interface PersonaDeLaCuotaMinima {
+  trabajadorId: string;
+  nombre: string;
+  salario: string | null;
+  base: string | null;
+  diasDeRelacion: number;
+  diasDelPeriodo: number;
+  calculado: boolean;
+  ajuste: string | null;
+  podriaPedirMas: string | null;
+  revisar: MotivoDeRevision[];
+}
+
+/** El estimado de la cuota mínima del IGSS de un mes: manda la cifra del portal. */
+export interface CuotaMinima {
+  completo: boolean;
+  parcial: boolean;
+  ajuste: string | null;
+  podriaPedirMas: string | null;
+  personas: PersonaDeLaCuotaMinima[];
 }
 
 /** Lo que responde preparar: la declaración creada o, si el mes sigue en curso, solo la vista previa. */
@@ -76,6 +112,10 @@ export interface DatosDePresentacion {
   numeroDePlanillaIgss: string;
   fecha?: string;
   observaciones?: string;
+  /** El total de la boleta del portal del IGSS, con sus recargos. */
+  totalDeLaBoleta: string;
+  recargos?: string;
+  motivoDelAjuste?: string;
 }
 
 /** Para pagar la boleta del IGSS o el ISR a la SAT; `claveDeIdempotencia` evita que un reintento pague dos veces. */
@@ -83,6 +123,8 @@ export interface DatosDePagoABanco {
   cuentaBancariaId: string;
   fecha?: string;
   referencia?: string;
+  /** Solo en la boleta del IGSS: los recargos que de verdad se cobraron. */
+  recargos?: string;
   claveDeIdempotencia: string;
 }
 

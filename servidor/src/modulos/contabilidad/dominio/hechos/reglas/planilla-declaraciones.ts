@@ -17,8 +17,9 @@ export const RECURSO_DE_ISR_DE_PLANILLA = 'planilla.pagos-de-isr';
 type Declaracion = EventosDominio['planilla.declaracion_pagada'];
 
 /**
- * Cada cuota cancela su pasivo con su llave (C4). Si lo pagado difiere de las cuotas, la diferencia son recargos del
- * IGSS y va a pérdidas no deducibles (C5); pagar menos de lo declarado deja el evento incompleto.
+ * Cada cuota cancela su pasivo con su llave (C4), y el ajuste a la cuota mínima el suyo. Si lo pagado pasa de eso, la
+ * diferencia son recargos del IGSS y va a pérdidas no deducibles (C5); lo que la boleta trajo de menos por redondeo va a
+ * otros ingresos. Pagar menos sin esa explicación deja el evento incompleto.
  */
 function debeDeLasCuotas(datos: Declaracion, nombre: string): LineaPlanificada[] {
   const cuotas: [string, number][] = [
@@ -26,8 +27,10 @@ function debeDeLasCuotas(datos: Declaracion, nombre: string): LineaPlanificada[]
     ['patronal', datos.patronalCentavos],
     ['irtra', datos.irtraCentavos],
     ['intecap', datos.intecapCentavos],
+    ['ajuste_minimo', datos.ajusteCentavos ?? 0],
   ];
-  const recargos = datos.montoCentavos - cuotas.reduce((suma, [, monto]) => suma + monto, 0);
+  const redondeo = datos.redondeoAFavorCentavos ?? 0;
+  const recargos = datos.montoCentavos + redondeo - cuotas.reduce((suma, [, monto]) => suma + monto, 0);
   if (recargos < 0) throw new HechoIncompleto(nombre, 'montoCentavos (menor que las cuotas)');
   const lineas: LineaPlanificada[] = cuotas
     .filter(([, monto]) => monto > 0)
@@ -35,6 +38,9 @@ function debeDeLasCuotas(datos: Declaracion, nombre: string): LineaPlanificada[]
   if (recargos > 0) lineas.push({ rol: 'perdidas_no_deducibles', debe: recargos, haber: 0 });
   return lineas;
 }
+
+const redondeoAFavor = (monto: number): LineaPlanificada[] =>
+  monto > 0 ? [{ rol: 'otros_ingresos', debe: 0, haber: monto }] : [];
 
 /** Pagar la declaración del IGSS cancela las cuotas por pagar contra el banco. */
 export class ReglaDeDeclaracionPagada implements ReglaDeHecho {
@@ -52,6 +58,7 @@ export class ReglaDeDeclaracionPagada implements ReglaDeHecho {
         origen: { modulo: RECURSO_DE_DECLARACIONES_DE_PLANILLA, documentoId: datos.declaracionId },
         lineas: [
           ...debeDeLasCuotas(datos, evento.nombre),
+          ...redondeoAFavor(datos.redondeoAFavorCentavos ?? 0),
           lineaDeBanco(datos.cuentaBancariaId, { haber: datos.montoCentavos }),
         ],
       },

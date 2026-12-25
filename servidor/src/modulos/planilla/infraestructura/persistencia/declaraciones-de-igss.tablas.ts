@@ -31,7 +31,18 @@ export const declaracionesDeIgss = esquemaPlanilla.table(
     patronal: dinero(),
     irtra: dinero(),
     intecap: dinero(),
+    /** Las cuatro cuotas de las planillas; lo que se paga le suma el ajuste confirmado. */
     total: dinero(),
+    /** El estimado de la cuota mínima, congelado al preparar; nulo si faltaban planillas del mes (PL-IGSS-MIN). */
+    ajusteEstimado: numeric({ precision: 14, scale: 2 }),
+    ajusteMaximo: numeric({ precision: 14, scale: 2 }),
+    /** El ajuste a la cuota mínima que dice el portal, desde que se presenta. */
+    ajuste: dinero().default('0'),
+    ajusteDeProduccion: dinero().default('0'),
+    totalDeLaBoleta: numeric({ precision: 14, scale: 2 }),
+    recargos: dinero().default('0'),
+    recargosPagados: numeric({ precision: 14, scale: 2 }),
+    motivoDelAjuste: text(),
     /** El número de la planilla del IGSS, escrito a mano en la fase 1. */
     numeroDePlanillaIgss: text(),
     fechaDePresentacion: date({ mode: 'string' }),

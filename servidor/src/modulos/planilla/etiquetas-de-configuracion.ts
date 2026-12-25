@@ -2,6 +2,10 @@ import type { EtiquetasDeConfiguracion } from '../core/modulos-sistema/etiquetas
 
 /** Cómo se lee en pantalla cada opción de las variables de opciones fijas. */
 export const ETIQUETAS_DE_PLANILLA: EtiquetasDeConfiguracion = {
+  'planilla.igss.base_minima_por_periodo': {
+    por_dias: 'Los días que se declaran',
+    mes_completo: 'El mes completo',
+  },
   'planilla.minimo.complemento': {
     todos: 'A todos los días',
     destajo_y_horas: 'Solo a los días de tareas u horas',

@@ -8656,3 +8656,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-25 — Cultivos CU-5g y CU-5gc.** «Ya está contado»: una compra que ya venía en lo gastado antes de empezar sale de la
   bandeja y del gasto sin sumarse otra vez a la siembra; se deshace con motivo. Se ofrece hasta 3 meses después del inicio y avisa al
   pasar de lo anotado. Sin CU-5f. Decisiones y pendientes en `docs/modulos/diseno-cultivos.md`, «CU-5g hecho».
+- **2026-12-25 — Planilla PL-IGSS-MIN (alcance corto).** Al preparar la declaración se estima por persona la cuota mínima
+  del IGSS, a cargo del patrono; al presentar se anota la boleta del portal, y solo esa cifra se asienta y se paga
+  (migraciones `0159` a `0161`, sin permisos nuevos). Falta que el contador confirme la cuenta del redondeo y repartir el
+  ajuste entre siembras antes de la primera cosecha. Detalle en `docs/modulos/diseno-planilla.md` §44.

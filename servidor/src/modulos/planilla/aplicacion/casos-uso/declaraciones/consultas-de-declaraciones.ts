@@ -11,7 +11,9 @@ import {
 import type { EstadoDeDeclaracion } from '../../../dominio/declaraciones/datos-de-declaracion.js';
 import type { DeclaracionDto } from '../../dto/declaracion.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
-import { alcanceRestringido } from './alcance-de-declaraciones.js';
+import { proyectarCuotaMinima, type CuotaMinimaDto } from '../../dto/cuota-minima.dto.js';
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { alcanceRestringido, exigirAlcanceDeDeclaracion } from './alcance-de-declaraciones.js';
 import type { DependenciasDeDeclaraciones } from './dependencias-de-declaraciones.js';
 import { fichaDeLaDeclaracion, fichaDeLaDeclaracionPorId } from './ficha-de-la-declaracion.js';
 
@@ -103,5 +105,30 @@ export class ConsultarAvisosDeDeclaraciones {
         pagadoCentavos: pago.montoCentavos,
       }),
     );
+  }
+}
+
+type LecturaDelDetalle = Pick<
+  DependenciasDeDeclaraciones,
+  'unidadDeTrabajo' | 'declaraciones' | 'ajustes' | 'consultas' | 'politicas'
+>;
+
+/**
+ * El estimado por persona de una declaración, como quedó al prepararla. Lleva salarios: quien no ve la empresa entera no
+ * lo recibe. @throws RecursoNoEncontrado, DeclaracionFueraDeAlcance
+ */
+export class ObtenerCuotaMinima {
+  constructor(private readonly dependencias: LecturaDelDetalle) {}
+
+  ejecutar(operador: Operador, datos: { declaracionId: string; vista: VistaDeMontos }): Promise<CuotaMinimaDto> {
+    const { unidadDeTrabajo, declaraciones, ajustes } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      await exigirAlcanceDeDeclaracion(this.dependencias, operador);
+      const declaracion = await declaraciones.buscar(datos.declaracionId);
+      if (!declaracion) throw new RecursoNoEncontrado('La declaración');
+      const personas = await ajustes.deLaDeclaracion(declaracion.id);
+      const completo = declaracion.ajusteEstimadoCentavos !== null;
+      return proyectarCuotaMinima(personas, { vista: datos.vista, completo, parcial: false });
+    });
   }
 }

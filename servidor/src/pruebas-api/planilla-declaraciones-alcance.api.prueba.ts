@@ -84,7 +84,7 @@ const acciones = (cliente: ClienteApi) => {
   const base = `${RUTA_DE_DECLARACIONES}/${declaracionId}`;
   return Promise.all([
     cliente.post(RUTA_DE_DECLARACIONES, { mes: '2026-02-01' }),
-    cliente.post(`${base}/presentada`, { numeroDePlanillaIgss: 'PL-ALC-1' }),
+    cliente.post(`${base}/presentada`, { numeroDePlanillaIgss: 'PL-ALC-1', totalDeLaBoleta: '700.00' }),
     cliente.post(`${base}/pagar`, { cuentaBancariaId }),
     cliente.post(`${base}/anular`, motivo),
     cliente.post(RUTA_DEL_ISR, { mes: MES, cuentaBancariaId }),
@@ -132,7 +132,10 @@ describe('con alcance total y al perderlo', () => {
 
   it('reintentar con la misma clave ya sin el alcance no devuelve lo guardado', async () => {
     const pagador = await usuario('Pasajero', [TODOS_LOS_GRUPOS, TODAS_LAS_LOCALIDADES]);
-    await completo.post(`${RUTA_DE_DECLARACIONES}/${declaracionId}/presentada`, { numeroDePlanillaIgss: 'PL-ALC-2' });
+    await completo.post(`${RUTA_DE_DECLARACIONES}/${declaracionId}/presentada`, {
+      numeroDePlanillaIgss: 'PL-ALC-2',
+      totalDeLaBoleta: '700.00',
+    });
     const cuerpo = { cuentaBancariaId, claveDeIdempotencia: 'b3f1c2a4-0d57-4a53-9a51-7f1f0b6c9d10' };
     const primera = await pagador.post(`${RUTA_DE_DECLARACIONES}/${declaracionId}/pagar`, cuerpo);
     await comoPropietario(

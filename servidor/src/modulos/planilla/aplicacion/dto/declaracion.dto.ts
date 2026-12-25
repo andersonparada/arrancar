@@ -6,7 +6,13 @@ import type {
   PagoDeIsrRetenido,
   ResumenDelMes,
 } from '../../dominio/declaraciones/datos-de-declaracion.js';
-import { avisosDelResumen, type AvisoDeDeclaracion } from '../../dominio/declaraciones/avisos-de-declaracion.js';
+import {
+  avisoDeCuotaMinimaIncompleta,
+  avisosDelResumen,
+  type AvisoDeDeclaracion,
+} from '../../dominio/declaraciones/avisos-de-declaracion.js';
+import type { EstimadoDelMes } from '../casos-uso/declaraciones/estimador-de-la-cuota-minima.js';
+import { proyectarCuotaMinima, type CuotaMinimaDto } from './cuota-minima.dto.js';
 import { totalDeCuotas } from '../../dominio/declaraciones/reglas-de-declaracion.js';
 import type { VistaDeMontos } from './planilla.dto.js';
 
@@ -24,6 +30,15 @@ export interface DeclaracionDto {
   irtra: string | null;
   intecap: string | null;
   total: string | null;
+  /** El estimado de la cuota mínima; `null` sin montos o si faltaban planillas del mes (PL-IGSS-MIN). */
+  ajusteEstimado: string | null;
+  ajusteMaximo: string | null;
+  /** El ajuste que dice el portal, desde que se presenta. */
+  ajuste: string | null;
+  totalDeLaBoleta: string | null;
+  recargos: string | null;
+  recargosPagados: string | null;
+  motivoDelAjuste: string | null;
   numeroDePlanillaIgss: string | null;
   fechaDePresentacion: string | null;
   pagoMovimientoId: string | null;
@@ -55,6 +70,8 @@ export interface VistaPreviaDeDeclaracionDto {
   altas: number;
   bajas: number;
   avisos: AvisoDeDeclaracion[];
+  /** El estimado parcial de la cuota mínima con lo aprobado hasta hoy. */
+  cuotaMinima: CuotaMinimaDto;
 }
 
 /** El pago del ISR retenido de un mes. */
@@ -84,6 +101,38 @@ export interface IsrDelMesDto {
 const texto = (centavos: number, vista: VistaDeMontos): string | null =>
   vista.verMontos ? deCentavos(centavos) : null;
 
+const textoONulo = (centavos: number | null, vista: VistaDeMontos): string | null =>
+  centavos === null ? null : texto(centavos, vista);
+
+/** Los dineros de la cuota mínima de una declaración. */
+function cifrasDelAjuste(declaracion: DeclaracionDeIgss, vista: VistaDeMontos) {
+  return {
+    ajusteEstimado: textoONulo(declaracion.ajusteEstimadoCentavos, vista),
+    ajusteMaximo: textoONulo(declaracion.ajusteMaximoCentavos, vista),
+    ajuste: texto(declaracion.ajusteCentavos, vista),
+    totalDeLaBoleta: textoONulo(declaracion.boletaCentavos, vista),
+    recargos: texto(declaracion.recargosCentavos, vista),
+    recargosPagados: textoONulo(declaracion.recargosPagadosCentavos, vista),
+  };
+}
+
+/** Los campos propios de la declaración que no son dinero. */
+function sinDineroDelAjuste<
+  Resto extends {
+    ajusteEstimadoCentavos: unknown;
+    ajusteMaximoCentavos: unknown;
+    ajusteCentavos: unknown;
+    ajusteDeProduccionCentavos: unknown;
+    boletaCentavos: unknown;
+    recargosCentavos: unknown;
+    recargosPagadosCentavos: unknown;
+  },
+>(resto: Resto) {
+  const { ajusteEstimadoCentavos, ajusteMaximoCentavos, ajusteCentavos, ...otros } = resto;
+  const { ajusteDeProduccionCentavos, boletaCentavos, recargosCentavos, recargosPagadosCentavos, ...datos } = otros;
+  return datos;
+}
+
 /**
  * El único lugar donde se decide qué dinero de una declaración ve cada quien: sin `montos.ver`, sale en `null`. Con el
  * resumen del mes lleva las altas, las bajas y los avisos de revisión.
@@ -96,7 +145,8 @@ export function proyectarDeclaracion(
   const { baseCentavos, laboralCentavos, patronalCentavos, irtraCentavos, intecapCentavos, totalCentavos, ...resto } =
     declaracion;
   return {
-    ...resto,
+    ...sinDineroDelAjuste(resto),
+    ...cifrasDelAjuste(declaracion, vista),
     cifrasOcultas: false,
     base: texto(baseCentavos, vista),
     laboral: texto(laboralCentavos, vista),
@@ -106,16 +156,16 @@ export function proyectarDeclaracion(
     total: texto(totalCentavos, vista),
     altas: resumen?.altas ?? null,
     bajas: resumen?.bajas ?? null,
-    avisos: resumen ? avisosDelResumen(resumen) : [],
+    avisos: resumen ? [...avisosDelResumen(resumen), ...avisoDeCuotaMinimaIncompleta(declaracion)] : [],
   };
 }
 
 /** Las cifras del mes en curso, con el mismo cuidado de los montos que la declaración. */
 export function proyectarVistaPrevia(
   mes: string,
-  datos: { vista: VistaDeMontos; resumen: ResumenDelMes },
+  datos: { vista: VistaDeMontos; resumen: ResumenDelMes; estimado: EstimadoDelMes },
 ): VistaPreviaDeDeclaracionDto {
-  const { vista, resumen } = datos;
+  const { vista, resumen, estimado } = datos;
   return {
     vistaPrevia: true,
     mes,
@@ -129,6 +179,7 @@ export function proyectarVistaPrevia(
     altas: resumen.altas,
     bajas: resumen.bajas,
     avisos: avisosDelResumen(resumen),
+    cuotaMinima: proyectarCuotaMinima(estimado.personas, { vista, completo: estimado.completo, parcial: true }),
   };
 }
 

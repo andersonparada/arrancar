@@ -13,6 +13,7 @@ import {
 } from '../composables/declaraciones/textos-de-declaraciones';
 import { usarFichaDeDeclaracion } from '../composables/declaraciones/usar-ficha-de-declaracion';
 import AvisosDeDeclaraciones from '../componentes/declaraciones/AvisosDeDeclaraciones.vue';
+import CuotaMinimaDelIgss from '../componentes/declaraciones/CuotaMinimaDelIgss.vue';
 import VentanaDePagoABanco from '../componentes/declaraciones/VentanaDePagoABanco.vue';
 import VentanaDePresentacion from '../componentes/declaraciones/VentanaDePresentacion.vue';
 import VentanaDeAnulacionDePago from '../componentes/pagos/VentanaDeAnulacionDePago.vue';
@@ -20,7 +21,7 @@ import { VENTANAS_PLANILLA } from '../textos';
 
 const props = defineProps<{ declaracionId: string }>();
 const ficha = usarFichaDeDeclaracion(props.declaracionId);
-const { declaracion, acciones, presentacion, pago, anulacion } = ficha;
+const { declaracion, acciones, presentacion, pago, anulacion, cuotaMinima } = ficha;
 const volver = {
   texto: `Volver a ${VENTANAS_PLANILLA.declaraciones.titulo}`,
   ruta: { name: 'planilla.declaraciones' },
@@ -61,10 +62,12 @@ const hoy = fechaDeHoy();
     <AvisosDeDeclaraciones :avisos="ficha.avisosDelPago.value" titulo="El pago quedó hecho, pero revise esto" />
     <AvisosDeDeclaraciones :avisos="declaracion.avisos" />
     <DatosDelRegistro :detalles="detallesDeLaFichaDeDeclaracion(declaracion)" />
+    <CuotaMinimaDelIgss v-if="cuotaMinima" :cuota="cuotaMinima" />
 
     <VentanaDePresentacion
       v-model="presentacion.edicion.value"
       :titulo="`Presentar ${ficha.titulo.value}`"
+      :declaracion="declaracion"
       :errores="presentacion.errores.value"
       :enviando="presentacion.enviando.value"
       :hoy="hoy"
@@ -74,7 +77,8 @@ const hoy = fechaDeHoy();
     <VentanaDePagoABanco
       v-model="pago.edicion.value"
       :titulo="`Pagar la boleta de ${ficha.titulo.value}`"
-      explicacion="Se paga el total de las cuatro cuotas en una sola boleta, a nombre del IGSS."
+      explicacion="Se paga la cifra de la boleta del portal, en un solo pago a nombre del IGSS."
+      con-recargos
       :cuentas="ficha.medios.opcionesDeCuentas.value"
       :errores="pago.errores.value"
       :enviando="pago.enviando.value"

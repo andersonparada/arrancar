@@ -29,6 +29,15 @@ export function avisosDelResumen(resumen: Pick<ResumenDelMes, 'afiliadosSinNumer
   return avisos;
 }
 
+/** Preparada sin estimado porque faltaban planillas del mes: el ajuste no se muestra para no inflarlo. */
+export function avisoDeCuotaMinimaIncompleta(declaracion: {
+  estado: EstadoDeDeclaracion;
+  ajusteEstimadoCentavos: number | null;
+}): AvisoDeDeclaracion[] {
+  if (declaracion.estado !== 'preparada' || declaracion.ajusteEstimadoCentavos !== null) return [];
+  return [{ codigo: 'cuota_minima_sin_estimar', detalle: '' }];
+}
+
 /** Desde el día `diaDeAviso` del mes, lo del mes anterior que sigue pendiente se avisa. */
 export function yaCorrespondeAvisar(hoy: string, diaDeAviso: number): boolean {
   return Number(hoy.slice(8, 10)) >= diaDeAviso;

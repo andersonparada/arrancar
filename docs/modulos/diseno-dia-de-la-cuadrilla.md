@@ -1513,7 +1513,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-19 | **Parte corta hecha (2026-12-25), ver §28; dos fincas sigue pendiente.** Dos fincas en un día, «Hoy no le tocaba» y «Vino unas horas» | Servidor y cliente | PL-DIA-7b | Cliente con Planilla |
 | PL-DIA-20 | Interruptor del pago por lluvia, con motivo y aviso | Servidor y cliente | PL-DIA-7b, pregunta 5 | Cliente con Planilla |
 | PL-DIA-21 | Señales contra personas inventadas en la ficha de aprobación y borrado diario de borradores | Servidor y cliente | PL-DIA-5b | Cliente con Planilla |
-| PL-IGSS-MIN | Cuota mínima del IGSS por mes al preparar la declaración, a cargo del patrono y proporcional; con diseño propio y el acuerdo cotejado | Servidor y cliente | Dictamen del contador | Cliente con jornaleros afiliados |
+| PL-IGSS-MIN | **Alcance corto hecho (2026-12-25), ver `diseno-planilla.md` §44.** Cuota mínima del IGSS por mes al preparar la declaración, a cargo del patrono y proporcional; con diseño propio y el acuerdo cotejado | Servidor y cliente | Dictamen del contador | Cliente con jornaleros afiliados |
 | PL-JC | Vincular jornaleros de Cultivos con trabajadores | Servidor y cliente | PL-DIA-8a | Cliente con Cultivos y Planilla |
 | PL-11a | **Hecho (2026-12-24), ver §19.19.** Corregir las tres consultas; módulo de rubro por parte de costo; `repartos_de_linea`; `tarjeta_id` en lugar de `labor_id` en `costos_de_recibo` | Servidor | PL-DIA-8b, PL-DIA-11 | Cliente con Cultivos y Planilla |
 | PL-11b | **Hecho (2026-12-24), ver §19.20.** Asignar y anular el costo en Cultivos, con trabajo común, formación y liberaciones; transitoria en cero. Casos 8, 11 y 34 | Servidor | PL-11a | Cliente con Cultivos y Planilla |

@@ -80,17 +80,34 @@ export function exigirAnulable(declaracion: Pick<DeclaracionDeIgss, 'estado'>): 
   if (declaracion.estado === 'anulada') throw new DeclaracionEnOtroEstado('La declaración ya está anulada.');
 }
 
+/** Lo que de una declaración tiene que seguir igual: las cifras de las planillas y el estimado de la cuota mínima. */
+const cifrasComparables = (
+  cifras: CuotasDelMes & { trabajadores: number },
+  estimado: { ajusteCentavos: number | null; ajusteMaximoCentavos: number | null },
+) =>
+  [
+    cifras.trabajadores,
+    cifras.baseCentavos,
+    cifras.laboralCentavos,
+    cifras.patronalCentavos,
+    cifras.irtraCentavos,
+    cifras.intecapCentavos,
+    estimado.ajusteCentavos,
+    estimado.ajusteMaximoCentavos,
+  ].join('|');
+
 /**
- * Lo preparado debe seguir igual al presentar: si se aprobó o anuló una planilla del mes en el medio, las cifras que se
- * llevarían al IGSS ya no son las de las planillas. @throws DeclaracionDesactualizada
+ * Lo preparado debe seguir igual al presentar: si se aprobó o anuló una planilla del mes en el medio, o se corrigió una
+ * fecha de ingreso que mueve el estimado, las cifras ya no son las de hoy. @throws DeclaracionDesactualizada
  */
-export function exigirCifrasVigentes(declaracion: DeclaracionDeIgss, resumen: ResumenDelMes): void {
-  const igual =
-    declaracion.trabajadores === resumen.trabajadores &&
-    declaracion.baseCentavos === resumen.baseCentavos &&
-    declaracion.laboralCentavos === resumen.laboralCentavos &&
-    declaracion.patronalCentavos === resumen.patronalCentavos &&
-    declaracion.irtraCentavos === resumen.irtraCentavos &&
-    declaracion.intecapCentavos === resumen.intecapCentavos;
-  if (!igual) throw new DeclaracionDesactualizada();
+export function exigirCifrasVigentes(
+  declaracion: DeclaracionDeIgss,
+  resumen: ResumenDelMes,
+  estimado: { ajusteCentavos: number | null; ajusteMaximoCentavos: number | null },
+): void {
+  const preparada = cifrasComparables(declaracion, {
+    ajusteCentavos: declaracion.ajusteEstimadoCentavos,
+    ajusteMaximoCentavos: declaracion.ajusteMaximoCentavos,
+  });
+  if (preparada !== cifrasComparables(resumen, estimado)) throw new DeclaracionDesactualizada();
 }

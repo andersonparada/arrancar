@@ -4,6 +4,8 @@ import type { EventosDominio } from '../../../core/eventos/bus-eventos.js';
 
 type DatosDeDeclaracionPagada = EventosDominio['planilla.declaracion_pagada'];
 type DatosDePagoDeDeclaracionAnulado = EventosDominio['planilla.pago_de_declaracion_anulado'];
+type DatosDeAjusteRegistrado = EventosDominio['planilla.ajuste_minimo_registrado'];
+type DatosDeAjusteAnulado = EventosDominio['planilla.ajuste_minimo_anulado'];
 type DatosDeIsrPagado = EventosDominio['planilla.isr_retenido_pagado'];
 type DatosDePagoDeIsrAnulado = EventosDominio['planilla.pago_de_isr_anulado'];
 
@@ -21,6 +23,24 @@ export class PagoDeDeclaracionAnulado extends EventoDominio<DatosDePagoDeDeclara
   readonly nombre = 'planilla.pago_de_declaracion_anulado';
 
   constructor(datos: DatosDePagoDeDeclaracionAnulado) {
+    super(datos);
+  }
+}
+
+/** Se presentó una declaración con ajuste a la cuota mínima del patrono. */
+export class AjusteMinimoRegistrado extends EventoDominio<DatosDeAjusteRegistrado> {
+  readonly nombre = 'planilla.ajuste_minimo_registrado';
+
+  constructor(datos: DatosDeAjusteRegistrado) {
+    super(datos);
+  }
+}
+
+/** Se anuló una declaración que tenía ajuste a la cuota mínima. */
+export class AjusteMinimoAnulado extends EventoDominio<DatosDeAjusteAnulado> {
+  readonly nombre = 'planilla.ajuste_minimo_anulado';
+
+  constructor(datos: DatosDeAjusteAnulado) {
     super(datos);
   }
 }

@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, between, desc, eq, inArray, sum } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { sql } from 'drizzle-orm';
@@ -52,6 +52,19 @@ export class ConsultasDeDeclaracionesDrizzle implements ConsultasDeDeclaraciones
       afiliadosSinNumero: Number(fila.afiliados_sin_numero),
       planillasSinAprobar: Number(fila.planillas_sin_aprobar),
     };
+  }
+
+  async ajusteDeProduccionEntre(desde: string, hasta: string): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ total: sum(declaracionesDeIgss.ajusteDeProduccion) })
+      .from(declaracionesDeIgss)
+      .where(
+        and(
+          inArray(declaracionesDeIgss.estado, ['presentada', 'pagada']),
+          between(declaracionesDeIgss.mes, `${desde.slice(0, 7)}-01`, hasta),
+        ),
+      );
+    return aCentavos(fila?.total ?? '0');
   }
 
   async isrRetenidoDelMes(mes: string, por: MesDeRetencionDelIsr): Promise<number> {

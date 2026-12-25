@@ -11,6 +11,12 @@ import { ESTADOS_DE_DECLARACION } from '../dominio/declaraciones/datos-de-declar
 /** Para que un reintento de red o un doble envío no repita el pago: el cliente manda un UUID por intento (§11). */
 const claveDeIdempotencia = z.uuid().optional();
 
+/** Una cifra copiada del portal del IGSS: cero o positiva, con hasta dos decimales. */
+const montoDelPortal = z
+  .string()
+  .trim()
+  .regex(/^\d{1,12}(\.\d{1,2})?$/, 'Monto inválido.');
+
 /** El mes se escribe como su primer día (`2026-03-01`); el dominio lo vuelve a revisar. */
 const mes = fechaObligatoria();
 
@@ -21,12 +27,16 @@ export const esquemaPresentacion = z.object({
   numeroDePlanillaIgss: textoObligatorio(30),
   fecha: fechaOpcional(),
   observaciones: textoOpcional(300),
+  totalDeLaBoleta: montoDelPortal,
+  recargos: montoDelPortal.nullish(),
+  motivoDelAjuste: textoOpcional(300),
 });
 
 export const esquemaPagoDeDeclaracion = z.object({
   cuentaBancariaId: idObligatorio(),
   fecha: fechaOpcional(),
   referencia: textoOpcional(100),
+  recargos: montoDelPortal.nullish(),
   claveDeIdempotencia,
 });
 

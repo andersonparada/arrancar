@@ -16,6 +16,26 @@ export const configuracionDeDeclaraciones: DefinicionConfiguracion[] = [
     publica: false,
   }),
   definirConfiguracion({
+    clave: 'planilla.igss.base_minima_por_periodo',
+    descripcion:
+      'Con qué base se estima la cuota mínima del IGSS de quien cobra por semana o catorcena: `por_dias` (el mínimo diario de los días que se declaran) o `mes_completo` (el mínimo mensual). Es solo el estimado; manda la cifra del portal del IGSS.',
+    esquema: z.enum(['por_dias', 'mes_completo']),
+    predeterminado: 'por_dias',
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.igss.tolerancia_de_redondeo',
+    descripcion:
+      'Cuántos quetzales puede diferir la boleta del IGSS de lo calculado sin pedir motivo, y cuánto puede ser menor que las cuotas sin que se rechace.',
+    esquema: z.number().nonnegative().max(10).multipleOf(0.01),
+    predeterminado: 1,
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.isr.dia_de_aviso',
     descripcion:
       'Desde qué día del mes avisa la planilla que el ISR retenido del mes anterior sigue sin pagarse (el plazo es de diez días hábiles).',

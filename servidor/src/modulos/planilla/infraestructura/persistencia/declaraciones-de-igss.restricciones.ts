@@ -10,6 +10,9 @@ type Columnas = Record<
   | 'irtra'
   | 'intecap'
   | 'total'
+  | 'ajuste'
+  | 'ajusteDeProduccion'
+  | 'recargos'
   | 'numeroDePlanillaIgss'
   | 'fechaDePresentacion'
   | 'pagoMovimientoId'
@@ -37,6 +40,10 @@ function reglasDeLasCifras(t: Columnas) {
       sql`${t.laboral} >= 0 and ${t.patronal} >= 0 and ${t.irtra} >= 0 and ${t.intecap} >= 0`,
     ),
     check('declaraciones_total_cuadra', sql`${t.total} = ${t.laboral} + ${t.patronal} + ${t.irtra} + ${t.intecap}`),
+    check(
+      'declaraciones_ajuste_valido',
+      sql`${t.ajuste} >= 0 and ${t.recargos} >= 0 and ${t.ajusteDeProduccion} between 0 and ${t.ajuste}`,
+    ),
   ];
 }
 

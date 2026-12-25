@@ -1,4 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { PoliticasDeLaCuotaMinima } from './puertos-de-la-cuota-minima.js';
 import type {
   DeclaracionDeIgss,
   EstadoDeDeclaracion,
@@ -10,6 +11,9 @@ import type {
 export interface DeclaracionPorGuardar {
   mes: string;
   resumen: ResumenDelMes;
+  /** El estimado de la cuota mínima; `null` si faltaban planillas del mes. */
+  ajusteEstimadoCentavos: number | null;
+  ajusteMaximoCentavos: number | null;
 }
 
 /** Lo que se escribe al presentar la declaración. */
@@ -17,6 +21,11 @@ export interface PresentacionPorGuardar {
   numeroDePlanillaIgss: string;
   fecha: string;
   observaciones: string | null;
+  boletaCentavos: number;
+  recargosCentavos: number;
+  ajusteCentavos: number;
+  ajusteDeProduccionCentavos: number;
+  motivoDelAjuste: string | null;
 }
 
 /** Guarda y recupera las declaraciones del IGSS. La seguridad por empresa (RLS) la pone la base. */
@@ -29,7 +38,7 @@ export interface RepositorioDeDeclaraciones {
   /** La declaración del mes que no está anulada, si la hay. */
   delMes(mes: string): Promise<DeclaracionDeIgss | null>;
   presentar(id: string, presentacion: PresentacionPorGuardar): Promise<void>;
-  pagar(id: string, pago: { movimientoId: string; fecha: string }): Promise<void>;
+  pagar(id: string, pago: { movimientoId: string; fecha: string; recargosCentavos: number }): Promise<void>;
   anular(id: string, anulacion: { fecha: string; motivo: string }): Promise<void>;
   /** Las declaraciones que usaron ese movimiento de Bancos (vigentes o no). */
   delMovimiento(movimientoId: string): Promise<DeclaracionDeIgss[]>;
@@ -74,12 +83,14 @@ export interface ConsultasDeDeclaraciones {
   /** Los recibos aprobados con ISR, devengados hasta ese mes, que no tienen pago vigente (`planilla.recibos_con_isr_sin_pagar`). */
   recibosConIsrSinPagar(mes: string): Promise<number>;
   listar(filtro: { estado?: EstadoDeDeclaracion }): Promise<DeclaracionDeIgss[]>;
+  /** El ajuste de producción de las declaraciones presentadas o pagadas de esos meses (aún sin repartir entre siembras). */
+  ajusteDeProduccionEntre(desde: string, hasta: string): Promise<number>;
   /** Si el usuario tiene alcance total de localidades y de grupos de pago. */
   veLaEmpresaEntera(): Promise<boolean>;
 }
 
 /** Lo que las declaraciones leen de la configuración. */
-export interface PoliticasDeDeclaraciones {
+export interface PoliticasDeDeclaraciones extends PoliticasDeLaCuotaMinima {
   /** Desde qué día del mes avisa la declaración del IGSS pendiente (`planilla.igss.dia_de_aviso`). */
   diaDeAvisoDelIgss(operador: Operador): Promise<number>;
   /** Desde qué día del mes avisa el ISR retenido sin pago (`planilla.isr.dia_de_aviso`). */

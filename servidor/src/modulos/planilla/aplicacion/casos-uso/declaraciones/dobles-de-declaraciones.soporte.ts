@@ -5,7 +5,10 @@ import type {
   ResumenDelMes,
 } from '../../../dominio/declaraciones/datos-de-declaracion.js';
 import { totalDeCuotas } from '../../../dominio/declaraciones/reglas-de-declaracion.js';
+import type { AjusteDePersona } from '../../../dominio/declaraciones/datos-de-la-cuota-minima.js';
+import type { DeclaracionPorGuardar, PresentacionPorGuardar } from '../../puertos/puertos-de-declaraciones.js';
 import type { DependenciasDeDeclaraciones } from './dependencias-de-declaraciones.js';
+import type { EstimadoDelMes } from './estimador-de-la-cuota-minima.js';
 
 export const operador = { usuarioId: 'u1', cuentaId: 'c1', empresaId: 'e1', esSuperacceso: false } as Operador;
 export const vista = { verMontos: true };
@@ -28,6 +31,8 @@ export interface Anotaciones {
   auditoria: Array<{ accion: string; recurso: string; motivo?: string | null }>;
   eventos: string[];
   bancos: string[];
+  /** Lo que se ordenó pagar, en centavos. */
+  montos: number[];
 }
 
 export interface OpcionesDelEntorno {
@@ -43,13 +48,20 @@ export interface OpcionesDelEntorno {
   bancosActivo?: boolean;
   veLaEmpresaEntera?: boolean;
   conAlcanceParcial?: 'ocultar' | 'permitir';
+  /** El estimado de la cuota mínima (por omisión, completo y sin ajuste). */
+  estimado?: Partial<EstimadoDelMes>;
 }
 
 /** Dependencias en memoria: repositorios con mapas, Bancos que anota lo que le ordenan y una transacción que solo corre. */
 export function entornoDeDeclaraciones(opciones: OpcionesDelEntorno = {}) {
-  const anotaciones: Anotaciones = { auditoria: [], eventos: [], bancos: [] };
+  const anotaciones: Anotaciones = { auditoria: [], eventos: [], bancos: [], montos: [] };
   const resumen = { ...RESUMEN, ...opciones.resumen };
   const guardadas = new Map<string, DeclaracionDeIgss>();
+  const detalle = new Map<string, AjusteDePersona[]>();
+  const estimado: EstimadoDelMes = {
+    ...{ completo: true, parcial: false, personas: [], ajusteCentavos: 0, ajusteMaximoCentavos: 0 },
+    ...opciones.estimado,
+  };
   const pagosDeIsr = new Map<string, PagoDeIsrRetenido>();
   const cambiar = <T extends { id: string }>(mapa: Map<string, T>, id: string, cambios: Partial<T>) =>
     mapa.set(id, { ...mapa.get(id)!, ...cambios });
@@ -66,7 +78,7 @@ export function entornoDeDeclaraciones(opciones: OpcionesDelEntorno = {}) {
     },
     operaciones: { buscar: async () => null, guardar: async () => undefined },
     declaraciones: {
-      agregar: async (datos: { mes: string; resumen: ResumenDelMes }) => {
+      agregar: async (datos: DeclaracionPorGuardar) => {
         const id = `d${guardadas.size + 1}`;
         guardadas.set(id, {
           id,
@@ -74,6 +86,14 @@ export function entornoDeDeclaraciones(opciones: OpcionesDelEntorno = {}) {
           estado: 'preparada',
           ...datos.resumen,
           totalCentavos: totalDeCuotas(datos.resumen),
+          ajusteEstimadoCentavos: datos.ajusteEstimadoCentavos,
+          ajusteMaximoCentavos: datos.ajusteMaximoCentavos,
+          ajusteCentavos: 0,
+          ajusteDeProduccionCentavos: 0,
+          boletaCentavos: null,
+          recargosCentavos: 0,
+          recargosPagadosCentavos: null,
+          motivoDelAjuste: null,
           numeroDePlanillaIgss: null,
           fechaDePresentacion: null,
           pagoMovimientoId: null,
@@ -88,18 +108,25 @@ export function entornoDeDeclaraciones(opciones: OpcionesDelEntorno = {}) {
       buscar: async (id: string) => guardadas.get(id) ?? null,
       delMes: async (mes: string) =>
         [...guardadas.values()].find((d) => d.mes === mes && d.estado !== 'anulada') ?? null,
-      presentar: async (id: string, p: { numeroDePlanillaIgss: string; fecha: string }) =>
+      presentar: async (id: string, { fecha, ...p }: PresentacionPorGuardar) =>
         void cambiar(guardadas, id, {
-          estado: 'presentada',
-          numeroDePlanillaIgss: p.numeroDePlanillaIgss,
-          fechaDePresentacion: p.fecha,
+          ...{ estado: 'presentada', fechaDePresentacion: fecha, ...p },
+          totalCentavos: totalDeCuotas(guardadas.get(id)!) + p.ajusteCentavos,
         }),
-      pagar: async (id: string, p: { movimientoId: string; fecha: string }) =>
-        void cambiar(guardadas, id, { estado: 'pagada', pagoMovimientoId: p.movimientoId, fechaDePago: p.fecha }),
+      pagar: async (id: string, p: { movimientoId: string; fecha: string; recargosCentavos: number }) =>
+        void cambiar(guardadas, id, {
+          ...{ estado: 'pagada', pagoMovimientoId: p.movimientoId, fechaDePago: p.fecha },
+          recargosPagadosCentavos: p.recargosCentavos,
+        }),
       anular: async (id: string, a: { fecha: string; motivo: string }) =>
         void cambiar(guardadas, id, { estado: 'anulada', fechaDeAnulacion: a.fecha, motivoDeAnulacion: a.motivo }),
       delMovimiento: async () => [],
     },
+    ajustes: {
+      agregar: async (id: string, personas: AjusteDePersona[]) => void detalle.set(id, [...personas]),
+      deLaDeclaracion: async (id: string) => detalle.get(id) ?? [],
+    },
+    estimador: { estimar: async () => estimado },
     pagosDeIsr: {
       agregar: async (p: { id: string; mes: string; montoCentavos: number; fecha: string; movimientoId: string }) =>
         void pagosDeIsr.set(p.id, { ...p, estado: 'vigente', fechaDeAnulacion: null, motivoDeAnulacion: null }),
@@ -124,8 +151,12 @@ export function entornoDeDeclaraciones(opciones: OpcionesDelEntorno = {}) {
       estaActivo: async () => opciones.bancosActivo ?? true,
       cuentaDelMovimiento: async () => 'cuenta-1',
       evaluarAprobacion: async () => ({ aplica: false, aprobadores: 0 }),
-      registrarNota: async (_: Operador, orden: { conceptos: Array<{ claveDeSistema: string }> }) => {
+      registrarNota: async (
+        _: Operador,
+        orden: { conceptos: Array<{ claveDeSistema: string }>; montoCentavos: number },
+      ) => {
         anotaciones.bancos.push(`nota:${orden.conceptos[0]?.claveDeSistema}`);
+        anotaciones.montos.push(orden.montoCentavos);
         return { movimientoId: `m${anotaciones.bancos.length}`, avisos: [] };
       },
       anularMovimiento: async (_: Operador, a: { movimientoId: string }) => {
@@ -139,6 +170,7 @@ export function entornoDeDeclaraciones(opciones: OpcionesDelEntorno = {}) {
       mesDeRetencionDelIsr: async () => opciones.mesDeRetencionDelIsr ?? 'pago',
       pagoDelIsrAntesDelCierre: async () => opciones.pagoDelIsrAntesDelCierre ?? 'bloquear',
       conAlcanceParcial: async () => opciones.conAlcanceParcial ?? 'ocultar',
+      toleranciaDeRedondeo: async () => 100,
     },
   };
   return { dependencias: dependencias as unknown as DependenciasDeDeclaraciones, anotaciones, resumen };

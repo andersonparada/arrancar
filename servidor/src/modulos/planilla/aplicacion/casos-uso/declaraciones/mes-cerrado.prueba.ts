@@ -9,7 +9,7 @@ import { entornoDeDeclaraciones, operador, vista, type OpcionesDelEntorno } from
 
 const DICIEMBRE = '2026-12-01';
 const cuenta = { cuentaBancariaId: 'cuenta-1' };
-const numero = { numeroDePlanillaIgss: 'PL-1226' };
+const numero = { numeroDePlanillaIgss: 'PL-1226', totalDeLaBoleta: '1400.00' };
 
 /** Diciembre preparado el 2 de enero, ya cerrado, en un entorno cuyo reloj luego se mueve. */
 async function diciembrePreparado(opciones: OpcionesDelEntorno) {

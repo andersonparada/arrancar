@@ -31,7 +31,13 @@ const cifras = {
   irtraCentavos: 4000,
   intecapCentavos: 4000,
 };
-const declaracion = { ...cifras, trabajadores: 1, estado: 'preparada' } as DeclaracionDeIgss;
+const declaracion = {
+  ...cifras,
+  trabajadores: 1,
+  estado: 'preparada',
+  ajusteEstimadoCentavos: 0,
+  ajusteMaximoCentavos: 0,
+} as DeclaracionDeIgss;
 const resumen = { ...cifras, trabajadores: 1 } as ResumenDelMes;
 
 describe('el mes de la declaración', () => {
@@ -48,6 +54,8 @@ describe('el mes de la declaración', () => {
   });
 });
 
+const sinAjuste = { ajusteCentavos: 0, ajusteMaximoCentavos: 0 };
+
 describe('las cifras de la declaración', () => {
   it('el total es la suma de las cuatro cuotas, sin la base', () => {
     expect(totalDeCuotas(cifras)).toBe(70000);
@@ -59,11 +67,13 @@ describe('las cifras de la declaración', () => {
   });
 
   it('lo preparado debe seguir igual al presentar', () => {
-    expect(() => exigirCifrasVigentes(declaracion, resumen)).not.toThrow();
-    expect(() => exigirCifrasVigentes(declaracion, { ...resumen, patronalCentavos: 1 })).toThrow(
+    expect(() => exigirCifrasVigentes(declaracion, resumen, sinAjuste)).not.toThrow();
+    expect(() => exigirCifrasVigentes(declaracion, { ...resumen, patronalCentavos: 1 }, sinAjuste)).toThrow(
       DeclaracionDesactualizada,
     );
-    expect(() => exigirCifrasVigentes(declaracion, { ...resumen, trabajadores: 2 })).toThrow(DeclaracionDesactualizada);
+    expect(() => exigirCifrasVigentes(declaracion, { ...resumen, trabajadores: 2 }, sinAjuste)).toThrow(
+      DeclaracionDesactualizada,
+    );
   });
 });
 

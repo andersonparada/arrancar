@@ -16,6 +16,8 @@ defineProps<{
   errores: Record<string, string>;
   enviando: boolean;
   hoy: string;
+  /** La boleta del IGSS pide además los recargos, que pueden aparecer después de presentar. */
+  conRecargos?: boolean;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDePagoABanco>({ required: true });
@@ -38,6 +40,14 @@ const conContabilidad = usarSesion().moduloActivo('contabilidad');
         No hay cuentas bancarias disponibles para usted. Se crean en
         <RouterLink to="/bancos/cuentas-bancarias" class="font-medium underline">Cuentas bancarias</RouterLink>.
       </p>
+      <CampoTexto
+        v-if="conRecargos"
+        v-model="edicion.recargos"
+        etiqueta="Recargos, si los trae"
+        tipo="number"
+        :error="errores.recargos"
+        ayuda="La mora puede aparecer después de presentar: confirme lo que de verdad le cobran."
+      />
       <CampoTexto
         v-model="edicion.fecha"
         etiqueta="Fecha del pago"

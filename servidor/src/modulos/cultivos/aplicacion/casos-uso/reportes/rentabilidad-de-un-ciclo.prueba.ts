@@ -120,3 +120,18 @@ describe('la rentabilidad de un solo ciclo', () => {
     expect(reporte.ciclo).toBeUndefined();
   });
 });
+
+describe('la cuota mínima del IGSS sin repartir', () => {
+  it('se avisa cuando Planilla la tiene en las cuentas y no con cero', async () => {
+    const conCuota = {
+      ...dependencias,
+      manoDeObra: { faltaPorSumar: async () => false, cuotaMinimaSinRepartir: async () => 36560 },
+    };
+    const pedido = { clave: 'rentabilidad', vista: vista() };
+
+    const reporte = await new ConsultarReporte(conCuota).ejecutar(operador, pedido);
+
+    expect(reporte.notas).toContain('Cuota mínima del IGSS sin repartir: Q365.60.');
+    expect((await pedir()).notas.join()).not.toContain('Cuota mínima');
+  });
+});
