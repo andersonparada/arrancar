@@ -54,6 +54,7 @@ export type ColumnasDeCertificacion = Cols<
   | 'anulacionRegistradaPor'
   | 'anulacionRegistradaEn'
   | 'anulacionArchivoId'
+  | 'descartadaEn'
 >;
 type T = ColumnasDeCertificacion;
 
@@ -179,4 +180,12 @@ export const restriccionesDeAnulacionSat = (t: T) => [
     sql`${t.medioDeAnulacion} is null or ${t.medioDeAnulacion} in ('certificador', 'transcripcion')`,
   ),
   largoOpcional('certificaciones_fel_motivo_de_anulacion_largo', t.motivoDeAnulacionSat, 255),
+];
+
+/** Solo se descarta una transcripción de una venta formal que la SAT no tiene anulada (VCJ-9). */
+export const restriccionesDeDescarte = (t: T) => [
+  check(
+    'certificaciones_fel_descartada_solo_transcrita',
+    sql`${t.descartadaEn} is null or (${t.medio} = 'transcripcion' and ${t.origen} = 'venta_formal' and ${t.estadoSat} = 'vigente')`,
+  ),
 ];

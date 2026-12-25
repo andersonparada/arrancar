@@ -288,6 +288,20 @@
       "when": 1798166963663,
       "tag": "0040_cxc_dg_c_solo_se_anula",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798173643685,
+      "tag": "0041_cxc_vcj9_descarte",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798173656004,
+      "tag": "0042_cxc_vcj9_descarte_reglas",
+      "breakpoints": true
     }
   ]
 }
