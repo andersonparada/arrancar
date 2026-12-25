@@ -9,6 +9,15 @@ describe('lo que sube T-1 al guardar el día', () => {
     expect(subidaDeT1(enT1, '2027-01-04')).toBe(176_489);
   });
 
+  // La pantalla redondea el total de lo pendiente una sola vez (calculado a mano con 68, 50 y 104 días por persona).
+  it.each([
+    ['2026-12-21', { salarial: 1_015_467, bonificacion: 66_111 }, 176_488],
+    ['2027-01-04', { salarial: 746_667, bonificacion: 48_611 }, 176_488],
+    ['2026-12-24', { salarial: 1_553_067, bonificacion: 101_111 }, 11_030],
+  ])('con lo que ya estaba pendiente el %s sube lo que sube la pantalla', (dia, pendiente, sube) => {
+    expect(subidaDeT1(enT1, dia, pendiente)).toBe(sube);
+  });
+
   it('en medio asueto solo entra quien trabajó las horas de la mañana', () => {
     expect(subidaDeT1(enT1, '2026-12-24')).toBe(11_031);
   });

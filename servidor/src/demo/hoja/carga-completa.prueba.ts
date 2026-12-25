@@ -64,17 +64,21 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la hoja de la reunión con la de
     const antes = await costoDeT1(duena);
     await anotarElDiaDeLaFinca(sesiones, calendario.dia);
     const despues = await costoDeT1(duena);
-    expect(antes).toMatchObject({ estimado: 12_971_912, total: 16_753_722 });
-    expect(despues.estimado! - antes.estimado!).toBe(subidaDeT1({ porDia: 7, porHora: 1 }, calendario.dia));
+    // Calculado a mano: 37,818.10 de compras, repartos y jornales, más 111,236.68 de las ocho planillas aprobadas.
+    expect(antes).toMatchObject({ registrado: 14_905_478, estimado: 1_500_153, total: 16_405_631 });
+    const sube = subidaDeT1({ porDia: 7, porHora: 1 }, calendario.dia, antes.pendiente);
+    expect(despues.estimado! - antes.estimado!).toBe(sube);
     expect(despues.total! - antes.total!).toBe(despues.estimado! - antes.estimado!);
     expect(despues.registrado).toBe(antes.registrado);
   }, 60_000);
 
-  it('si preguntan, la semana que se aprueba en vivo se paga con «Retirar efectivo»', async () => {
+  it('la semana que se aprueba en vivo pasa de estimada a registrada en T-1, y se paga con «Retirar efectivo»', async () => {
     const duena = await sesiones.de(DUENA_DE_LA_FINCA);
     const planillas = await duena.get<{ id: string; estado: string; totalNeto: string }[]>(PLANILLAS);
     const semana = planillas.find(({ estado }) => estado === 'calculada')!;
     await duena.post(`${PLANILLAS}/${semana.id}/aprobar`, {});
+    // Los 14,014.14 de T-1 en esa semana; de lo estimado queda solo el día guardado hoy.
+    expect(await costoDeT1(duena)).toMatchObject({ registrado: 16_306_892, estimado: 176_489 });
     await expect(pagarEnEfectivo(duena, { planillaId: semana.id, monto: semana.totalNeto, fecha: hoy })).resolves.toBe(
       'pagada',
     );

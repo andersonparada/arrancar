@@ -8528,3 +8528,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   ciegas, explicar la diferencia y anular el ajuste; el reporte «Cobrado sin caja ni banco» muestra las secciones nuevas.
   La lista de conceptos de gasto se siembra también para quien no lleva caja. Falta la opción en Planilla (commit 3).
   Detalle en `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §26.
+- **2026-12-24 — DEMO-COSTO-REAL hecho.** La hoja de la reunión enseña el costo real de T-1: lo de las planillas aprobadas es
+  «Costo registrado» y solo la semana sin aprobar y lo de hoy van estimados. Las cifras se calcularon a mano y coinciden al
+  centavo con la aplicación. El tabaco pasa al minuto 6 a 7, antes de aprobar la planilla. Explicación línea por línea en
+  `docs/modulos/diseno-empresas-de-ejemplo.md` (punto 11).

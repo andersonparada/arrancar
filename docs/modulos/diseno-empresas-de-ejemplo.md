@@ -23,7 +23,7 @@ fórmulas del código cuando se indica. Lo marcado **[M]** hay que medirlo o con
 | H2 | En la oficina, las facturas de venta tampoco generan partida | Las ventas se asientan con **tres partidas manuales al mes** (ventas, IVA e ISR). Los cobros entran como notas de crédito de Bancos con un concepto enlazado a Clientes, que sí generan partida |
 | H3 | Solo hay formas de venta de control; la certificación FEL es VCJ-9 | En una empresa inscrita, cada venta de control lleva motivo; se usa `pendiente_de_fel`. Una venta de control y una factura del Libro **nunca** son la misma venta: duplicaría la deuda |
 | H4 | Una factura del Libro de ventas no descarga inventario | En el comercio, la mercadería sale por el mostrador; por el Libro solo van **servicios** |
-| H5 | `cultivos.jornales.origen` y `origen_desde` solo existen por instalación (§10.3 de la cuadrilla) | La demo tiene su propio archivo de instalación. La siembra que enseña **ganancia** se trabaja antes de esa fecha |
+| H5 | `cultivos.jornales.origen` y `origen_desde` son de la empresa y auditadas desde PL-11c (§10.3 y §19.21 de la cuadrilla); en el archivo de instalación no dejan arrancar | La demo las fija por empresa al cargar. La siembra que enseña **ganancia** se trabaja antes de esa fecha |
 | H6 | No hay reloj simulable: `creado_en`, `vendida_en` y la auditoría dicen el día de la carga | El guion no abre auditoría, horas ni «registrado el». Simular el reloj se descarta: hay unos 180 `new Date()` y además `now()` en la base |
 | H7 | La planilla de aguinaldo y la de Bono 14 están reservadas (`TIPOS_DE_PLANILLA_ACTIVOS` solo trae ordinaria, complementaria y finiquito) | El aguinaldo se carga **persona por persona**, como novedad de una ordinaria o en una complementaria. Se dice que el pago por lote viene después |
 | H8 | Los turnos de caja son de hoy | El historial del comercio entra por la caja directa; el turno se abre en vivo |
@@ -66,8 +66,8 @@ paga directo sin autorización (art. 46).
 
 | Dónde | Clave | Valor |
 |---|---|---|
-| Archivo de instalación | `cultivos.jornales.origen` | `planilla` |
-| Archivo de instalación | `cultivos.jornales.origen_desde` | 2-11-2026 (`LB − 63 días`, punto 5) |
+| Finca (la pone soporte, con motivo) | `cultivos.jornales.origen` | `planilla` |
+| Finca (la pone soporte, con motivo) | `cultivos.jornales.origen_desde` | 2-11-2026 (`LB − 63 días`, punto 5) |
 | Archivo de instalación | `libro-de-ventas.pequeno_contribuyente.limites_anuales` | `{ "2026": 500285, "2027": 540307.5 }`; el de 2027, por cotejar con el Diario Oficial |
 | Finca | `cultivos.jornales.tarifa_diaria` | 159.05: jornal 128.00 × 7/6 = 149.33, más bonificación 58.33 ÷ 6 = 9.72. **Incluye el séptimo** |
 | Finca | `cultivos.jornales.bonificacion_diaria` | 9.72 |
@@ -449,9 +449,9 @@ En finca y comercio, además: «Este comprobante no sustituye la factura. Mientr
 |---:|---|---|
 | 0–1 | Inicio | «Esta finca siembra tabaco, milpa y papaya. Los datos son inventados.» |
 | 1–6 | **El día de la cuadrilla**, en el celular, como `fincacaporal` | Se anota **hoy**. Salen las 12 personas marcadas, 11 en el tabaco y 1 en riego: «La gente y lo que hacía ya vienen puestos; solo se anota lo que cambió». «Hoy toca corte»: **primero** se quitan del tabaco las cuatro que nombra la hoja y **después** se agrega Corte de papaya en P-1 con ellas y 23, 23, 22 y 22 cajas. Guardar: quedan 7, 1 y 4, y 90 cajas. En el orden contrario quedan en dos labores y se les parte el día. **Antes de «Guardar», poner 8 horas a Riego** (se paga por hora y la propuesta viene sin horas; sin ellas no deja guardar). El caporal no ve montos |
-| 6–9 | Planillas | La última semana terminada, ya calculada: recibo con séptimo, bonificación e IGSS. Del 4 al 9 de enero trae su asueto pagado; del 11 en adelante, el asueto se enseña abriendo la del 28 de diciembre. La aprueba `fincaduena`. «Quien calcula no aprueba.» |
-| 9–13 | Ciclos → **M-1** → «Ver rentabilidad» | El reporte sale filtrado por el ciclo. «Le costó Q68,806.24, Q156.38 el quintal. Vendió 440 quintales en Q77,000.00, a Q175.00 cada uno, y ganó Q8,193.76, antes del 5 % del IVA; de esa venta todavía le deben Q7,500.00.» |
-| 13–14 | Ciclos → T-1 | Costo registrado, estimado y total. En un día completo, el estimado y el total ya traen el día guardado en los minutos 1–6: suben Q1,764.89 (7 en Capado y 1 en Riego, con sus cargas); la hoja da antes y después. En asueto, medio día o descanso no se promete la subida y la hoja lo avisa. «Va en curso; todavía no se habla de ganancia.» |
+| 6–7 | Ciclos → T-1 → «Costos» | Antes de aprobar la planilla. «Costo registrado» (compras, repartos, jornales de temporada y lo de las planillas ya aprobadas), «Mano de obra estimada, por confirmar» (la semana sin aprobar y lo de hoy) y el total con ella. En un día completo, el estimado y el total ya traen el día guardado en los minutos 1–6: suben Q1,764.88 (7 en Capado y 1 en Riego, con sus cargas); la hoja da antes y después. En asueto, medio día o descanso no se promete la subida y la hoja lo avisa. «Va en curso; todavía no se habla de ganancia.» |
+| 7–10 | Planillas | La última semana terminada, ya calculada: recibo con séptimo, bonificación e IGSS. Del 4 al 9 de enero trae su asueto pagado; del 11 en adelante, el asueto se enseña abriendo la del 28 de diciembre. La aprueba `fincaduena`. «Quien calcula no aprueba.» Al aprobar, lo de esa semana en T-1 pasa de estimado a «Costo registrado» y sus cifras cambian |
+| 10–14 | Ciclos → **M-1** → «Ver rentabilidad» | El reporte sale filtrado por el ciclo. «Le costó Q68,806.24, Q156.38 el quintal. Vendió 440 quintales en Q77,000.00, a Q175.00 cada uno, y ganó Q8,193.76, antes del 5 % del IVA; de esa venta todavía le deben Q7,500.00.» |
 | 14–17 | **Cosecha**, venta de papaya a un coyote y Por cobrar | **Primero** la cosecha de hoy, 90 cajas en P-1, con «Cómo se midió: Conteo». Avisa que P-1 no tiene producción esperada y que el costo sale del acumulado: es lo esperado. Después se venden de contado (4,950.00, sin segunda persona). En «Motivo de control» elija **Pendiente de factura electrónica** y diga: «Mientras se conecta el certificador, la factura se emite aparte» |
 | 17–18 | Bancos (Cuentas bancarias) y después Cuentas por pagar → Reportes → «Saldos por proveedor» | Lo que hay y lo que se debe: «Saldo acreedor (se debe)» Q10,000.00. La cifra está en el reporte, no en Documentos por pagar |
 
@@ -511,7 +511,7 @@ Leídas de la hoja con el reloj adelantado, haciendo en vivo lo de los guiones (
 |---|---|---|
 | Finca, cuadrilla | 11 en Capado y 1 en Riego (T-1) | 7, 1 y 4 en Corte de papaya (P-1), 90 cajas |
 | Finca, semana sin aprobar (28/12 al 3/1) | Q11,040.70 | |
-| Finca, T-1 | Registrado 37,818.10; estimado 124,424.46; total 162,242.56 | registrado sin cambio; estimado 126,189.35; total 164,007.45 (suben 1,764.89) |
+| Finca, T-1 (minuto 6–7, antes de aprobar) | Registrado 149,570.78; estimado 11,030.54; total 160,601.32 | registrado sin cambio; estimado 12,795.42; total 162,366.20 (suben 1,764.88) |
 | Finca, dinero guardado / banco / por pagar | 4,950.00 / 47,054.05 / 10,000.00 | 9,900.00 / sin cambio / sin cambio |
 | Comercio, por cobrar | 24,560.00 | 23,560.00 |
 | Comercio, por pagar | 20,048.00 (20,854.40 con la compra) | 806.40 |
@@ -523,6 +523,38 @@ Leídas de la hoja con el reloj adelantado, haciendo en vivo lo de los guiones (
 | Oficina, A con corte 31/12/2026 (resultados del 01/09 al 31/12/2026) | resultado 22,730.64; patrimonio 102,730.64 | sin cambio |
 | Oficina, A con la fecha de hoy | patrimonio 102,730.64 | 99,730.64 |
 | Oficina, Cuadraturas de A | Bancos 90,672.63; Proveedores 20,010.00; provisiones 856.99, 3,400.00 y 1,700.00; diferencia cero | |
+
+**Cifras de T-1 con el costo real (DEMO-COSTO-REAL, 2026-12-24).** Desde PL-11a a PL-11c, lo de cada planilla aprobada ya no se estima: entra en «Costo registrado» de la siembra. Calculado a mano desde los datos de la demo y las reglas
+(jornal, séptimo, asueto, bonificación, IGSS patronal y provisiones, repartidos tarjeta por tarjeta), coincide al centavo con la aplicación, semana por semana.
+
+| T-1, antes de guardar el día | Cargada para el 21-12-2026 | Cargada para el 4-1-2027 |
+|---|---:|---:|
+| Compras, repartos y jornales de temporada | 37,818.10 | 37,818.10 |
+| Ocho planillas aprobadas | 111,236.68 | 111,752.68 |
+| **Registrado** | **149,054.78** | **149,570.78** |
+| Estimado (semana sin aprobar) | 15,001.53 | 11,030.54 |
+| **Total** | **164,056.31** | **160,601.32** |
+| Total tras guardar el día | 165,821.19 | 162,366.20 |
+| Antes de estos pasos: registrado / estimado / total | 37,818.10 / 129,719.12 / 167,537.22 | 37,818.10 / 124,424.46 / 162,242.56 |
+
+El total baja porque las ocho semanas aprobadas cuestan menos de lo que se estimaba de ellas:
+
+| Línea (solo esas ocho semanas) | 21-12: estimado → registrado | Diferencia | 4-1: estimado → registrado | Diferencia | Por qué |
+|---|---|---:|---|---:|---|
+| Jornales y destajo | 66,560.00 → 66,560.00 | 0.00 | 65,792.00 → 65,792.00 | 0.00 | Es lo mismo |
+| Séptimo | 11,093.33 → 11,568.84 | 475.51 | 10,965.33 → 11,558.60 | 593.27 | En una semana con asueto el séptimo promedia también el asueto |
+| Asuetos | 0.00 → 2,884.24 | 2,884.24 | 0.00 → 3,626.60 | 3,626.60 | No se estiman. Siguen lo ganado la semana anterior; el del 20 de octubre, sin semana anterior, va a la persona y no a T-1 |
+| Bonificación | 5,055.56 → 4,701.44 | -354.12 | 4,997.22 → 5,264.64 | 267.42 | La semana con asueto paga la semana entera (sube); la planilla no pasa de 250.00 al mes por persona (solo pega en la carga del 21-12) |
+| IGSS patronal (10.67 %) | 8,285.61 → 8,644.02 | 358.41 | 8,190.01 → 8,640.10 | 450.09 | Por los asuetos y su séptimo |
+| Prestaciones | 23,723.09 → 16,878.14 | -6,844.95 | 23,449.36 → 16,870.74 | -6,578.62 | El estimado usa 30.55 %, que trae indemnización; la finca de la demo no la reserva y la planilla provisiona 20.83 % |
+| **Total** | 114,717.59 → 111,236.68 | **-3,480.91** | 113,393.92 → 111,752.68 | **-1,641.24** | |
+
+El aguinaldo que pasa de su provisión va al destino de la persona, no a T-1, y antes tampoco se estimaba.
+
+**El centavo.** La pantalla redondea una sola vez el total de lo pendiente, así que lo que sube un día depende de lo que ya había: en medio asueto son 110.30 (no 110.31) y en día completo 1,764.88 (no 1,764.89). La hoja ahora
+saca la subida igual: estimado de antes más el día, menos el estimado de antes.
+
+**Pendiente:** el factor de prestaciones de la demo (30.55) no concuerda con su provisión de indemnización en «ninguna»: cambiarlo mueve el costo de los jornales de temporada y con él M-1 y S-1, y es decisión aparte.
 
 ### 12. Archivos
 
@@ -569,6 +601,7 @@ ventas `0011` y core `0046`. **Un defecto de la aplicación no se arregla dentro
 | **NUM-2** | Ningún monto ni cantidad mal escrito vale cero, se redondea ni cambia sin que se vea. **Hecho (2026-12-24)**, solo cliente, sin migraciones, permisos ni rutas. Decisiones: una lectura estricta (`cifra-escrita.ts`: sin signo menos, con los decimales que se guardan, sin redondear) y una revisión propia en los campos de número (`revisar`), que muestra el error bajo el campo al salir de él e impide enviar; corregidos partidas, liquidaciones, jornales, libro de ventas (coma de miles), 5N1 a 5N3, el aviso del saldo transcrito, libro de compras (montos, galones, ajuste de retención), aplicaciones de insumos, pesos y metas de ganadería, sumar al escanear o tocar y el contador de personas; los botones de más y menos no reemplazan lo mal escrito; en el celular el motivo de no poder cobrar se repite junto a los botones. Pendientes: falta verlo en pantalla (celular y modo oscuro); las superficies escritas en m² con 3 o 4 decimales se siguen convirtiendo a 2, que es como se guardan; los pesos en libras se convierten a kilos con 2 decimales, como siempre | | |
 | **NUM-2b** | Hallazgos de pantalla de NUM-2 (dos altos, medios y bajos). **Hecho (2026-12-24)**, solo cliente, sin migraciones, permisos ni rutas. Decisiones: ninguna sección se cierra sola (`DetallePlegable` abre por un error o un dato y solo la persona la cierra; una prueba prohíbe enlazar `open` en un `<details>`); el aviso de `CasillaDeNumero` baja a su propio renglón y un `fieldset` puede encogerse (reglas en `estilos.css`); el error de lo escrito manda sobre el del formulario y sale al salir del campo (billetes, cheques y otros medios del turno, libro de ventas, mostrador, ajuste, conteo, «Monto que cubre», anticipo, fondo, tope, fondo inicial y horas de la cuadrilla); con una cifra mal escrita no se dice «cuadra» ni se muestran sumas ni totales (arqueos, líneas de compras y ventas, cobro), y el cobro no pide decir de qué es un anticipo; al liquidar, el otro monto queda vacío en vez de salir de una cifra a medias; la fila de la partida y la del cheque se alinean arriba. Pendientes: verlo en la aplicación (celular, teclado táctil y modo oscuro; el ancho de la casilla y del `fieldset` se comprobó con una maqueta en Chromium, no con las pantallas); las horas extra y unidades de las novedades, las partes del reparto y las aplicaciones de insumos siguen sin probar | NUM-2 | — Corrección de la revisión: el borrador de El día de la cuadrilla se envía aunque haya una casilla mal escrita (`admiteNumerosMalEscritos`; esa cifra viaja vacía); guardar el día sigue impedido. |
 | **NUM-2c** | Hallazgos de pantalla de NUM-2b. **Hecho (2026-12-24)**, solo cliente, sin migraciones, permisos ni rutas. Decisiones: con una cifra mal escrita se dice «hay cifras por revisar» y no hay total, resta ni «cuadra» (partida, mostrador, pedido y entrega, pagos, jornales de la labor, reparto y partes del costo, tarjeta del día); recepción, entrada manual, reparto, «Monto a asignar», área tratada, peso y condición corporal, metas del lote, jornada de cuadrilla, novedades y «Misma cantidad a todos» usan la revisión común; en la grilla la columna se ensancha para el aviso; lo que se revisa antes de enviar (cobro y registro de labor, aplicación, cosecha y pérdida) se quita al corregirlo; con una casilla mal escrita el día ya no dice que se puede guardar; «Anotar cada trabajador» sin jornaleros manda a Cultivos, Jornaleros solo a quien puede registrarlos; el ajuste usa una columna que puede encogerse en el celular. Pendientes: verlo en la aplicación (celular, teclado táctil y modo oscuro; el ancho del ajuste se comprobó con una maqueta en Chromium); quedan campos de número de otras pantallas sin la revisión común (entre ellos pesos de manga, ventas, compras y destete, leche y suministros en Ganadería) | NUM-2b |
+| **DEMO-COSTO-REAL** | La hoja y el guion con el costo real de T-1 tras PL-11a a PL-11c. **Hecho (2026-12-24)**, solo en `servidor/src/demo` y documentos, sin migraciones, permisos ni cambios de cálculo. Decisiones: el cálculo a mano coincide con la aplicación, así que no se corrigió el sistema; T-1 pasa al minuto 6–7, antes de aprobar la planilla, porque al aprobar cambian sus cifras; la subida se calcula como la redondea la pantalla. Pendientes: el factor de prestaciones de la demo (punto 11); la suite a pedido comprueba la aprobación, pero el guion no se recorrió en el navegador | PL-11c | 1 |
 
 - **Un paso a la vez**, en el orden de la tabla (comercio antes que finca) y sin quitar turno a PL-DIA-10b, CXC-5d y CXC-6d E y F. Lo programa `programador-backend` y lo revisa Opus.
 - **La revisión de las tablas ya se hizo** (`contador-guatemala`, `agronomo-guatemala` y `abogado-laboral-guatemala`): punto 18. Nada frena DEMO-1.
@@ -615,7 +648,7 @@ por perfil) puede apoyarse en estas tres cuentas.
 **Por qué el 21 de diciembre de 2026:** es una fecha ya pasada, así que la prueba no depende del reloj; su historia cabe entera en 2026, donde empiezan las cifras legales (H11), y cubre el aguinaldo de la finca y de A, la fiesta local y un asueto entre semana. No
 cubre la semana de Navidad ni la de Año Nuevo: esas se comprueban en la primera carga de enero.
 
-Las pruebas con base usan `BD_PRUEBAS` y su prefijo, no `arrancar_demo`: el cargador recibe la aplicación ya armada y no decide a qué base se conecta. `origen_desde` se pone allí como lo hacen hoy las pruebas de la cuadrilla con Cultivos.
+Las pruebas con base usan `BD_PRUEBAS` y su prefijo, no `arrancar_demo`: el cargador recibe la aplicación ya armada y no decide a qué base se conecta. `origen` y `origen_desde` se fijan por empresa al cargar la finca (`demo/finca/configuracion.ts`), no en un archivo de instalación.
 
 ### 15. Convivencia con lo que está en curso
 
@@ -623,7 +656,7 @@ Las pruebas con base usan `BD_PRUEBAS` y su prefijo, no `arrancar_demo`: el carg
 |---|---|
 | PL-DIA-10 (unido) y PL-DIA-10b | Cambian textos y pantallas de la cuadrilla. DEMO-2 usa la API; el guion y DEMO-6 esperan a que se una PL-DIA-10b |
 | CXC-5d y CXC-6d E y F | Tocan cobros y depósitos. DEMO-3 y la parte de ventas de DEMO-2 se programan ya y se vuelven a comprobar al unirlos |
-| PL-11b y PL-11c | Al pasar `origen` al nivel empresa, el archivo de instalación con esas claves **impide arrancar**. Ese paso debe cambiar aquí el archivo por la configuración de la empresa; la finca podrá entonces enseñar ganancia en T-1 |
+| PL-11b y PL-11c | **Unidos.** La demo ya fija `origen` por empresa (el archivo de instalación ya no lo trae) y las cifras de T-1 son las de DEMO-COSTO-REAL (punto 11) |
 | VCJ-12 | Al contabilizar ventas y cobros, se quita la partida 1 de A (ventas); quedan la del IVA y la del ISR. Dejarla duplicaría los ingresos |
 | VCJ-9 | Cambia lo que se dice de la factura electrónica en el comercio |
 | SOP-1b y SOP-1c | Limitan más a soporte. No afectan: solo da de alta |

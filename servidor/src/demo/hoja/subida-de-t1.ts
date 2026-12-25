@@ -1,10 +1,15 @@
 /**
  * Cuánto sube el estimado de T-1 al guardar en vivo el día de la cuadrilla, con las mismas cuentas de Planilla y
  * Cultivos: cada quien su parte del jornal, el séptimo, la bonificación y las cargas. Lo trabajado en asueto o
- * descanso no se estima (en medio asueto, solo lo que pasa de medio día): lo revisa la oficina. Puro.
+ * descanso no se estima (en medio asueto, solo lo que pasa de medio día): lo revisa la oficina. La pantalla redondea
+ * una sola vez el total de lo pendiente: por eso se resta el estimado de antes al de después, y la subida de un mismo
+ * día puede variar en un centavo según lo que ya estuviera pendiente. Puro.
  */
 import { estimarManoDeObra } from '../../modulos/cultivos/dominio/mano-de-obra-estimada.js';
-import { costoEstimadoPorLabor } from '../../modulos/planilla/dominio/dias-de-cuadrilla/costo-estimado.js';
+import {
+  costoEstimadoPorLabor,
+  type PendienteDeLaLabor,
+} from '../../modulos/planilla/dominio/dias-de-cuadrilla/costo-estimado.js';
 import {
   seTrabajoEnDescanso,
   type DescansoDelDia,
@@ -13,13 +18,15 @@ import { DIA_ENTERO } from '../../modulos/planilla/dominio/dias-de-cuadrilla/par
 import { FIESTAS_DE_LA_FINCA, jornadaDe } from '../calendario.js';
 import { FACTORES, JORNAL } from '../finca/datos.js';
 import { horasDeRiego } from '../finca/dias.js';
-import type { CostoDeT1 } from './finca-cifras.js';
+import type { CostoDeT1, EstimadoPendiente } from './finca-cifras.js';
 import { quetzales } from './formato.js';
 
 /** La bonificación incentivo de ley, al mes, y los días trabajados que dan un séptimo. */
 const BONIFICACION_MENSUAL = 25_000;
 const DIVISOR_DEL_SEPTIMO = 6;
 const JORNADA_ENTERA = 8;
+const DIAS_DE_LA_BONIFICACION = 30;
+const SIN_PENDIENTE: EstimadoPendiente = { salarial: 0, bonificacion: 0 };
 
 /** Quienes quedan en T-1: los de labor por día y los de labor por hora. */
 export interface PersonasDeT1 {
@@ -42,20 +49,40 @@ function estimadas({ porDia, porHora }: PersonasDeT1, dia: string): number[] {
   );
 }
 
-/** En centavos. */
-export function subidaDeT1(personas: PersonasDeT1, dia: string): number {
-  const entran = estimadas(personas, dia);
-  const partes = entran.reduce((suma, parte) => suma + parte, 0);
-  const delDia = {
-    ...{ laborDelDiaId: 'hoy', conSueldo: false, cotiza: true, aparteCentavos: 0, incompletos: 0 },
-    ...{ salarialCentavos: Math.round((partes * JORNAL) / DIA_ENTERO), partes, pendientes: entran.length },
-    bonificacionMensualCentavos: BONIFICACION_MENSUAL,
+/** Lo que Planilla entrega de una labor pendiente de gente por jornal, afiliada al IGSS. */
+function labor(id: string, salarialCentavos: number, partes: number): PendienteDeLaLabor {
+  return {
+    ...{ laborDelDiaId: id, conSueldo: false, cotiza: true, aparteCentavos: 0, incompletos: 0 },
+    ...{ salarialCentavos, partes, pendientes: 1, bonificacionMensualCentavos: BONIFICACION_MENSUAL },
   };
-  const estimada = estimarManoDeObra(costoEstimadoPorLabor([delDia], DIVISOR_DEL_SEPTIMO), {
+}
+
+/**
+ * Lo que ya estaba pendiente, sacado de lo que muestra la pantalla: el salario sin su séptimo y los días trabajados
+ * (la bonificación de cada uno con su séptimo), al octavo de día.
+ */
+function yaPendiente({ salarial, bonificacion }: EstimadoPendiente): PendienteDeLaLabor {
+  const conSeptimo = (DIVISOR_DEL_SEPTIMO + 1) / DIVISOR_DEL_SEPTIMO;
+  const porDia = (BONIFICACION_MENSUAL / DIAS_DE_LA_BONIFICACION) * conSeptimo;
+  const octavo = DIA_ENTERO / JORNADA_ENTERA;
+  const partes = Math.round((bonificacion / porDia) * JORNADA_ENTERA) * octavo;
+  return labor('antes', Math.round(salarial / conSeptimo), partes);
+}
+
+function totalDe(labores: PendienteDeLaLabor[]): number {
+  const estimada = estimarManoDeObra(costoEstimadoPorLabor(labores, DIVISOR_DEL_SEPTIMO), {
     factorDePrestaciones: FACTORES.prestaciones,
     factorDeCuotasPatronales: FACTORES.patronales,
   });
   return estimada.totalCentavos ?? 0;
+}
+
+/** En centavos. `pendiente` es lo que la pantalla ya estimaba antes de guardar el día. */
+export function subidaDeT1(personas: PersonasDeT1, dia: string, pendiente = SIN_PENDIENTE): number {
+  const partes = estimadas(personas, dia).reduce((suma, parte) => suma + parte, 0);
+  const antes = yaPendiente(pendiente);
+  const hoy = labor('hoy', Math.round((partes * JORNAL) / DIA_ENTERO), partes);
+  return totalDe([antes, hoy]) - totalDe([antes]);
 }
 
 export interface GuardadoDeT1 {
@@ -73,7 +100,7 @@ function queSube(subida: number, dia: string): string {
 
 /** Las cifras de la pestaña de costos de T-1, antes y después de guardar. */
 export function lineasDeT1({ t1, personas, dia }: GuardadoDeT1): string[] {
-  const subida = personas.porDia + personas.porHora === 0 ? 0 : subidaDeT1(personas, dia);
+  const subida = subidaDeT1(personas, dia, t1.pendiente);
   const despues = (antes: number | null) => quetzales(antes === null ? null : antes + subida);
   return [
     `«Costo registrado»: ${quetzales(t1.registrado)}`,

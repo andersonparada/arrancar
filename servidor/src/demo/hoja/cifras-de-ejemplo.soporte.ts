@@ -15,7 +15,10 @@ const propuesta: Propuesta = {
 export const CIFRAS_DE_EJEMPLO_DE_LA_FINCA: CifrasDeLaFinca = {
   cuadrilla: propuesta,
   m1: { quintales: 440, costo: 100, venta: 200, ganancia: 100 },
-  t1: { registrado: 3_781_810, estimado: 12_442_446, total: 16_224_256 },
+  t1: {
+    pendiente: { salarial: 746_667, bonificacion: 48_611 },
+    ...{ registrado: 14_957_078, estimado: 1_103_054, total: 16_060_132 },
+  },
   nomina: {
     ...{ jornaleros: 12, jornal: 12_800, semanaConAsueto: '2026-12-07' },
     semana: { numero: 9, anio: 2026, desde: '2026-12-14', hasta: '2026-12-20', neto: 1_101_366 },
