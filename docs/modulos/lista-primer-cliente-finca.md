@@ -111,7 +111,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
      (IGSS 2412-1224).
    - Riesgo: nota de cargo con recargo por gastos administrativos del 5 % (hasta Q3,000) y mora.
    - Recomendación: calcularla y mostrarla como estimación, con la cifra del portal editable con motivo.
-7. **PL-11c, el resto:** trabajo que llega con la siembra cerrada y aviso de fin de mes. Lo del 31 de diciembre, antes de diciembre de 2027.
+7. **PL-11c, el resto (hecho, 2026-12-25):** trabajo que llega con la siembra cerrada y aviso de fin de mes (§19.23 del diseño de la cuadrilla). Lo del 31 de diciembre, antes de diciembre de 2027.
 
 **Cultivos y Empresas (4)**
 

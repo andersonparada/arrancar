@@ -99,7 +99,7 @@ describe('el costo de una planilla en Cultivos', () => {
       ['deshije', false],
       ['cerco', true],
     ]);
-    expect(JSON.stringify(eventos.publicados)).toContain('"aBolsa":true,"montoCentavos":1100');
+    expect(JSON.stringify(eventos.publicados)).toContain('"aBolsa":true,"aVariacion":false,"montoCentavos":1100');
   });
 
   it('una tarjeta de siembra sin labor visible detiene la aprobación', async () => {
