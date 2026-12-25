@@ -4,6 +4,8 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { MOTIVO_DEL_RECARGO } from '../../composables/dias-pendientes/edicion-de-atencion';
 import {
+  aCuantas,
+  nombreConHoras,
   textoDelResultado,
   tituloDeGrupo,
   type ResultadoDelGrupo,
@@ -38,8 +40,8 @@ defineEmits<{ guardar: []; cerrar: [] }>();
       </div>
       <template v-else>
         <p class="text-sm">
-          A cada persona marcada se le pagan las horas que tiene anotadas, con el recargo de ley, además de su día. A
-          quien hizo otras horas, quítelo aquí y use «Atender».
+          A cada persona marcada se le pagan las horas que salen junto a su nombre, con el recargo de ley, además de su
+          día. A quien hizo otras horas, quítelo aquí y use «Atender».
         </p>
         <fieldset class="space-y-1">
           <legend class="text-sm font-medium">Quiénes ({{ edicion.elegidas.length }})</legend>
@@ -50,7 +52,7 @@ defineEmits<{ guardar: []; cerrar: [] }>();
               class="flex min-h-10 items-center gap-2 text-sm"
             >
               <input v-model="edicion.elegidas" type="checkbox" :value="pendiente.revisionId" class="size-4" />
-              {{ pendiente.nombre }}
+              {{ nombreConHoras(pendiente) }}
             </label>
           </div>
         </fieldset>
@@ -73,7 +75,7 @@ defineEmits<{ guardar: []; cerrar: [] }>();
         {{ resultado ? 'Cerrar' : 'Cancelar' }}
       </BotonBase>
       <BotonBase v-if="!resultado" :cargando="enviando" :deshabilitado="!!falta" @click="$emit('guardar')">
-        Pagar con recargo a las {{ edicion?.elegidas.length }}
+        Pagar con recargo {{ aCuantas(edicion?.elegidas.length ?? 0) }}
       </BotonBase>
     </template>
   </VentanaModal>

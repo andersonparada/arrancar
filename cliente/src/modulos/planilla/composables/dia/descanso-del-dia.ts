@@ -20,11 +20,12 @@ export function franjaDelDia(personas: readonly Persona[], fecha: string): strin
   }
   if (!personas.every((p) => p.descanso === 'si')) return null;
   if (personas.every((p) => p.asueto)) return `${cuando}: asueto (${primera.asueto}). ${NO_QUEDA_FALTA}`;
-  return personas.some((p) => p.asueto) ? null : `${cuando}: día de descanso. ${NO_QUEDA_FALTA}`;
+  return personas.some((p) => p.asueto) ? null : `${cuando}: día libre. ${NO_QUEDA_FALTA}`;
 }
 
 /** Lo que se dice junto a una persona cuando no vale para toda la lista. */
 export function notaDeDescanso({ descanso, asueto }: Persona): string | null {
-  if (descanso === 'si') return asueto ? `Hoy es su asueto (${asueto})` : 'Hoy le toca descanso';
+  // Sin nombre de asueto es descanso o uno que no es de todos: se dice igual, para no revelar el porqué.
+  if (descanso === 'si') return asueto ? `Hoy es su asueto (${asueto})` : 'Hoy es su día libre';
   return descanso === 'mas_de_medio_dia' ? 'Hoy es su asueto desde el mediodía' : null;
 }

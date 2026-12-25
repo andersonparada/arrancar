@@ -25,6 +25,7 @@ export interface PorAtenderDto {
   /** Solo en `por_revisar`. */
   revisionId: string | null;
   causa: CausaDeRevision | null;
+  /** En descanso o asueto, las que se pagarán si se atiende con recargo. */
   horas: string | null;
   /** Ese día fue además su descanso o asueto. */
   enDescanso: boolean;

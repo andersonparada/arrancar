@@ -120,12 +120,18 @@ const PREGUNTA_POR_FORMA: Record<FormaDeEleccion, string> = {
   guardado: 'sale del dinero guardado de las ventas y lo entrega',
 };
 
+/** En el efectivo entregado a mano o por un custodio también se puede deshacer persona por persona. */
+const comoSeDeshace = (forma: FormaDeEleccion): string =>
+  seEntregaEnMano(forma) || forma === 'retiro'
+    ? 'si alguien no recibió su dinero, en la ficha del pago se usa «Deshacer entrega»; para deshacerlo todo, se anula el pago'
+    : 'para deshacerlo, habrá que anular el pago';
+
 /** Lo que se le cuenta al operador antes de confirmar: a cuántos, cuánto y de dónde sale; sin ver montos, sin cifra. */
 export function resumenDelPago(edicion: EdicionDePago, datos: { total: number | null; medio: string }): string {
   const personas = edicion.recibos.length === 1 ? '1 recibo' : `${edicion.recibos.length} recibos`;
   const cifra = datos.total === null ? '' : ` por ${formatearMonto(centavosATexto(datos.total))}`;
   const medio = seEntregaEnMano(edicion.forma) ? edicion.pagador.trim() : datos.medio;
-  return `Se van a pagar ${personas}${cifra}: ${PREGUNTA_POR_FORMA[edicion.forma]} ${medio}. Quedará registrado a su nombre y, para deshacerlo, habrá que anular el pago.`;
+  return `Se van a pagar ${personas}${cifra}: ${PREGUNTA_POR_FORMA[edicion.forma]} ${medio}. Quedará registrado a su nombre y ${comoSeDeshace(edicion.forma)}.`;
 }
 
 /** Una ayuda, no una regla: si lo que se reparte pasa de lo que queda del retiro, se dice antes de que el servidor lo rechace. */

@@ -51,6 +51,16 @@ export function tituloDeGrupo({ cuadrilla, fecha, pendientes }: GrupoDeRecargo):
   return `${cuando.charAt(0).toUpperCase()}${cuando.slice(1)} · ${cuadrilla} · ${pendientes.length} personas trabajaron en descanso o asueto`;
 }
 
+export const aCuantas = (personas: number): string => (personas === 1 ? 'a 1 persona' : `a las ${personas} personas`);
+
+/** «Berta · 8 h»: las horas que se le van a pagar con recargo. */
+export const nombreConHoras = ({ nombre, horas }: PorAtender): string =>
+  horas === null ? nombre : `${nombre} · ${Number(horas)} h`;
+
+/** Cada aviso una sola vez, con los nombres de quienes lo recibieron. */
+export const avisosConNombres = (porMensaje: ReadonlyMap<string, readonly string[]>): string[] =>
+  [...porMensaje].map(([mensaje, nombres]) => `${nombres.join(', ')}: ${mensaje}`);
+
 /** «Listas 13. Falta 1: Berta, no tiene jornal.» */
 export function textoDelResultado({ listas, rechazados }: ResultadoDelGrupo): string {
   const hechas = listas === 1 ? 'Lista 1.' : `Listas ${listas}.`;

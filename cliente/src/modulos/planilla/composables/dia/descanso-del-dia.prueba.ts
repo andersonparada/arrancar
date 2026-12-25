@@ -13,14 +13,14 @@ describe('la franja de antes de marcar quién vino', () => {
   });
 
   it('dice el descanso de todos y el medio asueto', () => {
-    expect(franjaDelDia([libre, libre], '2026-12-27')).toContain('Domingo 27: día de descanso.');
+    expect(franjaDelDia([libre, libre], '2026-12-27')).toContain('Domingo 27: día libre.');
     expect(franjaDelDia([medio], '2026-12-24')).toContain('Jueves 24: asueto desde el mediodía.');
   });
 
   it('con la lista repartida no hay franja: se dice en cada fila', () => {
     expect(franjaDelDia([libre, {}], '2026-12-26')).toBeNull();
     expect(franjaDelDia([navidad, libre], '2026-12-25')).toBeNull();
-    expect(notaDeDescanso(libre)).toBe('Hoy le toca descanso');
+    expect(notaDeDescanso(libre)).toBe('Hoy es su día libre');
     expect(notaDeDescanso(navidad)).toBe('Hoy es su asueto (Navidad)');
     expect(notaDeDescanso({})).toBeNull();
   });

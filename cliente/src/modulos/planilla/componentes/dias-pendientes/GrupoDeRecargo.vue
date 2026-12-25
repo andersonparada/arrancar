@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import { tituloDeGrupo, type GrupoDeRecargo } from '../../composables/dias-pendientes/recargo-en-grupo';
+import { aCuantas, tituloDeGrupo, type GrupoDeRecargo } from '../../composables/dias-pendientes/recargo-en-grupo';
 import type { PorAtender as Pendiente } from '../../servicios/dias-de-cuadrilla.tipos';
 import PorAtender from './PorAtender.vue';
 
@@ -18,7 +18,7 @@ const titulo = computed(() => tituloDeGrupo(props.grupo));
     <p class="text-sm font-medium">{{ titulo }}</p>
     <div class="flex flex-wrap gap-2">
       <BotonBase v-if="atiende" pequeno @click="$emit('pagar')">
-        Pagar con recargo a las {{ grupo.pendientes.length }}
+        Pagar con recargo {{ aCuantas(grupo.pendientes.length) }}
       </BotonBase>
       <BotonBase
         variante="secundario"

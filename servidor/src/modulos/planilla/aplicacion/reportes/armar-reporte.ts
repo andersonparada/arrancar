@@ -1,6 +1,12 @@
 import type { ColumnaDeReporte, FilaDeReporte, FiltroDeReporte, ReporteTabular } from '../dto/reporte.dto.js';
 import type { EmpresaParaImprimir } from '../dto/impresion.dto.js';
-import { comoLectura, totalesDe, type DefinicionDeReporte, type LecturaDeReporte } from './definicion-de-reporte.js';
+import {
+  comoLectura,
+  totalesDe,
+  totalesDeCantidades,
+  type DefinicionDeReporte,
+  type LecturaDeReporte,
+} from './definicion-de-reporte.js';
 
 /** Sin ver montos, un reporte que no es todo dinero sale sin sus columnas de dinero. */
 function columnasVisibles(
@@ -18,6 +24,19 @@ function filaConColumnas(fila: FilaDeReporte, columnas: ColumnaDeReporte[]): Fil
   return Object.fromEntries(columnas.map(({ clave }) => [clave, fila[clave] ?? null]));
 }
 
+/** La fila de totales: el dinero y, aparte, los días u horas, solo de las columnas que se entregan. */
+function totalesDelReporte(
+  definicion: DefinicionDeReporte,
+  filas: FilaDeReporte[],
+  columnas: ColumnaDeReporte[],
+): FilaDeReporte | null {
+  const visible = (clave: string) => columnas.some((columna) => columna.clave === clave);
+  const dinero = totalesDe(filas, definicion.sumar.filter(visible));
+  const cantidades = (definicion.sumarCantidades ?? []).filter(visible);
+  if (cantidades.length === 0) return dinero;
+  return { ...dinero, ...totalesDeCantidades(filas, cantidades) };
+}
+
 export interface EntradaDelReporte {
   definicion: DefinicionDeReporte;
   lectura: FilaDeReporte[] | LecturaDeReporte;
@@ -31,7 +50,6 @@ export function armarReporte({ definicion, lectura, empresa, filtro, verMontos }
   const { filas, sinColumnas, notas = [], secciones = [] } = comoLectura(lectura);
   const columnas = columnasVisibles(definicion, { verMontos, ...(sinColumnas ? { sinColumnas } : {}) });
   const visibles = filas.map((fila) => filaConColumnas(fila, columnas));
-  const claves = definicion.sumar.filter((clave) => columnas.some((c) => c.clave === clave));
   return {
     clave: definicion.clave,
     titulo: definicion.titulo,
@@ -39,7 +57,7 @@ export function armarReporte({ definicion, lectura, empresa, filtro, verMontos }
     ...filtro,
     columnas,
     filas: visibles,
-    totales: totalesDe(visibles, claves),
+    totales: totalesDelReporte(definicion, visibles, columnas),
     secciones,
     notas: [...definicion.notas, ...notas],
   };

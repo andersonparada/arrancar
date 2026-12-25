@@ -72,6 +72,8 @@ describe('antes de marcar quién vino', () => {
 
     expect(quienAtiendeNoAprueba).toBe(true);
     expect(deEseDia).toHaveLength(4);
+    // La ventana del grupo muestra las horas que se pagarán a cada quien: su jornada entera.
+    expect(deEseDia.map((p) => Number(p.horas))).toEqual([8, 8, 8, 8]);
     for (const { revisionId } of deEseDia) {
       const respuesta = await atencion.atender(de.cuenta.propietario, revisionId!, { atencion: 'pagada_con_recargo' });
       expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);

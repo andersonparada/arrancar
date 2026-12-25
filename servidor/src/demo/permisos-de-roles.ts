@@ -57,7 +57,8 @@ export const OFICINA_DE_LA_FINCA = [
   'planilla.puestos.ver',
   ...de('planilla.precios-de-labor', 'ver', 'crear'),
   'planilla.labores.ver',
-  'planilla.dias-de-cuadrilla.ver',
+  // Oficina atiende el recargo de asueto o descanso y calcula; la dueña aprueba.
+  ...de('planilla.dias-de-cuadrilla', 'ver', 'editar'),
   ...de('cuentas-por-cobrar.ventas', 'ver', 'crear', 'vender-control', 'vender-sin-turno', 'credito', 'retrofechar'),
   ...de('cuentas-por-cobrar.cobros', 'ver', 'crear', 'directo', 'depositar-efectivo'),
   'cuentas-por-cobrar.pagos.recibir',

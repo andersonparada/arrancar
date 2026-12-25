@@ -3,12 +3,14 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import type { PendientesDeDiasDto } from '../../dto/pendientes-de-dias.dto.js';
 import type { ConsultasDePendientes } from '../../puertos/puertos-de-atencion.js';
 import type { PoliticasDeLaPlanilla } from '../../puertos/puertos-de-calculo.js';
+import { conHorasPorRecargar, type DependenciasDeHoras } from './horas-por-recargar.js';
 
 export class ListarPendientesDeDias {
   constructor(
     private readonly dependencias: {
       unidadDeTrabajo: UnidadDeTrabajo;
       pendientesDeDias: ConsultasDePendientes;
+      consultas: DependenciasDeHoras['consultas'];
       aprobacion: Pick<PoliticasDeLaPlanilla, 'paraAprobar'>;
     },
   ) {}
@@ -18,7 +20,7 @@ export class ListarPendientesDeDias {
     const { unidadDeTrabajo, pendientesDeDias, aprobacion } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => ({
       precios: await pendientesDeDias.precios(),
-      porAtender: await pendientesDeDias.porAtender(),
+      porAtender: await conHorasPorRecargar(this.dependencias, await pendientesDeDias.porAtender()),
       quienAtiendeNoAprueba: !(await aprobacion.paraAprobar(operador)).mismaPersona,
     }));
   }

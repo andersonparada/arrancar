@@ -37,10 +37,26 @@ describe('pagar con recargo a varias personas', () => {
     expect(ventana.resultado.value).toEqual({
       listas: 2,
       rechazados: [{ nombre: 'berta', mensaje: 'No tiene jornal.' }],
-      avisos: ['Calcule de nuevo.'],
+      avisos: ['ana, cira: Calcule de nuevo.'],
       recalcular: true,
     });
     expect(recargar).toHaveBeenCalledTimes(1);
+  });
+
+  it('si recargar falla, la ventana se puede cerrar', async () => {
+    servidor();
+    const ventana = usarRecargoEnGrupo(
+      () => false,
+      async () => {
+        throw new Error('sin red');
+      },
+    );
+    ventana.abrir(grupo);
+
+    await expect(ventana.guardar()).rejects.toThrow('sin red');
+    ventana.cerrar();
+
+    expect(ventana.edicion.value).toBeNull();
   });
 
   it('a quien se quita de la lista no se le paga', async () => {

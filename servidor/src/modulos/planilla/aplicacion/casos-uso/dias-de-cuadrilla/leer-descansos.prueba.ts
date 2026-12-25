@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CondicionDelDia } from '../../puertos/puertos-de-dias.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
-import { descansosDelDia } from './leer-descansos.js';
+import { descansosConAsueto, descansosDelDia } from './leer-descansos.js';
 
 const asueto = (localidadId: string | null, datos: Record<string, unknown>) => ({
   localidadId,
@@ -35,5 +35,20 @@ describe('para quién es asueto el día', () => {
     const delDia = await descansosDelDia(dependencias, condiciones, '2026-07-24');
 
     expect(Object.fromEntries(delDia)).toEqual({ 'de-a': 'si', 'de-b': 'no' });
+  });
+});
+
+describe('el asueto que no es de todos', () => {
+  it('cuenta como día libre, pero no se nombra: diría quién es madre', async () => {
+    const delDiaDeLaMadre = { fecha: '2026-05-10', nombre: 'Día de la Madre', medioDia: false, aplicaA: 'madres' };
+    const conElDeLey = {
+      ...dependencias,
+      calendario: { asuetosDelAnio: async () => [{ ...delDiaDeLaMadre, origen: 'ley' }] },
+    } as unknown as DependenciasDeDias;
+    const madre = { localidadId: 'b', fechaAncla: '2026-03-02', esMadre: true } as CondicionDelDia;
+
+    const delDia = await descansosConAsueto(conElDeLey, new Map([['ella', madre]]), '2026-05-10');
+
+    expect(delDia.get('ella')).toEqual({ descanso: 'si', asueto: null });
   });
 });

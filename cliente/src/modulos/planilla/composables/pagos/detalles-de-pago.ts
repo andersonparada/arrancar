@@ -16,12 +16,16 @@ export const numeroDelRetiro = (retiro: Pick<Retiro, 'numero' | 'anio'>): string
 const conMonto = (etiqueta: string, monto: string | null): DetalleDeRegistro[] =>
   monto === null ? [] : [{ etiqueta, valor: formatearMonto(monto) }];
 
+/** Un pago anulado ya no tiene recibos vigentes: se cuentan los que tuvo, que son los de su total. */
+const personasDe = (pago: Pago): number =>
+  pago.estado === 'anulado' ? pago.recibos.length : pago.recibos.filter((recibo) => recibo.vigente).length;
+
 /** Lo que dice la tarjeta de un pago en la lista. */
 export function detallesDeLaTarjetaDePago(pago: Pago): DetalleDeRegistro[] {
   return [
     { etiqueta: 'Forma', valor: NOMBRES_DE_FORMA_DE_PAGO[pago.forma] },
     { etiqueta: 'Fecha', valor: formatearFecha(pago.fecha) },
-    { etiqueta: 'Personas', valor: String(pago.recibos.filter((r) => r.vigente).length) },
+    { etiqueta: 'Personas', valor: String(personasDe(pago)) },
     ...conMonto('Total', pago.monto),
   ];
 }
