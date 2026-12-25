@@ -1964,7 +1964,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-7** / CXC-7c | Reportes de cartera con «Clase»; excluir los ajustes anulados por traslado (pendiente de CXC-3b). **De CXC-1s:** usa el día de entrada y la `fecha` de cada aplicación, necesita el saldo libre de un cobro a una fecha y al pie dice «No incluye Q x en Clientes sin auxiliar» (S-12). **CXC-7 hecho** (servidor, 2026-12-22; ver «CXC-7: decisiones y pendientes» al final). **CXC-7c hecho** (pantallas, 2026-12-22; ver «CXC-7c: pantallas»). **Revisión corregida** (2026-12-22; ver «revisión de CXC-7 y CXC-7c»). **Cuenta de apertura y prescripción corregidas** (2026-12-23). `arquitecto-de-datos` confirmó los índices (`0019`) y el filtro por cliente (2026-12-23). **Pendiente:** probar las pantallas en el navegador | backend / frontend | CXC-4 | VCJ-7 | — |
 | **CXC-8** / CXC-8c | Castigos y recuperaciones; usan la función de fecha mínima de CXC-6 (se comprueba al unir). **De CXC-1s:** el castigo no puede ser anterior al día de entrada y repite la prueba «un castigo impide anular» con su caso de uso (hoy la fila se siembra). **CXC-8 hecho** (servidor, 2026-12-23; ver «CXC-8: decisiones» al final); **CXC-8c hecho** (pantallas, 2026-12-23; ver «CXC-8c: pantallas»). **Revisión corregida** (2026-12-23; ver «revisión de CXC-8 y CXC-8c»). **Segunda revisión corregida** (2026-12-23; ver «segunda revisión de CXC-8»: aviso de ISR según la fecha, cabida por fechas de cambio, tope de 2 s y 60 propuestas por minuto). Falta probar las pantallas en el navegador | backend / frontend | CXC-3 | CXC-4, CXC-5, CXC-6 | — |
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos y anulación por grupo, pedidos con anticipo, búsqueda de clientes; **pendiente de CXC-3b:** anular el cobro de origen anula el ajuste trasladado e idempotencia por contenido en `RegistrarMovimiento`; **al unirse con CXC-5** (2026-12-23, **hecho** por ese paso, salvo la forma de `cobro_anulado`; los cheques que quedan en la caja al cerrar siguen en CXC-3b-R y CXC-5v): el mismo cheque es el del mismo pago con igual número y banco; al anular la venta, el pago con recibo rechazado no se devuelve ni pierde vigencia; el cheque de un anticipo reservado se puede rechazar y al entregar se cobra completo (prueba 11). Cheques que quedan en la caja al cerrar: anular una venta o un recibo pagado con cheque en un turno cerrado lo saca de un turno que no lo esperaba y daría un sobrante falso. A esos cheques se suman la regla del punto 10 del cierre de CXC-5 y la caja sin turno abierto. Regla 5 de unión (punto 12): `ventaDe` lee `cobros.venta_id`, con su prueba de quien rechaza sin esa caja. Del cierre de la revisión de CXC-5: cuando `cobro_anulado` diga lo que revierte (punto 13), sigue los puntos 2 y 3; y todo lo que aplique un cobro después de registrado (como el anticipo al entregar) publica su `saldo_a_favor_aplicado`; **el superacceso no vende ni entrega** (punto 32 y sus pruebas) | backend + frontend — **hecho, salvo VCJ-8a y VCJ-8b** (2026-12-23, con la segunda revisión aplicada, el visto bueno de `seguridad` y el punto 26 y los puntos 27, 29 y 30 con sus pruebas; ver «VCJ-8: Respuesta del representante del usuario») | CXC-3b, VCJ-5 | CXC-7 | — |
-| **VCJ-9 corta** | Venta con factura hecha en otro sistema («VCJ-9, alcance corto», al final): cinco commits | **Commit 1 hecho (2026-12-24, Libro de ventas):** órdenes `registrar_documento` y `anular_documento`; decisiones y pendientes en «VCJ-9 corta: commit 1», al final. **Faltan los commits 2 a 5** | CXC-DG-C (solo la migración del commit 2) | El 1 | Visto bueno de `seguridad` antes del 2 |
+| **VCJ-9 corta** | Venta con factura hecha en otro sistema («VCJ-9, alcance corto», al final): cinco commits | **Commit 1 hecho (2026-12-24, Libro de ventas):** órdenes `registrar_documento` y `anular_documento`; decisiones y pendientes en «VCJ-9 corta: commit 1», al final. **Commits 2 a 4 hechos (2026-12-25, Ventas y cobros):** descartar la certificación (migraciones `0041` y `0042`), `POST /cuentas-por-cobrar/ventas/con-factura` y anular desde la venta; ver «VCJ-9 corta: commits 2 a 4», al final. **Falta el commit 5 (pantallas)** | CXC-DG-C (solo la migración del commit 2) | El 1 | Visto bueno de `seguridad` antes del 2 |
 | **VCJ-9** | Forma formal `transcrito`, **retenciones en venta formal (§24.8-C)**, regularización con traslado de deuda y `regularizacion_con_castigo`, conciliación con cartera (§24.8-J); **pendiente de CXC-3b:** enviar `sustituyeCargos`, copiar al trasladar el historial de anulaciones posteriores a la emisión y no enviar al DTE el vencimiento heredado; **pendiente de CXC-4:** (a) quitar una aplicación trasladada anula solo la diferencia perdonada de su mismo comprobante, no todas las de ese cobro en la factura (`quitar-aplicacion-de-cobro.ts`: CV-1 de Q600 y CV-2 de Q400 pagados con Q0.50 perdonados en cada uno; al quitar la de Q599.50 la factura debe quedar debiendo Q600.00, no Q600.50); (b) el traslado bloquea por id los cobros con aplicaciones vigentes antes que los cargos, y vuelve a leerlas, para no cruzarse con aplicar, quitar o anular; (c) al trasladar una aplicación que vino de un cruce, cerrar o trasladar también el cruce; **pendiente de CXC-6 (punto 8):** llave compuesta hacia `libro_de_ventas.retenciones_recibidas` en `retenciones_aplicadas` y `retenciones_de_venta`, y dictamen del contador sobre cómo se factura una deuda inicial sin factura; **de VCJ-8 (seguridad, 2026-12-23), obligatorio:** quien vendió en la directa ve la regularización de su venta (leer con la venta; crear y cambiar solo con la caja: políticas `_ver`, `_crear` y `_cambiar` en `regularizaciones`); hoy `estaRegularizada` le respondería «no» y se podría anular una venta que ya tiene factura (afecta también el reporte de lotes de Cultivos); **de VCJ-8 (punto 31):** una venta formal sigue también el punto 27 (nada anterior a la fecha de inicio); las facturas del mes de inicio anteriores a esa fecha van solo al libro (LV-I); la venta formal conserva el rechazo al superacceso, con su prueba (VCJ-8, punto 32); **pendiente de CXC-7:** repetir los casos A, B y C de su revisión con el traslado real desde Libro de ventas, también cuando cierra un cruce; **de CXC-5d:** la conciliación lleva el sumando «Devuelto de cheques rechazados» (§24.10-L7), y `esDeControl` o `tieneFactura` no deciden qué se factura | backend + frontend | VYC-E3, VCJ-8, LV-3, LV-4, CXC-4 | VCJ-10, VCJ-11 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase. **Pendiente de CXC-7:** avisar de los documentos, cobros, rechazos y anulaciones con fecha hasta el corte que se registraron después (como en CP5-b); cotejar con el texto oficial los arts. 1506, 1507, 1508 y 1514 del Código Civil y el art. 9 del Código de Comercio; **de la revisión de CXC-8:** cotejar el numeral de incobrables del art. 21 (las compilaciones coinciden en el 20; falta el texto oficial y revisar la inconstitucionalidad 293-2013) y preguntar a `contador-guatemala` si el archivo reemplazado de un castigo debe conservarse | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
@@ -10145,3 +10145,47 @@ También quedan fuera: PDF, verificación con la SAT, importar XML o Excel, cert
   (el DTO todavía no dice que nació de una venta). Si la finca vende algo exento, la pantalla debe capturar la clase
   fiscal.
 
+### VCJ-9 corta: commits 2 a 4 (hecho, 2026-12-25)
+
+**Qué quedó**
+
+- `certificaciones_fel.descartada_en` con el visto bueno de seguridad (H-1 a H-5): la autorización y la identidad solo son
+  únicas entre las no descartadas; una certificación se descarta solo con su venta formal anulada y queda congelada; una
+  venta anulada no vuelve a estar vigente (migraciones `0041` y `0042` de Cuentas por cobrar).
+- `POST /cuentas-por-cobrar/ventas/con-factura` (`ventas.crear` y `dte.transcribir`; sin Libro de ventas no se ofrece):
+  cliente, localidad, factura, total escrito, líneas con precio, condición y pagos. Baja la existencia, anota la factura en
+  el libro (que crea el único cargo), guarda la certificación y la venta `formal`/`transcrito` y deja el recibo de cobro,
+  también de contado. Publica `venta_registrada` con clase `formal`.
+- Anular (`POST …/ventas/:ventaId/anular`) pide `causa` en la venta con factura (`fel_anulada_en_la_sat` con
+  `fechaDeAnulacionSat`, o `error_de_captura`) y la rechaza en la de control.
+
+**Decisiones**
+
+- La forma de venta formal es interna: una por tipo de factura y localidad, se crea al usarse y no sale en Formas, en el
+  mostrador ni en la clase de recibo sugerida.
+- La venta formal no tiene número impreso: lleva un correlativo interno y la foto fiscal guarda `numeroDeFactura`
+  (`SERIE-NÚMERO`), que es lo que muestran los reportes de ventas, de caja, del dinero sin banco y de Cultivos.
+- La factura manda el precio: no se pide segunda persona por precio ni por descuento. No admite combos. Hasta 200 líneas.
+- El recibo y la salida de bodega llevan la fecha de emisión; no se pide el permiso de retrofechar.
+- El aviso de límite de crédito del cargo no se repite: ya lo revisó la venta, y de contado no queda deuda.
+- **La causa de la anulación entra en la huella de la autorización** (H-9): en caja con turno,
+  `anular_venta|caja|venta|centavos[|destino|causa]|causaDeAnulacion`; sin caja la calcula el servidor. La fecha de la SAT
+  no entra.
+- Anular con la SAT guarda el motivo hasta 255 caracteres (H-8). Con la bandeja anulada no se registra ni se anula por
+  error de captura (H-6 y H-7).
+- Si el libro ya había reflejado la anulación de la SAT (con Ventas apagado), la venta se anula con esa causa y la orden
+  solo hace que la cartera quite el cargo.
+
+**Pendientes**
+
+- Commit 5 (pantallas): la venta con factura, la causa y la fecha al anular (enviarlas también al pedir la autorización e
+  incluir la causa en `hashDeOperacion`; quien autoriza debe verla), «Transcrita: sin verificar con la SAT» en la ficha y
+  mostrar los `avisos` de la respuesta.
+- Para el representante del usuario: confirmar que con la bandeja anulada se **rechaza** (no solo se avisa). Se programó el
+  rechazo, que es lo recomendado.
+- Anotado y no programado: con Ventas apagado, «Reflejar anulación de la SAT» deja el cargo hasta que se anule la venta
+  (H-10); las certificaciones de ventas de control y de regularización no se descartan; `libro_de_ventas.documentos` no
+  restringe por columna `modulo_de_origen`.
+- Casos raros con salida manual: la factura que llega después de una venta de control, varios lotes (una línea por lote),
+  devolución parcial (nota de crédito y ajuste de inventario), factura anterior al inicio (saldo inicial) y la factura
+  especial que emite el comprador.

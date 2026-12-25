@@ -8511,3 +8511,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (pestaña «Ya gastado» del ciclo) y para ligar o desligar la plantación que ya producía; con la carga cerrada las compras
   anteriores salen solo en cantidad y total (P-7). Sin migración. Faltan la revisión de `seguridad` y el filtro de cifras de los
   cierres guardados (Empresas): `docs/modulos/diseno-cultivos.md`, «CU-9c hecho».
+- **2026-12-25 — Ventas y cobros VCJ-9 corta, commits 2 a 4 (servidor).** La venta de una factura hecha en otro sistema se
+  registra y se anula en una sola operación (bodega, Libro de ventas, cartera y recibo); por error de captura la factura
+  queda libre y anulada en la SAT sigue ocupada. Migraciones `0041` y `0042` de Cuentas por cobrar. Faltan las pantallas:
+  `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-9 corta: commits 2 a 4».

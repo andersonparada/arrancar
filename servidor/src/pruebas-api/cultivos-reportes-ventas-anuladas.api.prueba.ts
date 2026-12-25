@@ -9,6 +9,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { armarEscenarioDeLotes, type EscenarioDeLotes } from './soporte/escenario-de-lotes-vendidos.js';
 import { RUTA_DE_REPORTES, type ReporteLeido } from './soporte/escenario-de-reportes-de-cultivos.js';
+import { revivirVenta } from './soporte/revivir-venta.js';
 
 vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T18:00:00Z') });
 afterAll(() => vi.useRealTimers());
@@ -58,12 +59,7 @@ async function quitarSalida(quitada: boolean): Promise<void> {
 
 const restaurar = async () => {
   await quitarSalida(false);
-  await comoPropietario(
-    `update cuentas_por_cobrar.ventas set estado = 'vigente', anulado_en = null, fecha_de_anulacion = null,
-       anulado_por = null, motivo_de_anulacion = null, destino_de_la_mercaderia = null, causa_del_destino = null
-     where id = $1`,
-    [x.ventaId],
-  );
+  await revivirVenta(x.ventaId);
 };
 
 const CONTADA_Y_RESTADA = {
