@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ausenciaDe, textoDeFaltasEnPlanilla } from './edicion-de-faltas';
+import { AYUDA_DE_FALTAS, ausenciaDe, textoDeFaltasEnPlanilla } from './edicion-de-faltas';
 
 const falta = {
   asistenciaId: 'a',
@@ -21,6 +21,13 @@ describe('faltas por clasificar', () => {
       motivoDeAusencia: 'injustificada',
       cantidad: '1',
     });
+  });
+
+  it('solo manda «no le tocaba» al descanso o al eventual; al de planta sin trabajo se le paga', () => {
+    expect(AYUDA_DE_FALTAS).toContain('es eventual y ese día no se le llamó');
+    expect(AYUDA_DE_FALTAS).not.toContain('(no se le llamó o le tocaba descanso)');
+    expect(AYUDA_DE_FALTAS).toContain('de planta y la empresa no le dio trabajo, ese día se le paga');
+    expect(AYUDA_DE_FALTAS).toContain('«Permiso con goce de sueldo»');
   });
 
   it('la planilla avisa cuántas quedan, y nada si no hay', () => {

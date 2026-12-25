@@ -24,3 +24,13 @@ export function diasDeLaSemana(fecha: string): { fecha: string; titulo: string }
 export const RENGLONES_EN_BLANCO = 5;
 
 export const CLAVE_DE_LA_HOJA = 'V vino · M medio día · H unas horas (cuántas) · F faltó · P permiso · N no le tocaba';
+
+/** Cómo anotar, junto a la marca, quién hizo cada labor y cuánto: es lo que después se paga por persona. */
+export const EJEMPLO_DE_LA_HOJA =
+  'Junto a la letra, el número de la labor y cuánto hizo: «V 2-45» es vino, labor 2, hizo 45. Con dos labores en el día: «V 2-45 / 3-1».';
+
+/** Renglones numerados para las labores de la semana. */
+export const RENGLONES_DE_LABORES = 10;
+
+/** La hoja se imprime acostada para que quepa lo que se anota en cada día. */
+export const PAPEL_DE_LA_HOJA = '@page { size: letter landscape; margin: 10mm }';

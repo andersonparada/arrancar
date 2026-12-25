@@ -8647,3 +8647,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   proporción) y «Hoy no le tocaba» (sin falta); la oficina clasifica las faltas en «Faltas por clasificar»; reportes
   «Trabajo por día» y «Quién necesitó complemento»; hoja semanal en blanco para imprimir. Sin migraciones ni permisos
   nuevos. Dos fincas en un día sigue pendiente. Detalle en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §28.
+- **2026-12-25 — Planilla PL-DIA-12: hallazgos de la revisión.** «Faltas por clasificar» ya no manda a «Hoy no le tocaba»
+  al trabajador de planta sin trabajo (ese día se paga); «Trabajo por día» trae las horas extra y una fila «Sin labor»; la
+  hoja semanal se imprime acostada, con las labores numeradas para anotar quién hizo cada una y cuánto.

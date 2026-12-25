@@ -10,10 +10,8 @@ const entorno = usarEntornoApi();
 let de: dias.EscenarioDelDia;
 
 const FALTAS = `${dias.RUTA_DE_DIAS}/faltas`;
-const reporte = async (clave: string) => {
-  const respuesta = await de.cuenta.propietario.get(
-    `/api/planilla/reportes/${clave}?desde=2026-03-01&hasta=2026-03-31`,
-  );
+const reporte = async (clave: string, periodo = 'desde=2026-03-01&hasta=2026-03-31') => {
+  const respuesta = await de.cuenta.propietario.get(`/api/planilla/reportes/${clave}?${periodo}`);
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
   return respuesta.cuerpo as { filas: Array<Record<string, string | null>> };
 };
@@ -67,6 +65,41 @@ describe('los reportes del día', () => {
 
     expect(filas).toHaveLength(1);
     expect(filas[0]).toMatchObject({ forma: 'Por tarea', cantidad: '40', unidad: 'caja', importe: '80.00' });
+  });
+
+  it('«Trabajo por día» saca las horas extra una vez y los días de cada persona suman su asistencia', async () => {
+    const [conExtra, soloSuma, unas] = [de.gente[5]!, de.gente[6]!, de.gente[7]!];
+    const sumada = { forma: 'destajo', unidad: 'saco', seSumaAlDia: true };
+    const aparte = await dias.crearForma(de.cuenta, sumada, { precio: '1' });
+    const cuerpo = dias.cuerpoDelDia(de.escenario, {
+      cuadrillaId: await dias.nuevaCuadrilla(de.cuenta, de.escenario),
+      fecha: '2026-04-06',
+      personas: [
+        dias.presente(conExtra, { horasExtra: '2' }),
+        dias.presente(soloSuma),
+        dias.presente(unas, { horas: '5', causaDelDiaIncompleto: 'acordado' }),
+      ],
+      tarjetas: [
+        dias.tarjeta(de.formas.porDia, [conExtra]),
+        dias.tarjeta(aparte, [soloSuma], { orden: 2, renglones: [{ persona: soloSuma, cantidad: '3' }] }),
+        dias.tarjeta(de.formas.porHora, [unas], { orden: 3, renglones: [{ persona: unas, horas: '4' }] }),
+      ],
+    });
+    const guardado = await de.cuenta.propietario.post(dias.RUTA_DE_DIAS, cuerpo);
+    expect(guardado.estado, JSON.stringify(guardado.cuerpo)).toBe(201);
+
+    const { filas } = await reporte('trabajo-por-dia', 'desde=2026-04-06&hasta=2026-04-06');
+
+    const resumen = filas.map((f) => [f['forma'], f['labor'] === 'Sin labor', f['dias'], f['horasExtra']]);
+    expect(resumen.sort()).toEqual(
+      [
+        ['Por día', false, '1', '2'],
+        ['Por tarea', false, '0', null],
+        [null, true, '1', null],
+        ['Por hora', false, '0.5', null],
+        [null, true, '0.125', null],
+      ].sort(),
+    );
   });
 
   it('sin ver montos, «Trabajo por día» sale sin importe y el de complementos no se entrega', async () => {

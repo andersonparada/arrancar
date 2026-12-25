@@ -16,6 +16,7 @@ export const trabajoPorDia: DefinicionDeReporte = {
     columna('forma', 'Se paga'),
     columna('dias', 'Días'),
     columna('horas', 'Horas'),
+    columna('horasExtra', 'Horas extra'),
     columna('cantidad', 'Cantidad'),
     columna('unidad', 'Unidad'),
     columna('importe', 'Importe estimado', 'dinero'),
@@ -23,6 +24,7 @@ export const trabajoPorDia: DefinicionDeReporte = {
   sumar: ['importe'],
   notas: [
     ALCANCE,
+    '«Sin labor» es la parte del día que ninguna labor cubre; no trae importe. «Horas extra» son las escritas aparte; en una labor por hora, las que pasan de la jornada van dentro de «Horas».',
     'Sale lo anotado en El día de la cuadrilla, sin los días anulados. El importe es el pago directo calculado al anotar: no lleva complementos, séptimo ni bonificación, y queda vacío si falta un precio o una cantidad, o si es un día de descanso o asueto. Lo pagado está en los recibos.',
   ],
   leer: (fuentes, _operador, filtro) => fuentes.dias.trabajoPorDia(filtro),

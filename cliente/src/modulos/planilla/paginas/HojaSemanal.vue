@@ -5,7 +5,9 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import { usarPapelImpreso } from '@/modulos/core/composables/usar-papel-impreso';
 import TablaDeLaHoja from '../componentes/dia/TablaDeLaHoja.vue';
+import { PAPEL_DE_LA_HOJA } from '../composables/hoja-semanal/hoja-semanal';
 import { usarHojaSemanal } from '../composables/hoja-semanal/usar-hoja-semanal';
 import { VENTANAS_PLANILLA } from '../textos';
 
@@ -18,6 +20,7 @@ const escrita = computed({
 });
 const volver = { texto: VENTANAS_PLANILLA.diaDeCuadrilla.titulo, ruta: '/planilla/dia' };
 const imprimir = (): void => window.print();
+usarPapelImpreso(() => PAPEL_DE_LA_HOJA);
 </script>
 
 <template>

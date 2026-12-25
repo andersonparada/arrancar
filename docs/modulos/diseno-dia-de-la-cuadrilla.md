@@ -3218,15 +3218,25 @@ Sin migraciones, sin permisos nuevos (la base ya admitía `no_le_tocaba` y las h
 ausencia que cubra la fecha; quien vino ese día con otra cuadrilla no sale. Se elige el motivo y se registra la ausencia de
 un día como novedad sin planilla. La ficha de la planilla dice cuántas esperan en su período y grupo.
 
+La pantalla dice cuándo no es falta: «Hoy no le tocaba» es solo para quien tenía descanso o para el eventual que no se
+llamó. A quien es de planta y la empresa no le dio trabajo, el día se le paga (CT art. 61 g, falta cotejar con el Diario
+de Centro América): se registra como «Permiso con goce de sueldo». Si cobra por tarea y no tiene jornal pactado, ese
+motivo puede quedar sin tarifa (`permiso_con_goce_sin_tarifa`) y la oficina le paga el día como monto, no menos del
+mínimo.
+
 **Reportes** (en «Reportes de planilla», imprimen y exportan).
 
-- «Trabajo por día»: fecha, cuadrilla, persona, labor, lugar, forma, días, horas y cantidad. El importe es el **estimado**
+- «Trabajo por día»: fecha, cuadrilla, persona, labor, lugar, forma, días, horas, horas extra y cantidad. Lo que las
+  labores no cubren del día sale en una fila «Sin labor», así los días de cada persona suman su asistencia; las horas
+  extra escritas aparte salen una sola vez, en la labor de mayor parte. El importe es el **estimado**
   al anotar (pago directo) y solo sale con `planilla.montos.ver`.
 - «Quién necesitó complemento»: las líneas de complemento de las planillas calculadas, aprobadas o pagadas, con la labor
   de ese día.
 
 **Hoja semanal en blanco** (`/planilla/dia/hoja`, enlace desde El día): la gente que la pantalla propone hoy, en su orden,
-de lunes a domingo y con renglones libres. Se imprime con el navegador; no lleva dinero.
+de lunes a domingo y con renglones libres. Se imprime acostada, con el navegador, y no lleva dinero. Junto a la marca de
+cada día se anota el número de la labor y cuánto hizo («V 2-45»); abajo van 10 renglones numerados con labor, lugar y
+unidad.
 
 Decisiones:
 

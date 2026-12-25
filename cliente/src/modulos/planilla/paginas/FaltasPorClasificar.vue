@@ -3,6 +3,7 @@ import { UserCheck } from 'lucide-vue-next';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeFalta from '../componentes/faltas/TarjetaDeFalta.vue';
+import { AYUDA_DE_FALTAS } from '../composables/faltas/edicion-de-faltas';
 import { usarFaltas } from '../composables/faltas/usar-faltas';
 import { VENTANAS_PLANILLA } from '../textos';
 
@@ -22,8 +23,7 @@ const { datos: faltas, cargando, fallo, motivos, enviando, registrar } = usarFal
     />
     <template v-else>
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
-        Si no fue falta (no se le llamó o le tocaba descanso), corrija el día y marque «Hoy no le tocaba». Una
-        suspensión de varios días se anota en Novedades con todos sus días.
+        {{ AYUDA_DE_FALTAS }}
       </p>
       <ul class="space-y-2">
         <TarjetaDeFalta
