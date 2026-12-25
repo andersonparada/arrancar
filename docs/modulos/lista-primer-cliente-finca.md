@@ -152,7 +152,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 | 13. ¿Paga comisiones? | PL-COM-a, PL-COM-b |
 | 14. ¿Ya tenía jornaleros anotados en Cultivos? | PL-JC |
 | 15. ¿Tiene ganado y anota ahí jornales? | PL-GA |
-| 16. ¿Quiere la contabilidad dentro de Arrancar? | VCJ-12, CT-ORI-t, CT-ORI-s, CT-ORI-p, CT-ORI-q, CT-ORI-r, CT-ORI-j, CT-ORI-l, CT-INV-c, CT-INV-d, CU-CT-d, CU-CT-e, CU-CT-f, CT-1p, CT-QA |
+| 16. ¿Quiere la contabilidad dentro de Arrancar? | VCJ-12, CT-ORI-t, CT-ORI-s, CT-ORI-p, CT-ORI-q, CT-ORI-r, CT-ORI-j, CT-ORI-l, CT-INV-c, CT-INV-d, CU-CT-k, CU-CT-e, CU-CT-f, CT-1p, CT-QA |
 | 17. ¿Pagará, devolverá o imprimirá cheques desde Bancos, o aprobarán pagos varias personas? | PL-COB, PL-REAB, CXC-DG-E, AB-9, IC-11 |
 | 18. ¿Usa caja chica? | CC-COB, AUD-1b |
 | 19. ¿Vende con caja y turnos, con varias personas? | VCJ-DEP, VCJ-4k |
@@ -257,7 +257,7 @@ Según el régimen cambia la partida mensual: el pequeño contribuyente lleva el
 
 | Paso | Qué se hace |
 |---|---|
-| CU-CT-d | Corregir en el mismo mes; si no, motivo en el cierre. **Es el siguiente en programarse**, a más tardar en el tercer mes |
+| CU-CT-k | CU-CT-d quedó hecho. Con el mes cerrado: reabrirlo, anular y volver a cerrar. Antes de imprimir un libro en definitivo o cerrar el primer ejercicio |
 | CT-ORI-t | Sin partida; motivo en el cierre |
 | CT-ORI-r | Reabrir la carga y corregir; con un mes ya cerrado, partida del contador |
 | CT-ORI-p y q | Partida del contador y marcar como resuelto |

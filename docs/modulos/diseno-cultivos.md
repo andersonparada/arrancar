@@ -1369,7 +1369,8 @@ pide Libro de compras o Bancos. Falta la revisión de `agronomo-guatemala`.
 | **CT-INV-d** | **Pendiente; antes del primer cliente en producción con Inventarios.** La nota de crédito sin marca de un ejercicio anterior va a `ajustes_de_ejercicios_anteriores` y no al gasto del concepto, en la devolución y en la rebaja de costo. Solo hechos nuevos. El aviso del cierre se conserva y dice que no corrige la declaración de ISR. Pruebas: mismo ejercicio (sin cambio), otro ejercicio, su anulación, con y sin crédito fiscal, y lo ya contabilizado sin reprocesar. Validado por `contador-guatemala` (C-3 de CT-ORI-g; `diseno-contabilidad.md`) | backend | CT-INV-b | — |
 | **CU-CT-b** | **Hecho (servidor, 2026-12-22; «CU-CT-b hecho» «CU-CT-b: respuesta del representante a la revisión» y «CU-CT-b: segunda respuesta» al final, con decisiones y pendientes; migraciones de Cultivos `0059` a `0061`).** Insumos aplicados y `aplicacion_anulada`, las tres valuaciones de la cosecha, plantación en producción y su anulación, ajuste de la renta en porcentaje al cierre y columna «Deterioro del cierre»; con la revisión, el ajuste (b) (al reabrir vuelve lo llevado a variación por divisiones), el rechazo temporal `aplicacion_con_recalculo_repartido`, el cierre con diferencia 0 en espera y sus pruebas; con la segunda revisión, lo recibido desde variación no cuenta como trasladado, los textos del aviso de la reapertura y la puesta en uso sin partida para activos de otro módulo. El cierre, la reapertura y el recálculo quedan visibles en espera: pasan a CU-CT-c | backend | CT-INV-a, CU-8, CU-CT-a | — |
 | **CU-CT-c** | **Programado (servidor, 2026-12-23); unido; la medición de volumen pide el paso de mejora CU-CT-j (ver §14, «CU-CT-c hecho» y «CU-CT-c: respuesta del representante a la revisión»; migraciones `0065` a `0068`). Antes del primer cliente que use Cultivos, Inventarios y Contabilidad.** Partidas del cierre y la reapertura (contrato con `entradas[]`, `salidas[]` y deterioro, separando lo ya salido), del deterioro (`deterioro_de_produccion_agricola`) y del recálculo de insumos; reparto exacto por salida para la rentabilidad. De la respuesta a la revisión de CU-CT-b: el caso inverso del ajuste (b) (al reabrir X vuelve su recálculo llegado con él cerrado, menos lo que ya recibieron los ciclos nuevos) y quitar el rechazo temporal `aplicacion_con_recalculo_repartido`; reabrir solo Z con Y cerrado: su parte vuelve de variación, sin dársela otra vez al reabrir Y; al reprocesar un cierre en espera se **vuelve a planear** la partida (la de hoy solo lleva el deterioro); `ciclo_cerrado` sube a la versión 2 con `entradas[]` y `salidas[]`, el hecho de versión 1 sigue `en_espera` con un detalle que pide reabrir y volver a cerrar (si el mes ya cerró, Inventarios calcula el reparto de esos documentos), sin copiar `ReglaDeInventarios` para la versión 1. La parte ya vendida del cierre espera a VCJ-12. **Flete de un insumo ya aplicado (B-P7 de CT-INV-b):** Cultivos toma `porSalida` de `costo_ajustado` y de los repartos recalculados (con el ciclo abierto, al ciclo o a la plantación en formación; con el ciclo cerrado, a variación) y Contabilidad cambia en el mismo paso; regla fija; lo planifica `arquitecto-de-datos`. El aviso temporal de B-P7 y su ayuda se retiraron (P9 de la respuesta a la revisión) | backend | CT-INV-b, CU-CT-b | — |
-| **CU-CT-d** | **Fecha de las anulaciones (P2). Antes del primer cliente con Cultivos, Inventarios y Contabilidad.** `aplicacion_anulada` y `cosecha_anulada` dejan la fecha de hoy: cada fila se revierte con la suya (o el primer día abierto), igual en el auxiliar y en la partida. Lo diseña `arquitecto-de-datos`, con el efecto en las divisiones posteriores, y lo valida `contador-guatemala` | backend | CU-CT-c | — |
+| **CU-CT-d** | **Hecho (servidor, 2026-12-25; ver «CU-CT-d: fecha de las anulaciones», al final).** Fecha de las anulaciones (P2): con el mes abierto, cumplido; con el mes cerrado se rechaza y la contraria queda para CU-CT-k. Validado por `contador-guatemala` (correcto con ajustes); sin migraciones | backend | CU-CT-c | — |
+| **CU-CT-k** | **Pendiente.** La anulación con el mes cerrado (lo que falta de P2): no quita el documento original; entrada contraria (aplicación) o salida contraria (cosecha) con el primer día abierto y al costo original, con esa fecha en kardex, auxiliar y partida; incluye los recálculos y, en la cosecha, exige existencia. Lo diseña `arquitecto-de-datos` | backend y frontend | CU-CT-d | Antes de que un cliente imprima un libro en definitivo o cierre su primer ejercicio |
 | **CU-CT-e** | Aviso en diciembre y en el cierre anual con el saldo de variación que viene de hechos en espera: no bloquea, se apaga por empresa y nace encendido. Antes del primer cierre anual de un cliente | backend y frontend | CU-CT-c | — |
 | **CU-CT-f** | Detalle del deterioro por destino para la conciliación del ISR, desde `deterioro_por_salida`, sin cambiar la partida y sin afirmar que algo sea deducible. Antes del primer cierre anual de un cliente | backend y frontend | CU-CT-c | — |
 | **CU-CT-g** | Pantallas: ayuda del costo adicional con soporte escrito (P9: «Si este costo ya se asignó directo a una producción (por ejemplo, el flete de la materia prima), no lo registre también aquí.») y «Flete», «Rebaja» o «Ajuste de otro ciclo» con fecha y número en la hoja de costo (P13; el monto, solo con `cultivos.costos.ver`) | frontend | CU-CT-c | — |
@@ -9222,8 +9223,9 @@ clasificadas.
   - una venta de otro lote del mismo artículo: el reporte la cuenta en lo demás (así lo decidió CU-10) y la partida la lleva a CV;
   - lo del ajuste que no tiene salida: el reporte lo cuenta en «otras salidas» y la partida lo lleva a CV.
 - **Cerrar con fecha anterior a la de un flete ya cargado al ciclo** deja EP negativo entre las dos fechas. La fecha sugerida ya lo evita.
-- **Anular una aplicación o una cosecha usa la fecha de hoy** en el auxiliar y en la partida: entre la fecha original y la de la
-  anulación, el costo por ciclo y el mayor no muestran la reversa. Lo corrige CU-CT-d.
+- **Anular una aplicación o una cosecha** (CU-CT-d): con el mes del documento abierto se revierte en su fecha; con el mes cerrado
+  no se anula y hay que reabrirlo (la contraria en mes abierto es CU-CT-k). Los límites que quedan están en «CU-CT-d: fecha de las
+  anulaciones».
 - **Pueden quedar unos centavos de redondeo** entre un ciclo y el que salió de él (§5.4). Los corrige el siguiente costo tardío, y V no
   los nota.
 
@@ -9335,6 +9337,7 @@ Con ellos queda cumplida la consulta a los especialistas que faltaba.
 - El auxiliar y la partida llevan siempre la misma fecha. La fecha real de la anulación y su motivo se conservan en el registro y en la auditoría.
 - Lo diseña `arquitecto-de-datos`, incluido el efecto en las divisiones posteriores, y lo valida `contador-guatemala`.
 - Mientras tanto, la prueba 13 no incluye anulaciones hechas en otra fecha. Se anota como límite conocido en §18.
+- **Estado (2026-12-25, CU-CT-d):** mes abierto, cumplido; mes cerrado, pendiente (CU-CT-k).
 
 **P7. Se mantiene `variacion`** por la decisión 3 de «CU-CT: respuesta del representante».
 - Los dos especialistas opinan que `cuenta_del_destino` muestra mejor el costo de quien consumió. Por eso la descripción agrega: «Si quiere ver el costo completo de lo que consumió el otro módulo, elija la cuenta con que lo sacó.»
@@ -10488,3 +10491,62 @@ contado; siembra nacida de una división sin saldo propio (se marca en la de ori
 hecha en otro año; marcar contra la bolsa común, la localidad o la bodega; empresa que empezó antes que su contabilidad; cambiar la fecha
 de inicio no revisa las marcas; el mensaje al anular una compra marcada no nombra la siembra; la pregunta de la hoja de alta; la casilla
 «Ya está contado» dentro de la ventana de asignar (manda el botón propio del dictamen).
+
+## CU-CT-d: fecha de las anulaciones
+
+### Dictamen de `contador-guatemala` (2026-12-25), resumido: correcto con ajustes
+
+- **Mes abierto: correcto.** Kardex, auxiliar del ciclo y mayor se revierten en la fecha del documento. La fecha real, el motivo y
+  quién anuló quedan en el registro y en la auditoría. La regla anterior (hoy) dejaba el mayor distinto del kardex entre las dos fechas.
+- **Mes cerrado: rechazar es aceptable como control temporal, pero no sustituye a P2.** El ajuste de existencia no corrige una
+  aplicación (devuelve el insumo a la bodega sin quitarle el costo a la siembra y crea un ingreso que no existe) ni una cosecha.
+  **La única corrección completa es reabrir el mes**, anular y volver a cerrar. El mensaje no ofrece un ajuste para lo que ordenó
+  otro módulo.
+- Una partida con la fecha de otro mes mientras el kardex quita la salida desde la original no sirve: descuadra el mes cerrado.
+- Ejemplo: 10 sacos a Q250.00 y una aplicación del 15 de enero de 4 (Q1,000.00) anulada en marzo. Con enero abierto, al 31 de
+  enero, 28 de febrero y 12 de marzo: inventario Q2,500.00 y «en proceso» Q0.00.
+- Apoyo legal: Código de Comercio, art. 373 (salvar el error y explicarlo; no dice qué fecha lleva). Lo demás es práctica de control.
+  No se cita en pantalla.
+
+### Diseño (2026-12-25), resumido
+
+- La mayor parte ya estaba hecha (CIERRE-CIFRAS): fila contraria y evento con la fecha del documento, y rechazo con el mes cerrado.
+- La contraria nunca lleva la fecha de hoy. `fechaDeLaContraria` devuelve el primer día abierto si el mes no lo está; es solo una
+  defensa, porque Inventarios rechaza antes.
+- La cosecha tiene una sola fila; el flete, la rebaja y el ajuste de un cierre se revierten en su propia fila y fecha. Con una
+  división posterior, la reversa va con la fecha de la aplicación y el traslado con la de la división.
+- Orden de candados sin cambios; sin migraciones, permisos, configuración ni pantallas.
+
+### Hecho (2026-12-25, servidor)
+
+**Decisiones**
+
+- El mensaje vive en Inventarios (`MesCerradoDeLoOrdenado`, mismo código `mes_cerrado`) y vale para todo documento que ordenó otro
+  módulo, salvo lo que dejó una venta anulada, que se corrige desde Inventarios. Dice dónde reabrir (inventario, Contabilidad o
+  ambos) y, en definitivo, que se consulte al contador. Sin Contabilidad encendida no la nombra. Lo propio de Inventarios sigue igual.
+- Las fechas de los eventos `aplicacion_anulada` y `cosecha_anulada` son las de la reversa (mismo contrato y versión).
+- Antes del inicio contable, con la apertura armada: la aplicación anulada se asienta en la fecha de inicio y la cosecha queda por
+  revisar, como decía el diseño. CT-ORI-q decide si los dos eventos entran en `FECHAN_EL_REGISTRO` **y** `RETROACTIVOS` (en las dos).
+
+**Límites anotados, sin programar (salida a mano)**
+
+- Recálculo o flete que llegó con su mes cerrado, quedó en el primer día abierto, se reabrió ese mes y se anuló la aplicación: entre
+  las dos fechas, «en proceso» queda por debajo y el inventario por encima en el mismo monto; se compensa en la fecha del recálculo.
+  Si el corte es el 31 de diciembre, partida de reclasificación y su contraria el 1 de enero.
+- Anular una aplicación cuyo costo ya pasó a una cosecha deja «en proceso» negativo: anular antes la cosecha y volver a registrarla.
+- Cosecha anterior a una división: al anularla, su costo vuelve completo al origen.
+- Registrar, no anular, en un mes cerrado solo en Contabilidad: entra al auxiliar en ese mes y a la partida en el primer día
+  abierto. Salida: cerrar el inventario junto con la contabilidad.
+
+**Pendientes**
+
+- CU-CT-k (la contraria en mes abierto), con el plazo de la tabla.
+- Para `representante-del-usuario`: el plazo de CU-CT-k; si registrar en un mes cerrado solo en Contabilidad se rechaza, avisa o
+  sigue igual (el contador recomienda rechazar y ofrecer reabrir o registrar con el primer día abierto); y si el bloqueo siguiente
+  va en un paso propio (el contador lo recomienda).
+- Fuera de este paso (Inventarios): con el mes cerrado solo en Contabilidad, un consumo propio tampoco se corrige: anular sugiere un
+  ajuste y el ajuste por «error de registro» responde «anúlela» (`diseno-inventarios.md`). Leído por el contador, no reproducido.
+- Visto en la prueba, fuera de este paso y sin investigar: en `contabilidad-hechos-cultivos-recalculos.api.prueba.ts`, después de
+  «con el ciclo cerrado quedan en variación y al reabrir vuelven al ciclo» (se anula una rebaja con la siembra cerrada), la cuenta
+  de materia prima queda Q12.00 distinta del kardex entre la fecha de la rebaja y el día en que se anuló: hay un asiento de
+  inventario de −Q12.00 con la fecha de hoy.

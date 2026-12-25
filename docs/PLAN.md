@@ -8673,3 +8673,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   permisos y ley), y los textos que no eran ciertos: a dónde va una compra ya contada con el mes cerrado de un año a otro,
   la partida al guardar, el aviso de suspensión del IGSS y «escriba los suyos» donde se exige otra persona. Sin
   migraciones, permisos ni rutas nuevas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`.
+- **2026-12-25 — CU-CT-d (Cultivos, servidor).** Fecha de las anulaciones: la contraria lleva la fecha del documento y nunca la de
+  hoy; con el mes cerrado no se anula y, para lo que ordenó otro módulo, el mensaje pide reabrirlo en vez de sugerir un ajuste.
+  Validado por `contador-guatemala`. Sin migraciones. Nuevo paso CU-CT-k (la contraria en mes abierto), antes de imprimir un libro
+  en definitivo o del primer cierre de ejercicio. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-CT-d».
