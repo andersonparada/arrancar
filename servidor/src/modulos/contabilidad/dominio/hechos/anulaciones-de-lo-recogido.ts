@@ -97,6 +97,7 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   ),
   'planilla.retiro_anulado',
   'planilla.pago_de_retencion_anulado',
+  'planilla.ajuste_minimo_anulado',
 ];
 
 /** El alta que una anulación deja sin partida cuando se cancela, y con qué se reconoce que anuló y no devolvió. */
