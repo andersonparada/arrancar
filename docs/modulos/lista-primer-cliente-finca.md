@@ -481,8 +481,13 @@ factura y se arregla en el segundo. El mayor está bien. Registrar las anulacion
   esté cerrado o no ese mes.
 - Cosecha y aplicación de insumos: con su mes abierto, el costo y la contabilidad se revierten con la fecha del
   documento. Cuándo se anuló queda en el documento y en la auditoría.
-- Cosecha, aplicación, recepción y demás documentos de bodega de un mes **cerrado en Contabilidad** (o en
-  Inventarios): no se anulan. Pida reabrir el mes o corrija la existencia con un ajuste de este mes.
+- Con el mes **cerrado en Contabilidad** (o en Inventarios) no se anula. Lo que se hace depende de quién hizo el
+  documento:
+  - Cosecha, aplicación y lo demás que ordenó otro módulo: pida reabrir el mes (donde esté cerrado), anule y vuelva a
+    cerrarlo. Un ajuste de existencia no corrige el costo de la siembra. Si el mes está cerrado en definitivo, consulte
+    al contador antes de corregir (CU-CT-k).
+  - Documentos propios de bodega (recepciones y demás): pida reabrir el mes o corrija la existencia con un ajuste de
+    este mes.
 
 **Usuarios**
 
