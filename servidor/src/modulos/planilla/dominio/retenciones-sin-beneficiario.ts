@@ -16,7 +16,7 @@ export function avisosDeRetencionesSinBeneficiario(lineas: readonly LineaDeEvent
   return [
     {
       codigo: 'retencion_sin_beneficiario',
-      detalle: `${sinBeneficiario.length} retención(es) no dicen a quién se entregan: corrija el beneficiario antes de aprobar (si ya se descontó en otra planilla, todavía no se puede)`,
+      detalle: `${sinBeneficiario.length} retención(es) no dicen a quién se entregan: corrija el beneficiario (si ya se descontó en otra planilla, todavía no se puede)`,
     },
   ];
 }
