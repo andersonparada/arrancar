@@ -31,6 +31,17 @@ export interface BolsaDeLaLocalidad {
   hayRepartosDesde(localidadId: string, mes: string): Promise<boolean>;
 }
 
+/** Una labor con jornales de Cultivos de un día que la planilla también pagó como trabajo común. */
+export interface LaborRepetidaEnLaBolsa {
+  numero: string;
+  fecha: string;
+}
+
+export interface JornalesRepetidos {
+  /** Las del trabajo común cargado hasta `hasta` que todavía no se repartió; vacía con Planilla apagada. */
+  porRepartir(operador: Operador, bolsa: { localidadId: string; hasta: string }): Promise<LaborRepetidaEnLaBolsa[]>;
+}
+
 /** Un ciclo en marcha en el mes, tal como está guardado. */
 export interface CicloEnMarcha {
   cicloId: string;

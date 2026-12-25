@@ -14,7 +14,7 @@ import {
 } from '../../../dominio/reglas-de-reparto.js';
 import type { AvisoDeReparto, SolicitudDeReparto } from '../../dto/reparto.dto.js';
 import { cicloAbiertoParaLabores } from '../labores/dependencias-de-labores.js';
-import { avisosDeRegistro } from './avisos-de-reparto.js';
+import { avisosDeJornalesRepetidos, avisosDeRegistro } from './avisos-de-reparto.js';
 import { CalculadorDeReparto, type CalculoDeReparto } from './calculador-de-reparto.js';
 import type { DependenciasDeRepartos } from './dependencias-de-repartos.js';
 
@@ -34,6 +34,7 @@ type Piezas = Pick<
   | 'ciclosParaRepartir'
   | 'configuracion'
   | 'fechas'
+  | 'jornalesRepetidos'
   | 'referencias'
   | 'repositorio'
   | 'reloj'
@@ -70,18 +71,22 @@ export class PreparadorDeReparto {
     const fecha = await this.fecha(operador, mes);
     const montoCentavos = await this.monto(solicitud);
     const decision = await this.decidir(operador, { solicitud, montoCentavos });
-    const ciclos = await this.ciclosAbiertos(
-      localidadId,
-      decision.lineas.map((linea) => linea.cicloId),
-    );
+    const ids = decision.lineas.map((linea) => linea.cicloId);
+    const ciclos = await this.ciclosAbiertos(localidadId, ids);
     const { calculoOriginal, avisosDeSuperficie, ...resto } = decision;
     const datos = { localidadId, mes, fecha: fecha.fecha, deCierre, rubroId, montoCentavos, ...resto };
+    const porRevisar = [...avisosDeSuperficie, ...(await this.repetidas(operador, solicitud))];
     return {
       datos,
       ciclos,
       calculoOriginal,
-      avisos: avisosDelPreparado({ base: datos.base, fecha, manual: calculoOriginal !== null }, avisosDeSuperficie),
+      avisos: avisosDelPreparado({ base: datos.base, fecha, manual: calculoOriginal !== null }, porRevisar),
     };
+  }
+
+  private async repetidas(operador: Operador, { localidadId, mes }: SolicitudDeReparto): Promise<AvisoDeReparto[]> {
+    const bolsa = { localidadId, hasta: ultimoDiaDelMes(mes) };
+    return avisosDeJornalesRepetidos(await this.piezas.jornalesRepetidos.porRepartir(operador, bolsa));
   }
 
   private async exigirDestino(destino: { localidadId: string; rubroId: string }): Promise<void> {
@@ -141,12 +146,12 @@ export class PreparadorDeReparto {
   }
 }
 
-/** Los de la confirmación y, después, lo que Parcelas pide revisar de sus medidas. */
+/** Los de la confirmación y, después, lo que hay que revisar de las medidas y de la bolsa. */
 function avisosDelPreparado(
   registro: Parameters<typeof avisosDeRegistro>[0],
-  deSuperficie: AvisoDeReparto[],
+  porRevisar: AvisoDeReparto[],
 ): AvisoDeReparto[] {
-  return [...avisosDeRegistro(registro), ...deSuperficie];
+  return [...avisosDeRegistro(registro), ...porRevisar];
 }
 
 function deLoCalculado(calculo: CalculoDeReparto): Decision {

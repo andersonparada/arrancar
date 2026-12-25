@@ -1,3 +1,4 @@
+import type { JornalesRepetidos, LaborRepetidaEnLaBolsa } from '../aplicacion/puertos/repartos.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
@@ -127,5 +128,14 @@ export class ConfiguracionDeRepartoFija implements ConfiguracionDeReparto {
 
   async base(): Promise<BaseConfigurada> {
     return this.base_;
+  }
+}
+
+/** Lo que la prueba diga que está anotado dos veces; nada por omisión. */
+export class JornalesRepetidosFijos implements JornalesRepetidos {
+  labores: LaborRepetidaEnLaBolsa[] = [];
+
+  async porRepartir(): Promise<LaborRepetidaEnLaBolsa[]> {
+    return this.labores;
   }
 }

@@ -155,6 +155,8 @@ declare module './mediador.contratos.js' {
       respuesta: { anuladas: number };
     };
     'cultivos.registrar_labores_del_dia': { datos: OrdenDeLaboresDelDia; respuesta: LaboresDelDiaRegistradas };
+    /** Los números de las labores de ese día y finca con jornales anotados en Cultivos. */
+    'cultivos.jornales_anotados': { datos: { localidadId: string; fecha: string }; respuesta: { labores: string[] } };
     'cultivos.tipos_de_labor_para_planilla': { datos: Record<string, never>; respuesta: TipoDeLaborSinEnlace[] };
     'cultivos.enlazar_tipos_de_labor': {
       datos: { enlaces: EnlaceDeTipoDeLabor[] };

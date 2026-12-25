@@ -18,6 +18,12 @@ export function exigirLugares({ tarjetas }: Pick<DiaEscrito, 'tarjetas'>, { form
   }
 }
 
+/** ¿Hay una tarjeta sin siembra cuya labor va a la bolsa de la finca? */
+export const hayTrabajoComun = ({ tarjetas }: Pick<DiaEscrito, 'tarjetas'>, { formas }: FormasDelDia): boolean =>
+  tarjetas.some(
+    ({ lugar, formaDeLaborId }) => !lugar?.cicloId && formas.get(formaDeLaborId)!.destinoDelCosto === 'comun_del_campo',
+  );
+
 /** `null` si la siembra o el lote no están: Cultivos lo rechaza al registrar. */
 function textoDe(siembras: contrato.SiembraParaLabores[], { cicloId, lugares }: LugarDeTarjeta): string | null {
   const siembra = siembras.find((s) => s.cicloId === cicloId);

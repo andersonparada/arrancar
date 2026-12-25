@@ -146,6 +146,7 @@ export async function anotarElDia(
     fecha: dia.solicitud.fecha,
     grupoDelDia: dia.cuadrilla.grupoDePagoId,
     posiblesDuplicados: plan.fichas.posiblesDuplicados,
+    trabajoComunEn: siembras.hayTrabajoComun(dia.solicitud, dia.formas) ? dia.solicitud.localidadId : null,
   });
   return { diaId: dia.diaId, version: 1, avisos: [...avisos, ...enCultivos.avisos], labores: enCultivos.labores };
 }

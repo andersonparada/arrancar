@@ -8,7 +8,11 @@ export interface VistaDeRepartos {
 /** Una recomendación o dato que no impide repartir. */
 export interface AvisoDeReparto {
   codigo:
-    'base_fuera_de_niif' | 'fecha_movida_a_periodo_abierto' | 'reparto_manual' | 'divisiones_mayores_que_el_terreno';
+    | 'base_fuera_de_niif'
+    | 'fecha_movida_a_periodo_abierto'
+    | 'reparto_manual'
+    | 'divisiones_mayores_que_el_terreno'
+    | 'bolsa_con_jornales_ya_anotados';
   mensaje: string;
   /** La fecha antes de moverla al primer período abierto. */
   fechaOriginal?: string;

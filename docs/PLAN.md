@@ -8673,3 +8673,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   permisos y ley), y los textos que no eran ciertos: a dónde va una compra ya contada con el mes cerrado de un año a otro,
   la partida al guardar, el aviso de suspensión del IGSS y «escriba los suyos» donde se exige otra persona. Sin
   migraciones, permisos ni rutas nuevas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`.
+- **2026-12-25 — Cultivos BOLSA-DOBLE.** Un día anotado en Cultivos con jornales y otra vez en «El día de la cuadrilla» como
+  trabajo común cargaba dos veces a la siembra al repartir la bolsa. Ahora se avisa a quien anota (sin montos, y se paga
+  igual) y a quien reparte; la oficina lo resuelve anulando la labor de Cultivos. Sin migraciones, permisos ni rutas nuevas.
+  Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.24.

@@ -14,6 +14,7 @@ import { BolsaDeLaLocalidadDrizzle } from '../infraestructura/persistencia/bolsa
 import { CiclosParaRepartirDrizzle } from '../infraestructura/persistencia/ciclos-para-repartir.drizzle.js';
 import { ConsultasDeRepartosDrizzle } from '../infraestructura/persistencia/consultas-de-repartos.drizzle.js';
 import { ReferenciasDeAsignacionesDrizzle } from '../infraestructura/persistencia/referencias-de-asignaciones.drizzle.js';
+import { JornalesRepetidosDrizzle } from '../infraestructura/persistencia/jornales-repetidos.drizzle.js';
 import { RepositorioCiclosDrizzle } from '../infraestructura/persistencia/repositorio-ciclos.drizzle.js';
 import { RepositorioDeRepartosDrizzle } from '../infraestructura/persistencia/repositorio-de-repartos.drizzle.js';
 
@@ -29,6 +30,7 @@ function dependenciasDeRepartos(): DependenciasDeRepartos {
     repositorio: new RepositorioDeRepartosDrizzle(),
     consultas: new ConsultasDeRepartosDrizzle(),
     bolsa: new BolsaDeLaLocalidadDrizzle(),
+    jornalesRepetidos: new JornalesRepetidosDrizzle(),
     ciclosParaRepartir: new CiclosParaRepartirDrizzle(),
     superficie: new SuperficieUtilDeLaFincaEnMediador(),
     configuracion: new ConfiguracionDeRepartoEnConfiguracion(),
