@@ -6,6 +6,7 @@ import type {
   PoliticasContablesEnElEvento,
 } from '../../../../core/contratos/planilla.contratos.js';
 import { EmbargoSinOrden } from '../../../dominio/errores-de-planilla.js';
+import { costoPorTarjeta } from '../../../dominio/costo-por-tarjeta.js';
 import { lineasDelEvento, type LineaParaElEvento } from '../../../dominio/eventos-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import type { CargoDeLinea } from '../../../dominio/provisiones/cargo-a-provisiones.js';
@@ -85,6 +86,7 @@ export class ArmadorDelEventoDeLaPlanilla {
   }
 
   /**
+   * El evento de la aprobación y, por tarjeta del día, lo que de él es mano de obra de Cultivos (PL-11b).
    * @throws EmbargoSinOrden si una línea de embargo no viene de un descuento programado.
    */
   async aprobada(operador: Operador, planilla: Readonly<PropiedadesDePlanilla>) {
@@ -104,13 +106,10 @@ export class ArmadorDelEventoDeLaPlanilla {
       relacionesLiquidadas,
     });
     await provisiones.agregar({ planillaId, fecha: planilla.fechaDeDevengo }, plan.movimientos);
-    return this.evento(planilla, {
-      filas,
-      politica,
-      relacionesLiquidadas,
-      cargos: plan.cargos,
-      liberaciones: plan.liberaciones,
-    });
+    const { cargos, liberaciones } = plan;
+    const datos = await this.evento(planilla, { filas, politica, relacionesLiquidadas, cargos, liberaciones });
+    const asentado = { cargos, liberaciones, politicas: datos.politicas };
+    return { datos, costoDeTarjetas: costoPorTarjeta(filas, asentado) };
   }
 
   async anulada(operador: Operador, planilla: Readonly<PropiedadesDePlanilla>, fecha: string) {

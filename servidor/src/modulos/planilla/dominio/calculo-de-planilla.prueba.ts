@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { asuetosDeFiestasLocales, asuetosDeLaPersona } from './asuetos-por-fiesta-local.js';
-import type { LineaCalculada } from './calculo/salida.js';
-import { costoDelRecibo } from './reparto-de-costo.js';
 import { avisosDeLaFicha, totalesDeLaPlanilla } from './totales-de-planilla.js';
 
 const RECIBO = {
@@ -12,33 +10,6 @@ const RECIBO = {
   provisiones: 4_000,
   lineas: [],
 };
-
-describe('costoDelRecibo', () => {
-  it('imputa lo devengado como salarial y los aportes con las provisiones como cargas, en centavos', () => {
-    const costo = costoDelRecibo(RECIBO, { destino: 'produccion', localidadId: 'loc', departamentoId: '01' });
-
-    expect(costo).toEqual({
-      destino: 'produccion',
-      localidadDeDestinoId: 'loc',
-      departamentoId: '01',
-      salarial: 55_000,
-      cargas: 11_000,
-    });
-  });
-});
-
-describe('costoDelRecibo con un reintegro', () => {
-  it('el reintegro de un descuento no es costo', () => {
-    const lineas = [{ naturaleza: 'reintegro_de_descuento', monto: 30_000 } as LineaCalculada];
-
-    const costo = costoDelRecibo(
-      { ...RECIBO, lineas },
-      { destino: 'produccion', localidadId: 'loc', departamentoId: null },
-    );
-
-    expect(costo.salarial).toBe(25_000);
-  });
-});
 
 describe('totalesDeLaPlanilla', () => {
   it('suma los recibos en centavos y los entrega como texto con dos decimales', () => {

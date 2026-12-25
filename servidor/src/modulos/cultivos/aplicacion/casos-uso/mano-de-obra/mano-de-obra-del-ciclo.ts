@@ -22,7 +22,7 @@ export class ManoDeObraDelCiclo {
     { cicloId, costoRealCentavos }: { cicloId: string; costoRealCentavos: number },
   ): Promise<ManoDeObraDelCicloDto | null> {
     const labores = await this.planilla.delCiclo(operador, cicloId);
-    if (labores === null) return null;
+    if (labores === null || labores.length === 0) return null;
     const estimada = estimarManoDeObra(labores, await this.configuracion.obtener(operador));
     const { totalCentavos, faltanCargas, laboresPendientes, laboresIncompletas } = estimada;
     return {

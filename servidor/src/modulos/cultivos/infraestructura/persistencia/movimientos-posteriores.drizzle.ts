@@ -9,6 +9,7 @@ import { labores } from './labores.tablas.js';
 /** Lo que cada origen del auxiliar es para quien lee el error. */
 const TIPO_DE_ORIGEN: Record<string, MovimientoDelCiclo['tipo']> = {
   jornales: 'labor',
+  planilla: 'labor',
   insumos: 'aplicacion',
   asignacion: 'asignacion',
   reparto: 'asignacion',

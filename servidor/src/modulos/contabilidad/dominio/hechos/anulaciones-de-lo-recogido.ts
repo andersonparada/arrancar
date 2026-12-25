@@ -74,7 +74,9 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   ...['cosecha_anulada', 'inicio_de_produccion_anulado', 'perdida_anulada', 'renta_en_especie_anulada'].map(
     (nombre) => `cultivos.${nombre}`,
   ),
-  ...['ciclo_reabierto', 'jornales_anulados', 'reparto_anulado'].map((nombre) => `cultivos.${nombre}`),
+  ...['ciclo_reabierto', 'costo_de_planilla_anulado', 'jornales_anulados', 'reparto_anulado'].map(
+    (nombre) => `cultivos.${nombre}`,
+  ),
   ...['deterioro_anulado', 'documento_anulado', 'saldo_inicial_corregido', 'saldo_inicial_eliminado'].map(
     (nombre) => `inventarios.${nombre}`,
   ),
@@ -117,6 +119,11 @@ export const ALTAS_QUE_SE_ANULAN: readonly AltaQueSeAnula[] = [
   },
   // Cultivos cuenta la labor hasta que se anula; la anterior al inicio de la empresa la olvida y no se asienta nada.
   { alta: 'cultivos.jornales_devengados', anulacion: 'cultivos.jornales_anulados', llave: 'laborId' },
+  {
+    alta: 'cultivos.costo_de_planilla_asignado',
+    anulacion: 'cultivos.costo_de_planilla_anulado',
+    llave: 'planillaId',
+  },
   {
     alta: 'libro-de-compras.documento_registrado',
     anulacion: 'libro-de-compras.documento_anulado',

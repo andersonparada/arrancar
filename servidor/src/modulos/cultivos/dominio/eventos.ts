@@ -159,3 +159,23 @@ export class CargoDeDepreciacionAnulado extends EventoDominio<DatosDeDepreciacio
     super(datos);
   }
 }
+
+export type DatosDeCostoDePlanilla = EventosDominio['cultivos.costo_de_planilla_asignado'];
+
+/** El costo de una planilla aprobada llegó a las siembras (lo escucha Contabilidad). */
+export class CostoDePlanillaAsignado extends EventoDominio<DatosDeCostoDePlanilla> {
+  readonly nombre = 'cultivos.costo_de_planilla_asignado';
+
+  constructor(datos: DatosDeCostoDePlanilla) {
+    super(datos);
+  }
+}
+
+/** Se anuló la planilla: compensa a `CostoDePlanillaAsignado`. */
+export class CostoDePlanillaAnulado extends EventoDominio<DatosDeCostoDePlanilla> {
+  readonly nombre = 'cultivos.costo_de_planilla_anulado';
+
+  constructor(datos: DatosDeCostoDePlanilla) {
+    super(datos);
+  }
+}

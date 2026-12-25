@@ -22,6 +22,7 @@ const salida = (saca: CausaDeCostoSalido, tipo: TipoDeCostoAnterior): ClaseDeOri
 export const CLASES_DE_ORIGEN: Readonly<Record<string, ClaseDeOrigen>> = {
   saldo_inicial: cargo(),
   jornales: cargo('labor'),
+  planilla: cargo('labor'),
   insumos: cargo('aplicacion'),
   recalculo_de_insumos: cargo('aplicacion'),
   asignacion: cargo('compra', 'pago'),

@@ -1,46 +1,72 @@
-import { sumaDeLineas } from './calculo/lineas.js';
-import type { LineaCalculada, ReciboCalculado } from './calculo/salida.js';
+import type { LineaCalculada } from './calculo/salida.js';
 import { NATURALEZAS } from './naturalezas.js';
-import type { DestinoDelCosto } from './datos-de-puesto.js';
+import type { DestinoDeUnaParte, ParteDeLinea } from './reparto/tipos.js';
 
-/** Cómo se reparte el costo de un recibo: un destino con su parte salarial y las cargas (`costos_de_recibo`, §3.14). */
-export interface CostoDeRecibo {
-  destino: DestinoDelCosto;
-  localidadDeDestinoId: string;
-  departamentoId: string | null;
+/**
+ * Cómo se reparte el costo de un recibo: un destino (el de la persona o el de una tarjeta del día) con su parte salarial y
+ * las cargas (`costos_de_recibo`, §3.14). Es el resumen de las partes de sus líneas.
+ */
+export interface CostoDeRecibo extends DestinoDeUnaParte {
+  /** Las partes del día de esa tarjeta; nulo en lo que es de la persona. */
+  jornales: number | null;
   /** Centavos: lo devengado, sin el reintegro de descuentos (no es gasto). */
   salarial: number;
   /** Centavos: los aportes patronales más las provisiones, sin la cuota laboral que asume la empresa. */
   cargas: number;
 }
 
-/** Lo devengado que es costo: el reintegro de un descuento devuelve un dinero ya descontado, no es un gasto. */
-export const costoSalarialDe = (devengado: number, lineas: readonly LineaCalculada[]): number =>
-  devengado - sumaDeLineas(lineas, ({ naturaleza }) => 'devuelveDescuento' in NATURALEZAS[naturaleza]);
+/**
+ * A qué columna del costo va cada línea. El reintegro de un descuento devuelve un dinero ya descontado: no es un gasto, como
+ * tampoco los descuentos.
+ */
+function columnaDe({ naturaleza }: LineaCalculada): 'salarial' | 'cargas' | null {
+  const definicion = NATURALEZAS[naturaleza];
+  if (definicion.tipo === 'ingreso') return 'devuelveDescuento' in definicion ? null : 'salarial';
+  return definicion.tipo === 'descuento' ? null : 'cargas';
+}
+
+interface PartesDelRecibo {
+  /** En el mismo orden que las líneas. */
+  partesPorLinea: readonly (readonly ParteDeLinea[])[];
+  persona: DestinoDeUnaParte;
+  /** Las partes del día de cada tarjeta. */
+  jornales: ReadonlyMap<string, number>;
+}
+
+/** Las filas del resumen, por tarjeta, que se van creando a medida que llegan sus partes. */
+class Resumen {
+  private readonly filas = new Map<string | null, CostoDeRecibo>();
+
+  constructor(private readonly jornales: ReadonlyMap<string, number>) {}
+
+  filaDe({ monto: _, ...destino }: ParteDeLinea): CostoDeRecibo {
+    const { tarjetaId } = destino;
+    const jornales = tarjetaId === null ? null : (this.jornales.get(tarjetaId) ?? null);
+    const fila = this.filas.get(tarjetaId) ?? { ...destino, jornales, salarial: 0, cargas: 0 };
+    this.filas.set(tarjetaId, fila);
+    return fila;
+  }
+
+  todas(): CostoDeRecibo[] {
+    return [...this.filas.values()];
+  }
+}
 
 /**
- * Las cargas que son costo de la mano de obra: aportes y provisiones sin `igss_laboral_asumida`, que Contabilidad lleva a
- * gasto no deducible y el reporte muestra en su propia columna (§37.18).
+ * Una fila por tarjeta y la de la persona, que siempre está. La cuota laboral asumida no suma a las cargas, pero su destino
+ * tiene fila: el reporte la muestra junto a ella.
  */
-export const cargasDeCosto = (
-  { aportes, provisiones }: Pick<ReciboCalculado, 'aportes' | 'provisiones'>,
+export function resumirCostos(
   lineas: readonly LineaCalculada[],
-): number => aportes + provisiones - sumaDeLineas(lineas, ({ naturaleza }) => naturaleza === 'igss_laboral_asumida');
-
-/**
- * El costo de un recibo a su destino (el de la condición, en la localidad y el departamento de la persona): la parte
- * salarial es lo devengado sin reintegros y las cargas son las de `cargasDeCosto`, de modo que `salarial + cargas` cuadra
- * con `devengado + aportes + provisiones` menos lo reintegrado y la cuota laboral asumida. El reparto por labor de Cultivos y Ganadería lo parte después (PL-11).
- */
-export function costoDelRecibo(
-  recibo: Pick<ReciboCalculado, 'devengado' | 'aportes' | 'provisiones' | 'lineas'>,
-  donde: { destino: DestinoDelCosto; localidadId: string; departamentoId: string | null },
-): CostoDeRecibo {
-  return {
-    destino: donde.destino,
-    localidadDeDestinoId: donde.localidadId,
-    departamentoId: donde.departamentoId,
-    salarial: costoSalarialDe(recibo.devengado, recibo.lineas),
-    cargas: cargasDeCosto(recibo, recibo.lineas),
-  };
+  { partesPorLinea, persona, jornales }: PartesDelRecibo,
+): CostoDeRecibo[] {
+  const resumen = new Resumen(jornales);
+  resumen.filaDe({ ...persona, monto: 0 });
+  lineas.forEach((linea, i) => {
+    const columna = columnaDe(linea);
+    if (columna === null) return;
+    const suma = linea.naturaleza !== 'igss_laboral_asumida';
+    for (const parte of partesPorLinea[i]!) resumen.filaDe(parte)[columna] += suma ? parte.monto : 0;
+  });
+  return resumen.todas();
 }

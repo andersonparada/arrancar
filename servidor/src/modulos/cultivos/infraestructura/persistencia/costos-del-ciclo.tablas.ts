@@ -23,6 +23,7 @@ import { rubros } from './rubros.tablas.js';
 export const ORIGENES_DE_COSTO = [
   'saldo_inicial',
   'jornales',
+  'planilla',
   'insumos',
   'asignacion',
   'reparto',
@@ -47,6 +48,7 @@ export type OrigenDeCosto = (typeof ORIGENES_DE_COSTO)[number];
 export const ORIGENES_DE_CARGO: readonly OrigenDeCosto[] = [
   'saldo_inicial',
   'jornales',
+  'planilla',
   'insumos',
   'asignacion',
   'reparto',
@@ -90,10 +92,10 @@ const reglas = (t: Columnas) => [
     'costos_del_ciclo_rubro_de_su_origen',
     sql`(${t.origen} in ('cosecha', 'perdida', 'liquidacion', 'traslado_a_activo', 'deterioro_del_ciclo')) = (${t.rubroId} is null)`,
   ),
-  // Los cargos suman; la fila contraria de una anulación resta. Cosecha, pérdida y traslado a activo restan; la liquidación, el deterioro, el ajuste de la renta y el traslado entre ciclos (sale de uno y entra al otro) van con su signo.
+  // Los cargos suman; la fila contraria de una anulación resta. Lo de la planilla va con su signo (las liberaciones restan). Cosecha, pérdida y traslado a activo restan; la liquidación, el deterioro, el ajuste de la renta y el traslado entre ciclos (sale de uno y entra al otro) van con su signo.
   check(
     'costos_del_ciclo_signo_de_su_origen',
-    sql`${t.origen} in ('recalculo_de_insumos', 'liquidacion', 'traslado_entre_ciclos', 'deterioro_del_ciclo', 'ajuste_de_renta') or (${t.monto} > 0) = (${t.esReversa} = (${t.origen} in ('cosecha', 'perdida', 'traslado_a_activo')))`,
+    sql`${t.origen} in ('planilla', 'recalculo_de_insumos', 'liquidacion', 'traslado_entre_ciclos', 'deterioro_del_ciclo', 'ajuste_de_renta') or (${t.monto} > 0) = (${t.esReversa} = (${t.origen} in ('cosecha', 'perdida', 'traslado_a_activo')))`,
   ),
 ];
 

@@ -7,6 +7,7 @@ export const DE_LA_APLICACION_DE_CULTIVOS: readonly string[] = [
   'cultivos.asignaciones_vigentes_de_movimiento(uuid)',
   'cultivos.asignado_vigente(text,uuid)',
   'cultivos.carencia_del_ciclo(uuid)',
+  'cultivos.cargos_vigentes_de_la_planilla(uuid)',
   'cultivos.cargos_vigentes_del_mes(date)',
   'cultivos.ciclo_con_cosechas(uuid)',
   'cultivos.ciclo_con_registros_propios(uuid)',

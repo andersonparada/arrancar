@@ -69,6 +69,8 @@ export interface LiberacionEnElEvento {
   /** Si la persona cotiza al IGSS: la liberación abona la misma llave de gasto que cargó su devengo (NIIF para las PYMES 10.16). */
   cotizaIgss: boolean;
   montoCentavos: number;
+  /** La tarjeta del día de donde salió lo devengado; nula si no vino de una. */
+  tarjetaId?: string | null;
 }
 
 /** Las decisiones de la empresa que cambian la partida: Planilla las lee y se las da armadas a Contabilidad. */
