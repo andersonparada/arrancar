@@ -7,7 +7,7 @@ import { formasDe, supuestosPosibles, type Supuesto } from './dudas-de-la-orden.
 import { retenerEnOrden } from './embargos.js';
 import type { DescuentoDeCalculo } from './entrada.js';
 import { esAlimentosVigentes, fechaDeLaOrden, porOrdenDeEmbargo } from './orden-de-embargos.js';
-import type { OrdenParaMedir } from './orden-para-medir.js';
+import type { MotivoSinMedir, OrdenParaMedir } from './orden-para-medir.js';
 import type { LineaCalculada } from './salida.js';
 import { esEmbargo } from '../datos-de-descuento.js';
 
@@ -163,4 +163,24 @@ export function conLaDisputaMedida(
     if (orden === undefined || linea.tipo !== 'descuento') return linea;
     return { ...linea, medicionDeEmbargo: { enDisputa: enDisputa(orden, linea.monto), datos } };
   });
+}
+
+/** Con qué se mide una orden fuera del cálculo de su recibo: al pagar. */
+export interface OrdenesAMedir {
+  margen: MargenDelRecibo;
+  ordenes: readonly OrdenParaMedir[];
+  corren: ReadonlySet<string>;
+  id: string;
+  monto: number;
+}
+
+/** Cuánto de lo retenido por una orden está en disputa entre esas órdenes, con los mismos topes que al calcular. */
+export function disputaDeLaOrden(
+  contexto: ContextoDeEmbargos,
+  { margen, ordenes, corren, id, monto }: OrdenesAMedir,
+): { enDisputa: number; sinMedir: MotivoSinMedir | null } {
+  const vacia = { pedidos: new Map(), lugares: new Map(), sinPedir: 'no' as const };
+  const { sinMedir, enDisputa } = medidorDe({ contexto, margen, ordenes, corren, ...vacia });
+  const orden = ordenes.find(({ descuento }) => descuento.id === id);
+  return { enDisputa: orden === undefined ? monto : enDisputa(orden, monto), sinMedir };
 }

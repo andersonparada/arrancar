@@ -10,6 +10,7 @@ import type {
   OrigenDeLaHora,
   RespuestaSobreElExpediente,
 } from '../../servicios/embargos.tipos';
+import { pideReceptor } from './textos-del-oficio';
 
 /** Lo del oficio como se escribe en la ventana de un embargo. */
 export interface EdicionDelOficio {
@@ -87,7 +88,7 @@ export function oficioDe(orden: OrdenDeEmbargo | null | undefined, expediente: s
 const deLaEntrega = (e: EdicionDelOficio) => ({
   entregaOrdenada: e.entregaOrdenada,
   // Al beneficiario su nombre lo pone el servidor.
-  receptorOrdenado: e.entregaOrdenada === 'al_beneficiario' ? null : textoONulo(e.receptorOrdenado),
+  receptorOrdenado: pideReceptor(e.entregaOrdenada) ? textoONulo(e.receptorOrdenado) : null,
   cuentaDeEntrega: e.entregaOrdenada === 'a_una_cuenta' ? textoONulo(e.cuentaDeEntrega) : null,
 });
 

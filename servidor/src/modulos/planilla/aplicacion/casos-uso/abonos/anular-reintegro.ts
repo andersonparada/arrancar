@@ -28,6 +28,12 @@ type Datos = { descuentoId: string; reintegroId: string; motivo: string; vista: 
 const motivoParaBancos = (antes: DescuentoDto, motivo: string): string =>
   esEmbargo(antes.clase) ? 'Anulación de un reintegro' : motivo;
 
+/** Sin inverso de Bancos el reintegro «nunca salió»: su anulación queda el día del pago. */
+function fechaContable(reintegro: AbonoRegistrado, anulacion: AnulacionContable): string {
+  if (anulacion.anulacionEnBancos !== 'sin_inverso') return anulacion.fechaDeAnulacion;
+  return reintegro.fechaDePago ?? reintegro.fecha;
+}
+
 export class AnularReintegro {
   constructor(private readonly dependencias: DependenciasDeReintegros) {}
 
@@ -47,7 +53,7 @@ export class AnularReintegro {
   }
 
   private async anular(operador: Operador, { descuentoId, reintegroId, motivo, vista }: Datos) {
-    const { descuentos, consultas, abonos, auditoria } = this.dependencias;
+    const { descuentos, consultas, abonos } = this.dependencias;
     const descuento = await descuentoBloqueado(descuentos, descuentoId);
     const antes = await consultas.obtener(descuentoId);
     const reintegro = await abonos.bloquear(reintegroId);
@@ -58,18 +64,34 @@ export class AnularReintegro {
     const fecha = await fechaDeOperacion(this.dependencias, operador, null);
     const paraBancos = motivoParaBancos(antes, motivo);
     const anulacion = await this.deshacerElPago(operador, { reintegro, motivo: paraBancos, fecha });
-    await abonos.anular(reintegroId, { fecha, motivo });
+    // La fecha guardada es la contable, la misma que queda en el banco y en la partida (A4).
+    const guardada = fechaContable(reintegro, anulacion);
+    await abonos.anular(reintegroId, { fecha: guardada, motivo });
     await descuentos.guardar(descuento);
-    const entrada = { recurso: RECURSO_DE_DESCUENTOS, registroId: descuentoId, motivo };
-    await auditoria.registrar({ ...entrada, accion: 'anular', anterior: { reintegro: aAbonoDto(reintegro) } });
-    // El que estaba por pagar nunca se informó a Contabilidad: no hay nada que reversar.
-    if (reintegro.estado !== 'por_pagar') {
-      const evento = { operador, descuento: antes, movimiento: reintegro, ...anulacion };
-      await publicarReintegroAnulado(this.dependencias, evento);
-    }
+    await this.dejarRastro(operador, { antes, reintegro, motivo, anulacion });
     const advertencias = avisosDeLoDeMas(await consultas.obtener(descuentoId), reintegro);
-    const anulado = aAbonoDto({ ...reintegro, estado: 'anulado', fechaDeAnulacion: fecha, motivoDeAnulacion: motivo });
+    const anulado = aAbonoDto({
+      ...reintegro,
+      estado: 'anulado',
+      fechaDeAnulacion: guardada,
+      motivoDeAnulacion: motivo,
+    });
     return { ...anulado, advertencias };
+  }
+
+  /** La auditoría del descuento y, si se llegó a informar a Contabilidad, el evento de la reversa. */
+  private async dejarRastro(
+    operador: Operador,
+    datos: { antes: DescuentoDto; reintegro: AbonoRegistrado; motivo: string; anulacion: AnulacionContable },
+  ): Promise<void> {
+    const { antes, reintegro, motivo, anulacion } = datos;
+    const entrada = { recurso: RECURSO_DE_DESCUENTOS, registroId: antes.id, motivo };
+    const anterior = { reintegro: aAbonoDto(reintegro) };
+    await this.dependencias.auditoria.registrar({ ...entrada, accion: 'anular', anterior });
+    // El que estaba por pagar nunca se informó a Contabilidad: no hay nada que reversar.
+    if (reintegro.estado === 'por_pagar') return;
+    const evento = { operador, descuento: antes, movimiento: reintegro, ...anulacion };
+    await publicarReintegroAnulado(this.dependencias, evento);
   }
 
   /** @returns la fecha contable de la reversa (la del inverso de Bancos o la de hoy) y cómo lo anuló Bancos. */

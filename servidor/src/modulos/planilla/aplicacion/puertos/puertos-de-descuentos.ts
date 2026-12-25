@@ -65,6 +65,8 @@ export interface CierreDeDescuentos {
   reintegrosPorPagarEnElFiniquito(planillaId: string): Promise<number>;
   /** ¿Alguien de la planilla tiene terminar un embargo por autorizar? */
   hayLevantamientoPorAutorizar(planillaId: string): Promise<boolean>;
+  /** ¿Se pidió terminar por error de registro un embargo de alguien de la planilla, y espera a otra persona? */
+  hayErrorDeRegistroPorAutorizar(planillaId: string): Promise<boolean>;
   /** De quién son las órdenes vigentes que la planilla retiene con un levantamiento que ya rige a `hoy`. */
   personasConOrdenLevantada(planillaId: string, hoy: string): Promise<string[]>;
   /**

@@ -1,6 +1,10 @@
 import { sql } from 'drizzle-orm';
 import { check, index, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
-import { ESTADOS_DE_AUTORIZACION, TIPOS_DE_AUTORIZACION } from '../../dominio/embargos/datos-de-autorizacion.js';
+import {
+  ENTREGAS_VISTAS,
+  ESTADOS_DE_AUTORIZACION,
+  TIPOS_DE_AUTORIZACION,
+} from '../../dominio/embargos/datos-de-autorizacion.js';
 import { listaSql } from './alcance-de-descuento.js';
 
 type Columnas = Record<
@@ -18,7 +22,13 @@ type Columnas = Record<
   | 'creadoEn'
   | 'creadoPor'
   | 'resueltaPor'
-  | 'resueltaEn',
+  | 'resueltaEn'
+  | 'entregaVista'
+  | 'receptorVisto'
+  | 'cuentaVista'
+  | 'beneficiarioVistoId'
+  | 'receptorFijadoPorVisto'
+  | 'documentoRevisado',
   AnyPgColumn
 >;
 
@@ -28,7 +38,8 @@ function reglasDelTipo(t: Columnas) {
     check('autorizaciones_tipo_valido', sql`${t.tipo} in (${listaSql(TIPOS_DE_AUTORIZACION)})`),
     check(
       'autorizaciones_con_resolucion',
-      sql`${t.tipo} not in ('liberar', 'devolver', 'terminar') or ${t.resolucionId} is not null`,
+      sql`(${t.tipo} not in ('liberar', 'devolver', 'terminar') or ${t.resolucionId} is not null)
+        and (${t.tipo} <> 'terminar_por_error' or ${t.resolucionId} is null)`,
     ),
     check('autorizaciones_linea_solo_al_liberar', sql`(${t.tipo} = 'liberar') = (${t.lineaDeReciboId} is not null)`),
     check(
@@ -39,7 +50,7 @@ function reglasDelTipo(t: Columnas) {
     check(
       'autorizaciones_cambio_segun_el_tipo',
       sql`case when ${t.tipo} in ('cambiar_entrega', 'corregir_recepcion', 'corregir_alimentos_atrasados',
-          'corregir_alcance', 'corregir_lo_que_pide', 'terminar') then ${t.cambio} is not null
+          'corregir_alcance', 'corregir_lo_que_pide', 'terminar', 'terminar_por_error') then ${t.cambio} is not null
         when ${t.tipo} = 'anular' then true else ${t.cambio} is null end`,
     ),
     check('autorizaciones_quita_una', sql`(${t.tipo} = 'quitar_autorizacion') = (${t.dejaSinEfectoAId} is not null)`),
@@ -55,6 +66,30 @@ function reglasDeLaResolucion(t: Columnas) {
       'autorizaciones_segunda_persona',
       sql`${t.estado} not in ('autorizada', 'rechazada', 'sin_efecto')
         or (${t.resueltaPor} is not null and ${t.resueltaEn} is not null and ${t.resueltaPor} is distinct from ${t.creadoPor})`,
+    ),
+  ];
+}
+
+/** La copia de lo que vio quien autorizó una liberación, y la casilla. Un resultado nulo pasaría: va `coalesce`. */
+function reglasDeLaCopia(t: Columnas) {
+  const liberada = sql`${t.tipo} = 'liberar' and ${t.estado} in ('autorizada', 'sin_efecto')`;
+  const resuelta = sql`${t.estado} in ('autorizada', 'sin_efecto')`;
+  return [
+    check(
+      'autorizaciones_copia_al_liberar',
+      sql`case when ${liberada} then ${t.entregaVista} is not null and ${t.receptorVisto} is not null
+          and ${t.beneficiarioVistoId} is not null and ${t.receptorFijadoPorVisto} is not null
+          and coalesce(${t.entregaVista} in (${listaSql(ENTREGAS_VISTAS)}), false)
+          and (${t.cuentaVista} is not null) = coalesce(${t.entregaVista} = 'a_una_cuenta', false)
+        else num_nonnulls(${t.entregaVista}, ${t.receptorVisto}, ${t.cuentaVista}, ${t.beneficiarioVistoId},
+          ${t.receptorFijadoPorVisto}) = 0 end`,
+    ),
+    check(
+      'autorizaciones_documento_revisado',
+      sql`case when ${t.tipo} in ('liberar', 'terminar_por_error')
+          then case when ${resuelta} then coalesce(${t.documentoRevisado}, false) else ${t.documentoRevisado} is null end
+        when ${t.tipo} = 'cambiar_entrega' then coalesce(${t.documentoRevisado}, true)
+        else ${t.documentoRevisado} is null end`,
     ),
   ];
 }
@@ -79,4 +114,9 @@ function indices(t: Columnas) {
   ];
 }
 
-export const reglasDeAutorizacion = (t: Columnas) => [...reglasDelTipo(t), ...reglasDeLaResolucion(t), ...indices(t)];
+export const reglasDeAutorizacion = (t: Columnas) => [
+  ...reglasDelTipo(t),
+  ...reglasDeLaResolucion(t),
+  ...reglasDeLaCopia(t),
+  ...indices(t),
+];

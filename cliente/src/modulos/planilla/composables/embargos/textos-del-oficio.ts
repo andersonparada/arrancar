@@ -18,7 +18,20 @@ export const NOMBRES_DE_ENTREGA: Record<EntregaOrdenada, string> = {
   al_beneficiario: 'Al beneficiario',
   al_juzgado: 'Al juzgado',
   a_una_cuenta: 'A una cuenta',
+  no_lo_dice: 'No lo dice',
 };
+
+export const AYUDA_DE_LA_ENTREGA =
+  'Lo que mande el oficio, no lo que pida el acreedor. Si solo manda retener, elija «No lo dice»: se retiene igual, ' +
+  'y no se entrega hasta que el juzgado diga a quién.';
+
+export const ENTREGA_NO_LO_DICE =
+  'El oficio no dice a quién entregar. Se sigue reteniendo, pero no se puede pagar. Pida al juzgado que lo aclare y ' +
+  'anote su respuesta.';
+
+/** ¿La entrega lleva el nombre de un juzgado o de un titular? */
+export const pideReceptor = (entrega: EntregaOrdenada | null): boolean =>
+  entrega === 'al_juzgado' || entrega === 'a_una_cuenta';
 
 export const NOMBRES_DE_INICIO: Record<InicioSegunElOficio, string> = {
   fecha: 'Desde una fecha que dice el oficio',

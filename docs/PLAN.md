@@ -8477,3 +8477,21 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   línea que lo salda; el aviso del cierre no cuenta doble al asignar y quitar; los controles muestran los campos de la otra
   persona siempre que el servidor los pide. Vistas en el navegador, se corrigieron el reporte de movimientos (montos tapados a
   1366 px), el desplazamiento de la página a 360 px y el enlace del auxiliar a Bancos. Sin migraciones ni permisos nuevos.
+- **2026-12-24 — PL-EMB-1, paso 5a.** La base ya cuida el pago y la liberación de lo retenido (sin ruta todavía), terminar
+  un embargo pide la resolución de su ficha, una orden mal registrada se termina por error de registro con otra persona y
+  el oficio puede no decir a quién entregar (migraciones `0141` y `0142` de Planilla,
+  `docs/modulos/diseno-planilla.md` §43.14, «Paso 5a programado»).
+- **2026-12-24 — PL-EMB-1, paso 5b.** Lo retenido que no está en disputa ya se lista, se paga (embargos, cuotas y
+  préstamos de terceros), lleva comprobante y se anula; la planilla, el reintegro y Bancos no dejan entregado más de lo
+  retenido. Permisos `planilla.retenciones.ver`, `.pagar` y `.anular`; configuraciones `separacion_al_pagar` y
+  `freno_por_alimentos_posteriores` (migración `0143` de Planilla). Sin pantalla todavía
+  (`docs/modulos/diseno-planilla.md` §43.14, «Paso 5b programado»).
+- **2026-12-24 — PL-EMB-1, paso 6a.** Lo retenido y frenado ya se pide liberar con una resolución, y otra persona lo
+  autoriza viendo receptor, cuenta, resolución y demás órdenes; si cambian, debe verlos de nuevo. Nadie autoriza
+  solicitudes de embargos con la contraseña que otra persona le puso. Sin migración ni pantalla; pagar lo liberado es el 6b
+  (`docs/modulos/diseno-planilla.md` §43.14, «Paso 6a programado»).
+- **2026-12-24 — PL-EMB-1, paso 6a cerrado.** Lo liberable ya no descuenta dos veces lo liberado y pagado cuando lo que
+  frena una orden sin nombrar son sus atrasos, tampoco con la cifra repartida entre varios meses, y lo pagado con
+  liberación no abona a los atrasos de una orden que la nueva resolución no nombra. Lo vigila una prueba de
+  escenarios al azar contra un cálculo directo de la regla. Sin migración. Queda para el 6b volver a medir al pagar lo
+  liberado (`docs/modulos/diseno-planilla.md` §43.14, «Paso 6a programado»).

@@ -11,6 +11,7 @@ function atender(datos: {
   retiros?: Array<{ estado: string }>;
   anticipos?: Array<{ estado: string }>;
   abono?: boolean;
+  retencion?: boolean;
 }) {
   return new AtenderMovimientoPorCambiar({
     unidadDeTrabajo: { ejecutar: (_operador: Operador, trabajo: () => Promise<unknown>) => trabajo() } as never,
@@ -18,6 +19,7 @@ function atender(datos: {
     retiros: { delMovimiento: async () => datos.retiros ?? [] } as never,
     descuentos: { delMovimiento: async () => datos.anticipos ?? [] } as never,
     abonos: { respaldaAlguno: async () => datos.abono ?? false },
+    retenciones: { respaldaAlguno: async () => datos.retencion ?? false },
   }).ejecutar(operador, aviso);
 }
 
@@ -29,6 +31,10 @@ describe('atender el aviso de un movimiento de Bancos por cambiar', () => {
   it('rechaza si respalda un pago vigente o un retiro no anulado', async () => {
     await expect(atender({ pagos: [{ estado: 'vigente' }] })).rejects.toThrow(/Planilla/);
     await expect(atender({ retiros: [{ estado: 'liquidado' }] })).rejects.toThrow(/Planilla/);
+  });
+
+  it('rechaza si respalda un pago de retenciones vigente', async () => {
+    await expect(atender({ retencion: true })).rejects.toThrow(/Planilla/);
   });
 
   it('rechaza si respalda el pago de un anticipo que no está anulado', async () => {

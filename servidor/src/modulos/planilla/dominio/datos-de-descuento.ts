@@ -24,7 +24,14 @@ export const ESTADOS_DE_DESCUENTO = ['vigente', 'por_pagar', 'terminado', 'anula
  * Por qué se cerró un descuento (§37.14). `abono` y `planilla` son los únicos cierres que se deshacen solos; `manual` es
  * un cierre a mano sin saldo que perdonar (un embargo que se levantó).
  */
-export const CAUSAS_DEL_CIERRE = ['abono', 'planilla', 'condonacion', 'anulacion', 'manual'] as const;
+export const CAUSAS_DEL_CIERRE = [
+  'abono',
+  'planilla',
+  'condonacion',
+  'anulacion',
+  'manual',
+  'error_de_registro',
+] as const;
 export const FORMAS_DE_PAGO_DE_ANTICIPO = [
   'transferencia',
   'cheque',
@@ -147,6 +154,8 @@ export const esCondonable = (clase: ClaseDeDescuento): boolean =>
 export interface CierreDelDescuento {
   causa: CausaDelCierre;
   abonoId: string | null;
+  /** La resolución que manda dejar de retener; solo en un embargo terminado a mano. */
+  resolucionId?: string | null;
 }
 
 /** Los cierres que se deshacen: el que causó un abono o una planilla aprobada. */

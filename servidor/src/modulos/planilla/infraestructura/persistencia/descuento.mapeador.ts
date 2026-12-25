@@ -2,16 +2,12 @@ import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import type { DescuentoDto } from '../../aplicacion/dto/descuento.dto.js';
 import { saldoDelDescuento } from '../../dominio/abonos/saldo-del-descuento.js';
-import {
-  esEmbargo,
-  type CierreDelDescuento,
-  type ConstanciaDeDescuento,
-  type PagoDeAnticipo,
-} from '../../dominio/datos-de-descuento.js';
+import { esEmbargo, type ConstanciaDeDescuento, type PagoDeAnticipo } from '../../dominio/datos-de-descuento.js';
 import { DescuentoProgramado, type PropiedadesDeDescuento } from '../../dominio/descuento-programado.js';
 import { anulacionDe, columnasDeLaAnulacion } from './anulacion-del-descuento.mapeador.js';
 import type { SumasDeAbonos } from './abonos-de-descuentos.drizzle.js';
 import type { descuentosProgramados } from './descuentos-programados.tablas.js';
+import { cierreDe, columnasDelCierre } from './descuento-cierre.mapeador.js';
 
 type Fila = typeof descuentosProgramados.$inferSelect;
 
@@ -103,16 +99,6 @@ const comunes = (f: Comunes): Comunes => ({
   estado: f.estado,
   motivo: f.motivo,
 });
-
-/** El cierre, si la fila lo trae (siempre con su causa). */
-const cierreDe = (fila: Fila): CierreDelDescuento | null =>
-  fila.causaDelCierre === null ? null : { causa: fila.causaDelCierre, abonoId: fila.abonoQueCerroId };
-
-/** Las columnas del cierre; vacías si el descuento no está cerrado. */
-const columnasDelCierre = (cierre: CierreDelDescuento | null) =>
-  cierre === null
-    ? { causaDelCierre: null, abonoQueCerroId: null }
-    : { causaDelCierre: cierre.causa, abonoQueCerroId: cierre.abonoId };
 
 /** La marca de error de registro, si la fila la trae. */
 const porErrorDe = (fila: Fila) =>
