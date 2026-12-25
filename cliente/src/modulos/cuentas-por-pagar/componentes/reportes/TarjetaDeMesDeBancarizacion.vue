@@ -4,12 +4,16 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { textoDeMes } from '../../composables/reportes/ajustes-del-mes';
+import { DESDE_LO_GUARDADO } from '../../textos-de-lo-guardado';
 import type { MesDeBancarizacion } from '../../servicios/tipos-de-reportes-de-efectivo';
 import CargosDeBancarizacion from './CargosDeBancarizacion.vue';
 import EnlaceDeProveedorDelReporte from './EnlaceDeProveedorDelReporte.vue';
 
 /** Un mes de un proveedor cuya suma llega al umbral, con sus pagos en efectivo y lo que cada uno pone en riesgo. */
 defineProps<{ mes: MesDeBancarizacion }>();
+
+/** El servidor manda el número del retiro del banco o, si no hubo, de dónde salió el dinero. */
+const origenDelEfectivo = (retiro: string) => (retiro === DESDE_LO_GUARDADO ? retiro : `Retiro N.º ${retiro}`);
 </script>
 
 <template>
@@ -48,7 +52,7 @@ defineProps<{ mes: MesDeBancarizacion }>();
             Recibo {{ pago.recibo }}
           </RouterLink>
           <span>{{ formatearFecha(pago.fecha) }}</span>
-          <span v-if="pago.retiro">Retiro N.º {{ pago.retiro }}</span>
+          <span v-if="pago.retiro">{{ origenDelEfectivo(pago.retiro) }}</span>
           <span class="font-semibold tabular-nums">{{ formatearMonto(pago.monto) }}</span>
           <InsigniaBase v-if="pago.sinBancarizar" tono="trigo">Con la excepción</InsigniaBase>
         </p>
