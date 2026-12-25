@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Comprobación repetible de la instalación de producción, de punta a punta, en un proyecto de Compose propio
+# (`arrancar-prueba`, puertos 8088 y 8443) que se borra con sus volúmenes al terminar. No toca nada más.
+#   bash infra/pruebas/probar-instalacion.sh
+# Necesita Docker, openssl y Node 22. Las contraseñas se generan en cada corrida y no quedan en el repositorio.
+set -euo pipefail
+
+INFRA="$(cd "$(dirname "$0")/.." && pwd)"
+PROYECTO=arrancar-prueba
+TRABAJO="$(mktemp -d)"
+export URL=https://localhost:8443
+
+cat > "$TRABAJO/env" <<FIN
+DOMINIO=localhost
+VERSION=prueba-instalacion
+URL_PUBLICA=$URL
+PUERTO_HTTP=8088
+PUERTO_HTTPS=8443
+RUTA_CONFIG_INSTALACION=/config/instalacion.ejemplo.json
+POSTGRES_PASSWORD=$(openssl rand -hex 16)
+ARRANCAR_DUENO_PASSWORD=$(openssl rand -hex 16)
+ARRANCAR_APP_PASSWORD=$(openssl rand -hex 16)
+SUPERACCESO_USUARIO=supergod
+SUPERACCESO_CONTRASENA=$(openssl rand -hex 12)
+FIN
+
+compose() { docker compose -p "$PROYECTO" --env-file "$TRABAJO/env" -f "$INFRA/docker-compose.yml" "$@"; }
+valor() { sed -n "s/^$1=//p" "$TRABAJO/env"; }
+paso() { printf '\n== %s ==\n' "$1"; }
+fallar() { echo "FALLA: $1" >&2; exit 1; }
+
+limpiar() {
+  compose down --volumes --remove-orphans >/dev/null 2>&1 || true
+  docker image rm arrancar:prueba-instalacion >/dev/null 2>&1 || true
+  rm -rf "$TRABAJO"
+}
+trap limpiar EXIT
+
+SOPORTE_USUARIO="$(valor SUPERACCESO_USUARIO)"
+SOPORTE_CONTRASENA="$(valor SUPERACCESO_CONTRASENA)"
+export SOPORTE_USUARIO SOPORTE_CONTRASENA
+
+# Espera a que la aplicación responda por https.
+esperar_la_app() {
+  for _ in $(seq 1 60); do
+    curl -ksf "$URL/api/salud" >/dev/null && return 0
+    sleep 2
+  done
+  compose logs --tail 40 migrar app >&2
+  fallar 'la aplicación no respondió'
+}
+
+# R-7: la aplicación no recibe la credencial del dueño y, si la recibe, no arranca.
+comprobar_credenciales() {
+  compose exec -T app sh -c 'env | grep -q -e PROPIETARIO -e SUPERACCESO -e DUENO' && fallar 'la app tiene secretos ajenos'
+  compose run --rm --no-deps -e DATABASE_URL_PROPIETARIO=postgres://x:y@postgres/arrancar app >"$TRABAJO/inseguro" 2>&1 &&
+    fallar 'la app arrancó con la credencial del dueño'
+  grep -q 'no debe recibir DATABASE_URL_PROPIETARIO' "$TRABAJO/inseguro" || fallar 'no dijo por qué se detuvo'
+  local roles
+  roles=$(compose exec -T postgres psql -U postgres -d arrancar -Atc \
+    "select rolname from pg_roles where rolname like 'arrancar%' and (rolsuper or rolbypassrls)")
+  [ -z "$roles" ] || fallar "con superusuario o bypassrls: $roles"
+}
+
+comprobar_registros() {
+  local registros
+  registros=$(compose logs --no-color 2>&1)
+  for nombre in POSTGRES_PASSWORD ARRANCAR_DUENO_PASSWORD ARRANCAR_APP_PASSWORD SUPERACCESO_CONTRASENA; do
+    grep -qF "$(valor "$nombre")" <<<"$registros" && fallar "$nombre aparece en los registros"
+  done
+  return 0
+}
+
+paso 'Construir y levantar (migrar corre antes que la app)'
+compose up -d --build
+esperar_la_app
+paso 'Sembrar el usuario de soporte'
+compose run --rm sembrar
+paso 'Entrar, dar de alta y subir un PDF'
+node "$INFRA/pruebas/recorrido.mjs" crear "$TRABAJO/estado.json"
+curl -ksf "$URL/" | grep -q '<div id="app"' || fallar 'no se sirve la aplicación web'
+paso 'Credenciales'
+comprobar_credenciales
+paso 'Actualizar: volver a levantar vuelve a migrar y conserva los datos'
+compose up -d
+esperar_la_app
+node "$INFRA/pruebas/recorrido.mjs" comprobar "$TRABAJO/estado.json"
+paso 'Registros sin secretos'
+comprobar_registros
+printf '\nINSTALACIÓN COMPROBADA\n'
