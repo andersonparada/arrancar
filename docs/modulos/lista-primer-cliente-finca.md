@@ -137,7 +137,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 
 | Pregunta | Si dice que sí |
 |---|---|
-| 1. ¿Paga a la gente con el efectivo de la venta y quiere llevar también sus bancos en el sistema? | **Ya programado** (CXC-DG-C corta): en Planilla se paga «Del dinero guardado de las ventas» con Bancos encendido, y el resto se deposita. Antes del primer pago real faltan la revisión de `seguridad`, el aviso «aprobó y paga» y probar la semana completa (PAGO-EFECTIVO). |
+| 1. ¿Paga a la gente con el efectivo de la venta y quiere llevar también sus bancos en el sistema? | **Ya programado** (CXC-DG-C corta): en Planilla se paga «Del dinero guardado de las ventas» con Bancos encendido, y el resto se deposita. El aviso «aprobó y paga», la «Fecha de entrega» y la prueba de la semana completa ya están (PAGO-EFECTIVO); antes del primer pago real falta la revisión de `seguridad`. |
 | 2. ¿Da comida como parte del pago, o paga sueldo fijo más día o tarea? | **PL-DESC-b, sube a «antes».** |
 | 3. ¿Algún trabajador tiene embargo o pensión alimenticia? | **PL-EMB-1 (pasos 8 a 11) y la guía de consignación, antes de su primer pago.** Luego PL-EMB-2, PL-EMB-3, PL-8f-T y PL-8f-C. Si dice que no, PL-EMB-1 es lo primero después del arranque, porque estas órdenes llegan sin aviso. |
 | 4. ¿Tiene 10 o más trabajadores permanentes? | PL-INTECAP, antes de la primera declaración |

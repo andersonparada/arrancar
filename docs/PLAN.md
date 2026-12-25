@@ -8681,3 +8681,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   trabajo común cargaba dos veces a la siembra al repartir la bolsa. Ahora se avisa a quien anota (sin montos, y se paga
   igual) y a quien reparte; la oficina lo resuelve anulando la labor de Cultivos. Sin migraciones, permisos ni rutas nuevas.
   Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.24.
+- **2026-12-25 — Planilla PAGO-EFECTIVO.** Cierra lo que faltaba de CXC-DG-D: quien aprobó la planilla puede pagarla en
+  efectivo, con aviso y rastro; «Fecha de entrega» opcional al pagar en efectivo, con aviso si es anterior al fin de la
+  planilla; y prueba por API de la semana de la finca con Bancos. Sin migraciones, permisos ni rutas nuevas. Faltan la
+  revisión de `seguridad` y que `contador-guatemala` confirme el caso de meses distintos. Decisiones y pendientes en
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md`, «PAGO-EFECTIVO».

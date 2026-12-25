@@ -2103,3 +2103,26 @@ En el caso 1 conviene comparar contra el neto que calcula el servidor, como hace
 3. **¿La fecha opcional al pagar entra en el primer mes?** Recomiendo que sí: no toca el servidor y evita que un pago del sábado quede en otro mes. Mientras tanto, se anota el mismo día.
 4. **¿La fecha se ofrece solo en las dos formas en efectivo?** Recomiendo que sí. Las de Bancos se ven aparte si alguien lo pide.
 5. **¿Los jornales de Cultivos sin Planilla quedan en «solo si lo usa»?** Recomiendo que sí.
+
+### PAGO-EFECTIVO: cómo quedó (2026-12-25)
+
+**Hecho.** Sin migraciones, permisos, configuración ni rutas nuevas.
+
+| Paso | Estado |
+|---|---|
+| PAGO-EFECTIVO (lo que faltaba de CXC-DG-D) | **Hecho (2026-12-25).** Faltan la revisión de `seguridad`, la confirmación de `contador-guatemala` sobre los meses distintos y verlo en el navegador. |
+
+**Decisiones**
+- El aviso `aprobo_y_paga` y la entrada `autorizar` en `planilla.pagos` salen en las dos formas de `PagarSinBanco` (efectivo sin banco y dinero guardado), con Bancos o sin él. No bloquea: este efectivo no pasa por la aprobación de Bancos.
+- «Fecha de entrega» viaja solo si se escribió y solo en las dos formas en efectivo; se vacía después de pagar. La confirmación la dice si no es hoy.
+- El aviso de fecha anterior al último día de la planilla es de la pantalla y solo mira la fecha **escrita**: con el campo vacío (hoy) no avisa, para que no salga cada vez que se paga antes del domingo.
+- Los dos rechazos del dinero guardado (ya contado, mes cerrado) dicen en el pago «Deje vacía la «Fecha de entrega» para registrarlo con fecha de hoy»; el anticipo conserva el texto que pide el motivo.
+- La semana completa se prueba en `planilla-semana-con-lo-guardado.api.prueba.ts` (factura, recibo, anticipo, pago, depósito parcial, conteo, ajuste y cuadraturas del mes).
+
+**Pendiente**
+- Antes de unir: `contador-guatemala` confirma el caso en que el día de entrega y el día en que se anota caen en meses distintos (respuesta del representante, punto 4).
+- Antes del primer pago real: revisión de `seguridad` del commit 3 de CXC-DG-C corta, de `salioDelDineroGuardado` y del aviso; y la semana en el recorrido de la finca.
+- Verlo en el navegador y en el Android.
+- Antes de la primera empresa que encienda aprobaciones en Bancos y pague con efectivo guardado: la opción `avisar` o `bloquear` (punto 3).
+- Hoja de alta: contar el efectivo el día en que se enciende Bancos (punto 7).
+- Siguen sin corregir las menciones desactualizadas de `diseno-ventas-y-caja.md` (apartado 8 del diseño de datos, punto 1).
