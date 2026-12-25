@@ -25,7 +25,7 @@ export const esquemaRegistrarVentaConFactura = z.object({
   tipoDte: z.enum(TIPOS_DTE_DE_UNA_VENTA),
   serie: textoObligatorio(20),
   numero: textoObligatorio(20),
-  autorizacion: z.uuid('La autorización es el código de 36 caracteres de la factura.'),
+  autorizacion: z.guid('La autorización es el código de 36 caracteres de la factura.'),
   fechaDeEmision: fechaObligatoria(),
   total: decimalObligatorio(2),
   lineas: z.array(lineaConPrecio).min(1, 'Agregue al menos un producto.').max(MAXIMO_DE_LINEAS_CON_FACTURA),

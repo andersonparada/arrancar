@@ -79,8 +79,8 @@ export const comoCarrito = (linea: LineaEnFactura, nombre: string): LineaDelCarr
   loteId: linea.loteId,
 });
 
-/** La misma forma que exige el servidor: un identificador único, con su versión y su variante. */
-const PATRON_DE_AUTORIZACION = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+/** La misma forma que exige el servidor. Cada certificador genera el suyo: no se exige versión ni variante. */
+const PATRON_DE_AUTORIZACION = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Qué le falta a la autorización escrita o pegada; vacía no dice nada. */
 export function errorDeAutorizacion(texto: string): string | null {

@@ -18,7 +18,7 @@ const esquemaVenta = z.object({
   iva: decimalObligatorio(2),
   serieFel: textoOpcional(60),
   numeroFel: textoObligatorio(60),
-  autorizacionFel: z.uuid('La autorización de la factura debe ser un identificador válido.'),
+  autorizacionFel: z.guid('La autorización de la factura debe ser un identificador válido.'),
 });
 
 /** El costo fiscal que sostiene el contador al vender un bien de control; exige un permiso aparte. */

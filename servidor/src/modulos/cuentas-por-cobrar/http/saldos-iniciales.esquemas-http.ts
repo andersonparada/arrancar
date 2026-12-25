@@ -31,7 +31,7 @@ export const esquemaDatosDeSaldoInicial = z.object({
   claseDelSaldoAFavor: z.enum(['cobro', 'pago_de_control']).nullish(),
   anticipoDe: z.enum(ANTICIPO_DE).nullish(),
   fechaPactadaDePrestacion: fecha,
-  autorizacionDelAnticipo: z.uuid({ error: 'La autorización no es válida.' }).nullish(),
+  autorizacionDelAnticipo: z.guid({ error: 'La autorización no es válida.' }).nullish(),
   serieDelAnticipo: z.string().trim().max(30).nullish(),
   numeroDelAnticipo: z.string().trim().max(30).nullish(),
 });

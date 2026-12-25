@@ -46,3 +46,12 @@ describe('autorización de la factura electrónica', () => {
     expect(autorizacionFelOpcional().parse('6f9619ff-8b86-4d01-b42d-00cf4fc964ff')).toBeTruthy();
   });
 });
+
+describe('la autorización de una factura', () => {
+  it('acepta la de cualquier certificador, sin exigir versión ni variante del identificador', () => {
+    const rara = '1A2B3C4D-0000-0F00-7ABC-0123456789AB';
+
+    expect(autorizacionFelOpcional().parse(rara)).toBe(rara);
+    expect(autorizacionFelOpcional().safeParse('1A2B3C4D').success).toBe(false);
+  });
+});

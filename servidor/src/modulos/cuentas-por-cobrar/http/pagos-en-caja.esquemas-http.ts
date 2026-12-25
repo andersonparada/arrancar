@@ -12,7 +12,7 @@ const esquemaAnticipo = z.object({
   naturaleza: z.enum(NATURALEZAS_DE_ANTICIPO),
   referenciaDeContrato: textoCorto(100).optional(),
   fechaPactadaDePrestacion: fechaObligatoria().optional(),
-  autorizacionFel: z.uuid().optional(),
+  autorizacionFel: z.guid().optional(),
   serie: textoCorto(30).optional(),
   numero: textoCorto(30).optional(),
 });
