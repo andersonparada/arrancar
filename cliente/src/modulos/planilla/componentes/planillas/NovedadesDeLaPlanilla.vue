@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CalendarX, Gift, Grid3x3, X } from 'lucide-vue-next';
+import { CalendarX, Gift, Grid3x3, Sun, X } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -22,10 +22,11 @@ const props = defineProps<{
   puedeCapturar: boolean;
   puedeAnular: boolean;
   puedePagarPrestaciones: boolean;
+  puedeAnotarDescanso: boolean;
   excel: Intercambio;
   veMontos: boolean;
 }>();
-const emit = defineEmits<{ anular: [novedad: Novedad]; pagarPrestacion: [] }>();
+const emit = defineEmits<{ anular: [novedad: Novedad]; pagarPrestacion: []; anotarDescanso: [] }>();
 
 const vigentes = computed(() => novedadesVigentes(props.novedades, props.nombreDeLaPersona));
 const cifra = (valor: string | null): string => (valor === null ? '' : formatearCantidad(valor));
@@ -43,6 +44,9 @@ const cifra = (valor: string | null): string => (valor === null ? '' : formatear
     </RouterLink>
     <BotonBase v-if="puedePagarPrestaciones" variante="secundario" :icono="Gift" @click="emit('pagarPrestacion')">
       Pago de aguinaldo o Bono 14
+    </BotonBase>
+    <BotonBase v-if="puedeAnotarDescanso" variante="secundario" :icono="Sun" @click="emit('anotarDescanso')">
+      Trabajo en descanso o asueto
     </BotonBase>
     <ExcelDeNovedades :excel="excel" :puede-importar="puedeCapturar && veMontos" :puede-exportar="veMontos" />
     <EstadoVacio

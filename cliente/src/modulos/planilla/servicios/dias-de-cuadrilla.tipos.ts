@@ -234,5 +234,7 @@ export interface PendientesDeDias {
 /** «Se pagó aparte» señala el monto que ya existe o escribe el concepto y el monto. */
 export type AtencionPorGuardar =
   | { atencion: 'pagada_como_extra'; motivo: string }
+  /** Sin `horas`, el servidor paga las anotadas de su jornada. */
+  | { atencion: 'pagada_con_recargo'; motivo: string; horas?: string }
   | { atencion: 'pagada_aparte'; motivo: string; novedadId: string }
   | { atencion: 'pagada_aparte'; motivo: string; conceptoId: string; monto: string };

@@ -2,7 +2,9 @@ import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-
 import { intercambioDe, type IntercambioDeDatos } from '@/modulos/core/servicios/intercambio';
 
 /** Las que se escriben en «Novedades». */
-export type ClaseQueSeEscribe = 'ausencia' | 'dias' | 'horas' | 'unidades' | 'monto';
+export type ClaseQueSeEscribe = 'ausencia' | 'dias' | 'horas' | 'unidades' | 'monto' | 'horas_en_descanso_o_asueto';
+/** El trabajo en el día de descanso o en un asueto: horas que se pagan con recargo, además del día ya pagado. */
+export const CLASE_EN_DESCANSO = 'horas_en_descanso_o_asueto';
 /** `horas_ordinarias` solo llega de El día de la cuadrilla. */
 export type ClaseDeNovedad = ClaseQueSeEscribe | 'horas_ordinarias';
 export type MotivoDeAusencia =

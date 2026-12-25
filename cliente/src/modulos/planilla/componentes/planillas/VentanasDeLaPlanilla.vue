@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import VentanaDePagoDePrestacion from '../novedades/VentanaDePagoDePrestacion.vue';
+import VentanaDeTrabajoEnDescanso from '../novedades/VentanaDeTrabajoEnDescanso.vue';
 import { numeroDePlanilla } from '../../composables/planillas/edicion-de-planilla';
 import type { usarFichaDePlanilla } from '../../composables/planillas/usar-ficha-de-planilla';
 import VentanaDeAjusteDeLinea from './VentanaDeAjusteDeLinea.vue';
 import VentanaDeAnulacion from './VentanaDeAnulacion.vue';
 import VentanaDeAprobacion from './VentanaDeAprobacion.vue';
 
-/** Las ventanas que cambian la planilla: aprobar, anular, ajustar una línea y registrar el pago de aguinaldo o Bono 14. */
+/** Las ventanas que cambian la planilla: aprobar, anular, ajustar una línea, registrar el pago de aguinaldo o Bono 14 y el trabajo en descanso. */
 const props = defineProps<{ ficha: ReturnType<typeof usarFichaDePlanilla> }>();
 const { planilla, recibos, cambios, jornadas, aprobacion, anulacion, ajuste, avisosDeEmbargos } = props.ficha;
 const pago = props.ficha.pagoDePrestacion;
+const descanso = props.ficha.trabajoEnDescanso;
 </script>
 
 <template>
@@ -21,6 +23,7 @@ const pago = props.ficha.pagoDePrestacion;
       :cambios="cambios"
       :jornadas="jornadas"
       :avisos-de-embargos="avisosDeEmbargos"
+      :en-descanso="ficha.enDescanso.value"
       :pedidos="aprobacion.pedidos.value"
       :errores="aprobacion.errores.value"
       :enviando="aprobacion.enviando.value"
@@ -51,6 +54,17 @@ const pago = props.ficha.pagoDePrestacion;
       :avisos="pago.avisos.value"
       @cerrar="pago.cerrar"
       @guardar="pago.guardar"
+    />
+    <VentanaDeTrabajoEnDescanso
+      v-model="descanso.edicion.value"
+      :personas="descanso.personas.value"
+      :errores="descanso.errores.value"
+      :rechazos="descanso.rechazos.value"
+      :enviando="descanso.enviando.value"
+      :desde="planilla.desde"
+      :hasta="planilla.hasta"
+      @cerrar="descanso.cerrar"
+      @guardar="descanso.guardar"
     />
   </template>
 </template>

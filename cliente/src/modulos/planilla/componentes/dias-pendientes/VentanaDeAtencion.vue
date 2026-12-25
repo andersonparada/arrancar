@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import type { EdicionDeAtencion } from '../../composables/dias-pendientes/edicion-de-atencion';
+import { MOTIVO_DEL_RECARGO, type EdicionDeAtencion } from '../../composables/dias-pendientes/edicion-de-atencion';
 import { queHayQueHacer, tituloDePendiente } from '../../composables/dias-pendientes/textos-de-pendientes';
 import CamposDeAtencion from './CamposDeAtencion.vue';
 
@@ -16,6 +17,13 @@ defineProps<{
 }>();
 const edicion = defineModel<EdicionDeAtencion | null>({ required: true });
 defineEmits<{ guardar: []; cerrar: [] }>();
+const conRecargo = computed(
+  () => edicion.value?.tipo === 'revision' && edicion.value.atencion === 'pagada_con_recargo',
+);
+const textoDeGuardar = computed(() => {
+  if (edicion.value?.tipo === 'sin_trabajo') return 'Pagar el mínimo del día';
+  return conRecargo.value ? 'Pagar con recargo' : 'Guardar';
+});
 </script>
 
 <template>
@@ -44,9 +52,9 @@ defineEmits<{ guardar: []; cerrar: [] }>();
           :model-value="edicion.motivo"
           etiqueta="Motivo"
           multilinea
-          requerido
+          :requerido="!conRecargo"
           :longitud-maxima="300"
-          ayuda="Al menos 10 letras."
+          :ayuda="conRecargo ? `Si lo deja en blanco queda: «${MOTIVO_DEL_RECARGO}»` : 'Al menos 10 letras.'"
           @update:model-value="edicion.motivo = String($event ?? '')"
         />
         <p v-if="falta" class="text-sm text-tierra-600 dark:text-tierra-300" aria-live="polite">{{ falta }}</p>
@@ -55,7 +63,7 @@ defineEmits<{ guardar: []; cerrar: [] }>();
     <template #pie>
       <BotonBase variante="secundario" @click="$emit('cerrar')">{{ avisos ? 'Cerrar' : 'Cancelar' }}</BotonBase>
       <BotonBase v-if="!avisos" :cargando="enviando" :deshabilitado="!!falta" @click="$emit('guardar')">
-        {{ edicion?.tipo === 'sin_trabajo' ? 'Pagar el mínimo del día' : 'Guardar' }}
+        {{ textoDeGuardar }}
       </BotonBase>
     </template>
   </VentanaModal>

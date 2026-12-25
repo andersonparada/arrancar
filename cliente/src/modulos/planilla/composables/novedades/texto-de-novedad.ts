@@ -8,6 +8,7 @@ const NOMBRES_DE_CLASE = {
   horas_ordinarias: 'Horas ordinarias',
   unidades: 'Unidades',
   monto: 'Monto único',
+  horas_en_descanso_o_asueto: 'Trabajo en descanso o asueto (horas)',
 } as const;
 
 /** Lo que dice una novedad en una lista: «Horas extra · 2», «Falta · Permiso sin goce de sueldo»… */

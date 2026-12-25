@@ -14,6 +14,8 @@ import type { AvisoAgrupado } from '../../composables/planillas/avisos-de-recibo
 import { detieneLaAprobacion } from '../../composables/planillas/jornadas-de-la-planilla';
 import AdvertenciasDeLaPlanilla from './AdvertenciasDeLaPlanilla.vue';
 import CambiosDeLaFicha from './CambiosDeLaFicha.vue';
+import TrabajoEnDescansoAlAprobar from './TrabajoEnDescansoAlAprobar.vue';
+import type { TrabajoEnDescanso } from '../../composables/planillas/trabajo-en-descanso';
 import JornadasAlAprobar from './JornadasAlAprobar.vue';
 import AvisosDeEmbargosAlAprobar from './AvisosDeEmbargosAlAprobar.vue';
 
@@ -28,6 +30,7 @@ const props = defineProps<{
   jornadas: JornadasDeLaPlanilla | null;
   /** Los avisos de embargos del cálculo, para verlos antes de aprobar. */
   avisosDeEmbargos: AvisoAgrupado[];
+  enDescanso: TrabajoEnDescanso[];
   pedidos: MotivosPedidos;
   errores: Record<string, string>;
   enviando: boolean;
@@ -69,6 +72,7 @@ const bloqueada = computed(() => hayEmbargoSobreElTope.value || detieneLaAprobac
         complementaria. Quien calculó o ajustó la planilla puede no tener permitido aprobarla; en ese caso el sistema lo
         dice y debe aprobarla otra persona.
       </p>
+      <TrabajoEnDescansoAlAprobar :trabajos="enDescanso" />
       <AdvertenciasDeLaPlanilla :advertencias="planilla.advertencias" />
       <AvisosDeEmbargosAlAprobar :avisos="avisosDeEmbargos" :bloquea="hayEmbargoSobreElTope" />
       <JornadasAlAprobar v-if="jornadas" :datos="jornadas" />

@@ -17,7 +17,9 @@ import { usarAccionesDePlanilla } from './usar-acciones-de-planilla';
 import { usarAnulacionDeNovedad } from './usar-anulacion-de-novedad';
 import { usarCargaDeLaPlanilla } from './usar-carga-de-la-planilla';
 import { usarNombresDePlanilla } from './usar-nombres-de-planilla';
+import { detallesDelDescanso, trabajosEnDescanso } from './trabajo-en-descanso';
 import { usarPagoDePrestacion } from '../novedades/usar-pago-de-prestacion';
+import { usarTrabajoEnDescanso } from '../novedades/usar-trabajo-en-descanso';
 import { usarImpresionDePlanilla } from '../reporte-de-planilla/usar-impresion-de-planilla';
 import { usarAjusteDeLinea, usarAnulacion, usarAprobacion } from './usar-ventanas-de-planilla';
 
@@ -42,6 +44,12 @@ function usarDatosDeLaFicha(carga: Carga) {
     porRevisar: computed(() => recibosPorRevisar(recibos.value)),
     porPagar: computed(() => conteoDePagos(recibos.value).porPagar),
   };
+}
+
+/** Lo pagado con recargo, para revisarlo antes de aprobar y explicarlo en cada recibo. */
+function usarLineasEnDescanso(datos: ReturnType<typeof usarDatosDeLaFicha>) {
+  const enDescanso = computed(() => trabajosEnDescanso(datos.recibos.value, datos.novedades.value));
+  return { enDescanso, detallesEnDescanso: computed(() => detallesDelDescanso(enDescanso.value)) };
 }
 
 /** Solo un finiquito ya calculado y vigente tiene constancias. */
@@ -95,7 +103,7 @@ function usarPestanas(datos: Datos, veNovedades: boolean) {
   );
 }
 
-/** Las ventanas que cambian la planilla (aprobar, anular, ajustar una línea), la de anular una novedad y la del pago de aguinaldo o Bono 14. */
+/** Las ventanas que cambian la planilla (aprobar, anular, ajustar una línea), la de anular una novedad la del pago de aguinaldo o Bono 14 y la del trabajo en descanso. */
 function usarVentanasDeLaFicha(datos: Datos, acciones: { planillaId: string; recargar: () => Promise<void> }) {
   const { planillaId, recargar } = acciones;
   const nombres = usarNombresDePlanilla();
@@ -107,6 +115,7 @@ function usarVentanasDeLaFicha(datos: Datos, acciones: { planillaId: string; rec
     abrirAjuste: (recibo: Recibo, linea: LineaDeRecibo) => ajusteDe(recibo, linea),
     anulacionDeNovedad: usarAnulacionDeNovedad(nombres.nombreDeLaPersona, recargar),
     pagoDePrestacion: usarPagoDePrestacion(datos.planilla, nombres.listas, recargar),
+    trabajoEnDescanso: usarTrabajoEnDescanso(datos.planilla, nombres.listas, recargar),
     excelDeNovedades: usarIntercambio(apiNovedades.intercambioDeLaPlanilla(planillaId), recargar),
   };
 }
@@ -129,6 +138,7 @@ export function usarFichaDePlanilla(planillaId: string) {
     fallo: carga.fallo,
     recargar: carga.recargar,
     ...datos,
+    ...usarLineasEnDescanso(datos),
     ...permisos,
     pestanas: usarPestanas(datos, permisos.veNovedades),
     ...usarAccionesDePlanilla(datos.planilla, carga.recargar),

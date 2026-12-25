@@ -22,6 +22,7 @@ const { planilla, acciones } = props.ficha;
       :puede-ajustar="ficha.puedeAjustar.value"
       :puede-constancia="ficha.puedeImprimirConstancias.value"
       :imprimiendo="ficha.imprimiendo.value"
+      :detalles="ficha.detallesEnDescanso.value"
       @ajustar="(recibo, linea) => ficha.ajuste.abrir(ficha.abrirAjuste(recibo, linea))"
       @constancia="ficha.imprimirConstancias"
     />
@@ -33,10 +34,12 @@ const { planilla, acciones } = props.ficha;
       :puede-capturar="acciones.capturarNovedades"
       :puede-anular="ficha.puedeAnularNovedades.value"
       :puede-pagar-prestaciones="ficha.puedeAnularNovedades.value && ficha.pagoDePrestacion.puede.value"
+      :puede-anotar-descanso="acciones.capturarNovedades && ficha.trabajoEnDescanso.puede.value"
       :excel="ficha.excelDeNovedades"
       :ve-montos="ficha.veMontos"
       @anular="ficha.anulacionDeNovedad.anular"
       @pagar-prestacion="ficha.pagoDePrestacion.abrir"
+      @anotar-descanso="ficha.trabajoEnDescanso.abrir"
     />
     <AvisosDeLaPlanilla
       v-else-if="pestana === 'avisos'"

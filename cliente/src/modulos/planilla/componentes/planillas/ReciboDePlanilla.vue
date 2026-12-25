@@ -19,6 +19,8 @@ const props = defineProps<{
   /** Solo en un finiquito calculado y con permiso de ver montos: ofrece la constancia de liquidación de la persona. */
   puedeConstancia?: boolean;
   imprimiendo?: boolean;
+  /** La explicación de las líneas que la necesitan, por id de línea. */
+  detalles?: Record<string, string>;
 }>();
 const emit = defineEmits<{ ajustar: [linea: LineaDeRecibo]; constancia: [] }>();
 
@@ -75,6 +77,9 @@ const porRevisar = computed(
           <li v-for="linea in grupo.lineas" :key="linea.id" class="flex items-center gap-2 py-2 text-sm">
             <span class="min-w-0 flex-1">
               <span class="block">{{ linea.nombreDelConcepto }}</span>
+              <span v-if="detalles?.[linea.id]" class="block text-xs text-tierra-500 dark:text-tierra-300">
+                {{ detalles[linea.id] }}
+              </span>
               <span v-if="linea.expedienteDelEmbargo" class="block text-xs text-tierra-500 dark:text-tierra-300">
                 Expediente {{ linea.expedienteDelEmbargo }}
               </span>

@@ -72,11 +72,36 @@ describe('los pendientes del día', () => {
 });
 
 describe('atender', () => {
-  it('el descanso o asueto solo se puede marcar como pagado aparte', () => {
+  it('el descanso o asueto propone pagar con recargo, sin escribir nada', () => {
     const edicion = atencion.atencionNueva('revision', { ...porRevisar, causa: 'descanso_o_asueto' });
 
-    expect(edicion.atencion).toBe('pagada_aparte');
+    expect(edicion.atencion).toBe('pagada_con_recargo');
     expect(atencion.sePuedeComoExtra('descanso_o_asueto')).toBe(false);
+    expect(atencion.queFaltaAlAtender(edicion)).toBeNull();
+    expect(atencion.atencionAEnviar(edicion)).toEqual({
+      atencion: 'pagada_con_recargo',
+      motivo: atencion.MOTIVO_DEL_RECARGO,
+    });
+  });
+
+  it('con recargo acepta otras horas y otro motivo, y revisa que estén bien escritos', () => {
+    const edicion = atencion.atencionNueva('revision', { ...porRevisar, causa: 'descanso_o_asueto' });
+
+    edicion.horas = 'cinco';
+    expect(atencion.queFaltaAlAtender(edicion)).toContain('horas');
+    edicion.horas = '5';
+    edicion.motivo = 'corto';
+    expect(atencion.queFaltaAlAtender(edicion)).toContain('motivo');
+    edicion.motivo = 'Solo vino a regar por la mañana';
+    expect(atencion.atencionAEnviar(edicion)).toEqual({
+      atencion: 'pagada_con_recargo',
+      motivo: 'Solo vino a regar por la mañana',
+      horas: '5',
+    });
+  });
+
+  it('las demás causas no ofrecen el recargo', () => {
+    expect(atencion.sePagaConRecargo('horas_sobre_el_maximo')).toBe(false);
   });
 
   it('pide concepto, monto y motivo antes de enviar', () => {
