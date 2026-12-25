@@ -91,7 +91,7 @@ describe('pagar la planilla de lo guardado', () => {
   });
 
   it('el resumen y la anulación dicen de dónde sale y a dónde vuelve', () => {
-    expect(resumenDelPago(edicion, { total: 10000, medio: '' })).toContain(
+    expect(resumenDelPago(edicion, { total: 10000, medio: '', ultimoDia: '' })).toContain(
       'sale del dinero guardado de las ventas y lo entrega Ana López',
     );
     expect(consecuenciasDeAnularElPago('efectivo_sin_banco', true).join(' ')).toContain('vuelve al dinero guardado');

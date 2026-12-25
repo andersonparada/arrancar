@@ -18,6 +18,7 @@ import {
   type FormaDeEleccion,
   problemasDelPago,
   resumenDelPago,
+  type DatosDelResumen,
   type EdicionDePago,
 } from './edicion-de-pago';
 import { enviarElPago, type ResultadoDelPago } from './enviar-pago';
@@ -78,18 +79,17 @@ function usarEdicionDelPago(formas: FormaDeEleccion[], medios: Medios) {
 }
 
 /** La pregunta de sí o no con el resumen de lo que va a pasar. */
-function confirmarElPago(contexto: { edicion: EdicionDePago; total: number | null; medio: string }): Promise<boolean> {
+function confirmarElPago(edicion: EdicionDePago, datos: DatosDelResumen): Promise<boolean> {
   return usarAvisos().confirmar({
     titulo: 'Confirmar el pago',
-    mensaje: resumenDelPago(contexto.edicion, { total: contexto.total, medio: contexto.medio }),
+    mensaje: resumenDelPago(edicion, datos),
     textoConfirmar: 'Pagar',
   });
 }
 
 interface ContextoDelEnvio {
   edicion: Ref<EdicionDePago>;
-  total: () => number | null;
-  medio: () => string;
+  resumen: () => DatosDelResumen;
   alTerminar: () => Promise<void>;
 }
 
@@ -104,8 +104,7 @@ function usarEnvioDelPago(contexto: ContextoDelEnvio) {
   async function pagar(): Promise<void> {
     errores.value = problemasDelPago(edicion.value);
     if (Object.keys(errores.value).length > 0) return;
-    const datos = { edicion: edicion.value, total: contexto.total(), medio: contexto.medio() };
-    if (!(await confirmarElPago(datos))) return;
+    if (!(await confirmarElPago(edicion.value, contexto.resumen()))) return;
     const clave = claves.para(edicion.value);
     const bien = await enviar(() =>
       vigilar(async () => {
@@ -167,8 +166,7 @@ export function usarPagarPlanilla(planillaId: string) {
   const eleccion = usarEleccionDeRecibos(datos, edicion);
   const envio = usarEnvioDelPago({
     edicion,
-    total: () => eleccion.total.value,
-    medio: () => nombreDelMedio(edicion.value, { medios, retiros: datos.retiros.datos.value }),
+    resumen: () => datosDelResumen(edicion.value, { datos, medios, total: eleccion.total.value }),
     alTerminar: () => recargarTodo(datos),
   });
   return {
@@ -182,6 +180,16 @@ export function usarPagarPlanilla(planillaId: string) {
     ...avisosAntesDePagar(datos, { edicion, total: () => eleccion.total.value }),
     nuevoPago: () => nuevoPago(envio.resultado, eleccion),
   };
+}
+
+/** Lo que la confirmación necesita además de lo escrito. */
+function datosDelResumen(
+  edicion: EdicionDePago,
+  actual: { datos: Datos; medios: Medios; total: number | null },
+): DatosDelResumen {
+  const { datos, medios, total } = actual;
+  const medio = nombreDelMedio(edicion, { medios, retiros: datos.retiros.datos.value });
+  return { total, medio, ultimoDia: datos.planilla.datos.value?.hasta ?? '' };
 }
 
 /** El nombre de la cuenta, la chequera o el retiro de donde sale el dinero, para el resumen. */

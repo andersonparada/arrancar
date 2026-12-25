@@ -466,6 +466,18 @@ El cierre pide un motivo, pero no bloquea: leer las diferencias antes de cerrar.
    venta de un activo fijo no se repite: su saldo se pasa de «Cuentas por cobrar (otras)» a Clientes.
 7. Probar en el ensayo un depósito o una factura de un mes anulados en el siguiente.
 
+**Planilla pagada en efectivo antes de su mes (cada cierre, contador)**
+
+Si una planilla se entregó en un mes y termina en el siguiente (semana del 28/12 al 03/01 pagada el 31/12), el pago queda
+en el primero y el costo y la deuda en el segundo: al cierre, «Sueldos por pagar» queda con saldo deudor y el costo no
+incluye los días trabajados del mes. La pantalla de pagar lo avisa. Antes de cerrar ese mes, el contador:
+
+1. Reconoce lo devengado por los días trabajados del mes: Debe la cuenta del costo, Haber Sueldos por pagar.
+2. Pasa el saldo deudor que quede en Sueldos por pagar a Anticipos a empleados.
+3. Revierte las dos partidas con fecha del día 1 del mes siguiente.
+
+No se cambia la fecha del pago (la caja baja el día real y el ISR retenido se cuenta por esa fecha) ni la de la planilla.
+
 **Devolver por transferencia una venta anulada**
 
 Si se anula una venta cobrada en efectivo sin turno de caja y el dinero se devuelve por transferencia, Oficina anota en

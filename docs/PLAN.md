@@ -8684,5 +8684,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-25 — Planilla PAGO-EFECTIVO.** Cierra lo que faltaba de CXC-DG-D: quien aprobó la planilla puede pagarla en
   efectivo, con aviso y rastro; «Fecha de entrega» opcional al pagar en efectivo, con aviso si es anterior al fin de la
   planilla; y prueba por API de la semana de la finca con Bancos. Sin migraciones, permisos ni rutas nuevas. Faltan la
-  revisión de `seguridad` y que `contador-guatemala` confirme el caso de meses distintos. Decisiones y pendientes en
+  revisión de `seguridad` y que `contador-guatemala` confirme el caso de meses distintos. Corrección de la revisión: la
+  entrega en un mes anterior al fin de la planilla se avisa también con la fecha vacía y en la confirmación, y la guía del
+  primer cliente lleva el ajuste del cierre. Decisiones y pendientes en
   `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md`, «PAGO-EFECTIVO».

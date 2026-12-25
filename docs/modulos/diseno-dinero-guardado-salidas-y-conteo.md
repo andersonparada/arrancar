@@ -2115,7 +2115,8 @@ En el caso 1 conviene comparar contra el neto que calcula el servidor, como hace
 **Decisiones**
 - El aviso `aprobo_y_paga` y la entrada `autorizar` en `planilla.pagos` salen en las dos formas de `PagarSinBanco` (efectivo sin banco y dinero guardado), con Bancos o sin él. No bloquea: este efectivo no pasa por la aprobación de Bancos.
 - «Fecha de entrega» viaja solo si se escribió y solo en las dos formas en efectivo; se vacía después de pagar. La confirmación la dice si no es hoy.
-- El aviso de fecha anterior al último día de la planilla es de la pantalla y solo mira la fecha **escrita**: con el campo vacío (hoy) no avisa, para que no salga cada vez que se paga antes del domingo.
+- Los avisos de la fecha de entrega son de la pantalla y no bloquean. Dentro del mismo mes solo se mira la fecha **escrita** anterior al último día de la planilla: con el campo vacío (hoy) no avisa, para que no salga cada vez que se paga antes del domingo.
+- **Cruce de mes (corrección de la revisión).** Si el mes de entrega (vacía es hoy) es anterior al del último día de la planilla, avisa también con el campo vacío y lo repite en la confirmación: el pago queda en un mes y el costo en el siguiente, y el contador debe saberlo antes de cerrar. La entrega en un mes posterior es una deuda normal y no avisa. El ajuste del cierre está en `lista-primer-cliente-finca.md`, «Planilla pagada en efectivo antes de su mes».
 - Los dos rechazos del dinero guardado (ya contado, mes cerrado) dicen en el pago «Deje vacía la «Fecha de entrega» para registrarlo con fecha de hoy»; el anticipo conserva el texto que pide el motivo.
 - La semana completa se prueba en `planilla-semana-con-lo-guardado.api.prueba.ts` (factura, recibo, anticipo, pago, depósito parcial, conteo, ajuste y cuadraturas del mes).
 
