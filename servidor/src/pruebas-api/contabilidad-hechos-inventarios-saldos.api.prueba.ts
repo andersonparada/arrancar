@@ -30,7 +30,7 @@ import {
 import { fijarTransito, trasladar } from './soporte/escenario-de-traslados.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
-import { dentroDelEjercicioDe, ultimoDiaDelEjercicioDe } from './soporte/reloj.js';
+import { enElInstante } from './soporte/reloj.js';
 
 const entorno = usarEntornoApi();
 let h: EscenarioDeHechosDeInventarios;
@@ -181,8 +181,11 @@ async function cerrarHasta(ultimo: string): Promise<void> {
 describe('error de registro de una salida de un mes cerrado', () => {
   it('devuelve la mercadería y revierte el gasto en el mismo ejercicio', async () => {
     const articulo = await crearArticulo(h.propietario, h.e.referencias);
-    await comprar(h.e, articulo, { cantidad: '10', costo: 1000, dias: 45 });
-    const fecha = haceDias(40);
+    // La salida es de un mes anterior al del registro y del mismo ejercicio; en enero y febrero, ambos del año pasado.
+    const registro = HOY.slice(5, 7) > '02' ? HOY : `${Number(HOY.slice(0, 4)) - 1}-12-15`;
+    const fecha = haceDias(40, registro);
+    const dias = (Date.parse(HOY) - Date.parse(fecha)) / 86_400_000 + 5;
+    await comprar(h.e, articulo, { cantidad: '10', costo: 1000, dias });
     const gasto = await salida(h.propietario, h.e, {
       bodegaId: h.e.bodegaId,
       fecha,
@@ -200,7 +203,7 @@ describe('error de registro de una salida de un mes cerrado', () => {
     const registrarElError = async () => {
       const ajuste = await registrarAjuste(h.propietario, {
         bodegaId: h.e.bodegaId,
-        fecha: ultimoDiaDelEjercicioDe(fecha),
+        fecha: registro,
         lineas: [
           { articuloId: articulo, cantidad: '4', causa: 'error_de_registro', movimientoDeOrigenId: movimientoId },
         ],
@@ -210,7 +213,7 @@ describe('error de registro de una salida de un mes cerrado', () => {
       expect(aprobado.estado, JSON.stringify(aprobado.cuerpo)).toBe(200);
     };
     const cambio = await h.cambios(['inventario', 'gasto', 'ingresos'], () =>
-      dentroDelEjercicioDe(fecha, registrarElError),
+      enElInstante(registro === HOY ? undefined : `${registro}T18:00:00.000Z`, registrarElError),
     );
 
     expect(cambio).toEqual([40_000, -40_000, 0]);

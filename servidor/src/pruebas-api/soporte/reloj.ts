@@ -27,7 +27,7 @@ export function relojDeLaAplicacionEn(instante: string = CIERRE_DE_2026): void {
 }
 
 /** Hoy o, si el ejercicio de la fecha ya pasó, su 31 de diciembre. */
-export function ultimoDiaDelEjercicioDe(fecha: string): string {
+function ultimoDiaDelEjercicioDe(fecha: string): string {
   const fin = `${fecha.slice(0, 4)}-12-31`;
   return fin < HOY ? fin : HOY;
 }
