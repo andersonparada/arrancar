@@ -53,6 +53,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 | INST-4 | Hecho | Cifrado `age` con llave pública en el servidor; destino = carpeta con marca `.destino-arrancar`; lo atrasado se copia después | **Dueño:** elegir destino (disco, otro equipo o nube) y guardar la llave privada. Aviso si falla (INST-5) |
 | INST-1 | Hecho | `docs/INSTALACION.md`. Soporte: contraseña larga, se borra de `.env`, se cambia al entrar; si se pierde, se crea otro usuario de soporte | Sin segundo factor para soporte; no hay orden para restablecer su contraseña |
 | INST-CIERRE | Hecho | Lo vencido se borra salvo las copias más nuevas; sin cuentas no hay mensual; huellas sobre lo empaquetado; `verificar` un paquete antes de borrar; cada copia externa lleva firma HMAC (`RESPALDO_CLAVE_FIRMA`, en `.env`); un destino caído no hace fallar el respaldo local; «Actualizar» y «Volver atrás» detienen la app y van encadenados; base en red interna; 256 candados; 5433 de desarrollo solo en 127.0.0.1. Ensayados con los bloques de la guía: instalar, soporte, contraseñas, actualizar, volver atrás (con y sin migraciones) y restaurar en una instalación nueva | La inmutabilidad del destino solo se documenta (quien tome el servidor borra las copias y tiene la llave de firma); la firma no distingue una copia vieja auténtica; aviso de fallo (INST-5); revisión de `seguridad`; recrear los contenedores de desarrollo para que tome 127.0.0.1 |
+| INST-5 | Hecho (2026-12-25) | `respaldo.sh` escribe fechas y código de etapa en un volumen que la app solo lee (archivo, no tabla: sirve aunque falle la base y no se restaura con ella). Más de 26 horas, fallo, nunca, sin copia externa o estado ilegible avisan. Soporte ve el detalle; en la empresa, el permiso `respaldos.ver` ve «al día» o «avise a soporte». Sin `RUTA_ESTADO_DEL_RESPALDO` no se vigila | Sin correo ni vigilante externo (cómo sumarlos, en `INSTALACION.md`); no avisa con el servidor caído; correr `infra/pruebas/probar-instalacion.sh` con el volumen nuevo y mirarlo en el servidor real; revisión de `seguridad` |
 
 ### Tanda 4. Una sola prueba (1)
 16. **Recorrido de la finca**, en un Android real y contra el servidor instalado. Reemplaza cinco pruebas: PL-QA, PL-8g (prueba), CU-QA, INV-QA y DEMO-CEL.
@@ -118,7 +119,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 
 **Servidor, libros y soporte (3)**
 
-12. **INST-5:** aviso si falla el respaldo. Mientras tanto, se revisa a mano cada día.
+12. **INST-5 (hecho, 2026-12-25):** aviso si falla el respaldo. Decisiones y pendientes en la tabla de la tanda 3.
 13. **LV-4-REAL:** probar la bandeja de facturas emitidas con un archivo real de la SAT.
 14. **E-1:** escribir cómo se devuelve una cuenta. Mientras tanto, dos personas de la finca administran usuarios.
 

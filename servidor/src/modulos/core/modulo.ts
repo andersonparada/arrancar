@@ -14,6 +14,7 @@ import { componerCorreo } from './correo/contexto.js';
 import { variablesDeAyuda } from './puesta-en-marcha/configuracion.js';
 import { pasosDeCore } from './puesta-en-marcha/infraestructura/pasos-de-core.js';
 import { componerPuestaEnMarcha } from './puesta-en-marcha/contexto.js';
+import { componerRespaldos } from './respaldos/contexto.js';
 import { componerMonedas } from './monedas/contexto.js';
 import { componerConfiguracion } from './configuracion/contexto.js';
 import { variablesRegionales } from './configuracion/variables-regionales.js';
@@ -38,6 +39,7 @@ const rutas: FastifyPluginAsync = async (app) => {
   await app.register(componerBitacora());
   await app.register(componerCorreo(dependenciasCompartidas()));
   await app.register(componerPuestaEnMarcha(dependenciasCompartidas()));
+  await app.register(componerRespaldos());
 };
 
 export const moduloCore: DefinicionModulo = {
@@ -55,6 +57,7 @@ export const moduloCore: DefinicionModulo = {
     { clave: 'roles.crear', descripcion: 'Crear roles' },
     { clave: 'roles.editar', descripcion: 'Editar los permisos y datos de los roles' },
     { clave: 'roles.eliminar', descripcion: 'Eliminar roles' },
+    { clave: 'respaldos.ver', descripcion: 'Ver si los respaldos del servidor están al día' },
     { clave: 'correos.ver', descripcion: 'Ver el historial de correos enviados por la empresa' },
     { clave: 'correos.cancelar', descripcion: 'Cancelar un correo pendiente antes de que salga' },
     { clave: 'correos.reintentar', descripcion: 'Volver a mandar un correo que falló' },

@@ -8643,3 +8643,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   lee quién lo hace (sin permisos nuevos); la ventana manual no acepta fechas futuras. Además, restos de PL-MES-1
   (migración `0158`). Detalle y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §27.2 y
   `docs/modulos/diseno-planilla.md` §16.
+- **2026-12-25 — Instalación INST-5.** Aviso de respaldos dentro de la aplicación: soporte ve qué copia falló, falta o está
+  atrasada; en la empresa, quien tiene `respaldos.ver` ve «al día» o «avise a soporte». Sin correo ni servicios externos.
+  Detalle y pendientes en `docs/modulos/lista-primer-cliente-finca.md` y `docs/INSTALACION.md`.

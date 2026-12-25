@@ -30,13 +30,17 @@ en_respaldo() {
   docker run --rm --network "$NOMBRE" -e PGPASSWORD=$CLAVE -e RESPALDO_CLAVE_PUBLICA="${PUBLICA:-}" \
     -e RESPALDO_CLAVE_FIRMA="$FIRMA" -e DIAS_RETENCION=3 -e MESES_RETENCION_MENSUAL=2 \
     -v "$TRABAJO/respaldos:/respaldos" -v "$TRABAJO/externo:/externo${SOLO_LECTURA:-}" -v "$TRABAJO/archivos:/archivos" \
-    -v "$TRABAJO/config:/config" -v "$INFRA/respaldo/respaldo.sh:/respaldo.sh:ro" \
+    -v "$TRABAJO/config:/config" -v "$TRABAJO/estado:/estado" -v "$INFRA/respaldo/respaldo.sh:/respaldo.sh:ro" \
     -v "$INFRA/respaldo/restaurar.sh:/restaurar.sh:ro" -v "$INFRA/respaldo/conteos.sql:/conteos.sql:ro" \
     "${opciones[@]}" "$IMAGEN" "$@"
 }
 respaldo() { en_respaldo -- sh /respaldo.sh "$@"; }
 restaurar() { en_respaldo -- sh /restaurar.sh "$@"; }
 sql() { docker exec -i "$NOMBRE-pg" psql -U "${2:-arrancar_dueno}" -d arrancar -X -q -At -v ON_ERROR_STOP=1 -c "$1"; }
+# Lo que la aplicación lee para avisar (`/estado/respaldo.json`) debe tener este texto.
+estado_con() {
+  grep -qE "$1" "$TRABAJO/estado/respaldo.json" || { cat "$TRABAJO/estado/respaldo.json"; fallar "el estado no dice $1"; }
+}
 # Debe fallar y decir por qué: fallo_con <texto> <orden...>
 fallo_con() {
   local texto=$1
@@ -54,7 +58,7 @@ vaciar_base() {
 }
 
 paso 'Preparar'
-mkdir "$TRABAJO"/{respaldos,externo,archivos,config}
+mkdir "$TRABAJO"/{respaldos,externo,archivos,config,estado}
 touch "$TRABAJO/externo/.destino-arrancar"
 docker build -q -t "$IMAGEN" "$INFRA/respaldo" >/dev/null
 docker run --rm "$IMAGEN" age-keygen 2>/dev/null >"$TRABAJO/llave.txt"
@@ -78,6 +82,9 @@ respaldo una-vez
 [ "$(cuantos /externo '\.firma$')" = 2 ] || fallar 'las copias no llevan firma'
 paquete=$(listar /respaldos | grep '^arrancar_' | tail -n 1)
 respaldo verificar "$paquete"
+estado_con '"ultimo_local":"20[0-9-]+T[0-9:]+Z","ultimo_externo":"20'
+estado_con '"externo_configurado":true,"error_local":null,"error_externo":null'
+[ "$(stat -c %a "$TRABAJO/estado/respaldo.json")" = 644 ] || fallar 'la aplicación no podría leer el estado'
 
 paso 'Los archivos cambian mientras se respalda: las huellas son de lo empaquetado'
 (while :; do echo mas >>"$TRABAJO/archivos/creciendo.bin"; done) &
@@ -102,6 +109,7 @@ en_respaldo -- sh -c 'for f in /respaldos/arrancar_*.tar /externo/arrancar_*.age
 docker stop "$NOMBRE-pg" >/dev/null
 antes=$(listar /respaldos | grep -c '^arrancar_')
 fallo_con 'could not' respaldo una-vez
+estado_con '"error_local":\{"en":"20[^"]+","motivo":"base"\}'
 [ "$(listar /respaldos | grep -c '^arrancar_')" = "$antes" ] || fallar 'borró paquetes locales sin respaldar'
 [ "$(cuantos /respaldos '^\.trabajo')" = 0 ] || fallar 'dejó su carpeta de trabajo'
 respaldo copiar >/dev/null
@@ -114,13 +122,16 @@ paso 'Destino externo sin montar, de solo lectura y lleno'
 respaldo una-vez >/dev/null
 mv "$TRABAJO/externo" "$TRABAJO/destino" && mkdir "$TRABAJO/externo"
 fallo_con 'el destino externo no está disponible' respaldo copiar
+estado_con '"error_externo":\{"en":"20[^"]+","motivo":"destino"\}'
 respaldo una-vez >"$TRABAJO/salida" 2>&1 || fallar 'un destino caído hizo fallar el respaldo local'
 grep -qF 'la copia externa falló' "$TRABAJO/salida" || fallar 'no avisó de la copia externa'
 rmdir "$TRABAJO/externo" && mv "$TRABAJO/destino" "$TRABAJO/externo"
 sleep 1
 respaldo una-vez >/dev/null
+estado_con '"error_local":null,"error_externo":null'
 en_respaldo -- sh -c 'rm -rf /externo/arrancar_* /externo/mensuales'
 SOLO_LECTURA=:ro fallo_con 'Read-only' respaldo copiar
+estado_con '"error_externo":\{"en":"20[^"]+","motivo":"copia"\}'
 # Un disco de 64 KB con el destino, y un archivo que no cabe.
 head -c 200000 /dev/urandom >"$TRABAJO/archivos/grande.bin"
 respaldo una-vez >/dev/null

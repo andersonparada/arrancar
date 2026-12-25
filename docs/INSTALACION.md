@@ -138,7 +138,28 @@ docker compose ps respaldo                 # «unhealthy»: hace más de 26 hora
 docker compose logs --tail 50 respaldo     # busque «ERROR»
 ```
 
-Mientras no haya aviso automático, **mírelo cada día**.
+### Aviso en la aplicación
+
+`respaldo` deja cómo va en `/estado/respaldo.json` (un volumen que la aplicación solo lee): la fecha de la última copia
+buena en el servidor y fuera, y la etapa del último fallo. Sin secretos ni rutas. Con eso, al entrar:
+
+| Quién | Qué ve |
+|---|---|
+| Soporte | Solo si algo anda mal: qué copia, si falló (y en qué etapa), si nunca se hizo, si tiene más de 26 horas o si no hay copia externa, y la fecha de la última buena |
+| Quien tenga el permiso «Ver si los respaldos del servidor están al día» (los roles con acceso total lo tienen) | En el inicio, «Los respaldos están al día»; si no, «Avise a soporte» |
+
+- Sin copia externa configurada **no está al día**: el aviso se quita al configurarla (abajo).
+- La variable es `RUTA_ESTADO_DEL_RESPALDO` y ya viene en `docker-compose.yml`. Vacía (desarrollo y demo) no se vigila
+  nada. Si el archivo falta o no se entiende, la aplicación funciona igual y avisa.
+- Después de instalar o actualizar, entre como soporte y compruebe que el aviso dice lo que espera.
+- **El aviso solo se ve al entrar a la aplicación.** Si el servidor está caído o nadie entra, no llega: una vez a la
+  semana mire también `docker compose ps respaldo`.
+
+**Para sumar avisos por correo o a un servicio externo (no está hecho):** una tarea diaria en la aplicación que use el
+mismo caso de uso de la consulta de soporte y, si no está al día, encole un correo a soporte con la bandeja de
+`core/correo` (necesita el servidor SMTP de Soporte → Correo). Eso no avisa si el servidor entero cae; para eso, que
+`respaldo.sh` llame a un vigilante externo al terminar bien (avisa cuando deja de recibir la llamada), lo que pide dar
+salida a internet a `respaldo`, hoy en una red sin ella.
 
 ### Copia externa
 
@@ -285,7 +306,7 @@ Ensaye una restauración desde la copia externa cada tres meses, en otro equipo.
 - La firma no distingue una copia vieja auténtica de la más nueva: fíjese en la fecha del nombre.
 - Las instalaciones creadas antes de R-7 (dueño `arrancar` superusuario) no se convierten solas: respáldelas y restaure en
   una instalación nueva.
-- El aviso automático de un respaldo fallido está pendiente (INST-5).
+- El aviso de un respaldo fallido es solo dentro de la aplicación: no manda correos ni avisa si el servidor está caído.
 - El destino externo es una carpeta; subir directo a un servicio en la nube queda para cuando se elija proveedor.
 - Si la instalación tiene ciclos de Cultivos anteriores a la migración `0039` de ese módulo y su archivo fijaba
   `coproducto_aparte`, `subproducto_aparte` o `sin_produccion_esperada`, revise los ciclos rellenados. No aplica a una

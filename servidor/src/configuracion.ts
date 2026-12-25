@@ -31,6 +31,11 @@ export const esquemaConfiguracion = z
       .optional()
       .transform((valor) => (valor === undefined ? undefined : valor === 'true')),
     RUTA_CLIENTE: z.string().optional(),
+    /**
+     * Archivo en que el servicio de respaldo dice cómo va (producción: `infra/docker-compose.yml`). Vacía, como en
+     * desarrollo y en la demo, no se vigila el respaldo ni se avisa nada.
+     */
+    RUTA_ESTADO_DEL_RESPALDO: z.string().optional(),
     /** Archivo JSON con la configuración propia de este servidor (nivel instalación). */
     RUTA_CONFIG_INSTALACION: z.string().optional(),
     DURACION_SESION_DIAS: z.coerce.number().int().positive().default(30),
