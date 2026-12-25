@@ -4,20 +4,13 @@ import { CAJAS_DE_UN_CORTE } from '../finca/datos.js';
 import { CAJAS_POR_CORTADOR, horasDeRiego } from '../finca/dias.js';
 import { cortadores, type Propuesta } from './cuadrilla.js';
 
-const JORNADA_ENTERA = 8;
 const tarjetaEnTexto = (cuantos: number, labor: string, lote: string): string => `${cuantos} en ${labor} (${lote})`;
 
-/** La pantalla propone las labores por hora sin horas; con menos de la jornada además pide el motivo. */
+/** La pantalla propone las labores por hora sin horas. En medio asueto no pregunta por qué fue medio día. */
 function pasosDeLasHoras({ tarjetas }: Propuesta, dia: string): string[] {
   const porHora = tarjetas.filter((una) => una.porHora).map(({ labor }) => labor);
   if (porHora.length === 0) return [];
-  const horas = horasDeRiego(dia);
-  const poner = `Toque «Poner las horas» y ponga ${horas} horas a ${porHora.join(' y a ')}.`;
-  if (horas >= JORNADA_ENTERA) return [poner];
-  return [
-    poner,
-    'Suba hasta arriba de la lista de personas: en «¿Por qué fue medio día?» elija «Se fue antes o así quedamos». Sin eso no deja guardar.',
-  ];
+  return [`Toque «Poner las horas» y ponga ${horasDeRiego(dia)} horas a ${porHora.join(' y a ')}.`];
 }
 
 /** Lo que la pantalla propone y lo que debe quedar antes de guardar. */

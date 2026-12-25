@@ -12,8 +12,6 @@ export const NOMBRES_EN_PANTALLA: Readonly<Record<string, readonly string[]>> = 
   'planilla/componentes/dia/ElegirLabor.vue': ['Agregar labor'],
   'planilla/componentes/dia/ElegirLugar.vue': ['¿Dónde fue?'],
   'planilla/componentes/dia/TarjetaDeLabor.vue': ['Listo'],
-  'planilla/componentes/dia/AsistenciaDelDia.vue': ['¿Por qué fue medio día?'],
-  'planilla/composables/dia/textos-del-dia.ts': ['Se fue antes o así quedamos'],
   'planilla/componentes/dia/BarraDeGuardar.vue': ['Guardar', 'Poner las horas'],
   'planilla/composables/planillas/pestanas-de-planilla.ts': ['Recibos'],
   'planilla/componentes/planillas/AccionesDeLaPlanilla.vue': ['Aprobar'],

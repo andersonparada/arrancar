@@ -1,6 +1,7 @@
 // Recorrido de una instalación por su API, como lo haría una persona: soporte entra y da de alta una cuenta, su dueño
 // entra, sube un PDF y lo abre. Lo usa infra/pruebas/probar-instalacion.sh; solo sirve contra una instalación de prueba.
 //   node recorrido.mjs crear|comprobar <archivo de estado>
+//   node recorrido.mjs respaldo al-dia|con-aviso   (lo que la aplicación le dice a soporte)
 // Variables: URL (https://localhost:8443), SOPORTE_USUARIO, SOPORTE_CONTRASENA.
 import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -116,6 +117,14 @@ async function comprobar(archivo) {
   await entrar(process.env.SOPORTE_USUARIO, process.env.SOPORTE_CONTRASENA);
 }
 
+async function respaldo(esperado) {
+  await entrar(process.env.SOPORTE_USUARIO, process.env.SOPORTE_CONTRASENA);
+  const estado = await pedir('GET', '/plataforma/respaldo');
+  if (!estado.vigilado || !estado.legible || estado.alDia !== (esperado === 'al-dia')) {
+    throw new Error(`Se esperaba el respaldo «${esperado}» y la aplicación dice ${JSON.stringify(estado)}`);
+  }
+}
+
 const [accion, archivo] = process.argv.slice(2);
-await { crear, comprobar }[accion](archivo);
+await { crear, comprobar, respaldo }[accion](archivo);
 console.log(`Recorrido «${accion}»: bien.`);

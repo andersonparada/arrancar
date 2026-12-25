@@ -20,9 +20,8 @@ describe('los minutos de la finca', () => {
     expect(textoDe('2026-12-24')).toContain('ponga 4 horas a Riego');
   });
 
-  it('en medio día dicen qué motivo elegir, y en día completo no piden ninguno', () => {
-    expect(textoDe('2026-12-24')).toContain('en «¿Por qué fue medio día?» elija «Se fue antes o así quedamos»');
-    expect(textoDe('2027-01-04')).not.toContain('¿Por qué fue medio día?');
+  it('no mandan a explicar un medio día: en medio asueto la pantalla no lo pregunta', () => {
+    for (const dia of ['2027-01-04', '2026-12-24']) expect(textoDe(dia)).not.toContain('medio día?');
   });
 
   it('en un día completo dan T-1 antes y después de guardar, en la pestaña Costos', () => {

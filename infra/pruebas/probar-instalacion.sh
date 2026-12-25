@@ -110,9 +110,11 @@ paquete=$(compose exec -T respaldo sh -c 'ls /externo/arrancar_*.tar.age | tail 
 compose exec -T respaldo sh -c "head -n 1 $paquete | grep -q '^age-encryption.org'" || fallar 'la copia no va cifrada'
 compose run --rm respaldo verificar "$(compose exec -T respaldo sh -c 'ls /respaldos | grep ^arrancar_ | tail -n 1')"
 compose exec -T respaldo sh /respaldo.sh salud || fallar 'el respaldo no quedó al día'
+node "$INFRA/pruebas/recorrido.mjs" respaldo al-dia
 # Un destino que no está (disco sin montar) se avisa, no se da por copiado.
 mv "$TRABAJO/externo/.destino-arrancar" "$TRABAJO/marca"
 compose exec -T respaldo sh /respaldo.sh copiar && fallar 'copió a un destino sin marca'
+node "$INFRA/pruebas/recorrido.mjs" respaldo con-aviso
 mv "$TRABAJO/marca" "$TRABAJO/externo/.destino-arrancar"
 paso 'Instalación vacía: sin base ni archivos'
 compose down --volumes
