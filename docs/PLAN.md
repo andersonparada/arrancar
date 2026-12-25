@@ -8554,3 +8554,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - 2026-12-25 — **VCJ-9 corta, commit 5 (pantallas).** «Venta con factura» con su ficha, la anulación con sus dos causas
   (error de captura o anulada en la SAT) y el aviso en la ficha del Libro de ventas. Probado a 1366 y 360 px y en modo
   oscuro. Decisiones y pendientes: `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-9 corta: commit 5».
+- **2026-12-25 — FINCA-ENSAYO.** Tres correcciones de INST-8 y del recorrido: página «Ventas» para encontrar, reimprimir y
+  anular una venta; aviso al registrar un corte si la siembra no tiene presupuesto (la fórmula no cambia); y la nota de mano
+  de obra de la rentabilidad sale solo si falta costo por sumar. Sin migraciones. La compra con el efectivo de la venta
+  (CXC-DG-G) sigue esperando la respuesta 4. Roles, orden de la carga y lo anotado:
+  `docs/modulos/lista-primer-cliente-finca.md`, «FINCA-ENSAYO».

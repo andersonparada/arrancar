@@ -225,7 +225,7 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 
 1. **¿Me presta su constancia del RTU, la hoja de la SAT? ¿La finca está a nombre suyo o de una sociedad?**
    _Decide el impuesto, si VCJ-12 lleva «IVA pendiente» y si está obligado a llevar contabilidad completa. Eso último lo confirma su contador._
-2. **Cuando vende, ¿da factura siempre, a veces o nunca? ¿Dónde la hace? ¿Algún comprador le hace la factura a usted o le descuenta impuesto?**
+2. **Cuando vende, ¿da factura siempre, a veces o nunca? ¿Dónde la hace? ¿Algún comprador le hace la factura a usted o le descuenta impuesto? ¿El precio cambia en casi cada venta? ¿Fía sin factura?**
    _«Nunca» quita VCJ-9. Si está inscrito y vende sin factura, lo revisa su contador antes de empezar._
 3. **¿Cómo le pagan los compradores: efectivo, depósito o cheque? ¿Cuánto es lo más que recibe en efectivo en una venta?**
    _Fija el tope del cobro. Si recibe cheques seguido, CXC-5v entra en el primer mes._
@@ -245,3 +245,98 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
     _Si son más, PL-ASU sube a «antes»._
 
 **Las más urgentes son la 1, la 2 y la 4:** conviene tenerlas antes de empezar VCJ-9.
+
+## FINCA-ENSAYO: hallazgos de INST-8 y del recorrido (2026-12-25)
+
+> **Respuesta del representante del usuario (2026-12-25): hallazgos de INST-8 y del recorrido.** El alta desde cero y el circuito de la finca funcionan, y los saldos cuadran con el cálculo a mano. Entran en «antes» tres correcciones: **A1**, lista de ventas para encontrar, reimprimir y anular una venta ya hecha; **M1**, aviso al registrar un corte si la siembra no tiene presupuesto, sin cambiar la fórmula; **M7**, la nota de mano de obra de la rentabilidad sale solo si falta costo por sumar. **A2 (CXC-DG-G)** sigue condicionado a la pregunta 4: si compra seguido con el efectivo de la venta, entra antes del primer día; mientras, vale la salida manual del contador. A la guía y la hoja de alta van los roles exactos (Oficina con cuatro permisos más y sin autorizar compras; Contador con permisos de partidas y cierre, sin datos de embarazo ni embargos), las asignaciones por usuario, el cambio de contraseña, la configuración de soporte y el orden de la carga (medición con fecha anterior a la siembra, presupuesto y producción esperada antes del primer corte, conteo del efectivo el primer día y anticipos antes de contar). Lo demás se anota. Siguen pendientes el recorrido en Android contra el servidor instalado y, antes del primer cierre, el de Contabilidad. El dueño puede revertirlo.
+
+| Paso | Estado | Decisiones | Pendiente |
+|---|---|---|---|
+| FINCA-ENSAYO | Hecho (2026-12-25) | **A1:** `GET /cuentas-por-cobrar/ventas` y página «Ventas» (permiso `cuentas-por-cobrar.ventas.ver`, cajas que ve el usuario, filtros de número, cliente, estado y fechas); sin exportar, totales ni enlaces desde los reportes. El número y el cliente se buscan por una parte del texto, sin tildes. Desde la ficha abierta en la lista se vuelve a la lista (los filtros empiezan de nuevo). **M1:** aviso `sin_presupuesto` al registrar el corte; la fórmula no cambia ni se bloquea. **M7:** la nota usa el mismo «pendiente» que la pestaña Costos. Sin migraciones ni permisos nuevos | Revisión de Opus (lista nueva con alcance por caja); probar «Ventas» en un navegador y en el Android; todo lo de «Se anota» |
+
+### A2: compra pagada con el efectivo de la venta (no se programa todavía)
+
+Falta que el dueño le haga al papá la **pregunta 4** antes de dar fecha de inicio. Si responde «seguido», CXC-DG-G entra antes del primer día (pronóstico: entrará, y su diseño se puede adelantar). Mientras tanto, en la guía:
+
+- Registrar la factura y anotar la salida el mismo día, en «Otra cosa», con el motivo «Pago de la factura [serie y número] de [proveedor]».
+- No pagarla otra vez aunque siga en Cuentas por pagar.
+- El contador hace la partida antes del cierre.
+
+### Guía y hoja de alta
+
+**Roles.** La pantalla solo tiene casillas (H1): es molesto, pero se hace una vez. Después de armar cada rol, comparar lo guardado contra la lista.
+
+**Rol Oficina** (85 permisos; módulo, y luego recurso: acciones). Entrar una vez con él a «Registrar factura», «Asistencia del día» y la ficha de planilla: esa combinación no se ha probado. No lleva `cuentas-por-pagar.documentos.autorizar`, para que quien registra y paga no autorice; se le devuelve si la pregunta 7 dice que el dueño no entrará a autorizar.
+
+- `bancos`. bancos: ver; cheques: emitir, ver; conceptos: ver; cuentas-bancarias: ver; movimientos: ver; notas: crear, ver; saldos-por-cuenta: ver; transferencias: ver.
+- `clientes`. crear, editar.
+- `cuentas-por-cobrar`. cajas: ver; cobros: crear, depositar-efectivo, directo, ver; documentos: ver; dte: transcribir; formas: ver; medios-de-pago: ver; pagos: recibir; productos: ver; reportes-de-cartera: ver; reportes-de-ventas: ver; salidas-de-valores: crear, ver; ventas: crear, credito, retrofechar, vender-control, vender-sin-turno, ver.
+- `cuentas-por-pagar`. contrasenas: crear, ver; documentos: registrar, ver; pagos: emitir, ver; reportes-de-saldos: ver.
+- `cultivos`. ciclos: ver; cosechas: crear, ver; labores: ver.
+- `inventarios`. articulos: ver; bodegas: ver, ver-todas; costos: ver; existencias: ver; recepciones: crear, ver.
+- `libro-de-compras`. conceptos-de-gasto: ver; documentos: crear, ver; libro: ver; periodos: ver; combustibles: ver.
+- `libro-de-ventas`. conceptos-de-ingreso: ver; documentos: ver.
+- `parcelas`. parcelas: ver.
+- `planilla`. dias-de-cuadrilla: ver; grupos-de-pago: ver, ver-todos; labores: ver; montos: ver; novedades: crear, ver; pagos: pagar, ver; planillas: calcular, crear, ver; precios-de-labor: crear, ver; puestos: ver; trabajadores: crear, ver; conceptos: ver.
+- `proveedores`. crear, editar.
+- `terceros`. crear, editar, ver.
+- `empresas`. ver; localidades: ver.
+
+**Rol Caporal** (3 permisos). Si además aplica abono, sumar el de aplicar insumos, `inventarios.bodegas.ver` y el acceso a la bodega.
+
+- `planilla`. dias-de-cuadrilla: ver, crear, editar.
+
+**Rol Contador externo** (224 permisos). Sin datos de embarazo ni embargos. Lleva partidas y cierre porque la finca tiene la contabilidad en Arrancar; `contador-guatemala` confirma la lista, incluida la carga inicial, antes de la tanda 6. Sigue sin pagar ni anular pagos.
+
+- `empresas`. ver, exportar; carga-inicial: ver-cierres, exportar; tipos-de-localidad: ver, exportar; localidades: ver, ver-todas, exportar; departamentos: ver, exportar; inmuebles: ver, exportar.
+- `terceros`. ver; clientes: exportar; proveedores: exportar; categorias-de-proveedor: exportar.
+- `bancos`. bancos: ver, exportar; cuentas-bancarias: ver, exportar; movimientos: ver, exportar; saldos-por-cuenta: ver, exportar; notas: ver; transferencias: ver; saldos-iniciales: ver, exportar; chequeras: ver, exportar; cheques: ver; cheques-caducos: ver, exportar; conciliaciones: ver; conceptos: ver, exportar; flujo-de-efectivo: ver, exportar; intereses: ver, exportar; formatos-de-cheque: ver; correlativos-de-cheques: ver, exportar; solicitudes: ver, exportar; consumos-por-documentar: ver, exportar.
+- `libro-de-compras`. conceptos-de-gasto: ver, exportar; combustibles: ver, exportar; vigencias-de-combustible: ver, exportar; documentos: ver; libro: ver, exportar; retenciones: ver, exportar; periodos: ver; analisis-de-compras: ver, exportar.
+- `cuentas-por-pagar`. documentos: ver; saldos-iniciales: ver, exportar; contrasenas: ver; pagos: ver; reportes-de-saldos: ver, exportar; cheques-de-apertura-anulados: ver; retiros: ver; reportes-de-pagos: ver, exportar; reportes-de-control: ver, exportar; condiciones: exportar.
+- `inventarios`. unidades: ver, exportar; categorias: ver, exportar; articulos: ver, exportar; bodegas: ver, ver-todas, exportar; existencias: ver; costos: ver; metodo-de-costeo: ver; recepciones: ver; saldos-iniciales: ver, exportar; cierres: ver; ajustes: ver; conteos: ver; deterioros: ver; reportes: ver, exportar; autorizaciones-del-libro: ver.
+- `parcelas`. tipos-de-parcela: ver, exportar; parcelas: ver, exportar; contratos: ver, exportar; rentas: ver; reportes: ver, exportar.
+- `libro-de-ventas`. conceptos-de-ingreso: ver, exportar; documentos: ver; retenciones: ver; libro: ver, exportar; reportes: ver, exportar.
+- `contabilidad`. inicio: ver, exportar; cuentas: ver, exportar; enlaces: ver, exportar, editar; partidas: ver, crear, contabilizar, reversar; hechos: ver, resolver, reprocesar; periodos: ver, cerrar; reportes: ver; impresiones: ver.
+- `cuentas-por-cobrar`. ventas: ver; regularizaciones: ver; cajas: ver, ver-todas, exportar; turnos: ver; arqueos: ver; movimientos: ver; medios-de-pago: ver, exportar; conceptos-de-caja: ver, exportar; productos: ver, exportar; menus: ver; formas: ver, exportar; numeraciones: ver, exportar; auditoria: ver; costos: ver; reportes-de-ventas: ver, ver-control, exportar; documentos: ver; cobros: ver; castigos: ver; salidas-de-valores: ver; conteos-de-valores: ver; saldos-iniciales: ver, exportar; reportes-de-cartera: ver, exportar.
+- `cultivos`. rubros: ver, exportar; tipos-de-labor: ver, exportar; jornaleros: ver, exportar; cultivos: ver, exportar; datos-de-insumos: ver, exportar; plantaciones: ver, exportar; ciclos: ver, exportar; labores: ver; aplicaciones: ver; asignaciones: ver; repartos: ver; cosechas: ver; perdidas: ver; cargos-por-depreciacion: ver; costos: ver; reportes: ver, exportar.
+- `planilla`. parametros: ver; datos-patronales: ver; conceptos: ver, exportar; fiestas-locales: ver, exportar; asuetos-de-empresa: ver, exportar; montos: ver; puestos: ver, exportar; grupos-de-pago: ver, ver-todos, exportar; trabajadores: ver, exportar; planillas: ver; novedades: ver, exportar; pagos: ver; declaraciones: ver; reportes: ver, exportar; descuentos: ver, exportar; retenciones: ver; saldos-iniciales: ver, exportar; cuadrillas: ver, exportar; jornadas-de-cuadrilla: ver; labores: ver; precios-de-labor: ver; dias-de-cuadrilla: ver.
+
+**Usuarios**
+
+- Al crear cada usuario, asignarle localidad, grupo de pago, bodega y caja (H3, M5). Si el caporal ve «Todavía no hay cuadrillas», le falta esa asignación.
+- Cada persona cambia su contraseña el primer día, delante de quien la creó (H4). Mientras no lo haga, no sirve como segunda persona para autorizar; es a propósito.
+
+**Configuración que pone soporte (M4)**
+
+- `cultivos.jornales.origen = planilla` y `cultivos.jornales.origen_desde` con la fecha de inicio.
+- `planilla.aprobacion.misma_persona` e `inventarios.ajustes.aprobar_lo_propio` quedan en «no». Se encienden solo si la finca la lleva una sola persona, con motivo escrito.
+- Autorizarse con la propia contraseña no es un hueco: solo se permite en un negocio de una sola persona y queda en la auditoría.
+
+**Orden de la carga (M1, M2, M6)**
+
+1. Parcela con uso «cultivo» y superficie medida, **con fecha igual o anterior a la siembra**. Precio de labor y cuadrilla, desde la fecha de inicio; no dejar «hoy».
+2. Siembra: la clase que admite el cultivo (papaya no es «Anual»), producción que falta por cosechar **y presupuesto**, que incluye lo ya gastado. Sin los dos no se registra el primer corte.
+3. Contar el efectivo **el mismo día en que se empieza**, antes del primer anticipo: Contar, Explicar la diferencia, Saldo inicial.
+4. Cada semana: primero se anotan los anticipos y las salidas; después se cuenta. Un anticipo anterior al último conteo entra con fecha de hoy y puede no descontarse en esa planilla.
+
+**Ventas sin factura (M3)**
+
+- El crédito existe. Pide cuatro cosas: cartera encendida, función Crédito encendida, permiso `cuentas-por-cobrar.ventas.credito` y una forma que admita crédito. En el ensayo faltaba al menos una, probablemente la función: probarlo en el alta.
+- El precio cambia en cada venta: actualizar el precio del producto antes de vender, sobre todo si sube. Para bajarlo sirve el descuento, con su tope configurado.
+- No nombrar «Sin factura» a la forma de venta; por ejemplo, «Venta de campo».
+
+### Se anota
+
+**Primeros después del arranque**
+
+1. **Precio de la venta escrito al vender (M3).** Sube a «antes» si el papá dice que el precio cambia en casi cada venta.
+2. **Roles (H1):** copiar un rol, buscar y «marcar todo ver y exportar».
+3. **Mensajes que mandan al lugar equivocado:** H2, `usar-conceptos-de-captura.ts` esconde el fallo de permiso y la pantalla pide crear un concepto que ya existe; H3 y M5, «Todavía no hay cuadrillas» y bodega vacía cuando falta la asignación; M6, «no tiene superficie útil medida» debe decir «en esa fecha», y el selector no debe ofrecer clases que el cultivo no admite; M2, el rechazo del anticipo habla como si fuera una salida.
+4. **M8:** no es cifra mala. El encabezado es lo gastado y la lista resta lo que pasó a bodega. Falta rotularlo: «Gastado», «Pasó a bodega» y «Queda en la siembra».
+5. **Desborde de 8 px en «El día de la cuadrilla» a 360.** Revisarlo en el Android real; sube solo si tapa un botón o un dato.
+
+**Sin fecha:** H4, obligar el cambio de contraseña también cuando la pone el dueño; H5, imprimir una contraseña de pago con permiso de ver (no mueve dinero y es intencional); M4, mencionar estas configuraciones en la «Guía de alta» de la pantalla; bajos 2 a 8 del recorrido.
+
+**Lo que los informes no cubren:** Android real y servidor instalado (pendientes de INST-6; la tanda 4 no está cerrada); Contabilidad (no se verificó «Mano de obra por asignar» en 0.00 y quedaron 12 hechos sin partida: va en la tanda 6, **antes del primer cierre**, con los enlaces firmados por el contador); imprimir y exportar, por probar en el Android.
+
+**Al dueño:** nada nuevo. Conseguir las respuestas del papá: la 4 (compras con efectivo), la 7 (quién autoriza) y la 2, sumando si el precio cambia en cada venta y si fía sin factura.
