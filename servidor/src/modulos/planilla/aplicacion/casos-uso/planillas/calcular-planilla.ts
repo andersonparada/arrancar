@@ -10,7 +10,7 @@ import type { PlanillaParaLeer } from '../../puertos/puertos-de-calculo.js';
 import type { Intervencion } from '../../puertos/puertos-de-planillas.js';
 import type { ReciboParaGuardar } from '../../puertos/puertos-de-recibos.js';
 import { exigirAlcanceCompleto, exigirMontos, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
-import { avisosDeLevantamientos } from './avisos-de-levantamiento.js';
+import { avisosDeRevision } from './avisos-de-revision.js';
 import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
 import { exigirOriginalVigente, planillaParaModificar } from './dependencias-de-planillas.js';
 
@@ -68,9 +68,8 @@ export class CalcularPlanilla {
   }
 
   private async avisos(operador: Operador, datos: { planillaId: string; vista: VistaDeMontos }) {
-    const { descuentos, reloj } = this.dependencias;
     const consulta = { planillaId: datos.planillaId, verEmbargos: datos.vista.verEmbargos };
-    return avisosDeLevantamientos(descuentos, { ...consulta, hoy: await reloj.hoy(operador) });
+    return avisosDeRevision(this.dependencias, { ...consulta, hoy: await this.dependencias.reloj.hoy(operador) });
   }
 
   /** El finiquito no se detiene entero: deja fuera a la persona con días pendientes y sigue con las demás. */

@@ -988,6 +988,27 @@
       "when": 1798146563636,
       "tag": "0140_pl_emb_1_dudas_por_solicitud",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1798148745240,
+      "tag": "0141_pl_emb_1_pagos",
+      "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1798148792499,
+      "tag": "0142_pl_emb_1_pagos_protecciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1798153941544,
+      "tag": "0143_pl_emb_1_auditoria_de_pagos",
+      "breakpoints": true
     }
   ]
 }

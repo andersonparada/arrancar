@@ -16,6 +16,8 @@ const PUEDEN_NOMBRARLAS = [
   'modulos/planilla/infraestructura/persistencia/lineas-de-recibo.restricciones.ts',
   'modulos/planilla/infraestructura/persistencia/recibos.tablas.ts',
   'modulos/planilla/infraestructura/persistencia/medicion-de-disputa.mapeador.ts',
+  'modulos/planilla/infraestructura/persistencia/lineas-retenidas.consulta.ts',
+  'modulos/planilla/infraestructura/persistencia/retenciones.drizzle.ts',
   'registro-seguro.ts',
 ];
 

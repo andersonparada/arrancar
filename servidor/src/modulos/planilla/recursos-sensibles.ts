@@ -14,6 +14,8 @@ export const RECURSOS_SENSIBLES_DE_PLANILLA: readonly DefinicionRecursoSensible[
   { recurso: 'planilla.novedades', permisoParaVer: 'planilla.montos.ver' },
   { recurso: 'planilla.pagos', permisoParaVer: 'planilla.montos.ver' },
   { recurso: 'planilla.retiros', permisoParaVer: 'planilla.montos.ver' },
+  // Su rastro dice de qué órdenes judiciales salió el dinero y quién lo entregó.
+  { recurso: 'planilla.pagos-de-retenciones', permisoParaVer: 'planilla.embargos.ver' },
   // Un embargo revela litigios de la persona: su rastro solo lo ve quien ve embargos (P-14).
   { recurso: 'planilla.descuentos', permisoParaVer: 'planilla.embargos.ver' },
   // Que exista una autorización ya revela un litigio.

@@ -15,6 +15,8 @@ export interface MargenDelRecibo {
   retenido: number;
   /** El salario ordinario de la persona no supera el mínimo: es inembargable salvo por alimentos (CT art. 96 a). */
   noSuperaElMinimo: boolean;
+  /** Al medir otra vez al pagar no quedan líneas: las bases son las que el recibo guardó. */
+  basesGuardadas?: Readonly<Record<string, number>>;
 }
 
 const POR_NATURALEZA = (lineas: readonly LineaCalculada[], ...naturalezas: string[]) =>
@@ -37,8 +39,15 @@ export const marcasDe = (orden: OrdenDeLaBase): MarcasDeLaBase => ({
   tomaIndemnizacion: tomaIndemnizacion(orden),
 });
 
+type MargenDeLaBase = Pick<MargenDelRecibo, 'lineas' | 'retenido' | 'basesGuardadas'>;
+
+/** La llave con que la medición guarda cada base: `bonificacion,anual,indemnizacion`. */
+export const llaveDeLaBase = (marcas: MarcasDeLaBase): string =>
+  [marcas.incluyeBonificacion, marcas.alcanzaAguinaldoYBono14, marcas.tomaIndemnizacion].map(Number).join(',');
+
 /** La base con esas marcas: lo salarial embargable más lo que alcanzan, menos el IGSS y el ISR retenidos. */
-export function baseConMarcas(marcas: MarcasDeLaBase, margen: Pick<MargenDelRecibo, 'lineas' | 'retenido'>): number {
+export function baseConMarcas(marcas: MarcasDeLaBase, margen: MargenDeLaBase): number {
+  if (margen.basesGuardadas) return margen.basesGuardadas[llaveDeLaBase(marcas)] ?? 0;
   const lineas = margen.lineas.filter((linea) => !quedaFueraDeLosDescuentos(linea));
   let base = sumaDeLineas(lineas, (linea) => linea.tipo === 'ingreso' && linea.afectaciones.afectaBaseEmbargable);
   if (marcas.incluyeBonificacion) base += POR_NATURALEZA(lineas, 'bonificacion_incentivo');
@@ -52,11 +61,11 @@ export function baseConMarcas(marcas: MarcasDeLaBase, margen: Pick<MargenDelReci
  * orden la incluye, más aguinaldo y Bono 14 y la indemnización si la orden los alcanza (la indemnización, solo con
  * alimentos vigentes, PL-8f); menos el IGSS y el ISR retenidos. Manda la orden: sin esas marcas, solo el salario.
  */
-export const baseDelEmbargo = (orden: OrdenDeLaBase, margen: Pick<MargenDelRecibo, 'lineas' | 'retenido'>): number =>
+export const baseDelEmbargo = (orden: OrdenDeLaBase, margen: MargenDeLaBase): number =>
   baseConMarcas(marcasDe(orden), margen);
 
 /** La base de lo que no es embargo pero se pide como porcentaje: solo lo salarial, sin lo que alcanza una orden. */
-export const baseSalarialDe = (margen: Pick<MargenDelRecibo, 'lineas' | 'retenido'>): number =>
+export const baseSalarialDe = (margen: MargenDeLaBase): number =>
   baseConMarcas({ incluyeBonificacion: false, alcanzaAguinaldoYBono14: false, tomaIndemnizacion: false }, margen);
 
 /** El mínimo del período (centavos): el salario mínimo diario por los días del período; 0 si no se conoce (no se adivina). */

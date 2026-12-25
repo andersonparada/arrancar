@@ -17,12 +17,29 @@ export interface DatosDeResolucion {
   notas: string | null;
 }
 
+type Regla = [incumple: boolean, mensaje: string];
+
+/** Obligatoria al levantar y al mandar devolver; opcional en lo demás que diga qué hacer con lo retenido. */
+function reglasDeFirmeza({ tipo, firmeza, destinoDeLoRetenido }: DatosDeResolucion): Regla[] {
+  const falta = firmeza === null;
+  return [
+    [tipo === 'levantamiento' && falta, 'Indique si consta que la resolución está firme.'],
+    [
+      tipo !== 'levantamiento' && tipo !== 'sobre_lo_retenido' && !falta,
+      'La firmeza solo se indica en un levantamiento o en lo retenido.',
+    ],
+    [
+      tipo === 'sobre_lo_retenido' && ordenaDevolver({ destinoDeLoRetenido }) && falta,
+      'Para devolver, indique si consta que la resolución está firme.',
+    ],
+  ];
+}
+
 /** Lo que cada tipo dice: cada fila es una regla y su mensaje. */
 function exigirLoDelTipo(datos: DatosDeResolucion): void {
-  const esLevantamiento = datos.tipo === 'levantamiento';
-  const conDestino = esLevantamiento || datos.tipo === 'sobre_lo_retenido';
-  const reglas: [boolean, string][] = [
-    [esLevantamiento !== (datos.firmeza !== null), 'Indique la firmeza solo en un levantamiento.'],
+  const conDestino = datos.tipo === 'levantamiento' || datos.tipo === 'sobre_lo_retenido';
+  const reglas: Regla[] = [
+    ...reglasDeFirmeza(datos),
     [conDestino !== (datos.destinoDeLoRetenido !== null), 'Indique qué se hace con lo retenido solo donde se dice.'],
     [
       datos.tipo === 'sobre_lo_retenido' && datos.destinoDeLoRetenido === 'no_lo_dice',

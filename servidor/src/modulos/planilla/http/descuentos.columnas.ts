@@ -36,7 +36,12 @@ const CONSTANCIAS = {
   autorizacion_del_trabajador: 'Autorización del trabajador',
 };
 const ORIGENES = { cedula: 'Cédula', sello: 'Sello', correo: 'Correo', declaracion: 'Declaración' };
-const ENTREGAS = { al_beneficiario: 'Al beneficiario', a_una_cuenta: 'A una cuenta', al_juzgado: 'Al juzgado' };
+const ENTREGAS = {
+  al_beneficiario: 'Al beneficiario',
+  a_una_cuenta: 'A una cuenta',
+  al_juzgado: 'Al juzgado',
+  no_lo_dice: 'No lo dice',
+};
 const EXPEDIENTE = { solo_el_aumento: 'Solo el aumento', otra_parte: 'Otra parte', nuevo_total: 'El nuevo total' };
 const INICIOS = { fecha: 'Desde una fecha', no_lo_dice: 'No lo dice', no_esta_claro: 'No está claro' };
 const ATRASOS = { si: 'Sí', no_los_ordena: 'No los ordena', no_esta_claro: 'No está claro' };

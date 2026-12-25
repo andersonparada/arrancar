@@ -22,6 +22,7 @@ import {
   detallesDeDescuento,
 } from '../../composables/descuentos/textos-de-descuentos';
 import type { Descuento } from '../../servicios/descuentos.tipos';
+import { ENTREGA_NO_LO_DICE } from '../../composables/embargos/textos-del-oficio';
 import SolicitudesPendientes from '../embargos/SolicitudesPendientes.vue';
 
 /** Un descuento con su estado, lo cobrado y las acciones que el estado y los permisos dejan hacer. */
@@ -60,6 +61,13 @@ const emit = defineEmits<{
     <p v-if="descuento.estado === 'por_pagar'" class="rounded-lg bg-trigo-300/30 p-2 text-xs dark:bg-trigo-500/10">
       Esperando el pago: no se descuenta hasta que alguien con permiso lo pague.
     </p>
+    <div
+      v-if="descuento.estado === 'vigente' && descuento.orden?.entregaOrdenada === 'no_lo_dice'"
+      class="space-y-1 text-xs text-amber-800 dark:text-amber-200"
+    >
+      <InsigniaBase tono="trigo">Por aclarar</InsigniaBase>
+      <p>{{ ENTREGA_NO_LO_DICE }}</p>
+    </div>
     <SolicitudesPendientes :pendientes="descuento.solicitudesPendientes" />
     <ul v-if="acciones.bloqueos.length" class="space-y-1 text-xs text-tierra-600 dark:text-tierra-300">
       <li v-for="bloqueo in acciones.bloqueos" :key="bloqueo">{{ bloqueo }}</li>

@@ -80,6 +80,11 @@ export const reglasDeOrden = (t: Columnas) => [
   check(
     'ordenes_de_embargo_completa',
     sql`${t.porCompletar} or ((${t.oficioNumero} is not null or ${t.oficioSinNumero}) and ${t.oficioFecha} is not null
-      and ${t.recibidaPor} is not null and ${t.entregaOrdenada} is not null and ${t.receptorOrdenado} is not null)`,
+      and ${t.recibidaPor} is not null and ${t.entregaOrdenada} is not null
+      and (${t.entregaOrdenada} = 'no_lo_dice' or ${t.receptorOrdenado} is not null))`,
+  ),
+  check(
+    'ordenes_de_embargo_sin_receptor_si_no_lo_dice',
+    sql`not coalesce(${t.entregaOrdenada} = 'no_lo_dice', false) or ${t.receptorOrdenado} is null`,
   ),
 ];

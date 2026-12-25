@@ -17,9 +17,11 @@ import {
 } from '../descuentos/dependencias-de-descuentos.js';
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import type { DependenciasDeReintegros } from './dependencias-de-abonos.js';
+import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import { publicarReintegroRegistrado } from './eventos-de-abonos.js';
 import { pagarElReintegro } from './pago-del-reintegro.js';
 import { dejarRastroDeQuienPaga } from './rastro-de-quien-paga.js';
+import { avisosDeFecha } from './avisos-de-fecha-del-reintegro.js';
 
 type Datos = {
   descuentoId: string;
@@ -99,9 +101,7 @@ export class RegistrarReintegro {
     if (abono.estado === 'vigente') {
       await publicarReintegroRegistrado(this.dependencias, { operador, descuento: antes, movimiento: abono });
     }
-    const { auditoria } = this.dependencias;
-    const separacion = registraYPaga ? [await dejarRastroDeQuienPaga(auditoria, { operador, abono })] : [];
-    const advertencias = [...separacion, ...avisos.map((detalle) => ({ codigo: 'aviso_de_bancos', detalle }))];
+    const advertencias = await this.advertenciasDe(operador, { abono, avisos, registraYPaga });
     return {
       ...aAbonoDto(abono),
       pendienteDePago: abono.forma === 'en_planilla' || abono.estado === 'por_pagar',
@@ -135,6 +135,16 @@ export class RegistrarReintegro {
     const delDescuento = { id: reintegroId, descuentoId: antes.id, autorizacionId };
     const datosDelAbono = { ...pago, ...delDescuento, fecha, montoCentavos, motivo };
     return { ...conSuPago(reintegroNuevo(operador, datosDelAbono), operador), avisos, registraYPaga };
+  }
+
+  private async advertenciasDe(
+    operador: Operador,
+    { abono, avisos, registraYPaga }: { abono: AbonoRegistrado; avisos: string[]; registraYPaga: boolean },
+  ): Promise<AvisoDePago[]> {
+    const { auditoria, retenciones } = this.dependencias;
+    const separacion = registraYPaga ? [await dejarRastroDeQuienPaga(auditoria, { operador, abono })] : [];
+    const deBancos = avisos.map((detalle) => ({ codigo: 'aviso_de_bancos', detalle }));
+    return [...separacion, ...deBancos, ...(await avisosDeFecha(retenciones, abono))];
   }
 
   private async dejarRastro(abono: AbonoRegistrado, antes: DescuentoDto): Promise<void> {

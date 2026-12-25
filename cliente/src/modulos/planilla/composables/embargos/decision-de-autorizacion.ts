@@ -1,6 +1,6 @@
 import type { Autorizacion, Resolucion } from '../../servicios/embargos.tipos';
 import { avisoDeFirmeza } from './edicion-de-resolucion';
-import { TITULOS_DE_AUTORIZACION, efectoDeAutorizar } from './textos-de-autorizaciones';
+import { AVISO_AL_RETIRAR, TITULOS_DE_AUTORIZACION, efectoDeAutorizar } from './textos-de-autorizaciones';
 
 export type Decision = 'autorizar' | 'rechazar' | 'retirar' | 'quitar';
 
@@ -30,9 +30,9 @@ const DE_LA_DECISION: Record<Decision, (solicitud: Autorizacion) => Pregunta> = 
     peligroso: true,
     exito: 'Solicitud rechazada: no cambió nada.',
   }),
-  retirar: () => ({
+  retirar: ({ retirarDejaFrenado }) => ({
     titulo: 'Retirar la solicitud',
-    mensaje: 'Se retira lo que usted pidió; todo queda como está.',
+    mensaje: retirarDejaFrenado ? AVISO_AL_RETIRAR : 'Se retira lo que usted pidió; todo queda como está.',
     textoConfirmar: 'Retirar',
     peligroso: false,
     exito: 'Solicitud retirada.',

@@ -15,7 +15,10 @@ export const PROTECCIONES_DE_EMBARGOS: Readonly<Record<string, string>> = {
   autorizacion_ya_resuelta: 'La solicitud ya se resolvió.',
   autorizacion_que_no_se_quita: 'Esa autorización ya se usó o ya no está vigente.',
   resolucion_no_se_reescribe: 'La resolución ya está anulada y no cambia.',
-  resolucion_la_anula_otra_persona: 'Una orden de no pagar la anula otra persona.',
+  resolucion_la_anula_otra_persona:
+    'Usted registró esta resolución y todavía hay dinero retenido. Si se anotó mal, debe anularla otra persona con permiso. Si el juzgado cambió lo que ordenó, no la anule: registre la nueva.',
+  resolucion_sustenta_un_cierre:
+    'Con esta resolución se terminó la orden, así que no se puede anular. Si la orden sigue vigente, regístrela de nuevo con la fecha en que se recibió la original.',
   resolucion_en_uso: 'Una solicitud usa esta resolución: no se puede anular.',
   resolucion_de_otra_orden: 'La resolución no nombra esta orden o está anulada.',
   cambio_sin_autorizar: 'Este cambio de un descuento necesita la autorización de otra persona.',
@@ -28,4 +31,48 @@ export const PROTECCIONES_DE_EMBARGOS: Readonly<Record<string, string>> = {
   entrega_sin_autorizar: 'La orden ya se aplicó: cambiar a quién se entrega necesita la autorización de otra persona.',
   autoria_de_embargo_fija: 'En un embargo no cambian la persona, la clase ni quién lo registró.',
   reintegro_excede_lo_retenido: 'El reintegro pasa de lo retenido que todavía no se ha entregado.',
+  // Terminar la orden (§43.16).
+  resolucion_requerida:
+    'Para terminar un embargo, registre y elija la resolución del juzgado que manda dejar de retener. No basta lo que digan el trabajador o el acreedor, ni que la deuda parezca pagada. Si la orden se registró por error, use la opción de error de registro.',
+  terminacion_ya_pendiente: 'Esta orden ya tiene otra terminación pendiente: resuélvala o retírela antes.',
+  error_solo_en_orden_aplicada: 'Terminar por error de registro es solo para una orden vigente que ya se aplicó.',
+  // Liberar y devolver.
+  receptor_sin_autor: 'No consta quién puso a quién se entrega: vuelva a guardar la entrega antes de autorizar.',
+  fijo_el_receptor: 'Usted puso a quién se entrega este dinero: la liberación la autoriza otra persona.',
+  linea_sin_aprobar: 'Solo se libera lo retenido en una planilla aprobada.',
+  entrega_no_lo_dice:
+    'El oficio no dice a quién entregar. Se sigue reteniendo, pero no se puede pagar. Pida al juzgado que lo aclare y anote su respuesta.',
+  liberacion_tras_el_cese:
+    'Este dinero se retuvo después de que la orden dejó de regir. Para entregarlo hace falta una comunicación del juzgado, recibida ese día o después, que mande entregarlo. Anótela como «Dice qué hacer con lo retenido».',
+  resolucion_no_favorece:
+    'Con esta resolución no se puede liberar lo retenido para esta orden. Revise qué ordena, qué órdenes nombra y cuándo se recibió. Si se anotó mal, regístrela de nuevo; si no es clara, pida aclaración al juzgado.',
+  liberacion_excede_la_linea: 'Lo que se pide liberar pasa de lo que está en disputa en esa línea.',
+  orden_por_error:
+    'Esta orden se terminó, o se pidió terminar, por error de registro. Lo ya retenido no se entrega ni se devuelve todavía.',
+  falta_revisar_el_documento: 'Confirme que revisó el documento antes de autorizar.',
+  entrega_sin_resolucion:
+    'Elija la resolución que dice a quién entregar. Si el oficio ya lo decía y se anotó mal, explíquelo en el motivo: quien autorice debe revisar el oficio.',
+  liberacion_ya_no_sirve: 'Cambió a quién se entrega desde que se autorizó la liberación: pida una nueva.',
+  // Pagar las retenciones.
+  pago_nace_vigente: 'Un pago nuevo se registra vigente.',
+  pago_no_se_reescribe: 'Un pago registrado no se cambia: anúlelo y registre otro.',
+  pago_ya_registrado: 'Ese pago ya está registrado: no se le agregan líneas.',
+  renglones_no_concuerdan: 'Lo que se paga no concuerda con las líneas de las planillas.',
+  entrega_distinta_de_la_orden: 'Lo que dice la orden sobre la entrega cambió: revise y vuelva a preparar el pago.',
+  anula_otra_persona: 'Usted registró este pago de dinero liberado: lo anula otra persona.',
+  paga_quien_libero: 'Usted autorizó esta liberación: el pago lo registra otra persona.',
+  separacion_no_corresponde: 'Lo que consta de quien paga cambió: revise y vuelva a preparar el pago.',
+  paga_otra_persona: 'Esta parte la paga otra persona: usted ya intervino en ella.',
+  excepcion_aparte:
+    'Una parte de este pago necesita una excepción con motivo y la otra ya la autorizó otra persona. Páguelas por separado.',
+  pago_excede_lo_libre: 'El pago pasa de lo que no está en disputa.',
+  ya_no_esta_en_disputa: 'Parte de ese dinero ya no está en disputa: revise y vuelva a preparar el pago.',
+  pago_excede_la_linea: 'El pago pasa de lo retenido en esa línea.',
+  pago_excede_lo_liberado: 'El pago pasa de lo liberado.',
+  pago_excede_lo_retenido: 'El pago pasa de lo retenido que todavía no se ha entregado.',
+  destino_no_deja_pagar: 'La resolución que rige no permite pagar este dinero.',
+  orden_de_no_pagar: 'Hay una orden del juzgado de no pagar.',
+  pago_de_lo_devuelto: 'Ese dinero ya se devolvió al trabajador.',
+  pago_con_fecha_invalida: 'La fecha del pago no puede ser futura ni anterior a lo que paga.',
+  reintegro_con_fecha_anterior: 'El reintegro no puede tener esa fecha: parte de lo retenido ya se entregó después.',
 };
