@@ -15969,13 +15969,20 @@ menos una de las dos. Cada renglón de la respuesta dice si es `liberada`. **Dec
 1. Lo liberado se vuelve a medir al listar y al pagar (`dominio/embargos/liberado-por-pagar.ts`): cada autorización, en
    el orden en que se autorizó, sale hasta lo que su resolución suelta **hoy**. Así una orden nueva que no nombra frena lo
    autorizado sin tocar la autorización, y la pantalla no promete lo que el pago no entrega.
-2. Las líneas de una persona se miden desde el período más reciente, cada una como si las anteriores ya se hubieran
-   pagado: los atrasos con cifra que pasan de una línea a otra no salen aunque las dos vayan en el mismo pago. Frena de
-   más a quien elige solo la anterior.
+2. Las líneas de una persona se miden desde el período más reciente. Cada una se mide dos veces, como está hoy y como si
+   las más recientes ya se hubieran pagado, y sale lo menor. La segunda medida impide que los atrasos con cifra que pasan
+   de una línea a otra salgan en el mismo pago; sola **frenaba de menos**, porque al agrandar la disputa de la anterior
+   dejaba salir lo que hoy frena una orden que ninguna resolución nombra (corregido en la revisión del 6b). Puede frenar
+   de más a quien elige solo la anterior.
 3. Cada autorización se revisa por separado: quien autorizó una puede pagar las que autorizaron otras personas. Solo si
    todas son suyas la línea dice `paga_quien_libero`.
 4. Lo que se pide con liberación y ya no sale así se explica: `ya_no_esta_en_disputa` (pasó a «sin disputa»),
    `liberacion_ya_no_sirve` o `paga_quien_libero`. Si sale menos de lo autorizado, el pago avisa `liberado_en_parte`.
+   **Una liberación sin pagos a la que una orden sin nombrar le frena una parte no se paga en parte** (revisión del 6b):
+   el resto quedaría autorizado, sin poder quitarla ni pedir otra. El pago la rechaza con
+   `liberacion_frenada_en_parte` y lo que hoy suelta su resolución, y la lista trae lo mismo en `liberacionFrenada`; se
+   quita y se pide otra. Se pagan en parte las que ya tienen pagos (no se pueden quitar) y lo que baja porque pasó a
+   «sin disputa».
 5. La ficha (`GET …/pagos/:pagoId`) de un pago de embargo trae `senales`: quién registró la orden, quién pagó y quién
    autorizó (cada liberación usada y el último cambio autorizado de a quién se entrega), desde cuándo tiene usuario, su
    último cambio de contraseña y si otra persona se la puso en los 30 días anteriores. La expresión de los 30 días pasó a
@@ -15984,13 +15991,17 @@ menos una de las dos. Cada renglón de la respuesta dice si es `liberada`. **Dec
 
 **Pendientes**
 
+- Sin resolver: si una liberación ya pagada en parte (porque la disputa bajó) queda después frenada por una orden que
+  no nombra, su resto sigue autorizado y resta de lo que se puede pedir. Cerrarlo pide una migración para que una
+  liberación nueva reemplace el resto sin pagar.
+- La base no mira las órdenes sin nombrar al pagar (`revisar_cuanto_se_paga`): esa regla es solo del caso de uso.
 - Pantallas (pasos 9 y 10): elegir qué partes pagar (en dos pagos si una necesita excepción), pintar las señales y la
   marca en la lista. No hay todavía lista de pagos donde ponerla.
 - Sin prueba por la API: que quien autorizó no pague siendo superacceso (lo exige la base para cualquier usuario); pagar
   la parte libre, que la disputa crezca y pedir liberar; una resolución anulada; y una línea con liberación pagada en
   parte.
 - `seguridad`: revisar el código de 6a y 6b. `abogado-laboral-guatemala`: los textos nuevos de `liberacion_ya_no_sirve`,
-  `ya_no_esta_en_disputa` al pedir lo liberado y el aviso `liberado_en_parte`.
+  `liberacion_frenada_en_parte`, `ya_no_esta_en_disputa` al pedir lo liberado y el aviso `liberado_en_parte`.
 
 ### 43.16 Pasos 5, 6 y 7: diseño que se programa (2026-12-24)
 

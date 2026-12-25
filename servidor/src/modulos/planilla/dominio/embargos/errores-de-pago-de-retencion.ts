@@ -1,3 +1,4 @@
+import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
 import type { CoincidenciaAlPagar } from './datos-de-pago-de-retencion.js';
 
@@ -46,6 +47,25 @@ export class LiberadoNoPagable extends ReglaDeNegocioInfringida {
   constructor(codigo: keyof typeof LIBERADO_QUE_NO_SALE) {
     super(LIBERADO_QUE_NO_SALE[codigo]);
     this.codigo = codigo;
+  }
+}
+
+export const LIBERACION_FRENADA_EN_PARTE = {
+  codigo: 'liberacion_frenada_en_parte',
+  detalle:
+    'Otra orden que su resolución no nombra frena parte de lo liberado. No se paga en parte: quítela y pida otra.',
+} as const;
+
+/** Lo que una orden sin nombrar recorta no se paga en parte: el resto quedaría autorizado y sin cómo pedirlo. */
+export class LiberacionFrenadaEnParte extends ReglaDeNegocioInfringida {
+  readonly codigo = LIBERACION_FRENADA_EN_PARTE.codigo;
+
+  constructor(seLiberaHoy: number) {
+    super(
+      'Otra orden que la resolución de esta liberación no nombra frena ahora parte de ese dinero: con esa resolución ' +
+        `hoy solo se pueden liberar Q${deCentavos(seLiberaHoy)}. No se paga en parte: quite la liberación y pida otra. ` +
+        'Con una resolución que nombre también a esa orden se puede pedir lo demás.',
+    );
   }
 }
 

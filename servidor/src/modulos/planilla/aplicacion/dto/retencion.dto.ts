@@ -32,6 +32,8 @@ export interface RetencionDto {
   porPagar: string | null;
   sinDisputa: ParteDto;
   liberada: ParteDto;
+  /** Una liberación que no se paga en parte, con lo que hoy suelta su resolución; el pago la rechaza igual. */
+  liberacionFrenada: (AvisoDePago & { seLiberaHoy: string | null }) | null;
   situacion: Situacion | null;
   urgente: boolean;
   impedimento: Impedimento | null;

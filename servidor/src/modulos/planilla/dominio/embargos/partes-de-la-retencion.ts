@@ -28,6 +28,8 @@ export interface EstadoDeLaLinea {
   liberada: Parte;
   /** De qué autorizaciones sale la parte liberada. */
   porLiberacion: { autorizacionId: string; monto: number }[];
+  /** Hay una liberación que no se paga en parte: lo que hoy suelta su resolución; si no, nulo. */
+  seLiberaHoy: number | null;
   situacion: Situacion | null;
   /** Lo retenido tras el cese o por una orden puesta por error urge desde el primer día. */
   urgente: boolean;
@@ -45,6 +47,7 @@ export interface DatosDelEstado {
   reglas: ReglasDeSeparacion;
   /** Lo que de cada liberación se puede entregar hoy. */
   liberado: readonly PorPagarDeUnaLiberacion[];
+  seLiberaHoy?: number | null | undefined;
 }
 
 function situacionDe(linea: LineaRetenida, orden: OrdenDeLaRetencion | undefined): Situacion | null {
@@ -125,6 +128,7 @@ export function estadoDeLaLinea(linea: LineaRetenida, datos: DatosDelEstado): Es
     sinDisputa: parteSinDisputa(linea, { monto: libre, impedido, reglas }),
     liberada,
     porLiberacion,
+    seLiberaHoy: datos.seLiberaHoy ?? null,
     situacion,
     urgente: situacion === 'tras_el_cese' || situacion === 'orden_por_error',
     impedimento: impedimento ?? (linea.trasElCese ? 'tras_el_cese' : null),

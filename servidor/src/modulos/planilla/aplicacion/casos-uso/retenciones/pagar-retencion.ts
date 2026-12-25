@@ -46,7 +46,7 @@ export class PagarRetencion {
 
   /**
    * @throws MontosSinPermiso, RequiereBancos, PagoSinBancoConBancosActivo, RetencionNoPagable, PagaOtraPersona,
-   *   LiberadoNoPagable, ExcepcionAparte, NombreDelBeneficiarioCambiado, FechaDePagoInvalida, PeriodoContableCerrado y lo que rechacen la base o Bancos.
+   *   LiberadoNoPagable, LiberacionFrenadaEnParte, ExcepcionAparte, NombreDelBeneficiarioCambiado, FechaDePagoInvalida, PeriodoContableCerrado y lo que rechacen la base o Bancos.
    */
   async ejecutar(operador: Operador, pedido: PedidoDePago): Promise<PagoDeRetencionDto> {
     const { vista, solicitud } = pedido;

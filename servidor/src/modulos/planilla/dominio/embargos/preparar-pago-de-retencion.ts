@@ -11,6 +11,7 @@ import {
 import {
   ExcepcionAparte,
   FaltaElMotivoDeLaExcepcion,
+  LiberacionFrenadaEnParte,
   LiberadoNoPagable,
   PagaOtraPersona,
   PagoDeRetencionInvalido,
@@ -74,11 +75,12 @@ function exigirLiberada({ estado, linea }: LineaElegida): void {
   const { liberada, enDisputa } = estado;
   if (liberada.porQueNo.length > 0) throw new LiberadoNoPagable('paga_quien_libero');
   if (liberada.monto > 0) return;
+  if (estado.seLiberaHoy !== null) throw new LiberacionFrenadaEnParte(estado.seLiberaHoy);
   const enDisputaSinSalir = enDisputa - linea.pagadoLiberado;
   throw new LiberadoNoPagable(enDisputaSinSalir > 0 ? 'liberacion_ya_no_sirve' : 'ya_no_esta_en_disputa');
 }
 
-/** @throws RetencionNoPagable, PagaOtraPersona o LiberadoNoPagable */
+/** @throws RetencionNoPagable, PagaOtraPersona, LiberadoNoPagable o LiberacionFrenadaEnParte */
 function exigirPagable(elegida: LineaElegida, sinExcepcion: boolean): void {
   if (elegida.beneficiarioId === null) throw new RetencionNoPagable('retencion_sin_beneficiario');
   const { impedimento } = elegida.estado;

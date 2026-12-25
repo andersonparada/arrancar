@@ -4,6 +4,7 @@
  * alimentos posteriores, cada una frenando por su cuota, por atrasos sin cifra o por atrasos con cifra.
  */
 import { describe, expect, it } from 'vitest';
+import { liberadoPorPagar } from './liberado-por-pagar.js';
 import { loLiberable } from './lo-liberable.js';
 import { medirRetenciones } from './disputa-de-la-retencion.js';
 import { estadoDeLaLinea } from './partes-de-la-retencion.js';
@@ -173,6 +174,54 @@ function pagarLoAutorizado(escenario: Escenario, lineaId: string): Escenario {
   return { ...escenario, lineas };
 }
 
+/** De lo autorizado, a veces ya salió una parte: así lo que queda se puede pagar en parte. */
+function conPagoDeUnaParte(linea: LineaRetenida, azar: Azar): LineaRetenida {
+  const salido = azar(2) === 0 ? hasta(azar, linea.liberable - PASO) : 0;
+  const liberaciones = linea.liberaciones.map(({ porPagar: resto, ...liberacion }) => ({
+    ...liberacion,
+    porPagar: { ...resto!, monto: resto!.monto - salido },
+  }));
+  return { ...linea, pagadoLiberado: salido, liberable: linea.liberable - salido, liberaciones };
+}
+
+/** Sin nada pagado antes: cada línea, en un orden al azar, autoriza lo más que hoy se puede pedir. */
+function autorizarTodo({ lineas, frenos }: Escenario, azar: Azar): Escenario {
+  const limpias = lineas.map((linea) => ({ ...linea, pagadoLiberado: 0, liberable: 0, liberaciones: [] }));
+  let escenario: Escenario = { lineas: limpias, frenos };
+  const enOrden = limpias.map(({ lineaId }) => ({ lineaId, turno: azar(100) })).sort((a, b) => a.turno - b.turno);
+  for (const { lineaId } of enOrden) {
+    const nombradas = ['comun', ...PETICIONES[azar(PETICIONES.length)]!];
+    const monto = liberableDe(escenario, lineaId, nombradas).maximo;
+    if (monto === 0) continue;
+    const porPagarDeElla = { autorizacionId: lineaId, monto, propia: false };
+    const conElla = escenario.lineas.map((linea) =>
+      linea.lineaId === lineaId
+        ? { ...linea, liberable: monto, liberaciones: [{ monto, nombradas, porPagar: porPagarDeElla }] }
+        : linea,
+    );
+    escenario = { lineas: conElla, frenos };
+  }
+  const pagadas = escenario.lineas.map((linea) => (linea.liberable > 0 ? conPagoDeUnaParte(linea, azar) : linea));
+  return { lineas: pagadas, frenos };
+}
+
+/** De cada línea, lo que hoy se puede pagar y lo que frenan las órdenes que ninguna de sus liberaciones nombra. */
+function loQueSaleHoy(escenario: Escenario) {
+  const hoy = personaDe(escenario);
+  const liberado = liberadoPorPagar(hoy, { siempre: false });
+  const medidas = medirRetenciones(hoy, { siempre: false });
+  return escenario.lineas.map((linea) => {
+    const { porPagar: suyas, seLiberaHoy } = liberado.get(linea.lineaId) ?? { porPagar: [], seLiberaHoy: null };
+    const datos = { medida: medidas.get(linea.lineaId)!, orden: undefined, reglas: { conExcepcion: false } };
+    const estado = estadoDeLaLinea(linea, { ...datos, liberado: suyas, seLiberaHoy });
+    const nombradas = linea.liberaciones.flatMap((liberacion) => liberacion.nombradas);
+    const sinNombrar = Object.keys(escenario.frenos).filter((id) => !nombradas.includes(id));
+    const porCuota = sinNombrar.some((id) => escenario.frenos[id]!.por === 'cuota');
+    const frenado = porCuota ? porPagar(linea) : atrasosSinEntregar(escenario, linea, sinNombrar);
+    return { linea, sale: estado.sinDisputa.monto + estado.liberada.monto, frenado };
+  });
+}
+
 const escenarios = (semilla: number, cuantos: number): Escenario[] => {
   const azar = azarDe(semilla);
   return Array.from({ length: cuantos }, () => escenarioAlAzar(azar));
@@ -217,5 +266,19 @@ describe('lo liberable en escenarios al azar', () => {
         expect(puedeSalir(despues, misma, nombradas), contexto).toBeLessThanOrEqual(antes);
       }
     }
+  });
+
+  it('pagando juntas las autorizadas, de ninguna línea sale lo que frena una orden que nadie nombra', () => {
+    const azar = azarDe(431);
+    let pagadas = 0;
+    for (const escenario of escenarios(99, 250)) {
+      const autorizado = autorizarTodo(escenario, azar);
+      for (const { linea, sale, frenado } of loQueSaleHoy(autorizado)) {
+        const contexto = JSON.stringify({ autorizado, linea: linea.lineaId });
+        expect(sale, contexto).toBeLessThanOrEqual(Math.max(0, porPagar(linea) - frenado));
+        if (sale > 0 && linea.liberable > 0) pagadas += 1;
+      }
+    }
+    expect(pagadas).toBeGreaterThan(50);
   });
 });

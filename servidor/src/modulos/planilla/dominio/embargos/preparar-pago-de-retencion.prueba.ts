@@ -26,6 +26,7 @@ const elegida = (
       sinDisputa: parte(),
       liberada: parte({ monto: 0 }),
       porLiberacion: [],
+      seLiberaHoy: null,
       situacion: null,
       urgente: false,
       impedimento: null,

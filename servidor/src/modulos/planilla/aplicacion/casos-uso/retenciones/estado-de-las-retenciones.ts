@@ -46,8 +46,8 @@ function lineasDe(
   return persona.lineas.map((linea) => {
     const medida = medidas.get(linea.lineaId)!;
     const orden = persona.ordenes.get(linea.descuentoId);
-    const liberado = porLiberar.get(linea.lineaId) ?? [];
-    const estado = estadoDeLaLinea(linea, { medida, orden, reglas: { conExcepcion }, liberado });
+    const { porPagar: liberado, seLiberaHoy } = porLiberar.get(linea.lineaId) ?? { porPagar: [], seLiberaHoy: null };
+    const estado = estadoDeLaLinea(linea, { medida, orden, reglas: { conExcepcion }, liberado, seLiberaHoy });
     return { linea, presentacion: presentaciones.get(linea.lineaId)!, estado, avisos: medida.avisos };
   });
 }
