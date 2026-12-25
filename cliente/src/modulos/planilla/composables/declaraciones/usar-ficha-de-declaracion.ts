@@ -6,6 +6,7 @@ import { usarAnulacionDePago } from '../pagos/usar-anulacion-de-pago';
 import { usarMediosDePago } from '../pagos/usar-medios-de-pago';
 import { accionesDeLaDeclaracion } from './acciones-de-declaracion';
 import { tituloDeLaDeclaracion } from './detalles-de-declaracion';
+import { datosDePagoDeLaBoleta } from './edicion-de-declaracion';
 import { consecuenciasDeAnularLaDeclaracion, resumenDePagar } from './resumenes-de-declaracion';
 import { usarPagoABanco } from './usar-pago-a-banco';
 import { montoAPagar } from './cuota-minima';
@@ -25,6 +26,7 @@ function usarPagoDeLaBoleta(declaracion: () => Declaracion | null, recargar: () 
       return resumenDePagar({ destino: 'de cuotas al IGSS', mes: actual.mes, monto, cuenta });
     },
     inicial: () => ({ recargos: declaracion()!.recargos ?? '' }),
+    armarDatos: datosDePagoDeLaBoleta,
     enviar: (datos) => apiDeclaraciones.pagar(declaracion()!.id, datos),
     exito: 'Boleta pagada: la declaración quedó pagada.',
     alTerminar: async (pagada) => {

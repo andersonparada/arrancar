@@ -17,6 +17,8 @@ interface OpcionesDelPago<R> {
   resumen: (cuenta: string, edicion: EdicionDePagoABanco) => string;
   /** Lo que ya viene escrito al abrir la ventana (los recargos de la boleta). */
   inicial?: () => Partial<EdicionDePagoABanco>;
+  /** Cómo se arma lo que se manda; por omisión, sin recargos si la casilla está vacía. */
+  armarDatos?: typeof datosDePagoABanco;
   enviar: (datos: ReturnType<typeof datosDePagoABanco>) => Promise<R>;
   exito: string;
   alTerminar: (resultado: R) => Promise<void> | void;
@@ -38,11 +40,12 @@ function confirmarElPago<R>(opciones: OpcionesDelPago<R>, edicion: EdicionDePago
  */
 export function usarPagoABanco<R>(opciones: OpcionesDelPago<R>) {
   const claves = usarClaveDeIntento();
+  const armarDatos = opciones.armarDatos ?? datosDePagoABanco;
   const accion = usarAccionConVentana<EdicionDePagoABanco, R>({
     cerrada: pagoABancoCerrado,
     validar: (edicion) => problemasDePagoABanco(edicion, fechaDeHoy()),
     confirmar: (edicion) => confirmarElPago(opciones, edicion),
-    enviar: (edicion) => opciones.enviar(datosDePagoABanco(edicion, claves.para(edicion))),
+    enviar: (edicion) => opciones.enviar(armarDatos(edicion, claves.para(edicion))),
     exito: () => opciones.exito,
     alTerminar: (resultado) => {
       claves.olvidar();
