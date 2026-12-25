@@ -17,6 +17,10 @@ export class TrabajoOrdenado {
     return this.trabajo.novedades.find((novedad) => novedad.id === id);
   }
 
+  renglon(id: string | null) {
+    return this.renglones.find(({ renglonId }) => renglonId === id);
+  }
+
   deLaNovedad(id: string) {
     return this.renglones.filter(({ novedadId }) => novedadId === id);
   }

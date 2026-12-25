@@ -17,11 +17,13 @@ const renglon = (
   orden: number,
   cambios: Partial<RenglonParaRepartir> = {},
 ): RenglonParaRepartir => ({
+  renglonId: `renglon-${tarjetaId}`,
   asistenciaId: 'asistencia',
   novedadId: null,
   forma: 'dia',
   parte: 5000,
   cuentaDelDia: 10_000,
+  conSueldo: false,
   ...cambios,
   tarjeta: {
     tarjetaId,
@@ -43,6 +45,18 @@ function partes(lineas: LineaCalculada[], trabajo: Partial<TrabajoDeLaPersona>, 
   return partesPorLinea.map((deLaLinea) => deLaLinea.map(({ tarjetaId, monto }) => [tarjetaId, monto]));
 }
 
+/** La novedad de horas extra que nació de ese documento: la asistencia o un renglón por hora. */
+const extraDe = (documentoDeOrigenId: string) => ({
+  id: 'extra',
+  fecha: '2026-03-02',
+  clase: 'horas' as const,
+  asistenciaId: 'asistencia',
+  documentoDeOrigenId,
+});
+
+const lineaDeExtra = linea('horas_extra', { monto: 7200, origen: 'novedad', novedadId: 'extra', cantidad: '3.00' });
+const lineaDeSueldo = linea('sueldo_ordinario', { monto: 70_000, origen: 'condicion' });
+
 describe('los casos del reparto', () => {
   it('los centavos van por mayores residuos y, si empatan, al primero', () => {
     const pesos = new Map([
@@ -59,7 +73,7 @@ describe('los casos del reparto', () => {
     const extra = linea('horas_extra', { monto: 4875, origen: 'novedad', novedadId: 'extra', cantidad: '2.00' });
     const trabajo = {
       renglones: [renglon('a', 1, { parte: 2500 }), renglon('b', 2, { parte: 7500 })],
-      novedades: [{ id: 'extra', fecha: '2026-03-02', clase: 'horas' as const, asistenciaId: 'asistencia' }],
+      novedades: [extraDe('asistencia')],
     };
 
     expect(partes([extra], trabajo)).toEqual([[['b', 4875]]]);
@@ -68,7 +82,7 @@ describe('los casos del reparto', () => {
   it('el sueldo da a cada labor su parte del día entre los días pagados y el resto a la persona', () => {
     const sueldo = linea('sueldo_ordinario', { monto: 70_000, origen: 'condicion' });
 
-    expect(partes([sueldo], { renglones: [renglon('a', 1, { parte: 10_000 })] })).toEqual([
+    expect(partes([sueldo], { renglones: [renglon('a', 1, { parte: 10_000, conSueldo: true })] })).toEqual([
       [
         ['a', 10_000],
         [null, 60_000],
@@ -91,6 +105,47 @@ describe('los casos del reparto', () => {
         ['a', 6000],
         ['b', 3000],
       ],
+    ]);
+  });
+
+  it.each([
+    ['dos labores por hora', { a: 7500, b: 2500 }],
+    ['medio jornal y horas', { a: 5000, b: 5000 }],
+  ])('la extra de una labor por hora va a la labor que la hizo, no a la de mayor parte (%s)', (_, partesDelDia) => {
+    const renglones = [
+      renglon('a', 1, { parte: partesDelDia.a }),
+      renglon('b', 2, { forma: 'hora', parte: partesDelDia.b }),
+    ];
+
+    expect(partes([lineaDeExtra], { renglones, novedades: [extraDe('renglon-b')] })).toEqual([[['b', 7200]]]);
+  });
+
+  it.each([
+    ['a destajo', { forma: 'destajo' as const }],
+    ['por hora con extra', { forma: 'hora' as const, novedadId: 'extra' }],
+  ])('el sueldo llega también a una tarjeta %s', (_, cambios) => {
+    const renglones = [renglon('a', 1, { parte: 10_000, conSueldo: true, ...cambios })];
+
+    expect(partes([lineaDeSueldo], { renglones })).toEqual([
+      [
+        ['a', 10_000],
+        [null, 60_000],
+      ],
+    ]);
+  });
+
+  it('con sueldo y sin tarjetas que ocupen parte, la bonificación del mes no cae en la única tarjeta', () => {
+    const bonificacion = linea('bonificacion_incentivo', { monto: 25_000 });
+    const tareas = linea('destajo', { monto: 5000, origen: 'novedad', novedadId: 'tareas', cantidad: '2.00' });
+    const trabajo = {
+      renglones: [renglon('a', 1, { forma: 'destajo', parte: 0, conSueldo: true, novedadId: 'tareas' })],
+      novedades: [{ ...extraDe('renglon-a'), id: 'tareas', clase: 'unidades' as const }],
+    };
+
+    expect(partes([lineaDeSueldo, tareas, bonificacion], trabajo)).toEqual([
+      [[null, 70_000]],
+      [['a', 5000]],
+      [[null, 25_000]],
     ]);
   });
 });

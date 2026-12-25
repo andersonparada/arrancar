@@ -28,11 +28,13 @@ const tarjeta = (tarjetaId: string, orden: number, cambios: Partial<TarjetaParaR
 type DatosDeRenglon = Partial<Omit<RenglonParaRepartir, 'tarjeta'>> & { tarjeta: TarjetaParaRepartir };
 
 const renglon = (datos: DatosDeRenglon): RenglonParaRepartir => ({
+  renglonId: `renglon-${datos.tarjeta.tarjetaId}`,
   asistenciaId: 'asistencia',
   novedadId: null,
   forma: 'dia',
   parte: 10_000,
   cuentaDelDia: 10_000,
+  conSueldo: false,
   ...datos,
 });
 
@@ -41,7 +43,9 @@ function repartido(caso: Caso, renglones: RenglonParaRepartir[], conCultivos = t
   const recibo = reciboDe(entradaDelCaso(caso));
   const trabajo: TrabajoDeLaPersona = {
     renglones,
-    novedades: caso.novedades.map(({ id, fecha, clase }) => ({ id, fecha, clase, asistenciaId: 'asistencia' })),
+    novedades: caso.novedades.map(({ id, fecha, clase }) => {
+      return { id, fecha, clase, asistenciaId: 'asistencia', documentoDeOrigenId: 'asistencia' };
+    }),
     anteriores: [],
   };
   const reparto = repartirElRecibo(

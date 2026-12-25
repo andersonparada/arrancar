@@ -29,10 +29,15 @@ function pesosDeLaAsistencia(novedad: NovedadParaRepartir, trabajo: TrabajoOrden
   return new Map([[mayor.tarjeta.tarjetaId, 1]]);
 }
 
-/** Cómo se reparte la línea de una novedad; sin tarjetas, todo es de la persona. */
+/**
+ * Cómo se reparte la línea de una novedad; sin tarjetas, todo es de la persona. La extra de una labor por hora no la tiene
+ * apuntada su renglón (apunta a las ordinarias): va a la tarjeta del renglón del que nació.
+ */
 export function pesosDeLaNovedad(linea: LineaCalculada, trabajo: TrabajoOrdenado): Bolsa {
   const renglones = trabajo.deLaNovedad(linea.novedadId!);
   if (renglones.length > 0) return pesosDeLosRenglones(linea, renglones);
   const novedad = trabajo.novedad(linea.novedadId!);
+  const origen = trabajo.renglon(novedad?.documentoDeOrigenId ?? null);
+  if (origen) return new Map([[origen.tarjeta.tarjetaId, 1]]);
   return novedad?.asistenciaId ? pesosDeLaAsistencia(novedad, trabajo) : new Map();
 }

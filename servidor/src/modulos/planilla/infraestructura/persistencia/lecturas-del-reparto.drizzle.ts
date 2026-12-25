@@ -9,10 +9,12 @@ import type { TrabajoDeLaPersona } from '../../dominio/reparto/tipos.js';
 type FilaDeRenglon = {
   trabajador_id: string;
   asistencia_id: string;
+  renglon_id: string;
   novedad_id: string | null;
   forma: FormaDePagoDeLabor;
   parte: string;
   cuenta: string;
+  con_sueldo: boolean;
   tarjeta_id: string;
   orden: number;
   fecha: string;
@@ -41,10 +43,12 @@ async function agregarRenglones(trabajos: Trabajos, consulta: ConsultaDelTrabajo
   for (const fila of rows) {
     de(trabajos, fila.trabajador_id).renglones.push({
       asistenciaId: fila.asistencia_id,
+      renglonId: fila.renglon_id,
       novedadId: fila.novedad_id,
       forma: fila.forma,
       parte: diezmilesimas(fila.parte),
       cuentaDelDia: diezmilesimas(fila.cuenta),
+      conSueldo: fila.con_sueldo,
       tarjeta: {
         tarjetaId: fila.tarjeta_id,
         fecha: fila.fecha,
@@ -65,11 +69,13 @@ async function agregarNovedades(trabajos: Trabajos, { novedadIds }: ConsultaDelT
     fecha: string;
     clase: ClaseDeNovedad;
     asistencia_del_dia_id: string | null;
+    documento_de_origen_id: string | null;
   }>(sql`
-    select id, trabajador_id, fecha::text as fecha, clase, asistencia_del_dia_id
+    select id, trabajador_id, fecha::text as fecha, clase, asistencia_del_dia_id, documento_de_origen_id
       from planilla.novedades where id = any (${lista(novedadIds)})`);
-  for (const { id, trabajador_id, fecha, clase, asistencia_del_dia_id } of rows) {
-    de(trabajos, trabajador_id).novedades.push({ id, fecha, clase, asistenciaId: asistencia_del_dia_id });
+  for (const { id, trabajador_id, fecha, clase, asistencia_del_dia_id, documento_de_origen_id } of rows) {
+    const origen = { asistenciaId: asistencia_del_dia_id, documentoDeOrigenId: documento_de_origen_id };
+    de(trabajos, trabajador_id).novedades.push({ id, fecha, clase, ...origen });
   }
 }
 

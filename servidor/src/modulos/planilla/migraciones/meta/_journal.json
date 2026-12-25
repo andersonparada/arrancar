@@ -1030,6 +1030,13 @@
       "when": 1798165969299,
       "tag": "0146_pl_11a_funciones_del_reparto",
       "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1798168392126,
+      "tag": "0147_pl_11a_sueldo_y_extra_en_el_reparto",
+      "breakpoints": true
     }
   ]
 }

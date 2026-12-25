@@ -25,6 +25,7 @@ export interface TarjetaParaRepartir {
 /** La persona en una tarjeta: su parte del día y la novedad que la paga, si la paga una. */
 export interface RenglonParaRepartir {
   tarjeta: TarjetaParaRepartir;
+  renglonId: string;
   asistenciaId: string;
   novedadId: string | null;
   forma: FormaDePagoDeLabor;
@@ -32,6 +33,8 @@ export interface RenglonParaRepartir {
   parte: number;
   /** Lo que cuenta su asistencia, en diezmilésimas: un día entero si la empresa o la lluvia lo cortaron. */
   cuentaDelDia: number;
+  /** Tenía sueldo ese día: su parte del sueldo es de esta tarjeta, se pague como se pague la labor. */
+  conSueldo: boolean;
 }
 
 export interface NovedadParaRepartir {
@@ -39,6 +42,8 @@ export interface NovedadParaRepartir {
   fecha: string;
   clase: ClaseDeNovedad;
   asistenciaId: string | null;
+  /** El renglón del que nació, o la asistencia u otro documento. */
+  documentoDeOrigenId: string | null;
 }
 
 /** Lo que otra planilla aprobada ya repartió de una fecha a una tarjeta: pesa en el séptimo y el asueto. */

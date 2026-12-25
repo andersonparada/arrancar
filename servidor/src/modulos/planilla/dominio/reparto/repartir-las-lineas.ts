@@ -60,16 +60,18 @@ class Reparto {
     for (const { fecha, bolsa } of repartidos) this.ganado.sumar(fecha, bolsa);
   }
 
-  /** El sueldo por el período: a cada tarjeta, su parte del día entre los días pagados; el resto, a la persona. */
+  /**
+   * El sueldo por el período: a cada tarjeta, su parte del día entre los días pagados; el resto, a la persona (todo, si
+   * ninguna tarjeta ocupa parte). Nulo si el recibo no paga sueldo.
+   */
   sueldo(): Bolsa | null {
     const lineas = this.lineas(esSueldo);
     const { periodo, diasPagados } = this.recibo;
-    const trabajados = this.trabajo.renglones.filter(
-      ({ forma, novedadId, tarjeta }) =>
-        forma === 'dia' && novedadId === null && tarjeta.fecha >= periodo.desde && tarjeta.fecha <= periodo.hasta,
+    if (lineas.length === 0) return null;
+    const conSueldo = this.trabajo.renglones.filter(
+      (r) => r.conSueldo && r.tarjeta.fecha >= periodo.desde && r.tarjeta.fecha <= periodo.hasta,
     );
-    if (lineas.length === 0 || trabajados.length === 0) return null;
-    const dias = porParte(trabajados);
+    const dias = porParte(conSueldo);
     const resto = Math.round(Number(diasPagados) * DIEZMILESIMAS) - totalDe(dias);
     if (resto > 0) acumular(dias, new Map([[DE_LA_PERSONA, resto]]));
     for (const linea of lineas) this.poner(linea, dias);
