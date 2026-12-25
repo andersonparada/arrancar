@@ -5,7 +5,7 @@ import type {
   OrigenDePartida,
   PartidaPlanificada,
 } from '../../../dominio/hechos/plan-de-hecho.js';
-import { planDesdeElInicio } from '../../../dominio/hechos/plan-de-hecho.js';
+import { planDesdeElInicio } from '../../../dominio/hechos/plan-desde-el-inicio.js';
 import { CanceladorDePartidas, type CausaDeLaCancelacion } from './cancelador-de-partidas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';

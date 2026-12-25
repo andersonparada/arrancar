@@ -286,3 +286,6 @@ export class PartidaSinRol extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** Contabilidad conoce el movimiento pero todavía no sabe su partida: queda a la vista y se resuelve con la del contador. */
+export const CODIGO_SIN_REGLA = 'sin_regla_contable';

@@ -17,6 +17,13 @@ describe('marcar resuelto un hecho', () => {
     expect(seResuelveAMano({ origen: 'hecho', errorCodigo: 'falta_enlace' })).toBe(false);
   });
 
+  it('se ofrece en un movimiento que todavía no se registra solo', () => {
+    const errorCodigo = 'sin_regla_contable';
+
+    expect(seResuelveAMano({ origen: 'hecho', errorCodigo })).toBe(true);
+    expect(resumenDeLaResolucion(errorCodigo)).toContain('todavía no registra');
+  });
+
   it('pide un motivo de 10 a 300 letras', () => {
     expect(errorDelMotivoDeResolucion('corto')).not.toBeNull();
     expect(errorDelMotivoDeResolucion('Se hizo la partida manual 14')).toBeNull();

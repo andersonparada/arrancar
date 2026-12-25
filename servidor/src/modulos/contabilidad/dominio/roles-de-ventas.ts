@@ -1,0 +1,30 @@
+import type { RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
+import { rol, type DefinicionDeRol } from './definicion-de-rol.js';
+
+const COBRAR = ['cuentas-por-cobrar'];
+const VENTAS = ['cuentas-por-cobrar', 'libro-de-ventas'];
+/** Solo se enlazan cuando llega un hecho que los usa. */
+const AL_USARSE = { segunOperacion: true };
+
+/**
+ * Los roles de Ventas y cobros (VCJ-12). Clientes y anticipos todavía no son cuentas de auxiliar: lo serán cuando el
+ * módulo responda sus saldos.
+ */
+export const ROLES_DE_VENTAS = {
+  clientes: rol('Clientes', VENTAS, AL_USARSE),
+  anticipos_de_clientes: rol('Anticipos de clientes', COBRAR, AL_USARSE),
+  ingresos_por_ventas: rol('Ingresos por ventas', VENTAS, {
+    ...AL_USARSE,
+    llave: 'Concepto de ingreso',
+    soloIngresos: true,
+  }),
+  valores_por_depositar: rol('Dinero guardado (efectivo y cheques por depositar)', COBRAR, AL_USARSE),
+  caja_de_ventas: rol('Caja de los turnos de venta', COBRAR, AL_USARSE),
+  banco_sin_modulo: rol('Cobros por banco sin cuenta bancaria identificada', COBRAR, AL_USARSE),
+  iva_retenido_por_acreditar: rol('Retenciones de IVA por acreditar', COBRAR, AL_USARSE),
+  isr_retenido_por_acreditar: rol('Retenciones de ISR por acreditar', COBRAR, AL_USARSE),
+  faltantes_de_caja: rol('Faltantes de caja', COBRAR, AL_USARSE),
+  sobrantes_de_caja: rol('Sobrantes de caja', COBRAR, AL_USARSE),
+  efectivo_en_transito_a_caja: rol('Efectivo en tránsito a caja', COBRAR, AL_USARSE),
+  salidas_por_clasificar: rol('Salidas de dinero por clasificar', COBRAR, AL_USARSE),
+} as const satisfies Partial<Record<RolDeCuenta, DefinicionDeRol>>;

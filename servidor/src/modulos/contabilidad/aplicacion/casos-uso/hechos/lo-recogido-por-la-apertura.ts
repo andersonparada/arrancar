@@ -4,13 +4,13 @@ import {
   mismoOrigen,
   partidasDeAlta,
   partidasDelPlan,
-  planDesdeElInicio,
   type ContextoDeReglas,
   type EventoParaRegla,
   type OrigenDePartida,
   type PartidaPlanificada,
   type PlanDeHecho,
 } from '../../../dominio/hechos/plan-de-hecho.js';
+import { planDesdeElInicio } from '../../../dominio/hechos/plan-desde-el-inicio.js';
 import type { EventoConEstado } from '../../puertos/puertos-de-hechos.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 

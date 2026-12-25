@@ -4,7 +4,8 @@ import type {
   OrigenDePartida,
   PartidaPlanificada,
 } from '../../../dominio/hechos/plan-de-hecho.js';
-import { partidasDeAlta, planDesdeElInicio } from '../../../dominio/hechos/plan-de-hecho.js';
+import { partidasDeAlta } from '../../../dominio/hechos/plan-de-hecho.js';
+import { planDesdeElInicio } from '../../../dominio/hechos/plan-desde-el-inicio.js';
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 

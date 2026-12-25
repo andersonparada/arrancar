@@ -192,6 +192,7 @@ describe('catálogo de roles', () => {
       'entradas_sin_compra',
       'donaciones_y_muestras',
       'faltantes_de_inventario',
+      'ingresos_por_ventas',
     ]);
   });
 
